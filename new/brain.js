@@ -13,7 +13,7 @@
 'use strict';
 var LIB={syn:{},replies:[]};
 var ready=(function(){try{var src=document.currentScript&&document.currentScript.src||location.href;
-  return fetch(new URL('luka-lib.json?v=3',src),{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j) LIB={syn:j.syn||{},replies:j.replies||[]};return LIB;}).catch(function(){return LIB;});}
+  return fetch(new URL('luka-lib.json?v=4',src),{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j) LIB={syn:j.syn||{},replies:j.replies||[]};return LIB;}).catch(function(){return LIB;});}
   catch(e){return Promise.resolve(LIB);}})();
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
 
@@ -43,7 +43,10 @@ function labelsIn(raw){var m=String(raw).match(/(?:^|[^a-zа-я])([a-zа-я]?\d{
 
 /* ── заготовки и словарь ── */
 function globRe(g){return new RegExp('^'+String(g).split('*').map(function(x){return x.replace(/[.+?^${}()|[\]\\]/g,'\\$&');}).join('.*')+'$');}
-function libFor(src){src=src||'*';return (LIB.replies||[]).filter(function(r){return [].concat(r.where||'*').some(function(w){return w==='*'||globRe(w).test(src);});});}
+/* тип варианта по месту «ng5:13:4» — для заготовок с полем type */
+function typeAt(src){var m=/^(\w+):(\d+)/.exec(src||'');if(!m||!window.DZR) return null;try{var t=DZR.typeOf(m[1],+m[2]);return t&&t.code||null;}catch(e){return null;}}
+function libFor(src){src=src||'*';var ty;return (LIB.replies||[]).filter(function(r){if(![].concat(r.where||'*').some(function(w){return w==='*'||globRe(w).test(src);})) return false;
+  if(r.type){if(ty===undefined) ty=typeAt(src);return ty===r.type;}return true;});}
 function strip(h){return String(h||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();}
 function kwOf(s){return norm(strip(s)).stems;}
 function gloss(text,max){try{return window.GLOSS?GLOSS.find(text,max||1):[];}catch(e){return [];}}

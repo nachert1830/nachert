@@ -69,11 +69,14 @@ function command(text,c){const s=String(text).toLowerCase().replace(/ё/g,'е');
 /* ═══ ИИ (ступень 4): наставник на сервере ═══ */
 const API=()=>String(self.CLUB_API||'').replace(/\/$/,'');
 const ASK_HTML='<a href="#/ask" data-askauthor>Спросить автора</a>';
-async function ai(c,text){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})();
-  if(!c.dz||!API())return {text:'Не знаю точно — в шагах и словаре на это ответа нет. Записал вопрос. '+ASK_HTML+'?',miss:true};
+/* место для наставника: ДЗ и вариант, а в тетрадях — пакет тетради и номер задачи (wb-ng 68–89, wb-ig с 7-го) */
+function where(c){if(c.dz)return {dz:c.dz,n:c.v,step:c.gstep||null};const m=/^task:(ig)?(\d+)/.exec(c.src||'');if(!m)return null;
+  return {dz:m[1]?'wb-ig':'wb-ng',n:+m[2],step:c.gstep||c.k||null};}
+async function ai(c,text){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})(), W=where(c);
+  if(!W||!API())return {text:'Не знаю точно — в шагах и словаре на это ответа нет. Записал вопрос. '+ASK_HTML+'?',miss:true};
   if(!t)return {text:'Свободные вопросы я разбираю после входа: <a href="../lk/#/login">войти</a>. Кнопки ниже работают и без входа.',login:true};
   try{const r=await fetch(API()+'/api/tutor/chat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},cache:'no-store',
-      body:JSON.stringify({dz:c.dz,n:c.v,text,step:c.gstep||null,mode:'explain'})});
+      body:JSON.stringify({dz:W.dz,n:W.n,text,step:W.step,mode:'explain'})});
     const j=await r.json().catch(()=>({}));
     if(r.status===401)return {text:'Сессия закончилась — <a href="../lk/#/login">войди снова</a>.',login:true};
     if(j.needAiConsent)return {consent:true};
