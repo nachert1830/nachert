@@ -43,12 +43,15 @@ function replies(c){const st=c.st, b=blocks(st), R=[], kw=s=>BR().kw(s), where=p
   const add=(id,q,a,extra)=>{if(a)R.push(Object.assign({id,q,a,kw:kw(q+' '+a),sources:stepSrc},extra||{}));};
   if(c.k===0){add('what','Что тут дано?',c.intro||'Это условие: посмотри, что задано и что нужно найти. Жми «Начать» — пойдём по шагам.');
     add('next','С чего начнём?',c.first?('Первый шаг — <b>'+esc(c.first)+'</b>. Жми «Начать».'):'');}
-  else{add('what','Что делаем?',(st.t?'<b>'+esc(st.t)+'.</b> ':'')+(b.what||''));
+  else{/* лесенка (docs/learning-methods.md): сначала намёк, потом «почему так», потом сам шаг — кнопки идут в этом порядке */
+    add('hint','С чего начать?',b.hint);
     add('why','Почему так?',b.why);
+    add('what','Что делаем?',(st.t?'<b>'+esc(st.t)+'.</b> ':'')+(b.what||''));
     add('show','Покажи на чертеже',c.newCount?'Подсветил то, что появилось на этом шаге'+(c.labels.length?': '+c.labels.slice(0,6).map(esc).join(', '):'')+'.':'',{act:'show'});
     add('nums','Покажи числа',b.nums);
-    add('hint','С чего начать?',b.hint);
     add('check','Как проверить себя?',b.check);
+    /* объясни сам (self-explanation): своя фраза сверяется с ключевыми словами шага */
+    if(b.what||b.why)R.push({id:'selfx',q:'Объясню сам одной фразой',a:'',act:'selfx',kw:[],sources:stepSrc});
     if(c.mistakes&&c.mistakes.length){const sk=new Set(kw((st&&st.t||'')+' '+b.what+' '+b.why));let best=null,bs=0;
       c.mistakes.forEach(m=>{const o=kw(m).filter(w=>w.length>3&&sk.has(w)).length;if(o>bs){bs=o;best=m;}});
       if(best)add('mistake','Где тут ошибаются?','Частая ошибка: '+best,{sources:[{kind:'method',label:'методика ДЗ: частые ошибки'}]});}
@@ -108,7 +111,7 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
    ${o.rate?`<div class="lk-rate" data-rid="${esc(o.rate)}"><button type="button" data-g="1" aria-label="Помогло">👍</button><button type="button" data-g="0" aria-label="Не помогло">👎</button></div>`:''}
    ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
    ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить ИИ (без имени)</label>`:''}
-   ${o.typing||o.sugg||o.consent?'':`<div class="lk-q">${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}${!OPEN.more&&left.length>3?'<button type="button" class="more" data-more="1">ещё</button>':''}</div>`}
+   ${o.typing||o.sugg||o.consent||o.selfx?'':`<div class="lk-q">${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}${!OPEN.more&&left.length>3?'<button type="button" class="more" data-more="1">ещё</button>':''}</div>`}
    <form class="lk-in"><input placeholder="Спроси своими словами" aria-label="Вопрос Мармеладу" maxlength="300"><button aria-label="Спросить">→</button></form>`;
   bindBubble();}
 function bindBubble(){const {el}=OPEN;
@@ -126,9 +129,18 @@ function bindBubble(){const {el}=OPEN;
     b.parentNode.innerHTML=g?'<span class="lk-ok">Спасибо!</span>':'<span class="lk-ok">Понял, переделаю.</span> '+ASK_HTML;mood(btnOf(),g?'happy':'sad',1200);});
   /* «войти» — в настоящий кабинет; после входа кабинет вернёт на этот же чертёж (lk_ret, lk/app.js goRet) */
   el.querySelectorAll('a[href*="lk/#/login"]').forEach(x=>x.onclick=()=>{try{localStorage.setItem('lk_ret','/new/'+location.hash);}catch(e){}});
-  const f=el.querySelector('.lk-in');f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(v)ask(v);};}
+  const f=el.querySelector('.lk-in');if(OPEN.selfx){const i=f.querySelector('input');i.placeholder='Твоя фраза: что и почему';setTimeout(()=>{try{i.focus({preventScroll:true});}catch(e){}},50);}
+  f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;if(OPEN.selfx){OPEN.selfx=false;selfCheck(v);}else ask(v);};}
 function remember(q,a){try{BR().remember(q,a,OPEN.c.src);BR().stuck(OPEN.c.src,location.hash,placeLabel(OPEN.c));}catch(e){}}
+/* «объясни сам»: ключевые слова шага (корни из «что делаем» и «почему так») — сколько из них студент назвал */
+function selfCheck(text){const c=OPEN.c, b=blocks(c.st), key=[...new Set(BR().kw((c.st&&c.st.t||'')+' '+strip(b.what)+' '+strip(b.why)).filter(w=>w.length>=5))];
+  const mine=new Set(BR().kw(text)), hit=key.filter(w=>mine.has(w)), need=Math.min(3,Math.max(2,Math.round(key.length*0.15)));
+  const words=strip(b.why||b.what).split(/\s+/).filter(w=>w.length>=6&&key.includes(BR().stem(w.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z]/g,'')))).slice(0,4);
+  remember(text,'объясни сам: '+hit.length+'/'+key.length);track('selfx',{hit:hit.length,key:key.length,src:c.src});
+  if(hit.length>=need){say('Верно — главное ты назвал. Сверь с разбором: '+(b.why||b.what),{sources:OPEN.lastSrc||[{kind:'step',label:'шаг '+c.k+' разбора '+placeId(c),step:c.gstep||c.k}]});mood(btnOf(),'happy',1400);}
+  else{say('Пока не хватает главного. Подсказка — слова из разбора: <b>'+esc(words.join(', ')||'почему так')+'</b>. Попробуй ещё раз или открой «Почему так?».',{selfx:true});mood(btnOf(),'think');}}
 function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf();
+  if(r.act==='selfx'){OPEN.selfx=true;say('Объясни своими словами одной фразой: что мы сделали на этом шаге и почему.',{selfx:true});return;}
   if(r.act==='show')try{OPEN.api.show();}catch(e){}
   if(r.act==='3d'){const api=OPEN.api;setTimeout(()=>{try{api.open3d();}catch(e){}},600);}
   say('',{typing:true});mood(pen,'think');track('answer',{rid:r.id,how,src:OPEN.c.src});

@@ -33,7 +33,9 @@ function bind(o){
   api.input.addEventListener('blur',function(){if(J&&!api.val()) J.mood('idle');});
   /* память: где студент застрял у чертежа — первой подсказкой «Вернуться» */
   try{var st=B()&&B().lastStuck();if(st&&st.h&&o.chips&&Date.now()-st.t<14*864e5){var a=document.createElement('a');a.className='mm-back';a.href=st.h;
-    a.innerHTML='<span>Вернуться</span> '+esc(st.l||st.src);o.chips.insertBefore(a,o.chips.firstChild);}}catch(e){}
+    /* через день — «Повторить» (интервальное повторение, docs/learning-methods.md) */
+    var day=Date.now()-st.t>20*3600e3;a.innerHTML='<span>'+(day?'Повторить':'Вернуться')+'</span> '+esc(st.l||st.src);if(day) a.classList.add('rep');
+    o.chips.insertBefore(a,o.chips.firstChild);}}catch(e){}
   /* заготовки грузятся асинхронно — если вопрос уже введён, ответить, когда загрузятся */
   if(B()) B().ready.then(function(){if(api.val().trim()) react();});
   return {react:react};
