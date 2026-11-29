@@ -103,6 +103,16 @@ function route(q){var s=String(q||'').toLowerCase().replace(/ё/g,'е').replace(
     sources:[{kind:'site',label:'тетрадь начерта, задача '+m[1],href:hn('ng','tasks',+m[1])}]}];}
   return null;}
 
+/* ── фильтр честности (../server/lib/tutor/honesty.js — тот же файл, что на сервере) для ответов без модели.
+   ans — {a: html, sources}; o.texts/o.src — тексты-источники (шаг разбора, словарь); заготовкам числа запрещены (числа — из решателя).
+   → {ok, verdict, text, sources}. Нет файла — ответ показывается как есть (источник у него всё равно есть) ── */
+function vet(ans,o){o=o||{};var H=window.HONESTY, plain=strip(ans.a||ans.d||'');if(!H) return {ok:true,verdict:'verified',sources:ans.sources||[]};
+  var lib=(ans.sources||[]).some(function(x){return x.kind==='lib';});
+  var F=H.facts({points:o.points||[],steps:o.steps||0,texts:(o.texts||[]).concat(lib?[]:[plain]),src:(o.src||[]).concat(lib?[]:[((ans.sources||[])[0]||{}).label||'решение']),numbersFromTexts:!lib});
+  if(lib) F.texts.push({t:plain,src:((ans.sources||[])[0]||{}).label,st:new Set(plain.toLowerCase().split(/[^a-zа-яё]+/).filter(function(w){return w.length>=5;}).map(function(w){return w.slice(0,6);}))});
+  var r=H.reviewSync(plain,F);
+  return {ok:r.verdict==='verified'||r.verdict==='general',verdict:r.verdict,text:r.text,sources:ans.sources||[]};}
+
 /* ── ответ главной: действие → заготовка → словарь. Ответа без источника нет ── */
 function answer(q){q=String(q||'').trim();if(q.length<2) return null;
   var r=route(q);if(r&&r.length){var a=r[0];
@@ -112,7 +122,8 @@ function answer(q){q=String(q||'').trim();if(q.length<2) return null;
     return {t:a.t,d:esc(a.d),k:a.kind,actions:a.actions,sources:a.sources};}
   if(q.length<3||/^\d+$/.test(q)) return null;
   var R=libFor('*').map(fromLib), m=match(q,R,{});
-  if(m.best&&(m.why==='lib'||m.why==='term')){var b=m.best;return {t:m.why==='term'?b.q.replace(/^Что такое «(.*)»\?$/,'$1'):b.q,d:b.a.replace(/^<b>[^<]*<\/b>\s*/,m.why==='term'?'':'$&'),k:m.why,sources:b.sources};}
+  if(m.best&&(m.why==='lib'||m.why==='term')){var b=m.best, v=vet(b);if(!v.ok) return null;   /* не прошёл фильтр — не показываем */
+    return {t:m.why==='term'?b.q.replace(/^Что такое «(.*)»\?$/,'$1'):b.q,d:b.a.replace(/^<b>[^<]*<\/b>\s*/,m.why==='term'?'':'$&'),k:m.why,sources:b.sources,verdict:v.verdict};}
   return null;}
 
 /* ── память вкладки ── */
@@ -127,5 +138,5 @@ function stuck(src,href,label){if(!src) return;var M=LS.get('mm_stuck',{});var x
 function lastStuck(){var M=LS.get('mm_stuck',{}), k=Object.keys(M).sort(function(a,b){return M[b].t-M[a].t;})[0];return k?Object.assign({src:k},M[k]):null;}
 
 window.BRAIN={ready:ready,lib:function(){return LIB;},norm:norm,stem:stem,intents:intents,labelsIn:labelsIn,libFor:libFor,gloss:gloss,fromGloss:fromGloss,fromLib:fromLib,kw:kwOf,
-  strip:strip,esc:esc,match:match,route:route,answer:answer,remember:remember,recent:recent,stuck:stuck,lastStuck:lastStuck,HI:HI,MID:MID};
+  strip:strip,esc:esc,match:match,route:route,answer:answer,vet:vet,remember:remember,recent:recent,stuck:stuck,lastStuck:lastStuck,HI:HI,MID:MID};
 })();

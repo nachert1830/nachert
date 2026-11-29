@@ -133,7 +133,12 @@ function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf()
   if(r.act==='3d'){const api=OPEN.api;setTimeout(()=>{try{api.open3d();}catch(e){}},600);}
   say('',{typing:true});mood(pen,'think');track('answer',{rid:r.id,how,src:OPEN.c.src});
   remember(OPEN.lastText||r.q,r.a);
-  setTimeout(()=>{if(!OPEN)return;OPEN.verified=true;OPEN.lastSrc=r.sources;say(r.a,{rate:r.id,sources:r.sources});mood(pen,'happy',900);mood(pen,'talk',900);},how==='button'?280:450);}
+  /* фильтр честности: ответ сверяется с текстами шага (решатель), словарём и заготовкой; не прошёл — «не знаю» */
+  const c=OPEN.c, b=blocks(c.st), v=BR().vet(r,{points:c.labels,steps:c.steps,texts:[(c.st&&c.st.t||'')+'. '+strip(b.what)+' '+strip(b.why)+' '+strip(b.hint)+' '+strip(b.nums)+' '+strip(b.check),(c.mistakes||[]).join(' ')],src:['шаг '+(c.k||0)+' разбора '+placeId(c),'методика ДЗ: частые ошибки']});
+  track('honesty',{ok:v.ok?1:0,verdict:v.verdict,src:c.src});
+  setTimeout(()=>{if(!OPEN)return;OPEN.verified=v.ok;OPEN.lastSrc=r.sources;
+    if(v.ok)say(r.a,{rate:r.id,sources:r.sources});else say('Не знаю точно. '+ASK_HTML+'?',{rate:'miss'});
+    mood(pen,v.ok?'happy':'sad',900);if(v.ok)mood(pen,'talk',900);},how==='button'?280:450);}
 function ask(text){if(!OPEN)return;OPEN.lastText=text;const c=OPEN.c;
   /* команда — сразу действие */
   const cmd=command(text,c);

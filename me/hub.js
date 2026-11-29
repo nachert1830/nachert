@@ -307,6 +307,9 @@ async function tutRender() { const el = $('#tutList'), h = '<h2>Наставни
     st('Сегодня', j.today || {}) + st('7 дней', j.week || {}) +
     '<div class="tut-row"><h3>Качество</h3>' + card('сверено сразу', pct(v.first, v.total)) + card('переписано', pct(v.repaired, v.total)) + card('вырезано', pct(v.cut, v.total)) +
     card('👍 / 👎', (r.good || 0) + ' / ' + (r.bad || 0)) + card('время ответа', j.ms ? (j.ms / 1000).toFixed(1) + ' с' : '—') + '</div>' +
+    /* фильтр честности (server/lib/tutor/honesty.js): утверждений, сверено, переписано, вырезано, «не знаю» */
+    (j.honesty && j.honesty.answers ? '<div class="tut-row"><h3>Фильтр честности</h3>' + card('утверждений', j.honesty.claims) + card('сверено', pct(j.honesty.verified, j.honesty.claims)) +
+      card('переписано', j.honesty.rewritten) + card('вырезано фраз', j.honesty.cut) + card('«не знаю»', pct(j.honesty.unknown, j.honesty.answers)) + '</div>' : '') +
     '<h3>Последние ответы</h3>' + ((j.recent || []).length ? '<table class="tut-t"><thead><tr><th>Когда</th><th>Кто</th><th>ДЗ · вар.</th><th>Модель</th><th>Инструменты</th><th>Сверка</th><th>₽</th><th>Оценка</th></tr></thead><tbody>' +
       j.recent.map(x => '<tr' + (x.error ? ' class="err"' : '') + '><td>' + esc(qwhen(x.ts)) + '</td><td>' + esc(x.name) + '</td><td>' + esc((x.dz || 'ig4').replace(/^ng/, 'НГ ').replace(/^ig/, 'ИГ ') + ' · ' + x.n) + (x.photo ? ' 📷' : '') + '</td><td>' + esc(x.model || '') + (x.ms ? ' · ' + (x.ms / 1000).toFixed(1) + ' с' : '') +
         '</td><td>' + esc((x.tools || []).join(', ')) + '</td><td>' + (x.error ? '⚠ ' + esc(x.error) : x.verify ? (x.verify.cut ? 'вырезано' : x.verify.repaired ? 'переписано' : 'сразу') : '—') +
