@@ -31,9 +31,10 @@ function bind(o){
   function react(){var q=api.val().trim();
     if(!q){show(null);if(J) J.mood('idle');return;}
     var a=answer(q), hits=o.res&&o.res()?o.res().querySelectorAll('a.sr-it').length:0;
-    show(a);
-    if(!J) return;
-    if(a||hits) J.mood('happy',1200); else if(q.length>=4) J.mood('sad',1600); else J.mood('listen');}
+    if(J&&q.length>=3) J.mood('think');
+    setTimeout(function(){show(a);
+      if(!J) return;
+      if(a){J.mood('happy',1400);J.talk(1.2);} else if(hits) J.mood('happy',1200); else if(q.length>=4) J.mood('sad',1600); else J.mood('listen');},J&&q.length>=3?320:0);}
   api.input.addEventListener('input',function(){var n=api.val().length;
     if(J){J.mood('listen');J.poke(n>lastLen?0.35:0.2,Math.PI/2);}lastLen=n;
     clearTimeout(t);t=setTimeout(react,450);});
