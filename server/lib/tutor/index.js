@@ -3,7 +3,7 @@
    register(A, D, deps) — A: маршруты с сессией, D: админ; deps = {store, now, http, fail, body, json, limit, cfg, iamToken,
    askCreate(user, {text, src, where}) → id, log}. Таблицы: tutor (память студента по варианту), tutorlog (журнал вызовов). */
 'use strict';
-const P=require('./pack'), POL=require('./policy'), VF=require('./verify'), T=require('./tools'), A_=require('./agent'), LLM=require('./llm'), PR=require('./prompts');
+const P=require('./pack'), POL=require('./policy'), VF=require('./verify'), HON=require('./honesty'), T=require('./tools'), A_=require('./agent'), LLM=require('./llm'), PR=require('./prompts');
 
 const SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-haiku-5-5';
 function fromEnv(env){ env=env||process.env; const key=env.PROXYAPI_KEY||'', folder=env.YC_FOLDER_ID||env.EYES_FOLDER||'';
@@ -21,6 +21,15 @@ const shortModel=m=>String(m||'').replace(/^anthropic\/claude-/,'').replace(/^gp
 /* JSON из ответа глаз (модель иногда оборачивает в ```json … ```) */
 function parseJson(t){ t=String(t||'').replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,''); try{ return JSON.parse(t); }catch(e){}
   const a=t.indexOf('{'); for(let b=t.lastIndexOf('}');a>=0&&b>a;b=t.lastIndexOf('}',b-1)){ try{ return JSON.parse(t.slice(a,b+1)); }catch(e){} } return null; }
+
+/* факты места (honesty.facts): тексты шагов варианта (название, идея, что делать) и методика — с подписью источника */
+function placeFacts(dz,n,v,o){ const texts=[], src=[], lab=P.courseLabel(dz)+(String(dz).startsWith('wb-')?', задача ':', вариант ')+n;
+  v.steps.forEach(s=>{ const o2=P.stepAt(dz,n,s.k,'full'); texts.push([o2.title,o2.idea,o2.short,o2.more].filter(Boolean).join('. '));   /* числа из текстов не берём: числа — только открытые лесенкой */ src.push('шаг '+s.k+' разбора '+dz+'/'+n); });
+  try{ const m=P.method(dz,'plan',n); texts.push([m.essence,m.idea,(m.plan||[]).join(' ')].filter(Boolean).join('. ')); src.push('методика: '+lab); }catch(e){}
+  try{ const M=P.mistakes(dz,n); texts.push(M.mistakes.map(x=>x.text).join(' ')+' '+[].concat(M.self_check||[]).join(' ')); src.push('частые ошибки: '+lab); }catch(e){}
+  const pts=[...o.points]; v.steps.forEach(s=>(s.points||[]).forEach(p=>pts.push(p.n)));
+  return {points:pts,steps:v.steps.length,numbers:o.numbers,quoted:o.quoted,texts,src,numbersFromTexts:false}; }
+const stepSrcOf=(dz,n)=>k=>'шаг '+k+' разбора '+dz+'/'+n;
 
 function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()=>deps.cfg||{on:false};
   const memId=(u,dz,n)=>u+':'+dz+':'+n;
@@ -98,21 +107,23 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
     const R=P.registry(dz,n), quoted=VF.numbersOf(text);
     const vctx=()=>({points:new Set(R.keys()),steps:v.steps.length,facts:before.concat(turn.facts),quoted});
     ctx.vctx=vctx;   /* надписи на чертеже сверяются тем же сверщиком */
+    /* факты места для фильтра честности: реестр точек, шаги, открытые числа, тексты шагов и методики (опора общих фраз) */
+    let HF=null; const hctx=()=>HF||(HF=Object.assign(HON.facts(placeFacts(dz,n,v,{numbers:before.concat(turn.facts),quoted,points:[...R.keys()]})),{stepSrc:stepSrcOf(dz,n)}));
     const cheap=all>=0.8*c.dayRub*100, models=ru?[ru]:cheap?[c.light]:[c.main,c.light];
-    let res; try{ res=await A_.run({models,llm,messages,tools:!bare,ctx,vctx,deadline:t0+DEADLINE,rate:c.rate,cache:!!c.cache,cacheSplit:PR.SYSTEM.length}); }
+    let res; try{ res=await A_.run({models,llm,messages,tools:!bare,ctx,vctx,hctx:()=>{ HF=null; return hctx(); },deadline:t0+DEADLINE,rate:c.rate,cache:!!c.cache,cacheSplit:PR.SYSTEM.length}); }
     catch(e){ if(!(e instanceof LLM.ModelError)) throw e; deps.log&&deps.log.error&&deps.log.error('наставник',e.message,e.fallback||'');
       await store.put('tutorlog',{id:new Date(now()).toISOString()+'#'+require('crypto').randomBytes(3).toString('hex'),userId:uid,dz,n,ts:now(),ms:Date.now()-t0,error:String(e.message).slice(0,200),fallback:e.fallback||null,kop:turn.eyesKop});
       await spend(uid,turn.eyesKop); await spend('all',turn.eyesKop);
       fail(e.status===402?503:e.status===504?504:502,e.status===504?'Наставник не успел ответить — спроси ещё раз, покороче.':'Наставник сейчас не может ответить. Попробуй через минуту или спроси автора.'); }
     const kop=res.kop+turn.eyesKop, t=now(), id=new Date(t).toISOString()+'#'+require('crypto').randomBytes(3).toString('hex');
     const show=turn.actions.find(a=>a.t==='show'); if(show) mem.last=show.step; else if(step) mem.last=step;
-    const verified=!!(res.verify.first||res.verify.repaired&&!res.verify.cut);
+    const verified=res.verdict!=='unknown'&&!!(res.verify.first||res.verify.repaired&&!res.verify.cut);
     mem.msgs=(mem.msgs||[]).concat([{r:'u',t:text,ph:photo?1:0,ts:t},{r:'a',t:res.text,ts:t,act:turn.actions,id,v:verified?1:0}]).slice(-HIST);
     mem.turns=(mem.turns||0)+1; mem.kop=(mem.kop||0)+kop; mem.updatedAt=t;
     await store.put('tutor',mem); await spend(uid,kop); await spend('all',kop);
     await store.put('tutorlog',{id,userId:uid,dz,n,ts:t,ms:Date.now()-t0,model:res.model,kop,rounds:res.rounds,tokens:res.tokens||null,tools:turn.tools,mode:mem.mode,photo:!!photo,ru:!!ru,
-      verify:res.verify,fallback:res.fallback||null,rate:null});
-    return json(200,{id,reply:res.text,actions:turn.actions,model:shortModel(res.model),mode:mem.mode,ladder:POL.ladder(mem,v.steps),
+      verify:res.verify,honesty:res.honesty||null,verdict:res.verdict||null,fallback:res.fallback||null,rate:null});
+    return json(200,{id,reply:res.text,actions:turn.actions,verdict:res.verdict,sources:res.sources||[],model:shortModel(res.model),mode:mem.mode,ladder:POL.ladder(mem,v.steps),
       verified,rub:Math.round(kop)/100,left:Math.max(0,Math.round((c.userDayRub*100-mine-kop)/100))}); };
 
   /* ── владельцу: как работает наставник ── */
@@ -122,6 +133,7 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
     return json(200,{config:{on:!!cfg().on,model:shortModel(cfg().main&&cfg().main.model),light:shortModel(cfg().light&&cfg().light.model),ru:!!cfg().ru,mode:cfg().modeDefault,dayRub:cfg().dayRub,userDayRub:cfg().userDayRub},
       today:stat(today),week:stat(logs),
       verify:{first:ok.filter(l=>l.verify&&l.verify.first).length,repaired:ok.filter(l=>l.verify&&l.verify.repaired).length,cut:ok.filter(l=>l.verify&&l.verify.cut).length,total:ok.length},
+      honesty:ok.reduce((a,l)=>{ const h=l.honesty; if(h){ a.answers++; a.claims+=h.claims||0; a.verified+=h.verified||0; a.rewritten+=h.rewritten||0; a.cut+=h.cut||0; a.unknown+=h.unknown||0; } return a; },{answers:0,claims:0,verified:0,rewritten:0,cut:0,unknown:0}),
       rate:{good:logs.filter(l=>l.rate===1).length,bad:logs.filter(l=>l.rate===0).length},
       ms:ok.length?Math.round(sum(ok,l=>l.ms)/ok.length):0,
       recent:logs.sort((a,b)=>b.ts-a.ts).slice(0,60).map(l=>({id:l.id,ts:l.ts,name:(U[l.userId]&&U[l.userId].name)||'удалён',dz:l.dz||'ig4',n:l.n,model:shortModel(l.model),ms:l.ms,rub:Math.round((l.kop||0))/100,
@@ -134,4 +146,4 @@ async function exportOf(store,uid){ const [mems,logs]=await Promise.all([store.s
     calls:logs.map(l=>({ts:l.ts,dz:l.dz,variant:l.n,model:l.model||null,rub:Math.round(l.kop||0)/100,rate:l.rate==null?null:l.rate}))}; }
 async function removeOf(store,uid){ for(const t of ['tutor','tutorlog']){ const all=await store.scan(t,x=>x.userId===uid); for(const x of all) await store.del(t,x.id); } }
 
-module.exports={register,fromEnv,exportOf,removeOf,parseJson};
+module.exports={register,fromEnv,exportOf,removeOf,parseJson,placeFacts};

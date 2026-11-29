@@ -82,7 +82,7 @@ test('сверщик: выдумка модели переписывается; 
   let l=(await c.store.scan('tutorlog'))[0]; assert.equal(l.verify.first,false); assert.equal(l.verify.repaired,true); assert.equal(l.verify.cut,0);
   M.script.push(say('Точка 99″ стоит на шаге 40. Глубина 77 мм. Посмотри на вид сверху.'),say('Точка 99″ на глубине 77 мм. Посмотри на вид сверху.'));
   const r2=await chat(c,{text:'а дальше?'}); assert.equal(r2.status,200);
-  assert.equal(r2.data.reply,'Посмотри на вид сверху.','вырезано всё несошедшееся'); assert.equal(r2.data.verified,false);
+  assert.equal(r2.data.reply,'Не знаю точно. Передать вопрос автору?','вырезано всё несошедшееся, опоры не осталось — честное «не знаю» (фильтр честности)'); assert.equal(r2.data.verdict,'unknown'); assert.equal(r2.data.verified,false);
   l=await c.store.get('tutorlog',r2.data.id); assert.ok(l.verify.cut>=1);
   /* студент сам назвал число — повторить его можно */
   M.script.push(say('Ты отложил 50 мм — сравни с шагом 5.')); assert.equal((await chat(c,{text:'я отложил 50 мм'})).data.verified,true);
