@@ -152,3 +152,18 @@
 @media(min-width:760px){.h2>.ag{margin:0 auto}
   .hd2-col{display:grid;grid-template-columns:1.25fr 1fr;grid-auto-rows:auto;gap:12px;align-content:start}
   .hd2-h{grid-column:1/-1}.hd2-col .hbn-c{min-height:120px}.hd2-col .hbn-c.l{grid-row:span 2;min-height:252px}}
+
+/* Мармелад на главной: действия и источники под ответом, «вернуться» — где застрял (agent.js, brain.js) */
+.ag-say .mm-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ag-say .mm-act a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:13px;background:var(--surf,#fff);color:var(--ink);font:700 14px var(--sans,'Golos Text',sans-serif);text-decoration:none;box-shadow:inset 0 0 0 1px #cfdcfb}
+.ag-say .mm-act a.pri{background:linear-gradient(135deg,#3d6bff,#7a5cff);color:#fff;box-shadow:0 10px 22px -12px #5a4cff}
+.mm-src{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:10px;font:600 11.5px/1.2 var(--sans,'Golos Text',sans-serif);color:var(--mut)}
+.mm-src span{color:#0d7a3e;font-weight:700}
+.mm-src a,.mm-src i{padding:4px 7px;border-radius:8px;background:rgba(255,255,255,.65);color:var(--ink2);font-style:normal;text-decoration:none}
+:root[data-theme=dark] .ag-say .mm-act a{background:#1b2c55;color:#e8eef8;box-shadow:inset 0 0 0 1px #2a4580}
+:root[data-theme=dark] .ag-say .mm-act a.pri{background:linear-gradient(135deg,#3d6bff,#7a5cff);color:#fff}
+:root[data-theme=dark] .mm-src span{color:#5fd191}
+:root[data-theme=dark] .mm-src a,:root[data-theme=dark] .mm-src i{background:rgba(255,255,255,.08);color:#c9d6ee}
+.ag-chips .mm-back{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:9px 14px;background:linear-gradient(135deg,#3d6bff,#7a5cff);color:#fff;font:600 13.5px var(--sans,'Golos Text',sans-serif);text-decoration:none}
+.ag-chips .mm-back span{font-weight:800}
+.ag-say{background:linear-gradient(160deg,#f1efff,#e6ecff)}

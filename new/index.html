@@ -5560,7 +5560,7 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 <!-- колода «ДЗ»: стили сразу, и если открыт адрес ДЗ — страница сразу в режиме колоды, без мелькания прежней страницы -->
 <link rel="stylesheet" href="dzdeck.css?v=5">
 <link rel="stylesheet" href="method.css?v=1">
-<link rel="stylesheet" href="v2.css?v=1">
+<link rel="stylesheet" href="v2.css?v=2">
 <script>if(/^#\/dz(\/(ng|ig))?\/?$/.test(location.hash))document.documentElement.classList.add('nd-on');</script>
 </head>
 <body>
@@ -29293,7 +29293,7 @@ return {open,corner};
 
 </script>
 
-<script src="jelly.js?v=2"></script><script src="agent.js?v=2"></script><script src="ring.js?v=1"></script>
+<script src="brain.js?v=1"></script><script src="jelly.js?v=2"></script><script src="agent.js?v=3"></script><script src="ring.js?v=1"></script>
 <script src="method.js?v=1"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -30620,7 +30620,7 @@ function viewHome(v){
       const hrefs=new Set(hs.map(x=>x.h)); res.querySelectorAll('.sr-g:not(.sr-q) a.sr-it').forEach(a=>{ if(hrefs.has(a.getAttribute('href'))) a.remove(); });
       res.querySelectorAll('.sr-g:not(.sr-q)').forEach(g=>{ if(!g.querySelector('a.sr-it')) g.remove(); }); };
     api.input.addEventListener('input',quick);
-    const ag=window.AGENT?AGENT.bind({jelly:J,say:$('agSay'),input:api,res:()=>$('srHres')}):null;
+    const ag=window.AGENT?AGENT.bind({jelly:J,say:$('agSay'),input:api,res:()=>$('srHres'),chips:v.querySelector('.ag-chips')}):null;
     v.querySelectorAll('[data-hq]').forEach(b=>b.addEventListener('click',()=>{ api.run(b.dataset.hq); quick(); if(ag) ag.react(); api.focus(); }));
     const kq=POP?SEARCH.keep():''; if(kq){ api.run(kq); quick(); if(ag) ag.react(); } }
   if(/^#\/install\b/.test(location.hash)) setTimeout(()=>{ if(/^#\/install\b/.test(location.hash)&&!document.getElementById('fxSheet')) A2HS.open(); },450);
@@ -36885,6 +36885,10 @@ const LIVESHOW=(function(){
 function viewLive(v,id){
   id=/^q[\w]{4,40}$/.test(id||'')?id:'';
   v.innerHTML=`<div data-ask-root="${id}"></div>`;
+  /* Мармелад не знал ответа — вопрос и место приходят сюда готовым текстом (sessionStorage ask_ctx, new/luka.js) */
+  try{ const c=JSON.parse(sessionStorage.getItem('ask_ctx')||'null'); if(c&&!id){ sessionStorage.removeItem('ask_ctx'); let n=0;
+    const t=setInterval(()=>{ const ta=v.querySelector('textarea'); if(!ta&&++n<40) return; clearInterval(t);
+      if(ta&&!ta.value){ ta.value=(c.q?c.q+'\n\n':'')+'(Мармелад не знал ответа · '+c.where+')'; ta.dispatchEvent(new Event('input',{bubbles:true})); } },100); } }catch(e){}
   return id?'Мой вопрос':'Спроси автора';
 }
 /* «Как мы учим» (#/method, только копия): зачем сайт так устроен — путь к заданию, принципы с исследованиями, откуда содержание */
@@ -37020,8 +37024,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/config.js?v=2" defer></script>
 <script src="../lk/ask.js?v=4" defer></script>
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
-<link rel="stylesheet" href="luka.css?v=1">
-<script src="luka.js?v=1" defer></script>
+<link rel="stylesheet" href="luka.css?v=2">
+<script src="luka.js?v=2" defer></script>
 <link rel="stylesheet" href="shell.css?v=3">
 <script src="shell.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
