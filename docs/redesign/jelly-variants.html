@@ -1,0 +1,204 @@
+<title>Желе Начерта</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;700;800&family=Golos+Text:wght@400;500;600&display=swap">
+<style>
+/* Лист чертёжной бумаги: сетка 5 мм, шесть желе в карточках, общий пульт снизу — сравнивать на одних и тех же формах */
+:root{
+  --bg:#f4f7fc; --paper:#ffffff; --grid:#e3eaf5; --ink:#0e1c33; --mut:#5d6f8a; --line:#dbe4ef;
+  --acc:#1e6fd9; --acc-ink:#ffffff; --chip:#eef3fb; --red:#e0352b;
+  --disp:'Geologica','Golos Text',system-ui,sans-serif; --sans:'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b1424;--paper:#111d33;--grid:#1a2a46;--ink:#e8eef8;--mut:#8aa0c0;--line:#22355a;--acc:#4d8dff;--acc-ink:#fff;--chip:#172741;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1424;--paper:#111d33;--grid:#1a2a46;--ink:#e8eef8;--mut:#8aa0c0;--line:#22355a;--acc:#4d8dff;--acc-ink:#fff;--chip:#172741;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 140px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:grid;gap:8px;margin-bottom:22px}
+.k{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+h1{margin:0;font:800 clamp(34px,6vw,64px)/.95 var(--disp);letter-spacing:-.05em;text-wrap:balance}
+.lead{margin:6px 0 0;max-width:62ch;color:var(--mut);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{position:relative;display:flex;flex-direction:column;min-width:0;border-radius:26px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line),0 20px 40px -34px rgba(13,42,138,.55);overflow:hidden}
+.card canvas{display:block;width:100%;height:250px;cursor:pointer;touch-action:manipulation}
+.card[data-v=glass] canvas,.card[data-v=draft] canvas{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px}
+.meta{padding:2px 18px 18px;display:grid;gap:6px}
+.nm{display:flex;align-items:baseline;gap:10px}
+.nm b{font:800 22px/1 var(--disp);letter-spacing:-.03em}
+.nm span{font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.meta p{margin:0;color:var(--mut);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tags i{font-style:normal;font:600 12px/1 var(--sans);padding:6px 9px;border-radius:99px;background:var(--chip);color:var(--ink)}
+.pick{position:absolute;right:12px;top:12px;border:0;border-radius:99px;padding:8px 12px;font:700 12.5px var(--sans);background:var(--chip);color:var(--ink);cursor:pointer}
+.pick[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.pick:focus-visible,.dock button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+  background:color-mix(in srgb,var(--paper) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 -1px 0 var(--line)}
+.dock-in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.grp>span{font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-right:2px}
+.dock button{border:0;border-radius:99px;padding:9px 13px;font:600 13.5px var(--sans);background:var(--chip);color:var(--ink);cursor:pointer}
+.dock button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.dock button:active{transform:scale(.96)}
+.note{margin:22px 0 0;color:var(--mut);font-size:14px;max-width:70ch}
+@media (max-width:520px){.card canvas{height:220px}.dock button{padding:8px 11px;font-size:13px}}
+</style>
+
+<div class="wrap">
+ <header>
+  <span class="k">Начерт · агент</span>
+  <h1>Каким будет желе</h1>
+  <p class="lead">Шесть вариантов тела ИИ-агента. Все живые: ткни в любое, а снизу переключай формы и настроение — все варианты повторят их одновременно. Формы взяты из предмета: точка, прямая, плоскость, квадрат, треугольник.</p>
+ </header>
+ <section class="grid" id="grid" aria-label="Варианты"></section>
+ <p class="note">Отметь понравившиеся кнопкой «Нравится» — выбор запомнится в этом браузере. Сейчас на сайте стоит «Капля».</p>
+</div>
+
+<nav class="dock" aria-label="Пульт">
+ <div class="dock-in">
+  <div class="grp" id="shapes"><span>Форма</span></div>
+  <div class="grp" id="moods"><span>Настроение</span></div>
+  <div class="grp"><button type="button" id="poke">Толкнуть</button></div>
+ </div>
+</nav>
+
+<script>
+(function(){
+'use strict';
+var TAU=Math.PI*2, N=72, RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var SHAPES={
+  blob:['Капля',function(){return 1;}],
+  point:['Точка',function(){return 0.3;}],
+  line:['Прямая',function(a){var c=Math.cos(a),s=Math.sin(a);return 1/Math.sqrt(c*c/1.9+s*s/0.012);}],
+  plane:['Плоскость',function(a){var c=Math.cos(a),s=Math.sin(a),x=c+0.55*s;return 1/Math.sqrt(x*x/1.25+s*s/0.16);}],
+  square:['Квадрат',function(a){var c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a)),n=5;return 0.9*Math.pow(Math.pow(c,n)+Math.pow(s,n),-1/n);}],
+  tri:['Треугольник',function(a){var k=TAU/3,b=((a+Math.PI/2)%k+k)%k-k/2;return 0.62/Math.cos(b);}],
+  drop:['Капелька',function(a){var s=Math.sin(a);return 1+0.32*Math.pow(Math.max(0,-s),3)-0.06*Math.max(0,s);}]
+};
+var MOODS={idle:'Спокойно',listen:'Слушает',think:'Думает',happy:'Рад',sad:'Грустит'};
+function dark(){var t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}
+
+/* ── общее тело: пружины контура, прыжок, сплющивание, глаза ── */
+function Body(cv,style){
+  var ctx=cv.getContext('2d'), r=new Float32Array(N), v=new Float32Array(N), T=new Float32Array(N), tmp=new Float32Array(N);
+  var S={shape:style.shape||'blob',mood:'idle',sx:1,sy:1,vsx:0,vsy:0,y:0,vy:0,ex:0,ey:0,blink:0,nb:1+Math.random()*2,t:Math.random()*10,until:0,mouth:.35,talk:0},W=0,H=0,dpr=1,look=null,raf=0,vis=true;
+  for(var i=0;i<N;i++) r[i]=.2;
+  function target(){var f=SHAPES[S.shape][1];for(var i=0;i<N;i++) T[i]=f(i/N*TAU);} target();
+  function size(){var b=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=b.width;H=b.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  function step(dt){S.t+=dt;var k=S.mood==='think'?60:(style.stiff||46),ten=(S.shape==='line'||S.shape==='point')?30:(style.ten||22),damp=S.mood==='think'?4.2:(style.damp||5.4),br=1+.022*Math.sin(S.t*2.1);
+    for(var i=0;i<N;i++){var a=i/N*TAU,w=0;if(!RM){w=.012*Math.sin(a*3+S.t*1.7)+.008*Math.sin(a*5-S.t*2.3);if(S.mood==='think')w+=.02*Math.sin(a*7+S.t*9);if(S.mood==='listen')w+=.01*Math.sin(a*4+S.t*6);}
+      tmp[i]=k*(T[i]*br+w-r[i])+ten*(r[(i+N-1)%N]+r[(i+1)%N]-2*r[i])-damp*v[i];}
+    for(i=0;i<N;i++){v[i]+=tmp[i]*dt;r[i]+=v[i]*dt;}
+    var gsy=S.mood==='sad'?.84:S.mood==='happy'?1.04:1,gsx=S.mood==='sad'?1.12:1;
+    S.vsx+=(70*(gsx-S.sx)-7*S.vsx)*dt;S.sx+=S.vsx*dt;S.vsy+=(70*(gsy-S.sy)-7*S.vsy)*dt;S.sy+=S.vsy*dt;
+    S.vy+=(-60*S.y-5*S.vy)*dt;S.y+=S.vy*dt;
+    if(S.mood==='happy'&&S.y>-.01&&S.vy>=-.05&&S.t<S.until){S.vy=-2.6;S.vsy-=3.5;S.vsx+=3;}
+    if(S.until&&S.t>S.until){S.mood='idle';S.until=0;}
+    var gx=0,gy=0;
+    if(S.mood==='think'){gx=.35*Math.sin(S.t*1.6);gy=-.7;}else if(S.mood==='sad'){gy=.6;}
+    else if(look){var b=cv.getBoundingClientRect(),dx=look[0]-(b.left+b.width/2),dy=look[1]-(b.top+b.height/2),d=Math.hypot(dx,dy)||1,m=Math.min(1,d/220);gx=dx/d*m;gy=dy/d*m;}
+    else if(S.mood==='listen'){gy=.75;gx=.1;}else{gx=.3*Math.sin(S.t*.37);gy=.15*Math.sin(S.t*.23);}
+    S.ex+=(gx-S.ex)*Math.min(1,dt*9);S.ey+=(gy-S.ey)*Math.min(1,dt*9);
+    S.nb-=dt;if(S.nb<=0){S.blink=.16;S.nb=2.2+Math.random()*3.5;}if(S.blink>0)S.blink=Math.max(0,S.blink-dt);
+    var gm=S.mood==='happy'?1:S.mood==='sad'?-.8:S.mood==='think'?-.1:.35;S.mouth+=(gm-S.mouth)*Math.min(1,dt*6);if(S.talk>0)S.talk=Math.max(0,S.talk-dt);}
+  function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+    var R=Math.min(W,H)*.32,cx=W/2,cy=H*.5+S.y*R*.5,P=[];
+    for(var i=0;i<N;i++){var a=i/N*TAU;P.push([Math.cos(a)*r[i]*R,Math.sin(a)*r[i]*R]);}
+    var path=function(){ctx.beginPath();ctx.moveTo((P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2);for(var i=1;i<=N;i++){var q=P[i%N],n=P[(i+1)%N];ctx.quadraticCurveTo(q[0],q[1],(q[0]+n[0])/2,(q[1]+n[1])/2);}ctx.closePath();};
+    var G={ctx:ctx,R:R,cx:cx,cy:cy,floor:H*.5+R*1.08,lift:Math.max(0,-S.y),P:P,path:path,S:S,W:W,H:H,dark:dark()};
+    if(style.shadow!==false) shadow(G);
+    ctx.save();ctx.translate(cx,cy);ctx.scale(S.sx,S.sy);style.body(G);ctx.restore();
+    if(style.face&&S.shape!=='line'&&S.shape!=='point'){ctx.save();ctx.translate(cx,cy);ctx.scale(S.sx,S.sy);style.face(G);ctx.restore();}}
+  function frame(t){raf=0;var dt=Math.min(.033,(t-(frame.l||t))/1000);frame.l=t;step(dt/2);step(dt/2);draw();if(vis&&!document.hidden)raf=requestAnimationFrame(frame);}
+  function kick(){if(!raf){frame.l=0;raf=requestAnimationFrame(frame);}}
+  function poke(f,ang){if(ang==null)ang=Math.random()*TAU;for(var i=0;i<N;i++){var d=Math.abs(((i/N*TAU-ang)%TAU+TAU+Math.PI)%TAU-Math.PI);v[i]-=f*2.2*Math.exp(-d*d*3);}S.vsy+=f*1.2;S.vsx-=f*.8;kick();}
+  function mood(m,ms){S.mood=m;S.until=ms?S.t+ms/1000:0;if(m==='happy'){S.vy=-2.4;S.vsy-=3;S.talk=.9;}if(m==='sad')poke(.6,-Math.PI/2);kick();}
+  function shape(s){S.shape=s;target();poke(.4);}
+  size();new ResizeObserver(function(){size();kick();}).observe(cv);
+  new IntersectionObserver(function(e){vis=e[0].isIntersecting;if(vis)kick();}).observe(cv);
+  document.addEventListener('pointermove',function(e){look=[e.clientX,e.clientY];clearTimeout(S.lt);S.lt=setTimeout(function(){look=null;},2500);kick();},{passive:true});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)kick();});
+  cv.addEventListener('pointerdown',function(e){var b=cv.getBoundingClientRect();poke(1.3,Math.atan2(e.clientY-(b.top+b.height/2),e.clientX-(b.left+b.width/2)));if(S.mood==='idle')mood('happy',900);});
+  poke(.2);kick();
+  return {poke:poke,mood:mood,shape:shape};
+}
+function shadow(G){var c=G.ctx;c.save();c.translate(G.cx,G.floor);c.scale(1,.22);var g=c.createRadialGradient(0,0,0,0,0,G.R*1.05);
+  g.addColorStop(0,G.dark?'rgba(0,0,0,.55)':'rgba(13,42,138,.26)');g.addColorStop(1,'rgba(13,42,138,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,G.R*(1.05-.35*Math.min(1,G.lift*2)),0,TAU);c.fill();c.restore();}
+/* глаза и рот — общие; у вариантов свой цвет и размер */
+function eyes(G,o){var c=G.ctx,S=G.S,R=G.R;o=o||{};var ex=S.ex*R*.09,ey=S.ey*R*.07,y=-R*.06+ey,gap=R*(o.gap||.27),ew=R*(o.w||.105),eh=R*(o.h||.14)*(S.blink>0?.12:1);
+  for(var s=-1;s<=1;s+=2){var x=s*gap+ex;c.fillStyle=o.white||'#fff';c.beginPath();c.ellipse(x,y,ew,eh,0,0,TAU);c.fill();
+    if(S.blink<=0){c.fillStyle=o.pupil||'#0b1a4a';c.beginPath();c.ellipse(x+S.ex*ew*.38,y+S.ey*eh*.38,ew*(o.pr||.56),eh*(o.pr||.56),0,0,TAU);c.fill();
+      c.fillStyle='#fff';c.beginPath();c.arc(x+S.ex*ew*.38-ew*.2,y+S.ey*eh*.38-eh*.22,ew*.17,0,TAU);c.fill();}}
+  if(o.mouth===false) return;
+  var mw=R*.16,my=R*.2+ey*.6,mc=S.mouth*R*.09,op=S.talk>0?Math.abs(Math.sin(S.t*18))*R*.06:0;
+  c.strokeStyle=o.pupil||'#0b1a4a';c.lineWidth=Math.max(1.5,R*.045);c.lineCap='round';c.beginPath();c.moveTo(ex-mw,my);c.quadraticCurveTo(ex,my+mc+op,ex+mw,my);c.stroke();
+  if(o.blush&&S.mouth>.5){c.globalAlpha=(S.mouth-.5)*.9;c.fillStyle=o.blush;c.beginPath();c.ellipse(-gap-ew*.5+ex,my-R*.04,R*.07,R*.035,0,0,TAU);c.fill();c.beginPath();c.ellipse(gap+ew*.5+ex,my-R*.04,R*.07,R*.035,0,0,TAU);c.fill();c.globalAlpha=1;}}
+function gloss(G,a){var c=G.ctx,R=G.R;c.save();G.path();c.clip();c.globalAlpha=a||.8;c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.ellipse(-R*.38,-R*.5,R*.2,R*.1,-.6,0,TAU);c.fill();c.globalAlpha=(a||.8)*.7;c.beginPath();c.arc(-R*.1,-R*.66,R*.045,0,TAU);c.fill();c.restore();}
+
+/* ── шесть вариантов ── */
+var V=[
+ {id:'drop',name:'Капля',tag:'сейчас на сайте',desc:'Глянцевая синяя капля с лицом. Цвет сайта, понятные эмоции: улыбка, щёки, взгляд.',tags:['дружелюбно','читается в 40 px','лицо'],
+  body:function(G){var c=G.ctx,R=G.R;G.path();var g=c.createRadialGradient(-R*.35,-R*.45,R*.05,0,0,R*1.25);g.addColorStop(0,'#9fd2ff');g.addColorStop(.35,'#3d8bff');g.addColorStop(.8,'#1b47c9');g.addColorStop(1,'#0d2a8a');c.fillStyle=g;c.fill();
+    c.save();G.path();c.clip();var l=c.createRadialGradient(R*.2,R*.9,0,R*.2,R*.9,R*.9);l.addColorStop(0,'rgba(255,255,255,.38)');l.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=l;c.fillRect(-R*2,-R*2,R*4,R*4);c.restore();gloss(G);},
+  face:function(G){eyes(G,{blush:'#ff7aa8'});}},
+ {id:'glass',name:'Стекло',tag:'прозрачное',desc:'Прозрачное желе, сквозь него видна сетка листа — и она преломляется. Агент «смотрит сквозь» чертёж.',tags:['лёгкое','техничное','без рта'],
+  body:function(G){var c=G.ctx,R=G.R,S=G.S;c.save();G.path();c.clip();
+    c.fillStyle=G.dark?'rgba(80,170,255,.16)':'rgba(120,190,255,.2)';c.fillRect(-R*2,-R*2,R*4,R*4);
+    /* сетка листа под линзой: линии на тех же местах, что у фона, в центре раздвинуты (увеличение) */
+    c.strokeStyle=G.dark?'rgba(140,200,255,.6)':'rgba(30,111,217,.5)';c.lineWidth=1.2;
+    var lens=function(x,y){var d=Math.hypot(x,y)/R,m=d<1?1+.4*(1-d*d):1;return [x*m,y*m];};
+    for(var X=Math.floor((G.cx-R*1.6)/20)*20;X<G.cx+R*1.6;X+=20){var lx=(X-G.cx)/S.sx;c.beginPath();for(var y=-R*1.4;y<=R*1.4;y+=5){var q=lens(lx,y);c.lineTo(q[0],q[1]);}c.stroke();}
+    for(var Y=Math.floor((G.cy-R*1.6)/20)*20;Y<G.cy+R*1.6;Y+=20){var ly=(Y-G.cy)/S.sy;c.beginPath();for(var x=-R*1.4;x<=R*1.4;x+=5){var q2=lens(x,ly);c.lineTo(q2[0],q2[1]);}c.stroke();}
+    var e=c.createRadialGradient(0,0,R*.55,0,0,R*1.05);e.addColorStop(0,'rgba(255,255,255,0)');e.addColorStop(1,G.dark?'rgba(160,215,255,.5)':'rgba(30,111,217,.32)');c.fillStyle=e;c.fillRect(-R*2,-R*2,R*4,R*4);
+    for(var b=0;b<5;b++){var bx=Math.sin(b*2.1+S.t*.4)*R*.45,by=R*.5-((S.t*18+b*37)%(R*1.2));c.beginPath();c.arc(bx,by,R*(.025+.012*(b%3)),0,TAU);c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=1;c.stroke();}
+    c.restore();c.lineWidth=2;c.strokeStyle=G.dark?'rgba(190,225,255,.85)':'rgba(30,111,217,.75)';G.path();c.stroke();gloss(G,.9);},
+  face:function(G){eyes(G,{mouth:false,w:.09,h:.12,white:'#fff',pupil:'#0b2a6a'});}},
+ {id:'draft',name:'Чертёж',tag:'линия ГОСТ',desc:'Нарисован основной линией по ГОСТ 2.303: контур, осевая штрихпунктиром, невидимая — штрихами. Глаза — точки A′ и A″.',tags:['про предмет','строгое','монохром'],
+  body:function(G){var c=G.ctx,R=G.R,S=G.S,ink=G.dark?'#e8eef8':'#0e1c33';G.path();c.fillStyle=G.dark?'#111d33':'#ffffff';c.fill();
+    c.save();G.path();c.clip();if(S.mood==='think'){c.strokeStyle=ink;c.globalAlpha=.35;c.lineWidth=1;for(var x=-R*2;x<R*2;x+=8){c.beginPath();c.moveTo(x,-R*1.5);c.lineTo(x+R*3,R*1.5);c.stroke();}c.globalAlpha=1;}
+    c.setLineDash([6,4]);c.lineWidth=1.2;c.strokeStyle=ink;c.globalAlpha=.6;c.beginPath();c.ellipse(0,R*.12,R*.95,R*.22,0,0,Math.PI,true);c.stroke();c.restore();
+    c.setLineDash([16,4,2,4]);c.lineWidth=1;c.strokeStyle=G.dark?'#ff8a80':'#e0352b';c.beginPath();c.moveTo(0,-R*1.25);c.lineTo(0,R*1.25);c.stroke();c.setLineDash([]);
+    c.lineWidth=Math.max(2.2,R*.035);c.strokeStyle=ink;c.lineJoin='round';G.path();c.stroke();},
+  face:function(G){var c=G.ctx,R=G.R,S=G.S,ink=G.dark?'#e8eef8':'#0e1c33',ex=S.ex*R*.09,ey=S.ey*R*.07,y=-R*.06+ey;
+    [[-1,'A′'],[1,'A″']].forEach(function(p){var x=p[0]*R*.27+ex;c.fillStyle=ink;c.beginPath();if(S.blink>0){c.fillRect(x-R*.06,y-1,R*.12,2.4);}else{c.arc(x,y,R*.055,0,TAU);c.fill();}
+      c.font='italic 600 '+Math.round(R*.17)+'px Georgia,serif';c.fillText(p[1],x+R*.06,y-R*.08);});
+    c.strokeStyle=ink;c.lineWidth=Math.max(1.6,R*.03);c.lineCap='round';var my=R*.24+ey*.6,mw=R*.14;c.beginPath();c.moveTo(ex-mw,my);c.quadraticCurveTo(ex,my+S.mouth*R*.09,ex+mw,my);c.stroke();}},
+ {id:'gummy',name:'Мармелад',tag:'смелое',desc:'Матовый мармелад кораллового цвета, в сахарной пудре. Яркое пятно на синем сайте, как в цветных примерах, что ты прислал.',tags:['заметное','тёплое','большие глаза'],
+  body:function(G){var c=G.ctx,R=G.R;G.path();var g=c.createLinearGradient(-R,-R,R,R);g.addColorStop(0,'#ff8a5c');g.addColorStop(.55,'#ff4a3d');g.addColorStop(1,'#c81e18');c.fillStyle=g;c.fill();
+    c.save();G.path();c.clip();c.fillStyle='rgba(255,255,255,.55)';for(var i=0;i<70;i++){var a=i*2.399,d=Math.sqrt(i/70)*R*1.05;c.fillRect(Math.cos(a)*d,Math.sin(a)*d,1.6,1.6);}
+    var l=c.createRadialGradient(0,R*1.1,0,0,R*1.1,R*1.1);l.addColorStop(0,'rgba(120,0,0,.35)');l.addColorStop(1,'rgba(120,0,0,0)');c.fillStyle=l;c.fillRect(-R*2,-R*2,R*4,R*4);c.restore();
+    c.save();G.path();c.clip();c.globalAlpha=.35;c.fillStyle='#fff';c.beginPath();c.ellipse(-R*.4,-R*.45,R*.24,R*.12,-.6,0,TAU);c.fill();c.restore();},
+  face:function(G){eyes(G,{w:.14,h:.17,gap:.3,pr:.6,pupil:'#3a0a06',blush:'#ffd0c2'});}},
+ {id:'aura',name:'Аура',tag:'без лица',desc:'Сияющая форма без лица: настроение видно по движению и свечению. Ближе к голосовым ассистентам.',tags:['современно','абстрактно','без мимики'],shadow:false,
+  body:function(G){var c=G.ctx,R=G.R,S=G.S;c.save();c.shadowColor=G.dark?'rgba(110,140,255,.9)':'rgba(77,110,255,.55)';c.shadowBlur=R*.5;G.path();
+    var g=c.createConicGradient?c.createConicGradient(S.t*.6,0,0):null;if(g){g.addColorStop(0,'#3d8bff');g.addColorStop(.25,'#7a5cff');g.addColorStop(.5,'#22c3ff');g.addColorStop(.75,'#3d6bff');g.addColorStop(1,'#3d8bff');}
+    c.fillStyle=g||'#3d8bff';c.fill();c.restore();
+    c.save();G.path();c.clip();var w=c.createRadialGradient(-R*.2,-R*.3,0,0,0,R*1.1);w.addColorStop(0,'rgba(255,255,255,.55)');w.addColorStop(.5,'rgba(255,255,255,.08)');w.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=w;c.fillRect(-R*2,-R*2,R*4,R*4);
+    if(S.mood==='think'||S.mood==='listen'){c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1.5;for(var k=0;k<3;k++){var rr=((S.t*.9+k/3)%1)*R*1.1;c.globalAlpha=1-rr/(R*1.1);c.beginPath();c.arc(0,0,rr,0,TAU);c.stroke();}c.globalAlpha=1;}
+    c.restore();}},
+ {id:'cube',name:'Кубик',tag:'мармеладный куб',desc:'Жёлтый мармеладный кубик — как деталь из ДЗ. В покое квадратный, умеет перетекать в любую фигуру.',tags:['про ДЗ','игриво','жёлтый акцент'],shape:'square',stiff:58,
+  body:function(G){var c=G.ctx,R=G.R;G.path();var g=c.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#ffe27a');g.addColorStop(.5,'#ffcf3a');g.addColorStop(1,'#e3a50c');c.fillStyle=g;c.fill();
+    c.save();G.path();c.clip();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.moveTo(-R*1.2,-R*.62);c.lineTo(R*1.2,-R*.62);c.lineTo(R*1.2,-R*1.4);c.lineTo(-R*1.2,-R*1.4);c.fill();
+    c.fillStyle='rgba(160,90,0,.18)';c.fillRect(R*.62,-R*1.4,R,R*3);c.restore();c.lineWidth=2;c.strokeStyle='rgba(120,70,0,.45)';G.path();c.stroke();gloss(G,.7);},
+  face:function(G){eyes(G,{pupil:'#3a2600',blush:'#ff8a5c'});}}
+];
+
+var grid=document.getElementById('grid'), bodies=[], liked={};
+try{liked=JSON.parse(localStorage.getItem('jelly-liked')||'{}')||{};}catch(e){}
+V.forEach(function(x){var el=document.createElement('article');el.className='card';el.dataset.v=x.id;
+  el.innerHTML='<canvas aria-label="'+x.name+': ткни, чтобы толкнуть"></canvas><button type="button" class="pick" aria-pressed="'+(!!liked[x.id])+'">'+(liked[x.id]?'Нравится ✓':'Нравится')+'</button>'+
+   '<div class="meta"><div class="nm"><b>'+x.name+'</b><span>'+x.tag+'</span></div><p>'+x.desc+'</p><div class="tags">'+x.tags.map(function(t){return '<i>'+t+'</i>';}).join('')+'</div></div>';
+  grid.appendChild(el);bodies.push(Body(el.querySelector('canvas'),x));
+  el.querySelector('.pick').addEventListener('click',function(e){liked[x.id]=!liked[x.id];var b=e.currentTarget;b.setAttribute('aria-pressed',liked[x.id]);b.textContent=liked[x.id]?'Нравится ✓':'Нравится';try{localStorage.setItem('jelly-liked',JSON.stringify(liked));}catch(_){}});});
+
+var sh=document.getElementById('shapes'), md=document.getElementById('moods');
+['blob','drop','point','line','plane','square','tri'].forEach(function(k){var b=document.createElement('button');b.type='button';b.textContent=SHAPES[k][0];b.dataset.k=k;b.setAttribute('aria-pressed','false');sh.appendChild(b);});
+Object.keys(MOODS).forEach(function(k){var b=document.createElement('button');b.type='button';b.textContent=MOODS[k];b.dataset.k=k;b.setAttribute('aria-pressed',k==='idle'?'true':'false');md.appendChild(b);});
+sh.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;sh.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});bodies.forEach(function(j){j.shape(b.dataset.k);});});
+md.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;md.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});
+  bodies.forEach(function(j){j.mood(b.dataset.k,b.dataset.k==='happy'?2500:0);});
+  if(b.dataset.k==='happy') setTimeout(function(){md.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.k==='idle');});},2500);});
+document.getElementById('poke').addEventListener('click',function(){bodies.forEach(function(j,i){setTimeout(function(){j.poke(1.2);},i*60);});});
+})();
+</script>
