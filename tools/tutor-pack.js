@@ -104,7 +104,9 @@ function snapshotNg(a){ const dz=a.dz, list=a.list;
       k++; steps.push({k,id:'p'+(pi+1)+'s'+(si+1),part:p.l?txt(p.l):undefined,title:txt(s.t),idea:[L.l1,L.l2].filter(Boolean).join('\n'),short:L.l3||'',more:[L.l4,L.l5&&('Проверь себя: '+L.l5)].filter(Boolean).join('\n'),
         points:ptsOrText(pointsOf(s,coords),L.l3,coords)}); }));
     namesFromText(steps);
-    variants[n]={title:ty.name||D.title,type:ty.code||null,task:txt(t.q)+(t.data?'\nДанные: '+table(t.data):''),
+    /* размеры поверхности под таблицей данных (<p class="hw-dim">: «Конус: основание ⌀100 на z = 10, ось: x = 90, y = 60…») — часть условия */
+    const dims=[...String(t.data||'').matchAll(/<p class="hw-dim">([\s\S]*?)<\/p>/g)].map(m=>txt(m[1])).join(' ');
+    variants[n]={title:ty.name||D.title,type:ty.code||null,task:txt(t.q)+(t.data?'\nДанные: '+table(t.data):'')+(dims?'\n'+dims:''),
       parts:parts.length>1?parts.map((p,pi)=>({l:txt(p.l),q:txt(p.q),answer:txt(p.ans),from:steps.findIndex(s=>s.id==='p'+(pi+1)+'s1')+1})):undefined,
       answer:txt(t.ans||parts.map(p=>p.ans&&(txt(p.l)+': '+txt(p.ans))).filter(Boolean).join('\n')),steps}; });
   return {dz,kind:'ng',course:'ng',title:D.title,label:D.label,text:'',method,variants}; }
