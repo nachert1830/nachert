@@ -74,7 +74,8 @@ header .bw,header .hprog,header #shareBtn{display:none!important}
 .me2-v .odo{padding:0!important;background:none!important;box-shadow:none!important}
 .me2-v .odo-win{background:none!important;height:auto!important;padding:0!important}
 .me2-v .odo-win::before{display:none!important}
-.me2-v .odo-s b{color:var(--ink)!important;font:600 19px var(--sans)!important}
+.me2-v .odo{font:600 19px/1 var(--sans)!important}
+.me2-v .odo-s b{color:var(--ink)!important;font-weight:600!important}
 .me2-v .odo-sep{width:.25em;background:none}
 .me2-sh{margin-left:auto;display:inline-flex;align-items:center;gap:9px;height:50px;padding:0 22px 0 18px;border:0;border-radius:999px;background:var(--acc);color:#fff;font:700 16px var(--sans);cursor:pointer;box-shadow:0 12px 26px -12px var(--acc),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .12s}
 .me2-sh:active{transform:scale(.96)}
@@ -113,3 +114,18 @@ header .bw,header .hprog,header #shareBtn{display:none!important}
 @keyframes saySoftOut{to{opacity:0;visibility:hidden;transform:translateY(-8px)}}
 .h2 .ag-say:has(.mm-hi){animation:saySoftOut .4s ease-in 7s forwards}
 @media (prefers-reduced-motion:reduce){.h2 .ag-say:has(.mm-hi){animation-duration:.01s}}
+/* ── правки 30.11 (вечер) ── */
+/* без лагов: перелив строки поиска неподвижный, свечение без анимации и размытия на кадрах */
+.h2 .ag .v8-box form,.h2 .ag .v8-box form::before{animation:none!important}
+.h2 .ag .v8-box form::before{filter:blur(14px);opacity:.35}
+.h2 .ag .v8-box .sr-in::placeholder{color:var(--mut);opacity:1}
+/* имя меньше */
+.me2-n{font-size:19px!important;height:54px}
+/* счётчик: окошко барабана нужной высоты, иначе цифр не видно */
+.me2-v .odo-win{height:1.15em!important;display:flex!important;align-items:center;overflow:hidden!important}
+.me2-v .odo-d{height:1.15em!important}
+/* ближе к подвалу, логотип в подвале крупнее */
+.h2{padding-bottom:8px!important}
+#foot{margin-top:0!important;padding-top:18px!important}
+#foot::before{display:none!important}
+.foot-logo img{height:30px!important}

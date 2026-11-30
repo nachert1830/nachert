@@ -8650,13 +8650,14 @@ function rowHTML(d,hits,i,best,hid){
    <b class="sr-t">${titleHTML(d,hits)}</b>${c?`<span class="sr-c">${c}</span>`:''}<span class="sr-w">${esc(d.where)} →</span></a>`;
 }
 /* только недавние запросы — пустая строка на главной (как у поисковиков: подсказки появляются, когда начал печатать) */
-function recentHTML(){ const rc=recent(); if(!rc.length) return '';
+function recentHTML(){ return '';   /* копия: «Недавнее» убрано */
+  const rc=recent(); if(!rc.length) return '';
   const clk='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
   return `<div class="sr-rh"><b>Недавнее</b><button type="button" class="sr-rclr" data-rclr>Очистить</button></div><div class="sr-rec">${rc.map(x=>`<span class="sr-rc"><button type="button" class="sr-rcq" data-q="${esc(x)}">${clk}<span>${esc(x)}</span></button><button type="button" class="sr-rcx" data-rdel="${esc(x)}" aria-label="Убрать из недавнего">×</button></span>`).join('')}</div>`; }
 function emptyHTML(){
   const rc=recent(), sy=symptoms();
   const clk='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
-  return `${rc.length?`<div class="sr-rh"><b>Недавнее</b><button type="button" class="sr-rclr" data-rclr>Очистить</button></div><div class="sr-rec">${rc.map(x=>`<span class="sr-rc"><button type="button" class="sr-rcq" data-q="${esc(x)}">${clk}<span>${esc(x)}</span></button><button type="button" class="sr-rcx" data-rdel="${esc(x)}" aria-label="Убрать из недавнего">×</button></span>`).join('')}</div>`:''}
+  return `${rc.length&&false?`<div class="sr-rh"><b>Недавнее</b><button type="button" class="sr-rclr" data-rclr>Очистить</button></div><div class="sr-rec">${rc.map(x=>`<span class="sr-rc"><button type="button" class="sr-rcq" data-q="${esc(x)}">${clk}<span>${esc(x)}</span></button><button type="button" class="sr-rcx" data-rdel="${esc(x)}" aria-label="Убрать из недавнего">×</button></span>`).join('')}</div>`:''}
   <h3 class="sr-gh"><b>Что ты не понимаешь?</b><span>нажми своё или напиши по-своему</span></h3><div class="sr-chips">${sy.map(x=>`<button type="button" class="sr-chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
 }
 
@@ -30249,9 +30250,9 @@ const NAVS=[
   {id:'ig',name:'Инж. графика',short:'ИГ',h:'#/ig',soon:true}];
 const NAV_IG=[{id:'ilr',ic:'lr',name:'Учиться',short:'Учиться',h:'#/ig/learn'},{id:'ihw',ic:'hw',name:'ДЗ',short:'ДЗ',h:'#/dz'},{id:'iwb',ic:'nb',name:'Тетрадь',short:'Тетрадь',h:'#/ig/wb'},{id:'iask',ic:'ask',name:'Помощник',short:'Помощник',h:'#/'}];
 const subjOf=r=>r&&r.s==='dz'?(r.tab?(/^ig/.test(r.tab)&&IGON()?'ig':'ng'):(NAVSUBJ||'ng')):(r&&(r.s==='ig'||r.s==='part'))&&IGON()?'ig':'ng'; let NAVSUBJ=null;
-function navKey(r){ if(r.s==='ig'||r.s==='part'){ if(!IGON()) return 'ig'; return {learn:'ilr',points:'ilr',nk:'ilr',hw2:'ihw',dz:'ihw',wb:'iwb',theory:'ith'}[r.tab]||(r.s==='part'?'ihw':'ihome'); }
+function navKey(r){ if(r.s==='ig'||r.s==='part'){ if(!IGON()) return 'ig'; return {hw2:'hw',dz:'hw',wb:'nb',rk3:'rk'}[r.tab]||(r.s==='part'?'hw':''); }
   if(r.s==='ng') return r.tab?{tasks:'nb',check:'rk',rk2:'rk',rk3:'rk',hw:'hw',var:'hw',dz:'hw',path:'th',cheat:'th',learn:'th',day:'th'}[r.tab]||'nb':'nghome';
-  if(r.s==='dz') return subjOf(r)==='ig'?'ihw':'hw';
+  if(r.s==='dz') return 'hw';
   if(!r.s||r.s==='home') return 'home';
   return {epure:'ep',ig:'ig',part:'ig',rk:'rk'}[r.s]||''; }
 const H=(...a)=>{ const p=a.filter(x=>x!=null&&x!==''); return p.length?'#/'+p.map(x=>encodeURIComponent(x)).join('/'):'#/'; };
@@ -30262,7 +30263,7 @@ function buildNav(sj){
   sj=sj||subjOf(parseHash(location.hash)); NAVSUBJ=sj;
   const svg=(ic,sz)=>`<svg viewBox="0 0 24 24" width="${sz||22}" height="${sz||22}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[ic]}</svg>`;
   const homeB=(href,s)=>`<a href="${href}" data-s="${s}" class="nv nv-home" aria-label="Главная"><span class="nvh-b"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg></span><span class="ns">Главная</span></a>`;
-  if(sj==='ig'){
+  if(false&&sj==='ig'){   /* копия: у инжи то же нижнее меню, что у начерта (Тетрадь · ДЗ · Главная · РК · Помощник) */
     /* те же места, что у начерта: Тетрадь · ДЗ · (РК → Учиться) · Теория; «Главная» — одна на оба предмета */
     const IGO=[NAV_IG[2],NAV_IG[1],NAV_IG[0],NAV_IG[3]];
     $('navTop').innerHTML=IGO.map(n=>`<a href="${n.h}" data-s="${n.id}" class="nv"${/ask/.test(n.id)?' data-ask':''}>${svg(n.ic)}<span class="nl">${n.name}</span><span class="ns">${n.short}</span></a>`).join('');
@@ -30270,8 +30271,9 @@ function buildNav(sj){
     $('navBot').innerHTML=one(IGO[0])+one(IGO[1])+homeB('#/','home')+one(IGO[2])+one(IGO[3]);
   } else {
     const NG=NAVS.filter(n=>n.id!=='ig'&&!n.hide);
-    $('navTop').innerHTML=NG.map(n=>`<a href="${n.h}" data-s="${n.id}" class="nv"${n.id==='ask'?' data-ask':''}>${svg(n.id)}<span class="nl">${n.name}</span><span class="ns">${n.short}</span></a>`).join('');
-    const one=id=>{ const n=NAVS.find(x=>x.id===id); return `<a href="${n.h}" data-s="${n.id}" class="nv"${n.id==='ask'?' data-ask':''}>${svg(n.id)}<span class="ns">${n.short}</span></a>`; };
+    const hr=n=>sj==='ig'?({nb:'#/ig/wb',rk:'#/ig/rk3'}[n.id]||n.h):n.h;
+    $('navTop').innerHTML=NG.map(n=>`<a href="${hr(n)}" data-s="${n.id}" class="nv"${n.id==='ask'?' data-ask':''}>${svg(n.id)}<span class="nl">${n.name}</span><span class="ns">${n.short}</span></a>`).join('');
+    const one=id=>{ const n=NAVS.find(x=>x.id===id); return `<a href="${hr(n)}" data-s="${n.id}" class="nv"${n.id==='ask'?' data-ask':''}>${svg(n.id)}<span class="ns">${n.short}</span></a>`; };
     $('navBot').innerHTML=one('nb')+one('hw')+homeB('#/','home')+one('rk')+one('ask');
   }
   /* предмет: Начерт и инженерная графика — два отдельных раздела; переключатель виден, пока ИГ открыта */
@@ -30682,7 +30684,7 @@ const LOGO={
    sleep — спит (пусто/ничего нет); wave — машет лапой (привет, страница не найдена) */
 /* Талисман копии — пингвин Лука (вместо кошки; решение автора). Те же позы: peek, happy, wave, purr, sleep, think, oops.
    Зрачки — класс cat-pu: глаза следят за пальцем, как у кошки. */
-function CAT(kind){
+function CAT(kind){ return '';   /* копия: пингвин убран — талисман сайта желе */
   kind=kind||'peek';
   const closed=kind==='happy'||kind==='wave'||kind==='purr', sleep=kind==='sleep', oops=kind==='oops', think=kind==='think';
   let eyes;
@@ -30740,7 +30742,7 @@ FX.shareMenu=function(o){
   items.push({g:1,icon:LOGO.vk,label:'ВКонтакте',fn:()=>{ window.open('https://vk.com/share.php?url='+enc(url)+'&title='+enc(text),'_blank','noopener'); }});
   if(QR.make(url)) items.push({g:1,icon:LOGO.qr,label:'QR-код',fn:()=>{ setTimeout(()=>FX.qrSheet(url,title,o.back),220); }});
   if(navigator.share) items.push({g:1,icon:LOGO.more,label:'Ещё',fn:()=>{ navigator.share({title:text,text:'Смотри, как это разобрано по шагам:',url}).catch(()=>{}); }});
-  items.push({icon:LOGO.link,label:'Скопировать ссылку',sub:url.replace(/^https?:\/\//,'').slice(0,60),c:'#5d6577',fn:()=>{ FX.copy(url); }});
+  items.push({icon:LOGO.link,label:'Скопировать ссылку',sub:'',c:'#5d6577',fn:()=>{ FX.copy(url); }});
   if(o.png) items.push({icon:LOGO.img,label:o.pngLabel||'Чертёж картинкой',sub:'PNG — отправить или сохранить',c:'#9b2335',fn:()=>{
     FX.note('Готовлю картинку…');
     Promise.resolve().then(o.png).then(bl=>{ if(!bl) throw 0; const name=o.file||'chertezh.png';
@@ -30756,7 +30758,7 @@ FX.shareMenu=function(o){
 FX.qrSheet=function(url,title,back){
   return FX.sheet({title:'QR-код',back,head:`<div class="fxs-h"><b>Наведи камеру телефона</b><span>${attr(short(title,80))}</span></div>`,
     body:`<div class="fxs-qr">${QR.svg(url,260)}</div>`,
-    items:[{icon:LOGO.link,label:'Скопировать ссылку',sub:url.replace(/^https?:\/\//,'').slice(0,60),c:'#5d6577',fn:()=>{ FX.copy(url); }}]});
+    items:[{icon:LOGO.link,label:'Скопировать ссылку',sub:'',c:'#5d6577',fn:()=>{ FX.copy(url); }}]});
 };
 /* ── «На главный экран»: сайт как приложение — значок, запуск в один тап, на весь экран ──
    Где открыт сайт, решает, что показать:
@@ -31489,7 +31491,9 @@ function homeStats(){ if(HSTAT) return HSTAT;
    блок агента до конца экрана, строка поиска внизу; новости не выше ~квадрата. Только телефон. */
 function homeFit(){ const pg=$('v8h'); if(!pg) return; if(innerWidth>=760){ pg.style.removeProperty('--hn-h'); pg.style.removeProperty('--ag-h'); return; }
   const hd=document.getElementById('hdr'), nb=document.querySelector('.nav-bot'), vis=e=>e&&getComputedStyle(e).display!=='none'?e.getBoundingClientRect().height:0;
-  const gap=15, gut=12, W=pg.clientWidth||innerWidth-gut*2, cw=(W-gap)/2, visible=innerHeight-vis(hd)-vis(nb);
+  /* размеры считаются один раз на ширину экрана: прячущаяся адресная строка (resize по высоте) их не дёргает */
+  if(!homeFit.H||homeFit.W!==innerWidth){ homeFit.H=innerHeight; homeFit.W=innerWidth; }
+  const gap=15, gut=12, W=pg.clientWidth||innerWidth-gut*2, cw=(W-gap)/2, visible=homeFit.H-vis(hd)-vis(nb);
   const F=Math.max(0,visible-gap*3-(120+140+50+58+32+16)), nh=Math.round(Math.min(120+F*.6,cw*1.3)), ah=Math.max(300,visible-gap*3-nh);
   pg.style.setProperty('--hn-h',nh+'px'); pg.style.setProperty('--ag-h',ah+'px'); }
 window.addEventListener('resize',()=>{ try{ homeFit(); }catch(e){} });
@@ -31513,7 +31517,7 @@ function viewHome(v){
    </section>
    <section class="hd2" aria-label="Разделы">
     ${bentoHTML('Начерт',[[H('ng','tasks'),'Тетрадь','navy','l'],['#/dz/ng','ДЗ','royal','m'],[window.RK3P?RK3P.curHref():H('ng','rk2'),'РК','light','m']]).replace('hbn-col','hd2-col').replace('hbn-h','hd2-h')}
-    ${bentoHTML('Инж. графика',[['#/dz/ig','ДЗ','navy','l'],[H('ig','wb'),'Тетрадь','sky','m'],[H('ig','learn'),'Учиться','light','m']]).replace('hbn-col','hd2-col').replace('hbn-h','hd2-h')}
+    ${bentoHTML('Инж. графика',[[H('ig','wb'),'Тетрадь','navy','l'],['#/dz/ig','ДЗ','royal','m'],['#/ig/rk3','РК','light','m']]).replace('hbn-col','hd2-col').replace('hbn-h','hd2-h')}
    </section>
   </div>`;
   NEXT=null;
@@ -31533,6 +31537,9 @@ function viewHome(v){
       const hrefs=new Set(hs.map(x=>x.h)); res.querySelectorAll('.sr-g:not(.sr-q) a.sr-it').forEach(a=>{ if(hrefs.has(a.getAttribute('href'))) a.remove(); });
       res.querySelectorAll('.sr-g:not(.sr-q)').forEach(g=>{ if(!g.querySelector('a.sr-it')) g.remove(); }); };
     api.input.addEventListener('input',quick);
+    /* ввод: строка поиска поднимается под шапку, подсказки видны над клавиатурой */
+    const lift=()=>setTimeout(()=>{ try{ const hd=document.getElementById('hdr'), y=api.input.getBoundingClientRect().top+scrollY-(hd?hd.getBoundingClientRect().height:0)-14; window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }catch(e){} },280);
+    api.input.addEventListener('focus',lift);
     const ag=window.AGENT?AGENT.bind({jelly:J,say:$('agSay'),input:api,res:()=>$('srHres'),chips:v.querySelector('.ag-chips')}):null;
     v.querySelectorAll('[data-hq]').forEach(b=>b.addEventListener('click',()=>{ api.run(b.dataset.hq); quick(); if(ag) ag.react(); api.focus(); }));
     const kq=POP?SEARCH.keep():''; if(kq){ api.run(kq); quick(); if(ag) ag.react(); } }
@@ -38021,7 +38028,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=6" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
-<link rel="stylesheet" href="design.css?v=4">
+<link rel="stylesheet" href="design.css?v=6">
 <script src="shell.js?v=4" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=8" defer></script>
