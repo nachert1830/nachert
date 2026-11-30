@@ -249,3 +249,59 @@ html.mk-lock{overflow:hidden}
 
 /* колода «ДЗ»: вторая кнопка «Сразу решение» */
 #nd .go2{display:flex;align-items:center;justify-content:center;margin:-4px 0 14px;width:100%;height:48px;border-radius:16px;background:var(--card);color:var(--o);box-shadow:inset 0 0 0 1.5px var(--o);font:700 15px var(--sans);text-decoration:none}
+
+/* ═══ Страница задания (30.11.2026): путь + решение, без текста. Пояснения — у Мармелада (guide.js) ═══ */
+.dzp{padding-bottom:calc(var(--tabh,64px) + 96px + env(safe-area-inset-bottom))}
+.dzp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
+.dzp-top .dzx-back{margin:0}
+.dzp-top .dzx-share{height:42px;padding:0 13px;background:var(--surf2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.dzp-top .dzx-share span{display:none}
+.dzp-hd{position:relative;overflow:hidden;display:grid;gap:6px;align-content:end;min-height:176px;padding:18px 18px 16px;border-radius:22px;color:#fff;
+  background:radial-gradient(90% 70% at 100% 0%,#3a6dff 0%,transparent 60%),linear-gradient(160deg,#16307f,#081a52);box-shadow:0 18px 40px -22px #081a52}
+.dzp-hd.ig{background:radial-gradient(90% 70% at 100% 0%,#2fb3a0 0%,transparent 60%),linear-gradient(160deg,#10524d,#08302e);box-shadow:0 18px 40px -22px #08302e}
+.dzp-art{position:absolute;inset:0;pointer-events:none}
+.dzp-art .hn-art{right:-6%;top:50%;width:min(52%,260px);transform:translateY(-50%);opacity:.95}
+.dzp-k,.dzp-hd h1,.dzp-meta{position:relative;z-index:1;max-width:72%}
+.dzp-k{font:800 12px var(--sans);letter-spacing:.07em;text-transform:uppercase;opacity:.75}
+.dzp-hd h1{margin:0;font:800 clamp(22px,5.8vw,30px)/1.12 var(--disp);letter-spacing:-.3px;color:#fff}
+.dzp-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;max-width:100%}
+.dzp-due,.dzp-var{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 12px;border-radius:999px;font:700 13.5px var(--sans);background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.dzp-due.soon{background:#ffcf3a;color:#2a1d00;border-color:transparent}.dzp-due.past{opacity:.7}
+.dzp-var{cursor:pointer}.dzp-var b{font-size:15px}.dzp-var.no{background:#fff;color:#0b1d57}
+.dzp .mk-pickbox{margin-top:10px}
+
+.dzp-sec{margin-top:18px}
+.dzp-h{display:flex;align-items:center;gap:10px;margin:0 2px 4px}
+.dzp-h>b{font:800 20px var(--disp)}
+.dzp-pg{flex:1;height:6px;border-radius:9px;background:var(--surf3,var(--line));overflow:hidden}.dzp-pg i{display:block;height:100%;background:var(--green);border-radius:inherit}
+.dzp-h small{font:700 13px var(--sans);color:var(--mut)}
+.dzp-map{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--surf2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* тропа: линия — svg, узлы — абсолютно по --x и top */
+.dzp-trail{position:relative;margin:0 0 6px}
+.dzp-road{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dzp-road path{fill:none;stroke:var(--line2,var(--line));stroke-width:6;stroke-linecap:round;stroke-dasharray:1 12;vector-effect:non-scaling-stroke}
+.dzp-road path.on{stroke:var(--green);stroke-dasharray:none;stroke-width:5}
+.dzp-nodes{list-style:none;margin:0;padding:0}
+.dzp-nodes>li{position:absolute;left:var(--x);transform:translate(-26px,-50%);right:0}
+.dzp-nodes a{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;min-height:52px}
+.dzp-n{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--surf);color:var(--mut);font:800 19px var(--disp);
+  box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--line);transition:transform .15s}
+.dzp-nodes a:active .dzp-n{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--line),0 1px 0 var(--line)}
+.dzp-nodes b{font:700 14.5px/1.25 var(--sans);max-width:calc(100% - 64px)}
+.dzp-nodes li.ok .dzp-n{background:var(--green);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--green) 70%,#000)}
+.dzp-nodes li.ok b{color:var(--mut)}
+.dzp-nodes li.cur .dzp-n{background:var(--acc);color:var(--on-acc,#fff);box-shadow:0 4px 0 var(--navy2,#0b1d57),0 0 0 6px color-mix(in srgb,var(--acc) 22%,transparent);animation:dzpP 1.8s ease-in-out infinite}
+@keyframes dzpP{50%{box-shadow:0 4px 0 var(--navy2,#0b1d57),0 0 0 11px color-mix(in srgb,var(--acc) 8%,transparent)}}
+@media (prefers-reduced-motion:reduce){.dzp-nodes li.cur .dzp-n{animation:none}}
+/* конец пути — решение */
+.dzp-nodes li.fin{transform:translate(-50%,-50%);right:auto}
+.dzp-sol{display:inline-flex;align-items:center;gap:12px;padding:10px 20px 10px 10px;border-radius:999px;border:0;cursor:pointer;text-decoration:none;
+  background:linear-gradient(160deg,#ff5a3c,#d81f3c);color:#fff;box-shadow:0 5px 0 #8f0f26,0 16px 30px -14px #d81f3c;font:inherit}
+.dzp-sol:active{transform:translateY(3px);box-shadow:0 2px 0 #8f0f26}
+.dzp-pl{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);font:800 20px var(--disp)}
+.dzp-sol small{display:block;font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;opacity:.85;text-align:left}
+.dzp-sol b{font:800 19px var(--disp);white-space:nowrap}
+.dzp-only{display:flex;justify-content:center;padding:20px 0}
+.dzp-chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dzp-chips a{min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;background:var(--surf2);color:var(--ink);font:700 14px var(--sans);text-decoration:none;box-shadow:inset 0 0 0 1px var(--line)}
+@media(min-width:760px){.dzp{max-width:720px;margin:0 auto}}

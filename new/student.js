@@ -47,17 +47,16 @@ const myN=d=>{ try{ return typeof dzMyN==='function'?dzMyN(d):0; }catch(e){ retu
 const href=(id,n)=>{ try{ if(typeof HDZ==='function') return n!=null?HDZ(id,n):HDZ(id); }catch(e){} return '#/'+id+(n!=null?'/'+n:''); };
 function nextDz(){ const L=allDz().map(d=>({d,u:dueOf(d)})).filter(x=>x.u&&x.u.left>=0).sort((a,b)=>a.u.left-b.u.left); return L[0]||null; }
 const mk=id=>{ try{ return (JSON.parse(localStorage.getItem('nch_mk')||'{}')||{})[id]||{}; }catch(e){ return {}; } };
-/* путь по ДЗ: подготовка → метод → свой вариант → самопроверка → защита. done — пройдено; now — первый непройденный */
-function path(d){ const st=mk(d.id), r=st.r||{}, q=st.q||{}, n=myN(d), ev=get().ev.filter(e=>e.dz===d.id);
+/* путь по ДЗ: путь навыков → решение своего варианта → защита. done — пройдено; now — первый непройденный.
+   Объяснения (метод, проверка) — у Мармелада по запросу, в путь не входят */
+function path(d){ const st=mk(d.id), q=st.q||{}, n=myN(d), seen=(()=>{ try{ return typeof dzSeen==='function'?dzSeen(d.id)||{}:{}; }catch(e){ return {}; } })();
   let prep=null; try{ prep=window.PREP&&PREP.PLANS&&PREP.PLANS[d.id]?PREP.planProg(d.id):null; }catch(e){}
   let defN=0; try{ defN=window.METHOD&&METHOD.defense?METHOD.defense(d).length:0; }catch(e){}
-  const known=Object.keys(q).filter(k=>q[k]===1).length;
+  const known=Object.keys(q).filter(k=>q[k]===1).length, has=n&&window.DZR&&DZR.has(d.id,n);
   const S=[
-    {k:'prep',t:'Подготовка',done:!prep||!prep.n||prep.done>=prep.n,sub:prep&&prep.n?prep.done+' из '+prep.n+' навыков':'',href:'#/prep/'+d.id},
-    {k:'method',t:'Метод',done:!!(r.idea&&r.algo),sub:r.algo?'алгоритм прочитан':'главная мысль и алгоритм',href:href(d.id,'how')},
-    {k:'var',t:'Свой вариант',done:!!(n&&(ev.some(e=>e.k==='try'||e.k==='selfx')||r['var'])),sub:n?'вариант '+n:'выбери вариант',href:n&&window.DZR&&DZR.has(d.id,n)?href(d.id,n):href(d.id,'m','var')},
-    {k:'check',t:'Самопроверка',done:!!(r.check||ev.some(e=>e.k==='check')),sub:'проверь себя и сверь ответы',href:'#/'+d.id+'/m/check'},
-    {k:'def',t:'Защита',done:!!(defN&&known>=defN),sub:defN?known+' из '+defN+' вопросов':'',href:'#/'+d.id+'/m/def'}];
+    {k:'prep',t:'Путь',done:!prep||!prep.n||prep.done>=prep.n,sub:prep&&prep.n?prep.done+' из '+prep.n:'',href:href(d.id)},
+    {k:'var',t:'Решение',done:!!(n&&seen['var']),sub:n?'вариант '+n:'выбери вариант',href:has?href(d.id,n):href(d.id)},
+    {k:'def',t:'Защита',done:!defN||known>=defN,sub:defN?known+' из '+defN:'',href:'#/'+d.id+'/m/def'}];
   const now=S.find(x=>!x.done)||null; return {steps:S,now,known,defN}; }
 
 /* ── сводка ── */
@@ -82,7 +81,7 @@ function plan(){ const P=picture(), out=[];
 /* ── одна фраза Мармелада на главной: по картине, с кнопками; без картины — null ── */
 function greet(){ const P=picture(), parts=[], acts=[];
   if(P.next){ parts.push(P.next.label+(P.next.course==='ig'?' по ИГ':'')+' — '+(P.next.left===0?'сдать сегодня':'через '+plural(P.next.left,'день','дня','дней')));
-    if(P.next.mk&&P.next.mk.n) parts.push('в методичке '+P.next.mk.r+' '+(P.next.mk.r===1?'глава':'глав')+' из '+P.next.mk.n); }
+    if(P.next.mk&&P.next.mk.n) parts.push('путь '+P.next.mk.r+' из '+P.next.mk.n); }
   if(P.stuck){ const ago=Date.now()-P.stuck.t, when=ago<20*3600e3?'недавно':ago<44*3600e3?'вчера':'на днях'; parts.push(when+' застрял: '+(P.stuck.l||'шаг разбора')); acts.push({label:ago>20*3600e3?'Повторить сам':'Продолжим',href:P.stuck.h}); }
   if(P.cards) acts.push({label:'Повторить '+plural(P.cards,'карточку','карточки','карточек'),act:'review'});
   if(P.next&&P.next.path.now&&acts.length<3) acts.push({label:P.next.path.now.t,href:P.next.path.now.href});

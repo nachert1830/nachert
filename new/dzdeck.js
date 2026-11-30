@@ -382,7 +382,9 @@
       :'<ul class="rows">'+R.map(function(r){return '<li><a href="'+r[1]+'">'+r[0]+'</a></li>';}).join('')+'</ul>';
     /* копия /new/ (new/method.js) задаёт свои кнопки: «Открыть методичку» и «Сразу решение»; основной сайт — как был */
     var gos=window.dzDeckGo?window.dzDeckGo(d):'<a class="go" href="'+H(x.id)+'">Открыть задание</a>';
-    focus(i,'<h2>'+x.t+'</h2>'+route+gos+
+    /* копия /new/: только путь точками и две кнопки — «Путь» и «Решение»; пояснения — у Мармелада */
+    if(window.dzDeckCard){route='';gos=window.dzDeckCard(d);}
+    focus(i,(window.dzDeckCard?'':'<h2>'+x.t+'</h2>')+route+gos+
       '<button type="button" class="cls">Назад к колоде</button>','Задание '+x.n+', '+CN[x.c],ev);
     det.querySelectorAll('a,.cls').forEach(addHL);}
   det.addEventListener('click',function(e){if(e.target.closest('.cls')) unfocus(e);});

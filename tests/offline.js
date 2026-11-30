@@ -1,7 +1,7 @@
 /* ═══════════ Показ без сети (копия /new/, #/offline) ═══════════
    Телефон (iPhone 13). Сайт отдаётся с 127.0.0.1 — service worker (../sw.js) регистрируется (на localhost он выключен).
    1. Открыть #/offline, дождаться service worker, нажать «Сохранить для показа без сети», дождаться «Готово».
-   2. Отключить сеть (context.setOffline) и открыть экраны сценария показа: главная, методичка ДЗ №5, разбор ng5/7 с Мармеладом,
+   2. Отключить сеть (context.setOffline) и открыть экраны сценария показа: главная, страница ДЗ №5 (путь и решение), разбор ng5/7 с Мармеладом,
       3D по команде, витрина #/honesty. Ни одной ошибки JS, всё на месте.
    3. Прогрев не потратил момент «сначала попробуй» (mm_tryoff пуст).
    node tests/offline.js */
@@ -32,7 +32,7 @@ async function run() {
     const go = async (h, w) => { await page.goto(base + '/new/' + h, { waitUntil: 'load' }).catch(e => B('без сети не открылось ' + h, e.message)); await page.waitForTimeout(w || 1800); };
     await go('');
     if (!(await page.locator('canvas').count())) B('без сети: главная без Мармелада');
-    await go('#/ng5'); if (!(await page.locator('.mk-doors').count())) B('без сети: методичка ДЗ №5 не открылась');
+    await go('#/ng5'); if (!(await page.locator('.dzp-trail').count())) B('без сети: страница ДЗ №5 (путь) не открылась');
     await go('#/ng5/7', 2600);
     { const r = await page.evaluate(async () => { const b = document.querySelector('.pl-paper .lk-b'); if (!b) return { lk: false };
         if (window.LUKA) LUKA.close(); b.click(); await new Promise(f => setTimeout(f, 300)); LUKA.ask('вид сверху'); await new Promise(f => setTimeout(f, 1800));
