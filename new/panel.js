@@ -12,7 +12,7 @@ const vv=window.visualViewport;
 function kb(){ const nb=document.querySelector('.nav-bot'); root.style.setProperty('--nbh',nb&&getComputedStyle(nb).display!=='none'?Math.round(nb.getBoundingClientRect().height)+'px':'0px');
   if(!vv) return; const h=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)); root.style.setProperty('--kb',h+'px');
   const t=document.activeElement, typing=t&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&t.type!=='range'&&t.type!=='checkbox';
-  document.body&&document.body.classList.toggle('kb-open',h>80||(typing&&!!t.closest('.lk-w,.mmg-sh')&&matchMedia('(pointer:coarse)').matches)); }
+  document.body&&document.body.classList.toggle('kb-open',h>80||(typing&&matchMedia('(pointer:coarse)').matches)); }   /* любое поле ввода на телефоне: нижнее меню не поднимается над клавиатурой */
 if(vv){ vv.addEventListener('resize',kb); vv.addEventListener('scroll',kb); }
 document.addEventListener('focusin',()=>setTimeout(kb,60)); document.addEventListener('focusout',()=>setTimeout(kb,120));
 

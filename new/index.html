@@ -5627,11 +5627,12 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
  <div class="hin">
   <a class="brand" href="#/" aria-label="Начерт — на главную">
    <svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1e6fd9"/><circle cx="12.5" cy="16" r="6.5" fill="#fff"/><circle cx="19.5" cy="16" r="6.5" fill="none" stroke="#e8392b" stroke-width="3"/></svg>
-   <span class="bw"><b>Начерт</b><i>по шагам</i></span><span class="wm2" aria-hidden="true">mathanov<i>.</i></span>
+   <span class="bw"><b>Начерт</b><i>по шагам</i></span>
   </a>
   <div class="subj" id="subjBar" role="tablist" aria-label="Предмет"></div>
   <nav class="nav nav-top" id="navTop" aria-label="Разделы"></nav>
   <div class="hright">
+   <button type="button" class="hme" data-author aria-label="mathanov. — автор сайта"><span class="hme-w">mathanov<i>.</i></span></button>
    <a class="hprog" id="hprog" href="#/" title="Общий прогресс"></a>
    <button class="icb" id="shareBtn" title="Поделиться этой страницей" aria-label="Поделиться этой страницей"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
    <button class="icb thm2" id="theme" title="Светлая / тёмная тема" aria-label="Переключить тему"><i class="thm2-k" aria-hidden="true"></i>
@@ -5646,10 +5647,6 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 
 <div class="stuck" id="stuck"><div class="wrap"><b>Не нашёл свой вопрос?</b><span>Напиши, что не получается, своими словами</span><button type="button" id="stuckBtn">Найти на сайте →</button></div></div>
 
-<footer id="foot"><div class="wrap">
- <div class="foot-mini"><button type="button" class="foot-logo" data-author aria-label="mathanov — владелец сайта"><img class="lg-b" src="../img/logo-mathanov-b.webp" width="640" height="108" alt="mathanov." loading="lazy"><img class="lg-w" src="../img/logo-mathanov-w.webp" width="640" height="108" alt="" loading="lazy"></button>
-  <nav class="foot-links" aria-label="О сайте"><a href="#/about/legal">Правовая информация</a></nav></div>
-</div></footer>
 
 <nav class="nav nav-bot" id="navBot" aria-label="Разделы"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -31472,22 +31469,25 @@ function homeNews(){
   if(window.DZR) ['ng','ig'].forEach(cr=>{ const x=DZR.list(cr).map(d=>({d,u:dzDue(d)})).filter(x=>x.u&&x.u.left>=0).sort((a,b)=>a.u.left-b.u.left)[0]; if(x) C.push({k:'dz',d:x.d,u:x.u,left:x.u.left}); });
   try{ const i=RKS.current(); if(i&&!i.past) C.push({k:'rk',i,left:Math.max(0,i.left)}); }catch(e){}
   C.sort((a,b)=>a.left-b.left);
+  /* копия (30.11, ночь): плашка — только предмет, «ДЗ 5» / «РК 3» и вращающаяся 3D-фигура; срок — в подписи для чтеца и красной точкой, если горит */
+  const SJ={ng:'Начерт',ig:'Инжа'};
   const card=c=>{
-    if(c.k==='dz'){ const d=c.d, hot=c.left<=3, art=window.DZART?DZART(d.id):'';
-      return `<a class="hn-c" data-k="${hot?'hot':d.course==='ng'?'navy':'royal'}" href="${HDZ(d.id)}" aria-label="${attr(dzCourse(d.course)+', ДЗ '+d.num+': '+d.title+', сдать '+days(c.left))}">
-        <span class="hn-pill"><i></i>сдать ${days(c.left)}</span><span class="hn-k">${dzCourse(d.course)}</span>${art}
-        <span class="hn-big"><span>ДЗ</span><b>${d.num}</b></span><span class="hn-t">${attr(d.title)}</span></a>`; }
-    const i=c.i, n=RKS.count(i);
-    return `<a class="hn-c" data-k="${RKS.heat(i)==='hot'?'hot':'sky'}" href="${H('ng','rk2')}" aria-label="${attr('Рубежный контроль '+i.n+': '+RKS.when(i))}">
-      <span class="hn-pill"><i></i>${n.word?attr(n.b):'через '+n.b+' '+RKS.dw(+n.b)}</span><span class="hn-k">Начерт · рубежный контроль</span>
-      <svg class="hn-rk" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="68" r="42"/><path d="M52 14h16M60 14v12M92 30l8-8"/><path d="M60 68V40M60 68l18 12"/></svg>
-      <span class="hn-big"><span>РК</span><b>${i.n}</b></span><span class="hn-t">${attr(RKS.when(i))}</span></a>`; };
+    if(c.k==='dz'){ const d=c.d, hot=c.left<=3;
+      return `<a class="hn-c gx" data-k="${d.course==='ng'?'navy':'royal'}" href="${HDZ(d.id)}" aria-label="${attr(dzCourse(d.course)+', ДЗ '+d.num+': '+d.title+', сдать '+days(c.left))}">
+        <span class="hn-k">${SJ[d.course]||dzCourse(d.course)}${hot?'<i class="hn-hot" aria-hidden="true"></i>':''}</span>
+        <canvas class="hn-spin" ${d.course==='ig'?'data-ig5art':'data-sxart'} aria-hidden="true"></canvas>
+        <span class="hn-big"><span>ДЗ</span><b>${d.num}</b></span></a>`; }
+    const i=c.i;
+    return `<a class="hn-c gx" data-k="sky" href="${i.n===1?H('ng','check'):H('ng','rk'+i.n)}" aria-label="${attr('Рубежный контроль '+i.n+': '+RKS.when(i))}">
+      <span class="hn-k">Начерт${RKS.heat(i)==='hot'?'<i class="hn-hot" aria-hidden="true"></i>':''}</span>
+      <canvas class="hn-spin" data-gemspin aria-hidden="true"></canvas>
+      <span class="hn-big"><span>РК</span><b>${i.n}</b></span></a>`; };
   let h=C.slice(0,2).map(card);
   try{ const pm=PROMO.cardHTML(); if(pm) h=[pm].concat(h).slice(0,2); }catch(e){}
   /* срочного нет — продолжить тетрадь */
   if(h.length<2){ const all=WB3.tasks.map(t=>t.n).filter(n=>typeof n==='number').sort((a,b)=>a-b), nx=all.find(n=>!taskState(n))||all[0];
-    h.push(`<a class="hn-c" data-k="royal" href="${H('ng','tasks',nx)}"><span class="hn-pill"><i></i>продолжить</span><span class="hn-k">Начерт · тетрадь</span>
-      <span class="hn-big"><span>№</span><b>${nx}</b></span><span class="hn-t">${attr(short(WB3.get(nx).q,70))}</span></a>`); }
+    h.push(`<a class="hn-c gx" data-k="royal" href="${H('ng','tasks',nx)}" aria-label="${attr('Тетрадь, задача '+nx)}"><span class="hn-k">Начерт</span>
+      <canvas class="hn-spin" data-gemspin aria-hidden="true"></canvas><span class="hn-big"><span>№</span><b>${nx}</b></span></a>`); }
   return HN_DEFS+h.join(''); }
 /* цифры «о сайте» — считаются один раз за вкладку */
 let HSTAT=null;
@@ -31519,8 +31519,8 @@ function viewHome(v){
     <div class="ag-chips">${chips.map(q=>`<button type="button" data-hq="${attr(q)}">${q}</button>`).join('')}</div>
    </section>
    <section class="me2" aria-label="Автор сайта">
-    <button type="button" class="me2-n" data-author aria-haspopup="dialog"><span>Андрей Матханов</span><u aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></u></button>
-    <div class="me2-b"><span class="hab-v me2-v" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>${ODO.html()}</span>
+    <button type="button" class="me2-n" data-author aria-haspopup="dialog"><span class="me2-av" aria-hidden="true">АМ</span><span class="me2-t"><small>автор сайта</small><b>Андрей Матханов</b></span><u aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></u></button>
+    <div class="me2-b">
      <button type="button" class="me2-sh" data-sharesite><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Поделиться</button></div>
    </section>
    <section class="hd2" aria-label="Разделы">
@@ -31546,8 +31546,7 @@ function viewHome(v){
       res.querySelectorAll('.sr-g:not(.sr-q)').forEach(g=>{ if(!g.querySelector('a.sr-it')) g.remove(); }); };
     api.input.addEventListener('input',quick);
     /* ввод: строка поиска поднимается под шапку, подсказки видны над клавиатурой */
-    const lift=()=>setTimeout(()=>{ try{ const hd=document.getElementById('hdr'), y=api.input.getBoundingClientRect().top+scrollY-(hd?hd.getBoundingClientRect().height:0)-14; window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }catch(e){} },280);
-    api.input.addEventListener('focus',lift);
+    /* копия (30.11, ночь): строку при вводе опускает к клавиатуре gem.js (GEM.toKb) — здесь ничего не двигаем */
     /* голосовой ввод в строке (new/voice.js): распознанное — в строку, подсказки сразу */
     const addMic=()=>{ try{ if(window.VOICE&&api.input.isConnected) VOICE.mic(api.input.closest('form'),{submit:false}); }catch(e){} };
     if(window.VOICE) addMic(); else window.addEventListener('load',addMic,{once:true});
@@ -38046,6 +38045,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="prepcards.js?v=3" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
+<link rel="stylesheet" href="gem.css?v=1">
+<script src="gem.js?v=1" defer></script>
 <script src="shell.js?v=4" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=9" defer></script>

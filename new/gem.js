@@ -1,0 +1,78 @@
+/* ═══════════ Копия /new/ — слой «Gemini» (30.11.2026, ночь) ═══════════
+   Поведение к стилям gem.css:
+   • GEMSPIN — вращающаяся каркасная сфера с касательной плоскостью на плашках новостей (canvas[data-gemspin]);
+   • поле ввода на телефоне: после фокуса страница прокручивается так, чтобы строка оказалась у клавиатуры, внизу видимой области
+     (нижнее меню при этом спрятано — panel.js, body.kb-open);
+   • значок кабинета в шапке — свой рисунок, ведёт в мини-кабинет копии (#/cab).
+   Не на экране или вкладка скрыта — фигура не рисуется; prefers-reduced-motion — один неподвижный кадр. */
+(function(){
+'use strict';
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ── GEMSPIN: сфера (меридианы и параллели) и касательная плоскость в точке T, медленно вращается ── */
+const GEMSPIN=(function(){
+  const NM=9, NP=7, NS=64, T=22;          /* меридианов, параллелей, точек на кривой, секунд на оборот */
+  const tilt=.42, ct=Math.cos(tilt), st=Math.sin(tilt);
+  function frame(cv,a){ const ctx=cv.getContext('2d'), W=cv.width, H=cv.height, R=Math.min(W,H)*.34, cx=W/2, cy=H/2, d=Math.min(2,devicePixelRatio||1);
+    const ca=Math.cos(a), sa=Math.sin(a);
+    /* поворот вокруг вертикали на a, затем наклон к зрителю */
+    const P=([x,y,z])=>{ const X=x*ca+z*sa, Z=-x*sa+z*ca, Y=y*ct-Z*st, Z2=y*st+Z*ct; return [cx+X*R,cy-Y*R,Z2]; };
+    ctx.clearRect(0,0,W,H);
+    /* свечение за сферой */
+    const g=ctx.createRadialGradient(cx,cy,R*.2,cx,cy,R*1.5); g.addColorStop(0,'rgba(190,170,255,.35)'); g.addColorStop(1,'rgba(190,170,255,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R*1.5,0,2*Math.PI); ctx.fill();
+    /* тело: мягкая заливка с бликом */
+    const b=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R); b.addColorStop(0,'rgba(255,255,255,.55)'); b.addColorStop(.6,'rgba(220,226,255,.18)'); b.addColorStop(1,'rgba(160,150,255,.12)');
+    ctx.fillStyle=b; ctx.beginPath(); ctx.arc(cx,cy,R,0,2*Math.PI); ctx.fill();
+    const curve=(pts)=>{ /* задняя половина — бледнее */ let prev=null;
+      pts.forEach(p=>{ if(prev){ const z=(p[2]+prev[2])/2; ctx.strokeStyle=z>0?'rgba(255,255,255,.95)':'rgba(255,255,255,.28)'; ctx.lineWidth=(z>0?1.6:1)*d; ctx.beginPath(); ctx.moveTo(prev[0],prev[1]); ctx.lineTo(p[0],p[1]); ctx.stroke(); } prev=p; }); };
+    ctx.lineCap='round';
+    for(let m=0;m<NM;m++){ const f=Math.PI*m/NM, pts=[]; for(let i=0;i<=NS;i++){ const t=2*Math.PI*i/NS; pts.push(P([Math.cos(t)*Math.cos(f),Math.sin(t),Math.cos(t)*Math.sin(f)])); } curve(pts); }
+    for(let k=1;k<NP;k++){ const la=-Math.PI/2+Math.PI*k/NP, y=Math.sin(la), r=Math.cos(la), pts=[]; for(let i=0;i<=NS;i++){ const t=2*Math.PI*i/NS; pts.push(P([r*Math.cos(t),y,r*Math.sin(t)])); } curve(pts); }
+    /* касательная плоскость в точке T (широта 35°) — светящийся квадрат */
+    const la=.62, lo=.3, n=[Math.cos(la)*Math.cos(lo),Math.sin(la),Math.cos(la)*Math.sin(lo)], u=[-Math.sin(lo),0,Math.cos(lo)];
+    const v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]], s=.62;
+    const C=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([p,q])=>P([n[0]+s*(p*u[0]+q*v[0]),n[1]+s*(p*u[1]+q*v[1]),n[2]+s*(p*u[2]+q*v[2])]));
+    const front=P(n)[2]>-.05;
+    ctx.beginPath(); C.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath();
+    ctx.fillStyle=front?'rgba(255,255,255,.22)':'rgba(255,255,255,.08)'; ctx.fill();
+    ctx.strokeStyle=front?'rgba(255,255,255,.95)':'rgba(255,255,255,.35)'; ctx.lineWidth=1.8*d; ctx.stroke();
+    const Tp=P(n); ctx.fillStyle=front?'#FFD54A':'rgba(255,213,74,.45)'; ctx.beginPath(); ctx.arc(Tp[0],Tp[1],4.2*d,0,2*Math.PI); ctx.fill();
+    if(front){ ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1.4*d; ctx.stroke(); } }
+  function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0, seen=false; const t0=performance.now();
+    const size=()=>{ const r=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=Math.max(10,Math.round(r.width*d)); cv.height=Math.max(10,Math.round(r.height*d)); };
+    const ang=t=>.6+2*Math.PI*((t-t0)/1000)/T;
+    const draw=t=>{ raf=0; if(!cv.isConnected) return; frame(cv,ang(t)); if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    size(); frame(cv,.6);
+    if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,ang(performance.now())); }).observe(cv);
+    if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
+    document.addEventListener('visibilitychange',()=>{ if(seen&&!raf&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); }); }
+  const scan=()=>document.querySelectorAll('canvas[data-gemspin]:not([data-on])').forEach(mount);
+  new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true}); scan();
+  return {mount,scan};
+})();
+
+/* ── поле ввода: строка — внизу видимой области, над клавиатурой ── */
+const vv=window.visualViewport, coarse=()=>matchMedia('(pointer:coarse)').matches;
+const isText=t=>t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(range|checkbox|radio|button|submit|file|color)$/.test(t.type)));
+function inFixed(el){ for(let e=el;e&&e!==document.body;e=e.parentElement){ const p=getComputedStyle(e).position; if(p==='fixed'||p==='sticky') return true; } return false; }
+function toKb(el){ if(!el||!el.isConnected||document.activeElement!==el||inFixed(el)) return;
+  const box=el.closest('form')||el, r=box.getBoundingClientRect(), bottom=vv?vv.offsetTop+vv.height:innerHeight, dy=r.bottom-(bottom-14);
+  if(Math.abs(dy)>4) window.scrollBy({top:dy,behavior:'smooth'}); }
+document.addEventListener('focusin',e=>{ const t=e.target; if(!isText(t)||!coarse()) return;
+  /* клавиатура выезжает ~300 мс: ставим строку, когда видимая область уже уменьшилась, и ещё раз — на случай медленной анимации */
+  setTimeout(()=>toKb(t),320); setTimeout(()=>toKb(t),650); });
+
+/* ── кабинет в шапке: свой значок, ведёт в мини-кабинет копии ── */
+const CAB_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M5.6 19.2c1.3-2.9 3.6-4.2 6.4-4.2s5.1 1.3 6.4 4.2"/><circle cx="12" cy="12" r="10"/></svg>';
+function cab(){ const a=document.getElementById('lkMe'); if(!a||a.dataset.gem) return; a.dataset.gem='1';
+  const th=document.getElementById('theme'); if(th&&a.nextElementSibling!==th) th.parentNode.insertBefore(a,th);
+  a.className='gcab'; a.href='#/cab'; a.setAttribute('aria-label','Личный кабинет'); a.title='Личный кабинет'; a.innerHTML=CAB_IC; }
+function cabEnsure(){ const hr=document.querySelector('#hdr .hright'); if(!hr) return;
+  if(!document.getElementById('lkMe')){ const a=document.createElement('a'); a.id='lkMe'; const th=document.getElementById('theme'); hr.insertBefore(a,th||null); }
+  cab(); }
+new MutationObserver(cabEnsure).observe(document.getElementById('hdr')||document.documentElement,{childList:true,subtree:true});
+cabEnsure();
+
+window.GEM={spin:GEMSPIN,toKb};
+})();
