@@ -97,6 +97,30 @@ function unpin(){ PIN={hash:null,on:false}; document.body.classList.remove('gpin
 window.addEventListener('hashchange',()=>{ if(PIN.hash!==location.hash){ PIN.on=false; document.body.classList.remove('gpin'); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.body.classList.contains('gpin')) unpin(); });
 
+/* ── «Не сходится с условием?» — внутри окна Мармелада, а не под разбором ── */
+function crepChip(w){ if(!w||w.querySelector('.gcrep')) return; const box=document.querySelector('.crep[data-crep]'); if(!box) return;
+  const b=document.createElement('button'); b.type='button'; b.className='gcrep'; b.textContent='⚠ Не сходится с условием';
+  b.addEventListener('click',e=>{ e.stopPropagation(); try{ window.LUKA&&LUKA.close(); }catch(_){} w.remove();
+    const c=document.querySelector('.crep[data-crep]'); if(!c) return; c.classList.add('crep-on'); const btn=c.querySelector('.crep-b'); if(btn) btn.click();
+    setTimeout(()=>{ const n=document.querySelector('.crep-on'); if(n) n.scrollIntoView({block:'center',behavior:'smooth'}); },60); });
+  const q=w.querySelector('.lk-q'); (q||w).appendChild(b); }
+/* ── бот на темах РК: по умолчанию — в левом нижнем углу чертежа (пустое место), потом можно перетащить ── */
+function rkBot(){ const fab=document.querySelector('.mmg-b'); if(!fab||fab.hidden||fab.classList.contains('mm-free')) return;
+  const fig=document.querySelector('.rkp-one [data-gpin-fig]'); if(!fig){ if(fab.classList.contains('gbot-in')){ fab.classList.remove('gbot-in'); document.body.appendChild(fab); } return; }
+  if(fab.parentElement!==fig){ fab.classList.add('gbot-in'); fig.appendChild(fab); } }
+let rq=0; new MutationObserver(()=>{ if(!rq) rq=requestAnimationFrame(()=>{ rq=0; rkBot(); document.querySelectorAll('.lk-w:not(.mmg-w)').forEach(crepChip); }); }).observe(document.body,{childList:true,subtree:true});
+
+/* ── разбор ИГ по шагам (section.igb): чертёж по высоте экрана — шаги, чертёж и подпись видны сразу, без прокрутки ── */
+function fitIgb(){ document.querySelectorAll('#view .igb-pic').forEach(pic=>{ const sec=pic.parentElement; if(!sec||!pic.isConnected||sec.classList.contains('gpin-on')) return;
+    if(!sec._gpin){ sec._gpin=1; pin(sec,{fig:'.igb-pic'}); }
+    const nb=document.querySelector('.nav-bot'), dock=nb&&getComputedStyle(nb).display!=='none'?nb.getBoundingClientRect().height+16:0;
+    let below=0; for(let e=pic.nextElementSibling;e;e=e.nextElementSibling){ if(getComputedStyle(e).display==='none') continue; const cs=getComputedStyle(e); below+=e.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom); }
+    const top=pic.getBoundingClientRect().top+scrollY, avail=Math.round(innerHeight-top-below-dock-14);
+    pic.style.setProperty('--gfit',Math.max(240,Math.min(avail,innerWidth*1.25))+'px'); pic.classList.add('gfit'); }); }
+let fq=0; const fitSoon=()=>{ cancelAnimationFrame(fq); fq=requestAnimationFrame(fitIgb); };
+new MutationObserver(ms=>{ if(ms.some(m=>m.target.closest&&m.target.closest('#view'))) fitSoon(); }).observe(document.body,{childList:true,subtree:true});
+window.addEventListener('resize',fitSoon); window.addEventListener('hashchange',()=>setTimeout(fitSoon,120)); window.addEventListener('load',fitSoon); fitSoon(); setTimeout(fitSoon,900);
+
 window.GEM={spin:GEMSPIN,toKb,pin,unpin};
 (window.GEMQ||[]).forEach(([el,o])=>{ if(el&&el.isConnected) pin(el,o); }); window.GEMQ=[];
 })();

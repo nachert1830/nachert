@@ -247,7 +247,7 @@ function attach(paper,api){if(!paper||paper.querySelector('.lk-b'))return;
   JS.forEach(j=>{if(!j.cv.isConnected){j.j.destroy();JS.delete(j);}});
   const b=document.createElement('button');b.type='button';b.className='lk-b';b.setAttribute('aria-label','Мармелад — спросить про этот шаг');
   b.innerHTML='<canvas class="lk-mz" aria-hidden="true"></canvas>';
-  b.onclick=e=>{e.stopPropagation();if(OPEN&&OPEN.paper===paper&&!OPEN.attempt){close();return;}open(paper,api);};paper.appendChild(b);
+  b.onclick=e=>{e.stopPropagation();if(OPEN&&OPEN.paper===paper&&!OPEN.attempt){close();return;}explain(paper,api);};   /* копия (30.11, ночь): касание желе = «Объясни этот шаг» — отдельной кнопки нет */paper.appendChild(b);
   const cv=b.firstChild;try{if(window.JELLY){b.__j=JELLY.mount(cv,{size:'mini'});if(b.__j){JS.add({j:b.__j,cv});if(window.STUDENT)b.__j.mood(STUDENT.mood(),1200);}}}catch(e){}
   /* вход в разбор варианта ДЗ — один раз на вариант Мармелад сам предлагает сначала попробовать */
   /* сам не открываюсь: знания — только по запросу (кнопка «Объясни» у шага или касание желе) */}

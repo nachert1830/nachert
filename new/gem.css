@@ -227,3 +227,45 @@ body .btn.pri:disabled{opacity:.45}
 .rkp-one .lx-lite,.rkp-one .lx-lite .lx-cond,.rkp-one .lx-lite .lx-ans b{color:var(--ink)!important}
 :root[data-theme] .rkp-hero .rkp-go{background:#fff!important;color:#4338CA!important}
 :root[data-theme] body .rkp-hero a.rkp-go.btn,:root[data-theme] body .rkp-hero a.rkp-go.btn:hover{background:#fff!important;background-image:none!important;color:#4338CA!important;opacity:1!important;box-shadow:0 12px 24px -12px rgba(20,10,80,.55)!important}
+
+/* ── разборы ДЗ и тетради: без «Объясни» (его делает касание Мармелада), без ручки размера, без координат в конце ── */
+.pl-ask,.igb-askw,.pl-grip,.pl-peek,.pl-ans,.pl-after,.pl-more,.pl-down{display:none!important}
+body.inplayer .pl.drag .pl-grip{display:none!important}
+.crep{display:none!important}
+.pl-foot:has(.crep-on),.crep.crep-on{display:block!important}
+.pl-foot:not(:has(.crep-on)){display:none!important}
+.gcrep{flex:none;white-space:nowrap;border-radius:999px!important;padding:9px 14px!important;border:1px solid color-mix(in srgb,#F5A524 45%,var(--line))!important;background:color-mix(in srgb,#F5A524 12%,var(--surf2))!important;color:var(--ink)!important;font:600 14px var(--sans)!important;cursor:pointer;margin:6px 0 0}
+.lk-w .gcrep{margin-left:0}
+/* конец задачи — только зелёная подсветка чертежа и прогресса, ничего не выезжает */
+.pl.is-last .pl-paper,.pl.is-last .pl-stage{box-shadow:0 0 0 3px #22C38E,0 0 26px -4px rgba(34,195,142,.65)!important;transition:box-shadow .4s}
+.pl.is-last .pl-segs i{background:#22C38E!important;box-shadow:none!important}
+.pl.is-last .pl-mt{color:#22C38E!important}
+/* прогресс шагов — сегменты в цветах Gemini */
+.pl-segs i{background:var(--surf3)!important}
+.pl-segs i.d{background:linear-gradient(90deg,var(--g-sky),var(--g-blue))!important}
+.pl-segs i.c{background:var(--g-vio)!important;box-shadow:0 0 10px var(--glow)}
+.pl-segs i.ans{background:color-mix(in srgb,#22C38E 35%,var(--surf3))!important}
+.pl-segs i.ans.c{background:#22C38E!important}
+.igb-nums{display:flex!important;gap:4px!important;height:8px!important}
+.igb-nums button{flex:1;height:8px!important;border-radius:99px!important;background:var(--surf3)!important;border:0!important;padding:0!important;min-width:0!important}
+.igb-nums button.on,.igb-nums button.d{background:var(--gem)!important;box-shadow:0 0 8px var(--glow)}
+/* «Поделиться» в правом верхнем углу — ярче */
+.dzx-share,.igx-share,#nd .share,.dzx-top .dzx-share{background:var(--gem-btn)!important;color:#fff!important;border:0!important;border-radius:14px!important;box-shadow:0 10px 22px -10px var(--glow)!important;width:44px!important;height:44px!important;display:grid!important;place-items:center}
+.dzx-share svg{width:21px;height:21px}
+/* бот на темах РК — в углу чертежа */
+.mmg-b.gbot-in:not(.mm-free){position:absolute!important;left:6px!important;bottom:6px!important;right:auto!important;top:auto!important;z-index:6!important;width:60px!important;height:60px!important}
+.pl-sh{background:var(--gem-btn)!important;color:#fff!important;border:0!important;box-shadow:0 10px 22px -10px var(--glow)!important}
+/* разбор ИГ: чертёж по высоте экрана (gem.js, --gfit), подпись шага видна целиком */
+.igb-pic.gfit{height:var(--gfit)!important;display:flex!important;align-items:center;justify-content:center;overflow:hidden}
+.igb-pic.gfit>svg,.igb-pic.gfit>.igb-svg,.igb-pic.gfit svg.dwg{width:100%!important;height:100%!important;max-height:100%!important}
+.igb-d{height:auto!important;min-height:3.2em;max-height:7.5em;overflow:auto;margin:8px 0 0!important;padding:10px 14px!important;border-radius:16px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);font-size:15px!important;line-height:1.45!important;color:var(--ink)!important}
+.igb-d[hidden]{display:block!important}
+.igb .igb-d{display:block!important}
+.igb .igb-d:empty{display:none!important}
+.ig4-tools{display:flex!important;gap:8px;margin:8px 0 0!important;flex-wrap:wrap}
+.ig4-tg{flex:1 1 auto;min-height:38px;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--surf2)!important;color:var(--ink)!important;font:600 13.5px var(--sans)!important;padding:0 14px!important}
+.ig4-tg[aria-pressed=true]{background:var(--gem-btn)!important;color:#fff!important;border-color:transparent!important}
+.ig4-more{display:none!important}
+.ig4-tools{flex-wrap:nowrap!important}
+.ig4-tg{flex:1 1 0!important;min-width:0;min-height:34px!important;font-size:12.5px!important;padding:0 10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.igb-d{max-height:5.4em}
