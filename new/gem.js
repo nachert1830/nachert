@@ -74,5 +74,29 @@ function cabEnsure(){ const hr=document.querySelector('#hdr .hright'); if(!hr) r
 new MutationObserver(cabEnsure).observe(document.getElementById('hdr')||document.documentElement,{childList:true,subtree:true});
 cabEnsure();
 
-window.GEM={spin:GEMSPIN,toKb};
+/* ── фиксация разбора: чертёж на весь экран, под ним шаг и кнопки — листаешь шаги, не прокручивая страницу ──
+   GEM.pin(контейнер,{fig:'селектор чертежа'}) — кнопка в углу чертежа; состояние помнится, пока открыт тот же адрес
+   (плеер перерисовывается на каждом шаге — режим возвращается сам). */
+const PIN_IC={on:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  off:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'};
+let PIN={hash:null,on:false};
+function pinApply(box,on){ document.body.classList.toggle('gpin',on); box.classList.toggle('gpin-on',on);
+  const b=box.querySelector('.gpin-b'); if(b){ b.innerHTML=on?PIN_IC.off:PIN_IC.on; b.setAttribute('aria-pressed',on); b.setAttribute('aria-label',on?'Открепить чертёж':'Закрепить чертёж на весь экран'); b.title=on?'Открепить':'Закрепить: чертёж и шаги на одном экране'; }
+  try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
+function pin(box,o){ o=o||{}; if(!box) return;
+  const mark=()=>{ const fig=box.querySelector(o.fig||'svg'); if(!fig) return null; fig.setAttribute('data-gpin-fig','');
+    for(let e=fig.parentElement;e&&e!==box;e=e.parentElement) e.setAttribute('data-gpin-path','');
+    if(!fig.querySelector('.gpin-b')){ const b=document.createElement('button'); b.type='button'; b.className='gpin-b';
+      b.addEventListener('click',ev=>{ ev.stopPropagation(); ev.preventDefault(); PIN={hash:location.hash,on:!box.classList.contains('gpin-on')}; pinApply(box,PIN.on); });
+      fig.appendChild(b); }
+    return fig; };
+  mark(); pinApply(box,PIN.on&&PIN.hash===location.hash);
+  /* плеер перерисовывает содержимое — вернуть кнопку и разметку */
+  if(!box._gpinMo){ box._gpinMo=new MutationObserver(()=>{ const f=box.querySelector(o.fig||'svg'); if(f&&!f.querySelector('.gpin-b')){ mark(); pinApply(box,box.classList.contains('gpin-on')); } }); box._gpinMo.observe(box,{childList:true,subtree:true}); } }
+function unpin(){ PIN={hash:null,on:false}; document.body.classList.remove('gpin'); document.querySelectorAll('.gpin-on').forEach(e=>e.classList.remove('gpin-on')); }
+window.addEventListener('hashchange',()=>{ if(PIN.hash!==location.hash){ PIN.on=false; document.body.classList.remove('gpin'); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.body.classList.contains('gpin')) unpin(); });
+
+window.GEM={spin:GEMSPIN,toKb,pin,unpin};
+(window.GEMQ||[]).forEach(([el,o])=>{ if(el&&el.isConnected) pin(el,o); }); window.GEMQ=[];
 })();
