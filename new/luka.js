@@ -32,7 +32,7 @@ const JS=new Set();
 function mood(el,m,ms){const j=el&&el.__j;if(!j)return;if(m==='talk'){j.talk(ms?ms/1000:0.9);return;}j.mood(m,ms||(m==='think'?0:1400));try{window.STUDENT&&m!=='think'&&STUDENT.mood(m);}catch(e){}}
 const SX=(k,o)=>{try{window.STUDENT&&STUDENT.log(k,o);}catch(e){}};
 /* режим: «Наставник» (coach, лесенка) по умолчанию; «Разбор» (explain) — всё сразу. Выбор помнится (localStorage mm_mode) */
-const MODE=()=>LS.get('mm_mode','coach')==='explain'?'explain':'coach';
+const MODE=()=>LS.get('mm_mode','explain')==='coach'?'coach':'explain';   /* 30.11: по умолчанию «Разбор» — отвечаю сразу, когда спросили */
 const LADDER=['hint','why','what','nums'];
 
 /* ── место: подпись для людей (память «где застрял») ── */
@@ -51,6 +51,9 @@ function blocks(st){const o={what:'',why:'',hint:'',nums:'',check:''};if(!st)ret
 function replies(c){const st=c.st, b=blocks(st), R=[], kw=s=>BR().kw(s), where=placeId(c);
   const stepSrc=c.k?[{kind:'step',label:'шаг '+c.k+' разбора '+where,step:c.gstep||c.k}]:[{kind:'step',label:'условие '+where}];
   const add=(id,q,a,extra)=>{if(a)R.push(Object.assign({id,q,a,kw:kw(q+' '+a),sources:stepSrc},extra||{}));};
+  if(c.idea)add('idea','Главная мысль задания',c.idea,{sources:[{kind:'method',label:'методика ДЗ'}]});
+  if(c.plan&&c.plan.length)add('plan','Весь порядок решения','<ol>'+c.plan.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>',{sources:[{kind:'method',label:'методика ДЗ: порядок решения'}]});
+  if(c.about)add('about','Как получается ответ',c.about,{sources:[{kind:'step',label:'разбор '+where}]});
   if(c.k===0){add('what','Что тут дано?',c.intro||'Это условие: посмотри, что задано и что нужно найти. Жми «Начать» — пойдём по шагам.');
     add('next','С чего начнём?',c.first?('Первый шаг — <b>'+esc(c.first)+'</b>. Жми «Начать».'):'');}
   else{/* лесенка (docs/learning-methods.md): сначала намёк, потом «почему так», потом сам шаг — кнопки идут в этом порядке */
@@ -122,7 +125,15 @@ function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c
   const el=document.createElement('div');el.className='lk-w';el.setAttribute('role','dialog');el.setAttribute('aria-label','Мармелад — ИИ-агент');
   paper.appendChild(el);OPEN={el,paper,api,c,R,used:new Set(),more:false};
   const last=c.k>0&&c.k===c.steps;
-  say(c.k>0?'Шаг '+c.k+' из '+c.steps+'. '+(last?'Последний шаг. Объясни весь вариант своими словами и проверь себя — потом сверь лист.':MODE()==='coach'?'Сначала попробуй сам — я подскажу по ступенькам.':'Что непонятно?'):'Привет, я Мармелад. Что непонятно?');mood(btnOf(),'happy',900);track('open',{src:c.src});}
+  say(c.k>0?'Шаг '+c.k+(last?' — последний.':'.')+' Что объяснить?':'Что объяснить?');mood(btnOf(),'happy',900);track('open',{src:c.src});}
+/* «Объясни» у подписи шага: что делаем и почему — одним ответом, новое на шаге подсвечено на чертеже */
+function explain(paper,api){open(paper,api);if(!OPEN)return;const c=OPEN.c, b=blocks(c.st);
+  if(c.k===0){const r=OPEN.R.find(x=>x.id==='idea')||OPEN.R.find(x=>x.id==='what');if(r)answer(r,'button');return;}
+  const a=(c.st&&c.st.t?'<b>'+esc(c.st.t)+'.</b> ':'')+(b.what||'')+(b.why?'<br><b>Почему:</b> '+b.why:'');
+  if(!strip(a)){say('Что объяснить?');return;}
+  ['what','why','hint'].forEach(id=>OPEN.used.add(id));
+  answer({id:'explain',q:'Объясни шаг',a,act:c.newCount?'show':null,kw:[],sources:c.k?[{kind:'step',label:'шаг '+c.k+' разбора '+placeId(c),step:c.gstep||c.k}]:[]},'button');
+  track('explain',{src:c.src});}
 /* ── вход в разбор варианта: «сначала попробуй шаг сам» (сначала попытка, потом готовое — docs/METHOD-RESEARCH.md, 1.1 и 1.4) ── */
 function tryFirst(paper,api){if(/[?&]warm=1/.test(location.search))return;   /* прогрев офлайна (#/offline) — не тратить момент показа */
   const c=ctxOf(api);if(!c.dz||!c.v||c.k>1)return;const key=c.dz+':'+c.v, seen=LS.get('mm_tryoff',{});if(seen[key])return;seen[key]=Date.now();LS.set('mm_tryoff',seen);
@@ -199,7 +210,7 @@ function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf()
   say('',{typing:true});mood(pen,'think');track('answer',{rid:r.id,how,src:OPEN.c.src});
   remember(OPEN.lastText||r.q,r.a);
   /* фильтр честности: ответ сверяется с текстами шага (решатель), словарём и заготовкой; не прошёл — «не знаю» */
-  const c=OPEN.c, b=blocks(c.st), v=BR().vet(r,{points:c.labels,steps:c.steps,texts:[(c.st&&c.st.t||'')+'. '+strip(b.what)+' '+strip(b.why)+' '+strip(b.hint)+' '+strip(b.nums)+' '+strip(b.check),(c.mistakes||[]).join(' ')],src:['шаг '+(c.k||0)+' разбора '+placeId(c),'методика ДЗ: частые ошибки']});
+  const c=OPEN.c, b=blocks(c.st), v=BR().vet(r,{points:c.labels,steps:c.steps,texts:[(c.st&&c.st.t||'')+'. '+strip(b.what)+' '+strip(b.why)+' '+strip(b.hint)+' '+strip(b.nums)+' '+strip(b.check),(c.mistakes||[]).join(' '),strip(c.idea||'')+' '+(c.plan||[]).join('. ')+' '+strip(c.about||'')],src:['шаг '+(c.k||0)+' разбора '+placeId(c),'методика ДЗ: частые ошибки','методика ДЗ: порядок решения']});
   track('honesty',{ok:v.ok?1:0,verdict:v.verdict,src:c.src});
   setTimeout(()=>{if(!OPEN)return;OPEN.verified=v.ok;OPEN.lastSrc=r.sources;OPEN.lastVet=v.ok?v:null;
     if(v.ok)say(r.a,{rate:r.id,sources:r.sources});else say('Не знаю точно. '+ASK_HTML+'?',{rate:'miss'});
@@ -239,8 +250,8 @@ function attach(paper,api){if(!paper||paper.querySelector('.lk-b'))return;
   b.onclick=e=>{e.stopPropagation();if(OPEN&&OPEN.paper===paper&&!OPEN.attempt){close();return;}open(paper,api);};paper.appendChild(b);
   const cv=b.firstChild;try{if(window.JELLY){b.__j=JELLY.mount(cv,{size:'mini'});if(b.__j){JS.add({j:b.__j,cv});if(window.STUDENT)b.__j.mood(STUDENT.mood(),1200);}}}catch(e){}
   /* вход в разбор варианта ДЗ — один раз на вариант Мармелад сам предлагает сначала попробовать */
-  setTimeout(()=>{try{if(paper.isConnected&&!OPEN&&!document.body.classList.contains('t3d-open'))tryFirst(paper,api);}catch(e){}},1400);}
-self.LUKA={attach,close,open:(p,a)=>open(p,a),ask:t=>ask(t),_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};
+  /* сам не открываюсь: знания — только по запросу (кнопка «Объясни» у шага или касание желе) */}
+self.LUKA={attach,close,explain,open:(p,a)=>open(p,a),ask:t=>ask(t),_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};
 /* чертежи, отрисованные до загрузки этого файла */
 document.querySelectorAll('.pl-paper,.igb-pic').forEach(p=>{if(p.__lk)attach(p,p.__lk);});
 })();

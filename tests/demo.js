@@ -48,13 +48,13 @@ async function run() {
       await ask('вариант 7 дз 5');
       { const h = await page.evaluate(() => [...document.querySelectorAll('.mm-act a')].map(a => a.getAttribute('href')));
         if (!h.includes('#/ng5/7')) B(N + ': 3. «вариант 7 дз 5» — нет кнопки разбора', h.join(' ')); }
-      /* 4. разбор: сначала попробуй */
+      /* 4. разбор: Мармелад сам не открывается; «Объясни» у подписи шага — ответ по шагу и подсветка на чертеже */
       await go('#/ng5/7', 2600);
-      { const t = await page.evaluate(() => { const w = document.querySelector('.lk-w'); return w ? w.innerText : ''; });
-        if (!/попробуй сам/.test(t)) B(N + ': 4. на входе в разбор нет «сначала попробуй»', t.slice(0, 120));
-        await page.evaluate(() => document.querySelector('.lk-w [data-att="say"]').click()); await wait(200);
-        await page.fill('.lk-w .lk-in input', 'проведу плоскость через вершину конуса и прямую AB'); await page.press('.lk-w .lk-in input', 'Enter'); await wait(300);
-        const tr = await page.evaluate(() => STUDENT.events('try').length); if (tr < 1) B(N + ': 4. попытка не засчитана в картину студента', tr); }
+      { const r = await page.evaluate(async () => { const auto = !!document.querySelector('.lk-w'); document.querySelector('.pl-paper').__lk.goGlobal(null, 1); await new Promise(f => setTimeout(f, 500));
+          document.querySelector('.pl-ask').click(); await new Promise(f => setTimeout(f, 800)); const w = document.querySelector('.lk-w');
+          return { auto, t: w ? w.innerText : '', pulse: !!document.querySelector('.pl-paper svg.lk-pulse') }; });
+        if (r.auto) B(N + ': 4. Мармелад открылся сам, без запроса', '');
+        if (r.t.length < 40) B(N + ': 4. «Объясни» — нет ответа по шагу', r.t.slice(0, 120)); }
       /* 5. лесенка и «как сверено» — на шаге 2 */
       await page.evaluate(() => { LUKA.close(); localStorage.setItem('mm_mode', '"coach"'); const p = document.querySelector('.pl-paper'); p.__lk.goGlobal(null, 2); }); await wait(700);
       { const r = await page.evaluate(async () => { const b = document.querySelector('.pl-paper .lk-b'); b.click(); await new Promise(f => setTimeout(f, 250));
@@ -94,11 +94,11 @@ async function run() {
           if (!window.IG3D || !IG3D.ready()) return null; IG3D.view('top'); await new Promise(f => setTimeout(f, 1100)); const a = IG3D.state(); IG3D.view('left'); await new Promise(f => setTimeout(f, 1100)); return { a, b: IG3D.state() }; });
         if (!r) B(N + ': 7. ИГ №5 — 3D не открылось', '');
         else { if (!near(r.a.pit, Math.PI / 2, 0.02)) B(N + ': 7. ИГ — «сверху» не повернул камеру', r.a.pit); if (!near(r.b.yaw, Math.PI / 2, 0.02)) B(N + ': 7. ИГ — «слева» не повернул камеру', r.b.yaw); } }
-      /* 8. методичка: защита с Мармеладом → повторение */
+      /* 8. страница задания: Мармелад по запросу — темы кнопками, защита → повторение */
       await go('#/ng5', 1800);
-      if (!(await page.locator('.mmg-b').isVisible())) B(N + ': 8. в методичке нет Мармелада', '');
+      if (!(await page.locator('.mmg-b').isVisible())) B(N + ': 8. на странице задания нет Мармелада', '');
       else { await page.click('.mmg-b'); await wait(400);
-        const t = await page.evaluate(() => (document.querySelector('.mmg-w') || {}).innerText || ''); if (!/Подготовка/.test(t) || !/Защита/.test(t)) B(N + ': 8. облачко без пути по ДЗ', t.slice(0, 120));
+        const t = await page.evaluate(() => (document.querySelector('.mmg-w') || {}).innerText || ''); if (!/Порядок решения/.test(t) || !/защиту/.test(t)) B(N + ': 8. облачко без тем задания', t.slice(0, 120));
         await page.evaluate(() => { const b = [...document.querySelectorAll('.mmg-w button')].find(x => /защиту/.test(x.textContent)); b && b.click(); }); await wait(300);
         if (!(await page.locator('.mmg-sh').count())) B(N + ': 8. «Проведи защиту» не открылась', '');
         else { await page.evaluate(() => document.querySelector('.mmg-sh [data-a=show]').click()); await wait(150); await page.evaluate(() => document.querySelector('.mmg-sh [data-ok="0"]').click()); await wait(150);

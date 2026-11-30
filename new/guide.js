@@ -59,18 +59,35 @@ function say(html,o){ o=o||{}; if(!W){ W=document.createElement('div'); W.classN
 /* ── путь по ДЗ ── */
 function pathHTML(d){ const P=ST().path(d);
   return `<ol class="mmg-path">${P.steps.map(s=>`<li class="${s.done?'done':P.now===s?'now':''}"><i aria-hidden="true">${s.done?'✓':P.now===s?'●':'○'}</i><span><b>${esc(s.t)}</b>${s.sub?`<small>${esc(s.sub)}</small>`:''}</span></li>`).join('')}</ol>`; }
-function chapterLine(d,ch){ try{ const st=(JSON.parse(localStorage.getItem('nch_mk')||'{}')||{})[d.id]||{}, p=METHOD.progress(d), k=ch||st.last;
-    const names={task:'Задание',prep:'Что нужно уметь',idea:'Главная мысль',algo:'Алгоритм',ex:'Пример по шагам','var':'Твой вариант',sheet:'Оформление',check:'Проверь себя',err:'Типичные ошибки',def:'Защита'};
-    return (k&&names[k]?'Ты в главе «'+names[k]+'». ':'')+'Прочитано '+p.r+' из '+p.n+' глав. '; }catch(e){ return ''; } }
+/* ── страница задания: знания методики — по запросу, кнопками тем (METHOD.topics) ── */
+function topicBtns(d,skip){ let T=[]; try{ T=window.METHOD?METHOD.topics(d):[]; }catch(e){}
+  return T.filter(t=>t.k!==skip).map(t=>({l:t.l,act:()=>topic(d.id,t.k)})); }
+function topic(id,k){ const d=window.DZR&&DZR.get(id); if(!d||!window.METHOD) return; const T=METHOD.topics(d);
+  if(k==='def'){ defense(id); return; }
+  const t=T.find(x=>x.k===k)||T.find(x=>x.k==='algo'); if(!t){ open(); return; }
+  if(!FAB) fab();
+  const btn=(t.more||[]).map(m=>({l:m.q,act:()=>say(m.a,{btn:[{l:'← '+t.l,act:()=>topic(id,k)}].concat(topicBtns(d,k).slice(0,3)),sources:[{label:'методика '+d.label}]})}));
+  say(`<b>${esc(t.l)}</b>${t.html}`,{btn:btn.length?btn:topicBtns(d,k),sources:[{label:'методика '+d.label}],form:'Спроси своими словами',onText:q=>freeAsk(d,q)});
+  track('topic',{dz:id,k}); }
+/* свой вопрос на странице задания: тема по словам, иначе — термин из словаря, иначе честное «не знаю» и путь к чертежу */
+function freeAsk(d,q){ const s=String(q).toLowerCase().replace(/ё/g,'е');
+  const map=[[/ошиб/,'err'],[/оформ|лист|гост|рамк|линии|обводк/,'sheet'],[/защит|вопрос/,'def'],[/провер/,'check'],[/мысл|идея|суть/,'idea'],[/сдать|что нужно|задани/,'task'],[/алгоритм|порядок|как решать|с чего|шаг/,'algo'],[/теори/,'theory']];
+  const hit=map.find(([r])=>r.test(s)); if(hit&&METHOD.topics(d).some(t=>t.k===hit[1])){ topic(d.id,hit[1]); return; }
+  try{ const a=BR()&&BR().answer?BR().answer(q):null; if(a&&a.d){ say(`<b>${esc(a.t)}</b><p>${a.d}</p>`,{btn:topicBtns(d).slice(0,4),sources:a.sources||[{label:'словарь сайта'}],form:'Спроси своими словами',onText:x=>freeAsk(d,x)}); return; } }catch(e){}
+  const n=dzMyN(d), has=n&&DZR.has(d.id,n);
+  say('Точно не знаю. Про конкретный шаг спроси меня у чертежа решения — там я покажу на чертеже.',{btn:(has?[{l:'Открыть решение · вар. '+n,href:HDZ(d.id,n),pri:true}]:[]).concat(topicBtns(d).slice(0,3)),form:'Спроси своими словами',onText:x=>freeAsk(d,x)});
+  track('miss',{dz:d.id}); }
 function open(){ const p=place(); if(!p||!ST()) return; const d=dzOf(p), btn=[], P=ST().picture();
+  /* страница задания: одна строка и темы кнопками — объясняю только то, о чём спросили */
+  if(p.kind==='mk'&&d){ say('Что объяснить?',{btn:topicBtns(d).concat(dzTypes(d).length>1?[{l:'Узнай тип',act:()=>kind(d.id)}]:[]),form:'Спроси своими словами',onText:q=>freeAsk(d,q)}); track('open',{kind:'mk',dz:d.id}); return; }
   let html='';
   if(d){ const path=ST().path(d);
-    html=(p.kind==='mk'?chapterLine(d,p.ch):'<b>'+esc(d.label)+'</b> — '+esc(d.title)+'. ')+(path.now?'Дальше — <b>'+esc(path.now.t.toLowerCase())+'</b>.':'Весь путь пройден — перед сдачей повтори защиту.')+pathHTML(d);
+    html='<b>'+esc(d.label)+'</b>'+(path.now?' — дальше: <b>'+esc(path.now.t.toLowerCase())+'</b>.':' — путь пройден.')+pathHTML(d);
     if(path.now) btn.push({l:path.now.t+' →',href:path.now.href,pri:true});
     if(path.defN) btn.push({l:'Проведи защиту',act:()=>defense(d.id)});
     if(window.DZR&&dzTypes(d).length>1) btn.push({l:'Узнай тип',act:()=>kind(d.id)});
-    if(SURF.test(d.id)) btn.push({l:'Разминка пространства · 4 мин',href:'#/ng/learn/space/mix'}); }
-  else html='Сейчас нет ДЗ со сроком. ';
+    if(SURF.test(d.id)) btn.push({l:'Разминка пространства',href:'#/ng/learn/space/mix'}); }
+  else html='Сейчас нет ДЗ со сроком.';
   if(P.cards) btn.unshift({l:'Повторить '+plural(P.cards,'карточку','карточки','карточек'),act:review,pri:!d});
   say(html,{btn,sources:d?[{label:'методика '+d.label},{label:'твой прогресс в этом браузере'}]:[{label:'твой прогресс в этом браузере'}]});
   track('open',{kind:p.kind,dz:d&&d.id}); }
@@ -162,5 +179,5 @@ function sync(){ const p=place(); close(); const b=fab(); b.hidden=!p;
     b.style.bottom=h?(h+10)+'px':''; if(W) W.style.bottom=h?(h+82)+'px':''; } }
 window.addEventListener('hashchange',()=>setTimeout(sync,60));
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(sync,300)); else setTimeout(sync,300);
-window.GUIDE={open,close,review,kind,defense,place,sync};
+window.GUIDE={open,close,review,kind,defense,place,sync,topic};
 })();

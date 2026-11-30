@@ -36,41 +36,53 @@ async function run() {
       /* наставник в копии пока выключен (решение автора) — кнопки нет нигде */
       await check('#/ig4/7', 'svg', 'ИГ ДЗ №4 (окно согласия закрыто)');
       if (await page.locator('.tu-fab').count()) B(dev.name + ': наставник выключен', 'кнопка есть');
-      /* методичка задания (new/method.js): страница ДЗ — методичка, решение своего варианта — в одно касание */
+      /* страница задания (new/method.js): путь навыков узлами и решение своего варианта в конце пути; текста методички нет —
+         объяснения у Мармелада по запросу (new/guide.js) */
       await page.evaluate(() => { localStorage.removeItem('nch_mk'); dzSetVar(13); });
-      await check('#/ng4', '.mk-doors', 'методичка ДЗ №4');
-      { const r = await page.evaluate(() => { const d = DZR.get('ng4'), t = DZR.typeOf('ng4', 13);
-          return { ch: [...document.querySelectorAll('.mk-ch')].map(x => x.dataset.k).join(','), sol: [...document.querySelectorAll('a.mk-door.b, .mk-dock a.mk-sol')].map(a => a.getAttribute('href')),
-            steps: document.querySelectorAll('#mk-algo .mk-algo > li').length, want: d.method.types[t.code].plan.length,
-            q: document.querySelectorAll('#mk-def .mk-dall details').length, wq: (d.method.defense || []).concat(d.method.types[t.code].defense || []).length }; });
-        if (r.ch !== 'task,prep,idea,algo,ex,var,sheet,check,err,def' && r.ch !== 'task,prep,idea,algo,ex,var,sheet,err,def') B(dev.name + ': главы методички', r.ch);
-        if (!r.sol.length || r.sol.some(h => h !== '#/ng4/13')) B(dev.name + ': «Сразу решение» ведёт не на свой вариант', r.sol.join(' '));
-        if (r.steps !== r.want) B(dev.name + ': алгоритм — не только своего типа', r.steps + ' шагов, у типа ' + r.want);
-        if (r.q !== r.wq) B(dev.name + ': защита — не все вопросы', r.q + ' из ' + r.wq); }
-      /* шаг алгоритма отмечается и помнится; карточка защиты: «показать ответ» → «знал» */
-      await page.evaluate(() => { document.querySelector('#mk-algo .mk-chk input').click(); document.querySelector('#mk-def [data-mkd=show]').click(); document.querySelector('#mk-def [data-mkd=yes]').click(); });
-      await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1200);
-      { const r = await page.evaluate(() => ({ on: !!document.querySelector('#mk-algo .mk-algo > li.done'), y: document.querySelectorAll('#mk-def .mk-dots i.y').length }));
-        if (!r.on) B(dev.name + ': отметка шага алгоритма не запомнилась', ''); if (r.y !== 1) B(dev.name + ': ответ «знал» в защите не запомнился', r.y); }
-      /* #/ng4/how — сразу глава «Алгоритм» */
+      await check('#/ng4', '.dzp-trail', 'страница ДЗ №4: путь');
+      { const r = await page.evaluate(() => ({ nodes: document.querySelectorAll('.dzp-nodes > li:not(.fin)').length, want: PREP.PLANS.ng4.skills.length,
+          sol: (document.querySelector('.dzp-nodes li.fin a.dzp-sol') || { getAttribute: () => '' }).getAttribute('href'),
+          old: document.querySelectorAll('.mk-ch, .mk-doors, .mk-algo, .mk-def').length,
+          words: document.querySelector('.dzp').innerText.split(/\s+/).filter(Boolean).length,
+          bubble: !!document.querySelector('.mmg-w, .lk-w') }));
+        if (r.nodes !== r.want) B(dev.name + ': путь — узел на каждый навык', r.nodes + ' из ' + r.want);
+        if (r.sol !== '#/ng4/13') B(dev.name + ': решение в конце пути — свой вариант', r.sol);
+        if (r.old) B(dev.name + ': на странице задания нет глав методички', r.old);
+        if (r.words > 120) B(dev.name + ': страница задания — без длинного текста', r.words + ' слов');
+        if (r.bubble) B(dev.name + ': Мармелад сам не открывается', 'облачко открыто без запроса'); }
+      /* Мармелад по запросу: темы кнопками; «Порядок решения» — шаги своего типа */
+      { const r = await page.evaluate(async () => { document.querySelector('.mmg-b').click(); await new Promise(f => setTimeout(f, 300));
+          const btn = [...document.querySelectorAll('.mmg-w .lk-q button')].map(b => b.textContent);
+          [...document.querySelectorAll('.mmg-w .lk-q button')].find(b => b.textContent === 'Порядок решения').click(); await new Promise(f => setTimeout(f, 300));
+          const t = DZR.typeOf('ng4', 13), want = DZR.get('ng4').method.types[t.code].plan.length;
+          return { btn, li: document.querySelectorAll('.mmg-w .lk-say ol li').length, want }; });
+        if (!r.btn.includes('Порядок решения') || !r.btn.includes('Частые ошибки') || !r.btn.includes('Проведи защиту')) B(dev.name + ': Мармелад — темы задания кнопками', r.btn.join(', '));
+        if (r.li !== r.want) B(dev.name + ': Мармелад — порядок решения своего типа', r.li + ' из ' + r.want); }
+      /* #/ng4/how — Мармелад сам открывает «Порядок решения» */
       await page.goto(base + '/new/#/ng4/how', { waitUntil: 'load' }); await page.waitForTimeout(1500);
-      { const t = await page.evaluate(() => Math.round(document.querySelector('#mk-algo').getBoundingClientRect().top)); if (t < -20 || t > 140) B(dev.name + ': #/ng4/how не открыл главу «Алгоритм»', 'верх главы ' + t + ' px'); }
-      /* без варианта: «Сразу решение» просит выбрать номер; номер запоминается, методичка — под тип */
-      await page.evaluate(() => dzSetVar(0)); await check('#/ng5', '.mk-doors', 'методичка ДЗ №5 без варианта');
-      await page.evaluate(() => { document.querySelector('.mk-door.b[data-mkpick]').click(); document.querySelector('.mk-pickbox [data-mkv="12"]').click(); });
+      { const t = await page.evaluate(() => (document.querySelector('.mmg-w .lk-say') || {}).textContent || ''); if (!/Порядок решения/.test(t)) B(dev.name + ': #/ng4/how открыл «Порядок решения»', t.slice(0, 80)); }
+      /* без варианта: кнопка решения просит выбрать номер; номер запоминается */
+      await page.evaluate(() => dzSetVar(0)); await check('#/ng5', '.dzp-trail', 'страница ДЗ №5 без варианта');
+      await page.evaluate(() => { document.querySelector('.dzp-sol[data-mkpick]').click(); document.querySelector('.mk-pickbox [data-mkv="12"]').click(); });
       await page.waitForTimeout(400);
-      { const r = await page.evaluate(() => ({ v: dzVar(), h: (document.querySelector('a.mk-door.b') || { getAttribute: () => '' }).getAttribute('href') }));
-        if (r.v !== 12 || r.h !== '#/ng5/12') B(dev.name + ': выбор варианта в методичке', JSON.stringify(r)); }
-      /* разбор варианта начерта — только чертёж по шагам (решение автора): нет вкладок, плашки методички, «Смотрю / Решаю сам»,
-         кнопки «▶ Поверхность»; «Не сходится с условием?» — внизу пояснения; колода «ДЗ» — методичка первой */
+      { const r = await page.evaluate(() => ({ v: dzVar(), h: (document.querySelector('a.dzp-sol') || { getAttribute: () => '' }).getAttribute('href') }));
+        if (r.v !== 12 || r.h !== '#/ng5/12') B(dev.name + ': выбор варианта на странице задания', JSON.stringify(r)); }
+      /* разбор варианта начерта — только чертёж по шагам: нет вкладок, плашки, «Смотрю / Решаю сам», «▶ Поверхность»;
+         под шагом — только подпись и «Объясни»; «Не сходится с условием?» — на последнем шаге; колода «ДЗ» — путь и решение */
       await check('#/ng5/12', '.pl-paper svg', 'разбор варианта начерта');
       { const r = await page.evaluate(() => ({ pills: !!document.querySelector('.dzx-pills'), strip: !!document.querySelector('.mks'), modes: !!document.querySelector('.pl-modes'),
-          form: !!document.querySelector('[data-z="form"]'), crep: !!document.querySelector('.pl-scroll .pl-foot .crep'), deck: window.dzDeckGo ? window.dzDeckGo(DZR.get('ng5')) : '' }));
+          form: !!document.querySelector('[data-z="form"]'), ask: !!document.querySelector('.pl-ask'), txt: !!document.querySelector('.pl-card .pl-text, .pl-card .pl-why'), deck: window.dzDeckCard ? window.dzDeckCard(DZR.get('ng5')) : '' }));
         if (r.pills || r.strip || r.modes || r.form) B(dev.name + ': разбор варианта — лишнее над чертежом', JSON.stringify(r).slice(0, 200));
-        if (!r.crep) B(dev.name + ': «Не сходится с условием?» внизу пояснения', 'нет');
-        if (!/class="go" href="#\/ng5"/.test(r.deck) || !/href="#\/ng5\/12"/.test(r.deck)) B(dev.name + ': колода «ДЗ» — кнопки методички и решения', r.deck.slice(0, 200)); }
+        if (!r.ask || r.txt) B(dev.name + ': под шагом — подпись и «Объясни», без пояснения', JSON.stringify(r).slice(0, 120));
+        if (!/class="go" href="#\/ng5"/.test(r.deck) || !/href="#\/ng5\/12"/.test(r.deck) || !/class="ddp"/.test(r.deck)) B(dev.name + ': колода «ДЗ» — путь и решение', r.deck.slice(0, 200)); }
       /* Мармелад у чертежа (new/luka.js, бывший Лука): на ДЗ №4–5 и задачах тетради с 68-й; облачко с вопросами по шагу; разборщик своего вопроса */
       await check('#/ng4/13', '.lk-b', 'Лука на ДЗ №4');
+      if (await page.locator('.lk-w').count()) B(dev.name + ': Мармелад у чертежа сам не открывается', 'облачко без запроса');
+      /* «Объясни» — Мармелад объясняет шаг на чертеже */
+      { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300));
+          document.querySelector('.pl-ask').click(); await new Promise(f => setTimeout(f, 700)); const w = document.querySelector('.lk-w');
+          const t = w ? w.querySelector('.lk-say').textContent : ''; if (w) w.querySelector('.lk-x').click(); document.querySelector('.pl-prev') && document.querySelector('.pl-prev').click(); await new Promise(f => setTimeout(f, 300)); return t; });
+        if (r.length < 30) B(dev.name + ': «Объясни» — ответ Мармелада по шагу', r.slice(0, 80)); }
       { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300)); document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300));
           document.querySelector('.lk-b').click(); await new Promise(f => setTimeout(f, 200)); const w = document.querySelector('.lk-w'), q = w ? w.querySelectorAll('.lk-q button').length : 0;
           const inp = w && w.querySelector('.lk-in input'); if (inp) { inp.value = 'что такое линия связи'; w.querySelector('.lk-in').requestSubmit(); } await new Promise(f => setTimeout(f, 700));
@@ -91,8 +103,8 @@ async function run() {
       if (await page.locator('.igx-tabs [data-t="sheet"] >> visible=true').count()) B(dev.name + ': ИГ с Лукой — без вкладки «Лист»', 'видна');
       await check('#/ng/tasks/12', '.pl-paper', 'задача 12 тетради');
       if (await page.locator('.lk-b').count()) B(dev.name + ': Лука — только с 68-й задачи', 'есть на 12-й');
-      await check('#/ig4', '.mk-doors', 'методичка ИГ ДЗ №4');
-      await check('#/ig2', '.mk-doors', 'методичка ИГ ДЗ №2 (без методики)');
+      await check('#/ig4', '.dzp-trail', 'страница ИГ ДЗ №4');
+      await check('#/ig2', '.dzp-sol', 'страница ИГ ДЗ №2');
       /* дизайн 2: главная — новости (две плашки), агент-желе со строкой вопроса, «о сайте», разделы без теории; подвал — логотип */
       await check('', '.hn-c', 'главная — новости');
       { const r = await page.evaluate(() => ({ news: document.querySelectorAll('#hnews .hn-c').length, jelly: !!document.querySelector('#hsearch canvas.ag-jelly'),

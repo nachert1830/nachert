@@ -338,16 +338,17 @@ async function screens(){
     });
     if(r) bad(`Экран темы ${id}: ${r}`);
   }
-  /* страница задания в копии — методичка (new/method.js): главы «понять → решить → сдать»; в главе «Что нужно уметь» — навыки
-     подготовки, следующий — первый; кнопка «Пройти подготовку» ведёт на карту задания */
+  /* страница задания в копии (new/method.js): путь — узлы навыков подготовки, текущий — первый, узел ведёт в уровень; карта — значком */
   await page.evaluate(()=>{ localStorage.removeItem('nch_prep_plan'); localStorage.removeItem('nch_dzseen'); });
   await page.goto(UN+'#/ng4'); await page.waitForTimeout(1500);
-  { const r=await page.evaluate(()=>({h:location.hash,k:[...document.querySelectorAll('.mk-ch')].map(x=>x.dataset.k).join(','),
-      cur:[...document.querySelectorAll('#mk-prep .mk-skills li')].findIndex(x=>x.classList.contains('cur')),go:(document.querySelector('#mk-prep a.mk-btn')||{}).getAttribute&&document.querySelector('#mk-prep a.mk-btn').getAttribute('href')}));
-    if(r.h!=='#/ng4') bad('Копия, ДЗ №4: методичка не открылась ('+r.h+')');
-    if(!/^task,prep,idea,/.test(r.k)) bad('Копия, ДЗ №4: главы методички — '+r.k);
-    if(r.cur!==0) bad('Копия, ДЗ №4: в «Что нужно уметь» следующий навык не первый ('+r.cur+')');
-    if(r.go!=='#/prep/ng4') bad('Копия, ДЗ №4: «Пройти подготовку» ведёт не на карту задания ('+r.go+')'); }
+  { const r=await page.evaluate(()=>({h:location.hash,n:document.querySelectorAll('.dzp-nodes > li:not(.fin)').length,want:PREP.PLANS.ng4.skills.length,
+      cur:[...document.querySelectorAll('.dzp-nodes > li:not(.fin)')].findIndex(x=>x.classList.contains('cur')),go:(document.querySelector('.dzp-nodes li.cur a')||{getAttribute:()=>''}).getAttribute('href'),
+      map:(document.querySelector('a.dzp-map')||{getAttribute:()=>''}).getAttribute('href')}));
+    if(r.h!=='#/ng4') bad('Копия, ДЗ №4: страница задания не открылась ('+r.h+')');
+    if(r.n!==r.want) bad('Копия, ДЗ №4: в пути не все навыки ('+r.n+' из '+r.want+')');
+    if(r.cur!==0) bad('Копия, ДЗ №4: текущий узел пути не первый ('+r.cur+')');
+    if(r.go!=='#/prep/ng4/'+PREP.PLANS.ng4.skills[0].topic) bad('Копия, ДЗ №4: узел пути ведёт не в уровень ('+r.go+')');
+    if(r.map!=='#/prep/ng4') bad('Копия, ДЗ №4: значок карты ведёт не на карту задания ('+r.map+')'); }
   /* навыки — только в копии /new/ (основной сайт подключает прежние курсы по темам, выше) */
   const PK=Object.keys(PREP.PLANS);
   const hash=()=>page.evaluate(()=>location.hash);
@@ -434,16 +435,11 @@ async function screens(){
   await page.evaluate(()=>{ const o={}; PREP.PLANS.ig4.skills.forEach((s,i)=>o[i]={t:1,stars:3}); localStorage.setItem('nch_prep_plan',JSON.stringify({ig4:o})); });
   await page.goto(UN+'#/prep/ig5'); await page.waitForTimeout(400); await page.goto(UN+'#/prep/ig4'); await page.waitForTimeout(900);
   if(!await page.$('a.wd-n.boss.cur[href="#/ig4"]')) bad('Карта инжи: после всех уровней ДЗ №4 не открылось');
-  /* перед решением варианта — предложение пройти подготовку, «Сразу открыть решение» */
+  /* в копии экрана «подготовка или решение» нет: путь и решение — на странице задания; вариант открывается сразу, «Назад» — к заданию */
   await page.evaluate(()=>{ localStorage.setItem('nch_prep_gate','1'); localStorage.removeItem('nch_prep_plan'); sessionStorage.clear(); });
   for(const h of ['#/ng2/17','#/ig4/7']){ await page.goto(UN+h); await page.waitForTimeout(1500);
-    if(!await page.$('#ppSkip')){ bad(h+': нет предложения пройти подготовку'); continue; }
-    if(!await page.$('.pp-gate-pg a[href="#/'+h.split('/')[1]+'"]')) bad(h+': на экране выбора нет «Открыть методичку задания»');
-    await page.click('#ppSkip'); await page.waitForTimeout(2500);
-    if(await page.$('#ppSkip')) bad(h+': «Посмотреть решение» не открыло решение');
-    /* в копии разбор — без плашки «Методичка» (решение автора: «сверху только Назад · вариант · Поделиться»); путь к методичке и
-       подготовке — «← Назад» в методичку, где Мармелад показывает путь «подготовка → … → защита» (new/guide.js). Обновлено 30.11.2026. */
-    if(!await page.$('a[href="#/'+h.split('/')[1]+'"]')) bad(h+': из решения нет пути назад в методичку'); }
+    if(await page.$('#ppSkip')) bad(h+': лишний экран «подготовка или решение»');
+    if(!await page.$('a[href="#/'+h.split('/')[1]+'"]')) bad(h+': из решения нет пути назад к заданию'); }
   await page.evaluate(()=>localStorage.removeItem('nch_prep_gate'));
   /* главная копии: первым — «Учиться», ведёт в путь задания, которое выбрал сайт */
   await page.goto(UN+'#/'); await page.waitForTimeout(1800);
