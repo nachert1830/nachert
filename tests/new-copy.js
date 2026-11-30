@@ -69,13 +69,21 @@ async function run() {
         if (r.pills || r.strip || r.modes || r.form) B(dev.name + ': разбор варианта — лишнее над чертежом', JSON.stringify(r).slice(0, 200));
         if (!r.crep) B(dev.name + ': «Не сходится с условием?» внизу пояснения', 'нет');
         if (!/class="go" href="#\/ng5"/.test(r.deck) || !/href="#\/ng5\/12"/.test(r.deck)) B(dev.name + ': колода «ДЗ» — кнопки методички и решения', r.deck.slice(0, 200)); }
-      /* Лука — ИИ-агент на чертеже (new/luka.js): на ДЗ №4–5 и задачах тетради с 68-й; облачко с вопросами по шагу; разборщик своего вопроса */
+      /* Мармелад у чертежа (new/luka.js, бывший Лука): на ДЗ №4–5 и задачах тетради с 68-й; облачко с вопросами по шагу; разборщик своего вопроса */
       await check('#/ng4/13', '.lk-b', 'Лука на ДЗ №4');
       { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300)); document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300));
           document.querySelector('.lk-b').click(); await new Promise(f => setTimeout(f, 200)); const w = document.querySelector('.lk-w'), q = w ? w.querySelectorAll('.lk-q button').length : 0;
           const inp = w && w.querySelector('.lk-in input'); if (inp) { inp.value = 'что такое линия связи'; w.querySelector('.lk-in').requestSubmit(); } await new Promise(f => setTimeout(f, 700));
           return { w: !!w, q, term: /Линия связи/.test((document.querySelector('.lk-say') || {}).textContent || '') }; });
-        if (!r.w || r.q < 2) B(dev.name + ': Лука — облачко с вопросами по шагу', JSON.stringify(r)); if (!r.term) B(dev.name + ': Лука — «что такое линия связи» из словаря', JSON.stringify(r)); }
+        if (!r.w || r.q < 2) B(dev.name + ': Мармелад — облачко с вопросами по шагу', JSON.stringify(r)); if (!r.term) B(dev.name + ': Мармелад — «что такое линия связи» из словаря', JSON.stringify(r)); }
+      /* один агент: у чертежа мини-Мармелад (canvas), не пингвин; у ответа — источник; «перейди на шаг 5» — переход */
+      { const r = await page.evaluate(async () => { const b = document.querySelector('.lk-b'), cv = b && b.querySelector('canvas.lk-mz'), svg = b && b.querySelector('svg');
+          const src = document.querySelector('.lk-w .lk-src') ? document.querySelector('.lk-w .lk-src').textContent : '';
+          const w = document.querySelector('.lk-w'); if (w) { w.querySelector('.lk-in input').value = 'перейди на шаг 5'; w.querySelector('.lk-in').requestSubmit(); }
+          await new Promise(f => setTimeout(f, 500)); return { cv: !!cv, svg: !!svg, src, step: (document.querySelector('.pl-mt') || {}).textContent || '' }; });
+        if (!r.cv || r.svg) B(dev.name + ': у чертежа мини-Мармелад вместо пингвина', JSON.stringify(r));
+        if (!/словарь: Линия связи/.test(r.src)) B(dev.name + ': Мармелад — источник под ответом', r.src);
+        if (!/Шаг 5 из/.test(r.step)) B(dev.name + ': Мармелад — «перейди на шаг 5»', r.step); }
       await check('#/ng/tasks/70', '.lk-b', 'Лука на задаче 70 тетради');
       /* Лука на ИГ: страница решения с Лукой — только «3D» и «По шагам», открывается на шагах, пингвин в углу чертежа шага */
       await page.goto(base + '/new/#/ig/wb/7', { waitUntil: 'load' }); await page.waitForTimeout(800); await page.click('#igShow').catch(() => {});
@@ -85,7 +93,35 @@ async function run() {
       if (await page.locator('.lk-b').count()) B(dev.name + ': Лука — только с 68-й задачи', 'есть на 12-й');
       await check('#/ig4', '.mk-doors', 'методичка ИГ ДЗ №4');
       await check('#/ig2', '.mk-doors', 'методичка ИГ ДЗ №2 (без методики)');
-      await check('', '.mkh', 'главная — «Сдаётся скоро»');
+      /* дизайн 2: главная — новости (две плашки), агент-желе со строкой вопроса, «о сайте», разделы без теории; подвал — логотип */
+      await check('', '.hn-c', 'главная — новости');
+      { const r = await page.evaluate(() => ({ news: document.querySelectorAll('#hnews .hn-c').length, jelly: !!document.querySelector('#hsearch canvas.ag-jelly'),
+          inp: !!document.querySelector('#hsearch .sr-in'), about: !!document.querySelector('.hab [data-author]'),
+          th: [...document.querySelectorAll('#navBot a, #navTop a, .hd2 a')].filter(a => /path|theory/.test(a.getAttribute('href'))).length,
+          foot: [...document.querySelectorAll('#foot a')].map(a => a.getAttribute('href')).join(' ') }));
+        if (r.news !== 2) B(dev.name + ': главная — две плашки новостей', r.news);
+        if (!r.jelly || !r.inp) B(dev.name + ': главная — агент-желе и строка вопроса', JSON.stringify(r));
+        if (!r.about) B(dev.name + ': главная — блок «о сайте» с автором', 'нет');
+        if (r.th) B(dev.name + ': теории нет в меню и разделах', r.th + ' ссылок');
+        if (/method/.test(r.foot)) B(dev.name + ': «Как мы учим» убран из подвала', r.foot); }
+      /* агент отвечает сам: термин — из словаря */
+      { const r = await page.evaluate(async () => { const i = document.querySelector('#hsearch .sr-in'); i.value = 'что такое горизонталь'; i.dispatchEvent(new Event('input', { bubbles: true }));
+          await new Promise(f => setTimeout(f, 800)); const s = document.getElementById('agSay'); return s && !s.hidden ? s.textContent : ''; });
+        if (!/Горизонталь/.test(r)) B(dev.name + ': агент — «что такое горизонталь» из словаря', r.slice(0, 80)); }
+      /* тот же движок: вариант ДЗ — карточка с кнопкой разбора и источником; номер задачи — «Открыть задачу» */
+      { const r = await page.evaluate(async () => { const i = document.querySelector('#hsearch .sr-in'), say = () => document.getElementById('agSay');
+          i.value = 'дз 4 вариант 13'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(f => setTimeout(f, 900));
+          const v = [...say().querySelectorAll('.mm-act a')].map(a => a.getAttribute('href')), src = (say().querySelector('.mm-src') || {}).textContent || '';
+          i.value = 'задача 47'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(f => setTimeout(f, 900));
+          return { v, src, t: [...say().querySelectorAll('.mm-act a')].map(a => a.textContent + ' ' + a.getAttribute('href')).join(' ') }; });
+        if (!r.v.includes('#/ng4/13') || !/решатель: ng4\/13/.test(r.src)) B(dev.name + ': главная — «дз 4 вариант 13» → разбор с источником', JSON.stringify(r));
+        if (!/Открыть задачу №47 .*#\/ng\/tasks\/47/.test(r.t)) B(dev.name + ': главная — «задача 47» → «Открыть задачу №47»', r.t); }
+      /* тетради — кольцо с крупными номерами; ДЗ — без прицела */
+      await check('#/ng/tasks', '.rg-c.front', 'тетрадь начерта — кольцо');
+      if ((await page.locator('#nbOpen').getAttribute('href').catch(() => '')) !== await page.locator('.rg-c.front').getAttribute('href').catch(() => '-')) B(dev.name + ': кольцо — «Открыть» ведёт на переднюю карточку', '');
+      await check('#/ig/wb', '.rg-c.front', 'тетрадь ИГ — кольцо');
+      await check('#/dz', '#nd-stage', 'колода «ДЗ»');
+      if (await page.locator('#nd-now').count()) B(dev.name + ': колода «ДЗ» без прицела', 'есть');
       if (errs.length) B(dev.name + ': ошибки JS', errs.slice(0, 3).join(' | '));
       await ctx.close();
     }

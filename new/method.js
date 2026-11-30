@@ -159,6 +159,8 @@ function defBind(root,c){ const box=root.querySelector('.mk-def'); if(!box) retu
     if(a==='show'){ b.hidden=true; box.querySelector('.mk-da').hidden=false; return; }
     if(a==='again'){ if(q.every((_,k)=>S(id).q[k]===1)){ const st=S(id); st.q={}; put(id,st); sum(); } order=queue(); i=0; card(); return; }
     const st=S(id); st.q[order[i]]=a==='yes'?1:0; put(id,st); try{ FX.buzz(a==='yes'?'success':'light'); }catch(_){ }
+    /* карточка защиты уходит в интервальное повторение (new/student.js): «не знал» — завтра, «знал» — ступень выше */
+    try{ const x=q[order[i]]; if(window.STUDENT){ STUDENT.card('def:'+id+':'+order[i],{q:x.q,a:x.a,src:'методика '+c.d.label+': защита',href:HDZ(id,'m','def')},a==='yes'); STUDENT.log('defense',{dz:id,i:order[i],ok:a==='yes'}); } }catch(_){ }
     i++; sum(); card(); }); }
 
 /* ── экран ── */
@@ -295,5 +297,5 @@ function strip(d,n){ if(!d.method) return ''; const c=ctx(d), ty=n&&DZR.typeOf(d
   const P=window.PREP&&PREP.PLANS&&PREP.PLANS[d.id], g=P?PREP.planProg(d.id):null;
   return `<a class="mks" href="${HDZ(d.id,'how')}"><span class="mks-ic" aria-hidden="true">§</span><span><b>Методичка ${esc(d.label)}</b><small>${steps?'алгоритм — '+plural(steps,'шаг','шага','шагов'):'алгоритм'}${q?' · защита — '+plural(q,'вопрос','вопроса','вопросов'):''}${g?' · подготовка '+g.done+'/'+g.n:''}</small></span>${ARR}</a>`; }
 
-self.METHOD={view,dzList,homeNow,strip,progress:progOf};
+self.METHOD={view,dzList,homeNow,strip,progress:progOf,defense:d=>defOf(ctx(d)),ctx};
 })();

@@ -4,11 +4,11 @@
    Здесь ничего не вычисляется заново: только выборка того, что посчитало ядро сайта. */
 'use strict';
 const fs=require('fs'), path=require('path');
-const DZS=['ig4','ng1','ng2','ng3','ng4','ng5','ig3','ig5','ig6'], PACKS={};
+const DZS=['ig4','ng1','ng2','ng3','ng4','ng5','ig3','ig5','ig6','wb-ng','wb-ig'], PACKS={};   /* wb-ng, wb-ig — тетради: «вариант» = номер задачи */
 DZS.forEach(dz=>{ const f=path.join(__dirname,dz+'.json'); if(fs.existsSync(f)) PACKS[dz]=require(f); });
 const isNg=dz=>!!(PACKS[dz]&&PACKS[dz].kind==='ng');
 /* название для людей: «Начерт · ДЗ №2», «ИГ · ДЗ №4» */
-const courseLabel=dz=>(isNg(dz)?'Начерт':'ИГ')+' · '+(PACKS[dz]?PACKS[dz].label:dz);
+const courseLabel=dz=>/^wb-/.test(dz)?(PACKS[dz]?PACKS[dz].label:dz):(isNg(dz)?'Начерт':'ИГ')+' · '+(PACKS[dz]?PACKS[dz].label:dz);
 
 /* способ построения точки (поле how в steps.js) — словами методики */
 const HOW={

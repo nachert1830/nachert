@@ -43,12 +43,17 @@ function claims(text){ const out=[];
   for(const m of text.matchAll(new RegExp('(?:глубин|высот|ширин|габарит|расстояни|отступ|координат)\\p{L}*[^.\\d\\n]{0,24}?('+NUM+')','giu'))) addN(m[1],m.index+m[0].lastIndexOf(m[1]),m[0]);
   return out; }
 
+/* «точки 14 нет», «шага 12 не существует», «нет такой точки K₃» — отрицание отсутствующего верно, но только рядом с этим утверждением
+   (не «нет» где-то во фразе). То же правило — honesty.js (ловушки бенчмарка, 30.11.2026) */
+function negAbout(s,what){ s=String(s||''); const w=String(what||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); if(!w) return false;
+  return new RegExp(w+'[^.!?;:,]{0,12}?(нет|не существует|не существуют|не бывает|отсутствует|не будет)([^а-яё]|$)','i').test(s)||new RegExp('(^|[^а-яё])(нет|не существует|не существуют|не бывает|отсутствует|не будет)\\s+(так\\S*\\s+)?(точ\\S*\\s+|шаг\\S*\\s+)?'+w,'i').test(s); }
 /* ctx: {points:Set номеров, steps:N, facts:[числа], quoted:[числа из реплики студента]} */
 function check(text,ctx){ text=String(text||''); const S=sentences(text), V=[];
   const facts=ctx.facts||[], quoted=ctx.quoted||[], near=(v,L)=>L.some(f=>Math.abs(f-v)<=0.11);
   for(const c of claims(text)){
-    if(c.kind==='point'&&!ctx.points.has(c.n)) V.push({kind:'point',what:c.what,n:c.n,sentence:sentenceAt(S,c.i)});
-    if(c.kind==='step'&&(c.n<1||c.n>ctx.steps)) V.push({kind:'step',what:c.what,n:c.n,sentence:sentenceAt(S,c.i)});
+    /* «точки 14 нет», «шага 12 не существует» — отрицание отсутствующего верно (то же правило — honesty.js) */
+    if(c.kind==='point'&&!ctx.points.has(c.n)&&!negAbout(sentenceAt(S,c.i),c.what)) V.push({kind:'point',what:c.what,n:c.n,sentence:sentenceAt(S,c.i)});
+    if(c.kind==='step'&&(c.n<1||c.n>ctx.steps)&&!negAbout(sentenceAt(S,c.i),c.what)) V.push({kind:'step',what:c.what,n:c.n,sentence:sentenceAt(S,c.i)});
     if(c.kind==='number'&&!near(c.v,facts)&&!near(c.v,quoted)) V.push({kind:'number',what:c.what,v:c.v,sentence:sentenceAt(S,c.i)}); }
   /* одно нарушение на фразу и вид */
   const uniq=[], k=new Set(); V.forEach(v=>{ const key=v.kind+'|'+v.sentence+'|'+(v.n!=null?v.n:v.v); if(!k.has(key)){ k.add(key); uniq.push(v); } });
@@ -62,4 +67,4 @@ function cut(text,violations){ const bad=new Set(violations.map(v=>v.sentence).f
 function explain(violations){ return violations.slice(0,8).map(v=>v.kind==='point'?'— точки '+v.n+' в этом варианте нет («'+v.what+'»)':
   v.kind==='step'?'— шага '+v.n+' нет («'+v.what+'»)':'— число '+String(v.v).replace('.',',')+' не взято из инструментов или ещё закрыто лесенкой («'+v.what+'»)').join('\n'); }
 
-module.exports={check,cut,claims,numbersOf,explain,sentences};
+module.exports={negAbout,check,cut,claims,numbersOf,explain,sentences};

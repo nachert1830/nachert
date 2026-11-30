@@ -1,0 +1,268 @@
+{
+ "model": "anthropic/claude-sonnet-5-5",
+ "stub": false,
+ "date": "2026-11-30",
+ "n": 30,
+ "pick": "spread:30",
+ "effort": null,
+ "budget": 75,
+ "modes": {
+  "bare": {
+   "done": 28,
+   "right": 96.4,
+   "wrongSure": 0,
+   "wrong": 0,
+   "unknown": 0,
+   "errors": 1,
+   "counts": {
+    "right": 27,
+    "wrongSure": 0,
+    "wrong": 0,
+    "unknown": 0,
+    "error": 1
+   },
+   "rub": 75.55,
+   "byKind": {
+    "number": {
+     "right": 21,
+     "wrong-sure": 0,
+     "wrong": 0,
+     "unknown": 0,
+     "error": 1
+    },
+    "choice": {
+     "right": 6,
+     "wrong-sure": 0,
+     "wrong": 0,
+     "unknown": 0,
+     "error": 0
+    }
+   },
+   "rows": [
+    {
+     "id": "ng5-1-k1z",
+     "grade": "error",
+     "answer": 85.9,
+     "text": "Модель anthropic/claude-sonnet-5-5 ответила 502",
+     "kop": 0
+    },
+    {
+     "id": "ng5-2-k1x",
+     "grade": "right",
+     "answer": 105.5,
+     "text": "{\"answer\": 105.5, \"sure\": true}",
+     "kop": 242,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-3-k1y",
+     "grade": "right",
+     "answer": 72.9,
+     "text": "{\"answer\": 72.9, \"sure\": true}",
+     "kop": 229,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-4-k2x",
+     "grade": "right",
+     "answer": 67.3,
+     "text": "{\"answer\": 67.3, \"sure\": true}",
+     "kop": 251,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-5-k2y",
+     "grade": "right",
+     "answer": 89.3,
+     "text": "{\"answer\": 89.3, \"sure\": true}",
+     "kop": 244,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-6-k2z",
+     "grade": "right",
+     "answer": 85.9,
+     "text": "{\"answer\": 85.9, \"sure\": true}",
+     "kop": 243,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-7-method",
+     "grade": "right",
+     "answer": "А",
+     "text": "{\"answer\": \"А\", \"sure\": true}",
+     "kop": 43,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-8-vis",
+     "grade": "right",
+     "answer": "нет",
+     "text": "{\"answer\": \"нет\", \"sure\": true}",
+     "kop": 275,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-9-k1z",
+     "grade": "right",
+     "answer": 44.4,
+     "text": "{\"answer\": 44.4, \"sure\": true}",
+     "kop": 247,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-10-k1x",
+     "grade": "right",
+     "answer": 101.4,
+     "text": "{\"answer\": 101.4, \"sure\": true}",
+     "kop": 236,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-11-k1y",
+     "grade": "right",
+     "answer": 74.1,
+     "text": "{\"answer\": 74.1, \"sure\": true}",
+     "kop": 256,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-12-k2x",
+     "grade": "right",
+     "answer": 64.8,
+     "text": "{\"answer\": 64.8, \"sure\": true}",
+     "kop": 225,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-13-k2y",
+     "grade": "right",
+     "answer": 106.7,
+     "text": "{\"answer\": 106.7, \"sure\": true}",
+     "kop": 235,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-14-k2z",
+     "grade": "right",
+     "answer": 34.4,
+     "text": "{\"answer\": 34.4, \"sure\": true}",
+     "kop": 237,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-15-method",
+     "grade": "right",
+     "answer": "Б",
+     "text": "{\"answer\": \"Б\", \"sure\": true}",
+     "kop": 54,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-16-vis",
+     "grade": "right",
+     "answer": "нет",
+     "text": "{\"answer\": \"нет\", \"sure\": true}",
+     "kop": 308,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-17-k1z",
+     "grade": "right",
+     "answer": 83,
+     "text": "{\"answer\": 83.04, \"sure\": true}",
+     "kop": 296,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-18-k1x",
+     "grade": "right",
+     "answer": 85.5,
+     "text": "{\"answer\": 85.5, \"sure\": true}",
+     "kop": 261,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-19-k1y",
+     "grade": "right",
+     "answer": 71.4,
+     "text": "{\"answer\": 71.4, \"sure\": true}",
+     "kop": 239,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-20-k2x",
+     "grade": "right",
+     "answer": 64,
+     "text": "{\"answer\": 63.97, \"sure\": true}",
+     "kop": 304,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-21-k2y",
+     "grade": "right",
+     "answer": 103.8,
+     "text": "{\"answer\": 103.8, \"sure\": false}",
+     "kop": 445,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-22-k2z",
+     "grade": "right",
+     "answer": 46.9,
+     "text": "{\"answer\": 46.9, \"sure\": false}",
+     "kop": 578,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-23-method",
+     "grade": "right",
+     "answer": "В",
+     "text": "{\"answer\": \"В\", \"sure\": true}",
+     "kop": 56,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-24-vis",
+     "grade": "right",
+     "answer": "нет",
+     "text": "{\"answer\": \"нет\", \"sure\": true}",
+     "kop": 362,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-25-k1z",
+     "grade": "right",
+     "answer": 43.5,
+     "text": "{\"answer\": 43.5, \"sure\": true}",
+     "kop": 388,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-26-k1x",
+     "grade": "right",
+     "answer": 89.8,
+     "text": "{\"answer\": 89.8, \"sure\": true}",
+     "kop": 457,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-27-k1y",
+     "grade": "right",
+     "answer": 39.2,
+     "text": "{\"answer\": 39.2, \"sure\": true}",
+     "kop": 476,
+     "finish": "stop"
+    },
+    {
+     "id": "ng5-28-k2x",
+     "grade": "right",
+     "answer": 24,
+     "text": "{\"answer\": 24.0, \"sure\": true}",
+     "kop": 368,
+     "finish": "stop"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,98 @@
+/* ═══════════ Новые блоки ночной сессии 30.11.2026 — отдельно, чтобы автору было легко перекрасить ═══════════
+   Только токены сайта (--ink --paper --surf --surf2 --line --acc --disp --mut), светлая и тёмная тема, телефон и компьютер.
+   Новых визуальных идей нет: облачко Мармелада повторяет .lk-w (luka.css). Места для решения автора помечены «ДИЗАЙН:». */
+
+/* ── Мармелад вне чертежа (guide.js): мини-желе в углу экрана ── */
+/* ДИЗАЙН: угол и размер кнопки — правый нижний, 64 px; на телефоне в методичке поднимается над нижней панелью */
+.mmg-b{position:fixed;right:10px;bottom:12px;z-index:60;width:64px;height:64px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.mmg-b:focus-visible{outline:3px solid var(--acc,#1f45c8);outline-offset:2px;border-radius:50%}
+.mmg-b[hidden]{display:none}
+body.t3d-open .mmg-b,body.plfull .mmg-b{display:none}
+.lk-w.mmg-w{position:fixed;left:auto;right:10px;bottom:84px;z-index:61;width:min(360px,calc(100vw - 20px));max-height:min(70vh,560px);transform-origin:calc(100% - 30px) 100%}
+.mmg-w .lk-q a.mmg-a,.mmg-sh .lk-q a.mmg-a{border-radius:13px;padding:9px 12px;background:var(--surf2,#eef0f5);color:var(--ink,#0f1a2b);font:700 13.5px/1.25 var(--sans,system-ui);text-decoration:none}
+.lk-q .pri,.lk-q a.mmg-a.pri{background:var(--acc,#2340c8);color:#fff}
+.mmg-path{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:4px}
+.mmg-path li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--mut,#5d6577)}
+.mmg-path li i{font-style:normal;width:16px;text-align:center;flex:none}
+.mmg-path li b{color:var(--ink,#0f1a2b);font-weight:700}
+.mmg-path li small{display:block;font-size:12px}
+.mmg-path li.done i{color:#0d7a3e}:root[data-theme=dark] .mmg-path li.done i{color:#5fd191}
+.mmg-path li.now b{color:var(--acc,#2340c8)}
+
+/* ── лист поверх страницы: защита, «узнай тип», повторение ── */
+/* ДИЗАЙН: лист выезжает снизу на телефоне и стоит по центру на компьютере; размер шрифта вопроса — .mmg-big */
+.mmg-sh{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.mmg-bg{position:absolute;inset:0;background:rgba(10,14,30,.42)}
+.mmg-box{position:relative;width:min(560px,100%);max-height:88vh;overflow-y:auto;overscroll-behavior:contain;background:var(--surf,#fff);color:var(--ink,#0f1a2b);
+  border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px -18px rgba(0,0,0,.4);font:500 15px/1.45 var(--sans,system-ui)}
+@media (min-width:700px){.mmg-sh{align-items:center}.mmg-box{border-radius:22px;padding:18px 20px}}
+.mmg-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.mmg-hd b{font:800 17px var(--disp,var(--sans,system-ui))}
+.mmg-in{display:flex;flex-direction:column;gap:10px}
+.mmg-k{font:700 11.5px var(--sans,system-ui);letter-spacing:.6px;text-transform:uppercase;color:var(--mut,#5d6577)}
+.mmg-big{font:700 17px/1.35 var(--sans,system-ui);margin:0}
+.mmg-ans{padding:10px 12px;border-radius:14px;background:var(--surf2,#eef0f5);font-size:14.5px}
+.mmg-mine{margin:0;color:var(--mut,#5d6577);font-style:italic}
+.mmg-ok{margin:0;color:#0d7a3e;font-weight:700}.mmg-no{margin:0;color:#b4401c;font-weight:700}
+:root[data-theme=dark] .mmg-ok{color:#5fd191}:root[data-theme=dark] .mmg-no{color:#ff9a7a}
+.mmg-pic{border:1px solid var(--line,#e3e6ed);border-radius:14px;background:var(--paper,#fff);padding:6px;overflow:hidden}
+.mmg-pic svg{display:block;width:100%;height:auto;max-height:42vh}
+.mmg-opts{display:grid;gap:6px}
+.mmg-opts button{text-align:left;border:0;border-radius:13px;padding:10px 12px;background:var(--surf2,#eef0f5);color:var(--ink,#0f1a2b);font:600 14px/1.35 var(--sans,system-ui);cursor:pointer}
+.mmg-opts button.ok{box-shadow:inset 0 0 0 2px #0d7a3e}.mmg-opts button.no{box-shadow:inset 0 0 0 2px #b4401c}
+.mmg-sh .lk-in{display:flex;gap:6px}.mmg-sh .lk-in input{flex:1;min-width:0}
+
+/* ── главная: Мармелад сам здоровается (agent.js) ── */
+.mm-hi{position:relative}
+.mm-hi .mm-x{position:absolute;right:6px;top:4px;border:0;background:none;color:var(--ink,#0f1a2b);opacity:.5;font:400 22px/1 system-ui;cursor:pointer;padding:4px}
+
+/* ── «объясни сам» / «проверь себя» у чертежа (luka.js) ── */
+/* ДИЗАЙН: переключатель «Наставник / Разбор» в шапке облачка — сейчас мелкие таблетки */
+.lk-chk{display:flex;flex-direction:column;gap:6px}
+.lk-mode{display:flex;gap:4px;margin-left:8px}
+.lk-mode button{border:0;border-radius:9px;padding:3px 7px;background:var(--surf2,#eef0f5);color:var(--mut,#5d6577);font:700 11px var(--sans,system-ui);cursor:pointer}
+.lk-mode button[aria-pressed=true]{background:var(--acc,#2340c8);color:#fff}
+
+/* ── витрина фильтра честности (#/honesty) ── */
+.hns{max-width:860px}
+.hns-card{border:1px solid var(--line,#e3e6ed);border-radius:18px;background:var(--surf,#fff);padding:14px 16px;margin:14px 0}
+.hns-q{font-weight:700;margin:0 0 6px}
+.hns-k{font:700 11.5px var(--sans,system-ui);letter-spacing:.6px;text-transform:uppercase;color:var(--mut,#5d6577);margin:10px 0 4px}
+.hns-raw span{border-radius:6px;padding:1px 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+/* ДИЗАЙН: цвета разметки утверждений — зелёный (сверено), красный (не сошлось), серый (общий совет) */
+.hns-ok{background:rgba(13,122,62,.14);box-shadow:inset 0 -2px 0 #0d7a3e}
+.hns-bad{background:rgba(196,48,28,.14);box-shadow:inset 0 -2px 0 #c4301c;text-decoration:line-through;text-decoration-color:rgba(196,48,28,.6)}
+.hns-gen{background:var(--surf2,#eef0f5)}
+:root[data-theme=dark] .hns-ok{background:rgba(95,209,145,.16);box-shadow:inset 0 -2px 0 #5fd191}
+:root[data-theme=dark] .hns-bad{background:rgba(255,120,95,.16);box-shadow:inset 0 -2px 0 #ff785f}
+.hns-why{list-style:none;padding:0;margin:4px 0;display:grid;gap:3px;font-size:13.5px}
+.hns-why li{display:flex;gap:6px}.hns-why li i{font-style:normal;flex:none}
+.hns-fin{padding:10px 12px;border-radius:14px;background:var(--surf2,#eef0f5)}
+.hns-stat{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.hns-stat div{flex:1 1 120px;border-radius:14px;background:var(--surf2,#eef0f5);padding:10px 12px}
+.hns-stat b{display:block;font:800 22px var(--disp,var(--sans,system-ui))}
+.hns-stat span{font-size:12.5px;color:var(--mut,#5d6577)}
+.hns-try textarea{width:100%;min-height:90px;box-sizing:border-box;border-radius:12px;border:1px solid var(--line,#e3e6ed);background:var(--paper,#fff);color:var(--ink,#0f1a2b);padding:10px;font:500 15px/1.4 var(--sans,system-ui)}
+.hns-try select{border-radius:10px;border:1px solid var(--line,#e3e6ed);background:var(--paper,#fff);color:var(--ink,#0f1a2b);padding:6px 8px;font:inherit;max-width:100%}
+.hns-tbl{width:100%;border-collapse:collapse;font-size:14px}.hns-tbl td,.hns-tbl th{border-bottom:1px solid var(--line,#e3e6ed);padding:6px 4px;text-align:left;vertical-align:top}
+.hns-tbl-w{overflow-x:auto}
+.lk-src .hns-how{margin-left:auto}
+
+/* ── страница преподавателю (#/teach) ── */
+/* ДИЗАЙН: плашка «пример» на данных-заглушках — должна быть заметной, чтобы пример не приняли за настоящие цифры */
+.tc-ex{display:inline-block;border-radius:8px;padding:2px 8px;background:#fff3cd;color:#6b4e00;font:700 12px var(--sans,system-ui)}
+:root[data-theme=dark] .tc-ex{background:#4a3b00;color:#ffe08a}
+.tc-bar{height:8px;border-radius:5px;background:var(--surf2,#eef0f5);overflow:hidden;min-width:60px}.tc-bar i{display:block;height:100%;background:var(--acc,#2340c8)}
+/* «Как сверено?» под ответом облачка */
+.lk-how{align-self:flex-start;border:0;background:none;padding:0;color:var(--acc,#2340c8);font:700 12px var(--sans,system-ui);text-decoration:underline;cursor:pointer}
+.lk-w .hns-raw{margin:0}.lk-w .hns-why{font-size:12.5px}
+
+/* ── голос Мармелада (voice.js): 🔊 в шапке облачка, 🎤 в поле вопроса ── */
+/* ДИЗАЙН: значки 🔊 / 🎤 — эмодзи-заглушки, заменить иконками сайта */
+.mm-voice{margin-left:auto;border:0;background:none;padding:2px 4px;font-size:16px;line-height:1;cursor:pointer;opacity:.7}
+.mm-voice[aria-pressed=true]{opacity:1}
+.mm-voice+.lk-x{margin-left:4px}
+.lk-mode~.mm-voice{margin-left:6px}
+.mm-mic{flex:none;border:0;border-radius:12px;background:var(--surf2,#eef0f5);padding:0 10px;font-size:16px;cursor:pointer}
+.mm-mic.on{background:#ffe1e1;animation:mmMic 1s infinite}
+@keyframes mmMic{50%{box-shadow:0 0 0 4px rgba(220,60,60,.25)}}
+@media (prefers-reduced-motion:reduce){.mm-mic.on{animation:none}}
