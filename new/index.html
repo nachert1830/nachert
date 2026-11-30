@@ -5207,6 +5207,44 @@ header .subj a.on{background:var(--strap)!important;color:#fff!important}
 .rkp-e{margin:10px 0 0!important;font-size:14px!important;line-height:1.5}.rkp-e.ok b{color:var(--green)}.rkp-e.no b{color:var(--red)}
 .rkp-e .lnk{background:none;border:0;padding:0;font:inherit;color:var(--blue);text-decoration:underline;cursor:pointer}
 .rkp-tabs{margin:0 0 10px;flex-wrap:wrap;overflow:visible}.rkp-tabs button{flex:1 1 140px;white-space:normal;line-height:1.25;min-height:40px}
+/* ═════════ RK3P: «РК3 за 10 шагов» — план по дням, три группы тем, печать, разбор по шагам ═════════ */
+.rk3-plan{margin:0 0 22px}
+.rk3-days{list-style:none;margin:10px 0 6px;padding:0;display:flex;flex-direction:column;gap:8px}
+.rk3-days>li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border:1.5px solid var(--line);border-radius:16px;background:var(--surf)}
+.rk3-days>li.now{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 14%,transparent)}
+.rk3-dd{font:800 13.5px/1.3 var(--sans);color:var(--mut);padding-top:2px}
+.rk3-days>li.now .rk3-dd{color:var(--acc)}
+.rk3-days>li>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rk3-days a{display:flex;flex-direction:column;text-decoration:none;color:var(--ink)}
+.rk3-days b{font:700 14.5px/1.3 var(--sans)}
+.rk3-days small{font-size:12.5px;line-height:1.35;color:var(--mut)}
+.rk3-days small a{display:inline;color:var(--acc);font-weight:700}
+.rkp-fine{font-size:12.5px;line-height:1.45;color:var(--mut);margin:6px 0 0}
+.rk3-gl-l{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.rk3-gh{display:flex;align-items:center;gap:10px;margin:6px 0 8px}
+.rk3-gl{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--dialbg,#0a2463);color:#fff;font:800 17px var(--disp,var(--sans))}
+.rk3-gh>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.rk3-gh b{font:800 15.5px/1.25 var(--sans)}.rk3-gh small{font-size:12.5px;color:var(--mut)}
+.rk3-gh em{font:800 13px var(--sans);font-style:normal;color:var(--mut);background:var(--surf2);padding:2px 9px;border-radius:99px}
+.rk3-gh em.ok{color:#fff;background:var(--green)}
+.rk3-g .rkp-path{margin-bottom:8px}
+.rk3-prn{margin:8px 0 18px}
+.rk3-pb{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.rk3-pbt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 12px 11px;min-height:64px;border-radius:14px;border:1.5px solid var(--line2);background:var(--surf);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 3px 0 var(--line)}
+.rk3-pbt:hover{border-color:var(--acc)}
+.rk3-pbt b{font:800 14.5px/1.25 var(--sans)}.rk3-pbt small{font-size:12px;line-height:1.3;color:var(--mut)}
+.rk3-pbt:first-child{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 3px 0 #061233}.rk3-pbt:first-child small{color:#d6e2ff}
+.rk3-fig{background:#fff;border-radius:14px;padding:4px;overflow:hidden}
+.rk3-fig svg{display:block;width:100%;height:auto;margin:0 auto}
+.rk3-sol .rk3-fig{cursor:pointer}
+.rk3-sb{display:flex;gap:8px;justify-content:space-between;margin:10px 0 4px}
+.rk3-sb .btn{flex:1}
+.rk3-ans{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--red,#c9302c) 8%,var(--surf));font-size:14.5px;line-height:1.45}
+.rk3-ans b{color:var(--red,#c9302c)}
+.rk3-sa{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:10px 0 0}
+.rk3-chk{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--surf2)}
+.rk3-xp{margin:0 0 12px}
+.rk3-page .rkp-mh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rkp-tabs button.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .rkp-one{margin:0 0 10px;font-size:14px;color:var(--ink2)}
 .rkp-alg{margin:0 0 12px;padding-left:22px;font-size:14.5px;line-height:1.55}.rkp-alg li+li{margin-top:6px}
@@ -8364,6 +8402,8 @@ function buildDocs(){
    ['rk2all','РК2: все тренировки — модули, «Вижу», 26 вопросов, готовность по слоям','c',Hh('ng','rk2','all'),'Подготовка к РК · РК2','Пять модулей по вопросам кафедры, задания-картинки, задачи с оценкой уверенности.',['модули рк2','вижу','уверенность']],
    ['rkgame','Сдашь РК2? Пробный билет-игра: 10 заданий по начерту и инже на время','c',Hh('rk'),'Подготовка к РК · Сдашь РК2?','Билет-игра: эпюры, виды, разрезы, ГОСТ. Очки, серия, в конце — результат по темам и что повторить.',['сдашь ли рк2','пробный билет','рк2 инжа','рк2 инженерная графика','вид слева','разрез','игра','тест рк2']],
    ['rk2mock','Пробный РК2: три задачи билета на время','c',Hh('ng','rk2','x'),'Подготовка к РК · РК2','Новый билет каждый раз: три задачи посложнее настоящих, секундомер, ответ числом и разбор после сдачи.',['пробный рк2','рк2 на время','генератор билетов рк2']],
+   ['rk3','РК3 за 10 шагов: фигура на прямой без преобразования, касательная плоскость и нормаль, линии пересечения — план по дням и прогресс','c',Hh('ng','rk3'),'Подготовка к РК · РК3','Десять типов задач РК3: перпендикуляр и фигуры на прямой, касательные плоскости к сфере, конусу, тору, прямая и поверхность, проецирующая поверхность, посредники, концентрические и эксцентрические сферы. Разбор по шагам, задачи для печати, план до РК3.',['рк3','рк 3','касательная плоскость','нормаль к поверхности','линия пересечения','эксцентрические сферы','концентрические сферы','без преобразования чертежа','распечатать задачи рк3']],
+   ['rk3mock','Пробный РК3: три задачи — А, Б, В — на время','c',Hh('ng','rk3','x'),'Подготовка к РК · РК3','Новый билет каждый раз: фигура на прямой, касательная плоскость, пересечение. Можно распечатать, секундомер, решение красным поверх условия.',['пробный рк3','рк3 на время','билет рк3']],
    ['learn','Тренировка дня: повторение задач, карточки, типы задач вперемешку','c',Hh('ng','learn'),'Учиться самому · Тренировка дня','Разобранные задачи возвращаются через 1, 3, 7, 16, 35 дней — реши по памяти и оцени себя. Почему так учиться: вспоминать, повторять с перерывами, перемешивать.',['как учиться','как запомнить','повторение','тренировка','самостоятельно','методика','как готовиться']],
    ['kind','Узнай тип задачи — какой способ применить','c',Hh('ng','learn','kind'),'Учиться самому · Узнай тип задачи','Задачи из тетради вперемешку: определи тему и способ, не решая до конца.',['какой способ','с чего начать','тип задачи','не знаю как начать','какой метод']],
    ['space','Тренажёр пространства: эпюр ↔ пространство, виды, тело по видам, вращение','c',Hh('ng','learn','space'),'Учиться самому · Тренажёр пространства','Не вижу пространство? Это тренируется: отрезок на эпюре и в пространстве, вид тела спереди, сверху и слева, тело по трём видам, мысленное вращение. Замер — узнай уровень и рост.',['не вижу пространство','пространственное мышление','пространственное воображение','виды детали','три вида','вид слева','вид сверху','мысленное вращение','представить в пространстве','как научиться видеть']],
@@ -27159,7 +27199,7 @@ return {view,today,GEN,MODES,_:{norm,canon,rot,mirror,sameRot,allVis,isoSig,view
    Варианты-чертежи (тесты РК2 .sp-o, игра «Сдашь РК2?» .rkg-po) и чертёж условия: удержание ≈ 0,3 с открывает чертёж
    на весь экран, отпустил — закрылся. Короткое нажатие по-прежнему выбирает ответ; после удержания выбор не срабатывает. */
 (function(){
-  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig';
+  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig';
   let tm=null, el=null, x0=0, y0=0, fired=false, ov=null;
   const close=()=>{ clearTimeout(tm); tm=null; el=null; if(ov){ ov.remove(); ov=null; document.documentElement.classList.remove('zm-on'); } };
   function open(t){ const svg=t.querySelector('svg'); if(!svg) return; fired=true;
@@ -27918,9 +27958,9 @@ const LOCK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="
 function tabsHTML(cur){ const c=RKS.current();
   const tab=(n,href)=>{ const i=RKS.info(n), on=n===cur;
     const tag=i.past?'прошёл':c.n===n?(i.left<=7?'скоро':'следующий'):'';
-    if(n===3){ const t3=i.past?'прошёл':'инже'; return `<a role="tab" class="rkt${on?' on':''}${c.n===n&&!i.past?' cur':''}" href="#/ig/rk3" aria-selected="${on}"><b>РК3</b><small>${t3}</small></a>`; }
+    if(n===3){ const ig=/^#\/ig/.test(location.hash), p3=!ig&&window.RK3P?RK3P.progress().val:0; return `<a role="tab" class="rkt${on?' on':''}${c.n===3&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК3</b><small>${p3?p3+' %':tag||(ig?'8 навыков':'10 тем')}</small></a>`; }
     return `<a role="tab" class="rkt${on?' on':''}${c.n===n&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК${n}</b>${tag?`<small>${tag}</small>`:''}</a>`; };
-  return `<div class="rk-tabs" role="tablist" aria-label="Рубежный контроль">${tab(1,H('ng','check'))}${tab(2,H('ng','rk2'))}${tab(3,'#/ig/rk3')}</div>`; }
+  return `<div class="rk-tabs" role="tablist" aria-label="Рубежный контроль">${tab(1,H('ng','check'))}${tab(2,H('ng','rk2'))}${tab(3,/^#\/ig/.test(location.hash)?'#/ig/rk3':H('ng','rk3'))}</div>`; }
 /* горящий блок РК2: сколько осталось, ранг, серия и одно главное действие. big — на странице РК2, иначе — плашка на главной */
 function heroHTML(big){ const I=RKS.info(2), R=readiness(), SA=skillsAll(), rk=rankOf(R,SA), nx=R.na?null:nextStep(R);
   const heat=I.past?'calm':RKS.heat(I), c=RKS.count(I), stars=SA.reduce((z,x)=>z+x.st.stars,0);
@@ -28797,7 +28837,7 @@ function prnFig(t){ const bb=EPX.bbox(t.D.it), PX=96/25.4, box=document.createEl
   return s.replace(/<path d="(?:M-?[\d.]+ -?[\d.]+[VH]-?[\d.]+)+"[^>]*?(?:\/>|><\/path>)/g,'')   /* без клетки: на билете чистое поле */
     .replace(/\swidth="[^"]*"\sheight="[^"]*"/,` style="width:${d[2].toFixed(1)}mm;height:${d[3].toFixed(1)}mm"`); }
 /* один лист = одна задача, как билет РК: шапка, поля, условие, поле для построений (кадр — как у полного решения), ответ, логотип */
-function prnPage(o){ return `<section class="prn-pg"><div class="prn-h"><span><b>Рубежный контроль № 2</b> · Начертательная геометрия</span><span>Билет № ${o.num}</span></div>
+function prnPage(o){ return `<section class="prn-pg"><div class="prn-h"><span><b>Рубежный контроль № ${o.rk||2}</b> · Начертательная геометрия</span><span>${o.lab||'Билет'} № ${o.num}</span></div>
    <div class="prn-c"><p><b>Задача.</b> ${o.cond}</p></div>
    <div class="prn-fig">${o.fig}</div>
    <div class="prn-f"><img class="prn-logo" src="../img/logo-mathanov-b.webp" alt="mathanov."><span class="prn-site">${PSITE}${prnQR()}</span></div></section>`; }
@@ -28819,8 +28859,8 @@ async function prnCanvasPage(o,logo,qr){ const P=PDFP, k=P.dpi/25.4, cv=document
   const c=cv.getContext('2d'), X=mm=>mm*k, pt=v=>v*0.3528*k, F='"Golos Text",Arial,sans-serif', cw=P.W-P.ml-P.mr;
   c.fillStyle='#fff'; c.fillRect(0,0,cv.width,cv.height); c.fillStyle='#111'; c.textBaseline='alphabetic';
   /* шапка */
-  let y=P.mt+3.5; c.font='800 '+pt(9.5)+'px '+F; const h1='Рубежный контроль № 2'; c.fillText(h1,X(P.ml),X(y)); const w1=c.measureText(h1).width;
-  c.font='400 '+pt(9.5)+'px '+F; c.fillText(' · Начертательная геометрия',X(P.ml)+w1,X(y)); c.textAlign='right'; c.font='700 '+pt(9.5)+'px '+F; c.fillText('Билет № '+o.num,X(P.W-P.mr),X(y)); c.textAlign='left';
+  let y=P.mt+3.5; c.font='800 '+pt(9.5)+'px '+F; const h1='Рубежный контроль № '+(o.rk||2); c.fillText(h1,X(P.ml),X(y)); const w1=c.measureText(h1).width;
+  c.font='400 '+pt(9.5)+'px '+F; c.fillText(' · Начертательная геометрия',X(P.ml)+w1,X(y)); c.textAlign='right'; c.font='700 '+pt(9.5)+'px '+F; c.fillText((o.lab||'Билет')+' № '+o.num,X(P.W-P.mr),X(y)); c.textAlign='left';
   y+=2.4; c.fillRect(X(P.ml),X(y),X(cw),Math.max(1,X(.3)));
   /* условие: «Задача.» жирным и текст с переносами */
   y+=8; const fs=pt(11.5), lh=11.5*0.3528*1.45; c.font='400 '+fs+'px '+F;
@@ -28833,7 +28873,7 @@ async function prnCanvasPage(o,logo,qr){ const P=PDFP, k=P.dpi/25.4, cv=document
   c.font='700 '+pt(10)+'px '+F; c.textAlign='right'; c.fillText(PSITE,X(P.W-P.mr-q-3),X(yF-q/2+1.2)); c.textAlign='left';
   /* поле для решения */
   const top=y+2, bot=yA-4, fh=bot-top, vb=((o.fig||'').match(/viewBox="([^"]+)"/)||[])[1];
-  if(vb&&fh>20){ const d=vb.split(/\s+/).map(Number), s=Math.min(1,cw/d[2],fh/d[3]), w=d[2]*s, h=d[3]*s;
+  if(vb&&fh>20){ const d=vb.split(/\s+/).map(Number), s=Math.min(o.mmPer||1,cw/d[2],fh/d[3]), w=d[2]*s, h=d[3]*s;   /* mmPer — мм листа на единицу чертежа (РК3: 1:1) */
     const im=await prnSvgImg(o.fig,X(w),X(h)); if(im) c.drawImage(im,X(P.ml+(cw-w)/2),X(top+(fh-h)/2),X(w),X(h)); }
   return cv; }
 function prnPdfBytes(jpegs,wpx,hpx){ const enc=new TextEncoder(), parts=[], off=[]; let len=0;
@@ -28862,7 +28902,8 @@ const PRNC={};
 function prnKey(items){ return items.map(o=>o.num+'|'+o.cond).join('#'); }
 function prnGet(items){ const k=prnKey(items); if(!PRNC[k]) PRNC[k]=prnPDF(items).catch(e=>{ delete PRNC[k]; throw e; }); return PRNC[k]; }
 const prnTouch=()=>{ try{ return matchMedia('(pointer:coarse)').matches; }catch(e){ return false; } };
-function prnFile(b){ try{ return new File([b],'РК2 — билеты.pdf',{type:'application/pdf'}); }catch(e){ return null; } }
+let PRNF='РК2 — билеты';   /* имя файла: РК3 задаёт своё */
+function prnFile(b){ try{ return new File([b],PRNF+'.pdf',{type:'application/pdf'}); }catch(e){ return null; } }
 function prnCanShare(f){ try{ return !!(f&&navigator.canShare&&navigator.canShare({files:[f]})); }catch(e){ return false; } }
 function prnSheet(st,b){ let el=document.getElementById('prnSh'); if(!el){ el=document.createElement('div'); el.id='prnSh'; document.body.appendChild(el); }
   el.innerHTML=st==='wait'?'<span class="prn-spin"></span><b>Готовлю PDF…</b>':'<b>PDF готов</b><button type="button" class="prn-go">Напечатать или сохранить</button><button type="button" class="prn-x" aria-label="Закрыть">×</button>';
@@ -28870,9 +28911,9 @@ function prnSheet(st,b){ let el=document.getElementById('prnSh'); if(!el){ el=do
 function prnDeliver(b){ const f=prnFile(b);
   if(prnTouch()&&prnCanShare(f)){ navigator.share({files:[f]}).catch(()=>{}); return; }
   const u=URL.createObjectURL(b), w=window.open(u,'_blank');
-  if(!w){ const a=document.createElement('a'); a.href=u; a.download='РК2 — билеты.pdf'; document.body.appendChild(a); a.click(); a.remove(); }
+  if(!w){ const a=document.createElement('a'); a.href=u; a.download=PRNF+'.pdf'; document.body.appendChild(a); a.click(); a.remove(); }
   setTimeout(()=>URL.revokeObjectURL(u),120000); }
-function prnOpenPDF(items){ const k=prnKey(items), ready=PRNC[k]&&PRNC[k].done;
+function prnOpenPDF(items,opt){ PRNF=(opt&&opt.file)||'РК2 — билеты'; const k=prnKey(items), ready=PRNC[k]&&PRNC[k].done;
   if(ready){ prnDeliver(ready); return; }
   if(!prnTouch()){ const w=window.open('','_blank'); try{ w&&w.document.write('<p style="font:16px sans-serif;padding:24px">Готовлю PDF…</p>'); }catch(e){}
     prnGet(items).then(b=>{ const u=URL.createObjectURL(b); if(w&&!w.closed) w.location.href=u; else prnDeliver(b); setTimeout(()=>URL.revokeObjectURL(u),120000); }).catch(()=>{ try{ w&&w.close(); }catch(e){} prnPrint(null); }); return; }
@@ -28901,7 +28942,762 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 
 /* строка для главной */
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':'9 тем · пробный РК2'; }catch(e){ return ''; } }
-return {TOPICS,GEN,MT,make,RK2V,variantTask,rkSample,rkHTML,figHTML,ticket,prnHTML,prnMoreHTML,prnItems,prnMoreItems,prnPDF,prnBuild,prnOff,prnTasks,progress,hue,check,parseNum,hubView,topicView,examView,mini,STG,_:{stars,pts,getS,setS,KEY}};
+return {TOPICS,GEN,MT,make,RK2V,variantTask,rkSample,rkHTML,figHTML,ticket,prnHTML,prnMoreHTML,prnItems,prnMoreItems,prnPDF,prnOpenPDF,prnBuild,prnOff,prnTasks,progress,hue,check,parseNum,hubView,topicView,examView,mini,STG,_:{stars,pts,getS,setS,KEY}};
+})();
+
+/* ═════════ RK3P: «РК3 за 10 шагов» — фигура на прямой без преобразования, касательная плоскость, пересечения ═════════
+   Задачи РК3 (тетрадь, разделы 8–11, и задача № 79) — три группы: А — метрическая задача на прямой без преобразования
+   чертежа, Б — касательная плоскость и нормаль, В — точки и линии пересечения поверхностей. 10 тем: 2 + 3 + 5.
+   Тема: «Как решать» → «Разбор по шагам» (своя задача, чертёж дорисовывается шаг за шагом) → «Задачи» (условия, печать
+   на А4, ответ поверх «дано»). Тема — 9 %, 10 тем — 90 %, последние 10 % — пробный РК3 (А + Б + В).
+   Всё считается из 3D: точки линии пересечения — корни уравнений поверхностей, нормаль — градиент; tests/rk3.js
+   проверяет независимо (точки на обеих поверхностях, n ⟂ h и f, фигура — квадрат/треугольник, вершины на прямой).
+   Адреса: rk3 (план) · rk3/p/<тема> · rk3/x (пробный РК3).
+   Хранилище 'rk3p': {t:{<тема>:{h,sol,d}}, x:{best,h:[{d,s,sec}]}} — только на устройстве. */
+window.RK3P=(function(){
+const {F,H,pt,seg,conn,circ,poly,ell}=L, S=L.S;
+const {add,sub,mul,dot,cross,len,unit,dist,foot}=L.v3;
+const HR=(...a)=>{ const p=a.filter(x=>x!=null&&x!==''); return p.length?'#/'+p.map(x=>encodeURIComponent(x)).join('/'):'#/'; };
+const DEG=180/Math.PI, PI=Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=(v,k)=>{ k=k==null?1:k; return (Math.round(v*Math.pow(10,k))/Math.pow(10,k)).toFixed(k).replace('.',','); };
+const day=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
+function mk(seed){ let a=(seed>>>0)||1; const r=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  return {r, ri:(x,y)=>x+Math.floor(r()*(y-x+1)), rf:(x,y)=>x+r()*(y-x), pk:a=>a[Math.floor(r()*a.length)], sg:()=>r()<.5?-1:1}; }
+const newSeed=()=>1+Math.floor(Math.random()*99998);
+const r1=x=>Math.round(x*10)/10, R1=p=>p.map(r1), fk=k=>String(k).replace('.',',');
+const Z=[0,0,1], Y=[0,1,0];
+
+/* ── 2D на чертеже ── */
+const sub2=(a,b)=>[a[0]-b[0],a[1]-b[1]], add2=(a,b)=>[a[0]+b[0],a[1]+b[1]], mul2=(a,k)=>[a[0]*k,a[1]*k];
+const len2=a=>Math.hypot(a[0],a[1]), un2=a=>{ const l=len2(a)||1; return [a[0]/l,a[1]/l]; }, perp2=a=>[-a[1],a[0]];
+function x2(p,u,q,w){ const d=u[0]*w[1]-u[1]*w[0]; if(Math.abs(d)<1e-9) return null; const t=((q[0]-p[0])*w[1]-(q[1]-p[1])*w[0])/d; return add2(p,mul2(u,t)); }
+function dirOf(p,c){ const a=Math.atan2(-(p[1]-c[1]),p[0]-c[0])*DEG;
+  return a>=-22.5&&a<22.5?'e':a>=22.5&&a<67.5?'ne':a>=67.5&&a<112.5?'n':a>=112.5&&a<157.5?'nw':a>=157.5||a<-157.5?'w':a>=-157.5&&a<-112.5?'sw':a>=-112.5&&a<-67.5?'s':'se'; }
+
+/* ── элементы чертежа: точка на обеих проекциях, прямая, ломаная по 3D ── */
+function PT(n,p,k,o){ o=o||{}; const out=[]; if(o.conn!==false&&!o.only) out.push(conn(F(p),H(p)));
+  if(o.only!=='1') out.push(pt(F(p),n+'″',o.l2||(o.c?dirOf(F(p),F(o.c)):'ne'),k));
+  if(o.only!=='2') out.push(pt(H(p),n+'′',o.l1||(o.c?dirOf(H(p),H(o.c)):'se'),k)); return out; }
+/* подпись — у дальнего конца (86 % длины); вырожденная проекция (прямая ⟂ плоскости проекций) — не рисуется */
+function LN(n,p,q,k,o){ o=o||{}; const out=[], one=(pr,sfx)=>{ const a=pr(p), b=pr(q); if(len2(sub2(b,a))<2) return; out.push(seg(a,b,k,n?n+sfx:null,undefined,{lat:add2(a,mul2(sub2(b,a),.86))})); };
+  if(o.only!=='1') one(F,'″'); if(o.only!=='2') one(H,'′'); return out; }
+const PF=(ps,k)=>poly(ps.map(F),k), PH=(ps,k)=>poly(ps.map(H),k);
+/* осевая линия на чертеже (штрихпунктир), 2D */
+const AX=(a,b)=>seg(a,b,'axis');
+const cross2=(c,r)=>[AX([c[0]-r,c[1]],[c[0]+r,c[1]]),AX([c[0],c[1]-r],[c[0],c[1]+r])];
+/* знак прямого угла на проекции: вершина v, направления d1, d2 (2D) */
+const RA=(v,d1,d2,k)=>({t:'sq',at:v,p1:add2(v,mul2(un2(d1),20)),p2:add2(v,mul2(un2(d2),20)),k:k||'res'});
+
+/* ══════ поверхности: f(p) = 0 на поверхности, f > 0 снаружи; in(p) — точка в пределах тела ══════ */
+const SF={
+  sph:(O,R)=>({k:'sph',O,R,f:p=>dist(p,O)-R,in:()=>true,ax:Z}),
+  cone:(O,R,Hc)=>({k:'cone',O,R,Hc,T:add(O,[0,0,Hc]),f:p=>Math.hypot(p[0]-O[0],p[1]-O[1])-R*(O[2]+Hc-p[2])/Hc,in:p=>p[2]>=O[2]-1e-6&&p[2]<=O[2]+Hc+1e-6,ax:Z}),
+  cyl:(Q,d,r,t0,t1)=>{ d=unit(d); return {k:'cyl',Q,d,r,t0,t1,f:p=>{ const w=sub(p,Q), t=dot(w,d); return len(sub(w,mul(d,t)))-r; },in:p=>{ const t=dot(sub(p,Q),d); return t>=t0-1e-6&&t<=t1+1e-6; },ax:d}; },
+  tor:(C,d,R,r)=>{ d=unit(d); return {k:'tor',C,d,R,r,f:p=>{ const w=sub(p,C), h=dot(w,d), rho=len(sub(w,mul(d,h))); return Math.hypot(rho-R,h)-r; },in:()=>true,ax:d}; },
+  /* прямая призма, рёбра ⟂ π₁: основание — многоугольник B (xy), высота z0..z1 */
+  prism:(B,z0,z1)=>({k:'prism',B,z0,z1,f:p=>{ let m=-1e9; for(let i=0;i<B.length;i++){ const a=B[i], b=B[(i+1)%B.length], e=un2(sub2(b,a)), n=[e[1],-e[0]]; m=Math.max(m,(p[0]-a[0])*n[0]+(p[1]-a[1])*n[1]); } return m; },
+    in:p=>p[2]>=z0-1e-6&&p[2]<=z1+1e-6,ax:Z})
+};
+/* градиент — разностями: наружная нормаль */
+function grad(s,p){ const e=1e-4; return unit([s.f(add(p,[e,0,0]))-s.f(add(p,[-e,0,0])),s.f(add(p,[0,e,0]))-s.f(add(p,[0,-e,0])),s.f(add(p,[0,0,e]))-s.f(add(p,[0,0,-e]))]); }
+/* параметризация поверхности, по которой идём при поиске линии пересечения: u — по кругу (0..1), v — вдоль образующей */
+function param(s){
+  if(s.k==='cyl'){ const d=s.d, e1=unit(Math.abs(d[2])>.9?cross(d,[1,0,0]):cross(d,Z)), e2=cross(d,e1);
+    return {P:(u,v)=>add(add(s.Q,mul(d,v)),add(mul(e1,s.r*Math.cos(2*PI*u)),mul(e2,s.r*Math.sin(2*PI*u)))),v0:s.t0,v1:s.t1}; }
+  if(s.k==='cone') return {P:(u,v)=>{ const k=1-v/s.Hc; return [s.O[0]+s.R*k*Math.cos(2*PI*u),s.O[1]+s.R*k*Math.sin(2*PI*u),s.O[2]+v]; },v0:0,v1:s.Hc};
+  if(s.k==='sph') return {P:(u,v)=>{ const rr=Math.sqrt(Math.max(0,s.R*s.R-v*v)); return [s.O[0]+rr*Math.cos(2*PI*u),s.O[1]+rr*Math.sin(2*PI*u),s.O[2]+v]; },v0:-s.R,v1:s.R};
+  if(s.k==='prism'){ const B=s.B, Ls=B.map((a,i)=>len2(sub2(B[(i+1)%B.length],a))), T=Ls.reduce((z,x)=>z+x,0);
+    return {P:(u,v)=>{ let w=((u%1)+1)%1*T, i=0; while(i<B.length-1&&w>Ls[i]){ w-=Ls[i]; i++; } const a=B[i], b=B[(i+1)%B.length], q=add2(a,mul2(un2(sub2(b,a)),Math.min(w,Ls[i]))); return [q[0],q[1],v]; },v0:s.z0,v1:s.z1,corners:Ls.map((_,i)=>Ls.slice(0,i).reduce((z,x)=>z+x,0)/T)}; }
+  return null; }
+
+/* корни f на [a, b]: перебор знака и деление пополам */
+function roots(fn,a,b,n){ const out=[]; let x0=a, f0=fn(a);
+  for(let i=1;i<=n;i++){ const x1=a+(b-a)*i/n, f1=fn(x1);
+    if(f0===0) out.push(x0);
+    else if(f0*f1<0){ let lo=x0,hi=x1,fl=f0; for(let k=0;k<44;k++){ const m=(lo+hi)/2, fm=fn(m); if(fl*fm<=0) hi=m; else { lo=m; fl=fm; } } out.push((lo+hi)/2); }
+    x0=x1; f0=f1; }
+  return out; }
+/* линия пересечения: идём по u поверхности A, на каждом шаге — корни по v уравнения B; точки сшиваются в ветви по близости,
+   концы ветвей, сошедшиеся в точке поворота, склеиваются. Результат — ломаные (3D) */
+function trace(A,B,o){ o=o||{}; const pa=param(A), nu=o.nu||480, nv=o.nv||160, rows=[];
+  for(let i=0;i<=nu;i++){ const u=i/nu; rows.push(roots(v=>B.f(pa.P(u,v)),pa.v0,pa.v1,nv).map(v=>pa.P(u,v)).filter(p=>B.in(p)&&A.in(p))); }
+  return link(rows,o.gap||3.5,o.join||4); }
+/* видимость точки линии на проекции: видна, если видна на обеих поверхностях (нормаль к наблюдателю).
+   На вырожденной проекции проецирующей поверхности линия — её очерк: всегда сплошная */
+function visK(A,B,p,view,force){ if(force&&force===view) return true; const d=view==='F'?Y:Z, e=-.02; return dot(grad(A,p),d)>=e&&dot(grad(B,p),d)>=e; }
+function curveItems(A,B,tr,force){ const out=[];
+  ['F','H'].forEach(view=>{ const pr=view==='F'?F:H;
+    tr.forEach(t=>{ const pts=t.closed?t.concat([t[0]]):t; let run=[pts[0]], vis=visK(A,B,pts[0],view,force);
+      for(let i=1;i<pts.length;i++){ const m=mul(add(pts[i-1],pts[i]),.5), v=visK(A,B,m,view,force);
+        if(v!==vis){ out.push(poly(run.map(pr),vis?'res':'resd')); run=[pts[i-1]]; vis=v; } run.push(pts[i]); }
+      if(run.length>1) out.push(poly(run.map(pr),vis?'res':'resd')); }); });
+  return out; }
+
+/* ── очерки поверхностей (условие) ── */
+function outline(s){ const it=[];
+  if(s.k==='sph'){ it.push(circ(F(s.O),s.R*S,'main'),circ(H(s.O),s.R*S,'main'),...cross2(F(s.O),(s.R+5)*S),...cross2(H(s.O),(s.R+5)*S)); }
+  if(s.k==='cone'){ const a=add(s.O,[s.R,0,0]), b=add(s.O,[-s.R,0,0]);
+    it.push(seg(F(s.T),F(a),'main'),seg(F(s.T),F(b),'main'),seg(F(a),F(b),'main'),AX(F(add(s.O,[0,0,-5])),F(add(s.T,[0,0,5]))),circ(H(s.O),s.R*S,'main'),...cross2(H(s.O),(s.R+5)*S)); }
+  if(s.k==='cyl'){ const d=s.d, Q0=add(s.Q,mul(d,s.t0)), Q1=add(s.Q,mul(d,s.t1));
+    if(Math.abs(d[2])>.999){ it.push(seg(F(add(Q0,[s.r,0,0])),F(add(Q1,[s.r,0,0])),'main'),seg(F(add(Q0,[-s.r,0,0])),F(add(Q1,[-s.r,0,0])),'main'),seg(F(add(Q0,[s.r,0,0])),F(add(Q0,[-s.r,0,0])),'main'),seg(F(add(Q1,[s.r,0,0])),F(add(Q1,[-s.r,0,0])),'main'),
+      AX(F(add(Q0,[0,0,-5])),F(add(Q1,[0,0,5]))),circ(H(s.Q),s.r*S,'main'),...cross2(H(s.Q),(s.r+5)*S)); }
+    else if(Math.abs(d[1])>.999){ it.push(seg(H(add(Q0,[s.r,0,0])),H(add(Q1,[s.r,0,0])),'main'),seg(H(add(Q0,[-s.r,0,0])),H(add(Q1,[-s.r,0,0])),'main'),seg(H(add(Q0,[s.r,0,0])),H(add(Q0,[-s.r,0,0])),'main'),seg(H(add(Q1,[s.r,0,0])),H(add(Q1,[-s.r,0,0])),'main'),
+      AX(H(add(Q0,[0,-5,0])),H(add(Q1,[0,5,0]))),circ(F(s.Q),s.r*S,'main'),...cross2(F(s.Q),(s.r+5)*S)); }
+    else { const e=unit([-d[2],0,d[0]]);   /* ось в плоскости, параллельной π₂ */
+      it.push(seg(F(add(Q0,mul(e,s.r))),F(add(Q1,mul(e,s.r))),'main'),seg(F(add(Q0,mul(e,-s.r))),F(add(Q1,mul(e,-s.r))),'main'),seg(F(add(Q0,mul(e,s.r))),F(add(Q0,mul(e,-s.r))),'main'),seg(F(add(Q1,mul(e,s.r))),F(add(Q1,mul(e,-s.r))),'main'),
+        AX(F(add(Q0,mul(d,-5))),F(add(Q1,mul(d,5)))));
+      it.push(seg(H(add(Q0,[0,s.r,0])),H(add(Q1,[0,s.r,0])),'main'),seg(H(add(Q0,[0,-s.r,0])),H(add(Q1,[0,-s.r,0])),'main'),AX(H(add(Q0,mul(d,-5))),H(add(Q1,mul(d,5)))));
+      const rx=Math.abs(e[0])*s.r*S; [Q0,Q1].forEach(q=>it.push(rx<1.5?seg(H(add(q,[0,s.r,0])),H(add(q,[0,-s.r,0])),'main'):ell(H(q),rx,s.r*S,0,'main'))); } }
+  if(s.k==='tor'){ const C=s.C;
+    if(Math.abs(s.d[2])>.999){ const a=add(C,[s.R,0,0]), b=add(C,[-s.R,0,0]);
+      it.push(circ(F(a),s.r*S,'main'),circ(F(b),s.r*S,'main'),seg(F(add(b,[0,0,s.r])),F(add(a,[0,0,s.r])),'main'),seg(F(add(b,[0,0,-s.r])),F(add(a,[0,0,-s.r])),'main'),
+        AX(F(add(C,[0,0,-s.r-5])),F(add(C,[0,0,s.r+5]))),AX(F(add(b,[-s.r-4,0,0])),F(add(a,[s.r+4,0,0]))),
+        circ(H(C),(s.R+s.r)*S,'main'),circ(H(C),(s.R-s.r)*S,'main'),circ(H(C),s.R*S,'axis'),...cross2(H(C),(s.R+s.r+5)*S)); }
+    else { const a=add(C,[s.R,0,0]), b=add(C,[-s.R,0,0]);
+      it.push(circ(H(a),s.r*S,'main'),circ(H(b),s.r*S,'main'),seg(H(add(b,[0,s.r,0])),H(add(a,[0,s.r,0])),'main'),seg(H(add(b,[0,-s.r,0])),H(add(a,[0,-s.r,0])),'main'),
+        AX(H(add(C,[0,-s.r-5,0])),H(add(C,[0,s.r+5,0]))),AX(H(add(b,[-s.r-4,0,0])),H(add(a,[s.r+4,0,0]))),
+        circ(F(C),(s.R+s.r)*S,'main'),circ(F(C),(s.R-s.r)*S,'main'),circ(F(C),s.R*S,'axis'),...cross2(F(C),(s.R+s.r+5)*S)); } }
+  if(s.k==='prism'){ const B=s.B, xs=B.map(p=>p[0]);
+    it.push(poly(B.map(p=>H([p[0],p[1],0])),'main',true));
+    /* фронтальная проекция: рёбра — вертикали, основания — горизонтали от min до max x */
+    const x0=Math.min(...xs), x1=Math.max(...xs);
+    it.push(seg(F([x0,0,s.z0]),F([x1,0,s.z0]),'main'),seg(F([x0,0,s.z1]),F([x1,0,s.z1]),'main'));
+    B.forEach(p=>it.push(seg(F([p[0],0,s.z0]),F([p[0],0,s.z1]),'main'))); }
+  return it; }
+const nameOf={sph:'сфера',cone:'конус вращения',cyl:'цилиндр вращения',tor:'тор',prism:'призма'};
+const nameR={sph:'сферы',cone:'конуса',cyl:'цилиндра',tor:'тора',prism:'призмы'};
+/* размеры поверхности — для таблицы «начертить на бумаге» */
+function sizes(s){ if(s.k==='sph') return [['центр O',s.O],['R',s.R]];
+  if(s.k==='cone') return [['центр основания O',s.O],['R основания',s.R],['высота',s.Hc]];
+  if(s.k==='cyl') return [['ось через',add(s.Q,mul(s.d,s.t0))],['ось до',add(s.Q,mul(s.d,s.t1))],['r',s.r]];
+  if(s.k==='tor') return [['центр C',s.C],['R (окружность центров)',s.R],['r (образующая)',s.r],['ось',Math.abs(s.d[2])>.9?'⟂ π₁':'⟂ π₂']];
+  if(s.k==='prism') return s.B.map((p,i)=>['основание '+(i+1),[p[0],p[1],s.z0]]).concat([['высота до z',s.z1]]);
+  return []; }
+
+/* ══════════════ 10 тем ══════════════ */
+const GR=[
+ {id:'A',t:'Задача А — метрика на прямой без преобразования чертежа',s:'Перпендикуляр через горизонталь и фронталь, длина — прямоугольным треугольником'},
+ {id:'B',t:'Задача Б — касательная плоскость и нормаль',s:'Сфера, конус и цилиндр, тор'},
+ {id:'V',t:'Задача В — пересечения',s:'Прямая и поверхность; две поверхности — пять способов'}];
+const TOPICS=[
+{id:'perp',g:'A',t:'Перпендикуляр к прямой',sub:'основание и длина без преобразования',
+ idea:'Из точки A на прямую a опускаем перпендикуляр, не меняя чертежа. Через A проводим <b>горизонталь h и фронталь f, перпендикулярные a</b>: h′ ⟂ a′, f″ ⟂ a″ (теорема о прямом угле). Плоскость (h, f) ⟂ a. Её точка встречи с a — основание D. Длина AD — <b>прямоугольным треугольником</b>.',
+ asks:['Опустить перпендикуляр из точки на прямую общего положения и найти его длину — на исходном чертеже','Найти расстояние от точки до прямой, не заменяя плоскости проекций и не вращая'],
+ alg:['Через A″ — h″ ∥ x; через A′ — h′ ⟂ a′. Через A′ — f′ ∥ x; через A″ — f″ ⟂ a″. Плоскость (h, f) перпендикулярна a.','Через a — фронтально-проецирующая плоскость Σ (Σ″ = a″). Она пересекает h в точке 1, f — в точке 2: 1″ = h″ ∩ a″, 2″ = f″ ∩ a″, 1′ и 2′ — по линиям связи.','Прямая 1′2′ — горизонтальная проекция линии пересечения плоскостей. D′ = 1′2′ ∩ a′, D″ — на a″ по линии связи. AD — перпендикуляр.','Натуральная длина AD — гипотенуза прямоугольного треугольника: катеты A′D′ и разность высот z точек A и D.'],
+ traps:['h′ ⟂ a′ — на горизонтальной проекции, f″ ⟂ a″ — на фронтальной. Наоборот прямой угол не сохраняется.','Проводить A′D′ ⟂ a′ «на глаз» нельзя: прямой угол между AD и a на проекциях искажён.','Второй катет — разность z (на π₁) или разность y (если строишь на π₂).'],
+ chk:{q:'Почему через A проводят горизонталь с h′ ⟂ a′?',o:['Прямой угол проецируется без искажения, если одна сторона — прямая уровня','Так проще чертить','Потому что a — горизонталь','Горизонталь всегда перпендикулярна любой прямой'],c:0,
+  e:'Теорема о проецировании прямого угла: если одна сторона угла параллельна π₁, на π₁ он виден прямым. h ∥ π₁, значит h ⟂ a ⟺ h′ ⟂ a′.'},
+ wb:[[79,'№ 79: квадрат без преобразования'],[22,'№ 22: перпендикулярный отрезок'],[38,'№ 38: перпендикуляр к плоскости']],d3:null},
+{id:'fig',g:'A',t:'Фигура на прямой',sub:'квадрат, треугольник, прямоугольник',
+ idea:'Любая такая задача сводится к <b>расстоянию d от A до a</b> (тема 1) и к откладыванию длин по a. Сторона квадрата на a — d; диагональ на a — половина диагонали d; равносторонний треугольник — половина стороны d/√3; основание в k раз больше высоты — половина основания k·d/2. Длины на a откладывают тоже прямоугольным треугольником, построенным на a′.',
+ asks:['Квадрат, у которого сторона или диагональ лежит на прямой, а одна вершина задана','Треугольник (равносторонний, равнобедренный с заданным отношением основания к высоте) с основанием на прямой','Прямоугольник с заданным отношением сторон, одна сторона — на прямой','Квадрат, две вершины которого на одной из параллельных прямых, две — на другой'],
+ alg:['Перпендикуляр из A на a — как в теме 1: h и f через A, плоскость Σ через a, основание (O, M или B) и натуральная длина d.','Посчитай, что откладывать по a: квадрат по диагонали — d в обе стороны от O; сторона на a — d от B; равносторонний — d/√3 от M; равнобедренный — k·d/2 от M.','Длину откладывай по натуральной величине a: на a′ строим прямоугольный треугольник (катет — разность z), на гипотенузе — нужная длина, обратно на a′ — по перпендикуляру к a′.','Остальные вершины — параллельностью и симметрией: C = 2O − A (квадрат по диагонали), D = A + BC (квадрат и прямоугольник со стороной на a). Обводим фигуру.'],
+ traps:['Сторона квадрата на a равна d, а диагональ на a — 2d. Не перепутай.','Длину по a′ напрямую циркулем не откладывают: a′ — укороченная проекция.','Равносторонний: высота d, сторона 2d/√3 ≈ 1,155·d, половина стороны d/√3 ≈ 0,577·d.'],
+ chk:{q:'Квадрат ABCD, диагональ BD на прямой a, расстояние от A до a равно d. Чему равна сторона?',o:['d·√2','d','2d','d/√2'],c:0,
+  e:'Диагонали квадрата равны и делятся пополам: OA = OB = d. Сторона — гипотенуза равнобедренного прямоугольного треугольника с катетами d: d·√2.'},
+ wb:[[79,'№ 79: квадрат со стороной на прямой'],[33,'№ 33: квадрат с диагональю на прямой'],[42,'№ 42: равнобедренный прямоугольный'],[31,'№ 31: прямоугольный треугольник']],d3:null},
+{id:'tsph',g:'B',t:'Касательная плоскость к сфере',sub:'нормаль — через центр',
+ idea:'Касательная плоскость в точке A задаётся двумя пересекающимися прямыми — <b>горизонталью h и фронталью f</b> через A. Нормаль n — перпендикуляр к плоскости: <b>n′ ⟂ h′, n″ ⟂ f″</b>. У сферы любая нормаль проходит через <b>центр O</b>: n = OA.',
+ asks:['В точке A сферы построить касательную плоскость и нормаль','Что такое касательная плоскость и нормаль к поверхности; как их строят'],
+ alg:['Найди вторую проекцию A по параллели: через A″ — горизонтальная прямая (след плоскости уровня), на π₁ — окружность того же радиуса ρ; A′ на ней по линии связи (видимая точка — ближняя к нам или верхняя).','Нормаль n = OA: соедини O″ с A″ и O′ с A′, продолжи за A.','h: h′ ⟂ n′ через A′, h″ ∥ x через A″. f: f″ ⟂ n″ через A″, f′ ∥ x через A′. Плоскость (h, f) — касательная.'],
+ traps:['Касательная плоскость — это пара h и f через A, а не одна прямая.','Видимость точки решает, какую из двух точек на параллели брать.','Определение: касательная плоскость содержит касательные ко всем кривым поверхности через A; нормаль ⟂ этой плоскости в A.'],
+ chk:{q:'Через какую точку проходит нормаль к сфере?',o:['Через центр сферы','Через полюс сферы','Через точку на экваторе','Через начало координат'],c:0,
+  e:'Радиус OA перпендикулярен касательной плоскости в A — это и есть нормаль.'},
+ wb:[[78,'№ 78а: касательная плоскость к сфере']],d3:null},
+{id:'tcone',g:'B',t:'Касательная к конусу и цилиндру',sub:'плоскость касается вдоль образующей',
+ idea:'Касательная плоскость к конусу (цилиндру) <b>касается его вдоль всей образующей</b> через A. Её задают образующая SA и касательная t к основанию в конце образующей B (t′ ⟂ O′B′). Горизонталь h плоскости ∥ t, фронталь f — через A. Нормаль n: n′ ⟂ h′, n″ ⟂ f″.',
+ asks:['В точке A конуса вращения построить касательную плоскость и нормаль','То же для цилиндра вращения'],
+ alg:['Вторая проекция A — по параллели (окружность радиуса ρ на π₁) или по образующей S–A–B.','Образующая SA до основания: точка B. Касательная t к окружности основания в B: t′ ⟂ O′B′.','Горизонталь h через A параллельна t: h′ ∥ t′, h″ ∥ x. Фронталь f плоскости (SA, t) через A: f″ ⟂ n″.','Нормаль n: n′ ⟂ h′ (то есть n′ идёт по радиусу O′B′), n″ ⟂ f″. У цилиндра f — сама вертикальная образующая, n горизонтальна.'],
+ traps:['У конуса нормаль не проходит через вершину и не идёт по оси.','Касательная плоскость к конусу всегда проходит через вершину S.','У вертикального цилиндра n″ — горизонтальная прямая, а n′ — по радиусу.'],
+ chk:{q:'По какой линии касательная плоскость касается конуса?',o:['По образующей через A','По параллели через A','Только в точке A','По оси конуса'],c:0,
+  e:'Вдоль образующей нормаль к конусу поворачивается не меняя направления — плоскость общая для всех её точек.'},
+ wb:[[78,'№ 78б, в: цилиндр и конус'],[88,'№ 88: плоскость, касательная к конусу']],d3:null},
+{id:'ttor',g:'B',t:'Касательная плоскость к тору',sub:'нормаль — через центр образующей',
+ idea:'Тор получается вращением окружности радиуса r, центр которой ходит по <b>окружности центров</b> радиуса R. Нормаль в точке A проходит через <b>центр S</b> образующей окружности, лежащей в меридиональной плоскости через A: n = SA. Дальше — как у сферы: h′ ⟂ n′, f″ ⟂ n″.',
+ asks:['В точке A тора построить касательную плоскость и нормаль (точка задана одной проекцией)'],
+ alg:['Вторая проекция A — по параллели: окружность радиуса ρ (расстояние от оси до A) на той проекции, где ось — точка.','Меридиональная плоскость через A: на проекции, где ось — точка, это прямая через центр C и A. На ней на расстоянии R от C — центр образующей S.','Вторая проекция S — на уровне окружности центров (плоскость экватора тора). n = SA на обеих проекциях.','h′ ⟂ n′, h″ ∥ x; f″ ⟂ n″, f′ ∥ x — через A.'],
+ traps:['Нормаль тора не идёт через центр тора C — только через S.','S лежит на той же стороне оси, что и A (у «лимона» и «луковицы» — на противоположной).','Точку на внутренней части тора (ρ < R) видно не всегда — проверь видимость.'],
+ chk:{q:'Через какую точку проходит нормаль к тору в точке A?',o:['Через центр образующей окружности в меридиональной плоскости A','Через центр тора','Через ближайшую точку оси','Через полюс тора'],c:0,
+  e:'Меридиональное сечение тора — окружность радиуса r с центром S. Нормаль к ней в A лежит в меридиане и проходит через S; она же — нормаль к тору.'},
+ wb:[[78,'№ 78г: тор'],[83,'№ 83: расстояние от точки до тора']],d3:['torus','Тор в 3D']},
+{id:'lsurf',g:'V',t:'Прямая и поверхность',sub:'точки входа и выхода',
+ idea:'Через прямую a проводим <b>вспомогательную плоскость-посредник</b> — проецирующую (Σ″ = a″). Строим сечение поверхности этой плоскостью: на π₂ оно уже есть (совпадает с a″), на π₁ — по точкам. Где a′ пересекает сечение — там <b>точки M и N</b>.',
+ asks:['Найти точки, в которых прямая a входит в поверхность и выходит из неё: сфера, конус, тор','Общий порядок решения: посредник, сечение, точки'],
+ alg:['Заключи a во фронтально-проецирующую плоскость Σ: Σ″ = a″.','Сечение поверхности плоскостью Σ: на Σ″ отметь точки 1″, 2″, 3″…, через каждую — параллель поверхности (горизонтальная плоскость), на π₁ — окружность; точки сечения — на линиях связи.','Соедини точки сечения плавной кривой на π₁.','M′, N′ = a′ ∩ сечение. M″, N″ — на a″ по линиям связи. Внутри тела прямая невидима.'],
+ traps:['Посредник выбирают так, чтобы сечение было простым (окружность, прямые) или хотя бы строилось по параллелям.','Для сферы удобнее: замена π₁ на π₄ ∥ Σ — сечение станет окружностью.','Точек может быть 0, 1 (касание), 2 или 4 (у тора).'],
+ chk:{q:'Через прямую a проводят фронтально-проецирующую плоскость. Где на π₂ сечение поверхности этой плоскостью?',o:['Совпадает с a″','Совпадает с a′','Это окружность','Его нет на π₂'],c:0,
+  e:'Фронтально-проецирующая плоскость на π₂ — прямая. Всё, что в ней лежит, проецируется на эту прямую, то есть на a″.'},
+ wb:[[75,'№ 75: прямая и конус, цилиндр, сфера'],[76,'№ 76: прямая и сфера'],[77,'№ 77а: прямая и тор']],d3:null},
+{id:'proj',g:'V',t:'Одна поверхность — проецирующая',sub:'линия уже есть на одной проекции',
+ idea:'Если одна поверхность <b>проецирующая</b> (цилиндр ⟂ π₁ или π₂, призма), её проекция вырождается в линию — окружность или многоугольник. Линия пересечения лежит на ней, значит <b>одна проекция уже готова</b>. Вторую находим из принадлежности второй поверхности — по параллелям.',
+ asks:['Линия пересечения, когда цилиндр (или призма) перпендикулярен плоскости проекций; второе тело — сфера, конус или тор','Порядок решения в этом случае: что уже дано, что строить'],
+ alg:['На вырожденной проекции (окружность цилиндра, многоугольник призмы) — общая часть с очерком второй поверхности. Это и есть одна проекция линии.','Опорные точки: на очерках обеих поверхностей, высшая и низшая, на рёбрах призмы.','Для каждой точки — параллель второй поверхности (горизонтальная плоскость): окружность на π₁, прямая на π₂. Точку переносим по линии связи на эту прямую.','Соединяем плавно (у призмы — по граням: каждая грань даёт свою кривую). Видимость: видна часть, видимая на обеих поверхностях.'],
+ traps:['Не строй «по точкам» то, что уже дано: проекция на вырожденной поверхности готова.','У призмы на рёбрах кривая ломается — точки на рёбрах обязательны.','Видимость меняется на очерке: точки на очерке — первые опорные.'],
+ chk:{q:'Цилиндр перпендикулярен π₁. Где горизонтальная проекция линии его пересечения с конусом?',o:['На окружности — проекции цилиндра','На окружности основания конуса','Её надо строить по точкам','На оси x'],c:0,
+  e:'Все точки цилиндра ⟂ π₁ проецируются на π₁ в его окружность. Линия пересечения — на цилиндре, значит и её проекция там.'},
+ wb:[[73,'№ 73: конус и цилиндр, конус и сфера'],[89,'№ 89а: конус и призма'],[71,'№ 71: сечение проецирующими плоскостями']],d3:['viv','Сфера и цилиндр в 3D']},
+{id:'pl',g:'V',t:'Посредники — плоскости уровня',sub:'оси параллельны',
+ idea:'Если оси двух поверхностей вращения <b>параллельны</b> (обе ⟂ π₁), горизонтальная плоскость уровня режет каждую по <b>окружности</b>. На π₁ окружности видны без искажения — их общие точки и есть точки линии.',
+ asks:['Линия пересечения двух поверхностей вращения с параллельными осями (конус и сфера, конус и тор)','Когда применим способ плоскостей-посредников'],
+ alg:['Область применения: оси ⟂ одной плоскости проекций (или посредник режет обе поверхности по окружностям или прямым).','Плоскость уровня Γ (Γ″ — горизонтальная прямая) режет первую поверхность по окружности радиуса ρ₁, вторую — ρ₂. Строим их на π₁.','Общие точки окружностей на π₁ — точки линии; на π₂ — на Γ″ по линиям связи.','Начни с опорных: высшая и низшая (окружности касаются), точки на очерках. Потом 3–4 промежуточных уровня. Соедини, видимость — по обеим поверхностям.'],
+ traps:['Плоскость ниже низшей или выше высшей точки ничего не даёт — сначала найди границы.','Радиус параллели конуса: ρ = R·(высота над уровнем до вершины) / H.','Тор: на одном уровне — две параллели (внешняя и внутренняя).'],
+ chk:{q:'Когда горизонтальные плоскости — удобные посредники для двух поверхностей вращения?',o:['Когда обе оси перпендикулярны π₁','Когда оси пересекаются','Когда одна поверхность — сфера','Всегда'],c:0,
+  e:'Только тогда горизонтальная плоскость перпендикулярна обеим осям и режет обе поверхности по окружностям.'},
+ wb:[[73,'№ 73б: конус и сфера'],[74,'№ 74а: конус и тор']],d3:['coax','Сфера и конус в 3D']},
+{id:'csph',g:'V',t:'Сферы с постоянным центром',sub:'оси пересекаются',
+ idea:'Если оси двух поверхностей вращения <b>пересекаются</b> и лежат в плоскости, параллельной π₂, сфера с центром в точке пересечения осей режет каждую поверхность по окружностям, которые на π₂ — <b>отрезки, перпендикулярные осям</b>. Их пересечение — точка линии.',
+ asks:['Линия пересечения поверхностей вращения с пересекающимися осями (конус и цилиндр, два цилиндра)','Когда применим способ концентрических сфер'],
+ alg:['Условия: обе поверхности — вращения, оси пересекаются в точке Q и параллельны π₂ (общая плоскость симметрии).','ρmin — радиус наибольшей из сфер, вписанных в поверхности (касается одной и режет другую); ρmax — до самой дальней точки пересечения очерков.','Сфера радиуса ρ (на π₂ — окружность из Q″) режет каждую поверхность по окружности — на π₂ это отрезок ⟂ своей оси. Пересечение отрезков — точка линии.','Горизонтальные проекции — по параллелям той поверхности, ось которой ⟂ π₁. Соедини, видимость — по обеим поверхностям.'],
+ traps:['Без общей плоскости симметрии, параллельной π₂, способ не работает: окружности не будут отрезками.','Сфера меньше ρmin не пересекает одну из поверхностей — точек не даёт.','На π₂ линия пересечения в этом способе часто — кривая второго порядка, симметричная относительно плоскости осей.'],
+ chk:{q:'Где центр вспомогательных сфер в способе концентрических сфер?',o:['В точке пересечения осей','В центре одной из поверхностей','В вершине конуса','В любой точке'],c:0,
+  e:'Только сфера с центром на оси поверхности вращения режет её по окружностям. На обеих осях сразу — точка пересечения осей.'},
+ wb:[[73,'№ 73в: конус и цилиндр'],[74,'№ 74в: конус и цилиндр вращения']],d3:['cyl2','Два цилиндра в 3D']},
+{id:'esph',g:'V',t:'Сферы с переменным центром',sub:'тор и поверхность вращения',
+ idea:'Тор несёт семейство окружностей-образующих. Любая точка на перпендикуляре к меридиональной плоскости в центре S образующей равноудалена от всей окружности — сфера с центром C на этом перпендикуляре проходит через образующую. Если <b>C — на оси второй поверхности</b>, сфера режет её по окружности. Центр C меняется для каждого меридиана.',
+ asks:['Линия пересечения тора и цилиндра (конуса) вращения','Когда применим способ эксцентрических сфер'],
+ alg:['Условия: одна поверхность несёт семейство окружностей (тор), вторая — вращения; её ось и центры образующих лежат в одной плоскости, ∥ π₂.','Меридиональная плоскость тора через центр C тора (на π₂ — прямая через C″): S — точка окружности центров на ней.','Касательная к окружности центров в S″ (⟂ C″S″) пересекает ось второй поверхности в O₁. Сфера из O₁ радиусом √(O₁S² + r²) проходит через образующую тора.','На π₂ сфера даёт два отрезка: по меридиану тора и ⟂ оси второй поверхности. Их пересечение — точка линии. Повтори для 3–4 меридианов и очерков.'],
+ traps:['Для каждого меридиана — своя сфера и свой центр (поэтому «переменный»).','Окружность на торе по меридиану на π₂ — отрезок вдоль C″S″ длиной 2r.','Опорные точки — на очерках тора и второй поверхности, их находят отдельно.'],
+ chk:{q:'Почему сфера с центром на касательной к окружности центров в S проходит через образующую окружность тора?',o:['Все точки этой касательной равноудалены от точек образующей окружности','Касательная проходит через центр тора','Потому что сфера касается тора','Так задано условием'],c:0,
+  e:'Касательная к окружности центров в S перпендикулярна меридиональной плоскости и проходит через центр образующей. Каждая её точка одинаково удалена от всей окружности.'},
+ wb:[[74,'№ 74: конус и тор']],d3:['torus','Тор и цилиндр в 3D']}];
+const TOP=id=>TOPICS.find(t=>t.id===id);
+
+/* ══════════════ генераторы ══════════════ */
+const inQ=p=>p[0]>=4&&p[0]<=122&&p[1]>=3&&p[1]<=80&&p[2]>=3&&p[2]<=80;
+const inQs=(ps,m)=>ps.every(p=>p[0]>=(m||0)&&p[1]>=(m||0)&&p[2]>=(m||0));
+const GEN={};
+
+/* перпендикуляр из A на a: построение без преобразования (шаги 1–3), D — основание; nm — имя основания */
+function perpSteps(A,P1,P2,nm){ const u=unit(sub(P2,P1)), D=foot(A,P1,P2), d=dist(A,D);
+  const hd=unit([-u[1],u[0],0]), fd=unit([-u[2],0,u[0]]);
+  /* 1: на h, фронтальная проекция на a″ (тот же z, что у A) */
+  const t1=(A[2]-P1[2])/u[2], x1=P1[0]+t1*u[0], s1=(x1-A[0])/hd[0], p1=add(A,mul(hd,s1));
+  /* 2: на f, фронтальная проекция на a″ */
+  const q=x2([A[0],A[2]],[fd[0],fd[2]],[P1[0],P1[2]],[u[0],u[2]]); const s2=(q[0]-A[0])/(Math.abs(fd[0])>.2?fd[0]:1e9), p2=Math.abs(fd[0])>.2?add(A,mul(fd,s2)):add(A,mul(fd,(q[1]-A[2])/fd[2]));
+  const c=mul(add(add(A,P1),P2),1/3);
+  const ext=(p,q,k)=>[add(p,mul(unit(sub(q,p)),-k)),add(q,mul(unit(sub(q,p)),k))];
+  const [h0,h1]=ext(A,p1,8), [f0,f1]=ext(A,p2,8);
+  const st=[];
+  st.push({t:'Через A — горизонталь h (h″ ∥ x, h′ ⟂ a′) и фронталь f (f′ ∥ x, f″ ⟂ a″). Плоскость (h, f) перпендикулярна a — по теореме о прямом угле.',
+    it:[...LN('h',h0,h1,'aux'),...LN('f',f0,f1,'aux'),RA(H(A),sub2(H(h1),H(A)),[H(P2)[0]-H(P1)[0],H(P2)[1]-H(P1)[1]],'aux'),RA(F(A),sub2(F(f1),F(A)),[F(P2)[0]-F(P1)[0],F(P2)[1]-F(P1)[1]],'aux')]});
+  st.push({t:'Через a — фронтально-проецирующая плоскость Σ (Σ″ = a″). 1″ = h″ ∩ a″, 2″ = f″ ∩ a″; 1′ — на h′, 2′ — на f′ по линиям связи.',
+    it:[pt(add2(F(P2),mul2(un2(sub2(F(P2),F(P1))),14)),'Σ″','ne','aux',{nodot:true}),...PT('1',p1,'aux',{c}),...PT('2',p2,'aux',{c})]});
+  st.push({t:'1′2′ — горизонтальная проекция линии пересечения Σ с плоскостью (h, f). '+nm+'′ = 1′2′ ∩ a′, '+nm+'″ — на a″. A'+nm+' — перпендикуляр к a.',
+    it:[seg(H(p1),H(p2),'aux'),seg(H(p2),H(D),'aux'),...LN('',A,D,'res'),...PT(nm,D,'res',{c})]});
+  /* натуральная длина: катет Δz от D′ перпендикулярно A′D′ */
+  const w=un2(perp2(sub2(H(A),H(D)))), D0=add2(H(D),mul2(w,Math.abs(A[2]-D[2])*S));
+  st.push({t:'Натуральная длина A'+nm+' — прямоугольным треугольником на π₁: катеты A′'+nm+'′ и Δz = '+fmt(Math.abs(A[2]-D[2]))+' мм. Гипотенуза d = '+fmt(d)+' мм.',
+    it:[seg(H(D),D0,'aux','Δz'),seg(H(A),D0,'res','d'),RA(H(D),sub2(H(A),H(D)),w,'aux')]});
+  return {D,d,u,st,p1,p2}; }
+/* отложить по a от точки D длину m (натуральную): прямоугольный треугольник на a′ */
+function layOff(D,u,m,names){ const it=[], sgs=names.map(x=>x[1]), one=sgs.every(x=>x===sgs[0]), sk=one?sgs[0]:1, K=add(D,mul(u,sk*(m+8)));
+  const w0=un2(perp2(sub2(H(K),H(D)))), K0=add2(H(K),mul2(w0,Math.abs(K[2]-D[2])*S)), dir=un2(sub2(K0,H(D))), e=sk;
+  /* гипотенуза D′K₀ — натуральная величина DK; если откладываем в обе стороны — продолжаем её за D′ */
+  it.push(seg(H(K),K0,'aux'),seg(one?H(D):add2(H(D),mul2(dir,-(m+6)*S)),K0,'aux'),pt(K0,'K₀','e','aux',{nodot:true}));
+  names.forEach(([n,s])=>{ const X0=add2(H(D),mul2(dir,s*e*m*S)), X=add(D,mul(u,s*m)); it.push(seg(X0,H(X),'aux'),pt(X0,n+'₀',s>0?'ne':'sw','aux')); });
+  return it; }
+
+/* общий подбор прямой a и точки A: общее положение, перпендикуляр строится на чертеже, d — в пределах */
+function pickAa(g,dmin,dmax,room){ room=room||0;
+  for(let t=0;t<3000;t++){ const P1=[g.ri(98,118),g.ri(6,70),g.ri(6,70)], P2=[g.ri(6,26),g.ri(6,70),g.ri(6,70)], u=unit(sub(P2,P1));
+    if(Math.abs(u[1])<.25||Math.abs(u[2])<.25) continue;
+    const D=add(P1,mul(u,g.rf(.38,.62)*dist(P1,P2))), dd=g.rf(dmin,dmax);
+    let v=[g.r()-.5,g.r()-.5,g.r()-.5]; v=sub(v,mul(u,dot(v,u))); if(len(v)<.15) continue; v=unit(v);
+    const A=add(D,mul(v,dd)); if(!inQ(A)||A[1]<8||A[2]<8) continue;
+    const n=cross(u,v); if(Math.abs(unit(n)[0])<.15||Math.abs(unit(n)[1])<.15||Math.abs(unit(n)[2])<.15) continue;
+    const ps=perpSteps(A,P1,P2,'D'); const far=[ps.p1,ps.p2]; if(!far.every(p=>p[0]>-4&&p[0]<128&&p[1]>=3&&p[1]<92&&p[2]>=3&&p[2]<92)) continue;
+    if(dist(F(A),F(D))<8*S*.6||dist(H(A),H(D))<8*S*.6) continue;   /* проекции перпендикуляра различимы */
+    if(Math.abs(A[2]-D[2])<4) continue;
+    /* место для фигуры вдоль a */
+    if(room&&(dist(D,P1)<room+4||dist(D,P2)<room+4)) continue;
+    return {A,P1,P2,D,d:dd,u}; }
+  return null; }
+function lineGiven(n,P1,P2){ return [...LN(n,P1,P2,'main'),conn(F(P1),H(P1)),conn(F(P2),H(P2))]; }
+function taskFrom(o){ return Object.assign({alt:[],tol:2},o); }
+
+GEN.perp=function(seed){ const g=mk(seed), q=pickAa(g,24,46); if(!q) return null; const {A,P1,P2}=q;
+  const ps=perpSteps(A,P1,P2,'D'), c=mul(add(add(A,P1),P2),1/3);
+  return taskFrom({type:'perp',seed,cond:'Построить проекции перпендикуляра из точки A на прямую a и определить его длину. Решить без преобразования чертежа.',
+    given:[...lineGiven('a',P1,P2),...PT('A',A,'main',{c})],steps:ps.st,ans:ps.d,u:'мм',ask:'Длина перпендикуляра AD',
+    coords:{A,'a: 1':P1,'a: 2':P2},meta:{A,P1,P2,D:ps.D},answer:'D('+R1(ps.D).map(x=>fmt(x)).join('; ')+'), |AD| = '+fmt(ps.d)+' мм'}); };
+
+/* фигуры: sqD — квадрат, диагональ BD на a; sqS — квадрат, сторона BC на a; eq — равносторонний, BC на a; iso — равнобедренный,
+   основание BC = k·высота; rect — прямоугольник, BC на a, BC = k·AB; par — квадрат между параллельными a и b, A на b */
+const FIGK={sqD:{t:'квадрат по диагонали'},sqS:{t:'квадрат по стороне'},eq:{t:'равносторонний треугольник'},iso:{t:'равнобедренный треугольник'},rect:{t:'прямоугольник'},par:{t:'квадрат между параллельными'}};
+GEN.fig=function(seed,hard,kind){ const g=mk(seed); kind=kind||g.pk(hard?['rect','par','iso','sqD']:['sqD','sqS','eq','iso','rect','par']);
+  const k=kind==='iso'?g.pk([1.2,1.6,2]):kind==='rect'?g.pk([1.4,1.6,.8]):1;
+  const room=kind==='sqD'?40:kind==='eq'?28:kind==='iso'?k*24+4:kind==='rect'?k*34+4:kind==='sqS'||kind==='par'?40:30;
+  for(let tt=0;tt<40;tt++){ const q=pickAa(g,22,kind==='rect'&&k>1?30:36,room); if(!q) return null; const {A,P1,P2,u}=q;
+    const nm=kind==='sqD'?'O':kind==='eq'||kind==='iso'?'M':kind==='sqS'||kind==='rect'?'B':'D';
+    const ps=perpSteps(A,P1,P2,nm), D=ps.D, d=ps.d, sg=g.sg(); let V={}, cond='', ans=0, lay=[], edges=[], ask='';
+    if(kind==='sqD'){ V={B:add(D,mul(u,d)),D:add(D,mul(u,-d)),C:sub(mul(D,2),A)}; edges=[['A','B'],['B','C'],['C','D'],['D','A']]; lay=[['B',1],['D',-1]]; ans=d*Math.SQRT2; ask='Сторона квадрата';
+      cond='Построить проекции квадрата ABCD с диагональю BD на прямой a. Решить без преобразования чертежа.'; }
+    if(kind==='sqS'){ V={B:D,C:add(D,mul(u,sg*d)),D:add(A,mul(u,sg*d))}; edges=[['A','B'],['B','C'],['C','D'],['D','A']]; lay=[['C',sg]]; ans=d; ask='Сторона квадрата';
+      cond='Построить проекции квадрата ABCD со стороной BC на прямой a. Решить без преобразования чертежа.'; }
+    if(kind==='eq'){ const m=d/Math.sqrt(3); V={B:add(D,mul(u,m)),C:add(D,mul(u,-m))}; edges=[['A','B'],['B','C'],['C','A']]; lay=[['B',1],['C',-1]]; ans=2*m; ask='Сторона треугольника';
+      cond='Построить проекции равностороннего треугольника ABC со стороной BC на прямой a. Решить без преобразования чертежа.'; lay.m=m; }
+    if(kind==='iso'){ const m=k*d/2; V={B:add(D,mul(u,m)),C:add(D,mul(u,-m))}; edges=[['A','B'],['B','C'],['C','A']]; lay=[['B',1],['C',-1]]; ans=2*m; ask='Основание BC';
+      cond='Построить проекции равнобедренного треугольника ABC с основанием BC на прямой a, если основание в '+fk(k)+' раза больше высоты. Решить без преобразования чертежа.'; lay.m=m; }
+    if(kind==='rect'){ const m=k*d; V={B:D,C:add(D,mul(u,sg*m)),D:add(A,mul(u,sg*m))}; edges=[['A','B'],['B','C'],['C','D'],['D','A']]; lay=[['C',sg]]; lay.m=m; ans=m; ask='Сторона BC';
+      cond='Построить проекции прямоугольника ABCD со стороной BC на прямой a, если BC = '+fk(k)+'·AB. Решить без преобразования чертежа.'; }
+    if(kind==='par'){ V={D:D,B:add(A,mul(u,sg*d)),C:add(D,mul(u,sg*d))}; edges=[['A','B'],['B','C'],['C','D'],['D','A']]; lay=[['C',sg]]; ans=d; ask='Сторона квадрата';
+      cond='Построить проекции квадрата ABCD, вершины A и B которого лежат на прямой b, а C и D — на параллельной ей прямой a. Вершина A задана. Решить без преобразования чертежа.'; }
+    const all=[A,...Object.values(V)]; if(!all.every(p=>p[1]>=3&&p[2]>=3&&p[0]>=2&&p[0]<=126)) continue;
+    const m=lay.m||d, c=mul(add(add(A,P1),P2),1/3);
+    const given=[...lineGiven('a',P1,P2),...PT('A',A,'main',{c})];
+    let bLine=null; if(kind==='par'){ const b1=add(A,mul(u,-dist(D,P1)*.9)), b2=add(A,mul(u,dist(D,P2)*.9)); if(!inQs([b1,b2],3)) continue; bLine=[b1,b2]; given.push(...lineGiven('b',b1,b2)); }
+    const st=ps.st.slice();
+    const how={sqD:'Квадрат по диагонали: OB = OD = OA = d.',sqS:'Сторона на a: AB ⟂ a, сторона = d; BC = d по a.',eq:'Равносторонний: высота d, половина стороны d/√3 = '+fmt(d/Math.sqrt(3))+' мм.',iso:'Основание = '+fk(k)+'·высота: половина основания '+fk(k)+'·d/2 = '+fmt(k*d/2)+' мм.',rect:'BC = '+fk(k)+'·AB = '+fk(k)+'·'+fmt(d)+' = '+fmt(k*d)+' мм.',par:'Сторона квадрата — расстояние между a и b: d.'}[kind];
+    st.push({t:how+' Откладываем '+fmt(m)+' мм по a: на a′ — прямоугольный треугольник с катетом Δz (гипотенуза D′K₀ — натуральная величина), на ней длина, обратно — ⟂ a′.',
+      it:[...layOff(D,u,m,lay),...lay.map(([n])=>PT(n,V[n],'res',{c})).flat()]});
+    const look=Object.assign({A},V);
+    st.push({t:{sqD:'C — симметрично A относительно O: A′O′ = O′C′, A″O″ = O″C″. Обводим ABCD.',sqS:'D = A + BC: через A — прямая ∥ a, на ней AD = BC (по линиям связи, параллельностью). Обводим ABCD.',eq:'Соединяем A с B и C.',iso:'Соединяем A с B и C.',rect:'D = A + BC (AD ∥ a). Обводим ABCD.',par:'B — на b: AB = DC, AB ∥ a. Обводим ABCD.'}[kind],
+      it:[...Object.keys(V).filter(n=>!lay.some(l=>l[0]===n)&&n!==nm).map(n=>PT(n,V[n],'res',{c})).flat(),...edges.map(([a,b])=>LN('',look[a],look[b],'res')).flat()]});
+    const coords={A,'a: 1':P1,'a: 2':P2}; if(bLine){ coords['b: 3']=bLine[0]; coords['b: 4']=bLine[1]; }
+    return taskFrom({type:'fig',kind,k,seed,cond,given,steps:st,ans,u:'мм',ask,coords,meta:{A,P1,P2,V,D,d,b:bLine},
+      answer:ask+' = '+fmt(ans)+' мм; расстояние от A до a — '+fmt(d)+' мм'}); }
+  return null; };
+
+/* ── касательная плоскость: точка A на поверхности, видимая с той проекции, где она дана ── */
+function tangentTask(type,seed,surf,A,given1,c,steps0,nrmS,extra){
+  const n=grad(surf,A), hd=unit(cross(n,Z)), fd=unit(cross(n,Y));
+  const L1=14, L2=26, h0=add(A,mul(hd,-L1)), h1=add(A,mul(hd,L1)), f0=add(A,mul(fd,-L1)), f1=add(A,mul(fd,L1)), n1=add(A,mul(n,L2)), n0=nrmS||add(A,mul(n,-6));
+  const st=steps0.slice();
+  st.push({t:'h через A: h″ ∥ x, h′ ⟂ n′. f через A: f′ ∥ x, f″ ⟂ n″. Плоскость (h, f) — касательная; нормаль n ⟂ h и n ⟂ f.',
+    it:[...LN('h',h0,h1,'res'),...LN('f',f0,f1,'res'),RA(H(A),sub2(H(h1),H(A)),sub2(H(n1),H(A))),RA(F(A),sub2(F(f1),F(A)),sub2(F(n1),F(A)))]});
+  return {n,hd,fd,st,n0,n1}; }
+function pointOn(g,surf,view){ /* точка поверхности общего положения: нормаль не близка к осям, видима с view */
+  for(let t=0;t<4000;t++){ const pa=param(surf); const u=g.r(), v=pa.v0+(pa.v1-pa.v0)*g.rf(.18,.82); const A=pa.P(u,v);
+    if(!inQ(A)) continue; const n=grad(surf,A); if(Math.abs(n[0])<.3||Math.abs(n[1])<.3||Math.abs(n[2])<.3) continue;
+    if(n[1]<.3) continue;   /* видима спереди — на π₂ */
+    if(view==='1'&&n[2]<.3) continue;   /* видима сверху — на π₁ */
+    return A; } return null; }
+GEN.tsph=function(seed,hard){ const g=mk(seed);
+  for(let t=0;t<200;t++){ const R=g.ri(24,32), O=[g.ri(55,75),g.ri(R+6,R+16),g.ri(R+6,R+14)], s=SF.sph(O,R), view=hard?g.pk(['1','2']):'2';
+    const A=pointOn(g,s,view==='1'?'1':'2'); if(!A) continue; if(view==='2'&&A[2]<O[2]+3&&g.r()<.5) continue;
+    const rho=Math.hypot(A[0]-O[0],A[1]-O[1]), z=A[2], c=O;
+    const st=[{t:view==='2'?'Через A″ — горизонтальная плоскость уровня: на π₂ прямая, на π₁ — параллель сферы, окружность радиуса ρ = '+fmt(rho)+' мм. A′ — на ней по линии связи (точка видна спереди — берём ближнюю к нам).':'Через A′ — параллель: окружность из O′ радиуса ρ = '+fmt(rho)+' мм. На π₂ это хорда на высоте z = '+fmt(z)+' мм (точка видна сверху — верхняя). A″ — на ней по линии связи.',
+      it:[seg(F([O[0]+rho,0,z]),F([O[0]-rho,0,z]),'aux'),circ(H(O),rho*S,'aux'),...PT('A',A,'res',{c,only:view==='2'?'1':'2'}),conn(F(A),H(A))]},
+      {t:'Нормаль к сфере проходит через центр: n = OA. Проводим O″A″ и O′A′ и продолжаем за A.',it:[...LN('n',O,add(A,mul(unit(sub(A,O)),22)),'res'),...PT('O',O,'aux',{c:add(O,[10,10,-10])})]}];
+    const T=tangentTask('tsph',seed,s,A,null,c,st,O);
+    return taskFrom({type:'tsph',seed,hard,view,cond:'В точке A, принадлежащей сфере, построить проекции касательной плоскости и нормали к поверхности. Точка A видимая.',
+      given:[...outline(s),...PT('A',A,'main',{c,only:view})],steps:T.st,surf:s,A,n:T.n,h:T.hd,f:T.fd,sizes:sizes(s),coords:{A},
+      answer:'n = OA; h′ ⟂ n′, f″ ⟂ n″. A'+(view==='2'?'′':'″')+' — '+(view==='2'?'y = '+fmt(A[1]):'z = '+fmt(A[2]))+' мм'}); }
+  return null; };
+GEN.tcone=function(seed,hard){ const g=mk(seed), kind=hard?g.pk(['cone','cone','cyl']):g.pk(['cone','cone','cyl']);
+  for(let t=0;t<200;t++){
+    if(kind==='cone'){ const R=g.ri(26,34), Hc=g.ri(55,72), O=[g.ri(55,72),g.ri(R+6,R+14),g.ri(4,10)], s=SF.cone(O,R,Hc), view=hard?g.pk(['1','2']):'1';
+      const A=pointOn(g,s,view==='1'?'1':'2'); if(!A) continue; const T0=s.T, c=add(O,[0,0,Hc/2]);
+      const rho=Math.hypot(A[0]-O[0],A[1]-O[1]), B=add(O,mul(unit([A[0]-O[0],A[1]-O[1],0]),R)), tg=unit(cross(sub(B,O),Z));
+      const st=[{t:view==='1'?'Через A′ — параллель конуса: окружность радиуса ρ = '+fmt(rho)+' мм. Её высота z = '+fmt(A[2])+' мм: на π₂ — хорда между образующими. A″ — по линии связи.':'Через A″ — параллель: хорда на π₂, на π₁ — окружность радиуса ρ = '+fmt(rho)+' мм; A′ — на ней (видна спереди).',
+          it:[seg(F([O[0]+rho,0,A[2]]),F([O[0]-rho,0,A[2]]),'aux'),circ(H(O),rho*S,'aux'),...PT('A',A,'res',{c,only:view==='1'?'2':'1'}),conn(F(A),H(A))]},
+        {t:'Образующая SA до основания — точка B. Касательная t к основанию в B: t′ ⟂ O′B′. Плоскость (SA, t) касается конуса вдоль всей SA.',it:[...LN('',T0,B,'aux'),...PT('B',B,'aux',{c}),...PT('S',T0,'aux',{c:add(T0,[0,0,-10]),l2:'n',l1:'ne'}),...LN('t',add(B,mul(tg,-20)),add(B,mul(tg,20)),'aux')]},
+        {t:'Нормаль n лежит в плоскости, ⟂ SA: n′ — по радиусу O′B′ (⟂ t′), n″ — по направлению, перпендикулярному f″.',it:[...LN('n',add(A,mul(grad(s,A),-4)),add(A,mul(grad(s,A),24)),'res')]}];
+      const Tt=tangentTask('tcone',seed,s,A,null,c,st);
+      return taskFrom({type:'tcone',kind,seed,hard,view,cond:'В точке A, принадлежащей конусу вращения, построить проекции касательной плоскости и нормали к поверхности. Точка A видимая.',
+        given:[...outline(s),...PT('A',A,'main',{c,only:view})],steps:Tt.st,surf:s,A,n:Tt.n,h:Tt.hd,f:Tt.fd,sizes:sizes(s),coords:{A},
+        answer:'плоскость (SA, t) касается вдоль образующей SA; h ∥ t; n′ по радиусу O′B′, n″ ⟂ f″'}); }
+    const r=g.ri(18,26), Q=[g.ri(55,72),g.ri(r+8,r+18),g.ri(4,10)], h=g.ri(50,66), s=SF.cyl(Q,Z,r,0,h), c=add(Q,[0,0,h/2]);
+    let A=null; for(let k=0;k<400&&!A;k++){ const a=g.rf(20,70)*PI/180*g.sg(), z=g.rf(.25,.75)*h, p=[Q[0]+r*Math.sin(a),Q[1]+r*Math.cos(a),Q[2]+z]; if(Math.abs(Math.sin(a))>.3&&Math.cos(a)>.4) A=p; }
+    if(!A) continue; const n=grad(s,A);
+    const st=[{t:'Цилиндр ⟂ π₁: на π₁ все его точки — на окружности. A′ — на окружности по линии связи от A″ (видна спереди — ближняя к нам дуга).',it:[...PT('A',A,'res',{c,only:'1'}),conn(F(A),H(A))]},
+      {t:'Касательная плоскость содержит образующую через A (вертикаль) — это и есть фронталь f. Нормаль горизонтальна: n′ — по радиусу Q′A′, n″ ∥ x.',it:[...LN('n',add(A,mul(n,-4)),add(A,mul(n,24)),'res'),...PT('Q',add(Q,[0,0,A[2]-Q[2]]),'aux',{c:add(Q,[8,8,40]),only:'1'})]}];
+    const Tt=tangentTask('tcone',seed,s,A,null,c,st);
+    return taskFrom({type:'tcone',kind:'cyl',seed,hard,view:'2',cond:'В точке A, принадлежащей цилиндру вращения, построить проекции касательной плоскости и нормали к поверхности. Точка A видимая.',
+      given:[...outline(s),...PT('A',A,'main',{c,only:'2'})],steps:Tt.st,surf:s,A,n:Tt.n,h:Tt.hd,f:Tt.fd,sizes:sizes(s),coords:{A},answer:'f — образующая через A; h — касательная к окружности в A′; n — по радиусу, горизонтальна'}); }
+  return null; };
+GEN.ttor=function(seed,hard){ const g=mk(seed);
+  for(let t=0;t<300;t++){ const R=g.ri(26,32), r=g.ri(10,14), C=[g.ri(58,70),g.ri(R+r+5,R+r+10),g.ri(r+6,r+12)], s=SF.tor(C,Z,R,r), view=hard?g.pk(['1','2']):'2';
+    /* точка на внешней части (ρ > R), видима спереди; при view '1' — и сверху */
+    const phi=g.rf(-70,70)*PI/180+PI/2, th=g.rf(view==='1'?20:-60,60)*PI/180, rho=R+r*Math.cos(th);
+    const A=[C[0]+rho*Math.cos(phi),C[1]+rho*Math.sin(phi),C[2]+r*Math.sin(th)];
+    if(!inQ(A)) continue; const n=grad(s,A); if(Math.abs(n[0])<.25||n[1]<.3||Math.abs(n[2])<.25) continue; if(view==='1'&&n[2]<.3) continue;
+    const Sc=add(C,mul(unit([A[0]-C[0],A[1]-C[1],0]),R)), c=C;
+    const st=[{t:view==='2'?'Через A″ — параллель тора: на π₂ горизонтальная прямая, на π₁ — окружность радиуса ρ = '+fmt(rho)+' мм (A на внешней части тора). A′ — на ней (видна спереди).':'Через A′ — параллель: окружность из C′ радиуса ρ = '+fmt(rho)+' мм. На π₂ ей соответствует горизонтальная прямая на высоте z = '+fmt(A[2])+' мм (верхняя половина — точка видна сверху). A″ — по линии связи.',
+        it:[seg(F([C[0]+rho,0,A[2]]),F([C[0]-rho,0,A[2]]),'aux'),circ(H(C),rho*S,'aux'),...PT('A',A,'res',{c,only:view==='2'?'1':'2'}),conn(F(A),H(A))]},
+      {t:'Меридиональная плоскость через A: на π₁ — прямая C′A′. На ней на расстоянии R = '+R+' мм от C′ — центр образующей S′; S″ — на уровне окружности центров (z = '+fmt(C[2])+').',it:[seg(H(C),H(add(A,mul(unit(sub([A[0],A[1],0],[C[0],C[1],0])),6))),'aux'),...PT('S',Sc,'aux',{c})]},
+      {t:'Нормаль n = SA: проводим S″A″ и S′A′ и продолжаем за A.',it:[...LN('n',Sc,add(A,mul(n,22)),'res')]}];
+    const Tt=tangentTask('ttor',seed,s,A,null,c,st,Sc);
+    return taskFrom({type:'ttor',seed,hard,view,cond:'В точке A, принадлежащей тору, построить проекции касательной плоскости и нормали к поверхности. Точка A видимая.',
+      given:[...outline(s),...PT('A',A,'main',{c,only:view})],steps:Tt.st,surf:s,A,S:Sc,n:Tt.n,h:Tt.hd,f:Tt.fd,sizes:sizes(s),coords:{A},
+      answer:'n = SA (S — центр образующей в меридиане A); h′ ⟂ n′, f″ ⟂ n″'}); }
+  return null; };
+
+/* ── прямая и поверхность ── */
+GEN.lsurf=function(seed,hard){ const g=mk(seed), kind=hard?g.pk(['tor','cone','sph']):g.pk(['sph','cone','tor']);
+  for(let t=0;t<400;t++){ let s;
+    if(kind==='sph'){ const R=g.ri(24,30); s=SF.sph([g.ri(56,70),g.ri(R+6,R+14),g.ri(R+6,R+12)],R); }
+    else if(kind==='cone'){ const R=g.ri(26,34); s=SF.cone([g.ri(56,70),g.ri(R+6,R+12),g.ri(4,8)],R,g.ri(56,70)); }
+    else { const R=g.ri(24,30), r=g.ri(10,13); s=SF.tor([g.ri(58,70),g.ri(R+r+5,R+r+10),g.ri(r+6,r+12)],Z,R,r); }
+    const ctr=s.O?add(s.O,[0,0,s.k==='cone'?s.Hc*.35:0]):s.C, cand=s.k==='tor'?add(ctr,[g.rf(-1,1)*s.R*.95,g.rf(-6,6),g.rf(-.5,.5)*s.r]):add(ctr,[g.rf(-6,6),g.rf(-6,6),g.rf(-6,6)]);
+    const u=unit([g.sg()*g.rf(.6,1),g.sg()*g.rf(.25,.7),g.sg()*g.rf(.25,.7)]), P1=add(cand,mul(u,52)), P2=add(cand,mul(u,-52));
+    if(!inQs([P1,P2],4)||P1[0]>124||P2[0]>124||P1[0]<2||P2[0]<2) continue;
+    const ts=roots(tt=>s.f(add(P2,mul(u,tt))),0,104,800).map(tt=>add(P2,mul(u,tt))).filter(p=>s.in(p));
+    if(ts.length<2) continue; if(ts.some(p=>Math.abs(dot(grad(s,p),u))<.2)) continue;
+    let ok=true; for(let i=1;i<ts.length;i++) if(dist(ts[i],ts[i-1])<6) ok=false; if(!ok) continue;
+    /* сечение Σ (⟂ π₂, через a): точки сечения — корни по y */
+    const tr=traceXY(s,P2,u,104);
+    if(!tr.length) continue;
+    const c=ctr, names=['M','N','K','L'];
+    const pts=ts.slice(0,4), samp=[.3,.5,.7].map(k=>{ const tt=k*104, p=add(P2,mul(u,tt)); const ys=roots(y=>s.f([p[0],y,p[2]]),-2,110,220).map(y=>[p[0],y,p[2]]).filter(q=>s.in(q)); return {p,ys}; }).filter(o=>o.ys.length);
+    const par=samp.slice(0,2).map((o,i)=>{ const it=[pt(F(o.p),(i+1)+'″','ne','aux')]; o.ys.forEach(q=>it.push(pt(H(q),(i+1)+'′','e','aux'),conn(F(o.p),H(q))));
+      { const ax=s.O||s.C, rr=Math.hypot(o.ys[0][0]-ax[0],o.ys[0][1]-ax[1]); it.push(circ(H(ax),rr*S,'auxd')); if(s.k==='tor'&&o.ys.length>2){ const r2=Math.hypot(o.ys[o.ys.length-1][0]-ax[0],o.ys[o.ys.length-1][1]-ax[1]); if(Math.abs(r2-rr)>1) it.push(circ(H(ax),r2*S,'auxd')); } }
+      return it; }).flat();
+    const st=[{t:'Заключаем a во фронтально-проецирующую плоскость Σ: Σ″ = a″. Сечение поверхности плоскостью Σ на π₂ совпадает с a″.',it:[pt(add2(F(P1),[0,-10]),'Σ″','n','aux',{nodot:true})]},
+      {t:'Точки сечения на π₁ — по параллелям: на Σ″ берём точки 1″, 2″…, через каждую — горизонтальная плоскость, на π₁ — окружность-параллель; точки сечения — на линиях связи.',it:par},
+      {t:'Соединяем точки сечения плавной кривой — горизонтальная проекция сечения.',it:tr.map(t=>poly((t.closed?t.concat([t[0]]):t).map(H),'aux'))},
+      {t:'a′ пересекает сечение в точках '+pts.map((_,i)=>names[i]+'′').join(', ')+'. Фронтальные проекции — на a″ по линиям связи. Это точки входа и выхода.',it:pts.map((p,i)=>PT(names[i],p,'res',{c})).flat()}];
+    return taskFrom({type:'lsurf',kind:s.k,seed,hard,cond:'Построить проекции точек пересечения прямой a с поверхностью '+nameR[s.k]+'.',
+      given:[...outline(s),...lineGiven('a',P1,P2)],steps:st,surf:s,line:[P1,P2],pts,sizes:sizes(s),coords:{'a: 1':P1,'a: 2':P2},
+      answer:pts.map((p,i)=>names[i]+'('+R1(p).map(x=>fmt(x)).join('; ')+')').join(', ')}); }
+  return null; };
+/* сечение поверхности фронтально-проецирующей плоскостью через прямую (P0, u), длина Lt: ветви по y */
+function traceXY(s,P0,u,Lt){ const rows=[], N=720; for(let i=0;i<=N;i++){ const p=add(P0,mul(u,Lt*i/N)); rows.push(roots(y=>s.f([p[0],y,p[2]]),-2,110,220).map(y=>[p[0],y,p[2]]).filter(q=>s.in(q))); }
+  return link(rows,6,6); }
+function link(rows,gap,J){ gap=gap||4; J=J||5; const done=[], act=[];
+  rows.forEach(row=>{ const used=new Set(), keep=[];
+    act.forEach(tr=>{ const last=tr[tr.length-1]; let bi=-1, bd=gap; row.forEach((p,j)=>{ if(used.has(j)) return; const d=dist(p,last); if(d<bd){ bd=d; bi=j; } });
+      if(bi>=0){ used.add(bi); tr.push(row[bi]); keep.push(tr); } else done.push(tr); });
+    row.forEach((p,j)=>{ if(!used.has(j)) keep.push([p]); }); act.length=0; act.push(...keep); });
+  done.push(...act); let tr=done.filter(t=>t.length>1);
+  for(let again=true;again;){ again=false;
+    for(let i=0;i<tr.length&&!again;i++) for(let j=i+1;j<tr.length&&!again;j++){ const a=tr[i], b=tr[j];
+      const c=[[a[a.length-1],b[0],()=>a.concat(b)],[a[a.length-1],b[b.length-1],()=>a.concat(b.slice().reverse())],[a[0],b[0],()=>a.slice().reverse().concat(b)],[a[0],b[b.length-1],()=>b.concat(a)]];
+      for(const [p,q,f] of c){ if(dist(p,q)<J){ tr[i]=f(); tr.splice(j,1); again=true; break; } } } }
+  tr.forEach(t=>{ if(t.length>8&&dist(t[0],t[t.length-1])<J) t.closed=true; });
+  return tr; }
+
+/* ── две поверхности: общий конструктор задачи ── */
+function interTask(o){ const tr=trace(o.A,o.B,o.tr||{}); if(!tr.length) return null;
+  const n=tr.reduce((z,t)=>z+t.length,0); if(n<40) return null;
+  const all=tr.flat(); if(!all.every(p=>p[1]>=1&&p[2]>=1)) return null;
+  return {tr,cur:curveItems(o.A,o.B,tr,o.force)}; }
+function surfPair(o){ return [...outline(o.A),...outline(o.B)]; }
+/* одна поверхность проецирующая */
+GEN.proj=function(seed,hard){ const g=mk(seed), kind=hard?g.pk(['prism','torcyl','ycyl']):g.pk(['sphcyl','conecyl','ycyl','prism']);
+  for(let t=0;t<300;t++){ let A,B,force,cond,sec;
+    if(kind==='sphcyl'||kind==='conecyl'||kind==='torcyl'){
+      if(kind==='sphcyl'){ const R=g.ri(26,32); B=SF.sph([g.ri(58,70),g.ri(R+8,R+12),g.ri(R+6,R+10)],R); }
+      else if(kind==='conecyl'){ const R=g.ri(28,34); B=SF.cone([g.ri(58,70),g.ri(R+8,R+12),g.ri(4,8)],R,g.ri(60,72)); }
+      else { const R=g.ri(24,28), r=g.ri(11,14); B=SF.tor([g.ri(58,70),g.ri(R+r+8,R+r+12),g.ri(r+8,r+12)],Z,R,r); }
+      const ax=B.O||B.C, rc=g.ri(10,15), dd=(B.k==='sph'?B.R:B.k==='cone'?B.R:B.R+B.r)*g.rf(.45,.8), a=g.rf(0,2*PI);
+      const Q=[ax[0]+dd*Math.cos(a),ax[1]+dd*Math.sin(a),2]; A=SF.cyl(Q,Z,rc,0,B.k==='cone'?B.Hc+8:(B.O?B.O[2]+B.R+10:B.C[2]+B.r+12)); force='H';
+      cond='Построить проекции линии пересечения '+(B.k==='sph'?'сферы':B.k==='cone'?'конической поверхности вращения':'тора')+' с цилиндрической поверхностью, перпендикулярной π₁.'; }
+    else if(kind==='ycyl'){ const R=g.ri(26,32); B=g.r()<.5?SF.sph([g.ri(58,70),g.ri(R+8,R+12),g.ri(R+6,R+10)],R):SF.cone([g.ri(58,70),g.ri(R+8,R+12),g.ri(4,8)],R,g.ri(60,72));
+      const ax=B.O, rc=g.ri(10,14), zc=B.k==='sph'?ax[2]+g.rf(-.5,.5)*B.R:ax[2]+g.rf(.25,.5)*B.Hc, xc=ax[0]+g.sg()*g.rf(.2,.55)*B.R;
+      A=SF.cyl([xc,2,zc],Y,rc,0,ax[1]+B.R+14); force='F';
+      cond='Построить проекции линии пересечения '+(B.k==='sph'?'сферы':'конической поверхности вращения')+' с цилиндрической поверхностью, перпендикулярной π₂.'; }
+    else { const R=g.ri(24,28), r=g.ri(11,14); B=g.r()<.5?SF.tor([g.ri(58,70),g.ri(R+r+8,R+r+12),g.ri(r+8,r+12)],Z,R,r):SF.sph([g.ri(58,70),g.ri(36,42),g.ri(34,40)],g.ri(26,30));
+      const ax=B.O||B.C, n=g.pk([3,4]), rp=g.ri(13,17), a0=g.rf(0,PI), cx=ax[0]+g.sg()*g.rf(.35,.6)*(B.R+(B.r||0)), cy=ax[1]+g.rf(-6,6);
+      const Bs=[]; for(let i=0;i<n;i++){ const a=a0+2*PI*i/n; Bs.push([cx+rp*Math.cos(a),cy+rp*Math.sin(a)]); }
+      A=SF.prism(Bs,2,(B.O?B.O[2]+B.R:B.C[2]+B.r)+10); force='H';
+      cond='Построить проекции линии пересечения поверхности '+(B.k==='tor'?'тора':'сферы')+' с гранями призмы.'; }
+    const I=interTask({A,B,force}); if(!I) continue;
+    const pa=param(A), c=B.O||B.C;
+    /* опорные точки: 4 значения u и параллели через них */
+    const us=pa.corners||[0,.25,.5,.75], sp=[];
+    for(const uu of us){ const rs=roots(v=>B.f(pa.P(uu+1e-6,v)),pa.v0,pa.v1,200).map(v=>pa.P(uu+1e-6,v)).filter(p=>B.in(p)); rs.forEach(p=>sp.push(p)); }
+    const show=sp.slice(0,6), ax=B.O||B.C;
+    const parIt=show.slice(0,3).map(p=>{ const rr=Math.hypot(p[0]-ax[0],p[1]-ax[1]); return force==='H'?[circ(H(ax),rr*S,'auxd'),seg(F([ax[0]-rr,0,p[2]]),F([ax[0]+rr,0,p[2]]),'aux'),conn(H(p),F(p)),pt(F(p),'','e','aux'),pt(H(p),'','e','aux')]
+      :[seg(F([ax[0]-rr,0,p[2]]),F([ax[0]+rr,0,p[2]]),'aux'),circ(H(ax),rr*S,'auxd'),conn(F(p),H(p)),pt(F(p),'','e','aux'),pt(H(p),'','e','aux')]; }).flat();
+    const st=[{t:(force==='H'?'Цилиндр (призма) ⟂ π₁: на π₁ линия пересечения уже есть — общая часть окружности (контура призмы) с очерком второй поверхности.':'Цилиндр ⟂ π₂: на π₂ линия пересечения уже есть — общая часть окружности цилиндра с очерком второй поверхности.'),
+        it:[]},
+      {t:'Опорные точки — на очерках и рёбрах. Для каждой точки — параллель второй поверхности (горизонтальная плоскость): '+(force==='H'?'на π₁ окружность через точку, на π₂ — прямая; точку переносим по линии связи.':'на π₂ прямая через точку, на π₁ — окружность; точку находим по линии связи.'),it:parIt},
+      {t:'Промежуточные точки — так же. Соединяем плавной кривой'+(A.k==='prism'?' по каждой грани (на рёбрах кривая ломается)':'')+'. Видна часть, видимая на обеих поверхностях; невидимое — штрихом.',it:I.cur}];
+    /* шаг 1: вырожденная проекция — только на той проекции, где поверхность проецирующая */
+    const T1=[]; I.tr.forEach(tt=>{ const pp=tt.closed?tt.concat([tt[0]]):tt; T1.push(poly(pp.map(force==='H'?H:F),'res')); }); st[0].it=T1;
+    return taskFrom({type:'proj',kind,seed,hard,cond,given:surfPair({A,B}),steps:st,surfs:[A,B],tr:I.tr,sizes:sizes(B).concat(sizes(A)),coords:{},answer:'Линия пересечения: '+I.tr.length+(I.tr.length===1?' замкнутая ветвь':' ветви')}); }
+  return null; };
+/* посредники — плоскости уровня: оси ⟂ π₁ */
+GEN.pl=function(seed,hard){ const g=mk(seed), kind=hard?g.pk(['tc','cs']):g.pk(['cs','tc']);
+  for(let t=0;t<300;t++){ let A,B;
+    if(kind==='cs'){ const R=g.ri(30,36), Hc=g.ri(64,74); A=SF.cone([g.ri(52,62),g.ri(R+8,R+12),g.ri(4,8)],R,Hc); const Rs=g.ri(18,24); B=SF.sph([A.O[0]+g.sg()*g.rf(.6,.95)*R,A.O[1]+g.rf(-6,6),A.O[2]+g.rf(.2,.45)*Hc],Rs); }
+    else { const R=g.ri(26,30), r=g.ri(11,14), C=[g.ri(52,62),g.ri(R+r+8,R+r+12),g.ri(r+8,r+12)]; B=SF.tor(C,Z,R,r); const Rc=g.ri(14,20), Hc=g.ri(56,68); A=SF.cone([C[0]+g.sg()*R*g.rf(.85,1.15),C[1]+g.rf(-4,4),2],Rc,Hc); }
+    const I=interTask({A,B}); if(!I) continue;
+    const zs=I.tr.flat().map(p=>p[2]), z0=Math.min(...zs), z1=Math.max(...zs); if(z1-z0<10) continue;
+    const lev=[.25,.5,.75].map(k=>z0+(z1-z0)*k), ax1=A.O, ax2=B.O||B.C;
+    const rhoA=z=>A.R*(A.O[2]+A.Hc-z)/A.Hc, rhoB=z=>B.k==='sph'?Math.sqrt(Math.max(0,B.R*B.R-(z-B.O[2])**2)):B.R+Math.sqrt(Math.max(0,B.r*B.r-(z-B.C[2])**2));
+    const levIt=lev.map((z,i)=>{ const it=[seg(F([Math.max(ax1[0],ax2[0])+40,0,z]),F([Math.min(ax1[0],ax2[0])-40,0,z]),'aux',i?null:'Γ″'),circ(H(ax1),rhoA(z)*S,'auxd'),circ(H(ax2),rhoB(z)*S,'auxd')];
+      if(B.k==='tor'){ const ri=B.R-Math.sqrt(Math.max(0,B.r*B.r-(z-B.C[2])**2)); it.push(circ(H(ax2),ri*S,'auxd')); }
+      I.tr.flat().filter(p=>Math.abs(p[2]-z)<.4).filter((p,j,arr)=>arr.findIndex(q=>dist(q,p)<2)===j).slice(0,4).forEach(p=>it.push(pt(H(p),'','e','aux'),pt(F(p),'','e','aux'),conn(F(p),H(p))));
+      return it; }).flat();
+    const st=[{t:'Оси обеих поверхностей ⟂ π₁ — посредники: горизонтальные плоскости уровня. Каждая режет обе поверхности по окружностям.',it:[]},
+      {t:'Опорные точки: высшая z ≈ '+fmt(z1)+' мм и низшая z ≈ '+fmt(z0)+' мм (окружности-параллели касаются), точки на очерках.',it:[]},
+      {t:'Плоскость Γ (на π₂ — прямая Γ″): параллели конуса и '+(B.k==='tor'?'тора':'сферы')+' на π₁ — окружности; их общие точки — точки линии. Переносим на Γ″ по линиям связи. Так — для 3–4 уровней.',it:levIt},
+      {t:'Соединяем точки плавной кривой. Видна часть, видимая на обеих поверхностях: на π₂ — спереди, на π₁ — сверху.',it:I.cur}];
+    return taskFrom({type:'pl',kind,seed,hard,cond:'Построить проекции линии пересечения поверхностей '+(B.k==='tor'?'тора и конуса':'конуса и сферы')+', применив вспомогательные плоскости.',given:surfPair({A,B}),steps:st,surfs:[A,B],tr:I.tr,sizes:sizes(A).concat(sizes(B)),coords:{},answer:'z от '+fmt(z0)+' до '+fmt(z1)+' мм'}); }
+  return null; };
+/* концентрические сферы: конус (или цилиндр) ⟂ π₁ и цилиндр с осью в той же фронтальной плоскости */
+GEN.csph=function(seed,hard){ const g=mk(seed), kind=hard?g.pk(['cc','yy']):g.pk(['cc','cc','yy']);
+  for(let t=0;t<300;t++){ let A,B,Q;
+    const Yc=g.ri(42,52);
+    if(kind==='cc'){ const R=g.ri(30,36), Hc=g.ri(70,80); B=SF.cone([g.ri(56,66),Yc,g.ri(3,6)],R,Hc); }
+    else { const r=g.ri(18,22); B=SF.cyl([g.ri(56,66),Yc,2],Z,r,0,g.ri(68,76)); }
+    const ax=B.O||B.Q, zq=(B.k==='cone'?B.O[2]+B.Hc*g.rf(.3,.45):g.ri(30,42)), al=g.pk([0,g.rf(18,32),-g.rf(18,32)])*PI/180*g.sg();
+    Q=[ax[0],Yc,zq]; const d=[Math.cos(al),0,Math.sin(al)], rc=g.ri(11,15), t0=-g.ri(40,56), t1=g.ri(40,56);
+    A=SF.cyl(Q,d,rc,t0,t1); const e0=add(Q,mul(d,t0)), e1=add(Q,mul(d,t1)); if(!inQs([e0,e1],4)||e0[0]>124||e1[0]>124) continue;
+    if(Math.abs(al)<.05&&B.k==='cyl') continue;
+    const I=interTask({A,B,tr:{nu:480,nv:240}}); if(!I) continue;
+    const ds=I.tr.flat().map(p=>dist(p,Q)), rmin=Math.min(...ds), rmax=Math.max(...ds); if(rmax-rmin<6) continue;
+    /* сферы: на π₂ — окружности из Q″; хорды ⟂ осям */
+    const radii=[.15,.5,.85].map(k=>rmin+(rmax-rmin)*k);
+    const sphIt=radii.map(rr=>{ const it=[circ(F(Q),rr*S,'auxd')];
+      /* хорды цилиндра A: ⟂ d на расстоянии ±√(ρ² − r²) от Q */
+      const hA=Math.sqrt(Math.max(0,rr*rr-rc*rc)), e=unit([-d[2],0,d[0]]);
+      [1,-1].forEach(s=>{ const m=add(Q,mul(d,s*hA)); if(s*hA<t0||s*hA>t1) return; it.push(seg(F(add(m,mul(e,rc))),F(add(m,mul(e,-rc))),'aux')); });
+      /* хорды второй поверхности: горизонтальные */
+      const zs=[]; if(B.k==='cyl'){ const h=Math.sqrt(Math.max(0,rr*rr-B.r*B.r)); zs.push([Q[2]+h,B.r],[Q[2]-h,B.r]); }
+      else { const k=B.R/B.Hc, T=B.T; /* точка образующей: (x, z) = (k·(Tz−z), z), |X−Q″| = ρ */
+        roots(z=>Math.hypot(k*(T[2]-z),z-Q[2])-rr,B.O[2],T[2],300).forEach(z=>zs.push([z,k*(T[2]-z)])); }
+      zs.forEach(([z,w])=>it.push(seg(F([ax[0]-w,0,z]),F([ax[0]+w,0,z]),'aux')));
+      I.tr.flat().filter(p=>Math.abs(dist(p,Q)-rr)<.35).filter((p,j,arr)=>arr.findIndex(q=>dist(q,p)<2.5)===j).slice(0,4).forEach(p=>it.push(pt(F(p),'','e','aux')));
+      return it; }).flat();
+    const st=[{t:'Оси пересекаются в точке Q и лежат в плоскости, параллельной π₂ — работает способ концентрических сфер. Q″ — пересечение осей.',it:[pt(F(Q),'Q″','ne','aux'),pt(H(Q),'Q′','ne','aux'),conn(F(Q),H(Q))]},
+      {t:'Границы: ρmin ≈ '+fmt(rmin)+' мм (самая близкая к Q точка линии), ρmax ≈ '+fmt(rmax)+' мм (самая дальняя: пересечение очерков).',it:[circ(F(Q),rmin*S,'auxd'),circ(F(Q),rmax*S,'auxd')]},
+      {t:'Сфера радиуса ρ (окружность из Q″) режет цилиндр по окружности — на π₂ отрезок ⟂ его оси, '+(B.k==='cone'?'конус':'вертикальный цилиндр')+' — по параллели (горизонтальный отрезок). Пересечение отрезков — точка линии на π₂.',it:sphIt},
+      {t:'Горизонтальные проекции — по параллелям '+(B.k==='cone'?'конуса':'цилиндра')+' (ось ⟂ π₁). Соединяем, видимость — по обеим поверхностям.',it:I.cur}];
+    return taskFrom({type:'csph',kind,seed,hard,cond:'Построить проекции линии пересечения '+(B.k==='cone'?'конической и цилиндрической поверхностей':'двух цилиндрических поверхностей')+' вращения, применив вспомогательные сферы с постоянным центром.',given:surfPair({A,B}),steps:st,surfs:[A,B],tr:I.tr,Q,sizes:sizes(B).concat(sizes(A)),coords:{},answer:'ρmin ≈ '+fmt(rmin)+' мм, ρmax ≈ '+fmt(rmax)+' мм'}); }
+  return null; };
+/* эксцентрические сферы: тор с осью ⟂ π₂ и вертикальный цилиндр (или конус), ось — в плоскости окружности центров */
+GEN.esph=function(seed,hard){ const g=mk(seed), kind=hard?g.pk(['cyl','cone']):g.pk(['cyl','cyl','cone']);
+  for(let t=0;t<300;t++){ const R=g.ri(30,36), r=g.ri(10,13), Yc=g.ri(r+12,r+18), C=[g.ri(56,64),Yc,R+r+g.ri(4,8)], B=SF.tor(C,Y,R,r);
+    const dx=g.sg()*g.rf(.08,.4)*R, cx=C[0]+dx; let A, w;
+    if(kind==='cyl'){ w=g.ri(5,Math.min(8,r-3)); A=SF.cyl([cx,Yc,C[2]],Z,w,0,R+r+8); }
+    else { w=g.ri(8,11); A=SF.cone([cx,Yc,C[2]],w,R+r+12); }
+    if(Math.abs(dx)+w>R-r-3) continue;
+    const I=interTask({A,B,tr:{nu:480,nv:260}}); if(!I) continue;
+    const all=I.tr.flat(); if(!all.every(p=>p[2]>=1)) continue;
+    /* меридианы: углы φ на π₂ от C″ */
+    const phs=all.map(p=>Math.atan2(p[2]-C[2],p[0]-C[0])), p0=Math.min(...phs), p1=Math.max(...phs); if(p1-p0<.12) continue;
+    const sphIt=[.2,.5,.8].map(k=>{ const ph=p0+(p1-p0)*k, m=[Math.cos(ph),0,Math.sin(ph)], Sx=add(C,mul(m,R)), tg=[-m[2],0,m[0]];
+      if(Math.abs(tg[0])<.15) return []; const tt=(cx-Sx[0])/tg[0]; const O1=add(Sx,mul(tg,tt)), rho=Math.sqrt(dist(O1,Sx)**2+r*r);
+      const it=[seg(F(add(C,mul(m,R-r-4))),F(add(C,mul(m,R+r+4))),'aux'),pt(F(Sx),'','e','aux'),seg(F(Sx),F(O1),'aux'),pt(F(O1),'','e','aux'),circ(F(O1),rho*S,'auxd')];
+      /* хорда на цилиндре/конусе: горизонтальная */
+      if(A.k==='cyl'){ const h=Math.sqrt(Math.max(0,rho*rho-A.r*A.r)); [O1[2]+h,O1[2]-h].forEach(z=>{ if(z>=A.Q[2]&&z<=A.Q[2]+A.t1) it.push(seg(F([cx-A.r,0,z]),F([cx+A.r,0,z]),'aux')); }); }
+      else { const kk=A.R/A.Hc, T=A.T; roots(z=>Math.hypot(kk*(T[2]-z),z-O1[2])-rho,A.O[2],T[2],300).forEach(z=>{ const w=kk*(T[2]-z); it.push(seg(F([cx-w,0,z]),F([cx+w,0,z]),'aux')); }); }
+      all.filter(p=>Math.abs(Math.atan2(p[2]-C[2],p[0]-C[0])-ph)<.01).filter((p,j,arr)=>arr.findIndex(q=>dist(q,p)<2.5)===j).slice(0,3).forEach(p=>it.push(pt(F(p),'','e','aux')));
+      return it; }).flat();
+    const st=[{t:'Тор несёт окружности-образующие; ось '+(A.k==='cyl'?'цилиндра':'конуса')+' и окружность центров тора лежат в одной плоскости, ∥ π₂. Работает способ эксцентрических сфер.',it:[circ(F(C),R*S,'axis')]},
+      {t:'Меридиан тора на π₂ — прямая через C″; S″ — на окружности центров. Касательная к ней в S″ (⟂ C″S″) пересекает ось '+(A.k==='cyl'?'цилиндра':'конуса')+' в O₁″ — центр сферы.',it:[]},
+      {t:'Сфера из O₁ радиуса √(O₁S² + r²) проходит через образующую тора (на π₂ — отрезок по меридиану) и режет '+(A.k==='cyl'?'цилиндр':'конус')+' по параллели (горизонтальный отрезок). Их пересечение — точка линии. Так — для 3–4 меридианов.',it:sphIt},
+      {t:'Горизонтальные проекции — по параллелям '+(A.k==='cyl'?'цилиндра (на окружности)':'конуса')+'. Соединяем, видимость — по обеим поверхностям.',it:I.cur}];
+    return taskFrom({type:'esph',kind,seed,hard,cond:'Построить проекции линии пересечения поверхностей тора и '+(A.k==='cyl'?'цилиндра':'конуса')+' вращения, применив вспомогательные сферы с переменным центром.',given:surfPair({A,B}),steps:st,surfs:[A,B],tr:I.tr,C,sizes:sizes(B).concat(sizes(A)),coords:{},answer:'Линия пересечения: '+I.tr.length+(I.tr.length===1?' ветвь':' ветви')}); }
+  return null; };
+
+function make(type,seed,hard){ const fn=GEN[type]; if(!fn) return null; let q=null; for(let k=0;k<6&&!q;k++) q=fn(seed+k*7919,hard); if(q){ q.seed=seed; q.T=TOP(type); } return q; }
+
+/* ══════════════ чертёж задачи: условие, шаги, решение ══════════════ */
+function figItems(q,upto,mark){ let it=[L.axis()].concat(q.given);
+  q.steps.forEach((s,i)=>{ if(upto!=null&&i>upto) return; it=it.concat(mark&&i===upto?s.it.map(x=>Object.assign({},x,{_g:'new'})):s.it); });
+  return it; }
+function figHTML(q,mode,k){ /* mode: 'given' | 'sol' | 'step' */
+  const all=figItems(q,null), items=mode==='given'?[L.axis()].concat(q.given):mode==='step'?figItems(q,k,true):all;
+  return DRAW.svg({items,fitTo:all,halo:mode==='step',alt:mode==='given'?'Условие задачи':mode==='step'?'Шаг '+(k+1)+' решения':'Условие и решение',max:620,pad:8}); }
+function coordsHTML(q){ const rows=[]; Object.keys(q.coords||{}).forEach(k=>rows.push([k,q.coords[k]])); (q.sizes||[]).forEach(x=>rows.push(x));
+  if(!rows.length) return '';
+  return `<details class="rkp-co"><summary>Размеры и координаты, мм — начертить на бумаге</summary><table><thead><tr><th></th><th>x</th><th>y</th><th>z</th></tr></thead><tbody>${rows.map(([k,v])=>Array.isArray(v)?`<tr><th>${k}</th><td>${R1(v).map(x=>fmt(x,Math.abs(x-Math.round(x))<1e-9?0:1)).join('</td><td>')}</td></tr>`:`<tr><th>${k}</th><td colspan="3">${typeof v==='number'?fmt(v,Math.abs(v-Math.round(v))<1e-9?0:1):v}</td></tr>`).join('')}</tbody></table><p>Ось x — влево от точки 0, как в тетради. Масштаб печати — 1:1.</p></details>`; }
+
+/* ══════════════ прогресс ══════════════ */
+const KEY='rk3p';
+const getS=()=>{ const s=ST.get(KEY,null)||{}; s.t=s.t||{}; s.x=s.x||{best:0,h:[]}; return s; };
+const setS=s=>ST.set(KEY,s);
+function tState(s,id){ return s.t[id]||(s.t[id]={}); }
+const tDone=st=>!!(st.sol||st.d);
+const PER=9;
+function progress(s){ s=s||getS(); const per=TOPICS.map(T=>{ const st=tState(s,T.id); return {T,st,ok:tDone(st),p:tDone(st)?PER:0,half:!tDone(st)&&!!st.h}; });
+  const topics=per.reduce((z,x)=>z+x.p,0), boss=Math.round(10*Math.min(3,s.x.best||0)/3);
+  const now=per.find(x=>!x.ok)||null; return {per,topics,boss,val:topics+boss,now,done:per.filter(x=>x.ok).length,best:s.x.best||0}; }
+const hue=p=>Math.round(130*clamp((p-15)/75,0,1));
+function status(P){ const v=P.val, left=TOPICS.length-P.done;
+  if(v>=100) return 'Пройдено всё, включая пробный РК3.';
+  if(P.done===TOPICS.length) return 'Все 10 тем пройдены. Осталось 10 %: пробный РК3.';
+  if(v>=50) return 'Больше половины пути. Осталось тем: '+left+'.';
+  if(v>=9) return 'Идёшь по плану. Каждая тема — плюс 9 %.';
+  return 'Начни с темы 1 — минут 15–20.'; }
+function nextHref(P){ return P.now?HR('ng','rk3','p',P.now.T.id):HR('ng','rk3','x'); }
+function meterHTML(P,big){ const v=P.val, h=hue(v);
+  return `<div class="rkp-meter${big?' big':''}" style="--rkh:${h}" role="img" aria-label="Пройдено ${v} % подготовки к РК3">
+    <div class="rkp-mt"><b>${v}<small>%</small></b><span>${status(P)}</span></div>
+    <div class="rkp-bar"><i style="width:${v}%"></i><em title="10 тем" style="left:90%"></em></div>
+    <div class="rkp-sc"><span>0</span><span class="m">10 тем = 90 %</span><span>100</span></div></div>`; }
+/* по группам: сколько тем пройдено */
+function grpStat(P,gid){ const L_=P.per.filter(x=>x.T.g===gid); return {n:L_.length,ok:L_.filter(x=>x.ok).length}; }
+
+/* ── план по дням до РК3: оставшиеся темы равномерно, в последний день — пробный РК3 и печать ── */
+function plan(P){ const I=RKS.info(3), left=Math.max(1,Math.min(12,I.past?3:I.left)), rest=P.per.filter(x=>!x.ok).map(x=>x.T), days=[];
+  const nd=Math.max(1,left-(left>2?1:0)), per=Math.ceil(rest.length/nd)||0; const t0=Math.floor(Date.now()/864e5);
+  for(let i=0;i<nd&&rest.length;i++){ const ts=rest.slice(i*per,(i+1)*per); if(!ts.length) break; days.push({d:t0+i,ts}); }
+  days.push({d:t0+Math.max(days.length,left-1),ts:[],fin:true});
+  return {days,left,I}; }
+function planHTML(P){ const {days,I}=plan(P), lbl=d=>{ const k=d-Math.floor(Date.now()/864e5); return k===0?'Сегодня':k===1?'Завтра':RKS.human(d); };
+  return `<section class="rk3-plan" aria-labelledby="rk3plH"><h2 id="rk3plH" class="sp-h2">План до РК3${I.past?'':' · '+(I.left>0?I.left+' '+RKS.dw(I.left):'сегодня')}</h2>
+   <ol class="rk3-days">${days.map((x,i)=>`<li class="${i===0?'now':''}"><span class="rk3-dd">${lbl(x.d)}</span><div>${x.fin?`<b>Пробный РК3 на время</b><small>три задачи А, Б, В на бумаге, затем сверка${P.best?'. Лучший результат: '+P.best+' из 3':''}. <a href="${HR('ng','rk3','x')}">Открыть →</a></small>`
+      :x.ts.map(T=>`<a href="${HR('ng','rk3','p',T.id)}"><b>${TOPICS.indexOf(T)+1}. ${T.t}</b><small>${T.sub}</small></a>`).join('')}</div></li>`).join('')}</ol>
+   <p class="rkp-fine">План пересчитывается сам: пройденные темы уходят, оставшиеся делятся на дни до РК3${I.exact?'':' (неделя РК3 — с '+RKS.human(I.start)+')'}.</p></section>`; }
+
+/* ══════════════ печать ══════════════ */
+const PSITE='nachert1830.ru';
+function prnFig(q){ const all=figItems(q,null); const svg=DRAW.svg({items:[L.axis()].concat(q.given),fitTo:all,alt:'Условие',max:9999,pad:8});
+  return svg.replace(/<svg([^>]*?)\sstyle="[^"]*"/,'<svg$1'); }
+function prnItem(q,num){ return {num,cond:q.cond,fig:prnFig(q),url:PSITE+'/#/ng/rk3/p/'+q.type,rk:3,lab:'Задача',mmPer:1/S}; }
+function printTasks(qs,label){ if(!window.RKP||!RKP.prnOpenPDF) return; RKP.prnOpenPDF(qs.map((q,i)=>prnItem(q,q.num||String(i+1))),{rk:3,file:'РК3 — '+(label||'задачи')}); }
+/* наборы для печати: тема — 3 задачи; группа — по 2 на тему; всё — по задаче на тему; билет — А, Б, В */
+function setFor(kind,arg,seed){ seed=seed||newSeed(); const out=[];
+  if(kind==='topic'){ const T=TOP(arg), idx=TOPICS.indexOf(T)+1; for(let i=0;i<3;i++){ const q=make(arg,seed+i*104729,i===2); if(q){ q.num=idx+'.'+(i+1); out.push(q); } } }
+  if(kind==='group'){ TOPICS.filter(T=>T.g===arg).forEach(T=>{ for(let i=0;i<2;i++){ const q=make(T.id,seed+i*7717+TOPICS.indexOf(T)*31,i===1); if(q){ q.num=(TOPICS.indexOf(T)+1)+'.'+(i+1); out.push(q); } } }); }
+  if(kind==='all'){ TOPICS.forEach((T,i)=>{ const q=make(T.id,seed+i*7717,false); if(q){ q.num=String(i+1); out.push(q); } }); }
+  if(kind==='ticket'){ ticket(seed).forEach(q=>{ q.num=String(seed)+' · '+q.L; out.push(q); }); }
+  return out; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3print]'); if(!b) return; e.preventDefault();
+  const [kind,arg]=b.dataset.rk3print.split(':'); let qs;
+  if(kind==='cur'&&CUR&&CUR.more&&CUR.more.qs) qs=CUR.more.qs; else if(kind==='exam'&&EX) qs=EX.qs; else qs=setFor(kind,arg);
+  printTasks(qs,{topic:'тема',group:'задачи '+(arg==='A'?'А':arg==='B'?'Б':'В'),all:'все темы',ticket:'пробный билет',cur:'тема',exam:'пробный билет'}[kind]); });
+
+/* ══════════════ экраны ══════════════ */
+const STG=[['how','Как решать'],['sol','Разбор по шагам'],['more','Задачи']];
+function stgDone(st,k){ return k==='how'?!!st.h:k==='sol'?!!st.sol:!!st.d; }
+const PRINT_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';
+const OK='<span class="rkp-ok">✓ пройдена</span>';
+
+function hubView(v){ const P=progress(), I=RKS.info(3), c=RKS.count(I), s=getS();
+  const node=(x)=>{ const i=TOPICS.indexOf(x.T), isNow=P.now&&P.now.T===x.T; return `<li class="rkp-n${x.ok?' s3':''}${isNow?' now':''}"><a href="${HR('ng','rk3','p',x.T.id)}">
+     <span class="rkp-dot">${x.ok?'✓':i+1}</span><span class="rkp-tt"><b>${x.T.t}</b><small>${x.T.sub}</small></span>
+     <span class="rkp-r">${isNow?'<em>ты здесь</em>':''}${x.ok?OK:''}</span></a></li>`; };
+  const grp=G=>{ const gs=grpStat(P,G.id); return `<li class="rk3-g"><div class="rk3-gh"><span class="rk3-gl">${G.id==='A'?'А':G.id==='B'?'Б':'В'}</span><div><b>${(x=>x[0].toUpperCase()+x.slice(1))(G.t.replace(/^Задача .\s—\s/,''))}</b><small>${G.s}</small></div><em class="${gs.ok===gs.n?'ok':''}">${gs.ok}/${gs.n}</em></div>
+     <ol class="rkp-path">${P.per.filter(x=>x.T.g===G.id).map(node).join('')}</ol></li>`; };
+  const boss=`<ol class="rkp-path"><li class="rkp-n boss${P.done===TOPICS.length?' now':''}${s.x.best>=3?' s3':''}"><a href="${HR('ng','rk3','x')}"><span class="rkp-dot">⚑</span><span class="rkp-tt"><b>Финал: пробный РК3</b><small>три задачи — А, Б, В — на время · +10 %</small></span><span class="rkp-r">${s.x.best?`<em class="sc">${s.x.best} из 3</em>`:''}</span></a></li></ol>`;
+  v.innerHTML=pageHTML({crumbs:[['Подготовка к РК',HR('ng','rk3')],['РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
+   ${RK2.tabsHTML(3)}
+   <section class="rkp-hero">
+    <div class="rkp-k"><span>РК3 · начертательная геометрия</span>${I.past?'':`<span class="rkp-when"><b>${c.b}</b> ${c.s}</span>`}</div>
+    <h1>РК3 за 10 шагов</h1>
+    <p class="rkp-lead">Задача РК3 — одна из трёх групп: <b>А</b> — фигура на прямой без преобразования чертежа, <b>Б</b> — касательная плоскость и нормаль, <b>В</b> — точки и линии пересечения. Внутри — 10 типов. Разберись в каждом — и незнакомого не будет.</p>
+    ${meterHTML(P,true)}
+    <a class="btn pri lg rkp-go" href="${nextHref(P)}">${P.val===0?'Начать: '+TOPICS[0].t.toLowerCase():P.now?'Продолжить: '+P.now.T.t.toLowerCase():'Пробный РК3'} →</a>
+   </section>
+   ${planHTML(P)}
+   <section aria-labelledby="rk3pathH"><h2 id="rk3pathH" class="sp-h2">10 тем — три шага</h2>
+   <ol class="rk3-gl-l">${GR.map(grp).join('')}</ol>${boss}</section>
+   <section class="rk3-prn" aria-labelledby="rk3prH"><h2 id="rk3prH" class="sp-h2">Распечатать для тренировки</h2>
+    <p class="rkp-fine">PDF А4: на листе — условие и чертёж «дано» в масштабе 1:1, место под построения. Каждый раз — новые задачи. Ответ — на странице темы («Показать ответ»).</p>
+    <div class="rk3-pb">
+     <button type="button" class="rk3-pbt" data-rk3print="ticket"><b>Пробный билет</b><small>3 листа: А, Б, В</small></button>
+     <button type="button" class="rk3-pbt" data-rk3print="all"><b>Все 10 тем</b><small>10 листов, по задаче на тему</small></button>
+     <button type="button" class="rk3-pbt" data-rk3print="group:A"><b>Задачи А</b><small>4 листа: перпендикуляр, фигуры</small></button>
+     <button type="button" class="rk3-pbt" data-rk3print="group:B"><b>Задачи Б</b><small>6 листов: сфера, конус, тор</small></button>
+     <button type="button" class="rk3-pbt" data-rk3print="group:V"><b>Задачи В</b><small>10 листов: прямая и поверхность, пересечения</small></button>
+    </div></section>
+   <section class="rkp-more"><a href="${HR('ng','tasks')}">Тетрадь: задачи 71–89 с решениями</a><a href="#/ng/surf/x">Пересечения в 3D</a><a href="#/ng/surf">Поверхности в 3D</a></section>`});
+  RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
+  return 'РК3 за 10 шагов · Подготовка к РК'; }
+
+let CUR=null;
+function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, s=q.steps[k];
+  return `<div class="rk3-sol" id="rk3Sol">
+   <div class="rkp-tq"><p><b>Задача.</b> ${q.cond}</p></div>
+   <div class="sheet rkp-fig rk3-fig">${figHTML(q,'step',k)}</div>
+   <div class="rkp-solbar"><span class="rkp-soln">Шаг ${k+1} из ${N}</span><span class="rkp-sold">${q.steps.map((_,j)=>`<i class="${j<k?'d':j===k?'n':''}"></i>`).join('')}</span></div>
+   <div class="rkp-solt" aria-live="polite"><p>${s.t}</p></div>
+   <div class="rk3-sb"><button type="button" class="btn" data-sstep="-1"${k?'':' disabled'}>← Назад</button><button type="button" class="btn pri" data-sstep="1"${k<N-1?'':' disabled'}>Шаг ${Math.min(N,k+2)} →</button></div>
+   ${k===N-1?`<p class="rk3-ans"><b>Ответ.</b> ${q.answer}</p>`:''}
+   <p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача</button>${coordsHTML(q)}</p></div>`; }
+function moreHTML(id){ if(!CUR.more) CUR.more={seed:newSeed()}; if(!CUR.more.qs) CUR.more.qs=setFor('topic',id,CUR.more.seed); const qs=CUR.more.qs;
+  return `<div class="rkp-mh"><button type="button" class="rkp-print" data-rk3print="cur"><span aria-hidden="true">${PRINT_IC}</span>Распечатать задачи</button><button type="button" class="rkp-ansb" data-mnew>Другие задачи</button></div>
+   <div class="rkp-more-l">${qs.map((q,i)=>`<article class="rkp-mt-c">
+     <div class="rkp-mt-h"><span>Задача ${q.num}</span><button type="button" class="rkp-ansb" data-mans="${i}" aria-pressed="false">Показать ответ</button></div>
+     <p class="rkp-mt-q">${q.cond}</p>
+     <div class="sheet rkp-fig rk3-fig" data-mfig="${i}">${figHTML(q,'given')}</div>
+     <p class="rk3-ans" data-mtxt="${i}" hidden><b>Ответ.</b> ${q.answer}</p>
+     ${coordsHTML(q)}
+    </article>`).join('')}</div>`; }
+function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return ''; }
+  const idx=TOPICS.indexOf(T), nxt=TOPICS[idx+1], prv=TOPICS[idx-1];
+  if(!CUR||CUR.id!==id){ const st0=tState(getS(),id); CUR={id,stg:Math.max(0,STG.findIndex(x=>!stgDone(st0,x[0]))),k:0}; }
+  if(!CUR.sq){ CUR.sq=make(id,CUR.seed||(CUR.seed=newSeed()),false); CUR.k=0; }
+  const pane=k=>{
+    if(k==='how') return `<p class="rkp-idea">${T.idea}</p>
+      <div class="rkp-asks"><span>Что встречается</span><ul>${T.asks.map(a=>`<li>${a}</li>`).join('')}</ul></div>
+      <ol class="rkp-alg">${T.alg.map(x=>`<li>${x}</li>`).join('')}</ol>
+      <details class="rkp-traps"><summary>Где ошибаются · ${T.traps.length}</summary><ul>${T.traps.map(x=>`<li>${x}</li>`).join('')}</ul></details>
+      <div class="rkp-chk rk3-chk" id="rk3Chk"><p><b>Проверь себя.</b> ${T.chk.q}</p><div class="rkp-os">${(CUR.ord||(CUR.ord=shuf(T.chk.o.map((_,i)=>i)))).map(i=>`<button type="button" class="rkp-o${CUR.ch!=null?(i===T.chk.c?' ok':i===CUR.ch?' no':''):''}" data-chk="${i}"${CUR.ch!=null?' disabled':''}>${T.chk.o[i]}</button>`).join('')}</div>${CUR.ch!=null?`<p class="rkp-e ${CUR.ch===T.chk.c?'ok':'no'}"><b>${CUR.ch===T.chk.c?'Верно.':'Нет.'}</b> ${T.chk.e}</p>`:''}</div>`;
+    if(k==='sol') return CUR.sq?solHTML(id):'<p>Не удалось составить задачу — нажми «Другая задача».</p>';
+    return `${moreHTML(id)}
+      <p class="rkp-ex"><span>В тетради с решением:</span>${T.wb.map(e=>`<a href="#/ng/tasks/${e[0]}">${e[1]}</a>`).join('')}${T.d3?`<a href="#/ng/surf/x/${T.d3[0]}">${T.d3[1]}</a>`:''}</p>
+      ${window.PROMO&&PROMO.askHTML?PROMO.askHTML('rk3-'+id,'Остался вопрос?','Отвечу лично, прямо здесь. Можно с фото чертежа.'):''}`; };
+  const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st), i=CUR.stg, key=STG[i][0], last=i===STG.length-1;
+    const nextBtn=!last?`<button type="button" class="btn pri lg rkp-fw" data-go="${i+1}"><small>Дальше</small>${STG[i+1][1]} →</button>`
+      :`<button type="button" class="btn pri lg rkp-fw" data-fin>${nxt?`<small>Тема понятна</small>Тема ${idx+2}: ${nxt.t.toLowerCase()} →`:'<small>Все темы пройдены</small>Пробный РК3 →'}</button>`;
+    v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Тема '+(idx+1)]],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
+     <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':idx+1}</span><div><h1>${T.t}</h1><p>${GR.find(g=>g.id===T.g).t.split(' — ')[0]} · ${T.sub}${ok?' · '+OK:''}</p></div></div>
+     <nav class="rkp-stp" id="rkpStp" role="tablist" aria-label="Шаги темы">${STG.map((x,j)=>{ const d=stgDone(st,x[0]);
+       return `<button type="button" role="tab" aria-selected="${j===i}" class="${j===i?'on':''}${d?' d':''}" data-go="${j}"><span>${d&&j!==i?'✓':j+1}</span><b>${x[1]}</b></button>`; }).join('')}</nav>
+     <section class="rkp-pane rkp-p-${key}" role="tabpanel" aria-label="${STG[i][1]}">${pane(key)}</section>
+     <div class="rkp-fwd">${i?`<button type="button" class="btn ghost" data-go="${i-1}">← ${STG[i-1][1]}</button>`:'<span></span>'}${nextBtn}</div>
+     <nav class="rkp-nav">${prv?`<a href="${HR('ng','rk3','p',prv.id)}">← ${prv.t}</a>`:`<a href="${HR('ng','rk3')}">← План РК3</a>`}${nxt?`<a href="${HR('ng','rk3','p',nxt.id)}">${nxt.t} →</a>`:`<a href="${HR('ng','rk3','x')}">Пробный РК3 →</a>`}</nav>`});
+    bind(); };
+  const mark=f=>{ const s=getS(), st=tState(s,id), k0=tDone(st); if(st[f]) return; st[f]=1; setS(s);
+    if(!k0&&tDone(st)){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} try{ toast('Тема пройдена · +'+PER+' %'); }catch(_){} } };
+  const go=j=>{ const from=STG[CUR.stg][0]; if(j>CUR.stg&&from==='how') mark('h'); CUR.stg=j; draw(); const n=$('rkpStp'); if(n&&n.getBoundingClientRect().top<0) n.scrollIntoView({block:'start'}); };
+  const bind=()=>{
+    v.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.go)));
+    const fin=v.querySelector('[data-fin]'); if(fin) fin.addEventListener('click',()=>{ mark('d'); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
+    v.querySelectorAll('[data-chk]').forEach(b=>b.addEventListener('click',()=>{ CUR.ch=+b.dataset.chk; if(CUR.ch===T.chk.c) mark('h'); keep(draw,'#rk3Chk'); }));
+    v.querySelectorAll('[data-sstep]').forEach(b=>b.addEventListener('click',()=>{ CUR.k=clamp(CUR.k+(+b.dataset.sstep),0,CUR.sq.steps.length-1); if(CUR.k===CUR.sq.steps.length-1) mark('sol'); keep(draw,'#rk3Sol'); }));
+    const sn=v.querySelector('[data-snew]'); if(sn) sn.addEventListener('click',()=>{ CUR.seed=newSeed(); CUR.sq=make(id,CUR.seed,false); CUR.k=0; keep(draw,'#rk3Sol'); });
+    const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg) fg.addEventListener('click',()=>{ if(CUR.k<CUR.sq.steps.length-1){ CUR.k++; if(CUR.k===CUR.sq.steps.length-1) mark('sol'); keep(draw,'#rk3Sol'); } });
+    const mn=v.querySelector('[data-mnew]'); if(mn) mn.addEventListener('click',()=>{ CUR.more={seed:newSeed()}; draw(); });
+    v.querySelectorAll('[data-mans]').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
+      v.querySelector('[data-mfig="'+i+'"]').innerHTML=figHTML(q,on?'sol':'given'); v.querySelector('[data-mtxt="'+i+'"]').hidden=!on; b.setAttribute('aria-pressed',on); b.textContent=on?'Скрыть ответ':'Показать ответ'; })); };
+  draw(); return T.t+' · РК3 за 10 шагов'; }
+const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function keep(draw,sel){ const el=document.querySelector(sel), y0=el?el.getBoundingClientRect().top:null; draw(); const e2=document.querySelector(sel); if(e2&&y0!=null) window.scrollBy(0,e2.getBoundingClientRect().top-y0); }
+
+/* ── пробный РК3: А — фигура на прямой, Б — касательная плоскость, В — пересечение ── */
+const POOL={A:['fig','fig','perp'],B:['tsph','tcone','ttor','ttor'],V:['lsurf','proj','pl','csph','esph']};
+function ticket(seed){ const g=mk(seed), out=[];
+  [['А','A'],['Б','B'],['В','V']].forEach(([l,k],i)=>{ const ty=g.pk(POOL[k]); let q=null; for(let j=0;j<6&&!q;j++) q=make(ty,seed*7+i*131+j*17,g.r()<.5); if(q){ q.L=l; out.push(q); } });
+  return out; }
+let EX=null;
+function examView(v){
+  const draw=()=>{ const s=getS(), last=s.x.h.slice(-5).reverse();
+    if(!EX){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
+      <div class="rkp-th"><span class="rkp-dot big boss">⚑</span><div><h1>Пробный РК3</h1><p>три задачи — А, Б, В · +10 %</p></div></div>
+      <ol class="rkp-xsteps"><li><b>Возьми билет</b><span>А — фигура на прямой, Б — касательная плоскость, В — пересечение</span></li><li><b>Реши на бумаге</b><span>можно распечатать листы; секундомер идёт</span></li><li><b>Открой ответы</b><span>решение красным поверх «дано» — отметь, что сошлось</span></li></ol>
+      <button type="button" class="btn pri lg rkp-fw" data-go>Взять билет →</button>
+      ${last.length?`<section><h2 class="sp-h2">Прошлые попытки</h2><ul class="rkp-hist">${last.map(z=>`<li><b>${z.s} из 3</b><span>${new Date(z.d*864e5).toISOString().slice(8,10)}.${new Date(z.d*864e5).toISOString().slice(5,7)}${z.sec?' · '+Math.round(z.sec/60)+' мин':''}</span></li>`).join('')}</ul></section>`:''}`});
+      v.querySelector('[data-go]').addEventListener('click',()=>{ const seed=newSeed(); EX={seed,t0:Date.now(),qs:ticket(seed)}; draw(); window.scrollTo({top:0,behavior:'instant'}); });
+      return; }
+    const open=!!EX.t1, marked=EX.qs.every(q=>q.res&&q.res.self!=null), sc=EX.qs.filter(q=>q.res&&q.res.self).length;
+    v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
+     <div class="rkp-xh"><div><h1>Билет № ${EX.seed}</h1><p>${open?(marked?'Итог':'Сверь ответы и отметь каждую задачу'):'Реши на бумаге, потом открой ответы'}</p></div><div class="rkp-clock" id="rkpClk" aria-live="off">00:00</div></div>
+     ${open?'':`<p class="rk3-xp"><button type="button" class="rkp-print" data-rk3print="exam"><span aria-hidden="true">${PRINT_IC}</span>Распечатать билет</button></p>`}
+     ${marked?`<div class="rkp-xres ${sc===3?'ok':sc?'mid':'no'}"><b>${sc} из 3</b><p>${sc===3?'Всё сошлось.':sc?'Повтори темы задач, где не сошлось.':'Повтори темы этих задач и возьми новый билет.'}</p></div>`:''}
+     ${EX.qs.map(q=>`<section class="rkp-xq" data-q="${q.L}"><div class="rkp-task${q.res&&q.res.self!=null?(q.res.self?' ok':' no'):''}">
+       <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span><p>${q.cond}</p></div>
+       <div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>${coordsHTML(q)}
+       ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>
+         ${q.res.self==null?`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`:`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}</p>`}</div>`:''}
+       </div>${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори тему:</span><a href="${HR('ng','rk3','p',q.type)}">${TOP(q.type).t}</a></p>`:''}</section>`).join('')}
+     <div class="rkp-acts">${open?`<button type="button" class="btn${marked?' pri':''} lg" data-again>Новый билет</button><a class="btn" href="${HR('ng','rk3')}">План РК3</a>`:`<button type="button" class="btn pri lg rkp-fw" data-open>Открыть ответы</button>`}</div>`});
+    const clk=$('rkpClk'), tick=()=>{ const sec=Math.round(((EX.t1||Date.now())-EX.t0)/1000); if(clk) clk.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); };
+    tick(); if(!open){ const tm=setInterval(()=>{ if(!clk.isConnected||!EX||EX.t1){ clearInterval(tm); return; } tick(); },1000); }
+    const ob=v.querySelector('[data-open]'); if(ob) ob.addEventListener('click',()=>{ EX.t1=Date.now(); EX.qs.forEach(q=>{ q.res={self:null}; }); draw(); });
+    v.querySelectorAll('[data-self]').forEach(b=>b.addEventListener('click',()=>{ const q=EX.qs.find(z=>z.L===b.closest('[data-q]').dataset.q); q.res.self=b.dataset.self==='1';
+      if(EX.qs.every(z=>z.res.self!=null)){ const s=getS(), n=EX.qs.filter(z=>z.res.self).length; s.x.best=Math.max(s.x.best||0,n); s.x.h.push({d:day(),s:n,sec:Math.round((EX.t1-EX.t0)/1000)}); s.x.h=s.x.h.slice(-12); setS(s);
+        try{ FX.buzz(n===3?'success':'tick'); if(n===3&&FX.confetti) FX.confetti(); }catch(_){} draw(); window.scrollTo({top:0,behavior:'instant'}); }
+      else keep(draw,'[data-q="'+q.L+'"]'); }));
+    const ag=v.querySelector('[data-again]'); if(ag) ag.addEventListener('click',()=>{ EX=null; draw(); window.scrollTo({top:0,behavior:'instant'}); }); };
+  draw(); return 'Пробный РК3 · РК3 за 10 шагов'; }
+
+function view(v,r){ const it=r.item;
+  if(it==='p') return topicView(v,r.sub);
+  if(it==='x') return examView(v);
+  if(it){ redir(HR('ng','rk3')); return ''; }
+  return hubView(v); }
+/* текущий РК: после недели РК2 «РК» в меню ведёт на РК3 */
+function curHref(){ try{ return RKS.current().n===3?HR('ng','rk3'):HR('ng','rk2'); }catch(e){ return HR('ng','rk2'); } }
+function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':'10 тем · пробный РК3'; }catch(e){ return ''; } }
+return {TOPICS,GR,GEN,SF,make,ticket,trace,roots,grad,param,progress,plan,setFor,prnItem,figHTML,view,hubView,topicView,examView,curHref,mini,_:{getS,setS,KEY,tDone,PER}};
 })();
 
 /* ═════════ «Сдашь РК2?» — пробный билет-игра по начерту и инже (#/rk) ═════════
@@ -29447,14 +30243,14 @@ const SUBJ={
 const NAVS=[
   {id:'nb',name:'Тетрадь',short:'Тетрадь',h:'#/ng/tasks'},
   {id:'hw',name:'ДЗ',short:'ДЗ',h:'#/dz'},
-  {id:'rk',name:'РК',short:'РК',h:'#/ng/rk2'},
+  {id:'rk',name:'РК',short:'РК',get h(){ return window.RK3P&&RK3P.curHref?RK3P.curHref():'#/ng/rk2'; }},
   {id:'ask',name:'Помощник',short:'Помощник',h:'#/'},
   {id:'ep',name:'3D-модель',short:'3D',h:'#/epure',hide:true},
   {id:'ig',name:'Инж. графика',short:'ИГ',h:'#/ig',soon:true}];
 const NAV_IG=[{id:'ilr',ic:'lr',name:'Учиться',short:'Учиться',h:'#/ig/learn'},{id:'ihw',ic:'hw',name:'ДЗ',short:'ДЗ',h:'#/dz'},{id:'iwb',ic:'nb',name:'Тетрадь',short:'Тетрадь',h:'#/ig/wb'},{id:'iask',ic:'ask',name:'Помощник',short:'Помощник',h:'#/'}];
 const subjOf=r=>r&&r.s==='dz'?(r.tab?(/^ig/.test(r.tab)&&IGON()?'ig':'ng'):(NAVSUBJ||'ng')):(r&&(r.s==='ig'||r.s==='part'))&&IGON()?'ig':'ng'; let NAVSUBJ=null;
 function navKey(r){ if(r.s==='ig'||r.s==='part'){ if(!IGON()) return 'ig'; return {learn:'ilr',points:'ilr',nk:'ilr',hw2:'ihw',dz:'ihw',wb:'iwb',theory:'ith'}[r.tab]||(r.s==='part'?'ihw':'ihome'); }
-  if(r.s==='ng') return r.tab?{tasks:'nb',check:'rk',rk2:'rk',hw:'hw',var:'hw',dz:'hw',path:'th',cheat:'th',learn:'th',day:'th'}[r.tab]||'nb':'nghome';
+  if(r.s==='ng') return r.tab?{tasks:'nb',check:'rk',rk2:'rk',rk3:'rk',hw:'hw',var:'hw',dz:'hw',path:'th',cheat:'th',learn:'th',day:'th'}[r.tab]||'nb':'nghome';
   if(r.s==='dz') return subjOf(r)==='ig'?'ihw':'hw';
   if(!r.s||r.s==='home') return 'home';
   return {epure:'ep',ig:'ig',part:'ig',rk:'rk'}[r.s]||''; }
@@ -29479,7 +30275,7 @@ function buildNav(sj){
     $('navBot').innerHTML=one('nb')+one('hw')+homeB('#/','home')+one('rk')+one('ask');
   }
   /* предмет: Начерт и инженерная графика — два отдельных раздела; переключатель виден, пока ИГ открыта */
-  const bar=$('subjBar'); if(bar){ if(IGON()){ bar.hidden=false;
+  const bar=$('subjBar'); if(bar){ if(IGON()&&false){ bar.hidden=false;   /* копия: переключателя предметов в шапке нет */
     bar.innerHTML=`<a href="#/ng" role="tab" data-sj="ng" class="${sj==='ng'?'on':''}" aria-selected="${sj==='ng'}" title="Начертательная геометрия">Начерт</a><a href="#/ig" role="tab" data-sj="ig" class="${sj==='ig'?'on':''}" aria-selected="${sj==='ig'}" title="Инженерная графика">Инж. графика</a>`; } else { bar.hidden=true; bar.innerHTML=''; } }
 }
 
@@ -30715,7 +31511,7 @@ function viewHome(v){
     <div class="hab-a"><button type="button" class="v8-share ownc-s" data-sharesite><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Поделиться</button><a href="#/about">О проекте →</a></div>
    </section>
    <section class="hd2" aria-label="Разделы">
-    ${bentoHTML('Начерт',[[H('ng','tasks'),'Тетрадь','navy','l'],['#/dz/ng','ДЗ','royal','m'],[H('ng','rk2'),'РК','light','m']]).replace('hbn-col','hd2-col').replace('hbn-h','hd2-h')}
+    ${bentoHTML('Начерт',[[H('ng','tasks'),'Тетрадь','navy','l'],['#/dz/ng','ДЗ','royal','m'],[window.RK3P?RK3P.curHref():H('ng','rk2'),'РК','light','m']]).replace('hbn-col','hd2-col').replace('hbn-h','hd2-h')}
     ${bentoHTML('Инж. графика',[['#/dz/ig','ДЗ','navy','l'],[H('ig','wb'),'Тетрадь','sky','m'],[H('ig','learn'),'Учиться','light','m']]).replace('hbn-col','hd2-col').replace('hbn-h','hd2-h')}
    </section>
   </div>`;
@@ -30748,9 +31544,10 @@ function viewNG(v,r){
   if(r.tab==='dz') return dzOld('ng',r);
   if(r.tab==='day') return viewDay(v,r);
   if(r.tab==='rk2') return RK2.view(v,r);
+  if(r.tab==='rk3') return RK3P.view(v,r);
   if(r.tab==='surf') return r.item==='x'&&window.SURFX?SURFX.view(v,r.sub):SURFLAB.view(v,r.item);
   if(r.tab==='rot') return ROT.view(v,r.item);
-  if(!r.tab) return subjHome(v,'ng');
+  if(!r.tab){ setTimeout(()=>redir('#/'),0); return 'Начерт'; }   /* копия: экрана предмета нет — разделы в нижнем меню; subjHome оставлен в коде */
   const tab=['path','tasks','hw','check','cheat','learn','var'].includes(r.tab)?r.tab:null;
   if(!tab) return viewNG(v,{s:'ng',tab:'tasks'});
   if(tab==='learn') return LEARN.view(v,r.item,r.sub);
@@ -30967,7 +31764,7 @@ function subjHome(v,c){
   const svg=ic=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[ic]}</svg>`;
   const nT=(window.WB3&&WB3.tasks?WB3.tasks.length:89), nW=(window.IG_WB||[]).length;
   const R=c==='ng'?[['#/prep','lr','Подготовка к ДЗ и РК','курс по этапам: подзадачи перед решением'],[H('ng','tasks'),'nb','Рабочая тетрадь','все '+nT+' задач — разбор каждой по шагам'],[H('ng','rk2'),'rk','Подготовка к РК','план по шагам, билеты, пробный РК'],[H('epure'),'ep','3D-модель и эпюр','двигай точку — эпюр строится сам']]
-    :[['#/prep','lr','Подготовка к ДЗ и РК','курс по этапам: подзадачи перед решением'],[H('ig','rk3'),'rk','РК3 за 7 навыков','билет — это тело, отверстие и окно: 7 приёмов, примеры, пробный билет'],[H('ig','learn'),'lr','Учиться с нуля','виды, разрезы, сечения — один вариант по шагам'],[H('ig','points'),'tr','Защита точек','как найти две недостающие проекции точки'],[H('ig','wb'),'nb','Рабочая тетрадь',(nW?nW+' заданий: ':'')+'тела с отверстиями']];
+    :[['#/prep','lr','Подготовка к ДЗ и РК','курс по этапам: подзадачи перед решением'],[H('ig','rk3'),'rk','РК3 за 8 навыков','тело, отверстие, окно, полость: 8 приёмов, все варианты деталей с решением, пробный билет'],[H('ig','learn'),'lr','Учиться с нуля','виды, разрезы, сечения — один вариант по шагам'],[H('ig','points'),'tr','Защита точек','как найти две недостающие проекции точки'],[H('ig','wb'),'nb','Рабочая тетрадь',(nW?nW+' заданий: ':'')+'тела с отверстиями']];
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'dzx sjh',body:`
    <div class="intro"><h1>${dzCourse(c)}</h1></div>
    ${dzWidget(c)}
@@ -32692,7 +33489,7 @@ function sheetSVG(model,title,sub,task,mode){
 }
 /* ── страницы ── */
 function crumbs(list){ return list; }
-function home(v){ return subjHome(v,'ig'); }   /* главная ИГ: виджет ДЗ и разделы — как у начерта (subjHome) */
+function home(v){ setTimeout(()=>redir('#/'),0); return SUBJ.ig.name; }   /* копия: экрана предмета нет (subjHome оставлен в коде) */   /* главная ИГ: виджет ДЗ и разделы — как у начерта (subjHome) */
 /* штриховка сечения (ГОСТ 2.306, п. 5): 45° к рамке; если так штрихи почти совпадают с осью сечения (она параллельна следу) — 30° или 60° */
 function hatchDeg(th){ const a=((th*180/Math.PI)%180+180)%180, near=v=>Math.min(Math.abs(a-v),180-Math.abs(a-v)); if(near(45)>=10) return 45; return near(60)>=near(30)?60:30; }
 const secRot=model=>{ const [[x1,z1],[x2,z2]]=model.sec.p; return 90-hatchDeg(Math.atan2(z2-z1,x2-x1)); };
