@@ -74,7 +74,7 @@ async function run() {
           form: !!document.querySelector('[data-z="form"]'), ask: !!document.querySelector('.pl-ask'), txt: !!document.querySelector('.pl-card .pl-text, .pl-card .pl-why'), deck: window.dzDeckCard ? window.dzDeckCard(DZR.get('ng5')) : '' }));
         if (r.pills || r.strip || r.modes || r.form) B(dev.name + ': разбор варианта — лишнее над чертежом', JSON.stringify(r).slice(0, 200));
         if (!r.ask || r.txt) B(dev.name + ': под шагом — подпись и «Объясни», без пояснения', JSON.stringify(r).slice(0, 120));
-        if (!/class="go" href="#\/ng5"/.test(r.deck) || !/href="#\/ng5\/12"/.test(r.deck) || !/class="ddp"/.test(r.deck)) B(dev.name + ': колода «ДЗ» — путь и решение', r.deck.slice(0, 200)); }
+        if (!/class="go" href="#\/ng5"/.test(r.deck) || !/href="#\/ng5\/12"/.test(r.deck) || !/class="ddl"/.test(r.deck)) B(dev.name + ": колода «ДЗ» — линия подготовки и решение", r.deck.slice(0, 200)); }
       /* Мармелад у чертежа (new/luka.js, бывший Лука): на ДЗ №4–5 и задачах тетради с 68-й; облачко с вопросами по шагу; разборщик своего вопроса */
       await check('#/ng4/13', '.lk-b', 'Лука на ДЗ №4');
       if (await page.locator('.lk-w').count()) B(dev.name + ': Мармелад у чертежа сам не открывается', 'облачко без запроса');
