@@ -3474,6 +3474,9 @@ header,:root[data-theme=dark] header{background:color-mix(in srgb,var(--paper) 8
 /* плеер задачи */
 .pl.is-last .pl-main{background:var(--green)!important;background-image:none!important}
 .pl-share,.pl-win{background:var(--surf)!important;border:1px solid var(--line2)!important;color:var(--ink)!important}
+.pl-donebtns .pl-share{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px!important;font-weight:800;color:#fff!important;border:0!important;background:linear-gradient(120deg,#3d6bff,#7a5cff 55%,#e0559c)!important;box-shadow:0 14px 30px -14px #7a5cff,inset 0 1px 0 rgba(255,255,255,.3)!important}
+.pl-donebtns .pl-share:active{transform:scale(.97)}
+.pl.done .pl-meter{visibility:hidden}
 .pl-num{background:var(--navy)!important;color:#fff!important;border:0}
 .pl-part.on{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
 .pl-segs i.d{background:var(--acc)!important}
@@ -6556,11 +6559,11 @@ function mount(root,t,opt){
     try{ if(window.FX) FX.buzz('success'); }catch(e){} setTimeout(()=>{ const b=root.querySelector('.pl-nextt'); if(b){ b.disabled=false; b.classList.remove('wait'); } },900);
     const tl=(/^\d/.test(String(t.n))?'Задача №':'')+t.n;
     return `<div class="pl-donev"><div class="pl-cat">${typeof CAT==='function'?CAT('happy'):''}<span class="pl-ok" aria-hidden="true">✓</span></div><div class="pl-dk">Конец разбора</div><h2>${escH(tl)} разобрана</h2><div class="pl-win" hidden></div>
-      <div class="pl-ans"><div class="pl-kicker">Ответ</div>${p.ans||''}</div>${opt.rep?repHTML():''}
+      ${opt.rep?repHTML():''}
       <div class="pl-donebtns">
         ${opt.afterText&&opt.onDone?`<button class="btn pri pl-nextt wait" disabled>${opt.afterText.replace(/^Дальше:\s*/,'Следующая: ')} →</button>`:''}
+        <button class="btn pl-share" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3"/><path d="m8 7 4-4 4 4"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>Скинуть другу</button>
         <button class="btn pl-redo">↺ Повторить с начала</button>
-        <button class="btn pl-share" type="button">↗ Скинуть другу</button>
         <a class="btn" href="${opt.backHref||'#/ng/tasks'}">≡ ${opt.backLabel||'К списку задач'}</a>
       </div>
       ${rel.length?`<div class="pl-rel"><b>Похожее</b>${rel.map(r=>`<a href="${r.href}">${r.label}</a>`).join('')}</div>`:''}</div>`;
@@ -6570,10 +6573,10 @@ function mount(root,t,opt){
   function repHTML(){
     if(!opt.rep) return '';
     if(S.mode==='try'&&S.rated==null){ const nh=Object.keys(S.hint).length;
-      return `<div class="pl-rep ask"><b>Как получилось?</b><span>Честно: от ответа зависит, когда задача вернётся на повтор.${nh?' Подсказок взято: '+nh+'.':''}</span>
+      return `<div class="pl-rep ask"><b>Как получилось?</b>${nh?'<span>Подсказок взято: '+nh+'.</span>':''}
         <div class="pl-rates">${[[2,'Решил сам'],[1,'С подсказкой'],[0,'Не смог']].map(([v,l])=>`<button type="button" class="pl-rate v${v}" data-v="${v}">${l}</button>`).join('')}</div></div>`; }
     let info=''; try{ info=opt.rep.info(); }catch(e){}
-    return info?`<div class="pl-rep"><span class="pl-rep-i" aria-hidden="true">↻</span><span>${info}</span></div>`:'';
+    return '';   /* «задача вернётся…» на экране конца не показываем: тренировка сама её предложит */
   }
   let lastK=-1;
   function glowNew(){
