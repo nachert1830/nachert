@@ -39,14 +39,14 @@ async function run() {
       /* страница задания (new/method.js): путь навыков узлами и решение своего варианта в конце пути; текста методички нет —
          объяснения у Мармелада по запросу (new/guide.js) */
       await page.evaluate(() => { localStorage.removeItem('nch_mk'); dzSetVar(13); });
-      await check('#/ng4', '.dzp-trail', 'страница ДЗ №4: путь');
-      { const r = await page.evaluate(() => ({ nodes: document.querySelectorAll('.dzp-nodes > li:not(.fin)').length, want: PREP.PLANS.ng4.skills.length,
-          sol: (document.querySelector('.dzp-nodes li.fin a.dzp-sol') || { getAttribute: () => '' }).getAttribute('href'),
+      await check('#/ng4', '.dzp-prep', 'страница ДЗ №4: подготовка');   /* 30.11: игровой путь убран — подготовка открывается картхолдером (new/prepcards.js) */
+      { const r = await page.evaluate(() => ({ nodes: (window.PREPCARDS && PREPCARDS.open('ng4') && document.querySelectorAll('.pc-card').length) || 0, want: PREP.PLANS.ng4.skills.length, _c: window.PREPCARDS && PREPCARDS.close(true),
+          sol: (document.querySelector('a.dzp-sol') || { getAttribute: () => '' }).getAttribute('href'),
           old: document.querySelectorAll('.mk-ch, .mk-doors, .mk-algo, .mk-def').length,
           words: document.querySelector('.dzp').innerText.split(/\s+/).filter(Boolean).length,
           bubble: !!document.querySelector('.mmg-w, .lk-w') }));
-        if (r.nodes !== r.want) B(dev.name + ': путь — узел на каждый навык', r.nodes + ' из ' + r.want);
-        if (r.sol !== '#/ng4/13') B(dev.name + ': решение в конце пути — свой вариант', r.sol);
+        if (r.nodes !== r.want) B(dev.name + ': подготовка — карточка на каждый навык', r.nodes + ' из ' + r.want);
+        if (r.sol !== '#/ng4/13') B(dev.name + ': решение — свой вариант', r.sol);
         if (r.old) B(dev.name + ': на странице задания нет глав методички', r.old);
         if (r.words > 120) B(dev.name + ': страница задания — без длинного текста', r.words + ' слов');
         if (r.bubble) B(dev.name + ': Мармелад сам не открывается', 'облачко открыто без запроса'); }
@@ -62,7 +62,7 @@ async function run() {
       await page.goto(base + '/new/#/ng4/how', { waitUntil: 'load' }); await page.waitForTimeout(1500);
       { const t = await page.evaluate(() => (document.querySelector('.mmg-w .lk-say') || {}).textContent || ''); if (!/Порядок решения/.test(t)) B(dev.name + ': #/ng4/how открыл «Порядок решения»', t.slice(0, 80)); }
       /* без варианта: кнопка решения просит выбрать номер; номер запоминается */
-      await page.evaluate(() => dzSetVar(0)); await check('#/ng5', '.dzp-trail', 'страница ДЗ №5 без варианта');
+      await page.evaluate(() => dzSetVar(0)); await check('#/ng5', '.dzp-prep', 'страница ДЗ №5 без варианта');
       await page.evaluate(() => { document.querySelector('.dzp-sol[data-mkpick]').click(); document.querySelector('.mk-pickbox [data-mkv="12"]').click(); });
       await page.waitForTimeout(400);
       { const r = await page.evaluate(() => ({ v: dzVar(), h: (document.querySelector('a.dzp-sol') || { getAttribute: () => '' }).getAttribute('href') }));
@@ -103,7 +103,7 @@ async function run() {
       if (await page.locator('.igx-tabs [data-t="sheet"] >> visible=true').count()) B(dev.name + ': ИГ с Лукой — без вкладки «Лист»', 'видна');
       await check('#/ng/tasks/12', '.pl-paper', 'задача 12 тетради');
       if (await page.locator('.lk-b').count()) B(dev.name + ': Лука — только с 68-й задачи', 'есть на 12-й');
-      await check('#/ig4', '.dzp-trail', 'страница ИГ ДЗ №4');
+      await check('#/ig4', '.dzp-prep', 'страница ИГ ДЗ №4');
       await check('#/ig2', '.dzp-sol', 'страница ИГ ДЗ №2');
       /* дизайн 2: главная — новости (две плашки), агент-желе со строкой вопроса, «о сайте», разделы без теории; подвал — логотип */
       await check('', '.hn-c', 'главная — новости');
