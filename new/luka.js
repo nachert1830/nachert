@@ -32,7 +32,7 @@ const JS=new Set();
 function mood(el,m,ms){const j=el&&el.__j;if(!j)return;if(m==='talk'){j.talk(ms?ms/1000:0.9);return;}j.mood(m,ms||(m==='think'?0:1400));try{window.STUDENT&&m!=='think'&&STUDENT.mood(m);}catch(e){}}
 const SX=(k,o)=>{try{window.STUDENT&&STUDENT.log(k,o);}catch(e){}};
 /* режим: «Наставник» (coach, лесенка) по умолчанию; «Разбор» (explain) — всё сразу. Выбор помнится (localStorage mm_mode) */
-const MODE=()=>LS.get('mm_mode','explain')==='coach'?'coach':'explain';   /* 30.11: по умолчанию «Разбор» — отвечаю сразу, когда спросили */
+const MODE=()=>'explain';   /* 30.11 (вечер): один режим — без выбора «Наставник / Разбор» */   /* 30.11: по умолчанию «Разбор» — отвечаю сразу, когда спросили */
 const LADDER=['hint','why','what','nums'];
 
 /* ── место: подпись для людей (память «где застрял») ── */
@@ -146,7 +146,7 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
   const coach=MODE()==='coach', has=id=>R.some(r=>r.id===id), lock=id=>{const i=LADDER.indexOf(id);if(!coach||i<1)return false;for(let j=i-1;j>=0;j--)if(has(LADDER[j]))return !used.has(LADDER[j]);return false;};
   const left=R.filter(r=>!used.has(r.id)&&!lock(r.id)&&(r.id.indexOf('lib:')!==0||r.btn)), show=OPEN.more?left:left.slice(0,3);
   const md=MODE();
-  el.innerHTML=`<div class="lk-h"><b>Мармелад</b><span>ИИ-агент</span><span class="lk-mode" role="group" aria-label="Режим"><button type="button" data-mode="coach" aria-pressed="${md==='coach'}" title="Лесенка подсказок: сначала намёк">Наставник</button><button type="button" data-mode="explain" aria-pressed="${md==='explain'}" title="Всё сразу — для тех, кто уже решил">Разбор</button></span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
+  el.innerHTML=`<div class="lk-h"><b>Мармелад</b><span>ИИ-агент</span><span class="lk-on">онлайн</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
    <div class="lk-say${o.typing?' typing':''}">${o.typing?'<i></i><i></i><i></i>':html}</div>
    ${o.typing?'':srcHTML(o.sources)}${!o.typing&&OPEN.lastVet&&o.sources&&o.sources.length?'<button type="button" class="lk-how" data-how="1">Как сверено?</button>':''}
    ${o.attempt?`<div class="lk-q"><button type="button" data-att="say">Скажу, с чего начну</button><button type="button" data-att="paper">Начертил на листе</button><button type="button" data-att="skip">Сразу смотреть</button></div>`:''}

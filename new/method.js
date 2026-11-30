@@ -89,10 +89,10 @@ function view(v,d,focus){
         <button type="button" class="dzp-var${n?'':' no'}" data-mkpick aria-label="Сменить вариант">вар. <b>${n||'?'}</b> ▾</button></div>
     </div>
     <div class="mk-pickbox" hidden>${numsHTML(d)}</div>
-    ${pa?`<section class="dzp-sec" aria-label="Путь">
-      <div class="dzp-h"><b>Путь</b><span class="dzp-pg"><i style="width:${Math.round(pa.done/pa.n*100)}%"></i></span><small>${pa.done}/${pa.n}</small><a class="dzp-map" href="#/prep/${d.id}" aria-label="Карта подготовки">${MAP}</a></div>
-      ${trail(d,pa,sol)}</section>`
-    :`<section class="dzp-sec dzp-only">${sol}</section>`}
+    ${pa?`<section class="dzp-sec dzp-only" aria-label="Подготовка и решение">
+      <button type="button" class="dzp-prep" data-prepk="${d.id}"><span class="ddl-t"><i style="width:${Math.max(8,Math.round(pa.done/pa.n*100))}%"></i><em>${pa.done} из ${pa.n}</em></span><b>${pa.done?(pa.done===pa.n?'Подготовка пройдена':'Продолжить подготовку'):'Пройти подготовку'}</b></button>
+      ${sol}</section>`
+    :`<section class="dzp-sec dzp-only">${sol}</section>`}   <!-- копия: игровой путь (trail) убран, подготовка — картхолдер (new/prepcards.js) -->
     ${chips.length?`<nav class="dzp-chips" aria-label="Решение">${chips.map(([t,h])=>`<a href="${h}">${t}</a>`).join('')}</nav>`:''}`});
   bind(v,c);
   /* рисунок задания — из колоды (dzdeck.js); на прямом заходе колода грузится позже */
@@ -146,8 +146,8 @@ window.dzDeckCard=function(d){ const n=dzMyN(d), has=n&&DZR.has(d.id,n), pa=path
   /* дизайн 30.11.2026: прогресс подготовки — линией загрузки; есть подготовка — «Пройти подготовку», нет — просто «Открыть» */
   if(!pa) return `<a class="go" href="${HDZ(d.id)}">Открыть</a>`+(has?`<a class="go2" href="${HDZ(d.id,n)}" data-mklsol="${d.id}">Решение · вариант ${n}</a>`:'');
   const pc=Math.round(pa.done/pa.n*100);
-  return `<a class="ddl" href="${HDZ(d.id)}" aria-label="Подготовка: ${pa.done} из ${pa.n}"><span class="ddl-t"><i style="width:${pc}%"></i></span><small>${pa.done}/${pa.n}</small></a>`+
-    `<a class="go" href="${HDZ(d.id)}">${pa.done?(pa.done===pa.n?'Подготовка пройдена':'Продолжить подготовку'):'Пройти подготовку'}</a>`+
+  return `<a class="ddl" href="${HDZ(d.id)}" data-prepk="${d.id}" aria-label="Подготовка: ${pa.done} из ${pa.n}"><span class="ddl-t"><i style="width:${Math.max(pc,8)}%"></i><em>${pa.done} из ${pa.n}</em></span></a>`+
+    `<a class="go" href="${HDZ(d.id)}" data-prepk="${d.id}">${pa.done?(pa.done===pa.n?'Подготовка пройдена':'Продолжить подготовку'):'Пройти подготовку'}</a>`+
     (has?`<a class="go2" href="${HDZ(d.id,n)}" data-mklsol="${d.id}">Решение · вариант ${n}</a>`:''); };
 window.dzDeckGo=function(d){ return window.dzDeckCard(d); };
 

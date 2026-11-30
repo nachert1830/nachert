@@ -257,10 +257,10 @@
   /* ── движок: палец ведёт колоду 1:1, отпустил — инерция и пружина к ближайшей карточке ── */
   var M={p:0,to:0,v:0,cur:0,bump:false,raf:0,drag:null,last:0};root.__m=M;   /* для проверок */
   /* защёлка под пальцем: возле каждой карточки колода «прилипает», между ними — перескакивает */
-  function magnet(r){return r-Math.sin(2*Math.PI*r)/(2*Math.PI)*.32;}
+  function magnet(r){return r-Math.sin(2*Math.PI*r)/(2*Math.PI)*.1;}   /* копия (30.11): защёлка слабее — палец ведёт колоду ровнее */
   function clampRubber(p){var max=L.length-1;if(p<0) return -(1-1/(-p*0.9+1))/0.9*0.6;if(p>max) return max+(1-1/((p-max)*0.9+1))/0.9*0.6;return p;}
   /* пружина как в iOS (response / dampingFraction): шаг на одну карточку ~0,36 с, бросок через пять — ~0,6 с; демпфирование почти критическое */
-  function tune(dist){var r=.34+.055*Math.min(Math.abs(dist),5),k=Math.pow(2*Math.PI/r,2);M.k=k;M.c=2*Math.sqrt(k)*.94;}
+  function tune(dist){var r=.42+.06*Math.min(Math.abs(dist),5),k=Math.pow(2*Math.PI/r,2);M.k=k;M.c=2*Math.sqrt(k)*1.0;}   /* мягче и без перелёта */
   function loop(t){M.raf=0;var dt=Math.min(32,t-(M.last||t))/1000;M.last=t;
     var k=M.k||230,c=M.c||27,steps=Math.max(1,Math.round(dt/0.004)),h=dt/steps;
     for(var s=0;s<steps;s++){var a=-k*(M.p-M.to)-c*M.v;M.v+=a*h;M.p+=M.v*h;}
@@ -296,7 +296,7 @@
     var vy=vel(d.hist,e&&e.timeStamp?performance.now():0);                         /* пикс/мс */
     var vp=-vy*1000/PX;                                                              /* карточек/с */
     /* проекция броска, как в iOS: куда доехала бы колода с этой скоростью при плавном торможении */
-    var from=M.p,target=Math.round(from+vp*.2),sg=vp>0?1:-1;
+    var from=M.p,target=Math.round(from+vp*.26),sg=vp>0?1:-1;
     /* лёгкий щелчок пальцем уже листает: хватает 1,1 карточки/с, даже если не дотянул до середины */
     if(Math.abs(vp)>1.1){if(sg>0&&target<=Math.floor(from+.05)) target=Math.floor(from+.05)+1; if(sg<0&&target>=Math.ceil(from-.05)) target=Math.ceil(from-.05)-1;}
     target=Math.max(Math.round(from)-6,Math.min(Math.round(from)+6,target));          /* за один бросок — не больше шести */

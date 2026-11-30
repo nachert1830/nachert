@@ -42,14 +42,16 @@ function mount(host,o){
       if(o.onFront) o.onFront(it,fi);
       if(drag||vel) try{window.FX&&FX.buzz&&FX.buzz('tick');}catch(e){}}
   }
-  function loop(){raf=0;var dt=1/60;
+  /* копия /new/ (30.11): время кадра настоящее — на медленном телефоне кольцо не «тормозит»; инерция длиннее, пружина без рывка */
+  var lastT=0;
+  function loop(ts){raf=0;var dt=lastT&&ts?Math.min(0.034,Math.max(0.004,(ts-lastT)/1000)):1/60;lastT=ts||0;
     if(!drag){
-      if(target!=null){var d=target-p;vel+=(d*120-vel*20)*dt;p+=vel*dt;if(Math.abs(d)<0.002&&Math.abs(vel)<0.01){p=target;vel=0;target=null;}}
-      else if(Math.abs(vel)>0.02){p+=vel*dt;vel*=0.94;if(Math.abs(vel)<0.9) target=Math.round(p);}
+      if(target!=null){var d=target-p;vel+=(d*85-vel*18.4)*dt;p+=vel*dt;if(Math.abs(d)<0.002&&Math.abs(vel)<0.01){p=target;vel=0;target=null;lastT=0;}}
+      else if(Math.abs(vel)>0.02){p+=vel*dt;vel*=Math.pow(0.965,dt*60);if(Math.abs(vel)<1.6) target=Math.round(p);}
       else if(Math.abs(p-Math.round(p))>0.001) target=Math.round(p);
     }
     render();
-    if(drag||target!=null||Math.abs(vel)>0.02) raf=requestAnimationFrame(loop);}
+    if(drag||target!=null||Math.abs(vel)>0.02) raf=requestAnimationFrame(loop); else lastT=0;}
   function kick(){if(!raf) raf=requestAnimationFrame(loop);}
   function go(i,instant){var t=Math.round(p)+((mod(i-Math.round(p),n)+n/2)%n-n/2);   /* короче по кругу */
     t=Math.round(t);if(instant||RM){p=t;vel=0;target=null;render();return;}target=t;kick();}
