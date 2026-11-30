@@ -1,0 +1,115 @@
+/* ═══════════ Дизайн /new/ — 30.11.2026 (стенд «Главный экран»: claude.ai/artifact/HdPAmPgvhG65ZQqGEGvCKz) ═══════════
+   Палитра — оттенки голубого; перелив синий → фиолетовый → розовый только там, что выделяем (строка поиска).
+   Тёмная тема — основная. Подключается последним: токены и главная поверх index.html, v2.css, night.css. */
+
+/* ── палитра ── */
+:root{
+  --paper:#F6F7FC; --surf:#FFFFFF; --surf2:#EEF1F8; --surf3:#E3E8F4;
+  --ink:#0E1330; --ink2:#343A58; --mut:#5E6687; --mut2:#8A90A8;
+  --line:#E5E8F1; --line2:#D3D8E6;
+  --acc:#2F6BFF; --acc-h:#4A7DFF; --acc-d:#1B3FD1; --blue:#1B3FD1; --blue-ink:#1B3FD1; --blue-s:#E3ECFF;
+  --strap:#1B3FD1; --strap2:#2F6BFF; --navy:#16307f; --navy2:#1B3FD1;
+  --sky:#3EC7FF; --deep:#1B3FD1; --ai:conic-gradient(from var(--ai-a,0deg),#3d6bff,#8a5cff,#ff6fb5,#18b6e8,#3d6bff);
+  --shadow:0 1px 2px rgba(14,19,48,.06),0 10px 24px -18px rgba(27,63,209,.35);
+  --shadow2:0 2px 4px rgba(14,19,48,.06),0 22px 44px -26px rgba(27,63,209,.4);
+}
+:root[data-theme="dark"]{
+  --paper:#0B0D17; --surf:#151827; --surf2:#1E2235; --surf3:#262B42;
+  --ink:#EEF0FA; --ink2:#C9CDE0; --mut:#9AA1C0; --mut2:#6B7290;
+  --line:#262A3D; --line2:#343954;
+  --acc:#3A6BFF; --acc-h:#5B8CFF; --acc-d:#1B3FD1; --blue:#8FB0FF; --blue-ink:#8FB0FF; --blue-s:#1A2550;
+  --strap:#3A6BFF; --strap2:#5B8CFF; --sky:#5FD3FF; --deep:#3A5BEA;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -14px rgba(0,0,0,.7);
+  --shadow2:0 2px 4px rgba(0,0,0,.4),0 22px 48px -18px rgba(0,0,0,.85);
+}
+body{background:var(--paper)}
+
+/* ── шапка: логотип, справа тема; без полосы-ремешка и лишних кнопок ── */
+header{background:color-mix(in srgb,var(--paper) 90%,transparent)!important;box-shadow:0 1px 0 var(--line)!important}
+header::after{display:none!important}
+header .bw,header .hprog,header #shareBtn{display:none!important}
+
+/* ── главная ── */
+@property --ai-a{syntax:'<angle>';inherits:true;initial-value:0deg}
+@keyframes aiSpin{to{--ai-a:360deg}}
+.h2{gap:15px!important}
+@media (max-width:759px){
+  .h2{padding-left:12px!important;padding-right:12px!important;padding-top:15px!important}
+  .h2 .hn{gap:15px!important}
+  .h2 .hn-c{min-height:0!important;height:var(--hn-h,228px);border-radius:40px!important}
+  .h2 .ag{min-height:var(--ag-h,420px)}
+}
+/* новости — оттенки голубого */
+.hn-c[data-k=navy]{--hn-bg:radial-gradient(80% 60% at 100% 0%,color-mix(in srgb,#3A6BFF 80%,transparent) 0%,transparent 60%),linear-gradient(155deg,#1B3FD1,#0A1A5C)!important;--hn-sh:#0A1A5C}
+.hn-c[data-k=royal]{--hn-bg:radial-gradient(80% 60% at 100% 0%,rgba(255,255,255,.4) 0%,transparent 60%),linear-gradient(155deg,#2F6BFF,#1B3FD1)!important;--hn-sh:#1B3FD1}
+.hn-c[data-k=sky]{--hn-bg:radial-gradient(80% 60% at 100% 0%,rgba(255,255,255,.45) 0%,transparent 60%),linear-gradient(155deg,#3EC7FF,#2F6BFF)!important;--hn-sh:#2F6BFF}
+:root[data-theme=dark] .hn-c{filter:saturate(.92) brightness(.9)}
+/* блок Мармелада: карточка до конца экрана, желе над заголовком, строка поиска внизу */
+.h2 .ag{display:flex;flex-direction:column;background:var(--surf);border-radius:40px;padding:16px!important;box-shadow:0 1px 0 var(--line),0 18px 34px -28px rgba(27,63,209,.45);isolation:isolate}
+.h2 .ag-stage{flex:1 1 auto;height:auto!important;min-height:130px;max-height:none;margin:0 auto!important;width:100%!important}
+.h2.has-q .ag-stage{flex:0 0 130px}
+.h2 .ag-h{font-size:28px!important;margin:4px 0 14px!important}
+.h2 .ag-sub,.h2 .ag-chips{display:none!important}
+.h2 .ag .v8-box{margin-top:0}
+.h2 .ag .v8-box form{position:relative;border-radius:999px!important;border:2px solid transparent!important;background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--ai) border-box!important;animation:aiSpin 6s linear infinite;box-shadow:none!important}
+.h2 .ag .v8-box form::before{content:"";position:absolute;inset:8px 12%;z-index:-1;border-radius:999px;background:var(--ai);filter:blur(18px);opacity:.45;animation:aiSpin 6s linear infinite}
+.h2 .ag .v8-box .sr-in{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:999px!important;min-height:56px!important;padding-left:46px!important}
+.h2 .ag .v8-box form::after{content:"";position:absolute;left:16px;top:50%;width:22px;height:22px;margin-top:-11px;pointer-events:none;
+  background:linear-gradient(135deg,#3d6bff,#a05cff);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c.6 4.6 2.4 7.4 10 10-7.6 2.6-9.4 5.4-10 10-.6-4.6-2.4-7.4-10-10 7.6-2.6 9.4-5.4 10-10z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c.6 4.6 2.4 7.4 10 10-7.6 2.6-9.4 5.4-10 10-.6-4.6-2.4-7.4-10-10 7.6-2.6 9.4-5.4 10-10z'/%3E%3C/svg%3E") center/contain no-repeat}
+.h2 .ag .v8-box .sr-in>svg,.h2 .ag .v8-box .sr-ic{display:none!important}
+.h2 .ag .v9-go{border-radius:999px!important;background:var(--ink)!important;color:var(--paper)!important;min-width:46px;height:46px}
+.h2 .ag .v9-go span{display:none}
+@media (prefers-reduced-motion:reduce){.h2 .ag .v8-box form,.h2 .ag .v8-box form::before{animation:none}}
+/* автор: имя — кнопка с фото; в строку — живой счётчик и «Поделиться» */
+.me2{background:var(--surf);border-radius:40px;padding:20px 18px 16px;display:flex;flex-direction:column;gap:18px;box-shadow:0 1px 0 var(--line)}
+.me2-n{display:flex;align-items:center;gap:10px;width:100%;height:60px;padding:0 10px 0 18px;border:0;border-radius:20px;cursor:pointer;text-align:left;color:var(--ink);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--surf2)),var(--surf2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent);font:800 23px/1 'Inter Tight',var(--disp);letter-spacing:.01em;transition:transform .12s}
+.me2-n:active{transform:scale(.98)}
+.me2-n span{flex:1}
+.me2-n u{flex:none;width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.me2-b{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.me2-v{display:flex;align-items:center;gap:8px;height:50px;padding:0 14px 0 12px;border-radius:999px;background:var(--surf2);color:var(--ink);font:600 19px var(--sans)}
+.me2-v[hidden]{display:none}
+.me2-v>svg{color:var(--acc-h)}
+.me2-v .odo{padding:0!important;background:none!important;box-shadow:none!important}
+.me2-v .odo-win{background:none!important;height:auto!important;padding:0!important}
+.me2-v .odo-win::before{display:none!important}
+.me2-v .odo-s b{color:var(--ink)!important;font:600 19px var(--sans)!important}
+.me2-v .odo-sep{width:.25em;background:none}
+.me2-sh{margin-left:auto;display:inline-flex;align-items:center;gap:9px;height:50px;padding:0 22px 0 18px;border:0;border-radius:999px;background:var(--acc);color:#fff;font:700 16px var(--sans);cursor:pointer;box-shadow:0 12px 26px -12px var(--acc),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .12s}
+.me2-sh:active{transform:scale(.96)}
+/* плашки разделов — «виджеты»: разливы голубого, без рисунков и стрелок */
+.hd2 .hbn-c{box-shadow:none!important}
+.hd2 .hbn-art{display:none!important}
+.hd2 .hbn-navy{background:radial-gradient(70% 60% at 90% 10%,#3f7bff 0%,transparent 70%),radial-gradient(60% 70% at 0% 100%,#0a6fd8 0%,transparent 70%),#0d1f66!important}
+.hd2 .hbn-royal{background:radial-gradient(70% 60% at 90% 10%,#7fb0ff 0%,transparent 70%),radial-gradient(60% 70% at 0% 100%,#1c3fd0 0%,transparent 70%),#2f6bff!important}
+.hd2 .hbn-sky{background:radial-gradient(70% 60% at 90% 10%,#a8ecff 0%,transparent 70%),radial-gradient(60% 70% at 0% 100%,#1765e6 0%,transparent 70%),#1aa0ee!important}
+.hd2 .hbn-light{background:radial-gradient(70% 60% at 90% 10%,rgba(255,255,255,.9) 0%,transparent 70%),linear-gradient(155deg,#dce7ff,#bcd0ff)!important;color:#1b3fd1!important;box-shadow:inset 0 0 0 1px #b4c8fb!important}
+:root[data-theme=dark] .hd2 .hbn-light{background:radial-gradient(70% 60% at 90% 10%,color-mix(in srgb,#3A6BFF 30%,transparent) 0%,transparent 70%),var(--surf2)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+:root[data-theme=dark] .hd2 .hbn-navy,:root[data-theme=dark] .hd2 .hbn-royal,:root[data-theme=dark] .hd2 .hbn-sky{filter:saturate(.9) brightness(.86)}
+
+/* ── тетрадь: кольцо в голубых оттенках, тёмные задники; переключатель предмета в разделе ── */
+.rg-c[data-col]{--bk:#dbe6ff}
+.rg-c[data-col=a],.rg-c[data-col=e]{--bg:linear-gradient(160deg,#16307f,#0a1c55)!important;--fg:#fff!important}
+.rg-c[data-col=b],.rg-c[data-col=f],.rg-c[data-col=i]{--bg:linear-gradient(160deg,#3a76ff,#1b48cf)!important;--fg:#fff!important}
+.rg-c[data-col=c],.rg-c[data-col=h]{--bg:linear-gradient(160deg,#2fb6ff,#0a79cc)!important;--fg:#fff!important}
+.rg-c[data-col=d],.rg-c[data-col=g]{--bg:#e8efff!important;--fg:#143a9c!important}
+:root[data-theme=dark] .rg-c[data-col=d],:root[data-theme=dark] .rg-c[data-col=g]{--bg:#1b2547!important;--fg:#dfe8ff!important}
+.rg-b{background:linear-gradient(160deg,#dbe6ff,#c3d4fb)!important;box-shadow:inset 0 0 0 1px #b7c9f5!important}
+:root[data-theme=dark] .rg-b{background:var(--surf2)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+.nb-sj{display:inline-flex;gap:0;padding:3px;border-radius:999px;background:var(--surf2);margin:4px 0 10px}
+.nb-sj a{padding:7px 16px;border-radius:999px;font:600 14px var(--sans);color:var(--mut);text-decoration:none}
+.nb-sj a.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* «горит» — тоже голубая плашка; сигнал срочности — красная точка в ярлыке */
+.hn-c[data-k=hot]{--hn-bg:radial-gradient(80% 60% at 100% 0%,color-mix(in srgb,#5B8CFF 85%,transparent) 0%,transparent 60%),linear-gradient(155deg,#2F6BFF,#16307f)!important;--hn-sh:#16307f}
+.hn-c[data-k=hot] .hn-pill{background:#fff!important;color:#1B3FD1!important}
+/* приветствие Мармелада — облачком поверх блока, строка поиска остаётся внизу */
+.h2 .ag{position:relative}
+.h2 .ag-say{position:absolute;left:14px;right:14px;top:14px;z-index:3;margin:0!important;max-height:46%;overflow:auto;box-shadow:0 18px 40px -18px rgba(0,0,0,.5)}
+.h2 .ag-say::before{display:none}
+/* центральная кнопка нижнего меню — синяя */
+.nav-bot .nvh-b,.nav-bot a.nv-home.on .nvh-b,.nv-home .nvh-b{background:var(--acc)!important;box-shadow:0 10px 22px -10px var(--acc)!important}
+/* приветствие само уходит через 7 с — желе снова видно; ответы на вопросы остаются */
+@keyframes saySoftOut{to{opacity:0;visibility:hidden;transform:translateY(-8px)}}
+.h2 .ag-say:has(.mm-hi){animation:saySoftOut .4s ease-in 7s forwards}
+@media (prefers-reduced-motion:reduce){.h2 .ag-say:has(.mm-hi){animation-duration:.01s}}

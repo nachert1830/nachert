@@ -13,6 +13,7 @@
 'use strict';
 var TAU=Math.PI*2;
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var CLEAN=true;   /* копия /new/: чистое желе — дизайн 30.11.2026 (стенд «Маскот»); false — прежний «Мармелад» в пудре */
 
 /* радиус формы по углу (1 — круг); формы звёздные относительно центра, поэтому перетекают друг в друга без разрывов */
 var SHAPES={
@@ -101,8 +102,8 @@ function mount(cv,opt){
     var hb=228+Math.sin(S.ph)*26+Math.sin(S.ph*0.53)*12-S.warm*8, sat=88*S.sat, lit=dark?64:63;
     if(S.warm<0) lit+=S.warm*12;
     var glow=Math.min(1.2,S.glow+S.flash*0.8);
-    /* ореол ауры — радиальным градиентом (дешевле shadowBlur) */
-    ctx.save();ctx.translate(cx,cy);
+    /* ореол ауры — радиальным градиентом (дешевле shadowBlur); у чистого желе ореола нет */
+    ctx.save();ctx.translate(cx,cy);if(CLEAN) ctx.globalAlpha=0;
     var gr=Math.min(W,H)*0.5*(0.97+0.03*Math.sin(S.t*2.2));   /* ореол не шире холста — без срезанных краёв */
     var g0=ctx.createRadialGradient(0,0,R*0.6,0,0,gr);
     g0.addColorStop(0,hsl(hb+20,sat+10,lit+4,(dark?0.72:0.75)*glow));g0.addColorStop(0.5,hsl(hb-10,sat,lit,(dark?0.28:0.3)*glow));g0.addColorStop(1,hsl(hb,sat,lit,0));
@@ -110,7 +111,7 @@ function mount(cv,opt){
     /* «думаю»: кольца-волны изнутри наружу */
     if(S.ring>0.01&&!mini){ctx.lineWidth=Math.max(1,R*0.022);
       for(var q=0;q<3;q++){var f=(S.t*0.7+q/3)%1,rr=R*0.5+f*(gr-R*0.5);ctx.strokeStyle=hsl(hb+30,sat+10,dark?78:70,S.ring*(1-f)*0.55);ctx.beginPath();ctx.arc(0,0,rr,0,TAU);ctx.stroke();}}
-    ctx.restore();
+    ctx.restore();ctx.globalAlpha=1;
     /* тень на «полу» (не в мини) — меньше, когда в прыжке */
     if(!mini){var lift=Math.max(0,-S.y);ctx.save();ctx.translate(cx,base+R*1.08);ctx.scale(1,0.22);
       var sh=ctx.createRadialGradient(0,0,0,0,0,R*1.05);sh.addColorStop(0,dark?'rgba(0,0,0,.5)':'rgba(40,20,120,.24)');sh.addColorStop(1,'rgba(40,20,120,0)');
@@ -121,6 +122,24 @@ function mount(cv,opt){
     function path(){ctx.beginPath();ctx.moveTo((P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2);
       for(var i=1;i<=N;i++){var p=P[i%N],n=P[(i+1)%N];ctx.quadraticCurveTo(p[0],p[1],(p[0]+n[0])/2,(p[1]+n[1])/2);}ctx.closePath();}
     path();
+    /* чистое желе (дизайн 30.11.2026): один голубой градиент, один блик, тёмные глаза — без пудры, ореола и переливов */
+    if(CLEAN){ var cs=Math.max(0,Math.min(1,S.sat));
+      var gb=ctx.createLinearGradient(0,-R,0,R);gb.addColorStop(0,hsl(214,95*cs,72+S.flash*8));gb.addColorStop(1,hsl(226,88*cs,54+S.flash*6));
+      ctx.fillStyle=gb;ctx.fill();
+      ctx.save();path();ctx.clip();ctx.globalAlpha=0.55;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-R*0.38,-R*0.5,R*0.26,R*0.13,-0.55,0,TAU);ctx.fill();ctx.globalAlpha=1;ctx.restore();
+      ctx.restore();
+      if(S.shape==='line'||S.shape==='point') return;
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(S.lean*0.25);ctx.scale(S.sx,S.sy);
+      var fz2=mini?1.32:1, ex2=S.ex*R*0.08, ey2=S.ey*R*0.06, eY=-R*0.05+ey2, gp=R*0.27*fz2, ew2=R*0.1*fz2, eh2=R*0.17*fz2*(S.blink>0?0.12:1);
+      var ink2=hsl(232,70,16);
+      if(S.mood==='happy'&&S.blink<=0){ ctx.strokeStyle=ink2;ctx.lineWidth=Math.max(1.4,ew2*0.8);ctx.lineCap='round';
+        for(var sd2=-1;sd2<=1;sd2+=2){var x2=sd2*gp+ex2;ctx.beginPath();ctx.moveTo(x2-ew2*1.15,eY+eh2*0.2);ctx.quadraticCurveTo(x2,eY-eh2*1.15,x2+ew2*1.15,eY+eh2*0.2);ctx.stroke();} }
+      else { ctx.fillStyle=ink2; for(var sd3=-1;sd3<=1;sd3+=2){ctx.beginPath();ctx.ellipse(sd3*gp+ex2,eY,ew2,eh2,0,0,TAU);ctx.fill();} }
+      if(S.talk>0){ var op=Math.abs(Math.sin(S.t*16))*R*0.06; ctx.fillStyle=ink2;ctx.beginPath();ctx.ellipse(ex2,R*0.24*fz2+ey2*0.6,R*0.07*fz2,Math.max(1,op),0,0,TAU);ctx.fill(); }
+      if(S.mouth>0.45){ctx.globalAlpha=Math.min(1,(S.mouth-0.45)*1.4)*0.5;ctx.fillStyle='#ff7896';
+        ctx.beginPath();ctx.ellipse(-gp*1.85+ex2,R*0.16,R*0.13*fz2,R*0.07*fz2,0,0,TAU);ctx.fill();
+        ctx.beginPath();ctx.ellipse(gp*1.85+ex2,R*0.16,R*0.13*fz2,R*0.07*fz2,0,0,TAU);ctx.fill();ctx.globalAlpha=1;}
+      ctx.restore(); return; }
     /* тело: основа + три цветных пятна, медленно плывущих по кругу (перелив ауры без шва в центре) */
     ctx.fillStyle=hsl(hb,sat,lit);ctx.fill();
     ctx.save();path();ctx.clip();

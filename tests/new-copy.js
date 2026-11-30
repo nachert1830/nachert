@@ -108,7 +108,7 @@ async function run() {
       /* дизайн 2: главная — новости (две плашки), агент-желе со строкой вопроса, «о сайте», разделы без теории; подвал — логотип */
       await check('', '.hn-c', 'главная — новости');
       { const r = await page.evaluate(() => ({ news: document.querySelectorAll('#hnews .hn-c').length, jelly: !!document.querySelector('#hsearch canvas.ag-jelly'),
-          inp: !!document.querySelector('#hsearch .sr-in'), about: !!document.querySelector('.hab [data-author]'),
+          inp: !!document.querySelector('#hsearch .sr-in'), about: !!document.querySelector('.hab [data-author], .me2 [data-author]'),
           th: [...document.querySelectorAll('#navBot a, #navTop a, .hd2 a')].filter(a => /path|theory/.test(a.getAttribute('href'))).length,
           foot: [...document.querySelectorAll('#foot a')].map(a => a.getAttribute('href')).join(' ') }));
         if (r.news !== 2) B(dev.name + ': главная — две плашки новостей', r.news);
