@@ -25,6 +25,7 @@ function place(){ const h=location.hash||'#/', m=/^#\/((?:ng|ig)\d)(?:\/(m|how|f
   if(m){ const d=window.DZR&&DZR.get(m[1]); if(d&&d.method) return {kind:'mk',d,ch:m[3]||(m[2]==='how'?'algo':m[2]==='faq'?'err':null)}; }
   if(/^#\/prep(\/|$)/.test(h)){ const k=(/^#\/prep\/((?:ng|ig)\d)/.exec(h)||[])[1], d=k&&window.DZR&&DZR.get(k); return {kind:'prep',d:d||null}; }
   if(/^#\/rk(\/|$)/.test(h)) return {kind:'rk'};
+  { const r=/^#\/(ng|ig)\/(rk2|rk3)(?:\/(p|s|t|x)(?:\/([a-z0-9]+))?)?\/?$/.exec(h); if(r&&!(r[1]==='ig'&&r[2]==='rk2')) return {kind:'rkx',c:r[1],rk:r[2],sec:r[3]||'',id:r[4]||''}; }
   if(/^#\/dz(\/|$)/.test(h)) return {kind:'dz'};
   if(/^#\/(ng|ig)\/?$/.test(h)) return {kind:'subj'};
   if(/^#\/ng\/learn\/?$/.test(h)) return {kind:'learn'};
@@ -77,7 +78,44 @@ function freeAsk(d,q){ const s=String(q).toLowerCase().replace(/ё/g,'е');
   const n=dzMyN(d), has=n&&DZR.has(d.id,n);
   say('Точно не знаю. Про конкретный шаг спроси меня у чертежа решения — там я покажу на чертеже.',{btn:(has?[{l:'Открыть решение · вар. '+n,href:HDZ(d.id,n),pri:true}]:[]).concat(topicBtns(d).slice(0,3)),form:'Спроси своими словами',onText:x=>freeAsk(d,x)});
   track('miss',{dz:d.id}); }
-function open(){ const p=place(); if(!p||!ST()) return; const d=dzOf(p), btn=[], P=ST().picture();
+/* ═══ РК: всё, что убрано со страниц «РК за N шагов», — здесь, по запросу (суть, как решать, ловушки, как звучит в билете) ═══ */
+function rkSrc(p){ return p.c==='ig'?'РК3 инженерной графики':p.rk==='rk3'?'РК3 начерта':'РК2 начерта'; }
+function rkData(p){ try{ if(p.c==='ig') return window.RK3?{list:RK3.SK,kind:'sk'}:null; if(p.rk==='rk3') return window.RK3P?{list:RK3P.TOPICS,kind:'t3'}:null; return window.RKP?{list:RKP.TOPICS,kind:'t2'}:null; }catch(e){ return null; } }
+function rkTopics(p){ const D=rkData(p), L=[]; if(!D) return L;
+  const li=a=>'<ol class="mmg-ol">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>', ul=a=>'<ul class="mmg-ol">'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+  const T=p.id&&(p.sec==='p'||p.sec==='s')?D.list.find(x=>x.id===p.id):null;
+  if(T){
+    if(T.idea) L.push({k:'idea',l:'Суть',html:'<p>'+T.idea+'</p>'});
+    if(T.m){ const MT=window.RKP&&RKP.MT||{}; L.push({k:'alg',l:'Как решать',html:Object.keys(T.m).map(m=>'<p><b>'+(MT[m]?MT[m].s:m)+'</b></p>'+li(T.m[m])).join('')}); }
+    else if(T.alg) L.push({k:'alg',l:'Как решать',html:li(T.alg)});
+    else if(T.steps) L.push({k:'alg',l:'Как делать',html:li(T.steps)});
+    if(T.asks&&T.asks.length) L.push({k:'asks',l:'Как звучит в билете',html:ul(T.asks)});
+    if(T.traps&&T.traps.length) L.push({k:'traps',l:'Где ошибаются',html:ul(T.traps)});
+    if(T.chk) L.push({k:'chk',l:'Проверь меня',html:'<p>'+T.chk.q+'</p>',chk:T.chk});
+    return L; }
+  /* страница пути: то, что было в шапке и под ней — из скрытых блоков страницы */
+  const q=s=>{ const e=document.querySelector(s); return e?e.innerHTML:''; };
+  const lead=q('.rkp-page .rkp-lead'); if(lead) L.push({k:'about',l:'Как устроен '+p.rk.toUpperCase(),html:'<p>'+lead+'</p>'});
+  const f=document.querySelector('.rkp-page .rk3-formula .rk3-eq'); if(f) L.push({k:'formula',l:'Формула детали',html:'<p>'+[...f.children].filter(x=>x.tagName==='DIV').map(x=>x.innerHTML).join('</p><p>')+'</p>'});
+  const mp=document.querySelector('.rkp-page .rk3-map'); if(mp) L.push({k:'sheet',l:'Что на листе',html:ul([...mp.querySelectorAll('a')].map(a=>'<b>'+a.querySelector('b').textContent+'</b> — '+a.querySelector('small').textContent))});
+  const pl=document.querySelector('.rkp-page .rk3-plan .rk3-days'); if(pl) L.push({k:'plan',l:'План до РК',html:ul([...pl.children].map(x=>x.innerText.replace(/\s+/g,' ').trim()))});
+  if(D.list.length) L.push({k:'list',l:'Что в каждом шаге',html:li(D.list.map(x=>'<b>'+x.t+'</b>'+(x.sub?' — '+x.sub:'')))});
+  return L; }
+function rkSay(p,k){ const L=rkTopics(p); if(!L.length) return false; const t=L.find(x=>x.k===k); if(!FAB) fab();
+  const btns=x=>L.filter(y=>y.k!==x).map(y=>({l:y.l,act:()=>rkSay(p,y.k)}));
+  if(!t){ say('Что объяснить?',{btn:btns(),form:'Спроси своими словами',onText:q=>rkAsk(p,q),sources:[{label:rkSrc(p)}]}); return true; }
+  if(t.chk){ const c=t.chk; say('<b>Проверь себя</b><p>'+c.q+'</p>',{btn:c.o.map((o,i)=>({l:o,act:()=>{ mood(i===c.c?'happy':'sad',900); say((i===c.c?'<p class="mmg-ok">Верно.</p>':'<p class="mmg-no">Нет. Верно: '+c.o[c.c]+'.</p>')+'<p>'+c.e+'</p>',{btn:btns('chk'),sources:[{label:rkSrc(p)}],form:'Спроси своими словами',onText:q=>rkAsk(p,q)}); }})),sources:[{label:rkSrc(p)}]}); return true; }
+  say('<b>'+esc(t.l)+'</b>'+t.html,{btn:btns(k),sources:[{label:rkSrc(p)}],form:'Спроси своими словами',onText:q=>rkAsk(p,q)});
+  track('rk',{rk:p.c+p.rk,id:p.id,k}); return true; }
+function rkAsk(p,q){ const s=String(q).toLowerCase().replace(/ё/g,'е');
+  const map=[[/ошиб|ловушк|теря/,'traps'],[/как решать|алгоритм|порядок|шаг|как дела|с чего/,'alg'],[/суть|идея|зачем|почему/,'idea'],[/билет|звучит|формулир/,'asks'],[/провер|тест/,'chk'],[/план|когда|сколько дней|расписан/,'plan'],[/формул|тело|отверст|окно/,'formula'],[/лист|что чертить|изображен/,'sheet'],[/устро|что такое рк|из чего/,'about']];
+  const L=rkTopics(p), hit=map.find(([r,k])=>r.test(s)&&L.some(t=>t.k===k)); if(hit){ rkSay(p,hit[1]); return; }
+  try{ const a=BR()&&BR().answer?BR().answer(q):null; if(a&&a.d){ say('<b>'+esc(a.t)+'</b><p>'+a.d+'</p>',{btn:L.slice(0,4).map(y=>({l:y.l,act:()=>rkSay(p,y.k)})),sources:a.sources||[{label:'словарь сайта'}],form:'Спроси своими словами',onText:x=>rkAsk(p,x)}); return; } }catch(e){}
+  say('Точно не знаю. Выбери тему — расскажу по материалам '+rkSrc(p)+'.',{btn:L.map(y=>({l:y.l,act:()=>rkSay(p,y.k)})),form:'Спроси своими словами',onText:x=>rkAsk(p,x)}); track('miss',{rk:p.c+p.rk}); }
+
+function open(){ const p=place(); if(!p||!ST()) return;
+  if(p.kind==='rkx'){ if(rkSay(p,null)) { track('open',{kind:'rk',rk:p.c+p.rk,id:p.id}); return; } }
+  const d=dzOf(p), btn=[], P=ST().picture();
   /* страница задания: одна строка и темы кнопками — объясняю только то, о чём спросили */
   if(p.kind==='mk'&&d){ say('Что объяснить?',{btn:topicBtns(d).concat(dzTypes(d).length>1?[{l:'Узнай тип',act:()=>kind(d.id)}]:[]),form:'Спроси своими словами',onText:q=>freeAsk(d,q)}); track('open',{kind:'mk',dz:d.id}); return; }
   let html='';
@@ -179,5 +217,5 @@ function sync(){ const p=place(); close(); const b=fab(); b.hidden=!p;
     b.style.bottom=h?(h+10)+'px':''; if(W) W.style.bottom=h?(h+82)+'px':''; } }
 window.addEventListener('hashchange',()=>setTimeout(sync,60));
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(sync,300)); else setTimeout(sync,300);
-window.GUIDE={open,close,review,kind,defense,place,sync,topic};
+window.GUIDE={open,close,review,kind,defense,place,sync,topic,rkSay};
 })();

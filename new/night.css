@@ -96,3 +96,14 @@ body.t3d-open .mmg-b,body.plfull .mmg-b{display:none}
 .mm-mic.on{background:#ffe1e1;animation:mmMic 1s infinite}
 @keyframes mmMic{50%{box-shadow:0 0 0 4px rgba(220,60,60,.25)}}
 @media (prefers-reduced-motion:reduce){.mm-mic.on{animation:none}}
+
+/* ═══ РК и путь — коротко (копия /new/, 30.11.2026): на странице — шаги, примеры, задачи; объяснения знает Мармелад (guide.js, темы РК).
+   Скрытые блоки остаются в разметке: агент берёт текст из них и из данных тем (RKP/RK3P.TOPICS, RK3.SK). ═══ */
+.rkp-page .rkp-lead,.rkp-page .pp-dzcard,.rkp-page .rkp-more,.rkp-page .rk3-plan,.rkp-page .rk3-formula,.rkp-page section:has(>.rk3-map),
+.rkp-page .rkp-path .rkp-tt small,.rkp-page .rk3-gh small,.rkp-page .rk3-prn .rkp-fine,.rkp-page .rkp-p-how,
+.rk3-page .rkp-pane>.rkp-idea,.rk3-page .rkp-pane>.rkp-idea+h2.rk3-h,.rk3-page .rkp-pane>.rkp-alg,.rk3-page .rkp-traps,.rk3-page .rk3-quiz>.rk3-note,.rk3-page .rk3-3d+.rk3-note,
+.rkp-page .rkp-th p{display:none!important}
+.rkp-page .rkp-path .rkp-tt b{font-size:16px}
+.rkp-page .rkp-hero h1{margin-bottom:10px}
+.rk3-page .rk3-figs figcaption{font-size:13px}
+.mmg-ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}.mmg-ol li{line-height:1.4}
