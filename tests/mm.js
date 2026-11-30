@@ -99,6 +99,9 @@ async function site(){ const golden=JSON.parse(fs.readFileSync(path.join(ROOT,'t
       if(!(Math.abs(r.c1.yaw+Math.PI/2)<0.4&&r.c1.pit>0.6)) B('режиссёр','на шаге сечения камера не повернулась к Σ: '+JSON.stringify(r.c1));
       if(r.via!=='cam'||r.c2.pit<1.2) B('режиссёр','«вид сверху» не повернул: '+JSON.stringify(r));
       if(r.pl!=='true') B('режиссёр','«Расскажи» не запустился'); }
+    /* модель знаний: верный ответ поднимает владение, неверный — опускает; «что повторить» отвечает по ней */
+    { const r=await page.evaluate(()=>{ MASTERY._reset(); const a=MASTERY.observe('t:x',true), b=MASTERY.observe('t:x',true), c=MASTERY.observe('t:x',false); const ans=MM.ask('что мне повторить'); MASTERY._reset(); return {a,b,c,t:ans&&ans.t}; });
+      if(!(r.b>r.a&&r.c<r.b)) B('модель знаний','BKT обновляется не в ту сторону: '+JSON.stringify(r)); if(r.t!=='Что подтянуть') B('модель знаний','«что мне повторить» не ответил по модели: '+r.t); }
     { const h2=await evaluate(page,JSON.parse(fs.readFileSync(path.join(ROOT,'tests','mm-holdout2.json'),'utf8')).items); if(h2.acc<0.85) B('слепой набор 2','точность ниже первого замера (35/40): '+h2.ok+'/'+h2.n); }
     page.errors.forEach(e=>B('ошибки JS',e));
     return {g,h}; }); }

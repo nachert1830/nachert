@@ -69,7 +69,10 @@ var SITE=[
 var U=null, VOC={}, IDF={}, LEARN={items:[],alias:[]}, readyP=null;
 var SHORT={'дз':1,'рк':1,'иг':1,'нг':1,'3d':1,'3д':1,'π1':1,'π2':1,'π3':1};
 function stemsOf(t){ var B=BR(); return B?B.norm(strip(t)).stems.filter(function(w){return w.length>2||SHORT[w];}):strip(t).toLowerCase().split(/[^a-zа-я0-9]+/).filter(function(w){return w.length>2;}); }
-function unit(o){ o.ks=stemsOf((o.title||'')+' '+(o.kw||[]).join(' ')); o.ts=stemsOf(o.text||''); return o; }
+/* символьные триграммы названия и ключей: ловят перефразы и формы слов, которых нет в словаре корней */
+function tri(t){ var S={}; String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).forEach(function(w){ if(w.length<4) return; w=' '+w+' '; for(var i=0;i<w.length-2;i++) S[w.substr(i,3)]=1; }); return S; }
+function unit(o){ o.ks=stemsOf((o.title||'')+' '+(o.kw||[]).join(' ')); o.ts=stemsOf(o.text||''); o.tg=tri((o.title||'')+' '+(o.kw||[]).join(' ')); return o; }
+var NG=true;
 function demoOf(text){ var G=GE(); if(!G) return null; var w=G.which(text); return w&&w.sc>=2?w.id:null; }
 function buildUnits(){ var L=[];
   /* теория: 28 вопросов курса */
@@ -110,12 +113,13 @@ function units(){ return U||buildUnits(); }
 function hit(w,arr){ for(var i=0;i<arr.length;i++){ var a=arr[i]; if(a===w) return 1; if(w.length>=5&&a.length>=5&&(a.indexOf(w.slice(0,5))===0)) return 0.7; } return 0; }
 function search(q,kind){ var qs=stemsOf(q).filter(function(w){return !/^(как|что|где|покаж|построй|найд|объясн|почему|зачем)/.test(w);}); if(!qs.length) return [];
   var raw=' '+String(q).toLowerCase().replace(/ё/g,'е')+' ', nav=/(^|\s)(где|куда|как открыть|как попасть|как включить|как сохранить)(\s|$)/.test(raw);
-  var tot=qs.reduce(function(s,w){return s+(IDF[w]||Math.log(1+(IDF._n||100)));},0);
+  var tot=qs.reduce(function(s,w){return s+(IDF[w]||Math.log(1+(IDF._n||100)));},0), qg=tri(qs.join(' '));
   return units().filter(function(u){return !kind||u.kind===kind;}).map(function(u){ var s=0; qs.forEach(function(w){ var idf=IDF[w]||Math.log(1+(IDF._n||100)), k=hit(w,u.ks), t=k?0:hit(w,u.ts); s+=idf*(k*3+t*0.8); });
     if(u.re&&g(function(){return u.re.test(q);})) s+=tot*1.6;
     /* фраза-ключ целиком в вопросе («кто ты», «где мои дз») — сильный сигнал */
     if(s>0&&(u.kw||[]).some(function(k){ k=String(k).toLowerCase(); return k.indexOf(' ')>0&&k.length>=5&&raw.indexOf(' '+k)>=0; })) s+=tot*0.8;
     if(u.kind==='site'&&nav) s*=1.6;
+    if(NG&&u.tg){ var hitn=0, tot3=0; for(var k3 in qg){ tot3++; if(u.tg[k3]) hitn++; } var sim=tot3?hitn/tot3:0; if(sim>0.4) s+=tot*1.4*(sim-0.4); }
     /* покрытие: сколько слов вопроса узнали — «сколько стоит биткоин» не про «Сколькими проекциями…» */
     var got=qs.filter(function(w){return hit(w,u.ks)||hit(w,u.ts);}).length, cov=got/qs.length, pen=qs.length>=2&&cov<0.6?cov+0.15:1;
     return {u:u,s:s,conf:Math.min(1,s/(tot*2.4))*pen}; }).filter(function(x){return x.s>0;}).sort(function(a,b){return b.s-a.s;}).slice(0,5); }
@@ -148,7 +152,8 @@ function unitAnswer(u,I,q){ var acts=[], d='', t=u.title;
 
 /* «Проверь меня» по теме теории: вопрос → ответ по кнопке */
 function quiz(id){ var u=units().filter(function(x){return x.id===id;})[0]; if(!u) return null;
-  return {t:'Проверь себя',d:'<p><b>'+esc(u.title)+'</b></p><p class="mm-hide">Ответь своими словами, потом открой ответ.</p><details><summary>Открыть ответ</summary><p>'+esc(u.short)+'</p></details>',via:'quiz',sources:srcOf(u),actions:[{label:'Ещё вопрос',do:{t:'quiz',id:randTheory(id)}}],unit:id}; }
+  return {t:'Проверь себя',d:'<p><b>'+esc(u.title)+'</b></p><p class="mm-hide">Ответь своими словами, потом открой ответ и честно отметь.</p><details><summary>Открыть ответ</summary><p>'+esc(u.short)+'</p></details>',via:'quiz',sources:srcOf(u),
+    actions:[{label:'Знал',do:{t:'grade',id:id,ok:1,label:u.title}},{label:'Не знал',do:{t:'grade',id:id,ok:0,label:u.title}}],unit:id}; }
 function randTheory(not){ var T=units().filter(function(u){return u.kind==='theory'&&u.id!==not;}); return T.length?T[Math.floor(Math.random()*T.length)].id:not; }
 
 /* вариант ДЗ + «3D», «шаг N»: открыть разбор и выполнить команду у чертежа (luka.js читает mm_go) */
@@ -221,6 +226,12 @@ function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; 
   var cc=camCmd(q);
   if(cc&&cam3d(cc)) return {t:'Готово',d:'<p>'+esc(CAMSAY[cc]||'Поворачиваю.')+'</p>',via:'cam',conf:1,sources:[{kind:'site',label:'3D сайта'}],actions:[]};
   if(cc&&!GE().which(q)){ var lc=CTX(), lu=lc&&units().filter(function(u){return u.id===lc.unit;})[0]; if(lu&&lu.demo) return {t:lu.title,d:'<p>Открываю построение и '+esc((CAMSAY[cc]||'поворачиваю').toLowerCase())+'</p>',via:'cam',conf:0.9,sources:srcOf(lu),actions:[Object.assign(stageAct(lu.demo,lc.params||{},'Открыть в 3D'),{})],unit:lu.id,auto:{t:'stage',id:lu.demo,params:lc.params||{},cam:cc}}; } var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
+  /* модель знаний: «что мне повторить», «мои слабые места», «замер» */
+  if(window.MASTERY&&/(замер|провер\S* (мо[её] )?пространств|тест (на )?чтени\S* эпюр|измер\S* (мой )?прогресс|насколько я вырос)/.test(raw)) return {t:'Замер: чтение эпюра',d:'<p>8 задач по картинкам эпюров — ответы посчитаны ядром сайта. Пройди сейчас и после подготовки: я покажу прирост.</p>',via:'site',conf:1,sources:[{kind:'site',label:'NachertBench'}],actions:[{label:'Начать замер',do:{t:'measure'},pri:true}],auto:{t:'measure'}};
+  if(window.MASTERY&&/(что (мне )?повторить|слаб\S* мест|что я (не )?знаю|мо[йи] прогресс|план на сегодня|что подтянуть)/.test(raw)){ var rp=MASTERY.report();
+    if(!rp) return {t:'Пока не знаю, что ты знаешь',d:'<p>Пройди пару уровней подготовки или «Проверь меня» — и я начну вести учёт по каждому навыку.</p>',via:'site',conf:1,sources:[{kind:'site',label:'модель знаний'}],actions:[{label:'Проверь меня',do:{t:'quiz',id:randTheory()}},{label:'Замер',do:{t:'measure'}}]};
+    return {t:'Что подтянуть',d:'<p>Навыков в учёте: '+rp.n+', уверенно — '+rp.good+'. Слабее всего сейчас:</p><ol>'+rp.weak.map(function(w){return '<li>'+esc(w.label)+' — '+Math.round(w.p*100)+' %</li>';}).join('')+'</ol>'+(rp.tests.length?'<p>Замеров: '+rp.tests.length+', последний — '+rp.tests[rp.tests.length-1].score+' из '+rp.tests[rp.tests.length-1].n+'.</p>':''),
+      via:'site',conf:1,sources:[{kind:'site',label:'модель знаний (BKT, этот браузер)'}],actions:rp.weak.filter(function(w){return w.href;}).slice(0,2).map(function(w){return {label:w.label.slice(0,40),href:w.href};}).concat([{label:'Проверь меня',do:{t:'quiz',id:randTheory()}}])}; }
   /* 1. действие сайта */
   var r=routeAnswer(q,I); if(r){ track('route',{q:q.slice(0,80)}); return r; }
   if(/^\d+$/.test(q)) return null;
@@ -277,6 +288,8 @@ function run(d,cb){ if(!d) return; if(d.t==='stage'&&window.STAGE){ STAGE.open(d
   else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,nar:!!d.nar,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='ask'&&cb) cb(ask(d.q)||null,d.q);
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
+  else if(d.t==='grade'){ var p=window.MASTERY?MASTERY.observe(d.id,!!d.ok,{label:d.label,href:null}):null; if(cb){ var nx=quiz(randTheory(d.id)); nx.d='<p class="mm-ok">'+(d.ok?'Отлично':'Запомнил — вернусь к этому')+(p!=null?' · владение темой '+Math.round(p*100)+' %':'')+'.</p>'+nx.d; cb(nx,'проверь меня'); } }
+  else if(d.t==='measure'&&window.MASTERY) MASTERY.test();
   else if(d.t==='deep'&&cb){ LS.set('mm_cloud_ok',1); deep(d.q).then(function(a){ cb(a,d.q); }); } }
 /* разметка ответа для облачка: текст, кнопки (data-mm — индекс действия), источники, «как сверено» */
 function html(a){ if(!a) return ''; return (a.d||'')+((a.actions||[]).concat(a.alts||[]).length?'<div class="mm-act mm-do">'+(a.actions||[]).concat(a.alts||[]).map(function(x,i){ return x.href&&!x.do?'<a href="'+esc(x.href)+'"'+(x.pri?' class="pri"':'')+'>'+esc(x.label)+'</a>':'<button type="button" data-mm="'+i+'"'+(x.pri?' class="pri"':'')+'>'+esc(x.label)+'</button>'; }).join('')+'</div>':'')+
@@ -304,5 +317,5 @@ readyP=(function(){ var src=g(function(){return document.currentScript.src;})||l
   /* индекс строится заранее, в простое: первый вопрос не ждёт сборки карты знаний */
   return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ units(); }catch(e){} }; if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:2500}); else setTimeout(warm,600); }); })();
 
-window.MM={ready:readyP,ask:ask,deep:deep,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},fix:fixText,camCmd:camCmd,cam3d:cam3d};
+window.MM={ready:readyP,ask:ask,deep:deep,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
 })();

@@ -61,3 +61,17 @@
 .stg-mm{margin-top:6px;padding:8px 10px;border-radius:12px;background:var(--surf2,rgba(127,127,127,.08));font-size:14px}
 .stg-mm p{margin:4px 0 0}
 @media (max-width:720px){.stg-auto{font-size:0;padding:7px 9px}.stg-auto::before{content:'🎥';font-size:16px}}
+/* замер «чтение эпюра» (new/mm/mastery.js) */
+.mm-quiz .stg-box{width:min(720px,100%)}
+.mq-body{overflow-y:auto;max-height:calc(100vh - 120px)}
+.mq-k{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc,#6b4cf6)}
+.mq-q{margin:6px 0}
+.mq-img{display:block;width:100%;max-height:46vh;object-fit:contain;background:#fff;border-radius:14px}
+.mq-opt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mq-opt button,.mq-next,.mq-close{font:inherit;font-size:14px;padding:8px 12px;border-radius:12px;border:0;cursor:pointer;background:var(--surf2,rgba(127,127,127,.08));color:inherit;box-shadow:inset 0 0 0 1px var(--line,#e3e6ed)}
+.mq-opt button.ok{background:rgba(19,136,90,.2);box-shadow:inset 0 0 0 1px #13885a}
+.mq-opt button.no{background:rgba(212,50,44,.18);box-shadow:inset 0 0 0 1px #d4322c}
+.mq-next.pri,.mq-close.pri{background:var(--acc,#6b4cf6);color:#fff;box-shadow:none;margin-top:8px}
+.mq-r.ok{color:#13885a}.mq-r.no{color:#d4322c}
+.mq-big{font-size:40px;font-weight:800;margin:8px 0}
+.mq-fam{margin:6px 0;padding-left:18px;font-size:14px}
