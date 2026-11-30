@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <title>Начерт — начертательная геометрия по шагам</title>
 <meta name="description" content="Методический сервис по начертательной геометрии и инженерной графике: подготовка к каждому ДЗ и РК уровнями, метод и типичные ошибки, разбор по шагам, тетрадь (89 задач) и 3D-модель с эпюром.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com https://*.google-analytics.com https://www.googletagmanager.com https://*.goatcounter.com; connect-src 'self' https://*.apigw.yandexcloud.net https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru https://api-metrika.yandex.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.goatcounter.com; frame-src https://mc.yandex.ru https://mc.yandex.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
@@ -6557,7 +6557,9 @@ function mount(root,t,opt){
     const segs = Array.from({length:n+1},(_,i)=>`<i class="${i<k?'d':i===k?'c':''}${i===n?' ans':''}"></i>`).join('');
     const stepTxt = k===0? 'Дано' : last? 'Ответ · шаг '+k+' из '+n : 'Шаг '+k+' из '+n;
     const top = `<div class="pl-top"><a class="pl-back" href="${opt.backHref||'#/ng/tasks'}" aria-label="${opt.backLabel||'К списку задач'}"><span aria-hidden="true">←</span><b>${opt.backLabel||'К задачам'}</b></a><div class="pl-meter" role="group" aria-label="${stepTxt}"><span class="pl-mt${last?' fin':''}">${stepTxt}</span><div class="pl-segs">${segs}</div></div><button class="pl-sh" type="button" aria-label="Поделиться этим шагом" title="Поделиться шагом или чертежом">↗</button></div>`;
-    if(S.done){ root.innerHTML=`<div class="pl done">${top}${doneView()}</div>`; bind(); posSet(); try{ FX.win(posKey); }catch(e){} return; }
+    if(S.done){ root.innerHTML=`<div class="pl done">${top}${doneView()}</div>`; bind(); posSet(); try{ FX.win(posKey); }catch(e){}
+      try{ const cv=root.querySelector('.pl-jel'); if(cv&&window.JELLY){ const j=JELLY.mount(cv); if(j) setTimeout(()=>j.mood('happy',2200),250); } }catch(e){}   /* в конце разбора — желе, не пингвин */
+      return; }
     root.innerHTML = `
       <div class="pl${opt.drag?' drag':''}${last?' is-last':''}${k===0?' k0':''}${S.cond?' cond-open':''}${S.peek?' peek':''}${S.full?' isfull':''}${S.full&&S.ftext?' ftext':''}">
         ${top}
@@ -6608,7 +6610,7 @@ function mount(root,t,opt){
     const p=part(), rel=(opt.related||[]).slice(0,3);
     try{ if(window.FX) FX.buzz('success'); }catch(e){} setTimeout(()=>{ const b=root.querySelector('.pl-nextt'); if(b){ b.disabled=false; b.classList.remove('wait'); } },900);
     const tl=(/^\d/.test(String(t.n))?'Задача №':'')+t.n;
-    return `<div class="pl-donev"><div class="pl-cat">${typeof CAT==='function'?CAT('happy'):''}<span class="pl-ok" aria-hidden="true">✓</span></div><div class="pl-dk">Конец разбора</div><h2>${escH(tl)} разобрана</h2><div class="pl-win" hidden></div>
+    return `<div class="pl-donev"><div class="pl-cat"><canvas class="pl-jel" aria-hidden="true"></canvas><span class="pl-ok" aria-hidden="true">✓</span></div><div class="pl-dk">Конец разбора</div><h2>${escH(tl)} разобрана</h2><div class="pl-win" hidden></div>
       ${opt.rep?repHTML():''}
       <div class="pl-donebtns">
         ${opt.afterText&&opt.onDone?`<button class="btn pri pl-nextt wait" disabled>${opt.afterText.replace(/^Дальше:\s*/,'Следующая: ')} →</button>`:''}
@@ -27956,12 +27958,15 @@ function trainHTML(R){ const dz=R&&!R.na?R.danger.length:0;
   </div></section>`; }
 /* вкладки рубежных контролей: РК1 · РК2 · РК3 (закрыт до РК2) */
 const LOCK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-function tabsHTML(cur){ const c=RKS.current();
+function tabsHTML(cur){ const c=RKS.current(), ig=/^#\/ig/.test(location.hash);
+  /* копия /new/: предмет — переключателем вверху раздела; у инжи один рубежный — РК3 (подготовка «за 8 навыков») */
+  const sw=`<nav class="rk-sj" aria-label="Предмет"><a href="${window.RK3P&&RK3P.curHref?RK3P.curHref():H('ng','rk2')}" class="${ig?'':'on'}">Начерт</a><a href="#/ig/rk3" class="${ig?'on':''}">Инжа</a></nav>`;
+  if(ig) return sw;
   const tab=(n,href)=>{ const i=RKS.info(n), on=n===cur;
     const tag=i.past?'прошёл':c.n===n?(i.left<=7?'скоро':'следующий'):'';
     if(n===3){ const ig=/^#\/ig/.test(location.hash), p3=!ig&&window.RK3P?RK3P.progress().val:0; return `<a role="tab" class="rkt${on?' on':''}${c.n===3&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК3</b><small>${p3?p3+' %':tag||(ig?'8 навыков':'10 тем')}</small></a>`; }
     return `<a role="tab" class="rkt${on?' on':''}${c.n===n&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК${n}</b>${tag?`<small>${tag}</small>`:''}</a>`; };
-  return `<div class="rk-tabs" role="tablist" aria-label="Рубежный контроль">${tab(1,H('ng','check'))}${tab(2,H('ng','rk2'))}${tab(3,/^#\/ig/.test(location.hash)?'#/ig/rk3':H('ng','rk3'))}</div>`; }
+  return sw+`<div class="rk-tabs" role="tablist" aria-label="Рубежный контроль">${tab(1,H('ng','check'))}${tab(2,H('ng','rk2'))}${tab(3,/^#\/ig/.test(location.hash)?'#/ig/rk3':H('ng','rk3'))}</div>`; }
 /* горящий блок РК2: сколько осталось, ранг, серия и одно главное действие. big — на странице РК2, иначе — плашка на главной */
 function heroHTML(big){ const I=RKS.info(2), R=readiness(), SA=skillsAll(), rk=rankOf(R,SA), nx=R.na?null:nextStep(R);
   const heat=I.past?'calm':RKS.heat(I), c=RKS.count(I), stars=SA.reduce((z,x)=>z+x.st.stars,0);
@@ -30202,7 +30207,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="agent.js?v=7"></script><script src="ring.js?v=2"></script>
+<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="agent.js?v=7"></script><script src="ring.js?v=3"></script>
 <script src="method.js?v=5"></script><script src="student.js?v=3"></script><script src="pages.js?v=5"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -31540,6 +31545,9 @@ function viewHome(v){
     /* ввод: строка поиска поднимается под шапку, подсказки видны над клавиатурой */
     const lift=()=>setTimeout(()=>{ try{ const hd=document.getElementById('hdr'), y=api.input.getBoundingClientRect().top+scrollY-(hd?hd.getBoundingClientRect().height:0)-14; window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }catch(e){} },280);
     api.input.addEventListener('focus',lift);
+    /* голосовой ввод в строке (new/voice.js): распознанное — в строку, подсказки сразу */
+    const addMic=()=>{ try{ if(window.VOICE&&api.input.isConnected) VOICE.mic(api.input.closest('form'),{submit:false}); }catch(e){} };
+    if(window.VOICE) addMic(); else window.addEventListener('load',addMic,{once:true});
     const ag=window.AGENT?AGENT.bind({jelly:J,say:$('agSay'),input:api,res:()=>$('srHres'),chips:v.querySelector('.ag-chips')}):null;
     v.querySelectorAll('[data-hq]').forEach(b=>b.addEventListener('click',()=>{ api.run(b.dataset.hq); quick(); if(ag) ag.react(); api.focus(); }));
     const kq=POP?SEARCH.keep():''; if(kq){ api.run(kq); quick(); if(ag) ag.react(); } }
@@ -32065,8 +32073,13 @@ function secOf(n){ const s=SECS.find(s=>n>=s[1]&&n<=s[2]); return s?{t:s[0]}:nul
 const SURFCARD=`<a class="surfcard" href="#/ng/surf"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M8 38 C14 20 20 14 24 10 C28 14 34 20 40 38" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 38 L24 10 M16 38 L24 10 M32 38 L24 10 M40 38 L24 10" stroke="currentColor" stroke-width="1.2" opacity=".55"/><path d="M8 38 Q24 46 40 38" fill="none" stroke="#d4322c" stroke-width="2.4"/></svg><span><b>Как образуются поверхности — в 3D</b><small>Коноид, геликоиды, гиперболоид, тор: образующая движется, поверхность «заметается». В задачах раздела — кнопки «3D» и «▶ Как образуется».</small></span><i aria-hidden="true">→</i></a><a class="surfcard" href="#/ng/surf/x"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M6 20 H42 M6 32 H42" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M17 6 V42 M31 6 V42" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/><path d="M17 20 Q24 28 31 20 M17 32 Q24 24 31 32" fill="none" stroke="#d4322c" stroke-width="2.6"/></svg><span><b>Как пересекаются поверхности — в 3D</b><small>Два цилиндра, сфера и конус, тор: линия пересечения вычисляется вживую — проницание, врезка, теорема Монжа, кривая Вивиани, посредники.</small></span><i aria-hidden="true">→</i></a>`;
 let nbFilter='all', nbQuery='';
 /* тетрадь — кольцо карточек с крупными номерами (new/ring.js); цвет карточки — раздел тетради */
+/* что сейчас проходят: дата начала → номер задачи (начерт) и задания тетради (инжа). Дополнять по плану кафедры */
+const NB_NOW={ng:[['2026-11-23',72]],ig:[['2026-11-23',11]]};
+function nbNow(c){ const L=NB_NOW[c]||[], t=new Date(Date.now()+3*3600e3).toISOString().slice(0,10); let n=null; L.forEach(([d,k])=>{ if(d<=t) n=k; }); return n; }
 function nbRing(v,o){
-  const key='nb_cur_'+o.id, items=o.items; let start=items.findIndex(it=>it.n===ST.get(key,null)); if(start<0) start=Math.max(0,items.findIndex(it=>!it.done));
+  /* копия /new/: первой — задача, которая сейчас ближе всего к студентам по плану семестра (NB_NOW), а не последняя открытая */
+  const key='nb_cur_'+o.id, items=o.items, now=nbNow(o.id); let start=now!=null?items.findIndex(it=>it.n===now):-1;
+  if(start<0) start=items.findIndex(it=>it.n===ST.get(key,null)); if(start<0) start=Math.max(0,items.findIndex(it=>!it.done));
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'nb2',body:`
    <nav class="nb-sj" aria-label="Предмет"><a href="#/ng/tasks" class="${o.id==='ng'?'on':''}">Начерт</a><a href="#/ig/wb" class="${o.id==='ig'?'on':''}">Инжа</a></nav>
    <div class="nb2-hd"><h1>Тетрадь</h1><span class="nb2-cnt"><b id="nbCur">${items[start].n}</b> / ${items[items.length-1].n}</span></div>
@@ -32086,8 +32099,7 @@ const NB_COL='abcfdeghi';
 function ngTasks(v){
   const items=WB3.tasks.map(t=>t.n).filter(n=>typeof n==='number').sort((a,b)=>a-b).map(n=>{ const si=Math.max(0,SECS.findIndex(s=>n>=s[1]&&n<=s[2]));
     return {n,href:H('ng','tasks',n),col:NB_COL[si%NB_COL.length],sec:SECS[si][0],done:taskState(n)>0,aria:'Задача '+n}; });
-  nbRing(v,{id:'ng',subj:'Начерт',open:'Задача',items,
-    more:`<div class="nb2-more"><a href="#/ng/surf">Поверхности в 3D</a><a href="#/ng/surf/x">Пересечения в 3D</a></div>`});
+  nbRing(v,{id:'ng',subj:'Начерт',open:'Задача',items});   /* копия: без «Поверхности / Пересечения в 3D» под кольцом */
   return 'Решённая тетрадь';
 }
 function renderNB(){
@@ -38023,14 +38035,15 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/ask.js?v=4" defer></script>
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=4">
-<script src="voice.js?v=2" defer></script>
-<script src="luka.js?v=9" defer></script>
+<script src="voice.js?v=3" defer></script>
+<script src="luka.js?v=10" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=6" defer></script>
+<script src="panel.js?v=1" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
-<link rel="stylesheet" href="design.css?v=6">
+<link rel="stylesheet" href="design.css?v=9">
 <script src="shell.js?v=4" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
-<script src="dzdeck.js?v=8" defer></script>
+<script src="dzdeck.js?v=9" defer></script>
 </body>
 </html>

@@ -129,3 +129,69 @@ header .bw,header .hprog,header #shareBtn{display:none!important}
 #foot{margin-top:0!important;padding-top:18px!important}
 #foot::before{display:none!important}
 .foot-logo img{height:30px!important}
+/* ── тетрадь (30.11, вечер): кольцо без дорогих фильтров — затемнение слоем; переключатель предмета — сегменты на всю ширину ── */
+.rg-f{filter:none!important;background:linear-gradient(rgba(5,8,22,calc((1 - var(--lit,1))*1.15)),rgba(5,8,22,calc((1 - var(--lit,1))*1.15))),var(--bg)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)!important}
+.rg-c.front .rg-f{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 22px 40px -18px rgba(5,15,50,.7)!important}
+.rg-b{filter:none!important;background:linear-gradient(rgba(5,8,22,calc((1 - var(--lit,1))*.9)),rgba(5,8,22,calc((1 - var(--lit,1))*.9))),linear-gradient(160deg,#dbe6ff,#c3d4fb)!important}
+:root[data-theme=dark] .rg-b{background:linear-gradient(rgba(0,0,0,calc((1 - var(--lit,1))*.9)),rgba(0,0,0,calc((1 - var(--lit,1))*.9))),var(--surf2)!important}
+.rg-c{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.nb-sj,.rk-sj{display:grid!important;grid-template-columns:1fr 1fr;width:100%;height:48px;padding:4px!important;margin:6px 0 14px!important;border-radius:16px!important;background:var(--surf2)!important;box-shadow:inset 0 0 0 1px var(--line)}
+.nb-sj a,.rk-sj a{display:flex;align-items:center;justify-content:center;border-radius:12px!important;font:700 15px var(--sans)!important;color:var(--mut)!important;text-decoration:none;transition:background .2s,color .2s}
+.nb-sj a.on,.rk-sj a.on{background:var(--acc)!important;color:#fff!important;box-shadow:0 8px 18px -10px var(--acc)!important}
+.nb2-more{display:none!important}
+/* ── инжа (30.11, вечер): экран загрузки — лист-набросок с бликом и плавная линия; шаги — постоянная высота, чертёж крупнее ── */
+.igx-ld{background:var(--surf)!important;transition:opacity .4s ease!important;border-radius:22px}
+.igx-ld.out{opacity:0}
+.igx-ld-sp{display:none!important}
+.igx-ld-c{gap:10px!important}
+.igx-ld-c::before{content:"";display:block;width:200px;height:132px;margin-bottom:6px;border-radius:16px;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%) 0 0/250% 100%,
+    linear-gradient(var(--line),var(--line)) 22px 30px/70px 2px no-repeat,linear-gradient(var(--line),var(--line)) 22px 30px/2px 70px no-repeat,
+    linear-gradient(var(--line),var(--line)) 110px 30px/68px 2px no-repeat,linear-gradient(var(--line),var(--line)) 110px 30px/2px 70px no-repeat,
+    linear-gradient(var(--line),var(--line)) 22px 100px/156px 2px no-repeat,var(--surf2);
+  animation:ldSheet 1.4s linear infinite;box-shadow:inset 0 0 0 1px var(--line)}
+@keyframes ldSheet{to{background-position:-250% 0,22px 30px,22px 30px,110px 30px,110px 30px,22px 100px,0 0}}
+.igx-ld-c b{font-size:15px!important}
+.igx-ld-bar{width:200px!important;height:6px!important;background:var(--surf2)!important}
+.igx-ld-bar i{background:linear-gradient(90deg,#3A6BFF,#8FD3FF)!important;box-shadow:0 0 10px rgba(143,211,255,.55);transition:transform .5s cubic-bezier(.2,.8,.2,1)!important}
+@media (prefers-reduced-motion:reduce){.igx-ld-c::before{animation:none}}
+#igBuild.igx-ldh,#igUnf.igx-ldh{min-height:560px!important}
+/* шаги ИГ: чертёж во всю ширину экрана, подпись фиксированной высоты — экран не прыгает между шагами */
+@media (max-width:759px){.igb-pic{margin-left:-12px;margin-right:-12px}.igb-pic svg{width:100%!important;height:auto!important}}
+.igb-d{height:6.4em;overflow:auto;margin-bottom:0}
+/* ── панель агента (30.11, вечер): окно чат-бота — шторка снизу над клавиатурой; чертёж под ней не сжимается ── */
+.lk-w,.lk-w.mmg-w{position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(var(--kb,0px) + 8px + env(safe-area-inset-bottom,0px))!important;
+  width:auto!important;max-width:560px;margin:0 auto!important;max-height:min(64vh,calc(100vh - var(--kb,0px) - 90px))!important;z-index:300!important;
+  border-radius:24px!important;padding:0 0 10px!important;background:var(--surf)!important;box-shadow:0 -2px 0 var(--line),0 24px 60px -18px rgba(0,0,0,.55)!important;
+  display:flex!important;flex-direction:column;overflow:hidden!important;transform-origin:50% 100%!important}
+body:not(.kb-open) .lk-w,body:not(.kb-open) .lk-w.mmg-w{bottom:calc(var(--nbh,0px) + 10px + env(safe-area-inset-bottom,0px))!important}
+body.inplayer:not(.kb-open) .lk-w{bottom:calc(var(--ctrlh,72px) + 10px + env(safe-area-inset-bottom,0px))!important}
+.lk-w .lk-h{flex:none;display:flex;align-items:center;gap:8px;padding:14px 14px 10px!important;margin:0!important;border-bottom:1px solid var(--line)}
+.lk-w .lk-h b{font:800 16px var(--disp)!important;color:var(--ink)!important;background:none!important;-webkit-text-fill-color:currentColor!important}
+.lk-w .lk-h>span:not(.lk-on){display:none}
+.lk-on{display:inline-flex;align-items:center;gap:5px;font:600 12px var(--sans);color:var(--mut)}
+.lk-on::before{content:"";width:7px;height:7px;border-radius:50%;background:#3ccf7a;box-shadow:0 0 0 3px rgba(60,207,122,.2)}
+.lk-w .lk-x{margin-left:auto}
+.lk-w .lk-say{flex:0 1 auto;overflow:auto;padding:12px 14px 4px!important;margin:0!important;font-size:15.5px!important;line-height:1.5!important;background:none!important;border:0!important;box-shadow:none!important}
+.lk-w .lk-src,.lk-w .lk-q,.lk-w .lk-sug,.lk-w .lk-rate,.lk-w .lk-go,.lk-w .lk-how{margin-left:14px!important;margin-right:14px!important}
+.lk-w .lk-q{flex:none;display:flex;flex-wrap:nowrap!important;overflow-x:auto;gap:8px;padding:8px 0 4px;scrollbar-width:none}
+.lk-w .lk-q::-webkit-scrollbar{display:none}
+.lk-w .lk-q button,.lk-w .lk-q a{flex:none;white-space:nowrap;border-radius:999px!important;padding:9px 14px!important;background:var(--surf2)!important;color:var(--ink)!important;border:1px solid var(--line)!important;font:600 14px var(--sans)!important}
+.lk-w .lk-in{flex:none;order:9;display:flex;align-items:center;gap:6px;margin:8px 10px 0!important;padding:4px 4px 4px 14px!important;border-radius:999px!important;background:var(--surf2)!important;border:1px solid var(--line)!important}
+.lk-w .lk-in input{flex:1;min-width:0;border:0!important;background:none!important;font:500 16px var(--sans)!important;color:var(--ink)!important;outline:0;box-shadow:none!important;padding:10px 0!important}
+.lk-w .lk-in button{flex:none;width:40px;height:40px;border-radius:50%!important;border:0;display:grid;place-items:center;padding:0!important}
+.lk-w .lk-in>button:last-child{background:var(--acc)!important;color:#fff!important;font-size:18px}
+.mm-mic{background:transparent!important;color:var(--mut)!important;border:0;cursor:pointer}
+.mm-mic.on{color:#fff!important;background:#e5484d!important;animation:micPulse 1.2s ease-in-out infinite}
+@keyframes micPulse{50%{box-shadow:0 0 0 8px rgba(229,72,77,.18)}}
+.h2 .ag .v8-box .mm-mic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none}
+/* пока открыта клавиатура — нижнее меню и панель шагов спрятаны */
+body.kb-open .nav-bot,body.kb-open .pl-ctrl,body.kb-open .mmg-b{display:none!important}
+/* желе-кнопка: перетаскивается в любое место экрана */
+.lk-b.mm-free,.mmg-b.mm-free{position:fixed!important;left:var(--mmx)!important;top:var(--mmy)!important;right:auto!important;bottom:auto!important;z-index:120!important;touch-action:none}
+.lk-b,.mmg-b{touch-action:none}
+.mm-drag{transform:scale(1.08);transition:none!important;filter:drop-shadow(0 12px 18px rgba(0,0,0,.35))}
+/* конец разбора — желе */
+.pl-cat{position:relative;width:132px;height:120px;margin:0 auto}
+.pl-jel{width:100%;height:100%;display:block}
+.pl-cat .pl-ok{position:absolute;right:4px;bottom:8px}
