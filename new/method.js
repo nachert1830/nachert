@@ -143,8 +143,11 @@ function homeNow(){ if(!window.DZR) return '';
 
 /* ── колода «ДЗ» (dzdeck.js): раскрытая карточка — путь точками и две кнопки ── */
 window.dzDeckCard=function(d){ const n=dzMyN(d), has=n&&DZR.has(d.id,n), pa=pathOf(d);
-  return (pa?`<a class="ddp" href="${HDZ(d.id)}" aria-label="Путь: ${pa.done} из ${pa.n}">${pa.sk.map((s,i)=>`<i class="${s.ok?'ok':i===pa.cur?'cur':''}"></i>`).join('<b></b>')}<b></b><i class="fin"></i></a>`:'')+
-    `<a class="go" href="${HDZ(d.id)}">${pa?(pa.done?'Путь · '+pa.done+'/'+pa.n:'Начать путь'):'Открыть задание'}</a>`+
+  /* дизайн 30.11.2026: прогресс подготовки — линией загрузки; есть подготовка — «Пройти подготовку», нет — просто «Открыть» */
+  if(!pa) return `<a class="go" href="${HDZ(d.id)}">Открыть</a>`+(has?`<a class="go2" href="${HDZ(d.id,n)}" data-mklsol="${d.id}">Решение · вариант ${n}</a>`:'');
+  const pc=Math.round(pa.done/pa.n*100);
+  return `<a class="ddl" href="${HDZ(d.id)}" aria-label="Подготовка: ${pa.done} из ${pa.n}"><span class="ddl-t"><i style="width:${pc}%"></i></span><small>${pa.done}/${pa.n}</small></a>`+
+    `<a class="go" href="${HDZ(d.id)}">${pa.done?(pa.done===pa.n?'Подготовка пройдена':'Продолжить подготовку'):'Пройти подготовку'}</a>`+
     (has?`<a class="go2" href="${HDZ(d.id,n)}" data-mklsol="${d.id}">Решение · вариант ${n}</a>`:''); };
 window.dzDeckGo=function(d){ return window.dzDeckCard(d); };
 
