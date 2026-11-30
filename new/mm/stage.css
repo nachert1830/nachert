@@ -1,5 +1,5 @@
 /* Мармелад · сцена построений (new/mm/stage.js): 3D и эпюр рядом, на телефоне — друг под другом. Токены сайта: --surf, --ink, --mut, --line, --acc. */
-.stg{position:fixed;inset:0;z-index:320;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(10,14,24,.55);
+.mm-stage{position:fixed;inset:0;z-index:320;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(10,14,24,.55);
   -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);touch-action:none;overscroll-behavior:contain;animation:stgIn .2s ease}
 @keyframes stgIn{from{opacity:0}to{opacity:1}}
 .stg-box{width:min(1100px,100%);max-height:100%;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:22px;background:var(--surf,#fff);color:var(--ink,#0f1a2b);
@@ -13,8 +13,8 @@
 .stg-seg button[aria-pressed=true]{background:var(--acc,#6b4cf6);color:#fff}
 .stg-x{border-radius:12px;font-size:16px}
 .stg-panes{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0;flex:1}
-.stg[data-view="3d"] .stg-panes,.stg[data-view="ep"] .stg-panes{grid-template-columns:1fr}
-.stg[data-view="3d"] .stg-ep,.stg[data-view="ep"] .stg-3d{display:none}
+.mm-stage[data-view="3d"] .stg-panes,.mm-stage[data-view="ep"] .stg-panes{grid-template-columns:1fr}
+.mm-stage[data-view="3d"] .stg-ep,.mm-stage[data-view="ep"] .stg-3d{display:none}
 .stg-3d,.stg-ep{position:relative;height:min(52vh,440px);border-radius:16px;background:var(--surf2,rgba(127,127,127,.06));box-shadow:inset 0 0 0 1px var(--line,#e3e6ed);overflow:hidden}
 .stg-3d canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 .stg-3d canvas:active{cursor:grabbing}
@@ -39,19 +39,26 @@
 .stg-own input{flex:1;min-width:0;font:inherit;font-size:14px;padding:7px 10px;border-radius:12px;border:0;background:var(--surf2,rgba(127,127,127,.08));color:inherit;box-shadow:inset 0 0 0 1px var(--line,#e3e6ed)}
 .stg-own button{border-radius:12px;box-shadow:inset 0 0 0 1px var(--line,#e3e6ed)}
 @media (max-width:720px){
-  .stg{padding:0;align-items:stretch}
+  .mm-stage{padding:0;align-items:stretch}
   .stg-box{border-radius:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));height:100%}
   .stg-panes{grid-template-columns:1fr;overflow-y:auto}
   .stg-3d,.stg-ep{height:29vh}
   .stg-cap{max-height:20vh;font-size:14px}
   .stg-hint{display:none}
-  .stg[data-view="3d"] .stg-3d,.stg[data-view="ep"] .stg-ep{height:60vh}
+  .mm-stage[data-view="3d"] .stg-3d,.mm-stage[data-view="ep"] .stg-ep{height:60vh}
   .stg-u input{width:90px}
   .stg-tt b{font-size:15px}
 }
-@media (prefers-reduced-motion:reduce){.stg{animation:none}}
+@media (prefers-reduced-motion:reduce){.mm-stage{animation:none}}
 /* ответ Мармелада: кнопки действий сцены */
 .mm-do{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .mm-do button,.mm-do a{font:inherit;font-size:13px;padding:6px 10px;border-radius:12px;border:0;cursor:pointer;background:var(--surf2,rgba(127,127,127,.08));color:inherit;box-shadow:inset 0 0 0 1px var(--line,#e3e6ed);text-decoration:none}
 .mm-do .pri{background:var(--acc,#6b4cf6);color:#fff;box-shadow:none}
 .mm-via{display:block;margin-top:4px;font-size:11px;color:var(--mut,#6b7385)}
+/* «Построй сам» */
+.stg-ctl button[data-s=try][aria-pressed=true]{background:#f08a00;color:#fff;box-shadow:none}
+.stg-trying .stg-ep svg{cursor:crosshair}
+.stg-try{margin-top:6px;padding:8px 10px;border-radius:12px;background:rgba(240,138,0,.12)}
+.stg-try.ok{background:rgba(19,136,90,.12)}
+.stg-try p{margin:4px 0 0}
+.stg-try button{font:inherit;font-size:13px;margin-left:6px;padding:3px 9px;border-radius:10px;border:0;background:none;color:inherit;box-shadow:inset 0 0 0 1px var(--line,#e3e6ed);cursor:pointer}

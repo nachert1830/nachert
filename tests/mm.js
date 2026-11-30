@@ -83,7 +83,16 @@ async function site(){ const golden=JSON.parse(fs.readFileSync(path.join(ROOT,'t
       const card=await page.evaluate(()=>{ const s=[...document.querySelectorAll('[class*=mm-] ,.mm-do')].map(x=>x.closest('div')).find(x=>x&&/74|натуральн/i.test(x.textContent)); return s?s.textContent.slice(0,200):''; });
       if(!/Натуральная величина\s+\d/.test(card)) B('главная','нет ответа с числом: '+card);
       const btn=await page.$('.mm-do button.pri'); if(!btn) B('главная','нет кнопки «Построить в 3D»'); else { await btn.click(); await page.waitForTimeout(500);
-        const open=await page.evaluate(()=>!!document.querySelector('.stg')&&STAGE.state()&&STAGE.state().id); if(open!=='segment') B('главная','кнопка не открыла сцену: '+open); } }
+        const open=await page.evaluate(()=>!!document.querySelector('.mm-stage')&&STAGE.state()&&STAGE.state().id); if(open!=='segment') B('главная','кнопка не открыла сцену: '+open); } }
+    /* «Построй сам»: результат шага скрыт; промах — подсказка и луч, попадание — шаг построен */
+    { const r=await page.evaluate(()=>{ STAGE.open('linePlane',{},{try:true}); STAGE.go(4); const P=STAGE.pending(), hidden=!document.querySelector('.stg-ep svg').textContent.includes('K″');
+        STAGE.tap(P[0].uv[0]+12,P[0].uv[1]-8); const miss=(document.querySelector('.stg-try')||{}).textContent||'';
+        STAGE.pending().forEach(()=>{ const q=STAGE.pending()[0]; STAGE.tap(q.uv[0],q.uv[1]); }); const done=STAGE.pending().length, sc=STAGE.score(), shown=document.querySelector('.stg-ep svg').textContent.includes('K″'); STAGE.close();
+        return {n:P.length,hidden,miss,done,sc,shown}; });
+      if(r.n!==2||!r.hidden) B('построй сам','цели шага не скрыты: '+JSON.stringify(r));
+      if(!/Мимо на/.test(r.miss)) B('построй сам','нет отклика на промах: '+r.miss);
+      if(r.done!==0||!r.shown||r.sc.ok!==2||r.sc.bad!==1) B('построй сам','попадание не засчитано: '+JSON.stringify(r)); }
+    { const h2=await evaluate(page,JSON.parse(fs.readFileSync(path.join(ROOT,'tests','mm-holdout2.json'),'utf8')).items); if(h2.acc<0.85) B('слепой набор 2','точность ниже первого замера (35/40): '+h2.ok+'/'+h2.n); }
     page.errors.forEach(e=>B('ошибки JS',e));
     return {g,h}; }); }
 

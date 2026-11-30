@@ -35,7 +35,8 @@ var INT={
   check:['проверь меня','проверь себя','спроси меня','тест','вопрос на защит','погоняй','проверка','экзамен меня','поспрашивай'],
   more:['подробн','ещё','еще','детальн','развернут','больше'],
   compare:['чем отлича','разниц','отличие','в чем разница','сравни','отличается от','отличаются'],
-  next:['дальше','следующ','а потом','что потом']};
+  next:['дальше','следующ','а потом','что потом'],
+  self:['сам построю','построю сам','попробую сам','дай построить','хочу сам','проверь как я стро','сам поставлю','построить самому']};
 function intents(raw){ var s=' '+raw+' ', out={}; for(var k in INT){ INT[k].forEach(function(w){ if(s.indexOf(w)>=0) out[k]=Math.max(out[k]||0,w.length>4?1:0.8); }); } return out; }
 
 /* ── справка по сайту: любое действие — что это и куда нажать ── */
@@ -66,7 +67,7 @@ var SITE=[
   {id:'who',q:'Кто ты, Мармелад?',a:'Я ИИ-агент сайта: объясняю теорию, любое построение показываю на эпюре и в 3D по шагам, веду по ДЗ. Почти всё отвечаю сам; если не знаю — спрашиваю старшую модель, сверяю ответ с ядром и запоминаю.',kw:['кто ты','ты кто','что умеешь','мармелад','что ты можешь','помощник','агент'],href:null}];
 
 /* ═══ карта знаний ═══ */
-var U=null, IDF={}, LEARN={items:[],alias:[]}, readyP=null;
+var U=null, VOC={}, IDF={}, LEARN={items:[],alias:[]}, readyP=null;
 var SHORT={'дз':1,'рк':1,'иг':1,'нг':1,'3d':1,'3д':1,'π1':1,'π2':1,'π3':1};
 function stemsOf(t){ var B=BR(); return B?B.norm(strip(t)).stems.filter(function(w){return w.length>2||SHORT[w];}):strip(t).toLowerCase().split(/[^a-zа-я0-9]+/).filter(function(w){return w.length>2;}); }
 function unit(o){ o.ks=stemsOf((o.title||'')+' '+(o.kw||[]).join(' ')); o.ts=stemsOf(o.text||''); return o; }
@@ -100,6 +101,10 @@ function buildUnits(){ var L=[];
   /* idf */
   var df={}; L.forEach(function(u){ var s={}; u.ks.concat(u.ts).forEach(function(w){ s[w]=1; }); Object.keys(s).forEach(function(w){ df[w]=(df[w]||0)+1; }); });
   IDF={}; Object.keys(df).forEach(function(w){ IDF[w]=Math.log(1+L.length/df[w]); }); IDF._n=L.length;
+  /* словарь слов курса — для исправления опечаток: слово → сколько раз встречается */
+  VOC={}; var addW=function(t){ String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).forEach(function(w){ if(w.length>=4) VOC[w]=(VOC[w]||0)+1; }); };
+  L.forEach(function(u){ addW(u.title); addW((u.kw||[]).join(' ')); addW(u.short); addW(strip(u.html||'')); });
+  (GE()?GE().CAT:[]).forEach(function(c){ addW(c.kw.join(' ')); }); Object.keys(INT).forEach(function(k){ addW(INT[k].join(' ')); }); SITE.forEach(function(x){ addW(x.kw.join(' ')); });
   U=L; return L; }
 function units(){ return U||buildUnits(); }
 /* совпадение корней: точное или по началу (морфология: «проекци» ~ «проекций») */
@@ -118,12 +123,12 @@ function search(q,kind){ var qs=stemsOf(q).filter(function(w){return !/^(как|
 
 /* ═══ ответы ═══ */
 var srcOf=function(u){return [u.src];};
-function stageAct(id,params,label,step){ return {label:label||'Показать на эпюре и в 3D',do:{t:'stage',id:id,params:params||{},step:step||null},pri:true}; }
+function stageAct(id,params,label,step,tr){ return {label:label||'Показать на эпюре и в 3D',do:{t:'stage',id:id,params:params||{},step:step||null,try:!!tr},pri:!tr}; }
 function constructAnswer(id,params,I,q){ var G=GE(); if(!G) return null; var c=G.build(id,params); if(!c) return null;
   var hasData=Object.keys(params).some(function(k){return /^[A-Z]$/.test(k);})||params.phi!=null||params.surf;
   var steps='<ol class="mm-steps">'+c.steps.map(function(s){return '<li>'+esc(s.t)+'</li>';}).join('')+'</ol>';
   var d=(hasData?'<p><b>Ответ:</b> '+esc(c.answer.text)+'</p>':'<p>'+(I.why?esc(c.steps.map(function(s){return s.why;}).filter(Boolean).slice(0,3).join(' ')):'Покажу на примере: '+esc(c.given||'')+'. Свои данные можно вписать в окне построения.')+'</p>')+(I.calc&&hasData&&!I.how?'':steps);
-  return {t:c.title,d:d,via:'construct',conf:0.95,sources:[{kind:'geo',label:'точный расчёт ядра: '+c.title}],actions:[stageAct(id,params,hasData?'Построить в 3D и на эпюре':'Показать на примере в 3D')],unit:'geo:'+id,answer:c.answer}; }
+  return {t:c.title,d:d,via:'construct',conf:0.95,sources:[{kind:'geo',label:'точный расчёт ядра: '+c.title}],actions:I.self?[stageAct(id,params,'Построить самому',null,true)]:[stageAct(id,params,hasData?'Построить в 3D и на эпюре':'Показать на примере в 3D'),stageAct(id,params,'Построю сам',null,true)],unit:'geo:'+id,answer:c.answer}; }
 function unitAnswer(u,I,q){ var acts=[], d='', t=u.title;
   if(u.kind==='construct') return constructAnswer(u.demo,GE()?GE().parse(q):{},I,q);
   if(u.kind==='site'){ d='<p>'+esc(u.short)+'</p>'; if(u.href) acts.push({label:'Открыть',href:u.href,pri:true}); }
@@ -173,7 +178,21 @@ function dzAnswer(q,I){ var m=/(?:^|\s)(?:дз|домашк\S*)\s*№?\s*(\d)(?!
 var CTX=function(){return SS.get('mm_ctx',null);};
 function remember(ans,q){ if(ans&&ans.unit) SS.set('mm_ctx',{unit:ans.unit,q:q,t:Date.now(),params:ans.params||null}); }
 /* ── главный вход ── */
-function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
+/* ── опечатки и сокращения: «пряммой» → «прямой», «растояние» → «расстояние», «вар» → «вариант».
+   Слово, которого нет в словаре курса, заменяется ближайшим словарным (расстояние Левенштейна ≤ 1, для длинных ≤ 2);
+   при равенстве — более частое. Числа, подписи точек и короткие слова не трогаем. ── */
+var ABBR={'вар':'вариант','варик':'вариант','домашка':'домашнее задание','домашку':'домашнее задание','домашки':'домашние задания','нв':'натуральная величина','натуралка':'натуральная величина','препод':'преподаватель','преподу':'преподавателю','чо':'что','чё':'что','че':'что','што':'что','шо':'что','пл-ть':'плоскость','плоск':'плоскость','инжа':'инженерная графика','начерт':'начертательная геометрия','3д':'3d'};
+function lev(a,b,max){ if(Math.abs(a.length-b.length)>max) return max+1; var p=[],i,j; for(j=0;j<=b.length;j++) p[j]=j;
+  for(i=1;i<=a.length;i++){ var c=[i], m=i; for(j=1;j<=b.length;j++){ c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(c[j]<m) m=c[j]; } if(m>max) return max+1; p=c; } return p[b.length]; }
+var FIX={};
+function fixWord(w){ if(w.length<5||VOC[w]||/\d/.test(w)) return w; if(FIX[w]!=null) return FIX[w];
+  var max=w.length>=10?2:1, best=w, bd=max+1, bf=0;
+  /* сначала — схлопнуть удвоенные буквы («пряммой») */
+  var col=w.replace(/(.)\1+/g,'$1'); if(VOC[col]){ FIX[w]=col; return col; }
+  Object.keys(VOC).forEach(function(v){ if(Math.abs(v.length-w.length)>max||v.slice(0,3)!==w.slice(0,3)) return;   /* общее начало — иначе «поменять» станет «поднять» */ var d=lev(w,v,max); if(d<bd||d===bd&&VOC[v]>bf){ bd=d; best=v; bf=VOC[v]; } });
+  FIX[w]=bd<=max?best:w; return FIX[w]; }
+function fixText(q){ units(); return String(q).replace(/[A-Za-zА-Яа-яЁё0-9-]+/g,function(t){ var l=t.toLowerCase().replace(/ё/g,'е'); if(ABBR[l]) return ABBR[l]; if(/[A-Z]/.test(t)&&t.length<=3) return t; var f=fixWord(l); return f===l?t:f; }); }
+function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var q0=q; q=fixText(q); var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
   /* 1. действие сайта */
   var r=routeAnswer(q,I); if(r){ track('route',{q:q.slice(0,80)}); return r; }
   if(/^\d+$/.test(q)) return null;
@@ -226,7 +245,7 @@ function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Pro
 function rate(id,good){ var a=API(); if(!a||!id) return; try{ fetch(a+'/api/mm/rate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:id,good:!!good}),credentials:'omit',keepalive:true}).catch(function(){}); }catch(e){} }
 
 /* ── выполнить действие кнопки ответа ── */
-function run(d,cb){ if(!d) return; if(d.t==='stage'&&window.STAGE) STAGE.open(d.id,d.params||{},{step:d.step});
+function run(d,cb){ if(!d) return; if(d.t==='stage'&&window.STAGE) STAGE.open(d.id,d.params||{},{step:d.step,try:!!d.try});
   else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='ask'&&cb) cb(ask(d.q)||null,d.q);
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
@@ -257,5 +276,5 @@ readyP=(function(){ var src=g(function(){return document.currentScript.src;})||l
   /* индекс строится заранее, в простое: первый вопрос не ждёт сборки карты знаний */
   return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ units(); }catch(e){} }; if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:2500}); else setTimeout(warm,600); }); })();
 
-window.MM={ready:readyP,ask:ask,deep:deep,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;}};
+window.MM={ready:readyP,ask:ask,deep:deep,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},fix:fixText};
 })();
