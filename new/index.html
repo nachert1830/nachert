@@ -5616,9 +5616,9 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 .wd-meth{display:block;text-align:center;margin-top:10px;font-size:14px;color:var(--mut)}
 </style>
 <!-- колода «ДЗ»: стили сразу, и если открыт адрес ДЗ — страница сразу в режиме колоды, без мелькания прежней страницы -->
-<link rel="stylesheet" href="dzdeck.css?v=6">
-<link rel="stylesheet" href="method.css?v=2">
-<link rel="stylesheet" href="v2.css?v=2">
+<link rel="stylesheet" href="dzdeck.css?v=7">
+<link rel="stylesheet" href="method.css?v=3">
+<link rel="stylesheet" href="v2.css?v=3">
 <script>if(/^#\/dz(\/(ng|ig))?\/?$/.test(location.hash))document.documentElement.classList.add('nd-on');</script>
 </head>
 <body>
@@ -8170,7 +8170,7 @@ return {has,html,bind,SPEC,ans3};
 <script src="../dz/ig/8/variants.js"></script><script src="../dz/ig/8/method.js"></script><script src="../dz/ig/8/models.js"></script>
 <script>/* копия в /new/: пути картинок ДЗ из общих данных — от корня сайта */(function(){try{DZR.all().forEach(function(d){if(typeof d.img!=='function'||d.__img) return;var f=d.img;d.__img=1;d.img=function(n){var u=f(n);return u&&!/^(\.\.\/|\/|https?:|data:|blob:)/.test(u)?'../'+u:u;};});}catch(e){}})();</script>
 <script src="../kernel/sheet.js"></script>
-<script src="../kernel/rk3.js"></script>
+<script src="../kernel/rk3.js?v=2"></script>
 <script>
 
 
@@ -30201,8 +30201,8 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=2"></script><script src="brain.js?v=5"></script><script src="jelly.js?v=3"></script><script src="agent.js?v=6"></script><script src="ring.js?v=1"></script>
-<script src="method.js?v=3"></script><script src="student.js?v=2"></script><script src="pages.js?v=4"></script>
+<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="agent.js?v=7"></script><script src="ring.js?v=2"></script>
+<script src="method.js?v=4"></script><script src="student.js?v=3"></script><script src="pages.js?v=5"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -38012,14 +38012,14 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/config.js?v=2" defer></script>
 <script src="../lk/ask.js?v=4" defer></script>
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
-<link rel="stylesheet" href="luka.css?v=3">
-<script src="voice.js?v=1" defer></script>
-<script src="luka.js?v=8" defer></script>
-<link rel="stylesheet" href="night.css?v=4">
-<script src="guide.js?v=5" defer></script>
-<link rel="stylesheet" href="shell.css?v=3">
-<script src="shell.js?v=3" defer></script>
+<link rel="stylesheet" href="luka.css?v=4">
+<script src="voice.js?v=2" defer></script>
+<script src="luka.js?v=9" defer></script>
+<link rel="stylesheet" href="night.css?v=5">
+<script src="guide.js?v=6" defer></script>
+<link rel="stylesheet" href="shell.css?v=4">
+<script src="shell.js?v=4" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
-<script src="dzdeck.js?v=6" defer></script>
+<script src="dzdeck.js?v=7" defer></script>
 </body>
 </html>
