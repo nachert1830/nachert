@@ -8,7 +8,7 @@
 <meta name="description" content="Методический сервис по начертательной геометрии и инженерной графике: подготовка к каждому ДЗ и РК уровнями, метод и типичные ошибки, разбор по шагам, тетрадь (89 задач) и 3D-модель с эпюром.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com https://*.google-analytics.com https://www.googletagmanager.com https://*.goatcounter.com; connect-src 'self' https://*.apigw.yandexcloud.net https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru https://api-metrika.yandex.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.goatcounter.com; frame-src https://mc.yandex.ru https://mc.yandex.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script>/* тема до первой отрисовки, чтобы не было вспышки светлой */try{var t=JSON.parse(localStorage.getItem('nch2_theme'));if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>/* тема до первой отрисовки, чтобы не было вспышки светлой */try{var t=JSON.parse(localStorage.getItem('nch2_theme'));if(t!=='light'&&t!=='dark')t='dark';   /* копия /new/: тёмная тема — основная */document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>try{if(/[?&]ds=b[123]\b/.test(location.search)||/^b[123]$/.test(localStorage.getItem('nch_ds')||''))window.LBLW=3;}catch(e){}</script>
 <script>/* вариант оформления чертежей на выбор (a — по умолчанию, b, c): ?ds=b запоминается */try{var m=/[?&]ds=(a|b|c|ink|soft|b1|b2|b3)\b/.exec(location.search),d=m?m[1]:localStorage.getItem('nch_ds');if(m)localStorage.setItem('nch_ds',d);if(d&&d!=='a')document.documentElement.setAttribute('data-ds',d);}catch(e){}</script>
 <meta name="color-scheme" content="light dark">
@@ -31485,6 +31485,14 @@ function homeStats(){ if(HSTAT) return HSTAT;
   const steps=t=>(t.parts&&t.parts.length?t.parts.reduce((a,p)=>a+(p.steps||[]).length,0):(t.steps||[]).length);
   let vars=0; try{ DZR.list().forEach(d=>{ vars+=d.course==='ng'?DZR.numbers(d.id).length:(d.V?Object.keys(d.V).length:(d.count||0)); }); }catch(e){}
   return HSTAT={tasks:WB3.tasks.length+(window.IG_WB||[]).length,steps:WB3.tasks.reduce((a,t)=>a+steps(t),0),vars}; }
+/* главная (дизайн 30.11.2026, стенд «Главный экран»): новости и блок Мармелада делят первый экран в одной пропорции —
+   блок агента до конца экрана, строка поиска внизу; новости не выше ~квадрата. Только телефон. */
+function homeFit(){ const pg=$('v8h'); if(!pg) return; if(innerWidth>=760){ pg.style.removeProperty('--hn-h'); pg.style.removeProperty('--ag-h'); return; }
+  const hd=document.getElementById('hdr'), nb=document.querySelector('.nav-bot'), vis=e=>e&&getComputedStyle(e).display!=='none'?e.getBoundingClientRect().height:0;
+  const gap=15, gut=12, W=pg.clientWidth||innerWidth-gut*2, cw=(W-gap)/2, visible=innerHeight-vis(hd)-vis(nb);
+  const F=Math.max(0,visible-gap*3-(120+140+50+58+32+16)), nh=Math.round(Math.min(120+F*.6,cw*1.3)), ah=Math.max(300,visible-gap*3-nh);
+  pg.style.setProperty('--hn-h',nh+'px'); pg.style.setProperty('--ag-h',ah+'px'); }
+window.addEventListener('resize',()=>{ try{ homeFit(); }catch(e){} });
 function viewHome(v){
   const st=homeStats(), num=n=>n.toLocaleString('ru-RU');
   const chips=['задача 47','ДЗ 5 вариант 12','что такое горизонталь','как построить разрез'];
@@ -31498,17 +31506,10 @@ function viewHome(v){
     <div class="v8-box"><div id="hsMount"></div></div>
     <div class="ag-chips">${chips.map(q=>`<button type="button" data-hq="${attr(q)}">${q}</button>`).join('')}</div>
    </section>
-   <section class="hab" aria-label="О сайте">
-    <button type="button" class="hab-me" data-author aria-haspopup="dialog"><span class="hab-ph" aria-hidden="true"></span><span><b>Андрей Матханов</b><small>автор сайта · посмотреть фото</small></span><i aria-hidden="true">→</i></button>
-    <p class="hab-t">Начерт помогает первокурсникам сдать начертательную геометрию и инженерную графику. Каждый чертёж построен программой по условию и разобран по шагам. Всё бесплатно.</p>
-    <div class="hab-st">
-     <div class="hab-v" hidden>${ODO.html()}<span>просмотров сайта</span></div>
-     <div><b>${num(st.tasks)}</b><span>задач тетради с разбором</span></div>
-     <div><b>${num(st.vars)}</b><span>вариантов ДЗ решено</span></div>
-     <div><b>${num(st.steps)}</b><span>шагов построений</span></div>
-     <div><b>0 ₽</b><span>платить не нужно</span></div>
-    </div>
-    <div class="hab-a"><button type="button" class="v8-share ownc-s" data-sharesite><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Поделиться</button><a href="#/about">О проекте →</a></div>
+   <section class="me2" aria-label="Автор сайта">
+    <button type="button" class="me2-n" data-author aria-haspopup="dialog"><span>Андрей Матханов</span><u aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></u></button>
+    <div class="me2-b"><span class="hab-v me2-v" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>${ODO.html()}</span>
+     <button type="button" class="me2-sh" data-sharesite><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Поделиться</button></div>
    </section>
    <section class="hd2" aria-label="Разделы">
     ${bentoHTML('Начерт',[[H('ng','tasks'),'Тетрадь','navy','l'],['#/dz/ng','ДЗ','royal','m'],[window.RK3P?RK3P.curHref():H('ng','rk2'),'РК','light','m']]).replace('hbn-col','hd2-col').replace('hbn-h','hd2-h')}
@@ -31521,6 +31522,7 @@ function viewHome(v){
   if(!window.DZART) window.addEventListener('DOMContentLoaded',reNews,{once:true});
   try{ RKS.load(reNews); }catch(e){}
   let J=null; try{ if(window.JELLY) J=JELLY.mount($('agJelly')); }catch(e){}
+  try{ homeFit(); }catch(e){}
   if(window.SEARCH){ const page=$('v8h'), api=SEARCH.mount($('hsMount'),{id:'srH',flag:page,keep:true,noAuto:true,quiet:true,scope:()=>'all',ph:'Спроси: «задача 47», «вариант 12», «что такое след»'});
     const go=document.createElement('button'); go.type='button'; go.className='v9-go'; go.setAttribute('aria-label','Найти'); go.innerHTML='<span>Найти</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
     api.input.closest('form').appendChild(go);
@@ -32059,7 +32061,8 @@ let nbFilter='all', nbQuery='';
 function nbRing(v,o){
   const key='nb_cur_'+o.id, items=o.items; let start=items.findIndex(it=>it.n===ST.get(key,null)); if(start<0) start=Math.max(0,items.findIndex(it=>!it.done));
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'nb2',body:`
-   <div class="nb2-hd"><h1><small>${o.subj}</small>Тетрадь</h1><span class="nb2-cnt"><b id="nbCur">${items[start].n}</b> / ${items[items.length-1].n}</span></div>
+   <nav class="nb-sj" aria-label="Предмет"><a href="#/ng/tasks" class="${o.id==='ng'?'on':''}">Начерт</a><a href="#/ig/wb" class="${o.id==='ig'?'on':''}">Инжа</a></nav>
+   <div class="nb2-hd"><h1>Тетрадь</h1><span class="nb2-cnt"><b id="nbCur">${items[start].n}</b> / ${items[items.length-1].n}</span></div>
    <div id="nbRing"></div>
    <div class="nb2-go"><form id="nbJump" role="search" aria-label="Перейти к номеру"><span>№</span><input id="nbNum" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="${items[start].n}" aria-label="Номер задачи"></form>
     <a class="nb2-open" id="nbOpen" href="${items[start].href}">Открыть<span aria-hidden="true">→</span></a></div>
@@ -37991,7 +37994,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 (function(){
   const th=ST.get('theme',null), mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');
   if(th==='light'||th==='dark') applyTheme(th);
-  else{ applyTheme(mq&&mq.matches?'dark':'light');
+  else{ applyTheme('dark');   /* копия /new/: тёмная по умолчанию, пока не выбрали сами */
     if(mq&&mq.addEventListener) mq.addEventListener('change',e=>{ const s=ST.get('theme',null); if(s!=='light'&&s!=='dark') applyTheme(e.matches?'dark':'light'); }); }
   $('theme').onclick=()=>{ const h=document.documentElement; h.classList.add('thm'); applyTheme(h.dataset.theme==='dark'?'light':'dark',true); FX.buzz(10); setTimeout(()=>h.classList.remove('thm'),450); };
   buildNav();
@@ -38018,6 +38021,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=6" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
+<link rel="stylesheet" href="design.css?v=4">
 <script src="shell.js?v=4" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=7" defer></script>
