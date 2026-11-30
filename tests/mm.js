@@ -60,6 +60,14 @@ function geometry(){ let n=0;
     if(loop) loop.p.forEach(p=>{ if(cone(p,[50,45,0],38,80)>1e-6&&p[2]>1e-6) B('сечение конуса','точка не на конусе (φ='+phi+')'); if(Math.abs(p[2]-(32+Math.tan(phi*Math.PI/180)*(p[0]-50)))>1e-6) B('сечение конуса','точка не в плоскости'); });
     const k=sc.answer.values.kind, gam=Math.atan2(80,38)*180/Math.PI; if(phi>0&&phi<gam-0.1&&k!=='эллипс'||phi>gam+0.1&&k!=='гипербола') B('сечение конуса','тип кривой '+k+' при φ='+phi); }
   { const sf=G.build('surfaces',{}), loop=all(sf).filter(o=>o.k==='crv'&&o.closed)[0]; loop.p.forEach(p=>{ if(cone(p,[50,45,0],40,85)>1e-6||Math.abs(V.len(V.sub(p,[78,45,30]))-28)>1e-6) B('конус ∩ сфера','точка линии не на обеих поверхностях'); }); }
+  /* прямая ∩ поверхность: K на поверхности и на прямой; развёртка цилиндра: в начале — на цилиндре, в конце — плоская, длина 2πR */
+  for(let i=0;i<60;i++){ const A=[R(-10,110),R(-10,100),R(0,90)], Bq=[R(-10,110),R(-10,100),R(0,90)]; if(V.len(V.sub(Bq,A))<10) continue;
+    [['cone',p=>cone(p,[50,45,0],38,80)],['sphere',p=>Math.abs(V.len(V.sub(p,[50,45,40]))-32)],['cylinder',p=>Math.abs(Math.hypot(p[0]-50,p[1]-45)-28)]].forEach(([s,err])=>{
+      const r=G.build('lineSurface',{surf:s,A,B:Bq}); (r.answer.values.K||[]).forEach(k=>{ if(err(k)>1e-6||onLine(k,A,Bq)>1e-6) B('прямая ∩ '+s,'K не на поверхности или не на прямой'); }); }); }
+  { const dv=G.build('development',{}), mw=dv.steps[0].add.find(o=>o.k==='mwire'), L0=mw.f(0), L1=mw.f(1), ring=L1[L1.length-1], ln=ring.slice(1).reduce((s,p,i)=>s+V.len(V.sub(p,ring[i])),0);
+    if(L0.slice(0,24).some(l=>l.some(p=>Math.abs(Math.hypot(p[0]-50,p[1]-45)-22)>0.05))) B('развёртка','в начале образующие не на цилиндре');
+    if(L1.some(l=>l.some(p=>Math.abs(p[1]-(45+22))>0.2))) B('развёртка','в конце поверхность не плоская');
+    if(Math.abs(ln-2*Math.PI*22)>0.5) B('развёртка','длина развёрнутой окружности '+ln.toFixed(2)+' ≠ 2πR'); }
   /* эпюр: проекции точки — на одной линии связи; разбор координат из текста */
   const e=[12,34,56]; if(G.e1(e)[0]!==G.e2(e)[0]) B('эпюр','A′ и A″ не на одной линии связи');
   const pa=G.parse('построй A(20;30;40) и B(−10, 5, 60) под 40° конус'); if(String(pa.A)!=='20,30,40'||String(pa.B)!=='-10,5,60'||pa.phi!==40||pa.surf!=='cone') B('разбор данных',JSON.stringify(pa));
@@ -95,7 +103,7 @@ async function site(){ const golden=JSON.parse(fs.readFileSync(path.join(ROOT,'t
     page.errors.forEach(e=>B('ошибки JS',e));
     return {g,h}; }); }
 
-(async()=>{ const n=geometry(); console.log('Мармелад · геометрия: '+n+' случайных наборов данных × 9 построений, поверхности — 40 наборов');
+(async()=>{ const n=geometry(); console.log('Мармелад · геометрия: '+n+' случайных наборов данных × 9 построений, поверхности — 40, прямая ∩ поверхность — 60 × 3 тела, развёртка');
   const {g,h}=await site(); console.log('Мармелад · эталон '+g.ok+'/'+g.n+', слепой набор '+h.ok+'/'+h.n+', вне курса честно — '+Math.round(Math.min(g.honest,h.honest)*100)+' %');
   try{ require('child_process').execFileSync(process.execPath,[path.join(ROOT,'tools','mm','build-kb.js'),'--check'],{stdio:'pipe'}); }catch(e){ B('база сервера',String(e.stderr||e.message)); }
   if(bad.length){ bad.forEach(b=>console.log('✗ '+b.rule+': '+b.msg)); process.exit(1); } console.log('Мармелад: ошибок нет'); })().catch(e=>{ console.error(e); process.exit(1); });

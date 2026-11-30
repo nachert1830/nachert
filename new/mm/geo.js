@@ -341,6 +341,78 @@ B.surfaces=function(o){ var S={O:o.O||[50,45,0],R:o.R||40,H:o.H||85}, cn=cone(S)
     answer:{text:'Линия пересечения — пространственная кривая между высотами '+f(bot[2])+' и '+f(top[2])+' мм; построена способом вспомогательных секущих плоскостей (горизонтальных).',values:{zmin:bot[2],zmax:top[2]}},
     facts:{points:['1','2','3','4','5','6','7','8','S'],numbers:[bot[2],top[2]]}}; };
 
+/* ── тела для «прямая ∩ поверхность»: неявное уравнение, передняя и верхняя поверхность (видимость), сечение плоскостью ⟂ π₂ ── */
+function body(type,o){ var S, m;
+  if(type==='sphere'){ S={C:o.C||[50,45,40],R:o.R||32}; m={S:S,objs:sphere(S).objs,name:'сфера',acc:'сферу',
+      hit:function(A,d){ var f=sub(A,S.C), a=dot(d,d), b=2*dot(f,d), c=dot(f,f)-S.R*S.R; return quad(a,b,c).map(function(t){return {t:t,ok:true};}); },
+      front:function(x,z){ var q=S.R*S.R-(x-S.C[0])*(x-S.C[0])-(z-S.C[2])*(z-S.C[2]); return q>=0?S.C[1]+Math.sqrt(q):null; },
+      top:function(x,y){ var q=S.R*S.R-(x-S.C[0])*(x-S.C[0])-(y-S.C[1])*(y-S.C[1]); return q>=0?S.C[2]+Math.sqrt(q):null; },
+      sec:function(fz){ return {feas:function(x){var z=fz(x);return S.R*S.R-(x-S.C[0])*(x-S.C[0])-(z-S.C[2])*(z-S.C[2])>=-1e-9;},yOf:function(x,sg){var z=fz(x);return S.C[1]+sg*Math.sqrt(Math.max(0,S.R*S.R-(x-S.C[0])*(x-S.C[0])-(z-S.C[2])*(z-S.C[2])));},x0:S.C[0]-S.R,x1:S.C[0]+S.R}; }}; }
+  else if(type==='cylinder'){ S={O:o.O||[50,45,0],R:o.R||28,H:o.H||75}; m={S:S,objs:cylinder(S).objs,name:'цилиндр',acc:'цилиндр',
+      hit:function(A,d){ var a=d[0]*d[0]+d[1]*d[1], b=2*((A[0]-S.O[0])*d[0]+(A[1]-S.O[1])*d[1]), c=(A[0]-S.O[0])*(A[0]-S.O[0])+(A[1]-S.O[1])*(A[1]-S.O[1])-S.R*S.R;
+        return quad(a,b,c).map(function(t){ var z=A[2]+t*d[2]; return {t:t,ok:z>=S.O[2]-1e-9&&z<=S.O[2]+S.H+1e-9}; }); },
+      front:function(x,z){ var q=S.R*S.R-(x-S.O[0])*(x-S.O[0]); return q>=0&&z>=S.O[2]&&z<=S.O[2]+S.H?S.O[1]+Math.sqrt(q):null; },
+      top:function(x,y){ return (x-S.O[0])*(x-S.O[0])+(y-S.O[1])*(y-S.O[1])<=S.R*S.R?S.O[2]+S.H:null; },
+      sec:function(fz){ return {feas:function(x){var z=fz(x);return Math.abs(x-S.O[0])<=S.R+1e-9&&z>=S.O[2]-1e-9&&z<=S.O[2]+S.H+1e-9;},yOf:function(x,sg){return S.O[1]+sg*Math.sqrt(Math.max(0,S.R*S.R-(x-S.O[0])*(x-S.O[0])));},x0:S.O[0]-S.R,x1:S.O[0]+S.R}; }}; }
+  else { S={O:o.O||[50,45,0],R:o.R||38,H:o.H||80}; var cn=cone(S), k=S.R/S.H; m={S:S,objs:cn.objs,name:'конус',acc:'конус',
+      hit:function(A,d){ var V=cn.V, w=sub(A,V), a=d[0]*d[0]+d[1]*d[1]-k*k*d[2]*d[2], b=2*(w[0]*d[0]+w[1]*d[1]-k*k*w[2]*d[2]), c=w[0]*w[0]+w[1]*w[1]-k*k*w[2]*w[2];
+        return quad(a,b,c).map(function(t){ var z=A[2]+t*d[2]; return {t:t,ok:z>=S.O[2]-1e-9&&z<=S.O[2]+S.H+1e-9}; }); },
+      front:function(x,z){ var r=cn.r(z), q=r*r-(x-S.O[0])*(x-S.O[0]); return z>=S.O[2]&&z<=S.O[2]+S.H&&q>=0?S.O[1]+Math.sqrt(q):null; },
+      top:function(x,y){ var rho=Math.hypot(x-S.O[0],y-S.O[1]); return rho<=S.R?S.O[2]+S.H*(1-rho/S.R):null; },
+      sec:function(fz){ return {feas:function(x){var z=fz(x), r=cn.r(z);return z>=S.O[2]-1e-9&&z<=S.O[2]+S.H&&r>=Math.abs(x-S.O[0])-1e-9;},yOf:function(x,sg){var r=cn.r(fz(x));return S.O[1]+sg*Math.sqrt(Math.max(0,r*r-(x-S.O[0])*(x-S.O[0])));},x0:S.O[0]-S.R-1,x1:S.O[0]+S.R+1}; }}; }
+  return m; }
+function quad(a,b,c){ if(Math.abs(a)<1e-12) return Math.abs(b)<1e-12?[]:[-c/b]; var D=b*b-4*a*c; if(D<-1e-9) return []; D=Math.sqrt(Math.max(0,D)); return [(-b-D)/(2*a),(-b+D)/(2*a)].sort(function(x,y){return x-y;}); }
+/* 15. Прямая ∩ поверхность (тип ДЗ №5): посредник ⟂ π₂ через прямую, сечение, точки встречи K₁, K₂, видимость */
+B.lineSurface=function(o){ var type=o.surf||'cone', M=body(type,o), A=o.A||(type==='sphere'?[95,70,10]:[100,75,8]), Bp=o.B||(type==='sphere'?[10,25,70]:[5,20,62]), d=sub(Bp,A);
+  var X=M.hit(A,d).filter(function(h){return h.ok;}).map(function(h){return {t:h.t,p:lerp(A,Bp,h.t)};});
+  /* видимость прямой: на π₂ закрыта, если за передней поверхностью тела; на π₁ — если под верхней */
+  var N=160, PS=[], v1=[], v2=[]; for(var i=0;i<=N;i++){ var p=lerp(A,Bp,i/N), yf=M.front(p[0],p[2]), zt=M.top(p[0],p[1]); PS.push(p); v2.push(yf==null||p[1]>=yf-1e-6); v1.push(zt==null||p[2]>=zt-1e-6); }
+  var steps=[{t:M.name.charAt(0).toUpperCase()+M.name.slice(1)+' и прямая AB.',why:'Точки встречи прямой с поверхностью находят так же, как с плоскостью: прямую заключают в посредник.',add:M.objs.concat([{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'seg',a:A,b:Bp,c:'main',sp:false}])}], vals={K:X.map(function(x){return x.p;})};
+  if(Math.abs(d[0])>1e-6){ var kk=d[2]/d[0], fz=function(x){return A[2]+kk*(x-A[0]);}, sc=M.sec(fz), sec=sectionPts(fz,sc.feas,sc.yOf,sc.x0,sc.x1);
+    var span=[Math.min(A[0],Bp[0])-10,Math.max(A[0],Bp[0])+10], cy=type==='sphere'?M.S.C[1]:M.S.O[1], sig=[[span[0],cy-55,fz(span[0])],[span[1],cy-55,fz(span[1])],[span[1],cy+55,fz(span[1])],[span[0],cy+55,fz(span[0])]];
+    steps.push({t:'Посредник Σ ⟂ π₂ через AB: Σ″ совпадает с A″B″.',why:'Проецирующая плоскость: на π₂ сечение тела ею — уже отрезок на A″B″, остаётся найти его на π₁.',add:[{k:'pln',p:sig}]});
+    if(sec) steps.push({t:'Сечение тела плоскостью Σ: точки берём на Σ″ и находим на π₁ '+(type==='cylinder'?'по окружности основания.':'по параллелям.'),why:'Каждая точка сечения лежит и на поверхности, и в Σ.',add:[{k:'crv',p:sec.loop,closed:1,c:'aux',v:'1'},{k:'crv',p:sec.loop,closed:1,c:'aux',v:''}]});
+    else steps.push({t:'Σ не пересекает тело — сечения нет.',why:'',add:[]}); }
+  if(X.length){ steps.push({t:'A′B′ пересекает сечение в точках '+X.map(function(x,i){return 'K'+'₁₂'[i]+'′';}).join(' и ')+'; по линиям связи — K″ на A″B″. '+X.map(function(x,i){return 'K'+'₁₂'[i]+P('',x.p);}).join(', ')+'.',why:'K лежит и на AB, и на сечении — значит, на поверхности.',
+      add:X.map(function(x,i){return {k:'pt',n:'K'+'₁₂'[i],p:x.p,c:'res'};})});
+    steps.push({t:'Видимость AB: между K₁ и K₂ прямая внутри тела — невидима; остальное — по конкурирующим точкам с очерком.',why:'На π₂ видно то, что ближе к нам, на π₁ — что выше.',add:[{k:'crv',p:PS,vis1:v1,vis2:v2,c:'res',sp:false}]}); }
+  else steps.push({t:'A′B′ не встречает сечение — прямая проходит мимо тела.',why:'Нет общих точек сечения и прямой.',add:[]});
+  return {id:'lineSurface',title:'Прямая и '+M.name,given:P('A',A)+', '+P('B',Bp),steps:steps,answer:{text:X.length?'AB пересекает '+M.acc+' в '+X.map(function(x,i){return 'K'+'₁₂'[i]+P('',x.p);}).join(' и ')+'.':'AB не пересекает '+M.acc+'.',values:vals},
+    facts:{points:['A','B','K₁','K₂'],numbers:A.concat(Bp,[].concat.apply([],vals.K))}}; };
+
+/* 16. Развёртка: цилиндр (прямоугольник; линия сечения — синусоида) и конус (сектор) — в 3D поверхность разворачивается ползунком */
+B.development=function(o){ var type=o.surf==='cone'?'cone':'cylinder', phi=o.phi==null?30:o.phi, kk=Math.tan(phi/DEG), steps, vals, txt, N=72, i, off;
+  if(type==='cylinder'){ var S={O:o.O||[50,45,0],R:o.R||22,H:o.H||70}, z0=o.z0||S.H*0.55, W=2*Math.PI*S.R, zc=function(t){return z0+kk*S.R*Math.cos(t);};
+    off=[S.O[0]+S.R+25,0];   /* развёртка — справа от эпюра, ниже оси */
+    var u0=-(S.O[0]+S.R+25), base=function(s){return [u0-s,0];};
+    /* в 3D: поверхность разворачивается вокруг передней образующей (θ = π/2), ρ = R/(1−u) */
+    var morph=function(u){ var L=[], rho=S.R/Math.max(1-u,1e-3), T=function(th,z){ var s=S.R*(th-Math.PI/2), a=s/rho; return [S.O[0]+rho*Math.sin(a)*-1*-1, S.O[1]+S.R-rho*(1-Math.cos(a))+0, z]; };
+      var gen=function(th,z){ var s=S.R*(th-Math.PI/2), a=s/rho; return [S.O[0]+rho*Math.sin(a), S.O[1]+S.R-rho*(1-Math.cos(a)), z]; };
+      for(i=0;i<=24;i++){ var th=Math.PI/2+(i/24-0.5)*2*Math.PI*0.999; L.push([gen(th,S.O[2]),gen(th,S.O[2]+S.H)]); }
+      [S.O[2],S.O[2]+S.H].forEach(function(z){ var ring=[]; for(var j=0;j<=96;j++){ var th=Math.PI/2+(j/96-0.5)*2*Math.PI*0.999; ring.push(gen(th,z)); } L.push(ring); });
+      var cur=[]; for(var j2=0;j2<=96;j2++){ var th2=Math.PI/2+(j2/96-0.5)*2*Math.PI*0.999; cur.push(gen(th2,zc(th2))); } L.res=cur; return L; };
+    var rect=[[u0,0],[u0-W,0],[u0-W,-S.H],[u0,-S.H],[u0,0]], curve=[]; for(i=0;i<=N;i++){ var t=i/N*2*Math.PI; curve.push([u0-S.R*t,-zc(t)]); }
+    var cut=[]; for(i=0;i<=N;i++){ var t2=i/N*2*Math.PI; cut.push([S.O[0]+S.R*Math.cos(t2),S.O[1]+S.R*Math.sin(t2),zc(t2)]); }
+    steps=[{t:'Цилиндр и секущая плоскость под '+f(phi)+'° к π₁.',why:'Развёртка — боковая поверхность, развёрнутая на плоскость без растяжений.',add:cylinder(S).objs.concat([{k:'crv',p:cut,closed:1,c:'res'}])},
+      {t:'Длина развёртки — длина окружности основания: 2πR = '+f(W)+' мм; высота — '+f(S.H)+' мм.',why:'При развёртке длины сохраняются: окружность становится отрезком той же длины.',add:[{k:'ep',t:'seg',a:rect[0],b:rect[1],c:'main',lab:'2πR'},{k:'ep',t:'seg',a:rect[1],b:rect[2],c:'main'},{k:'ep',t:'seg',a:rect[2],b:rect[3],c:'main'},{k:'ep',t:'seg',a:rect[3],b:rect[0],c:'main'}],unroll:0.5},
+      {t:'Делим окружность на 12 частей, отрезок 2πR — тоже на 12; через деления — образующие. На каждой откладываем высоту точки сечения (берём с π₂).',why:'Образующая цилиндра на развёртке — вертикальный отрезок той же длины; высота точки на ней не меняется.',add:[0,1,2,3,4,5,6,7,8,9,10,11,12].map(function(j){ var x=u0-W*j/12; return {k:'ep',t:'seg',a:[x,0],b:[x,-zc(j/12*2*Math.PI)],c:'thin'}; }),unroll:0.85},
+      {t:'Соединяем точки плавной кривой: линия сечения на развёртке — синусоида.',why:'Высота точки сечения меняется как cos угла — после развёртки это синусоида.',add:curve.slice(0,-1).map(function(q,j){return {k:'ep',t:'seg',a:q,b:curve[j+1],c:'res'};}),unroll:1}];
+    vals={len:W,h:S.H}; txt='Развёртка цилиндра — прямоугольник '+f(W)+' × '+f(S.H)+' мм; линия сечения под '+f(phi)+'° на ней — синусоида с размахом '+f(2*kk*S.R)+' мм.';
+    steps[0].add.push({k:'mwire',f:morph}); }
+  else { var C={O:o.O||[50,45,0],R:o.R||30,H:o.H||70}, cn=cone(C), Lg=Math.hypot(C.R,C.H), ang=360*C.R/Lg, V=cn.V;
+    var uo=-(C.O[0]+C.R+30), vo=-C.H, sector=function(r){ var L=[]; for(i=0;i<=N;i++){ var a=(i/N*ang-ang/2-90)/DEG; L.push([uo+r*Math.cos(a),vo-r*Math.sin(a)]); } return L; }, arc=sector(Lg);
+    var z0c=o.z0||C.H*0.35, fzc=function(x){return z0c+kk*(x-C.O[0]);};
+    /* для образующей под углом θ: точка сечения — пересечение плоскости с образующей V→(O+R(cosθ,sinθ)); расстояние от вершины ℓ(θ) */
+    var ell=function(th){ var Bq=[C.O[0]+C.R*Math.cos(th),C.O[1]+C.R*Math.sin(th),C.O[2]], d=sub(Bq,V), t=(fzc(V[0])-V[2])/(d[2]-kk*d[0]); return Math.max(0,Math.min(1,t))*Lg; };
+    var cur=[]; for(i=0;i<=N;i++){ var th=i/N*2*Math.PI, a=(th*C.R/Lg)-ang/2/DEG-Math.PI/2, l=ell(th); cur.push([uo+l*Math.cos(a),vo-l*Math.sin(a)]); }
+    var cut3=[]; for(i=0;i<=N;i++){ var t3=i/N*2*Math.PI, Bq=[C.O[0]+C.R*Math.cos(t3),C.O[1]+C.R*Math.sin(t3),C.O[2]]; cut3.push(lerp(V,Bq,ell(t3)/Lg)); }
+    steps=[{t:'Конус и секущая плоскость под '+f(phi)+'°.',why:'Боковая поверхность конуса разворачивается в круговой сектор.',add:cn.objs.concat([{k:'crv',p:cut3,closed:1,c:'res'}])},
+      {t:'Сектор: радиус — образующая L = '+f(Lg)+' мм, угол φ = 360°·R/L = '+f(ang)+'°.',why:'Дуга сектора равна длине окружности основания 2πR.',add:arc.slice(0,-1).map(function(q,j){return {k:'ep',t:'seg',a:q,b:arc[j+1],c:'main'};}).concat([{k:'ep',t:'seg',a:[uo,vo],b:arc[0],c:'main'},{k:'ep',t:'seg',a:[uo,vo],b:arc[arc.length-1],c:'main',lab:'L'}])},
+      {t:'На каждой образующей откладываем от вершины её натуральную длину до сечения (находим вращением образующей до фронтали).',why:'На проекциях образующие искажены — длины до точек сечения берут в натуральную величину.',add:[0,1,2,3,4,5,6,7,8,9,10,11,12].map(function(j){ var a=(j/12*ang-ang/2-90)/DEG; return {k:'ep',t:'seg',a:[uo,vo],b:[uo+Lg*Math.cos(a),vo-Lg*Math.sin(a)],c:'thin'}; })},
+      {t:'Соединяем точки — линия сечения на развёртке.',why:'Кривая плавная: точки на соседних образующих.',add:cur.slice(0,-1).map(function(q,j){return {k:'ep',t:'seg',a:q,b:cur[j+1],c:'res'};})}];
+    vals={L:Lg,angle:ang}; txt='Развёртка конуса — сектор радиусом '+f(Lg)+' мм с углом '+f(ang)+'°; линия сечения перенесена по натуральным длинам образующих.'; }
+  return {id:'development',title:'Развёртка '+(type==='cone'?'конуса':'цилиндра'),given:'φ = '+f(phi)+'°',unroll:type==='cylinder',steps:steps,answer:{text:txt,values:vals},facts:{points:[],numbers:[phi].concat(Object.keys(vals).map(function(k){return vals[k];}))}}; };
+
 /* ═══ каталог: id → построение, слова для узнавания, какие точки берёт из текста ═══ */
 var CAT=[
   {id:'point',l:'Проекции точки',kw:['проекци точк','точк эпюр','линия связи','четверт','октант','координат точк','третья проекц','профильн проекц','построй точк'],pts:['A'],ex:'точка A(40; 25; 35)'},
@@ -356,6 +428,8 @@ var CAT=[
   {id:'rotate',l:'Вращение',kw:['вращени','поворот','повернуть','ось вращения'],pts:['A','B'],ex:'вращение отрезка AB'},
   {id:'surfacePoint',l:'Точка на поверхности',kw:['точк на поверхност','точк на конус','точк на цилиндр','точк на сфер','точк на шар','параллел','образующ'],pts:['K'],ex:'точка K на конусе'},
   {id:'section',l:'Сечение поверхности',kw:['сечени конус','сечени цилиндр','сечени сфер','сечени шар','эллипс','парабол','гипербол','коническ сечен','плоскость режет','фигура сечения'],pts:[],ex:'сечение конуса плоскостью под 40°'},
+  {id:'lineSurface',l:'Прямая ∩ поверхность',kw:['прямая пересекает конус','прямая пересекает сфер','прямая пересекает цилиндр','пересечени прям с поверхност','точк встречи прям с поверхност','прямая и конус','прямая и сфер','прямая и шар','прямой с конус','прямой с поверхност'],pts:['A','B'],ex:'прямая AB и конус'},
+  {id:'development',l:'Развёртка',kw:['развертк','развернуть','разверни','выкройк','развертка цилиндр','развертка конус'],pts:[],ex:'развёртка цилиндра со срезом под 30°'},
   {id:'surfaces',l:'Пересечение поверхностей',kw:['пересечени поверхност','линия пересечения поверхност','вспомогательн секущ','вспомогательн плоскост','посредник поверхност','конус и сфер'],pts:[],ex:'пересечение конуса и сферы'}];
 /* ═══ ракурсы: на каждом шаге Мармелад сам поворачивает пространство туда, откуда видно главное ═══
    cam: 'iso' | 'front' | 'top' | 'left' | {dir:[x,y,z]} — направление на зрителя в координатах курса; camWhy — почему так смотрим.
@@ -378,6 +452,8 @@ var CAM={
   rotate:function(){ return [[0,'iso','Отрезок и ось вращения.'],[2,'top','Сверху дуга вращения видна окружностью без искажения.'],[3,'front','Спереди повернутый отрезок — фронталь — виден в натуральную величину.']]; },
   surfacePoint:function(){ return [[0,'iso','Поверхность и точка.'],[1,'front','Спереди параллель видна отрезком.'],[2,'top','Сверху та же параллель — окружность без искажения.'],[3,'iso','Проверка образующей.']]; },
   section:function(c){ var k=Math.tan((c.answer.values.phi||0)/DEG); return [[0,'front','Спереди секущая плоскость видна линией — поэтому сечение на π₂ уже есть.'],[2,'top','Сверху видны параллели — по ним находим точки.'],[3,{dir:[-k,0,1]},'Смотрим перпендикулярно Σ: так сечение видно в натуральную величину: это '+(c.answer.values.kind||'кривая')+'.'],[4,'iso','Сечение на поверхности.']]; },
+  lineSurface:function(){ return [[0,'iso','Тело и прямая.'],[1,'front','Спереди посредник виден линией — она совпадает с A″B″.'],[2,'top','Сверху сечение видно целиком — на нём и ищем K′.'],[3,'iso','Точки встречи на поверхности.'],[4,'front','Спереди: участок внутри тела — невидим.']]; },
+  development:function(c){ return c.unroll?[[0,'iso','Цилиндр со срезом.'],[1,{dir:[0.2,1,0.25]},'Смотрим на переднюю образующую — вокруг неё поверхность разворачивается.'],[3,{dir:[0,1,0.05]},'Спереди развёрнутая поверхность — плоский прямоугольник, срез стал синусоидой.']]:[[0,'iso','Конус со срезом.']]; },
   surfaces:function(){ return [[0,'iso','Конус и сфера.'],[1,'front','Спереди очерки пересекаются в высшей и низшей точках.'],[2,'top','Сверху посредники — окружности без искажения; их точки пересечения — точки линии.'],[3,'iso','Линия пересечения в пространстве.']]; }};
 function build(id,o){ var fn=B[id]; if(!fn) return null; var c; try{ c=fn(o||{}); }catch(e){ return null; }
   try{ if(CAM[id]) CAM[id](c).forEach(function(x){ var st=c.steps[x[0]]; if(st){ st.cam=x[1]; st.camWhy=x[2]; } }); }catch(e){}

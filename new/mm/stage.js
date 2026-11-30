@@ -17,7 +17,7 @@ function cssv(n,d){ try{ var v=getComputedStyle(S.el).getPropertyValue(n).trim()
 function color(c){ var x=COL[c||'main']||c; if(x==='ink') return cssv('--ink','#0f1a2b'); if(x==='mut') return cssv('--mut','#6b7385'); return x; }
 /* шаги до k включительно: объекты с номером шага */
 function upto(k){ var out=[]; S.c.steps.slice(0,k+1).forEach(function(st,i){ (st.add||[]).forEach(function(o){ out.push({o:o,i:i}); }); }); return out; }
-function unfoldAt(k){ var u=0; S.c.steps.slice(0,k+1).forEach(function(st){ if(st.unfold!=null) u=st.unfold; }); return u; }
+function unfoldAt(k){ var u=0, key=S.c.unroll?'unroll':'unfold'; S.c.steps.slice(0,k+1).forEach(function(st){ if(st[key]!=null) u=st[key]; }); return u; }
 
 /* ═══ 3D ═══ */
 function rot1(p,u){ var t=u*Math.PI/2; return [p[0],p[1]*Math.cos(t),-p[1]*Math.sin(t)]; }   /* точка π₁ при раскрытии */
@@ -26,12 +26,13 @@ function cam(){ var cy=Math.cos(S.yaw), sy=Math.sin(S.yaw), cp=Math.cos(S.pit), 
   return function(p){ var gx=-p[0], gy=p[2], gz=p[1], x1=gx*cy+gz*sy, z1=-gx*sy+gz*cy, y2=gy*cp-z1*sp; return [x1,-y2]; }; }
 function bounds3(){ var lo=[0,0,0], hi=[0,0,0];
   var put=function(p){ if(!p) return; for(var i=0;i<3;i++){ if(p[i]<lo[i]) lo[i]=p[i]; if(p[i]>hi[i]) hi[i]=p[i]; } };
-  S.c.steps.forEach(function(st){ (st.add||[]).forEach(function(o){ if(o.k==='pt') put(o.p); else if(o.k==='seg'){ put(o.a); put(o.b); } else if(o.k==='crv'||o.k==='pln') (o.p||[]).forEach(put); else if(o.k==='wire') o.l.forEach(function(l){ l.forEach(put); }); }); });
+  S.c.steps.forEach(function(st){ (st.add||[]).forEach(function(o){ if(o.k==='pt') put(o.p); else if(o.k==='seg'){ put(o.a); put(o.b); } else if(o.k==='crv'||o.k==='pln') (o.p||[]).forEach(put); else if(o.k==='wire') o.l.forEach(function(l){ l.forEach(put); }); else if(o.k==='mwire') o.f(1).forEach(function(l){ l.forEach(put); }); }); });
   return {lo:lo,hi:hi}; }
 function draw3d(){ if(!S) return; var cv=S.cv; if(!cv||S.view==='ep') return; var r=cv.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1), W=Math.max(10,r.width), H=Math.max(10,r.height);
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
   var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
-  var u=S.u, pr=cam(), b=S.b3, pad=12, xs=[b.lo[0]-pad,b.hi[0]+pad], ym=Math.max(b.hi[1],20)+pad, zm=Math.max(b.hi[2],20)+pad, zlo=Math.min(b.lo[2],0)-4, ylo=Math.min(b.lo[1],0)-4;
+  /* развёртка: ползунок разворачивает поверхность, плоскости проекций стоят */
+  var mu=S.c.unroll?S.u:0, u=S.c.unroll?0:S.u, pr=cam(), b=S.b3, pad=12, xs=[b.lo[0]-pad,b.hi[0]+pad], ym=Math.max(b.hi[1],20)+pad, zm=Math.max(b.hi[2],20)+pad, zlo=Math.min(b.lo[2],0)-4, ylo=Math.min(b.lo[1],0)-4;
   var all=upto(S.k), has3=all.some(function(x){return x.o.k==='pt'&&/3/.test(x.o.pl||'');});
   /* масштаб: по рамке плоскостей в раскрытом и нераскрытом виде */
   var corners=[]; [[xs[0],0,zlo],[xs[1],0,zlo],[xs[0],0,zm],[xs[1],0,zm],[xs[0],ym,0],[xs[1],ym,0],[xs[0],ylo,0]].forEach(function(p){ corners.push(pr(p)); if(p[2]===0) corners.push(pr(rot1(p,u))); });
@@ -52,7 +53,9 @@ function draw3d(){ if(!S) return; var cv=S.cv; if(!cv||S.view==='ep') return; va
   if(has3){ var l3=P(rot3([0,ym,zm],u)); g.fillText('π₃',l3[0]+4,l3[1]+14); }
   var cur=function(i){return i===S.k;};
   /* каркасы и посредники */
-  all.forEach(function(x){ var o=x.o; if(o.k==='wire') o.l.forEach(function(l){ poly(l,null,mut,0.6); }); else if(o.k==='pln') poly(o.p,'rgba(212,50,44,.09)','rgba(212,50,44,.4)',1); });
+  if(mu>0.02) all=all.filter(function(x){ return !(x.i===0&&(x.o.k==='wire'||x.o.k==='crv'||x.o.k==='seg')); });   /* разворачиваем — исходное тело убираем */
+  all.forEach(function(x){ var o=x.o; if(o.k==='wire') o.l.forEach(function(l){ poly(l,null,mut,0.6); }); else if(o.k==='pln') poly(o.p,'rgba(212,50,44,.09)','rgba(212,50,44,.4)',1);
+    else if(o.k==='mwire'&&mu>0.02){ var L=o.f(mu); L.forEach(function(l){ poly(l,null,ink,0.9); }); if(L.res) poly(L.res,null,color('res'),2.2); } });
   /* проекции на плоскостях */
   var proj=function(pts,v,col,lw,vis1,vis2){ if(/1/.test(v)) runs(pts.map(function(p){return rot1([p[0],p[1],0],u);}),vis1,col,lw);
     if(/2/.test(v)) runs(pts.map(function(p){return [p[0],0,p[2]];}),vis2,col,lw); };
@@ -130,7 +133,7 @@ function caption(){ var st=S.c.steps[S.k]||{}, n=S.c.steps.length, last=S.k===n-
 function go(k){ if(!S) return; S.k=Math.max(0,Math.min(S.c.steps.length-1,k)); var t=unfoldAt(S.k); if(!S.manual&&t!==S.uT){ S.uT=t; animate(); } var st=S.c.steps[S.k]||{}; if(S.auto&&st.cam){ S.orbit=false; camTo(camOf(st.cam)); } caption(); frame(); try{ window.TRACK&&TRACK('stage',{id:S.c.id,k:S.k}); }catch(e){} }
 function setView(v){ if(!S) return; S.view=v; S.el.dataset.view=v; S.el.querySelectorAll('[data-v]').forEach(function(b){ b.setAttribute('aria-pressed',String(b.dataset.v===v)); }); setTimeout(frame,0); }
 function close(){ if(!S) return; clearTimeout(S.pt); cancelAnimationFrame(S.raf); cancelAnimationFrame(S.raf2); window.removeEventListener('resize',frame); document.removeEventListener('keydown',S.key); S.el.remove(); if(S.unlock) S.unlock(); S=null; }
-function load(c,params,id){ S.c=c; S.id=id||c.id; S.params=params||{}; S.k=0; S.b3=bounds3(); S.b2=bbox2(); S.u=unfoldAt(0); S.uT=S.u; S.manual=false; if(S.rg) S.rg.value=Math.round(S.u*100);
+function load(c,params,id){ S.c=c; S.id=id||c.id; S.params=params||{}; S.k=0; S.b3=bounds3(); S.b2=bbox2(); S.u=unfoldAt(0); S.uT=S.u; S.manual=false; if(S.rg) S.rg.value=Math.round(S.u*100); var ul=S.el.querySelector('.stg-u span'); if(ul) ul.textContent=c.unroll?'Развернуть':'Раскрыть';
   S.el.querySelector('.stg-tt b').textContent=c.title; S.el.querySelector('.stg-tt span').textContent=c.given||''; go(0); }
 function open(id,params,o){ o=o||{}; if(!G()) return false; var c=typeof id==='object'&&id&&id.steps?id:G().build(id,params||{}); if(!c||!c.steps||!c.steps.length) return false;
   if(!S){ S={yaw:0.62,pit:0.42,zoom:1,view:o.view||'both',auto:true,base:{yaw:0.62,pit:0.42}};
@@ -192,7 +195,7 @@ function director(now){ if(!S) return; var moved=false;
 function setAuto(on){ if(!S) return; S.auto=!!on; if(on){ S.base={yaw:S.yaw,pit:S.pit}; S.sw0=0; } var b=S.el.querySelector('[data-s=auto]'); if(b) b.setAttribute('aria-pressed',String(!!on)); }
 /* команда камере словами/кнопкой: 'front'|'top'|'left'|'home'|{along:['A','B']}|'orbit'|'stop'|'in'|'out'|'unfold'|'fold' */
 function cmd(c){ if(!S) return false; if(c==='orbit'){ setAuto(true); S.orbit=true; S.sw0=0; S.base={yaw:S.yaw,pit:S.pit}; return true; }
-  if(c==='stop'){ S.orbit=false; setAuto(false); return true; } if(c==='in'){ S.zoom=Math.min(3,S.zoom*1.35); draw3d(); return true; } if(c==='out'){ S.zoom=Math.max(0.4,S.zoom/1.35); draw3d(); return true; }
+  if(c==='stop'){ S.orbit=false; if(S.play) play(false); setAuto(false); return true; } if(c==='in'){ S.zoom=Math.min(3,S.zoom*1.35); draw3d(); return true; } if(c==='out'){ S.zoom=Math.max(0.4,S.zoom/1.35); draw3d(); return true; }
   if(c==='unfold'||c==='fold'){ S.manual=true; S.uT=c==='unfold'?1:0; animate(); if(c==='unfold') camTo(camOf('front')); return true; }
   var T=null; if(c&&c.along){ var P=c.along.map(function(n){ var r=null; S.c.steps.forEach(function(st){ (st.add||[]).forEach(function(o){ if(o.k==='pt'&&o.n===n) r=o.p; }); }); return r; }); if(P[0]&&P[1]) T=camOf({dir:[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]]}); }
   else T=camOf(c); if(!T) return false; S.orbit=false; setAuto(true); camTo(T); if(S.view==='ep') setView('both'); return true; }

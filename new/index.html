@@ -25474,7 +25474,7 @@ function T3GL(cv){
 window.T3GL=T3GL;
 let S=null;
 const lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-function close(){ if(!S) return; cancelAnimationFrame(S.raf); cancelAnimationFrame(S.anim); S.ro&&S.ro.disconnect(); try{ S.gl&&S.gl.dispose(); }catch(e){} S.el.remove(); try{ S.unlock&&S.unlock(); }catch(e){} document.removeEventListener('keydown',S.key,true); document.body.classList.remove('t3d-open'); S=null; }
+function close(){ if(!S) return; clearTimeout(S.nar); clearTimeout(S.dirT); cancelAnimationFrame(S.raf); cancelAnimationFrame(S.anim); S.ro&&S.ro.disconnect(); try{ S.gl&&S.gl.dispose(); }catch(e){} S.el.remove(); try{ S.unlock&&S.unlock(); }catch(e){} document.removeEventListener('keydown',S.key,true); document.body.classList.remove('t3d-open'); S=null; }
 function open(t,pi,k){
   close(); const parts=PLAYER.partsOf(t), part=parts[pi]||parts[0], n=(part.steps||[]).length;
   const fullItems=PLAYER.scene(part,n).items, full=withSurf(model(fullItems),part,n), cache={};
@@ -25676,7 +25676,27 @@ function open(t,pi,k){
   const ptOf=nm=>{ nm=String(nm).replace(/[″′‴]/g,''); const o=full.pts[nm]||M(S.k).pts[nm]; if(o) return o.p; const d=full.dots.find(x=>x.nm===nm||x.base===nm); return d?d.p:null; };
   const dirView=d=>{ const l=Math.hypot(...d); if(!l) return null; d=d.map(x=>x/l); if(d[2]>0) d=d.map(x=>-x); const pit=Math.asin(Math.max(-1,Math.min(1,-d[2])));
     return cen(Math.abs(Math.cos(pit))<1e-3?S.V.yaw:Math.atan2(-d[0],-d[1]),Math.min(Math.PI/2,pit)); };
+  /* ── режиссёр (Мармелад, docs/MARMALADE.md): на каждом шаге камера сама идёт туда, где новые точки шага видны лучше всего —
+     не слипаются друг с другом и со старыми, разнесены по кадру; из близких ракурсов — ближайший к текущему (без резких скачков).
+     Студент крутит сам — режиссёр уступает до следующего шага; «🎥» выключает совсем. «▶ Расскажи» листает шаги сам. ── */
+  S.auto=true;
+  const direct=kk=>{ const mm=M(kk), nw=Object.keys(mm.pts).filter(x=>mm.pts[x].g==='new'); if(!nw.length) return null;
+    const NP=nw.map(x=>mm.pts[x].p), AP=Object.values(mm.pts).map(o=>o.p); let best=null;
+    for(let yaw=-Math.PI;yaw<Math.PI;yaw+=0.18) for(const pit of [0.12,0.3,0.5,0.75,1.0,1.3]){ const B=basis(yaw,pit), sp=span(yaw,pit), f=1/Math.max(sp[0]/1.3,sp[1]);
+      const pr=p=>{ const d=sub(p,C); return [dot(d,B.Rv)*f,dot(d,B.U)*f]; }, qn=NP.map(pr), qa=AP.map(pr); let m=1, sx=0;
+      qn.forEach((a,i)=>{ qa.forEach(b=>{ const dd=Math.hypot(a[0]-b[0],a[1]-b[1]); if(dd>1e-9) m=Math.min(m,dd); }); qn.forEach(b=>{ sx=Math.max(sx,Math.hypot(a[0]-b[0],a[1]-b[1])); }); });
+      let dy=yaw-S.V.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); const sc=Math.min(m,0.07)+0.25*Math.min(sx,0.5)-0.012*Math.hypot(dy,pit-S.V.pit);
+      if(!best||sc>best.sc) best={yaw,pit,sc}; }
+    S.hl=new Set(nw); animTo(cen(best.yaw,best.pit),''); S.view='director'; return {yaw:best.yaw,pit:best.pit,pts:nw}; };
+  const narrate=on=>{ clearTimeout(S.nar); S.narOn=!!on; const b=el.querySelector('[data-n]'); if(b){ b.textContent=on?'❚❚':'▶ Расскажи'; b.setAttribute('aria-pressed',on); }
+    if(!on) return; S.auto=true; const tick=()=>{ if(!S.narOn||!el.isConnected) return; const st=part.steps[S.k-1]||{}, txt=strip((st.t||'')+' '+(st.d||'')+' '+(st.why||''));
+      try{ if(window.VOICE&&VOICE.on&&VOICE.on()) VOICE.speak('<p>'+txt+'</p>'); }catch(e){}
+      S.nar=setTimeout(()=>{ if(!S.narOn) return; if(S.k>=n){ narrate(false); return; } S.k++; req(); direct(S.k); tick(); },S.k===0?2500:Math.max(5000,Math.min(14000,txt.length*55))); };
+    if(S.k>=n){ S.k=0; req(); } tick(); };
   S.api={
+    direct(k){ if(k!=null){ S.k=Math.max(0,Math.min(n,+k)); req(); } return direct(S.k); },
+    narrate(on){ narrate(on!==false); return true; },
+    auto(on){ S.auto=on!==false; return S.auto; },
     view(v){ const nm=typeof v==='string'?v:v&&v.along?'line':''; let T=null;
       if(v&&typeof v==='object'&&v.yaw!=null){ T=cen(v.yaw,v.pit!=null?v.pit:S.V.pit); if(v.zoom) T.zoom=v.zoom; }
       else if(views[nm]) T=views[nm]();
@@ -25696,7 +25716,7 @@ function open(t,pi,k){
         if(u<1) S.anim=requestAnimationFrame(step); else { S.V=A; draw(); } };
       S.anim=requestAnimationFrame(step); S.toured=(S.toured||0)+1; return nw; },
     step(k){ S.k=Math.max(0,Math.min(n,+k)); req(); },
-    state(){ return {open:true,k:S.k,n,yaw:S.V.yaw,pit:S.V.pit,zoom:S.V.zoom,px:S.V.px,py:S.V.py,hl:[...(S.hl||[])],view:S.view||'home',toured:S.toured||0,axis:axisDir()}; } };
+    state(){ return {open:true,auto:S.auto,narrating:!!S.narOn,k:S.k,n,yaw:S.V.yaw,pit:S.V.pit,zoom:S.V.zoom,px:S.V.px,py:S.V.py,hl:[...(S.hl||[])],view:S.view||'home',toured:S.toured||0,axis:axisDir()}; } };
   /* зум к точке экрана (в единицах холста) */
   const toV=(cx,cy)=>{ const r=svg.getBoundingClientRect(); return [(cx-r.left)*S.VW/r.width,(cy-r.top)*S.VH/r.height]; };
   const zoomAt=(z,sx,sy)=>{ S.moved=true; const V=S.V, nz=Math.max(0.4,Math.min(6,z)), k2=nz/V.zoom, ox=S.VW/2, oy=S.VH/2+16;
@@ -25748,14 +25768,20 @@ function open(t,pi,k){
   svg.addEventListener('dblclick',()=>animTo(HOME,'home'));
   el.querySelector('.t3d-x').addEventListener('click',close);
   el.addEventListener('click',e=>{ if(e.target===el) close(); });
-  const go=d=>{ S.k=Math.max(0,Math.min(n,S.k+d)); req(); if(S.sel) showInfo(); };
+  const go=d=>{ S.k=Math.max(0,Math.min(n,S.k+d)); req(); if(S.sel) showInfo(); if(S.auto) direct(S.k); };
   el.querySelectorAll('.t3d-b').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.d)));
-  el.querySelector('#t3Step').addEventListener('input',e=>{ S.k=+e.target.value; req(); });
+  el.querySelector('#t3Step').addEventListener('input',e=>{ S.k=+e.target.value; req(); clearTimeout(S.dirT); if(S.auto) S.dirT=setTimeout(()=>direct(S.k),250); });
+  { const ctl=el.querySelector('.t3d-ctl'), nb=document.createElement('button'), ab=document.createElement('button');
+    nb.className='t3d-b t3d-nar'; nb.dataset.n='1'; nb.type='button'; nb.textContent='▶ Расскажи'; nb.setAttribute('aria-pressed','false'); nb.title='Мармелад сам листает шаги и поворачивает модель';
+    ab.className='t3d-b t3d-dir on'; ab.type='button'; ab.textContent='🎥'; ab.setAttribute('aria-pressed','true'); ab.setAttribute('aria-label','Мармелад сам поворачивает модель на каждом шаге');
+    nb.addEventListener('click',()=>narrate(!S.narOn)); ab.addEventListener('click',()=>{ S.auto=!S.auto; ab.classList.toggle('on',S.auto); ab.setAttribute('aria-pressed',S.auto); if(S.auto) direct(S.k); });
+    el.querySelectorAll('.t3d-b[data-d]').forEach(b=>b.addEventListener('click',()=>narrate(false)));
+    if(ctl){ ctl.insertBefore(nb,ctl.firstChild); ctl.appendChild(ab); } }
   S.key=e=>{ if(/^(Escape|ArrowRight|ArrowLeft|\+|=|-)$/.test(e.key)) e.stopPropagation(); if(e.key==='Escape') close(); else if(e.key==='ArrowRight'){ e.preventDefault(); go(1); } else if(e.key==='ArrowLeft'){ e.preventDefault(); go(-1); }
     else if(e.key==='+'||e.key==='='){ zoomAt(S.V.zoom*1.25,S.VW/2,S.VH/2); } else if(e.key==='-'){ zoomAt(S.V.zoom/1.25,S.VW/2,S.VH/2); } };
   document.addEventListener('keydown',S.key,true);
   if(window.ResizeObserver){ S.ro=new ResizeObserver(size); S.ro.observe(stage); }
-  size(); draw();
+  size(); draw(); if(k>0) setTimeout(()=>{ if(S&&S.auto&&el.isConnected) direct(S.k); },350);
 }
 /* снимок тел задачи (шаг «Дано») — картинка PNG с прозрачным фоном: для карточек и галереи «Все тела в 3D» */
 function snap(t,w,h,o){ o=o||{}; const part=PLAYER.partsOf(t)[0]; const ms=model(PLAYER.scene(part,0).items).meshes.filter(x=>x.solid); if(!ms.length) return null;
@@ -25769,8 +25795,8 @@ function snap(t,w,h,o){ o=o||{}; const part=PLAYER.partsOf(t)[0]; const ms=model
   const sc=Math.min(w*(1-2*pad)/(u1-u0),h*(1-2*pad)/(v1-v0)), zr=Math.max(...pts.map(q=>Math.hypot(...sub(q,C))))*1.15+1;
   g.draw(ms,{C,Rv,U,D,sc,cx:w/2-sc*(u0+u1)/2,cy:h/2+sc*(v0+v1)/2,VW:w,VH:h,zr,lw:o.lw||1.25*w/400});
   let url=null; try{ url=cv.toDataURL(o.type||'image/png',o.q||0.9); }catch(e){} g.dispose(); return url; }
-const A3=f=>(...a)=>S&&S.api?S.api[f](...a):undefined;
-return {model,has,open,close,snap,view:A3('view'),highlight:A3('highlight'),focus:A3('focus'),tour:A3('tour'),step:A3('step'),state:()=>S&&S.api?S.api.state():{open:false},isOpen:()=>!!S};
+const A3=f=>(...a)=>S&&S.api?S.api[f](...a):undefined;   /* direct(k), narrate(on), auto(on) — режиссёр Мармелада */
+return {model,has,open,close,snap,direct:A3('direct'),narrate:A3('narrate'),auto:A3('auto'),view:A3('view'),highlight:A3('highlight'),focus:A3('focus'),tour:A3('tour'),step:A3('step'),state:()=>S&&S.api?S.api.state():{open:false},isOpen:()=>!!S};
 })();
 
 /* ── анимация способа к задачам тетради: № 51–67 (замена плоскостей, вращение). Тот же сценарий, что в «Теме дня»,
@@ -30208,7 +30234,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mm/geo.js?v=2"></script><script src="mm/stage.js?v=3"></script><script src="mm/engine.js?v=3"></script><script src="agent.js?v=8"></script><script src="ring.js?v=3"></script>
+<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mm/geo.js?v=3"></script><script src="mm/stage.js?v=4"></script><script src="mm/engine.js?v=4"></script><script src="agent.js?v=8"></script><script src="ring.js?v=3"></script>
 <script src="method.js?v=6"></script><script src="student.js?v=3"></script><script src="pages.js?v=5"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -38040,7 +38066,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=3">
 <script src="voice.js?v=3" defer></script>
-<script src="luka.js?v=11" defer></script>
+<script src="luka.js?v=12" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=7" defer></script>
 <script src="panel.js?v=1" defer></script>

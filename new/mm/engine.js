@@ -149,7 +149,8 @@ function randTheory(not){ var T=units().filter(function(u){return u.kind==='theo
 
 /* вариант ДЗ + «3D», «шаг N»: открыть разбор и выполнить команду у чертежа (luka.js читает mm_go) */
 function routeAnswer(q,I){ var B=BR(); if(!B) return null; var r=B.route(q); if(!r||!r.length) return null; var a=r[0], step=/шаг\S*\s*№?\s*(\d{1,2})/.exec(q), acts=(a.actions||[]).slice();
-  if(a.kind==='variant'&&(I.d3||step)){ acts.unshift({label:I.d3?'Открыть в 3D':'Открыть шаг '+step[1],do:{t:'go',href:a.actions[0].href,step:step?+step[1]:null,o3d:!!I.d3},pri:true}); acts.forEach(function(x,i){ if(i) x.pri=false; }); }
+  var nar=/(расскаж|объясни|проведи|покажи весь|по шагам)/.test(q.toLowerCase());
+  if(a.kind==='variant'&&(I.d3||step||nar)){ acts.unshift({label:nar?'▶ Рассказать в 3D':I.d3?'Открыть в 3D':'Открыть шаг '+step[1],do:{t:'go',href:a.actions[0].href,step:step?+step[1]:null,o3d:!!(I.d3||nar),nar:nar},pri:true}); acts.forEach(function(x,i){ if(i) x.pri=false; }); }
   var ans=B.answer(q); if(!ans) return null; ans.actions=r.length>1?ans.actions:acts; ans.via='route'; ans.conf=1; return ans; }
 
 /* сравнение двух понятий: «чем отличается разрез от сечения» */
@@ -184,13 +185,14 @@ function camCmd(q){ var s=' '+String(q||'').toLowerCase().replace(/ё/g,'е')+' 
   if(/(спереди|фронтальн\S* вид|вид на π2|главн\S* вид)/.test(s)) return 'front';
   if(/(слева|сбоку|профил\S* вид|вид на π3)/.test(s)) return 'left';
   if(/(как было|исходн|по умолчанию|верни вид|домой)/.test(s)) return 'home';
+  if(/(расскажи|проведи по шагам|объясняй сам|веди сам|покажи все шаги)/.test(s)) return 'play';
   if(/(приблиз|ближе|крупнее|увеличь)/.test(s)) return 'in'; if(/(отдали|подальше|мельче|уменьш)/.test(s)) return 'out';
   if(/(раскрой|разверни в эпюр|покажи эпюр|в эпюр)/.test(s)) return 'unfold'; if(/(собери|сложи|обратно в пространство|в пространство)/.test(s)) return 'fold';
   return null; }
-var CAMSAY={orbit:'Кручу вокруг — смотри со всех сторон. «Стоп» — остановлю.',stop:'Остановил. Крути пальцем сам.',top:'Вид сверху — как на π₁.',front:'Вид спереди — как на π₂.',left:'Вид слева — как на π₃.',home:'Вернул вид.',in:'Приблизил.',out:'Отдалил.',unfold:'Раскрываю плоскости — пространство становится эпюром.',fold:'Собираю обратно в пространство.'};
+var CAMSAY={orbit:'Кручу вокруг — смотри со всех сторон. «Стоп» — остановлю.',stop:'Остановил. Крути пальцем сам.',top:'Вид сверху — как на π₁.',front:'Вид спереди — как на π₂.',left:'Вид слева — как на π₃.',home:'Вернул вид.',in:'Приблизил.',out:'Отдалил.',unfold:'Раскрываю плоскости — пространство становится эпюром.',fold:'Собираю обратно в пространство.',play:'Рассказываю по шагам — сам листаю и поворачиваю. «Стоп» — пауза.'};
 function cam3d(c){ if(!c) return false; var g=function(f){try{return f();}catch(e){return false;}};
-  if(window.STAGE&&STAGE.state()) return STAGE.cmd(c);
-  if(window.TASK3D&&g(function(){return TASK3D.isOpen();})){ var v=c.along?{along:c.along}:c==='left'?'left':c; if(c==='orbit') return g(function(){TASK3D.tour();return true;}); if(/^(in|out|stop|unfold|fold)$/.test(c)) return false; return g(function(){TASK3D.view(v);return true;}); }
+  if(window.STAGE&&STAGE.state()){ if(c==='play'){ STAGE.play(true); return true; } return STAGE.cmd(c); }
+  if(window.TASK3D&&g(function(){return TASK3D.isOpen();})){ var v=c.along?{along:c.along}:c==='left'?'left':c; if(c==='orbit') return g(function(){TASK3D.tour();return true;}); if(c==='play') return g(function(){return TASK3D.narrate(true);}); if(c==='stop') return g(function(){return TASK3D.narrate(false);}); if(/^(in|out|unfold|fold)$/.test(c)) return false; return g(function(){TASK3D.view(v);return true;}); }
   if(window.IG3D&&g(function(){return IG3D.ready();})){ if(c==='orbit') return g(function(){return IG3D.tour();}); if(typeof c==='string') return g(function(){return IG3D.view(c);}); }
   return false; }
 var CTX=function(){return SS.get('mm_ctx',null);};
@@ -268,7 +270,7 @@ function rate(id,good){ var a=API(); if(!a||!id) return; try{ fetch(a+'/api/mm/r
 
 /* ── выполнить действие кнопки ответа ── */
 function run(d,cb){ if(!d) return; if(d.t==='stage'&&window.STAGE){ STAGE.open(d.id,d.params||{},{step:d.step}); if(d.cam) setTimeout(function(){ STAGE.cmd(d.cam); },300); }
-  else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
+  else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,nar:!!d.nar,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='ask'&&cb) cb(ask(d.q)||null,d.q);
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
   else if(d.t==='deep'&&cb){ LS.set('mm_cloud_ok',1); deep(d.q).then(function(a){ cb(a,d.q); }); } }
