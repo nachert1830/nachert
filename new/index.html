@@ -8173,7 +8173,7 @@ return {has,html,bind,SPEC,ans3};
 <script src="../dz/ig/8/variants.js"></script><script src="../dz/ig/8/method.js"></script><script src="../dz/ig/8/models.js"></script>
 <script>/* копия в /new/: пути картинок ДЗ из общих данных — от корня сайта */(function(){try{DZR.all().forEach(function(d){if(typeof d.img!=='function'||d.__img) return;var f=d.img;d.__img=1;d.img=function(n){var u=f(n);return u&&!/^(\.\.\/|\/|https?:|data:|blob:)/.test(u)?'../'+u:u;};});}catch(e){}})();</script>
 <script src="../kernel/sheet.js"></script>
-<script src="../kernel/rk3.js?v=2"></script>
+<script src="../kernel/rk3.js?v=3"></script>
 <script>
 
 
@@ -28724,7 +28724,7 @@ function resHTML(q){ const r=q.res;
       :`<p class="rkp-selfr">${r.self?'✓ Сошлось':'✗ Не сошлось — повтори тему'}</p>`}</div>`; }
 
 /* ── экран темы: 3 шага, виден один; внизу — кнопка к следующему ── */
-const STG=[['sol','Разбор по шагам'],['more','Задачи билета']];   /* копия: «Как решать» — у Мармелада (GUIDE, темы РК), на странице только пример и задачи */
+const STG=[['sol','Разбор по шагам'],['more','Самостоятельные задачи']];   /* копия: «Как решать» — у Мармелада (GUIDE, темы РК), на странице только пример и задачи */
 function stgDone(st,k){ return k==='how'?!!(st.h||st.u):k==='sol'?!!(st.sol||st.n):!!st.d; }
 /* «Решить ещё»: по задаче на каждый вид условия темы. Только условие и чертёж «дано» — без ответов, решений и координат
    (точные числа не нужны: чертят по чертежу). Кнопка печатает эти же задачи. Не ставить на лист data-print — его ловит
@@ -29561,7 +29561,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   printTasks(qs,{topic:'тема',group:'задачи '+(arg==='A'?'А':arg==='B'?'Б':'В'),all:'все темы',ticket:'пробный билет',cur:'тема',exam:'пробный билет'}[kind]); });
 
 /* ══════════════ экраны ══════════════ */
-const STG=[['sol','Разбор по шагам'],['more','Задачи']];   /* копия: «Как решать» — у Мармелада */
+const STG=[['sol','Разбор по шагам'],['more','Самостоятельные задачи']];   /* копия: «Как решать» — у Мармелада */
 function stgDone(st,k){ return k==='how'?!!st.h:k==='sol'?!!st.sol:!!st.d; }
 const PRINT_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';
 const OK='<span class="rkp-ok">✓ пройдена</span>';
@@ -38045,7 +38045,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="panel.js?v=1" defer></script>
 <script src="prepcards.js?v=3" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
-<link rel="stylesheet" href="design.css?v=12">
+<link rel="stylesheet" href="design.css?v=13">
 <script src="shell.js?v=4" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=9" defer></script>

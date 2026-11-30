@@ -287,3 +287,71 @@ body.pc-open{overflow:hidden}
 .dzp-sec.dzp-only{display:flex!important;flex-direction:column!important;align-items:stretch}
 .pc-svg .pp-old{opacity:.35}
 .pc-stage.pp{padding:0!important;margin:0!important;max-width:none!important;background:none!important;min-height:0!important}
+
+/* ═══ РК — единый вид (30.11, ночь): РК1, РК2, РК3 начерта и РК3 инжи оформлены одинаково ═══
+   сверху предмет (переключатель) · вкладки РК1/2/3 · блок прогресса и следующего шага · список-туду; тема: название · переключатель · разбор шагами */
+.rkp-page .ptop,.rk-tabs~.intro,.rkp-fac,.rk3-prn,.rkp-prnw,.rkp-co,.rkp-sc,.rkp-bar em,.rkp-k>span:first-child,.rkp-th>div>p,.rkp-leg{display:none!important}
+.rk-tabs{padding:4px!important;gap:4px!important;border-radius:16px!important;margin:0 0 12px!important;background:var(--surf2)!important;box-shadow:none!important}
+.rk-tabs .rkt{min-height:42px!important;padding:4px 6px!important;border-radius:12px!important}
+.rk-tabs .rkt b{font:800 15px var(--sans)!important}.rk-tabs .rkt small{font-size:11px!important}
+.rk-tabs .rkt.on{background:var(--surf)!important;box-shadow:0 1px 4px rgba(0,0,0,.2)!important;color:var(--ink)!important}
+.rk-tabs .rkt.on::after,.rk-tabs .rkt.on::before{display:none!important}
+/* блок прогресса и следующего действия */
+.rkp-hero{padding:18px!important;border-radius:28px!important;background:radial-gradient(90% 70% at 100% 0%,rgba(143,211,255,.35),transparent 60%),linear-gradient(155deg,#2F6BFF,#16307f)!important;color:#fff!important;box-shadow:0 20px 40px -24px rgba(27,63,209,.8)!important}
+.rkp-hero h1{font:800 30px/1 var(--disp)!important;margin:6px 0 14px!important;color:#fff!important}
+.rkp-hero .rkp-meter{background:none!important;padding:0!important;box-shadow:none!important;margin:0 0 14px!important}
+.rkp-hero .rkp-mt{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.rkp-hero .rkp-mt b{font:800 34px/1 var(--disp)!important;color:#fff!important}
+.rkp-hero .rkp-mt span{font:600 13px var(--sans)!important;color:rgba(255,255,255,.8)!important}
+.rkp-bar{position:relative;height:30px!important;border-radius:999px!important;background:rgba(255,255,255,.18)!important;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)!important}
+.rkp-bar i{position:absolute;left:0;top:0;bottom:0;min-width:30px;border-radius:999px!important}
+.rkp-hero .rkp-go{width:100%;min-height:54px!important;border-radius:999px!important;background:#fff!important;color:#16307f!important;font:800 16px var(--sans)!important;box-shadow:0 12px 24px -12px rgba(0,0,0,.5)!important}
+/* прогресс — ярче: светящаяся белая заливка (как на образце), в светлой теме — голубая */
+.rkp-bar i,.ddl-t i,.pc-bar .pc-fill{background:linear-gradient(90deg,#ffffff,#ffe4ef)!important;box-shadow:0 0 14px rgba(255,190,215,.95),0 0 34px rgba(255,140,190,.55),inset 0 -2px 4px rgba(255,170,200,.5)!important}
+:root:not([data-theme=dark]) .pc-bar .pc-fill,:root:not([data-theme=dark]) .dzp-prep .ddl-t i{background:linear-gradient(90deg,#3A6BFF,#8FD3FF)!important;box-shadow:0 0 14px rgba(58,107,255,.6)!important}
+/* список шагов — как туду */
+.rkp-path{list-style:none!important;padding:0!important;margin:0 0 12px!important;display:grid;gap:8px}
+.rkp-path .rkp-n{margin:0!important;padding:0!important;border:0!important;background:none!important}
+.rkp-path .rkp-n::before,.rkp-path .rkp-n::after,.rkp-path::before{display:none!important}
+.rkp-path .rkp-n a{display:flex!important;align-items:center;gap:12px;min-height:58px;padding:10px 14px!important;border-radius:18px!important;background:var(--surf)!important;box-shadow:0 1px 0 var(--line)!important;color:var(--ink)!important;text-decoration:none}
+.rkp-path .rkp-dot{flex:none;width:28px!important;height:28px!important;border-radius:50%!important;display:grid;place-items:center;background:none!important;border:2px solid var(--line2)!important;color:var(--mut)!important;font:800 13px var(--sans)!important;box-shadow:none!important}
+.rkp-path .rkp-n.s3 .rkp-dot,.rkp-path .rkp-n.done .rkp-dot{background:#5ff0d4!important;border-color:#5ff0d4!important;color:#0b2a24!important}
+.rkp-path .rkp-n.s3 .rkp-tt b{color:var(--mut)!important}
+.rkp-path .rkp-n.now a{box-shadow:inset 0 0 0 2px var(--acc)!important}
+.rkp-path .rkp-n.now .rkp-dot{border-color:var(--acc)!important;color:var(--acc-h)!important}
+.rkp-path .rkp-tt{flex:1;min-width:0}.rkp-path .rkp-tt b{font:700 15.5px/1.25 var(--sans)!important}
+.rkp-path .rkp-r em{font:700 11px var(--sans);font-style:normal;padding:4px 8px;border-radius:999px;background:var(--acc);color:#fff}
+.rkp-path .rkp-n.boss a{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--surf)),var(--surf))!important}
+.rk3-gh{padding:6px 4px 8px!important}
+/* РК1 — тот же вид: прогресс сверху и шесть типов задач туду-строками */
+.rk9{background:none!important;box-shadow:none!important;padding:0!important}
+.rk9-top{padding:18px;border-radius:28px;background:radial-gradient(90% 70% at 100% 0%,rgba(143,211,255,.35),transparent 60%),linear-gradient(155deg,#2F6BFF,#16307f);color:#fff;margin-bottom:6px}
+.rk9-top *{color:#fff!important}
+.rk9-bar{height:30px!important;border-radius:999px!important;background:rgba(255,255,255,.18)!important;margin:-40px 18px 18px!important;position:relative;overflow:hidden}
+.rk9-bar i,.rk9-bar>*{border-radius:999px!important;background:linear-gradient(90deg,#ffffff,#ffe4ef)!important;box-shadow:0 0 14px rgba(255,190,215,.95)!important}
+.rk9-l{display:grid;gap:8px}
+.rk9-c{padding:12px 14px!important;border-radius:18px!important;background:var(--surf)!important;box-shadow:0 1px 0 var(--line)!important;border:0!important}
+.rk9-c.hl{box-shadow:inset 0 0 0 2px var(--acc)!important}
+.rk9-h b{font:700 15.5px/1.25 var(--sans)!important}
+.rk9-n{width:28px!important;height:28px!important;border-radius:50%!important;background:none!important;border:2px solid var(--line2)!important;color:var(--mut)!important;display:grid!important;place-items:center;font:800 13px var(--sans)!important}
+.rk9-b{margin-top:10px!important;display:flex;gap:8px;flex-wrap:wrap}
+.rk9-b .btn{min-height:40px!important;padding:0 14px!important;font-size:14px!important;border-radius:999px!important}
+.rk9-b .btn.red{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important;box-shadow:none!important}
+.rk9-start{display:none!important}
+/* тема: переключатель «Разбор по шагам / Самостоятельные задачи» (у инжи — «3D-модель»), алгоритм — шагами коротко */
+.rkp-th{margin:4px 0 12px!important}.rkp-th h1{font:800 26px/1.1 var(--disp)!important}
+.rkp-th .rkp-dot{display:none!important}
+.rkp-stp{position:static!important;grid-template-columns:1fr 1fr!important;height:48px;padding:4px!important;border-radius:16px!important;background:var(--surf2)!important;box-shadow:inset 0 0 0 1px var(--line)!important;margin:0 0 14px!important}
+.rkp-stp button{min-height:40px!important;flex-direction:row!important;justify-content:center!important;border-radius:12px!important;padding:0 6px!important;color:var(--mut)!important}
+.rkp-stp button span{display:none!important}
+.rkp-stp button b{font:700 14px/1.1 var(--sans)!important;text-align:center}
+.rkp-stp button.on{background:var(--acc)!important;color:#fff!important;box-shadow:0 8px 18px -10px var(--acc)!important}
+.rkp-stp button.d:not(.on){color:var(--ink)!important}
+.rkp-solt,.epx .epx-cap,.epx-g .epx-t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rk3-figs.one .rk3-one{display:none}.rk3-figs.one .rk3-one.on{display:block}
+.rk3-figs.one{display:block!important}
+.rk3-sb{display:flex;gap:10px;margin-top:10px}.rk3-sb .btn{flex:1;min-height:50px;border-radius:999px!important}
+.rk3-sb .btn.pri{background:var(--acc)!important;color:#fff!important}
+.rk3-3dp .rk3-3d{aspect-ratio:1/1;border-radius:22px;overflow:hidden}
+.rkp-fwd .btn{border-radius:999px!important}
+.rkp-nav{font-size:14px}
