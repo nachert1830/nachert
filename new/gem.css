@@ -269,3 +269,38 @@ body.inplayer .pl.drag .pl-grip{display:none!important}
 .ig4-tools{flex-wrap:nowrap!important}
 .ig4-tg{flex:1 1 0!important;min-width:0;min-height:34px!important;font-size:12.5px!important;padding:0 10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .igb-d{max-height:5.4em}
+.pl-coach{display:none!important}
+.pl-main.hl,.pl-main.hl:hover{outline:0!important;animation:none!important;box-shadow:0 12px 26px -14px var(--glow)!important}
+.pl-main.hl::before,.pl-main.hl::after{display:none!important}
+
+/* ── подготовка к ДЗ (prepcards.js): окно поверх любого экрана, как эталон РК2 ── */
+html.nd-on body > .pc:not(#nd):not(#navBot){visibility:visible!important;z-index:2147480200!important}
+.pc-box.pc-list{gap:10px}
+.pc-scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:12px;padding:2px}
+.pc-scroll::-webkit-scrollbar{display:none}
+.pc-hero{margin:0!important;padding:16px!important;border-radius:26px!important}
+.pc-hero h1{font:800 22px/1.15 var(--disp)!important;margin:0 0 12px!important;color:#fff!important}
+.pc-hero .rkp-meter{margin:0 0 12px!important}
+.pc-hero .rkp-mt b{font:800 30px/1 var(--disp)!important;color:#fff!important}
+.pc-hero .rkp-bar{height:24px!important}
+.pc-list .rkp-path{margin:0!important}
+.pc-list .rkp-path .rkp-n a{min-height:52px;cursor:pointer}
+:root[data-theme] body .pc-hero .rkp-go{display:block;width:100%;border:0;min-height:52px;line-height:52px;border-radius:999px;background:#fff!important;background-image:none!important;color:#4338CA!important;font:800 15.5px var(--sans)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 18px;text-align:center;text-decoration:none;cursor:pointer}
+/* шаги примера: прогресс полосой */
+.pc-box.learn .pc-steps{gap:10px}
+.pc-mini{height:24px!important;border-radius:999px!important;background:var(--surf2)!important;box-shadow:inset 0 0 0 1px var(--line);position:relative}
+.pc-mini i{border-radius:999px!important;min-width:24px}
+.pc-box.learn .pc-steps small{font:700 13px var(--sans)!important;color:var(--ink)!important}
+/* колода: полоса «0 из 4» — на всю ширину */
+#nd .ddl{width:100%!important}
+#nd .ddl-t{display:block!important;position:relative!important;overflow:hidden;border-radius:999px!important;width:100%!important;height:30px!important;background:rgba(255,255,255,.14)!important}
+#nd .ddl-t i{min-width:30px}
+#nd .ddl-t em{font:700 13px var(--sans)!important;font-style:normal!important;color:#fff!important;right:12px!important}
+#nd a.go,#nd .go{background:var(--gem-btn)!important;color:#fff!important;border:0!important;box-shadow:0 12px 24px -12px var(--glow)!important}
+#nd.nd-dark .ddl-t{background:rgba(255,255,255,.1)!important}
+#nd .ddl-t em{position:absolute!important;left:auto!important;right:12px!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;width:auto!important;white-space:nowrap}
+#nd .ddl-t i{position:absolute!important;left:0;top:0;bottom:0;height:auto!important}
+#nd:not(.nd-dark) .ddl-t{background:#E4E7F7!important;box-shadow:inset 0 0 0 1px #D3D7EA!important}
+#nd:not(.nd-dark) .ddl-t em{color:#141631!important}
+#nd .go,#nd a.go{outline:0!important}
+#nd .go::after,#nd a.go::after{display:none!important}
