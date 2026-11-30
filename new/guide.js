@@ -47,6 +47,7 @@ function say(html,o){ o=o||{}; if(!W){ W=document.createElement('div'); W.classN
     ${o.sources&&o.sources.length?`<div class="lk-src"><span>✓ сверено:</span>${o.sources.slice(0,3).map(s=>s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:''}
     ${o.form?`<form class="lk-in"><input placeholder="${esc(o.form)}" aria-label="${esc(o.form)}" maxlength="300"><button aria-label="Ответить">→</button></form>`:''}
     <div class="lk-q">${(o.btn||[]).map((b,i)=>b.href?`<a class="mmg-a${b.pri?' pri':''}" href="${esc(b.href)}">${esc(b.l)}</a>`:`<button type="button" data-g="${i}"${b.pri?' class="pri"':''}>${esc(b.l)}</button>`).join('')}</div>`;
+  { const fb=FAB&&parseFloat(FAB.style.bottom)||12; W.style.bottom=(fb+72)+'px'; }
   W.querySelector('.lk-x').onclick=close;
   W.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{ const b=o.btn[+x.dataset.g]; if(b&&b.act) b.act(); });
   W.querySelectorAll('a.mmg-a').forEach(a=>a.addEventListener('click',()=>setTimeout(close,0)));
@@ -151,7 +152,10 @@ function review(){ if(!ST()) return; const L=ST().due().slice(0,8);
 
 /* ── показать или спрятать кнопку по адресу ── */
 function sync(){ const p=place(); close(); const b=fab(); b.hidden=!p;
-  if(p){ const dock=document.querySelector('.mk-dock'); b.style.bottom=dock&&dock.offsetParent?(dock.getBoundingClientRect().height+10)+'px':''; } }
+  /* над нижним меню телефона (.nav-bot) и над нижней панелью методички (.mk-dock) */
+  if(p){ const vis=e=>e&&e.offsetParent&&getComputedStyle(e).display!=='none', nb=document.querySelector('.nav-bot'), dock=document.querySelector('.mk-dock');
+    const h=Math.max(vis(nb)?nb.getBoundingClientRect().height:0,vis(dock)?innerHeight-dock.getBoundingClientRect().top:0);
+    b.style.bottom=h?(h+10)+'px':''; if(W) W.style.bottom=h?(h+82)+'px':''; } }
 window.addEventListener('hashchange',()=>setTimeout(sync,60));
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(sync,300)); else setTimeout(sync,300);
 window.GUIDE={open,close,review,kind,defense,place,sync};

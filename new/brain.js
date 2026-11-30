@@ -85,7 +85,8 @@ var hn=function(a,b,c){try{if(typeof H==='function') return H(a,b,c);}catch(e){}
 var short=function(s,n){s=strip(s);return s.length>n?s.slice(0,n-1).replace(/\s+\S*$/,'')+'…':s;};
 function route(q){var s=String(q||'').toLowerCase().replace(/ё/g,'е').replace(/[,.!?]/g,' ').replace(/\s+/g,' ').trim(), out=[];if(!s) return null;
   /* вариант ДЗ: «вариант 12 дз 5», «дз 5 вариант 12», «дз5 в12», «5 дз 12 вар» */
-  var dz=/(?:^|\s)(?:дз|домашк\S*|домашн\S* задани\S*)\s*№?\s*(\d)(?!\d)|(?:^|\s)(\d)\s*(?:-?е|-?ое)?\s*дз(?:\s|$)/.exec(s),
+  /* «дз 5» важнее «5 дз»: во фразе «вариант 7 дз 5» иначе берётся «7 дз» (ошибка, найдена сценарием показа 30.11.2026) */
+  var dz=/(?:^|\s)(?:дз|домашк\S*|домашн\S* задани\S*)\s*№?\s*(\d)(?!\d)/.exec(s)||/(?:^|\s)()(\d)\s*(?:-?е|-?ое)?\s*дз(?:\s|$)/.exec(s),
     vr=/(?:вариант\S*|вар|в)\s*\.?\s*№?\s*(\d{1,2})(?!\d)/.exec(s), subj=/начерт|\bнг\b/.test(s)?'ng':/инж|\bиг\b|график/.test(s)?'ig':'';
   if(dz&&vr&&window.DZR){var num=+(dz[1]||dz[2]), n=+vr[1];
     ['ng','ig'].forEach(function(c){if(subj&&subj!==c) return;var d=DZR.get(c+num);if(!d||!DZR.has(d.id,n)) return;var ty=null;try{ty=DZR.typeOf(d.id,n);}catch(e){}
