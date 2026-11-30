@@ -225,6 +225,7 @@ const SK=[
   {q:'Что вырезают в изометрии детали для билета?',o:['Четверть, обращённую к зрителю, между плоскостями В–В и Б–Б','Половину детали','Нижнюю половину','Ничего — изометрию рисуют без выреза'],a:0,e:'Вырез четверти — по плоскостям фронтального и профильного разрезов, со стороны зрителя.'}]}
 ];
 const SKI=id=>SK.find(s=>s.id===id);
+const esc0=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ═══ прогресс: 8 навыков × 10 % + 5 типов × 2 % + пробный билет 10 % ═══ */
 function progress(s){ s=s||getS(); const sk=SK.filter(x=>s.s[x.id]).length, tk=FAM.filter(f=>s.t[f.id]).length, bx=s.x.best>=8?10:s.x.best>=5?5:0;
@@ -285,17 +286,22 @@ function quizHTML(S,ans){ return S.quiz.map((q,qi)=>{ const N=(q.opts||q.o).leng
 let ANS={};
 function skill(v,id){ const S=SKI(id); if(!S){ redir(HR('ig','rk3')); return ''; }
   const i=SK.indexOf(S), nx=SK[i+1], pv=SK[i-1]; ANS[id]=ANS[id]||[];
+  /* копия /new/ (30.11): как у тем РК2/РК3 — переключатель «Разбор по шагам / 3D-модель», алгоритм по шагу короткой фразой; пояснения — у Мармелада */
+  const TB=skill.TB||(skill.TB={}), FI=skill.FI||(skill.FI={}); if(FI[id]==null) FI[id]=0;
+  const short=h=>{ const t=String(h||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(); const m=t.match(/^.*?[.;](?=\s|$)/); return (m?m[0]:t).replace(/;$/,'.'); };
+  const NS=Math.max(S.steps.length,S.figs.length,1);
   const draw=()=>{ const s=getS(), ok=!!s.s[id], A=ANS[id], all=A.filter((r,qi)=>r===S.quiz[qi].a).length, done=A.filter(r=>r!=null).length;
-    v.innerHTML=pageHTML({crumbs:[['РК3',HR('ig','rk3')],['Навык '+(i+1)]],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
+    v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
      <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':i+1}</span><div><h1>${S.t}</h1><p>${S.sub} · ${S.min} мин${ok?' · <span class="rkp-ok">✓ освоен</span>':''}</p></div></div>
-     <section class="rkp-pane">
-      <p class="rkp-idea">${S.idea}</p>
-      <h2 class="rk3-h">Как делать</h2><ol class="rkp-alg">${S.steps.map(x=>`<li>${x}</li>`).join('')}</ol>
-      ${S.figs.length?`<h2 class="rk3-h">Пример</h2><div class="rk3-figs">${S.figs.map(f=>fig(f[0],f[1],f[2])).join('')}</div>`:''}
+     <nav class="rkp-stp" role="tablist" aria-label="Режим">${[['steps','Разбор по шагам'],['3d','3D-модель']].map(([k,t],j)=>`<button type="button" role="tab" data-tb="${k}" class="${(TB[id]||'steps')===k?'on':''}" aria-selected="${(TB[id]||'steps')===k}"><span>${j+1}</span><b>${t}</b></button>`).join('')}</nav>
+     <section class="rkp-pane rk3-stp"${(TB[id]||'steps')==='steps'?'':' hidden'}>
+      ${S.figs.length?`<div class="rk3-figs one">${S.figs.map((f,j)=>`<div class="rk3-one${j===Math.min(FI[id],S.figs.length-1)?' on':''}">${fig(f[0],f[1],'')}</div>`).join('')}</div>`:''}
       ${id==='gost'?gostHTML():''}
-      ${S.d3?`<h2 class="rk3-h">Изометрия с вырезом четверти — покрути</h2><div class="rk3-3d" id="rk3D"></div><p class="rk3-note">Это и есть то, что рисуют на листе: оси под 120°, четверть, обращённая к тебе, вырезана по плоскостям В–В и Б–Б, на срезах — штриховка. Тяни — вращать; кнопки — другие детали.</p><div class="seg rk3-sw">${FAM.map((f,j)=>`<button type="button" data-3d="${f.id}" class="${j?'':'on'}">${f.t}</button>`).join('')}</div>`:''}
-      <details class="rkp-traps" open><summary>Где теряют баллы · ${S.traps.length}</summary><ul>${S.traps.map(x=>`<li>${x}</li>`).join('')}</ul></details>
+      <div class="rkp-solbar">Шаг ${FI[id]+1} из ${NS}</div>
+      <div class="rkp-solt">${esc0(short(S.steps[Math.min(FI[id],S.steps.length-1)]||(S.figs[FI[id]]||[])[2]||''))}</div>
+      <div class="rk3-sb"><button type="button" class="btn ghost" data-fi="-1"${FI[id]?'':' disabled'}>← Назад</button><button type="button" class="btn pri" data-fi="1"${FI[id]<NS-1?'':' disabled'}>Шаг ${Math.min(FI[id]+2,NS)} →</button></div>
      </section>
+     <section class="rkp-pane rk3-3dp"${(TB[id]||'steps')==='3d'?'':' hidden'}><div class="rk3-3d" id="rk3D"></div><div class="seg rk3-sw">${FAM.map((f,j)=>`<button type="button" data-3d="${f.id}" class="${(S.d3||((S.figs[0]||[])[0]||'cyl').split('_')[0])===f.id?'on':''}">${f.t}</button>`).join('')}</div></section>
      <section class="rkp-pane rk3-quiz" id="rk3Q"><h2 class="rk3-h">Проверь себя</h2><p class="rk3-note">Ответь на все ${S.quiz.length} верно — навык засчитан (+10 %). Ошибся — прочитай пояснение и нажми «Ещё раз».</p>
       ${quizHTML(S,A)}
       ${done===S.quiz.length?(all===S.quiz.length?`<p class="rk3-win">✓ Навык «${S.t}» освоен.</p>`:`<button type="button" class="btn ghost" data-retry>Ещё раз</button>`):''}</section>
@@ -304,7 +310,9 @@ function skill(v,id){ const S=SKI(id); if(!S){ redir(HR('ig','rk3')); return '';
       const A2=ANS[id]; if(S.quiz.every((q,k)=>A2[k]===q.a)){ const s2=getS(); if(!s2.s[id]){ s2.s[id]=1; setS(s2); try{ FX.buzz('success'); FX.confetti&&FX.confetti(); }catch(_){} try{ toast('Навык освоен · +10 %'); }catch(_){} } }
       keepY(draw,'#rk3Q'); }));
     const rt=v.querySelector('[data-retry]'); if(rt) rt.addEventListener('click',()=>{ ANS[id]=[]; keepY(draw,'#rk3Q'); });
-    if(S.d3){ const host=v.querySelector('#rk3D'); let cur=S.d3; const go=()=>setTimeout(()=>{ if(host.isConnected) mount3d(host,models()[cur]); },40); go();
+    v.querySelectorAll('[data-tb]').forEach(b=>b.addEventListener('click',()=>{ TB[id]=b.dataset.tb; draw(); try{ FX.buzz('tick'); }catch(_){ } }));
+    v.querySelectorAll('[data-fi]').forEach(b=>b.addEventListener('click',()=>{ FI[id]=Math.max(0,Math.min(NS-1,FI[id]+(+b.dataset.fi))); keepY(draw,'.rk3-stp'); try{ FX.buzz('tick'); }catch(_){ } }));
+    if((TB[id]||'steps')==='3d'){ const host=v.querySelector('#rk3D'); let cur=S.d3||((S.figs[0]||[])[0]||'cyl').split('_')[0]; if(!models()[cur]) cur='cyl'; const go=()=>setTimeout(()=>{ if(host.isConnected) mount3d(host,models()[cur]); },40); go();
       v.querySelectorAll('[data-3d]').forEach(b=>b.addEventListener('click',()=>{ cur=b.dataset['3d']; v.querySelectorAll('[data-3d]').forEach(x=>x.classList.toggle('on',x===b)); go(); })); }
     paintFigs(v); };
   draw(); NEXTnull(); return S.t+' · РК3 за 8 навыков'; }
