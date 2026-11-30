@@ -153,7 +153,7 @@ function review(){ if(!ST()) return; const L=ST().due().slice(0,8);
 /* ── показать или спрятать кнопку по адресу ── */
 function sync(){ const p=place(); close(); const b=fab(); b.hidden=!p;
   /* над нижним меню телефона (.nav-bot) и над нижней панелью методички (.mk-dock) */
-  if(p){ const vis=e=>e&&e.offsetParent&&getComputedStyle(e).display!=='none', nb=document.querySelector('.nav-bot'), dock=document.querySelector('.mk-dock');
+  if(p){ const vis=e=>{ if(!e) return false; const cs=getComputedStyle(e), r=e.getBoundingClientRect(); return cs.display!=='none'&&cs.visibility!=='hidden'&&r.height>0&&r.top<innerHeight; }, nb=document.querySelector('.nav-bot'), dock=document.querySelector('.mk-dock');
     const h=Math.max(vis(nb)?nb.getBoundingClientRect().height:0,vis(dock)?innerHeight-dock.getBoundingClientRect().top:0);
     b.style.bottom=h?(h+10)+'px':''; if(W) W.style.bottom=h?(h+82)+'px':''; } }
 window.addEventListener('hashchange',()=>setTimeout(sync,60));

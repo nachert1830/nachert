@@ -125,24 +125,25 @@ function mount(cv,opt){
     ctx.fillStyle=hsl(hb,sat,lit);ctx.fill();
     ctx.save();path();ctx.clip();
     var BL=[[hb+42,sat-6,lit+2,0],[hb-30,sat+4,lit+8,2.1],[hb+14,sat,lit-4,4.2]];
-    for(var bi=0;bi<3;bi++){var B=BL[bi],ba=S.ph*0.8+B[3],bx=Math.cos(ba)*R*0.55,by=Math.sin(ba)*R*0.5,bg=ctx.createRadialGradient(bx,by,0,bx,by,R*1.05);
-      bg.addColorStop(0,hsl(B[0],B[1],B[2],0.9));bg.addColorStop(1,hsl(B[0],B[1],B[2],0));ctx.fillStyle=bg;ctx.fillRect(-R*2,-R*2,R*4,R*4);}
+    /* облегчённый режим (слабое устройство, кадры > 18 мс): одно цветное пятно вместо трёх и без внутренней тени */
+    for(var bi=0;bi<(LITE?1:3);bi++){var B=BL[bi],ba=S.ph*0.8+B[3],bx=Math.cos(ba)*R*0.55,by=Math.sin(ba)*R*0.5,bg=ctx.createRadialGradient(bx,by,0,bx,by,R*1.05);
+      bg.addColorStop(0,hsl(B[0],B[1],B[2],0.9));bg.addColorStop(1,hsl(B[0],B[1],B[2],0));ctx.fillStyle=bg;ctx.fillRect(-R*1.4,-R*1.4,R*2.8,R*2.8);}
     ctx.restore();
     ctx.save();path();ctx.clip();
     /* матовый объём: край темнее, без стеклянного блеска */
     var vol=ctx.createRadialGradient(-R*0.15,-R*0.2,R*0.2,0,0,R*1.15);vol.addColorStop(0,'rgba(255,255,255,0)');vol.addColorStop(1,hsl(hb+14,70,dark?22:30,0.32));
-    ctx.fillStyle=vol;ctx.fillRect(-R*2,-R*2,R*4,R*4);
+    ctx.fillStyle=vol;ctx.fillRect(-R*1.4,-R*1.4,R*2.8,R*2.8);
     /* тень внутри снизу */
-    var lo=ctx.createRadialGradient(0,R*1.15,0,0,R*1.15,R*1.15);lo.addColorStop(0,hsl(hb+30,80,18,0.42));lo.addColorStop(1,hsl(hb+30,80,18,0));
-    ctx.fillStyle=lo;ctx.fillRect(-R*2,-R*2,R*4,R*4);
+    if(!LITE){var lo=ctx.createRadialGradient(0,R*1.15,0,0,R*1.15,R*1.15);lo.addColorStop(0,hsl(hb+30,80,18,0.42));lo.addColorStop(1,hsl(hb+30,80,18,0));
+    ctx.fillStyle=lo;ctx.fillRect(-R*1.4,-R*1.4,R*2.8,R*2.8);}
     /* мягкий широкий блик */
     var hi=ctx.createRadialGradient(-R*0.32,-R*0.48,0,-R*0.32,-R*0.48,R*0.78);hi.addColorStop(0,'rgba(255,255,255,'+(0.5+S.flash*0.3)+')');hi.addColorStop(0.5,'rgba(255,255,255,.16)');hi.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle=hi;ctx.fillRect(-R*2,-R*2,R*4,R*4);
+    ctx.fillStyle=hi;ctx.fillRect(-R*1.4,-R*1.4,R*2.8,R*2.8);
     /* сахарная пудра: точки на своих местах тела — деформируются вместе с ним */
     ctx.fillStyle=dark?'rgba(255,255,255,.38)':'rgba(255,255,255,.5)';var ds=Math.max(1,R*(mini?0.03:0.015));
     for(var j=0;j<sug.length;j++){var s=sug[j],ai=((s[0]%TAU)/TAU*N)|0,rr2=r[ai]*R*s[1];ctx.fillRect(Math.cos(s[0])*rr2,Math.sin(s[0])*rr2,ds*s[2],ds*s[2]);}
     /* вспышка радости */
-    if(S.flash>0.01){ctx.fillStyle='rgba(255,255,255,'+(S.flash*0.28)+')';ctx.fillRect(-R*2,-R*2,R*4,R*4);}
+    if(S.flash>0.01){ctx.fillStyle='rgba(255,255,255,'+(S.flash*0.28)+')';ctx.fillRect(-R*1.4,-R*1.4,R*2.8,R*2.8);}
     ctx.restore();
     /* край в пудре */
     ctx.lineWidth=Math.max(1,R*0.022);ctx.strokeStyle='rgba(255,255,255,'+(dark?0.22:0.32)+')';path();ctx.stroke();
@@ -169,9 +170,12 @@ function mount(cv,opt){
       ctx.beginPath();ctx.ellipse(gap+ew*0.35+ex,my-R*0.05,R*0.08*fz,R*0.042*fz,0,0,TAU);ctx.fill();ctx.globalAlpha=1;}
     ctx.restore();
   }
+  var LITE=false,EMA=1/60,NF=0;
   function frame(t){raf=0;if(dead) return;
     if(RM){settle();draw();return;}
-    var dt=Math.min(0.033,(t-(last||t))/1000);last=t;
+    var raw=(t-(last||t))/1000, dt=Math.min(0.033,raw);last=t;
+    /* средняя длина кадра: дольше 18 мс полторы секунды подряд — облегчённый режим (tests/perf.js: процессор ×4) */
+    if(raw>0&&raw<0.2){EMA=EMA*0.95+raw*0.05;if(++NF>90&&EMA>0.018&&!LITE)LITE=true;}
     step(dt/2);step(dt/2);draw();if(vis&&!document.hidden) raf=requestAnimationFrame(frame);}
   function kick(){if(!raf&&!dead&&vis){last=0;raf=requestAnimationFrame(frame);}}
 
