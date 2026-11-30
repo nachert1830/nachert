@@ -28,7 +28,8 @@ function place(){ const h=location.hash||'#/', m=/^#\/((?:ng|ig)\d)(?:\/(m|how|f
   { const r=/^#\/(ng|ig)\/(rk2|rk3)(?:\/(p|s|t|x)(?:\/([a-z0-9]+))?)?\/?$/.exec(h); if(r&&!(r[1]==='ig'&&r[2]==='rk2')) return {kind:'rkx',c:r[1],rk:r[2],sec:r[3]||'',id:r[4]||''}; }
   if(/^#\/dz(\/|$)/.test(h)) return {kind:'dz'};
   if(/^#\/(ng|ig)\/?$/.test(h)) return {kind:'subj'};
-  if(/^#\/ng\/learn\/?$/.test(h)) return {kind:'learn'};
+  if(/^#\/ng\/learn\/?$/.test(h)) return {kind:'pg'};
+  if(!NOPG.test(h)) return {kind:'pg'};
   return null; }
 const dzOf=p=>p&&p.d||(ST()&&ST().nextDz()?ST().nextDz().d:null);
 
@@ -113,7 +114,64 @@ function rkAsk(p,q){ const s=String(q).toLowerCase().replace(/ё/g,'е');
   try{ const a=BR()&&BR().answer?BR().answer(q):null; if(a&&a.d){ say('<b>'+esc(a.t)+'</b><p>'+a.d+'</p>',{btn:L.slice(0,4).map(y=>({l:y.l,act:()=>rkSay(p,y.k)})),sources:a.sources||[{label:'словарь сайта'}],form:'Спроси своими словами',onText:x=>rkAsk(p,x)}); return; } }catch(e){}
   say('Точно не знаю. Выбери тему — расскажу по материалам '+rkSrc(p)+'.',{btn:L.map(y=>({l:y.l,act:()=>rkSay(p,y.k)})),form:'Спроси своими словами',onText:x=>rkAsk(p,x)}); track('miss',{rk:p.c+p.rk}); }
 
+/* ═══ Любая страница: на странице — коротко, подробности знает Мармелад (копия /new/, 30.11.2026) ═══
+   Правило страницы: src — откуда знание, items() — темы [{k,l,html}] из скрытых блоков страницы или данных,
+   chips — какие элементы страницы открывают тему по нажатию, auto — тема, которую Мармелад открывает сам. */
+const $$=s=>[...document.querySelectorAll(s)];
+const inner=(el,drop)=>{ if(!el) return ''; const c=el.cloneNode(true); (drop||[]).forEach(s=>c.querySelectorAll(s).forEach(x=>x.parentNode&&x.parentNode.removeChild(x))); return c.innerHTML; };
+const txt=el=>el?el.textContent.replace(/\s+/g,' ').trim():'';
+const PAGES=[
+ {re:/^#\/ig\/theory(?:\/([a-z]+))?\/?$/, src:'теория ИГ по ГОСТ ЕСКД',
+  items:()=>((window.IGUI&&IGUI.TH)||[]).map(x=>({k:x.id,l:x.t,html:x.b})),
+  chips:{sel:'#view .igx-th-nav a',key:a=>(a.getAttribute('href')||'').split('/').pop()}, auto:m=>m[1]||null},
+ {re:/^#\/ng\/cheat\/?$/, src:'шпаргалка начерта',
+  items:()=>$$('#view .sgb').map((b,i)=>({k:'c'+i,l:txt(b.querySelector('h5')),html:inner(b,['h5'])})),
+  chips:{sel:'#view .sgb',key:(b,i)=>'c'+i}},
+ {re:/^#\/ng\/cheat\/th\/?$/, src:'22 вопроса РК1',
+  items:()=>$$('#view .wbrow').map(r=>{ const q=r.querySelector('.wbq b'), sh=r.querySelector('.wbq div'); return {k:r.id,l:txt(q),html:(sh?'<p><i>'+sh.innerHTML+'</i></p>':'')+inner(r.querySelector('.wbb'))}; }),
+  chips:{sel:'#view .wbrow',key:r=>r.id}},
+ {re:/^#\/ng\/path\/(\d+)\/?$/, src:'урок теории',
+  items:()=>{ const L=[], g=document.querySelector('#view .lhead .goal'); if(g) L.push({k:'goal',l:'Цель урока',html:'<p>'+g.innerHTML+'</p>'});
+    const b=$$('#view .lesson .blk').filter(x=>!/ИНТЕРАКТИВ/i.test(txt(x).slice(0,12))); if(b.length) L.push({k:'idea',l:'Объясни урок',html:b.map(x=>x.innerHTML).join('')});
+    const h=document.querySelector('#view .box.hands'); if(h) L.push({k:'hands',l:'Попробуй руками',html:inner(h,['h4'])});
+    const w=document.querySelector('#view .lesson .box.warn'); if(w) L.push({k:'trap',l:'Главная ловушка',html:inner(w,['h4'])});
+    return L; }},
+ {re:/^#\/ng\/path\/?$/, src:'теория начерта',
+  items:()=>$$('#view .tg-c').map((a,i)=>({k:'l'+i,l:txt(a.querySelector('b,h3,.tg-t'))||txt(a).slice(0,40),html:'<p>'+txt(a)+'</p>'}))},
+ {re:/^#\/ng\/check\/?$/, src:'РК1 начерта',
+  items:()=>{ const L=[], z=document.querySelector('#view .rkz'); if(z) L.push({k:'plan',l:'План за три вечера',html:z.innerHTML});
+    const r=document.querySelector('#view .r2-in'); if(r) L.push({k:'rk2',l:'Что на РК2',html:'<p>'+txt(r)+'</p>'});
+    const t=$$('#view .rk9-c'); if(t.length) L.push({k:'types',l:'6 типов задач РК1',html:'<ol class="mmg-ol">'+t.map(x=>'<li>'+txt(x)+'</li>').join('')+'</ol>'});
+    return L; }},
+ {re:/^#\/ng\/learn\/?$/, src:'тренировка дня',
+  items:()=>{ const L=[], i=document.querySelector('#view .intro p'); if(i) L.push({k:'why',l:'Зачем тренировка',html:i.outerHTML});
+    $$('#view .lr-mc').forEach((a,j)=>L.push({k:'m'+j,l:txt(a.querySelector('h3')),html:inner(a,['h3','.lr-mn'])})); return L; },
+  chips:{sel:'#view .lr-mc',key:(a,j)=>'m'+j}},
+ {re:/^#\/method\/?$/, src:'«Как мы учим»',
+  items:()=>{ const L=[], ld=document.querySelector('#view .mt-lead'); if(ld) L.push({k:'lead',l:'Коротко',html:ld.outerHTML});
+    $$('#view .mt-pr').forEach((p,j)=>L.push({k:'p'+j,l:txt(p.querySelector('b')),html:inner(p,['b'])})); return L; },
+  chips:{sel:'#view .mt-pr',key:(p,j)=>'p'+j}}
+];
+const NOPG=/^#\/?$|^#\/ask|^#\/(ng|ig)\d\/\d+|^#\/ng\/tasks\/\d+|^#\/ig\/wb\/\d+|^#\/epure|^#e3=/;
+function pageRule(){ const h=location.hash||'#/'; for(const r of PAGES){ const m=r.re.exec(h); if(m) return {r,m}; } return null; }
+function kSay(L,src,k,ask){ if(!FAB) fab(); const btns=x=>L.filter(y=>y.k!==x).slice(0,6).map(y=>({l:y.l,act:()=>kSay(L,src,y.k,ask)}));
+  const t=L.find(x=>x.k===k);
+  if(!t){ say(L.length?'Что объяснить?':'Спроси что угодно — объясню.',{btn:btns(),form:'Спроси своими словами',onText:q=>ask(q),sources:[{label:src}]}); return; }
+  say('<b>'+esc(t.l)+'</b>'+t.html,{btn:btns(k),sources:[{label:src}],form:'Спроси своими словами',onText:q=>ask(q)});
+  track('page',{src,k}); }
+function pgAsk(L,src,q){ const s=String(q).toLowerCase().replace(/ё/g,'е'), w=s.split(/[^а-яa-z0-9]+/).filter(x=>x.length>3);
+  let best=null, bs=0; L.forEach(t=>{ const hay=(t.l+' '+t.html.replace(/<[^>]+>/g,' ')).toLowerCase().replace(/ё/g,'е'); let sc=0; w.forEach(x=>{ const r=x.slice(0,Math.max(4,x.length-2)); if(hay.includes(r)) sc+=(t.l.toLowerCase().includes(r)?3:1); }); if(sc>bs){ bs=sc; best=t; } });
+  const again=x=>pgAsk(L,src,x);
+  if(best&&bs>=2){ kSay(L,src,best.k,again); return; }
+  try{ const a=BR()&&BR().answer?BR().answer(q):null; if(a&&a.d){ say('<b>'+esc(a.t)+'</b><p>'+a.d+'</p>',{btn:L.slice(0,4).map(y=>({l:y.l,act:()=>kSay(L,src,y.k,again)})),sources:a.sources||[{label:'словарь сайта'}],form:'Спроси своими словами',onText:again}); return; } }catch(e){}
+  say('Точно не знаю. Спроси иначе или выбери тему.',{btn:L.slice(0,5).map(y=>({l:y.l,act:()=>kSay(L,src,y.k,again)})),form:'Спроси своими словами',onText:again}); track('miss',{src}); }
+function pgOpen(k){ const P=pageRule(), L=P?P.r.items(P.m):[], src=P?P.r.src:'сайт Начерт'; kSay(L,src,k,q=>pgAsk(L,src,q)); }
+/* нажатие на тему страницы (чип) — Мармелад рассказывает; отметка data-mmk ставится после отрисовки */
+function pgDecorate(){ const P=pageRule(); if(!P||!P.r.chips) return; $$(P.r.chips.sel).forEach((el,i)=>{ el.dataset.mmk=P.r.chips.key(el,i); el.classList.add('mm-chip'); }); }
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-mmk]'); if(!el||e.target.closest('input,select,textarea')) return; e.preventDefault(); e.stopPropagation(); pgOpen(el.dataset.mmk); },true);
+
 function open(){ const p=place(); if(!p||!ST()) return;
+  if(p.kind==='pg'){ pgOpen(null); return; }
   if(p.kind==='rkx'){ if(rkSay(p,null)) { track('open',{kind:'rk',rk:p.c+p.rk,id:p.id}); return; } }
   const d=dzOf(p), btn=[], P=ST().picture();
   /* страница задания: одна строка и темы кнопками — объясняю только то, о чём спросили */
@@ -211,11 +269,12 @@ function review(){ if(!ST()) return; const L=ST().due().slice(0,8);
 
 /* ── показать или спрятать кнопку по адресу ── */
 function sync(){ const p=place(); close(); const b=fab(); b.hidden=!p;
+  if(p&&p.kind==='pg'){ pgDecorate(); const P=pageRule(); const k=P&&P.r.auto?P.r.auto(P.m):null; if(k) setTimeout(()=>pgOpen(k),250); }
   /* над нижним меню телефона (.nav-bot) и над нижней панелью методички (.mk-dock) */
   if(p){ const vis=e=>{ if(!e) return false; const cs=getComputedStyle(e), r=e.getBoundingClientRect(); return cs.display!=='none'&&cs.visibility!=='hidden'&&r.height>0&&r.top<innerHeight; }, nb=document.querySelector('.nav-bot'), dock=document.querySelector('.mk-dock');
     const h=Math.max(vis(nb)?nb.getBoundingClientRect().height:0,vis(dock)?innerHeight-dock.getBoundingClientRect().top:0);
     b.style.bottom=h?(h+10)+'px':''; if(W) W.style.bottom=h?(h+82)+'px':''; } }
 window.addEventListener('hashchange',()=>setTimeout(sync,60));
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(sync,300)); else setTimeout(sync,300);
-window.GUIDE={open,close,review,kind,defense,place,sync,topic,rkSay};
+window.GUIDE={open,close,review,kind,defense,place,sync,topic,rkSay,pgOpen};
 })();
