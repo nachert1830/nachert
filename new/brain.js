@@ -111,7 +111,19 @@ function vet(ans,o){o=o||{};var H=window.HONESTY, plain=strip(ans.a||ans.d||'');
   var F=H.facts({points:o.points||[],steps:o.steps||0,texts:(o.texts||[]).concat(lib?[]:[plain]),src:(o.src||[]).concat(lib?[]:[((ans.sources||[])[0]||{}).label||'решение']),numbersFromTexts:!lib});
   if(lib) F.texts.push({t:plain,src:((ans.sources||[])[0]||{}).label,st:new Set(plain.toLowerCase().split(/[^a-zа-яё]+/).filter(function(w){return w.length>=5;}).map(function(w){return w.slice(0,6);}))});
   var r=H.reviewSync(plain,F);
-  return {ok:r.verdict==='verified'||r.verdict==='general',verdict:r.verdict,text:r.text,sources:ans.sources||[]};}
+  return {ok:r.verdict==='verified'||r.verdict==='general',verdict:r.verdict,text:r.text,sources:ans.sources||[],F:F,plain:plain};}
+
+/* ── «как сверено»: разметка ответа по фразам — зелёное (сверено), красное (не сошлось — вырезается), серое (общий совет).
+   Тот же фильтр (HONESTY), что режет ответ. parts(text, F) → [{s, cls, claims:[{kind, what, ok}]}]; marked(text, F) → HTML ── */
+var KIND={number:'число',point:'точка',label:'точка',step:'шаг',method:'способ',vis:'видимость',rel:'отношение'};
+function parts(text,F){var H=window.HONESTY;if(!H) return [];return H.sentences(String(text||'')).map(function(x){var r=H.check(x.s,F), cs=r.claims;
+  var cls=!r.ok?'bad':cs.some(function(c){return c.ok===true;})?'ok':'gen';
+  return {s:x.s,cls:cls,claims:cs.map(function(c){return {kind:c.kind,what:c.what,ok:c.ok==null?null:c.ok};}),why:!r.ok?(r.bad[0]&&r.bad[0].why):null};});}
+function marked(text,F){var P=parts(text,F);if(!P.length) return esc(text);
+  var line=function(c){return '<li><i>'+(c.ok===true?'✓':c.ok===false?'✗':'·')+'</i><span>'+esc(KIND[c.kind]||c.kind)+' <b>'+esc(c.what)+'</b> — '+(c.ok===true?'есть в решении':c.ok===false?'не сходится с решением':'нечем проверить')+'</span></li>';};
+  var all=[];P.forEach(function(p){p.claims.forEach(function(c){all.push(c);});});
+  return '<p class="hns-raw">'+P.map(function(p){return '<span class="hns-'+p.cls+'">'+esc(p.s)+'</span>';}).join(' ')+'</p>'+
+    (all.length?'<ul class="hns-why">'+all.slice(0,10).map(line).join('')+'</ul>':'<p class="hns-why">Чисел и подписей нет — общий совет, сверять нечего.</p>');}
 
 /* ── ответ главной: действие → заготовка → словарь. Ответа без источника нет ── */
 function answer(q){q=String(q||'').trim();if(q.length<2) return null;
@@ -138,5 +150,5 @@ function stuck(src,href,label){if(!src) return;var M=LS.get('mm_stuck',{});var x
 function lastStuck(){var M=LS.get('mm_stuck',{}), k=Object.keys(M).sort(function(a,b){return M[b].t-M[a].t;})[0];return k?Object.assign({src:k},M[k]):null;}
 
 window.BRAIN={ready:ready,lib:function(){return LIB;},norm:norm,stem:stem,intents:intents,labelsIn:labelsIn,libFor:libFor,gloss:gloss,fromGloss:fromGloss,fromLib:fromLib,kw:kwOf,
-  strip:strip,esc:esc,match:match,route:route,answer:answer,vet:vet,remember:remember,recent:recent,stuck:stuck,lastStuck:lastStuck,HI:HI,MID:MID};
+  strip:strip,esc:esc,match:match,route:route,answer:answer,vet:vet,parts:parts,marked:marked,remember:remember,recent:recent,stuck:stuck,lastStuck:lastStuck,HI:HI,MID:MID};
 })();

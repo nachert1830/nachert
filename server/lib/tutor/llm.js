@@ -16,7 +16,8 @@ const cacheParts=(msgs,split)=>msgs.map((m,i)=>{ if(i!==0||m.role!=='system'||ty
 class ModelError extends Error{ constructor(msg,status,upstream){ super(msg); this.status=status||502; this.upstream=upstream||0; } }
 
 /* копейки за вызов */
-function kopecks(model,usage,rate){ if(!usage) return 0; const p=PRICES[model]||(/yandex|gpt:\/\//.test(model)?{in:0.6,out:0.6,cache:0.6}:{in:2,out:10,cache:0.1});
+/* копейки за вызов: если ProxyAPI прислал фактическую цену (usage.cost_rub) — берём её, иначе считаем по прайсу */
+function kopecks(model,usage,rate){ if(!usage) return 0; if(usage.cost_rub!=null&&isFinite(+usage.cost_rub)) return Math.round(+usage.cost_rub*100); const p=PRICES[model]||(/yandex|gpt:\/\//.test(model)?{in:0.6,out:0.6,cache:0.6}:{in:2,out:10,cache:0.1});
   const inTok=+usage.prompt_tokens||0, outTok=+usage.completion_tokens||0;
   const cached=+((usage.prompt_tokens_details&&usage.prompt_tokens_details.cached_tokens)||usage.cache_read_input_tokens||0);
   const usd=((inTok-cached)*p.in+cached*p.cache+outTok*p.out)/1e6; return Math.ceil(usd*(rate||110)*100); }
@@ -28,6 +29,8 @@ async function chat(o,m,q){ const http=o.http||((...a)=>fetch(...a)), yandex=!!m
   const cache=!!q.cache&&!yandex&&!NO_CACHE&&/^anthropic\//.test(m.model||'');
   const body={model:yandex?m.model:pxModel(m.model),messages:cache?cacheParts(q.messages,q.cacheSplit||0):q.messages,temperature:q.temperature==null?0.3:q.temperature};
   if(yandex) body.max_tokens=q.max||1200; else body.max_completion_tokens=q.max||1200;
+  /* q.effort — глубина размышления модели (low | medium | high); без него — как решит модель */
+  if(q.effort&&!yandex) body.reasoning_effort=q.effort;
   if(q.tools&&q.tools.length){ body.tools=q.tools; body.tool_choice=q.toolChoice||'auto'; }
   const headers={'content-type':'application/json',authorization:'Bearer '+key}; if(yandex&&m.folder) headers['x-folder-id']=m.folder;
   const t0=Date.now(); let r;

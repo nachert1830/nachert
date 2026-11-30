@@ -60,3 +60,14 @@ test('замер на всех вариантах ДЗ №4–5 и ИГ №5: в
   assert.ok(caught/bad>=0.95,'поймано '+caught+' из '+bad+': '+miss.filter(x=>/^пропуск/.test(x)).slice(0,5).join(' | '));
   console.log('# честность: верных '+goodOk+'/'+good+', подсадок поймано '+caught+'/'+bad);
 });
+
+/* живой замер 30.11.2026 (tools/bench/filter-live.js): верные фразы с числами условия (R120, φ = 25°) переписывались — ложное срабатывание.
+   Теперь условие варианта — факт: его числа проходят, сдвинутое число — нет. */
+test('числа условия варианта — факты: R120 и φ = 25° проходят, R127 — нет',()=>{
+  const F5=(()=>{ const v=P.variant('ng5',21); return HON.facts(placeFacts('ng5',21,v,{numbers:[],quoted:[],points:[...P.registry('ng5',21).keys()]})); })();
+  assert.strictEqual(HON.check('У этой поверхности вращения очерк — дуги R120, ось вертикальная.',F5).ok,true);
+  assert.strictEqual(HON.check('У этой поверхности вращения очерк — дуги R127, ось вертикальная.',F5).ok,false);
+  const F4=(()=>{ const v=P.variant('ng4',13); return HON.facts(placeFacts('ng4',13,v,{numbers:[],quoted:[],points:[...P.registry('ng4',13).keys()]})); })();
+  assert.strictEqual(HON.check('Ось наклонного конуса идёт под углом 25° к π₁.',F4).ok,true);
+  assert.strictEqual(HON.check('Ось наклонного конуса идёт под углом 32° к π₁.',F4).ok,false);
+});

@@ -20,7 +20,9 @@ const DEFS=[
     {k:{type:'integer'},points:{type:'array',items:{type:['integer','string']},maxItems:24},say:{type:'string',maxLength:160},
      notes:{type:'array',maxItems:6,items:{type:'object',properties:{point:{type:['integer','string']},text:{type:'string',maxLength:90}},required:['point','text'],additionalProperties:false}}},['k']),
   fn('show_3d','Открыть студенту 3D-модель: у ДЗ по начерту — пространственную картину шага k (точки и плоскости в пространстве), у ИГ — 3D-модель детали. Когда студенту трудно представить, как это выглядит в пространстве.',
-    {k:{type:'integer',description:'шаг (для начерта; у ИГ модель одна)'}},[]),
+    {k:{type:'integer',description:'шаг (для начерта; у ИГ модель одна)'},
+     view:{type:'string',enum:['home','front','top','left','axis','line','tour'],description:'ракурс: объём, спереди, сверху, слева, вдоль оси поверхности, вдоль прямой AB, короткий облёт'},
+     points:{type:'array',items:{type:['integer','string']},maxItems:8,description:'подсветить и подписать эти точки в 3D (только из реестра варианта)'}},[]),
   fn('look_at_photo','Сравнить фото листа студента (приложено к этому сообщению) с эталоном решения: расхождения с номерами точек.',
     {focus:{type:'string',description:'на что смотреть особенно (необязательно)'}}),
   fn('remember','Запомнить трудность студента на будущее: tag — метка ошибки из common_mistakes (m1…) или other; note — коротко.',
@@ -87,8 +89,11 @@ const H={
   show_3d(a,ctx){ const v=P.variant(ctx.dz,ctx.n); let k=a.k==null?(ctx.step||1):clampK(ctx,a.k); if(!k) k=1;
     if(P.isNg(ctx.dz)&&POL.allowed(ctx.mem,k)<2) return {denied:true,why:'Шаг ещё закрыт лесенкой: сначала возьми его через get_step (short).'};
     const st=v&&v.steps[k-1], act={t:'3d',step:k}; if(P.isNg(ctx.dz)&&st) act.id=st.id;
+    /* ракурс и подсветка: точки — только существующие в реестре варианта (как у show_step), остальные отбрасываются */
+    const VIEWS=['home','front','top','left','axis','line','tour']; if(a.view&&VIEWS.includes(a.view)) act.view=a.view;
+    if(Array.isArray(a.points)&&a.points.length){ const R=P.registry(ctx.dz,ctx.n), keys=new Set([...R.keys()].map(String)); act.points=a.points.map(String).filter(x=>keys.has(x)||keys.has(x.replace(/[″′‴]/g,''))).slice(0,8); if(!act.points.length) delete act.points; }
     ctx.turn.actions=ctx.turn.actions.filter(x=>x.t!=='3d').concat([act]);
-    return {ok:true,step:P.isNg(ctx.dz)?k:undefined,note:P.isNg(ctx.dz)?undefined:'у ИГ открывается 3D-модель детали целиком'}; },
+    return {ok:true,step:P.isNg(ctx.dz)?k:undefined,view:act.view,points:act.points,note:P.isNg(ctx.dz)?undefined:'у ИГ открывается 3D-модель детали целиком'}; },
 
   async look_at_photo(a,ctx){ if(!ctx.photo) return {error:'К этому сообщению фото не приложено. Попроси студента нажать 📷 и прислать фото листа.'};
     if(!ctx.see) return {error:'Глаза не подключены.'};

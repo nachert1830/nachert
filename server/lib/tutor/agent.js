@@ -46,7 +46,7 @@ async function run(o){ const base=o.messages.slice(); let res=null, fallback=nul
   const fin=H?HON.check(text,H):null, vd=fin?HON.verdictOf(text,fin,cut):(!text.trim()?'unknown':cut?'cut':'verified'), unknown=vd==='unknown';
   if(unknown) text=HON.UNKNOWN;
   const hst=fin?{claims:fin.claims.length,verified:fin.claims.filter(c=>c.ok===true).length,rewritten:repaired?1:0,cut,unknown:unknown?1:0}:null;
-  return {text,model:res.model,kop,rounds:res.rounds,tokens:res.tk,fallback,verdict:vd,sources:fin&&!unknown?fin.sources:[],honesty:hst,
+  return {text,raw:res.text,model:res.model,kop,rounds:res.rounds,tokens:res.tk,fallback,verdict:vd,sources:fin&&!unknown?fin.sources:[],honesty:hst,
     verify:{first:v1.ok,repaired,cut,violations:v1.a.violations.slice(0,8).map(x=>({kind:x.kind,what:x.what})).concat(v1.b.bad.slice(0,4).map(b=>({kind:(b.claims[0]||{}).kind||b.why,what:((b.claims[0]||{}).what||b.sentence).slice(0,60)})))}}; }
 
 module.exports={run,converse,MAX_ROUNDS};

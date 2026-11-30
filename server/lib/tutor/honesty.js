@@ -111,7 +111,9 @@ function support(s,F){ var st=stemsOf(s), best=null, bn=0; F.texts.forEach(funct
 function check(text,F){ text=String(text||''); var S=sentences(text), claims=[], bad=[], sources=[], general=[], supported=0, addSrc=function(x){ if(x&&sources.indexOf(x)<0) sources.push(x); };
   S.forEach(function(x){ var cs=claimsOf(x.s), wrong=[], unver=[];
     cs.forEach(function(c){ var v=verdictOf(c,F); c.ok=v; claims.push(c); if(v===false) wrong.push(c); else if(v===null) unver.push(c); });
-    var hasNumOrLabel=/\d/.test(x.s.replace(/π\s?[₁₂₃₄1-4]/g,''))||cs.some(function(c){return c.kind==='label'||c.kind==='point';});
+    /* цифры, которые есть среди фактов места (числа условия: R120, φ = 25°), — не «непроверяемое число» */
+    var rest=x.s.replace(/π\s?[₁₂₃₄1-4]/g,'').replace(new RegExp(NUM,'g'),function(m){ var v=num(m); return isFinite(v)&&(near(v,F.numbers)||near(v,F.quoted))?'':m; });
+    var hasNumOrLabel=/\d/.test(rest)||cs.some(function(c){return c.kind==='label'||c.kind==='point';});
     var sup=support(x.s,F);
     var neutral=!cs.length&&!hasNumOrLabel&&x.s.trim().split(/\s+/).length<=5;   /* «Посмотри на вид сверху.», «С чего начнёшь?» — фактов нет */
     if(wrong.length) bad.push({sentence:x.s.trim(),claims:wrong,why:'wrong'});

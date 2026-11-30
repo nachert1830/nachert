@@ -6467,7 +6467,10 @@ function mount(root,t,opt){
         mistakes=[].concat(T.mistakes||[],m.mistakes||[]).map(x=>typeof x==='string'?x:(x.t||x.d||'')).filter(Boolean); } }catch(e){}
       return {k,steps:n,st,labels:[...new Set(add.map(i=>i.l).filter(Boolean).map(String))],newCount:add.length,nextT:k<n?((p.steps[k]||{}).t||''):'',first:((p.steps[0]||{}).t||''),
         intro:p.intro||t.intro||'',mistakes,has3d:!!root.querySelector('.pl-paper [data-z="3d"]'),dz:(opt.luka||{}).dz,v:(opt.luka||{}).n,gstep:k?g+k:null,src:(opt.luka||{}).dz?(opt.luka.dz+':'+opt.luka.n+':'+(g+k)):('task:'+((opt.luka||{}).task||t.n)+':'+k)}; },
-    open3d(){ const b=root.querySelector('.pl-paper [data-z="3d"]'); if(b) b.click(); },
+    /* o: {view, points, focus, tour} — Мармелад открывает 3D сразу в нужном ракурсе с подсветкой точек шага */
+    open3d(o){ if(window.TASK3D&&TASK3D.has(part())){ S.saw3d=1; TASK3D.open(t,S.pi,S.k);
+        if(o) setTimeout(()=>{ try{ if(o.view) TASK3D.view(o.view); if(o.points&&o.points.length) TASK3D.highlight(o.points); if(o.focus) setTimeout(()=>TASK3D.focus(o.focus),560); if(o.tour) TASK3D.tour(); }catch(e){ console.error(e); } },140); return; }
+      const b=root.querySelector('.pl-paper [data-z="3d"]'); if(b) b.click(); },
     show(){ const svg=root.querySelector('.pl-paper svg'); if(!svg) return; svg.classList.remove('lk-pulse'); void svg.getBoundingClientRect(); svg.classList.add('lk-pulse'); setTimeout(()=>svg.classList.remove('lk-pulse'),2600); },
     goGlobal(id,step){ const m=/^p(\d+)s(\d+)$/.exec(id||''); if(m){ S.pi=Math.min(parts.length-1,+m[1]-1); go(+m[2]); return; }
       let k=+step||0; for(let i=0;i<parts.length;i++){ const L=(parts[i].steps||[]).length; if(k<=L){ S.pi=i; go(k); return; } k-=L; } } };
@@ -25545,6 +25548,9 @@ function open(t,pi,k){
       put(nw,hid(a2),`<circle cx="${f(q2[0])}" cy="${f(q2[1])}" r="1.7" fill="var(--t3bg)" stroke="${C2}" stroke-width=".9"/>`);
       put(nw,h,`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${nw?2.6:2.1}" fill="${col}" stroke="var(--t3bg)" stroke-width="1"/>`);
       lbs.push({nm,q,col,g:o.g,hid:h,pr:(nw?0:2)+(/^[A-ZА-ЯĀ-ž]/.test(nm)?0:1)}); hits.push({kind:'pt',nm,q,q1,q2,col});
+      /* подсветка снаружи (Мармелад: «покажи, где AB входит в конус») — ДИЗАЙН: цвет и толщина кольца */
+      if(S.hl&&S.hl.has(nm)){ sel+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="12" fill="none" stroke="#d4322c" stroke-width="2.6"/><circle cx="${f(q[0])}" cy="${f(q[1])}" r="17" fill="none" stroke="#d4322c" stroke-width="1" stroke-opacity=".5"/>`;
+        lbs.push({nm,q,col:'#d4322c',g:'new',pr:-2,force:1}); }
       if(S.sel&&S.sel.kind==='pt'&&S.sel.nm===nm){ const ring=(c,r,cl)=>`<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${r}" fill="none" stroke="${cl}" stroke-width="2.6"/>`;
         sel+=ln(p,a1,{c:'#3f74b8',w:2,d:'6 4'})+ln(p,a2,{c:'#3f74b8',w:2,d:'6 4'})+ring(q,13,'#3f74b8')+ring(q1,8.5,C1)+ring(q2,8.5,C2);
         lbs.push({nm:nm+'′',q:q1,col:C1,g:'new',pr:-1,sm:1,force:1},{nm:nm+'″',q:q2,col:C2,g:'new',pr:-1,sm:1,force:1}); } });
@@ -25579,6 +25585,46 @@ function open(t,pi,k){
     const step=now=>{ const u=Math.min(1,(now-t0)/480), e=ease(u); S.V={yaw:lerp(A.yaw,Ty,e),pit:lerp(A.pit,T.pit,e),zoom:lerp(A.zoom,T.zoom,e),px:lerp(A.px,T.px,e),py:lerp(A.py,T.py,e)}; draw(); if(u<1) S.anim=requestAnimationFrame(step); };
     S.anim=requestAnimationFrame(step); };
   el.querySelectorAll('.t3d-views button').forEach(b=>b.addEventListener('click',()=>{ animTo(views[b.dataset.v](),b.dataset.v); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
+  /* ── управление камерой снаружи — Мармелад и наставник (new/luka.js, инструмент show_3d): вид, подсветка, приближение, облёт.
+     view('front'|'top'|'left'|'home'|'axis'|'line'|{along:['A','B']}|{yaw,pit,zoom}) — плавный переход; axis — вдоль оси поверхности
+     (главная ось сетки тела: собственный вектор ковариации вершин, чьё значение дальше всех от двух других — ось тела вращения);
+     line — вдоль прямой AB (прямая видна точкой, плоскость через неё — линией). highlight([имена]) — кольцо и подпись в 3D;
+     focus(имя, зум) — приблизить точку в центр; tour(шаг) — шаг k, подсветка его новых точек и короткий облёт туда-обратно. */
+  const axisDir=()=>{ const P=[]; full.meshes.forEach(o=>{ if(o.solid){ const A=o.solid.pos; for(let i=0;i<A.length;i+=9) P.push([A[i],A[i+1],A[i+2]]); } else (o.tris||[]).forEach(t=>P.push(t[0])); });
+    if(P.length<12) return null; const m=[0,1,2].map(i=>P.reduce((s,p)=>s+p[i],0)/P.length), Cv=[[0,0,0],[0,0,0],[0,0,0]];
+    P.forEach(p=>{ const d=sub(p,m); for(let i=0;i<3;i++) for(let j=0;j<3;j++) Cv[i][j]+=d[i]*d[j]/P.length; });
+    /* Якоби для симметричной 3×3 */
+    const A=Cv.map(r=>r.slice()), V=[[1,0,0],[0,1,0],[0,0,1]];
+    for(let it=0;it<40;it++){ let p=0,q=1; for(const [i,j] of [[0,1],[0,2],[1,2]]) if(Math.abs(A[i][j])>Math.abs(A[p][q])){ p=i; q=j; } if(Math.abs(A[p][q])<1e-9) break;
+      const th=0.5*Math.atan2(2*A[p][q],A[q][q]-A[p][p]), c=Math.cos(th), s_=Math.sin(th);
+      for(let k=0;k<3;k++){ const a=A[k][p], b=A[k][q]; A[k][p]=c*a-s_*b; A[k][q]=s_*a+c*b; } for(let k=0;k<3;k++){ const a=A[p][k], b=A[q][k]; A[p][k]=c*a-s_*b; A[q][k]=s_*a+c*b; }
+      for(let k=0;k<3;k++){ const a=V[k][p], b=V[k][q]; V[k][p]=c*a-s_*b; V[k][q]=s_*a+c*b; } }
+    const ev=[A[0][0],A[1][1],A[2][2]], odd=[0,1,2].map(i=>Math.min(...[0,1,2].filter(j=>j!==i).map(j=>Math.abs(ev[i]-ev[j])))), i=odd.indexOf(Math.max(...odd));
+    return [V[0][i],V[1][i],V[2][i]]; };
+  const ptOf=nm=>{ nm=String(nm).replace(/[″′‴]/g,''); const o=full.pts[nm]||M(S.k).pts[nm]; if(o) return o.p; const d=full.dots.find(x=>x.nm===nm||x.base===nm); return d?d.p:null; };
+  const dirView=d=>{ const l=Math.hypot(...d); if(!l) return null; d=d.map(x=>x/l); if(d[2]>0) d=d.map(x=>-x); const pit=Math.asin(Math.max(-1,Math.min(1,-d[2])));
+    return cen(Math.abs(Math.cos(pit))<1e-3?S.V.yaw:Math.atan2(-d[0],-d[1]),Math.min(Math.PI/2,pit)); };
+  S.api={
+    view(v){ const nm=typeof v==='string'?v:v&&v.along?'line':''; let T=null;
+      if(v&&typeof v==='object'&&v.yaw!=null){ T=cen(v.yaw,v.pit!=null?v.pit:S.V.pit); if(v.zoom) T.zoom=v.zoom; }
+      else if(views[nm]) T=views[nm]();
+      else if(nm==='left') T=cen(Math.PI/2,0);
+      else if(nm==='axis'){ const d=axisDir(); T=d&&dirView(d); }
+      else if(nm==='line'){ const ab=v&&v.along||['A','B'], a=ptOf(ab[0]), b=ptOf(ab[1]); T=a&&b?dirView(sub(b,a)):null; }
+      if(!T) return false; animTo(T,views[nm]?nm:''); S.view=nm||'custom'; return true; },
+    highlight(L){ S.hl=new Set((L||[]).map(x=>String(x).replace(/[″′‴]/g,'')));
+      /* точек ещё нет на этом шаге (K₁, K₂ на «Дано») — перейти к первому шагу, где они все построены */
+      const miss=[...S.hl].filter(x=>!M(S.k).pts[x]&&full.pts[x]); if(miss.length) for(let kk=S.k;kk<=n;kk++) if(miss.every(x=>M(kk).pts[x])){ S.k=kk; break; }
+      req(); return [...S.hl].filter(x=>ptOf(x)); },
+    focus(nm,z){ const p=ptOf(nm); if(!p) return false; z=z||2.2; const B=basis(S.V.yaw,S.V.pit), d=sub(p,C);
+      animTo({yaw:S.V.yaw,pit:S.V.pit,zoom:z,px:-S.sc*z*dot(d,B.Rv),py:S.sc*z*dot(d,B.U)},''); S.moved=true; S.view='focus:'+nm; return true; },
+    tour(k){ if(k!=null) S.k=Math.max(0,Math.min(n,+k)); const mm=M(S.k), nw=Object.keys(mm.pts).filter(x=>mm.pts[x].g==='new'); if(nw.length) S.hl=new Set(nw);
+      cancelAnimationFrame(S.anim); const A=Object.assign({},S.V), t0=performance.now(), D=2600;
+      const step=now=>{ const u=Math.min(1,(now-t0)/D); S.V.yaw=A.yaw+Math.sin(u*Math.PI*2)*0.9; S.V.pit=Math.max(0.05,Math.min(Math.PI/2,A.pit+Math.sin(u*Math.PI)*0.25)); draw();
+        if(u<1) S.anim=requestAnimationFrame(step); else { S.V=A; draw(); } };
+      S.anim=requestAnimationFrame(step); S.toured=(S.toured||0)+1; return nw; },
+    step(k){ S.k=Math.max(0,Math.min(n,+k)); req(); },
+    state(){ return {open:true,k:S.k,n,yaw:S.V.yaw,pit:S.V.pit,zoom:S.V.zoom,px:S.V.px,py:S.V.py,hl:[...(S.hl||[])],view:S.view||'home',toured:S.toured||0,axis:axisDir()}; } };
   /* зум к точке экрана (в единицах холста) */
   const toV=(cx,cy)=>{ const r=svg.getBoundingClientRect(); return [(cx-r.left)*S.VW/r.width,(cy-r.top)*S.VH/r.height]; };
   const zoomAt=(z,sx,sy)=>{ S.moved=true; const V=S.V, nz=Math.max(0.4,Math.min(6,z)), k2=nz/V.zoom, ox=S.VW/2, oy=S.VH/2+16;
@@ -25651,7 +25697,8 @@ function snap(t,w,h,o){ o=o||{}; const part=PLAYER.partsOf(t)[0]; const ms=model
   const sc=Math.min(w*(1-2*pad)/(u1-u0),h*(1-2*pad)/(v1-v0)), zr=Math.max(...pts.map(q=>Math.hypot(...sub(q,C))))*1.15+1;
   g.draw(ms,{C,Rv,U,D,sc,cx:w/2-sc*(u0+u1)/2,cy:h/2+sc*(v0+v1)/2,VW:w,VH:h,zr,lw:o.lw||1.25*w/400});
   let url=null; try{ url=cv.toDataURL(o.type||'image/png',o.q||0.9); }catch(e){} g.dispose(); return url; }
-return {model,has,open,close,snap};
+const A3=f=>(...a)=>S&&S.api?S.api[f](...a):undefined;
+return {model,has,open,close,snap,view:A3('view'),highlight:A3('highlight'),focus:A3('focus'),tour:A3('tour'),step:A3('step'),state:()=>S&&S.api?S.api.state():{open:false},isOpen:()=>!!S};
 })();
 
 /* ── анимация способа к задачам тетради: № 51–67 (замена плоскостей, вращение). Тот же сценарий, что в «Теме дня»,
@@ -26700,6 +26747,9 @@ function hubView(v){
       a:first?{h:href(first.k,true),l:'Решить'}:q.length?null:{h:H('ng','tasks'),l:'В тетрадь'}},
     {k:'cards',done:!cd,t:cd?'Карточки теории: '+cd:'Карточки на сегодня пройдены',s:cd?'Вспомни ответ, потом открой. Знал — карточка вернётся позже, не знал — завтра.':'Новые придут по расписанию.',a:cd?{h:H('ng','check','train'),l:'Повторить',cards:1}:null},
     {k:'kind',done:kDone,t:kDone?'Узнай тип: '+kd.ok+' из '+kd.n:'Узнай тип задачи',s:kDone?'Можно ещё раз — задачи каждый раз другие.':NQ+' задач из тетради вперемешку: определи тему, не решая.',a:{h:H('ng','learn','kind'),l:kDone?'Ещё раз':'Начать'}}];
+  /* карточки методички: вопросы защиты и «проверь себя» из разбора (new/student.js) — та же лесенка дней */
+  const mkd=window.STUDENT?STUDENT.due().length:0, mkn=window.STUDENT?STUDENT.cards().length:0;
+  if(mkn) items.splice(2,0,{k:'mk',done:!mkd,t:mkd?'Карточки методички: '+mkd:'Карточки методички на сегодня пройдены',s:mkd?'Вопросы защиты ДЗ и «проверь себя» из разбора. Вспомни — потом открой ответ.':'Знакомые вернутся через 3, 7, 16, 35 дней.',a:mkd?{h:'#/ng/learn',l:'Повторить',review:1}:null});
   const sp=window.SPACE?SPACE.today():null;
   if(sp) items.push({k:'space',done:sp.done,t:sp.done?'Пространство: '+sp.ok+' из '+sp.n:sp.tested?'Разминка для пространства':'Замер пространства',
     s:sp.done?'Можно ещё — тела и отрезки каждый раз новые.':sp.tested?'6 заданий: эпюр ↔ пространство, виды, тело по видам, вращение. ≈ 4 мин.':'Впервые: 12 заданий, ≈ 8 мин. Покажет, с чего начинаешь, — через месяц сравнишь.',
@@ -26708,7 +26758,7 @@ function hubView(v){
   const allDone=items.every(x=>x.done||!x.a);
   const row=(x,i)=>`<li class="lr-i${x.done?' done':''}${i===firstOpen?' now':''}"><span class="lr-n" aria-hidden="true">${x.done?'✓':i+1}</span>
     <span class="lr-t"><b>${x.t}${i===firstOpen?'<i class="v5-tag">начни здесь</i>':''}</b><small>${x.s}</small></span>
-    ${x.a?`<a class="lr-go" href="${x.a.h}"${x.a.cards?' data-cards':''}>${x.a.l} →</a>`:''}</li>`;
+    ${x.a?`<a class="lr-go" href="${x.a.h}"${x.a.cards?' data-cards':''}${x.a.review?' data-review':''}>${x.a.l} →</a>`:''}</li>`;
   /* очередь: когда что вернётся */
   const bucket=[['Сегодня',o=>o.d<=t],['Завтра',o=>o.d===t+1],['За неделю',o=>o.d>t+1&&o.d<=t+7],['Позже',o=>o.d>t+7]].map(([l,f])=>[l,q.filter(f).length]);
   const ladder=o=>`<span class="lr-lad" title="Ступень ${o.b+1} из ${IV.length}: следующий интервал — ${IV[o.b]} ${plural(IV[o.b],'день','дня','дней')}" aria-label="Ступень ${o.b+1} из ${IV.length}">${IV.map((_,j)=>`<i class="${j<=o.b&&o.n?'on':''}"></i>`).join('')}</span>`;
@@ -26730,10 +26780,11 @@ function hubView(v){
       <div><button type="button" class="btn" data-sync="save">Сохранить в файл</button><button type="button" class="btn" data-sync="load">Загрузить из файла</button></div></section>`});
   v.querySelectorAll('[data-sync]').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.sync==='save') saveFile(); else loadFile(); }));
   v.querySelectorAll('[data-cards]').forEach(a=>a.addEventListener('click',()=>{ try{ PANES.train.mode('cards'); }catch(e){} }));
+  v.querySelectorAll('[data-review]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); try{ window.GUIDE&&GUIDE.review(); }catch(_){} }));
   return 'Тренировка дня';
 }
 /* ── перенос прогресса без аккаунта: всё, что сайт хранит в localStorage, — в файл и обратно ── */
-const MINE=k=>/^nch2_/.test(k)||k==='plpos';
+const MINE=k=>/^nch2_/.test(k)||k==='plpos'||k==='nch_mk'||k==='mm_student';   /* + методичка и картина студента (new/student.js) */
 function saveFile(){ const data={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(MINE(k)) data[k]=localStorage.getItem(k); } }catch(e){}
   if(!Object.keys(data).length){ toast('Сохранять пока нечего'); return; }
   try{ const u=URL.createObjectURL(new Blob([JSON.stringify({app:'nachert',v:1,at:new Date().toISOString(),data})],{type:'application/json'})), a=document.createElement('a');
@@ -26751,7 +26802,8 @@ function loadFile(){ const inp=document.createElement('input'); inp.type='file';
 function view(v,item,sub){ return item==='kind'?kindView(v):item==='space'&&window.SPACE?SPACE.view(v,sub):hubView(v); }
 /* короткая строка для главной и РК: что ждёт сегодня */
 function todayLine(){ const d=Math.min(dueList().length,PER_DAY), c=cardsDue(), p=[];
-  if(d) p.push(d+' '+plural(d,'задача','задачи','задач')+' на повтор'); if(c) p.push(c+' '+plural(c,'карточка','карточки','карточек')); return p.join(' · '); }
+  if(d) p.push(d+' '+plural(d,'задача','задачи','задач')+' на повтор'); if(c) p.push(c+' '+plural(c,'карточка','карточки','карточек'));
+  const mk=window.STUDENT?STUDENT.due().length:0; if(mk) p.push(mk+' из методички'); return p.join(' · '); }
 return {view,seen,rate,repFor,queue,dueList,todayLine,makeQuiz,IV};
 })();
 
@@ -29325,8 +29377,8 @@ return {open,corner};
 
 </script>
 
-<script src="../server/lib/tutor/honesty.js?v=1"></script><script src="brain.js?v=3"></script><script src="jelly.js?v=2"></script><script src="agent.js?v=4"></script><script src="ring.js?v=1"></script>
-<script src="method.js?v=1"></script>
+<script src="honesty.js?v=2"></script><script src="brain.js?v=4"></script><script src="jelly.js?v=2"></script><script src="agent.js?v=5"></script><script src="ring.js?v=1"></script>
+<script src="method.js?v=2"></script><script src="student.js?v=1"></script><script src="pages.js?v=1"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -29459,7 +29511,7 @@ function parseHash(h){
   if(/^#e3=/.test(h)) return {s:'epure'};
   const p=h.replace(/^#\/?/,'').split('/').filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
   if(/^(ng|ig)\d$/.test(p[0]||'')) return {s:'dz',tab:p[0],item:p[1]||null,sub:p[2]||null,extra:p[3]||null,short:true};   /* #/ng4/13 — ДЗ */
-  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method'].includes(p[0])?p[0]:'home';
+  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach'].includes(p[0])?p[0]:'home';
   return {s,tab:p[1]||null,item:p[2]||null,sub:p[3]||null,extra:p[4]||null};
 }
 function nav(h){ if(location.hash!==h){ try{ location.hash=h; }catch(e){} } route(); }
@@ -29526,7 +29578,9 @@ function render(r){
       case 'part': title=viewPart(v); break;
       case 'epure': title=viewEpure(v); break;
       case 'about': title=viewAbout(v); break;
-      case 'method': title=viewMethod(v); break;
+      case 'method': title=window.NIGHT?NIGHT.method(v):viewMethod(v); break;
+      case 'honesty': title=window.NIGHT?NIGHT.honesty(v):viewHome(v); break;
+      case 'teach': title=window.NIGHT?NIGHT.teach(v):viewHome(v); break;
       case 'author': title=viewHome(v); setTimeout(()=>AUTHOR.open(),300); break;
       case 'live': title=r.tab==='show'?LIVESHOW.view(v,r.item):viewLive(v); break;
       case 'ask': title=viewLive(v,r.tab); break;
@@ -31120,7 +31174,7 @@ function dzVariant(v,d,n,extra){
       dzLinkSet(v.querySelector('.dzx-top .dzx-share'),h,d.label+', вариант '+n+lbl+' — разбор по шагам'); };
     /* свой вариант по начерту — по умолчанию «Решаю сам» (методичка: сначала попытка, потом помощь); выбор «Смотрю» запоминается */
     const tryKey='nch_dzmode', tryM=(()=>{ if(!mine||d.course!=='ng') return undefined; try{ return (JSON.parse(localStorage.getItem(tryKey)||'{}')||{})[d.id]||'try'; }catch(e){ return 'try'; } })();
-    PLR=PLAYER.mount($('dzPl'),res.task,{backHref:HDZ(d.id),backLabel:'К заданию',afterText:'Чистовик листа',posKey:base,start:pi?'p'+(pi+1)+'s0':undefined,onPart,mode:tryM,noModes:true,noForm:true,drag:true,luka:(d.id==='ng4'||d.id==='ng5')?{dz:d.id,n}:null,foot:`<div class="pl-foot">${condRepHTML(d,n)}</div>`,
+    PLR=PLAYER.mount($('dzPl'),res.task,{backHref:HDZ(d.id),backLabel:'К заданию',afterText:'Чистовик листа',posKey:base,start:pi?'p'+(pi+1)+'s0':undefined,onPart,mode:tryM,noModes:true,noForm:true,drag:true,luka:/^ng[1-5]$/.test(d.id)?{dz:d.id,n}:null,foot:`<div class="pl-foot">${condRepHTML(d,n)}</div>`,
       onMode:m=>{ if(!mine||d.course!=='ng') return; try{ const o=JSON.parse(localStorage.getItem(tryKey)||'{}')||{}; o[d.id]=m; localStorage.setItem(tryKey,JSON.stringify(o)); }catch(e){} },onDone:()=>{ try{ location.hash=base+'/list'; }catch(e){} }}); }
   else { const sh=SHEET.ng(res,meta,mode), fname=d.id+'-v'+n+(mode==='draft'?'-chernovik':'-chistovik');
     v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap varwrap dzx dzx-varp',body:`${head}
@@ -31138,7 +31192,7 @@ function dzPart(v,d,n){ let m=null; try{ m=d.part(n); }catch(e){ console.error(e
   /* копия: сверху только «Назад · вариант · Поделиться» — без вкладок и плашки методички; «Не сходится» — в самом низу */
   IGUI.partPage(v,{model:m,head:'<div class="dzx-clean">'+dzTop(d,dzVarTitle(d,n),dzShareHTML(HDZ(d.id,n),d.label+', вариант '+n+' — разбор по шагам, 3D и лист'))+'</div>',
     crumbs:null,title:'Вариант '+n,back:[HDZ(d.id),'К заданию'],docTitle:d.label+' · вариант '+n,beta:'',
-    img:d.img?d.img(n):'',learn:!!d.learn,tb:{name:'Вариант '+n,sub:m.title||d.title,task:d.label},fig:d.label+(m.title?' · '+m.title:', вариант '+n),q:'Достроить виды и выполнить необходимые разрезы.',luka:(d.id==='ig5'||d.id==='ig6')?{dz:d.id,n}:null,
+    img:d.img?d.img(n):'',learn:!!d.learn,tb:{name:'Вариант '+n,sub:m.title||d.title,task:d.label},fig:d.label+(m.title?' · '+m.title:', вариант '+n),q:'Достроить виды и выполнить необходимые разрезы.',luka:/^ig[3-6]$/.test(d.id)?{dz:d.id,n}:null,
     sheet:d.id==='ig2'?null:mode=>IGS.sheet({md:m,nv:n,key:d.id+'-'+n,dims:m.dims||[]},mode),
     bottom:(m.why?`<div class="igx-why"><b>Как получается ответ.</b> ${m.why}</div>`:'')+(m.note?`<div class="igx-why"><b>Принято при чтении чертежа.</b> ${m.note}</div>`:'')+condRepHTML(d,n)});
   setLast({s:d.course,kind:'dz',id:d.id+'/'+n,href:HDZ(d.id,n),label:d.label+' · вариант '+n,sub:dzCourse(d.course)+' · ДЗ'});
@@ -32941,8 +32995,21 @@ function stepsSVG(model,st,steps){
       +`<text x="${f(cx+(bx0+bx9)/2)}" y="${f(cy+by0-12)}" class="igs-let" text-anchor="middle" style="font-size:24px">${secL(model)}–${secL(model)}</text><path transform="translate(${f(cx)} ${f(cy)})" d="${F.d}" fill="url(#igStH)" fill-rule="evenodd" stroke="#111" stroke-width="1.5"/>`; }
   return `<svg class="igs-sheet igs-steps" viewBox="0 0 ${PW} ${f(PH)}" role="img" aria-label="Построение по шагам: ${st[1]}"><rect x="2" y="2" width="${PW-4}" height="${f(PH-4)}" fill="#fff" stroke="#111" stroke-width="1"/>${o}</svg>`;
 }
+/* Мармелад на ИГ ДЗ №4 (копия): у ДЗ №4 свой плеер шагов (IG4S, общий файл dz/ig/4/steps.js — не трогаем). Облачко ставится на рисунок шага
+   и возвращается после каждой перерисовки; шаг, точки и их номера — из IG4S.player (то же, что знает наставник: IG4S.tutor). */
+function ig4Luka(host,o){ const pic=host.querySelector('#igbPic'); if(!pic||!window.LUKA) return; let T=null;
+  const P=()=>window.IG4S&&IG4S.player, st=()=>{ try{ if(!T&&P()) T=P().steps(); }catch(e){} return T&&T.steps||[]; };
+  const api={ ctx(){ const k=P()?P().current():1, S=st(), x=S[k-1]||{}, pts=x.points||[];
+      return {k,steps:S.length,st:{t:x.title||'',d:x.short||'',why:x.more||''},labels:pts.map(p=>p.front),nums:pts.map(p=>p.n),newCount:pts.length,nextT:(S[k]||{}).title||'',first:(S[0]||{}).title||'',intro:'',
+        mistakes:(()=>{ try{ const m=DZR.get('ig4').method||{}; return [].concat(m.mistakes||[]).map(x=>typeof x==='string'?x:(x.t||x.d||'')).filter(Boolean); }catch(e){ return []; } })(),
+        dz:o.luka.dz,v:o.luka.n,gstep:k,has3d:!!document.querySelector('.igx-tabs [data-t="3d"]'),src:o.luka.dz+':'+o.luka.n+':'+k}; },
+    show(){ const k=P()?P().current():1, x=st()[k-1]||{}; try{ P()&&P().highlight((x.points||[]).map(p=>p.n)); }catch(e){} },
+    open3d(oo){ const b=document.querySelector('.igx-tabs [data-t="3d"]'); if(b) b.click(); if(oo){ let i=0; const w=()=>{ if(window.IG3D&&IG3D.ready()){ if(oo.view) IG3D.view(oo.view); if(oo.tour) IG3D.tour(); } else if(i++<60) setTimeout(w,100); }; setTimeout(w,120); } },
+    goGlobal(id,step){ try{ P()&&P().go(+step||1); }catch(e){} } };
+  const put=()=>{ if(!pic.isConnected) return mo.disconnect(); if(!pic.querySelector('.lk-b')&&pic.querySelector('svg')){ pic.__lk=api; LUKA.attach(pic,api); } };
+  const mo=new MutationObserver(put); mo.observe(pic,{childList:true}); put(); }
 function buildBlock(host,model,o){
-  if(model&&model.outer&&model.kp&&window.IG4S) return IG4S.block(host,model,o);   /* ДЗ 4: каждая линия с происхождением — dz/ig/4/steps.js */
+  if(model&&model.outer&&model.kp&&window.IG4S){ const r=IG4S.block(host,model,o); if(o.luka) try{ ig4Luka(host,o); }catch(e){ console.error(e); } return r; }   /* ДЗ 4: каждая линия с происхождением — dz/ig/4/steps.js */
   /* вариант ДЗ: сечение А–А — по точкам (IGS.secSteps), готовый лист — чистовик как на образце */
   const nv=+(Object.keys(window.IG_VARS||{}).find(q=>IG_VARS[q]===model)||0), hw=nv&&window.IGS;
   const ST=hw?buildSteps(model).flatMap(s=>s[0]==='sec'?IGS.secSteps(nv).map(q=>['secp',q.t,q.d,q.st]):[s]):buildSteps(model), N=ST.length; let k=1;
@@ -32974,7 +33041,8 @@ function buildBlock(host,model,o){
       return {k,steps:N,st:{t:st[1]||'',d:st[2]||''},labels:pts.map(p=>p.n+'″'),nums:pts.map(p=>p.n),newCount:pts.length,nextT:k<N?((ST[k]||[])[1]||''):'',first:(ST[0]||[])[1]||'',intro:'',mistakes,
         dz:o.luka.dz,v:o.luka.n,gstep:k,has3d:!!document.querySelector('.igx-tabs [data-t="3d"]'),src:o.luka.dz?(o.luka.dz+':'+o.luka.n+':'+k):('task:'+o.luka.task+':'+k)}; },
     show(){ const nums=tsAt(k).map(p=>p.n); try{ PLAYER_IG&&PLAYER_IG.highlight(nums); }catch(e){} const s=pic.querySelector('svg'); if(s){ s.classList.remove('lk-pulse'); void s.getBoundingClientRect(); s.classList.add('lk-pulse'); setTimeout(()=>s.classList.remove('lk-pulse'),2600); } },
-    open3d(){ const b=document.querySelector('.igx-tabs [data-t="3d"]'); if(b) b.click(); },
+    open3d(o){ const b=document.querySelector('.igx-tabs [data-t="3d"]'); if(b) b.click();
+      if(o){ let i=0; const w=()=>{ if(window.IG3D&&IG3D.ready()){ if(o.view) IG3D.view(o.view); if(o.tour) IG3D.tour(); } else if(i++<60) setTimeout(w,100); }; setTimeout(w,120); } },
     goGlobal(id,step){ k=Math.max(1,Math.min(N,+step||1)); show(); } }:null;
   host.querySelectorAll('.igb-nums button').forEach(b=>b.addEventListener('click',()=>{ k=+b.dataset.k; show(); }));
   host.querySelector('#igbPrev').addEventListener('click',()=>{ k=Math.max(1,k-1); show(); });
@@ -33194,6 +33262,12 @@ function partPage(v,o){
     M=mountViewer(st,n,{state:{cut:1},onTouch:()=>{ const h=$(v,'.igx-hint'); if(h) h.style.opacity=0; }});
     if(!M){ st.insertAdjacentHTML('afterbegin','<div class="igx-nogl">Не удалось запустить 3D на этом устройстве.</div>'); return; }
     $(v,'#igMcap').textContent=CAP.cut;
+    /* камера снаружи — Мармелад и наставник (new/luka.js): «вид сверху», «слева», «спереди», «покрути» */
+    { const VW={home:{yaw:-0.62,pit:0.42,zoom:1},front:{yaw:0,pit:1e-4,zoom:1},left:{yaw:Math.PI/2,pit:1e-4,zoom:1},top:{yaw:0,pit:Math.PI/2-1e-3,zoom:1}}, MM=M;
+      window.IG3D={ready:()=>!!(MM&&MM.cv&&MM.cv.isConnected),
+        view(nm){ const T=typeof nm==='object'?nm:VW[nm]; if(!T||!MM.cv.isConnected) return false; MM.to(T,700); IG3D._v=typeof nm==='string'?nm:'custom'; return true; },
+        tour(){ const A={yaw:MM.S.yaw,pit:MM.S.pit,zoom:MM.S.zoom}; MM.to({yaw:A.yaw+1.2,pit:A.pit},900); setTimeout(()=>{ if(MM.cv.isConnected) MM.to(A,900); },950); IG3D._t=(IG3D._t||0)+1; return true; },
+        state:()=>MM.cv.isConnected?{open:true,yaw:MM.S.yaw,pit:MM.S.pit,zoom:MM.S.zoom,view:IG3D._v||'home',toured:IG3D._t||0}:{open:false}}; }
     try{ const sp=spaceOverlay(st,M,n), tb=$(v,'#igSpBtn'); if(tb) tb.addEventListener('click',()=>{ const on=!sp.on; sp.set(on); tb.setAttribute('aria-pressed',on); tb.classList.toggle('on',on); }); }catch(e){ console.error(e); }
     const SP=n.sec?(()=>{ const [[x1,z1],[x2,z2]]=n.sec.p, t=Math.atan2(z2-z1,x2-x1), nx=-Math.sin(t), nz=Math.cos(t); return {pl:[nx,0,nz,nx*x1+nz*z1],t}; })():null;
     v.querySelectorAll('.igx-modes button').forEach(b=>b.addEventListener('click',()=>{ const m=b.dataset.m;
@@ -37057,7 +37131,9 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/ask.js?v=4" defer></script>
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=2">
-<script src="luka.js?v=4" defer></script>
+<script src="luka.js?v=5" defer></script>
+<link rel="stylesheet" href="night.css?v=1">
+<script src="guide.js?v=1" defer></script>
 <link rel="stylesheet" href="shell.css?v=3">
 <script src="shell.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->

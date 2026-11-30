@@ -27,8 +27,13 @@ function placeFacts(dz,n,v,o){ const texts=[], src=[], lab=P.courseLabel(dz)+(St
   v.steps.forEach(s=>{ const o2=P.stepAt(dz,n,s.k,'full'); texts.push([o2.title,o2.idea,o2.short,o2.more].filter(Boolean).join('. '));   /* числа из текстов не берём: числа — только открытые лесенкой */ src.push('шаг '+s.k+' разбора '+dz+'/'+n); });
   try{ const m=P.method(dz,'plan',n); texts.push([m.essence,m.idea,(m.plan||[]).join(' ')].filter(Boolean).join('. ')); src.push('методика: '+lab); }catch(e){}
   try{ const M=P.mistakes(dz,n); texts.push(M.mistakes.map(x=>x.text).join(' ')+' '+[].concat(M.self_check||[]).join(' ')); src.push('частые ошибки: '+lab); }catch(e){}
+  /* условие варианта открыто студенту всегда: его числа (R120, φ = 25°, A(140; 110; 20)) — факты, текст — опора общих фраз.
+     Без этого фильтр переписывал верные фразы с числами условия (живой замер 30.11.2026: 3 переписывания из 4 — tools/bench/filter-live.js) */
+  const cond=String(v.task||'').replace(/^ДЗ №\d+ · вариант \d+\.\s*/,'');
+  if(cond){ texts.push(cond); src.push('условие: '+lab); }
+  const condNums=[...cond.replace(/π\s?[₁₂₃₄]/g,'').matchAll(/[−-]?\d+(?:[.,]\d+)?/g)].map(m=>parseFloat(m[0].replace('−','-').replace(',','.'))).filter(isFinite);
   const pts=[...o.points]; v.steps.forEach(s=>(s.points||[]).forEach(p=>pts.push(p.n)));
-  return {points:pts,steps:v.steps.length,numbers:o.numbers,quoted:o.quoted,texts,src,numbersFromTexts:false}; }
+  return {points:pts,steps:v.steps.length,numbers:(o.numbers||[]).concat(condNums),quoted:o.quoted,texts,src,numbersFromTexts:false}; }
 const stepSrcOf=(dz,n)=>k=>'шаг '+k+' разбора '+dz+'/'+n;
 
 function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()=>deps.cfg||{on:false};
