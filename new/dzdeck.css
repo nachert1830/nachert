@@ -186,3 +186,12 @@ html.nd-on,html.nd-on body{background:#f6f8fd}
 #nd .ddp i.ok{background:#1f9d55;box-shadow:none}#nd .ddp i.cur{background:var(--o);box-shadow:0 0 0 4px color-mix(in srgb,var(--o) 25%,transparent)}
 #nd .ddp i.fin{width:22px;height:22px;background:#d81f3c;box-shadow:none}
 #nd .ddp b{flex:1;height:3px;background:var(--ln)}
+
+/* прогресс подготовки — линией загрузки (дизайн 30.11.2026): тонкая дорожка, заливка с бегущим бликом */
+#nd .ddl{display:flex;align-items:center;gap:10px;margin:4px 2px 16px;text-decoration:none;color:inherit}
+#nd .ddl-t{position:relative;flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+#nd .ddl-t i{position:absolute;left:0;top:0;bottom:0;min-width:8px;border-radius:99px;background:linear-gradient(90deg,#5B8CFF,#8FD3FF);box-shadow:0 0 12px rgba(143,211,255,.6);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+#nd .ddl-t i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.65) 50%,transparent 100%);background-size:60px 100%;background-repeat:no-repeat;animation:ddlRun 1.8s linear infinite}
+@keyframes ddlRun{from{background-position:-60px 0}to{background-position:calc(100% + 60px) 0}}
+#nd .ddl small{font:700 13px/1 var(--sans,'Golos Text',sans-serif);opacity:.85;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){#nd .ddl-t i::after{animation:none}}
