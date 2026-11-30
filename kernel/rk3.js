@@ -291,7 +291,7 @@ function skill(v,id){ const S=SKI(id); if(!S){ redir(HR('ig','rk3')); return '';
      <section class="rkp-pane">
       <p class="rkp-idea">${S.idea}</p>
       <h2 class="rk3-h">Как делать</h2><ol class="rkp-alg">${S.steps.map(x=>`<li>${x}</li>`).join('')}</ol>
-      ${S.figs.length?`<h2 class="rk3-h">Пример — чертежи построены по 3D-модели</h2><div class="rk3-figs">${S.figs.map(f=>fig(f[0],f[1],f[2])).join('')}</div>`:''}
+      ${S.figs.length?`<h2 class="rk3-h">Пример</h2><div class="rk3-figs">${S.figs.map(f=>fig(f[0],f[1],f[2])).join('')}</div>`:''}
       ${id==='gost'?gostHTML():''}
       ${S.d3?`<h2 class="rk3-h">Изометрия с вырезом четверти — покрути</h2><div class="rk3-3d" id="rk3D"></div><p class="rk3-note">Это и есть то, что рисуют на листе: оси под 120°, четверть, обращённая к тебе, вырезана по плоскостям В–В и Б–Б, на срезах — штриховка. Тяни — вращать; кнопки — другие детали.</p><div class="seg rk3-sw">${FAM.map((f,j)=>`<button type="button" data-3d="${f.id}" class="${j?'':'on'}">${f.t}</button>`).join('')}</div>`:''}
       <details class="rkp-traps" open><summary>Где теряют баллы · ${S.traps.length}</summary><ul>${S.traps.map(x=>`<li>${x}</li>`).join('')}</ul></details>

@@ -96,3 +96,42 @@ body.t3d-open .mmg-b,body.plfull .mmg-b{display:none}
 .mm-mic.on{background:#ffe1e1;animation:mmMic 1s infinite}
 @keyframes mmMic{50%{box-shadow:0 0 0 4px rgba(220,60,60,.25)}}
 @media (prefers-reduced-motion:reduce){.mm-mic.on{animation:none}}
+
+/* ═══ РК и путь — коротко (копия /new/, 30.11.2026): на странице — шаги, примеры, задачи; объяснения знает Мармелад (guide.js, темы РК).
+   Скрытые блоки остаются в разметке: агент берёт текст из них и из данных тем (RKP/RK3P.TOPICS, RK3.SK). ═══ */
+.rkp-page .rkp-lead,.rkp-page .pp-dzcard,.rkp-page .rkp-more,.rkp-page .rk3-plan,.rkp-page .rk3-formula,.rkp-page section:has(>.rk3-map),
+.rkp-page .rkp-path .rkp-tt small,.rkp-page .rk3-gh small,.rkp-page .rk3-prn .rkp-fine,.rkp-page .rkp-p-how,
+.rk3-page .rkp-pane>.rkp-idea,.rk3-page .rkp-pane>.rkp-idea+h2.rk3-h,.rk3-page .rkp-pane>.rkp-alg,.rk3-page .rkp-traps,.rk3-page .rk3-quiz>.rk3-note,.rk3-page .rk3-3d+.rk3-note,
+.rkp-page .rkp-th p{display:none!important}
+.rkp-page .rkp-path .rkp-tt b{font-size:16px}
+.rkp-page .rkp-hero h1{margin-bottom:10px}
+.rk3-page .rk3-figs figcaption{font-size:13px}
+.mmg-ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}.mmg-ol li{line-height:1.4}
+
+/* ═══ Коротко везде: тексты страниц — у Мармелада (guide.js, PAGES). Чип .mm-chip открывает тему у агента ═══ */
+.mm-chip{cursor:pointer}
+/* теория ИГ: только темы-кнопки; текст статьи — у Мармелада (открывает сам) */
+.igx .intro .lead,.igx-th-list,article.igx-th,.igx-nk-l{display:none!important}
+.igx-th-nav{display:flex!important;flex-wrap:wrap;gap:8px}
+.igx-th-nav a{padding:12px 16px!important;border-radius:16px!important;font-weight:700}
+/* шпаргалка: заголовки карточек, содержимое — у Мармелада */
+.sgb>ul,.sgb>p,.sgb>table,.sgb>div{display:none!important}
+.sg{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.sgb{padding:16px!important;min-height:84px;display:flex;align-items:flex-end;border-radius:18px!important;margin:0!important}
+.sgb h5{margin:0!important;font-size:14px!important;line-height:1.25}
+/* 22 вопроса: только вопросы */
+.wbrow .wbq>div,.wbrow .wbb{display:none!important}
+/* уроки: список — номер и название; урок — цель, «руками», объяснение и ловушка — у Мармелада; рисунки, таблица, проверка — на месте */
+.tg-c .tg-g,.th-sub,.lesson .goal,.lesson .box.hands,.lesson .box.warn,.lesson .blk>p{display:none!important}
+.lesson .blk:not(:has(> :not(p))){display:none!important}
+/* РК1: шесть типов задач и проверка себя; план, РК2 и подсказки — у Мармелада */
+.rk-tabs~.pp-dzcard,.r2-in,.rkz,.rk-help,.rk9-c>.rk9-l,.rk9-big>span,.v8-when{display:none!important}
+/* тренировка: план на сегодня названиями; «почему так учиться» — темы у Мармелада */
+.lr-t small,.lr-m>.lr-sub,.lr-mc>p,.lr-mw,.lr-ms,.lr-fine,.lr-sync{display:none!important}
+.lr-mg{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.lr-mc{padding:14px!important}
+/* «Как мы учим»: шаги и принципы названиями */
+.mt-lead,.mt-st li p,.mt-st li a,.mt-pr>p,.mt-pr>small{display:none!important}
+.mt-prs{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.mt-pr{padding:14px!important;border-radius:16px}
+.intro:has(~ .lr-today) p{display:none!important}
