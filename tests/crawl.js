@@ -9,7 +9,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), ROOT =
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const arg = k => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : null; };
 /* обязательные адреса: ДЗ (методичка и два варианта), тетради, агент */
-const MUST = ['#/', '#/dz', '#/ng', '#/ig', '#/rk', '#/prep', '#/method', '#/about', '#/ask', '#/honesty', '#/teach', '#/ng/tasks', '#/ig/wb', '#/ng/learn',
+const MUST = ['#/', '#/dz', '#/ng', '#/ig', '#/rk', '#/prep', '#/method', '#/about', '#/ask', '#/honesty', '#/teach', '#/offline', '#/ng/tasks', '#/ig/wb', '#/ng/learn',
   ...['ng1', 'ng2', 'ng3', 'ng4', 'ng5', 'ig3', 'ig4', 'ig5', 'ig6'].flatMap(d => ['#/' + d, '#/' + d + '/7', '#/' + d + '/13']),
   '#/ng4/how', '#/ng4/faq', '#/ng/tasks/47', '#/ng/tasks/70', '#/ig/wb/7', '#/ig/wb/9'];
 /* адреса, которые не обходим: внешние разделы и служебные (кабинет, вход, печать) */

@@ -38,7 +38,7 @@ function bind(o){
     o.chips.insertBefore(a,o.chips.firstChild);}}catch(e){}
   /* инициатива: одна реплика по картине студента (new/student.js) — ДЗ скоро, глав прочитано, где застрял; с кнопками; закрывается
      до завтра (localStorage mm_hi). Без картины — молчит. */
-  function hello(){ try{ if(api.val().trim()||!window.STUDENT) return; var g=STUDENT.greet(), dd=STUDENT._day();
+  function hello(){ try{ if(api.val().trim()||!window.STUDENT||/[?&]warm=1/.test(location.search)) return; var g=STUDENT.greet(), dd=STUDENT._day();
       var off=+(localStorage.getItem('mm_hi')||0); if(!g||off===dd) return;
       say.innerHTML='<div class="mm-hi"><button type="button" class="mm-x" aria-label="Закрыть до завтра">×</button><b>Привет!</b><p>'+esc(g.text)+'</p>'+
         (g.actions.length?'<div class="mm-act">'+g.actions.map(function(x,i){ return x.href?'<a class="'+(i?'':'pri')+'" href="'+esc(x.href)+'">'+esc(x.label)+(i?'':' →')+'</a>':'<a class="'+(i?'':'pri')+'" href="#" data-hi="'+i+'">'+esc(x.label)+(i?'':' →')+'</a>'; }).join('')+'</div>':'')+

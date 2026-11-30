@@ -29377,8 +29377,8 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=2"></script><script src="brain.js?v=5"></script><script src="jelly.js?v=3"></script><script src="agent.js?v=5"></script><script src="ring.js?v=1"></script>
-<script src="method.js?v=2"></script><script src="student.js?v=1"></script><script src="pages.js?v=1"></script>
+<script src="honesty.js?v=2"></script><script src="brain.js?v=5"></script><script src="jelly.js?v=3"></script><script src="agent.js?v=6"></script><script src="ring.js?v=1"></script>
+<script src="method.js?v=2"></script><script src="student.js?v=1"></script><script src="pages.js?v=4"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -29511,7 +29511,7 @@ function parseHash(h){
   if(/^#e3=/.test(h)) return {s:'epure'};
   const p=h.replace(/^#\/?/,'').split('/').filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
   if(/^(ng|ig)\d$/.test(p[0]||'')) return {s:'dz',tab:p[0],item:p[1]||null,sub:p[2]||null,extra:p[3]||null,short:true};   /* #/ng4/13 — ДЗ */
-  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach'].includes(p[0])?p[0]:'home';
+  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach','offline'].includes(p[0])?p[0]:'home';
   return {s,tab:p[1]||null,item:p[2]||null,sub:p[3]||null,extra:p[4]||null};
 }
 function nav(h){ if(location.hash!==h){ try{ location.hash=h; }catch(e){} } route(); }
@@ -29581,6 +29581,7 @@ function render(r){
       case 'method': title=window.NIGHT?NIGHT.method(v):viewMethod(v); break;
       case 'honesty': title=window.NIGHT?NIGHT.honesty(v):viewHome(v); break;
       case 'teach': title=window.NIGHT?NIGHT.teach(v):viewHome(v); break;
+      case 'offline': title=window.NIGHT&&NIGHT.offline?NIGHT.offline(v):viewHome(v); break;
       case 'author': title=viewHome(v); setTimeout(()=>AUTHOR.open(),300); break;
       case 'live': title=r.tab==='show'?LIVESHOW.view(v,r.item):viewLive(v); break;
       case 'ask': title=viewLive(v,r.tab); break;
@@ -37131,9 +37132,10 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/ask.js?v=4" defer></script>
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=2">
-<script src="luka.js?v=6" defer></script>
-<link rel="stylesheet" href="night.css?v=1">
-<script src="guide.js?v=3" defer></script>
+<script src="voice.js?v=1" defer></script>
+<script src="luka.js?v=7" defer></script>
+<link rel="stylesheet" href="night.css?v=2">
+<script src="guide.js?v=4" defer></script>
 <link rel="stylesheet" href="shell.css?v=3">
 <script src="shell.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->

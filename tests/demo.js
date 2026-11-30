@@ -10,6 +10,7 @@
    7. 3D на ДЗ №4 (тела) и ИГ №5: вид сверху / слева / облёт меняют камеру.
    8. Методичка ДЗ №5: Мармелад в углу → путь по ДЗ → «Проведи защиту» → ответ → карточка в повторении → «Тренировка дня» её видит.
    9. #/honesty: сырые ответы размечены, подсадка красная; «проверь сам» ловит выдуманное число.
+   5а. Голос: 🔊 в облачке включает чтение вслух, обозначения (K₁″, π₂, ⟂) читаются словами. Показ без сети — tests/offline.js.
    Плюс: ни одной ошибки JS, нет горизонтальной прокрутки.
    node tests/demo.js */
 const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..');
@@ -64,6 +65,12 @@ async function run() {
           const q1 = [...document.querySelectorAll('.lk-w .lk-q button')].map(x => x.dataset.q); return { q0, q1, how, marked }; });
         if (r.q0.includes('what') || r.q0.includes('nums')) B(N + ': 5. в «Наставнике» шаг или числа видны до намёка', r.q0.join(','));
         if (!r.how || !r.marked) B(N + ': 5. нет «Как сверено?» с разметкой', JSON.stringify(r)); }
+      /* 5а. голос (new/voice.js): 🔊 в шапке облачка включает чтение, обозначения читаются словами */
+      { const r = await page.evaluate(() => { const b = document.querySelector('.lk-w [data-voice]'); if (!b) return { btn: false }; b.click();
+          return { btn: true, on: VOICE.on(), say: VOICE.say('K₁″ на π₂ ⟂ AB') }; });
+        if (!r.btn) B(N + ': 5а. в облачке нет кнопки голоса 🔊', '');
+        else { if (!r.on) B(N + ': 5а. 🔊 не включил чтение вслух', ''); if (!/K один два штриха на пи два перпендикулярно AB/.test(r.say)) B(N + ': 5а. обозначения читаются не словами', r.say); }
+        await page.evaluate(() => { VOICE.set(false); }); }
       /* 6. 3D по команде */
       { const r = await page.evaluate(async () => { LUKA.close(); document.querySelector('.pl-paper .lk-b').click(); await new Promise(f => setTimeout(f, 250));
           LUKA.ask('покажи, где AB входит в поверхность'); await new Promise(f => setTimeout(f, 2200)); const a = TASK3D.state();

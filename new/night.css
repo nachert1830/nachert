@@ -85,3 +85,14 @@ body.t3d-open .mmg-b,body.plfull .mmg-b{display:none}
 /* «Как сверено?» под ответом облачка */
 .lk-how{align-self:flex-start;border:0;background:none;padding:0;color:var(--acc,#2340c8);font:700 12px var(--sans,system-ui);text-decoration:underline;cursor:pointer}
 .lk-w .hns-raw{margin:0}.lk-w .hns-why{font-size:12.5px}
+
+/* ── голос Мармелада (voice.js): 🔊 в шапке облачка, 🎤 в поле вопроса ── */
+/* ДИЗАЙН: значки 🔊 / 🎤 — эмодзи-заглушки, заменить иконками сайта */
+.mm-voice{margin-left:auto;border:0;background:none;padding:2px 4px;font-size:16px;line-height:1;cursor:pointer;opacity:.7}
+.mm-voice[aria-pressed=true]{opacity:1}
+.mm-voice+.lk-x{margin-left:4px}
+.lk-mode~.mm-voice{margin-left:6px}
+.mm-mic{flex:none;border:0;border-radius:12px;background:var(--surf2,#eef0f5);padding:0 10px;font-size:16px;cursor:pointer}
+.mm-mic.on{background:#ffe1e1;animation:mmMic 1s infinite}
+@keyframes mmMic{50%{box-shadow:0 0 0 4px rgba(220,60,60,.25)}}
+@media (prefers-reduced-motion:reduce){.mm-mic.on{animation:none}}

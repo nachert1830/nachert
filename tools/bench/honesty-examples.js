@@ -20,7 +20,9 @@ if(base){ const R=P.registry(base.dz,base.n), K=R.get('K₁');
 /* сводные цифры — только измеренное, с источником */
 const J=f=>{ try{ return JSON.parse(fs.readFileSync(path.join(__dirname,f),'utf8')); }catch(e){ return null; } };
 const bare=J(last(/^live-.*-bare-.*\.json$/)||'-'), agent=J(last(/^live-.*-agent-.*\.json$/)||'-');
+const tb=J(last(/^traps-.*-bare\.json$/)||'-'), ta=J(last(/^traps-.*-agent\.json$/)||'-');
 const stats={
+  traps:tb&&ta?{agent:ta.modes.agent.counts,agentDone:ta.modes.agent.done,bare:tb.modes.bare.counts,bareDone:tb.modes.bare.done,rub:Math.round((ta.modes.agent.rub+tb.modes.bare.rub)*100)/100,date:ta.date,src:'tools/bench/'+last(/^traps-.*-agent\.json$/)+', '+last(/^traps-.*-bare\.json$/)}:null,
   test:{right:'180 из 180',plants:'356 из 360',src:'server/test/honesty.test.js (cd server && node --test)'},
   live:live.sum?{answers:live.sum.answers,claims:live.sum.claims,verified:live.sum.verified,rewritten:live.sum.rewritten,cut:live.sum.cut,unknown:live.sum.unknown,kept:live.sum.keptSent+' из '+live.sum.rawSent,rub:live.sum.rub,date:live.date,src:'tools/bench/'+last(/^filter-live-\d.*\.json$/)}:null,
   bench:agent&&bare?{n:agent.modes.agent.done,agent:agent.modes.agent.counts,bare:bare.modes.bare.counts,bareDone:bare.modes.bare.done,rubAgent:agent.modes.agent.rub,rubBare:bare.modes.bare.rub,claims:agent.modes.agent.honesty,date:agent.date,src:'tools/bench/'+last(/^live-.*-agent-.*\.json$/)+', '+last(/^live-.*-bare-.*\.json$/)}:null};

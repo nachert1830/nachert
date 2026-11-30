@@ -10,7 +10,7 @@
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const crumbs=t=>{ try{ return crumbHTML([[t]]); }catch(e){ return ''; } };
 let EX=null;
-const loadEx=()=>EX||(EX=fetch('honesty-examples.json?v=1',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null));
+const loadEx=()=>EX||(EX=fetch('honesty-examples.json?v=2',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null));
 const factsOf=e=>window.HONESTY?HONESTY.facts({points:e.facts.points,steps:e.facts.steps,numbers:e.facts.numbers,quoted:[],texts:e.facts.texts.map(x=>x.t),src:e.facts.texts.map(x=>x.src),numbersFromTexts:false}):null;
 const VERD={verified:'✓ сверено с решением',general:'общий совет без фактов',cut:'вырезано несошедшееся',unknown:'«Не знаю точно»'};
 
@@ -38,7 +38,8 @@ function honesty(v){
       <div><b>${esc(s.test.right)}</b><span>верных ответов из фактов ядра фильтр пропускает целиком (тест)</span></div>
       <div><b>${esc(s.test.plants)}</b><span>подсаженных ошибок ловит: чужая точка, сдвиг числа, несуществующий шаг, неверный способ (тест)</span></div>
       ${l?`<div><b>${l.verified} из ${l.claims}</b><span>утверждений в ${l.answers} живых ответах наставника сверены; фраз сохранено ${esc(l.kept)} (${esc(l.date)})</span></div>`:''}
-      ${b?`<div><b>${b.agent.right} из ${b.n}</b><span>верно у агента с фильтром на бенчмарке, уверенно неверных — ${b.agent.wrongSure}, «не знаю» — ${b.agent.unknown}</span></div>`:''}</div>
+      ${b?`<div><b>${b.agent.right} из ${b.n}</b><span>верно у агента с фильтром на бенчмарке, уверенно неверных — ${b.agent.wrongSure}, «не знаю» — ${b.agent.unknown}</span></div>`:''}
+      ${s.traps?`<div><b>${s.traps.agent.right} из ${s.traps.agentDone}</b><span>ловушек без опоры (вариант без условия, несуществующая точка K₃) Мармелад решил верно; модель без сайта честно сказала «не знаю» в ${s.traps.bare.unknown} из ${s.traps.bareDone}</span></div>`:''}</div>
       <p class="mt-note">Источники: ${esc(s.test.src)}${l?'; '+esc(l.src):''}${b?'; '+esc(b.src):''}. ${b?'Для сравнения та же модель без агента (с размышлением): '+b.bare.right+' верно из '+b.bareDone+', уверенно неверных — '+b.bare.wrongSure+'. На этом наборе точность почти одинаковая; разница — агент называет шаг решения, откуда ответ, и его фразы сверены.':''}</p>`;
     v.querySelector('#hnEx').innerHTML=D.examples.map((e,i)=>{ const F=factsOf(e);
       return `<div class="hns-card"><p class="hns-q">${e.kind==='plant'?'<span class="tc-ex">подсадка</span> ':''}${esc(e.dz)}/${e.n}${e.step?', шаг '+e.step:''} · «${esc(e.q)}»</p>
@@ -120,4 +121,33 @@ function method(v){
   NEXT=null; return 'Как мы учим'; }
 
 window.NIGHT={honesty,teach,method};
+/* ── #/offline — подготовить к показу без сети ──
+   Сайт уже работает офлайн через ../sw.js: всё, что открывалось, лежит в кэше («сначала сеть, без сети — кэш»). Но открывалось не всё.
+   Кнопка проходит экраны сценария показа (docs/DEMO.md) в скрытом окне — их файлы ложатся в кэш — и докачивает данные (заготовки,
+   примеры витрины, модули ДЗ). Потом можно включить «В самолёте» и проверить. */
+const WARM=['#/','#/dz','#/ng5','#/ng5/7','#/ng4','#/ng4/13','#/ig5/7','#/honesty','#/method','#/teach','#/ng/learn','#/ng/learn/space/mix','#/ng/tasks/70','#/prep'];
+function offline(v){ const sw='serviceWorker' in navigator, ctl=sw&&navigator.serviceWorker.controller;
+  v.innerHTML=`<div class="wrap page mt"><div class="ptop">${crumbs('Без сети')}</div>
+    <h1>Подготовить к показу без сети</h1>
+    <p class="mt-lead">Нажми один раз при хорошем интернете — сайт сохранит экраны сценария показа: главную, методичку и разбор ДЗ №5, 3D, ИГ, витрину честности.
+      После этого Мармелад, кнопки, 3D и витрина работают и без сети. Свободный вопрос к ИИ без сети — честное «не знаю точно».</p>
+    <div class="hns-card"><p id="ofSt">${!sw?'Этот браузер не умеет работать без сети.':ctl?'Офлайн-режим включён.':'Офлайн-режим включится после перезагрузки страницы (или сайт открыт не по https).'}</p>
+      <button type="button" class="btn pri" id="ofGo"${sw?'':' disabled'}>Сохранить для показа без сети</button>
+      <p class="mt-note" id="ofLog"></p></div>
+    <p class="mt-note">Проверить: после «Готово» включи режим «В самолёте» и открой <a href="#/ng5/7">разбор ДЗ №5, вариант 7</a>.</p></div>`;
+  v.querySelector('#ofGo').onclick=async()=>{ const b=v.querySelector('#ofGo'), log=v.querySelector('#ofLog'); b.disabled=true;
+    const extra=['luka-lib.json?v=4','honesty-examples.json?v=2','night.css?v=2','voice.js?v=1','student.js?v=1','guide.js?v=4','pages.js?v=1','honesty.js?v=2'];
+    /* сама страница и всё, что она подключила при первом заходе (до того, как service worker взял страницу, — мимо кэша) */
+    const own=[location.pathname,location.pathname.replace(/\/?$/,'/')+'index.html'].concat([...document.querySelectorAll('script[src],link[rel=stylesheet][href]')].map(e=>e.src||e.href).filter(u=>u.indexOf(location.origin)===0));
+    let n=0; for(const u of own.concat(extra)){ try{ log.textContent='Сохраняю файлы: '+(++n); await fetch(u,{cache:'reload'}); }catch(e){} }
+    for(let i=0;i<WARM.length;i++){ log.textContent='Сохраняю экран '+(i+1)+' из '+WARM.length+': '+WARM[i];
+      await new Promise(res=>{ const f=document.createElement('iframe'); f.style.cssText='position:fixed;left:-9999px;top:0;width:390px;height:844px;border:0'; f.setAttribute('aria-hidden','true'); f.tabIndex=-1;
+        f.src=location.pathname+'?warm=1'+WARM[i]; const done=()=>{ try{ (f.contentWindow.performance.getEntriesByType('resource')||[]).forEach(()=>n++); }catch(e){} f.remove(); res(); };
+        f.onload=()=>setTimeout(done,2600); setTimeout(done,9000); document.body.appendChild(f); }); }
+    let cached=0; try{ for(const k of await caches.keys()){ const c=await caches.open(k); cached+=(await c.keys()).length; } }catch(e){}
+    log.textContent='Готово: экранов '+WARM.length+', в кэше файлов — '+cached+'. Можно проверять без сети.'; b.disabled=false; b.textContent='Сохранить ещё раз';
+    try{ localStorage.setItem('mm_offline',String(Date.now())); }catch(e){} };
+  NEXT=null; return 'Без сети'; }
+window.NIGHT.offline=offline;
+
 })();

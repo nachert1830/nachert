@@ -114,7 +114,7 @@ async function consent(){const t=(()=>{try{return localStorage.getItem('lk_tok')
 
 /* ═══ облачко ═══ */
 let OPEN=null;   /* {el, paper, api, c, R} — одно облачко на странице */
-function close(){if(OPEN){OPEN.el.remove();OPEN=null;}}
+function close(){if(OPEN){OPEN.el.remove();OPEN=null;try{window.VOICE&&VOICE.stop();}catch(e){}}}
 document.addEventListener('pointerdown',e=>{if(OPEN&&!OPEN.el.contains(e.target)&&!e.target.closest('.lk-b'))close();});
 function ctxOf(api){const c=api.ctx();c.labels=c.labels||[];return c;}
 const btnOf=()=>OPEN&&OPEN.paper.querySelector('.lk-b');
@@ -124,7 +124,8 @@ function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c
   const last=c.k>0&&c.k===c.steps;
   say(c.k>0?'Шаг '+c.k+' из '+c.steps+'. '+(last?'Последний шаг. Объясни весь вариант своими словами и проверь себя — потом сверь лист.':MODE()==='coach'?'Сначала попробуй сам — я подскажу по ступенькам.':'Что непонятно?'):'Привет, я Мармелад. Что непонятно?');mood(btnOf(),'happy',900);track('open',{src:c.src});}
 /* ── вход в разбор варианта: «сначала попробуй шаг сам» (сначала попытка, потом готовое — docs/METHOD-RESEARCH.md, 1.1 и 1.4) ── */
-function tryFirst(paper,api){const c=ctxOf(api);if(!c.dz||!c.v||c.k>1)return;const key=c.dz+':'+c.v, seen=LS.get('mm_tryoff',{});if(seen[key])return;seen[key]=Date.now();LS.set('mm_tryoff',seen);
+function tryFirst(paper,api){if(/[?&]warm=1/.test(location.search))return;   /* прогрев офлайна (#/offline) — не тратить момент показа */
+  const c=ctxOf(api);if(!c.dz||!c.v||c.k>1)return;const key=c.dz+':'+c.v, seen=LS.get('mm_tryoff',{});if(seen[key])return;seen[key]=Date.now();LS.set('mm_tryoff',seen);
   open(paper,api);if(!OPEN)return;OPEN.attempt=true;
   say('Прежде чем смотреть разбор — попробуй сам: скажи одной фразой, с чего начнёшь'+(c.first?' (первый шаг называется по-своему — не подглядывай)':'')+'. Или начерти первый шаг на листе.',{attempt:true});}
 const srcHTML=S=>S&&S.length?`<div class="lk-src"><span>${OPEN&&OPEN.verified===false?'источник:':'✓ сверено:'}</span>${S.slice(0,3).map(s=>s.step!=null?`<button type="button" data-gostep="${+s.step}">${esc(s.label)}</button>`:s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:'';
@@ -133,7 +134,7 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
   const coach=MODE()==='coach', has=id=>R.some(r=>r.id===id), lock=id=>{const i=LADDER.indexOf(id);if(!coach||i<1)return false;for(let j=i-1;j>=0;j--)if(has(LADDER[j]))return !used.has(LADDER[j]);return false;};
   const left=R.filter(r=>!used.has(r.id)&&!lock(r.id)&&(r.id.indexOf('lib:')!==0||r.btn)), show=OPEN.more?left:left.slice(0,3);
   const md=MODE();
-  el.innerHTML=`<div class="lk-h"><b>Мармелад</b><span>ИИ-агент</span><span class="lk-mode" role="group" aria-label="Режим"><button type="button" data-mode="coach" aria-pressed="${md==='coach'}" title="Лесенка подсказок: сначала намёк">Наставник</button><button type="button" data-mode="explain" aria-pressed="${md==='explain'}" title="Всё сразу — для тех, кто уже решил">Разбор</button></span><button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
+  el.innerHTML=`<div class="lk-h"><b>Мармелад</b><span>ИИ-агент</span><span class="lk-mode" role="group" aria-label="Режим"><button type="button" data-mode="coach" aria-pressed="${md==='coach'}" title="Лесенка подсказок: сначала намёк">Наставник</button><button type="button" data-mode="explain" aria-pressed="${md==='explain'}" title="Всё сразу — для тех, кто уже решил">Разбор</button></span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
    <div class="lk-say${o.typing?' typing':''}">${o.typing?'<i></i><i></i><i></i>':html}</div>
    ${o.typing?'':srcHTML(o.sources)}${!o.typing&&OPEN.lastVet&&o.sources&&o.sources.length?'<button type="button" class="lk-how" data-how="1">Как сверено?</button>':''}
    ${o.attempt?`<div class="lk-q"><button type="button" data-att="say">Скажу, с чего начну</button><button type="button" data-att="paper">Начертил на листе</button><button type="button" data-att="skip">Сразу смотреть</button></div>`:''}
@@ -145,7 +146,9 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
    ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить ИИ (без имени)</label>`:''}
    ${o.typing||o.sugg||o.consent||o.selfx||o.attempt||o.check?'':`<div class="lk-q">${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}${!OPEN.more&&left.length>3?'<button type="button" class="more" data-more="1">ещё</button>':''}</div>`}
    <form class="lk-in"><input placeholder="Спроси своими словами" aria-label="Вопрос Мармеладу" maxlength="300"><button aria-label="Спросить">→</button></form>`;
-  bindBubble();}
+  bindBubble();
+  /* голос (new/voice.js): 🔊 читает ответ вслух, 🎤 — вопрос голосом */
+  try{if(window.VOICE){VOICE.bind(el);VOICE.mic(el.querySelector('.lk-in'));if(!o.typing&&html)VOICE.speak(html);}}catch(e){}}
 function bindBubble(){const {el}=OPEN;
   el.querySelector('.lk-x').onclick=close;
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{LS.set('mm_mode',b.dataset.mode);track('mode',{m:b.dataset.mode,src:OPEN.c.src});

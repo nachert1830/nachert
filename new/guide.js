@@ -38,11 +38,11 @@ function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.ty
   try{ if(window.JELLY){ J=JELLY.mount(FAB.firstChild,{size:'mini'}); if(J&&ST()) J.mood(ST().mood(),1200); } }catch(e){}
   FAB.onclick=e=>{ e.stopPropagation(); if(W) close(); else open(); }; return FAB; }
 function mood(m,ms){ try{ if(J){ if(m==='talk') J.talk(0.9); else J.mood(m,ms||1400); } ST()&&m!=='talk'&&ST().mood(m); }catch(e){} }
-function close(){ if(W){ W.remove(); W=null; } }
+function close(){ if(W){ W.remove(); W=null; try{ window.VOICE&&VOICE.stop(); }catch(e){} } }
 document.addEventListener('pointerdown',e=>{ if(W&&!W.contains(e.target)&&!e.target.closest('.mmg-b')) close(); });
 /* облачко: html, источники, кнопки [{l, act|href}] */
 function say(html,o){ o=o||{}; if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Мармелад'); document.body.appendChild(W); }
-  W.innerHTML=`<div class="lk-h"><b>Мармелад</b><span>ИИ-агент</span><button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
+  W.innerHTML=`<div class="lk-h"><b>Мармелад</b><span>ИИ-агент</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
     <div class="lk-say">${html}</div>
     ${o.sources&&o.sources.length?`<div class="lk-src"><span>✓ сверено:</span>${o.sources.slice(0,3).map(s=>s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:''}
     ${o.form?`<form class="lk-in"><input placeholder="${esc(o.form)}" aria-label="${esc(o.form)}" maxlength="300"><button aria-label="Ответить">→</button></form>`:''}
@@ -53,6 +53,7 @@ function say(html,o){ o=o||{}; if(!W){ W=document.createElement('div'); W.classN
   W.querySelectorAll('a.mmg-a').forEach(a=>a.addEventListener('click',()=>setTimeout(close,0)));
   const f=W.querySelector('.lk-in'); if(f){ const i=f.querySelector('input'); setTimeout(()=>{ try{ i.focus({preventScroll:true}); }catch(e){} },60);
     f.onsubmit=e=>{ e.preventDefault(); const v=i.value.trim(); if(v&&o.onText) o.onText(v); }; }
+  try{ if(window.VOICE){ VOICE.bind(W); VOICE.mic(W.querySelector('.lk-in')); VOICE.speak(html); } }catch(e){}
   mood('talk'); }
 
 /* ── путь по ДЗ ── */
@@ -76,9 +77,9 @@ function open(){ const p=place(); if(!p||!ST()) return; const d=dzOf(p), btn=[],
 
 /* ═══ лист поверх страницы: защита, узнай тип, повторение ═══ */
 function sheet(title,on){ const el=document.createElement('div'); el.className='mmg-sh'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label',title);
-  el.innerHTML=`<div class="mmg-bg" data-x></div><div class="mmg-box"><div class="mmg-hd"><b>${esc(title)}</b><button type="button" class="lk-x" data-x aria-label="Закрыть">×</button></div><div class="mmg-in" aria-live="polite"></div></div>`;
-  document.body.appendChild(el); close();
-  const x=()=>{ el.remove(); document.removeEventListener('keydown',k); }, k=e=>{ if(e.key==='Escape') x(); };
+  el.innerHTML=`<div class="mmg-bg" data-x></div><div class="mmg-box"><div class="mmg-hd"><b>${esc(title)}</b>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" data-x aria-label="Закрыть">×</button></div><div class="mmg-in" aria-live="polite"></div></div>`;
+  document.body.appendChild(el); close(); try{ window.VOICE&&VOICE.bind(el); }catch(e){}
+  const x=()=>{ el.remove(); document.removeEventListener('keydown',k); try{ window.VOICE&&VOICE.stop(); }catch(e){} }, k=e=>{ if(e.key==='Escape') x(); };
   document.addEventListener('keydown',k); el.addEventListener('click',e=>{ if(e.target.closest('[data-x]')) x(); });
   on(el.querySelector('.mmg-in'),x); return el; }
 
@@ -97,6 +98,8 @@ function defense(id){ const d=window.DZR&&DZR.get(id); if(!d||!window.METHOD) re
         <form class="lk-in"><input placeholder="Ответь своими словами" aria-label="Твой ответ" maxlength="400"><button aria-label="Ответить">→</button></form>
         <div class="lk-q"><button type="button" data-a="show">Ответил вслух — покажи ответ</button></div>`;
       const f=box.querySelector('form'); f.onsubmit=e=>{ e.preventDefault(); mine=f.querySelector('input').value.trim(); show(); };
+      /* защита голосом: Мармелад задаёт вопрос вслух (если включён 🔊), ответить можно 🎤 */
+      try{ if(window.VOICE){ VOICE.mic(f); VOICE.speak(q.q); } }catch(_){ }
       box.querySelector('[data-a=show]').onclick=show; setTimeout(()=>{ try{ f.querySelector('input').focus({preventScroll:true}); }catch(e){} },60); };
     const show=()=>{ const k=order[i], q=Q[k];
       /* своя фраза — сверка по ключевым словам ответа методики (как «объясни сам» у чертежа) */
@@ -105,6 +108,7 @@ function defense(id){ const d=window.DZR&&DZR.get(id); if(!d||!window.METHOD) re
       box.innerHTML=`<span class="mmg-k">Вопрос ${i+1} из ${order.length}</span><p class="mmg-big">${esc(q.q)}</p>${mine?`<p class="mmg-mine">Ты: «${esc(mine)}»</p>`:''}${fb}
         <div class="mmg-ans">${q.a}</div><div class="lk-src"><span>источник:</span><i>методика ${esc(d.label)}: защита</i></div>
         <span class="mmg-k">Ты ответил так же?</span><div class="lk-q"><button type="button" data-ok="0">Не знал</button><button type="button" class="pri" data-ok="1">Знал</button></div>`;
+      try{ window.VOICE&&VOICE.speak(q.a); }catch(_){ }
       box.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{ const ok=b.dataset.ok==='1'; setQ(k,ok);
         ST().card('def:'+id+':'+k,{q:q.q,a:q.a,src:'методика '+d.label+': защита',href:'#/'+id+'/m/def'},ok); ST().log('defense',{dz:id,i:k,ok,how:'agent',mine:mine?1:0});
         mood(ok?'happy':'sad',900); i++; card(); }); };

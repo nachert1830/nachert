@@ -71,3 +71,15 @@ test('числа условия варианта — факты: R120 и φ = 25
   assert.strictEqual(HON.check('Ось наклонного конуса идёт под углом 25° к π₁.',F4).ok,true);
   assert.strictEqual(HON.check('Ось наклонного конуса идёт под углом 32° к π₁.',F4).ok,false);
 });
+
+/* ловушки бенчмарка (tools/bench/traps.js): «точки K₃ нет» — верное отрицание, а не выдумка; но «нет» рядом не прощает чужой шаг */
+test('отрицание отсутствующего: «точки K₃ нет» проходит, «нет, смотри шаг 29» и «на шаге 29 строим K₃» — нет',()=>{
+  const v=P.variant('ng5',29), F=HON.facts(placeFacts('ng5',29,v,{numbers:[],quoted:[],points:[...P.registry('ng5',29).keys()]}));
+  assert.strictEqual(HON.check('Точки K₃ нет: прямая пересекает поверхность только в двух точках.',F).ok,true);
+  assert.strictEqual(HON.check('Нет такой точки K₃.',F).ok,true);
+  assert.strictEqual(HON.check('Точки K₃ нет, смотри шаг 29.',F).ok,false);
+  assert.strictEqual(HON.check('На шаге 29 строим точку K₃.',F).ok,false);
+  const ctx={points:new Set([1,2,3]),steps:8,facts:[],quoted:[]};
+  assert.strictEqual(VF.check('Шага 12 не существует — в разборе 8 шагов.',ctx).ok,true);
+  assert.strictEqual(VF.check('На шаге 12 строим точку 9″.',ctx).ok,false);
+});

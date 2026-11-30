@@ -107,10 +107,17 @@ function verdictOf(c,F){
 /* опора общей фразы: ≥ 2 общих корня с текстом решения/методики */
 function support(s,F){ var st=stemsOf(s), best=null, bn=0; F.texts.forEach(function(x){ var n=0; st.forEach(function(w){ if(x.st.has(w)) n++; }); if(n>bn){ bn=n; best=x; } }); return bn>=2?best:null; }
 
+/* «точки K₃ нет», «шага 14 не существует» — отрицание того, чего в решении нет, верно; только рядом с самим утверждением
+   (ловушки бенчмарка, 30.11.2026; то же правило — verify.js) */
+var NEG="(нет|не существует|не существуют|не бывает|отсутствует|не будет)";
+function negAbout(s,what){ s=String(s||''); var w=String(what||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); if(!w) return false;
+  return new RegExp(w+'[^.!?;:,]{0,12}?'+NEG+'([^а-яё]|$)','i').test(s)||new RegExp('(^|[^а-яё])'+NEG+'\\s+(так\\S*\\s+)?(точ\\S*\\s+|шаг\\S*\\s+)?'+w,'i').test(s); }
 /* check(text, F) → {ok, claims, bad:[{sentence, claims}], sources, general:{ok, cut}} */
 function check(text,F){ text=String(text||''); var S=sentences(text), claims=[], bad=[], sources=[], general=[], supported=0, addSrc=function(x){ if(x&&sources.indexOf(x)<0) sources.push(x); };
   S.forEach(function(x){ var cs=claimsOf(x.s), wrong=[], unver=[];
-    cs.forEach(function(c){ var v=verdictOf(c,F); c.ok=v; claims.push(c); if(v===false) wrong.push(c); else if(v===null) unver.push(c); });
+    /* «точки K₃ нет», «шага 14 не существует» — отрицание того, чего в решении действительно нет, верно (ловушки бенчмарка, 30.11.2026) */
+    cs.forEach(function(c){ var v=verdictOf(c,F); if(v===false&&(c.kind==='label'||c.kind==='point'||c.kind==='step')&&negAbout(x.s,c.what)){ v=true; c.neg=true; }
+      c.ok=v; claims.push(c); if(v===false) wrong.push(c); else if(v===null) unver.push(c); });
     /* цифры, которые есть среди фактов места (числа условия: R120, φ = 25°), — не «непроверяемое число» */
     var rest=x.s.replace(/π\s?[₁₂₃₄1-4]/g,'').replace(new RegExp(NUM,'g'),function(m){ var v=num(m); return isFinite(v)&&(near(v,F.numbers)||near(v,F.quoted))?'':m; });
     var hasNumOrLabel=/\d/.test(rest)||cs.some(function(c){return c.kind==='label'||c.kind==='point';});

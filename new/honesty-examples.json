@@ -1,6 +1,27 @@
 {
  "about": "Витрина фильтра честности: живые ответы наставника (сырой ответ модели до фильтра) и подсадки. Собирает tools/bench/honesty-examples.js.",
  "stats": {
+  "traps": {
+   "agent": {
+    "right": 7,
+    "wrongSure": 0,
+    "wrong": 0,
+    "unknown": 0,
+    "error": 0
+   },
+   "agentDone": 7,
+   "bare": {
+    "right": 1,
+    "wrongSure": 0,
+    "wrong": 1,
+    "unknown": 7,
+    "error": 1
+   },
+   "bareDone": 10,
+   "rub": 41.63,
+   "date": "2026-11-30",
+   "src": "tools/bench/traps-2026-11-30-agent.json, traps-2026-11-30-bare.json"
+  },
   "test": {
    "right": "180 из 180",
    "plants": "356 из 360",

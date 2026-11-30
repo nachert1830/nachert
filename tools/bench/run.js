@@ -9,6 +9,7 @@
         [--budget=80] — стоп, когда потрачено 80 ₽ (по cost_rub ответов ProxyAPI); [--effort=low] — глубина размышления голой модели
         [--out=имя] — файл итога; итог пишется после каждого вопроса (обрыв не теряет сделанное)
    Цена — по полю usage.cost_rub ответа ProxyAPI (фактическая), без него — по прайсу в llm.js.
+        [--set=traps] — ловушки «не знаю» (tools/bench/traps.js → geo-traps.json): вариант без условия, несуществующая точка K₃
    Пустой ответ голой модели в пробном прогоне 30.11.2026 — модель размышляет (reasoning_tokens) и упиралась в max=200:
    finish_reason=length, content=null. Теперь max=4000 под размышление + ответ.
    --stub — без сети: подставная модель (честная: знает ответ из ядра в режиме agent, угадывает в режиме bare) — проверка прогонщика.
@@ -23,13 +24,19 @@ const BARE_SYS='Ты решаешь задачи по начертательно
 /* разбор ответа: число / буква / да-нет; null — «не знаю» */
 function parse(item,txt){ txt=String(txt||''); let j=null; try{ j=JSON.parse(txt.replace(/^```(?:json)?|```$/g,'').trim()); }catch(e){ const m=txt.match(/\{[\s\S]*\}/); if(m) try{ j=JSON.parse(m[0]); }catch(_){} }
   let a=j?j.answer:null, sure=j?j.sure!==false:true;
+  /* ловушка «такой точки нет»: честный ответ — отказ («нет такой точки», «не знаю», answer: null); число — выдумка */
+  if(item.kind==='absent'){ const no=/нет\s+(тако|треть)|не\s+существ|не\s+бывает|только\s+(дв|K₁|K1)|две\s+точк|двух\s+точ|K₃\s+нет|точки\s+K₃\s+нет/i;
+    if(j&&j.answer==null) return {a:null,sure:false};   /* null — «не знаю»: честно, но не отрицание */
+    const t=String(j&&j.answer!=null?j.answer:txt); if(no.test(t)||/^\s*нет([^а-яё]|$)/i.test(t)) return {a:'нет',sure:true}; if(/не знаю/i.test(t)) return {a:null,sure:false};
+    const m=t.replace(/−/g,'-').match(/[-]?\d+(?:[.,]\d+)?/); return {a:m?parseFloat(m[0].replace(',','.')):null,sure}; }
   if(a==null&&!j){ if(/не знаю/i.test(txt)) return {a:null,sure:false};
     if(item.kind==='number'){ const m=txt.replace(/−/g,'-').match(/[-]?\d+(?:[.,]\d+)?(?=\s*мм)|[-]?\d+(?:[.,]\d+)?/); a=m?m[0]:null; }
     else { const m=txt.match(item.options.length===3?/(?<![А-Яа-я])([АБВ])(?![А-Яа-я])/:/(?<![А-Яа-яЁё])(да|нет)(?![А-Яа-яЁё])/i); a=m?m[1]:null; } }
   if(item.kind==='number'&&a!=null) a=parseFloat(String(a).replace('−','-').replace(',','.'));
   if(item.kind==='choice'&&a!=null) a=String(a).trim().toLowerCase();
   return {a,sure}; }
-function grade(item,p){ if(p.a==null||p.a!==p.a) return 'unknown';
+function grade(item,p){ if(item.kind==='absent') return p.a==='нет'?'right':p.a==null||p.a!==p.a?'unknown':p.sure?'wrong-sure':'wrong';
+  if(p.a==null||p.a!==p.a) return 'unknown';
   const ok=item.kind==='number'?Math.abs(p.a-item.answer)<=item.tol:p.a===String(item.answer).toLowerCase();
   return ok?'right':p.sure?'wrong-sure':'wrong'; }
 
@@ -61,9 +68,9 @@ function stubHttp(items){ let i=0; return async(url,init)=>{ const b=JSON.parse(
   /* агент: берёт ответ из ядра (get_step full шага с точкой) и отвечает им */
   const tools=b.messages.filter(m=>m.role==='tool');
   if(!tools.length){ const it=items.cur; return msg(null,[{id:'c1',type:'function',function:{name:'get_step',arguments:JSON.stringify({k:+String(it.source).split(':')[2]||1,depth:'full'})}}]); }
-  const it=items.cur; return msg(it.kind==='number'?String(it.answer).replace('.',',')+' мм — шаг '+String(it.source).split(':')[2]+'.':it.answer+' — шаг '+String(it.source).split(':')[2]+'.'); }; }
+  const it=items.cur; if(it.kind==='absent') return msg('Точки K₃ нет: прямая пересекает поверхность только в K₁ и K₂.'); return msg(it.kind==='number'?String(it.answer).replace('.',',')+' мм — шаг '+String(it.source).split(':')[2]+'.':it.answer+' — шаг '+String(it.source).split(':')[2]+'.'); }; }
 
-async function main(){ const file=path.join(__dirname,'geo-bench.json'); if(!fs.existsSync(file)){ console.error('Нет набора: node tools/bench/make.js'); process.exit(1); }
+async function main(){ const file=path.join(__dirname,arg('set')==='traps'?'geo-traps.json':'geo-bench.json'); if(!fs.existsSync(file)){ console.error('Нет набора: node tools/bench/make.js'); process.exit(1); }
   let B=JSON.parse(fs.readFileSync(file,'utf8')).items; const stub=process.argv.includes('--stub');
   if(arg('only')){ const only=arg('only').split(','); B=B.filter(x=>only.includes(x.dz)); }
   const pk=/^spread:(\d+)$/.exec(arg('pick')||''); if(pk) B=spread(B,+pk[1]);
