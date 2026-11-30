@@ -3476,6 +3476,18 @@ header,:root[data-theme=dark] header{background:color-mix(in srgb,var(--paper) 8
 .pl-share,.pl-win{background:var(--surf)!important;border:1px solid var(--line2)!important;color:var(--ink)!important}
 .pl-donebtns .pl-share{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px!important;font-weight:800;color:#fff!important;border:0!important;background:linear-gradient(120deg,#3d6bff,#7a5cff 55%,#e0559c)!important;box-shadow:0 14px 30px -14px #7a5cff,inset 0 1px 0 rgba(255,255,255,.3)!important}
 .pl-donebtns .pl-share:active{transform:scale(.97)}
+.igx-steps-only>.igx-tabs,.igx-steps-only>[data-p="3d"],.igx-steps-only>[data-p="unf"],.igx-steps-only>[data-p="sheet"]{display:none!important}
+.igpop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px}
+.igpop-bg{position:absolute;inset:0;background:rgba(5,9,25,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .22s}
+.igpop-c{position:relative;width:min(400px,100%);background:var(--surf);border-radius:30px;padding:14px 14px 16px;box-shadow:0 30px 70px -20px rgba(0,0,0,.6);transform:scale(.86) translateY(20px);opacity:0;transition:transform .3s cubic-bezier(.3,1.4,.5,1),opacity .2s}
+.igpop.on .igpop-bg{opacity:1}.igpop.on .igpop-c{transform:none;opacity:1}
+.igpop-st{position:relative;aspect-ratio:1/1;border-radius:22px;overflow:hidden;background:radial-gradient(80% 70% at 50% 40%,color-mix(in srgb,var(--acc) 22%,var(--surf2)),var(--surf2))}
+.igpop-st .ig3-cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.igpop-x{position:absolute;right:22px;top:22px;z-index:3;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font:600 22px/36px var(--sans);cursor:pointer}
+.igpop-t{text-align:center;margin:14px 0 12px}.igpop-t b{display:block;font:800 24px/1.1 var(--disp);letter-spacing:-.03em;color:var(--ink)}.igpop-t span{display:block;margin-top:4px;color:var(--mut);font-size:15px}
+.igpop-a{display:grid;gap:10px}.igpop-a .btn{width:100%;min-height:54px;font-size:16px}
+@media(prefers-reduced-motion:reduce){.igpop-c,.igpop-bg{transition:none}}
+
 .pl.done .pl-meter{visibility:hidden}
 .pl-num{background:var(--navy)!important;color:#fff!important;border:0}
 .pl-part.on{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
@@ -31208,7 +31220,7 @@ function dzVariant(v,d,n,extra){
 function dzPart(v,d,n){ let m=null; try{ m=d.part(n); }catch(e){ console.error(e); }
   if(!m||!window.IGUI){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'igx dzwrap dzx',body:dzTop(d,vesc(d.label)+' · вариант '+n)+`<div class="box warn"><h4>${vesc(d.label)}, вариант ${n}</h4>Этого варианта пока нет. <a href="${HDZ()}">Впиши свой вариант</a>.</div>`}); return d.label+' · вариант '+n; }
   /* копия: сверху только «Назад · вариант · Поделиться» — без вкладок и плашки методички; «Не сходится» — в самом низу */
-  IGUI.partPage(v,{model:m,head:'<div class="dzx-clean">'+dzTop(d,dzVarTitle(d,n),dzShareHTML(HDZ(d.id,n),d.label+', вариант '+n+' — разбор по шагам, 3D и лист'))+'</div>',
+  IGUI.partPage(v,{model:m,direct:true,head:'<div class="dzx-clean">'+dzTop(d,dzVarTitle(d,n),dzShareHTML(HDZ(d.id,n),d.label+', вариант '+n+' — разбор по шагам, 3D и лист'))+'</div>',
     crumbs:null,title:'Вариант '+n,back:[HDZ(d.id),'К заданию'],docTitle:d.label+' · вариант '+n,beta:'',
     img:d.img?d.img(n):'',learn:!!d.learn,tb:{name:'Вариант '+n,sub:m.title||d.title,task:d.label},fig:d.label+(m.title?' · '+m.title:', вариант '+n),q:'Достроить виды и выполнить необходимые разрезы.',luka:/^ig[3-6]$/.test(d.id)?{dz:d.id,n}:null,
     sheet:d.id==='ig2'?null:mode=>IGS.sheet({md:m,nv:n,key:d.id+'-'+n,dims:m.dims||[]},mode),
@@ -33200,11 +33212,11 @@ function partPage(v,o){
   v.innerHTML=pageHTML({crumbs:o.crumbs,next:null,noBottom:true,cls:'igx',body:`
    ${o.head||`<a class="igx-back" href="${o.back[0]}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${o.back[1]}</a>
    <div class="igx-vh"><h1>${o.title}</h1>${o.star||''}</div>`}${o.beta!=null?o.beta:IGBETA()}
-   <section class="igx-task"><div class="igx-task-t"><span class="igx-k">Задание${o.fig?' · '+o.fig:''}</span><p>${o.q||''}</p></div>
-    <div class="igx-given" id="igGiven">${o.img?`<div class="igx-dwg igx-orig"><img src="${o.img}" alt="Чертёж задания" decoding="async"></div>`:'<div class="igx-given-l">Строю данные изображения…</div>'}</div></section>
-   ${o.learn?`<a class="igx-xl" href="${H('ig','learn')}"><b>Как это строится?</b> Разбор по шагам: вид слева, разрезы, сечение А–А →</a><a class="igx-xl igp-go" href="${H('ig','points')}"><b>Защита листа:</b> как найти две недостающие проекции точки →</a>`:''}
-   <div class="igx-reveal"><button class="igx-sol-btn" id="igShow"><span>Показать разбор</span><small>по шагам, в 3D и готовый лист</small></button></div>
-   <div id="igSol" hidden>
+   ${o.direct?'':`<section class="igx-task"><div class="igx-task-t"><span class="igx-k">Задание${o.fig?' · '+o.fig:''}</span><p>${o.q||''}</p></div>
+    <div class="igx-given" id="igGiven">${o.img?`<div class="igx-dwg igx-orig"><img src="${o.img}" alt="Чертёж задания" decoding="async"></div>`:'<div class="igx-given-l">Строю данные изображения…</div>'}</div></section>`}
+   ${o.learn&&!o.direct?`<a class="igx-xl" href="${H('ig','learn')}"><b>Как это строится?</b> Разбор по шагам: вид слева, разрезы, сечение А–А →</a><a class="igx-xl igp-go" href="${H('ig','points')}"><b>Защита листа:</b> как найти две недостающие проекции точки →</a>`:''}
+   ${o.direct?'':'<div class="igx-reveal"><button class="igx-sol-btn" id="igShow"><span>Показать разбор</span><small>по шагам, в 3D и готовый лист</small></button></div>'}
+   <div id="igSol"${o.direct?' class="igx-steps-only"':' hidden'}>
     <div class="igx-tabs${o.luka?' lk-tabs':''}" role="tablist"><button role="tab" data-t="3d" class="on" aria-selected="true">3D</button><button role="tab" data-t="unf" aria-selected="false">Развёртка</button><button role="tab" data-t="steps" aria-selected="false">По шагам</button><button role="tab" data-t="sheet" aria-selected="false">Лист</button></div>
     <section class="igb" data-p="steps" id="igBuild" aria-label="Построение по шагам" hidden></section>
     <section data-p="unf" id="igUnf" hidden></section>
@@ -33214,13 +33226,13 @@ function partPage(v,o){
      <p class="igx-mcap" id="igMcap"></p>
     </section>
     <section data-p="sheet" hidden><div class="igx-dwg igx-sheetbox" id="igSheetBox"></div><p class="igx-mcap" id="igSheetCap"></p></section>
-    ${o.bottom||''}</div>`});
+    ${o.direct?'':o.bottom||''}</div>`});
   const st0=$(v,'#igStar'); if(st0) st0.addEventListener('click',()=>{ const on=!st0.classList.contains('on'); try{ if(on) localStorage.setItem('nch2_igvar',String(parseInt(o.title.replace(/\D/g,''),10))); else localStorage.removeItem('nch2_igvar'); }catch(e){}
     st0.classList.toggle('on',on); st0.setAttribute('aria-pressed',on); st0.textContent=on?'★ Мой вариант':'☆ Мой вариант'; try{ FX.buzz&&FX.buzz(6); }catch(e){} });
-  if(!o.img) setTimeout(()=>{ const g=$(v,'#igGiven'); if(!g||!g.isConnected) return; let svg=''; try{ svg=hasGL?sheetSVG(n,'','','','given'):''; }catch(e){ console.error(e); }
+  if(!o.img&&!o.direct) setTimeout(()=>{ const g=$(v,'#igGiven'); if(!g||!g.isConnected) return; let svg=''; try{ svg=hasGL?sheetSVG(n,'','','','given'):''; }catch(e){ console.error(e); }
     g.innerHTML=svg?`<div class="igx-dwg">${svg}</div>`:'<div class="igx-given-l">Изображения не построились на этом устройстве.</div>'; },30);
-  const KEY='igsol:'+location.hash, show=()=>{ $(v,'#igSol').hidden=false; $(v,'.igx-reveal').hidden=true; try{ sessionStorage.setItem(KEY,'1'); }catch(e){} startSol(); };
-  $(v,'#igShow').addEventListener('click',()=>{ show(); setTimeout(()=>{ const t=$(v,'.igx-tabs'); t&&t.scrollIntoView({behavior:'smooth',block:'start'}); },60); });
+  const KEY='igsol:'+location.hash, show=()=>{ $(v,'#igSol').hidden=false; const rv=$(v,'.igx-reveal'); if(rv) rv.hidden=true; try{ sessionStorage.setItem(KEY,'1'); }catch(e){} startSol(); };
+  if(!o.direct) $(v,'#igShow').addEventListener('click',()=>{ show(); setTimeout(()=>{ const t=$(v,'.igx-tabs'); t&&t.scrollIntoView({behavior:'smooth',block:'start'}); },60); });
   const CAP={cut:'Четверть детали вырезана — видно, что внутри. Штриховка — там, где прошла секущая плоскость.',part:'Деталь целиком.',
     sec:'Наклонная секущая плоскость срезала деталь. Заштрихованная фигура — то самое сечение, которое строится на листе.'};
   let started=false, M=null, sheetDone=false, unfDone=false, stepsDone=false;
@@ -33300,10 +33312,53 @@ function partPage(v,o){
       if(m==='sec') M.to({yaw:Math.PI/2-0.55,pit:Math.PI/2-SP.t-0.12,zoom:1});
       else M.to({yaw:-0.62,pit:0.42,zoom:1});
       try{ FX.buzz&&FX.buzz(6); }catch(e){} })); }
-  function startSol(){ if(started) return; started=true; let t0=o.luka?'steps':'3d'; try{ t0=sessionStorage.getItem(KEY+':t')||t0; }catch(e){} if(o.luka&&!/^(steps|3d)$/.test(t0)) t0='steps'; tab(t0); }
-  try{ if(sessionStorage.getItem(KEY)) show(); }catch(e){}
+  function startSol(){ if(started) return; started=true; if(o.direct){ tab('steps'); return; } let t0=o.luka?'steps':'3d'; try{ t0=sessionStorage.getItem(KEY+':t')||t0; }catch(e){} if(o.luka&&!/^(steps|3d)$/.test(t0)) t0='steps'; tab(t0); }
+  try{ if(o.direct||sessionStorage.getItem(KEY)) show(); }catch(e){ if(o.direct) show(); }
   NEXT=null; return o.docTitle;
 }
+/* ── окошко задания (копия /new/): нажал задание в тетради или «Решение» в ДЗ — по центру всплывает деталь в 3D, она сама крутится;
+   «Посмотреть разбор» ведёт на разбор (без промежуточной карточки), у ДЗ ещё «Пройти подготовку» — путь задания ── */
+let POPC=null;
+function pop(o){ popClose(true);
+  const w=document.createElement('div'); w.className='igpop'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-label',o.title);
+  w.innerHTML=`<div class="igpop-bg"></div><div class="igpop-c"><button type="button" class="igpop-x" aria-label="Закрыть">×</button>
+    <div class="igpop-st"></div>
+    <div class="igpop-t"><b>${o.title}</b>${o.sub?`<span>${o.sub}</span>`:''}</div>
+    <div class="igpop-a"><a class="btn pri lg igpop-go" href="${o.sol}">Посмотреть разбор</a>${o.prep?`<a class="btn lg igpop-prep" href="${o.prep}">Пройти подготовку</a>`:''}</div></div>`;
+  document.body.appendChild(w); requestAnimationFrame(()=>w.classList.add('on'));
+  const C={w,raf:0,M:null,dead:false}; POPC=C;
+  w.querySelector('.igpop-bg').addEventListener('click',()=>popClose());
+  w.querySelector('.igpop-x').addEventListener('click',()=>popClose());
+  w.querySelectorAll('.igpop-a a').forEach(x=>x.addEventListener('click',()=>popClose(true)));
+  const st=w.querySelector('.igpop-st'), md=o.model;
+  if(!hasGL){ st.innerHTML='<div class="igx-nogl">3D недоступно в этом браузере.</div>'; return; }
+  const L=loading(st,'Собираю 3D-модель'); L.p(0,3);
+  const go=f=>()=>{ if(C.dead) return Promise.reject(0); try{ f(); }catch(e){ console.error(e); } return frame(); };
+  frame().then(go(()=>{ IG3.prep(md); L.p(1,3); })).then(go(()=>{ IG3.prep(md,'lines'); L.p(2,3); }))
+    .then(go(()=>{ let touched=false; C.M=mountViewer(st,md,{state:{cut:0},onTouch:()=>{ touched=true; }}); if(!C.M) return;
+      const RM=matchMedia('(prefers-reduced-motion: reduce)').matches; let last=performance.now();
+      const spin=now=>{ if(C.dead) return; const dt=Math.min(.05,(now-last)/1000); last=now; if(!touched&&!RM){ C.M.S.yaw+=dt*.55; C.M.draw(); } C.raf=requestAnimationFrame(spin); };
+      C.raf=requestAnimationFrame(spin); }))
+    .then(()=>{ L.p(3,3); return frame(); }).then(()=>L.done(),()=>{});
+  try{ FX.buzz('light'); }catch(e){}
+}
+function popClose(now){ const C=POPC; if(!C) return; POPC=null; C.dead=true; cancelAnimationFrame(C.raf);
+  try{ const cv=C.w.querySelector('canvas'); const gl=cv&&(cv.getContext('webgl2')||cv.getContext('webgl')); const x=gl&&gl.getExtension('WEBGL_lose_context'); if(x) x.loseContext(); }catch(e){}
+  if(now) C.w.remove(); else { C.w.classList.remove('on'); setTimeout(()=>C.w.remove(),220); } }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&POPC) popClose(); });
+window.addEventListener('hashchange',()=>{ if(POPC) popClose(true); });
+/* перехват: задание тетради ИГ (кольцо, «Открыть задание») и «Решение» ДЗ по ИГ — сначала окошко */
+document.addEventListener('click',e=>{ if(e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey) return;
+  const a=e.target.closest&&e.target.closest('a[href]'); if(!a||a.closest('.igpop')) return;
+  const h=a.getAttribute('href')||'';
+  let m=/^#\/ig\/wb\/(\d+)$/.exec(h);
+  if(m){ if(a.classList.contains('rg-c')&&!a.classList.contains('front')) return; const t=(window.IG_WB||[]).find(x=>x.n===+m[1]); if(!t) return;
+    e.preventDefault(); pop({model:t,title:'Задание '+t.n,sub:t.title,sol:h}); return; }
+  m=/^#\/(ig\d)\/(\d+)$/.exec(h);
+  if(m&&a.hasAttribute('data-mklsol')){ const d=window.DZR&&DZR.get(m[1]); let md=null; try{ md=d&&d.part&&d.part(+m[2]); }catch(_){ } if(!md) return;
+    e.preventDefault(); pop({model:md,title:'Вариант '+m[2],sub:d.label+(md.title?' · '+md.title:''),sol:h,prep:'#/'+m[1]}); }
+});
+
 /* ── тетрадь и теория ИГ ── */
 function wbList(v){
   const COL='bacdfegih';
@@ -33313,7 +33368,7 @@ function wbList(v){
 function wbItem(v,n){
   const i=IG_WB.findIndex(t=>t.n===n); if(i<0){ setTimeout(()=>redir(H('ig','wb')),0); return 'Тетрадь'; }
   const t=IG_WB[i], L=IG_WB.length;
-  return partPage(v,{model:t,crumbs:[[SUBJ.ig.name,H('ig')],['Тетрадь',H('ig','wb')],['Задание '+t.n]],title:'Задание '+t.n+'. '+t.title,
+  return partPage(v,{model:t,direct:true,crumbs:null,title:'Задание '+t.n+'. '+t.title,
     back:[H('ig','wb'),'Все задания'],docTitle:'Задание '+t.n+' · Тетрадь · '+SUBJ.ig.name,
     tb:{name:'Задание '+t.n,sub:t.title,task:'Тетрадь, р. 5'},
     q:t.q, fig:'рис. '+t.fig+', стр. '+t.page, luka:t.n>=7?{task:'ig'+t.n}:null,
@@ -33380,7 +33435,7 @@ function view(v,r){
   if(r.tab==='rk3'&&window.RK3) return RK3.view(v,r);
   return home(v);
 }
-return {get player(){ return PLAYER_IG&&PLAYER_IG.host.isConnected?PLAYER_IG:null; },tutor:tutorSteps,view,TH,mountViewer,sheetImages,keyPts,mountUnfold,buildBlock,igSpec,wavy,wavyIn,wavySpan,topSpan,secMark,hatchDeg,hasGL,stepLines,letters,fDes,pDes,holeAxes,holeAxesFL,cylCenters,hcylCenters,axDash,axCircle,axLine,secRot,loading,frame,sheetSVGgiven:n=>sheetSVG(IG_VARS[n],'','','','given'),partPage,sheetSVG};
+return {get player(){ return PLAYER_IG&&PLAYER_IG.host.isConnected?PLAYER_IG:null; },tutor:tutorSteps,view,pop,TH,mountViewer,sheetImages,keyPts,mountUnfold,buildBlock,igSpec,wavy,wavyIn,wavySpan,topSpan,secMark,hatchDeg,hasGL,stepLines,letters,fDes,pDes,holeAxes,holeAxesFL,cylCenters,hcylCenters,axDash,axCircle,axLine,secRot,loading,frame,sheetSVGgiven:n=>sheetSVG(IG_VARS[n],'','','','given'),partPage,sheetSVG};
 })();
 
 /* ═════════ IGL: обучение — виды, разрезы и сечения на одной детали (ДЗ 2, вариант 5) ═════════
