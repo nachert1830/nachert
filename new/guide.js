@@ -71,10 +71,16 @@ function topic(id,k){ const d=window.DZR&&DZR.get(id); if(!d||!window.METHOD) re
   const btn=(t.more||[]).map(m=>({l:m.q,act:()=>say(m.a,{btn:[{l:'← '+t.l,act:()=>topic(id,k)}].concat(topicBtns(d,k).slice(0,3)),sources:[{label:'методика '+d.label}]})}));
   say(`<b>${esc(t.l)}</b>${t.html}`,{btn:btn.length?btn:topicBtns(d,k),sources:[{label:'методика '+d.label}],form:'Спроси своими словами',onText:q=>freeAsk(d,q)});
   track('topic',{dz:id,k}); }
+/* Мармелад отвечает движком сценариев (new/mm/engine.js): теория, построения в 3D и на эпюре, справка сайта; не знает —
+   предлагает старшую модель (ответ сверяется ядром). btn — кнопки тем страницы под ответом. → true, если ответил */
+function mmSay(q,again,btn){ const M=window.MM; if(!M) return false; let a=null; try{ a=M.ask(q,{where:location.hash}); }catch(e){}
+  const show=(x,qq)=>{ x=x||M.unknown(qq||q); say('<b>'+esc(x.t)+'</b>'+M.html(x),{btn:btn||[],sources:x.sources,form:'Спроси своими словами',onText:again}); if(W) M.bind(W,x,show); mood(x.via==='none'?'think':'happy'); };
+  show(a,q); track(a?'mm':'mm_miss',{via:a&&a.via}); return true; }
 /* свой вопрос на странице задания: тема по словам, иначе — термин из словаря, иначе честное «не знаю» и путь к чертежу */
 function freeAsk(d,q){ const s=String(q).toLowerCase().replace(/ё/g,'е');
   const map=[[/ошиб/,'err'],[/оформ|лист|гост|рамк|линии|обводк/,'sheet'],[/защит|вопрос/,'def'],[/провер/,'check'],[/мысл|идея|суть/,'idea'],[/сдать|что нужно|задани/,'task'],[/алгоритм|порядок|как решать|с чего|шаг/,'algo'],[/теори/,'theory']];
   const hit=map.find(([r])=>r.test(s)); if(hit&&METHOD.topics(d).some(t=>t.k===hit[1])){ topic(d.id,hit[1]); return; }
+  if(mmSay(q,x=>freeAsk(d,x),topicBtns(d).slice(0,3))) return;
   try{ const a=BR()&&BR().answer?BR().answer(q):null; if(a&&a.d){ say(`<b>${esc(a.t)}</b><p>${a.d}</p>`,{btn:topicBtns(d).slice(0,4),sources:a.sources||[{label:'словарь сайта'}],form:'Спроси своими словами',onText:x=>freeAsk(d,x)}); return; } }catch(e){}
   const n=dzMyN(d), has=n&&DZR.has(d.id,n);
   say('Точно не знаю. Про конкретный шаг спроси меня у чертежа решения — там я покажу на чертеже.',{btn:(has?[{l:'Открыть решение · вар. '+n,href:HDZ(d.id,n),pri:true}]:[]).concat(topicBtns(d).slice(0,3)),form:'Спроси своими словами',onText:x=>freeAsk(d,x)});
@@ -111,6 +117,7 @@ function rkSay(p,k){ const L=rkTopics(p); if(!L.length) return false; const t=L.
 function rkAsk(p,q){ const s=String(q).toLowerCase().replace(/ё/g,'е');
   const map=[[/ошиб|ловушк|теря/,'traps'],[/как решать|алгоритм|порядок|шаг|как дела|с чего/,'alg'],[/суть|идея|зачем|почему/,'idea'],[/билет|звучит|формулир/,'asks'],[/провер|тест/,'chk'],[/план|когда|сколько дней|расписан/,'plan'],[/формул|тело|отверст|окно/,'formula'],[/лист|что чертить|изображен/,'sheet'],[/устро|что такое рк|из чего/,'about']];
   const L=rkTopics(p), hit=map.find(([r,k])=>r.test(s)&&L.some(t=>t.k===k)); if(hit){ rkSay(p,hit[1]); return; }
+  if(mmSay(q,x=>rkAsk(p,x),L.slice(0,3).map(y=>({l:y.l,act:()=>rkSay(p,y.k)})))) return;
   try{ const a=BR()&&BR().answer?BR().answer(q):null; if(a&&a.d){ say('<b>'+esc(a.t)+'</b><p>'+a.d+'</p>',{btn:L.slice(0,4).map(y=>({l:y.l,act:()=>rkSay(p,y.k)})),sources:a.sources||[{label:'словарь сайта'}],form:'Спроси своими словами',onText:x=>rkAsk(p,x)}); return; } }catch(e){}
   say('Точно не знаю. Выбери тему — расскажу по материалам '+rkSrc(p)+'.',{btn:L.map(y=>({l:y.l,act:()=>rkSay(p,y.k)})),form:'Спроси своими словами',onText:x=>rkAsk(p,x)}); track('miss',{rk:p.c+p.rk}); }
 
@@ -163,6 +170,7 @@ function pgAsk(L,src,q){ const s=String(q).toLowerCase().replace(/ё/g,'е'), w=
   let best=null, bs=0; L.forEach(t=>{ const hay=(t.l+' '+t.html.replace(/<[^>]+>/g,' ')).toLowerCase().replace(/ё/g,'е'); let sc=0; w.forEach(x=>{ const r=x.slice(0,Math.max(4,x.length-2)); if(hay.includes(r)) sc+=(t.l.toLowerCase().includes(r)?3:1); }); if(sc>bs){ bs=sc; best=t; } });
   const again=x=>pgAsk(L,src,x);
   if(best&&bs>=2){ kSay(L,src,best.k,again); return; }
+  if(mmSay(q,again,L.slice(0,3).map(y=>({l:y.l,act:()=>kSay(L,src,y.k,again)})))) return;
   try{ const a=BR()&&BR().answer?BR().answer(q):null; if(a&&a.d){ say('<b>'+esc(a.t)+'</b><p>'+a.d+'</p>',{btn:L.slice(0,4).map(y=>({l:y.l,act:()=>kSay(L,src,y.k,again)})),sources:a.sources||[{label:'словарь сайта'}],form:'Спроси своими словами',onText:again}); return; } }catch(e){}
   say('Точно не знаю. Спроси иначе или выбери тему.',{btn:L.slice(0,5).map(y=>({l:y.l,act:()=>kSay(L,src,y.k,again)})),form:'Спроси своими словами',onText:again}); track('miss',{src}); }
 function pgOpen(k){ const P=pageRule(), L=P?P.r.items(P.m):[], src=P?P.r.src:'сайт Начерт'; kSay(L,src,k,q=>pgAsk(L,src,q)); }

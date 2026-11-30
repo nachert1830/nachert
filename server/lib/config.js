@@ -29,6 +29,8 @@ function fromEnv(env){ env=env||process.env;
     /* Наставник — ИИ-агент на чертеже (docs/TUTOR.md): модели через ProxyAPI, без согласия — российская модель TUTOR_RU_MODEL */
     tutor:require('./tutor').fromEnv(env),
     luka:require('./luka').fromEnv(env),
+    /* Мармелад: старшая модель (Haiku) для вопросов, на которые браузер не знает ответа (docs/MARMALADE.md) */
+    mm:require('./mm').fromEnv(env),
     /* официальный вход Telegram работает только на сайте, указанном у @BotFather (/setdomain) */
     tgLogin:{url:'https://oauth.telegram.org/auth',origins:list(env.TG_LOGIN_ORIGINS||'https://nachert1830.ru,http://nachert1830.ru')}
   };

@@ -1,0 +1,378 @@
+/* ═══ Мармелад · построения (GEO) — точная геометрия по шагам для сцены «чертёж + 3D» (new/mm/stage.js) ═══
+   Любое типовое построение курса — по любым данным студента: «построй точку A(20;30;40)», «натуральная величина AB,
+   A(10;40;10) B(70;10;50)», «пересечение прямой DE с плоскостью ABC», «сечение конуса плоскостью под 40°».
+   Каждое построение — функция данных → {id, title, given, steps:[{t, why, add:[объекты], unfold?}], answer:{text, values}, facts}.
+   Числа ответа считаются точно (векторная алгебра), а шаги повторяют приём курса (посредники, линии уровня, треугольник…):
+   проверка tests/mm.js сверяет, что приём даёт то же, что прямой расчёт.
+
+   Система координат курса: x — вдоль оси проекций (влево от O), y — глубина (к нам), z — высота.
+   Эпюр: π₂ над осью — (u, v) = (−x, −z), π₁ под осью — (−x, y), π₃ справа — (y, −z). Единицы — мм.
+   Объекты шага:
+     {k:'pt',  n:'A', p:[x,y,z], pl:'12'}   точка; pl — какие проекции показать ('' — только в пространстве, '1', '2', '3')
+     {k:'seg', a, b, c, v:'12', dash, sp}    отрезок; v — на какие плоскости проецировать; sp:false — не рисовать в пространстве
+     {k:'crv', p:[…], closed, v, vis1, vis2} ломаная/кривая; vis1/vis2 — видимость по точкам (false — штрих)
+     {k:'pln', p:[…]}                         полупрозрачная плоскость-посредник (только 3D)
+     {k:'wire', l:[[…],[…]]}                  каркас поверхности (только 3D)
+     {k:'ep', t:'seg'|'pt'|'arc'|'txt', …}    построение только на эпюре (u,v): треугольник, новая ось, дуга вращения
+   Цвет c: 'main' (данное), 'aux' (вспомогательное), 'res' (результат шага), 'thin'.
+   UMD: браузер — window.GEO, Node — require('new/mm/geo.js'). */
+(function(root,factory){ if(typeof module==='object'&&module.exports) module.exports=factory(); else root.GEO=factory(); })(typeof self!=='undefined'?self:this,function(){
+'use strict';
+var EPS=1e-7;
+var sub=function(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}, add=function(a,b){return [a[0]+b[0],a[1]+b[1],a[2]+b[2]];},
+  mul=function(a,k){return [a[0]*k,a[1]*k,a[2]*k];}, dot=function(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];},
+  crs=function(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}, len=function(a){return Math.sqrt(dot(a,a));},
+  lerp=function(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];};
+var DEG=180/Math.PI;
+/* число по-русски: 1 знак, запятая, длинный минус */
+function f(x,d){ if(!isFinite(x)) return '—'; var r=Math.round(x*Math.pow(10,d==null?1:d))/Math.pow(10,d==null?1:d); if(Math.abs(r)<1e-9) r=0;
+  return String(r).replace('.',',').replace('-','−'); }
+function P(n,p){ return n+'('+f(p[0])+'; '+f(p[1])+'; '+f(p[2])+')'; }
+/* эпюр */
+var e1=function(p){return [-p[0],p[1]];}, e2=function(p){return [-p[0],-p[2]];}, e3=function(p){return [p[1],-p[2]];};
+/* 2D: пересечение прямых p1+t·d1 и p2+s·d2 */
+function x2(p1,d1,p2,d2){ var den=d1[0]*d2[1]-d1[1]*d2[0]; if(Math.abs(den)<EPS) return null; var t=((p2[0]-p1[0])*d2[1]-(p2[1]-p1[1])*d2[0])/den, s=((p2[0]-p1[0])*d1[1]-(p2[1]-p1[1])*d1[0])/den; return {t:t,s:s}; }
+function inTri2(p,a,b,c){ var s=function(p1,p2,p3){return (p1[0]-p3[0])*(p2[1]-p3[1])-(p2[0]-p3[0])*(p1[1]-p3[1]);};
+  var d1=s(p,a,b), d2=s(p,b,c), d3=s(p,c,a), neg=d1<-EPS||d2<-EPS||d3<-EPS, pos=d1>EPS||d2>EPS||d3>EPS; return !(neg&&pos); }
+
+/* ── положение прямой и плоскости ── */
+function lineKind(A,B){ var d=sub(B,A), z=d.map(function(v){return Math.abs(v)<1e-6;});
+  if(z[0]&&z[1]&&z[2]) return {code:'none',name:'точки совпадают'};
+  if(z[0]&&z[1]) return {code:'hp',name:'горизонтально-проецирующая (⟂ π₁)',nv:2,deg:1};
+  if(z[0]&&z[2]) return {code:'fp',name:'фронтально-проецирующая (⟂ π₂)',nv:1,deg:2};
+  if(z[1]&&z[2]) return {code:'pp',name:'профильно-проецирующая (⟂ π₃, ∥ оси x)',nv:12};
+  if(z[2]) return {code:'h',name:'горизонталь (∥ π₁)',nv:1};
+  if(z[1]) return {code:'f',name:'фронталь (∥ π₂)',nv:2};
+  if(z[0]) return {code:'p',name:'профильная прямая (∥ π₃)',nv:3};
+  return {code:'g',name:'прямая общего положения'}; }
+function planeKind(A,B,C){ var n=crs(sub(B,A),sub(C,A)), L=len(n); if(L<1e-6) return {code:'none',name:'точки на одной прямой — плоскость не задана',n:n};
+  var z=n.map(function(v){return Math.abs(v)/L<1e-6;});
+  if(z[0]&&z[1]) return {code:'H',name:'горизонтальная плоскость уровня (∥ π₁)',n:n};
+  if(z[0]&&z[2]) return {code:'F',name:'фронтальная плоскость уровня (∥ π₂)',n:n};
+  if(z[1]&&z[2]) return {code:'P',name:'профильная плоскость уровня (∥ π₃)',n:n};
+  if(z[2]) return {code:'hp',name:'горизонтально-проецирующая (⟂ π₁)',n:n};
+  if(z[1]) return {code:'fp',name:'фронтально-проецирующая (⟂ π₂)',n:n};
+  if(z[0]) return {code:'pp',name:'профильно-проецирующая (⟂ π₃)',n:n};
+  return {code:'g',name:'плоскость общего положения',n:n}; }
+/* линия уровня плоскости треугольника: i=2 — горизонталь (z = const), i=1 — фронталь (y = const). Через вершину и точку противоположной стороны */
+function levelLine(T,i,names){ var best=null;
+  for(var a=0;a<3;a++){ var b=(a+1)%3, c=(a+2)%3, dz=T[c][i]-T[b][i]; if(Math.abs(dz)<1e-9) continue;
+    var t=(T[a][i]-T[b][i])/dz, M=lerp(T[b],T[c],t), sc=(t>=-1e-9&&t<=1+1e-9)?0:Math.min(Math.abs(t),Math.abs(t-1));
+    if(!best||sc<best.sc) best={sc:sc,V:T[a],M:M,vn:names[a],side:names[b]+names[c],t:t}; }
+  return best; }
+function linePlane(D,E,A,n){ var den=dot(n,sub(E,D)); if(Math.abs(den)<1e-9) return null; var t=dot(n,sub(A,D))/den; return {t:t,K:lerp(D,E,t)}; }
+var quarter=function(p){ var y=p[1], z=p[2]; if(Math.abs(y)<1e-9&&Math.abs(z)<1e-9) return 'на оси x'; if(Math.abs(y)<1e-9) return z>0?'на π₂ (верхняя пола)':'на π₂ (нижняя пола)';
+  if(Math.abs(z)<1e-9) return y>0?'на π₁ (передняя пола)':'на π₁ (задняя пола)'; return y>0?(z>0?'I четверть':'IV четверть'):(z>0?'II четверть':'III четверть'); };
+
+/* ═══ построения ═══ */
+var B={};
+/* 1. Точка: проекции, линия связи, координаты, третья проекция */
+B.point=function(o){ var A=o.A||[40,25,35];
+  var q=quarter(A);
+  return {id:'point',title:'Проекции точки',given:P('A',A),
+    steps:[
+      {t:'Точка A в пространстве. Её положение задают три координаты.',why:'x — расстояние до профильной плоскости π₃, y — до фронтальной π₂, z — до горизонтальной π₁.',add:[{k:'pt',n:'A',p:A,pl:''}]},
+      {t:'Опускаем перпендикуляр из A на π₁ — получаем горизонтальную проекцию A′.',why:'Проецирующий луч ⟂ π₁, длина AA′ равна высоте z = '+f(A[2])+' мм.',add:[{k:'pt',n:'A',p:A,pl:'1'}]},
+      {t:'Перпендикуляр на π₂ — фронтальная проекция A″.',why:'AA″ равна глубине y = '+f(A[1])+' мм.',add:[{k:'pt',n:'A',p:A,pl:'2'}]},
+      {t:'Поворачиваем π₁ вокруг оси x вниз до совмещения с π₂ — получаем эпюр. A′ и A″ легли на одну линию связи ⟂ оси x.',why:'При повороте A′ движется в плоскости, перпендикулярной оси, — поэтому линия связи перпендикулярна оси.',add:[],unfold:1},
+      {t:'Третья проекция A‴ на π₃: высоту берём с A″, глубину — с A′ через линию под 45°.',why:'Две проекции уже задают точку — третья строится по ним и новой информации не несёт.',add:[{k:'pt',n:'A',p:A,pl:'3'}],unfold:1}],
+    answer:{text:'A′ на расстоянии '+f(A[1])+' мм под осью (глубина y), A″ — '+f(A[2])+' мм над осью (высота z), обе на линии связи x = '+f(A[0])+' мм. Положение: '+q+'.',values:{x:A[0],y:A[1],z:A[2],quarter:q}},
+    facts:{points:['A'],numbers:A.slice()}}; };
+
+/* 2. Отрезок: положение, проекции, натуральная величина и углы с π₁ и π₂ (прямоугольный треугольник) */
+B.segment=function(o){ var A=o.A||[70,10,15], Bp=o.B||[15,40,55], K=lineKind(A,Bp), d=sub(Bp,A), NV=len(d);
+  var a1=Math.hypot(d[0],d[1]), a2=Math.hypot(d[0],d[2]), alpha=Math.atan2(Math.abs(d[2]),a1)*DEG, beta=Math.atan2(Math.abs(d[1]),a2)*DEG;
+  var steps=[{t:'Даны точки A и B. Строим их проекции на π₁ и π₂.',why:'Каждая точка — две проекции на одной линии связи.',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp}]},
+    {t:'Соединяем одноимённые проекции: A′B′ и A″B″.',why:'Проекция прямой — прямая (свойство ортогонального проецирования), достаточно двух точек.',add:[{k:'seg',a:A,b:Bp,c:'main'}]},
+    {t:'Положение: '+K.name+'.',why:K.code==='g'?'Ни одна проекция не параллельна оси x — прямая наклонена ко всем плоскостям, обе проекции короче отрезка.':
+      K.code==='h'?'Фронтальная проекция ∥ оси x (z одинаковы) — на π₁ отрезок виден в натуральную величину.':
+      K.code==='f'?'Горизонтальная проекция ∥ оси x (y одинаковы) — на π₂ отрезок в натуральную величину.':
+      K.code==='hp'||K.code==='fp'?'Одна проекция — точка (вырожденная), другая ⟂ оси и равна отрезку.':'Обе проекции ⟂ оси x — натуральная величина на π₃.',add:[]}];
+  var tri=[];
+  if(K.code==='g'||K.code==='p'){ var a=e1(A), b=e1(Bp), u=[b[0]-a[0],b[1]-a[1]], L=Math.hypot(u[0],u[1]), n=[-u[1]/L,u[0]/L], dz=Math.abs(d[2]), B0=[b[0]+n[0]*dz,b[1]+n[1]*dz];
+    tri=[{k:'ep',t:'seg',a:b,b:B0,c:'aux',lab:'Δz'},{k:'ep',t:'seg',a:a,b:B0,c:'res',lab:'н. в.'},{k:'ep',t:'pt',p:B0,n:'B₀',c:'res'}];
+    steps.push({t:'Натуральная величина — способом прямоугольного треугольника: на A′B′ как на катете откладываем второй катет Δz = '+f(dz)+' мм (разность высот концов, берём с π₂).',
+      why:'Отрезок, его проекция и разность высот концов образуют прямоугольный треугольник в пространстве — его можно построить прямо на чертеже.',add:tri.slice(0,1).concat([tri[2]])});
+    steps.push({t:'Гипотенуза A′B₀ = '+f(NV)+' мм — натуральная величина AB; угол при A′ — угол α = '+f(alpha)+'° наклона AB к π₁.',why:'Угол между прямой и плоскостью — угол между прямой и её проекцией на эту плоскость.',add:[tri[1]]});
+    var a2e=e2(A), b2e=e2(Bp), u2=[b2e[0]-a2e[0],b2e[1]-a2e[1]], L2=Math.hypot(u2[0],u2[1]), n2=[u2[1]/L2,-u2[0]/L2], dy=Math.abs(d[1]), B00=[b2e[0]+n2[0]*dy,b2e[1]+n2[1]*dy];
+    steps.push({t:'То же на π₂: катет A″B″ и катет Δy = '+f(dy)+' мм — гипотенуза снова '+f(NV)+' мм, угол при A″ — β = '+f(beta)+'° (наклон к π₂).',why:'Натуральная величина одна — два треугольника дают одну гипотенузу: так проверяют себя.',
+      add:[{k:'ep',t:'seg',a:b2e,b:B00,c:'aux',lab:'Δy'},{k:'ep',t:'seg',a:a2e,b:B00,c:'res'},{k:'ep',t:'pt',p:B00,n:'B₀₀',c:'res'}]});
+  } else if(K.code!=='none'){ steps.push({t:'Натуральная величина видна сразу: '+(K.nv===1?'A′B′':K.nv===2?'A″B″':K.nv===3?'на π₃':'A′B′ и A″B″')+' = '+f(NV)+' мм.',why:'Отрезок, параллельный плоскости проекций, проецируется на неё без искажения.',add:[{k:'seg',a:A,b:Bp,c:'res'}]}); }
+  return {id:'segment',title:'Отрезок: положение и натуральная величина',given:P('A',A)+', '+P('B',Bp),steps:steps,
+    answer:{text:'AB — '+K.name+'. Натуральная величина '+f(NV)+' мм, угол с π₁ α = '+f(alpha)+'°, с π₂ β = '+f(beta)+'°.',values:{nv:NV,alpha:alpha,beta:beta,kind:K.code}},
+    facts:{points:['A','B','B₀','B₀₀'],numbers:A.concat(Bp,[NV,alpha,beta,Math.abs(d[0]),Math.abs(d[1]),Math.abs(d[2])])}}; };
+
+/* 3. Следы прямой: H (на π₁, z = 0) и F (на π₂, y = 0) */
+B.traces=function(o){ var A=o.A||[75,15,40], Bp=o.B||[25,40,15], d=sub(Bp,A), steps=[{t:'Проекции прямой AB.',why:'Следы — точки, где прямая пробивает плоскости проекций.',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'seg',a:A,b:Bp,c:'main'}]}], vals={}, num=A.concat(Bp);
+  if(Math.abs(d[2])>1e-9){ var H=lerp(A,Bp,-A[2]/d[2]); vals.H=H; num=num.concat(H);
+    steps.push({t:'Горизонтальный след H: продолжаем A″B″ до оси x — это H″ (у следа на π₁ высота 0).',why:'H лежит на π₁, значит z = 0 — его фронтальная проекция на оси.',add:[{k:'seg',a:A,b:H,c:'aux',dash:1},{k:'pt',n:'H',p:H,pl:'2',c:'res'}]});
+    steps.push({t:'Из H″ — линия связи до продолжения A′B′: это H′, сам след. H'+P('',H).slice(0)+'.',why:'Точка лежит на прямой — её проекции на проекциях прямой.',add:[{k:'pt',n:'H',p:H,pl:'1',c:'res'}]}); }
+  else steps.push({t:'AB ∥ π₁ (горизонталь) — горизонтального следа нет.',why:'Прямая, параллельная плоскости, её не пересекает.',add:[]});
+  if(Math.abs(d[1])>1e-9){ var F=lerp(A,Bp,-A[1]/d[1]); vals.F=F; num=num.concat(F);
+    steps.push({t:'Фронтальный след F: продолжаем A′B′ до оси x — это F′ (глубина 0), по линии связи на A″B″ — F″.',why:'F лежит на π₂, его y = 0.',add:[{k:'seg',a:A,b:F,c:'aux',dash:1},{k:'pt',n:'F',p:F,c:'res'}]}); }
+  else steps.push({t:'AB ∥ π₂ (фронталь) — фронтального следа нет.',why:'Прямая параллельна плоскости.',add:[]});
+  var txt=(vals.H?'H'+P('',vals.H)+' ':'H нет ')+(vals.F?'F'+P('',vals.F):'F нет');
+  return {id:'traces',title:'Следы прямой',given:P('A',A)+', '+P('B',Bp),steps:steps,answer:{text:'Следы: '+txt.replace(/H\(/,'H(').replace(/\(\s*;/,'(')+'.',values:vals},facts:{points:['A','B','H','F'],numbers:num}}; };
+
+/* 4. Плоскость треугольника: положение, горизонталь и фронталь, угол с π₁ */
+B.plane=function(o){ var A=o.A||[80,10,20], Bp=o.B||[50,45,60], C=o.C||[15,20,10], T=[A,Bp,C], N=['A','B','C'], K=planeKind(A,Bp,C);
+  var steps=[{t:'Плоскость задана треугольником ABC — строим проекции вершин и сторон.',why:'Три точки не на одной прямой задают плоскость.',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'pt',n:'C',p:C},{k:'crv',p:[A,Bp,C],closed:1,c:'main'}]}];
+  if(K.code==='none') return {id:'plane',title:'Плоскость',given:'',steps:steps,answer:{text:K.name,values:{}},facts:{points:N,numbers:[]}};
+  steps.push({t:'Положение: '+K.name+'.',why:K.code==='g'?'Ни одна проекция треугольника не вырождается в прямую.':'Одна проекция плоскости — прямая (вырожденная): на ней лежат проекции всех её точек.',add:[]});
+  var vals={kind:K.code}, num=A.concat(Bp,C), h=levelLine(T,2,N), fr=levelLine(T,1,N);
+  if(h&&K.code!=='H'){ steps.push({t:'Горизонталь h через '+h.vn+': на π₂ проводим h″ ∥ оси x до стороны '+h.side+' (точка 1″), по линии связи — 1′; h′ = '+h.vn+'′1′.',why:'Горизонталь ∥ π₁: её фронтальная проекция параллельна оси, а горизонтальная показывает направление плоскости.',
+      add:[{k:'pt',n:'1',p:h.M,c:'aux'},{k:'seg',a:h.V,b:h.M,c:'res',lab:'h'}]}); num=num.concat(h.M); }
+  if(fr&&K.code!=='F'){ steps.push({t:'Фронталь f через '+fr.vn+': f′ ∥ оси x до стороны '+fr.side+' (точка 2′), 2″ по линии связи; f″ = '+fr.vn+'″2″.',why:'Фронталь ∥ π₂: на π₁ она параллельна оси, на π₂ — в натуральную величину.',
+      add:[{k:'pt',n:'2',p:fr.M,c:'aux'},{k:'seg',a:fr.V,b:fr.M,c:'aux',lab:'f'}]}); num=num.concat(fr.M); }
+  var n=K.n, ang=Math.acos(Math.min(1,Math.abs(n[2])/len(n)))*DEG, ang2=Math.acos(Math.min(1,Math.abs(n[1])/len(n)))*DEG; vals.alpha=ang; vals.beta=ang2; num.push(ang,ang2);
+  steps.push({t:'Угол плоскости с π₁ — '+f(ang)+'°, с π₂ — '+f(ang2)+'°.',why:'Наклон к π₁ измеряют линией наибольшего ската (⟂ горизонтали), её угол находят прямоугольным треугольником.',add:[]});
+  return {id:'plane',title:'Плоскость треугольника',given:P('A',A)+', '+P('B',Bp)+', '+P('C',C),steps:steps,answer:{text:'ABC — '+K.name+'. Угол с π₁ '+f(ang)+'°, с π₂ '+f(ang2)+'°.',values:vals},facts:{points:N.concat(['1','2']),numbers:num}}; };
+
+/* 5. Точка в плоскости: по K′ найти K″ (через прямую плоскости) — или проверить, лежит ли K(x;y;z) в плоскости */
+B.pointInPlane=function(o){ var A=o.A||[80,10,20], Bp=o.B||[50,45,60], C=o.C||[15,20,10], Kg=o.K||[45,22,null], T=[A,Bp,C], K=planeKind(A,Bp,C), n=K.n;
+  var base=[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'pt',n:'C',p:C},{k:'crv',p:T,closed:1,c:'main'}];
+  if(K.code==='none'||Math.abs(n[2])<1e-9) return {id:'pointInPlane',title:'Точка в плоскости',given:'',steps:[{t:'Плоскость проецирующая или не задана: точка принадлежит ей, если её проекция лежит на вырожденной проекции плоскости.',why:'Вырожденная проекция собирает проекции всех точек плоскости.',add:base}],answer:{text:K.name,values:{}},facts:{points:['A','B','C','K'],numbers:[]}};
+  var zOn=A[2]-(n[0]*(Kg[0]-A[0])+n[1]*(Kg[1]-A[1]))/n[2], Kp=[Kg[0],Kg[1],zOn];
+  /* приём курса: прямая A–K в плоскости до стороны BC: на π₁ A′K′ ∩ B′C′ = 1′ */
+  var a=e1(A), k=e1(Kp), b=e1(Bp), c=e1(C), r=x2(a,[k[0]-a[0],k[1]-a[1]],b,[c[0]-b[0],c[1]-b[1]]), steps=[{t:'Плоскость ABC и горизонтальная проекция K′ точки.',why:'Точка лежит в плоскости, если лежит на прямой этой плоскости.',add:base.concat([{k:'pt',n:'K',p:Kp,pl:'1',c:'res'}])}];
+  if(r&&Math.abs(r.t)>1e-9){ var M=lerp(Bp,C,r.s);
+    steps.push({t:'Через A′ и K′ проводим прямую до B′C′ — точка 1′. По линии связи 1″ на B″C″.',why:'Прямая A1 лежит в плоскости: две её точки (A и 1) принадлежат плоскости.',add:[{k:'pt',n:'1',p:M,c:'aux'},{k:'seg',a:A,b:M,c:'aux'}]});
+    steps.push({t:'Проводим A″1″ и из K′ — линию связи до неё: это K″. Высота точки z = '+f(zOn)+' мм.',why:'K лежит на A1 — значит, её фронтальная проекция на A″1″.',add:[{k:'pt',n:'K',p:Kp,c:'res'}]}); }
+  else steps.push({t:'K′ совпадает с A′ — K = A.',why:'',add:[{k:'pt',n:'K',p:Kp,c:'res'}]});
+  var vals={z:zOn}, txt='K″ на высоте '+f(zOn)+' мм: K'+P('',Kp)+'.';
+  if(Kg[2]!=null){ var dz=Kg[2]-zOn; vals.belongs=Math.abs(dz)<0.05; vals.dz=dz;
+    txt=vals.belongs?'K'+P('',Kg)+' лежит в плоскости ABC.':'K'+P('',Kg)+' не лежит в плоскости: точка плоскости с той же K′ на высоте '+f(zOn)+' мм, K '+(dz>0?'выше':'ниже')+' на '+f(Math.abs(dz))+' мм.';
+    if(!vals.belongs) steps.push({t:'Данная K″ не совпала с построенной — точка не в плоскости ('+(dz>0?'над ней':'под ней')+').',why:'Проверка принадлежности: строим точку плоскости с той же горизонтальной проекцией и сравниваем высоты.',add:[{k:'pt',n:'K₀',p:Kg,c:'aux'}]}); }
+  return {id:'pointInPlane',title:'Точка в плоскости',given:P('A',A)+', '+P('B',Bp)+', '+P('C',C)+'; K′('+f(Kg[0])+'; '+f(Kg[1])+')',steps:steps,answer:{text:txt,values:vals},facts:{points:['A','B','C','K','1','K₀'],numbers:A.concat(Bp,C,Kp,[Math.abs(vals.dz||0)],Kg[2]!=null?[Kg[2]]:[])}}; };
+
+/* видимость прямой DE относительно треугольника: на π₂ видна точка ближе к нам (больше y), на π₁ — выше (больше z) */
+function visAgainst(D,E,T,n,N){ N=N||120; var pts=[], v1=[], v2=[];
+  for(var i=0;i<=N;i++){ var p=lerp(D,E,i/N); pts.push(p);
+    var in1=inTri2(e1(p),e1(T[0]),e1(T[1]),e1(T[2])), in2=inTri2(e2(p),e2(T[0]),e2(T[1]),e2(T[2]));
+    var zp=Math.abs(n[2])>1e-9?T[0][2]-(n[0]*(p[0]-T[0][0])+n[1]*(p[1]-T[0][1]))/n[2]:-Infinity, yp=Math.abs(n[1])>1e-9?T[0][1]-(n[0]*(p[0]-T[0][0])+n[2]*(p[2]-T[0][2]))/n[1]:-Infinity;
+    v1.push(!in1||p[2]>=zp-1e-6); v2.push(!in2||p[1]>=yp-1e-6); }
+  return {p:pts,vis1:v1,vis2:v2}; }
+/* 6. Пересечение прямой с плоскостью: посредник — горизонтально-проецирующая плоскость через прямую; видимость — конкурирующими точками */
+B.linePlane=function(o){ var A=o.A||[85,10,15], Bp=o.B||[50,50,65], C=o.C||[10,20,20], D=o.D||[75,45,55], E=o.E||[20,5,5], T=[A,Bp,C], K=planeKind(A,Bp,C), n=K.n;
+  var base=[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'pt',n:'C',p:C},{k:'crv',p:T,closed:1,c:'main'},{k:'pt',n:'D',p:D},{k:'pt',n:'E',p:E},{k:'seg',a:D,b:E,c:'main',sp:false}];
+  var X=linePlane(D,E,A,n); if(K.code==='none'||!X) return {id:'linePlane',title:'Пересечение прямой с плоскостью',given:'',steps:[{t:X?K.name:'DE ∥ плоскости ABC — общей точки нет.',why:'Прямая параллельна плоскости, если параллельна какой-нибудь прямой этой плоскости.',add:base}],answer:{text:X?K.name:'DE параллельна плоскости ABC (или лежит в ней).',values:{}},facts:{points:['A','B','C','D','E'],numbers:[]}};
+  /* посредник Σ ⊃ DE, Σ ⟂ π₁: Σ′ = D′E′, пересекаем стороны треугольника на π₁ */
+  var d1=e1(D), dd=[e1(E)[0]-d1[0],e1(E)[1]-d1[1]], cut=[];
+  for(var i=0;i<3;i++){ var P1=T[i], P2=T[(i+1)%3], r=x2(d1,dd,e1(P1),[e1(P2)[0]-e1(P1)[0],e1(P2)[1]-e1(P1)[1]]); if(r&&r.s>=-1e-9&&r.s<=1+1e-9) cut.push(lerp(P1,P2,r.s)); }
+  if(cut.length<2){ for(var j=0;j<3&&cut.length<2;j++){ var Q1=T[j], Q2=T[(j+1)%3], r2=x2(d1,dd,e1(Q1),[e1(Q2)[0]-e1(Q1)[0],e1(Q2)[1]-e1(Q1)[1]]); if(r2) cut.push(lerp(Q1,Q2,r2.s)); } }
+  var S1=cut[0], S2=cut[1], Kx=X.K, ext=function(p,q){var u=sub(q,p);return [sub(p,mul(u,0.15)),add(q,mul(u,0.15))];}, sp=ext(D,E);
+  var sig=[[sp[0][0],sp[0][1],-5],[sp[1][0],sp[1][1],-5],[sp[1][0],sp[1][1],Math.max(A[2],Bp[2],C[2],D[2],E[2])+10],[sp[0][0],sp[0][1],Math.max(A[2],Bp[2],C[2],D[2],E[2])+10]];
+  var V=visAgainst(D,E,T,n);
+  var steps=[{t:'Даны плоскость ABC и прямая DE.',why:'Ищем точку K, общую для прямой и плоскости.',add:base},
+    {t:'Через DE проводим посредник Σ ⟂ π₁: его горизонтальный след совпадает с D′E′.',why:'Проецирующая плоскость удобна: на π₁ она вырождается в прямую, и линия её пересечения с ABC видна сразу.',add:[{k:'pln',p:sig}]},
+    {t:'Σ пересекает стороны треугольника в точках 1 и 2: 1′, 2′ — на D′E′, 1″, 2″ — по линиям связи.',why:'Обе точки лежат и в Σ, и в ABC, значит 12 — линия пересечения Σ и ABC.',add:[{k:'pt',n:'1',p:S1,c:'aux'},{k:'pt',n:'2',p:S2,c:'aux'},{k:'seg',a:S1,b:S2,c:'aux'}]},
+    {t:'1″2″ пересекает D″E″ в точке K″; K′ — по линии связи на D′E′. K'+P('',Kx)+'.',why:'K лежит и на DE, и на прямой 12 плоскости ABC — это и есть точка встречи.',add:[{k:'pt',n:'K',p:Kx,c:'res'}]},
+    {t:'Видимость — по конкурирующим точкам: на π₂ видно то, что ближе к нам, на π₁ — что выше. Невидимую часть DE — штрихом.',why:'Точка K делит прямую на части по разные стороны плоскости — видимость меняется только в K.',add:[{k:'crv',p:V.p,vis1:V.vis1,vis2:V.vis2,c:'res'}]}];
+  return {id:'linePlane',title:'Пересечение прямой с плоскостью',given:P('A',A)+', '+P('B',Bp)+', '+P('C',C)+'; '+P('D',D)+', '+P('E',E),steps:steps,
+    answer:{text:'Прямая DE пересекает плоскость ABC в точке K'+P('',Kx)+'. '+(X.t>=0&&X.t<=1?'K лежит между D и E.':'K на продолжении DE.')+(inTri2(e1(Kx),e1(A),e1(Bp),e1(C))?' K внутри треугольника.':' K вне треугольника — на продолжении плоскости.'),values:{K:Kx,t:X.t}},
+    facts:{points:['A','B','C','D','E','K','1','2'],numbers:A.concat(Bp,C,D,E,Kx)}}; };
+
+/* 7. Перпендикуляр к плоскости и расстояние от точки до плоскости */
+B.perpendicular=function(o){ var A=o.A||[85,10,15], Bp=o.B||[50,50,65], C=o.C||[10,20,20], D=o.D||[30,70,15], T=[A,Bp,C], N=['A','B','C'], K=planeKind(A,Bp,C), n=K.n;
+  if(K.code==='none') return {id:'perpendicular',title:'Перпендикуляр к плоскости',given:'',steps:[],answer:{text:K.name,values:{}},facts:{points:[],numbers:[]}};
+  var t=dot(n,sub(A,D))/dot(n,n), Kf=add(D,mul(n,t)), dist=Math.abs(t)*len(n), h=levelLine(T,2,N), fr=levelLine(T,1,N), far=add(D,mul(n,t*1.25));
+  var steps=[{t:'Плоскость ABC и точка D.',why:'Расстояние от точки до плоскости — длина перпендикуляра.',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'pt',n:'C',p:C},{k:'crv',p:T,closed:1,c:'main'},{k:'pt',n:'D',p:D}]},
+    {t:'Строим в плоскости горизонталь h и фронталь f.',why:'Теорема о проекциях прямого угла: перпендикуляр к плоскости на π₁ ⟂ h′, на π₂ ⟂ f″.',add:(h?[{k:'seg',a:h.V,b:h.M,c:'aux',lab:'h'}]:[]).concat(fr?[{k:'seg',a:fr.V,b:fr.M,c:'aux',lab:'f'}]:[])},
+    {t:'Из D′ проводим прямую ⟂ h′, из D″ — прямую ⟂ f″: это проекции перпендикуляра.',why:'Прямой угол проецируется без искажения, если одна его сторона параллельна плоскости проекций (h ∥ π₁, f ∥ π₂).',add:[{k:'seg',a:D,b:far,c:'aux'}]},
+    {t:'Основание K — пересечение перпендикуляра с плоскостью (посредником, как в задаче «прямая ∩ плоскость»). K'+P('',Kf)+'.',why:'Проекции K на проекциях перпендикуляра ещё не дают точку плоскости — её находят посредником.',add:[{k:'pt',n:'K',p:Kf,c:'res'},{k:'seg',a:D,b:Kf,c:'res'}]},
+    {t:'Натуральная величина DK — способом прямоугольного треугольника: расстояние '+f(dist)+' мм.',why:'Перпендикуляр общего положения проецируется с искажением.',add:[]}];
+  return {id:'perpendicular',title:'Расстояние от точки до плоскости',given:P('A',A)+', '+P('B',Bp)+', '+P('C',C)+'; '+P('D',D),steps:steps,answer:{text:'Основание перпендикуляра K'+P('',Kf)+', расстояние от D до плоскости ABC — '+f(dist)+' мм.',values:{K:Kf,dist:dist}},
+    facts:{points:['A','B','C','D','K'],numbers:A.concat(Bp,C,D,Kf,[dist])}}; };
+
+/* 8. Взаимное положение двух прямых */
+B.twoLines=function(o){ var A=o.A||[80,10,20], Bp=o.B||[20,45,55], C=o.C||[75,40,60], D=o.D||[25,10,15], d1=sub(Bp,A), d2=sub(D,C), cr=crs(d1,d2), tri=dot(sub(C,A),cr), kind, txt, add_=[];
+  if(len(cr)<1e-6*len(d1)*len(d2)) { kind=len(crs(sub(C,A),d1))<1e-6*len(d1)*len(sub(C,A))?'same':'par'; txt=kind==='par'?'параллельны: одноимённые проекции параллельны.':'совпадают.'; }
+  else if(Math.abs(tri)<1e-6*len(cr)*Math.max(1,len(sub(C,A)))){ kind='cross'; var s=dot(crs(sub(C,A),d2),cr)/dot(cr,cr), X=add(A,mul(d1,s)); add_.push({k:'pt',n:'K',p:X,c:'res'}); txt='пересекаются в точке K'+P('',X)+': точки пересечения проекций K′ и K″ на одной линии связи.'; }
+  else { kind='skew'; var r=x2(e2(A),[e2(Bp)[0]-e2(A)[0],e2(Bp)[1]-e2(A)[1]],e2(C),[e2(D)[0]-e2(C)[0],e2(D)[1]-e2(C)[1]]);
+    if(r){ var P1=lerp(A,Bp,r.t), P2=lerp(C,D,r.s); add_.push({k:'pt',n:'1',p:P1,c:'aux'},{k:'pt',n:'2',p:P2,c:'aux'});
+      txt='скрещиваются: точки пересечения проекций не на одной линии связи. На π₂ конкурируют точка 1 на AB (y = '+f(P1[1])+') и 2 на CD (y = '+f(P2[1])+') — видна '+(P1[1]>P2[1]?'1, AB перед CD':'2, CD перед AB')+'.'; }
+    else txt='скрещиваются.'; }
+  return {id:'twoLines',title:'Взаимное положение прямых',given:P('A',A)+', '+P('B',Bp)+'; '+P('C',C)+', '+P('D',D),
+    steps:[{t:'Строим проекции прямых AB и CD.',why:'Положение прямых читают по их проекциям.',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'pt',n:'C',p:C},{k:'pt',n:'D',p:D},{k:'seg',a:A,b:Bp,c:'main'},{k:'seg',a:C,b:D,c:'main'}]},
+      {t:'Смотрим на точки пересечения проекций: на одной линии связи — пересекаются; одноимённые проекции параллельны — параллельны; иначе — скрещиваются.',why:'Общая точка двух прямых имеет одни проекции на обеих — значит, лежит на одной линии связи.',add:add_},
+      {t:'Прямые '+txt,why:kind==='skew'?'У скрещивающихся прямых «пересечения» проекций — это конкурирующие точки: по ним определяют видимость.':'',add:[]}],
+    answer:{text:'AB и CD '+txt,values:{kind:kind}},facts:{points:['A','B','C','D','K','1','2'],numbers:A.concat(Bp,C,D)}}; };
+
+/* 9. Линия пересечения двух плоскостей (две точки — по задаче «прямая ∩ плоскость») */
+B.twoPlanes=function(o){ var A=o.A||[90,15,10], Bp=o.B||[45,55,70], C=o.C||[10,10,25], D=o.D||[80,50,55], E=o.E||[60,5,5], F=o.F||[15,40,60], n=planeKind(A,Bp,C).n, m=planeKind(D,E,F).n;
+  if(len(crs(n,m))<1e-6*len(n)*len(m)) return {id:'twoPlanes',title:'Пересечение плоскостей',given:'',steps:[],answer:{text:'Плоскости параллельны — общей линии нет.',values:{}},facts:{points:[],numbers:[]}};
+  /* стороны обоих треугольников с другой плоскостью; сначала — те, что пересекают её в пределах стороны */
+  var ed=[['D','E',D,E,A,n,'ABC'],['D','F',D,F,A,n,'ABC'],['E','F',E,F,A,n,'ABC'],['A','B',A,Bp,D,m,'DEF'],['A','C',A,C,D,m,'DEF'],['B','C',Bp,C,D,m,'DEF']], cand=[];
+  ed.forEach(function(x){ var r=linePlane(x[2],x[3],x[4],x[5]); if(r) cand.push({K:r.K,e:x[0]+x[1],pl:x[6],sc:r.t>=0&&r.t<=1?0:Math.min(Math.abs(r.t),Math.abs(r.t-1))}); });
+  cand.sort(function(a,b){return a.sc-b.sc;}); var c1=cand[0], c2=cand.filter(function(c){return len(sub(c.K,c1.K))>1;})[0]||cand[1];
+  var K1=c1.K, K2=c2.K, used=[c1.e+' с плоскостью '+c1.pl,c2.e+' с плоскостью '+c2.pl];
+  return {id:'twoPlanes',title:'Линия пересечения плоскостей',given:'ABC и DEF',steps:[
+    {t:'Даны плоскости ABC и DEF.',why:'Линия пересечения — прямая: достаточно двух общих точек.',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'pt',n:'C',p:C},{k:'crv',p:[A,Bp,C],closed:1,c:'main'},{k:'pt',n:'D',p:D},{k:'pt',n:'E',p:E},{k:'pt',n:'F',p:F},{k:'crv',p:[D,E,F],closed:1,c:'thin'}]},
+    {t:'Точка K₁ — пересечение прямой '+used[0]+' (посредник через эту прямую). K₁'+P('',K1)+'.',why:'Сторона одной плоскости — прямая; её встреча с другой плоскостью — общая точка обеих.',add:[{k:'pt',n:'K₁',p:K1,c:'res'}]},
+    {t:'Точка K₂ — так же: прямая '+used[1]+'. K₂'+P('',K2)+'.',why:'Вторая общая точка.',add:[{k:'pt',n:'K₂',p:K2,c:'res'}]},
+    {t:'K₁K₂ — линия пересечения плоскостей.',why:'Две точки задают прямую.',add:[{k:'seg',a:K1,b:K2,c:'res'}]}],
+    answer:{text:'Линия пересечения проходит через K₁'+P('',K1)+' и K₂'+P('',K2)+'.',values:{K1:K1,K2:K2}},facts:{points:['A','B','C','D','E','F','K₁','K₂'],numbers:A.concat(Bp,C,D,E,F,K1,K2)}}; };
+
+/* 10. Замена плоскостей проекций: натуральная величина отрезка (π₄ ∥ AB, π₄ ⟂ π₁) */
+B.replace=function(o){ var A=o.A||[75,15,15], Bp=o.B||[20,40,50], a=e1(A), b=e1(Bp), u=[b[0]-a[0],b[1]-a[1]], L=Math.hypot(u[0],u[1]);
+  if(L<1e-6) return {id:'replace',title:'Замена плоскостей',given:'',steps:[],answer:{text:'AB ⟂ π₁ — натуральная величина уже на π₂.',values:{}},facts:{points:[],numbers:[]}};
+  var ux=[u[0]/L,u[1]/L], nr=[ux[1],-ux[0]]; if(nr[1]<0) nr=[-nr[0],-nr[1]];   /* новая ось — ниже A′B′ */
+  var off=15, foot=function(p){return [p[0]+nr[0]*off,p[1]+nr[1]*off];}, fa=foot(a), fb=foot(b), A4=[fa[0]+nr[0]*A[2],fa[1]+nr[1]*A[2]], B4=[fb[0]+nr[0]*Bp[2],fb[1]+nr[1]*Bp[2]];
+  var ext=function(p,q,k){return [[p[0]-(q[0]-p[0])*k,p[1]-(q[1]-p[1])*k],[q[0]+(q[0]-p[0])*k,q[1]+(q[1]-p[1])*k]];}, ax=ext(fa,fb,0.35), NV=Math.hypot(B4[0]-A4[0],B4[1]-A4[1]), alpha=Math.atan2(Math.abs(Bp[2]-A[2]),L)*DEG;
+  /* в пространстве: π₄ — вертикальная плоскость через новую ось; A₄ — проекция A на π₄ */
+  var to3=function(q,z){return [-q[0],q[1],z||0];}, zt=Math.max(A[2],Bp[2])+15, p4=[to3(ax[0],0),to3(ax[1],0),to3(ax[1],zt),to3(ax[0],zt)], A4s=to3(fa,A[2]), B4s=to3(fb,Bp[2]);
+  return {id:'replace',title:'Замена плоскостей проекций',given:P('A',A)+', '+P('B',Bp),steps:[
+    {t:'Отрезок AB общего положения: обе проекции искажены.',why:'Цель — поставить AB параллельно новой плоскости проекций.',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'seg',a:A,b:Bp,c:'main'}]},
+    {t:'Вводим π₄ ⟂ π₁ и ∥ AB: новая ось x₁₄ ∥ A′B′.',why:'Новая плоскость обязательно ⟂ одной из старых — иначе чертёж не будет ортогональным.',add:[{k:'ep',t:'seg',a:ax[0],b:ax[1],c:'aux',lab:'x₁₄'},{k:'pln',p:p4}]},
+    {t:'Из A′ и B′ — линии связи ⟂ x₁₄; на них от новой оси откладываем высоты точек (берём с π₂: '+f(A[2])+' и '+f(Bp[2])+' мм).',why:'Высота точки над π₁ не меняется — π₁ осталась: расстояние от новой проекции до новой оси равно расстоянию от старой до старой.',
+      add:[{k:'ep',t:'seg',a:a,b:A4,c:'thin'},{k:'ep',t:'seg',a:b,b:B4,c:'thin'},{k:'ep',t:'pt',p:A4,n:'A₄',c:'res'},{k:'ep',t:'pt',p:B4,n:'B₄',c:'res'},{k:'seg',a:A,b:A4s,c:'thin',v:''},{k:'seg',a:Bp,b:B4s,c:'thin',v:''},{k:'pt',n:'A₄',p:A4s,pl:'',c:'res'},{k:'pt',n:'B₄',p:B4s,pl:'',c:'res'}]},
+    {t:'A₄B₄ = '+f(NV)+' мм — натуральная величина; угол A₄B₄ с x₁₄ — α = '+f(alpha)+'° (наклон к π₁).',why:'AB ∥ π₄ — на π₄ отрезок без искажения.',add:[{k:'ep',t:'seg',a:A4,b:B4,c:'res',lab:'н. в.'},{k:'seg',a:A4s,b:B4s,c:'res',v:''}]}],
+    answer:{text:'После замены π₂ на π₄ ∥ AB: A₄B₄ = '+f(NV)+' мм — натуральная величина, угол с π₁ — '+f(alpha)+'°. Вторая замена (π₅ ⟂ AB) сделала бы AB проецирующей — так находят расстояния до прямой.',values:{nv:NV,alpha:alpha}},
+    facts:{points:['A','B','A₄','B₄'],numbers:A.concat(Bp,[NV,alpha])}}; };
+
+/* 11. Вращение вокруг проецирующей оси: отрезок → фронталь */
+B.rotate=function(o){ var A=o.A||[75,15,15], Bp=o.B||[30,45,55], dx=Bp[0]-A[0], dy=Bp[1]-A[1], r=Math.hypot(dx,dy), sg=dx>=0?1:-1, B1=[A[0]+sg*r,A[1],Bp[2]], NV=len(sub(B1,A)), alpha=Math.atan2(Math.abs(Bp[2]-A[2]),r)*DEG;
+  var a0=Math.atan2(dy,dx), a1=sg>0?0:Math.PI, arc=[], d=a1-a0; if(d>Math.PI) d-=2*Math.PI; if(d<-Math.PI) d+=2*Math.PI;
+  for(var i=0;i<=40;i++){ var ang=a0+d*i/40; arc.push([A[0]+r*Math.cos(ang),A[1]+r*Math.sin(ang),Bp[2]]); }
+  var axis=[[A[0],A[1],-5],[A[0],A[1],Math.max(A[2],Bp[2])+15]];
+  return {id:'rotate',title:'Способ вращения',given:P('A',A)+', '+P('B',Bp),steps:[
+    {t:'Отрезок AB общего положения.',why:'Поворачиваем его так, чтобы он стал параллелен π₂ (фронталью).',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'seg',a:A,b:Bp,c:'main'}]},
+    {t:'Ось вращения i ⟂ π₁ через точку A — A на месте.',why:'Ось через конец отрезка экономит построения: одна точка неподвижна.',add:[{k:'seg',a:axis[0],b:axis[1],c:'aux',lab:'i',dash:1}]},
+    {t:'B вращается по окружности в горизонтальной плоскости: на π₁ — дуга с центром A′ до положения A′B₁′ ∥ оси x, на π₂ — B″ идёт по прямой ∥ оси x.',why:'Точка вращается в плоскости ⟂ оси: на π₁ окружность без искажения, на π₂ — отрезок ∥ оси.',add:[{k:'crv',p:arc,c:'aux',dash:1},{k:'pt',n:'B₁',p:B1,c:'res'}]},
+    {t:'A″B₁″ = '+f(NV)+' мм — натуральная величина, угол с осью x — α = '+f(alpha)+'°.',why:'После поворота AB ∥ π₂ — фронталь, на π₂ без искажения.',add:[{k:'seg',a:A,b:B1,c:'res'}]}],
+    answer:{text:'Повернули AB вокруг оси i ⟂ π₁ через A до фронтали AB₁: натуральная величина '+f(NV)+' мм, угол с π₁ '+f(alpha)+'°.',values:{nv:NV,alpha:alpha,B1:B1}},facts:{points:['A','B','B₁'],numbers:A.concat(Bp,B1,[NV,alpha])}}; };
+
+/* ── поверхности: каркас для 3D и очерк для эпюра ── */
+function circ(c,r,z,N,a0,a1){ var out=[]; N=N||64; a0=a0||0; a1=a1==null?2*Math.PI:a1; for(var i=0;i<=N;i++){ var t=a0+(a1-a0)*i/N; out.push([c[0]+r*Math.cos(t),c[1]+r*Math.sin(t),z]); } return out; }
+function cone(S){ var O=S.O, R=S.R, H=S.H, V=[O[0],O[1],O[2]+H], wire=[], i;
+  for(i=0;i<12;i++){ var a=i/12*2*Math.PI; wire.push([V,[O[0]+R*Math.cos(a),O[1]+R*Math.sin(a),O[2]]]); }
+  [0.33,0.66].forEach(function(k){ wire.push(circ(O,R*(1-k),O[2]+H*k)); });
+  var base=circ(O,R,O[2]);
+  return {V:V,r:function(z){return R*(1-(z-O[2])/H);},objs:[{k:'wire',l:wire},{k:'crv',p:base,c:'main',v:'12'},{k:'seg',a:V,b:[O[0]-R,O[1],O[2]],c:'main',v:'2'},{k:'seg',a:V,b:[O[0]+R,O[1],O[2]],c:'main',v:'2'},{k:'pt',n:'S',p:V,c:'main'}]}; }
+function cylinder(S){ var O=S.O, R=S.R, H=S.H, wire=[], i; for(i=0;i<12;i++){ var a=i/12*2*Math.PI, x=O[0]+R*Math.cos(a), y=O[1]+R*Math.sin(a); wire.push([[x,y,O[2]],[x,y,O[2]+H]]); }
+  return {objs:[{k:'wire',l:wire},{k:'crv',p:circ(O,R,O[2]),c:'main'},{k:'crv',p:circ(O,R,O[2]+H),c:'main',v:'2'},{k:'seg',a:[O[0]-R,O[1],O[2]],b:[O[0]-R,O[1],O[2]+H],c:'main',v:'2'},{k:'seg',a:[O[0]+R,O[1],O[2]],b:[O[0]+R,O[1],O[2]+H],c:'main',v:'2'}]}; }
+function sphere(S){ var C=S.C, R=S.R, wire=[], i, j;
+  for(i=1;i<6;i++){ var z=C[2]-R+2*R*i/6; wire.push(circ(C,Math.sqrt(Math.max(0,R*R-(z-C[2])*(z-C[2]))),z,48)); }
+  for(i=0;i<6;i++){ var a=i/6*Math.PI, m=[]; for(j=0;j<=48;j++){ var t=j/48*2*Math.PI; m.push([C[0]+R*Math.sin(t)*Math.cos(a),C[1]+R*Math.sin(t)*Math.sin(a),C[2]+R*Math.cos(t)]); } wire.push(m); }
+  var eq=circ(C,R,C[2]), mer=[]; for(j=0;j<=64;j++){ var u=j/64*2*Math.PI; mer.push([C[0]+R*Math.cos(u),C[1],C[2]+R*Math.sin(u)]); }
+  return {objs:[{k:'wire',l:wire},{k:'crv',p:eq,c:'main',v:'1'},{k:'crv',p:mer,c:'main',v:'2'}]}; }
+
+/* 12. Точка на поверхности: конус, цилиндр, сфера — по K″ найти K′ (параллель / образующая / вырожденная проекция) */
+B.surfacePoint=function(o){ var type=o.surf||'cone', K2=o.K||null, vis=o.back?-1:1, res, steps=[], S, objs, y, txt, x, z, r;
+  if(type==='cylinder'){ S={O:o.O||[50,40,0],R:o.R||30,H:o.H||70}; objs=cylinder(S).objs; x=K2?K2[0]:S.O[0]+15; z=K2?(K2[2]!=null?K2[2]:K2[1]):40;
+    var q=S.R*S.R-(x-S.O[0])*(x-S.O[0]); if(q<0||z<S.O[2]||z>S.O[2]+S.H) return {id:'surfacePoint',title:'Точка на цилиндре',given:'',steps:[{t:'K″ вне очерка цилиндра — такой точки на поверхности нет.',why:'',add:objs}],answer:{text:'Точка с такой фронтальной проекцией не лежит на цилиндре.',values:{}},facts:{points:['K'],numbers:[]}};
+    y=S.O[1]+vis*Math.sqrt(q); res=[x,y,z];
+    steps=[{t:'Цилиндр с осью ⟂ π₁ и фронтальная проекция K″ точки на его поверхности ('+(vis>0?'видимая':'невидимая')+').',why:'',add:objs.concat([{k:'pt',n:'K',p:res,pl:'2',c:'res'}])},
+      {t:'Горизонтальная проекция цилиндра — окружность (вырожденная): на ней лежат проекции всех его точек.',why:'Цилиндр проецирующий: образующие ⟂ π₁ проецируются в точки окружности.',add:[]},
+      {t:'Линия связи из K″ до окружности: '+(vis>0?'передняя':'задняя')+' дуга — K′. y = '+f(y)+' мм.',why:'K″ видна на π₂ — точка на передней половине (ближе к нам).',add:[{k:'pt',n:'K',p:res,c:'res'}]}];
+    txt='K'+P('',res)+' — на '+(vis>0?'передней':'задней')+' половине цилиндра.'; }
+  else if(type==='sphere'){ S={C:o.C||[50,45,45],R:o.R||35}; objs=sphere(S).objs; x=K2?K2[0]:S.C[0]+12; z=K2?(K2[2]!=null?K2[2]:K2[1]):S.C[2]+15;
+    r=Math.sqrt(Math.max(0,S.R*S.R-(z-S.C[2])*(z-S.C[2]))); var q2=r*r-(x-S.C[0])*(x-S.C[0]); if(q2<0) return {id:'surfacePoint',title:'Точка на сфере',given:'',steps:[{t:'K″ вне очерка сферы.',why:'',add:objs}],answer:{text:'Такой точки на сфере нет.',values:{}},facts:{points:['K'],numbers:[]}};
+    y=S.C[1]+vis*Math.sqrt(q2); res=[x,y,z];
+    steps=[{t:'Сфера и K″ на её поверхности.',why:'Через точку сферы проходит параллель — окружность в горизонтальной плоскости.',add:objs.concat([{k:'pt',n:'K',p:res,pl:'2',c:'res'}])},
+      {t:'Через K″ проводим параллель: на π₂ — отрезок ∥ оси, его половина — радиус r = '+f(r)+' мм.',why:'Горизонтальная плоскость режет сферу по окружности; на π₂ она вырождается в отрезок.',add:[{k:'crv',p:circ(S.C,r,z),c:'aux'}]},
+      {t:'На π₁ параллель — окружность радиуса r; линия связи из K″ — K′ на '+(vis>0?'передней':'задней')+' половине. y = '+f(y)+' мм.',why:'Параллель ∥ π₁ — проецируется без искажения.',add:[{k:'pt',n:'K',p:res,c:'res'}]}];
+    txt='K'+P('',res)+'; параллель радиуса '+f(r)+' мм.'; }
+  else { S={O:o.O||[50,45,0],R:o.R||38,H:o.H||80}; var cn=cone(S); objs=cn.objs; x=K2?K2[0]:S.O[0]+10; z=K2?(K2[2]!=null?K2[2]:K2[1]):30;
+    r=cn.r(z); var q3=r*r-(x-S.O[0])*(x-S.O[0]); if(q3<0||z<S.O[2]||z>S.O[2]+S.H) return {id:'surfacePoint',title:'Точка на конусе',given:'',steps:[{t:'K″ вне очерка конуса.',why:'',add:objs}],answer:{text:'Такой точки на конусе нет.',values:{}},facts:{points:['K'],numbers:[]}};
+    y=S.O[1]+vis*Math.sqrt(q3); res=[x,y,z];
+    var V=cn.V, kb=[V[0]+(res[0]-V[0])*S.H/(S.H-z+S.O[2]),V[1]+(res[1]-V[1])*S.H/(S.H-z+S.O[2]),S.O[2]];
+    steps=[{t:'Конус вращения и фронтальная проекция K″ точки на поверхности.',why:'Найти вторую проекцию можно через линию поверхности, проходящую через точку: параллель или образующую.',add:objs.concat([{k:'pt',n:'K',p:res,pl:'2',c:'res'}])},
+      {t:'Способ параллели: через K″ — горизонтальный отрезок до очерка, его половина — радиус r = '+f(r)+' мм.',why:'Параллель лежит в горизонтальной плоскости, на π₂ вырождается в отрезок.',add:[{k:'crv',p:circ(S.O,r,z),c:'aux'}]},
+      {t:'На π₁ — окружность радиуса r с центром S′; линия связи из K″ — K′ ('+(vis>0?'передняя':'задняя')+' половина). y = '+f(y)+' мм.',why:'На π₁ конус виден сверху целиком — K′ видна в любом случае.',add:[{k:'pt',n:'K',p:res,c:'res'}]},
+      {t:'Проверка образующей: S″K″ до основания — точка 1″, по связи 1′ на окружности основания; K′ на S′1′.',why:'Два способа дают одну точку — так проверяют себя.',add:[{k:'seg',a:V,b:kb,c:'thin'},{k:'pt',n:'1',p:kb,c:'aux'}]}];
+    txt='K'+P('',res)+'; параллель радиуса '+f(r)+' мм.'; }
+  return {id:'surfacePoint',title:'Точка на поверхности: '+({cone:'конус',cylinder:'цилиндр',sphere:'сфера'})[type],given:'K″('+f(res[0])+'; '+f(res[2])+')',steps:steps,answer:{text:txt,values:{K:res}},facts:{points:['K','S','1'],numbers:res.concat([r||0])}}; };
+
+/* сечение плоскостью ⟂ π₂: z = z0 + k·(x − x0); точки кривой: [x, y±, z] */
+function sectionPts(fz,feas,yOf,x0,x1,N){ var X=[], i, xs, ok=function(x){return feas(x);};
+  N=N||240; var lo=null, hi=null; for(i=0;i<=N;i++){ xs=x0+(x1-x0)*i/N; if(ok(xs)){ if(lo==null) lo=xs; hi=xs; } }
+  if(lo==null) return null;
+  var bis=function(a,b){ for(var j=0;j<50;j++){ var m=(a+b)/2; if(ok(m)===ok(a)) a=m; else b=m; } return ok(a)?a:b; }, st=(x1-x0)/N;
+  lo=lo-st>=x0?bis(lo-st,lo):lo; hi=hi+st<=x1?bis(hi+st,hi):hi;
+  for(i=0;i<=120;i++){ xs=lo+(hi-lo)*(0.5-0.5*Math.cos(Math.PI*i/120)); X.push(xs); }
+  var up=X.map(function(x){return [x,yOf(x,1),fz(x)];}), dn=X.map(function(x){return [x,yOf(x,-1),fz(x)];}).reverse();
+  return {loop:up.concat(dn),lo:lo,hi:hi}; }
+/* 13. Сечение конуса / цилиндра / сферы фронтально-проецирующей плоскостью: тип кривой, опорные точки, видимость */
+B.section=function(o){ var type=o.surf||'cone', phi=(o.phi==null?30:o.phi), k=Math.tan(phi/DEG), objs, S, fz, feas, yOf, x0, x1, ctr, kind, txt, steps, extra=[];
+  if(type==='cylinder'){ S={O:o.O||[50,45,0],R:o.R||30,H:o.H||80}; ctr=[S.O[0],S.O[2]+(o.z0||40)]; objs=cylinder(S).objs;
+    fz=function(x){return ctr[1]+k*(x-ctr[0]);}; feas=function(x){var z=fz(x);return Math.abs(x-S.O[0])<=S.R+1e-9&&z>=S.O[2]-1e-9&&z<=S.O[2]+S.H+1e-9;};
+    yOf=function(x,s){return S.O[1]+s*Math.sqrt(Math.max(0,S.R*S.R-(x-S.O[0])*(x-S.O[0])));}; x0=S.O[0]-S.R; x1=S.O[0]+S.R;
+    kind=phi<1e-6?'окружность':'эллипс'; txt='Плоскость под '+f(phi)+'° к π₁ режет цилиндр по '+(kind==='эллипс'?'эллипсу: малая ось 2R = '+f(2*S.R)+' мм, большая 2R/cos φ = '+f(2*S.R/Math.cos(phi/DEG))+' мм':'окружности')+'.'; }
+  else if(type==='sphere'){ S={C:o.C||[50,45,45],R:o.R||38}; ctr=[S.C[0],S.C[2]+(o.z0||12)]; objs=sphere(S).objs;
+    fz=function(x){return ctr[1]+k*(x-ctr[0]);}; var g=function(x){var z=fz(x);return S.R*S.R-(x-S.C[0])*(x-S.C[0])-(z-S.C[2])*(z-S.C[2]);}; feas=function(x){return g(x)>=-1e-9;};
+    yOf=function(x,s){return S.C[1]+s*Math.sqrt(Math.max(0,g(x)));}; x0=S.C[0]-S.R; x1=S.C[0]+S.R;
+    var nrm=[-k,0,1], dd=Math.abs(dot(nrm,sub(S.C,[ctr[0],0,ctr[1]])))/len(nrm), rc=Math.sqrt(Math.max(0,S.R*S.R-dd*dd)); kind='окружность';
+    txt='Любое сечение сферы — окружность: здесь радиус '+f(rc)+' мм (расстояние от центра до плоскости '+f(dd)+' мм). На π₁ она проецируется эллипсом, на π₂ — отрезком.'; extra.push(rc,dd); }
+  else { S={O:o.O||[50,45,0],R:o.R||38,H:o.H||80}; var cn=cone(S); objs=cn.objs; ctr=[S.O[0],S.O[2]+(o.z0||32)];
+    fz=function(x){return ctr[1]+k*(x-ctr[0]);}; feas=function(x){var z=fz(x), r=cn.r(z);return z>=S.O[2]-1e-9&&z<=S.O[2]+S.H&&r>=Math.abs(x-S.O[0])-1e-9;};
+    yOf=function(x,s){var r=cn.r(fz(x));return S.O[1]+s*Math.sqrt(Math.max(0,r*r-(x-S.O[0])*(x-S.O[0])));}; x0=S.O[0]-S.R-1; x1=S.O[0]+S.R+1;
+    var gam=Math.atan2(S.H,S.R)*DEG; kind=phi<1e-6?'окружность':Math.abs(phi-gam)<0.05?'парабола':phi<gam?'эллипс':'гипербола';
+    txt='Угол плоскости '+f(phi)+'°, угол образующей с основанием '+f(gam)+'°: '+(kind==='эллипс'?'плоскость круче образующей не стоит — пересекает все образующие: эллипс':kind==='парабола'?'плоскость ∥ образующей — парабола':kind==='гипербола'?'плоскость круче образующей (∥ двум образующим) — гипербола':'плоскость ⟂ оси — окружность')+'.'; extra.push(gam); }
+  var sec=sectionPts(fz,feas,yOf,x0,x1);
+  if(!sec) return {id:'section',title:'Сечение',given:'',steps:[{t:'Плоскость не пересекает поверхность.',why:'',add:objs}],answer:{text:'Сечения нет.',values:{}},facts:{points:[],numbers:[]}};
+  var cy=type==='sphere'?S.C[1]:S.O[1], pl=sec.loop, v2=pl.map(function(p){return p[1]>=cy-1e-6;}), v1=pl.map(function(p){return type==='sphere'?p[2]>=S.C[2]-1e-6:true;});
+  var span=[x0-12,x1+12], Y=[cy-50,cy+50], sig=[[span[0],Y[0],fz(span[0])],[span[1],Y[0],fz(span[1])],[span[1],Y[1],fz(span[1])],[span[0],Y[1],fz(span[0])]];
+  var P1=[sec.lo,cy,fz(sec.lo)], P2=[sec.hi,cy,fz(sec.hi)], mids=[0.3,0.55,0.8].map(function(t){var x=sec.lo+(sec.hi-sec.lo)*t;return [[x,yOf(x,1),fz(x)],[x,yOf(x,-1),fz(x)]];});
+  steps=[{t:'Поверхность и секущая плоскость Σ ⟂ π₂ под углом '+f(phi)+'° к π₁.',why:'Σ проецирующая: на π₂ она — прямая Σ″, и фронтальная проекция сечения уже есть — отрезок на Σ″.',add:objs.concat([{k:'pln',p:sig},{k:'seg',a:sig[0],b:sig[1],c:'aux',v:'2',sp:false,lab:'Σ″'}])},
+    {t:'Опорные точки: на очерке π₂ (главный меридиан/образующие) — 1 и 2, крайние точки сечения.',why:'Опорные точки — крайние, высшая и низшая, точки на очерках (смены видимости) — строят первыми.',add:[{k:'pt',n:'1',p:P1,c:'res'},{k:'pt',n:'2',p:P2,c:'res'}]},
+    {t:'Промежуточные точки: на Σ″ берём точки 3–8 и находим их на π₁ — '+(type==='cylinder'?'по окружности основания (вырожденная проекция).':'по параллелям: горизонтальная плоскость режет поверхность по окружности.'),why:'Точки сечения лежат и на поверхности, и в Σ — их ищем на линиях поверхности.',
+      add:[].concat.apply([],mids.map(function(m,i){return [{k:'pt',n:String(3+2*i),p:m[0],c:'aux'},{k:'pt',n:String(4+2*i),p:m[1],c:'aux'}];}))},
+    {t:'Соединяем плавной кривой с учётом видимости: на π₂ видна передняя часть, на π₁ — '+(type==='sphere'?'верхняя.':'вся (поверхность видна сверху).'),why:'Видимость меняется в точках на очерке.',add:[{k:'crv',p:pl,closed:1,vis1:v1,vis2:v2,c:'res'}]},
+    {t:'Кривая сечения — '+kind+'.',why:txt,add:[]}];
+  return {id:'section',title:'Сечение '+({cone:'конуса',cylinder:'цилиндра',sphere:'сферы'})[type]+' плоскостью',given:'φ = '+f(phi)+'°',steps:steps,answer:{text:txt,values:{kind:kind,phi:phi}},facts:{points:['1','2','3','4','5','6','7','8','S'],numbers:[phi].concat(extra,P1,P2)}}; };
+
+/* 14. Пересечение поверхностей: конус ∩ сфера, способ вспомогательных горизонтальных плоскостей */
+B.surfaces=function(o){ var S={O:o.O||[50,45,0],R:o.R||40,H:o.H||85}, cn=cone(S), sp={C:o.C||[78,45,30],R:o.Rs||28}, sph=sphere(sp), up=[], dn=[], aux=[], z, N=160;
+  var cc=function(c1,r1,c2,r2){ var dx=c2[0]-c1[0], dy=c2[1]-c1[1], d=Math.hypot(dx,dy); if(d<1e-9||d>r1+r2||d<Math.abs(r1-r2)) return null; var a=(r1*r1-r2*r2+d*d)/(2*d), h=Math.sqrt(Math.max(0,r1*r1-a*a)), mx=c1[0]+a*dx/d, my=c1[1]+a*dy/d; return [[mx-h*dy/d,my+h*dx/d],[mx+h*dy/d,my-h*dx/d]]; };
+  var lo=Math.max(S.O[2],sp.C[2]-sp.R), hi=Math.min(S.O[2]+S.H,sp.C[2]+sp.R);
+  for(var i=0;i<=N;i++){ z=lo+(hi-lo)*i/N; var r1=cn.r(z), r2=Math.sqrt(Math.max(0,sp.R*sp.R-(z-sp.C[2])*(z-sp.C[2]))), X=cc(S.O,r1,sp.C,r2);
+    if(X){ var a=[X[0][0],X[0][1],z], b=[X[1][0],X[1][1],z]; if(a[1]<b[1]){ var t=a; a=b; b=t; } up.push(a); dn.push(b); } }
+  if(!up.length) return {id:'surfaces',title:'Пересечение поверхностей',given:'',steps:[{t:'Поверхности не пересекаются.',why:'',add:cn.objs.concat(sph.objs)}],answer:{text:'Общих точек нет.',values:{}},facts:{points:[],numbers:[]}};
+  var loop=up.concat(dn.slice().reverse()), v2=loop.map(function(p){return p[1]>=S.O[1]-1e-6&&p[1]>=sp.C[1]-1e-6;}), v1=loop.map(function(p){return p[2]>=sp.C[2]-1e-6;});
+  var top=up[up.length-1], bot=up[0];
+  [0.3,0.55,0.8].forEach(function(t,j){ var zz=lo+(hi-lo)*t, r1=cn.r(zz), r2=Math.sqrt(Math.max(0,sp.R*sp.R-(zz-sp.C[2])*(zz-sp.C[2]))), X=cc(S.O,r1,sp.C,r2); aux.push({k:'crv',p:circ(S.O,r1,zz,48),c:'thin'},{k:'crv',p:circ(sp.C,r2,zz,48),c:'thin'});
+    if(X) aux.push({k:'pt',n:String(3+2*j),p:[X[0][0],X[0][1],zz],c:'aux'},{k:'pt',n:String(4+2*j),p:[X[1][0],X[1][1],zz],c:'aux'}); });
+  return {id:'surfaces',title:'Пересечение поверхностей',given:'конус и сфера',steps:[
+    {t:'Конус вращения и сфера. Ищем их линию пересечения.',why:'Линия пересечения поверхностей — множество их общих точек.',add:cn.objs.concat(sph.objs)},
+    {t:'Опорные точки: у поверхностей общая фронтальная плоскость симметрии — очерки на π₂ пересекаются в высшей 1 и низшей 2 точках.',why:'Точки на очерках — характерные: крайние и точки смены видимости.',add:[{k:'pt',n:'1',p:top,c:'res'},{k:'pt',n:'2',p:bot,c:'res'}]},
+    {t:'Вспомогательные горизонтальные плоскости: каждая режет и конус, и сферу по окружностям; их точки пересечения (на π₁) — точки линии.',why:'Посредник выбирают так, чтобы обе линии сечения были простыми — здесь окружности, видимые на π₁ без искажения.',add:aux},
+    {t:'Соединяем точки плавной кривой с учётом видимости: на π₂ видна часть, видимая на обеих поверхностях.',why:'Точка линии видна, только если видна на каждой из поверхностей.',add:[{k:'crv',p:loop,closed:1,vis1:v1,vis2:v2,c:'res'}]}],
+    answer:{text:'Линия пересечения — пространственная кривая между высотами '+f(bot[2])+' и '+f(top[2])+' мм; построена способом вспомогательных секущих плоскостей (горизонтальных).',values:{zmin:bot[2],zmax:top[2]}},
+    facts:{points:['1','2','3','4','5','6','7','8','S'],numbers:[bot[2],top[2]]}}; };
+
+/* ═══ каталог: id → построение, слова для узнавания, какие точки берёт из текста ═══ */
+var CAT=[
+  {id:'point',l:'Проекции точки',kw:['проекци точк','точк эпюр','линия связи','четверт','октант','координат точк','третья проекц','профильн проекц','построй точк'],pts:['A'],ex:'точка A(40; 25; 35)'},
+  {id:'segment',l:'Натуральная величина отрезка',kw:['натуральн величин','прямоугольн треугольн','длина отрезк','истинн длин','угол наклон прям','положение прям','общего положения','горизонталь','фронталь','проецирующ прям'],pts:['A','B'],ex:'отрезок AB: A(70; 10; 15), B(15; 40; 55)'},
+  {id:'traces',l:'Следы прямой',kw:['след прям','следы прям','горизонтальн след','фронтальн след','где прямая пересекает плоскост проекц'],pts:['A','B'],ex:'следы прямой AB'},
+  {id:'plane',l:'Плоскость: h и f, положение',kw:['плоскост треугольн','задать плоскост','горизонтал плоскост','фронтал плоскост','линии уровня','положение плоскост','угол плоскост','проецирующ плоскост','плоскость общего'],pts:['A','B','C'],ex:'плоскость ABC'},
+  {id:'pointInPlane',l:'Точка в плоскости',kw:['точк в плоскост','точк принадлеж плоскост','лежит ли точк','недостающ проекц точк'],pts:['A','B','C','K'],ex:'точка K в плоскости ABC'},
+  {id:'linePlane',l:'Прямая ∩ плоскость',kw:['пересечени прям с плоскост','прямая пересекает плоскост','точк встречи','посредник','конкурирующ','видимост прям'],pts:['A','B','C','D','E'],ex:'прямая DE и плоскость ABC'},
+  {id:'perpendicular',l:'Расстояние до плоскости',kw:['перпендикуляр к плоскост','расстояни от точк до плоскост','расстояни до плоскост','нормаль'],pts:['A','B','C','D'],ex:'расстояние от D до ABC'},
+  {id:'twoLines',l:'Две прямые',kw:['скрещива','параллельн прям','пересекающ прям','взаимн положени прям','две прям'],pts:['A','B','C','D'],ex:'прямые AB и CD'},
+  {id:'twoPlanes',l:'Две плоскости',kw:['пересечени плоскост','линия пересечения плоскост','две плоскост'],pts:['A','B','C','D','E','F'],ex:'плоскости ABC и DEF'},
+  {id:'replace',l:'Замена плоскостей',kw:['замен плоскост','новая плоскост','новую ось','x14','x₁₄','π4','π₄'],pts:['A','B'],ex:'замена плоскостей для AB'},
+  {id:'rotate',l:'Вращение',kw:['вращени','поворот','повернуть','ось вращения'],pts:['A','B'],ex:'вращение отрезка AB'},
+  {id:'surfacePoint',l:'Точка на поверхности',kw:['точк на поверхност','точк на конус','точк на цилиндр','точк на сфер','точк на шар','параллел','образующ'],pts:['K'],ex:'точка K на конусе'},
+  {id:'section',l:'Сечение поверхности',kw:['сечени конус','сечени цилиндр','сечени сфер','сечени шар','эллипс','парабол','гипербол','коническ сечен','плоскость режет','фигура сечения'],pts:[],ex:'сечение конуса плоскостью под 40°'},
+  {id:'surfaces',l:'Пересечение поверхностей',kw:['пересечени поверхност','линия пересечения поверхност','вспомогательн секущ','вспомогательн плоскост','посредник поверхност','конус и сфер'],pts:[],ex:'пересечение конуса и сферы'}];
+function build(id,o){ var fn=B[id]; if(!fn) return null; try{ return fn(o||{}); }catch(e){ return null; } }
+/* данные из текста студента: «A(20;30;40)», «A 20 30 40», «B(−10, 5, 60)», «под 40°», «конус/цилиндр/сфера», «невидимая» */
+function parse(text){ var s=String(text||'').replace(/−/g,'-').replace(/[‘’`]/g,"'"), o={}, re=/(?:^|[^a-zа-яё])([a-zA-Zа-яА-Я])\s*[₀-₉]?\s*\(\s*(-?\d+(?:[.,]\d+)?)\s*[;,\s]\s*(-?\d+(?:[.,]\d+)?)\s*(?:[;,\s]\s*(-?\d+(?:[.,]\d+)?))?\s*\)/g, m, map={'А':'A','В':'B','С':'C','Д':'D','Е':'E','К':'K','Ф':'F'};
+  var nn=function(v){return v==null?null:parseFloat(String(v).replace(',','.'));};
+  while((m=re.exec(s))){ var L=m[1].toUpperCase(); L=map[L]||L; if(!/^[A-Z]$/.test(L)) continue; o[L]=m[4]!=null?[nn(m[2]),nn(m[3]),nn(m[4])]:[nn(m[2]),nn(m[3]),null]; }
+  var ph=/(?:под(?:\s+углом)?|угол\w*|φ\s*=?)\s*(\d+(?:[.,]\d+)?)\s*°?/i.exec(s); if(ph) o.phi=nn(ph[1]);
+  if(/цилиндр/i.test(s)) o.surf='cylinder'; else if(/сфер|шар/i.test(s)) o.surf='sphere'; else if(/конус/i.test(s)) o.surf='cone';
+  if(/невидим|задн|сзади/i.test(s)) o.back=true;
+  /* K″(x; z) для точки на поверхности: две координаты — x и z */
+  if(o.K&&o.K[2]==null&&o.surf) o.K=[o.K[0],null,o.K[1]];
+  return o; }
+/* какое построение просят: слова каталога → id (с весом) */
+function stems(t){ return String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9₀-₉π ]+/g,' ').split(/\s+/).filter(Boolean).map(function(w){return w.length>5?w.slice(0,Math.max(5,w.length-2)):w;}); }
+function which(text){ var s=' '+String(text||'').toLowerCase().replace(/ё/g,'е')+' ', best=null;
+  CAT.forEach(function(c){ var sc=0; c.kw.forEach(function(k){ var parts=k.split(' '), ok=parts.every(function(p){return s.indexOf(p)>=0;}); if(ok) sc+=parts.length; }); if(sc&&(!best||sc>best.sc)) best={id:c.id,sc:sc,l:c.l}; });
+  return best; }
+return {build:build,parse:parse,which:which,CAT:CAT,list:function(){return CAT.map(function(c){return {id:c.id,l:c.l,ex:c.ex};});},
+  lineKind:lineKind,planeKind:planeKind,f:f,e1:e1,e2:e2,e3:e3,v:{sub:sub,add:add,mul:mul,dot:dot,crs:crs,len:len,lerp:lerp},_B:B};
+});
