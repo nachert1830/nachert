@@ -30332,7 +30332,7 @@ function parseHash(h){
   if(/^#e3=/.test(h)) return {s:'epure'};
   const p=h.replace(/^#\/?/,'').split('/').filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
   if(/^(ng|ig)\d$/.test(p[0]||'')) return {s:'dz',tab:p[0],item:p[1]||null,sub:p[2]||null,extra:p[3]||null,short:true};   /* #/ng4/13 — ДЗ */
-  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach','offline'].includes(p[0])?p[0]:'home';
+  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach','offline','cab'].includes(p[0])?p[0]:'home';
   return {s,tab:p[1]||null,item:p[2]||null,sub:p[3]||null,extra:p[4]||null};
 }
 function nav(h){ if(location.hash!==h){ try{ location.hash=h; }catch(e){} } route(); }
@@ -30407,6 +30407,7 @@ function render(r){
       case 'live': title=r.tab==='show'?LIVESHOW.view(v,r.item):viewLive(v); break;
       case 'ask': title=viewLive(v,r.tab); break;
       case 'me': title=OWNER.view(v,r); break;
+      case 'cab': title=viewCab(v); break;
       case 'privacy': title=viewDoc(v,'privacy'); break;
       case 'consent': title=viewDoc(v,'consent'); break;
       case 'topic': title=window.TOPICUI?TOPICUI.view(v,r.tab):viewHome(v); break;
@@ -31495,6 +31496,42 @@ function homeFit(){ const pg=$('v8h'); if(!pg) return; if(innerWidth>=760){ pg.s
   const F=Math.max(0,visible-gap*3-(120+140+50+58+32+16)), nh=Math.round(Math.min(120+F*.6,cw*1.3)), ah=Math.max(300,visible-gap*3-nh);
   pg.style.setProperty('--hn-h',nh+'px'); pg.style.setProperty('--ag-h',ah+'px'); }
 window.addEventListener('resize',()=>{ try{ homeFit(); }catch(e){} });
+/* ═════════ Мини-кабинет копии (#/cab, 30.11, ночь): одна страница — что сдавать скоро, свои данные, вход для сохранения
+   прогресса на всех устройствах (../lk/store.js, тот же аккаунт, что у кабинета /lk/) и предложение занятий ═════════ */
+function viewCab(v){
+  const J=(k,d)=>{ try{ const x=JSON.parse(localStorage.getItem(k)||'null'); return x==null?d:x; }catch(e){ return d; } };
+  const P=J('lk_profile',{})||{}, vr=dzVar(), days=n=>n===0?'сегодня':n===1?'завтра':'через '+n+' '+plural(n,'день','дня','дней');
+  const L=window.LKS, S=L&&L.sync&&L.sync.state, user=S&&S.user, tok=(()=>{ try{ return !!localStorage.getItem('lk_tok'); }catch(e){ return false; } })();
+  /* ближайшие сдачи: по ДЗ каждого предмета и РК */
+  const rows=[]; try{ ['ng','ig'].forEach(cr=>DZR.list(cr).map(d=>({d,u:dzDue(d)})).filter(x=>x.u&&x.u.left>=0).sort((a,b)=>a.u.left-b.u.left).slice(0,2).forEach(x=>rows.push({k:'ДЗ',n:x.d.num,sj:cr==='ng'?'Начерт':'Инжа',t:x.d.title,left:x.u.left,h:HDZ(x.d.id,vr&&DZR.has(x.d.id,vr)?vr:undefined)}))); }catch(e){}
+  try{ const i=RKS.current(); if(i&&!i.past) rows.push({k:'РК',n:i.n,sj:'Начерт',t:RKS.when(i),left:Math.max(0,i.left),h:i.n===1?H('ng','check'):H('ng','rk'+i.n)}); }catch(e){}
+  rows.sort((a,b)=>a.left-b.left);
+  const nm=String(P.name||'').trim();
+  v.innerHTML=`<div class="wrap page cab">
+   <section class="cab-hd"><span class="cab-av" aria-hidden="true">${attr((nm||'Я').charAt(0).toUpperCase())}</span><div><small>Личный кабинет</small><b>${nm?attr(nm):'Студент'}</b>${P.group?`<span>${attr(P.group)}</span>`:''}</div></section>
+   <section class="cab-sec" aria-labelledby="cabDue"><h2 id="cabDue">Скоро сдавать</h2>
+    ${rows.length?`<div class="cab-due">${rows.slice(0,4).map(r=>`<a class="cab-r${r.left<=3?' hot':''}" href="${r.h}"><span class="cab-b">${r.k}<b>${r.n}</b></span><span class="cab-t"><b>${attr(r.sj)}</b><small>${attr(r.t)}</small></span><span class="cab-w">${days(r.left)}</span></a>`).join('')}</div>`:'<p class="cab-empty">Ближайших сдач нет — можно повторить тетрадь.</p>'}
+   </section>
+   <a class="cab-offer" href="#/ask"><span><small>Занятия с автором</small><b>Подготовка к РК и ДЗ вместе</b></span><i aria-hidden="true">→</i></a>
+   <section class="cab-sec" aria-labelledby="cabMe"><h2 id="cabMe">Мои данные</h2>
+    <form class="cab-f" id="cabF">
+     <label><span>Имя</span><input name="name" autocomplete="given-name" maxlength="40" value="${attr(nm)}" placeholder="Как к тебе обращаться"></label>
+     <label><span>Группа</span><input name="group" maxlength="20" value="${attr(P.group||'')}" placeholder="Например, ИУ1-11Б"></label>
+     <label><span>Вариант ДЗ</span><input name="variant" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="${vr||''}" placeholder="1–30"></label>
+     <button type="submit" class="btn pri">Сохранить</button><span class="cab-ok" id="cabOk" role="status"></span>
+    </form></section>
+   <section class="cab-sync">${user||tok?`<p><b>✓ Прогресс сохраняется в аккаунте</b><span>${user&&user.email?attr(user.email)+' · ':''}на всех устройствах, где ты вошёл</span></p><button type="button" class="btn ghost" id="cabOut">Выйти</button>`
+     :`<p><b>Сохрани прогресс</b><span>Пока он хранится только в этом браузере. Войди — и решённое, подготовка и вариант будут на всех устройствах.</span></p><a class="btn pri" id="cabIn" href="../lk/#/login">Войти</a>`}</section>
+   <p class="cab-legal"><a href="#/about/legal">Правовая информация</a></p>
+  </div>`;
+  const f=$('cabF'); f.addEventListener('submit',e=>{ e.preventDefault(); const fd=new FormData(f), n=+fd.get('variant')||0, Q=Object.assign({},J('lk_profile',{})||{},{name:String(fd.get('name')||'').trim(),group:String(fd.get('group')||'').trim().toUpperCase()});
+    if(n>=1&&n<=30){ Q.variant=n; dzSetVar(n); } else if(!fd.get('variant')) dzSetVar(0);
+    if(L&&L.saveProfile) L.saveProfile(Q); else try{ localStorage.setItem('lk_profile',JSON.stringify(Q)); }catch(_){}
+    try{ L&&L.sync&&L.sync.profile&&L.sync.profile({name:Q.name,group:Q.group,variant:Q.variant}); }catch(_){}
+    $('cabOk').textContent='Сохранено ✓'; try{ FX.buzz('success'); }catch(_){} setTimeout(()=>{ if(location.hash==='#/cab') viewCab(v); },700); });
+  const li=$('cabIn'); if(li) li.addEventListener('click',()=>{ try{ localStorage.setItem('lk_ret','/new/#/cab'); }catch(_){} });
+  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
+  NEXT=null; return 'Личный кабинет'; }
 function viewHome(v){
   const st=homeStats(), num=n=>n.toLocaleString('ru-RU');
   const chips=['задача 47','ДЗ 5 вариант 12','что такое горизонталь','как построить разрез'];
@@ -38025,6 +38062,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/site.js?v=4" defer></script>
 <!-- «Спроси автора»: вопросы и ответы на сайте (../lk/ask.js), адрес сервера — lk/config.js -->
 <script src="../lk/config.js?v=2" defer></script>
+<!-- прогресс в аккаунте: тот же модуль, что у кабинета; мини-кабинет копии — #/cab (gem.js включает синхронизацию после входа) -->
+<script src="../lk/store.js?v=5" defer></script>
 <script src="../lk/ask.js?v=4" defer></script>
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=4">

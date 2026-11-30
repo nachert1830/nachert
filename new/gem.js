@@ -121,6 +121,15 @@ let fq=0; const fitSoon=()=>{ cancelAnimationFrame(fq); fq=requestAnimationFrame
 new MutationObserver(ms=>{ if(ms.some(m=>m.target.closest&&m.target.closest('#view'))) fitSoon(); }).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('resize',fitSoon); window.addEventListener('hashchange',()=>setTimeout(fitSoon,120)); window.addEventListener('load',fitSoon); fitSoon(); setTimeout(fitSoon,900);
 
+/* ── прогресс в аккаунте (после входа в кабинет): при загрузке — слить с сервером (LKS.sync.start), дальше
+   правки сайта (nch2_*, lk_*) замечаем по сравнению с прошлым снимком и отдаём синхронизации кабинета (LKS.set → push) ── */
+function syncOn(){ const L=window.LKS; if(!L||!L.sync||!L.sync.state.on) return; let tok=''; try{ tok=localStorage.getItem('lk_tok')||''; }catch(e){} if(!tok) return;
+  let base={}; const snap=()=>{ const o={}; L.keys().forEach(k=>{ o[k]=L.raw(k); }); return o; };
+  const diff=()=>{ const now=snap(); Object.keys(now).forEach(k=>{ if(base[k]!==now[k]){ let v=now[k]; try{ v=JSON.parse(now[k]); }catch(e){ v=now[k]; } L.set(k,v); } }); base=snap(); };
+  L.sync.start().then(()=>{ base=snap(); if(location.hash==='#/cab'){ try{ window.dispatchEvent(new HashChangeEvent('hashchange')); }catch(e){} } });
+  window.addEventListener('hashchange',()=>setTimeout(diff,400)); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') diff(); }); setInterval(diff,15000); }
+if(document.readyState==='complete') setTimeout(syncOn,50); else window.addEventListener('load',()=>setTimeout(syncOn,50));
+
 window.GEM={spin:GEMSPIN,toKb,pin,unpin};
 (window.GEMQ||[]).forEach(([el,o])=>{ if(el&&el.isConnected) pin(el,o); }); window.GEMQ=[];
 })();
