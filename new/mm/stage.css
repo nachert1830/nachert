@@ -55,10 +55,9 @@
 .mm-do button,.mm-do a{font:inherit;font-size:13px;padding:6px 10px;border-radius:12px;border:0;cursor:pointer;background:var(--surf2,rgba(127,127,127,.08));color:inherit;box-shadow:inset 0 0 0 1px var(--line,#e3e6ed);text-decoration:none}
 .mm-do .pri{background:var(--acc,#6b4cf6);color:#fff;box-shadow:none}
 .mm-via{display:block;margin-top:4px;font-size:11px;color:var(--mut,#6b7385)}
-/* «Построй сам» */
-.stg-ctl button[data-s=try][aria-pressed=true]{background:#f08a00;color:#fff;box-shadow:none}
-.stg-trying .stg-ep svg{cursor:crosshair}
-.stg-try{margin-top:6px;padding:8px 10px;border-radius:12px;background:rgba(240,138,0,.12)}
-.stg-try.ok{background:rgba(19,136,90,.12)}
-.stg-try p{margin:4px 0 0}
-.stg-try button{font:inherit;font-size:13px;margin-left:6px;padding:3px 9px;border-radius:10px;border:0;background:none;color:inherit;box-shadow:inset 0 0 0 1px var(--line,#e3e6ed);cursor:pointer}
+.stg-auto{font:inherit;font-size:13px;border:0;border-radius:12px;padding:7px 10px;cursor:pointer;background:none;color:inherit;box-shadow:inset 0 0 0 1px var(--line,#e3e6ed);min-height:36px}
+.stg-auto[aria-pressed=true]{background:rgba(107,76,246,.16);box-shadow:inset 0 0 0 1px var(--acc,#6b4cf6)}
+.stg-cam{font-size:13px;color:var(--acc,#6b4cf6);margin:2px 0}
+.stg-mm{margin-top:6px;padding:8px 10px;border-radius:12px;background:var(--surf2,rgba(127,127,127,.08));font-size:14px}
+.stg-mm p{margin:4px 0 0}
+@media (max-width:720px){.stg-auto{font-size:0;padding:7px 9px}.stg-auto::before{content:'🎥';font-size:16px}}

@@ -17,17 +17,6 @@ function cssv(n,d){ try{ var v=getComputedStyle(S.el).getPropertyValue(n).trim()
 function color(c){ var x=COL[c||'main']||c; if(x==='ink') return cssv('--ink','#0f1a2b'); if(x==='mut') return cssv('--mut','#6b7385'); return x; }
 /* шаги до k включительно: объекты с номером шага */
 function upto(k){ var out=[]; S.c.steps.slice(0,k+1).forEach(function(st,i){ (st.add||[]).forEach(function(o){ out.push({o:o,i:i}); }); }); return out; }
-/* ═══ «Построй сам»: результат шага скрыт, студент ставит проекцию на эпюре, ядро сверяет с допуском ═══
-   цели шага — точки результата (их проекции на π₁/π₂) и точки построения на эпюре (B₀, A₄…). Пока цель не поставлена,
-   новое на шаге не показывается ни на эпюре, ни в 3D; промах — луч в пространстве: «твоя точка где-то на этом луче». */
-function targets(k){ var T=[], st=S.c.steps[k]||{}; (st.add||[]).forEach(function(o){
-    if(o.k==='pt'&&o.c==='res'){ var pl=o.pl==null?'12':o.pl; ['2','1'].forEach(function(c){ if(pl.indexOf(c)>=0) T.push({key:o.n+o.p.join(',')+'|'+c,n:o.n,p:o.p,pl:c,lab:o.n+(c==='1'?'′':'″')}); }); }
-    else if(o.k==='ep'&&o.t==='pt'&&o.c==='res') T.push({key:'ep|'+o.n+o.p.join(','),n:o.n,uv:o.p,lab:o.n}); });
-  return T; }
-function pending(){ if(!S||!S.tr||!S.tr.on) return []; return targets(S.k).filter(function(t){return !S.tr.done[t.key];}); }
-function hid(key){ return pending().some(function(t){return t.key===key;}); }
-function shown(x){ return x.i<S.k||!pending().length||x.o.k==='pt'||(x.o.k==='ep'&&x.o.t==='pt'); }
-function plShown(o,pl){ return pl.split('').filter(function(c){ return c==='3'||!hid(o.n+o.p.join(',')+'|'+c); }).join(''); }
 function unfoldAt(k){ var u=0; S.c.steps.slice(0,k+1).forEach(function(st){ if(st.unfold!=null) u=st.unfold; }); return u; }
 
 /* ═══ 3D ═══ */
@@ -43,7 +32,7 @@ function draw3d(){ if(!S) return; var cv=S.cv; if(!cv||S.view==='ep') return; va
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
   var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
   var u=S.u, pr=cam(), b=S.b3, pad=12, xs=[b.lo[0]-pad,b.hi[0]+pad], ym=Math.max(b.hi[1],20)+pad, zm=Math.max(b.hi[2],20)+pad, zlo=Math.min(b.lo[2],0)-4, ylo=Math.min(b.lo[1],0)-4;
-  var all=upto(S.k).filter(shown), has3=all.some(function(x){return x.o.k==='pt'&&/3/.test(x.o.pl||'');});
+  var all=upto(S.k), has3=all.some(function(x){return x.o.k==='pt'&&/3/.test(x.o.pl||'');});
   /* масштаб: по рамке плоскостей в раскрытом и нераскрытом виде */
   var corners=[]; [[xs[0],0,zlo],[xs[1],0,zlo],[xs[0],0,zm],[xs[1],0,zm],[xs[0],ym,0],[xs[1],ym,0],[xs[0],ylo,0]].forEach(function(p){ corners.push(pr(p)); if(p[2]===0) corners.push(pr(rot1(p,u))); });
   if(has3){ corners.push(pr(rot3([0,ym,zm],u)),pr(rot3([0,ym,zlo],u))); }
@@ -79,7 +68,7 @@ function draw3d(){ if(!S) return; var cv=S.cv; if(!cv||S.view==='ep') return; va
     if(o.k==='crv') poly(o.closed?o.p.concat([o.p[0]]):o.p,null,c,lw,o.dash?[6,4]:null); });
   /* точки: в пространстве, проецирующие лучи, проекции, звенья линии связи */
   var seen={};
-  all.forEach(function(x){ var o=x.o; if(o.k!=='pt') return; var p=o.p, key=o.n+p.join(','), c=color(cur(x.i)?'res':o.c||'main'), pl=x.i===S.k?plShown(o,o.pl==null?'12':o.pl):(o.pl==null?'12':o.pl), s=seen[key]||(seen[key]={pl:'',i:x.i,o:o}); s.pl+=pl; if(cur(x.i)) s.cur=1; s.c=c; });
+  all.forEach(function(x){ var o=x.o; if(o.k!=='pt') return; var p=o.p, key=o.n+p.join(','), c=color(cur(x.i)?'res':o.c||'main'), pl=o.pl==null?'12':o.pl, s=seen[key]||(seen[key]={pl:'',i:x.i,o:o}); s.pl+=pl; if(cur(x.i)) s.cur=1; s.c=c; });
   var crowd=Object.keys(seen).length>6;   /* много точек — лучи и проекции в 3D только у точек текущего шага */
   Object.keys(seen).forEach(function(key){ var s=seen[key], p=s.o.p, c=s.c, n=s.o.n; if(crowd&&!s.cur) s.pl='';
     var dot=function(q,r,col){ var a=P(q); g.beginPath(); g.arc(a[0],a[1],r,0,7); g.fillStyle=col; g.fill(); return a; };
@@ -88,20 +77,17 @@ function draw3d(){ if(!S) return; var cv=S.cv; if(!cv||S.view==='ep') return; va
       poly([[p[0],0,0],rot1(p1,u)],null,mut,0.9,[2,3]); label(dot(rot1(p1,u),2.6,c),n+'′',c); }
     if(/2/.test(s.pl)){ var p2=[p[0],0,p[2]]; poly([p,p2],null,mut,1,[3,3]); poly([p2,[p[0],0,0]],null,mut,0.9,[2,3]); label(dot(p2,2.6,c),n+'″',c); }
     if(/3/.test(s.pl)){ var p3=[0,p[1],p[2]]; g.globalAlpha=Math.max(0,1-u*1.4); poly([p,p3],null,mut,1,[3,3]); g.globalAlpha=1; label(dot(rot3(p3,u),2.6,c),n+'‴',c); }
-    if(!(hid(key+'|1')||hid(key+'|2'))){ var a=dot(p,s.cur?4.2:3.4,c); label(a,n,c); } });
-  /* промах «Построй сам»: проецирующий луч через поставленную проекцию — точка студента где-то на нём */
-  var gh=S.tr&&S.tr.ghost; if(gh&&gh.pl){ var x0=-gh.uv[0], L=gh.pl==='2'?[[x0,ylo,-gh.uv[1]],[x0,ym,-gh.uv[1]]]:[[x0,gh.uv[1],zlo],[x0,gh.uv[1],zm]]; poly(L,null,'#f08a00',2,[6,4]);
-    var q=P(gh.pl==='2'?[x0,0,-gh.uv[1]]:rot1([x0,gh.uv[1],0],u)); g.beginPath(); g.arc(q[0],q[1],4,0,7); g.fillStyle='#f08a00'; g.fill(); }
+    var a=dot(p,s.cur?4.2:3.4,c); label(a,n,c); });
   g.globalAlpha=1; void acc; }
 
 /* ═══ эпюр (SVG) ═══ */
 function items2d(k){ var out=[], pts={}, E=G();
-  upto(k).filter(shown).forEach(function(x){ var o=x.o, cur=x.i===k;
-    if(o.k==='pt'){ var key=o.n+o.p.join(','), s=pts[key]||(pts[key]={o:o,pl:'',cur:false,c:o.c}); s.pl+=(cur&&S.k===k?plShown(o,o.pl==null?'12':o.pl):(o.pl==null?'12':o.pl)); if(cur){ s.cur=true; s.c='res'; } }
+  upto(k).forEach(function(x){ var o=x.o, cur=x.i===k;
+    if(o.k==='pt'){ var key=o.n+o.p.join(','), s=pts[key]||(pts[key]={o:o,pl:'',cur:false,c:o.c}); s.pl+=(o.pl==null?'12':o.pl); if(cur){ s.cur=true; s.c='res'; } }
     else if(o.k==='seg'){ var v=o.v==null?'12':o.v; if(/1/.test(v)) out.push({t:'l',p:[E.e1(o.a),E.e1(o.b)],c:o.c,cur:cur,lab:o.lab?o.lab+'′':null,dash:o.dash}); if(/2/.test(v)) out.push({t:'l',p:[E.e2(o.a),E.e2(o.b)],c:o.c,cur:cur,lab:o.lab?(o.lab==='Σ″'?o.lab:o.lab+'″'):null,dash:o.dash}); }
     else if(o.k==='crv'){ var v2=o.v==null?'12':o.v, pp=o.closed?o.p.concat([o.p[0]]):o.p, cl=function(a){return a&&(o.closed?a.concat([a[0]]):a);};
       if(/1/.test(v2)) out.push({t:'l',p:pp.map(E.e1),vis:cl(o.vis1),c:o.c,cur:cur,dash:o.dash}); if(/2/.test(v2)) out.push({t:'l',p:pp.map(E.e2),vis:cl(o.vis2),c:o.c,cur:cur,dash:o.dash}); }
-    else if(o.k==='ep'){ if(o.t==='seg') out.push({t:'l',p:[o.a,o.b],c:o.c,cur:cur,lab:o.lab}); else if(o.t==='pt'&&!(cur&&S.k===k&&hid('ep|'+o.n+o.p.join(',')))) out.push({t:'p',p:o.p,n:o.n,c:o.c,cur:cur}); } });
+    else if(o.k==='ep'){ if(o.t==='seg') out.push({t:'l',p:[o.a,o.b],c:o.c,cur:cur,lab:o.lab}); else if(o.t==='pt') out.push({t:'p',p:o.p,n:o.n,c:o.c,cur:cur}); } });
   var any3=false;
   Object.keys(pts).forEach(function(key){ var s=pts[key], p=s.o.p, n=s.o.n, a1=E.e1(p), a2=E.e2(p), a3=E.e3(p);
     if(/1/.test(s.pl)&&/2/.test(s.pl)) out.unshift({t:'l',p:[a2,a1],c:'thin',link:1});
@@ -128,8 +114,6 @@ function drawEp(){ if(!S.svg||S.view==='3d') return; var B=S.b2, w=B.mx[0]-B.mn[
       if(it.lab){ var a=it.p[0], b=it.p[it.p.length-1]; o.push('<text x="'+((a[0]+b[0])/2+fs*0.2)+'" y="'+((a[1]+b[1])/2-fs*0.3)+'" font-size="'+(fs*0.9)+'" fill="'+c+'" font-style="italic">'+esc(it.lab)+'</text>'); } }
     else { o.push('<circle cx="'+it.p[0]+'" cy="'+it.p[1]+'" r="'+(fs*(it.cur?0.2:0.15))+'" fill="'+c+'"/>');
       o.push('<text x="'+(it.p[0]+fs*0.25)+'" y="'+(it.p[1]-fs*0.25)+'" font-size="'+fs+'" fill="'+c+'" font-style="italic"'+(it.cur?' font-weight="700"':'')+'>'+esc(it.n)+'</text>'); } });
-  if(S.tr&&S.tr.ghost) o.push('<circle cx="'+S.tr.ghost.uv[0]+'" cy="'+S.tr.ghost.uv[1]+'" r="'+(fs*0.22)+'" fill="#f08a00"/><text x="'+(S.tr.ghost.uv[0]+fs*0.3)+'" y="'+(S.tr.ghost.uv[1]+fs*0.9)+'" font-size="'+(fs*0.8)+'" fill="#f08a00">твоя</text>');
-  S.vb=[x0,y0,W,H];
   S.svg.setAttribute('viewBox',[x0,y0,W,H].map(function(v){return v.toFixed(2);}).join(' '));
   S.svg.innerHTML=o.join(''); }
 
@@ -139,70 +123,88 @@ function animate(){ cancelAnimationFrame(S.raf); var from=S.u, to=S.uT, t0=0, du
   var step=function(now){ if(!S) return; if(!t0) t0=now; var x=Math.min(1,(now-t0)/dur), e=x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2; S.u=from+(to-from)*e; if(S.rg) S.rg.value=Math.round(S.u*100); draw3d(); if(x<1) S.raf=requestAnimationFrame(step); };
   S.raf=requestAnimationFrame(step); }
 function caption(){ var st=S.c.steps[S.k]||{}, n=S.c.steps.length, last=S.k===n-1;
-  var hide=pending().length>0;   /* «Построй сам»: текст шага — подсказка, он открывается после промахов (tap) */
-  S.el.querySelector('.stg-cap').innerHTML='<span class="stg-k">Шаг '+(S.k+1)+' из '+n+'</span>'+(hide?'':'<p>'+esc(st.t)+'</p>'+(st.why?'<p class="stg-why"><b>Почему так:</b> '+esc(st.why)+'</p>':''))+
-    (last&&!pending().length?'<p class="stg-ans"><b>Ответ:</b> '+esc(S.c.answer.text)+'</p>':'')+tryHTML();
+  S.el.querySelector('.stg-cap').innerHTML='<span class="stg-k">Шаг '+(S.k+1)+' из '+n+'</span><p>'+esc(st.t)+'</p>'+(st.why?'<p class="stg-why"><b>Почему так:</b> '+esc(st.why)+'</p>':'')+(st.camWhy&&S.auto?'<p class="stg-cam">🎥 '+esc(st.camWhy)+'</p>':'')+
+    (last?'<p class="stg-ans"><b>Ответ:</b> '+esc(S.c.answer.text)+'</p>':'');
   S.el.querySelector('[data-s=prev]').disabled=S.k===0; S.el.querySelector('[data-s=next]').disabled=last;
   S.el.querySelector('.stg-dots').innerHTML=S.c.steps.map(function(_,i){return '<i class="'+(i<S.k?'done':i===S.k?'on':'')+'"></i>';}).join(''); }
-function go(k){ if(!S) return; S.k=Math.max(0,Math.min(S.c.steps.length-1,k)); if(S.tr){ S.tr.ghost=null; S.tr.miss=0; S.tr.msg=''; } var t=unfoldAt(S.k); if(!S.manual&&t!==S.uT){ S.uT=t; animate(); } caption(); frame(); try{ window.TRACK&&TRACK('stage',{id:S.c.id,k:S.k}); }catch(e){} }
+function go(k){ if(!S) return; S.k=Math.max(0,Math.min(S.c.steps.length-1,k)); var t=unfoldAt(S.k); if(!S.manual&&t!==S.uT){ S.uT=t; animate(); } var st=S.c.steps[S.k]||{}; if(S.auto&&st.cam){ S.orbit=false; camTo(camOf(st.cam)); } caption(); frame(); try{ window.TRACK&&TRACK('stage',{id:S.c.id,k:S.k}); }catch(e){} }
 function setView(v){ if(!S) return; S.view=v; S.el.dataset.view=v; S.el.querySelectorAll('[data-v]').forEach(function(b){ b.setAttribute('aria-pressed',String(b.dataset.v===v)); }); setTimeout(frame,0); }
-function close(){ if(!S) return; cancelAnimationFrame(S.raf); window.removeEventListener('resize',frame); document.removeEventListener('keydown',S.key); S.el.remove(); if(S.unlock) S.unlock(); S=null; }
-function load(c,params,id){ if(S.tr){ S.tr.done={}; S.tr.ok=0; S.tr.bad=0; } S.c=c; S.id=id||c.id; S.params=params||{}; S.k=0; S.b3=bounds3(); S.b2=bbox2(); S.u=unfoldAt(0); S.uT=S.u; S.manual=false; if(S.rg) S.rg.value=Math.round(S.u*100);
+function close(){ if(!S) return; clearTimeout(S.pt); cancelAnimationFrame(S.raf); cancelAnimationFrame(S.raf2); window.removeEventListener('resize',frame); document.removeEventListener('keydown',S.key); S.el.remove(); if(S.unlock) S.unlock(); S=null; }
+function load(c,params,id){ S.c=c; S.id=id||c.id; S.params=params||{}; S.k=0; S.b3=bounds3(); S.b2=bbox2(); S.u=unfoldAt(0); S.uT=S.u; S.manual=false; if(S.rg) S.rg.value=Math.round(S.u*100);
   S.el.querySelector('.stg-tt b').textContent=c.title; S.el.querySelector('.stg-tt span').textContent=c.given||''; go(0); }
 function open(id,params,o){ o=o||{}; if(!G()) return false; var c=typeof id==='object'&&id&&id.steps?id:G().build(id,params||{}); if(!c||!c.steps||!c.steps.length) return false;
-  if(!S){ S={yaw:0.62,pit:0.42,zoom:1,view:o.view||'both'};
+  if(!S){ S={yaw:0.62,pit:0.42,zoom:1,view:o.view||'both',auto:true,base:{yaw:0.62,pit:0.42}};
     var el=S.el=document.createElement('div'); el.className='mm-stage'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Построение в 3D и на эпюре'); el.dataset.view=S.view;
     el.innerHTML='<div class="stg-box"><div class="stg-top"><div class="stg-tt"><b></b><span></span></div>'+
       '<div class="stg-seg" role="group" aria-label="Вид"><button type="button" data-v="3d">3D</button><button type="button" data-v="both">Оба</button><button type="button" data-v="ep">Эпюр</button></div>'+
-      '<button type="button" class="stg-x" aria-label="Закрыть">✕</button></div>'+
+      '<button type="button" class="stg-auto" data-s="auto" aria-pressed="true" title="Мармелад сам поворачивает пространство по объяснению">🎥 Мармелад ведёт</button><button type="button" class="stg-x" aria-label="Закрыть">✕</button></div>'+
       '<div class="stg-panes"><div class="stg-3d"><canvas aria-label="Пространство: тяни — крутить"></canvas><span class="stg-hint">тяни — крутить · колесо — масштаб</span></div><div class="stg-ep"><svg role="img" aria-label="Эпюр" preserveAspectRatio="xMidYMid meet"></svg></div></div>'+
       '<div class="stg-cap" aria-live="polite"></div>'+
-      '<div class="stg-ctl"><button type="button" data-s="prev" aria-label="Предыдущий шаг">◀</button><div class="stg-dots"></div><button type="button" data-s="next" class="pri" aria-label="Следующий шаг">Дальше ▶</button><button type="button" data-s="try" aria-pressed="false" title="Результат шага скрыт — поставь точку сам">Построй сам</button>'+
+      '<div class="stg-ctl"><button type="button" data-s="play" class="pri" aria-pressed="false">▶ Расскажи</button><button type="button" data-s="prev" aria-label="Предыдущий шаг">◀</button><div class="stg-dots"></div><button type="button" data-s="next" aria-label="Следующий шаг">Дальше ▶</button>'+
       '<label class="stg-u"><span>Раскрыть</span><input type="range" min="0" max="100" value="0" aria-label="Раскрыть плоскости в эпюр"></label></div>'+
-      '<form class="stg-own"><input maxlength="160" placeholder="Свои данные: A(20;30;40) B(70;10;50)…" aria-label="Свои данные"><button>Построить</button></form></div>';
+      '<form class="stg-own"><input maxlength="160" placeholder="Спроси или скажи: «покрути», «вид сверху», «вдоль AB», A(20;30;40)…" aria-label="Вопрос или свои данные"><button>→</button></form></div>';
     document.body.appendChild(el); S.cv=el.querySelector('canvas'); S.svg=el.querySelector('svg'); S.rg=el.querySelector('.stg-u input');
     var lockY=window.scrollY||0, bs=document.body.style, prev={pos:bs.position,top:bs.top,w:bs.width,ov:bs.overflow}; bs.position='fixed'; bs.top=(-lockY)+'px'; bs.width='100%'; bs.overflow='hidden';
     S.unlock=function(){ bs.position=prev.pos; bs.top=prev.top; bs.width=prev.w; bs.overflow=prev.ov; window.scrollTo(0,lockY); };
     el.querySelector('.stg-x').onclick=close; el.addEventListener('click',function(e){ if(e.target===el) close(); });
-    el.querySelector('[data-s=prev]').onclick=function(){ go(S.k-1); bindTry(); }; el.querySelector('[data-s=next]').onclick=function(){ go(S.k+1); bindTry(); };
-    el.querySelector('[data-s=try]').onclick=function(){ setTry(!(S.tr&&S.tr.on)); }; S.svg.addEventListener('click',tap);
+    el.querySelector('[data-s=prev]').onclick=function(){ go(S.k-1); }; el.querySelector('[data-s=next]').onclick=function(){ go(S.k+1); };
     el.querySelectorAll('[data-v]').forEach(function(b){ b.onclick=function(){ setView(b.dataset.v); }; });
     S.rg.addEventListener('input',function(){ S.manual=true; cancelAnimationFrame(S.raf); S.u=S.rg.value/100; draw3d(); });
-    el.querySelector('.stg-own').onsubmit=function(e){ e.preventDefault(); var q=this.querySelector('input').value, p=G().parse(q), w=G().which(q), nid=(w&&w.id)||S.id, c2=G().build(nid,Object.assign({},S.params,p));
-      if(c2&&c2.steps.length) load(c2,Object.assign({},S.params,p),nid); };
-    var drag=null; S.cv.addEventListener('pointerdown',function(e){ drag={x:e.clientX,y:e.clientY}; try{ S.cv.setPointerCapture(e.pointerId); }catch(_){} });
+    el.querySelector('.stg-own').onsubmit=function(e){ e.preventDefault(); var inp=this.querySelector('input'), q=inp.value.trim(); if(!q) return;
+      /* 1. команда камере — 2. свои данные — 3. вопрос Мармеладу (ответ под шагом, построение — сюда же) */
+      var c=window.MM&&MM.camCmd?MM.camCmd(q):null; if(c){ cmd(c); inp.value=''; return; }
+      var p=G().parse(q), w=G().which(q), has=Object.keys(p).some(function(k){return /^[A-Z]$/.test(k);})||p.phi!=null||p.surf;
+      if(has||w&&w.id!==S.id&&w.sc>=2){ var nid=(w&&w.id)||S.id, c2=G().build(nid,Object.assign({},w&&w.id!==S.id?{}:S.params,p)); if(c2&&c2.steps.length){ load(c2,p,nid); inp.value=''; return; } }
+      var a=window.MM&&MM.ask(q,{where:'stage:'+S.id}), box=S.el.querySelector('.stg-cap');
+      if(a){ var st=(a.actions||[]).filter(function(x){return x.do&&x.do.t==='stage';})[0]; if(st&&st.do.id!==S.id){ load(G().build(st.do.id,st.do.params||{}),st.do.params,st.do.id); }
+        else box.insertAdjacentHTML('beforeend','<div class="stg-mm"><b>'+esc(a.t)+'</b>'+(a.d||'')+'</div>'); }
+      else box.insertAdjacentHTML('beforeend','<div class="stg-mm">Не нашёл ответа на это здесь. Спроси меня в окне на странице — подключу старшую модель.</div>');
+      inp.value=''; };
+    var drag=null; S.cv.addEventListener('pointerdown',function(e){ drag={x:e.clientX,y:e.clientY}; S.tw=null; S.orbit=false; setAuto(false); try{ S.cv.setPointerCapture(e.pointerId); }catch(_){} });
     S.cv.addEventListener('pointermove',function(e){ if(!drag) return; S.yaw+=(e.clientX-drag.x)*0.01; S.pit=Math.max(-1.4,Math.min(1.4,S.pit+(e.clientY-drag.y)*0.01)); drag={x:e.clientX,y:e.clientY}; draw3d(); });
     var end=function(){ drag=null; }; S.cv.addEventListener('pointerup',end); S.cv.addEventListener('pointercancel',end);
-    S.cv.addEventListener('dblclick',function(){ S.yaw=0.62; S.pit=0.42; S.zoom=1; draw3d(); });
+    S.cv.addEventListener('dblclick',function(){ S.zoom=1; setAuto(true); camTo(camOf((S.c.steps[S.k]||{}).cam||'iso')); });
     S.cv.addEventListener('wheel',function(e){ e.preventDefault(); S.zoom=Math.max(0.4,Math.min(3,S.zoom*(e.deltaY<0?1.1:1/1.1))); draw3d(); },{passive:false});
     S.key=function(e){ if(e.key==='Escape') close(); else if(e.key==='ArrowRight'&&e.target.tagName!=='INPUT') go(S.k+1); else if(e.key==='ArrowLeft'&&e.target.tagName!=='INPUT') go(S.k-1); };
-    document.addEventListener('keydown',S.key); window.addEventListener('resize',frame); setView(S.view); }
-  load(c,params,typeof id==='string'?id:c.id); if(o.step!=null) go(o.step-1); if(o.view) setView(o.view); if(o.try!=null) setTry(o.try);
+    document.addEventListener('keydown',S.key); window.addEventListener('resize',frame); setView(S.view);
+    el.querySelector('[data-s=play]').onclick=function(){ play(!S.play); };
+    el.querySelector('[data-s=prev]').addEventListener('click',function(){ play(false); }); el.querySelector('[data-s=next]').addEventListener('click',function(){ play(false); });
+    el.querySelector('[data-s=auto]').onclick=function(){ var on=!S.auto; S.orbit=false; setAuto(on); if(on) camTo(camOf((S.c.steps[S.k]||{}).cam||'iso')); caption(); };
+    S.raf2=requestAnimationFrame(director); }
+  load(c,params,typeof id==='string'?id:c.id); if(o.step!=null) go(o.step-1); if(o.view) setView(o.view); if(o.play) play(true);
   return true; }
-function tryHTML(){ if(!S.tr||!S.tr.on) return ''; var P=pending(), T=targets(S.k);
-  if(!T.length) return '<div class="stg-try"><b>Построй сам.</b> На этом шаге строится линия — посмотри и жми «Дальше».</div>';
-  if(!P.length) return '<div class="stg-try ok">'+(S.tr.msg||'')+' <b>Шаг построен.</b> Жми «Дальше».</div>';
-  return '<div class="stg-try"><b>Построй сам:</b> поставь <b>'+esc(P[0].lab)+'</b> — коснись эпюра там, где она должна быть.'+(S.tr.msg?'<p>'+S.tr.msg+'</p>':'')+
-    '<button type="button" data-tr="show">Показать</button></div>'; }
-function tap(e){ if(!S||!S.tr||!S.tr.on) return; var P=pending(); if(!P.length) return; var t=P[0], pt=S.svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
-  var m=S.svg.getScreenCTM(); if(!m) return; var q=pt.matrixTransform(m.inverse()), uv=[q.x,q.y], E=G(), want=t.uv||(t.pl==='1'?E.e1(t.p):E.e2(t.p)), d=Math.hypot(uv[0]-want[0],uv[1]-want[1]);
-  var tol=Math.max(1.5,0.022*Math.max(S.vb[2],S.vb[3])), f=E.f;
-  if(d<=tol){ S.tr.done[t.key]=1; S.tr.ok++; S.tr.ghost=null; S.tr.msg='✓ '+esc(t.lab)+' — точно (промах '+f(d)+' мм).'; S.tr.miss=0; try{ window.TRACK&&TRACK('stage_try',{id:S.c.id,k:S.k,ok:1}); }catch(_){} }
-  else { S.tr.miss++; S.tr.bad++; S.tr.ghost=t.uv?null:{pl:t.pl,uv:uv};
-    var link=!t.uv&&Math.abs(uv[0]-want[0])<=tol, st=S.c.steps[S.k]||{};
-    S.tr.msg='✗ Мимо на '+f(d)+' мм. '+(link?'Линия связи верная — не та '+(t.pl==='2'?'высота':'глубина')+'. ':(!t.uv?'Проекции одной точки лежат на одной линии связи ⟂ оси x. ':''))+
-      (S.tr.miss===1?'<i>Подсказка:</i> '+esc(st.why||''):S.tr.miss===2?'<i>Как строим:</i> '+esc(st.t||''):'')+(!t.uv?' Оранжевый луч в 3D — где твоя точка в пространстве.':'');
-    if(S.tr.miss>=3){ S.tr.done[t.key]=1; S.tr.msg='Показываю: '+esc(t.lab)+' здесь. Разберись с подсказкой и попробуй на «Свои данные».'; S.tr.ghost=null; }
-    try{ window.TRACK&&TRACK('stage_try',{id:S.c.id,k:S.k,ok:0}); }catch(_){} }
-  caption(); frame(); bindTry(); }
-function bindTry(){ var b=S.el.querySelector('[data-tr=show]'); if(b) b.onclick=function(){ pending().forEach(function(t){ S.tr.done[t.key]=1; }); S.tr.msg='Показал.'; S.tr.ghost=null; caption(); frame(); bindTry(); }; }
-function setTry(on){ if(!S) return; S.tr=S.tr||{done:{},ok:0,bad:0}; S.tr.on=!!on; S.tr.ghost=null; S.tr.msg=''; var b=S.el.querySelector('[data-s=try]'); if(b) b.setAttribute('aria-pressed',String(!!on));
-  S.el.classList.toggle('stg-trying',!!on); if(on&&S.view==='3d') setView('both'); caption(); frame(); bindTry(); }
-window.STAGE={open:open,close:close,go:function(k){go(k-1);},next:function(){go(S?S.k+1:0);},prev:function(){go(S?S.k-1:0);},
+/* ═══ режиссёр: Мармелад сам ведёт камеру по объяснению ═══
+   на шаге с ракурсом (geo.js: cam, camWhy) — плавный поворот туда, откуда видно главное; между шагами — лёгкое покачивание,
+   чтобы читался объём. Студент крутит сам — режиссёр уступает; «Мармелад ведёт» — вернуть. Без анимации при reduced-motion. */
+var HOME={yaw:0.62,pit:0.42};
+function camOf(c){ if(!c) return null; if(c==='iso'||c==='home') return {yaw:HOME.yaw,pit:HOME.pit}; if(c==='front') return {yaw:0,pit:0.06}; if(c==='top') return {yaw:0,pit:1.45};
+  if(c==='left') return {yaw:Math.PI/2,pit:0.06}; if(c==='right') return {yaw:-Math.PI/2,pit:0.06};
+  if(c.yaw!=null) return {yaw:c.yaw,pit:c.pit!=null?c.pit:HOME.pit};
+  var d=c.dir; if(!d) return null; var g=[-d[0],d[2],d[1]], L=Math.hypot(g[0],g[1],g[2]); if(L<1e-9) return null; g=g.map(function(v){return v/L;}); if(g[1]<0) g=g.map(function(v){return -v;});
+  return {yaw:Math.atan2(-g[0],g[2]),pit:Math.max(-1.45,Math.min(1.45,Math.asin(g[1])))}; }
+function camTo(T,ms){ if(!S||!T) return; var A={yaw:S.yaw,pit:S.pit}, dy=T.yaw-A.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); S.base={yaw:A.yaw+dy,pit:T.pit}; S.tw={a:A,b:S.base,t0:0,ms:RM()?1:(ms||1100)}; S.sw0=0; }
+function director(now){ if(!S) return; var moved=false;
+  if(S.tw){ if(!S.tw.t0) S.tw.t0=now; var x=Math.min(1,(now-S.tw.t0)/S.tw.ms), e=x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+    S.yaw=S.tw.a.yaw+(S.tw.b.yaw-S.tw.a.yaw)*e; S.pit=S.tw.a.pit+(S.tw.b.pit-S.tw.a.pit)*e; moved=true; if(x>=1){ S.tw=null; S.sw0=now; } }
+  else if(S.auto&&!RM()&&S.base){ if(!S.sw0) S.sw0=now; var t=(now-S.sw0)/1000, amp=Math.min(1,t/1.5)*(S.orbit?Math.PI:0.22);
+    S.yaw=S.base.yaw+(S.orbit?((now-S.sw0)/1000)*0.6:amp*Math.sin(t*2*Math.PI/9)); S.pit=S.base.pit+(S.orbit?0:amp*0.25*Math.sin(t*2*Math.PI/13)); moved=true; }
+  if(moved) draw3d(); S.raf2=requestAnimationFrame(director); }
+function setAuto(on){ if(!S) return; S.auto=!!on; if(on){ S.base={yaw:S.yaw,pit:S.pit}; S.sw0=0; } var b=S.el.querySelector('[data-s=auto]'); if(b) b.setAttribute('aria-pressed',String(!!on)); }
+/* команда камере словами/кнопкой: 'front'|'top'|'left'|'home'|{along:['A','B']}|'orbit'|'stop'|'in'|'out'|'unfold'|'fold' */
+function cmd(c){ if(!S) return false; if(c==='orbit'){ setAuto(true); S.orbit=true; S.sw0=0; S.base={yaw:S.yaw,pit:S.pit}; return true; }
+  if(c==='stop'){ S.orbit=false; setAuto(false); return true; } if(c==='in'){ S.zoom=Math.min(3,S.zoom*1.35); draw3d(); return true; } if(c==='out'){ S.zoom=Math.max(0.4,S.zoom/1.35); draw3d(); return true; }
+  if(c==='unfold'||c==='fold'){ S.manual=true; S.uT=c==='unfold'?1:0; animate(); if(c==='unfold') camTo(camOf('front')); return true; }
+  var T=null; if(c&&c.along){ var P=c.along.map(function(n){ var r=null; S.c.steps.forEach(function(st){ (st.add||[]).forEach(function(o){ if(o.k==='pt'&&o.n===n) r=o.p; }); }); return r; }); if(P[0]&&P[1]) T=camOf({dir:[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]]}); }
+  else T=camOf(c); if(!T) return false; S.orbit=false; setAuto(true); camTo(T); if(S.view==='ep') setView('both'); return true; }
+/* «▶ Расскажи»: Мармелад сам листает шаги — время на шаг по длине объяснения (и голосом, если 🔊 включён) */
+function play(on){ if(!S) return; clearTimeout(S.pt); S.play=!!on; var b=S.el.querySelector('[data-s=play]'); if(b){ b.textContent=on?'❚❚ Пауза':'▶ Расскажи'; b.setAttribute('aria-pressed',String(!!on)); }
+  if(!on) return; setAuto(true); var tick=function(){ if(!S||!S.play) return; var st=S.c.steps[S.k]||{}, txt=(st.t||'')+' '+(st.why||'')+' '+(st.camWhy||'');
+    try{ if(window.VOICE&&VOICE.on&&VOICE.on()) VOICE.speak('<p>'+esc(txt)+'</p>'); }catch(e){}
+    S.pt=setTimeout(function(){ if(!S||!S.play) return; if(S.k>=S.c.steps.length-1){ play(false); return; } go(S.k+1); tick(); },Math.max(5500,Math.min(16000,txt.length*55))); };
+  if(S.k>=S.c.steps.length-1) go(0); else { var st0=S.c.steps[S.k]||{}; if(st0.cam) camTo(camOf(st0.cam)); } tick(); }
+window.STAGE={open:open,play:play,cmd:cmd,auto:setAuto,cam:function(){ return S?{yaw:S.yaw,pit:S.pit,auto:S.auto,orbit:!!S.orbit}:null; },close:close,go:function(k){go(k-1);},next:function(){go(S?S.k+1:0);},prev:function(){go(S?S.k-1:0);},
   unfold:function(u){ if(!S) return; S.manual=true; S.uT=Math.max(0,Math.min(1,u)); animate(); },
   view:setView,turn:function(yaw,pit){ if(!S) return; if(yaw!=null) S.yaw=yaw; if(pit!=null) S.pit=pit; draw3d(); },
   state:function(){ return S?{id:S.c.id,step:S.k+1,n:S.c.steps.length,u:S.u,view:S.view,answer:S.c.answer,given:S.c.given}:null; },
-  try:setTry,tap:function(u,v){ if(!S||!S.svg) return; var m=S.svg.getScreenCTM(), pt=S.svg.createSVGPoint(); pt.x=u; pt.y=v; var q=pt.matrixTransform(m); tap({clientX:q.x,clientY:q.y}); },
-  pending:function(){ return pending().map(function(t){ var E=G(); return {lab:t.lab,uv:t.uv||(t.pl==='1'?E.e1(t.p):E.e2(t.p))}; }); },score:function(){ return S&&S.tr?{ok:S.tr.ok,bad:S.tr.bad}:null; },
   has:function(id){ return !!(G()&&G()._B[id]); },list:function(){ return G()?G().list():[]; }};
 })();

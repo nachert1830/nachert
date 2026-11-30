@@ -84,14 +84,13 @@ async function site(){ const golden=JSON.parse(fs.readFileSync(path.join(ROOT,'t
       if(!/Натуральная величина\s+\d/.test(card)) B('главная','нет ответа с числом: '+card);
       const btn=await page.$('.mm-do button.pri'); if(!btn) B('главная','нет кнопки «Построить в 3D»'); else { await btn.click(); await page.waitForTimeout(500);
         const open=await page.evaluate(()=>!!document.querySelector('.mm-stage')&&STAGE.state()&&STAGE.state().id); if(open!=='segment') B('главная','кнопка не открыла сцену: '+open); } }
-    /* «Построй сам»: результат шага скрыт; промах — подсказка и луч, попадание — шаг построен */
-    { const r=await page.evaluate(()=>{ STAGE.open('linePlane',{},{try:true}); STAGE.go(4); const P=STAGE.pending(), hidden=!document.querySelector('.stg-ep svg').textContent.includes('K″');
-        STAGE.tap(P[0].uv[0]+12,P[0].uv[1]-8); const miss=(document.querySelector('.stg-try')||{}).textContent||'';
-        STAGE.pending().forEach(()=>{ const q=STAGE.pending()[0]; STAGE.tap(q.uv[0],q.uv[1]); }); const done=STAGE.pending().length, sc=STAGE.score(), shown=document.querySelector('.stg-ep svg').textContent.includes('K″'); STAGE.close();
-        return {n:P.length,hidden,miss,done,sc,shown}; });
-      if(r.n!==2||!r.hidden) B('построй сам','цели шага не скрыты: '+JSON.stringify(r));
-      if(!/Мимо на/.test(r.miss)) B('построй сам','нет отклика на промах: '+r.miss);
-      if(r.done!==0||!r.shown||r.sc.ok!==2||r.sc.bad!==1) B('построй сам','попадание не засчитано: '+JSON.stringify(r)); }
+    /* режиссёр: на шаге с ракурсом камера сама поворачивается; команды словами; «Расскажи» листает сам */
+    { const r=await page.evaluate(async()=>{ STAGE.open('section',{surf:'cone',phi:40}); STAGE.go(4); await new Promise(f=>setTimeout(f,1500)); const c1=STAGE.cam();
+        const v=MM.ask('вид сверху'); await new Promise(f=>setTimeout(f,1400)); const c2=STAGE.cam(); STAGE.close(); STAGE.open('segment',{},{play:true}); const pl=document.querySelector('[data-s=play]').getAttribute('aria-pressed'); STAGE.close();
+        return {c1,c2,via:v&&v.via,pl}; });
+      if(!(Math.abs(r.c1.yaw+Math.PI/2)<0.4&&r.c1.pit>0.6)) B('режиссёр','на шаге сечения камера не повернулась к Σ: '+JSON.stringify(r.c1));
+      if(r.via!=='cam'||r.c2.pit<1.2) B('режиссёр','«вид сверху» не повернул: '+JSON.stringify(r));
+      if(r.pl!=='true') B('режиссёр','«Расскажи» не запустился'); }
     { const h2=await evaluate(page,JSON.parse(fs.readFileSync(path.join(ROOT,'tests','mm-holdout2.json'),'utf8')).items); if(h2.acc<0.85) B('слепой набор 2','точность ниже первого замера (35/40): '+h2.ok+'/'+h2.n); }
     page.errors.forEach(e=>B('ошибки JS',e));
     return {g,h}; }); }

@@ -233,7 +233,7 @@ async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   toServer({src:c.src,kind:'miss',q:text.slice(0,300),conf:Math.round((OPEN.lastConf||0)*100)});
   const inbox=LS.get('luka_inbox',[]);inbox.push({q:text.slice(0,300),src:c.src,k:c.k,t:Date.now()});LS.set('luka_inbox',inbox.slice(-100));
   /* сначала — карта знаний и построения (теория курса, «покажи в 3D», «построй натуральную величину»): без сети и без входа */
-  const mmShow=(x,qq)=>{if(!OPEN||!window.MM)return;x=x||MM.unknown(qq||text);say('<b>'+esc(x.t)+'</b>'+MM.html(x),{sources:x.sources,rate:x.via==='none'?'miss':null});MM.bind(OPEN.el,x,mmShow);mood(btnOf(),x.via==='none'?'think':'happy',1200);};
+  const mmShow=(x,qq)=>{if(!OPEN||!window.MM)return;x=x||MM.unknown(qq||text);say('<b>'+esc(x.t)+'</b>'+MM.html(x),{sources:x.sources,rate:x.via==='none'?'miss':null});MM.bind(OPEN.el,x,mmShow);mood(btnOf(),x.via==='none'?'think':'happy',1200);if(x.auto)setTimeout(()=>MM.run(x.auto),350);};
   try{const mm=window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){track('mm',{via:mm.via,src:c.src});return mmShow(mm);}}catch(e){}
   say('',{typing:true});mood(pen,'think');const r=await ai(c,text);if(!OPEN)return;
   if(r.mm)return mmShow(null,text);

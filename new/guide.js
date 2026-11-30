@@ -74,7 +74,7 @@ function topic(id,k){ const d=window.DZR&&DZR.get(id); if(!d||!window.METHOD) re
 /* Мармелад отвечает движком сценариев (new/mm/engine.js): теория, построения в 3D и на эпюре, справка сайта; не знает —
    предлагает старшую модель (ответ сверяется ядром). btn — кнопки тем страницы под ответом. → true, если ответил */
 function mmSay(q,again,btn){ const M=window.MM; if(!M) return false; let a=null; try{ a=M.ask(q,{where:location.hash}); }catch(e){}
-  const show=(x,qq)=>{ x=x||M.unknown(qq||q); say('<b>'+esc(x.t)+'</b>'+M.html(x),{btn:btn||[],sources:x.sources,form:'Спроси своими словами',onText:again}); if(W) M.bind(W,x,show); mood(x.via==='none'?'think':'happy'); };
+  const show=(x,qq)=>{ x=x||M.unknown(qq||q); say('<b>'+esc(x.t)+'</b>'+M.html(x),{btn:btn||[],sources:x.sources,form:'Спроси своими словами',onText:again}); if(W) M.bind(W,x,show); mood(x.via==='none'?'think':'happy'); if(x.auto) setTimeout(()=>M.run(x.auto),350); };   /* попросил «покажи в 3D» — открываю сразу, без лишнего нажатия */
   show(a,q); track(a?'mm':'mm_miss',{via:a&&a.via}); return true; }
 /* свой вопрос на странице задания: тема по словам, иначе — термин из словаря, иначе честное «не знаю» и путь к чертежу */
 function freeAsk(d,q){ const s=String(q).toLowerCase().replace(/ё/g,'е');

@@ -35,8 +35,7 @@ var INT={
   check:['проверь меня','проверь себя','спроси меня','тест','вопрос на защит','погоняй','проверка','экзамен меня','поспрашивай'],
   more:['подробн','ещё','еще','детальн','развернут','больше'],
   compare:['чем отлича','разниц','отличие','в чем разница','сравни','отличается от','отличаются'],
-  next:['дальше','следующ','а потом','что потом'],
-  self:['сам построю','построю сам','попробую сам','дай построить','хочу сам','проверь как я стро','сам поставлю','построить самому']};
+  next:['дальше','следующ','а потом','что потом']};
 function intents(raw){ var s=' '+raw+' ', out={}; for(var k in INT){ INT[k].forEach(function(w){ if(s.indexOf(w)>=0) out[k]=Math.max(out[k]||0,w.length>4?1:0.8); }); } return out; }
 
 /* ── справка по сайту: любое действие — что это и куда нажать ── */
@@ -123,12 +122,12 @@ function search(q,kind){ var qs=stemsOf(q).filter(function(w){return !/^(как|
 
 /* ═══ ответы ═══ */
 var srcOf=function(u){return [u.src];};
-function stageAct(id,params,label,step,tr){ return {label:label||'Показать на эпюре и в 3D',do:{t:'stage',id:id,params:params||{},step:step||null,try:!!tr},pri:!tr}; }
+function stageAct(id,params,label,step){ return {label:label||'Показать на эпюре и в 3D',do:{t:'stage',id:id,params:params||{},step:step||null},pri:true}; }
 function constructAnswer(id,params,I,q){ var G=GE(); if(!G) return null; var c=G.build(id,params); if(!c) return null;
   var hasData=Object.keys(params).some(function(k){return /^[A-Z]$/.test(k);})||params.phi!=null||params.surf;
   var steps='<ol class="mm-steps">'+c.steps.map(function(s){return '<li>'+esc(s.t)+'</li>';}).join('')+'</ol>';
   var d=(hasData?'<p><b>Ответ:</b> '+esc(c.answer.text)+'</p>':'<p>'+(I.why?esc(c.steps.map(function(s){return s.why;}).filter(Boolean).slice(0,3).join(' ')):'Покажу на примере: '+esc(c.given||'')+'. Свои данные можно вписать в окне построения.')+'</p>')+(I.calc&&hasData&&!I.how?'':steps);
-  return {t:c.title,d:d,via:'construct',conf:0.95,sources:[{kind:'geo',label:'точный расчёт ядра: '+c.title}],actions:I.self?[stageAct(id,params,'Построить самому',null,true)]:[stageAct(id,params,hasData?'Построить в 3D и на эпюре':'Показать на примере в 3D'),stageAct(id,params,'Построю сам',null,true)],unit:'geo:'+id,answer:c.answer}; }
+  return {t:c.title,d:d,via:'construct',conf:0.95,sources:[{kind:'geo',label:'точный расчёт ядра: '+c.title}],actions:[stageAct(id,params,hasData?'Построить в 3D и на эпюре':'Показать на примере в 3D')],unit:'geo:'+id,answer:c.answer}; }
 function unitAnswer(u,I,q){ var acts=[], d='', t=u.title;
   if(u.kind==='construct') return constructAnswer(u.demo,GE()?GE().parse(q):{},I,q);
   if(u.kind==='site'){ d='<p>'+esc(u.short)+'</p>'; if(u.href) acts.push({label:'Открыть',href:u.href,pri:true}); }
@@ -175,6 +174,25 @@ function dzAnswer(q,I){ var m=/(?:^|\s)(?:дз|домашк\S*)\s*№?\s*(\d)(?!
   if(!I.mistake&&u.id==='dz:'+d.id&&types.length) a.d+='<p>Порядок решения зависит от типа варианта ('+types.map(function(t){return esc(t.id.split(':')[2]);}).join(', ')+') — открой свой вариант или спроси «как решать дз '+m[1]+'» у страницы задания.</p>';
   [['Частые ошибки',':err','ошибки дз '+m[1]],['Вопросы защиты',':def','защита дз '+m[1]]].forEach(function(x){ if(pick(x[1])&&u.id!=='dz:'+d.id+x[1]) a.actions.push({label:x[0],do:{t:'ask',q:x[2]+(c==='ig'?' иг':'')}}); });
   return a; }
+/* ═══ камера словами — для любого 3D сайта: сцена построений (STAGE), 3D шага разбора (TASK3D), 3D детали ИГ (IG3D) ═══
+   «покрути», «вид сверху / спереди / слева», «как было», «вдоль AB», «приблизь», «отдали», «стоп», «раскрой в эпюр», «собери» */
+function camCmd(q){ var s=' '+String(q||'').toLowerCase().replace(/ё/g,'е')+' ', m;
+  if(/(покрути|покрутить|обведи|облет|вращай|крути|поверни .*кругом|со всех сторон)/.test(s)) return 'orbit';
+  if(/(^| )(стоп|замри|хватит крутить|не крути|останови)( |$)/.test(s)) return 'stop';
+  if((m=/вдоль\s+([a-zа-я])\s*([a-zа-я])(?![a-zа-я])/i.exec(s))) return {along:[m[1].toUpperCase(),m[2].toUpperCase()].map(function(c){return ({'А':'A','В':'B','С':'C','Д':'D','Е':'E','К':'K'})[c]||c;})};
+  if(/(сверху|вид на π1|на пи1|вид на п1|план)/.test(s)&&/(вид|покажи|смотр|сверху)/.test(s)) return 'top';
+  if(/(спереди|фронтальн\S* вид|вид на π2|главн\S* вид)/.test(s)) return 'front';
+  if(/(слева|сбоку|профил\S* вид|вид на π3)/.test(s)) return 'left';
+  if(/(как было|исходн|по умолчанию|верни вид|домой)/.test(s)) return 'home';
+  if(/(приблиз|ближе|крупнее|увеличь)/.test(s)) return 'in'; if(/(отдали|подальше|мельче|уменьш)/.test(s)) return 'out';
+  if(/(раскрой|разверни в эпюр|покажи эпюр|в эпюр)/.test(s)) return 'unfold'; if(/(собери|сложи|обратно в пространство|в пространство)/.test(s)) return 'fold';
+  return null; }
+var CAMSAY={orbit:'Кручу вокруг — смотри со всех сторон. «Стоп» — остановлю.',stop:'Остановил. Крути пальцем сам.',top:'Вид сверху — как на π₁.',front:'Вид спереди — как на π₂.',left:'Вид слева — как на π₃.',home:'Вернул вид.',in:'Приблизил.',out:'Отдалил.',unfold:'Раскрываю плоскости — пространство становится эпюром.',fold:'Собираю обратно в пространство.'};
+function cam3d(c){ if(!c) return false; var g=function(f){try{return f();}catch(e){return false;}};
+  if(window.STAGE&&STAGE.state()) return STAGE.cmd(c);
+  if(window.TASK3D&&g(function(){return TASK3D.isOpen();})){ var v=c.along?{along:c.along}:c==='left'?'left':c; if(c==='orbit') return g(function(){TASK3D.tour();return true;}); if(/^(in|out|stop|unfold|fold)$/.test(c)) return false; return g(function(){TASK3D.view(v);return true;}); }
+  if(window.IG3D&&g(function(){return IG3D.ready();})){ if(c==='orbit') return g(function(){return IG3D.tour();}); if(typeof c==='string') return g(function(){return IG3D.view(c);}); }
+  return false; }
 var CTX=function(){return SS.get('mm_ctx',null);};
 function remember(ans,q){ if(ans&&ans.unit) SS.set('mm_ctx',{unit:ans.unit,q:q,t:Date.now(),params:ans.params||null}); }
 /* ── главный вход ── */
@@ -192,7 +210,11 @@ function fixWord(w){ if(w.length<5||VOC[w]||/\d/.test(w)) return w; if(FIX[w]!=n
   Object.keys(VOC).forEach(function(v){ if(Math.abs(v.length-w.length)>max||v.slice(0,3)!==w.slice(0,3)) return;   /* общее начало — иначе «поменять» станет «поднять» */ var d=lev(w,v,max); if(d<bd||d===bd&&VOC[v]>bf){ bd=d; best=v; bf=VOC[v]; } });
   FIX[w]=bd<=max?best:w; return FIX[w]; }
 function fixText(q){ units(); return String(q).replace(/[A-Za-zА-Яа-яЁё0-9-]+/g,function(t){ var l=t.toLowerCase().replace(/ё/g,'е'); if(ABBR[l]) return ABBR[l]; if(/[A-Z]/.test(t)&&t.length<=3) return t; var f=fixWord(l); return f===l?t:f; }); }
-function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var q0=q; q=fixText(q); var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
+function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var q0=q; q=fixText(q);
+  /* 0. камера: открыто 3D — повернуть; нет — открыть построение прошлой темы и повернуть там */
+  var cc=camCmd(q);
+  if(cc&&cam3d(cc)) return {t:'Готово',d:'<p>'+esc(CAMSAY[cc]||'Поворачиваю.')+'</p>',via:'cam',conf:1,sources:[{kind:'site',label:'3D сайта'}],actions:[]};
+  if(cc&&!GE().which(q)){ var lc=CTX(), lu=lc&&units().filter(function(u){return u.id===lc.unit;})[0]; if(lu&&lu.demo) return {t:lu.title,d:'<p>Открываю построение и '+esc((CAMSAY[cc]||'поворачиваю').toLowerCase())+'</p>',via:'cam',conf:0.9,sources:srcOf(lu),actions:[Object.assign(stageAct(lu.demo,lc.params||{},'Открыть в 3D'),{})],unit:lu.id,auto:{t:'stage',id:lu.demo,params:lc.params||{},cam:cc}}; } var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
   /* 1. действие сайта */
   var r=routeAnswer(q,I); if(r){ track('route',{q:q.slice(0,80)}); return r; }
   if(/^\d+$/.test(q)) return null;
@@ -245,7 +267,7 @@ function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Pro
 function rate(id,good){ var a=API(); if(!a||!id) return; try{ fetch(a+'/api/mm/rate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:id,good:!!good}),credentials:'omit',keepalive:true}).catch(function(){}); }catch(e){} }
 
 /* ── выполнить действие кнопки ответа ── */
-function run(d,cb){ if(!d) return; if(d.t==='stage'&&window.STAGE) STAGE.open(d.id,d.params||{},{step:d.step,try:!!d.try});
+function run(d,cb){ if(!d) return; if(d.t==='stage'&&window.STAGE){ STAGE.open(d.id,d.params||{},{step:d.step}); if(d.cam) setTimeout(function(){ STAGE.cmd(d.cam); },300); }
   else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='ask'&&cb) cb(ask(d.q)||null,d.q);
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
@@ -253,7 +275,7 @@ function run(d,cb){ if(!d) return; if(d.t==='stage'&&window.STAGE) STAGE.open(d.
 /* разметка ответа для облачка: текст, кнопки (data-mm — индекс действия), источники, «как сверено» */
 function html(a){ if(!a) return ''; return (a.d||'')+((a.actions||[]).concat(a.alts||[]).length?'<div class="mm-act mm-do">'+(a.actions||[]).concat(a.alts||[]).map(function(x,i){ return x.href&&!x.do?'<a href="'+esc(x.href)+'"'+(x.pri?' class="pri"':'')+'>'+esc(x.label)+'</a>':'<button type="button" data-mm="'+i+'"'+(x.pri?' class="pri"':'')+'>'+esc(x.label)+'</button>'; }).join('')+'</div>':'')+
   (a.id&&(a.via==='cloud'||a.via==='learned')?'<span class="mm-rate">Помог ответ? <button type="button" data-r="1" aria-label="Помог">👍</button><button type="button" data-r="0" aria-label="Не помог">👎</button></span>':'')+
-  '<span class="mm-via">'+esc(({route:'действие сайта',construct:'точный расчёт ядра',theory:'теория курса',term:'словарь',method:'методика ДЗ',lib:'заготовка',learned:'выучено, сверено ядром',site:'справка сайта',cloud:'старшая модель, сверено ядром',followup:'продолжаю тему',compare:'сравнение',quiz:'проверка',suggest:'уточняю'})[a.via]||'')+'</span>'; }
+  '<span class="mm-via">'+esc(({route:'действие сайта',construct:'точный расчёт ядра',theory:'теория курса',term:'словарь',method:'методика ДЗ',lib:'заготовка',learned:'выучено, сверено ядром',site:'справка сайта',cloud:'старшая модель, сверено ядром',followup:'продолжаю тему',compare:'сравнение',quiz:'проверка',suggest:'уточняю',cam:'управляю 3D'})[a.via]||'')+'</span>'; }
 function bind(el,a,cb){ if(!el||!a) return; var L=(a.actions||[]).concat(a.alts||[]); el.querySelectorAll('[data-mm]').forEach(function(b){ b.onclick=function(e){ e.preventDefault(); run((L[+b.dataset.mm]||{}).do,cb); }; });
   el.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ rate(a.id,b.dataset.r==='1'); var r=b.parentNode; r.textContent=b.dataset.r==='1'?'Спасибо — запомню.':'Понял — этот ответ не закрепится.';
     if(b.dataset.r==='0'){ LS.set('mm_learned',LS.get('mm_learned',[]).filter(function(x){return x.a!==strip(a.d);})); U=null; } }; }); }
@@ -276,5 +298,5 @@ readyP=(function(){ var src=g(function(){return document.currentScript.src;})||l
   /* индекс строится заранее, в простое: первый вопрос не ждёт сборки карты знаний */
   return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ units(); }catch(e){} }; if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:2500}); else setTimeout(warm,600); }); })();
 
-window.MM={ready:readyP,ask:ask,deep:deep,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},fix:fixText};
+window.MM={ready:readyP,ask:ask,deep:deep,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},fix:fixText,camCmd:camCmd,cam3d:cam3d};
 })();
