@@ -123,7 +123,11 @@ function search(q,kind){ var qs=stemsOf(q).filter(function(w){return !/^(как|
 /* ═══ ответы ═══ */
 var srcOf=function(u){return [u.src];};
 function stageAct(id,params,label,step){ return {label:label||'Показать на эпюре и в 3D',do:{t:'stage',id:id,params:params||{},step:step||null},pri:true}; }
-function constructAnswer(id,params,I,q){ var G=GE(); if(!G) return null; var c=G.build(id,params); if(!c) return null;
+function constructAnswer(id,params,I,q){ var G=GE(); if(!G) return null;
+  /* данных не хватает — честно, какие нужны (а не пример с чужими числами) */
+  var miss=G.need?G.need(id,params):[], cat=G.CAT.filter(function(x){return x.id===id;})[0];
+  if(miss.length) return {t:'Не хватает данных',d:'<p>Для построения «'+esc(cat?cat.l:id)+'» недостаточно данных: не задано '+esc(miss.join(', '))+'. Допиши их — построю и покажу в 3D.</p>',via:'construct',conf:0.95,sources:[{kind:'geo',label:'проверка данных ядром'}],actions:[stageAct(id,{},'Показать на примере')],unit:'geo:'+id,answer:null};
+  var c=G.build(id,params); if(!c) return null;
   var hasData=Object.keys(params).some(function(k){return /^[A-Z]$/.test(k);})||params.phi!=null||params.surf;
   var steps='<ol class="mm-steps">'+c.steps.map(function(s){return '<li>'+esc(s.t)+'</li>';}).join('')+'</ol>';
   var d=(hasData?'<p><b>Ответ:</b> '+esc(c.answer.text)+'</p>':'<p>'+(I.why?esc(c.steps.map(function(s){return s.why;}).filter(Boolean).slice(0,3).join(' ')):'Покажу на примере: '+esc(c.given||'')+'. Свои данные можно вписать в окне построения.')+'</p>')+(I.calc&&hasData&&!I.how?'':steps);

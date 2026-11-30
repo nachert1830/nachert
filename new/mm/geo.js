@@ -304,7 +304,7 @@ B.section=function(o){ var type=o.surf||'cone', phi=(o.phi==null?30:o.phi), k=Ma
     yOf=function(x,s){return S.C[1]+s*Math.sqrt(Math.max(0,g(x)));}; x0=S.C[0]-S.R; x1=S.C[0]+S.R;
     var nrm=[-k,0,1], dd=Math.abs(dot(nrm,sub(S.C,[ctr[0],0,ctr[1]])))/len(nrm), rc=Math.sqrt(Math.max(0,S.R*S.R-dd*dd)); kind='окружность';
     txt='Любое сечение сферы — окружность: здесь радиус '+f(rc)+' мм (расстояние от центра до плоскости '+f(dd)+' мм). На π₁ она проецируется эллипсом, на π₂ — отрезком.'; extra.push(rc,dd); }
-  else { S={O:o.O||[50,45,0],R:o.R||38,H:o.H||80}; var cn=cone(S); objs=cn.objs; ctr=[S.O[0],S.O[2]+(o.z0||32)];
+  else { S={O:o.O||[50,45,0],R:o.R||38,H:o.H||80}; var cn=cone(S); objs=cn.objs; ctr=[S.O[0],S.O[2]+(o.z0||Math.round(S.H*0.4))];
     fz=function(x){return ctr[1]+k*(x-ctr[0]);}; feas=function(x){var z=fz(x), r=cn.r(z);return z>=S.O[2]-1e-9&&z<=S.O[2]+S.H&&r>=Math.abs(x-S.O[0])-1e-9;};
     yOf=function(x,s){var r=cn.r(fz(x));return S.O[1]+s*Math.sqrt(Math.max(0,r*r-(x-S.O[0])*(x-S.O[0])));}; x0=S.O[0]-S.R-1; x1=S.O[0]+S.R+1;
     var gam=Math.atan2(S.H,S.R)*DEG; kind=phi<1e-6?'окружность':Math.abs(phi-gam)<0.05?'парабола':phi<gam?'эллипс':'гипербола';
@@ -428,7 +428,7 @@ var CAT=[
   {id:'rotate',l:'Вращение',kw:['вращени','поворот','повернуть','ось вращения'],pts:['A','B'],ex:'вращение отрезка AB'},
   {id:'surfacePoint',l:'Точка на поверхности',kw:['точк на поверхност','точк на конус','точк на цилиндр','точк на сфер','точк на шар','параллел','образующ'],pts:['K'],ex:'точка K на конусе'},
   {id:'section',l:'Сечение поверхности',kw:['сечени конус','сечени цилиндр','сечени сфер','сечени шар','эллипс','парабол','гипербол','коническ сечен','плоскость режет','фигура сечения'],pts:[],ex:'сечение конуса плоскостью под 40°'},
-  {id:'lineSurface',l:'Прямая ∩ поверхность',kw:['прямая пересекает конус','прямая пересекает сфер','прямая пересекает цилиндр','пересечени прям с поверхност','точк встречи прям с поверхност','прямая и конус','прямая и сфер','прямая и шар','прямой с конус','прямой с поверхност'],pts:['A','B'],ex:'прямая AB и конус'},
+  {id:'lineSurface',l:'Прямая ∩ поверхность',kw:['прямая пересекает конус','прямая пересекает сфер','прямая пересекает цилиндр','пересечени прям с поверхност','точк встречи прям с поверхност','прямая и конус','прямая и сфер','прямая и шар','прямая ab и конус','прям с поверхност','общих точ прям'],pts:['A','B'],ex:'прямая AB и конус'},
   {id:'development',l:'Развёртка',kw:['развертк','развернуть','разверни','выкройк','развертка цилиндр','развертка конус'],pts:[],ex:'развёртка цилиндра со срезом под 30°'},
   {id:'surfaces',l:'Пересечение поверхностей',kw:['пересечени поверхност','линия пересечения поверхност','вспомогательн секущ','вспомогательн плоскост','посредник поверхност','конус и сфер'],pts:[],ex:'пересечение конуса и сферы'}];
 /* ═══ ракурсы: на каждом шаге Мармелад сам поворачивает пространство туда, откуда видно главное ═══
@@ -465,14 +465,39 @@ function parse(text){ var s=String(text||'').replace(/−/g,'-').replace(/[‘�
   var ph=/(?:под(?:\s+углом)?|угол\w*|φ\s*=?)\s*(\d+(?:[.,]\d+)?)\s*°?/i.exec(s); if(ph) o.phi=nn(ph[1]);
   if(/цилиндр/i.test(s)) o.surf='cylinder'; else if(/сфер|шар/i.test(s)) o.surf='sphere'; else if(/конус/i.test(s)) o.surf='cone';
   if(/невидим|задн|сзади/i.test(s)) o.back=true;
+  /* «у точки B известны только x = 70 и y = 40», «точка K: x = 45, y = 22» — неполные координаты (null — неизвестно) */
+  var sub=/(?:точк\S*|у точки)\s+([A-Z])[^.]*?((?:[xyz]\s*=\s*-?\d+(?:[.,]\d+)?[^.]*?){1,3})(?:\.|$)/.exec(s), sub2=/(?:известн\S*|дан\S*)\s+(?:только\s+)?((?:[xyz]\s*=\s*-?\d+(?:[.,]\d+)?[\s,и]*){1,3})[^.]*?точк\S*\s+([A-Z])/.exec(s);
+  var who=sub?sub[1]:sub2?sub2[2]:null, xs=sub?sub[2]:sub2?sub2[1]:'';
+  if(!who){ var m2=/точк\S*\s+([A-Z])\b/.exec(s), m3=/(?:^|[^a-zа-я])x\s*=\s*-?\d/.exec(s); if(m2&&m3){ who=m2[1]; xs=s.slice(m3.index); } }
+  if(who&&xs&&!o[who]){ var pv=[null,null,null]; xs.replace(/([xyz])\s*=\s*(-?\d+(?:[.,]\d+)?)/g,function(m,c,v){ pv['xyz'.indexOf(c)]=nn(v); return m; }); if(pv.some(function(v){return v!=null;})) o[who]=pv; }
+  else if(who&&o[who]&&o[who][2]==null&&/только/.test(s)) o[who]=[o[who][0],o[who][1],null];
+  /* поверхность: радиус, высота, вершина S, центр основания O / сферы C */
+  var rm=/радиус\S*(?:\s+основани\S*)?\s*(?:=|—|-)?\s*(\d+(?:[.,]\d+)?)/i.exec(s)||/\bR\s*=?\s*(\d+(?:[.,]\d+)?)/.exec(s); if(rm) o.R=nn(rm[1]);
+  var hm=/высот\S*\s*(?:=|—|-)?\s*(\d+(?:[.,]\d+)?)/i.exec(s); if(hm) o.H=nn(hm[1]);
+  if(o.O&&o.S&&o.S[2]!=null&&o.O[2]!=null){ o.H=o.S[2]-o.O[2]; } else if(o.S&&!o.O&&o.S[2]!=null&&/основани\S*[^.]*π₁|основани\S*[^.]*пи1|стоит основанием/.test(s)){ o.O=[o.S[0],o.S[1],0]; o.H=o.S[2]; }
+  if(o.surf==='sphere'&&o.C&&o.C[2]!=null){ /* центр сферы */ } 
   /* K″(x; z) для точки на поверхности: две координаты — x и z */
   if(o.K&&o.K[2]==null&&o.surf) o.K=[o.K[0],null,o.K[1]];
   return o; }
 /* какое построение просят: слова каталога → id (с весом) */
 function stems(t){ return String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9₀-₉π ]+/g,' ').split(/\s+/).filter(Boolean).map(function(w){return w.length>5?w.slice(0,Math.max(5,w.length-2)):w;}); }
-function which(text){ var s=' '+String(text||'').toLowerCase().replace(/ё/g,'е')+' ', best=null;
-  CAT.forEach(function(c){ var sc=0; c.kw.forEach(function(k){ var parts=k.split(' '), ok=parts.every(function(p){return s.indexOf(p)>=0;}); if(ok) sc+=parts.length; }); if(sc&&(!best||sc>best.sc)) best={id:c.id,sc:sc,l:c.l}; });
+function which(text){ var s=' '+String(text||'').toLowerCase().replace(/ё/g,'е')+' ', best=null, named={};
+  /* точки с координатами в условии: построение, которому нужны именно они, — вероятнее («прямая DE и плоскость ABC» → прямая ∩ плоскость) */
+  String(text||'').replace(/([A-Z])\s*\(/g,function(m,L){ named[L]=1; return m; }); var nn=Object.keys(named).length;
+  /* часть ключа — начало слова («прям» ~ «прямой»), короткие («с», «и») — отдельное слово: «прямой круговой конус» ≠ «прямая с конусом» */
+  var has=function(p){ var e=p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); return new RegExp((p.length<=2?'(^|[^a-zа-я0-9])'+e+'([^a-zа-я0-9]|$)':'(^|[^a-zа-я0-9])'+e)).test(s); };
+  CAT.forEach(function(c){ var sc=0; c.kw.forEach(function(k){ var parts=k.split(' '), ok=parts.every(has); if(ok) sc+=parts.length; });
+    if(sc&&nn&&c.pts.length){ var hit=c.pts.filter(function(L){return named[L];}).length; sc+=1.5*hit-0.5*(c.pts.length-hit)-0.3*Math.max(0,nn-c.pts.length); }
+    if(sc>0&&(!best||sc>best.sc)) best={id:c.id,sc:sc,l:c.l}; });
   return best; }
-return {build:build,parse:parse,which:which,CAT:CAT,list:function(){return CAT.map(function(c){return {id:c.id,l:c.l,ex:c.ex};});},
+/* полнота данных: студент дал часть данных — не подставляем пример, а говорим, чего не хватает. Нет данных вовсе — построение на примере */
+function need(id,o){ o=o||{}; var c=CAT.filter(function(x){return x.id===id;})[0]; if(!c) return []; var pts=c.pts, surf=/^(lineSurface|surfacePoint|section|surfaces|development)$/.test(id);
+  var any=pts.some(function(L){return o[L];})||o.R!=null||o.H!=null||(surf&&(o.S||o.O||o.C));
+  if(!any) return []; var miss=[];
+  pts.forEach(function(L){ var p=o[L]; if(!p){ miss.push('точки '+L); return; } var req=id==='pointInPlane'&&L==='K'?[0,1]:id==='surfacePoint'&&L==='K'?[0,2]:[0,1,2];
+    req.forEach(function(i){ if(p[i]==null) miss.push(['x','y','z'][i]+' точки '+L); }); });
+  if(surf&&id!=='surfaces'&&id!=='development'){ var t=o.surf||'cone'; if(o.R==null) miss.push(t==='sphere'?'радиуса сферы':'радиуса основания'); if(t!=='sphere'&&o.H==null&&!(o.S&&o.O)) miss.push('высоты (или вершины) '+(t==='cone'?'конуса':'цилиндра')); }
+  return miss; }
+return {build:build,need:need,parse:parse,which:which,CAT:CAT,list:function(){return CAT.map(function(c){return {id:c.id,l:c.l,ex:c.ex};});},
   lineKind:lineKind,planeKind:planeKind,f:f,e1:e1,e2:e2,e3:e3,v:{sub:sub,add:add,mul:mul,dot:dot,crs:crs,len:len,lerp:lerp},_B:B};
 });

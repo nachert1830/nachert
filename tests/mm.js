@@ -106,4 +106,8 @@ async function site(){ const golden=JSON.parse(fs.readFileSync(path.join(ROOT,'t
 (async()=>{ const n=geometry(); console.log('Мармелад · геометрия: '+n+' случайных наборов данных × 9 построений, поверхности — 40, прямая ∩ поверхность — 60 × 3 тела, развёртка');
   const {g,h}=await site(); console.log('Мармелад · эталон '+g.ok+'/'+g.n+', слепой набор '+h.ok+'/'+h.n+', вне курса честно — '+Math.round(Math.min(g.honest,h.honest)*100)+' %');
   try{ require('child_process').execFileSync(process.execPath,[path.join(ROOT,'tools','mm','build-kb.js'),'--check'],{stdio:'pipe'}); }catch(e){ B('база сервера',String(e.stderr||e.message)); }
+  /* NachertBench: оценщик принимает ответы ядра (100 %), движок на тексте и ловушках — без уверенно неверных */
+  { const cp=require('child_process'), run=m=>{ try{ return cp.execFileSync(process.execPath,[path.join(ROOT,'tools','nbench','run.js'),'--mode='+m,'--kind=text,trap','--limit=190','--out='+path.join(require('os').tmpdir(),'nb-'+m+'.json')],{encoding:'utf8',timeout:400000}); }catch(e){ return String(e.stdout||'')+String(e.message); } };
+    const o=run('oracle'), e=run('engine'); if(!/oracle: верно 100 %/.test(o)) B('NachertBench','оценщик не принимает ответы ядра: '+o.split('\n')[0]);
+    const w=/неверно ([\d.]+) %/.exec(e); if(!w||+w[1]>0) B('NachertBench','движок уверенно ошибается: '+e.split('\n')[0]); else console.log(e.split('\n')[0]); }
   if(bad.length){ bad.forEach(b=>console.log('✗ '+b.rule+': '+b.msg)); process.exit(1); } console.log('Мармелад: ошибок нет'); })().catch(e=>{ console.error(e); process.exit(1); });
