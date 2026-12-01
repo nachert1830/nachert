@@ -572,3 +572,24 @@ html.nd-on #nd{top:var(--hdrh,52px)!important}
 .dzp-chg{border:0;background:none;padding:0;margin-left:6px;color:var(--acc);font:600 15px var(--sans);cursor:pointer}
 @media (max-width:899px){body:has(#view .rkp-one) .ckn{display:none!important}}
 .epx-side .lx-now h3{color:var(--ink)!important}
+
+/* ═══ 02.12: вопросы шага РК3 (прогноз на условии, «почему так?», найди ошибку, «сошлось?»), режим «реши сам» ═══ */
+.rk3-q{margin:0 0 8px}
+.rk3-q .rk3-qq{margin:0 0 8px!important;font-weight:700}
+.rk3-qo{display:grid;gap:6px}
+.rk3-qb{display:block;width:100%;min-height:44px;padding:10px 12px;text-align:left;font:500 14.5px/1.35 var(--sans);color:var(--ink,inherit);
+  background:var(--paper,#fff);border:1px solid var(--line);border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rk3-qb:active{border-color:var(--acc);background:var(--blue-s)}
+.rk3-q.done .rk3-qq{font-weight:600;opacity:.75;margin-bottom:4px!important}
+.rk3-qe{margin:0 0 8px!important;padding:8px 10px;border-radius:10px;background:var(--blue-s);box-shadow:inset 3px 0 0 var(--acc)}
+.rk3-qe.no{box-shadow:inset 3px 0 0 var(--red)}
+.rk3-hint{margin:6px 0 0!important;padding:8px 10px;border-radius:10px;background:var(--blue-s)}
+.rk3-sol .rkp-solt>p+p,.rk3-sol .rkp-solt>p+.rk3-q,.rk3-sol .rkp-solt>.rk3-q+p{margin-top:8px!important}
+.rk3-sol .rkp-solt .rk3-hb{margin:8px 0 0!important}
+@media (max-width:899px){ .rkp-one .rk3-sol.has-q .rkp-solt{max-height:36vh} .rkp-one .rk3-sol.has-q>.rk3-fig{min-height:27vh!important} }
+@media (max-width:899px){ .rkp-one .epx-side:has(.rk3-q){max-height:36vh} .rkp-one .epx:has(.rk3-q) .epx-ep{min-height:27vh!important} }
+.epx-side .rk3-q{margin-top:10px}
+/* свёрнутое условие РК2 наверху: видна первая строка текста, а не подпись «Условие» */
+.rkp-one .lx-cond-top:not(.open)>span:first-child{display:none!important}
+.lx-fin .rk3-ans{margin:0!important;font:500 15px/1.45 var(--sans)}
+.rkp-one .lx-cond-top:not(.open) p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin:0}
