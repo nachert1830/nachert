@@ -145,7 +145,7 @@ function tryFirst(paper,api){if(/[?&]warm=1/.test(location.search))return;   /* 
   open(paper,api);if(!OPEN)return;OPEN.attempt=true;
   say('Прежде чем смотреть разбор — попробуй сам: скажи одной фразой, с чего начнёшь'+(c.first?' (первый шаг называется по-своему — не подглядывай)':'')+'. Или начерти первый шаг на листе.',{attempt:true});}
 const srcHTML=S=>S&&S.length?`<div class="lk-src"><span>${OPEN&&OPEN.verified===false?'источник:':'✓ сверено:'}</span>${S.slice(0,3).map(s=>s.step!=null?`<button type="button" data-gostep="${+s.step}">${esc(s.label)}</button>`:s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:'';
-function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used}=OPEN;
+function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used}=OPEN;{const pl=el.querySelector('.lk-pool');if(pl)OPEN.poolX=pl.scrollLeft;}
   /* лесенка в «Наставнике»: ступень видна, только когда взята предыдущая (намёк → почему → шаг → числа) */
   const coach=MODE()==='coach', has=id=>R.some(r=>r.id===id), lock=id=>{const i=LADDER.indexOf(id);if(!coach||i<1)return false;for(let j=i-1;j>=0;j--)if(has(LADDER[j]))return !used.has(LADDER[j]);return false;};
   const left=R.filter(r=>!used.has(r.id)&&!lock(r.id)&&(r.id.indexOf('lib:')!==0||r.btn)), show=left;
@@ -162,9 +162,9 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
    ${o.go?`<button type="button" class="lk-go" data-go="1">Покажи на чертеже</button>`:''}
    ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
    ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить ИИ (без имени)</label>`:''}
-   ${o.typing||o.sugg||o.consent||o.selfx||o.attempt||o.check?'':`<div class="lk-q lk-pool">${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}</div>`}
+   ${o.typing||o.consent||o.attempt?'':`<div class="lk-q lk-pool"><button type="button" class="lk-all" data-all>Все вопросы</button>${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}</div>`}
    <form class="lk-in"><input placeholder="Спроси своими словами" aria-label="Вопрос Мармеладу" maxlength="300"><button aria-label="Спросить">→</button></form>`;
-  bindBubble();
+  bindBubble();{const pl=el.querySelector('.lk-pool');if(pl&&OPEN.poolX)pl.scrollLeft=OPEN.poolX;}
   /* голос (new/voice.js): 🔊 читает ответ вслух, 🎤 — вопрос голосом */
   const bd=el.querySelector('.lk-body');if(bd)bd.scrollTop=bd.scrollHeight;}
 function bindBubble(){const {el}=OPEN;
@@ -180,7 +180,12 @@ function bindBubble(){const {el}=OPEN;
     say(ok?'Отлично — проверка сошлась. Вернусь к этому шагу через несколько дней, чтобы закрепить.':'Не беда. Давай найдём, где расходится: открой «Покажи числа» или «Где тут ошибаются?». Этот шаг вернётся завтра на повтор.',{sources:OPEN.lastSrc});mood(btnOf(),ok?'happy':'listen',1200);});
   const o3=el.querySelector('[data-o3]');if(o3)o3.onclick=()=>{const api=OPEN.api, c=OPEN.c;SX('imagine',{dz:c.dz,src:c.src});close();try{api.open3d({view:'home',points:c.labels,tour:false});}catch(e){}};
   const hw=el.querySelector('[data-how]');if(hw)hw.onclick=()=>{const v=OPEN.lastVet;if(!v)return;say(BR().marked(v.text,v.F),{sources:OPEN.lastSrc});};
-  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{OPEN.lastQ=b.textContent;answer(OPEN.R.find(r=>r.id===b.dataset.q)||null,'button');});
+  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{OPEN.selfx=false;OPEN.lastQ=b.textContent;answer(OPEN.R.find(r=>r.id===b.dataset.q)||null,'button');});
+  /* 01.12 (вечер): «Все вопросы» — весь пул списком поверх окна; выбрал — ответ, список закрылся, окно не прыгает */
+  const al=el.querySelector('[data-all]');if(al)al.onclick=()=>{const L=OPEN.R.filter(r=>r.id.indexOf('lib:')!==0||r.btn), box=document.createElement('div');box.className='lk-list';
+    box.innerHTML=`<div class="lk-list-h"><b>Вопросы к этому шагу</b><button type="button" aria-label="Закрыть">×</button></div><div class="lk-list-b">${L.map(r=>`<button type="button" data-lq="${esc(r.id)}"${OPEN.used.has(r.id)?' class="used"':''}>${esc(r.q)}</button>`).join('')}</div>`;
+    el.appendChild(box);box.querySelector('.lk-list-h button').onclick=()=>box.remove();
+    box.querySelectorAll('[data-lq]').forEach(b=>b.onclick=()=>{box.remove();OPEN.selfx=false;OPEN.lastQ=b.textContent;answer(OPEN.R.find(r=>r.id===b.dataset.lq)||null,'button');});};
   const m=el.querySelector('[data-more]');if(m)m.onclick=()=>{OPEN.more=true;say(el.querySelector('.lk-say').innerHTML,{sources:OPEN.lastSrc});};
   const gb=el.querySelector('[data-go]');if(gb)gb.onclick=()=>{const g=OPEN.go, api=OPEN.api;close();try{api.goGlobal(g.id,g.step);}catch(e){}};
   el.querySelectorAll('[data-gostep]').forEach(b=>b.onclick=()=>{const api=OPEN.api, k=+b.dataset.gostep;close();try{api.goGlobal(null,k);}catch(e){}});

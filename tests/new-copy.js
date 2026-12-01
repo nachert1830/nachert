@@ -41,7 +41,7 @@ async function run() {
       await page.evaluate(() => { localStorage.removeItem('nch_mk'); dzSetVar(13); });
       await check('#/ng4', '.dzp-prep', 'страница ДЗ №4: подготовка');   /* 30.11: игровой путь убран — подготовка открывается картхолдером (new/prepcards.js) */
       /* 30.11 (ночь): подготовка — окно как эталон РК2: навыки строками и большая задача в конце */
-      { const r = await page.evaluate(() => ({ nodes: (window.PREPCARDS && PREPCARDS.open('ng4') && document.querySelectorAll('.pc-list .rkp-path .rkp-n:not(.boss)').length) || 0, want: PREP.PLANS.ng4.skills.length, boss: document.querySelectorAll('.pc-list .rkp-n.boss').length, bar: !!document.querySelector('.pc-list .rkp-bar'), _c: window.PREPCARDS && PREPCARDS.close(true),
+      { const r = await page.evaluate(() => ({ nodes: (window.PREPCARDS && PREPCARDS.open('ng4') && document.querySelectorAll('.pc-list .rkp-path .rkp-n:not(.boss)').length) || 0, want: PREP.PLANS.ng4.skills.length, boss: document.querySelectorAll('.pc-list .rkp-n.boss').length, bar: !!document.querySelector('.pc-list .rkq-bar'), _c: window.PREPCARDS && PREPCARDS.close(true),
           sol: (document.querySelector('a.dzp-sol') || { getAttribute: () => '' }).getAttribute('href'),
           old: document.querySelectorAll('.mk-ch, .mk-doors, .mk-algo, .mk-def').length,
           words: document.querySelector('.dzp').innerText.split(/\s+/).filter(Boolean).length,
@@ -98,16 +98,20 @@ async function run() {
       if (await page.locator('.igx-tabs [data-t="sheet"] >> visible=true').count()) B(dev.name + ': ИГ с Лукой — без вкладки «Лист»', 'видна');
       await check('#/ng/tasks/12', '.pl-paper', 'задача 12 тетради');
       if (await page.locator('.lk-b').count()) B(dev.name + ': Лука — только с 68-й задачи', 'есть на 12-й');
-      await check('#/ig4', '.dzp-prep', 'страница ИГ ДЗ №4');
+      /* 01.12 (вечер): у инжи подготовки нет — только задание и решение */
+      await check('#/ig4', '.dzp-sol', 'страница ИГ ДЗ №4');
+      if (await page.locator('.dzp-prep').count()) B(dev.name + ': у инжи нет подготовки', 'есть «Пройти подготовку» на #/ig4');
       await check('#/ig2', '.dzp-sol', 'страница ИГ ДЗ №2');
-      /* дизайн 2: главная — новости (две плашки), агент-желе со строкой вопроса, «о сайте», разделы без теории; подвал — логотип */
+      /* главная — новости (две плашки) сверху, под ними агент со строкой вопроса, «о сайте», разделы без теории; подвал — логотип */
       await check('', '.hn-c', 'главная — новости');
-      { const r = await page.evaluate(() => ({ news: document.querySelectorAll('#hnews .hn-c').length, jelly: !!document.querySelector('#hsearch canvas.ag-jelly'),
+      { const r = await page.evaluate(() => ({ news: document.querySelectorAll('#hnews .hn-c').length, jelly: !!document.querySelector('#hsearch canvas.ag-jelly, #hsearch .rh-ai-tag'), bar: !!document.querySelector('#hsearch .bh-box form'), newsTop: (()=>{ const n=document.getElementById('hnews'), a=document.getElementById('hsearch'); return !!(n&&a&&n.getBoundingClientRect().top<a.getBoundingClientRect().top); })(),
           inp: !!document.querySelector('#hsearch .sr-in'), about: !!document.querySelector('.rh-foot [data-author]'), views: !!document.querySelector('.rh-foot [data-views]'), aifull: !!document.querySelector('#hsearch [data-aifull]'),
           th: [...document.querySelectorAll('#navBot a, #navTop a, .hd2 a')].filter(a => /path|theory/.test(a.getAttribute('href'))).length,
           foot: [...document.querySelectorAll('#foot a')].map(a => a.getAttribute('href')).join(' ') }));
         if (r.news !== 2) B(dev.name + ': главная — две плашки новостей', r.news);
-        if (!r.jelly || !r.inp) B(dev.name + ': главная — агент-желе и строка вопроса', JSON.stringify(r));
+        /* 01.12 (вечер): новости сверху, агент под ними — без желе-пузыря и подписи «ИИ-агент», строка как у Gemini */
+        if (r.jelly || !r.inp || !r.bar) B(dev.name + ': главная — агент без пузыря, строка вопроса', JSON.stringify(r));
+        if (!r.newsTop) B(dev.name + ': главная — новости над агентом', JSON.stringify(r));
         if (!r.about || !r.views) B(dev.name + ': главная — подвал: логотип, «Владелец» и просмотры', JSON.stringify(r));
         if (!r.aifull) B(dev.name + ': главная — кнопка «агент во весь экран»', 'нет');
         if (r.th) B(dev.name + ': теории нет в меню и разделах', r.th + ' ссылок');

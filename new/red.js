@@ -18,38 +18,47 @@ const AIF=(function(){
   const LOG=()=>SS.get('ai_chat',[]);
   const save=L=>SS.set('ai_chat',L.slice(-40));
   const SUG=['Открой мой вариант ДЗ 5','Покажи в 3D','Как построить разрез А–А?','Задача 47','Проверь меня'];
+  /* 01.12 (вечер): окно как у лучших агентов (ChatGPT, Gemini, Claude): шапка без подписей — «свернуть» и «новый разговор»;
+     пустой экран — знак, «Чем помочь?» и подсказки строками; вопрос — справа облачком, ответ — слева без облачка, со знаком агента,
+     действия — кнопками, «Копировать»; пока думает — знак вращается; строка ввода внизу, отправка — Enter или стрелка */
+  const IC={x:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+    nw:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    up:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
+    cp:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+    go:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>'};
+  const STARTS=[['Разобрать мой вариант ДЗ','Открой мой вариант ДЗ'],['Объяснить тему простыми словами','Объясни тему простыми словами: '],['Проверить меня по теории','Проверь меня по теории'],['Открыть задачу тетради','Задача ']];
   function build(){
-    el=document.createElement('div'); el.id='aif'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Мармелад — ИИ-агент во весь экран');
-    el.innerHTML=`<div class="aif-hd"><div class="aif-who"><canvas class="aif-j" aria-hidden="true"></canvas><span><b>Мармелад</b><small>ИИ-агент · сам откроет нужное</small></span></div>
-      <button type="button" class="aif-new" aria-label="Новый разговор" title="Новый разговор"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button type="button" class="aif-x" aria-label="Свернуть"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    el=document.createElement('div'); el.id='aif'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Мармелад');
+    el.innerHTML=`<div class="aif-hd"><button type="button" class="aif-x" aria-label="Свернуть">${IC.x}</button><b class="aif-tt">Мармелад</b><button type="button" class="aif-new" aria-label="Новый разговор" title="Новый разговор">${IC.nw}</button></div>
       <div class="aif-log" aria-live="polite"></div>
-      <div class="aif-inw"><div class="aif-chips"></div><form class="aif-in" autocomplete="off"><input type="text" enterkeyhint="send" maxlength="300" placeholder="Спроси что угодно по курсу" aria-label="Вопрос Мармеладу"><button type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div>`;
+      <div class="aif-inw"><div class="aif-chips"></div><form class="aif-in" autocomplete="off"><input type="text" enterkeyhint="send" maxlength="300" placeholder="Спроси Мармелада" aria-label="Вопрос Мармеладу"><button type="submit" aria-label="Отправить" disabled>${IC.up}</button></form></div>`;
     document.body.appendChild(el);
     el.querySelector('.aif-x').onclick=close;
-    el.querySelector('.aif-new').onclick=()=>{ save([]); paint(); };
-    el.querySelector('.aif-in').onsubmit=e=>{ e.preventDefault(); const i=e.target.querySelector('input'), q=i.value.trim(); if(!q||busy) return; i.value=''; ask(q); };
-    try{ if(window.JELLY) J=JELLY.mount(el.querySelector('.aif-j'),{size:'mini'}); }catch(e){}
+    el.querySelector('.aif-new').onclick=()=>{ save([]); paint(); const i=el.querySelector('.aif-in input'); try{ i.focus(); }catch(_){} };
+    const inp=el.querySelector('.aif-in input'), sb=el.querySelector('.aif-in button');
+    inp.addEventListener('input',()=>{ sb.disabled=!inp.value.trim(); });
+    el.querySelector('.aif-in').onsubmit=e=>{ e.preventDefault(); const q=inp.value.trim(); if(!q||busy) return; inp.value=''; sb.disabled=true; ask(q); };
+    el.addEventListener('click',e=>{ const c=e.target.closest('[data-copy]'); if(!c) return; const box=c.closest('.aif-m'), t=box&&box.querySelector('.aif-a');
+      try{ navigator.clipboard.writeText((t?t.innerText:'').trim()); c.classList.add('ok'); c.lastChild.textContent=' Скопировано'; setTimeout(()=>{ c.classList.remove('ok'); c.lastChild.textContent=' Копировать'; },1500); }catch(_){} });
   }
-  function bubble(m,i){
+  const mark=cls=>`<canvas class="${cls}" aria-hidden="true"></canvas>`;
+  function bubble(m,i,L){
     if(m.who==='me') return `<div class="aif-m me"><p>${esc(m.q)}</p></div>`;
-    return `<div class="aif-m mm" data-i="${i}">${m.t?`<b>${esc(m.t)}</b>`:''}<div class="aif-a">${m.h||''}</div></div>`;
+    return `<div class="aif-m mm" data-i="${i}">${mark('aif-av')}<div class="aif-mb">${m.t?`<b>${esc(m.t)}</b>`:''}<div class="aif-a">${m.h||''}</div>
+      <div class="aif-tools"><button type="button" data-copy aria-label="Копировать ответ">${IC.cp}<span> Копировать</span></button></div></div></div>`;
   }
+  function marks(root){ if(!window.JELLY) return; root.querySelectorAll('canvas.aif-av:not([data-on]),canvas.aif-oj:not([data-on])').forEach(c=>{ c.dataset.on='1'; try{ JELLY.mount(c,{size:'mini'}); }catch(_){} }); }
   function paint(){ if(!el) return; const L=LOG(), log=el.querySelector('.aif-log');
-    /* приветствие: орб-агент, карточки главных действий, недавние вопросы; в разговоре — подсказки строкой над вводом */
     const hist=[...new Set(SS.get('ai_past',[]))].slice(-4).reverse();
-    log.innerHTML=L.length?L.map(bubble).join(''):`<div class="aif-hi"><div class="aif-orb"><canvas class="aif-oj" aria-hidden="true"></canvas></div><small>Привет! Я Мармелад</small><b>Чем помочь сегодня?</b>
-      <div class="aif-cards">
-       <button type="button" class="aif-card big" data-q="Открой мой вариант ДЗ"><i>✦</i><span>Разобрать мой вариант ДЗ</span><u>↗</u></button>
-       <button type="button" class="aif-card c2" data-q="Объясни тему простыми словами: "><i>?</i><span>Объяснить тему</span><u>↗</u></button>
-       <button type="button" class="aif-card c3" data-q="Проверь меня по теории"><i>✓</i><span>Проверь меня</span><u>↗</u></button></div>
-      ${hist.length?`<div class="aif-hist"><h3><span>Недавнее</span></h3>${hist.map(q=>`<button type="button" data-q="${esc(q)}"><i></i>${esc(q)}</button>`).join('')}</div>`:''}</div>`;
-    log.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=b.dataset.q; if(/:\s$/.test(q)){ const i=el.querySelector('.aif-in input'); i.value=q; i.focus(); return; } ask(q); });
-    const oj=log.querySelector('.aif-oj'); if(oj) try{ if(window.JELLY) JELLY.mount(oj); }catch(e){}
+    log.innerHTML=L.length?L.map((m,i)=>bubble(m,i,L)).join(''):`<div class="aif-hi">${mark('aif-oj')}<b>Чем помочь?</b>
+      <div class="aif-starts">${STARTS.map(([t,q])=>`<button type="button" data-q="${esc(q)}"><span>${esc(t)}</span>${IC.go}</button>`).join('')}</div>
+      ${hist.length?`<div class="aif-hist"><h3>Недавнее</h3>${hist.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}</div>`;
+    log.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=b.dataset.q; if(/(:\s|\s)$/.test(q)){ const i=el.querySelector('.aif-in input'); i.value=q; i.dispatchEvent(new Event('input')); i.focus(); return; } ask(q); });
+    marks(log);
     const ch=el.querySelector('.aif-chips'); ch.innerHTML=(L.length?SUG:[]).map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join(''); ch.hidden=!L.length;
     ch.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
     /* кнопки последнего ответа — живые: выполняют действие сайта */
-    const last=L[L.length-1]; if(last&&last.who==='mm'&&last.a){ const box=log.querySelector('.aif-m.mm:last-child'); bindA(box,last.a); }
+    const last=L[L.length-1]; if(last&&last.who==='mm'&&last.a){ const box=log.querySelector('.aif-m.mm:last-child .aif-mb'); bindA(box,last.a); }
     log.querySelectorAll('.aif-m.mm a[href^="#"]').forEach(a=>a.addEventListener('click',()=>setTimeout(close,30)));
     requestAnimationFrame(()=>{ log.scrollTop=log.scrollHeight; }); }
   function bindA(box,a){ if(!box||!a||!window.MM) return;
@@ -63,12 +72,11 @@ const AIF=(function(){
     try{ if(typeof quickHits==='function'){ const hs=quickHits(q,'all')||[]; if(hs.length){ a=a||{t:'Нашёл',d:''}; a.actions=(a.actions||[]).concat(hs.slice(0,3).map((x,i)=>({label:x.t+' →',href:x.h,pri:!i&&!(a.actions||[]).length}))); } } }catch(e){}
     if(!a&&window.MM&&q.split(/\s+/).length>=2) a=MM.unknown(q);
     return a||{t:'Не нашёл',d:'<p>Попробуй иначе: номер задачи («задача 47»), вариант («ДЗ 5 вариант 12») или вопрос по теме.</p>'}; }
-  function ask(q){ busy=true; const P=SS.get('ai_past',[]); P.push(q); SS.set('ai_past',P.slice(-12)); push({who:'me',q}); if(J){ J.mood('think'); }
-    const log=el.querySelector('.aif-log'); log.insertAdjacentHTML('beforeend','<div class="aif-m mm aif-typing"><i></i><i></i><i></i></div>'); log.scrollTop=log.scrollHeight;
+  function ask(q){ busy=true; const P=SS.get('ai_past',[]); P.push(q); SS.set('ai_past',P.slice(-12)); push({who:'me',q});     const log=el.querySelector('.aif-log'); log.insertAdjacentHTML('beforeend','<div class="aif-m mm aif-typing"><canvas class="aif-av aif-think" aria-hidden="true"></canvas><span>Думаю…</span></div>'); log.scrollTop=log.scrollHeight;
+    try{ const c=log.querySelector('.aif-think'); if(c&&window.JELLY){ const j=JELLY.mount(c,{size:'mini'}); j&&j.mood('think'); } }catch(_){}
     setTimeout(()=>{ const a=strip(answer(q)); busy=false;
       push({who:'mm',t:a.t,h:window.MM&&a.via?MM.html(a):(a.d||'')+(a.actions&&a.actions.length?'<div class="mm-act">'+a.actions.map(x=>`<a href="${esc(x.href||'#')}"${x.pri?' class="pri"':''}>${esc(x.label)}</a>`).join('')+'</div>':''),a});
       try{ window.BRAIN&&BRAIN.remember(q,(a.t||'')+'. '+String(a.d||'').replace(/<[^>]+>/g,' '),'aif'); }catch(e){}
-      if(J){ J.mood(a.via==='none'?'think':'happy',1400); J.talk&&J.talk(1.2); }
       /* «пусть он всё делает»: однозначное действие — выполняется само */
       if(a.auto&&window.MM) setTimeout(()=>{ MM.run(a.auto); if(a.auto.t==='go'||a.auto.t==='stage') close(); },500);
     },380); }
@@ -89,7 +97,7 @@ function aiRoute(){ if(location.hash==='#/ai'){ AIF.open(); } }
 window.addEventListener('hashchange',aiRoute); if(document.readyState==='complete') setTimeout(aiRoute,300); else window.addEventListener('load',()=>setTimeout(aiRoute,300));
 
 /* ═══ экран загрузки при смене страницы ═══ */
-const over=document.createElement('div'); over.id='rlOver'; over.setAttribute('aria-hidden','true'); over.innerHTML='<div class="rl-load"><span>Строю чертёж</span></div>';
+const over=document.createElement('div'); over.id='rlOver'; over.setAttribute('aria-hidden','true'); over.innerHTML='<div class="rl-load"><i class="bl-spin"></i></div>';   /* 01.12 (вечер): крутящееся кольцо, без подписи (blue.css) */
 document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(over)); if(document.body) document.body.appendChild(over);
 let tOn=0, tOff=0;
 function loadStart(){ clearTimeout(tOn); clearTimeout(tOff); tOn=setTimeout(()=>over.classList.add('on'),220); tOff=setTimeout(loadEnd,4000); }
@@ -106,11 +114,7 @@ window.addEventListener('hashchange',()=>{ const a=fam(prevH), b=fam(location.ha
   prevH=location.hash; if(!same) return; const root=document.documentElement; root.classList.add('rl-quiet'); setTimeout(()=>root.classList.remove('rl-quiet'),450); },true);
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('.rk-tabs a,.rk-sj a,.nb-sj a,.rkt'); if(a) document.documentElement.classList.add('rl-quiet'); },true);
 
-/* ═══ строка агента на главной: под шапку и на месте ═══ */
-document.addEventListener('focusin',e=>{ const i=e.target; if(!i.matches||!i.matches('#v8h .sr-in')) return; if(!matchMedia('(pointer:coarse)').matches) return;
-  const f=i.closest('form'), hd=$('hdr'), top=(hd?hd.getBoundingClientRect().height:52)+10;
-  const go=()=>{ const y=f.getBoundingClientRect().top+scrollY-top; if(Math.abs(scrollY-y)>4) window.scrollTo({top:y,behavior:RM?'auto':'smooth'}); };
-  setTimeout(go,60); setTimeout(go,380); });
+/* строка агента на главной: режим поиска как в Google — new/blue.js */
 })();
 /* ═══ «Представил — проверить в 3D» на разборе ИГ: страница в режиме «только шаги» прятала 3D — теперь 3D видно,
    сверху переключатель «3D / По шагам», чтобы вернуться ═══ */

@@ -232,35 +232,26 @@ function meterHTML(P){ const v=P.val, n=SK.length;
 const tabs=()=>{ try{ return window.RK2&&RK2.tabsHTML?RK2.tabsHTML(3):''; }catch(e){ return ''; } };
 function when(){ try{ const I=RKS.info(3), c=RKS.count(I); return I.past?'':`<span class="rkp-when"><b>${c.b}</b> ${c.s}</span>`; }catch(e){ return ''; } }
 
-/* лист задачи: где что стоит (ссылки на шаги) */
-const SHEET=[['Главный вид','дан','read'],['Вид слева','шаги 2–4','left'],['Разрез Б–Б','шаг 5','cut'],['Вид сверху','дан','read'],['Разрез В–В','шаг 5','cut'],['Изометрия с вырезом','шаг 7','iso'],['Разрез А–А','шаг 6','aa']];
-function sheetMap(){ return `<div class="rk3-map" aria-label="Что на листе РК">${SHEET.map(([t,s,k],i)=>`<a href="${HR('ig','rk3','s',k)}" class="rk3-c c${i}${s==='дан'?' given':''}"><b>${t}</b><small>${s}</small></a>`).join('')}</div>`; }
-
-/* ═══ экран «путь» ═══ */
-function hub(v){ const s=getS(), P=progress(s);
-  const node=(x,i)=>{ const ok=!!s.s[x.id], isNow=P.now===x; return `<li class="rkp-n${ok?' s3':''}${isNow?' now':''}"><a href="${HR('ig','rk3','s',x.id)}">
-    <span class="rkp-dot">${ok?'✓':i+1}</span><span class="rkp-tt"><b>${x.t}</b><small>${x.sub} · ${x.min} мин</small></span><span class="rkp-r">${isNow?'<em>ты здесь</em>':''}${ok?'<span class="rkp-ok">✓ пройден</span>':''}</span></a></li>`; };
-  const fams=`<li class="rkp-n${P.tk===5?' s3':''}"><a href="${HR('ig','rk3','t')}"><span class="rkp-dot">★</span><span class="rkp-tt"><b>Разборы: 5 типов деталей</b><small>все варианты каждого тела с решением · +2 % за тип</small></span><span class="rkp-r">${P.tk?`<em class="sc">${P.tk} из 5</em>`:''}</span></a></li>`;
-  const boss=`<li class="rkp-n boss${P.sk===7?' now':''}${s.x.best>=8?' s3':''}"><a href="${HR('ig','rk3','x')}"><span class="rkp-dot">⚑</span><span class="rkp-tt"><b>Финал: контрольная деталь</b><small>случайная деталь, 45 минут на бумаге, сверка по 10 пунктам · +10 %</small></span><span class="rkp-r">${s.x.best?`<em class="sc">${s.x.best} из 10</em>`:''}</span></a></li>`;
-  v.innerHTML=pageHTML({crumbs:[['Подготовка к РК',H('ng','rk2')],['РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
+/* ═══ экран «путь» (копия /new/, 01.12 вечер): большая плашка с общей информацией и прогрессом → ровно N шагов. Ничего больше.
+   Шаги: 7 приёмов + «Типы деталей» (разборы похожих деталей каждого типа) + «Контрольная деталь». ═══ */
+function steps9(s){ s=s||getS(); const P=progress(s);
+  const L=SK.map(x=>({t:x.t,h:HR('ig','rk3','s',x.id),ok:!!s.s[x.id]}));
+  L.push({t:'Типы деталей: разборы',h:HR('ig','rk3','t'),ok:P.tk===FAM.length});
+  L.push({t:'Контрольная деталь',h:HR('ig','rk3','x'),ok:s.x.best>=8});
+  return L; }
+function hub(v){ const s=getS(), L=steps9(s), N=L.length, done=L.filter(x=>x.ok).length, cur=L.findIndex(x=>!x.ok), pc=Math.round(done/N*100);
+  v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq',body:`
    ${tabs()}
-   <section class="rkp-hero">
-    <div class="rkp-k"><span>РК3 · инженерная графика</span></div>
+   <section class="rkp-hero rkq-hero">
     <h1>Подготовка к РК3</h1>
-    <p class="rkp-lead">Деталь на РК3 всегда собрана по одной формуле: <b>тело − отверстие сверху − окно спереди</b>. Даны два вида — достроить вид слева, три разреза и изометрию. Всё это — 7 шагов. Прошёл семь — любая деталь РК решается по порядку, без озарений.</p>
-    ${meterHTML(P)}
-    <a class="btn pri lg rkp-go" href="${P.now?HR('ig','rk3','s',P.now.id):HR('ig','rk3','x')}">${P.val===0?'Начать: шаг 1':P.now?'Продолжить: шаг '+P.ni:'Контрольная деталь'} →</a>
+    <p class="rkq-lead">Деталь с отверстием и окном: по двум видам построить вид слева, три разреза и изометрию с вырезом.</p>
+    <div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${done}" aria-label="Пройдено ${done} из ${N} шагов">
+     <div class="rkq-mt"><b>${done===N?'Все шаги пройдены':'Пройдено '+done+' из '+N+' шагов'}</b><span>${pc}%</span></div>
+     <div class="rkq-bar"><i style="width:${Math.max(pc,done?pc:0)}%"></i></div></div>
+    <a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}">${cur<0?'Повторить: контрольная деталь':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>
    </section>
-   <section class="rk3-formula" aria-labelledby="rk3F">
-    <h2 id="rk3F" class="sp-h2">Формула любой детали</h2>
-    <div class="rk3-eq"><div><b>Тело</b><small>цилиндр · шар со срезами · усечённый конус · призма · усечённая пирамида</small></div><i>−</i><div><b>Отверстие сверху вниз</b><small>призма · пирамида · конус · цилиндр</small></div><i>−</i><div><b>Окно спереди назад</b><small>прямоугольник или трапеция · бывают пазы и полость внутри</small></div></div>
-    <div class="rk3-fams">${FAM.map(f=>`<a href="${HR('ig','rk3','t',f.id)}" class="rk3-fam"><div class="rk3-pic sm" data-dw="${f.id}|front0"></div><b>${f.t}</b><small>${f.vars.length} варианта</small></a>`).join('')}</div>
-   </section>
-   <section aria-labelledby="rk3S"><h2 id="rk3S" class="sp-h2">Что надо начертить</h2><p class="rk3-note">На листе — семь изображений: два даны, пять строишь. Нажми на клетку — откроется шаг, который её строит.</p>${sheetMap()}</section>
-   <h2 class="sp-h2">Путь: ${SK.length} шагов и финал</h2>
-   <ol class="rkp-path" aria-label="Путь: шаги, разборы и финал">${SK.map(node).join('')}${fams}${boss}</ol>
-   <section class="rkp-more"><a href="${H('ig','theory','cuts')}">Теория: разрезы</a><a href="${H('ig5')}">ДЗ 5 — те же шаги</a><a href="${H('ig6')}">ДЗ 6 — шар с отверстием</a><a href="${H('ig','wb')}">Тетрадь: тела с отверстиями</a></section>`});
-  paintFigs(v); NEXTnull(); return 'Подготовка к РК3 · Подготовка к РК'; }
+   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b></a></li>`).join('')}</ol>`});
+  NEXTnull(); return 'Подготовка к РК3 · Подготовка к РК'; }
 const NEXTnull=()=>{ try{ NEXT=null; }catch(e){} };
 
 /* ═══ вопрос с выбором ═══ */
@@ -275,28 +266,34 @@ function quizHTML(S,ans){ return S.quiz.map((q,qi)=>{ const N=(q.opts||q.o).leng
 
 /* ═══ экран шага ═══ */
 let ANS={};
+/* ═══ экран шага (копия /new/, 01.12 вечер): материал по методике ДЗ 5–6 и ГОСТ 2.305/2.306 —
+   «Главное» → разбор на чертежах (полный текст каждого шага, чертёж закрепляется) → «Частые ошибки» → «Проверь себя» → дальше ═══ */
 function skill(v,id){ const S=SKI(id); if(!S){ redir(HR('ig','rk3')); return ''; }
-  const i=SK.indexOf(S), nx=SK[i+1], pv=SK[i-1]; ANS[id]=ANS[id]||[];
-  /* копия /new/ (30.11): как у тем РК2/РК3 — переключатель «Разбор по шагам / 3D-модель», алгоритм по шагу короткой фразой; пояснения — у Мармелада */
-  const TB=skill.TB||(skill.TB={}), FI=skill.FI||(skill.FI={}); if(FI[id]==null) FI[id]=0;
-  const short=h=>{ const t=String(h||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(); const m=t.match(/^.*?[.;](?=\s|$)/); return (m?m[0]:t).replace(/;$/,'.'); };
+  const i=SK.indexOf(S), nx=SK[i+1], L=steps9(), NN=L.length; ANS[id]=ANS[id]||[];
+  const FI=skill.FI||(skill.FI={}); if(FI[id]==null) FI[id]=0;
   const NS=Math.max(S.steps.length,S.figs.length,1);
-  /* копия /new/ (30.11, ночь): как эталон РК2 — только чертёж шага, подпись, прогресс и «← Назад / Дальше →»;
-     последний шаг засчитывает шаг и ведёт к следующему. 3D-модель и вопросы «Проверь себя» — убраны; чертёж закрепляется (gemPin) */
-  const draw=()=>{ const s=getS(), ok=!!s.s[id], k=FI[id], last=k>=NS-1;
-    v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
-     <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':i+1}</span><div><h1>${S.t}</h1></div></div>
+  const draw=()=>{ const s=getS(), ok=!!s.s[id], k=FI[id], last=k>=NS-1, ans=ANS[id], all=S.quiz.length&&ans.filter(x=>x!=null).length===S.quiz.length;
+    const nextH=nx?HR('ig','rk3','s',nx.id):HR('ig','rk3','t');
+    v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one rkq-one',body:`
+     <div class="rkq-th"><a class="rkq-back" href="${HR('ig','rk3')}" aria-label="К шагам РК3">‹</a><div><small>Шаг ${i+1} из ${NN}${ok?' · пройден':''}</small><h1>${S.t}</h1></div></div>
+     <section class="rkq-idea"><b>Главное</b><p>${S.idea}</p></section>
      <section class="rkp-pane rk3-stp rk3-sol" id="rk3Sk">
-      ${S.figs.length?`<div class="rk3-figs one">${S.figs.map((f,j)=>`<div class="rk3-one${j===Math.min(k,S.figs.length-1)?' on':''}">${fig(f[0],f[1],'')}</div>`).join('')}</div>`:''}
-      
-      <div class="rkp-solt">${esc0(short(S.steps[Math.min(k,S.steps.length-1)]||(S.figs[k]||[])[2]||''))}</div>
-      <div class="gp-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${NS}" aria-valuenow="${k+1}"><i style="width:${Math.round((k+1)/NS*100)}%"></i><em>Шаг ${k+1} из ${NS}</em></div>
-      <div class="rk3-sb"><button type="button" class="btn ghost" data-fi="-1"${k?'':' disabled'}>← Назад</button>${last?`<button type="button" class="btn pri" data-skfin>${nx?'Следующий шаг →':'Разборы типов →'}</button>`:`<button type="button" class="btn pri" data-fi="1">Дальше →</button>`}</div>
-     </section>`});
+      ${S.figs.length?`<div class="rk3-figs one">${S.figs.map((f,j)=>`<div class="rk3-one${j===Math.min(k,S.figs.length-1)?' on':''}">${fig(f[0],f[1],'')}</div>`).join('')}</div>`:(S.d3?`<div class="rk3-3d" data-iso3="${S.d3}"><span class="rk3-ld">3D…</span></div>`:'')}
+      <div class="rkp-solt">${S.steps[Math.min(k,S.steps.length-1)]||esc0((S.figs[k]||[])[2]||'')}${S.figs[k]&&S.figs[k][2]&&S.steps[k]?`<small class="rkq-cap">${esc0(S.figs[k][2])}</small>`:''}</div>
+      <div class="gp-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${NS}" aria-valuenow="${k+1}"><i style="width:${Math.round((k+1)/NS*100)}%"></i><em>${k+1} из ${NS}</em></div>
+      <div class="rk3-sb"><button type="button" class="btn ghost" data-fi="-1"${k?'':' disabled'}>← Назад</button>${last?`<button type="button" class="btn pri" data-tocheck>К проверке ↓</button>`:`<button type="button" class="btn pri" data-fi="1">Дальше →</button>`}</div>
+     </section>
+     ${S.traps&&S.traps.length?`<section class="rkq-card" aria-labelledby="rkqT"><h2 id="rkqT">Частые ошибки</h2><ul class="rkq-traps">${S.traps.map(t=>`<li>${t}</li>`).join('')}</ul></section>`:''}
+     ${S.quiz&&S.quiz.length?`<section class="rkq-card" id="rkqQ" aria-labelledby="rkqQh"><h2 id="rkqQh">Проверь себя</h2>${quizHTML(S,ans)}</section>`:''}
+     <div class="rkq-fin"><button type="button" class="btn pri lg" data-skfin>${nx?'Шаг понятен — дальше: '+nx.t.toLowerCase():'Шаг понятен — к типам деталей'} →</button></div>`});
     v.querySelectorAll('[data-fi]').forEach(b=>b.addEventListener('click',()=>{ FI[id]=Math.max(0,Math.min(NS-1,FI[id]+(+b.dataset.fi))); keepY(draw,'.rk3-stp'); try{ FX.buzz('tick'); }catch(_){ } }));
-    const fin=v.querySelector('[data-skfin]'); if(fin) fin.addEventListener('click',()=>{ const s2=getS(); if(!s2.s[id]){ s2.s[id]=1; setS(s2); try{ FX.buzz('success'); }catch(_){} try{ toast('Шаг освоен · +10 %'); }catch(_){} }
-      location.hash=nx?HR('ig','rk3','s',nx.id):HR('ig','rk3','t'); });
-    paintFigs(v); { const el=v.querySelector('#rk3Sk'); if(el&&window.gemPin) gemPin(el,{fig:'.rk3-figs'}); } };
+    const tc=v.querySelector('[data-tocheck]'); if(tc) tc.addEventListener('click',()=>{ const q=v.querySelector('#rkqT')||v.querySelector('#rkqQ')||v.querySelector('.rkq-fin'); if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); });
+    v.querySelectorAll('.rk3-o[data-q]').forEach(b=>b.addEventListener('click',()=>{ const qi=+b.dataset.q, ii=+b.dataset.i; if(ans[qi]!=null) return; ans[qi]=ii;
+      try{ FX.buzz(ii===S.quiz[qi].a?'success':'error'); }catch(_){} keepY(draw,'#rkqQ'); }));
+    const fin=v.querySelector('[data-skfin]'); if(fin) fin.addEventListener('click',()=>{ const s2=getS(); if(!s2.s[id]){ s2.s[id]=1; setS(s2); try{ FX.buzz('success'); }catch(_){} }
+      location.hash=nextH; });
+    paintFigs(v); { const d3=v.querySelector('[data-iso3]'); if(d3) setTimeout(()=>{ try{ if(d3.isConnected) mount3d(d3,models()[d3.dataset.iso3]); }catch(e){} },60); }
+    { const el=v.querySelector('#rk3Sk'); if(el&&window.gemPin) gemPin(el,{fig:'.rk3-figs'}); } };
   draw(); NEXTnull(); return S.t+' · Подготовка к РК3'; }
 function keepY(draw,sel){ const el=document.querySelector(sel), y0=el?el.getBoundingClientRect().top:null; draw(); const e2=document.querySelector(sel); if(e2&&y0!=null) window.scrollBy(0,e2.getBoundingClientRect().top-y0); }
 
@@ -316,9 +313,9 @@ function grid(id){ return `<div class="rk3-sheet">
   ${fig(id,'top','Вид сверху · дан','g')}${fig(id,'frontF','В–В · фронтальный разрез')}<figure class="rk3-fig iso"><div class="rk3-pic rk3-3dc" data-iso="${id}"><span class="rk3-ld">3D…</span></div><figcaption>Изометрия с вырезом четверти · тяни — вращать</figcaption></figure>
   ${fig(id,'topcut','А–А · горизонтальный разрез')}</div>`; }
 function famList(v){ const s=getS();
-  v.innerHTML=pageHTML({crumbs:[['РК3',HR('ig','rk3')],['Типы деталей']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
-   <div class="intro"><h1>5 типов деталей РК3</h1><p class="lead">Деталь на РК — одно из этих пяти тел. Внутри типа меняются форма отверстия, окно (прямоугольник или трапеция), пазы и полость. У каждого типа — все такие варианты с решением. Разбери их — на РК не будет незнакомой детали.</p></div>
-   <div class="rk3-fams big">${FAM.map(f=>`<a href="${HR('ig','rk3','t',f.id)}" class="rk3-fam${s.t[f.id]?' done':''}"><div class="rk3-pic sm" data-dw="${f.id}|front0"></div><b>${f.t}${s.t[f.id]?' ✓':''}</b><small>${f.sub} · вариантов: ${f.vars.length}</small></a>`).join('')}</div>`});
+  v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
+   <div class="intro"><h1>Типы деталей</h1><p class="lead">Пять типов тел. В каждом — несколько похожих деталей с решением: меняются отверстие, окно, пазы и полость.</p></div>
+   <div class="rk3-fams big">${FAM.map(f=>`<a href="${HR('ig','rk3','t',f.id)}" class="rk3-fam${s.t[f.id]?' done':''}"><div class="rk3-pic sm" data-dw="${f.id}|front0"></div><b>${f.t}${s.t[f.id]?' ✓':''}</b><small>${f.sub}</small></a>`).join('')}</div>`});
   paintFigs(v); NEXTnull(); return 'Типы деталей · РК3'; }
 /* несимметрична спереди назад: тело или отверстие — нечётный многоугольник (треугольник, пятиугольник) */
 const asymY=o=>[o.body].concat(o.holes||(o.hole?[o.hole]:[])).some(q=>q&&(q.n===3||q.n===5));
@@ -333,9 +330,9 @@ function famPage(v,id,vi){ const f=FAMI(id); if(!f){ redir(HR('ig','rk3','t')); 
     ['surf',f.key]].concat(o.cav||o.winx||(o.win&&o.win.wb!=null)?[['inner',V.note||'Особенность варианта — в шаге 4.']]:[]).concat([
     ['cut','Разрезы В–В и Б–Б: штрихуй только срез материала, контуры за плоскостью — сплошной. Если просят половину вида и половину разреза — разрез справа от оси (снизу на виде сверху), граница — ось.'],
     ['aa','Разрез А–А — через окно; сечение отверстия'+(o.cav?', полости':'')+' и контур тела бери на высоте плоскости.'],['iso','Изометрия: вырежи четверть по плоскостям В–В и Б–Б, окружности — эллипсы.']]);
-  v.innerHTML=pageHTML({crumbs:[['РК3',HR('ig','rk3')],['Типы деталей',HR('ig','rk3','t')],[f.t]],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
+  v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
    <div class="rkp-th"><span class="rkp-dot big">${j+1}</span><div><h1>${f.t}</h1><p>${f.sub}</p></div></div>
-   <nav class="seg rk3-sw rk3-vars" aria-label="Варианты">${f.vars.map((x,i)=>`<a href="${HR('ig','rk3','t',id,i+1)}" class="${i===k?'on':''}" aria-current="${i===k}">${x.t}</a>`).join('')}</nav>
+   <nav class="seg rk3-sw rk3-vars" aria-label="Детали этого типа">${f.vars.map((x,i)=>`<a href="${HR('ig','rk3','t',id,i+1)}" class="${i===k?'on':''}" aria-current="${i===k}">${x.t}</a>`).join('')}</nav>
    <section class="rkp-pane"><h2 class="rk3-h">Дано</h2><div class="rk3-figs two">${fig(mid,'front0','Главный вид')}${fig(mid,'top','Вид сверху')}</div>
     ${V.note?`<p class="rk3-note"><b>Что здесь особенного.</b> ${V.note}</p>`:''}
     <p class="rk3-note">Задание: построить вид слева, разрезы А–А, Б–Б, В–В и изометрию с вырезом четверти. Попробуй сначала сам — на бумаге, — потом открой решение.</p>
@@ -346,7 +343,7 @@ function famPage(v,id,vi){ const f=FAMI(id); if(!f){ redir(HR('ig','rk3','t')); 
      <div class="rk3-figs two">${fig(mid,'front','Главный вид: половина вида + половина В–В')}${asymY(o)?fig(mid,'leftF','Вид слева: только полный разрез Б–Б — деталь несимметрична спереди назад'):fig(mid,'left','Вид слева: половина вида + половина Б–Б')}</div></section>
     <section class="rkp-pane"><h2 class="rk3-h">Ход решения — по шагам</h2><ol class="rk3-steps">${steps.map(([kk,t],i)=>`<li><a href="${HR('ig','rk3','s',kk)}" class="rk3-sk">${i+1} · ${SKI(kk).t}</a><p>${t}</p></li>`).join('')}</ol>
      <div class="rk3-warn"><b>Ловушка этого типа.</b> ${f.where}</div></section></section>
-   <div class="rkp-fwd"><a class="btn ghost" href="${k?HR('ig','rk3','t',id,k):HR('ig','rk3','t')}">← ${k?f.vars[k-1].t:'Все типы'}</a><a class="btn pri lg rkp-fw" href="${k<f.vars.length-1?HR('ig','rk3','t',id,k+2):nx?HR('ig','rk3','t',nx.id):HR('ig','rk3','x')}"><small>${k<f.vars.length-1?'Вариант '+(k+2)+' из '+f.vars.length:nx?'Тип '+(j+2):'Все типы разобраны'}</small>${k<f.vars.length-1?f.vars[k+1].t:nx?nx.t:'Контрольная деталь'} →</a></div>`});
+   <div class="rkp-fwd"><a class="btn ghost" href="${k?HR('ig','rk3','t',id,k):HR('ig','rk3','t')}">← ${k?f.vars[k-1].t:'Все типы'}</a><a class="btn pri lg rkp-fw" href="${k<f.vars.length-1?HR('ig','rk3','t',id,k+2):nx?HR('ig','rk3','t',nx.id):HR('ig','rk3','x')}"><small>${k<f.vars.length-1?'Деталь '+(k+2)+' из '+f.vars.length:nx?'Тип '+(j+2):'Все типы разобраны'}</small>${k<f.vars.length-1?f.vars[k+1].t:nx?nx.t:'Контрольная деталь'} →</a></div>`});
   v.querySelector('#rk3Show').addEventListener('click',()=>{ v.querySelector('#rk3Sol').hidden=false; v.querySelector('.igx-reveal').hidden=true; paintFigs(v); isoInit(v,models()[mid]); });
   paintFigs(v); NEXTnull(); return f.t+' · '+V.t+' · РК3'; }
 function isoInit(v,m){ const el=v.querySelector('[data-iso]'); if(el) setTimeout(()=>{ if(el.isConnected) mount3d(el,m); },60); }
@@ -357,8 +354,8 @@ const CHECK=['Вид слева стоит справа от главного, �
 function exam(v){ const s=getS(); if(!CURX||CURX.fresh){ const seed=1+Math.floor(Math.random()*99998); CURX={seed,m:mkRand(seed),t0:0,open:false,ck:[]}; }
   const X=CURX;
   const draw=()=>{ const s2=getS();
-    v.innerHTML=pageHTML({crumbs:[['РК3',HR('ig','rk3')],['Контрольная деталь']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
-     <div class="rkp-th"><span class="rkp-dot big">⚑</span><div><h1>Контрольная деталь РК3</h1><p>${X.m.title} · вариант ${X.seed}${s2.x.best?' · лучший результат: '+s2.x.best+' из 10':''}</p></div></div>
+    v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
+     <div class="rkp-th"><span class="rkp-dot big">⚑</span><div><h1>Контрольная деталь РК3</h1><p>${X.m.title} · №${X.seed}${s2.x.best?' · лучший результат: '+s2.x.best+' из 10':''}</p></div></div>
      <section class="rkp-pane"><h2 class="rk3-h">Дано</h2><div class="rk3-figs two">${fig('X','front0','Главный вид')}${fig('X','top','Вид сверху')}</div>
       <p class="rk3-note">На листе А3 (или в клетку): перечерти два вида, построй вид слева, разрезы А–А (через окно), Б–Б и В–В (через ось) и изометрию с вырезом четверти. На РК на это около 45 минут.</p>
       <div class="rk3-tm"><b id="rk3Tm">${X.t0?'':'45:00'}</b><button type="button" class="btn ${X.t0?'ghost':'pri'}" id="rk3Go">${X.t0?'Сбросить время':'Старт — 45 минут'}</button><button type="button" class="btn ghost" id="rk3New">Другая деталь</button></div>

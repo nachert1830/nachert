@@ -338,17 +338,21 @@ async function screens(){
     });
     if(r) bad(`Экран темы ${id}: ${r}`);
   }
-  /* страница задания в копии (new/method.js): путь — узлы навыков подготовки, текущий — первый, узел ведёт в уровень; карта — значком */
+  /* страница задания в копии (01.12, вечер): «Пройти подготовку» — окно шагов (new/prepcards.js): строка на каждый навык и задание в конце;
+     шаг ведёт в настоящий уровень (условие → разбор → тест), а не сразу к ответу */
   await page.evaluate(()=>{ localStorage.removeItem('nch_prep_plan'); localStorage.removeItem('nch_dzseen'); });
   await page.goto(UN+'#/ng4'); await page.waitForTimeout(1500);
-  { const r=await page.evaluate(()=>({h:location.hash,n:document.querySelectorAll('.dzp-nodes > li:not(.fin)').length,want:PREP.PLANS.ng4.skills.length,
-      cur:[...document.querySelectorAll('.dzp-nodes > li:not(.fin)')].findIndex(x=>x.classList.contains('cur')),go:(document.querySelector('.dzp-nodes li.cur a')||{getAttribute:()=>''}).getAttribute('href'),
-      map:(document.querySelector('a.dzp-map')||{getAttribute:()=>''}).getAttribute('href')}));
+  { const r=await page.evaluate(()=>{ const b=document.querySelector('.dzp-prep'); if(b) b.click();
+      const rows=[...document.querySelectorAll('.pc-list .rkq-steps li')]; return {h:location.hash,btn:!!b,n:rows.length,want:PREP.PLANS.ng4.skills.length+1,cur:rows.findIndex(x=>x.classList.contains('now'))}; });
     if(r.h!=='#/ng4') bad('Копия, ДЗ №4: страница задания не открылась ('+r.h+')');
-    if(r.n!==r.want) bad('Копия, ДЗ №4: в пути не все навыки ('+r.n+' из '+r.want+')');
-    if(r.cur!==0) bad('Копия, ДЗ №4: текущий узел пути не первый ('+r.cur+')');
-    if(r.go!=='#/prep/ng4/'+PREP.PLANS.ng4.skills[0].topic) bad('Копия, ДЗ №4: узел пути ведёт не в уровень ('+r.go+')');
-    if(r.map!=='#/prep/ng4') bad('Копия, ДЗ №4: значок карты ведёт не на карту задания ('+r.map+')'); }
+    if(!r.btn) bad('Копия, ДЗ №4: нет «Пройти подготовку»');
+    if(r.n!==r.want) bad('Копия, ДЗ №4: в окне подготовки не все шаги ('+r.n+' из '+r.want+')');
+    if(r.cur!==0) bad('Копия, ДЗ №4: текущий шаг не первый ('+r.cur+')');
+    await page.evaluate(()=>{ const a=document.querySelector('.pc-list .rkq-steps li a[data-j]'); if(a) a.click(); }); await page.waitForTimeout(600);
+    const h=await page.evaluate(()=>location.hash);
+    if(h!=='#/prep/ng4/'+PREP.PLANS.ng4.skills[0].topic) bad('Копия, ДЗ №4: шаг подготовки ведёт не в уровень ('+h+')'); }
+  await page.goto(UN+'#/ig4'); await page.waitForTimeout(1200);
+  if(await page.$('.dzp-prep')) bad('Копия, ИГ ДЗ №4: у инжи подготовки нет — кнопка видна');
   /* навыки — только в копии /new/ (основной сайт подключает прежние курсы по темам, выше) */
   const PK=Object.keys(PREP.PLANS);
   const hash=()=>page.evaluate(()=>location.hash);

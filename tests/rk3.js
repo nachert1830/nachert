@@ -109,11 +109,13 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* экраны */
   const chk=async(hash,fn,what)=>{ await page.goto(URL+'new/'+hash); await page.waitForTimeout(900); const res=await page.evaluate(fn); if(res) add('Экран '+what,'вид',res);
     const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(w>1) add('Экран '+what,'прокрутка вбок',w+' px'); };
-  await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkp-path .rkp-n').length; return n===12?null:'узлов пути '+n+' (нужно 9 + финал + 2 дополнительных)'; },'план РК3');
+  /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
+  await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;
+    return n!==10?'шагов '+n+' (нужно 9 + пробный РК3)':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
   await chk('#/ng/rk3/p/apex',()=>{ const N=+(document.querySelector('.gp-bar')||{}).getAttribute?.('aria-valuemax'); if(!N) return 'нет шагов'; for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     return document.querySelector('.rk3-ans')?null:'нет ответа на последнем шаге'; },'шаг «Вершина на другой прямой»');
   await chk('#/ng/rk3/p/tsph',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax'); for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
-    return document.querySelector('.rk3-th')?null:'нет теории к билету на последнем шаге'; },'шаг «Касательная к сфере»');
+    return document.querySelector('.rk3-th')?null:'нет теории на последнем шаге'; },'шаг «Касательная к сфере»');
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('[data-go]').click(); setTimeout(()=>{ const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
       document.querySelector('[data-open]').click(); setTimeout(()=>{ const th=document.querySelectorAll('.rk3-th').length, svg=document.querySelectorAll('.rkp-xq svg').length;
         res(n===3&&ls===2&&th===2&&svg===3?null:'задач '+n+', листов '+ls+', теорий '+th+', чертежей '+svg); },300); },300); }),'пробный РК3');
