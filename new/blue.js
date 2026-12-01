@@ -113,3 +113,13 @@ window.addEventListener('hashchange',srchOff);
 
 window.BLUE={art:{mount,scan},srchOn,srchOff};
 })();
+
+/* ── точки чертежей вне плеера разбора (условия, билеты, шпаргалки): тот же экранный размер, что в разборе (DOTPX в index.html) ── */
+(function(){
+  if(!('ResizeObserver' in window)) return;
+  const ro=new ResizeObserver(es=>es.forEach(e=>{ if(window.DOTPX) DOTPX(e.target,1); }));
+  const scan=()=>document.querySelectorAll('svg.dwg:not([data-dp])').forEach(s=>{ if(s.closest('.pl-paper')) return; s.dataset.dp='1'; ro.observe(s); });
+  let q=0; new MutationObserver(()=>{ if(!q) q=requestAnimationFrame(()=>{ q=0; scan(); }); }).observe(document.documentElement,{childList:true,subtree:true}); scan();
+})();
+/* окно «Задача решена» (в body) не переживает переход на другой адрес */
+window.addEventListener('hashchange',()=>document.querySelectorAll('body>.pl-svw').forEach(x=>x.remove()));

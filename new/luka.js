@@ -127,7 +127,7 @@ const btnOf=()=>OPEN&&OPEN.paper.querySelector('.lk-b');
 const HK=()=>'mm_hist:'+location.hash.replace(/\/\d+$/,'');
 const HIST={get(){try{return JSON.parse(sessionStorage.getItem(HK())||'[]');}catch(e){return [];}},set(L){try{sessionStorage.setItem(HK(),JSON.stringify(L.slice(-12)));}catch(e){}}};
 function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c);
-  const el=document.createElement('div');el.className='lk-w lk-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Мармелад — ИИ-агент');
+  const el=document.createElement('div');el.className='lk-w lk-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Помощник');
   document.body.appendChild(el);OPEN={el,paper,api,c,R,used:new Set(),more:true,hist:HIST.get()};
   const last=c.k>0&&c.k===c.steps;
   say(c.k>0?'Шаг '+c.k+(last?' — последний.':'.')+' Что объяснить?':'Что объяснить?',{greet:true});mood(btnOf(),'happy',900);track('open',{src:c.src});}
@@ -154,7 +154,7 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
   if(!o.typing&&!o.greet&&html&&strip(html)){const H=OPEN.hist, q=OPEN.lastQ||'';if(!H.length||H[H.length-1].a!==html){H.push({q,a:html});HIST.set(H);}OPEN.lastQ='';}
   const past=(o.greet?OPEN.hist:OPEN.hist.slice(0,-1)).slice(-5);
   const log=past.map(m=>`${m.q?`<div class="lk-me">${esc(m.q)}</div>`:''}<div class="lk-old">${m.a}</div>`).join('');
-  el.innerHTML=`<div class="lk-h"><span class="lk-grab" aria-hidden="true"></span><b>Мармелад</b><span>${OPEN.c.k?'шаг '+OPEN.c.k+' из '+OPEN.c.steps:'ИИ-агент'}</span><button type="button" class="lk-x" aria-label="Свернуть">×</button></div>
+  el.innerHTML=`<div class="lk-h"><span class="lk-grab" aria-hidden="true"></span><b>Помощник</b><span>${OPEN.c.k?'шаг '+OPEN.c.k+' из '+OPEN.c.steps:''}</span><button type="button" class="lk-x" aria-label="Свернуть">×</button></div>
    <div class="lk-body">${log}${OPEN.lastQ&&!o.greet?`<div class="lk-me">${esc(OPEN.lastQ)}</div>`:''}<div class="lk-say${o.typing?' typing':''}">${o.typing?'<i></i><i></i><i></i>':html}</div></div>
    ${o.attempt?`<div class="lk-q"><button type="button" data-att="say">Скажу, с чего начну</button><button type="button" data-att="paper">Начертил на листе</button><button type="button" data-att="skip">Сразу смотреть</button></div>`:''}
    ${o.check?`<div class="lk-q"><button type="button" data-chk="1">Сходится</button><button type="button" data-chk="0">Не сходится</button></div>`:''}
@@ -163,7 +163,7 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
    ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
    ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить ИИ (без имени)</label>`:''}
    ${o.typing||o.consent||o.attempt?'':`<div class="lk-q lk-pool"><button type="button" class="lk-all" data-all>Все вопросы</button>${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}</div>`}
-   <form class="lk-in"><input placeholder="Спроси своими словами" aria-label="Вопрос Мармеладу" maxlength="300"><button aria-label="Спросить">→</button></form>`;
+   <form class="lk-in"><input placeholder="Спроси своими словами" aria-label="Вопрос" maxlength="300"><button aria-label="Спросить">→</button></form>`;
   bindBubble();{const pl=el.querySelector('.lk-pool');if(pl&&OPEN.poolX)pl.scrollLeft=OPEN.poolX;}
   /* голос (new/voice.js): 🔊 читает ответ вслух, 🎤 — вопрос голосом */
   const bd=el.querySelector('.lk-body');if(bd)bd.scrollTop=bd.scrollHeight;}
@@ -261,7 +261,7 @@ async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
 function attach(paper,api){if(!paper||paper.querySelector('.lk-b'))return;
   /* чертёж перерисован — старые мини-желе остановить */
   JS.forEach(j=>{if(!j.cv.isConnected){j.j.destroy();JS.delete(j);}});
-  const b=document.createElement('button');b.type='button';b.className='lk-b';b.setAttribute('aria-label','Мармелад — спросить про этот шаг');
+  const b=document.createElement('button');b.type='button';b.className='lk-b';b.setAttribute('aria-label','Спросить про этот шаг');
   b.innerHTML='<canvas class="lk-mz" aria-hidden="true"></canvas>';
   b.onclick=e=>{e.stopPropagation();if(OPEN&&OPEN.paper===paper&&!OPEN.attempt){close();return;}explain(paper,api);};   /* копия (30.11, ночь): касание желе = «Объясни этот шаг» — отдельной кнопки нет */paper.appendChild(b);
   const cv=b.firstChild;try{if(window.JELLY){b.__j=JELLY.mount(cv,{size:'mini'});if(b.__j){JS.add({j:b.__j,cv});if(window.STUDENT)b.__j.mood(STUDENT.mood(),1200);}}}catch(e){}

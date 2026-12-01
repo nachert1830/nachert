@@ -381,3 +381,79 @@ body.inplayer .mmg-b:not(.gbot-in):not(.mm-free){bottom:calc(var(--ctrlh,64px) +
 .bh-box .sr-clr[hidden],.bh-box form.sr-form .sr-clr[hidden]{display:none!important}
 .mm-src,.mm-src b,.mm-src span:first-child,.lk-src span{color:var(--mut)!important}
 .mm-src i,.mm-src a,.mm-src button{background:var(--surf2)!important;color:var(--ink2)!important}
+
+/* ═══ Ночь 01.12: условие прикреплено сверху, окно «Задача решена», чертежи всегда на белом ═══ */
+/* условие (телефон, разбор): раскрытое — карточка у верхнего края экрана, под ней затемнение; касание мимо — убрать */
+@media (max-width:899px){
+  body.inplayer .pl.cond-open .pl-cond{position:fixed!important;left:0!important;right:0!important;top:0!important;margin:0!important;
+    padding:calc(env(safe-area-inset-top) + 16px) 18px 14px!important;max-height:70dvh;overflow:auto;z-index:62;border-radius:0 0 22px 22px!important;
+    border:0!important;border-bottom:1px solid var(--line2)!important;background:var(--surf)!important;box-shadow:0 24px 60px -20px rgba(0,0,0,.6)!important;
+    animation:plCondIn .22s cubic-bezier(.2,.8,.2,1) both}
+  body.inplayer .pl.cond-open .pl-cond::after{content:'Нажми мимо, чтобы убрать'!important;display:block!important;text-align:center;margin-top:10px;
+    font:500 12px var(--sans)!important;color:var(--mut)!important;position:static!important}
+}
+@keyframes plCondIn{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+.pl-cscrim{position:fixed;inset:0;z-index:61;background:rgba(4,8,20,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:plFade .2s both}
+@media (min-width:900px){.pl-cscrim{display:none}}
+@keyframes plFade{from{opacity:0}to{opacity:1}}
+
+/* «Задача решена» — окно снизу поверх последнего шага, не во весь экран */
+.pl-fscrim{position:fixed;inset:0;z-index:70;background:rgba(4,8,20,.42);animation:plFade .25s both}
+.pl-sv{position:fixed;z-index:71;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 20px));
+  display:flex;flex-direction:column;gap:10px;padding:18px 16px 14px;border-radius:26px;background:var(--surf);border:1px solid var(--line2);
+  box-shadow:0 30px 70px -24px rgba(0,0,0,.7);animation:plSvIn .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes plSvIn{from{transform:translate(-50%,40px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.pl-sv-hd{display:flex;align-items:center;gap:12px;padding:0 4px 4px}
+.pl-sv-ok{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--acc,#1e6fd9);color:#fff}
+.pl-sv-hd h2{margin:0;font:800 22px/1.15 'Geologica',var(--disp,sans-serif);letter-spacing:-.02em;color:var(--ink)}
+.pl-sv-hd p{margin:2px 0 0;font:500 13.5px var(--sans);color:var(--mut)}
+.pl-sv .pl-nextt{display:flex!important;align-items:center;gap:8px;width:100%;min-height:54px!important;padding:0 18px!important;border-radius:16px!important;font-size:16px!important;justify-content:flex-start}
+.pl-sv .pl-nextt small{font-weight:500;opacity:.8;font-size:13.5px}
+.pl-sv .pl-nextt b{margin-left:auto;font-size:18px}
+.pl-sv .pl-sv-share{display:flex!important;align-items:center;justify-content:center;gap:9px;min-height:50px;border:0!important;border-radius:16px!important;
+  background:#e8392b!important;color:#fff!important;font:700 15.5px var(--sans);cursor:pointer}
+.pl-sv .pl-sv-share:active{transform:scale(.98)}
+.pl-sv-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pl-sv-row>*{display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 6px;border-radius:14px;border:0;background:var(--surf2);color:var(--ink);
+  font:600 14px var(--sans);text-decoration:none;cursor:pointer;text-align:center;line-height:1.15}
+.pl-sv .pl-rep{margin:0}
+@media (prefers-reduced-motion:reduce){.pl-sv,.pl-fscrim,.pl-cscrim,body.inplayer .pl.cond-open .pl-cond{animation:none!important}}
+
+/* чертёж — всегда белый лист, и в тёмной теме (решение автора): загрузка, 3D-сцены поверхностей и ИГ, иллюстрации курса */
+.pl-paper,.sheet,.igb-pic,.sl-stage,.igx-stage,:root[data-theme=dark] .igx-stage{background:#fff!important}
+.sl-stage,.igx-stage{--surf:#ffffff;--surf2:#eef1f6;--ink:#14181f;--ink2:#3b4354;--mut:#5d6f8a;--line:#d6dbe4;--line2:#c9cfda;color:#14181f}
+.rk3-v3d:empty,.wbk-pic:empty,.tk-fig:empty,.rk3-3dc:has(> .rk3-ld:only-child),.rk3-pic:has(> .rk3-ld:only-child),.igx-ld{background:#fff!important}
+/* без маскота: «думаю» — маленькое кольцо, ответ без знака слева */
+.aif-spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--acc) 18%,transparent);border-top-color:var(--acc);animation:blSpin .8s linear infinite}
+#aif .aif-m.mm{grid-template-columns:1fr!important;padding-left:0!important}
+#aif .aif-m.mm .aif-av{display:none!important}
+.mmg-b{display:none!important}
+
+/* ═══ шапка (01.12, ночь): у всех и везде, в т. ч. в разборе; надписи «Начерт» нет; по центру — логотип mathanov., по нажатию — фото ═══ */
+#hdr .hin{position:relative}
+#hdr .brand .bw{display:none!important}
+#hdr .hlogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;background:none;padding:8px 10px;margin:0;cursor:pointer;line-height:0;-webkit-tap-highlight-color:transparent}
+#hdr .hlogo img{height:21px;width:auto;display:block}
+#hdr .hlogo .lg-b{display:none}
+:root:not([data-theme=dark]) #hdr .hlogo .lg-w{display:none}:root:not([data-theme=dark]) #hdr .hlogo .lg-b{display:block}
+#hdr .hlogo:active{transform:translate(-50%,-50%) scale(.95)}
+@media(max-width:374px){#hdr .brand{display:flex!important}}
+@media(max-width:899px) and (orientation:portrait){
+  body.inplayer{--hh:52px!important}
+  body.inplayer #hdr{display:block!important}
+}
+
+/* подвал: логотип скромнее, «Поделиться» — яркая кнопка, просмотры — живая зелёная точка */
+.bh-logo img{height:17px!important;opacity:.75}
+.bh-fl [data-sharesite]{order:-1;flex:1 1 100%;display:flex!important;align-items:center;justify-content:center;gap:9px;max-width:320px;margin:4px auto 6px;
+  min-height:52px;padding:0 24px!important;border-radius:16px!important;background:linear-gradient(135deg,#ff5a45,#e8392b)!important;color:#fff!important;
+  font:800 16px/1.1 var(--sans)!important;letter-spacing:-.01em;box-shadow:0 14px 30px -14px rgba(232,57,43,.9)!important;animation:shPulse 2.8s ease-in-out infinite}
+.bh-fl [data-sharesite]::before{content:'';width:19px;height:19px;flex:none;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 14V3'/%3E%3Cpath d='m8 7 4-4 4 4'/%3E%3Cpath d='M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 14V3'/%3E%3Cpath d='m8 7 4-4 4 4'/%3E%3Cpath d='M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16'/%3E%3C/svg%3E") center/contain no-repeat}
+.bh-fl [data-sharesite]:active{transform:scale(.97)}
+@keyframes shPulse{0%,100%{box-shadow:0 14px 30px -14px rgba(232,57,43,.9)}50%{box-shadow:0 14px 34px -10px rgba(232,57,43,1),0 0 0 6px rgba(232,57,43,.12)}}
+.bh-fv .vc .vc-dot{position:relative;background:#22c55e!important;box-shadow:none!important}
+.bh-fv .vc .vc-dot::after{content:''!important;position:absolute;inset:-4px;border-radius:50%;border:0!important;background:rgba(34,197,94,.35)!important;box-shadow:none!important;animation:vcLive 1.8s ease-out infinite}
+@keyframes vcLive{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bh-fl [data-sharesite],.bh-fv .vc .vc-dot::after{animation:none!important}}

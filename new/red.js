@@ -28,10 +28,10 @@ const AIF=(function(){
     go:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>'};
   const STARTS=[['Разобрать мой вариант ДЗ','Открой мой вариант ДЗ'],['Объяснить тему простыми словами','Объясни тему простыми словами: '],['Проверить меня по теории','Проверь меня по теории'],['Проверить лист по фото','Проверь мой лист'],['Тренажёр: задача на слабое место','Дай задачу на слабое место'],['Открыть задачу тетради','Задача ']];
   function build(){
-    el=document.createElement('div'); el.id='aif'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Мармелад');
-    el.innerHTML=`<div class="aif-hd"><button type="button" class="aif-x" aria-label="Свернуть">${IC.x}</button><b class="aif-tt">Мармелад</b><button type="button" class="aif-new" aria-label="Новый разговор" title="Новый разговор">${IC.nw}</button></div>
+    el=document.createElement('div'); el.id='aif'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Помощник');
+    el.innerHTML=`<div class="aif-hd"><button type="button" class="aif-x" aria-label="Свернуть">${IC.x}</button><b class="aif-tt">Помощник</b><button type="button" class="aif-new" aria-label="Новый разговор" title="Новый разговор">${IC.nw}</button></div>
       <div class="aif-log" aria-live="polite"></div>
-      <div class="aif-inw"><div class="aif-chips"></div><form class="aif-in" autocomplete="off"><input type="text" enterkeyhint="send" maxlength="300" placeholder="Спроси Мармелада" aria-label="Вопрос Мармеладу"><button type="submit" aria-label="Отправить" disabled>${IC.up}</button></form></div>`;
+      <div class="aif-inw"><div class="aif-chips"></div><form class="aif-in" autocomplete="off"><input type="text" enterkeyhint="send" maxlength="300" placeholder="Найти или спросить" aria-label="Вопрос"><button type="submit" aria-label="Отправить" disabled>${IC.up}</button></form></div>`;
     document.body.appendChild(el);
     el.querySelector('.aif-x').onclick=close;
     el.querySelector('.aif-new').onclick=()=>{ save([]); paint(); const i=el.querySelector('.aif-in input'); try{ i.focus(); }catch(_){} };
@@ -41,7 +41,7 @@ const AIF=(function(){
     el.addEventListener('click',e=>{ const c=e.target.closest('[data-copy]'); if(!c) return; const box=c.closest('.aif-m'), t=box&&box.querySelector('.aif-a');
       try{ navigator.clipboard.writeText((t?t.innerText:'').trim()); c.classList.add('ok'); c.lastChild.textContent=' Скопировано'; setTimeout(()=>{ c.classList.remove('ok'); c.lastChild.textContent=' Копировать'; },1500); }catch(_){} });
   }
-  const mark=cls=>`<canvas class="${cls}" aria-hidden="true"></canvas>`;
+  const mark=()=>'';   /* копия (01.12, ночь): маскота нет — ни знака у ответа, ни на пустом экране */
   function bubble(m,i,L){
     if(m.who==='me') return `<div class="aif-m me"><p>${esc(m.q)}</p></div>`;
     return `<div class="aif-m mm" data-i="${i}">${mark('aif-av')}<div class="aif-mb">${m.t?`<b>${esc(m.t)}</b>`:''}<div class="aif-a">${m.h||''}</div>
@@ -55,7 +55,7 @@ const AIF=(function(){
       ${hist.length?`<div class="aif-hist"><h3>Недавнее</h3>${hist.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}</div>`;
     log.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=b.dataset.q; if(/(:\s|\s)$/.test(q)){ const i=el.querySelector('.aif-in input'); i.value=q; i.dispatchEvent(new Event('input')); i.focus(); return; } ask(q); });
     marks(log);
-    const ch=el.querySelector('.aif-chips'); ch.innerHTML=(L.length?SUG:[]).map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join(''); ch.hidden=!L.length;
+    const ch=el.querySelector('.aif-chips'); ch.innerHTML=([]).map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join(''); ch.hidden=true;
     ch.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
     /* кнопки последнего ответа — живые: выполняют действие сайта */
     const last=L[L.length-1]; if(last&&last.who==='mm'&&last.a){ const box=log.querySelector('.aif-m.mm:last-child .aif-mb'); bindA(box,last.a); }
@@ -72,7 +72,7 @@ const AIF=(function(){
     try{ if(typeof quickHits==='function'){ const hs=quickHits(q,'all')||[]; if(hs.length){ a=a||{t:'Нашёл',d:''}; a.actions=(a.actions||[]).concat(hs.slice(0,3).map((x,i)=>({label:x.t+' →',href:x.h,pri:!i&&!(a.actions||[]).length}))); } } }catch(e){}
     if(!a&&window.MM&&q.split(/\s+/).length>=2) a=MM.unknown(q);
     return a||{t:'Не нашёл',d:'<p>Попробуй иначе: номер задачи («задача 47»), вариант («ДЗ 5 вариант 12») или вопрос по теме.</p>'}; }
-  function ask(q){ busy=true; const P=SS.get('ai_past',[]); P.push(q); SS.set('ai_past',P.slice(-12)); push({who:'me',q});     const log=el.querySelector('.aif-log'); log.insertAdjacentHTML('beforeend','<div class="aif-m mm aif-typing"><canvas class="aif-av aif-think" aria-hidden="true"></canvas><span>Думаю…</span></div>'); log.scrollTop=log.scrollHeight;
+  function ask(q){ busy=true; const P=SS.get('ai_past',[]); P.push(q); SS.set('ai_past',P.slice(-12)); push({who:'me',q});     const log=el.querySelector('.aif-log'); log.insertAdjacentHTML('beforeend','<div class="aif-m mm aif-typing"><i class="aif-spin" aria-hidden="true"></i><span>Думаю…</span></div>'); log.scrollTop=log.scrollHeight;
     try{ const c=log.querySelector('.aif-think'); if(c&&window.JELLY){ const j=JELLY.mount(c,{size:'mini'}); j&&j.mood('think'); } }catch(_){}
     setTimeout(()=>{ const a=strip(answer(q)); busy=false;
       push({who:'mm',t:a.t,h:window.MM&&a.via?MM.html(a):(a.d||'')+(a.actions&&a.actions.length?'<div class="mm-act">'+a.actions.map(x=>`<a href="${esc(x.href||'#')}"${x.pri?' class="pri"':''}>${esc(x.label)}</a>`).join('')+'</div>':''),a});

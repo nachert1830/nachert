@@ -5636,6 +5636,7 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
    <svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1e6fd9"/><circle cx="12.5" cy="16" r="6.5" fill="#fff"/><circle cx="19.5" cy="16" r="6.5" fill="none" stroke="#e8392b" stroke-width="3"/></svg>
    <span class="bw"><b>Начерт</b><i>по шагам</i></span>
   </a>
+  <button type="button" class="hlogo" data-author aria-label="Андрей Матханов — фото"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button>
   <div class="subj" id="subjBar" role="tablist" aria-label="Предмет"></div>
   <nav class="nav nav-top" id="navTop" aria-label="Разделы"></nav>
   <div class="hright">
@@ -5907,7 +5908,7 @@ curve(it,ctx){ const k=kk(it.k); const p=it.p.map(q=>ctx.T(q));
 pt(it,ctx){ const P=ctx.T(it.at);
   const c = it.k==='res'?PAL.res : it.k==='aux'?PAL.aux : it.k==='grn'?PAL.grn : PAL.ink;
   if(ctx.halo){ ctx.out.push(el('circle',{cx:P[0],cy:P[1],r:7,fill:PAL.halo,'fill-opacity':.6})); return; }
-  if(!it.nodot) ctx.out.push(el('circle',{cx:P[0],cy:P[1],r:it.r||2.6,fill:it.hollow?'#fff':c,stroke:c,'stroke-width':1.3}));
+  if(!it.nodot) ctx.out.push(el('circle',{class:'pd','data-pr':N((it.r||2.6)/2.6),cx:P[0],cy:P[1],r:it.r||2.6,fill:it.hollow?'#fff':c,stroke:c,'stroke-width':1.3}));
   if(it.l) text(ctx,it.at,it.l,'lbl pt '+(LC[it.k]||''),...anc(it.la)); },
 
 /* линия связи (вертикальная/горизонтальная/ломаная через k45) */
@@ -6330,13 +6331,19 @@ return { S,F,H,P,mm,len2,v3,G, pt,seg,ln,conn,txt,note,dim,sq,ang,tick,circ,arc,
    ============================================================ */
 const escH=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 /* новое на шаге появляется «от руки»: сплошные линии прорисовываются, штриховые и точки — проявляются; после анимации стиль снимается */
+/* точки чертежа — одного размера на экране всегда: на любом листе, при любой высоте окна и при увеличении (как толщины линий,
+   которые уже non-scaling-stroke). zs — увеличение чертежа пальцами (1 — без увеличения) */
+window.DOTPX=function(svg,zs){ try{ if(!svg||!svg.viewBox) return; const vb=svg.viewBox.baseVal; if(!vb||!vb.width) return;
+  const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height); if(!(u>0)) return;
+  const R=(window.innerWidth<900?2.4:2.7)/(u*(zs||1));
+  svg.querySelectorAll('circle.pd').forEach(c=>c.setAttribute('r',(R*(+c.dataset.pr||1)).toFixed(3))); }catch(e){} };
 function DRAWIN(els,stagger){
   [...els].slice(0,40).forEach((e,i)=>{ try{
     const t=e.tagName, d=i*(stagger||100);
     if((t==='line'||t==='path'||t==='polyline')&&!e.getAttribute('stroke-dasharray')){ let L=e.getTotalLength?e.getTotalLength():0; if(!(L>0)) return;
       const m=e.getScreenCTM&&e.getScreenCTM(); L*=Math.max(1,m?Math.hypot(m.a,m.b):1);   /* штрих при non-scaling-stroke — в экранных пикселях */
       e.animate([{strokeDasharray:L+' '+L,strokeDashoffset:L},{strokeDasharray:L+' '+L,strokeDashoffset:0}],{duration:1000,delay:d,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'}); }
-    else if(t==='circle'){ e.style.transformBox='fill-box'; e.style.transformOrigin='center'; e.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.25)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:700,delay:d,easing:'cubic-bezier(.34,1.56,.64,1)',fill:'backwards'}); }
+    else if(t==='circle'){ e.animate([{opacity:0},{opacity:1}],{duration:500,delay:d,fill:'backwards'}); }   /* точка не «прыгает» размером: только проявляется */
     else e.animate([{opacity:0},{opacity:1}],{duration:700,delay:d,fill:'backwards'});
   }catch(_){} });
 }
@@ -6562,9 +6569,6 @@ function mount(root,t,opt){
     const segs = Array.from({length:n+1},(_,i)=>`<i class="${i<k?'d':i===k?'c':''}${i===n?' ans':''}"></i>`).join('');
     const stepTxt = k===0? 'Дано' : last? 'Ответ · шаг '+k+' из '+n : 'Шаг '+k+' из '+n;
     const top = `<div class="pl-top"><a class="pl-back" href="${opt.backHref||'#/ng/tasks'}" aria-label="${opt.backLabel||'К списку задач'}"><span aria-hidden="true">←</span><b>${opt.backLabel||'К задачам'}</b></a><div class="pl-meter" role="group" aria-label="${stepTxt}"><span class="pl-mt${last?' fin':''}">${stepTxt}</span><div class="pl-segs">${segs}</div></div><button class="pl-sh" type="button" aria-label="Поделиться этим шагом" title="Поделиться шагом или чертежом">↗</button></div>`;
-    if(S.done){ root.innerHTML=`<div class="pl done">${top}${doneView()}</div>`; bind(); posSet(); try{ FX.win(posKey); }catch(e){}
-      try{ const cv=root.querySelector('.pl-jel'); if(cv&&window.JELLY){ const j=JELLY.mount(cv); if(j) setTimeout(()=>j.mood('happy',2200),250); } }catch(e){}   /* в конце разбора — желе, не пингвин */
-      return; }
     root.innerHTML = `
       <div class="pl${opt.drag?' drag':''}${last?' is-last':''}${k===0?' k0':''}${S.cond?' cond-open':''}${S.peek?' peek':''}${S.full?' isfull':''}${S.full&&S.ftext?' ftext':''}">
         ${top}
@@ -6589,7 +6593,9 @@ function mount(root,t,opt){
           ${k===0&&coachOn()?'<span class="pl-coach" aria-hidden="true">Жми — разбор пойдёт по шагам</span>':''}<button class="btn pri pl-main ${mainCls}${k===0||last?' hl':''}">${mainTxt}</button>
         </div></div>
       </div>`;
+    /* копия (01.12, ночь): решено — окно поверх последнего шага, не на весь экран; чертёж с ответом виден за ним */
     bind(); zoomBind(); posSet(); try{ glowNew(); FX.touch(); }catch(e){} document.body.classList.toggle('plfull',S.full);
+    finClose(); if(S.done) finOpen();
     if(opt.luka){ const pp=root.querySelector('.pl-paper'); if(pp){ pp.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pp,lukaApi); }catch(e){ console.error(e); } } }
     if(opt.onPart&&S.pi!==S.lastPi){ S.lastPi=S.pi; try{ opt.onPart(S.pi); }catch(e){ console.error(e); } }
     if(S.h) applyH(); else measure();
@@ -6611,20 +6617,28 @@ function mount(root,t,opt){
     const more=()=>{ if(side) side.classList.toggle('more',sc.scrollHeight-sc.clientHeight-sc.scrollTop>6); };
     more(); if(!sc._more){ sc._more=1; sc.addEventListener('scroll',more,{passive:true}); }
   }catch(e){} }
+  /* окно «Задача решена» живёт в body: у страницы бывает анимация с transform, и position:fixed внутри неё ломается */
+  function finClose(){ document.querySelectorAll('body>.pl-svw').forEach(x=>x.remove()); }
+  function finOpen(){ const w=document.createElement('div'); w.className='pl-svw'; w.innerHTML=doneView(); document.body.appendChild(w); try{ FX.win(posKey); }catch(e){}
+    const q=x=>w.querySelector(x), back=()=>{ S.done=false; render(); };
+    q('.pl-fscrim').addEventListener('click',back); q('.pl-svback').addEventListener('click',back);
+    q('.pl-redo').addEventListener('click',()=>{ finClose(); S.done=false; S.pi=0; S.k=0; S.shown={}; S.hint={}; S.rated=null; S.z={s:1,x:0,y:0}; render(); });
+    q('.pl-share').addEventListener('click',e=>shareNow(e.currentTarget));
+    const nx=q('.pl-nextt'); if(nx) nx.addEventListener('click',()=>{ finClose(); if(opt.onDone) opt.onDone(S.mode); });
+    q('.pl-sv a').addEventListener('click',finClose);
+    w.querySelectorAll('.pl-rate[data-v]').forEach(b=>b.addEventListener('click',()=>{ S.rated=+b.dataset.v; try{ opt.rep.rate(S.rated,{hints:Object.keys(S.hint).length}); FX.buzz(S.rated===2?'success':8); }catch(e){} const r=q('.pl-rep'); if(r) r.outerHTML=repHTML(); }));
+    const fb=nx||q('.pl-share'); if(fb) setTimeout(()=>{ try{ fb.focus({preventScroll:true}); }catch(e){} },650); }
   function doneView(){
-    const p=part(), rel=(opt.related||[]).slice(0,3);
-    try{ if(window.FX) FX.buzz('success'); }catch(e){} setTimeout(()=>{ const b=root.querySelector('.pl-nextt'); if(b){ b.disabled=false; b.classList.remove('wait'); } },900);
-    const tl=(/^\d/.test(String(t.n))?'Задача №':'')+t.n;
-    /* копия (01.12, вечер): конец разбора — заголовок с галочкой → «Следующая» (синяя, главная) → «Поделиться» (красная, по центру,
-       одна на экране: верхняя ↗ убрана) → «Сначала» и «К списку» рядом → похожее */
-    return `<div class="pl-donev bd"><div class="bd-hd"><span class="bd-ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><h2>${escH(tl)} разобрана</h2></div><div class="pl-win" hidden></div>
+    try{ if(window.FX) FX.buzz('success'); }catch(e){} setTimeout(()=>{ const b=root.querySelector('.pl-nextt'); if(b){ b.disabled=false; b.classList.remove('wait'); } },600);
+    const tl=(/^\d/.test(String(t.n))?'Задача №':'')+t.n, nxt=opt.afterText&&opt.onDone?opt.afterText.replace(/^Дальше:\s*/,''):'';
+    return `<div class="pl-fscrim" aria-hidden="true"></div><div class="pl-sv" role="dialog" aria-modal="true" aria-labelledby="plFinH">
+      <div class="pl-sv-hd"><span class="pl-sv-ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+        <div><h2 id="plFinH">Задача решена</h2><p>${escH(tl)}</p></div></div>
       ${opt.rep?repHTML():''}
-      <div class="pl-donebtns bd-btns">
-        ${opt.afterText&&opt.onDone?`<button class="btn pri lg pl-nextt wait" disabled>${opt.afterText.replace(/^Дальше:\s*/,'Следующая: ')} →</button>`:''}
-        <button class="bd-share pl-share" type="button"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3"/><path d="m8 7 4-4 4 4"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>Поделиться</button>
-        <div class="bd-row"><button class="btn pl-redo">↺ Сначала</button><a class="btn" href="${opt.backHref||'#/ng/tasks'}">${opt.backLabel||'К списку задач'}</a></div>
-      </div>
-      ${rel.length?`<div class="pl-rel"><b>Похожее</b>${rel.map(r=>`<a href="${r.href}">${r.label}</a>`).join('')}</div>`:''}</div>`;
+      ${nxt?`<button class="btn pri pl-nextt wait" disabled>${/задач|№/i.test(nxt)?`<span>Следующая задача</span><small>${escH(nxt.replace(/^задача\s*/i,''))}</small>`:`<span>${escH(nxt.charAt(0).toUpperCase()+nxt.slice(1))}</span>`}<b aria-hidden="true">→</b></button>`:''}
+      <button class="pl-share pl-sv-share" type="button"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3"/><path d="m8 7 4-4 4 4"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>Поделиться</button>
+      <div class="pl-sv-row"><button type="button" class="pl-svback">← Назад</button><button type="button" class="pl-redo">↺ Сначала</button><a href="${opt.backHref||'#/ng/tasks'}">${opt.backLabel||'К списку задач'}</a></div>
+    </div>`;
   }
 
   /* самооценка в конце «Решаю сам» и когда задача вернётся на повтор (интервальное повторение, модуль LEARN) */
@@ -6687,8 +6701,12 @@ function mount(root,t,opt){
     root.querySelectorAll('.pl-dot').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.k)));
     root.querySelectorAll('.pl-part').forEach(b=>b.addEventListener('click',()=>{S.pi=+b.dataset.p;S.k=0;S.z={s:1,x:0,y:0};render();}));
     root.querySelectorAll('.pl-mode[data-m]').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.m;S.shown={};S.hint={};S.rated=null;S.saw3d=0;render(); track('task_mode'); if(opt.onMode) opt.onMode(S.mode);}));
-    const cd=q('.pl-cond'); if(cd){ const tg=()=>{ S.cond=!S.cond; q('.pl').classList.toggle('cond-open',S.cond); cd.setAttribute('aria-expanded',S.cond?'true':'false'); };
-      cd.addEventListener('click',tg); cd.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } }); }
+    /* условие: раскрытое — прикреплено к верху экрана, под ним затемнение; убирается касанием мимо, по нему самому или Esc */
+    const cd=q('.pl-cond'); if(cd){ const tg=v=>{ S.cond=typeof v==='boolean'?v:!S.cond; q('.pl').classList.toggle('cond-open',S.cond); cd.setAttribute('aria-expanded',S.cond?'true':'false');
+        let sc=root.querySelector('.pl-cscrim'); if(S.cond&&!sc){ sc=document.createElement('div'); sc.className='pl-cscrim'; sc.setAttribute('aria-hidden','true');
+          sc.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); tg(false); }); q('.pl').appendChild(sc); } else if(!S.cond&&sc) sc.remove(); };
+      S.condTg=tg; if(S.cond){ S.cond=false; tg(true); }
+      cd.addEventListener('click',()=>tg()); cd.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } }); }
     const pr=q('.pl-pres'); if(pr) pr.addEventListener('click',()=>{ document.body.classList.toggle('present'); if(document.body.classList.contains('present')&&document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); else if(document.fullscreenElement) document.exitFullscreen(); });
   }
   /* масштаб и сдвиг чертежа: колесо, щипок, перетаскивание, двойной тап; состояние живёт между шагами */
@@ -6697,12 +6715,14 @@ function mount(root,t,opt){
     const Z=S.z, MAXS=8;
     const clamp=()=>{ Z.s=Math.max(1,Math.min(MAXS,Z.s)); const r=paper.getBoundingClientRect(), mx=(Z.s-1)*r.width/2, my=(Z.s-1)*r.height/2;
       if(Z.s===1){ Z.x=0; Z.y=0; } else { Z.x=Math.max(-mx,Math.min(mx,Z.x)); Z.y=Math.max(-my,Math.min(my,Z.y)); } };
-    const lblScale=()=>{ try{ const vb=svg.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const lf=Math.min(px/(u*Z.s),11.5*2.3); svg.style.setProperty('--lf',lf+'px');
+    const lblScale=()=>{ try{ const vb=svg.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const lf=Math.min(px/(u*Z.s),11.5*2.3); svg.style.setProperty('--lf',lf+'px'); DOTPX(svg,Z.s);
       /* подписи заново расставляются под новый размер (при увеличении им просторнее) */
       if(svg._lf&&Math.abs(lf/svg._lf-1)>0.08&&window.DECLUTTER){ clearTimeout(svg._lft); svg._lft=setTimeout(()=>{ svg._lf=lf; delete svg.dataset.dc; DECLUTTER(svg); },160); } else if(!svg._lf) svg._lf=lf; }catch(e){} };
     const apply=()=>{ clamp(); lblScale(); svg.style.transformOrigin='50% 50%'; svg.style.transform=Z.s===1?'':'translate('+Z.x+'px,'+Z.y+'px) scale('+Z.s+')'; paper.classList.toggle('zoomed',Z.s>1); };
     const at=(ns,cx,cy)=>{ const r=paper.getBoundingClientRect(), px=cx-r.left-r.width/2, py=cy-r.top-r.height/2; ns=Math.max(1,Math.min(MAXS,ns)); const f=ns/Z.s; Z.x=px-f*(px-Z.x); Z.y=py-f*(py-Z.y); Z.s=ns; apply(); };
     apply();
+    /* высота чертежа меняется после отрисовки (шторка пояснения) — точки пересчитать, чтобы не «дышали» */
+    if(window.ResizeObserver){ if(S._dro) S._dro.disconnect(); S._dro=new ResizeObserver(()=>DOTPX(svg,Z.s)); S._dro.observe(svg); }
     paper.style.touchAction='none';
     paper.addEventListener('wheel',e=>{ if(e.target.closest('.lk-w')) return; e.preventDefault(); at(Z.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY); },{passive:false});
     const P=new Map(); let d0=0,s0=1,lastTap=0,moved=false;
@@ -6729,6 +6749,8 @@ function mount(root,t,opt){
       if(b.dataset.a==='go'){ S.saw3d=1; if(z==='3d'&&window.TASK3D) TASK3D.open(t,S.pi,S.k); else if(z==='meth'&&window.METHANIM) METHANIM.open(t); } });
     paper.appendChild(d); try{ d.querySelector('[data-a="go"]').focus({preventScroll:true}); }catch(e){} }
   function key(e){
+    if(e.key==='Escape'&&S.cond&&S.condTg){ S.condTg(false); return; }
+    if(e.key==='Escape'&&S.done){ S.done=false; render(); return; }
     if(e.key==='Escape'&&S.full){ S.full=false; S.ftext=false; S.z.s=1; S.z.x=0; S.z.y=0; render(); return; }
     if(e.key==='Escape'&&document.body.classList.contains('present')){ document.body.classList.remove('present'); if(document.fullscreenElement) document.exitFullscreen(); }
     if(!document.body.contains(root)){ destroy(); return; }
@@ -6741,7 +6763,7 @@ function mount(root,t,opt){
     if(e.key==='ArrowLeft'){ e.preventDefault(); if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } }
   }
   let ro=null, lastW=0;
-  function destroy(){ document.removeEventListener('keydown',key); if(ro) ro.disconnect(); document.body.classList.remove('present'); document.body.classList.remove('plfull'); }
+  function destroy(){ finClose(); document.removeEventListener('keydown',key); if(ro) ro.disconnect(); document.body.classList.remove('present'); document.body.classList.remove('plfull'); }
   document.addEventListener('keydown',key);
   if(window.ResizeObserver){ ro=new ResizeObserver(()=>{ const w=root.clientWidth; if(w&&w!==lastW){ const first=!lastW; lastW=w; if(!first){ S.h=0; measure(); } } }); ro.observe(root); }
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(document.body.contains(root)) measure(); });
@@ -28838,7 +28860,7 @@ function examView(v){
       return; }
     const open=!!EX.t1, marked=EX.qs.every(q=>q.res&&q.res.self!=null), sc=EX.qs.filter(q=>q.res&&q.res.self).length;
     v.innerHTML=pageHTML({crumbs:[['РК2',HR('ng','rk2')],['Пробный РК2']],next:null,noBottom:true,cls:'rkp-page',body:`
-     <div class="rkp-xh"><div><h1>Билет № ${EX.seed}</h1><p>${open?(marked?'Итог':'Сверь ответы и отметь каждую задачу'):'Реши на бумаге, потом открой ответы'}</p></div><div class="rkp-clock" id="rkpClk" aria-live="off">00:00</div></div>
+     <div class="rkp-xh"><div><h1>Пробный билет</h1><p>${open?(marked?'Итог':'Сверь ответы и отметь каждую задачу'):'Реши на бумаге, потом открой ответы'}</p></div><div class="rkp-clock" id="rkpClk" aria-live="off">00:00</div></div>
      ${marked?`<div class="rkp-xres ${sc===3?'ok':sc?'mid':'no'}"><b>${sc} из 3</b><p>${sc===3?'Всё сошлось — а вариант сложнее настоящего.':sc?'Повтори темы задач, где не сошлось.':'Повтори темы этих задач и возьми новый билет.'}</p></div>`:''}
      ${EX.qs.map(q=>`<section class="rkp-xq" data-q="${q.L}">${taskCardHTML(q,'Задача '+q.L)}${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори тему:</span><a href="${HR('ng','rk2','p',q.type)}">${TOP(q.type).t}</a></p>`:''}</section>`).join('')}
      <div class="rkp-acts">${open?`<button type="button" class="btn${marked?' pri':''} lg" data-again>Новый билет</button><a class="btn" href="${HR('ng','rk2')}">Все темы</a>`:`<button type="button" class="btn pri lg rkp-fw" data-open>Открыть ответы</button>`}</div>`});
@@ -29902,7 +29924,7 @@ function examView(v){
        </div>${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори шаг:</span><a href="${HR('ng','rk3','p',q.type)}">${TOP(q.type).t}</a></p>`:''}</section>`;
     const A_=EX.qs.filter(q=>q.L==='А'), BV=EX.qs.filter(q=>q.L!=='А');
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
-     <div class="rkp-xh"><div><h1>Билет № ${EX.seed}</h1><p>${open?(marked?'Итог':'Сверь ответы и отметь каждую задачу'):'Реши на бумаге, потом открой ответы'}</p></div><div class="rkp-clock" id="rkpClk" aria-live="off">00:00</div></div>
+     <div class="rkp-xh"><div><h1>Пробный билет</h1><p>${open?(marked?'Итог':'Сверь ответы и отметь каждую задачу'):'Реши на бумаге, потом открой ответы'}</p></div><div class="rkp-clock" id="rkpClk" aria-live="off">00:00</div></div>
      ${open?'':`<p class="rk3-xp"><button type="button" class="rkp-print" data-rk3print="exam"><span aria-hidden="true">${PRINT_IC}</span>Распечатать — 2 листа</button></p>`}
      ${marked?`<div class="rkp-xres ${sc===3?'ok':sc?'mid':'no'}"><b>${sc} из 3</b><p>${sc===3?'Всё сошлось.':sc?'Повтори шаги задач, где не сошлось.':'Повтори шаги этих задач и возьми другой вариант.'}</p></div>`:''}
      <h2 class="sp-h2 rk3-ls">Лист 1</h2>${A_.map(card).join('')}
@@ -30430,7 +30452,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=4"></script><script src="mm/engine.js?v=10"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=8"></script><script src="ring.js?v=3"></script>
+<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=4"></script><script src="mm/engine.js?v=10"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=9"></script><script src="ring.js?v=3"></script>
 <script src="method.js?v=7"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -31359,7 +31381,7 @@ FX.loadViews=function(force){
    и вкладка в фоне не перезагружаются, а таймеры в фоне браузер замораживает — без этого там стояло старое число */
 const viewsTick=()=>{ try{ if(document.visibilityState==='visible'&&document.querySelector('[data-views],[data-odo]')) FX.loadViews(true); }catch(e){} };
 setInterval(()=>{ try{ if(document.visibilityState==='visible'&&document.querySelector('[data-odo]')) FX.loadViews(true); }catch(e){} },20e3);
-setInterval(viewsTick,60e3);
+setInterval(viewsTick,15e3);   /* копия: счётчик живой — раз в 15 с, пока страница на экране */
 document.addEventListener('visibilitychange',viewsTick); window.addEventListener('pageshow',viewsTick); window.addEventListener('focus',viewsTick); window.addEventListener('online',viewsTick);
 
 /* ── «Задача №…» — самый частый сценарий: студент знает номер задачи из тетради ── */
@@ -31760,7 +31782,6 @@ function viewHome(v){
    <section class="bh-ai" id="hsearch" aria-labelledby="agH">
     <h1 id="agH" class="bh-h">Чем помочь?</h1>
     <div class="bh-bar"><button type="button" class="bh-back" aria-label="Закрыть поиск"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bh-box"><div id="hsMount"></div></div></div>
-    <div class="bh-chips ag-chips">${chips.map(q=>`<button type="button" data-hq="${attr(q)}">${q}</button>`).join('')}</div>
     <div class="ag-say bh-say" id="agSay" hidden aria-live="polite"></div>
    </section>
    <section class="bh-dirs" aria-label="Разделы">
@@ -31770,13 +31791,13 @@ function viewHome(v){
    <footer class="bh-foot rh-foot">
     <button type="button" class="bh-logo" data-author aria-label="Андрей Матханов"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button>
     <div class="bh-fv">${FX.viewsHTML('rh-vc')}</div>
-    <div class="bh-fl"><button type="button" data-author>Владелец</button><button type="button" data-sharesite>Поделиться</button><a href="#/about/legal">Правовая информация</a></div>
+    <div class="bh-fl"><button type="button" data-author>Владелец</button><button type="button" data-sharesite>Поделиться с группой</button><a href="#/about/legal">Правовая информация</a></div>
    </footer>
   </div>`;
   NEXT=null;
   try{ RKS.load(()=>{ const m=$('hnews'); if(m&&m.isConnected) m.innerHTML=homeNews(); }); }catch(e){}
   try{ FX.loadViews(); }catch(e){}
-  if(window.SEARCH){ const page=$('v8h'), api=SEARCH.mount($('hsMount'),{id:'srH',flag:page,keep:true,noAuto:true,quiet:true,scope:()=>'all',ph:'Спроси Мармелада'});
+  if(window.SEARCH){ const page=$('v8h'), api=SEARCH.mount($('hsMount'),{id:'srH',flag:page,keep:true,noAuto:true,quiet:true,scope:()=>'all',ph:'Найти или спросить'});
     const form=api.input.closest('form');
     /* отправить — разговор с агентом во весь экран (как у Gemini: вопрос → ответ и действия) */
     const go=document.createElement('button'); go.type='button'; go.className='v9-go bh-go'; go.setAttribute('data-aifull',''); go.setAttribute('aria-label','Спросить');
@@ -32910,13 +32931,13 @@ function viewer(canvas,opt){
     const Cc=[S.C[0]+S.tx*R[0]+S.ty*Up[0],S.C[1]+S.tx*R[1]+S.ty*Up[1],S.C[2]+S.tx*R[2]+S.ty*Up[2]], us=S.R*2.25/S.zoom*Math.max(1,h/w), sx=2*h/(us*w), syy=2/us, D=S.R*2.5;
     const row=(v,s)=>[v[0]*s,v[1]*s,v[2]*s,-(v[0]*Cc[0]+v[1]*Cc[1]+v[2]*Cc[2])*s], r0=row(R,sx), r1=row(Up,syy), r2=row(F,1/D);
     const MM=new Float32Array([r0[0],r1[0],r2[0],0, r0[1],r1[1],r2[1],0, r0[2],r1[2],r2[2],0, r0[3],r1[3],r2[3],1]);
-    const dark=document.documentElement.getAttribute('data-theme')==='dark', H=HS(), nh=Math.min(2,H.length), h1=H[0]||[0,0,1,1e9], h2=H[1]||[0,0,1,1e9], cutU=P=>{ gl.uniform4fv(P.U.uH1,h1); gl.uniform4fv(P.U.uH2,h2); gl.uniform1i(P.U.uNH,S.cut===7?0:nh); };
+    const dark=false /* фон — всегда белый лист; материал детали — контрастный (uDark=1), как выглядело лучше на тёмном */, H=HS(), nh=Math.min(2,H.length), h1=H[0]||[0,0,1,1e9], h2=H[1]||[0,0,1,1e9], cutU=P=>{ gl.uniform4fv(P.U.uH1,h1); gl.uniform4fv(P.U.uH2,h2); gl.uniform1i(P.U.uNH,S.cut===7?0:nh); };
     gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(0,0,0,0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     if(!S.clear){ const bg=S.bg||(dark?[[.07,.09,.14],[.11,.14,.21]]:[[1,1,1],[.92,.925,.935]]); gl.useProgram(PB.p); gl.uniform3fv(PB.U.uB1,bg[0]); gl.uniform3fv(PB.U.uB2,bg[1]); const l=attr(PB.p,'a',bgB,2); gl.drawArrays(gl.TRIANGLES,0,3); off([l]); }
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    if(S.cut!==7){ gl.useProgram(PM.p); gl.uniformMatrix4fv(PM.U.uM,false,MM); gl.uniform3fv(PM.U.uF,F); gl.uniform1f(PM.U.uDark,dark?1:0); gl.uniform1f(PM.U.uFlat,S.flat?1:0); cutU(PM);
+    if(S.cut!==7){ gl.useProgram(PM.p); gl.uniformMatrix4fv(PM.U.uM,false,MM); gl.uniform3fv(PM.U.uF,F); gl.uniform1f(PM.U.uDark,1); gl.uniform1f(PM.U.uFlat,S.flat?1:0); cutU(PM);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1,2); const a=attr(PM.p,'aP',mB,3), b=attr(PM.p,'aN',nB,3); gl.drawArrays(gl.TRIANGLES,0,M.count); off([a,b]); gl.disable(gl.POLYGON_OFFSET_FILL); }
-    if(H.length){ caps(H); if(cTN){ gl.useProgram(PC.p); gl.uniformMatrix4fv(PC.U.uM,false,MM); gl.uniform1f(PC.U.uHs,S.hatch||3.2); gl.uniform1f(PC.U.uPx,us/h); gl.uniform1f(PC.U.uDark,dark?1:0); gl.uniform4fv(PC.U.uTint,S.tint||[0,0,0,0]);
+    if(H.length){ caps(H); if(cTN){ gl.useProgram(PC.p); gl.uniformMatrix4fv(PC.U.uM,false,MM); gl.uniform1f(PC.U.uHs,S.hatch||3.2); gl.uniform1f(PC.U.uPx,us/h); gl.uniform1f(PC.U.uDark,1); gl.uniform4fv(PC.U.uTint,S.tint||[0,0,0,0]);
       const a=attr(PC.p,'aP',cT,3); cap.forEach(c=>{ if(!c.n) return; gl.uniform3fv(PC.U.uU,c.U); gl.uniform3fv(PC.U.uV,c.V); gl.drawArrays(gl.TRIANGLES,c.s,c.n); }); off([a]); } }
     /* линии */
     const k=F.map(v=>v.toFixed(3)).join(','); if(k!==sKey){ sKey=k; let L=[]; try{ L=silLines(model,F); }catch(e){} if(sB) gl.deleteBuffer(sB); sB=buf(lineBuf(L)); sN=L.length*3; }
@@ -38283,8 +38304,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
-<script src="voice.js?v=3" defer></script>
-<script src="luka.js?v=14" defer></script>
+<script src="voice.js?v=4" defer></script>
+<script src="luka.js?v=15" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=9" defer></script>
 <script src="panel.js?v=3" defer></script>
@@ -38295,12 +38316,12 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="gem.js?v=2" defer></script>
 <script src="shell.js?v=4" defer></script>
 <link rel="stylesheet" href="red.css?v=2">
-<script src="red.js?v=4" defer></script>
+<script src="red.js?v=5" defer></script>
 <script src="learn.js?v=2" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=1">
-<script src="blue.js?v=1" defer></script>
+<link rel="stylesheet" href="blue.css?v=2">
+<script src="blue.js?v=2" defer></script>
 </body>
 </html>
