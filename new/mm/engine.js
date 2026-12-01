@@ -135,7 +135,9 @@ function constructAnswer(id,params,I,q){ var G=GE(); if(!G) return null;
   var hasData=Object.keys(params).some(function(k){return /^[A-Z]$/.test(k);})||params.phi!=null||params.surf;
   var steps='<ol class="mm-steps">'+c.steps.map(function(s){return '<li>'+esc(s.t)+'</li>';}).join('')+'</ol>';
   var d=(hasData?'<p><b>Ответ:</b> '+esc(c.answer.text)+'</p>':'<p>'+(I.why?esc(c.steps.map(function(s){return s.why;}).filter(Boolean).slice(0,3).join(' ')):'Покажу на примере: '+esc(c.given||'')+'. Свои данные можно вписать в окне построения.')+'</p>')+(I.calc&&hasData&&!I.how?'':steps);
-  return {t:c.title,d:d,via:'construct',conf:0.95,sources:[{kind:'geo',label:'точный расчёт ядра: '+c.title}],actions:[stageAct(id,params,hasData?'Построить в 3D и на эпюре':'Показать на примере в 3D')],unit:'geo:'+id,answer:c.answer}; }
+  return {t:c.title,d:d,via:'construct',conf:0.95,sources:[{kind:'geo',label:'точный расчёт ядра: '+c.title}],actions:[stageAct(id,params,hasData?'Построить в 3D и на эпюре':'Показать на примере в 3D')],unit:'geo:'+id,answer:c.answer,
+    /* попросил «покажи / в 3D» — открываем сразу, без лишнего нажатия */
+    auto:(I.show||I.d3)?{t:'stage',id:id,params:params}:undefined}; }
 function unitAnswer(u,I,q){ var acts=[], d='', t=u.title;
   if(u.kind==='construct') return constructAnswer(u.demo,GE()?GE().parse(q):{},I,q);
   if(u.kind==='site'){ d='<p>'+esc(u.short)+'</p>'; if(u.href) acts.push({label:'Открыть',href:u.href,pri:true}); }

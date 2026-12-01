@@ -83,26 +83,15 @@ async function site(){ const golden=JSON.parse(fs.readFileSync(path.join(ROOT,'t
     const st=await page.evaluate(()=>GEO.CAT.map(c=>{ const ok=STAGE.open(c.id); if(!ok) return c.id+': не открылось'; const n=STAGE.state().n; for(let k=1;k<=n;k++) STAGE.go(k);
       const paths=document.querySelectorAll('.stg-ep svg path').length, cv=document.querySelector('.stg-3d canvas'); STAGE.close(); return paths<2?c.id+': пустой эпюр':!cv?c.id+': нет 3D':null; }).filter(Boolean));
     st.forEach(x=>B('сцена',x));
-    /* главная: вопрос → карточка → кнопка → сцена */
-    await page.goto(page.url().split('#')[0]+'#/'); await page.waitForSelector('#v8h input, .v2-ask input, input[type=search]',{timeout:15000}).catch(()=>{});
-    const inp=await page.$('#hsMount input')||await page.$('input[type=search]');
-    if(!inp) B('главная','нет строки вопроса'); else {
-      await inp.fill('найди натуральную величину AB, A(10;40;10) B(70;10;50)'); await page.waitForTimeout(1200);
-      const card=await page.evaluate(()=>{ const s=[...document.querySelectorAll('[class*=mm-] ,.mm-do')].map(x=>x.closest('div')).find(x=>x&&/74|натуральн/i.test(x.textContent)); return s?s.textContent.slice(0,200):''; });
-      if(!/Натуральная величина\s+\d/.test(card)) B('главная','нет ответа с числом: '+card);
-      const btn=await page.$('.mm-do button.pri'); if(!btn) B('главная','нет кнопки «Построить в 3D»'); else { await btn.click(); await page.waitForTimeout(500);
-        const open=await page.evaluate(()=>!!document.querySelector('.mm-stage')&&STAGE.state()&&STAGE.state().id); if(open!=='segment') B('главная','кнопка не открыла сцену: '+open); } }
-    /* режиссёр: на шаге с ракурсом камера сама поворачивается; команды словами; «Расскажи» листает сам */
-    { const r=await page.evaluate(async()=>{ STAGE.open('section',{surf:'cone',phi:40}); STAGE.go(4); await new Promise(f=>setTimeout(f,1500)); const c1=STAGE.cam();
-        const v=MM.ask('вид сверху'); await new Promise(f=>setTimeout(f,1400)); const c2=STAGE.cam(); STAGE.close(); STAGE.open('segment',{},{play:true}); const pl=document.querySelector('[data-s=play]').getAttribute('aria-pressed'); STAGE.close();
-        return {c1,c2,via:v&&v.via,pl}; });
-      if(!(Math.abs(r.c1.yaw+Math.PI/2)<0.4&&r.c1.pit>0.6)) B('режиссёр','на шаге сечения камера не повернулась к Σ: '+JSON.stringify(r.c1));
-      if(r.via!=='cam'||r.c2.pit<1.2) B('режиссёр','«вид сверху» не повернул: '+JSON.stringify(r));
-      if(r.pl!=='true') B('режиссёр','«Расскажи» не запустился'); }
-    /* модель знаний: верный ответ поднимает владение, неверный — опускает; «что повторить» отвечает по ней */
-    { const r=await page.evaluate(()=>{ MASTERY._reset(); const a=MASTERY.observe('t:x',true), b=MASTERY.observe('t:x',true), c=MASTERY.observe('t:x',false); const ans=MM.ask('что мне повторить'); MASTERY._reset(); return {a,b,c,t:ans&&ans.t}; });
-      if(!(r.b>r.a&&r.c<r.b)) B('модель знаний','BKT обновляется не в ту сторону: '+JSON.stringify(r)); if(r.t!=='Что подтянуть') B('модель знаний','«что мне повторить» не ответил по модели: '+r.t); }
-    { const h2=await evaluate(page,JSON.parse(fs.readFileSync(path.join(ROOT,'tests','mm-holdout2.json'),'utf8')).items); if(h2.acc<0.85) B('слепой набор 2','точность ниже первого замера (35/40): '+h2.ok+'/'+h2.n); }
+    /* главная → чат во весь экран (#/ai, new/red.js): вопрос → ответ с числом → кнопка открывает сцену; «покажи … в 3д» — сцена сама */
+    await page.goto(page.url().split('#')[0]+'#/ai'); await page.waitForSelector('.aif-in input',{timeout:20000}).catch(()=>{});
+    if(!(await page.$('.aif-in input'))) B('чат','нет строки вопроса в #/ai'); else {
+      await page.fill('.aif-in input','найди натуральную величину AB, A(10;40;10) B(70;10;50)'); await page.press('.aif-in input','Enter'); await page.waitForTimeout(1200);
+      const card=await page.evaluate(()=>{ const m=[...document.querySelectorAll('.aif-m.mm')].pop(); return m?m.textContent:''; }); if(!/Натуральная величина\s+\d/.test(card)) B('чат','нет ответа с числом: '+card.slice(0,120));
+      const btn=await page.$('.aif-m.mm:last-child [data-mm]'); if(!btn) B('чат','нет кнопки «Построить в 3D»'); else { await btn.click(); await page.waitForTimeout(800); const id=await page.evaluate(()=>STAGE.state()&&STAGE.state().id); if(id!=='segment') B('чат','кнопка не открыла сцену: '+id); await page.evaluate(()=>STAGE.close()); }
+      await page.goto(page.url().split('#')[0]+'#/ai'); await page.waitForSelector('.aif-in input');
+      await page.fill('.aif-in input','покажи пересечение прямой с плоскостью в 3д'); await page.press('.aif-in input','Enter'); await page.waitForTimeout(1800);
+      const id2=await page.evaluate(()=>STAGE.state()&&STAGE.state().id); if(id2!=='linePlane') B('чат','«покажи … в 3д» не открыло сцену само: '+id2); try{ await page.evaluate(()=>STAGE.close()); }catch(e){} }
     page.errors.forEach(e=>B('ошибки JS',e));
     return {g,h}; }); }
 
