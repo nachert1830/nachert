@@ -19,7 +19,7 @@ const ALL = why => { out.all = true; out.why.push(why + ' → всё'); };
 const TESTS = {geometry: ['core', 'dzvar'], render: ['core'], mutate: ['core'], oracle: ['core'], euclid: ['core', 'dzvar'], arith: ['core', 'dzvar'], dz: ['core', 'dzvar'],
   'dz-run': ['dzvar'], 'variants-run': ['variants'], provenance: ['prov'], 'provenance-run': ['prov'], adequacy: ['adequacy'], random: ['random', 'gym'], 'random-run': ['random'],
   'gen-check': ['gym'], gym: ['gym'], rk2: ['rk2'], rkp: ['rkp'], live: ['live'], rkg: ['rkg'], 'ig4-steps': ['ig4'], normo: ['normo', 'igs'], 'normo-model': ['normo'], 'normo-run': ['normo', 'igs'], 'dims-engine': ['igs'],
-  'normo-mutate': ['normom', 'normow'], 'lk-drawings': ['lk'], 'me-hub': ['me'], print: ['print'], colors: ['colors'], ask: ['ask'], tutor: ['tutor'], theory: ['theory']};
+  'normo-mutate': ['normom', 'normow'], 'lk-drawings': ['lk'], 'me-hub': ['me'], print: ['print'], colors: ['colors'], ask: ['ask'], tutor: ['tutor'], theory: ['theory'], mm: ['mm'], 'new-copy': ['newcopy']};
 /* модули index.html → блоки (неизвестный модуль — всё) */
 const MODS = [[/^RKP\b/, ['rkp']], [/^RK2\b|^RKG\b/, ['rk2', 'rkg']], [/^LIVE/, ['live']], [/^IGL\b/, ['points']], [/^IGS\b/, ['igs', 'normo']],
   [/^(IGNK|IGREAD)\b/, ['normo']], [/^HWCHECK\b/, ['ng3', 'dzvar']], [/^(GEN|GYM)\b/, ['gym']], [/^(TRACK|VIEWS_PROBE)\b/, ['track']],
@@ -61,6 +61,10 @@ for (const f of files) {
   else if (/^(me|hands)\//.test(f)) add(f, 'me');
   else if (/^lk\/hq\//.test(f)) add(f + ' (Штаб — проверяют тесты сервера)');
   else if (/^lk\/(site|ask)\.js$/.test(f)) add(f + ' (подключён к сайту)', 'ask', 'lk', 'crawl');
+  else if (/^new\/mm\/|^tools\/mm\/|^tests\/mm-(golden|holdout)\.json$/.test(f)) add(f + ' (Мармелад: построения, движок, обучение)', 'mm', 'newcopy');
+  else if (/^server\/lib\/mm\/|^server\/test\/mm/.test(f)) { out.server = true; add(f + ' (Мармелад — старшая модель)', 'mm'); }
+  else if (/^new\/(agent|guide|luka|brain)\.js$/.test(f)) add(f + ' (Мармелад на сайте)', 'mm', 'newcopy');
+  else if (/^new\//.test(f)) add(f + ' (копия /new/)', 'newcopy');
   else if (f === 'lk/tutor.js') add(f + ' (наставник на ИГ №4)', 'tutor', 'crawl');
   else if (/^tools\/tutor-/.test(f)) add(f + ' (наставник: пакет знаний и замер)', 'tutor');
   else if (/^server\/lib\/tutor\/|^server\/test\/tutor/.test(f)) { out.server = true; add(f + ' (наставник — тесты сервера)', 'tutor'); }

@@ -338,3 +338,8 @@ html.nd-on body > .pc:not(#nd):not(#navBot){visibility:visible!important;z-index
 .cab-due{grid-template-columns:minmax(0,1fr)}
 .cab-r{min-width:0;overflow:hidden}
 .cab-t small{max-width:100%}
+
+/* ── сцена построений Мармелада (mm/stage.css, #214) — кнопки в цветах Gemini ── */
+.stg-seg button[aria-pressed=true],.stg-ctl button.pri{background:var(--gem-btn)!important;color:#fff!important;box-shadow:0 8px 18px -10px var(--glow)!important}
+.stg-box{border-radius:28px!important}
+.stg-k{color:var(--g-vio)!important}

@@ -100,8 +100,9 @@ const ASK_HTML='<a href="#/ask" data-askauthor>Спросить автора</a>
 function where(c){if(c.dz)return {dz:c.dz,n:c.v,step:c.gstep||null};const m=/^task:(ig)?(\d+)/.exec(c.src||'');if(!m)return null;
   return {dz:m[1]?'wb-ig':'wb-ng',n:+m[2],step:c.gstep||c.k||null};}
 async function ai(c,text){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})(), W=where(c);
+  if(!W&&window.MM)return {mm:true};
   if(!W||!API())return {text:'Не знаю точно — в шагах и словаре на это ответа нет. Записал вопрос. '+ASK_HTML+'?',miss:true};
-  if(!t)return {text:'Свободные вопросы я разбираю после входа: <a href="../lk/#/login">войти</a>. Кнопки ниже работают и без входа.',login:true};
+  if(!t)return {mm:true};   /* без входа — движок сценариев и старшая модель через /api/mm/ask (new/mm/engine.js) */
   try{const r=await fetch(API()+'/api/tutor/chat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},cache:'no-store',
       body:JSON.stringify({dz:W.dz,n:W.n,text,step:W.step,mode:MODE()})});
     const j=await r.json().catch(()=>({}));
@@ -231,7 +232,11 @@ function ask(text){if(!OPEN)return;OPEN.lastText=text;const c=OPEN.c;
 async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   toServer({src:c.src,kind:'miss',q:text.slice(0,300),conf:Math.round((OPEN.lastConf||0)*100)});
   const inbox=LS.get('luka_inbox',[]);inbox.push({q:text.slice(0,300),src:c.src,k:c.k,t:Date.now()});LS.set('luka_inbox',inbox.slice(-100));
+  /* сначала — карта знаний и построения (теория курса, «покажи в 3D», «построй натуральную величину»): без сети и без входа */
+  const mmShow=(x,qq)=>{if(!OPEN||!window.MM)return;x=x||MM.unknown(qq||text);say('<b>'+esc(x.t)+'</b>'+MM.html(x),{sources:x.sources,rate:x.via==='none'?'miss':null});MM.bind(OPEN.el,x,mmShow);mood(btnOf(),x.via==='none'?'think':'happy',1200);if(x.auto)setTimeout(()=>MM.run(x.auto),350);};
+  try{const mm=window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){track('mm',{via:mm.via,src:c.src});return mmShow(mm);}}catch(e){}
   say('',{typing:true});mood(pen,'think');const r=await ai(c,text);if(!OPEN)return;
+  if(r.mm)return mmShow(null,text);
   if(r.consent)return say('Этот вопрос разберу через ИИ.',{consent:true});
   track('ai',{ok:r.ai?1:0,src:c.src});
   const go=r.ai&&(r.actions||[]).find(a=>a.t==='show'&&(a.step!=null||a.id));
@@ -249,6 +254,9 @@ function attach(paper,api){if(!paper||paper.querySelector('.lk-b'))return;
   b.innerHTML='<canvas class="lk-mz" aria-hidden="true"></canvas>';
   b.onclick=e=>{e.stopPropagation();if(OPEN&&OPEN.paper===paper&&!OPEN.attempt){close();return;}explain(paper,api);};   /* копия (30.11, ночь): касание желе = «Объясни этот шаг» — отдельной кнопки нет */paper.appendChild(b);
   const cv=b.firstChild;try{if(window.JELLY){b.__j=JELLY.mount(cv,{size:'mini'});if(b.__j){JS.add({j:b.__j,cv});if(window.STUDENT)b.__j.mood(STUDENT.mood(),1200);}}}catch(e){}
+  /* команда с главной («вариант 12 дз 5 в 3D», «… шаг 4»): MM.run кладёт её в sessionStorage mm_go и открывает разбор */
+  try{const gq=JSON.parse(sessionStorage.getItem('mm_go')||'null');if(gq&&Date.now()-gq.t<90000&&String(location.hash).indexOf(gq.h)===0){sessionStorage.removeItem('mm_go');
+    setTimeout(()=>{try{if(gq.step)api.goGlobal(null,gq.step);if(gq.o3d)setTimeout(()=>{api.open3d(null);if(gq.nar)setTimeout(()=>{try{TASK3D.narrate(true);}catch(e){}},700);},gq.step?450:0);}catch(e){}},350);}}catch(e){}
   /* вход в разбор варианта ДЗ — один раз на вариант Мармелад сам предлагает сначала попробовать */
   /* сам не открываюсь: знания — только по запросу (кнопка «Объясни» у шага или касание желе) */}
 self.LUKA={attach,close,explain,open:(p,a)=>open(p,a),ask:t=>ask(t),_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};
