@@ -3,7 +3,8 @@
    название и «Изучить». «Изучить» — карточка переворачивается, на ней разбор задачи-примера по шагам; кнопки — под карточкой.
    Начерт: темы подготовки PREP.TOPICS (пример и шаги из темы, чертёж — PREP.draw). Инжа: задание тетради, которым тренируют
    навык (IGUI.buildBlock — те же шаги, что в разборе). Пройденный разбор засчитывает навык (PREP.K.setDone).
-   Игровая карта подготовки (#/prep) в копии больше не открывается с пути. Стили — design.css («картхолдер»). */
+   Игровая карта подготовки (#/prep) в копии больше не открывается с пути. Стили — design.css («картхолдер»).
+   02.12.2026: у начерта кнопки ведут на страницу подготовки (new/prepdz.js); окно — запасной вид. */
 (function(){
 'use strict';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -80,13 +81,9 @@ function learn(k,j){ const D=skills(k), x=D.list[j], sk=x.s, box=W.querySelector
   box.querySelector('.pc-ctl').innerHTML=`<button type="button" class="pc-b ghost" data-back>← К темам</button><button type="button" class="pc-b pri" data-ok>Тема понятна ✓</button>`;
   box.querySelector('[data-back]').onclick=()=>stack(k); box.querySelector('[data-ok]').onclick=finish; }
 
-/* «Пройти подготовку» в колоде ДЗ и на странице задания — открывает картхолдер */
-document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-prepk]'); if(!a) return; e.preventDefault(); e.stopPropagation(); open(a.dataset.prepk); },true);
-/* карта подготовки (#/prep/<ключ>) — мультяшная, не в стиле копии: с уровня («Дальше» после теста, значок карты) возвращаемся
-   не на неё, а к заданию, и поверх — окно шагов. Прямой адрес карты по-прежнему открывает карту. */
-document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href^="#/prep/"]'); if(!a) return;
-  const m=/^#\/prep\/([a-z]+\d*)\/?$/.exec(a.getAttribute('href')||''), from=/^#\/prep\/[a-z]+\d*\/[^/]+/.test(location.hash); if(!m||!from) return;
-  const k=m[1], p=P()&&P().PLANS&&P().PLANS[k]; if(!p||p.subj==='ig') return;
-  e.preventDefault(); e.stopPropagation(); location.hash=p.go||'#/dz'; setTimeout(()=>open(k),350); },true);
+/* «Пройти подготовку» в колоде ДЗ и на странице задания (02.12.2026): у начерта — страница подготовки как у РК
+   (#/prep/<ДЗ>, new/prepdz.js): плашка и шаги, шаг — чертёж по шагам. Окно-картхолдер остаётся запасным, если страницы нет. */
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-prepk]'); if(!a) return; e.preventDefault(); e.stopPropagation();
+  const k=a.dataset.prepk; if(window.PREPDZ&&P()&&P().PLANS&&P().PLANS[k]&&P().PLANS[k].subj==='ng'){ buzz('tick'); location.hash=PREPDZ.hub(k); return; } open(k); },true);
 window.PREPCARDS={open,close};
 })();

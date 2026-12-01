@@ -30453,7 +30453,7 @@ return {open,corner};
 </script>
 
 <script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=4"></script><script src="mm/engine.js?v=10"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=9"></script><script src="ring.js?v=3"></script>
-<script src="method.js?v=7"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script>
+<script src="method.js?v=7"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=1"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -30503,6 +30503,7 @@ const subjOf=r=>r&&r.s==='dz'?(r.tab?(/^ig/.test(r.tab)&&IGON()?'ig':'ng'):(NAVS
 function navKey(r){ if(r.s==='ig'||r.s==='part'){ if(!IGON()) return 'ig'; return {hw2:'hw',dz:'hw',wb:'nb',rk3:'rk'}[r.tab]||(r.s==='part'?'hw':''); }
   if(r.s==='ng') return r.tab?{tasks:'nb',check:'rk',rk2:'rk',rk3:'rk',hw:'hw',var:'hw',dz:'hw',path:'th',cheat:'th',learn:'th',day:'th'}[r.tab]||'nb':'nghome';
   if(r.s==='dz') return 'hw';
+  if(r.s==='prep'&&(!r.tab||/^ng\d$/.test(r.tab))) return 'hw';   /* подготовка к ДЗ начерта (new/prepdz.js) — раздел «ДЗ» */
   if(!r.s||r.s==='home') return 'home';
   return {epure:'ep',ig:'ig',part:'ig',rk:'rk'}[r.s]||''; }
 const H=(...a)=>{ const p=a.filter(x=>x!=null&&x!==''); return p.length?'#/'+p.map(x=>encodeURIComponent(x)).join('/'):'#/'; };
@@ -30652,7 +30653,7 @@ function render(r){
       case 'ig': title=viewIG(v,r); break;
       case 'dz': title=viewDZ(v,r); break;
       case 'rk': title=RKG.view(v,r); break;
-      case 'prep': title=window.PREP?PREP.view(v,r):viewHome(v); break;
+      case 'prep': title=(window.PREPDZ&&PREPDZ.view(v,r))||(window.PREP?PREP.view(v,r):viewHome(v)); break;   /* ДЗ начерта — new/prepdz.js (как РК) */
       case 'kg': title=viewKG(v); break;
       case 'part': title=viewPart(v); break;
       case 'epure': title=viewEpure(v); break;
@@ -38308,7 +38309,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=9" defer></script>
 <script src="panel.js?v=3" defer></script>
-<script src="prepcards.js?v=5" defer></script>
+<script src="prepcards.js?v=6" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
