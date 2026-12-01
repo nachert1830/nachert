@@ -7,7 +7,8 @@
 'use strict';
 var B=function(){return window.BRAIN;};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function answer(q){return B()?B().answer(q):null;}
+/* ответ — движок сценариев (new/mm/engine.js): действия сайта, построения в 3D и на эпюре, вся теория; без него — BRAIN */
+function answer(q){try{if(window.MM) return MM.ask(q,{where:'home'});}catch(e){}return B()?B().answer(q):null;}
 /* источники кнопками: ведут на шаг, задачу, разбор; словарь и заготовка — подписью */
 function srcHTML(S){if(!S||!S.length) return '';
   return '<div class="mm-src" aria-label="Источники"><span>✓ сверено:</span>'+S.slice(0,3).map(function(s){return s.href?'<a href="'+esc(s.href)+'">'+esc(s.label)+'</a>':'<i>'+esc(s.label)+'</i>';}).join('')+'</div>';}
@@ -15,6 +16,8 @@ function srcHTML(S){if(!S||!S.length) return '';
 function bind(o){
   var J=o.jelly, say=o.say, api=o.input, t=0, lastLen=0, last='';
   function show(a){if(!a){say.hidden=true;say.innerHTML='';return;}
+    if(window.MM&&a.via){say.innerHTML='<b>'+esc(a.t)+'</b>'+MM.html(a)+srcHTML(a.sources);MM.bind(say,a,function(x,qq){show(x||MM.unknown(qq));if(J&&x&&x.via!=='none'){J.mood('happy',1400);J.talk(1.2);}});
+      say.hidden=false;say.classList.remove('in');void say.offsetWidth;say.classList.add('in');return;}
     say.innerHTML='<b>'+esc(a.t)+'</b>'+(a.d?'<p>'+a.d+'</p>':'')+
       (a.actions&&a.actions.length?'<div class="mm-act">'+a.actions.map(function(x){return '<a class="'+(x.pri?'pri':'')+'" href="'+esc(x.href)+'">'+esc(x.label)+(x.pri?' →':'')+'</a>';}).join('')+'</div>':'')+srcHTML(a.sources);
     say.hidden=false;say.classList.remove('in');void say.offsetWidth;say.classList.add('in');}
@@ -22,10 +25,12 @@ function bind(o){
     if(!q){show(null);if(J) J.mood('idle');hello();return;}
     var a=answer(q), hits=o.res&&o.res()?o.res().querySelectorAll('a.sr-it').length:0;
     if(J&&q.length>=3) J.mood('think');
+    /* сам не знаю — предложить старшую модель (только для фразы, не для обрывка слова) */
+    if(!a&&window.MM&&q.split(/\s+/).length>=3&&q.length>=12&&!hits) a=MM.unknown(q);
     setTimeout(function(){show(a);
       if(a&&q!==last&&B()){B().remember(q,(a.t||'')+'. '+(a.d||''),'home');last=q;}
       if(!J) return;
-      if(a){J.mood('happy',1400);J.talk(1.2);} else if(hits) J.mood('happy',1200); else if(q.length>=4) J.mood('sad',1600); else J.mood('listen');},J&&q.length>=3?320:0);}
+      if(a&&a.via!=='none'){J.mood('happy',1400);J.talk(1.2);} else if(hits) J.mood('happy',1200); else if(q.length>=4) J.mood('sad',1600); else J.mood('listen');},J&&q.length>=3?320:0);}
   api.input.addEventListener('input',function(){var n=api.val().length;
     if(J){J.mood('listen');J.poke(n>lastLen?0.35:0.2,Math.PI/2);}lastLen=n;
     clearTimeout(t);t=setTimeout(react,450);});

@@ -74,6 +74,8 @@ function plan(){ const P=picture(), out=[];
   if(P.cards) out.push({k:'cards',t:'Повторить '+plural(P.cards,'карточку','карточки','карточек'),d:'вопросы защиты и «проверь себя», которые пора вспомнить',act:'review'});
   if(P.stuck) out.push({k:'stuck',t:'Вернуться: '+(P.stuck.l||P.stuck.src),d:'здесь ты застрял'+(Date.now()-P.stuck.t>20*3600e3?' — повтори этот шаг сам':''),href:P.stuck.h});
   if(P.next&&P.next.path.now){ const s=P.next.path.now; out.push({k:'dz',t:P.next.label+': '+s.t.toLowerCase(),d:(P.next.left===0?'сдать сегодня':'сдать через '+plural(P.next.left,'день','дня','дней'))+(s.sub?' · '+s.sub:''),href:s.href}); }
+  /* модель знаний (new/mm/mastery.js): самый слабый навык из начатых */
+  try{ const w=window.MASTERY&&MASTERY.plan(1)[0]; if(w&&out.length<3) out.push({k:'skill',t:'Подтянуть: '+w.label,d:'владение '+Math.round(w.p*100)+' % — повтори, пока не забылось',href:w.href||undefined,act:w.href?undefined:'review'}); }catch(e){}
   if(P.tasks&&out.length<3) out.push({k:'tasks',t:'Решить по памяти: '+plural(Math.min(P.tasks,3),'задача','задачи','задач'),d:'тетрадь — интервальное повторение',href:'#/ng/learn'});
   if(P.space&&!P.space.done&&out.length<3) out.push({k:'space',t:'Разминка пространства',d:'6 заданий, ≈ 4 мин',href:'#/ng/learn/space/'+(P.space.tested?'mix':'test')});
   return out.slice(0,3); }
