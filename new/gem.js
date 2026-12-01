@@ -56,7 +56,7 @@ const GEMSPIN=(function(){
 const vv=window.visualViewport, coarse=()=>matchMedia('(pointer:coarse)').matches;
 const isText=t=>t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(range|checkbox|radio|button|submit|file|color)$/.test(t.type)));
 function inFixed(el){ for(let e=el;e&&e!==document.body;e=e.parentElement){ const p=getComputedStyle(e).position; if(p==='fixed'||p==='sticky') return true; } return false; }
-function toKb(el){ if(!el||!el.isConnected||document.activeElement!==el||inFixed(el)) return;
+function toKb(el){ if(!el||!el.isConnected||document.activeElement!==el||inFixed(el)||el.closest('#v8h,#aif')) return;   /* главная и агент во весь экран ставят строку сами (red.js) */
   const box=el.closest('form')||el, r=box.getBoundingClientRect(), bottom=vv?vv.offsetTop+vv.height:innerHeight, dy=r.bottom-(bottom-14);
   if(Math.abs(dy)>4) window.scrollBy({top:dy,behavior:'smooth'}); }
 document.addEventListener('focusin',e=>{ const t=e.target; if(!isText(t)||!coarse()) return;

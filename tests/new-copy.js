@@ -88,7 +88,8 @@ async function run() {
           const w = document.querySelector('.lk-w'); if (w) { w.querySelector('.lk-in input').value = 'перейди на шаг 5'; w.querySelector('.lk-in').requestSubmit(); }
           await new Promise(f => setTimeout(f, 500)); return { cv: !!cv, svg: !!svg, src, step: (document.querySelector('.pl-mt') || {}).textContent || '' }; });
         if (!r.cv || r.svg) B(dev.name + ': у чертежа мини-Мармелад вместо пингвина', JSON.stringify(r));
-        if (!/словарь: Линия связи/.test(r.src)) B(dev.name + ': Мармелад — источник под ответом', r.src);
+        /* копия (01.12): подписи-источники под ответом убраны по решению автора — ответ проходит фильтр честности как прежде */
+        if (r.src) B(dev.name + ': Мармелад — без подписей под ответом', r.src);
         if (!/Шаг 5 из/.test(r.step)) B(dev.name + ': Мармелад — «перейди на шаг 5»', r.step); }
       await check('#/ng/tasks/70', '.lk-b', 'Лука на задаче 70 тетради');
       /* Лука на ИГ: страница решения с Лукой — только «3D» и «По шагам», открывается на шагах, пингвин в углу чертежа шага */
@@ -102,12 +103,13 @@ async function run() {
       /* дизайн 2: главная — новости (две плашки), агент-желе со строкой вопроса, «о сайте», разделы без теории; подвал — логотип */
       await check('', '.hn-c', 'главная — новости');
       { const r = await page.evaluate(() => ({ news: document.querySelectorAll('#hnews .hn-c').length, jelly: !!document.querySelector('#hsearch canvas.ag-jelly'),
-          inp: !!document.querySelector('#hsearch .sr-in'), about: !!document.querySelector('.hab [data-author], .me2 [data-author]'),
+          inp: !!document.querySelector('#hsearch .sr-in'), about: !!document.querySelector('.rh-foot [data-author]'), views: !!document.querySelector('.rh-foot [data-views]'), aifull: !!document.querySelector('#hsearch [data-aifull]'),
           th: [...document.querySelectorAll('#navBot a, #navTop a, .hd2 a')].filter(a => /path|theory/.test(a.getAttribute('href'))).length,
           foot: [...document.querySelectorAll('#foot a')].map(a => a.getAttribute('href')).join(' ') }));
         if (r.news !== 2) B(dev.name + ': главная — две плашки новостей', r.news);
         if (!r.jelly || !r.inp) B(dev.name + ': главная — агент-желе и строка вопроса', JSON.stringify(r));
-        if (!r.about) B(dev.name + ': главная — блок «о сайте» с автором', 'нет');
+        if (!r.about || !r.views) B(dev.name + ': главная — подвал: логотип, «Владелец» и просмотры', JSON.stringify(r));
+        if (!r.aifull) B(dev.name + ': главная — кнопка «агент во весь экран»', 'нет');
         if (r.th) B(dev.name + ': теории нет в меню и разделах', r.th + ' ссылок');
         if (/method/.test(r.foot)) B(dev.name + ': «Как мы учим» убран из подвала', r.foot); }
       /* агент отвечает сам: термин — из словаря */
