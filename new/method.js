@@ -56,7 +56,8 @@ function topics(d){ const c=ctx(d), {m,x,type}=c, L=[];
   return L; }
 
 /* ── путь: навыки подготовки; done — пройден, cur — следующий ── */
-function pathOf(d){ const P=window.PREP&&PREP.PLANS&&PREP.PLANS[d.id]; if(!P) return null;
+/* 01.12 (вечер): у инжи подготовки нет — только задание и решение */
+function pathOf(d){ if(d&&d.course==='ig') return null; const P=window.PREP&&PREP.PLANS&&PREP.PLANS[d.id]; if(!P) return null;
   const sk=P.skills.map((s,i)=>({t:s.t,ok:PREP.stDone(d.id,i),href:s.topic?`#/prep/${d.id}/${s.topic}`:`#/prep/${d.id}`}));
   const cur=sk.findIndex(s=>!s.ok); return {sk,cur,done:sk.filter(s=>s.ok).length,n:sk.length}; }
 
@@ -82,7 +83,6 @@ function view(v,d,focus){
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'dzx dzp'+(ig?' igx':''),body:`
     <div class="dzp-top">${dzBackHTML('#/dz/'+d.course)}${dzShareHTML(HDZ(d.id),d.label+' — путь и решение')}</div>
     <div class="dzp-hd ${d.course}">
-      <div class="dzp-art">${window.DZART?DZART(d.id):''}</div>
       <span class="dzp-k">${esc(d.label)} · ${d.course==='ng'?'Начерт':'Инж. графика'}</span>
       <h1>${esc(d.title)}</h1>
       <div class="dzp-meta">${due?`<span class="dzp-due ${due.st}">${due.st==='past'?'срок был':'до'} ${due.txt.replace(/^[а-я]+, /,'')}${due.left>=0?' · '+(due.left===0?'сегодня':due.left+' дн.'):''}</span>`:''}
@@ -96,7 +96,7 @@ function view(v,d,focus){
     ${chips.length?`<nav class="dzp-chips" aria-label="Решение">${chips.map(([t,h])=>`<a href="${h}">${t}</a>`).join('')}</nav>`:''}`});
   bind(v,c);
   /* рисунок задания — из колоды (dzdeck.js); на прямом заходе колода грузится позже */
-  { const art=v.querySelector('.dzp-art'); if(art&&!art.innerHTML){ let k=0; const t=setInterval(()=>{ if(window.DZART&&art.isConnected){ art.innerHTML=DZART(d.id); } if(art.innerHTML||++k>20||!art.isConnected) clearInterval(t); },150); } }
+  /* 01.12 (вечер): рисунок в шапке задания убран (был «стикером не в тему») */
   setLast({s:d.course,kind:'dz',id:d.id+'/m',href:HDZ(d.id),label:d.label,sub:dzCourse(d.course)+' · ДЗ'});
   /* адрес с темой (#/ng4/how, /faq, /m/<тема>) — Мармелад открывает её сам: студент сам пришёл за этим */
   if(focus) setTimeout(()=>{ try{ window.GUIDE&&GUIDE.topic&&GUIDE.topic(d.id,focus); }catch(e){} },500);

@@ -155,7 +155,6 @@ window.LRN={open,close,card,has:k=>!!M[k],M};
   const put=(where,key,before)=>{ if(!where||!window.LRN||!LRN.has(key)||where.querySelector(':scope > .lrn-open')) return; const t=document.createElement('div'); t.innerHTML=LRN.card(key); const b=t.firstChild; if(before&&before.parentNode===where) where.insertBefore(b,before); else where.prepend(b); };
   let q=0; const scan=()=>{ q=0;
     const prep=document.querySelector('.dzp-sec [data-prepk]'); if(prep){ const sec=prep.closest('.dzp-sec'); put(sec,prep.dataset.prepk); }
-    const pc=document.querySelector('.pc-box.pc-list[data-k] .pc-scroll'); if(pc){ const k=pc.parentNode.dataset.k; put(pc,k,pc.querySelector('.rkp-path')); }
-    const h=location.hash; if(/^#\/(ig|ng)\/rk3\/?$/.test(h)){ const hero=document.querySelector('#view .rkp-hero'); if(hero&&hero.parentNode) put(hero.parentNode,/^#\/ig/.test(h)?'rk3ig':'rk3ng',hero.nextElementSibling); } };
+    /* 01.12 (вечер): на страницах РК — только плашка и шаги; «Коротко о главном» там не ставим */ };
   new MutationObserver(()=>{ if(!q) q=requestAnimationFrame(scan); }).observe(document.documentElement,{childList:true,subtree:true}); scan();
 })();

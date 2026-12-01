@@ -41,8 +41,8 @@ body{background:var(--paper)}
 body.owner .brand::after{display:none!important;content:none!important}
 #hdr .hin{gap:10px!important}
 #hdr .brand{display:flex!important;gap:9px!important;align-items:center}
-#hdr .brand .logo{display:block!important;width:34px!important;height:34px!important;border-radius:10px!important;box-shadow:0 8px 18px -10px rgba(74,108,247,.9)!important}
-#hdr .brand .logo rect{fill:#4A6CF7!important}
+#hdr .brand .logo{display:block!important;width:34px!important;height:34px!important;border-radius:10px!important;box-shadow:0 8px 18px -10px rgba(30,111,217,.85)!important}
+#hdr .brand .logo rect{fill:#1E6FD9!important}   /* 01.12 (вечер): логотип — исходный чистый синий, как было */
 #hdr .brand .bw{display:flex!important;flex-direction:column;line-height:1}
 #hdr .brand .bw b{font:800 19px/1 'Geologica',var(--disp)!important;letter-spacing:-.03em;color:var(--ink)!important;background:none!important;-webkit-text-fill-color:currentColor!important}
 #hdr .brand .bw i{display:none!important}

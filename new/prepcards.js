@@ -15,7 +15,7 @@ let W=null;
 function skills(k){ const p=P()&&P().PLANS&&P().PLANS[k]; if(!p) return null; return {p,list:p.skills.map((s,i)=>({s,i,ok:!!(P().K&&P().K.stDone(k,i))}))}; }
 function bar(done,n){ const pc=n?Math.round(done/n*100):0; return `<div class="pc-bar"><span class="pc-fill" style="width:${Math.max(pc,6)}%"></span><b>${done} из ${n}</b></div>`; }
 
-function open(k){ const D=skills(k); if(!D) return false; close(true);
+function open(k){ if(/^ig/.test(String(k))) return false; const D=skills(k); if(!D) return false; close(true);
   W=document.createElement('div'); W.className='pc'; W.setAttribute('role','dialog'); W.setAttribute('aria-modal','true'); W.setAttribute('aria-label','Подготовка');
   document.body.appendChild(W); W.innerHTML='<div class="pc-bg" data-x></div><div class="pc-box"></div>';
   W.querySelector('.pc-bg').onclick=()=>close();
@@ -30,14 +30,16 @@ function stack(k,sel){ const D=skills(k), box=W.querySelector('.pc-box'), N=D.li
   const big=typeof HDZ==='function'?(v&&window.DZR&&DZR.has&&DZR.has(k,v)?HDZ(k,v):HDZ(k)):'#/dz', pc=N?Math.round(done/N*100):0;
   box.className='pc-box pc-list'; box.dataset.k=k;
   box.innerHTML=`<div class="pc-hd"><div><small>${esc(D.p.label)}${D.p.title?' · '+esc(D.p.title):''}</small><b>Подготовка</b></div><button type="button" class="pc-x" data-x aria-label="Закрыть">×</button></div>
-    <div class="pc-scroll">
-    <section class="rkp-hero pc-hero"><h1>${N} ${N%10===1&&N%100!==11?'шаг':N%10>=2&&N%10<=4&&(N%100<12||N%100>14)?'шага':'шагов'} до большой задачи</h1>
-      <div class="rkp-meter big rq-meter"><div class="rq-mt"><b>${pc}<small>%</small></b><span><strong>${first<0?'Все шаги пройдены':'Пройдено '+done+' из '+N+' шагов'}</strong><em>${first<0?'Можно решать свой вариант':'Дальше — шаг '+(first+1)+': '+esc(D.list[first].s.t.toLowerCase())}</em></span></div><div class="rkp-bar"><i style="width:${pc}%"></i></div></div>
-      ${first>=0?`<button type="button" class="btn pri lg rkp-go" data-j="${first}">${done?'Продолжить':'Начать'}: шаг ${first+1} →</button>`:`<a class="btn pri lg rkp-go" href="${big}">Большая задача${v?' · вариант '+v:''} →</a>`}</section>
-    <ol class="rkp-path">${D.list.map((x,j)=>`<li class="rkp-n${x.ok?' s3':''}${j===first?' now':''}"><a href="#" data-j="${j}"><span class="rkp-dot">${x.ok?'✓':j+1}</span><span class="rkp-tt"><b>${esc(x.s.t)}</b></span><span class="rkp-r">${j===first?'<em>ты здесь</em>':''}</span></a></li>`).join('')}
-      <li class="rkp-n boss${first<0?' now':''}"><a href="${big}" data-big><span class="rkp-dot">⚑</span><span class="rkp-tt"><b>Большая задача${v?' · вариант '+v:''}</b></span></a></li></ol></div>`;
+    <div class="pc-scroll rkq">
+    <section class="rkp-hero rkq-hero pc-hero"><h1>${N+1} ${(N+1)%10===1&&(N+1)%100!==11?'шаг':(N+1)%10>=2&&(N+1)%10<=4&&((N+1)%100<12||(N+1)%100>14)?'шага':'шагов'} к заданию</h1>
+      <div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${done}"><div class="rkq-mt"><b>${first<0?'Все шаги пройдены':'Пройдено '+done+' из '+N+' шагов'}</b><span>${pc}%</span></div><div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
+      ${first>=0?`<button type="button" class="btn pri lg rkp-go" data-j="${first}">${done?'Продолжить':'Начать'}: шаг ${first+1} →</button>`:`<a class="btn pri lg rkp-go" href="${big}">Задание${v?' · вариант '+v:''} →</a>`}</section>
+    <ol class="rkq-steps rkp-path">${D.list.map((x,j)=>`<li class="rkp-n${x.ok?' ok':''}${j===first?' now':''}"><a href="#" data-j="${j}"><span class="rkq-n">${x.ok?'✓':j+1}</span><b>${esc(x.s.t)}</b></a></li>`).join('')}
+      <li class="rkp-n boss${first<0?' now':''}"><a href="${big}" data-big><span class="rkq-n">${N+1}</span><b>Задание${v?' · вариант '+v:''}</b></a></li></ol></div>`;
   box.querySelector('.pc-x').onclick=()=>close();
-  box.querySelectorAll('[data-j]').forEach(c=>c.onclick=e=>{ e.preventDefault(); buzz('tick'); learn(k,+c.dataset.j); });
+  /* 01.12 (вечер): шаг начерта — настоящий уровень подготовки: условие (попробуй сам) → разбор → тест (prep/world.js) */
+  box.querySelectorAll('[data-j]').forEach(c=>c.onclick=e=>{ e.preventDefault(); buzz('tick'); const sk=D.list[+c.dataset.j].s;
+    if(sk.topic){ close(true); location.hash='#/prep/'+k+'/'+sk.topic; return; } learn(k,+c.dataset.j); });
   box.querySelectorAll('[data-big],a.rkp-go').forEach(a=>a.addEventListener('click',()=>close(true))); }
 
 /* ── разбор примера на карточке ── */
@@ -80,5 +82,11 @@ function learn(k,j){ const D=skills(k), x=D.list[j], sk=x.s, box=W.querySelector
 
 /* «Пройти подготовку» в колоде ДЗ и на странице задания — открывает картхолдер */
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-prepk]'); if(!a) return; e.preventDefault(); e.stopPropagation(); open(a.dataset.prepk); },true);
+/* карта подготовки (#/prep/<ключ>) — мультяшная, не в стиле копии: с уровня («Дальше» после теста, значок карты) возвращаемся
+   не на неё, а к заданию, и поверх — окно шагов. Прямой адрес карты по-прежнему открывает карту. */
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href^="#/prep/"]'); if(!a) return;
+  const m=/^#\/prep\/([a-z]+\d*)\/?$/.exec(a.getAttribute('href')||''), from=/^#\/prep\/[a-z]+\d*\/[^/]+/.test(location.hash); if(!m||!from) return;
+  const k=m[1], p=P()&&P().PLANS&&P().PLANS[k]; if(!p||p.subj==='ig') return;
+  e.preventDefault(); e.stopPropagation(); location.hash=p.go||'#/dz'; setTimeout(()=>open(k),350); },true);
 window.PREPCARDS={open,close};
 })();

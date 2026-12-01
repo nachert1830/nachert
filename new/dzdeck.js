@@ -186,10 +186,9 @@
     if(d<S.today) return '<span class="chip st past">было до '+human(d)+'</span>';
     return '<span class="chip st">до '+human(d)+'</span>';}
 
-  function cardHTML(x,i){return '<svg class="art" viewBox="'+(x.vb||'0 0 210 160')+'" aria-hidden="true">'+ART[x.a]+'</svg>'+
-    '<div class="top"><span class="chip">'+CN[x.c]+'</span></div>'+
-    '<div class="ttl">'+x.t+'</div><div class="var">'+(S.v?'Вариант '+S.v:'Вариант не выбран')+'</div>'+
-    '<div class="word">Задание</div><div class="num" aria-hidden="true">'+x.n+'</div>';}
+  /* 01.12 (вечер): карточка без подписей и рисунков — только крупный номер на глубоком синем с тонкой чертёжной сеткой
+     (название и предмет — в aria-label карточки) */
+  function cardHTML(x,i){return '<i class="kg" aria-hidden="true"></i><div class="num" aria-hidden="true">'+x.n+'</div>';}
 
   /* последнее записанное в стиль каждой карточки — пишем только то, что изменилось */
   var C=[];
@@ -198,7 +197,7 @@
     L=list();act=actual();
     stage.innerHTML='';els=[];C=[];
     L.forEach(function(x,i){
-      var b=document.createElement('div');b.setAttribute('role','button');b.className='k';b.style.setProperty('--c',PAL[x.col]);
+      var b=document.createElement('div');b.setAttribute('role','button');b.className='k k-'+x.c;b.style.setProperty('--c',PAL[x.col]);
       b.setAttribute('aria-label','Задание '+x.n+', '+CN[x.c]+': '+x.t);b.dataset.i=i;b.innerHTML=cardHTML(x,i)+'<i class="dm" aria-hidden="true"></i>';b._dm=b.lastChild;addHL(b);
       b.style.zIndex=10+i;   /* ниже лежащая карточка всегда ближе — порядок постоянный, z не трогаем в кадре */
       stage.appendChild(b);els.push(b);C.push({t:'',o:-1,v:'',k:-1});});
