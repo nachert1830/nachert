@@ -8178,7 +8178,7 @@ return {has,html,bind,SPEC,ans3};
 <script src="../dz/ig/8/variants.js"></script><script src="../dz/ig/8/method.js"></script><script src="../dz/ig/8/models.js"></script>
 <script>/* копия в /new/: пути картинок ДЗ из общих данных — от корня сайта */(function(){try{DZR.all().forEach(function(d){if(typeof d.img!=='function'||d.__img) return;var f=d.img;d.__img=1;d.img=function(n){var u=f(n);return u&&!/^(\.\.\/|\/|https?:|data:|blob:)/.test(u)?'../'+u:u;};});}catch(e){}})();</script>
 <script src="../kernel/sheet.js"></script>
-<script src="../kernel/rk3.js?v=5"></script>
+<script src="../kernel/rk3.js?v=6"></script>
 <script>
 
 
@@ -27991,12 +27991,12 @@ function trainHTML(R){ const dz=R&&!R.na?R.danger.length:0;
 /* вкладки рубежных контролей: РК1 · РК2 · РК3 (закрыт до РК2) */
 const LOCK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function tabsHTML(cur){ const c=RKS.current(), ig=/^#\/ig/.test(location.hash);
-  /* копия /new/: предмет — переключателем вверху раздела; у инжи один рубежный — РК3 (подготовка «за 8 навыков») */
+  /* копия /new/: предмет — переключателем вверху раздела; у инжи один рубежный — РК3 (тренажёр kernel/rk3.js) */
   const sw=`<nav class="rk-sj" aria-label="Предмет"><a href="${window.RK3P&&RK3P.curHref?RK3P.curHref():H('ng','rk2')}" class="${ig?'':'on'}">Начерт</a><a href="#/ig/rk3" class="${ig?'on':''}">Инжа</a></nav>`;
   if(ig) return sw+`<div class="rk-tabs" role="tablist" aria-label="Рубежный контроль"><span class="rkt off" aria-disabled="true"><b>РК1</b></span><span class="rkt off" aria-disabled="true"><b>РК2</b></span><a role="tab" class="rkt on" href="#/ig/rk3" aria-selected="true"><b>РК3</b></a></div>`;
   const tab=(n,href)=>{ const i=RKS.info(n), on=n===cur;
     const tag=i.past?'прошёл':c.n===n?(i.left<=7?'скоро':'следующий'):'';
-    if(n===3){ const ig=/^#\/ig/.test(location.hash), p3=!ig&&window.RK3P?RK3P.progress().val:0; return `<a role="tab" class="rkt${on?' on':''}${c.n===3&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК3</b><small>${p3?p3+' %':tag||(ig?'8 навыков':'10 тем')}</small></a>`; }
+    if(n===3){ const ig=/^#\/ig/.test(location.hash), p3=!ig&&window.RK3P?RK3P.progress().val:0; return `<a role="tab" class="rkt${on?' on':''}${c.n===3&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК3</b><small>${p3?p3+' %':tag||(ig?'тренажёр':'10 тем')}</small></a>`; }
     return `<a role="tab" class="rkt${on?' on':''}${c.n===n&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК${n}</b>${tag?`<small>${tag}</small>`:''}</a>`; };
   return sw+`<div class="rk-tabs" role="tablist" aria-label="Рубежный контроль">${tab(1,H('ng','check'))}${tab(2,H('ng','rk2'))}${tab(3,/^#\/ig/.test(location.hash)?'#/ig/rk3':H('ng','rk3'))}</div>`; }
 /* горящий блок РК2: сколько осталось, ранг, серия и одно главное действие. big — на странице РК2, иначе — плашка на главной */
@@ -32025,7 +32025,7 @@ function subjHome(v,c){
   const svg=ic=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[ic]}</svg>`;
   const nT=(window.WB3&&WB3.tasks?WB3.tasks.length:89), nW=(window.IG_WB||[]).length;
   const R=c==='ng'?[['#/prep','lr','Подготовка к ДЗ и РК','курс по этапам: подзадачи перед решением'],[H('ng','tasks'),'nb','Рабочая тетрадь','все '+nT+' задач — разбор каждой по шагам'],[H('ng','rk2'),'rk','Подготовка к РК','план по шагам, билеты, пробный РК'],[H('epure'),'ep','3D-модель и эпюр','двигай точку — эпюр строится сам']]
-    :[['#/prep','lr','Подготовка к ДЗ и РК','курс по этапам: подзадачи перед решением'],[H('ig','rk3'),'rk','РК3 за 8 навыков','тело, отверстие, окно, полость: 8 приёмов, все варианты деталей с решением, пробный билет'],[H('ig','learn'),'lr','Учиться с нуля','виды, разрезы, сечения — один вариант по шагам'],[H('ig','points'),'tr','Защита точек','как найти две недостающие проекции точки'],[H('ig','wb'),'nb','Рабочая тетрадь',(nW?nW+' заданий: ':'')+'тела с отверстиями']];
+    :[['#/prep','lr','Подготовка к ДЗ и РК','курс по этапам: подзадачи перед решением'],[H('ig','rk3'),'rk','РК3 по инже','тренажёр: третий вид по двум, разрезы, деталь по чертежу — задания подбираются под тебя'],[H('ig','learn'),'lr','Учиться с нуля','виды, разрезы, сечения — один вариант по шагам'],[H('ig','points'),'tr','Защита точек','как найти две недостающие проекции точки'],[H('ig','wb'),'nb','Рабочая тетрадь',(nW?nW+' заданий: ':'')+'тела с отверстиями']];
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'dzx sjh',body:`
    <div class="intro"><h1>${dzCourse(c)}</h1></div>
    ${dzWidget(c)}
