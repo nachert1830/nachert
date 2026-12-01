@@ -222,3 +222,13 @@ html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
 .lk-w.lk-sheet .lk-go{background:var(--red-btn)!important;color:#fff!important;border:0!important;border-radius:999px!important;min-height:42px;font:700 14.5px var(--sans)!important}
 .lk-w .mm-via,.lk-w .lk-src,.lk-w .lk-how,.lk-w .lk-rate,.lk-w .mm-rate,.lk-w .vc-tg,.lk-w .lk-on,.lk-w .mm-mic,.lk-w [data-voice]{display:none!important}
 .lk-w.lk-sheet .lk-in>button:last-child{background:var(--red-btn)!important}
+
+/* ── подпись прогресса подготовки: крупно, ярко, что пройдено и что дальше ── */
+.rq-meter{margin:6px 0 14px!important}
+.rq-mt{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.rq-mt>b{flex:none;font:800 44px/1 'Geologica',var(--disp);color:#fff;letter-spacing:-.04em}
+.rq-mt>b small{font-size:20px;margin-left:2px;opacity:.85}
+.rq-mt>span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rq-mt strong{font:800 17px/1.2 var(--sans);color:#fff}
+.rq-mt em{font:600 14px/1.3 var(--sans);font-style:normal;color:rgba(255,255,255,.88)}
+.rkp-hero .rkp-when,.pc-hero .rkp-when{display:none!important}

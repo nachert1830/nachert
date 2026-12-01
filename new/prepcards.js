@@ -31,9 +31,9 @@ function stack(k,sel){ const D=skills(k), box=W.querySelector('.pc-box'), N=D.li
   box.className='pc-box pc-list';
   box.innerHTML=`<div class="pc-hd"><div><small>${esc(D.p.label)}${D.p.title?' · '+esc(D.p.title):''}</small><b>Подготовка</b></div><button type="button" class="pc-x" data-x aria-label="Закрыть">×</button></div>
     <div class="pc-scroll">
-    <section class="rkp-hero pc-hero"><h1>${N} ${N%10===1&&N%100!==11?'навык':N%10>=2&&N%10<=4&&(N%100<12||N%100>14)?'навыка':'навыков'} до большой задачи</h1>
-      <div class="rkp-meter big"><div class="rkp-mt"><b>${pc}<small>%</small></b></div><div class="rkp-bar"><i style="width:${pc}%"></i></div></div>
-      ${first>=0?`<button type="button" class="btn pri lg rkp-go" data-j="${first}">${done?'Продолжить':'Начать'}: ${esc(D.list[first].s.t.toLowerCase())} →</button>`:`<a class="btn pri lg rkp-go" href="${big}">Большая задача${v?' · вариант '+v:''} →</a>`}</section>
+    <section class="rkp-hero pc-hero"><h1>${N} ${N%10===1&&N%100!==11?'шаг':N%10>=2&&N%10<=4&&(N%100<12||N%100>14)?'шага':'шагов'} до большой задачи</h1>
+      <div class="rkp-meter big rq-meter"><div class="rq-mt"><b>${pc}<small>%</small></b><span><strong>${first<0?'Все шаги пройдены':'Пройдено '+done+' из '+N+' шагов'}</strong><em>${first<0?'Можно решать свой вариант':'Дальше — шаг '+(first+1)+': '+esc(D.list[first].s.t.toLowerCase())}</em></span></div><div class="rkp-bar"><i style="width:${pc}%"></i></div></div>
+      ${first>=0?`<button type="button" class="btn pri lg rkp-go" data-j="${first}">${done?'Продолжить':'Начать'}: шаг ${first+1} →</button>`:`<a class="btn pri lg rkp-go" href="${big}">Большая задача${v?' · вариант '+v:''} →</a>`}</section>
     <ol class="rkp-path">${D.list.map((x,j)=>`<li class="rkp-n${x.ok?' s3':''}${j===first?' now':''}"><a href="#" data-j="${j}"><span class="rkp-dot">${x.ok?'✓':j+1}</span><span class="rkp-tt"><b>${esc(x.s.t)}</b></span><span class="rkp-r">${j===first?'<em>ты здесь</em>':''}</span></a></li>`).join('')}
       <li class="rkp-n boss${first<0?' now':''}"><a href="${big}" data-big><span class="rkp-dot">⚑</span><span class="rkp-tt"><b>Большая задача${v?' · вариант '+v:''}</b></span></a></li></ol></div>`;
   box.querySelector('.pc-x').onclick=()=>close();
@@ -43,7 +43,7 @@ function stack(k,sel){ const D=skills(k), box=W.querySelector('.pc-box'), N=D.li
 /* ── разбор примера на карточке ── */
 function learn(k,j){ const D=skills(k), x=D.list[j], sk=x.s, box=W.querySelector('.pc-box');
   box.className='pc-box learn';
-  box.innerHTML=`<div class="pc-hd"><button type="button" class="pc-bk" aria-label="К темам">←</button><div><small>Тема ${j+1} из ${D.list.length}</small><b>${esc(sk.t)}</b></div><button type="button" class="pc-x" aria-label="Закрыть">×</button></div>
+  box.innerHTML=`<div class="pc-hd"><button type="button" class="pc-bk" aria-label="К темам">←</button><div><small>Шаг ${j+1} из ${D.list.length}</small><b>${esc(sk.t)}</b></div><button type="button" class="pc-x" aria-label="Закрыть">×</button></div>
     <div class="pc-flip"><div class="pc-sheet" style="--c:${COL[j%COL.length]}"><div class="pc-stage pp"></div><p class="pc-cap"></p></div></div>
     <div class="pc-ctl"><button type="button" class="pc-b ghost" data-prev aria-label="Назад">←</button><div class="pc-steps"></div><button type="button" class="pc-b pri" data-next>Дальше →</button></div>`;
   box.querySelector('.pc-x').onclick=()=>close(); box.querySelector('.pc-bk').onclick=()=>{ buzz('light'); stack(k); };

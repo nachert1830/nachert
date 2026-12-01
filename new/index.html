@@ -29570,7 +29570,7 @@ function prnFig(q){ const all=figItems(q,null); const svg=DRAW.svg({items:[L.axi
   return svg.replace(/<svg([^>]*?)\sstyle="[^"]*"/,'<svg$1'); }
 function prnItem(q,num){ return {num,cond:q.cond,fig:prnFig(q),url:PSITE+'/#/ng/rk3/p/'+q.type,rk:3,lab:'Задача',mmPer:1/S}; }
 function printTasks(qs,label){ if(!window.RKP||!RKP.prnOpenPDF) return; RKP.prnOpenPDF(qs.map((q,i)=>prnItem(q,q.num||String(i+1))),{rk:3,file:'РК3 — '+(label||'задачи')}); }
-/* наборы для печати: тема — 3 задачи; группа — по 2 на тему; всё — по задаче на тему; билет — А, Б, В */
+/* наборы для печати: тема — 3 задачи; группа — по 2 на тему; всё — по задаче на тему; вариант — А, Б, В */
 function setFor(kind,arg,seed){ seed=seed||newSeed(); const out=[];
   if(kind==='topic'){ const T=TOP(arg), idx=TOPICS.indexOf(T)+1; for(let i=0;i<3;i++){ const q=make(arg,seed+i*104729,i===2); if(q){ q.num=idx+'.'+(i+1); out.push(q); } } }
   if(kind==='group'){ TOPICS.filter(T=>T.g===arg).forEach(T=>{ for(let i=0;i<2;i++){ const q=make(T.id,seed+i*7717+TOPICS.indexOf(T)*31,i===1); if(q){ q.num=(TOPICS.indexOf(T)+1)+'.'+(i+1); out.push(q); } } }); }
@@ -29580,7 +29580,7 @@ function setFor(kind,arg,seed){ seed=seed||newSeed(); const out=[];
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3print]'); if(!b) return; e.preventDefault();
   const [kind,arg]=b.dataset.rk3print.split(':'); let qs;
   if(kind==='cur'&&CUR&&CUR.more&&CUR.more.qs) qs=CUR.more.qs; else if(kind==='exam'&&EX) qs=EX.qs; else qs=setFor(kind,arg);
-  printTasks(qs,{topic:'тема',group:'задачи '+(arg==='A'?'А':arg==='B'?'Б':'В'),all:'все темы',ticket:'пробный билет',cur:'тема',exam:'пробный билет'}[kind]); });
+  printTasks(qs,{topic:'тема',group:'задачи '+(arg==='A'?'А':arg==='B'?'Б':'В'),all:'все темы',ticket:'пробный вариант',cur:'тема',exam:'пробный вариант'}[kind]); });
 
 /* ══════════════ экраны ══════════════ */
 const STG=[['sol','Разбор по шагам'],['more','Самостоятельные задачи']];   /* копия: «Как решать» — у Мармелада */
@@ -29608,7 +29608,7 @@ function hubView(v){ const P=progress(), I=RKS.info(3), c=RKS.count(I), s=getS()
    <section class="rk3-prn" aria-labelledby="rk3prH"><h2 id="rk3prH" class="sp-h2">Распечатать для тренировки</h2>
     <p class="rkp-fine">PDF А4: на листе — условие и чертёж «дано» в масштабе 1:1, место под построения. Каждый раз — новые задачи. Ответ — на странице темы («Показать ответ»).</p>
     <div class="rk3-pb">
-     <button type="button" class="rk3-pbt" data-rk3print="ticket"><b>Пробный билет</b><small>3 листа: А, Б, В</small></button>
+     <button type="button" class="rk3-pbt" data-rk3print="ticket"><b>Пробный вариант</b><small>3 листа: А, Б, В</small></button>
      <button type="button" class="rk3-pbt" data-rk3print="all"><b>Все 10 тем</b><small>10 листов, по задаче на тему</small></button>
      <button type="button" class="rk3-pbt" data-rk3print="group:A"><b>Задачи А</b><small>4 листа: перпендикуляр, фигуры</small></button>
      <button type="button" class="rk3-pbt" data-rk3print="group:B"><b>Задачи Б</b><small>6 листов: сфера, конус, тор</small></button>
@@ -29682,23 +29682,23 @@ function examView(v){
   const draw=()=>{ const s=getS(), last=s.x.h.slice(-5).reverse();
     if(!EX){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
       <div class="rkp-th"><span class="rkp-dot big boss">⚑</span><div><h1>Пробный РК3</h1><p>три задачи — А, Б, В · +10 %</p></div></div>
-      <ol class="rkp-xsteps"><li><b>Возьми билет</b><span>А — фигура на прямой, Б — касательная плоскость, В — пересечение</span></li><li><b>Реши на бумаге</b><span>можно распечатать листы; секундомер идёт</span></li><li><b>Открой ответы</b><span>решение красным поверх «дано» — отметь, что сошлось</span></li></ol>
-      <button type="button" class="btn pri lg rkp-fw" data-go>Взять билет →</button>
+      <ol class="rkp-xsteps"><li><b>Возьми вариант</b><span>А — фигура на прямой, Б — касательная плоскость, В — пересечение</span></li><li><b>Реши на бумаге</b><span>можно распечатать листы; секундомер идёт</span></li><li><b>Открой ответы</b><span>решение красным поверх «дано» — отметь, что сошлось</span></li></ol>
+      <button type="button" class="btn pri lg rkp-fw" data-go>Взять вариант →</button>
       ${last.length?`<section><h2 class="sp-h2">Прошлые попытки</h2><ul class="rkp-hist">${last.map(z=>`<li><b>${z.s} из 3</b><span>${new Date(z.d*864e5).toISOString().slice(8,10)}.${new Date(z.d*864e5).toISOString().slice(5,7)}${z.sec?' · '+Math.round(z.sec/60)+' мин':''}</span></li>`).join('')}</ul></section>`:''}`});
       v.querySelector('[data-go]').addEventListener('click',()=>{ const seed=newSeed(); EX={seed,t0:Date.now(),qs:ticket(seed)}; draw(); window.scrollTo({top:0,behavior:'instant'}); });
       return; }
     const open=!!EX.t1, marked=EX.qs.every(q=>q.res&&q.res.self!=null), sc=EX.qs.filter(q=>q.res&&q.res.self).length;
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
-     <div class="rkp-xh"><div><h1>Билет № ${EX.seed}</h1><p>${open?(marked?'Итог':'Сверь ответы и отметь каждую задачу'):'Реши на бумаге, потом открой ответы'}</p></div><div class="rkp-clock" id="rkpClk" aria-live="off">00:00</div></div>
-     ${open?'':`<p class="rk3-xp"><button type="button" class="rkp-print" data-rk3print="exam"><span aria-hidden="true">${PRINT_IC}</span>Распечатать билет</button></p>`}
-     ${marked?`<div class="rkp-xres ${sc===3?'ok':sc?'mid':'no'}"><b>${sc} из 3</b><p>${sc===3?'Всё сошлось.':sc?'Повтори темы задач, где не сошлось.':'Повтори темы этих задач и возьми новый билет.'}</p></div>`:''}
+     <div class="rkp-xh"><div><h1>Вариант № ${EX.seed}</h1><p>${open?(marked?'Итог':'Сверь ответы и отметь каждую задачу'):'Реши на бумаге, потом открой ответы'}</p></div><div class="rkp-clock" id="rkpClk" aria-live="off">00:00</div></div>
+     ${open?'':`<p class="rk3-xp"><button type="button" class="rkp-print" data-rk3print="exam"><span aria-hidden="true">${PRINT_IC}</span>Распечатать вариант</button></p>`}
+     ${marked?`<div class="rkp-xres ${sc===3?'ok':sc?'mid':'no'}"><b>${sc} из 3</b><p>${sc===3?'Всё сошлось.':sc?'Повтори темы задач, где не сошлось.':'Повтори темы этих задач и возьми новый вариант.'}</p></div>`:''}
      ${EX.qs.map(q=>`<section class="rkp-xq" data-q="${q.L}"><div class="rkp-task${q.res&&q.res.self!=null?(q.res.self?' ok':' no'):''}">
        <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span><p>${q.cond}</p></div>
        <div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>${coordsHTML(q)}
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>
          ${q.res.self==null?`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`:`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}</p>`}</div>`:''}
        </div>${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори тему:</span><a href="${HR('ng','rk3','p',q.type)}">${TOP(q.type).t}</a></p>`:''}</section>`).join('')}
-     <div class="rkp-acts">${open?`<button type="button" class="btn${marked?' pri':''} lg" data-again>Новый билет</button><a class="btn" href="${HR('ng','rk3')}">План РК3</a>`:`<button type="button" class="btn pri lg rkp-fw" data-open>Открыть ответы</button>`}</div>`});
+     <div class="rkp-acts">${open?`<button type="button" class="btn${marked?' pri':''} lg" data-again>Новый вариант</button><a class="btn" href="${HR('ng','rk3')}">План РК3</a>`:`<button type="button" class="btn pri lg rkp-fw" data-open>Открыть ответы</button>`}</div>`});
     const clk=$('rkpClk'), tick=()=>{ const sec=Math.round(((EX.t1||Date.now())-EX.t0)/1000); if(clk) clk.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); };
     tick(); if(!open){ const tm=setInterval(()=>{ if(!clk.isConnected||!EX||EX.t1){ clearInterval(tm); return; } tick(); },1000); }
     const ob=v.querySelector('[data-open]'); if(ob) ob.addEventListener('click',()=>{ EX.t1=Date.now(); EX.qs.forEach(q=>{ q.res={self:null}; }); draw(); });
