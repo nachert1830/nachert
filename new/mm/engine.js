@@ -228,6 +228,10 @@ function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; 
   var cc=camCmd(q);
   if(cc&&cam3d(cc)) return {t:'Готово',d:'<p>'+esc(CAMSAY[cc]||'Поворачиваю.')+'</p>',via:'cam',conf:1,sources:[{kind:'site',label:'3D сайта'}],actions:[]};
   if(cc&&!GE().which(q)){ var lc=CTX(), lu=lc&&units().filter(function(u){return u.id===lc.unit;})[0]; if(lu&&lu.demo) return {t:lu.title,d:'<p>Открываю построение и '+esc((CAMSAY[cc]||'поворачиваю').toLowerCase())+'</p>',via:'cam',conf:0.9,sources:srcOf(lu),actions:[Object.assign(stageAct(lu.demo,lc.params||{},'Открыть в 3D'),{})],unit:lu.id,auto:{t:'stage',id:lu.demo,params:lc.params||{},cam:cc}}; } var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
+  /* продукт: проверка листа по фото, тренажёр, Pro */
+  if(/(провер\S* (мой |мою |моё |мое )?(лист|чертеж|фото|работ)|сфоткал|фото листа|посмотри (мой )?лист|найди ошибк\S* (в|на) (листе|чертеже))/.test(raw)) return {t:'Проверь мой лист',d:'<p>Сфотографируй свой лист — сверю его с эталоном твоего варианта и назову точки, которые стоят не там, а потом покажу их в 3D.</p>',via:'site',conf:1,sources:[{kind:'site',label:'эталон варианта — ядро сайта'}],actions:[{label:'📷 Проверить лист',do:{t:'sheet'},pri:true}],auto:{t:'sheet'}};
+  if(/(тренаж|потренир|дай (мне )?задач|порешать|задачк\S* на|натаскай|подготовь меня к рк)/.test(raw)) return {t:'Тренажёр',d:'<p>Задачи ровно на твои слабые места: ядро сайта считает ответ, ошибёшься — разберу в 3D.</p>',via:'site',conf:1,sources:[{kind:'site',label:'задачи ядра сайта'}],actions:[{label:'🎯 Начать',do:{t:'train'},pri:true}],auto:{t:'train'}};
+  if(/(^| )(pro|про версия|подписк|премиум|тариф|сколько стоит мармелад|купить)( |$)/.test(raw)) return {t:'Мармелад Pro',d:'<p>Проверка листа по фото, 300 ответов старшей модели в день и тренажёр без ограничений. Всё, что объясняет, — бесплатно для всех.</p>',via:'site',conf:1,sources:[{kind:'site',label:'Мармелад Pro'}],actions:[{label:'Посмотреть тарифы',href:'#/pro',pri:true}]};
   /* модель знаний: «что мне повторить», «мои слабые места», «замер» */
   if(window.MASTERY&&/(замер|провер\S* (мо[её] )?пространств|тест (на )?чтени\S* эпюр|измер\S* (мой )?прогресс|насколько я вырос)/.test(raw)) return {t:'Замер: чтение эпюра',d:'<p>8 задач по картинкам эпюров — ответы посчитаны ядром сайта. Пройди сейчас и после подготовки: я покажу прирост.</p>',via:'site',conf:1,sources:[{kind:'site',label:'NachertBench'}],actions:[{label:'Начать замер',do:{t:'measure'},pri:true}],auto:{t:'measure'}};
   if(window.MASTERY&&/(что (мне )?повторить|слаб\S* мест|что я (не )?знаю|мо[йи] прогресс|план на сегодня|что подтянуть)/.test(raw)){ var rp=MASTERY.report();
@@ -271,7 +275,10 @@ var consentOk=function(){return LS.get('mm_cloud_ok',0)===1;};
 function context(q){ return search(q).slice(0,4).map(function(x){return {id:x.u.id,title:x.u.title,text:(x.u.short+' '+strip(x.u.html||'')).slice(0,700)};}); }
 function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос автору.</p>',via:'none',actions:[{label:'Спросить автора',href:'#/ask'}],sources:[]});
   var body={q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true};
-  return fetch(a+'/api/mm/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),credentials:'omit'}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); }).then(function(x){ var j=x.j||{};
+  /* вошедший студент — с токеном: сервер узнает Pro и даст его лимит */
+  var hd={'content-type':'application/json'}; try{ var tk=localStorage.getItem('lk_tok'); try{ tk=JSON.parse(tk)||tk; }catch(_){} if(tk&&/^[A-Za-z0-9_-]{20,64}$/.test(tk)) hd.authorization='Bearer '+tk; }catch(e){}
+  return fetch(a+'/api/mm/ask',{method:'POST',headers:hd,body:JSON.stringify(body),credentials:'omit'}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); }).then(function(x){ var j=x.j||{};
+    if(x.status===402||j.pro) return {t:'Мармелад Pro',d:'<p>'+esc(j.error||'Бесплатные ответы старшей модели на сегодня закончились.')+'</p>',via:'none',sources:[],actions:[{label:'Мармелад Pro',href:'#/pro',pri:true},{label:'Спросить автора',href:'#/ask'}]};
     if(!x.ok) return {t:'Не получилось спросить',d:'<p>'+esc(j.error||'Сервер не ответил.')+'</p>',via:'none',sources:[],actions:[{label:'Спросить автора',href:'#/ask'}]};
     if(j.verdict==='unknown'||!j.answer) return {t:'Не знаю точно',d:'<p>Опоры в ядре не нашлось — не буду гадать. Передать вопрос автору?</p>',via:'cloud',sources:[],actions:[{label:'Спросить автора',href:'#/ask'}],id:j.id};
     var u=j.topic&&units().filter(function(x){return x.id===j.topic;})[0], acts=[];
@@ -292,6 +299,8 @@ function run(d,cb){ if(!d) return; if(d.t==='stage'&&window.STAGE){ STAGE.open(d
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
   else if(d.t==='grade'){ var p=window.MASTERY?MASTERY.observe(d.id,!!d.ok,{label:d.label,href:null}):null; if(cb){ var nx=quiz(randTheory(d.id)); nx.d='<p class="mm-ok">'+(d.ok?'Отлично':'Запомнил — вернусь к этому')+(p!=null?' · владение темой '+Math.round(p*100)+' %':'')+'.</p>'+nx.d; cb(nx,'проверь меня'); } }
   else if(d.t==='measure'&&window.MASTERY) MASTERY.test();
+  else if(d.t==='sheet'&&window.SHEETCHK) SHEETCHK.open();
+  else if(d.t==='train'&&window.TRAINER) TRAINER.open();
   else if(d.t==='deep'&&cb){ LS.set('mm_cloud_ok',1); deep(d.q).then(function(a){ cb(a,d.q); }); } }
 /* разметка ответа для облачка: текст, кнопки (data-mm — индекс действия), источники, «как сверено» */
 function html(a){ if(!a) return ''; return (a.d||'')+((a.actions||[]).concat(a.alts||[]).length?'<div class="mm-act mm-do">'+(a.actions||[]).concat(a.alts||[]).map(function(x,i){ return x.href&&!x.do?'<a href="'+esc(x.href)+'"'+(x.pri?' class="pri"':'')+'>'+esc(x.label)+'</a>':'<button type="button" data-mm="'+i+'"'+(x.pri?' class="pri"':'')+'>'+esc(x.label)+'</button>'; }).join('')+'</div>':'')+

@@ -70,8 +70,9 @@ async function run() {
       { const r = await page.evaluate(() => { const b = document.querySelector('.lk-w [data-voice]'); if (!b) return { btn: false }; b.click();
           return { btn: true, on: VOICE.on(), say: VOICE.say('K₁″ на π₂ ⟂ AB') }; });
         /* копия (01.12): динамик в облачке убран по решению автора */
+        /* кнопки нет — как задумано; чтение обозначений словами проверяем напрямую (VOICE.say) */
         if (r.btn) B(N + ': 5а. в облачке лишняя кнопка голоса', '');
-        else { if (!r.on) B(N + ': 5а. 🔊 не включил чтение вслух', ''); if (!/K один два штриха на пи два перпендикулярно AB/.test(r.say)) B(N + ': 5а. обозначения читаются не словами', r.say); }
+        { const say = await page.evaluate(() => window.VOICE ? VOICE.say('K₁″ на π₂ ⟂ AB') : ''); if (!/K один два штриха на пи два перпендикулярно AB/.test(say)) B(N + ': 5а. обозначения читаются не словами', say); }
         await page.evaluate(() => { VOICE.set(false); }); }
       /* 6. 3D по команде */
       { const r = await page.evaluate(async () => { LUKA.close(); document.querySelector('.pl-paper .lk-b').click(); await new Promise(f => setTimeout(f, 250));

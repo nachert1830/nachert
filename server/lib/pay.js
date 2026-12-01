@@ -16,7 +16,7 @@ const PLANS=env=>({
   semester:{id:'semester',title:'Мармелад Pro · семестр',rub:+env.PRO_SEMESTER_RUB||990,days:150}});
 function fromEnv(env){ env=env||process.env;
   return {on:!!(env.YOOKASSA_SHOP_ID&&env.YOOKASSA_SECRET),shopId:env.YOOKASSA_SHOP_ID||'',secret:env.YOOKASSA_SECRET||'',plans:PLANS(env),
-    returnUrl:env.PRO_RETURN_URL||'https://nachert1830.ru/new/#/pro?paid=1',vat:+env.PRO_VAT_CODE||1}; }
+    returnUrl:env.PRO_RETURN_URL||'https://nachert1830.ru/new/#/pro/paid',vat:+env.PRO_VAT_CODE||1}; }
 const isPro=(u,t)=>!!(u&&u.pro&&u.pro.until>t);
 const okEmail=e=>/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-zа-я]{2,}$/i.test(e);
 
