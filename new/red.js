@@ -96,10 +96,7 @@ function loadStart(){ clearTimeout(tOn); clearTimeout(tOff); tOn=setTimeout(()=>
 function loadEnd(){ clearTimeout(tOn); clearTimeout(tOff); over.classList.remove('on'); }
 /* отрисовка страницы синхронная: после hashchange первый кадр — уже новая страница; штрих виден, только если кадр задержался */
 window.addEventListener('hashchange',()=>{ loadStart(); requestAnimationFrame(()=>requestAnimationFrame(loadEnd)); },true);
-/* разделы с чертежом в контейнере, который заполняется позже (3D, разбор ИГ) — пустой контейнер показывает штрих */
-const HOLD='.igb-pic:empty,.rk3-v3d:empty,.wbk-pic:empty,.tk-fig:empty';
-new MutationObserver(()=>{ document.querySelectorAll(HOLD).forEach(n=>{ if(!n.classList.contains('rl-load')) n.classList.add('rl-load'); }); document.querySelectorAll('.rl-load:not(:empty)').forEach(n=>{ if(n.closest('#rlOver')) return; n.classList.remove('rl-load'); }); })
-  .observe(document.documentElement,{childList:true,subtree:true});
+/* пустые контейнеры чертежа (3D, разбор ИГ) показывают тот же штрих — чистым CSS через :empty (red.css), без классов на контейнере */
 
 /* ═══ смена соседних разделов — без мигания ═══
    РК1/РК2/РК3, Начерт/Инжа, вкладки и шаги — та же «семья» адреса: страница меняется без анимации входа, прокрутка остаётся у верха раздела */
