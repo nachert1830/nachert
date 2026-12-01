@@ -96,10 +96,9 @@ async function run() {
         else { if (!near(r.a.pit, Math.PI / 2, 0.02)) B(N + ': 7. ИГ — «сверху» не повернул камеру', r.a.pit); if (!near(r.b.yaw, Math.PI / 2, 0.02)) B(N + ': 7. ИГ — «слева» не повернул камеру', r.b.yaw); } }
       /* 8. страница задания: Мармелад по запросу — темы кнопками, защита → повторение */
       await go('#/ng5', 1800);
-      if (!(await page.locator('.mmg-b').isVisible())) B(N + ': 8. на странице задания нет Мармелада', '');
-      else { await page.click('.mmg-b'); await wait(400);
-        const t = await page.evaluate(() => (document.querySelector('.mmg-w') || {}).innerText || ''); if (!/Порядок решения/.test(t) || !/защиту/.test(t)) B(N + ': 8. облачко без тем задания', t.slice(0, 120));
-        await page.evaluate(() => { const b = [...document.querySelectorAll('.mmg-w button')].find(x => /защиту/.test(x.textContent)); b && b.click(); }); await wait(300);
+      /* 30.11 (ночь): бот только внутри задач — на странице задания его нет; «Проведи защиту» открывается тем же листом (GUIDE.defense) */
+      if (await page.locator('.mmg-b').isVisible()) B(N + ': 8. бот вне задач не показывается', 'виден на #/ng5');
+      { await page.evaluate(() => window.GUIDE && GUIDE.defense && GUIDE.defense('ng5')); await wait(300);
         if (!(await page.locator('.mmg-sh').count())) B(N + ': 8. «Проведи защиту» не открылась', '');
         else { await page.evaluate(() => document.querySelector('.mmg-sh [data-a=show]').click()); await wait(150); await page.evaluate(() => document.querySelector('.mmg-sh [data-ok="0"]').click()); await wait(150);
           const n = await page.evaluate(() => STUDENT.cards().filter(c => /^def:ng5/.test(c.id)).length); if (!n) B(N + ': 8. ответ защиты не ушёл в повторение', ''); } }

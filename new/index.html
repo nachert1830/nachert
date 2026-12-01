@@ -5620,6 +5620,7 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 <link rel="stylesheet" href="method.css?v=4">
 <link rel="stylesheet" href="v2.css?v=3">
 <script>if(/^#\/dz(\/(ng|ig))?\/?$/.test(location.hash))document.documentElement.classList.add('nd-on');</script>
+<script>/* фиксация разбора (gem.js грузится позже): вызовы до загрузки ждут в очереди */window.gemPin=function(el,o){ if(window.GEM&&GEM.pin) GEM.pin(el,o); else (window.GEMQ=window.GEMQ||[]).push([el,o]); };</script>
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -5627,11 +5628,12 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
  <div class="hin">
   <a class="brand" href="#/" aria-label="Начерт — на главную">
    <svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1e6fd9"/><circle cx="12.5" cy="16" r="6.5" fill="#fff"/><circle cx="19.5" cy="16" r="6.5" fill="none" stroke="#e8392b" stroke-width="3"/></svg>
-   <span class="bw"><b>Начерт</b><i>по шагам</i></span><span class="wm2" aria-hidden="true">mathanov<i>.</i></span>
+   <span class="bw"><b>Начерт</b><i>по шагам</i></span>
   </a>
   <div class="subj" id="subjBar" role="tablist" aria-label="Предмет"></div>
   <nav class="nav nav-top" id="navTop" aria-label="Разделы"></nav>
   <div class="hright">
+   <button type="button" class="hme" data-author aria-label="mathanov. — автор сайта"><span class="hme-w">mathanov<i>.</i></span></button>
    <a class="hprog" id="hprog" href="#/" title="Общий прогресс"></a>
    <button class="icb" id="shareBtn" title="Поделиться этой страницей" aria-label="Поделиться этой страницей"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
    <button class="icb thm2" id="theme" title="Светлая / тёмная тема" aria-label="Переключить тему"><i class="thm2-k" aria-hidden="true"></i>
@@ -5646,10 +5648,6 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 
 <div class="stuck" id="stuck"><div class="wrap"><b>Не нашёл свой вопрос?</b><span>Напиши, что не получается, своими словами</span><button type="button" id="stuckBtn">Найти на сайте →</button></div></div>
 
-<footer id="foot"><div class="wrap">
- <div class="foot-mini"><button type="button" class="foot-logo" data-author aria-label="mathanov — владелец сайта"><img class="lg-b" src="../img/logo-mathanov-b.webp" width="640" height="108" alt="mathanov." loading="lazy"><img class="lg-w" src="../img/logo-mathanov-w.webp" width="640" height="108" alt="" loading="lazy"></button>
-  <nav class="foot-links" aria-label="О сайте"><a href="#/about/legal">Правовая информация</a></nav></div>
-</div></footer>
 
 <nav class="nav nav-bot" id="navBot" aria-label="Разделы"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -8173,7 +8171,7 @@ return {has,html,bind,SPEC,ans3};
 <script src="../dz/ig/8/variants.js"></script><script src="../dz/ig/8/method.js"></script><script src="../dz/ig/8/models.js"></script>
 <script>/* копия в /new/: пути картинок ДЗ из общих данных — от корня сайта */(function(){try{DZR.all().forEach(function(d){if(typeof d.img!=='function'||d.__img) return;var f=d.img;d.__img=1;d.img=function(n){var u=f(n);return u&&!/^(\.\.\/|\/|https?:|data:|blob:)/.test(u)?'../'+u:u;};});}catch(e){}})();</script>
 <script src="../kernel/sheet.js"></script>
-<script src="../kernel/rk3.js?v=3"></script>
+<script src="../kernel/rk3.js?v=4"></script>
 <script>
 
 
@@ -27988,7 +27986,7 @@ const LOCK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="
 function tabsHTML(cur){ const c=RKS.current(), ig=/^#\/ig/.test(location.hash);
   /* копия /new/: предмет — переключателем вверху раздела; у инжи один рубежный — РК3 (подготовка «за 8 навыков») */
   const sw=`<nav class="rk-sj" aria-label="Предмет"><a href="${window.RK3P&&RK3P.curHref?RK3P.curHref():H('ng','rk2')}" class="${ig?'':'on'}">Начерт</a><a href="#/ig/rk3" class="${ig?'on':''}">Инжа</a></nav>`;
-  if(ig) return sw;
+  if(ig) return sw+`<div class="rk-tabs" role="tablist" aria-label="Рубежный контроль"><span class="rkt off" aria-disabled="true"><b>РК1</b></span><span class="rkt off" aria-disabled="true"><b>РК2</b></span><a role="tab" class="rkt on" href="#/ig/rk3" aria-selected="true"><b>РК3</b></a></div>`;
   const tab=(n,href)=>{ const i=RKS.info(n), on=n===cur;
     const tag=i.past?'прошёл':c.n===n?(i.left<=7?'скоро':'следующий'):'';
     if(n===3){ const ig=/^#\/ig/.test(location.hash), p3=!ig&&window.RK3P?RK3P.progress().val:0; return `<a role="tab" class="rkt${on?' on':''}${c.n===3&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК3</b><small>${p3?p3+' %':tag||(ig?'8 навыков':'10 тем')}</small></a>`; }
@@ -28791,16 +28789,12 @@ function topicView(v,id,ex){ const T=TOP(id); if(!T){ redir(HR('ng','rk2')); ret
     if(k==='sol') return solHTML(id);
     return `${moreHTML(id)}
 `; };   /* копия: ссылки на разборы и «Остался вопрос?» — у Мармелада */
-  const draw=()=>{ const s=getS(), st=tState(s,id), k=stars(st), i=CUR.stg, key=STG[i][0], last=i===STG.length-1;
-    const nextBtn=!last?`<button type="button" class="btn pri lg rkp-fw" data-go="${i+1}"><small>Дальше</small>${STG[i+1][1]} →</button>`
-      :`<button type="button" class="btn pri lg rkp-fw" data-fin>${nxt?`<small>Тема понятна</small>Тема ${idx+2}: ${nxt.t.toLowerCase()} →`:'<small>Все темы пройдены</small>Пробный РК2 →'}</button>`;
-    v.innerHTML=pageHTML({crumbs:[['РК2',HR('ng','rk2')],['Тема '+(idx+1)]],next:null,noBottom:true,cls:'rkp-page',body:`
-     <div class="rkp-th"><span class="rkp-dot big${k>=3?' done':''}">${k>=3?'✓':idx+1}</span><div><h1>${T.t}</h1><p>${T.sub}${k>=3?' · '+STARS(k):''}</p></div></div>
-     <nav class="rkp-stp" id="rkpStp" role="tablist" aria-label="Шаги темы">${STG.map((x,j)=>{ const d=stgDone(st,x[0]);
-       return `<button type="button" role="tab" aria-selected="${j===i}" class="${j===i?'on':''}${d?' d':''}" data-go="${j}"><span>${d&&j!==i?'✓':j+1}</span><b>${x[1]}</b></button>`; }).join('')}</nav>
-     <section class="rkp-pane rkp-p-${key}" role="tabpanel" aria-label="${STG[i][1]}">${pane(key,st)}</section>
-     <div class="rkp-fwd">${i?`<button type="button" class="btn ghost" data-go="${i-1}">← ${STG[i-1][1]}</button>`:'<span></span>'}${nextBtn}</div>
-     <nav class="rkp-nav">${prv?`<a href="${HR('ng','rk2','p',prv.id)}">← ${prv.t}</a>`:`<a href="${HR('ng','rk2')}">← Все темы</a>`}${nxt?`<a href="${HR('ng','rk2','p',nxt.id)}">${nxt.t} →</a>`:`<a href="${HR('ng','rk2','x')}">Пробный РК2 →</a>`}</nav>`});
+  /* копия (30.11, ночь): тема РК — как эталон: заголовок и разбор по шагам; только «← Назад» и «Дальше →», на ответе — к следующей теме.
+     Самостоятельные задачи, «Другая задача» и ссылки между темами — убраны; чертёж можно закрепить на весь экран (gem.js, GEM.pin) */
+  const draw=()=>{ const s=getS(), st=tState(s,id), k=stars(st); CUR.stg=0;
+    v.innerHTML=pageHTML({crumbs:[['РК2',HR('ng','rk2')],['Тема '+(idx+1)]],next:null,noBottom:true,cls:'rkp-page rkp-one',body:`
+     <div class="rkp-th"><span class="rkp-dot big${k>=3?' done':''}">${k>=3?'✓':idx+1}</span><div><h1>${T.t}</h1></div></div>
+     <section class="rkp-pane rkp-p-sol">${pane('sol',st)}</section>`});
     bind(); };
   const mark=(f)=>{ const s=getS(), st=tState(s,id), k0=stars(st); if(st[f]) return; st[f]=1; setS(s); const k1=stars(st);
     if(k1>k0){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} toast('Тема пройдена · +10 %'); } };
@@ -28811,7 +28805,9 @@ function topicView(v,id,ex){ const T=TOP(id); if(!T){ redir(HR('ng','rk2')); ret
     const fin=v.querySelector('[data-fin]'); if(fin) fin.addEventListener('click',()=>{ mark('d'); location.hash=nxt?HR('ng','rk2','p',nxt.id):HR('ng','rk2','x'); });
     v.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{ CUR.tab=b.dataset.tab; draw(); }));
     if(STG[CUR.stg][0]==='sol'){ const el=v.querySelector('#rkpEpx'); if(el&&typeof RK9!=='undefined'&&RK9.byId(id)){ CUR.epk=CUR.epk||0; const L_=RK9.all(id), want=ex==='pi2'&&L_.length>1?1:null; if(want!=null&&CUR.ept==null){ CUR.ept=want; CUR.epk=0; }
-      const pl=EPX.player(el,L_,{k0:CUR.epk,onStep:k=>{ CUR.epk=k; },onTab:j=>{ CUR.ept=j; CUR.epk=0; }}); if(CUR.ept){ const k0=CUR.epk; pl.tab(CUR.ept); if(k0) pl.go(k0); } } else solPaint(v,id); }
+      const fin=()=>{ mark('sol'); mark('d'); location.hash=nxt?HR('ng','rk2','p',nxt.id):HR('ng','rk2','x'); };
+      const pl=EPX.player(el,L_,{lite:true,k0:CUR.epk,done:{t:nxt?'Следующая тема →':'Пробный РК2 →',go:fin},onStep:k=>{ CUR.epk=k; if(k>L_[0].steps.length) mark('sol'); },onTab:j=>{ CUR.ept=j; CUR.epk=0; }});
+      gemPin(el,{fig:'.epx-ep'}); } else solPaint(v,id); }
     v.querySelectorAll('[data-solm]').forEach(b=>b.addEventListener('click',()=>{ CUR.sol={mk:b.dataset.solm,i:0,d3:CUR.sol&&CUR.sol.d3}; keep(draw,'#rkpSol'); }));
     v.querySelectorAll('[data-sols]').forEach(b=>b.addEventListener('click',()=>{ CUR.sol.i+=+b.dataset.sols; keep(draw,'#rkpSol'); }));
     v.querySelectorAll('[data-sol3]').forEach(b=>b.addEventListener('click',()=>{ CUR.sol.d3=!CUR.sol.d3; keep(draw,'#rkpSol'); })); };
@@ -29608,9 +29604,7 @@ function hubView(v){ const P=progress(), I=RKS.info(3), c=RKS.count(I), s=getS()
     ${meterHTML(P,true)}
     <a class="btn pri lg rkp-go" href="${nextHref(P)}">${P.val===0?'Начать: '+TOPICS[0].t.toLowerCase():P.now?'Продолжить: '+P.now.T.t.toLowerCase():'Пробный РК3'} →</a>
    </section>
-   ${planHTML(P)}
-   <section aria-labelledby="rk3pathH"><h2 id="rk3pathH" class="sp-h2">10 тем — три шага</h2>
-   <ol class="rk3-gl-l">${GR.map(grp).join('')}</ol>${boss}</section>
+   <ol class="rkp-path" aria-label="Путь: 10 тем и финал">${P.per.map(node).join('')}${boss.replace(/^<ol class="rkp-path">|<\/ol>$/g,'')}</ol>
    <section class="rk3-prn" aria-labelledby="rk3prH"><h2 id="rk3prH" class="sp-h2">Распечатать для тренировки</h2>
     <p class="rkp-fine">PDF А4: на листе — условие и чертёж «дано» в масштабе 1:1, место под построения. Каждый раз — новые задачи. Ответ — на странице темы («Показать ответ»).</p>
     <div class="rk3-pb">
@@ -29625,15 +29619,14 @@ function hubView(v){ const P=progress(), I=RKS.info(3), c=RKS.count(I), s=getS()
   return 'РК3 за 10 шагов · Подготовка к РК'; }
 
 let CUR=null;
-function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, s=q.steps[k];
+function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, s=q.steps[k], last=k===N-1, nx=TOPICS[TOPICS.indexOf(TOP(id))+1];
+  /* копия (30.11, ночь): только чертёж, шаг, прогресс и «← Назад / Дальше →»; на последнем шаге — к следующей теме */
   return `<div class="rk3-sol" id="rk3Sol">
-   <div class="rkp-tq"><p><b>Задача.</b> ${q.cond}</p></div>
+   <div class="rkp-tq"><p>${q.cond}</p></div>
    <div class="sheet rkp-fig rk3-fig">${figHTML(q,'step',k)}</div>
-   <div class="rkp-solbar"><span class="rkp-soln">Шаг ${k+1} из ${N}</span><span class="rkp-sold">${q.steps.map((_,j)=>`<i class="${j<k?'d':j===k?'n':''}"></i>`).join('')}</span></div>
-   <div class="rkp-solt" aria-live="polite"><p>${s.t}</p></div>
-   <div class="rk3-sb"><button type="button" class="btn" data-sstep="-1"${k?'':' disabled'}>← Назад</button><button type="button" class="btn pri" data-sstep="1"${k<N-1?'':' disabled'}>Шаг ${Math.min(N,k+2)} →</button></div>
-   ${k===N-1?`<p class="rk3-ans"><b>Ответ.</b> ${q.answer}</p>`:''}
-   <p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача</button>${coordsHTML(q)}</p></div>`; }
+   <div class="rkp-solt" aria-live="polite"><p>${s.t}</p>${last?`<p class="rk3-ans"><b>Ответ.</b> ${q.answer}</p>`:''}</div>
+   <div class="gp-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${N}" aria-valuenow="${k+1}"><i style="width:${Math.round((k+1)/N*100)}%"></i><em>Шаг ${k+1} из ${N}</em></div>
+   <div class="rk3-sb"><button type="button" class="btn ghost" data-sstep="-1"${k?'':' disabled'}>← Назад</button>${last?`<button type="button" class="btn pri" data-sfin>${nx?'Следующая тема →':'Пробный РК3 →'}</button>`:`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`}</div></div>`; }
 function moreHTML(id){ if(!CUR.more) CUR.more={seed:newSeed()}; if(!CUR.more.qs) CUR.more.qs=setFor('topic',id,CUR.more.seed); const qs=CUR.more.qs;
   return `<div class="rkp-mh"><button type="button" class="rkp-print" data-rk3print="cur"><span aria-hidden="true">${PRINT_IC}</span>Распечатать задачи</button><button type="button" class="rkp-ansb" data-mnew>Другие задачи</button></div>
    <div class="rkp-more-l">${qs.map((q,i)=>`<article class="rkp-mt-c">
@@ -29657,17 +29650,11 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     if(k==='sol') return CUR.sq?solHTML(id):'<p>Не удалось составить задачу — нажми «Другая задача».</p>';
     return `${moreHTML(id)}
 `; };   /* копия: ссылки и «Остался вопрос?» — у Мармелада */
-  const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st), i=CUR.stg, key=STG[i][0], last=i===STG.length-1;
-    const nextBtn=!last?`<button type="button" class="btn pri lg rkp-fw" data-go="${i+1}"><small>Дальше</small>${STG[i+1][1]} →</button>`
-      :`<button type="button" class="btn pri lg rkp-fw" data-fin>${nxt?`<small>Тема понятна</small>Тема ${idx+2}: ${nxt.t.toLowerCase()} →`:'<small>Все темы пройдены</small>Пробный РК3 →'}</button>`;
-    v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Тема '+(idx+1)]],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
-     <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':idx+1}</span><div><h1>${T.t}</h1><p>${GR.find(g=>g.id===T.g).t.split(' — ')[0]} · ${T.sub}${ok?' · '+OK:''}</p></div></div>
-     <nav class="rkp-stp" id="rkpStp" role="tablist" aria-label="Шаги темы">${STG.map((x,j)=>{ const d=stgDone(st,x[0]);
-       return `<button type="button" role="tab" aria-selected="${j===i}" class="${j===i?'on':''}${d?' d':''}" data-go="${j}"><span>${d&&j!==i?'✓':j+1}</span><b>${x[1]}</b></button>`; }).join('')}</nav>
-     <section class="rkp-pane rkp-p-${key}" role="tabpanel" aria-label="${STG[i][1]}">${pane(key)}</section>
-     <div class="rkp-fwd">${i?`<button type="button" class="btn ghost" data-go="${i-1}">← ${STG[i-1][1]}</button>`:'<span></span>'}${nextBtn}</div>
-     <nav class="rkp-nav">${prv?`<a href="${HR('ng','rk3','p',prv.id)}">← ${prv.t}</a>`:`<a href="${HR('ng','rk3')}">← План РК3</a>`}${nxt?`<a href="${HR('ng','rk3','p',nxt.id)}">${nxt.t} →</a>`:`<a href="${HR('ng','rk3','x')}">Пробный РК3 →</a>`}</nav>`});
-    bind(); };
+  const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st); CUR.stg=0;
+    v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Тема '+(idx+1)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
+     <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':idx+1}</span><div><h1>${T.t}</h1></div></div>
+     <section class="rkp-pane rkp-p-sol">${pane('sol')}</section>`});
+    bind(); { const el=v.querySelector('#rk3Sol'); if(el) gemPin(el,{fig:'.rk3-fig'}); } };
   const mark=f=>{ const s=getS(), st=tState(s,id), k0=tDone(st); if(st[f]) return; st[f]=1; setS(s);
     if(!k0&&tDone(st)){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} try{ toast('Тема пройдена · +'+PER+' %'); }catch(_){} } };
   const go=j=>{ const from=STG[CUR.stg][0]; if(j>CUR.stg&&from==='how') mark('h'); CUR.stg=j; draw(); const n=$('rkpStp'); if(n&&n.getBoundingClientRect().top<0) n.scrollIntoView({block:'start'}); };
@@ -29676,7 +29663,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     const fin=v.querySelector('[data-fin]'); if(fin) fin.addEventListener('click',()=>{ mark('d'); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
     v.querySelectorAll('[data-chk]').forEach(b=>b.addEventListener('click',()=>{ CUR.ch=+b.dataset.chk; if(CUR.ch===T.chk.c) mark('h'); keep(draw,'#rk3Chk'); }));
     v.querySelectorAll('[data-sstep]').forEach(b=>b.addEventListener('click',()=>{ CUR.k=clamp(CUR.k+(+b.dataset.sstep),0,CUR.sq.steps.length-1); if(CUR.k===CUR.sq.steps.length-1) mark('sol'); keep(draw,'#rk3Sol'); }));
-    const sn=v.querySelector('[data-snew]'); if(sn) sn.addEventListener('click',()=>{ CUR.seed=newSeed(); CUR.sq=make(id,CUR.seed,false); CUR.k=0; keep(draw,'#rk3Sol'); });
+    const sf=v.querySelector('[data-sfin]'); if(sf) sf.addEventListener('click',()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
     const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg) fg.addEventListener('click',()=>{ if(CUR.k<CUR.sq.steps.length-1){ CUR.k++; if(CUR.k===CUR.sq.steps.length-1) mark('sol'); keep(draw,'#rk3Sol'); } });
     const mn=v.querySelector('[data-mnew]'); if(mn) mn.addEventListener('click',()=>{ CUR.more={seed:newSeed()}; draw(); });
     v.querySelectorAll('[data-mans]').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
@@ -30371,7 +30358,7 @@ function parseHash(h){
   if(/^#e3=/.test(h)) return {s:'epure'};
   const p=h.replace(/^#\/?/,'').split('/').filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
   if(/^(ng|ig)\d$/.test(p[0]||'')) return {s:'dz',tab:p[0],item:p[1]||null,sub:p[2]||null,extra:p[3]||null,short:true};   /* #/ng4/13 — ДЗ */
-  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach','offline'].includes(p[0])?p[0]:'home';
+  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach','offline','cab'].includes(p[0])?p[0]:'home';
   return {s,tab:p[1]||null,item:p[2]||null,sub:p[3]||null,extra:p[4]||null};
 }
 function nav(h){ if(location.hash!==h){ try{ location.hash=h; }catch(e){} } route(); }
@@ -30446,6 +30433,7 @@ function render(r){
       case 'live': title=r.tab==='show'?LIVESHOW.view(v,r.item):viewLive(v); break;
       case 'ask': title=viewLive(v,r.tab); break;
       case 'me': title=OWNER.view(v,r); break;
+      case 'cab': title=viewCab(v); break;
       case 'privacy': title=viewDoc(v,'privacy'); break;
       case 'consent': title=viewDoc(v,'consent'); break;
       case 'topic': title=window.TOPICUI?TOPICUI.view(v,r.tab):viewHome(v); break;
@@ -31498,22 +31486,25 @@ function homeNews(){
   if(window.DZR) ['ng','ig'].forEach(cr=>{ const x=DZR.list(cr).map(d=>({d,u:dzDue(d)})).filter(x=>x.u&&x.u.left>=0).sort((a,b)=>a.u.left-b.u.left)[0]; if(x) C.push({k:'dz',d:x.d,u:x.u,left:x.u.left}); });
   try{ const i=RKS.current(); if(i&&!i.past) C.push({k:'rk',i,left:Math.max(0,i.left)}); }catch(e){}
   C.sort((a,b)=>a.left-b.left);
+  /* копия (30.11, ночь): плашка — только предмет, «ДЗ 5» / «РК 3» и вращающаяся 3D-фигура; срок — в подписи для чтеца и красной точкой, если горит */
+  const SJ={ng:'Начерт',ig:'Инжа'};
   const card=c=>{
-    if(c.k==='dz'){ const d=c.d, hot=c.left<=3, art=window.DZART?DZART(d.id):'';
-      return `<a class="hn-c" data-k="${hot?'hot':d.course==='ng'?'navy':'royal'}" href="${HDZ(d.id)}" aria-label="${attr(dzCourse(d.course)+', ДЗ '+d.num+': '+d.title+', сдать '+days(c.left))}">
-        <span class="hn-pill"><i></i>сдать ${days(c.left)}</span><span class="hn-k">${dzCourse(d.course)}</span>${art}
-        <span class="hn-big"><span>ДЗ</span><b>${d.num}</b></span><span class="hn-t">${attr(d.title)}</span></a>`; }
-    const i=c.i, n=RKS.count(i);
-    return `<a class="hn-c" data-k="${RKS.heat(i)==='hot'?'hot':'sky'}" href="${H('ng','rk2')}" aria-label="${attr('Рубежный контроль '+i.n+': '+RKS.when(i))}">
-      <span class="hn-pill"><i></i>${n.word?attr(n.b):'через '+n.b+' '+RKS.dw(+n.b)}</span><span class="hn-k">Начерт · рубежный контроль</span>
-      <svg class="hn-rk" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="68" r="42"/><path d="M52 14h16M60 14v12M92 30l8-8"/><path d="M60 68V40M60 68l18 12"/></svg>
-      <span class="hn-big"><span>РК</span><b>${i.n}</b></span><span class="hn-t">${attr(RKS.when(i))}</span></a>`; };
+    if(c.k==='dz'){ const d=c.d, hot=c.left<=3;
+      return `<a class="hn-c gx" data-k="${d.course==='ng'?'navy':'royal'}" href="${HDZ(d.id)}" aria-label="${attr(dzCourse(d.course)+', ДЗ '+d.num+': '+d.title+', сдать '+days(c.left))}">
+        <span class="hn-k">${SJ[d.course]||dzCourse(d.course)}${hot?'<i class="hn-hot" aria-hidden="true"></i>':''}</span>
+        <canvas class="hn-spin" ${d.course==='ig'?'data-ig5art':'data-sxart'} aria-hidden="true"></canvas>
+        <span class="hn-big"><span>ДЗ</span><b>${d.num}</b></span></a>`; }
+    const i=c.i;
+    return `<a class="hn-c gx" data-k="sky" href="${i.n===1?H('ng','check'):H('ng','rk'+i.n)}" aria-label="${attr('Рубежный контроль '+i.n+': '+RKS.when(i))}">
+      <span class="hn-k">Начерт${RKS.heat(i)==='hot'?'<i class="hn-hot" aria-hidden="true"></i>':''}</span>
+      <canvas class="hn-spin" data-gemspin aria-hidden="true"></canvas>
+      <span class="hn-big"><span>РК</span><b>${i.n}</b></span></a>`; };
   let h=C.slice(0,2).map(card);
   try{ const pm=PROMO.cardHTML(); if(pm) h=[pm].concat(h).slice(0,2); }catch(e){}
   /* срочного нет — продолжить тетрадь */
   if(h.length<2){ const all=WB3.tasks.map(t=>t.n).filter(n=>typeof n==='number').sort((a,b)=>a-b), nx=all.find(n=>!taskState(n))||all[0];
-    h.push(`<a class="hn-c" data-k="royal" href="${H('ng','tasks',nx)}"><span class="hn-pill"><i></i>продолжить</span><span class="hn-k">Начерт · тетрадь</span>
-      <span class="hn-big"><span>№</span><b>${nx}</b></span><span class="hn-t">${attr(short(WB3.get(nx).q,70))}</span></a>`); }
+    h.push(`<a class="hn-c gx" data-k="royal" href="${H('ng','tasks',nx)}" aria-label="${attr('Тетрадь, задача '+nx)}"><span class="hn-k">Начерт</span>
+      <canvas class="hn-spin" data-gemspin aria-hidden="true"></canvas><span class="hn-big"><span>№</span><b>${nx}</b></span></a>`); }
   return HN_DEFS+h.join(''); }
 /* цифры «о сайте» — считаются один раз за вкладку */
 let HSTAT=null;
@@ -31531,6 +31522,42 @@ function homeFit(){ const pg=$('v8h'); if(!pg) return; if(innerWidth>=760){ pg.s
   const F=Math.max(0,visible-gap*3-(120+140+50+58+32+16)), nh=Math.round(Math.min(120+F*.6,cw*1.3)), ah=Math.max(300,visible-gap*3-nh);
   pg.style.setProperty('--hn-h',nh+'px'); pg.style.setProperty('--ag-h',ah+'px'); }
 window.addEventListener('resize',()=>{ try{ homeFit(); }catch(e){} });
+/* ═════════ Мини-кабинет копии (#/cab, 30.11, ночь): одна страница — что сдавать скоро, свои данные, вход для сохранения
+   прогресса на всех устройствах (../lk/store.js, тот же аккаунт, что у кабинета /lk/) и предложение занятий ═════════ */
+function viewCab(v){
+  const J=(k,d)=>{ try{ const x=JSON.parse(localStorage.getItem(k)||'null'); return x==null?d:x; }catch(e){ return d; } };
+  const P=J('lk_profile',{})||{}, vr=dzVar(), days=n=>n===0?'сегодня':n===1?'завтра':'через '+n+' '+plural(n,'день','дня','дней');
+  const L=window.LKS, S=L&&L.sync&&L.sync.state, user=S&&S.user, tok=(()=>{ try{ return !!localStorage.getItem('lk_tok'); }catch(e){ return false; } })();
+  /* ближайшие сдачи: по ДЗ каждого предмета и РК */
+  const rows=[]; try{ ['ng','ig'].forEach(cr=>DZR.list(cr).map(d=>({d,u:dzDue(d)})).filter(x=>x.u&&x.u.left>=0).sort((a,b)=>a.u.left-b.u.left).slice(0,2).forEach(x=>rows.push({k:'ДЗ',n:x.d.num,sj:cr==='ng'?'Начерт':'Инжа',t:x.d.title,left:x.u.left,h:HDZ(x.d.id,vr&&DZR.has(x.d.id,vr)?vr:undefined)}))); }catch(e){}
+  try{ const i=RKS.current(); if(i&&!i.past) rows.push({k:'РК',n:i.n,sj:'Начерт',t:RKS.when(i),left:Math.max(0,i.left),h:i.n===1?H('ng','check'):H('ng','rk'+i.n)}); }catch(e){}
+  rows.sort((a,b)=>a.left-b.left);
+  const nm=String(P.name||'').trim();
+  v.innerHTML=`<div class="wrap page cab">
+   <section class="cab-hd"><span class="cab-av" aria-hidden="true">${attr((nm||'Я').charAt(0).toUpperCase())}</span><div><small>Личный кабинет</small><b>${nm?attr(nm):'Студент'}</b>${P.group?`<span>${attr(P.group)}</span>`:''}</div></section>
+   <section class="cab-sec" aria-labelledby="cabDue"><h2 id="cabDue">Скоро сдавать</h2>
+    ${rows.length?`<div class="cab-due">${rows.slice(0,4).map(r=>`<a class="cab-r${r.left<=3?' hot':''}" href="${r.h}"><span class="cab-b">${r.k}<b>${r.n}</b></span><span class="cab-t"><b>${attr(r.sj)}</b><small>${attr(r.t)}</small></span><span class="cab-w">${days(r.left)}</span></a>`).join('')}</div>`:'<p class="cab-empty">Ближайших сдач нет — можно повторить тетрадь.</p>'}
+   </section>
+   <a class="cab-offer" href="#/ask"><span><small>Занятия с автором</small><b>Подготовка к РК и ДЗ вместе</b></span><i aria-hidden="true">→</i></a>
+   <section class="cab-sec" aria-labelledby="cabMe"><h2 id="cabMe">Мои данные</h2>
+    <form class="cab-f" id="cabF">
+     <label><span>Имя</span><input name="name" autocomplete="given-name" maxlength="40" value="${attr(nm)}" placeholder="Как к тебе обращаться"></label>
+     <label><span>Группа</span><input name="group" maxlength="20" value="${attr(P.group||'')}" placeholder="Например, ИУ1-11Б"></label>
+     <label><span>Вариант ДЗ</span><input name="variant" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="${vr||''}" placeholder="1–30"></label>
+     <button type="submit" class="btn pri">Сохранить</button><span class="cab-ok" id="cabOk" role="status"></span>
+    </form></section>
+   <section class="cab-sync">${user||tok?`<p><b>✓ Прогресс сохраняется в аккаунте</b><span>${user&&user.email?attr(user.email)+' · ':''}на всех устройствах, где ты вошёл</span></p><button type="button" class="btn ghost" id="cabOut">Выйти</button>`
+     :`<p><b>Сохрани прогресс</b><span>Пока он хранится только в этом браузере. Войди — и решённое, подготовка и вариант будут на всех устройствах.</span></p><a class="btn pri" id="cabIn" href="../lk/#/login">Войти</a>`}</section>
+   <p class="cab-legal"><a href="#/about/legal">Правовая информация</a></p>
+  </div>`;
+  const f=$('cabF'); f.addEventListener('submit',e=>{ e.preventDefault(); const fd=new FormData(f), n=+fd.get('variant')||0, Q=Object.assign({},J('lk_profile',{})||{},{name:String(fd.get('name')||'').trim(),group:String(fd.get('group')||'').trim().toUpperCase()});
+    if(n>=1&&n<=30){ Q.variant=n; dzSetVar(n); } else if(!fd.get('variant')) dzSetVar(0);
+    if(L&&L.saveProfile) L.saveProfile(Q); else try{ localStorage.setItem('lk_profile',JSON.stringify(Q)); }catch(_){}
+    try{ L&&L.sync&&L.sync.profile&&L.sync.profile({name:Q.name,group:Q.group,variant:Q.variant}); }catch(_){}
+    $('cabOk').textContent='Сохранено ✓'; try{ FX.buzz('success'); }catch(_){} setTimeout(()=>{ if(location.hash==='#/cab') viewCab(v); },700); });
+  const li=$('cabIn'); if(li) li.addEventListener('click',()=>{ try{ localStorage.setItem('lk_ret','/new/#/cab'); }catch(_){} });
+  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
+  NEXT=null; return 'Личный кабинет'; }
 function viewHome(v){
   const st=homeStats(), num=n=>n.toLocaleString('ru-RU');
   const chips=['задача 47','ДЗ 5 вариант 12','что такое горизонталь','как построить разрез'];
@@ -31545,8 +31572,8 @@ function viewHome(v){
     <div class="ag-chips">${chips.map(q=>`<button type="button" data-hq="${attr(q)}">${q}</button>`).join('')}</div>
    </section>
    <section class="me2" aria-label="Автор сайта">
-    <button type="button" class="me2-n" data-author aria-haspopup="dialog"><span>Андрей Матханов</span><u aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></u></button>
-    <div class="me2-b"><span class="hab-v me2-v" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>${ODO.html()}</span>
+    <button type="button" class="me2-n" data-author aria-haspopup="dialog"><span class="me2-av" aria-hidden="true">АМ</span><span class="me2-t"><small>автор сайта</small><b>Андрей Матханов</b></span><u aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></u></button>
+    <div class="me2-b">
      <button type="button" class="me2-sh" data-sharesite><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Поделиться</button></div>
    </section>
    <section class="hd2" aria-label="Разделы">
@@ -31572,8 +31599,7 @@ function viewHome(v){
       res.querySelectorAll('.sr-g:not(.sr-q)').forEach(g=>{ if(!g.querySelector('a.sr-it')) g.remove(); }); };
     api.input.addEventListener('input',quick);
     /* ввод: строка поиска поднимается под шапку, подсказки видны над клавиатурой */
-    const lift=()=>setTimeout(()=>{ try{ const hd=document.getElementById('hdr'), y=api.input.getBoundingClientRect().top+scrollY-(hd?hd.getBoundingClientRect().height:0)-14; window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }catch(e){} },280);
-    api.input.addEventListener('focus',lift);
+    /* копия (30.11, ночь): строку при вводе опускает к клавиатуре gem.js (GEM.toKb) — здесь ничего не двигаем */
     /* голосовой ввод в строке (new/voice.js): распознанное — в строку, подсказки сразу */
     const addMic=()=>{ try{ if(window.VOICE&&api.input.isConnected) VOICE.mic(api.input.closest('form'),{submit:false}); }catch(e){} };
     if(window.VOICE) addMic(); else window.addEventListener('load',addMic,{once:true});
@@ -32256,34 +32282,22 @@ function rkTypesHTML(){
         <a href="${H('ng','check','tickets',x.ex)}">🎯 Пример из билета</a>
         ${ts.length?`<span class="rkt-ts">📘 В тетради: ${ts.map(n=>`<a href="${H('ng','tasks',n)}">№${n}</a>`).join(' ')}</span>`:''}</div></div>`; }).join('')}</div></section>`; }
 function rkHub(v){
-  const T=(typeof TK3!=='undefined'?TK3:[]).filter(x=>!x.rk), nt=T.reduce((a,x)=>a+x.tasks.length,0);
-  const nth=(typeof ALL_THEORY!=='undefined'?ALL_THEORY.filter(t=>t.id<=22).length:22);
+  /* копия (30.11, ночь): РК1 — как эталон РК2: блок прогресса и одна кнопка, ниже 6 шагов строками и финал */
+  const N=RK_TYPES.length, done=RK_TYPES.filter(x=>taskState(x.ex)>0).length, first=RK_TYPES.findIndex(y=>!taskState(y.ex)), pct=Math.round(done/N*100);
   const ex=ST.get('exams',[]), last=ex[ex.length-1];
-  const gen=(window.GEN&&GEN.list?GEN.list():[]).map(Number), seed=()=>1+Math.floor(Math.random()*899999);
-  const done=RK_TYPES.filter(x=>taskState(x.ex)>0).length;
-  const first=RK_TYPES.findIndex(y=>!taskState(y.ex));
-  const cards=RK_TYPES.map((x,i)=>{ const l=COURSE.find(c=>c.id===x.lesson), ts=x.tasks.filter(n=>WB3.get(n)), vn=x.tasks.find(n=>gen.includes(n)), st=taskState(x.ex);
-    return `<div class="rk9-c${st?' ok':''}${i===first?' hl':''}"><div class="rk9-h"><span class="rk9-n">${st?'✓':i+1}</span><b>${x.t}</b>${i===first?'<i class="rk9-start">начни здесь</i>':''}</div>
-      <div class="rk9-b"><a class="btn ${st?'':i===first?'red':'pri'} rk9-go" href="${H('ng','check','tickets',x.ex)}">${st?'Решить ещё раз':'Решить пример из билета'} →</a>${vn?`<a class="btn rk9-v" href="${H('ng','check','gym','var',vn+'-'+seed())}">Новые числа</a>`:''}</div>
-      <div class="rk9-l">${l?`<a href="${H('ng','path',l.id)}">Теория: ${l.title}</a>`:''}${ts.length?`<span>Похожие в тетради: ${ts.map(n=>`<a href="${H('ng','tasks',n)}">№${n}</a>`).join(' ')}</span>`:''}</div></div>`; }).join('');
-  v.innerHTML=pageHTML({crumbs:[['Подготовка к РК']],next:null,noBottom:true,body:`
+  const node=(x,i)=>{ const st=taskState(x.ex), now=i===first;
+    return `<li class="rkp-n${st?' s3':''}${now?' now':''}"><a href="${H('ng','check','tickets',x.ex)}"><span class="rkp-dot">${st?'✓':i+1}</span><span class="rkp-tt"><b>${x.t}</b></span><span class="rkp-r">${now?'<em>ты здесь</em>':''}</span></a></li>`; };
+  const go=first<0?H('ng','check','train'):H('ng','check','tickets',RK_TYPES[first].ex);
+  const lbl=first<0?'Пробный РК1':(done?'Продолжить: ':'Начать: ')+RK_TYPES[first].t.replace(/\s*\(.*\)$/,'').toLowerCase();
+  v.innerHTML=pageHTML({crumbs:[['Подготовка к РК']],next:null,noBottom:true,cls:'rkp-page',body:`
    ${window.RK2?RK2.tabsHTML(1):''}
-   <div class="intro"><h1>Подготовка к РК</h1></div>
-   ${window.PREP?PREP.card('rk1'):''}
-   <a class="r2-in" href="${H('ng','rk2')}"><span class="r2-nk">РК2 · способы преобразования</span><b>Замена плоскостей и вращение: билет с разбором, 26 вопросов, тренировки</b><span>${window.RK2?RK2.line():''}</span><i aria-hidden="true">→</i></a>
-   <div class="v8-when"><b>Когда РК?</b><button type="button" class="on" data-scroll="#rk9T">Через неделю и больше</button><button type="button" data-scroll="#rkzH">Через 1–3 дня</button></div>
-   <section class="rk9" aria-labelledby="rk9T"><div class="rk9-top"><h2 id="rk9T">Что будет на РК: ${RK_TYPES.length} типов задач</h2><span class="rk9-pc"><b>${done}</b> из ${RK_TYPES.length} решено</span></div>
-    <div class="rk9-bar"><i style="width:${Math.round(done/RK_TYPES.length*100)}%"></i></div>
-    <div class="rk9-l">${cards}</div></section>
-   <section class="rk9-all" aria-labelledby="rk9A"><h2 id="rk9A">Проверь себя как на РК</h2>
-    <a class="rk9-big" href="${H('ng','check','tickets')}"><b>Все билеты целиком</b><span>${nt} ${plural(nt,'задание','задания','заданий')} из билетов: реши на бумаге, потом сверься с разбором по шагам</span><i>Открыть билеты →</i></a>
-    <a class="rk9-big alt" href="${H('ng','check','train')}"><b>Пробный РК на время</b><span>Задачи из разных разделов и таймер — как на настоящем РК${last?' · прошлый результат: '+last.pct+'%':''}</span><i>Начать пробный РК →</i></a>
-    <a class="rk9-big th" href="${H('ng','cheat','th')}"><b>Теория РК1: ${nth} ${plural(nth,'вопрос','вопроса','вопросов')}</b><span>Короткий ответ на каждый вопрос и подробное объяснение</span><i>Читать ответы →</i></a>
-    <a class="rk9-big th" href="${H('ng','learn')}"><b>Тренировка дня</b><span>${(window.LEARN&&LEARN.todayLine())?'Сегодня: '+LEARN.todayLine()+'. ':''}Разобранные задачи возвращаются «реши по памяти» через 1, 3, 7, 16 дней; типы задач — вперемешку</span><i>Тренироваться →</i></a>
+   <section class="rkp-hero">
+    <h1>РК1 за ${N} шагов</h1>
+    <div class="rkp-meter big" role="img" aria-label="Пройдено ${pct} % подготовки к РК1"><div class="rkp-mt"><b>${pct}<small>%</small></b></div><div class="rkp-bar"><i style="width:${pct}%"></i></div></div>
+    <a class="btn pri lg rkp-go" href="${go}">${lbl} →</a>
    </section>
-   ${rkZeroHTML()}
-   <div class="rk-help"><b>Не получается задача?</b><span>Найди её в <a href="${H('ng','tasks')}">решённой тетради</a> или спроси в поиске своими словами.</span></div>`});
-  return 'Подготовка к РК';
+   <ol class="rkp-path" aria-label="Путь: ${N} шагов и финал">${RK_TYPES.map(node).join('')}<li class="rkp-n boss${first<0?' now':''}"><a href="${H('ng','check','train')}"><span class="rkp-dot">⚑</span><span class="rkp-tt"><b>Финал: пробный РК1</b></span><span class="rkp-r">${last?`<em class="sc">${last.pct} %</em>`:''}</span></a></li></ol>`});
+  return 'РК1 за '+N+' шагов · Подготовка к РК';
 }
 function ngCheck(v,mode){
   if(!mode) return rkHub(v);
@@ -36703,7 +36717,20 @@ const EPX=(function(){
   function player(el,tasks,o){ o=o||{}; let T=null, ti=0, k=o.k0||0, ro=null;
     const get=()=>T||(T=typeof tasks==='function'?tasks():tasks);
     el.classList.add('epx'); el.tabIndex=-1;
+    /* копия (30.11, ночь): o.lite — РК «как эталон»: без вкладок, алгоритма и списка «на чертеже»; только условие, шаг и ответ.
+       o.done={t,go} — на ответе кнопка «дальше» ведёт к следующей теме */
+    const lite=(t,k,n)=>k===0?`<div class="lx-pn lx-lite"><div class="lx-cond"><span>Условие</span>${mk(t.cond)}</div></div>`
+      :k>n?`<div class="lx-pn lx-lite"><div class="lx-ans"><span>Ответ</span><b>${mk(t.ans)}</b></div></div>`
+      :`<div class="lx-pn lx-lite"><div class="lx-now"><h3>${mk(t.steps[k-1].t)}</h3><p>${mk(t.steps[k-1].s)}</p></div></div>`;
     function paint(){ const L=get(), t=L[ti], n=t.steps.length;
+      if(o.lite){ const nx=k>n?(o.done?o.done.t:'Готово ✓'):k===0?'Смотреть разбор →':k===n?'Ответ →':'Дальше →';
+        el.innerHTML=`<div class="epx-g"><div class="epx-ep" data-epx-ep></div><div class="epx-side">${lite(t,k,n)}</div></div>
+         <div class="gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n+1}" aria-valuenow="${k}"><i style="width:${Math.round(k/(n+1)*100)}%"></i><em>${k===0?'Условие':k>n?'Ответ':'Шаг '+k+' из '+n}</em></div>
+         <div class="epx-nav"><button type="button" class="btn ghost" data-epx-go="-1"${k===0?' disabled':''} aria-label="Предыдущий шаг">← Назад</button>
+          <button type="button" class="btn pri epx-next" ${k>n?(o.done?'data-epx-done':'disabled'):'data-epx-go="1"'}>${nx}</button></div>`;
+        const box=el.querySelector('[data-epx-ep]'); render(box,t,Math.min(k,n),k>n);
+        if(ro) ro.disconnect(); if(window.ResizeObserver){ ro=new ResizeObserver(()=>{ if(box.isConnected) render(box,t,Math.min(k,n),k>n); }); ro.observe(box); }
+        return; }
       el.innerHTML=`${L.length>1?`<div class="epx-tabs" role="tablist">${L.map((x,j)=>`<button type="button" role="tab" aria-selected="${j===ti}" class="${j===ti?'on':''}" data-epx-t="${j}"><b>${escH(x.n!=null?x.n:j+1)}</b>${escH(x.sh||x.t)}</button>`).join('')}</div>`:''}
 <div class="epx-nav"><button type="button" class="btn ghost" data-epx-go="-1"${k===0?' disabled':''} aria-label="Предыдущий шаг">←<span class="epx-bk"> Назад</span></button>
          <div class="epx-mid"><span class="epx-n">${k===0?'Условие':k>n?'Ответ':'Шаг '+k+' из '+n}</span>
@@ -36715,7 +36742,7 @@ const EPX=(function(){
       if(ro) ro.disconnect(); if(window.ResizeObserver){ ro=new ResizeObserver(()=>{ if(box.isConnected) render(box,t,Math.min(k,n),k>n); }); ro.observe(box); }
       const now=el.querySelector('.lx-v li.now'); if(now&&o.scroll!==false) try{ const s=now.closest('.epx-side'); if(s&&s.scrollHeight>s.clientHeight) s.scrollTop=now.offsetTop-s.offsetTop-40; }catch(e){} }
     function go(d){ const n=get()[ti].steps.length; k=Math.max(0,Math.min(n+1,k+d)); paint(); if(o.onStep) o.onStep(k); }
-    el.addEventListener('click',e=>{ const kd=e.target.closest('[data-epx-k]'); if(kd){ k=+kd.dataset.epxK; paint(); if(o.onStep) o.onStep(k); return; }
+    el.addEventListener('click',e=>{ if(e.target.closest('[data-epx-done]')&&o.done){ o.done.go(); return; } const kd=e.target.closest('[data-epx-k]'); if(kd){ k=+kd.dataset.epxK; paint(); if(o.onStep) o.onStep(k); return; }
       if(e.target.closest('[data-epx-ep]')){ if(k<=get()[ti].steps.length) go(1); return; }
       const b=e.target.closest('[data-epx-go],[data-epx-t]'); if(!b) return;
       if(b.dataset.epxT!=null){ ti=+b.dataset.epxT; k=0; paint(); if(o.onTab) o.onTab(ti); return; }
@@ -38061,18 +38088,22 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/site.js?v=4" defer></script>
 <!-- «Спроси автора»: вопросы и ответы на сайте (../lk/ask.js), адрес сервера — lk/config.js -->
 <script src="../lk/config.js?v=2" defer></script>
+<!-- прогресс в аккаунте: тот же модуль, что у кабинета; мини-кабинет копии — #/cab (gem.js включает синхронизацию после входа) -->
+<script src="../lk/store.js?v=5" defer></script>
 <script src="../lk/ask.js?v=4" defer></script>
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=4">
 <script src="voice.js?v=3" defer></script>
-<script src="luka.js?v=12" defer></script>
+<script src="luka.js?v=13" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
-<script src="guide.js?v=7" defer></script>
-<script src="panel.js?v=1" defer></script>
-<script src="prepcards.js?v=3" defer></script>
+<script src="guide.js?v=8" defer></script>
+<script src="panel.js?v=3" defer></script>
+<script src="prepcards.js?v=4" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
+<link rel="stylesheet" href="gem.css?v=3">
+<script src="gem.js?v=2" defer></script>
 <script src="shell.js?v=4" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=9" defer></script>

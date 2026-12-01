@@ -24,18 +24,21 @@ function close(now){ if(!W) return; const w=W; W=null; document.body.classList.r
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&W) close(); });
 window.addEventListener('hashchange',()=>{ if(W) close(true); });
 
-/* ── стопка тем ── */
-function stack(k,sel){ const D=skills(k), box=W.querySelector('.pc-box'), done=D.list.filter(x=>x.ok).length;
-  box.className='pc-box';
-  box.innerHTML=`<div class="pc-hd"><div><small>Подготовка</small><b>${esc(D.p.label)}${D.p.title?' · '+esc(D.p.title):''}</b></div><button type="button" class="pc-x" data-x aria-label="Закрыть">×</button></div>
-    ${bar(done,D.list.length)}
-    <div class="pc-wallet${sel!=null?' sel':''}">${D.list.map((x,j)=>`<button type="button" class="pc-card${x.ok?' ok':''}${sel===j?' up':''}" data-j="${j}" style="--c:${COL[j%COL.length]};--j:${j}">
-      <span class="pc-top"><i>${x.ok?'✓':j+1}</i><b>${esc(x.s.t)}</b></span>
-      <span class="pc-body"><small>Тема ${j+1} из ${D.list.length}${x.ok?' · пройдена':''}</small><em class="pc-go">Изучить</em></span></button>`).join('')}</div>
-    <p class="pc-tip">${sel==null?'Выбери тему':'Нажми «Изучить» — разберём пример'}</p>`;
+/* ── список навыков — как эталон РК2 (30.11, ночь): блок прогресса с одной кнопкой, ниже навыки строками и большая задача в конце ── */
+function stack(k,sel){ const D=skills(k), box=W.querySelector('.pc-box'), N=D.list.length, done=D.list.filter(x=>x.ok).length, first=D.list.findIndex(x=>!x.ok);
+  const d=window.DZR&&DZR.get(k), v=(()=>{ try{ return typeof dzMyN==='function'?dzMyN(d):(typeof dzVar==='function'?dzVar():0); }catch(e){ return 0; } })();
+  const big=typeof HDZ==='function'?(v&&window.DZR&&DZR.has&&DZR.has(k,v)?HDZ(k,v):HDZ(k)):'#/dz', pc=N?Math.round(done/N*100):0;
+  box.className='pc-box pc-list';
+  box.innerHTML=`<div class="pc-hd"><div><small>${esc(D.p.label)}${D.p.title?' · '+esc(D.p.title):''}</small><b>Подготовка</b></div><button type="button" class="pc-x" data-x aria-label="Закрыть">×</button></div>
+    <div class="pc-scroll">
+    <section class="rkp-hero pc-hero"><h1>${N} ${N%10===1&&N%100!==11?'навык':N%10>=2&&N%10<=4&&(N%100<12||N%100>14)?'навыка':'навыков'} до большой задачи</h1>
+      <div class="rkp-meter big"><div class="rkp-mt"><b>${pc}<small>%</small></b></div><div class="rkp-bar"><i style="width:${pc}%"></i></div></div>
+      ${first>=0?`<button type="button" class="btn pri lg rkp-go" data-j="${first}">${done?'Продолжить':'Начать'}: ${esc(D.list[first].s.t.toLowerCase())} →</button>`:`<a class="btn pri lg rkp-go" href="${big}">Большая задача${v?' · вариант '+v:''} →</a>`}</section>
+    <ol class="rkp-path">${D.list.map((x,j)=>`<li class="rkp-n${x.ok?' s3':''}${j===first?' now':''}"><a href="#" data-j="${j}"><span class="rkp-dot">${x.ok?'✓':j+1}</span><span class="rkp-tt"><b>${esc(x.s.t)}</b></span><span class="rkp-r">${j===first?'<em>ты здесь</em>':''}</span></a></li>`).join('')}
+      <li class="rkp-n boss${first<0?' now':''}"><a href="${big}" data-big><span class="rkp-dot">⚑</span><span class="rkp-tt"><b>Большая задача${v?' · вариант '+v:''}</b></span></a></li></ol></div>`;
   box.querySelector('.pc-x').onclick=()=>close();
-  box.querySelectorAll('.pc-card').forEach(c=>c.onclick=e=>{ const j=+c.dataset.j; if(e.target.closest('.pc-go')&&sel===j){ learn(k,j); return; }
-    if(sel===j){ learn(k,j); return; } buzz('tick'); stack(k,j); }); }
+  box.querySelectorAll('[data-j]').forEach(c=>c.onclick=e=>{ e.preventDefault(); buzz('tick'); learn(k,+c.dataset.j); });
+  box.querySelectorAll('[data-big],a.rkp-go').forEach(a=>a.addEventListener('click',()=>close(true))); }
 
 /* ── разбор примера на карточке ── */
 function learn(k,j){ const D=skills(k), x=D.list[j], sk=x.s, box=W.querySelector('.pc-box');
@@ -43,10 +46,10 @@ function learn(k,j){ const D=skills(k), x=D.list[j], sk=x.s, box=W.querySelector
   box.innerHTML=`<div class="pc-hd"><button type="button" class="pc-bk" aria-label="К темам">←</button><div><small>Тема ${j+1} из ${D.list.length}</small><b>${esc(sk.t)}</b></div><button type="button" class="pc-x" aria-label="Закрыть">×</button></div>
     <div class="pc-flip"><div class="pc-sheet" style="--c:${COL[j%COL.length]}"><div class="pc-stage pp"></div><p class="pc-cap"></p></div></div>
     <div class="pc-ctl"><button type="button" class="pc-b ghost" data-prev aria-label="Назад">←</button><div class="pc-steps"></div><button type="button" class="pc-b pri" data-next>Дальше →</button></div>`;
-  box.querySelector('.pc-x').onclick=()=>close(); box.querySelector('.pc-bk').onclick=()=>{ buzz('light'); stack(k,j); };
+  box.querySelector('.pc-x').onclick=()=>close(); box.querySelector('.pc-bk').onclick=()=>{ buzz('light'); stack(k); };
   const stage=box.querySelector('.pc-stage'), cap=box.querySelector('.pc-cap'), stp=box.querySelector('.pc-steps'), nx=box.querySelector('[data-next]'), pv=box.querySelector('[data-prev]');
   const finish=()=>{ try{ if(P().K&&!P().K.stDone(k,j)) P().K.setDone(k,j,{t:Date.now(),ok:1,stars:1,how:'cards'}); }catch(e){} buzz('success');
-    const nxt=D.list.findIndex((y,q)=>q>j&&!(P().K&&P().K.stDone(k,q))); stack(k,nxt>=0?nxt:null); };
+    const nxt=D.list.findIndex((y,q)=>q>j&&!(P().K&&P().K.stDone(k,q))); if(nxt>=0) learn(k,nxt); else stack(k); };
   /* начерт: тема подготовки с шагами */
   try{ P().K&&P().K.css&&P().K.css(); }catch(e){}   /* стили чертежей подготовки */
   const T=sk.topic&&P().TOPICS?P().TOPICS[sk.topic]:null;
@@ -73,7 +76,7 @@ function learn(k,j){ const D=skills(k), x=D.list[j], sk=x.s, box=W.querySelector
   /* навык без разбора (защита точек, ГОСТ) — сразу в раздел */
   stage.innerHTML=`<div class="pc-empty"><b>${esc(sk.t)}</b><p>Этот навык тренируется в своём разделе.</p><a class="pc-b pri" href="${esc(sk.see||sk.href||'#/')}">Открыть</a></div>`;
   box.querySelector('.pc-ctl').innerHTML=`<button type="button" class="pc-b ghost" data-back>← К темам</button><button type="button" class="pc-b pri" data-ok>Тема понятна ✓</button>`;
-  box.querySelector('[data-back]').onclick=()=>stack(k,j); box.querySelector('[data-ok]').onclick=finish; }
+  box.querySelector('[data-back]').onclick=()=>stack(k); box.querySelector('[data-ok]').onclick=finish; }
 
 /* «Пройти подготовку» в колоде ДЗ и на странице задания — открывает картхолдер */
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-prepk]'); if(!a) return; e.preventDefault(); e.stopPropagation(); open(a.dataset.prepk); },true);

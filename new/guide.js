@@ -21,7 +21,9 @@ const track=(ev,o)=>{ try{ window.TRACK&&TRACK('guide',Object.assign({ev},o||{})
 const SURF=/^(ng4|ng5|ig5|ig6)$/;   /* ДЗ, где нужно видеть тела и поверхности */
 
 /* ── где мы: методичка ДЗ (#/ng4, #/ng4/m/…, #/ng4/how), подготовка, РК, колода, тренировка ── */
-function place(){ const h=location.hash||'#/', m=/^#\/((?:ng|ig)\d)(?:\/(m|how|faq)(?:\/([a-z]+))?)?\/?$/.exec(h);
+/* копия (30.11, ночь): бот только внутри задач — на темах и навыках РК; вне задач (методичка, подготовка, колода, разделы) его нет */
+function place(){ const p=place0(); return p&&p.kind==='rkx'&&/^(p|s)$/.test(p.sec)?p:null; }
+function place0(){ const h=location.hash||'#/', m=/^#\/((?:ng|ig)\d)(?:\/(m|how|faq)(?:\/([a-z]+))?)?\/?$/.exec(h);
   if(m){ const d=window.DZR&&DZR.get(m[1]); if(d&&d.method) return {kind:'mk',d,ch:m[3]||(m[2]==='how'?'algo':m[2]==='faq'?'err':null)}; }
   if(/^#\/prep(\/|$)/.test(h)){ const k=(/^#\/prep\/((?:ng|ig)\d)/.exec(h)||[])[1], d=k&&window.DZR&&DZR.get(k); return {kind:'prep',d:d||null}; }
   if(/^#\/rk(\/|$)/.test(h)) return {kind:'rk'};

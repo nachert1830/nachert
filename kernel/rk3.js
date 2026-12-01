@@ -290,31 +290,22 @@ function skill(v,id){ const S=SKI(id); if(!S){ redir(HR('ig','rk3')); return '';
   const TB=skill.TB||(skill.TB={}), FI=skill.FI||(skill.FI={}); if(FI[id]==null) FI[id]=0;
   const short=h=>{ const t=String(h||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(); const m=t.match(/^.*?[.;](?=\s|$)/); return (m?m[0]:t).replace(/;$/,'.'); };
   const NS=Math.max(S.steps.length,S.figs.length,1);
-  const draw=()=>{ const s=getS(), ok=!!s.s[id], A=ANS[id], all=A.filter((r,qi)=>r===S.quiz[qi].a).length, done=A.filter(r=>r!=null).length;
-    v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
-     <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':i+1}</span><div><h1>${S.t}</h1><p>${S.sub} · ${S.min} мин${ok?' · <span class="rkp-ok">✓ освоен</span>':''}</p></div></div>
-     <nav class="rkp-stp" role="tablist" aria-label="Режим">${[['steps','Разбор по шагам'],['3d','3D-модель']].map(([k,t],j)=>`<button type="button" role="tab" data-tb="${k}" class="${(TB[id]||'steps')===k?'on':''}" aria-selected="${(TB[id]||'steps')===k}"><span>${j+1}</span><b>${t}</b></button>`).join('')}</nav>
-     <section class="rkp-pane rk3-stp"${(TB[id]||'steps')==='steps'?'':' hidden'}>
-      ${S.figs.length?`<div class="rk3-figs one">${S.figs.map((f,j)=>`<div class="rk3-one${j===Math.min(FI[id],S.figs.length-1)?' on':''}">${fig(f[0],f[1],'')}</div>`).join('')}</div>`:''}
+  /* копия /new/ (30.11, ночь): как эталон РК2 — только чертёж шага, подпись, прогресс и «← Назад / Дальше →»;
+     последний шаг засчитывает навык и ведёт к следующему. 3D-модель и вопросы «Проверь себя» — убраны; чертёж закрепляется (gemPin) */
+  const draw=()=>{ const s=getS(), ok=!!s.s[id], k=FI[id], last=k>=NS-1;
+    v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
+     <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':i+1}</span><div><h1>${S.t}</h1></div></div>
+     <section class="rkp-pane rk3-stp rk3-sol" id="rk3Sk">
+      ${S.figs.length?`<div class="rk3-figs one">${S.figs.map((f,j)=>`<div class="rk3-one${j===Math.min(k,S.figs.length-1)?' on':''}">${fig(f[0],f[1],'')}</div>`).join('')}</div>`:''}
       ${id==='gost'?gostHTML():''}
-      <div class="rkp-solbar">Шаг ${FI[id]+1} из ${NS}</div>
-      <div class="rkp-solt">${esc0(short(S.steps[Math.min(FI[id],S.steps.length-1)]||(S.figs[FI[id]]||[])[2]||''))}</div>
-      <div class="rk3-sb"><button type="button" class="btn ghost" data-fi="-1"${FI[id]?'':' disabled'}>← Назад</button><button type="button" class="btn pri" data-fi="1"${FI[id]<NS-1?'':' disabled'}>Шаг ${Math.min(FI[id]+2,NS)} →</button></div>
-     </section>
-     <section class="rkp-pane rk3-3dp"${(TB[id]||'steps')==='3d'?'':' hidden'}><div class="rk3-3d" id="rk3D"></div><div class="seg rk3-sw">${FAM.map((f,j)=>`<button type="button" data-3d="${f.id}" class="${(S.d3||((S.figs[0]||[])[0]||'cyl').split('_')[0])===f.id?'on':''}">${f.t}</button>`).join('')}</div></section>
-     <section class="rkp-pane rk3-quiz" id="rk3Q"><h2 class="rk3-h">Проверь себя</h2><p class="rk3-note">Ответь на все ${S.quiz.length} верно — навык засчитан (+10 %). Ошибся — прочитай пояснение и нажми «Ещё раз».</p>
-      ${quizHTML(S,A)}
-      ${done===S.quiz.length?(all===S.quiz.length?`<p class="rk3-win">✓ Навык «${S.t}» освоен.</p>`:`<button type="button" class="btn ghost" data-retry>Ещё раз</button>`):''}</section>
-     <div class="rkp-fwd">${pv?`<a class="btn ghost" href="${HR('ig','rk3','s',pv.id)}">← ${pv.t}</a>`:`<a class="btn ghost" href="${HR('ig','rk3')}">← Все навыки</a>`}<a class="btn pri lg rkp-fw" href="${nx?HR('ig','rk3','s',nx.id):HR('ig','rk3','t')}"><small>${nx?'Навык '+(i+2):'Все 8 навыков'}</small>${nx?nx.t:'Разборы билетов'} →</a></div>`});
-    v.querySelectorAll('.rk3-o').forEach(b=>b.addEventListener('click',()=>{ const qi=+b.dataset.q, oi=+b.dataset.i; if(ANS[id][qi]!=null) return; ANS[id][qi]=oi;
-      const A2=ANS[id]; if(S.quiz.every((q,k)=>A2[k]===q.a)){ const s2=getS(); if(!s2.s[id]){ s2.s[id]=1; setS(s2); try{ FX.buzz('success'); FX.confetti&&FX.confetti(); }catch(_){} try{ toast('Навык освоен · +10 %'); }catch(_){} } }
-      keepY(draw,'#rk3Q'); }));
-    const rt=v.querySelector('[data-retry]'); if(rt) rt.addEventListener('click',()=>{ ANS[id]=[]; keepY(draw,'#rk3Q'); });
-    v.querySelectorAll('[data-tb]').forEach(b=>b.addEventListener('click',()=>{ TB[id]=b.dataset.tb; draw(); try{ FX.buzz('tick'); }catch(_){ } }));
+      <div class="rkp-solt">${esc0(short(S.steps[Math.min(k,S.steps.length-1)]||(S.figs[k]||[])[2]||''))}</div>
+      <div class="gp-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${NS}" aria-valuenow="${k+1}"><i style="width:${Math.round((k+1)/NS*100)}%"></i><em>Шаг ${k+1} из ${NS}</em></div>
+      <div class="rk3-sb"><button type="button" class="btn ghost" data-fi="-1"${k?'':' disabled'}>← Назад</button>${last?`<button type="button" class="btn pri" data-skfin>${nx?'Следующий навык →':'Разборы билетов →'}</button>`:`<button type="button" class="btn pri" data-fi="1">Дальше →</button>`}</div>
+     </section>`});
     v.querySelectorAll('[data-fi]').forEach(b=>b.addEventListener('click',()=>{ FI[id]=Math.max(0,Math.min(NS-1,FI[id]+(+b.dataset.fi))); keepY(draw,'.rk3-stp'); try{ FX.buzz('tick'); }catch(_){ } }));
-    if((TB[id]||'steps')==='3d'){ const host=v.querySelector('#rk3D'); let cur=S.d3||((S.figs[0]||[])[0]||'cyl').split('_')[0]; if(!models()[cur]) cur='cyl'; const go=()=>setTimeout(()=>{ if(host.isConnected) mount3d(host,models()[cur]); },40); go();
-      v.querySelectorAll('[data-3d]').forEach(b=>b.addEventListener('click',()=>{ cur=b.dataset['3d']; v.querySelectorAll('[data-3d]').forEach(x=>x.classList.toggle('on',x===b)); go(); })); }
-    paintFigs(v); };
+    const fin=v.querySelector('[data-skfin]'); if(fin) fin.addEventListener('click',()=>{ const s2=getS(); if(!s2.s[id]){ s2.s[id]=1; setS(s2); try{ FX.buzz('success'); }catch(_){} try{ toast('Навык освоен · +10 %'); }catch(_){} }
+      location.hash=nx?HR('ig','rk3','s',nx.id):HR('ig','rk3','t'); });
+    paintFigs(v); { const el=v.querySelector('#rk3Sk'); if(el&&window.gemPin) gemPin(el,{fig:'.rk3-figs'}); } };
   draw(); NEXTnull(); return S.t+' · РК3 за 8 навыков'; }
 function keepY(draw,sel){ const el=document.querySelector(sel), y0=el?el.getBoundingClientRect().top:null; draw(); const e2=document.querySelector(sel); if(e2&&y0!=null) window.scrollBy(0,e2.getBoundingClientRect().top-y0); }
 
