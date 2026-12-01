@@ -30295,7 +30295,8 @@ function buildNav(sj){
     const one=id=>{ const n=NAVS.find(x=>x.id===id); return `<a href="${hr(n)}" data-s="${n.id}" class="nv"${n.id==='ask'?' data-ask':''}>${svg(n.id)}<span class="ns">${n.short}</span></a>`; };
     const HOME='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg>';
     /* копия /new/ (30.11): меню-капсула — Тетрадь · ДЗ · Главная · РК; без «Помощника» и «Учиться» */
-    $('navBot').innerHTML=one('nb')+one('hw')+`<a href="#/" data-s="home" class="nv" aria-label="Главная">${HOME}<span class="ns">Главная</span></a>`+one('rk');
+    /* копия (01.12): Главная — с краю, красной круглой кнопкой, выразительнее остальных */
+    $('navBot').innerHTML=`<span class="nv-grp">${one('nb')+one('hw')+one('rk')}</span><a href="#/" data-s="home" class="nv nv-main" aria-label="Главная">${HOME}<span class="ns">Главная</span></a>`;
   }
   /* предмет: Начерт и инженерная графика — два отдельных раздела; переключатель виден, пока ИГ открыта */
   const bar=$('subjBar'); if(bar){ if(IGON()&&false){ bar.hidden=false;   /* копия: переключателя предметов в шапке нет */
@@ -31488,23 +31489,26 @@ function homeNews(){
   C.sort((a,b)=>a.left-b.left);
   /* копия (30.11, ночь): плашка — только предмет, «ДЗ 5» / «РК 3» и вращающаяся 3D-фигура; срок — в подписи для чтеца и красной точкой, если горит */
   const SJ={ng:'Начерт',ig:'Инжа'};
+  /* копия (01.12): новостная плашка — строка: фигура слева, предмет и номер, тема, срок чипом; горит (≤3 дней) — красная метка */
+  const due=(l,hot)=>`<i class="rn-due${hot?' hot':''}">${l===0?'сегодня':l===1?'завтра':'через '+l+' '+plural(l,'день','дня','дней')}</i>`;
   const card=c=>{
     if(c.k==='dz'){ const d=c.d, hot=c.left<=3;
-      return `<a class="hn-c gx" data-k="${d.course==='ng'?'navy':'royal'}" href="${HDZ(d.id)}" aria-label="${attr(dzCourse(d.course)+', ДЗ '+d.num+': '+d.title+', сдать '+days(c.left))}">
-        <span class="hn-k">${SJ[d.course]||dzCourse(d.course)}${hot?'<i class="hn-hot" aria-hidden="true"></i>':''}</span>
-        <canvas class="hn-spin" ${d.course==='ig'?'data-ig5art':'data-sxart'} aria-hidden="true"></canvas>
-        <span class="hn-big"><span>ДЗ</span><b>${d.num}</b></span></a>`; }
-    const i=c.i;
-    return `<a class="hn-c gx" data-k="sky" href="${i.n===1?H('ng','check'):H('ng','rk'+i.n)}" aria-label="${attr('Рубежный контроль '+i.n+': '+RKS.when(i))}">
-      <span class="hn-k">Начерт${RKS.heat(i)==='hot'?'<i class="hn-hot" aria-hidden="true"></i>':''}</span>
-      <canvas class="hn-spin" data-gemspin aria-hidden="true"></canvas>
-      <span class="hn-big"><span>РК</span><b>${i.n}</b></span></a>`; };
+      return `<a class="hn-c rn gx" data-k="${d.course==='ng'?'navy':'royal'}" href="${HDZ(d.id)}" aria-label="${attr(dzCourse(d.course)+', ДЗ '+d.num+': '+d.title+', сдать '+days(c.left))}">
+        <span class="rn-art"><canvas class="hn-spin" ${d.course==='ig'?'data-ig5art':'data-sxart'} aria-hidden="true"></canvas><b class="rn-n">${d.num}</b></span>
+        <span class="rn-t"><small>${SJ[d.course]||dzCourse(d.course)} · ДЗ ${d.num}</small><b>${attr(d.title)}</b><span class="rn-m">${due(c.left,hot)}<i class="rn-k">домашнее задание</i></span></span>
+        <span class="rn-go" aria-hidden="true">›</span></a>`; }
+    const i=c.i, hot=RKS.heat(i)==='hot';
+    return `<a class="hn-c rn gx" data-k="sky" href="${i.n===1?H('ng','check'):H('ng','rk'+i.n)}" aria-label="${attr('Рубежный контроль '+i.n+': '+RKS.when(i))}">
+      <span class="rn-art"><canvas class="hn-spin" data-gemspin aria-hidden="true"></canvas><b class="rn-n">${i.n}</b></span>
+      <span class="rn-t"><small>Начерт · РК ${i.n}</small><b>Рубежный контроль ${i.n}</b><span class="rn-m">${due(c.left,hot)}<i class="rn-k">подготовка по шагам</i></span></span>
+      <span class="rn-go" aria-hidden="true">›</span></a>`; };
   let h=C.slice(0,2).map(card);
   try{ const pm=PROMO.cardHTML(); if(pm) h=[pm].concat(h).slice(0,2); }catch(e){}
   /* срочного нет — продолжить тетрадь */
   if(h.length<2){ const all=WB3.tasks.map(t=>t.n).filter(n=>typeof n==='number').sort((a,b)=>a-b), nx=all.find(n=>!taskState(n))||all[0];
-    h.push(`<a class="hn-c gx" data-k="royal" href="${H('ng','tasks',nx)}" aria-label="${attr('Тетрадь, задача '+nx)}"><span class="hn-k">Начерт</span>
-      <canvas class="hn-spin" data-gemspin aria-hidden="true"></canvas><span class="hn-big"><span>№</span><b>${nx}</b></span></a>`); }
+    h.push(`<a class="hn-c rn gx" data-k="royal" href="${H('ng','tasks',nx)}" aria-label="${attr('Тетрадь, задача '+nx)}">
+      <span class="rn-art"><canvas class="hn-spin" data-gemspin aria-hidden="true"></canvas><b class="rn-n">${nx}</b></span>
+      <span class="rn-t"><small>Начерт · тетрадь</small><b>Задача №${nx}</b><span class="rn-m"><i class="rn-k">продолжить по шагам</i></span></span><span class="rn-go" aria-hidden="true">›</span></a>`); }
   return HN_DEFS+h.join(''); }
 /* цифры «о сайте» — считаются один раз за вкладку */
 let HSTAT=null;
@@ -31561,25 +31565,30 @@ function viewCab(v){
 function viewHome(v){
   const st=homeStats(), num=n=>n.toLocaleString('ru-RU');
   const chips=['задача 47','ДЗ 5 вариант 12','что такое горизонталь','как построить разрез'];
-  v.innerHTML=`<div class="wrap page home v8h h2" id="v8h">
-   <section class="hn" id="hnews" aria-label="Сейчас важно">${homeNews()}</section>
-   <section class="ag" id="hsearch" aria-labelledby="agH">
+  /* копия (01.12): агент — главный блок, первым и обособленным; строка — как у Gemini, при вводе не прыгает;
+     ниже — новости, разделы и небольшой подвал (логотип, просмотры, владелец) */
+  v.innerHTML=`<div class="wrap page home v8h h2 rh" id="v8h">
+   <section class="ag rh-ai" id="hsearch" aria-labelledby="agH">
+    <div class="rh-ai-top"><span class="rh-ai-tag"><i aria-hidden="true"></i>ИИ-агент</span>
+     <button type="button" class="rh-full" data-aifull aria-label="Агент во весь экран"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Во весь экран</span></button></div>
     <div class="ag-stage"><canvas class="ag-jelly" id="agJelly" aria-hidden="true"></canvas></div>
-    <div class="ag-say" id="agSay" hidden aria-live="polite"></div>
     <h1 id="agH" class="ag-h">Чем помочь?</h1>
-    <p class="ag-sub">Номер задачи, свой вариант ДЗ, тема или вопрос — своими словами</p>
+    <p class="ag-sub">Номер задачи, вариант ДЗ или вопрос своими словами</p>
     <div class="v8-box"><div id="hsMount"></div></div>
+    <div class="ag-say" id="agSay" hidden aria-live="polite"></div>
     <div class="ag-chips">${chips.map(q=>`<button type="button" data-hq="${attr(q)}">${q}</button>`).join('')}</div>
    </section>
-   <section class="me2" aria-label="Автор сайта">
-    <button type="button" class="me2-n" data-author aria-haspopup="dialog"><span class="me2-av" aria-hidden="true">АМ</span><span class="me2-t"><small>автор сайта</small><b>Андрей Матханов</b></span><u aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></u></button>
-    <div class="me2-b">
-     <button type="button" class="me2-sh" data-sharesite><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Поделиться</button></div>
-   </section>
+   <section class="rh-sec" aria-labelledby="hnH"><h2 class="rh-h" id="hnH">Сейчас важно</h2>
+    <div class="hn rh-news" id="hnews">${homeNews()}</div></section>
    <section class="hd2" aria-label="Разделы">
     ${bentoHTML('Начерт',[[H('ng','tasks'),'Тетрадь','navy','l'],['#/dz/ng','ДЗ','royal','m'],[window.RK3P?RK3P.curHref():H('ng','rk2'),'РК','light','m']]).replace('hbn-col','hd2-col').replace('hbn-h','hd2-h')}
     ${bentoHTML('Инж. графика',[[H('ig','wb'),'Тетрадь','navy','l'],['#/dz/ig','ДЗ','royal','m'],['#/ig/rk3','РК','light','m']]).replace('hbn-col','hd2-col').replace('hbn-h','hd2-h')}
    </section>
+   <footer class="rh-foot">
+    <button type="button" class="rh-logo" data-author aria-label="Владелец сайта"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button>
+    <div class="rh-fv">${FX.viewsHTML('rh-vc')}</div>
+    <div class="rh-fl"><button type="button" data-author>Владелец</button><button type="button" data-sharesite>Поделиться</button><a href="#/about/legal">Правовая информация</a></div>
+   </footer>
   </div>`;
   NEXT=null;
   /* рисунки ДЗ (колода грузится позже) и группа студента для РК — карточки новостей перерисуются */
@@ -31588,6 +31597,7 @@ function viewHome(v){
   try{ RKS.load(reNews); }catch(e){}
   let J=null; try{ if(window.JELLY) J=JELLY.mount($('agJelly')); }catch(e){}
   try{ homeFit(); }catch(e){}
+  try{ FX.loadViews(); }catch(e){}
   if(window.SEARCH){ const page=$('v8h'), api=SEARCH.mount($('hsMount'),{id:'srH',flag:page,keep:true,noAuto:true,quiet:true,scope:()=>'all',ph:'Спроси: «задача 47», «вариант 12», «что такое след»'});
     const go=document.createElement('button'); go.type='button'; go.className='v9-go'; go.setAttribute('aria-label','Найти'); go.innerHTML='<span>Найти</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
     api.input.closest('form').appendChild(go);
@@ -38105,6 +38115,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <link rel="stylesheet" href="gem.css?v=3">
 <script src="gem.js?v=2" defer></script>
 <script src="shell.js?v=4" defer></script>
+<link rel="stylesheet" href="red.css?v=1">
+<script src="red.js?v=1" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=9" defer></script>
 </body>
