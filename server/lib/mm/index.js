@@ -14,12 +14,14 @@
    Таблицы: mmcache (выученное), mmlog (журнал, 90 дней). Ключ ProxyAPI — тот же, что у наставника. */
 'use strict';
 const crypto=require('crypto'), path=require('path'), fs=require('fs');
-const LLM=require('../tutor/llm'), HON=require('../tutor/honesty');
+const LLM=require('../tutor/llm'), HON=require('../tutor/honesty'), PK=require('../tutor/pack'), TPR=require('../tutor/prompts');
 const DAY=864e5, Q_MAX=400, LOG_DAYS=90;
-const HAIKU='anthropic/claude-haiku-5-5';
+const HAIKU='anthropic/claude-haiku-5-5', SONNET='anthropic/claude-sonnet-5-5';
 function fromEnv(env){ env=env||process.env;
   return {on:env.MM!=='off'&&!!env.PROXYAPI_KEY,key:env.PROXYAPI_KEY||'',model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
-    dayRub:+env.MM_DAY_RUB||200,rate:+env.TUTOR_RATE||110,promoteHits:+env.MM_PROMOTE_HITS||2}; }
+    dayRub:+env.MM_DAY_RUB||200,rate:+env.TUTOR_RATE||110,promoteHits:+env.MM_PROMOTE_HITS||2,
+    /* тарифы (docs/PRO.md): ответов старшей модели в день — бесплатно / Pro; глаза для «Проверь мой лист» */
+    freeDay:+env.MM_FREE_DAY||15,proDay:+env.MM_PRO_DAY||300,eyes:{model:LLM.pxModel(env.MM_EYES_MODEL||env.TUTOR_EYES_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL}}; }
 
 /* ── база знаний ядра ── */
 let KB=null;
@@ -51,6 +53,7 @@ function vet(answer,units){ const F=HON.facts({points:[],steps:0,texts:units.map
 const promoted=(x,cfg)=>(x.verdict==='verified'||x.verdict==='general')&&!(x.down>0)&&((x.n||0)>=(cfg.promoteHits||2)||(x.up||0)>=1);
 
 function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, cfg=()=>deps.cfg||{on:false};
+  const who=async req=>{ let S=null; try{ S=deps.session?await deps.session(req):null; }catch(e){} return {S,pro:!!(S&&deps.isPro&&deps.isPro(S.user)),key:S?'u:'+S.user.id:'ip:'+String(req.ip||'?')}; };
   const kopKey=t=>'mmkop:all:'+mskDay(t);
   async function logIt(o){ try{ const t=now(); await store.put('mmlog',Object.assign({id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex'),ts:t},o)); }catch(e){} }
 
@@ -63,6 +66,10 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
     if(hit&&hit.answer&&!(hit.down>hit.up)){ await store.update('mmcache',id,{n:(hit.n||0)+1,last:t}); await logIt({q,verdict:hit.verdict,cached:1,kop:0,topic:hit.topic||null});
       return json(200,{id,answer:hit.answer,topic:hit.topic||null,demo:hit.demo||null,verdict:hit.verdict,sources:hit.sources||[],cached:true}); }
     if(!c.on) fail(503,'Старшая модель пока не подключена. Спроси иначе или передай вопрос автору.');
+    /* тариф: сколько ответов старшей модели в день (выученное выше — бесплатно всегда) */
+    { const W=await who(req), cap=W.pro?(c.proDay||300):(c.freeDay||15), dk='mmday:'+W.key+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
+      if(used>=cap) fail(402,W.pro?'На сегодня лимит ответов старшей модели исчерпан — продолжим завтра.':'Бесплатные ответы старшей модели на сегодня закончились ('+cap+'). В Мармелад Pro — '+(c.proDay||300)+' в день и проверка листа по фото.',{pro:!W.pro,limit:cap});
+      await store.incr('ratelimit',dk,'n',1,{exp:t+2*DAY}); }
     const spent=(await store.get('ratelimit',kopKey(t))||{}).n||0;
     if(spent>=c.dayRub*100) fail(503,'Старшая модель отдыхает до завтра — сегодня было много вопросов. Спроси автора.',{budget:true});
     /* 2. база ядра: номера тем из браузера — только как подсказка, тексты — свои */
@@ -91,6 +98,31 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
   /* продвинутое — всем браузерам: ответы и «формулировка → тема» (маршрутизатор учится на метках модели) */
   R['GET /api/mm/learned']=async()=>{ const all=await store.scan('mmcache',x=>promoted(x,cfg())), top=all.sort((a,b)=>(b.n||0)-(a.n||0)).slice(0,500);
     return json(200,{items:top.map(x=>({id:x.id,q:x.q,a:x.answer,demo:x.demo||null,topic:x.topic||null})),alias:top.filter(x=>x.topic).map(x=>({q:x.q,to:x.topic}))},{'Cache-Control':'public, max-age=900'}); };
+
+  /* «Проверь мой лист»: фото листа + эталон варианта (рисует сайт) → модель зрения → замечания по точкам эталона.
+     Только вошедшим, с согласием на зарубежную модель; Pro — без ограничений (лимит в сутки), без Pro — одна пробная проверка.
+     Точки замечаний фильтруются реестром варианта из пакета ядра: несуществующих точек студент не увидит. */
+  const IMG_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/, IMG_MAX=1600*1024;
+  if(deps.A) deps.A['POST /api/mm/sheet']=async(req,S)=>{ const c=cfg(), b=body(req,3.6*1024*1024)||{}, t=now(), dz=String(b.dz||''), n=parseInt(b.n,10);
+    if(!c.on) fail(503,'Проверка листа пока не подключена.');
+    if(!(S.user.consent&&S.user.consent.ai)) fail(403,'Фото листа смотрит зарубежная модель — нужна отметка согласия в кабинете.',{needAiConsent:true});
+    if(!PK.dzList.includes(dz)||!PK.variant(dz,n)) fail(400,'Проверка листа работает в ДЗ №1–5 по начерту и ДЗ №3–6 по ИГ — открой свой вариант.');
+    const photo=String(b.photo||''), ref=String(b.ref||'');
+    if(!IMG_RE.test(photo)||photo.length>IMG_MAX) fail(400,'Нужно фото листа JPEG до 1,2 МБ (сайт сжимает сам).'); if(!IMG_RE.test(ref)||ref.length>IMG_MAX) fail(400,'Эталон не подошёл — обнови страницу.');
+    const pro=!!(deps.isPro&&deps.isPro(S.user));
+    if(!pro&&S.user.sheetTrial) fail(402,'Пробная проверка листа уже использована. В Мармелад Pro — проверка листа без ограничений.',{pro:true});
+    await limit('mmsheet',S.user.id,pro?30:3,86400);
+    const spent=(await store.get('ratelimit','mmkop:all:'+mskDay(t))||{}).n||0; if(spent>=c.dayRub*100) fail(503,'Проверка отдыхает до завтра — сегодня было много листов.');
+    let r; try{ r=await LLM.chat({http,key:c.key},c.eyes,{messages:[{role:'system',content:PK.isNg(dz)?TPR.EYES_NG:TPR.EYES},{role:'user',content:[{type:'text',text:'Вариант '+n+'.'},{type:'image_url',image_url:{url:photo}},{type:'image_url',image_url:{url:ref}}]}],max:2500,temperature:0,timeout:40000}); }
+    catch(e){ fail(502,'Модель зрения сейчас не отвечает. Попробуй через минуту.'); }
+    const kop=LLM.kopecks(c.eyes.model,r.usage,c.rate); await store.incr('ratelimit','mmkop:all:'+mskDay(t),'n',kop,{exp:t+2*DAY});
+    const j=parseJson(r.message.content)||{readable:false,findings:[]}, reg=new Set([...PK.registry(dz,n).keys()].map(String));
+    const base=x=>String(x==null?'':x).replace(/\^IV|\^iv/g,'₄').replace(/[″′‴'"]+/g,'').trim();
+    const findings=(Array.isArray(j.findings)?j.findings:[]).filter(f=>f&&f.problem).map(f=>({point:f.point==null?null:base(f.point),view:String(f.view||'other').slice(0,12),problem:String(f.problem).slice(0,240)}))
+      .filter(f=>f.point==null||reg.has(f.point)).slice(0,6);
+    if(!pro) await store.update('users',S.user.id,{sheetTrial:t});
+    await logIt({q:'[лист] '+dz+'/'+n,verdict:j.readable===false?'unreadable':findings.length?'findings':'clean',kop,model:r.model,sheet:1});
+    return json(200,{readable:j.readable!==false,findings,overall:String(j.overall||'').slice(0,240),pro,trialUsed:!pro}); };
 
   D['GET /api/admin/mm']=async()=>{ const t=now(), L=await store.scan('mmlog',x=>x.ts>t-7*DAY), C=await store.scan('mmcache'), td=mskDay(t), T=L.filter(x=>mskDay(x.ts)===td);
     const st=A=>({asks:A.length,cached:A.filter(x=>x.cached).length,rub:Math.round(A.reduce((s,x)=>s+(x.kop||0),0))/100,unknown:A.filter(x=>x.verdict==='unknown').length,cut:A.filter(x=>x.cut).length,errors:A.filter(x=>x.error).length});

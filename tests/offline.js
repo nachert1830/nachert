@@ -32,7 +32,8 @@ async function run() {
     const go = async (h, w) => { await page.goto(base + '/new/' + h, { waitUntil: 'load' }).catch(e => B('без сети не открылось ' + h, e.message)); await page.waitForTimeout(w || 1800); };
     await go('');
     if (!(await page.locator('canvas').count())) B('без сети: главная без Мармелада');
-    await go('#/ng5'); if (!(await page.locator('.dzp-trail').count())) B('без сети: страница ДЗ №5 (путь) не открылась');
+    /* страница ДЗ после редизайна 01.12: «Коротко о главном» и «Пройти подготовку» вместо тропы навыков */
+    await go('#/ng5'); if (!(await page.evaluate(() => /ДЗ №5/.test(document.body.innerText) && /подготов/i.test(document.body.innerText)))) B('без сети: страница ДЗ №5 не открылась');
     await go('#/ng5/7', 2600);
     { const r = await page.evaluate(async () => { const b = document.querySelector('.pl-paper .lk-b'); if (!b) return { lk: false };
         if (window.LUKA) LUKA.close(); b.click(); await new Promise(f => setTimeout(f, 300)); LUKA.ask('вид сверху'); await new Promise(f => setTimeout(f, 1800));

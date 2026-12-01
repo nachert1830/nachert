@@ -262,7 +262,7 @@ function attach(paper,api){if(!paper||paper.querySelector('.lk-b'))return;
   const cv=b.firstChild;try{if(window.JELLY){b.__j=JELLY.mount(cv,{size:'mini'});if(b.__j){JS.add({j:b.__j,cv});if(window.STUDENT)b.__j.mood(STUDENT.mood(),1200);}}}catch(e){}
   /* команда с главной («вариант 12 дз 5 в 3D», «… шаг 4»): MM.run кладёт её в sessionStorage mm_go и открывает разбор */
   try{const gq=JSON.parse(sessionStorage.getItem('mm_go')||'null');if(gq&&Date.now()-gq.t<90000&&String(location.hash).indexOf(gq.h)===0){sessionStorage.removeItem('mm_go');
-    setTimeout(()=>{try{if(gq.step)api.goGlobal(null,gq.step);if(gq.o3d)setTimeout(()=>{api.open3d(null);if(gq.nar)setTimeout(()=>{try{TASK3D.narrate(true);}catch(e){}},700);},gq.step?450:0);}catch(e){}},350);}}catch(e){}
+    setTimeout(()=>{try{if(gq.step)api.goGlobal(null,gq.step);if(gq.o3d)setTimeout(()=>{api.open3d(null);if(gq.nar)setTimeout(()=>{try{TASK3D.narrate(true);}catch(e){}},700);if(gq.pts&&gq.pts.length)setTimeout(()=>{try{TASK3D.highlight(gq.pts);TASK3D.view('home');}catch(e){}},700);},gq.step?450:0);   /* «Проверь мой лист» → точки замечаний в 3D */}catch(e){}},350);}}catch(e){}
   /* вход в разбор варианта ДЗ — один раз на вариант Мармелад сам предлагает сначала попробовать */
   /* сам не открываюсь: знания — только по запросу (кнопка «Объясни» у шага или касание желе) */}
 self.LUKA={attach,close,explain,open:(p,a)=>open(p,a),ask:t=>ask(t),_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};

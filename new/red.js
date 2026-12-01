@@ -17,7 +17,7 @@ const AIF=(function(){
   let el=null, J=null, busy=false;
   const LOG=()=>SS.get('ai_chat',[]);
   const save=L=>SS.set('ai_chat',L.slice(-40));
-  const SUG=['Открой мой вариант ДЗ 5','Покажи в 3D','Как построить разрез А–А?','Задача 47','Проверь меня'];
+  const SUG=['Покажи в 3D','Дай задачу на слабое место','Проверь мой лист','Построй точку A(20;30;40)','Проверь меня','Что мне повторить?'];
   function build(){
     el=document.createElement('div'); el.id='aif'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Мармелад — ИИ-агент во весь экран');
     el.innerHTML=`<div class="aif-hd"><div class="aif-who"><canvas class="aif-j" aria-hidden="true"></canvas><span><b>Мармелад</b><small>ИИ-агент · сам откроет нужное</small></span></div>
@@ -42,7 +42,9 @@ const AIF=(function(){
       <div class="aif-cards">
        <button type="button" class="aif-card big" data-q="Открой мой вариант ДЗ"><i>✦</i><span>Разобрать мой вариант ДЗ</span><u>↗</u></button>
        <button type="button" class="aif-card c2" data-q="Объясни тему простыми словами: "><i>?</i><span>Объяснить тему</span><u>↗</u></button>
-       <button type="button" class="aif-card c3" data-q="Проверь меня по теории"><i>✓</i><span>Проверь меня</span><u>↗</u></button></div>
+       <button type="button" class="aif-card c3" data-q="Проверь меня по теории"><i>✓</i><span>Проверь меня</span><u>↗</u></button>
+       <button type="button" class="aif-card c2" data-q="Проверь мой лист"><i>📷</i><span>Проверить лист по фото</span><u>↗</u></button>
+       <button type="button" class="aif-card c3" data-q="Дай задачу на слабое место"><i>🎯</i><span>Тренажёр</span><u>↗</u></button></div>
       ${hist.length?`<div class="aif-hist"><h3><span>Недавнее</span></h3>${hist.map(q=>`<button type="button" data-q="${esc(q)}"><i></i>${esc(q)}</button>`).join('')}</div>`:''}</div>`;
     log.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=b.dataset.q; if(/:\s$/.test(q)){ const i=el.querySelector('.aif-in input'); i.value=q; i.focus(); return; } ask(q); });
     const oj=log.querySelector('.aif-oj'); if(oj) try{ if(window.JELLY) JELLY.mount(oj); }catch(e){}
@@ -70,7 +72,7 @@ const AIF=(function(){
       try{ window.BRAIN&&BRAIN.remember(q,(a.t||'')+'. '+String(a.d||'').replace(/<[^>]+>/g,' '),'aif'); }catch(e){}
       if(J){ J.mood(a.via==='none'?'think':'happy',1400); J.talk&&J.talk(1.2); }
       /* «пусть он всё делает»: однозначное действие — выполняется само */
-      if(a.auto&&window.MM) setTimeout(()=>{ MM.run(a.auto); if(a.auto.t==='go'||a.auto.t==='stage') close(); },500);
+      if(a.auto&&window.MM) setTimeout(()=>{ MM.run(a.auto); if(/^(go|stage|train|sheet|measure)$/.test(a.auto.t)) close(); },500);
     },380); }
   function open(q){ if(!el) build(); document.documentElement.classList.add('aif-on'); el.classList.add('on'); paint();
     const i=el.querySelector('.aif-in input'); if(q){ ask(q); } else setTimeout(()=>{ try{ if(!matchMedia('(pointer:coarse)').matches) i.focus(); }catch(e){} },120);
