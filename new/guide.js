@@ -99,6 +99,7 @@ function rkTopics(p){ const D=rkData(p), L=[]; if(!D) return L;
     else if(T.alg) L.push({k:'alg',l:'Как решать',html:li(T.alg)});
     else if(T.steps) L.push({k:'alg',l:'Как делать',html:li(T.steps)});
     if(T.asks&&T.asks.length) L.push({k:'asks',l:'Как звучит в билете',html:ul(T.asks)});
+    if(T.th&&T.th.a) L.push({k:'th',l:'Теория для билета',html:'<p><b>'+T.th.q+'</b></p>'+(Array.isArray(T.th.a)?T.th.a:[T.th.a]).map(x=>'<p>'+x+'</p>').join('')});
     if(T.traps&&T.traps.length) L.push({k:'traps',l:'Где ошибаются',html:ul(T.traps)});
     if(T.chk) L.push({k:'chk',l:'Проверь меня',html:'<p>'+T.chk.q+'</p>',chk:T.chk});
     return L; }
@@ -117,7 +118,7 @@ function rkSay(p,k){ const L=rkTopics(p); if(!L.length) return false; const t=L.
   say('<b>'+esc(t.l)+'</b>'+t.html,{btn:btns(k),sources:[{label:rkSrc(p)}],form:'Спроси своими словами',onText:q=>rkAsk(p,q)});
   track('rk',{rk:p.c+p.rk,id:p.id,k}); return true; }
 function rkAsk(p,q){ const s=String(q).toLowerCase().replace(/ё/g,'е');
-  const map=[[/ошиб|ловушк|теря/,'traps'],[/как решать|алгоритм|порядок|шаг|как дела|с чего/,'alg'],[/суть|идея|зачем|почему/,'idea'],[/билет|звучит|формулир/,'asks'],[/провер|тест/,'chk'],[/план|когда|сколько дней|расписан/,'plan'],[/формул|тело|отверст|окно/,'formula'],[/лист|что чертить|изображен/,'sheet'],[/устро|что такое рк|из чего/,'about']];
+  const map=[[/теори|определени|область применени|на ч[её]м основан/,'th'],[/ошиб|ловушк|теря/,'traps'],[/как решать|алгоритм|порядок|шаг|как дела|с чего/,'alg'],[/суть|идея|зачем|почему/,'idea'],[/билет|звучит|формулир/,'asks'],[/провер|тест/,'chk'],[/план|когда|сколько дней|расписан/,'plan'],[/формул|тело|отверст|окно/,'formula'],[/лист|что чертить|изображен/,'sheet'],[/устро|что такое рк|из чего/,'about']];
   const L=rkTopics(p), hit=map.find(([r,k])=>r.test(s)&&L.some(t=>t.k===k)); if(hit){ rkSay(p,hit[1]); return; }
   if(mmSay(q,x=>rkAsk(p,x),L.slice(0,3).map(y=>({l:y.l,act:()=>rkSay(p,y.k)})))) return;
   try{ const a=BR()&&BR().answer?BR().answer(q):null; if(a&&a.d){ say('<b>'+esc(a.t)+'</b><p>'+a.d+'</p>',{btn:L.slice(0,4).map(y=>({l:y.l,act:()=>rkSay(p,y.k)})),sources:a.sources||[{label:'словарь сайта'}],form:'Спроси своими словами',onText:x=>rkAsk(p,x)}); return; } }catch(e){}

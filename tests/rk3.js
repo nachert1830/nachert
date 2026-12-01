@@ -1,0 +1,134 @@
+/* ═══════════ «РК3 за 9 шагов» (копия /new/, #/ng/rk3): генераторы задач, билет, экраны ═══════════
+   Проверка НЕЗАВИСИМА от кода построения: своя линейная алгебра и свои уравнения поверхностей.
+   1. А — фигура на прямой: вершины на своих прямых, форма фигуры (квадрат, ромб с отношением диагоналей, равносторонний,
+      равнобедренный с заданным отношением, прямоугольный равнобедренный, прямоугольник с диагональю L), K — середина / центр,
+      AK ⟂ b, ответ = длина по координатам; все точки в I четверти; один номер — одна задача.
+   2. Б — касательная плоскость: A на поверхности, нормаль ∥ градиенту, h горизонтальна, f фронтальна, n ⟂ h, n ⟂ f; A видна с той
+      проекции, где задана, и спереди; у сферы нормаль через центр, у тора и «лимона» — через центр образующей дуги (|SA| = r).
+   3. В — прямая и поверхность: точки на прямой и на поверхности, их 2 (у кольцевого тора 2 или 4); линия пересечения двух
+      поверхностей — каждая точка на обеих поверхностях.
+   4. Билет: лист 1 — А, лист 2 — Б и В на одном чертеже (условие Б = условие В + точка A), A — на поверхности задачи В,
+      вне второго тела; у Б и В есть вопрос теории и ответ.
+   5. Экраны: путь — 9 шагов и финал, 2 дополнительных; шаг открывается и проходит до конца; пробный билет — 2 листа, теория
+      после «Открыть ответы»; без ошибок JS и без прокрутки вбок.
+   Запуск: из tests/run.js (блок rk3p); отдельно — node tests/rk3.js [--n=40] */
+async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
+  const bad=[], add=(name,rule,msg)=>bad.push({name,rule,msg:String(msg).slice(0,220)});
+  const errs=[]; const onErr=e=>errs.push(String(e)); page.on('pageerror',onErr);
+  await page.goto(URL+'new/'); await page.evaluate(()=>{ try{ localStorage.setItem('nch-preview-ok','1'); localStorage.removeItem('nch2_rk3p'); localStorage.removeItem('rk3p'); }catch(e){} });
+  await page.goto(URL+'new/#/ng/rk3'); await page.waitForTimeout(1200);
+  const r=await page.evaluate((N)=>{ const out=[], A_=(n,r,m)=>out.push([n,r,m]);
+    if(!window.RK3P) return [['РК3','модуль','нет RK3P']];
+    const sub=(a,b)=>a.map((x,i)=>x-b[i]), addv=(a,b)=>a.map((x,i)=>x+b[i]), mul=(a,k)=>a.map(x=>x*k), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+    const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], nrm=a=>Math.hypot(...a), un=a=>mul(a,1/nrm(a)), dst=(a,b)=>nrm(sub(a,b));
+    const dLine=(p,a,b)=>nrm(crs(sub(p,a),sub(b,a)))/nrm(sub(b,a)), near=(a,b,e)=>Math.abs(a-b)<=(e||1e-6), ang=(u,w)=>Math.acos(Math.max(-1,Math.min(1,dot(u,w)/(nrm(u)*nrm(w)))))*180/Math.PI;
+    /* свои уравнения поверхностей (по параметрам задачи) */
+    const F=s=>{ const rho=(p,c)=>Math.hypot(p[0]-c[0],p[1]-c[1]);
+      if(s.k==='sph'||s.k==='hem') return p=>dst(p,s.O)-s.R;
+      if(s.k==='cone') return p=>rho(p,s.O)-s.R*(s.O[2]+s.Hc-p[2])/s.Hc;
+      if(s.k==='cyl') return p=>{ const d=un(s.d), w=sub(p,s.Q); return nrm(sub(w,mul(d,dot(w,d))))-s.r; };
+      if(s.k==='tor') return p=>{ const d=un(s.d), w=sub(p,s.C), h=dot(w,d); return Math.hypot(nrm(sub(w,mul(d,h)))-s.R,h)-s.r; };
+      if(s.k==='lem') return p=>Math.hypot(rho(p,s.C)+s.d,p[2]-s.C[2])-s.r;
+      return null; };
+    const G=(f,p)=>{ const e=1e-5; return un([f(addv(p,[e,0,0]))-f(addv(p,[-e,0,0])),f(addv(p,[0,e,0]))-f(addv(p,[0,-e,0])),f(addv(p,[0,0,e]))-f(addv(p,[0,0,-e]))]); };
+    const quad=(nm,ps)=>Object.keys(ps).forEach(k=>{ const p=ps[k]; if(p[1]<2.9||p[2]<-0.01) A_(nm,'четверть',k+' = '+p.map(x=>x.toFixed(1)).join('; ')); });
+    const square=(nm,P,sides,eSide)=>{ const [a,b,c,d]=sides.map(k=>P[k]); const L=[dst(a,b),dst(b,c),dst(c,d),dst(d,a)];
+      if(Math.max(...L)-Math.min(...L)>1e-6) A_(nm,'фигура','стороны не равны: '+L.map(x=>x.toFixed(2)).join(', '));
+      if(eSide!=='rh'&&!near(ang(sub(b,a),sub(d,a)),90,1e-4)) A_(nm,'фигура','угол при '+sides[0]+' не прямой'); return L[0]; };
+    const kinds={perp:[null],apex:['iso','eq','rt','sq'],fig:['sqD','sqS','eq','iso','rect','rhomb','par','parR'],tsph:['sph','hem'],tcone:['cone','cyl'],ttor:['lem','tor'],lsurf:['cone','sph','lem','tor'],proj:['sphcyl','hemcyl','conecyl','torcyl','ycyls','ycylc','lemfc','prism'],csph:['sc','cc','yy'],pl:[null],esph:[null]};
+    for(const ty in kinds) for(const kd of kinds[ty]) for(let s=1;s<=N;s++){ const nm=ty+(kd?':'+kd:'')+' #'+s; let q;
+      try{ q=RK3P.make(ty,s,s%3===0,kd||undefined); }catch(e){ A_(nm,'генератор','ошибка: '+e.message); continue; }
+      if(!q){ A_(nm,'генератор','нет задачи'); continue; }
+      const q2=RK3P.make(ty,s,s%3===0,kd||undefined); if(q2.answer!==q.answer||q2.cond!==q.cond) A_(nm,'номер','один номер — разные задачи');
+      if(!q.steps||q.steps.length<3||q.steps.some(x=>!x.t||!x.it)) A_(nm,'шаги','мало шагов или пустой шаг');
+      try{ const svg=RK3P.figHTML(q,'sol'); if(!/<svg/.test(svg)) A_(nm,'чертёж','нет svg'); }catch(e){ A_(nm,'чертёж','ошибка: '+e.message); }
+      const M=q.meta;
+      if(ty==='perp'){ const a=[q.coords['a: 1'],q.coords['a: 2']]; if(dLine(M.D,a[0],a[1])>1e-6) A_(nm,'перпендикуляр','D не на a');
+        if(!near(dot(sub(M.A,M.D),sub(a[1],a[0])),0,1e-6)) A_(nm,'перпендикуляр','AD не ⟂ a'); if(!near(q.ans,dLine(M.A,a[0],a[1]),1e-6)) A_(nm,'ответ','|AD| ≠ расстояние до a'); quad(nm,{A:M.A,D:M.D}); }
+      if(ty==='apex'){ const a=M.lines.a, b=M.lines.b, P=Object.assign({A:M.A},M.V), K=M.K;
+        if(dLine(M.A,a[0],a[1])>1e-6) A_(nm,'вершина','A не на a'); if(dLine(K,b[0],b[1])>1e-6) A_(nm,'вершина','K не на b');
+        if(!near(dot(sub(M.A,K),sub(b[1],b[0])),0,1e-6)) A_(nm,'вершина','AK не ⟂ b');
+        ['B',kd==='sq'?'D':'C'].forEach(k=>{ if(dLine(P[k],b[0],b[1])>1e-6) A_(nm,'вершина',k+' не на b'); });
+        const B=P.B, C=kd==='sq'?P.D:P.C; if(dst(addv(B,C),mul(K,2))>1e-6) A_(nm,'середина','K не середина основания (диагонали)');
+        const h=dst(M.A,K); if(!near(h,M.h,1e-6)) A_(nm,'высота','|AK| ≠ h');
+        if(kd==='iso'&&!near(dst(M.A,B),q.k*h,1e-6)) A_(nm,'фигура','боковая ≠ k·AK');
+        if(kd==='eq'&&(!near(dst(M.A,B),dst(B,C),1e-6)||!near(dst(M.A,C),dst(B,C),1e-6))) A_(nm,'фигура','не равносторонний');
+        if(kd==='rt'&&(!near(ang(sub(B,M.A),sub(C,M.A)),90,1e-4)||!near(dst(M.A,B),dst(M.A,C),1e-6))) A_(nm,'фигура','не прямоугольный равнобедренный');
+        if(kd==='sq') square(nm,P,['A','B','C','D']);
+        if(!near(q.ans,dst(B,C),1e-6)) A_(nm,'ответ','ответ ≠ |BC|'); quad(nm,P); }
+      if(ty==='fig'){ const a=M.lines.a, P=Object.assign({A:M.A},M.V), on=(k,l)=>{ if(dLine(P[k],l[0],l[1])>1e-6) A_(nm,'вершина',k+' не на своей прямой'); };
+        if(kd==='par'||kd==='parR'){ const b=M.lines.b; on('A',a); on('D',a); on('B',b); on('C',b);
+          if(ang(sub(a[1],a[0]),sub(b[1],b[0]))>1e-4&&ang(sub(a[1],a[0]),sub(b[1],b[0]))<180-1e-4) A_(nm,'параллельность','a ∦ b');
+          if(kd==='par') square(nm,P,['A','B','C','D']); else { const L=[dst(P.A,P.B),dst(P.C,P.D)], W=[dst(P.B,P.C),dst(P.D,P.A)];
+            if(!near(L[0],L[1],1e-6)||!near(W[0],W[1],1e-6)||!near(ang(sub(P.B,P.A),sub(P.D,P.A)),90,1e-4)) A_(nm,'фигура','не прямоугольник');
+            if(!near(dst(P.A,P.C),q.L,1e-6)||!near(dst(P.B,P.D),q.L,1e-6)) A_(nm,'фигура','диагональ ≠ L'); }
+          if(!near(q.ans,kd==='par'?dst(P.A,P.B):dst(P.A,P.D),1e-6)) A_(nm,'ответ','не та длина'); }
+        else { const d=dLine(M.A,a[0],a[1]);
+          if(kd==='sqD'||kd==='rhomb'){ on('B',a); on('D',a); const s=square(nm,P,['A','B','C','D'],kd==='rhomb'?'rh':null);
+            if(kd==='rhomb'&&!near(dst(P.A,P.C)/dst(P.B,P.D),q.k,1e-6)) A_(nm,'фигура','AC : BD ≠ k'); if(!near(q.ans,s,1e-6)) A_(nm,'ответ','≠ сторона'); }
+          if(kd==='sqS'){ on('B',a); on('C',a); const s=square(nm,P,['A','B','C','D']); if(!near(q.ans,s,1e-6)) A_(nm,'ответ','≠ сторона'); }
+          if(kd==='eq'){ on('B',a); on('C',a); if(!near(dst(P.A,P.B),dst(P.B,P.C),1e-6)||!near(dst(P.A,P.C),dst(P.B,P.C),1e-6)) A_(nm,'фигура','не равносторонний'); }
+          if(kd==='iso'){ on('B',a); on('C',a); if(!near(dst(P.A,P.B),dst(P.A,P.C),1e-6)) A_(nm,'фигура','не равнобедренный'); if(!near(dst(P.B,P.C),q.k*d,1e-6)) A_(nm,'фигура','основание ≠ k·высота'); }
+          if(kd==='rect'){ on('B',a); on('C',a); if(!near(ang(sub(P.A,P.B),sub(P.C,P.B)),90,1e-4)||!near(ang(sub(P.A,P.D),sub(P.C,P.D)),90,1e-4)) A_(nm,'фигура','не прямоугольник');
+            if(!near(dst(P.B,P.C),q.k*dst(P.A,P.B),1e-6)) A_(nm,'фигура','BC ≠ k·AB'); } }
+        quad(nm,P); }
+      if(ty==='tsph'||ty==='tcone'||ty==='ttor'){ const s=q.surf, f=F(s), Ap=q.A; if(!f){ A_(nm,'поверхность','неизвестна'); continue; }
+        if(Math.abs(f(Ap))>1e-6) A_(nm,'касательная','A не на поверхности: '+f(Ap));
+        const n=G(f,Ap); if(nrm(crs(n,un(q.n)))>1e-3) A_(nm,'касательная','n ∦ нормали поверхности');
+        if(Math.abs(q.h[2])>1e-9) A_(nm,'касательная','h не горизонталь'); if(Math.abs(q.f[1])>1e-9) A_(nm,'касательная','f не фронталь');
+        if(Math.abs(dot(q.n,q.h))>1e-6||Math.abs(dot(q.n,q.f))>1e-6) A_(nm,'касательная','n не ⟂ h или f');
+        if(n[1]<.2) A_(nm,'видимость','A не видна спереди'); if(q.view==='1'&&n[2]<.2) A_(nm,'видимость','A не видна сверху');
+        if((s.k==='sph'||s.k==='hem')&&dLine(s.O,Ap,addv(Ap,q.n))>1e-4) A_(nm,'нормаль','не через центр сферы');
+        if((s.k==='tor'||s.k==='lem')&&(dLine(q.S,Ap,addv(Ap,q.n))>1e-3||!near(dst(q.S,Ap),s.r,1e-3))) A_(nm,'нормаль','не через центр образующей дуги');
+        if(s.k==='hem'&&Ap[2]<s.O[2]) A_(nm,'касательная','A вне полусферы');
+        if(!q.th||!q.th.q||!q.th.a) A_(nm,'теория','нет вопроса теории'); }
+      if(ty==='lsurf'){ const f=F(q.surf), [P1,P2]=q.line; if(!(q.pts.length===2||(q.surf.k==='tor'&&q.pts.length===4))) A_(nm,'точки','их '+q.pts.length);
+        q.pts.forEach((p,i)=>{ if(dLine(p,P1,P2)>1e-6) A_(nm,'точки',i+' не на прямой'); if(Math.abs(f(p))>1e-4) A_(nm,'точки',i+' не на поверхности: '+f(p)); });
+        if(!q.steps.some(x=>x.drop==='la')) A_(nm,'видимость','нет шага видимости прямой'); }
+      if(['proj','csph','pl','esph'].includes(ty)){ const [S1,S2]=q.surfs, f1=F(S1), f2=F(S2), pts=q.tr.flat();
+        for(let i=0;i<pts.length;i+=7){ const p=pts[i]; if(f1&&Math.abs(f1(p))>.02) { A_(nm,'линия','точка не на поверхности 1: '+f1(p).toFixed(3)); break; } if(f2&&Math.abs(f2(p))>.02){ A_(nm,'линия','точка не на поверхности 2: '+f2(p).toFixed(3)); break; } }
+        if(ty==='csph'){ const Q=q.Q, d=un(S1.d), w=sub(Q,S1.Q); if(nrm(sub(w,mul(d,dot(w,d))))>1e-6) A_(nm,'сферы','Q не на оси цилиндра');
+          if(S2.k==='sph'){ const c=sub(S2.O,Q); if(Math.abs(dot(c,d))>1e-6) A_(nm,'сферы','QO не ⟂ оси цилиндра'); if(Math.abs(c[1])>1e-6||Math.abs(d[1])>1e-6) A_(nm,'сферы','оси не в плоскости ∥ π₂'); } }
+        if(!q.th) A_(nm,'теория','нет вопроса теории'); } }
+    /* билет */
+    for(let s=1;s<=N;s++){ const nm='билет #'+s, qs=RK3P.ticket(s); if(qs.length!==3){ A_(nm,'состав','задач '+qs.length); continue; }
+      const [a,b,v]=qs; if(a.L!=='А'||b.L!=='Б'||v.L!=='В') A_(nm,'состав','порядок А, Б, В');
+      if(!['fig','apex'].includes(a.type)) A_(nm,'лист 1','А — не фигура на прямой: '+a.type);
+      if(!['tsph','tcone','ttor'].includes(b.type)) A_(nm,'лист 2','Б — не касательная: '+b.type);
+      if(!['lsurf','proj','csph'].includes(v.type)) A_(nm,'лист 2','В — не пересечение: '+v.type);
+      if(JSON.stringify(b.given)!==JSON.stringify(v.given)) A_(nm,'лист 2','у Б и В разные чертежи «дано»');
+      const surfs=v.surfs||[v.surf]; if(!surfs.includes(b.surf)) A_(nm,'лист 2','точка A не на поверхности задачи В');
+      const other=v.surfs?v.surfs.find(x=>x!==b.surf):null; if(other){ const fo=F(other); if(fo&&fo(b.A)<2) A_(nm,'лист 2','A внутри второго тела'); }
+      if(!b.th||!v.th) A_(nm,'теория','у Б или В нет вопроса теории');
+      const pr=RK3P.prnTicket(qs,'1'); if(pr.length!==2||!/Б\)/.test(pr[1].cond)||!/В\)/.test(pr[1].cond)) A_(nm,'печать','билет не на двух листах'); }
+    /* прогресс: 9 шагов по 10 % */
+    if(RK3P.MAIN.length!==9||RK3P.EXTRA.length!==2) A_('путь','состав','шагов '+RK3P.MAIN.length+' + '+RK3P.EXTRA.length);
+    RK3P.MAIN.filter(T=>T.g!=='A').forEach(T=>{ if(!T.th||!T.th.q||!T.th.a||!T.th.a.length) A_('шаг '+T.id,'теория','нет теории к билету'); });
+    return out; },N);
+  r.forEach(x=>add(...x));
+  /* экраны */
+  const chk=async(hash,fn,what)=>{ await page.goto(URL+'new/'+hash); await page.waitForTimeout(900); const res=await page.evaluate(fn); if(res) add('Экран '+what,'вид',res);
+    const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(w>1) add('Экран '+what,'прокрутка вбок',w+' px'); };
+  await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkp-path .rkp-n').length; return n===12?null:'узлов пути '+n+' (нужно 9 + финал + 2 дополнительных)'; },'план РК3');
+  await chk('#/ng/rk3/p/apex',()=>{ const N=+(document.querySelector('.gp-bar')||{}).getAttribute?.('aria-valuemax'); if(!N) return 'нет шагов'; for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
+    return document.querySelector('.rk3-ans')?null:'нет ответа на последнем шаге'; },'шаг «Вершина на другой прямой»');
+  await chk('#/ng/rk3/p/tsph',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax'); for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
+    return document.querySelector('.rk3-th')?null:'нет теории к билету на последнем шаге'; },'шаг «Касательная к сфере»');
+  await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('[data-go]').click(); setTimeout(()=>{ const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
+      document.querySelector('[data-open]').click(); setTimeout(()=>{ const th=document.querySelectorAll('.rk3-th').length, svg=document.querySelectorAll('.rkp-xq svg').length;
+        res(n===3&&ls===2&&th===2&&svg===3?null:'задач '+n+', листов '+ls+', теорий '+th+', чертежей '+svg); },300); },300); }),'пробный РК3');
+  page.off('pageerror',onErr);
+  errs.forEach(e=>add('РК3','ошибка JS',e));
+  return bad; }
+module.exports={rk3Check};
+if(require.main===module){ (async()=>{ const http=require('http'), fs=require('fs'), path=require('path'), ROOT=path.join(__dirname,'..');
+  const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
+  const srv=http.createServer((q,r)=>{ let f=decodeURIComponent(q.url.split('?')[0]); if(f.endsWith('/')) f+='index.html'; const p=path.join(ROOT,f);
+    if(!p.startsWith(ROOT)||!fs.existsSync(p)||fs.statSync(p).isDirectory()){ r.writeHead(404); return r.end(); } r.writeHead(200,{'content-type':T[path.extname(p)]||'application/octet-stream'}); fs.createReadStream(p).pipe(r); });
+  await new Promise(res=>srv.listen(0,'127.0.0.1',res)); const URL='http://127.0.0.1:'+srv.address().port+'/';
+  const {chromium}=require('playwright'), br=await chromium.launch(), page=await br.newPage({viewport:{width:390,height:844}});
+  await page.route(u=>!u.href.startsWith(URL),r=>r.abort());
+  const n=+((process.argv.find(a=>a.startsWith('--n='))||'').slice(4))||30, t0=Date.now();
+  const bad=await rk3Check(page,URL,{n}); await br.close(); srv.close();
+  bad.forEach(b=>console.log('✗',b.name,'|',b.rule,'|',b.msg)); console.log('РК3: '+bad.length+' замечаний · '+Math.round((Date.now()-t0)/1000)+' с');
+  process.exit(bad.length?1:0); })(); }
