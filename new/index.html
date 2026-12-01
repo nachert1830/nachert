@@ -6629,7 +6629,7 @@ function mount(root,t,opt){
     w.querySelectorAll('.pl-rate[data-v]').forEach(b=>b.addEventListener('click',()=>{ S.rated=+b.dataset.v; try{ opt.rep.rate(S.rated,{hints:Object.keys(S.hint).length}); FX.buzz(S.rated===2?'success':8); }catch(e){} const r=q('.pl-rep'); if(r) r.outerHTML=repHTML(); }));
     const fb=nx||q('.pl-share'); if(fb) setTimeout(()=>{ try{ fb.focus({preventScroll:true}); }catch(e){} },650); }
   function doneView(){
-    try{ if(window.FX) FX.buzz('success'); }catch(e){} setTimeout(()=>{ const b=root.querySelector('.pl-nextt'); if(b){ b.disabled=false; b.classList.remove('wait'); } },600);
+    try{ if(window.FX) FX.buzz('success'); }catch(e){} setTimeout(()=>{ const b=document.querySelector('body>.pl-svw .pl-nextt'); if(b){ b.disabled=false; b.classList.remove('wait'); } },600);
     const tl=(/^\d/.test(String(t.n))?'Задача №':'')+t.n, nxt=opt.afterText&&opt.onDone?opt.afterText.replace(/^Дальше:\s*/,''):'';
     return `<div class="pl-fscrim" aria-hidden="true"></div><div class="pl-sv" role="dialog" aria-modal="true" aria-labelledby="plFinH">
       <div class="pl-sv-hd"><span class="pl-sv-ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
@@ -31789,9 +31789,8 @@ function viewHome(v){
     <div class="bh-col"><h2>Инж. графика</h2>${tile(H('ig','wb'),'Тетрадь')}${tile('#/dz/ig','ДЗ')}${tile('#/ig/rk3','РК')}</div>
    </section>
    <footer class="bh-foot rh-foot">
-    <button type="button" class="bh-logo" data-author aria-label="Андрей Матханов"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button>
-    <div class="bh-fv">${FX.viewsHTML('rh-vc')}</div>
-    <div class="bh-fl"><button type="button" data-author>Владелец</button><button type="button" data-sharesite>Поделиться с группой</button><a href="#/about/legal">Правовая информация</a></div>
+    <div class="bh-fact"><div class="bh-fv">${FX.viewsHTML('rh-vc')}</div><button type="button" class="bh-share" data-sharesite><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3"/><path d="m8 7 4-4 4 4"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>Поделиться</button></div>
+    <div class="bh-fbot"><button type="button" class="bh-logo" data-author aria-label="Андрей Матханов"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button><i aria-hidden="true">·</i><a href="#/about/legal">Правовая информация</a></div>
    </footer>
   </div>`;
   NEXT=null;
@@ -38321,7 +38320,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=2">
+<link rel="stylesheet" href="blue.css?v=3">
 <script src="blue.js?v=2" defer></script>
 </body>
 </html>
