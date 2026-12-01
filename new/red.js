@@ -17,14 +17,14 @@ const AIF=(function(){
   let el=null, J=null, busy=false;
   const LOG=()=>SS.get('ai_chat',[]);
   const save=L=>SS.set('ai_chat',L.slice(-40));
-  const SUG=['Открой мой вариант ДЗ 5','Как найти точки пересечения поверхностей?','Как построить разрез А–А?','Покажи задачу 47','Проверь меня по теории'];
+  const SUG=['Открой мой вариант ДЗ 5','Покажи в 3D','Как построить разрез А–А?','Задача 47','Проверь меня'];
   function build(){
     el=document.createElement('div'); el.id='aif'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Мармелад — ИИ-агент во весь экран');
     el.innerHTML=`<div class="aif-hd"><div class="aif-who"><canvas class="aif-j" aria-hidden="true"></canvas><span><b>Мармелад</b><small>ИИ-агент · сам откроет нужное</small></span></div>
       <button type="button" class="aif-new" aria-label="Новый разговор" title="Новый разговор"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" class="aif-x" aria-label="Свернуть"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div class="aif-log" aria-live="polite"></div>
-      <form class="aif-in" autocomplete="off"><input type="text" enterkeyhint="send" maxlength="300" placeholder="Спроси Мармелада" aria-label="Вопрос Мармеладу"><button type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>`;
+      <div class="aif-inw"><div class="aif-chips"></div><form class="aif-in" autocomplete="off"><input type="text" enterkeyhint="send" maxlength="300" placeholder="Спроси что угодно по курсу" aria-label="Вопрос Мармеладу"><button type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div>`;
     document.body.appendChild(el);
     el.querySelector('.aif-x').onclick=close;
     el.querySelector('.aif-new').onclick=()=>{ save([]); paint(); };
@@ -36,9 +36,18 @@ const AIF=(function(){
     return `<div class="aif-m mm" data-i="${i}">${m.t?`<b>${esc(m.t)}</b>`:''}<div class="aif-a">${m.h||''}</div></div>`;
   }
   function paint(){ if(!el) return; const L=LOG(), log=el.querySelector('.aif-log');
-    log.innerHTML=L.length?L.map(bubble).join(''):`<div class="aif-hi"><b>Что сделать?</b><p>Напиши задачу, свой вариант или вопрос — открою разбор, покажу в 3D, объясню шаг.</p>
-      <div class="aif-sug">${SUG.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
-    log.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
+    /* приветствие: орб-агент, карточки главных действий, недавние вопросы; в разговоре — подсказки строкой над вводом */
+    const hist=[...new Set(SS.get('ai_past',[]))].slice(-4).reverse();
+    log.innerHTML=L.length?L.map(bubble).join(''):`<div class="aif-hi"><div class="aif-orb"><canvas class="aif-oj" aria-hidden="true"></canvas></div><small>Привет! Я Мармелад</small><b>Чем помочь сегодня?</b>
+      <div class="aif-cards">
+       <button type="button" class="aif-card big" data-q="Открой мой вариант ДЗ"><i>✦</i><span>Разобрать мой вариант ДЗ</span><u>↗</u></button>
+       <button type="button" class="aif-card c2" data-q="Объясни тему простыми словами: "><i>?</i><span>Объяснить тему</span><u>↗</u></button>
+       <button type="button" class="aif-card c3" data-q="Проверь меня по теории"><i>✓</i><span>Проверь меня</span><u>↗</u></button></div>
+      ${hist.length?`<div class="aif-hist"><h3><span>Недавнее</span></h3>${hist.map(q=>`<button type="button" data-q="${esc(q)}"><i></i>${esc(q)}</button>`).join('')}</div>`:''}</div>`;
+    log.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=b.dataset.q; if(/:\s$/.test(q)){ const i=el.querySelector('.aif-in input'); i.value=q; i.focus(); return; } ask(q); });
+    const oj=log.querySelector('.aif-oj'); if(oj) try{ if(window.JELLY) JELLY.mount(oj); }catch(e){}
+    const ch=el.querySelector('.aif-chips'); ch.innerHTML=(L.length?SUG:[]).map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join(''); ch.hidden=!L.length;
+    ch.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
     /* кнопки последнего ответа — живые: выполняют действие сайта */
     const last=L[L.length-1]; if(last&&last.who==='mm'&&last.a){ const box=log.querySelector('.aif-m.mm:last-child'); bindA(box,last.a); }
     log.querySelectorAll('.aif-m.mm a[href^="#"]').forEach(a=>a.addEventListener('click',()=>setTimeout(close,30)));
@@ -54,7 +63,7 @@ const AIF=(function(){
     try{ if(typeof quickHits==='function'){ const hs=quickHits(q,'all')||[]; if(hs.length){ a=a||{t:'Нашёл',d:''}; a.actions=(a.actions||[]).concat(hs.slice(0,3).map((x,i)=>({label:x.t+' →',href:x.h,pri:!i&&!(a.actions||[]).length}))); } } }catch(e){}
     if(!a&&window.MM&&q.split(/\s+/).length>=2) a=MM.unknown(q);
     return a||{t:'Не нашёл',d:'<p>Попробуй иначе: номер задачи («задача 47»), вариант («ДЗ 5 вариант 12») или вопрос по теме.</p>'}; }
-  function ask(q){ busy=true; push({who:'me',q}); if(J){ J.mood('think'); }
+  function ask(q){ busy=true; const P=SS.get('ai_past',[]); P.push(q); SS.set('ai_past',P.slice(-12)); push({who:'me',q}); if(J){ J.mood('think'); }
     const log=el.querySelector('.aif-log'); log.insertAdjacentHTML('beforeend','<div class="aif-m mm aif-typing"><i></i><i></i><i></i></div>'); log.scrollTop=log.scrollHeight;
     setTimeout(()=>{ const a=strip(answer(q)); busy=false;
       push({who:'mm',t:a.t,h:window.MM&&a.via?MM.html(a):(a.d||'')+(a.actions&&a.actions.length?'<div class="mm-act">'+a.actions.map(x=>`<a href="${esc(x.href||'#')}"${x.pri?' class="pri"':''}>${esc(x.label)}</a>`).join('')+'</div>':''),a});
