@@ -119,14 +119,18 @@ async function consent(){const t=(()=>{try{return localStorage.getItem('lk_tok')
 /* ═══ облачко ═══ */
 let OPEN=null;   /* {el, paper, api, c, R} — одно облачко на странице */
 function close(){if(OPEN){OPEN.el.remove();OPEN=null;try{window.VOICE&&VOICE.stop();}catch(e){}}}
-document.addEventListener('pointerdown',e=>{if(OPEN&&!OPEN.el.contains(e.target)&&!e.target.closest('.lk-b'))close();});
+document.addEventListener('pointerdown',e=>{if(OPEN&&!OPEN.el.contains(e.target)&&!e.target.closest('.lk-b')&&!e.target.closest('.t3d,#t3d,.igx-tabs'))close();});
 function ctxOf(api){const c=api.ctx();c.labels=c.labels||[];return c;}
 const btnOf=()=>OPEN&&OPEN.paper.querySelector('.lk-b');
+/* копия (01.12): окно — шторка снизу экрана (не внутри чертежа), разговор помнится: закрыл и открыл — история на месте
+   (по странице, sessionStorage mm_hist); вопросы — весь пул строкой, без «ещё»; без «онлайн», динамика и подписей под ответом */
+const HK=()=>'mm_hist:'+location.hash.replace(/\/\d+$/,'');
+const HIST={get(){try{return JSON.parse(sessionStorage.getItem(HK())||'[]');}catch(e){return [];}},set(L){try{sessionStorage.setItem(HK(),JSON.stringify(L.slice(-12)));}catch(e){}}};
 function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c);
-  const el=document.createElement('div');el.className='lk-w';el.setAttribute('role','dialog');el.setAttribute('aria-label','Мармелад — ИИ-агент');
-  paper.appendChild(el);OPEN={el,paper,api,c,R,used:new Set(),more:false};
+  const el=document.createElement('div');el.className='lk-w lk-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Мармелад — ИИ-агент');
+  document.body.appendChild(el);OPEN={el,paper,api,c,R,used:new Set(),more:true,hist:HIST.get()};
   const last=c.k>0&&c.k===c.steps;
-  say(c.k>0?'Шаг '+c.k+(last?' — последний.':'.')+' Что объяснить?':'Что объяснить?');mood(btnOf(),'happy',900);track('open',{src:c.src});}
+  say(c.k>0?'Шаг '+c.k+(last?' — последний.':'.')+' Что объяснить?':'Что объяснить?',{greet:true});mood(btnOf(),'happy',900);track('open',{src:c.src});}
 /* «Объясни» у подписи шага: что делаем и почему — одним ответом, новое на шаге подсвечено на чертеже */
 function explain(paper,api){open(paper,api);if(!OPEN)return;const c=OPEN.c, b=blocks(c.st);
   if(c.k===0){const r=OPEN.R.find(x=>x.id==='idea')||OPEN.R.find(x=>x.id==='what');if(r)answer(r,'button');return;}
@@ -144,23 +148,25 @@ const srcHTML=S=>S&&S.length?`<div class="lk-src"><span>${OPEN&&OPEN.verified===
 function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used}=OPEN;
   /* лесенка в «Наставнике»: ступень видна, только когда взята предыдущая (намёк → почему → шаг → числа) */
   const coach=MODE()==='coach', has=id=>R.some(r=>r.id===id), lock=id=>{const i=LADDER.indexOf(id);if(!coach||i<1)return false;for(let j=i-1;j>=0;j--)if(has(LADDER[j]))return !used.has(LADDER[j]);return false;};
-  const left=R.filter(r=>!used.has(r.id)&&!lock(r.id)&&(r.id.indexOf('lib:')!==0||r.btn)), show=OPEN.more?left:left.slice(0,3);
+  const left=R.filter(r=>!used.has(r.id)&&!lock(r.id)&&(r.id.indexOf('lib:')!==0||r.btn)), show=left;
   const md=MODE();
-  el.innerHTML=`<div class="lk-h"><b>Мармелад</b><span>ИИ-агент</span><span class="lk-on">онлайн</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
-   <div class="lk-say${o.typing?' typing':''}">${o.typing?'<i></i><i></i><i></i>':html}</div>
-   ${o.typing?'':srcHTML(o.sources)}${!o.typing&&OPEN.lastVet&&o.sources&&o.sources.length?'<button type="button" class="lk-how" data-how="1">Как сверено?</button>':''}
+  /* история: ответ (не приветствие и не «печатает») запоминается с вопросом, который его вызвал */
+  if(!o.typing&&!o.greet&&html&&strip(html)){const H=OPEN.hist, q=OPEN.lastQ||'';if(!H.length||H[H.length-1].a!==html){H.push({q,a:html});HIST.set(H);}OPEN.lastQ='';}
+  const past=(o.greet?OPEN.hist:OPEN.hist.slice(0,-1)).slice(-5);
+  const log=past.map(m=>`${m.q?`<div class="lk-me">${esc(m.q)}</div>`:''}<div class="lk-old">${m.a}</div>`).join('');
+  el.innerHTML=`<div class="lk-h"><span class="lk-grab" aria-hidden="true"></span><b>Мармелад</b><span>${OPEN.c.k?'шаг '+OPEN.c.k+' из '+OPEN.c.steps:'ИИ-агент'}</span><button type="button" class="lk-x" aria-label="Свернуть">×</button></div>
+   <div class="lk-body">${log}${OPEN.lastQ&&!o.greet?`<div class="lk-me">${esc(OPEN.lastQ)}</div>`:''}<div class="lk-say${o.typing?' typing':''}">${o.typing?'<i></i><i></i><i></i>':html}</div></div>
    ${o.attempt?`<div class="lk-q"><button type="button" data-att="say">Скажу, с чего начну</button><button type="button" data-att="paper">Начертил на листе</button><button type="button" data-att="skip">Сразу смотреть</button></div>`:''}
    ${o.check?`<div class="lk-q"><button type="button" data-chk="1">Сходится</button><button type="button" data-chk="0">Не сходится</button></div>`:''}
    ${o.open3d?`<button type="button" class="lk-go" data-o3="1">Представил — проверить в 3D</button>`:''}
    ${o.go?`<button type="button" class="lk-go" data-go="1">Покажи на чертеже</button>`:''}
-   ${o.rate?`<div class="lk-rate" data-rid="${esc(o.rate)}"><button type="button" data-g="1" aria-label="Помогло">👍</button><button type="button" data-g="0" aria-label="Не помогло">👎</button></div>`:''}
    ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
    ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить ИИ (без имени)</label>`:''}
-   ${o.typing||o.sugg||o.consent||o.selfx||o.attempt||o.check?'':`<div class="lk-q">${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}${!OPEN.more&&left.length>3?'<button type="button" class="more" data-more="1">ещё</button>':''}</div>`}
+   ${o.typing||o.sugg||o.consent||o.selfx||o.attempt||o.check?'':`<div class="lk-q lk-pool">${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}</div>`}
    <form class="lk-in"><input placeholder="Спроси своими словами" aria-label="Вопрос Мармеладу" maxlength="300"><button aria-label="Спросить">→</button></form>`;
   bindBubble();
   /* голос (new/voice.js): 🔊 читает ответ вслух, 🎤 — вопрос голосом */
-  try{if(window.VOICE){VOICE.bind(el);VOICE.mic(el.querySelector('.lk-in'));if(!o.typing&&html)VOICE.speak(html);}}catch(e){}}
+  const bd=el.querySelector('.lk-body');if(bd)bd.scrollTop=bd.scrollHeight;}
 function bindBubble(){const {el}=OPEN;
   el.querySelector('.lk-x').onclick=close;
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{LS.set('mm_mode',b.dataset.mode);track('mode',{m:b.dataset.mode,src:OPEN.c.src});
@@ -174,7 +180,7 @@ function bindBubble(){const {el}=OPEN;
     say(ok?'Отлично — проверка сошлась. Вернусь к этому шагу через несколько дней, чтобы закрепить.':'Не беда. Давай найдём, где расходится: открой «Покажи числа» или «Где тут ошибаются?». Этот шаг вернётся завтра на повтор.',{sources:OPEN.lastSrc});mood(btnOf(),ok?'happy':'listen',1200);});
   const o3=el.querySelector('[data-o3]');if(o3)o3.onclick=()=>{const api=OPEN.api, c=OPEN.c;SX('imagine',{dz:c.dz,src:c.src});close();try{api.open3d({view:'home',points:c.labels,tour:false});}catch(e){}};
   const hw=el.querySelector('[data-how]');if(hw)hw.onclick=()=>{const v=OPEN.lastVet;if(!v)return;say(BR().marked(v.text,v.F),{sources:OPEN.lastSrc});};
-  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>answer(OPEN.R.find(r=>r.id===b.dataset.q)||null,'button'));
+  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{OPEN.lastQ=b.textContent;answer(OPEN.R.find(r=>r.id===b.dataset.q)||null,'button');});
   const m=el.querySelector('[data-more]');if(m)m.onclick=()=>{OPEN.more=true;say(el.querySelector('.lk-say').innerHTML,{sources:OPEN.lastSrc});};
   const gb=el.querySelector('[data-go]');if(gb)gb.onclick=()=>{const g=OPEN.go, api=OPEN.api;close();try{api.goGlobal(g.id,g.step);}catch(e){}};
   el.querySelectorAll('[data-gostep]').forEach(b=>b.onclick=()=>{const api=OPEN.api, k=+b.dataset.gostep;close();try{api.goGlobal(null,k);}catch(e){}});
@@ -216,7 +222,7 @@ function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf()
   setTimeout(()=>{if(!OPEN)return;OPEN.verified=v.ok;OPEN.lastSrc=r.sources;OPEN.lastVet=v.ok?v:null;
     if(v.ok)say(r.a,{rate:r.id,sources:r.sources});else say('Не знаю точно. '+ASK_HTML+'?',{rate:'miss'});
     mood(pen,v.ok?'happy':'sad',900);if(v.ok)mood(pen,'talk',900);},how==='button'?280:450);}
-function ask(text){if(!OPEN)return;OPEN.lastText=text;const c=OPEN.c;
+function ask(text){if(!OPEN)return;OPEN.lastText=text;OPEN.lastQ=text;const c=OPEN.c;
   /* команда — сразу действие */
   const cmd=command(text,c);
   if(cmd&&cmd.act==='go'){const api=OPEN.api;remember(text,'Шаг '+cmd.k);track('cmd',{act:'go',src:c.src});close();try{api.goGlobal(null,c.gstep!=null?c.gstep-c.k+cmd.k:cmd.k);}catch(e){}return;}

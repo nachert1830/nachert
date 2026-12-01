@@ -106,3 +106,9 @@ document.addEventListener('focusin',e=>{ const i=e.target; if(!i.matches||!i.mat
   const go=()=>{ const y=f.getBoundingClientRect().top+scrollY-top; if(Math.abs(scrollY-y)>4) window.scrollTo({top:y,behavior:RM?'auto':'smooth'}); };
   setTimeout(go,60); setTimeout(go,380); });
 })();
+/* ═══ «Представил — проверить в 3D» на разборе ИГ: страница в режиме «только шаги» прятала 3D — теперь 3D видно,
+   сверху переключатель «3D / По шагам», чтобы вернуться ═══ */
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.igx-tabs [data-t]'); if(!b) return;
+  const w=b.closest('.igx-steps-only')||(b.closest('.igx-tabs')&&b.closest('.igx-tabs').parentElement); if(!w) return;
+  w.classList.toggle('igx-3d-on',b.dataset.t==='3d');
+  if(b.dataset.t==='3d') setTimeout(()=>{ const t=w.querySelector('.igx-tabs'); if(t) t.scrollIntoView({block:'start',behavior:'smooth'}); },60); },true);

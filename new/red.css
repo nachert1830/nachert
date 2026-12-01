@@ -197,3 +197,28 @@ html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
 .aif-in input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--ink);font:500 17px/1 var(--sans)}
 .aif-in input::placeholder{color:var(--mut)}
 .aif-in button{flex:none;width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--red-btn);color:#fff;cursor:pointer;box-shadow:0 8px 18px -8px var(--red-glow)}
+
+/* разбор ИГ: 3D по просьбе Мармелада — модель видна, переключатель «3D / По шагам» */
+.igx-steps-only.igx-3d-on>.igx-tabs{display:grid!important;grid-template-columns:1fr 1fr!important}
+.igx-steps-only.igx-3d-on>.igx-tabs [data-t="unf"],.igx-steps-only.igx-3d-on>.igx-tabs [data-t="sheet"]{display:none!important}
+.igx-steps-only.igx-3d-on>[data-p="3d"]{display:block!important}
+
+/* ── окно Мармелада у чертежа: шторка снизу, разговор сверху, пул вопросов, строка ввода ── */
+.lk-w.lk-sheet{display:flex!important;flex-direction:column!important;max-height:min(66vh,560px)!important;overflow:hidden!important;padding:0 0 10px!important;border-radius:26px!important;
+  left:max(8px,calc(50% - 300px))!important;right:max(8px,calc(50% - 300px))!important;width:auto!important;
+  background:color-mix(in srgb,var(--surf) 96%,transparent)!important;backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);
+  box-shadow:0 30px 70px -20px rgba(0,0,0,.55),inset 0 0 0 1px var(--line)!important;animation:lkUp .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes lkUp{from{opacity:0;transform:translateY(16px)}}
+.lk-w.lk-sheet .lk-h{position:relative;padding:16px 14px 10px!important}
+.lk-w.lk-sheet .lk-h>span:not(.lk-grab){display:inline!important;font:600 12.5px var(--sans);color:var(--mut)}
+.lk-w.lk-sheet .lk-grab{position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:4px;background:var(--line2)}
+.lk-w.lk-sheet .lk-x{width:34px;height:34px;border-radius:50%;border:0;background:var(--surf2);color:var(--ink);font-size:20px;line-height:1}
+.lk-w.lk-sheet .lk-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px 4px;display:flex;flex-direction:column;gap:8px}
+.lk-w.lk-sheet .lk-body .lk-say{padding:0!important;overflow:visible!important;flex:none}
+.lk-w.lk-sheet .lk-old{font:500 14.5px/1.5 var(--sans);color:var(--ink2);padding:10px 12px;border-radius:16px;background:var(--surf2)}
+.lk-w.lk-sheet .lk-me{align-self:flex-end;max-width:85%;padding:8px 12px;border-radius:16px 16px 4px 16px;background:linear-gradient(115deg,#4F8BFF,#4A6CF7);color:#fff;font:600 14px/1.35 var(--sans)}
+.lk-w.lk-sheet .lk-pool{flex-wrap:wrap!important;overflow-x:visible!important;overflow-y:auto!important;max-height:108px;padding:10px 0 2px!important;border-top:1px solid var(--line)}
+.lk-w.lk-sheet .lk-pool button{padding:8px 13px!important;font-size:13.5px!important}
+.lk-w.lk-sheet .lk-go{background:var(--red-btn)!important;color:#fff!important;border:0!important;border-radius:999px!important;min-height:42px;font:700 14.5px var(--sans)!important}
+.lk-w .mm-via,.lk-w .lk-src,.lk-w .lk-how,.lk-w .lk-rate,.lk-w .mm-rate,.lk-w .vc-tg,.lk-w .lk-on,.lk-w .mm-mic,.lk-w [data-voice]{display:none!important}
+.lk-w.lk-sheet .lk-in>button:last-child{background:var(--red-btn)!important}
