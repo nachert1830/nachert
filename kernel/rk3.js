@@ -60,7 +60,7 @@ function update(s,t,choice,ms){ const now=Date.now(), y=choice===t.ans, W=weight
     o[b]=0.7; for(const k in W) if(k!==b) o[k]=(o[k]||0)+0.3*(rest?W[k]/rest:0); blame=o; }
   const U=y?W:blame;
   for(const k in U){ const sk=s.sk[k]; if(!sk) continue; const sg=sNow(sk,now), K=sg*sg/(sg*sg+0.5);
-    sk.m+=K*U[k]*(y?(1-p)*know*fast*2:-p*1.6); sk.m=Math.max(-3,Math.min(4,sk.m));
+    sk.m+=K*U[k]*(y?(1-p)*know*fast*3.2:-p*1.6); sk.m=Math.max(-3,Math.min(4,sk.m));
     sk.s=Math.max(0.15,Math.sqrt(sg*sg*(1-0.35*K*U[k]))); sk.t=now; }
   /* ошибки: выбрал — в начало очереди повторения; распознал (была среди вариантов, ответ верный) — следующая ступень */
   const IV=[0,DAY,3*DAY,7*DAY,21*DAY];

@@ -113,15 +113,17 @@ function view(o,vk){ const key=JSON.stringify(o)+'|'+vk; if(MEMO.has(key)) retur
   const off=vk==='topcut'?m.hz.z:0; const r=parse(IG3.drawing(m,vk,400,off).svg); MEMO.set(key,r); return r; }
 const enc=r=>{ const o={}; ['v','h','s'].forEach(k=>{ if(r[k].length){ const p=pathOf(r[k]); if(p) o[k]=p; } }); return o; };
 
-/* ── насколько чертежи различаются: длина линий без пары на другом чертеже (тот же вид линии, допуск 2,2 ед.) ── */
-const TOL=2.2, MIN_SEEN=12, MIN_SEEN_ISO=32, MIN_GIVEN=6;
-function pts(r){ const P=[]; ['v','h','s'].forEach(k=>r[k].forEach(L=>{ for(let i=1;i<L.length;i++){ const [x1,y1]=L[i-1], [x2,y2]=L[i], n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));
+/* ── насколько чертежи различаются: длина линий без пары на другом чертеже (тот же вид линии).
+   Контур штриховки не сравниваем: он идёт по сплошным линиям, а его сетка шумит. «Видно глазом» — допуск 4 ед. (сдвиг на 2–3 ед.
+   на экране не заметен); «деталь другая» на данном виде — точный допуск 2,2 ед. ── */
+const TOL_SEEN=4, TOL_EXACT=2.2, MIN_SEEN=12, MIN_SEEN_ISO=32, MIN_GIVEN=6;
+function pts(r){ const P=[]; ['v','h'].forEach(k=>r[k].forEach(L=>{ for(let i=1;i<L.length;i++){ const [x1,y1]=L[i-1], [x2,y2]=L[i], n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));
   for(let j=0;j<n;j++){ const t=j/n; P.push([x1+(x2-x1)*t,y1+(y2-y1)*t,k]); } } })); return P; }
 function grid(P){ const G=new Map(); P.forEach(p=>{ const k=Math.floor(p[0]/3)+','+Math.floor(p[1]/3); if(!G.has(k)) G.set(k,[]); G.get(k).push(p); }); return G; }
-function miss(A,GB){ let u=0; for(const p of A){ const cx=Math.floor(p[0]/3), cy=Math.floor(p[1]/3); let ok=false;
+function miss(A,GB,TOL){ let u=0; for(const p of A){ const cx=Math.floor(p[0]/3), cy=Math.floor(p[1]/3); let ok=false;
   for(let i=-1;i<=1&&!ok;i++) for(let j=-1;j<=1&&!ok;j++){ const c=GB.get((cx+i)+','+(cy+j)); if(c) for(const q of c){ if(q[2]===p[2]&&Math.abs(q[0]-p[0])<=TOL&&Math.abs(q[1]-p[1])<=TOL){ ok=true; break; } } }
   if(!ok) u++; } return u; }
-function diff(a,b){ const A=pts(a), B=pts(b); return Math.max(miss(A,grid(B)),miss(B,grid(A))); }
+function diff(a,b,tol){ tol=tol||TOL_SEEN; const A=pts(a), B=pts(b); return Math.max(miss(A,grid(B),tol),miss(B,grid(A),tol)); }
 
 /* ── каталог ошибок: каждая — типичное заблуждение студента; sk — какой навык она проверяет ── */
 const HN=h=>h.t==='prism'?h.n+'-гранная призма':h.t==='pyr'?h.n+'-гранная пирамида':h.t==='cone'?'конус':'цилиндр';
@@ -196,7 +198,7 @@ function task(o,ty){ const t=TY[ty], ok=view(o,t.ask), given=t.given.map(g=>view
     else { if(!M.ok(o)) continue; const o2=clone(o), x=M.go(o2); if(x===null) continue; Object.assign(info,x);
       try{ d=view(o2,t.ask);
         /* однозначность: ошибочная деталь должна расходиться с верной хотя бы на одном данном виде */
-        if(!t.given.some((g,i)=>diff(view(o2,g),given[i])>=MIN_GIVEN)) continue; }catch(e){ continue; } }
+        if(!t.given.some((g,i)=>diff(view(o2,g),given[i],TOL_EXACT)>=MIN_GIVEN)) continue; }catch(e){ continue; } }
     const dd=diff(d,ok); if(dd<(ty==='P'?MIN_SEEN_ISO:MIN_SEEN)) continue;   /* в изометрии мелкая разница не читается — порог выше */
     C.push({k,d,dd,cap:M.cap(info),sk:M.sk,model:isModel}); }
   /* три разные ошибки: разные навыки по возможности, ближние — чаще (они и есть «настоящие» ловушки) */
@@ -206,7 +208,8 @@ function task(o,ty){ const t=TY[ty], ok=view(o,t.ask), given=t.given.map(g=>view
   if(sel.length<3){ for(const c of C){ if(sel.length===3) break; if(!sel.includes(c)&&!sel.some(s=>diff(s.d,c.d)<MIN_SEEN)) sel.push(c); } }
   if(sel.length<3) return null;
   const maxD=Math.max(...pts(ok).length?[pts(ok).length]:[1]), near=sel.reduce((a,c)=>a+Math.max(0,1-c.dd/(0.35*maxD)),0)/3;
-  const opts=[{k:null,d:ok,cap:'Всё сходится с данными видами.',sk:null}].concat(sel), ord=[0,1,2,3].sort(()=>R()-0.5);
+  const opts=[{k:null,d:ok,cap:'Всё сходится с данными видами.',sk:null}].concat(sel), ord=[0,1,2,3];
+  for(let i=3;i>0;i--){ const j=Math.floor(R()*(i+1)); [ord[i],ord[j]]=[ord[j],ord[i]]; }   /* Фишер — Йетс: верный — на любом месте поровну */
   const O=ord.map(i=>opts[i]), ans=ord.indexOf(0);
   const sk=[t.sk].concat(featSk(o)).concat(sel.map(c=>c.sk)).filter((x,i,a)=>x&&a.indexOf(x)===i);
   return {ty,sk,d:prior(o,ty,near),ans,mis:O.map(x=>x.k),fam:o.body.t,
