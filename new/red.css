@@ -348,3 +348,31 @@ html.lrn-on,html.lrn-on body{overflow:hidden}
 .lrn-ot em{font:500 13px/1.2 var(--sans);font-style:normal;color:var(--mut)}
 .lrn-og{flex:none;font:800 18px/1 var(--sans);color:var(--mut)}
 .lrn-open.done .lrn-oi{background:var(--surf2);color:#34A853}
+
+/* ═══ пропорции: верх страницы компактный, чертёж — главный ═══ */
+@media(max-width:759px){
+  #view > .wrap.page,#view .wrap.page{padding-top:10px!important}
+  /* тетрадь ИГ и разборы ИГ: «назад» и заголовок — одной компактной строкой, панель шагов ниже */
+  #view .igx-back{display:inline-flex!important;align-items:center;min-height:32px!important;height:32px!important;padding:0 12px 0 8px!important;margin:0 0 6px!important;border-radius:999px!important;font-size:13px!important}
+  #view .igx-vh{margin:0 0 8px!important;min-height:0!important}
+  #view .igx-vh h1{font-size:19px!important;line-height:1.2!important;margin:0!important}
+  #view .igb{padding:8px!important}
+  #view .igb-ctl{min-height:0!important;margin:0 0 6px!important;gap:8px!important}
+  #view .igb-ctl .igb-b{width:36px!important;height:36px!important;min-width:36px}
+  #view .igb-t{font-size:13px!important}
+  #view .igb-t b,#view .igb-t strong{font-size:15px!important}
+  #view .igb-d{font-size:14.5px!important;line-height:1.45!important;max-height:5.9em;overflow:auto}
+  /* темы РК и шаги РК3: без вложенных рамок вокруг чертежа, кнопки ниже ростом */
+  #view .rkp-one .rkp-th{margin:0 0 8px!important}
+  #view .rkp-one .rkp-th h1{font-size:19px!important}
+  #view .rkp-one .rkp-pane{padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+  #view .rkp-one .rk3-fig{padding:0!important;border-radius:18px!important;overflow:hidden}
+  #view .rkp-one .rk3-pic{min-height:0!important;height:max(240px,calc(100svh - 440px))!important}
+  #view .rkp-one .rk3-pic svg{width:100%!important;height:100%!important;max-height:none!important}
+  #view .rkp-one .rkp-solt{margin:10px 0 8px!important;padding:10px 12px!important;font-size:14.5px!important;line-height:1.45!important}
+  #view .rkp-one .gp-bar{height:24px!important;margin:0 0 8px!important}
+  #view .rkp-one .gp-bar em{font-size:12px!important;line-height:24px!important}
+  #view .rkp-one .rk3-sb .btn,#view .rkp-one .rkp-sb .btn{min-height:44px!important;height:44px!important;padding:0 16px!important}
+  /* разбор начерта: шапка плеера ниже */
+  #view .pl-top,#view .pl-head{min-height:0!important;margin-bottom:6px!important}
+}

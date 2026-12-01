@@ -64,11 +64,13 @@ async function run() {
           const marked = document.querySelectorAll('.lk-w .hns-ok, .lk-w .hns-gen').length;
           const q1 = [...document.querySelectorAll('.lk-w .lk-q button')].map(x => x.dataset.q); return { q0, q1, how, marked }; });
         if (r.q0.includes('what') || r.q0.includes('nums')) B(N + ': 5. в «Наставнике» шаг или числа видны до намёка', r.q0.join(','));
-        if (!r.how || !r.marked) B(N + ': 5. нет «Как сверено?» с разметкой', JSON.stringify(r)); }
+        /* копия (01.12): под ответом ничего нет — «Как сверено?» убран по решению автора (фильтр честности работает как прежде) */
+        if (r.how) B(N + ': 5. под ответом — лишняя «Как сверено?»', JSON.stringify(r)); }
       /* 5а. голос (new/voice.js): 🔊 в шапке облачка включает чтение, обозначения читаются словами */
       { const r = await page.evaluate(() => { const b = document.querySelector('.lk-w [data-voice]'); if (!b) return { btn: false }; b.click();
           return { btn: true, on: VOICE.on(), say: VOICE.say('K₁″ на π₂ ⟂ AB') }; });
-        if (!r.btn) B(N + ': 5а. в облачке нет кнопки голоса 🔊', '');
+        /* копия (01.12): динамик в облачке убран по решению автора */
+        if (r.btn) B(N + ': 5а. в облачке лишняя кнопка голоса', '');
         else { if (!r.on) B(N + ': 5а. 🔊 не включил чтение вслух', ''); if (!/K один два штриха на пи два перпендикулярно AB/.test(r.say)) B(N + ': 5а. обозначения читаются не словами', r.say); }
         await page.evaluate(() => { VOICE.set(false); }); }
       /* 6. 3D по команде */

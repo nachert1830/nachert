@@ -9235,7 +9235,7 @@ window.PANES.about={title:'О проекте',order:9,at:99,render(root){
   <p class="lead" style="margin-bottom:24px">Учебный тренажёр для первокурсников. Идея простая: к каждому построению не «формула», а чертёж, который растёт по шагам, и комментарий, зачем этот шаг.</p>
   <div class="ab-stats">${stat(tasks,[['задача','задачи','задач'],'рабочей тетради с разбором'])}${stat(st,[['пошаговое построение','пошаговых построения','пошаговых построений'],'с комментариями'])}${stat(tk,[['задание','задания','заданий'],'в 2 билетах'])}${stat(les,[['урок','урока','уроков'],'теории'])}${stat(th,[['вопрос','вопроса','вопросов'],'РК1 с ответами'])}${stat((window.LABS||[]).length,[['интерактивная лаборатория','интерактивные лаборатории','интерактивных лабораторий'],''])}</div>
   <div class="ab-acc"><b>Мы показываем, как это работает</b><p>Каждое построение — по шагам: что делаем, почему так и на каком правиле это стоит. Теория — по учебнику МГТУ, оформление — по ЕСКД. Свой лист ты строишь сам: понял метод — решишь любой вариант. Требования к оформлению задаёт твой преподаватель.</p></div>
-  <div class="box tip ab-au" style="margin-bottom:16px"><h4>Автор</h4><p style="margin:0 0 12px">Создатель проекта — <b>Андрей Матханов</b>.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">${FX.juicyBtn('sm')}${window.FX&&FX.viewsHTML?FX.viewsHTML():''}</div></div>
+  <div class="box tip ab-au" style="margin-bottom:16px"><h4>Автор</h4><p style="margin:0 0 12px">Создатель проекта — <b>владелец сайта</b>.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">${FX.juicyBtn('sm')}${window.FX&&FX.viewsHTML?FX.viewsHTML():''}</div></div>
   <div class="ab-grid">
    <div class="box rule"><h4>Что внутри</h4><ul class="ab-ul"><li><b>Начертательная геометрия</b> — Путь (уроки по порядку, к урокам встроены интерактивные лабы), Задачи (вся рабочая тетрадь с поиском и фильтрами, разбор по шагам или «решаю сам»), Проверь себя (тест, билеты РК, тренинг с повторением) и Шпаргалка.</li>${IGON()?'<li><b>Инженерная графика</b> — ДЗ 2: 30 вариантов в 3D с разрезами, сечением А–А и чертежом из модели; рабочая тетрадь — тела с отверстиями; теория по ЕСКД.</li>':''}<li><b>3D-модель и эпюр</b> — двигаешь точки и видишь чертёж и пространство; сцену можно отправить ссылкой.</li></ul></div>
    <div class="box tip"><h4>Как это работает</h4><ul class="ab-ul"><li>Чертежи — векторные и рисуются кодом, поэтому чёткие на любом экране и в печати.</li><li>Лаборатории и 3D-модель — собственный движок на SVG и Canvas, без сторонних библиотек; всё работает на телефоне.</li><li>Прогресс хранится в браузере, вход и регистрация не нужны.</li><li>Все решения, чертежи и пояснения подготовлены для этого сайта и построены вычислением по данным условия. Где размеров в тетради нет, исходные точки сняты с её рисунка, а все построения от них выполнены точно — это отмечено на карточке задачи.</li><li>Обезличенная статистика посещений (Яндекс Метрика) включается только с вашего согласия: просмотры страниц и тип устройства, без имён и входа.</li></ul></div>
@@ -38013,11 +38013,11 @@ const AUTHOR=(()=>{
     el=document.createElement('div'); el.className='aus'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Об авторе');
     el.innerHTML=`<div class="aus-bg" data-x></div><div class="aus-sh">
       <div class="aus-grab" aria-hidden="true"><i></i></div>
-      <div class="aus-hd"><span class="au-face" aria-hidden="true"></span><div><b>Андрей Матханов</b><small>владелец сайта</small></div>
+      <div class="aus-hd"><span class="au-face" aria-hidden="true"></span><div><b>Владелец</b><small>сайта «Начерт»</small></div>
         <button type="button" class="aus-x" data-x aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div class="aus-vp"><div class="aus-tr">
-        ${slide('../img/author-1.webp',1738,905,'49% 30%','Андрей Матханов и Лионель Месси')}
-        ${slide('../img/author-2.webp',1254,1254,'50% 30%','Андрей Матханов и Илон Маск')}
+        ${slide('../img/author-1.webp',1738,905,'49% 30%','Владелец сайта и Лионель Месси')}
+        ${slide('../img/author-2.webp',1254,1254,'50% 30%','Владелец сайта и Илон Маск')}
       </div></div>
       <div class="aus-ft"><span class="aus-dots" aria-hidden="true"><i class="on"></i><i></i></span>
         <button type="button" class="aus-b gh" data-back hidden>Назад</button>
