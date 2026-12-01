@@ -65,6 +65,15 @@ jobs:
           EYES_BEST_MODEL: ${{ vars.EYES_BEST_MODEL }}
           TUTOR: ${{ vars.TUTOR }}
           LUKA_KEY: ${{ secrets.LUKA_KEY }}
+          # Мармелад Pro (docs/PRO.md): магазин ЮKassa — id в vars, секретный ключ в secrets; цены и режимы — vars
+          YOOKASSA_SHOP_ID: ${{ vars.YOOKASSA_SHOP_ID }}
+          YOOKASSA_SECRET: ${{ secrets.YOOKASSA_SECRET }}
+          PRO_MONTH_RUB: ${{ vars.PRO_MONTH_RUB }}
+          PRO_SEMESTER_RUB: ${{ vars.PRO_SEMESTER_RUB }}
+          PRO_RETURN_URL: ${{ vars.PRO_RETURN_URL }}
+          MM_FREE_DAY: ${{ vars.MM_FREE_DAY }}
+          MM_PRO_DAY: ${{ vars.MM_PRO_DAY }}
+          MM_DAY_RUB: ${{ vars.MM_DAY_RUB }}
           LUKA_KEY_SHA256: ${{ vars.LUKA_KEY_SHA256 }}
           TUTOR_MODEL: ${{ vars.TUTOR_MODEL }}
           TUTOR_LIGHT_MODEL: ${{ vars.TUTOR_LIGHT_MODEL }}
