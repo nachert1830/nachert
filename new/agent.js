@@ -22,7 +22,7 @@ function bind(o){
       (a.actions&&a.actions.length?'<div class="mm-act">'+a.actions.map(function(x){return '<a class="'+(x.pri?'pri':'')+'" href="'+esc(x.href)+'">'+esc(x.label)+(x.pri?' →':'')+'</a>';}).join('')+'</div>':'')+srcHTML(a.sources);
     say.hidden=false;say.classList.remove('in');void say.offsetWidth;say.classList.add('in');}
   function react(){var q=api.val().trim();
-    if(!q){show(null);if(J) J.mood('idle');hello();return;}
+    if(!q){show(null);if(J) J.mood('idle');return;}
     var a=answer(q), hits=o.res&&o.res()?o.res().querySelectorAll('a.sr-it').length:0;
     if(J&&q.length>=3) J.mood('think');
     /* сам не знаю — предложить старшую модель (только для фразы, не для обрывка слова) */
@@ -37,7 +37,7 @@ function bind(o){
   api.input.addEventListener('focus',function(){if(J&&!api.val()) J.mood('listen');});
   api.input.addEventListener('blur',function(){if(J&&!api.val()) J.mood('idle');});
   /* память: где студент застрял у чертежа — первой подсказкой «Вернуться» */
-  try{var st=B()&&B().lastStuck();if(st&&st.h&&o.chips&&Date.now()-st.t<14*864e5){var a=document.createElement('a');a.className='mm-back';a.href=st.h;
+  try{var st=null&&B()&&B().lastStuck();if(st&&st.h&&o.chips&&Date.now()-st.t<14*864e5){var a=document.createElement('a');a.className='mm-back';a.href=st.h;
     /* через день — «Повторить» (интервальное повторение, docs/learning-methods.md) */
     var day=Date.now()-st.t>20*3600e3;a.innerHTML='<span>'+(day?'Повторить':'Вернуться')+'</span> '+esc(st.l||st.src);if(day) a.classList.add('rep');
     o.chips.insertBefore(a,o.chips.firstChild);}}catch(e){}
@@ -52,7 +52,7 @@ function bind(o){
       say.querySelector('.mm-x').onclick=function(){ try{ localStorage.setItem('mm_hi',String(dd)); }catch(e){} show(null); };
       say.querySelectorAll('[data-hi]').forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var x=g.actions[+a.dataset.hi]; if(x&&x.act==='review'&&window.GUIDE) GUIDE.review(); }; });
       if(J){ J.mood('happy',1400); J.talk(1.4); } }catch(e){} }
-  setTimeout(hello,700);
+  /* копия (01.12, ночь): приветствие-инициатива и «Вернуться: застрял…» на главной выключены (решение автора) */
   /* заготовки грузятся асинхронно — если вопрос уже введён, ответить, когда загрузятся */
   if(B()) B().ready.then(function(){if(api.val().trim()) react();});
   return {react:react};

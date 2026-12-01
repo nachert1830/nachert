@@ -34,15 +34,31 @@ function mic(form,o){ o=o||{}; if(!form||form.querySelector('.mm-mic')) return; 
   form.insertBefore(b,form.lastElementChild);
   let rec=null;
   b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); if(rec){ try{ rec.stop(); }catch(_){ } return; }
-    /* браузер не умеет распознавать (iPhone с сайта на рабочем столе, Firefox) — микрофон клавиатуры */
-    if(!SR){ inp.focus(); inp.placeholder='Нажми 🎤 на клавиатуре и говори'; return; }
-    try{ rec=new SR(); }catch(_){ return; } rec.lang='ru-RU'; rec.interimResults=true; rec.maxAlternatives=1; stop();
-    b.classList.add('on'); b.setAttribute('aria-pressed','true'); const was=inp.placeholder; inp.placeholder='Слушаю…'; let fin='';
+  /* копия (01.12, ночь): бесплатно — распознавание речи самого браузера (Chrome, Safari, Edge, Android), без своих серверов.
+     Сначала сайт сам просит доступ к микрофону (getUserMedia — системное окно «Разрешить»), потом слушает. */
+  const hint=t=>{ inp.value=''; inp.placeholder=t; inp.dispatchEvent(new Event('input',{bubbles:true})); };
+  const ask=async()=>{ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return true;
+    try{ if(navigator.permissions&&navigator.permissions.query){ const st=await navigator.permissions.query({name:'microphone'}); if(st.state==='granted') return true; } }catch(_){}
+    if(LS.get('mic_ok','')==='1') return true;   /* уже разрешали: не спрашивать на каждое нажатие (Safari не умеет permissions.query) */
+    try{ const ms=await navigator.mediaDevices.getUserMedia({audio:true}); ms.getTracks().forEach(t=>t.stop()); LS.set('mic_ok','1'); return true; }
+    catch(er){ return er&&(er.name==='NotAllowedError'||er.name==='SecurityError')?'deny':er&&er.name==='NotFoundError'?'none':true; } };
+  const listen=()=>{ try{ rec=new SR(); }catch(_){ rec=null; return; } rec.lang='ru-RU'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1; stop();
+    b.classList.add('on'); b.setAttribute('aria-pressed','true'); const was=o.ph||inp.placeholder; o.ph=was; inp.placeholder='Слушаю… говори'; let fin='', err='';
     rec.onresult=ev=>{ let t=''; for(let i=0;i<ev.results.length;i++){ t+=ev.results[i][0].transcript; if(ev.results[i].isFinal) fin=t; } inp.value=t; if(o.submit===false) inp.dispatchEvent(new Event('input',{bubbles:true})); };
-    const end=()=>{ b.classList.remove('on'); b.setAttribute('aria-pressed','false'); inp.placeholder=was; rec=null;
-      const v=(fin||inp.value).trim(); if(v&&o.submit!==false){ inp.value=v; if(form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true})); } else if(v){ inp.value=v; inp.dispatchEvent(new Event('input',{bubbles:true})); } };
-    rec.onend=end; rec.onerror=ev=>{ const er=ev&&ev.error; inp.placeholder=er==='not-allowed'||er==='service-not-allowed'?'Разреши микрофон для сайта в настройках браузера':er==='network'?'Нет сети — распознавание не работает':'Не расслышал — скажи ещё раз или напиши'; };
-    try{ rec.start(); }catch(_){ end(); } }); }
+    rec.onerror=ev=>{ err=ev&&ev.error||'x'; };
+    rec.onend=()=>{ b.classList.remove('on'); b.setAttribute('aria-pressed','false'); rec=null; inp.placeholder=was;
+      const v=(fin||inp.value).trim();
+      if(v){ inp.value=v; if(o.submit!==false){ if(form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true})); } else inp.dispatchEvent(new Event('input',{bubbles:true})); return; }
+      if(err==='not-allowed'||err==='service-not-allowed'){ LS.set('mic_ok',''); } if(err==='not-allowed'||err==='service-not-allowed') hint('Доступ к микрофону закрыт — открой его в настройках сайта (значок слева от адреса)');
+      else if(err==='network') hint('Нет сети — голос не распознать, напиши словами');
+      else if(err&&err!=='aborted') hint('Не расслышал — нажми микрофон и скажи ещё раз'); };
+    try{ rec.start(); }catch(_){ rec=null; b.classList.remove('on'); } };
+  b.addEventListener('click',async e=>{ e.preventDefault(); e.stopPropagation(); if(rec){ try{ rec.stop(); }catch(_){ } return; }
+    /* браузер без распознавания (Firefox, старый iPhone) — диктовка клавиатуры, тоже бесплатно */
+    if(!SR){ inp.focus(); hint('Нажми 🎤 на клавиатуре телефона и говори'); return; }
+    b.classList.add('on'); const ok=await ask(); b.classList.remove('on');
+    if(ok==='deny'){ hint('Разреши микрофон: значок слева от адреса → Микрофон → Разрешить'); return; }
+    if(ok==='none'){ hint('Микрофон не найден — напиши словами'); return; }
+    listen(); }); }
 window.VOICE={on,set,speak,stop,say,canListen:!!SR,canSpeak:!!SS,mic,toggleHTML,bind};
 })();
