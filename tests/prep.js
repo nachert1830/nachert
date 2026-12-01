@@ -338,86 +338,61 @@ async function screens(){
     });
     if(r) bad(`Экран темы ${id}: ${r}`);
   }
-  /* страница задания в копии (01.12, вечер): «Пройти подготовку» — окно шагов (new/prepcards.js): строка на каждый навык и задание в конце;
-     шаг ведёт в настоящий уровень (условие → разбор → тест), а не сразу к ответу */
-  await page.evaluate(()=>{ localStorage.removeItem('nch_prep_plan'); localStorage.removeItem('nch_dzseen'); });
+  /* подготовка к ДЗ начерта в копии (02.12.2026, new/prepdz.js) — один в один как подготовка к РК:
+     «Пройти подготовку» → страница #/prep/<ДЗ>: вкладки ДЗ 1…5, плашка (название, прогресс, «Начать: шаг 1») без описания,
+     ровно N навыков + задание строками; шаг — чертёж по шагам «← Назад / Дальше →», последний шаг засчитывает навык */
+  const hash=()=>page.evaluate(()=>location.hash);
+  await page.evaluate(()=>{ localStorage.removeItem('nch_prep_plan'); localStorage.removeItem('nch_dzseen'); localStorage.removeItem('nch_prepdz'); });
   await page.goto(UN+'#/ng4'); await page.waitForTimeout(1500);
-  { const r=await page.evaluate(()=>{ const b=document.querySelector('.dzp-prep'); if(b) b.click();
-      const rows=[...document.querySelectorAll('.pc-list .rkq-steps li')]; return {h:location.hash,btn:!!b,n:rows.length,want:PREP.PLANS.ng4.skills.length+1,cur:rows.findIndex(x=>x.classList.contains('now'))}; });
-    if(r.h!=='#/ng4') bad('Копия, ДЗ №4: страница задания не открылась ('+r.h+')');
-    if(!r.btn) bad('Копия, ДЗ №4: нет «Пройти подготовку»');
-    if(r.n!==r.want) bad('Копия, ДЗ №4: в окне подготовки не все шаги ('+r.n+' из '+r.want+')');
-    if(r.cur!==0) bad('Копия, ДЗ №4: текущий шаг не первый ('+r.cur+')');
-    await page.evaluate(()=>{ const a=document.querySelector('.pc-list .rkq-steps li a[data-j]'); if(a) a.click(); }); await page.waitForTimeout(600);
-    const h=await page.evaluate(()=>location.hash);
-    if(h!=='#/prep/ng4/'+PREP.PLANS.ng4.skills[0].topic) bad('Копия, ДЗ №4: шаг подготовки ведёт не в уровень ('+h+')'); }
+  { const btn=await page.evaluate(()=>{ const b=document.querySelector('.dzp-prep'); if(b) b.click(); return !!b; }); await page.waitForTimeout(700);
+    if(!btn) bad('Копия, ДЗ №4: нет «Пройти подготовку»');
+    const h=await page.evaluate(()=>location.hash); if(h!=='#/prep/ng4') bad('Копия, ДЗ №4: «Пройти подготовку» ведёт не на страницу подготовки ('+h+')');
+    const r=await page.evaluate(()=>{ const rows=[...document.querySelectorAll('.pdz-page .rkq-steps li')];
+      return {n:rows.length,want:PREP.PLANS.ng4.skills.length+1,cur:rows.findIndex(x=>x.classList.contains('now')),tabs:document.querySelectorAll('.pdz-page .rk-tabs .rkt').length,
+        on:(document.querySelector('.pdz-page .rkt.on b')||{}).textContent,lead:!!document.querySelector('.pdz-page .rkq-lead'),h1:(document.querySelector('.pdz-page .rkq-hero h1')||{}).textContent,
+        go:(document.querySelector('.pdz-page .rkp-go')||{}).textContent||'',last:(rows[rows.length-1]||{}).textContent||'',modal:!!document.querySelector('.pc.on'),ow:document.documentElement.scrollWidth>innerWidth}; });
+    if(r.n!==r.want) bad('Подготовка к ДЗ №4: шагов '+r.n+', нужно '+r.want+' (навыки и задание)');
+    if(r.cur!==0) bad('Подготовка к ДЗ №4: текущий шаг не первый ('+r.cur+')');
+    if(r.tabs!==5||r.on!=='ДЗ 4') bad('Подготовка: вкладки ДЗ 1…5 ('+r.tabs+', выбрана «'+r.on+'»)');
+    if(r.lead) bad('Подготовка: под названием не должно быть описания задания');
+    if(r.h1!=='Подготовка к ДЗ №4') bad('Подготовка: заголовок «'+r.h1+'»');
+    if(!/^Начать: шаг 1/.test(r.go)) bad('Подготовка: кнопка плашки «'+r.go+'»');
+    if(!/Задание/.test(r.last)) bad('Подготовка: последний шаг — не задание («'+r.last+'»)');
+    if(r.modal) bad('Подготовка: открылось окно вместо страницы'); if(r.ow) bad('Подготовка: горизонтальная прокрутка'); }
+  /* шаг: как шаг РК3 — условие, чертёж, подпись, «Шаг k из N», «Назад / Дальше»; на последнем шаге — главное и «Следующий шаг» */
+  await page.evaluate(()=>document.querySelector('.pdz-page .rkp-go').click()); await page.waitForTimeout(900);
+  { const t0=await page.evaluate(()=>PREP.PLANS.ng4.skills[0].topic), t1=await page.evaluate(()=>PREP.PLANS.ng4.skills[1].topic);
+    if(await hash()!=='#/prep/ng4/'+t0) bad('Подготовка: «Начать» ведёт не в шаг 1 ('+await hash()+')');
+    const s=await page.evaluate(()=>({h1:(document.querySelector('.pdz-page .rkp-th h1')||{}).textContent,cond:(document.querySelector('.pdz-page .rkp-tq')||{}).textContent||'',
+      svg:document.querySelectorAll('.pdz-page .pdz-svg *').length,bar:(document.querySelector('.pdz-page .gp-bar em')||{}).textContent||'',prev:(document.querySelector('[data-sstep="-1"]')||{}).disabled}));
+    if(s.h1!==PREP.PLANS.ng4.skills[0].t) bad('Шаг подготовки: заголовок «'+s.h1+'»');
+    if(!s.cond.trim()) bad('Шаг подготовки: нет условия'); if(s.svg<20) bad('Шаг подготовки: чертёж пустой ('+s.svg+')');
+    if(!/^Шаг 1 из \d+$/.test(s.bar)) bad('Шаг подготовки: полоса «'+s.bar+'»'); if(!s.prev) bad('Шаг подготовки: «Назад» на первом шаге не выключена');
+    for(let i=0;i<30&&!await page.$('[data-sfin]');i++){ await page.evaluate(()=>document.querySelector('[data-sstep="1"]').click()); await page.waitForTimeout(80); }
+    const e=await page.evaluate(()=>({fin:(document.querySelector('[data-sfin]')||{}).getAttribute?document.querySelector('[data-sfin]').getAttribute('href'):null,
+      txt:(document.querySelector('[data-sfin]')||{}).textContent||'',main:!!document.querySelector('.pdz-page .rk3-ans'),done:PREP.stDone('ng4',0),old:document.querySelectorAll('.pdz-svg .pp-old').length}));
+    if(e.fin!=='#/prep/ng4/'+t1) bad('Шаг подготовки: в конце не «Следующий шаг» ('+e.fin+')'); if(!/Следующий шаг/.test(e.txt)) bad('Шаг подготовки: кнопка «'+e.txt+'»');
+    if(!e.main) bad('Шаг подготовки: на последнем шаге нет «Главное»'); if(!e.done) bad('Шаг подготовки: дошёл до конца — навык не засчитан');
+    if(!e.old) bad('Шаг подготовки: построенное раньше не приглушено');
+    await page.goto(UN+'#/prep/ng4'); await page.waitForTimeout(800);
+    const hb=await page.evaluate(()=>({ok:document.querySelectorAll('.pdz-page .rkq-steps li.ok').length,now:[...document.querySelectorAll('.pdz-page .rkq-steps li')].findIndex(x=>x.classList.contains('now')),go:(document.querySelector('.pdz-page .rkp-go')||{}).textContent||''}));
+    if(hb.ok!==1||hb.now!==1||!/^Продолжить: шаг 2/.test(hb.go)) bad('Подготовка после шага 1: пройдено '+hb.ok+', текущий '+hb.now+', кнопка «'+hb.go+'»'); }
+  /* последний навык — «Задание →» на страницу задания (или в свой вариант) */
+  { const tl=await page.evaluate(()=>{ const s=PREP.PLANS.ng5.skills; return s[s.length-1].topic; });
+    await page.goto(UN+'#/prep/ng5/'+tl); await page.waitForTimeout(900);
+    for(let i=0;i<30&&!await page.$('[data-sfin]');i++){ await page.evaluate(()=>document.querySelector('[data-sstep="1"]').click()); await page.waitForTimeout(80); }
+    const f=await page.evaluate(()=>(document.querySelector('[data-sfin]')||{getAttribute:()=>null}).getAttribute('href'));
+    if(!/^#\/ng5(\/\d+)?$/.test(f||'')) bad('Последний навык ДЗ №5: «Задание» ведёт не к заданию ('+f+')'); }
   await page.goto(UN+'#/ig4'); await page.waitForTimeout(1200);
   if(await page.$('.dzp-prep')) bad('Копия, ИГ ДЗ №4: у инжи подготовки нет — кнопка видна');
   /* навыки — только в копии /new/ (основной сайт подключает прежние курсы по темам, выше) */
   const PK=Object.keys(PREP.PLANS);
-  const hash=()=>page.evaluate(()=>location.hash);
-  /* #/prep — карта предмета у зоны задания, которое выбрал сайт */
+  /* #/prep — подготовка к ДЗ начерта, которое выбрал сайт */
   await page.evaluate(()=>{ localStorage.removeItem('nch_prep_plan'); sessionStorage.clear(); });
   await page.goto(UN+'#/prep'); await page.waitForTimeout(1500);
-  { const want=await page.evaluate(()=>PREP.autoKey()), h=await hash();
-    if(h!=='#/prep/'+want) bad('Копия /new/: #/prep не открыл карту '+want+' ('+h+')'); if(!await page.$('.wd')) bad('Копия /new/: нет карты'); }
-  /* карта начерта: все задания семестра зонами, в зоне — уровни по порядку и само задание в конце */
-  await page.goto(UN+'#/prep/ng2'); await page.waitForTimeout(900);
-  { const m=await page.evaluate(()=>{ const zs=PREPW.zonesOf('ng'); return {zs:zs.length,signs:document.querySelectorAll('.wd-sign').length,boss:document.querySelectorAll('.wd-n.boss').length,
-      lv:[...document.querySelectorAll('.wd-n[data-k="ng2"]:not(.boss)')].map(x=>x.classList.contains('cur')?'c':x.classList.contains('done')?'d':'l').join(''),cat:!!document.querySelector('#wdCat'),ow:document.documentElement.scrollWidth>innerWidth}; });
-    const n=PREP.PLANS.ng2.skills.length;
-    if(m.signs!==m.zs||m.boss!==m.zs) bad('Карта начерта: зон '+m.zs+', табличек '+m.signs+', заданий '+m.boss);
-    if(m.lv!=='c'+'l'.repeat(n-1)) bad('Карта, зона ДЗ №2: уровни '+m.lv);
-    { const c=await page.evaluate(()=>{ const a=document.querySelector('#wdCat'), n=document.querySelector('.wd-n.cur[data-k="ng2"]'); return a&&n?Math.abs(parseFloat(a.style.left)-parseFloat(n.style.left))+Math.abs(parseFloat(a.style.top)-parseFloat(n.style.top)):-1; });
-      if(c!==0) bad('Карта ДЗ №2: кот не на текущем уровне этой зоны'); } if(!m.cat) bad('Карта: нет персонажа на текущем уровне'); if(m.ow) bad('Карта: горизонтальная прокрутка'); }
-  /* уровень начерта: карточка уровня → условие → разбор по шагам → итог разбора → правила теста → 6 пар → итог со звёздами → карта */
-  await page.click('.wd-n.cur[data-k="ng2"]'); await page.waitForTimeout(500);
-  { if(await hash()!=='#/prep/ng2') bad('Уровень 1 ДЗ №2: нажатие сразу увело с карты ('+await hash()+') — нужна карточка уровня');
-    const sh=await page.evaluate(()=>{ const s=document.querySelector('.wd-sh'); return s&&{h:(s.querySelector('h2')||{}).textContent,route:s.querySelectorAll('.wd-shr li').length,start:!!s.querySelector('#wdStart')}; });
-    if(!sh) bad('Карта: нет карточки уровня'); else { if(sh.h!==PREP.PLANS.ng2.skills[0].t) bad('Карточка уровня: не тот навык — '+sh.h); if(sh.route!==3) bad('Карточка уровня: маршрут не из 3 этапов'); if(!sh.start) bad('Карточка уровня: нет кнопки «Начать»'); }
-    await page.click('#wdStart'); await page.waitForTimeout(700);
-    const want='#/prep/ng2/'+PREP.PLANS.ng2.skills[0].topic; if(await hash()!==want) bad('Уровень 1 ДЗ №2: открылся не уровень ('+await hash()+')');
-    const cond=await page.evaluate(()=>({on:(document.querySelector('#wlSteps li.on')||{}).textContent||'',find:!!(document.querySelector('.wl-goal b')||{}).textContent&&!document.querySelector('#wlGiven').classList.contains('shut'),svg:(()=>{ const s=document.querySelector('.wl-card svg'); return s?s.clientHeight:0; })(),go:!!document.querySelector('#wlGo')}));
-    if(!/Условие/.test(cond.on)) bad('Уровень: первым не «Условие» ('+cond.on+')'); if(!cond.find) bad('Условие: нет «Найти» или не раскрыто «Дано»'); if(cond.svg<150) bad('Условие: чертёж не виден'); if(!cond.go) bad('Условие: нет кнопки к разбору');
-    if(cond.go) await page.click('#wlGo'); await page.waitForTimeout(300);
-    if(!/Разбор/.test(await page.evaluate(()=>(document.querySelector('#wlSteps li.on')||{}).textContent||''))) bad('Разбор: этап не отмечен');
-    /* разбор: стрелка — следующий шаг; построенное раньше приглушено, новое — в фокусе */
-    { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(200);
-      const w=await page.evaluate(()=>({sn:(document.querySelector('#wlSn')||{}).textContent||'',old:document.querySelectorAll('.wl-card svg .pp-old').length,n:document.querySelectorAll('.wl-card svg [data-role]').length}));
-      if(!/^Шаг 2 из/.test(w.sn)) bad('Разбор: стрелка вправо не листает шаг ('+w.sn+')'); else if(!w.old||w.old>=w.n) bad('Разбор: на втором шаге прежнее не приглушено или приглушено всё');
-      await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150); }
-    if(await page.$('#wlGoal')){ await page.click('#wlGoal'); await page.waitForTimeout(150); if(await page.evaluate(()=>document.querySelector('#wlGiven').classList.contains('shut'))) bad('Разбор: «Условие» не открывается'); await page.click('#wlGoal'); } else bad('Разбор: нельзя посмотреть условие');
-    for(let i=0;i<25;i++){ const b=await page.$('#ppNext'); if(!b) break; await b.click(); await page.waitForTimeout(120); }
-    if(!await page.$('.wl-split.recap #wlTest')) bad('Разбор: после шагов нет итога с кнопкой «К тесту»'); else { await page.click('#wlTest'); await page.waitForTimeout(700); }
-    if(await hash()!=='#/prep/ng2/test1') bad('Уровень 1 ДЗ №2: после разбора — не тест ('+await hash()+')');
-    if(!await page.$('#wlStart')) bad('Тест: нет правил перед первой парой'); else await page.click('#wlStart');
-    await page.waitForTimeout(300);
-    if(await page.$$eval('#wdPips i',x=>x.length)!==6) bad('Тест уровня: не 6 пар');
-    for(let i=0;i<6;i++){ await page.waitForSelector('#ppA:not(.ok):not(.bad):not(.dim)',{timeout:5000}).catch(()=>{}); await page.click('#ppA'); await page.waitForTimeout(150);
-      if(!i&&await page.$$eval('.wl-badge',x=>x.length)!==2) bad('Тест: после ответа на карточках нет значков «верно / ошибка»');
-      const nx=await page.$('#ppNx'); if(nx) await nx.click(); else await page.waitForTimeout(1000); }
-    await page.waitForTimeout(500);
-    const r=await page.evaluate(()=>({h1:(document.querySelector('.wd-rc h1')||{}).textContent||'',on:document.querySelectorAll('.wd-big svg.on').length,pips:document.querySelectorAll('.wd-pips.res i').length,done:(JSON.parse(localStorage.getItem('nch_prep_plan')||'{}').ng2||{})[0]||null}));
-    if(!/^(Идеально!|Уровень пройден|Почти!)$/.test(r.h1)) bad('Тест уровня: нет итога ('+r.h1+')');
-    if(r.pips!==6) bad('Итог уровня: не показаны все 6 пар');
-    if((r.h1!=='Почти!')!==!!r.done) bad('Тест уровня: итог и отметка не совпадают');
-    if(r.done&&r.on!==r.done.stars) bad('Итог уровня: звёзд на экране '+r.on+', записано '+r.done.stars);
-    await page.click('#wdGo'); await page.waitForTimeout(1000);
-    if(r.done){ if(await hash()!=='#/prep/ng2') bad('Уровень пройден: кнопка ведёт не на карту');
-      const st=await page.evaluate(()=>[...document.querySelectorAll('.wd-n[data-k="ng2"]')].slice(0,2).map(x=>x.className).join(' | '));
-      if(!/done/.test(st.split('|')[0])||!/cur/.test(st.split('|')[1])) bad('Карта после уровня 1: '+st);
-      await page.waitForTimeout(2600); const nh=await page.evaluate(()=>{ const s=document.querySelector('.wd-sh h2'); return s&&s.textContent; });
-      if(nh!==PREP.PLANS.ng2.skills[1].t) bad('После «Дальше»: не открылась карточка следующего уровня ('+nh+')'); }
-    else { if(await hash()!=='#/prep/ng2/'+PREP.PLANS.ng2.skills[0].topic) bad('Почти: кнопка ведёт не на разбор того же уровня');
-      else if(!/Разбор/.test(await page.evaluate(()=>(document.querySelector('#wlSteps li.on')||{}).textContent||''))) bad('Почти: открылось не на разборе'); } }
-  /* закрытый уровень и задание — тоже карточка: почему закрыто и что сделать */
-  await page.evaluate(()=>{ localStorage.removeItem('nch_prep_plan'); sessionStorage.clear(); });
-  await page.goto(UN+'#/prep/ng2'); await page.waitForTimeout(900);
-  await page.evaluate(()=>document.querySelector('.wd-n[data-k="ng2"][data-i="2"]').click()); await page.waitForTimeout(400);
-  if(!await page.$('.wd-sh .wd-shlock')||await page.$('.wd-sh #wdStart')) bad('Закрытый уровень: карточка без объяснения или с кнопкой входа');
-  await page.evaluate(()=>document.querySelector('.wd-shx').click()); await page.waitForTimeout(300);
-  await page.evaluate(()=>document.querySelector('.wd-n.boss[data-k="ng2"]').click()); await page.waitForTimeout(400);
-  if(await page.$$eval('.wd-sh .wd-shl li',x=>x.length)!==PREP.PLANS.ng2.skills.length) bad('Карточка задания: нет списка навыков');
+  { const want=await page.evaluate(()=>PREPDZ.autoKey()), h=await hash();
+    if(!/^ng\d$/.test(want||'')) bad('Копия /new/: #/prep выбрал не ДЗ начерта ('+want+')');
+    if(h!=='#/prep/'+want) bad('Копия /new/: #/prep не открыл подготовку '+want+' ('+h+')'); if(!await page.$('.pdz-page .rkq-steps')) bad('Копия /new/: #/prep — нет шагов подготовки'); }
   /* уровень инжи: разбор на странице сайта → плашка «К тесту» → тест: фрагменты листа, ошибка видна (пиксели различаются) */
   await page.evaluate(()=>{ localStorage.removeItem('nch_prep_plan'); sessionStorage.clear(); });
   await page.goto(UN+'#/prep/ig4'); await page.waitForTimeout(900);
