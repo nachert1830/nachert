@@ -384,7 +384,7 @@ async function screens(){
     const f=await page.evaluate(()=>(document.querySelector('[data-sfin]')||{getAttribute:()=>null}).getAttribute('href'));
     if(!/^#\/ng5(\/\d+)?$/.test(f||'')) bad('Последний навык ДЗ №5: «Задание» ведёт не к заданию ('+f+')'); }
   await page.goto(UN+'#/ig4'); await page.waitForTimeout(1200);
-  if(await page.$('.dzp-prep')) bad('Копия, ИГ ДЗ №4: у инжи подготовки нет — кнопка видна');
+  if(!await page.$('.dzp-prep')) bad('Копия, ИГ ДЗ №4: нет «Пройти подготовку» (02.12: подготовка у инжи есть)');
   /* навыки — только в копии /new/ (основной сайт подключает прежние курсы по темам, выше) */
   const PK=Object.keys(PREP.PLANS);
   /* #/prep — подготовка к ДЗ начерта, которое выбрал сайт */
@@ -393,13 +393,13 @@ async function screens(){
   { const want=await page.evaluate(()=>PREPDZ.autoKey()), h=await hash();
     if(!/^ng\d$/.test(want||'')) bad('Копия /new/: #/prep выбрал не ДЗ начерта ('+want+')');
     if(h!=='#/prep/'+want) bad('Копия /new/: #/prep не открыл подготовку '+want+' ('+h+')'); if(!await page.$('.pdz-page .rkq-steps')) bad('Копия /new/: #/prep — нет шагов подготовки'); }
-  /* уровень инжи: разбор на странице сайта → плашка «К тесту» → тест: фрагменты листа, ошибка видна (пиксели различаются) */
+  /* 02.12: подготовка к ДЗ инжи — страница как у РК (new/prepdz.js): шаги — задачи тетради ИГ; тест уровня — прежний */
   await page.evaluate(()=>{ localStorage.removeItem('nch_prep_plan'); sessionStorage.clear(); });
   await page.goto(UN+'#/prep/ig4'); await page.waitForTimeout(900);
-  await page.click('.wd-n.cur[data-k="ig4"]'); await page.waitForTimeout(500); if(!await page.$('.wd-sh #wdStart')) bad('Уровень ИГ: нет карточки уровня'); else await page.click('#wdStart'); await page.waitForTimeout(1000);
-  { if(/^#\/prep\//.test(await hash())) bad('Уровень ИГ: не открыл разбор');
-    const tr=await page.$('#ppTrail .pp-btn'); if(!tr) bad('Уровень ИГ: нет плашки «К тесту»'); else { await tr.click(); await page.waitForTimeout(1500); }
-    if(await hash()!=='#/prep/ig4/test1') bad('Уровень ИГ: плашка ведёт не на тест ('+await hash()+')');
+  { const r=await page.evaluate(()=>({n:document.querySelectorAll('.pdz-page .rkq-steps li').length,wb:[...document.querySelectorAll('.pdz-page .rkq-steps a')].filter(a=>/^#\/ig\//.test(a.getAttribute('href'))).length,want:PREP.PLANS.ig4.skills.length}));
+    if(r.n!==r.want+1||r.wb<1) bad('Подготовка ИГ: шаги — задачи тетради и задание в конце ('+JSON.stringify(r)+')'); }
+  await page.goto(UN+'#/prep/ig4/test1'); await page.waitForTimeout(1500);
+  {
     if(!await page.$('#wlStart')) bad('Тест ИГ: нет правил перед первой парой'); else { await page.click('#wlStart'); await page.waitForTimeout(800); }
     const ok=await page.evaluate(()=>!!document.querySelector('#ppA svg image, #ppA svg path')&&!!document.querySelector('#ppB svg image, #ppB svg path')); if(!ok) bad('Тест ИГ: фрагменты листа не показаны'); }
   { const fair=await page.evaluate(async()=>{ const img=s=>new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null);
@@ -413,7 +413,7 @@ async function screens(){
   /* все уровни задания пройдены — открывается само задание */
   await page.evaluate(()=>{ const o={}; PREP.PLANS.ig4.skills.forEach((s,i)=>o[i]={t:1,stars:3}); localStorage.setItem('nch_prep_plan',JSON.stringify({ig4:o})); });
   await page.goto(UN+'#/prep/ig5'); await page.waitForTimeout(400); await page.goto(UN+'#/prep/ig4'); await page.waitForTimeout(900);
-  if(!await page.$('a.wd-n.boss.cur[href="#/ig4"]')) bad('Карта инжи: после всех уровней ДЗ №4 не открылось');
+  if(!await page.$('.pdz-page .rkp-go[data-pdzfin="ig4"]')) bad('Подготовка ИГ: после всех шагов главная кнопка не ведёт к заданию');
   /* в копии экрана «подготовка или решение» нет: путь и решение — на странице задания; вариант открывается сразу, «Назад» — к заданию */
   await page.evaluate(()=>{ localStorage.setItem('nch_prep_gate','1'); localStorage.removeItem('nch_prep_plan'); sessionStorage.clear(); });
   for(const h of ['#/ng2/17','#/ig4/7']){ await page.goto(UN+h); await page.waitForTimeout(1500);
