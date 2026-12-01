@@ -22,6 +22,7 @@ const EYES=require('./eyes');
 const TUTOR=require('./tutor');
 const LUKA=require('./luka');
 const MM=require('./mm');
+const PAY=require('./pay');
 
 const DOCS_VERSION='2026-10-25';
 const SESSION_DAYS=30, IDLE_DAYS=14, LOGIN_MIN=10, LOG_DAYS=90, ACT_DAYS=30, MAX_BODY=300*1024, EYES_BODY=3*1024*1024;
@@ -623,7 +624,9 @@ function createApp(o){
   /* Лука (lib/luka, docs/LUKA.md): вопросы без заготовки и 👎 — для ежедневного дообучения заготовок */
   LUKA.register(R,{store,now,fail,body,json:H.json,limit,cfg:cfg.luka});
   /* Мармелад — старшая модель с фильтром честности ядра и самообучение (lib/mm, docs/MARMALADE.md) */
-  MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm});
+  /* Мармелад Pro (lib/pay, docs/PRO.md): подписка ЮKassa; доступ — только по проверенному платежу */
+  PAY.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.pay});
+  MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm,A,session,isPro:u=>PAY.isPro(u,now())});
   /* Наставник — ИИ-агент на чертеже (lib/tutor, docs/TUTOR.md): студенту /api/tutor/*, владельцу /api/admin/tutor */
   TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,iamToken:o.iamToken,log,
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});
@@ -637,7 +640,7 @@ function createApp(o){
         return finish({statusCode:204,headers:{'Access-Control-Allow-Methods':'GET, POST, PUT','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'600'},body:''},null,req); }
       if(!isApi){ if(req.method!=='GET'&&req.method!=='HEAD') fail(405,'Метод не поддерживается.'); res=H.staticFile(req.path,req,cfg)||H.json(404,{error:'Не найдено.'}); return finish(res,null,req); }
       const mutating=!['GET','HEAD','OPTIONS'].includes(req.method);
-      if(mutating&&key!=='POST /api/tg/webhook'&&!sameOrigin(req)) fail(403,'Запрос с чужого сайта отклонён.');
+      if(mutating&&key!=='POST /api/tg/webhook'&&key!=='POST /api/pay/yookassa'&&!sameOrigin(req)) fail(403,'Запрос с чужого сайта отклонён.');
       let h=R[key], r;
       if(h) r=await h(req);
       else if(A[key]||D[key]){ const S=await session(req); if(!S) fail(401,'Нужно войти.',{login:true});

@@ -17,7 +17,7 @@ const AIF=(function(){
   let el=null, J=null, busy=false;
   const LOG=()=>SS.get('ai_chat',[]);
   const save=L=>SS.set('ai_chat',L.slice(-40));
-  const SUG=['Открой мой вариант ДЗ 5','Покажи в 3D','Как построить разрез А–А?','Задача 47','Проверь меня'];
+  const SUG=['Покажи в 3D','Дай задачу на слабое место','Проверь мой лист','Построй точку A(20;30;40)','Проверь меня','Что мне повторить?'];
   /* 01.12 (вечер): окно как у лучших агентов (ChatGPT, Gemini, Claude): шапка без подписей — «свернуть» и «новый разговор»;
      пустой экран — знак, «Чем помочь?» и подсказки строками; вопрос — справа облачком, ответ — слева без облачка, со знаком агента,
      действия — кнопками, «Копировать»; пока думает — знак вращается; строка ввода внизу, отправка — Enter или стрелка */
@@ -26,7 +26,7 @@ const AIF=(function(){
     up:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
     cp:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
     go:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>'};
-  const STARTS=[['Разобрать мой вариант ДЗ','Открой мой вариант ДЗ'],['Объяснить тему простыми словами','Объясни тему простыми словами: '],['Проверить меня по теории','Проверь меня по теории'],['Открыть задачу тетради','Задача ']];
+  const STARTS=[['Разобрать мой вариант ДЗ','Открой мой вариант ДЗ'],['Объяснить тему простыми словами','Объясни тему простыми словами: '],['Проверить меня по теории','Проверь меня по теории'],['Проверить лист по фото','Проверь мой лист'],['Тренажёр: задача на слабое место','Дай задачу на слабое место'],['Открыть задачу тетради','Задача ']];
   function build(){
     el=document.createElement('div'); el.id='aif'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Мармелад');
     el.innerHTML=`<div class="aif-hd"><button type="button" class="aif-x" aria-label="Свернуть">${IC.x}</button><b class="aif-tt">Мармелад</b><button type="button" class="aif-new" aria-label="Новый разговор" title="Новый разговор">${IC.nw}</button></div>
@@ -78,7 +78,7 @@ const AIF=(function(){
       push({who:'mm',t:a.t,h:window.MM&&a.via?MM.html(a):(a.d||'')+(a.actions&&a.actions.length?'<div class="mm-act">'+a.actions.map(x=>`<a href="${esc(x.href||'#')}"${x.pri?' class="pri"':''}>${esc(x.label)}</a>`).join('')+'</div>':''),a});
       try{ window.BRAIN&&BRAIN.remember(q,(a.t||'')+'. '+String(a.d||'').replace(/<[^>]+>/g,' '),'aif'); }catch(e){}
       /* «пусть он всё делает»: однозначное действие — выполняется само */
-      if(a.auto&&window.MM) setTimeout(()=>{ MM.run(a.auto); if(a.auto.t==='go'||a.auto.t==='stage') close(); },500);
+      if(a.auto&&window.MM) setTimeout(()=>{ MM.run(a.auto); if(/^(go|stage|train|sheet|measure)$/.test(a.auto.t)) close(); },500);
     },380); }
   function open(q){ if(!el) build(); document.documentElement.classList.add('aif-on'); el.classList.add('on'); paint();
     const i=el.querySelector('.aif-in input'); if(q){ ask(q); } else setTimeout(()=>{ try{ if(!matchMedia('(pointer:coarse)').matches) i.focus(); }catch(e){} },120);

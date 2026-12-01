@@ -9251,7 +9251,7 @@ window.PANES.about={title:'О проекте',order:9,at:99,render(root){
   </div>
   <section class="ab-legal" id="legal"><h2>Правовая информация</h2>
    <div class="ab-lg">
-    <div><h4>Статус проекта</h4><p>«Начерт» — авторский учебный проект Андрея Матханова. Сайт бесплатный и остаётся бесплатным. <a href="#/live">Онлайн-разборы</a>, которые ведёт автор, — его отдельная личная деятельность и к сайту не относятся. Название МГТУ им. Н.Э. Баумана на сайте указывает учебные издания, по которым построен курс (список ниже).</p></div>
+    <div><h4>Статус проекта</h4><p>«Начерт» — авторский учебный проект Андрея Матханова. Всё, что объясняет курс, — разборы, теория, 3D, Мармелад по курсу — бесплатно. Платная подписка <a href="#/pro">Мармелад Pro</a> добавляет проверку листа по фото, больше ответов старшей модели и тренажёр без ограничений. <a href="#/live">Онлайн-разборы</a>, которые ведёт автор, — его отдельная личная деятельность и к сайту не относятся. Название МГТУ им. Н.Э. Баумана на сайте указывает учебные издания, по которым построен курс (список ниже).</p></div>
     <div><h4>Что взято из учебных изданий</h4><p>Условия задач рабочей тетради, формулировки домашних заданий и вопросов рубежного контроля, теория и методика — по учебным изданиям МГТУ (список ниже). Они приводятся в учебных целях со ссылкой на источник (ст. 1274 ГК РФ).</p></div>
     <div><h4>Что сделано для сайта</h4><p>Решения, пошаговые построения, чертежи, пояснения, интерактивные модели, оформление и программный код подготовлены для этого сайта. Разборы домашних заданий показывают метод построения.</p></div>
     <div><h4>Правообладателям</h4><p>Если вы считаете, что какой-то материал размещён неправомерно, напишите${CONTACT?` — <a href="${CONTACT_HREF}">${escH(CONTACT)}</a>`:' автору проекта'}: материал будет исправлен или удалён.</p></div>
@@ -30430,7 +30430,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=4"></script><script src="mm/engine.js?v=7"></script><script src="mm/mastery.js?v=1"></script><script src="agent.js?v=8"></script><script src="ring.js?v=3"></script>
+<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=4"></script><script src="mm/engine.js?v=10"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=8"></script><script src="ring.js?v=3"></script>
 <script src="method.js?v=7"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -30568,7 +30568,7 @@ function parseHash(h){
   if(/^#e3=/.test(h)) return {s:'epure'};
   const p=h.replace(/^#\/?/,'').split('/').filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
   if(/^(ng|ig)\d$/.test(p[0]||'')) return {s:'dz',tab:p[0],item:p[1]||null,sub:p[2]||null,extra:p[3]||null,short:true};   /* #/ng4/13 — ДЗ */
-  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach','offline','cab'].includes(p[0])?p[0]:'home';
+  const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach','offline','cab','pro'].includes(p[0])?p[0]:'home';
   return {s,tab:p[1]||null,item:p[2]||null,sub:p[3]||null,extra:p[4]||null};
 }
 function nav(h){ if(location.hash!==h){ try{ location.hash=h; }catch(e){} } route(); }
@@ -30634,6 +30634,7 @@ function render(r){
       case 'kg': title=viewKG(v); break;
       case 'part': title=viewPart(v); break;
       case 'epure': title=viewEpure(v); break;
+      case 'pro': title=window.PRO?PRO.view(v,r):viewHome(v); break;   /* Мармелад Pro — new/mm/pro.js */
       case 'about': title=viewAbout(v); break;
       case 'method': title=window.NIGHT?NIGHT.method(v):viewMethod(v); break;
       case 'honesty': title=window.NIGHT?NIGHT.honesty(v):viewHome(v); break;
@@ -38281,7 +38282,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/ask.js?v=4" defer></script>
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=4">
-<link rel="stylesheet" href="mm/stage.css?v=4">
+<link rel="stylesheet" href="mm/stage.css?v=5">
 <script src="voice.js?v=3" defer></script>
 <script src="luka.js?v=14" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
@@ -38294,7 +38295,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="gem.js?v=2" defer></script>
 <script src="shell.js?v=4" defer></script>
 <link rel="stylesheet" href="red.css?v=2">
-<script src="red.js?v=2" defer></script>
+<script src="red.js?v=4" defer></script>
 <script src="learn.js?v=2" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
