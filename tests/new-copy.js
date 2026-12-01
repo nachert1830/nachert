@@ -40,27 +40,20 @@ async function run() {
          объяснения у Мармелада по запросу (new/guide.js) */
       await page.evaluate(() => { localStorage.removeItem('nch_mk'); dzSetVar(13); });
       await check('#/ng4', '.dzp-prep', 'страница ДЗ №4: подготовка');   /* 30.11: игровой путь убран — подготовка открывается картхолдером (new/prepcards.js) */
-      { const r = await page.evaluate(() => ({ nodes: (window.PREPCARDS && PREPCARDS.open('ng4') && document.querySelectorAll('.pc-card').length) || 0, want: PREP.PLANS.ng4.skills.length, _c: window.PREPCARDS && PREPCARDS.close(true),
+      /* 30.11 (ночь): подготовка — окно как эталон РК2: навыки строками и большая задача в конце */
+      { const r = await page.evaluate(() => ({ nodes: (window.PREPCARDS && PREPCARDS.open('ng4') && document.querySelectorAll('.pc-list .rkp-path .rkp-n:not(.boss)').length) || 0, want: PREP.PLANS.ng4.skills.length, boss: document.querySelectorAll('.pc-list .rkp-n.boss').length, bar: !!document.querySelector('.pc-list .rkp-bar'), _c: window.PREPCARDS && PREPCARDS.close(true),
           sol: (document.querySelector('a.dzp-sol') || { getAttribute: () => '' }).getAttribute('href'),
           old: document.querySelectorAll('.mk-ch, .mk-doors, .mk-algo, .mk-def').length,
           words: document.querySelector('.dzp').innerText.split(/\s+/).filter(Boolean).length,
           bubble: !!document.querySelector('.mmg-w, .lk-w') }));
-        if (r.nodes !== r.want) B(dev.name + ': подготовка — карточка на каждый навык', r.nodes + ' из ' + r.want);
+        if (r.nodes !== r.want) B(dev.name + ': подготовка — строка на каждый навык', r.nodes + ' из ' + r.want);
+        if (r.boss !== 1 || !r.bar) B(dev.name + ': подготовка — прогресс и большая задача в конце', JSON.stringify(r));
         if (r.sol !== '#/ng4/13') B(dev.name + ': решение — свой вариант', r.sol);
         if (r.old) B(dev.name + ': на странице задания нет глав методички', r.old);
         if (r.words > 120) B(dev.name + ': страница задания — без длинного текста', r.words + ' слов');
         if (r.bubble) B(dev.name + ': Мармелад сам не открывается', 'облачко открыто без запроса'); }
-      /* Мармелад по запросу: темы кнопками; «Порядок решения» — шаги своего типа */
-      { const r = await page.evaluate(async () => { document.querySelector('.mmg-b').click(); await new Promise(f => setTimeout(f, 300));
-          const btn = [...document.querySelectorAll('.mmg-w .lk-q button')].map(b => b.textContent);
-          [...document.querySelectorAll('.mmg-w .lk-q button')].find(b => b.textContent === 'Порядок решения').click(); await new Promise(f => setTimeout(f, 300));
-          const t = DZR.typeOf('ng4', 13), want = DZR.get('ng4').method.types[t.code].plan.length;
-          return { btn, li: document.querySelectorAll('.mmg-w .lk-say ol li').length, want }; });
-        if (!r.btn.includes('Порядок решения') || !r.btn.includes('Частые ошибки') || !r.btn.includes('Проведи защиту')) B(dev.name + ': Мармелад — темы задания кнопками', r.btn.join(', '));
-        if (r.li !== r.want) B(dev.name + ': Мармелад — порядок решения своего типа', r.li + ' из ' + r.want); }
-      /* #/ng4/how — Мармелад сам открывает «Порядок решения» */
-      await page.goto(base + '/new/#/ng4/how', { waitUntil: 'load' }); await page.waitForTimeout(1500);
-      { const t = await page.evaluate(() => (document.querySelector('.mmg-w .lk-say') || {}).textContent || ''); if (!/Порядок решения/.test(t)) B(dev.name + ': #/ng4/how открыл «Порядок решения»', t.slice(0, 80)); }
+      /* 30.11 (ночь): бот только внутри задач — на странице задания его нет */
+      if (await page.locator('.mmg-b >> visible=true').count()) B(dev.name + ': бот вне задач не показывается', 'виден на #/ng4');
       /* без варианта: кнопка решения просит выбрать номер; номер запоминается */
       await page.evaluate(() => dzSetVar(0)); await check('#/ng5', '.dzp-prep', 'страница ДЗ №5 без варианта');
       await page.evaluate(() => { document.querySelector('.dzp-sol[data-mkpick]').click(); document.querySelector('.mk-pickbox [data-mkv="12"]').click(); });
@@ -78,13 +71,14 @@ async function run() {
       /* Мармелад у чертежа (new/luka.js, бывший Лука): на ДЗ №4–5 и задачах тетради с 68-й; облачко с вопросами по шагу; разборщик своего вопроса */
       await check('#/ng4/13', '.lk-b', 'Лука на ДЗ №4');
       if (await page.locator('.lk-w').count()) B(dev.name + ': Мармелад у чертежа сам не открывается', 'облачко без запроса');
-      /* «Объясни» — Мармелад объясняет шаг на чертеже */
+      /* «Объясни» — касание Мармелада у чертежа объясняет шаг (отдельной кнопки на экране нет) */
+      if (await page.locator('.pl-ask >> visible=true').count()) B(dev.name + ': кнопки «Объясни» на экране нет', 'видна');
       { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300));
-          document.querySelector('.pl-ask').click(); await new Promise(f => setTimeout(f, 700)); const w = document.querySelector('.lk-w');
+          document.querySelector('.lk-b').click(); await new Promise(f => setTimeout(f, 700)); const w = document.querySelector('.lk-w');
           const t = w ? w.querySelector('.lk-say').textContent : ''; if (w) w.querySelector('.lk-x').click(); document.querySelector('.pl-prev') && document.querySelector('.pl-prev').click(); await new Promise(f => setTimeout(f, 300)); return t; });
         if (r.length < 30) B(dev.name + ': «Объясни» — ответ Мармелада по шагу', r.slice(0, 80)); }
       { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300)); document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300));
-          document.querySelector('.lk-b').click(); await new Promise(f => setTimeout(f, 200)); const w = document.querySelector('.lk-w'), q = w ? w.querySelectorAll('.lk-q button').length : 0;
+          document.querySelector('.lk-b').click(); await new Promise(f => setTimeout(f, 1000)); const w = document.querySelector('.lk-w'), q = w ? w.querySelectorAll('.lk-q button').length : 0;   /* касание = объяснение шага; под ним — вопросы кнопками */
           const inp = w && w.querySelector('.lk-in input'); if (inp) { inp.value = 'что такое линия связи'; w.querySelector('.lk-in').requestSubmit(); } await new Promise(f => setTimeout(f, 700));
           return { w: !!w, q, term: /Линия связи/.test((document.querySelector('.lk-say') || {}).textContent || '') }; });
         if (!r.w || r.q < 2) B(dev.name + ': Мармелад — облачко с вопросами по шагу', JSON.stringify(r)); if (!r.term) B(dev.name + ': Мармелад — «что такое линия связи» из словаря', JSON.stringify(r)); }
