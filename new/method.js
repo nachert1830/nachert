@@ -57,8 +57,8 @@ function topics(d){ const c=ctx(d), {m,x,type}=c, L=[];
 
 /* ── путь: навыки подготовки; done — пройден, cur — следующий ── */
 /* 01.12 (вечер): у инжи подготовки нет — только задание и решение */
-function pathOf(d){ if(d&&d.course==='ig') return null; const P=window.PREP&&PREP.PLANS&&PREP.PLANS[d.id]; if(!P) return null;
-  const sk=P.skills.map((s,i)=>({t:s.t,ok:PREP.stDone(d.id,i),href:s.topic?`#/prep/${d.id}/${s.topic}`:`#/prep/${d.id}`}));
+function pathOf(d){ const P=window.PREP&&PREP.PLANS&&PREP.PLANS[d.id]; if(!P) return null;   /* 02.12: подготовка есть и у инжи (new/prepdz.js) */
+  const sk=P.skills.map((s,i)=>({t:s.t,ok:PREP.stDone(d.id,i),href:s.topic?`#/prep/${d.id}/${s.topic}`:s.see||`#/prep/${d.id}`}));
   const cur=sk.findIndex(s=>!s.ok); return {sk,cur,done:sk.filter(s=>s.ok).length,n:sk.length}; }
 
 /* тропа: узлы зигзагом, линия — svg под ними (координаты в процентах ширины, высота строки фиксирована) */
@@ -78,7 +78,8 @@ function view(v,d,focus){
   const c=ctx(d), due=dzDue(d), pa=pathOf(d), n=c.n, ig=!c.ng;
   const solHref=c.has?HDZ(d.id,n):null;
   const sol=c.has?`<a class="dzp-sol" href="${solHref}" data-mklsol="${d.id}"><span class="dzp-pl">${PLAY}</span><span><small>Решение</small><b>Вариант ${n}</b></span></a>`
-    :`<button type="button" class="dzp-sol" data-mkpick><span class="dzp-pl">?</span><span><small>Решение</small><b>${n?'Вариант '+n+' — скоро':'Выбери вариант'}</b></span></button>`;
+    :n?`<p class="dzp-soon">Разбор варианта ${n} скоро. <button type="button" class="dzp-chg" data-mkpick>Другой вариант</button></p>`
+    :`<form class="dzp-vin" autocomplete="off"><label for="dzpV">Твой вариант</label><div class="dzp-vrow"><input id="dzpV" type="number" inputmode="numeric" min="1" max="${dzCount(d)}" placeholder="№" enterkeyhint="go"><button type="submit">Открыть</button></div></form>`;   /* 02.12: вместо красной кнопки — поле ввода варианта */
   const chips=c.has?[c.ng?['Лист',HDZ(d.id,n,'list')]:null,c.ng?['Черновик',HDZ(d.id,n,'draft')]:null,c.ng&&d.id==='ng3'?['Как на листе',HDZ(d.id,n,'sheet')]:null,dzHasSec(d,'3d')?['3D',HDZ(d.id,'3d')]:null].filter(Boolean):[];
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'dzx dzp'+(ig?' igx':''),body:`
     <div class="dzp-top">${dzBackHTML('#/dz/'+d.course)}${dzShareHTML(HDZ(d.id),d.label+' — путь и решение')}</div>
@@ -110,7 +111,10 @@ function bind(v,c){ const d=c.d;
   v.addEventListener('click',e=>{
     if(e.target.closest('[data-mkpick]')){ const box=v.querySelector('.mk-pickbox'); box.hidden=!box.hidden; try{ FX.buzz('tick'); }catch(_){ } return; }
     const nb=e.target.closest('[data-mkv]'); if(nb){ const k=+nb.dataset.mkv; dzSetVar(k); try{ FX.buzz('tick'); }catch(_){ } view(v,d,null); return; }
-  }); }
+  });
+  const f=v.querySelector('.dzp-vin'); if(f) f.addEventListener('submit',e=>{ e.preventDefault(); const i=f.querySelector('input'), k=Math.round(+i.value), N=dzCount(d);
+    if(!(k>=1&&k<=N)){ i.classList.add('bad'); i.setCustomValidity&&i.setCustomValidity('От 1 до '+N); i.reportValidity&&i.reportValidity(); setTimeout(()=>{ i.classList.remove('bad'); i.setCustomValidity&&i.setCustomValidity(''); },1500); return; }
+    dzSetVar(k); try{ FX.buzz('tick'); }catch(_){ } try{ i.blur(); }catch(_){ } view(v,d,null); }); }
 
 /* ── список ДЗ предмета (главная предмета): ДЗ по сроку → страница задания; решение — сбоку ── */
 function progOf(d){ const p=pathOf(d); return p?{r:p.done,n:p.n}:{r:0,n:0}; }

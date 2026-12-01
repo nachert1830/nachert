@@ -54,9 +54,9 @@ async function run() {
         if (r.bubble) B(dev.name + ': Мармелад сам не открывается', 'облачко открыто без запроса'); }
       /* 30.11 (ночь): бот только внутри задач — на странице задания его нет */
       if (await page.locator('.mmg-b >> visible=true').count()) B(dev.name + ': бот вне задач не показывается', 'виден на #/ng4');
-      /* без варианта: кнопка решения просит выбрать номер; номер запоминается */
+      /* без варианта: поле «Твой вариант» (02.12 — вместо красной кнопки); номер запоминается */
       await page.evaluate(() => dzSetVar(0)); await check('#/ng5', '.dzp-prep', 'страница ДЗ №5 без варианта');
-      await page.evaluate(() => { document.querySelector('.dzp-sol[data-mkpick]').click(); document.querySelector('.mk-pickbox [data-mkv="12"]').click(); });
+      await page.evaluate(() => { const f = document.querySelector('.dzp-vin'); f.querySelector('input').value = '12'; f.requestSubmit(); });
       await page.waitForTimeout(400);
       { const r = await page.evaluate(() => ({ v: dzVar(), h: (document.querySelector('a.dzp-sol') || { getAttribute: () => '' }).getAttribute('href') }));
         if (r.v !== 12 || r.h !== '#/ng5/12') B(dev.name + ': выбор варианта на странице задания', JSON.stringify(r)); }
@@ -98,10 +98,10 @@ async function run() {
       if (await page.locator('.igx-tabs [data-t="sheet"] >> visible=true').count()) B(dev.name + ': ИГ с Лукой — без вкладки «Лист»', 'видна');
       await check('#/ng/tasks/12', '.pl-paper', 'задача 12 тетради');
       if (await page.locator('.lk-b').count()) B(dev.name + ': Лука — только с 68-й задачи', 'есть на 12-й');
-      /* 01.12 (вечер): у инжи подготовки нет — только задание и решение */
-      await check('#/ig4', '.dzp-sol', 'страница ИГ ДЗ №4');
-      if (await page.locator('.dzp-prep').count()) B(dev.name + ': у инжи нет подготовки', 'есть «Пройти подготовку» на #/ig4');
-      await check('#/ig2', '.dzp-sol', 'страница ИГ ДЗ №2');
+      /* 02.12: у инжи подготовка есть (new/prepdz.js) — «Пройти подготовку» и решение / поле варианта */
+      await check('#/ig4', '.dzp-sec', 'страница ИГ ДЗ №4');
+      if (!(await page.locator('.dzp-prep').count())) B(dev.name + ': подготовка у инжи', 'нет «Пройти подготовку» на #/ig4');
+      await check('#/ig2', '.dzp-sec', 'страница ИГ ДЗ №2');
       /* главная — новости (две плашки) сверху, под ними агент со строкой вопроса, «о сайте», разделы без теории; подвал — логотип */
       await check('', '.hn-c', 'главная — новости');
       { const r = await page.evaluate(() => ({ news: document.querySelectorAll('#hnews .hn-c').length, jelly: !!document.querySelector('#hsearch canvas.ag-jelly, #hsearch .rh-ai-tag'), bar: !!document.querySelector('#hsearch .bh-box form'), newsTop: (()=>{ const n=document.getElementById('hnews'), a=document.getElementById('hsearch'); return !!(n&&a&&n.getBoundingClientRect().top<a.getBoundingClientRect().top); })(),

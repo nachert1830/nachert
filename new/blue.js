@@ -123,3 +123,27 @@ window.BLUE={art:{mount,scan},srchOn,srchOff};
 })();
 /* окно «Задача решена» (в body) не переживает переход на другой адрес */
 window.addEventListener('hashchange',()=>document.querySelectorAll('body>.pl-svw').forEach(x=>x.remove()));
+
+/* ── 02.12: без точностей — «Ответ:», «≈ 35 мм», «= 34°12′» и т. п. из текстов разборов начерта убираются (решение автора).
+   Данные условия (координаты, «под углом 30°») не трогаются: вырезается только «знак равенства/приближения + число + единица».
+   Чертежи (svg), поля ввода и инжа (там размеры — часть чертежа) — не трогаются. ── */
+(function(){
+  const NUM=/\s*(?:≈|=|~)\s*[−\-]?\d+(?:[.,]\d+)?\s*(?:°(?:\s*\d+(?:[.,]\d+)?\s*[′'])?(?:\s*\d+\s*[″"])?|мм|см|ед\.?)?(?![\d\wА-Яа-я(])/g;
+  const ANS=/(^|[\s.(])Ответ\s*[:—-]\s*/g;
+  const ngRoute=()=>/^#\/(ng|prep\/ng|dz\/ng|rk(\/ng)?\b|epure)/.test(location.hash)||/^#\/ng\d/.test(location.hash);
+  const skip=n=>{ const p=n.parentElement; return !p||p.closest('svg,input,textarea,script,style,.igx,.igp,[contenteditable],.sr-res,#aif'); };
+  const clean=t=>t.replace(ANS,'$1').replace(NUM,'').replace(/\(\s*[,;]?\s*\)/g,'').replace(/\s+([,.;:])/g,'$1').replace(/([,;])\s*([,;.])/g,'$2').replace(/ {2,}/g,' ');
+  function run(root){ if(!ngRoute()) return; const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const L=[]; let n; while((n=w.nextNode())) if(/[≈=~]\s*[−\-]?\d|Ответ\s*[:—-]/.test(n.nodeValue)&&!skip(n)) L.push(n);
+    L.forEach(x=>{ const v=clean(x.nodeValue); if(v!==x.nodeValue) x.nodeValue=v; }); }
+  const view=document.getElementById('view'); if(!view) return;
+  let q=0; new MutationObserver(()=>{ if(!q) q=requestAnimationFrame(()=>{ q=0; run(view); }); }).observe(view,{childList:true,subtree:true,characterData:false}); run(view);
+})();
+/* условие на шагах РК и подготовки: касание — раскрыть / свернуть (как в тетради) */
+document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('.rkp-tq,.lx-cond'); if(!c||e.target.closest('a,button,input')) return; c.classList.toggle('open'); },true);
+/* высота шапки — в переменную (колода ДЗ встаёт под шапку) */
+(function(){ const h=document.getElementById('hdr'); if(!h) return; const set=()=>document.documentElement.style.setProperty('--hdrh',(h.offsetHeight||52)+'px');
+  set(); if('ResizeObserver' in window) new ResizeObserver(set).observe(h); window.addEventListener('load',set); })();
+/* РК2 (разбор .epx): условие — наверх конструкции, свёрнутым, как в тетради */
+(function(){ let q=0; const fix=()=>{ q=0; document.querySelectorAll('#view .rkp-one .epx').forEach(x=>{ const c=x.querySelector('.epx-side .lx-cond'); if(!c) return;
+    const old=x.querySelector(':scope > .lx-cond-top'), open=old&&old.classList.contains('open'); if(old) old.remove(); c.classList.add('lx-cond-top'); if(open) c.classList.add('open'); x.prepend(c); }); };
+  new MutationObserver(()=>{ if(!q) q=requestAnimationFrame(fix); }).observe(document.documentElement,{childList:true,subtree:true}); })();

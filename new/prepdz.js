@@ -11,8 +11,10 @@
 'use strict';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const P=()=>window.PREP;
-const DZ=['ng1','ng2','ng3','ng4','ng5'];
-const isDz=k=>DZ.includes(k)&&!!(P()&&P().PLANS&&P().PLANS[k]);
+const DZ=['ng1','ng2','ng3','ng4','ng5'], DZI=['ig2','ig3','ig4','ig5','ig6'], ALL=DZ.concat(DZI);
+const isIg=k=>/^ig/.test(k);
+const listOf=k=>isIg(k)?DZI:DZ;
+const isDz=k=>ALL.includes(k)&&!!(P()&&P().PLANS&&P().PLANS[k]);
 const buzz=k=>{ try{ window.FX&&FX.buzz&&FX.buzz(k||'tick'); }catch(e){} };
 const KEY='nch_prepdz';   /* {ngN:1} — открыл задание с конца пути подготовки */
 const fin=k=>{ try{ return !!(JSON.parse(localStorage.getItem(KEY)||'{}')||{})[k]; }catch(e){ return false; } };
@@ -33,9 +35,10 @@ function taskOf(k){ const d=window.DZR&&DZR.get&&DZR.get(k); let v=0; try{ v=d&&
   return {v:has?v:0,h,t:has?'Задание · вариант '+v:'Задание: свой вариант'}; }
 
 function steps(k){ const p=P().PLANS[k], T=taskOf(k);
-  return p.skills.map((s,j)=>({t:s.t,h:'#/prep/'+k+'/'+(s.topic||''),ok:done(k,j)})).concat([{t:T.t,h:T.h,ok:fin(k),task:1}]); }
+  /* инжа: шаг — задача тетради ИГ (s.see), открыл — шаг засчитан (data-pdzsk) */
+  return p.skills.map((s,j)=>({t:s.t,h:s.topic?'#/prep/'+k+'/'+s.topic:(s.see||'#/prep/'+k),ok:done(k,j),sk:s.topic?null:j})).concat([{t:T.t,h:T.h,ok:fin(k),task:1}]); }
 
-function tabsHTML(cur){ return `<div class="rk-tabs" role="tablist" aria-label="Домашние задания">${DZ.filter(isDz).map(k=>{ const g=P().K.planProg(k), pc=g.n?Math.round(g.done/g.n*100):0, on=k===cur;
+function tabsHTML(cur){ return `<div class="rk-tabs" role="tablist" aria-label="Домашние задания">${listOf(cur).filter(isDz).map(k=>{ const g=P().K.planProg(k), pc=g.n?Math.round(g.done/g.n*100):0, on=k===cur;
   return `<a role="tab" class="rkt${on?' on':''}" href="#/prep/${k}" aria-selected="${on}"><b>ДЗ ${P().PLANS[k].n}</b>${pc?`<small>${pc} %</small>`:''}</a>`; }).join('')}</div>`; }
 
 /* ── экран «путь»: как «Подготовка к РК3» ── */
@@ -48,11 +51,11 @@ function hubView(v,k){ const p=P().PLANS[k], L=steps(k), N=L.length, dn=L.filter
     <div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${dn}" aria-label="Пройдено ${dn} из ${N} шагов">
      <div class="rkq-mt"><b>${dn===N?'Все шаги пройдены':'Пройдено '+dn+' из '+N+' '+plural(N,'шага','шагов','шагов')}</b><span>${pc}%</span></div>
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
-    <a class="btn pri lg rkp-go" href="${cur<0?last.h:go.h}"${(cur<0||go.task)?` data-pdzfin="${k}"`:''}>${cur<0?esc(last.t):dn?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>
+    <a class="btn pri lg rkp-go" href="${cur<0?last.h:go.h}"${(cur<0||go.task)?` data-pdzfin="${k}"`:''}${cur>=0&&go.sk!=null?` data-pdzsk="${k}:${go.sk}"`:''}>${cur<0?esc(last.t):dn?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>
    </section>
-   <ol class="rkq-steps" aria-label="${N} ${plural(N,'шаг','шага','шагов')}">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"><a href="${x.h}"${x.task?` data-pdzfin="${k}"`:''}><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${esc(x.t)}</b></a></li>`).join('')}</ol>`});
+   <ol class="rkq-steps" aria-label="${N} ${plural(N,'шаг','шага','шагов')}">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"><a href="${x.h}"${x.task?` data-pdzfin="${k}"`:''}${x.sk!=null?` data-pdzsk="${k}:${x.sk}"`:''}><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${esc(x.t)}</b></a></li>`).join('')}</ol>`});
   try{ P().K.lastKey&&P().K.lastKey(k); }catch(e){}
-  return 'Подготовка к '+p.label+' · Начерт'; }
+  return 'Подготовка к '+p.label+(isIg(k)?' · Инж. графика':' · Начерт'); }
 
 /* ── экран шага: как шаг РК3 — чертёж по шагам ── */
 let CUR=null;   /* {k,id,V,S,i} */
@@ -101,6 +104,9 @@ document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closes
   if(P()&&P().K.planProg(k).done>=P().K.planProg(k).n) setFin(k);
   try{ P().skipGate&&P().skipGate(k); }catch(_){} });
 
+/* инжа: открыл задачу тетради из подготовки — шаг засчитан */
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-pdzsk]'); if(!a) return; const [k,j]=a.dataset.pdzsk.split(':');
+  try{ if(!done(k,+j)) P().K.setDone(k,+j,{t:Date.now(),ok:1,stars:1,how:'wb'}); }catch(_){} });
 /* вкладки ДЗ 1…5 — в один ряд, как РК1…РК3 */
 try{ const st=document.createElement('style'); st.textContent='.pdz-page .rk-tabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}.pdz-page .rk-tabs .rkt{min-width:0}.pdz-page .rk-tabs .rkt b{white-space:nowrap}.pdz-given{font-weight:inherit}'; document.head.appendChild(st); }catch(e){}
 window.PREPDZ={view,autoKey,steps,hub:k=>'#/prep/'+k};

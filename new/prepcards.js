@@ -84,6 +84,6 @@ function learn(k,j){ const D=skills(k), x=D.list[j], sk=x.s, box=W.querySelector
 /* «Пройти подготовку» в колоде ДЗ и на странице задания (02.12.2026): у начерта — страница подготовки как у РК
    (#/prep/<ДЗ>, new/prepdz.js): плашка и шаги, шаг — чертёж по шагам. Окно-картхолдер остаётся запасным, если страницы нет. */
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-prepk]'); if(!a) return; e.preventDefault(); e.stopPropagation();
-  const k=a.dataset.prepk; if(window.PREPDZ&&P()&&P().PLANS&&P().PLANS[k]&&P().PLANS[k].subj==='ng'){ buzz('tick'); location.hash=PREPDZ.hub(k); return; } open(k); },true);
+  const k=a.dataset.prepk; if(window.PREPDZ&&P()&&P().PLANS&&P().PLANS[k]&&(P().PLANS[k].subj==='ng'||P().PLANS[k].subj==='ig')){ buzz('tick'); location.hash=PREPDZ.hub(k); return; } open(k); },true);
 window.PREPCARDS={open,close};
 })();

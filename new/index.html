@@ -6525,7 +6525,7 @@ function mount(root,t,opt){
     let ans='';
     if(last){
       const more = pi<parts.length-1 ? 'Дальше — пункт '+parts[pi+1].l : (opt.afterText||'');
-      ans=`<div class="pl-ans"><div class="pl-kicker">Ответ</div>${p.ans||''}</div>${more?`<div class="pl-after">${more}</div>`:''}`;
+      ans=more?`<div class="pl-after">${more}</div>`:'';   /* копия (02.12): блока «Ответ» с числами нет — ответ на чертеже */
     }
     /* финальный чертёж — отметкой над текстом, а не плашкой поверх рисунка: чертёж ответа виден целиком */
     const fin=last?`<div class="pl-fin" role="status"><b>✓ Финальный чертёж</b><span>${pi<parts.length-1?'конец пункта '+escH(p.l)+' — дальше следующий пункт':'это ответ, дальше построений нет'}</span></div>`:'';
@@ -6565,7 +6565,7 @@ function mount(root,t,opt){
     const coachOn=()=>{ try{ return (window.ST?ST.get('coach',0):0)<3; }catch(e){ return false; } };
     const mainTxt = k===0? 'Начать →' : last? (S.pi<parts.length-1? 'Дальше: пункт '+parts[S.pi+1].l+' →' : 'Готово ✓') : (k===n-1? 'К ответу →' : 'Дальше →');
     const segs = Array.from({length:n+1},(_,i)=>`<i class="${i<k?'d':i===k?'c':''}${i===n?' ans':''}"></i>`).join('');
-    const stepTxt = k===0? 'Дано' : last? 'Ответ · шаг '+k+' из '+n : 'Шаг '+k+' из '+n;
+    const stepTxt = k===0? 'Дано' : 'Шаг '+k+' из '+n;
     const top = `<div class="pl-top"><a class="pl-back" href="${opt.backHref||'#/ng/tasks'}" aria-label="${opt.backLabel||'К списку задач'}"><span aria-hidden="true">←</span><b>${opt.backLabel||'К задачам'}</b></a><div class="pl-meter" role="group" aria-label="${stepTxt}"><span class="pl-mt${last?' fin':''}">${stepTxt}</span><div class="pl-segs">${segs}</div></div><button class="pl-sh" type="button" aria-label="Поделиться этим шагом" title="Поделиться шагом или чертежом">↗</button></div>`;
     root.innerHTML = `
       <div class="pl${opt.drag?' drag':''}${last?' is-last':''}${k===0?' k0':''}${S.cond?' cond-open':''}${S.peek?' peek':''}${S.full?' isfull':''}${S.full&&S.ftext?' ftext':''}">
@@ -30451,7 +30451,7 @@ return {open,corner};
 </script>
 
 <script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=4"></script><script src="mm/engine.js?v=10"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=9"></script><script src="ring.js?v=3"></script>
-<script src="method.js?v=7"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=1"></script>
+<script src="method.js?v=8"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=2"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -30501,7 +30501,7 @@ const subjOf=r=>r&&r.s==='dz'?(r.tab?(/^ig/.test(r.tab)&&IGON()?'ig':'ng'):(NAVS
 function navKey(r){ if(r.s==='ig'||r.s==='part'){ if(!IGON()) return 'ig'; return {hw2:'hw',dz:'hw',wb:'nb',rk3:'rk'}[r.tab]||(r.s==='part'?'hw':''); }
   if(r.s==='ng') return r.tab?{tasks:'nb',check:'rk',rk2:'rk',rk3:'rk',hw:'hw',var:'hw',dz:'hw',path:'th',cheat:'th',learn:'th',day:'th'}[r.tab]||'nb':'nghome';
   if(r.s==='dz') return 'hw';
-  if(r.s==='prep'&&(!r.tab||/^ng\d$/.test(r.tab))) return 'hw';   /* подготовка к ДЗ начерта (new/prepdz.js) — раздел «ДЗ» */
+  if(r.s==='prep'&&(!r.tab||/^(ng|ig)\d$/.test(r.tab))) return 'hw';   /* подготовка к ДЗ начерта (new/prepdz.js) — раздел «ДЗ» */
   if(!r.s||r.s==='home') return 'home';
   return {epure:'ep',ig:'ig',part:'ig',rk:'rk'}[r.s]||''; }
 const H=(...a)=>{ const p=a.filter(x=>x!=null&&x!==''); return p.length?'#/'+p.map(x=>encodeURIComponent(x)).join('/'):'#/'; };
@@ -38301,12 +38301,12 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
-<script src="voice.js?v=4" defer></script>
+<script src="voice.js?v=5" defer></script>
 <script src="luka.js?v=15" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=9" defer></script>
 <script src="panel.js?v=3" defer></script>
-<script src="prepcards.js?v=6" defer></script>
+<script src="prepcards.js?v=7" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
@@ -38314,11 +38314,11 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="shell.js?v=4" defer></script>
 <link rel="stylesheet" href="red.css?v=2">
 <script src="red.js?v=5" defer></script>
-<script src="learn.js?v=2" defer></script>
+<script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=4">
-<script src="blue.js?v=2" defer></script>
+<link rel="stylesheet" href="blue.css?v=5">
+<script src="blue.js?v=3" defer></script>
 </body>
 </html>

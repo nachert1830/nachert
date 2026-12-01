@@ -146,13 +146,13 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&el&&el.classList.c
 window.addEventListener('hashchange',close);
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-learn]'); if(!b) return; e.preventDefault(); e.stopPropagation(); open(b.dataset.learn); },true);
 /* кнопка-плашка «Коротко о главном» для вставки в страницы */
-function card(key){ const D=M[key]; if(!D) return ''; const done=!!LS.get('lrn_done',{})[key];
+function card(key){ return '';   /* 02.12: «Коротко о главном» убрано везде (решение автора) */ const D=M[key]; if(!D) return ''; const done=!!LS.get('lrn_done',{})[key];
   return `<button type="button" class="lrn-open${done?' done':''}" data-learn="${key}"><span class="lrn-oi" aria-hidden="true">${done?'✓':'✦'}</span><span class="lrn-ot"><small>${done?'Пройдено · повторить':'Сначала прочитай'}</small><b>Коротко о главном</b><em>${D.c.length} карточек · 3 минуты</em></span><span class="lrn-og" aria-hidden="true">→</span></button>`; }
 window.LRN={open,close,card,has:k=>!!M[k],M};
 })();
 /* ── где показывать плашку «Коротко о главном»: страница ДЗ, окно подготовки, РК3 обоих предметов ── */
 (function(){
-  const put=(where,key,before)=>{ if(!where||!window.LRN||!LRN.has(key)||where.querySelector(':scope > .lrn-open')) return; const t=document.createElement('div'); t.innerHTML=LRN.card(key); const b=t.firstChild; if(before&&before.parentNode===where) where.insertBefore(b,before); else where.prepend(b); };
+  const put=(where,key,before)=>{ if(!LRN.card(key)) return; if(!where||!window.LRN||!LRN.has(key)||where.querySelector(':scope > .lrn-open')) return; const t=document.createElement('div'); t.innerHTML=LRN.card(key); const b=t.firstChild; if(before&&before.parentNode===where) where.insertBefore(b,before); else where.prepend(b); };
   let q=0; const scan=()=>{ q=0;
     const prep=document.querySelector('.dzp-sec [data-prepk]'); if(prep){ const sec=prep.closest('.dzp-sec'); put(sec,prep.dataset.prepk); }
     /* 01.12 (вечер): на страницах РК — только плашка и шаги; «Коротко о главном» там не ставим */ };
