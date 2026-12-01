@@ -29598,11 +29598,11 @@ function hubView(v){ const P=progress(), I=RKS.info(3), c=RKS.count(I), s=getS()
   v.innerHTML=pageHTML({crumbs:[['Подготовка к РК',HR('ng','rk3')],['РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
    ${RK2.tabsHTML(3)}
    <section class="rkp-hero">
-    <div class="rkp-k"><span>РК3 · начертательная геометрия</span>${I.past?'':`<span class="rkp-when"><b>${c.b}</b> ${c.s}</span>`}</div>
-    <h1>РК3 за 10 шагов</h1>
+    <div class="rkp-k"><span>РК3 · начертательная геометрия</span></div>
+    <h1>Подготовка к РК3</h1>
     <p class="rkp-lead">Задача РК3 — одна из трёх групп: <b>А</b> — фигура на прямой без преобразования чертежа, <b>Б</b> — касательная плоскость и нормаль, <b>В</b> — точки и линии пересечения. Внутри — 10 типов. Разберись в каждом — и незнакомого не будет.</p>
     ${meterHTML(P,true)}
-    <a class="btn pri lg rkp-go" href="${nextHref(P)}">${P.val===0?'Начать: '+TOPICS[0].t.toLowerCase():P.now?'Продолжить: '+P.now.T.t.toLowerCase():'Пробный РК3'} →</a>
+    <a class="btn pri lg rkp-go" href="${nextHref(P)}">${P.val===0?'Начать: шаг 1':P.now?'Продолжить: шаг '+(TOPICS.indexOf(P.now.T)+1):'Пробный РК3'} →</a>
    </section>
    <ol class="rkp-path" aria-label="Путь: 10 тем и финал">${P.per.map(node).join('')}${boss.replace(/^<ol class="rkp-path">|<\/ol>$/g,'')}</ol>
    <section class="rk3-prn" aria-labelledby="rk3prH"><h2 id="rk3prH" class="sp-h2">Распечатать для тренировки</h2>
@@ -38117,6 +38117,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="shell.js?v=4" defer></script>
 <link rel="stylesheet" href="red.css?v=1">
 <script src="red.js?v=1" defer></script>
+<script src="learn.js?v=1" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=9" defer></script>
 </body>

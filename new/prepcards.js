@@ -28,7 +28,7 @@ window.addEventListener('hashchange',()=>{ if(W) close(true); });
 function stack(k,sel){ const D=skills(k), box=W.querySelector('.pc-box'), N=D.list.length, done=D.list.filter(x=>x.ok).length, first=D.list.findIndex(x=>!x.ok);
   const d=window.DZR&&DZR.get(k), v=(()=>{ try{ return typeof dzMyN==='function'?dzMyN(d):(typeof dzVar==='function'?dzVar():0); }catch(e){ return 0; } })();
   const big=typeof HDZ==='function'?(v&&window.DZR&&DZR.has&&DZR.has(k,v)?HDZ(k,v):HDZ(k)):'#/dz', pc=N?Math.round(done/N*100):0;
-  box.className='pc-box pc-list';
+  box.className='pc-box pc-list'; box.dataset.k=k;
   box.innerHTML=`<div class="pc-hd"><div><small>${esc(D.p.label)}${D.p.title?' · '+esc(D.p.title):''}</small><b>Подготовка</b></div><button type="button" class="pc-x" data-x aria-label="Закрыть">×</button></div>
     <div class="pc-scroll">
     <section class="rkp-hero pc-hero"><h1>${N} ${N%10===1&&N%100!==11?'шаг':N%10>=2&&N%10<=4&&(N%100<12||N%100>14)?'шага':'шагов'} до большой задачи</h1>
