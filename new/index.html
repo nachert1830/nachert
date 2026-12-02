@@ -29266,55 +29266,79 @@ const LOCK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="
 const LOADING='<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Составляю задачу…</div>';
 const errHTML=m=>`<div class="rk3-wait err" role="alert"><p>${esc(m)}</p><button type="button" class="btn" data-sretry>Попробовать ещё раз</button></div>`;
 
-/* ── экран «Открыть доступ»: цены 1 / 5 / 10, код, оплата (когда подключена ЮKassa), коды своей группы ── */
+/* ── экран «Открыть доступ» (#/ng/rk3/buy) ──
+   Покупка без участия автора: тариф → «Оплатить» → страница ЮKassa сразу со СБП (на компьютере — QR, на телефоне — выбор банка) →
+   возврат на #/ng/rk3/paid → сайт сам спрашивает сервер «оплачено?» → доступ открыт; за 5 и 10 мест — одноразовые промокоды
+   одногруппникам (у каждого свой). Если у покупателя уже есть доступ, все места уходят промокодами. Вопросы — Telegram автора. */
 const PERS=n=>n===1?'человека':'человек';
+const PROMO=n=>n%10===1&&n%100!==11?'промокод':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'промокода':'промокодов';
+const SITE_BUY='nachert1830.ru/new/#/ng/rk3/buy';
+const tgLink=c=>/^https?:/.test(c)?c:'https://t.me/'+String(c).replace(/^@/,'');
+const helpHTML=(I,pid)=>{ const c=I.contact||'@andrew18m'; return `<p class="rk3-help">Что-то не так с оплатой или промокодом? Напиши в Telegram <a href="${esc(tgLink(c))}" target="_blank" rel="noopener">${esc(c)}</a>${pid?` и пришли номер платежа <code>${esc(pid)}</code>`:''}.</p>`; };
+const codeMsg=k=>'Промокод на подготовку к РК3: '+k+'\nВвести его (после входа в аккаунт): '+SITE_BUY;
+function codesHTML(A){ const L=(A&&A.codes)||[]; if(!L.length) return '';
+  const rows=[]; L.forEach(c=>{ const free=c.seats-c.used;
+    rows.push(`<li class="rk3-cd${free>0?'':' used'}"><code>${esc(c.code)}</code><span class="rk3-cd-st">${free>0?(c.seats>1?'свободно '+free+' из '+c.seats:'свободен'):'активировал'+(c.names.length?': '+c.names.map(esc).join(', '):'')}</span>
+      ${free>0?`<span class="rk3-cd-b"><button type="button" class="btn" data-rk3copy="${esc(c.code)}">Скопировать</button><button type="button" class="btn" data-rk3share="${esc(c.code)}">Отправить</button></span>`:''}</li>`); });
+  const nfree=L.filter(c=>c.seats>c.used).length;
+  return `<section class="rk3-codes"><h2 class="sp-h2">Промокоды одногруппникам</h2><p class="rk3-pay-lead">Каждому — свой промокод: он одноразовый. Одногруппник входит в свой аккаунт и вводит его на странице доступа.</p>
+    <ul>${rows.join('')}</ul>${nfree>1?`<button type="button" class="btn" data-rk3copyall>Скопировать все свободные (${nfree})</button>`:''}</section>`; }
 function buyHTML(I,A,o){ o=o||{}; const P=I.prices||{}, per=k=>Math.round((P[k]||0)/k);
   const has=A&&A.access, guest=!A||A.guest;
-  const card=(k,best)=>`<div class="rk3-tf${best?' best':''}">${best?'<span class="rk3-tag">выгоднее всего</span>':''}<b>${k===1?'Только я':'Группа '+k+' '+PERS(k)}</b>
-     <div class="rk3-price">${P[k]} ₽</div><small>${k===1?'один доступ':per(k)+' ₽ с человека · '+k+' мест по одному коду'}</small>
-     ${I.pay&&!has?`<button type="button" class="btn pri" data-rk3buy="rk3_${k}">Оплатить</button>`:''}</div>`;
-  const codes=(A&&A.codes||[]).map(c=>`<div class="rk3-mycode"><div><b>Код для группы</b><small>занято ${c.used} из ${c.seats}${c.names.length?': '+c.names.map(esc).join(', '):''}</small></div>
-     <code>${esc(c.code)}</code><button type="button" class="btn" data-rk3copy="${esc(c.code)}">Скопировать</button></div>`).join('');
+  /* с доступом — карточки покупают только промокоды одногруппникам */
+  const card=(k,best)=>`<div class="rk3-tf${best?' best':''}">${best?'<span class="rk3-tag">выгоднее всего</span>':''}<b>${has?k+' '+PROMO(k):k===1?'Только я':'Группа '+k+' '+PERS(k)}</b>
+     <div class="rk3-price">${P[k]} ₽</div><small>${has?(k===1?'одному одногруппнику':per(k)+' ₽ за промокод'):k===1?'доступ себе':per(k)+' ₽ с человека · доступ тебе и '+(k-1)+' '+PROMO(k-1)}</small>
+     ${I.pay?`<button type="button" class="btn pri" data-rk3buy="rk3_${k}">${guest?'Войти и купить':'Оплатить '+P[k]+' ₽'}</button>`:''}</div>`;
   return `<section class="rk3-pay" id="rk3Pay">
-    ${has?`<div class="rk3-on">✓ Доступ к подготовке открыт${A.access.until?' до <b>'+dateRu(A.access.until)+'</b>':''}. Удачи на РК3!</div>${codes}`:`
-    <p class="rk3-pay-lead">Шаг 1 бесплатно. Остальные 8 шагов с разбором, вопросы, теория к билету и пробный РК3 — по доступу до конца семестра.</p>
-    <div class="rk3-tfs">${card(1)}${card(5)}${card(10,true)}</div>
-    <form class="rk3-code" data-rk3code><label for="rk3CodeIn">Есть код? Введи его</label>
+    ${has?`<div class="rk3-on">✓ Доступ к подготовке открыт${A.access.until?' до <b>'+dateRu(A.access.until)+'</b>':''}. Удачи на РК3!</div>${codesHTML(A)}
+      ${I.pay?'<h2 class="sp-h2">Купить промокоды одногруппникам</h2>':''}`
+     :`<p class="rk3-pay-lead">Шаг 1 бесплатно. Остальные 8 шагов с разбором, вопросы, теория к билету и пробный РК3 — до конца семестра.</p>`}
+    ${I.pay||!has?`<div class="rk3-tfs">${card(1)}${card(5)}${card(10,true)}</div>`:''}
+    ${I.pay?`<p class="rkp-fine rk3-howpay">Оплата по СБП через ЮKassa: на компьютере — QR-код, на телефоне — выбор банка. После оплаты вернёшься сюда, и доступ откроется сам${has?'':', а за группу — появятся промокоды'}.</p>`
+      :`<p class="rk3-wait-pay">Онлайн-оплата подключается. Пока купить можно, написав автору в Telegram.</p>`}
+    <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
+    ${has?'':`<form class="rk3-code" data-rk3code><label for="rk3CodeIn">Есть промокод? Введи его</label>
       <div class="rk3-code-row"><input id="rk3CodeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="RK3-XXXX-XXXX-XXXX"><button class="btn pri">Активировать</button></div>
-      <p class="rk3-err" role="alert">${esc(o.err||'')}</p></form>
-    ${I.pay?'':(()=>{ const c=I.contact, who=c?'<a href="'+esc(/^https?:/.test(c)?c:'https://t.me/'+c.replace(/^@/,''))+'" target="_blank" rel="noopener">'+esc(c)+'</a>':'<a href="#/ask">в «Спроси автора»</a>';
-      /* ссылка на оплату по СБП — из приложения банка самозанятого (бот: /rk3 pay); на телефоне открывает банк, на компьютере — QR */
-      return `<div class="rk3-how"><b>Как купить код</b><ol>
-       <li>${I.sbp?`Оплати по СБП сумму с карточки выше — 199, 499 или 899 ₽.<br><a class="btn pri rk3-sbp" href="${esc(I.sbp)}" target="_blank" rel="noopener">Оплатить по СБП</a>`:`Напиши автору ${who} — сколько мест нужно: 1, 5 или 10. Пришлю ссылку на оплату по СБП.`}</li>
-       <li>${I.sbp?`Напиши автору ${who}: фамилию, группу и сколько мест.`:'Оплати по ссылке — придёт чек самозанятого.'}</li>
-       <li>Получишь код${I.sbp?' и чек самозанятого':''}. Если брали на группу — один код на всех, каждый вводит его у себя.</li></ol></div>`; })()}
-    <form class="rk3-mail" data-rk3mail hidden><label>Почта для чека<input type="email" required maxlength="254" autocomplete="email" placeholder="you@mail.ru"></label><button class="btn pri">Перейти к оплате</button><p class="rk3-err" role="alert"></p></form>
-    <p class="rkp-fine">Один код — одно место на один аккаунт. Аккаунт с доступом открыт не больше чем на ${(I.maxDev||A&&A.maxDev)||2} устройствах: вход с нового закрывает самое старое.${guest?' Чтобы ввести код или оплатить, сначала <a href="#" data-rk3login>войди</a>.':''}</p>`}
+      <p class="rk3-err" role="alert">${esc(o.err||'')}</p></form>`}
+    <p class="rkp-fine">Промокод одноразовый: одно место — один аккаунт. Аккаунт с доступом работает на одном телефоне и одном компьютере: вход со второго телефона закрывает первый.${guest?' Чтобы купить или ввести промокод, сначала <a href="#" data-rk3login>войди</a> — по почте или через Яндекс.':''}</p>
+    ${helpHTML(I)}
   </section>`; }
+function shareCode(k){ const t=codeMsg(k);
+  if(navigator.share) return navigator.share({text:t}).catch(()=>{});
+  window.open('https://t.me/share/url?url='+encodeURIComponent('https://'+SITE_BUY)+'&text='+encodeURIComponent('Промокод на подготовку к РК3: '+k),'_blank','noopener'); }
+function copyText(t,msg){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg),()=>{ try{ prompt('Скопируй',t); }catch(_){} }); }
 function bindBuy(v,redraw){
   const f=v.querySelector('[data-rk3code]'); if(f) f.addEventListener('submit',e=>{ e.preventDefault(); if(!tok()) return login();
     const inp=f.querySelector('input'), err=f.querySelector('.rk3-err'), b=f.querySelector('button'); err.textContent=''; b.disabled=true;
     api('/api/rk3/redeem',{method:'POST',body:{code:inp.value}}).then(()=>access(true)).then(()=>{ try{ TRACK('rk3_code',{}); FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} toast('Доступ открыт'); redraw(); })
-      .catch(ex=>{ b.disabled=false; if(ex.status===401) return login(); err.textContent=ex.message; }); });
+      .catch(ex=>{ b.disabled=false; if(ex.status===401&&!(ex.data&&ex.data.kicked)) return login(); err.textContent=ex.message; }); });
   const lg=v.querySelector('[data-rk3login]'); if(lg) lg.addEventListener('click',e=>{ e.preventDefault(); login(); });
-  const mf=v.querySelector('[data-rk3mail]'); let plan=null;
-  v.querySelectorAll('[data-rk3buy]').forEach(b=>b.addEventListener('click',()=>{ if(!tok()) return login(); plan=b.dataset.rk3buy; mf.hidden=false; mf.querySelector('input').focus(); }));
-  if(mf) mf.addEventListener('submit',e=>{ e.preventDefault(); const err=mf.querySelector('.rk3-err'), b=mf.querySelector('button'); err.textContent=''; b.disabled=true;
-    api('/api/pay/create',{method:'POST',body:{plan,email:mf.querySelector('input').value.trim()}}).then(x=>{ try{ TRACK('rk3_checkout',{plan}); }catch(_){} location.href=x.url; })
-      .catch(ex=>{ b.disabled=false; if(ex.status===401) return login(); err.textContent=ex.message; }); });
-  v.querySelectorAll('[data-rk3copy]').forEach(b=>b.addEventListener('click',()=>{ const c=b.dataset.rk3copy;
-    (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Код скопирован — отправь его группе'),()=>{ try{ prompt('Код для группы',c); }catch(_){} }); })); }
-/* #/ng/rk3/buy — доступ; #/ng/rk3/paid — возврат с оплаты: сервер перечитывает платёж в ЮKassa */
-function buyView(v,back){ const paidRet=/\/paid/.test(location.hash);
-  const draw=o=>{ Promise.all([info(),access(!!(o&&o.force))]).then(([I,A])=>{ if(!v.isConnected) return;
-    v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Доступ']],next:null,noBottom:true,cls:'rkp-page rk3-page rkq',body:`
-      <div class="rkq-th"><a class="rkq-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a><div><small>Подготовка к РК3</small><h1>${A.access?'Доступ открыт':'Открыть все шаги'}</h1></div></div>
-      ${paidRet&&!A.access?'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Проверяю оплату…</div>':''}${buyHTML(I,A,o)}`});
+  /* «Оплатить»: платёж создаёт сервер, номер платежа запоминаем — после возврата с ЮKassa по нему спрашиваем «оплачено?» */
+  v.querySelectorAll('[data-rk3buy]').forEach(b=>b.addEventListener('click',()=>{ if(!tok()) return login(); const plan=b.dataset.rk3buy, er=v.querySelector('[data-rk3payerr]');
+    if(er) er.textContent=''; b.disabled=true; const t0=b.textContent; b.textContent='Открываю оплату…';
+    api('/api/pay/create',{method:'POST',body:{plan}}).then(x=>{ try{ sessionStorage.setItem('rk3_pid',x.id); TRACK('rk3_checkout',{plan}); }catch(_){} location.href=x.url; })
+      .catch(ex=>{ b.disabled=false; b.textContent=t0; if(ex.status===401&&!(ex.data&&ex.data.kicked)) return login(); if(er) er.textContent=ex.message; }); }));
+  v.querySelectorAll('[data-rk3copy]').forEach(b=>b.addEventListener('click',()=>copyText(codeMsg(b.dataset.rk3copy),'Промокод скопирован — отправь одногруппнику')));
+  v.querySelectorAll('[data-rk3share]').forEach(b=>b.addEventListener('click',()=>shareCode(b.dataset.rk3share)));
+  const ca=v.querySelector('[data-rk3copyall]'); if(ca) ca.addEventListener('click',()=>{ const L=((ACC&&ACC.codes)||[]).filter(c=>c.seats>c.used).map(c=>c.code);
+    copyText('Промокоды на подготовку к РК3 — каждому свой, одноразовый:\n'+L.join('\n')+'\nВвести (после входа в аккаунт): '+SITE_BUY,'Скопировано: '+L.length+' '+PROMO(L.length)); }); }
+/* #/ng/rk3/buy — доступ и покупка; #/ng/rk3/paid — возврат с ЮKassa: спрашиваем сервер о своём платеже, пока не «оплачено» (до 3 минут) */
+function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=b=>pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Доступ']],next:null,noBottom:true,cls:'rkp-page rk3-page rkq',body:b});
+  const head=t=>`<div class="rkq-th"><a class="rkq-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a><div><small>Подготовка к РК3</small><h1>${t}</h1></div></div>`;
+  const draw=o=>{ o=o||{}; Promise.all([info(),access(!!o.force)]).then(([I,A])=>{ if(!v.isConnected) return;
+    v.innerHTML=page(head(o.paid?'Оплачено ✓':A.access?'Доступ открыт':'Открыть все шаги')+(o.note||'')+buyHTML(I,A,o));
     bindBuy(v,()=>draw({force:true})); if(A.access) loadTopics(); }); };
-  v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Доступ']],next:null,noBottom:true,cls:'rkp-page rk3-page rkq',body:LOADING});
-  if(paidRet&&tok()){ let k=0; const poll=()=>api('/api/pay/status').catch(()=>null).then(()=>access(true)).then(A=>{ if(!v.isConnected) return; draw(); if(!A.access&&++k<10) setTimeout(poll,4000); }); poll(); }
-  else draw();
-  return 'Доступ · Подготовка к РК3'; }
+  if(!paidRet){ v.innerHTML=page(LOADING); draw(); return 'Доступ · Подготовка к РК3'; }
+  let pid=''; try{ pid=sessionStorage.getItem('rk3_pid')||''; }catch(e){}
+  v.innerHTML=page(head('Проверяю оплату')+'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Узнаю у банка, прошла ли оплата. Обычно это несколько секунд.</div>');
+  if(!tok()){ draw(); return 'Доступ · Подготовка к РК3'; }
+  const t0=Date.now(), done=(st)=>{ try{ sessionStorage.removeItem('rk3_pid'); }catch(e){}
+    if(st==='succeeded'){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); TRACK('rk3_paid',{}); }catch(_){} draw({force:true,paid:true}); }
+    else info().then(I=>draw({force:true,note:`<div class="rk3-wait err" role="alert"><p>${st==='canceled'?'Оплата не прошла или отменена — деньги не списаны. Можно попробовать ещё раз.':'Банк ещё не подтвердил оплату. Если деньги списались, доступ откроется сам в течение 15 минут — эту страницу можно закрыть.'}</p>${helpHTML(I,pid)}</div>`})); };
+  const poll=()=>{ if(!v.isConnected||!/\/paid/.test(location.hash)) return;
+    (pid?api('/api/pay/one?id='+encodeURIComponent(pid)).then(x=>x.status):api('/api/pay/status').then(()=>access(true)).then(A=>A.access?'succeeded':'pending'))
+      .catch(()=>'pending').then(st=>{ if(st==='succeeded'||st==='canceled') return done(st); if(Date.now()-t0>180e3) return done('wait'); setTimeout(poll,3000); }); };
+  poll(); return 'Доступ · Подготовка к РК3'; }
 /* шаг без доступа: что внутри и как открыть */
 function lockHTML(T){ return `<div class="rk3-lock"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><div><b>Этот шаг — в полной подготовке</b>
    <p>${esc(T.sub.charAt(0).toUpperCase()+T.sub.slice(1))}: разбор по шагам, вопросы «почему так?», задачи для самопроверки и теория к билету.</p></div>
@@ -29510,7 +29534,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   if(!CUR.sq&&(CUR.err||!CUR.seed)) fresh(CUR.mode||'watch',-1);
   const nxt=nextTopic(T);
   const pane=k=>{
-    if(k==='sol') return CUR.sq?solHTML(id):CUR.err?(CUR.err.status===401?`<div class="rk3-wait err"><p>Войди, чтобы продолжить.</p><button type="button" class="btn pri" data-slogin>Войти</button></div>`:errHTML(CUR.err.message)):LOADING;
+    if(k==='sol') return CUR.sq?solHTML(id):CUR.err?(CUR.err.status===401?`<div class="rk3-wait err"><p>${esc(CUR.err.data&&CUR.err.data.kicked?CUR.err.message:'Войди, чтобы продолжить.')}</p><button type="button" class="btn pri" data-slogin>Войти</button></div>`:errHTML(CUR.err.message)):LOADING;
     return moreHTML(id); };
   const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st); CUR.stg=0;
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
@@ -38000,7 +38024,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=13">
+<link rel="stylesheet" href="blue.css?v=14">
 <script src="blue.js?v=3" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>

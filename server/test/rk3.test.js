@@ -6,12 +6,13 @@ const {club}=require('./helpers');
 const RK3=require('../lib/rk3'), PAY=require('../lib/pay');
 const YK='https://api.yookassa.ru/v3';
 
-function yk(){ const P={}; let n=0;
-  return {P,net:async(url,o)=>{
-    if(url===YK+'/payments'&&o.method==='POST'){ const b=JSON.parse(o.body), id='pay-'+String(++n).padStart(10,'0'); P[id]={id,status:'pending',paid:false,amount:b.amount,metadata:b.metadata};
-      return {status:200,json:{id,status:'pending',confirmation:{type:'redirect',confirmation_url:'https://yoomoney.ru/checkout/'+id}}}; }
+function yk(){ const P={}; let n=0; const Y={P};
+  return Object.assign(Y,{net:async(url,o)=>{
+    if(url===YK+'/payments'&&o.method==='POST'){ const b=JSON.parse(o.body); if(Y.rejectReceipt&&b.receipt) return {status:400,json:{type:'error',code:'invalid_request',parameter:'receipt'}};
+      const id='pay-'+String(++n).padStart(10,'0'); P[id]={id,status:'pending',paid:false,amount:b.amount,metadata:b.metadata,body:b};
+      return {status:200,json:{id,status:'pending',confirmation:b.confirmation.type==='qr'?{type:'qr',confirmation_data:'https://qr.nspk.ru/AD10'+id}:{type:'redirect',confirmation_url:'https://yoomoney.ru/checkout/'+id}}}; }
     if(url.startsWith(YK+'/payments/')){ const p=P[url.split('/').pop()]; return p?{status:200,json:p}:{status:404,json:{}}; }
-    return null; }}; }
+    return null; }}); }
 async function setup(env){ const Y=yk(); const c=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),pay:PAY.fromEnv(Object.assign({YOOKASSA_SHOP_ID:'1',YOOKASSA_SECRET:'s'},env||{}))},net:Y.net});
   await c.owner(); return {c,Y}; }
 const stud=(c,id,name,who)=>c.yandex({id:String(id),first_name:name||'Студент'},{who});
@@ -63,31 +64,59 @@ test('РК3: подбор кода упирается в лимит; отозв�
   assert.equal((await c.call('GET','/api/rk3/task?id=fig',undefined,{as:'v'})).status,402);
 });
 
-test('РК3: у аккаунта с доступом — не больше двух устройств: третий вход закрывает самое старое',async()=>{
+const PHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148', PHONE2='Mozilla/5.0 (Linux; Android 15; Pixel 9) Mobile Safari/537.36', LAPTOP='Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0';
+test('РК3: аккаунт с доступом — один телефон и один компьютер: второй телефон закрывает первый, ноутбук остаётся',async()=>{
   const {c}=await setup(); const code=await ownerCode(c,1);
-  await stud(c,55,'Гоша','d1'); assert.equal((await c.call('POST','/api/rk3/redeem',{code},{as:'d1'})).status,200);
-  c.clock.t+=60e3; await stud(c,55,'Гоша','d2');
-  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'d1'})).status,200);
-  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'d2'})).status,200);
-  c.clock.t+=60e3; await stud(c,55,'Гоша','d3');
-  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'d1'})).status,401);   /* самое старое устройство вышло */
-  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'d3'})).status,200);
-  /* без доступа к РК3 устройств сколько угодно — ограничение только для платного */
-  for(const w of ['e1','e2','e3']) await stud(c,56,'Ева',w);
+  assert.equal(RK3.devClass(PHONE),'m'); assert.equal(RK3.devClass(PHONE2),'m'); assert.equal(RK3.devClass(LAPTOP),'d');
+  await c.yandex({id:'55',first_name:'Гоша'},{who:'p1',ua:PHONE}); assert.equal((await c.call('POST','/api/rk3/redeem',{code},{as:'p1'})).status,200);
+  c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'l1',ua:LAPTOP});
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p1'})).status,200);   /* телефон + ноутбук — оба работают */
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l1'})).status,200);
+  c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'p2',ua:PHONE2});
+  const k=await c.call('GET','/api/rk3/status',undefined,{as:'p1'}); assert.equal(k.status,401); assert.equal(k.data.kicked,true); assert.match(k.data.error,/другом телефоне/);
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l1'})).status,200);   /* ноутбук не тронут */
+  assert.equal((await c.call('GET','/api/rk3/task?id=fig',undefined,{as:'p1'})).data.kicked,true);
+  c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'l2',ua:LAPTOP});
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l1'})).status,401);
+  for(const w of ['p2','l2']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:w})).status,200,w);
+  /* без доступа к РК3 устройств сколько угодно */
+  for(const w of ['e1','e2','e3']) await c.yandex({id:'56',first_name:'Ева'},{who:w,ua:PHONE});
   for(const w of ['e1','e2','e3']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:w})).status,200,w);
 });
 
-test('РК3: оплата группы из 10 в ЮKassa — доступ покупателю и код на 9 мест; повтор уведомления не даёт второго кода',async()=>{
+test('РК3: оплата сразу по СБП (QR — на странице ЮKassa); группа из 5 → доступ покупателю и 4 одноразовых промокода; повтор уведомления ничего не добавляет',async()=>{
   const {c,Y}=await setup(); await stud(c,77,'Дима','g');
   let r=await c.call('GET','/api/pay/plans?kind=rk3',undefined,{as:'anon'}); assert.deepEqual(r.data.plans.map(p=>p.rub),[199,499,899]);
-  assert.ok((await c.call('GET','/api/pay/plans',undefined,{as:'anon'})).data.plans.every(p=>!/РК3/.test(p.title)));   /* страница Pro — без РК3 */
-  r=await c.call('POST','/api/pay/create',{plan:'rk3_10',email:'d@example.ru'},{as:'g'}); assert.equal(r.status,200); const id=r.data.id;
-  assert.equal(Y.P[id].amount.value,'899.00');
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'g'}); assert.equal(r.status,200,JSON.stringify(r.data));   /* почта не обязательна */
+  const id=r.data.id; assert.match(r.data.url,/^https:\/\/yoomoney\.ru\/checkout\//); assert.equal(Y.P[id].body.payment_method_data.type,'sbp');
+  assert.equal(Y.P[id].body.confirmation.return_url,'https://nachert1830.ru/new/#/ng/rk3/paid');
+  assert.equal(Y.P[id].amount.value,'499.00');
+  assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'g'})).data.status,'pending');
+  await stud(c,79,'Чужой','x'); assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'x'})).status,404);   /* чужой платёж не видно */
   Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'g'})).data.status,'succeeded');   /* страница узнаёт сама, без уведомления */
   await c.call('POST','/api/pay/yookassa',{object:{id}},{as:'yk'}); await c.call('POST','/api/pay/yookassa',{object:{id}},{as:'yk'});
-  r=await c.call('GET','/api/rk3/status',undefined,{as:'g'}); assert.equal(r.data.access.via,'pay'); assert.equal(r.data.codes.length,1); assert.equal(r.data.codes[0].seats,9);
+  r=await c.call('GET','/api/rk3/status',undefined,{as:'g'}); assert.equal(r.data.access.via,'pay'); assert.equal(r.data.codes.length,4);
+  assert.ok(r.data.codes.every(k=>k.seats===1&&k.used===0)); assert.equal(new Set(r.data.codes.map(k=>k.code)).size,4);
   await stud(c,78,'Женя','h'); assert.equal((await c.call('POST','/api/rk3/redeem',{code:r.data.codes[0].code},{as:'h'})).status,200);
-  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.codes[0].names[0],'Женя');
+  await stud(c,80,'Лёша','i'); assert.equal((await c.call('POST','/api/rk3/redeem',{code:r.data.codes[0].code},{as:'i'})).status,410);   /* промокод одноразовый */
+  r=await c.call('GET','/api/rk3/status',undefined,{as:'g'}); assert.equal(r.data.codes[0].used,1); assert.equal(r.data.codes[0].names[0],'Женя');
+  /* у кого уже есть доступ — все места уходят промокодами */
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_1'},{as:'g'}); Y.P[r.data.id].status='succeeded'; Y.P[r.data.id].paid=true;
+  await c.call('GET','/api/pay/one?id='+r.data.id,undefined,{as:'g'});
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.codes.length,5);
+  const adm=(await c.call('GET','/api/admin/rk3',undefined,{as:'owner'})).data; assert.equal(adm.rub,698); assert.equal(adm.payments,2);
+});
+
+test('РК3: магазин без онлайн-кассы отказал в чеке — платёж создаётся без чека; уведомление потерялось — таймер выдаёт доступ сам',async()=>{
+  const {c,Y}=await setup(); Y.rejectReceipt=true; await stud(c,81,'Оля','o');
+  let r=await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'olya@example.ru'},{as:'o'}); assert.equal(r.status,200,JSON.stringify(r.data));
+  const id=r.data.id; assert.equal(Y.P[id].body.receipt,undefined);
+  Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  c.clock.t+=5*60e3; await c.app.maintain(c.clock.t);   /* никто не открыл страницу, уведомления не было */
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'o'})).data.access.via,'pay');
+  /* Pro по-прежнему требует почту для чека */
+  assert.equal((await c.call('POST','/api/pay/create',{plan:'month'},{as:'o'})).status,400);
 });
 
 test('РК3: владелец создаёт код командой бота /rk3 5, чужой — нет',async()=>{
@@ -107,7 +136,7 @@ test('РК3: доступ — до конца семестра (10 феврал�
   assert.equal(new Date(RK3.semesterEnd(at('2027-03-01T10:00:00Z'))).toISOString().slice(0,10),'2027-07-10');
   const {c}=await setup();
   const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
-  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.equal(i.contact,''); assert.equal(i.sbp,'');
+  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.equal(i.contact,'@andrew18m'); assert.equal(i.sbp,'');
   assert.match((await say(1000001,'/rk3 contact @mathanov_rk')).text,/@mathanov_rk/);
   assert.match((await say(1000001,'/rk3 pay javascript:alert(1)')).text,/Пришли ссылку/);
   assert.match((await say(1000001,'/rk3 pay https://qr.nspk.ru/AS1000ABCDEF')).text,/qr\.nspk\.ru/);

@@ -7,6 +7,9 @@
        succeeded, оплачен, сумма и тариф совпадают с нашей записью — продлевается users.pro.until (один раз на платёж);
      GET  /api/pay/status (вошедший) — тариф и срок; заодно перечитывает свои незавершённые платежи (если уведомление задержалось);
      GET  /api/pay/plans — тарифы для страницы; GET /api/admin/pay — владельцу: оплаты за 30 дней.
+   Подготовка к РК3 (lib/rk3, docs/RK3-PAID.md): платёж сразу по СБП — страница ЮKassa показывает QR (на компьютере) или список
+   банков (на телефоне), потом возвращает на сайт; почта для чека — по желанию. GET /api/pay/one?id — статус своего платежа.
+   Платёж, по которому не пришло уведомление, перепроверяет таймер (sweep из maintain, каждые 15 минут) — без участия владельца.
    Таблица payments: {id: id платежа ЮKassa, userId, plan, rub, email, status, ts, paidAt}. */
 'use strict';
 const crypto=require('crypto');
@@ -14,7 +17,7 @@ const API='https://api.yookassa.ru/v3', DAY=864e5;
 const PLANS=env=>({
   month:{id:'month',title:'Мармелад Pro · месяц',rub:+env.PRO_MONTH_RUB||299,days:31},
   semester:{id:'semester',title:'Мармелад Pro · семестр',rub:+env.PRO_SEMESTER_RUB||990,days:150},
-  /* подготовка к РК3 (lib/rk3): покупателю — доступ, за 5 и 10 мест — ещё код на остальных одногруппников */
+  /* подготовка к РК3 (lib/rk3): покупателю — доступ (если его ещё нет), на остальные места — одноразовые промокоды */
   rk3_1:{id:'rk3_1',kind:'rk3',title:'Подготовка к РК3 · 1 человек',rub:+env.RK3_RUB_1||199,seats:1},
   rk3_5:{id:'rk3_5',kind:'rk3',title:'Подготовка к РК3 · группа 5 человек',rub:+env.RK3_RUB_5||499,seats:5},
   rk3_10:{id:'rk3_10',kind:'rk3',title:'Подготовка к РК3 · группа 10 человек',rub:+env.RK3_RUB_10||899,seats:10}});
@@ -34,7 +37,7 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     const t=now(), u=await store.get('users',pay.userId); if(!u) return false;
     if(P.kind==='rk3'){ /* сначала занять платёж (ifEq), потом выдать доступ — двойное уведомление не создаст второй код */
       if(!(await store.update('payments',pay.id,{status:'succeeded',paidAt:t},{ifEq:{status:'pending'}}))) return false;
-      const rec=deps.rk3Grant?await deps.rk3Grant(u,P):null; if(rec) await store.update('payments',pay.id,{code:rec.id}); return true; }
+      const codes=deps.rk3Grant?await deps.rk3Grant(u,P,pay):[]; await store.update('payments',pay.id,{codes:(codes||[]).length}); return true; }
     const from=Math.max(t,u.pro&&u.pro.until||0), pro={plan:pay.plan,until:from+P.days*DAY,since:(u.pro&&u.pro.since)||t};
     await store.update('payments',pay.id,{status:'succeeded',paidAt:t}); await store.update('users',u.id,{pro}); return true; }
 
@@ -42,16 +45,30 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     return json(200,{on:!!cfg().on,plans:Object.values(cfg().plans).filter(p=>(p.kind||'pro')===kind).map(p=>({id:p.id,title:p.title,rub:p.rub,days:p.days,seats:p.seats}))}); };
 
   A['POST /api/pay/create']=async(req,S)=>{ const c=cfg(); if(!c.on) fail(503,'Оплата пока не подключена.');
-    const b=body(req)||{}, P=c.plans[b.plan], email=String(b.email||'').trim().toLowerCase().slice(0,254);
-    if(!P) fail(400,'Нет такого тарифа.'); if(!okEmail(email)) fail(400,'Укажите почту — на неё придёт чек.',{needEmail:true});
+    const b=body(req)||{}, P=c.plans[b.plan], email=String(b.email||'').trim().toLowerCase().slice(0,254), rk3=!!(P&&P.kind==='rk3');
+    if(!P) fail(400,'Нет такого тарифа.');
+    /* Pro — чек на почту обязателен; РК3 — почта по желанию (самозанятый регистрирует доход в «Мой налог») */
+    if(!rk3&&!okEmail(email)) fail(400,'Укажите почту — на неё придёт чек.',{needEmail:true}); if(rk3&&email&&!okEmail(email)) fail(400,'Почта выглядит неправильно.');
     await limit('paycreate',S.user.id,10,3600);
-    const value=P.rub.toFixed(2), r=await http(API+'/payments',{method:'POST',headers:{authorization:auth(),'content-type':'application/json','idempotence-key':crypto.randomUUID()},
-      body:JSON.stringify({amount:{value,currency:'RUB'},capture:true,confirmation:{type:'redirect',return_url:P.kind==='rk3'?c.rk3ReturnUrl:c.returnUrl},description:P.title,metadata:{userId:S.user.id,plan:P.id},
-        receipt:{customer:{email},items:[{description:P.title,quantity:'1.00',amount:{value,currency:'RUB'},vat_code:c.vat,payment_mode:'full_payment',payment_subject:'service'}]}})});
-    const j=await r.json().catch(()=>null);
+    /* РК3: сразу СБП (QR или банк — на странице ЮKassa); method=any — все способы ЮKassa (карта и др.) */
+    const sbp=rk3&&b.method!=='any', value=P.rub.toFixed(2);
+    const base={amount:{value,currency:'RUB'},capture:true,description:P.title,metadata:{userId:S.user.id,plan:P.id},
+      confirmation:{type:'redirect',return_url:rk3?c.rk3ReturnUrl:c.returnUrl}};
+    if(sbp) base.payment_method_data={type:'sbp'};
+    const receipt=email?{customer:{email},items:[{description:P.title,quantity:'1.00',amount:{value,currency:'RUB'},vat_code:c.vat,payment_mode:'full_payment',payment_subject:'service'}]}:null;
+    const post=o=>http(API+'/payments',{method:'POST',headers:{authorization:auth(),'content-type':'application/json','idempotence-key':crypto.randomUUID()},body:JSON.stringify(o)});
+    let r=await post(receipt?Object.assign({receipt},base):base), j=await r.json().catch(()=>null);
+    /* магазин самозанятого без онлайн-кассы может отказать в чеке — для РК3 повторяем без чека, оплата не должна вставать */
+    if(rk3&&receipt&&!r.ok&&r.status===400){ r=await post(base); j=await r.json().catch(()=>null); }
     if(!r.ok||!j||!j.id||!j.confirmation) fail(502,'Платёжный сервис не ответил. Попробуйте через минуту.');
     await store.put('payments',{id:j.id,userId:S.user.id,plan:P.id,rub:P.rub,email,status:'pending',ts:now()});
-    return json(200,{url:j.confirmation.confirmation_url,id:j.id}); };
+    return json(200,{id:j.id,url:j.confirmation.confirmation_url}); };
+
+  /* статус своего платежа — страница оплаты спрашивает раз в несколько секунд, пока не «оплачено» */
+  A['GET /api/pay/one']=async(req,S)=>{ const id=String((req.query||{}).id||''); if(!/^[\w-]{10,64}$/.test(id)) fail(400,'Неверный платёж.');
+    let pay=await store.get('payments',id); if(!pay||pay.userId!==S.user.id) fail(404,'Платёж не найден.');
+    if(pay.status==='pending'&&cfg().on){ await limit('payone',S.user.id,40,60); try{ await settle(pay,await ykGet(id)); }catch(e){} pay=await store.get('payments',id); }
+    return json(200,{id,status:pay.status,plan:pay.plan,rub:pay.rub,codes:pay.codes||0}); };
 
   /* уведомление ЮKassa: телу не верим — перечитываем платёж из API; ответ всегда 200, чтобы ЮKassa не повторяла без конца */
   R['POST /api/pay/yookassa']=async req=>{ const b=body(req)||{}, id=String(b.object&&b.object.id||'');
@@ -63,8 +80,14 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
       for(const p of mine){ try{ if(await settle(p,await ykGet(p.id))) u=await store.get('users',u.id); }catch(e){} } }
     return json(200,{pro:isPro(u,t)?{plan:u.pro.plan,until:u.pro.until}:null,on:!!cfg().on}); };
 
+  /* перепроверка: платежи последних двух суток, по которым не пришло уведомление (таймер, lib/app.js → maintain) */
+  async function sweep(){ if(!cfg().on) return 0; const t=now(); let n=0;
+    const L=(await store.scan('payments',x=>x.status==='pending'&&x.ts>t-2*DAY&&x.ts<t-60e3)).slice(0,60);
+    for(const p of L){ try{ if(await settle(p,await ykGet(p.id))) n++; }catch(e){} } return n; }
+
   D['GET /api/admin/pay']=async()=>{ const t=now(), L=await store.scan('payments',x=>x.ts>t-30*DAY), ok=L.filter(x=>x.status==='succeeded'), us=await store.scan('users',u=>isPro(u,t));
     return json(200,{on:!!cfg().on,paid:ok.length,rub:ok.reduce((s,x)=>s+x.rub,0),pending:L.filter(x=>x.status==='pending').length,activePro:us.length,
       recent:ok.sort((a,b)=>b.paidAt-a.paidAt).slice(0,30).map(x=>({plan:x.plan,rub:x.rub,paidAt:x.paidAt}))}); };
+  return {sweep};
 }
 module.exports={register,fromEnv,isPro,PLANS};

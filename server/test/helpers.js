@@ -61,7 +61,7 @@ function club(opt){ opt=opt||{};
     const to=cb.raw.headers.Location, m=/#\/ya\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)$/.exec(to||'');
     if(!m) return {step:'callback',location:to,authorize:loc};
     if(o.noRedeem) return {step:'landing',token:m[1],cs:m[2],location:to,authorize:loc};
-    const r=await call('POST','/api/auth/bot/redeem',{token:m[1],confirm:true,consent:o.consent===undefined?CONSENT:o.consent},{as:o.who||'ya'+profile.id});
+    const r=await call('POST','/api/auth/bot/redeem',{token:m[1],confirm:true,consent:o.consent===undefined?CONSENT:o.consent},{as:o.who||'ya'+profile.id,headers:o.ua?{'user-agent':o.ua}:undefined});
     return Object.assign(r,{token:m[1],cs:m[2],location:to,authorize:loc}); }
   async function invite(asWho){ const r=await call('POST','/api/admin/invites',{label:'тест',days:7},{as:asWho||'owner'}); return r.data.code; }
   async function owner(){ return login(1000001,'Владелец',{who:'owner'}); }
