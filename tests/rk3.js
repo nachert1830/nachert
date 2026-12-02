@@ -18,15 +18,21 @@
 const fs=require('fs'), path=require('path');
 const API_HOST='https://rk3-test.apigw.yandexcloud.net';   /* адрес из connect-src сайта (CSP) — запросы перехватывает Playwright */
 /* сервер подготовки для страницы: тот же createApp, что в облаке; владелец, студент без доступа и код на 5 мест */
-async function rk3Server(page,siteUrl){ const {club}=require('../server/test/helpers'), RK3S=require('../server/lib/rk3');
-  const site=siteUrl.replace(/\/$/,''), c=club({cfg:{openSignup:true,rk3:RK3S.fromEnv({}),fronts:['http://localhost:8787',site]}});
+/* поддельная ЮKassa: платёж создаётся pending, тест сам переводит его в succeeded */
+function fakeYk(){ const P={}, YK='https://api.yookassa.ru/v3'; let n=0;
+  return {P,net:async(url,o)=>{ if(url===YK+'/payments'&&o.method==='POST'){ const b=JSON.parse(o.body), id='pay-ui-'+String(++n).padStart(6,'0'); P[id]={id,status:'pending',paid:false,amount:b.amount,metadata:b.metadata,body:b};
+      return {status:200,json:{id,status:'pending',confirmation:{type:'redirect',confirmation_url:'https://yoomoney.ru/checkout/'+id}}}; }
+    if(url.startsWith(YK+'/payments/')){ const x=P[url.split('/').pop()]; return x?{status:200,json:x}:{status:404,json:{}}; } return null; }}; }
+async function rk3Server(page,siteUrl){ const {club}=require('../server/test/helpers'), RK3S=require('../server/lib/rk3'), PAY=require('../server/lib/pay');
+  const Y=fakeYk(), site=siteUrl.replace(/\/$/,''), c=club({cfg:{openSignup:true,rk3:RK3S.fromEnv({}),pay:PAY.fromEnv({YOOKASSA_SHOP_ID:'1',YOOKASSA_SECRET:'s'}),fronts:['http://localhost:8787',site]},net:Y.net});
   await c.owner(); const code=(await c.call('POST','/api/admin/rk3/codes',{seats:5},{as:'owner'})).data.codes[0].code;
   const st=await c.yandex({id:'424242',first_name:'Студент'},{who:'st'});
   await page.route(u=>u.pathname.endsWith('/lk/config.js'),r=>r.fulfill({status:200,contentType:'text/javascript',body:"window.CLUB_API='"+API_HOST+"';"}));
   await page.route(API_HOST+'/**',async r=>{ const q=r.request(), u=new URL(q.url()), h={}; Object.entries(q.headers()).forEach(([k,v])=>{ h[k.toLowerCase()]=v; });
     const res=await c.app.handle({method:q.method(),path:u.pathname,query:Object.fromEntries(u.searchParams),headers:h,body:q.postData()||'',ip:'10.9.9.9',cookies:{}});
     await r.fulfill({status:res.statusCode,headers:res.headers,body:res.body}); });
-  return {code,token:st.data&&st.data.session}; }
+  const buyer=await c.yandex({id:'434343',first_name:'Староста'},{who:'buyer'});
+  return {code,token:st.data&&st.data.session,buyer:buyer.data&&buyer.data.session,Y,c}; }
 /* генератор в браузер — только для этой проверки (на сайте его нет) */
 const genScript=()=>'window.RK3GEN=(function(){ const module={exports:{}}; '+fs.readFileSync(path.join(__dirname,'..','server','lib','rk3','gen.js'),'utf8')+'\n return module.exports; })();';
 async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
@@ -34,6 +40,10 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   const errs=[]; const onErr=e=>errs.push(String(e)); page.on('pageerror',onErr);
   const S=await rk3Server(page,URL);
   await page.goto(URL+'new/'); await page.evaluate(()=>{ try{ localStorage.setItem('nch-preview-ok','1'); localStorage.removeItem('nch2_rk3p'); localStorage.removeItem('rk3p'); localStorage.removeItem('lk_tok'); sessionStorage.clear(); }catch(e){} });
+  /* сервис-воркер отдаёт lk/config.js из кэша мимо перехвата — в этой вкладке он не нужен: снять и не давать регистрироваться снова */
+  await page.addInitScript(()=>{ try{ if(navigator.serviceWorker) navigator.serviceWorker.register=()=>new Promise(()=>{}); }catch(e){} });
+  await page.evaluate(()=>navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):null);
+  await page.reload();
   await page.goto(URL+'new/#/ng/rk3'); await page.waitForTimeout(1200);
   /* в коде сайта нет генераторов и методики шагов */
   { const leak=await page.evaluate(()=>{ const R=window.RK3P||{}; return ['make','ticket','sheet2','GEN','setFor','trace'].filter(k=>k in R).concat(R.TOPICS&&R.TOPICS.some(T=>T.idea||T.alg)?['методика']:[]); });
@@ -164,10 +174,21 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);   /* как кабинет (lk/store.js): токен без кавычек */
   await chk('#/ng/rk3/buy',()=>{ const p=[...document.querySelectorAll('.rk3-price')].map(x=>x.textContent.replace(/\D/g,'')).join(','); return p==='199,499,899'?null:'цены: '+p; },'страница доступа');
   const enter=k=>page.evaluate(k=>{ document.getElementById('rk3CodeIn').value=k; document.querySelector('[data-rk3code] button').click(); },k);
-  await enter('RK3-2222-2222-2222'); await page.waitForTimeout(500);
-  if(!(await page.evaluate(()=>(document.querySelector('.rk3-err')||{}).textContent||''))) add('Экран доступ','код','неверный код — без ошибки');
+  await enter('RK3-2222-2222-2222'); await page.waitForTimeout(1500);
+  if(!(await page.evaluate(()=>(document.querySelector('[data-rk3code] .rk3-err')||{}).textContent||''))) add('Экран доступ','код','неверный код — без ошибки');
   await enter(S.code.toLowerCase().replace(/-/g,' ')); await page.waitForTimeout(800);
-  if(!(await page.evaluate(()=>!!document.querySelector('.rk3-on')))) add('Экран доступ','код','верный код не открыл доступ: '+await page.evaluate(()=>(document.querySelector('.rk3-err')||{}).textContent));
+  if(!(await page.evaluate(()=>!!document.querySelector('.rk3-on')))) add('Экран доступ','код','верный код не открыл доступ: '+await page.evaluate(()=>(document.querySelector('[data-rk3code] .rk3-err')||{}).textContent));
+  /* покупка без автора: «Оплатить 499 ₽» → ЮKassa (СБП) → оплачено → возврат → «Оплачено ✓», доступ и 4 одноразовых промокода */
+  await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.buyer);
+  await page.goto(URL+'new/#/ng/rk3/buy'); await page.reload(); await page.waitForTimeout(1500);   /* другой аккаунт — как после входа: страница заново */
+  await chk('#/ng/rk3/buy',()=>document.querySelector('[data-rk3buy="rk3_5"]')&&!document.querySelector('.rk3-on')?null:'нет кнопки «Оплатить» у группы из 5 (или доступ уже есть)','покупка: кнопки оплаты');
+  await page.evaluate(()=>{ window.__go=null; const b=document.querySelector('[data-rk3buy="rk3_5"]'); b.click(); }); await page.waitForTimeout(1500);
+  { const ids=Object.keys(S.Y.P); if(ids.length!==1) add('Покупка','платёж','создано платежей: '+ids.length); else {
+      const x=S.Y.P[ids[0]]; if(x.amount.value!=='499.00'||x.body.payment_method_data.type!=='sbp') add('Покупка','платёж','сумма '+x.amount.value+', способ '+JSON.stringify(x.body.payment_method_data));
+      x.status='succeeded'; x.paid=true; } }
+  await page.goto(URL+'new/#/ng/rk3/paid'); await page.waitForTimeout(3500);
+  { const r=await page.evaluate(()=>({h:(document.querySelector('.rkq-th h1')||{}).textContent,n:document.querySelectorAll('.rk3-cd').length,on:!!document.querySelector('.rk3-on')}));
+    if(!/Оплачено/.test(r.h||'')||r.n!==4||!r.on) add('Покупка','возврат с оплаты','заголовок «'+r.h+'», промокодов '+r.n+', доступ '+r.on); }
   /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
   await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;
     return n!==10?'шагов '+n+' (нужно 9 + пробный РК3)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');

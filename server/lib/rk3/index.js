@@ -9,8 +9,8 @@
      и 30 в час на сеть: подобрать нельзя;
    • оплата тарифа rk3_1 / rk3_5 / rk3_10 (lib/pay.js).
 
-   Против «один аккаунт на всю группу»: у аккаунта с доступом не больше MAX_DEV сессий — вход с нового устройства закрывает самое
-   старое; сети, с которых берут задачи, считаются по дням (rk3seen) — владелец видит аккаунты с 4+ сетями за день.
+   Против «один аккаунт на всю группу»: у аккаунта с доступом — один телефон и один компьютер (класс устройства — по User-Agent при
+   входе, devClass): вход со второго телефона закрывает первый телефон, компьютер при этом остаётся; сети, с которых берут задачи, считаются по дням (rk3seen) — владелец видит аккаунты с 4+ сетями за день.
    Против выкачивания: лимиты на задачи (в час и в сутки), номер задачи — только 1…99999.
    Маршруты:
      GET  /api/rk3/info                         — цены, бесплатные шаги, включена ли оплата (всем)
@@ -27,10 +27,13 @@ const C=require('../crypto');
 const GEN=require('./gen');
 
 const DAY=864e5, MAX_DEV=2, FREE=['perp'];
+/* класс устройства: m — телефон или планшет, d — компьютер. На каждый класс — одна сессия у аккаунта с доступом */
+const devClass=ua=>/Android|iPhone|iPad|iPod|Mobile|Mobi|Windows Phone|IEMobile|Opera Mini|webOS|BlackBerry/i.test(String(ua||''))?'m':'d';
+const DEVNAME={m:'телефоне',d:'компьютере'};
 const ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   /* без 0/O и 1/I — не перепутать при наборе */
 const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499,10:+env.RK3_RUB_10||899});
 function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');
-  return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300)}; }
+  return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'@andrew18m').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300)}; }
 /* конец семестра (по Москве): осенний — 10 февраля, весенний — 10 июля; доступ до него, если не задан RK3_UNTIL */
 function semesterEnd(t){ const d=new Date(t+3*3600e3), y=d.getUTCFullYear(), m=d.getUTCMonth(), at=(Y,M)=>Date.UTC(Y,M,10,20,59,59);
   if(m>=7) return at(y+1,1); if(t<at(y,1)) return at(y,1); return at(y,6); }
@@ -69,9 +72,12 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   async function opts(){ const c=cfg(), r=(await store.get('config','rk3'))||{}; return {contact:r.contact||c.contact||'',payUrl:r.payUrl||c.payUrl||''}; }
   async function setOpt(k,v){ const r=(await store.get('config','rk3'))||{id:'rk3'}; r[k]=v; await store.put('config',Object.assign({id:'rk3'},r)); }
 
-  /* у аккаунта с доступом — не больше MAX_DEV сессий: остаются самые свежие (и текущая) */
-  async function trim(userId,keepHash){ const L=(await store.scan('sessions',x=>x.userId===userId)).sort((a,b)=>(b.id===keepHash)-(a.id===keepHash)||(b.lastSeen||0)-(a.lastSeen||0));
-    for(const s of L.slice(MAX_DEV)) await store.del('sessions',s.id); return Math.max(0,L.length-MAX_DEV); }
+  /* у аккаунта с доступом — одна сессия на телефоне и одна на компьютере: остаются текущая и самые свежие; остальные помечены
+     «вышли» (kickedAt) — их браузер увидит понятное сообщение, а не просто «нужно войти»; запись уберёт уборка через сутки */
+  async function trim(userId,keepHash){ const t=now(), L=(await store.scan('sessions',x=>x.userId===userId&&!x.kickedAt)).sort((a,b)=>(b.id===keepHash)-(a.id===keepHash)||(b.lastSeen||0)-(a.lastSeen||0));
+    const seen={}; let n=0;
+    for(const s of L){ const k=s.dev||'d'; if(!seen[k]){ seen[k]=1; continue; } await store.update('sessions',s.id,{kickedAt:t,expiresAt:Math.min(s.expiresAt||t+DAY,t+DAY)}); n++; }
+    return n; }
 
   async function makeCode(o){ const t=now();
     for(let i=0;i<5;i++){ const show=newCode(), id=codeId(norm(show));
@@ -83,11 +89,15 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     await store.update('users',u.id,{rk3:{until,via,code:code||'',at:t}}); return until; }
 
   /* оплата в ЮKassa (lib/pay.js): покупателю — доступ; за групповой тариф — код на остальные места */
-  async function grant(u,P){ const t=now(); await grantUser(u,'pay','',t); let rec=null;
-    if(P.seats>1) rec=await makeCode({seats:P.seats-1,by:'pay',buyer:u.id,rub:P.rub,note:P.title});
-    await trim(u.id,null); return rec; }
+  /* оплата: покупателю — доступ (если его ещё нет), на остальные места — по ОДНОРАЗОВОМУ промокоду на человека.
+     Уже есть доступ — все места уходят промокодами (купил одногруппникам). */
+  async function grant(u,P,pay){ const t=now(), had=!!(u.rk3&&u.rk3.until>t); let n=P.seats;
+    if(!had){ await grantUser(u,'pay','',t); n--; }
+    const out=[]; for(let i=0;i<n;i++) out.push(await makeCode({seats:1,by:'pay',buyer:u.id,rub:0,note:P.title+(pay?' · '+String(pay.id).slice(0,12):'')}));
+    await trim(u.id,null); return out; }
 
   /* ── что видит студент ── */
+  const kickMsg=k=>'Твой аккаунт открыли на другом '+(DEVNAME[k]||'устройстве')+' — здесь вышли. Аккаунт с доступом работает на одном телефоне и одном компьютере. Войди снова — тогда выйдет то устройство.';
   async function who(req){ let S=null; try{ S=await session(req); }catch(e){} return S; }
   async function seen(u,req){ const t=now(), d=Math.floor(t/DAY), ip=maskIp(req.ip)||'?', id=u.id+':'+d;
     try{ const r=await store.get('rk3seen',id); if(!r) await store.put('rk3seen',{id,userId:u.id,d,ips:[ip],exp:t+14*DAY});
@@ -95,7 +105,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   /* доступ к платной части: вошёл, есть доступ, не превышены лимиты */
   async function gate(req,free){ const S=await who(req), ip=maskIp(req.ip)||'?';
     if(free&&!(S&&has(S.user))){ await limit('rk3free',ip,240,3600); return S; }
-    if(!S) fail(401,'Войди, чтобы открыть подготовку к РК3.',{login:true});
+    if(!S) fail(401,req.kicked?kickMsg(req.kicked):'Войди, чтобы открыть подготовку к РК3.',{login:true,kicked:!!req.kicked});
     if(!has(S.user)) fail(402,'Этот шаг — в платной подготовке к РК3.',{pay:true});
     if(S.user.role!=='admin'){ await limit('rk3h',S.user.id,150,3600); await limit('rk3d',S.user.id,700,86400); }
     await seen(S.user,req); return S; }
@@ -120,7 +130,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   R['GET /api/rk3/topics']=async req=>{ await gate(req,false); return reply({topics:GEN.TOPICS.map(topicFull)}); };
 
   A['GET /api/rk3/status']=async(req,S)=>{ const u=S.user, t=now();
-    const mine=u.role==='admin'?[]:(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
+    const mine=u.role==='admin'?[]:(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt).map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
     const own=!!(u.rk3&&u.rk3.until>t);
     return json(200,{access:has(u,t)?{until:own?u.rk3.until:null,via:own?u.rk3.via:'admin'}:null,codes:mine,maxDev:MAX_DEV}); };
 
@@ -149,8 +159,9 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   D['POST /api/admin/rk3/codes']=async req=>{ const b=deps.body(req)||{}; const L=await ownerCodes(b); return json(200,{codes:L.map(x=>({code:x.show,seats:x.seats,rub:x.rub}))}); };
   D['GET /api/admin/rk3']=async()=>{ const t=now(), codes=await store.scan('rk3codes'), users=await store.scan('users',u=>u.rk3&&u.rk3.until>t);
     const sus=(await store.scan('rk3seen',x=>x.ips.length>=4)).sort((a,b)=>b.ips.length-a.ips.length).slice(0,30);
-    return json(200,{active:users.length,seatsSold:codes.reduce((s,c)=>s+c.seats+(c.by==='pay'?1:0),0),seatsUsed:codes.reduce((s,c)=>s+c.n,0),
-      rub:codes.reduce((s,c)=>s+(c.rub||0),0),
+    const paid=await store.scan('payments',x=>x.status==='succeeded'&&/^rk3_/.test(x.plan||''));
+    return json(200,{active:users.length,seatsSold:codes.reduce((s,c)=>s+c.seats,0),seatsUsed:codes.reduce((s,c)=>s+c.n,0),
+      rub:codes.reduce((s,c)=>s+(c.rub||0),0)+paid.reduce((s,x)=>s+(x.rub||0),0),payments:paid.length,
       codes:codes.sort((a,b)=>b.createdAt-a.createdAt).slice(0,200).map(c=>({code:c.show,seats:c.seats,used:c.n,by:c.by,note:c.note,rub:c.rub,createdAt:c.createdAt,revoked:!!c.revokedAt,names:c.users.map(z=>z.name)})),
       suspicious:sus.map(x=>({userId:x.userId,day:new Date(x.d*DAY).toISOString().slice(0,10),nets:x.ips.length}))}); };
   async function revoke(b){ const t=now();
@@ -176,6 +187,6 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     const [c]=await ownerCodes({seats,note:a.slice(1).join(' ')});
     return 'Код на '+seats+' '+(seats===1?'место':seats<5?'места':'мест')+' ('+c.rub+' ₽):\n\n'+c.show+'\n\nАктивировать: nachert1830.ru/new/#/ng/rk3 → «Ввести код». Действует до '+new Date(untilFrom(now())).toLocaleDateString('ru-RU')+'.'; }
 
-  return {has,trim,grant,bot,ownerCodes,MAX_DEV}; }
+  return {has,trim,grant,bot,ownerCodes,kickMsg,MAX_DEV}; }
 
-module.exports={register,fromEnv,semesterEnd,norm,newCode,codeId,ser,qsFor,FREE,MAX_DEV,PRICES};
+module.exports={register,fromEnv,semesterEnd,devClass,norm,newCode,codeId,ser,qsFor,FREE,MAX_DEV,PRICES};

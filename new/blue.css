@@ -290,13 +290,15 @@ html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
 .rk3-mail input{font-family:var(--sans);letter-spacing:0;margin-top:8px}.rk3-mail .btn{margin-top:10px}
 .rk3-code input:focus,.rk3-mail input:focus{outline:none;border-color:var(--acc)}
 .rk3-err{margin:8px 0 0;min-height:1em;font:600 14px/1.4 var(--sans);color:var(--red)}
-.rk3-how{margin:0 0 14px;padding:16px;border-radius:22px;background:var(--surf2)}.rk3-how b{font:800 15px/1.3 var(--sans)}
-.rk3-how .rk3-sbp{display:inline-flex;margin:8px 0 4px;color:#fff!important;text-decoration:none}
-.rk3-how ol{margin:8px 0 0;padding-left:20px;font:500 14.5px/1.5 var(--sans);color:var(--ink2)}.rk3-how a{color:var(--acc);font-weight:700}
+.rk3-codes{margin:0 0 18px}.rk3-codes ul{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px}
+.rk3-cd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px;border-radius:18px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3-cd code{font:700 16px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.03em;word-break:break-all}
+.rk3-cd-st{flex:1 1 120px;font:600 13.5px/1.3 var(--sans);color:var(--acc)}.rk3-cd.used .rk3-cd-st{color:var(--mut)}.rk3-cd.used code{opacity:.55;text-decoration:line-through}
+.rk3-cd-b{display:flex;gap:8px;flex:1 1 100%}.rk3-cd-b .btn{flex:1;min-height:40px}
+.rk3-help{margin:10px 0 0;font:500 14px/1.5 var(--sans);color:var(--ink2)}.rk3-help a{color:var(--acc);font-weight:700}.rk3-help code{font:600 13px 'IBM Plex Mono',monospace}
+.rk3-wait-pay{margin:0 0 14px;padding:14px 16px;border-radius:18px;background:var(--surf2);font:600 14.5px/1.45 var(--sans);color:var(--ink2)}
+.rk3-howpay{margin:-4px 0 12px}.rk3-tf .btn:disabled{opacity:.6}
 .rk3-on{margin:0 0 14px;padding:16px;border-radius:22px;background:var(--blue-s);font:600 15.5px/1.45 var(--sans);color:var(--ink)}
-.rk3-mycode{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;padding:16px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
-.rk3-mycode > div{flex:1 1 100%}.rk3-mycode b{display:block;font:800 15px/1.3 var(--sans)}.rk3-mycode small{font:500 13px/1.4 var(--sans);color:var(--mut)}
-.rk3-mycode code{flex:1 1 200px;font:700 17px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;word-break:break-all}
 
 /* шаг РК3 инжи: материал */
 .rkq-th{display:flex;align-items:center;gap:12px;margin:0 0 12px}
