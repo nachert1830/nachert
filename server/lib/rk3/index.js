@@ -30,7 +30,13 @@ const DAY=864e5, MAX_DEV=2, FREE=['perp'];
 const ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   /* без 0/O и 1/I — не перепутать при наборе */
 const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499,10:+env.RK3_RUB_10||899});
 function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');
-  return {prices:PRICES(env),until:isFinite(u)?u:0,days:+env.RK3_DAYS||120,contact:String(env.RK3_CONTACT||'').slice(0,200)}; }
+  return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300)}; }
+/* конец семестра (по Москве): осенний — 10 февраля, весенний — 10 июля; доступ до него, если не задан RK3_UNTIL */
+function semesterEnd(t){ const d=new Date(t+3*3600e3), y=d.getUTCFullYear(), m=d.getUTCMonth(), at=(Y,M)=>Date.UTC(Y,M,10,20,59,59);
+  if(m>=7) return at(y+1,1); if(t<at(y,1)) return at(y,1); return at(y,6); }
+/* настройки, которые владелец меняет из Telegram: контакт и ссылка на оплату по СБП (таблица config, запись rk3) */
+const okContact=x=>/^@[A-Za-z0-9_]{4,32}$/.test(x)||/^https:\/\/[^\s<>"]{4,200}$/.test(x);
+const okPay=x=>/^https:\/\/[^\s<>"]{6,300}$/.test(x);
 
 /* ── коды ── */
 const chk=s=>{ let h=7; for(const c of s) h=(h*31+ALPHA.indexOf(c))%ALPHA.length; return ALPHA[h]; };
@@ -59,7 +65,9 @@ const topicsPublic=()=>GEN.TOPICS.map(T=>({id:T.id,g:T.g,t:T.t,sub:T.sub,x:!!T.x
 
 function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=deps, cfg=()=>deps.cfg||fromEnv({});
   const has=(u,t)=>!!(u&&(u.role==='admin'||(u.rk3&&u.rk3.until>(t||now()))));
-  const untilFrom=t=>{ const c=cfg(); return c.until>t+7*DAY?c.until:t+c.days*DAY; };
+  const untilFrom=t=>{ const c=cfg(); return c.until>t+7*DAY?c.until:semesterEnd(t); };
+  async function opts(){ const c=cfg(), r=(await store.get('config','rk3'))||{}; return {contact:r.contact||c.contact||'',payUrl:r.payUrl||c.payUrl||''}; }
+  async function setOpt(k,v){ const r=(await store.get('config','rk3'))||{id:'rk3'}; r[k]=v; await store.put('config',Object.assign({id:'rk3'},r)); }
 
   /* у аккаунта с доступом — не больше MAX_DEV сессий: остаются самые свежие (и текущая) */
   async function trim(userId,keepHash){ const L=(await store.scan('sessions',x=>x.userId===userId)).sort((a,b)=>(b.id===keepHash)-(a.id===keepHash)||(b.lastSeen||0)-(a.lastSeen||0));
@@ -94,7 +102,8 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   const seedOf=v=>{ const n=parseInt(v,10); return n>=1&&n<=99999?n:1+crypto.randomInt(99998); };
   const reply=o=>json(200,o,{'Cache-Control':'private, no-store'});
 
-  R['GET /api/rk3/info']=async()=>{ const c=cfg(), p=deps.payOn&&deps.payOn(); return json(200,{free:FREE,prices:c.prices,pay:!!p,contact:c.contact,topics:topicsPublic(),maxDev:MAX_DEV}); };
+  R['GET /api/rk3/info']=async()=>{ const c=cfg(), p=deps.payOn&&deps.payOn(), o=await opts();
+    return json(200,{free:FREE,prices:c.prices,pay:!!p,contact:o.contact,sbp:o.payUrl,until:untilFrom(now()),topics:topicsPublic(),maxDev:MAX_DEV}); };
 
   R['GET /api/rk3/task']=async req=>{ const q0=req.query||{}, id=String(q0.id||''), T=GEN.TOP(id); if(!T) fail(404,'Нет такого шага.');
     await gate(req,FREE.includes(id));
@@ -155,9 +164,13 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
 
   /* команда бота владельцу: «/rk3 5 Иванов ИУ5-11Б» — код на 5 мест; «/rk3» — сводка; «/rk3 off RK3-…» — отозвать */
   async function bot(parts){ const a=parts.slice(1);
+    if(a[0]==='contact'){ const x=String(a[1]||''); if(x==='off'){ await setOpt('contact',''); return 'Контакт убран: на сайте будет «Спроси автора».'; }
+      if(!okContact(x)) return 'Пример: /rk3 contact @mynick (или ссылка https://…)'; await setOpt('contact',x); return 'Контакт на странице доступа: '+x; }
+    if(a[0]==='pay'){ const x=String(a[1]||''); if(x==='off'){ await setOpt('payUrl',''); return 'Кнопка «Оплатить по СБП» убрана.'; }
+      if(!okPay(x)) return 'Пришли ссылку на оплату по СБП из приложения банка: /rk3 pay https://qr.nspk.ru/…'; await setOpt('payUrl',x); return 'Кнопка «Оплатить по СБП» ведёт на: '+x; }
     if(!a.length){ const t=now(), codes=await store.scan('rk3codes'), act=(await store.scan('users',u=>u.rk3&&u.rk3.until>t)).length;
       return 'РК3: активных доступов — '+act+', кодов — '+codes.length+', мест занято — '+codes.reduce((s,c)=>s+c.n,0)+' из '+codes.reduce((s,c)=>s+c.seats,0)+
-        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nОтозвать: /rk3 off <код>'; }
+        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>'; }
     if(a[0]==='off'){ try{ const r=await revoke({code:a[1]}); return 'Код '+r.code+' отозван, доступ снят у '+r.users+' чел.'; }catch(e){ return 'Не вышло: '+e.message; } }
     const seats=parseInt(a[0],10); if(!(seats>=1&&seats<=50)) return 'Число мест — 1, 5 или 10. Пример: /rk3 5 Иванов';
     const [c]=await ownerCodes({seats,note:a.slice(1).join(' ')});
@@ -165,4 +178,4 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
 
   return {has,trim,grant,bot,ownerCodes,MAX_DEV}; }
 
-module.exports={register,fromEnv,norm,newCode,codeId,ser,qsFor,FREE,MAX_DEV,PRICES};
+module.exports={register,fromEnv,semesterEnd,norm,newCode,codeId,ser,qsFor,FREE,MAX_DEV,PRICES};

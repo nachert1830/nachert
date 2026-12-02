@@ -99,3 +99,20 @@ test('РК3: владелец создаёт код командой бота /r
   assert.match((await say(1000001,'/rk3')).text,/мест занято — 1 из 5/);
   await c.login(5555,'Чужой',{who:'x'}); const x=await say(5555,'/rk3 10'); assert.ok(!x||!/RK3-/.test(x.text||''));
 });
+
+test('РК3: доступ — до конца семестра (10 февраля / 10 июля); контакт и ссылку СБП владелец задаёт из Telegram',async()=>{
+  const at=s=>Date.parse(s);
+  assert.equal(new Date(RK3.semesterEnd(at('2026-10-17T10:00:00Z'))).toISOString().slice(0,10),'2027-02-10');
+  assert.equal(new Date(RK3.semesterEnd(at('2027-01-20T10:00:00Z'))).toISOString().slice(0,10),'2027-02-10');
+  assert.equal(new Date(RK3.semesterEnd(at('2027-03-01T10:00:00Z'))).toISOString().slice(0,10),'2027-07-10');
+  const {c}=await setup();
+  const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
+  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.equal(i.contact,''); assert.equal(i.sbp,'');
+  assert.match((await say(1000001,'/rk3 contact @mathanov_rk')).text,/@mathanov_rk/);
+  assert.match((await say(1000001,'/rk3 pay javascript:alert(1)')).text,/Пришли ссылку/);
+  assert.match((await say(1000001,'/rk3 pay https://qr.nspk.ru/AS1000ABCDEF')).text,/qr\.nspk\.ru/);
+  i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.equal(i.contact,'@mathanov_rk'); assert.equal(i.sbp,'https://qr.nspk.ru/AS1000ABCDEF');
+  assert.equal(new Date(i.until).toISOString().slice(0,10),'2027-02-10');
+  await c.login(5555,'Чужой',{who:'x'}); const x=await say(5555,'/rk3 pay https://evil.example/pay'); assert.ok(!x||!/evil/.test(x.text||''));
+  assert.equal((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.sbp,'https://qr.nspk.ru/AS1000ABCDEF');
+});
