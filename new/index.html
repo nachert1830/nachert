@@ -31462,7 +31462,7 @@ function viewCab(v){
      <button type="submit" class="btn pri">Сохранить</button><span class="cab-ok" id="cabOk" role="status"></span>
     </form></section>
    <section class="cab2-sec cab2-sync">${user||tok?`<p><b>Прогресс сохраняется в аккаунте</b>${user&&user.email?attr(user.email):''}</p><button type="button" class="btn ghost" id="cabOut">Выйти</button>`
-     :`<p><b>Сохрани прогресс</b>Войди — и он будет на всех устройствах</p><a class="btn pri" id="cabIn" href="../lk/#/login">Войти</a>`}</section>
+     :`<p><b>Сохрани прогресс</b>Войди — и он будет на всех устройствах</p><span class="cab2-in"><a class="btn cab2-tg" id="cabTg" href="../lk/#/login/tg"><svg class="cab2-tgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>Telegram</a><a class="btn pri" id="cabIn" href="../lk/#/login">Войти</a></span>`}</section>
    <p class="cab2-legal"><a href="#/about/legal">Правовая информация</a></p>
   </div>`;
   const f=$('cabF'); f.addEventListener('submit',e=>{ e.preventDefault(); const fd=new FormData(f), n=+fd.get('variant')||0, Q=Object.assign({},J('lk_profile',{})||{},{name:String(fd.get('name')||'').trim(),group:String(fd.get('group')||'').trim().toUpperCase()});
@@ -31470,7 +31470,8 @@ function viewCab(v){
     if(L&&L.saveProfile) L.saveProfile(Q); else try{ localStorage.setItem('lk_profile',JSON.stringify(Q)); }catch(_){}
     try{ L&&L.sync&&L.sync.profile&&L.sync.profile({name:Q.name,group:Q.group,variant:Q.variant}); }catch(_){}
     $('cabOk').textContent='Сохранено'; try{ FX.buzz('success'); }catch(_){} setTimeout(()=>{ if(location.hash==='#/cab') viewCab(v); },700); });
-  const li=$('cabIn'); if(li) li.addEventListener('click',()=>{ try{ localStorage.setItem('lk_ret','/new/#/cab'); }catch(_){} });
+  /* вход — в кабинете /lk/ (Яндекс ID, Telegram, почта); после входа кабинет возвращает сюда (lk_ret) */
+  ['cabIn','cabTg'].forEach(id=>{ const li=$(id); if(li) li.addEventListener('click',()=>{ try{ localStorage.setItem('lk_ret','/new/#/cab'); }catch(_){} }); });
   const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
   NEXT=null; return 'Личный кабинет'; }
 function viewHome(v){
@@ -38015,7 +38016,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- «Спроси автора»: вопросы и ответы на сайте (../lk/ask.js), адрес сервера — lk/config.js -->
 <script src="../lk/config.js?v=2" defer></script>
 <!-- прогресс в аккаунте: тот же модуль, что у кабинета; мини-кабинет копии — #/cab (gem.js включает синхронизацию после входа) -->
-<script src="../lk/store.js?v=5" defer></script>
+<script src="../lk/store.js?v=6" defer></script>
 <script src="../lk/ask.js?v=4" defer></script>
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=4">
@@ -38040,7 +38041,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=14">
+<link rel="stylesheet" href="blue.css?v=15">
 <script src="blue.js?v=3" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>

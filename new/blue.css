@@ -365,6 +365,11 @@ html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
 .cab2-sync{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .cab2-sync p{margin:0;font:500 14px/1.4 var(--sans);color:var(--mut)}
 .cab2-sync p b{display:block;color:var(--ink);font:700 15px/1.3 var(--sans)}
+.cab2-sync{flex-wrap:wrap}
+.cab2-in{display:flex;flex-wrap:wrap;gap:8px}
+.cab2-tg{display:inline-flex;align-items:center;gap:8px;background:#2aabee!important;color:#fff!important;text-decoration:none}
+.cab2-tg:hover{background:#1f96d3!important}
+.cab2-tgi{width:20px;height:20px;flex:none}
 .cab2-legal{text-align:center;margin:4px 0 0}.cab2-legal a{color:var(--mut);font:600 13.5px var(--sans);text-decoration:none}
 
 /* ═══════════ окно «Андрей Матханов» ═══════════ */

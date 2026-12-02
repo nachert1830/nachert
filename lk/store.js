@@ -85,13 +85,28 @@ var sync=(function(){
       .catch(function(e){ st.err=e.status===401?null:e.message; }).then(function(){ st.busy=false; state(); }); }
   function me(){ if(!API||!tok()) return Promise.resolve(null);
     return req('GET','/api/me').then(function(j){ st.user=j.user; return j; }).catch(function(e){ st.user=null; if(e.status!==401) st.err=e.message; return null; }); }
+  /* настройки входа с сервера (GET /api/config): есть ли вход через Telegram, имя бота, адрес официального входа */
+  var CFG=null; function config(){ if(!API) return Promise.resolve(null); if(CFG) return CFG;
+    CFG=req('GET','/api/config').then(function(c){ st.cfg=c; state(); return c; }).catch(function(){ CFG=null; return null; }); return CFG; }
   function start(){ if(!API){ st.ready=true; return Promise.resolve(st); }
+    config();
     return me().then(function(u){ if(!u) return st; return req('GET','/api/progress').then(apply).then(push); }).catch(function(e){ st.err=e.message; })
       .then(function(){ st.ready=true; state(); return st; }); }
   /* вход: Яндекс ID — уход на сервер и обратно с #/ya/<одноразовый вход>/<s>; почта — код из письма → одноразовый вход */
   function rnd(){ var a=new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a,function(x){ return 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'[x&63]; }).join(''); }
   function yandex(){ var s=rnd(); try{ sessionStorage.setItem('lk_ya_s',s); }catch(e){}
     location.href=API+'/api/auth/yandex/start?'+new URLSearchParams({ret:location.origin+'/lk/',s:s}).toString(); }
+  /* вход через Telegram. Официальный (oauth.telegram.org): подтверждение приходит от самого Telegram, возврат сюда же —
+     /lk/#tgAuthResult=<данные с подписью> → POST /api/auth/telegram → одноразовый вход. Работает только на сайте, указанном
+     у @BotFather (/setdomain) — список tgLogin.origins. Иначе — бот: «Старт» → бот присылает кнопку со ссылкой /lk/#/tg/<вход>. */
+  function tgMode(c){ c=c||st.cfg; if(!c||!c.telegram) return '';
+    if(c.tgLogin&&c.botId&&(c.tgLogin.origins||[]).indexOf(location.origin)>=0) return 'oauth';
+    return c.botName?'bot':''; }
+  function tgBotUrl(){ var c=st.cfg||{}; return c.botName?'https://t.me/'+c.botName+'?start=login':''; }
+  function telegram(){ var c=st.cfg; if(tgMode(c)!=='oauth') return false;
+    location.href=c.tgLogin.url+'?'+new URLSearchParams({bot_id:c.botId,origin:location.origin,embed:'0',request_access:'write',return_to:location.origin+'/lk/'}).toString();
+    return true; }
+  function tgAuth(data){ return req('POST','/api/auth/telegram',{data:data}).then(function(j){ return j.token; }); }
   function emailStart(e){ return req('POST','/api/auth/email/start',{email:e}); }
   function emailVerify(e,code){ return req('POST','/api/auth/email/verify',{email:e,code:code}).then(function(j){ return j.token; }); }
   /* одноразовый вход → сессия. extra: {consent, name, group, variant} — для нового аккаунта */
@@ -99,7 +114,13 @@ var sync=(function(){
   function redeem(t,extra){ return req('POST','/api/auth/bot/redeem',Object.assign({token:t,confirm:true},extra||{})).then(function(j){
     put('lk_tok',j.session); st.user=j.user; st.err=null; return start().then(function(){ return j; }); }); }
   /* возврат с Яндекса: #/ya/<tok>/<s>; ошибки: #/oops/<почему> */
-  function fromHash(){ var h=location.hash, m=/^#\/ya\/([A-Za-z0-9_-]{30,40})\/([A-Za-z0-9_-]{16,64})$/.exec(h), o=/^#\/oops\/([a-z]+)/.exec(h), s='';
+  function fromHash(){ var h=location.hash, ta=/^#tgAuthResult=(.*)$/.exec(h), tb=/^#\/tg\/([A-Za-z0-9_-]{30,40})$/.exec(h);
+    if(ta||tb){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+      if(tb) return {botToken:tb[1]};
+      var d=null; try{ var b=decodeURIComponent(ta[1]).replace(/-/g,'+').replace(/_/g,'/'); while(b.length%4) b+='=';
+        d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),function(x){ return x.charCodeAt(0); }))); }catch(e){ d=null; }
+      return d&&typeof d==='object'&&d.hash?{tg:d}:{err:'Вход через Telegram отменён'}; }
+    var m=/^#\/ya\/([A-Za-z0-9_-]{30,40})\/([A-Za-z0-9_-]{16,64})$/.exec(h), o=/^#\/oops\/([a-z]+)/.exec(h), s='';
     if(!m&&!o) return null; try{ s=sessionStorage.getItem('lk_ya_s')||''; sessionStorage.removeItem('lk_ya_s'); }catch(e){}
     try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
     if(o) return {err:{denied:'Вход через Яндекс отменён',state:'Вход устарел — попробуй ещё раз',fail:'Яндекс не ответил — попробуй ещё раз',noinvite:'Регистрация сейчас закрыта',invite:'Приглашение не подошло',link:'Ссылка устарела',taken:'Этот Яндекс уже привязан к другому аккаунту'}[o[1]]||'Не получилось войти'};
@@ -107,7 +128,7 @@ var sync=(function(){
     return {token:m[1]}; }
   function logout(){ var p=tok()?req('POST','/api/auth/logout').catch(function(){}):Promise.resolve(); return p.then(function(){ put('lk_tok',null); st.user=null; state(); }); }
   function profile(o){ return st.user?req('POST','/api/me/profile',o).then(function(j){ st.user=j.user; return j; }).catch(function(){}):Promise.resolve(); }
-  return {state:st,start:start,push:push,yandex:yandex,emailStart:emailStart,emailVerify:emailVerify,peek:peek,redeem:redeem,fromHash:fromHash,logout:logout,profile:profile};
+  return {state:st,start:start,push:push,yandex:yandex,config:config,tgMode:tgMode,tgBotUrl:tgBotUrl,telegram:telegram,tgAuth:tgAuth,emailStart:emailStart,emailVerify:emailVerify,peek:peek,redeem:redeem,fromHash:fromHash,logout:logout,profile:profile};
 })();
 
 self.LKS={get:get,set:set,raw:raw,put:put,onChange:onChange,profile:profile,saveProfile:saveProfile,siteVariant:siteVariant,

@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <script>/* тема — как на сайте (nch2_theme), до отрисовки, чтобы не мигало */
 try{var t=JSON.parse(localStorage.getItem('nch2_theme')||'null');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 <link rel="stylesheet" href="drawings/ui.css?v=3">
 </head>
 <body>
@@ -210,6 +210,7 @@ try{var t=JSON.parse(localStorage.getItem('nch2_theme')||'null');if(t==='light'|
   <label class="cons"><input type="checkbox" id="lCons"><span>Принимаю <a href="legal/consent.html" target="_blank">условия</a> и даю согласие на <a href="legal/privacy.html" target="_blank">обработку данных</a></span></label>
   <div class="lstep on" data-l="pick">
     <button class="btn ya" data-ya><b class="yl">Я</b>Войти с Яндекс ID</button>
+    <button class="btn tg" data-tg hidden><svg class="tgl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>Войти через Telegram</button>
     <div class="or">или по почте</div>
     <input class="field" id="lMail" type="email" inputmode="email" autocomplete="email" placeholder="почта@example.ru">
     <button class="btn flat" id="lMailGo">Получить код на почту</button>
@@ -219,6 +220,15 @@ try{var t=JSON.parse(localStorage.getItem('nch2_theme')||'null');if(t==='light'|
     <button class="btn" id="lCodeGo">Войти</button>
     <button class="lnk2" id="lBack">← другая почта</button>
   </div>
+  <div class="lstep" data-l="tg">
+    <p class="note" id="lTgS">Открой бота, нажми «Старт» — он пришлёт кнопку «Войти в кабинет». Ссылка действует 10 минут.</p>
+    <a class="btn tg" id="lTgBot" href="#" target="_blank" rel="noopener"><svg class="tgl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>Открыть бота</a>
+    <button class="lnk2" data-lback>← другой способ</button>
+  </div>
+  <div class="lstep" data-l="tgok">
+    <button class="btn tg" id="lTgGo"><svg class="tgl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>Войти</button>
+    <button class="lnk2" data-lback>← другой способ</button>
+  </div>
   <div class="lerr" id="lErr" role="alert"></div>
   <button class="btn flat" data-close>Закрыть</button>
 </div></div>
@@ -226,8 +236,8 @@ try{var t=JSON.parse(localStorage.getItem('nch2_theme')||'null');if(t==='light'|
 <div class="toast" id="toast" role="status"></div>
 
 <script src="config.js?v=5"></script>
-<script src="store.js?v=5"></script>
-<script src="app.js?v=7"></script>
+<script src="store.js?v=6"></script>
+<script src="app.js?v=8"></script>
 <script src="scan/config.js"></script>
 <script src="scan/pipeline.js?v=lk6"></script>
 <script src="scan/live.js?v=2"></script>

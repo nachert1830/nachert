@@ -22,8 +22,8 @@ function fromEnv(env){ env=env||process.env;
     frontUrl:env.FRONT_URL||'',
     /* регистрация открыта всем (вход по почте или Яндекс ID создаёт аккаунт); OPEN_SIGNUP=off — только по приглашениям */
     openSignup:env.OPEN_SIGNUP!=='off',
-    /* вход через Telegram на странице клуба: TG_LOGIN=on (по умолчанию выключен — вход по почте и Яндекс ID) */
-    tgLoginOn:env.TG_LOGIN==='on',
+    /* вход и регистрация через Telegram в кабинете (кнопка «Telegram» рядом с Яндекс ID и почтой); TG_LOGIN=off — спрятать кнопку */
+    tgLoginOn:env.TG_LOGIN!=='off',
     /* Штаб владельца: модели через ProxyAPI, задачи кода — Issues в GitHub (токен с правами issues и contents) */
     hq:{key:env.PROXYAPI_KEY||'',ghToken:env.GH_HQ_TOKEN||'',ghRepo:env.GH_REPO||'nachert1830/nachert'},
     /* Наставник — ИИ-агент на чертеже (docs/TUTOR.md): модели через ProxyAPI, без согласия — российская модель TUTOR_RU_MODEL */
