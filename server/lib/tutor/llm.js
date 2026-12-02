@@ -50,7 +50,8 @@ async function chat(o,m,q){ const http=o.http||((...a)=>fetch(...a)), yandex=!!m
    если что-то уже пришло — возвращается то, что есть (finish: 'timeout'), иначе ошибка 504.
    usage в потоке может не прийти — тогда токены оцениваются по длине (≈ 3 символа на токен), чтобы бюджет дня считался. */
 async function chatStream(o,m,q,onText){ const http=o.http||((...a)=>fetch(...a)), key=o.key; if(!key) throw new ModelError('Модель не настроена: нет ключа.',503);
-  const body={model:pxModel(m.model),messages:q.messages,temperature:q.temperature==null?0.3:q.temperature,max_completion_tokens:q.max||1200,stream:true};
+  const cache=!!q.cache&&!NO_CACHE&&/^anthropic\//.test(m.model||'');
+  const body={model:pxModel(m.model),messages:cache?cacheParts(q.messages,q.cacheSplit||0):q.messages,temperature:q.temperature==null?0.3:q.temperature,max_completion_tokens:q.max||1200,stream:true};
   const headers={'content-type':'application/json',authorization:'Bearer '+key,accept:'text/event-stream'}, t0=Date.now();
   const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),Math.max(3000,q.timeout||25000)); let r, acc='', usage=null, finish=null, late=false;
   const est=()=>({prompt_tokens:Math.ceil(JSON.stringify(q.messages).length/3),completion_tokens:Math.ceil(acc.length/3),estimated:true});
@@ -58,6 +59,7 @@ async function chatStream(o,m,q,onText){ const http=o.http||((...a)=>fetch(...a)
   const line=l=>{ l=l.trim(); if(!l.startsWith('data:')) return; const d=l.slice(5).trim(); if(!d||d==='[DONE]') return; let j=null; try{ j=JSON.parse(d); }catch(e){ return; }
     const c=j.choices&&j.choices[0]||{}; piece(c.delta&&typeof c.delta.content==='string'?c.delta.content:c.message&&typeof c.message.content==='string'?c.message.content:''); if(c.finish_reason) finish=c.finish_reason; if(j.usage) usage=j.usage; };
   try{ r=await http(m.url||PX_URL,{method:'POST',headers,body:JSON.stringify(body),signal:ctl.signal});
+    if(!r.ok&&cache&&r.status===400){ clearTimeout(tm); NO_CACHE=true; return chatStream(o,m,Object.assign({},q,{cache:false}),onText); }
     if(!r.ok){ const t=await r.text(); let j=null; try{ j=JSON.parse(t); }catch(e){} const why=j&&(j.error?j.error.message||j.error:j.detail||j.message);
       throw new ModelError('Модель '+body.model+' ответила '+r.status+(why?': '+String(typeof why==='string'?why:JSON.stringify(why)).slice(0,200):''),r.status===402?402:502,r.status); }
     const ct=String(r.headers&&r.headers.get&&r.headers.get('content-type')||'');
