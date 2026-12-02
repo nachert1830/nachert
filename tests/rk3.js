@@ -82,6 +82,18 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
         if((s.k==='tor'||s.k==='lem')&&(dLine(q.S,Ap,addv(Ap,q.n))>1e-3||!near(dst(q.S,Ap),s.r,1e-3))) A_(nm,'нормаль','не через центр образующей дуги');
         if(s.k==='hem'&&Ap[2]<s.O[2]) A_(nm,'касательная','A вне полусферы');
         if(!q.th||!q.th.q||!q.th.a) A_(nm,'теория','нет вопроса теории'); }
+      /* 02.12: конус — порядок без круга: сначала h и f плоскости (SA, t), f — через точку K = f ∩ t на основании, потом n″ ⟂ f″ */
+      if(ty==='tcone'&&q.surf.k==='cone'){ const s=q.surf, Ap=q.A, fu=un(q.f), K=addv(Ap,mul(fu,(s.O[2]-Ap[2])/fu[2]));
+        const rad=un([Ap[0]-s.O[0],Ap[1]-s.O[1],0]), B=addv(s.O,mul(rad,s.R));
+        if(Math.abs(dot(sub(K,B),rad))>1e-6) A_(nm,'конус','K = f ∩ основание не на касательной t в B');
+        const iF=q.steps.findIndex(x=>/f″ = A″K″/.test(x.t)), iN=q.steps.findIndex(x=>/n″ ⟂ f″/.test(x.t));
+        if(iF<0||iN<0||iN<iF) A_(nm,'конус','n″ ⟂ f″ раньше, чем построена f (шаги '+iF+', '+iN+')'); }
+      /* вопросы шага: прогноз, «почему так?» на шаге разбора, найди ошибку — по 3 варианта, разные */
+      { const T=RK3P.TOPICS.find(t=>t.id===ty), Qs=RK3P.QS[ty], V=(x)=>typeof x==='function'?x(q):x;
+        if(!Qs) A_(nm,'вопросы','нет вопросов шага');
+        else ['pre','why','fin'].forEach(k=>{ const Q=Qs[k]; if(!Q){ A_(nm,'вопросы','нет '+k); return; } const o=V(Q.o);
+          if(!V(Q.q)||!V(Q.e)||!Array.isArray(o)||o.length!==3||new Set(o).size!==3) A_(nm,'вопросы',k+': нужно 3 разных варианта и пояснение');
+          if(k==='why'){ const kk=Q.k(q); if(!(kk>=0&&kk<q.steps.length)) A_(nm,'вопросы','why на шаге '+kk+' из '+q.steps.length); } }); }
       if(ty==='lsurf'){ const f=F(q.surf), [P1,P2]=q.line; if(!(q.pts.length===2||(q.surf.k==='tor'&&q.pts.length===4))) A_(nm,'точки','их '+q.pts.length);
         q.pts.forEach((p,i)=>{ if(dLine(p,P1,P2)>1e-6) A_(nm,'точки',i+' не на прямой'); if(Math.abs(f(p))>1e-4) A_(nm,'точки',i+' не на поверхности: '+f(p)); });
         if(!q.steps.some(x=>x.drop==='la')) A_(nm,'видимость','нет шага видимости прямой'); }
@@ -103,6 +115,15 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       const pr=RK3P.prnTicket(qs,'1'); if(pr.length!==2||!/Б\)/.test(pr[1].cond)||!/В\)/.test(pr[1].cond)) A_(nm,'печать','билет не на двух листах'); }
     /* прогресс: 9 шагов по 10 % */
     if(RK3P.MAIN.length!==9||RK3P.EXTRA.length!==2) A_('путь','состав','шагов '+RK3P.MAIN.length+' + '+RK3P.EXTRA.length);
+    /* 02.12: от простого к сложному — фигура на прямой (перпендикуляр + откладывание) раньше вершины на другой прямой */
+    { const ids=RK3P.MAIN.map(T=>T.id).join(','); if(ids!=='perp,fig,apex,tsph,tcone,ttor,lsurf,proj,csph') A_('путь','порядок',ids); }
+    /* повтор: 1–3–7–16–35 по чистым решениям подряд, «не сошлось» — завтра, не пройденный шаг — без срока */
+    { const D=RK3P._.dueDay, d0=1000, c=(st,want,nm)=>{ const g=D(st); if(g!==want) A_('повтор',nm,'срок '+g+' вместо '+want); };
+      c({},null,'не пройден'); c({sol:1,w:d0},d0+1,'после разбора'); c({sol:1,w:d0,r:[[d0+1,1,0]]},d0+4,'1 чистое'); c({sol:1,w:d0,r:[[d0+1,1,0],[d0+4,1,0]]},d0+11,'2 чистых');
+      c({sol:1,w:d0,r:[[d0+1,1,0],[d0+4,0,0]]},d0+5,'не сошлось'); c({sol:1,w:d0,r:[[d0+1,1,2]]},d0+2,'с подсказкой');
+      { const g=D({sol:1}), t=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5); if(!(g!=null&&g<=t)) A_('повтор','пройден раньше','без дня разбора срок '+g+' — не наступает никогда'); } }
+    /* первое предложение шага — действие */
+    { const [a,b]=RK3P._.lead('Через A — горизонталь h (h″ ∥ x, h′ ⟂ a′). Плоскость Γ перпендикулярна a.'); if(a!=='Через A — горизонталь h (h″ ∥ x, h′ ⟂ a′).'||b!=='Плоскость Γ перпендикулярна a.') A_('шаг','действие','первое предложение: '+a); }
     RK3P.MAIN.filter(T=>T.g!=='A').forEach(T=>{ if(!T.th||!T.th.q||!T.th.a||!T.th.a.length) A_('шаг '+T.id,'теория','нет теории к билету'); });
     return out; },N);
   r.forEach(x=>add(...x));
@@ -112,8 +133,29 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
   await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;
     return n!==10?'шагов '+n+' (нужно 9 + пробный РК3)':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
-  await chk('#/ng/rk3/p/apex',()=>{ const N=+(document.querySelector('.gp-bar')||{}).getAttribute?.('aria-valuemax'); if(!N) return 'нет шагов'; for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
-    return document.querySelector('.rk3-ans')?null:'нет ответа на последнем шаге'; },'шаг «Вершина на другой прямой»');
+  /* 02.12: шаг — условие с вопросом-прогнозом → разбор («почему так?» на ключевом шаге) → «Главное», найди ошибку, без «Ответа» */
+  await chk('#/ng/rk3/p/apex',()=>{ const N=+(document.querySelector('.gp-bar')||{}).getAttribute?.('aria-valuemax'); if(!N) return 'нет шагов';
+    if(!/Условие/.test(document.querySelector('.gp-bar').innerText)) return 'первый экран — не условие';
+    const pre=document.querySelector('[data-qkey="pre"]'); if(!pre||pre.querySelectorAll('[data-qa]').length!==3) return 'нет вопроса-прогноза на условии';
+    pre.querySelector('[data-qa]').click(); if(!document.querySelector('.rk3-qe')) return 'нет пояснения после ответа';
+    let why=0; for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); if(document.querySelector('[data-qkey="why"]')) why++; }
+    if(!why) return 'нет «почему так?» на шагах разбора';
+    const t=document.querySelector('.rkp-solt').innerText; if(/Ответ\./.test(t)) return 'на последнем шаге — «Ответ»';
+    if(!document.querySelector('[data-qkey="fin"]')) return 'нет «найди ошибку» в конце';
+    return document.querySelector('.rk3-ans')&&/Главное/.test(document.querySelector('.rk3-ans').innerText)?null:'нет «Главного» на последнем шаге'; },'шаг «Вершина на другой прямой»');
+  /* «Решу сам» на условии: шаг скрыт до «Сверить», подсказка — действие шага, в конце «Сошлось?» → повтор */
+  await chk('#/ng/rk3/p/perp',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax');
+    const ts=document.querySelector('[data-smode="try"]'); if(!ts) return 'нет «Решу сам» на условии'; ts.click();
+    if(!document.querySelector('.rk3-sol.try')) return '«Решу сам» — не в режиме «реши сам»';
+    const hb=document.querySelector('[data-shint]'); if(!hb||!hb.offsetParent) return 'кнопка «Подсказка» не видна';
+    const fig0=document.querySelector('.rk3-fig').innerHTML; const h=document.querySelector('[data-shint]'); if(!h) return 'нет подсказки'; h.click();
+    if(!document.querySelector('.rk3-hint')) return 'подсказка не открылась';
+    const rv=document.querySelector('[data-sreveal]'); if(!rv) return 'нет «Сверить»'; rv.click(); if(document.querySelector('.rk3-fig').innerHTML===fig0) return '«Сверить» не показал построение';
+    for(let i=0;i<N;i++){ const r=document.querySelector('[data-sreveal]'); if(r) r.click(); const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
+    const r=document.querySelector('[data-sreveal]'); if(r) r.click();
+    const sf=document.querySelector('[data-sself="1"]'); if(!sf) return 'нет «Сошлось с твоим листом?»'; sf.click();
+    const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'), rr=st.t&&st.t.perp&&st.t.perp.r;
+    return rr&&rr.length&&rr[rr.length-1][2]===1?null:'результат не записан в повтор: '+JSON.stringify(rr); },'реши сам');
   await chk('#/ng/rk3/p/tsph',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax'); for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     return document.querySelector('.rk3-th')?null:'нет теории на последнем шаге'; },'шаг «Касательная к сфере»');
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('[data-go]').click(); setTimeout(()=>{ const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
