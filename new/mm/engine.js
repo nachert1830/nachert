@@ -292,7 +292,8 @@ function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; 
     /* «покажи плоскость», «покажи след плоскости на π₁», «натуральная величина треугольника в 3D» — объекта на странице нет: построение ядра того же типа */
     /* только явная просьба показать («покажи», «построй», «в 3D»): «что такое сечение на чертеже», «как задают плоскость» — к карте знаний */
     var showV=/(покаж|показ|нарису|построй|постро|изобраз|начерти|подсвет|3d|3д)/.test(raw)&&!(I.define&&!/(покаж|3d|3д)/.test(raw))&&!(I.how&&!/(покаж|3d|3д)/.test(raw));
-    if(OR&&OR.type&&(showV||OR.type==='nv'&&(I.how||I.calc)&&!I.define||OR.projecting&&OR.type==='plane'&&(I.why||I.define))&&!(w&&w.sc>=2&&!OR.projecting)){ var tc2=typeConstruct(OR,q,P,I), a3=tc2&&constructAnswer(tc2.id,P,I,q,tc2.step); if(a3){ a3.params=P; a3.objType=OR.type; if(OR.type==='plane'&&tc2.id==='plane'&&a3.auto) a3.auto.show='pl:ABC'; remember(a3,q); track('construct',{id:tc2.id,by:'type'}); return a3; } } }
+    /* у 3D детали ИГ построения начерта не к месту — пусть ответит карта знаний (разрезы, сечения ИГ) */
+    if(OR&&OR.type&&!(window.MMS&&MMS.where3d()==='ig3d')&&(showV||OR.type==='nv'&&(I.how||I.calc)&&!I.define||OR.projecting&&OR.type==='plane'&&(I.why||I.define))&&!(w&&w.sc>=2&&!OR.projecting)){ var tc2=typeConstruct(OR,q,P,I), a3=tc2&&constructAnswer(tc2.id,P,I,q,tc2.step); if(a3){ a3.params=P; a3.objType=OR.type; if(OR.type==='plane'&&tc2.id==='plane'&&a3.auto) a3.auto.show='pl:ABC'; remember(a3,q); track('construct',{id:tc2.id,by:'type'}); return a3; } } }
   /* 3. сравнение */
   if(I.compare){ var c=compare(raw); if(c) return c; }
   /* 4. методичка задания: «как решать дз 4», «ошибки дз 5» */
