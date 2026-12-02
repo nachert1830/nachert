@@ -282,7 +282,7 @@ function tutorShow(r,text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   remember(text,r.text);OPEN.verified=r.ai?r.verified:undefined;
   say(r.text,{rate:r.ai?'ai:'+(r.id||''):'miss',go,sources:r.ai?r.sources:null});speak(r.text);mood(pen,r.ai?'happy':'sad',1400);}
 /* ═══ подключение к чертежу ═══ */
-function attach(paper,api){if(!paper||paper.querySelector('.lk-b'))return;
+function attach(paper,api){if(window.MM_OFF||!paper||paper.querySelector('.lk-b'))return;   /* агент выключен (02.12) — без желе у чертежа */
   /* чертёж перерисован — старые мини-желе остановить */
   JS.forEach(j=>{if(!j.cv.isConnected){j.j.destroy();JS.delete(j);}});
   const b=document.createElement('button');b.type='button';b.className='lk-b';b.setAttribute('aria-label','Спросить про этот шаг');

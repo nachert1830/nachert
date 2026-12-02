@@ -16,6 +16,28 @@ function kb(){ const nb=document.querySelector('.nav-bot'); root.style.setProper
 if(vv){ vv.addEventListener('resize',kb); vv.addEventListener('scroll',kb); }
 document.addEventListener('focusin',()=>setTimeout(kb,60)); document.addEventListener('focusout',()=>setTimeout(kb,120));
 
+/* ── 02.12 (вечер): ввод без перекройки страницы. Пока на телефоне открыта клавиатура:
+   • конструкция шага (условие, чертёж, пояснение) закреплена в пикселях — браузеры, которые ужимают страницу под клавиатуру
+     (Android без interactive-widget, встроенные браузеры Telegram/VK), больше не уменьшают чертёж;
+   • прокрутка, которую браузер сделал, чтобы показать поле, после закрытия клавиатуры возвращается — страница не остаётся съехавшей;
+   • у строки — «Отправить» на клавиатуре, заглавная буква в начале, без автозума (шрифт поля ≥ 16 px — design.css). ── */
+const isTxt=t=>t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(range|checkbox|radio|button|submit|file|color|hidden)$/.test(t.type)));
+const LOCKED=new Set(); let y0=null;
+function lockOn(){ document.querySelectorAll('.rkp-one .rk3-sol,.rkp-one .epx').forEach(el=>{ if(LOCKED.has(el)||getComputedStyle(el).position!=='fixed') return;
+  const r=el.getBoundingClientRect(), pr=document.createElement('i'); pr.style.cssText='position:absolute;visibility:hidden;width:0;height:var(--txh,0px)'; el.appendChild(pr);
+  const txh=Math.round(pr.getBoundingClientRect().height); pr.remove();
+  el.style.setProperty('height',Math.round(r.height)+'px','important'); el.style.setProperty('bottom','auto','important');
+  if(txh>0) el.style.setProperty('--txh',txh+'px');   /* высота пояснения в vh/svh тоже меняется вместе с окном */
+  LOCKED.add(el); }); }
+function lockOff(){ LOCKED.forEach(el=>{ el.style.removeProperty('height'); el.style.removeProperty('bottom'); el.style.removeProperty('--txh'); }); LOCKED.clear(); try{ window.liftAll&&liftAll(); }catch(e){} }
+document.addEventListener('focusin',e=>{ const t=e.target; if(!isTxt(t)||!matchMedia('(pointer:coarse)').matches) return;
+  if(y0==null) y0=window.scrollY; lockOn();
+  if(t.tagName==='INPUT'&&!t.hasAttribute('enterkeyhint')&&t.closest('form,.lk-in,.aif-in,.sr-form')) t.setAttribute('enterkeyhint','send');
+  if(!t.hasAttribute('autocapitalize')&&t.type!=='search'&&t.type!=='email'&&t.type!=='url') t.setAttribute('autocapitalize','sentences'); },true);
+document.addEventListener('focusout',()=>setTimeout(()=>{ if(isTxt(document.activeElement)) return; lockOff();
+  if(y0!=null&&Math.abs(window.scrollY-y0)>2&&document.querySelector('.rkp-one')) window.scrollTo(0,y0); y0=null; },160),true);
+window.addEventListener('hashchange',()=>{ lockOff(); y0=null; });
+
 /* ── перетаскивание желе-кнопки ── */
 const LS={get(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } },set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
 const SEL='.lk-b,.mmg-b';

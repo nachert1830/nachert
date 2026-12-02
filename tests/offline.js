@@ -17,7 +17,7 @@ async function run() {
   try {
     const ctx = await br.newContext(devices['iPhone 13']);
     await ctx.route(u => !u.href.startsWith(base), r => r.abort());
-    await ctx.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1'); localStorage.setItem('nch_consent', '1'); } catch (e) {} });
+    await ctx.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1');localStorage.setItem('mm_on','1'); localStorage.setItem('nch_consent', '1'); } catch (e) {} });
     const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.goto(base + '/new/#/offline', { waitUntil: 'load' });
     await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => null);

@@ -27,7 +27,7 @@ async function run() {
     for (const dev of [{ name: 'телефон', o: Object.assign({}, devices['iPhone 13'], { colorScheme: 'dark' }) }, { name: 'компьютер', o: { viewport: { width: 1366, height: 900 }, colorScheme: 'light' } }]) {
       const ctx = await br.newContext(dev.o), N = dev.name;
       await ctx.route(u => !u.href.startsWith(base), r => r.abort());
-      await ctx.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1'); localStorage.setItem('nch_consent', '1'); } catch (e) {} });
+      await ctx.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1');localStorage.setItem('mm_on','1'); localStorage.setItem('nch_consent', '1'); } catch (e) {} });
       const page = await ctx.newPage(), errs = [];
       page.on('pageerror', e => errs.push(e.message));
       const go = async (h, w) => { await page.goto(base + '/new/' + h, { waitUntil: 'load' }); await page.waitForTimeout(w || 1500);
