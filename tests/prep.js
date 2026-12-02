@@ -356,27 +356,27 @@ async function screens(){
     if(r.tabs!==5||r.on!=='ДЗ 4') bad('Подготовка: вкладки ДЗ 1…5 ('+r.tabs+', выбрана «'+r.on+'»)');
     if(r.lead) bad('Подготовка: под названием не должно быть описания задания');
     if(r.h1!=='Подготовка к ДЗ №4') bad('Подготовка: заголовок «'+r.h1+'»');
-    if(!/^Начать: шаг 1/.test(r.go)) bad('Подготовка: кнопка плашки «'+r.go+'»');
+    if(!/^Начать: блок 1/.test(r.go)) bad('Подготовка: кнопка плашки «'+r.go+'»');
     if(!/Задание/.test(r.last)) bad('Подготовка: последний шаг — не задание («'+r.last+'»)');
     if(r.modal) bad('Подготовка: открылось окно вместо страницы'); if(r.ow) bad('Подготовка: горизонтальная прокрутка'); }
-  /* шаг: как шаг РК3 — условие, чертёж, подпись, «Шаг k из N», «Назад / Дальше»; на последнем шаге — главное и «Следующий шаг» */
+  /* шаг (02.12): как задача тетради — «блок j из N · название», условие, чертёж, «Шаг k из N», «Назад / Дальше»; на последнем — главное и «Блок пройден» */
   await page.evaluate(()=>document.querySelector('.pdz-page .rkp-go').click()); await page.waitForTimeout(900);
   { const t0=await page.evaluate(()=>PREP.PLANS.ng4.skills[0].topic), t1=await page.evaluate(()=>PREP.PLANS.ng4.skills[1].topic);
     if(await hash()!=='#/prep/ng4/'+t0) bad('Подготовка: «Начать» ведёт не в шаг 1 ('+await hash()+')');
-    const s=await page.evaluate(()=>({h1:(document.querySelector('.pdz-page .rkp-th h1')||{}).textContent,cond:(document.querySelector('.pdz-page .rkp-tq')||{}).textContent||'',
-      svg:document.querySelectorAll('.pdz-page .pdz-svg *').length,bar:(document.querySelector('.pdz-page .gp-bar em')||{}).textContent||'',prev:(document.querySelector('[data-sstep="-1"]')||{}).disabled}));
+    const s=await page.evaluate(()=>({h1:(document.querySelector('.pdz-page .pdz-tt b')||{}).textContent,cond:(document.querySelector('.pdz-page .rkp-tq')||{}).textContent||'',
+      svg:document.querySelectorAll('.pdz-page .pdz-svg *').length,bar:(document.querySelector('.pdz-page .pdz-st')||{}).textContent||'',prev:(document.querySelector('[data-sstep="-1"]')||{}).disabled}));
     if(s.h1!==PREP.PLANS.ng4.skills[0].t) bad('Шаг подготовки: заголовок «'+s.h1+'»');
     if(!s.cond.trim()) bad('Шаг подготовки: нет условия'); if(s.svg<20) bad('Шаг подготовки: чертёж пустой ('+s.svg+')');
     if(!/^Шаг 1 из \d+$/.test(s.bar)) bad('Шаг подготовки: полоса «'+s.bar+'»'); if(!s.prev) bad('Шаг подготовки: «Назад» на первом шаге не выключена');
     for(let i=0;i<30&&!await page.$('[data-sfin]');i++){ await page.evaluate(()=>document.querySelector('[data-sstep="1"]').click()); await page.waitForTimeout(80); }
     const e=await page.evaluate(()=>({fin:(document.querySelector('[data-sfin]')||{}).getAttribute?document.querySelector('[data-sfin]').getAttribute('href'):null,
       txt:(document.querySelector('[data-sfin]')||{}).textContent||'',main:!!document.querySelector('.pdz-page .rk3-ans'),done:PREP.stDone('ng4',0),old:document.querySelectorAll('.pdz-svg .pp-old').length}));
-    if(e.fin!=='#/prep/ng4/'+t1) bad('Шаг подготовки: в конце не «Следующий шаг» ('+e.fin+')'); if(!/Следующий шаг/.test(e.txt)) bad('Шаг подготовки: кнопка «'+e.txt+'»');
+    if(e.fin!=='#/prep/ng4/'+t1) bad('Шаг подготовки: в конце не «Следующий шаг» ('+e.fin+')'); if(!/Блок пройден/.test(e.txt)) bad('Шаг подготовки: кнопка «'+e.txt+'»');
     if(!e.main) bad('Шаг подготовки: на последнем шаге нет «Главное»'); if(!e.done) bad('Шаг подготовки: дошёл до конца — навык не засчитан');
     if(!e.old) bad('Шаг подготовки: построенное раньше не приглушено');
     await page.goto(UN+'#/prep/ng4'); await page.waitForTimeout(800);
     const hb=await page.evaluate(()=>({ok:document.querySelectorAll('.pdz-page .rkq-steps li.ok').length,now:[...document.querySelectorAll('.pdz-page .rkq-steps li')].findIndex(x=>x.classList.contains('now')),go:(document.querySelector('.pdz-page .rkp-go')||{}).textContent||''}));
-    if(hb.ok!==1||hb.now!==1||!/^Продолжить: шаг 2/.test(hb.go)) bad('Подготовка после шага 1: пройдено '+hb.ok+', текущий '+hb.now+', кнопка «'+hb.go+'»'); }
+    if(hb.ok!==1||hb.now!==1||!/^Продолжить: блок 2/.test(hb.go)) bad('Подготовка после шага 1: пройдено '+hb.ok+', текущий '+hb.now+', кнопка «'+hb.go+'»'); }
   /* последний навык — «Задание →» на страницу задания (или в свой вариант) */
   { const tl=await page.evaluate(()=>{ const s=PREP.PLANS.ng5.skills; return s[s.length-1].topic; });
     await page.goto(UN+'#/prep/ng5/'+tl); await page.waitForTimeout(900);
