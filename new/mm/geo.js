@@ -114,6 +114,13 @@ B.traces=function(o){ var A=o.A||[75,15,40], Bp=o.B||[25,40,15], d=sub(Bp,A), st
   var txt=(vals.H?'H'+P('',vals.H)+' ':'H нет ')+(vals.F?'F'+P('',vals.F):'F нет');
   return {id:'traces',title:'Следы прямой',given:P('A',A)+', '+P('B',Bp),steps:steps,answer:{text:'Следы: '+txt.replace(/H\(/,'H(').replace(/\(\s*;/,'(')+'.',values:vals},facts:{points:['A','B','H','F'],numbers:num}}; };
 
+/* следы плоскости (нормаль n через T[0]) на π₁ (z = 0) и π₂ (y = 0) — отрезки в пределах рамки задачи */
+function planeTraces(T,n){ var d=dot(n,T[0]), xs=T.map(function(p){return p[0];}), x0=Math.min.apply(null,xs)-25, x1=Math.max.apply(null,xs)+25, L=len(n), out={};
+  var cut=function(i){ /* n0·x + ni·u = d при z=0 (i=1, u=y) или y=0 (i=2, u=z) */ var a=n[0], b=n[i]; if(Math.abs(a)<1e-9*L&&Math.abs(b)<1e-9*L) return null;
+    var P=function(x,u){ return i===1?[x,u,0]:[x,0,u]; };
+    if(Math.abs(b)>1e-9*L){ var u0=(d-a*x0)/b, u1=(d-a*x1)/b, lim=220; if(Math.abs(u0)>lim||Math.abs(u1)>lim){ /* почти ∥ оси x — подрезать по u */ var ua=Math.max(-lim,Math.min(lim,u0)), ub=Math.max(-lim,Math.min(lim,u1)); return Math.abs(a)>1e-9*L?[P((d-b*ua)/a,ua),P((d-b*ub)/a,ub)]:[P(x0,u0),P(x1,u1)]; } return [P(x0,u0),P(x1,u1)]; }
+    var x=d/a; return [P(x,-20),P(x,90)]; };
+  out.h=cut(1); out.f=cut(2); return out; }
 /* 4. Плоскость треугольника: положение, горизонталь и фронталь, угол с π₁ */
 B.plane=function(o){ var A=o.A||[80,10,20], Bp=o.B||[50,45,60], C=o.C||[15,20,10], T=[A,Bp,C], N=['A','B','C'], K=planeKind(A,Bp,C);
   var steps=[{t:'Плоскость задана треугольником ABC — строим проекции вершин и сторон.',why:'Три точки не на одной прямой задают плоскость.',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'pt',n:'C',p:C},{k:'crv',p:[A,Bp,C],closed:1,c:'main'}]}];
@@ -126,6 +133,10 @@ B.plane=function(o){ var A=o.A||[80,10,20], Bp=o.B||[50,45,60], C=o.C||[15,20,10
       add:[{k:'pt',n:'2',p:fr.M,c:'aux'},{k:'seg',a:fr.V,b:fr.M,c:'aux',lab:'f'}]}); num=num.concat(fr.M); }
   var n=K.n, ang=Math.acos(Math.min(1,Math.abs(n[2])/len(n)))*DEG, ang2=Math.acos(Math.min(1,Math.abs(n[1])/len(n)))*DEG; vals.alpha=ang; vals.beta=ang2; num.push(ang,ang2);
   steps.push({t:'Угол плоскости с π₁ — '+f(ang)+'°, с π₂ — '+f(ang2)+'°.',why:'Наклон к π₁ измеряют линией наибольшего ската (⟂ горизонтали), её угол находят прямоугольным треугольником.',add:[]});
+  /* сама плоскость и её следы: h₀ = ABC ∩ π₁ (z = 0), f₀ = ABC ∩ π₂ (y = 0) — линии, по которым плоскость пересекает плоскости проекций */
+  var tr=planeTraces(T,n), G0=mul(add(add(A,Bp),C),1/3), big=T.map(function(p){return add(G0,mul(sub(p,G0),1.7));}), tadd=[{k:'pln',p:big,lab:'ABC'}];
+  if(tr.h) tadd.push({k:'seg',a:tr.h[0],b:tr.h[1],c:'res',v:'1',lab:'h₀'}); if(tr.f) tadd.push({k:'seg',a:tr.f[0],b:tr.f[1],c:'res',v:'2',lab:'f₀'});
+  steps.push({t:'Следы плоскости: h₀ — линия пересечения с π₁'+(tr.h?'':' (нет — плоскость ∥ π₁)')+', f₀ — с π₂'+(tr.f?'':' (нет — плоскость ∥ π₂)')+'.',why:'След — общая прямая плоскости и плоскости проекций: горизонталь и фронталь плоскости параллельны её следам.',add:tadd});
   return {id:'plane',title:'Плоскость треугольника',given:P('A',A)+', '+P('B',Bp)+', '+P('C',C),steps:steps,answer:{text:'ABC — '+K.name+'. Угол с π₁ '+f(ang)+'°, с π₂ '+f(ang2)+'°.',values:vals},facts:{points:N.concat(['1','2']),numbers:num}}; };
 
 /* 5. Точка в плоскости: по K′ найти K″ (через прямую плоскости) — или проверить, лежит ли K(x;y;z) в плоскости */
@@ -413,12 +424,33 @@ B.development=function(o){ var type=o.surf==='cone'?'cone':'cylinder', phi=o.phi
     vals={L:Lg,angle:ang}; txt='Развёртка конуса — сектор радиусом '+f(Lg)+' мм с углом '+f(ang)+'°; линия сечения перенесена по натуральным длинам образующих.'; }
   return {id:'development',title:'Развёртка '+(type==='cone'?'конуса':'цилиндра'),given:'φ = '+f(phi)+'°',unroll:type==='cylinder',steps:steps,answer:{text:txt,values:vals},facts:{points:[],numbers:[phi].concat(Object.keys(vals).map(function(k){return vals[k];}))}}; };
 
+/* 4а. Натуральная величина треугольника: вращение вокруг горизонтали — плоскость поворачивается до положения ∥ π₁,
+   на π₁ треугольник виден без искажения. Каждая вершина движется по окружности в плоскости ⟂ оси вращения. */
+B.nvTriangle=function(o){ var A=o.A||[80,10,20], Bp=o.B||[50,45,60], C=o.C||[15,20,10], T=[A,Bp,C], N=['A','B','C'], K=planeKind(A,Bp,C);
+  var steps=[{t:'Треугольник ABC — '+K.name+'.',why:'Натуральную величину плоской фигуры видно на плоскости, которой она параллельна.',add:[{k:'pt',n:'A',p:A},{k:'pt',n:'B',p:Bp},{k:'pt',n:'C',p:C},{k:'crv',p:[A,Bp,C],closed:1,c:'main'}]}];
+  if(K.code==='none') return {id:'nvTriangle',title:'Натуральная величина треугольника',given:'',steps:steps,answer:{text:K.name,values:{}},facts:{points:N,numbers:[]}};
+  var h=levelLine(T,2,N); if(K.code==='H'||!h){ steps.push({t:'ABC ∥ π₁ — натуральная величина уже на π₁.',why:'Фигура, параллельная плоскости проекций, проецируется на неё без искажения.',add:[]});
+    return {id:'nvTriangle',title:'Натуральная величина треугольника',given:P('A',A)+', '+P('B',Bp)+', '+P('C',C),steps:steps,answer:{text:'Треугольник ∥ π₁: натуральная величина — A′B′C′.',values:{a:len(sub(Bp,C)),b:len(sub(A,C)),c:len(sub(A,Bp))}},facts:{points:N,numbers:A.concat(Bp,C)}}; }
+  var V=h.V, dd=sub(h.M,V), dl=len(dd), d=dl>1e-9?mul(dd,1/dl):[1,0,0], u=[-d[1],d[0],0];
+  /* вектор плоскости ⟂ оси: e; после поворота он ляжет горизонтально вдоль ±u — берём знак, при котором поворот меньше */
+  var far=T.map(function(p){ var w=sub(p,V), a=dot(w,d); return sub(w,mul(d,a)); }).sort(function(p,q){return len(q)-len(p);})[0], e=mul(far,1/len(far)), s=dot(e,u)>=0?1:-1;
+  var R=T.map(function(p){ var w=sub(p,V), a=dot(w,d), lam=dot(sub(w,mul(d,a)),e); return add(add(V,mul(d,a)),mul(u,s*lam)); }), RN=['A₁','B₁','C₁'];
+  steps.push({t:'Ось вращения — горизонталь h через '+h.vn+' (точка 1 на '+h.side+'): h″ ∥ оси x.',why:'Вокруг горизонтали плоскость можно повернуть в положение ∥ π₁ — точки оси остаются на месте.',add:[{k:'pt',n:'1',p:h.M,c:'aux'},{k:'seg',a:V,b:h.M,c:'res',lab:'h'}]});
+  var arcs=[]; T.forEach(function(p,i){ var w=sub(p,V), a=dot(w,d), O=add(V,mul(d,a)), r=len(sub(p,O)); if(r<1e-6) return; var x1=mul(sub(p,O),1/r), x2=mul(sub(R[i],O),1/r), pts=[];
+    for(var j=0;j<=16;j++){ var t=j/16, q=add(mul(x1,1-t),mul(x2,t)), ql=len(q)||1; pts.push(add(O,mul(q,r/ql))); } arcs.push({k:'crv',p:pts,c:'aux',v:'1',dash:1}); });
+  steps.push({t:'Каждая вершина вращается по окружности в плоскости ⟂ h; на π₁ её путь — прямая ⟂ h′.',why:'Плоскость вращения точки перпендикулярна оси; ось горизонтальна — значит, эта плоскость горизонтально-проецирующая.',add:arcs});
+  var a=len(sub(Bp,C)), b=len(sub(A,C)), c=len(sub(A,Bp)), S2=len(crs(sub(Bp,A),sub(C,A)))/2;
+  steps.push({t:'После поворота A₁B₁C₁ ∥ π₁: на π₁ треугольник A₁′B₁′C₁′ — натуральная величина. Стороны '+f(c)+', '+f(a)+', '+f(b)+' мм.',why:'Радиус вращения — гипотенуза: катеты — расстояние от проекции точки до h′ и разность высот точки и оси.',
+    add:R.map(function(p,i){return {k:'pt',n:RN[i],p:p,c:'res'};}).concat([{k:'crv',p:R,closed:1,c:'res'}])});
+  return {id:'nvTriangle',title:'Натуральная величина треугольника',given:P('A',A)+', '+P('B',Bp)+', '+P('C',C),steps:steps,
+    answer:{text:'Натуральная величина ABC — треугольник A₁′B₁′C₁′: стороны AB = '+f(c)+', BC = '+f(a)+', CA = '+f(b)+' мм, площадь '+f(S2)+' мм².',values:{a:a,b:b,c:c,S:S2,R:R}},facts:{points:N.concat(RN,['1']),numbers:A.concat(Bp,C,[a,b,c,S2])}}; };
 /* ═══ каталог: id → построение, слова для узнавания, какие точки берёт из текста ═══ */
 var CAT=[
   {id:'point',l:'Проекции точки',kw:['проекци точк','точк эпюр','линия связи','четверт','октант','координат точк','третья проекц','профильн проекц','построй точк'],pts:['A'],ex:'точка A(40; 25; 35)'},
   {id:'segment',l:'Натуральная величина отрезка',kw:['натуральн величин','прямоугольн треугольн','длина отрезк','истинн длин','угол наклон прям','положение прям','общего положения','горизонталь','фронталь','проецирующ прям'],pts:['A','B'],ex:'отрезок AB: A(70; 10; 15), B(15; 40; 55)'},
   {id:'traces',l:'Следы прямой',kw:['след прям','следы прям','горизонтальн след','фронтальн след','где прямая пересекает плоскост проекц'],pts:['A','B'],ex:'следы прямой AB'},
   {id:'plane',l:'Плоскость: h и f, положение',kw:['плоскост треугольн','задать плоскост','горизонтал плоскост','фронтал плоскост','линии уровня','положение плоскост','угол плоскост','проецирующ плоскост','плоскость общего'],pts:['A','B','C'],ex:'плоскость ABC'},
+  {id:'nvTriangle',l:'Натуральная величина треугольника',kw:['натуральн величин треугольн','натуральн вид треугольн','истинн вид треугольн','истинн величин треугольн','нв треугольн','натуральн величин плоск фигур','натуральн величин плоскост','натуральн величин грани','натуральн величин abc'],pts:['A','B','C'],ex:'натуральная величина треугольника ABC'},
   {id:'pointInPlane',l:'Точка в плоскости',kw:['точк в плоскост','точк принадлеж плоскост','лежит ли точк','недостающ проекц точк'],pts:['A','B','C','K'],ex:'точка K в плоскости ABC'},
   {id:'linePlane',l:'Прямая ∩ плоскость',kw:['пересечени прям с плоскост','прямая пересекает плоскост','точк встречи','посредник','конкурирующ','видимост прям'],pts:['A','B','C','D','E'],ex:'прямая DE и плоскость ABC'},
   {id:'perpendicular',l:'Расстояние до плоскости',kw:['перпендикуляр к плоскост','расстояни от точк до плоскост','расстояни до плоскост','нормаль'],pts:['A','B','C','D'],ex:'расстояние от D до ABC'},
@@ -443,7 +475,8 @@ var CAM={
     if(len(n1)>1e-6) L.push([3,{dir:n1},'Смотрим перпендикулярно вертикальной плоскости через AB: отрезок и его проекция на π₁ видны без искажения — это и есть прямоугольный треугольник.'],[4,{dir:n1},'Угол между AB и его проекцией на π₁ здесь виден в натуральную величину — это α.']);
     if(len(n2)>1e-6) L.push([5,{dir:n2},'Теперь перпендикулярно плоскости через AB, ⟂ π₂: угол с π₂ — β — виден без искажения.']); return L; },
   traces:function(){ return [[0,'iso','Прямая в пространстве.'],[1,'front','Спереди: H″ на оси x — у следа на π₁ высота ноль.'],[2,'iso','Сверху-сбоку: H лежит на самой π₁.']]; },
-  plane:function(){ return [[0,'iso','Плоскость треугольника в пространстве.'],[2,'front','Спереди горизонталь видна линией ∥ оси x.']]; },
+  plane:function(c){ var L=[[0,'iso','Плоскость треугольника в пространстве.'],[2,'front','Спереди горизонталь видна линией ∥ оси x.']], h=segOf(c,'h'); if(h){ L.push([c.steps.length-1,'iso','Плоскость и её следы на π₁ и π₂.']); } return L; },
+  nvTriangle:function(c){ var h=segOf(c,'h'), L=[[0,'iso','Треугольник в пространстве.']]; if(h){ var d=sub(h.b,h.a); L.push([1,{dir:d},'Смотрим вдоль оси вращения h: плоскость треугольника видна линией — видно, на какой угол её повернуть.'],[2,{dir:d},'Вершины идут по дугам вокруг h.'],[3,'top','Сверху повёрнутый треугольник — без искажения: это натуральная величина.']); } return L; },
   linePlane:function(){ return [[0,'iso','Плоскость и прямая в пространстве.'],[1,'top','Сверху посредник Σ виден линией — и совпадает с D′E′: поэтому его и выбирают.'],[3,'iso','Сбоку видно: K лежит и на прямой, и в треугольнике.'],[4,'front','Спереди — как на π₂: что ближе к нам, то видно.']]; },
   perpendicular:function(c){ var h=segOf(c,'h'), L=[[0,'iso','Плоскость и точка D.']]; if(h){ var d=sub(h.b,h.a); L.push([2,{dir:d},'Смотрим вдоль горизонтали h: плоскость видна линией, и прямой угол между ней и перпендикуляром — без искажения.'],[3,{dir:d},'Основание K — там, где перпендикуляр встречает плоскость.']); } L.push([4,'iso','Расстояние DK.']); return L; },
   twoLines:function(c){ return [[0,'iso','Две прямые в пространстве.'],[2,'front','Спереди «пересечение» проекций — проверяем, общая ли это точка.']]; },
@@ -499,5 +532,5 @@ function need(id,o){ o=o||{}; var c=CAT.filter(function(x){return x.id===id;})[0
   if(surf&&id!=='surfaces'&&id!=='development'){ var t=o.surf||'cone'; if(o.R==null) miss.push(t==='sphere'?'радиуса сферы':'радиуса основания'); if(t!=='sphere'&&o.H==null&&!(o.S&&o.O)) miss.push('высоты (или вершины) '+(t==='cone'?'конуса':'цилиндра')); }
   return miss; }
 return {build:build,need:need,parse:parse,which:which,CAT:CAT,list:function(){return CAT.map(function(c){return {id:c.id,l:c.l,ex:c.ex};});},
-  lineKind:lineKind,planeKind:planeKind,f:f,e1:e1,e2:e2,e3:e3,v:{sub:sub,add:add,mul:mul,dot:dot,crs:crs,len:len,lerp:lerp},_B:B};
+  lineKind:lineKind,planeKind:planeKind,planeTraces:planeTraces,f:f,e1:e1,e2:e2,e3:e3,v:{sub:sub,add:add,mul:mul,dot:dot,crs:crs,len:len,lerp:lerp},_B:B};
 });

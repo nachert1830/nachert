@@ -6590,6 +6590,9 @@ function mount(root,t,opt){
         idea=[m.idea,T.idea].filter(Boolean).join(' '); plan=(T.plan||[]).map(x=>x.t).filter(Boolean); } }catch(e){}
       return {k,steps:n,st,idea,plan,labels:[...new Set(add.map(i=>i.l).filter(Boolean).map(String))],newCount:add.length,nextT:k<n?((p.steps[k]||{}).t||''):'',first:((p.steps[0]||{}).t||''),
         intro:p.intro||t.intro||'',mistakes,has3d:!!root.querySelector('.pl-paper [data-z="3d"]'),dz:(opt.luka||{}).dz,v:(opt.luka||{}).n,gstep:k?g+k:null,src:(opt.luka||{}).dz?(opt.luka.dz+':'+opt.luka.n+':'+(g+k)):('task:'+((opt.luka||{}).task||t.n)+':'+k)}; },
+    /* объекты чертежа (точки, прямые, плоскости, следы, поверхности) с шагом появления — без открытия 3D (Помощник, new/mm/scene.js) */
+    objects(){ try{ return window.TASK3D&&TASK3D.objectsOf&&TASK3D.has(part())?TASK3D.objectsOf(t,S.pi):[]; }catch(e){ return []; } },
+    task(){ return {title:String(t.title||t.l||'').replace(/<[^>]+>/g,''),part:S.pi,parts:parts.length}; },
     /* o: {view, points, focus, tour} — Мармелад открывает 3D сразу в нужном ракурсе с подсветкой точек шага */
     open3d(o){ if(window.TASK3D&&TASK3D.has(part())){ S.saw3d=1; TASK3D.open(t,S.pi,S.k);
         if(o) setTimeout(()=>{ try{ if(o.view) TASK3D.view(o.view); if(o.points&&o.points.length) TASK3D.highlight(o.points); if(o.focus) setTimeout(()=>TASK3D.focus(o.focus),560); if(o.tour) TASK3D.tour(); }catch(e){ console.error(e); } },140); return; }
@@ -25390,7 +25393,7 @@ function pairUp(cand,segs,seen,key,prof,ctx,nameAt){
 }
 function model(items,regItems){
   const RI=regItems||items, prof=RI.some(i=>i&&(i.t==='axis3'||(i.t==='pt'&&i.l&&isProf(i.l))));
-  const CS=coordSet(RI), pts={}, segs=[], polys=[], flat=[], dots=[], meshes=[], seen=new Set(), R=registry(RI,CS), ctx=prof?null:liftCtx(RI), cand=[];
+  const CS=coordSet(RI), pts={}, segs=[], polys=[], flat=[], dots=[], meshes=[], named=[], seen=new Set(), R=registry(RI,CS), ctx=prof?null:liftCtx(RI), cand=[];
   /* точка в пространстве — по двум её проекциям на чертеже (как строит студент): x — по линии связи, y — из ′, z — из ″ */
   const PJ={}; const collect=(arr,into)=>arr.forEach(i=>{ if(i&&i.t==='pt'&&i.at&&i.l) strip(i.l).split(/\s*≡\s*/).forEach(l=>{ const m=/^\(?([A-ZА-Я0-9Ā-ž][^′″‴()]*)([′″])\)?$/.exec(l.trim()); if(m&&m[1].length<5){ const o=into[m[1]]=into[m[1]]||{}; if(!o[m[2]]) o[m[2]]=i.at; } }); });
   collect(items||[],PJ); const PJF={}; collect(RI,PJF);
@@ -25415,7 +25418,7 @@ function model(items,regItems){
         const pr=[pa,pb].sort().join(''), a=path[0], b=path[1], t=pr==='23'?(0-a[0])/(b[0]-a[0]):pr==='12'?(0-a[1])/(b[1]-a[1]):NaN;
         if(!(t>=0&&t<=1)) return; const c=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]; ls=[[map(a,pa),map(c,pa)],[map(c,pb),map(b,pb)]]; }
       else { const pl=planeOf(it,path); if(!pl) return; ls=fixed(path,pl); } }
-    if(ls.length) flat.push({ls,k:it.k||'main',g:it._g||'given'}); };
+    if(ls.length){ flat.push({ls,k:it.k||'main',g:it._g||'given'}); if(it.l) named.push({l:strip(it.l).trim(),ls,k:it.k||'main',g:it._g||'given'}); } };
   (items||[]).forEach(it=>{ if(!it) return;
     /* тела задачи — сетка треугольников в пространстве (только для 3D; на эпюре и листе её нет) */
     if(it.t==='mesh3'){ if(typeof it.solid==='function'){ let so=null; try{ so=it.solid(); }catch(e){ console.error(e); } if(so&&so.idx.length) meshes.push({solid:so,col:it.col||'#b9a77a',g:it._g||'given'}); }
@@ -25435,7 +25438,7 @@ function model(items,regItems){
       const ta=T(it.a), tb=ta&&T(it.b);
       if(ta&&tb&&ta.pl===tb.pl&&it.t!=='conn'&&it.t!=='dim'){ const a=ta.p,b=tb.p; if(Math.hypot(...sub(a,b))<0.3) return;
         const k=key(a,b); if(seen.has(k)) { if(it._g==='new'){ const s=segs.find(x=>x.key===k); if(s){ s.g='new'; s.k=it.k||s.k; } } return; } seen.add(k);
-        segs.push({a,b,k:it.k||'main',g:it._g||'given',key:k}); return; }
+        segs.push({a,b,k:it.k||'main',g:it._g||'given',key:k}); if(it.l) named.push({l:strip(it.l).trim(),ls:[[a,b]],k:it.k||'main',g:it._g||'given',sp:1}); return; }
       if(it.t==='conn'&&ta&&tb) return;   /* линия связи между проекциями одной точки — в 3D уже есть проецирующие лучи */
       const pth=it.t==='line'?extendP(it.a,it.b,it.e0===undefined?14:it.e0,it.e1===undefined?14:it.e1):[it.a,it.b];
       if((it.t==='seg'||it.t==='line')&&/^(main|hid|res|resd|grn|grnd)$/.test(it.k||'main')) cand.push({a:pth[0],b:pth[1],k:it.k||'main',g:it._g||'given',l:strip(it.l||'').trim()});
@@ -25450,7 +25453,7 @@ function model(items,regItems){
   /* подписанная точка, чья проекция (″ или ′) стоит в этом месте чертежа */
   const nameAt=(q,mk)=>{ for(const src of [PJ,PJF]) for(const nm in src){ const o=src[nm][mk]; if(o&&Math.hypot(o[0]-q[0],o[1]-q[1])<1) return nm; } return null; };
   pairUp(cand,segs,seen,key,prof,ctx,nameAt);
-  return {pts,segs,polys,flat,dots,prof,meshes};
+  return {pts,segs,polys,flat,dots,prof,meshes,named};
 }
 /* поверхности части задачи (SURF3): сетка, линии на поверхности и точки в пространстве — по шагам */
 const S3C=new WeakMap();
@@ -25462,6 +25465,107 @@ function withSurf(m,part,kk){ const sp=surfOf(part); if(!sp) return m; const las
     if(o.proj) m.flat.push({ls:[o.p.map(q=>[q[0],q[1],0]),o.p.map(q=>[q[0],0,q[2]])],k:o.k||'main',g:g(o.st)}); });
   (sp.pts||[]).forEach(o=>{ if(on(o)) m.pts[o.nm]={p:o.p,k:o.k||'main',g:g(o.st)}; });
   return m; }
+/* ── объекты сцены для Помощника (new/mm/scene.js): точки, прямые, плоскости, следы, поверхности, линии пересечения —
+   с именем, типом и шагом, на котором появились. Плоскость узнаётся: треугольник/многоугольник из названных точек; проецирующая
+   плоскость, подписанная греческой буквой (её вырожденная проекция — прямая на π₁ или π₂); след h₀Σ / f₀Σ. Геометрия — из модели
+   чертежа (то же, что рисует 3D), описание — из текста шага разбора: ничего не придумывается. ── */
+const OBJ=new WeakMap(), GRK='ΣΓΔΘΛΞΠΦΨΩαβγδθλμνξρστφψω';
+const cleanNm=l=>String(l||'').replace(/<[^>]+>/g,'').replace(/[′″‴'"]/g,'').replace(/\s+/g,'').trim();
+const unit3=v=>{ const l=Math.hypot(...v)||1; return v.map(x=>x/l); };
+function pKind(nv){ const L=Math.hypot(...nv)||1, z=nv.map(v=>Math.abs(v)/L<0.012);
+  if(z[0]&&z[1]) return {code:'H',name:'горизонтальная плоскость уровня (∥ π₁)'}; if(z[0]&&z[2]) return {code:'F',name:'фронтальная плоскость уровня (∥ π₂)'}; if(z[1]&&z[2]) return {code:'P',name:'профильная плоскость уровня (∥ π₃)'};
+  if(z[2]) return {code:'hp',name:'горизонтально-проецирующая (⟂ π₁)'}; if(z[1]) return {code:'fp',name:'фронтально-проецирующая (⟂ π₂)'}; if(z[0]) return {code:'pp',name:'профильно-проецирующая (⟂ π₃)'};
+  return {code:'g',name:'плоскость общего положения'}; }
+function lKind(d){ const L=Math.hypot(...d)||1, z=d.map(v=>Math.abs(v)/L<0.012);
+  if(z[0]&&z[1]) return 'горизонтально-проецирующая (⟂ π₁)'; if(z[0]&&z[2]) return 'фронтально-проецирующая (⟂ π₂)'; if(z[1]&&z[2]) return 'профильно-проецирующая (∥ оси x)';
+  if(z[2]) return 'горизонталь (∥ π₁)'; if(z[1]) return 'фронталь (∥ π₂)'; if(z[0]) return 'профильная прямая (∥ π₃)'; return 'прямая общего положения'; }
+function objectsOf(part,tt){ if(!part) return []; if(OBJ.has(part)) return OBJ.get(part);
+  const n=(part.steps||[]).length, Ms=[]; let fullItems=null; try{ fullItems=PLAYER.scene(part,n).items; }catch(e){ return []; }
+  for(let kk=0;kk<=n;kk++){ try{ Ms.push(withSurf(model(PLAYER.scene(part,kk).items,fullItems),part,kk)); }catch(e){ Ms.push(null); } }
+  const full=Ms[n]||{pts:{},segs:[],polys:[],named:[],meshes:[],flat:[]};
+  const stepT=kk=>kk>0?strip((part.steps[kk-1]||{}).t||'').trim():'', stepW=kk=>kk>0?strip((part.steps[kk-1]||{}).why||'').trim():'';
+  const first=test=>{ for(let kk=0;kk<=n;kk++) if(Ms[kk]&&test(Ms[kk])) return kk; return n; };
+  const near=(a,b,e)=>Math.hypot(...sub(a,b))<(e||0.35), out=[];
+  /* рамка задачи — для плоскостей, заданных одной прямой (проецирующих) */
+  const AL=[].concat(Object.values(full.pts).map(o=>o.p),...full.segs.map(x=>[x.a,x.b]),...full.flat.map(o=>[].concat(...o.ls)));
+  const mn=[0,1,2].map(i=>Math.min(0,...AL.map(p=>p[i]))), mx=[0,1,2].map(i=>Math.max(8,...AL.map(p=>p[i])));
+  const nameAt=p=>{ for(const nm in full.pts) if(near(full.pts[nm].p,p)) return nm; return null; };
+  /* следы плоскости (нормаль nv через точку A) на π₁ (z=0) и π₂ (y=0) в пределах рамки */
+  const traces=(nv,A)=>{ const d=dot(nv,A), x0=mn[0]-2, x1=mx[0]+2, L=Math.hypot(...nv), T=[];
+    [[1,'h₀',p=>[p[0],p[1],0]],[2,'f₀',p=>[p[0],0,p[1]]]].forEach(([i,l,P])=>{ const a=nv[0], b=nv[i]; if(Math.abs(a)<1e-6*L&&Math.abs(b)<1e-6*L) return; let A2,B2;
+      if(Math.abs(b)>1e-6*L){ A2=[x0,(d-a*x0)/b]; B2=[x1,(d-a*x1)/b]; const lim=(i===1?mx[1]:mx[2])+20; if(Math.abs(A2[1])>lim||Math.abs(B2[1])>lim){ if(Math.abs(a)<1e-6*L) return; const cl=u=>Math.max(-lim,Math.min(lim,u)); A2=[(d-b*cl(A2[1]))/a,cl(A2[1])]; B2=[(d-b*cl(B2[1]))/a,cl(B2[1])]; } }
+      else { const x=d/a; A2=[x,0]; B2=[x,i===1?mx[1]:mx[2]]; }
+      T.push({l,a:P(A2),b:P(B2),pl:i}); }); return T; };
+  /* точки */
+  Object.keys(full.pts).forEach(nm=>out.push({id:'pt:'+nm,type:'point',name:nm,step:first(m=>!!m.pts[nm]),p:full.pts[nm].p}));
+  /* прямые между названными точками */
+  const segN=new Map(); full.segs.forEach(x=>{ const a=nameAt(x.a), b=nameAt(x.b); if(!a||!b||a===b) return; const key=[a,b].sort().join('|'); if(!segN.has(key)) segN.set(key,{a:x.a,b:x.b,an:a,bn:b}); });
+  segN.forEach(x=>{ const ok=m=>m.segs.some(y=>(near(y.a,x.a)&&near(y.b,x.b))||(near(y.a,x.b)&&near(y.b,x.a)));
+    out.push({id:'ln:'+x.an+x.bn,type:'line',name:x.an+x.bn,step:first(ok),a:x.a,b:x.b,kind:lKind(sub(x.b,x.a))}); });
+  /* плоскости: треугольники и многоугольники из названных точек */
+  const pl=new Map(), addPl=(names,pts,stp)=>{ const nv=crs(sub(pts[1],pts[0]),sub(pts[2],pts[0])); if(Math.hypot(...nv)<1e-3) return; const key=names.slice().sort().join('');
+    if(pl.has(key)) return; const c=pts.reduce((s,p)=>[s[0]+p[0]/pts.length,s[1]+p[1]/pts.length,s[2]+p[2]/pts.length],[0,0,0]);
+    pl.set(key,{id:'pl:'+names.join(''),type:'plane',name:names.join(''),step:stp,poly:pts,big:pts.map(p=>[c[0]+(p[0]-c[0])*1.45,c[1]+(p[1]-c[1])*1.45,c[2]+(p[2]-c[2])*1.45]),lp:c,nv,kind:pKind(nv),traces:traces(nv,pts[0])}); };
+  full.polys.forEach(o=>{ if(o.open||!o.p||o.p.length<3||o.p.length>5) return; const ns=o.p.map(nameAt); if(!ns.every(Boolean)) return;
+    addPl(ns,o.p,first(m=>m.polys.some(y=>!y.open&&y.p.length===o.p.length&&near(y.p[0],o.p[0])))); });
+  const PN=Object.keys(full.pts).filter(x=>/^[A-ZА-Я]/.test(x)), hasS=(x,y)=>segN.has([x,y].sort().join('|'));
+  for(let i=0;i<PN.length&&pl.size<10;i++) for(let j=i+1;j<PN.length;j++) for(let k=j+1;k<PN.length;k++){ const a=PN[i],b=PN[j],c=PN[k]; if(!(hasS(a,b)&&hasS(b,c)&&hasS(a,c))) continue;
+    const st=Math.max(...[[a,b],[b,c],[a,c]].map(([x,y])=>{ const o=out.find(z=>z.type==='line'&&(z.name===x+y||z.name===y+x)); return o?o.step:0; }));
+    addPl([a,b,c],[full.pts[a].p,full.pts[b].p,full.pts[c].p],st); }
+  /* подписанные линии: следы h₀Σ, f₀Σ; проецирующие плоскости Σ, Γ…; линии h, f, l */
+  const stepOfNamed=l=>first(m=>(m.named||[]).some(y=>y.l===l));
+  const longest=o=>o.ls.reduce((b,l)=>{ const d=Math.hypot(...sub(l[l.length-1],l[0])); return d>b.d?{d,l}:b; },{d:-1,l:null}).l;
+  (full.named||[]).forEach(o=>{ const l=cleanNm(o.l), L=longest(o); if(!L||L.length<2) return; const a=L[0], b=L[L.length-1]; let m;
+    const on1=L.every(p=>Math.abs(p[2])<0.05), on2=L.every(p=>Math.abs(p[1])<0.05);
+    if(((m=/^([hfp])[₀0](.+)$/.exec(l))||(m=/^(след)(.+)$/i.exec(l)))&&GRK.indexOf(m[2][0])>=0){ const kd=m[1]==='h'||(m[1].length>1&&on1)?'h0':m[1]==='f'||(m[1].length>1&&on2)?'f0':m[1]==='p'?'p0':'tr', nm=kd==='tr'?'след '+m[2]:(kd==='h0'?'h₀':kd==='f0'?'f₀':'p₀')+m[2];
+      if(out.some(z=>z.id==='tr:'+nm)) return; out.push({id:'tr:'+nm,type:'trace',name:nm,plane:m[2],kind:kd,step:stepOfNamed(o.l),a,b,ls:o.ls}); return; }
+    if(GRK.indexOf(l[0])>=0&&!/^.[xyzₓ]/.test(l)&&!o.sp&&(on1||on2)){ const nm=l, key='Σ:'+nm; if(pl.has(key)) return; const e=on1?[0,0,1]:[0,1,0], H=on1?Math.max(mx[2],10):Math.max(mx[1],10);
+      const poly=[a,b,[b[0]+e[0]*H,b[1]+e[1]*H,b[2]+e[2]*H],[a[0]+e[0]*H,a[1]+e[1]*H,a[2]+e[2]*H]], nv=crs(sub(b,a),e);
+      pl.set(key,{id:'pl:'+nm,type:'plane',name:nm,step:stepOfNamed(o.l),poly,big:poly,lp:[(a[0]+b[0])/2+e[0]*H*0.75,(a[1]+b[1])/2+e[1]*H*0.75,(a[2]+b[2])/2+e[2]*H*0.75],nv,kind:pKind(nv),deg:on1?1:2,
+        traces:[{l:(on1?'h₀':'f₀')+nm,a,b,pl:on1?1:2}]}); return; }
+    if((m=/^([hf])(.)$/.exec(l))&&GRK.indexOf(m[2])>=0&&!out.some(z=>z.id==='ln:'+l)){ out.push({id:'ln:'+l,type:'line',name:l,plane:m[2],step:stepOfNamed(o.l),a,b,ls:o.ls,kind:(m[1]==='h'?'горизонталь':'фронталь')+' плоскости '+m[2]}); return; }
+    if(/^[a-zhfl][₀-₉0-9]?$/.test(l)&&!out.some(z=>z.id==='ln:'+l)) out.push({id:'ln:'+l,type:'line',name:l,step:stepOfNamed(o.l),a,b,ls:o.ls,kind:l[0]==='h'?'горизонталь':l[0]==='f'?'фронталь':lKind(sub(b,a))}); });
+  /* плоскость, заданная горизонталью и фронталью (h_μ, f_μ — пересекающиеся прямые) */
+  const hf={}; out.filter(z=>z.type==='line'&&z.plane).forEach(z=>{ (hf[z.plane]=hf[z.plane]||[]).push(z); });
+  Object.keys(hf).forEach(nm=>{ const L=hf[nm]; if(L.length<2||pl.has('Σ:'+nm)) return; const A=L[0], Bq=L[1], far=Math.hypot(...sub(Bq.a,A.a))+Math.hypot(...sub(Bq.a,A.b))>Math.hypot(...sub(Bq.b,A.a))+Math.hypot(...sub(Bq.b,A.b))?Bq.a:Bq.b;
+    const pts=[A.a,A.b,far], nv=crs(sub(pts[1],pts[0]),sub(pts[2],pts[0])); if(Math.hypot(...nv)<1e-3) return; const c=pts.reduce((s,p)=>[s[0]+p[0]/3,s[1]+p[1]/3,s[2]+p[2]/3],[0,0,0]);
+    pl.set('Σ:'+nm,{id:'pl:'+nm,type:'plane',name:nm,step:Math.max(A.step,Bq.step),poly:pts,big:pts.map(p=>[c[0]+(p[0]-c[0])*1.6,c[1]+(p[1]-c[1])*1.6,c[2]+(p[2]-c[2])*1.6]),lp:c,nv,kind:pKind(nv),traces:traces(nv,pts[0]),by:'h'+nm+' и f'+nm}); });
+  /* плоскость, заданная только следами (h₀Σ и f₀Σ — общего положения) */
+  const byPl={}; out.filter(z=>z.type==='trace').forEach(t=>{ (byPl[t.plane]=byPl[t.plane]||[]).push(t); });
+  Object.keys(byPl).forEach(nm=>{ if([...pl.values()].some(x=>x.name===nm)) return; const T=byPl[nm], h=T.find(t=>t.kind==='h0'), f=T.find(t=>t.kind==='f0');
+    let pts=null; if(h&&f){ const c=[h.a,h.b,near(f.a,h.a,1)||near(f.a,h.b,1)?f.b:f.a]; pts=c; }
+    else { /* один след: плоскость — через след и прямую, которая в ней лежит (проверка: оба конца прямой в плоскости) */ const t=h||f||T[0], sz=Math.hypot(...sub(mx,mn))||1;
+      out.filter(z=>z.type==='line'&&z.a&&z.b&&!z.ls).sort((p,q)=>p.step-q.step).some(L=>{ const nv=crs(sub(t.b,t.a),sub(L.a,t.a)), ln=Math.hypot(...nv); if(ln<1e-3*sz*sz) return false;
+        if(Math.abs(dot(nv,sub(L.b,t.a)))/ln>0.004*sz) return false; const Q=[t.a,t.b,L.b,L.a], c=Q.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4,s[2]+p[2]/4],[0,0,0]), u=unit3(sub(t.b,t.a)), w=unit3(crs(nv,u));
+        pts=Q.sort((p,q)=>Math.atan2(dot(sub(p,c),w),dot(sub(p,c),u))-Math.atan2(dot(sub(q,c),w),dot(sub(q,c),u))); return true; }); }
+    const st=Math.min(...T.map(t=>t.step)), o={id:'pl:'+nm,type:'plane',name:nm,step:st,traces:T.map(t=>({l:t.name,a:t.a,b:t.b}))};
+    if(pts){ const nv=crs(sub(pts[1],pts[0]),sub(pts[2],pts[0])); if(Math.hypot(...nv)>1e-3){ o.nv=nv; o.kind=pKind(nv); o.poly=pts; o.big=pts; o.lp=pts.reduce((s,p)=>[s[0]+p[0]/pts.length,s[1]+p[1]/pts.length,s[2]+p[2]/pts.length],[0,0,0]); } }
+    else o.lp=T[0].b; pl.set('tr:'+nm,o); });
+  pl.forEach(o=>out.push(o));
+  /* поверхность задачи */
+  if(full.meshes.length){ const txt=((part.l||'')+' '+((tt&&tt.title)||'')+' '+(part.steps||[]).map(x=>strip((x.t||'')+' '+(x.d||'')+' '+(x.why||''))).join(' ')).toLowerCase(), m=/(конус|цилиндр|сфер|шар|призм|пирамид|тор\b)/.exec(txt);
+    const nm=part.form==='cone'?'конус':part.form==='obl'?'цилиндр':part.form==='rev'?'поверхность вращения':m?({сфер:'сфера',шар:'сфера',призм:'призма',пирамид:'пирамида','тор':'тор'})[m[1].trim()]||m[1]:'поверхность';
+    const P=[]; full.meshes.forEach(o=>{ if(o.solid){ const A=o.solid.pos; for(let i=0;i<A.length;i+=27) P.push([A[i],A[i+1],A[i+2]]); } else (o.tris||[]).forEach(t=>P.push(t[0])); });
+    const top=P.length?P.reduce((b,p)=>p[2]>b[2]?p:b,P[0]):[0,0,0];
+    const bodies=[...new Set([].concat(...(part.steps||[]).map(x=>{ const q=/«([^»]{1,40})∩([^»]{1,40})»/.exec(strip(x.t||'')); return q?[q[1].trim(),q[2].trim()]:[]; })))];
+    out.push({id:'sf:'+nm,type:'surface',name:bodies.length>1?bodies.join(', '):nm,step:first(m2=>m2.meshes.length>0),lp:top}); }
+  /* линии пересечения и сечения — кривые результата */
+  const cvs={}; full.polys.forEach(o=>{ if(!o.open||!/^(res|resd|grn|grnd)$/.test(o.k)||o.p.length<2) return; const st=first(m=>m.polys.some(y=>y.open&&y.p.length===o.p.length&&near(y.p[0],o.p[0]))), tx=(stepT(st)+' '+stepW(st)).toLowerCase();
+    const kind=/сечени/.test(tx)?'section':/пересечени|встреч|лини/.test(tx)?'intersection':null; if(!kind) return;
+    const q=/«([^»]{1,40})»/.exec(stepT(st)), key=kind+':'+(q?q[1]:st), c=cvs[key]||(cvs[key]={id:'cv:'+(Object.keys(cvs).length+1),type:'line',kind,name:kind==='section'?'сечение':'линия пересечения'+(q?' «'+q[1]+'»':''),step:st,ls:[],lp:null});
+    c.step=Math.min(c.step,st); c.ls.push(o.p); if(!c.lp) c.lp=o.p[Math.floor(o.p.length/2)]; });
+  Object.values(cvs).forEach(c=>out.push(c));
+  /* описание: что это и зачем на своём шаге — из текста разбора */
+  out.forEach(o=>{ const when=o.step?'Появляется на шаге '+o.step+(stepT(o.step)?': «'+stepT(o.step)+'»':'')+'.':'Дана в условии.', why=o.step&&stepW(o.step)?' Зачем: '+stepW(o.step).split(/(?<=[.!?])\s/)[0]:'';
+    o.text=o.type==='point'?'Точка '+o.name+'. '+when+why
+      :o.type==='plane'?'Плоскость '+o.name+(o.kind?' — '+o.kind.name:'')+'.'+(o.by?' Задана пересекающимися прямыми '+o.by+'.':'')+(o.deg?' На π'+(o.deg===1?'₁':'₂')+' она вырождается в прямую: все её точки проецируются на эту прямую.':'')+' '+when+why
+      :o.type==='trace'?o.name+' — '+(o.kind==='h0'?'горизонтальный след плоскости '+o.plane+': линия её пересечения с π₁':o.kind==='f0'?'фронтальный след плоскости '+o.plane+': линия её пересечения с π₂':'след плоскости '+o.plane+' на плоскости основания: линия, по которой '+o.plane+' пересекает эту плоскость')+'. '+when
+      :o.type==='surface'?'Поверхность: '+o.name+'. '+when
+      :o.kind==='section'?'Сечение: линия, по которой секущая плоскость режет поверхность. '+when+why
+      :o.kind==='intersection'?'Линия пересечения. '+when+why
+      :'Прямая '+o.name+(o.kind?' — '+o.kind:'')+'. '+when+why; });
+  OBJ.set(part,out); return out; }
+const pubObj=o=>({id:o.id,type:o.type,name:o.name,step:o.step,kind:typeof o.kind==='object'?o.kind.code:o.kind||null,plane:o.plane||null,text:o.text});
 function has(part){ if(part&&typeof part.surf3==='function') return true; try{ const all=PLAYER.scene(part,(part.steps||[]).length).items, m=model(all); return Object.keys(m.pts).length>=2||m.segs.length>=2; }catch(e){ return false; } }
 /* ── окно ──
    Управление: один палец/мышь — вращать (с инерцией); два пальца — зум и сдвиг; колесо — зум к курсору;
@@ -25602,7 +25706,8 @@ function open(t,pi,k){
   /* телефон: эпюр — врезкой в углу модели (нажми — крупно), модель получает всё окно */
   if(window.matchMedia&&matchMedia('(max-width:699px)').matches){ const ep=el.querySelector('#t3Ep'); if(ep){ stage.appendChild(ep); ep.classList.add('pip'); ep.setAttribute('role','button'); ep.setAttribute('aria-label','Эпюр этого шага: нажми, чтобы увеличить');
     ['pointerdown','touchstart','wheel'].forEach(t=>ep.addEventListener(t,e=>e.stopPropagation(),{passive:true})); ep.addEventListener('click',e=>{ e.stopPropagation(); ep.classList.toggle('big'); }); } }
-  S={el,part,n,k:Math.min(k,n),V:Object.assign({},HOME),VW:600,VH:460,raf:0,anim:0,t,unlock,focus:true,allLbl:false,sel:null,hits:[]};
+  S={el,part,n,k:Math.min(k,n),V:Object.assign({},HOME),VW:600,VH:460,raf:0,anim:0,t,unlock,focus:true,allLbl:false,sel:null,hits:[],hlo:[]};
+  try{ S.objs=objectsOf(part,t); }catch(e){ console.error(e); S.objs=[]; }
   /* тела — в WebGL: слой SVG сзади (фон, скрытое, плоскости), холст, слой SVG спереди (построения, подписи) */
   if(full.meshes.some(o=>o.solid)){ const cv=document.createElement('canvas'); cv.className='t3d-gl'; cv.setAttribute('aria-hidden','true'); const gl=T3GL(cv);
     if(gl){ const back=document.createElementNS('http://www.w3.org/2000/svg','svg'); back.setAttribute('class','t3d-back'); back.setAttribute('aria-hidden','true');
@@ -25701,6 +25806,14 @@ function open(t,pi,k){
         sel+=ln(p,a1,{c:'#3f74b8',w:2,d:'6 4'})+ln(p,a2,{c:'#3f74b8',w:2,d:'6 4'})+ring(q,13,'#3f74b8')+ring(q1,8.5,C1)+ring(q2,8.5,C2);
         lbs.push({nm:nm+'′',q:q1,col:C1,g:'new',pr:-1,sm:1,force:1},{nm:nm+'″',q:q2,col:C2,g:'new',pr:-1,sm:1,force:1}); } });
     if(S.sel&&S.sel.kind==='dot'){ const h=hits.find(x=>x.kind==='dot'&&x.nm===S.sel.nm); if(h) sel+=`<circle cx="${f(h.q[0])}" cy="${f(h.q[1])}" r="11" fill="none" stroke="#3f74b8" stroke-width="2.6"/>`; }
+    /* объекты, которые показывает Помощник (show / highlight({planes, lines, surfaces})): плоскость — полупрозрачный многоугольник
+       с контуром, подписью и следами на π₁ и π₂; прямая и след — толстой линией; поверхность — подписью */
+    (S.hlo||[]).forEach(o=>{ const HC='#d4322c';
+      if(o.type==='plane'){ if(o.big) sel+=polyS(o.big,HC,.17,HC); (o.traces||[]).forEach(t=>{ sel+=ln(t.a,t.b,{c:HC,w:2.4,d:'8 4'}); lbs.push({nm:t.l,q:P(t.b),col:HC,g:'new',pr:-2,sm:1,force:1}); });
+        if(o.lp) lbs.push({nm:o.name,q:P(o.lp),col:HC,g:'new',pr:-3,force:1}); }
+      else if(o.type==='trace'||(o.type==='line'&&(o.ls||o.p))){ (o.ls||[o.p]).forEach(l=>{ sel+=plS(l,{c:HC,w:3.2}); }); const e=o.lp||o.b||(o.p&&o.p[o.p.length-1]); if(e) lbs.push({nm:o.name,q:P(e),col:HC,g:'new',pr:-3,force:1}); }
+      else if(o.type==='line'&&o.a){ sel+=ln(o.a,o.b,{c:HC,w:3.4}); lbs.push({nm:o.name,q:P(o.b),col:HC,g:'new',pr:-3,force:1}); }
+      else if(o.type==='surface'&&o.lp){ const q=P(o.lp); sel+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="9" fill="none" stroke="${HC}" stroke-width="2.4"/>`; lbs.push({nm:o.name,q,col:HC,g:'new',pr:-3,force:1}); } });
     S.hits=hits;
     /* подписи — плашки, курсив с засечками, как в учебнике; налезающие пробуем по 4 сторонам */
     const focus=S.focus&&S.k>0, fadeOld=focus?.5:1;
@@ -25747,6 +25860,11 @@ function open(t,pi,k){
       for(let k=0;k<3;k++){ const a=V[k][p], b=V[k][q]; V[k][p]=c*a-s_*b; V[k][q]=s_*a+c*b; } }
     const ev=[A[0][0],A[1][1],A[2][2]], odd=[0,1,2].map(i=>Math.min(...[0,1,2].filter(j=>j!==i).map(j=>Math.abs(ev[i]-ev[j])))), i=odd.indexOf(Math.max(...odd));
     return [V[0][i],V[1][i],V[2][i]]; };
+  /* объект сцены по id или имени («Σ», «ABC» = «BCA», «h₀Σ»); направление взгляда «вдоль плоскости» — плоскость видна линией:
+     у проецирующей — вдоль проецирующего направления, у общего положения — вдоль её горизонтали */
+  const objRef=r=>{ if(!r) return null; if(typeof r==='object') r=r.id||r.name; r=String(r); const L=S.objs||[]; let x=L.find(o=>o.id===r); if(x) return x;
+    const c=cleanNm(r), srt=t=>[...t].sort().join(''); return L.find(o=>o.name===c)||L.find(o=>o.type==='plane'&&/^[A-ZА-Я]+$/.test(c)&&srt(o.name)===srt(c))||null; };
+  const edgeDir=x=>{ const nv=unit3(x.nv); if(x.deg===1||(Math.abs(nv[2])<0.012)) return [0,0,1]; if(x.deg===2||Math.abs(nv[1])<0.012) return [0,1,0]; const h=crs(nv,[0,0,1]); return Math.hypot(...h)<1e-6?[1,0,0]:h; };
   const ptOf=nm=>{ nm=String(nm).replace(/[″′‴]/g,''); const o=full.pts[nm]||M(S.k).pts[nm]; if(o) return o.p; const d=full.dots.find(x=>x.nm===nm||x.base===nm); return d?d.p:null; };
   const dirView=d=>{ const l=Math.hypot(...d); if(!l) return null; d=d.map(x=>x/l); if(d[2]>0) d=d.map(x=>-x); const pit=Math.asin(Math.max(-1,Math.min(1,-d[2])));
     return cen(Math.abs(Math.cos(pit))<1e-3?S.V.yaw:Math.atan2(-d[0],-d[1]),Math.min(Math.PI/2,pit)); };
@@ -25777,11 +25895,20 @@ function open(t,pi,k){
       else if(nm==='left') T=cen(Math.PI/2,0);
       else if(nm==='axis'){ const d=axisDir(); T=d&&dirView(d); }
       else if(nm==='line'){ const ab=v&&v.along||['A','B'], a=ptOf(ab[0]), b=ptOf(ab[1]); T=a&&b?dirView(sub(b,a)):null; }
-      if(!T) return false; animTo(T,views[nm]?nm:''); S.view=nm||'custom'; return true; },
-    highlight(L){ S.hl=new Set((L||[]).map(x=>String(x).replace(/[″′‴]/g,'')));
+      else if(v&&typeof v==='object'&&(v.edge||v.plane)){ const x=objRef(v.edge||v.plane); if(x&&x.nv){ const e=v.edge?edgeDir(x):x.nv; T=dirView(e); if(T&&!v.edge) T.zoom=1; } }
+      if(!T) return false; animTo(T,views[nm]?nm:''); S.view=nm||(v&&(v.edge||v.plane)?(v.edge?'edge:':'plane:')+((objRef(v.edge||v.plane)||{}).id||''):'custom'); if(v&&v.edge) S.auto=false; return true; },
+    objects(){ return (S.objs||[]).map(pubObj); },
+    /* show(id) — подсветить объект (плоскость со следами, прямую, поверхность, точку), перейти к шагу, где он есть; → что это и зачем */
+    show(id,o){ o=o||{}; const x=objRef(id); if(!x) return null; if(x.step>S.k){ S.k=x.step; req(); } S.auto=false;   /* показ по просьбе — режиссёр не перебивает ракурс */
+      if(x.type==='point'){ S.hlo=[]; S.hl=new Set([x.name]); } else { S.hl=new Set(); S.hlo=[x].concat(x.type==='plane'?(S.objs||[]).filter(z=>z.type==='trace'&&z.plane===x.name&&!(x.traces||[]).some(t=>t.l===z.name)):[]); }
+      if(o.edge&&x.type==='plane') S.api.view({edge:x.id}); else if(o.focus!==false&&x.type!=='point'&&x.lp&&!o.keep) animTo(HOME,'home');
+      req(); S.view=o.edge?'edge:'+x.id:'show:'+x.id; return pubObj(x); },
+    highlight(L){ if(L&&!Array.isArray(L)&&typeof L==='object'){ const ids=[].concat(L.lines||[],L.planes||[],L.surfaces||[],L.traces||[]); S.hlo=ids.map(objRef).filter(Boolean);
+        const mx=Math.max(S.k,...S.hlo.map(x=>x.step)); if(mx>S.k) S.k=mx; L=L.points||[]; } else S.hlo=[];
+      S.hl=new Set((L||[]).map(x=>String(x).replace(/[″′‴]/g,'')));
       /* точек ещё нет на этом шаге (K₁, K₂ на «Дано») — перейти к первому шагу, где они все построены */
       const miss=[...S.hl].filter(x=>!M(S.k).pts[x]&&full.pts[x]); if(miss.length) for(let kk=S.k;kk<=n;kk++) if(miss.every(x=>M(kk).pts[x])){ S.k=kk; break; }
-      req(); return [...S.hl].filter(x=>ptOf(x)); },
+      req(); return [...S.hl].filter(x=>ptOf(x)).concat((S.hlo||[]).map(x=>x.id)); },
     focus(nm,z){ const p=ptOf(nm); if(!p) return false; z=z||2.2; const B=basis(S.V.yaw,S.V.pit), d=sub(p,C);
       animTo({yaw:S.V.yaw,pit:S.V.pit,zoom:z,px:-S.sc*z*dot(d,B.Rv),py:S.sc*z*dot(d,B.U)},''); S.moved=true; S.view='focus:'+nm; return true; },
     tour(k){ if(k!=null) S.k=Math.max(0,Math.min(n,+k)); const mm=M(S.k), nw=Object.keys(mm.pts).filter(x=>mm.pts[x].g==='new'); if(nw.length) S.hl=new Set(nw);
@@ -25790,7 +25917,7 @@ function open(t,pi,k){
         if(u<1) S.anim=requestAnimationFrame(step); else { S.V=A; draw(); } };
       S.anim=requestAnimationFrame(step); S.toured=(S.toured||0)+1; return nw; },
     step(k){ S.k=Math.max(0,Math.min(n,+k)); req(); },
-    state(){ return {open:true,auto:S.auto,narrating:!!S.narOn,k:S.k,n,yaw:S.V.yaw,pit:S.V.pit,zoom:S.V.zoom,px:S.V.px,py:S.V.py,hl:[...(S.hl||[])],view:S.view||'home',toured:S.toured||0,axis:axisDir()}; } };
+    state(){ return {open:true,auto:S.auto,narrating:!!S.narOn,k:S.k,n,yaw:S.V.yaw,pit:S.V.pit,zoom:S.V.zoom,px:S.V.px,py:S.V.py,hl:[...(S.hl||[])].concat((S.hlo||[]).map(o=>o.id)),view:S.view||'home',toured:S.toured||0,axis:axisDir()}; } };
   /* зум к точке экрана (в единицах холста) */
   const toV=(cx,cy)=>{ const r=svg.getBoundingClientRect(); return [(cx-r.left)*S.VW/r.width,(cy-r.top)*S.VH/r.height]; };
   const zoomAt=(z,sx,sy)=>{ S.moved=true; const V=S.V, nz=Math.max(0.4,Math.min(6,z)), k2=nz/V.zoom, ox=S.VW/2, oy=S.VH/2+16;
@@ -25870,7 +25997,7 @@ function snap(t,w,h,o){ o=o||{}; const part=PLAYER.partsOf(t)[0]; const ms=model
   g.draw(ms,{C,Rv,U,D,sc,cx:w/2-sc*(u0+u1)/2,cy:h/2+sc*(v0+v1)/2,VW:w,VH:h,zr,lw:o.lw||1.25*w/400});
   let url=null; try{ url=cv.toDataURL(o.type||'image/png',o.q||0.9); }catch(e){} g.dispose(); return url; }
 const A3=f=>(...a)=>S&&S.api?S.api[f](...a):undefined;   /* direct(k), narrate(on), auto(on) — режиссёр Мармелада */
-return {model,has,open,close,snap,direct:A3('direct'),narrate:A3('narrate'),auto:A3('auto'),view:A3('view'),highlight:A3('highlight'),focus:A3('focus'),tour:A3('tour'),step:A3('step'),state:()=>S&&S.api?S.api.state():{open:false},isOpen:()=>!!S};
+return {model,has,open,close,snap,objectsOf:(t,pi)=>{ try{ return objectsOf(PLAYER.partsOf(t)[pi||0],t).map(pubObj); }catch(e){ return []; } },objects:()=>S&&S.api?S.api.objects():[],show:A3('show'),info:()=>S?{k:S.k,n:S.n,title:strip((S.t&&(S.t.title||S.t.l))||'')}:null,direct:A3('direct'),narrate:A3('narrate'),auto:A3('auto'),view:A3('view'),highlight:A3('highlight'),focus:A3('focus'),tour:A3('tour'),step:A3('step'),state:()=>S&&S.api?S.api.state():{open:false},isOpen:()=>!!S};
 })();
 
 /* ── анимация способа к задачам тетради: № 51–67 (замена плоскостей, вращение). Тот же сценарий, что в «Теме дня»,
@@ -29984,7 +30111,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=5"></script><script src="mm/engine.js?v=10"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=9"></script><script src="ring.js?v=3"></script>
+<script src="honesty.js?v=3"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=6"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=11"></script><script src="mm/dialog.js?v=1"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=10"></script><script src="ring.js?v=3"></script>
 <script src="method.js?v=8"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=3"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -33912,7 +34039,11 @@ function partPage(v,o){
       window.IG3D={ready:()=>!!(MM&&MM.cv&&MM.cv.isConnected),
         view(nm){ const T=typeof nm==='object'?nm:VW[nm]; if(!T||!MM.cv.isConnected) return false; MM.to(T,700); IG3D._v=typeof nm==='string'?nm:'custom'; return true; },
         tour(){ const A={yaw:MM.S.yaw,pit:MM.S.pit,zoom:MM.S.zoom}; MM.to({yaw:A.yaw+1.2,pit:A.pit},900); setTimeout(()=>{ if(MM.cv.isConnected) MM.to(A,900); },950); IG3D._t=(IG3D._t||0)+1; return true; },
-        state:()=>MM.cv.isConnected?{open:true,yaw:MM.S.yaw,pit:MM.S.pit,zoom:MM.S.zoom,view:IG3D._v||'home',toured:IG3D._t||0}:{open:false}}; }
+        state:()=>MM.cv.isConnected?{open:true,yaw:MM.S.yaw,pit:MM.S.pit,zoom:MM.S.zoom,view:IG3D._v||'home',toured:IG3D._t||0}:{open:false},
+        /* объекты для Помощника: деталь и (если есть) секущая плоскость разреза; show — режим «сечение» и взгляд на плоскость */
+        objects(){ const L=[{id:'sf:detail',type:'surface',name:'деталь',step:0,text:'Деталь задания в 3D: крути, чтобы увидеть форму.'}];
+          if(n.sec) L.push({id:'pl:cut',type:'plane',name:'секущая плоскость',step:0,kind:'fp',text:'Секущая плоскость разреза: она ⟂ π₂ — спереди видна линией, по ней деталь мысленно разрезают.'}); return L; },
+        show(id){ const o=IG3D.objects().find(x=>x.id===id||x.name===id); if(!o) return null; if(o.type==='plane'){ const b=v.querySelector('.igx-modes [data-m="sec"]'); if(b) b.click(); } else IG3D.view('home'); return o; }}; }
     try{ const sp=spaceOverlay(st,M,n), tb=$(v,'#igSpBtn'); if(tb) tb.addEventListener('click',()=>{ const on=!sp.on; sp.set(on); tb.setAttribute('aria-pressed',on); tb.classList.toggle('on',on); }); }catch(e){ console.error(e); }
     const SP=n.sec?(()=>{ const [[x1,z1],[x2,z2]]=n.sec.p, t=Math.atan2(z2-z1,x2-x1), nx=-Math.sin(t), nz=Math.cos(t); return {pl:[nx,0,nz,nx*x1+nz*z1],t}; })():null;
     v.querySelectorAll('.igx-modes button').forEach(b=>b.addEventListener('click',()=>{ const m=b.dataset.m;
@@ -37847,10 +37978,10 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=4" defer></script> -->
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
-<script src="voice.js?v=5" defer></script>
-<script src="luka.js?v=16" defer></script>
+<script src="voice.js?v=6" defer></script>
+<script src="luka.js?v=17" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
-<script src="guide.js?v=10" defer></script>
+<script src="guide.js?v=11" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=7" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
@@ -37859,7 +37990,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="gem.js?v=2" defer></script>
 <script src="shell.js?v=4" defer></script>
 <link rel="stylesheet" href="red.css?v=2">
-<script src="red.js?v=6" defer></script>
+<script src="red.js?v=7" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
