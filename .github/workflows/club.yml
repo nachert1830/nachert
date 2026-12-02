@@ -76,6 +76,7 @@ jobs:
           RK3_RUB_10: ${{ vars.RK3_RUB_10 }}
           RK3_UNTIL: ${{ vars.RK3_UNTIL }}
           RK3_CONTACT: ${{ vars.RK3_CONTACT }}
+          RK3_PAY_URL: ${{ vars.RK3_PAY_URL }}
           RK3_RETURN_URL: ${{ vars.RK3_RETURN_URL }}
           PRO_RETURN_URL: ${{ vars.PRO_RETURN_URL }}
           MM_FREE_DAY: ${{ vars.MM_FREE_DAY }}

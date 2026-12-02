@@ -29282,7 +29282,12 @@ function buyHTML(I,A,o){ o=o||{}; const P=I.prices||{}, per=k=>Math.round((P[k]|
     <form class="rk3-code" data-rk3code><label for="rk3CodeIn">Есть код? Введи его</label>
       <div class="rk3-code-row"><input id="rk3CodeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="RK3-XXXX-XXXX-XXXX"><button class="btn pri">Активировать</button></div>
       <p class="rk3-err" role="alert">${esc(o.err||'')}</p></form>
-    ${I.pay?'':`<div class="rk3-how"><b>Как купить код</b><ol><li>Напиши автору${I.contact?': <a href="'+esc(/^https?:/.test(I.contact)?I.contact:'https://t.me/'+I.contact.replace(/^@/,''))+'" target="_blank" rel="noopener">'+esc(I.contact)+'</a>':''} — сколько мест нужно: 1, 5 или 10.</li><li>Переведи сумму по СБП — придёт чек самозанятого.</li><li>Получишь код. Если брали на группу — один код на всех, каждый вводит его у себя.</li></ol></div>`}
+    ${I.pay?'':(()=>{ const c=I.contact, who=c?'<a href="'+esc(/^https?:/.test(c)?c:'https://t.me/'+c.replace(/^@/,''))+'" target="_blank" rel="noopener">'+esc(c)+'</a>':'<a href="#/ask">в «Спроси автора»</a>';
+      /* ссылка на оплату по СБП — из приложения банка самозанятого (бот: /rk3 pay); на телефоне открывает банк, на компьютере — QR */
+      return `<div class="rk3-how"><b>Как купить код</b><ol>
+       <li>${I.sbp?`Оплати по СБП сумму с карточки выше — 199, 499 или 899 ₽.<br><a class="btn pri rk3-sbp" href="${esc(I.sbp)}" target="_blank" rel="noopener">Оплатить по СБП</a>`:`Напиши автору ${who} — сколько мест нужно: 1, 5 или 10. Пришлю ссылку на оплату по СБП.`}</li>
+       <li>${I.sbp?`Напиши автору ${who}: фамилию, группу и сколько мест.`:'Оплати по ссылке — придёт чек самозанятого.'}</li>
+       <li>Получишь код${I.sbp?' и чек самозанятого':''}. Если брали на группу — один код на всех, каждый вводит его у себя.</li></ol></div>`; })()}
     <form class="rk3-mail" data-rk3mail hidden><label>Почта для чека<input type="email" required maxlength="254" autocomplete="email" placeholder="you@mail.ru"></label><button class="btn pri">Перейти к оплате</button><p class="rk3-err" role="alert"></p></form>
     <p class="rkp-fine">Один код — одно место на один аккаунт. Аккаунт с доступом открыт не больше чем на ${(I.maxDev||A&&A.maxDev)||2} устройствах: вход с нового закрывает самое старое.${guest?' Чтобы ввести код или оплатить, сначала <a href="#" data-rk3login>войди</a>.':''}</p>`}
   </section>`; }
@@ -37995,7 +38000,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=12">
+<link rel="stylesheet" href="blue.css?v=13">
 <script src="blue.js?v=3" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>
