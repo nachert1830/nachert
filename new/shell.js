@@ -10,7 +10,7 @@
 })();
 /* вход по коду: не защита, а занавеска — сама страница приватная */
 (function(){var OK='nch-preview-ok',g=document.getElementById('ns-gate'),pin=document.getElementById('ns-pin'),v='';
-  try{if(localStorage.getItem(OK)!=='1'){g.hidden=false;}}catch(e){g.hidden=false;}
+  var pub=/^#\/ng\/rk3(\/|$)/.test(location.hash);/* платная подготовка к РК3 — открыта без PIN (её покупают и проверяет ЮKassa) */try{if(!pub&&localStorage.getItem(OK)!=='1'){g.hidden=false;}}catch(e){if(!pub)g.hidden=false;}
   function show(){[].forEach.call(pin.children,function(d,i){d.classList.toggle('on',i<v.length);});}
   function key(k){if(k==='del'){v=v.slice(0,-1);show();return;} if(v.length>=4) return; v+=k;show();try{navigator.vibrate&&navigator.vibrate(6);}catch(e){}
     if(v.length===4) setTimeout(function(){if(v==='1830'){try{localStorage.setItem(OK,'1');}catch(e){} g.hidden=true;} else {pin.classList.remove('bad');void pin.offsetWidth;pin.classList.add('bad');try{navigator.vibrate&&navigator.vibrate([30,40,30]);}catch(e){} v='';show();}},150);}
