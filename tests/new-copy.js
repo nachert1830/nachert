@@ -14,11 +14,11 @@ async function run() {
   const { chromium, devices } = require('playwright'), br = await chromium.launch();
   try {
     for (const dev of [{ name: 'телефон', o: devices['iPhone 13'] }, { name: 'компьютер', o: { viewport: { width: 1366, height: 900 } } }]) {
-      /* 02.12 (вечер): ИИ-агент выключен по умолчанию (MM_OFF) — нет желе у чертежа и на страницах, #/ai ведёт на главную,
-         Enter в поиске главной не открывает чат; поиск работает. Остальные проверки ниже — с включённым агентом (mm_on). */
+      /* выключатель агента (MM_OFF, ?mm=0 → localStorage mm_off): нет желе у чертежа и на страницах, #/ai ведёт на главную,
+         Enter в поиске главной не открывает чат; поиск работает. Остальные проверки ниже — с агентом по умолчанию (он включён). */
       { const c0 = await br.newContext(dev.o);
         await c0.route(u => !u.href.startsWith(base), r => r.abort());
-        await c0.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1'); localStorage.setItem('nch_consent', '1'); } catch (e) {} });
+        await c0.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1'); localStorage.setItem('nch_consent', '1'); localStorage.setItem('mm_off', '1'); } catch (e) {} });
         const p0 = await c0.newPage();
         await p0.goto(base + '/new/#/ng4/13', { waitUntil: 'load' }); await p0.waitForTimeout(2500);
         if (await p0.locator('.lk-b >> visible=true').count()) B(dev.name + ': агент выключен — нет желе у чертежа', 'видно на #/ng4/13');
@@ -36,7 +36,7 @@ async function run() {
       const ctx = await br.newContext(dev.o);
       await ctx.route(u => !u.href.startsWith(base), r => /apigw\.yandexcloud\.net/.test(r.request().url())
         ? r.fulfill({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"error":"нужен вход"}' }) : r.abort());
-      await ctx.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1');localStorage.setItem('mm_on','1'); } catch (e) {} });
+      await ctx.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1');} catch (e) {} });
       const page = await ctx.newPage(), errs = [];
       page.on('pageerror', e => errs.push(e.message));
       const check = async (hash, sel, what) => {

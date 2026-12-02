@@ -5627,10 +5627,10 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 <link rel="stylesheet" href="v2.css?v=3">
 <script>if(/^#\/dz(\/(ng|ig))?\/?$/.test(location.hash))document.documentElement.classList.add('nd-on');</script>
 <script>/* фиксация разбора (gem.js грузится позже): вызовы до загрузки ждут в очереди */window.gemPin=function(el,o){ if(window.GEM&&GEM.pin) GEM.pin(el,o); else (window.GEMQ=window.GEMQ||[]).push([el,o]); };</script>
-<script>/* 02.12 (вечер): ИИ-агент выключен — сырой. Нет помощника в углу (желе у чертежа и на страницах), нет чата во весь экран (#/ai);
-   поиск на главной остаётся. Код агента на месте: включить для проверки — адрес с ?mm=1 (запоминается) или localStorage mm_on = '1'. */
-window.MM_OFF=(function(){ try{ if(/[?&]mm=1(&|$)/.test(location.search)) localStorage.setItem('mm_on','1'); if(/[?&]mm=0(&|$)/.test(location.search)) localStorage.removeItem('mm_on');
-  return localStorage.getItem('mm_on')!=='1'; }catch(e){ return true; } })();
+<script>/* ИИ-агент (помощник у чертежа и в углу, чат #/ai). 02.12 (вечер) был выключен, 02.12 (ночь) включён снова — по умолчанию есть.
+   Выключатель остался: адрес с ?mm=0 прячет агента (запоминается, localStorage mm_off = '1'), ?mm=1 — возвращает. */
+window.MM_OFF=(function(){ try{ if(/[?&]mm=0(&|$)/.test(location.search)) localStorage.setItem('mm_off','1'); if(/[?&]mm=1(&|$)/.test(location.search)) localStorage.removeItem('mm_off');
+  return localStorage.getItem('mm_off')==='1'; }catch(e){ return false; } })();
 if(window.MM_OFF) document.documentElement.classList.add('mm-off');</script>
 <script>/* 02.12: обновление на месте — шаг разбора меняет только то, что изменилось (чертёж, пояснение, кнопки); неизменённые узлы
    и их обработчики остаются. Раньше шаг перерисовывал всю страницу через innerHTML — экран моргал. */
