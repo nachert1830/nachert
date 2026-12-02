@@ -11,6 +11,8 @@
 .rk3t-fab[hidden]{display:none}
 html.rk3t-open .rk3t-fab{display:none}
 @media (max-width:899px){
+  .rk3t-row{gap:5px;padding:0}
+  .rk3t-c{min-height:30px;padding:0 10px;font-size:12.5px}   /* строка под шагом — ниже: чертёж на телефоне главный */
   .rk3t-fab{bottom:calc(var(--tabh,64px) + 24px + env(safe-area-inset-bottom))}
   .rk3t-fab.row{display:none}   /* на шаге — строка под пояснением, кнопка в углу закрыла бы «Дальше» */
 }
@@ -24,8 +26,8 @@ html.rk3t-open .rk3t-fab{display:none}
   .rk3t.min{top:auto;height:56px;bottom:16px;overflow:hidden}
 }
 @media (max-width:899px){
-  .rk3t{inset:0;top:var(--hdrh,52px);border-radius:18px 18px 0 0;box-shadow:0 -10px 40px -12px rgba(14,23,48,.45)}
-  .rk3t.min{top:auto;bottom:calc(var(--tabh,64px) + 16px + env(safe-area-inset-bottom));left:10px;right:10px;height:52px;border-radius:16px;overflow:hidden}
+  .rk3t{inset:0;padding-top:env(safe-area-inset-top,0px)}   /* во весь экран: на шаге РК3 шапки сайта нет — окно её и не ждёт */
+  .rk3t.min{top:auto;bottom:calc(var(--tabh,64px) + 16px + env(safe-area-inset-bottom));left:10px;right:10px;height:52px;padding-top:0;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px -10px rgba(14,23,48,.5)}
 }
 .rk3t.min .rk3t-log,.rk3t.min .rk3t-chips,.rk3t.min .rk3t-in,.rk3t.min .rk3t-tabs,.rk3t.min [data-min],.rk3t.min [data-new]{display:none!important}
 .rk3t.min .rk3t-h{cursor:pointer}
