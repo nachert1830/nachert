@@ -11,14 +11,39 @@
       вне второго тела; у Б и В есть вопрос теории и ответ.
    5. Экраны: путь — 9 шагов и финал, 2 дополнительных; шаг открывается и проходит до конца; пробный билет — 2 листа, теория
       после «Открыть ответы»; без ошибок JS и без прокрутки вбок.
+   6. Платный доступ (02.12, docs/RK3-PAID.md): генераторы — на сервере (server/lib/rk3/gen.js), в коде сайта их нет; гость видит
+      замки и бесплатный шаг 1, платный шаг без доступа — «Открыть доступ»; код активируется на странице доступа и открывает всё.
+      API — настоящий серверный код (server/lib/app.js, база в памяти), запросы страницы к нему перехватывает Playwright.
    Запуск: из tests/run.js (блок rk3p); отдельно — node tests/rk3.js [--n=40] */
+const fs=require('fs'), path=require('path');
+const API_HOST='https://rk3-test.apigw.yandexcloud.net';   /* адрес из connect-src сайта (CSP) — запросы перехватывает Playwright */
+/* сервер подготовки для страницы: тот же createApp, что в облаке; владелец, студент без доступа и код на 5 мест */
+async function rk3Server(page,siteUrl){ const {club}=require('../server/test/helpers'), RK3S=require('../server/lib/rk3');
+  const site=siteUrl.replace(/\/$/,''), c=club({cfg:{openSignup:true,rk3:RK3S.fromEnv({}),fronts:['http://localhost:8787',site]}});
+  await c.owner(); const code=(await c.call('POST','/api/admin/rk3/codes',{seats:5},{as:'owner'})).data.codes[0].code;
+  const st=await c.yandex({id:'424242',first_name:'Студент'},{who:'st'});
+  await page.route(u=>u.pathname.endsWith('/lk/config.js'),r=>r.fulfill({status:200,contentType:'text/javascript',body:"window.CLUB_API='"+API_HOST+"';"}));
+  await page.route(API_HOST+'/**',async r=>{ const q=r.request(), u=new URL(q.url()), h={}; Object.entries(q.headers()).forEach(([k,v])=>{ h[k.toLowerCase()]=v; });
+    const res=await c.app.handle({method:q.method(),path:u.pathname,query:Object.fromEntries(u.searchParams),headers:h,body:q.postData()||'',ip:'10.9.9.9',cookies:{}});
+    await r.fulfill({status:res.statusCode,headers:res.headers,body:res.body}); });
+  return {code,token:st.data&&st.data.session}; }
+/* генератор в браузер — только для этой проверки (на сайте его нет) */
+const genScript=()=>'window.RK3GEN=(function(){ const module={exports:{}}; '+fs.readFileSync(path.join(__dirname,'..','server','lib','rk3','gen.js'),'utf8')+'\n return module.exports; })();';
 async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   const bad=[], add=(name,rule,msg)=>bad.push({name,rule,msg:String(msg).slice(0,220)});
   const errs=[]; const onErr=e=>errs.push(String(e)); page.on('pageerror',onErr);
-  await page.goto(URL+'new/'); await page.evaluate(()=>{ try{ localStorage.setItem('nch-preview-ok','1'); localStorage.removeItem('nch2_rk3p'); localStorage.removeItem('rk3p'); }catch(e){} });
+  const S=await rk3Server(page,URL);
+  await page.goto(URL+'new/'); await page.evaluate(()=>{ try{ localStorage.setItem('nch-preview-ok','1'); localStorage.removeItem('nch2_rk3p'); localStorage.removeItem('rk3p'); localStorage.removeItem('lk_tok'); sessionStorage.clear(); }catch(e){} });
   await page.goto(URL+'new/#/ng/rk3'); await page.waitForTimeout(1200);
+  /* в коде сайта нет генераторов и методики шагов */
+  { const leak=await page.evaluate(()=>{ const R=window.RK3P||{}; return ['make','ticket','sheet2','GEN','setFor','trace'].filter(k=>k in R).concat(R.TOPICS&&R.TOPICS.some(T=>T.idea||T.alg)?['методика']:[]); });
+    if(leak.length) add('РК3','генератор на сайте','в RK3P есть: '+leak.join(', ')); }
+  const html=fs.readFileSync(path.join(__dirname,'..','new','index.html'),'utf8');
+  for(const k of ['tanSolve','figPar','sheet2'].map(n=>'function '+n+'(').concat(['const POOL'+'2='])) if(html.includes(k)) add('РК3','генератор на сайте','в new/index.html есть '+k);
+  await page.addScriptTag({content:genScript()});
   const r=await page.evaluate((N)=>{ const out=[], A_=(n,r,m)=>out.push([n,r,m]);
     if(!window.RK3P) return [['РК3','модуль','нет RK3P']];
+    if(!window.RK3GEN) return [['РК3','генератор','нет RK3GEN']];
     const sub=(a,b)=>a.map((x,i)=>x-b[i]), addv=(a,b)=>a.map((x,i)=>x+b[i]), mul=(a,k)=>a.map(x=>x*k), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
     const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], nrm=a=>Math.hypot(...a), un=a=>mul(a,1/nrm(a)), dst=(a,b)=>nrm(sub(a,b));
     const dLine=(p,a,b)=>nrm(crs(sub(p,a),sub(b,a)))/nrm(sub(b,a)), near=(a,b,e)=>Math.abs(a-b)<=(e||1e-6), ang=(u,w)=>Math.acos(Math.max(-1,Math.min(1,dot(u,w)/(nrm(u)*nrm(w)))))*180/Math.PI;
@@ -37,9 +62,9 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       if(eSide!=='rh'&&!near(ang(sub(b,a),sub(d,a)),90,1e-4)) A_(nm,'фигура','угол при '+sides[0]+' не прямой'); return L[0]; };
     const kinds={perp:[null],apex:['iso','eq','rt','sq'],fig:['sqD','sqS','eq','iso','rect','rhomb','par','parR'],tsph:['sph','hem'],tcone:['cone','cyl'],ttor:['lem','tor'],lsurf:['cone','sph','lem','tor'],proj:['sphcyl','hemcyl','conecyl','torcyl','ycyls','ycylc','lemfc','prism'],csph:['sc','cc','yy'],pl:[null],esph:[null]};
     for(const ty in kinds) for(const kd of kinds[ty]) for(let s=1;s<=N;s++){ const nm=ty+(kd?':'+kd:'')+' #'+s; let q;
-      try{ q=RK3P.make(ty,s,s%3===0,kd||undefined); }catch(e){ A_(nm,'генератор','ошибка: '+e.message); continue; }
+      try{ q=RK3GEN.make(ty,s,s%3===0,kd||undefined); }catch(e){ A_(nm,'генератор','ошибка: '+e.message); continue; }
       if(!q){ A_(nm,'генератор','нет задачи'); continue; }
-      const q2=RK3P.make(ty,s,s%3===0,kd||undefined); if(q2.answer!==q.answer||q2.cond!==q.cond) A_(nm,'номер','один номер — разные задачи');
+      const q2=RK3GEN.make(ty,s,s%3===0,kd||undefined); if(q2.answer!==q.answer||q2.cond!==q.cond) A_(nm,'номер','один номер — разные задачи');
       if(!q.steps||q.steps.length<3||q.steps.some(x=>!x.t||!x.it)) A_(nm,'шаги','мало шагов или пустой шаг');
       try{ const svg=RK3P.figHTML(q,'sol'); if(!/<svg/.test(svg)) A_(nm,'чертёж','нет svg'); }catch(e){ A_(nm,'чертёж','ошибка: '+e.message); }
       const M=q.meta;
@@ -89,7 +114,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
         const iF=q.steps.findIndex(x=>/f″ = A″K″/.test(x.t)), iN=q.steps.findIndex(x=>/n″ ⟂ f″/.test(x.t));
         if(iF<0||iN<0||iN<iF) A_(nm,'конус','n″ ⟂ f″ раньше, чем построена f (шаги '+iF+', '+iN+')'); }
       /* вопросы шага: прогноз, «почему так?» на шаге разбора, найди ошибку — по 3 варианта, разные */
-      { const T=RK3P.TOPICS.find(t=>t.id===ty), Qs=RK3P.QS[ty], V=(x)=>typeof x==='function'?x(q):x;
+      { const T=RK3GEN.TOPICS.find(t=>t.id===ty), Qs=RK3GEN.QS[ty], V=(x)=>typeof x==='function'?x(q):x;
         if(!Qs) A_(nm,'вопросы','нет вопросов шага');
         else ['pre','why','fin'].forEach(k=>{ const Q=Qs[k]; if(!Q){ A_(nm,'вопросы','нет '+k); return; } const o=V(Q.o);
           if(!V(Q.q)||!V(Q.e)||!Array.isArray(o)||o.length!==3||new Set(o).size!==3) A_(nm,'вопросы',k+': нужно 3 разных варианта и пояснение');
@@ -103,7 +128,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
           if(S2.k==='sph'){ const c=sub(S2.O,Q); if(Math.abs(dot(c,d))>1e-6) A_(nm,'сферы','QO не ⟂ оси цилиндра'); if(Math.abs(c[1])>1e-6||Math.abs(d[1])>1e-6) A_(nm,'сферы','оси не в плоскости ∥ π₂'); } }
         if(!q.th) A_(nm,'теория','нет вопроса теории'); } }
     /* билет */
-    for(let s=1;s<=N;s++){ const nm='билет #'+s, qs=RK3P.ticket(s); if(qs.length!==3){ A_(nm,'состав','задач '+qs.length); continue; }
+    for(let s=1;s<=N;s++){ const nm='билет #'+s, qs=RK3GEN.ticket(s); if(qs.length!==3){ A_(nm,'состав','задач '+qs.length); continue; }
       const [a,b,v]=qs; if(a.L!=='А'||b.L!=='Б'||v.L!=='В') A_(nm,'состав','порядок А, Б, В');
       if(!['fig','apex'].includes(a.type)) A_(nm,'лист 1','А — не фигура на прямой: '+a.type);
       if(!['tsph','tcone','ttor'].includes(b.type)) A_(nm,'лист 2','Б — не касательная: '+b.type);
@@ -124,15 +149,28 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       { const g=D({sol:1}), t=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5); if(!(g!=null&&g<=t)) A_('повтор','пройден раньше','без дня разбора срок '+g+' — не наступает никогда'); } }
     /* первое предложение шага — действие */
     { const [a,b]=RK3P._.lead('Через A — горизонталь h (h″ ∥ x, h′ ⟂ a′). Плоскость Γ перпендикулярна a.'); if(a!=='Через A — горизонталь h (h″ ∥ x, h′ ⟂ a′).'||b!=='Плоскость Γ перпендикулярна a.') A_('шаг','действие','первое предложение: '+a); }
-    RK3P.MAIN.filter(T=>T.g!=='A').forEach(T=>{ if(!T.th||!T.th.q||!T.th.a||!T.th.a.length) A_('шаг '+T.id,'теория','нет теории к билету'); });
+    RK3GEN.MAIN.filter(T=>T.g!=='A').forEach(T=>{ if(!T.th||!T.th.q||!T.th.a||!T.th.a.length) A_('шаг '+T.id,'теория','нет теории к билету'); });
     return out; },N);
   r.forEach(x=>add(...x));
   /* экраны */
   const chk=async(hash,fn,what)=>{ await page.goto(URL+'new/'+hash); await page.waitForTimeout(900); const res=await page.evaluate(fn); if(res) add('Экран '+what,'вид',res);
     const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(w>1) add('Экран '+what,'прокрутка вбок',w+' px'); };
+  /* платный доступ: гость видит замки, шаг 1 открыт, платный шаг — «Открыть доступ» */
+  await chk('#/ng/rk3',()=>{ const L=document.querySelectorAll('.rkq-steps li.lock').length; return L!==9?'замков '+L+' (нужно 8 шагов + пробный РК3)':document.querySelector('.rk3-unlock')?null:'нет плашки «Шаг 1 — бесплатно»'; },'план РК3 без доступа');
+  await chk('#/ng/rk3/p/perp',()=>document.querySelector('.gp-bar')&&document.querySelector('[data-qkey="pre"]')?null:'бесплатный шаг 1 не загрузился с сервера','шаг 1 без доступа');
+  await chk('#/ng/rk3/p/apex',()=>document.querySelector('.rk3-lock .btn')&&!document.querySelector('.gp-bar')?null:'платный шаг без доступа открылся','платный шаг без доступа');
+  await chk('#/ng/rk3/x',()=>document.querySelector('.rk3-lock')&&!document.querySelector('.rkp-fw[data-go]')?null:'пробный РК3 без доступа открылся','пробный РК3 без доступа');
+  /* вошёл без доступа → страница доступа: цены 1 / 5 / 10, неверный код — ошибка, верный — доступ открыт */
+  await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);   /* как кабинет (lk/store.js): токен без кавычек */
+  await chk('#/ng/rk3/buy',()=>{ const p=[...document.querySelectorAll('.rk3-price')].map(x=>x.textContent.replace(/\D/g,'')).join(','); return p==='199,499,899'?null:'цены: '+p; },'страница доступа');
+  const enter=k=>page.evaluate(k=>{ document.getElementById('rk3CodeIn').value=k; document.querySelector('[data-rk3code] button').click(); },k);
+  await enter('RK3-2222-2222-2222'); await page.waitForTimeout(500);
+  if(!(await page.evaluate(()=>(document.querySelector('.rk3-err')||{}).textContent||''))) add('Экран доступ','код','неверный код — без ошибки');
+  await enter(S.code.toLowerCase().replace(/-/g,' ')); await page.waitForTimeout(800);
+  if(!(await page.evaluate(()=>!!document.querySelector('.rk3-on')))) add('Экран доступ','код','верный код не открыл доступ: '+await page.evaluate(()=>(document.querySelector('.rk3-err')||{}).textContent));
   /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
   await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;
-    return n!==10?'шагов '+n+' (нужно 9 + пробный РК3)':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
+    return n!==10?'шагов '+n+' (нужно 9 + пробный РК3)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
   /* 02.12: шаг — условие с вопросом-прогнозом → разбор («почему так?» на ключевом шаге) → «Главное», найди ошибку, без «Ответа» */
   await chk('#/ng/rk3/p/apex',()=>{ const N=+(document.querySelector('.gp-bar')||{}).getAttribute?.('aria-valuemax'); if(!N) return 'нет шагов';
     if(!/Условие/.test(document.querySelector('.gp-bar').innerText)) return 'первый экран — не условие';
@@ -158,13 +196,13 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     return rr&&rr.length&&rr[rr.length-1][2]===1?null:'результат не записан в повтор: '+JSON.stringify(rr); },'реши сам');
   await chk('#/ng/rk3/p/tsph',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax'); for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     return document.querySelector('.rk3-th')?null:'нет теории на последнем шаге'; },'шаг «Касательная к сфере»');
-  await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('[data-go]').click(); setTimeout(()=>{ const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
+  await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('.rkp-fw[data-go]').click(); setTimeout(()=>{ if(!document.querySelector('[data-open]')) return res('билет не пришёл с сервера'); const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
       document.querySelector('[data-open]').click(); setTimeout(()=>{ const th=document.querySelectorAll('.rk3-th').length, svg=document.querySelectorAll('.rkp-xq svg').length;
-        res(n===3&&ls===2&&th===2&&svg===3?null:'задач '+n+', листов '+ls+', теорий '+th+', чертежей '+svg); },300); },300); }),'пробный РК3');
+        res(n===3&&ls===2&&th===2&&svg===3?null:'задач '+n+', листов '+ls+', теорий '+th+', чертежей '+svg); },300); },900); }),'пробный РК3');
   page.off('pageerror',onErr);
   errs.forEach(e=>add('РК3','ошибка JS',e));
   return bad; }
-module.exports={rk3Check};
+module.exports={rk3Check,_srv:rk3Server};
 if(require.main===module){ (async()=>{ const http=require('http'), fs=require('fs'), path=require('path'), ROOT=path.join(__dirname,'..');
   const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
   const srv=http.createServer((q,r)=>{ let f=decodeURIComponent(q.url.split('?')[0]); if(f.endsWith('/')) f+='index.html'; const p=path.join(ROOT,f);

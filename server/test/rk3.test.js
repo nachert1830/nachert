@@ -1,0 +1,101 @@
+/* Платная подготовка к РК3 (server/lib/rk3, docs/RK3-PAID.md): задачи — только с сервера и только с доступом; коды на 1/5/10 мест
+   не подобрать и не использовать сверх мест; у аккаунта с доступом не больше двух устройств; оплата группы в ЮKassa даёт код. */
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict');
+const {club}=require('./helpers');
+const RK3=require('../lib/rk3'), PAY=require('../lib/pay');
+const YK='https://api.yookassa.ru/v3';
+
+function yk(){ const P={}; let n=0;
+  return {P,net:async(url,o)=>{
+    if(url===YK+'/payments'&&o.method==='POST'){ const b=JSON.parse(o.body), id='pay-'+String(++n).padStart(10,'0'); P[id]={id,status:'pending',paid:false,amount:b.amount,metadata:b.metadata};
+      return {status:200,json:{id,status:'pending',confirmation:{type:'redirect',confirmation_url:'https://yoomoney.ru/checkout/'+id}}}; }
+    if(url.startsWith(YK+'/payments/')){ const p=P[url.split('/').pop()]; return p?{status:200,json:p}:{status:404,json:{}}; }
+    return null; }}; }
+async function setup(env){ const Y=yk(); const c=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),pay:PAY.fromEnv(Object.assign({YOOKASSA_SHOP_ID:'1',YOOKASSA_SECRET:'s'},env||{}))},net:Y.net});
+  await c.owner(); return {c,Y}; }
+const stud=(c,id,name,who)=>c.yandex({id:String(id),first_name:name||'Студент'},{who});
+const ownerCode=async(c,seats)=>(await c.call('POST','/api/admin/rk3/codes',{seats},{as:'owner'})).data.codes[0].code;
+
+test('РК3: код — с контрольным знаком, ввод прощает регистр, пробелы и «РК3» по-русски',()=>{
+  for(let i=0;i<200;i++){ const k=RK3.newCode(); assert.match(k,/^RK3-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/); assert.ok(RK3.norm(k));
+    assert.equal(RK3.norm(' рк3 '+k.slice(4).toLowerCase().replace(/-/g,' ')),RK3.norm(k)); }
+  const k=RK3.newCode(), bad=k.slice(0,-1)+(k.slice(-1)==='A'?'B':'A');
+  assert.equal(RK3.norm(bad),null);   /* опечатка в последнем знаке — отказ без запроса к базе */
+  assert.equal(RK3.norm('RK3-0000-0000-0000'),null);
+});
+
+test('РК3: шаг 1 — всем, остальное — только с доступом; генератора в ответе нет',async()=>{
+  const {c}=await setup();
+  let r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'anon'}); assert.equal(r.status,200);
+  assert.ok(r.data.q.steps.length>1); assert.ok(r.data.T.idea); assert.ok(r.data.Q.pre.o.length>=2);
+  assert.ok(!/function|=>/.test(JSON.stringify(r.data)));
+  r=await c.call('GET','/api/rk3/task?id=fig&seed=5',undefined,{as:'anon'}); assert.equal(r.status,401);
+  await stud(c,1,'Аня','a');
+  r=await c.call('GET','/api/rk3/task?id=fig&seed=5',undefined,{as:'a'}); assert.equal(r.status,402); assert.equal(r.data.pay,true);
+  for(const p of ['/api/rk3/ticket','/api/rk3/set?kind=all','/api/rk3/topics']) assert.equal((await c.call('GET',p,undefined,{as:'a'})).status,402,p);
+  const info=await c.call('GET','/api/rk3/info',undefined,{as:'anon'}); assert.deepEqual(info.data.prices,{1:199,5:499,10:899}); assert.equal(info.data.topics.length,11);
+  assert.equal(info.data.topics[0].idea,undefined);   /* методика — только с доступом */
+});
+
+test('РК3: код на 5 мест — ровно пять аккаунтов, второй раз тем же аккаунтом нельзя, доступ открывает всё',async()=>{
+  const {c}=await setup(); const code=await ownerCode(c,5);
+  for(let i=1;i<=6;i++) await stud(c,100+i,'С'+i,'s'+i);
+  for(let i=1;i<=5;i++){ const r=await c.call('POST','/api/rk3/redeem',{code},{as:'s'+i}); assert.equal(r.status,200,JSON.stringify(r.data)); assert.equal(r.data.left,5-i); }
+  const r6=await c.call('POST','/api/rk3/redeem',{code},{as:'s6'}); assert.equal(r6.status,410); assert.match(r6.data.error,/места/);
+  assert.equal((await c.call('POST','/api/rk3/redeem',{code},{as:'s1'})).status,409);
+  let r=await c.call('GET','/api/rk3/task?id=csph&seed=9',undefined,{as:'s1'}); assert.equal(r.status,200); assert.ok(r.data.q.steps.length);
+  r=await c.call('GET','/api/rk3/ticket?seed=12',undefined,{as:'s2'}); assert.equal(r.status,200); assert.deepEqual(r.data.qs.map(q=>q.L),['А','Б','В']);
+  assert.equal(r.data.qs.find(q=>q.L==='Б').pairL,'В');
+  r=await c.call('GET','/api/rk3/set?kind=group&arg=B&seed=3',undefined,{as:'s3'}); assert.equal(r.status,200); assert.equal(r.data.qs.length,6);
+  r=await c.call('GET','/api/rk3/status',undefined,{as:'s1'}); assert.equal(r.data.access.via,'code'); assert.ok(r.data.access.until>c.clock.t);
+  const adm=await c.call('GET','/api/admin/rk3',undefined,{as:'owner'}); assert.equal(adm.data.codes[0].used,5); assert.equal(adm.data.active,5);
+  assert.equal((await c.call('GET','/api/admin/rk3',undefined,{as:'s1'})).status,403);
+});
+
+test('РК3: подбор кода упирается в лимит; отозванный код снимает доступ',async()=>{
+  const {c}=await setup(); const code=await ownerCode(c,1); await stud(c,7,'Боря','b');
+  let last; for(let i=0;i<9;i++) last=await c.call('POST','/api/rk3/redeem',{code:RK3.newCode()},{as:'b'});
+  assert.equal(last.status,429);
+  await stud(c,8,'Вера','v'); assert.equal((await c.call('POST','/api/rk3/redeem',{code},{as:'v'})).status,200);
+  assert.equal((await c.call('GET','/api/rk3/task?id=fig',undefined,{as:'v'})).status,200);
+  assert.equal((await c.call('POST','/api/admin/rk3/revoke',{code},{as:'owner'})).status,200);
+  assert.equal((await c.call('GET','/api/rk3/task?id=fig',undefined,{as:'v'})).status,402);
+});
+
+test('РК3: у аккаунта с доступом — не больше двух устройств: третий вход закрывает самое старое',async()=>{
+  const {c}=await setup(); const code=await ownerCode(c,1);
+  await stud(c,55,'Гоша','d1'); assert.equal((await c.call('POST','/api/rk3/redeem',{code},{as:'d1'})).status,200);
+  c.clock.t+=60e3; await stud(c,55,'Гоша','d2');
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'d1'})).status,200);
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'d2'})).status,200);
+  c.clock.t+=60e3; await stud(c,55,'Гоша','d3');
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'d1'})).status,401);   /* самое старое устройство вышло */
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'d3'})).status,200);
+  /* без доступа к РК3 устройств сколько угодно — ограничение только для платного */
+  for(const w of ['e1','e2','e3']) await stud(c,56,'Ева',w);
+  for(const w of ['e1','e2','e3']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:w})).status,200,w);
+});
+
+test('РК3: оплата группы из 10 в ЮKassa — доступ покупателю и код на 9 мест; повтор уведомления не даёт второго кода',async()=>{
+  const {c,Y}=await setup(); await stud(c,77,'Дима','g');
+  let r=await c.call('GET','/api/pay/plans?kind=rk3',undefined,{as:'anon'}); assert.deepEqual(r.data.plans.map(p=>p.rub),[199,499,899]);
+  assert.ok((await c.call('GET','/api/pay/plans',undefined,{as:'anon'})).data.plans.every(p=>!/РК3/.test(p.title)));   /* страница Pro — без РК3 */
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_10',email:'d@example.ru'},{as:'g'}); assert.equal(r.status,200); const id=r.data.id;
+  assert.equal(Y.P[id].amount.value,'899.00');
+  Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  await c.call('POST','/api/pay/yookassa',{object:{id}},{as:'yk'}); await c.call('POST','/api/pay/yookassa',{object:{id}},{as:'yk'});
+  r=await c.call('GET','/api/rk3/status',undefined,{as:'g'}); assert.equal(r.data.access.via,'pay'); assert.equal(r.data.codes.length,1); assert.equal(r.data.codes[0].seats,9);
+  await stud(c,78,'Женя','h'); assert.equal((await c.call('POST','/api/rk3/redeem',{code:r.data.codes[0].code},{as:'h'})).status,200);
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.codes[0].names[0],'Женя');
+});
+
+test('РК3: владелец создаёт код командой бота /rk3 5, чужой — нет',async()=>{
+  const {c}=await setup();
+  const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
+  const m=await say(1000001,'/rk3 5 Иванов ИУ5-11Б'); assert.match(m.text,/RK3-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}/); assert.match(m.text,/499 ₽/);
+  const code=/RK3-[2-9A-Z-]{14}/.exec(m.text)[0];
+  await stud(c,90,'Зоя','z'); assert.equal((await c.call('POST','/api/rk3/redeem',{code},{as:'z'})).status,200);
+  assert.match((await say(1000001,'/rk3')).text,/мест занято — 1 из 5/);
+  await c.login(5555,'Чужой',{who:'x'}); const x=await say(5555,'/rk3 10'); assert.ok(!x||!/RK3-/.test(x.text||''));
+});

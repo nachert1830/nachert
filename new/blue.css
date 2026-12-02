@@ -260,6 +260,43 @@ html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
 .rkq-steps li.now .rkq-n{background:var(--blue-s);color:var(--acc)}
 .rkq .lrn-open,.rkq .rk3-ext,.rkq .rk3-prn,.rkq .rkp-more,.rkq .rk3-formula,.rkq .rkp-fac,.rkq .prc{display:none!important}
 
+/* ═══════════ РК3 начерта — платная подготовка (docs/RK3-PAID.md): замки, «Открыть доступ», код ═══════════ */
+.rk3-wait{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:260px;padding:24px 16px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);font:600 15px/1.4 var(--sans);color:var(--mut);text-align:center}
+.rk3-wait.err{color:var(--ink)}.rk3-wait p{margin:0;max-width:420px}
+.rkq-steps li.lock b{color:var(--ink2)}
+.rk3-li{margin-left:auto;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surf2);color:var(--mut)}
+.rk3-unlock{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:22px;background:var(--blue-s);color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent)}
+.rk3-unlock > span:nth-child(2){flex:1;min-width:0}.rk3-unlock b{display:block;font:800 16px/1.25 var(--sans)}.rk3-unlock small{display:block;margin-top:2px;font:500 13.5px/1.35 var(--sans);color:var(--ink2)}
+.rk3-unlock em{flex:none;font:800 14px/1 var(--sans);font-style:normal;padding:10px 14px;border-radius:999px;background:var(--acc);color:#fff}
+.rk3-lock-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--acc);color:#fff}
+.rk3-acc{margin:0 0 12px;font:600 14px/1.4 var(--sans);color:var(--ink2)}.rk3-acc a{color:var(--acc)}
+.rk3-free{margin:12px 0 0;font:500 14px/1.45 var(--sans);color:var(--ink2)}.rk3-free a{color:var(--acc);font-weight:700}
+.rk3-lock{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:8px 0 0;padding:18px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3-lock > div{flex:1 1 220px;min-width:0}.rk3-lock b{display:block;font:800 17px/1.25 var(--sans)}.rk3-lock p{margin:4px 0 0;font:500 14.5px/1.45 var(--sans);color:var(--ink2)}
+.rk3-lock .btn{flex:1 1 100%}
+.rk3-pay-lead{margin:0 0 14px;font:500 15.5px/1.5 var(--sans);color:var(--ink2)}
+.rk3-tfs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
+@media(max-width:620px){.rk3-tfs{grid-template-columns:1fr}}
+.rk3-tf{position:relative;display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3-tf.best{box-shadow:inset 0 0 0 2px var(--acc);background:var(--blue-s)}
+.rk3-tf > b{font:700 15px/1.2 var(--sans);color:var(--ink2)}
+.rk3-price{font:800 30px/1.1 'Geologica',var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.rk3-tf small{font:500 13px/1.35 var(--sans);color:var(--mut)}.rk3-tf .btn{margin-top:10px}
+.rk3-tag{position:absolute;top:-9px;right:14px;padding:4px 10px;border-radius:999px;background:var(--acc);color:#fff;font:800 11.5px/1 var(--sans);letter-spacing:.02em}
+.rk3-code,.rk3-mail{margin:0 0 16px;padding:16px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3-code label,.rk3-mail label{display:block;font:700 15px/1.3 var(--sans);margin:0 0 10px}
+.rk3-code-row{display:flex;gap:8px;flex-wrap:wrap}.rk3-code-row input{flex:1 1 200px;min-width:0}
+.rk3-code input,.rk3-mail input{min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg,#fff);color:var(--ink);font:700 16px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;width:100%;box-sizing:border-box}
+.rk3-mail input{font-family:var(--sans);letter-spacing:0;margin-top:8px}.rk3-mail .btn{margin-top:10px}
+.rk3-code input:focus,.rk3-mail input:focus{outline:none;border-color:var(--acc)}
+.rk3-err{margin:8px 0 0;min-height:1em;font:600 14px/1.4 var(--sans);color:var(--red)}
+.rk3-how{margin:0 0 14px;padding:16px;border-radius:22px;background:var(--surf2)}.rk3-how b{font:800 15px/1.3 var(--sans)}
+.rk3-how ol{margin:8px 0 0;padding-left:20px;font:500 14.5px/1.5 var(--sans);color:var(--ink2)}.rk3-how a{color:var(--acc);font-weight:700}
+.rk3-on{margin:0 0 14px;padding:16px;border-radius:22px;background:var(--blue-s);font:600 15.5px/1.45 var(--sans);color:var(--ink)}
+.rk3-mycode{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;padding:16px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3-mycode > div{flex:1 1 100%}.rk3-mycode b{display:block;font:800 15px/1.3 var(--sans)}.rk3-mycode small{font:500 13px/1.4 var(--sans);color:var(--mut)}
+.rk3-mycode code{flex:1 1 200px;font:700 17px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;word-break:break-all}
+
 /* шаг РК3 инжи: материал */
 .rkq-th{display:flex;align-items:center;gap:12px;margin:0 0 12px}
 .rkq-back{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;font:700 24px/1 var(--sans)}

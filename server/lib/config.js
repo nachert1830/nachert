@@ -33,6 +33,8 @@ function fromEnv(env){ env=env||process.env;
     mm:require('./mm').fromEnv(env),
     /* Мармелад Pro: подписка через ЮKassa (docs/PRO.md) */
     pay:require('./pay').fromEnv(env),
+    /* Подготовка к РК3 по начерту — платная: цены, срок доступа, контакт для покупки кода (docs/RK3-PAID.md) */
+    rk3:require('./rk3').fromEnv(env),
     /* официальный вход Telegram работает только на сайте, указанном у @BotFather (/setdomain) */
     tgLogin:{url:'https://oauth.telegram.org/auth',origins:list(env.TG_LOGIN_ORIGINS||'https://nachert1830.ru,http://nachert1830.ru')}
   };
