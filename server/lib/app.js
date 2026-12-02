@@ -635,7 +635,7 @@ function createApp(o){
   /* Мармелад — старшая модель с фильтром честности ядра и самообучение (lib/mm, docs/MARMALADE.md) */
   /* Мармелад Pro (lib/pay, docs/PRO.md): подписка ЮKassa; доступ — только по проверенному платежу */
   /* Подготовка к РК3 — платная (lib/rk3, docs/RK3-PAID.md): задачи считает сервер, доступ — по коду или оплате */
-  rk3=RK3.register(R,A,D,{store,now,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,payOn:()=>!!(cfg.pay&&cfg.pay.on)});
+  rk3=RK3.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,tutor:cfg.rk3tutor||{on:false},payOn:()=>!!(cfg.pay&&cfg.pay.on)});
   payApi=PAY.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.pay,rk3Grant:(u,P,pay)=>rk3.grant(u,P,pay)});
   MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm,A,session,isPro:u=>PAY.isPro(u,now())});
   /* Наставник — ИИ-агент на чертеже (lib/tutor, docs/TUTOR.md): студенту /api/tutor/*, владельцу /api/admin/tutor */

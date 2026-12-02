@@ -29496,6 +29496,7 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
    <div class="rkp-tq"><p>${q.cond}</p></div>
    <div class="sheet rkp-fig rk3-fig">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}</div>
    <div class="rkp-solt" aria-live="polite">${txt}</div>
+   ${window.RK3T?RK3T.rowHTML(tutorCtx()):''}
    <div class="gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${Math.max(0,k+1)}"><i style="width:${k<0?0:Math.round((k+1)/N*100)}%"></i><em>${k<0?'Условие':'Шаг '+(k+1)+' из '+N}</em></div>
    <div class="rk3-sb">${L_}${R_}</div>
    ${last&&rev&&(!tr||CUR.self!=null)?`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`:''}</div>`; }
@@ -29551,6 +29552,9 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   const BND=new WeakSet(), on=(el,f)=>{ if(!el||BND.has(el)) return; BND.add(el); el.addEventListener('click',f); };
   const upd=()=>{ const el=v.querySelector('#rk3Sol'); if(!el||!window.morphOuter||!CUR.sq){ keep(draw,'#rk3Sol'); return; } morphOuter(el,solHTML(id)); bind(); try{ liftQ(el); }catch(_){} };
   const step=d=>{ const k0=CUR.k; CUR.k=clamp(CUR.k+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); };
+  /* репетитор (rk3tutor.js): «Открыть шаг N» — переход к шагу; в «реши сам» открытый так шаг считается сверенным */
+  CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); }
+    const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
   const bind=()=>{
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
     v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; reach(); upd(); }));
@@ -29569,7 +29573,8 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     on(v.querySelector('[data-mnew]'),()=>{ CUR.more={seed:newSeed()}; draw(); });
     if(isFree(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'); if(sl) sl.insertAdjacentHTML('afterend',`<p class="rk3-free">Шаг 1 — бесплатно. Остальные 8 шагов и пробный РК3 — <a href="${HR('ng','rk3','buy')}">по доступу</a>.</p>`); }
     v.querySelectorAll('[data-mans]').forEach(b=>on(b,()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
-      v.querySelector('[data-mfig="'+i+'"]').innerHTML=figHTML(q,on?'sol':'given'); v.querySelector('[data-mtxt="'+i+'"]').hidden=!on; b.setAttribute('aria-pressed',on); b.textContent=on?'Скрыть ответ':'Показать ответ'; })); };
+      v.querySelector('[data-mfig="'+i+'"]').innerHTML=figHTML(q,on?'sol':'given'); v.querySelector('[data-mtxt="'+i+'"]').hidden=!on; b.setAttribute('aria-pressed',on); b.textContent=on?'Скрыть ответ':'Показать ответ'; }));
+    try{ window.RK3T&&RK3T.sync(); }catch(_){} };
   draw(); return T.t+' · РК3 за 9 шагов'; }
 const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 function keep(draw,sel){ const el=document.querySelector(sel), y0=el?el.getBoundingClientRect().top:null; draw(); const e2=document.querySelector(sel); if(e2&&y0!=null) window.scrollBy(0,e2.getBoundingClientRect().top-y0); }
@@ -29602,7 +29607,7 @@ function examView(v){
       return; }
     const open=!!EX.t1, marked=EX.qs.every(q=>q.res&&q.res.self!=null), sc=EX.qs.filter(q=>q.res&&q.res.self).length;
     const card=q=>`<section class="rkp-xq" data-q="${q.L}"><div class="rkp-task${q.res&&q.res.self!=null?(q.res.self?' ok':' no'):''}">
-       <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p></div>
+       <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p>${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}">Спросить репетитора</button>`:''}</div>
        ${q.L==='В'&&!open?'<p class="rkp-fine">Чертёж тот же, что у задачи Б.</p>':`<div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>`}${q.L==='Б'||q.L==='А'?coordsHTML(q):''}
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,true)}
          ${q.res.self==null?`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`:`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}</p>`}</div>`:''}
@@ -29623,9 +29628,17 @@ function examView(v){
       if(EX.qs.every(z=>z.res.self!=null)){ const s=getS(), n=EX.qs.filter(z=>z.res.self).length; s.x.best=Math.max(s.x.best||0,n); s.x.h.push({d:day(),s:n,sec:Math.round((EX.t1-EX.t0)/1000)}); s.x.h=s.x.h.slice(-12); setS(s);
         try{ FX.buzz(n===3?'success':'tick'); if(n===3&&FX.confetti) FX.confetti(); }catch(_){} draw(); window.scrollTo({top:0,behavior:'instant'}); }
       else keep(draw,'[data-q="'+q.L+'"]'); }));
-    const ag=v.querySelector('[data-again]'); if(ag) ag.addEventListener('click',()=>{ EX=null; draw(); window.scrollTo({top:0,behavior:'instant'}); }); };
+    const ag=v.querySelector('[data-again]'); if(ag) ag.addEventListener('click',()=>{ EX=null; draw(); window.scrollTo({top:0,behavior:'instant'}); });
+    try{ window.RK3T&&RK3T.sync(); }catch(_){} };
   draw(); return 'Пробный РК3 · РК3 за 9 шагов'; }
 
+/* контекст для репетитора (rk3tutor.js): какая задача (тип и номер — сервер пересчитает её сам), шаг, режим; в билете — задачи и открыты ли ответы */
+function tutorCtx(){ const h=location.hash||'';
+  if(/^#\/ng\/rk3\/x\/?$/.test(h)) return EX&&EX.qs?{kind:'ticket',seed:EX.seed,open:!!EX.t1,qs:EX.qs.map(q=>({L:q.L,cond:q.cond,th:q.th||null,type:q.type,answer:q.answer}))}:null;
+  if(!CUR||!CUR.sq||h!==HR('ng','rk3','p',CUR.id)) return null;
+  const T=TOP(CUR.id), k=CUR.k==null?-1:CUR.k;
+  return {kind:'topic',id:CUR.id,seed:CUR.seed,hard:!!CUR.hard,k,mode:CUR.mode==='try'?'try':'watch',rev:k>=0&&(CUR.mode!=='try'||!!CUR.rev[k]),N:CUR.sq.steps.length,
+    title:T.t,num:NUM(T),cond:CUR.sq.cond,step:k>=0?CUR.sq.steps[k].t:null,T,Q:CUR.Q||{},free:isFree(CUR.id),go:CUR.go||null}; }
 function view(v,r){ const it=r.item;
   if(it==='p') return topicView(v,r.sub);
   if(it==='x') return examView(v);
@@ -29635,7 +29648,7 @@ function view(v,r){ const it=r.item;
 /* текущий РК: после недели РК2 «РК» в меню ведёт на РК3 */
 function curHref(){ try{ return RKS.current().n===3?HR('ng','rk3'):HR('ng','rk2'); }catch(e){ return HR('ng','rk2'); } }
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':'9 шагов · пробный РК3'; }catch(e){ return ''; } }
-return {TOPICS,MAIN,EXTRA,GR,FREE,progress,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,loadTask,loadTicket,loadSet,link,
+return {TOPICS,MAIN,EXTRA,GR,FREE,progress,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,loadTask,loadTicket,loadSet,link,tutorCtx,
   _:{getS,setS,KEY,tDone,PER,dueDay,addRes,lead,IV}};
 })();
 
@@ -38010,7 +38023,10 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="voice.js?v=6" defer></script>
 <script src="luka.js?v=17" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
-<script src="guide.js?v=11" defer></script>
+<script src="guide.js?v=12" defer></script>
+<!-- 02.12: репетитор РК3 — ИИ-агент на шагах РК3 и в пробном билете (rk3tutor.*, server/lib/rk3/tutor.js, docs/RK3-TUTOR.md) -->
+<link rel="stylesheet" href="rk3tutor.css?v=2">
+<script src="rk3tutor.js?v=1" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=7" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">

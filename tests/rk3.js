@@ -11,6 +11,7 @@
       вне второго тела; у Б и В есть вопрос теории и ответ.
    5. Экраны: путь — 9 шагов и финал, 2 дополнительных; шаг открывается и проходит до конца; пробный билет — 2 листа, теория
       после «Открыть ответы»; без ошибок JS и без прокрутки вбок.
+   7. Репетитор РК3 (02.12, new/rk3tutor.js): строка под шагом, окно с шагом в шапке, ответ из разбора без модели, кнопки у задач билета.
    6. Платный доступ (02.12, docs/RK3-PAID.md): генераторы — на сервере (server/lib/rk3/gen.js), в коде сайта их нет; гость видит
       замки и бесплатный шаг 1, платный шаг без доступа — «Открыть доступ»; код активируется на странице доступа и открывает всё.
       API — настоящий серверный код (server/lib/app.js, база в памяти), запросы страницы к нему перехватывает Playwright.
@@ -220,6 +221,20 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('.rkp-fw[data-go]').click(); setTimeout(()=>{ if(!document.querySelector('[data-open]')) return res('билет не пришёл с сервера'); const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
       document.querySelector('[data-open]').click(); setTimeout(()=>{ const th=document.querySelectorAll('.rk3-th').length, svg=document.querySelectorAll('.rkp-xq svg').length;
         res(n===3&&ls===2&&th===2&&svg===3?null:'задач '+n+', листов '+ls+', теорий '+th+', чертежей '+svg); },300); },900); }),'пробный РК3');
+  /* 02.12: репетитор РК3 (new/rk3tutor.js) — строка под шагом, окно, ответ; сервер этой проверки без модели → ответ из разбора */
+  await chk('#/ng/rk3/p/apex',()=>new Promise(res=>{ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click();
+    if(!document.querySelector('.rk3t-row [data-rk3t="hint"]')!==!document.querySelector('[data-sreveal]')) return res('«Решу сам»: у скрытого шага нет «Подсказки репетитора»');
+    const rv=document.querySelector('[data-sreveal]'); if(rv) rv.click();
+    const ex=document.querySelector('.rk3t-row [data-rk3t="explain"]'); if(!ex) return res('нет строки репетитора под шагом');
+    ex.click(); setTimeout(()=>{ const w=document.querySelector('.rk3t.on'), m=w&&w.querySelector('.rk3t-m.ai'), t=m?m.innerText:'';
+      if(!w) return res('окно репетитора не открылось'); if(!/шаг 1 из/i.test(w.querySelector('[data-where]').textContent)) return res('в шапке не тот шаг: '+w.querySelector('[data-where]').textContent);
+      if(!m||!m.classList.contains('loc')||!/Шаг 1/.test(t)) return res('без модели нет ответа из разбора: '+t.slice(0,120));
+      if(w.querySelectorAll('.rk3t-ch').length<4) return res('мало подсказок-кнопок');
+      if(document.querySelector('.mmg-b:not([hidden])')&&getComputedStyle(document.querySelector('.mmg-b')).display!=='none') return res('рядом второй помощник');
+      RK3T.close(); res(null); },1500); }),'репетитор на шаге');
+  await chk('#/ng/rk3/x',()=>new Promise(res=>{ const g=document.querySelector('.rkp-fw[data-go]'); if(g) g.click(); setTimeout(()=>{ const n=document.querySelectorAll('[data-rk3t="L"]').length;
+      if(n!==3) return res('кнопок «Спросить репетитора» у задач билета: '+n); document.querySelector('[data-rk3t="L"][data-l="В"]').click();
+      const w=document.querySelector('.rk3t.on'); res(w&&/задача В/.test(w.querySelector('[data-where]').textContent)&&w.querySelectorAll('.rk3t-tabs button').length===3?null:'окно билета: '+(w?w.querySelector('[data-where]').textContent:'не открылось')); RK3T.close(); },900); }),'репетитор в билете');
   page.off('pageerror',onErr);
   errs.forEach(e=>add('РК3','ошибка JS',e));
   return bad; }
