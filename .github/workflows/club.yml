@@ -70,6 +70,13 @@ jobs:
           YOOKASSA_SECRET: ${{ secrets.YOOKASSA_SECRET }}
           PRO_MONTH_RUB: ${{ vars.PRO_MONTH_RUB }}
           PRO_SEMESTER_RUB: ${{ vars.PRO_SEMESTER_RUB }}
+          # Подготовка к РК3 (docs/RK3-PAID.md): цены 1 / 5 / 10 мест, до какой даты доступ, контакт для покупки кода
+          RK3_RUB_1: ${{ vars.RK3_RUB_1 }}
+          RK3_RUB_5: ${{ vars.RK3_RUB_5 }}
+          RK3_RUB_10: ${{ vars.RK3_RUB_10 }}
+          RK3_UNTIL: ${{ vars.RK3_UNTIL }}
+          RK3_CONTACT: ${{ vars.RK3_CONTACT }}
+          RK3_RETURN_URL: ${{ vars.RK3_RETURN_URL }}
           PRO_RETURN_URL: ${{ vars.PRO_RETURN_URL }}
           MM_FREE_DAY: ${{ vars.MM_FREE_DAY }}
           MM_PRO_DAY: ${{ vars.MM_PRO_DAY }}

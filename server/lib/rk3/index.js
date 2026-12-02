@@ -1,0 +1,168 @@
+/* ═══ Платная «Подготовка к РК3» по начерту (docs/RK3-PAID.md) ═══
+   Генератор задач (./gen.js) живёт только на сервере: браузер получает готовые задачи, и только при доступе.
+   Бесплатно — шаг 1 (FREE) и список шагов; остальное — по доступу users.rk3 = {until, via, code, at}.
+
+   Доступ даёт:
+   • промокод «RK3-XXXX-XXXX-XXXX» на N мест (1 / 5 / 10): владелец создаёт его командой бота /rk3 или в /api/admin/rk3/codes,
+     либо он появляется сам после оплаты группового тарифа в ЮKassa (lib/pay.js → grant). Один аккаунт — одно место;
+     мест не больше N (атомарно, ifEq); код ищется по SHA-256, 55 случайных бит + контрольный знак, попыток — 8 в час на аккаунт
+     и 30 в час на сеть: подобрать нельзя;
+   • оплата тарифа rk3_1 / rk3_5 / rk3_10 (lib/pay.js).
+
+   Против «один аккаунт на всю группу»: у аккаунта с доступом не больше MAX_DEV сессий — вход с нового устройства закрывает самое
+   старое; сети, с которых берут задачи, считаются по дням (rk3seen) — владелец видит аккаунты с 4+ сетями за день.
+   Против выкачивания: лимиты на задачи (в час и в сутки), номер задачи — только 1…99999.
+   Маршруты:
+     GET  /api/rk3/info                         — цены, бесплатные шаги, включена ли оплата (всем)
+     GET  /api/rk3/task?id&seed&hard            — задача шага: {T, Q, q} (шаг 1 — всем, остальное — с доступом)
+     GET  /api/rk3/set?kind=topic|group|all&arg&seed — задачи для печати (с доступом)
+     GET  /api/rk3/ticket?seed                  — пробный билет: три задачи (с доступом)
+     GET  /api/rk3/topics                       — методика шагов для помощника (с доступом)
+     GET  /api/rk3/status   (вошедший)          — доступ, свои коды для группы
+     POST /api/rk3/redeem   (вошедший) {code}   — активировать код
+     GET  /api/admin/rk3, POST /api/admin/rk3/codes {seats,n,note,rub}, POST /api/admin/rk3/revoke {code|userId} — владельцу. */
+'use strict';
+const crypto=require('crypto');
+const C=require('../crypto');
+const GEN=require('./gen');
+
+const DAY=864e5, MAX_DEV=2, FREE=['perp'];
+const ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   /* без 0/O и 1/I — не перепутать при наборе */
+const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499,10:+env.RK3_RUB_10||899});
+function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');
+  return {prices:PRICES(env),until:isFinite(u)?u:0,days:+env.RK3_DAYS||120,contact:String(env.RK3_CONTACT||'').slice(0,200)}; }
+
+/* ── коды ── */
+const chk=s=>{ let h=7; for(const c of s) h=(h*31+ALPHA.indexOf(c))%ALPHA.length; return ALPHA[h]; };
+function newCode(){ let s=''; for(let i=0;i<11;i++) s+=ALPHA[crypto.randomInt(ALPHA.length)]; s+=chk(s); return 'RK3-'+s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8); }
+/* ввод студента: регистр, пробелы, тире, «РК3» по-русски, О→0 и I→1 не бывает — их нет в алфавите */
+function norm(raw){ let s=String(raw||'').toUpperCase().replace(/[РК]/g,c=>({Р:'R',К:'K'})[c]).replace(/[^A-Z0-9]/g,'');
+  if(s.startsWith('RK3')) s=s.slice(3); if(s.length!==12||[...s].some(c=>ALPHA.indexOf(c)<0)||chk(s.slice(0,11))!==s[11]) return null; return s; }
+const codeId=s=>C.sha256('rk3:'+s);
+
+/* ── задачи для браузера: без функций, без служебных полей генератора, числа — до сотых ── */
+const DROP=new Set(['T','tr','surfs','surf','Q','pair','u']);
+const r2=v=>Math.round(v*100)/100;
+function clean(v,depth){ if(depth>40) return null;
+  if(typeof v==='number') return isFinite(v)?r2(v):null;
+  if(typeof v==='function'||v===undefined) return undefined;
+  if(Array.isArray(v)) return v.map(x=>{ const y=clean(x,depth+1); return y===undefined?null:y; });
+  if(v&&typeof v==='object'){ const o={}; for(const k of Object.keys(v)){ if(DROP.has(k)) continue; const y=clean(v[k],depth+1); if(y!==undefined) o[k]=y; } return o; }
+  return v; }
+function ser(q){ const o=clean(q,0); if(q.pair&&q.pair.L) o.pairL=q.pair.L; return o; }
+function topicFull(T){ return clean(Object.assign({},T,{x:!!T.x}),0); }
+/* вопросы шага: значения, зависящие от задачи (варианты, номер шага «почему?»), считаются здесь */
+function qsFor(id,q){ const Q=GEN.QS[id]||{}, out={};
+  for(const key of Object.keys(Q)){ const x=Q[key], o={}; for(const f of Object.keys(x)) o[f]=typeof x[f]==='function'?x[f](q):x[f]; out[key]=clean(o,0); }
+  return out; }
+const topicsPublic=()=>GEN.TOPICS.map(T=>({id:T.id,g:T.g,t:T.t,sub:T.sub,x:!!T.x}));
+
+function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=deps, cfg=()=>deps.cfg||fromEnv({});
+  const has=(u,t)=>!!(u&&(u.role==='admin'||(u.rk3&&u.rk3.until>(t||now()))));
+  const untilFrom=t=>{ const c=cfg(); return c.until>t+7*DAY?c.until:t+c.days*DAY; };
+
+  /* у аккаунта с доступом — не больше MAX_DEV сессий: остаются самые свежие (и текущая) */
+  async function trim(userId,keepHash){ const L=(await store.scan('sessions',x=>x.userId===userId)).sort((a,b)=>(b.id===keepHash)-(a.id===keepHash)||(b.lastSeen||0)-(a.lastSeen||0));
+    for(const s of L.slice(MAX_DEV)) await store.del('sessions',s.id); return Math.max(0,L.length-MAX_DEV); }
+
+  async function makeCode(o){ const t=now();
+    for(let i=0;i<5;i++){ const show=newCode(), id=codeId(norm(show));
+      const rec={id,show,seats:o.seats,n:0,users:[],by:o.by||'owner',buyer:o.buyer||null,note:String(o.note||'').slice(0,120),rub:o.rub||0,createdAt:t,exp:o.exp||t+180*DAY,revokedAt:null};
+      if(await store.put('rk3codes',rec,{ifNotExists:true})) return rec; }
+    throw new Error('не удалось создать код'); }
+
+  async function grantUser(u,via,code,t){ const until=Math.max(untilFrom(t),u.rk3&&u.rk3.until||0);
+    await store.update('users',u.id,{rk3:{until,via,code:code||'',at:t}}); return until; }
+
+  /* оплата в ЮKassa (lib/pay.js): покупателю — доступ; за групповой тариф — код на остальные места */
+  async function grant(u,P){ const t=now(); await grantUser(u,'pay','',t); let rec=null;
+    if(P.seats>1) rec=await makeCode({seats:P.seats-1,by:'pay',buyer:u.id,rub:P.rub,note:P.title});
+    await trim(u.id,null); return rec; }
+
+  /* ── что видит студент ── */
+  async function who(req){ let S=null; try{ S=await session(req); }catch(e){} return S; }
+  async function seen(u,req){ const t=now(), d=Math.floor(t/DAY), ip=maskIp(req.ip)||'?', id=u.id+':'+d;
+    try{ const r=await store.get('rk3seen',id); if(!r) await store.put('rk3seen',{id,userId:u.id,d,ips:[ip],exp:t+14*DAY});
+      else if(!r.ips.includes(ip)&&r.ips.length<12) await store.update('rk3seen',id,{ips:r.ips.concat([ip])}); }catch(e){} }
+  /* доступ к платной части: вошёл, есть доступ, не превышены лимиты */
+  async function gate(req,free){ const S=await who(req), ip=maskIp(req.ip)||'?';
+    if(free&&!(S&&has(S.user))){ await limit('rk3free',ip,240,3600); return S; }
+    if(!S) fail(401,'Войди, чтобы открыть подготовку к РК3.',{login:true});
+    if(!has(S.user)) fail(402,'Этот шаг — в платной подготовке к РК3.',{pay:true});
+    if(S.user.role!=='admin'){ await limit('rk3h',S.user.id,150,3600); await limit('rk3d',S.user.id,700,86400); }
+    await seen(S.user,req); return S; }
+  const seedOf=v=>{ const n=parseInt(v,10); return n>=1&&n<=99999?n:1+crypto.randomInt(99998); };
+  const reply=o=>json(200,o,{'Cache-Control':'private, no-store'});
+
+  R['GET /api/rk3/info']=async()=>{ const c=cfg(), p=deps.payOn&&deps.payOn(); return json(200,{free:FREE,prices:c.prices,pay:!!p,contact:c.contact,topics:topicsPublic(),maxDev:MAX_DEV}); };
+
+  R['GET /api/rk3/task']=async req=>{ const q0=req.query||{}, id=String(q0.id||''), T=GEN.TOP(id); if(!T) fail(404,'Нет такого шага.');
+    await gate(req,FREE.includes(id));
+    const seed=seedOf(q0.seed), q=GEN.make(id,seed,q0.hard==='1'); if(!q) fail(500,'Не удалось составить задачу — попробуй ещё раз.');
+    return reply({T:topicFull(T),Q:qsFor(id,q),q:ser(q)}); };
+
+  R['GET /api/rk3/set']=async req=>{ const q0=req.query||{}, kind=String(q0.kind||''), arg=String(q0.arg||'');
+    if(!['topic','group','all'].includes(kind)||(kind==='topic'&&!GEN.TOP(arg))||(kind==='group'&&!['A','B','V'].includes(arg))) fail(400,'Неверный запрос.');
+    await gate(req,false); return reply({qs:GEN.setFor(kind,arg,seedOf(q0.seed)).map(ser)}); };
+
+  R['GET /api/rk3/ticket']=async req=>{ await gate(req,false); const seed=seedOf((req.query||{}).seed), qs=GEN.ticket(seed);
+    if(qs.length!==3) fail(500,'Не удалось составить билет — попробуй ещё раз.'); return reply({seed,qs:qs.map(ser)}); };
+
+  R['GET /api/rk3/topics']=async req=>{ await gate(req,false); return reply({topics:GEN.TOPICS.map(topicFull)}); };
+
+  A['GET /api/rk3/status']=async(req,S)=>{ const u=S.user, t=now();
+    const mine=u.role==='admin'?[]:(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
+    const own=!!(u.rk3&&u.rk3.until>t);
+    return json(200,{access:has(u,t)?{until:own?u.rk3.until:null,via:own?u.rk3.via:'admin'}:null,codes:mine,maxDev:MAX_DEV}); };
+
+  A['POST /api/rk3/redeem']=async(req,S)=>{ const u=S.user, t=now(), b=deps.body(req)||{};
+    await limit('rk3code',u.id,8,3600); await limit('rk3codeip',maskIp(req.ip)||'?',30,3600);
+    if(has(u,t)&&u.role!=='admin') fail(409,'У тебя уже есть доступ к РК3 — код сохрани для одногруппника.');
+    const s=norm(b.code); if(!s) fail(400,'Код не похож на настоящий. Он выглядит так: RK3-XXXX-XXXX-XXXX.');
+    const id=codeId(s);
+    for(let i=0;i<6;i++){ const c=await store.get('rk3codes',id);
+      if(!c) fail(404,'Такого кода нет. Проверь, нет ли опечатки.');
+      if(c.revokedAt) fail(410,'Этот код отозван.');
+      if(c.exp<t) fail(410,'Срок активации этого кода истёк.');
+      if(c.users.some(z=>z.id===u.id)) fail(409,'Ты уже активировал этот код.');
+      if(c.n>=c.seats) fail(410,'Все места по этому коду уже заняты.');
+      const ok=await store.update('rk3codes',id,{n:c.n+1,users:c.users.concat([{id:u.id,name:u.name||'Участник',at:t}])},{ifEq:{n:c.n}});
+      if(!ok) continue;
+      const until=await grantUser(u,'code',id.slice(0,12),t); await trim(u.id,S.h);
+      try{ await deps.logAct(u.id,'rk3code',{seats:c.seats}); }catch(e){}
+      return json(200,{ok:true,until,left:c.seats-c.n-1}); }
+    fail(409,'Код сейчас активирует кто-то ещё — попробуй через секунду.'); };
+
+  /* ── владельцу ── */
+  async function ownerCodes(o){ const seats=[1,5,10].includes(+o.seats)?+o.seats:Math.max(1,Math.min(50,parseInt(o.seats,10)||1)), n=Math.max(1,Math.min(20,parseInt(o.n,10)||1));
+    const rub=o.rub!=null&&o.rub!==''?Math.max(0,parseInt(o.rub,10)||0):(cfg().prices[seats]||0), out=[];
+    for(let i=0;i<n;i++) out.push(await makeCode({seats,note:o.note,rub,by:'owner'})); return out; }
+  D['POST /api/admin/rk3/codes']=async req=>{ const b=deps.body(req)||{}; const L=await ownerCodes(b); return json(200,{codes:L.map(x=>({code:x.show,seats:x.seats,rub:x.rub}))}); };
+  D['GET /api/admin/rk3']=async()=>{ const t=now(), codes=await store.scan('rk3codes'), users=await store.scan('users',u=>u.rk3&&u.rk3.until>t);
+    const sus=(await store.scan('rk3seen',x=>x.ips.length>=4)).sort((a,b)=>b.ips.length-a.ips.length).slice(0,30);
+    return json(200,{active:users.length,seatsSold:codes.reduce((s,c)=>s+c.seats+(c.by==='pay'?1:0),0),seatsUsed:codes.reduce((s,c)=>s+c.n,0),
+      rub:codes.reduce((s,c)=>s+(c.rub||0),0),
+      codes:codes.sort((a,b)=>b.createdAt-a.createdAt).slice(0,200).map(c=>({code:c.show,seats:c.seats,used:c.n,by:c.by,note:c.note,rub:c.rub,createdAt:c.createdAt,revoked:!!c.revokedAt,names:c.users.map(z=>z.name)})),
+      suspicious:sus.map(x=>({userId:x.userId,day:new Date(x.d*DAY).toISOString().slice(0,10),nets:x.ips.length}))}); };
+  async function revoke(b){ const t=now();
+    if(b.code){ const s=norm(b.code); const c=s&&await store.get('rk3codes',codeId(s)); if(!c) fail(404,'Нет такого кода.');
+      await store.update('rk3codes',c.id,{revokedAt:t});
+      for(const z of c.users){ const u=await store.get('users',z.id); if(u&&u.rk3&&u.rk3.code===c.id.slice(0,12)) await store.update('users',u.id,{rk3:null}); }
+      return {code:c.show,users:c.users.length}; }
+    if(b.userId){ const u=await store.get('users',String(b.userId)); if(!u) fail(404,'Нет такого участника.'); await store.update('users',u.id,{rk3:null}); return {userId:u.id}; }
+    fail(400,'Укажите code или userId.'); }
+  D['POST /api/admin/rk3/revoke']=async req=>json(200,Object.assign({ok:true},await revoke(deps.body(req)||{})));
+
+  /* команда бота владельцу: «/rk3 5 Иванов ИУ5-11Б» — код на 5 мест; «/rk3» — сводка; «/rk3 off RK3-…» — отозвать */
+  async function bot(parts){ const a=parts.slice(1);
+    if(!a.length){ const t=now(), codes=await store.scan('rk3codes'), act=(await store.scan('users',u=>u.rk3&&u.rk3.until>t)).length;
+      return 'РК3: активных доступов — '+act+', кодов — '+codes.length+', мест занято — '+codes.reduce((s,c)=>s+c.n,0)+' из '+codes.reduce((s,c)=>s+c.seats,0)+
+        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nОтозвать: /rk3 off <код>'; }
+    if(a[0]==='off'){ try{ const r=await revoke({code:a[1]}); return 'Код '+r.code+' отозван, доступ снят у '+r.users+' чел.'; }catch(e){ return 'Не вышло: '+e.message; } }
+    const seats=parseInt(a[0],10); if(!(seats>=1&&seats<=50)) return 'Число мест — 1, 5 или 10. Пример: /rk3 5 Иванов';
+    const [c]=await ownerCodes({seats,note:a.slice(1).join(' ')});
+    return 'Код на '+seats+' '+(seats===1?'место':seats<5?'места':'мест')+' ('+c.rub+' ₽):\n\n'+c.show+'\n\nАктивировать: nachert1830.ru/new/#/ng/rk3 → «Ввести код». Действует до '+new Date(untilFrom(now())).toLocaleDateString('ru-RU')+'.'; }
+
+  return {has,trim,grant,bot,ownerCodes,MAX_DEV}; }
+
+module.exports={register,fromEnv,norm,newCode,codeId,ser,qsFor,FREE,MAX_DEV,PRICES};

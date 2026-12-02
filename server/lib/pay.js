@@ -13,10 +13,14 @@ const crypto=require('crypto');
 const API='https://api.yookassa.ru/v3', DAY=864e5;
 const PLANS=env=>({
   month:{id:'month',title:'Мармелад Pro · месяц',rub:+env.PRO_MONTH_RUB||299,days:31},
-  semester:{id:'semester',title:'Мармелад Pro · семестр',rub:+env.PRO_SEMESTER_RUB||990,days:150}});
+  semester:{id:'semester',title:'Мармелад Pro · семестр',rub:+env.PRO_SEMESTER_RUB||990,days:150},
+  /* подготовка к РК3 (lib/rk3): покупателю — доступ, за 5 и 10 мест — ещё код на остальных одногруппников */
+  rk3_1:{id:'rk3_1',kind:'rk3',title:'Подготовка к РК3 · 1 человек',rub:+env.RK3_RUB_1||199,seats:1},
+  rk3_5:{id:'rk3_5',kind:'rk3',title:'Подготовка к РК3 · группа 5 человек',rub:+env.RK3_RUB_5||499,seats:5},
+  rk3_10:{id:'rk3_10',kind:'rk3',title:'Подготовка к РК3 · группа 10 человек',rub:+env.RK3_RUB_10||899,seats:10}});
 function fromEnv(env){ env=env||process.env;
   return {on:!!(env.YOOKASSA_SHOP_ID&&env.YOOKASSA_SECRET),shopId:env.YOOKASSA_SHOP_ID||'',secret:env.YOOKASSA_SECRET||'',plans:PLANS(env),
-    returnUrl:env.PRO_RETURN_URL||'https://nachert1830.ru/new/#/pro/paid',vat:+env.PRO_VAT_CODE||1}; }
+    returnUrl:env.PRO_RETURN_URL||'https://nachert1830.ru/new/#/pro/paid',rk3ReturnUrl:env.RK3_RETURN_URL||'https://nachert1830.ru/new/#/ng/rk3/paid',vat:+env.PRO_VAT_CODE||1}; }
 const isPro=(u,t)=>!!(u&&u.pro&&u.pro.until>t);
 const okEmail=e=>/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-zа-я]{2,}$/i.test(e);
 
@@ -28,17 +32,21 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     if(!yk||yk.status!=='succeeded'||!yk.paid||!P) { if(yk&&yk.status==='canceled') await store.update('payments',pay.id,{status:'canceled'}); return false; }
     if(String(yk.amount&&yk.amount.value)!==pay.rub.toFixed(2)||(yk.metadata||{}).userId!==pay.userId||(yk.metadata||{}).plan!==pay.plan) return false;
     const t=now(), u=await store.get('users',pay.userId); if(!u) return false;
+    if(P.kind==='rk3'){ /* сначала занять платёж (ifEq), потом выдать доступ — двойное уведомление не создаст второй код */
+      if(!(await store.update('payments',pay.id,{status:'succeeded',paidAt:t},{ifEq:{status:'pending'}}))) return false;
+      const rec=deps.rk3Grant?await deps.rk3Grant(u,P):null; if(rec) await store.update('payments',pay.id,{code:rec.id}); return true; }
     const from=Math.max(t,u.pro&&u.pro.until||0), pro={plan:pay.plan,until:from+P.days*DAY,since:(u.pro&&u.pro.since)||t};
     await store.update('payments',pay.id,{status:'succeeded',paidAt:t}); await store.update('users',u.id,{pro}); return true; }
 
-  R['GET /api/pay/plans']=async()=>json(200,{on:!!cfg().on,plans:Object.values(cfg().plans).map(p=>({id:p.id,title:p.title,rub:p.rub,days:p.days}))});
+  R['GET /api/pay/plans']=async req=>{ const kind=(req&&req.query&&req.query.kind)==='rk3'?'rk3':'pro';
+    return json(200,{on:!!cfg().on,plans:Object.values(cfg().plans).filter(p=>(p.kind||'pro')===kind).map(p=>({id:p.id,title:p.title,rub:p.rub,days:p.days,seats:p.seats}))}); };
 
   A['POST /api/pay/create']=async(req,S)=>{ const c=cfg(); if(!c.on) fail(503,'Оплата пока не подключена.');
     const b=body(req)||{}, P=c.plans[b.plan], email=String(b.email||'').trim().toLowerCase().slice(0,254);
     if(!P) fail(400,'Нет такого тарифа.'); if(!okEmail(email)) fail(400,'Укажите почту — на неё придёт чек.',{needEmail:true});
     await limit('paycreate',S.user.id,10,3600);
     const value=P.rub.toFixed(2), r=await http(API+'/payments',{method:'POST',headers:{authorization:auth(),'content-type':'application/json','idempotence-key':crypto.randomUUID()},
-      body:JSON.stringify({amount:{value,currency:'RUB'},capture:true,confirmation:{type:'redirect',return_url:c.returnUrl},description:P.title,metadata:{userId:S.user.id,plan:P.id},
+      body:JSON.stringify({amount:{value,currency:'RUB'},capture:true,confirmation:{type:'redirect',return_url:P.kind==='rk3'?c.rk3ReturnUrl:c.returnUrl},description:P.title,metadata:{userId:S.user.id,plan:P.id},
         receipt:{customer:{email},items:[{description:P.title,quantity:'1.00',amount:{value,currency:'RUB'},vat_code:c.vat,payment_mode:'full_payment',payment_subject:'service'}]}})});
     const j=await r.json().catch(()=>null);
     if(!r.ok||!j||!j.id||!j.confirmation) fail(502,'Платёжный сервис не ответил. Попробуйте через минуту.');

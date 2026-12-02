@@ -1,0 +1,41 @@
+name: Сайт — публикация на GitHub Pages
+# Сайт публикуется из этого процесса, а не «из ветки»: в Pages попадает всё, КРОМЕ server/ (код кабинета и платный генератор
+# задач РК3 — server/lib/rk3/gen.js, docs/RK3-PAID.md), .github/ и node_modules/.
+# Включить один раз: GitHub → Settings → Pages → Build and deployment → Source: «GitHub Actions».
+# Пока там стоит «Deploy from a branch», Pages раздаёт весь репозиторий вместе с server/.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Собрать сайт без серверного кода
+        run: |
+          mkdir -p _site
+          tar --exclude=./server --exclude=./.github --exclude=./node_modules --exclude=./.git --exclude=./_site -cf - . | tar -xf - -C _site
+          test -f _site/CNAME && test -f _site/.nojekyll && test -f _site/new/index.html
+      - name: Платного генератора РК3 в сайте нет
+        run: |
+          if [ -e _site/server ]; then echo "::error::server/ попал в сайт"; exit 1; fi
+          if grep -rlE "function tanSolve\(|function figPar\(|const POOL2=|function sheet2\(" _site --include=*.js --include=*.html; then
+            echo "::error::Генератор задач РК3 попал в файлы сайта — он должен жить только в server/lib/rk3/gen.js"; exit 1; fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -23,6 +23,7 @@ const TUTOR=require('./tutor');
 const LUKA=require('./luka');
 const MM=require('./mm');
 const PAY=require('./pay');
+const RK3=require('./rk3');
 
 const DOCS_VERSION='2026-10-25';
 const SESSION_DAYS=30, IDLE_DAYS=14, LOGIN_MIN=10, LOG_DAYS=90, ACT_DAYS=30, MAX_BODY=300*1024, EYES_BODY=3*1024*1024;
@@ -44,6 +45,7 @@ const cleanName=s=>String(s||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(
 
 function createApp(o){
   const {cfg,store}=o, now=()=>(o.clock?o.clock():Date.now()), log=o.log||console, http=o.fetch||((...a)=>fetch(...a));
+  let rk3=null;   /* платная подготовка к РК3 — lib/rk3, подключается ниже */
   cfg.fronts=cfg.fronts||[cfg.origin]; cfg.frontUrl=cfg.frontUrl||cfg.origin+'/'; cfg.yandex=Object.assign({authUrl:'https://oauth.yandex.ru/authorize',tokenUrl:'https://oauth.yandex.ru/token',
     infoUrl:'https://login.yandex.ru/info?format=json',revokeUrl:'https://oauth.yandex.ru/revoke_token'},cfg.yandex||{}); cfg.adminYa=cfg.adminYa||[];
   const cookieName=cfg.secure?'__Host-club_sid':'club_sid';
@@ -64,6 +66,8 @@ function createApp(o){
   /* ── сессии ── */
   async function newSession(req,user){ const tok=C.token(32), csrf=C.token(24), t=now();
     await store.put('sessions',{id:C.sha256(tok),userId:user.id,csrf,createdAt:t,lastSeen:t,expiresAt:t+SESSION_DAYS*DAY});
+    /* платная подготовка к РК3: у аккаунта с доступом не больше двух устройств — новый вход закрывает самое старое (lib/rk3) */
+    if(rk3&&rk3.has(user,t)&&user.role!=='admin'){ try{ await rk3.trim(user.id,C.sha256(tok)); }catch(e){ log.error('rk3 trim',e&&e.message); } }
     return {tok,cookie:H.cookie(cookieName,tok,{secure:cfg.secure,maxAge:SESSION_DAYS*86400}),csrf}; }
   /* токен — из заголовка Authorization: Bearer (страница на другом сайте) или из cookie */
   async function session(req){ const m=/^Bearer ([A-Za-z0-9_-]{20,64})$/.exec(req.headers.authorization||''), bearer=!!m, tok=m?m[1]:req.cookies[cookieName];
@@ -563,6 +567,7 @@ function createApp(o){
     const ac=await store.scan('activity',x=>x.userId===id); for(const x of ac) await store.del('activity',x.id);
     const qs=await store.scan('ask',x=>x.userId===id); for(const q of qs){ for(const m of q.msgs||[]) if(m.img) await store.del('askimg',m.img); await store.del('ask',q.id); }
     await TUTOR.removeOf(store,id);
+    const seen=await store.scan('rk3seen',x=>x.userId===id); for(const x of seen) await store.del('rk3seen',x.id);
     await store.del('progress',id); await store.del('users',id); }
 
   /* ── бот: /start, /pause, /resume, /stop и кнопка «Пауза» ── */
@@ -581,6 +586,7 @@ function createApp(o){
     if(text==='/start'){ await setR({canWrite:true}); return botLoginLink(from,null); }
     if(text==='/pause'){ await setR({paused:true}); return say(from.id,'Напоминания на паузе. Вернуть — /resume.'); }
     if(text==='/resume'){ await setR({paused:false,canWrite:true}); return say(from.id,'Напоминания снова включены.'); }
+    if(text==='/rk3'&&user.role==='admin'&&rk3) return say(from.id,await rk3.bot(parts));
     if(text==='/stop'){ await setR({enabled:false}); return say(from.id,'Напоминания выключены. Включить снова — в личном кабинете, раздел «Профиль».'); }
     return null; }
 
@@ -615,7 +621,7 @@ function createApp(o){
 
   /* уборка: просроченные сессии, ссылки, лимиты, старый журнал входов */
   async function maintain(at){ const t=at||now();
-    for(const [tb,f] of [['sessions',x=>x.expiresAt<t||x.lastSeen+IDLE_DAYS*DAY<t],['botlogin',x=>x.exp<t-DAY],['ratelimit',x=>x.exp<t],['remsent',x=>x.exp<t],['activity',x=>x.ts<t-ACT_DAYS*DAY],['tutorlog',x=>x.ts<t-180*DAY],['lukamiss',x=>x.ts<t-LUKA.DAYS*DAY],['mmlog',x=>x.ts<t-MM.LOG_DAYS*DAY]]){
+    for(const [tb,f] of [['sessions',x=>x.expiresAt<t||x.lastSeen+IDLE_DAYS*DAY<t],['botlogin',x=>x.exp<t-DAY],['ratelimit',x=>x.exp<t],['remsent',x=>x.exp<t],['rk3seen',x=>x.exp<t],['activity',x=>x.ts<t-ACT_DAYS*DAY],['tutorlog',x=>x.ts<t-180*DAY],['lukamiss',x=>x.ts<t-LUKA.DAYS*DAY],['mmlog',x=>x.ts<t-MM.LOG_DAYS*DAY]]){
       const old=await store.scan(tb,f); for(const x of old) await store.del(tb,x.id); }
     const logs=await store.scan('loginlog',x=>x.ts<t-LOG_DAYS*DAY); for(const x of logs) await store.del('loginlog',{h:x.h,r:x.r}); }
 
@@ -625,7 +631,9 @@ function createApp(o){
   LUKA.register(R,{store,now,fail,body,json:H.json,limit,cfg:cfg.luka});
   /* Мармелад — старшая модель с фильтром честности ядра и самообучение (lib/mm, docs/MARMALADE.md) */
   /* Мармелад Pro (lib/pay, docs/PRO.md): подписка ЮKassa; доступ — только по проверенному платежу */
-  PAY.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.pay});
+  /* Подготовка к РК3 — платная (lib/rk3, docs/RK3-PAID.md): задачи считает сервер, доступ — по коду или оплате */
+  rk3=RK3.register(R,A,D,{store,now,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,payOn:()=>!!(cfg.pay&&cfg.pay.on)});
+  PAY.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.pay,rk3Grant:(u,P)=>rk3.grant(u,P)});
   MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm,A,session,isPro:u=>PAY.isPro(u,now())});
   /* Наставник — ИИ-агент на чертеже (lib/tutor, docs/TUTOR.md): студенту /api/tutor/*, владельцу /api/admin/tutor */
   TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,iamToken:o.iamToken,log,
