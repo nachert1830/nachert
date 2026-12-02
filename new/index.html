@@ -5653,7 +5653,11 @@ function attrs(a,b){ for(var i=a.attributes.length-1;i>=0;i--){ var n=a.attribut
     if(x.name==='class'){ var keep=String(a.getAttribute('class')||'').split(/\s+/).filter(function(c){ return KEEPC.test(c); }); if(keep.length) v=(v+' '+keep.join(' ')).trim(); }
     if(a.getAttribute(x.name)!==v) a.setAttribute(x.name,v); } }
 /* morphInner(el, html) — содержимое el по разметке html; morphOuter(el, html) — html описывает сам el (тот же тег) */
-window.morphInner=function(el,html){ var t=document.createElement('div'); t.innerHTML=html; kids(el,t); };
+/* после обновления — сразу, до кадра, развести подписи (DECLUTTER) и выставить размер точек (DOTPX). Раньше это делалось
+   в следующем кадре (наблюдатели в requestAnimationFrame): подписи и точки на один кадр стояли «как попало» и прыгали — мигание */
+function settle(el){ try{ el.querySelectorAll('svg.dwg').forEach(function(s){ if(!s.hasAttribute('data-dc')&&window.DECLUTTER) window.DECLUTTER(s); if(window.DOTPX) window.DOTPX(s,1); }); }catch(e){} }
+window.settleDwg=settle;
+window.morphInner=function(el,html){ var t=document.createElement('div'); t.innerHTML=html; kids(el,t); settle(el); };
 /* листание шагов пальцем: свайп влево — дальше, вправо — назад (клик после свайпа гасится через data-swiped) */
 window.swipeNav=function(el,cb){ var x0=null,y0=0,t0=0;
   el.addEventListener('touchstart',function(e){ if(e.touches.length!==1){ x0=null; return; } x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); },{passive:true});
@@ -5674,7 +5678,7 @@ window.liftQ=function(box){ if(!box) return; var t=box.querySelector(':scope>.rk
 var lqT=0; function liftAll(){ clearTimeout(lqT); lqT=setTimeout(function(){ document.querySelectorAll('#rk3Sol,.epx-g').forEach(function(b){ try{ window.liftQ(b); }catch(e){} }); },60); }
 addEventListener('resize',liftAll); window.liftAll=liftAll;
 window.morphOuter=function(el,html){ var t=document.createElement('div'); t.innerHTML=html; var n=t.firstElementChild;
-  if(!n||n.nodeName!==el.nodeName){ el.outerHTML=html; return; } attrs(el,n); kids(el,n); };
+  if(!n||n.nodeName!==el.nodeName){ el.outerHTML=html; return; } attrs(el,n); kids(el,n); settle(el); };
 })();</script>
 </head>
 <body>
@@ -6646,6 +6650,8 @@ function mount(root,t,opt){
     if(opt.luka){ const pp=root.querySelector('.pl-paper'); if(pp){ pp.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pp,lukaApi); }catch(e){ console.error(e); } } }
     if(opt.onPart&&S.pi!==S.lastPi){ S.lastPi=S.pi; try{ opt.onPart(S.pi); }catch(e){ console.error(e); } }
     if(S.h) applyH(); else measure();
+    /* 02.12 (вечер): подписи развести и точки выставить сразу, до кадра — иначе наблюдатель делал это кадром позже и подписи/точки «прыгали» */
+    try{ const sv=root.querySelector('.pl-paper svg.dwg'); if(sv){ if(window.DECLUTTER&&!sv.dataset.dc) DECLUTTER(sv); DOTPX(sv,(S.z&&S.z.s)||1); } }catch(e){}
     if(fk){ const el=root.querySelector(fk)||root.querySelector('.pl-main'); if(el&&!el.disabled) try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } }
     if(window.scrollY!==y) window.scrollTo(0,y);
     if(last && opt.onLast && S.pi===parts.length-1) opt.onLast(S.mode);
@@ -28782,7 +28788,9 @@ const STARS=k=>k>=3?'<span class="rkp-ok">✓ пройдена</span>':'';
 /* ── экран «путь» ── */
 /* копия (01.12, вечер): как РК3 — большая плашка с общей информацией и прогрессом → ровно N шагов (9 тем + пробный РК2) */
 function hubView(v){ const P=progress(), s=getS();
-  const L=P.per.map(x=>({t:x.T.t,h:HR('ng','rk2','p',x.T.id),ok:x.k>=3})).concat([{t:'Пробный РК2',h:HR('ng','rk2','x'),ok:s.x.best>=3}]);
+  /* 02.12 (вечер): шаги группами с подзаголовком (data-gh) — не сплошным списком */
+  const G2={ang:'Углы и натуральная величина',incl:'Углы и натуральная величина',nv:'Углы и натуральная величина',bis:'Углы и натуральная величина',dll:'Расстояния и угол между плоскостями',dpp:'Расстояния и угол между плоскостями',dih:'Расстояния и угол между плоскостями',tri:'Фигуры на прямой',sq:'Фигуры на прямой'};
+  const L=P.per.map(x=>({t:x.T.t,h:HR('ng','rk2','p',x.T.id),ok:x.k>=3,gh:G2[x.T.id]||'Типы задач'})).concat([{t:'Пробный РК2',h:HR('ng','rk2','x'),ok:s.x.best>=3,gh:'Билет целиком'}]);
   const N=L.length, done=L.filter(x=>x.ok).length, cur=L.findIndex(x=>!x.ok), pc=Math.round(done/N*100);
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rkq',body:`
    ${RK2.tabsHTML(2)}
@@ -28794,7 +28802,7 @@ function hubView(v){ const P=progress(), s=getS();
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
     <a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}">${cur<0?'Повторить: пробный РК2':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>
    </section>
-   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b></a></li>`).join('')}</ol>`});
+   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"${x.gh&&(i===0||L[i-1].gh!==x.gh)?` data-gh="${x.gh}"`:''}><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b></a></li>`).join('')}</ol>`});
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk2\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК2 · Подготовка к РК'; }
 
@@ -29946,7 +29954,10 @@ const OK='<span class="rkp-ok">✓ пройдена</span>';
 /* копия (01.12, вечер): большая плашка с общей информацией и прогрессом → ровно N шагов (9 типов задач + пробный РК3). Ничего больше:
    дополнительные способы, печать и ссылки — у Мармелада и в тетради */
 function hubView(v){ const P=progress(), s=getS();
-  const L=P.per.map(x=>({t:x.T.t,h:HR('ng','rk3','p',x.T.id),ok:x.ok})).concat([{t:'Пробный РК3',h:HR('ng','rk3','x'),ok:s.x.best>=3}]);
+  /* 02.12 (вечер): шаги группами по задачам билета (data-gh) — не сплошным списком */
+  const G3={A:'Задача А · лист 1 — фигура на прямой',B:'Задача Б · лист 2 — касательная плоскость',V:'Задача В · лист 2 — пересечение с поверхностью'};
+  const kv=x=>{ const ks=KINDS[x.T.id]; if(!ks) return ''; const n=((x.st.ks)||[]).filter(k=>ks.includes(k)).length; return ` <small class="rkq-kv">видов разобрано: ${n} из ${ks.length}</small>`; };
+  const L=P.per.map(x=>({t:x.T.t+kv(x),h:HR('ng','rk3','p',x.T.id),ok:x.ok,gh:G3[x.T.g]||'Типы задач'})).concat([{t:'Пробный РК3',h:HR('ng','rk3','x'),ok:s.x.best>=3,gh:'Билет целиком'}]);
   const N=L.length, done=L.filter(x=>x.ok).length, cur=L.findIndex(x=>!x.ok), pc=Math.round(done/N*100);
   /* повтор: пройденный шаг, срок которого пришёл, — раньше нового (самый просроченный первым) */
   const td=day(), rv=P.per.map((x,i)=>({i,d:dueDay(x.st)})).filter(x=>x.d!=null&&x.d<=td).sort((a,b)=>a.d-b.d)[0]||null;
@@ -29960,7 +29971,7 @@ function hubView(v){ const P=progress(), s=getS();
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
     ${rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}">${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
-   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===(rv?rv.i:cur)?' now':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b></a></li>`).join('')}</ol>`});
+   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===(rv?rv.i:cur)?' now':''}"${x.gh&&(i===0||L[i-1].gh!==x.gh)?` data-gh="${x.gh}"`:''}><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b></a></li>`).join('')}</ol>`});
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК3 · Подготовка к РК'; }
 
@@ -29969,6 +29980,8 @@ let CUR=null;
    пробный РК3). Пройденный шаг возвращается через 1–3–7–16–35 дней по числу чистых решений подряд; «не сошлось» — завтра.
    На повторе шаг открывается в режиме «реши сам» на новых данных (генератор даёт другую задачу того же типа). ── */
 const IV=[1,3,7,16,35];
+/* виды задач каждого шага (как в генераторе GEN и tests/rk3.js) */
+const KINDS={apex:['iso','eq','rt','sq'],fig:['sqD','sqS','eq','iso','rect','rhomb','par','parR'],tsph:['sph','hem'],tcone:['cone','cyl'],ttor:['lem','tor'],lsurf:['cone','sph','lem','tor'],proj:['sphcyl','hemcyl','conecyl','torcyl','lemfc','ycyls','ycylc','prism'],csph:['sc','cc','yy']};
 function lastDay(st){ return Math.max(st.w||0,...(st.r||[]).map(x=>x[0])); }
 function dueDay(st){ if(!tDone(st)) return null; const r=st.r||[], L=lastDay(st), lt=r[r.length-1];
   if(!L) return day();   /* пройден до 02.12 — дня разбора нет: к повтору сразу */
@@ -30024,10 +30037,17 @@ function moreHTML(id){ if(!CUR.more) CUR.more={seed:newSeed()}; if(!CUR.more.qs)
     </article>`).join('')}</div>`; }
 function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return ''; }
   { const s0=getS(), t0=tState(s0,id); if(!t0.h){ t0.h=1; setS(s0); } }   /* «Как решать» — у помощника: шаг засчитан при входе */
-  const fresh=(mode,k)=>{ CUR.seed=newSeed(); CUR.sq=make(id,CUR.seed,mode==='try'&&Math.random()<.5); Object.assign(CUR,{mode,k,ans:{},ord:{},rev:{},hint:{},self:null}); };
+  /* 02.12 (вечер): виды задачи — по кругу, сначала ещё не виденные (st.ks). Раньше вид выбирался случайно: можно было пройти
+     подготовку, не увидев, например, прямоугольник между параллельными прямыми, а «конус и цилиндр» не выпадал никогда */
+  const fresh=(mode,k)=>{ CUR.seed=newSeed(); const ks=KINDS[id], seen=(tState(getS(),id).ks)||[];
+    const kd=ks?(ks.find(x=>!seen.includes(x))||ks[(seen.length+CUR.seed)%ks.length]):undefined;
+    CUR.sq=make(id,CUR.seed,mode==='try'&&Math.random()<.5,kd)||make(id,CUR.seed,mode==='try'&&Math.random()<.5); Object.assign(CUR,{mode,k,ans:{},ord:{},rev:{},hint:{},self:null}); };
+  const seenKind=()=>{ const kd=CUR.sq&&CUR.sq.kind; if(!kd||!KINDS[id]) return; const s=getS(), st=tState(s,id); st.ks=st.ks||[]; if(!st.ks.includes(kd)){ st.ks.push(kd); setS(s); } };
   /* первый раз — разбор; пройденный шаг — «реши сам» на новой задаче того же типа */
   if(!CUR||CUR.id!==id){ const st0=tState(getS(),id); CUR={id,stg:0}; fresh(tDone(st0)?'try':'watch',-1); }
   if(!CUR.sq) fresh(CUR.mode||'watch',-1);
+  /* вернулся к шагу, который досмотрел до конца, — следующий вид задачи, а не та же задача */
+  else if(CUR.k>=CUR.sq.steps.length-1&&KINDS[id]&&((tState(getS(),id).ks)||[]).includes(CUR.sq.kind)) fresh(tDone(tState(getS(),id))?'try':'watch',-1);
   const nxt=nextTopic(T);
   const pane=k=>{
     if(k==='sol') return CUR.sq?solHTML(id):'<p>Не удалось составить задачу — обнови страницу.</p>';
@@ -30041,7 +30061,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     if(!k0&&tDone(st)&&!T.x){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} try{ toast('Шаг пройден · +'+PER+' %'); }catch(_){} } };
   const N=()=>CUR.sq.steps.length;
   /* досмотрел разбор до конца — шаг засчитан, день разбора — точка отсчёта повтора */
-  const reach=()=>{ if(CUR.k===N()-1&&CUR.mode!=='try'){ const s=getS(), st=tState(s,id); st.w=day(); setS(s); mark('sol'); } };
+  const reach=()=>{ if(CUR.k===N()-1) seenKind(); if(CUR.k===N()-1&&CUR.mode!=='try'){ const s=getS(), st=tState(s,id); st.w=day(); setS(s); mark('sol'); } };
   /* 02.12: шаг меняет только конструкцию #rk3Sol на месте (morphOuter) — страница не перерисовывается, чертёж не моргает */
   const BND=new WeakSet(), on=(el,f)=>{ if(!el||BND.has(el)) return; BND.add(el); el.addEventListener('click',f); };
   const upd=()=>{ const el=v.querySelector('#rk3Sol'); if(!el||!window.morphOuter||!CUR.sq){ keep(draw,'#rk3Sol'); return; } morphOuter(el,solHTML(id)); bind(); try{ liftQ(el); }catch(_){} };
@@ -30618,7 +30638,7 @@ return {open,corner};
 </script>
 
 <script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=5"></script><script src="mm/engine.js?v=10"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=9"></script><script src="ring.js?v=3"></script>
-<script src="method.js?v=8"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=3"></script>
+<script src="method.js?v=8"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=4"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -32664,7 +32684,7 @@ function rkTypesHTML(){
 function rkHub(v){
   /* копия (01.12, вечер): как РК2 и РК3 — большая плашка с общей информацией и прогрессом → ровно N шагов (6 типов + пробный РК1) */
   const ex=ST.get('exams',[]), last=ex[ex.length-1];
-  const L=RK_TYPES.map(x=>({t:x.t,h:H('ng','check','tickets',x.ex),ok:taskState(x.ex)>0})).concat([{t:'Пробный РК1',h:H('ng','check','train'),ok:!!(last&&last.pct>=70)}]);
+  const L=RK_TYPES.map(x=>({t:x.t,h:H('ng','check','tickets',x.ex),ok:taskState(x.ex)>0,gh:'Типы задач билета'})).concat([{t:'Пробный РК1',h:H('ng','check','train'),ok:!!(last&&last.pct>=70),gh:'Билет целиком'}]);
   const N=L.length, done=L.filter(x=>x.ok).length, cur=L.findIndex(x=>!x.ok), pc=Math.round(done/N*100);
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rkq',body:`
    ${window.RK2?RK2.tabsHTML(1):''}
@@ -32676,7 +32696,7 @@ function rkHub(v){
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
     <a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}">${cur<0?'Повторить: пробный РК1':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>
    </section>
-   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b></a></li>`).join('')}</ol>`});
+   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"${x.gh&&(i===0||L[i-1].gh!==x.gh)?` data-gh="${x.gh}"`:''}><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b></a></li>`).join('')}</ol>`});
   return 'Подготовка к РК1 · Подготовка к РК';
 }
 function ngCheck(v,mode){
@@ -38497,7 +38517,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=11">
+<link rel="stylesheet" href="blue.css?v=13">
 <script src="blue.js?v=3" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>

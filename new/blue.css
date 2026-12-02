@@ -714,3 +714,11 @@ body.kb-open .lk-w,body.kb-open .lk-w.mmg-w{bottom:calc(var(--kb,0px) + 6px)!imp
 
 /* ═══ 02.12 (вечер): ИИ-агент выключен (html.mm-off, флаг MM_OFF в index.html) — помощника в углу и его окон нет нигде ═══ */
 html.mm-off .lk-b,html.mm-off .mmg-b,html.mm-off .lk-w,html.mm-off .mmg-w,html.mm-off #aif,html.mm-off .bh-say,html.mm-off .ag-say{display:none!important}
+
+/* ═══ 02.12 (вечер): шаги подготовки — группами (задачи билета, навыки / задание), а не сплошным списком ═══ */
+.rkq-steps{gap:10px!important}
+.rkq-steps li[data-gh]{margin-top:16px}
+.rkq-steps li[data-gh]:first-child{margin-top:6px}
+.rkq-steps li[data-gh]::before{content:attr(data-gh);display:flex;align-items:center;gap:10px;margin:0 4px 10px;font:800 12.5px/1.25 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.rkq-steps li[data-gh]::after{content:none}
+.rkq-steps .rkq-kv{display:block;margin-top:3px;font:600 12.5px/1.2 var(--sans);color:var(--mut)}

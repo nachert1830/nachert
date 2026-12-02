@@ -53,7 +53,7 @@ function hubView(v,k){ const p=P().PLANS[k], L=steps(k), N=L.length, dn=L.filter
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
     <a class="btn pri lg rkp-go" href="${cur<0?last.h:go.h}"${(cur<0||go.task)?` data-pdzfin="${k}"`:''}${cur>=0&&go.sk!=null?` data-pdzsk="${k}:${go.sk}"`:''}>${cur<0?esc(last.t):dn?'Продолжить: блок '+(cur+1):'Начать: блок 1'} →</a>
    </section>
-   <ol class="rkq-steps" aria-label="${N} ${plural(N,'шаг','шага','шагов')}">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"><a href="${x.h}"${x.task?` data-pdzfin="${k}"`:''}${x.sk!=null?` data-pdzsk="${k}:${x.sk}"`:''}><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${esc(x.t)}</b></a></li>`).join('')}</ol>`});
+   <ol class="rkq-steps" aria-label="${N} ${plural(N,'шаг','шага','шагов')}">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"${i===0?' data-gh="Навыки — по одному приёму"':x.task&&!(L[i-1]||{}).task?' data-gh="Задание — свой вариант"':''}><a href="${x.h}"${x.task?` data-pdzfin="${k}"`:''}${x.sk!=null?` data-pdzsk="${k}:${x.sk}"`:''}><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${esc(x.t)}</b></a></li>`).join('')}</ol>`});
   try{ P().K.lastKey&&P().K.lastKey(k); }catch(e){}
   return 'Подготовка к '+p.label+(isIg(k)?' · Инж. графика':' · Начерт'); }
 
