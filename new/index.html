@@ -5627,6 +5627,11 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 <link rel="stylesheet" href="v2.css?v=3">
 <script>if(/^#\/dz(\/(ng|ig))?\/?$/.test(location.hash))document.documentElement.classList.add('nd-on');</script>
 <script>/* фиксация разбора (gem.js грузится позже): вызовы до загрузки ждут в очереди */window.gemPin=function(el,o){ if(window.GEM&&GEM.pin) GEM.pin(el,o); else (window.GEMQ=window.GEMQ||[]).push([el,o]); };</script>
+<script>/* 02.12 (вечер): ИИ-агент выключен — сырой. Нет помощника в углу (желе у чертежа и на страницах), нет чата во весь экран (#/ai);
+   поиск на главной остаётся. Код агента на месте: включить для проверки — адрес с ?mm=1 (запоминается) или localStorage mm_on = '1'. */
+window.MM_OFF=(function(){ try{ if(/[?&]mm=1(&|$)/.test(location.search)) localStorage.setItem('mm_on','1'); if(/[?&]mm=0(&|$)/.test(location.search)) localStorage.removeItem('mm_on');
+  return localStorage.getItem('mm_on')!=='1'; }catch(e){ return true; } })();
+if(window.MM_OFF) document.documentElement.classList.add('mm-off');</script>
 <script>/* 02.12: обновление на месте — шаг разбора меняет только то, что изменилось (чертёж, пояснение, кнопки); неизменённые узлы
    и их обработчики остаются. Раньше шаг перерисовывал всю страницу через innerHTML — экран моргал. */
 (function(){
@@ -31957,14 +31962,19 @@ function viewHome(v){
   NEXT=null;
   try{ RKS.load(()=>{ const m=$('hnews'); if(m&&m.isConnected) m.innerHTML=homeNews(); }); }catch(e){}
   try{ FX.loadViews(); }catch(e){}
-  if(window.SEARCH){ const page=$('v8h'), api=SEARCH.mount($('hsMount'),{id:'srH',flag:page,keep:true,noAuto:true,quiet:true,scope:()=>'all',ph:'Найти или спросить'});
+  if(window.SEARCH){ const page=$('v8h'), api=SEARCH.mount($('hsMount'),{id:'srH',flag:page,keep:true,noAuto:true,quiet:true,scope:()=>'all',ph:window.MM_OFF?'Задача, тема, вариант ДЗ':'Найти или спросить'});
     const form=api.input.closest('form');
+    if(window.MM_OFF){ const h=$('agH'); if(h) h.textContent='Поиск';
+      /* агент выключен: Enter — убрать клавиатуру, ответы поиска остаются; выбранный стрелками ответ открывается как раньше */
+      form.addEventListener('submit',e=>{ e.preventDefault(); e.stopImmediatePropagation(); api.input.blur(); },true);
+      api.input.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ const act=$('srHres')&&$('srHres').querySelector('a.sr-it.act'); if(act) return; e.preventDefault(); e.stopPropagation(); api.input.blur(); } },true); }
+    else {
     /* отправить — разговор с агентом во весь экран (как у Gemini: вопрос → ответ и действия) */
     const go=document.createElement('button'); go.type='button'; go.className='v9-go bh-go'; go.setAttribute('data-aifull',''); go.setAttribute('aria-label','Спросить');
     go.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
     form.appendChild(go);
     form.addEventListener('submit',e=>{ e.preventDefault(); e.stopImmediatePropagation(); if(api.val().trim()) go.click(); },true);
-    api.input.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ const act=$('srHres')&&$('srHres').querySelector('a.sr-it.act'); if(act) return; e.preventDefault(); e.stopPropagation(); if(api.val().trim()) go.click(); } },true);
+    api.input.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ const act=$('srHres')&&$('srHres').querySelector('a.sr-it.act'); if(act) return; e.preventDefault(); e.stopPropagation(); if(api.val().trim()) go.click(); } },true); }
     /* номер задачи / вариант / ДЗ — первыми ответами */
     const quick=()=>{ const res=$('srHres'); if(!res) return; const hs=quickHits(api.val(),'all'); if(!hs.length) return;
       res.insertAdjacentHTML('afterbegin',`<section class="sr-g sr-q" data-g="quick">${hs.map((x,i)=>`<a class="sr-it v7-n" id="srHq${i}" href="${x.h}" role="option"><span class="sr-tag">${x.tag}</span><b class="sr-t">${attr(x.t)}</b><span class="sr-w">${x.w} →</span></a>`).join('')}</section>`);
@@ -31973,7 +31983,7 @@ function viewHome(v){
     api.input.addEventListener('input',quick);
     const addMic=()=>{ try{ if(window.VOICE&&api.input.isConnected) VOICE.mic(form,{submit:false}); }catch(e){} };
     if(window.VOICE) addMic(); else window.addEventListener('load',addMic,{once:true});
-    const ag=window.AGENT?AGENT.bind({jelly:null,say:$('agSay'),input:api,res:()=>$('srHres'),chips:v.querySelector('.ag-chips')}):null;
+    const ag=window.AGENT&&!window.MM_OFF?AGENT.bind({jelly:null,say:$('agSay'),input:api,res:()=>$('srHres'),chips:v.querySelector('.ag-chips')}):null;
     v.querySelectorAll('[data-hq]').forEach(b=>b.addEventListener('click',()=>{ api.run(b.dataset.hq); quick(); if(ag) ag.react(); api.focus(); }));
     const kq=POP?SEARCH.keep():''; if(kq){ api.run(kq); quick(); if(ag) ag.react(); } }
   if(/^#\/install\b/.test(location.hash)) setTimeout(()=>{ if(/^#\/install\b/.test(location.hash)&&!document.getElementById('fxSheet')) A2HS.open(); },450);
@@ -38471,9 +38481,9 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
 <script src="voice.js?v=5" defer></script>
-<script src="luka.js?v=15" defer></script>
+<script src="luka.js?v=16" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
-<script src="guide.js?v=9" defer></script>
+<script src="guide.js?v=10" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=7" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
@@ -38482,12 +38492,12 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="gem.js?v=2" defer></script>
 <script src="shell.js?v=4" defer></script>
 <link rel="stylesheet" href="red.css?v=2">
-<script src="red.js?v=5" defer></script>
+<script src="red.js?v=6" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=10">
+<link rel="stylesheet" href="blue.css?v=11">
 <script src="blue.js?v=3" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>

@@ -90,10 +90,10 @@ const AIF=(function(){
   return {open,close,isOpen:()=>!!(el&&el.classList.contains('on'))};
 })();
 window.AIF=AIF;
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-aifull]'); if(!b) return; e.preventDefault();
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-aifull]'); if(!b) return; e.preventDefault(); if(window.MM_OFF) return;
   /* что уже набрано в строке главной — первым вопросом */
   const i=document.querySelector('#v8h .sr-in'), q=i&&i.value.trim(); if(i) i.value=''; AIF.open(q||''); });
-function aiRoute(){ if(location.hash==='#/ai'){ AIF.open(); } }
+function aiRoute(){ if(location.hash==='#/ai'){ if(window.MM_OFF){ location.replace('#/'); return; } AIF.open(); } }   /* агент выключен (02.12) — #/ai ведёт на главную */
 window.addEventListener('hashchange',aiRoute); if(document.readyState==='complete') setTimeout(aiRoute,300); else window.addEventListener('load',()=>setTimeout(aiRoute,300));
 
 /* ═══ экран загрузки при смене страницы ═══ */

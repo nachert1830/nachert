@@ -711,3 +711,6 @@ body.kb-open .lk-w,body.kb-open .lk-w.mmg-w{bottom:calc(var(--kb,0px) + 6px)!imp
 /* пояснение разбора РК2 — та же плашка, что у РК3 (на ней и выезжающий вверх вопрос не просвечивает чертёж) */
 @media (max-width:899px){ .rkp-one .epx-side{background:var(--surf)!important;border-radius:16px!important;padding:10px 12px!important;box-shadow:inset 0 0 0 1px var(--line)} }
 .rkp-one .q-lift{background:var(--surf)!important}
+
+/* ═══ 02.12 (вечер): ИИ-агент выключен (html.mm-off, флаг MM_OFF в index.html) — помощника в углу и его окон нет нигде ═══ */
+html.mm-off .lk-b,html.mm-off .mmg-b,html.mm-off .lk-w,html.mm-off .mmg-w,html.mm-off #aif,html.mm-off .bh-say,html.mm-off .ag-say{display:none!important}

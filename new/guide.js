@@ -279,7 +279,8 @@ function review(){ if(!ST()) return; const L=ST().due().slice(0,8);
   track('review',{}); }
 
 /* ── показать или спрятать кнопку по адресу ── */
-function sync(){ const p=place(); close(); const b=fab(); b.hidden=!p;
+function sync(){ const p=place(); close(); if(window.MM_OFF){ if(FAB) FAB.hidden=true; return; }   /* агент выключен (02.12) — без помощника в углу */
+  const b=fab(); b.hidden=!p;
   if(p&&p.kind==='pg'){ pgDecorate(); const P=pageRule(); const k=P&&P.r.auto?P.r.auto(P.m):null; if(k) setTimeout(()=>pgOpen(k),250); }
   /* над нижним меню телефона (.nav-bot) и над нижней панелью методички (.mk-dock) */
   if(p){ const vis=e=>{ if(!e) return false; const cs=getComputedStyle(e), r=e.getBoundingClientRect(); return cs.display!=='none'&&cs.visibility!=='hidden'&&r.height>0&&r.top<innerHeight; }, nb=document.querySelector('.nav-bot'), dock=document.querySelector('.mk-dock');
