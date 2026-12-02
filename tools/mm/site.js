@@ -10,7 +10,7 @@ async function withSite(fn,o){ o=o||{};
   await new Promise(res=>srv.listen(0,'127.0.0.1',res)); const base='http://127.0.0.1:'+srv.address().port;
   const {chromium,devices}=require('playwright'), br=await chromium.launch({args:['--no-proxy-server']});
   try{ const ctx=await br.newContext(o.phone?devices['iPhone 13']:{viewport:{width:1280,height:860}});
-    await ctx.addInitScript(()=>{ try{ localStorage.setItem('nch-preview-ok','1'); }catch(e){} });
+    await ctx.addInitScript(()=>{ try{ localStorage.setItem('nch-preview-ok','1');localStorage.setItem('mm_on','1'); }catch(e){} });
     await ctx.route(u=>!u.href.startsWith(base),r=>r.abort());
     const page=await ctx.newPage(); page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
     await page.goto(base+'/new/'+(o.hash||'#/')); await page.waitForFunction(()=>window.MM&&window.GLOSS&&window.DZR,null,{timeout:60000}); await page.evaluate(()=>MM.ready);

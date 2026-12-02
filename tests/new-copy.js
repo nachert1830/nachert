@@ -14,10 +14,29 @@ async function run() {
   const { chromium, devices } = require('playwright'), br = await chromium.launch();
   try {
     for (const dev of [{ name: 'телефон', o: devices['iPhone 13'] }, { name: 'компьютер', o: { viewport: { width: 1366, height: 900 } } }]) {
+      /* 02.12 (вечер): ИИ-агент выключен по умолчанию (MM_OFF) — нет желе у чертежа и на страницах, #/ai ведёт на главную,
+         Enter в поиске главной не открывает чат; поиск работает. Остальные проверки ниже — с включённым агентом (mm_on). */
+      { const c0 = await br.newContext(dev.o);
+        await c0.route(u => !u.href.startsWith(base), r => r.abort());
+        await c0.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1'); localStorage.setItem('nch_consent', '1'); } catch (e) {} });
+        const p0 = await c0.newPage();
+        await p0.goto(base + '/new/#/ng4/13', { waitUntil: 'load' }); await p0.waitForTimeout(2500);
+        if (await p0.locator('.lk-b >> visible=true').count()) B(dev.name + ': агент выключен — нет желе у чертежа', 'видно на #/ng4/13');
+        await p0.goto(base + '/new/#/ng/rk3/p/perp', { waitUntil: 'load' }); await p0.waitForTimeout(1500);
+        if (await p0.locator('.lk-b >> visible=true').count() + await p0.locator('.mmg-b >> visible=true').count()) B(dev.name + ': агент выключен — нет помощника в углу', 'виден на шаге РК3');
+        await p0.goto(base + '/new/#/ai', { waitUntil: 'load' }); await p0.waitForTimeout(1200);
+        if (await p0.evaluate(() => location.hash) !== '#/') B(dev.name + ': агент выключен — #/ai ведёт на главную', await p0.evaluate(() => location.hash));
+        await p0.waitForTimeout(800); const si = p0.locator('#v8h .sr-in').first();
+        if (!(await si.count())) B(dev.name + ': поиск на главной', 'нет строки'); else {
+          await si.fill('натуральная величина'); await p0.waitForTimeout(900);
+          if (!(await p0.locator('#srHres a.sr-it').count())) B(dev.name + ': поиск на главной', 'нет ответов на «натуральная величина»');
+          await si.press('Enter'); await p0.waitForTimeout(600);
+          if (await p0.locator('#aif >> visible=true').count()) B(dev.name + ': агент выключен — Enter в поиске не открывает чат', 'чат открылся'); }
+        await c0.close(); }
       const ctx = await br.newContext(dev.o);
       await ctx.route(u => !u.href.startsWith(base), r => /apigw\.yandexcloud\.net/.test(r.request().url())
         ? r.fulfill({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"error":"нужен вход"}' }) : r.abort());
-      await ctx.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1'); } catch (e) {} });
+      await ctx.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1');localStorage.setItem('mm_on','1'); } catch (e) {} });
       const page = await ctx.newPage(), errs = [];
       page.on('pageerror', e => errs.push(e.message));
       const check = async (hash, sel, what) => {
