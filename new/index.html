@@ -5669,7 +5669,7 @@ document.addEventListener('keydown',function(e){ if(e.defaultPrevented||e.altKey
 window.liftQ=function(box){ if(!box) return; var t=box.querySelector(':scope>.rkp-solt,.epx-side'); if(!t) return;
   t.style.removeProperty('height'); t.style.removeProperty('flex-basis'); t.style.removeProperty('margin-top'); t.classList.remove('q-lift');
   if(innerWidth>899||!t.querySelector('.rk3-q')) return;
-  var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*0.55:0);
+  var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*(box.closest('.rk3-page')?0.22:0.55):0);
   if(ex>4){ t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add('q-lift'); } };
 var lqT=0; function liftAll(){ clearTimeout(lqT); lqT=setTimeout(function(){ document.querySelectorAll('#rk3Sol,.epx-g').forEach(function(b){ try{ window.liftQ(b); }catch(e){} }); },60); }
 addEventListener('resize',liftAll); window.liftAll=liftAll;
@@ -8250,7 +8250,7 @@ return {has,html,bind,SPEC,ans3};
 <script src="../dz/ig/8/variants.js"></script><script src="../dz/ig/8/method.js"></script><script src="../dz/ig/8/models.js"></script>
 <script>/* копия в /new/: пути картинок ДЗ из общих данных — от корня сайта */(function(){try{DZR.all().forEach(function(d){if(typeof d.img!=='function'||d.__img) return;var f=d.img;d.__img=1;d.img=function(n){var u=f(n);return u&&!/^(\.\.\/|\/|https?:|data:|blob:)/.test(u)?'../'+u:u;};});}catch(e){}})();</script>
 <script src="../kernel/sheet.js?v=2"></script>
-<script src="../kernel/rk3.js?v=7"></script>
+<script src="../kernel/rk3.js?v=8"></script>
 <script>
 
 

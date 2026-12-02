@@ -436,7 +436,7 @@ function figPar(g,seed,kind){
     if(!(La>60&&Lb>60)) continue;
     const Pa=add(Xa,mul(u,La)), Pb=add(Xb,mul(u,Lb));
     if(dist2(H(Xa),H(Xb))<10*S||Math.abs(dx)*Math.abs(u[1])/Math.hypot(u[0],u[1])<7||Math.abs(dx)*Math.abs(u[2])/Math.hypot(u[0],u[2])<7) continue;   /* проекции a и b различимы */
-    let L=null, m=d; if(kind==='parR'){ const Ls=[60,70,80,90].filter(x=>{ const mm=Math.sqrt(x*x-d*d); return mm>=26&&mm<=62; }); if(!Ls.length) continue; L=g.pk(Ls); m=Math.sqrt(L*L-d*d); }
+    let L=null, m=d; if(kind==='parR'){ const Ls=[60,70,80,90,100,100].filter(x=>{ const mm=Math.sqrt(x*x-d*d); return mm>=26&&mm<=(x===100?96:62); }); if(!Ls.length) continue; L=g.pk(Ls); m=Math.sqrt(L*L-d*d); }
     const tA=g.rf(.3,.7)*La, A=add(Xa,mul(u,tA)), sgn=g.sg(), tB=dot(sub(A,Xb),u), B=add(Xb,mul(u,tB));
     const Dv=add(A,mul(u,sgn*m)), C=add(B,mul(u,sgn*m)), tD=tA+sgn*m, tC=tB+sgn*m;
     if(!(tD>4&&tD<La-4&&tB>4&&tB<Lb-4&&tC>4&&tC<Lb-4)) continue;
@@ -492,7 +492,7 @@ GEN.apex=function(seed,hard,kind){ const g=mk(seed); kind=kind||g.pk(hard?['iso'
       sq:'Построить проекции квадрата ABCD с вершиной A на прямой a и диагональю BD на прямой b. Точка K — центр квадрата.'}[kind]+SOLVE;
     const ask=kind==='iso'?'Основание BC':kind==='sq'?'Диагональ BD':kind==='eq'?'Сторона треугольника':'Гипотенуза BC', ans=2*m;
     return taskFrom({type:'apex',kind,k,seed,cond,given:[...lineGiven('a',Pa1,Pa2),...lineGiven('b',Pb1,Pb2),...PT('K',K,'main',{c})],steps:st,ans,u:'мм',ask,
-      coords:{K,'a: 1':Pa1,'a: 2':Pa2,'b: 3':Pb1,'b: 4':Pb2},meta:{A,K,V,h,lines:{a:[Pa1,Pa2],b:[Pb1,Pb2]}},answer:'A('+R1(A).map(x=>fmt(x)).join('; ')+'); высота AK = '+fmt(h)+' мм; '+ask.toLowerCase()+' = '+fmt(ans)+' мм'}); }
+      coords:{K,'a: 1':Pa1,'a: 2':Pa2,'b: 3':Pb1,'b: 4':Pb2},meta:{A,K,V,h,lines:{a:[Pa1,Pa2],b:[Pb1,Pb2]}},answer:'A('+R1(A).map(x=>fmt(x)).join('; ')+'); высота AK = '+fmt(h)+' мм; '+ask.charAt(0).toLowerCase()+ask.slice(1)+' = '+fmt(ans)+' мм'}); }
   return null; };
 
 /* ── Б: касательная плоскость и нормаль в точке A поверхности s; A задана одной проекцией: view '1' — A′, '2' — A″ ── */

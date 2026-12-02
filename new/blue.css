@@ -754,3 +754,42 @@ body.kb-open .lk-w,body.kb-open .lk-w.mmg-w{bottom:calc(var(--kb,0px) + 6px)!imp
 
 /* ═══ 02.12 (вечер): ИИ-агент выключен (html.mm-off, флаг MM_OFF в index.html) — помощника в углу и его окон нет нигде ═══ */
 html.mm-off .lk-b,html.mm-off .mmg-b,html.mm-off .lk-w,html.mm-off .mmg-w,html.mm-off #aif,html.mm-off .bh-say,html.mm-off .ag-say{display:none!important}
+
+/* ═══ 02.12 (ночь): РК3 по начерту — чертёж главный. На телефоне эпюр (он вытянут по высоте: π₂ над π₁) получал ~110 px
+   высоты и выходил мелким. Пояснение снизу — ниже и плотнее, варианты ответа компактнее и не наезжают на чертёж больше чем
+   на треть, полоса шагов тоньше, поля у листа меньше. ═══ */
+@media (max-width:899px){
+  .rk3-page.rkp-one{--txh:clamp(78px,13svh,118px)}
+  .rk3-page.rkp-one .rk3-sol{gap:5px!important;padding:5px 8px 0!important}
+  .rk3-page.rkp-one .rk3-sol>.rk3-fig{padding:0!important;border-radius:12px}
+  .rk3-page.rkp-one .rk3-sol .rkp-tq{padding:6px 10px!important}
+  .rk3-page.rkp-one .rk3-sol .rkp-tq::after{margin-top:1px}
+  .rk3-page.rkp-one .rk3-sol .rkp-solt{padding:7px 10px!important;border-left-width:3px}
+  .rk3-page.rkp-one .rk3-sol .rkp-solt,.rk3-page.rkp-one .rk3-sol .rkp-solt p{font-size:13.5px!important;line-height:1.38!important}
+  .rk3-page.rkp-one .rk3-q .rk3-qq{margin:0 0 5px!important;font-size:13.5px;line-height:1.3}
+  .rk3-page.rkp-one .rk3-qo{gap:4px!important}
+  .rk3-page.rkp-one .rk3-qb{padding:6px 9px!important;font-size:13px!important;line-height:1.3!important;min-height:0!important;border-radius:10px!important}
+  .rk3-page.rkp-one .rk3-qb .qb-l{width:20px;height:20px;border-radius:6px;font-size:11px}
+  .rk3-page.rkp-one .rk3-qb .qb-t{padding-top:1px}
+  .rk3-page.rkp-one .rk3-sol .gp-bar{height:14px!important;min-height:0!important}
+  .rk3-page.rkp-one .rk3-sol .gp-bar em{font-size:10px!important;line-height:14px!important}
+  .rk3-page.rkp-one .rk3-sb{padding-bottom:6px!important}
+  .rk3-page.rkp-one .rk3-sb .btn{min-height:44px!important}
+}
+
+/* ═══ 02.12 (ночь): нижняя панель не участвует в анимации смены страницы. В Safari её снимок при переходе на страницу РК
+   (другая длина страницы и прокрутка) пролетал от верха экрана вниз — панель «поднималась». Теперь она стоит на месте. ═══ */
+::view-transition-group(nbot),::view-transition-group(hdr){animation:none!important}
+::view-transition-old(nbot),::view-transition-old(hdr){display:none!important}
+::view-transition-new(nbot),::view-transition-new(hdr){animation:none!important}
+
+/* ═══ 02.12 (ночь): шаг РК3 на телефоне — без шапки сайта (логотип и тема не нужны во время разбора; назад — нижней панелью
+   «РК»). Чертёж получает её 52 px. ═══ */
+@media (max-width:899px){
+  body:has(.rk3-page.rkp-one #rk3Sol) #hdr{display:none!important}
+  .rk3-page.rkp-one .rk3-sol{top:env(safe-area-inset-top,0px)!important}
+}
+@media (max-width:899px){
+  .rk3-page.rkp-one .rk3-sol .rkp-solt p>b:first-child{font-size:14.5px!important;line-height:1.3!important;margin-bottom:2px!important}
+  .rk3-page.rkp-one .rk3-sol .rk3-ans{padding:7px 10px!important;margin-top:6px!important;font-size:13px!important}
+}
