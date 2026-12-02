@@ -641,3 +641,11 @@ html body .dzx-share.dzx-share.lg{height:auto!important;min-height:52px!importan
 .rkp-one .lx-cond-top:not(.open)>span:first-child{display:none!important}
 .lx-fin .rk3-ans{margin:0!important;font:500 15px/1.45 var(--sans)}
 .rkp-one .lx-cond-top:not(.open) p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+/* стыковка с вопросами шагов РК (02.12): пояснение с вопросом прокручивается внутри, кнопки всегда видны; условие РК2 — ровно одна строка */
+@media (max-width:899px){
+  .rkp-one .rk3-sol>.rkp-solt{flex:0 1 auto!important;min-height:0!important;overflow:auto!important}
+  .rkp-one .rk3-sol.has-q>.rk3-fig{min-height:24vh!important}
+  .rkp-one .epx>.epx-g{min-height:0!important}
+  .rkp-one .epx-side{flex:0 1 auto!important;min-height:0!important;overflow:auto!important}
+  .rkp-one .lx-cond-top:not(.open){display:block!important;-webkit-line-clamp:unset!important;overflow:hidden}
+}

@@ -30760,7 +30760,7 @@ function render(r){
       case 'ng': title=viewNG(v,r); break;
       case 'ig': title=viewIG(v,r); break;
       case 'dz': title=viewDZ(v,r); break;
-      case 'rk': title=RKG.view(v,r); break;
+      case 'rk': if(r.tab==='ig'){ setTimeout(()=>redir('#/ig/rk3'),0); title='РК3 по инже'; break; } title=RKG.view(v,r); break;   /* 02.12: старая подготовка к РК по инже убрана — только тренажёр РК3 */
       case 'prep': title=(window.PREPDZ&&PREPDZ.view(v,r))||(window.PREP?PREP.view(v,r):viewHome(v)); break;   /* ДЗ начерта — new/prepdz.js (как РК) */
       case 'kg': title=viewKG(v); break;
       case 'part': title=viewPart(v); break;
@@ -38429,7 +38429,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=8">
+<link rel="stylesheet" href="blue.css?v=9">
 <script src="blue.js?v=3" defer></script>
 </body>
 </html>
