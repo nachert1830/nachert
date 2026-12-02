@@ -39,7 +39,7 @@ function close(){ if(EL){ EL.remove(); EL=null; document.removeEventListener('ke
 function key(e){ if(e.key==='Escape') close(); }
 function num(s){ return String(s).replace(/−/g,'-').replace(/,/g,'.').split(/[;\s]+/).filter(Boolean).map(parseFloat); }
 function render(fam){ if(!EL) return; var body=EL.querySelector('.mq-body'), u=used(), pro=window.PRO&&PRO.isPro();
-  if(!pro&&u.n>=FREE){ body.innerHTML='<p class="mq-big">'+u.ok+' из '+u.n+'</p><p>Бесплатные '+FREE+' задач на сегодня решены — так держать. Завтра новые, а в Мармелад Pro — без ограничений.</p><a class="pri mq-close" href="#/pro">Мармелад Pro</a>'; body.querySelector('a').onclick=close; return; }
+  if(!pro&&u.n>=FREE){ body.innerHTML='<p class="mq-big">'+u.ok+' из '+u.n+'</p><p>Бесплатные '+FREE+' задач на сегодня решены — так держать. Завтра новые, а в Помощник Pro — без ограничений.</p><a class="pri mq-close" href="#/pro">Помощник Pro</a>'; body.querySelector('a').onclick=close; return; }
   var k=fam||pick(), F=FAM[k], t; try{ t=F.make(); }catch(e){ return render(); } CUR={k:k,t:t};
   EL.querySelector('.stg-tt span').textContent=F.l+' · серия '+u.streak+(u.best?' · рекорд '+u.best:'')+(pro?'':' · сегодня '+u.n+'/'+FREE);
   body.innerHTML='<div class="mq-k">'+esc(F.l)+'</div><p class="mq-q">'+esc(t.q)+'</p>'+(t.type==='choice'?'<div class="mq-opt">'+t.opts.map(function(o,i){return '<button type="button" data-k="'+i+'">'+esc(o)+'</button>';}).join('')+'</div>':

@@ -297,7 +297,11 @@ function serve(){ return new Promise(res=>{ const srv=http.createServer((q,r)=>{
   /* 3о. Мармелад (tests/mm.js): построения сходятся с расчётом, движок на эталоне и слепом наборе, сцена 3D + эпюр, база сервера */
   if(on('mm')) { const r=require('child_process').spawnSync(process.execPath,[require('path').join(__dirname,'mm.js')],{encoding:'utf8',timeout:600000});
     const lines=String(r.stdout||'').split('\n').filter(Boolean); info.push(lines.filter(l=>/^Мармелад ·/.test(l)).join('; ')||'Мармелад: нет вывода');
-    report('Мармелад (new/mm, tests/mm.js)',r.status===0?[]:lines.filter(l=>/^✗/.test(l)).concat(r.stderr?[String(r.stderr).slice(0,300)]:[]).map(l=>({name:'Мармелад',rule:'tests/mm.js',msg:l}))); }
+    report('Мармелад (new/mm, tests/mm.js)',r.status===0?[]:lines.filter(l=>/^✗/.test(l)).concat(r.stderr?[String(r.stderr).slice(0,300)]:[]).map(l=>({name:'Мармелад',rule:'tests/mm.js',msg:l})));
+    /* Помощник (02.12): модель диалога без гонок (tests/mm-dialog.js) и приёмка «покажи и объясни в 3D» (tests/mm-accept.js) */
+    ['mm-dialog.js','mm-accept.js'].forEach(f=>{ const q=require('child_process').spawnSync(process.execPath,[require('path').join(__dirname,f)],{encoding:'utf8',timeout:600000});
+      const L=String(q.stdout||'').split('\n').filter(Boolean); info.push(L.filter(l=>/^Помощник ·/.test(l)).join('; ')||f+': нет вывода');
+      report('Помощник ('+f+')',q.status===0?[]:L.filter(l=>/^✗/.test(l)).concat(q.stderr?[String(q.stderr).slice(0,300)]:[]).map(l=>({name:'Помощник',rule:'tests/'+f,msg:l}))); }); }
 
   /* 4. теория */
   if(on('theory')){ const th=require('./theory.js').run().map(o=>({name:'строка '+o.line,rule:o.fact,msg:o.text}));

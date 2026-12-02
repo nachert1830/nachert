@@ -99,12 +99,12 @@ const ASK_HTML='<a href="#/ask" data-askauthor>Спросить автора</a>
 /* место для наставника: ДЗ и вариант, а в тетрадях — пакет тетради и номер задачи (wb-ng 68–89, wb-ig с 7-го) */
 function where(c){if(c.dz)return {dz:c.dz,n:c.v,step:c.gstep||null};const m=/^task:(ig)?(\d+)/.exec(c.src||'');if(!m)return null;
   return {dz:m[1]?'wb-ig':'wb-ng',n:+m[2],step:c.gstep||c.k||null};}
-async function ai(c,text){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})(), W=where(c);
+async function ai(c,text,signal){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})(), W=where(c);
   if(!W&&window.MM)return {mm:true};
   if(!W||!API())return {text:'Не знаю точно — в шагах и словаре на это ответа нет. Записал вопрос. '+ASK_HTML+'?',miss:true};
   if(!t)return {mm:true};   /* без входа — движок сценариев и старшая модель через /api/mm/ask (new/mm/engine.js) */
   try{const r=await fetch(API()+'/api/tutor/chat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},cache:'no-store',
-      body:JSON.stringify({dz:W.dz,n:W.n,text,step:W.step,mode:MODE()})});
+      body:JSON.stringify({dz:W.dz,n:W.n,text,step:W.step,mode:MODE()}),signal:signal||undefined});
     const j=await r.json().catch(()=>({}));
     if(r.status===401)return {text:'Сессия закончилась — <a href="../lk/#/login">войди снова</a>.',login:true};
     if(j.needAiConsent)return {consent:true};
@@ -112,13 +112,13 @@ async function ai(c,text){const t=(()=>{try{return localStorage.getItem('lk_tok'
     /* сервер пропускает ответ через фильтр честности: verdict, sources */
     if(j.verdict==='unknown'||!String(j.reply||'').trim())return {text:'Не знаю точно. '+ASK_HTML+'?',miss:true};
     return {text:esc(j.reply||'').replace(/\n/g,'<br>'),actions:j.actions||[],id:j.id,ai:true,verified:!!j.verified,sources:(j.sources||[]).map(x=>typeof x==='string'?{label:x}:x)};}
-  catch(e){return {text:'Нет связи. Проверь интернет и спроси ещё раз.',miss:true};}}
+  catch(e){if(signal&&signal.aborted)return {aborted:true};return {text:'Нет связи. Проверь интернет и спроси ещё раз.',miss:true};}}
 async function consent(){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})();
   try{await fetch(API()+'/api/me/profile',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({ai:true})});return true;}catch(e){return false;}}
 
 /* ═══ облачко ═══ */
 let OPEN=null;   /* {el, paper, api, c, R} — одно облачко на странице */
-function close(){if(OPEN){OPEN.el.remove();OPEN=null;try{window.VOICE&&VOICE.stop();}catch(e){}}}
+function close(){if(OPEN){try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.el.remove();OPEN=null;try{window.VOICE&&VOICE.stop();}catch(e){}}}
 document.addEventListener('pointerdown',e=>{if(OPEN&&!OPEN.el.contains(e.target)&&!e.target.closest('.lk-b')&&!e.target.closest('.t3d,#t3d,.igx-tabs'))close();});
 function ctxOf(api){const c=api.ctx();c.labels=c.labels||[];return c;}
 const btnOf=()=>OPEN&&OPEN.paper.querySelector('.lk-b');
@@ -129,6 +129,8 @@ const HIST={get(){try{return JSON.parse(sessionStorage.getItem(HK())||'[]');}cat
 function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c);
   const el=document.createElement('div');el.className='lk-w lk-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Помощник');
   document.body.appendChild(el);OPEN={el,paper,api,c,R,used:new Set(),more:true,hist:HIST.get()};
+  /* 02.12: модель диалога (new/mm/dialog.js) — у вопроса свой ход; ответ старшей модели или наставника не попадёт под следующий вопрос */
+  try{if(window.MMS)MMS.use(api);if(window.MMD)OPEN.dlg=MMD.create({where:c.src,render:turn,noAuto:true});}catch(e){}
   const last=c.k>0&&c.k===c.steps;
   say(c.k>0?'Шаг '+c.k+(last?' — последний.':'.')+' Что объяснить?':'Что объяснить?',{greet:true});mood(btnOf(),'happy',900);track('open',{src:c.src});}
 /* «Объясни» у подписи шага: что делаем и почему — одним ответом, новое на шаге подсвечено на чертеже */
@@ -151,11 +153,14 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
   const left=R.filter(r=>!used.has(r.id)&&!lock(r.id)&&(r.id.indexOf('lib:')!==0||r.btn)), show=left;
   const md=MODE();
   /* история: ответ (не приветствие и не «печатает») запоминается с вопросом, который его вызвал */
-  if(!o.typing&&!o.greet&&html&&strip(html)){const H=OPEN.hist, q=OPEN.lastQ||'';if(!H.length||H[H.length-1].a!==html){H.push({q,a:html});HIST.set(H);}OPEN.lastQ='';}
-  const past=(o.greet?OPEN.hist:OPEN.hist.slice(0,-1)).slice(-5);
+  /* 02.12: вопрос всегда стоит над своим ответом (раньше при повторе того же текста ответа вопрос пропадал, а «думаю» прятал прошлый ответ) */
+  let curQ='', inHist=false;
+  if(!o.typing&&!o.live&&!o.greet&&html&&strip(html)){const H=OPEN.hist, q=OPEN.lastQ||'';curQ=q;if(q||!H.length||H[H.length-1].a!==html){H.push({q,a:html});HIST.set(H);}inHist=true;OPEN.lastQ='';}
+  else if(o.typing||o.live)curQ=OPEN.lastQ||'';
+  const past=(inHist?OPEN.hist.slice(0,-1):OPEN.hist).slice(-5);
   const log=past.map(m=>`${m.q?`<div class="lk-me">${esc(m.q)}</div>`:''}<div class="lk-old">${m.a}</div>`).join('');
   el.innerHTML=`<div class="lk-h"><span class="lk-grab" aria-hidden="true"></span><b>Помощник</b><span>${OPEN.c.k?'шаг '+OPEN.c.k+' из '+OPEN.c.steps:''}</span><button type="button" class="lk-x" aria-label="Свернуть">×</button></div>
-   <div class="lk-body">${log}${OPEN.lastQ&&!o.greet?`<div class="lk-me">${esc(OPEN.lastQ)}</div>`:''}<div class="lk-say${o.typing?' typing':''}">${o.typing?'<i></i><i></i><i></i>':html}</div></div>
+   <div class="lk-body">${log}${curQ&&!o.greet?`<div class="lk-me">${esc(curQ)}</div>`:''}<div class="lk-say${o.typing?' typing':''}">${o.typing?'<i></i><i></i><i></i>':html}</div></div>
    ${o.attempt?`<div class="lk-q"><button type="button" data-att="say">Скажу, с чего начну</button><button type="button" data-att="paper">Начертил на листе</button><button type="button" data-att="skip">Сразу смотреть</button></div>`:''}
    ${o.check?`<div class="lk-q"><button type="button" data-chk="1">Сходится</button><button type="button" data-chk="0">Не сходится</button></div>`:''}
    ${o.open3d?`<button type="button" class="lk-go" data-o3="1">Представил — проверить в 3D</button>`:''}
@@ -219,15 +224,17 @@ function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf()
   if(r.act==='3d'){const api=OPEN.api;setTimeout(()=>{try{api.open3d(r.o3||null);}catch(e){}},600);}
   if(r.act==='imagine'){say(r.a,{open3d:true,sources:r.sources});mood(pen,'think');track('answer',{rid:r.id,how,src:OPEN.c.src});return;}
   if(r.id==='check'&&r.a){OPEN.lastSrc=r.sources;say('<b>Проверь себя:</b> '+r.a+'<br>Сделай проверку на своём листе. Сходится?',{check:true,sources:r.sources});mood(pen,'listen');track('answer',{rid:r.id,how,src:OPEN.c.src});return;}
-  say('',{typing:true});mood(pen,'think');track('answer',{rid:r.id,how,src:OPEN.c.src});
+  track('answer',{rid:r.id,how,src:OPEN.c.src});
   remember(OPEN.lastText||r.q,r.a);
   /* фильтр честности: ответ сверяется с текстами шага (решатель), словарём и заготовкой; не прошёл — «не знаю» */
   const c=OPEN.c, b=blocks(c.st), v=BR().vet(r,{points:c.labels,steps:c.steps,texts:[(c.st&&c.st.t||'')+'. '+strip(b.what)+' '+strip(b.why)+' '+strip(b.hint)+' '+strip(b.nums)+' '+strip(b.check),(c.mistakes||[]).join(' '),strip(c.idea||'')+' '+(c.plan||[]).join('. ')+' '+strip(c.about||'')],src:['шаг '+(c.k||0)+' разбора '+placeId(c),'методика ДЗ: частые ошибки','методика ДЗ: порядок решения']});
   track('honesty',{ok:v.ok?1:0,verdict:v.verdict,src:c.src});
-  setTimeout(()=>{if(!OPEN)return;OPEN.verified=v.ok;OPEN.lastSrc=r.sources;OPEN.lastVet=v.ok?v:null;
-    if(v.ok)say(r.a,{rate:r.id,sources:r.sources});else say('Не знаю точно. '+ASK_HTML+'?',{rate:'miss'});
-    mood(pen,v.ok?'happy':'sad',900);if(v.ok)mood(pen,'talk',900);},how==='button'?280:450);}
-function ask(text){if(!OPEN)return;OPEN.lastText=text;OPEN.lastQ=text;const c=OPEN.c;
+  /* 02.12: ответ сразу — без паузы «печатает» (было 280–450 мс) */
+  OPEN.verified=v.ok;OPEN.lastSrc=r.sources;OPEN.lastVet=v.ok?v:null;
+  if(v.ok)say(r.a,{rate:r.id,sources:r.sources});else say('Не знаю точно. '+ASK_HTML+'?',{rate:'miss'});
+  speak(v.ok?r.a:'');mood(pen,v.ok?'happy':'sad',900);if(v.ok)mood(pen,'talk',900);}
+const speak=h=>{try{if(h&&window.VOICE&&VOICE.on&&VOICE.on())VOICE.speak(h);}catch(e){}};
+function ask(text){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=text;const c=OPEN.c;
   /* команда — сразу действие */
   const cmd=command(text,c);
   if(cmd&&cmd.act==='go'){const api=OPEN.api;remember(text,'Шаг '+cmd.k);track('cmd',{act:'go',src:c.src});close();try{api.goGlobal(null,c.gstep!=null?c.gstep-c.k+cmd.k:cmd.k);}catch(e){}return;}
@@ -244,8 +251,9 @@ async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   toServer({src:c.src,kind:'miss',q:text.slice(0,300),conf:Math.round((OPEN.lastConf||0)*100)});
   const inbox=LS.get('luka_inbox',[]);inbox.push({q:text.slice(0,300),src:c.src,k:c.k,t:Date.now()});LS.set('luka_inbox',inbox.slice(-100));
   /* сначала — карта знаний и построения (теория курса, «покажи в 3D», «построй натуральную величину»): без сети и без входа */
-  const mmShow=(x,qq)=>{if(!OPEN||!window.MM)return;x=x||MM.unknown(qq||text);say('<b>'+esc(x.t)+'</b>'+MM.html(x),{sources:x.sources,rate:x.via==='none'?'miss':null});MM.bind(OPEN.el,x,mmShow);mood(btnOf(),x.via==='none'?'think':'happy',1200);if(x.auto)setTimeout(()=>MM.run(x.auto),350);};
-  try{const mm=window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){track('mm',{via:mm.via,src:c.src});return mmShow(mm);}}catch(e){}
+  try{const mm=window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){track('mm',{via:mm.via,src:c.src});if(OPEN.dlg){OPEN.dlg.ask(text,{answer:mm});return;}return mmShow(mm,text);}}catch(e){}
+  /* наставник (вошедшим) или старшая модель — асинхронно, своим ходом: новый вопрос этот ответ отменит */
+  if(OPEN.dlg){OPEN.dlg.ask(text,{remote:async signal=>{const r=await ai(c,text,signal);if(r.aborted)return null;if(r.mm)return {next:true};return {luka:r,t:'',via:r.ai?'tutor':'none'};}});return;}
   say('',{typing:true});mood(pen,'think');const r=await ai(c,text);if(!OPEN)return;
   if(r.mm)return mmShow(null,text);
   if(r.consent)return say('Этот вопрос разберу через ИИ.',{consent:true});
@@ -257,6 +265,22 @@ async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   OPEN.verified=r.ai?r.verified:undefined;
   if(OPEN){say(r.text,{rate:r.ai?'ai:'+(r.id||''):'miss',go,sources:r.ai?r.sources:null});mood(pen,r.ai?'happy':'sad',1400);}}
 
+/* ход диалога (new/mm/dialog.js) → облачко: «думаю», текст по мере генерации, готовый ответ под своим вопросом */
+function mmShow(x,qq){if(!OPEN||!window.MM)return;x=x||MM.unknown(qq||'');say('<b>'+esc(x.t)+'</b>'+MM.html(x),{sources:x.sources,rate:x.via==='none'?'miss':null});MM.bind(OPEN.el,x,OPEN.dlg?OPEN.dlg.cb:mmShow);mood(btnOf(),x.via==='none'?'think':'happy',1200);if(x.auto)MM.run(x.auto,OPEN.dlg?OPEN.dlg.cb:mmShow);}
+function turn(t){if(!OPEN||!OPEN.dlg||OPEN.dlg.cur!==t)return;
+  if(t.state==='thinking'){OPEN.lastQ=t.q;say('',{typing:true});mood(btnOf(),'think');return;}
+  if(t.state==='streaming'){OPEN.lastQ=t.q;say('<b>Ответ</b><p>'+esc(t.text)+'</p>',{live:true});return;}
+  if(t.state!=='done')return;OPEN.lastQ=t.q;OPEN.lastText=t.q;
+  if(t.a&&t.a.consent){say('Этот вопрос разберу через ИИ.',{consent:true});return;}
+  if(t.a&&t.a.luka)return tutorShow(t.a.luka,t.q);
+  mmShow(t.a,t.q);}
+function tutorShow(r,text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
+  if(r.consent)return say('Этот вопрос разберу через ИИ.',{consent:true});
+  track('ai',{ok:r.ai?1:0,src:c.src});
+  const go=r.ai&&(r.actions||[]).find(a=>a.t==='show'&&(a.step!=null||a.id));
+  const a3=r.ai&&(r.actions||[]).find(a=>a.t==='3d');if(a3){const api=OPEN.api;try{api.open3d({view:a3.view==='tour'?null:a3.view,tour:a3.view==='tour',points:a3.points||[]});}catch(e){}}
+  remember(text,r.text);OPEN.verified=r.ai?r.verified:undefined;
+  say(r.text,{rate:r.ai?'ai:'+(r.id||''):'miss',go,sources:r.ai?r.sources:null});speak(r.text);mood(pen,r.ai?'happy':'sad',1400);}
 /* ═══ подключение к чертежу ═══ */
 function attach(paper,api){if(window.MM_OFF||!paper||paper.querySelector('.lk-b'))return;   /* агент выключен (02.12) — без желе у чертежа */
   /* чертёж перерисован — старые мини-желе остановить */

@@ -13,7 +13,7 @@
 'use strict';
 var LIB={syn:{},replies:[]};
 var ready=(function(){try{var src=document.currentScript&&document.currentScript.src||location.href;
-  return fetch(new URL('luka-lib.json?v=4',src),{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j) LIB={syn:j.syn||{},replies:j.replies||[]};return LIB;}).catch(function(){return LIB;});}
+  return fetch(new URL('luka-lib.json?v=4',src)).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j) LIB={syn:j.syn||{},replies:j.replies||[]};return LIB;}).catch(function(){return LIB;});}
   catch(e){return Promise.resolve(LIB);}})();
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
 

@@ -61,7 +61,7 @@ for (const f of files) {
   else if (/^(me|hands)\//.test(f)) add(f, 'me');
   else if (/^lk\/hq\//.test(f)) add(f + ' (Штаб — проверяют тесты сервера)');
   else if (/^lk\/(site|ask)\.js$/.test(f)) add(f + ' (подключён к сайту)', 'ask', 'lk', 'crawl');
-  else if (/^new\/mm\/|^tools\/mm\/|^tests\/mm-(golden|holdout)\.json$/.test(f)) add(f + ' (Мармелад: построения, движок, обучение)', 'mm', 'newcopy');
+  else if (/^new\/mm\/|^tools\/mm\/|^tests\/mm-(golden|holdout\d?)\.json$|^tests\/mm(-dialog|-accept)?\.js$/.test(f)) add(f + ' (Мармелад: построения, движок, обучение)', 'mm', 'newcopy');
   else if (/^server\/lib\/mm\/|^server\/test\/mm/.test(f)) { out.server = true; add(f + ' (Мармелад — старшая модель)', 'mm'); }
   else if (/^new\/(agent|guide|luka|brain)\.js$/.test(f)) add(f + ' (Мармелад на сайте)', 'mm', 'newcopy');
   else if (/^(kernel\/rk3\.js|kernel\/rk3ig\/|tools\/rk3ig\/)/.test(f)) add(f + ' (РК3 по инже: тренажёр и база заданий)', 'rk3ig', 'newcopy');
