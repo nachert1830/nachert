@@ -600,7 +600,7 @@ html.nd-on #nd{top:var(--hdrh,52px)!important}
 #nd .go2,#nd .ddl,#nd .det a,#nd .sheet a{position:relative!important}
 #nd .go2 .hl,#nd .ddl .hl{border-radius:inherit}
 /* шаг подготовки: чертёж всегда одного размера — пояснение постоянной высоты, раскрытое условие выпадает поверх */
-.pdz-step .rkp-solt{height:128px;max-height:none!important;overflow:auto;flex:none!important}
+.pdz-step .rkp-solt{height:112px;max-height:none!important;overflow:auto;flex:none!important}
 .rkp-one .rkp-tq{position:relative;overflow:visible!important;max-height:none!important;flex:none!important}
 .rkp-one .rkp-tq.open p{position:absolute;left:0;right:0;top:0;z-index:8;max-height:52vh;overflow:auto;padding:8px 12px 30px;border-radius:14px;background:var(--surf);
   box-shadow:0 0 0 1px var(--line2),0 24px 50px -18px rgba(0,0,0,.7);-webkit-line-clamp:unset;display:block}
@@ -649,3 +649,65 @@ html body .dzx-share.dzx-share.lg{height:auto!important;min-height:52px!importan
   .rkp-one .epx-side{flex:0 1 auto!important;min-height:0!important;overflow:auto!important}
   .rkp-one .lx-cond-top:not(.open){display:block!important;-webkit-line-clamp:unset!important;overflow:hidden}
 }
+
+/* ═══ 02.12 (вечер): чертёж шага не меняет размер — пояснение постоянной высоты (длинное прокручивается внутри), зазоры меньше.
+   Раньше чертёж занимал «остаток» экрана и сжимался/растягивался вместе с длиной текста шага. ═══ */
+@media (max-width:899px){
+  .rkp-one{--txh:clamp(112px,21svh,200px)}
+  .rkp-one .rk3-sol,.rkp-one .epx{gap:6px!important;padding-top:6px!important}
+  .rkp-one:not(.pdz-step) .rk3-sol>.rkp-solt,.rkp-one:not(.pdz-step) .rk3-sol.has-q>.rkp-solt{flex:0 0 var(--txh)!important;height:var(--txh)!important;max-height:none!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain}
+  .rkp-one .rk3-sol>.rk3-fig,.rkp-one .rk3-sol.has-q>.rk3-fig{flex:1 1 0!important;min-height:0!important}
+  .rkp-one .epx-g{gap:6px!important}
+  .rkp-one .epx-side,.rkp-one .epx-side:has(.rk3-q){flex:0 0 var(--txh)!important;height:var(--txh)!important;max-height:none!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain}
+  .rkp-one .epx-ep,.rkp-one .epx:has(.rk3-q) .epx-ep{flex:1 1 0!important;min-height:0!important}
+  .rkp-one .rk3-fig,.rkp-one .epx-ep{touch-action:pan-y pinch-zoom}
+}
+
+/* ═══ 02.12 (вечер): карточки вариантов ответа — буква А/Б/В, главное жирным, подсветка обводкой строго по контуру ═══ */
+.rk3-qo{gap:8px!important;padding:3px}
+.rk3-qb{position:relative;display:flex!important;flex-wrap:wrap;align-items:flex-start;gap:10px;padding:11px 12px!important;min-height:48px;border:0!important;border-radius:14px!important;
+  background:var(--surf2)!important;color:var(--ink2)!important;box-shadow:inset 0 0 0 1.5px var(--line2);transition:box-shadow .15s ease,background-color .15s ease,transform .1s ease}
+.rk3-qb .qb-l{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:800 13px/1 var(--sans);color:var(--acc);background:var(--blue-s)}
+.rk3-qb .qb-t{flex:1 1 0;min-width:0;padding-top:3px}
+.rk3-qb .qb-t b{font-weight:700;color:var(--ink)}
+@media (hover:hover){ button.rk3-qb:hover{box-shadow:inset 0 0 0 2px var(--acc),0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)} }
+button.rk3-qb:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--acc),0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+button.rk3-qb:active{transform:scale(.985);box-shadow:inset 0 0 0 2px var(--acc)!important;background:var(--blue-s)!important}
+.rk3-qb.right{box-shadow:inset 0 0 0 2px #22c55e,0 0 0 3px rgba(34,197,94,.22);background:color-mix(in srgb,#22c55e 9%,var(--surf2))!important}
+.rk3-qb.right .qb-l{color:#fff;background:#16a34a}
+.rk3-qb.wrong{box-shadow:inset 0 0 0 2px var(--red),0 0 0 3px color-mix(in srgb,var(--red) 22%,transparent);background:color-mix(in srgb,var(--red) 8%,var(--surf2))!important}
+.rk3-qb.wrong .qb-l{color:#fff;background:var(--red)}
+.rk3-qb .qb-m{flex-basis:100%;margin:-2px 0 0 36px;font:700 12.5px/1.2 var(--sans);font-style:normal;color:#16a34a}
+.rk3-qb.wrong .qb-m{color:var(--red)}
+.rk3-q.done .rk3-qo{margin:0 0 8px}
+.rkp-one .q-lift{position:relative;z-index:6;box-shadow:0 -16px 34px -14px rgba(0,0,0,.55),inset 0 0 0 1px var(--line)!important}
+@media (max-width:899px){ #view .rkp-one .rk3-sol>.rkp-solt,#view .rkp-one .epx-g>.epx-side{margin:0!important} }
+
+/* ═══ 02.12 (вечер): низ экрана без пустоты. Нижняя панель на iPhone стояла на 10 px + полоса «домой» (34 px) — 44 px пустоты под ней;
+   теперь она на 8 px от края (на iPhone — чуть выше полосы «домой»). Отступ под содержимым страницы — высота панели + 12 px, а не 112 px. ═══ */
+:root{--navb:max(8px,calc(env(safe-area-inset-bottom,0px) - 12px));--navtop:calc(var(--navb) + 62px)}
+@media (max-width:899px){
+  html body .nav-bot{bottom:var(--navb)!important}
+  #view .wrap.page,#view .bh,#view .dzp,#view .wrap.page.dzp{padding-bottom:calc(var(--navtop) + 14px)!important}
+  #view .mk{padding-bottom:calc(var(--navtop) + 84px)!important}
+  .mk-dock{bottom:calc(var(--navtop) + 8px)!important}
+  .rkp-one .rk3-sol,.rkp-one .epx{bottom:calc(var(--navtop) + 8px)!important}
+  .mmg-b:not(.gbot-in):not(.mm-free){bottom:calc(var(--navtop) + 14px)!important}
+  .ckn{bottom:calc(var(--navtop) + 10px)!important}
+}
+
+/* ═══ 02.12 (вечер): экран загрузки при смене страницы — без затемнения всего экрана (оно читалось как моргание):
+   тонкая бегущая полоска под шапкой, появляется только если страница рисуется дольше 220 мс ═══ */
+#rlOver{inset:var(--hdrh,52px) 0 auto 0!important;height:3px!important;display:block!important;background:none!important;overflow:hidden}
+#rlOver .rl-load{display:block!important;height:3px;width:100%}
+#rlOver .bl-spin{width:38%!important;height:3px!important;border:0!important;border-radius:3px!important;background:linear-gradient(90deg,transparent,var(--acc),transparent)!important;animation:rlBar 1s cubic-bezier(.4,0,.2,1) infinite!important}
+@keyframes rlBar{from{transform:translateX(-100%)}to{transform:translateX(270%)}}
+@media (prefers-reduced-motion:reduce){#rlOver .bl-spin{animation-duration:2.4s!important}}
+
+/* ═══ 02.12 (вечер): ввод на телефоне. Окно помощника стоит вплотную над клавиатурой (без лишнего отступа полосы «домой»,
+   её закрывает клавиатура — раньше строка висела на 40 px выше); поля ввода не мельче 16 px — iPhone не приближает страницу ═══ */
+body.kb-open .lk-w,body.kb-open .lk-w.mmg-w{bottom:calc(var(--kb,0px) + 6px)!important;max-height:min(60vh,calc(100vh - var(--kb,0px) - 70px))!important}
+@media (pointer:coarse){ input[type=text],input:not([type]),input[type=search],input[type=number],input[type=email],textarea{font-size:max(16px,1em)!important} }
+/* пояснение разбора РК2 — та же плашка, что у РК3 (на ней и выезжающий вверх вопрос не просвечивает чертёж) */
+@media (max-width:899px){ .rkp-one .epx-side{background:var(--surf)!important;border-radius:16px!important;padding:10px 12px!important;box-shadow:inset 0 0 0 1px var(--line)} }
+.rkp-one .q-lift{background:var(--surf)!important}

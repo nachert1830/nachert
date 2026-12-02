@@ -309,11 +309,14 @@ function watch(stage,topic,T,toDuel,lastLabel){
 /* «Проверка»: карточка сверху, панель с прогрессом посередине, карточка снизу (на широком экране — рядом) */
 function duel(stage,topic,T,saved,toWatch,ck){
   const M=Model(topic,saved), keys=Object.keys(topic.traps);
-  stage.innerHTML=`<div class="pp-duel"><div class="pp-card" id="ppA" tabindex="0" role="button" aria-label="Первый чертёж"><svg></svg></div>
+  /* 02.12 (вечер): карточки подписаны А и Б; «Где отличие?» подсвечивает место, где чертежи различаются (не выдавая, какой верный);
+     после ответа на карточках — «✓ Верно» и «✗ Ошибка», подсветка — обводкой по контуру */
+  const Q0='<span class="pp-q">Где верно — А или Б?</span><button type="button" class="pp-hint" id="ppHint">Где отличие?</button>';
+  stage.innerHTML=`<div class="pp-duel"><div class="pp-card" id="ppA" tabindex="0" role="button" aria-label="Чертёж А"><svg></svg><span class="pp-lb" aria-hidden="true">А</span><span class="pp-tag" hidden></span></div>
     <div class="pp-panel mid"><div class="pp-meter"><div class="pp-prog"><i id="ppBar"></i></div><span id="ppPct">0%</span></div>
       <div class="pp-deck" id="ppDeck" aria-label="Ловушки темы">${keys.map(k=>`<span data-k="${k}"></span>`).join('')}</div>
-      <div class="pp-verd" id="ppVerd"><span class="pp-q">Где верно?</span></div></div>
-    <div class="pp-card" id="ppB" tabindex="0" role="button" aria-label="Второй чертёж"><svg></svg></div></div>`;
+      <div class="pp-verd" id="ppVerd">${Q0}</div></div>
+    <div class="pp-card" id="ppB" tabindex="0" role="button" aria-label="Чертёж Б"><svg></svg><span class="pp-lb" aria-hidden="true">Б</span><span class="pp-tag" hidden></span></div></div>`;
   const A=stage.querySelector('#ppA'), B=stage.querySelector('#ppB'), verd=stage.querySelector('#ppVerd');
   let cur=null, locked=false;
   const meter=()=>{ const p=Math.round(Math.min(1,M.pL)*100); stage.querySelector('#ppBar').style.width=p+'%'; stage.querySelector('#ppPct').textContent=p+'%';
@@ -321,18 +324,21 @@ function duel(stage,topic,T,saved,toWatch,ck){
   const next=()=>{
     const k=M.next(); const pr=pair(topic,k); if(!pr){ M.last=k; return next(); }
     cur={k,pr,okTop:Math.random()<.5,t0:performance.now()}; M.last=k; locked=false;
-    [A,B].forEach(c=>c.className='pp-card');
+    [A,B].forEach(c=>{ c.className='pp-card'; const tg=c.querySelector('.pp-tag'); tg.hidden=true; tg.className='pp-tag'; tg.textContent=''; });
     draw(A.querySelector('svg'),cur.okTop?pr.ok:pr.bad); draw(B.querySelector('svg'),cur.okTop?pr.bad:pr.ok);
-    verd.innerHTML='<span class="pp-q">Где верно?</span>';
+    verd.innerHTML=Q0; hintBind();
   };
   const save=()=>{ const prev=store.get(T.id)||{}; const rec={n:(prev.n||0)+1,th:M.th,pL:M.pL,mast:prev.mast||0,lvl:prev.lvl||0,last:Date.now()};
     if(M.mastered()&&!M._saved){ M._saved=1; rec.mast=Date.now(); rec.lvl=(prev.lvl||0)+1; } store.set(T.id,rec); };
   const choose=top=>{
     if(locked||!cur) return; locked=true;
     const ok=top===cur.okTop, ms=performance.now()-cur.t0, tr=topic.traps[cur.k];
-    M.answer(cur.k,ok,ms); save(); meter();
+    if(!(cur.hint&&ok)){ M.answer(cur.k,ok,ms); save(); meter(); }   /* верно после подсказки «Где отличие?» — в освоение не идёт */
     try{ window.TRACK&&TRACK('prep_answer',{topic:T.id,trap:cur.k,ok:ok?1:0}); }catch(e){}
     const okC=cur.okTop?A:B, badC=cur.okTop?B:A; okC.classList.add('ok');
+    const tag=(c,cl,t)=>{ const g=c.querySelector('.pp-tag'); g.className='pp-tag '+cl; g.textContent=t; g.hidden=false; };
+    tag(okC,'ok','✓ Верно'); tag(badC,'bad','✗ Ошибка');
+    [A,B].forEach(c=>c.querySelectorAll('.hl-hint').forEach(n=>n.classList.remove('hl-hint')));
     if(ok){ badC.classList.add('dim'); draw(okC.querySelector('svg'),cur.pr.ok,null,cur.pr.ok.E.map(e=>e.role));
       verd.innerHTML='<span class="pp-ok">Верно</span>';
       try{ window.FX&&FX.buzz('tick'); }catch(e){}
@@ -356,6 +362,9 @@ function duel(stage,topic,T,saved,toWatch,ck){
       <details class="pp-how"><summary>Почему система решила, что ты освоил</summary><table>${keys.map(k=>`<tr><td>${esc(topic.traps[k].say)}</td><td>${M.beat[k]} ✓</td><td>${M.miss[k]} ✗</td><td>${esc(topic.traps[k].src||'')}</td></tr>`).join('')}</table>
       <p>Пары подбирались так, чтобы шанс ответить верно был около 85 %. Угадывание в выборе из двух учтено: тема засчитана, когда вероятность «знает» стала выше 98,5 % и четыре последних ответа подряд верны.</p></details></div>`;
   };
+  function hintBind(){ const h=verd.querySelector('#ppHint'); if(!h) return; h.onclick=e=>{ e.stopPropagation(); if(!cur||locked) return; cur.hint=1; const roles=(topic.traps[cur.k]||{}).hl||[];
+    [A,B].forEach(c=>roles.forEach(r=>c.querySelectorAll(`svg [data-role="${r}"]`).forEach(n=>{ n.classList.remove('hl-hint'); void n.getBBox; n.classList.add('hl-hint'); })));
+    h.textContent=roles.length?'Смотри, где мигает':'Сравни чертежи целиком'; h.disabled=true; }; }
   const key=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); choose(e.currentTarget===A); } };
   A.onclick=()=>choose(true); B.onclick=()=>choose(false); A.onkeydown=key; B.onkeydown=key;
   next(); meter();
@@ -488,6 +497,18 @@ const CSS=`
 .pp-card{background:var(--pp-paper);border-radius:var(--pp-r);border:3px solid transparent;overflow:hidden;min-height:0;display:flex;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .2s,opacity .2s,transform .12s;box-shadow:0 1px 0 rgba(0,0,0,.04),0 8px 28px -14px rgba(20,30,50,.3)}
 .pp-card:active{transform:scale(.99)}.pp-card svg{width:100%;height:100%;display:block}
 .pp-card.ok{border-color:var(--pp-ok)}.pp-card.bad{border-color:var(--pp-bad)}.pp-card.dim{opacity:.5}
+.pp-duel .pp-card{position:relative;border:0;box-shadow:inset 0 0 0 1.5px rgba(20,30,50,.12),0 8px 28px -14px rgba(20,30,50,.3);transition:box-shadow .18s,opacity .2s,transform .12s}
+@media (hover:hover){.pp-duel .pp-card:not(.ok):not(.bad):hover{box-shadow:inset 0 0 0 2.5px var(--pp-acc),0 0 0 4px color-mix(in srgb,var(--pp-acc) 22%,transparent)}}
+.pp-duel .pp-card:focus-visible{outline:none;box-shadow:inset 0 0 0 2.5px var(--pp-acc),0 0 0 4px color-mix(in srgb,var(--pp-acc) 30%,transparent)}
+.pp-duel .pp-card.ok{box-shadow:inset 0 0 0 3px var(--pp-ok),0 0 0 4px color-mix(in srgb,var(--pp-ok) 25%,transparent)}
+.pp-duel .pp-card.bad{box-shadow:inset 0 0 0 3px var(--pp-bad),0 0 0 4px color-mix(in srgb,var(--pp-bad) 25%,transparent)}
+.pp-lb{position:absolute;left:10px;top:10px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font:800 16px/1 var(--sans,system-ui);color:#fff;background:var(--pp-acc);box-shadow:0 4px 12px -4px rgba(20,30,50,.45);pointer-events:none}
+.pp-card.ok .pp-lb{background:var(--pp-ok)}.pp-card.bad .pp-lb{background:var(--pp-bad)}
+.pp-tag{position:absolute;left:48px;top:12px;padding:5px 10px;border-radius:999px;font:700 13px/1.1 var(--sans,system-ui);color:#fff;pointer-events:none}
+.pp-tag.ok{background:var(--pp-ok)}.pp-tag.bad{background:var(--pp-bad)}.pp-tag[hidden]{display:none}
+.pp-hint{border:0;background:none;color:var(--pp-acc);font:600 14px var(--sans,system-ui);padding:6px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pp-hint:disabled{text-decoration:none;color:var(--pp-mut);cursor:default}
+.pp svg .hl-hint{stroke:#f59e0b!important;stroke-width:2.2!important;animation:ppBlink .55s ease-in-out infinite alternate}.pp svg .pt.hl-hint{fill:#f59e0b!important}
 .pp-card:focus-visible,.pp-btn:focus-visible{outline:3px solid var(--pp-acc);outline-offset:2px}
 .pp-stage{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 .pp-watch{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px}
