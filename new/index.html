@@ -5627,6 +5627,50 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 <link rel="stylesheet" href="v2.css?v=3">
 <script>if(/^#\/dz(\/(ng|ig))?\/?$/.test(location.hash))document.documentElement.classList.add('nd-on');</script>
 <script>/* фиксация разбора (gem.js грузится позже): вызовы до загрузки ждут в очереди */window.gemPin=function(el,o){ if(window.GEM&&GEM.pin) GEM.pin(el,o); else (window.GEMQ=window.GEMQ||[]).push([el,o]); };</script>
+<script>/* 02.12: обновление на месте — шаг разбора меняет только то, что изменилось (чертёж, пояснение, кнопки); неизменённые узлы
+   и их обработчики остаются. Раньше шаг перерисовывал всю страницу через innerHTML — экран моргал. */
+(function(){
+/* служебные пометки, которые ставят другие модули (фиксация разбора gem.js: data-gpin-*, класс gpin-on), при сравнении не учитываются и сохраняются */
+var KEEPA=/^data-gpin/, KEEPC=/^gpin/;
+function own(a){ var n=0; for(var i=0;i<a.attributes.length;i++) if(!KEEPA.test(a.attributes[i].name)) n++; return n; }
+function cls(v){ return String(v||'').split(/\s+/).filter(function(c){ return c&&!KEEPC.test(c); }).join(' '); }
+function same(a,b){ if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName) return false; if(a.nodeType!==1) return true;
+  if(own(a)!==b.attributes.length) return false; for(var i=0;i<b.attributes.length;i++){ var x=b.attributes[i], v=a.getAttribute(x.name); if(x.name==='class'?cls(v)!==cls(x.value):v!==x.value) return false; } return true; }
+function kids(a,b){ var A=Array.prototype.slice.call(a.childNodes), B=Array.prototype.slice.call(b.childNodes);
+  for(var i=0;i<B.length;i++){ var x=A[i], y=B[i];
+    if(!x){ a.appendChild(y); continue; }
+    if(x.isEqualNode(y)) continue;
+    if(same(x,y)){ if(x.nodeType===1) kids(x,y); else x.nodeValue=y.nodeValue; }
+    else a.replaceChild(y,x); }
+  for(var j=A.length-1;j>=B.length;j--) if(A[j].parentNode===a) a.removeChild(A[j]); }
+function attrs(a,b){ for(var i=a.attributes.length-1;i>=0;i--){ var n=a.attributes[i].name; if(!b.hasAttribute(n)&&!KEEPA.test(n)) a.removeAttribute(n); }
+  for(var j=0;j<b.attributes.length;j++){ var x=b.attributes[j], v=x.value;
+    if(x.name==='class'){ var keep=String(a.getAttribute('class')||'').split(/\s+/).filter(function(c){ return KEEPC.test(c); }); if(keep.length) v=(v+' '+keep.join(' ')).trim(); }
+    if(a.getAttribute(x.name)!==v) a.setAttribute(x.name,v); } }
+/* morphInner(el, html) — содержимое el по разметке html; morphOuter(el, html) — html описывает сам el (тот же тег) */
+window.morphInner=function(el,html){ var t=document.createElement('div'); t.innerHTML=html; kids(el,t); };
+/* листание шагов пальцем: свайп влево — дальше, вправо — назад (клик после свайпа гасится через data-swiped) */
+window.swipeNav=function(el,cb){ var x0=null,y0=0,t0=0;
+  el.addEventListener('touchstart',function(e){ if(e.touches.length!==1){ x0=null; return; } x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); },{passive:true});
+  el.addEventListener('touchend',function(e){ if(x0==null) return; var t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
+    if(Math.abs(dx)>45&&Math.abs(dx)>1.6*Math.abs(dy)&&Date.now()-t0<700){ el.dataset.swiped='1'; setTimeout(function(){ delete el.dataset.swiped; },450); cb(dx<0?1:-1); } },{passive:true}); };
+/* стрелки ← → листают шаг на любом экране с шагами (РК, подготовка, разбор), если курсор не в поле ввода */
+document.addEventListener('keydown',function(e){ if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')) return;
+  var a=document.activeElement; if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)) return;
+  var f=e.key==='ArrowRight'?1:-1, b=document.querySelector('#view [data-sstep="'+f+'"]:not([disabled]),#view [data-epx-go="'+f+'"]:not([disabled])');
+  if(b&&b.offsetParent){ e.preventDefault(); b.click(); } });
+/* вопрос с вариантами не влезает в поле пояснения постоянной высоты — поле выезжает вверх поверх низа чертежа;
+   размер чертежа при этом не меняется (рост поля = отрицательный отступ сверху) */
+window.liftQ=function(box){ if(!box) return; var t=box.querySelector(':scope>.rkp-solt,.epx-side'); if(!t) return;
+  t.style.removeProperty('height'); t.style.removeProperty('flex-basis'); t.style.removeProperty('margin-top'); t.classList.remove('q-lift');
+  if(innerWidth>899||!t.querySelector('.rk3-q')) return;
+  var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*0.55:0);
+  if(ex>4){ t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add('q-lift'); } };
+var lqT=0; function liftAll(){ clearTimeout(lqT); lqT=setTimeout(function(){ document.querySelectorAll('#rk3Sol,.epx-g').forEach(function(b){ try{ window.liftQ(b); }catch(e){} }); },60); }
+addEventListener('resize',liftAll); window.liftAll=liftAll;
+window.morphOuter=function(el,html){ var t=document.createElement('div'); t.innerHTML=html; var n=t.firstElementChild;
+  if(!n||n.nodeName!==el.nodeName){ el.outerHTML=html; return; } attrs(el,n); kids(el,n); };
+})();</script>
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -5819,7 +5863,7 @@ const K = { main:[PAL.ink,null,W.main], thin:[PAL.thin,null,W.thin],
   aux:[PAL.aux,null,W.aux], auxd:[PAL.aux,'5 3',W.aux], res:[PAL.res,null,W.res],
   resd:[PAL.res,'5 3',W.res], grn:[PAL.grn,null,W.res], grnd:[PAL.grn,'5 3',W.res],
   ghost:[PAL.ghost,null,1.3], dash:[PAL.ink,'6 3',W.thin], hid:[PAL.ink,'6 3.5',1.35],
-  axis:[PAL.ink,'14 3 2 3',W.thin], conn:[PAL.conn,'7 2.5 1.5 2.5',W.conn],
+  axis:[PAL.ink,'14 3 2 3',W.thin], conn:[PAL.conn,null,W.conn],
   paper:['#ffffff',null,W.main+1.8] };   /* «ластик»: закрывает линию условия, которая на ответе оказалась невидимой */
 const LC = { res:'r', resd:'r', aux:'a', auxd:'a', grn:'g', grnd:'g' };
 function kk(k){ return K[k||'main']||K.main; }
@@ -5910,9 +5954,9 @@ pt(it,ctx){ const P=ctx.T(it.at);
   if(it.l) text(ctx,it.at,it.l,'lbl pt '+(LC[it.k]||''),...anc(it.la)); },
 
 /* линия связи (вертикальная/горизонтальная/ломаная через k45) */
-conn(it,ctx){ if(it.p){ const d='M'+it.p.map(q=>ctx.T(q).join(',')).join(' L'); path(ctx,d,PAL.conn,'7 2.5 1.5 2.5',W.conn); return; }
-  line(ctx,it.a,it.b,PAL.conn,'7 2.5 1.5 2.5',W.conn); },
-hconn(it,ctx){ line(ctx,it.a,it.b,PAL.conn,'7 2.5 1.5 2.5',W.conn); },
+conn(it,ctx){ if(it.p){ const d='M'+it.p.map(q=>ctx.T(q).join(',')).join(' L'); path(ctx,d,PAL.conn,null,W.conn); return; }
+  line(ctx,it.a,it.b,PAL.conn,null,W.conn); },
+hconn(it,ctx){ line(ctx,it.a,it.b,PAL.conn,null,W.conn); },
 
 /* размерная линия со стрелками */
 dim(it,ctx){
@@ -8161,7 +8205,7 @@ return {has,html,bind,SPEC,ans3};
 <!-- ДЗ: реестр, данные вариантов, методики и решатели — по папкам dz/<курс>/<номер>/ (оглавление — dz/README.md) -->
 <script src="../kernel/dz.js"></script>
 <script src="../kernel/prep.js"></script>
-<script src="../prep/engine.js"></script>
+<script src="../prep/engine.js?v=2"></script>
 <script src="../prep/x.js"></script>
 <script src="../prep/x-b.js"></script>
 <script src="../prep/t.js"></script>
@@ -28771,9 +28815,11 @@ function resHTML(q){ const r=q.res;
 
 /* 02.12: вопрос-прогноз на условии темы — вопрос темы (chk), три варианта вперемешку; ответ не запирает разбор */
 function preHTML(T){ const Q=T.chk; if(!Q||Q.c!==0) return ''; const o=Q.o.slice(0,3), a=CUR.qa;
-  if(a!=null) return `<div class="rk3-q done"><p class="rk3-qq">${Q.q}</p><p class="rk3-qe ${a===0?'ok':'no'}"><b>${a===0?'Верно.':'Не так. Верно: '+o[0].replace(/^./,c=>c.toLowerCase())+'.'}</b> ${Q.e||''}</p></div>`;
   if(!CUR.qord) CUR.qord=shuf([0,1,2]);
-  return `<div class="rk3-q" data-qkey="pre"><p class="rk3-qq">Как думаешь? ${Q.q}</p><div class="rk3-qo" role="group">${CUR.qord.map(i=>`<button type="button" class="rk3-qb" data-qa="${i}">${o[i]}</button>`).join('')}</div></div>`; }
+  /* 02.12 (вечер): карточки с буквой А/Б/В; после ответа — твой и верный вариант с обводкой */
+  const opt=(t,j)=>`<span class="qb-l" aria-hidden="true">${'АБВ'[j]}</span><span class="qb-t">${t}</span>`;
+  if(a!=null) return `<div class="rk3-q done"><p class="rk3-qq">${Q.q}</p><div class="rk3-qo">${CUR.qord.map((i,j)=>i===0||i===a?`<div class="rk3-qb ${i===0?'right':'wrong'}">${opt(o[i],j)}<em class="qb-m">${i===0?(a===0?'✓ твой ответ — верно':'✓ верно'):'✗ твой ответ'}</em></div>`:'').join('')}</div><p class="rk3-qe ${a===0?'ok':'no'}"><b>${a===0?'Верно.':'Не так.'}</b> ${Q.e||''}</p></div>`;
+  return `<div class="rk3-q" data-qkey="pre"><p class="rk3-qq">Как думаешь? ${Q.q}</p><div class="rk3-qo" role="group">${CUR.qord.map((i,j)=>`<button type="button" class="rk3-qb" data-qa="${i}">${opt(o[i],j)}</button>`).join('')}</div></div>`; }
 /* ── экран темы: 3 шага, виден один; внизу — кнопка к следующему ── */
 const STG=[['sol','Разбор по шагам'],['more','Самостоятельные задачи']];   /* копия: «Как решать» — у Мармелада (GUIDE, темы РК), на странице только пример и задачи */
 function stgDone(st,k){ return k==='how'?!!(st.h||st.u):k==='sol'?!!(st.sol||st.n):!!st.d; }
@@ -29929,9 +29975,11 @@ function addRes(id,ok,hints){ const s=getS(), st=tState(s,id), d=day(), prev=las
 function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-Z0-9«(Α-Ω])/); return m?[m[1],t.slice(m[0].length)]:[t,'']; }
 const stepP=t=>{ const [a,b]=lead(t); return `<p><b>${a}</b>${b?' '+b:''}</p>`; };
 function qOrder(key,n){ CUR.ord=CUR.ord||{}; if(!CUR.ord[key]||CUR.ord[key].length!==n) CUR.ord[key]=shuf([...Array(n).keys()]); return CUR.ord[key]; }
-function qHTML(key,Q,q){ const o=QV(Q.o,q), a=CUR.ans[key];
-  if(a!=null) return `<div class="rk3-q done"><p class="rk3-qq">${QV(Q.q,q)}</p><p class="rk3-qe ${a===0?'ok':'no'}"><b>${a===0?'Верно.':'Не так. Верно: '+o[0].replace(/^./,c=>c.toLowerCase())+'.'}</b> ${QV(Q.e,q)}</p></div>`;
-  return `<div class="rk3-q" data-qkey="${key}"><p class="rk3-qq">${QV(Q.q,q)}</p><div class="rk3-qo" role="group">${qOrder(key,o.length).map(i=>`<button type="button" class="rk3-qb" data-qa="${i}">${o[i]}</button>`).join('')}</div></div>`; }
+/* 02.12 (вечер): варианты ответа — карточки с буквой А/Б/В, чтобы было ясно, какая карточка какая. После ответа видны твой вариант и верный — с обводкой по контуру (зелёная / красная) и пометкой. */
+function qOpt(t,j){ return `<span class="qb-l" aria-hidden="true">${'АБВГД'[j]}</span><span class="qb-t">${t}</span>`; }
+function qHTML(key,Q,q){ const o=QV(Q.o,q), a=CUR.ans[key], ord=qOrder(key,o.length);
+  if(a!=null) return `<div class="rk3-q done"><p class="rk3-qq">${QV(Q.q,q)}</p><div class="rk3-qo">${ord.map((i,j)=>i===0||i===a?`<div class="rk3-qb ${i===0?'right':'wrong'}">${qOpt(o[i],j)}<em class="qb-m">${i===0?(a===0?'✓ твой ответ — верно':'✓ верно'):'✗ твой ответ'}</em></div>`:'').join('')}</div><p class="rk3-qe ${a===0?'ok':'no'}"><b>${a===0?'Верно.':'Не так.'}</b> ${QV(Q.e,q)}</p></div>`;
+  return `<div class="rk3-q" data-qkey="${key}"><p class="rk3-qq">${QV(Q.q,q)}</p><div class="rk3-qo" role="group">${ord.map((i,j)=>`<button type="button" class="rk3-qb" data-qa="${i}">${qOpt(o[i],j)}</button>`).join('')}</div></div>`; }
 function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=nextTopic(T), Q=QS[id]||{}, tr=CUR.mode==='try', last=k===N-1;
   /* копия: одна конструкция — условие, чертёж, пояснение, «Шаг k из N», «← Назад / Дальше →» (решения автора 30.11 и 02.12).
      k = −1 — условие и вопрос-прогноз; «реши сам» — шаг скрыт до «Сверить», «Подсказка» — что делаем на шаге */
@@ -29983,29 +30031,33 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
      <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':NUM(T)}</span><div><h1>${T.t}</h1></div></div>
      <section class="rkp-pane rkp-p-sol">${pane('sol')}</section>`});
-    bind(); { const el=v.querySelector('#rk3Sol'); if(el&&typeof gemPin==='function') gemPin(el,{fig:'.rk3-fig'}); } };
+    bind(); { const el=v.querySelector('#rk3Sol'); if(el&&typeof gemPin==='function') gemPin(el,{fig:'.rk3-fig'}); if(el){ requestAnimationFrame(()=>{ try{ liftQ(el); }catch(_){} }); setTimeout(()=>{ try{ liftAll(); }catch(_){} },250); } } };
   const mark=f=>{ const s=getS(), st=tState(s,id), k0=tDone(st); if(st[f]) return; st[f]=1; setS(s);
     if(!k0&&tDone(st)&&!T.x){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} try{ toast('Шаг пройден · +'+PER+' %'); }catch(_){} } };
   const N=()=>CUR.sq.steps.length;
   /* досмотрел разбор до конца — шаг засчитан, день разбора — точка отсчёта повтора */
   const reach=()=>{ if(CUR.k===N()-1&&CUR.mode!=='try'){ const s=getS(), st=tState(s,id); st.w=day(); setS(s); mark('sol'); } };
-  const step=d=>{ CUR.k=clamp(CUR.k+d,-1,N()-1); reach(); keep(draw,'#rk3Sol'); };
+  /* 02.12: шаг меняет только конструкцию #rk3Sol на месте (morphOuter) — страница не перерисовывается, чертёж не моргает */
+  const BND=new WeakSet(), on=(el,f)=>{ if(!el||BND.has(el)) return; BND.add(el); el.addEventListener('click',f); };
+  const upd=()=>{ const el=v.querySelector('#rk3Sol'); if(!el||!window.morphOuter||!CUR.sq){ keep(draw,'#rk3Sol'); return; } morphOuter(el,solHTML(id)); bind(); try{ liftQ(el); }catch(_){} };
+  const step=d=>{ const k0=CUR.k; CUR.k=clamp(CUR.k+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); };
   const bind=()=>{
-    v.querySelectorAll('[data-sstep]').forEach(b=>b.addEventListener('click',()=>step(+b.dataset.sstep)));
-    v.querySelectorAll('[data-smode]').forEach(b=>b.addEventListener('click',()=>{ CUR.mode=b.dataset.smode; CUR.k=0; reach(); keep(draw,'#rk3Sol'); }));
-    const rv=v.querySelector('[data-sreveal]'); if(rv) rv.addEventListener('click',()=>{ CUR.rev[CUR.k]=true; keep(draw,'#rk3Sol'); });
-    const hn=v.querySelector('[data-shint]'); if(hn) hn.addEventListener('click',()=>{ CUR.hint[CUR.k]=true; keep(draw,'#rk3Sol'); });
-    v.querySelectorAll('[data-qkey] [data-qa]').forEach(b=>b.addEventListener('click',()=>{ const key=b.closest('[data-qkey]').dataset.qkey, a=+b.dataset.qa; if(CUR.ans[key]!=null) return;
+    v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
+    v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; reach(); upd(); }));
+    on(v.querySelector('[data-sreveal]'),()=>{ CUR.rev[CUR.k]=true; upd(); });
+    on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=true; upd(); });
+    v.querySelectorAll('[data-qkey] [data-qa]').forEach(b=>on(b,()=>{ const key=b.closest('[data-qkey]').dataset.qkey, a=+b.dataset.qa; if(CUR.ans[key]!=null) return;
       CUR.ans[key]=a; try{ FX.buzz(8); }catch(_){}
       try{ TRACK('rk3q',{id,q:key,ok:a===0?1:0}); const st=tState(getS(),id), prev=lastDay(st); if(key==='pre'&&tDone(st)&&prev&&day()-prev>=7) TRACK('osr',{kind:'rk3pre-'+id,ok:a===0?1:0}); }catch(_){}
-      keep(draw,'#rk3Sol'); }));
-    v.querySelectorAll('[data-sself]').forEach(b=>b.addEventListener('click',()=>{ const ok=b.dataset.sself==='1'; CUR.self=ok; addRes(id,ok,Object.keys(CUR.hint).length); mark('sol');
-      try{ TRACK('rk3q',{id,q:'self',ok:ok?1:0}); }catch(_){} keep(draw,'#rk3Sol'); }));
-    const sf=v.querySelector('[data-sfin]'); if(sf) sf.addEventListener('click',()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
-    const sn=v.querySelector('[data-snew]'); if(sn) sn.addEventListener('click',()=>{ fresh('try',0); draw(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); });
-    const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg) fg.addEventListener('click',()=>{ if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]){ CUR.rev[CUR.k]=true; keep(draw,'#rk3Sol'); } else if(CUR.k<N()-1) step(1); });
-    const mn=v.querySelector('[data-mnew]'); if(mn) mn.addEventListener('click',()=>{ CUR.more={seed:newSeed()}; draw(); });
-    v.querySelectorAll('[data-mans]').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
+      upd(); }));
+    v.querySelectorAll('[data-sself]').forEach(b=>on(b,()=>{ const ok=b.dataset.sself==='1'; CUR.self=ok; addRes(id,ok,Object.keys(CUR.hint).length); mark('sol');
+      try{ TRACK('rk3q',{id,q:'self',ok:ok?1:0}); }catch(_){} upd(); }));
+    on(v.querySelector('[data-sfin]'),()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
+    on(v.querySelector('[data-snew]'),()=>{ fresh('try',0); draw(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); });
+    const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>step(d));
+      fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]){ CUR.rev[CUR.k]=true; upd(); } else if(CUR.k<N()-1) step(1); }); }
+    on(v.querySelector('[data-mnew]'),()=>{ CUR.more={seed:newSeed()}; draw(); });
+    v.querySelectorAll('[data-mans]').forEach(b=>on(b,()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
       v.querySelector('[data-mfig="'+i+'"]').innerHTML=figHTML(q,on?'sol':'given'); v.querySelector('[data-mtxt="'+i+'"]').hidden=!on; b.setAttribute('aria-pressed',on); b.textContent=on?'Скрыть ответ':'Показать ответ'; })); };
   draw(); return T.t+' · РК3 за 9 шагов'; }
 const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
@@ -30560,7 +30612,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=4"></script><script src="mm/engine.js?v=10"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=9"></script><script src="ring.js?v=3"></script>
+<script src="honesty.js?v=3"></script><script src="brain.js?v=6"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=4"></script><script src="mm/stage.js?v=5"></script><script src="mm/engine.js?v=10"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=9"></script><script src="ring.js?v=3"></script>
 <script src="method.js?v=8"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=3"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -36976,7 +37028,8 @@ const EPX=(function(){
   function render(box,task,k,full){
     const W=box.clientWidth, Hh_=box.clientHeight; if(!W||!Hh_) return;
     const CLx=task.pal?Object.assign({},CL,task.pal):CL, LBx=task.lpal?Object.assign({},LBC,task.lpal):LBC;   /* своя палитра задачи (раздел «Вращение» — как на листе) */
-    const it=task.D.it, st=!full&&k>0&&task.steps[k-1], fc=st&&st.f?st.f:task.f0, pad=10, fs=task.fs?task.fs(W):Math.max(14,Math.min(19,W/58));
+    /* 02.12: кадр один на всю задачу (раньше шаг с фокусом st.f приближал чертёж — масштаб прыгал от шага к шагу) */
+    const it=task.D.it, fc=task.f0, pad=10, fs=task.fs?task.fs(W):Math.max(14,Math.min(19,W/58));
     let bb=fc?(()=>{ const b=bbox(fc.map(p=>({k:'pt',p}))); return [b[0]-14,b[1]-14,b[2]+14,b[3]+14]; })():task.bb||(task.bb=bbox(it)), bw, bh, u;
     /* подписи не должны выходить за край: если подпись у края, кадр расширяем и ставим подписи заново (не больше двух раз) */
     for(let pass=0;pass<3;pass++){ bw=bb[2]-bb[0]+2*pad; bh=bb[3]-bb[1]+2*pad; u=1/Math.min(W/bw,Hh_/bh);
@@ -37038,31 +37091,36 @@ const EPX=(function(){
     /* копия (30.11, ночь): o.lite — РК «как эталон»: без вкладок, алгоритма и списка «на чертеже»; только условие, шаг и ответ.
        o.done={t,go} — на ответе кнопка «дальше» ведёт к следующей теме */
     /* 02.12: o.pre(t) — вопрос-прогноз под условием, o.fin(t) — итог вместо блока «Ответ» (он скрыт, решение автора), o.click(e) — ответы */
-    const lite=(t,k,n)=>k===0?`<div class="lx-pn lx-lite"><div class="lx-cond"><span>Условие</span>${mk(t.cond)}</div>${o.pre?o.pre(t):''}</div>`
+    /* 02.12 (вечер): условие — всегда сверху конструкции, свёрнутым (раньше на «Условии» оно стояло в пояснении и потом исчезало —
+       чертёж на первом шаге вырастал) */
+    const lite=(t,k,n)=>k===0?`<div class="lx-pn lx-lite">${o.pre?o.pre(t):`<div class="lx-now"><p>${mk(t.cond)}</p></div>`}</div>`
       :k>n?`<div class="lx-pn lx-lite">${o.fin?o.fin(t):`<div class="lx-ans"><span>Ответ</span><b>${mk(t.ans)}</b></div>`}</div>`
       :`<div class="lx-pn lx-lite"><div class="lx-now"><h3>${mk(t.steps[k-1].t)}</h3><p>${mk(t.steps[k-1].s)}</p></div></div>`;
+    /* 02.12: шаг обновляет плеер на месте (morphInner) — без перерисовки всего блока и мигания; свайп по чертежу листает */
+    const put=h=>{ if(window.morphInner&&el.firstElementChild) morphInner(el,h); else el.innerHTML=h; };
+    const SW=new WeakSet(), sw=box=>{ if(box&&!SW.has(box)&&window.swipeNav){ SW.add(box); swipeNav(box,d=>go(d)); } };
     function paint(){ const L=get(), t=L[ti], n=t.steps.length;
       if(o.lite){ const fin=o.fin?'Итог':'Ответ', nx=k>n?(o.done?o.done.t:'Готово ✓'):k===0?'Смотреть разбор →':k===n?fin+' →':'Дальше →';
-        el.innerHTML=`<div class="epx-g"><div class="epx-ep" data-epx-ep></div><div class="epx-side">${lite(t,k,n)}</div></div>
+        put(`<div class="lx-cond lx-cond-top"><span>Условие</span><p>${mk(t.cond)}</p></div><div class="epx-g"><div class="epx-ep" data-epx-ep></div><div class="epx-side">${lite(t,k,n)}</div></div>
          <div class="gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n+1}" aria-valuenow="${k}"><i style="width:${Math.round(k/(n+1)*100)}%"></i><em>${k===0?'Условие':k>n?fin:'Шаг '+k+' из '+n}</em></div>
          <div class="epx-nav"><button type="button" class="btn ghost" data-epx-go="-1"${k===0?' disabled':''} aria-label="Предыдущий шаг">← Назад</button>
-          <button type="button" class="btn pri epx-next" ${k>n?(o.done?'data-epx-done':'disabled'):'data-epx-go="1"'}>${nx}</button></div>`;
-        const box=el.querySelector('[data-epx-ep]'); render(box,t,Math.min(k,n),k>n);
+          <button type="button" class="btn pri epx-next" ${k>n?(o.done?'data-epx-done':'disabled'):'data-epx-go="1"'}>${nx}</button></div>`);
+        const box=el.querySelector('[data-epx-ep]'); render(box,t,Math.min(k,n),k>n); sw(box); try{ window.liftQ&&liftQ(el.querySelector('.epx-g')); }catch(e){}
         if(ro) ro.disconnect(); if(window.ResizeObserver){ ro=new ResizeObserver(()=>{ if(box.isConnected) render(box,t,Math.min(k,n),k>n); }); ro.observe(box); }
         return; }
-      el.innerHTML=`${L.length>1?`<div class="epx-tabs" role="tablist">${L.map((x,j)=>`<button type="button" role="tab" aria-selected="${j===ti}" class="${j===ti?'on':''}" data-epx-t="${j}"><b>${escH(x.n!=null?x.n:j+1)}</b>${escH(x.sh||x.t)}</button>`).join('')}</div>`:''}
+      put(`${L.length>1?`<div class="epx-tabs" role="tablist">${L.map((x,j)=>`<button type="button" role="tab" aria-selected="${j===ti}" class="${j===ti?'on':''}" data-epx-t="${j}"><b>${escH(x.n!=null?x.n:j+1)}</b>${escH(x.sh||x.t)}</button>`).join('')}</div>`:''}
 <div class="epx-nav"><button type="button" class="btn ghost" data-epx-go="-1"${k===0?' disabled':''} aria-label="Предыдущий шаг">←<span class="epx-bk"> Назад</span></button>
          <div class="epx-mid"><span class="epx-n">${k===0?'Условие':k>n?'Ответ':'Шаг '+k+' из '+n}</span>
           <div class="epx-dots" role="group" aria-label="Шаги решения">${Array.from({length:n+2},(_,j)=>`<button type="button" data-epx-k="${j}" class="${j<k?'on':''}${j===k?' now':''}" aria-label="${j===0?'Условие':j>n?'Ответ':'Шаг '+j}" title="${j===0?'Условие':j>n?'Ответ':'Шаг '+j}"></button>`).join('')}</div>
           <span class="epx-hint">или нажми на чертёж · клавиши ← →</span></div>
          <button type="button" class="btn pri epx-next" data-epx-go="1"${k>n?' disabled':''}>${k===0?'Смотреть разбор →':k===n?'Ответ →':k>n?'Готово ✓':'Дальше →'}</button></div>
-        <div class="epx-g"><div class="epx-ep" data-epx-ep></div><div class="epx-side">${panel(t,k,{nohead:o.nohead})}</div></div>`;
-      const box=el.querySelector('[data-epx-ep]'); render(box,t,Math.min(k,n),k>n);
+        <div class="epx-g"><div class="epx-ep" data-epx-ep></div><div class="epx-side">${panel(t,k,{nohead:o.nohead})}</div></div>`);
+      const box=el.querySelector('[data-epx-ep]'); render(box,t,Math.min(k,n),k>n); sw(box);
       if(ro) ro.disconnect(); if(window.ResizeObserver){ ro=new ResizeObserver(()=>{ if(box.isConnected) render(box,t,Math.min(k,n),k>n); }); ro.observe(box); }
       const now=el.querySelector('.lx-v li.now'); if(now&&o.scroll!==false) try{ const s=now.closest('.epx-side'); if(s&&s.scrollHeight>s.clientHeight) s.scrollTop=now.offsetTop-s.offsetTop-40; }catch(e){} }
     function go(d){ const n=get()[ti].steps.length; k=Math.max(0,Math.min(n+1,k+d)); paint(); if(o.onStep) o.onStep(k); }
     el.addEventListener('click',e=>{ if(o.click&&o.click(e)){ paint(); return; } if(e.target.closest('[data-epx-done]')&&o.done){ o.done.go(); return; } const kd=e.target.closest('[data-epx-k]'); if(kd){ k=+kd.dataset.epxK; paint(); if(o.onStep) o.onStep(k); return; }
-      if(e.target.closest('[data-epx-ep]')){ if(k<=get()[ti].steps.length) go(1); return; }
+      { const ep=e.target.closest('[data-epx-ep]'); if(ep){ if(ep.dataset.swiped) return; if(k<=get()[ti].steps.length) go(1); return; } }
       const b=e.target.closest('[data-epx-go],[data-epx-t]'); if(!b) return;
       if(b.dataset.epxT!=null){ ti=+b.dataset.epxT; k=0; paint(); if(o.onTab) o.onTab(ti); return; }
       go(+b.dataset.epxGo); try{ el.querySelector('[data-epx-go="'+(+b.dataset.epxGo>0?1:-1)+'"]').focus({preventScroll:true}); }catch(err){} });
@@ -38416,7 +38474,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="luka.js?v=15" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=9" defer></script>
-<script src="panel.js?v=3" defer></script>
+<script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=7" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
@@ -38429,7 +38487,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=9">
+<link rel="stylesheet" href="blue.css?v=10">
 <script src="blue.js?v=3" defer></script>
+<script src="boot.js?v=1" defer></script>
 </body>
 </html>
