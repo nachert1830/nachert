@@ -18,6 +18,7 @@
      GET  /api/rk3/set?kind=topic|group|all&arg&seed — задачи для печати (с доступом)
      GET  /api/rk3/ticket?seed                  — пробный билет: три задачи (с доступом)
      GET  /api/rk3/topics                       — методика шагов для помощника (с доступом)
+     POST /api/rk3/ask                          — репетитор РК3: вопрос по задаче шага или билета (./tutor.js, docs/RK3-TUTOR.md)
      GET  /api/rk3/status   (вошедший)          — доступ, свои коды для группы
      POST /api/rk3/redeem   (вошедший) {code}   — активировать код
      GET  /api/admin/rk3, POST /api/admin/rk3/codes {seats,n,note,rub}, POST /api/admin/rk3/revoke {code|userId} — владельцу. */
@@ -187,6 +188,8 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     const [c]=await ownerCodes({seats,note:a.slice(1).join(' ')});
     return 'Код на '+seats+' '+(seats===1?'место':seats<5?'места':'мест')+' ('+c.rub+' ₽):\n\n'+c.show+'\n\nАктивировать: nachert1830.ru/new/#/ng/rk3 → «Ввести код». Действует до '+new Date(untilFrom(now())).toLocaleDateString('ru-RU')+'.'; }
 
-  return {has,trim,grant,bot,ownerCodes,kickMsg,MAX_DEV}; }
+  /* репетитор РК3 (./tutor.js): тот же доступ, задача пересчитывается по номеру */
+  if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,cfg:deps.tutor});
+  return {has,trim,grant,bot,ownerCodes,kickMsg,gate,MAX_DEV}; }
 
 module.exports={register,fromEnv,semesterEnd,devClass,norm,newCode,codeId,ser,qsFor,FREE,MAX_DEV,PRICES};
