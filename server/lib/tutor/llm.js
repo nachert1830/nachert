@@ -45,8 +45,34 @@ async function chat(o,m,q){ const http=o.http||((...a)=>fetch(...a)), yandex=!!m
   const calls=(Array.isArray(msg.tool_calls)?msg.tool_calls:[]).filter(x=>x&&x.function&&x.function.name);
   return {message:{content,tool_calls:calls},usage:j&&j.usage||null,ms:Date.now()-t0,finish:c.finish_reason||null,model:body.model}; }
 
+/* chatStream(o, m, q, onText): тот же вызов, но потоком (stream: true, SSE ProxyAPI / OpenAI-совместимый). onText(весь текст на сейчас)
+   вызывается по мере генерации. Сервер без потока (обычный JSON) тоже понимается — один кусок. Таймаут обрывает ожидание:
+   если что-то уже пришло — возвращается то, что есть (finish: 'timeout'), иначе ошибка 504.
+   usage в потоке может не прийти — тогда токены оцениваются по длине (≈ 3 символа на токен), чтобы бюджет дня считался. */
+async function chatStream(o,m,q,onText){ const http=o.http||((...a)=>fetch(...a)), key=o.key; if(!key) throw new ModelError('Модель не настроена: нет ключа.',503);
+  const body={model:pxModel(m.model),messages:q.messages,temperature:q.temperature==null?0.3:q.temperature,max_completion_tokens:q.max||1200,stream:true};
+  const headers={'content-type':'application/json',authorization:'Bearer '+key,accept:'text/event-stream'}, t0=Date.now();
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),Math.max(3000,q.timeout||25000)); let r, acc='', usage=null, finish=null, late=false;
+  const est=()=>({prompt_tokens:Math.ceil(JSON.stringify(q.messages).length/3),completion_tokens:Math.ceil(acc.length/3),estimated:true});
+  const piece=t=>{ if(!t) return; acc+=t; try{ onText&&onText(acc); }catch(e){} };
+  const line=l=>{ l=l.trim(); if(!l.startsWith('data:')) return; const d=l.slice(5).trim(); if(!d||d==='[DONE]') return; let j=null; try{ j=JSON.parse(d); }catch(e){ return; }
+    const c=j.choices&&j.choices[0]||{}; piece(c.delta&&typeof c.delta.content==='string'?c.delta.content:c.message&&typeof c.message.content==='string'?c.message.content:''); if(c.finish_reason) finish=c.finish_reason; if(j.usage) usage=j.usage; };
+  try{ r=await http(m.url||PX_URL,{method:'POST',headers,body:JSON.stringify(body),signal:ctl.signal});
+    if(!r.ok){ const t=await r.text(); let j=null; try{ j=JSON.parse(t); }catch(e){} const why=j&&(j.error?j.error.message||j.error:j.detail||j.message);
+      throw new ModelError('Модель '+body.model+' ответила '+r.status+(why?': '+String(typeof why==='string'?why:JSON.stringify(why)).slice(0,200):''),r.status===402?402:502,r.status); }
+    const ct=String(r.headers&&r.headers.get&&r.headers.get('content-type')||'');
+    if(r.body&&typeof r.body.getReader==='function'&&/event-stream/.test(ct)){ const rd=r.body.getReader(), dec=new TextDecoder(); let buf='';
+      for(;;){ const x=await rd.read(); if(x.done) break; buf+=dec.decode(x.value,{stream:true}); let i; while((i=buf.indexOf('\n'))>=0){ line(buf.slice(0,i)); buf=buf.slice(i+1); } } if(buf) line(buf); }
+    else { const t=await r.text(); if(/^\s*data:/m.test(t)&&!/^\s*\{/.test(t)) t.split('\n').forEach(line);
+      else { let j=null; try{ j=JSON.parse(t); }catch(e){} const c=j&&j.choices&&j.choices[0]||{}, raw=c.message&&c.message.content; piece(typeof raw==='string'?raw:Array.isArray(raw)?raw.map(p=>p&&p.text||'').join(''):''); usage=j&&j.usage||null; finish=c.finish_reason||null; } } }
+  catch(e){ if(e instanceof ModelError) throw e; if(ctl.signal.aborted){ late=true; if(!acc) throw new ModelError('Модель не ответила вовремя',504); finish='timeout'; }
+    else throw new ModelError('Модель не ответила: '+String(e&&e.message||e).slice(0,120),504); }
+  finally{ clearTimeout(tm); }
+  const content=acc.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
+  return {message:{content,tool_calls:[]},usage:usage||est(),ms:Date.now()-t0,finish:late?'timeout':finish,model:body.model}; }
+
 /* токены вызова для журнала: вход, выход, из кэша */
 function tokens(usage){ if(!usage) return {in:0,out:0,cached:0}; return {in:+usage.prompt_tokens||0,out:+usage.completion_tokens||0,
   cached:+((usage.prompt_tokens_details&&usage.prompt_tokens_details.cached_tokens)||usage.cache_read_input_tokens||0)}; }
 
-module.exports={chat,kopecks,tokens,pxModel,ModelError,PX_URL,YA_URL,PRICES,_noCache:v=>{ if(v!=null) NO_CACHE=!!v; return NO_CACHE; }};
+module.exports={chat,chatStream,kopecks,tokens,pxModel,ModelError,PX_URL,YA_URL,PRICES,_noCache:v=>{ if(v!=null) NO_CACHE=!!v; return NO_CACHE; }};

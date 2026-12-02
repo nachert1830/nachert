@@ -37,16 +37,16 @@ const dzOf=p=>p&&p.d||(ST()&&ST().nextDz()?ST().nextDz().d:null);
 
 /* ═══ кнопка и облачко ═══ */
 let FAB=null, W=null, J=null;
-function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='mmg-b'; FAB.setAttribute('aria-label','Мармелад — что дальше');
+function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='mmg-b'; FAB.setAttribute('aria-label','Помощник — что дальше');
   FAB.innerHTML='<canvas class="lk-mz" aria-hidden="true"></canvas>'; document.body.appendChild(FAB);
   try{ if(window.JELLY){ J=JELLY.mount(FAB.firstChild,{size:'mini'}); if(J&&ST()) J.mood(ST().mood(),1200); } }catch(e){}
   FAB.onclick=e=>{ e.stopPropagation(); if(W) close(); else open(); }; return FAB; }
 function mood(m,ms){ try{ if(J){ if(m==='talk') J.talk(0.9); else J.mood(m,ms||1400); } ST()&&m!=='talk'&&ST().mood(m); }catch(e){} }
-function close(){ if(W){ W.remove(); W=null; try{ window.VOICE&&VOICE.stop(); }catch(e){} } }
+function close(){ if(W){ W.remove(); W=null; try{ GD&&GD.abort(); }catch(e){} try{ window.VOICE&&VOICE.stop(); }catch(e){} } }
 document.addEventListener('pointerdown',e=>{ if(W&&!W.contains(e.target)&&!e.target.closest('.mmg-b')) close(); });
 /* облачко: html, источники, кнопки [{l, act|href}] */
-function say(html,o){ o=o||{}; if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Мармелад'); document.body.appendChild(W); }
-  W.innerHTML=`<div class="lk-h"><b>Мармелад</b><span>ИИ-агент</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
+function say(html,o){ o=o||{}; if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Помощник'); document.body.appendChild(W); }
+  W.innerHTML=`<div class="lk-h"><b>Помощник</b><span>ИИ-агент</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
     <div class="lk-say">${html}</div>
     ${o.sources&&o.sources.length?`<div class="lk-src"><span>✓ сверено:</span>${o.sources.slice(0,3).map(s=>s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:''}
     ${o.form?`<form class="lk-in"><input placeholder="${esc(o.form)}" aria-label="${esc(o.form)}" maxlength="300"><button aria-label="Ответить">→</button></form>`:''}
@@ -57,7 +57,7 @@ function say(html,o){ o=o||{}; if(!W){ W=document.createElement('div'); W.classN
   W.querySelectorAll('a.mmg-a').forEach(a=>a.addEventListener('click',()=>setTimeout(close,0)));
   const f=W.querySelector('.lk-in'); if(f){ const i=f.querySelector('input'); setTimeout(()=>{ try{ i.focus({preventScroll:true}); }catch(e){} },60);
     f.onsubmit=e=>{ e.preventDefault(); const v=i.value.trim(); if(v&&o.onText) o.onText(v); }; }
-  try{ if(window.VOICE){ VOICE.bind(W); VOICE.mic(W.querySelector('.lk-in')); VOICE.speak(html); } }catch(e){}
+  try{ if(window.VOICE){ VOICE.bind(W); VOICE.mic(W.querySelector('.lk-in')); if(!o.silent) VOICE.speak(html); } }catch(e){}   /* «Думаю…» и текст по мере генерации не читаем — голос читает готовый ответ */
   mood('talk'); }
 
 /* ── путь по ДЗ ── */
@@ -75,9 +75,17 @@ function topic(id,k){ const d=window.DZR&&DZR.get(id); if(!d||!window.METHOD) re
   track('topic',{dz:id,k}); }
 /* Мармелад отвечает движком сценариев (new/mm/engine.js): теория, построения в 3D и на эпюре, справка сайта; не знает —
    предлагает старшую модель (ответ сверяется ядром). btn — кнопки тем страницы под ответом. → true, если ответил */
-function mmSay(q,again,btn){ const M=window.MM; if(!M) return false; let a=null; try{ a=M.ask(q,{where:location.hash}); }catch(e){}
-  const show=(x,qq)=>{ x=x||M.unknown(qq||q); say('<b>'+esc(x.t)+'</b>'+M.html(x),{btn:btn||[],sources:x.sources,form:'Спроси своими словами',onText:again}); if(W) M.bind(W,x,show); mood(x.via==='none'?'think':'happy'); if(x.auto) setTimeout(()=>M.run(x.auto),350); };   /* попросил «покажи в 3D» — открываю сразу, без лишнего нажатия */
-  show(a,q); track(a?'mm':'mm_miss',{via:a&&a.via}); return true; }
+/* 02.12: модель диалога (new/mm/dialog.js) — «Думаю…» сразу, ответ старшей модели потоком и только под своим вопросом;
+   новый вопрос прерывает незаконченный прошлый (раньше поздний ответ затирал облачко следующего вопроса) */
+let GD=null, GDo=null;
+function mmSay(q,again,btn){ const M=window.MM; if(!M) return false; GDo={again,btn};
+  const show=(x,qq)=>{ x=x||M.unknown(qq||q); say('<b>'+esc(x.t)+'</b>'+M.html(x),{btn:(GDo&&GDo.btn)||[],sources:x.sources,form:'Спроси своими словами',onText:(GDo&&GDo.again)||again}); if(W) M.bind(W,x,GD?GD.cb:show); mood(x.via==='none'?'think':'happy'); if(x.auto) M.run(x.auto,GD?GD.cb:show); };   /* попросил «покажи в 3D» — открываю сразу */
+  if(window.MMD&&!GD) GD=MMD.create({where:location.hash,noAuto:true,render:t=>{ if(GD.cur!==t) return;
+    if(t.state==='thinking') say('<b>'+esc(t.q)+'</b><p class="mm-hide">Думаю…</p>',{form:'Спроси своими словами',onText:(GDo&&GDo.again)||again,silent:true});
+    else if(t.state==='streaming') say('<b>Ответ</b><p>'+esc(t.text)+'</p>',{form:'Спроси своими словами',onText:(GDo&&GDo.again)||again,silent:true});
+    else if(t.state==='done') show(t.a,t.q); }});
+  if(GD){ GD.ask(q); track('mm',{}); return true; }
+  let a=null; try{ a=M.ask(q,{where:location.hash}); }catch(e){} show(a,q); track(a?'mm':'mm_miss',{via:a&&a.via}); return true; }
 /* свой вопрос на странице задания: тема по словам, иначе — термин из словаря, иначе честное «не знаю» и путь к чертежу */
 function freeAsk(d,q){ const s=String(q).toLowerCase().replace(/ё/g,'е');
   const map=[[/ошиб/,'err'],[/оформ|лист|гост|рамк|линии|обводк/,'sheet'],[/защит|вопрос/,'def'],[/провер/,'check'],[/мысл|идея|суть/,'idea'],[/сдать|что нужно|задани/,'task'],[/алгоритм|порядок|как решать|с чего|шаг/,'algo'],[/теори/,'theory']];
@@ -214,7 +222,7 @@ function defense(id){ const d=window.DZR&&DZR.get(id); if(!d||!window.METHOD) re
   const known=()=>{ const q=(mk()[id]||{}).q||{}; return Q.filter((_,i)=>q[i]===1).length; };
   const order=(()=>{ const q=(mk()[id]||{}).q||{}, un=Q.map((_,i)=>i).filter(i=>q[i]!==1); return shuffle(un.length?un:Q.map((_,i)=>i)).slice(0,5); })();
   let i=0, mine='';
-  sheet('Защита '+d.label+' — с Мармеладом',(box,x)=>{
+  sheet('Защита '+d.label+' — с Помощником',(box,x)=>{
     const card=()=>{ if(i>=order.length){ box.innerHTML=`<p class="mmg-big">Знаешь ${known()} из ${Q.length} вопросов.</p><p>${known()===Q.length?'К защите готов. Повтори за день до сдачи.':'Незнакомые вернутся завтра — так ответ закрепится (интервальное повторение).'}</p>
           <div class="lk-q"><button type="button" class="pri" data-x>Готово</button></div><div class="lk-src"><span>источник:</span><i>методика ${esc(d.label)}: вопросы защиты</i></div>`; mood('happy'); return; }
       const k=order[i], q=Q[k]; mine='';
@@ -266,7 +274,7 @@ function kind(id){ const d=window.DZR&&DZR.get(id); if(!d) return; const T=dzTyp
 
 /* ── повторение карточек ── */
 function review(){ if(!ST()) return; const L=ST().due().slice(0,8);
-  sheet('Повторение с Мармеладом',(box)=>{ let i=0, ok=0;
+  sheet('Повторение с Помощником',(box)=>{ let i=0, ok=0;
     const c=()=>{ if(!L.length){ box.innerHTML='<p class="mmg-big">На сегодня карточек нет.</p><p>Карточки появляются, когда ты отвечаешь на вопросы защиты и «проверь себя»: незнакомое возвращается на следующий день.</p><div class="lk-q"><button type="button" data-x>Готово</button></div>'; return; }
       if(i>=L.length){ box.innerHTML=`<p class="mmg-big">Вспомнил ${ok} из ${L.length}.</p><p>Знакомые вернутся позже (3, 7, 16, 35 дней), незнакомые — завтра.</p><div class="lk-q"><button type="button" class="pri" data-x>Готово</button></div>`; mood('happy'); return; }
       const o=L[i]; box.innerHTML=`<span class="mmg-k">Карточка ${i+1} из ${L.length} · ${esc(o.src||'')}</span><p class="mmg-big">${esc(strip(o.q))}</p>

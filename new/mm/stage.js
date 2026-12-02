@@ -81,7 +81,47 @@ function draw3d(){ if(!S) return; var cv=S.cv; if(!cv||S.view==='ep') return; va
     if(/2/.test(s.pl)){ var p2=[p[0],0,p[2]]; poly([p,p2],null,mut,1,[3,3]); poly([p2,[p[0],0,0]],null,mut,0.9,[2,3]); label(dot(p2,2.6,c),n+'″',c); }
     if(/3/.test(s.pl)){ var p3=[0,p[1],p[2]]; g.globalAlpha=Math.max(0,1-u*1.4); poly([p,p3],null,mut,1,[3,3]); g.globalAlpha=1; label(dot(rot3(p3,u),2.6,c),n+'‴',c); }
     var a=dot(p,s.cur?4.2:3.4,c); label(a,n,c); });
+  /* объекты, которые показывает Помощник: плоскость — полупрозрачно с контуром, подписью и следами; прямая — толсто; точка — кольцом */
+  if(S.hlo&&S.hlo.length&&u<0.05){ var HC='#d4322c'; S.hlo.forEach(function(o){ g.globalAlpha=1;
+    if(o.type==='plane'&&o.poly){ poly(o.big||o.poly,'rgba(212,50,44,.16)',HC,2); (o.traces||[]).forEach(function(t){ poly([t.a,t.b],null,HC,2.4,[8,4]); var q=P(t.b); g.fillStyle=HC; g.font='700 13px system-ui,sans-serif'; g.fillText(t.l,q[0]+5,q[1]-5); }); }
+    else if(o.a&&o.b) poly([o.a,o.b],null,HC,3.4);
+    else if(o.p&&o.p.length>1) poly(o.closed?o.p.concat([o.p[0]]):o.p,null,HC,3.2);
+    else if(o.at){ var q0=P(o.at); g.beginPath(); g.arc(q0[0],q0[1],11,0,7); g.strokeStyle=HC; g.lineWidth=2.4; g.stroke(); }
+    if(o.lp&&o.name){ var q=P(o.lp); g.fillStyle=HC; g.font='700 15px system-ui,sans-serif'; g.fillText(o.name,q[0]+6,q[1]-6); } }); }
   g.globalAlpha=1; void acc; }
+/* ═══ объекты построения для Помощника (new/mm/scene.js): точки, прямые, плоскости, следы, поверхности, сечения — с шагом ═══ */
+var GRK='ΣΓΔΘΛΦΨΩαβγμ';
+function pkind(n){ var L=Math.hypot(n[0],n[1],n[2])||1, z=n.map(function(v){return Math.abs(v)/L<1e-6;});
+  if(z[0]&&z[1]) return {code:'H',name:'горизонтальная плоскость уровня (∥ π₁)'}; if(z[0]&&z[2]) return {code:'F',name:'фронтальная плоскость уровня (∥ π₂)'}; if(z[1]&&z[2]) return {code:'P',name:'профильная плоскость уровня (∥ π₃)'};
+  if(z[2]) return {code:'hp',name:'горизонтально-проецирующая (⟂ π₁)'}; if(z[1]) return {code:'fp',name:'фронтально-проецирующая (⟂ π₂)'}; if(z[0]) return {code:'pp',name:'профильно-проецирующая (⟂ π₃)'}; return {code:'g',name:'плоскость общего положения'}; }
+function objects(){ if(!S) return []; if(S.objs&&S.objs.c===S.c) return S.objs.L; var c=S.c, L=[], V=G()&&G().v, sub3=function(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}, crs3=function(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];};
+  var pts={}, txt=function(i){ var st=c.steps[i]||{}; return st.t||''; }, near=function(a,b){ return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<1e-6; }, nameAt=function(p){ for(var k in pts) if(near(pts[k].p,p)) return k; return null; };
+  c.steps.forEach(function(st,i){ (st.add||[]).forEach(function(o){ if(o.k==='pt'&&!pts[o.n]){ pts[o.n]={p:o.p,step:i+1}; L.push({id:'pt:'+o.n,type:'point',name:o.n,step:i+1,at:o.p}); } }); });
+  var seen={};
+  c.steps.forEach(function(st,i){ var gk=(/([ΣΓΔΘΛΦΨΩ])/.exec(st.t||'')||[])[1];
+    (st.add||[]).forEach(function(o,j){
+      if(o.k==='seg'){ var a=nameAt(o.a), b=nameAt(o.b), tr=/^([hf])₀$/.exec(o.lab||'');
+        if(tr){ L.push({id:'tr:'+o.lab+'ABC',type:'trace',name:o.lab,plane:'ABC',kind:tr[1]+'0',step:i+1,a:o.a,b:o.b}); return; }
+        var nm=o.lab||(a&&b?a+b:null); if(!nm||seen['ln:'+nm]) return; seen['ln:'+nm]=1; L.push({id:'ln:'+nm,type:'line',name:nm,step:i+1,a:o.a,b:o.b,kind:G()?G().lineKind(o.a,o.b).name:null}); }
+      else if(o.k==='pln'){ var nm2=o.lab||gk||'Σ', n=crs3(sub3(o.p[1],o.p[0]),sub3(o.p[2],o.p[0])); if(seen['pl:'+nm2]) return; seen['pl:'+nm2]=1;
+        var cc=o.p.reduce(function(s,p){return [s[0]+p[0]/o.p.length,s[1]+p[1]/o.p.length,s[2]+p[2]/o.p.length];},[0,0,0]);
+        L.push({id:'pl:'+nm2,type:'plane',name:nm2,step:i+1,poly:o.p,lp:cc,nv:n,kind:pkind(n)}); }
+      else if(o.k==='crv'&&o.closed){ var ns=o.p.length<=4?o.p.map(nameAt):[]; if(ns.length>=3&&ns.every(Boolean)){ var nm3=ns.join(''); if(seen['pl:'+nm3]) return; seen['pl:'+nm3]=1; var n3=crs3(sub3(o.p[1],o.p[0]),sub3(o.p[2],o.p[0]));
+          L.push({id:'pl:'+nm3,type:'plane',name:nm3,step:i+1,poly:o.p,lp:o.p[0],nv:n3,kind:pkind(n3),closed:1}); return; }
+        if(o.c==='res'&&!seen.sec){ seen.sec=1; L.push({id:'cv:sec',type:'line',kind:/пересечени/.test(c.title)?'intersection':'section',name:/пересечени/.test(c.title)?'линия пересечения':'сечение',step:i+1,p:o.p,closed:1,lp:o.p[0]}); } }
+      else if(o.k==='crv'&&o.c==='res'&&!seen.cv){ seen.cv=1; L.push({id:'cv:1',type:'line',kind:/пересечени/.test(c.title)?'intersection':'section',name:/пересечени/.test(c.title)?'линия пересечения':'сечение',step:i+1,p:o.p,lp:o.p[0]}); }
+      else if(o.k==='wire'&&!seen.sf){ seen.sf=1; var sn=(/(конус|цилиндр|сфер)/.exec(c.title||'')||[])[1]; L.push({id:'sf:1',type:'surface',name:sn==='сфер'?'сфера':sn||'поверхность',step:i+1,lp:o.l[0]&&o.l[0][0]}); } }); });
+  /* следы плоскости треугольника — её объекты */
+  L.forEach(function(o){ if(o.type==='plane'&&o.closed) o.traces=L.filter(function(t){return t.type==='trace';}).map(function(t){return {l:t.name,a:t.a,b:t.b};}); });
+  L.forEach(function(o){ var w=o.step?'Появляется на шаге '+o.step+': «'+txt(o.step-1)+'».':'';
+    o.text=o.type==='plane'?'Плоскость '+o.name+' — '+o.kind.name+'. '+w:o.type==='trace'?o.name+' — '+(o.kind==='h0'?'горизонтальный след плоскости (линия пересечения с π₁)':'фронтальный след плоскости (линия пересечения с π₂)')+'. '+w
+      :o.type==='line'&&o.kind&&o.a?'Прямая '+o.name+' — '+o.kind+'. '+w:o.type==='point'?'Точка '+o.name+'. '+w:(o.name.charAt(0).toUpperCase()+o.name.slice(1))+'. '+w; });
+  S.objs={c:c,L:L}; return L; }
+var pub=function(o){ return {id:o.id,type:o.type,name:o.name,step:o.step,kind:o.kind&&o.kind.code||o.kind||null,plane:o.plane||null,text:o.text}; };
+function objRef(r){ var L=objects(); if(!r) return null; r=String(r.id||r.name||r); var srt=function(t){return t.split('').sort().join('');}; return L.filter(function(o){return o.id===r;})[0]||L.filter(function(o){return o.name===r;})[0]||L.filter(function(o){return o.type==='plane'&&srt(o.name)===srt(r);})[0]||null; }
+function edgeDir(o){ var n=o.nv, L=Math.hypot(n[0],n[1],n[2])||1; if(Math.abs(n[2])/L<1e-6) return [0,0,1]; if(Math.abs(n[1])/L<1e-6) return [0,1,0]; var h=[n[1],-n[0],0]; return Math.hypot(h[0],h[1])<1e-9?[1,0,0]:h; }
+function show(id,o){ o=o||{}; var x=objRef(id); if(!x) return null; if(x.step&&S.k<x.step-1) go(x.step-1); S.hlo=[x]; if(o.edge&&x.nv) view({edge:x.id}); frame(); return pub(x); }
+function view(v){ if(!S) return false; var x=v&&objRef(v.edge||v.plane); if(!x||!x.nv) return false; var d=v.edge?edgeDir(x):x.nv; S.orbit=false; setAuto(false); camTo(camOf({dir:d})); if(S.view==='ep') setView('both'); return true; }
 
 /* ═══ эпюр (SVG) ═══ */
 function items2d(k){ var out=[], pts={}, E=G();
@@ -133,14 +173,14 @@ function caption(){ var st=S.c.steps[S.k]||{}, n=S.c.steps.length, last=S.k===n-
 function go(k){ if(!S) return; S.k=Math.max(0,Math.min(S.c.steps.length-1,k)); var t=unfoldAt(S.k); if(!S.manual&&t!==S.uT){ S.uT=t; animate(); } var st=S.c.steps[S.k]||{}; if(S.auto&&st.cam){ S.orbit=false; camTo(camOf(st.cam)); } caption(); frame(); try{ window.TRACK&&TRACK('stage',{id:S.c.id,k:S.k}); }catch(e){} }
 function setView(v){ if(!S) return; S.view=v; S.el.dataset.view=v; S.el.querySelectorAll('[data-v]').forEach(function(b){ b.setAttribute('aria-pressed',String(b.dataset.v===v)); }); setTimeout(frame,0); }
 function close(){ if(!S) return; clearTimeout(S.pt); cancelAnimationFrame(S.raf); cancelAnimationFrame(S.raf2); window.removeEventListener('resize',frame); document.removeEventListener('keydown',S.key); S.el.remove(); if(S.unlock) S.unlock(); S=null; }
-function load(c,params,id){ S.c=c; S.id=id||c.id; S.params=params||{}; S.k=0; S.b3=bounds3(); S.b2=bbox2(); S.u=unfoldAt(0); S.uT=S.u; S.manual=false; if(S.rg) S.rg.value=Math.round(S.u*100); var ul=S.el.querySelector('.stg-u span'); if(ul) ul.textContent=c.unroll?'Развернуть':'Раскрыть';
+function load(c,params,id){ S.hlo=[]; S.objs=null; S.c=c; S.id=id||c.id; S.params=params||{}; S.k=0; S.b3=bounds3(); S.b2=bbox2(); S.u=unfoldAt(0); S.uT=S.u; S.manual=false; if(S.rg) S.rg.value=Math.round(S.u*100); var ul=S.el.querySelector('.stg-u span'); if(ul) ul.textContent=c.unroll?'Развернуть':'Раскрыть';
   S.el.querySelector('.stg-tt b').textContent=c.title; S.el.querySelector('.stg-tt span').textContent=c.given||''; go(0); }
 function open(id,params,o){ o=o||{}; if(!G()) return false; var c=typeof id==='object'&&id&&id.steps?id:G().build(id,params||{}); if(!c||!c.steps||!c.steps.length) return false;
   if(!S){ S={yaw:0.62,pit:0.42,zoom:1,view:o.view||'both',auto:true,base:{yaw:0.62,pit:0.42}};
     var el=S.el=document.createElement('div'); el.className='mm-stage'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Построение в 3D и на эпюре'); el.dataset.view=S.view;
     el.innerHTML='<div class="stg-box"><div class="stg-top"><div class="stg-tt"><b></b><span></span></div>'+
       '<div class="stg-seg" role="group" aria-label="Вид"><button type="button" data-v="3d">3D</button><button type="button" data-v="both">Оба</button><button type="button" data-v="ep">Эпюр</button></div>'+
-      '<button type="button" class="stg-auto" data-s="auto" aria-pressed="true" title="Мармелад сам поворачивает пространство по объяснению">🎥 Мармелад ведёт</button><button type="button" class="stg-x" aria-label="Закрыть">✕</button></div>'+
+      '<button type="button" class="stg-auto" data-s="auto" aria-pressed="true" title="Помощник сам поворачивает пространство по объяснению">🎥 Помощник ведёт</button><button type="button" class="stg-x" aria-label="Закрыть">✕</button></div>'+
       '<div class="stg-panes"><div class="stg-3d"><canvas aria-label="Пространство: тяни — крутить"></canvas><span class="stg-hint">тяни — крутить · колесо — масштаб</span></div><div class="stg-ep"><svg role="img" aria-label="Эпюр" preserveAspectRatio="xMidYMid meet"></svg></div></div>'+
       '<div class="stg-cap" aria-live="polite"></div>'+
       '<div class="stg-ctl"><button type="button" data-s="play" class="pri" aria-pressed="false">▶ Расскажи</button><button type="button" data-s="prev" aria-label="Предыдущий шаг">◀</button><div class="stg-dots"></div><button type="button" data-s="next" aria-label="Следующий шаг">Дальше ▶</button>'+
@@ -208,6 +248,8 @@ function play(on){ if(!S) return; clearTimeout(S.pt); S.play=!!on; var b=S.el.qu
 window.STAGE={open:open,play:play,cmd:cmd,auto:setAuto,cam:function(){ return S?{yaw:S.yaw,pit:S.pit,auto:S.auto,orbit:!!S.orbit}:null; },close:close,go:function(k){go(k-1);},next:function(){go(S?S.k+1:0);},prev:function(){go(S?S.k-1:0);},
   unfold:function(u){ if(!S) return; S.manual=true; S.uT=Math.max(0,Math.min(1,u)); animate(); },
   view:setView,turn:function(yaw,pit){ if(!S) return; if(yaw!=null) S.yaw=yaw; if(pit!=null) S.pit=pit; draw3d(); },
-  state:function(){ return S?{id:S.c.id,step:S.k+1,n:S.c.steps.length,u:S.u,view:S.view,answer:S.c.answer,given:S.c.given}:null; },
+  state:function(){ return S?{id:S.c.id,step:S.k+1,n:S.c.steps.length,u:S.u,view:S.view,answer:S.c.answer,given:S.c.given,title:S.c.title,hl:(S.hlo||[]).map(function(o){return o.id;})}:null; },
+  objects:function(){ return objects().map(pub); },show:show,look:view,highlight:function(H){ if(!S) return []; var ids=Array.isArray(H)?H.map(function(n){return 'pt:'+n;}):[].concat(H.points||[]).map(function(n){return 'pt:'+n;}).concat(H.lines||[],H.planes||[],H.surfaces||[],H.traces||[]);
+    S.hlo=ids.map(objRef).filter(Boolean); frame(); return S.hlo.map(function(o){return o.id;}); },
   has:function(id){ return !!(G()&&G()._B[id]); },list:function(){ return G()?G().list():[]; }};
 })();

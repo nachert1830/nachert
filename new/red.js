@@ -37,7 +37,8 @@ const AIF=(function(){
     el.querySelector('.aif-new').onclick=()=>{ save([]); paint(); const i=el.querySelector('.aif-in input'); try{ i.focus(); }catch(_){} };
     const inp=el.querySelector('.aif-in input'), sb=el.querySelector('.aif-in button');
     inp.addEventListener('input',()=>{ sb.disabled=!inp.value.trim(); });
-    el.querySelector('.aif-in').onsubmit=e=>{ e.preventDefault(); const q=inp.value.trim(); if(!q||busy) return; inp.value=''; sb.disabled=true; ask(q); };
+    /* 02.12: новый вопрос можно задать всегда — незаконченный прошлый ход прерывается (new/mm/dialog.js), а не блокирует строку */
+    el.querySelector('.aif-in').onsubmit=e=>{ e.preventDefault(); const q=inp.value.trim(); if(!q) return; inp.value=''; sb.disabled=true; ask(q); };
     el.addEventListener('click',e=>{ const c=e.target.closest('[data-copy]'); if(!c) return; const box=c.closest('.aif-m'), t=box&&box.querySelector('.aif-a');
       try{ navigator.clipboard.writeText((t?t.innerText:'').trim()); c.classList.add('ok'); c.lastChild.textContent=' Скопировано'; setTimeout(()=>{ c.classList.remove('ok'); c.lastChild.textContent=' Копировать'; },1500); }catch(_){} });
   }
@@ -57,29 +58,39 @@ const AIF=(function(){
     marks(log);
     const ch=el.querySelector('.aif-chips'); ch.innerHTML=([]).map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join(''); ch.hidden=true;
     ch.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
-    /* кнопки последнего ответа — живые: выполняют действие сайта */
-    const last=L[L.length-1]; if(last&&last.who==='mm'&&last.a){ const box=log.querySelector('.aif-m.mm:last-child .aif-mb'); bindA(box,last.a); }
+    /* кнопки ответов — живые: выполняют действие сайта (у каждого ответа — свои) */
+    L.forEach((m,i)=>{ if(m.who==='mm'&&m.a){ const box=log.querySelector('.aif-m.mm[data-i="'+i+'"] .aif-mb'); bindA(box,m.a); } });
     log.querySelectorAll('.aif-m.mm a[href^="#"]').forEach(a=>a.addEventListener('click',()=>setTimeout(close,30)));
     requestAnimationFrame(()=>{ log.scrollTop=log.scrollHeight; }); }
   function bindA(box,a){ if(!box||!a||!window.MM) return;
-    MM.bind(box,a,(x,q)=>{ push({who:'mm',t:(x||{}).t,h:x?MM.html(x):'',a:x}); });
+    MM.bind(box,a,D?D.cb:(x,q)=>{ push({who:'mm',t:(x||{}).t,h:x?MM.html(x):'',a:x}); });
     box.querySelectorAll('[data-mm]').forEach(b=>{ const L=(a.actions||[]).concat(a.alts||[]), d=(L[+b.dataset.mm]||{}).do; if(d&&(d.t==='go'||d.t==='stage')) b.addEventListener('click',()=>setTimeout(close,40)); }); }
   function push(m){ const L=LOG(); L.push(m); save(L); paint(); }
   function strip(a){ /* в полноэкранном режиме — только ответ и действия, без служебных подписей */
     return a?{t:a.t,d:a.d,actions:a.actions,alts:a.alts,id:a.id,via:a.via,auto:a.auto}:null; }
-  function answer(q){ let a=null; try{ if(window.MM) a=MM.ask(q,{where:'home'}); }catch(e){} if(!a) try{ a=window.BRAIN&&BRAIN.answer(q); }catch(e){}
-    /* номер задачи, вариант, ДЗ — переходы сайта, если движок не дал действий */
-    try{ if(typeof quickHits==='function'){ const hs=quickHits(q,'all')||[]; if(hs.length){ a=a||{t:'Нашёл',d:''}; a.actions=(a.actions||[]).concat(hs.slice(0,3).map((x,i)=>({label:x.t+' →',href:x.h,pri:!i&&!(a.actions||[]).length}))); } } }catch(e){}
-    if(!a&&window.MM&&q.split(/\s+/).length>=2) a=MM.unknown(q);
+  /* ответ — модель диалога (new/mm/dialog.js): у вопроса свой ход, «Думаю…» сразу, ответ — в свой пузырь под своим вопросом,
+     старшая модель — потоком; новый вопрос прерывает незаконченный прошлый. Без MMD — прежний синхронный путь. */
+  function fallback(q){ let a=null; try{ a=window.BRAIN&&BRAIN.answer(q); }catch(e){}
+    if(!a&&q.split(/\s+/).length<2) a={t:'Не нашёл',d:'<p>Попробуй иначе: номер задачи («задача 47»), вариант («ДЗ 5 вариант 12») или вопрос по теме.</p>'}; return a; }
+  function augment(q,a){ /* номер задачи, вариант, ДЗ — переходы сайта, если движок не дал действий */
+    try{ if(typeof quickHits==='function'&&a&&a.via!=='scene'){ const hs=quickHits(q,'all')||[]; if(hs.length){ a=Object.assign({},a); a.actions=(a.actions||[]).concat(hs.slice(0,3).map((x,i)=>({label:x.t+' →',href:x.h,pri:!i&&!(a.actions||[]).length}))); } } }catch(e){}
     return a||{t:'Не нашёл',d:'<p>Попробуй иначе: номер задачи («задача 47»), вариант («ДЗ 5 вариант 12») или вопрос по теме.</p>'}; }
-  function ask(q){ busy=true; const P=SS.get('ai_past',[]); P.push(q); SS.set('ai_past',P.slice(-12)); push({who:'me',q});     const log=el.querySelector('.aif-log'); log.insertAdjacentHTML('beforeend','<div class="aif-m mm aif-typing"><i class="aif-spin" aria-hidden="true"></i><span>Думаю…</span></div>'); log.scrollTop=log.scrollHeight;
-    try{ const c=log.querySelector('.aif-think'); if(c&&window.JELLY){ const j=JELLY.mount(c,{size:'mini'}); j&&j.mood('think'); } }catch(_){}
-    setTimeout(()=>{ const a=strip(answer(q)); busy=false;
-      push({who:'mm',t:a.t,h:window.MM&&a.via?MM.html(a):(a.d||'')+(a.actions&&a.actions.length?'<div class="mm-act">'+a.actions.map(x=>`<a href="${esc(x.href||'#')}"${x.pri?' class="pri"':''}>${esc(x.label)}</a>`).join('')+'</div>':''),a});
-      try{ window.BRAIN&&BRAIN.remember(q,(a.t||'')+'. '+String(a.d||'').replace(/<[^>]+>/g,' '),'aif'); }catch(e){}
-      /* «пусть он всё делает»: однозначное действие — выполняется само */
-      if(a.auto&&window.MM) setTimeout(()=>{ MM.run(a.auto); if(/^(go|stage|train|sheet|measure)$/.test(a.auto.t)) close(); },500);
-    },380); }
+  function answer(q){ let a=null; try{ if(window.MM) a=MM.ask(q,{where:'home'}); }catch(e){} if(!a) a=fallback(q);
+    if(!a&&window.MM&&q.split(/\s+/).length>=2) a=MM.unknown(q); return augment(q,a); }
+  const THINK='<span class="aif-typing"><i class="aif-spin" aria-hidden="true"></i><span>Думаю…</span></span>';
+  function onTurn(t){ const L=LOG(); let m=L.find(x=>x.turn===t.id); if(!m){ m={who:'mm',turn:t.id}; L.push(m); }
+    m.st=t.state; if(t.state==='done'){ const a=strip(t.a)||{t:'',d:''}; m.t=a.t; m.a=a; m.h=window.MM&&a.via?MM.html(a):(a.d||''); }
+    else { m.t=''; m.a=null; m.h=t.state==='thinking'?THINK:MMD.html(t); }
+    save(L); if(el&&el.classList.contains('on')) paint(); }
+  function onDone(t){ const a=t.a||{}; try{ window.BRAIN&&BRAIN.remember(t.q,(a.t||'')+'. '+String(a.d||'').replace(/<[^>]+>/g,' '),'aif'); }catch(e){}
+    /* «пусть он всё делает»: однозначное действие — выполняется само */
+    if(a.auto&&window.MM){ MM.run(a.auto,D&&D.cb); if(/^(go|stage|train|sheet|measure)$/.test(a.auto.t)) setTimeout(close,40); } }
+  const D=window.MMD?MMD.create({where:'home',fallback,augment,render:onTurn,onDone,noAuto:true}):null;
+  function ask(q){ const P=SS.get('ai_past',[]); P.push(q); SS.set('ai_past',P.slice(-12)); push({who:'me',q});
+    if(D){ D.ask(q); return; }
+    const a=strip(answer(q)); busy=false;
+    push({who:'mm',t:a.t,h:window.MM&&a.via?MM.html(a):(a.d||''),a});
+    if(a.auto&&window.MM){ MM.run(a.auto); if(/^(go|stage|train|sheet|measure)$/.test(a.auto.t)) close(); } }
   function open(q){ if(!el) build(); document.documentElement.classList.add('aif-on'); el.classList.add('on'); paint();
     const i=el.querySelector('.aif-in input'); if(q){ ask(q); } else setTimeout(()=>{ try{ if(!matchMedia('(pointer:coarse)').matches) i.focus(); }catch(e){} },120);
     if(location.hash!=='#/ai') try{ history.pushState({aif:1},'',location.pathname+location.search+location.hash); }catch(e){} }
