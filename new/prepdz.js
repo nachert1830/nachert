@@ -4,7 +4,7 @@
                        последний шаг — само задание (свой вариант)
    #/prep/ngN/<тема> → как шаг РК3: заголовок, условие, чертёж по шагам, подпись шага, «Шаг k из N», «← Назад / Дальше →»;
                        на последнем шаге — главное и «Следующий шаг →» (после последнего навыка — «Задание →»),
-                       ниже — «Другая задача этого типа». Дойти до последнего шага — шаг засчитан (PREP.K.setDone).
+                       дойти до последнего шага — блок засчитан (PREP.K.setDone).
    Навыки — PREP.PLANS (prep/plans.js), чертежи и шаги — темы PREP.TOPICS (prep/*.js), «Найти / Дано» — PREP.TASK.
    Инжа, РК и прежние адреса (#/prep/all, тест уровня) — как раньше, prep/engine.js. Разметка и стили — те же, что у РК. */
 (function(){
@@ -48,10 +48,10 @@ function hubView(v,k){ const p=P().PLANS[k], L=steps(k), N=L.length, dn=L.filter
    ${tabsHTML(k)}
    <section class="rkp-hero rkq-hero">
     <h1>Подготовка к ${esc(p.label)}</h1>
-    <div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${dn}" aria-label="Пройдено ${dn} из ${N} шагов">
-     <div class="rkq-mt"><b>${dn===N?'Все шаги пройдены':'Пройдено '+dn+' из '+N+' '+plural(N,'шага','шагов','шагов')}</b><span>${pc}%</span></div>
+    <div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${dn}" aria-label="Пройдено ${dn} из ${N} блоков">
+     <div class="rkq-mt"><b>${dn===N?'Все блоки пройдены':'Пройдено '+dn+' из '+N+' '+plural(N,'блока','блоков','блоков')}</b><span>${pc}%</span></div>
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
-    <a class="btn pri lg rkp-go" href="${cur<0?last.h:go.h}"${(cur<0||go.task)?` data-pdzfin="${k}"`:''}${cur>=0&&go.sk!=null?` data-pdzsk="${k}:${go.sk}"`:''}>${cur<0?esc(last.t):dn?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>
+    <a class="btn pri lg rkp-go" href="${cur<0?last.h:go.h}"${(cur<0||go.task)?` data-pdzfin="${k}"`:''}${cur>=0&&go.sk!=null?` data-pdzsk="${k}:${go.sk}"`:''}>${cur<0?esc(last.t):dn?'Продолжить: блок '+(cur+1):'Начать: блок 1'} →</a>
    </section>
    <ol class="rkq-steps" aria-label="${N} ${plural(N,'шаг','шага','шагов')}">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===cur?' now':''}"><a href="${x.h}"${x.task?` data-pdzfin="${k}"`:''}${x.sk!=null?` data-pdzsk="${k}:${x.sk}"`:''}><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${esc(x.t)}</b></a></li>`).join('')}</ol>`});
   try{ P().K.lastKey&&P().K.lastKey(k); }catch(e){}
@@ -66,30 +66,36 @@ function stepView(v,k,id){ const G=P(), p=G.PLANS[k], j=p.skills.findIndex(s=>s.
   if(!CUR||CUR.k!==k||CUR.id!==id){ CUR=Object.assign({k,id,i:0},pick(T)); }
   if(!CUR.S) return null;
   try{ G.K.css&&G.K.css(); }catch(e){}
-  const N=T.watch.steps.length, nxt=p.skills[j+1], TK=taskOf(k);
-  const nextH=nxt?'#/prep/'+k+'/'+nxt.topic:TK.h, nextL=nxt?'Следующий шаг →':(TK.v?'Задание · вариант '+TK.v+' →':'Задание →');
-  const draw=()=>{ const i=CUR.i, s0=T.watch.steps[i], last=i===N-1, ok=done(k,j);
-    v.innerHTML=pageHTML({crumbs:[[p.label,'#/prep/'+k],['Шаг '+(j+1)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one pdz-page',body:`
-     <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':j+1}</span><div><h1>${esc(sk.t)}</h1></div></div>
-     <section class="rkp-pane rkp-p-sol"><div class="rk3-sol" id="rk3Sol">
-      <div class="rkp-tq"><p>${task.find?esc(task.find)+'.':''}${task.given?' <span class="pdz-given">Дано: '+esc(task.given)+'.</span>':''}</p></div>
-      <div class="sheet rkp-fig rk3-fig pp pdz-fig"><svg class="pdz-svg" role="img" aria-label="Чертёж: шаг ${i+1} из ${N}"></svg></div>
-      <div class="rkp-solt" aria-live="polite"><p>${esc(s0.cap)}</p>${last&&info&&info.new?`<p class="rk3-ans"><b>Главное.</b> ${esc(info.new)}</p>`:''}</div>
-      <div class="gp-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${N}" aria-valuenow="${i+1}"><i style="width:${Math.round((i+1)/N*100)}%"></i><em>Шаг ${i+1} из ${N}</em></div>
-      <div class="rk3-sb"><button type="button" class="btn ghost" data-sstep="-1"${i?'':' disabled'}>← Назад</button>${last?`<a class="btn pri" href="${nextH}" data-sfin${nxt?'':` data-pdzfin="${k}"`}>${nextL}</a>`:`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`}</div>
-      ${last?`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`:''}</div></section>`});
-    const svg=v.querySelector('.pdz-svg'), prev=i?T.watch.steps[i-1].roles:[], fresh=s0.roles.filter(r=>!prev.includes(r));
+  const N=T.watch.steps.length, NB=p.skills.length, nxt=p.skills[j+1], TK=taskOf(k);
+  const nextH=nxt?'#/prep/'+k+'/'+nxt.topic:TK.h, nextL=nxt?'Следующий блок →':(TK.v?'К заданию · вариант '+TK.v+' →':'К заданию →');
+  /* 02.12: экран — как задача тетради. Страница строится один раз; при листании меняются только чертёж, подпись, полоска и кнопки
+     (раньше перерисовывалась вся страница — моргало). Сверху: «← К подготовке», «Блок j из N · название», полоска шагов. */
+  v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one pdz-page pdz-step',body:`
+   <div class="rk3-sol" id="rk3Sol">
+    <div class="pdz-top"><a class="pdz-back" href="#/prep/${k}" aria-label="К подготовке">←</a>
+     <div class="pdz-tt"><small>${esc(p.label)} · блок ${j+1} из ${NB}</small><b>${esc(sk.t)}</b></div></div>
+    <div class="pdz-segs" aria-hidden="true">${Array.from({length:N},(_,q)=>`<i data-q="${q}"></i>`).join('')}</div>
+    <div class="rkp-tq"><p>${task.find?'<b>Задача:</b> '+esc(task.find)+'.':''}${task.given?' <span class="pdz-given">Дано: '+esc(task.given)+'.</span>':''}</p></div>
+    <div class="sheet rkp-fig rk3-fig pp pdz-fig"><svg class="pdz-svg" role="img"></svg></div>
+    <div class="rkp-solt" aria-live="polite"></div>
+    <div class="rk3-sb"></div>
+   </div>`});
+  const svg=v.querySelector('.pdz-svg'), solt=v.querySelector('.rkp-solt'), sb=v.querySelector('.rk3-sb'), segs=v.querySelectorAll('.pdz-segs i');
+  const paint=()=>{ const i=CUR.i, s0=T.watch.steps[i], last=i===N-1, prev=i?T.watch.steps[i-1].roles:[], fresh=s0.roles.filter(r=>!prev.includes(r));
+    svg.setAttribute('aria-label','Чертёж: шаг '+(i+1)+' из '+N);
     try{ G.draw(svg,CUR.S,s0.roles,fresh); if(i&&fresh.length) svg.querySelectorAll('[data-role]').forEach(n=>{ if(!fresh.includes(n.dataset.role)) n.classList.add('pp-old'); }); }catch(e){ console.error(e); }
-    if(last&&!ok){ try{ G.K.setDone(k,j,{t:Date.now(),ok:1,stars:1,how:'steps'}); }catch(e){} try{ buzz('success'); window.toast&&toast('Шаг пройден'); }catch(e){} }
-    bind(); { const el=v.querySelector('#rk3Sol'); if(el&&typeof gemPin==='function') gemPin(el,{fig:'.rk3-fig'}); } };
-  const keep=()=>{ const el=v.querySelector('#rk3Sol'), y0=el?el.getBoundingClientRect().top:null; draw(); const e2=v.querySelector('#rk3Sol'); if(e2&&y0!=null) window.scrollBy(0,e2.getBoundingClientRect().top-y0); };
-  const bind=()=>{
-    v.querySelectorAll('[data-sstep]').forEach(b=>b.addEventListener('click',()=>{ CUR.i=Math.max(0,Math.min(N-1,CUR.i+(+b.dataset.sstep))); buzz('tick'); keep(); }));
-    const fg=v.querySelector('.pdz-fig'); if(fg) fg.addEventListener('click',e=>{ if(e.target.closest('button,a')) return; if(CUR.i<N-1){ CUR.i++; buzz('tick'); keep(); } });
-    const sn=v.querySelector('[data-snew]'); if(sn) sn.addEventListener('click',()=>{ Object.assign(CUR,pick(T),{i:0}); buzz('tick'); draw(); const el=v.querySelector('#rk3Sol'); if(el) el.scrollIntoView({block:'start'}); });
-    const sf=v.querySelector('[data-sfin]'); if(sf) sf.addEventListener('click',()=>{ if(window.GEM&&GEM.unpin) GEM.unpin(); CUR=null; }); };
+    segs.forEach((x,q)=>{ x.className=q<i?'d':q===i?'c':''; });
+    solt.innerHTML=`<p class="pdz-st">Шаг ${i+1} из ${N}</p><p>${esc(s0.cap)}</p>${last&&info&&info.new?`<p class="rk3-ans"><b>Главное.</b> ${esc(info.new)}</p>`:''}`;
+    sb.innerHTML=`<button type="button" class="btn ghost" data-sstep="-1"${i?'':' disabled'}>← Назад</button>`+
+      (last?`<a class="btn pri pdz-done" href="${nextH}" data-sfin${nxt?'':` data-pdzfin="${k}"`}>✓ Блок пройден · ${nxt?'дальше':'к заданию'} →</a>`:`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`);
+    sb.classList.toggle('fin',last);
+    if(last&&!done(k,j)){ try{ G.K.setDone(k,j,{t:Date.now(),ok:1,stars:1,how:'steps'}); }catch(e){} try{ buzz('success'); }catch(e){} }
+    const sf=sb.querySelector('[data-sfin]'); if(sf) sf.addEventListener('click',()=>{ if(window.GEM&&GEM.unpin) GEM.unpin(); CUR=null; }); };
+  const go=d=>{ const n=Math.max(0,Math.min(N-1,CUR.i+d)); if(n===CUR.i) return; CUR.i=n; buzz('tick'); paint(); };
+  sb.addEventListener('click',e=>{ const b=e.target.closest('[data-sstep]'); if(b) go(+b.dataset.sstep); });
+  v.querySelector('.pdz-fig').addEventListener('click',e=>{ if(e.target.closest('button,a')) return; go(1); });
   try{ G.K.lastKey&&G.K.lastKey(k); }catch(e){}
-  draw(); return sk.t+' · Подготовка к '+p.label; }
+  paint(); return sk.t+' · Подготовка к '+p.label; }
 
 /* роутер: r = {tab, item} из #/prep/<tab>/<item>; null — экран не наш, рисует prep/engine.js */
 function view(v,r){ if(!P()||!P().PLANS||typeof pageHTML!=='function') return null;

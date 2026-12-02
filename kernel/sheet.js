@@ -128,19 +128,19 @@ function scenesOf(task){ const parts=PLAYER.partsOf(task), sc=p=>PLAYER.scene(p,
   if(task.n&&/ДЗ №5/.test(task.n)){ const a=sc(parts[0]), b=[].concat(...parts.slice(1).map(p=>(p.steps||[]).flatMap(s=>s.add||[]))); return [a.concat(b)]; }
   return parts.map(sc); }
 
-SH.ng=function(r,meta,mode){ mode=mode==='draft'?'draft':'final'; const task=r.task, scenes=scenesOf(task);
-  const W=297, H=420, fx0=20, fy0=5, fx1=292, fy1=415, sx1=fx1, sy1=fy1;
-  let o=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff" stroke="${INK}" stroke-width=".25"/><rect x="${fx0}" y="${fy0}" width="${fx1-fx0}" height="${fy1-fy0}" fill="none" stroke="${INK}" stroke-width=".7"/>`;
+SH.ng=function(r,meta,mode,opt){ mode=mode==='draft'?'draft':'final'; const task=r.task, scenes=scenesOf(task), bare=!!(opt&&opt.bare);   /* bare — только чертёж: без рамки, условия, таблицы, ответа и надписи */
+  const W=297, H=420, fx0=bare?6:20, fy0=bare?6:5, fx1=bare?291:292, fy1=bare?414:415, sx1=fx1, sy1=fy1;
+  let o=bare?`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`:`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff" stroke="${INK}" stroke-width=".25"/><rect x="${fx0}" y="${fy0}" width="${fx1-fx0}" height="${fy1-fy0}" fill="none" stroke="${INK}" stroke-width=".7"/>`;
   /* условие */
-  const cond=wrap(strip(task.q).replace(/^ДЗ №\d+\S* · вариант \d+\.\s*/,''),fx1-fx0-12,3.5), cy0=fy0+4, ch=cond.length*5+4;
-  o+=`<rect x="${fx0+4}" y="${cy0}" width="${fx1-fx0-8}" height="${ch}" fill="none" stroke="${INK}" stroke-width=".25"/>`+cond.map((t,i)=>`<text x="${fx0+7}" y="${f(cy0+5.2+i*5)}" font-size="3.5" font-style="italic" fill="${INK}">${esc(t)}</text>`).join('');
+  const cond=bare?[]:wrap(strip(task.q).replace(/^ДЗ №\d+\S* · вариант \d+\.\s*/,''),fx1-fx0-12,3.5), cy0=fy0+4, ch=bare?0:cond.length*5+4;
+  if(!bare) o+=`<rect x="${fx0+4}" y="${cy0}" width="${fx1-fx0-8}" height="${ch}" fill="none" stroke="${INK}" stroke-width=".25"/>`+cond.map((t,i)=>`<text x="${fx0+7}" y="${f(cy0+5.2+i*5)}" font-size="3.5" font-style="italic" fill="${INK}">${esc(t)}</text>`).join('');
   /* таблица и ответ */
-  const names=meta.points||[], tb=names.length?dataTable(fx0+3,sy1-55+(55-28)-3,names,meta.data):{svg:'',w:0,h:0};
+  const names=bare?[]:(meta.points||[]), tb=names.length?dataTable(fx0+3,sy1-55+(55-28)-3,names,meta.data):{svg:'',w:0,h:0};
   o+=tb.svg;
-  const ansLines=strip(task.ans||(PLAYER.partsOf(task).map(p=>((/^\S+\)/.exec(strip(p.l||''))||[''])[0]+' '+strip(p.ans||'')).trim()).filter(Boolean).join('\n'))).split(/\n+/).flatMap(s=>wrap(s.trim(),fx1-fx0-14,3.5)).filter(Boolean).slice(0,12);
+  const ansLines=bare?[]:strip(task.ans||(PLAYER.partsOf(task).map(p=>((/^\S+\)/.exec(strip(p.l||''))||[''])[0]+' '+strip(p.ans||'')).trim()).filter(Boolean).join('\n'))).split(/\n+/).flatMap(s=>wrap(s.trim(),fx1-fx0-14,3.5)).filter(Boolean).slice(0,12);
   /* поле чертежа: от условия до блока ответа; ответ — над основной надписью во всю ширину; таблица — слева от надписи */
-  const ay=sy1-55-4-ansLines.length*4.8;
-  o+=`<line x1="${fx0}" y1="${f(ay-1)}" x2="${fx1}" y2="${f(ay-1)}" stroke="${INK}" stroke-width=".25"/>`+ansLines.map((t,i)=>`<text x="${fx0+4}" y="${f(ay+3.6+i*4.8)}" font-size="3.5" font-style="italic" fill="${INK}">${esc(i===0?'Ответ: '+t:t)}</text>`).join('');
+  const ay=bare?sy1:sy1-55-4-ansLines.length*4.8;
+  if(!bare) o+=`<line x1="${fx0}" y1="${f(ay-1)}" x2="${fx1}" y2="${f(ay-1)}" stroke="${INK}" stroke-width=".25"/>`+ansLines.map((t,i)=>`<text x="${fx0+4}" y="${f(ay+3.6+i*4.8)}" font-size="3.5" font-style="italic" fill="${INK}">${esc(i===0?'Ответ: '+t:t)}</text>`).join('');
   const area=[fx0+3,cy0+ch+4,fx1-3,ay-3];
   /* клетки под части */
   const n=scenes.length, cols=n>1?2:1, rows=Math.ceil(n/cols), cw=(area[2]-area[0])/cols, chh=(area[3]-area[1])/rows;
@@ -164,8 +164,8 @@ SH.ng=function(r,meta,mode){ mode=mode==='draft'?'draft':'final'; const task=r.t
   /* подписи — после всех линий (знают, где линии) */
   const byT=new Map(); labs.forEach(l=>{ const k=l.T||(q=>q); if(!byT.has(k)) byT.set(k,[]); byT.get(k).push(l); });
   byT.forEach((ls,T)=>{ o+=labels(ls,T,mode,occ); });
-  o+=stamp(sx1,sy1,{course:'Начертательная геометрия',title:meta.title,sub:meta.sub,n:meta.n,scale:sc[1]});
-  o+=`<text x="${fx1}" y="${H-1.2}" font-size="2.5" font-style="italic" fill="${INK}" text-anchor="end">Формат А3</text>`;
+  if(!bare) o+=stamp(sx1,sy1,{course:'Начертательная геометрия',title:meta.title,sub:meta.sub,n:meta.n,scale:sc[1]});
+  if(!bare) o+=`<text x="${fx1}" y="${H-1.2}" font-size="2.5" font-style="italic" fill="${INK}" text-anchor="end">Формат А3</text>`;
   if(mode==='draft') o+=`<text x="${fx1-4}" y="${f(cy0+ch+4)}" font-size="3.5" fill="#2f6bd8" font-style="italic" text-anchor="end">Черновик — построения в цвете</text>`;
   return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" font-family="'Golos Text',Arial,sans-serif">${o}</svg>`,scale:sc[1],format:'А3'}; };
 

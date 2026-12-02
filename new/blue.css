@@ -295,7 +295,7 @@ html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
 .pl-donev .pl-dk{display:none!important}
 .pl-rel b{color:var(--mut)!important}
 .pl-sh{display:none!important}
-body.inplayer .dzx-share{display:none!important}
+/* 02.12: «Поделиться» видна и в разборе — см. конец файла */
 
 /* ═══════════ колода ДЗ: карточка без подписей — номер на глубоком синем ═══════════ */
 #nd .k{background:radial-gradient(120% 70% at 100% 0%,rgba(127,176,255,.28) 0%,transparent 55%),linear-gradient(160deg,#1E6FD9 0%,#123F8C 65%,#0D2A63 100%)!important;color:#fff!important;--i:#fff}
@@ -572,3 +572,52 @@ html.nd-on #nd{top:var(--hdrh,52px)!important}
 .dzp-chg{border:0;background:none;padding:0;margin-left:6px;color:var(--acc);font:600 15px var(--sans);cursor:pointer}
 @media (max-width:899px){body:has(#view .rkp-one) .ckn{display:none!important}}
 .epx-side .lx-now h3{color:var(--ink)!important}
+
+/* ═══ 02.12: шаг подготовки — как задача тетради ═══ */
+#view.vin:has(.rkp-one){animation:none!important}      /* без въезда: закреплённая конструкция не едет вместе со страницей */
+.pdz-page .pp svg .pop{animation:ppFade .3s ease-out both!important;transform:none!important}   /* точки не меняют размер */
+.pdz-top{display:flex;align-items:center;gap:10px;min-height:44px}
+.pdz-back{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink);font:700 18px var(--sans);text-decoration:none}
+.pdz-tt{min-width:0;display:flex;flex-direction:column;gap:1px}
+.pdz-tt small{font:700 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.pdz-tt b{font:800 16.5px/1.2 'Geologica',var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdz-segs{display:flex;gap:4px}
+.pdz-segs i{flex:1;height:6px;border-radius:99px;background:var(--line2);transition:background .2s}
+.pdz-segs i.d{background:color-mix(in srgb,var(--acc) 55%,var(--line2))}
+.pdz-segs i.c{background:var(--acc)}
+.pdz-st{margin:0 0 2px!important;font:700 12px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.pdz-step .rkp-solt p{margin:0}
+.pdz-step .rk3-sb.fin{grid-template-columns:1fr 2.2fr}
+.pdz-step .pdz-done{background:linear-gradient(135deg,#22c55e,#16a34a)!important;color:#fff!important;border:0!important;display:flex!important;align-items:center;justify-content:center;font-weight:800!important}
+@media (max-width:899px){ .rkp-one .gpin-b{display:none!important} }
+@media (min-width:900px){
+  .pdz-step .rk3-sol{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+  .pdz-step .rk3-fig{height:min(56vh,520px)}
+  .pdz-step .rk3-fig>svg{width:100%;height:100%}
+  .pdz-step .rk3-sb{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+}
+/* колода ДЗ: прозрачный слой отклика (.hl) — строго в своей кнопке (у «Решения» он закрывал «Пройти подготовку») */
+#nd .go2,#nd .ddl,#nd .det a,#nd .sheet a{position:relative!important}
+#nd .go2 .hl,#nd .ddl .hl{border-radius:inherit}
+/* шаг подготовки: чертёж всегда одного размера — пояснение постоянной высоты, раскрытое условие выпадает поверх */
+.pdz-step .rkp-solt{height:128px;max-height:none!important;overflow:auto;flex:none!important}
+.rkp-one .rkp-tq{position:relative;overflow:visible!important;max-height:none!important;flex:none!important}
+.rkp-one .rkp-tq.open p{position:absolute;left:0;right:0;top:0;z-index:8;max-height:52vh;overflow:auto;padding:8px 12px 30px;border-radius:14px;background:var(--surf);
+  box-shadow:0 0 0 1px var(--line2),0 24px 50px -18px rgba(0,0,0,.7);-webkit-line-clamp:unset;display:block}
+.rkp-one .rkp-tq.open::after{position:absolute;left:12px;bottom:auto;top:calc(100% - 22px);z-index:9}
+.pdz-step .rk3-sb .btn.pri.pdz-done{background:linear-gradient(135deg,#22c55e,#16a34a)!important;box-shadow:0 10px 24px -12px rgba(34,197,94,.9)!important}
+.rkp-one .rkp-tq.open::after{display:none!important}
+.rkp-one .rkp-tq.open p{padding-bottom:10px}
+.rkp-one .rkp-tq.open p::after{content:'свернуть ▴';display:block;margin-top:6px;font:600 12px var(--sans);color:var(--acc,#4c8dff)}
+
+/* ═══ 02.12: «Поделиться» в каждом задании — справа сверху, на уровне названия ДЗ: красная пилюля со значком и словом ═══ */
+html body .dzx-share.dzx-share,html body.inplayer .dzx-share.dzx-share,html body .dzx-clean .dzx-share.dzx-share,html body .dzp-top .dzx-share,html body .mk-top .dzx-share{
+  display:inline-flex!important;align-items:center;gap:7px;flex:none;width:auto!important;height:38px!important;min-height:38px!important;padding:0 14px 0 11px!important;margin:0 0 0 auto!important;
+  border:0!important;border-radius:999px!important;background:linear-gradient(135deg,#ff5a45,#e8392b)!important;color:#fff!important;
+  box-shadow:0 8px 18px -10px rgba(232,57,43,.95)!important;font:700 14px/1 var(--sans)!important;cursor:pointer;transform:none}
+html body .dzx-share.dzx-share svg{width:17px!important;height:17px!important;flex:none;color:#fff!important;stroke:currentColor}
+html body .dzx-share.dzx-share span{display:inline!important}
+html body .dzx-share.dzx-share span>*:not(b){display:none!important}
+html body .dzx-share.dzx-share span b{font:700 14px/1 var(--sans)!important;color:#fff!important}
+html body .dzx-share.dzx-share:active{transform:scale(.95)!important}
+html body .dzx-share.dzx-share.lg{height:auto!important;min-height:52px!important;width:100%!important;max-width:440px;justify-content:center;margin:8px 0 0!important;border-radius:16px!important;font-size:16px!important}
