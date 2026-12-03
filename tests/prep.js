@@ -368,10 +368,12 @@ async function screens(){
     if(s.h1!==PREP.PLANS.ng4.skills[0].t) bad('Шаг подготовки: заголовок «'+s.h1+'»');
     if(!s.cond.trim()) bad('Шаг подготовки: нет условия'); if(s.svg<20) bad('Шаг подготовки: чертёж пустой ('+s.svg+')');
     if(!/^Шаг 1 из \d+$/.test(s.bar)) bad('Шаг подготовки: полоса «'+s.bar+'»'); if(!s.prev) bad('Шаг подготовки: «Назад» на первом шаге не выключена');
-    for(let i=0;i<30&&!await page.$('[data-sfin]');i++){ await page.evaluate(()=>document.querySelector('[data-sstep="1"]').click()); await page.waitForTimeout(80); }
-    const e=await page.evaluate(()=>({fin:(document.querySelector('[data-sfin]')||{}).getAttribute?document.querySelector('[data-sfin]').getAttribute('href'):null,
-      txt:(document.querySelector('[data-sfin]')||{}).textContent||'',main:!!document.querySelector('.pdz-page .rk3-ans'),done:PREP.stDone('ng4',0),old:document.querySelectorAll('.pdz-svg .pp-old').length}));
-    if(e.fin!=='#/prep/ng4/'+t1) bad('Шаг подготовки: в конце не «Следующий шаг» ('+e.fin+')'); if(!/Блок пройден/.test(e.txt)) bad('Шаг подготовки: кнопка «'+e.txt+'»');
+    for(let i=0;i<30&&!await page.$('[data-sdone]');i++){ await page.evaluate(()=>document.querySelector('[data-sstep="1"]').click()); await page.waitForTimeout(80); }
+    const e0=await page.evaluate(()=>({main:!!document.querySelector('.pdz-page .rk3-ans'),old:document.querySelectorAll('.pdz-svg .pp-old').length}));
+    await page.evaluate(()=>{ const d=document.querySelector('[data-sdone]'); d&&d.click(); }); await page.waitForTimeout(300);
+    const e=await page.evaluate(()=>({fin:(document.querySelector('.sdw .pl-nextt')||{getAttribute:()=>null}).getAttribute('href'),
+      txt:(document.querySelector('.sdw')||{}).textContent||'',done:PREP.stDone('ng4',0)})); e.main=e0.main; e.old=e0.old;
+    if(e.fin!=='#/prep/ng4/'+t1) bad('Шаг подготовки: в конце не «Следующий шаг» ('+e.fin+')'); if(!/Пройден 1-й шаг/.test(e.txt)) bad('Шаг подготовки: окно «'+e.txt.slice(0,60)+'»');
     if(!e.main) bad('Шаг подготовки: на последнем шаге нет «Главное»'); if(!e.done) bad('Шаг подготовки: дошёл до конца — навык не засчитан');
     if(!e.old) bad('Шаг подготовки: построенное раньше не приглушено');
     await page.goto(UN+'#/prep/ng4'); await page.waitForTimeout(800);
@@ -380,11 +382,12 @@ async function screens(){
   /* последний навык — «Задание →» на страницу задания (или в свой вариант) */
   { const tl=await page.evaluate(()=>{ const s=PREP.PLANS.ng5.skills; return s[s.length-1].topic; });
     await page.goto(UN+'#/prep/ng5/'+tl); await page.waitForTimeout(900);
-    for(let i=0;i<30&&!await page.$('[data-sfin]');i++){ await page.evaluate(()=>document.querySelector('[data-sstep="1"]').click()); await page.waitForTimeout(80); }
-    const f=await page.evaluate(()=>(document.querySelector('[data-sfin]')||{getAttribute:()=>null}).getAttribute('href'));
+    for(let i=0;i<30&&!await page.$('[data-sdone]');i++){ await page.evaluate(()=>document.querySelector('[data-sstep="1"]').click()); await page.waitForTimeout(80); }
+    await page.evaluate(()=>{ const d=document.querySelector('[data-sdone]'); d&&d.click(); }); await page.waitForTimeout(300);
+    const f=await page.evaluate(()=>(document.querySelector('.sdw .pl-nextt')||{getAttribute:()=>null}).getAttribute('href'));
     if(!/^#\/ng5(\/\d+)?$/.test(f||'')) bad('Последний навык ДЗ №5: «Задание» ведёт не к заданию ('+f+')'); }
   await page.goto(UN+'#/ig4'); await page.waitForTimeout(1200);
-  if(!await page.$('.dzp-prep')) bad('Копия, ИГ ДЗ №4: нет «Пройти подготовку» (02.12: подготовка у инжи есть)');
+  if(await page.$('.dzp-prep')) bad('Копия, ИГ ДЗ №4: есть «Пройти подготовку» (03.12: подготовки к ДЗ инжи нет — только «Открыть решение»)');
   /* навыки — только в копии /new/ (основной сайт подключает прежние курсы по темам, выше) */
   const PK=Object.keys(PREP.PLANS);
   /* #/prep — подготовка к ДЗ начерта, которое выбрал сайт */
@@ -393,27 +396,9 @@ async function screens(){
   { const want=await page.evaluate(()=>PREPDZ.autoKey()), h=await hash();
     if(!/^ng\d$/.test(want||'')) bad('Копия /new/: #/prep выбрал не ДЗ начерта ('+want+')');
     if(h!=='#/prep/'+want) bad('Копия /new/: #/prep не открыл подготовку '+want+' ('+h+')'); if(!await page.$('.pdz-page .rkq-steps')) bad('Копия /new/: #/prep — нет шагов подготовки'); }
-  /* 02.12: подготовка к ДЗ инжи — страница как у РК (new/prepdz.js): шаги — задачи тетради ИГ; тест уровня — прежний */
-  await page.evaluate(()=>{ localStorage.removeItem('nch_prep_plan'); sessionStorage.clear(); });
+  /* 03.12: подготовки к ДЗ инжи нет — #/prep/ig* ведёт к ДЗ по инже */
   await page.goto(UN+'#/prep/ig4'); await page.waitForTimeout(900);
-  { const r=await page.evaluate(()=>({n:document.querySelectorAll('.pdz-page .rkq-steps li').length,wb:[...document.querySelectorAll('.pdz-page .rkq-steps a')].filter(a=>/^#\/ig\//.test(a.getAttribute('href'))).length,want:PREP.PLANS.ig4.skills.length}));
-    if(r.n!==r.want+1||r.wb<1) bad('Подготовка ИГ: шаги — задачи тетради и задание в конце ('+JSON.stringify(r)+')'); }
-  await page.goto(UN+'#/prep/ig4/test1'); await page.waitForTimeout(1500);
-  {
-    if(!await page.$('#wlStart')) bad('Тест ИГ: нет правил перед первой парой'); else { await page.click('#wlStart'); await page.waitForTimeout(800); }
-    const ok=await page.evaluate(()=>!!document.querySelector('#ppA svg image, #ppA svg path')&&!!document.querySelector('#ppB svg image, #ppB svg path')); if(!ok) bad('Тест ИГ: фрагменты листа не показаны'); }
-  { const fair=await page.evaluate(async()=>{ const img=s=>new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null);
-        i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.replace(/<svg /,'<svg width="360" height="288" '+(/xmlns=/.test(s.slice(0,400))?'':'xmlns="http://www.w3.org/2000/svg" ')+(/xmlns:xlink/.test(s.slice(0,400))?'':'xmlns:xlink="http://www.w3.org/1999/xlink" '))); });
-      const px=async s=>{ const i=await img(s); if(!i) return null; const c=document.createElement('canvas'); c.width=360; c.height=288; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,360,288); x.drawImage(i,0,0,360,288); return x.getImageData(0,0,360,288).data; };
-      const types=[...new Set(Object.values(PREP.PLANS).flatMap(p=>p.skills.flatMap(s=>s.nk||[])))], bad=[]; let sd=7; const R=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
-      for(const t of types) for(let k=0;k<4;k++){ const pr=PREPW.igPair([t],R); if(!pr){ bad.push(t+': пара не построилась'); continue; } const a=await px(pr.ok), b=await px(pr.bad); if(!a||!b){ bad.push(t+': не рисуется'); continue; }
-        let n=0; for(let i=0;i<a.length;i+=4) if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>90) n++; if(n<60) bad.push(t+': разница почти не видна ('+n+' px)'); }
-      return {types,bad}; });
-    if(fair.types.length<4) bad('Тест ИГ: мало типов ошибок — '+fair.types.join(', ')); fair.bad.forEach(x=>bad('Тест ИГ: '+x)); }
-  /* все уровни задания пройдены — открывается само задание */
-  await page.evaluate(()=>{ const o={}; PREP.PLANS.ig4.skills.forEach((s,i)=>o[i]={t:1,stars:3}); localStorage.setItem('nch_prep_plan',JSON.stringify({ig4:o})); });
-  await page.goto(UN+'#/prep/ig5'); await page.waitForTimeout(400); await page.goto(UN+'#/prep/ig4'); await page.waitForTimeout(900);
-  if(!await page.$('.pdz-page .rkp-go[data-pdzfin="ig4"]')) bad('Подготовка ИГ: после всех шагов главная кнопка не ведёт к заданию');
+  if(await hash()!=='#/dz/ig') bad('Подготовка ИГ убрана, но #/prep/ig4 открыл '+await hash());
   /* в копии экрана «подготовка или решение» нет: путь и решение — на странице задания; вариант открывается сразу, «Назад» — к заданию */
   await page.evaluate(()=>{ localStorage.setItem('nch_prep_gate','1'); localStorage.removeItem('nch_prep_plan'); sessionStorage.clear(); });
   for(const h of ['#/ng2/17','#/ig4/7']){ await page.goto(UN+h); await page.waitForTimeout(1500);
