@@ -15,7 +15,11 @@
 'use strict';
 var SEQ=0, ACTIVE=null;
 var now=function(){ return (window.performance&&performance.now)?performance.now():Date.now(); };
-var consent=function(){ try{ return JSON.parse(localStorage.getItem('mm_cloud_ok')||'0')===1; }catch(e){ return false; } };
+/* старшая модель включена по умолчанию (03.12): вопрос уходит без имени, ответ сверяет ядро. Выключил сам (mm_cloud_ok = 0) — выключена */
+var consent=function(){ try{ var v=localStorage.getItem('mm_cloud_ok'); return v==null?true:JSON.parse(v)===1; }catch(e){ return true; } };
+/* локальный ответ слабый: совпало только слово из словаря, а спросили «почему / зачем / объясни» или длинным вопросом — лучше спросить модель */
+var weak=function(a,q){ if(!a||a.via!=='term') return false; var c=+a.conf||0, n=String(q).trim().split(/\s+/).length;
+  return c<0.8||(n>=5&&/(почему|зачем|объясни|как так|в чем смысл|в чём смысл|для чего)/i.test(q)); };
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
 function voice(a){ try{ if(a&&window.VOICE&&VOICE.on&&VOICE.on()) VOICE.speak('<b>'+esc(a.t||'')+'.</b> '+(a.d||'')); }catch(e){} }
 function hush(){ try{ window.VOICE&&VOICE.stop(); }catch(e){} }
@@ -40,11 +44,12 @@ function create(o){ o=o||{}; var D={turns:[],cur:null};
     if(x.remote){ Promise.resolve().then(function(){ return x.remote(t.ctl?t.ctl.signal:null,t); }).then(function(a){ if(D.cur!==t) return; if(a&&a.next){ if(consent()) return D.ask(q,{deep:true,replace:true}); a=null; } finish(t,a||(window.MM?MM.unknown(q):null)); },function(){ if(D.cur===t) finish(t,{t:'Нет связи',d:'<p>Не получилось ответить — спроси ещё раз.</p>',via:'none',sources:[],actions:[]}); }); return t; }
     /* 3. локальный каскад — синхронно */
     var a=null; if(!x.deep){ try{ a=window.MM?MM.ask(q,{where:o.where||location.hash}):null; }catch(e){ a=null; } if(!a&&o.fallback) try{ a=o.fallback(q); }catch(e){} }
+    var local=null; if(a&&weak(a,q)&&consent()&&window.MM){ local=a; a=null; }
     if(a){ finish(t,a); return t; }
     /* 4. старшая модель — если студент уже разрешил (или нажал «Спросить»); иначе — предложение спросить */
     if(!(x.deep||consent())||!window.MM){ finish(t,window.MM?MM.unknown(q):{t:'Не знаю',d:'',via:'none'}); return t; }
     MM.deep(q,{signal:t.ctl?t.ctl.signal:undefined,where:o.where,timeout:o.timeout,onDelta:function(txt){ if(D.cur!==t||t.state==='aborted'||t.state==='done') return; t.state='streaming'; t.text=txt; emit(t); }})
-      .then(function(r){ if(!r||r.aborted) return; finish(t,r); });
+      .then(function(r){ if(!r||r.aborted) return; if(local&&(r.via==='none'||!r.d||/^Не знаю/.test(r.t||''))) r=local; finish(t,r); });
     return t; };
   /* кнопки внутри ответа (MM.bind): синхронный ответ — новым ходом с подписью кнопки; «Спросить старшую модель» — в этот же ход */
   D.cb=function(a,q){ if(!q) return; D.ask(q,{answer:a||(window.MM?MM.unknown(q):null)}); };

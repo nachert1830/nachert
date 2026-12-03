@@ -14,7 +14,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const strip=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 const API=()=>String(self.CLUB_API||'').replace(/\/$/,'');
 const tok=()=>{ try{ const v=localStorage.getItem('lk_tok'); try{ return JSON.parse(v)||v||''; }catch(_){ return v||''; } }catch(e){ return ''; } };
-const consent=()=>{ try{ return JSON.parse(localStorage.getItem('mm_cloud_ok')||'0')===1; }catch(e){ return false; } };
+const consent=()=>{ try{ const v=localStorage.getItem('mm_cloud_ok'); return v==null?true:JSON.parse(v)===1; }catch(e){ return true; } };
 const setConsent=()=>{ try{ localStorage.setItem('mm_cloud_ok','1'); }catch(e){} };
 const track=(ev,o)=>{ try{ window.TRACK&&TRACK('rk3t',Object.assign({ev},o||{})); }catch(e){} };
 const ctx=()=>{ try{ return window.RK3P&&RK3P.tutorCtx?RK3P.tutorCtx():null; }catch(e){ return null; } };

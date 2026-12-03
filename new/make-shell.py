@@ -96,7 +96,7 @@ main_js = main_js[main_js.index('(function(){'):]  # без своей кошк�
 for k in ['gate', 'pin', 'pad']:
     gate_js = gate_js.replace("getElementById('" + k + "')", "getElementById('ns-" + k + "')")
 gate_js = gate_js.replace("try{if(localStorage.getItem(OK)==='1'){g.hidden=true;}}catch(e){}",
-                          "var pub=/^#\\/ng\\/rk3(\\/|$)/.test(location.hash);/* платная подготовка к РК3 — открыта без PIN (её покупают и проверяет ЮKassa) */try{if(!pub&&localStorage.getItem(OK)!=='1'){g.hidden=false;}}catch(e){if(!pub)g.hidden=false;}")
+                          "var pub=true;/* 03.12: новый дизайн — основной сайт, вход по коду снят (вернуть: pub=/^#\\/ng\\/rk3(\\/|$)/.test(location.hash)) */try{if(!pub&&localStorage.getItem(OK)!=='1'){g.hidden=false;}}catch(e){if(!pub)g.hidden=false;}")
 
 main_js = main_js.replace("var $=function(id){return document.getElementById(id);}", "var $=function(id){return document.getElementById('ns-'+id);}")
 main_js = re.sub(r'''\bid="([\w-]+)"''', r'id="ns-\1"', main_js)

@@ -320,7 +320,7 @@ function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; 
   track('miss',{q:q.slice(0,80)}); return null; }
 
 /* ═══ старшая модель: /api/mm/ask (Claude Haiku) → фильтр честности ядра → запоминаем ═══ */
-var consentOk=function(){return LS.get('mm_cloud_ok',0)===1;};
+var consentOk=function(){return LS.get('mm_cloud_ok',1)===1;};   /* по умолчанию — да (03.12), как в mm/dialog.js */
 /* контекст для модели: 4 ближайших знания карты (текст до 700 знаков) — сервер добавляет своё из server/lib/mm/kb.json */
 function context(q){ return search(q).slice(0,4).map(function(x){return {id:x.u.id,title:x.u.title,text:(x.u.short+' '+strip(x.u.html||'')).slice(0,700)};}); }
 /* поток ответа (text/event-stream): event: delta {t} — сверенные фразы по мере генерации; event: done {…} — итог как у JSON-ответа.
