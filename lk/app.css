@@ -560,3 +560,4 @@ details.past[open] summary::before{content:"▾ "}
 .back:active{transform:scale(.97)}
 .ob-back{align-self:flex-start;margin-bottom:12px}
 @media (max-width:460px){ .top .brand{display:none} .top{gap:8px} .top .back{margin-right:auto} }
+.btn.dis{opacity:.55;pointer-events:none}

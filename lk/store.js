@@ -99,9 +99,14 @@ var sync=(function(){
   /* вход через Telegram. Официальный (oauth.telegram.org): подтверждение приходит от самого Telegram, возврат сюда же —
      /lk/#tgAuthResult=<данные с подписью> → POST /api/auth/telegram → одноразовый вход. Работает только на сайте, указанном
      у @BotFather (/setdomain) — список tgLogin.origins. Иначе — бот: «Старт» → бот присылает кнопку со ссылкой /lk/#/tg/<вход>. */
+  /* по умолчанию — бот с возвратом в эту же вкладку ('wait'): без номера телефона; официальный — только если бота нет */
   function tgMode(c){ c=c||st.cfg; if(!c||!c.telegram) return '';
+    if(c.botName) return 'wait';
     if(c.tgLogin&&c.botId&&(c.tgLogin.origins||[]).indexOf(location.origin)>=0) return 'oauth';
-    return c.botName?'bot':''; }
+    return ''; }
+  /* вход ботом: {code, poll, url} → вкладка спрашивает tgPoll, пока человек не нажмёт у бота «Да, войти» */
+  function tgWait(){ return req('POST','/api/auth/tg/start',{}); }
+  function tgPoll(w){ return req('POST','/api/auth/tg/poll',{code:w.code,poll:w.poll}); }
   function tgBotUrl(){ var c=st.cfg||{}; return c.botName?'https://t.me/'+c.botName+'?start=login':''; }
   function telegram(){ var c=st.cfg; if(tgMode(c)!=='oauth') return false;
     location.href=c.tgLogin.url+'?'+new URLSearchParams({bot_id:c.botId,origin:location.origin,embed:'0',request_access:'write',return_to:location.origin+'/lk/'}).toString();
@@ -128,7 +133,7 @@ var sync=(function(){
     return {token:m[1]}; }
   function logout(){ var p=tok()?req('POST','/api/auth/logout').catch(function(){}):Promise.resolve(); return p.then(function(){ put('lk_tok',null); st.user=null; state(); }); }
   function profile(o){ return st.user?req('POST','/api/me/profile',o).then(function(j){ st.user=j.user; return j; }).catch(function(){}):Promise.resolve(); }
-  return {state:st,start:start,push:push,yandex:yandex,config:config,tgMode:tgMode,tgBotUrl:tgBotUrl,telegram:telegram,tgAuth:tgAuth,emailStart:emailStart,emailVerify:emailVerify,peek:peek,redeem:redeem,fromHash:fromHash,logout:logout,profile:profile};
+  return {state:st,start:start,push:push,yandex:yandex,config:config,tgMode:tgMode,tgBotUrl:tgBotUrl,tgWait:tgWait,tgPoll:tgPoll,telegram:telegram,tgAuth:tgAuth,emailStart:emailStart,emailVerify:emailVerify,peek:peek,redeem:redeem,fromHash:fromHash,logout:logout,profile:profile};
 })();
 
 self.LKS={get:get,set:set,raw:raw,put:put,onChange:onChange,profile:profile,saveProfile:saveProfile,siteVariant:siteVariant,

@@ -155,6 +155,45 @@ function createApp(o){
     return {link:cfg.frontUrl+'#/tg/'+tok,minutes:min}; }
   const say=(chat,text,extra)=>Object.assign({method:'sendMessage',chat_id:chat,text,disable_web_page_preview:true},extra||{});
 
+  /* ── вход ботом с возвратом в ту же вкладку (без номера телефона и без ссылок из чата) ──
+     1) сайт: POST /api/auth/tg/start → {code, poll, url: t.me/<бот>?start=w_<code>}; в базе — SHA-256 от code и от poll, 10 минут;
+     2) человек жмёт «Старт» → бот спрашивает «Войти на сайт?» с кнопкой (присланная кем-то ссылка на бота без этой кнопки ничего не даёт);
+     3) кнопка «Да, войти» привязывает Telegram id к ожиданию (один раз);
+     4) сайт раз в 2 секунды спрашивает POST /api/auth/tg/poll {code, poll} — poll знает только вкладка, начавшая вход, —
+        и получает одноразовый вход, дальше как обычно (/api/auth/bot/redeem). */
+  const waitId=code=>C.sha256('tgwait:'+code).slice(0,40);
+  R['POST /api/auth/tg/start']=async(req)=>{ const b=body(req); await limit('tgw',maskIp(req.ip),30,600);
+    if(!cfg.botToken||!cfg.botName) fail(404,'Вход через Telegram не настроен.');
+    const code=C.token(15), poll=C.token(24), t=now(), inv=b.invite?inviteHash(b.invite):null;
+    await store.put('botlogin',{id:waitId(code),kind:'tgwait',poll:C.sha256('poll:'+poll),invite:inv,tg:'',name:'',done:false,used:false,exp:t+LOGIN_MIN*60e3,createdAt:t});
+    return H.json(200,{code,poll,url:'https://t.me/'+cfg.botName+'?start=w_'+code,minutes:LOGIN_MIN}); };
+  R['POST /api/auth/tg/poll']=async(req)=>{ const b=body(req); await limit('tgp',maskIp(req.ip),900,600);
+    const code=String(b.code||''), poll=String(b.poll||''); if(!/^[A-Za-z0-9_-]{20}$/.test(code)||!/^[A-Za-z0-9_-]{32}$/.test(poll)) fail(400,'Неверный вход.');
+    const id=waitId(code), r=await store.get('botlogin',id), t=now();
+    if(!r||r.kind!=='tgwait'||!C.safeEqual(r.poll,C.sha256('poll:'+poll))) fail(404,'Вход не найден. Нажмите «Войти через Telegram» ещё раз.',{expired:true});
+    if(r.used) fail(410,'Этот вход уже использован.',{expired:true});
+    if(!r.done){ if(r.exp<t) fail(410,'Время вышло. Нажмите «Войти через Telegram» ещё раз.',{expired:true}); return H.json(200,{wait:true}); }
+    if(!(await store.update('botlogin',id,{used:true,usedAt:t},{ifEq:{used:false}}))) fail(410,'Этот вход уже использован.',{expired:true});
+    const tok=C.token(24), key='tg:'+r.tg, member=!!(await store.get('identities',key));
+    await store.put('botlogin',{id:loginId(tok),key,method:'telegram',name:r.name,invite:member?null:r.invite,exp:t+LOGIN_MIN*60e3,used:false,createdAt:t});
+    return H.json(200,{token:tok,name:r.name,member}); };
+  /* можно ли этому человеку войти (участник, владелец или регистрация открыта/по приглашению) */
+  async function waitAllowed(key,r){ if(await store.get('identities',key)||isBootstrap(key)) return {ok:true}; return inviteState(r.invite); }
+  async function botWaitStart(from,code){ const r=/^[A-Za-z0-9_-]{20}$/.test(code)?await store.get('botlogin',waitId(code)):null;
+    if(!r||r.kind!=='tgwait'||r.used||r.done||r.exp<now()) return say(from.id,'Эта ссылка для входа устарела. Вернитесь на сайт и нажмите «Войти через Telegram» ещё раз.');
+    const st=await waitAllowed('tg:'+from.id,r); if(!st.ok) return say(from.id,'Это бот личного кабинета Начерта. '+(st.why||'Регистрация сейчас закрыта.'));
+    return say(from.id,'Войти на сайт Начерта (nachert1830.ru)?\n\nНажмите «Да, войти» — и вкладка на сайте сама откроет кабинет. Если вы сейчас не входили на сайте — ничего не нажимайте.',
+      {reply_markup:{inline_keyboard:[[{text:'✅ Да, войти',callback_data:'w_'+code}]]}}); }
+  async function botWaitConfirm(cb,code){ const from=cb.from, ans=(text,alert)=>({method:'answerCallbackQuery',callback_query_id:cb.id,text,show_alert:!!alert});
+    const id=/^[A-Za-z0-9_-]{20}$/.test(code)?waitId(code):null, r=id&&await store.get('botlogin',id);
+    if(!r||r.kind!=='tgwait'||r.used||r.exp<now()) return ans('Вход устарел. Нажмите «Войти через Telegram» на сайте ещё раз.',true);
+    if(r.done) return ans(r.tg===String(from.id)?'Уже подтверждено — вернитесь на сайт.':'Этот вход уже подтвердил другой аккаунт.',true);
+    const st=await waitAllowed('tg:'+from.id,r); if(!st.ok) return ans(st.why||'Регистрация сейчас закрыта.',true);
+    if(!(await store.update('botlogin',id,{done:true,tg:String(from.id),name:cleanName(from.first_name)||'Участник'},{ifEq:{done:false}}))) return ans('Этот вход уже подтверждён.',true);
+    /* убрать кнопку из чата — необязательно: ошибка Telegram вход не ломает */
+    if(cb.message&&cb.message.chat&&o.bot) await Promise.race([Promise.resolve().then(()=>o.bot.api('editMessageText',{chat_id:cb.message.chat.id,message_id:cb.message.message_id,text:'✅ Вход подтверждён. Вернитесь на сайт — кабинет уже открыт.'})).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
+    return ans('Готово! Вернитесь на сайт — вы вошли.',true); }
+
   /* шаг 3: confirm=false — только узнать имя («Войти как …?»), confirm=true — войти */
   R['POST /api/auth/bot/redeem']=async(req)=>{ const b=body(req); await limit('login',maskIp(req.ip),LOGIN_IP,600);
     const tok=String(b.token||''); if(!/^[A-Za-z0-9_-]{30,40}$/.test(tok)) fail(400,'Ссылка для входа неверная. Нажмите «Старт» у бота ещё раз.');
@@ -578,10 +617,12 @@ function createApp(o){
     const ident=await store.get('identities','tg:'+from.id), user=ident?await store.get('users',ident.userId):null;
     const setR=async patch=>{ if(user) await store.update('users',user.id,{reminders:Object.assign({},user.reminders||{},patch)}); };
     if(mcm){ const st=mcm.new_chat_member&&mcm.new_chat_member.status; if(st==='kicked') await setR({canWrite:false}); if(st==='member') await setR({canWrite:true}); return null; }
+    if(cb&&/^w_/.test(String(cb.data||''))) return botWaitConfirm(cb,String(cb.data).slice(2));
     if(cb){ if(user&&cb.data==='pause'){ await setR({paused:true}); return {method:'answerCallbackQuery',callback_query_id:cb.id,text:'Напоминания на паузе. Вернуть — /resume или в личном кабинете.'}; }
       return {method:'answerCallbackQuery',callback_query_id:cb.id}; }
     const parts=String((msg&&msg.text)||'').trim().split(/\s+/), text=parts[0].replace(/@.*$/,'');
     if(text==='/start'&&/^l_/.test(parts[1]||'')) return linkTelegram(from,parts[1].slice(2));
+    if(text==='/start'&&/^w_/.test(parts[1]||'')){ await setR({canWrite:true}); return botWaitStart(from,parts[1].slice(2)); }
     if((text==='/start'&&parts[1])||text==='/login'){ await setR({canWrite:true}); return botLoginLink(from,parts[1]); }
     if(!user) return text==='/start'?botLoginLink(from,null):null;
     if(text==='/start'){ await setR({canWrite:true}); return botLoginLink(from,null); }
