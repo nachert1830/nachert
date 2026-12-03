@@ -151,7 +151,7 @@ test('РК3: доступ — до конца семестра (10 феврал�
 test('РК3: шаги со входом (по умолчанию шаг 1) и «Скоро» — владелец меняет из Telegram без развёртывания',async()=>{
   const {c}=await setup();
   const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
-  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.deepEqual(i.member,['perp']); assert.deepEqual(i.free,[]); assert.equal(i.soon,true);
+  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.deepEqual(i.member,['perp']); assert.deepEqual(i.free,[]); assert.equal(i.soon,false);
   let r=await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'anon'}); assert.equal(r.status,401); assert.match(r.data.error,/бесплатно/);
   await stud(c,7,'Ира','i');
   assert.equal((await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'i'})).status,200);
@@ -178,7 +178,7 @@ test('РК3: шаги со входом (по умолчанию шаг 1) и «
   assert.equal((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.soon,true);
   /* переменные задают значения по умолчанию */
   assert.deepEqual(RK3.fromEnv({RK3_MEMBER:'perp, ttor ,nope'}).member,['perp','ttor']); assert.deepEqual(RK3.fromEnv({RK3_MEMBER:'off'}).member,[]); assert.equal(RK3.fromEnv({}).member,null);
-  assert.equal(RK3.fromEnv({RK3_SOON:'off'}).soon,false); assert.equal(RK3.fromEnv({}).soon,true);
+  assert.equal(RK3.fromEnv({RK3_SOON:'off'}).soon,false); assert.equal(RK3.fromEnv({RK3_SOON:'on'}).soon,true); assert.equal(RK3.fromEnv({}).soon,false);
 });
 
 test('РК3: возврат денег забирает купленное — доступ покупателя и коды из этой оплаты; поддельное уведомление о возврате не действует',async()=>{

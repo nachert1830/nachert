@@ -5,7 +5,7 @@
    • вошёл (бесплатный аккаунт) — «шаги со входом» (MEMBER: по умолчанию шаг 1 — perp; RK3_MEMBER или команда бота «/rk3 open …»
      без развёртывания), с лимитом задач ниже платного;
    • доступ users.rk3 = {until, via, code, at} — всё: остальные шаги, дополнительные способы, пробный билет, печать, методика.
-   Пока онлайн-оплата не запущена, сайт показывает закрытые шаги как «Скоро» (soon; RK3_SOON=off или «/rk3 soon off» — вернуть «Открыть доступ»).
+   Продажа включена: закрытые шаги — «Открыть доступ» с ценами. «Скоро» без цен — RK3_SOON=on или «/rk3 soon on» (вернуть продажу — «/rk3 soon off»).
 
    Доступ даёт:
    • промокод «RK3-XXXX-XXXX-XXXX» на N мест (1 / 5 / 10): владелец создаёт его командой бота /rk3 или в /api/admin/rk3/codes,
@@ -43,7 +43,7 @@ const DEVNAME={m:'телефоне',d:'компьютере'};
 const ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   /* без 0/O и 1/I — не перепутать при наборе */
 const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499,10:+env.RK3_RUB_10||899});
 function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');
-  return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'@andrew18m').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300),member:memberList(env.RK3_MEMBER),soon:env.RK3_SOON!=='off'}; }
+  return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'@andrew18m').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300),member:memberList(env.RK3_MEMBER),soon:env.RK3_SOON==='on'}; }
 /* конец семестра (по Москве): осенний — 10 февраля, весенний — 10 июля; доступ до него, если не задан RK3_UNTIL */
 function semesterEnd(t){ const d=new Date(t+3*3600e3), y=d.getUTCFullYear(), m=d.getUTCMonth(), at=(Y,M)=>Date.UTC(Y,M,10,20,59,59);
   if(m>=7) return at(y+1,1); if(t<at(y,1)) return at(y,1); return at(y,6); }

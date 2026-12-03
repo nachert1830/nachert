@@ -169,14 +169,17 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* экраны */
   const chk=async(hash,fn,what)=>{ await page.goto(URL+'new/'+hash); await page.waitForTimeout(900); const res=await page.evaluate(fn); if(res) add('Экран '+what,'вид',res);
     const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(w>1) add('Экран '+what,'прокрутка вбок',w+' px'); };
-  /* 03.12 (ночь): весь раздел закрыт завесой — гость и вошедший без доступа видят только размытый скриншот и «Откроется совсем скоро»;
-     ни шагов, ни задач, ни чертежей, ни ссылки на код */
-  const VEILED=()=>{ const t=document.body.innerText; return !document.querySelector('.rk3-veil')?'нет завесы «Откроется совсем скоро»'
-    :document.querySelector('.rkq-steps,.gp-bar,.rk3-soon,.rk3-join,.rkp-fw,.rk3-veil a')?'под завесой видно содержимое раздела или ссылку'
-    :/Перпендикуляр|Касательная|Сферы с|Пробный РК3/.test(t)?'в тексте страницы видны названия шагов':null; };
-  for(const [h,w] of [['#/ng/rk3','план'],['#/ng/rk3/p/perp','шаг 1'],['#/ng/rk3/p/apex','шаг 3'],['#/ng/rk3/x','пробный РК3']]) await chk(h,VEILED,w+' гостю');
+  /* 03.12 (вечер): завеса снята, продажа включена. Гость видит план; шаг 1 — «Войди» (бесплатно после входа), остальные шаги
+     и пробный РК3 — замок «Открыть доступ» со ссылкой на страницу оплаты; задач и чертежей закрытых шагов на странице нет */
+  await chk('#/ng/rk3',()=>{ const N=RK3P.MAIN.length, L=document.querySelectorAll('.rkq-steps li.lock').length, inl=document.querySelectorAll('.rkq-steps .rk3-li-in').length, so=document.querySelectorAll('.rkq-steps .rk3-li-soon').length;
+    return document.querySelector('.rk3-veil')?'осталась завеса':L!==N+1?'замков '+L+' (нужно '+N+' шагов + пробный РК3)':inl!==1?'«со входом» '+inl+' (нужно 1 — шаг 1)':so?'«скоро» при включённой продаже: '+so:null; },'план РК3 гостю');
+  await chk('#/ng/rk3/p/perp',()=>document.querySelector('.rk3-join [data-rk3in="tg"]')&&!document.querySelector('.gp-bar')?null:'нет карточки «Войди» (или шаг 1 открылся гостю)','шаг 1 гостю');
+  await chk('#/ng/rk3/p/apex',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.gp-bar,.rk3-fig')?null:'нет «Открыть доступ» (или шаг открылся)','шаг 3 гостю');
+  await chk('#/ng/rk3/x',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.rkp-fw[data-go]')?null:'пробный РК3 без доступа: нет «Открыть доступ» или открылся','пробный РК3 гостю');
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);
-  for(const [h,w] of [['#/ng/rk3','план'],['#/ng/rk3/p/perp','шаг 1'],['#/ng/rk3/p/fig','шаг 2']]) await chk(h,VEILED,w+': вошёл без доступа');
+  /* вошёл без доступа: шаг 1 открыт, остальное — «Открыть доступ» */
+  await chk('#/ng/rk3/p/perp',()=>new Promise(r=>setTimeout(()=>r(document.querySelector('.gp-bar')&&document.querySelector('[data-qkey="pre"]')?null:'шаг 1 не загрузился вошедшему'),1500)),'шаг 1 у вошедшего');
+  await chk('#/ng/rk3/p/fig',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.gp-bar')?null:'шаг 2 открылся без доступа (или нет «Открыть доступ»)','шаг 2 у вошедшего');
   /* вошёл без доступа → страница доступа: цены 1 / 5 / 10, неверный код — ошибка, верный — доступ открыт */
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);   /* как кабинет (lk/store.js): токен без кавычек */
   await chk('#/ng/rk3/buy',()=>{ const p=[...document.querySelectorAll('.rk3-price')].map(x=>x.textContent.replace(/\D/g,'')).join(','); return p==='199,499,899'?null:'цены: '+p; },'страница доступа');

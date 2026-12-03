@@ -29885,8 +29885,10 @@ function tutorCtx(){ const h=location.hash||'';
       return rv?open3d(CUR.sq,k3,Object.assign({by:'tutor'},o||{})):open3d(CUR.sq,Math.min(k3,Math.max(0,kk)),Object.assign({by:'tutor'},o||{},{cap:Math.max(0,kk)})); }:null}; }
 /* 03.12: весь раздел закрыт — вместо страниц размытый скриншот (img/rk3-veil-*.webp, 48 точек в ширину: прочитать нельзя)
    и «Откроется совсем скоро». Шаги, задачи и чертежи на страницу не выводятся вовсе. Открыт только тем, у кого есть доступ (код),
-   и страница ввода кода. Снять: VEIL=false */
-const VEIL=true;
+   и страница ввода кода. Снять: VEIL=false.
+   03.12 (вечер): завеса снята — раздел открыт как продукт: план и шаги видны всем, шаг 1 — после входа, остальное — «Открыть доступ»
+   (оплата по СБП через ЮKassa или промокод, доступ привязан к аккаунту, один телефон и один компьютер). Вернуть завесу: VEIL=true */
+const VEIL=false;
 const EYE_OFF='<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/><path d="M4 3.5 20 20.5"/></svg>';
 function veilView(v){
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq rk3-vp',body:`${RK2.tabsHTML(3)}
@@ -31683,7 +31685,7 @@ const HN_DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="
 const BN_VEIL='<span class="bn-veil"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/><path d="M4 3.5 20 20.5"/></svg><b>Откроется совсем скоро</b><small>РК3 по начерту</small></span>';
 function homeNews(){
   const ng=window.RK3P&&RK3P.curHref?RK3P.curHref():H('ng','rk3');
-  return `<a class="hn-c bn" data-k="ng" href="${ng}" aria-label="Подготовка к РК3 по начертательной геометрии — откроется совсем скоро"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas>${BN_VEIL}</a>`+
+  return `<a class="hn-c bn" data-k="ng" href="${ng}" aria-label="Подготовка к РК3 по начертательной геометрии"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по начерту</span></b></a>`+
     `<a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по инже</span></b></a>`; }
 /* цифры «о сайте» — считаются один раз за вкладку */
 let HSTAT=null;
