@@ -29303,7 +29303,8 @@ const QS={};   /* вопросы шага приходят вместе с за�
 const API=()=>String(self.CLUB_API||'').replace(/\/$/,'');
 const tok=()=>{ try{ const v=localStorage.getItem('lk_tok'); try{ return JSON.parse(v)||v||''; }catch(_){ return v||''; } }catch(e){ return ''; } };
 /* адрес сервера задаёт ../lk/config.js (defer) — экран может открыться раньше: ждём загрузки страницы, не дольше 5 с */
-const apiReady=()=>API()||document.readyState==='complete'?Promise.resolve():new Promise(res=>{ window.addEventListener('load',res,{once:true}); setTimeout(res,5000); });
+/* 03.12: не ждать полной загрузки страницы (картинки, шрифты, 3D — на телефоне это секунды): адрес появляется вместе с config.js */
+const apiReady=()=>API()||document.readyState==='complete'?Promise.resolve():new Promise(res=>{ const t0=Date.now(), w=()=>API()||document.readyState==='complete'||Date.now()-t0>5000?res():setTimeout(w,40); w(); });
 function api(path,o){ return apiReady().then(()=>api0(path,o)); }
 function api0(path,o){ o=o||{}; const h={}; const t=tok(); if(t&&/^[A-Za-z0-9_-]{20,64}$/.test(t)) h.authorization='Bearer '+t; if(o.body) h['content-type']='application/json';
   if(!API()) return Promise.reject(Object.assign(new Error('Сервер подготовки сейчас недоступен. Обнови страницу позже.'),{status:0}));
@@ -29451,7 +29452,7 @@ function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sa
     else info().then(I=>draw({force:true,note:`<div class="rk3-wait err" role="alert"><p>${st==='canceled'?'Оплата не прошла или отменена — деньги не списаны. Можно попробовать ещё раз.':'Банк ещё не подтвердил оплату. Если деньги списались, доступ откроется сам в течение 15 минут — эту страницу можно закрыть.'}</p>${helpHTML(I,pid)}</div>`})); };
   const poll=()=>{ if(!v.isConnected||!/\/paid/.test(location.hash)) return;
     (pid?api('/api/pay/one?id='+encodeURIComponent(pid)).then(x=>x.status):api('/api/pay/status').then(()=>access(true)).then(A=>A.access?'succeeded':'pending'))
-      .catch(()=>'pending').then(st=>{ if(st==='succeeded'||st==='canceled') return done(st); if(Date.now()-t0>180e3) return done('wait'); setTimeout(poll,3000); }); };
+      .catch(()=>'pending').then(st=>{ if(st==='succeeded'||st==='canceled') return done(st); if(Date.now()-t0>180e3) return done('wait'); setTimeout(poll,Date.now()-t0<60e3?1200:3000); }); };
   poll(); return 'Доступ · Подготовка к РК3'; }
 /* шаг без доступа: что внутри и как открыть */
 const TG_IC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>';

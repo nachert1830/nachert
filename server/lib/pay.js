@@ -85,7 +85,7 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
   /* статус своего платежа — страница оплаты спрашивает раз в несколько секунд, пока не «оплачено» */
   A['GET /api/pay/one']=async(req,S)=>{ const id=String((req.query||{}).id||''); if(!/^[\w-]{10,64}$/.test(id)) fail(400,'Неверный платёж.');
     let pay=await store.get('payments',id); if(!pay||pay.userId!==S.user.id) fail(404,'Платёж не найден.');
-    if(pay.status==='pending'&&cfg().on){ await limit('payone',S.user.id,40,60); try{ await settle(pay,await ykGet(id)); }catch(e){} pay=await store.get('payments',id); }
+    if(pay.status==='pending'&&cfg().on){ await limit('payone',S.user.id,90,60); try{ await settle(pay,await ykGet(id)); }catch(e){} pay=await store.get('payments',id); }
     return json(200,{id,status:pay.status,plan:pay.plan,rub:pay.rub,codes:pay.codes||0}); };
 
   /* уведомление ЮKassa: телу не верим — перечитываем платёж из API; ответ всегда 200, чтобы ЮKassa не повторяла без конца */
