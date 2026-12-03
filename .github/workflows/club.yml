@@ -79,6 +79,14 @@ jobs:
           RK3_PAY_URL: ${{ vars.RK3_PAY_URL }}
           RK3_RETURN_URL: ${{ vars.RK3_RETURN_URL }}
           PRO_RETURN_URL: ${{ vars.PRO_RETURN_URL }}
+          # Наставник на РК3 и РК2 (docs/AGENT.md): ответов в день с доступом / гостю / на РК2, бюджет в день, выключатель
+          RK3_TUTOR: ${{ vars.RK3_TUTOR }}
+          RK3_ASK_DAY: ${{ vars.RK3_ASK_DAY }}
+          RK3_ASK_GUEST: ${{ vars.RK3_ASK_GUEST }}
+          RK3_ASK_RUB: ${{ vars.RK3_ASK_RUB }}
+          RK2_ASK_DAY: ${{ vars.RK2_ASK_DAY }}
+          # адрес сайта для кнопок бота (docs/BOT.md); пусто — MAIN_URL + /new/
+          SITE_URL: ${{ vars.SITE_URL }}
           MM_FREE_DAY: ${{ vars.MM_FREE_DAY }}
           MM_PRO_DAY: ${{ vars.MM_PRO_DAY }}
           MM_DAY_RUB: ${{ vars.MM_DAY_RUB }}
