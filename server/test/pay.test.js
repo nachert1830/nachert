@@ -6,11 +6,12 @@ const {club}=require('./helpers');
 const PAY=require('../lib/pay'), MM=require('../lib/mm');
 const YK='https://api.yookassa.ru/v3', PX='https://api.proxyapi.ru/v1/chat/completions', DAY=864e5;
 const JPG='data:image/jpeg;base64,'+Buffer.from('фото листа').toString('base64');
-function yk(){ const P={}, calls=[]; let n=0, model=null;
-  return {P,calls,setModel:f=>{ model=f; },net:async(url,o)=>{ calls.push({url,o});
+function yk(){ const P={}, F={}, calls=[]; let n=0, model=null;
+  return {P,F,calls,setModel:f=>{ model=f; },net:async(url,o)=>{ calls.push({url,o});
     if(url===YK+'/payments'&&o.method==='POST'){ const b=JSON.parse(o.body), id='pay-'+String(++n).padStart(10,'0'); P[id]={id,status:'pending',paid:false,amount:b.amount,metadata:b.metadata,receipt:b.receipt};
       return {status:200,json:{id,status:'pending',confirmation:{type:'redirect',confirmation_url:'https://yoomoney.ru/checkout/'+id}}}; }
     if(url.startsWith(YK+'/payments/')){ const p=P[url.split('/').pop()]; return p?{status:200,json:p}:{status:404,json:{}}; }
+    if(url.startsWith(YK+'/refunds/')){ const f=F[url.split('/').pop()]; return f?{status:200,json:f}:{status:404,json:{}}; }
     if(url===PX&&model) return {status:200,json:{choices:[{message:{content:JSON.stringify(model(JSON.parse(o.body)))}}],usage:{prompt_tokens:3000,completion_tokens:200}}};
     return null; }}; }
 async function setup(env){ const Y=yk(); const c=club({cfg:{openSignup:true,pay:PAY.fromEnv(Object.assign({YOOKASSA_SHOP_ID:'123',YOOKASSA_SECRET:'sk'},env||{})),mm:MM.fromEnv({PROXYAPI_KEY:'px',MM_FREE_DAY:'2'})},net:Y.net});
@@ -65,4 +66,17 @@ test('«Проверь мой лист»: согласие, одна пробн�
   r=await send(); assert.equal(r.status,200); assert.equal(r.data.pro,true);
   assert.equal((await c.call('POST','/api/mm/sheet',{dz:'ng9',n:1,photo:JPG,ref:JPG},{as:'a'})).status,400);
   assert.equal((await c.call('POST','/api/mm/sheet',{dz:'ng5',n:1,photo:'data:text/html;base64,AAAA',ref:JPG},{as:'a'})).status,400);
+});
+
+test('Pro: два уведомления одновременно продлевают один раз; платёж не в рублях не даёт доступа; полный возврат укорачивает подписку',async()=>{
+  const {c,Y}=await setup(); let r=await c.call('POST','/api/pay/create',{plan:'month',email:'a@b.ru'},{as:'a'}); const id=r.data.id;
+  Y.P[id].status='succeeded'; Y.P[id].paid=true; Y.P[id].amount={value:'299.00',currency:'USD'};
+  await c.call('POST','/api/pay/yookassa',{object:{id}},{as:'yk'}); assert.equal((await c.call('GET','/api/pay/status',undefined,{as:'a'})).data.pro,null,'валюта');
+  Y.P[id].amount={value:'299.00',currency:'RUB'};
+  await Promise.all([c.call('POST','/api/pay/yookassa',{object:{id}},{as:'yk'}),c.call('POST','/api/pay/yookassa',{object:{id}},{as:'yk'})]);
+  const s1=(await c.call('GET','/api/pay/status',undefined,{as:'a'})).data.pro; assert.ok(s1.until<c.clock.t+32*DAY,'продлено один раз');
+  Y.F['rf-pro-00001']={id:'rf-pro-00001',status:'succeeded',payment_id:id,amount:{value:'299.00',currency:'RUB'}}; Y.P[id].refunded_amount={value:'299.00',currency:'RUB'};
+  await c.call('POST','/api/pay/yookassa',{event:'refund.succeeded',object:{id:'rf-pro-00001'}},{as:'yk'});
+  await c.call('POST','/api/pay/yookassa',{event:'refund.succeeded',object:{id:'rf-pro-00001'}},{as:'yk'});   /* повтор — не укорачивает второй раз */
+  assert.equal((await c.call('GET','/api/pay/status',undefined,{as:'a'})).data.pro,null);
 });

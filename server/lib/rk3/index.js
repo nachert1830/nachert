@@ -110,7 +110,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
 
   async function makeCode(o){ const t=now();
     for(let i=0;i<5;i++){ const show=newCode(), id=codeId(norm(show));
-      const rec={id,show,seats:o.seats,n:0,users:[],by:o.by||'owner',buyer:o.buyer||null,note:String(o.note||'').slice(0,120),rub:o.rub||0,createdAt:t,exp:o.exp||t+180*DAY,revokedAt:null};
+      const rec={id,show,seats:o.seats,n:0,users:[],by:o.by||'owner',buyer:o.buyer||null,note:String(o.note||'').slice(0,120),rub:o.rub||0,pay:o.pay||null,createdAt:t,exp:o.exp||t+180*DAY,revokedAt:null};
       if(await store.put('rk3codes',rec,{ifNotExists:true})) return rec; }
     throw new Error('не удалось создать код'); }
 
@@ -122,7 +122,8 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
      Уже есть доступ — все места уходят промокодами (купил одногруппникам). */
   async function grant(u,P,pay){ const t=now(), had=!!(u.rk3&&u.rk3.until>t); let n=P.seats;
     if(!had){ await grantUser(u,'pay','',t); n--; }
-    const out=[]; for(let i=0;i<n;i++) out.push(await makeCode({seats:1,by:'pay',buyer:u.id,rub:0,note:P.title+(pay?' · '+String(pay.id).slice(0,12):'')}));
+    if(pay) await store.update('payments',pay.id,{rk3self:!had});   /* возврат должен знать, давала ли эта оплата доступ покупателю */
+    const out=[]; for(let i=0;i<n;i++) out.push(await makeCode({seats:1,by:'pay',buyer:u.id,rub:0,pay:pay?pay.id:null,note:P.title+(pay?' · '+String(pay.id).slice(0,12):'')}));
     await trim(u.id,null); return out; }
 
   /* ── что видит студент ── */
@@ -201,6 +202,12 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       return {code:c.show,users:c.users.length}; }
     if(b.userId){ const u=await store.get('users',String(b.userId)); if(!u) fail(404,'Нет такого участника.'); await store.update('users',u.id,{rk3:null}); return {userId:u.id}; }
     fail(400,'Укажите code или userId.'); }
+  /* возврат оплаты (lib/pay.js): коды на места из этой оплаты отзываются (и доступ тех, кто по ним вошёл); у покупателя
+     доступ закрывается, если его дала эта оплата. Доступ, полученный иначе (код старосты, другая оплата), не трогаем */
+  async function refundPay(u,pay){ const cur=await store.get('payments',pay.id)||pay, codes=await store.scan('rk3codes',x=>x.pay===pay.id&&!x.revokedAt);
+    for(const x of codes) await revoke({code:x.show});
+    if(cur.rk3self&&u.rk3&&u.rk3.via==='pay') await store.update('users',u.id,{rk3:null});
+    return codes.length; }
   D['POST /api/admin/rk3/revoke']=async req=>json(200,Object.assign({ok:true},await revoke(deps.body(req)||{})));
 
   /* команда бота владельцу: «/rk3 5 Иванов ИУ5-11Б» — код на 5 мест; «/rk3» — сводка; «/rk3 off RK3-…» — отозвать */
@@ -226,6 +233,6 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
 
   /* репетитор РК3 (./tutor.js): тот же доступ, задача пересчитывается по номеру */
   if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,member,cfg:deps.tutor});
-  return {has,trim,grant,bot,ownerCodes,kickMsg,gate,member,MAX_DEV}; }
+  return {has,trim,grant,refundPay,bot,ownerCodes,kickMsg,gate,member,MAX_DEV}; }
 
 module.exports={register,fromEnv,semesterEnd,devClass,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};

@@ -12,6 +12,7 @@ function yk(){ const P={}; let n=0; const Y={P};
       const id='pay-'+String(++n).padStart(10,'0'); P[id]={id,status:'pending',paid:false,amount:b.amount,metadata:b.metadata,body:b};
       return {status:200,json:{id,status:'pending',confirmation:b.confirmation.type==='qr'?{type:'qr',confirmation_data:'https://qr.nspk.ru/AD10'+id}:{type:'redirect',confirmation_url:'https://yoomoney.ru/checkout/'+id}}}; }
     if(url.startsWith(YK+'/payments/')){ const p=P[url.split('/').pop()]; return p?{status:200,json:p}:{status:404,json:{}}; }
+    if(url.startsWith(YK+'/refunds/')){ const f=(Y.F||{})[url.split('/').pop()]; return f?{status:200,json:f}:{status:404,json:{}}; }
     return null; }}); }
 async function setup(env){ const Y=yk(); const c=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),pay:PAY.fromEnv(Object.assign({YOOKASSA_SHOP_ID:'1',YOOKASSA_SECRET:'s'},env||{}))},net:Y.net});
   await c.owner(); return {c,Y}; }
@@ -178,4 +179,26 @@ test('РК3: шаги со входом (по умолчанию шаг 1) и «
   /* переменные задают значения по умолчанию */
   assert.deepEqual(RK3.fromEnv({RK3_MEMBER:'perp, ttor ,nope'}).member,['perp','ttor']); assert.deepEqual(RK3.fromEnv({RK3_MEMBER:'off'}).member,[]); assert.equal(RK3.fromEnv({}).member,null);
   assert.equal(RK3.fromEnv({RK3_SOON:'off'}).soon,false); assert.equal(RK3.fromEnv({}).soon,true);
+});
+
+test('РК3: возврат денег забирает купленное — доступ покупателя и коды из этой оплаты; поддельное уведомление о возврате не действует',async()=>{
+  const {c,Y}=await setup(); await stud(c,91,'Таня','g'); await stud(c,92,'Петя','h');
+  let r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'g'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  await c.call('POST','/api/pay/yookassa',{event:'payment.succeeded',object:{id}},{as:'yk'});
+  const st=(await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data; assert.equal(st.access.via,'pay');
+  assert.equal((await c.call('POST','/api/rk3/redeem',{code:st.codes[0].code},{as:'h'})).status,200);
+  /* уведомление о возврате, которого в ЮKassa нет, — ничего не меняет */
+  await c.call('POST','/api/pay/yookassa',{event:'refund.succeeded',object:{id:'rf-0000000001',payment_id:id,status:'succeeded'}},{as:'yk'});
+  assert.ok((await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.access);
+  /* частичный возврат — доступ остаётся */
+  Y.F={'rf-0000000001':{id:'rf-0000000001',status:'succeeded',payment_id:id,amount:{value:'100.00',currency:'RUB'}}}; Y.P[id].refunded_amount={value:'100.00',currency:'RUB'};
+  await c.call('POST','/api/pay/yookassa',{event:'refund.succeeded',object:{id:'rf-0000000001'}},{as:'yk'});
+  assert.ok((await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.access,'частичный возврат');
+  /* полный возврат — доступа нет ни у покупателя, ни у вошедшего по коду из этой оплаты; оставшиеся коды отозваны */
+  Y.F['rf-0000000002']={id:'rf-0000000002',status:'succeeded',payment_id:id,amount:{value:'399.00',currency:'RUB'}}; Y.P[id].refunded_amount={value:'499.00',currency:'RUB'};
+  await c.call('POST','/api/pay/yookassa',{event:'refund.succeeded',object:{id:'rf-0000000002'}},{as:'yk'});
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.access,null);
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'h'})).data.access,null);
+  await stud(c,93,'Оля','i'); assert.notEqual((await c.call('POST','/api/rk3/redeem',{code:st.codes[1].code},{as:'i'})).status,200,'отозванный код');
+  assert.equal((await c.call('GET','/api/admin/pay',undefined,{as:'owner'})).data.refunded,1);
 });
