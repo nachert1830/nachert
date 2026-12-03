@@ -166,11 +166,18 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* экраны */
   const chk=async(hash,fn,what)=>{ await page.goto(URL+'new/'+hash); await page.waitForTimeout(900); const res=await page.evaluate(fn); if(res) add('Экран '+what,'вид',res);
     const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(w>1) add('Экран '+what,'прокрутка вбок',w+' px'); };
-  /* платный доступ: гость видит замки, шаг 1 открыт, платный шаг — «Открыть доступ» */
-  await chk('#/ng/rk3',()=>{ const L=document.querySelectorAll('.rkq-steps li.lock').length; return L!==9?'замков '+L+' (нужно 8 шагов + пробный РК3)':document.querySelector('.rk3-unlock')?null:'нет плашки «Шаг 1 — бесплатно»'; },'план РК3 без доступа');
-  await chk('#/ng/rk3/p/perp',()=>document.querySelector('.gp-bar')&&document.querySelector('[data-qkey="pre"]')?null:'бесплатный шаг 1 не загрузился с сервера','шаг 1 без доступа');
-  await chk('#/ng/rk3/p/apex',()=>document.querySelector('.rk3-lock .btn')&&!document.querySelector('.gp-bar')?null:'платный шаг без доступа открылся','платный шаг без доступа');
-  await chk('#/ng/rk3/x',()=>document.querySelector('.rk3-lock')&&!document.querySelector('.rkp-fw[data-go]')?null:'пробный РК3 без доступа открылся','пробный РК3 без доступа');
+  /* 03.12: гость — шаг 1 только после входа («Войди»), шаги 2–9 и пробный РК3 — «Остальное будет скоро» (без цен, пока нет оплаты) */
+  await chk('#/ng/rk3',()=>{ const L=document.querySelectorAll('.rkq-steps li.lock').length, inl=document.querySelectorAll('.rkq-steps .rk3-li-in').length, so=document.querySelectorAll('.rkq-steps .rk3-li-soon').length;
+    return L!==10?'замков '+L+' (нужно 9 шагов + пробный РК3)':inl!==1?'«со входом» '+inl+' (нужно 1 — шаг 1)':so!==9?'«скоро» '+so+' (нужно 8 шагов + пробный РК3)':!document.querySelector('.rk3-soon svg')?'нет снежной карточки «Скоро»':!document.querySelector('.rk3-in [data-rk3in]')?'нет плашки «Шаг 1 — бесплатно после входа»':document.querySelector('a.rk3-unlock[href*="buy"]')?'плашка с ценами при «Скоро»':null; },'план РК3 гостю');
+  await chk('#/ng/rk3/p/perp',()=>document.querySelector('.rk3-join [data-rk3in="tg"]')&&!document.querySelector('.gp-bar')?null:'нет карточки «Войди» (или шаг 1 открылся гостю)','шаг 1 гостю');
+  await chk('#/ng/rk3/p/apex',()=>document.querySelector('.rk3-soon')&&!document.querySelector('.gp-bar')&&!document.querySelector('.rk3-lock .btn')?null:'нет «Скоро» (или шаг открылся, или кнопка покупки)','шаг 3 гостю');
+  await chk('#/ng/rk3/x',()=>document.querySelector('.rk3-soon')&&!document.querySelector('.rkp-fw[data-go]')?null:'пробный РК3 без доступа: нет «Скоро» или открылся','пробный РК3 гостю');
+  /* вошёл без доступа: шаг 1 открыт, остальное — «Скоро» */
+  await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);
+  await chk('#/ng/rk3',()=>{ const L=document.querySelectorAll('.rkq-steps li.lock').length;
+    return L!==9?'замков '+L+' (нужно 8 шагов + пробный РК3)':document.querySelector('.rk3-li-in,.rk3-in')?'«со входом» у вошедшего':document.querySelector('.rk3-soon a[href*="/p/perp"]')?null:'в «Скоро» нет «Пройти шаг 1»'; },'план РК3: вошёл без доступа');
+  await chk('#/ng/rk3/p/perp',()=>document.querySelector('.gp-bar')&&document.querySelector('[data-qkey="pre"]')?null:'шаг 1 не загрузился вошедшему','шаг 1 у вошедшего');
+  await chk('#/ng/rk3/p/fig',()=>document.querySelector('.rk3-soon')&&!document.querySelector('.gp-bar')?null:'шаг 2 открылся без доступа (или нет «Скоро»)','шаг 2 у вошедшего');
   /* вошёл без доступа → страница доступа: цены 1 / 5 / 10, неверный код — ошибка, верный — доступ открыт */
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);   /* как кабинет (lk/store.js): токен без кавычек */
   await chk('#/ng/rk3/buy',()=>{ const p=[...document.querySelectorAll('.rk3-price')].map(x=>x.textContent.replace(/\D/g,'')).join(','); return p==='199,499,899'?null:'цены: '+p; },'страница доступа');

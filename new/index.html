@@ -29223,7 +29223,11 @@ const TOP=id=>TOPICS.find(t=>t.id===id);
 const MAIN=TOPICS.filter(t=>!t.x), EXTRA=TOPICS.filter(t=>t.x);
 const NUM=T=>T.x?'+':String(MAIN.indexOf(T)+1);
 const QV=(x,q)=>typeof x==='function'?x(q):x;
-const FREE=['perp'];
+const FREE=[];   /* без входа — только список шагов */
+/* шаги со входом: открыты любому вошедшему (бесплатный аккаунт). Список присылает сервер (/api/rk3/info → member) —
+   владелец меняет его командой бота «/rk3 open …»; здесь — значение по умолчанию до ответа сервера (шаг 1).
+   SOON: пока онлайн-оплата не запущена, закрытые шаги — снежная карточка «Остальное будет скоро» вместо цен (/rk3 soon off — продажа) */
+let MEMBER=['perp'], SOON=true;
 const QS={};   /* вопросы шага приходят вместе с задачей (CUR.Q); оставлено для совместимости */
 
 /* ── сервер ── */
@@ -29254,8 +29258,18 @@ function access(force){ if(!force&&ACC) return Promise.resolve(ACC);
     .catch(e=>{ ACC=e.status===401?{guest:true,access:null,codes:[]}:{access:null,codes:[],error:e.message}; return ACC; }); }   /* ACC задан всегда — экраны не перезапрашивают по кругу */
 const paid=()=>!!(ACC&&ACC.access);
 const isFree=id=>FREE.includes(id);
+const isMem=id=>MEMBER.includes(id)&&!isFree(id);
+const signed=()=>!!tok();
+const isOpen=id=>isFree(id)||(isMem(id)&&signed());
+/* «шаги 1, 4 и 7» — номера открытых без оплаты шагов для подписей */
+const nums=L=>{ const n=L.map(id=>TOP(id)).filter(T=>T&&!T.x).map(NUM); return n.length<2?n.join(''):n.slice(0,-1).join(', ')+' и '+n[n.length-1]; };
+const openIds=()=>FREE.concat(MEMBER.filter(id=>!isFree(id)));
+const paidLeft=()=>MAIN.filter(T=>!openIds().includes(T.id)).length;
+const leftTxt=()=>{ const n=paidLeft(); return n+' '+(n%10===1&&n%100!==11?'шаг':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'шага':'шагов'); };
+/* вход для шага со входом: после входа кабинет вернёт сюда (lk_ret) */
+function loginTo(how){ try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(e){} location.href='../lk/#/login'+(how==='tg'?'/tg':''); }
 let INFO=null;
-const info=()=>INFO?Promise.resolve(INFO):api('/api/rk3/info').then(j=>INFO=j).catch(()=>INFO={prices:{1:199,5:499,10:899},pay:false,contact:'',free:FREE,offline:true});
+const info=()=>INFO?Promise.resolve(INFO):api('/api/rk3/info').then(j=>{ if(Array.isArray(j.member)) MEMBER=j.member.slice(0,20); if(typeof j.soon==='boolean') SOON=j.soon; return INFO=j; }).catch(()=>INFO={prices:{1:199,5:499,10:899},pay:false,contact:'',free:FREE,offline:true});
 /* методика всех шагов для помощника (guide.js читает RK3P.TOPICS) — один раз, при доступе */
 let FULL=false;
 function loadTopics(){ if(FULL||!paid()) return; FULL=true; api('/api/rk3/topics').then(j=>(j.topics||[]).forEach(x=>{ const T=TOP(x.id); if(T) Object.assign(T,x); })).catch(()=>{ FULL=false; }); }
@@ -29292,7 +29306,7 @@ function buyHTML(I,A,o){ o=o||{}; const P=I.prices||{}, per=k=>Math.round((P[k]|
   return `<section class="rk3-pay" id="rk3Pay">
     ${has?`<div class="rk3-on">✓ Доступ к подготовке открыт${A.access.until?' до <b>'+dateRu(A.access.until)+'</b>':''}. Удачи на РК3!</div>${codesHTML(A)}
       ${I.pay?'<h2 class="sp-h2">Купить промокоды одногруппникам</h2>':''}`
-     :`<p class="rk3-pay-lead">Шаг 1 бесплатно. Остальные 8 шагов с разбором, вопросы, теория к билету и пробный РК3 — до конца семестра.</p>`}
+     :`<p class="rk3-pay-lead">${openIds().length?(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' бесплатно после входа. Остальные':'Все'} ${leftTxt()} с разбором, вопросы, теория к билету и пробный РК3 — до конца семестра.</p>`}
     ${I.pay||!has?`<div class="rk3-tfs">${card(1)}${card(5)}${card(10,true)}</div>`:''}
     ${I.pay?`<p class="rkp-fine rk3-howpay">Оплата по СБП через ЮKassa: на компьютере — QR-код, на телефоне — выбор банка. После оплаты вернёшься сюда, и доступ откроется сам${has?'':', а за группу — появятся промокоды'}. Оплачивая, ты принимаешь <a href="../oferta/" target="_blank" rel="noopener">условия и оферту</a>.</p>`
       :`<p class="rk3-wait-pay">Онлайн-оплата подключается. Пока купить можно, написав автору в Telegram.</p>`}
@@ -29340,6 +29354,27 @@ function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=b=>pa
       .catch(()=>'pending').then(st=>{ if(st==='succeeded'||st==='canceled') return done(st); if(Date.now()-t0>180e3) return done('wait'); setTimeout(poll,3000); }); };
   poll(); return 'Доступ · Подготовка к РК3'; }
 /* шаг без доступа: что внутри и как открыть */
+const TG_IC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>';
+/* «Остальное будет скоро» — снежные буквы (SVG-фильтр: раздутый контур, объём светом, иней шумом), падающий снег.
+   Гостю — вход (шаг 1 откроется), вошедшему — «Пройти шаг 1»; «Есть код доступа?» — для тех, кому автор уже выдал код */
+const SNOWF='<filter id="rk3snowF" x="-15%" y="-25%" width="130%" height="160%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="fat"/><feGaussianBlur in="fat" stdDeviation="3" result="b"/><feComponentTransfer in="b" result="blob"><feFuncA type="linear" slope="4" intercept="-1.3"/></feComponentTransfer><feGaussianBlur in="blob" stdDeviation="6" result="bump"/><feDiffuseLighting in="bump" surfaceScale="11" diffuseConstant="1.05" lighting-color="#fff" result="diff"><feDistantLight azimuth="250" elevation="40"/></feDiffuseLighting><feSpecularLighting in="bump" surfaceScale="11" specularConstant=".55" specularExponent="22" lighting-color="#fff" result="spec"><feDistantLight azimuth="250" elevation="58"/></feSpecularLighting><feColorMatrix in="diff" type="matrix" values=".62 0 0 0 .36  0 .56 0 0 .44  0 0 .42 0 .58  0 0 0 0 1" result="tint"/><feComposite in="tint" in2="blob" operator="in" result="body"/><feComposite in="spec" in2="blob" operator="in" result="sp"/><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="1" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 9 -5.4" result="grain"/><feComposite in="grain" in2="blob" operator="in" result="g2"/><feGaussianBlur in="blob" stdDeviation="10" result="sh"/><feOffset in="sh" dy="12" result="sho"/><feFlood flood-color="#020818" flood-opacity=".6"/><feComposite in2="sho" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="body"/><feMergeNode in="g2"/><feMergeNode in="sp"/></feMerge></filter>';
+function soonHTML(){ const rest=MAIN.filter(T=>!MEMBER.includes(T.id)), s1=TOP(MEMBER[0]||'perp'), what=rest.length===MAIN.length-1&&s1===MAIN[0]?'Шаги 2–9':'Остальные шаги';
+  const fl=[...Array(14)].map((_,i)=>`<i style="left:${(i*37+11)%100}%;animation-duration:${6+(i*7)%7}s;animation-delay:-${(i*13)%9}s;transform:scale(${.5+((i*5)%6)/10})"></i>`).join('');
+  return `<section class="rk3-soon" aria-label="Остальное будет скоро"><div class="rk3-snow" aria-hidden="true">${fl}</div>
+   <svg class="rk3-soon-t" viewBox="0 0 600 360" role="img" aria-label="Остальное будет скоро"><defs>${SNOWF}</defs>
+    <g filter="url(#rk3snowF)" fill="#fff" font-family="Geologica, var(--disp), system-ui" font-weight="700" text-anchor="middle">
+     <text x="300" y="100" font-size="94" letter-spacing="6"><tspan rotate="-5 4 -3 5 -4 3 -5 4 -3">остальное</tspan></text>
+     <text x="300" y="190" font-size="78" letter-spacing="12"><tspan rotate="6 -4 5 -5 4">будет</tspan></text>
+     <text x="300" y="314" font-size="146" letter-spacing="12"><tspan rotate="-9 6 -4 7 -6">скоро</tspan></text></g></svg>
+   <p>${what} и пробный РК3 откроются совсем скоро. ${signed()?(s1?'Шаг '+NUM(s1)+' уже открыт.':''):(s1?'Шаг '+NUM(s1)+' открыт бесплатно — нужно только войти.':'')}</p>
+   <div class="rk3-soon-b">${signed()?(s1&&!isOpen(curId())?`<a class="btn rk3-snb" href="${HR('ng','rk3','p',s1.id)}">Пройти шаг ${NUM(s1)} →</a>`:'')
+     :`<button type="button" class="btn rk3-tgb" data-rk3in="tg">${TG_IC}Telegram</button><button type="button" class="btn rk3-snb" data-rk3in="">Войти</button>`}</div>
+   <a class="rk3-soon-code" href="${HR('ng','rk3','buy')}">Есть код доступа?</a></section>`; }
+const curId=()=>{ const m=/^#\/ng\/rk3\/p\/([\w-]+)/.exec(location.hash||''); return m?m[1]:''; };
+const bindIn=v=>v.querySelectorAll('[data-rk3in]').forEach(b=>b.addEventListener('click',e=>{ e.preventDefault(); loginTo(b.dataset.rk3in); }));
+function joinHTML(T){ return `<div class="rk3-lock rk3-join"><div><b>Шаг ${NUM(T)} открыт бесплатно — нужно только войти</b>
+   <p>${esc(T.sub.charAt(0).toUpperCase()+T.sub.slice(1))}: разбор по шагам, вопросы «почему так?» и новые задачи для самопроверки. Вход — 10 секунд, без оплаты: прогресс сохранится на всех устройствах.</p></div>
+   <span class="rk3-join-b"><button type="button" class="btn rk3-tgb" data-rk3in="tg">${TG_IC}Telegram</button><button type="button" class="btn pri" data-rk3in="">Войти</button></span></div>`; }
 function lockHTML(T){ return `<div class="rk3-lock"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><div><b>Этот шаг — в полной подготовке</b>
    <p>${esc(T.sub.charAt(0).toUpperCase()+T.sub.slice(1))}: разбор по шагам, вопросы «почему так?», задачи для самопроверки и теория к билету.</p></div>
    <a class="btn pri" href="${HR('ng','rk3','buy')}">Открыть доступ</a></div>`; }
@@ -29430,7 +29465,7 @@ const OK='<span class="rkp-ok">✓ пройдена</span>';
 function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(!ACC) access().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   if(pd) loadTopics();
-  const L=P.per.map(x=>({t:x.T.t,h:HR('ng','rk3','p',x.T.id),ok:x.ok,lock:!pd&&!isFree(x.T.id)})).concat([{t:'Пробный РК3',h:HR('ng','rk3','x'),ok:s.x.best>=3,lock:!pd}]);
+  const L=P.per.map(x=>({t:x.T.t,h:HR('ng','rk3','p',x.T.id),ok:x.ok,lock:!pd&&!isOpen(x.T.id),inl:!pd&&isMem(x.T.id)&&!signed()})).concat([{t:'Пробный РК3',h:HR('ng','rk3','x'),ok:s.x.best>=3,lock:!pd}]);
   const N=L.length, done=L.filter(x=>x.ok).length, cur=L.findIndex(x=>!x.ok), pc=Math.round(done/N*100);
   /* повтор: пройденный шаг, срок которого пришёл, — раньше нового (самый просроченный первым) */
   const td=day(), rv=P.per.map((x,i)=>({i,d:dueDay(x.st)})).filter(x=>x.d!=null&&x.d<=td).sort((a,b)=>a.d-b.d)[0]||null;
@@ -29445,8 +29480,11 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
     ${rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}">${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
    ${pd?(ACC.access.until?`<p class="rk3-acc">✓ Полный доступ до ${dateRu(ACC.access.until)}${ACC.codes&&ACC.codes.length?` · <a href="${HR('ng','rk3','buy')}">код для группы</a>`:''}</p>`:'')
-     :`<a class="rk3-unlock" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>Шаг 1 — бесплатно</b><small>Ещё 8 шагов и пробный РК3 — от ${INFO&&INFO.prices?Math.round(INFO.prices[10]/10):90} ₽ с человека в группе</small></span><em>Открыть</em></a>`}
-   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===(rv?rv.i:cur)?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.lock?`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`:''}</a></li>`).join('')}</ol>`});
+     :!signed()&&MEMBER.length?`<div class="rk3-unlock rk3-in"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${MEMBER.length>1?'Шаги '+nums(MEMBER):'Шаг '+nums(MEMBER)} — бесплатно после входа</b><small>Вход — 10 секунд, без оплаты</small></span><button type="button" class="rk3-inb" data-rk3in="">Войти</button></div>`
+     :SOON?'':`<a class="rk3-unlock" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${openIds().length?(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно':'Подготовка к РК3'}</b><small>Ещё ${leftTxt()} и пробный РК3 — от ${INFO&&INFO.prices?Math.round(INFO.prices[10]/10):90} ₽ с человека в группе</small></span><em>Открыть</em></a>`}
+   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===(rv?rv.i:cur)?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
+   ${!pd&&SOON?soonHTML():''}`});
+  bindIn(v);
   if(!INFO&&!pd) info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК3 · Подготовка к РК'; }
@@ -29514,21 +29552,29 @@ function moreHTML(id){ if(!CUR.more) CUR.more={seed:newSeed()};
      ${coordsHTML(q)}
     </article>`).join('')}</div>`; }
 function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return ''; }
+  /* список шагов со входом — с сервера (владелец мог его поменять): пришёл другим — перерисовать */
+  if(!INFO){ const was=isOpen(id); info().then(()=>{ if(isOpen(id)!==was&&v.isConnected&&location.hash===HR('ng','rk3','p',id)){ if(CUR&&CUR.id===id) CUR=null; topicView(v,id); } }); }
+  /* шаг со входом, а человек не вошёл — «Войди, и шаг откроется»: регистрация бесплатная */
+  if(isMem(id)&&!signed()&&!paid()){
+    v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
+     <div class="rkp-th"><span class="rkp-dot big">${NUM(T)}</span><div><h1>${T.t}</h1></div></div>${joinHTML(T)}`});
+    v.querySelectorAll('[data-rk3in]').forEach(b=>b.addEventListener('click',()=>loginTo(b.dataset.rk3in)));
+    return T.t+' · РК3 за 9 шагов'; }
   /* платный шаг без доступа — замок и «Открыть доступ»; доступ неизвестен — сначала спросить сервер */
-  if(!isFree(id)&&!paid()){
+  if(!isOpen(id)&&!paid()){
     const again=()=>{ if(v.isConnected&&location.hash===HR('ng','rk3','p',id)) topicView(v,id); };
     if(!ACC||ACC.error){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:ACC?errHTML(ACC.error):LOADING});
       if(ACC){ const rb=v.querySelector('[data-sretry]'); if(rb) rb.addEventListener('click',()=>{ ACC=null; v.innerHTML=LOADING; access(true).then(again); }); }
       else access(true).then(again);
       return T.t+' · РК3 за 9 шагов'; }
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
-     <div class="rkp-th"><span class="rkp-dot big">${NUM(T)}</span><div><h1>${T.t}</h1></div></div>${lockHTML(T)}`});
-    return T.t+' · РК3 за 9 шагов'; }
+     <div class="rkp-th"><span class="rkp-dot big">${NUM(T)}</span><div><h1>${T.t}</h1></div></div>${SOON?soonHTML():lockHTML(T)}`});
+    bindIn(v); return T.t+' · РК3 за 9 шагов'; }
   { const s0=getS(), t0=tState(s0,id); if(!t0.h){ t0.h=1; setS(s0); } }   /* «Как решать» — у помощника: шаг засчитан при входе */
   /* новая задача — с сервера: пока идёт запрос, на месте чертежа «Составляю задачу…» */
   const fresh=(mode,k)=>{ const seed=newSeed(), hard=mode==='try'&&Math.random()<.5; Object.assign(CUR,{seed,hard,sq:null,Q:null,err:null,mode,k,ans:{},ord:{},rev:{},hint:{},self:null});
     loadTask(id,seed,hard).then(d=>{ if(!CUR||CUR.id!==id||CUR.seed!==seed) return; CUR.sq=d.q; CUR.Q=d.Q; },e=>{ if(!CUR||CUR.id!==id||CUR.seed!==seed) return;
-      if(e.status===402){ ACC=null; try{ sessionStorage.removeItem(SSK); }catch(_){} } CUR.err=e; })
+      if(e.status===402){ ACC=null; try{ sessionStorage.removeItem(SSK); }catch(_){} if(isMem(id)) MEMBER=MEMBER.filter(x=>x!==id); } CUR.err=e; })
       .then(()=>{ if(CUR&&CUR.id===id&&CUR.seed===seed&&v.isConnected&&location.hash===HR('ng','rk3','p',id)){ if(CUR.err&&CUR.err.status===402){ CUR=null; topicView(v,id); } else if(CUR.redraw) CUR.redraw(); } }); };
   /* первый раз — разбор; пройденный шаг — «реши сам» на новой задаче того же типа */
   if(!CUR||CUR.id!==id){ const st0=tState(getS(),id); CUR={id,stg:0}; fresh(tDone(st0)?'try':'watch',-1); }
@@ -29571,7 +29617,10 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>step(d));
       fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]){ CUR.rev[CUR.k]=true; upd(); } else if(CUR.k<N()-1) step(1); }); }
     on(v.querySelector('[data-mnew]'),()=>{ CUR.more={seed:newSeed()}; draw(); });
-    if(isFree(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'); if(sl) sl.insertAdjacentHTML('afterend',`<p class="rk3-free">Шаг 1 — бесплатно. Остальные 8 шагов и пробный РК3 — <a href="${HR('ng','rk3','buy')}">по доступу</a>.</p>`); }
+    if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
+      const head=(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно.'+(mem.length&&!signed()?' <a href="#" data-rk3in="">Войти</a>':'');
+      if(sl) sl.insertAdjacentHTML('afterend',`<p class="rk3-free">${head} Остальные ${leftTxt()} и пробный РК3 — ${SOON?'скоро':`<a href="${HR('ng','rk3','buy')}">по доступу</a>`}.</p>`);
+      v.querySelectorAll('.rk3-free [data-rk3in]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); loginTo(); })); }
     v.querySelectorAll('[data-mans]').forEach(b=>on(b,()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
       v.querySelector('[data-mfig="'+i+'"]').innerHTML=figHTML(q,on?'sol':'given'); v.querySelector('[data-mtxt="'+i+'"]').hidden=!on; b.setAttribute('aria-pressed',on); b.textContent=on?'Скрыть ответ':'Показать ответ'; }));
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
@@ -29590,10 +29639,10 @@ function examView(v){
       return 'Пробный РК3 · РК3 за 9 шагов'; }
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
       <div class="rkp-th"><span class="rkp-dot big boss">⚑</span><div><h1>Пробный РК3</h1><p>как на РК: два листа</p></div></div>
-      <div class="rk3-lock"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><div><b>Пробный билет — в полной подготовке</b>
+      ${SOON?soonHTML():`<div class="rk3-lock"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><div><b>Пробный билет — в полной подготовке</b>
        <p>Новый билет каждый раз: задачи А, Б и В на двух листах, теория, ответы красным поверх условия, печать.</p></div>
-       <a class="btn pri" href="${HR('ng','rk3','buy')}">Открыть доступ</a></div>`});
-    return 'Пробный РК3 · РК3 за 9 шагов'; }
+       <a class="btn pri" href="${HR('ng','rk3','buy')}">Открыть доступ</a></div>`}`});
+    bindIn(v); return 'Пробный РК3 · РК3 за 9 шагов'; }
   const draw=()=>{ const s=getS(), last=s.x.h.slice(-5).reverse();
     if(EX&&!EX.qs){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:EX.err?errHTML(EX.err):LOADING.replace('Составляю задачу','Составляю билет')});
       const rb=v.querySelector('[data-sretry]'); if(rb) rb.addEventListener('click',()=>{ EX=null; draw(); }); return; }
@@ -29638,7 +29687,7 @@ function tutorCtx(){ const h=location.hash||'';
   if(!CUR||!CUR.sq||h!==HR('ng','rk3','p',CUR.id)) return null;
   const T=TOP(CUR.id), k=CUR.k==null?-1:CUR.k;
   return {kind:'topic',id:CUR.id,seed:CUR.seed,hard:!!CUR.hard,k,mode:CUR.mode==='try'?'try':'watch',rev:k>=0&&(CUR.mode!=='try'||!!CUR.rev[k]),N:CUR.sq.steps.length,
-    title:T.t,num:NUM(T),cond:CUR.sq.cond,step:k>=0?CUR.sq.steps[k].t:null,T,Q:CUR.Q||{},free:isFree(CUR.id),go:CUR.go||null}; }
+    title:T.t,num:NUM(T),cond:CUR.sq.cond,step:k>=0?CUR.sq.steps[k].t:null,T,Q:CUR.Q||{},free:isOpen(CUR.id),go:CUR.go||null}; }
 function view(v,r){ const it=r.item;
   if(it==='p') return topicView(v,r.sub);
   if(it==='x') return examView(v);

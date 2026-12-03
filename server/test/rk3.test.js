@@ -26,13 +26,14 @@ test('РК3: код — с контрольным знаком, ввод про�
   assert.equal(RK3.norm('RK3-0000-0000-0000'),null);
 });
 
-test('РК3: шаг 1 — всем, остальное — только с доступом; генератора в ответе нет',async()=>{
+test('РК3: шаг 1 — вошедшим, остальное — только с доступом; генератора в ответе нет',async()=>{
   const {c}=await setup();
-  let r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'anon'}); assert.equal(r.status,200);
+  let r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'anon'}); assert.equal(r.status,401); assert.equal(r.data.member,true);
+  r=await c.call('GET','/api/rk3/task?id=fig&seed=5',undefined,{as:'anon'}); assert.equal(r.status,401); assert.equal(r.data.member,false);
+  await stud(c,1,'Аня','a');
+  r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'a'}); assert.equal(r.status,200);
   assert.ok(r.data.q.steps.length>1); assert.ok(r.data.T.idea); assert.ok(r.data.Q.pre.o.length>=2);
   assert.ok(!/function|=>/.test(JSON.stringify(r.data)));
-  r=await c.call('GET','/api/rk3/task?id=fig&seed=5',undefined,{as:'anon'}); assert.equal(r.status,401);
-  await stud(c,1,'Аня','a');
   r=await c.call('GET','/api/rk3/task?id=fig&seed=5',undefined,{as:'a'}); assert.equal(r.status,402); assert.equal(r.data.pay,true);
   for(const p of ['/api/rk3/ticket','/api/rk3/set?kind=all','/api/rk3/topics']) assert.equal((await c.call('GET',p,undefined,{as:'a'})).status,402,p);
   const info=await c.call('GET','/api/rk3/info',undefined,{as:'anon'}); assert.deepEqual(info.data.prices,{1:199,5:499,10:899}); assert.equal(info.data.topics.length,11);
@@ -144,4 +145,37 @@ test('РК3: доступ — до конца семестра (10 феврал�
   assert.equal(new Date(i.until).toISOString().slice(0,10),'2027-02-10');
   await c.login(5555,'Чужой',{who:'x'}); const x=await say(5555,'/rk3 pay https://evil.example/pay'); assert.ok(!x||!/evil/.test(x.text||''));
   assert.equal((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.sbp,'https://qr.nspk.ru/AS1000ABCDEF');
+});
+
+test('РК3: шаги со входом (по умолчанию шаг 1) и «Скоро» — владелец меняет из Telegram без развёртывания',async()=>{
+  const {c}=await setup();
+  const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
+  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.deepEqual(i.member,['perp']); assert.deepEqual(i.free,[]); assert.equal(i.soon,true);
+  let r=await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'anon'}); assert.equal(r.status,401); assert.match(r.data.error,/бесплатно/);
+  await stud(c,7,'Ира','i');
+  assert.equal((await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'i'})).status,200);
+  for(const id of ['fig','apex','tsph','tcone','ttor','lsurf','proj','csph','pl','esph']) assert.equal((await c.call('GET','/api/rk3/task?id='+id+'&seed=7',undefined,{as:'i'})).status,402,id);
+  for(const p of ['/api/rk3/ticket','/api/rk3/set?kind=topic&arg=perp','/api/rk3/set?kind=all','/api/rk3/topics']) assert.equal((await c.call('GET',p,undefined,{as:'i'})).status,402,p);
+  /* бесплатному аккаунту — свой лимит, ниже платного: 60 задач в час */
+  let n=0; for(let k=0;k<70;k++){ if((await c.call('GET','/api/rk3/task?id=perp&seed='+(100+k),undefined,{as:'i'})).status===429){ n=k; break; } }
+  assert.ok(n>=55&&n<=61,'лимит в час: '+n);
+  /* набор шагов со входом */
+  assert.match((await say(1000001,'/rk3 open')).text,/после входа бесплатно: шаг 1\./);
+  assert.match((await say(1000001,'/rk3 open perp,tsph')).text,/шаг 1, шаг 4/);
+  await stud(c,8,'Оля','o');
+  assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'o'})).status,200);
+  assert.match((await say(1000001,'/rk3 open чтото')).text,/Не узнал/);
+  assert.match((await say(1000001,'/rk3 open off')).text,/бесплатно: ничего/);
+  assert.equal((await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'o'})).status,402);
+  assert.match((await say(1000001,'/rk3 open reset')).text,/шаг 1\./);
+  assert.deepEqual((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.member,['perp']);
+  /* «Скоро» ↔ продажа */
+  assert.match((await say(1000001,'/rk3 soon')).text,/«Скоро»/);
+  assert.match((await say(1000001,'/rk3 soon off')).text,/Открыть доступ/); assert.equal((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.soon,false);
+  assert.match((await say(1000001,'/rk3 soon on')).text,/«Скоро»/); assert.equal((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.soon,true);
+  await c.login(5555,'Чужой',{who:'x'}); for(const t of ['/rk3 open all','/rk3 soon off']){ const x=await say(5555,t); assert.ok(!x||!/бесплатно|Открыть доступ/.test(x.text||''),t); }
+  assert.equal((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.soon,true);
+  /* переменные задают значения по умолчанию */
+  assert.deepEqual(RK3.fromEnv({RK3_MEMBER:'perp, ttor ,nope'}).member,['perp','ttor']); assert.deepEqual(RK3.fromEnv({RK3_MEMBER:'off'}).member,[]); assert.equal(RK3.fromEnv({}).member,null);
+  assert.equal(RK3.fromEnv({RK3_SOON:'off'}).soon,false); assert.equal(RK3.fromEnv({}).soon,true);
 });

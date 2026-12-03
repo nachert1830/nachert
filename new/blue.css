@@ -370,6 +370,25 @@ html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
 .cab2-tg{display:inline-flex;align-items:center;gap:8px;background:#2aabee!important;color:#fff!important;text-decoration:none}
 .cab2-tg:hover{background:#1f96d3!important}
 .cab2-tgi{width:20px;height:20px;flex:none}
+/* РК3: шаги со входом — подпись вместо замка и карточка «войди»; «Скоро» — снежные буквы на тёмно-синем */
+.rk3-li.rk3-li-soon{width:auto;height:auto;padding:5px 10px;border-radius:999px;background:#13305e;color:#dfeaff;font:700 12px/1 var(--sans);white-space:nowrap}
+.rk3-in{cursor:default}.rk3-inb{flex:none;font:800 14px/1 var(--sans);padding:10px 16px;border:0;border-radius:999px;background:var(--acc);color:#fff;cursor:pointer}
+.rk3-soon{position:relative;overflow:hidden;isolation:isolate;margin:16px 0 0;padding:20px 16px 18px;border-radius:26px;text-align:center;color:#dfe9fb;
+  background:radial-gradient(120% 80% at 88% 0%,#3d5fae 0%,rgba(61,95,174,0) 58%),linear-gradient(172deg,#1a3868 0%,#0e2449 58%,#0a1b39 100%);box-shadow:0 18px 40px -22px rgba(6,20,52,.7)}
+.rk3-soon-t{display:block;width:100%;max-width:460px;height:auto;margin:0 auto;overflow:visible}
+.rk3-soon p{position:relative;max-width:440px;margin:12px auto 0;font:500 15px/1.5 var(--sans);color:#c9d8f3}
+.rk3-soon-b{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}.rk3-soon-b:empty{display:none}
+.rk3-snb{background:#fff!important;color:#0e2449!important;text-decoration:none}
+.rk3-soon-code{position:relative;display:inline-block;margin-top:12px;font:600 13px/1.3 var(--sans);color:#9fb6e3;text-decoration:underline;text-underline-offset:3px}
+.rk3-snow{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.rk3-snow i{position:absolute;top:-8px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.55;animation:rk3fall 8s linear infinite}
+@keyframes rk3fall{from{translate:0 0}to{translate:-24px 520px}}
+@media (prefers-reduced-motion:reduce){.rk3-snow i{animation:none;display:none}}
+
+.rk3-li.rk3-li-in{width:auto;height:auto;padding:5px 10px;border-radius:999px;background:var(--blue-s);color:var(--acc);font:700 12px/1 var(--sans);white-space:nowrap}
+.rk3-join-b{display:flex;flex-wrap:wrap;gap:8px}
+.rk3-tgb{display:inline-flex;align-items:center;gap:8px;background:#2aabee!important;color:#fff!important}
+.rk3-tgb:hover{background:#1f96d3!important}
 .cab2-legal{text-align:center;margin:4px 0 0}.cab2-legal a{color:var(--mut);font:600 13.5px var(--sans);text-decoration:none}
 
 /* ═══════════ окно «Андрей Матханов» ═══════════ */

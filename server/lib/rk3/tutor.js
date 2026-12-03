@@ -123,7 +123,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(q.length<2) fail(400,'Пустой вопрос.');
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос уйдёт ИИ-модели без имени.',{needConsent:true});
     const C=taskOf(b); if(!C) fail(400,'Не нашёл задачу — обнови страницу.');
-    const free=C.kind==='topic'&&FREE.includes(C.id), S=await gate(req,free), paid=!!(S&&deps.has&&deps.has(S.user,t)), who=paid?'u:'+S.user.id:'ip:'+(maskIp(req.ip)||'?');
+    const free=C.kind==='topic'&&FREE.includes(C.id), mem=C.kind==='topic'&&!free&&!!deps.member&&(await deps.member()).includes(C.id), S=await gate(req,free,mem), paid=!!(S&&deps.has&&deps.has(S.user,t)), who=paid?'u:'+S.user.id:'ip:'+(maskIp(req.ip)||'?');
     await limit('rk3askm',who,paid?40:10,600);
     if(!c.on) fail(503,'Репетитор сейчас недоступен — ниже ответы из разбора. Попробуй позже.',{off:true});
     { const cap=paid?c.day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
