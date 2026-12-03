@@ -1,4 +1,4 @@
-/* ═══ «Спроси автора» — вопросы и ответы внутри сайта ═══
+/* ═══ «Спроси владельца» — вопросы и ответы внутри сайта ═══
    Страница #/ask (и старый адрес #/live): написать вопрос (можно с фото чертежа), «Мои вопросы», переписка #/ask/<id>.
    Писать может только вошедший: без входа вопрос сохраняется черновиком, вход — в кабинете (/lk/#/login, возврат сюда
    по lk_ret), после входа черновик уходит сам. Автор отвечает в пульте (me/, вкладка «Вопросы»).
@@ -129,7 +129,7 @@ css.textContent=`
 .akb:hover{background:var(--blue-s)}
 .akb u{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--red);color:#fff;font:800 11.5px/20px var(--sans);text-align:center;text-decoration:none;box-shadow:0 0 0 2px var(--surf)}
 @media(max-width:620px){.akb span{display:none}.akb{width:var(--tap,40px);height:var(--tap,40px);padding:0;justify-content:center}}
-/* главная: строка «Спроси автора» */
+/* главная: строка «Спроси владельца» */
 .akh{display:flex;align-items:center;gap:14px;margin:18px 0 0;padding:14px 14px 14px 18px;border-radius:22px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;text-decoration:none!important;box-shadow:0 22px 44px -30px rgba(20,25,70,.8)}
 .akh-t{flex:1;min-width:0}.akh-t b{display:block;font:800 19px/1.2 var(--disp)}.akh-t span{display:block;color:rgba(255,255,255,.8);font-size:14px;margin-top:3px}
 .akh-go{flex:none;display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:14px;background:#fff;color:var(--navy);font:800 15px var(--sans)}
@@ -147,9 +147,9 @@ try{ S.seen=JSON.parse(LS.get('nch2_ask_seen')||'{}')||{}; }catch(e){}
 
 /* ── шапка: кнопка «Спросить» и число новых ответов ── */
 function header(){ const hr=$('#hdr .hright'); if(!hr) return; let a=$('#akBtn');
-  if(!a){ a=document.createElement('a'); a.id='akBtn'; a.className='akb'; a.href='#/ask'; a.title='Спросить автора'; hr.insertBefore(a,hr.firstChild); }
+  if(!a){ a=document.createElement('a'); a.id='akBtn'; a.className='akb'; a.href='#/ask'; a.title='Спросить владельца'; hr.insertBefore(a,hr.firstChild); }
   const n=S.unread; a.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5h12a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-5l-4.5 3.2v-3.2H6A2.5 2.5 0 0 1 3.5 15V7A2.5 2.5 0 0 1 6 4.5z"/><path d="M10 9.2a2 2 0 1 1 2.7 1.9c-.45.18-.7.55-.7 1v.3"/><circle cx="12" cy="14.6" r="1" fill="currentColor" stroke="none"/></svg><span>Спросить</span>'+(n?'<u>'+n+'</u>':'');
-  a.setAttribute('aria-label',n?'Спросить автора — новых ответов: '+n:'Спросить автора'); }
+  a.setAttribute('aria-label',n?'Спросить владельца — новых ответов: '+n:'Спросить владельца'); }
 
 /* ── опрос сервера: новые ответы ── */
 async function refresh(quiet){ if(!API||!tok()) { S.threads=tok()?S.threads:null; S.unread=0; header(); return; }
@@ -249,7 +249,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 function paintAll(){ const R=$('#view [data-ask-root]:not([data-m])'); if(R){ R.setAttribute('data-m','1'); const id=R.getAttribute('data-ask-root'); if(id) mountThread(R,id); else mountHome(R); schedule(); }
   const r2=$('#view [data-ask-root][data-m]'); if(!r2) S.cur=null;
   const H=$('#view [data-ask-home]:not([data-m])'); if(H){ H.setAttribute('data-m','1');
-    H.innerHTML='<a class="akh" href="#/ask"><span class="akh-t"><b>Застрял? Спроси автора</b><span>Ответ — по шагам, прямо на сайте</span></span><span class="akh-go">Спросить →</span></a>'; }
+    H.innerHTML='<a class="akh" href="#/ask"><span class="akh-t"><b>Застрял? Спроси владельца</b><span>Ответ — по шагам, прямо на сайте</span></span><span class="akh-go">Спросить →</span></a>'; }
   header(); }
 const view=$('#view'); if(view) new MutationObserver(()=>{ if($('#view [data-ask-root]:not([data-m]),#view [data-ask-home]:not([data-m])')||(!$('#view [data-ask-root]')&&S.cur)) paintAll(); }).observe(view,{childList:true,subtree:true});
 /* страница перерисовалась целиком (форма открыта заново) — #/ask без входа: убрать «Мои вопросы» */

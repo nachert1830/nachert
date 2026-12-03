@@ -23,7 +23,7 @@ function view(v,r){ var paid=/^#\/pro\/paid/.test(location.hash);
     '<div class="pro-st" aria-live="polite">'+(paid?'Проверяю оплату…':'')+'</div>'+
     '<ul class="pro-f">'+FEAT.map(function(f){return '<li><i aria-hidden="true">'+f[0]+'</i><b>'+esc(f[1])+'</b><span>'+esc(f[2])+'</span></li>';}).join('')+'</ul>'+
     '<div class="pro-plans"><p>Загружаю тарифы…</p></div>'+
-    '<p class="pro-fine">Оплата — через ЮKassa, чек придёт на почту. Подписка не продлевается сама: закончится срок — просто купишь снова, если нужно. Вопросы по оплате — через «Спросить автора».</p></section>';
+    '<p class="pro-fine">Оплата — через ЮKassa, чек придёт на почту. Подписка не продлевается сама: закончится срок — просто купишь снова, если нужно. Вопросы по оплате — через «Спросить владельца».</p></section>';
   try{ if(window.JELLY) JELLY.mount(v.querySelector('.pro-j'),{size:'mini'}); }catch(e){}
   var st=v.querySelector('.pro-st'), box=v.querySelector('.pro-plans');
   var showStatus=function(s){ if(s&&s.pro){ st.innerHTML='<div class="pro-on">✓ Pro активен до <b>'+new Date(s.pro.until).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})+'</b>. Спасибо!</div>'; }

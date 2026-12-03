@@ -50,8 +50,8 @@ var SITE=[
   {id:'prep',q:'Как подготовиться к ДЗ или РК?',a:'«Подготовка» — карта навыков: каждое задание семестра зоной, в зоне уровни по одному навыку (условие → разбор → тест). В конце пути — само задание.',kw:['подготов','навык','уровн','карта','готовиться'],href:'#/prep'},
   {id:'rk',q:'Как готовиться к рубежному контролю?',a:'Раздел РК: для каждого РК — шаги, пример по шагам и задачи. Суть, ловушки и план — спроси меня на странице РК.',kw:['рк','рубежн','контрольн','рк1','рк2','рк3','подготовиться к рк','к рк'],href:'#/ng/rk2'},
   {id:'theoryig',q:'Где теория по инженерной графике?',a:'Теорию спрашивай у меня словами — «что такое разрез», «как обозначать резьбу». Список тем ИГ тоже есть отдельной страницей.',kw:['теори','иг','госта','ескд','стандарт'],href:'#/ig/theory'},
-  {id:'ask',q:'Как задать вопрос автору?',a:'«Спросить автора» — вопрос с местом, где ты застрял, уходит Андрею. Если я не знаю ответа, сам предложу передать вопрос.',kw:['автор','спросить автор','препод','человек','написать'],href:'#/ask'},
-  {id:'lk',q:'Зачем входить в кабинет?',a:'Вход нужен для синхронизации прогресса между устройствами, для наставника у чертежа с фото листа и «Спросить автора». Сайт работает и без входа: прогресс хранится в браузере.',kw:['кабинет','войти','вход','регистрац','аккаунт','логин'],href:'../lk/'},
+  {id:'ask',q:'Как задать вопрос владельцу?',a:'«Спросить владельца» — вопрос с местом, где ты застрял, уходит Андрею. Если я не знаю ответа, сам предложу передать вопрос.',kw:['автор','владел','спросить автор','спросить владел','препод','человек','написать'],href:'#/ask'},
+  {id:'lk',q:'Зачем входить в кабинет?',a:'Вход нужен для синхронизации прогресса между устройствами, для наставника у чертежа с фото листа и «Спросить владельца». Сайт работает и без входа: прогресс хранится в браузере.',kw:['кабинет','войти','вход','регистрац','аккаунт','логин'],href:'../lk/'},
   {id:'save',q:'Как перенести прогресс на другое устройство?',a:'Войди в кабинет — прогресс синхронизируется. Без входа: «Тренировка дня» → «Сохранить в файл», на другом устройстве — «Загрузить из файла».',kw:['перенест','сохранит','прогресс','другое устройств','телефон','файл'],href:null},
   {id:'offline',q:'Работает ли сайт без интернета?',a:'Да: страница «Показ без сети» одной кнопкой сохраняет нужные экраны в кэш. Чертежи считаются в браузере — сеть нужна только старшей модели и кабинету.',kw:['без интернет','офлайн','без сети','offline','wi-fi'],href:'#/offline'},
   {id:'install',q:'Как поставить сайт как приложение?',a:'Страница «Установить»: на iPhone — «Поделиться» → «На экран Домой», на Android — «Установить приложение» в меню браузера.',kw:['установ','приложени','иконк','на экран','ярлык'],href:'#/install'},
@@ -338,7 +338,7 @@ function checkActs(L,P){ var ids={}; ((P&&P.objects)||[]).forEach(function(o){ i
     if(x.do==='highlight'||x.do==='focus') return !!ids[x.target]; if(x.do==='view') return x.target?!!ids[x.target]:/^(top|front|left|home|edge)$/.test(x.view||'');
     if(x.do==='step') return +x.k>=0&&(!P||P.n==null||+x.k<=P.n); return true; }).slice(0,4); }
 var DEEP_MS=25000;
-function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос автору.</p>',via:'none',actions:[{label:'Спросить автора',href:'#/ask'}],sources:[]});
+function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
   var PG=window.MMS?g(function(){return MMS.page();}):null, brief=PG&&window.MMS?g(function(){return MMS.brief(PG);}):null;
   var body={q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true,stream:true,page:brief||undefined};
   /* вошедший студент — с токеном: сервер узнает Pro и даст его лимит */
@@ -350,9 +350,9 @@ function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Pro
   return fetch(a+'/api/mm/ask',{method:'POST',headers:hd,body:JSON.stringify(body),credentials:'omit',signal:ctl?ctl.signal:undefined}).then(function(r){ var ct=String(r.headers&&r.headers.get&&r.headers.get('content-type')||'');
       if(/event-stream/.test(ct)&&r.body&&r.body.getReader) return readSSE(r,o.onDelta).then(function(j){ return {ok:r.ok&&!j.error,status:j.error?(j.status||502):r.status,j:j}; });
       return r.json().then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); }).then(function(x){ clearTimeout(tm); var j=x.j||{};
-    if(x.status===402||j.pro) return {t:'Помощник Pro',d:'<p>'+esc(j.error||'Бесплатные ответы старшей модели на сегодня закончились.')+'</p>',via:'none',sources:[],actions:[{label:'Помощник Pro',href:'#/pro',pri:true},{label:'Спросить автора',href:'#/ask'}]};
-    if(!x.ok) return {t:'Не получилось спросить',d:'<p>'+esc(j.error||'Сервер не ответил.')+'</p>',via:'none',sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить автора',href:'#/ask'}]};
-    if(j.verdict==='unknown'||!j.answer) return {t:'Не знаю точно',d:'<p>Опоры в ядре не нашлось — не буду гадать. Передать вопрос автору?</p>',via:'cloud',sources:[],actions:[{label:'Спросить автора',href:'#/ask'}],id:j.id};
+    if(x.status===402||j.pro) return {t:'Помощник Pro',d:'<p>'+esc(j.error||'Бесплатные ответы старшей модели на сегодня закончились.')+'</p>',via:'none',sources:[],actions:[{label:'Помощник Pro',href:'#/pro',pri:true},{label:'Спросить владельца',href:'#/ask'}]};
+    if(!x.ok) return {t:'Не получилось спросить',d:'<p>'+esc(j.error||'Сервер не ответил.')+'</p>',via:'none',sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить владельца',href:'#/ask'}]};
+    if(j.verdict==='unknown'||!j.answer) return {t:'Не знаю точно',d:'<p>Опоры в ядре не нашлось — не буду гадать. Передать вопрос владельцу?</p>',via:'cloud',sources:[],actions:[{label:'Спросить владельца',href:'#/ask'}],id:j.id};
     var u=j.topic&&units().filter(function(x){return x.id===j.topic;})[0], acts=[];
     var demo=j.demo&&GE()&&GE()._B[j.demo]?j.demo:(u&&u.demo); if(demo) acts.push(stageAct(demo,GE()?GE().parse(q):{}));
     /* действия в 3D — ещё раз по списку объектов страницы (сервер уже проверил) */
@@ -364,7 +364,7 @@ function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Pro
     return {t:'Ответ',d:'<p>'+esc(j.answer).replace(/\n+/g,'</p><p>')+'</p>',via:j.cached?'learned':'cloud',verdict:j.verdict,id:j.id,
       sources:(j.sources||[]).map(function(s){return {kind:'kb',label:s};}).concat([{kind:'model',label:j.cached?'выучено (сверено ядром)':'старшая модель, сверено ядром'}]),actions:acts,unit:j.topic||null,auto:ma.length?{t:'model',list:ma}:undefined}; })
     .catch(function(e){ clearTimeout(tm); if(outer&&outer.aborted) return {t:'',d:'',via:'none',aborted:true,sources:[],actions:[]};
-      if(late) return {t:'Старшая модель не успела',d:'<p>Ответа нет '+Math.max(1,Math.round(lim/1000))+' с — я перестал ждать. Спроси короче или иначе: многое отвечу сам, без модели.</p>',via:'none',timeout:true,sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить автора',href:'#/ask'}]};
+      if(late) return {t:'Старшая модель не успела',d:'<p>Ответа нет '+Math.max(1,Math.round(lim/1000))+' с — я перестал ждать. Спроси короче или иначе: многое отвечу сам, без модели.</p>',via:'none',timeout:true,sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить владельца',href:'#/ask'}]};
       return {t:'Нет связи',d:'<p>Не дозвался сервера. Спроси иначе — многое отвечу без сети.</p>',via:'none',sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}}]}; }); }
 function rate(id,good){ var a=API(); if(!a||!id) return; try{ fetch(a+'/api/mm/rate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:id,good:!!good}),credentials:'omit',keepalive:true}).catch(function(){}); }catch(e){} }
 
@@ -401,7 +401,7 @@ function bind(el,a,cb){ if(!el||!a) return; var L=(a.actions||[]).concat(a.alts|
     if(b.dataset.r==='0'){ LS.set('mm_learned',LS.get('mm_learned',[]).filter(function(x){return x.a!==strip(a.d);})); U=null; } }; }); }
 /* «не знаю» сам — предложение спросить старшую модель (согласие один раз) */
 function unknown(q){ return {t:'Сам не знаю',d:consentOk()?'<p>Спрошу старшую модель и сверю ответ с ядром сайта.</p>':'<p>Могу спросить старшую модель (Claude Haiku): уйдёт только текст вопроса, без имени и данных о тебе. Ответ сверю с ядром сайта, а выученное запомню — в следующий раз отвечу сам.</p>',
-  via:'none',sources:[],actions:[{label:consentOk()?'Спросить':'Да, спросить',do:{t:'deep',q:q},pri:true},{label:'Спросить автора',href:'#/ask'}]}; }
+  via:'none',sources:[],actions:[{label:consentOk()?'Спросить':'Да, спросить',do:{t:'deep',q:q},pri:true},{label:'Спросить владельца',href:'#/ask'}]}; }
 
 /* ── сколько сценариев знает: объект × применимые намерения (честный счёт по загруженному) ── */
 function coverage(){ var L=units(), by={}, sc=0, per={theory:6,term:4,lib:3,method:4,site:2,learned:2,construct:6};
