@@ -29267,7 +29267,7 @@ const openIds=()=>FREE.concat(MEMBER.filter(id=>!isFree(id)));
 const paidLeft=()=>MAIN.filter(T=>!openIds().includes(T.id)).length;
 const leftTxt=()=>{ const n=paidLeft(); return n+' '+(n%10===1&&n%100!==11?'шаг':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'шага':'шагов'); };
 /* вход для шага со входом: после входа кабинет вернёт сюда (lk_ret) */
-function loginTo(how){ try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(e){} location.href='../lk/#/login'+(how==='tg'?'/tg':''); }
+function loginTo(how,ret){ try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(ret||location.hash||''))); }catch(e){} location.href='../lk/#/login'+(/^(tg|ya|mail)$/.test(how||'')?'/'+how:''); }
 let INFO=null;
 const info=()=>INFO?Promise.resolve(INFO):api('/api/rk3/info').then(j=>{ if(Array.isArray(j.member)) MEMBER=j.member.slice(0,20); if(typeof j.soon==='boolean') SOON=j.soon; return INFO=j; }).catch(()=>INFO={prices:{1:199,5:499,10:899},pay:false,contact:'',free:FREE,offline:true});
 /* методика всех шагов для помощника (guide.js читает RK3P.TOPICS) — один раз, при доступе */
@@ -29371,7 +29371,31 @@ function soonHTML(){ const rest=MAIN.filter(T=>!MEMBER.includes(T.id)), s1=TOP(M
      :`<button type="button" class="btn rk3-tgb" data-rk3in="tg">${TG_IC}Telegram</button><button type="button" class="btn rk3-snb" data-rk3in="">Войти</button>`}</div>
    <a class="rk3-soon-code" href="${HR('ng','rk3','buy')}">Есть код доступа?</a></section>`; }
 const curId=()=>{ const m=/^#\/ng\/rk3\/p\/([\w-]+)/.exec(location.hash||''); return m?m[1]:''; };
-const bindIn=v=>v.querySelectorAll('[data-rk3in]').forEach(b=>b.addEventListener('click',e=>{ e.preventDefault(); loginTo(b.dataset.rk3in); }));
+/* «Войти» без адреса — окно снизу со способами входа (как «Задача решена» в тетради); «Telegram» — сразу в Telegram */
+const bindIn=v=>v.querySelectorAll('[data-rk3in]').forEach(b=>b.addEventListener('click',e=>{ e.preventDefault(); const how=b.dataset.rk3in, ret=(b.getAttribute('href')||'').replace(/^[^#]*/,''); if(how) loginTo(how,ret); else joinSheet(ret); }));
+/* окно входа: согласие (то же, что в кабинете, — lk_cons) и три способа. Живёт в body, как окно «Задача решена» */
+function joinSheet(ret){ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remove());
+  const T=MAIN.find(x=>isMem(x.id)), n=T?NUM(T):1, cons=(()=>{ try{ return localStorage.getItem('lk_cons')==='1'; }catch(e){ return false; } })();
+  const w=document.createElement('div'); w.className='rk3-jw';
+  w.innerHTML=`<div class="pl-fscrim" aria-hidden="true"></div><div class="pl-sv rk3-js" role="dialog" aria-modal="true" aria-labelledby="rk3JsH">
+    <div class="pl-sv-hd"><span class="pl-sv-ok rk3-js-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.6"/><path d="M8 10.5V7.8a4 4 0 0 1 7.6-1.7"/></svg></span>
+      <div><h2 id="rk3JsH">Войди — и шаг ${n} откроется</h2><p>Бесплатно, 10 секунд. Прогресс сохранится на всех устройствах.</p></div></div>
+    <label class="rk3-js-c"><input type="checkbox"${cons?' checked':''}><span>Принимаю <a href="../lk/legal/consent.html" target="_blank" rel="noopener">условия</a> и даю согласие на <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">обработку данных</a></span></label>
+    <button type="button" class="rk3-jm jtg" data-jm="tg">${TG_IC}<span><b>Telegram</b><small>Без номера телефона — через бота</small></span></button>
+    <button type="button" class="rk3-jm jya" data-jm="ya"><i class="rk3-jm-ya" aria-hidden="true">Я</i><span><b>Яндекс ID</b><small>Если вошёл в Яндекс на этом устройстве</small></span></button>
+    <button type="button" class="rk3-jm jml" data-jm="mail"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></i><span><b>Почта</b><small>Код придёт в письме</small></span></button>
+    <p class="rk3-js-e" role="alert"></p>
+    <div class="pl-sv-row rk3-js-row"><button type="button" class="pl-svback">← Назад</button></div>
+  </div>`;
+  document.body.appendChild(w); try{ if(window.FX) FX.buzz(8); }catch(e){}
+  const q=x=>w.querySelector(x), cb=q('.rk3-js-c input'), err=q('.rk3-js-e'), close=()=>w.remove();
+  q('.pl-fscrim').addEventListener('click',close); q('.pl-svback').addEventListener('click',close);
+  const esc=e=>{ if(e.key==='Escape'){ close(); removeEventListener('keydown',esc); } }; addEventListener('keydown',esc);
+  cb.addEventListener('change',()=>{ try{ if(cb.checked) localStorage.setItem('lk_cons','1'); else localStorage.removeItem('lk_cons'); }catch(e){} err.textContent=''; q('.rk3-js-c').classList.remove('need'); });
+  w.querySelectorAll('[data-jm]').forEach(b=>b.addEventListener('click',()=>{
+    if(!cb.checked){ err.textContent='Отметь согласие — без него аккаунт не создать'; const c=q('.rk3-js-c'); c.classList.remove('need'); void c.offsetWidth; c.classList.add('need'); return; }
+    loginTo(b.dataset.jm,ret); }));
+  setTimeout(()=>{ try{ (cb.checked?q('[data-jm=tg]'):cb).focus({preventScroll:true}); }catch(e){} },500); }
 function joinHTML(T){ return `<div class="rk3-lock rk3-join"><div><b>Шаг ${NUM(T)} открыт бесплатно — нужно только войти</b>
    <p>${esc(T.sub.charAt(0).toUpperCase()+T.sub.slice(1))}: разбор по шагам, вопросы «почему так?» и новые задачи для самопроверки. Вход — 10 секунд, без оплаты: прогресс сохранится на всех устройствах.</p></div>
    <span class="rk3-join-b"><button type="button" class="btn rk3-tgb" data-rk3in="tg">${TG_IC}Telegram</button><button type="button" class="btn pri" data-rk3in="">Войти</button></span></div>`; }
@@ -29477,7 +29501,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
     <div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${done}" aria-label="Пройдено ${done} из ${N} шагов">
      <div class="rkq-mt"><b>${done===N?'Все шаги пройдены':'Пройдено '+done+' из '+N+' шагов'}</b><span>${pc}%</span></div>
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
-    ${rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}">${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
+    ${rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
    ${pd?(ACC.access.until?`<p class="rk3-acc">✓ Полный доступ до ${dateRu(ACC.access.until)}${ACC.codes&&ACC.codes.length?` · <a href="${HR('ng','rk3','buy')}">код для группы</a>`:''}</p>`:'')
      :!signed()&&MEMBER.length?`<div class="rk3-unlock rk3-in"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${MEMBER.length>1?'Шаги '+nums(MEMBER):'Шаг '+nums(MEMBER)} — бесплатно после входа</b><small>Вход — 10 секунд, без оплаты</small></span><button type="button" class="rk3-inb" data-rk3in="">Войти</button></div>`
@@ -38092,7 +38116,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=16">
+<link rel="stylesheet" href="blue.css?v=17">
 <script src="blue.js?v=3" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>

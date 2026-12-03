@@ -304,6 +304,7 @@ function consent(){ if($('#lCons').checked) return true; lErr('Отметь со
 const L_T='Войти в кабинет', L_S='Прогресс сохранится в аккаунте и будет на всех твоих устройствах.';
 function lReset(){ $('#lT').textContent=L_T; $('#lS').textContent=L_S; L.pend=''; L.wait=null; }
 function openLogin(how){ SHEETS.l.classList.add('on'); lReset(); lStep('pick'); $('#lCons').checked=!!LKS.raw('lk_cons'); if(how==='mail') setTimeout(()=>$('#lMail').focus(),60);
+  if(how==='ya'){ if($('#lCons').checked) LKS.sync.yandex(); else lErr('Отметь согласие и нажми «Войти с Яндекс ID»'); }
   if(how==='tg'){ if($('#lCons').checked) tgStart(); else LKS.sync.config().then(()=>{ renderSync(); lErr('Отметь согласие и нажми «Войти через Telegram»'); }); } }
 /* ── вход через Telegram: официальный (подтверждение в приложении Telegram, возврат сюда) или через бота ── */
 async function tgStart(){ if(!consent()) return;
@@ -503,9 +504,9 @@ LKS.markDay();
 renderAll();
 /* знакомство — не во фрейме (пульт владельца встраивает кабинет) и не по прямой ссылке на сканер */
 let framed=false; try{ framed=window.top!==window; }catch(e){ framed=true; }
-const wantLogin=/^#\/login/.test(location.hash), wantTg=/^#\/login\/tg/.test(location.hash); if(wantLogin){ try{ history.replaceState(null,'',location.pathname); }catch(e){} }
+const wantLogin=/^#\/login/.test(location.hash), wantHow=(/^#\/login\/(tg|ya|mail)/.exec(location.hash)||[])[1]; if(wantLogin){ try{ history.replaceState(null,'',location.pathname); }catch(e){} }
 if(wantLogin&&LKS.raw('lk_tok')&&goRet()){ /* уже вошёл — сразу назад */ }
-else if(wantLogin&&LKS.sync.state.on&&!LKS.raw('lk_tok')) openLogin(wantTg?'tg':undefined);
+else if(wantLogin&&LKS.sync.state.on&&!LKS.raw('lk_tok')) openLogin(wantHow);
 else if(!P.onb&&!framed&&!/^#scan/.test(location.hash)) openOb();
 fetch('data/groups.json').then(r=>r.json()).then(j=>{ DB=j; if(group()&&!j.groups[group()]){ P.group=''; saveP(); } SELD=null; renderAll(); if(OB.el.classList.contains('on')&&OB.st===1) obShow(); }).catch(()=>renderAll());
 /* вернулся с Яндекса — завершить вход */
