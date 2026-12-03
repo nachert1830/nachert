@@ -294,7 +294,7 @@ function renderSync(){
 }
 
 /* ═══ Вход ═══ */
-/* вход начат с сайта (например, «Спроси автора») — после входа вернуться туда: lk_ret = адрес на этом сайте */
+/* вход начат с сайта (например, «Спроси владельца») — после входа вернуться туда: lk_ret = адрес на этом сайте */
 function goRet(){ let r=LKS.raw('lk_ret'); if(!r) return false; try{ const j=JSON.parse(r); if(typeof j==='string') r=j; }catch(e){} LKS.put('lk_ret',null); if(!/^\/(new\/)?(#\/[\w\/-]*)?$/.test(r)) return false;
   if(!P.onb){ P.onb=1; saveP(); } location.href=r; return true; }
 const L={mail:'',busy:false,pend:'',wait:null};

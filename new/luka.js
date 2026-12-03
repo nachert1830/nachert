@@ -5,7 +5,7 @@
      2) свой вопрос — BRAIN.match: норма текста, тип вопроса, точки и номер шага → уверенность 0…1;
      3) уверенность средняя — «Ты про это?»: 2–3 ближайших вопроса кнопками;
      4) уверенность низкая — ИИ: наставник на сервере (/api/tutor/chat, режим explain), ответ сверен с решением. Вне ДЗ или без входа —
-        честное «не знаю точно» и «спросить автора».
+        честное «не знаю точно» и «спросить владельца».
    Агент действует: «покажи на чертеже» (подсветка нового на шаге), «перейди на шаг 5», «открой 3D». Под каждым ответом — источник
    (шаг разбора, словарь, заготовка, методика). Память вкладки и «где застрял» — BRAIN.remember / BRAIN.stuck.
    Вопросы без заготовки копятся (localStorage luka_inbox, событие TRACK luka, POST /api/luka/miss) — из них растут заготовки.
@@ -95,7 +95,7 @@ function command(text,c){const s=String(text).toLowerCase().replace(/ё/g,'е');
 
 /* ═══ ИИ (ступень 4): наставник на сервере ═══ */
 const API=()=>String(self.CLUB_API||'').replace(/\/$/,'');
-const ASK_HTML='<a href="#/ask" data-askauthor>Спросить автора</a>';
+const ASK_HTML='<a href="#/ask" data-askauthor>Спросить владельца</a>';
 /* место для наставника: ДЗ и вариант, а в тетрадях — пакет тетради и номер задачи (wb-ng 68–89, wb-ig с 7-го) */
 function where(c){if(c.dz)return {dz:c.dz,n:c.v,step:c.gstep||null};const m=/^task:(ig)?(\d+)/.exec(c.src||'');if(!m)return null;
   return {dz:m[1]?'wb-ig':'wb-ng',n:+m[2],step:c.gstep||c.k||null};}
@@ -196,7 +196,7 @@ function bindBubble(){const {el}=OPEN;
   el.querySelectorAll('[data-gostep]').forEach(b=>b.onclick=()=>{const api=OPEN.api, k=+b.dataset.gostep;close();try{api.goGlobal(null,k);}catch(e){}});
   const a=el.querySelector('[data-ai]');if(a)a.onclick=()=>askAi(OPEN.lastText||'');
   const cs=el.querySelector('[data-cons]');if(cs)cs.onchange=async()=>{if(!cs.checked)return;cs.disabled=true;await consent();askAi(OPEN.lastText||'');};
-  /* «спросить автора» — с контекстом места */
+  /* «спросить владельца» — с контекстом места */
   el.querySelectorAll('[data-askauthor]').forEach(x=>x.onclick=()=>{try{sessionStorage.setItem('ask_ctx',JSON.stringify({where:placeLabel(OPEN.c),src:OPEN.c.src,q:OPEN.lastText||'',back:location.hash}));}catch(e){}});
   el.querySelectorAll('.lk-rate [data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g==='1', rid=b.parentNode.dataset.rid;
     track('rate',{rid,good:g?1:0,src:OPEN.c.src});toServer({src:OPEN.c.src,kind:g?'up':'down',rid,q:g?'':(OPEN.lastText||'').slice(0,300)});const log=LS.get('luka_rate',[]);log.push({rid,g,src:OPEN.c.src,t:Date.now()});LS.set('luka_rate',log.slice(-200));
