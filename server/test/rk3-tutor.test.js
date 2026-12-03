@@ -13,13 +13,14 @@ const paidStudent=async(c,who)=>{ const code=(await c.call('POST','/api/admin/rk
   await c.yandex({id:'9'+who.length,first_name:'Аня'},{who}); assert.equal((await c.call('POST','/api/rk3/redeem',{code},{as:who})).status,200); };
 const sysOf=b=>{ const m=b.messages[0]; return typeof m.content==='string'?m.content:m.content.map(p=>p.text).join(''); };
 
-test('Репетитор РК3: шаг 1 — гостю, платный шаг — только с доступом; без согласия модель не спрашивается',async()=>{
+test('Репетитор РК3: шаг 1 — вошедшему, платный шаг — только с доступом; без согласия модель не спрашивается',async()=>{
   const {c,s}=await setup('Через A проводим горизонталь и фронталь.');
   assert.equal((await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?'},{as:'anon'})).status,403);
-  let r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?',consent:true},{as:'anon'});
-  assert.equal(r.status,200,JSON.stringify(r.data)); assert.match(r.data.answer,/горизонталь/);
+  assert.equal((await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?',consent:true},{as:'anon'})).status,401,'гостю — сначала войти');
   assert.equal((await c.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q:'что делать?',consent:true},{as:'anon'})).status,401);
   await c.yandex({id:'31',first_name:'Боря'},{who:'b'});
+  let r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?',consent:true},{as:'b'});
+  assert.equal(r.status,200,JSON.stringify(r.data)); assert.match(r.data.answer,/горизонталь/);
   assert.equal((await c.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q:'что делать?',consent:true},{as:'b'})).status,402);
   await paidStudent(c,'a');
   assert.equal((await c.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q:'что делать?',consent:true},{as:'a'})).status,200);
@@ -61,11 +62,11 @@ test('Репетитор РК3: поток — фразы по мере гене
   const {c}=await setup('Плоскость Σ проецирующая. Поэтому сечение на π₂ — прямая.'); await paidStudent(c,'a');
   const r=await c.call('POST','/api/rk3/ask',{id:'lsurf',seed:31,k:0,q:'почему Σ?',consent:true,stream:true},{as:'a'});
   assert.equal(r.status,200); const ev=String(r.raw.body||''); assert.match(ev,/event: delta/); assert.match(ev,/event: done/);
-  const lim=await setup('Ок.',Object.assign({},ON,{guestDay:1}));
-  assert.equal((await lim.c.call('POST','/api/rk3/ask',{id:'perp',seed:1,q:'что такое h',consent:true},{as:'anon'})).status,200);
-  const r2=await lim.c.call('POST','/api/rk3/ask',{id:'perp',seed:1,q:'что такое f',consent:true},{as:'anon'}); assert.equal(r2.status,429); assert.equal(r2.data.pay,true);
-  const off=await setup('Ок.',T.fromEnv({}));
-  assert.equal((await off.c.call('POST','/api/rk3/ask',{id:'perp',seed:1,q:'что такое h',consent:true},{as:'anon'})).status,503);
+  const lim=await setup('Ок.',Object.assign({},ON,{guestDay:1})); await lim.c.yandex({id:'41',first_name:'Гена'},{who:'g'});
+  assert.equal((await lim.c.call('POST','/api/rk3/ask',{id:'perp',seed:1,q:'что такое h',consent:true},{as:'g'})).status,200);
+  const r2=await lim.c.call('POST','/api/rk3/ask',{id:'perp',seed:1,q:'что такое f',consent:true},{as:'g'}); assert.equal(r2.status,429); assert.equal(r2.data.pay,true);
+  const off=await setup('Ок.',T.fromEnv({})); await off.c.yandex({id:'42',first_name:'Дина'},{who:'d'});
+  assert.equal((await off.c.call('POST','/api/rk3/ask',{id:'perp',seed:1,q:'что такое h',consent:true},{as:'d'})).status,503);
 });
 
 test('Репетитор РК3: деление потока на фразы не рвёт нумерованный список и сокращения',()=>{

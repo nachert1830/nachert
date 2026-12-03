@@ -521,6 +521,9 @@ details.past[open] summary::before{content:"▾ "}
 .btn.ya{background:#fc3f1d;box-shadow:0 4px 0 #b8280c;color:#fff}
 .btn.ya .yl{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#fc3f1d;font:800 15px var(--disp)}
 .btn.ya:active{box-shadow:0 1px 0 #b8280c}
+.btn.tg{background:#2aabee;box-shadow:0 4px 0 #1a7fb3;color:#fff;text-decoration:none}
+.btn.tg .tgl{width:24px;height:24px;flex:none}
+.btn.tg:active{box-shadow:0 1px 0 #1a7fb3}
 .cons{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--ink2);line-height:1.4;cursor:pointer}
 .cons input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--acc)}
 .cons a{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:2px}

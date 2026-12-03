@@ -273,9 +273,11 @@ function renderMe(){
   renderSync();
   const th=LKS.get('nch2_theme',null); $$('#theme [data-th]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-th')===(th==='light'||th==='dark'?th:'auto')));
 }
+const TGI='<svg class="tgl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>';
 function renderSync(){
   const S=LKS.sync.state, box=$('#accBox'), nd=$('#nudge');
   $('#topLogin').hidden=!(S.on&&!S.user);
+  const tg=!!LKS.sync.tgMode(); $$('[data-tg]').forEach(b=>b.hidden=!tg);
   if(!S.on){ box.hidden=true; nd.innerHTML=''; return; }
   box.hidden=false;
   if(S.user){ const u=S.user, how=[u.yandex&&'Яндекс ID',u.email&&'почта',u.telegram&&'Telegram'].filter(Boolean).join(' и ');
@@ -286,20 +288,42 @@ function renderSync(){
     nd.innerHTML=''; return; }
   box.className='card acc save';
   box.innerHTML='<h3>Войди — и прогресс не потеряется</h3><p>Сдачи, подготовка к РК и всё, что ты решал на сайте, будут в аккаунте — на телефоне и ноутбуке сразу.</p>'
-    +'<div class="acts"><button class="btn ya" data-login><b class="yl">Я</b>Яндекс ID</button><button class="btn flat" data-login="mail">Почта</button></div>';
+    +'<div class="acts"><button class="btn ya" data-login><b class="yl">Я</b>Яндекс ID</button>'+(tg?'<button class="btn tg" data-login="tg">'+TGI+'Telegram</button>':'')+'<button class="btn flat" data-login="mail">Почта</button></div>';
   const has=Object.keys(DONE).length+Object.keys(PREPD).length+site().rep;
-  nd.innerHTML=S.ready&&has&&!LKS.raw('lk_nudge_x')?'<div class="nudge"><span class="ic">'+ico('cloud')+'</span><button class="m" data-login style="text-align:left"><b>Сохрани прогресс</b><small>Войди через Яндекс или почту — 10 секунд</small></button><button class="ibtn" data-nudge-x aria-label="Скрыть" style="width:34px;height:34px;box-shadow:none">✕</button></div>':'';
+  nd.innerHTML=S.ready&&has&&!LKS.raw('lk_nudge_x')?'<div class="nudge"><span class="ic">'+ico('cloud')+'</span><button class="m" data-login style="text-align:left"><b>Сохрани прогресс</b><small>Войди через Яндекс'+(tg?', Telegram':'')+' или почту — 10 секунд</small></button><button class="ibtn" data-nudge-x aria-label="Скрыть" style="width:34px;height:34px;box-shadow:none">✕</button></div>':'';
 }
 
 /* ═══ Вход ═══ */
 /* вход начат с сайта (например, «Спроси автора») — после входа вернуться туда: lk_ret = адрес на этом сайте */
-function goRet(){ const r=LKS.raw('lk_ret'); if(!r) return false; LKS.put('lk_ret',null); if(!/^\/(new\/)?(#\/[\w\/-]*)?$/.test(r)) return false;
+function goRet(){ let r=LKS.raw('lk_ret'); if(!r) return false; try{ const j=JSON.parse(r); if(typeof j==='string') r=j; }catch(e){} LKS.put('lk_ret',null); if(!/^\/(new\/)?(#\/[\w\/-]*)?$/.test(r)) return false;
   if(!P.onb){ P.onb=1; saveP(); } location.href=r; return true; }
-const L={mail:'',busy:false};
+const L={mail:'',busy:false,pend:''};
 function lStep(k){ $$('#lSheet .lstep').forEach(x=>x.classList.toggle('on',x.getAttribute('data-l')===k)); $('#lErr').textContent=''; }
 function lErr(e){ $('#lErr').textContent=e&&e.message||String(e||''); }
 function consent(){ if($('#lCons').checked) return true; lErr('Отметь согласие — без него аккаунт не создать'); $('#lCons').focus(); return false; }
-function openLogin(how){ SHEETS.l.classList.add('on'); lStep('pick'); $('#lCons').checked=!!LKS.raw('lk_cons'); if(how==='mail') setTimeout(()=>$('#lMail').focus(),60); }
+const L_T='Войти в кабинет', L_S='Прогресс сохранится в аккаунте и будет на всех твоих устройствах.';
+function lReset(){ $('#lT').textContent=L_T; $('#lS').textContent=L_S; L.pend=''; }
+function openLogin(how){ SHEETS.l.classList.add('on'); lReset(); lStep('pick'); $('#lCons').checked=!!LKS.raw('lk_cons'); if(how==='mail') setTimeout(()=>$('#lMail').focus(),60);
+  if(how==='tg'){ if($('#lCons').checked) tgStart(); else LKS.sync.config().then(()=>{ renderSync(); lErr('Отметь согласие и нажми «Войти через Telegram»'); }); } }
+/* ── вход через Telegram: официальный (подтверждение в приложении Telegram, возврат сюда) или через бота ── */
+async function tgStart(){ if(!consent()) return;
+  const mode=LKS.sync.tgMode()||LKS.sync.tgMode(await LKS.sync.config());
+  if(mode==='oauth'){ LKS.sync.telegram(); return; }
+  if(mode!=='bot'){ lErr('Вход через Telegram пока не настроен — войди через Яндекс ID или почту'); return; }
+  const c=LKS.sync.state.cfg||{}; $('#lTgBot').href=LKS.sync.tgBotUrl(); $('#lTgBot').lastChild.textContent='Открыть @'+c.botName;
+  lStep('tg'); }
+/* пришёл по кнопке бота (#/tg/<вход>): участник — сразу внутрь; новый аккаунт — сначала согласие */
+async function tgBot(tok){
+  let r; try{ r=await LKS.sync.peek(tok); }catch(e){ toast(e.message); LKS.sync.start().then(()=>renderSync()); return; }
+  if(r.member||LKS.raw('lk_cons')){ finishLogin(tok); return; }
+  OB.el.classList.remove('on'); document.body.style.overflow='';
+  SHEETS.l.classList.add('on'); lStep('tgok'); L.pend=tok; $('#lCons').checked=false;
+  $('#lT').textContent='Войти как '+(r.name||'участник')+'?'; $('#lS').textContent='Telegram подтвердил вход. Для нового аккаунта отметь согласие.';
+  LKS.sync.start().then(()=>renderSync()); }
+/* вернулся с oauth.telegram.org (#tgAuthResult=…): подпись проверяет сервер */
+async function tgOauth(data){
+  try{ const tok=await LKS.sync.tgAuth(data); await finishLogin(tok); }
+  catch(e){ toast(e.message); LKS.sync.start().then(()=>renderSync()); } }
 async function finishLogin(tok){
   const extra={consent:{terms:true,pd:true},name:P.name||undefined,group:P.group||undefined,variant:variant()||undefined};
   try{ const j=await LKS.sync.redeem(tok,extra); const u=j.user||{};
@@ -313,6 +337,9 @@ async function finishLogin(tok){
 }
 $('#lCons').addEventListener('change',()=>{ LKS.put('lk_cons',$('#lCons').checked?'1':null); if($('#lCons').checked) $('#lErr').textContent=''; });
 $('[data-ya]').addEventListener('click',()=>{ if(consent()) LKS.sync.yandex(); });
+$('[data-tg]').addEventListener('click',tgStart);
+$('#lTgGo').addEventListener('click',()=>{ if(!L.pend||!consent()) return; const t=L.pend; L.pend=''; finishLogin(t); });
+$$('[data-lback]').forEach(b=>b.addEventListener('click',()=>{ lReset(); lStep('pick'); }));
 $('#lMailGo').addEventListener('click',async()=>{ if(L.busy||!consent()) return; const m=$('#lMail').value.trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){ lErr('Проверь адрес почты'); return; }
   L.busy=true; $('#lMailGo').disabled=true;
   try{ const r=await LKS.sync.emailStart(m); L.mail=m; lStep('code'); $('#lS').textContent='Код отправлен на '+(r.to||m)+'. Действует '+(r.minutes||10)+' минут. Проверь «Спам», если письма нет.'; setTimeout(()=>$('#lCode').focus(),60); }
@@ -324,7 +351,7 @@ async function codeGo(){ if(L.busy) return; const c=$('#lCode').value.replace(/\
 $('#lCodeGo').addEventListener('click',codeGo);
 $('#lCode').addEventListener('input',()=>{ if($('#lCode').value.replace(/\D/g,'').length===6) codeGo(); });
 $('#lMail').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#lMailGo').click(); });
-$('#lBack').addEventListener('click',()=>{ lStep('pick'); $('#lS').textContent='Прогресс сохранится в аккаунте и будет на всех твоих устройствах.'; });
+$('#lBack').addEventListener('click',()=>{ lStep('pick'); $('#lS').textContent=L_S; });
 
 function renderAll(){ renderHello(); renderHot(); renderDebt(); renderCont(); renderPanels(); renderCal(); renderRk(); renderMe(); }
 
@@ -458,14 +485,17 @@ LKS.markDay();
 renderAll();
 /* знакомство — не во фрейме (пульт владельца встраивает кабинет) и не по прямой ссылке на сканер */
 let framed=false; try{ framed=window.top!==window; }catch(e){ framed=true; }
-const wantLogin=/^#\/login/.test(location.hash); if(wantLogin){ try{ history.replaceState(null,'',location.pathname); }catch(e){} }
+const wantLogin=/^#\/login/.test(location.hash), wantTg=/^#\/login\/tg/.test(location.hash); if(wantLogin){ try{ history.replaceState(null,'',location.pathname); }catch(e){} }
 if(wantLogin&&LKS.raw('lk_tok')&&goRet()){ /* уже вошёл — сразу назад */ }
-else if(wantLogin&&LKS.sync.state.on&&!LKS.raw('lk_tok')) openLogin();
+else if(wantLogin&&LKS.sync.state.on&&!LKS.raw('lk_tok')) openLogin(wantTg?'tg':undefined);
 else if(!P.onb&&!framed&&!/^#scan/.test(location.hash)) openOb();
 fetch('data/groups.json').then(r=>r.json()).then(j=>{ DB=j; if(group()&&!j.groups[group()]){ P.group=''; saveP(); } SELD=null; renderAll(); if(OB.el.classList.contains('on')&&OB.st===1) obShow(); }).catch(()=>renderAll());
 /* вернулся с Яндекса — завершить вход */
 const back=LKS.sync.fromHash();
 if(back&&back.err) setTimeout(()=>toast(back.err),300);
-if(back&&back.token) finishLogin(back.token); else LKS.sync.start().then(()=>renderSync());
+if(back&&back.token) finishLogin(back.token);
+else if(back&&back.botToken) tgBot(back.botToken);
+else if(back&&back.tg) tgOauth(back.tg);
+else LKS.sync.start().then(()=>renderSync());
 self.LKHOME={events,render:renderAll,profile:()=>P};
 })();
