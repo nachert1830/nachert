@@ -1,4 +1,5 @@
-/* ═══════════ Наставник — ИИ-агент на чертеже ИГ ДЗ №4 (lk/tutor.js + server/lib/tutor, docs/TUTOR.md) ═══════════
+/* ═══════════ Наставник на ДЗ — ИИ-агент на чертеже (окно new/rk3tutor.js — один Наставник сайта, docs/AGENT.md; руки на чертеже —
+   lk/tutor.js в режиме TUTOR_HEADLESS; сервер — server/lib/tutor, docs/TUTOR.md) ═══════════
    1) пакет знаний сервера (server/lib/tutor/ig4.json) совпадает с решением, которое строит сайт (варианты 3, 7, 19 и методика):
       поменяли решатель и не пересобрали пакет (node tools/tutor-pack.js) — красная проверка;
    2) настоящий сервер кабинета (база в памяти) и сайт на своих адресах, модель — поддельная (сценарий ниже):
@@ -56,9 +57,7 @@ async function runTutor(browser){
   const siteSrv=http.createServer((q,r)=>{ let f=decodeURIComponent(q.url.split('?')[0]); if(f.endsWith('/')) f+='index.html';
     if(f==='/lk/config.js'){ r.writeHead(200,{'Content-Type':TY['.js']}); return r.end("window.CLUB_API='"+API+"';"); }
     const p=path.join(ROOT,f); if(!p.startsWith(ROOT)||!fs.existsSync(p)||fs.statSync(p).isDirectory()){ r.writeHead(404); return r.end(); }
-    let b=fs.readFileSync(p); if(f==='/index.html'||f==='/new/index.html') b=Buffer.from(b.toString().replace("connect-src 'self'","connect-src 'self' "+API)
-      /* в копии /new/ наставник пока выключен (решение автора, комментарий в new/index.html) — для проверки окна подключаем его здесь */
-      .replace(/<!-- Наставник \(\.\.\/lk\/tutor\.js[^>]*?вернуть: (<script[^>]*><\/script>) -->/,'$1'));
+    let b=fs.readFileSync(p); if(f==='/index.html'||f==='/new/index.html') b=Buffer.from(b.toString().replace("connect-src 'self'","connect-src 'self' "+API));
     r.writeHead(200,{'Content-Type':TY[path.extname(p)]||'application/octet-stream'}); r.end(b); });
   API=await listen(apiSrv); SITE=await listen(siteSrv);
   const cfg={dev:true,origin:API,secure:false,botToken:'1:x',botName:'b',webhookSecret:'s',adminTg:['1000001'],mainUrl:SITE,week1:'',yandex:{clientId:'',secret:''},adminYa:[],fronts:[API,SITE],frontUrl:SITE+'/lk/',openSignup:true,
@@ -73,56 +72,56 @@ async function runTutor(browser){
   try{
     const st=await session(3003,'Аня');
     /* гость */
-    const g=await page({viewport:{width:1280,height:860}},'гость'); await g.goto(SITE+'/new/#/ig4/7'); await g.waitForSelector('.tu-fab',{state:'visible',timeout:15000}).catch(()=>B('кнопка наставника на ИГ №4','нет'));
-    await g.click('.tu-fab'); if(!/Войди/.test(await g.textContent('.tu-b').catch(()=>''))) B('гость: предложение войти',await g.textContent('.tu-b').catch(()=>''));
-    await g.goto(SITE+'/new/#/ig2/8'); await g.waitForTimeout(400); if(await g.locator('.tu-fab >> visible=true').count()) B('кнопка — только на ДЗ с наставником','видна на #/ig2/8');
-    await g.goto(SITE+'/new/#/ng3/8'); await g.waitForSelector('.tu-fab',{state:'visible',timeout:15000}).catch(()=>B('кнопка наставника на начерте','нет на #/ng3/8'));
-    await g.goto(SITE+'/new/#/theory'); await g.waitForTimeout(400); if(await g.locator('.tu-fab >> visible=true').count()) B('кнопка — только на вариантах ДЗ','видна на #/theory');
+    const g=await page({viewport:{width:1280,height:860}},'гость'); await g.goto(SITE+'/new/#/ig4/7'); await g.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}).catch(()=>B('кнопка наставника на ИГ №4','нет'));
+    await g.click('.rk3t-fab'); await g.waitForSelector('.rk3t-gate',{timeout:5000}).catch(()=>{}); if(!/Войди/.test(await g.textContent('.rk3t-log').catch(()=>''))) B('гость: предложение войти',await g.textContent('.rk3t-log').catch(()=>''));
+    await g.goto(SITE+'/new/#/ig2/8'); await g.waitForTimeout(400); if(await g.locator('.rk3t-fab >> visible=true').count()) B('кнопка — только на ДЗ с наставником','видна на #/ig2/8');
+    await g.goto(SITE+'/new/#/ng3/8'); await g.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}).catch(()=>B('кнопка наставника на начерте','нет на #/ng3/8'));
+    await g.goto(SITE+'/new/#/theory'); await g.waitForTimeout(400); if(await g.locator('.rk3t-fab >> visible=true').count()) B('кнопка — только на вариантах ДЗ','видна на #/theory');
     /* студент: согласие → вопрос → шаг 5 открыт сам */
     const pg=await page({viewport:{width:1280,height:860}},'студент'); await pg.goto(SITE+'/new/#/ig4/7'); await pg.evaluate(t=>localStorage.setItem('lk_tok',t),st); await pg.reload();
-    await pg.waitForSelector('.tu-fab',{state:'visible',timeout:15000}); await pg.click('.tu-fab');
-    await pg.waitForSelector('[data-consent]',{timeout:8000}).catch(()=>B('согласие на зарубежную модель','нет экрана согласия'));
-    if(!/Имя, почта, группа/.test(await pg.textContent('.tu-b').catch(()=>''))) B('согласие: что не уходит модели','нет объяснения');
-    await pg.click('[data-consent]'); await pg.waitForSelector('[data-in]:visible',{timeout:5000});
+    await pg.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}); await pg.click('.rk3t-fab');
+    await pg.waitForSelector('[data-act="consent"]',{timeout:8000}).catch(()=>B('согласие на зарубежную модель','нет экрана согласия'));
+    if(!/Имя, почта, группа/.test(await pg.textContent('.rk3t-log').catch(()=>''))) B('согласие: что не уходит модели','нет объяснения');
+    await pg.click('[data-act="consent"]'); await pg.waitForSelector('.rk3t textarea:visible',{timeout:5000});
     if(!(await store.scan('users',u=>u.consent&&u.consent.ai)).length) B('согласие сохранено','нет consent.ai');
-    await pg.fill('[data-in]','Не понимаю шаг 5'); await pg.press('[data-in]','Enter');
-    await pg.waitForSelector('.tu-m.t',{timeout:15000}).catch(()=>B('ответ наставника','нет'));
+    await pg.fill('.rk3t textarea','Не понимаю шаг 5'); await pg.press('.rk3t textarea','Enter');
+    await pg.waitForSelector('.rk3t-m.ai:not(.pend)',{timeout:15000}).catch(()=>B('ответ наставника','нет'));
     const cur=await pg.waitForFunction(()=>window.IG4S&&IG4S.player&&IG4S.player.current()===5&&document.querySelector('#igbPic svg'),null,{timeout:60000}).then(()=>5).catch(()=>pg.evaluate(()=>window.IG4S&&IG4S.player&&IG4S.player.current()));
     if(cur!==5) B('наставник открыл шаг 5 плеера','шаг '+cur);
-    if(!/Шаг 5 на чертеже/.test(await pg.textContent('.tu-m.t .tu-x').catch(()=>''))) B('кнопка «Шаг 5 на чертеже»','нет');
-    if(!await pg.$('.tu-m.t .tu-st[data-step="5"]')) B('«шаг 5» в ответе — ссылка на чертёж','нет');
-    if(!/сверено/.test(await pg.textContent('.tu-m.t .tu-x').catch(()=>''))) B('отметка «сверено»','нет');
+    if(!/Шаг 5 на чертеже/.test(await pg.textContent('.rk3t-m.ai').catch(()=>''))) B('кнопка «Шаг 5 на чертеже»','нет');
+    if(!await pg.$('.rk3t-m.ai .rk3t-st[data-step="5"]')) B('«шаг 5» в ответе — ссылка на чертёж','нет');
+    if(!/сверено/.test(await pg.textContent('.rk3t-m.ai').catch(()=>''))) B('отметка «сверено»','нет');
     const sent=mlog.find(b=>b.tools); if(!sent||!/Сейчас у студента на экране|вариант 7/.test(sent.messages[0].content)) B('контекст варианта — модели','нет');
     if(JSON.stringify(mlog).includes('Аня')) B('имя студента не уходит модели','ушло');
     /* вторая просьба: точки подсвечены */
-    await pg.fill('[data-in]','Всё равно не понял'); await pg.press('[data-in]','Enter');
-    await pg.waitForFunction(()=>document.querySelectorAll('.tu-m.t').length===2,null,{timeout:15000}).catch(()=>B('второй ответ','нет'));
+    await pg.fill('.rk3t textarea','Всё равно не понял'); await pg.press('.rk3t textarea','Enter');
+    await pg.waitForFunction(()=>document.querySelectorAll('.rk3t-m.ai:not(.pend)').length===2,null,{timeout:15000}).catch(()=>B('второй ответ','нет'));
     const hl=await pg.waitForFunction(()=>document.querySelectorAll('#igbPic svg circle[fill="#ffd23f"]').length>=4,null,{timeout:10000}).then(()=>true).catch(()=>false);
     if(!hl) B('подсветка точек 9 и 12 на чертеже',await pg.evaluate(()=>document.querySelectorAll('#igbPic svg circle[fill="#ffd23f"]').length));
     /* ссылка «шаг 5» снова открывает шаг */
-    await pg.evaluate(()=>IG4S.player.go(1)); await pg.click('.tu-m.t .tu-st[data-step="5"]'); await pg.waitForTimeout(300);
+    await pg.evaluate(()=>IG4S.player.go(1)); await pg.click('.rk3t-m.ai .rk3t-st[data-step="5"]'); await pg.waitForTimeout(300);
     if(await pg.evaluate(()=>IG4S.player.current())!==5) B('ссылка «шаг 5» в ответе','не открыла шаг');
     /* фото листа: уходит с эталоном */
     await pg.setInputFiles('[data-file]',path.join(ROOT,'og.jpg')); await pg.waitForSelector('[data-pv] img',{timeout:5000});
-    await pg.fill('[data-in]','Проверь мой лист'); await pg.press('[data-in]','Enter');
-    await pg.waitForFunction(()=>document.querySelectorAll('.tu-m.t').length===3,null,{timeout:30000}).catch(()=>B('ответ по фото','нет'));
+    await pg.fill('.rk3t textarea','Проверь мой лист'); await pg.press('.rk3t textarea','Enter');
+    await pg.waitForFunction(()=>document.querySelectorAll('.rk3t-m.ai:not(.pend)').length===3,null,{timeout:30000}).catch(()=>B('ответ по фото','нет'));
     const eyes=mlog.find(b=>Array.isArray(b.messages[1]&&b.messages[1].content));
     if(!eyes) B('фото ушло глазам','нет'); else { const imgs=eyes.messages[1].content.filter(c=>c.type==='image_url').map(c=>c.image_url.url);
       if(imgs.length!==2||!imgs.every(u=>/^data:image\/jpeg;base64,/.test(u))) B('фото и эталон — два JPEG',imgs.map(u=>u.slice(0,30)).join(' / '));
       else if(imgs[1].length<20000) B('эталон нарисован','слишком маленький: '+imgs[1].length); }
-    if(!/9′/.test(await pg.textContent('.tu-m.t:last-of-type .tu-bb').catch(()=>''))) B('ответ по фото называет точку','нет');
+    if(!/9′/.test(await pg.evaluate(()=>{ const a=document.querySelectorAll('.rk3t-m.ai .rk3t-txt'); return a.length?a[a.length-1].textContent:''; }).catch(()=>''))) B('ответ по фото называет точку','нет');
     /* история после перезагрузки */
-    await pg.reload(); await pg.waitForSelector('.tu-fab',{state:'visible',timeout:15000}); await pg.click('.tu-fab'); await pg.waitForFunction(()=>document.querySelectorAll('.tu-m.t').length===3,null,{timeout:8000}).catch(()=>B('история разговора после перезагрузки','нет'));
+    await pg.reload(); await pg.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}); await pg.click('.rk3t-fab'); await pg.waitForFunction(()=>document.querySelectorAll('.rk3t-m.ai:not(.pend)').length===3,null,{timeout:8000}).catch(()=>B('история разговора после перезагрузки','нет'));
     /* начерт: с листа варианта — наставник открывает разбор, подзадачу б) и шаг 7; вторая просьба — подсветка A₄, B₄ */
     { const ng=await page({viewport:{width:1280,height:860}},'начерт'); await ng.goto(SITE+'/new/#/ng3/3/list'); await ng.evaluate(t=>localStorage.setItem('lk_tok',t),st); await ng.reload();
-      await ng.waitForSelector('.tu-fab',{state:'visible',timeout:15000}); await ng.click('.tu-fab'); await ng.waitForSelector('[data-in]:visible',{timeout:8000});
-      if(!/Начерт · ДЗ №3 · вариант 3/.test(await ng.textContent('[data-sub]').catch(()=>''))) B('начерт: заголовок окна',await ng.textContent('[data-sub]').catch(()=>''));
-      await ng.fill('[data-in]','начерт: помоги с б)'); await ng.press('[data-in]','Enter');
-      await ng.waitForSelector('.tu-m.t',{timeout:15000}).catch(()=>B('начерт: ответ наставника','нет'));
+      await ng.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}); await ng.click('.rk3t-fab'); await ng.waitForSelector('.rk3t textarea:visible',{timeout:8000});
+      if(!/Начерт · ДЗ №3 · вариант 3/.test(await ng.textContent('.rk3t [data-where]').catch(()=>''))) B('начерт: заголовок окна',await ng.textContent('.rk3t [data-where]').catch(()=>''));
+      await ng.fill('.rk3t textarea','начерт: помоги с б)'); await ng.press('.rk3t textarea','Enter');
+      await ng.waitForSelector('.rk3t-m.ai:not(.pend)',{timeout:15000}).catch(()=>B('начерт: ответ наставника','нет'));
       const at=await ng.waitForFunction(()=>{ try{ return PLR&&PLR.state&&PLR.state.pi===1&&PLR.state.k===2&&/^#\/ng3\/3/.test(location.hash)&&document.querySelector('#dzPl svg.dwg'); }catch(e){ return false; } },null,{timeout:30000}).then(()=>true).catch(()=>false);
       if(!at) B('начерт: открыта подзадача б), шаг 2 (шаг 7 по порядку)',await ng.evaluate(()=>{ try{ return location.hash+' pi='+PLR.state.pi+' k='+PLR.state.k; }catch(e){ return location.hash+' нет плеера'; } }));
-      await ng.fill('[data-in]','начерт: всё равно не понял'); await ng.press('[data-in]','Enter');
-      await ng.waitForFunction(()=>document.querySelectorAll('.tu-m.t').length===2,null,{timeout:15000}).catch(()=>B('начерт: второй ответ','нет'));
+      await ng.fill('.rk3t textarea','начерт: всё равно не понял'); await ng.press('.rk3t textarea','Enter');
+      await ng.waitForFunction(()=>document.querySelectorAll('.rk3t-m.ai:not(.pend)').length===2,null,{timeout:15000}).catch(()=>B('начерт: второй ответ','нет'));
       const hl=await ng.waitForFunction(()=>[...document.querySelectorAll('#dzPl svg.dwg text.tu-hl')].map(t=>t.textContent.replace(/[″′‴]/g,'')).filter((x,i,a)=>a.indexOf(x)===i).length>=2,null,{timeout:10000}).then(()=>true).catch(()=>false);
       if(!hl) B('начерт: подсвечены подписи A₄ и B₄',await ng.evaluate(()=>[...document.querySelectorAll('#dzPl svg.dwg text')].map(t=>t.textContent).slice(0,30).join(' ')));
       /* ответ на чертеже: плашка и выноски у A₄, B₄ — внутри чертежа */
@@ -131,7 +130,7 @@ async function runTutor(browser){
       if(!od||!/натуральную/.test(od)||!/проекция A на π₄/.test(od)) B('начерт: ответ прямо на чертеже (плашка и выноски у точек)',od||'нет');
       /* 3D: открывается пространственная картина шага 7 (подзадача б), шаг 2) */
       await ng.evaluate(()=>{ const o=TASK3D.open; window.__t3=''; TASK3D.open=function(t,pi,k){ window.__t3=pi+':'+k; try{ return o.apply(this,arguments); }catch(e){} }; });
-      await ng.fill('[data-in]','начерт 3д'); await ng.press('[data-in]','Enter');
+      await ng.fill('.rk3t textarea','начерт 3д'); await ng.press('.rk3t textarea','Enter');
       const t3=await ng.waitForFunction(()=>window.__t3,null,{timeout:15000}).then(h=>h.jsonValue()).catch(()=>'');
       if(t3!=='1:2') B('начерт: наставник открыл 3D шага 7 (б), шаг 2)',t3||'не открыл');
       await ng.keyboard.press('Escape').catch(()=>{});
@@ -142,28 +141,28 @@ async function runTutor(browser){
       /* фото: эталон — черновик листа */
       await ng.setInputFiles('[data-file]',path.join(ROOT,'og.jpg')); await ng.waitForSelector('[data-pv] img',{timeout:5000});
       const nEyes=mlog.filter(b=>Array.isArray(b.messages[1]&&b.messages[1].content)).length;
-      await ng.fill('[data-in]','начерт лист'); await ng.press('[data-in]','Enter');
-      await ng.waitForFunction(()=>document.querySelectorAll('.tu-m.t').length===4,null,{timeout:30000}).catch(()=>B('начерт: ответ по фото','нет'));
+      await ng.fill('.rk3t textarea','начерт лист'); await ng.press('.rk3t textarea','Enter');
+      await ng.waitForFunction(()=>document.querySelectorAll('.rk3t-m.ai:not(.pend)').length===4,null,{timeout:30000}).catch(()=>B('начерт: ответ по фото','нет'));
       const eyes=mlog.filter(b=>Array.isArray(b.messages[1]&&b.messages[1].content))[nEyes];
       if(!eyes) B('начерт: фото ушло глазам','нет'); else { if(!/эпюре Монжа/.test(eyes.messages[0].content)) B('начерт: глаза — промпт эпюра','нет');
         const imgs=eyes.messages[1].content.filter(c=>c.type==='image_url').map(c=>c.image_url.url); if(imgs.length!==2||imgs[1].length<20000) B('начерт: эталон — черновик листа','нет или пустой'); } }
     /* ИГ №5: шаги по элементам детали — IGUI.player */
     { const ig=await page({viewport:{width:1280,height:860}},'ИГ №5'); await ig.goto(SITE+'/new/#/ig5/1'); await ig.evaluate(t=>localStorage.setItem('lk_tok',t),st); await ig.reload();
-      await ig.waitForSelector('.tu-fab',{state:'visible',timeout:15000}).catch(()=>B('ИГ №5: кнопка наставника','нет')); await ig.click('.tu-fab'); await ig.waitForSelector('[data-in]:visible',{timeout:8000});
-      await ig.fill('[data-in]','игэ: не понимаю шаг'); await ig.press('[data-in]','Enter');
+      await ig.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}).catch(()=>B('ИГ №5: кнопка наставника','нет')); await ig.click('.rk3t-fab'); await ig.waitForSelector('.rk3t textarea:visible',{timeout:8000});
+      await ig.fill('.rk3t textarea','игэ: не понимаю шаг'); await ig.press('.rk3t textarea','Enter');
       const on3=await ig.waitForFunction(()=>window.IGUI&&IGUI.player&&IGUI.player.current()===3&&document.querySelector('#igbPic svg'),null,{timeout:60000}).then(()=>true).catch(()=>false);
       if(!on3) B('ИГ №5: наставник открыл шаг 3 плеера',await ig.evaluate(()=>window.IGUI&&IGUI.player?IGUI.player.current():'нет плеера'));
-      await ig.fill('[data-in]','игэ: всё равно не понял'); await ig.press('[data-in]','Enter');
+      await ig.fill('.rk3t textarea','игэ: всё равно не понял'); await ig.press('.rk3t textarea','Enter');
       const hl=await ig.waitForFunction(()=>document.querySelectorAll('#igbPic svg text.tu-hl').length>=2,null,{timeout:15000}).then(()=>true).catch(()=>false);
       const igN=await ig.waitForFunction(()=>document.querySelectorAll('#igbPic .tu-note').length>=2&&document.querySelector('#igbPic .tu-say'),null,{timeout:10000}).then(()=>true).catch(()=>false);
       if(!igN) B('ИГ №5: ответ прямо на чертеже (плашка и выноски у точек 1, 2)','нет');
       if(!hl) B('ИГ №5: подсвечены подписи точек 1 и 2',await ig.evaluate(()=>[...document.querySelectorAll('#igbPic svg text')].map(t=>t.textContent).slice(0,20).join(' '))); }
     /* 3) телефон */
     const ph=await page({viewport:{width:390,height:844},isMobile:true,hasTouch:true},'телефон'); await ph.goto(SITE+'/new/#/ig4/7'); await ph.evaluate(t=>localStorage.setItem('lk_tok',t),st); await ph.reload();
-    await ph.waitForSelector('.tu-fab',{state:'visible',timeout:15000}); await ph.click('.tu-fab'); await ph.waitForSelector('.tu-m.t',{timeout:8000});
-    const geo=await ph.evaluate(()=>{ const b=document.querySelector('.tu').getBoundingClientRect(); return {sw:document.documentElement.scrollWidth,w:innerWidth,l:b.left,r:b.right,t:b.top}; });
+    await ph.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}); await ph.click('.rk3t-fab'); await ph.waitForSelector('.rk3t-m.ai:not(.pend)',{timeout:8000});
+    const geo=await ph.evaluate(()=>{ const b=document.querySelector('.rk3t').getBoundingClientRect(); return {sw:document.documentElement.scrollWidth,w:innerWidth,l:b.left,r:b.right,t:b.top}; });
     if(geo.sw>geo.w+1) B('телефон: без горизонтальной прокрутки',geo.sw+' > '+geo.w); if(geo.l<0||geo.r>geo.w+1||geo.t<0) B('телефон: окно помещается',JSON.stringify(geo));
-    await ph.click('.tu-m.t .tu-x [data-act]'); await ph.waitForFunction(()=>document.querySelector('.tu').hidden&&IG4S.player&&IG4S.player.current()===5,null,{timeout:60000}).catch(()=>B('телефон: окно уступает место чертежу','нет'));
+    await ph.click('.rk3t-m.ai [data-act="dz"]'); await ph.waitForFunction(()=>document.querySelector('.rk3t').classList.contains('min')&&IG4S.player&&IG4S.player.current()===5,null,{timeout:60000}).catch(()=>B('телефон: окно уступает место чертежу','нет'));
     if(errs.length) B('ошибки JS',errs.slice(0,3).join(' / '));
   } finally { for(const c of ctxs) await c.close().catch(()=>{}); apiSrv.close(); siteSrv.close(); }
   return bad; }

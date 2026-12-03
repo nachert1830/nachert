@@ -93,3 +93,23 @@ svg text.rk3t-hl{fill:#E5312B!important;font-weight:700;paint-order:stroke;strok
 .rk3t-a.d3{gap:6px;text-align:left;line-height:1.25;padding:6px 12px;max-width:100%}
 .rk3t-a.d3 svg{flex:none}
 .rk3t.park{display:none!important}
+/* 03.12 — Наставник: ДЗ (вход, согласие, фото листа, «сверено»), РК2 */
+.rk3t-dots span{margin-left:8px;font:500 13px/8px var(--sans,system-ui);color:var(--mut,#5f6b86);align-self:center}
+.rk3t-ok{margin:4px 0 0;font:600 12px/1.3 var(--sans,system-ui);color:var(--green-d,#1a7f45)}
+.rk3t-gate{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:8px 2px;padding:16px;border-radius:16px;background:var(--surf2,#eef2f8)}
+.rk3t-gate b{font:700 16px/1.3 var(--sans,system-ui)}
+.rk3t-gate p{margin:0;color:var(--ink2,#33405e);font-size:14px}
+.rk3t-gate .rk3t-a{min-height:42px;padding:0 18px}
+.rk3t-ph{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--mut,#5f6b86);cursor:pointer}
+.rk3t-ph:hover{background:var(--surf2,#eef2f8);color:var(--acc,#1e6fd9)}
+.rk3t-ph:focus-within{outline:2px solid var(--acc,#1e6fd9);outline-offset:2px}
+.rk3t-pv{display:flex;align-items:center;gap:10px;padding:6px 12px;border-top:1px solid var(--line,#e2e7f0);font-size:13px;color:var(--ink2,#33405e);flex:none}
+.rk3t-pv[hidden]{display:none}
+.rk3t-pv img{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none}
+.rk3t-pv span{flex:1;min-width:0}
+.rk3t-pv button{flex:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--mut,#5f6b86);font:400 22px/1 var(--sans,system-ui);cursor:pointer}
+.rk3t.min .rk3t-pv{display:none!important}
+.rk3t-in[hidden],.rk3t-chips[hidden],.rk3t-ph[hidden],.rk3t-tabs[hidden]{display:none!important}
+.rk3t-st{display:inline;padding:0 2px;border:0;background:none;color:var(--acc,#1e6fd9);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+/* пока открыто окно согласия на статистику, кнопка «Спросить» его не закрывает */
+body:has(.ckn) .rk3t-fab{display:none!important}

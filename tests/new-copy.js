@@ -48,13 +48,12 @@ async function run() {
       if (await page.locator('#ns-gate').isVisible().catch(() => false)) B(dev.name + ': занавеска', 'видна после кода');
       await check('#/dz', '#nd-stage', 'экран «ДЗ» колодой');
       await check('#/ig4/7', 'svg', 'ИГ ДЗ №4, вариант 7');
-      if (await page.locator('.tu-fab >> visible=true').count()) B(dev.name + ': наставник при окне согласия на статистику', 'кнопка видна и закрывает «Согласен»');
+      if (await page.locator('.rk3t-fab >> visible=true').count()) B(dev.name + ': наставник при окне согласия на статистику', 'кнопка видна и закрывает «Согласен»');
       await check('#/ng2/17', 'svg', 'начерт ДЗ №2, вариант 17');
-      if (await page.locator('.tu-fab >> visible=true').count()) B(dev.name + ': наставник — только на ИГ ДЗ №4', 'кнопка видна на #/ng2/17');
       await page.evaluate(() => { const b = document.querySelector('.ckn [data-ck="n"]'); if (b) b.click(); });
-      /* наставник в копии пока выключен (решение автора) — кнопки нет нигде */
-      await check('#/ig4/7', 'svg', 'ИГ ДЗ №4 (окно согласия закрыто)');
-      if (await page.locator('.tu-fab').count()) B(dev.name + ': наставник выключен', 'кнопка есть');
+      /* 03.12: один Наставник (new/rk3tutor.js, docs/AGENT.md) — кнопка «Спросить» на варианте ДЗ, когда окно согласия закрыто; старого окна lk/tutor.js нет */
+      await check('#/ig4/7', '.rk3t-fab', 'ИГ ДЗ №4: кнопка «Спросить» наставника (окно согласия закрыто)');
+      if (await page.locator('.tu-fab >> visible=true').count()) B(dev.name + ': одно окно наставника', 'видно старое окно lk/tutor.js');
       /* страница задания (new/method.js): путь навыков узлами и решение своего варианта в конце пути; текста методички нет —
          объяснения у Мармелада по запросу (new/guide.js) */
       await page.evaluate(() => { localStorage.removeItem('nch_mk'); dzSetVar(13); });

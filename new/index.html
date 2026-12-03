@@ -29017,9 +29017,11 @@ function topicView(v,id,ex){ const T=TOP(id); if(!T){ redir(HR('ng','rk2')); ret
     v.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{ CUR.tab=b.dataset.tab; draw(); }));
     if(STG[CUR.stg][0]==='sol'){ const el=v.querySelector('#rkpEpx'); if(el&&typeof RK9!=='undefined'&&RK9.byId(id)){ CUR.epk=CUR.epk||0; const L_=RK9.all(id), want=ex==='pi2'&&L_.length>1?1:null; if(want!=null&&CUR.ept==null){ CUR.ept=want; CUR.epk=0; }
       const fin=()=>{ mark('sol'); mark('d'); stepDone(); };
-      const pl=EPX.player(el,L_,{lite:true,k0:CUR.epk,done:{t:nxt?'Следующая тема →':'Пробный РК2 →',go:fin},onStep:k=>{ CUR.epk=k; if(k>L_[0].steps.length) mark('sol'); },onTab:j=>{ CUR.ept=j; CUR.epk=0; },
+      const t3=()=>{ try{ window.RK3T&&RK3T.sync(); }catch(_){} };   /* наставник (rk3tutor.js) видит шаг, на котором студент */
+      const pl=EPX.player(el,L_,{lite:true,k0:CUR.epk,done:{t:nxt?'Следующая тема →':'Пробный РК2 →',go:fin},onStep:k=>{ CUR.epk=k; if(k>L_[0].steps.length) mark('sol'); t3(); },onTab:j=>{ CUR.ept=j; CUR.epk=0; t3(); },
         pre:()=>preHTML(T),fin:()=>`<div class="lx-fin"><p class="rk3-ans"><b>Главное.</b> ${T.idea.replace(/<[^>]+>/g,'')}</p></div>`,
         click:e=>{ const b=e.target.closest('[data-qkey="pre"] [data-qa]'); if(!b) return false; if(CUR.qa==null){ CUR.qa=+b.dataset.qa; try{ FX.buzz(8); TRACK('rk2q',{id,q:'pre',ok:CUR.qa===0?1:0}); }catch(_){} } return true; }});
+      CUR.pl=pl; t3();
       gemPin(el,{fig:'.epx-ep'}); } else solPaint(v,id); }
     v.querySelectorAll('[data-solm]').forEach(b=>b.addEventListener('click',()=>{ CUR.sol={mk:b.dataset.solm,i:0,d3:CUR.sol&&CUR.sol.d3}; keep(draw,'#rkpSol'); }));
     v.querySelectorAll('[data-sols]').forEach(b=>b.addEventListener('click',()=>{ CUR.sol.i+=+b.dataset.sols; keep(draw,'#rkpSol'); }));
@@ -29184,7 +29186,18 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 
 /* строка для главной */
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':'9 тем · пробный РК2'; }catch(e){ return ''; } }
-return {TOPICS,GEN,MT,make,RK2V,variantTask,rkSample,rkHTML,figHTML,ticket,prnHTML,prnMoreHTML,prnItems,prnMoreItems,prnPDF,prnOpenPDF,prnBuild,prnOff,prnTasks,progress,hue,check,parseNum,hubView,topicView,examView,mini,STG,_:{stars,pts,getS,setS,KEY}};
+/* контекст для наставника (rk3tutor.js): тема и задача с разбором (сервер берёт их из своего пакета по номеру — tools/rk2-pack.js),
+   шаг плеера (−1 — условие, N — ответ); в пробном РК2 — задачи билета по темам. Профиль — только номера тем */
+function tutorCtx(){ const h=location.hash||'', s=getS(), done=TOPICS.filter(T=>tDone(tState(s,T.id))).map(T=>T.id), me={done,best:s.x.best||0};
+  if(/^#\/ng\/rk2\/x\/?$/.test(h)) return EX&&EX.qs?{kind:'rk2x',seed:EX.seed,open:!!EX.t1,me,qs:EX.qs.map(q=>({L:q.L,id:q.type,title:(TOP(q.type)||{}).t||'',cond:String(q.q||'')+'. Способ: '+(q.mtext||''),ans:EX.t1?q.ans+' '+(q.u||''):null}))}:null;
+  const m=/^#\/ng\/rk2\/p\/([a-z]+)/.exec(h); if(!m||!CUR||CUR.id!==m[1]) return null; const id=m[1], T=TOP(id); if(!T) return null;
+  const L_=typeof RK9!=='undefined'&&RK9.byId(id)?RK9.all(id):[], j=Math.min(CUR.ept||0,Math.max(0,L_.length-1)), t=L_[j]||null, N=t?t.steps.length:0, ek=CUR.pl?CUR.pl.state().k:(CUR.epk||0), k=Math.min(N,ek-1);
+  if(CUR.qa!=null) me.ans={pre:CUR.qa};
+  const S_=t&&k>=0&&k<N?t.steps[k]:null, st=x=>String(x||'').replace(/<[^>]+>/g,'').replace(/_\{(\d+)\}/g,'$1');
+  return {kind:'rk2',id,j:t?j:-1,k,N,title:T.t,num:TOPICS.indexOf(T)+1,cond:t?st(t.cond):'',step:S_?st(S_.t)+'. '+st(S_.v):null,x:S_?{t:st(S_.t),v:st(S_.v),s:st(S_.s)}:null,
+    idea:st(T.idea),traps:(T.traps||[]).map(st),ans:t?st(t.ans):'',err:t?(t.err||[]).map(st):[],me,
+    go:k0=>{ if(!CUR.pl) return; const now=CUR.pl.state().k; CUR.pl.go((k0+1)-now); }}; }
+return {tutorCtx,TOPICS,GEN,MT,make,RK2V,variantTask,rkSample,rkHTML,figHTML,ticket,prnHTML,prnMoreHTML,prnItems,prnMoreItems,prnPDF,prnOpenPDF,prnBuild,prnOff,prnTasks,progress,hue,check,parseNum,hubView,topicView,examView,mini,STG,_:{stars,pts,getS,setS,KEY}};
 })();
 
 /* ═════════ RK3P: «РК3 за 9 шагов» — фигура на прямой без преобразования, касательная плоскость, пересечения ═════════
@@ -29740,7 +29753,7 @@ function examView(v){
       return; }
     const open=!!EX.t1, marked=EX.qs.every(q=>q.res&&q.res.self!=null), sc=EX.qs.filter(q=>q.res&&q.res.self).length;
     const card=q=>`<section class="rkp-xq" data-q="${q.L}"><div class="rkp-task${q.res&&q.res.self!=null?(q.res.self?' ok':' no'):''}">
-       <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p>${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}">Спросить репетитора</button>`:''}</div>
+       <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p>${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}">Спросить наставника</button>`:''}</div>
        ${q.L==='В'&&!open?'<p class="rkp-fine">Чертёж тот же, что у задачи Б.</p>':`<div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>`}${q.L==='Б'||q.L==='А'?coordsHTML(q):''}
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,true)}
          ${q.res.self==null?`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`:`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}</p>`}</div>`:''}
@@ -38177,16 +38190,18 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- прогресс в аккаунте: тот же модуль, что у кабинета; мини-кабинет копии — #/cab (gem.js включает синхронизацию после входа) -->
 <script src="../lk/store.js?v=8" defer></script>
 <script src="../lk/ask.js?v=5" defer></script>
-<!-- Наставник (../lk/tutor.js, docs/TUTOR.md) в копии пока выключен по решению автора — вернуть: <script src="../lk/tutor.js?v=5" defer></script> -->
+<!-- 03.12: один наставник на всём сайте. Окно — rk3tutor.js (РК3, РК2, ДЗ); ../lk/tutor.js без своего окна даёт ему руки на чертеже ДЗ
+     (шаг плеера, подсветка точек, надписи, 3D, эталон для фото) — docs/AGENT.md -->
+<script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=6" defer></script>
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
 <script src="voice.js?v=6" defer></script>
 <script src="luka.js?v=18" defer></script>
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=12" defer></script>
-<!-- 02.12: репетитор РК3 — ИИ-агент на шагах РК3 и в пробном билете (rk3tutor.*, server/lib/rk3/tutor.js, docs/RK3-TUTOR.md) -->
-<link rel="stylesheet" href="rk3tutor.css?v=3">
-<script src="rk3tutor.js?v=4" defer></script>
+<!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
+<link rel="stylesheet" href="rk3tutor.css?v=4">
+<script src="rk3tutor.js?v=5" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">

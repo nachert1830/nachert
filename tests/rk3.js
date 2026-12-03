@@ -11,7 +11,8 @@
       вне второго тела; у Б и В есть вопрос теории и ответ.
    5. Экраны: путь — 9 шагов и финал, 2 дополнительных; шаг открывается и проходит до конца; пробный билет — 2 листа, теория
       после «Открыть ответы»; без ошибок JS и без прокрутки вбок.
-   7. Репетитор РК3 (02.12, new/rk3tutor.js): строка под шагом, окно с шагом в шапке, ответ из разбора без модели, кнопки у задач билета.
+   7. Наставник (02.12 — РК3, 03.12 — РК2 и ДЗ, new/rk3tutor.js): строка под шагом, окно с шагом в шапке, ответ из разбора без модели,
+      кнопки у задач билета, 3D; на РК2 — шаг в шапке и ответ из разбора; на варианте ДЗ — окно и карточка вместо поля, пока наставник не готов.
    6. Платный доступ (02.12, docs/RK3-PAID.md): генераторы — на сервере (server/lib/rk3/gen.js), в коде сайта их нет; гость видит
       замки и бесплатный шаг 1, платный шаг без доступа — «Открыть доступ»; код активируется на странице доступа и открывает всё.
       API — настоящий серверный код (server/lib/app.js, база в памяти), запросы страницы к нему перехватывает Playwright.
@@ -244,8 +245,19 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       if(!document.querySelector('.rk3t-a.d3')) return res('нет кнопки «Показать в 3D» под ответом');
       t.querySelector('.t3d-x').click(); setTimeout(()=>{ res(w.classList.contains('park')||!w.classList.contains('on')?'репетитор не вернулся после 3D':null); RK3T.close(); },1200); },1500); },500); }),'репетитор: покажи в 3D');
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ const g=document.querySelector('.rkp-fw[data-go]'); if(g) g.click(); setTimeout(()=>{ const n=document.querySelectorAll('[data-rk3t="L"]').length;
-      if(n!==3) return res('кнопок «Спросить репетитора» у задач билета: '+n); document.querySelector('[data-rk3t="L"][data-l="В"]').click();
+      if(n!==3) return res('кнопок «Спросить наставника» у задач билета: '+n); document.querySelector('[data-rk3t="L"][data-l="В"]').click();
       const w=document.querySelector('.rk3t.on'); res(w&&/задача В/.test(w.querySelector('[data-where]').textContent)&&w.querySelectorAll('.rk3t-tabs button').length===3?null:'окно билета: '+(w?w.querySelector('[data-where]').textContent:'не открылось')); RK3T.close(); },900); }),'репетитор в билете');
+  /* 03.12: Наставник — одно окно на РК2 и ДЗ. РК2: ответ из разбора без модели (у сервера проверки её нет), шаг в шапке, «Открыть шаг» */
+  await chk('#/ng/rk2/p/ang',()=>new Promise(res=>{ const C=RKP.tutorCtx&&RKP.tutorCtx(); if(!C||C.kind!=='rk2') return res('нет контекста РК2'); C.go(1);
+    setTimeout(()=>{ RK3T.ask('Почему так?'); setTimeout(()=>{ const w=document.querySelector('.rk3t.on'), m=w&&w.querySelector('.rk3t-m.ai'), t=m?m.innerText:'';
+      if(!w) return res('окно наставника не открылось на РК2'); if(!/РК2 · .*шаг 2 из/.test(w.querySelector('[data-where]').textContent)) return res('шапка РК2: '+w.querySelector('[data-where]').textContent);
+      if(!/Шаг 2/.test(t)) return res('РК2 без модели: нет ответа из разбора: '+t.slice(0,120));
+      RK3T.close(); res(null); },1500); },400); }),'наставник на РК2');
+  /* ДЗ: окно на варианте, без наставника на сервере — карточка «скоро» и ссылка «Спросить автора», без поля ввода */
+  await chk('#/ng4/13',()=>new Promise(res=>{ const f=document.querySelector('.rk3t-fab:not([hidden])'); if(!f) return res('на варианте ДЗ нет кнопки «Спросить»'); f.click();
+    setTimeout(()=>{ const w=document.querySelector('.rk3t.on'); if(!w) return res('окно не открылось на ДЗ'); if(!/ДЗ №4 · вариант 13/.test(w.querySelector('[data-where]').textContent)) return res('шапка ДЗ: '+w.querySelector('[data-where]').textContent);
+      if(!w.querySelector('.rk3t-gate')) return res('нет карточки входа или «скоро»'); if(!w.querySelector('[data-form]').hidden) return res('поле ввода видно до готовности наставника');
+      RK3T.close(); res(null); },1500); }),'наставник на ДЗ');
   page.off('pageerror',onErr);
   errs.forEach(e=>add('РК3','ошибка JS',e));
   return bad; }

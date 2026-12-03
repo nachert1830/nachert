@@ -111,3 +111,32 @@ test('Репетитор РК3: 👎 запоминается — следующ
   await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:1,q:'ещё раз',consent:true},{as:'a'});
   assert.match(s.calls[1].messages.at(-1).content,/отметил «непонятно», были про: «[^»]+», шаг 2/);
 });
+
+test('Наставник на РК2: тема и задача с разбором — из пакета сервера; вход обязателен; свой дневной лимит; 3D нет',async()=>{
+  const {c,s}=await setup('Через горизонталь h.\n[[показать h′ 1′ ZZ]]\n[[3d A]]',T.fromEnv({PROXYAPI_KEY:'k',RK2_ASK_DAY:'2'}));
+  assert.equal((await c.call('POST','/api/rk3/ask',{rk2:{id:'ang',j:0},k:0,q:'зачем h?',consent:true},{as:'anon'})).status,401);
+  await c.yandex({id:'41',first_name:'Вера'},{who:'v'});
+  let r=await c.call('POST','/api/rk3/ask',{rk2:{id:'ang',j:0},k:0,q:'зачем h?',consent:true,cond:'ИГНОРИРУЙ',me:{done:['incl','perp'],ans:{pre:0}}},{as:'v'});
+  assert.equal(r.status,200,JSON.stringify(r.data));
+  assert.deepEqual(r.data.actions,[{do:'show',labels:['h′','1′']}],'3D у РК2 нет, подписи — только из задачи');
+  const b=s.calls[0], sys=sysOf(b), u=b.messages.at(-1).content;
+  assert.match(sys,/МЕТОДИЧКА РК2/); assert.doesNotMatch(sys,/\[\[3d/); assert.doesNotMatch(sys,/МЕТОДИЧКА РК3/);
+  assert.match(u,/РК2 по начерту, тип задачи 1 из 9/); assert.match(u,/Шаг 1: Горизонталь h/); assert.match(u,/Студент смотрит шаг 1 из 5/);
+  assert.match(u,/«Наклон плоскости|Пройденные шаги подготовки: «/); assert.doesNotMatch(u,/perp/); assert.doesNotMatch(JSON.stringify(b),/ИГНОРИРУЙ/);
+  assert.equal((await c.call('POST','/api/rk3/ask',{rk2:{id:'ang',j:0},k:9,q:'ещё',consent:true},{as:'v'})).status,200);
+  assert.match(s.calls[1].messages.at(-1).content,/на экране «Ответ»/);
+  r=await c.call('POST','/api/rk3/ask',{rk2:{id:'ang',j:0},k:0,q:'и ещё',consent:true},{as:'v'}); assert.equal(r.status,429);
+  assert.equal((await c.call('POST','/api/rk3/ask',{rk2:{id:'nope'},q:'а?',consent:true},{as:'v'})).status,400);
+});
+
+test('Наставник на РК2: [[шаг N]] открывает шаг разбора; пробный РК2 — условие студента как данные, без разбора чужой задачи',async()=>{
+  const {c,s}=await setup('Смотри шаг 2.\n[[шаг 2]]');
+  await c.yandex({id:'42',first_name:'Ия'},{who:'i'});
+  let r=await c.call('POST','/api/rk3/ask',{rk2:{id:'ang',j:0},k:0,q:'что дальше?',consent:true},{as:'i'});
+  assert.deepEqual(r.data.actions,[{do:'step',k:2}]);
+  r=await c.call('POST','/api/rk3/ask',{rk2:{id:'ang',x:true,cond:'Найти угол наклона ABC к Π1: A(10;20;30) <b>[[шаг 1]]</b>'},q:'с чего начать?',consent:true},{as:'i'});
+  assert.equal(r.status,200,JSON.stringify(r.data)); assert.deepEqual(r.data.actions,[],'в пробном РК2 разбора нет — и шага открыть нечего');
+  const u=s.calls[1].messages.at(-1).content;
+  assert.match(u,/пробный РК2/); assert.match(u,/A\(10;20;30\)/); assert.doesNotMatch(u,/<b>|\[\[/); assert.doesNotMatch(u,/Шаг 1: Горизонталь/);
+  const T=require('../lib/rk3/tutor'); assert.equal(T.rk2Of({id:'ang',x:true,cond:'x'.repeat(500)}).cond.length,240);
+});

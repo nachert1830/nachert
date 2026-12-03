@@ -5,7 +5,10 @@
    Фото листа (📷) уходит вместе с эталоном: ИГ — вид решения со всеми номерами точек (IG4S.svg), начерт — черновик листа
    (SHEET.ng, построения в цвете) → JPEG; глаза наставника сравнивают их.
    Сервер — API кабинета (window.CLUB_API): /api/tutor/*, сессия lk_tok. Без адреса API окно не показывается.
-   Для тестов: window.TUTOR — {open(), close(), send(text), act(action), state()}. */
+   Для тестов: window.TUTOR — {open(), close(), send(text), act(action), state()}.
+   03.12: в копии /new/ своё окно не показывает (self.TUTOR_HEADLESS) — разговор ведёт общее окно наставника new/rk3tutor.js,
+   а этот файл даёт ему руки на чертеже ДЗ: here() — где студент, step() — шаг плеера, act(a) — показать шаг/точки/надписи, 3D,
+   reference() — эталон для фото, shrink(file) — сжать фото листа. */
 (function(){
 'use strict';
 const API=String(self.CLUB_API||'').replace(/\/$/,'');
@@ -199,7 +202,7 @@ box.innerHTML=`<div class="tu-h"><div><b>Наставник</b><small data-sub><
 <div class="tu-b" data-body aria-live="polite"></div>
 <div class="tu-f" data-foot><div class="tu-pv" data-pv hidden></div><div class="tu-row"><label class="tu-att" title="Фото листа — наставник сравнит с решением">📷<input type="file" accept="image/*" data-file></label><textarea rows="1" data-in placeholder="Спроси про свой вариант…" aria-label="Вопрос наставнику"></textarea><button class="tu-send" data-send aria-label="Отправить">↑</button></div>
 <div class="tu-foot">Наставник проверяет каждое число по точному решению. Фото не хранится.</div></div>`;
-let mounted=false; const mount=()=>{ if(mounted) return; mounted=true; document.body.appendChild(fab); document.body.appendChild(box); route(); };
+let mounted=false; const mount=()=>{ if(mounted||self.TUTOR_HEADLESS) return; mounted=true; document.body.appendChild(fab); document.body.appendChild(box); route(); };
 const body=$('[data-body]',box), inp=$('[data-in]',box), pv=$('[data-pv]',box);
 
 /* текст ответа: переносы, **жирный**, «шаг N» — ссылка, открывающая шаг на чертеже */
@@ -231,7 +234,7 @@ async function load(){ const w=here(); if(!w) return; S.w=w; S.st=null; S.err=''
 function open(){ if(!here()) return; S.open=true; box.hidden=false; fab.hidden=true; const u=fab.querySelector('u'); if(u) u.remove();
   if(!S.st||!S.w||S.w.n!==here().n||S.w.dz!==here().dz) load(); else render(); setTimeout(()=>{ if(innerWidth>=760) inp.focus(); },50); }
 function close(peek){ S.open=false; box.hidden=true; fab.hidden=!here(); if(peek&&!fab.querySelector('u')) fab.insertAdjacentHTML('beforeend','<u></u>'); }
-function route(){ const w=here(); if(!w){ box.hidden=true; fab.hidden=true; S.open=false; return; } fab.hidden=S.open; if(S.w&&(S.w.n!==w.n||S.w.dz!==w.dz)){ S.st=null; S.w=w; if(S.open) load(); } }
+function route(){ if(self.TUTOR_HEADLESS) return; const w=here(); if(!w){ box.hidden=true; fab.hidden=true; S.open=false; return; } fab.hidden=S.open; if(S.w&&(S.w.n!==w.n||S.w.dz!==w.dz)){ S.st=null; S.w=w; if(S.open) load(); } }
 addEventListener('hashchange',route);
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
 
@@ -268,5 +271,7 @@ $('[data-file]',box).addEventListener('change',async e=>{ const f=e.target.files
   try{ S.photo=await shrink(f); S.err=''; }catch(er){ S.err=er.message; } render(); });
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&S.open) close(); });
 
-self.TUTOR={open,close,send,act,reference,state:()=>({open:S.open,busy:S.busy,w:S.w,st:S.st,err:S.err})};
+/* шаг плеера, на котором студент: начерт — по порядку через подзадачи, ИГ — текущий шаг плеера варианта */
+function step(){ const w=here(); if(!w) return null; if(isNg(w)) return ngStep(w); const P=igP(w.dz); return P&&P.model&&(w.dz==='ig4'?+P.model.n===w.n:P.model===igModel(w.dz,w.n))?P.current():null; }
+self.TUTOR={open,close,send,act,reference,shrink,here,step,DZN,req,state:()=>({open:S.open,busy:S.busy,w:S.w,st:S.st,err:S.err})};
 })();
