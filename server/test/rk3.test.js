@@ -37,7 +37,7 @@ test('РК3: шаг 1 — вошедшим, остальное — только 
   assert.ok(!/function|=>/.test(JSON.stringify(r.data)));
   r=await c.call('GET','/api/rk3/task?id=fig&seed=5',undefined,{as:'a'}); assert.equal(r.status,402); assert.equal(r.data.pay,true);
   for(const p of ['/api/rk3/ticket','/api/rk3/set?kind=all','/api/rk3/topics']) assert.equal((await c.call('GET',p,undefined,{as:'a'})).status,402,p);
-  const info=await c.call('GET','/api/rk3/info',undefined,{as:'anon'}); assert.deepEqual(info.data.prices,{1:199,5:499,10:899}); assert.equal(info.data.topics.length,11);
+  const info=await c.call('GET','/api/rk3/info',undefined,{as:'anon'}); assert.deepEqual(info.data.prices,{1:199,5:499}); assert.equal(info.data.topics.length,11);
   assert.equal(info.data.topics[0].idea,undefined);   /* методика — только с доступом */
 });
 
@@ -88,7 +88,7 @@ test('РК3: аккаунт с доступом — один телефон и �
 
 test('РК3: оплата сразу по СБП (QR — на странице ЮKassa); группа из 5 → доступ покупателю и 4 одноразовых промокода; повтор уведомления ничего не добавляет',async()=>{
   const {c,Y}=await setup(); await stud(c,77,'Дима','g');
-  let r=await c.call('GET','/api/pay/plans?kind=rk3',undefined,{as:'anon'}); assert.deepEqual(r.data.plans.map(p=>p.rub),[199,499,899]);
+  let r=await c.call('GET','/api/pay/plans?kind=rk3',undefined,{as:'anon'}); assert.deepEqual(r.data.plans.map(p=>p.rub),[199,499]);
   r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'g'}); assert.equal(r.status,200,JSON.stringify(r.data));   /* почта не обязательна */
   const id=r.data.id; assert.match(r.data.url,/^https:\/\/yoomoney\.ru\/checkout\//); assert.equal(Y.P[id].body.payment_method_data.type,'sbp');
   assert.equal(Y.P[id].body.confirmation.return_url,'https://nachert1830.ru/new/#/ng/rk3/paid');

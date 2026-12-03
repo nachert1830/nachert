@@ -211,7 +211,7 @@ function msgHTML(m,i,C){ if(m.role==='me') return `<div class="rk3t-m me"><p>${e
     ${m.t?`<div class="rk3t-txt">${m.dz?stepLinks(md(m.t)):md(m.t)}</div>`:`<div class="rk3t-dots" aria-label="Думаю"><i></i><i></i><i></i>${m.wt?`<span>${esc(m.wt)}</span>`:''}</div>`}
     ${m.ver&&!m.pend?'<p class="rk3t-ok" title="Каждое число и номер точки сверены с точным решением">✓ сверено с решением</p>':''}
     ${m.err?`<p class="rk3t-err">${esc(m.err)}</p>`:''}
-    ${m.loc&&done?'<p class="rk3t-note">Ответ из разбора — наставник сейчас недоступен.</p>':''}
+
     ${m.links?`<div class="rk3t-acts">${m.links.map(l=>`<a class="rk3t-a pri" href="${esc(l.href)}">${esc(l.l)}</a>`).join('')}</div>`:''}
     ${done&&acts.length?`<div class="rk3t-acts">${acts.join('')}</div>`:''}
     ${done&&!m.loc?`<div class="rk3t-fb"><button type="button" class="rk3t-f" data-act="more" data-i="${i}">Подробнее</button><button type="button" class="rk3t-f" data-act="simpler" data-i="${i}">Проще</button>
@@ -307,7 +307,8 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
   T.m.push({role:'me',t:o.label||q,q}); const m={role:'ai',t:'',pend:1}; T.m.push(m); const i=T.m.length-1; render();
   const ctl=typeof AbortController==='function'?new AbortController():null; BUSY=ctl; const t0=Date.now();
   const fin=()=>{ delete m.pend; if(BUSY===ctl) BUSY=null; save(); upd(i,m); };
-  const fallback=why=>{ const t=local(q,C); if(t){ m.t=t; m.loc=1; } else m.err=why;
+  /* сбой модели, бюджет, выключатель — без слов «недоступен»: ответ из разбора этого шага, а нет его — подсказка, где смотреть */
+  const fallback=why=>{ const t=local(q,C); if(t){ m.t=t; m.loc=1; } else if(why) m.err=why; else { m.t='Это разобрано в «Как начертить и почему» к шагу — открой его под чертежом. А если спросишь про конкретную точку или линию, отвечу точнее.'; m.loc=1; }
     /* без модели «покажи в 3D» всё равно открывает модель на этом шаге */
     if(C.d3&&ASK3D.test(q)){ m.acts=[{do:'3d'}]; setTimeout(()=>{ if(d3({})) park(); },250); }
     fin(); };
@@ -325,7 +326,7 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
     const st=e&&e.status, d=e&&e.data||{};
     if(st===401){ const t=d.kicked?'':local(q,C); if(t){ m.t=t; m.loc=1; } m.err=d.kicked?e.message:'Чтобы спрашивать наставника, войди в аккаунт'+(t?' — пока ответ из разбора.':'.'); m.links=[{l:'Войти',href:'../lk/#/login'}]; try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(_){} fin(); return; }
     if(st===402||(st===429&&d.pay)){ const t=local(q,C); m.t=t||''; m.loc=t?1:0; m.err=st===402?'Наставник по этому шагу — в полной подготовке к РК3.':e.message; m.links=[{l:'Открыть доступ',href:'#/ng/rk3/buy'}]; fin(); return; }
-    fallback(e&&e.message||'Не получилось спросить.'); }); }
+    fallback(d.quiet||!st||st>=500?'':e.message); }); }
 
 /* ДЗ: один запрос — целый ответ агента; первое «покажи на чертеже» выполняется само, 3D — если о нём просили */
 function askDz(C,q,o){ const st=DZS[dzKey(C)]; if(!st||!st.ld||dzGate(C)){ render(); return; }

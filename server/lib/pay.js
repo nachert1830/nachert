@@ -23,7 +23,8 @@ const PLANS=env=>({
   /* подготовка к РК3 (lib/rk3): покупателю — доступ (если его ещё нет), на остальные места — одноразовые промокоды */
   rk3_1:{id:'rk3_1',kind:'rk3',title:'Подготовка к РК3 · 1 человек',rub:+env.RK3_RUB_1||199,seats:1},
   rk3_5:{id:'rk3_5',kind:'rk3',title:'Подготовка к РК3 · группа 5 человек',rub:+env.RK3_RUB_5||499,seats:5},
-  rk3_10:{id:'rk3_10',kind:'rk3',title:'Подготовка к РК3 · группа 10 человек',rub:+env.RK3_RUB_10||899,seats:10}});
+  /* 03.12: тариф на 10 человек снят с продажи — оставлен только для платежей, созданных раньше (сверка, возврат) */
+  rk3_10:{id:'rk3_10',kind:'rk3',title:'Подготовка к РК3 · группа 10 человек',rub:+env.RK3_RUB_10||899,seats:10,off:true}});
 function fromEnv(env){ env=env||process.env;
   return {on:!!(env.YOOKASSA_SHOP_ID&&env.YOOKASSA_SECRET),shopId:env.YOOKASSA_SHOP_ID||'',secret:env.YOOKASSA_SECRET||'',plans:PLANS(env),
     returnUrl:env.PRO_RETURN_URL||'https://nachert1830.ru/new/#/pro/paid',rk3ReturnUrl:env.RK3_RETURN_URL||'https://nachert1830.ru/new/#/ng/rk3/paid',vat:+env.PRO_VAT_CODE||1}; }
@@ -59,11 +60,11 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     return true; }
 
   R['GET /api/pay/plans']=async req=>{ const kind=(req&&req.query&&req.query.kind)==='rk3'?'rk3':'pro';
-    return json(200,{on:!!cfg().on,plans:Object.values(cfg().plans).filter(p=>(p.kind||'pro')===kind).map(p=>({id:p.id,title:p.title,rub:p.rub,days:p.days,seats:p.seats}))}); };
+    return json(200,{on:!!cfg().on,plans:Object.values(cfg().plans).filter(p=>(p.kind||'pro')===kind&&!p.off).map(p=>({id:p.id,title:p.title,rub:p.rub,days:p.days,seats:p.seats}))}); };
 
   A['POST /api/pay/create']=async(req,S)=>{ const c=cfg(); if(!c.on) fail(503,'Оплата пока не подключена.');
     const b=body(req)||{}, P=c.plans[b.plan], email=String(b.email||'').trim().toLowerCase().slice(0,254), rk3=!!(P&&P.kind==='rk3');
-    if(!P) fail(400,'Нет такого тарифа.');
+    if(!P||P.off) fail(400,'Нет такого тарифа.');
     /* Pro — чек на почту обязателен; РК3 — почта по желанию (самозанятый регистрирует доход в «Мой налог») */
     if(!rk3&&!okEmail(email)) fail(400,'Укажите почту — на неё придёт чек.',{needEmail:true}); if(rk3&&email&&!okEmail(email)) fail(400,'Почта выглядит неправильно.');
     await limit('paycreate',S.user.id,10,3600);

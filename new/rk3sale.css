@@ -1,0 +1,133 @@
+/* ═══════════ 03.12: РК3 по начерту — продажа ═══════════
+   1) Хаб без доступа (.rk3-wall): весь раздел под блюром, на один экран без прокрутки; по центру — глаз и «Коснитесь для
+      предпросмотра» (как скрытый пост в Инстаграме), снизу — синяя плашка «Подготовка и пробный РК3» с кнопкой на оплату.
+      Касание — предпросмотр: блюр уходит, плашка сжимается в полосу над нижним меню.
+   2) Страница оплаты (.rk3-sale): тёмно-синий герой со сроком до РК3, что внутри, два тарифа (группа с честной скидкой
+      против 5 × «только я»), крупная кнопка с бликом, доверие, промокод свёрнут.
+   Цвета — синие (политика blue.css); красный — только «горит» срок. */
+
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ── 1. стена на хабе ── */
+html:has(.rk3-wall:not(.pv)){overflow:hidden;overscroll-behavior:none}
+.rk3-wall{position:relative;isolation:isolate;border-radius:28px;overflow:hidden;min-height:380px}
+.rk3-wall:not(.pv){height:calc(100svh - 190px)}
+.rk3-wall-in{transition:filter .5s cubic-bezier(.2,.7,.2,1),transform .5s cubic-bezier(.2,.7,.2,1),opacity .5s}
+.rk3-wall:not(.pv) .rk3-wall-in{filter:blur(14px) saturate(1.2);transform:scale(1.04);opacity:.75;pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none}
+.rk3-wall:not(.pv)::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 70% at 50% 30%,transparent,color-mix(in srgb,var(--paper) 55%,transparent))}
+
+.rk3-wall-eye{position:absolute;z-index:2;left:50%;top:30%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:16px 22px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:center}
+.rk3-wall-eye svg{margin-bottom:4px;opacity:.92;animation:rk3eye 3.6s ease-in-out infinite}
+.rk3-wall-eye b{font:700 17px/1.25 var(--sans);letter-spacing:-.01em}
+.rk3-wall-eye small{font:500 14px/1.3 var(--sans);color:var(--mut);white-space:nowrap}
+.rk3-wall-eye:active{transform:translate(-50%,-50%) scale(.97)}
+@keyframes rk3eye{0%,86%,100%{transform:scaleY(1)}92%{transform:scaleY(.12)}}
+
+.rk3-wall-card{position:absolute;z-index:3;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;padding:20px 20px 16px;border-radius:24px;color:#fff;
+  background:radial-gradient(120% 90% at 100% 0%,rgba(127,176,255,.38),transparent 55%),linear-gradient(155deg,#2F80ED 0%,#1E6FD9 45%,#123F8C 100%);
+  box-shadow:0 24px 60px -24px rgba(18,63,140,.75),inset 0 1px 0 rgba(255,255,255,.22);
+  transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s}
+.rk3-wall-card h2{margin:2px 0 0;font:800 25px/1.1 'Geologica',var(--disp);letter-spacing:-.02em;color:#fff}
+.rk3-wall-card p{margin:0;font:500 15px/1.45 var(--sans);color:rgba(255,255,255,.88)}
+.rk3-wall-card>small{text-align:center;font:500 13px/1.3 var(--sans);color:rgba(255,255,255,.75)}
+.rk3-wall.pv .rk3-wall-card,.rk3-wall.pv .rk3-wall-eye,.rk3-wall.wait .rk3-wall-card,.rk3-wall.wait .rk3-wall-eye{opacity:0;pointer-events:none;transform:translateY(24px)}
+.rk3-wall.pv .rk3-wall-eye,.rk3-wall.wait .rk3-wall-eye{transform:translate(-50%,-50%) scale(.9)}
+
+.rk3-wall-bar{position:fixed;z-index:40;left:max(10px,calc(50% - 360px));right:max(10px,calc(50% - 360px));bottom:calc(var(--navtop,70px) + 12px);display:flex;align-items:center;gap:12px;
+  padding:10px 10px 10px 16px;border-radius:20px;color:#fff;text-decoration:none;background:linear-gradient(155deg,#2F80ED,#1758B8);
+  box-shadow:0 18px 40px -18px rgba(18,63,140,.8);transform:translateY(140%);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,.7,.2,1) .1s,opacity .3s .1s}
+.rk3-wall.pv .rk3-wall-bar{transform:none;opacity:1;pointer-events:auto}
+.rk3-wall-bar>span{flex:1;min-width:0}.rk3-wall-bar b{display:block;font:800 15px/1.2 var(--sans)}.rk3-wall-bar small{display:block;font:500 12.5px/1.3 var(--sans);opacity:.8}
+.rk3-wall-bar em{flex:none;font:800 14px/1 var(--sans);font-style:normal;padding:12px 16px;border-radius:14px;background:#fff;color:#1758B8}
+.rk3-wall.pv{padding-bottom:84px}
+@media(min-width:900px){
+  .rk3-wall:not(.pv){height:calc(100svh - 150px)}
+  .rk3-wall-card{left:50%;right:auto;width:min(460px,calc(100% - 24px));transform:translateX(-50%);bottom:24px}
+  .rk3-wall.pv .rk3-wall-card{transform:translate(-50%,24px)}
+  .rk3-wall-bar{bottom:20px}
+}
+
+/* срок до РК3 — пилюля; «горит» (≤ 14 дней) — фирменный красный */
+.rk3-kick{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font:800 12.5px/1 var(--sans);letter-spacing:.01em;
+  background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.rk3-kick.hot{background:linear-gradient(180deg,#F0443A,#D9261F);box-shadow:0 6px 18px -6px var(--red-glow,rgba(229,49,43,.5))}
+.rk3-kick i{font-style:normal;font-size:13px;animation:rk3fl 1.6s ease-in-out infinite}
+@keyframes rk3fl{0%,100%{transform:scale(1) rotate(-4deg)}50%{transform:scale(1.18) rotate(4deg)}}
+
+/* главная кнопка: белая на синем (плашка) или синяя на странице; блик пробегает раз в 3,5 с */
+.rk3-cta{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 20px;border:0;border-radius:18px;cursor:pointer;
+  font:800 17px/1 var(--sans);letter-spacing:-.005em;text-decoration:none;color:#fff;background:linear-gradient(180deg,#2F80ED,#1758B8);
+  box-shadow:0 14px 30px -12px rgba(23,88,184,.75),inset 0 1px 0 rgba(255,255,255,.25);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.rk3-cta.light{color:#1758B8;background:#fff;box-shadow:0 10px 24px -12px rgba(6,20,60,.6)}
+.rk3-cta::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:rk3shine 3.5s ease-in-out infinite}
+.rk3-cta.light::after{background:linear-gradient(90deg,transparent,rgba(30,111,217,.18),transparent)}
+.rk3-cta:active{transform:scale(.98)}.rk3-cta:disabled{opacity:.7}
+.rk3-cta.pop{animation:rk3pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes rk3shine{0%,55%{left:-60%}85%,100%{left:130%}}
+@keyframes rk3pop{0%{transform:scale(.96)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.rk3-cta::after,.rk3-kick i,.rk3-wall-eye svg{animation:none}}
+
+/* ── 2. страница оплаты ── */
+.rk3-salep .rkp-page,.rk3-salep{max-width:560px;margin-inline:auto}
+.rk3-sale-back{position:relative;z-index:2;margin:0 0 -52px 10px;background:rgba(255,255,255,.16)!important;color:#fff!important;box-shadow:none!important}
+.rk3-sale{display:flex;flex-direction:column;gap:14px}
+.rk3-hero{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:62px 20px 20px;border-radius:28px;color:#fff;
+  background:radial-gradient(90% 60% at 100% 0%,rgba(127,176,255,.42),transparent 60%),radial-gradient(70% 50% at 0% 100%,rgba(59,79,214,.55),transparent 70%),linear-gradient(160deg,#1E6FD9 0%,#123F8C 55%,#081A40 100%);
+  box-shadow:0 30px 60px -30px rgba(8,26,64,.8)}
+.rk3-hero::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.12;
+  background-image:linear-gradient(rgba(255,255,255,.7) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.7) 1px,transparent 1px);background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(180deg,#000,transparent 70%);mask-image:linear-gradient(180deg,#000,transparent 70%)}
+.rk3-hero>*{position:relative}
+.rk3-hero h1{margin:4px 0 0!important;font:800 32px/1.02 'Geologica',var(--disp)!important;letter-spacing:-.03em;color:#fff!important}
+.rk3-hero>p{margin:0;font:500 15.5px/1.45 var(--sans);color:rgba(255,255,255,.85)}
+.rk3-inc{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rk3-inc li{display:flex;gap:12px;align-items:flex-start}
+.rk3-inc-i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.rk3-inc b{display:block;font:700 15.5px/1.25 var(--sans)}.rk3-inc small{display:block;margin-top:2px;font:500 13.5px/1.35 var(--sans);color:rgba(255,255,255,.72)}
+
+.rk3-tars{display:flex;flex-direction:column;gap:10px}
+.rk3-tar{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:16px;border:0;border-radius:22px;text-align:left;cursor:pointer;font:inherit;color:var(--ink);
+  background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,background .2s,transform .15s;-webkit-tap-highlight-color:transparent}
+.rk3-tar:active{transform:scale(.99)}
+.rk3-tar.on{background:var(--blue-s);box-shadow:inset 0 0 0 2px var(--acc),0 14px 30px -20px rgba(30,111,217,.6)}
+.rk3-tar-r{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line2);transition:box-shadow .2s}
+.rk3-tar.on .rk3-tar-r{box-shadow:inset 0 0 0 7px var(--acc)}
+.rk3-tar-t{flex:1;min-width:0}.rk3-tar-t b{display:block;font:800 16px/1.2 var(--sans)}.rk3-tar-t small{display:block;margin-top:3px;font:500 13px/1.3 var(--sans);color:var(--mut)}
+.rk3-tar-p{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.rk3-tar-p s{font:600 13px/1 var(--sans);color:var(--mut2);text-decoration-thickness:1.5px}
+.rk3-tar-p strong{font:800 24px/1.05 'Geologica',var(--disp);letter-spacing:-.02em}
+.rk3-tar-p em{font:700 12px/1.2 var(--sans);font-style:normal;color:var(--acc)}
+.rk3-tar-b{position:absolute;top:-10px;left:16px;padding:5px 10px;border-radius:999px;font:800 12px/1 var(--sans);color:#fff;background:linear-gradient(180deg,#F0443A,#D9261F);box-shadow:0 6px 14px -6px rgba(229,49,43,.6)}
+
+.rk3-trust{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font:600 12.5px/1.3 var(--sans);color:var(--mut)}
+.rk3-trust li{display:flex;align-items:center;gap:6px}.rk3-trust li::before{content:'✓';color:var(--acc);font-weight:800}
+.rk3-trust a{color:inherit}
+.rk3-promo{border-radius:18px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);padding:0 16px}
+.rk3-promo summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font:700 15px/1.2 var(--sans);color:var(--acc);list-style:none}
+.rk3-promo summary::-webkit-details-marker{display:none}
+.rk3-promo .rk3-code{margin:0 0 14px;padding:0;background:none;box-shadow:none}
+.rk3-sale .rk3-err:empty{display:none}
+.rk3-sale .rkp-fine,.rk3-sale .rk3-help{margin:0;text-align:center;font-size:12.5px;color:var(--mut)}
+
+/* после оплаты */
+.rk3-ok{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 18px;margin:0 0 12px;border-radius:26px;text-align:center;color:#fff;
+  background:radial-gradient(90% 70% at 50% 0%,rgba(127,176,255,.45),transparent 65%),linear-gradient(160deg,#1E6FD9,#123F8C)}
+.rk3-ok-i{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#fff;color:#1E6FD9;margin-bottom:6px;animation:rk3ok .6s cubic-bezier(.3,1.6,.5,1) both}
+.rk3-ok-i svg{width:34px;height:34px}
+.rk3-ok b{font:800 22px/1.15 'Geologica',var(--disp)}.rk3-ok small{font:500 14.5px/1.4 var(--sans);opacity:.85}
+@keyframes rk3ok{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.rk3-pay>.rk3-cta{margin:0 0 18px}
+
+/* ── 3. чертёж шага РК3 (03.12) ──
+   Подписи — одного размера на экране (--lf ставит new/index.html по размеру чертежа). Линии — по ГОСТ 2.303 основная толще тонкой,
+   но в 2 раза, а не в 2,7: условие (чёрное) больше не «перекрикивает» построения, тонкие линии не теряются. */
+.rk3-fig svg.dwg text.lbl,.rkp-fig svg.dwg text.lbl{font-size:var(--lf,13px)!important;stroke-width:calc(var(--lf,13px)*.24)!important}
+.rk3-fig svg.dwg text.lbl.pt,.rkp-fig svg.dwg text.lbl.pt{font-size:calc(var(--lf,13px)*1.06)!important}
+.rk3-fig svg.dwg text.lbl:is(.s,.note,.dim),.rkp-fig svg.dwg text.lbl:is(.s,.note,.dim){font-size:calc(var(--lf,13px)*.88)!important}
+.rk3-fig svg.dwg [stroke-width="2.3"],.rkp-fig svg.dwg [stroke-width="2.3"]{stroke-width:1.9}
+.rk3-fig svg.dwg :is([stroke-width="0.85"],[stroke-width=".85"]),.rkp-fig svg.dwg :is([stroke-width="0.85"],[stroke-width=".85"]){stroke-width:1}
+.rk3-fig svg.dwg [stroke-width="2.5"],.rkp-fig svg.dwg [stroke-width="2.5"]{stroke-width:2.2}
+/* пояснение с вопросом растёт вниз за счёт чертежа, а не наезжает на него */
+.rkp-one .rk3-sol .rkp-solt.q-grow{max-height:none!important;overflow:auto}

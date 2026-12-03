@@ -173,6 +173,11 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
      и пробный РК3 — замок «Открыть доступ» со ссылкой на страницу оплаты; задач и чертежей закрытых шагов на странице нет */
   await chk('#/ng/rk3',()=>{ const N=RK3P.MAIN.length, L=document.querySelectorAll('.rkq-steps li.lock').length, inl=document.querySelectorAll('.rkq-steps .rk3-li-in').length, so=document.querySelectorAll('.rkq-steps .rk3-li-soon').length;
     return document.querySelector('.rk3-veil')?'осталась завеса':L!==N+1?'замков '+L+' (нужно '+N+' шагов + пробный РК3)':inl!==1?'«со входом» '+inl+' (нужно 1 — шаг 1)':so?'«скоро» при включённой продаже: '+so:null; },'план РК3 гостю');
+  /* 03.12: без доступа план под блюром, синяя плашка со ссылкой на оплату, глаз «Коснитесь для предпросмотра»; касание — предпросмотр */
+  await chk('#/ng/rk3',()=>{ const w=document.querySelector('.rk3-wall'); if(!w) return 'нет стены без доступа'; if(w.classList.contains('pv')) return 'предпросмотр включён сам';
+    if(!w.querySelector('.rk3-wall-card a[href$="/ng/rk3/buy"]')) return 'нет ссылки на оплату'; if(!/Коснитесь для предпросмотра/.test(w.innerText)) return 'нет «Коснитесь для предпросмотра»';
+    if(document.documentElement.scrollHeight>innerHeight+2) return 'стена не влезает в экран: '+document.documentElement.scrollHeight+' > '+innerHeight;
+    w.querySelector('[data-rk3peek]').click(); return w.classList.contains('pv')?null:'касание не включило предпросмотр'; },'стена РК3 гостю');
   await chk('#/ng/rk3/p/perp',()=>document.querySelector('.rk3-join [data-rk3in="tg"]')&&!document.querySelector('.gp-bar')?null:'нет карточки «Войди» (или шаг 1 открылся гостю)','шаг 1 гостю');
   await chk('#/ng/rk3/p/apex',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.gp-bar,.rk3-fig')?null:'нет «Открыть доступ» (или шаг открылся)','шаг 3 гостю');
   await chk('#/ng/rk3/x',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.rkp-fw[data-go]')?null:'пробный РК3 без доступа: нет «Открыть доступ» или открылся','пробный РК3 гостю');
@@ -182,12 +187,14 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await chk('#/ng/rk3/p/fig',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.gp-bar')?null:'шаг 2 открылся без доступа (или нет «Открыть доступ»)','шаг 2 у вошедшего');
   /* вошёл без доступа → страница доступа: цены 1 / 5 / 10, неверный код — ошибка, верный — доступ открыт */
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);   /* как кабинет (lk/store.js): токен без кавычек */
-  await chk('#/ng/rk3/buy',()=>{ const p=[...document.querySelectorAll('.rk3-price')].map(x=>x.textContent.replace(/\D/g,'')).join(','); return p==='199,499,899'?null:'цены: '+p; },'страница доступа');
+  /* 03.12: тарифы — «только я» и группа из 5 (10 мест сняты), у группы честная скидка против 5 × «только я»; даты конца доступа нет */
+  await chk('#/ng/rk3/buy',()=>{ const p=[...document.querySelectorAll('[data-rk3plan]')].map(x=>x.dataset.rub).sort((a,b)=>a-b).join(','), t=document.querySelector('#view').innerText;
+    return p!=='199,499'?'цены: '+p:!/995/.test(t)?'нет зачёркнутой цены группы':/10 человек|до \d+ (февраля|июля)/.test(t)?'тариф на 10 или дата конца доступа':!document.querySelector('.rk3-tars~.rk3-cta[data-rk3buy="rk3_5"]')?'нет кнопки «Оплатить» с группой по умолчанию':null; },'страница доступа');
   const enter=k=>page.evaluate(k=>{ document.getElementById('rk3CodeIn').value=k; document.querySelector('[data-rk3code] button').click(); },k);
   await enter('RK3-2222-2222-2222'); await page.waitForTimeout(1500);
   if(!(await page.evaluate(()=>(document.querySelector('[data-rk3code] .rk3-err')||{}).textContent||''))) add('Экран доступ','код','неверный код — без ошибки');
   await enter(S.code.toLowerCase().replace(/-/g,' ')); await page.waitForTimeout(800);
-  if(!(await page.evaluate(()=>!!document.querySelector('.rk3-on')))) add('Экран доступ','код','верный код не открыл доступ: '+await page.evaluate(()=>(document.querySelector('[data-rk3code] .rk3-err')||{}).textContent));
+  if(!(await page.evaluate(()=>!!document.querySelector('.rk3-on,.rk3-ok')))) add('Экран доступ','код','верный код не открыл доступ: '+await page.evaluate(()=>(document.querySelector('[data-rk3code] .rk3-err')||{}).textContent));
   /* покупка без автора: «Оплатить 499 ₽» → ЮKassa (СБП) → оплачено → возврат → «Оплачено ✓», доступ и 4 одноразовых промокода */
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.buyer);
   await page.goto(URL+'new/#/ng/rk3/buy'); await page.reload(); await page.waitForTimeout(1500);   /* другой аккаунт — как после входа: страница заново */
@@ -197,7 +204,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       const x=S.Y.P[ids[0]]; if(x.amount.value!=='499.00'||x.body.payment_method_data.type!=='sbp') add('Покупка','платёж','сумма '+x.amount.value+', способ '+JSON.stringify(x.body.payment_method_data));
       x.status='succeeded'; x.paid=true; } }
   await page.goto(URL+'new/#/ng/rk3/paid'); await page.waitForTimeout(3500);
-  { const r=await page.evaluate(()=>({h:(document.querySelector('.rkq-th h1')||{}).textContent,n:document.querySelectorAll('.rk3-cd').length,on:!!document.querySelector('.rk3-on')}));
+  { const r=await page.evaluate(()=>({h:(document.querySelector('.rkq-th h1')||{}).textContent,n:document.querySelectorAll('.rk3-cd').length,on:!!document.querySelector('.rk3-ok')}));
     if(!/Оплачено/.test(r.h||'')||r.n!==4||!r.on) add('Покупка','возврат с оплаты','заголовок «'+r.h+'», промокодов '+r.n+', доступ '+r.on); }
   /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
   await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;

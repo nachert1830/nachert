@@ -84,6 +84,9 @@ jobs:
           RK3_ASK_DAY: ${{ vars.RK3_ASK_DAY }}
           RK3_ASK_GUEST: ${{ vars.RK3_ASK_GUEST }}
           RK3_ASK_RUB: ${{ vars.RK3_ASK_RUB }}
+          RK3_USER_RUB: ${{ vars.RK3_USER_RUB }}
+          RK3_HEAVY_RUB: ${{ vars.RK3_HEAVY_RUB }}
+          RK3_TUTOR_LIGHT: ${{ vars.RK3_TUTOR_LIGHT }}
           RK2_ASK_DAY: ${{ vars.RK2_ASK_DAY }}
           # адрес сайта для кнопок бота (docs/BOT.md); пусто — MAIN_URL + /new/
           SITE_URL: ${{ vars.SITE_URL }}

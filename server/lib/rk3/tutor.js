@@ -15,11 +15,14 @@
 'use strict';
 const crypto=require('crypto');
 const GEN=require('./gen'), KB=require('./kb'), LLM=require('../tutor/llm'), RK2=require('../rk2/pack.json');
-const DAY=864e5, SONNET='anthropic/claude-sonnet-5-5';
+const DAY=864e5, SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-haiku-5-5';
 const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 
 function fromEnv(env){ env=env||process.env;
   return {on:env.RK3_TUTOR!=='off'&&!!env.PROXYAPI_KEY,key:env.PROXYAPI_KEY||'',model:{model:LLM.pxModel(env.RK3_TUTOR_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL},
+    /* юнит-экономика (docs/RK3-TUTOR.md): на покупателя за весь доступ — не больше RK3_USER_RUB (50 ₽). Первые RK3_HEAVY_RUB (30 ₽) —
+       старшая модель (≈1,5–2 ₽ за ответ), дальше — лёгкая (≈0,1–0,2 ₽): так любой шаг можно спросить много раз и уложиться в бюджет */
+    light:{model:LLM.pxModel(env.RK3_TUTOR_LIGHT||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},userRub:+env.RK3_USER_RUB||50,heavyRub:+env.RK3_HEAVY_RUB||30,
     day:+env.RK3_ASK_DAY||150,guestDay:+env.RK3_ASK_GUEST||12,rk2Day:+env.RK2_ASK_DAY||40,dayRub:+env.RK3_ASK_RUB||500,rate:+env.TUTOR_RATE||110}; }
 
 /* ── числа ── */
@@ -222,13 +225,17 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
       who=paid||r2&&S?'u:'+S.user.id:'ip:'+(maskIp(req.ip)||'?');
     if(r2&&!S) fail(401,'Войди, чтобы спросить наставника: он помнит, что ты уже прошёл.',{login:true});
     await limit('rk3askm',who,paid?40:10,600);
-    if(!c.on) fail(503,'Наставник сейчас недоступен — ниже ответы из разбора. Попробуй позже.',{off:true});
+    if(!c.on) fail(503,'',{off:true,quiet:true});   /* браузер молча отвечает из разбора */
     { const cap=paid?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
       if(used>=cap&&r2&&!paid) fail(429,'На сегодня вопросов наставнику по РК2 достаточно ('+cap+') — продолжим завтра. Разбор работает и без него.',{limit:cap});
       if(used>=cap) fail(429,paid?'На сегодня вопросов наставнику достаточно ('+cap+') — продолжим завтра. Разбор и вопросы шага работают.':'Бесплатные вопросы наставнику на сегодня закончились. В полной подготовке к РК3 — '+c.day+' в день.',{limit:cap,pay:!paid});
       await store.incr('ratelimit',dk,'n',1,{exp:t+2*DAY}); }
     const bk='rk3kop:'+mskDay(t), spent=(await store.get('ratelimit',bk)||{}).n||0;
-    if(spent>=c.dayRub*100) fail(503,'Наставник отдыхает до завтра — сегодня было очень много вопросов.',{budget:true});
+    if(spent>=c.dayRub*100) fail(503,'',{budget:true,quiet:true});
+    /* бюджет покупателя за весь доступ: до heavyRub — старшая модель, до userRub — лёгкая, дальше — ответы из разбора */
+    const uk=paid?'rk3usr:'+S.user.id:null, uSpent=uk?((await store.get('ratelimit',uk)||{}).n||0):0;
+    if(uk&&uSpent>=c.userRub*100) fail(429,'',{cap:true,quiet:true});
+    const M0=uk&&uSpent>=c.heavyRub*100&&c.light?c.light:c.model;
     const st={k:Math.max(-1,Math.min(C.q.steps.length-(r2?0:1),parseInt(b.k,10)>=-1?parseInt(b.k,10):-1)),mode:b.mode==='try'?'try':'watch',rev:b.rev===true};
     /* память репетитора: только у вошедших с доступом — в ratelimit (без новой таблицы), 60 дней */
     const mk=paid||r2&&S?'rk3mem:'+S.user.id:null, memo=mk?await Promise.resolve(store.get('ratelimit',mk)).catch(()=>null):null;
@@ -242,11 +249,16 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     let used=0, said='', cut=0;
     const take=(raw,final)=>{ const rest=raw.slice(used), sg=segments(rest,final);
       sg.done.forEach(s=>{ const v=vetSeg(s,set); if(v.cut) cut++; if(v.t){ said+=v.t; if(wantStream) ev('delta',{t:v.t}); } }); used+=sg.rest; };
-    let r; try{ r=wantStream&&LLM.chatStream?await LLM.chatStream({http,key:c.key},c.model,{messages:msgs,max:1400,temperature:0.3,timeout:55000,cache:true,cacheSplit:msgs[0].content.length},raw=>take(raw,false))
-        :await LLM.chat({http,key:c.key},c.model,{messages:msgs,max:1400,temperature:0.3,timeout:55000,cache:true,cacheSplit:msgs[0].content.length}); }
-    catch(e){ await log({q,tid:cidOf(C),error:String(e.message).slice(0,160)}); fail(e&&e.status===504?504:502,e&&e.status===504?'Наставник не успел ответить. Спроси ещё раз — можно короче.':'Репетитор сейчас не отвечает. Попробуй через минуту.'); }
+    const call=M=>{ const o={messages:msgs,max:1400,temperature:0.3,timeout:55000,cache:true,cacheSplit:msgs[0].content.length};
+      return wantStream&&LLM.chatStream?LLM.chatStream({http,key:c.key},M,o,raw=>take(raw,false)):LLM.chat({http,key:c.key},M,o); };
+    let r, M=M0; try{ r=await call(M); }
+    catch(e){ await log({q,tid:cidOf(C),model:M.model,error:String(e.message).slice(0,160)});
+      /* старшая модель не ответила, а студент ещё ничего не увидел — тот же вопрос лёгкой модели */
+      if(!(c.light&&M!==c.light&&!used)) fail(502,'',{quiet:true});
+      M=c.light; try{ r=await call(M); }catch(e2){ await log({q,tid:cidOf(C),model:M.model,error:String(e2.message).slice(0,160)}); fail(502,'',{quiet:true}); } }
     const raw=String(r.message.content||''); take(raw,true);
-    const kop=LLM.kopecks(c.model.model,r.usage,c.rate); await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY});
+    const kop=LLM.kopecks(M.model,r.usage,c.rate); await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY});
+    if(uk) await store.incr('ratelimit',uk,'n',kop,{exp:t+200*DAY});
     const actions=cmdsOf(raw,C,st), answer=said.replace(/\n{3,}/g,'\n\n').trim();
     /* просили показать в пространстве, а команды нет — 3D всё равно откроется на текущем шаге */
     if(!r2&&ASK3D.test(q)&&!actions.some(a=>a.do==='3d')){ const a=d3Of('',C,new Set(),st); actions.push(a); }

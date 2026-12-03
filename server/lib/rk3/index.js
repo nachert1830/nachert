@@ -12,7 +12,7 @@
      либо он появляется сам после оплаты группового тарифа в ЮKassa (lib/pay.js → grant). Один аккаунт — одно место;
      мест не больше N (атомарно, ifEq); код ищется по SHA-256, 55 случайных бит + контрольный знак, попыток — 8 в час на аккаунт
      и 30 в час на сеть: подобрать нельзя;
-   • оплата тарифа rk3_1 / rk3_5 / rk3_10 (lib/pay.js).
+   • оплата тарифа rk3_1 / rk3_5 (lib/pay.js; rk3_10 — только старые платежи).
 
    Против «один аккаунт на всю группу»: у аккаунта с доступом — один телефон и один компьютер (класс устройства — по User-Agent при
    входе, devClass): вход со второго телефона закрывает первый телефон, компьютер при этом остаётся; сети, с которых берут задачи, считаются по дням (rk3seen) — владелец видит аккаунты с 4+ сетями за день.
@@ -41,7 +41,7 @@ function memberList(x){ if(x==null) return null; const s=String(x).trim(); if(!s
 const devClass=ua=>/Android|iPhone|iPad|iPod|Mobile|Mobi|Windows Phone|IEMobile|Opera Mini|webOS|BlackBerry/i.test(String(ua||''))?'m':'d';
 const DEVNAME={m:'телефоне',d:'компьютере'};
 const ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   /* без 0/O и 1/I — не перепутать при наборе */
-const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499,10:+env.RK3_RUB_10||899});
+const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499});   /* 10 мест сняты с продажи 03.12 */
 function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');
   return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'@andrew18m').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300),member:memberList(env.RK3_MEMBER),soon:env.RK3_SOON==='on'}; }
 /* конец семестра (по Москве): осенний — 10 февраля, весенний — 10 июля; доступ до него, если не задан RK3_UNTIL */
