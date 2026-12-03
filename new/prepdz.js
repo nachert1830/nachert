@@ -87,15 +87,40 @@ function stepView(v,k,id){ const G=P(), p=G.PLANS[k], j=p.skills.findIndex(s=>s.
     segs.forEach((x,q)=>{ x.className=q<i?'d':q===i?'c':''; });
     solt.innerHTML=`<p class="pdz-st">Шаг ${i+1} из ${N}</p><p>${esc(s0.cap)}</p>${last&&info&&info.new?`<p class="rk3-ans"><b>Главное.</b> ${esc(info.new)}</p>`:''}`;
     sb.innerHTML=`<button type="button" class="btn ghost" data-sstep="-1"${i?'':' disabled'}>← Назад</button>`+
-      (last?`<a class="btn pri pdz-done" href="${nextH}" data-sfin${nxt?'':` data-pdzfin="${k}"`}>✓ Блок пройден · ${nxt?'дальше':'к заданию'} →</a>`:`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`);
+      (last?`<button type="button" class="btn pri pdz-done" data-sdone>Готово ✓</button>`:`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`);
     sb.classList.toggle('fin',last);
     if(last&&!done(k,j)){ try{ G.K.setDone(k,j,{t:Date.now(),ok:1,stars:1,how:'steps'}); }catch(e){} try{ buzz('success'); }catch(e){} }
-    const sf=sb.querySelector('[data-sfin]'); if(sf) sf.addEventListener('click',()=>{ if(window.GEM&&GEM.unpin) GEM.unpin(); CUR=null; }); };
+    /* 03.12: конец блока — окно «Пройден N-й шаг» снизу, как после задачи в тетради */
+    const sd=sb.querySelector('[data-sdone]'); if(sd) sd.addEventListener('click',fin); };
+  const leave=()=>{ if(window.GEM&&GEM.unpin) GEM.unpin(); CUR=null; };
+  const fin=()=>sdOpen({n:j+1,title:sk.t,next:{href:nextH,label:nxt?'Следующий шаг':(TK.v?'К заданию':'К заданию'),sub:nxt?nxt.t:(TK.v?'вариант '+TK.v:''),attrs:nxt?'':` data-pdzfin="${k}"`},
+    onLeave:leave,onRedo:()=>{ CUR.i=0; paint(); },back:{href:'#/prep/'+k,label:'К подготовке'}});
   const go=d=>{ const n=Math.max(0,Math.min(N-1,CUR.i+d)); if(n===CUR.i) return; CUR.i=n; buzz('tick'); paint(); };
   sb.addEventListener('click',e=>{ const b=e.target.closest('[data-sstep]'); if(b) go(+b.dataset.sstep); });
   v.querySelector('.pdz-fig').addEventListener('click',e=>{ if(e.target.closest('button,a')) return; go(1); });
   try{ G.K.lastKey&&G.K.lastKey(k); }catch(e){}
   paint(); return sk.t+' · Подготовка к '+p.label; }
+
+/* ═══ «Шаг пройден» — окно снизу, как «Задача решена» в тетради (стили .pl-sv в blue.css). Общее: подготовка к ДЗ и к РК.
+   STEPDONE.open({n, title, next:{href, label, sub, attrs, go}, onRedo, back:{href, label}}) ═══ */
+function sdClose(){ document.querySelectorAll('body>.pl-svw.sdw').forEach(x=>x.remove()); }
+function sdOpen(o){ sdClose(); const w=document.createElement('div'); w.className='pl-svw sdw';
+  const nx=o.next||null;
+  w.innerHTML=`<div class="pl-fscrim" aria-hidden="true"></div><div class="pl-sv" role="dialog" aria-modal="true" aria-labelledby="sdH">
+    <div class="pl-sv-hd"><span class="pl-sv-ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+      <div><h2 id="sdH">${o.n?'Пройден '+o.n+'-й шаг':'Шаг пройден'}</h2>${o.title?`<p>${esc(o.title)}</p>`:''}</div></div>
+    ${nx?`<a class="btn pri pl-nextt" href="${nx.href||'#'}"${nx.attrs||''}><span>${esc(nx.label)}</span>${nx.sub?`<small>${esc(nx.sub)}</small>`:''}<b aria-hidden="true">→</b></a>`:''}
+    <div class="pl-sv-row"><button type="button" class="pl-svback">← Назад</button><button type="button" class="pl-redo">↺ Сначала</button><a href="${o.back&&o.back.href||'#/'}">${esc(o.back&&o.back.label||'К шагам')}</a></div>
+  </div>`;
+  document.body.appendChild(w); try{ buzz('success'); }catch(e){}
+  const q=x=>w.querySelector(x);
+  q('.pl-fscrim').addEventListener('click',sdClose); q('.pl-svback').addEventListener('click',sdClose);
+  q('.pl-redo').addEventListener('click',()=>{ sdClose(); if(o.onRedo) o.onRedo(); });
+  q('.pl-sv-row a').addEventListener('click',()=>{ sdClose(); if(o.onLeave) o.onLeave(); });
+  const a=q('.pl-nextt'); if(a){ a.addEventListener('click',e=>{ if(o.onLeave) o.onLeave(); if(nx.go){ e.preventDefault(); sdClose(); nx.go(); } else setTimeout(sdClose,0); }); setTimeout(()=>{ try{ a.focus({preventScroll:true}); }catch(_){} },500); }
+  const esc_=e=>{ if(e.key==='Escape'){ sdClose(); removeEventListener('keydown',esc_); } }; addEventListener('keydown',esc_); }
+window.addEventListener('hashchange',sdClose);
+window.STEPDONE={open:sdOpen,close:sdClose};
 
 /* роутер: r = {tab, item} из #/prep/<tab>/<item>; null — экран не наш, рисует prep/engine.js */
 function view(v,r){ if(!P()||!P().PLANS||typeof pageHTML!=='function') return null;

@@ -29008,10 +29008,15 @@ function topicView(v,id,ex){ const T=TOP(id); if(!T){ redir(HR('ng','rk2')); ret
     CUR.stg=j; draw(); const n=$('rkpStp'); if(n&&n.getBoundingClientRect().top<0) n.scrollIntoView({block:'start'}); };
   const bind=()=>{
     v.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.go)));
-    const fin=v.querySelector('[data-fin]'); if(fin) fin.addEventListener('click',()=>{ mark('d'); location.hash=nxt?HR('ng','rk2','p',nxt.id):HR('ng','rk2','x'); });
+    /* 03.12: конец шага — окно «Пройден N-й шаг» снизу, как после задачи в тетради (STEPDONE — new/prepdz.js) */
+    const stepDone=()=>{ const nh=nxt?HR('ng','rk2','p',nxt.id):HR('ng','rk2','x');
+      if(!window.STEPDONE){ location.hash=nh; return; }
+      STEPDONE.open({n:idx+1,title:T.t,next:{href:nh,label:nxt?'Следующий шаг':'Пробный РК2',sub:nxt?nxt.t:''},back:{href:HR('ng','rk2'),label:'К шагам'},
+        onRedo:()=>{ CUR=null; topicView(v,id,ex); }}); };
+    const fin=v.querySelector('[data-fin]'); if(fin) fin.addEventListener('click',e=>{ e.preventDefault(); mark('d'); stepDone(); });
     v.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{ CUR.tab=b.dataset.tab; draw(); }));
     if(STG[CUR.stg][0]==='sol'){ const el=v.querySelector('#rkpEpx'); if(el&&typeof RK9!=='undefined'&&RK9.byId(id)){ CUR.epk=CUR.epk||0; const L_=RK9.all(id), want=ex==='pi2'&&L_.length>1?1:null; if(want!=null&&CUR.ept==null){ CUR.ept=want; CUR.epk=0; }
-      const fin=()=>{ mark('sol'); mark('d'); location.hash=nxt?HR('ng','rk2','p',nxt.id):HR('ng','rk2','x'); };
+      const fin=()=>{ mark('sol'); mark('d'); stepDone(); };
       const pl=EPX.player(el,L_,{lite:true,k0:CUR.epk,done:{t:nxt?'Следующая тема →':'Пробный РК2 →',go:fin},onStep:k=>{ CUR.epk=k; if(k>L_[0].steps.length) mark('sol'); },onTab:j=>{ CUR.ept=j; CUR.epk=0; },
         pre:()=>preHTML(T),fin:()=>`<div class="lx-fin"><p class="rk3-ans"><b>Главное.</b> ${T.idea.replace(/<[^>]+>/g,'')}</p></div>`,
         click:e=>{ const b=e.target.closest('[data-qkey="pre"] [data-qa]'); if(!b) return false; if(CUR.qa==null){ CUR.qa=+b.dataset.qa; try{ FX.buzz(8); TRACK('rk2q',{id,q:'pre',ok:CUR.qa===0?1:0}); }catch(_){} } return true; }});
@@ -30242,7 +30247,7 @@ return {open,corner};
 </script>
 
 <script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=6"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=14"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=4"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=10"></script><script src="ring.js?v=3"></script>
-<script src="method.js?v=10"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=4"></script>
+<script src="method.js?v=10"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=5"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
