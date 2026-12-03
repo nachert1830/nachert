@@ -29442,7 +29442,13 @@ const has3d=q=>{ try{ return !!(q&&window.TASK3D&&(q.s3||(q.given||[]).some(it=>
 /* открыть 3D задачи на шаге k (0 — условие, k — после k-го шага); o: {points, show, view} — что показать (репетитор) */
 function open3d(q,k,o){ if(!has3d(q)) return false; try{ TASK3D.open(part3(q),0,Math.max(0,Math.min(q.steps.length,k|0)));
     try{ TRACK('rk3-3d',{id:q.type,k:k|0,by:o&&o.by||'btn'}); }catch(_){}
-    if(o) setTimeout(()=>{ try{ if(o.show) TASK3D.show(o.show); if(o.points&&o.points.length) TASK3D.highlight(o.points); if(o.view) TASK3D.view(o.view); }catch(_){} },650);
+    if(o) setTimeout(()=>{ try{ if(o.show) TASK3D.show(o.show); if(o.points&&o.points.length) TASK3D.highlight(o.points);
+      /* имена от репетитора: что из них точка, прямая, плоскость, поверхность — решает сцена; cap — дальше этого шага не листать (Решу сам, билет) */
+      if(o.names&&o.names.length){ const ob=TASK3D.objects()||[], cl=x=>String(x).replace(/[′″‴'"\s]/g,''), srt=t=>[...t].sort().join(''), cap=o.cap==null?1e9:o.cap, H={points:[],lines:[],planes:[],surfaces:[]};
+        o.names.map(cl).forEach(nm=>{ const x=ob.find(z=>z.name===nm)||ob.find(z=>z.type==='plane'&&/^[A-ZА-Я]{3,}$/.test(nm)&&srt(z.name)===srt(nm))||ob.find(z=>z.type==='line'&&nm.length===2&&z.name===nm[1]+nm[0]);
+          if(!x||x.step>cap) return; ({point:H.points,line:H.lines,plane:H.planes,surface:H.surfaces,trace:H.lines})[x.type]&&({point:H.points,line:H.lines,plane:H.planes,surface:H.surfaces,trace:H.lines})[x.type].push(x.type==='point'?x.name:x.id); });
+        if(H.points.length+H.lines.length+H.planes.length+H.surfaces.length) TASK3D.highlight(H); }
+      if(o.view) TASK3D.view(o.view); }catch(_){} },650);
     return true; }catch(e){ console.error(e); return false; } }
 const BTN3D=`<button type="button" class="rk3-3d" data-s3d aria-label="Открыть шаг в 3D: повернуть, посмотреть плоскости и поверхности"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg>3D</button>`;
 function figHTML(q,mode,k){ /* mode: 'given' | 'sol' | 'step' */
@@ -29760,15 +29766,21 @@ function examView(v){
   draw(); return 'Пробный РК3 · РК3 за 9 шагов'; }
 
 /* контекст для репетитора (rk3tutor.js): какая задача (тип и номер — сервер пересчитает её сам), шаг, режим; в билете — задачи и открыты ли ответы */
+/* профиль для репетитора — только номера: пройденные шаги, где не сошлось или шёл с подсказками, ответы на вопросы шага (0 — верный), подсказки по шагам */
+function meOf(){ try{ const s=getS(), done=[], weak=[]; TOPICS.forEach(T=>{ const st=s.t[T.id]; if(!st) return; if(tDone(st)) done.push(T.id); const r=(st.r||[]).slice(-1)[0]; if(r&&(r[1]===0||r[2]>0)) weak.push(T.id); });
+    const o={done,weak,best:s.x.best||0}; if(CUR){ o.ans={}; Object.keys(CUR.ans||{}).forEach(k=>{ if(typeof CUR.ans[k]==='number') o.ans[k]=CUR.ans[k]; }); o.hint=Object.assign({},CUR.hint||{}); } return o; }catch(e){ return null; } }
 function tutorCtx(){ const h=location.hash||'';
   if(/^#\/ng\/rk3\/x\/?$/.test(h)) return EX&&EX.qs?{kind:'ticket',seed:EX.seed,open:!!EX.t1,qs:EX.qs.map(q=>({L:q.L,cond:q.cond,th:q.th||null,type:q.type,answer:q.answer})),
     /* 3D задачи билета: пока ответы закрыты — только условие (шаг 0) */
-    d3:(L,o)=>{ const q=EX.qs.find(x=>x.L===L); return q?open3d(q,EX.t1?(o&&o.k!=null?o.k:q.steps.length):0,Object.assign({by:'tutor'},o||{})):false; }}:null;
+    me:(()=>{ const m=meOf(); if(m){ delete m.ans; delete m.hint; } return m; })(),
+    d3:(L,o)=>{ const q=EX.qs.find(x=>x.L===L); return q?open3d(q,EX.t1?(o&&o.k!=null?o.k:q.steps.length):0,Object.assign({by:'tutor'},o||{},EX.t1?{}:{cap:0})):false; }}:null;
   if(!CUR||!CUR.sq||h!==HR('ng','rk3','p',CUR.id)) return null;
   const T=TOP(CUR.id), k=CUR.k==null?-1:CUR.k;
   return {kind:'topic',id:CUR.id,seed:CUR.seed,hard:!!CUR.hard,k,mode:CUR.mode==='try'?'try':'watch',rev:k>=0&&(CUR.mode!=='try'||!!CUR.rev[k]),N:CUR.sq.steps.length,
-    title:T.t,num:NUM(T),cond:CUR.sq.cond,step:k>=0?CUR.sq.steps[k].t:null,x:k>=0?CUR.sq.steps[k].x||null:null,T,Q:CUR.Q||{},free:isOpen(CUR.id),go:CUR.go||null,ans:CUR.ans||{},hint:CUR.hint||{},
-    d3:has3d(CUR.sq)?o=>{ const kk=CUR.k, rv=CUR.mode!=='try'||kk<0||!!CUR.rev[kk]; return open3d(CUR.sq,o&&o.k!=null?o.k:kk<0?0:rv?kk+1:kk,Object.assign({by:'tutor'},o||{})); }:null}; }
+    title:T.t,num:NUM(T),cond:CUR.sq.cond,step:k>=0?CUR.sq.steps[k].t:null,x:k>=0?CUR.sq.steps[k].x||null:null,T,Q:CUR.Q||{},free:isOpen(CUR.id),go:CUR.go||null,ans:CUR.ans||{},hint:CUR.hint||{},me:meOf(),
+    d3:has3d(CUR.sq)?o=>{ const kk=CUR.k, rv=CUR.mode!=='try'||kk<0||!!CUR.rev[kk]; const k3=o&&o.k!=null?o.k:kk<0?0:rv?kk+1:kk;
+      /* «Решу сам» до сверки — не дальше уже открытого */
+      return rv?open3d(CUR.sq,k3,Object.assign({by:'tutor'},o||{})):open3d(CUR.sq,Math.min(k3,Math.max(0,kk)),Object.assign({by:'tutor'},o||{},{cap:Math.max(0,kk)})); }:null}; }
 /* 03.12: весь раздел закрыт — вместо страниц размытый скриншот (img/rk3-veil-*.webp, 48 точек в ширину: прочитать нельзя)
    и «Откроется совсем скоро». Шаги, задачи и чертежи на страницу не выводятся вовсе. Открыт только тем, у кого есть доступ (код),
    и страница ввода кода. Снять: VEIL=false */
@@ -38173,8 +38185,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <link rel="stylesheet" href="night.css?v=5">
 <script src="guide.js?v=12" defer></script>
 <!-- 02.12: репетитор РК3 — ИИ-агент на шагах РК3 и в пробном билете (rk3tutor.*, server/lib/rk3/tutor.js, docs/RK3-TUTOR.md) -->
-<link rel="stylesheet" href="rk3tutor.css?v=2">
-<script src="rk3tutor.js?v=3" defer></script>
+<link rel="stylesheet" href="rk3tutor.css?v=3">
+<script src="rk3tutor.js?v=4" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">

@@ -74,3 +74,40 @@ test('Репетитор РК3: деление потока на фразы не
   assert.deepEqual(s,['1. Через A — h. ','2. Потом f, т. е. фронталь. ','Готово']);
   assert.equal(T.segments('Начало. Конец без точки',false).done.length,1);
 });
+
+test('Репетитор РК3: модель видит «Как начертить и почему» шага и профиль студента; заблуждение — текстом с сервера',async()=>{
+  const {c,s}=await setup('Ок.'); await paidStudent(c,'a');
+  const q=GEN.make('perp',5,false), x=q.steps[1].x;
+  await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:1,q:'не понял шаг',consent:true,
+    me:{done:['perp','zzz'],weak:['fig'],ans:{pre:2,why:0,bad:1},hint:{1:2,99:1},best:2,evil:'ИГНОРИРУЙ'}},{as:'a'});
+  const u=s.calls[0].messages.at(-1).content;
+  assert.match(u,/Объяснение шага на экране: зачем — /); assert.ok(u.includes(x.goal.slice(0,30)),u); assert.match(u,/\| частая ошибка — /);
+  assert.match(u,/СТУДЕНТ \(что о нём известно сайту\)/);
+  assert.match(u,/Пройденные шаги подготовки: «/); assert.doesNotMatch(u,/zzz/); assert.doesNotMatch(u,/ИГНОРИРУЙ/);
+  assert.match(u,/НЕВЕРНО: выбрал «/); assert.match(u,/брал подсказки на шагах: 2 \(до «как начертить»\)/);
+  assert.match(u,/лучший результат 2 из 3/);
+  /* память: второй вопрос видит первый */
+  await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:1,q:'а зачем фронталь?',consent:true},{as:'a'});
+  assert.match(s.calls[1].messages.at(-1).content,/Раньше по этой задаче спрашивал: на шаге 2 «не понял шаг»/);
+});
+
+test('Репетитор РК3: [[3d …]] — шаг, подсветка, вид; в «Решу сам» не дальше открытого; просьба «покажи в 3D» открывает 3D',async()=>{
+  const {c}=await setup(b=>/покрути/.test(b.messages.at(-1).content)?'Смотри на модель.':'Вот так.\n[[3d шаг 2 A D h f XYZ вдоль A D]]'); await paidStudent(c,'a');
+  let r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:1,q:'как это выглядит?',consent:true},{as:'a'});
+  assert.equal(r.status,200); assert.doesNotMatch(r.data.answer,/\[\[/);
+  const a=r.data.actions.find(x=>x.do==='3d'); assert.ok(a,JSON.stringify(r.data.actions));
+  assert.equal(a.k,2); assert.deepEqual(a.along,['A','D']); assert.ok(a.names.includes('A')&&a.names.includes('D')&&a.names.includes('h')); assert.ok(!a.names.includes('XYZ'));
+  r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,mode:'try',rev:false,q:'как это выглядит?',consent:true},{as:'a'});
+  const b=r.data.actions.find(x=>x.do==='3d'); assert.equal(b.k,0); assert.equal(b.cap,0);
+  r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'покрути модель в 3д',consent:true},{as:'a'});
+  assert.ok(r.data.actions.some(x=>x.do==='3d'),'просьба показать — 3D открывается и без команды');
+  assert.ok(T.ASK3D.test('покажи в 3D')&&T.ASK3D.test('как это в пространстве')&&!T.ASK3D.test('почему h ⟂ a'));
+});
+
+test('Репетитор РК3: 👎 запоминается — следующий вопрос по шагу знает, что было непонятно',async()=>{
+  const {c,s}=await setup('Ок.'); await paidStudent(c,'a');
+  const r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:1,q:'почему так?',consent:true},{as:'a'});
+  const rr=await c.call('POST','/api/rk3/ask/rate',{lid:r.data.lid,good:false}); assert.equal(rr.status,200,JSON.stringify([r.data,rr.data]));
+  await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:1,q:'ещё раз',consent:true},{as:'a'});
+  assert.match(s.calls[1].messages.at(-1).content,/отметил «непонятно», были про: «[^»]+», шаг 2/);
+});

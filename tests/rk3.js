@@ -237,6 +237,12 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       if(w.querySelectorAll('.rk3t-ch').length<4) return res('мало подсказок-кнопок');
       if(document.querySelector('.mmg-b:not([hidden])')&&getComputedStyle(document.querySelector('.mmg-b')).display!=='none') return res('рядом второй помощник');
       RK3T.close(); res(null); },1500); }),'репетитор на шаге');
+  /* «Покажи в 3D» без модели: открывается 3D задачи на этом шаге, окно репетитора уходит в сторону и возвращается после закрытия 3D */
+  await chk('#/ng/rk3/p/perp',()=>new Promise(res=>{ const C=RK3P.tutorCtx(); if(!C||!C.d3) return res('у задачи нет 3D для репетитора'); if(C.go) C.go(1);
+    setTimeout(()=>{ RK3T.ask('Покажи это в 3D'); setTimeout(()=>{ const t=document.querySelector('.t3d'), w=document.querySelector('.rk3t');
+      if(!t) return res('3D не открылось по просьбе'); if(!w.classList.contains('park')) return res('окно репетитора закрывает 3D');
+      if(!document.querySelector('.rk3t-a.d3')) return res('нет кнопки «Показать в 3D» под ответом');
+      t.querySelector('.t3d-x').click(); setTimeout(()=>{ res(w.classList.contains('park')||!w.classList.contains('on')?'репетитор не вернулся после 3D':null); RK3T.close(); },1200); },1500); },500); }),'репетитор: покажи в 3D');
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ const g=document.querySelector('.rkp-fw[data-go]'); if(g) g.click(); setTimeout(()=>{ const n=document.querySelectorAll('[data-rk3t="L"]').length;
       if(n!==3) return res('кнопок «Спросить репетитора» у задач билета: '+n); document.querySelector('[data-rk3t="L"][data-l="В"]').click();
       const w=document.querySelector('.rk3t.on'); res(w&&/задача В/.test(w.querySelector('[data-where]').textContent)&&w.querySelectorAll('.rk3t-tabs button').length===3?null:'окно билета: '+(w?w.querySelector('[data-where]').textContent:'не открылось')); RK3T.close(); },900); }),'репетитор в билете');

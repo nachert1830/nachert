@@ -90,3 +90,6 @@ svg text.rk3t-hl{fill:#E5312B!important;font-weight:700;paint-order:stroke;strok
 
 /* пробный билет: кнопка у задачи */
 .rk3t-ask{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid transparent;background:var(--blue-s,#e6efff);color:var(--acc,#1e6fd9);font:600 13.5px var(--sans,system-ui);cursor:pointer}
+.rk3t-a.d3{gap:6px;text-align:left;line-height:1.25;padding:6px 12px;max-width:100%}
+.rk3t-a.d3 svg{flex:none}
+.rk3t.park{display:none!important}
