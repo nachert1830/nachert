@@ -202,3 +202,19 @@ test('РК3: возврат денег забирает купленное — �
   await stud(c,93,'Оля','i'); assert.notEqual((await c.call('POST','/api/rk3/redeem',{code:st.codes[1].code},{as:'i'})).status,200,'отозванный код');
   assert.equal((await c.call('GET','/api/admin/pay',undefined,{as:'owner'})).data.refunded,1);
 });
+
+test('РК3: удаление аккаунта — нет памяти Наставника и журнала вопросов, имя в кодах заменено, оплата осталась для учёта без почты',async()=>{
+  const {c,Y}=await setup(); await stud(c,95,'Света','g'); await stud(c,96,'Рома','h');
+  let r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'sveta@example.ru'},{as:'g'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  await c.call('GET','/api/pay/one?id='+id,undefined,{as:'g'});
+  const code=(await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.codes[0].code; await c.call('POST','/api/rk3/redeem',{code},{as:'h'});
+  const uid=(await c.store.scan('payments'))[0].userId, hid=(await c.store.scan('users',u=>u.name==='Рома'))[0].id;
+  await c.store.put('ratelimit',{id:'rk3mem:'+uid,ls:[['perp','почему h?',1]],exp:c.clock.t+864e5});
+  await c.store.put('mmlog',{id:'log-1',ts:c.clock.t,src:'rk3',q:'почему h?',mk:'rk3mem:'+uid});
+  await c.call('POST','/api/me/delete',{confirm:'УДАЛИТЬ'},{as:'h'});
+  assert.deepEqual((await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.codes[0].names,['удалён']);
+  assert.equal(JSON.stringify(await c.store.scan('rk3codes')).includes(hid),false);
+  assert.equal((await c.call('POST','/api/me/delete',{confirm:'УДАЛИТЬ'},{as:'g'})).status,200);
+  assert.equal(await c.store.get('ratelimit','rk3mem:'+uid),null); assert.equal((await c.store.scan('mmlog')).length,0);
+  const p=(await c.store.scan('payments'))[0]; assert.equal(p.userId,'удалён'); assert.equal(p.email,''); assert.equal(p.rub,499);
+});

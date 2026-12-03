@@ -1,6 +1,8 @@
 name: Сайт — публикация на GitHub Pages
 # Сайт публикуется из этого процесса, а не «из ветки»: в Pages попадает всё, КРОМЕ server/ (код кабинета и платный генератор
-# задач РК3 — server/lib/rk3/gen.js, docs/RK3-PAID.md), .github/ и node_modules/.
+# задач РК3 — server/lib/rk3/gen.js, docs/RK3-PAID.md), внутренних папок (docs/, tests/, tools/, lk/tests, lk/tools — документы,
+# проверки и инструменты; после закрытия репозитория их не должно быть видно и на сайте), .github/ и node_modules/.
+# Описание проверки (tests/README.md) публикуется страницей /check/ — на неё ссылается «Правовая информация».
 # Включить один раз: GitHub → Settings → Pages → Build and deployment → Source: «GitHub Actions».
 # Пока там стоит «Deploy from a branch», Pages раздаёт весь репозиторий вместе с server/.
 on:
@@ -26,11 +28,14 @@ jobs:
       - name: Собрать сайт без серверного кода
         run: |
           mkdir -p _site
-          tar --exclude=./server --exclude=./.github --exclude=./node_modules --exclude=./.git --exclude=./_site -cf - . | tar -xf - -C _site
-          test -f _site/CNAME && test -f _site/.nojekyll && test -f _site/new/index.html
+          tar --exclude=./server --exclude=./.github --exclude=./node_modules --exclude=./.git --exclude=./_site \
+              --exclude=./docs --exclude=./tests --exclude=./tools --exclude=./lk/tests --exclude=./lk/tools \
+              --exclude=./README.md --exclude=./eyes-eval.json --exclude=./ceo-deploy.yml -cf - . | tar -xf - -C _site
+          node tools/md-page.js tests/README.md _site/check/index.html "Как проверяется сайт"
+          test -f _site/CNAME && test -f _site/.nojekyll && test -f _site/new/index.html && test -f _site/check/index.html
       - name: Платного генератора РК3 в сайте нет
         run: |
-          if [ -e _site/server ]; then echo "::error::server/ попал в сайт"; exit 1; fi
+          for d in server docs tests tools; do if [ -e "_site/$d" ]; then echo "::error::$d/ попал в сайт"; exit 1; fi; done
           if grep -rlE "function tanSolve\(|function figPar\(|const POOL2=|function sheet2\(" _site --include=*.js --include=*.html; then
             echo "::error::Генератор задач РК3 попал в файлы сайта — он должен жить только в server/lib/rk3/gen.js"; exit 1; fi
       - uses: actions/configure-pages@v5

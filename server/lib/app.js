@@ -25,7 +25,7 @@ const MM=require('./mm');
 const PAY=require('./pay');
 const RK3=require('./rk3');
 
-const DOCS_VERSION='2026-10-25';
+const DOCS_VERSION='2026-12-03';
 const SESSION_DAYS=30, IDLE_DAYS=14, LOGIN_MIN=10, LOG_DAYS=90, ACT_DAYS=30, MAX_BODY=300*1024, EYES_BODY=3*1024*1024;
 const DAY=864e5;
 /* лимиты с одной сети /24 за 10 минут: студенты общежития или аудитории выходят в интернет через немногие адреса — на семинаре
@@ -608,6 +608,12 @@ function createApp(o){
     const qs=await store.scan('ask',x=>x.userId===id); for(const q of qs){ for(const m of q.msgs||[]) if(m.img) await store.del('askimg',m.img); await store.del('ask',q.id); }
     await TUTOR.removeOf(store,id);
     const seen=await store.scan('rk3seen',x=>x.userId===id); for(const x of seen) await store.del('rk3seen',x.id);
+    /* Наставник РК: память и журнал вопросов; в кодах на места — имя заменяется; оплаты остаются для учёта дохода, но без почты и без связи с человеком */
+    try{ await store.del('ratelimit','rk3mem:'+id); }catch(e){}
+    const ml=await store.scan('mmlog',x=>x.mk==='rk3mem:'+id||x.userId===id); for(const x of ml) await store.del('mmlog',x.id);
+    const cs=await store.scan('rk3codes',x=>(x.users||[]).some(z=>z.id===id)||x.buyer===id);
+    for(const c of cs) await store.update('rk3codes',c.id,{buyer:c.buyer===id?'удалён':c.buyer,users:(c.users||[]).map(z=>z.id===id?{id:'удалён',name:'удалён',at:z.at}:z)});
+    const ps=await store.scan('payments',x=>x.userId===id); for(const x of ps) await store.update('payments',x.id,{userId:'удалён',email:''});
     await store.del('progress',id); await store.del('users',id); }
 
   /* ── бот: меню, /start, /rk3, /ask, /pause, /resume, /stop; любое непонятное сообщение в личке — меню ── */
