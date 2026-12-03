@@ -131,6 +131,23 @@ test('РК3: владелец создаёт код командой бота /r
   await c.login(5555,'Чужой',{who:'x'}); const x=await say(5555,'/rk3 10'); assert.ok(!x||!/RK3-/.test(x.text||''));
 });
 
+test('РК3: бесплатный доступ владельца выключен по умолчанию; /rk3 me on|off — только владелец',async()=>{
+  const {c}=await setup();
+  const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'owner'})).data.access,null,'по умолчанию владелец видит РК3 как студент');
+  assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'owner'})).status,402);
+  assert.match((await say(1000001,'/rk3 me on')).text,/открыт бесплатно/);
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'owner'})).data.access.via,'admin');
+  assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'owner'})).status,200);
+  assert.match((await say(1000001,'/rk3 me off')).text,/как студент/);
+  assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'owner'})).status,402);
+  await c.login(5555,'Чужой',{who:'x'}); await say(5555,'/rk3 me on');
+  assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'owner'})).status,402,'чужой не включит');
+  /* промокод работает и у владельца */
+  const code=await ownerCode(c,1); assert.equal((await c.call('POST','/api/rk3/redeem',{code},{as:'owner'})).status,200);
+  assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'owner'})).status,200);
+});
+
 test('РК3: доступ — до конца семестра (10 февраля / 10 июля); контакт и ссылку СБП владелец задаёт из Telegram',async()=>{
   const at=s=>Date.parse(s);
   assert.equal(new Date(RK3.semesterEnd(at('2026-10-17T10:00:00Z'))).toISOString().slice(0,10),'2027-02-10');

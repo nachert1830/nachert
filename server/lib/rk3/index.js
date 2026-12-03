@@ -94,13 +94,16 @@ function qsFor(id,q){ const Q=GEN.QS[id]||{}, out={};
 const topicsPublic=()=>GEN.TOPICS.map(T=>({id:T.id,g:T.g,t:T.t,sub:T.sub,x:!!T.x}));
 
 function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=deps, cfg=()=>deps.cfg||fromEnv({});
-  const has=(u,t)=>!!(u&&(u.role==='admin'||(u.rk3&&u.rk3.until>(t||now()))));
+  /* владелец: бесплатный доступ к РК3 выключен по умолчанию — видит раздел как студент (замки, оплата, промокод) и может купить
+     сам; включить — «/rk3 me on» (настройка в базе, читается не чаще раза в минуту; ADM — последнее прочитанное значение) */
+  let ADM={t:0,v:false}; async function adminFree(){ const t=now(); if(ADM.t&&t-ADM.t<60e3) return ADM.v; ADM={t,v:(await opts()).admin===true}; return ADM.v; }
+  const has=(u,t)=>!!(u&&((u.role==='admin'&&ADM.v)||(u.rk3&&u.rk3.until>(t||now()))));
   const untilFrom=t=>{ const c=cfg(); return c.until>t+7*DAY?c.until:semesterEnd(t); };
   async function opts(){ const c=cfg(), r=(await store.get('config','rk3'))||{}; return {contact:r.contact||c.contact||'',payUrl:r.payUrl||c.payUrl||'',
-    member:Array.isArray(r.member)?r.member:(c.member||MEMBER0),soon:typeof r.soon==='boolean'?r.soon:c.soon!==false}; }
+    member:Array.isArray(r.member)?r.member:(c.member||MEMBER0),soon:typeof r.soon==='boolean'?r.soon:c.soon!==false,admin:r.admin===true}; }
   /* шаги со входом: настройка из базы (команда бота) — главнее переменной; читается не чаще раза в минуту */
   let MC=null; async function member(){ const t=now(); if(MC&&t-MC.t<60e3) return MC.v; const v=(await opts()).member; MC={t,v}; return v; }
-  async function setOpt(k,v){ const r=(await store.get('config','rk3'))||{id:'rk3'}; if(v===undefined) delete r[k]; else r[k]=v; await store.put('config',Object.assign({id:'rk3'},r)); MC=null; }
+  async function setOpt(k,v){ const r=(await store.get('config','rk3'))||{id:'rk3'}; if(v===undefined) delete r[k]; else r[k]=v; await store.put('config',Object.assign({id:'rk3'},r)); MC=null; ADM={t:0,v:false}; }
 
   /* у аккаунта с доступом — одна сессия на телефоне и одна на компьютере: остаются текущая и самые свежие; остальные помечены
      «вышли» (kickedAt) — их браузер увидит понятное сообщение, а не просто «нужно войти»; запись уберёт уборка через сутки */
@@ -134,7 +137,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     try{ const r=await store.get('rk3seen',id); if(!r) await store.put('rk3seen',{id,userId:u.id,d,ips:[ip],exp:t+14*DAY});
       else if(!r.ips.includes(ip)&&r.ips.length<12) await store.update('rk3seen',id,{ips:r.ips.concat([ip])}); }catch(e){} }
   /* доступ: free — шаг открыт всем; mem — шаг со входом (открыт любому вошедшему); иначе — вошёл, есть доступ, не превышены лимиты */
-  async function gate(req,free,mem){ const S=await who(req), ip=maskIp(req.ip)||'?';
+  async function gate(req,free,mem){ const S=await who(req), ip=maskIp(req.ip)||'?'; if(S&&S.user.role==='admin') await adminFree();
     if(free&&!(S&&has(S.user))){ await limit('rk3free',ip,240,3600); return S; }
     if(!S) fail(401,req.kicked?kickMsg(req.kicked):mem?'Войди — этот шаг откроется бесплатно.':'Войди, чтобы открыть подготовку к РК3.',{login:true,member:!!mem,kicked:!!req.kicked});
     if(mem&&!has(S.user)){ await limit('rk3m',S.user.id,60,3600); await limit('rk3md',S.user.id,200,86400); await seen(S.user,req); return S; }
@@ -163,7 +166,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   /* теория к билету: определения и вопросы Б и В с эталоном и списком «что должно быть в ответе» (./theory.js) */
   R['GET /api/rk3/theory']=async req=>{ await gate(req,false); const TH=require('./theory'); return reply({defs:TH.DEFS,qs:TH.questions()}); };
 
-  A['GET /api/rk3/status']=async(req,S)=>{ const u=S.user, t=now();
+  A['GET /api/rk3/status']=async(req,S)=>{ const u=S.user, t=now(); if(u.role==='admin') await adminFree();
     const mine=u.role==='admin'?[]:(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt).map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
     const own=!!(u.rk3&&u.rk3.until>t);
     return json(200,{access:has(u,t)?{until:own?u.rk3.until:null,via:own?u.rk3.via:'admin'}:null,codes:mine,maxDev:MAX_DEV}); };
@@ -219,6 +222,8 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       if(!okContact(x)) return 'Пример: /rk3 contact @mynick (или ссылка https://…)'; await setOpt('contact',x); return 'Контакт на странице доступа: '+x; }
     if(a[0]==='pay'){ const x=String(a[1]||''); if(x==='off'){ await setOpt('payUrl',''); return 'Кнопка «Оплатить по СБП» убрана.'; }
       if(!okPay(x)) return 'Пришли ссылку на оплату по СБП из приложения банка: /rk3 pay https://qr.nspk.ru/…'; await setOpt('payUrl',x); return 'Кнопка «Оплатить по СБП» ведёт на: '+x; }
+    if(a[0]==='me'){ if(a[1]==='on'||a[1]==='off') await setOpt('admin',a[1]==='on');
+      return (await opts()).admin?'У тебя (владельца) доступ к РК3 открыт бесплатно. Смотреть раздел как студент: /rk3 me off':'Бесплатный доступ владельца выключен: ты видишь РК3 как студент — замки, оплата, промокод (купленный или введённый доступ работает как у всех). Вернуть: /rk3 me on'; }
     if(a[0]==='soon'){ if(a[1]==='on'||a[1]==='off'){ await setOpt('soon',a[1]==='on'); }
       const on=(await opts()).soon; return on?'Закрытые шаги на сайте — «Скоро» (без цен и кнопки «Открыть доступ»). Запустить продажу: /rk3 soon off':'Закрытые шаги — «Открыть доступ» с ценами. Вернуть «Скоро»: /rk3 soon on'; }
     if(a[0]==='open'){ const NUMS=GEN.TOPICS.filter(T=>!T.x).map(T=>T.id), lbl=L=>L.length?L.map(id=>{ const n=NUMS.indexOf(id); return n>=0?'шаг '+(n+1):id; }).join(', '):'ничего';
@@ -228,7 +233,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       await setOpt('member',L); return 'После входа бесплатно: '+lbl(L)+'. Остальное — по доступу.'; }
     if(!a.length){ const t=now(), codes=await store.scan('rk3codes'), act=(await store.scan('users',u=>u.rk3&&u.rk3.until>t)).length;
       return 'РК3: активных доступов — '+act+', кодов — '+codes.length+', мест занято — '+codes.reduce((s,c)=>s+c.n,0)+' из '+codes.reduce((s,c)=>s+c.seats,0)+
-        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>\nЧто открыто после входа: /rk3 open\n«Скоро» или продажа: /rk3 soon'; }
+        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>\nЧто открыто после входа: /rk3 open\nМой бесплатный доступ владельца: /rk3 me\n«Скоро» или продажа: /rk3 soon'; }
     if(a[0]==='off'){ try{ const r=await revoke({code:a[1]}); return 'Код '+r.code+' отозван, доступ снят у '+r.users+' чел.'; }catch(e){ return 'Не вышло: '+e.message; } }
     const seats=parseInt(a[0],10); if(!(seats>=1&&seats<=50)) return 'Число мест — 1, 5 или 10. Пример: /rk3 5 Иванов';
     const [c]=await ownerCodes({seats,note:a.slice(1).join(' ')});
