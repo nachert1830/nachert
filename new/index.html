@@ -29712,10 +29712,24 @@ function tutorCtx(){ const h=location.hash||'';
   const T=TOP(CUR.id), k=CUR.k==null?-1:CUR.k;
   return {kind:'topic',id:CUR.id,seed:CUR.seed,hard:!!CUR.hard,k,mode:CUR.mode==='try'?'try':'watch',rev:k>=0&&(CUR.mode!=='try'||!!CUR.rev[k]),N:CUR.sq.steps.length,
     title:T.t,num:NUM(T),cond:CUR.sq.cond,step:k>=0?CUR.sq.steps[k].t:null,T,Q:CUR.Q||{},free:isOpen(CUR.id),go:CUR.go||null}; }
+/* 03.12: весь раздел закрыт — вместо страниц размытый скриншот (img/rk3-veil-*.webp, 48 точек в ширину: прочитать нельзя)
+   и «Откроется совсем скоро». Шаги, задачи и чертежи на страницу не выводятся вовсе. Открыт только тем, у кого есть доступ (код),
+   и страница ввода кода. Снять: VEIL=false */
+const VEIL=true;
+const EYE_OFF='<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/><path d="M4 3.5 20 20.5"/></svg>';
+function veilView(v){
+  v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq rk3-vp',body:`${RK2.tabsHTML(3)}
+   <section class="rk3-veil" aria-labelledby="rk3VeilH"><span class="rk3-veil-bg" aria-hidden="true"></span>
+    <div class="rk3-veil-in">${EYE_OFF}<h1 id="rk3VeilH">Откроется совсем скоро</h1><p>Подготовка к РК3 по начерту</p></div></section>`});
+  return 'РК3 по начерту — откроется совсем скоро'; }
 function view(v,r){ const it=r.item;
+  if(it==='buy'||it==='paid') return buyView(v);
+  if(VEIL&&!paid()){
+    /* вошедший — сначала спросить, нет ли у него доступа; пока ждём, тоже завеса */
+    if(tok()&&!ACC) access().then(()=>{ if(v.isConnected&&location.hash.indexOf(HR('ng','rk3'))===0&&paid()) view(v,r); });
+    return veilView(v); }
   if(it==='p') return topicView(v,r.sub);
   if(it==='x') return examView(v);
-  if(it==='buy'||it==='paid') return buyView(v);
   if(it){ redir(HR('ng','rk3')); return ''; }
   return hubView(v); }
 /* текущий РК: после недели РК2 «РК» в меню ведёт на РК3 */
@@ -31493,10 +31507,10 @@ const HN_DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="
    в одном стиле (new/blue.js): у начерта — поверхность-сердце, которая образуется движением образующей, у инжи — полый шар
    с вырезом четверти. Анимация лёгкая: canvas, только пока плашка на экране */
 /* «Откроется скоро» — блюр как у скрытого фото в Инстаграме: перечёркнутый глаз и подпись поверх размытой плашки */
-const BN_VEIL='<span class="bn-veil"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/><path d="M4 3.5 20 20.5"/></svg><b>Откроется скоро</b><small>РК3 по начерту</small></span>';
+const BN_VEIL='<span class="bn-veil"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/><path d="M4 3.5 20 20.5"/></svg><b>Откроется совсем скоро</b><small>РК3 по начерту</small></span>';
 function homeNews(){
   const ng=window.RK3P&&RK3P.curHref?RK3P.curHref():H('ng','rk3');
-  return `<a class="hn-c bn" data-k="ng" href="${ng}" aria-label="Подготовка к РК3 по начертательной геометрии — откроется скоро"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas>${BN_VEIL}</a>`+
+  return `<a class="hn-c bn" data-k="ng" href="${ng}" aria-label="Подготовка к РК3 по начертательной геометрии — откроется совсем скоро"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas>${BN_VEIL}</a>`+
     `<a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по инже</span></b></a>`; }
 /* цифры «о сайте» — считаются один раз за вкладку */
 let HSTAT=null;
@@ -38116,7 +38130,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=17">
+<link rel="stylesheet" href="blue.css?v=18">
 <script src="blue.js?v=3" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>

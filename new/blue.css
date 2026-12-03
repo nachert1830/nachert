@@ -853,3 +853,16 @@ html.mm-off .lk-b,html.mm-off .mmg-b,html.mm-off .lk-w,html.mm-off .mmg-w,html.m
 .rk3-js-row{grid-template-columns:1fr}
 @media (prefers-reduced-motion:reduce){.rk3-js-c.need{animation:none}}
 .rk3-jw .pl-fscrim{z-index:1000}.rk3-jw .pl-sv{z-index:1001}
+
+/* РК3 по начерту закрыт: размытый скриншот раздела и «Откроется совсем скоро» (VEIL в RK3P) */
+.rk3-veil{position:relative;overflow:hidden;isolation:isolate;min-height:calc(100dvh - 210px);margin-top:12px;border-radius:28px;display:grid;place-items:center;text-align:center;color:#fff;background:#0b1530}
+.rk3-veil-bg{position:absolute;inset:-40px;z-index:-1;background:url(../img/rk3-veil-m.webp) center top/cover no-repeat;filter:blur(18px) saturate(1.35) brightness(.95);transform:scale(1.04);animation:rk3Vdrift 14s ease-in-out infinite alternate}
+@media(min-width:760px){.rk3-veil-bg{background-image:url(../img/rk3-veil-d.webp)}}
+.rk3-veil::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 70% at 50% 45%,rgba(10,20,48,.15),rgba(10,20,48,.55))}
+@keyframes rk3Vdrift{from{transform:scale(1.04) translateY(0)}to{transform:scale(1.1) translateY(-26px)}}
+.rk3-veil-in{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 22px;text-shadow:0 1px 14px rgba(4,12,32,.6)}
+.rk3-veil-in svg{margin-bottom:8px;filter:drop-shadow(0 2px 8px rgba(4,12,32,.55))}
+.rk3-veil-in h1{margin:0;font:700 24px/1.2 var(--sans);letter-spacing:-.015em;color:#fff}
+.rk3-veil-in p{margin:0;font:400 16px/1.4 var(--sans);opacity:.8}
+@media(min-width:760px){.rk3-veil-in h1{font-size:30px}}
+@media (prefers-reduced-motion:reduce){.rk3-veil-bg{animation:none}}
