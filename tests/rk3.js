@@ -35,7 +35,9 @@ async function rk3Server(page,siteUrl){ const {club}=require('../server/test/hel
   const buyer=await c.yandex({id:'434343',first_name:'Староста'},{who:'buyer'});
   return {code,token:st.data&&st.data.session,buyer:buyer.data&&buyer.data.session,Y,c}; }
 /* генератор в браузер — только для этой проверки (на сайте его нет) */
-const genScript=()=>'window.RK3GEN=(function(){ const module={exports:{}}; '+fs.readFileSync(path.join(__dirname,'..','server','lib','rk3','gen.js'),'utf8')+'\n return module.exports; })();';
+const genScript=()=>{ const rd=f=>fs.readFileSync(path.join(__dirname,'..','server','lib','rk3',f),'utf8');
+  /* gen.js подключает explain.js (объяснения шагов) — в браузере подкладываем его вместо require */
+  return 'window.RK3GEN=(function(){ const XEM=(function(){ const module={exports:{}}; '+rd('explain.js')+'\n return module.exports; })(); const require=()=>XEM; const module={exports:{}}; '+rd('gen.js')+'\n return module.exports; })();'; };
 async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   const bad=[], add=(name,rule,msg)=>bad.push({name,rule,msg:String(msg).slice(0,220)});
   const errs=[]; const onErr=e=>errs.push(String(e)); page.on('pageerror',onErr);

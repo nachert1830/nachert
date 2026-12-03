@@ -54,7 +54,8 @@ function rowHTML(C){ C=C||ctx(); if(!C||C.kind!=='topic') return '';
   const ic='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/></svg>';
   if(C.k<0) return `<div class="rk3t-row">${b('start',ic+'С чего начать?',1)}${b('cond','Что дано?')}${b('open','Спросить…')}</div>`;
   if(C.mode==='try'&&!C.rev) return `<div class="rk3t-row">${b('hint',ic+'Подсказка репетитора',1)}${b('open','Спросить…')}</div>`;
-  return `<div class="rk3t-row">${b('explain',ic+'Объясни подробнее',1)}${b('why','Почему так?')}${b('open','Спросить…')}</div>`; }
+  /* «Как начертить» — раскрыть подробное объяснение шага (без модели, server/lib/rk3/explain.js): на телефоне оно свёрнуто под текстом */
+  return `<div class="rk3t-row">${b('explain',ic+'Объясни подробнее',1)}${C.x?b('how','Как начертить'):''}${b('why','Почему так?')}${b('open','Спросить…')}</div>`; }
 const ROWQ={start:0,cond:1,hint:0,explain:0,why:1};
 
 /* ── разметка ответа: **жирный**, списки «1.» и «-», абзацы ── */
@@ -210,6 +211,7 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3t]'); if(!b) return; e.preventDefault(); e.stopPropagation();
   const k=b.dataset.rk3t, C=ctx(); if(!C) return;
   if(k==='open'){ open(); return; }
+  if(k==='how'){ const d=document.querySelector('#rk3Sol .rk3-x'); if(d){ const on=!d.open; d.open=on; try{ localStorage.setItem('rk3x',on?'1':'0'); }catch(_){} if(on) d.scrollIntoView({block:'start',behavior:'smooth'}); } return; }
   if(k==='L'){ open({L:b.dataset.l}); return; }
   const c=chips(C)[ROWQ[k]]; if(c&&c[1]) ask(c[1],{label:c[0]}); else open(); },true);
 function sync(){ const C=onPage()?ctx():null;

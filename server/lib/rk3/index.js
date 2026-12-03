@@ -67,7 +67,24 @@ function clean(v,depth){ if(depth>40) return null;
   if(Array.isArray(v)) return v.map(x=>{ const y=clean(x,depth+1); return y===undefined?null:y; });
   if(v&&typeof v==='object'){ const o={}; for(const k of Object.keys(v)){ if(DROP.has(k)) continue; const y=clean(v[k],depth+1); if(y!==undefined) o[k]=y; } return o; }
   return v; }
-function ser(q){ const o=clean(q,0); if(q.pair&&q.pair.L) o.pairL=q.pair.L; return o; }
+/* 3D для окна «3D» (03.12): у элементов чертежа — точки в пространстве (p3: {at|a|b|c: [x, y, z, плоскость], p: [...]}),
+   у задачи — поверхности (s3) и линия пересечения в пространстве (tr3, прорежена). Это данные той же задачи, что на чертеже,
+   генератор по ним не восстановить */
+const R2=v=>v.map(r2);
+const t3=q=>q&&q._3?R2(q._3).concat([q._pl]):null;
+function lift(it){ if(!it||typeof it!=='object') return; const o={}; let n=0;
+  ['at','a','b','c'].forEach(k=>{ const v=t3(it[k]); if(v){ o[k]=v; n++; } });
+  if(Array.isArray(it.p)&&it.p.some(q=>q&&q._3)){ o.p=it.p.map(t3); n++; }
+  return n?o:null; }
+function surf3(s){ if(!s||!s.k) return null; const P=['k','O','R','Hc','Q','d','r','t0','t1','C','B','z0','z1'], o={};
+  P.forEach(k=>{ if(s[k]!==undefined&&typeof s[k]!=='function') o[k]=clean(s[k],0); }); if(s.k==='lem'){ o.dd=r2(s.d); o.top=r2(s.top); delete o.d; } return o; }
+function thin(tr){ return (tr||[]).map(t=>{ const st=Math.max(1,Math.ceil(t.length/90)), o=t.filter((_,i)=>i%st===0); if(o[o.length-1]!==t[t.length-1]) o.push(t[t.length-1]); const r=o.map(R2); if(t.closed) r.push(R2(t[0])); return r; }); }
+function ser(q){ const o=clean(q,0); if(q.pair&&q.pair.L) o.pairL=q.pair.L;
+  const add=(src,dst)=>(src||[]).forEach((it,i)=>{ const l=lift(it); if(l&&dst[i]) dst[i].p3=l; });
+  add(q.given,o.given||[]); (q.steps||[]).forEach((s,i)=>add(s.it,(o.steps[i]||{}).it||[]));
+  const S3=(q.surfs||(q.surf?[q.surf]:[])).map(surf3).filter(Boolean); if(S3.length) o.s3=S3;
+  if(q.tr) o.tr3=thin(q.tr);
+  return o; }
 function topicFull(T){ return clean(Object.assign({},T,{x:!!T.x}),0); }
 /* вопросы шага: значения, зависящие от задачи (варианты, номер шага «почему?»), считаются здесь */
 function qsFor(id,q){ const Q=GEN.QS[id]||{}, out={};

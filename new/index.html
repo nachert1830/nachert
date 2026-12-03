@@ -29414,6 +29414,37 @@ function figItems(q,upto,mark){ const inc=q.steps.filter((s,i)=>upto==null||i<=u
   let it=[L.axis()].concat(drop.size?q.given.filter(x=>!drop.has(x._id)):q.given);
   q.steps.forEach((s,i)=>{ if(upto!=null&&i>upto) return; it=it.concat(mark&&i===upto?s.it.map(x=>Object.assign({},x,{_g:'new'})):s.it); });
   return it; }
+/* ══════════════ 3D шага (03.12) ══════════════
+   Сервер (server/lib/rk3/index.js → ser) отдаёт у элементов чертежа точки в пространстве (p3), поверхности (s3) и линию
+   пересечения (tr3). Здесь из них собирается «часть задачи» для окна TASK3D — того же, что у тетради и ДЗ: вращение, шаги,
+   плоскости со следами, поверхности, «▶ Расскажи». Репетитор (rk3tutor.js) управляет им командой [[3d …]]. */
+function surfMesh(q){ const Q=window.SURF3; if(!Q||!q.s3||!q.s3.length) return null; const PI2=2*Math.PI, cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], un=v=>{ const l=Math.hypot(...v)||1; return v.map(x=>x/l); };
+  const basis=d=>{ d=un(d); const e1=un(cr(d,Math.abs(d[2])>.9?[1,0,0]:[0,0,1])); return [d,e1,cr(d,e1)]; };
+  const mesh=o=>{ try{ if(o.k==='sph') return Q.sphere(o.O,o.R,48,24);
+      if(o.k==='hem') return Q.grid((u,v)=>[o.O[0]+o.R*Math.cos(v)*Math.cos(u),o.O[1]+o.R*Math.cos(v)*Math.sin(u),o.O[2]+o.R*Math.sin(v)],0,PI2,48,0,Math.PI/2,12);
+      if(o.k==='cone') return Q.cone([o.O[0],o.O[1],o.O[2]+o.Hc],t=>[o.O[0]+o.R*Math.cos(t),o.O[1]+o.R*Math.sin(t),o.O[2]],0,PI2,48,10);
+      if(o.k==='cyl'){ const [d,e1,e2]=basis(o.d); return Q.grid((u,t)=>[0,1,2].map(i=>o.Q[i]+d[i]*t+o.r*(e1[i]*Math.cos(u)+e2[i]*Math.sin(u))),0,PI2,40,o.t0,o.t1,6); }
+      if(o.k==='tor'){ const [d,e1,e2]=basis(o.d); return Q.grid((u,v)=>{ const w=o.R+o.r*Math.cos(v); return [0,1,2].map(i=>o.C[i]+w*(e1[i]*Math.cos(u)+e2[i]*Math.sin(u))+d[i]*o.r*Math.sin(v)); },0,PI2,64,0,PI2,24); }
+      if(o.k==='lem') return Q.grid((u,z)=>{ const rho=Math.max(0,Math.sqrt(Math.max(0,o.r*o.r-(z-o.C[2])**2))-o.dd); return [o.C[0]+rho*Math.cos(u),o.C[1]+rho*Math.sin(u),z]; },0,PI2,48,o.C[2],o.top,18);
+      if(o.k==='prism'){ const B=o.B, T=[]; B.forEach((a,i)=>{ const b=B[(i+1)%B.length]; T.push(...Q.quad([a[0],a[1],o.z0],[b[0],b[1],o.z0],[b[0],b[1],o.z1],[a[0],a[1],o.z1])); });
+        for(let i=1;i<B.length-1;i++) for(const z of [o.z0,o.z1]) T.push([[B[0][0],B[0][1],z],[B[i][0],B[i][1],z],[B[i+1][0],B[i+1][1],z]]); return T; } }catch(e){ console.error(e); } return null; };
+  const N=(q.steps||[]).length, cols=[Q.COL.body,Q.COL.alt,Q.COL.third];
+  return {meshes:q.s3.map((o,i)=>({tris:mesh(o),col:q.s3.length>1?cols[i]:Q.COL.body,op:q.s3.length>1?.5:.6})).filter(o=>o.tris&&o.tris.length),
+    lines:(q.tr3||[]).map(p=>({p,k:'res',st:q.type==='proj'?1:N}))}; }
+function part3(q){ if(q._p3) return q._p3;
+  const tag=(v,a)=>{ if(!Array.isArray(v)||!a) return v; const r=v.slice(); try{ Object.defineProperty(r,'_3',{value:a.slice(0,3)}); Object.defineProperty(r,'_pl',{value:a[3]}); }catch(e){} return r; };
+  const re=it=>{ if(!it||!it.p3) return it; const o=Object.assign({},it); ['at','a','b','c'].forEach(k=>{ if(it.p3[k]) o[k]=tag(it[k],it.p3[k]); });
+    if(it.p3.p&&Array.isArray(it.p)) o.p=it.p.map((v,i)=>it.p3.p[i]?tag(v,it.p3.p[i]):v); return o; };
+  const sm=surfMesh(q), T=TOP(q.type)||{};
+  return q._p3={n:'rk3:'+q.type+':'+q.seed+(q.L||''),title:T.t||'РК3',given:(q.given||[]).map(re),
+    steps:(q.steps||[]).map(s=>({t:s.t,why:s.x&&s.x.why||'',add:(s.it||[]).map(re)})),surf3:sm?()=>sm:undefined,form:(q.s3&&q.s3[0]&&{cone:'cone',cyl:'obl'}[q.s3[0].k])||undefined}; }
+const has3d=q=>{ try{ return !!(q&&window.TASK3D&&(q.s3||(q.given||[]).some(it=>it.p3))&&TASK3D.has(PLAYER.partsOf(part3(q))[0])); }catch(e){ return false; } };
+/* открыть 3D задачи на шаге k (0 — условие, k — после k-го шага); o: {points, show, view} — что показать (репетитор) */
+function open3d(q,k,o){ if(!has3d(q)) return false; try{ TASK3D.open(part3(q),0,Math.max(0,Math.min(q.steps.length,k|0)));
+    try{ TRACK('rk3-3d',{id:q.type,k:k|0,by:o&&o.by||'btn'}); }catch(_){}
+    if(o) setTimeout(()=>{ try{ if(o.show) TASK3D.show(o.show); if(o.points&&o.points.length) TASK3D.highlight(o.points); if(o.view) TASK3D.view(o.view); }catch(_){} },650);
+    return true; }catch(e){ console.error(e); return false; } }
+const BTN3D=`<button type="button" class="rk3-3d" data-s3d aria-label="Открыть шаг в 3D: повернуть, посмотреть плоскости и поверхности"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg>3D</button>`;
 function figHTML(q,mode,k){ /* mode: 'given' | 'sol' | 'step' */
   const all=figItems(q,null), items=mode==='given'?[L.axis()].concat(q.given):mode==='step'?figItems(q,k,true):all;
   return DRAW.svg({items,fitTo:all.concat(q.pair?figItems(q.pair,null):[]),halo:mode==='step',alt:mode==='given'?'Условие задачи':mode==='step'?'Шаг '+(k+1)+' решения':'Условие и решение',max:620,pad:8}); }
@@ -29534,6 +29565,16 @@ function addRes(id,ok,hints){ const s=getS(), st=tState(s,id), d=day(), prev=las
 /* первое предложение шага — что делаем (жирным), остальное — почему */
 function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-Z0-9«(Α-Ω])/); return m?[m[1],t.slice(m[0].length)]:[t,'']; }
 const stepP=t=>{ const [a,b]=lead(t); return `<p><b>${a}</b>${b?' '+b:''}</p>`; };
+/* 03.12: подробное объяснение шага (сервер, server/lib/rk3/explain.js): зачем · как начертить · почему так · проверь себя · частая ошибка.
+   Раскрыто или свёрнуто — как студент оставил в прошлый раз (localStorage rk3x); по умолчанию раскрыто на компьютере, на телефоне — строка «Как начертить и почему» */
+const xOpen=()=>{ let v=null; try{ v=localStorage.getItem('rk3x'); }catch(e){} return v==null?!!(window.matchMedia&&matchMedia('(min-width:900px)').matches):v==='1'; };   /* телефон — свёрнуто: чертёж важнее */
+function xHTML(x){ if(!x||!x.goal) return '';
+  return `<details class="rk3-x" data-rk3x${xOpen()?' open':''}><summary>Как начертить и почему</summary>
+   <p class="rk3-xg"><b>Зачем.</b> ${esc(x.goal)}</p>
+   ${x.how&&x.how.length?`<p class="rk3-xt">Как начертить</p><ol class="rk3-xh">${x.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>`:''}
+   ${x.why?`<p><b>Почему так.</b> ${esc(x.why)}</p>`:''}
+   ${x.chk?`<p class="rk3-xc"><b>Проверь себя.</b> ${esc(x.chk)}</p>`:''}
+   ${x.err?`<p class="rk3-xe"><b>Частая ошибка.</b> ${esc(x.err)}</p>`:''}</details>`; }
 function qOrder(key,n){ CUR.ord=CUR.ord||{}; if(!CUR.ord[key]||CUR.ord[key].length!==n) CUR.ord[key]=shuf([...Array(n).keys()]); return CUR.ord[key]; }
 /* 02.12 (вечер): варианты ответа — карточки с буквой А/Б/В, чтобы было ясно, какая карточка какая. После ответа видны твой вариант и верный — с обводкой по контуру (зелёная / красная) и пометкой. */
 function qOpt(t,j){ return `<span class="qb-l" aria-hidden="true">${'АБВГД'[j]}</span><span class="qb-t">${t}</span>`; }
@@ -29546,10 +29587,13 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
   const rev=!tr||k<0||!!CUR.rev[k], fk=k<0?-1:rev?k:k-1, hints=Object.keys(CUR.hint||{}).length;
   let txt='', hasQ=false;
   if(k<0){ txt=(tr?'<p><b>Реши на листе сам.</b> На каждом шаге построй, потом сверь.</p>':'')+(Q.pre?qHTML('pre',Q.pre,q):''); hasQ=!!Q.pre&&CUR.ans.pre==null; }
-  else if(!rev){ txt=`<p><b>Шаг ${k+1} из ${N}.</b> Построй на листе, потом сверь.</p>`+(CUR.hint[k]?`<p class="rk3-hint">Подсказка: ${lead(q.steps[k].t)[0]}</p>`:`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint>Подсказка</button></p>`); }
+  else if(!rev){ const xs=q.steps[k].x, hl=CUR.hint[k]||0;
+    /* подсказка в две ступени: 1 — зачем шаг (без построения), 2 — как начертить по действиям; готовый чертёж — только «Сверить» */
+    txt=`<p><b>Шаг ${k+1} из ${N}.</b> Построй на листе, потом сверь.</p>`+(hl?`<p class="rk3-hint">Подсказка: ${xs&&xs.goal?esc(xs.goal):lead(q.steps[k].t)[0]}</p>`:`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint>Подсказка</button></p>`)
+      +(hl>=2&&xs&&xs.how?`<ol class="rk3-xh rk3-hint">${xs.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>`:hl===1&&xs&&xs.how?`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint2>Как начертить?</button></p>`:''); }
   else { const wq=!tr&&Q.why&&QV(Q.why.k,q)===k;
     if(wq&&CUR.ans.why==null){ txt=qHTML('why',Q.why,q); hasQ=true; }
-    else txt=(wq?qHTML('why',Q.why,q):'')+stepP(q.steps[k].t);
+    else txt=(wq?qHTML('why',Q.why,q):'')+stepP(q.steps[k].t)+xHTML(q.steps[k].x);
     if(last&&!hasQ){
       if(tr&&CUR.self==null){ txt+=`<div class="rk3-q" data-qself><p class="rk3-qq">Сошлось с твоим листом?</p><div class="rk3-qo"><button type="button" class="rk3-qb" data-sself="1">Да, всё сошлось</button><button type="button" class="rk3-qb" data-sself="0">Есть расхождения</button></div></div>`; hasQ=true; }
       else { if(tr) txt+=`<p class="rk3-qe ${CUR.self?'ok':'no'}"><b>${CUR.self?(hints?'Сошлось, с подсказкой.':'Сошлось.'):'Есть расхождения.'}</b> ${CUR.self?(hints?'Этот тип вернётся скоро — реши его без подсказки.':'Этот тип вернётся позже.'):'Сверь шаги, где разошлось, — этот тип вернётся завтра.'}</p>`;
@@ -29562,7 +29606,7 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
   hasQ=hasQ||/rk3-q|rk3-hint/.test(txt);   /* вопрос или пояснение к ответу — поле текста выше, чертёж ниже */
   return `<div class="rk3-sol${hasQ?' has-q':''}${tr?' try':''}" id="rk3Sol">
    <div class="rkp-tq"><p>${q.cond}</p></div>
-   <div class="sheet rkp-fig rk3-fig">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}</div>
+   <div class="sheet rkp-fig rk3-fig">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}${has3d(q)?BTN3D:''}</div>
    <div class="rkp-solt" aria-live="polite">${txt}</div>
    ${window.RK3T?RK3T.rowHTML(tutorCtx()):''}
    <div class="gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${Math.max(0,k+1)}"><i style="width:${k<0?0:Math.round((k+1)/N*100)}%"></i><em>${k<0?'Условие':'Шаг '+(k+1)+' из '+N}</em></div>
@@ -29635,7 +29679,11 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
     v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; reach(); upd(); }));
     on(v.querySelector('[data-sreveal]'),()=>{ CUR.rev[CUR.k]=true; upd(); });
-    on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=true; upd(); });
+    on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=1; upd(); });
+    on(v.querySelector('[data-shint2]'),()=>{ CUR.hint[CUR.k]=2; upd(); });
+    /* 3D — на том шаге, что открыт на экране (в «реши сам» до «Сверить» — только то, что уже сверено) */
+    v.querySelectorAll('[data-s3d]').forEach(b=>{ b.addEventListener('pointerdown',e=>e.stopPropagation()); b.addEventListener('click',e=>{ e.stopPropagation(); const k=CUR.k, rv=CUR.mode!=='try'||k<0||!!CUR.rev[k]; open3d(CUR.sq,k<0?0:rv?k+1:k); }); });
+    v.querySelectorAll('[data-rk3x]').forEach(d=>d.addEventListener('toggle',()=>{ try{ localStorage.setItem('rk3x',d.open?'1':'0'); }catch(_){} try{ TRACK('rk3x',{id,k:CUR.k,open:d.open?1:0}); }catch(_){} }));
     v.querySelectorAll('[data-qkey] [data-qa]').forEach(b=>on(b,()=>{ const key=b.closest('[data-qkey]').dataset.qkey, a=+b.dataset.qa; if(CUR.ans[key]!=null) return;
       CUR.ans[key]=a; try{ FX.buzz(8); }catch(_){}
       try{ TRACK('rk3q',{id,q:key,ok:a===0?1:0}); const st=tState(getS(),id), prev=lastDay(st); if(key==='pre'&&tDone(st)&&prev&&day()-prev>=7) TRACK('osr',{kind:'rk3pre-'+id,ok:a===0?1:0}); }catch(_){}
@@ -29713,11 +29761,14 @@ function examView(v){
 
 /* контекст для репетитора (rk3tutor.js): какая задача (тип и номер — сервер пересчитает её сам), шаг, режим; в билете — задачи и открыты ли ответы */
 function tutorCtx(){ const h=location.hash||'';
-  if(/^#\/ng\/rk3\/x\/?$/.test(h)) return EX&&EX.qs?{kind:'ticket',seed:EX.seed,open:!!EX.t1,qs:EX.qs.map(q=>({L:q.L,cond:q.cond,th:q.th||null,type:q.type,answer:q.answer}))}:null;
+  if(/^#\/ng\/rk3\/x\/?$/.test(h)) return EX&&EX.qs?{kind:'ticket',seed:EX.seed,open:!!EX.t1,qs:EX.qs.map(q=>({L:q.L,cond:q.cond,th:q.th||null,type:q.type,answer:q.answer})),
+    /* 3D задачи билета: пока ответы закрыты — только условие (шаг 0) */
+    d3:(L,o)=>{ const q=EX.qs.find(x=>x.L===L); return q?open3d(q,EX.t1?(o&&o.k!=null?o.k:q.steps.length):0,Object.assign({by:'tutor'},o||{})):false; }}:null;
   if(!CUR||!CUR.sq||h!==HR('ng','rk3','p',CUR.id)) return null;
   const T=TOP(CUR.id), k=CUR.k==null?-1:CUR.k;
   return {kind:'topic',id:CUR.id,seed:CUR.seed,hard:!!CUR.hard,k,mode:CUR.mode==='try'?'try':'watch',rev:k>=0&&(CUR.mode!=='try'||!!CUR.rev[k]),N:CUR.sq.steps.length,
-    title:T.t,num:NUM(T),cond:CUR.sq.cond,step:k>=0?CUR.sq.steps[k].t:null,T,Q:CUR.Q||{},free:isOpen(CUR.id),go:CUR.go||null}; }
+    title:T.t,num:NUM(T),cond:CUR.sq.cond,step:k>=0?CUR.sq.steps[k].t:null,x:k>=0?CUR.sq.steps[k].x||null:null,T,Q:CUR.Q||{},free:isOpen(CUR.id),go:CUR.go||null,ans:CUR.ans||{},hint:CUR.hint||{},
+    d3:has3d(CUR.sq)?o=>{ const kk=CUR.k, rv=CUR.mode!=='try'||kk<0||!!CUR.rev[kk]; return open3d(CUR.sq,o&&o.k!=null?o.k:kk<0?0:rv?kk+1:kk,Object.assign({by:'tutor'},o||{})); }:null}; }
 /* 03.12: весь раздел закрыт — вместо страниц размытый скриншот (img/rk3-veil-*.webp, 48 точек в ширину: прочитать нельзя)
    и «Откроется совсем скоро». Шаги, задачи и чертежи на страницу не выводятся вовсе. Открыт только тем, у кого есть доступ (код),
    и страница ввода кода. Снять: VEIL=false */
@@ -29741,7 +29792,7 @@ function view(v,r){ const it=r.item;
 /* текущий РК: после недели РК2 «РК» в меню ведёт на РК3 */
 function curHref(){ try{ return RKS.current().n===3?HR('ng','rk3'):HR('ng','rk2'); }catch(e){ return HR('ng','rk2'); } }
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':'9 шагов · пробный РК3'; }catch(e){ return ''; } }
-return {TOPICS,MAIN,EXTRA,GR,FREE,progress,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,loadTask,loadTicket,loadSet,link,tutorCtx,
+return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,loadTask,loadTicket,loadSet,link,tutorCtx,
   _:{getS,setS,KEY,tDone,PER,dueDay,addRes,lead,IV}};
 })();
 
@@ -38123,7 +38174,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="guide.js?v=12" defer></script>
 <!-- 02.12: репетитор РК3 — ИИ-агент на шагах РК3 и в пробном билете (rk3tutor.*, server/lib/rk3/tutor.js, docs/RK3-TUTOR.md) -->
 <link rel="stylesheet" href="rk3tutor.css?v=2">
-<script src="rk3tutor.js?v=2" defer></script>
+<script src="rk3tutor.js?v=3" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
@@ -38137,7 +38188,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<link rel="stylesheet" href="blue.css?v=19">
+<link rel="stylesheet" href="blue.css?v=21">
 <script src="blue.js?v=3" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>
