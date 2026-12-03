@@ -30242,7 +30242,7 @@ return {open,corner};
 </script>
 
 <script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=6"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=14"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=4"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=10"></script><script src="ring.js?v=3"></script>
-<script src="method.js?v=9"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=4"></script>
+<script src="method.js?v=10"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=4"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -34228,6 +34228,7 @@ document.addEventListener('click',e=>{ if(e.defaultPrevented||e.button>0||e.meta
   if(m){ if(a.classList.contains('rg-c')&&!a.classList.contains('front')) return; const t=(window.IG_WB||[]).find(x=>x.n===+m[1]); if(!t) return;
     e.preventDefault(); pop({model:t,title:'Задание '+t.n,sub:t.title,sol:h}); return; }
   m=/^#\/(ig\d)\/(\d+)$/.exec(h);
+  if(m) return;   /* 03.12: решение ДЗ по инже открывается сразу, без окна */
   if(m&&a.hasAttribute('data-mklsol')){ const d=window.DZR&&DZR.get(m[1]); let md=null; try{ md=d&&d.part&&d.part(+m[2]); }catch(_){ } if(!md) return;
     e.preventDefault(); pop({model:md,title:'Вариант '+m[2],sub:d.label+(md.title?' · '+md.title:''),sol:h}); }   /* 03.12: у ДЗ по инже подготовки нет — только «Посмотреть разбор» */
 });
