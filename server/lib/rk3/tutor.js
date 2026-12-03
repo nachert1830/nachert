@@ -74,7 +74,7 @@ function taskText2(C,st){ const T=C.T2, t=C.t, L=[], N=C.q.steps.length;
 function taskText(C,st){ if(C.kind==='rk2') return taskText2(C,st);
   const q=C.q, T=C.T, N=q.steps.length, L=[];
   if(C.kind==='ticket') L.push('Пробный билет РК3, задача '+C.L+' (тип — '+(T?T.t:q.type)+'). '+(C.L==='А'?'Лист 1.':'Лист 2: Б и В на одном чертеже.'));
-  else L.push('Шаг подготовки: '+(T.x?'дополнительно':'шаг '+(GEN.MAIN.indexOf(T)+1)+' из 9')+' — «'+T.t+'».');
+  else L.push('Шаг подготовки: '+(T.x?'дополнительно':'шаг '+(GEN.MAIN.indexOf(T)+1)+' из '+GEN.MAIN.length)+' — «'+T.t+'».');
   if(q.th&&q.th.q) L.push('Вопрос теории в билете: '+strip(q.th.q));
   L.push('Условие: '+strip(q.cond));
   const rows=[]; Object.keys(q.coords||{}).forEach(k=>{ const v=q.coords[k]; if(Array.isArray(v)) rows.push(k+' '+P3(v)); });

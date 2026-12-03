@@ -146,16 +146,16 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       const [a,b,v]=qs; if(a.L!=='А'||b.L!=='Б'||v.L!=='В') A_(nm,'состав','порядок А, Б, В');
       if(!['fig','apex'].includes(a.type)) A_(nm,'лист 1','А — не фигура на прямой: '+a.type);
       if(!['tsph','tcone','ttor'].includes(b.type)) A_(nm,'лист 2','Б — не касательная: '+b.type);
-      if(!['lsurf','proj','csph'].includes(v.type)) A_(nm,'лист 2','В — не пересечение: '+v.type);
+      if(!['lsurf','proj','pl','csph','esph'].includes(v.type)) A_(nm,'лист 2','В — не пересечение: '+v.type);
       if(JSON.stringify(b.given)!==JSON.stringify(v.given)) A_(nm,'лист 2','у Б и В разные чертежи «дано»');
       const surfs=v.surfs||[v.surf]; if(!surfs.includes(b.surf)) A_(nm,'лист 2','точка A не на поверхности задачи В');
       const other=v.surfs?v.surfs.find(x=>x!==b.surf):null; if(other){ const fo=F(other); if(fo&&fo(b.A)<2) A_(nm,'лист 2','A внутри второго тела'); }
       if(!b.th||!v.th) A_(nm,'теория','у Б или В нет вопроса теории');
       const pr=RK3P.prnTicket(qs,'1'); if(pr.length!==2||!/Б\)/.test(pr[1].cond)||!/В\)/.test(pr[1].cond)) A_(nm,'печать','билет не на двух листах'); }
-    /* прогресс: 9 шагов по 10 % */
-    if(RK3P.MAIN.length!==9||RK3P.EXTRA.length!==2) A_('путь','состав','шагов '+RK3P.MAIN.length+' + '+RK3P.EXTRA.length);
+    /* прогресс: 11 шагов (вместе 90 %), дополнительных нет — с 03.12 плоскости и эксцентрические сферы в основных */
+    if(RK3P.MAIN.length!==11||RK3P.EXTRA.length!==0) A_('путь','состав','шагов '+RK3P.MAIN.length+' + '+RK3P.EXTRA.length);
     /* 02.12: от простого к сложному — фигура на прямой (перпендикуляр + откладывание) раньше вершины на другой прямой */
-    { const ids=RK3P.MAIN.map(T=>T.id).join(','); if(ids!=='perp,fig,apex,tsph,tcone,ttor,lsurf,proj,csph') A_('путь','порядок',ids); }
+    { const ids=RK3P.MAIN.map(T=>T.id).join(','); if(ids!=='perp,fig,apex,tsph,tcone,ttor,lsurf,proj,pl,csph,esph') A_('путь','порядок',ids); }
     /* повтор: 1–3–7–16–35 по чистым решениям подряд, «не сошлось» — завтра, не пройденный шаг — без срока */
     { const D=RK3P._.dueDay, d0=1000, c=(st,want,nm)=>{ const g=D(st); if(g!==want) A_('повтор',nm,'срок '+g+' вместо '+want); };
       c({},null,'не пройден'); c({sol:1,w:d0},d0+1,'после разбора'); c({sol:1,w:d0,r:[[d0+1,1,0]]},d0+4,'1 чистое'); c({sol:1,w:d0,r:[[d0+1,1,0],[d0+4,1,0]]},d0+11,'2 чистых');
@@ -198,7 +198,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     if(!/Оплачено/.test(r.h||'')||r.n!==4||!r.on) add('Покупка','возврат с оплаты','заголовок «'+r.h+'», промокодов '+r.n+', доступ '+r.on); }
   /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
   await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;
-    return n!==10?'шагов '+n+' (нужно 9 + пробный РК3)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
+    return n!==12?'шагов '+n+' (нужно 11 + пробный РК3)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
   /* 02.12: шаг — условие с вопросом-прогнозом → разбор («почему так?» на ключевом шаге) → «Главное», найди ошибку, без «Ответа» */
   await chk('#/ng/rk3/p/apex',()=>{ const N=+(document.querySelector('.gp-bar')||{}).getAttribute?.('aria-valuemax'); if(!N) return 'нет шагов';
     if(!/Условие/.test(document.querySelector('.gp-bar').innerText)) return 'первый экран — не условие';
@@ -247,6 +247,11 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ const g=document.querySelector('.rkp-fw[data-go]'); if(g) g.click(); setTimeout(()=>{ const n=document.querySelectorAll('[data-rk3t="L"]').length;
       if(n!==3) return res('кнопок «Спросить наставника» у задач билета: '+n); document.querySelector('[data-rk3t="L"][data-l="В"]').click();
       const w=document.querySelector('.rk3t.on'); res(w&&/задача В/.test(w.querySelector('[data-where]').textContent)&&w.querySelectorAll('.rk3t-tabs button').length===3?null:'окно билета: '+(w?w.querySelector('[data-where]').textContent:'не открылось')); RK3T.close(); },900); }),'репетитор в билете');
+  /* 03.12: теория к билету (вопросы Б и В + определения, самопроверка), правила оформления, «Потренироваться ещё» на шаге */
+  await chk('#/ng/rk3/t',()=>new Promise(res=>setTimeout(()=>{ const c=document.querySelectorAll('.rk3-thc').length, d=document.querySelectorAll('.rk3-def').length;
+    if(c<6) return res('вопросов теории: '+c); if(d<15) return res('определений: '+d); const b=document.querySelector('.rk3-thc button'); if(!b) return res('нет кнопок у вопроса'); res(null); },1500)),'теория к РК3');
+  await chk('#/ng/rk3/r',()=>/А3/.test(document.querySelector('#view').innerText)&&/основн/i.test(document.querySelector('#view').innerText)?null:'нет правил оформления','как оформить РК3');
+  await chk('#/ng/rk3/p/proj',()=>new Promise(res=>setTimeout(()=>{ const m=document.querySelector('.rk3-more'); res(m&&/ДЗ №4/.test(m.innerText)?null:'нет «Потренироваться ещё» со ссылкой на ДЗ №4'); },1500)),'шаг 8: ещё задачи');
   /* 03.12: Наставник — одно окно на РК2 и ДЗ. РК2: ответ из разбора без модели (у сервера проверки её нет), шаг в шапке, «Открыть шаг» */
   await chk('#/ng/rk2/p/ang',()=>new Promise(res=>{ const C=RKP.tutorCtx&&RKP.tutorCtx(); if(!C||C.kind!=='rk2') return res('нет контекста РК2'); C.go(1);
     setTimeout(()=>{ RK3T.ask('Почему так?'); setTimeout(()=>{ const w=document.querySelector('.rk3t.on'), m=w&&w.querySelector('.rk3t-m.ai'), t=m?m.innerText:'';

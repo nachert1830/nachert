@@ -23,6 +23,7 @@
      GET  /api/rk3/set?kind=topic|group|all&arg&seed — задачи для печати (с доступом)
      GET  /api/rk3/ticket?seed                  — пробный билет: три задачи (с доступом)
      GET  /api/rk3/topics                       — методика шагов для помощника (с доступом)
+     GET  /api/rk3/theory                       — теория к билету: определения и вопросы Б и В (с доступом)
      POST /api/rk3/ask                          — репетитор РК3: вопрос по задаче шага или билета (./tutor.js, docs/RK3-TUTOR.md)
      GET  /api/rk3/status   (вошедший)          — доступ, свои коды для группы
      POST /api/rk3/redeem   (вошедший) {code}   — активировать код
@@ -159,6 +160,8 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     if(qs.length!==3) fail(500,'Не удалось составить билет — попробуй ещё раз.'); return reply({seed,qs:qs.map(ser)}); };
 
   R['GET /api/rk3/topics']=async req=>{ await gate(req,false); return reply({topics:GEN.TOPICS.map(topicFull)}); };
+  /* теория к билету: определения и вопросы Б и В с эталоном и списком «что должно быть в ответе» (./theory.js) */
+  R['GET /api/rk3/theory']=async req=>{ await gate(req,false); const TH=require('./theory'); return reply({defs:TH.DEFS,qs:TH.questions()}); };
 
   A['GET /api/rk3/status']=async(req,S)=>{ const u=S.user, t=now();
     const mine=u.role==='admin'?[]:(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt).map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));

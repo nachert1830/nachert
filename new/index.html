@@ -5208,11 +5208,33 @@ header .subj a.on{background:var(--strap)!important;color:#fff!important}
 .rkp-e{margin:10px 0 0!important;font-size:14px!important;line-height:1.5}.rkp-e.ok b{color:var(--green)}.rkp-e.no b{color:var(--red)}
 .rkp-e .lnk{background:none;border:0;padding:0;font:inherit;color:var(--blue);text-decoration:underline;cursor:pointer}
 .rkp-tabs{margin:0 0 10px;flex-wrap:wrap;overflow:visible}.rkp-tabs button{flex:1 1 140px;white-space:normal;line-height:1.25;min-height:40px}
-/* ═════════ RK3P: «РК3 за 9 шагов» — путь, три группы задач, теория к билету, печать, разбор по шагам ═════════ */
+/* ═════════ RK3P: «Подготовка к РК3» (11 шагов) — путь, три группы задач, теория к билету, печать, разбор по шагам ═════════ */
 .rk3-th{margin:10px 0 0;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surf)}
 .rk3-th summary{cursor:pointer;min-height:42px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:14px;line-height:1.35;padding:6px 0}
 .rk3-th summary span{font:800 11px/1.8 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:#fff;background:var(--acc);padding:0 8px;border-radius:99px}
 .rk3-th p{margin:0 0 10px;font-size:14px;line-height:1.55}
+/* 03.12: теория к РК3, «как оформить», ссылки под планом, часы пробного РК3 */
+.rk3-sub{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0 0}
+.rk3-sub a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surf);color:inherit;text-decoration:none}
+.rk3-sub a:hover{border-color:var(--acc)}.rk3-sub small{color:var(--mut);font-size:13px}
+.rk3-thsum{margin:0 0 6px;font-size:14px}.rk3-thl{display:grid;gap:12px}
+.rk3-thc{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf)}.rk3-thc.ok{border-color:#2e9d5b}
+.rk3-thc-h{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.rk3-thc-h b{flex:1 1 240px;font-size:15px;line-height:1.4}
+.rk3-thc-h em{font-style:normal;font-weight:800;font-size:13px;color:var(--mut)}.rk3-thc.ok .rk3-thc-h em{color:#2e9d5b}
+.rk3-thc-l{font:800 12px/24px var(--sans);min-width:24px;text-align:center;border-radius:99px;background:var(--acc);color:#fff}
+.rk3-thb{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0;align-items:center}
+.rk3-tht{width:100%;box-sizing:border-box;margin:10px 0 0;font:15px/1.5 var(--sans);padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;resize:vertical}
+.rk3-thk-t{margin:12px 0 4px;font-weight:800;font-size:13px}.rk3-thk{margin:0;padding:0 0 0 2px;list-style:none;display:grid;gap:6px}
+.rk3-thk label{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer}.rk3-thk input{margin-top:3px;flex:none;width:18px;height:18px}
+.rk3-thk-o{list-style:decimal;padding-left:20px}.rk3-thk-o li{font-size:14px;line-height:1.45}
+.rk3-tha{margin:10px 0 0;font-size:14px;line-height:1.55;color:var(--mut)}
+.rk3-dg{margin:14px 0 6px;font-size:15px}.rk3-defs{display:grid;gap:8px}
+.rk3-def{border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surf)}
+.rk3-def summary{cursor:pointer;min-height:42px;display:flex;align-items:center;font-weight:700;font-size:14px}
+.rk3-def p{margin:0 0 10px;font-size:14px;line-height:1.55}
+.rk3-rule ul,.rk3-rule ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px;line-height:1.5}
+.rkp-thx{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.rkp-clock.low{color:#c77700}.rkp-clock.over{color:#d33}
 .rk3-tq{font-size:14.5px!important;color:var(--ink2)}
 .rk3-ls{margin:18px 0 8px}
 .rk3-plan{margin:0 0 22px}
@@ -5296,6 +5318,7 @@ header .subj a.on{background:var(--strap)!important;color:#fff!important}
 @media(max-width:620px){.rkp-stp{gap:3px;padding:4px}.rkp-stp button{flex-direction:column;gap:3px;min-height:54px;padding:6px 2px;text-align:center}.rkp-stp button b{font-size:11.5px}}
 .rkp-pane{border:1.5px solid var(--line);border-radius:18px;padding:18px 18px 20px;background:var(--surf);min-height:220px}
 .rkp-pane.rkp-p-sol{padding:0;border:0;background:none}
+.rk3-more{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:18px 0 4px;padding:12px 14px;border:1px solid var(--line,#ddd);border-radius:10px;font-size:14px}.rk3-more b{width:100%;font-size:13px;opacity:.75}
 .rkp-pane .rkp-sol{margin:0}
 .rkp-idea{font-size:16.5px;line-height:1.55;margin:0 0 16px}
 .rkp-asks{margin:0 0 18px;padding:10px 14px;font-size:14px}
@@ -8483,7 +8506,7 @@ function buildDocs(){
    ['rk2all','РК2: все тренировки — модули, «Вижу», 26 вопросов, готовность по слоям','c',Hh('ng','rk2','all'),'Подготовка к РК · РК2','Пять модулей по вопросам кафедры, задания-картинки, задачи с оценкой уверенности.',['модули рк2','вижу','уверенность']],
    ['rkgame','Сдашь РК2? Пробный билет-игра: 10 заданий по начерту и инже на время','c',Hh('rk'),'Подготовка к РК · Сдашь РК2?','Билет-игра: эпюры, виды, разрезы, ГОСТ. Очки, серия, в конце — результат по темам и что повторить.',['сдашь ли рк2','пробный билет','рк2 инжа','рк2 инженерная графика','вид слева','разрез','игра','тест рк2']],
    ['rk2mock','Пробный РК2: три задачи билета на время','c',Hh('ng','rk2','x'),'Подготовка к РК · РК2','Новый билет каждый раз: три задачи посложнее настоящих, секундомер, ответ числом и разбор после сдачи.',['пробный рк2','рк2 на время','генератор билетов рк2']],
-   ['rk3','РК3 за 9 шагов: фигура на прямой без преобразования, касательная плоскость и нормаль, линии пересечения — пробный билет из двух листов и прогресс','c',Hh('ng','rk3'),'Подготовка к РК · РК3','Девять типов задач билета РК3: перпендикуляр к прямой, вершина на другой прямой, фигура на прямой (квадрат, ромб, треугольники, параллельные прямые); касательная плоскость к сфере, конусу, тору; прямая и поверхность, проецирующая поверхность, сферы с постоянным центром. Теория к билету, разбор по шагам, пробный билет на двух листах.',['рк3','рк 3','касательная плоскость','нормаль к поверхности','линия пересечения','эксцентрические сферы','концентрические сферы','без преобразования чертежа','распечатать задачи рк3']],
+   ['rk3','Подготовка к РК3, 11 шагов: фигура на прямой без преобразования, касательная плоскость и нормаль, линии пересечения — пробный билет из двух листов и прогресс','c',Hh('ng','rk3'),'Подготовка к РК · РК3','Одиннадцать типов задач билета РК3: перпендикуляр к прямой, вершина на другой прямой, фигура на прямой (квадрат, ромб, треугольники, параллельные прямые); касательная плоскость к сфере, конусу, тору; прямая и поверхность, проецирующая поверхность, плоскости-посредники, сферы с постоянным и с переменным центром. Теория к билету, разбор по шагам, пробный билет на двух листах.',['рк3','рк 3','касательная плоскость','нормаль к поверхности','линия пересечения','эксцентрические сферы','концентрические сферы','без преобразования чертежа','распечатать задачи рк3']],
    ['rk3mock','Пробный РК3: три задачи — А, Б, В — на время','c',Hh('ng','rk3','x'),'Подготовка к РК · РК3','Новый билет каждый раз: фигура на прямой, касательная плоскость, пересечение. Можно распечатать, секундомер, решение красным поверх условия.',['пробный рк3','рк3 на время','билет рк3']],
    ['learn','Тренировка дня: повторение задач, карточки, типы задач вперемешку','c',Hh('ng','learn'),'Учиться самому · Тренировка дня','Разобранные задачи возвращаются через 1, 3, 7, 16, 35 дней — реши по памяти и оцени себя. Почему так учиться: вспоминать, повторять с перерывами, перемешивать.',['как учиться','как запомнить','повторение','тренировка','самостоятельно','методика','как готовиться']],
    ['kind','Узнай тип задачи — какой способ применить','c',Hh('ng','learn','kind'),'Учиться самому · Узнай тип задачи','Задачи из тетради вперемешку: определи тему и способ, не решая до конца.',['какой способ','с чего начать','тип задачи','не знаю как начать','какой метод']],
@@ -24782,6 +24805,7 @@ return {source,walk,blocks,blockOf,warp,perturb,pinOf,run,checkers,verify,varian
    незаконченное: код сайта открыт, как у любого сайта. */
 /* ── версии сайта: что нового. hidden — скрытые функции на проверке (видны только в режиме владельца) ── */
 window.CHANGES=[
+  {v:'4.34',d:'3 декабря 2026',items:['Подготовка к РК3 — 11 шагов: в задаче В добавлены способ вспомогательных плоскостей (тор и конус, тор и сфера, конус и сфера) и способ сфер с переменным центром (тор и цилиндр, тор и конус).','«Теория к РК3» (#/ng/rk3/t): все вопросы теории из билета с эталонным ответом — напиши своими словами и отметь, что попало в ответ; 18 определений — касательная плоскость, нормаль, меридиан, тор, опорные точки, способ посредников и другие.','«Как оформить и сдать» (#/ng/rk3/r): А3, рамка, основная надпись, тонкие линии, что обвести.','Пробный РК3: 90 минут обратным отсчётом, все типы задачи В, после ответов — проверка теории по пунктам.','Задача А: длины строятся без вычислений — натуральный вид фигуры сбоку (у равностороннего — углы 60°), отрезок снимается циркулем.','На каждом шаге — «Потренироваться ещё»: номера рабочей тетради того же типа и ссылка на ДЗ №4 или №5.']},
   {v:'4.33',d:'25 ноября 2026',items:['Поверхности: новая вкладка «Как пересекаются» (#/ng/surf/x) — линии пересечения поверхностей в 3D. Шесть пар: два цилиндра (оси пересекаются и скрещиваются), сфера и цилиндр, соосные сфера и конус, конус и цилиндр вокруг одной сферы, тор и цилиндр. Линия вычисляется вживую: ползунок меняет синюю поверхность — проницание, касание, врезка; при равных диаметрах линия распадается на два эллипса (теорема Монжа), у сферы — кривая Вивиани. Кнопки «Особые положения» сразу ставят такие моменты, метки — на ползунке. «Посредники» — плоскости и концентрические сферы, которыми линию строят на эпюре; «Проекции» — линия и очерки на π₁ и π₂; «Как тело» — без внутренних частей. Карточка — в «Задачах», в разделе «Поверхности и их пересечения».']},
   {v:'4.32',d:'14 ноября 2026',items:['Чертёж — главный на экране. На телефоне он занимает около 60 % высоты (было около 20 %): шапка сайта в разборе спрятана, шаги, «Условие» и «Смотрю / Решаю сам» — одной строкой, пояснение — шторкой снизу.',
     'Подписи на чертежах — чертёжным шрифтом тип Б (наклонный, как на плакатах кафедры), один размер на всех чертежах.',
@@ -28193,7 +28217,7 @@ function tabsHTML(cur){ const c=RKS.current(), ig=/^#\/ig/.test(location.hash);
   if(ig) return sw+`<div class="rk-tabs" role="tablist" aria-label="Рубежный контроль"><span class="rkt off" aria-disabled="true"><b>РК1</b></span><span class="rkt off" aria-disabled="true"><b>РК2</b></span><a role="tab" class="rkt on" href="#/ig/rk3" aria-selected="true"><b>РК3</b></a></div>`;
   const tab=(n,href)=>{ const i=RKS.info(n), on=n===cur;
     const tag=i.past?'прошёл':c.n===n?(i.left<=7?'скоро':'следующий'):'';
-    if(n===3){ const ig=/^#\/ig/.test(location.hash), p3=!ig&&window.RK3P?RK3P.progress().val:0; return `<a role="tab" class="rkt${on?' on':''}${c.n===3&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК3</b><small>${p3?p3+' %':tag||(ig?'тренажёр':'10 тем')}</small></a>`; }
+    if(n===3){ const ig=/^#\/ig/.test(location.hash), p3=!ig&&window.RK3P?RK3P.progress().val:0; return `<a role="tab" class="rkt${on?' on':''}${c.n===3&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК3</b><small>${p3?p3+' %':tag||(ig?'тренажёр':'11 шагов')}</small></a>`; }
     return `<a role="tab" class="rkt${on?' on':''}${c.n===n&&!i.past?' cur':''}" href="${href}" aria-selected="${on}"><b>РК${n}</b>${tag?`<small>${tag}</small>`:''}</a>`; };
   return sw+`<div class="rk-tabs" role="tablist" aria-label="Рубежный контроль">${tab(1,H('ng','check'))}${tab(2,H('ng','rk2'))}${tab(3,/^#\/ig/.test(location.hash)?'#/ig/rk3':H('ng','rk3'))}</div>`; }
 /* горящий блок РК2: сколько осталось, ранг, серия и одно главное действие. big — на странице РК2, иначе — плашка на главной */
@@ -29200,14 +29224,14 @@ function tutorCtx(){ const h=location.hash||'', s=getS(), done=TOPICS.filter(T=>
 return {tutorCtx,TOPICS,GEN,MT,make,RK2V,variantTask,rkSample,rkHTML,figHTML,ticket,prnHTML,prnMoreHTML,prnItems,prnMoreItems,prnPDF,prnOpenPDF,prnBuild,prnOff,prnTasks,progress,hue,check,parseNum,hubView,topicView,examView,mini,STG,_:{stars,pts,getS,setS,KEY}};
 })();
 
-/* ═════════ RK3P: «РК3 за 9 шагов» — фигура на прямой без преобразования, касательная плоскость, пересечения ═════════
+/* ═════════ RK3P: «Подготовка к РК3» (11 шагов) — фигура на прямой без преобразования, касательная плоскость, пересечения ═════════
    Билет РК3 начерта — три задачи на двух листах. Лист 1: А — фигура на прямой без преобразования чертежа.
    Лист 2 — один чертёж на две задачи: Б — касательная плоскость и нормаль в точке A поверхности, В — точки или линия
    пересечения (прямая и поверхность; две поверхности, одна из них проецирующая; сферы с постоянным центром).
    У Б и В сначала вопрос теории — ответить словами (определения, алгоритм, область применения).
-   9 шагов = 9 типов задач билета: А — перпендикуляр к прямой, фигура на прямой, вершина на другой прямой (от простого к сложному); Б — сфера, конус,
-   тор; В — прямая и поверхность, проецирующая поверхность, сферы с постоянным центром. Ещё два способа (плоскости уровня,
-   эксцентрические сферы) — «дополнительно»: в процент не входят. Шаг — 10 %, 9 шагов — 90 %, пробный билет — последние 10 %.
+   11 шагов = 11 типов задач билета: А — перпендикуляр к прямой, фигура на прямой, вершина на другой прямой (от простого к сложному); Б — сфера, конус,
+   тор; В — прямая и поверхность, проецирующая поверхность, плоскости-посредники, сферы с постоянным центром, сферы с переменным центром
+   (03.12: способы плоскостей и эксцентрических сфер — в основных шагах: на РК3 их дают в задаче В). Шаги вместе — 90 %, пробный билет — последние 10 %.
    Решения — по методичке: прямой угол через горизонталь и фронталь (без преобразования), длины — прямоугольным треугольником;
    конус и прямая — плоскость через вершину; поверхность вращения — проецирующая плоскость и параллели; касательная плоскость —
    горизонталь и фронталь, n′ ⟂ h′, n″ ⟂ f″. Всё считается в 3D; tests/rk3.js проверяет независимо (вершины на прямых, форма
@@ -29237,7 +29261,7 @@ const GR=[
  {id:'B',t:'Задача Б — касательная плоскость и нормаль',s:'Лист 2. Теория словами + построение: сфера, конус, тор'},
  {id:'V',t:'Задача В — пересечения',s:'Лист 2, тот же чертёж. Теория словами + построение: прямая и поверхность или две поверхности'}];
 /* методика шага (idea, alg, th …) дописывается в эти записи ответом сервера — только при доступе */
-const TOPICS=[{id:'perp',g:'A',t:'Перпендикуляр к прямой',sub:'основание и длина без преобразования'},{id:'fig',g:'A',t:'Фигура на прямой',sub:'квадрат, ромб, треугольники, параллельные прямые'},{id:'apex',g:'A',t:'Вершина на другой прямой',sub:'плоскость ⟂ прямой через её точку'},{id:'tsph',g:'B',t:'Касательная плоскость к сфере',sub:'нормаль — через центр'},{id:'tcone',g:'B',t:'Касательная плоскость к конусу',sub:'касается вдоль образующей; цилиндр так же'},{id:'ttor',g:'B',t:'Касательная плоскость к тору',sub:'нормаль — через центр образующей дуги'},{id:'lsurf',g:'V',t:'Прямая и поверхность',sub:'точки входа и выхода'},{id:'proj',g:'V',t:'Одна поверхность — проецирующая',sub:'линия уже есть на одной проекции'},{id:'csph',g:'V',t:'Сферы с постоянным центром',sub:'оси пересекаются: сфера и цилиндр, конус и цилиндр'},{id:'pl',g:'V',t:'Посредники — плоскости уровня',sub:'оси параллельны',x:1},{id:'esph',g:'V',t:'Сферы с переменным центром',sub:'тор и поверхность вращения',x:1}];
+const TOPICS=[{id:'perp',g:'A',t:'Перпендикуляр к прямой',sub:'основание и длина без преобразования'},{id:'fig',g:'A',t:'Фигура на прямой',sub:'квадрат, ромб, треугольники, параллельные прямые'},{id:'apex',g:'A',t:'Вершина на другой прямой',sub:'плоскость ⟂ прямой через её точку'},{id:'tsph',g:'B',t:'Касательная плоскость к сфере',sub:'нормаль — через центр'},{id:'tcone',g:'B',t:'Касательная плоскость к конусу',sub:'касается вдоль образующей; цилиндр так же'},{id:'ttor',g:'B',t:'Касательная плоскость к тору',sub:'нормаль — через центр образующей дуги'},{id:'lsurf',g:'V',t:'Прямая и поверхность',sub:'точки входа и выхода'},{id:'proj',g:'V',t:'Одна поверхность — проецирующая',sub:'линия уже есть на одной проекции'},{id:'pl',g:'V',t:'Посредники — плоскости уровня',sub:'оси параллельны: конус, сфера, тор'},{id:'csph',g:'V',t:'Сферы с постоянным центром',sub:'оси пересекаются: сфера и цилиндр, конус и цилиндр'},{id:'esph',g:'V',t:'Сферы с переменным центром',sub:'тор и цилиндр или конус вращения'}];
 const TOP=id=>TOPICS.find(t=>t.id===id);
 const MAIN=TOPICS.filter(t=>!t.x), EXTRA=TOPICS.filter(t=>t.x);
 const NUM=T=>T.x?'+':String(MAIN.indexOf(T)+1);
@@ -29377,7 +29401,7 @@ const TG_IC='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
 /* «Остальное будет скоро» — снежные буквы (SVG-фильтр: раздутый контур, объём светом, иней шумом), падающий снег.
    Гостю — вход (шаг 1 откроется), вошедшему — «Пройти шаг 1»; «Есть код доступа?» — для тех, кому автор уже выдал код */
 const SNOWF='<filter id="rk3snowF" x="-15%" y="-25%" width="130%" height="160%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="fat"/><feGaussianBlur in="fat" stdDeviation="3" result="b"/><feComponentTransfer in="b" result="blob"><feFuncA type="linear" slope="4" intercept="-1.3"/></feComponentTransfer><feGaussianBlur in="blob" stdDeviation="6" result="bump"/><feDiffuseLighting in="bump" surfaceScale="11" diffuseConstant="1.05" lighting-color="#fff" result="diff"><feDistantLight azimuth="250" elevation="40"/></feDiffuseLighting><feSpecularLighting in="bump" surfaceScale="11" specularConstant=".55" specularExponent="22" lighting-color="#fff" result="spec"><feDistantLight azimuth="250" elevation="58"/></feSpecularLighting><feColorMatrix in="diff" type="matrix" values=".62 0 0 0 .36  0 .56 0 0 .44  0 0 .42 0 .58  0 0 0 0 1" result="tint"/><feComposite in="tint" in2="blob" operator="in" result="body"/><feComposite in="spec" in2="blob" operator="in" result="sp"/><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="1" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 9 -5.4" result="grain"/><feComposite in="grain" in2="blob" operator="in" result="g2"/><feGaussianBlur in="blob" stdDeviation="10" result="sh"/><feOffset in="sh" dy="12" result="sho"/><feFlood flood-color="#020818" flood-opacity=".6"/><feComposite in2="sho" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="body"/><feMergeNode in="g2"/><feMergeNode in="sp"/></feMerge></filter>';
-function soonHTML(){ const rest=MAIN.filter(T=>!MEMBER.includes(T.id)), s1=TOP(MEMBER[0]||'perp'), what=rest.length===MAIN.length-1&&s1===MAIN[0]?'Шаги 2–9':'Остальные шаги';
+function soonHTML(){ const rest=MAIN.filter(T=>!MEMBER.includes(T.id)), s1=TOP(MEMBER[0]||'perp'), what=rest.length===MAIN.length-1&&s1===MAIN[0]?'Шаги 2–'+MAIN.length:'Остальные шаги';
   const fl=[...Array(14)].map((_,i)=>`<i style="left:${(i*37+11)%100}%;animation-duration:${6+(i*7)%7}s;animation-delay:-${(i*13)%9}s;transform:scale(${.5+((i*5)%6)/10})"></i>`).join('');
   return `<section class="rk3-soon" aria-label="Остальное будет скоро"><div class="rk3-snow" aria-hidden="true">${fl}</div>
    <svg class="rk3-soon-t" viewBox="0 0 600 360" role="img" aria-label="Остальное будет скоро"><defs>${SNOWF}</defs>
@@ -29478,24 +29502,24 @@ const getS=()=>{ const s=ST.get(KEY,null)||{}; s.t=s.t||{}; s.x=s.x||{best:0,h:[
 const setS=s=>ST.set(KEY,s);
 function tState(s,id){ return s.t[id]||(s.t[id]={}); }
 const tDone=st=>!!(st.sol||st.d);
-const PER=10;
+const PER=90/MAIN.length;   /* шаги вместе — 90 %, пробный РК3 — последние 10 % */
 function progress(s){ s=s||getS(); const per=MAIN.map(T=>{ const st=tState(s,T.id); return {T,st,ok:tDone(st),p:tDone(st)?PER:0,half:!tDone(st)&&!!st.h}; });
   const ext=EXTRA.map(T=>{ const st=tState(s,T.id); return {T,st,ok:tDone(st),p:0}; });
-  const topics=per.reduce((z,x)=>z+x.p,0), boss=Math.round(10*Math.min(3,s.x.best||0)/3);
+  const topics=Math.round(per.reduce((z,x)=>z+x.p,0)), boss=Math.round(10*Math.min(3,s.x.best||0)/3);
   const now=per.find(x=>!x.ok)||null; return {per,ext,topics,boss,val:topics+boss,now,done:per.filter(x=>x.ok).length,best:s.x.best||0}; }
 const hue=p=>Math.round(130*clamp((p-15)/75,0,1));
 function status(P){ const v=P.val, left=MAIN.length-P.done;
   if(v>=100) return 'Пройдено всё, включая пробный РК3.';
-  if(P.done===MAIN.length) return 'Все 9 шагов пройдены. Осталось 10 %: пробный РК3.';
+  if(P.done===MAIN.length) return 'Все шаги пройдены. Осталось 10 %: пробный РК3.';
   if(v>=50) return 'Больше половины пути. Осталось шагов: '+left+'.';
-  if(v>=10) return 'Идёшь по плану. Каждый шаг — плюс 10 %.';
+  if(v>=8) return 'Идёшь по плану. Каждый шаг — плюс '+Math.round(PER)+' %.';
   return 'Начни с шага 1 — минут 15–20.'; }
 function nextHref(P){ return P.now?HR('ng','rk3','p',P.now.T.id):HR('ng','rk3','x'); }
 function meterHTML(P,big){ const v=P.val, h=hue(v);
   return `<div class="rkp-meter${big?' big':''}" style="--rkh:${h}" role="img" aria-label="Пройдено ${v} % подготовки к РК3">
     <div class="rkp-mt"><b>${v}<small>%</small></b><span>${status(P)}</span></div>
-    <div class="rkp-bar"><i style="width:${v}%"></i><em title="9 шагов" style="left:90%"></em></div>
-    <div class="rkp-sc"><span>0</span><span class="m">9 шагов = 90 %</span><span>100</span></div></div>`; }
+    <div class="rkp-bar"><i style="width:${v}%"></i><em title="${MAIN.length} шагов" style="left:90%"></em></div>
+    <div class="rkp-sc"><span>0</span><span class="m">${MAIN.length} шагов = 90 %</span><span>100</span></div></div>`; }
 function grpStat(P,gid){ const L_=P.per.filter(x=>x.T.g===gid); return {n:L_.length,ok:L_.filter(x=>x.ok).length}; }
 
 /* ── план по дням до РК3: оставшиеся шаги равномерно, в последний день — пробный РК3 и печать ── */
@@ -29563,6 +29587,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
      :!signed()&&MEMBER.length?`<div class="rk3-unlock rk3-in"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${MEMBER.length>1?'Шаги '+nums(MEMBER):'Шаг '+nums(MEMBER)} — бесплатно после входа</b><small>Вход — 10 секунд, без оплаты</small></span><button type="button" class="rk3-inb" data-rk3in="">Войти</button></div>`
      :SOON?'':`<a class="rk3-unlock" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${openIds().length?(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно':'Подготовка к РК3'}</b><small>Ещё ${leftTxt()} и пробный РК3 — от ${INFO&&INFO.prices?Math.round(INFO.prices[10]/10):90} ₽ с человека в группе</small></span><em>Открыть</em></a>`}
    <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===(rv?rv.i:cur)?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
+   ${pd?`<nav class="rk3-sub" aria-label="Ещё к РК3"><a href="${HR('ng','rk3','t')}"><b>Теория к РК3</b><small>определения и все вопросы теории${(()=>{ const t=getS().th||{}, n=Object.keys(t).filter(k=>t[k].n===t[k].of).length; return n?' · '+n+' готово':''; })()}</small></a><a href="${HR('ng','rk3','r')}"><b>Как оформить и сдать</b><small>А3, рамка, надпись, что обвести</small></a></nav>`:''}
    ${!pd&&SOON?soonHTML():''}`});
   bindIn(v);
   if(!INFO&&!pd) info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
@@ -29644,6 +29669,11 @@ function moreHTML(id){ if(!CUR.more) CUR.more={seed:newSeed()};
      <p class="rk3-ans" data-mtxt="${i}" hidden><b>Ответ.</b> ${q.answer}</p>
      ${coordsHTML(q)}
     </article>`).join('')}</div>`; }
+/* «Потренироваться ещё»: номера рабочей тетради (wb — с сервера, по доступу) и ДЗ №4 / №5 того же типа */
+const DZ3={tsph:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],tcone:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],ttor:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],
+  lsurf:['ДЗ №5 — линия и точки на поверхности','#/ng5'],proj:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],pl:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],csph:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],esph:['ДЗ №4 — линии пересечения поверхностей','#/ng4']};
+function moreHTML(T){ const L=(T.wb||[]).map(([n,t])=>[t,'#/ng/tasks/'+n]); if(DZ3[T.id]) L.push(DZ3[T.id]); if(!L.length) return '';
+  return `<nav class="rk3-more"><b>Потренироваться ещё</b>${L.map(([t,h])=>`<a href="${h}">${esc(t)}</a>`).join('')}</nav>`; }
 function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return ''; }
   /* список шагов со входом — с сервера (владелец мог его поменять): пришёл другим — перерисовать */
   if(!INFO){ const was=isOpen(id); info().then(()=>{ if(isOpen(id)!==was&&v.isConnected&&location.hash===HR('ng','rk3','p',id)){ if(CUR&&CUR.id===id) CUR=null; topicView(v,id); } }); }
@@ -29652,17 +29682,17 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
      <div class="rkp-th"><span class="rkp-dot big">${NUM(T)}</span><div><h1>${T.t}</h1></div></div>${joinHTML(T)}`});
     v.querySelectorAll('[data-rk3in]').forEach(b=>b.addEventListener('click',()=>loginTo(b.dataset.rk3in)));
-    return T.t+' · РК3 за 9 шагов'; }
+    return T.t+' · Подготовка к РК3'; }
   /* платный шаг без доступа — замок и «Открыть доступ»; доступ неизвестен — сначала спросить сервер */
   if(!isOpen(id)&&!paid()){
     const again=()=>{ if(v.isConnected&&location.hash===HR('ng','rk3','p',id)) topicView(v,id); };
     if(!ACC||ACC.error){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:ACC?errHTML(ACC.error):LOADING});
       if(ACC){ const rb=v.querySelector('[data-sretry]'); if(rb) rb.addEventListener('click',()=>{ ACC=null; v.innerHTML=LOADING; access(true).then(again); }); }
       else access(true).then(again);
-      return T.t+' · РК3 за 9 шагов'; }
+      return T.t+' · Подготовка к РК3'; }
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
      <div class="rkp-th"><span class="rkp-dot big">${NUM(T)}</span><div><h1>${T.t}</h1></div></div>${SOON?soonHTML():lockHTML(T)}`});
-    bindIn(v); return T.t+' · РК3 за 9 шагов'; }
+    bindIn(v); return T.t+' · Подготовка к РК3'; }
   { const s0=getS(), t0=tState(s0,id); if(!t0.h){ t0.h=1; setS(s0); } }   /* «Как решать» — у помощника: шаг засчитан при входе */
   /* новая задача — с сервера: пока идёт запрос, на месте чертежа «Составляю задачу…» */
   const fresh=(mode,k)=>{ const seed=newSeed(), hard=mode==='try'&&Math.random()<.5; Object.assign(CUR,{seed,hard,sq:null,Q:null,err:null,mode,k,ans:{},ord:{},rev:{},hint:{},self:null});
@@ -29679,7 +29709,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st); CUR.stg=0;
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
      <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':NUM(T)}</span><div><h1>${T.t}</h1></div></div>
-     <section class="rkp-pane rkp-p-sol">${pane('sol')}</section>`});
+     <section class="rkp-pane rkp-p-sol">${pane('sol')}</section>${moreHTML(T)}`});
     CUR.redraw=()=>{ if(v.isConnected) keep(draw,'.rkp-p-sol'); };
     bind(); on(v.querySelector('[data-sretry]'),()=>{ fresh(CUR.mode||'watch',CUR.k==null?-1:CUR.k); draw(); }); on(v.querySelector('[data-slogin]'),login); { const el=v.querySelector('#rk3Sol'); if(el&&typeof gemPin==='function') gemPin(el,{fig:'.rk3-fig'}); if(el){ requestAnimationFrame(()=>{ try{ liftQ(el); }catch(_){} }); setTimeout(()=>{ try{ liftAll(); }catch(_){} },250); } } };
   const mark=f=>{ const s=getS(), st=tState(s,id), k0=tDone(st); if(st[f]) return; st[f]=1; setS(s);
@@ -29721,54 +29751,113 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     v.querySelectorAll('[data-mans]').forEach(b=>on(b,()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
       v.querySelector('[data-mfig="'+i+'"]').innerHTML=figHTML(q,on?'sol':'given'); v.querySelector('[data-mtxt="'+i+'"]').hidden=!on; b.setAttribute('aria-pressed',on); b.textContent=on?'Скрыть ответ':'Показать ответ'; }));
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
-  draw(); return T.t+' · РК3 за 9 шагов'; }
+  draw(); return T.t+' · Подготовка к РК3'; }
 const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 function keep(draw,sel){ const el=document.querySelector(sel), y0=el?el.getBoundingClientRect().top:null; draw(); const e2=document.querySelector(sel); if(e2&&y0!=null) window.scrollBy(0,e2.getBoundingClientRect().top-y0); }
 
+/* ── 03.12: теория к РК3 (#/ng/rk3/t) — определения и все вопросы теории билета (Б и способы В). Каждый вопрос: эталон ответа
+   и список «что должно быть в ответе». «Проверь себя»: напиши ответ (на бумаге или здесь), потом «Сверить» — отметь пункты, что были;
+   результат — на устройстве (rk3p.th[id] = {d, n, of}). Данные — с сервера (/api/rk3/theory), по доступу ── */
+let THD=null;
+const loadTheory=()=>once('/api/rk3/theory').then(d=>THD=d);
+const TH_KEY=(s,id)=>{ s.th=s.th||{}; return s.th[id]; };
+function thCard(x){ const s=getS(), st=TH_KEY(s,x.id), sc=x._sc, mode=x._m||'';
+  return `<article class="rk3-thc${st&&st.n===st.of?' ok':''}" data-thq="${x.id}">
+   <div class="rk3-thc-h"><span class="rk3-thc-l">${x.L}</span><b>${esc(x.q)}</b>${st?`<em>${st.n} из ${st.of}</em>`:''}</div>
+   ${mode==='try'?`<textarea class="rk3-tht" rows="5" placeholder="Напиши ответ своими словами: определения, условия, алгоритм по пунктам. Можно на бумаге — тогда просто нажми «Сверить»."></textarea>
+     <div class="rk3-thb"><button type="button" class="btn pri" data-thact="chk">Сверить</button><button type="button" class="btn" data-thact="x">Отмена</button></div>`
+   :mode==='chk'?`<p class="rk3-thk-t">Что было в твоём ответе? Отметь пункты.</p><ul class="rk3-thk">${x.k.map((k,i)=>`<li><label><input type="checkbox" data-thk="${i}"${sc&&sc[i]?' checked':''}> <span>${esc(k)}</span></label></li>`).join('')}</ul>
+     <div class="rk3-thb"><button type="button" class="btn pri" data-thact="save">Готово</button></div>${x.a.map(t=>`<p class="rk3-tha">${t}</p>`).join('')}`
+   :mode==='show'?`<p class="rk3-thk-t">Что должно быть в ответе</p><ol class="rk3-thk rk3-thk-o">${x.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ol>${x.a.map(t=>`<p class="rk3-tha">${t}</p>`).join('')}
+     <div class="rk3-thb"><button type="button" class="btn" data-thact="x">Скрыть</button></div>`
+   :`<div class="rk3-thb"><button type="button" class="btn pri" data-thact="try">Проверить себя</button><button type="button" class="btn" data-thact="show">Показать ответ</button></div>`}
+   ${x.steps&&x.steps.length?`<p class="rkp-fine">Задача на это: ${x.steps.map(id=>TOP(id)).filter(Boolean).map(T=>`<a href="${HR('ng','rk3','p',T.id)}">шаг ${NUM(T)} · ${T.t}</a>`).join(', ')}</p>`:''}</article>`; }
+function theoryView(v){
+  const crumbs=[['РК3',HR('ng','rk3')],['Теория']], page=body=>{ v.innerHTML=pageHTML({crumbs,next:null,noBottom:true,cls:'rkp-page rk3-page',body}); };
+  if(!paid()){ if(!ACC||ACC.error){ page(ACC?errHTML(ACC.error):LOADING); if(!ACC) access(true).then(()=>{ if(v.isConnected&&location.hash===HR('ng','rk3','t')) theoryView(v); }); return 'Теория к РК3 · Подготовка к РК3'; }
+    page(`<div class="rkp-th"><div><h1>Теория к РК3</h1></div></div>${SOON?soonHTML():`<div class="rk3-lock"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><div><b>Теория — в полной подготовке</b><p>Определения и все вопросы теории с эталонными ответами.</p></div><a class="btn pri" href="${HR('ng','rk3','buy')}">Открыть доступ</a></div>`}`); bindIn(v); return 'Теория к РК3 · Подготовка к РК3'; }
+  if(!THD){ page(LOADING.replace('Составляю задачу','Загружаю теорию')); loadTheory().then(()=>{ if(v.isConnected&&location.hash===HR('ng','rk3','t')) theoryView(v); },e=>{ if(v.isConnected) page(errHTML(e.message)); const rb=v.querySelector('[data-sretry]'); if(rb) rb.addEventListener('click',()=>theoryView(v)); }); return 'Теория к РК3 · Подготовка к РК3'; }
+  const draw=()=>{ const s=getS(), done=THD.qs.filter(x=>{ const st=TH_KEY(s,x.id); return st&&st.n===st.of; }).length, G={B:'Касательная плоскость и нормаль',V:'Пересечения',0:'Общее'};
+    page(`<div class="rkp-th"><div><h1>Теория к РК3</h1><p>У задач Б и В сначала вопрос теории — ответ словами. Здесь все ${THD.qs.length} вопросов и определения, из которых складываются ответы.</p></div></div>
+     <p class="rk3-thsum">Ответил полно: <b>${done} из ${THD.qs.length}</b>. Полный ответ — все пункты из списка, своими словами.</p>
+     <h2 class="sp-h2">Вопросы теории</h2><div class="rk3-thl">${THD.qs.map(thCard).join('')}</div>
+     <h2 class="sp-h2">Определения</h2><p class="rkp-fine">Нажми на термин, вспомни определение сам и только потом открой.</p>
+     ${['B','V','0'].map(g=>{ const L=THD.defs.filter(d=>d.g===g); return L.length?`<h3 class="rk3-dg">${G[g]}</h3><div class="rk3-defs">${L.map(d=>`<details class="rk3-def"><summary>${esc(d.t)}</summary><p>${esc(d.d)}</p></details>`).join('')}</div>`:''; }).join('')}
+     <p class="rk3-xp"><a class="btn" href="${HR('ng','rk3','r')}">Как оформить и сдать РК3 →</a></p>`);
+    v.querySelectorAll('[data-thact]').forEach(b=>b.addEventListener('click',()=>{ const el=b.closest('[data-thq]'), x=THD.qs.find(q=>q.id===el.dataset.thq), act=b.dataset.thact;
+      if(act==='save'){ const sc=[...el.querySelectorAll('[data-thk]')].map(c=>c.checked), s2=getS(); s2.th=s2.th||{}; s2.th[x.id]={d:day(),n:sc.filter(Boolean).length,of:x.k.length}; setS(s2); x._m=''; x._sc=null;
+        try{ TRACK('rk3th',{id:x.id,n:s2.th[x.id].n,of:x.k.length}); }catch(_){} }
+      else { x._m=act==='x'?'':act; if(act==='chk') x._sc=null; }
+      keep(draw,'[data-thq="'+x.id+'"]'); if(act==='try'){ const t=v.querySelector('[data-thq="'+x.id+'"] textarea'); if(t) t.focus(); } }));
+    v.querySelectorAll('[data-thk]').forEach(c=>c.addEventListener('change',()=>{ const el=c.closest('[data-thq]'), x=THD.qs.find(q=>q.id===el.dataset.thq); x._sc=[...el.querySelectorAll('[data-thk]')].map(z=>z.checked); }));
+    try{ window.RK3T&&RK3T.sync(); }catch(_){} };
+  draw(); return 'Теория к РК3 · Подготовка к РК3'; }
+/* ── 03.12: как оформить и сдать РК3 (#/ng/rk3/r) — по требованиям кафедры (со слов студентов: формат, рамка, надпись, обводка) ── */
+const RULES=[
+ ['Что принести',['Лист формата А3 с рамкой чертежа и основной надписью — готовый заранее.','Карандаши твёрдый (построения) и мягкий (обводка), циркуль, линейку, угольник, ластик.','Рабочую тетрадь по начерту.']],
+ ['Как расположить',['Лист А3 — горизонтально.','В основной надписи — фамилия, имя, отчество, группа и номер билета.','Задача А — на одном листе; Б и В — на одном общем чертеже (точка A лежит на поверхности задачи В).']],
+ ['Как чертить',['Все построения сначала — тонкими линиями: линии связи, посредники, вспомогательные окружности, прямоугольные треугольники.','Не стирай построения: по ним проверяют ход решения.','Подписывай точки и прямые: A′, A″, h, f, n, 1″, 2″ — как в разборах на сайте.','Задача А — без преобразования чертежа: никакой замены плоскостей и вращения.']],
+ ['Что обвести',['Исходные данные — обязательно обвести.','Результат построений — обязательно обвести: фигуру в задаче А, h, f и n в задаче Б, точки или линию пересечения с видимостью в задаче В.','Невидимое — штриховой линией.']],
+ ['Теория',['У задач Б и В сначала вопрос теории — ответ пишут словами: определения, условия применения способа, алгоритм по пунктам.','Ответ короткий, но полный: все пункты из списка на странице «Теория к РК3».']]];
+function rulesView(v){ const crumbs=[['РК3',HR('ng','rk3')],['Как оформить']];
+  v.innerHTML=pageHTML({crumbs,next:null,noBottom:true,cls:'rkp-page rk3-page',body:`<div class="rkp-th"><div><h1>Как оформить и сдать РК3</h1><p>Требования к листу и порядок работы. Уточни у своего преподавателя мелочи вроде места для номера билета.</p></div></div>
+   ${RULES.map(([h,L])=>`<section class="rk3-rule"><h2 class="sp-h2">${h}</h2><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></section>`).join('')}
+   <section class="rk3-rule"><h2 class="sp-h2">Порядок работы</h2><ol><li><b>Прочитай все три задачи</b> и реши, с какой начать — с той, что увереннее.</li><li><b>Задача А</b>: перпендикуляр через h и f, длины — прямоугольным треугольником, откладывание — тоже построением.</li><li><b>Лист 2</b>: сначала теория Б и В словами (пока свежо), потом вторая проекция точки A, нормаль и h, f, потом линия задачи В: опорные точки → промежуточные → видимость.</li><li><b>В конце</b> — обвести исходные данные и результат, проверить подписи и основную надпись.</li></ol></section>
+   <p class="rk3-xp"><a class="btn pri" href="${HR('ng','rk3','x')}">Пробный РК3 →</a> <a class="btn" href="${HR('ng','rk3','t')}">Теория к РК3</a></p>`});
+  return 'Как оформить РК3 · Подготовка к РК3'; }
+
 /* ── пробный РК3: билет как на РК — лист 1: А; лист 2: Б и В на одном чертеже, у Б и В — вопрос теории ── */
 let EX=null;
+/* 03.12: время РК — 90 минут (пара); часы считают назад, после — «сверх» красным. Теория Б и В — отдельной самопроверкой по пунктам (q.th.k) */
+const EXLIM=90*60;
+const thChk=q=>q.th&&q.th.k&&q.th.k.length?`<div class="rkp-thx"><p class="rk3-thk-t">Теория: что было в твоём ответе?</p><ul class="rk3-thk">${q.th.k.map((k,i)=>`<li><label><input type="checkbox" data-xthk="${i}"${q.res&&q.res.th&&q.res.th[i]?' checked':''}> <span>${esc(k)}</span></label></li>`).join('')}</ul></div>`:'';
 function examView(v){
   if(!paid()){
     const again=()=>{ if(v.isConnected&&location.hash===HR('ng','rk3','x')) examView(v); };
     if(!ACC||ACC.error){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:ACC?errHTML(ACC.error):LOADING});
       if(ACC){ const rb=v.querySelector('[data-sretry]'); if(rb) rb.addEventListener('click',()=>{ ACC=null; v.innerHTML=LOADING; access(true).then(again); }); }
       else access(true).then(again);
-      return 'Пробный РК3 · РК3 за 9 шагов'; }
+      return 'Пробный РК3 · Подготовка к РК3'; }
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
       <div class="rkp-th"><span class="rkp-dot big boss">⚑</span><div><h1>Пробный РК3</h1><p>как на РК: два листа</p></div></div>
       ${SOON?soonHTML():`<div class="rk3-lock"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><div><b>Пробный билет — в полной подготовке</b>
        <p>Новый билет каждый раз: задачи А, Б и В на двух листах, теория, ответы красным поверх условия, печать.</p></div>
        <a class="btn pri" href="${HR('ng','rk3','buy')}">Открыть доступ</a></div>`}`});
-    bindIn(v); return 'Пробный РК3 · РК3 за 9 шагов'; }
+    bindIn(v); return 'Пробный РК3 · Подготовка к РК3'; }
   const draw=()=>{ const s=getS(), last=s.x.h.slice(-5).reverse();
     if(EX&&!EX.qs){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:EX.err?errHTML(EX.err):LOADING.replace('Составляю задачу','Составляю билет')});
       const rb=v.querySelector('[data-sretry]'); if(rb) rb.addEventListener('click',()=>{ EX=null; draw(); }); return; }
     if(!EX){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
       <div class="rkp-th"><span class="rkp-dot big boss">⚑</span><div><h1>Пробный РК3</h1><p>как на РК: два листа</p></div></div>
-      <ol class="rkp-xsteps"><li><b>Возьми вариант</b><span>лист 1 — задача А; лист 2 — Б и В на одном чертеже, в каждой сначала теория</span></li><li><b>Реши на бумаге</b><span>можно распечатать оба листа; секундомер идёт</span></li><li><b>Открой ответы</b><span>решение красным поверх «дано», ответ на теорию — текстом; отметь, что сошлось</span></li></ol>
+      <ol class="rkp-xsteps"><li><b>Возьми вариант</b><span>лист 1 — задача А; лист 2 — Б и В на одном чертеже, в каждой сначала теория</span></li><li><b>Реши на бумаге</b><span>можно распечатать оба листа; часы считают назад 90 минут, как на паре</span></li><li><b>Открой ответы</b><span>решение красным поверх «дано», ответ на теорию — текстом; отметь, что сошлось</span></li></ol>
       <button type="button" class="btn pri lg rkp-fw" data-go>Начать →</button>
       ${last.length?`<section><h2 class="sp-h2">Прошлые попытки</h2><ul class="rkp-hist">${last.map(z=>`<li><b>${z.s} из 3</b><span>${new Date(z.d*864e5).toISOString().slice(8,10)}.${new Date(z.d*864e5).toISOString().slice(5,7)}${z.sec?' · '+Math.round(z.sec/60)+' мин':''}</span></li>`).join('')}</ul></section>`:''}`});
       v.querySelector('[data-go]').addEventListener('click',()=>{ const seed=newSeed(), ex=EX={seed,t0:Date.now(),qs:null}; draw(); window.scrollTo({top:0,behavior:'instant'});
         loadTicket(seed).then(qs=>{ ex.qs=qs; ex.t0=Date.now(); },e=>{ ex.err=e.message; if(e.status===402){ ACC=null; EX=null; } }).then(()=>{ if(v.isConnected&&location.hash===HR('ng','rk3','x')) examView(v); }); });
       return; }
     const open=!!EX.t1, marked=EX.qs.every(q=>q.res&&q.res.self!=null), sc=EX.qs.filter(q=>q.res&&q.res.self).length;
+    const thAll=EX.qs.reduce((z,q)=>z+(q.th&&q.th.k?q.th.k.length:0),0), thGot=EX.qs.reduce((z,q)=>z+(q.res&&q.res.th?q.res.th.filter(Boolean).length:0),0);
     const card=q=>`<section class="rkp-xq" data-q="${q.L}"><div class="rkp-task${q.res&&q.res.self!=null?(q.res.self?' ok':' no'):''}">
        <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p>${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}">Спросить наставника</button>`:''}</div>
        ${q.L==='В'&&!open?'<p class="rkp-fine">Чертёж тот же, что у задачи Б.</p>':`<div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>`}${q.L==='Б'||q.L==='А'?coordsHTML(q):''}
-       ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,true)}
+       ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,false)}${thChk(q)}
          ${q.res.self==null?`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`:`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}</p>`}</div>`:''}
        </div>${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори шаг:</span><a href="${HR('ng','rk3','p',q.type)}">${TOP(q.type).t}</a></p>`:''}</section>`;
     const A_=EX.qs.filter(q=>q.L==='А'), BV=EX.qs.filter(q=>q.L!=='А');
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
      <div class="rkp-xh"><div><h1>Пробный билет</h1><p>${open?(marked?'Итог':'Сверь ответы и отметь каждую задачу'):'Реши на бумаге, потом открой ответы'}</p></div><div class="rkp-clock" id="rkpClk" aria-live="off">00:00</div></div>
      ${open?'':`<p class="rk3-xp"><button type="button" class="rkp-print" data-rk3print="exam"><span aria-hidden="true">${PRINT_IC}</span>Распечатать — 2 листа</button></p>`}
-     ${marked?`<div class="rkp-xres ${sc===3?'ok':sc?'mid':'no'}"><b>${sc} из 3</b><p>${sc===3?'Всё сошлось.':sc?'Повтори шаги задач, где не сошлось.':'Повтори шаги этих задач и возьми другой вариант.'}</p></div>`:''}
+     ${marked?`<div class="rkp-xres ${sc===3?'ok':sc?'mid':'no'}"><b>${sc} из 3</b><p>${sc===3?'Всё сошлось.':sc?'Повтори шаги задач, где не сошлось.':'Повтори шаги этих задач и возьми другой вариант.'}${thAll?` Теория: ${thGot} из ${thAll} пунктов${thGot<thAll?' — недостающее повтори на странице <a href="'+HR('ng','rk3','t')+'">«Теория к РК3»</a>':''}.`:''}</p></div>`:''}
      <h2 class="sp-h2 rk3-ls">Лист 1</h2>${A_.map(card).join('')}
      <h2 class="sp-h2 rk3-ls">Лист 2 · один чертёж на Б и В</h2>${BV.map(card).join('')}
      <div class="rkp-acts">${open?`<button type="button" class="btn${marked?' pri':''} lg" data-again>Другой вариант</button><a class="btn" href="${HR('ng','rk3')}">План РК3</a>`:`<button type="button" class="btn pri lg rkp-fw" data-open>Открыть ответы</button>`}</div>`});
-    const clk=$('rkpClk'), tick=()=>{ const sec=Math.round(((EX.t1||Date.now())-EX.t0)/1000); if(clk) clk.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); };
+    const clk=$('rkpClk'), mm=x=>{ x=Math.abs(x); const h=Math.floor(x/3600), m=Math.floor(x%3600/60), sc2=x%60; return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(sc2).padStart(2,'0'); },
+      tick=()=>{ const sec=Math.round(((EX.t1||Date.now())-EX.t0)/1000), left=EXLIM-sec; if(!clk) return;
+        if(EX.t1){ clk.textContent=mm(sec); clk.title='Время решения'; clk.classList.toggle('over',left<0); return; }
+        clk.textContent=left>=0?mm(left):'+'+mm(-left); clk.title=left>=0?'Осталось из 90 минут':'Сверх 90 минут'; clk.classList.toggle('over',left<0); clk.classList.toggle('low',left>=0&&left<600); };
     tick(); if(!open){ const tm=setInterval(()=>{ if(!clk.isConnected||!EX||EX.t1){ clearInterval(tm); return; } tick(); },1000); }
     const ob=v.querySelector('[data-open]'); if(ob) ob.addEventListener('click',()=>{ EX.t1=Date.now(); EX.qs.forEach(q=>{ q.res={self:null}; }); draw(); });
+    v.querySelectorAll('[data-xthk]').forEach(c=>c.addEventListener('change',()=>{ const q=EX.qs.find(z=>z.L===c.closest('[data-q]').dataset.q); q.res.th=q.res.th||[]; q.res.th[+c.dataset.xthk]=c.checked; }));
     v.querySelectorAll('[data-self]').forEach(b=>b.addEventListener('click',()=>{ const q=EX.qs.find(z=>z.L===b.closest('[data-q]').dataset.q); q.res.self=b.dataset.self==='1';
       if(q.type&&TOP(q.type)&&!q.res.rec){ q.res.rec=1; addRes(q.type,q.res.self,0); }   /* решение без подсказок — в повтор этого типа */
       if(EX.qs.every(z=>z.res.self!=null)){ const s=getS(), n=EX.qs.filter(z=>z.res.self).length; s.x.best=Math.max(s.x.best||0,n); s.x.h.push({d:day(),s:n,sec:Math.round((EX.t1-EX.t0)/1000)}); s.x.h=s.x.h.slice(-12); setS(s);
@@ -29776,7 +29865,7 @@ function examView(v){
       else keep(draw,'[data-q="'+q.L+'"]'); }));
     const ag=v.querySelector('[data-again]'); if(ag) ag.addEventListener('click',()=>{ EX=null; draw(); window.scrollTo({top:0,behavior:'instant'}); });
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
-  draw(); return 'Пробный РК3 · РК3 за 9 шагов'; }
+  draw(); return 'Пробный РК3 · Подготовка к РК3'; }
 
 /* контекст для репетитора (rk3tutor.js): какая задача (тип и номер — сервер пересчитает её сам), шаг, режим; в билете — задачи и открыты ли ответы */
 /* профиль для репетитора — только номера: пройденные шаги, где не сошлось или шёл с подсказками, ответы на вопросы шага (0 — верный), подсказки по шагам */
@@ -29812,11 +29901,13 @@ function view(v,r){ const it=r.item;
     return veilView(v); }
   if(it==='p') return topicView(v,r.sub);
   if(it==='x') return examView(v);
+  if(it==='t') return theoryView(v);
+  if(it==='r') return rulesView(v);
   if(it){ redir(HR('ng','rk3')); return ''; }
   return hubView(v); }
 /* текущий РК: после недели РК2 «РК» в меню ведёт на РК3 */
 function curHref(){ try{ return RKS.current().n===3?HR('ng','rk3'):HR('ng','rk2'); }catch(e){ return HR('ng','rk2'); } }
-function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':'9 шагов · пробный РК3'; }catch(e){ return ''; } }
+function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':MAIN.length+' шагов · пробный РК3'; }catch(e){ return ''; } }
 return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,loadTask,loadTicket,loadSet,link,tutorCtx,
   _:{getS,setS,KEY,tDone,PER,dueDay,addRes,lead,IV}};
 })();
