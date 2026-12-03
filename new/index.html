@@ -5711,7 +5711,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=22">
-<link rel="stylesheet" href="rk3sale.css?v=1">
+<link rel="stylesheet" href="rk3sale.css?v=2">
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -29379,7 +29379,7 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, fu
     return `<button type="button" class="rk3-tar${on?' on':''}" role="radio" aria-checked="${on}" data-rk3plan="${id}" data-rub="${P[k]}">
      <span class="rk3-tar-r" aria-hidden="true"></span>
      <span class="rk3-tar-t"><b>${k===1?'Только я':'Группа · 5 человек'}</b><small>${k===1?'доступ на твой аккаунт':'тебе доступ и 4 промокода одногруппникам'}</small></span>
-     <span class="rk3-tar-p">${k===5&&off>0?`<s>${RUB(full)}</s>`:''}<strong>${RUB(P[k])}</strong>${k===5?`<em>${RUB(Math.round(P[5]/5))} с человека</em>`:''}</span>
+     <span class="rk3-tar-p">${k===5&&off>0?`<s>${RUB(full)}</s>`:''}<strong>${RUB(P[k])}</strong></span>
      ${k===5&&off>0?`<span class="rk3-tar-b">−${off}%</span>`:''}</button>`; };
   const rub=sel==='rk3_1'?P[1]:P[5];
   return `<section class="rk3-sale" id="rk3Pay">
@@ -29391,27 +29391,25 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, fu
    <div class="rk3-tars" role="radiogroup" aria-label="Тариф">${plan('rk3_5',5)}${plan('rk3_1',1)}</div>
    ${I.pay?`<button type="button" class="rk3-cta" data-rk3buy="${sel}"><span>${guest?'Войти и оплатить':'Оплатить'} ${RUB(rub)}</span></button>`
      :`<a class="rk3-cta" href="${esc(tgLink(I.contact||'@andrew18m'))}" target="_blank" rel="noopener"><span>Купить через Telegram · ${RUB(rub)}</span></a>`}
-   <ul class="rk3-trust"><li>Оплата по СБП за 10 секунд</li><li>Доступ — сразу после оплаты</li><li><a href="../oferta/" target="_blank" rel="noopener">Оферта и возврат</a></li></ul>
+   <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a></p>
    <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
    <details class="rk3-promo"${o.err?' open':''}><summary>Есть промокод?</summary>
     <form class="rk3-code" data-rk3code><label class="vh" for="rk3CodeIn">Промокод</label>
      <div class="rk3-code-row"><input id="rk3CodeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="RK3-XXXX-XXXX-XXXX"><button class="btn pri">Активировать</button></div>
      <p class="rk3-err" role="alert">${esc(o.err||'')}</p></form></details>
-   <p class="rkp-fine">Промокод одноразовый: одно место — один аккаунт. Аккаунт с доступом работает на одном телефоне и одном компьютере.${guest?' Чтобы оплатить или ввести промокод, нужно <a href="#" data-rk3login>войти</a> — Telegram, Яндекс или почта.':''}</p>
-   ${helpHTML(I)}
+   ${guest?'<p class="rk3-of">Чтобы оплатить, нужно <a href="#" data-rk3login>войти</a></p>':''}
   </section>`; }
 function buyHTML(I,A,o){ o=o||{}; const P=I.prices||{}, per=k=>Math.round((P[k]||0)/k);
   if(!(A&&A.access)) return saleHTML(I,A,o);
-  const card=k=>`<div class="rk3-tf"><b>${k+' '+PROMO(k)}</b><div class="rk3-price">${P[k]} ₽</div><small>${k===1?'одному одногруппнику':per(k)+' ₽ за промокод'}</small>
+  const card=k=>`<div class="rk3-tf"><b>${k+' '+PROMO(k)}</b><div class="rk3-price">${P[k]} ₽</div><small>${k===1?'одному одногруппнику':k+' одногруппникам'}</small>
      ${I.pay?`<button type="button" class="btn pri" data-rk3buy="rk3_${k}">Оплатить ${P[k]} ₽</button>`:''}</div>`;
   return `<section class="rk3-pay" id="rk3Pay">
     ${o.paid?`<div class="rk3-ok"><span class="rk3-ok-i" aria-hidden="true">${CHK}</span><b>Готово! Подготовка открыта</b><small>Все 11 шагов, пробный РК3 и наставник — уже твои.</small></div>`:`<div class="rk3-on">✓ Подготовка к РК3 открыта. Удачи на РК3!</div>`}
     <a class="rk3-cta" href="${HR('ng','rk3')}"><span>${o.paid?'Начать подготовку →':'К подготовке →'}</span></a>
     ${codesHTML(A)}
     ${I.pay?`<h2 class="sp-h2">Промокоды одногруппникам</h2><div class="rk3-tfs">${card(1)}${card(5)}</div>
-      <p class="rkp-fine rk3-howpay">Оплата по СБП через ЮKassa. После оплаты вернёшься сюда — промокоды появятся сами. <a href="../oferta/" target="_blank" rel="noopener">Оферта</a>.</p>`:''}
+      <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a></p>`:''}
     <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
-    ${helpHTML(I)}
   </section>`; }
 function shareCode(k){ const t=codeMsg(k);
   if(navigator.share) return navigator.share({text:t}).catch(()=>{});
@@ -29635,9 +29633,8 @@ function wallHTML(body,wait){ const P=(INFO&&INFO.prices)||{1:199,5:499}, L=rkLe
     <h2>Подготовка и пробный РК3</h2>
     <p>11 шагов с разбором, пробный билет как на контрольной и ИИ-наставник на каждом шаге.</p>
     <a class="rk3-cta light" href="${HR('ng','rk3','buy')}"><span>Открыть доступ · ${RUB(P[1])}</span></a>
-    <small>или ${RUB(Math.round(P[5]/5))} с человека, если берёте впятером</small>
    </aside>
-   <a class="rk3-wall-bar" href="${HR('ng','rk3','buy')}"><span><b>Подготовка и пробный РК3</b><small>от ${RUB(Math.round(P[5]/5))} с человека</small></span><em>Открыть</em></a>
+   <a class="rk3-wall-bar" href="${HR('ng','rk3','buy')}"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
   </div>`; }
 function bindWall(v){ const w=v.querySelector('[data-rk3wall]'); if(!w) return;
   const fit=()=>{ if(!w.isConnected) return removeEventListener('resize',fit); if(w.classList.contains('pv')){ w.style.height=''; return; }
@@ -29666,7 +29663,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
    </section>
    ${pd?''
      :!signed()&&MEMBER.length?`<div class="rk3-unlock rk3-in"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${MEMBER.length>1?'Шаги '+nums(MEMBER):'Шаг '+nums(MEMBER)} — бесплатно после входа</b><small>Вход — 10 секунд, без оплаты</small></span><button type="button" class="rk3-inb" data-rk3in="">Войти</button></div>`
-     :SOON?'':`<a class="rk3-unlock" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${openIds().length?(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно':'Подготовка к РК3'}</b><small>Ещё ${leftTxt()} и пробный РК3 — от ${INFO&&INFO.prices?Math.round(INFO.prices[10]/10):90} ₽ с человека в группе</small></span><em>Открыть</em></a>`}
+     :SOON?'':`<a class="rk3-unlock" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${openIds().length?(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно':'Подготовка к РК3'}</b><small>Ещё ${leftTxt()} и пробный РК3</small></span><em>Открыть</em></a>`}
    <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===(rv?rv.i:cur)?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
    ${''}
    ${!pd&&SOON?soonHTML():''}`;

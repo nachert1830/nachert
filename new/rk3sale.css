@@ -131,3 +131,4 @@ html:has(.rk3-wall:not(.pv)){overflow:hidden;overscroll-behavior:none}
 .rk3-fig svg.dwg [stroke-width="2.5"],.rkp-fig svg.dwg [stroke-width="2.5"]{stroke-width:2.2}
 /* пояснение с вопросом растёт вниз за счёт чертежа, а не наезжает на него */
 .rkp-one .rk3-sol .rkp-solt.q-grow{max-height:none!important;overflow:auto}
+.rk3-of{margin:0;text-align:center;font:600 13px/1.4 var(--sans);color:var(--mut)}.rk3-of a{color:var(--acc)}
