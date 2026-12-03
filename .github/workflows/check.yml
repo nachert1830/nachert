@@ -3,6 +3,8 @@ name: Проверка сайта
 # • PR — выборочная проверка: tests/impact.js выбирает блоки, задетые правкой (не уверен — всё); сервер — свои тесты.
 # • main (пуш, ручной запуск, Цех после слияния) — полная проверка, 6 параллельных потоков (~8 мин вместо ~27).
 #   Красная — Issue «main красный» с концом лога: Штаб покажет его владельцу.
+# • Где идут потоки: при переменной CHECK_VM = yc — на своей прерываемой ВМ в Yandex Cloud (docs/CI-VM.md: включается
+#   на прогон, выключается сама; минуты GitHub не тратятся); машины нет или Яндекс её не дал — на машинах GitHub, как раньше.
 on:
   push:
     branches: [main]
@@ -51,10 +53,30 @@ jobs:
       - name: Тесты исполнителя Цеха (командная строка RUN/CI)
         run: node --test tests/hq-agent.test.js
 
-  check:
+  # своя машина проверки (docs/CI-VM.md): включить перед потоками; не вышло — потоки уйдут на машины GitHub
+  vm:
     needs: plan
-    if: needs.plan.outputs.only != 'none'
+    if: needs.plan.outputs.only != 'none' && vars.CHECK_VM == 'yc' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
+    timeout-minutes: 6
+    outputs:
+      on: ${{ steps.v.outputs.on }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ci-vm
+      - id: v
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+          CI_VM_NAME: ${{ vars.CI_VM_NAME || 'nachert-ci' }}
+        run: |
+          if bash tools/ci-vm/start.sh; then echo "on=yes" >> "$GITHUB_OUTPUT"; else echo "on=no" >> "$GITHUB_OUTPUT"; echo "::warning::Своя машина проверки не включилась — потоки идут на машинах GitHub"; fi
+
+  check:
+    needs: [plan, vm]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.only != 'none' }}
+    runs-on: ${{ needs.vm.outputs.on == 'yes' && fromJSON('["self-hosted","yc"]') || 'ubuntu-latest' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -73,12 +95,12 @@ jobs:
           if [ "$ONLY" = "all" ]; then G="$MINE"; else G=$(node -e "const a=process.argv[1].split(','),m=process.argv[2].split(',');process.stdout.write(a.filter(x=>m.includes(x)).join(','))" "$ONLY" "$MINE"); fi
           echo "groups=$G" >> "$GITHUB_OUTPUT"; echo "Поток ${{ matrix.shard }}: ${G:-нечего проверять}"
       - uses: actions/setup-node@v4
-        if: steps.s.outputs.groups != ''
+        if: steps.s.outputs.groups != '' && needs.vm.outputs.on != 'yes'
         with:
           node-version: 20
       # браузер и пакеты — из кэша (скачиваются один раз на версию, а не в каждом потоке каждого запуска)
       - name: Кэш браузера
-        if: steps.s.outputs.groups != ''
+        if: steps.s.outputs.groups != '' && needs.vm.outputs.on != 'yes'
         id: pw
         uses: actions/cache@v4
         with:
@@ -87,13 +109,13 @@ jobs:
             node_modules
           key: pw-1.47.2-acorn8-${{ runner.os }}
       - name: Браузер для проверки
-        if: steps.s.outputs.groups != ''
+        if: steps.s.outputs.groups != '' && needs.vm.outputs.on != 'yes'
         run: |
           if [ "${{ steps.pw.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium >/dev/null
           else npm install --no-save --no-package-lock playwright@1.47.2 acorn@8 && npx playwright install --with-deps chromium; fi
       - name: Проверка
         if: steps.s.outputs.groups != ''
-        run: node tests/run.js --only=${{ steps.s.outputs.groups }} 2>&1 | tee /tmp/check.log; exit ${PIPESTATUS[0]}
+        run: node tests/run.js --only=${{ steps.s.outputs.groups }} 2>&1 | tee "$RUNNER_TEMP/check.log"; exit ${PIPESTATUS[0]}
       - uses: actions/checkout@v4
         if: failure() && github.ref == 'refs/heads/main'
         with:
@@ -115,7 +137,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          { echo "Полная проверка на main красная (поток ${{ matrix.shard }}, коммит ${GITHUB_SHA::7})."; echo; echo '```'; tail -40 /tmp/check.log; echo '```';
-            echo "Лог: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; } > /tmp/b.md
+          { echo "Полная проверка на main красная (поток ${{ matrix.shard }}, коммит ${GITHUB_SHA::7})."; echo; echo '```'; tail -40 "$RUNNER_TEMP/check.log"; echo '```';
+            echo "Лог: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; } > "$RUNNER_TEMP/b.md"
           N=$(gh issue list --label "main-красный" --state open --json number -q '.[0].number')
-          if [ -n "$N" ]; then gh issue comment "$N" --body-file /tmp/b.md; else gh label create "main-красный" >/dev/null 2>&1; gh issue create --title "main красный: проверка сайта" --label "main-красный" --body-file /tmp/b.md; fi
+          if [ -n "$N" ]; then gh issue comment "$N" --body-file "$RUNNER_TEMP/b.md"; else gh label create "main-красный" >/dev/null 2>&1; gh issue create --title "main красный: проверка сайта" --label "main-красный" --body-file "$RUNNER_TEMP/b.md"; fi

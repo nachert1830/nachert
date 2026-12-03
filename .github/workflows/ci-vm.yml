@@ -1,0 +1,73 @@
+name: Машина проверки — создать или удалить
+# Прерываемая ВМ в Yandex Cloud, на которой идёт полная проверка сайта (docs/CI-VM.md). Включается сама на прогон
+# (check.yml → tools/ci-vm/start.sh), выключается сама после 10 минут без заданий.
+# Запуск: Actions → «Машина проверки — создать или удалить» → Run workflow; токен — Settings → Actions → Runners →
+# New self-hosted runner → строка «--token …» (живёт час). Потом Settings → Variables: CHECK_VM = yc.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "create — создать (пересоздать), delete — удалить"
+        required: true
+        default: create
+        type: choice
+        options: [create, delete]
+      token:
+        description: "Токен регистрации раннера (Settings → Actions → Runners → New self-hosted runner). Для delete не нужен"
+        required: false
+      runners:
+        description: "Сколько потоков проверки идут на машине одновременно"
+        required: false
+        default: "3"
+permissions:
+  contents: read
+concurrency:
+  group: ci-vm
+  cancel-in-progress: false
+jobs:
+  vm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+      YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+      NAME: ${{ vars.CI_VM_NAME || 'nachert-ci' }}
+      ZONE: ${{ vars.CI_VM_ZONE || 'ru-central1-a' }}
+      CORES: ${{ vars.CI_VM_CORES || '8' }}
+      MEMORY: ${{ vars.CI_VM_MEMORY || '16' }}
+      PLATFORM: ${{ vars.CI_VM_PLATFORM || 'standard-v3' }}
+    steps:
+      - name: Спрятать токен из журнала
+        env:
+          TOKEN: ${{ inputs.token }}
+        run: '[ -n "$TOKEN" ] && echo "::add-mask::$TOKEN" || true'
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ci-vm
+      - name: Вход в Yandex Cloud
+        run: echo "YC=$(bash tools/ci-vm/yc-login.sh | tail -1)" >> "$GITHUB_ENV"
+      - name: Удалить старую машину
+        run: |
+          if $YC compute instance get --name "$NAME" >/dev/null 2>&1; then $YC compute instance delete --name "$NAME"; echo "Удалена: $NAME"; else echo "Машины $NAME нет"; fi
+      - name: Создать машину
+        if: inputs.action == 'create'
+        env:
+          TOKEN: ${{ inputs.token }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::Нужен токен регистрации раннера: Settings → Actions → Runners → New self-hosted runner (строка --token)"; exit 1; }
+          # подсеть в зоне: своя (nachert-ci-net) или любая существующая; нет — создать
+          SUB=$($YC vpc subnet list --format json | jq -r --arg z "$ZONE" '[.[]|select(.zone_id==$z)][0].id // empty')
+          if [ -z "$SUB" ]; then
+            NET=$($YC vpc network get --name nachert-ci-net --format json 2>/dev/null | jq -r .id) || true
+            [ -n "$NET" ] && [ "$NET" != null ] || NET=$($YC vpc network create --name nachert-ci-net --format json | jq -r .id)
+            SUB=$($YC vpc subnet create --name nachert-ci-$ZONE --zone "$ZONE" --network-id "$NET" --range 10.77.0.0/24 --format json | jq -r .id)
+          fi
+          node tools/ci-vm/render.js "$TOKEN" "$GITHUB_REPOSITORY" "${{ inputs.runners }}" > "$RUNNER_TEMP/user-data.yaml"
+          $YC compute instance create --name "$NAME" --zone "$ZONE" --platform "$PLATFORM" \
+            --cores "$CORES" --memory "$MEMORY" --core-fraction 100 --preemptible \
+            --create-boot-disk image-folder-id=standard-images,image-family=ubuntu-2404-lts,size=30,type=network-ssd \
+            --network-interface subnet-id="$SUB",nat-ip-version=ipv4 \
+            --metadata-from-file user-data="$RUNNER_TEMP/user-data.yaml" --labels purpose=ci >/dev/null
+          rm -f "$RUNNER_TEMP/user-data.yaml"
+          echo "Создана $NAME: $CORES vCPU, $MEMORY ГБ, прерываемая. Настройка внутри идёт 5–10 минут, потом раннеры появятся в Settings → Actions → Runners."
+          echo "Дальше: Settings → Secrets and variables → Actions → Variables → CHECK_VM = yc"
