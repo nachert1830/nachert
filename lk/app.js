@@ -295,6 +295,11 @@ function renderSync(){
 
 /* ═══ Вход ═══ */
 /* вход начат с сайта (например, «Спроси владельца») — после входа вернуться туда: lk_ret = адрес на этом сайте */
+/* «транзит» из нового сайта (lk-pass, см. index.html): закрыл вход — назад туда, откуда пришёл, а не в старый кабинет */
+const PASS=document.documentElement.classList.contains('lk-pass');
+function passRet(){ let r=LKS.raw('lk_ret'); try{ const j=JSON.parse(r); if(typeof j==='string') r=j; }catch(e){} return /^\/new\/(#\/[\w\/-]*)?$/.test(r||'')?r:'/new/'; }
+function passBack(){ const r=passRet(); LKS.put('lk_ret',null); location.href=r; }
+if(PASS){ const a=document.getElementById('lkPassBack'); if(a){ a.href=passRet(); a.addEventListener('click',e=>{ e.preventDefault(); passBack(); }); } }
 function goRet(){ let r=LKS.raw('lk_ret'); if(!r) return false; try{ const j=JSON.parse(r); if(typeof j==='string') r=j; }catch(e){} LKS.put('lk_ret',null); if(!/^\/(new\/)?(#\/[\w\/-]*)?$/.test(r)) return false;
   if(!P.onb){ P.onb=1; saveP(); } location.href=r; return true; }
 const L={mail:'',busy:false,pend:'',wait:null};
@@ -313,7 +318,7 @@ async function tgStart(){ if(!consent()) return;
   if(mode!=='wait'){ lErr('Вход через Telegram пока не настроен — войди через Яндекс ID или почту'); return; }
   const c=LKS.sync.state.cfg||{}, a=$('#lTgBot'), my={}; L.wait=my;
   a.removeAttribute('href'); a.classList.add('dis'); a.lastChild.textContent='Готовлю вход…';
-  $('#lTgS').textContent='Откроется бот @'+c.botName+': нажми «Старт», потом «Да, войти» — и эта страница сама откроет кабинет. Номер телефона не нужен.';
+  $('#lTgS').textContent='Откроется бот @'+c.botName+': нажми «Старт», потом «Да, войти» — и '+(PASS?'вернись сюда кнопкой «Вернуться на сайт»: вход уже будет выполнен':'эта страница сама откроет кабинет')+'. Номер телефона не нужен.';
   lStep('tg');
   let w; try{ w=await LKS.sync.tgWait(); }catch(e){ if(L.wait===my) lErr(e); return; }
   if(L.wait!==my) return;
@@ -430,7 +435,7 @@ function openSheet(k){
 const closeSheets=()=>Object.keys(SHEETS).forEach(k=>SHEETS[k].classList.remove('on'));
 $('#gq').addEventListener('input',()=>{ $('#glist').innerHTML=groupsHTML($('#gq').value,group()); });
 Object.keys(SHEETS).forEach(k=>SHEETS[k].addEventListener('click',e=>{
-  if(e.target===SHEETS[k]||e.target.closest('[data-close]')){ closeSheets(); if(k==='l'&&!P.onb&&!LKS.sync.state.user) openOb(); return; }
+  if(e.target===SHEETS[k]||e.target.closest('[data-close]')){ if(k==='l'&&PASS){ passBack(); return; } closeSheets(); if(k==='l'&&!P.onb&&!LKS.sync.state.user) openOb(); return; }
   const g=e.target.closest('[data-pick]'); if(g){ P.group=g.getAttribute('data-pick'); saveP(); closeSheets(); SELD=null; renderAll(); toast('Группа '+P.group+': сроки по твоим парам'); return; }
   const v=e.target.closest('[data-v]'); if(v){ P.variant=+v.getAttribute('data-v'); saveP(); closeSheets(); renderAll(); toast('Вариант '+P.variant+' — сайт откроет его сам'); }
 }));

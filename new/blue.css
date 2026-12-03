@@ -928,3 +928,19 @@ ol.rk3-hint{padding-left:28px!important}
 .t3d .t3d-nar{width:auto!important;min-width:44px;padding:0 12px!important;white-space:nowrap;border-radius:22px!important}
 .t3d .t3d-ctl input{min-width:0}
 @media (max-width:520px){ .t3d .t3d-ctl{gap:6px;padding:6px 8px 8px} .t3d .t3d-ctl .t3d-b{width:40px} .t3d .t3d-nar{padding:0 10px!important} }
+
+/* 03.12 (ночь): РК3 по начерту без доступа — подсвеченная размытая плашка с замком и горящей кнопкой «Разблокировать» */
+.bh .bn-lock{box-shadow:0 0 0 1.5px rgba(127,176,255,.55),0 0 26px -2px rgba(76,141,255,.55),0 18px 40px -22px rgba(8,26,64,.8);animation:bnGlow 3.2s ease-in-out infinite}
+@keyframes bnGlow{50%{box-shadow:0 0 0 1.5px rgba(127,176,255,.85),0 0 38px 2px rgba(76,141,255,.7),0 18px 40px -22px rgba(8,26,64,.8)}}
+.bh .bn-lock .bn-cov{position:absolute;inset:0;z-index:1}
+.bh .bn-lock .bn-veil{z-index:2;pointer-events:none;gap:5px;padding:12px;-webkit-backdrop-filter:blur(7px) saturate(1.4) brightness(1.05);backdrop-filter:blur(7px) saturate(1.4) brightness(1.05)}
+.bh .bn-lock .bn-veil b{font:800 18px/1.15 'Geologica',var(--disp);letter-spacing:-.02em}
+.bh .bn-lock .bn-veil>svg{width:30px!important;height:30px!important;min-width:30px;display:block;margin:0 0 2px;flex:none;opacity:1}
+.bh .bn-lock .bn-veil small{font-size:12.5px;line-height:1.3}
+.bh .bn-go{pointer-events:auto;margin-top:8px;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border-radius:999px;max-width:100%;white-space:nowrap;
+  font:800 13.5px/1 var(--sans);color:#fff;text-decoration:none;text-shadow:none;background:linear-gradient(180deg,#FF4A3D,#E5312B);
+  box-shadow:0 0 0 0 rgba(255,74,61,.6),0 8px 20px -8px rgba(229,49,43,.9);animation:bnGo 1.8s ease-out infinite}
+.bh .bn-go::after{content:'→';margin-left:6px}
+@keyframes bnGo{0%{box-shadow:0 0 0 0 rgba(255,74,61,.55),0 8px 20px -8px rgba(229,49,43,.9)}70%{box-shadow:0 0 0 12px rgba(255,74,61,0),0 8px 20px -8px rgba(229,49,43,.9)}100%{box-shadow:0 0 0 0 rgba(255,74,61,0),0 8px 20px -8px rgba(229,49,43,.9)}}
+@media (prefers-reduced-motion:reduce){.bh .bn-lock,.bh .bn-go{animation:none}}
+@media (max-width:380px){.bh .bn-lock .bn-veil small{display:none}.bh .bn-go{padding:0 14px;font-size:13.5px}}

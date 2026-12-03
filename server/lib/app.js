@@ -165,7 +165,9 @@ function createApp(o){
   R['POST /api/auth/tg/start']=async(req)=>{ const b=body(req); await limit('tgw',maskIp(req.ip),30,600);
     if(!cfg.botToken||!cfg.botName) fail(404,'Вход через Telegram не настроен.');
     const code=C.token(15), poll=C.token(24), t=now(), inv=b.invite?inviteHash(b.invite):null;
-    await store.put('botlogin',{id:waitId(code),kind:'tgwait',poll:C.sha256('poll:'+poll),invite:inv,tg:'',name:'',done:false,used:false,exp:t+LOGIN_MIN*60e3,createdAt:t});
+    /* ret — страница сайта, куда вернуть из бота: только путь нового сайта (/new/#/…), никаких внешних адресов */
+    const ret=typeof b.ret==='string'&&/^\/new\/(#\/[\w\/-]{0,80})?$/.test(b.ret)?b.ret:'/new/';
+    await store.put('botlogin',{id:waitId(code),kind:'tgwait',poll:C.sha256('poll:'+poll),invite:inv,ret,tg:'',name:'',done:false,used:false,exp:t+LOGIN_MIN*60e3,createdAt:t});
     return H.json(200,{code,poll,url:'https://t.me/'+cfg.botName+'?start=w_'+code,minutes:LOGIN_MIN}); };
   R['POST /api/auth/tg/poll']=async(req)=>{ const b=body(req); await limit('tgp',maskIp(req.ip),900,600);
     const code=String(b.code||''), poll=String(b.poll||''); if(!/^[A-Za-z0-9_-]{20}$/.test(code)||!/^[A-Za-z0-9_-]{32}$/.test(poll)) fail(400,'Неверный вход.');
@@ -190,9 +192,12 @@ function createApp(o){
     if(r.done) return ans(r.tg===String(from.id)?'Уже подтверждено — вернитесь на сайт.':'Этот вход уже подтвердил другой аккаунт.',true);
     const st=await waitAllowed('tg:'+from.id,r); if(!st.ok) return ans(st.why||'Регистрация сейчас закрыта.',true);
     if(!(await store.update('botlogin',id,{done:true,tg:String(from.id),name:cleanName(from.first_name)||'Участник'},{ifEq:{done:false}}))) return ans('Этот вход уже подтверждён.',true);
-    /* убрать кнопку из чата — необязательно: ошибка Telegram вход не ломает */
-    if(cb.message&&cb.message.chat&&o.bot) await Promise.race([Promise.resolve().then(()=>o.bot.api('editMessageText',{chat_id:cb.message.chat.id,message_id:cb.message.message_id,text:'✅ Вход подтверждён. Вернитесь на сайт — кабинет уже открыт.'})).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
-    return ans('Готово! Вернитесь на сайт — вы вошли.',true); }
+    /* вместо «Да, войти» — кнопка «Вернуться на сайт» на ту страницу, где начат вход (вкладка там уже вошла сама, опрашивая сервер);
+       ошибка Telegram вход не ломает */
+    const back=cfg.mainUrl+(r.ret||'/new/');
+    if(cb.message&&cb.message.chat&&o.bot) await Promise.race([Promise.resolve().then(()=>o.bot.api('editMessageText',{chat_id:cb.message.chat.id,message_id:cb.message.message_id,
+      text:'✅ Вход подтверждён — вкладка на сайте уже вошла.',reply_markup:{inline_keyboard:[[{text:'↩️ Вернуться на сайт',url:back}]]}})).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
+    return ans('Готово! Возвращайтесь на сайт — вы уже вошли.'); }
 
   /* шаг 3: confirm=false — только узнать имя («Войти как …?»), confirm=true — войти */
   R['POST /api/auth/bot/redeem']=async(req)=>{ const b=body(req); await limit('login',maskIp(req.ip),LOGIN_IP,600);

@@ -52,11 +52,19 @@ test('вход ботом: «Старт» → «Да, войти» → вкла�
   assert.deepEqual((await wpoll(c,w)).data,{wait:true},'один «Старт» без кнопки вход не даёт');
   assert.equal((await wpoll(c,{code:w.code,poll:'x'.repeat(32)})).status,404,'чужой poll');
   const a=(await press(c,1000001,'Андрей','w_'+w.code,7)).data; assert.equal(a.method,'answerCallbackQuery'); assert.match(a.text,/вошли/);
-  assert.ok(c.outbox.some(x=>x.method==='editMessageText'&&x.body.message_id===7),'кнопка убрана из чата');
+  { const e=c.outbox.find(x=>x.method==='editMessageText'&&x.body.message_id===7); assert.ok(e,'кнопка «Да, войти» убрана из чата');
+    assert.match(e.body.reply_markup.inline_keyboard[0][0].url,/^https:\/\/[^/]+\/new\/$/,'вместо неё — «Вернуться на сайт»'); }
   assert.match((await press(c,555,'Чужой','w_'+w.code,8)).data.text,/другой аккаунт/,'второй аккаунт не перехватит');
   const p=await wpoll(c,w); assert.equal(p.status,200); assert.equal(p.data.name,'Андрей');
   assert.equal((await wpoll(c,w)).status,410,'забрать вход второй раз нельзя');
   const ok=await c.call('POST','/api/auth/bot/redeem',{token:p.data.token,confirm:true,consent:c.consent},{as:'tab'}); assert.equal(ok.status,200); assert.equal(ok.data.user.role,'admin');
+});
+
+test('вход ботом: «Вернуться на сайт» ведёт на страницу, где начат вход; чужой адрес не принимается',async()=>{
+  const c=club(); const w=(await wstart(c,{ret:'/new/#/ng/rk3/buy'})).data; await c.startBot(1000001,'Андрей','w_'+w.code); await press(c,1000001,'Андрей','w_'+w.code,9);
+  const e=c.outbox.find(x=>x.method==='editMessageText'&&x.body.message_id===9); assert.match(e.body.reply_markup.inline_keyboard[0][0].url,/\/new\/#\/ng\/rk3\/buy$/);
+  for(const bad of ['https://evil.example/','//evil.example/new/','/new/#/x?y=<b>','javascript:alert(1)']){ const w2=(await wstart(c,{ret:bad})).data; await c.startBot(1000001,'Андрей','w_'+w2.code); await press(c,1000001,'Андрей','w_'+w2.code,10);
+    const e2=c.outbox.filter(x=>x.method==='editMessageText'&&x.body.message_id===10).pop(); assert.match(e2.body.reply_markup.inline_keyboard[0][0].url,/^https:\/\/[^/]+\/new\/$/,bad); }
 });
 
 test('вход ботом: устаревший вход, закрытая регистрация и приглашение',async()=>{

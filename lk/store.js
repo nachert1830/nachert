@@ -111,7 +111,8 @@ var sync=(function(){
     if(c.tgLogin&&c.botId&&(c.tgLogin.origins||[]).indexOf(location.origin)>=0) return 'oauth';
     return ''; }
   /* вход ботом: {code, poll, url} → вкладка спрашивает tgPoll, пока человек не нажмёт у бота «Да, войти» */
-  function tgWait(){ return req('POST','/api/auth/tg/start',{}); }
+  /* куда вернуть человека из бота (кнопка «Вернуться на сайт» после «Да, войти») — страница, с которой начат вход */
+  function tgWait(){ var r=null; try{ r=JSON.parse(localStorage.getItem('lk_ret')||'null'); }catch(e){} return req('POST','/api/auth/tg/start',typeof r==='string'&&/^\/new\//.test(r)?{ret:r}:{}); }
   function tgPoll(w){ return req('POST','/api/auth/tg/poll',{code:w.code,poll:w.poll}); }
   function tgBotUrl(){ var c=st.cfg||{}; return c.botName?'https://t.me/'+c.botName+'?start=login':''; }
   function telegram(){ var c=st.cfg; if(tgMode(c)!=='oauth') return false;
