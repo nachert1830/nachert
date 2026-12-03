@@ -132,3 +132,28 @@ html:has(.rk3-wall:not(.pv)){overflow:hidden;overscroll-behavior:none}
 /* пояснение с вопросом растёт вниз за счёт чертежа, а не наезжает на него */
 .rkp-one .rk3-sol .rkp-solt.q-grow{max-height:none!important;overflow:auto}
 .rk3-of{margin:0;text-align:center;font:600 13px/1.4 var(--sans);color:var(--mut)}.rk3-of a{color:var(--acc)}
+
+/* ── 4. окно 3D (03.12, решение автора): только модель. Без «Расскажи», камеры, легенды знаков и «Эпюр рядом»;
+   внизу одна строка: «Фокус» и «Подписи» — компактные, под ними шаги ← ползунок → ── */
+.t3d .t3d-nar,.t3d .t3d-dir,.t3d .t3d-leg,.t3d .t3d-ep,.t3d .t3d-opts [data-o="ep"]{display:none!important}
+.t3d .t3d-opts{justify-content:center;padding:10px 12px 2px!important}
+.t3d .t3d-opts button{min-height:32px!important;font-size:13px!important;font-weight:600!important}
+.t3d .t3d-ctl{gap:12px;padding:8px 14px calc(12px + env(safe-area-inset-bottom,0px))!important}
+.t3d .t3d-ctl .t3d-b{width:44px;height:44px;min-width:44px;border-radius:14px;font-size:18px}
+.t3d .t3d-ctl input{height:28px}
+.t3d .t3d-hint{opacity:.7;font-size:12px}
+
+/* ── 5. панель пояснения на шаге — тянется за ручку (высота запоминается) ── */
+.rk3-grip{flex:none;display:flex;justify-content:center;align-items:center;height:16px;margin:-2px 0 -4px!important;cursor:ns-resize;touch-action:none;-webkit-tap-highlight-color:transparent}
+.rk3-grip::before{content:'';width:44px;height:5px;border-radius:99px;background:var(--line2);transition:background .2s,width .2s}
+.rk3-grip:hover::before,.rk3-grip.on::before{background:var(--acc);width:60px}
+@media(min-width:900px){.rk3-grip{display:none}}
+.rkp-one .rk3-sol .rkp-solt.u-h{max-height:none!important;overflow:auto}
+
+/* ── 6. линии чертежа шага (03.12, вторая правка): условие и построения одного веса. Было: условие 1,9 px против 1,0–1,6 px —
+   чёрное перекрикивало. Стало: условие 1,45, новое построение 1,45, прошлое 1,0, тонкие 0,9, ответ 2,1 ── */
+.rk3-fig svg.dwg [stroke-width="2.3"],.rkp-fig svg.dwg [stroke-width="2.3"]{stroke-width:1.45!important}
+.rk3-fig svg.dwg [stroke-width="2.5"],.rkp-fig svg.dwg [stroke-width="2.5"]{stroke-width:2.1!important}
+.rk3-fig svg.dwg [stroke-width="1.1"],.rkp-fig svg.dwg [stroke-width="1.1"]{stroke-width:1!important}
+.rk3-fig svg.dwg :is([stroke-width="0.85"],[stroke-width=".85"]),.rkp-fig svg.dwg :is([stroke-width="0.85"],[stroke-width=".85"]){stroke-width:.9!important}
+:root .rk3-fig svg.dwg .g-new :is(line,path)[stroke="#3567b5"],:root .rk3-fig svg.dwg .g-new .mc :is(line,path,ellipse){stroke-width:1.45}

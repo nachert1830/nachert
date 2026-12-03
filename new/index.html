@@ -5692,10 +5692,23 @@ document.addEventListener('keydown',function(e){ if(e.defaultPrevented||e.altKey
    размер чертежа при этом не меняется (рост поля = отрицательный отступ сверху) */
 window.liftQ=function(box){ if(!box) return; var t=box.querySelector(':scope>.rkp-solt,.epx-side'); if(!t) return;
   t.style.removeProperty('height'); t.style.removeProperty('flex-basis'); t.style.removeProperty('margin-top'); t.classList.remove('q-lift','q-grow');
+  /* 03.12: высоту пояснения на РК3 студент задаёт сам (ручка над полем) — она важнее автоподстройки */
+  if(innerWidth<=899&&box.closest('.rk3-page')){ var uh=0; try{ uh=+localStorage.getItem('rk3solh')||0; }catch(e){}
+    if(uh){ var mx=Math.round(box.clientHeight*.72); uh=Math.max(64,Math.min(mx,uh)); t.style.setProperty('height',uh+'px','important'); t.style.setProperty('flex-basis',uh+'px','important'); t.classList.add('u-h'); return; } }
   if(innerWidth>899||!t.querySelector('.rk3-q')) return;
   var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*(box.closest('.rk3-page')?0.45:0.55):0);
   /* 03.12: на РК3 поле растёт, а чертёж уменьшается и остаётся целиком видимым — окно вопроса больше не наезжает на чертёж */
   if(ex>4){ const rk3=!!box.closest('.rk3-page'); t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); if(!rk3) t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add(rk3?'q-grow':'q-lift'); } };
+/* ручка над пояснением РК3: тянешь вверх — поле выше, чертёж ниже; двойное касание — вернуть как было */
+(function(){ var drag=null;
+  document.addEventListener('pointerdown',function(e){ var g=e.target.closest&&e.target.closest('[data-rk3grip]'); if(!g) return; var box=g.closest('#rk3Sol'), t=box&&box.querySelector(':scope>.rkp-solt'); if(!t) return;
+    e.preventDefault(); drag={g:g,box:box,t:t,y:e.clientY,h:t.getBoundingClientRect().height,id:e.pointerId}; g.classList.add('on'); try{ g.setPointerCapture(e.pointerId); }catch(_){} });
+  document.addEventListener('pointermove',function(e){ if(!drag||e.pointerId!==drag.id) return; var mx=Math.round(drag.box.clientHeight*.72), h=Math.max(64,Math.min(mx,drag.h+(drag.y-e.clientY)));
+    drag.t.style.setProperty('height',h+'px','important'); drag.t.style.setProperty('flex-basis',h+'px','important'); drag.t.style.removeProperty('margin-top'); drag.t.classList.remove('q-lift','q-grow'); drag.t.classList.add('u-h'); drag.last=h; });
+  var end=function(e){ if(!drag||e.pointerId!==drag.id) return; drag.g.classList.remove('on'); if(drag.last){ try{ localStorage.setItem('rk3solh',String(Math.round(drag.last))); }catch(_){} } drag=null; };
+  document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end);
+  document.addEventListener('dblclick',function(e){ if(!(e.target.closest&&e.target.closest('[data-rk3grip]'))) return; try{ localStorage.removeItem('rk3solh'); }catch(_){} var b=e.target.closest('#rk3Sol'); if(b) window.liftQ(b); });
+})();
 var lqT=0; function liftAll(){ clearTimeout(lqT); lqT=setTimeout(function(){ document.querySelectorAll('#rk3Sol,.epx-g').forEach(function(b){ try{ window.liftQ(b); }catch(e){} }); },60); }
 addEventListener('resize',liftAll); window.liftAll=liftAll;
 window.morphOuter=function(el,html){ var t=document.createElement('div'); t.innerHTML=html; var n=t.firstElementChild;
@@ -5711,7 +5724,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=22">
-<link rel="stylesheet" href="rk3sale.css?v=2">
+<link rel="stylesheet" href="rk3sale.css?v=3">
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -25737,7 +25750,7 @@ function open(t,pi,k){
       <div class="t3d-hint">${touch?'крути · щипок — зум · тап по точке':'тяни — крутить · колесо — зум · клик по точке'}</div></div>
     <div class="t3d-ep" id="t3Ep" aria-label="Эпюр этого шага"><span class="t3d-ep-k">Эпюр</span><div id="t3EpS"></div></div>
     <div class="t3d-info" id="t3Info" hidden></div>
-    <div class="t3d-opts"><button data-o="focus" class="on" aria-pressed="true">◐ Фокус на шаге</button><button data-o="lbl" aria-pressed="false">Aa Все подписи</button><button data-o="ep" class="on" aria-pressed="true">Эпюр рядом</button></div>
+    <div class="t3d-opts"><button data-o="focus" class="on" aria-pressed="true">Фокус на шаге</button><button data-o="lbl" aria-pressed="false">Все подписи</button><button data-o="ep" class="on" aria-pressed="true">Эпюр рядом</button></div>
     <div class="t3d-ctl"><button class="t3d-b" data-d="-1" aria-label="Предыдущий шаг">←</button><input type="range" id="t3Step" min="0" max="${n}" value="${Math.min(k,n)}" aria-label="Шаг"><button class="t3d-b" data-d="1" aria-label="Следующий шаг">→</button></div>
     <div class="t3d-leg"><span><i class="p2"></i>π₂ — фронтальная</span><span><i class="p1"></i>π₁ — горизонтальная</span>${full.prof?'<span><i class="p3"></i>π₃ — профильная</span>':''}<span><i class="ln"></i>проецирующие лучи</span><span><i class="pt"></i>точка</span><span><i class="pj"></i>её проекции</span></div></div>`;
   document.body.appendChild(el); document.body.classList.add('t3d-open');
@@ -25765,7 +25778,7 @@ function open(t,pi,k){
       stage.insertBefore(back,svg); stage.insertBefore(cv,svg); svg.classList.add('t3d-front'); S.gl=gl; S.cv=cv; S.back=back;
       S.zr=Math.max(...corners.map(q=>Math.hypot(...sub(q,C))))*1.15+1; } }
   /* эпюр этого шага под моделью: по умолчанию включён, выбор запоминается */
-  try{ S.ep=!(window.ST&&ST.get('t3ep',1)===0); }catch(e){ S.ep=true; } S.epK=-1; el.classList.toggle('t3-ep',S.ep);
+  S.ep=false;   /* 03.12: «Эпюр рядом» убран (решение автора) — окно 3D только модель */ S.epK=-1; el.classList.toggle('t3-ep',S.ep);
   { const eb=el.querySelector('.t3d-opts [data-o="ep"]'); if(eb){ eb.classList.toggle('on',S.ep); eb.setAttribute('aria-pressed',S.ep); } }
   /* размер холста = размер окна (без полей и искажений) */
   const size=()=>{ const r=stage.getBoundingClientRect(); if(!r.width) return; S.VW=Math.round(Math.max(320,Math.min(900,r.width))); S.VH=Math.round(S.VW*Math.max(0.5,Math.min(1.8,r.height/r.width))); svg.setAttribute('viewBox','0 0 '+S.VW+' '+S.VH);
@@ -29735,6 +29748,7 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
   return `<div class="rk3-sol${hasQ?' has-q':''}${tr?' try':''}" id="rk3Sol">
    <div class="rkp-tq"><p>${q.cond}</p></div>
    <div class="sheet rkp-fig rk3-fig">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}${has3d(q)?BTN3D:''}</div>
+   <div class="rk3-grip" data-rk3grip role="separator" aria-orientation="horizontal" aria-label="Потяни, чтобы изменить высоту пояснения"></div>
    <div class="rkp-solt" aria-live="polite">${txt}</div>
    ${window.RK3T?RK3T.rowHTML(tutorCtx()):''}
    <div class="gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${Math.max(0,k+1)}"><i style="width:${k<0?0:Math.round((k+1)/N*100)}%"></i><em>${k<0?'Условие':'Шаг '+(k+1)+' из '+N}</em></div>
