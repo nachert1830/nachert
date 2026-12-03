@@ -9,7 +9,7 @@
    LKS.sync — вход и синхронизация между устройствами; включается, когда задан window.LK_API (адрес API кабинета). */
 (function(){
 'use strict';
-var PFX=['lk_','nch2_'], SKIP={lk_sync:1,lk_tok:1};
+var PFX=['lk_','nch2_'], SKIP={lk_sync:1,lk_tok:1,lk_owner:1};
 function raw(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function put(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); return true; }catch(e){ return false; } }
 function get(k,d){ var v=raw(k); if(v==null) return d; try{ var j=JSON.parse(v); return j==null?d:j; }catch(e){ return d; } }
@@ -67,7 +67,7 @@ function readFile(file){ return new Promise(function(ok,no){ var r=new FileReade
 var sync=(function(){
   var API=String(self.CLUB_API||self.LK_API||'').replace(/\/$/,''), S0=get('lk_sync',{})||{};
   var st={on:!!API,user:null,busy:false,at:S0.at||0,err:null,ready:false}, mt=S0.mt||{};
-  var OKKEY=/^(nch2|lk)_[A-Za-z0-9_]{1,60}$/, DEV=/^(nch2_(ck|theme|a2hs_done|th_seen|route|tab_.*|trmode)|lk_(sync.*|sheets|scanPrec|scan_on|backup_at|group|tok|hotk|cons|nudge_x))$/;
+  var OKKEY=/^(nch2|lk)_[A-Za-z0-9_]{1,60}$/, DEV=/^(nch2_(ck|theme|a2hs_done|th_seen|route|tab_.*|trmode)|lk_(sync.*|sheets|scanPrec|scan_on|backup_at|group|tok|hotk|cons|nudge_x|owner))$/;
   function tok(){ return raw('lk_tok')||''; }
   function req(m,p,b){ var h={}; if(b) h['content-type']='application/json'; if(tok()) h.authorization='Bearer '+tok();
     return fetch(API+p,{method:m,headers:h,body:b?JSON.stringify(b):undefined,cache:'no-store'}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
@@ -88,9 +88,15 @@ var sync=(function(){
   /* настройки входа с сервера (GET /api/config): есть ли вход через Telegram, имя бота, адрес официального входа */
   var CFG=null; function config(){ if(!API) return Promise.resolve(null); if(CFG) return CFG;
     CFG=req('GET','/api/config').then(function(c){ st.cfg=c; state(); return c; }).catch(function(){ CFG=null; return null; }); return CFG; }
+  /* чей прогресс лежит в браузере (lk_owner). Вошли в ДРУГОЙ аккаунт — прогресс прошлого уже на сервере у прошлого:
+     стираем его из браузера и берём прогресс нового, а не сливаем в новый (иначе все аккаунты этого браузера получали одно и то же).
+     Прогресс гостя (lk_owner ещё нет) — уходит в первый аккаунт, как и раньше: «Сохрани прогресс». */
+  function switchOwner(id){ if(!id) return; var was=raw('lk_owner');
+    if(was&&was!==String(id)){ keys().forEach(function(k){ if(OKKEY.test(k)&&!DEV.test(k)) put(k,null); }); put('lk_group',null); mt={}; st.at=0; save(); emit('*'); }
+    put('lk_owner',String(id)); }
   function start(){ if(!API){ st.ready=true; return Promise.resolve(st); }
     config();
-    return me().then(function(u){ if(!u) return st; return req('GET','/api/progress').then(apply).then(push); }).catch(function(e){ st.err=e.message; })
+    return me().then(function(u){ if(!u) return st; switchOwner(u.user&&u.user.id); return req('GET','/api/progress').then(apply).then(push); }).catch(function(e){ st.err=e.message; })
       .then(function(){ st.ready=true; state(); return st; }); }
   /* вход: Яндекс ID — уход на сервер и обратно с #/ya/<одноразовый вход>/<s>; почта — код из письма → одноразовый вход */
   function rnd(){ var a=new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a,function(x){ return 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'[x&63]; }).join(''); }

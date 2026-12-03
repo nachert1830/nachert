@@ -341,8 +341,10 @@ async function tgOauth(data){
   try{ const tok=await LKS.sync.tgAuth(data); await finishLogin(tok); }
   catch(e){ toast(e.message); LKS.sync.start().then(()=>renderSync()); } }
 async function finishLogin(tok){
-  const extra={consent:{terms:true,pd:true},name:P.name||undefined,group:P.group||undefined,variant:variant()||undefined};
-  try{ const j=await LKS.sync.redeem(tok,extra); const u=j.user||{};
+  /* профиль из браузера отдаём новому аккаунту, только если он гостевой: профиль прошлого аккаунта чужому не достаётся */
+  const guest=!LKS.raw('lk_owner');
+  const extra=Object.assign({consent:{terms:true,pd:true}},guest?{name:P.name||undefined,group:P.group||undefined,variant:variant()||undefined}:{});
+  try{ const j=await LKS.sync.redeem(tok,extra); const u=j.user||{}; P=LKS.profile();   /* вход в другой аккаунт стёр прошлый профиль */
     /* профиль: пустое в кабинете — из аккаунта; иначе кабинет → аккаунт */
     let ch=false; if(!P.name&&u.name&&u.name!=='Участник'){ P.name=u.name; ch=true; } if(!P.group&&u.group){ P.group=u.group; ch=true; } if(!variant()&&u.variant){ P.variant=u.variant; ch=true; }
     if(ch) saveP(); else LKS.sync.profile({name:P.name||undefined,group:P.group||'',variant:variant()||0});
