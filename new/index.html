@@ -2748,6 +2748,8 @@ body.plfull.inplayer .pl-cap{display:block!important;z-index:165;top:calc(12px +
 .foot-logo{border:0;background:none;padding:4px;cursor:pointer;opacity:.85;transition:opacity .2s,transform .2s}.foot-logo:hover{opacity:1;transform:translateY(-1px)}
 .foot-logo img{display:block;height:22px;width:auto}.foot-logo .lg-w{display:none}
 :root[data-theme=dark] .foot-logo .lg-b{display:none}:root[data-theme=dark] .foot-logo .lg-w{display:block}
+/* 03.12: логотип шапки — один вариант сразу, до загрузки blue.css (раньше при загрузке были видны оба) */
+#hdr .hlogo .lg-b,.bh-logo .lg-b{display:none}:root:not([data-theme=dark]) #hdr .hlogo .lg-w,:root:not([data-theme=dark]) .bh-logo .lg-w{display:none}:root:not([data-theme=dark]) #hdr .hlogo .lg-b{display:block}:root:not([data-theme=dark]) .bh-logo .lg-b{display:inline}
 .foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px}
 .foot-mini a{color:var(--mut)!important;text-decoration:none;font-weight:600}.foot-mini a:hover{color:var(--acc)!important}
 /* телефон: кнопка темы всегда в шапке — кнопки чуть меньше, вкладки предметов плотнее, на самых узких без логотипа */
@@ -30239,8 +30241,8 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=3"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=6"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=12"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=2"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=10"></script><script src="ring.js?v=3"></script>
-<script src="method.js?v=8"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=3"></script>
+<script src="honesty.js?v=3"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=6"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=13"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=3"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=10"></script><script src="ring.js?v=3"></script>
+<script src="method.js?v=9"></script><script src="student.js?v=4"></script><script src="pages.js?v=5"></script><script src="prepdz.js?v=4"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -34227,7 +34229,7 @@ document.addEventListener('click',e=>{ if(e.defaultPrevented||e.button>0||e.meta
     e.preventDefault(); pop({model:t,title:'Задание '+t.n,sub:t.title,sol:h}); return; }
   m=/^#\/(ig\d)\/(\d+)$/.exec(h);
   if(m&&a.hasAttribute('data-mklsol')){ const d=window.DZR&&DZR.get(m[1]); let md=null; try{ md=d&&d.part&&d.part(+m[2]); }catch(_){ } if(!md) return;
-    e.preventDefault(); pop({model:md,title:'Вариант '+m[2],sub:d.label+(md.title?' · '+md.title:''),sol:h,prep:'#/'+m[1]}); }
+    e.preventDefault(); pop({model:md,title:'Вариант '+m[2],sub:d.label+(md.title?' · '+md.title:''),sol:h}); }   /* 03.12: у ДЗ по инже подготовки нет — только «Посмотреть разбор» */
 });
 
 /* ── тетрадь и теория ИГ ── */
@@ -38117,14 +38119,14 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <link rel="stylesheet" href="rk3tutor.css?v=2">
 <script src="rk3tutor.js?v=2" defer></script>
 <script src="panel.js?v=4" defer></script>
-<script src="prepcards.js?v=7" defer></script>
+<script src="prepcards.js?v=8" defer></script>
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <script src="gem.js?v=2" defer></script>
 <script src="shell.js?v=6" defer></script>
 <link rel="stylesheet" href="red.css?v=2">
-<script src="red.js?v=7" defer></script>
+<script src="red.js?v=8" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=10" defer></script>

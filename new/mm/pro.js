@@ -1,4 +1,4 @@
-/* ═══ Мармелад Pro (docs/PRO.md): страница тарифов #/pro, оплата, статус; «Проверь мой лист» по фото ═══
+/* ═══ Мармелад Pro (docs/PRO.md): страница тарифов #/pro, оплата, статус ═══
    PRO.view(v) — страница #/pro (#/pro/paid — возврат с оплаты: проверяем платёж на сервере); PRO.status() → {pro, on} (кэш 5 мин);
    PRO.isPro() — по кэшу; SHEETCHK.open({dz, n}) — фото листа → сжатие → эталон варианта (рисует сайт) → /api/mm/sheet → замечания
    по точкам эталона, кнопка «Показать в 3D» открывает разбор и подсвечивает точки. Доступ решает только сервер. */
@@ -15,8 +15,7 @@ function status(force){ var c=SS.get('mm_pro',null); if(!force&&c&&Date.now()-c.
   if(!tok()||!API()) return Promise.resolve({pro:null,on:false,guest:true});
   return req('GET','/api/pay/status').then(function(v){ SS.set('mm_pro',{t:Date.now(),v:v}); return v; }).catch(function(e){ return {pro:null,on:false,error:e.message}; }); }
 function isPro(){ var c=SS.get('mm_pro',null); return !!(c&&c.v&&c.v.pro); }
-var FEAT=[['📷','Проверь мой лист','Сфотографируй свой лист — Помощник сверит его с эталоном твоего варианта и покажет, какая точка не там, прямо в 3D.'],
-  ['🧠','Старшая модель без оглядки','300 ответов в день на вопросы, которых нет на сайте (бесплатно — 15). Каждый ответ сверяется с ядром сайта.'],
+var FEAT=[['🧠','Старшая модель без оглядки','300 ответов в день на вопросы, которых нет на сайте (бесплатно — 15). Каждый ответ сверяется с ядром сайта.'],
   ['🎯','Тренажёр на слабые места','Бесконечные задачи ровно на то, где ты проседаешь, с разбором в 3D. Есть и бесплатно — в Pro без ограничений.'],
   ['🎥','Всё, что бесплатно, — тоже здесь','Разборы, 3D с режиссёром, теория, построения по своим данным остаются бесплатными для всех.']];
 function view(v,r){ var paid=/^#\/pro\/paid/.test(location.hash);
@@ -86,5 +85,5 @@ function open(o){ o=o||here(); close(); EL=document.createElement('div'); EL.cla
       var a=body.querySelector('a'); if(a) a.onclick=close; var lb=body.querySelector('button'); if(lb) lb.onclick=login; }); }; }
 
 window.PRO={view:view,status:status,isPro:isPro,login:login};
-window.SHEETCHK={open:open,close:close,here:here,_ref:reference};
+/* 03.12: проверка листа по фото убрана с сайта — SHEETCHK не экспортируется */
 })();

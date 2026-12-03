@@ -57,7 +57,8 @@ function topics(d){ const c=ctx(d), {m,x,type}=c, L=[];
 
 /* ── путь: навыки подготовки; done — пройден, cur — следующий ── */
 /* 01.12 (вечер): у инжи подготовки нет — только задание и решение */
-function pathOf(d){ const P=window.PREP&&PREP.PLANS&&PREP.PLANS[d.id]; if(!P) return null;   /* 02.12: подготовка есть и у инжи (new/prepdz.js) */
+function pathOf(d){ if(/^ig/.test(d.id)) return null;   /* 03.12: подготовка к ДЗ по инже убрана — только задание и решение */
+  const P=window.PREP&&PREP.PLANS&&PREP.PLANS[d.id]; if(!P) return null;
   const sk=P.skills.map((s,i)=>({t:s.t,ok:PREP.stDone(d.id,i),href:s.topic?`#/prep/${d.id}/${s.topic}`:s.see||`#/prep/${d.id}`}));
   const cur=sk.findIndex(s=>!s.ok); return {sk,cur,done:sk.filter(s=>s.ok).length,n:sk.length}; }
 

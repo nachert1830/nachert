@@ -264,10 +264,10 @@ function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; 
   var cc=objQ?null:camCmd(q);
   if(cc&&cam3d(cc)) return {t:'Готово',d:'<p>'+esc(CAMSAY[cc]||'Поворачиваю.')+'</p>',via:'cam',conf:1,sources:[{kind:'site',label:'3D сайта'}],actions:[]};
   if(cc&&!GE().which(q)){ var lc=CTX(), lu=lc&&units().filter(function(u){return u.id===lc.unit;})[0]; if(lu&&lu.demo) return {t:lu.title,d:'<p>Открываю построение и '+esc((CAMSAY[cc]||'поворачиваю').toLowerCase())+'</p>',via:'cam',conf:0.9,sources:srcOf(lu),actions:[Object.assign(stageAct(lu.demo,lc.params||{},'Открыть в 3D'),{})],unit:lu.id,auto:{t:'stage',id:lu.demo,params:lc.params||{},cam:cc}}; } var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
-  /* продукт: проверка листа по фото, тренажёр, Pro */
-  if(/(провер\S* (мой |мою |моё |мое )?(лист|чертеж|фото|работ)|сфоткал|фото листа|посмотри (мой )?лист|найди ошибк\S* (в|на) (листе|чертеже))/.test(raw)) return {t:'Проверь мой лист',d:'<p>Сфотографируй свой лист — сверю его с эталоном твоего варианта и назову точки, которые стоят не там, а потом покажу их в 3D.</p>',via:'site',conf:1,sources:[{kind:'site',label:'эталон варианта — ядро сайта'}],actions:[{label:'📷 Проверить лист',do:{t:'sheet'},pri:true}],auto:{t:'sheet'}};
+  /* продукт: тренажёр, Pro */
+  /* 03.12: проверка листа по фото убрана совсем (new/mm/pro.js — SHEETCHK не подключается) */
   if(/(тренаж|потренир|дай (мне )?задач|порешать|задачк\S* на|натаскай|подготовь меня к рк)/.test(raw)) return {t:'Тренажёр',d:'<p>Задачи ровно на твои слабые места: ядро сайта считает ответ, ошибёшься — разберу в 3D.</p>',via:'site',conf:1,sources:[{kind:'site',label:'задачи ядра сайта'}],actions:[{label:'🎯 Начать',do:{t:'train'},pri:true}],auto:{t:'train'}};
-  if(/(^| )(pro|про версия|подписк|премиум|тариф|сколько стоит мармелад|купить)( |$)/.test(raw)) return {t:'Помощник Pro',d:'<p>Проверка листа по фото, 300 ответов старшей модели в день и тренажёр без ограничений. Всё, что объясняет, — бесплатно для всех.</p>',via:'site',conf:1,sources:[{kind:'site',label:'Помощник Pro'}],actions:[{label:'Посмотреть тарифы',href:'#/pro',pri:true}]};
+  if(/(^| )(pro|про версия|подписк|премиум|тариф|сколько стоит мармелад|купить)( |$)/.test(raw)) return {t:'Помощник Pro',d:'<p>300 ответов старшей модели в день и тренажёр без ограничений. Всё, что объясняет, — бесплатно для всех.</p>',via:'site',conf:1,sources:[{kind:'site',label:'Помощник Pro'}],actions:[{label:'Посмотреть тарифы',href:'#/pro',pri:true}]};
   /* модель знаний: «что мне повторить», «мои слабые места», «замер» */
   if(window.MASTERY&&/(замер|провер\S* (мо[её] )?пространств|тест (на )?чтени\S* эпюр|измер\S* (мой )?прогресс|насколько я вырос)/.test(raw)) return {t:'Замер: чтение эпюра',d:'<p>8 задач по картинкам эпюров — ответы посчитаны ядром сайта. Пройди сейчас и после подготовки: я покажу прирост.</p>',via:'site',conf:1,sources:[{kind:'site',label:'NachertBench'}],actions:[{label:'Начать замер',do:{t:'measure'},pri:true}],auto:{t:'measure'}};
   if(window.MASTERY&&/(что (мне )?повторить|слаб\S* мест|что я (не )?знаю|мо[йи] прогресс|план на сегодня|что подтянуть)/.test(raw)){ var rp=MASTERY.report();
@@ -387,7 +387,7 @@ function run(d,cb){ if(!d) return; if(d.t==='scene'&&window.MMS){ MMS.show(d.id,
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
   else if(d.t==='grade'){ var p=window.MASTERY?MASTERY.observe(d.id,!!d.ok,{label:d.label,href:null}):null; if(cb){ var nx=quiz(randTheory(d.id)); nx.d='<p class="mm-ok">'+(d.ok?'Отлично':'Запомнил — вернусь к этому')+(p!=null?' · владение темой '+Math.round(p*100)+' %':'')+'.</p>'+nx.d; cb(nx,'проверь меня'); } }
   else if(d.t==='measure'&&window.MASTERY) MASTERY.test();
-  else if(d.t==='sheet'&&window.SHEETCHK) SHEETCHK.open();
+
   else if(d.t==='train'&&window.TRAINER) TRAINER.open();
   else if(d.t==='deep'&&cb){ LS.set('mm_cloud_ok',1); if(cb.dlg) cb.dlg.ask(d.q,{deep:true,replace:true}); else deep(d.q).then(function(a){ if(!a.aborted) cb(a,d.q); }); } }
 /* разметка ответа для облачка: текст, кнопки (data-mm — индекс действия), источники, «как сверено» */
