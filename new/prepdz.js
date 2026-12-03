@@ -100,7 +100,10 @@ function stepView(v,k,id){ const G=P(), p=G.PLANS[k], j=p.skills.findIndex(s=>s.
 /* роутер: r = {tab, item} из #/prep/<tab>/<item>; null — экран не наш, рисует prep/engine.js */
 function view(v,r){ if(!P()||!P().PLANS||typeof pageHTML!=='function') return null;
   if(!r.tab){ const k=autoKey(); if(!k) return null; location.replace('#/prep/'+k); return 'Подготовка'; }
-  const k=r.tab==='for'?r.item:r.tab; if(!isDz(k)) return null;
+  const k=r.tab==='for'?r.item:r.tab;
+  /* 03.12: подготовки к ДЗ по инже нет — старые адреса ведут к заданиям ИГ */
+  if(isIg(k)){ location.replace('#/dz/ig'); return 'ДЗ · Инж. графика'; }
+  if(!isDz(k)) return null;
   if(r.tab==='for'||!r.item||r.item==='go') return hubView(v,k);
   if(/^test\d+$/.test(r.item)) return null;
   return stepView(v,k,r.item); }
