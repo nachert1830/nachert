@@ -13,6 +13,7 @@ function fromEnv(env){ env=env||process.env;
     adminTg:list(env.ADMIN_TG_IDS),
     ydb:{endpoint:env.YDB_DOCAPI_ENDPOINT||'',accessKeyId:env.YDB_KEY_ID||'',secretAccessKey:env.YDB_SECRET||'',prefix:env.YDB_TABLE_PREFIX||'club_'},
     mainUrl:(env.MAIN_URL||'https://nachert1830.ru').replace(/\/$/,''),
+    siteUrl:(env.SITE_URL||'').replace(/\/?$/,'/').replace(/^\/$/,''),   /* сайт для кнопок бота; пусто — MAIN_URL + /new/ */
     week1:env.CLUB_WEEK1||'',
     /* Яндекс ID: ClientID — в переменной функции, Client secret — в Lockbox. Владелец по логину Яндекса (логин не хранится) */
     yandex:{clientId:env.YANDEX_CLIENT_ID||'',secret:env.YANDEX_CLIENT_SECRET||''},

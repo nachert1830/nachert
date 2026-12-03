@@ -174,7 +174,7 @@ test('РК3: шаги со входом (по умолчанию шаг 1) и «
   assert.match((await say(1000001,'/rk3 soon')).text,/«Скоро»/);
   assert.match((await say(1000001,'/rk3 soon off')).text,/Открыть доступ/); assert.equal((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.soon,false);
   assert.match((await say(1000001,'/rk3 soon on')).text,/«Скоро»/); assert.equal((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.soon,true);
-  await c.login(5555,'Чужой',{who:'x'}); for(const t of ['/rk3 open all','/rk3 soon off']){ const x=await say(5555,t); assert.ok(!x||!/бесплатно|Открыть доступ/.test(x.text||''),t); }
+  await c.login(5555,'Чужой',{who:'x'}); for(const t of ['/rk3 open all','/rk3 soon off']){ const x=await say(5555,t); assert.ok(!x||!/после входа бесплатно:|Открыть доступ/.test(x.text||''),t); }
   assert.equal((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.soon,true);
   /* переменные задают значения по умолчанию */
   assert.deepEqual(RK3.fromEnv({RK3_MEMBER:'perp, ttor ,nope'}).member,['perp','ttor']); assert.deepEqual(RK3.fromEnv({RK3_MEMBER:'off'}).member,[]); assert.equal(RK3.fromEnv({}).member,null);

@@ -610,6 +610,31 @@ function createApp(o){
     const seen=await store.scan('rk3seen',x=>x.userId===id); for(const x of seen) await store.del('rk3seen',x.id);
     await store.del('progress',id); await store.del('users',id); }
 
+  /* ── бот: меню, /start, /rk3, /ask, /pause, /resume, /stop; любое непонятное сообщение в личке — меню ── */
+  const SITE=()=>cfg.siteUrl||cfg.mainUrl+'/new/';
+  const BOT_CMDS=[{command:'menu',description:'Меню: сайт, РК3, вопрос автору'},{command:'rk3',description:'Подготовка к РК3: мой доступ'},
+    {command:'ask',description:'Спросить автора'},{command:'login',description:'Войти на сайт'},{command:'pause',description:'Напоминания на паузу'},
+    {command:'resume',description:'Снять напоминания с паузы'},{command:'stop',description:'Выключить напоминания'},{command:'help',description:'Что умеет бот'}];
+  const ddmm=t=>{ const d=new Date(t+3*3600e3); return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+d.getUTCFullYear(); };
+  function botMenu(user,lead){ const r=user&&user.reminders||{}, t=now(), acc=!!(user&&user.rk3&&user.rk3.until>t);
+    const kb=[[{text:'📐 Открыть сайт',url:SITE()},{text:'👤 Кабинет',url:cfg.frontUrl}],
+      [{text:acc?'🎯 Подготовка к РК3':'🎯 Подготовка к РК3 — открыть доступ',url:SITE()+(acc?'#/ng/rk3':'#/ng/rk3/buy')}],
+      [{text:'❓ Спросить автора',url:SITE()+'#/ask'}]];
+    if(user) kb.push([r.paused?{text:'🔔 Включить напоминания',callback_data:'resume'}:{text:'🔕 Напоминания на паузу',callback_data:'pause'}]);
+    const head=lead||(user?'Привет, '+(user.name||'студент')+'! Что открыть?':'Это бот Начерта — сайта, который объясняет начерт и инжграф по шагам.');
+    const body=user?head:head+'\n\nЧтобы бот напоминал о дедлайнах и вход был в одно касание — нажми /start.';
+    return {text:body,reply_markup:{inline_keyboard:kb}}; }
+  const HELP='Что умеет бот:\n'+
+    '• /menu — сайт, кабинет, подготовка к РК3, вопрос автору\n'+
+    '• /rk3 — твой доступ к подготовке к РК3 и куда ввести код\n'+
+    '• /ask — задать вопрос автору (ответ придёт сюда и в кабинет)\n'+
+    '• /login — ссылка для входа на сайт\n'+
+    '• /pause, /resume, /stop — напоминания о дедлайнах\n\n'+
+    'На сайте у каждой задачи есть Наставник: кнопка «Спросить» — он разберёт твой шаг, покажет на чертеже и в 3D.';
+  function rk3Status(user){ const t=now(), a=user&&user.rk3;
+    if(a&&a.until>t) return botMenu(user,'🎯 Подготовка к РК3 открыта до '+ddmm(a.until)+'.\nВсе шаги, пробные билеты и Наставник — на сайте. Аккаунт работает на одном телефоне и одном компьютере.');
+    return botMenu(user,'🎯 Подготовка к РК3: шаг 1 открыт бесплатно после входа.\nОстальные шаги, пробные билеты и Наставник — с доступом: оплата по СБП на сайте или промокод от старосты (вводится там же).'); }
+
   /* ── бот: /start, /pause, /resume, /stop и кнопка «Пауза» ── */
   /* ответ на обновление возвращается действием {method, …} — Telegram выполнит его сам, из ответа на вебхук */
   async function onUpdate(u){ const msg=u.message, cb=u.callback_query, mcm=u.my_chat_member;
@@ -619,26 +644,35 @@ function createApp(o){
     if(mcm){ const st=mcm.new_chat_member&&mcm.new_chat_member.status; if(st==='kicked') await setR({canWrite:false}); if(st==='member') await setR({canWrite:true}); return null; }
     if(cb&&/^w_/.test(String(cb.data||''))) return botWaitConfirm(cb,String(cb.data).slice(2));
     if(cb){ if(user&&cb.data==='pause'){ await setR({paused:true}); return {method:'answerCallbackQuery',callback_query_id:cb.id,text:'Напоминания на паузе. Вернуть — /resume или в личном кабинете.'}; }
+      if(user&&cb.data==='resume'){ await setR({paused:false,canWrite:true}); return {method:'answerCallbackQuery',callback_query_id:cb.id,text:'Напоминания снова включены.'}; }
       return {method:'answerCallbackQuery',callback_query_id:cb.id}; }
     const parts=String((msg&&msg.text)||'').trim().split(/\s+/), text=parts[0].replace(/@.*$/,'');
     if(text==='/start'&&/^l_/.test(parts[1]||'')) return linkTelegram(from,parts[1].slice(2));
     if(text==='/start'&&/^w_/.test(parts[1]||'')){ await setR({canWrite:true}); return botWaitStart(from,parts[1].slice(2)); }
     if((text==='/start'&&parts[1])||text==='/login'){ await setR({canWrite:true}); return botLoginLink(from,parts[1]); }
-    if(!user) return text==='/start'?botLoginLink(from,null):null;
+    const priv=!msg||!msg.chat||!msg.chat.type||msg.chat.type==='private';   /* в группах бот отвечает только на команды */
+    if(text==='/help') return say(from.id,HELP,{reply_markup:botMenu(user).reply_markup});
+    if(text==='/menu'||text==='/site') return say(from.id,botMenu(user).text,{reply_markup:botMenu(user).reply_markup});
+    if(text==='/ask') return say(from.id,'Напиши вопрос автору на сайте — можно с фото чертежа. Ответ придёт сюда и в кабинет.',{reply_markup:{inline_keyboard:[[{text:'❓ Спросить автора',url:SITE()+'#/ask'}]]}});
+    if(text==='/rk3'&&!(user&&user.role==='admin'&&rk3)){ const m=rk3Status(user); return say(from.id,m.text,{reply_markup:m.reply_markup}); }
+    if(!user){ if(text==='/start') return botLoginLink(from,null); if(!priv||!msg||!msg.text) return null; const m=botMenu(null); return say(from.id,m.text,{reply_markup:m.reply_markup}); }
     if(text==='/start'){ await setR({canWrite:true}); return botLoginLink(from,null); }
     if(text==='/pause'){ await setR({paused:true}); return say(from.id,'Напоминания на паузе. Вернуть — /resume.'); }
     if(text==='/resume'){ await setR({paused:false,canWrite:true}); return say(from.id,'Напоминания снова включены.'); }
     if(text==='/rk3'&&user.role==='admin'&&rk3) return say(from.id,await rk3.bot(parts));
     if(text==='/stop'){ await setR({enabled:false}); return say(from.id,'Напоминания выключены. Включить снова — в личном кабинете, раздел «Профиль».'); }
-    return null; }
+    if(!priv||!msg||!msg.text) return null;
+    const m=botMenu(user,/^\//.test(text)?'Такой команды нет. Вот что есть:':'Я бот-навигатор и на вопросы по задачам здесь не отвечаю — это делает Наставник на сайте (кнопка «Спросить» у задачи) или автор (/ask).');
+    return say(from.id,m.text,{reply_markup:m.reply_markup}); }
 
   /* ── напоминания: запускается таймером каждые 15 минут ── */
   /* бот настраивается из облака: компьютер владельца может не видеть Telegram без VPN. Вебхук и команды — если ещё не те */
   async function ensureBot(){ if(!cfg.botToken||!cfg.webhookSecret||cfg.dev) return null;
     const url=cfg.origin+'/api/tg/webhook', info=await o.bot.api('getWebhookInfo',{}).catch(()=>null);
+    const cv=C.sha256(JSON.stringify(BOT_CMDS)).slice(0,12), cur=await store.get('config','botcmds').catch(()=>null);
+    if(!cur||cur.v!==cv){ const r=await o.bot.api('setMyCommands',{commands:BOT_CMDS}).catch(()=>null); if(r&&r.ok) await store.put('config',{id:'botcmds',v:cv}); }
     if(info&&info.ok&&info.result&&info.result.url===url) return 'ok';
     const r=await o.bot.api('setWebhook',{url,secret_token:cfg.webhookSecret,allowed_updates:['message','callback_query','my_chat_member']}).catch(e=>({ok:false,description:e.message}));
-    await o.bot.api('setMyCommands',{commands:[{command:'pause',description:'Поставить напоминания на паузу'},{command:'resume',description:'Снять с паузы'},{command:'login',description:'Войти в личный кабинет'},{command:'stop',description:'Выключить напоминания'}]}).catch(()=>{});
     if(!r||!r.ok) log.error('вебхук бота не подключён',r&&r.description); return r&&r.ok?'set':'fail: '+String((r&&r.description)||'нет ответа').slice(0,200); }
 
   async function remind(at){ const t=at||now(), out={sent:0,skipped:{}};
