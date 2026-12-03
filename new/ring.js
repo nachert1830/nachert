@@ -23,7 +23,10 @@ function mount(host,o){
 
   var p=o.start||0, vel=0, target=null, raf=0, R=0, cw=0, drag=null, moved=false, lastFront=-1;
   function layout(){var w=stage.clientWidth;cw=Math.max(96,Math.min(190,w*0.29));
-    R=cw/2/Math.tan(Math.PI/slots)*1.08;host.style.setProperty('--cw',cw+'px');host.style.setProperty('--R',R+'px');}
+    var q=1/2/Math.tan(Math.PI/slots)*1.08;
+    /* ноутбук: карусель с подписью и кнопками «Открыть» целиком над нижней панелью */
+    if(innerWidth>=760){var top=stage.getBoundingClientRect().top+(window.scrollY||0),avail=innerHeight-top-192;if(avail>150)cw=Math.max(96,Math.min(cw,(avail-26)/(1.32+q*.62)));}
+    R=cw*q;host.style.setProperty('--cw',cw+'px');host.style.setProperty('--R',R+'px');}
   function fill(s,idx){var it=items[mod(idx,n)];s.idx=idx;var e=s.el;
     e.href=it.href;e.setAttribute('aria-label',it.aria||('№ '+it.n));e.dataset.col=it.col||'a';e.classList.toggle('done',!!it.done);
     e.querySelector('.rg-n').textContent=it.n;e.querySelector('.rg-k').textContent=it.sub||'';
