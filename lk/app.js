@@ -297,21 +297,37 @@ function renderSync(){
 /* вход начат с сайта (например, «Спроси автора») — после входа вернуться туда: lk_ret = адрес на этом сайте */
 function goRet(){ let r=LKS.raw('lk_ret'); if(!r) return false; try{ const j=JSON.parse(r); if(typeof j==='string') r=j; }catch(e){} LKS.put('lk_ret',null); if(!/^\/(new\/)?(#\/[\w\/-]*)?$/.test(r)) return false;
   if(!P.onb){ P.onb=1; saveP(); } location.href=r; return true; }
-const L={mail:'',busy:false,pend:''};
+const L={mail:'',busy:false,pend:'',wait:null};
 function lStep(k){ $$('#lSheet .lstep').forEach(x=>x.classList.toggle('on',x.getAttribute('data-l')===k)); $('#lErr').textContent=''; }
 function lErr(e){ $('#lErr').textContent=e&&e.message||String(e||''); }
 function consent(){ if($('#lCons').checked) return true; lErr('Отметь согласие — без него аккаунт не создать'); $('#lCons').focus(); return false; }
 const L_T='Войти в кабинет', L_S='Прогресс сохранится в аккаунте и будет на всех твоих устройствах.';
-function lReset(){ $('#lT').textContent=L_T; $('#lS').textContent=L_S; L.pend=''; }
+function lReset(){ $('#lT').textContent=L_T; $('#lS').textContent=L_S; L.pend=''; L.wait=null; }
 function openLogin(how){ SHEETS.l.classList.add('on'); lReset(); lStep('pick'); $('#lCons').checked=!!LKS.raw('lk_cons'); if(how==='mail') setTimeout(()=>$('#lMail').focus(),60);
   if(how==='tg'){ if($('#lCons').checked) tgStart(); else LKS.sync.config().then(()=>{ renderSync(); lErr('Отметь согласие и нажми «Войти через Telegram»'); }); } }
 /* ── вход через Telegram: официальный (подтверждение в приложении Telegram, возврат сюда) или через бота ── */
 async function tgStart(){ if(!consent()) return;
   const mode=LKS.sync.tgMode()||LKS.sync.tgMode(await LKS.sync.config());
   if(mode==='oauth'){ LKS.sync.telegram(); return; }
-  if(mode!=='bot'){ lErr('Вход через Telegram пока не настроен — войди через Яндекс ID или почту'); return; }
-  const c=LKS.sync.state.cfg||{}; $('#lTgBot').href=LKS.sync.tgBotUrl(); $('#lTgBot').lastChild.textContent='Открыть @'+c.botName;
-  lStep('tg'); }
+  if(mode!=='wait'){ lErr('Вход через Telegram пока не настроен — войди через Яндекс ID или почту'); return; }
+  const c=LKS.sync.state.cfg||{}, a=$('#lTgBot'), my={}; L.wait=my;
+  a.removeAttribute('href'); a.classList.add('dis'); a.lastChild.textContent='Готовлю вход…';
+  $('#lTgS').textContent='Откроется бот @'+c.botName+': нажми «Старт», потом «Да, войти» — и эта страница сама откроет кабинет. Номер телефона не нужен.';
+  lStep('tg');
+  let w; try{ w=await LKS.sync.tgWait(); }catch(e){ if(L.wait===my) lErr(e); return; }
+  if(L.wait!==my) return;
+  a.href=w.url; a.classList.remove('dis'); a.lastChild.textContent='Открыть Telegram';
+  const live=()=>L.wait===my&&SHEETS.l.classList.contains('on')&&$('#lSheet .lstep.on')&&$('#lSheet .lstep.on').getAttribute('data-l')==='tg';
+  let busy=false, t0=Date.now();
+  const tick=async()=>{ if(!live()){ stop(); return; } if(busy) return; busy=true;
+    try{ const r=await LKS.sync.tgPoll(w); if(!live()) return;
+      if(r.token){ stop(); $('#lTgS').textContent='Telegram подтвердил — вхожу…'; await finishLogin(r.token); } }
+    catch(e){ if(live()&&(e.status===410||e.status===404)){ stop(); a.removeAttribute('href'); a.classList.add('dis'); lErr('Время на вход вышло — нажми «← другой способ» и снова «Telegram»'); } }
+    finally{ busy=false; }
+    if(Date.now()-t0>(w.minutes||10)*60e3+5e3) stop(); };
+  const vis=()=>{ if(!document.hidden) tick(); };
+  const iv=setInterval(tick,2000); document.addEventListener('visibilitychange',vis); window.addEventListener('focus',vis);
+  function stop(){ clearInterval(iv); document.removeEventListener('visibilitychange',vis); window.removeEventListener('focus',vis); } }
 /* пришёл по кнопке бота (#/tg/<вход>): участник — сразу внутрь; новый аккаунт — сначала согласие */
 async function tgBot(tok){
   let r; try{ r=await LKS.sync.peek(tok); }catch(e){ toast(e.message); LKS.sync.start().then(()=>renderSync()); return; }
@@ -325,8 +341,10 @@ async function tgOauth(data){
   try{ const tok=await LKS.sync.tgAuth(data); await finishLogin(tok); }
   catch(e){ toast(e.message); LKS.sync.start().then(()=>renderSync()); } }
 async function finishLogin(tok){
-  const extra={consent:{terms:true,pd:true},name:P.name||undefined,group:P.group||undefined,variant:variant()||undefined};
-  try{ const j=await LKS.sync.redeem(tok,extra); const u=j.user||{};
+  /* профиль из браузера отдаём новому аккаунту, только если он гостевой: профиль прошлого аккаунта чужому не достаётся */
+  const guest=!LKS.raw('lk_owner');
+  const extra=Object.assign({consent:{terms:true,pd:true}},guest?{name:P.name||undefined,group:P.group||undefined,variant:variant()||undefined}:{});
+  try{ const j=await LKS.sync.redeem(tok,extra); const u=j.user||{}; P=LKS.profile();   /* вход в другой аккаунт стёр прошлый профиль */
     /* профиль: пустое в кабинете — из аккаунта; иначе кабинет → аккаунт */
     let ch=false; if(!P.name&&u.name&&u.name!=='Участник'){ P.name=u.name; ch=true; } if(!P.group&&u.group){ P.group=u.group; ch=true; } if(!variant()&&u.variant){ P.variant=u.variant; ch=true; }
     if(ch) saveP(); else LKS.sync.profile({name:P.name||undefined,group:P.group||'',variant:variant()||0});
