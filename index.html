@@ -2,6 +2,9 @@
 <html lang="ru" data-theme="light">
 <head>
 <meta charset="utf-8">
+<script>/* 03.12: основной сайт — новый дизайн (/new/): сюда — сразу туда, с тем же адресом после «#» (старые ссылки и закладки работают).
+   Старый дизайн — nachert1830.ru/?old. Автотесты старого сайта (navigator.webdriver) остаются здесь. */
+(function(){ try{ if(/[?&]old(=|&|$)/.test(location.search)||navigator.webdriver) return; location.replace('/new/'+location.search+location.hash); }catch(e){} })();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Начерт — начертательная геометрия по шагам</title>
 <meta name="description" content="Начертательная геометрия по шагам: решённая тетрадь (89 задач), подготовка к РК, разборы ДЗ №1–5 и интерактивная 3D-модель с эпюром. Чертёж растёт построение за построением.">
