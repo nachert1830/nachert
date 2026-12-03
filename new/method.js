@@ -78,7 +78,8 @@ function trail(d,pa,sol){ const N=pa.sk.length+1, H=N*ROW, X=i=>i===N-1?50:[16,3
 function view(v,d,focus){
   const c=ctx(d), due=dzDue(d), pa=pathOf(d), n=c.n, ig=!c.ng;
   const solHref=c.has?HDZ(d.id,n):null;
-  const sol=c.has?`<a class="dzp-sol" href="${solHref}" data-mklsol="${d.id}"><span class="dzp-pl">${PLAY}</span><span><small>Решение</small><b>Вариант ${n}</b></span></a>`
+  /* 03.12: у ДЗ по инже — одна кнопка «Открыть решение», сразу в решение (без окна с 3D и подготовки) */
+  const sol=c.has?(ig?`<a class="dzp-sol" href="${solHref}"><span class="dzp-pl">${PLAY}</span><span><small>Вариант ${n}</small><b>Открыть решение</b></span></a>`:`<a class="dzp-sol" href="${solHref}" data-mklsol="${d.id}"><span class="dzp-pl">${PLAY}</span><span><small>Решение</small><b>Вариант ${n}</b></span></a>`)
     :n?`<p class="dzp-soon">Разбор варианта ${n} скоро. <button type="button" class="dzp-chg" data-mkpick>Другой вариант</button></p>`
     :`<form class="dzp-vin" autocomplete="off"><label for="dzpV">Твой вариант</label><div class="dzp-vrow"><input id="dzpV" type="number" inputmode="numeric" min="1" max="${dzCount(d)}" placeholder="№" enterkeyhint="go"><button type="submit">Открыть</button></div></form>`;   /* 02.12: вместо красной кнопки — поле ввода варианта */
   const chips=c.has?[c.ng?['Лист',HDZ(d.id,n,'list')]:null,c.ng?['Черновик',HDZ(d.id,n,'draft')]:null,c.ng&&d.id==='ng3'?['Как на листе',HDZ(d.id,n,'sheet')]:null,dzHasSec(d,'3d')?['3D',HDZ(d.id,'3d')]:null].filter(Boolean):[];
@@ -149,6 +150,7 @@ function homeNow(){ if(!window.DZR) return '';
 /* ── колода «ДЗ» (dzdeck.js): раскрытая карточка — путь точками и две кнопки ── */
 window.dzDeckCard=function(d){ const n=dzMyN(d), has=n&&DZR.has(d.id,n), pa=pathOf(d);
   /* дизайн 30.11.2026: прогресс подготовки — линией загрузки; есть подготовка — «Пройти подготовку», нет — просто «Открыть» */
+  if(/^ig/.test(d.id)) return `<a class="go" href="${has?HDZ(d.id,n):HDZ(d.id)}">Открыть решение</a>`;   /* 03.12: у инжи — одна кнопка, сразу в решение */
   if(!pa) return `<a class="go" href="${HDZ(d.id)}">Открыть</a>`+(has?`<a class="go2" href="${HDZ(d.id,n)}" data-mklsol="${d.id}">Решение · вариант ${n}</a>`:'');
   const pc=Math.round(pa.done/pa.n*100);
   return `<a class="ddl" href="${HDZ(d.id)}" data-prepk="${d.id}" aria-label="Подготовка: ${pa.done} из ${pa.n}"><span class="ddl-t"><i style="width:${Math.max(pc,8)}%"></i><em>${pa.done} из ${pa.n}</em></span></a>`+
