@@ -23,6 +23,7 @@ function fromEnv(env){ env=env||process.env;
     /* юнит-экономика (docs/RK3-TUTOR.md): на покупателя за весь доступ — не больше RK3_USER_RUB (50 ₽). Первые RK3_HEAVY_RUB (30 ₽) —
        старшая модель (≈1,5–2 ₽ за ответ), дальше — лёгкая (≈0,1–0,2 ₽): так любой шаг можно спросить много раз и уложиться в бюджет */
     light:{model:LLM.pxModel(env.RK3_TUTOR_LIGHT||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},userRub:+env.RK3_USER_RUB||50,heavyRub:+env.RK3_HEAVY_RUB||30,
+    extra:(()=>{ try{ return JSON.parse(env.RK3_TUTOR_EXTRA||'{"thinking":{"type":"disabled"}}'); }catch(e){ return null; } })(),
     day:+env.RK3_ASK_DAY||150,guestDay:+env.RK3_ASK_GUEST||12,rk2Day:+env.RK2_ASK_DAY||40,dayRub:+env.RK3_ASK_RUB||500,rate:+env.TUTOR_RATE||110}; }
 
 /* ── числа ── */
@@ -320,7 +321,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const take=(raw,final)=>{ const rest=raw.slice(used), sg=segments(rest,final);
       sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut) cut++; else if(tx&&RT.vetFacts(tx,C,LS).length){ cut++; tx=''; }
         rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ said+=tx; if(wantStream) ev('delta',{t:tx}); } }); used+=sg.rest; };
-    const call=M=>{ const o={messages:msgs,max:maxFor(q),temperature:0.3,timeout:40000,cache:true,cacheSplit:msgs[0].content.length};
+    const call=M=>{ const o={messages:msgs,max:maxFor(q),temperature:0.3,timeout:40000,cache:true,cacheSplit:msgs[0].content.length,extra:c.extra&&Object.keys(c.extra).length?c.extra:undefined};
       return wantStream&&LLM.chatStream?LLM.chatStream({http,key:c.key},M,o,raw=>take(raw,false)):LLM.chat({http,key:c.key},M,o); };
     let r=null, M=M0;
     try{ r=await call(M); }

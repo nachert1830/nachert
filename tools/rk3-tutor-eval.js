@@ -23,8 +23,10 @@ async function main(){ const key=process.env.PROXYAPI_KEY, offline=!!arg('offlin
       catch(e){ console.log('ПРОБА '+n+' → сбой '+e.message); } }
     return 0; }
   const {club}=require(ROOT+'/server/test/helpers'), RK3=require(ROOT+'/server/lib/rk3'), T=require(ROOT+'/server/lib/rk3/tutor'), RT=require(ROOT+'/server/lib/rk3/tutor-route');
-  const model=arg('model')||'anthropic/claude-haiku-5-5', heavy=arg('heavy')||model, maxRub=+arg('max-rub')||40;
-  const env={PROXYAPI_KEY:key||'offline',RK3_TUTOR_MODEL:heavy,RK3_TUTOR_LIGHT:model,RK3_USER_RUB:'100000',RK3_HEAVY_RUB:'100000',RK3_ASK_RUB:'100000',RK3_ASK_DAY:'100000'};
+  /* --model=имя|вариант: вариант запроса для проверки размышления — none (reasoning_effort: none), low, disabled (thinking: disabled, по умолчанию), raw (без полей) */
+  const [model0,xv]=(arg('model')||'anthropic/claude-haiku-5-5').split('|'), XV={none:{reasoning_effort:'none'},low:{reasoning_effort:'low'},disabled:{thinking:{type:'disabled'}},raw:{}};
+  const model=model0, heavy=arg('heavy')||model, maxRub=+arg('max-rub')||40;
+  const env={PROXYAPI_KEY:key||'offline',RK3_TUTOR_MODEL:heavy,RK3_TUTOR_LIGHT:model,RK3_USER_RUB:'100000',RK3_HEAVY_RUB:'100000',RK3_ASK_RUB:'100000',RK3_ASK_DAY:'100000'}; if(xv&&XV[xv]) env.RK3_TUTOR_EXTRA=JSON.stringify(XV[xv]);
   /* настоящая сеть — только ProxyAPI, потоком: меряем первый токен и первую законченную фразу (её сервер проверяет и отдаёт студенту) */
   let probe=null; const errs=[];
   const net=async(url,o)=>{ if(!/proxyapi/.test(url)) return null; if(offline) return {status:503,json:{error:{message:'offline'}}};
