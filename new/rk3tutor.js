@@ -125,13 +125,13 @@ function local(q,C){ const s=String(q||'').toLowerCase().replace(/ё/g,'е'), T=
   if(st) out.push('**Шаг '+(C.k+1)+'.** '+st); if(T.idea) out.push('**Главное.** '+strip(T.idea)); return out.join('\n'); }
 
 /* ── сервер ── */
-function readSSE(r,onDelta){ const rd=r.body.getReader(), dec=new TextDecoder(); let buf='', txt='', done=null;
+function readSSE(r,onDelta,onWait){ const rd=r.body.getReader(), dec=new TextDecoder(); let buf='', txt='', done=null;
   const ev=chunk=>{ let e='message', d=''; chunk.split('\n').forEach(l=>{ if(l.indexOf('event:')===0) e=l.slice(6).trim(); else if(l.indexOf('data:')===0) d+=l.slice(5).trim(); }); if(!d) return; let j=null; try{ j=JSON.parse(d); }catch(_){ return; }
-    if(e==='delta'&&j.t){ txt+=j.t; try{ onDelta(txt); }catch(_){} } else if(e==='done') done=j; };
+    if(e==='delta'&&j.t){ txt+=j.t; try{ onDelta(txt); }catch(_){} } else if(e==='wait'&&j.t&&!txt&&onWait){ try{ onWait(j.t); }catch(_){} } else if(e==='done') done=j; };
   const pump=()=>rd.read().then(x=>{ if(x.value){ buf+=dec.decode(x.value,{stream:true}); let i; while((i=buf.indexOf('\n\n'))>=0){ ev(buf.slice(0,i)); buf=buf.slice(i+2); } }
     if(x.done){ if(buf.trim()) ev(buf); return done||(txt?{answer:txt,actions:[],partial:true}:{error:'Ответ оборвался.'}); } return pump(); });
   return pump(); }
-function ask0(C,q,hist,signal,onDelta){ const a=API(); if(!a) return Promise.reject(Object.assign(new Error('Нет связи с сервером.'),{status:0}));
+function ask0(C,q,hist,signal,onDelta,onWait){ const a=API(); if(!a) return Promise.reject(Object.assign(new Error('Нет связи с сервером.'),{status:0}));
   const body={q,consent:true,stream:true,hist};
   if(C.kind==='ticket') body.ticket={seed:C.seed,L:L||'А',open:!!C.open};
   else if(C.kind==='rk2') Object.assign(body,{rk2:{id:C.id,j:C.j},k:C.k});
@@ -140,7 +140,7 @@ function ask0(C,q,hist,signal,onDelta){ const a=API(); if(!a) return Promise.rej
   if(C.me) body.me=C.me;   /* профиль: номера пройденных шагов, ответы на вопросы шага, подсказки — тексты собирает сервер */
   const h={'content-type':'application/json',accept:'text/event-stream, application/json'}, t=tok(); if(t&&/^[A-Za-z0-9_-]{20,64}$/.test(t)) h.authorization='Bearer '+t;
   return fetch(a+'/api/rk3/ask',{method:'POST',headers:h,body:JSON.stringify(body),credentials:'omit',cache:'no-store',signal}).then(r=>{ const ct=String(r.headers.get('content-type')||'');
-    if(r.ok&&/event-stream/.test(ct)&&r.body&&r.body.getReader) return readSSE(r,onDelta);
+    if(r.ok&&/event-stream/.test(ct)&&r.body&&r.body.getReader) return readSSE(r,onDelta,onWait);
     return r.json().catch(()=>({})).then(j=>{ if(!r.ok) throw Object.assign(new Error(j.error||'Ошибка '+r.status),{status:r.status,data:j}); return j; }); },
     e=>{ if(e&&e.name==='AbortError') throw e; throw Object.assign(new Error('Нет связи с сервером.'),{status:0}); }); }
 /* ДЗ: агент наставника (/api/tutor/*) — ответ целиком, с действиями на чертеже и пометкой «сверено» */
@@ -210,6 +210,7 @@ function msgHTML(m,i,C){ if(m.role==='me') return `<div class="rk3t-m me"><p>${e
   return `<div class="rk3t-m ai${m.pend?' pend':''}${m.loc?' loc':''}" data-i="${i}">
     ${m.t?`<div class="rk3t-txt">${m.dz?stepLinks(md(m.t)):md(m.t)}</div>`:`<div class="rk3t-dots" aria-label="Думаю"><i></i><i></i><i></i>${m.wt?`<span>${esc(m.wt)}</span>`:''}</div>`}
     ${m.ver&&!m.pend?'<p class="rk3t-ok" title="Каждое число и номер точки сверены с точным решением">✓ сверено с решением</p>':''}
+    ${m.note&&!m.pend?`<p class="rk3t-note">${esc(m.note)}</p>`:''}
     ${m.err?`<p class="rk3t-err">${esc(m.err)}</p>`:''}
 
     ${m.links?`<div class="rk3t-acts">${m.links.map(l=>`<a class="rk3t-a pri" href="${esc(l.href)}">${esc(l.l)}</a>`).join('')}</div>`:''}
@@ -313,9 +314,9 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
     if(C.d3&&ASK3D.test(q)){ m.acts=[{do:'3d'}]; setTimeout(()=>{ if(d3({})) park(); },250); }
     fin(); };
   track('ask',{kind:C.kind,id:C.id||'x',k:C.k,chip:o.label?1:0});
-  ask0(C,q,hist.slice(-6),ctl?ctl.signal:undefined,txt=>{ m.t=txt; upd(i,m); }).then(j=>{
+  ask0(C,q,hist.slice(-6),ctl?ctl.signal:undefined,txt=>{ delete m.wt; m.t=txt; upd(i,m); },w=>{ m.wt=w; upd(i,m); }).then(j=>{ delete m.wt;
     if(j.error&&!j.answer){ fallback(j.error); return; }
-    m.t=j.answer||m.t; m.acts=j.actions||[]; m.lid=j.lid||null;
+    m.t=j.answer||m.t; m.acts=j.actions||[]; m.lid=j.lid||null; if(j.note) m.note=j.note;   /* лимит дня и т. п. — ответ всё равно есть, из разбора шага; пометка мелко */
     if(!m.t){ m.t='Не нашёл точного ответа. Спроси иначе — например, про конкретную точку или линию на чертеже.'; }
     if(j.partial) m.t+='\n\n_(ответ оборвался — спроси «продолжи»)_'.replace(/_/g,'');
     fin(); track('ans',{ms:Date.now()-t0,cut:j.cut||0});

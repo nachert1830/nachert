@@ -129,3 +129,6 @@ body:has(.ckn) .rk3t-fab{display:none!important}
 .rkp-xq .rkp-tq{padding-right:48px}
 /* последняя кнопка пробного РК3 («Открыть ответы») — выше зоны кнопки наставника */
 .rk3-page:has(.rkp-xq){padding-bottom:calc(var(--tabh,64px) + 96px + env(safe-area-inset-bottom))!important}
+
+/* пометка под ответом (лимит дня — ответ из разбора шага): мелко, не как ошибка */
+.rk3t-note{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--mut,#6b7280)}
