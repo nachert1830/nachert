@@ -5738,7 +5738,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=24">
+<link rel="stylesheet" href="blue.css?v=25">
 <link rel="stylesheet" href="rk3sale.css?v=7">
 </head>
 <body>
@@ -29541,7 +29541,7 @@ function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sa
   const head=t=>`<div class="rkq-th"><a class="rkq-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a><div><small>Подготовка к РК3</small><h1>${t}</h1></div></div>`;
   const draw=o=>{ o=o||{}; Promise.all([info(),access(!!o.force)]).then(([I,A])=>{ if(!v.isConnected) return;
     const sale=!A.access;
-    v.innerHTML=page((sale?`<a class="rkq-back rk3-sale-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a>`:head(o.paid?'Оплачено ✓':'Доступ открыт'))+noticeHTML()+(o.note||'')+buyHTML(I,A,o),sale);
+    v.innerHTML=page((sale?`<a class="rkq-back rk3-sale-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a>`:head(o.paid?'Оплачено ✓':'Доступ открыт'))+(o.note||'')+buyHTML(I,A,o),sale);
     bindBuy(v,x=>draw(Object.assign({force:true},x||{}))); if(A.access) loadTopics(); }); };
   if(!paidRet){ v.innerHTML=page(LOADING); draw({force:!!tok()}); return 'Доступ · Подготовка к РК3'; }   /* 06.12: промокоды — всегда свежие, не из кэша */
   /* критика 05.12: банк после СБП часто возвращает в новую вкладку — sessionStorage там пуст, номер платежа берём и из localStorage */
@@ -29751,13 +29751,38 @@ function bindWall(v){ const w=v.querySelector('[data-rk3wall]'); if(!w) return;
   w.querySelector('[data-rk3peek]').addEventListener('click',peek);
   w.querySelector('.rk3-wall-in').addEventListener('click',e=>{ if(!w.classList.contains('pv')){ e.preventDefault(); e.stopPropagation(); peek(); } },true);
   scrollTo(0,0); fit(); addEventListener('resize',fit); }
-/* 06.12: промокоды купившего — прямо на главной РК3, всегда (и использованные — зачёркнутыми); сверху — плашка «пишите автору» */
+/* 06.12: «РК3» в шапке рядом с кабинетом — отдельное окно: свои промокоды (все, использованные — зачёркнуты) и связь с автором.
+   Со страницы подготовки это убрано, чтобы не мешало. */
 const SUPPORT=()=>(INFO&&INFO.contact)||'@andrew18m';
-function noticeHTML(){ const c=SUPPORT();
-  return `<aside class="rk3-note" role="note"><span class="rk3-note-i" aria-hidden="true">!</span><span class="rk3-note-t"><b>Нет доступа или промокодов?</b>
-    <small>Возможны технические неполадки — напишите в Telegram, всё выдадим.</small></span>
-    <a class="rk3-note-b" href="${esc(tgLink(c))}" target="_blank" rel="noopener">${esc(c)}</a></aside>`; }
-function myCodesHTML(){ return codesHTML(ACC); }
+const TICK_IC='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.5a2.5 2.5 0 0 0 0 5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5a2.5 2.5 0 0 0 0-5Z"/><path d="M14 5v14" stroke-dasharray="2 2.4"/></svg>';
+function rk3Btn(){ const hr=document.querySelector('#hdr .hright'); if(!hr) return; let b=document.getElementById('rk3Hdr');
+  if(!b){ b=document.createElement('button'); b.type='button'; b.id='rk3Hdr'; b.setAttribute('aria-label','РК3: мои промокоды и связь с автором'); b.title='РК3: промокоды и связь';
+    b.innerHTML=TICK_IC+'<span>РК3</span><i class="rk3h-dot" hidden></i>'; b.addEventListener('click',rk3Panel); hr.appendChild(b); }
+  const d=b.querySelector('.rk3h-dot'); if(d) d.hidden=!((ACC&&ACC.codes)||[]).some(c=>c.seats>c.used); }
+new MutationObserver(()=>{ if(!document.getElementById('rk3Hdr')) rk3Btn(); }).observe(document.getElementById('hdr')||document.documentElement,{childList:true,subtree:true});
+rk3Btn(); if(tok()) setTimeout(()=>access().then(rk3Btn,()=>{}),1500);
+function rk3Panel(){ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remove());
+  const w=document.createElement('div'); w.className='rk3-jw rk3-pw';
+  const close=()=>{ w.remove(); removeEventListener('keydown',key); }, key=e=>{ if(e.key==='Escape') close(); };
+  const body=(I,A)=>{ const c=(I&&I.contact)||SUPPORT(), L=(A&&A.codes)||[];
+    const acc=!signed()?`<div class="rk3p-st"><span><b>Войди, чтобы увидеть свои промокоды</b><small>Они привязаны к аккаунту, с которого была оплата</small></span><button type="button" class="btn pri" data-rk3pin>Войти</button></div>`
+      :A&&A.error?`<div class="rk3p-st"><span><b>Не удалось загрузить</b><small>${esc(A.error)}</small></span><button type="button" class="btn" data-rk3pre>Попробовать ещё раз</button></div>`
+      :`<div class="rk3p-st${A&&A.access?' on':''}"><span><b>${A&&A.access?'Доступ к подготовке открыт':'Доступа к подготовке нет'}</b><small>${A&&A.access?(A.access.until?'до '+dateRu(A.access.until):'доступ владельца'):'Купить или ввести промокод — на странице доступа'}</small></span><a class="btn" href="${HR('ng','rk3',A&&A.access?'':'buy').replace(/\/$/,'')}" data-rk3pgo>${A&&A.access?'К подготовке':'Открыть доступ'} →</a></div>`;
+    const codes=signed()&&!(A&&A.error)?(L.length?codesHTML(A):`<p class="rk3p-none">Промокодов пока нет. Они появляются после оплаты тарифа «Группа · 5 человек»: тебе — доступ, одногруппникам — 4 промокода.</p>`):'';
+    return `<div class="pl-fscrim" aria-hidden="true"></div><div class="pl-sv rk3p" role="dialog" aria-modal="true" aria-labelledby="rk3pH">
+      <div class="rk3p-hd"><h2 id="rk3pH">${TICK_IC}РК3 · промокоды и связь</h2><button type="button" class="rk3p-x" aria-label="Закрыть">✕</button></div>
+      <div class="rk3p-sc"><div class="rk3p-help"><span class="rk3-note-i" aria-hidden="true">!</span><span><b>Нет доступа или промокодов?</b><small>Возможны технические неполадки — напиши в Telegram, всё выдадим.</small></span>
+        <a class="rk3-note-b" href="${esc(tgLink(c))}" target="_blank" rel="noopener">${esc(c)}</a></div>${acc}${codes}
+</div></div>`; };
+  const draw=(I,A)=>{ w.innerHTML=body(I,A);
+    w.querySelector('.pl-fscrim').addEventListener('click',close); w.querySelector('.rk3p-x').addEventListener('click',close);
+    const go=w.querySelector('[data-rk3pgo]'); if(go) go.addEventListener('click',close);
+    const li=w.querySelector('[data-rk3pin]'); if(li) li.addEventListener('click',()=>{ close(); login(); });
+    const re=w.querySelector('[data-rk3pre]'); if(re) re.addEventListener('click',load); };
+  const load=()=>{ w.innerHTML=`<div class="pl-fscrim" aria-hidden="true"></div><div class="pl-sv rk3p" role="dialog" aria-modal="true" aria-label="РК3">${LOADING.replace('Составляю задачу…','Загружаю промокоды…')}</div>`;
+    w.querySelector('.pl-fscrim').addEventListener('click',close);
+    Promise.all([info().catch(()=>({})),access(true)]).then(([I,A])=>{ if(w.isConnected){ draw(I,A); rk3Btn(); } }); };
+  document.body.appendChild(w); addEventListener('keydown',key); load(); try{ FX.buzz(8); TRACK('rk3_panel',{}); }catch(e){} }
 function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(!ACC) access().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   if(pd) loadTopics();
@@ -29767,7 +29792,6 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   const td=day(), rv=P.per.map((x,i)=>({i,d:dueDay(x.st)})).filter(x=>x.d!=null&&x.d<=td).sort((a,b)=>a.d-b.d)[0]||null;
   const body=`
    ${RK2.tabsHTML(3)}
-   ${noticeHTML()}
    <section class="rkp-hero rkq-hero">
     <h1>Подготовка к РК3</h1>
     <p class="rkq-lead">Три задачи на двух листах: фигура на прямой, касательная плоскость и пересечение с поверхностью.</p>
@@ -29776,7 +29800,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
     ${rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
-   ${pd?myCodesHTML()
+   ${pd?''
      :!signed()&&MEMBER.filter(isMem).length?`<div class="rk3-unlock rk3-in"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${MEMBER.filter(isMem).length>1?'Шаги '+nums(MEMBER.filter(isMem)):'Шаг '+nums(MEMBER.filter(isMem))} — бесплатно после входа</b><small>Вход — 10 секунд, без оплаты</small></span><button type="button" class="rk3-inb" data-rk3in="">Войти</button></div>`
      :SOON?'':`<a class="rk3-unlock" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${openIds().length?(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно':'Подготовка к РК3'}</b><small>Ещё ${leftTxt()} и пробный РК3</small></span><em>Открыть</em></a>`}
    <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===(rv?rv.i:cur)?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
