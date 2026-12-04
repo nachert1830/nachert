@@ -100,9 +100,12 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     const post=o=>http(API+'/payments',{method:'POST',headers:{authorization:auth(),'content-type':'application/json','idempotence-key':crypto.randomUUID()},body:JSON.stringify(o)});
     let r=await post(receipt?Object.assign({receipt},base):base), j=await r.json().catch(()=>null);
     /* магазин самозанятого без онлайн-кассы может отказать в чеке — для РК3 повторяем без чека, оплата не должна вставать */
-    if(rk3&&receipt&&!r.ok&&r.status===400){ r=await post(base); j=await r.json().catch(()=>null); }
+    let noReceipt=false;
+    if(rk3&&receipt&&!r.ok&&r.status===400){ r=await post(base); j=await r.json().catch(()=>null); noReceipt=true; }
     if(!r.ok||!j||!j.id||!j.confirmation) fail(502,'Платёжный сервис не ответил. Попробуйте через минуту.');
-    await store.put('payments',{id:j.id,userId:S.user.id,plan:P.id,rub:P.rub,email,status:'pending',ts:now()});
+    /* 06.12: ЮKassa отказала в чеке (сервис чеков для самозанятых закрыт с 29.12.2025) — чек покупателю не уйдёт сам:
+       помечаем, владелец видит в /rk3 codes и выбивает чек в «Мой налог» на эту почту */
+    await store.put('payments',Object.assign({id:j.id,userId:S.user.id,plan:P.id,rub:P.rub,email,status:'pending',ts:now()},noReceipt?{noReceipt:true}:{}));
     return json(200,{id:j.id,url:j.confirmation.confirmation_url}); };
 
   /* статус своего платежа — страница оплаты спрашивает раз в несколько секунд, пока не «оплачено» */

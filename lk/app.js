@@ -370,8 +370,9 @@ async function finishLogin(tok){
     /* профиль: пустое в кабинете — из аккаунта; иначе кабинет → аккаунт */
     let ch=false; if(!P.name&&u.name&&u.name!=='Участник'){ P.name=u.name; ch=true; } if(!P.group&&u.group){ P.group=u.group; ch=true; } if(!variant()&&u.variant){ P.variant=u.variant; ch=true; }
     if(ch) saveP(); else LKS.sync.profile({name:P.name||undefined,group:P.group||'',variant:variant()||0});
-    closeSheets(); reload(); if(!P.onb){ if(P.group){ P.onb=1; saveP(); } else if(OB.el.classList.contains('on')===false) openOb(); }
-    if(goRet()) return;
+    closeSheets(); reload();
+    if(goRet()) return;   /* 06.12: пришёл с нового сайта — сразу туда, без анкеты старого кабинета */
+    if(!P.onb){ if(P.group){ P.onb=1; saveP(); } else if(OB.el.classList.contains('on')===false) openOb(); }
     toast(j.isNew?'Аккаунт создан — прогресс сохраняется':'Вход выполнен — прогресс подтянут');
   }catch(e){ if(e.data&&e.data.needConsent){ openLogin(); lErr('Для нового аккаунта отметь согласие и войди ещё раз'); } else toast(e.message); }
 }

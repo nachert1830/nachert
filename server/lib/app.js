@@ -203,7 +203,13 @@ function createApp(o){
     if(!(await store.update('botlogin',id,{done:true,tg:String(from.id),name:cleanName(from.first_name)||'Участник'},{ifEq:{done:false}}))) return ans('Этот вход уже подтверждён.',true);
     /* вместо «Да, войти» — кнопка «Вернуться на сайт» на ту страницу, где начат вход (вкладка там уже вошла сама, опрашивая сервер);
        ошибка Telegram вход не ломает */
-    const back=cfg.mainUrl+(r.ret||'/new/');
+    /* 06.12: «Вернуться на сайт» сама входит: кнопка Telegram открывает сайт во встроенном браузере или другом приложении, где вкладка,
+       начавшая вход, не видна — там человек оказывался не вошедшим. Теперь в кнопке одноразовый вход (10 минут, один раз) и страница
+       возврата: кабинет входит и сразу отправляет на неё (lk/index.html, #/tg/<вход>/r/<страница>) */
+    let back=cfg.mainUrl+(r.ret||'/new/');
+    try{ const tok=C.token(24), key='tg:'+from.id, member=!!(await store.get('identities',key)), t=now();
+      await store.put('botlogin',{id:loginId(tok),key,method:'telegram',name:cleanName(from.first_name)||'Участник',invite:member?null:r.invite||null,exp:t+LOGIN_MIN*60e3,used:false,createdAt:t});
+      back=cfg.frontUrl+'#/tg/'+tok+'/r/'+encodeURIComponent(r.ret||'/new/'); }catch(e){}
     if(cb.message&&cb.message.chat&&o.bot) await Promise.race([Promise.resolve().then(()=>o.bot.api('editMessageText',{chat_id:cb.message.chat.id,message_id:cb.message.message_id,
       text:'✅ Вход подтверждён — вкладка на сайте уже вошла.',reply_markup:{inline_keyboard:[[{text:'↩️ Вернуться на сайт',url:back}]]}})).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
     return ans('Готово! Возвращайтесь на сайт — вы уже вошли.'); }

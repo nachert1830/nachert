@@ -280,9 +280,9 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       if(!pays.length) return 'Оплат РК3 за '+d+' дн. нет. Застрявшие платежи: /pays';
       const all=await store.scan('rk3codes',x=>!!x.pay), out=[];
       for(const p of pays){ const u=await store.get('users',p.userId).catch(()=>null), L=all.filter(c=>c.pay===p.id);
-        out.push(new Date((p.paidAt||p.ts)+3*3600e3).toISOString().slice(5,16).replace('T',' ')+' · '+p.rub+' ₽ · '+((u&&u.name)||p.userId)+(p.email?' · '+p.email:'')+
+        out.push(new Date((p.paidAt||p.ts)+3*3600e3).toISOString().slice(5,16).replace('T',' ')+' · '+p.rub+' ₽ · '+((u&&u.name)||p.userId)+(p.email?' · '+p.email:'')+(p.noReceipt?'\n  🧾 чек НЕ отправлен ЮKassa — выбей в «Мой налог» на эту почту':'')+
           (L.length?'\n'+L.map(c=>'  '+c.show+(c.revokedAt?' (отозван)':c.n>=c.seats?' (активирован: '+c.users.map(z=>z.name).join(', ')+')':' — свободен')).join('\n'):'\n  промокодов нет'+(p.plan==='rk3_1'?' (тариф на 1 человека)':''))); }
-      return 'Оплаты РК3 за '+d+' дн. ('+pays.length+'):\n\n'+out.join('\n\n')+'\n\nПокупатель видит свои промокоды на сайте: РК3 → «Мои промокоды».'; }
+      return 'Оплаты РК3 за '+d+' дн. ('+pays.length+'):\n\n'+out.join('\n\n')+'\n\nПокупатель видит свои промокоды на сайте: кнопка «РК3» в шапке.'; }
     if(!a.length){ const t=now(), codes=await store.scan('rk3codes'), act=(await store.scan('users',u=>u.rk3&&u.rk3.until>t)).length;
       return 'РК3: активных доступов — '+act+', кодов — '+codes.length+', мест занято — '+codes.reduce((s,c)=>s+c.n,0)+' из '+codes.reduce((s,c)=>s+c.seats,0)+
         ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\n'+(await stateText())+'\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nКто оплатил и их промокоды: /rk3 codes [дней]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>\nЧто открыто после входа: /rk3 open\nМой бесплатный доступ владельца: /rk3 me\n«Скоро» или продажа: /rk3 soon'; }

@@ -15,7 +15,10 @@ try{var t=JSON.parse(localStorage.getItem('nch2_theme')||'null');if(t==='light'|
 <link rel="stylesheet" href="drawings/ui.css?v=3">
 <script>/* 03.12: вход из нового сайта (/new/) — «транзит»: только окно входа в оформлении нового сайта, старый кабинет под ним не рисуется
    (раньше он мелькал на входе и на возврате от Яндекса и Telegram). Признак — lk_ret ведёт на /new/, а адрес — вход или возврат с входа */
-try{var r=JSON.parse(localStorage.getItem('lk_ret')||'null');if(typeof r==='string'&&r.indexOf('/new/')===0&&/^#(\/login|\/tg\/|\/ya\/|\/oops\/|tgAuthResult=)/.test(location.hash)){document.documentElement.classList.add('lk-pass');document.documentElement.dataset.theme='dark';}}catch(e){}</script>
+try{/* 06.12: вход из бота (#/tg/<вход>/r/<страница>) и любой вход без адреса возврата — обратно на новый сайт, а не в старый кабинет */
+var m=/^#\/tg\/([A-Za-z0-9_-]{30,40})\/r\/(.+)$/.exec(location.hash);if(m){var rr='';try{rr=decodeURIComponent(m[2]);}catch(e){}if(/^\/new\/(#\/[\w\/-]*)?$/.test(rr))localStorage.setItem('lk_ret',JSON.stringify(rr));history.replaceState(null,'',location.pathname+location.search+'#/tg/'+m[1]);}
+var r0=null;try{r0=JSON.parse(localStorage.getItem('lk_ret')||'null');}catch(e){}if(!(typeof r0==='string'&&r0.indexOf('/new/')===0)&&/^#(\/login|\/tg\/|\/ya\/|\/oops\/|tgAuthResult=)/.test(location.hash))localStorage.setItem('lk_ret',JSON.stringify('/new/#/cab'));
+var r=JSON.parse(localStorage.getItem('lk_ret')||'null');if(typeof r==='string'&&r.indexOf('/new/')===0&&/^#(\/login|\/tg\/|\/ya\/|\/oops\/|tgAuthResult=)/.test(location.hash)){document.documentElement.classList.add('lk-pass');document.documentElement.dataset.theme='dark';}}catch(e){}</script>
 <style>
 html.lk-pass .app,html.lk-pass .ob,html.lk-pass .tabs,html.lk-pass nav{display:none!important}
 html.lk-pass,html.lk-pass body{background:radial-gradient(120% 70% at 50% 0%,#0D2A63 0%,#081A40 45%,#050b1c 100%) fixed;min-height:100%}

@@ -5738,7 +5738,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=25">
+<link rel="stylesheet" href="blue.css?v=26">
 <link rel="stylesheet" href="rk3sale.css?v=7">
 </head>
 <body>
@@ -29758,10 +29758,13 @@ const TICK_IC='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" strok
 function rk3Btn(){ const hr=document.querySelector('#hdr .hright'); if(!hr) return; let b=document.getElementById('rk3Hdr');
   if(!b){ b=document.createElement('button'); b.type='button'; b.id='rk3Hdr'; b.setAttribute('aria-label','РК3: мои промокоды и связь с автором'); b.title='РК3: промокоды и связь';
     b.innerHTML=TICK_IC+'<span>РК3</span><i class="rk3h-dot" hidden></i>'; b.addEventListener('click',rk3Panel); hr.appendChild(b); }
-  const d=b.querySelector('.rk3h-dot'); if(d) d.hidden=!((ACC&&ACC.codes)||[]).some(c=>c.seats>c.used); }
+  /* до первого нажатия кнопка «горит» (и с точкой), после — обычная */
+  const seen=(()=>{ try{ return localStorage.getItem('rk3_panel_seen')==='1'; }catch(e){ return true; } })();
+  b.classList.toggle('hot',!seen); const d=b.querySelector('.rk3h-dot'); if(d) d.hidden=seen; }
 new MutationObserver(()=>{ if(!document.getElementById('rk3Hdr')) rk3Btn(); }).observe(document.getElementById('hdr')||document.documentElement,{childList:true,subtree:true});
 rk3Btn(); if(tok()) setTimeout(()=>access().then(rk3Btn,()=>{}),1500);
 function rk3Panel(){ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remove());
+  try{ localStorage.setItem('rk3_panel_seen','1'); }catch(e){} rk3Btn();
   const w=document.createElement('div'); w.className='rk3-jw rk3-pw';
   const close=()=>{ w.remove(); removeEventListener('keydown',key); }, key=e=>{ if(e.key==='Escape') close(); };
   const body=(I,A)=>{ const c=(I&&I.contact)||SUPPORT(), L=(A&&A.codes)||[];
@@ -38582,7 +38585,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="rk3tutor.js?v=8" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
-<script src="gem.js?v=2" defer></script>
+<script src="gem.js?v=3" defer></script>
 <script src="shell.js?v=6" defer></script>
 <script src="red.js?v=8" defer></script>
 <script src="learn.js?v=3" defer></script>

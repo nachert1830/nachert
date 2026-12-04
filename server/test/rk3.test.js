@@ -137,6 +137,7 @@ test('РК3: магазин без онлайн-кассы отказал в ч�
   const {c,Y}=await setup(); Y.rejectReceipt=true; await stud(c,81,'Оля','o');
   let r=await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'olya@example.ru'},{as:'o'}); assert.equal(r.status,200,JSON.stringify(r.data));
   const id=r.data.id; assert.equal(Y.P[id].body.receipt,undefined);
+  { const pay=await c.store.get('payments',id); assert.equal(pay.noReceipt,true,'платёж помечен: чек не отправлен'); }
   Y.P[id].status='succeeded'; Y.P[id].paid=true;
   c.clock.t+=5*60e3; assert.equal(await c.app.sweepPay(),1);   /* никто не открыл страницу, уведомления не было — минутный таймер выдал сам */
   assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'o'})).data.status,'succeeded');
