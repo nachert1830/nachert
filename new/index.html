@@ -29902,7 +29902,8 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     on(v.querySelector('[data-sfin]'),()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
     v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); draw(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
     const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>{ if(window.RK3PAN&&RK3PAN.on) return; step(d); });
-      fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]){ CUR.rev[CUR.k]=true; upd(); } else if(CUR.k<N()-1) step(1); }); }
+      fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа (приблизить, сдвинуть) не раскрывает шаг — только «Сверить» */
+        if(CUR.k<N()-1) step(1); }); }
     on(v.querySelector('[data-mnew]'),()=>{ CUR.more={seed:newSeed()}; draw(); });
     if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
       const head=(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно.'+(mem.length&&!signed()?' <a href="#" data-rk3in="">Войти</a>':'');
@@ -30007,7 +30008,10 @@ function examView(v){
        ${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}" aria-label="Наставник: задача ${q.L}" title="Спросить наставника"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.6 6.8 2.4-6.8 2.4L12 20.5l-2.2-6.6L3 11.5l6.8-2.4z"/></svg></button>`:''}
        ${q.L==='В'&&!open?'<p class="rkp-fine">Чертёж тот же, что у задачи Б.</p>':`<div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>`}${q.L==='Б'||q.L==='А'?coordsHTML(q):''}
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,false)}${thChk(q)}
-         ${q.res.self==null?`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`:`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}</p>`}</div>`:''}
+         ${q.res.self==null?(numAns(q)?`<form class="rk3-num rk3-xnumf" data-xnumf><p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="${esc(q.ask)}, мм" maxlength="8"><button type="submit" class="btn pri">Сверить</button></p><p class="rk3-num-t">Число с твоего листа, допуск ±${TOL} мм.</p><p class="rk3-err" role="alert"></p></form>`
+           :`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`)
+           :`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}${q.res.num!=null?' — у тебя '+fmt1(q.res.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+TOL+' мм':''}</p>`}</div>`
+         :numAns(q)?`<p class="rk3-num-in rk3-xnum"><label>${esc(q.ask)} — сколько вышло на листе, мм: <input type="text" inputmode="decimal" autocomplete="off" maxlength="8" data-xnum value="${EX.num!=null?fmt1(EX.num):''}"></label></p>`:''}
        </div>${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори шаг:</span><a href="${HR('ng','rk3','p',q.type)}">${TOP(q.type).t}</a></p>`:''}</section>`;
     const A_=EX.qs.filter(q=>q.L==='А'), BV=EX.qs.filter(q=>q.L!=='А');
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
@@ -30022,13 +30026,20 @@ function examView(v){
         if(EX.t1){ clk.textContent=mm(sec); clk.title='Время решения'; clk.classList.toggle('over',left<0); return; }
         clk.textContent=left>=0?mm(left):'+'+mm(-left); clk.title=left>=0?'Осталось из 90 минут':'Сверх 90 минут'; clk.classList.toggle('over',left<0); clk.classList.toggle('low',left>=0&&left<600); };
     tick(); if(!open){ const tm=setInterval(()=>{ if(!clk.isConnected||!EX||EX.t1){ clearInterval(tm); return; } tick(); },1000); }
-    const ob=v.querySelector('[data-open]'); if(ob) ob.addEventListener('click',()=>{ EX.t1=Date.now(); EX.qs.forEach(q=>{ q.res={self:null}; }); draw(); });
+    /* критика 05.12 (аудит п. 10): задача А сверяется числом с допуском, а не самооценкой; Б и В — по-прежнему по пунктам и «сошлось» */
+    const pnum=x=>{ const n=parseFloat(String(x||'').replace(',','.').replace(/[^\d.]/g,'')); return n>0&&n<1000?n:null; };
+    v.querySelectorAll('[data-xnum]').forEach(i=>i.addEventListener('input',()=>{ EX.num=pnum(i.value); }));
+    const ob=v.querySelector('[data-open]'); if(ob) ob.addEventListener('click',()=>{ EX.t1=Date.now(); EX.qs.forEach(q=>{ q.res={self:null}; }); const qa=EX.qs.find(q=>numAns(q));
+      if(qa&&EX.num!=null){ qa.res.num=EX.num; return mark(qa,Math.abs(EX.num-qa.ans)<=TOL+1e-9); } draw(); });
+    const nf=v.querySelector('[data-xnumf]'); if(nf) nf.addEventListener('submit',e=>{ e.preventDefault(); const q=EX.qs.find(z=>z.L===nf.closest('[data-q]').dataset.q), x=pnum(nf.querySelector('input').value);
+      if(x==null){ nf.querySelector('.rk3-err').textContent='Введи число в миллиметрах, например 34,5'; return; } q.res.num=x; mark(q,Math.abs(x-q.ans)<=TOL+1e-9); });
     v.querySelectorAll('[data-xthk]').forEach(c=>c.addEventListener('change',()=>{ const q=EX.qs.find(z=>z.L===c.closest('[data-q]').dataset.q); q.res.th=q.res.th||[]; q.res.th[+c.dataset.xthk]=c.checked; }));
-    v.querySelectorAll('[data-self]').forEach(b=>b.addEventListener('click',()=>{ const q=EX.qs.find(z=>z.L===b.closest('[data-q]').dataset.q); q.res.self=b.dataset.self==='1';
+    function mark(q,ok){ q.res.self=ok;
       if(q.type&&TOP(q.type)&&!q.res.rec){ q.res.rec=1; addRes(q.type,q.res.self,0); }   /* решение без подсказок — в повтор этого типа */
       if(EX.qs.every(z=>z.res.self!=null)){ const s=getS(), n=EX.qs.filter(z=>z.res.self).length; s.x.best=Math.max(s.x.best||0,n); s.x.h.push({d:day(),s:n,sec:Math.round((EX.t1-EX.t0)/1000)}); s.x.h=s.x.h.slice(-12); setS(s);
         try{ FX.buzz(n===3?'success':'tick'); if(n===3&&FX.confetti) FX.confetti(); }catch(_){} draw(); window.scrollTo({top:0,behavior:'instant'}); }
-      else keep(draw,'[data-q="'+q.L+'"]'); }));
+      else keep(draw,'[data-q="'+q.L+'"]'); }
+    v.querySelectorAll('[data-self]').forEach(b=>b.addEventListener('click',()=>mark(EX.qs.find(z=>z.L===b.closest('[data-q]').dataset.q),b.dataset.self==='1')));
     const ag=v.querySelector('[data-again]'); if(ag) ag.addEventListener('click',()=>{ EX=null; draw(); window.scrollTo({top:0,behavior:'instant'}); });
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
   draw(); return 'Пробный РК3 · Подготовка к РК3'; }
