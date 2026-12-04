@@ -169,16 +169,20 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* экраны */
   const chk=async(hash,fn,what)=>{ await page.goto(URL+'new/'+hash); await page.waitForTimeout(900); const res=await page.evaluate(fn); if(res) add('Экран '+what,'вид',res);
     const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(w>1) add('Экран '+what,'прокрутка вбок',w+' px'); };
-  /* 03.12 (вечер): завеса снята, продажа включена. Гость видит план; шаг 1 — «Войди» (бесплатно после входа), остальные шаги
+  /* 03.12 (вечер): завеса снята, продажа включена. Гость видит план; шаг 1 открыт без входа (05.12), остальные шаги
      и пробный РК3 — замок «Открыть доступ» со ссылкой на страницу оплаты; задач и чертежей закрытых шагов на странице нет */
   await chk('#/ng/rk3',()=>{ const N=RK3P.MAIN.length, L=document.querySelectorAll('.rkq-steps li.lock').length, inl=document.querySelectorAll('.rkq-steps .rk3-li-in').length, so=document.querySelectorAll('.rkq-steps .rk3-li-soon').length;
-    return document.querySelector('.rk3-veil')?'осталась завеса':L!==N+1?'замков '+L+' (нужно '+N+' шагов + пробный РК3)':inl!==1?'«со входом» '+inl+' (нужно 1 — шаг 1)':so?'«скоро» при включённой продаже: '+so:null; },'план РК3 гостю');
+    return document.querySelector('.rk3-veil')?'осталась завеса':L!==N?'замков '+L+' (нужно '+(N-1)+' шагов + пробный РК3; шаг 1 открыт без входа)':inl!==0?'«со входом» '+inl+' (шаг 1 теперь без входа)':so?'«скоро» при включённой продаже: '+so:null; },'план РК3 гостю');
   /* 03.12: без доступа план под блюром, синяя плашка со ссылкой на оплату, глаз «Коснитесь для предпросмотра»; касание — предпросмотр */
   await chk('#/ng/rk3',()=>{ const w=document.querySelector('.rk3-wall'); if(!w) return 'нет стены без доступа'; if(w.classList.contains('pv')) return 'предпросмотр включён сам';
     if(!w.querySelector('.rk3-wall-card a[href$="/ng/rk3/buy"]')) return 'нет ссылки на оплату'; if(!/Коснитесь для предпросмотра/.test(w.innerText)) return 'нет «Коснитесь для предпросмотра»';
+    /* 05.12 (решение автора по п. 23): блюр остаётся, но план читаем без касания — все шаги и пробный РК3 в карточке, шаг 1 — ссылкой «бесплатно» */
+    const pl=w.querySelectorAll('.rk3-wall-plan li'); if(pl.length!==RK3P.MAIN.length+1) return 'в карточке план из '+pl.length+' пунктов, нужно '+(RK3P.MAIN.length+1);
+    if(!w.querySelector('.rk3-wall-plan li.free a[href$="/ng/rk3/p/perp"]')) return 'в плане шаг 1 не ведёт на бесплатный шаг';
     if(document.documentElement.scrollHeight>innerHeight+2) return 'стена не влезает в экран: '+document.documentElement.scrollHeight+' > '+innerHeight;
     w.querySelector('[data-rk3peek]').click(); return w.classList.contains('pv')?null:'касание не включило предпросмотр'; },'стена РК3 гостю');
-  await chk('#/ng/rk3/p/perp',()=>document.querySelector('.rk3-join [data-rk3in="tg"]')&&!document.querySelector('.gp-bar')?null:'нет карточки «Войди» (или шаг 1 открылся гостю)','шаг 1 гостю');
+  /* 05.12 (аудит п. 20): шаг 1 гостю открыт целиком без входа — задача с сервера, вопрос-прогноз, без карточки «Войди» */
+  await chk('#/ng/rk3/p/perp',()=>new Promise(r=>setTimeout(()=>r(document.querySelector('.gp-bar')&&document.querySelector('[data-qkey="pre"]')&&!document.querySelector('.rk3-join')?null:'шаг 1 не открылся гостю без входа'),1500)),'шаг 1 гостю');
   await chk('#/ng/rk3/p/apex',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.gp-bar,.rk3-fig')?null:'нет «Открыть доступ» (или шаг открылся)','шаг 3 гостю');
   await chk('#/ng/rk3/x',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.rkp-fw[data-go]')?null:'пробный РК3 без доступа: нет «Открыть доступ» или открылся','пробный РК3 гостю');
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);

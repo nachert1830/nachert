@@ -29338,7 +29338,7 @@ const TOP=id=>TOPICS.find(t=>t.id===id);
 const MAIN=TOPICS.filter(t=>!t.x), EXTRA=TOPICS.filter(t=>t.x);
 const NUM=T=>T.x?'+':String(MAIN.indexOf(T)+1);
 const QV=(x,q)=>typeof x==='function'?x(q):x;
-const FREE=[];   /* без входа — только список шагов */
+const FREE=['perp'];   /* без входа: шаг 1 целиком (аудит п. 20); список уточняет сервер (/api/rk3/info → free) */
 /* шаги со входом: открыты любому вошедшему (бесплатный аккаунт). Список присылает сервер (/api/rk3/info → member) —
    владелец меняет его командой бота «/rk3 open …»; здесь — значение по умолчанию до ответа сервера (шаг 1).
    SOON: пока онлайн-оплата не запущена, закрытые шаги — снежная карточка «Остальное будет скоро» вместо цен (/rk3 soon off — продажа) */
@@ -29385,7 +29385,7 @@ const leftTxt=()=>{ const n=paidLeft(); return n+' '+(n%10===1&&n%100!==11?'ша
 /* вход для шага со входом: после входа кабинет вернёт сюда (lk_ret) */
 function loginTo(how,ret){ try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(ret||location.hash||''))); }catch(e){} location.href='../lk/#/login'+(/^(tg|ya|mail)$/.test(how||'')?'/'+how:''); }
 let INFO=null;
-const info=()=>INFO?Promise.resolve(INFO):api('/api/rk3/info').then(j=>{ if(Array.isArray(j.member)) MEMBER=j.member.slice(0,20); if(typeof j.soon==='boolean') SOON=j.soon; return INFO=j; }).catch(()=>INFO={prices:{1:199,5:499,10:899},pay:false,contact:'',free:FREE,offline:true});
+const info=()=>INFO?Promise.resolve(INFO):api('/api/rk3/info').then(j=>{ if(Array.isArray(j.free)) FREE.splice(0,FREE.length,...j.free.slice(0,20)); if(Array.isArray(j.member)) MEMBER=j.member.slice(0,20); if(typeof j.soon==='boolean') SOON=j.soon; return INFO=j; }).catch(()=>INFO={prices:{1:199,5:499,10:899},pay:false,contact:'',free:FREE,offline:true});
 /* методика всех шагов для помощника (guide.js читает RK3P.TOPICS) — один раз, при доступе */
 let FULL=false;
 function loadTopics(){ if(FULL||!paid()) return; FULL=true; api('/api/rk3/topics').then(j=>(j.topics||[]).forEach(x=>{ const T=TOP(x.id); if(T) Object.assign(T,x); })).catch(()=>{ FULL=false; }); }
@@ -29418,8 +29418,8 @@ function codesHTML(A){ const L=(A&&A.codes)||[]; if(!L.length) return '';
 const RUB=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
 function rkLeft(){ try{ const i=RKS.info(3); if(i.past) return null; const c=RKS.count(i); return {hot:i.left<=14,t:c.word?c.b+' '+c.s:c.b+' '+c.s.replace(/ до недели РК3| до .*/,'')+' до РК3'}; }catch(e){ return null; } }
 const CHK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
-const INC=[['11 шагов с разбором','что строим, как начертить и почему'],['Пробный РК3','билет как на контрольной, с проверкой'],
-  ['ИИ-наставник','объяснит любой шаг — на чертеже и в 3D'],['Новые задачи','свежие данные для самопроверки']];
+const INC=[['11 шагов с разбором','что строим, как начертить и почему'],['Пробный РК3','три задачи на двух листах, ответы для сверки'],
+  ['Наставник','ответит на вопрос по любому шагу'],['Новые задачи','свежие данные для самопроверки']];
 function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, full=5*P[1], off=Math.round((1-P[5]/full)*100), sel=o.plan||'rk3_5';
   const plan=(id,k)=>{ const on=id===sel;
     return `<button type="button" class="rk3-tar${on?' on':''}" role="radio" aria-checked="${on}" data-rk3plan="${id}" data-rub="${P[k]}">
@@ -29677,7 +29677,7 @@ function wallHTML(body,wait){ const P=(INFO&&INFO.prices)||{1:199,5:499}, pv=pvO
    <button type="button" class="rk3-wall-eye" data-rk3peek aria-label="Коснитесь для предпросмотра">${EYE_IG}<b>Коснитесь для предпросмотра</b><small>план подготовки к РК3</small></button>
    <aside class="rk3-wall-card" aria-label="Подготовка к РК3">
     <h2>Подготовка и пробный РК3</h2>
-    <p>11 шагов с разбором, пробный билет как на контрольной и ИИ-наставник на каждом шаге.</p>
+    <ol class="rk3-wall-plan" aria-label="План: 11 шагов и пробный РК3">${MAIN.map((T,i)=>i===0?`<li class="free"><a href="${HR('ng','rk3','p',T.id)}">${esc(T.t)}<i>бесплатно</i></a></li>`:`<li>${esc(T.t)}</li>`).join('')}<li class="x">Пробный РК3</li></ol>
     <a class="rk3-cta light" href="${HR('ng','rk3','buy')}"><span>Открыть доступ · ${RUB(P[1])}</span></a>
    </aside>
    <a class="rk3-wall-bar" href="${HR('ng','rk3','buy')}"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
@@ -29708,7 +29708,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
     ${rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
    ${pd?''
-     :!signed()&&MEMBER.length?`<div class="rk3-unlock rk3-in"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${MEMBER.length>1?'Шаги '+nums(MEMBER):'Шаг '+nums(MEMBER)} — бесплатно после входа</b><small>Вход — 10 секунд, без оплаты</small></span><button type="button" class="rk3-inb" data-rk3in="">Войти</button></div>`
+     :!signed()&&MEMBER.filter(isMem).length?`<div class="rk3-unlock rk3-in"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${MEMBER.filter(isMem).length>1?'Шаги '+nums(MEMBER.filter(isMem)):'Шаг '+nums(MEMBER.filter(isMem))} — бесплатно после входа</b><small>Вход — 10 секунд, без оплаты</small></span><button type="button" class="rk3-inb" data-rk3in="">Войти</button></div>`
      :SOON?'':`<a class="rk3-unlock" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${openIds().length?(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно':'Подготовка к РК3'}</b><small>Ещё ${leftTxt()} и пробный РК3</small></span><em>Открыть</em></a>`}
    <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===(rv?rv.i:cur)?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
    ${''}
@@ -29950,7 +29950,7 @@ function examView(v){
       else access(true).then(again);
       return 'Пробный РК3 · Подготовка к РК3'; }
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
-      <div class="rkp-th"><span class="rkp-dot big boss">⚑</span><div><h1>Пробный РК3</h1><p>как на РК: два листа</p></div></div>
+      <div class="rkp-th"><span class="rkp-dot big boss">⚑</span><div><h1>Пробный РК3</h1><p>три задачи на двух листах</p></div></div>
       ${SOON?soonHTML():`<div class="rk3-lock"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><div><b>Пробный билет — в полной подготовке</b>
        <p>Новый билет каждый раз: задачи А, Б и В на двух листах, теория, ответы красным поверх условия, печать.</p></div>
        <a class="btn pri" href="${HR('ng','rk3','buy')}">Открыть доступ</a></div>`}`});
@@ -29959,7 +29959,7 @@ function examView(v){
     if(EX&&!EX.qs){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:EX.err?errHTML(EX.err):LOADING.replace('Составляю задачу','Составляю билет')});
       const rb=v.querySelector('[data-sretry]'); if(rb) rb.addEventListener('click',()=>{ EX=null; draw(); }); return; }
     if(!EX){ v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
-      <div class="rkp-th"><span class="rkp-dot big boss">⚑</span><div><h1>Пробный РК3</h1><p>как на РК: два листа</p></div></div>
+      <div class="rkp-th"><span class="rkp-dot big boss">⚑</span><div><h1>Пробный РК3</h1><p>три задачи на двух листах</p></div></div>
       <ol class="rkp-xsteps"><li><b>Возьми вариант</b><span>лист 1 — задача А; лист 2 — Б и В на одном чертеже, в каждой сначала теория</span></li><li><b>Реши на бумаге</b><span>можно распечатать оба листа; часы считают назад 90 минут, как на паре</span></li><li><b>Открой ответы</b><span>решение красным поверх «дано», ответ на теорию — текстом; отметь, что сошлось</span></li></ol>
       <button type="button" class="btn pri lg rkp-fw" data-go>Начать →</button>
       ${last.length?`<section><h2 class="sp-h2">Прошлые попытки</h2><ul class="rkp-hist">${last.map(z=>`<li><b>${z.s} из 3</b><span>${new Date(z.d*864e5).toISOString().slice(8,10)}.${new Date(z.d*864e5).toISOString().slice(5,7)}${z.sec?' · '+Math.round(z.sec/60)+' мин':''}</span></li>`).join('')}</ul></section>`:''}`});

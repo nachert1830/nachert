@@ -1,7 +1,7 @@
 /* ═══ Платная «Подготовка к РК3» по начерту (docs/RK3-PAID.md) ═══
    Генератор задач (./gen.js) живёт только на сервере: браузер получает готовые задачи, и только при доступе.
    Три уровня:
-   • гость — список шагов (FREE — шаги без входа; сейчас таких нет);
+   • гость — список шагов и шаг 1 целиком (FREE — шаги без входа: задача, разбор, вопросы; аккаунт нужен только для покупки);
    • вошёл (бесплатный аккаунт) — «шаги со входом» (MEMBER: по умолчанию шаг 1 — perp; RK3_MEMBER или команда бота «/rk3 open …»
      без развёртывания), с лимитом задач ниже платного;
    • доступ users.rk3 = {until, via, code, at} — всё: остальные шаги, дополнительные способы, пробный билет, печать, методика.
@@ -33,7 +33,7 @@ const crypto=require('crypto');
 const C=require('../crypto');
 const GEN=require('./gen');
 
-const DAY=864e5, MAX_DEV=2, FREE=[], MEMBER0=['perp'];
+const DAY=864e5, MAX_DEV=2, FREE=['perp'], MEMBER0=['perp'];   /* 04.12 (решение автора, аудит п. 20): шаг 1 — без входа */
 /* список шагов из переменной или команды бота: только настоящие шаги, без повторов; 'off' — ничего сверх шага 1 */
 function memberList(x){ if(x==null) return null; const s=String(x).trim(); if(!s) return null; if(s==='off') return [];
   const ids=GEN.TOPICS.map(T=>T.id); return s.split(/[\s,;]+/).filter((v,i,a)=>ids.includes(v)&&a.indexOf(v)===i); }
@@ -138,7 +138,8 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       else if(!r.ips.includes(ip)&&r.ips.length<12) await store.update('rk3seen',id,{ips:r.ips.concat([ip])}); }catch(e){} }
   /* доступ: free — шаг открыт всем; mem — шаг со входом (открыт любому вошедшему); иначе — вошёл, есть доступ, не превышены лимиты */
   async function gate(req,free,mem){ const S=await who(req), ip=maskIp(req.ip)||'?'; if(S&&S.user.role==='admin') await adminFree();
-    if(free&&!(S&&has(S.user))){ await limit('rk3free',ip,240,3600); return S; }
+    if(free&&!S){ await limit('rk3free',ip,240,3600); return S; }
+    if(free&&!has(S.user)) mem=true;   /* вошедший без доступа на бесплатном шаге — лимиты бесплатного аккаунта */
     if(!S) fail(401,req.kicked?kickMsg(req.kicked):mem?'Войди — этот шаг откроется бесплатно.':'Войди, чтобы открыть подготовку к РК3.',{login:true,member:!!mem,kicked:!!req.kicked});
     if(mem&&!has(S.user)){ await limit('rk3m',S.user.id,60,3600); await limit('rk3md',S.user.id,200,86400); await seen(S.user,req); return S; }
     if(!has(S.user)) fail(402,'Этот шаг — в платной подготовке к РК3.',{pay:true});

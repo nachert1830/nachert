@@ -439,7 +439,7 @@ function createApp(o){
     await removeUser(S.user.id); log.log&&log.log('аккаунт удалён',S.user.id); return {resp:H.json(200,{ok:true}),cookie:clearCookie()}; };
 
   /* глаза сканера: фото чертежа → модель со зрением → подписи точек (server/lib/eyes.js). Фото не сохраняется */
-  A['POST /api/eyes']=async(req,S)=>{ const ec=o.eyes; if(!ec||!ec.on) fail(503,'ИИ-зрение пока не подключено.');
+  A['POST /api/eyes']=async(req,S)=>{ const ec=o.eyes; if(!ec||!ec.on) fail(503,'Проверка по фото пока не подключена.');
     const b=body(req,EYES_BODY), img=String(b.img||''), admin=S.user.role==='admin'; await limit('eyes',S.user.id,admin?1000:60,3600);
     if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(img)) fail(400,'Нужно фото (JPEG, PNG или WebP).');
     const w=Math.round(+b.w)||0, h=Math.round(+b.h)||0; if(!(w>=200&&h>=200&&w<=4096&&h<=4096)) fail(400,'Размер фото — от 200 до 4096 px.');
@@ -507,17 +507,22 @@ function createApp(o){
   /* «Не сходится с условием?» — кнопка у варианта ДЗ: чертёж сайта не совпадает с заданием кафедры. Писать может и гость
      (без входа — аноним, 8 в час с адреса). Сообщение ложится веткой во «Вопросы» пульта (kind:'cond', ждёт ответа)
      и уходит автору в Telegram (ADMIN_TG_IDS), если бот может ему писать. */
+  const REP_GUEST_DAY=40, REP_GUEST_TG=5;
   R['POST /api/report']=async(req)=>{ const b=body(req); await limit('rep',maskIp(req.ip),8,3600);
     const dz=String(b.dz||'').replace(/[^a-z0-9]/g,'').slice(0,8), n=Math.max(0,Math.min(99,parseInt(b.n,10)||0));
     if(!dz) fail(400,'Не указано, какое ДЗ.');
     let u=null; try{ const S=await session(req); if(S) u=S.user; }catch(e){ u=null; }
+    /* аудит п. 8: гостей через ротацию адресов не больше REP_GUEST_DAY в сутки на всех; в Telegram от гостей — только первые REP_GUEST_TG
+       за сутки (остальные ждут в «Вопросах» пульта), чтобы кнопка не стала каналом спама владельцу */
+    let tgOk=true; if(!u){ await limit('repg','all',REP_GUEST_DAY,86400); const d=Math.floor(now()/864e5), k='repgtg:'+d;
+      tgOk=(await store.incr('ratelimit',k,'n',1,{exp:(d+2)*864e5}))<=REP_GUEST_TG; }
     const where=cleanName(b.where)||dz+(n?' · вариант '+n:''), what=askText(b.text).slice(0,1500);
     const text='Не сходится с условием: '+where+(what?'\n\n'+what:''), t0=now(), id='r'+t0.toString(36)+C.token(4);
     const th={id,userId:u?u.id:'guest',name:u?u.name:'Гость',group:u&&u.group||'',variant:n||(u&&u.variant)||0,kind:'cond',dz,n,src:askSrc(b.src),where,
       title:('Не сходится с условием · '+where).slice(0,90),msgs:[askMsg('u',text,null)],createdAt:t0,updatedAt:t0,seenU:t0,seenA:0,closed:false,ver:0};
     await store.put('ask',th);
     const link=cfg.mainUrl+'/'+(th.src?th.src.replace(/^\/?/,''):'');
-    for(const chat of cfg.adminTg||[]){ try{ await o.bot.send(chat,'⚠️ '+text+'\n'+(u?'От: '+u.name+(u.group?', '+u.group:''):'От гостя')+'\n'+link); }catch(e){ log.error('report tg',e&&e.message); } }
+    if(tgOk) for(const chat of cfg.adminTg||[]){ try{ await o.bot.send(chat,'⚠️ '+text+'\n'+(u?'От: '+u.name+(u.group?', '+u.group:''):'От гостя')+'\n'+link); }catch(e){ log.error('report tg',e&&e.message); } }
     return H.json(200,{ok:true,id}); };
   /* — что делают участники: короткие события из кабинета и «я сейчас здесь» (для живого пульта владельца) — */
   const ACT_TYPES=new Set(['task','check','train','diag','mock','plan','skill','scan']), VIEWS=/^[a-z]{0,12}$/;
@@ -644,7 +649,7 @@ function createApp(o){
     'На сайте у каждой задачи есть Наставник: кнопка «Спросить» — он разберёт твой шаг, покажет на чертеже и в 3D.';
   function rk3Status(user){ const t=now(), a=user&&user.rk3;
     if(a&&a.until>t) return botMenu(user,'🎯 Подготовка к РК3 открыта до '+ddmm(a.until)+'.\nВсе шаги, пробные билеты и Наставник — на сайте. Аккаунт работает на одном телефоне и одном компьютере.');
-    return botMenu(user,'🎯 Подготовка к РК3: шаг 1 открыт бесплатно после входа.\nОстальные шаги, пробные билеты и Наставник — с доступом: оплата по СБП на сайте или промокод от старосты (вводится там же).'); }
+    return botMenu(user,'🎯 Подготовка к РК3: шаг 1 открыт бесплатно, даже без входа.\nОстальные шаги, пробные билеты и Наставник — с доступом: оплата по СБП на сайте или промокод от старосты (вводится там же).'); }
 
   /* ── бот: /start, /pause, /resume, /stop и кнопка «Пауза» ── */
   /* ответ на обновление возвращается действием {method, …} — Telegram выполнит его сам, из ответа на вебхук */

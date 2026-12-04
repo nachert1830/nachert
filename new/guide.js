@@ -47,7 +47,7 @@ function close(){ if(W){ W.remove(); W=null; try{ GD&&GD.abort(); }catch(e){} tr
 document.addEventListener('pointerdown',e=>{ if(W&&!W.contains(e.target)&&!e.target.closest('.mmg-b')) close(); });
 /* облачко: html, источники, кнопки [{l, act|href}] */
 function say(html,o){ o=o||{}; if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Помощник'); document.body.appendChild(W); }
-  W.innerHTML=`<div class="lk-h"><b>Помощник</b><span>ИИ-агент</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
+  W.innerHTML=`<div class="lk-h"><b>Помощник</b><span>наставник</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
     <div class="lk-say">${html}</div>
     ${o.sources&&o.sources.length?`<div class="lk-src"><span>✓ сверено:</span>${o.sources.slice(0,3).map(s=>s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:''}
     ${o.form?`<form class="lk-in"><input placeholder="${esc(o.form)}" aria-label="${esc(o.form)}" maxlength="300"><button aria-label="Ответить">→</button></form>`:''}

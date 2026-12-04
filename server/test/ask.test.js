@@ -53,4 +53,8 @@ test('«Не сходится с условием?»: гость и вошедш
   assert.equal((await c.call('POST','/api/report',{n:3},{as:'guest'})).status,400,'без ДЗ — отказ');
   for(let i=0;i<8;i++) await c.call('POST','/api/report',{dz:'ig4',n:i+1},{as:'guest',ip:'10.9.9.9'});
   assert.equal((await c.call('POST','/api/report',{dz:'ig4',n:9},{as:'guest',ip:'10.9.9.9'})).status,429,'не больше 8 в час с адреса');
+  /* аудит п. 8: ротация адресов — общий суточный лимит гостей; в Telegram от гостей — не больше 5 в сутки */
+  let st=[]; for(let i=0;i<40;i++) st.push((await c.call('POST','/api/report',{dz:'ig4',n:1},{as:'guest',ip:'10.8.'+i+'.1'})).status);
+  assert.ok(st.includes(429),'общий суточный лимит гостей сработал');
+  assert.ok(c.outbox.map(m=>m.body||{}).filter(m=>/Не сходится с условием/.test(m.text||'')&&/От гостя/.test(m.text||'')).length<=5,'в Telegram от гостей — не больше 5 в сутки');
 });

@@ -99,7 +99,7 @@ function lastJson(t){ t=String(t||''); for(let b=t.lastIndexOf('}');b>0;b=t.last
 
 /* ask(cfg, {image: 'data:image/jpeg;base64,…', w, h, dz, n}, {fetch, token}) → {text, model} */
 async function ask(cfg,q,o){ o=o||{}; const http=o.fetch||((...a)=>fetch(...a));
-  const key=cfg.key||(o.token&&o.token()||''); if(!key) throw Object.assign(new Error('ИИ-зрение не настроено: нет ключа модели.'),{status:503});
+  const key=cfg.key||(o.token&&o.token()||''); if(!key) throw Object.assign(new Error('Проверка по фото не настроена: нет ключа модели.'),{status:503});
   const headers={'content-type':'application/json',authorization:(cfg.key?cfg.auth:'Bearer')+' '+key};
   if(cfg.yandex&&cfg.folder) headers['x-folder-id']=cfg.folder;
   if(cfg.openrouter) headers['x-title']='nachert scanner';   /* только OpenRouter: ProxyAPI заголовок не нужен */

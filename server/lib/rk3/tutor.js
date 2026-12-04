@@ -261,12 +261,14 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
     const q=scrub(b.q).replace(/\s+/g,' ').slice(0,600);
     if(q.length<2) fail(400,'Пустой вопрос.');
-    if(b.consent!==true) fail(403,'Нужно согласие: вопрос уйдёт ИИ-модели без имени.',{needConsent:true});
+    if(b.consent!==true) fail(403,'Нужно согласие: вопрос обработает языковая модель, без имени.',{needConsent:true});
     const C=taskOf(b); if(!C) fail(400,'Не нашёл задачу — обнови страницу.');
     /* РК2 — всем вошедшим (свой дневной лимит RK2_ASK_DAY); РК3 — шаг 1 всем вошедшим, остальное с доступом */
     const r2=C.kind==='rk2', free=r2||C.kind==='topic'&&FREE.includes(C.id), mem=C.kind==='topic'&&!free&&!!deps.member&&(await deps.member()).includes(C.id), S=await gate(req,free,mem), paid=!!(S&&deps.has&&deps.has(S.user,t)),
       who=paid||r2&&S?'u:'+S.user.id:'ip:'+(maskIp(req.ip)||'?');
     if(r2&&!S) fail(401,'Войди, чтобы спросить наставника: он помнит, что ты уже прошёл.',{login:true});
+    /* шаг 1 открыт гостю (аудит п. 20), но наставник тратит бюджет — только вошедшим */
+    if(!S) fail(401,'Войди, чтобы спросить наставника — это бесплатно.',{login:true});
     await limit('rk3askm',who,paid?40:10,600);
     if(!c.on) fail(503,'',{off:true,quiet:true});   /* браузер молча отвечает из разбора */
     { const cap=paid?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;

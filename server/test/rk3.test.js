@@ -27,9 +27,9 @@ test('РК3: код — с контрольным знаком, ввод про�
   assert.equal(RK3.norm('RK3-0000-0000-0000'),null);
 });
 
-test('РК3: шаг 1 — вошедшим, остальное — только с доступом; генератора в ответе нет',async()=>{
+test('РК3: шаг 1 — всем без входа, остальное — только с доступом; генератора в ответе нет',async()=>{
   const {c}=await setup();
-  let r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'anon'}); assert.equal(r.status,401); assert.equal(r.data.member,true);
+  let r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'anon'}); assert.equal(r.status,200,'шаг 1 — без входа');
   r=await c.call('GET','/api/rk3/task?id=fig&seed=5',undefined,{as:'anon'}); assert.equal(r.status,401); assert.equal(r.data.member,false);
   await stud(c,1,'Аня','a');
   r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'a'}); assert.equal(r.status,200);
@@ -168,8 +168,10 @@ test('РК3: доступ — до конца семестра (10 феврал�
 test('РК3: шаги со входом (по умолчанию шаг 1) и «Скоро» — владелец меняет из Telegram без развёртывания',async()=>{
   const {c}=await setup();
   const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
-  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.deepEqual(i.member,['perp']); assert.deepEqual(i.free,[]); assert.equal(i.soon,false);
-  let r=await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'anon'}); assert.equal(r.status,401); assert.match(r.data.error,/бесплатно/);
+  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.deepEqual(i.member,['perp']); assert.deepEqual(i.free,['perp']); assert.equal(i.soon,false);
+  /* шаг 1 — без входа (аудит п. 20): задача с разбором приходит гостю; остальные шаги гостю — 401 */
+  let r=await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'anon'}); assert.equal(r.status,200); assert.ok(r.data.q&&r.data.q.steps&&r.data.q.steps.length>0);
+  assert.equal((await c.call('GET','/api/rk3/task?id=fig&seed=7',undefined,{as:'anon'})).status,401);
   await stud(c,7,'Ира','i');
   assert.equal((await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'i'})).status,200);
   for(const id of ['fig','apex','tsph','tcone','ttor','lsurf','proj','csph','pl','esph']) assert.equal((await c.call('GET','/api/rk3/task?id='+id+'&seed=7',undefined,{as:'i'})).status,402,id);
@@ -184,7 +186,8 @@ test('РК3: шаги со входом (по умолчанию шаг 1) и «
   assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'o'})).status,200);
   assert.match((await say(1000001,'/rk3 open чтото')).text,/Не узнал/);
   assert.match((await say(1000001,'/rk3 open off')).text,/бесплатно: ничего/);
-  assert.equal((await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'o'})).status,402);
+  assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'o'})).status,402);
+  assert.equal((await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'o'})).status,200,'шаг 1 открыт всем при любом /rk3 open');
   assert.match((await say(1000001,'/rk3 open reset')).text,/шаг 1\./);
   assert.deepEqual((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.member,['perp']);
   /* «Скоро» ↔ продажа */
