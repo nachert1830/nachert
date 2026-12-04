@@ -221,6 +221,10 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
   await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;
     return n!==12?'шагов '+n+' (нужно 11 + пробный РК3)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
+  /* 05.12, скорость: встроенный снимок плана (мгновенный первый показ, tools/rk3-snap.js) — те же шаги, что у живого плана */
+  await chk('#/ng/rk3',()=>{ const t=document.getElementById('rk3snap0'); if(!t) return 'нет встроенного снимка плана';
+    const T=x=>[...x.querySelectorAll('.rkq-steps li b')].map(b=>b.textContent.trim()).join('|'), d=document.createElement('div'); d.innerHTML=t.innerHTML;
+    const a=T(d), b=T(document.getElementById('view')); return a&&a===b?null:'снимок плана устарел — запусти node tools/rk3-snap.js'; },'план: встроенный снимок');
   /* 05.12 (критика): плашка cookie не закрывает низ плана — последний шаг докручивается выше неё */
   await chk('#/ng/rk3',()=>new Promise(res=>{ if(!document.querySelector('.ckn')&&window.CONSENT) window.CONSENT.reset();
     setTimeout(()=>{ const c=document.querySelector('.ckn'); if(!c) return res(null); scrollTo(0,1e6);
