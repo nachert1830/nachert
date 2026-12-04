@@ -65,7 +65,7 @@ function createApp(o){
 
   /* ── сессии ── */
   async function newSession(req,user){ const tok=C.token(32), csrf=C.token(24), t=now();
-    await store.put('sessions',{id:C.sha256(tok),userId:user.id,csrf,createdAt:t,lastSeen:t,expiresAt:t+SESSION_DAYS*DAY,dev:RK3.devClass(req&&req.headers&&req.headers['user-agent']),ua:RK3.uaSig(req&&req.headers&&req.headers['user-agent'])});
+    await store.put('sessions',{id:C.sha256(tok),userId:user.id,csrf,createdAt:t,lastSeen:t,expiresAt:t+SESSION_DAYS*DAY,dev:RK3.devClass(req&&req.headers&&req.headers['user-agent']),ua:RK3.uaSig(req&&req.headers&&req.headers['user-agent']),dk:RK3.devKey(req&&req.headers)||undefined});
     /* платная подготовка к РК3: у аккаунта с доступом — один телефон и один компьютер; новый вход закрывает прежнее устройство того же типа (lib/rk3) */
     if(rk3&&rk3.has(user,t)&&user.role!=='admin'){ try{ await rk3.trim(user.id,C.sha256(tok)); }catch(e){ log.error('rk3 trim',e&&e.message); } }
     return {tok,cookie:H.cookie(cookieName,tok,{secure:cfg.secure,maxAge:SESSION_DAYS*86400}),csrf}; }
@@ -757,7 +757,7 @@ function createApp(o){
       const key=req.method+' '+req.path, isApi=req.path.startsWith('/api/');
       /* CORS: страница клуба на nachert1830.ru обращается к API на адресе функции; cookie не используются — токен в заголовке */
       if(isApi&&req.method==='OPTIONS'){ if(!cors(req)) fail(403,'Запрос с чужого сайта отклонён.');
-        return finish({statusCode:204,headers:{'Access-Control-Allow-Methods':'GET, POST, PUT','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'600'},body:''},null,req); }
+        return finish({statusCode:204,headers:{'Access-Control-Allow-Methods':'GET, POST, PUT','Access-Control-Allow-Headers':'authorization, content-type, x-dev-key','Access-Control-Max-Age':'600'},body:''},null,req); }
       if(!isApi){ if(req.method!=='GET'&&req.method!=='HEAD') fail(405,'Метод не поддерживается.'); res=H.staticFile(req.path,req,cfg)||H.json(404,{error:'Не найдено.'}); return finish(res,null,req); }
       const mutating=!['GET','HEAD','OPTIONS'].includes(req.method);
       if(mutating&&key!=='POST /api/tg/webhook'&&key!=='POST /api/pay/yookassa'&&!sameOrigin(req)) fail(403,'Запрос с чужого сайта отклонён.');

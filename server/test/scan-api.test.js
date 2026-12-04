@@ -132,3 +132,17 @@ test('Сканер по умолчанию выключен: без SCAN_ON=1 �
   const log=[]; F._setFetch(fake(log,'{}')); delete process.env.SCAN_ON;
   try{ const r=await F.handler(ev('POST',{headers:{origin:OK,'x-scan-code':'виктория'},body:body()})); assert.equal(r.statusCode,503); assert.match(r.body,/выключен/); assert.equal(log.length,0); }
   finally{ process.env.SCAN_ON='1'; } });
+/* 05.12 (критика): проверка после «Сканер — развёртывание» краснела, когда сканер выключен. Теперь она по шагам повторяет то,
+   что функция отвечает при выключенном сканере: GET (жива, код) — как обычно, POST — 503 с off:true; развёртывание передаёт SCAN_ON */
+test('Развёртывание сканера: проверка совпадает с ответами выключенной функции',async()=>{ const fs=require('fs'), path=require('path');
+  const yml=fs.readFileSync(path.join(__dirname,'..','..','.github','workflows','scan-deploy.yml'),'utf8');
+  assert.match(yml,/SCAN_ON=\$SCAN_ON/,'развёртывание передаёт функции SCAN_ON'); assert.match(yml,/default: '0'/,'по умолчанию сканер выключен');
+  assert.match(yml,/POST при выключенном сканере" 503/,'выключенный сканер: проверка ждёт 503');
+  const log=[]; F._setFetch(fake(log,'{}')); delete process.env.SCAN_ON;
+  try{ assert.equal((await F.handler(ev('GET'))).statusCode,200);
+    assert.equal((await F.handler(ev('GET',{headers:{origin:OK,'x-scan-code':'nope'}}))).statusCode,401);
+    assert.equal((await F.handler(ev('GET',{headers:{origin:OK,'x-scan-code':encodeURIComponent('виктория')}}))).statusCode,200);
+    assert.equal((await F.handler(ev('OPTIONS'))).statusCode,204);
+    const p=await F.handler(ev('POST',{headers:{origin:OK,'x-scan-code':encodeURIComponent('виктория')},body:'{}'})); assert.equal(p.statusCode,503); assert.match(p.body,/"off":true/);
+    assert.equal(log.length,0); }
+  finally{ process.env.SCAN_ON='1'; } });

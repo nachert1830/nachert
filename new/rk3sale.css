@@ -106,10 +106,15 @@ html:has(.rk3-wall:not(.pv)){overflow:hidden;overscroll-behavior:none}
 .rk3-tar.on .rk3-tar-r{box-shadow:inset 0 0 0 7px var(--acc)}
 .rk3-tar-t{flex:1;min-width:0}.rk3-tar-t b{display:block;font:800 16px/1.2 var(--sans)}.rk3-tar-t small{display:block;margin-top:3px;font:500 13px/1.3 var(--sans);color:var(--mut)}
 .rk3-tar-p{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
-.rk3-tar-p s{font:600 13px/1 var(--sans);color:var(--mut2);text-decoration-thickness:1.5px}
 .rk3-tar-p strong{font:800 24px/1.05 'Geologica',var(--disp);letter-spacing:-.02em}
 .rk3-tar-p em{font:700 12px/1.2 var(--sans);font-style:normal;color:var(--acc)}
-.rk3-tar-b{position:absolute;top:-10px;left:16px;padding:5px 10px;border-radius:999px;font:800 12px/1 var(--sans);color:#fff;background:linear-gradient(180deg,#F0443A,#D9261F);box-shadow:0 6px 14px -6px rgba(229,49,43,.6)}
+.rk3-tar-t small.rk3-tar-c{color:var(--acc);font-weight:700}
+/* почта для чека (422-ФЗ: чек самозанятого — покупателю), обязательна */
+.rk3-mail{display:flex;flex-direction:column;gap:6px;margin:0}
+.rk3-mail label{font:700 13.5px/1.2 var(--sans);color:var(--mut)}
+.rk3-mail input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:0;border-radius:14px;font:500 16px/1.2 var(--sans);color:var(--ink);background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--line)}
+.rk3-mail input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--acc)}
+.rk3-mail small{font:500 12.5px/1.3 var(--sans);color:var(--mut)}
 
 .rk3-trust{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font:600 12.5px/1.3 var(--sans);color:var(--mut)}
 .rk3-trust li{display:flex;align-items:center;gap:6px}.rk3-trust li::before{content:'✓';color:var(--acc);font-weight:800}
