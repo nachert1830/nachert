@@ -1015,7 +1015,64 @@ GEN.esph=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['cyl
     return taskFrom({type:'esph',kind,seed,hard,th:TOP('esph').th,cond:'Построить проекции линии пересечения поверхностей тора и '+(A.k==='cyl'?'цилиндра':'конуса')+' вращения, применив вспомогательные сферы с переменным центром.',given:surfPair({A,B}),steps:st,surfs:[A,B],tr:I.tr,C,sizes:sizes(B).concat(sizes(A)),coords:{},answer:'Линия пересечения: '+I.tr.length+(I.tr.length===1?' ветвь':' ветви')}); }
   return null; };
 
-function make(type,seed,hard,kind){ const fn=GEN[type]; if(!fn) return null; let q=null; for(let k=0;k<6&&!q;k++) q=fn(seed+k*7919,hard,kind); if(q){ q.seed=seed; q.T=TOP(q.type)||TOP(type); } return q; }
+/* 05.12: пропорции чертежа. Прямая условия задана двумя точками (1, 2 — в таблице координат) и тянулась от одной до другой
+   через весь лист, а построения сжимались в углу: на телефоне — огромные пустоты (жалоба автора, тема perp). Теперь каждая
+   прямая условия обрезается по области построений: всё, кроме самих прямых условия и их линий связи (точки, поверхности,
+   построения ВСЕХ шагов), плюс выход FIT_M мм. Обе проекции обрезаются одним параметром t (концы a″ и a′ — на одной линии
+   связи, как в тетради), прямая только укорачивается — не длиннее заданной. Точки 1 и 2 остаются в таблице: по ним прямую
+   чертят на бумаге. Проверка — server/test/rk3-fit.test.js (11 тем × 40 задач: доля площади, ничего не обрезано). */
+const FIT_M=7;
+function vb(it){ const o=[], P=p=>{ if(p&&isFinite(p[0])&&isFinite(p[1])) o.push(p); };
+  switch(it.t){ case 'pt': P(it.at); break; case 'circ': P([it.c[0]-it.r,it.c[1]-it.r]); P([it.c[0]+it.r,it.c[1]+it.r]); break;
+    case 'ell': { const R=Math.max(it.rx,it.ry); P([it.c[0]-R,it.c[1]-R]); P([it.c[0]+R,it.c[1]+R]); break; }
+    case 'poly': case 'curve': case 'hatch': (it.p||[]).forEach(P); break;
+    default: P(it.a); P(it.b); P(it.at); if(it.t!=='sq') P(it.c); }
+  return o; }
+function fitLines(q){ if(!q||!Array.isArray(q.given)) return q;
+  const isL=it=>it&&it.t==='seg'&&it.lat&&it.a&&it.b&&it.a._3&&it.b._3;
+  const lines=q.given.filter(isL); if(!lines.length) return q;
+  const key=p=>p.map(v=>Math.round(v*1e3)).join(','), ends=new Set(); lines.forEach(it=>{ ends.add(key(it.a)); ends.add(key(it.b)); });
+  const isC=it=>it&&it.t==='conn'&&it.a&&it.b&&ends.has(key(it.a))&&ends.has(key(it.b));
+  /* рамки по проекциям: π₂ — над осью (y ≤ 0), π₁ — под осью */
+  const B={F:[1e9,1e9,-1e9,-1e9],H:[1e9,1e9,-1e9,-1e9]}, put=(b,p)=>{ b[0]=Math.min(b[0],p[0]); b[1]=Math.min(b[1],p[1]); b[2]=Math.max(b[2],p[0]); b[3]=Math.max(b[3],p[1]); };
+  const core=it=>vb(it).forEach(p=>{ if(p[1]<=1e-6) put(B.F,p); if(p[1]>=-1e-6) put(B.H,p); });
+  /* подпись у конца прямой без точки (Σ″ = a″ за концом a″) едет вместе с концом и рамку не растягивает */
+  const tags=[]; q.given.concat(...(q.steps||[]).map(s=>s.it||[])).forEach(it=>{ if(!(it&&it.t==='pt'&&it.nodot&&it.at)) return;
+    const pl=/″$/.test(it.l)?2:/′$/.test(it.l)?1:0;   /* Σ″ — к концу a″, не a′ (у точки на оси x концы совпадают) */
+    for(const L_ of lines) if(!pl||L_.a._pl===pl) for(const e of ['a','b']) if(dist2(it.at,L_[e])<20) { tags.push({it,k:key(L_[e])+'@'+L_.a._pl}); return; } });
+  const tagged=new Set(tags.map(x=>x.it));
+  q.given.forEach(it=>{ if(!isL(it)&&!isC(it)&&!tagged.has(it)) core(it); }); (q.steps||[]).forEach(s=>(s.it||[]).forEach(it=>{ if(it.t!=='conn'&&!tagged.has(it)) core(it); }));
+  if(B.F[0]>B.F[2]||B.H[0]>B.H[2]) return q;
+  /* рамка проекции: по x — общая для обеих (линии связи), по y — её построения */
+  const M=FIT_M*S, X0=Math.min(B.F[0],B.H[0])-M, X1=Math.max(B.F[2],B.H[2])+M, R={F:[X0,B.F[1]-M,X1,B.F[3]+M],H:[X0,B.H[1]-M,X1,B.H[3]+M]};
+  /* отрезок a + t·(b − a), t ∈ [lo, hi] внутри прямоугольника r (Лян — Барски) */
+  const clip=(a,b,r,lo,hi)=>{ const d=[b[0]-a[0],b[1]-a[1]]; for(const [pp,qq] of [[-d[0],a[0]-r[0]],[d[0],r[2]-a[0]],[-d[1],a[1]-r[1]],[d[1],r[3]-a[1]]]){
+      if(Math.abs(pp)<1e-12){ if(qq<0) return null; continue; } const t=qq/pp; if(pp<0){ if(t>lo) lo=t; } else { if(t<hi) hi=t; } if(lo>hi) return null; } return [lo,hi]; };
+  const pts=[]; q.given.forEach(it=>{ if(!isL(it)&&!isC(it)&&!tagged.has(it)) pts.push(...vb(it)); }); (q.steps||[]).forEach(s=>(s.it||[]).forEach(it=>{ if(it.t==='pt'&&!tagged.has(it)) pts.push(it.at); }));
+  const grp={}; lines.forEach(it=>{ const k=key(it.a._3)+'|'+key(it.b._3); (grp[k]=grp[k]||[]).push(it); });
+  const moved=new Map();
+  Object.values(grp).forEach(G=>{ const P=G[0].a._3, Q=G[0].b._3, pr=it=>it.a._pl===2?'F':'H';
+    /* t — общий для проекций: часть прямой внутри обеих рамок (если она через них проходит) … */
+    let rg=[0,1]; for(const it of G){ rg=rg&&clip(it.a,it.b,R[pr(it)],rg[0],rg[1]); }
+    /* … и обязательно все точки, лежащие на прямой (D, 1″, точки пересечения), с запасом FIT_M мм */
+    let lo=rg?rg[0]:1, hi=rg?rg[1]:0;
+    G.forEach(it=>{ const d=sub2(it.b,it.a), L2=dot2(d,d); if(L2<1e-9) return; const dt=M/Math.sqrt(L2);
+      pts.forEach(p=>{ const t=dot2(sub2(p,it.a),d)/L2; if(dist2(add2(it.a,mul2(d,t)),p)>=1) return;
+        /* точка за заданным концом (бывало: 2″ = f″ ∩ a″ чуть дальше точки 2) — прямую продлеваем до неё */
+        lo=Math.min(lo,t<0?t-dt:Math.max(0,t-dt)); hi=Math.max(hi,t>1?t+dt:Math.min(1,t+dt)); }); });
+    if(lo>=hi) return;
+    if(Math.abs(lo)<1e-3&&Math.abs(hi-1)<1e-3) return;
+    const P0=add(P,mul(sub(Q,P),lo)), P1=add(P,mul(sub(Q,P),hi));
+    G.forEach(it=>{ const f=it.a._pl===2?F:H, a=f(P0), b=f(P1); moved.set(key(it.a),Math.abs(lo)>1e-3); moved.set(key(it.b),Math.abs(hi-1)>1e-3);
+      tags.forEach(x=>{ const d=x.k===key(it.a)+'@'+it.a._pl?sub2(a,it.a):x.k===key(it.b)+'@'+it.a._pl?sub2(b,it.b):null; if(d) x.it.at=add2(x.it.at,d); });
+      it.a=a; it.b=b;
+      /* подпись — у того конца, где просторнее (у .86 часто стоят точки построения) */
+      const far=t=>{ const c=add2(a,mul2(sub2(b,a),t)); return Math.min(...pts.map(p=>dist2(p,c)).concat([1e9])); };
+      it.lat=add2(a,mul2(sub2(b,a),far(.86)>=Math.min(24,far(.14))?.86:.14)); }); });
+  /* линии связи у прежних концов — только если конец остался на месте */
+  q.given=q.given.filter(it=>!(isC(it)&&(moved.get(key(it.a))||moved.get(key(it.b)))));
+  return q; }
+function make(type,seed,hard,kind){ const fn=GEN[type]; if(!fn) return null; let q=null; for(let k=0;k<6&&!q;k++) q=fn(seed+k*7919,hard,kind); if(q){ q.seed=seed; q.T=TOP(q.type)||TOP(type); fitLines(q); } return q; }
 
 /* ── лист 2 билета: задачи Б и В на одном чертеже. Сначала В (прямая и поверхность или две поверхности), затем на её
    поверхности вращения — видимая точка A (вне второго тела, не закрыта им, в стороне от линий), для неё — Б ── */
