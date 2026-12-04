@@ -5693,18 +5693,26 @@ document.addEventListener('keydown',function(e){ if(e.defaultPrevented||e.altKey
 window.liftQ=function(box){ if(!box) return; var t=box.querySelector(':scope>.rkp-solt,.epx-side'); if(!t) return;
   t.style.removeProperty('height'); t.style.removeProperty('flex-basis'); t.style.removeProperty('margin-top'); t.classList.remove('q-lift','q-grow');
   /* 03.12: высоту пояснения на РК3 студент задаёт сам (ручка над полем) — она важнее автоподстройки */
-  if(innerWidth<=899&&box.closest('.rk3-page')){ var uh=0; try{ uh=+localStorage.getItem('rk3solh')||0; }catch(e){}
-    if(uh){ var mx=Math.round(box.clientHeight*.72); uh=Math.max(64,Math.min(mx,uh)); t.style.setProperty('height',uh+'px','important'); t.style.setProperty('flex-basis',uh+'px','important'); t.classList.add('u-h'); return; } }
+  /* «поверх чертежа» (кнопка у ручки): чертёж занимает всё место, пояснение лежит на нём полупрозрачной плашкой */
+  if(innerWidth<=899&&box.closest('.rk3-page')){ var uh=0, ov=false; try{ uh=+localStorage.getItem('rk3solh')||0; ov=localStorage.getItem('rk3ov')==='1'; }catch(e){}
+    box.classList.toggle('ov',ov); var gr=box.querySelector(':scope>.rk3-grip'); if(gr) gr.style.removeProperty('margin-top');
+    if(ov&&!uh) uh=Math.min(Math.round(box.clientHeight*.38),t.scrollHeight+2);
+    if(uh){ window.rk3Size(box,t,uh); return; } }
   if(innerWidth>899||!t.querySelector('.rk3-q')) return;
   var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*(box.closest('.rk3-page')?0.45:0.55):0);
   /* 03.12: на РК3 поле растёт, а чертёж уменьшается и остаётся целиком видимым — окно вопроса больше не наезжает на чертёж */
   if(ex>4){ const rk3=!!box.closest('.rk3-page'); t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); if(!rk3) t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add(rk3?'q-grow':'q-lift'); } };
+/* высота пояснения РК3; в режиме «поверх чертежа» ручка с полем поднимаются на чертёж, место в колонке — 56 px */
+window.rk3Size=function(box,t,h){ var mx=Math.round(box.clientHeight*.72); h=Math.max(64,Math.min(mx,h)); t.style.setProperty('height',h+'px','important'); t.style.setProperty('flex-basis',h+'px','important');
+  t.style.removeProperty('margin-top'); t.classList.remove('q-lift','q-grow'); t.classList.add('u-h'); var g=box.querySelector(':scope>.rk3-grip');
+  if(g){ if(box.classList.contains('ov')) g.style.setProperty('margin-top',(-(h-56))+'px','important'); else g.style.removeProperty('margin-top'); } return h; };
 /* ручка над пояснением РК3: тянешь вверх — поле выше, чертёж ниже; двойное касание — вернуть как было */
 (function(){ var drag=null;
-  document.addEventListener('pointerdown',function(e){ var g=e.target.closest&&e.target.closest('[data-rk3grip]'); if(!g) return; var box=g.closest('#rk3Sol'), t=box&&box.querySelector(':scope>.rkp-solt'); if(!t) return;
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-rk3ov]'); if(!b) return; e.preventDefault(); var box=b.closest('#rk3Sol'); if(!box) return;
+    var on=!box.classList.contains('ov'); try{ if(on) localStorage.setItem('rk3ov','1'); else localStorage.removeItem('rk3ov'); }catch(_){} b.setAttribute('aria-pressed',on); window.liftQ(box); try{ FX.buzz(8); }catch(_){} });
+  document.addEventListener('pointerdown',function(e){ var g=e.target.closest&&e.target.closest('[data-rk3grip]'); if(!g||e.target.closest('[data-rk3ov]')) return; var box=g.closest('#rk3Sol'), t=box&&box.querySelector(':scope>.rkp-solt'); if(!t) return;
     e.preventDefault(); drag={g:g,box:box,t:t,y:e.clientY,h:t.getBoundingClientRect().height,id:e.pointerId}; g.classList.add('on'); try{ g.setPointerCapture(e.pointerId); }catch(_){} });
-  document.addEventListener('pointermove',function(e){ if(!drag||e.pointerId!==drag.id) return; var mx=Math.round(drag.box.clientHeight*.72), h=Math.max(64,Math.min(mx,drag.h+(drag.y-e.clientY)));
-    drag.t.style.setProperty('height',h+'px','important'); drag.t.style.setProperty('flex-basis',h+'px','important'); drag.t.style.removeProperty('margin-top'); drag.t.classList.remove('q-lift','q-grow'); drag.t.classList.add('u-h'); drag.last=h; });
+  document.addEventListener('pointermove',function(e){ if(!drag||e.pointerId!==drag.id) return; drag.last=window.rk3Size(drag.box,drag.t,drag.h+(drag.y-e.clientY)); });
   var end=function(e){ if(!drag||e.pointerId!==drag.id) return; drag.g.classList.remove('on'); if(drag.last){ try{ localStorage.setItem('rk3solh',String(Math.round(drag.last))); }catch(_){} } drag=null; };
   document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end);
   document.addEventListener('dblclick',function(e){ if(!(e.target.closest&&e.target.closest('[data-rk3grip]'))) return; try{ localStorage.removeItem('rk3solh'); }catch(_){} var b=e.target.closest('#rk3Sol'); if(b) window.liftQ(b); });
@@ -5718,13 +5726,13 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
 <link rel="stylesheet" href="night.css?v=5">
-<link rel="stylesheet" href="rk3tutor.css?v=4">
+<link rel="stylesheet" href="rk3tutor.css?v=5">
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=22">
-<link rel="stylesheet" href="rk3sale.css?v=3">
+<link rel="stylesheet" href="rk3sale.css?v=4">
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -6443,7 +6451,32 @@ window.DOTPX=function(svg,zs){ try{ if(!svg||!svg.viewBox) return; const vb=svg.
     if(svg._lf&&Math.abs(lf/svg._lf-1)>0.06&&window.DECLUTTER){ clearTimeout(svg._lft); svg._lft=setTimeout(()=>{ svg._lf=lf; delete svg.dataset.dc; try{ DECLUTTER(svg); }catch(e){} },120); }
     else if(!svg._lf){ svg._lf=lf; if(window.DECLUTTER&&!svg.dataset.dc) setTimeout(()=>{ try{ DECLUTTER(svg); }catch(e){} },0); } }catch(e){} };
   const ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));
-  let tm=0; const scan=()=>{ tm=0; document.querySelectorAll('.rk3-fig svg.dwg,.rkp-fig svg.dwg').forEach(svg=>{ if(seen.has(svg)) return; seen.add(svg); ro.observe(svg); fit(svg); }); };
+  /* «двигать чертёж» на шаге РК3: меняется viewBox (не CSS-масштаб — от него в Safari оставался след из точек), подписи и точки
+     остаются одного размера на экране; увеличение и сдвиг сохраняются между шагами одной задачи, новая задача — с начала */
+  const Z={s:1,cx:.5,cy:.5}, P=new Map(); let g0=null, key=location.hash;
+  const b0=svg=>svg._vb0||(svg._vb0=(()=>{ const b=svg.viewBox.baseVal; return [b.x,b.y,b.width,b.height]; })());
+  const clampZ=()=>{ Z.s=Math.max(1,Math.min(6,Z.s)); const m=.5/Z.s; Z.cx=Math.max(m-.15,Math.min(1-m+.15,Z.cx)); Z.cy=Math.max(m-.15,Math.min(1-m+.15,Z.cy)); if(Z.s===1){ Z.cx=.5; Z.cy=.5; } };
+  const view=svg=>{ if(!svg||!svg.viewBox) return; const [x,y,w,h]=b0(svg), W=w/Z.s, H=h/Z.s;
+    svg.setAttribute('viewBox',[x+Z.cx*w-W/2,y+Z.cy*h-H/2,W,H].map(n=>n.toFixed(2)).join(' ')); fit(svg); };
+  const cur=()=>document.querySelector('#rk3Sol .rk3-fig svg.dwg');
+  const PAN=window.RK3PAN={on:false,view,reset(){ Z.s=1; Z.cx=.5; Z.cy=.5; const v=cur(); if(v) view(v); }};
+  addEventListener('hashchange',()=>{ const k=location.hash.replace(/\/\d+$/,''); if(k!==key){ key=k; Z.s=1; Z.cx=.5; Z.cy=.5; } });
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3pan]'); if(!b) return; e.preventDefault(); e.stopPropagation(); PAN.on=!PAN.on;
+    const f=b.closest('.rk3-fig'); if(f) f.classList.toggle('pan',PAN.on); b.setAttribute('aria-pressed',PAN.on); if(!PAN.on) PAN.reset(); try{ FX.buzz(8); }catch(_){} },true);
+  document.addEventListener('pointerdown',e=>{ const f=e.target.closest&&e.target.closest('.rk3-fig.pan'); if(!f||e.target.closest('button')) return; const svg=f.querySelector('svg.dwg'); if(!svg) return;
+    P.set(e.pointerId,[e.clientX,e.clientY]); try{ f.setPointerCapture(e.pointerId); }catch(_){} g0={svg,s:Z.s,cx:Z.cx,cy:Z.cy,P:new Map(P)}; e.preventDefault(); });
+  document.addEventListener('pointermove',e=>{ if(!g0||!P.has(e.pointerId)) return; P.set(e.pointerId,[e.clientX,e.clientY]); const svg=g0.svg, [,,w,h]=b0(svg);
+    const u0=Math.min(svg.clientWidth/w,svg.clientHeight/h);
+    const pts=[...P.values()], st=[...g0.P.values()];
+    if(pts.length>=2&&st.length>=2){ const d=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]), d0=Math.hypot(st[0][0]-st[1][0],st[0][1]-st[1][1])||1; Z.s=g0.s*d/d0; }
+    else { const a=pts[0], b=st[0]; Z.s=g0.s; Z.cx=g0.cx-(a[0]-b[0])/(u0*g0.s*w); Z.cy=g0.cy-(a[1]-b[1])/(u0*g0.s*h); }
+    clampZ(); const v=svg.isConnected?svg:cur(); if(v) view(v); });
+  const up=e=>{ if(!P.has(e.pointerId)) return; P.delete(e.pointerId); g0=P.size&&g0?{svg:g0.svg,s:Z.s,cx:Z.cx,cy:Z.cy,P:new Map(P)}:null; };
+  document.addEventListener('pointerup',up); document.addEventListener('pointercancel',up);
+  document.addEventListener('wheel',e=>{ const f=e.target.closest&&e.target.closest('.rk3-fig.pan'); if(!f) return; e.preventDefault(); Z.s*=Math.exp(-e.deltaY*.002); clampZ(); const v=f.querySelector('svg.dwg'); if(v) view(v); },{passive:false});
+  document.addEventListener('dblclick',e=>{ if(e.target.closest&&e.target.closest('.rk3-fig.pan')) PAN.reset(); });
+  let tm=0; const scan=()=>{ tm=0; document.querySelectorAll('.rk3-fig svg.dwg,.rkp-fig svg.dwg').forEach(svg=>{ if(seen.has(svg)) return; seen.add(svg); ro.observe(svg);
+      if(Z.s!==1&&svg.closest('#rk3Sol')) view(svg); else fit(svg); }); };
   const go=()=>{ if(!tm) tm=requestAnimationFrame(scan); };
   if(document.body) new MutationObserver(go).observe(document.body,{childList:true,subtree:true}); else addEventListener('DOMContentLoaded',()=>new MutationObserver(go).observe(document.body,{childList:true,subtree:true}));
 })();
@@ -27503,7 +27536,7 @@ return {view,today,GEN,MODES,_:{norm,canon,rot,mirror,sameRot,allVis,isoSig,view
     ov.innerHTML=`<div class="zm-sheet">${lt?`<span class="zm-lt">${lt.textContent}</span>`:''}</div><p class="zm-cap">Отпусти — закроется</p>`;
     ov.firstChild.appendChild(c); document.body.appendChild(ov); document.documentElement.classList.add('zm-on');
     try{ FX.buzz('tick'); }catch(_){ try{ navigator.vibrate&&navigator.vibrate(12); }catch(__){} } }
-  document.addEventListener('pointerdown',e=>{ if(e.button>0) return; const t=e.target.closest&&e.target.closest(SEL); if(!t||!t.querySelector('svg')) return;
+  document.addEventListener('pointerdown',e=>{ if(e.button>0) return; const t=e.target.closest&&e.target.closest(SEL); if(!t||!t.querySelector('svg')||t.classList.contains('pan')||e.target.closest('button')) return;
     fired=false; el=t; x0=e.clientX; y0=e.clientY; clearTimeout(tm); tm=setTimeout(()=>{ tm=null; if(el===t) open(t); },320); },{passive:true});
   document.addEventListener('pointermove',e=>{ if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10){ clearTimeout(tm); tm=null; el=null; } },{passive:true});
   ['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{ const was=!!ov; close(); if(was) setTimeout(()=>{ fired=false; },400); },true));
@@ -29556,6 +29589,8 @@ function open3d(q,k,o){ if(!has3d(q)) return false; try{ TASK3D.open(part3(q),0,
         if(H.points.length+H.lines.length+H.planes.length+H.surfaces.length) TASK3D.highlight(H); }
       if(o.view) TASK3D.view(o.view); }catch(_){} },650);
     return true; }catch(e){ console.error(e); return false; } }
+/* 03.12: «двигать чертёж» — палец двигает, два пальца — масштаб, двойное касание — как было (new/index.html → RK3PAN) */
+const PANB=()=>`<button type="button" class="rk3-panb" data-rk3pan aria-pressed="${!!(window.RK3PAN&&RK3PAN.on)}" aria-label="Двигать и увеличивать чертёж" title="Двигать чертёж"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg></button>`;
 const BTN3D=`<button type="button" class="rk3-3d" data-s3d aria-label="Открыть шаг в 3D: повернуть, посмотреть плоскости и поверхности"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg>3D</button>`;
 function figHTML(q,mode,k){ /* mode: 'given' | 'sol' | 'step' */
   const all=figItems(q,null), items=mode==='given'?[L.axis()].concat(q.given):mode==='step'?figItems(q,k,true):all;
@@ -29747,8 +29782,8 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
   hasQ=hasQ||/rk3-q|rk3-hint/.test(txt);   /* вопрос или пояснение к ответу — поле текста выше, чертёж ниже */
   return `<div class="rk3-sol${hasQ?' has-q':''}${tr?' try':''}" id="rk3Sol">
    <div class="rkp-tq"><p>${q.cond}</p></div>
-   <div class="sheet rkp-fig rk3-fig">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}${has3d(q)?BTN3D:''}</div>
-   <div class="rk3-grip" data-rk3grip role="separator" aria-orientation="horizontal" aria-label="Потяни, чтобы изменить высоту пояснения"></div>
+   <div class="sheet rkp-fig rk3-fig${window.RK3PAN&&RK3PAN.on?' pan':''}">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}${has3d(q)?BTN3D:''}${PANB()}</div>
+   <div class="rk3-grip" data-rk3grip role="separator" aria-orientation="horizontal" aria-label="Потяни, чтобы изменить высоту пояснения"><button type="button" class="rk3-ovb" data-rk3ov aria-pressed="${(()=>{ try{ return localStorage.getItem('rk3ov')==='1'; }catch(e){ return false; } })()}" aria-label="Пояснение поверх чертежа" title="Пояснение поверх чертежа"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button></div>
    <div class="rkp-solt" aria-live="polite">${txt}</div>
    ${window.RK3T?RK3T.rowHTML(tutorCtx()):''}
    <div class="gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${Math.max(0,k+1)}"><i style="width:${k<0?0:Math.round((k+1)/N*100)}%"></i><em>${k<0?'Условие':'Шаг '+(k+1)+' из '+N}</em></div>
@@ -29839,7 +29874,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       try{ TRACK('rk3q',{id,q:'self',ok:ok?1:0}); }catch(_){} upd(); }));
     on(v.querySelector('[data-sfin]'),()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
     on(v.querySelector('[data-snew]'),()=>{ fresh('try',0); draw(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); });
-    const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>step(d));
+    const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>{ if(window.RK3PAN&&RK3PAN.on) return; step(d); });
       fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]){ CUR.rev[CUR.k]=true; upd(); } else if(CUR.k<N()-1) step(1); }); }
     on(v.querySelector('[data-mnew]'),()=>{ CUR.more={seed:newSeed()}; draw(); });
     if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
@@ -29936,7 +29971,8 @@ function examView(v){
     const open=!!EX.t1, marked=EX.qs.every(q=>q.res&&q.res.self!=null), sc=EX.qs.filter(q=>q.res&&q.res.self).length;
     const thAll=EX.qs.reduce((z,q)=>z+(q.th&&q.th.k?q.th.k.length:0),0), thGot=EX.qs.reduce((z,q)=>z+(q.res&&q.res.th?q.res.th.filter(Boolean).length:0),0);
     const card=q=>`<section class="rkp-xq" data-q="${q.L}"><div class="rkp-task${q.res&&q.res.self!=null?(q.res.self?' ok':' no'):''}">
-       <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p>${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}">Спросить наставника</button>`:''}</div>
+       <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p></div>
+       ${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}" aria-label="Наставник: задача ${q.L}" title="Спросить наставника"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.6 6.8 2.4-6.8 2.4L12 20.5l-2.2-6.6L3 11.5l6.8-2.4z"/></svg></button>`:''}
        ${q.L==='В'&&!open?'<p class="rkp-fine">Чертёж тот же, что у задачи Б.</p>':`<div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>`}${q.L==='Б'||q.L==='А'?coordsHTML(q):''}
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,false)}${thChk(q)}
          ${q.res.self==null?`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`:`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}</p>`}</div>`:''}
@@ -38428,7 +38464,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="luka.js?v=18" defer></script>
 <script src="guide.js?v=12" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
-<script src="rk3tutor.js?v=6" defer></script>
+<script src="rk3tutor.js?v=7" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
 <script src="gem.js?v=2" defer></script>

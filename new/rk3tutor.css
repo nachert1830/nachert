@@ -113,3 +113,19 @@ svg text.rk3t-hl{fill:#E5312B!important;font-weight:700;paint-order:stroke;strok
 .rk3t-st{display:inline;padding:0 2px;border:0;background:none;color:var(--acc,#1e6fd9);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 /* пока открыто окно согласия на статистику, кнопка «Спросить» его не закрывает */
 body:has(.ckn) .rk3t-fab{display:none!important}
+
+/* ═══ 03.12: один наставник — один знак. Звезда с переливающимся градиентом: кнопка в углу (без подписи «Спросить») и
+   кнопка у каждой задачи пробного РК3 (в углу карточки, не внутри условия — нажатие на «условие полностью» её больше не задевает) ═══ */
+@property --rk3g{syntax:'<angle>';inherits:false;initial-value:0deg}
+.rk3t-fab{width:56px;height:56px;padding:0!important;justify-content:center;border-radius:50%!important;
+  background:conic-gradient(from var(--rk3g),#4C8DFF,#3B4FD6,#7FB0FF,#1E6FD9,#4C8DFF)!important;animation:rk3gs 6s linear infinite}
+.rk3t-fab svg{width:26px;height:26px;filter:drop-shadow(0 1px 3px rgba(8,26,64,.45))}
+.rkp-task{position:relative}
+.rk3t-ask{position:absolute;top:10px;right:10px;z-index:2;margin:0!important;width:40px;height:40px;min-height:0!important;padding:0!important;justify-content:center;border-radius:50%!important;border:0!important;color:#fff!important;
+  background:conic-gradient(from var(--rk3g),#4C8DFF,#3B4FD6,#7FB0FF,#1E6FD9,#4C8DFF)!important;box-shadow:0 8px 18px -8px rgba(30,111,217,.8);animation:rk3gs 6s linear infinite}
+.rk3t-ask:active,.rk3t-fab:active{transform:scale(.94)}
+@keyframes rk3gs{to{--rk3g:360deg}}
+@media (prefers-reduced-motion:reduce){.rk3t-fab,.rk3t-ask{animation:none}}
+.rkp-xq .rkp-tq{padding-right:48px}
+/* последняя кнопка пробного РК3 («Открыть ответы») — выше зоны кнопки наставника */
+.rk3-page:has(.rkp-xq){padding-bottom:calc(var(--tabh,64px) + 96px + env(safe-area-inset-bottom))!important}
