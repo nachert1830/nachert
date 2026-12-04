@@ -31,6 +31,8 @@ async function chat(o,m,q){ const http=o.http||((...a)=>fetch(...a)), yandex=!!m
   if(yandex) body.max_tokens=q.max||1200; else body.max_completion_tokens=q.max||1200;
   /* q.effort — глубина размышления модели (low | medium | high); без него — как решит модель */
   if(q.effort&&!yandex) body.reasoning_effort=q.effort;
+  /* q.extra — дополнительные поля запроса как есть (наставник РК3: выключить размышление лёгкой модели) */
+  if(q.extra&&!yandex) Object.assign(body,q.extra);
   if(q.tools&&q.tools.length){ body.tools=q.tools; body.tool_choice=q.toolChoice||'auto'; }
   const headers={'content-type':'application/json',authorization:'Bearer '+key}; if(yandex&&m.folder) headers['x-folder-id']=m.folder;
   const t0=Date.now(); let r;
@@ -52,6 +54,7 @@ async function chat(o,m,q){ const http=o.http||((...a)=>fetch(...a)), yandex=!!m
 async function chatStream(o,m,q,onText){ const http=o.http||((...a)=>fetch(...a)), key=o.key; if(!key) throw new ModelError('Модель не настроена: нет ключа.',503);
   const cache=!!q.cache&&!NO_CACHE&&/^anthropic\//.test(m.model||'');
   const body={model:pxModel(m.model),messages:cache?cacheParts(q.messages,q.cacheSplit||0):q.messages,temperature:q.temperature==null?0.3:q.temperature,max_completion_tokens:q.max||1200,stream:true};
+  if(q.effort) body.reasoning_effort=q.effort; if(q.extra) Object.assign(body,q.extra);
   const headers={'content-type':'application/json',authorization:'Bearer '+key,accept:'text/event-stream'}, t0=Date.now();
   const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),Math.max(3000,q.timeout||25000)); let r, acc='', usage=null, finish=null, late=false;
   const est=()=>({prompt_tokens:Math.ceil(JSON.stringify(q.messages).length/3),completion_tokens:Math.ceil(acc.length/3),estimated:true});

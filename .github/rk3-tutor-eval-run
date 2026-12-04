@@ -1,3 +1,3 @@
 anthropic/claude-haiku-5-5
-perp-why,perp-len,fig-square,fig-diag,apex-eq,tsph-second,tcone-axis,tcone-cyl,lsurf-vis,csph-why,perp-f-12,apex-f-iso,proj-f-twopoints,tk-A-steps,perp-hf,tsph-hf,ttor-n,csph-cond
-# диагностика: пустые ответы и токены после сокращения методички
+probe
+# какой параметр выключает размышление

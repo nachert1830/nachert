@@ -12,6 +12,16 @@ const arg=k=>{ const a=process.argv.find(x=>x.startsWith('--'+k+'=')||x==='--'+k
 const SET=require(ROOT+'/server/lib/rk3/eval.json');
 async function main(){ const key=process.env.PROXYAPI_KEY, offline=!!arg('offline');
   if(!key&&!offline){ console.log('Замер наставника РК3 пропущен: нет PROXYAPI_KEY (для замера без модели — --offline).'); return 0; }
+  /* --only=probe: какой параметр ProxyAPI выключает размышление модели (reasoning_tokens съедают лимит и задерживают первый токен) — 6 крошечных запросов */
+  if(arg('only')==='probe'){ const model=arg('model')||'anthropic/claude-haiku-5-5', LLM=require(ROOT+'/server/lib/tutor/llm');
+    const V=[['без параметров',{}],['reasoning_effort: none',{reasoning_effort:'none'}],['reasoning_effort: minimal',{reasoning_effort:'minimal'}],['reasoning_effort: low',{reasoning_effort:'low'}],
+      ['thinking: disabled',{thinking:{type:'disabled'}}],['reasoning: {enabled:false}',{reasoning:{enabled:false}}]];
+    for(const [n,x] of V){ const t0=Date.now(); const body=Object.assign({model:LLM.pxModel(model),messages:[{role:'user',content:'Ответь одним словом: какого цвета небо днём?'}],max_completion_tokens:300,stream:true,stream_options:{include_usage:true}},x);
+      try{ const r=await fetch(LLM.PX_URL,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
+        const raw=await r.text(); let txt='', u=null, first=0; raw.split('\n').forEach(l=>{ if(!l.startsWith('data:')) return; try{ const j=JSON.parse(l.slice(5)); if(j.usage) u=j.usage; const d=j.choices&&j.choices[0]&&j.choices[0].delta; if(d&&d.content){ txt+=d.content; } }catch(e){} });
+        console.log('ПРОБА '+n+' → '+r.status+' · '+(Date.now()-t0)+' мс · рассуждение '+(u&&u.completion_tokens_details?u.completion_tokens_details.reasoning_tokens:'?')+' · текст «'+txt.slice(0,60)+'»'+(r.ok?'':' · '+raw.slice(0,200))); }
+      catch(e){ console.log('ПРОБА '+n+' → сбой '+e.message); } }
+    return 0; }
   const {club}=require(ROOT+'/server/test/helpers'), RK3=require(ROOT+'/server/lib/rk3'), T=require(ROOT+'/server/lib/rk3/tutor'), RT=require(ROOT+'/server/lib/rk3/tutor-route');
   const model=arg('model')||'anthropic/claude-haiku-5-5', heavy=arg('heavy')||model, maxRub=+arg('max-rub')||40;
   const env={PROXYAPI_KEY:key||'offline',RK3_TUTOR_MODEL:heavy,RK3_TUTOR_LIGHT:model,RK3_USER_RUB:'100000',RK3_HEAVY_RUB:'100000',RK3_ASK_RUB:'100000',RK3_ASK_DAY:'100000'};
