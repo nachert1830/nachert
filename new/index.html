@@ -5286,6 +5286,8 @@ header .subj a.on{background:var(--strap)!important;color:#fff!important}
 .rkp-fig{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;overflow:hidden}
 .rkp-fig svg{display:block;width:100%;height:auto;margin:0 auto}
 .rkp-co{margin:8px 0 12px;font-size:13.5px}
+/* критика 05.12: на РК3 данные для чертежа на листе видны (design.css прячет .rkp-co на страницах РК) — без них «реши сам» и пробный РК3 без принтера не начертить */
+.rkp-page.rk3-page .rkp-co{display:block!important}
 .rkp-co summary{cursor:pointer;color:var(--blue);font-weight:600;min-height:32px;display:flex;align-items:center}
 .rkp-co table{border-collapse:collapse;margin:6px 0 4px;font-variant-numeric:tabular-nums}
 .rkp-co th,.rkp-co td{padding:3px 10px 3px 0;text-align:right}.rkp-co tbody th{text-align:left;font-weight:700}
