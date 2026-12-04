@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X POST repos/nachert1830/nachert/actions/workflows/club.yml/dispatches -f ref=main)"
+    ]
+  }
+}
