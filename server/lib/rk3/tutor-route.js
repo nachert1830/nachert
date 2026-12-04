@@ -223,6 +223,12 @@ function local2(C,st,cls){ const T=C.T2, t=C.t, c=cls.c, N=C.q.steps.length, k=s
   if(c==='deep'||c==='goal') return {text:head+'\n**Построение.** '+s.v+'\n**Почему так.** '+s.s,kind:'local',actions:[]};
   return null; }
 
+/* запасной ответ: всегда что-то по делу из данных шага — модель недоступна, бюджет исчерпан или её ответ не прошёл проверку */
+function fallbackAnswer(C,st,q,hist){ const cls=classify(q,hist), seq=[cls.c,'deep','hint','start'];
+  for(const c of seq){ const a=localAnswer(C,st,q,Object.assign({},cls,{c,step:c===cls.c?cls.step:null}),c===cls.c?hist:[]); if(a&&a.kind!=='guard') return a; }
+  if(C.kind==='rk2') return {text:'**Главное.** '+C.T2.idea,actions:[],kind:'local'};
+  return {text:'Это разобрано в «Как начертить и почему» к шагу — открой его под чертежом. Спроси про конкретную точку или линию — отвечу точнее.',actions:[],kind:'local'}; }
+
 /* ── проверка ответа модели против данных шага ──
    подписи с штрихами (A′, h″, T₁′…) — только из задачи или общие обозначения; «шаг N» — только существующий;
    «теорема …» — только из методички. Фраза с нарушением вырезается (числа проверяет tutor.js → vetSeg). */
@@ -250,4 +256,4 @@ function cacheKey(C,st,q){ const vis=C.kind==='topic'?(st.mode==='try'&&!st.rev?
 /* ── сложность → модель: лёгкая по умолчанию; старшая — для проверки своего решения, сравнения способов и второго «не понимаю» ── */
 function wantsHeavy(cls,hist){ return !!(cls.own||cls.c==='simpler'&&(hist||[]).some(h=>RX.simpler.test(h.q||''))); }
 
-module.exports={contentWords,norm,classify,localAnswer,termAnswer,quizOf,quizText,quizCheck,labelSet,badLabels,badTheorem,badStep,vetFacts,cacheKey,wantsHeavy,guardText,visible,RX,GUARD};
+module.exports={fallbackAnswer,whichStep,contentWords,norm,classify,localAnswer,termAnswer,quizOf,quizText,quizCheck,labelSet,badLabels,badTheorem,badStep,vetFacts,cacheKey,wantsHeavy,guardText,visible,RX,GUARD};
