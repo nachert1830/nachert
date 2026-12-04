@@ -235,6 +235,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const hb=document.querySelector('[data-shint]'); if(!hb||!hb.offsetParent) return 'кнопка «Подсказка» не видна';
     const fig0=document.querySelector('.rk3-fig').innerHTML; const h=document.querySelector('[data-shint]'); if(!h) return 'нет подсказки'; h.click();
     if(!document.querySelector('.rk3-hint')) return 'подсказка не открылась';
+    document.querySelector('.rk3-sol .rk3-fig').click(); if(!document.querySelector('[data-sreveal]')) return 'касание чертежа раскрыло шаг в «реши сам»';   /* критика 05.12 */
     const rv=document.querySelector('[data-sreveal]'); if(!rv) return 'нет «Сверить»'; rv.click(); if(document.querySelector('.rk3-fig').innerHTML===fig0) return '«Сверить» не показал построение';
     for(let i=0;i<N;i++){ const r=document.querySelector('[data-sreveal]'); if(r) r.click(); const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     const r=document.querySelector('[data-sreveal]'); if(r) r.click();
