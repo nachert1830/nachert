@@ -672,7 +672,7 @@ function createApp(o){
   /* ── напоминания: запускается таймером каждые 15 минут ── */
   /* бот настраивается из облака: компьютер владельца может не видеть Telegram без VPN. Вебхук и команды — если ещё не те */
   async function ensureBot(){ if(!cfg.botToken||!cfg.webhookSecret||cfg.dev) return null;
-    const url=cfg.origin+'/api/tg/webhook', info=await o.bot.api('getWebhookInfo',{}).catch(()=>null);
+    const url=cfg.tgHook||cfg.origin+'/api/tg/webhook', info=await o.bot.api('getWebhookInfo',{}).catch(()=>null);
     const cv=C.sha256(JSON.stringify(BOT_CMDS)).slice(0,12), cur=await store.get('config','botcmds2').catch(()=>null);
     if(!cur||cur.v!==cv){ const r=await o.bot.api('setMyCommands',{commands:BOT_CMDS}).catch(()=>null); if(r&&r.ok) await store.put('config',{id:'botcmds2',v:cv}); }
     /* режим опроса: вебхука быть не должно (иначе getUpdates — 409) */
@@ -685,7 +685,8 @@ function createApp(o){
 
   /* ── бот забирает обновления сам (getUpdates) ──
      Серверы Telegram то и дело не достают до Yandex Cloud: вебхук — «Connection timed out», бот молчит, вход и регистрация
-     через Telegram встают. Наш сервер до api.telegram.org достаёт, поэтому обновления забираем сами:
+     через Telegram встают. Опрос работает, только если сервер достаёт до Bot API: напрямую из Yandex Cloud — нет (04.12:
+     UND_ERR_CONNECT_TIMEOUT), поэтому с посредником (TG_RELAY, relay/tg) включён вебхук через посредника, а опрос выключен:
      — таймер раз в минуту (index.remind с payload tgpull): длинный опрос ~55 с, бот отвечает сразу;
      — вкладка, которая ждёт «Да, войти» (POST /api/auth/tg/poll): короткий опрос — если таймер не запущен.
      Один опрашивающий за раз (замок в config/tgpull), номер следующего обновления — там же: обновление не обработается дважды. */

@@ -1,0 +1,67 @@
+name: Бот Telegram — посредник (Cloudflare Worker)
+# Yandex Cloud и Telegram друг до друга не достают — бот молчал, вход и регистрация через Telegram стояли (04.12).
+# Посредник relay/tg/worker.js принимает вебхук Telegram и передаёт его кабинету, а Bot API кабинета ходит через него.
+# Нужно один раз: секреты CLOUDFLARE_API_TOKEN (шаблон «Edit Cloudflare Workers») и CLOUDFLARE_ACCOUNT_ID.
+# После развёртывания: Settings → Variables → TG_RELAY = адрес из лога, потом «Личный кабинет — развёртывание».
+on:
+  push:
+    paths: ['relay/tg/**', '.github/workflows/tg-relay.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tg-relay
+  cancel-in-progress: false
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Проверка посредника (без сети)
+        run: node relay/tg/test.mjs
+      - name: Секреты на месте?
+        id: ready
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CFA: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+        run: |
+          if [ -z "$CF" ] || [ -z "$CFA" ]; then echo "::warning::Нет секретов CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID — посредник не развёрнут. Как получить — relay/tg/README.md"; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ -z "$YC_SA_KEY" ] && { echo "::error::Нет YC_SA_KEY — не узнать номер бота"; exit 1; }
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
+      - name: Номер бота (из сейфа кабинета; токен не печатается)
+        if: steps.ready.outputs.ok == 'yes'
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/k.json"
+          Y="$HOME/yc/bin/yc"; $Y config profile create ci >/dev/null; $Y config set service-account-key "$RUNNER_TEMP/k.json"; $Y config set folder-id "$YC_FOLDER_ID"
+          ID=$($Y lockbox payload get --name club-secrets --key TG_BOT_TOKEN 2>/dev/null | cut -d: -f1)
+          rm -f "$RUNNER_TEMP/k.json"
+          [[ "$ID" =~ ^[0-9]+$ ]] || { echo "::error::Не удалось прочитать номер бота из сейфа club-secrets"; exit 1; }
+          echo "BOT_ID=$ID" >> "$GITHUB_ENV"; echo "номер бота: $ID"
+      - name: Развернуть посредника
+        if: steps.ready.outputs.ok == 'yes'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        working-directory: relay/tg
+        run: |
+          npx -y wrangler@4 deploy --var "BOT_ID:$BOT_ID" 2>&1 | tee "$RUNNER_TEMP/wr.txt"
+          URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/wr.txt" | head -1)
+          [ -z "$URL" ] && { echo "::error::Не нашёл адрес посредника в выводе wrangler (нужен поддомен workers.dev: Cloudflare → Workers → «Set up a subdomain»)"; exit 1; }
+          echo "RELAY=$URL" >> "$GITHUB_ENV"
+      - name: Самопроверка посредника
+        if: steps.ready.outputs.ok == 'yes'
+        run: |
+          sleep 5
+          echo "health: $(curl -s -m 40 "$RELAY/health")"
+          echo "чужой бот: HTTP $(curl -s -o /dev/null -w '%{http_code}' -m 20 -X POST "$RELAY/bot1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/getMe") (правильно — 404)"
+          echo "вебхук без секрета: HTTP $(curl -s -o /dev/null -w '%{http_code}' -m 40 -X POST -H 'content-type: application/json' -d '{}' "$RELAY/hook") (правильно — 403 от кабинета)"
+          echo "::notice::Посредник: $RELAY — впишите его в Settings → Secrets and variables → Actions → Variables → TG_RELAY и запустите «Личный кабинет — развёртывание в Yandex Cloud»"

@@ -169,6 +169,15 @@ test('скрипт развёртывания: архив функции — п�
   const z=zip(files); assert.equal(z.readUInt32LE(0),0x04034b50); assert.equal(z.readUInt32LE(z.length-22),0x06054b50); assert.equal(z.readUInt16LE(z.length-12),files.length);
 });
 
+test('посредник (TG_WEBHOOK_URL, TG_API): вебхук ставится на посредника, Bot API идёт через него',async()=>{
+  const c=club({secure:true,cfg:{tgHook:'https://relay.example/hook'}}); await c.app.remind();
+  const wh=c.outbox.find(x=>x.method==='setWebhook'); assert.ok(wh); assert.equal(wh.body.url,'https://relay.example/hook');
+  const {botClient}=require('../lib/telegram'), seen=[];
+  const b=botClient({token:'777000:T',base:'https://relay.example/',fetchImpl:async(u)=>{ seen.push(u); return {json:async()=>({ok:true})}; }});
+  await b.send(1,'привет'); assert.equal(seen[0],'https://relay.example/bot777000:T/sendMessage');
+  const d=botClient({token:'777000:T',fetchImpl:async()=>{ throw Object.assign(new Error('x'),{cause:{code:'UND_ERR_CONNECT_TIMEOUT'}}); }});
+  assert.match((await d.api('getMe',{})).description,/api\.telegram\.org \(UND_ERR_CONNECT_TIMEOUT\)/);
+});
 test('бот настраивается из облака: вебхук с секретом и команды при запуске напоминаний',async()=>{
   const c=club({secure:true}); await c.app.remind();
   const wh=c.outbox.find(x=>x.method==='setWebhook'); assert.ok(wh,'вебхук подключён');

@@ -1,0 +1,8 @@
+# Посредник Telegram ↔ кабинет (worker.js). Разворачивает .github/workflows/tg-relay.yml; BOT_ID подставляет он же.
+name = "nachert-tg"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+CLUB_HOOK = "https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net/api/tg/webhook"
