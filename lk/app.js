@@ -334,7 +334,7 @@ async function tgStart(){ if(!consent()) return;
   if(mode!=='wait'){ lErr('Вход через Telegram пока не настроен — войди через Яндекс ID или почту'); return; }
   const c=LKS.sync.state.cfg||{}, a=$('#lTgBot'), my={}; L.wait=my;
   a.removeAttribute('href'); a.classList.add('dis'); a.lastChild.textContent='Готовлю вход…';
-  $('#lTgS').textContent='Откроется бот @'+c.botName+': нажми «Старт», потом «Да, войти» — и '+(PASS?'вернись сюда кнопкой «Вернуться на сайт»: вход уже будет выполнен':'эта страница сама откроет кабинет')+'. Номер телефона не нужен.';
+  $('#lTgS').textContent='Откроется бот @'+c.botName+': нажми «Старт», потом «Да, войти» — сайт откроется сам, ты уже войдёшь. Номер телефона не нужен.';
   lStep('tg');
   let w; try{ w=await LKS.sync.tgWait(); }catch(e){ if(L.wait===my) lErr(e); return; }
   if(L.wait!==my) return;

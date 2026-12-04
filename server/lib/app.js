@@ -193,8 +193,15 @@ function createApp(o){
   async function botWaitStart(from,code){ const r=/^[A-Za-z0-9_-]{20}$/.test(code)?await store.get('botlogin',waitId(code)):null;
     if(!r||r.kind!=='tgwait'||r.used||r.done||r.exp<now()) return say(from.id,'Эта ссылка для входа устарела. Вернитесь на сайт и нажмите «Войти через Telegram» ещё раз.');
     const st=await waitAllowed('tg:'+from.id,r); if(!st.ok) return say(from.id,'Это бот личного кабинета Начерта. '+(st.why||'Регистрация сейчас закрыта.'));
-    return say(from.id,'Войти на сайт Начерта (nachert1830.ru)?\n\nНажмите «Да, войти» — и вкладка на сайте сама откроет кабинет. Если вы сейчас не входили на сайте — ничего не нажимайте.',
-      {reply_markup:{inline_keyboard:[[{text:'✅ Да, войти',callback_data:'w_'+code}]]}}); }
+    /* 07.12: «Да, войти» — кнопка-ссылка: нажал — сразу на сайте и уже вошёл (без второй кнопки «Вернуться на сайт»).
+       В ней одноразовый вход (10 минут, один раз) и страница возврата; когда он использован, вкладка, начавшая вход, тоже входит
+       (redeem привязывает ожидание к этому Telegram). Ответ идёт прямо в ответе на «Старт» — отдельного запроса к Telegram нет.
+       protect_content: сообщение нельзя переслать или сохранить — ссылку не передать другому. */
+    const tok=C.token(24), key='tg:'+from.id, member=!!(await store.get('identities',key)), t=now(), name=cleanName(from.first_name)||'Участник';
+    await store.put('botlogin',{id:loginId(tok),key,method:'telegram',name,invite:member?null:r.invite||null,wait:waitId(code),exp:Math.min(r.exp,t+LOGIN_MIN*60e3),used:false,createdAt:t});
+    return say(from.id,'Войти на сайт Начерта (nachert1830.ru)?\n\nНажмите «Да, войти» — сайт откроется, и вы уже войдёте. Если вы сейчас не входили на сайте — ничего не нажимайте.',
+      {protect_content:true,reply_markup:{inline_keyboard:[[{text:'✅ Да, войти',url:cfg.frontUrl+'#/tg/'+tok+'/r/'+encodeURIComponent(r.ret||'/new/')}]]}}); }
+  /* кнопка «Да, войти» старых сообщений (до 07.12) была не ссылкой, а callback — они продолжают работать */
   async function botWaitConfirm(cb,code){ const from=cb.from, ans=(text,alert)=>({method:'answerCallbackQuery',callback_query_id:cb.id,text,show_alert:!!alert});
     const id=/^[A-Za-z0-9_-]{20}$/.test(code)?waitId(code):null, r=id&&await store.get('botlogin',id);
     if(!r||r.kind!=='tgwait'||r.used||r.exp<now()) return ans('Вход устарел. Нажмите «Войти через Telegram» на сайте ещё раз.',true);
@@ -226,6 +233,9 @@ function createApp(o){
     const consent=consentOk(b.consent)?{terms:true,pd:true,photos:!!b.consent.photos}:null;
     if(!member&&!consent) fail(400,'Для регистрации нужно принять соглашение и дать согласие на обработку данных.',{needConsent:true});
     if(!(await store.update('botlogin',id,{used:true,usedAt:t},{ifEq:{used:false}}))) fail(410,'Эта ссылка уже использована.',{expired:true});
+    /* вход по кнопке «Да, войти»: вкладка, где он начат, тоже входит (первый подтвердивший Telegram, один раз) */
+    if(r.wait){ const w=await store.get('botlogin',r.wait); if(w&&w.kind==='tgwait'&&!w.used&&!w.done&&w.exp>=t)
+      await store.update('botlogin',r.wait,{done:true,tg:key.slice(3),name:r.name},{ifEq:{done:false}}); }
     return enter(req,{key,method,name:nm||r.name,group:cleanGroup(b.group),variant:b.variant,tgId:key.startsWith('tg:')?key.slice(3):null,invite:r.invite,consent,boot:r.boot}); };
 
   /* ── официальный вход Telegram (oauth.telegram.org) — убран 05.12 (решение автора, аудит п. 6): Telegram — только через бота
