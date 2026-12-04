@@ -1,5 +1,5 @@
 name: Проверка DNS сайта (HTTPS на GitHub Pages)
-# ВРЕМЕННО (ветка claude/…): диагностика бота Telegram — только чтение. Не забирает обновления, ничего не меняет.
+# Что видит мир по nachert1830.ru: записи A/AAAA/CAA/NS, www, сертификат. Запуск — пуш этого файла или вручную.
 on:
   push:
     paths: ['.github/workflows/dns-check.yml']
@@ -8,30 +8,16 @@ permissions: {}
 jobs:
   dns:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
-      - name: Бот у Telegram (getMe, getWebhookInfo)
-        env:
-          T: ${{ secrets.TG_BOT_TOKEN }}
+      - name: Записи DNS
         run: |
-          [ -z "$T" ] && { echo "нет секрета TG_BOT_TOKEN"; exit 0; }
-          curl -s -m 20 "https://api.telegram.org/bot$T/getMe" | jq -c '{ok, user: .result.username}'
-          curl -s -m 20 "https://api.telegram.org/bot$T/getWebhookInfo" | jq -c '{ok, url_set: ((.result.url // "") != ""), pending: .result.pending_update_count, last_error: .result.last_error_message, last_error_ago_min: (if .result.last_error_date then ((now - .result.last_error_date)/60|floor) else null end)}'
-      - name: yc
-        env:
-          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
-          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
-        run: |
-          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
-          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/k.json"
-          Y="$HOME/yc/bin/yc"; $Y config profile create ci >/dev/null; $Y config set service-account-key "$RUNNER_TEMP/k.json"; $Y config set folder-id "$YC_FOLDER_ID"
-          echo "== таймеры"; $Y serverless trigger list --format json | jq -c '.[] | {name, status, cron: .rule.timer.cron_expression, payload: .rule.timer.payload}'
-          echo "== функции"; $Y serverless function list --format json | jq -c '.[] | {name, status}'
-          echo "== таймер club-tgpull: подробно"; $Y serverless trigger get --name club-tgpull --format json | jq -c '{status, fn: .rule.timer.invoke_function_with_retry // .rule.timer.invoke_function}'
-          for n in $(seq 1 40); do
-            r=$(timeout 150 $Y serverless function invoke --name nachert-club-remind -d '{"messages":[{"details":{"payload":"tgpull"}}]}' 2>&1 | cut -c1-600)
-            echo "$(date -u +%T) попытка $n: $r"
-            echo "$r" | grep -q busy || break
-            sleep 3
-          done
-          rm -f "$RUNNER_TEMP/k.json"
+          for t in A AAAA CAA NS; do echo "== $t nachert1830.ru"; dig +short $t nachert1830.ru @1.1.1.1; done
+          for t in A AAAA CNAME; do echo "== $t www.nachert1830.ru"; dig +short $t www.nachert1830.ru @1.1.1.1; done
+          echo "== DNSSEC (DS)"; dig +short DS nachert1830.ru @1.1.1.1
+          echo "== DKIM для Postbox: TXT club._domainkey.nachert1830.ru"; for ns in 1.1.1.1 8.8.8.8 ns1.reg.ru; do echo "-- $ns"; dig +short TXT club._domainkey.nachert1830.ru @$ns; done
+          echo "== если имя вписали целиком (частая ошибка)"; dig +short TXT club._domainkey.nachert1830.ru.nachert1830.ru @ns1.reg.ru
+          echo "== все TXT у корня"; dig +short TXT nachert1830.ru @ns1.reg.ru
+          echo "== серийный номер зоны у reg.ru (меняется, когда зона опубликована)"; dig +short SOA nachert1830.ru @ns1.reg.ru
+          echo "== ответ на AAAA подробно"; dig AAAA nachert1830.ru @8.8.8.8 +noall +answer +authority
+          echo "== сертификат"; echo | timeout 15 openssl s_client -connect nachert1830.ru:443 -servername nachert1830.ru 2>/dev/null | openssl x509 -noout -subject 2>/dev/null
