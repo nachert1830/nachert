@@ -53,3 +53,37 @@ test('вход ботом: устаревший вход, закрытая ре�
   assert.match((await c.startBot(4242,'Аня','w_'+w3.code)).text,/Войти на сайт/); await press(c,4242,'Аня','w_'+w3.code,4);
   const p=await wpoll(c,w3); const ok=await c.call('POST','/api/auth/bot/redeem',{token:p.data.token,confirm:true,consent:c.consent},{as:'tab'}); assert.equal(ok.data.isNew,true);
 });
+
+/* Серверы Telegram не достают до Yandex Cloud (вебхук — «Connection timed out»): бот забирает обновления сам (getUpdates).
+   Поддельный Telegram: очередь обновлений, getUpdates отдаёт с offset и тем подтверждает прочитанное; ответы бота — в sent */
+function fakeTg(){ const q=[], sent=[]; let next=1, hook='https://old/api/tg/webhook';
+  return {q,sent,get hook(){ return hook; },
+    push(u){ q.push(Object.assign({update_id:next++},u)); },
+    async api(method,body){ body=body||{};
+      if(method==='getUpdates'){ if(hook) return {ok:false,error_code:409,description:'Conflict: can\'t use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first'};
+        if(body.offset) while(q.length&&q[0].update_id<body.offset) q.shift(); return {ok:true,result:q.slice()}; }
+      if(method==='deleteWebhook'){ hook=''; return {ok:true,result:true}; }
+      if(method==='getWebhookInfo') return {ok:true,result:{url:hook}};
+      sent.push(Object.assign({method},body)); return {ok:true,result:{}}; },
+    send(chat,text,extra){ return this.api('sendMessage',Object.assign({chat_id:chat,text},extra||{})); }}; }
+
+test('бот без вебхука: вкладка ждёт — сервер сам забирает «Старт» и «Да, войти» у Telegram и отвечает; вход проходит',async()=>{
+  const tg=fakeTg(), c=club({bot:tg,cfg:{tgPull:true}}); const w=(await wstart(c)).data;
+  assert.deepEqual((await wpoll(c,w)).data,{wait:true}); assert.equal(tg.hook,'','вебхук снят (иначе getUpdates — 409)');
+  tg.push({message:{from:{id:1000001,first_name:'Андрей'},chat:{id:1000001,type:'private'},text:'/start w_'+w.code}});
+  assert.deepEqual((await wpoll(c,w)).data,{wait:true});
+  const m=tg.sent.find(x=>x.method==='sendMessage'&&x.chat_id===1000001); assert.ok(m,'бот ответил на «Старт»'); assert.equal(m.reply_markup.inline_keyboard[0][0].callback_data,'w_'+w.code);
+  tg.push({callback_query:{id:'cb1',from:{id:1000001,first_name:'Андрей'},data:'w_'+w.code,message:{message_id:5,chat:{id:1000001}}}});
+  const p=await wpoll(c,w); assert.equal(p.status,200,JSON.stringify(p.data)); assert.equal(p.data.name,'Андрей','вкладка получила вход в том же опросе');
+  assert.ok(tg.sent.some(x=>x.method==='answerCallbackQuery'&&x.callback_query_id==='cb1'));
+  const n=tg.sent.length; await c.app.pullBot(0); assert.equal(tg.sent.length,n,'прочитанное второй раз не обрабатывается');
+  const ok=await c.call('POST','/api/auth/bot/redeem',{token:p.data.token,confirm:true,consent:c.consent},{as:'tab'}); assert.equal(ok.status,200);
+});
+
+test('бот без вебхука: опрос по таймеру отвечает на /start; пока идёт один опрос, второй не начинается; ensureBot снимает вебхук',async()=>{
+  const tg=fakeTg(), c=club({bot:tg,cfg:{tgPull:true}});
+  assert.match(await c.app.ensureBot(),/^pull/); assert.equal(tg.hook,'');
+  tg.push({message:{from:{id:42,first_name:'Аня'},chat:{id:42,type:'private'},text:'/start'}});
+  const r=await c.app.pullBot(0); assert.equal(r.got,1); assert.ok(tg.sent.some(x=>x.chat_id===42),'новичку бот ответил');
+  await c.store.update('config','tgpull',{until:Date.now()+30e3}); assert.deepEqual(await c.app.pullBot(0),{busy:true});
+});

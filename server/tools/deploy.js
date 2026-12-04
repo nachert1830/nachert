@@ -18,7 +18,7 @@ const {sign}=require('../lib/sigv4');
 const ROOT=path.join(__dirname,'..','..');
 const arg=k=>{ const a=process.argv.find(x=>x==='--'+k||x.startsWith('--'+k+'=')); return a?(a.includes('=')?a.slice(a.indexOf('=')+1):true):null; };
 const YC=process.env.YC_BIN||'yc';
-const NAMES={fn:'club-fn',gw:'club-gw',db:'club',secret:'club-secrets',api:'nachert-club-api',remind:'nachert-club-remind',gateway:'nachert-club',trigger:'club-remind'};
+const NAMES={fn:'club-fn',gw:'club-gw',db:'club',secret:'club-secrets',api:'nachert-club-api',remind:'nachert-club-remind',gateway:'nachert-club',trigger:'club-remind',pull:'club-tgpull'};
 const TABLES=['users','identities','invites','sessions','botlogin','progress','feedback','config','ratelimit','remsent','activity','ask','askimg','hqnodes','hqdumps','hqfeed','tutor','tutorlog','lukamiss','mmcache','mmlog','payments','rk3codes','rk3seen'];
 
 const say=s=>console.log(s), step=s=>console.log('\n▶ '+s);
@@ -40,6 +40,8 @@ function ask(q,hidden){ return new Promise(res=>{ const rl=readline.createInterf
   rl.question(q,a=>{ rl.close(); if(hidden) process.stdout.write('\n'); res(a.trim()); }); }); }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const CI=!!process.env.GITHUB_ACTIONS, E=k=>String(process.env[k]||'').trim();
+/* бот забирает обновления сам (по умолчанию); TG_PULL=off — прежний вебхук */
+const TG_PULL=E('TG_PULL')!=='off';
 /* в GitHub Actions спрашивать некого: нет значения — понятная ошибка со списком, что добавить в секреты */
 const need=(what,how)=>{ throw new Error(what+' не задан. '+how); };
 const SITE_FRONT='https://nachert1830.ru/lk/', SITE_ORIGIN='https://nachert1830.ru';
@@ -299,7 +301,7 @@ async function main(){
     /* на время тестов: лучшая (зарубежная) модель — только владельцу и без отметки «лист мой»; для всех — vars EYES_BEST_FOR=all, EYES_BEST_DEFAULT=0 */
     EYES_BEST_FOR:E('EYES_BEST_FOR')||'all',EYES_BEST_DEFAULT:E('EYES_BEST_DEFAULT')||'1',
     /* наставник (docs/TUTOR.md): по умолчанию Sonnet 5.5 через ProxyAPI (тот же PROXYAPI_KEY); переменные — только если заданы в vars */
-    ...Object.fromEntries(['TUTOR','TUTOR_MODEL','TUTOR_LIGHT_MODEL','TUTOR_EYES_MODEL','TUTOR_RU_MODEL','TUTOR_MODE_DEFAULT','TUTOR_TOOLS','TUTOR_DAY_RUB','TUTOR_USER_DAY_RUB','TUTOR_RATE','LUKA_KEY','LUKA_KEY_SHA256','MM','MM_MODEL','MM_EYES_MODEL','MM_DAY_RUB','MM_FREE_DAY','MM_PRO_DAY','YOOKASSA_SHOP_ID','PRO_MONTH_RUB','PRO_SEMESTER_RUB','PRO_RETURN_URL','PRO_VAT_CODE','RK3_RUB_1','RK3_RUB_5','RK3_RUB_10','RK3_UNTIL','RK3_PAY_URL','RK3_CONTACT','RK3_RETURN_URL','RK3_TUTOR','RK3_ASK_DAY','RK3_ASK_GUEST','RK3_ASK_RUB','RK3_USER_RUB','RK3_HEAVY_RUB','RK3_TUTOR_LIGHT','RK3_TUTOR_MODEL','RK2_ASK_DAY','SITE_URL'].map(k=>[k,E(k)]))};
+    ...Object.fromEntries(['TG_PULL','TUTOR','TUTOR_MODEL','TUTOR_LIGHT_MODEL','TUTOR_EYES_MODEL','TUTOR_RU_MODEL','TUTOR_MODE_DEFAULT','TUTOR_TOOLS','TUTOR_DAY_RUB','TUTOR_USER_DAY_RUB','TUTOR_RATE','LUKA_KEY','LUKA_KEY_SHA256','MM','MM_MODEL','MM_EYES_MODEL','MM_DAY_RUB','MM_FREE_DAY','MM_PRO_DAY','YOOKASSA_SHOP_ID','PRO_MONTH_RUB','PRO_SEMESTER_RUB','PRO_RETURN_URL','PRO_VAT_CODE','RK3_RUB_1','RK3_RUB_5','RK3_RUB_10','RK3_UNTIL','RK3_PAY_URL','RK3_CONTACT','RK3_RETURN_URL','RK3_TUTOR','RK3_ASK_DAY','RK3_ASK_GUEST','RK3_ASK_RUB','RK3_USER_RUB','RK3_HEAVY_RUB','RK3_TUTOR_LIGHT','RK3_TUTOR_MODEL','RK2_ASK_DAY','SITE_URL'].map(k=>[k,E(k)]))};
   const env=Object.keys(envs).filter(k=>envs[k]).map(k=>k+'='+envs[k]).join(',');
   const secrets=[]; ['TG_BOT_TOKEN','TG_WEBHOOK_SECRET','YDB_KEY_ID','YDB_SECRET','YANDEX_CLIENT_SECRET','EYES_KEY','PROXYAPI_KEY','GH_HQ_TOKEN','YOOKASSA_SECRET'].filter(k=>payload[k]).forEach(k=>secrets.push('--secret','environment-variable='+k+',id='+secretId+',key='+k));
   for(const [k,entry,timeout] of [['api','server/index.handler','60s'],['remind','server/index.remind','120s']]){
@@ -313,6 +315,12 @@ async function main(){
   if(!get(['serverless','trigger','get','--name',NAMES.trigger]))
     yc(['serverless','trigger','create','timer','--name',NAMES.trigger,'--cron-expression','0/15 * ? * * *','--invoke-function-id',fn.remind.id,'--invoke-function-service-account-id',sa.gw.id]);
   say('  готово');
+  /* бот забирает обновления сам: серверы Telegram не достают до Yandex Cloud (вебхук «Connection timed out»), наш сервер до Telegram — достаёт */
+  step('Таймер бота (раз в минуту: сервер сам забирает сообщения боту)');
+  if(TG_PULL){ if(!get(['serverless','trigger','get','--name',NAMES.pull]))
+      yc(['serverless','trigger','create','timer','--name',NAMES.pull,'--cron-expression','* * ? * * *','--payload','tgpull','--invoke-function-id',fn.remind.id,'--invoke-function-service-account-id',sa.gw.id]);
+    say('  готово'); }
+  else { if(get(['serverless','trigger','get','--name',NAMES.pull])) yc(['serverless','trigger','delete','--name',NAMES.pull],{json:false}); say('  выключен (TG_PULL=off — вебхук)'); }
 
   step('Бот: вебхук и команды');
   /* что Telegram видел до этого: куда шлёт, сколько ждёт доставки, последняя ошибка доставки (без токена и секрета) */
@@ -320,13 +328,12 @@ async function main(){
   try{ const w=await telegram(token,'getWebhookInfo',{}); const ago=w.last_error_date?Math.round((Date.now()/1000-w.last_error_date)/60)+' мин назад':'';
     say('  до настройки: вебхук '+(w.url===hook?'на кабинет':w.url?'на другой адрес':'не задан')+', ждут доставки: '+(w.pending_update_count||0)+
       ', последняя ошибка: '+(w.last_error_message?w.last_error_message+' ('+ago+')':'нет')); }catch(e){}
-  try{ await telegram(token,'setWebhook',{url:origin+'/api/tg/webhook',secret_token:payload.TG_WEBHOOK_SECRET,allowed_updates:['message','callback_query','my_chat_member'],drop_pending_updates:true});
-  /* серверы Telegram не достают до Yandex Cloud — бот не отвечает. Описание бота показывает сам Telegram, без нашего сервера:
-     пусть человек сразу видит, что писать сюда не нужно, а вход — на сайте (официальный вход Telegram) */
-  await telegram(token,'deleteMyCommands',{});
-  await telegram(token,'setMyDescription',{description:'Бот личного кабинета Начерта. Писать ему не нужно — он не отвечает.\n\nВход в личный кабинет — на сайте nachert1830.ru.'});
-  await telegram(token,'setMyShortDescription',{short_description:'Писать сюда не нужно. Вход в личный кабинет — на сайте nachert1830.ru.'});
-  say('  готово'); }
+  try{ if(TG_PULL) await telegram(token,'deleteWebhook',{drop_pending_updates:false});   /* режим опроса: вебхук мешает getUpdates */
+    else await telegram(token,'setWebhook',{url:origin+'/api/tg/webhook',secret_token:payload.TG_WEBHOOK_SECRET,allowed_updates:['message','callback_query','my_chat_member'],drop_pending_updates:true});
+  /* описание показывает сам Telegram до «Старт» (раньше тут было «писать не нужно — он не отвечает»: бот молчал из-за вебхука) */
+  await telegram(token,'setMyDescription',{description:'Бот личного кабинета Начерта: вход и регистрация через Telegram, напоминания.\n\nНажмите «Старт» — бот пришлёт кнопку входа. Номер телефона не нужен.'});
+  await telegram(token,'setMyShortDescription',{short_description:'Вход в личный кабинет Начерта (nachert1830.ru) и напоминания.'});
+  say('  '+(TG_PULL?'вебхук снят — сервер забирает сообщения сам (таймер раз в минуту)':'вебхук подключён')); }
   catch(e){ say('  с этого компьютера не получилось — кабинет сделает это сам в течение 15 минут'); }
   /* самопроверка: «Старт» от несуществующего участника так, как его шлёт Telegram (с секретом) — клуб должен ответить отказом */
   try{ const r=await fetch(hook,{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':payload.TG_WEBHOOK_SECRET},

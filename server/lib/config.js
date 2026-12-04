@@ -10,6 +10,9 @@ function fromEnv(env){ env=env||process.env;
     botToken:env.TG_BOT_TOKEN||'',
     botName:env.TG_BOT_NAME||'',
     webhookSecret:env.TG_WEBHOOK_SECRET||'',
+    /* бот сам забирает обновления (getUpdates), вебхук снят: серверы Telegram то и дело не достают до Yandex Cloud
+       (вебхук — «Connection timed out», бот молчит, вход и регистрация через Telegram встают). TG_PULL=off — вернуть вебхук */
+    tgPull:env.TG_PULL!=='off',
     adminTg:list(env.ADMIN_TG_IDS),
     ydb:{endpoint:env.YDB_DOCAPI_ENDPOINT||'',accessKeyId:env.YDB_KEY_ID||'',secretAccessKey:env.YDB_SECRET||'',prefix:env.YDB_TABLE_PREFIX||'club_'},
     mainUrl:(env.MAIN_URL||'https://nachert1830.ru').replace(/\/$/,''),

@@ -177,10 +177,13 @@ function createApp(o){
     return H.json(200,{code,poll,url:'https://t.me/'+cfg.botName+'?start=w_'+code,minutes:LOGIN_MIN}); };
   R['POST /api/auth/tg/poll']=async(req)=>{ const b=body(req); await limit('tgp',maskIp(req.ip),900,600);
     const code=String(b.code||''), poll=String(b.poll||''); if(!/^[A-Za-z0-9_-]{20}$/.test(code)||!/^[A-Za-z0-9_-]{32}$/.test(poll)) fail(400,'Неверный вход.');
-    const id=waitId(code), r=await store.get('botlogin',id), t=now();
+    const id=waitId(code), t=now(); let r=await store.get('botlogin',id);
     if(!r||r.kind!=='tgwait'||!C.safeEqual(r.poll,C.sha256('poll:'+poll))) fail(404,'Вход не найден. Нажмите «Войти через Telegram» ещё раз.',{expired:true});
     if(r.used) fail(410,'Этот вход уже использован.',{expired:true});
-    if(!r.done){ if(r.exp<t) fail(410,'Время вышло. Нажмите «Войти через Telegram» ещё раз.',{expired:true}); return H.json(200,{wait:true}); }
+    if(!r.done){ if(r.exp<t) fail(410,'Время вышло. Нажмите «Войти через Telegram» ещё раз.',{expired:true});
+      /* вкладка ждёт «Да, войти»: заодно забрать обновления бота (если таймер опроса не запущен или опаздывает) */
+      if(cfg.tgPull){ try{ await pullBot(0); }catch(e){ log.error('бот: опрос',e&&e.message); } r=await store.get('botlogin',id); if(!r||!r.done||r.used) return H.json(200,{wait:true}); }
+      else return H.json(200,{wait:true}); }
     if(!(await store.update('botlogin',id,{used:true,usedAt:t},{ifEq:{used:false}}))) fail(410,'Этот вход уже использован.',{expired:true});
     const tok=C.token(24), key='tg:'+r.tg, member=!!(await store.get('identities',key));
     await store.put('botlogin',{id:loginId(tok),key,method:'telegram',name:r.name,invite:member?null:r.invite,exp:t+LOGIN_MIN*60e3,used:false,createdAt:t});
@@ -670,11 +673,40 @@ function createApp(o){
   /* бот настраивается из облака: компьютер владельца может не видеть Telegram без VPN. Вебхук и команды — если ещё не те */
   async function ensureBot(){ if(!cfg.botToken||!cfg.webhookSecret||cfg.dev) return null;
     const url=cfg.origin+'/api/tg/webhook', info=await o.bot.api('getWebhookInfo',{}).catch(()=>null);
-    const cv=C.sha256(JSON.stringify(BOT_CMDS)).slice(0,12), cur=await store.get('config','botcmds').catch(()=>null);
-    if(!cur||cur.v!==cv){ const r=await o.bot.api('setMyCommands',{commands:BOT_CMDS}).catch(()=>null); if(r&&r.ok) await store.put('config',{id:'botcmds',v:cv}); }
+    const cv=C.sha256(JSON.stringify(BOT_CMDS)).slice(0,12), cur=await store.get('config','botcmds2').catch(()=>null);
+    if(!cur||cur.v!==cv){ const r=await o.bot.api('setMyCommands',{commands:BOT_CMDS}).catch(()=>null); if(r&&r.ok) await store.put('config',{id:'botcmds2',v:cv}); }
+    /* режим опроса: вебхука быть не должно (иначе getUpdates — 409) */
+    if(cfg.tgPull){ if(info&&info.ok&&info.result&&!info.result.url) return 'pull';
+      const r=await o.bot.api('deleteWebhook',{drop_pending_updates:false}).catch(e=>({ok:false,description:e.message}));
+      return r&&r.ok?'pull: вебхук снят':'fail: '+String((r&&r.description)||'нет ответа').slice(0,200); }
     if(info&&info.ok&&info.result&&info.result.url===url) return 'ok';
     const r=await o.bot.api('setWebhook',{url,secret_token:cfg.webhookSecret,allowed_updates:['message','callback_query','my_chat_member']}).catch(e=>({ok:false,description:e.message}));
     if(!r||!r.ok) log.error('вебхук бота не подключён',r&&r.description); return r&&r.ok?'set':'fail: '+String((r&&r.description)||'нет ответа').slice(0,200); }
+
+  /* ── бот забирает обновления сам (getUpdates) ──
+     Серверы Telegram то и дело не достают до Yandex Cloud: вебхук — «Connection timed out», бот молчит, вход и регистрация
+     через Telegram встают. Наш сервер до api.telegram.org достаёт, поэтому обновления забираем сами:
+     — таймер раз в минуту (index.remind с payload tgpull): длинный опрос ~55 с, бот отвечает сразу;
+     — вкладка, которая ждёт «Да, войти» (POST /api/auth/tg/poll): короткий опрос — если таймер не запущен.
+     Один опрашивающий за раз (замок в config/tgpull), номер следующего обновления — там же: обновление не обработается дважды. */
+  const PULL_UPD=['message','callback_query','my_chat_member'];
+  async function pullBot(ms){ if(!cfg.botToken||!cfg.tgPull||cfg.dev&&!o.pullInDev) return null;
+    const t0=Date.now(), out={got:0}, me=C.token(8), cur=await store.get('config','tgpull').catch(()=>null), hold=Math.max(0,ms)+40e3;
+    if(cur&&cur.until>t0) return {busy:true};
+    const ok=cur?await store.update('config','tgpull',{until:t0+hold,by:me},{ifEq:{until:cur.until}}):await store.put('config',{id:'tgpull',until:t0+hold,by:me,off:0},{ifNotExists:true});
+    if(!ok) return {busy:true};
+    let off=(cur&&cur.off)||0, unhooked=false;
+    try{ for(;;){ const left=ms-(Date.now()-t0), wait=Math.max(0,Math.min(25,Math.floor(left/1000)-3));
+        const r=await o.bot.api('getUpdates',Object.assign({timeout:wait,allowed_updates:PULL_UPD},off?{offset:off}:{}),{ms:(wait+8)*1000});
+        if(!r||!r.ok){ if(r&&r.error_code===409&&/webhook/i.test(String(r.description||''))&&!unhooked){ unhooked=true; await o.bot.api('deleteWebhook',{drop_pending_updates:false}); continue; }
+          out.error=String((r&&r.description)||'нет ответа').slice(0,200); break; }
+        for(const u of (Array.isArray(r.result)?r.result:[])){ if(!(u&&Number.isInteger(u.update_id))) continue; off=u.update_id+1; out.got++;
+          await store.update('config','tgpull',{off});   /* сначала отметить: сбой посреди ответа не даст ответить дважды */
+          try{ const act=await onUpdate(u); if(act&&act.method){ const b=Object.assign({},act); delete b.method; const s=await o.bot.api(act.method,b); if(s&&!s.ok) log.error('бот: ответ',act.method,s.description); } }
+          catch(e){ log.error('бот: обновление',e&&e.message); } }
+        if(Date.now()-t0+5e3>ms) break; } }
+    finally{ await store.update('config','tgpull',{until:0},{ifEq:{by:me}}).catch(()=>null); }
+    return out; }
 
   async function remind(at){ const t=at||now(), out={sent:0,skipped:{}};
     try{ out.bot=await ensureBot(); }catch(e){ log.error('бот',e&&e.message); }
@@ -746,6 +778,6 @@ function createApp(o){
     if(org){ Object.assign(res.headers,{'Access-Control-Allow-Origin':org,'Vary':'Origin','Access-Control-Expose-Headers':'Retry-After, Content-Disposition','Cross-Origin-Resource-Policy':'cross-origin'}); cookie=null; }
     if(cookie) res.multiValueHeaders={'Set-Cookie':[cookie]}; return res; }
 
-  return {handle,remind,maintain,onUpdate,ensureBot,ownerLink,DOCS_VERSION,_loginId:loginId};
+  return {handle,remind,maintain,onUpdate,ensureBot,pullBot,ownerLink,DOCS_VERSION,_loginId:loginId};
 }
 module.exports={createApp,maskIp,DOCS_VERSION};

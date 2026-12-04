@@ -20,4 +20,7 @@ function get(){ if(app) return app; const cfg=fromEnv(process.env);
 exports.handler=async(event,context)=>{ if(context&&context.token&&context.token.access_token) iam=context.token.access_token;
   if(event&&!event.httpMethod&&event.club==='owner-login') return get().ownerLink();
   const req=fromEvent(event); if(req.method==='HEAD') req.method='GET'; return get().handle(req); };
-exports.remind=async()=>{ const r=await get().remind(); console.log('напоминания',JSON.stringify(r)); return {statusCode:200,body:JSON.stringify(r)}; };
+/* таймер club-tgpull (раз в минуту, payload «tgpull»): бот забирает обновления у Telegram сам — ~55 с длинного опроса (lib/app.js → pullBot) */
+const isPull=ev=>!!(ev&&Array.isArray(ev.messages)&&ev.messages.some(m=>m&&m.details&&m.details.payload==='tgpull'));
+exports.remind=async(event)=>{ if(isPull(event)){ const r=await get().pullBot(55e3); console.log('бот: опрос',JSON.stringify(r)); return {statusCode:200,body:JSON.stringify(r)}; }
+  const r=await get().remind(); console.log('напоминания',JSON.stringify(r)); return {statusCode:200,body:JSON.stringify(r)}; };
