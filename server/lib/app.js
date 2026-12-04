@@ -621,7 +621,7 @@ function createApp(o){
     {command:'resume',description:'Снять напоминания с паузы'},{command:'stop',description:'Выключить напоминания'},{command:'help',description:'Что умеет бот'}];
   const ddmm=t=>{ const d=new Date(t+3*3600e3); return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+d.getUTCFullYear(); };
   function botMenu(user,lead){ const r=user&&user.reminders||{}, t=now(), acc=!!(user&&user.rk3&&user.rk3.until>t);
-    const kb=[[{text:'📐 Открыть сайт',url:SITE()},{text:'👤 Кабинет',url:cfg.frontUrl}],
+    const kb=[[{text:'📐 Открыть сайт',url:SITE()},{text:'👤 Кабинет',url:SITE()+'#/cab'}],
       [{text:acc?'🎯 Подготовка к РК3':'🎯 Подготовка к РК3 — открыть доступ',url:SITE()+(acc?'#/ng/rk3':'#/ng/rk3/buy')}],
       [{text:'❓ Спросить автора',url:SITE()+'#/ask'}]];
     if(user) kb.push([r.paused?{text:'🔔 Включить напоминания',callback_data:'resume'}:{text:'🔕 Напоминания на паузу',callback_data:'pause'}]);
@@ -723,7 +723,7 @@ function createApp(o){
       /* одно напоминание в день даже при параллельных запусках: сначала занять день, потом писать */
       if(!(await store.put('remsent',{id:u.id+':'+d.date,exp:t+3*DAY},{ifNotExists:true}))) continue;
       await store.update('users',u.id,{reminders:Object.assign({},u.reminders,{lastSent:d.date})});
-      const r=await o.bot.send(u.tgId,text,{reply_markup:{inline_keyboard:[[{text:'Открыть кабинет',url:cfg.frontUrl}],[{text:'Пауза',callback_data:'pause'}]]}});
+      const r=await o.bot.send(u.tgId,text,{reply_markup:{inline_keyboard:[[{text:'Открыть кабинет',url:SITE()+'#/cab'}],[{text:'Пауза',callback_data:'pause'}]]}});
       if(r&&r.ok) out.sent++; else if(r&&r.error_code===403) await store.update('users',u.id,{reminders:Object.assign({},u.reminders,{lastSent:d.date,canWrite:false})}); }
     /* Штаб: эпики идут и без открытого ЛК — шаг планировщика каждые 15 минут */
     try{ out.hq=await hq.tick(); }catch(e){ log.error('штаб',e&&e.message); out.hq={error:String(e&&e.message||e).slice(0,200)}; }

@@ -300,7 +300,10 @@ const PASS=document.documentElement.classList.contains('lk-pass');
 function passRet(){ let r=LKS.raw('lk_ret'); try{ const j=JSON.parse(r); if(typeof j==='string') r=j; }catch(e){} return /^\/new\/(#\/[\w\/-]*)?$/.test(r||'')?r:'/new/'; }
 function passBack(){ const r=passRet(); LKS.put('lk_ret',null); location.href=r; }
 if(PASS){ const a=document.getElementById('lkPassBack'); if(a){ a.href=passRet(); a.addEventListener('click',e=>{ e.preventDefault(); passBack(); }); } }
-function goRet(){ let r=LKS.raw('lk_ret'); if(!r) return false; try{ const j=JSON.parse(r); if(typeof j==='string') r=j; }catch(e){} LKS.put('lk_ret',null); if(!/^\/(new\/)?(#\/[\w\/-]*)?$/.test(r)) return false;
+/* после входа — на сайт: куда просили (lk_ret), иначе в новый кабинет /new/#/cab (04.12: вход из бота оставлял в старом /lk/).
+   Внутри пульта владельца (/me/, кабинет в рамке) — остаться здесь */
+const RET_DEF='/new/#/cab';
+function goRet(){ let r=LKS.raw('lk_ret'); if(!r){ let framed=false; try{ framed=window.top!==window.self; }catch(e){ framed=true; } if(framed) return false; r=RET_DEF; } try{ const j=JSON.parse(r); if(typeof j==='string') r=j; }catch(e){} LKS.put('lk_ret',null); if(!/^\/(new\/)?(#\/[\w\/-]*)?$/.test(r)) return false;
   if(!P.onb){ P.onb=1; saveP(); } location.href=r; return true; }
 const L={mail:'',busy:false,pend:'',wait:null};
 function lStep(k){ $$('#lSheet .lstep').forEach(x=>x.classList.toggle('on',x.getAttribute('data-l')===k)); $('#lErr').textContent=''; }
