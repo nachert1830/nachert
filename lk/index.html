@@ -143,6 +143,7 @@ html.lk-pass .sheet-in .btn:not(.flat):not(.ya):not(.tg){background:linear-gradi
     <!-- ═══ Сдачи ═══ -->
     <section class="view" id="v-cal">
       <div class="sec" style="margin-top:4px"><h2>Сдачи</h2></div>
+      <p class="note" id="calSrc">Сроки — ориентировочные: к дню твоей пары по расписанию кафедры. Отметки «сдал» — твои, кабинет сам их не проверяет.</p>
       <div class="card sum" id="calSum"></div>
       <div class="seg" role="tablist" aria-label="Фильтр"><button data-filter="all" class="on">Все</button><button data-filter="dz">ДЗ</button><button data-filter="rk">РК</button></div>
       <div id="rkList" class="rkx" hidden></div>
@@ -196,7 +197,7 @@ html.lk-pass .sheet-in .btn:not(.flat):not(.ya):not(.tg){background:linear-gradi
   <button class="tab" data-tab="cal"><svg class="i"><use href="#i-list"/></svg>Сдачи<span class="badge" id="calBadge" hidden></span></button>
   <button class="tab center" data-tab="check" aria-label="Сканер чертежей" hidden><span class="fab"><svg class="i"><use href="#i-scan"/></svg></span><span class="sm">Скан</span><span class="lg">Сканер чертежа</span></button>
   <button class="tab" data-tab="me"><svg class="i"><use href="#i-user"/></svg>Профиль</button>
-  <div class="side-foot">Кабинет в разработке.<br><a href="../" data-site>Вернуться на сайт →</a></div>
+  <div class="side-foot"><a href="../" data-site>Вернуться на сайт →</a></div>
 </div></nav>
 
 <!-- Выбор группы -->
@@ -254,8 +255,8 @@ html.lk-pass .sheet-in .btn:not(.flat):not(.ya):not(.tg){background:linear-gradi
 <div class="toast" id="toast" role="status"></div>
 
 <script src="config.js?v=5"></script>
-<script src="store.js?v=8"></script>
-<script src="app.js?v=13"></script>
+<script src="store.js?v=9"></script>
+<script src="app.js?v=14"></script>
 <script src="scan/config.js"></script>
 <script src="scan/pipeline.js?v=lk6"></script>
 <script src="scan/live.js?v=2"></script>

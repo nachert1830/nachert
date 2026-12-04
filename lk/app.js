@@ -64,7 +64,7 @@ const doneWord=e=>e.kind==='dz'?'сдано':e.kind==='rk'?'написал':'з�
 function hintFor(e,d){
   if(e.kind==='rk') return d>=9?'Время есть: начни со шпаргалки и вопросов — увидишь слабые темы.':d>=3?'По 2–3 задачи в день из слабых тем, вперемешку.':d>=1?'Пробный РК на время и лёгкое повторение.':'РК сегодня. Удачи!';
   if(e.kind==='dz') return d>=14?'Прочитай условие и выбери способ решения.':d>=7?'Сделай черновик, потом чистовик.':d>=3?'Чистовик и сверка по ГОСТ: рамка, линии, надписи.':'Оставь запас на проверку листа перед сдачей.';
-  return 'Закрой долги по ДЗ и РК до конца недели.';
+  return 'Отметь сданное, а несданное ДЗ и РК закрой до конца недели.';
 }
 const heat=d=>d<=3?'hot':d<=7?'warm':'calm';
 function countHTML(d,e){
@@ -121,7 +121,7 @@ function renderHello(){
   $('#helloK').textContent=WDF[wday(t)]+', '+x.getUTCDate()+' '+MONF[x.getUTCMonth()]+(cw>=1&&cw<=WEEKS?' · '+cw+'-я неделя':'');
   $('#helloT').textContent=(h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер')+(P.name?', '+P.name:'')+'!';
   const ev=events(), ds=debts(), wk=ev.filter(e=>e.week===cw&&!isDone(e)&&!isPast(e,t)&&e.kind!=='m'), s=[];
-  if(ds.length) s.push('<b>'+ds.length+' '+plural(ds.length,'долг','долга','долгов')+'</b> — отметь, если уже сдал.');
+  if(ds.length) s.push('<b>'+ds.length+' '+plural(ds.length,'ДЗ без отметки','ДЗ без отметки','ДЗ без отметки')+'</b> — срок прошёл; отметь, если уже сдал.');
   if(wk.length) s.push('На этой неделе: '+wk.map(e=>'<b>'+label(e)+' · '+SUBJ[e.subj]+'</b>').join(' и ')+'.');
   else { const n=ev.filter(e=>!isDone(e)&&!isPast(e,t)&&e.kind!=='m')[0]; s.push(n?'Ближайшее — <b>'+label(n)+' · '+SUBJ[n.subj]+'</b> '+inWords(n.date-t)+'.':'Несданного в семестре нет — красота.'); }
   const g0=gdata(), nl=g0&&nextLesson(g0); if(nl&&nl.i<=1) s.push('Пара '+(nl.i===0?'сегодня':'завтра')+' в <b>'+esc(nl.l.t.replace(/^0/,''))+'</b>, ауд. '+esc(nl.l.rooms.join(', '))+'.');
@@ -206,9 +206,9 @@ function renderPanels(){
 /* ═══ Сдачи ═══ */
 function row(e,t){
   const past=isPast(e,t), done=!!isDone(e), d=e.date-t, debt=past&&!done&&e.kind==='dz', lk=linkOf(e);
-  const right=done?doneWord(e):e.kind==='m'?(past?'ждёт ДЗ '+e.n+' и РК '+e.n:'закроется сам'):debt?'долг':past?'прошло':inWords(d);
+  const right=done?doneWord(e):e.kind==='m'?(past?'ждёт отметок ДЗ '+e.n+' и РК '+e.n:'закроется по твоим отметкам'):debt?'не отмечено':past?'прошло':inWords(d);
   return '<div class="row k-'+e.kind+(done?' done':debt?' debt':past?' pastx':d<=7?' near':'')+'">'
-    +(e.kind==='m'?'<span class="chk mod'+(done?' on':'')+'" title="Закроется сам, когда отмечены ДЗ '+e.n+' и РК '+e.n+'">'+ico('check')+'</span>'
+    +(e.kind==='m'?'<span class="chk mod'+(done?' on':'')+'" title="Закроется сам по твоим отметкам: когда отмечены ДЗ '+e.n+' и РК '+e.n+'">'+ico('check')+'</span>'
       :'<button class="chk" data-done="'+e.id+'" aria-pressed="'+done+'" aria-label="'+label(e)+' '+SUBJ[e.subj]+': '+(done?'снять отметку':'отметить — '+doneWord(e))+'">'+ico('check')+'</button>')
     +'<div class="m"><b><span class="kd">'+label(e)+'</span>'+SUBJ[e.subj]+'</b><small>'+esc(dateText(e))+'</small></div>'
     +'<div class="d">'+right+'</div>'
@@ -512,7 +512,7 @@ const wantLogin=/^#\/login/.test(location.hash), wantHow=(/^#\/login\/(tg|ya|mai
 if(wantLogin&&LKS.raw('lk_tok')&&goRet()){ /* уже вошёл — сразу назад */ }
 else if(wantLogin&&LKS.sync.state.on&&!LKS.raw('lk_tok')) openLogin(wantHow);
 else if(!P.onb&&!framed&&!/^#scan/.test(location.hash)) openOb();
-fetch('data/groups.json').then(r=>r.json()).then(j=>{ DB=j; if(group()&&!j.groups[group()]){ P.group=''; saveP(); } SELD=null; renderAll(); if(OB.el.classList.contains('on')&&OB.st===1) obShow(); }).catch(()=>renderAll());
+fetch('data/groups.json').then(r=>r.json()).then(j=>{ DB=j; try{ const u=String(j.updated||''), m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(u), el=document.getElementById('calSrc'); if(m&&el) el.textContent='Сроки — ориентировочные: к дню твоей пары по расписанию кафедры (обновлено '+(+m[3])+'.'+m[2]+'.'+m[1]+'; если расписание поменялось — напиши через «Спроси автора»). Отметки «сдал» — твои, кабинет сам их не проверяет.'; }catch(_){} if(group()&&!j.groups[group()]){ P.group=''; saveP(); } SELD=null; renderAll(); if(OB.el.classList.contains('on')&&OB.st===1) obShow(); }).catch(()=>renderAll());
 /* вернулся с Яндекса — завершить вход */
 const back=LKS.sync.fromHash();
 if(back&&back.err) setTimeout(()=>toast(back.err),300);
