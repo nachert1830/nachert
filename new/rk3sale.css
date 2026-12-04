@@ -180,5 +180,5 @@ html:has(.rk3-wall:not(.pv)){overflow:hidden;overscroll-behavior:none}
 .rk3-hero h1{font:800 24px/1.12 'Geologica',var(--disp)!important;letter-spacing:-.02em}
 .rk3-hero .rk3-kick{padding:5px 10px;font-size:12px}
 .rk3-hero-s{margin:0;font:600 13.5px/1.3 var(--sans);color:rgba(255,255,255,.72);letter-spacing:.01em}
-.rk3-salep .rk3-hero .rk3-kick{margin-left:40px}
+.rk3-page.rk3-salep .rk3-hero>h1{padding-left:34px!important;min-height:36px;display:flex;align-items:center;font:800 20px/1.15 'Geologica',var(--disp)!important}
 .rk3-salep .rk3-sale-back{width:36px;height:36px;margin:14px 0 -48px 10px}
