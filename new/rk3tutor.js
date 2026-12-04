@@ -229,7 +229,7 @@ function render(){ if(!W) return; const C=ctx(); W.querySelector('[data-where]')
   if(isDz(C)&&T&&!T.m.length){ const st=DZS[dzKey(C)]; if(st&&st.msgs&&st.msgs.length&&!T.srv){ T.srv=1; T.m=st.msgs.map(x=>x.from==='u'?{role:'me',t:(x.photo?'📷 ':'')+(x.text||'Фото листа'),q:x.text}:{role:'ai',t:x.text,acts:dzActs(x.actions),lid:x.id,ver:x.verified,good:x.rate==null?undefined:x.rate,dz:1}); } }
   if(gate) log.innerHTML=gate;
   else if(!T||!T.m.length){ log.innerHTML=`<div class="rk3t-hi">${hiHTML(C)}
-    ${consent()||isDz(C)?'':'<p class="rk3t-cs">Вопросы обрабатывает языковая модель (Claude) — без имени и данных о тебе. Числа в ответах сверяются с задачей.</p>'}</div>`; }
+    ${isDz(C)?'':'<p class="rk3t-cs">Вопросы обрабатывает зарубежная языковая модель Claude (Anthropic, через ProxyAPI) — без имени и данных о тебе; не пиши в вопросе личного. Числа в ответах сверяются с задачей, но ИИ может ошибаться.</p>'}</div>`; }
   else log.innerHTML=T.m.map((m,i)=>msgHTML(m,i,C)).join('');
   W.querySelector('[data-form]').hidden=!!gate; W.querySelector('[data-chips]').hidden=!!gate;
   log.scrollTop=log.scrollHeight;
