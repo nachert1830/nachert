@@ -19,19 +19,31 @@ function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.hidden = 
 /* ───────── вход: только код владельца, проверка на сервере ───────── */
 async function verify(code) {
   if (!API) return { ok: false, why: 'Не задан адрес сканера (lk/scan/config.js).' };
-  let r; try { r = await fetch(API + '?owner=1', { headers: { 'x-scan-code': encodeURIComponent(code) }, cache: 'no-store' }); }
-  catch (e) { return { ok: false, why: 'Сервер не отвечает. Проверьте сеть и попробуйте ещё раз.', net: true }; }
+  let r; for (let i = 0; i < 2 && !r; i++) { try { r = await fetch(API + '?owner=1', { headers: { 'x-scan-code': encodeURIComponent(code) }, cache: 'no-store' }); }
+    catch (e) { if (i) return { ok: false, why: netWhy(), net: true }; await new Promise(res => setTimeout(res, 1500)); } }
   const j = await r.json().catch(() => ({}));
   if (r.ok && j.owner === true) return { ok: true, info: j };
   if (r.status === 429) return { ok: false, why: j.error || 'Слишком много попыток. Подождите 10 минут.' };
   if (r.status === 401 || r.status === 403) return { ok: false, why: 'Это страница владельца. Код не подходит.', bad: true };
   return { ok: false, why: j.error || ('Сервер ответил ' + r.status) };
 }
+/* 04.12: «Сервер не отвечает» — браузер не достучался до функции сканера (functions.yandexcloud.net): сеть, VPN/блокировщик или
+   страница открыта не с https://nachert1830.ru (функция пускает только адреса сайта). Тогда пульт пускает и по сессии кабинета
+   владельца (роль admin на сервере кабинета) — без сканера, но с кабинетом, вопросами, наставником и сайтом */
+function netWhy() { const site = /^https:\/\/(www\.)?nachert1830\.ru$/.test(location.origin);
+  return site ? 'Сканер (functions.yandexcloud.net) не отвечает с этого устройства — сеть, VPN или блокировщик рекламы. Пульт откроется и без него, если войти в «Кабинет» аккаунтом владельца.'
+    : 'Пульт открыт с адреса ' + location.origin + ' — сервер пускает только https://nachert1830.ru. Откройте https://nachert1830.ru/me/'; }
+const lkTok = () => { const v = ls.get('lk_tok'); try { const j = JSON.parse(v); return typeof j === 'string' ? j : v; } catch (e) { return v; } };
+async function clubOwner() { const club = String(self.CLUB_API || '').replace(/\/$/, ''), tok = lkTok(); if (!club || !tok) return false;
+  try { const r = await fetch(club + '/api/admin/live', { headers: { authorization: 'Bearer ' + tok }, cache: 'no-store' }); return r.ok; } catch (e) { return false; } }
 let INFO = null;
 async function unlock(code, quiet) {
-  const err = $('#lockErr'), btn = $('#enter'); btn.disabled = true; err.textContent = quiet ? 'Проверяю код…' : '';
-  const v = await verify(code); btn.disabled = false;
-  if (!v.ok) { err.textContent = v.why; if (v.bad) ls.set('ownerCode', null); $('#lock').hidden = false; $('#code').focus(); return; }
+  const err = $('#lockErr'), btn = $('#enter'); btn.disabled = true; err.textContent = 'Проверяю код…';
+  let v = await verify(code);
+  if (!v.ok && v.net && await clubOwner()) { v = { ok: true, info: { owner: true, club: true } }; setTimeout(() => toast('Сканер не отвечает — пульт открыт по входу владельца в кабинет. Скан заработает, когда сканер снова ответит.', 6000), 300); }
+  btn.disabled = false;
+  if (!v.ok) { err.innerHTML = esc(v.why) + (v.net ? ' <a href="../lk/" target="_blank" rel="noopener">Войти в кабинет</a>' : ''); if (v.bad) ls.set('ownerCode', null); $('#lock').hidden = false; $('#code').focus(); return; }
+  if (v.info && v.info.club) { ls.set('ownerCode', code); INFO = v.info; err.textContent = ''; $('#lock').hidden = true; $('#hub').hidden = false; start(); return; }
   ls.set('ownerCode', code); ls.set('scanCode', code);   /* сканер кабинета берёт код отсюда */
   INFO = v.info; err.textContent = ''; $('#lock').hidden = true; $('#hub').hidden = false; start();
 }
