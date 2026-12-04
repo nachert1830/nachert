@@ -204,7 +204,10 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   /* теория к билету: определения и вопросы Б и В с эталоном и списком «что должно быть в ответе» (./theory.js) */
   R['GET /api/rk3/theory']=async req=>{ await gate(req,false); const TH=require('./theory'); return reply({defs:TH.DEFS,qs:TH.questions()}); };
 
-  A['GET /api/rk3/status']=async(req,S)=>{ const u=S.user, t=now(); if(u.role==='admin') await adminFree();
+  A['GET /api/rk3/status']=async(req,S)=>{ let u=S.user; const t=now(); if(u.role==='admin') await adminFree();
+    /* 04.12: «оплатил, а доступа нет» — нет доступа, а платёж висит (не вернулся на страницу оплаты, уведомление ЮKassa потерялось) —
+       перечитать свои платежи прямо сейчас, не дожидаясь таймера */
+    if(!has(u,t)&&deps.recheck){ try{ if(await deps.recheck(u.id)) u=await store.get('users',u.id)||u; }catch(e){} }
     const mine=u.role==='admin'?[]:(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt).map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
     const own=!!(u.rk3&&u.rk3.until>t);
     return json(200,{access:has(u,t)?{until:own?u.rk3.until:null,via:own?u.rk3.via:'admin'}:null,codes:mine,maxDev:MAX_DEV}); };

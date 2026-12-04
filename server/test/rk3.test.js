@@ -305,3 +305,12 @@ test('РК3: сбой базы при выдаче доступа после о�
   const x=await c.call('GET','/api/pay/one?id='+id,undefined,{as:'fl'}); assert.equal(x.data.status,'succeeded');
   const st=await c.call('GET','/api/rk3/status',undefined,{as:'fl'}); assert.ok(st.data.access,'доступ выдан'); assert.ok(st.data.codes.reduce((n,k)=>n+k.seats,0)>=4,'промокоды на места есть');
 });
+/* 04.12: оплатил, но на страницу «Проверяю оплату» не вернулся (банк открыл другую вкладку), уведомление ЮKassa потерялось —
+   любой заход в РК3 (/api/rk3/status) сам перечитывает платёж и открывает доступ, не дожидаясь таймера */
+test('РК3: оплата без возврата на сайт и без уведомления — доступ открывается при следующем заходе в РК3',async()=>{
+  const {c,Y}=await setup(); await stud(c,78,'Оля','o');
+  const id=(await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'olya@example.ru'},{as:'o'})).data.id;
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'o'})).data.access,null);
+  Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  const a=(await c.call('GET','/api/rk3/status',undefined,{as:'o'})).data.access; assert.ok(a&&a.until>c.clock.t,'доступ открыт сразу');
+});

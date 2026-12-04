@@ -117,9 +117,12 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     if(cfg().on&&/^[\w-]{10,64}$/.test(id)){ const pay=await store.get('payments',id); if(pay&&pay.status==='pending'){ try{ await settle(pay,await ykGet(id)); }catch(e){} } }
     return json(200,{ok:true}); };
 
+  /* свои неподтверждённые платежи — перечитать из ЮKassa (страница Pro и страница РК3 зовут при каждом заходе); true — что-то выдано */
+  async function recheck(userId){ if(!cfg().on) return false; const t=now(); let n=false;
+    const mine=(await store.scan('payments',x=>x.userId===userId&&x.status==='pending'&&x.ts>t-14*DAY)).sort((a,b)=>b.ts-a.ts).slice(0,3);
+    for(const p of mine){ try{ if(await settle(p,await ykGet(p.id))) n=true; }catch(e){} } return n; }
   A['GET /api/pay/status']=async(req,S)=>{ const t=now(); let u=S.user;
-    if(cfg().on){ const mine=(await store.scan('payments',x=>x.userId===u.id&&x.status==='pending'&&x.ts>t-14*DAY)).slice(-3);
-      for(const p of mine){ try{ if(await settle(p,await ykGet(p.id))) u=await store.get('users',u.id); }catch(e){} } }
+    if(await recheck(u.id)) u=await store.get('users',u.id);
     return json(200,{pro:isPro(u,t)?{plan:u.pro.plan,until:u.pro.until}:null,on:!!cfg().on}); };
 
   /* перепроверка: платежи последних двух недель (04.12: было двое суток — платёж, застрявший дольше, не выдавался никогда), по которым не пришло уведомление (таймер, lib/app.js → maintain) */
@@ -131,6 +134,6 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     return json(200,{on:!!cfg().on,paid:ok.length,rub:ok.reduce((s,x)=>s+x.rub,0),pending:L.filter(x=>x.status==='pending').length,activePro:us.length,
       refunded:L.filter(x=>x.status==='refunded').length,
       recent:ok.sort((a,b)=>b.paidAt-a.paidAt).slice(0,30).map(x=>({plan:x.plan,rub:x.rub,paidAt:x.paidAt}))}); };
-  return {sweep,audit};
+  return {sweep,audit,recheck};
 }
 module.exports={register,fromEnv,isPro,PLANS};
