@@ -22,7 +22,6 @@ jobs:
     timeout-minutes: 15
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Собрать сайт без серверного кода
@@ -38,9 +37,27 @@ jobs:
           for d in server docs tests tools; do if [ -e "_site/$d" ]; then echo "::error::$d/ попал в сайт"; exit 1; fi; done
           if grep -rlE "function tanSolve\(|function figPar\(|const POOL2=|function sheet2\(" _site --include=*.js --include=*.html; then
             echo "::error::Генератор задач РК3 попал в файлы сайта — он должен жить только в server/lib/rk3/gen.js"; exit 1; fi
+      # 04.12: витрина. Исходники закрываются, сайт раздаёт Pages открытого репозитория nachert1830/site — в нём только _site
+      # (то, что браузер и так скачивает). Каждый раз один коммит без истории. SITE_TOKEN — fine-grained токен: только site, Contents RW.
+      - name: Выложить сайт в витрину nachert1830/site
+        env:
+          SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
+        run: |
+          test -n "$SITE_TOKEN" || { echo "::error::Нет секрета SITE_TOKEN"; exit 1; }
+          cd _site
+          git init -q -b main
+          git config user.name "nachert-site"
+          git config user.email "nachert-site@users.noreply.github.com"
+          git add -A
+          git commit -qm "Сайт ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${SITE_TOKEN}@github.com/nachert1830/site.git" main
+      # старая публикация из этого репозитория — пока домен не переехал в site; у закрытого репозитория на бесплатном тарифе не сработает
       - uses: actions/configure-pages@v5
+        continue-on-error: true
       - uses: actions/upload-pages-artifact@v3
+        continue-on-error: true
         with:
           path: _site
       - id: deploy
+        continue-on-error: true
         uses: actions/deploy-pages@v4
