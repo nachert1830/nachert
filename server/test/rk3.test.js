@@ -87,6 +87,14 @@ test('РК3: аккаунт с доступом — один телефон и �
   /* тот же браузер после обновления (другие номера версий) — работает */
   c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'p3',ua:PHONE2});
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p3',headers:{'user-agent':PHONE2.replace(/\d+/g,'9')}})).status,200,'обновился браузер — не выкидывать');
+  /* 05.12 (критика п. 18): ключ устройства. Страница шлёт x-dev-key — сессия привязывается к нему; потом «версия для ПК» (другой
+     User-Agent) с тем же ключом не выкидывает, а скопированный токен в браузере с другим ключом — закрыт */
+  { const K1='a'.repeat(32), K2='b'.repeat(32); c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'p4',ua:PHONE2});
+    assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p4',headers:{'user-agent':PHONE2,'x-dev-key':K1}})).status,200,'первый запрос с ключом — привязка');
+    assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p4',headers:{'user-agent':LAPTOP,'x-dev-key':K1}})).status,200,'«версия для ПК» с тем же ключом — не выкидывать');
+    assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p4',headers:{'user-agent':PHONE2}})).status,200,'без ключа (другой раздел) — проверка по User-Agent, тот же браузер');
+    const y=await c.call('GET','/api/rk3/status',undefined,{as:'p4',headers:{'user-agent':PHONE2,'x-dev-key':K2}}); assert.equal(y.status,401,'токен в браузере с другим ключом — закрыт'); assert.equal(y.data.kicked,true);
+    assert.equal(RK3.devKey({'x-dev-key':'не ключ'}),'','мусор вместо ключа не принимается'); }
   /* 05.12: 4 сети за 10 минут — ещё честно (Wi-Fi, LTE, Wi-Fi в метро, новый адрес оператора); 5-я разная IPv4-сеть за 10 минут — закрыта */
   for(const ip of ['31.1.0.5','95.2.0.7']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip})).status,200,ip);
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip:'31.1.9.9'})).status,200,'та же /16 — не новая сеть');

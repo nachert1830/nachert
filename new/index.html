@@ -8,6 +8,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com https://*.google-analytics.com https://www.googletagmanager.com https://*.goatcounter.com; connect-src 'self' https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru https://api-metrika.yandex.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.goatcounter.com; frame-src https://mc.yandex.ru https://mc.yandex.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>/* тема до первой отрисовки, чтобы не было вспышки светлой */try{var t=JSON.parse(localStorage.getItem('nch2_theme'));if(t!=='light'&&t!=='dark')t='dark';   /* копия /new/: тёмная тема — основная */document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>/* 05.12: ключ устройства (критика п. 18) — случайный, хранится в этом браузере; ко всем запросам к API кабинета — заголовок x-dev-key.
+ Сессия с доступом к РК3 привязана к нему, а не к User-Agent: «версия для ПК» больше не выкидывает */
+(function(){try{var k=localStorage.getItem('nch_dk');if(!/^[0-9a-f]{32}$/.test(k||'')){var a=new Uint8Array(16);crypto.getRandomValues(a);k=Array.prototype.map.call(a,function(b){return(b<16?'0':'')+b.toString(16);}).join('');localStorage.setItem('nch_dk',k);}
+var F=window.fetch;if(!F)return;window.fetch=function(u,o){try{var A=String(self.CLUB_API||'').replace(/\/$/,''),s=typeof u==='string'?u:u&&u.url||'';
+if(A&&s.indexOf(A+'/api/')===0&&!(u instanceof Request)){o=Object.assign({},o||{});var h=o.headers;if(h instanceof Headers){h=new Headers(h);h.set('x-dev-key',k);}else{h=Object.assign({},h||{});h['x-dev-key']=k;}o.headers=h;}}catch(e){}return F.call(this,u,o);};}catch(e){}})();</script>
 <script>try{if(/[?&]ds=b[123]\b/.test(location.search)||/^b[123]$/.test(localStorage.getItem('nch_ds')||''))window.LBLW=3;}catch(e){}</script>
 <script>/* вариант оформления чертежей на выбор (a — по умолчанию, b, c): ?ds=b запоминается */try{var m=/[?&]ds=(a|b|c|ink|soft|b1|b2|b3)\b/.exec(location.search),d=m?m[1]:localStorage.getItem('nch_ds');if(m)localStorage.setItem('nch_ds',d);if(d&&d!=='a')document.documentElement.setAttribute('data-ds',d);}catch(e){}</script>
 <meta name="color-scheme" content="light dark">
@@ -9539,8 +9544,14 @@ try{ const m=/[?&]pilot=([a-z0-9]{1,8})\b/i.exec(location.search); if(m) localSt
     if(document.querySelector('.ckn')) return;
     const d=document.createElement('div'); d.className='ckn'; d.setAttribute('role','region'); d.setAttribute('aria-label','Cookie');
     d.innerHTML='<span>Собирать обезличенную статистику посещений и учебных режимов ('+[ 'Яндекс Метрика', GA&&'Google Analytics' ].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' и $1')+', cookie)? <a href="#/consent">Согласие</a> · <a href="#/privacy">Политика</a></span><button type="button" data-ck="n">Нет</button><button type="button" data-ck="y">Согласен</button>';
-    d.addEventListener('click',e=>{ const b=e.target.closest('[data-ck]'); if(!b) return; window.CONSENT.set(b.dataset.ck); d.remove(); });
-    document.body.appendChild(d);
+    /* 05.12 (критика): плашка не закрывает низ страницы (план РК3) — у страницы снизу отступ на её высоту, пока она видна */
+    /* экран «на один экран» (стена РК3 и т. п.) не трогаем: отступ — только если страница и так длиннее окна */
+    const R=document.documentElement, fit=()=>{ if(!d.isConnected) return; R.style.setProperty('--cknh',d.offsetHeight+'px');
+      R.classList.remove('ckn-on'); if(R.scrollHeight>innerHeight+2) R.classList.add('ckn-on'); };
+    const later=()=>requestAnimationFrame(()=>setTimeout(fit,250));
+    d.addEventListener('click',e=>{ const b=e.target.closest('[data-ck]'); if(!b) return; window.CONSENT.set(b.dataset.ck); d.remove(); R.classList.remove('ckn-on'); R.style.removeProperty('--cknh');
+      window.removeEventListener('hashchange',later); window.removeEventListener('resize',later); });
+    document.body.appendChild(d); later(); window.addEventListener('hashchange',later); window.addEventListener('resize',later); try{ new ResizeObserver(later).observe(d); }catch(e){}
   }
   window.CONSENT={
     ok:()=>get()==='y',
@@ -29674,7 +29685,6 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   if(kind==='ticket'||kind==='exam'){ if(kind==='exam'&&EX&&EX.qs){ RKP.prnOpenPDF(prnTicket(EX.qs,String(EX.seed)),{rk:3,file:'РК3 — пробный вариант '+EX.seed}); return; }
     const num=newSeed(); loadTicket(num).then(qs=>RKP.prnOpenPDF(prnTicket(qs,String(num)),{rk:3,file:'РК3 — пробный вариант '+num}),fail); return; }
   const name={topic:'шаг',group:'задачи '+(arg==='A'?'А':arg==='B'?'Б':'В'),all:'все шаги',cur:'шаг'}[kind];
-  if(kind==='cur'&&CUR&&CUR.more&&CUR.more.qs){ printTasks(CUR.more.qs,name); return; }
   loadSet(kind,arg,newSeed()).then(qs=>printTasks(qs,name),fail); });
 
 /* ══════════════ экраны ══════════════ */
@@ -29819,18 +29829,6 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
    <div class="rk3-sb">${L_}${R_}</div>
    ${last&&rev&&(!tr||CUR.self!=null)?`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`:''}</div>`; }
 function nextTopic(T){ if(T.x){ const j=EXTRA.indexOf(T); return EXTRA[j+1]||null; } return MAIN[MAIN.indexOf(T)+1]||null; }
-function moreHTML(id){ if(!CUR.more) CUR.more={seed:newSeed()};
-  if(!CUR.more.qs){ const m=CUR.more; if(!m.ld){ m.ld=1; loadSet('topic',id,m.seed).then(qs=>{ m.qs=qs; },e=>{ m.err=e.message; }).then(()=>{ m.ld=0; if(CUR&&CUR.more===m&&CUR.redraw) CUR.redraw(); }); }
-    return CUR.more.err?errHTML(CUR.more.err):LOADING; }
-  const qs=CUR.more.qs;
-  return `<div class="rkp-mh"><button type="button" class="rkp-print" data-rk3print="cur"><span aria-hidden="true">${PRINT_IC}</span>Распечатать задачи</button><button type="button" class="rkp-ansb" data-mnew>Другие задачи</button></div>
-   <div class="rkp-more-l">${qs.map((q,i)=>`<article class="rkp-mt-c">
-     <div class="rkp-mt-h"><span>Задача ${q.num}</span><button type="button" class="rkp-ansb" data-mans="${i}" aria-pressed="false">Показать ответ</button></div>
-     <p class="rkp-mt-q">${q.cond}</p>
-     <div class="sheet rkp-fig rk3-fig" data-mfig="${i}">${figHTML(q,'given')}</div>
-     <p class="rk3-ans" data-mtxt="${i}" hidden><b>Ответ.</b> ${q.answer}</p>
-     ${coordsHTML(q)}
-    </article>`).join('')}</div>`; }
 /* «Потренироваться ещё»: номера рабочей тетради (wb — с сервера, по доступу) и ДЗ №4 / №5 того же типа */
 const DZ3={tsph:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],tcone:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],ttor:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],
   lsurf:['ДЗ №5 — линия и точки на поверхности','#/ng5'],proj:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],pl:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],csph:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],esph:['ДЗ №4 — линии пересечения поверхностей','#/ng4']};
@@ -29867,7 +29865,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   const nxt=nextTopic(T);
   const pane=k=>{
     if(k==='sol') return CUR.sq?solHTML(id):CUR.err?(CUR.err.status===401?`<div class="rk3-wait err"><p>${esc(CUR.err.data&&CUR.err.data.kicked?CUR.err.message:'Войди, чтобы продолжить.')}</p><button type="button" class="btn pri" data-slogin>Войти</button></div>`:errHTML(CUR.err.message)):LOADING;
-    return moreHTML(id); };
+    return ''; };
   const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st); CUR.stg=0;
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
      <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':NUM(T)}</span><div><h1>${T.t}</h1></div></div>
@@ -29911,13 +29909,10 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>{ if(window.RK3PAN&&RK3PAN.on) return; step(d); });
       fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа (приблизить, сдвинуть) не раскрывает шаг — только «Сверить» */
         if(CUR.k<N()-1) step(1); }); }
-    on(v.querySelector('[data-mnew]'),()=>{ CUR.more={seed:newSeed()}; draw(); });
     if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
       const head=(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно.'+(mem.length&&!signed()?' <a href="#" data-rk3in="">Войти</a>':'');
       if(sl) sl.insertAdjacentHTML('afterend',`<p class="rk3-free">${head} Остальные ${leftTxt()} и пробный РК3 — ${SOON?'скоро':`<a href="${HR('ng','rk3','buy')}">по доступу</a>`}.</p>`);
       v.querySelectorAll('.rk3-free [data-rk3in]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); loginTo(); })); }
-    v.querySelectorAll('[data-mans]').forEach(b=>on(b,()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
-      v.querySelector('[data-mfig="'+i+'"]').innerHTML=figHTML(q,on?'sol':'given'); v.querySelector('[data-mtxt="'+i+'"]').hidden=!on; b.setAttribute('aria-pressed',on); b.textContent=on?'Скрыть ответ':'Показать ответ'; }));
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
   draw(); return T.t+' · Подготовка к РК3'; }
 const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };

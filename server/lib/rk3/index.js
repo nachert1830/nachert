@@ -52,9 +52,16 @@ const netOf=ip=>{ ip=String(ip||''); if(/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return 
 const MAX_NETS=4, NET_WIN=10*60e3, NET_TOUCH=60e3;
 const famOf=n=>String(n).includes(':')?6:4;
 /* проверка сессии аккаунта с доступом: {kick:'ua'|'net'} — закрыть; {set} — запомнить сеть/браузер; null — всё как было */
-function guard(s,req,t){ const h=req&&req.headers||{}, sig=uaSig(h['user-agent']), set={};
-  if(s.ua&&sig&&s.ua!==sig) return {kick:'ua'};
-  if(!s.ua&&sig) set.ua=sig;   /* сессии до 05.12 — привязываются к первому браузеру, который ими пользуется */
+/* 05.12 (критика п. 18): ключ устройства. Страница хранит случайный ключ (localStorage) и шлёт его заголовком x-dev-key; сессия
+   привязывается к нему (в базе — хэш). Пока ключ привязан, User-Agent не проверяется: «версия для ПК» и обновление браузера
+   не выкидывают. Чужой браузер со скопированным токеном ключа не знает — закрыт. Без заголовка (старая страница, другие
+   разделы) — прежняя проверка по подписи User-Agent */
+const devKey=h=>{ const k=String(h&&h['x-dev-key']||''); return /^[0-9a-f]{32}$/.test(k)?require('crypto').createHash('sha256').update('dk:'+k).digest('hex').slice(0,24):''; };
+function guard(s,req,t){ const h=req&&req.headers||{}, sig=uaSig(h['user-agent']), dk=devKey(h), set={};
+  if(s.dk&&dk){ if(s.dk!==dk) return {kick:'ua'}; }
+  else { if(s.ua&&sig&&s.ua!==sig) return {kick:'ua'};
+    if(!s.ua&&sig) set.ua=sig;   /* сессии до 05.12 — привязываются к первому браузеру, который ими пользуется */
+    if(!s.dk&&dk) set.dk=dk; }   /* первый запрос с ключом из того же браузера — привязать ключ */
   const n=netOf(req&&req.ip);
   if(n){ const L=(s.nets||[]).filter(x=>x&&t-x[1]<NET_WIN), i=L.findIndex(x=>x[0]===n);
     if(i<0){ L.push([n,t]); if(L.filter(x=>famOf(x[0])===famOf(n)).length>MAX_NETS) return {kick:'net'}; set.nets=L; }
@@ -274,4 +281,4 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,member,cfg:deps.tutor});
   return {has,trim,grant,refundPay,bot,ownerCodes,kickMsg,gate,member,MAX_DEV}; }
 
-module.exports={register,fromEnv,semesterEnd,devClass,uaSig,netOf,guard,MAX_NETS,NET_WIN,famOf,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};
+module.exports={register,fromEnv,semesterEnd,devClass,uaSig,devKey,netOf,guard,MAX_NETS,NET_WIN,famOf,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};
