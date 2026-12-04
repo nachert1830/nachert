@@ -215,7 +215,7 @@ function msgHTML(m,i,C){ if(m.role==='me') return `<div class="rk3t-m me"><p>${e
 
     ${m.links?`<div class="rk3t-acts">${m.links.map(l=>`<a class="rk3t-a pri" href="${esc(l.href)}">${esc(l.l)}</a>`).join('')}</div>`:''}
     ${done&&acts.length?`<div class="rk3t-acts">${acts.join('')}</div>`:''}
-    ${done&&!m.loc?`<div class="rk3t-fb"><button type="button" class="rk3t-f" data-act="more" data-i="${i}">Подробнее</button><button type="button" class="rk3t-f" data-act="simpler" data-i="${i}">Проще</button>
+    ${done&&(!m.loc||m.lid)?`<div class="rk3t-fb"><button type="button" class="rk3t-f" data-act="more" data-i="${i}">Подробнее</button><button type="button" class="rk3t-f" data-act="simpler" data-i="${i}">Проще</button>
       <button type="button" class="rk3t-f ic${m.good===1?' on':''}" data-act="good" data-i="${i}" aria-label="Понятно" title="Понятно">👍</button><button type="button" class="rk3t-f ic${m.good===0?' on':''}" data-act="bad" data-i="${i}" aria-label="Непонятно" title="Непонятно">👎</button></div>`:''}
   </div>`; }
 function render(){ if(!W) return; const C=ctx(); W.querySelector('[data-where]').textContent=whereText(C);
@@ -316,7 +316,7 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
   track('ask',{kind:C.kind,id:C.id||'x',k:C.k,chip:o.label?1:0});
   ask0(C,q,hist.slice(-6),ctl?ctl.signal:undefined,txt=>{ delete m.wt; m.t=txt; upd(i,m); },w=>{ m.wt=w; upd(i,m); }).then(j=>{ delete m.wt;
     if(j.error&&!j.answer){ fallback(j.error); return; }
-    m.t=j.answer||m.t; m.acts=j.actions||[]; m.lid=j.lid||null; if(j.note) m.note=j.note;   /* лимит дня и т. п. — ответ всё равно есть, из разбора шага; пометка мелко */
+    m.t=j.answer||m.t; m.acts=j.actions||[]; m.lid=j.lid||null; if(j.note) m.note=j.note; if(j.src&&j.src!=='model'&&j.src!=='cache') m.loc=1;   /* ответ из данных шага (сервер, без модели) — как ответ из разбора, но с 👍/👎 */   /* лимит дня и т. п. — ответ всё равно есть, из разбора шага; пометка мелко */
     if(!m.t){ m.t='Не нашёл точного ответа. Спроси иначе — например, про конкретную точку или линию на чертеже.'; }
     if(j.partial) m.t+='\n\n_(ответ оборвался — спроси «продолжи»)_'.replace(/_/g,'');
     fin(); track('ans',{ms:Date.now()-t0,cut:j.cut||0});
