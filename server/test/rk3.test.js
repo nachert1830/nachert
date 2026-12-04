@@ -323,3 +323,28 @@ test('РК3: таймер засчитывает оплату, даже когд
   await c.app.remind(c.clock.t).catch(()=>{});   /* remind падает на рассылке — оплата уже засчитана до неё */
   assert.equal((await c.store.get('payments',id)).status,'succeeded');
 });
+
+/* 06.12, жалоба владельца: «оплатил 499 ₽ — промокодов нет». Три причины: владельцу /api/rk3/status отдавал пустой список кодов;
+   страница оплаты получала «оплачено» раньше, чем коды записаны; на главной РК3 купившему их не было видно (сайт). */
+test('РК3: владелец оплатил группу — видит свои 4 промокода; «оплачено» — только когда коды записаны; /rk3 codes — кто оплатил и его коды',async()=>{
+  const {c,Y}=await setup();
+  const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
+  let r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'own@example.ru'},{as:'owner'}); const id=r.data.id;
+  Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  /* выдача ещё идёт: платёж уже «занят», кодов ещё нет — странице рано говорить «оплачено» */
+  await c.store.update('payments',id,{status:'succeeded',paidAt:Date.now()});
+  assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'owner'})).data.status,'pending');
+  await c.store.update('payments',id,{status:'pending',paidAt:null});
+  assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'owner'})).data.status,'succeeded');
+  r=await c.call('GET','/api/rk3/status',undefined,{as:'owner'}); assert.equal(r.data.codes.length,4,'владелец видит свои промокоды');
+  /* с включённым бесплатным доступом владельца — коды всё равно видны */
+  await say(1000001,'/rk3 me on'); assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'owner'})).data.codes.length,4);
+  const m=(await say(1000001,'/rk3 codes')).text; assert.match(m,/499 ₽/); assert.match(m,/own@example\.ru/); assert.equal((m.match(/RK3-[2-9A-Z-]{14}/g)||[]).length,4);
+});
+
+test('РК3: у купившего доступ уже есть — вторая оплата без уведомления засчитывается при заходе в РК3, промокоды видны сразу',async()=>{
+  const {c,Y}=await setup(); await stud(c,95,'Вика','v');
+  await c.call('POST','/api/rk3/redeem',{code:await ownerCode(c,1)},{as:'v'});
+  const r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'v@example.ru'},{as:'v'}); Y.P[r.data.id].status='succeeded'; Y.P[r.data.id].paid=true;
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'v'})).data.codes.length,5);
+});

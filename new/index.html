@@ -29540,7 +29540,7 @@ function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sa
     const sale=!A.access;
     v.innerHTML=page((sale?`<a class="rkq-back rk3-sale-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a>`:head(o.paid?'Оплачено ✓':'Доступ открыт'))+(o.note||'')+buyHTML(I,A,o),sale);
     bindBuy(v,x=>draw(Object.assign({force:true},x||{}))); if(A.access) loadTopics(); }); };
-  if(!paidRet){ v.innerHTML=page(LOADING); draw(); return 'Доступ · Подготовка к РК3'; }
+  if(!paidRet){ v.innerHTML=page(LOADING); draw({force:!!tok()}); return 'Доступ · Подготовка к РК3'; }   /* 06.12: промокоды — всегда свежие, не из кэша */
   /* критика 05.12: банк после СБП часто возвращает в новую вкладку — sessionStorage там пуст, номер платежа берём и из localStorage */
   let pid=''; try{ pid=sessionStorage.getItem('rk3_pid')||localStorage.getItem('rk3_pid')||''; }catch(e){}
   v.innerHTML=page(head('Проверяю оплату')+'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Узнаю у банка, прошла ли оплата. Обычно это несколько секунд.</div>');
@@ -29748,6 +29748,9 @@ function bindWall(v){ const w=v.querySelector('[data-rk3wall]'); if(!w) return;
   w.querySelector('[data-rk3peek]').addEventListener('click',peek);
   w.querySelector('.rk3-wall-in').addEventListener('click',e=>{ if(!w.classList.contains('pv')){ e.preventDefault(); e.stopPropagation(); peek(); } },true);
   scrollTo(0,0); fit(); addEventListener('resize',fit); }
+/* 06.12: купившему группу — промокоды всегда на виду на главной РК3 (раньше их показывал только экран «Оплачено» один раз) */
+function myCodesHTML(){ const L=(ACC&&ACC.codes)||[]; if(!L.length) return ''; const nf=L.filter(c=>c.seats>c.used).length;
+  return `<a class="rk3-unlock rk3-mycodes" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">🎟</span><span><b>Мои промокоды для одногруппников</b><small>${nf?'Свободно '+nf+' из '+L.length+' — отправь их':'Все '+L.length+' активированы'}</small></span><em>Открыть</em></a>`; }
 function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(!ACC) access().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   if(pd) loadTopics();
@@ -29765,7 +29768,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>
     ${rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
-   ${pd?''
+   ${pd?myCodesHTML()
      :!signed()&&MEMBER.filter(isMem).length?`<div class="rk3-unlock rk3-in"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${MEMBER.filter(isMem).length>1?'Шаги '+nums(MEMBER.filter(isMem)):'Шаг '+nums(MEMBER.filter(isMem))} — бесплатно после входа</b><small>Вход — 10 секунд, без оплаты</small></span><button type="button" class="rk3-inb" data-rk3in="">Войти</button></div>`
      :SOON?'':`<a class="rk3-unlock" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${openIds().length?(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно':'Подготовка к РК3'}</b><small>Ещё ${leftTxt()} и пробный РК3</small></span><em>Открыть</em></a>`}
    <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===(rv?rv.i:cur)?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
