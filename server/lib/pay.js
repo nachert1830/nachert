@@ -52,6 +52,24 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     const from=Math.max(t,u.pro&&u.pro.until||0), pro={plan:pay.plan,until:from+P.days*DAY,since:(u.pro&&u.pro.since)||t};
     await store.update('users',u.id,{pro}); return true; }
 
+  /* почему платёж не дал доступа — для владельца (бот /pays): те же проверки, что в settle, словами */
+  function why(pay,yk){ const P=cfg().plans[pay.plan];
+    if(!yk) return 'ЮKassa не отдала платёж (ключ магазина или сеть)';
+    if(!P) return 'тариф '+pay.plan+' неизвестен серверу';
+    if(yk.status!=='succeeded'||!yk.paid) return 'в ЮKassa статус «'+yk.status+'»'+(yk.cancellation_details?' ('+yk.cancellation_details.reason+')':'')+' — деньги не списаны или ещё не подтверждены';
+    if(String(yk.amount&&yk.amount.value)!==pay.rub.toFixed(2)) return 'сумма в ЮKassa '+(yk.amount&&yk.amount.value)+' ≠ '+pay.rub.toFixed(2);
+    if((yk.metadata||{}).userId!==pay.userId||(yk.metadata||{}).plan!==pay.plan) return 'метаданные платежа не совпадают с записью';
+    return pay.grantErr?'сбой выдачи: '+pay.grantErr:'не выдан — причина неизвестна'; }
+  /* владелец (бот /pays [дней]): все неоплаченные у нас платежи за N дней — перечитать из ЮKassa, выдать, что можно, и объяснить остальное */
+  async function audit(days){ if(!cfg().on) return 'Оплата не подключена (нет YOOKASSA_SHOP_ID/YOOKASSA_SECRET).'; const t=now(), d=Math.min(Math.max(+days||14,1),90);
+    const L=(await store.scan('payments',x=>x.status==='pending'&&x.ts>t-d*DAY)).sort((a,b)=>b.ts-a.ts).slice(0,40), out=[]; let ok=0;
+    for(const p of L){ let yk=null, r=false, err=''; try{ yk=await ykGet(p.id); r=await settle(p,yk); }catch(e){ err=String(e&&e.message||e).slice(0,120); }
+      const u=await store.get('users',p.userId).catch(()=>null), who=(u&&u.name||p.userId)+(p.email?' · '+p.email:''), when=new Date(p.ts+3*3600e3).toISOString().slice(5,16).replace('T',' ');
+      if(r){ ok++; out.push('✅ '+when+' '+p.plan+' '+p.rub+' ₽ — '+who+': доступ выдан сейчас'); }
+      else if(!yk||yk.status!=='pending') out.push((yk&&yk.status==='canceled'?'✖️ ':'⚠️ ')+when+' '+p.plan+' '+p.rub+' ₽ — '+who+': '+(err||why(Object.assign({},p,await store.get('payments',p.id)||{}),yk))+' · '+p.id); }
+    const all=(await store.scan('payments',x=>x.ts>t-d*DAY)), paid=all.filter(x=>x.status==='succeeded');
+    return 'Оплаты за '+d+' дн.: оплачено '+paid.length+', ждали подтверждения '+L.length+(ok?', выдано сейчас '+ok:'')+'.'+(out.length?'\n\n'+out.join('\n'):'\nЗастрявших платежей нет.'); }
+
   /* возврат: перечитать из ЮKassa; полный и успешный — забрать купленное по этому платежу, один раз */
   async function refund(rid){ const r=await http(API+'/refunds/'+encodeURIComponent(rid),{headers:{authorization:auth()}}); if(!r.ok) return false;
     const rf=await r.json().catch(()=>null); if(!rf||rf.status!=='succeeded'||!rf.payment_id) return false;
@@ -100,19 +118,19 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     return json(200,{ok:true}); };
 
   A['GET /api/pay/status']=async(req,S)=>{ const t=now(); let u=S.user;
-    if(cfg().on){ const mine=(await store.scan('payments',x=>x.userId===u.id&&x.status==='pending'&&x.ts>t-2*DAY)).slice(-3);
+    if(cfg().on){ const mine=(await store.scan('payments',x=>x.userId===u.id&&x.status==='pending'&&x.ts>t-14*DAY)).slice(-3);
       for(const p of mine){ try{ if(await settle(p,await ykGet(p.id))) u=await store.get('users',u.id); }catch(e){} } }
     return json(200,{pro:isPro(u,t)?{plan:u.pro.plan,until:u.pro.until}:null,on:!!cfg().on}); };
 
-  /* перепроверка: платежи последних двух суток, по которым не пришло уведомление (таймер, lib/app.js → maintain) */
+  /* перепроверка: платежи последних двух недель (04.12: было двое суток — платёж, застрявший дольше, не выдавался никогда), по которым не пришло уведомление (таймер, lib/app.js → maintain) */
   async function sweep(){ if(!cfg().on) return 0; const t=now(); let n=0;
-    const L=(await store.scan('payments',x=>x.status==='pending'&&x.ts>t-2*DAY&&x.ts<t-60e3)).slice(0,60);
+    const L=(await store.scan('payments',x=>x.status==='pending'&&x.ts>t-14*DAY&&x.ts<t-60e3)).slice(0,60);
     for(const p of L){ try{ if(await settle(p,await ykGet(p.id))) n++; }catch(e){} } return n; }
 
   D['GET /api/admin/pay']=async()=>{ const t=now(), L=await store.scan('payments',x=>x.ts>t-30*DAY), ok=L.filter(x=>x.status==='succeeded'), us=await store.scan('users',u=>isPro(u,t));
     return json(200,{on:!!cfg().on,paid:ok.length,rub:ok.reduce((s,x)=>s+x.rub,0),pending:L.filter(x=>x.status==='pending').length,activePro:us.length,
       refunded:L.filter(x=>x.status==='refunded').length,
       recent:ok.sort((a,b)=>b.paidAt-a.paidAt).slice(0,30).map(x=>({plan:x.plan,rub:x.rub,paidAt:x.paidAt}))}); };
-  return {sweep};
+  return {sweep,audit};
 }
 module.exports={register,fromEnv,isPro,PLANS};

@@ -9434,7 +9434,7 @@ window.PANES.train={title:'Тренинг',order:6,at:4,mode(m){ MODE=m; ST.set(
 (function(){
 window.PANES=window.PANES||{};
 /* контакт для правообладателей и обратной связи: e-mail (name@domain.ru) или Telegram (@name) */
-const CONTACT='';   /* при желании впиши e-mail или Telegram проекта — он появится в документах и в «Правообладателям» */
+const CONTACT='@andrew18m';   /* поддержка — Telegram; появляется в подвале, документах и «Правообладателям» */
 const CONTACT_HREF=/^@/.test(CONTACT)?'https://t.me/'+CONTACT.slice(1):/@/.test(CONTACT)?'mailto:'+CONTACT:CONTACT;
 window.PANES.about={title:'О проекте',order:9,at:99,render(root){
   const steps=t=>(t.parts&&t.parts.length?t.parts.reduce((a,p)=>a+(p.steps||[]).length,0):(t.steps||[]).length);
@@ -29486,7 +29486,7 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, ch
      :`<a class="rk3-cta" href="${esc(tgLink(I.contact||'@andrew18m'))}" target="_blank" rel="noopener"><span>Купить через Telegram · ${RUB(rub)}</span></a>`}
    ${(()=>{ const left=Math.ceil(((+I.until||0)-Date.now())/864e5);   /* критика 05.12: в конце семестра честно сказать, что доступ ненадолго */
      return left>0&&left<=30?`<p class="rk3-of rk3-soonend">Доступ — до ${dateRu(I.until)} (конец семестра): осталось ${left} ${left%10===1&&left%100!==11?'день':left%10>=2&&left%10<=4&&(left%100<12||left%100>14)?'дня':'дней'}.</p>`:''; })()}
-   <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a></p>
+   <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a> · Оплатили, а доступа нет? Пишите в поддержку: <a href="https://t.me/andrew18m" target="_blank" rel="noopener">@andrew18m</a></p>
    <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
    <details class="rk3-promo"${o.err?' open':''}><summary>Есть промокод?</summary>
     <form class="rk3-code" data-rk3code><label class="vh" for="rk3CodeIn">Промокод</label>
@@ -29503,7 +29503,7 @@ function buyHTML(I,A,o){ o=o||{}; const P=I.prices||{}, per=k=>Math.round((P[k]|
     <a class="rk3-cta" href="${HR('ng','rk3')}"><span>${o.paid?'Начать подготовку →':'К подготовке →'}</span></a>
     ${codesHTML(A)}
     ${I.pay?`<h2 class="sp-h2">Промокоды одногруппникам</h2>${MAILF()}<div class="rk3-tfs">${card(1)}${card(5)}</div>
-      <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a></p>`:''}
+      <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a> · Оплатили, а доступа нет? Пишите в поддержку: <a href="https://t.me/andrew18m" target="_blank" rel="noopener">@andrew18m</a></p>`:''}
     <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
   </section>`; }
 function shareCode(k){ const t=codeMsg(k);
@@ -32010,7 +32010,7 @@ function viewHome(v){
    </section>
    <footer class="bh-foot rh-foot">
     <div class="bh-fact"><div class="bh-fv">${FX.viewsHTML('rh-vc')}</div><button type="button" class="bh-share" data-sharesite><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3"/><path d="m8 7 4-4 4 4"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>Поделиться</button></div>
-    <div class="bh-fbot"><button type="button" class="bh-logo" data-author aria-label="Андрей Матханов"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button><i aria-hidden="true">·</i><a href="#/about/legal">Правовая информация</a></div>
+    <div class="bh-fbot"><button type="button" class="bh-logo" data-author aria-label="Андрей Матханов"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button><i aria-hidden="true">·</i><a href="#/about/legal">Правовая информация</a><i aria-hidden="true">·</i><a href="https://t.me/andrew18m" target="_blank" rel="noopener">Поддержка: @andrew18m</a></div>
    </footer>
   </div>`;
   NEXT=null;

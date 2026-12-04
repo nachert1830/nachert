@@ -664,6 +664,8 @@ function createApp(o){
     if(text==='/pause'){ await setR({paused:true}); return say(from.id,'Напоминания на паузе. Вернуть — /resume.'); }
     if(text==='/resume'){ await setR({paused:false,canWrite:true}); return say(from.id,'Напоминания снова включены.'); }
     if(text==='/rk3'&&user.role==='admin'&&rk3) return say(from.id,await rk3.bot(parts,'tg:'+from.id+(user.name?' '+user.name:'')));
+    /* владелец: «оплатил, а доступа нет» — перепроверить платежи в ЮKassa, выдать застрявшие, объяснить остальные (lib/pay → audit) */
+    if(text==='/pays'&&user.role==='admin'&&payApi&&payApi.audit) return say(from.id,await payApi.audit(parts[1]));
     if(text==='/stop'){ await setR({enabled:false}); return say(from.id,'Напоминания выключены. Включить снова — в личном кабинете, раздел «Профиль».'); }
     if(!priv||!msg||!msg.text) return null;
     const m=botMenu(user,/^\//.test(text)?'Такой команды нет. Вот что есть:':'Я бот-навигатор и на вопросы по задачам здесь не отвечаю — это делает Наставник на сайте (кнопка «Спросить» у задачи) или автор (/ask).');
