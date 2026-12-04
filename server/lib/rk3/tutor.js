@@ -276,11 +276,13 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
       if(used>=cap) fail(429,paid?'На сегодня вопросов наставнику достаточно ('+cap+') — продолжим завтра. Разбор и вопросы шага работают.':'Бесплатные вопросы наставнику на сегодня закончились. В полной подготовке к РК3 — '+c.day+' в день.',{limit:cap,pay:!paid});
       await store.incr('ratelimit',dk,'n',1,{exp:t+2*DAY}); }
     const bk='rk3kop:'+mskDay(t), spent=(await store.get('ratelimit',bk)||{}).n||0;
-    if(spent>=c.dayRub*100) fail(503,'',{budget:true,quiet:true});
+    /* 05.12 (решение автора): дневной бюджет на исходе (≥ 70 %) — молча лёгкая модель; исчерпан — «лимит ответов на сегодня» (число ответов не обещаем) */
+    if(spent>=c.dayRub*100) fail(429,'Лимит ответов наставника на сегодня исчерпан — продолжим завтра. Разбор, подсказки и вопросы шага работают.',{budget:true,limit:true});
+    const dayLow=spent>=c.dayRub*70;
     /* бюджет покупателя за весь доступ: до heavyRub — старшая модель, до userRub — лёгкая, дальше — ответы из разбора */
     const uk=paid?'rk3usr:'+S.user.id:null, uSpent=uk?((await store.get('ratelimit',uk)||{}).n||0):0;
-    if(uk&&uSpent>=c.userRub*100) fail(429,'',{cap:true,quiet:true});
-    const M0=uk&&uSpent>=c.heavyRub*100&&c.light?c.light:c.model;
+    if(uk&&uSpent>=c.userRub*100) fail(429,'Лимит ответов наставника исчерпан. Разбор, подсказки, вопросы шага и новые задачи работают как раньше.',{cap:true,limit:true});
+    const M0=c.light&&(dayLow||uk&&uSpent>=c.heavyRub*100)?c.light:c.model;
     const st={k:Math.max(-1,Math.min(C.q.steps.length-(r2?0:1),parseInt(b.k,10)>=-1?parseInt(b.k,10):-1)),mode:b.mode==='try'?'try':'watch',rev:b.rev===true};
     /* память репетитора: только у вошедших с доступом — в ratelimit (без новой таблицы), 60 дней */
     const mk=paid||r2&&S?'rk3mem:'+S.user.id:null, memo=mk?await Promise.resolve(store.get('ratelimit',mk)).catch(()=>null):null;

@@ -701,6 +701,7 @@ html body .dzx-share.dzx-share.lg{height:auto!important;min-height:52px!importan
 .rk3-chk li label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--blue-s);cursor:pointer;font-size:14px;line-height:1.35}
 .rk3-chk li input{flex:none;width:18px;height:18px;margin-top:1px;accent-color:var(--acc)}
 .rk3-chk .rk3-qb[disabled]{opacity:.45;cursor:not-allowed}
+.rk3-rule .rk3-thk{margin-bottom:18px}
 .rk3-qe{margin:0 0 8px!important;padding:8px 10px;border-radius:10px;background:var(--blue-s);box-shadow:inset 3px 0 0 var(--acc)}
 .rk3-qe.no{box-shadow:inset 3px 0 0 var(--red)}
 .rk3-hint{margin:6px 0 0!important;padding:8px 10px;border-radius:10px;background:var(--blue-s)}

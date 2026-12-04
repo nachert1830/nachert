@@ -277,7 +277,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* 03.12: теория к билету (вопросы Б и В + определения, самопроверка), правила оформления, «Потренироваться ещё» на шаге */
   await chk('#/ng/rk3/t',()=>new Promise(res=>setTimeout(()=>{ const c=document.querySelectorAll('.rk3-thc').length, d=document.querySelectorAll('.rk3-def').length;
     if(c<6) return res('вопросов теории: '+c); if(d<15) return res('определений: '+d); const b=document.querySelector('.rk3-thc button'); if(!b) return res('нет кнопок у вопроса'); res(null); },1500)),'теория к РК3');
-  await chk('#/ng/rk3/r',()=>/А3/.test(document.querySelector('#view').innerText)&&/основн/i.test(document.querySelector('#view').innerText)?null:'нет правил оформления','как оформить РК3');
+  await chk('#/ng/rk3/r',()=>/ГОСТ 2\.303/.test(document.querySelector('#view').innerText)&&/основн/i.test(document.querySelector('#view').innerText)&&document.querySelectorAll('[data-rchk]').length>=6?null:'нет правил оформления (линии ГОСТ 2.303, чек-лист перед сдачей)','как оформить РК3');
   await chk('#/ng/rk3/p/proj',()=>new Promise(res=>setTimeout(()=>{ const m=document.querySelector('.rk3-more'); res(m&&/ДЗ №4/.test(m.innerText)?null:'нет «Потренироваться ещё» со ссылкой на ДЗ №4'); },1500)),'шаг 8: ещё задачи');
   /* 03.12: Наставник — одно окно на РК2 и ДЗ. РК2: ответ из разбора без модели (у сервера проверки её нет), шаг в шапке, «Открыть шаг» */
   await chk('#/ng/rk2/p/ang',()=>new Promise(res=>{ const C=RKP.tutorCtx&&RKP.tutorCtx(); if(!C||C.kind!=='rk2') return res('нет контекста РК2'); C.go(1);

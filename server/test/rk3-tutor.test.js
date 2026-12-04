@@ -141,7 +141,7 @@ test('Наставник на РК2: [[шаг N]] открывает шаг ра
   const T=require('../lib/rk3/tutor'); assert.equal(T.rk2Of({id:'ang',x:true,cond:'x'.repeat(500)}).cond.length,240);
 });
 
-test('Репетитор РК3: бюджет покупателя — сначала старшая модель, после RK3_HEAVY_RUB лёгкая, после RK3_USER_RUB — тихий отказ; сбой старшей — ответ лёгкой',async()=>{
+test('Репетитор РК3: бюджет покупателя — сначала старшая модель, после RK3_HEAVY_RUB лёгкая, после RK3_USER_RUB — честный «лимит»; сбой старшей — ответ лёгкой',async()=>{
   /* ответ стоит: 12000 входа × $2 + 300 × $10 = $0,027 ≈ 2,97 ₽ у старшей */
   const {c,s}=await setup('Ок.',T.fromEnv({PROXYAPI_KEY:'k',RK3_HEAVY_RUB:'5',RK3_USER_RUB:'6'})); await paidStudent(c,'a');
   const ask=()=>c.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q:'что делать?',consent:true},{as:'a'});
@@ -149,7 +149,15 @@ test('Репетитор РК3: бюджет покупателя — снача
   assert.equal(s.calls[0].model,'anthropic/claude-sonnet-5-5'); assert.equal(s.calls[1].model,'anthropic/claude-sonnet-5-5');
   assert.equal((await ask()).status,200); assert.equal(s.calls[2].model,'anthropic/claude-haiku-5-5','после 5 ₽ — лёгкая модель');
   let r; for(let i=0;i<20&&(r=await ask()).status===200;i++);
-  assert.equal(r.status,429); assert.equal(r.data.quiet,true,'без слов «недоступен» — браузер отвечает из разбора');
+  assert.equal(r.status,429); assert.equal(r.data.limit,true); assert.match(r.data.error,/Лимит ответов наставника исчерпан/,'честно: лимит, без обещаний числа ответов');
+  /* дневной бюджет всех покупателей: ≥ 70 % — молча лёгкая модель; исчерпан — «лимит ответов на сегодня» */
+  { const {c:c3,s:s3}=await setup('Ок.',T.fromEnv({PROXYAPI_KEY:'k',RK3_ASK_RUB:'10'})); await paidStudent(c3,'p');
+    const key='rk3kop:'+new Date(c3.clock.t+3*3600e3).toISOString().slice(0,10);
+    await c3.store.put('ratelimit',{id:key,n:750,exp:c3.clock.t+864e5});
+    const q=()=>c3.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q:'что дальше?',consent:true},{as:'p'});
+    let x=await q(); assert.equal(x.status,200,JSON.stringify(x.data)); assert.match(s3.calls.at(-1).model,/haiku/,'≥ 70 % дневного бюджета — лёгкая модель');
+    await c3.store.put('ratelimit',{id:key,n:1000,exp:c3.clock.t+864e5}); x=await q();
+    assert.equal(x.status,429); assert.match(x.data.error,/на сегодня исчерпан/); }
   /* старшая модель упала — тот же вопрос лёгкой */
   const s2={calls:[]}, net=async(url,o)=>{ if(url!==PX) return null; const b=JSON.parse(o.body); s2.calls.push(b.model);
     if(/sonnet/.test(b.model)) return {status:500,json:{error:'down'}}; return {status:200,json:{choices:[{message:{content:'Лёгкая.'}}],usage:{prompt_tokens:100,completion_tokens:10}}}; };
