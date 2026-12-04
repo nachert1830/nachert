@@ -65,8 +65,9 @@ const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499});   /* 10 ме�
 function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');
   return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'@andrew18m').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300),member:memberList(env.RK3_MEMBER),soon:env.RK3_SOON==='on'}; }
 /* конец семестра (по Москве): осенний — 10 февраля, весенний — 10 июля; доступ до него, если не задан RK3_UNTIL */
-function semesterEnd(t){ const d=new Date(t+3*3600e3), y=d.getUTCFullYear(), m=d.getUTCMonth(), at=(Y,M)=>Date.UTC(Y,M,10,20,59,59);
-  if(m>=7) return at(y+1,1); if(t<at(y,1)) return at(y,1); return at(y,6); }
+/* критика 05.12: раньше покупка 11–31 июля давала срок «10 июля» — уже прошедший, доступ закрывался сразу. Теперь — ближайшая граница после t */
+function semesterEnd(t){ const y=new Date(t+3*3600e3).getUTCFullYear(), at=(Y,M)=>Date.UTC(Y,M,10,20,59,59);
+  return [at(y,1),at(y,6),at(y+1,1)].find(x=>x>t); }
 /* настройки, которые владелец меняет из Telegram: контакт и ссылка на оплату по СБП (таблица config, запись rk3) */
 const okContact=x=>/^@[A-Za-z0-9_]{4,32}$/.test(x)||/^https:\/\/[^\s<>"]{4,200}$/.test(x);
 const okPay=x=>/^https:\/\/[^\s<>"]{6,300}$/.test(x);

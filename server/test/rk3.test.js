@@ -273,3 +273,12 @@ test('РК3: дорога в метро (Wi-Fi ↔ LTE, IPv4 и IPv6, новый
   for(let m=0;m<10&&!kicked;m++) for(const ip of ips){ const r=RK3.guard(g,{headers:UA,ip},t0+m*60e3+ips.indexOf(ip)*1e3); if(r&&r.kick){ kicked=true; break; } if(r&&r.set) Object.assign(g,r.set); }
   assert.ok(kicked,'пятеро с одного аккаунта — должно закрыть');
 });
+
+/* критика 05.12: срок доступа — как в оферте (п. 2): с 11 июля по 10 февраля — до 10 февраля, с 11 февраля по 10 июля — до 10 июля (23:59 МСК) */
+test('РК3: срок доступа по оферте — в том числе покупка 11–31 июля (раньше срок выходил уже прошедшим)',()=>{
+  const msk=s=>Date.parse(s+'+03:00'), end=s=>new Date(RK3.semesterEnd(msk(s))+3*3600e3).toISOString().slice(0,10);
+  assert.equal(end('2026-07-15T12:00:00'),'2027-02-10'); assert.equal(end('2026-07-11T00:00:01'),'2027-02-10'); assert.equal(end('2026-07-31T23:00:00'),'2027-02-10');
+  assert.equal(end('2026-12-05T12:00:00'),'2027-02-10'); assert.equal(end('2027-02-10T23:00:00'),'2027-02-10'); assert.equal(end('2027-02-11T00:00:01'),'2027-07-10');
+  assert.equal(end('2027-07-10T23:59:00'),'2027-07-10'); assert.equal(end('2026-08-01T10:00:00'),'2027-02-10');
+  for(let d=0;d<730;d++){ const t=msk('2026-01-01T12:00:00')+d*864e5; assert.ok(RK3.semesterEnd(t)>t,'срок в прошлом: '+new Date(t).toISOString()); }
+});

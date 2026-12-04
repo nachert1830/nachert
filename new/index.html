@@ -9419,7 +9419,7 @@ window.PANES.about={title:'О проекте',order:9,at:99,render(root){
   </div>
   <section class="ab-legal" id="legal"><h2>Правовая информация</h2>
    <div class="ab-lg">
-    <div><h4>Статус проекта</h4><p>«Начерт» — авторский учебный проект Андрея Матханова. Всё, что объясняет курс, — разборы, теория, 3D, Мармелад по курсу — бесплатно. Платная подписка <a href="#/pro">Мармелад Pro</a> добавляет проверку листа по фото, больше ответов старшей модели и тренажёр без ограничений. Полная <a href="#/ng/rk3/buy">подготовка к РК3 по начерту</a> — платная: шаг 1 бесплатно, остальные шаги и пробный РК3 — 199 ₽ за человека, 499 ₽ за 5 и 899 ₽ за 10 (<a href="../oferta/">условия, оферта, возврат и контакты исполнителя</a>). <a href="#/live">Онлайн-разборы</a>, которые ведёт автор, — его отдельная личная деятельность и к сайту не относятся. Название МГТУ им. Н.Э. Баумана на сайте указывает учебные издания, по которым построен курс (список ниже).</p></div>
+    <div><h4>Статус проекта</h4><p>«Начерт» — авторский учебный проект Андрея Матханова. Всё, что объясняет курс, — разборы, теория, 3D, Мармелад по курсу — бесплатно. Платная подписка <a href="#/pro">Мармелад Pro</a> добавляет проверку листа по фото, больше ответов старшей модели и тренажёр без ограничений. Полная <a href="#/ng/rk3/buy">подготовка к РК3 по начерту</a> — платная: шаг 1 бесплатно, остальные шаги и пробный РК3 — 199 ₽ за человека и 499 ₽ за группу из 5 (<a href="../oferta/">условия, оферта, возврат и контакты исполнителя</a>). <a href="#/live">Онлайн-разборы</a>, которые ведёт автор, — его отдельная личная деятельность и к сайту не относятся. Название МГТУ им. Н.Э. Баумана на сайте указывает учебные издания, по которым построен курс (список ниже).</p></div>
     <div><h4>Что взято из учебных изданий</h4><p>Условия задач рабочей тетради, формулировки домашних заданий и вопросов рубежного контроля, теория и методика — по учебным изданиям МГТУ (список ниже). Они приводятся в учебных целях со ссылкой на источник (ст. 1274 ГК РФ).</p></div>
     <div><h4>Что сделано для сайта</h4><p>Решения, пошаговые построения, чертежи, пояснения, интерактивные модели, оформление и программный код подготовлены для этого сайта. Разборы домашних заданий показывают метод построения.</p></div>
     <div><h4>Правообладателям</h4><p>Если вы считаете, что какой-то материал размещён неправомерно, напишите${CONTACT?` — <a href="${CONTACT_HREF}">${escH(CONTACT)}</a>`:' автору проекта'}: материал будет исправлен или удалён.</p></div>
@@ -29350,7 +29350,7 @@ const API=()=>String(self.CLUB_API||'').replace(/\/$/,'');
 const tok=()=>{ try{ const v=localStorage.getItem('lk_tok'); try{ return JSON.parse(v)||v||''; }catch(_){ return v||''; } }catch(e){ return ''; } };
 /* адрес сервера задаёт ../lk/config.js (defer) — экран может открыться раньше: ждём загрузки страницы, не дольше 5 с */
 /* 03.12: не ждать полной загрузки страницы (картинки, шрифты, 3D — на телефоне это секунды): адрес появляется вместе с config.js */
-const apiReady=()=>API()||document.readyState==='complete'?Promise.resolve():new Promise(res=>{ const t0=Date.now(), w=()=>API()||document.readyState==='complete'||Date.now()-t0>5000?res():setTimeout(w,40); w(); });
+const apiReady=()=>API()||document.readyState==='complete'?Promise.resolve():new Promise(res=>{ const t0=Date.now(), w=()=>API()||document.readyState==='complete'||Date.now()-t0>20000?res():setTimeout(w,60); w(); });   /* критика 05.12: на медленной сети 5 с мало — была ложная «Сервер недоступен» */
 function api(path,o){ return apiReady().then(()=>api0(path,o)); }
 function api0(path,o){ o=o||{}; const h={}; const t=tok(); if(t&&/^[A-Za-z0-9_-]{20,64}$/.test(t)) h.authorization='Bearer '+t; if(o.body) h['content-type']='application/json';
   if(!API()) return Promise.reject(Object.assign(new Error('Сервер подготовки сейчас недоступен. Обнови страницу позже.'),{status:0}));
@@ -29385,7 +29385,7 @@ const leftTxt=()=>{ const n=paidLeft(); return n+' '+(n%10===1&&n%100!==11?'ша
 /* вход для шага со входом: после входа кабинет вернёт сюда (lk_ret) */
 function loginTo(how,ret){ try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(ret||location.hash||''))); }catch(e){} location.href='../lk/#/login'+(/^(tg|ya|mail)$/.test(how||'')?'/'+how:''); }
 let INFO=null;
-const info=()=>INFO?Promise.resolve(INFO):api('/api/rk3/info').then(j=>{ if(Array.isArray(j.free)) FREE.splice(0,FREE.length,...j.free.slice(0,20)); if(Array.isArray(j.member)) MEMBER=j.member.slice(0,20); if(typeof j.soon==='boolean') SOON=j.soon; return INFO=j; }).catch(()=>INFO={prices:{1:199,5:499,10:899},pay:false,contact:'',free:FREE,offline:true});
+const info=()=>INFO?Promise.resolve(INFO):api('/api/rk3/info').then(j=>{ if(Array.isArray(j.free)) FREE.splice(0,FREE.length,...j.free.slice(0,20)); if(Array.isArray(j.member)) MEMBER=j.member.slice(0,20); if(typeof j.soon==='boolean') SOON=j.soon; return INFO=j; }).catch(()=>({prices:{1:199,5:499},pay:false,contact:'',free:FREE,offline:true}));   /* критика 05.12: сбой не запоминаем — следующий экран спросит снова */
 /* методика всех шагов для помощника (guide.js читает RK3P.TOPICS) — один раз, при доступе */
 let FULL=false;
 function loadTopics(){ if(FULL||!paid()) return; FULL=true; api('/api/rk3/topics').then(j=>(j.topics||[]).forEach(x=>{ const T=TOP(x.id); if(T) Object.assign(T,x); })).catch(()=>{ FULL=false; }); }
@@ -29436,6 +29436,8 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, fu
    <div class="rk3-tars" role="radiogroup" aria-label="Тариф">${plan('rk3_5',5)}${plan('rk3_1',1)}</div>
    ${I.pay?`<button type="button" class="rk3-cta" data-rk3buy="${sel}"><span>${guest?'Войти и оплатить':'Оплатить'} ${RUB(rub)}</span></button>`
      :`<a class="rk3-cta" href="${esc(tgLink(I.contact||'@andrew18m'))}" target="_blank" rel="noopener"><span>Купить через Telegram · ${RUB(rub)}</span></a>`}
+   ${(()=>{ const left=Math.ceil(((+I.until||0)-Date.now())/864e5);   /* критика 05.12: в конце семестра честно сказать, что доступ ненадолго */
+     return left>0&&left<=30?`<p class="rk3-of rk3-soonend">Доступ — до ${dateRu(I.until)} (конец семестра): осталось ${left} ${left%10===1&&left%100!==11?'день':left%10>=2&&left%10<=4&&(left%100<12||left%100>14)?'дня':'дней'}.</p>`:''; })()}
    <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a></p>
    <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
    <details class="rk3-promo"${o.err?' open':''}><summary>Есть промокод?</summary>
@@ -29473,7 +29475,7 @@ function bindBuy(v,redraw){
   /* «Оплатить»: платёж создаёт сервер, номер платежа запоминаем — после возврата с ЮKassa по нему спрашиваем «оплачено?» */
   v.querySelectorAll('[data-rk3buy]').forEach(b=>b.addEventListener('click',()=>{ if(!tok()) return login(); const plan=b.dataset.rk3buy, er=v.querySelector('[data-rk3payerr]');
     if(er) er.textContent=''; b.disabled=true; const t0=b.textContent; b.textContent='Открываю оплату…';
-    api('/api/pay/create',{method:'POST',body:{plan}}).then(x=>{ try{ sessionStorage.setItem('rk3_pid',x.id); TRACK('rk3_checkout',{plan}); }catch(_){} location.href=x.url; })
+    api('/api/pay/create',{method:'POST',body:{plan}}).then(x=>{ try{ sessionStorage.setItem('rk3_pid',x.id); localStorage.setItem('rk3_pid',x.id); TRACK('rk3_checkout',{plan}); }catch(_){} location.href=x.url; })
       .catch(ex=>{ b.disabled=false; b.textContent=t0; if(ex.status===401&&!(ex.data&&ex.data.kicked)) return login(); if(er) er.textContent=ex.message; }); }));
   v.querySelectorAll('[data-rk3copy]').forEach(b=>b.addEventListener('click',()=>copyText(codeMsg(b.dataset.rk3copy),'Промокод скопирован — отправь одногруппнику')));
   v.querySelectorAll('[data-rk3share]').forEach(b=>b.addEventListener('click',()=>shareCode(b.dataset.rk3share)));
@@ -29487,10 +29489,12 @@ function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sa
     v.innerHTML=page((sale?`<a class="rkq-back rk3-sale-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a>`:head(o.paid?'Оплачено ✓':'Доступ открыт'))+(o.note||'')+buyHTML(I,A,o),sale);
     bindBuy(v,x=>draw(Object.assign({force:true},x||{}))); if(A.access) loadTopics(); }); };
   if(!paidRet){ v.innerHTML=page(LOADING); draw(); return 'Доступ · Подготовка к РК3'; }
-  let pid=''; try{ pid=sessionStorage.getItem('rk3_pid')||''; }catch(e){}
+  /* критика 05.12: банк после СБП часто возвращает в новую вкладку — sessionStorage там пуст, номер платежа берём и из localStorage */
+  let pid=''; try{ pid=sessionStorage.getItem('rk3_pid')||localStorage.getItem('rk3_pid')||''; }catch(e){}
   v.innerHTML=page(head('Проверяю оплату')+'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Узнаю у банка, прошла ли оплата. Обычно это несколько секунд.</div>');
-  if(!tok()){ draw(); return 'Доступ · Подготовка к РК3'; }
-  const t0=Date.now(), done=(st)=>{ try{ sessionStorage.removeItem('rk3_pid'); }catch(e){}
+  /* вернулись с оплаты в другой браузер (банк открыл ссылку не там, где платили): не показывать снова «Оплатить» без объяснения */
+  if(!tok()){ draw({note:'<div class="rk3-wait err" role="status"><p>Если ты уже оплатил — войди тем же способом, что и при оплате: доступ уже в твоём аккаунте, платить второй раз не нужно.</p></div>'}); return 'Доступ · Подготовка к РК3'; }
+  const t0=Date.now(), done=(st)=>{ try{ sessionStorage.removeItem('rk3_pid'); localStorage.removeItem('rk3_pid'); }catch(e){}
     if(st==='succeeded'){ try{ FX.paid(); TRACK('rk3_paid',{}); }catch(_){} draw({force:true,paid:true}); }
     else info().then(I=>draw({force:true,note:`<div class="rk3-wait err" role="alert"><p>${st==='canceled'?'Оплата не прошла или отменена — деньги не списаны. Можно попробовать ещё раз.':'Банк ещё не подтвердил оплату. Если деньги списались, доступ откроется сам в течение 15 минут — эту страницу можно закрыть.'}</p>${helpHTML(I,pid)}</div>`})); };
   const poll=()=>{ if(!v.isConnected||!/\/paid/.test(location.hash)) return;
@@ -29775,10 +29779,13 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
      k = −1 — условие и вопрос-прогноз; «реши сам» — шаг скрыт до «Сверить», «Подсказка» — что делаем на шаге */
   const rev=!tr||k<0||!!CUR.rev[k], fk=k<0?-1:rev?k:k-1, hints=Object.keys(CUR.hint||{}).length;
   let txt='', hasQ=false;
-  if(k<0){ txt=(tr?'<p><b>Реши на листе сам.</b> На каждом шаге построй, потом сверь.</p>':'')+(Q.pre?qHTML('pre',Q.pre,q):''); hasQ=!!Q.pre&&CUR.ans.pre==null; }
+  /* критика 05.12: в «реши сам» без данных задачу на листе не начертить, а ответ сверяется с листом (±1 мм) — координаты и размеры
+     всегда под рукой: на условии и первом шаге раскрыты, дальше — свёрнуты */
+  const dat=tr?coordsHTML(q).replace('<details class="rkp-co">','<details class="rkp-co rk3-dat"'+(k<=0?' open':'')+'>'):'';
+  if(k<0){ txt=(tr?'<p><b>Реши на листе сам.</b> Начерти по данным ниже в натуральную величину (1 : 1), на каждом шаге построй, потом сверь.</p>'+dat:'')+(Q.pre?qHTML('pre',Q.pre,q):''); hasQ=!!Q.pre&&CUR.ans.pre==null; }
   else if(!rev){ const xs=q.steps[k].x, hl=CUR.hint[k]||0;
     /* подсказка в две ступени: 1 — зачем шаг (без построения), 2 — как начертить по действиям; готовый чертёж — только «Сверить» */
-    txt=`<p><b>Шаг ${k+1} из ${N}.</b> Построй на листе, потом сверь.</p>`+(hl?`<p class="rk3-hint">Подсказка: ${xs&&xs.goal?esc(xs.goal):lead(q.steps[k].t)[0]}</p>`:`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint>Подсказка</button></p>`)
+    txt=`<p><b>Шаг ${k+1} из ${N}.</b> Построй на листе, потом сверь.</p>`+dat+(hl?`<p class="rk3-hint">Подсказка: ${xs&&xs.goal?esc(xs.goal):lead(q.steps[k].t)[0]}</p>`:`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint>Подсказка</button></p>`)
       +(hl>=2&&xs&&xs.how?`<ol class="rk3-xh rk3-hint">${xs.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>`:hl===1&&xs&&xs.how?`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint2>Как начертить?</button></p>`:''); }
   else { const wq=!tr&&Q.why&&QV(Q.why.k,q)===k;
     if(wq&&CUR.ans.why==null){ txt=qHTML('why',Q.why,q); hasQ=true; }

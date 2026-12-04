@@ -230,6 +230,8 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await chk('#/ng/rk3/p/perp',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax');
     const ts=document.querySelector('[data-smode="try"]'); if(!ts) return 'нет «Решу сам» на условии'; ts.click();
     if(!document.querySelector('.rk3-sol.try')) return '«Решу сам» — не в режиме «реши сам»';
+    /* критика 05.12: в «реши сам» есть данные, чтобы начертить задачу на листе 1 : 1 (координаты A и точек прямой a) */
+    { const d=document.querySelector('.rk3-sol.try .rk3-dat'); if(!d||!d.open||d.querySelectorAll('tbody tr').length<3) return '«Реши сам»: нет координат для чертежа на листе'; }
     const hb=document.querySelector('[data-shint]'); if(!hb||!hb.offsetParent) return 'кнопка «Подсказка» не видна';
     const fig0=document.querySelector('.rk3-fig').innerHTML; const h=document.querySelector('[data-shint]'); if(!h) return 'нет подсказки'; h.click();
     if(!document.querySelector('.rk3-hint')) return 'подсказка не открылась';
