@@ -23,6 +23,8 @@ function fromEnv(env){ env=env||process.env;
     /* юнит-экономика (docs/RK3-TUTOR.md): на покупателя за весь доступ — не больше RK3_USER_RUB (50 ₽). Первые RK3_HEAVY_RUB (30 ₽) —
        старшая модель (≈1,5–2 ₽ за ответ), дальше — лёгкая (≈0,1–0,2 ₽): так любой шаг можно спросить много раз и уложиться в бюджет */
     light:{model:LLM.pxModel(env.RK3_TUTOR_LIGHT||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},userRub:+env.RK3_USER_RUB||50,heavyRub:+env.RK3_HEAVY_RUB||30,
+    /* старшая модель (Sonnet) — только если автор включил: замер 05.12 — 3–10 ₽ за ответ против 0,2 ₽ у Haiku при той же точности на сложных вопросах */
+    heavy:env.RK3_TUTOR_HEAVY==='on',
     extra:(()=>{ try{ return JSON.parse(env.RK3_TUTOR_EXTRA||'{"thinking":{"type":"disabled"}}'); }catch(e){ return null; } })(),
     day:+env.RK3_ASK_DAY||150,guestDay:+env.RK3_ASK_GUEST||12,rk2Day:+env.RK2_ASK_DAY||40,dayRub:+env.RK3_ASK_RUB||500,rate:+env.TUTOR_RATE||110}; }
 
@@ -313,7 +315,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(ck){ const hit=await Promise.resolve(store.get('ratelimit',ck)).catch(()=>null);
       if(hit&&hit.a&&hit.exp>t){ const sg=segments(hit.a,true).done; if(sg.every(x=>{ const v=vetSeg(x,set); return !v.cut&&!RT.vetFacts(v.t,C,LS).length; })) return reply(hit.a,withAsk3d(cmdsOf(hit.raw||'',C,st)),'cache'); } }
     /* 3. модель: лёгкая по умолчанию; старшая — для сложного (своё решение, сравнение, повторное «не понимаю»), пока бюджет покупателя позволяет */
-    const heavyOK=c.model&&c.light&&!dayLow&&(!uk||uSpent<c.heavyRub*100)&&RT.wantsHeavy(cls,hist);
+    const heavyOK=c.heavy&&c.model&&c.light&&!dayLow&&(!uk||uSpent<c.heavyRub*100)&&RT.wantsHeavy(cls,hist);
     const M0=c.light?(heavyOK?c.model:c.light):c.model;
     const msgs=promptOf(C,q,hist);
     if(wantStream) ev('wait',{t:st.k>=0&&C.kind==='topic'?'Смотрю шаг '+(st.k+1)+'…':'Смотрю задачу…'});
@@ -327,7 +329,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     try{ r=await call(M); }
     catch(e){ await log({q,tid:id,model:M.model,error:String(e.message).slice(0,160),status:e.status||0});
       /* модель не ответила, а студент ещё ничего не увидел — вторая модель; не вышло и она — ответ из данных шага */
-      const M2=M===c.light?c.model:c.light;
+      const M2=M===c.light?(c.heavy?c.model:null):c.light;   /* старшая выключена — запасной путь сразу ответ из данных шага, без дорогого повтора */
       if(M2&&M2!==M&&!used){ M=M2; try{ r=await call(M); }catch(e2){ await log({q,tid:id,model:M.model,error:String(e2.message).slice(0,160),status:e2.status||0}); } } }
     if(!r){ if(!said) return backup('','fallback'); r={message:{content:''},usage:null,model:M.model}; }
     const raw=String(r.message.content||''); take(raw,true);

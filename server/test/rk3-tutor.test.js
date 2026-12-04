@@ -36,7 +36,7 @@ test('Репетитор РК3: модель видит методичку и з
   assert.match(user,/Шаг 2: Меридиональная плоскость/); assert.match(user,/Студент смотрит шаг 2 из 4/);
   assert.ok(user.includes(T.taskText({kind:'topic',q,T:GEN.TOP('ttor'),id:'ttor'},{k:1,mode:'watch'}).split('\n')[1]));
   assert.doesNotMatch(JSON.stringify(b),/ИГНОРИРУЙ/);
-  assert.equal(b.model,'anthropic/claude-sonnet-5-5','своё рассуждение («а можно…») — старшая модель');
+  assert.equal(b.model,'anthropic/claude-haiku-5-5','по умолчанию — лёгкая модель (старшая выключена, RK3_TUTOR_HEAVY)');
 });
 
 test('Репетитор РК3: «реши сам» — шаг не раскрывается; билет — пока ответы закрыты',async()=>{
@@ -144,7 +144,7 @@ test('Наставник на РК2: [[шаг N]] открывает шаг ра
 
 test('Наставник РК3: маршрут моделей — лёгкая по умолчанию, старшая для сложного до RK3_HEAVY_RUB; бюджет исчерпан — ответ из данных шага; сбой — запасная модель',async()=>{
   /* ответ старшей стоит: 12000 входа × $2 + 300 × $10 = $0,027 ≈ 2,97 ₽ */
-  const {c,s}=await setup('Ок, разберём твой вариант.',T.fromEnv({PROXYAPI_KEY:'k',RK3_HEAVY_RUB:'5',RK3_USER_RUB:'8'})); await paidStudent(c,'a');
+  const {c,s}=await setup('Ок, разберём твой вариант.',T.fromEnv({PROXYAPI_KEY:'k',RK3_HEAVY_RUB:'5',RK3_USER_RUB:'8',RK3_TUTOR_HEAVY:'on'})); await paidStudent(c,'a');
   const ask=q=>c.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q,consent:true},{as:'a'});
   assert.equal((await ask('что делать с этой точкой?')).status,200); assert.match(s.calls[0].model,/haiku/,'обычный вопрос — лёгкая модель');
   assert.equal((await ask('а можно решить иначе?')).status,200); assert.match(s.calls[1].model,/sonnet/,'своё рассуждение — старшая');
@@ -163,7 +163,7 @@ test('Наставник РК3: маршрут моделей — лёгкая �
   const s2={calls:[]}; let down=/sonnet/;
   const net=async(url,o)=>{ if(url!==PX) return null; const b=JSON.parse(o.body); s2.calls.push(b.model);
     if(down.test(b.model)) return {status:500,json:{error:'down'}}; return {status:200,json:{choices:[{message:{content:'Запасная модель ответила.'}}],usage:{prompt_tokens:100,completion_tokens:10}}}; };
-  const c2=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),rk3tutor:ON},net}); await c2.owner(); await c2.yandex({id:'77',first_name:'Боря'},{who:'b'});
+  const c2=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),rk3tutor:T.fromEnv({PROXYAPI_KEY:'k',RK3_TUTOR_HEAVY:'on'})},net}); await c2.owner(); await c2.yandex({id:'77',first_name:'Боря'},{who:'b'});
   let r2=await c2.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'а можно h не через A?',consent:true},{as:'b'});
   assert.equal(r2.status,200,JSON.stringify(r2.data)); assert.match(r2.data.answer,/Запасная/); assert.ok(s2.calls.some(m=>/haiku/.test(m)));
   down=/./; c2.clock.t+=11*60e3;

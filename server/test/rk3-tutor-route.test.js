@@ -113,7 +113,7 @@ test('Обработчик: кеш — второй такой же вопрос
 
 test('Обработчик: модель недоступна (обе) — ответ из данных шага, без ошибки; в потоке — тоже',async()=>{
   const {c,s}=await setup(null);
-  let r=await ask(c,{q:'а можно провести h не через A?'}); assert.equal(r.status,200); assert.equal(r.data.src,'fallback'); assert.ok(r.data.answer.length>30); assert.equal(s.calls.length,2);
+  let r=await ask(c,{q:'а можно провести h не через A?'}); assert.equal(r.status,200); assert.equal(r.data.src,'fallback'); assert.ok(r.data.answer.length>30); assert.equal(s.calls.length,1,'старшая выключена — без дорогого повтора');
   r=await ask(c,{q:'а можно провести f не через A?',stream:true}); assert.equal(r.status,200); assert.match(String(r.raw.body),/"src":"fallback"/);
 });
 
