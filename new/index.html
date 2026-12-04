@@ -4,10 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <title>Начерт — начертательная геометрия по шагам</title>
-<meta name="description" content="Методический сервис по начертательной геометрии и инженерной графике: подготовка к каждому ДЗ и РК уровнями, метод и типичные ошибки, разбор по шагам, тетрадь (89 задач) и 3D-модель с эпюром.">
+<meta name="description" content="Методический сервис по начертательной геометрии и инженерной графике: подготовка к ДЗ и РК уровнями, метод и типичные ошибки, разбор по шагам, тетрадь (89 задач) и 3D-модель с эпюром.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com https://*.google-analytics.com https://www.googletagmanager.com https://*.goatcounter.com; connect-src 'self' https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru https://api-metrika.yandex.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.goatcounter.com; frame-src https://mc.yandex.ru https://mc.yandex.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>/* тема до первой отрисовки, чтобы не было вспышки светлой */try{var t=JSON.parse(localStorage.getItem('nch2_theme'));if(t!=='light'&&t!=='dark')t='dark';   /* копия /new/: тёмная тема — основная */document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>/* 05.12: ключ устройства (критика п. 18) — случайный, хранится в этом браузере; ко всем запросам к API кабинета — заголовок x-dev-key.
+ Сессия с доступом к РК3 привязана к нему, а не к User-Agent: «версия для ПК» больше не выкидывает */
+(function(){try{var k=localStorage.getItem('nch_dk');if(!/^[0-9a-f]{32}$/.test(k||'')){var a=new Uint8Array(16);crypto.getRandomValues(a);k=Array.prototype.map.call(a,function(b){return(b<16?'0':'')+b.toString(16);}).join('');localStorage.setItem('nch_dk',k);}
+var F=window.fetch;if(!F)return;window.fetch=function(u,o){try{var A=String(self.CLUB_API||'').replace(/\/$/,''),s=typeof u==='string'?u:u&&u.url||'';
+if(A&&s.indexOf(A+'/api/')===0&&!(u instanceof Request)){o=Object.assign({},o||{});var h=o.headers;if(h instanceof Headers){h=new Headers(h);h.set('x-dev-key',k);}else{h=Object.assign({},h||{});h['x-dev-key']=k;}o.headers=h;}}catch(e){}return F.call(this,u,o);};}catch(e){}})();</script>
 <script>try{if(/[?&]ds=b[123]\b/.test(location.search)||/^b[123]$/.test(localStorage.getItem('nch_ds')||''))window.LBLW=3;}catch(e){}</script>
 <script>/* вариант оформления чертежей на выбор (a — по умолчанию, b, c): ?ds=b запоминается */try{var m=/[?&]ds=(a|b|c|ink|soft|b1|b2|b3)\b/.exec(location.search),d=m?m[1]:localStorage.getItem('nch_ds');if(m)localStorage.setItem('nch_ds',d);if(d&&d!=='a')document.documentElement.setAttribute('data-ds',d);}catch(e){}</script>
 <meta name="color-scheme" content="light dark">
@@ -5733,7 +5738,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=23">
+<link rel="stylesheet" href="blue.css?v=26">
 <link rel="stylesheet" href="rk3sale.css?v=7">
 </head>
 <body>
@@ -5758,6 +5763,37 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <div id="liveBar" hidden></div>
 
 <main id="view" tabindex="-1"></main>
+<!-- 05.12, скорость (критика п. 5): план РК3 рисуется сразу, пока докачивается остальная страница (≈ 1,1 МБ сжатого кода ниже).
+     Снимок — последний план этого браузера (localStorage rk3_snap, пишет hubView) или встроенный гостевой (tools/rk3-snap.js;
+     tests/rk3.js сверяет его с живым планом). Ссылки снимка — обычные адреса: касание до загрузки откроет нужный шаг, как только
+     приложение запустится; приложение перерисовывает экран целиком (у #view снимается data-snap) -->
+<template id="rk3snap0"><!--rk3snap--><div class="wrap page rkp-page rk3-page rkq rk3-wallp"><div class="ptop"></div><div class="rk3-wall" data-rk3wall="">
+<div class="rk3-wall-in">
+<nav class="rk-sj" aria-label="Предмет"><a href="#/ng/rk3" class="on">Начерт</a><a href="#/ig/rk3" class="">Инжа</a></nav><div class="rk-tabs" role="tablist" aria-label="Рубежный контроль"><a role="tab" class="rkt" href="#/ng/check" aria-selected="false"><b>РК1</b><small>прошёл</small></a><a role="tab" class="rkt" href="#/ng/rk2" aria-selected="false"><b>РК2</b><small>прошёл</small></a><a role="tab" class="rkt on cur" href="#/ng/rk3" aria-selected="true"><b>РК3</b><small>скоро</small></a></div>
+<section class="rkp-hero rkq-hero">
+<h1>Подготовка к РК3</h1>
+<p class="rkq-lead">Три задачи на двух листах: фигура на прямой, касательная плоскость и пересечение с поверхностью.</p>
+<div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" aria-label="Пройдено 0 из 12 шагов">
+<div class="rkq-mt"><b>Пройдено 0 из 12 шагов</b><span>0%</span></div>
+<div class="rkq-bar"><i style="width:0%"></i></div></div>
+<a class="btn pri lg rkp-go" href="#/ng/rk3/p/perp">Начать: шаг 1 →</a>
+</section>
+<a class="rk3-unlock" href="#/ng/rk3/buy"><span class="rk3-lock-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span><span><b>Шаг 1 — бесплатно</b><small>Ещё 10 шагов и пробный РК3</small></span><em>Открыть</em></a>
+<ol class="rkq-steps" aria-label="12 шагов"><li class=" now"><a href="#/ng/rk3/p/perp"><span class="rkq-n">1</span><b>Перпендикуляр к прямой</b></a></li><li class=" lock"><a href="#/ng/rk3/p/fig"><span class="rkq-n">2</span><b>Фигура на прямой</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/apex"><span class="rkq-n">3</span><b>Вершина на другой прямой</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tsph"><span class="rkq-n">4</span><b>Касательная плоскость к сфере</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tcone"><span class="rkq-n">5</span><b>Касательная плоскость к конусу и цилиндру</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/ttor"><span class="rkq-n">6</span><b>Касательная плоскость к тору</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/lsurf"><span class="rkq-n">7</span><b>Прямая и поверхность</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/proj"><span class="rkq-n">8</span><b>Одна поверхность — проецирующая</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/pl"><span class="rkq-n">9</span><b>Посредники — плоскости уровня</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/csph"><span class="rkq-n">10</span><b>Сферы с постоянным центром</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/esph"><span class="rkq-n">11</span><b>Сферы с переменным центром</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/x"><span class="rkq-n">12</span><b>Пробный РК3</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li></ol>
+</div>
+<button type="button" class="rk3-wall-eye" data-rk3peek="" aria-label="Коснитесь для предпросмотра"><svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 24S12 12.5 24 12.5 43 24 43 24 36 35.5 24 35.5 5 24 5 24Z"></path><circle cx="24" cy="24" r="6.4"></circle><path d="M8.5 7.5 39.5 40.5"></path></svg><b>Коснитесь для предпросмотра</b><small>план подготовки к РК3</small></button>
+<aside class="rk3-wall-card" aria-label="Подготовка к РК3">
+<h2>Подготовка и пробный РК3</h2>
+<ol class="rk3-wall-plan" aria-label="План: 11 шагов и пробный РК3"><li class="free"><a href="#/ng/rk3/p/perp">Перпендикуляр к прямой<i>бесплатно</i></a></li><li>Фигура на прямой</li><li>Вершина на другой прямой</li><li>Касательная плоскость к сфере</li><li>Касательная плоскость к конусу и цилиндру</li><li>Касательная плоскость к тору</li><li>Прямая и поверхность</li><li>Одна поверхность — проецирующая</li><li>Посредники — плоскости уровня</li><li>Сферы с постоянным центром</li><li>Сферы с переменным центром</li><li class="x">Пробный РК3</li></ol>
+<a class="rk3-cta light" href="#/ng/rk3/buy"><span>Открыть доступ · 199 ₽</span></a>
+</aside>
+<a class="rk3-wall-bar" href="#/ng/rk3/buy"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
+</div></div><!--/rk3snap--></template>
+<script>(function(){try{if(!/^#\/ng\/rk3\/?$/.test(location.hash))return;var v=document.getElementById('view'),h='',x=null;
+try{x=JSON.parse(localStorage.getItem('rk3_snap')||'null');}catch(e){}
+if(x&&x.h&&Date.now()-x.t<30*864e5)h=x.h;else{var t=document.getElementById('rk3snap0');h=t?t.innerHTML.replace(/<!--\/?rk3snap-->/g,''):'';}
+if(!h||!/rkq-steps/.test(h))return;v.innerHTML=h;v.dataset.snap='1';
+var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.style.height=Math.max(380,Math.round(innerHeight-w.getBoundingClientRect().top-90))+'px';}catch(e){}})();</script>
 
 <div class="stuck" id="stuck"><div class="wrap"><b>Не нашёл свой вопрос?</b><span>Напиши, что не получается, своими словами</span><button type="button" id="stuckBtn">Найти на сайте →</button></div></div>
 
@@ -9398,7 +9434,7 @@ window.PANES.train={title:'Тренинг',order:6,at:4,mode(m){ MODE=m; ST.set(
 (function(){
 window.PANES=window.PANES||{};
 /* контакт для правообладателей и обратной связи: e-mail (name@domain.ru) или Telegram (@name) */
-const CONTACT='';   /* при желании впиши e-mail или Telegram проекта — он появится в документах и в «Правообладателям» */
+const CONTACT='@andrew18m';   /* поддержка — Telegram; появляется в подвале, документах и «Правообладателям» */
 const CONTACT_HREF=/^@/.test(CONTACT)?'https://t.me/'+CONTACT.slice(1):/@/.test(CONTACT)?'mailto:'+CONTACT:CONTACT;
 window.PANES.about={title:'О проекте',order:9,at:99,render(root){
   const steps=t=>(t.parts&&t.parts.length?t.parts.reduce((a,p)=>a+(p.steps||[]).length,0):(t.steps||[]).length);
@@ -9415,19 +9451,20 @@ window.PANES.about={title:'О проекте',order:9,at:99,render(root){
   <div class="box tip ab-au" style="margin-bottom:16px"><h4>Автор</h4><p style="margin:0 0 12px">Создатель проекта — <b>владелец сайта</b>.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">${FX.juicyBtn('sm')}${window.FX&&FX.viewsHTML?FX.viewsHTML():''}</div></div>
   <div class="ab-grid">
    <div class="box rule"><h4>Что внутри</h4><ul class="ab-ul"><li><b>Начертательная геометрия</b> — Путь (уроки по порядку, к урокам встроены интерактивные лабы), Задачи (вся рабочая тетрадь с поиском и фильтрами, разбор по шагам или «решаю сам»), Проверь себя (тест, билеты РК, тренинг с повторением) и Шпаргалка.</li>${IGON()?'<li><b>Инженерная графика</b> — ДЗ 2: 30 вариантов в 3D с разрезами, сечением А–А и чертежом из модели; рабочая тетрадь — тела с отверстиями; теория по ЕСКД.</li>':''}<li><b>3D-модель и эпюр</b> — двигаешь точки и видишь чертёж и пространство; сцену можно отправить ссылкой.</li></ul></div>
-   <div class="box tip"><h4>Как это работает</h4><ul class="ab-ul"><li>Чертежи — векторные и рисуются кодом, поэтому чёткие на любом экране и в печати.</li><li>Лаборатории и 3D-модель — собственный движок на SVG и Canvas, без сторонних библиотек; всё работает на телефоне.</li><li>Прогресс хранится в браузере, вход и регистрация не нужны.</li><li>Все решения, чертежи и пояснения подготовлены для этого сайта и построены вычислением по данным условия. Где размеров в тетради нет, исходные точки сняты с её рисунка, а все построения от них выполнены точно — это отмечено на карточке задачи.</li><li>Обезличенная статистика посещений (Яндекс Метрика) включается только с вашего согласия: просмотры страниц и тип устройства, без имён и входа.</li></ul></div>
+   <div class="box tip"><h4>Как это работает</h4><ul class="ab-ul"><li>Чертежи — векторные и рисуются кодом, поэтому чёткие на любом экране и в печати.</li><li>Лаборатории и 3D-модель — собственный движок на SVG и Canvas, без сторонних библиотек; всё работает на телефоне.</li><li>Прогресс хранится в браузере; вход не обязателен — он нужен для кабинета, синхронизации между устройствами и покупки.</li><li>Все решения, чертежи и пояснения подготовлены для этого сайта и построены вычислением по данным условия. Где размеров в тетради нет, исходные точки сняты с её рисунка, а все построения от них выполнены точно — это отмечено на карточке задачи.</li><li>Статистика посещений (Яндекс Метрика, cookie) включается только с вашего согласия: просмотры страниц, клики, устройство и браузер — без имён.</li></ul></div>
    <div class="box warn"><h4>Как пользоваться</h4><ul class="ab-ul"><li><b>Начерт</b> учит методу: каждый шаг — построение, его обоснование и правило, на котором оно стоит.</li><li>Сайт объясняет метод и показывает ход построения шаг за шагом. Решение на своём листе выполняешь ты сам.</li><li>Требования к оформлению и методику задаёт твой преподаватель. Нашёл, что сделать понятнее, — напиши.</li><li>Задачи 51–89 не привязаны к конкретному РК: набор рубежного контроля определяет кафедра.</li></ul></div>
    <div class="box rule"><h4>Дорожная карта</h4><ul class="ab-ul"><li>Больше лабораторий: следы плоскости, пересечение прямой с плоскостью, замена плоскостей проекций.</li><li>3D-тела для задач на поверхности.</li><li>Разбор домашних заданий и билетов РК полностью, с объяснением каждого шага.</li></ul></div>
   </div>
   <section class="ab-legal" id="legal"><h2>Правовая информация</h2>
    <div class="ab-lg">
-    <div><h4>Статус проекта</h4><p>«Начерт» — авторский учебный проект Андрея Матханова. Всё, что объясняет курс, — разборы, теория, 3D, Мармелад по курсу — бесплатно. Платная подписка <a href="#/pro">Мармелад Pro</a> добавляет проверку листа по фото, больше ответов старшей модели и тренажёр без ограничений. Полная <a href="#/ng/rk3/buy">подготовка к РК3 по начерту</a> — платная: шаг 1 бесплатно, остальные шаги и пробный РК3 — 199 ₽ за человека и 499 ₽ за группу из 5 (<a href="../oferta/">условия, оферта, возврат и контакты исполнителя</a>). <a href="#/live">Онлайн-разборы</a>, которые ведёт автор, — его отдельная личная деятельность и к сайту не относятся. Название МГТУ им. Н.Э. Баумана на сайте указывает учебные издания, по которым построен курс (список ниже).</p></div>
+    <div><h4>Статус проекта</h4><p>«Начерт» — авторский учебный проект Андрея Матханова. Всё, что объясняет курс, — разборы, теория, 3D-модели — бесплатно. Платная только полная <a href="#/ng/rk3/buy">подготовка к РК3 по начерту</a>: шаг 1 бесплатно, остальные шаги и пробный РК3 — 199 ₽ за человека и 499 ₽ за группу из 5 (<a href="../oferta/">условия, оферта, возврат и контакты исполнителя</a>). <a href="#/live">Онлайн-разборы</a>, которые ведёт автор, — его отдельная личная деятельность и к сайту не относятся. Проект неофициальный: он не связан с МГТУ им. Н.Э. Баумана и его кафедрами и не действует от их имени. Название МГТУ на сайте указывает учебные издания, по которым построен курс (список ниже).</p></div>
+    <div><h4>Поддержка</h4><p>Вопросы по оплате, доступу и работе сайта — в Telegram <a href="https://t.me/andrew18m" target="_blank" rel="noopener">@andrew18m</a>. Оплатили, а доступ не открылся — напишите время оплаты и почту, указанную для чека: доступ откроем вручную.</p></div>
     <div><h4>Что взято из учебных изданий</h4><p>Условия задач рабочей тетради, формулировки домашних заданий и вопросов рубежного контроля, теория и методика — по учебным изданиям МГТУ (список ниже). Они приводятся в учебных целях со ссылкой на источник (ст. 1274 ГК РФ).</p></div>
     <div><h4>Что сделано для сайта</h4><p>Решения, пошаговые построения, чертежи, пояснения, интерактивные модели, оформление и программный код подготовлены для этого сайта. Разборы домашних заданий показывают метод построения.</p></div>
     <div><h4>Правообладателям</h4><p>Если вы считаете, что какой-то материал размещён неправомерно, напишите${CONTACT?` — <a href="${CONTACT_HREF}">${escH(CONTACT)}</a>`:' автору проекта'}: материал будет исправлен или удалён.</p></div>
-    <div><h4>Данные и cookie</h4><p>Без входа прогресс, тема и история поиска хранятся только в вашем браузере (localStorage). Вход по желанию: тогда прогресс синхронизируется между устройствами и хранится в Yandex Cloud в России, а оплата, вопросы автору и Наставнику и защита платного доступа описаны в <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных</a>. Вопросы Наставнику уходят зарубежной модели Claude только после отдельного согласия и без имени. Оплату принимает ЮKassa, данные карты сайт не получает. Яндекс Метрика (обезличенная статистика посещений) подключается только после вашего согласия в уведомлении о cookie: она применяет cookie и получает данные о просмотрах страниц, устройстве и браузере. Без согласия сайт не загружает сторонних скриптов; шрифты и все материалы загружаются с этого же сайта.${window.GC_CODE?' Просмотры страниц и обезличенные учебные действия (разбор открыт, пройден, ответ верный или нет) без cookie считает GoatCounter: IP-адрес он не сохраняет, посетителя не узнаёт; если нажать «Нет», не считает и он.':''} <a href="#/about/legal" data-ckreset>Изменить решение о cookie</a>.</p></div>
+    <div><h4>Данные и cookie</h4><p>Без входа прогресс, тема и история поиска хранятся только в вашем браузере (localStorage). Вход по желанию: тогда прогресс синхронизируется между устройствами и хранится в Yandex Cloud в России, а оплата, вопросы автору и Наставнику и защита платного доступа описаны в <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных</a>. Вопросы, на которые сайт не отвечает сам, Мармелад и наставник РК3 передают языковой модели Claude (Anthropic, США; через российский сервис ProxyAPI) — текст вопроса и место на сайте, без имени, в том числе без входа. Поэтому не пишите в вопросе личных данных. Наставник по ДЗ в кабинете и проверка фото листа обращаются к зарубежной модели только после отдельной отметки согласия. Ответы ИИ могут быть ошибочными. Оплату принимает ЮKassa, данные карты сайт не получает. Яндекс Метрика (обезличенная статистика посещений) подключается только после вашего согласия в уведомлении о cookie: она применяет cookie и получает данные о просмотрах страниц, устройстве и браузере. Без согласия сайт не загружает сторонних скриптов; шрифты и все материалы загружаются с этого же сайта.${window.GC_CODE?' Просмотры страниц и обезличенные учебные действия (разбор открыт, пройден, ответ верный или нет) без cookie считает GoatCounter: IP-адрес он не сохраняет, посетителя не узнаёт; если нажать «Нет», не считает и он.':''} <a href="#/about/legal" data-ckreset>Изменить решение о cookie</a>.</p></div>
     <div><h4>Персональные данные</h4><p><a href="#/privacy">Политика обработки персональных данных</a> · <a href="#/consent">Согласие на обработку персональных данных</a>. Отозвать согласие можно в любой момент — ссылкой «Изменить решение о cookie»${CONTACT?` или письмом на <a href="${CONTACT_HREF}">${escH(CONTACT)}</a>`:''}.</p></div>
-    <div><h4>Ответственность и проверка</h4><p>Материалы — учебные и предоставляются как есть: они объясняют метод и показывают ход построения. Каждый чертёж при каждом обновлении сайта проходит автоматическую проверку, а надёжность самой проверки измеряется подсадкой ошибок; результаты замеров опубликованы в <a href="../check/" target="_blank" rel="noopener">описании проверки</a>. Стопроцентной гарантии отсутствия ошибок не даёт ни одна проверка, поэтому решающее слово — за построением на твоём листе и за требованиями преподавателя. Работу, которую сдаёт студент, он выполняет самостоятельно и отвечает за неё сам. Нашёл расхождение — напиши: каждое сообщение разбирается.</p></div>
+    <div><h4>Ответственность и проверка</h4><p>Материалы — учебные и предоставляются как есть: они объясняют метод и показывают ход построения. При каждом обновлении сайта чертежи проверяются автоматически, а надёжность самой проверки измеряется подсадкой ошибок; что и как проверяется — в <a href="../check/" target="_blank" rel="noopener">описании проверки</a>. Стопроцентной гарантии отсутствия ошибок не даёт ни одна проверка, поэтому решающее слово — за построением на твоём листе и за требованиями преподавателя. Работу, которую сдаёт студент, он выполняет самостоятельно и отвечает за неё сам. Нашёл расхождение — напиши автору.</p></div>
    </div>
    <p class="ab-src"><b>Источники:</b> <a href="#" data-book="tb">Жирных Б.Г., Серёгин В.И., Шарикян Ю.Э. «Начертательная геометрия». — М.: Изд-во МГТУ им. Н.Э. Баумана, 2015</a>; <a href="#" data-book="wb">Жирных Б.Г., Новоселова Л.В. «Начертательная геометрия. Рабочая тетрадь». — М.: Изд-во МГТУ им. Н.Э. Баумана</a>; <a href="#" data-book="mu">Камзолов Е.П., Покровская М.В., Добровольская Н.А. «Выполнение домашних заданий по начертательной геометрии»: метод. указания. — М.: МВТУ им. Н.Э. Баумана, 1986</a>; ГОСТ 2.301–2.307 (ЕСКД).</p>
   </section>
@@ -9435,7 +9472,7 @@ window.PANES.about={title:'О проекте',order:9,at:99,render(root){
   if(location.hash==='#/about/legal'||location.hash==='#/about/changes') setTimeout(()=>{ const el=document.getElementById(location.hash.slice(8)); if(el) el.scrollIntoView({block:'start'}); },60);
 }};
 /* Политика обработки персональных данных и согласие (152-ФЗ). Данные оператора — здесь и в CONTACT выше. */
-const SITE_URL='https://nachert1830.ru', DOC_DATE='16 октября 2026 г.';
+const SITE_URL='https://nachert1830.ru', DOC_DATE='6 декабря 2026 г.';
 const mail=()=>CONTACT?`<a href="${CONTACT_HREF}">${escH(CONTACT)}</a>`:'e-mail оператора';
 const blk=(h,t)=>`<div><h4>${h}</h4>${t.replace(/<ul class="ab-ul">/g,'<ul class="ab-ul" style="margin:6px 0;font-size:14px;line-height:1.55;color:var(--ink2)">')}</div>`;
 /* GoatCounter считает без согласия (см. window.GC_CODE): что именно он получает и почему это не персональные данные */
@@ -9444,17 +9481,17 @@ const DATA_LIST='<ul class="ab-ul"><li>файлы cookie и идентифика
 window.PANES.privacy={title:'Политика обработки персональных данных',render(root){
   root.innerHTML=`<div class="eyebrow">Документ</div>
   <h1 style="margin-bottom:10px">Политика обработки персональных данных</h1>
-  <p class="lead" style="margin-bottom:24px">Как сайт «Начерт» (${SITE_URL}) обрабатывает данные посетителей. Действует в соответствии с Федеральным законом от 27.07.2006 № 152-ФЗ «О персональных данных».</p>
+  <p class="lead" style="margin-bottom:24px">Как сайт «Начерт» (${SITE_URL}) обрабатывает данные посетителей: статистика посещений и вопросы помощнику. Вход в кабинет, оплата и вопросы автору — в отдельном <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных кабинета</a>. Действует в соответствии с Федеральным законом от 27.07.2006 № 152-ФЗ «О персональных данных».</p>
   <section class="ab-legal" style="margin-top:0;padding-top:0;border-top:0"><div class="ab-lg" style="grid-template-columns:1fr">
-   ${blk('1. Оператор',`<p>Автор сайта «Начерт», физическое лицо. Сайт: ${SITE_URL}.${CONTACT?'<br>Для обращений: '+mail()+'.':''}</p>`)}
+   ${blk('1. Оператор',`<p>Матханов Андрей Михайлович, физическое лицо, автор сайта «Начерт». Сайт: ${SITE_URL}.<br>Для обращений: почта <a href="mailto:a_mathanov@mail.ru">a_mathanov@mail.ru</a>${CONTACT?' или '+mail():''}.</p>`)}
    ${blk('2. Какие данные обрабатываются',`<p>Только если вы нажали «Согласен» в уведомлении о cookie, через сервис Яндекс Метрика${window.GA_ID?' и сервис Google Analytics (Google LLC, США)':''} обрабатываются:</p>${DATA_LIST}${GC_NOTE}`)}
    ${blk('3. Цель',`<p>Обезличенная статистика посещаемости и использования учебных режимов: сколько людей заходит, какие страницы и режимы полезны, доходят ли до ответа, где интерфейс неудобен. Статистика нужна только для улучшения сайта. Посетителей не идентифицируют, рекламу не показывают.</p>`)}
    ${blk('4. Правовое основание',`<p>Ваше согласие на обработку персональных данных (п. 1 ч. 1 ст. 6 152-ФЗ). Текст согласия — <a href="#/consent">на отдельной странице</a>. Без согласия Яндекс Метрика не загружается и данные не собираются.${window.GC_CODE?' Для отметок GoatCounter (п. 2) согласие не требуется — это обезличенные сведения; отказаться от них можно кнопкой «Нет» в уведомлении о cookie.':''}</p>`)}
    ${blk('5. Кому передаются данные',`<p>ООО «Яндекс» (сервис Яндекс Метрика) — он собирает и хранит статистику по поручению оператора. Данные хранятся на серверах в Российской Федерации.${window.GA_ID?' Google Analytics (Google LLC, США) — собирает статистику по поручению оператора; данные передаются на серверы Google за пределами Российской Федерации (трансграничная передача).':' Трансграничная передача не осуществляется.'}${window.GC_CODE?' Сервис GoatCounter (серверы за пределами Российской Федерации) получает только обезличенные отметки о просмотрах из п. 2; IP-адрес он не сохраняет.':''} Другим лицам данные не передаются.</p>`)}
-   ${blk('6. Что не собирается',`<p>Сайт не запрашивает имя, e-mail или телефон, регистрации нет. Прогресс, тема оформления и история поиска хранятся только в вашем браузере (localStorage) и никуда не отправляются.</p>`)}
+   ${blk('6. Без входа и с входом',`<p>Без входа сайт не запрашивает имя, e-mail или телефон. Прогресс, тема оформления и история поиска хранятся в вашем браузере (localStorage). Вход по желанию: что тогда хранится (имя, группа, прогресс, оплаты, вопросы автору) — в <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных кабинета</a>.</p><p><b>Вопросы помощнику.</b> Если Мармелад или наставник РК3 не находит ответ на сайте, вопрос уходит на сервер сайта (Yandex Cloud, Россия), а оттуда — языковой модели Claude (Anthropic, США) через российский сервис ProxyAPI. Передаются текст вопроса, страница, задача и шаг, без имени и данных аккаунта; это происходит и без входа, по умолчанию. Это трансграничная передача: если в вопросе есть сведения о вас, они уйдут за рубеж, поэтому не пишите в вопросе личных данных. Сервер хранит вопрос и ответ в журнале 90 дней; ответы на повторяющиеся вопросы Мармелада сохраняются без срока и могут показываться другим посетителям. IP-адрес используется только для ограничения числа запросов и хранится не дольше двух суток. Наставник по ДЗ в кабинете и проверка фото листа обращаются к зарубежной модели только после отдельной отметки согласия. Ответы ИИ могут быть ошибочными.</p>`)}
    ${blk('7. Срок обработки',`<p>До отзыва согласия. После отзыва Яндекс Метрика на сайте больше не загружается, а по запросу оператор прекращает обработку уже собранных данных.</p>`)}
    ${blk('8. Ваши права',`<p>По ст. 14 152-ФЗ вы вправе:</p><ul class="ab-ul"><li>узнать, какие ваши данные обрабатываются, с какой целью и кому передаются;</li><li>потребовать уточнить, заблокировать или прекратить обработку данных;</li><li>отозвать согласие — ссылкой <a href="#/about/legal" data-ckreset>«Изменить решение о cookie»</a> на сайте${CONTACT?' или письмом на '+mail():''}.</li></ul><p>Ответ на обращение — в течение 10 рабочих дней.</p>`)}
-   ${blk('9. Защита данных',`<p>Сам сайт не принимает и не хранит данных посетителей; статистика передаётся из браузера напрямую в Яндекс Метрику по защищённому протоколу HTTPS. До вашего согласия сайт не загружает сторонних скриптов и не ставит cookie; шрифты и материалы загружаются с этого же сайта. Без согласия внешние запросы такие: ${window.GC_CODE?'обезличенная отметка о просмотре в GoatCounter (п. 2; после «Нет» не отправляется) и ':''}получение общего числа просмотров сайта из открытой статистики Яндекс Метрики${window.GC_CODE?' и GoatCounter':''} — без cookie и без данных о ваших действиях на сайте.</p>`)}
+   ${blk('9. Защита данных',`<p>Статистика передаётся из браузера напрямую в Яндекс Метрику по защищённому протоколу HTTPS; данные кабинета и вопросы помощнику — на сервер сайта, тоже по HTTPS. До вашего согласия сайт не загружает сторонних скриптов и не ставит cookie; шрифты и материалы загружаются с этого же сайта. Без согласия внешние запросы такие: ${window.GC_CODE?'обезличенная отметка о просмотре в GoatCounter (п. 2; после «Нет» не отправляется) и ':''}получение общего числа просмотров сайта из открытой статистики Яндекс Метрики${window.GC_CODE?' и GoatCounter':''} — без cookie и без данных о ваших действиях на сайте.</p>`)}
    ${blk('10. Изменения политики',`<p>Новая редакция публикуется на этой странице. Редакция от ${DOC_DATE}</p>`)}
   </div></section>`;
 }};
@@ -9539,8 +9576,14 @@ try{ const m=/[?&]pilot=([a-z0-9]{1,8})\b/i.exec(location.search); if(m) localSt
     if(document.querySelector('.ckn')) return;
     const d=document.createElement('div'); d.className='ckn'; d.setAttribute('role','region'); d.setAttribute('aria-label','Cookie');
     d.innerHTML='<span>Собирать обезличенную статистику посещений и учебных режимов ('+[ 'Яндекс Метрика', GA&&'Google Analytics' ].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' и $1')+', cookie)? <a href="#/consent">Согласие</a> · <a href="#/privacy">Политика</a></span><button type="button" data-ck="n">Нет</button><button type="button" data-ck="y">Согласен</button>';
-    d.addEventListener('click',e=>{ const b=e.target.closest('[data-ck]'); if(!b) return; window.CONSENT.set(b.dataset.ck); d.remove(); });
-    document.body.appendChild(d);
+    /* 05.12 (критика): плашка не закрывает низ страницы (план РК3) — у страницы снизу отступ на её высоту, пока она видна */
+    /* экран «на один экран» (стена РК3 и т. п.) не трогаем: отступ — только если страница и так длиннее окна */
+    const R=document.documentElement, fit=()=>{ if(!d.isConnected) return; R.style.setProperty('--cknh',d.offsetHeight+'px');
+      R.classList.remove('ckn-on'); if(R.scrollHeight>innerHeight+2) R.classList.add('ckn-on'); };
+    const later=()=>requestAnimationFrame(()=>setTimeout(fit,250));
+    d.addEventListener('click',e=>{ const b=e.target.closest('[data-ck]'); if(!b) return; window.CONSENT.set(b.dataset.ck); d.remove(); R.classList.remove('ckn-on'); R.style.removeProperty('--cknh');
+      window.removeEventListener('hashchange',later); window.removeEventListener('resize',later); });
+    document.body.appendChild(d); later(); window.addEventListener('hashchange',later); window.addEventListener('resize',later); try{ new ResizeObserver(later).observe(d); }catch(e){}
   }
   window.CONSENT={
     ok:()=>get()==='y',
@@ -29413,7 +29456,7 @@ function codesHTML(A){ const L=(A&&A.codes)||[]; if(!L.length) return '';
     rows.push(`<li class="rk3-cd${free>0?'':' used'}"><code>${esc(c.code)}</code><span class="rk3-cd-st">${free>0?(c.seats>1?'свободно '+free+' из '+c.seats:'свободен'):'активировал'+(c.names.length?': '+c.names.map(esc).join(', '):'')}</span>
       ${free>0?`<span class="rk3-cd-b"><button type="button" class="btn" data-rk3copy="${esc(c.code)}">Скопировать</button><button type="button" class="btn" data-rk3share="${esc(c.code)}">Отправить</button></span>`:''}</li>`); });
   const nfree=L.filter(c=>c.seats>c.used).length;
-  return `<section class="rk3-codes"><h2 class="sp-h2">Промокоды одногруппникам</h2><p class="rk3-pay-lead">Каждому — свой промокод: он одноразовый. Одногруппник входит в свой аккаунт и вводит его на странице доступа.</p>
+  return `<section class="rk3-codes" id="rk3Codes"><h2 class="sp-h2">Мои промокоды для одногруппников</h2><p class="rk3-pay-lead">Каждому — свой промокод: он одноразовый. Одногруппник входит в свой аккаунт и вводит его на странице доступа.</p>
     <ul>${rows.join('')}</ul>${nfree>1?`<button type="button" class="btn" data-rk3copyall>Скопировать все свободные (${nfree})</button>`:''}</section>`; }
 /* 03.12: страница покупки — как распродажа, но без дешёвых приёмов: честная скидка группы (5 мест против 5 × «только я»),
    настоящий срок (сколько дней до РК3 по плану семестра), что внутри — четыре пункта, один крупный «Оплатить». Без даты конца доступа. */
@@ -29421,14 +29464,17 @@ const RUB=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
 function rkLeft(){ try{ const i=RKS.info(3); if(i.past) return null; const c=RKS.count(i); return {hot:i.left<=14,t:c.word?c.b+' '+c.s:c.b+' '+c.s.replace(/ до недели РК3| до .*/,'')+' до РК3'}; }catch(e){ return null; } }
 const CHK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
 const INC=[['11 шагов с разбором','что строим, как начертить и почему'],['Пробный РК3','три задачи на двух листах, ответы для сверки'],
-  ['Наставник','ответит на вопрос по любому шагу'],['Новые задачи','свежие данные для самопроверки']];
-function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, full=5*P[1], off=Math.round((1-P[5]/full)*100), sel=o.plan||'rk3_5';
+  ['Наставник','ИИ отвечает на вопросы по шагам; может ошибаться'],['Новые задачи','свежие данные для самопроверки']];
+/* 05.12, решение автора: почта при оплате обязательна — чек самозанятого (422-ФЗ) уходит на неё; запоминаем в этом браузере */
+const MAILK='rk3_mail', okMail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+const MAILF=()=>{ let v=''; try{ v=localStorage.getItem(MAILK)||''; }catch(e){}
+  return `<p class="rk3-mail"><label for="rk3Mail">Почта для чека</label><input id="rk3Mail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@mail.ru" value="${esc(v)}"><small>Сюда придёт чек об оплате. Больше ничего не шлём.</small></p>`; };
+function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, cheap=P[5]<5*P[1], sel=o.plan||'rk3_5';
   const plan=(id,k)=>{ const on=id===sel;
     return `<button type="button" class="rk3-tar${on?' on':''}" role="radio" aria-checked="${on}" data-rk3plan="${id}" data-rub="${P[k]}">
      <span class="rk3-tar-r" aria-hidden="true"></span>
-     <span class="rk3-tar-t"><b>${k===1?'Только я':'Группа · 5 человек'}</b><small>${k===1?'доступ на твой аккаунт':'тебе доступ и 4 промокода одногруппникам'}</small></span>
-     <span class="rk3-tar-p">${k===5&&off>0?`<s>${RUB(full)}</s>`:''}<strong>${RUB(P[k])}</strong></span>
-     ${k===5&&off>0?`<span class="rk3-tar-b">−${off}%</span>`:''}</button>`; };
+     <span class="rk3-tar-t"><b>${k===1?'Только я':'Группа · 5 человек'}</b><small>${k===1?'доступ на твой аккаунт':'тебе доступ и 4 промокода одногруппникам'}</small>${k===5&&cheap?`<small class="rk3-tar-c">${P[5]/5<=100?'меньше 100 ₽':Math.ceil(P[5]/5)+' ₽'} с человека — дешевле, чем 5 × ${P[1]} ₽</small>`:''}</span>
+     <span class="rk3-tar-p"><strong>${RUB(P[k])}</strong></span></button>`; };
   const rub=sel==='rk3_1'?P[1]:P[5];
   return `<section class="rk3-sale" id="rk3Pay">
    <div class="rk3-hero">
@@ -29436,11 +29482,12 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, fu
     <p class="rk3-hero-s">11 шагов · пробный билет · наставник</p>
    </div>
    <div class="rk3-tars" role="radiogroup" aria-label="Тариф">${plan('rk3_5',5)}${plan('rk3_1',1)}</div>
+   ${I.pay&&!guest?MAILF():''}
    ${I.pay?`<button type="button" class="rk3-cta" data-rk3buy="${sel}"><span>${guest?'Войти и оплатить':'Оплатить'} ${RUB(rub)}</span></button>`
      :`<a class="rk3-cta" href="${esc(tgLink(I.contact||'@andrew18m'))}" target="_blank" rel="noopener"><span>Купить через Telegram · ${RUB(rub)}</span></a>`}
    ${(()=>{ const left=Math.ceil(((+I.until||0)-Date.now())/864e5);   /* критика 05.12: в конце семестра честно сказать, что доступ ненадолго */
      return left>0&&left<=30?`<p class="rk3-of rk3-soonend">Доступ — до ${dateRu(I.until)} (конец семестра): осталось ${left} ${left%10===1&&left%100!==11?'день':left%10>=2&&left%10<=4&&(left%100<12||left%100>14)?'дня':'дней'}.</p>`:''; })()}
-   <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a></p>
+   <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a> (доступ — до конца семестра, возврат) · Оплатили, а доступа нет? Пишите в поддержку: <a href="https://t.me/andrew18m" target="_blank" rel="noopener">@andrew18m</a></p>
    <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
    <details class="rk3-promo"${o.err?' open':''}><summary>Есть промокод?</summary>
     <form class="rk3-code" data-rk3code><label class="vh" for="rk3CodeIn">Промокод</label>
@@ -29456,8 +29503,8 @@ function buyHTML(I,A,o){ o=o||{}; const P=I.prices||{}, per=k=>Math.round((P[k]|
     ${o.paid?`<div class="rk3-ok"><span class="rk3-ok-i" aria-hidden="true">${CHK}</span><b>Готово! Подготовка открыта</b><small>Все 11 шагов, пробный РК3 и наставник — уже твои.</small></div>`:`<div class="rk3-on">✓ Подготовка к РК3 открыта. Удачи на РК3!</div>`}
     <a class="rk3-cta" href="${HR('ng','rk3')}"><span>${o.paid?'Начать подготовку →':'К подготовке →'}</span></a>
     ${codesHTML(A)}
-    ${I.pay?`<h2 class="sp-h2">Промокоды одногруппникам</h2><div class="rk3-tfs">${card(1)}${card(5)}</div>
-      <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a></p>`:''}
+    ${I.pay?`<h2 class="sp-h2">Промокоды одногруппникам</h2>${MAILF()}<div class="rk3-tfs">${card(1)}${card(5)}</div>
+      <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a> · Оплатили, а доступа нет? Пишите в поддержку: <a href="https://t.me/andrew18m" target="_blank" rel="noopener">@andrew18m</a></p>`:''}
     <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
   </section>`; }
 function shareCode(k){ const t=codeMsg(k);
@@ -29476,13 +29523,19 @@ function bindBuy(v,redraw){
   const lg=v.querySelector('[data-rk3login]'); if(lg) lg.addEventListener('click',e=>{ e.preventDefault(); login(); });
   /* «Оплатить»: платёж создаёт сервер, номер платежа запоминаем — после возврата с ЮKassa по нему спрашиваем «оплачено?» */
   v.querySelectorAll('[data-rk3buy]').forEach(b=>b.addEventListener('click',()=>{ if(!tok()) return login(); const plan=b.dataset.rk3buy, er=v.querySelector('[data-rk3payerr]');
-    if(er) er.textContent=''; b.disabled=true; const t0=b.textContent; b.textContent='Открываю оплату…';
-    api('/api/pay/create',{method:'POST',body:{plan}}).then(x=>{ try{ sessionStorage.setItem('rk3_pid',x.id); localStorage.setItem('rk3_pid',x.id); TRACK('rk3_checkout',{plan}); }catch(_){} location.href=x.url; })
+    if(er) er.textContent=''; const mi=v.querySelector('#rk3Mail'), email=mi?mi.value.trim():'';
+    if(!okMail(email)){ if(er) er.textContent=email?'Почта выглядит неправильно — проверь, пожалуйста.':'Укажи почту — на неё придёт чек.'; if(mi){ mi.focus(); mi.scrollIntoView({block:'center',behavior:'smooth'}); } return; }
+    try{ localStorage.setItem(MAILK,email); }catch(_){}
+    b.disabled=true; const t0=b.textContent; b.textContent='Открываю оплату…';
+    api('/api/pay/create',{method:'POST',body:{plan,email}}).then(x=>{ try{ sessionStorage.setItem('rk3_pid',x.id); localStorage.setItem('rk3_pid',x.id); TRACK('rk3_checkout',{plan}); }catch(_){} location.href=x.url; })
       .catch(ex=>{ b.disabled=false; b.textContent=t0; if(ex.status===401&&!(ex.data&&ex.data.kicked)) return login(); if(er) er.textContent=ex.message; }); }));
-  v.querySelectorAll('[data-rk3copy]').forEach(b=>b.addEventListener('click',()=>copyText(codeMsg(b.dataset.rk3copy),'Промокод скопирован — отправь одногруппнику')));
-  v.querySelectorAll('[data-rk3share]').forEach(b=>b.addEventListener('click',()=>shareCode(b.dataset.rk3share)));
-  const ca=v.querySelector('[data-rk3copyall]'); if(ca) ca.addEventListener('click',()=>{ const L=((ACC&&ACC.codes)||[]).filter(c=>c.seats>c.used).map(c=>c.code);
-    copyText('Промокоды на подготовку к РК3 — каждому свой, одноразовый:\n'+L.join('\n')+'\nВвести (после входа в аккаунт): '+SITE_BUY,'Скопировано: '+L.length+' '+PROMO(L.length)); }); }
+}
+/* кнопки промокодов — один обработчик на документ: коды показаны и на главной РК3, и на странице доступа */
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3copy],[data-rk3share],[data-rk3copyall]'); if(!b) return;
+  if(b.dataset.rk3copy) return copyText(b.dataset.rk3copy,'Промокод скопирован');   /* 06.12: копируется только сам код */
+  if(b.dataset.rk3share) return shareCode(b.dataset.rk3share);
+  const L=((ACC&&ACC.codes)||[]).filter(c=>c.seats>c.used).map(c=>c.code);
+  copyText(L.join('\n'),'Скопировано: '+L.length+' '+PROMO(L.length)); });
 /* #/ng/rk3/buy — доступ и покупка; #/ng/rk3/paid — возврат с ЮKassa: спрашиваем сервер о своём платеже, пока не «оплачено» (до 3 минут) */
 function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sale)=>pageHTML({crumbs:sale?null:[['РК3',HR('ng','rk3')],['Доступ']],next:null,noBottom:true,cls:'rkp-page rk3-page rkq'+(sale?' rk3-salep':''),body:b});
   const head=t=>`<div class="rkq-th"><a class="rkq-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a><div><small>Подготовка к РК3</small><h1>${t}</h1></div></div>`;
@@ -29490,7 +29543,7 @@ function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sa
     const sale=!A.access;
     v.innerHTML=page((sale?`<a class="rkq-back rk3-sale-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a>`:head(o.paid?'Оплачено ✓':'Доступ открыт'))+(o.note||'')+buyHTML(I,A,o),sale);
     bindBuy(v,x=>draw(Object.assign({force:true},x||{}))); if(A.access) loadTopics(); }); };
-  if(!paidRet){ v.innerHTML=page(LOADING); draw(); return 'Доступ · Подготовка к РК3'; }
+  if(!paidRet){ v.innerHTML=page(LOADING); draw({force:!!tok()}); return 'Доступ · Подготовка к РК3'; }   /* 06.12: промокоды — всегда свежие, не из кэша */
   /* критика 05.12: банк после СБП часто возвращает в новую вкладку — sessionStorage там пуст, номер платежа берём и из localStorage */
   let pid=''; try{ pid=sessionStorage.getItem('rk3_pid')||localStorage.getItem('rk3_pid')||''; }catch(e){}
   v.innerHTML=page(head('Проверяю оплату')+'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Узнаю у банка, прошла ли оплата. Обычно это несколько секунд.</div>');
@@ -29602,7 +29655,7 @@ function figHTML(q,mode,k){ /* mode: 'given' | 'sol' | 'step' */
   return DRAW.svg({items,fitTo:all.concat(q.pair?figItems(q.pair,null):[]),halo:mode==='step',alt:mode==='given'?'Условие задачи':mode==='step'?'Шаг '+(k+1)+' решения':'Условие и решение',max:620,pad:8}); }
 function coordsHTML(q){ const rows=[]; Object.keys(q.coords||{}).forEach(k=>rows.push([k,q.coords[k]])); (q.sizes||[]).forEach(x=>rows.push(x));
   if(!rows.length) return '';
-  return `<details class="rkp-co"><summary>Размеры и координаты, мм — начертить на бумаге</summary><table><thead><tr><th></th><th>x</th><th>y</th><th>z</th></tr></thead><tbody>${rows.map(([k,v])=>Array.isArray(v)?`<tr><th>${k}</th><td>${R1(v).map(x=>fmt(x,Math.abs(x-Math.round(x))<1e-9?0:1)).join('</td><td>')}</td></tr>`:`<tr><th>${k}</th><td colspan="3">${typeof v==='number'?fmt(v,Math.abs(v-Math.round(v))<1e-9?0:1):v}</td></tr>`).join('')}</tbody></table><p>Ось x — влево от точки 0, как в тетради. Масштаб печати — 1:1.</p></details>`; }
+  return `<details class="rkp-co"><summary>Размеры и координаты, мм — начертить на бумаге</summary><table><thead><tr><th></th><th>x</th><th>y</th><th>z</th></tr></thead><tbody>${rows.map(([k,v])=>Array.isArray(v)?`<tr><th>${k}</th><td>${v.map(x=>x==null?'—':fmt(r1(x),Math.abs(r1(x)-Math.round(x))<1e-9?0:1)).join('</td><td>')}</td></tr>`:`<tr><th>${k}</th><td colspan="3">${typeof v==='number'?fmt(v,Math.abs(v-Math.round(v))<1e-9?0:1):v}</td></tr>`).join('')}</tbody></table><p>Ось x — влево от точки 0, как в тетради. Масштаб печати — 1:1.${Object.values(q.coords||{}).some(v=>Array.isArray(v)&&v.includes(null))?' «—» — координату находишь построением.':''}</p></details>`; }
 const thHTML=(th,open)=>th?`<details class="rk3-th"${open?' open':''}><summary><span>Теория</span> ${th.q}</summary>${th.a.map(x=>`<p>${x}</p>`).join('')}</details>`:'';
 
 /* ══════════════ прогресс ══════════════ */
@@ -29667,7 +29720,6 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   if(kind==='ticket'||kind==='exam'){ if(kind==='exam'&&EX&&EX.qs){ RKP.prnOpenPDF(prnTicket(EX.qs,String(EX.seed)),{rk:3,file:'РК3 — пробный вариант '+EX.seed}); return; }
     const num=newSeed(); loadTicket(num).then(qs=>RKP.prnOpenPDF(prnTicket(qs,String(num)),{rk:3,file:'РК3 — пробный вариант '+num}),fail); return; }
   const name={topic:'шаг',group:'задачи '+(arg==='A'?'А':arg==='B'?'Б':'В'),all:'все шаги',cur:'шаг'}[kind];
-  if(kind==='cur'&&CUR&&CUR.more&&CUR.more.qs){ printTasks(CUR.more.qs,name); return; }
   loadSet(kind,arg,newSeed()).then(qs=>printTasks(qs,name),fail); });
 
 /* ══════════════ экраны ══════════════ */
@@ -29699,6 +29751,41 @@ function bindWall(v){ const w=v.querySelector('[data-rk3wall]'); if(!w) return;
   w.querySelector('[data-rk3peek]').addEventListener('click',peek);
   w.querySelector('.rk3-wall-in').addEventListener('click',e=>{ if(!w.classList.contains('pv')){ e.preventDefault(); e.stopPropagation(); peek(); } },true);
   scrollTo(0,0); fit(); addEventListener('resize',fit); }
+/* 06.12: «РК3» в шапке рядом с кабинетом — отдельное окно: свои промокоды (все, использованные — зачёркнуты) и связь с автором.
+   Со страницы подготовки это убрано, чтобы не мешало. */
+const SUPPORT=()=>(INFO&&INFO.contact)||'@andrew18m';
+const TICK_IC='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.5a2.5 2.5 0 0 0 0 5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5a2.5 2.5 0 0 0 0-5Z"/><path d="M14 5v14" stroke-dasharray="2 2.4"/></svg>';
+function rk3Btn(){ const hr=document.querySelector('#hdr .hright'); if(!hr) return; let b=document.getElementById('rk3Hdr');
+  if(!b){ b=document.createElement('button'); b.type='button'; b.id='rk3Hdr'; b.setAttribute('aria-label','РК3: мои промокоды и связь с автором'); b.title='РК3: промокоды и связь';
+    b.innerHTML=TICK_IC+'<span>РК3</span><i class="rk3h-dot" hidden></i>'; b.addEventListener('click',rk3Panel); hr.appendChild(b); }
+  /* до первого нажатия кнопка «горит» (и с точкой), после — обычная */
+  const seen=(()=>{ try{ return localStorage.getItem('rk3_panel_seen')==='1'; }catch(e){ return true; } })();
+  b.classList.toggle('hot',!seen); const d=b.querySelector('.rk3h-dot'); if(d) d.hidden=seen; }
+new MutationObserver(()=>{ if(!document.getElementById('rk3Hdr')) rk3Btn(); }).observe(document.getElementById('hdr')||document.documentElement,{childList:true,subtree:true});
+rk3Btn(); if(tok()) setTimeout(()=>access().then(rk3Btn,()=>{}),1500);
+function rk3Panel(){ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remove());
+  try{ localStorage.setItem('rk3_panel_seen','1'); }catch(e){} rk3Btn();
+  const w=document.createElement('div'); w.className='rk3-jw rk3-pw';
+  const close=()=>{ w.remove(); removeEventListener('keydown',key); }, key=e=>{ if(e.key==='Escape') close(); };
+  const body=(I,A)=>{ const c=(I&&I.contact)||SUPPORT(), L=(A&&A.codes)||[];
+    const acc=!signed()?`<div class="rk3p-st"><span><b>Войди, чтобы увидеть свои промокоды</b><small>Они привязаны к аккаунту, с которого была оплата</small></span><button type="button" class="btn pri" data-rk3pin>Войти</button></div>`
+      :A&&A.error?`<div class="rk3p-st"><span><b>Не удалось загрузить</b><small>${esc(A.error)}</small></span><button type="button" class="btn" data-rk3pre>Попробовать ещё раз</button></div>`
+      :`<div class="rk3p-st${A&&A.access?' on':''}"><span><b>${A&&A.access?'Доступ к подготовке открыт':'Доступа к подготовке нет'}</b><small>${A&&A.access?(A.access.until?'до '+dateRu(A.access.until):'доступ владельца'):'Купить или ввести промокод — на странице доступа'}</small></span><a class="btn" href="${HR('ng','rk3',A&&A.access?'':'buy').replace(/\/$/,'')}" data-rk3pgo>${A&&A.access?'К подготовке':'Открыть доступ'} →</a></div>`;
+    const codes=signed()&&!(A&&A.error)?(L.length?codesHTML(A):`<p class="rk3p-none">Промокодов пока нет. Они появляются после оплаты тарифа «Группа · 5 человек»: тебе — доступ, одногруппникам — 4 промокода.</p>`):'';
+    return `<div class="pl-fscrim" aria-hidden="true"></div><div class="pl-sv rk3p" role="dialog" aria-modal="true" aria-labelledby="rk3pH">
+      <div class="rk3p-hd"><h2 id="rk3pH">${TICK_IC}РК3 · промокоды и связь</h2><button type="button" class="rk3p-x" aria-label="Закрыть">✕</button></div>
+      <div class="rk3p-sc"><div class="rk3p-help"><span class="rk3-note-i" aria-hidden="true">!</span><span><b>Нет доступа или промокодов?</b><small>Возможны технические неполадки — напиши в Telegram, всё выдадим.</small></span>
+        <a class="rk3-note-b" href="${esc(tgLink(c))}" target="_blank" rel="noopener">${esc(c)}</a></div>${acc}${codes}
+</div></div>`; };
+  const draw=(I,A)=>{ w.innerHTML=body(I,A);
+    w.querySelector('.pl-fscrim').addEventListener('click',close); w.querySelector('.rk3p-x').addEventListener('click',close);
+    const go=w.querySelector('[data-rk3pgo]'); if(go) go.addEventListener('click',close);
+    const li=w.querySelector('[data-rk3pin]'); if(li) li.addEventListener('click',()=>{ close(); login(); });
+    const re=w.querySelector('[data-rk3pre]'); if(re) re.addEventListener('click',load); };
+  const load=()=>{ w.innerHTML=`<div class="pl-fscrim" aria-hidden="true"></div><div class="pl-sv rk3p" role="dialog" aria-modal="true" aria-label="РК3">${LOADING.replace('Составляю задачу…','Загружаю промокоды…')}</div>`;
+    w.querySelector('.pl-fscrim').addEventListener('click',close);
+    Promise.all([info().catch(()=>({})),access(true)]).then(([I,A])=>{ if(w.isConnected){ draw(I,A); rk3Btn(); } }); };
+  document.body.appendChild(w); addEventListener('keydown',key); load(); try{ FX.buzz(8); TRACK('rk3_panel',{}); }catch(e){} }
 function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(!ACC) access().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   if(pd) loadTopics();
@@ -29729,6 +29816,8 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq'+(wall?' rk3-wallp':''),body:wall?wallHTML(body,!ACC):body});
   if(wall) bindWall(v);
   bindIn(v);
+  /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
+  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   if(!INFO&&!pd) info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК3 · Подготовка к РК'; }
@@ -29764,15 +29853,15 @@ function qOpt(t,j){ return `<span class="qb-l" aria-hidden="true">${'АБВГД'
 function qHTML(key,Q,q){ const o=QV(Q.o,q), a=CUR.ans[key], ord=qOrder(key,o.length);
   if(a!=null) return `<div class="rk3-q done"><p class="rk3-qq">${QV(Q.q,q)}</p><div class="rk3-qo">${ord.map((i,j)=>i===0||i===a?`<div class="rk3-qb ${i===0?'right':'wrong'}">${qOpt(o[i],j)}<em class="qb-m">${i===0?(a===0?'✓ твой ответ — верно':'✓ верно'):'✗ твой ответ'}</em></div>`:'').join('')}</div><p class="rk3-qe ${a===0?'ok':'no'}"><b>${a===0?'Верно.':'Не так.'}</b> ${QV(Q.e,q)}</p></div>`;
   return `<div class="rk3-q" data-qkey="${key}"><p class="rk3-qq">${QV(Q.q,q)}</p><div class="rk3-qo" role="group">${ord.map((i,j)=>`<button type="button" class="rk3-qb" data-qa="${i}">${qOpt(o[i],j)}</button>`).join('')}</div></div>`; }
-/* 05.12 (аудит п. 9, 14): итог «реши сам». Задачи А — ответ числом с листа (допуск ±1 мм под ручной чертёж), сверка с ответом задачи;
+/* 05.12 (аудит п. 9, 14): итог «реши сам». Задачи А — ответ числом с листа (допуск ±1,5 мм под ручной чертёж — решение автора 05.12), сверка с ответом задачи;
    Б и В — сверка построения по пунктам: «сошлось» можно нажать, только отметив все пункты. Шаг засчитывается только при «сошлось» */
-const TOL=1;
+const TOL=1.5;
 const numAns=q=>typeof q.ans==='number'&&isFinite(q.ans)&&q.ask&&(q.u||'мм')==='мм';
 const fmt1=v=>String(Math.round(v*10)/10).replace('.',',');
 function selfHTML(q){
   if(numAns(q)) return `<form class="rk3-q rk3-num" data-snum><p class="rk3-qq">${esc(q.ask)} — сколько получилось на твоём листе?</p>
     <p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="мм" maxlength="8"><button type="submit" class="btn pri">Проверить</button></p>
-    <p class="rk3-num-t">Измерь линейкой натуральную величину. Допуск ±${TOL} мм.</p><p class="rk3-err" role="alert"></p></form>`;
+    <p class="rk3-num-t">Измерь линейкой натуральную величину. Допуск ±${fmt1(TOL)} мм.</p><p class="rk3-err" role="alert"></p></form>`;
   const L=q.steps.map(x=>lead(x.t)[0]);
   return `<div class="rk3-q rk3-chk" data-schk><p class="rk3-qq">Сверь свой лист по пунктам</p><ul>${L.map((t,i)=>`<li><label><input type="checkbox" data-schki="${i}"> <span>${t}</span></label></li>`).join('')}</ul>
     <div class="rk3-qo"><button type="button" class="rk3-qb" data-sself="1" disabled>Всё сошлось</button><button type="button" class="rk3-qb" data-sself="0">Есть расхождения</button></div></div>`; }
@@ -29812,18 +29901,6 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
    <div class="rk3-sb">${L_}${R_}</div>
    ${last&&rev&&(!tr||CUR.self!=null)?`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`:''}</div>`; }
 function nextTopic(T){ if(T.x){ const j=EXTRA.indexOf(T); return EXTRA[j+1]||null; } return MAIN[MAIN.indexOf(T)+1]||null; }
-function moreHTML(id){ if(!CUR.more) CUR.more={seed:newSeed()};
-  if(!CUR.more.qs){ const m=CUR.more; if(!m.ld){ m.ld=1; loadSet('topic',id,m.seed).then(qs=>{ m.qs=qs; },e=>{ m.err=e.message; }).then(()=>{ m.ld=0; if(CUR&&CUR.more===m&&CUR.redraw) CUR.redraw(); }); }
-    return CUR.more.err?errHTML(CUR.more.err):LOADING; }
-  const qs=CUR.more.qs;
-  return `<div class="rkp-mh"><button type="button" class="rkp-print" data-rk3print="cur"><span aria-hidden="true">${PRINT_IC}</span>Распечатать задачи</button><button type="button" class="rkp-ansb" data-mnew>Другие задачи</button></div>
-   <div class="rkp-more-l">${qs.map((q,i)=>`<article class="rkp-mt-c">
-     <div class="rkp-mt-h"><span>Задача ${q.num}</span><button type="button" class="rkp-ansb" data-mans="${i}" aria-pressed="false">Показать ответ</button></div>
-     <p class="rkp-mt-q">${q.cond}</p>
-     <div class="sheet rkp-fig rk3-fig" data-mfig="${i}">${figHTML(q,'given')}</div>
-     <p class="rk3-ans" data-mtxt="${i}" hidden><b>Ответ.</b> ${q.answer}</p>
-     ${coordsHTML(q)}
-    </article>`).join('')}</div>`; }
 /* «Потренироваться ещё»: номера рабочей тетради (wb — с сервера, по доступу) и ДЗ №4 / №5 того же типа */
 const DZ3={tsph:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],tcone:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],ttor:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],
   lsurf:['ДЗ №5 — линия и точки на поверхности','#/ng5'],proj:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],pl:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],csph:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],esph:['ДЗ №4 — линии пересечения поверхностей','#/ng4']};
@@ -29860,7 +29937,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   const nxt=nextTopic(T);
   const pane=k=>{
     if(k==='sol') return CUR.sq?solHTML(id):CUR.err?(CUR.err.status===401?`<div class="rk3-wait err"><p>${esc(CUR.err.data&&CUR.err.data.kicked?CUR.err.message:'Войди, чтобы продолжить.')}</p><button type="button" class="btn pri" data-slogin>Войти</button></div>`:errHTML(CUR.err.message)):LOADING;
-    return moreHTML(id); };
+    return ''; };
   const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st); CUR.stg=0;
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
      <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':NUM(T)}</span><div><h1>${T.t}</h1></div></div>
@@ -29904,13 +29981,10 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>{ if(window.RK3PAN&&RK3PAN.on) return; step(d); });
       fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа (приблизить, сдвинуть) не раскрывает шаг — только «Сверить» */
         if(CUR.k<N()-1) step(1); }); }
-    on(v.querySelector('[data-mnew]'),()=>{ CUR.more={seed:newSeed()}; draw(); });
     if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
       const head=(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно.'+(mem.length&&!signed()?' <a href="#" data-rk3in="">Войти</a>':'');
       if(sl) sl.insertAdjacentHTML('afterend',`<p class="rk3-free">${head} Остальные ${leftTxt()} и пробный РК3 — ${SOON?'скоро':`<a href="${HR('ng','rk3','buy')}">по доступу</a>`}.</p>`);
       v.querySelectorAll('.rk3-free [data-rk3in]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); loginTo(); })); }
-    v.querySelectorAll('[data-mans]').forEach(b=>on(b,()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
-      v.querySelector('[data-mfig="'+i+'"]').innerHTML=figHTML(q,on?'sol':'given'); v.querySelector('[data-mtxt="'+i+'"]').hidden=!on; b.setAttribute('aria-pressed',on); b.textContent=on?'Скрыть ответ':'Показать ответ'; }));
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
   draw(); return T.t+' · Подготовка к РК3'; }
 const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
@@ -30010,7 +30084,7 @@ function examView(v){
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,false)}${thChk(q)}
          ${q.res.self==null?(numAns(q)?`<form class="rk3-num rk3-xnumf" data-xnumf><p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="${esc(q.ask)}, мм" maxlength="8"><button type="submit" class="btn pri">Сверить</button></p><p class="rk3-num-t">Число с твоего листа, допуск ±${TOL} мм.</p><p class="rk3-err" role="alert"></p></form>`
            :`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`)
-           :`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}${q.res.num!=null?' — у тебя '+fmt1(q.res.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+TOL+' мм':''}</p>`}</div>`
+           :`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}${q.res.num!=null?' — у тебя '+fmt1(q.res.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+fmt1(TOL)+' мм':''}</p>`}</div>`
          :numAns(q)?`<p class="rk3-num-in rk3-xnum"><label>${esc(q.ask)} — сколько вышло на листе, мм: <input type="text" inputmode="decimal" autocomplete="off" maxlength="8" data-xnum value="${EX.num!=null?fmt1(EX.num):''}"></label></p>`:''}
        </div>${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори шаг:</span><a href="${HR('ng','rk3','p',q.type)}">${TOP(q.type).t}</a></p>`:''}</section>`;
     const A_=EX.qs.filter(q=>q.L==='А'), BV=EX.qs.filter(q=>q.L!=='А');
@@ -30740,6 +30814,7 @@ function redir(h){ try{ history.replaceState(null,'',h); }catch(e){ try{ locatio
 function route(){
   const h=location.hash||'#/';
   if(h===CURH) return;
+  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!/^#\/ng\/rk3\/?$/.test(h)){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана */
   if(CURH!=null) SCR[CURH]=window.scrollY;
   const prev=CURH; CURH=h;
   const r=parseHash(h), pop=POP;
@@ -31974,7 +32049,7 @@ function viewHome(v){
    </section>
    <footer class="bh-foot rh-foot">
     <div class="bh-fact"><div class="bh-fv">${FX.viewsHTML('rh-vc')}</div><button type="button" class="bh-share" data-sharesite><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3"/><path d="m8 7 4-4 4 4"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>Поделиться</button></div>
-    <div class="bh-fbot"><button type="button" class="bh-logo" data-author aria-label="Андрей Матханов"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button><i aria-hidden="true">·</i><a href="#/about/legal">Правовая информация</a></div>
+    <div class="bh-fbot"><button type="button" class="bh-logo" data-author aria-label="Андрей Матханов"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button><i aria-hidden="true">·</i><a href="#/about/legal">Правовая информация</a><i aria-hidden="true">·</i><a href="https://t.me/andrew18m" target="_blank" rel="noopener">Поддержка: @andrew18m</a></div>
    </footer>
   </div>`;
   NEXT=null;
@@ -38510,7 +38585,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="rk3tutor.js?v=8" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
-<script src="gem.js?v=2" defer></script>
+<script src="gem.js?v=3" defer></script>
 <script src="shell.js?v=6" defer></script>
 <script src="red.js?v=8" defer></script>
 <script src="learn.js?v=3" defer></script>

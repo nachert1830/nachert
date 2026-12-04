@@ -65,9 +65,13 @@ document.addEventListener('focusin',e=>{ const t=e.target; if(!isText(t)||!coars
 
 /* ── кабинет в шапке: свой значок, ведёт в мини-кабинет копии ── */
 const CAB_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M5.6 19.2c1.3-2.9 3.6-4.2 6.4-4.2s5.1 1.3 6.4 4.2"/><circle cx="12" cy="12" r="10"/></svg>';
-function cab(){ const a=document.getElementById('lkMe'); if(!a||a.dataset.gem) return; a.dataset.gem='1';
-  const th=document.getElementById('theme'); if(th&&a.nextElementSibling!==th) th.parentNode.insertBefore(a,th);
-  a.className='gcab'; a.href='#/cab'; a.setAttribute('aria-label','Личный кабинет'); a.title='Личный кабинет'; a.innerHTML=CAB_IC; }
+/* 06.12: lk/site.js (у прошедших настройку кабинета) переписывает значок на инициалы, а .gcab их прячет — был пустой кружок.
+   Теперь значок возвращается каждый раз, когда его заменили (меняем только если svg нет — наблюдатель не зацикливается) */
+function cab(){ const a=document.getElementById('lkMe'); if(!a) return;
+  if(!a.dataset.gem){ a.dataset.gem='1'; const th=document.getElementById('theme'); if(th&&a.nextElementSibling!==th) th.parentNode.insertBefore(a,th); }
+  if(a.className!=='gcab') a.className='gcab'; if(a.getAttribute('href')!=='#/cab') a.href='#/cab';
+  if(a.getAttribute('aria-label')!=='Личный кабинет'){ a.setAttribute('aria-label','Личный кабинет'); a.title='Личный кабинет'; }
+  if(!a.querySelector(':scope>svg')) a.innerHTML=CAB_IC; }
 function cabEnsure(){ const hr=document.querySelector('#hdr .hright'); if(!hr) return;
   if(!document.getElementById('lkMe')){ const a=document.createElement('a'); a.id='lkMe'; const th=document.getElementById('theme'); hr.insertBefore(a,th||null); }
   cab(); }

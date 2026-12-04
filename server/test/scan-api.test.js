@@ -132,3 +132,27 @@ test('Сканер по умолчанию выключен: без SCAN_ON=1 �
   const log=[]; F._setFetch(fake(log,'{}')); delete process.env.SCAN_ON;
   try{ const r=await F.handler(ev('POST',{headers:{origin:OK,'x-scan-code':'виктория'},body:body()})); assert.equal(r.statusCode,503); assert.match(r.body,/выключен/); assert.equal(log.length,0); }
   finally{ process.env.SCAN_ON='1'; } });
+/* 05.12 (критика): проверка после «Сканер — развёртывание» краснела, когда сканер выключен. Теперь она по шагам повторяет то,
+   что функция отвечает при выключенном сканере: GET (жива, код) — как обычно, POST — 503 с off:true; развёртывание передаёт SCAN_ON */
+test('Развёртывание сканера: проверка совпадает с ответами выключенной функции',async()=>{ const fs=require('fs'), path=require('path');
+  const yml=fs.readFileSync(path.join(__dirname,'..','..','.github','workflows','scan-deploy.yml'),'utf8');
+  assert.match(yml,/SCAN_ON=\$SCAN_ON/,'развёртывание передаёт функции SCAN_ON'); assert.match(yml,/default: '0'/,'по умолчанию сканер выключен');
+  assert.match(yml,/POST при выключенном сканере" 503/,'выключенный сканер: проверка ждёт 503');
+  const log=[]; F._setFetch(fake(log,'{}')); delete process.env.SCAN_ON;
+  try{ assert.equal((await F.handler(ev('GET'))).statusCode,200);
+    assert.equal((await F.handler(ev('GET',{headers:{origin:OK,'x-scan-code':'nope'}}))).statusCode,401);
+    assert.equal((await F.handler(ev('GET',{headers:{origin:OK,'x-scan-code':encodeURIComponent('виктория')}}))).statusCode,200);
+    assert.equal((await F.handler(ev('OPTIONS'))).statusCode,204);
+    const p=await F.handler(ev('POST',{headers:{origin:OK,'x-scan-code':encodeURIComponent('виктория')},body:'{}'})); assert.equal(p.statusCode,503); assert.match(p.body,/"off":true/);
+    assert.equal(log.length,0); }
+  finally{ process.env.SCAN_ON='1'; } });
+/* 04.12: выключенный сканер не должен ломать пульт владельца: владелец сканирует, связь телефон-ноутбук (?sig) работает, студент — 503 */
+test('Сканер выключен: владелец (пульт me/) сканирует, связь телефон-ноутбук работает, студенту — 503',async()=>{
+  const log=[]; F._setFetch(fake(log)); delete process.env.SCAN_ON; process.env.OWNER_CODE_SHA256=F.sha('мой-личный-код');
+  try{ const st=await F.handler(ev('POST',{headers:{origin:OK,'x-scan-code':encodeURIComponent('виктория')},body:body()})); assert.equal(st.statusCode,503); assert.equal(log.length,0);
+    const own=await F.handler(ev('POST',{headers:{origin:OK,'x-scan-code':encodeURIComponent('мой-личный-код')},body:body()})); assert.equal(own.statusCode,200,own.body); assert.equal(log.length,1);
+    const ch='0123456789abcdef0123456789abcdef', a='1~ufrag~pwdpwdpwdpwdpwdpwdpwdpwd~AbCd~a~h,192.168.43.2,51234';
+    const p=await F.handler(ev('POST',{queryStringParameters:{sig:ch},body:JSON.stringify({a})})); assert.equal(p.statusCode,200,p.body);
+    const g=await F.handler(ev('GET',{queryStringParameters:{sig:ch}})); assert.equal(JSON.parse(g.body).a,a);
+    assert.equal((await F.handler(ev('POST',{body:'{}'}))).statusCode,401); }
+  finally{ process.env.SCAN_ON='1'; delete process.env.OWNER_CODE_SHA256; } });

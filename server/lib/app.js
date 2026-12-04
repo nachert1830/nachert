@@ -65,7 +65,7 @@ function createApp(o){
 
   /* ── сессии ── */
   async function newSession(req,user){ const tok=C.token(32), csrf=C.token(24), t=now();
-    await store.put('sessions',{id:C.sha256(tok),userId:user.id,csrf,createdAt:t,lastSeen:t,expiresAt:t+SESSION_DAYS*DAY,dev:RK3.devClass(req&&req.headers&&req.headers['user-agent']),ua:RK3.uaSig(req&&req.headers&&req.headers['user-agent'])});
+    await store.put('sessions',{id:C.sha256(tok),userId:user.id,csrf,createdAt:t,lastSeen:t,expiresAt:t+SESSION_DAYS*DAY,dev:RK3.devClass(req&&req.headers&&req.headers['user-agent']),ua:RK3.uaSig(req&&req.headers&&req.headers['user-agent']),dk:RK3.devKey(req&&req.headers)||undefined});
     /* платная подготовка к РК3: у аккаунта с доступом — один телефон и один компьютер; новый вход закрывает прежнее устройство того же типа (lib/rk3) */
     if(rk3&&rk3.has(user,t)&&user.role!=='admin'){ try{ await rk3.trim(user.id,C.sha256(tok)); }catch(e){ log.error('rk3 trim',e&&e.message); } }
     return {tok,cookie:H.cookie(cookieName,tok,{secure:cfg.secure,maxAge:SESSION_DAYS*86400}),csrf}; }
@@ -177,10 +177,13 @@ function createApp(o){
     return H.json(200,{code,poll,url:'https://t.me/'+cfg.botName+'?start=w_'+code,minutes:LOGIN_MIN}); };
   R['POST /api/auth/tg/poll']=async(req)=>{ const b=body(req); await limit('tgp',maskIp(req.ip),900,600);
     const code=String(b.code||''), poll=String(b.poll||''); if(!/^[A-Za-z0-9_-]{20}$/.test(code)||!/^[A-Za-z0-9_-]{32}$/.test(poll)) fail(400,'Неверный вход.');
-    const id=waitId(code), r=await store.get('botlogin',id), t=now();
+    const id=waitId(code), t=now(); let r=await store.get('botlogin',id);
     if(!r||r.kind!=='tgwait'||!C.safeEqual(r.poll,C.sha256('poll:'+poll))) fail(404,'Вход не найден. Нажмите «Войти через Telegram» ещё раз.',{expired:true});
     if(r.used) fail(410,'Этот вход уже использован.',{expired:true});
-    if(!r.done){ if(r.exp<t) fail(410,'Время вышло. Нажмите «Войти через Telegram» ещё раз.',{expired:true}); return H.json(200,{wait:true}); }
+    if(!r.done){ if(r.exp<t) fail(410,'Время вышло. Нажмите «Войти через Telegram» ещё раз.',{expired:true});
+      /* вкладка ждёт «Да, войти»: заодно забрать обновления бота (если таймер опроса не запущен или опаздывает) */
+      if(cfg.tgPull){ try{ await pullBot(0); }catch(e){ log.error('бот: опрос',e&&e.message); } r=await store.get('botlogin',id); if(!r||!r.done||r.used) return H.json(200,{wait:true}); }
+      else return H.json(200,{wait:true}); }
     if(!(await store.update('botlogin',id,{used:true,usedAt:t},{ifEq:{used:false}}))) fail(410,'Этот вход уже использован.',{expired:true});
     const tok=C.token(24), key='tg:'+r.tg, member=!!(await store.get('identities',key));
     await store.put('botlogin',{id:loginId(tok),key,method:'telegram',name:r.name,invite:member?null:r.invite,exp:t+LOGIN_MIN*60e3,used:false,createdAt:t});
@@ -190,8 +193,15 @@ function createApp(o){
   async function botWaitStart(from,code){ const r=/^[A-Za-z0-9_-]{20}$/.test(code)?await store.get('botlogin',waitId(code)):null;
     if(!r||r.kind!=='tgwait'||r.used||r.done||r.exp<now()) return say(from.id,'Эта ссылка для входа устарела. Вернитесь на сайт и нажмите «Войти через Telegram» ещё раз.');
     const st=await waitAllowed('tg:'+from.id,r); if(!st.ok) return say(from.id,'Это бот личного кабинета Начерта. '+(st.why||'Регистрация сейчас закрыта.'));
-    return say(from.id,'Войти на сайт Начерта (nachert1830.ru)?\n\nНажмите «Да, войти» — и вкладка на сайте сама откроет кабинет. Если вы сейчас не входили на сайте — ничего не нажимайте.',
-      {reply_markup:{inline_keyboard:[[{text:'✅ Да, войти',callback_data:'w_'+code}]]}}); }
+    /* 07.12: «Да, войти» — кнопка-ссылка: нажал — сразу на сайте и уже вошёл (без второй кнопки «Вернуться на сайт»).
+       В ней одноразовый вход (10 минут, один раз) и страница возврата; когда он использован, вкладка, начавшая вход, тоже входит
+       (redeem привязывает ожидание к этому Telegram). Ответ идёт прямо в ответе на «Старт» — отдельного запроса к Telegram нет.
+       protect_content: сообщение нельзя переслать или сохранить — ссылку не передать другому. */
+    const tok=C.token(24), key='tg:'+from.id, member=!!(await store.get('identities',key)), t=now(), name=cleanName(from.first_name)||'Участник';
+    await store.put('botlogin',{id:loginId(tok),key,method:'telegram',name,invite:member?null:r.invite||null,wait:waitId(code),exp:Math.min(r.exp,t+LOGIN_MIN*60e3),used:false,createdAt:t});
+    return say(from.id,'Войти на сайт Начерта (nachert1830.ru)?\n\nНажмите «Да, войти» — сайт откроется, и вы уже войдёте. Если вы сейчас не входили на сайте — ничего не нажимайте.',
+      {protect_content:true,reply_markup:{inline_keyboard:[[{text:'✅ Да, войти',url:cfg.frontUrl+'#/tg/'+tok+'/r/'+encodeURIComponent(r.ret||'/new/')}]]}}); }
+  /* кнопка «Да, войти» старых сообщений (до 07.12) была не ссылкой, а callback — они продолжают работать */
   async function botWaitConfirm(cb,code){ const from=cb.from, ans=(text,alert)=>({method:'answerCallbackQuery',callback_query_id:cb.id,text,show_alert:!!alert});
     const id=/^[A-Za-z0-9_-]{20}$/.test(code)?waitId(code):null, r=id&&await store.get('botlogin',id);
     if(!r||r.kind!=='tgwait'||r.used||r.exp<now()) return ans('Вход устарел. Нажмите «Войти через Telegram» на сайте ещё раз.',true);
@@ -200,7 +210,13 @@ function createApp(o){
     if(!(await store.update('botlogin',id,{done:true,tg:String(from.id),name:cleanName(from.first_name)||'Участник'},{ifEq:{done:false}}))) return ans('Этот вход уже подтверждён.',true);
     /* вместо «Да, войти» — кнопка «Вернуться на сайт» на ту страницу, где начат вход (вкладка там уже вошла сама, опрашивая сервер);
        ошибка Telegram вход не ломает */
-    const back=cfg.mainUrl+(r.ret||'/new/');
+    /* 06.12: «Вернуться на сайт» сама входит: кнопка Telegram открывает сайт во встроенном браузере или другом приложении, где вкладка,
+       начавшая вход, не видна — там человек оказывался не вошедшим. Теперь в кнопке одноразовый вход (10 минут, один раз) и страница
+       возврата: кабинет входит и сразу отправляет на неё (lk/index.html, #/tg/<вход>/r/<страница>) */
+    let back=cfg.mainUrl+(r.ret||'/new/');
+    try{ const tok=C.token(24), key='tg:'+from.id, member=!!(await store.get('identities',key)), t=now();
+      await store.put('botlogin',{id:loginId(tok),key,method:'telegram',name:cleanName(from.first_name)||'Участник',invite:member?null:r.invite||null,exp:t+LOGIN_MIN*60e3,used:false,createdAt:t});
+      back=cfg.frontUrl+'#/tg/'+tok+'/r/'+encodeURIComponent(r.ret||'/new/'); }catch(e){}
     if(cb.message&&cb.message.chat&&o.bot) await Promise.race([Promise.resolve().then(()=>o.bot.api('editMessageText',{chat_id:cb.message.chat.id,message_id:cb.message.message_id,
       text:'✅ Вход подтверждён — вкладка на сайте уже вошла.',reply_markup:{inline_keyboard:[[{text:'↩️ Вернуться на сайт',url:back}]]}})).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
     return ans('Готово! Возвращайтесь на сайт — вы уже вошли.'); }
@@ -217,6 +233,9 @@ function createApp(o){
     const consent=consentOk(b.consent)?{terms:true,pd:true,photos:!!b.consent.photos}:null;
     if(!member&&!consent) fail(400,'Для регистрации нужно принять соглашение и дать согласие на обработку данных.',{needConsent:true});
     if(!(await store.update('botlogin',id,{used:true,usedAt:t},{ifEq:{used:false}}))) fail(410,'Эта ссылка уже использована.',{expired:true});
+    /* вход по кнопке «Да, войти»: вкладка, где он начат, тоже входит (первый подтвердивший Telegram, один раз) */
+    if(r.wait){ const w=await store.get('botlogin',r.wait); if(w&&w.kind==='tgwait'&&!w.used&&!w.done&&w.exp>=t)
+      await store.update('botlogin',r.wait,{done:true,tg:key.slice(3),name:r.name},{ifEq:{done:false}}); }
     return enter(req,{key,method,name:nm||r.name,group:cleanGroup(b.group),variant:b.variant,tgId:key.startsWith('tg:')?key.slice(3):null,invite:r.invite,consent,boot:r.boot}); };
 
   /* ── официальный вход Telegram (oauth.telegram.org) — убран 05.12 (решение автора, аудит п. 6): Telegram — только через бота
@@ -661,6 +680,8 @@ function createApp(o){
     if(text==='/pause'){ await setR({paused:true}); return say(from.id,'Напоминания на паузе. Вернуть — /resume.'); }
     if(text==='/resume'){ await setR({paused:false,canWrite:true}); return say(from.id,'Напоминания снова включены.'); }
     if(text==='/rk3'&&user.role==='admin'&&rk3) return say(from.id,await rk3.bot(parts,'tg:'+from.id+(user.name?' '+user.name:'')));
+    /* владелец: «оплатил, а доступа нет» — перепроверить платежи в ЮKassa, выдать застрявшие, объяснить остальные (lib/pay → audit) */
+    if(text==='/pays'&&user.role==='admin'&&payApi&&payApi.audit) return say(from.id,await payApi.audit(parts[1]));
     if(text==='/stop'){ await setR({enabled:false}); return say(from.id,'Напоминания выключены. Включить снова — в личном кабинете, раздел «Профиль».'); }
     if(!priv||!msg||!msg.text) return null;
     const m=botMenu(user,/^\//.test(text)?'Такой команды нет. Вот что есть:':'Я бот-навигатор и на вопросы по задачам здесь не отвечаю — это делает Наставник на сайте (кнопка «Спросить» у задачи) или автор (/ask).');
@@ -670,13 +691,47 @@ function createApp(o){
   /* бот настраивается из облака: компьютер владельца может не видеть Telegram без VPN. Вебхук и команды — если ещё не те */
   async function ensureBot(){ if(!cfg.botToken||!cfg.webhookSecret||cfg.dev) return null;
     const url=cfg.origin+'/api/tg/webhook', info=await o.bot.api('getWebhookInfo',{}).catch(()=>null);
-    const cv=C.sha256(JSON.stringify(BOT_CMDS)).slice(0,12), cur=await store.get('config','botcmds').catch(()=>null);
-    if(!cur||cur.v!==cv){ const r=await o.bot.api('setMyCommands',{commands:BOT_CMDS}).catch(()=>null); if(r&&r.ok) await store.put('config',{id:'botcmds',v:cv}); }
+    const cv=C.sha256(JSON.stringify(BOT_CMDS)).slice(0,12), cur=await store.get('config','botcmds2').catch(()=>null);
+    if(!cur||cur.v!==cv){ const r=await o.bot.api('setMyCommands',{commands:BOT_CMDS}).catch(()=>null); if(r&&r.ok) await store.put('config',{id:'botcmds2',v:cv}); }
+    /* режим опроса: вебхука быть не должно (иначе getUpdates — 409) */
+    if(cfg.tgPull){ if(info&&info.ok&&info.result&&!info.result.url) return 'pull';
+      const r=await o.bot.api('deleteWebhook',{drop_pending_updates:false}).catch(e=>({ok:false,description:e.message}));
+      return r&&r.ok?'pull: вебхук снят':'fail: '+String((r&&r.description)||'нет ответа').slice(0,200); }
     if(info&&info.ok&&info.result&&info.result.url===url) return 'ok';
     const r=await o.bot.api('setWebhook',{url,secret_token:cfg.webhookSecret,allowed_updates:['message','callback_query','my_chat_member']}).catch(e=>({ok:false,description:e.message}));
     if(!r||!r.ok) log.error('вебхук бота не подключён',r&&r.description); return r&&r.ok?'set':'fail: '+String((r&&r.description)||'нет ответа').slice(0,200); }
 
+  /* ── бот забирает обновления сам (getUpdates) ──
+     Серверы Telegram то и дело не достают до Yandex Cloud: вебхук — «Connection timed out», бот молчит, вход и регистрация
+     через Telegram встают. Наш сервер до api.telegram.org достаёт, поэтому обновления забираем сами:
+     — таймер раз в минуту (index.remind с payload tgpull): длинный опрос ~55 с, бот отвечает сразу;
+     — вкладка, которая ждёт «Да, войти» (POST /api/auth/tg/poll): короткий опрос — если таймер не запущен.
+     Один опрашивающий за раз (замок в config/tgpull), номер следующего обновления — там же: обновление не обработается дважды. */
+  const PULL_UPD=['message','callback_query','my_chat_member'];
+  async function pullBot(ms){ if(!cfg.botToken||!cfg.tgPull||cfg.dev&&!o.pullInDev) return null;
+    const t0=Date.now(), out={got:0}, me=C.token(8), cur=await store.get('config','tgpull').catch(()=>null), hold=Math.max(0,ms)+40e3;
+    if(cur&&cur.until>t0) return {busy:true};
+    const ok=cur?await store.update('config','tgpull',{until:t0+hold,by:me},{ifEq:{until:cur.until}}):await store.put('config',{id:'tgpull',until:t0+hold,by:me,off:0},{ifNotExists:true});
+    if(!ok) return {busy:true};
+    let off=(cur&&cur.off)||0, unhooked=false;
+    try{ for(;;){ const left=ms-(Date.now()-t0), wait=Math.max(0,Math.min(25,Math.floor(left/1000)-3));
+        const r=await o.bot.api('getUpdates',Object.assign({timeout:wait,allowed_updates:PULL_UPD},off?{offset:off}:{}),{ms:(wait+8)*1000});
+        if(!r||!r.ok){ if(r&&r.error_code===409&&/webhook/i.test(String(r.description||''))&&!unhooked){ unhooked=true; await o.bot.api('deleteWebhook',{drop_pending_updates:false}); continue; }
+          out.error=String((r&&r.description)||'нет ответа').slice(0,200); break; }
+        for(const u of (Array.isArray(r.result)?r.result:[])){ if(!(u&&Number.isInteger(u.update_id))) continue; off=u.update_id+1; out.got++;
+          await store.update('config','tgpull',{off});   /* сначала отметить: сбой посреди ответа не даст ответить дважды */
+          try{ const act=await onUpdate(u); if(act&&act.method){ const b=Object.assign({},act); delete b.method; const s=await o.bot.api(act.method,b); if(s&&!s.ok) log.error('бот: ответ',act.method,s.description); } }
+          catch(e){ log.error('бот: обновление',e&&e.message); } }
+        if(Date.now()-t0+5e3>ms) break; } }
+    finally{ await store.update('config','tgpull',{until:0},{ifEq:{by:me}}).catch(()=>null); }
+    return out; }
+
+  /* оплаты без уведомления ЮKassa — перепроверить (lib/pay → sweep). 04.12: раньше это стояло в самом конце remind — после Telegram
+     (ensureBot, рассылка) и Штаба; когда они съедали 120 с функции, до перепроверки дело не доходило и оплаты не засчитывались. Теперь —
+     первым делом в remind и в каждом минутном запуске бота (pullBot), отдельно от всего остального */
+  async function sweepPay(){ try{ return payApi&&payApi.sweep?await payApi.sweep():0; }catch(e){ log.error('оплаты',e&&e.message); return -1; } }
   async function remind(at){ const t=at||now(), out={sent:0,skipped:{}};
+    out.pay=await sweepPay();
     try{ out.bot=await ensureBot(); }catch(e){ log.error('бот',e&&e.message); }
     const fl=await flagsRaw(), st=await settings();
     const users=await store.scan('users',u=>u.reminders&&u.reminders.enabled&&u.tgId&&!u.blocked);
@@ -698,8 +753,6 @@ function createApp(o){
 
   /* уборка: просроченные сессии, ссылки, лимиты, старый журнал входов */
   async function maintain(at){ const t=at||now();
-    /* оплаты без уведомления ЮKassa — перепроверить: студент получит доступ и без открытой страницы (lib/pay → sweep) */
-    try{ if(payApi&&payApi.sweep) await payApi.sweep(); }catch(e){ log.error('оплаты',e&&e.message); }
     for(const [tb,f] of [['sessions',x=>x.expiresAt<t||x.lastSeen+IDLE_DAYS*DAY<t],['botlogin',x=>x.exp<t-DAY],['ratelimit',x=>x.exp<t],['remsent',x=>x.exp<t],['rk3seen',x=>x.exp<t],['activity',x=>x.ts<t-ACT_DAYS*DAY],['tutorlog',x=>x.ts<t-180*DAY],['lukamiss',x=>x.ts<t-LUKA.DAYS*DAY],['mmlog',x=>x.ts<t-MM.LOG_DAYS*DAY]]){
       const old=await store.scan(tb,f); for(const x of old) await store.del(tb,x.id); }
     const logs=await store.scan('loginlog',x=>x.ts<t-LOG_DAYS*DAY); for(const x of logs) await store.del('loginlog',{h:x.h,r:x.r}); }
@@ -711,7 +764,7 @@ function createApp(o){
   /* Мармелад — старшая модель с фильтром честности ядра и самообучение (lib/mm, docs/MARMALADE.md) */
   /* Мармелад Pro (lib/pay, docs/PRO.md): подписка ЮKassa; доступ — только по проверенному платежу */
   /* Подготовка к РК3 — платная (lib/rk3, docs/RK3-PAID.md): задачи считает сервер, доступ — по коду или оплате */
-  rk3=RK3.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,tutor:cfg.rk3tutor||{on:false},payOn:()=>!!(cfg.pay&&cfg.pay.on)});
+  rk3=RK3.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,tutor:cfg.rk3tutor||{on:false},payOn:()=>!!(cfg.pay&&cfg.pay.on),recheck:id=>payApi&&payApi.recheck?payApi.recheck(id):false});
   payApi=PAY.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.pay,rk3Grant:(u,P,pay)=>rk3.grant(u,P,pay),rk3Refund:(u,pay)=>rk3.refundPay(u,pay)});
   MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm,A,session,isPro:u=>PAY.isPro(u,now())});
   /* Наставник — ИИ-агент на чертеже (lib/tutor, docs/TUTOR.md): студенту /api/tutor/*, владельцу /api/admin/tutor */
@@ -724,7 +777,7 @@ function createApp(o){
       const key=req.method+' '+req.path, isApi=req.path.startsWith('/api/');
       /* CORS: страница клуба на nachert1830.ru обращается к API на адресе функции; cookie не используются — токен в заголовке */
       if(isApi&&req.method==='OPTIONS'){ if(!cors(req)) fail(403,'Запрос с чужого сайта отклонён.');
-        return finish({statusCode:204,headers:{'Access-Control-Allow-Methods':'GET, POST, PUT','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'600'},body:''},null,req); }
+        return finish({statusCode:204,headers:{'Access-Control-Allow-Methods':'GET, POST, PUT','Access-Control-Allow-Headers':'authorization, content-type, x-dev-key','Access-Control-Max-Age':'600'},body:''},null,req); }
       if(!isApi){ if(req.method!=='GET'&&req.method!=='HEAD') fail(405,'Метод не поддерживается.'); res=H.staticFile(req.path,req,cfg)||H.json(404,{error:'Не найдено.'}); return finish(res,null,req); }
       const mutating=!['GET','HEAD','OPTIONS'].includes(req.method);
       if(mutating&&key!=='POST /api/tg/webhook'&&key!=='POST /api/pay/yookassa'&&!sameOrigin(req)) fail(403,'Запрос с чужого сайта отклонён.');
@@ -746,6 +799,6 @@ function createApp(o){
     if(org){ Object.assign(res.headers,{'Access-Control-Allow-Origin':org,'Vary':'Origin','Access-Control-Expose-Headers':'Retry-After, Content-Disposition','Cross-Origin-Resource-Policy':'cross-origin'}); cookie=null; }
     if(cookie) res.multiValueHeaders={'Set-Cookie':[cookie]}; return res; }
 
-  return {handle,remind,maintain,onUpdate,ensureBot,ownerLink,DOCS_VERSION,_loginId:loginId};
+  return {handle,remind,maintain,sweepPay,onUpdate,ensureBot,pullBot,ownerLink,DOCS_VERSION,_loginId:loginId};
 }
 module.exports={createApp,maskIp,DOCS_VERSION};

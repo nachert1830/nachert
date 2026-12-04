@@ -70,8 +70,6 @@ async function handler(event){ event=event||{}; const hd={}; Object.entries(even
   if(method==='OPTIONS'){ if(!origin) return reply(403,{ok:false,error:'Этот адрес страницы не разрешён'}); const r=reply(204,null,origin);
     Object.assign(r.headers,{'access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,x-scan-code','access-control-max-age':'600'}); return r; }
   if(og&&!origin) return reply(403,{ok:false,error:'Этот адрес страницы не разрешён'});
-  /* 05.12 (решение автора, аудит п. 39): сканер выключен — деньги на две модели за чертёж не тратятся. Включить — переменная функции SCAN_ON=1 */
-  if(method==='POST'&&process.env.SCAN_ON!=='1') return reply(503,{ok:false,off:true,error:'Сканер выключен.'},origin);
   const ip=/* адрес — от шлюза (requestContext); X-Forwarded-For задаёт сам клиент */ String((event.requestContext&&event.requestContext.identity&&event.requestContext.identity.sourceIp)||String(hd['x-forwarded-for']||hd['x-real-ip']||'?').split(',').pop()).trim(), now=Date.now();
   const sigCh=event.queryStringParameters&&event.queryStringParameters.sig;
   if(sigCh!=null&&(method==='GET'||method==='POST')){ const raw=event.isBase64Encoded?Buffer.from(String(event.body||''),'base64').toString('utf8'):String(event.body||''); return signal(method,String(sigCh),raw.slice(0,4096),ip,origin); }
@@ -90,6 +88,9 @@ async function handler(event){ event=event||{}; const hd={}; Object.entries(even
   if(method==='GET') return reply(200,Object.assign({ok:true,scan:true,codeNeeded:true,codeOk:true,owner,spent:+state.spent.toFixed(3),limit:+(process.env.SCAN_LIMIT_USD||5)},
     owner?{provider:{proxyapi:{lastError:state.px.lastError,at:state.px.at||null,okAt:state.px.okAt||null},openrouter:!!process.env.OPENROUTER_API_KEY}}:{}),origin);
   if(method!=='POST') return reply(405,{ok:false,error:'Только GET и POST'},origin);
+  /* 05.12 (решение автора, аудит п. 39): сканер выключен для студентов — деньги на две модели за чертёж не тратятся. Включить — SCAN_ON=1.
+     Владелец (пульт me/) сканирует всегда; связь телефон-ноутбук (?sig) моделей не трогает и тоже работает — иначе пульт мёртв */
+  if(!owner&&process.env.SCAN_ON!=='1') return reply(503,{ok:false,off:true,error:'Сканер выключен.'},origin);
   const key=process.env.PROXYAPI_KEY||''; if(!key) return reply(503,{ok:false,error:'На сервере не задан ключ ProxyAPI'},origin);
   if(now-state.hour>3600000){ state.hour=now; state.hourCalls=0; }
   if(state.hourCalls>=(+process.env.SCAN_HOURLY||60)) return reply(429,{ok:false,error:'Лимит запросов в час исчерпан. Попробуйте позже.'},origin);

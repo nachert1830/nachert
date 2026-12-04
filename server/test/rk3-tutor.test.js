@@ -206,3 +206,10 @@ test('Наставник: в запросе к модели — короткий
   assert.ok(b.max_completion_tokens<=800,String(b.max_completion_tokens)); assert.match(u,/ТЕКУЩИЙ ШАГ 2 из /);
   assert.match(u,/<вопрос_студента>\nа можно h иначе\? \[шаг 3\] что дальше\n<\/вопрос_студента>$/);
 });
+
+/* 05.12, решение автора: наставник — только Haiku. Старшая модель выключена по умолчанию, и развёртывание (club.yml) её не включает */
+test('РК3 наставник: только Haiku — по умолчанию и в развёртывании',()=>{ const fs=require('fs'), path=require('path');
+  const c=T.fromEnv({PROXYAPI_KEY:'k'}); assert.equal(c.heavy,false,'старшая модель выключена по умолчанию');
+  assert.match(c.light.model,/haiku/,'лёгкая модель — Haiku');
+  const yml=fs.readFileSync(path.join(__dirname,'..','..','.github','workflows','club.yml'),'utf8');
+  assert.ok(!/RK3_TUTOR_HEAVY/.test(yml),'club.yml не передаёт RK3_TUTOR_HEAVY — старшая модель в облаке выключена'); });

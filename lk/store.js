@@ -109,7 +109,7 @@ var sync=(function(){
   function tgMode(c){ c=c||st.cfg; if(!c||!c.telegram) return '';
     return c.botName?'wait':''; }   /* 05.12: официальный вход oauth.telegram.org убран — только бот */
   /* вход ботом: {code, poll, url} → вкладка спрашивает tgPoll, пока человек не нажмёт у бота «Да, войти» */
-  /* куда вернуть человека из бота (кнопка «Вернуться на сайт» после «Да, войти») — страница, с которой начат вход */
+  /* куда вернуть человека из бота (кнопка «Да, войти» открывает её уже со входом) — страница, с которой начат вход */
   function tgWait(){ var r=null; try{ r=JSON.parse(localStorage.getItem('lk_ret')||'null'); }catch(e){} return req('POST','/api/auth/tg/start',typeof r==='string'&&/^\/new\//.test(r)?{ret:r}:{}); }
   function tgPoll(w){ return req('POST','/api/auth/tg/poll',{code:w.code,poll:w.poll}); }
   function tgBotUrl(){ var c=st.cfg||{}; return c.botName?'https://t.me/'+c.botName+'?start=login':''; }
@@ -136,7 +136,8 @@ var sync=(function(){
     return {token:m[1]}; }
   function logout(){ var p=tok()?req('POST','/api/auth/logout').catch(function(){}):Promise.resolve(); return p.then(function(){ put('lk_tok',null); st.user=null; state(); }); }
   function profile(o){ return st.user?req('POST','/api/me/profile',o).then(function(j){ st.user=j.user; return j; }).catch(function(){}):Promise.resolve(); }
-  return {state:st,start:start,push:push,yandex:yandex,config:config,tgMode:tgMode,tgBotUrl:tgBotUrl,tgWait:tgWait,tgPoll:tgPoll,telegram:telegram,tgAuth:tgAuth,emailStart:emailStart,emailVerify:emailVerify,peek:peek,redeem:redeem,fromHash:fromHash,logout:logout,profile:profile};
+  function rk3(){ return req('GET','/api/rk3/status'); }   /* 06.12: доступ к РК3 и купленные промокоды — показать в профиле */
+  return {state:st,rk3:rk3,start:start,push:push,yandex:yandex,config:config,tgMode:tgMode,tgBotUrl:tgBotUrl,tgWait:tgWait,tgPoll:tgPoll,telegram:telegram,tgAuth:tgAuth,emailStart:emailStart,emailVerify:emailVerify,peek:peek,redeem:redeem,fromHash:fromHash,logout:logout,profile:profile};
 })();
 
 self.LKS={get:get,set:set,raw:raw,put:put,onChange:onChange,profile:profile,saveProfile:saveProfile,siteVariant:siteVariant,

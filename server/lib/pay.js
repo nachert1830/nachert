@@ -8,8 +8,8 @@
      GET  /api/pay/status (вошедший) — тариф и срок; заодно перечитывает свои незавершённые платежи (если уведомление задержалось);
      GET  /api/pay/plans — тарифы для страницы; GET /api/admin/pay — владельцу: оплаты за 30 дней.
    Подготовка к РК3 (lib/rk3, docs/RK3-PAID.md): платёж сразу по СБП — страница ЮKassa показывает QR (на компьютере) или список
-   банков (на телефоне), потом возвращает на сайт; почта для чека — по желанию. GET /api/pay/one?id — статус своего платежа.
-   Платёж, по которому не пришло уведомление, перепроверяет таймер (sweep из maintain, каждые 15 минут) — без участия владельца.
+   банков (на телефоне), потом возвращает на сайт; почта для чека обязательна (422-ФЗ, решение автора 05.12). GET /api/pay/one?id — статус своего платежа.
+   Платёж, по которому не пришло уведомление, перепроверяет таймер (sweepPay в lib/app.js: каждую минуту перед опросом бота и в начале remind) — без участия владельца.
    Возврат (уведомление refund.succeeded — подписать в кабинете ЮKassa вместе с payment.succeeded): возврат перечитывается из API
    по id; полный возврат забирает купленное — Pro укорачивается на срок тарифа, у РК3 закрывается доступ покупателя (если он был
    выдан этой оплатой) и отзываются коды на места из этой оплаты (deps.rk3Refund). Деньги вернули — доступа нет.
@@ -52,6 +52,24 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     const from=Math.max(t,u.pro&&u.pro.until||0), pro={plan:pay.plan,until:from+P.days*DAY,since:(u.pro&&u.pro.since)||t};
     await store.update('users',u.id,{pro}); return true; }
 
+  /* почему платёж не дал доступа — для владельца (бот /pays): те же проверки, что в settle, словами */
+  function why(pay,yk){ const P=cfg().plans[pay.plan];
+    if(!yk) return 'ЮKassa не отдала платёж (ключ магазина или сеть)';
+    if(!P) return 'тариф '+pay.plan+' неизвестен серверу';
+    if(yk.status!=='succeeded'||!yk.paid) return 'в ЮKassa статус «'+yk.status+'»'+(yk.cancellation_details?' ('+yk.cancellation_details.reason+')':'')+' — деньги не списаны или ещё не подтверждены';
+    if(String(yk.amount&&yk.amount.value)!==pay.rub.toFixed(2)) return 'сумма в ЮKassa '+(yk.amount&&yk.amount.value)+' ≠ '+pay.rub.toFixed(2);
+    if((yk.metadata||{}).userId!==pay.userId||(yk.metadata||{}).plan!==pay.plan) return 'метаданные платежа не совпадают с записью';
+    return pay.grantErr?'сбой выдачи: '+pay.grantErr:'не выдан — причина неизвестна'; }
+  /* владелец (бот /pays [дней]): все неоплаченные у нас платежи за N дней — перечитать из ЮKassa, выдать, что можно, и объяснить остальное */
+  async function audit(days){ if(!cfg().on) return 'Оплата не подключена (нет YOOKASSA_SHOP_ID/YOOKASSA_SECRET).'; const t=now(), d=Math.min(Math.max(+days||14,1),90);
+    const L=(await store.scan('payments',x=>x.status==='pending'&&x.ts>t-d*DAY)).sort((a,b)=>b.ts-a.ts).slice(0,40), out=[]; let ok=0;
+    for(const p of L){ let yk=null, r=false, err=''; try{ yk=await ykGet(p.id); r=await settle(p,yk); }catch(e){ err=String(e&&e.message||e).slice(0,120); }
+      const u=await store.get('users',p.userId).catch(()=>null), who=(u&&u.name||p.userId)+(p.email?' · '+p.email:''), when=new Date(p.ts+3*3600e3).toISOString().slice(5,16).replace('T',' ');
+      if(r){ ok++; out.push('✅ '+when+' '+p.plan+' '+p.rub+' ₽ — '+who+': доступ выдан сейчас'); }
+      else if(!yk||yk.status!=='pending') out.push((yk&&yk.status==='canceled'?'✖️ ':'⚠️ ')+when+' '+p.plan+' '+p.rub+' ₽ — '+who+': '+(err||why(Object.assign({},p,await store.get('payments',p.id)||{}),yk))+' · '+p.id); }
+    const all=(await store.scan('payments',x=>x.ts>t-d*DAY)), paid=all.filter(x=>x.status==='succeeded');
+    return 'Оплаты за '+d+' дн.: оплачено '+paid.length+', ждали подтверждения '+L.length+(ok?', выдано сейчас '+ok:'')+'.'+(out.length?'\n\n'+out.join('\n'):'\nЗастрявших платежей нет.'); }
+
   /* возврат: перечитать из ЮKassa; полный и успешный — забрать купленное по этому платежу, один раз */
   async function refund(rid){ const r=await http(API+'/refunds/'+encodeURIComponent(rid),{headers:{authorization:auth()}}); if(!r.ok) return false;
     const rf=await r.json().catch(()=>null); if(!rf||rf.status!=='succeeded'||!rf.payment_id) return false;
@@ -70,8 +88,8 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
   A['POST /api/pay/create']=async(req,S)=>{ const c=cfg(); if(!c.on) fail(503,'Оплата пока не подключена.');
     const b=body(req)||{}, P=c.plans[b.plan], email=String(b.email||'').trim().toLowerCase().slice(0,254), rk3=!!(P&&P.kind==='rk3');
     if(!P||P.off) fail(400,'Нет такого тарифа.');
-    /* Pro — чек на почту обязателен; РК3 — почта по желанию (самозанятый регистрирует доход в «Мой налог») */
-    if(!rk3&&!okEmail(email)) fail(400,'Укажите почту — на неё придёт чек.',{needEmail:true}); if(rk3&&email&&!okEmail(email)) fail(400,'Почта выглядит неправильно.');
+    /* чек на почту обязателен: Pro — 54-ФЗ, РК3 — 422-ФЗ (самозанятый отдаёт покупателю чек из «Мой налог»; решение автора 05.12) */
+    if(!okEmail(email)) fail(400,email?'Почта выглядит неправильно.':'Укажите почту — на неё придёт чек.',{needEmail:true});
     await limit('paycreate',S.user.id,10,3600);
     /* РК3: сразу СБП (QR или банк — на странице ЮKassa); method=any — все способы ЮKassa (карта и др.) */
     const sbp=rk3&&b.method!=='any', value=P.rub.toFixed(2);
@@ -82,16 +100,22 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     const post=o=>http(API+'/payments',{method:'POST',headers:{authorization:auth(),'content-type':'application/json','idempotence-key':crypto.randomUUID()},body:JSON.stringify(o)});
     let r=await post(receipt?Object.assign({receipt},base):base), j=await r.json().catch(()=>null);
     /* магазин самозанятого без онлайн-кассы может отказать в чеке — для РК3 повторяем без чека, оплата не должна вставать */
-    if(rk3&&receipt&&!r.ok&&r.status===400){ r=await post(base); j=await r.json().catch(()=>null); }
+    let noReceipt=false;
+    if(rk3&&receipt&&!r.ok&&r.status===400){ r=await post(base); j=await r.json().catch(()=>null); noReceipt=true; }
     if(!r.ok||!j||!j.id||!j.confirmation) fail(502,'Платёжный сервис не ответил. Попробуйте через минуту.');
-    await store.put('payments',{id:j.id,userId:S.user.id,plan:P.id,rub:P.rub,email,status:'pending',ts:now()});
+    /* 06.12: ЮKassa отказала в чеке (сервис чеков для самозанятых закрыт с 29.12.2025) — чек покупателю не уйдёт сам:
+       помечаем, владелец видит в /rk3 codes и выбивает чек в «Мой налог» на эту почту */
+    await store.put('payments',Object.assign({id:j.id,userId:S.user.id,plan:P.id,rub:P.rub,email,status:'pending',ts:now()},noReceipt?{noReceipt:true}:{}));
     return json(200,{id:j.id,url:j.confirmation.confirmation_url}); };
 
   /* статус своего платежа — страница оплаты спрашивает раз в несколько секунд, пока не «оплачено» */
   A['GET /api/pay/one']=async(req,S)=>{ const id=String((req.query||{}).id||''); if(!/^[\w-]{10,64}$/.test(id)) fail(400,'Неверный платёж.');
     let pay=await store.get('payments',id); if(!pay||pay.userId!==S.user.id) fail(404,'Платёж не найден.');
     if(pay.status==='pending'&&cfg().on){ await limit('payone',S.user.id,90,60); try{ await settle(pay,await ykGet(id)); }catch(e){} pay=await store.get('payments',id); }
-    return json(200,{id,status:pay.status,plan:pay.plan,rub:pay.rub,codes:pay.codes||0}); };
+    /* 06.12: РК3 — «оплачено» только когда промокоды уже записаны (pay.codes). Раньше статус «succeeded» ставился до выдачи кодов:
+       страница оплаты успевала спросить в этот момент, показывала «Готово» без промокодов — и больше их нигде не было видно */
+    const st=pay.status==='succeeded'&&(cfg().plans[pay.plan]||{}).kind==='rk3'&&pay.codes==null?'pending':pay.status;
+    return json(200,{id,status:st,plan:pay.plan,rub:pay.rub,codes:pay.codes||0}); };
 
   /* уведомление ЮKassa: телу не верим — перечитываем платёж из API; ответ всегда 200, чтобы ЮKassa не повторяла без конца */
   R['POST /api/pay/yookassa']=async req=>{ const b=body(req)||{}, id=String(b.object&&b.object.id||'');
@@ -99,20 +123,23 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     if(cfg().on&&/^[\w-]{10,64}$/.test(id)){ const pay=await store.get('payments',id); if(pay&&pay.status==='pending'){ try{ await settle(pay,await ykGet(id)); }catch(e){} } }
     return json(200,{ok:true}); };
 
+  /* свои неподтверждённые платежи — перечитать из ЮKassa (страница Pro и страница РК3 зовут при каждом заходе); true — что-то выдано */
+  async function recheck(userId){ if(!cfg().on) return false; const t=now(); let n=false;
+    const mine=(await store.scan('payments',x=>x.userId===userId&&x.status==='pending'&&x.ts>t-14*DAY)).sort((a,b)=>b.ts-a.ts).slice(0,3);
+    for(const p of mine){ try{ if(await settle(p,await ykGet(p.id))) n=true; }catch(e){} } return n; }
   A['GET /api/pay/status']=async(req,S)=>{ const t=now(); let u=S.user;
-    if(cfg().on){ const mine=(await store.scan('payments',x=>x.userId===u.id&&x.status==='pending'&&x.ts>t-2*DAY)).slice(-3);
-      for(const p of mine){ try{ if(await settle(p,await ykGet(p.id))) u=await store.get('users',u.id); }catch(e){} } }
+    if(await recheck(u.id)) u=await store.get('users',u.id);
     return json(200,{pro:isPro(u,t)?{plan:u.pro.plan,until:u.pro.until}:null,on:!!cfg().on}); };
 
-  /* перепроверка: платежи последних двух суток, по которым не пришло уведомление (таймер, lib/app.js → maintain) */
+  /* перепроверка: платежи последних двух недель (04.12: было двое суток — платёж, застрявший дольше, не выдавался никогда), по которым не пришло уведомление (таймер, lib/app.js → maintain) */
   async function sweep(){ if(!cfg().on) return 0; const t=now(); let n=0;
-    const L=(await store.scan('payments',x=>x.status==='pending'&&x.ts>t-2*DAY&&x.ts<t-60e3)).slice(0,60);
+    const L=(await store.scan('payments',x=>x.status==='pending'&&x.ts>t-14*DAY&&x.ts<t-60e3)).slice(0,60);
     for(const p of L){ try{ if(await settle(p,await ykGet(p.id))) n++; }catch(e){} } return n; }
 
   D['GET /api/admin/pay']=async()=>{ const t=now(), L=await store.scan('payments',x=>x.ts>t-30*DAY), ok=L.filter(x=>x.status==='succeeded'), us=await store.scan('users',u=>isPro(u,t));
     return json(200,{on:!!cfg().on,paid:ok.length,rub:ok.reduce((s,x)=>s+x.rub,0),pending:L.filter(x=>x.status==='pending').length,activePro:us.length,
       refunded:L.filter(x=>x.status==='refunded').length,
       recent:ok.sort((a,b)=>b.paidAt-a.paidAt).slice(0,30).map(x=>({plan:x.plan,rub:x.rub,paidAt:x.paidAt}))}); };
-  return {sweep};
+  return {sweep,audit,recheck};
 }
 module.exports={register,fromEnv,isPro,PLANS};

@@ -87,6 +87,14 @@ test('РК3: аккаунт с доступом — один телефон и �
   /* тот же браузер после обновления (другие номера версий) — работает */
   c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'p3',ua:PHONE2});
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p3',headers:{'user-agent':PHONE2.replace(/\d+/g,'9')}})).status,200,'обновился браузер — не выкидывать');
+  /* 05.12 (критика п. 18): ключ устройства. Страница шлёт x-dev-key — сессия привязывается к нему; потом «версия для ПК» (другой
+     User-Agent) с тем же ключом не выкидывает, а скопированный токен в браузере с другим ключом — закрыт */
+  { const K1='a'.repeat(32), K2='b'.repeat(32); c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'p4',ua:PHONE2});
+    assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p4',headers:{'user-agent':PHONE2,'x-dev-key':K1}})).status,200,'первый запрос с ключом — привязка');
+    assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p4',headers:{'user-agent':LAPTOP,'x-dev-key':K1}})).status,200,'«версия для ПК» с тем же ключом — не выкидывать');
+    assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p4',headers:{'user-agent':PHONE2}})).status,200,'без ключа (другой раздел) — проверка по User-Agent, тот же браузер');
+    const y=await c.call('GET','/api/rk3/status',undefined,{as:'p4',headers:{'user-agent':PHONE2,'x-dev-key':K2}}); assert.equal(y.status,401,'токен в браузере с другим ключом — закрыт'); assert.equal(y.data.kicked,true);
+    assert.equal(RK3.devKey({'x-dev-key':'не ключ'}),'','мусор вместо ключа не принимается'); }
   /* 05.12: 4 сети за 10 минут — ещё честно (Wi-Fi, LTE, Wi-Fi в метро, новый адрес оператора); 5-я разная IPv4-сеть за 10 минут — закрыта */
   for(const ip of ['31.1.0.5','95.2.0.7']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip})).status,200,ip);
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip:'31.1.9.9'})).status,200,'та же /16 — не новая сеть');
@@ -101,7 +109,10 @@ test('РК3: аккаунт с доступом — один телефон и �
 test('РК3: оплата сразу по СБП (QR — на странице ЮKassa); группа из 5 → доступ покупателю и 4 одноразовых промокода; повтор уведомления ничего не добавляет',async()=>{
   const {c,Y}=await setup(); await stud(c,77,'Дима','g');
   let r=await c.call('GET','/api/pay/plans?kind=rk3',undefined,{as:'anon'}); assert.deepEqual(r.data.plans.map(p=>p.rub),[199,499]);
-  r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'g'}); assert.equal(r.status,200,JSON.stringify(r.data));   /* почта не обязательна */
+  /* 05.12, решение автора: почта для чека обязательна (422-ФЗ) */
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'g'}); assert.equal(r.status,400); assert.ok(r.data.needEmail,'без почты — просьба указать почту');
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'не почта'},{as:'g'}); assert.equal(r.status,400);
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'gena@example.ru'},{as:'g'}); assert.equal(r.status,200,JSON.stringify(r.data));
   const id=r.data.id; assert.match(r.data.url,/^https:\/\/yoomoney\.ru\/checkout\//); assert.equal(Y.P[id].body.payment_method_data.type,'sbp');
   assert.equal(Y.P[id].body.confirmation.return_url,'https://nachert1830.ru/new/#/ng/rk3/paid');
   assert.equal(Y.P[id].amount.value,'499.00');
@@ -116,7 +127,7 @@ test('РК3: оплата сразу по СБП (QR — на странице �
   await stud(c,80,'Лёша','i'); assert.equal((await c.call('POST','/api/rk3/redeem',{code:r.data.codes[0].code},{as:'i'})).status,410);   /* промокод одноразовый */
   r=await c.call('GET','/api/rk3/status',undefined,{as:'g'}); assert.equal(r.data.codes[0].used,1); assert.equal(r.data.codes[0].names[0],'Женя');
   /* у кого уже есть доступ — все места уходят промокодами */
-  r=await c.call('POST','/api/pay/create',{plan:'rk3_1'},{as:'g'}); Y.P[r.data.id].status='succeeded'; Y.P[r.data.id].paid=true;
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'st@example.ru'},{as:'g'}); Y.P[r.data.id].status='succeeded'; Y.P[r.data.id].paid=true;
   await c.call('GET','/api/pay/one?id='+r.data.id,undefined,{as:'g'});
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.codes.length,5);
   const adm=(await c.call('GET','/api/admin/rk3',undefined,{as:'owner'})).data; assert.equal(adm.rub,698); assert.equal(adm.payments,2);
@@ -126,8 +137,10 @@ test('РК3: магазин без онлайн-кассы отказал в ч�
   const {c,Y}=await setup(); Y.rejectReceipt=true; await stud(c,81,'Оля','o');
   let r=await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'olya@example.ru'},{as:'o'}); assert.equal(r.status,200,JSON.stringify(r.data));
   const id=r.data.id; assert.equal(Y.P[id].body.receipt,undefined);
+  { const pay=await c.store.get('payments',id); assert.equal(pay.noReceipt,true,'платёж помечен: чек не отправлен'); }
   Y.P[id].status='succeeded'; Y.P[id].paid=true;
-  c.clock.t+=5*60e3; await c.app.maintain(c.clock.t);   /* никто не открыл страницу, уведомления не было */
+  c.clock.t+=5*60e3; assert.equal(await c.app.sweepPay(),1);   /* никто не открыл страницу, уведомления не было — минутный таймер выдал сам */
+  assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'o'})).data.status,'succeeded');
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'o'})).data.access.via,'pay');
   /* Pro по-прежнему требует почту для чека */
   assert.equal((await c.call('POST','/api/pay/create',{plan:'month'},{as:'o'})).status,400);
@@ -217,7 +230,7 @@ test('РК3: шаги со входом (по умолчанию шаг 1) и «
 
 test('РК3: возврат денег забирает купленное — доступ покупателя и коды из этой оплаты; поддельное уведомление о возврате не действует',async()=>{
   const {c,Y}=await setup(); await stud(c,91,'Таня','g'); await stud(c,92,'Петя','h');
-  let r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'g'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  let r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'st@example.ru'},{as:'g'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
   await c.call('POST','/api/pay/yookassa',{event:'payment.succeeded',object:{id}},{as:'yk'});
   const st=(await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data; assert.equal(st.access.via,'pay');
   assert.equal((await c.call('POST','/api/rk3/redeem',{code:st.codes[0].code},{as:'h'})).status,200);
@@ -287,10 +300,52 @@ test('РК3: срок доступа по оферте — в том числе 
    он снова «ожидает», и следующая проверка страницы оплаты выдаёт доступ */
 test('РК3: сбой базы при выдаче доступа после оплаты — повторная проверка выдаёт доступ',async()=>{
   const {c,Y}=await setup(); await stud(c,88,'Лена','fl');
-  const r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'fl'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  const r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'st@example.ru'},{as:'fl'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
   const put=c.store.put.bind(c.store); let boom=1; c.store.put=async(t,...a)=>{ if(t==='rk3codes'&&boom){ boom=0; throw new Error('сбой базы'); } return put(t,...a); };
   await c.call('GET','/api/pay/one?id='+id,undefined,{as:'fl'});
   assert.equal((await c.store.get('payments',id)).status,'pending','после сбоя платёж снова ждёт выдачи');
   const x=await c.call('GET','/api/pay/one?id='+id,undefined,{as:'fl'}); assert.equal(x.data.status,'succeeded');
   const st=await c.call('GET','/api/rk3/status',undefined,{as:'fl'}); assert.ok(st.data.access,'доступ выдан'); assert.ok(st.data.codes.reduce((n,k)=>n+k.seats,0)>=4,'промокоды на места есть');
+});
+/* 04.12: оплатил, но на страницу «Проверяю оплату» не вернулся (банк открыл другую вкладку), уведомление ЮKassa потерялось —
+   любой заход в РК3 (/api/rk3/status) сам перечитывает платёж и открывает доступ, не дожидаясь таймера */
+test('РК3: оплата без возврата на сайт и без уведомления — доступ открывается при следующем заходе в РК3',async()=>{
+  const {c,Y}=await setup(); await stud(c,78,'Оля','o');
+  const id=(await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'olya@example.ru'},{as:'o'})).data.id;
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'o'})).data.access,null);
+  Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  const a=(await c.call('GET','/api/rk3/status',undefined,{as:'o'})).data.access; assert.ok(a&&a.until>c.clock.t,'доступ открыт сразу');
+});
+/* 04.12: перепроверка оплат — до Telegram и Штаба: даже если они падают или съедают время функции, оплата засчитывается */
+test('РК3: таймер засчитывает оплату, даже когда рассылка и Штаб падают',async()=>{
+  const {c,Y}=await setup(); await stud(c,82,'Петя','p');
+  const id=(await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'petya@example.ru'},{as:'p'})).data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  c.clock.t+=5*60e3; c.store.scan=(orig=>async(tb,f)=>{ if(tb==='users') throw new Error('сбой после оплат'); return orig(tb,f); })(c.store.scan);
+  await c.app.remind(c.clock.t).catch(()=>{});   /* remind падает на рассылке — оплата уже засчитана до неё */
+  assert.equal((await c.store.get('payments',id)).status,'succeeded');
+});
+
+/* 06.12, жалоба владельца: «оплатил 499 ₽ — промокодов нет». Три причины: владельцу /api/rk3/status отдавал пустой список кодов;
+   страница оплаты получала «оплачено» раньше, чем коды записаны; на главной РК3 купившему их не было видно (сайт). */
+test('РК3: владелец оплатил группу — видит свои 4 промокода; «оплачено» — только когда коды записаны; /rk3 codes — кто оплатил и его коды',async()=>{
+  const {c,Y}=await setup();
+  const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
+  let r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'own@example.ru'},{as:'owner'}); const id=r.data.id;
+  Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  /* выдача ещё идёт: платёж уже «занят», кодов ещё нет — странице рано говорить «оплачено» */
+  await c.store.update('payments',id,{status:'succeeded',paidAt:Date.now()});
+  assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'owner'})).data.status,'pending');
+  await c.store.update('payments',id,{status:'pending',paidAt:null});
+  assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'owner'})).data.status,'succeeded');
+  r=await c.call('GET','/api/rk3/status',undefined,{as:'owner'}); assert.equal(r.data.codes.length,4,'владелец видит свои промокоды');
+  /* с включённым бесплатным доступом владельца — коды всё равно видны */
+  await say(1000001,'/rk3 me on'); assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'owner'})).data.codes.length,4);
+  const m=(await say(1000001,'/rk3 codes')).text; assert.match(m,/499 ₽/); assert.match(m,/own@example\.ru/); assert.equal((m.match(/RK3-[2-9A-Z-]{14}/g)||[]).length,4);
+});
+
+test('РК3: у купившего доступ уже есть — вторая оплата без уведомления засчитывается при заходе в РК3, промокоды видны сразу',async()=>{
+  const {c,Y}=await setup(); await stud(c,95,'Вика','v');
+  await c.call('POST','/api/rk3/redeem',{code:await ownerCode(c,1)},{as:'v'});
+  const r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'v@example.ru'},{as:'v'}); Y.P[r.data.id].status='succeeded'; Y.P[r.data.id].paid=true;
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'v'})).data.codes.length,5);
 });

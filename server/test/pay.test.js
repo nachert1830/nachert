@@ -80,3 +80,13 @@ test('Pro: два уведомления одновременно продлев
   await c.call('POST','/api/pay/yookassa',{event:'refund.succeeded',object:{id:'rf-pro-00001'}},{as:'yk'});   /* повтор — не укорачивает второй раз */
   assert.equal((await c.call('GET','/api/pay/status',undefined,{as:'a'})).data.pro,null);
 });
+/* 04.12: «оплатил, а доступа нет» — владелец пишет боту /pays: застрявшие платежи перечитываются, выдаются, остальные объяснены */
+test('Бот /pays: старый (неделя) оплаченный платёж выдаётся, отменённый объяснён; не владельцу — нет',async()=>{
+  const {c,Y}=await setup(); const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
+  const a=(await c.call('POST','/api/pay/create',{plan:'month',email:'anya@example.ru'},{as:'a'})).data.id;
+  const b=(await c.call('POST','/api/pay/create',{plan:'semester',email:'anya@example.ru'},{as:'a'})).data.id;
+  c.clock.t+=7*DAY; Y.P[a].status='succeeded'; Y.P[a].paid=true; Y.P[b].status='canceled'; Y.P[b].cancellation_details={reason:'expired_on_confirmation'};
+  const m=await say(1000001,'/pays'); assert.match(m.text,/выдано сейчас 1/); assert.match(m.text,/доступ выдан сейчас/); assert.match(m.text,/canceled.*expired_on_confirmation/);
+  assert.equal((await c.call('GET','/api/pay/status',undefined,{as:'a'})).data.pro.plan,'month');
+  const x=await say(5555,'/pays'); assert.ok(!x||!/Оплаты за/.test(x.text||''));
+});

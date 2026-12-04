@@ -25,6 +25,10 @@ on:
         description: 'модель второй, независимой оцифровки слабых чертежей: sonnet | opus'
         required: false
         default: 'sonnet'
+      scan_on:
+        description: 'включить сканер: 1 — да (тратит деньги на модели); по умолчанию выключен (решение автора 05.12)'
+        required: false
+        default: '0'
 permissions:
   contents: write
 concurrency:
@@ -68,6 +72,7 @@ jobs:
           SCAN_LIMIT: ${{ github.event.inputs.limit || '5' }}
           SCAN_DIGIT: ${{ github.event.inputs.digit || 'opus' }}
           SCAN_CHECK: ${{ github.event.inputs.check || 'sonnet' }}
+          SCAN_ON: ${{ github.event.inputs.scan_on == '1' && '1' || '0' }}
           OWNER_CODE: ${{ secrets.OWNER_CODE }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
@@ -81,7 +86,7 @@ jobs:
           yc serverless function get --name nachert-scan >/dev/null 2>&1 || yc serverless function create --name nachert-scan >/dev/null
           yc serverless function allow-unauthenticated-invoke --name nachert-scan >/dev/null
           yc serverless function version create --function-name nachert-scan --runtime nodejs22 --entrypoint index.handler --memory 256m --execution-timeout 120s --concurrency 16 \
-            --source-path scan.zip --environment "SCAN_CODE_SHA256=$HASH,OWNER_CODE_SHA256=$OHASH,SCAN_LIMIT_USD=$SCAN_LIMIT,SCAN_DIGIT_MODEL=$SCAN_DIGIT,SCAN_CHECK_MODEL=$SCAN_CHECK,PROXYAPI_KEY=$PROXYAPI_KEY,OPENROUTER_API_KEY=$OPENROUTER_API_KEY" >/dev/null
+            --source-path scan.zip --environment "SCAN_CODE_SHA256=$HASH,OWNER_CODE_SHA256=$OHASH,SCAN_LIMIT_USD=$SCAN_LIMIT,SCAN_DIGIT_MODEL=$SCAN_DIGIT,SCAN_CHECK_MODEL=$SCAN_CHECK,SCAN_ON=$SCAN_ON,PROXYAPI_KEY=$PROXYAPI_KEY,OPENROUTER_API_KEY=$OPENROUTER_API_KEY" >/dev/null
           ID=$(yc serverless function get --name nachert-scan --format json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).id))")
           URL="https://functions.yandexcloud.net/$ID"
           echo "SCAN_URL=$URL" >> "$GITHUB_ENV"; echo "Адрес функции: $URL"
@@ -89,6 +94,7 @@ jobs:
         env:
           C: ${{ github.event.inputs.code || 'виктория' }}
           OWNER_CODE: ${{ secrets.OWNER_CODE }}
+          ON: ${{ github.event.inputs.scan_on == '1' && '1' || '0' }}
         run: |
           ENC=$(node -e "console.log(encodeURIComponent(process.env.C))")
           fail=0
@@ -107,10 +113,17 @@ jobs:
           elif [ -n "$OWNER_CODE" ]; then OENC=$(node -e "console.log(encodeURIComponent(process.env.OWNER_CODE))")
             U="$SCAN_URL?owner=1" chk "страница владельца по коду владельца" 200 -H "Origin: https://nachert1830.ru" -H "x-scan-code: $OENC"; grep -q '"owner":true' /tmp/body.txt || { echo "::error::код владельца не принят"; fail=1; }
           else echo "::warning::секрет OWNER_CODE не задан — страница me/ не откроется никому"; fi
+          # сканер выключен (scan_on=0, по умолчанию): POST по студенческому коду — 503 «Сканер выключен», и это не ошибка развёртывания;
+          # код владельца (пульт me/) сканирует всегда
+          # связь телефон-ноутбук (пульт) и POST без кода — одинаково при любом scan_on: моделей не трогают
           SIGC=$(node -e "console.log(require('crypto').randomBytes(16).toString('hex'))")
           U="$SCAN_URL?sig=$SIGC" chk "связь телефон-ноутбук: ответ телефона" 200 -X POST -H "Origin: https://nachert1830.ru" -H "content-type: application/json" -d '{"a":"1~ufrag~pwdpwdpwdpwdpwdpwdpwdpwd~AbCd~a~h,192.168.43.2,51234"}'
           U="$SCAN_URL?sig=$SIGC" chk "связь телефон-ноутбук: ноутбук забирает ответ" 200 -H "Origin: https://nachert1830.ru"; grep -q '192.168.43.2' /tmp/body.txt || echo "::warning::ответ попал в другой экземпляр функции (телефон повторяет его — дойдёт)"
           chk "POST без кода" 401 -X POST -H "content-type: application/json" -H "Origin: https://nachert1830.ru" -d '{}'
+          if [ "$ON" != 1 ]; then
+            chk "POST при выключенном сканере" 503 -X POST -H "content-type: application/json" -H "Origin: https://nachert1830.ru" -H "x-scan-code: $ENC" -d '{}'; grep -q '"off":true' /tmp/body.txt || { echo "::error::нет признака off:true"; fail=1; }
+            echo "::notice::Сканер выключен для студентов (scan_on=0); владелец в пульте сканирует. Включить — запустить развёртывание с scan_on=1."
+          fi
           exit $fail
       - name: Адрес — в страницу сканера (lk/scan/config.js) и в main
         run: |

@@ -400,7 +400,7 @@ function bind(el,a,cb){ if(!el||!a) return; var L=(a.actions||[]).concat(a.alts|
   el.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ rate(a.id,b.dataset.r==='1'); var r=b.parentNode; r.textContent=b.dataset.r==='1'?'Спасибо — запомню.':'Понял — этот ответ не закрепится.';
     if(b.dataset.r==='0'){ LS.set('mm_learned',LS.get('mm_learned',[]).filter(function(x){return x.a!==strip(a.d);})); U=null; } }; }); }
 /* «не знаю» сам — предложение спросить старшую модель (согласие один раз) */
-function unknown(q){ return {t:'Сам не знаю',d:consentOk()?'<p>Спрошу старшую модель и сверю ответ с ядром сайта.</p>':'<p>Могу спросить старшую модель (Claude Haiku): уйдёт только текст вопроса, без имени и данных о тебе. Ответ сверю с ядром сайта, а выученное запомню — в следующий раз отвечу сам.</p>',
+function unknown(q){ return {t:'Сам не знаю',d:consentOk()?'<p>Спрошу старшую модель (Claude, без имени) и сверю ответ с ядром сайта.</p>':'<p>Могу спросить старшую модель (Claude Haiku): уйдёт только текст вопроса, без имени и данных о тебе. Ответ сверю с ядром сайта, а выученное запомню — в следующий раз отвечу сам.</p>',
   via:'none',sources:[],actions:[{label:consentOk()?'Спросить':'Да, спросить',do:{t:'deep',q:q},pri:true},{label:'Спросить владельца',href:'#/ask'}]}; }
 
 /* ── сколько сценариев знает: объект × применимые намерения (честный счёт по загруженному) ── */

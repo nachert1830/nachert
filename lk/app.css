@@ -561,3 +561,17 @@ details.past[open] summary::before{content:"▾ "}
 .ob-back{align-self:flex-start;margin-bottom:12px}
 @media (max-width:460px){ .top .brand{display:none} .top{gap:8px} .top .back{margin-right:auto} }
 .btn.dis{opacity:.55;pointer-events:none}
+/* 06.12: РК3 — доступ и промокоды; «Что-то не работает?» — контакт автора */
+.rk3c{margin-top:14px}
+.rk3c .rh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rk3c .rh>div{flex:1;min-width:0}.rk3c .rh b{display:block;font-size:16px}.rk3c .rh small{display:block;margin-top:2px;color:var(--mut);font-size:13.5px}
+.rk3c .note{margin:0}
+.rk3c h3{margin:14px 0 4px;font-size:15px}
+.rk3c .codes{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rk3c .codes li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 12px;border-radius:14px;border:1px solid var(--line)}
+.rk3c .codes code{font:700 15px/1.2 ui-monospace,'IBM Plex Mono',monospace;letter-spacing:.03em}
+.rk3c .codes span{flex:1;font-size:13px;color:var(--green)}
+.rk3c .codes li.used code{opacity:.5;text-decoration:line-through}.rk3c .codes li.used span{color:var(--mut)}
+.help{display:flex;align-items:center;gap:12px;margin-top:14px;border-color:color-mix(in srgb,#f5a524 45%,var(--line));background:color-mix(in srgb,#f5a524 9%,var(--card,transparent))}
+.help .hi{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f5a524;color:#fff;font-weight:900}
+.help div{flex:1;min-width:0}.help b{display:block;font-size:15px}.help small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.help .btn{flex:0 0 auto}

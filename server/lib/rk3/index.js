@@ -52,9 +52,16 @@ const netOf=ip=>{ ip=String(ip||''); if(/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return 
 const MAX_NETS=4, NET_WIN=10*60e3, NET_TOUCH=60e3;
 const famOf=n=>String(n).includes(':')?6:4;
 /* проверка сессии аккаунта с доступом: {kick:'ua'|'net'} — закрыть; {set} — запомнить сеть/браузер; null — всё как было */
-function guard(s,req,t){ const h=req&&req.headers||{}, sig=uaSig(h['user-agent']), set={};
-  if(s.ua&&sig&&s.ua!==sig) return {kick:'ua'};
-  if(!s.ua&&sig) set.ua=sig;   /* сессии до 05.12 — привязываются к первому браузеру, который ими пользуется */
+/* 05.12 (критика п. 18): ключ устройства. Страница хранит случайный ключ (localStorage) и шлёт его заголовком x-dev-key; сессия
+   привязывается к нему (в базе — хэш). Пока ключ привязан, User-Agent не проверяется: «версия для ПК» и обновление браузера
+   не выкидывают. Чужой браузер со скопированным токеном ключа не знает — закрыт. Без заголовка (старая страница, другие
+   разделы) — прежняя проверка по подписи User-Agent */
+const devKey=h=>{ const k=String(h&&h['x-dev-key']||''); return /^[0-9a-f]{32}$/.test(k)?require('crypto').createHash('sha256').update('dk:'+k).digest('hex').slice(0,24):''; };
+function guard(s,req,t){ const h=req&&req.headers||{}, sig=uaSig(h['user-agent']), dk=devKey(h), set={};
+  if(s.dk&&dk){ if(s.dk!==dk) return {kick:'ua'}; }
+  else { if(s.ua&&sig&&s.ua!==sig) return {kick:'ua'};
+    if(!s.ua&&sig) set.ua=sig;   /* сессии до 05.12 — привязываются к первому браузеру, который ими пользуется */
+    if(!s.dk&&dk) set.dk=dk; }   /* первый запрос с ключом из того же браузера — привязать ключ */
   const n=netOf(req&&req.ip);
   if(n){ const L=(s.nets||[]).filter(x=>x&&t-x[1]<NET_WIN), i=L.findIndex(x=>x[0]===n);
     if(i<0){ L.push([n,t]); if(L.filter(x=>famOf(x[0])===famOf(n)).length>MAX_NETS) return {kick:'net'}; set.nets=L; }
@@ -197,8 +204,13 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   /* теория к билету: определения и вопросы Б и В с эталоном и списком «что должно быть в ответе» (./theory.js) */
   R['GET /api/rk3/theory']=async req=>{ await gate(req,false); const TH=require('./theory'); return reply({defs:TH.DEFS,qs:TH.questions()}); };
 
-  A['GET /api/rk3/status']=async(req,S)=>{ const u=S.user, t=now(); if(u.role==='admin') await adminFree();
-    const mine=u.role==='admin'?[]:(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt).map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
+  A['GET /api/rk3/status']=async(req,S)=>{ let u=S.user; const t=now(); if(u.role==='admin') await adminFree();
+    /* 04.12: «оплатил, а доступа нет» — нет доступа, а платёж висит (не вернулся на страницу оплаты, уведомление ЮKassa потерялось) —
+       перечитать свои платежи прямо сейчас, не дожидаясь таймера */
+    /* 06.12: перепроверять всегда, не только без доступа — у купившего второй раз (или у владельца) доступ уже есть, а промокоды висели */
+    if(deps.recheck){ try{ if(await deps.recheck(u.id)) u=await store.get('users',u.id)||u; }catch(e){} }
+    /* 06.12: промокоды покупателя видны всем, владельцу тоже (раньше владельцу — пустой список: оплатил и не увидел кодов) */
+    const mine=(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt).map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
     const own=!!(u.rk3&&u.rk3.until>t);
     return json(200,{access:has(u,t)?{until:own?u.rk3.until:null,via:own?u.rk3.via:'admin'}:null,codes:mine,maxDev:MAX_DEV}); };
 
@@ -262,9 +274,18 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       if(!a[1]) return 'Сейчас после входа бесплатно: '+lbl(await member())+'.\n\nИзменить: /rk3 open perp,tsph,lsurf (id шагов: '+GEN.TOPICS.map(T=>T.id).join(', ')+')\nЗакрыть всё: /rk3 open off\nКак по умолчанию (шаг 1): /rk3 open reset';
       const L=memberList(a.slice(1).join(',')); if(!L||(a[1]!=='off'&&!L.length)) return 'Не узнал шаги. Пример: /rk3 open perp,tsph,lsurf';
       await setOpt('member',L); return 'После входа бесплатно: '+lbl(L)+'. Остальное — по доступу.'; }
+    /* 06.12: «люди платят, а промокодов не видят» — владельцу: последние оплаты РК3, кто купил, почта и его промокоды (переслать вручную) */
+    if(a[0]==='codes'){ const d=Math.min(Math.max(parseInt(a[1],10)||14,1),90), t=now();
+      const pays=(await store.scan('payments',x=>/^rk3_/.test(x.plan||'')&&x.status==='succeeded'&&(x.paidAt||x.ts)>t-d*DAY)).sort((x,y)=>(y.paidAt||y.ts)-(x.paidAt||x.ts)).slice(0,25);
+      if(!pays.length) return 'Оплат РК3 за '+d+' дн. нет. Застрявшие платежи: /pays';
+      const all=await store.scan('rk3codes',x=>!!x.pay), out=[];
+      for(const p of pays){ const u=await store.get('users',p.userId).catch(()=>null), L=all.filter(c=>c.pay===p.id);
+        out.push(new Date((p.paidAt||p.ts)+3*3600e3).toISOString().slice(5,16).replace('T',' ')+' · '+p.rub+' ₽ · '+((u&&u.name)||p.userId)+(p.email?' · '+p.email:'')+(p.noReceipt?'\n  🧾 чек НЕ отправлен ЮKassa — выбей в «Мой налог» на эту почту':'')+
+          (L.length?'\n'+L.map(c=>'  '+c.show+(c.revokedAt?' (отозван)':c.n>=c.seats?' (активирован: '+c.users.map(z=>z.name).join(', ')+')':' — свободен')).join('\n'):'\n  промокодов нет'+(p.plan==='rk3_1'?' (тариф на 1 человека)':''))); }
+      return 'Оплаты РК3 за '+d+' дн. ('+pays.length+'):\n\n'+out.join('\n\n')+'\n\nПокупатель видит свои промокоды на сайте: кнопка «РК3» в шапке.'; }
     if(!a.length){ const t=now(), codes=await store.scan('rk3codes'), act=(await store.scan('users',u=>u.rk3&&u.rk3.until>t)).length;
       return 'РК3: активных доступов — '+act+', кодов — '+codes.length+', мест занято — '+codes.reduce((s,c)=>s+c.n,0)+' из '+codes.reduce((s,c)=>s+c.seats,0)+
-        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\n'+(await stateText())+'\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>\nЧто открыто после входа: /rk3 open\nМой бесплатный доступ владельца: /rk3 me\n«Скоро» или продажа: /rk3 soon'; }
+        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\n'+(await stateText())+'\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nКто оплатил и их промокоды: /rk3 codes [дней]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>\nЧто открыто после входа: /rk3 open\nМой бесплатный доступ владельца: /rk3 me\n«Скоро» или продажа: /rk3 soon'; }
     if(a[0]==='off'){ try{ const r=await revoke({code:a[1]}); return 'Код '+r.code+' отозван, доступ снят у '+r.users+' чел.'; }catch(e){ return 'Не вышло: '+e.message; } }
     const seats=parseInt(a[0],10); if(!(seats>=1&&seats<=50)) return 'Число мест — 1, 5 или 10. Пример: /rk3 5 Иванов';
     const [c]=await ownerCodes({seats,note:a.slice(1).join(' ')});
@@ -274,4 +295,4 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,member,cfg:deps.tutor});
   return {has,trim,grant,refundPay,bot,ownerCodes,kickMsg,gate,member,MAX_DEV}; }
 
-module.exports={register,fromEnv,semesterEnd,devClass,uaSig,netOf,guard,MAX_NETS,NET_WIN,famOf,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};
+module.exports={register,fromEnv,semesterEnd,devClass,uaSig,devKey,netOf,guard,MAX_NETS,NET_WIN,famOf,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};

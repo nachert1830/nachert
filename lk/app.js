@@ -285,13 +285,30 @@ function renderSync(){
     box.innerHTML='<div class="who"><span class="ok">'+ico('cloud')+'</span><div><b>Прогресс сохраняется в аккаунте</b><small>'+esc(u.name||'Аккаунт')+(how?' · вход: '+how:'')+(S.at?' · обновлено в '+new Date(S.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):'')+'</small></div></div>'
       +(S.err?'<p style="color:var(--red)">'+esc(S.err)+'</p>':'')
       +'<div class="acts"><button class="btn flat sm" data-logout>Выйти</button></div>';
-    nd.innerHTML=''; return; }
+    nd.innerHTML=''; renderRk3(); return; }
+  $('#rk3Box').hidden=true;
   box.className='card acc save';
   box.innerHTML='<h3>Войди — и прогресс не потеряется</h3><p>Сдачи, подготовка к РК и всё, что ты решал на сайте, будут в аккаунте — на телефоне и ноутбуке сразу.</p>'
     +'<div class="acts"><button class="btn ya" data-login><b class="yl">Я</b>Яндекс ID</button>'+(tg?'<button class="btn tg" data-login="tg">'+TGI+'Telegram</button>':'')+'<button class="btn flat" data-login="mail">Почта</button></div>';
   const has=Object.keys(DONE).length+Object.keys(PREPD).length+site().rep;
   nd.innerHTML=S.ready&&has&&!LKS.raw('lk_nudge_x')?'<div class="nudge"><span class="ic">'+ico('cloud')+'</span><button class="m" data-login style="text-align:left"><b>Сохрани прогресс</b><small>Войди через Яндекс'+(tg?', Telegram':'')+' или почту — 10 секунд</small></button><button class="ibtn" data-nudge-x aria-label="Скрыть" style="width:34px;height:34px;box-shadow:none">✕</button></div>':'';
 }
+
+/* 06.12: подготовка к РК3 — доступ и купленные промокоды (каждый одноразовый; активированные видны зачёркнутыми) */
+let RK3C={t:0,v:null,busy:false};
+function rk3Draw(){ const el=$('#rk3Box'), v=RK3C.v; if(!v) return; const L=v.codes||[];
+  if(!v.access&&!L.length){ el.hidden=true; return; }
+  el.hidden=false;
+  el.innerHTML='<div class="rh"><div><b>Подготовка к РК3</b><small>'+(v.access?'Доступ открыт'+(v.access.until?' до '+fmtDate(v.access.until):''):'Доступа нет')+'</small></div><a class="btn flat sm" href="/new/#/ng/rk3">Открыть →</a></div>'
+    +(L.length?'<h3>Мои промокоды для одногруппников</h3><p class="note">Каждому — свой: промокод одноразовый. Одногруппник входит в свой аккаунт и вводит его на nachert1830.ru → РК3.</p><ul class="codes">'
+      +L.map(c=>{ const free=c.seats>c.used; return '<li class="'+(free?'':'used')+'"><code>'+esc(c.code)+'</code><span>'+(free?'свободен':'активировал'+(c.names&&c.names.length?': '+esc(c.names.join(', ')):''))+'</span>'
+        +(free?'<button class="btn flat sm" data-rk3copy="'+esc(c.code)+'">Скопировать</button>':'')+'</li>'; }).join('')+'</ul>':''); }
+function renderRk3(){ if(!LKS.sync.rk3) return; rk3Draw();
+  if(RK3C.busy||Date.now()-RK3C.t<60e3) return; RK3C.busy=true;
+  LKS.sync.rk3().then(v=>{ RK3C={t:Date.now(),v,busy:false}; rk3Draw(); },()=>{ RK3C.busy=false; RK3C.t=Date.now(); }); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3copy]'); if(!b) return;
+  const t=b.dataset.rk3copy;   /* 06.12: копируется только сам код */
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Промокод скопирован'),()=>{ try{ prompt('Скопируй',t); }catch(_){} }); });
 
 /* ═══ Вход ═══ */
 /* вход начат с сайта (например, «Спроси владельца») — после входа вернуться туда: lk_ret = адрес на этом сайте */
@@ -317,7 +334,7 @@ async function tgStart(){ if(!consent()) return;
   if(mode!=='wait'){ lErr('Вход через Telegram пока не настроен — войди через Яндекс ID или почту'); return; }
   const c=LKS.sync.state.cfg||{}, a=$('#lTgBot'), my={}; L.wait=my;
   a.removeAttribute('href'); a.classList.add('dis'); a.lastChild.textContent='Готовлю вход…';
-  $('#lTgS').textContent='Откроется бот @'+c.botName+': нажми «Старт», потом «Да, войти» — и '+(PASS?'вернись сюда кнопкой «Вернуться на сайт»: вход уже будет выполнен':'эта страница сама откроет кабинет')+'. Номер телефона не нужен.';
+  $('#lTgS').textContent='Откроется бот @'+c.botName+': нажми «Старт», потом «Да, войти» — сайт откроется сам, ты уже войдёшь. Номер телефона не нужен.';
   lStep('tg');
   let w; try{ w=await LKS.sync.tgWait(); }catch(e){ if(L.wait===my) lErr(e); return; }
   if(L.wait!==my) return;
@@ -353,8 +370,9 @@ async function finishLogin(tok){
     /* профиль: пустое в кабинете — из аккаунта; иначе кабинет → аккаунт */
     let ch=false; if(!P.name&&u.name&&u.name!=='Участник'){ P.name=u.name; ch=true; } if(!P.group&&u.group){ P.group=u.group; ch=true; } if(!variant()&&u.variant){ P.variant=u.variant; ch=true; }
     if(ch) saveP(); else LKS.sync.profile({name:P.name||undefined,group:P.group||'',variant:variant()||0});
-    closeSheets(); reload(); if(!P.onb){ if(P.group){ P.onb=1; saveP(); } else if(OB.el.classList.contains('on')===false) openOb(); }
-    if(goRet()) return;
+    closeSheets(); reload();
+    if(goRet()) return;   /* 06.12: пришёл с нового сайта — сразу туда, без анкеты старого кабинета */
+    if(!P.onb){ if(P.group){ P.onb=1; saveP(); } else if(OB.el.classList.contains('on')===false) openOb(); }
     toast(j.isNew?'Аккаунт создан — прогресс сохраняется':'Вход выполнен — прогресс подтянут');
   }catch(e){ if(e.data&&e.data.needConsent){ openLogin(); lErr('Для нового аккаунта отметь согласие и войди ещё раз'); } else toast(e.message); }
 }
