@@ -307,7 +307,7 @@ function renderRk3(){ if(!LKS.sync.rk3) return; rk3Draw();
   if(RK3C.busy||Date.now()-RK3C.t<60e3) return; RK3C.busy=true;
   LKS.sync.rk3().then(v=>{ RK3C={t:Date.now(),v,busy:false}; rk3Draw(); },()=>{ RK3C.busy=false; RK3C.t=Date.now(); }); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3copy]'); if(!b) return;
-  const t='Промокод на подготовку к РК3: '+b.dataset.rk3copy+'\nВвести его (после входа в аккаунт): nachert1830.ru/new/#/ng/rk3/buy';
+  const t=b.dataset.rk3copy;   /* 06.12: копируется только сам код */
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Промокод скопирован'),()=>{ try{ prompt('Скопируй',t); }catch(_){} }); });
 
 /* ═══ Вход ═══ */

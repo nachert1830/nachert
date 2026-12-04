@@ -29532,10 +29532,10 @@ function bindBuy(v,redraw){
 }
 /* кнопки промокодов — один обработчик на документ: коды показаны и на главной РК3, и на странице доступа */
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3copy],[data-rk3share],[data-rk3copyall]'); if(!b) return;
-  if(b.dataset.rk3copy) return copyText(codeMsg(b.dataset.rk3copy),'Промокод скопирован — отправь одногруппнику');
+  if(b.dataset.rk3copy) return copyText(b.dataset.rk3copy,'Промокод скопирован');   /* 06.12: копируется только сам код */
   if(b.dataset.rk3share) return shareCode(b.dataset.rk3share);
   const L=((ACC&&ACC.codes)||[]).filter(c=>c.seats>c.used).map(c=>c.code);
-  copyText('Промокоды на подготовку к РК3 — каждому свой, одноразовый:\n'+L.join('\n')+'\nВвести (после входа в аккаунт): '+SITE_BUY,'Скопировано: '+L.length+' '+PROMO(L.length)); });
+  copyText(L.join('\n'),'Скопировано: '+L.length+' '+PROMO(L.length)); });
 /* #/ng/rk3/buy — доступ и покупка; #/ng/rk3/paid — возврат с ЮKassa: спрашиваем сервер о своём платеже, пока не «оплачено» (до 3 минут) */
 function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sale)=>pageHTML({crumbs:sale?null:[['РК3',HR('ng','rk3')],['Доступ']],next:null,noBottom:true,cls:'rkp-page rk3-page rkq'+(sale?' rk3-salep':''),body:b});
   const head=t=>`<div class="rkq-th"><a class="rkq-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a><div><small>Подготовка к РК3</small><h1>${t}</h1></div></div>`;
