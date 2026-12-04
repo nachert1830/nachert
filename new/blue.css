@@ -924,6 +924,8 @@ html.mm-off .lk-b,html.mm-off .mmg-b,html.mm-off .lk-w,html.mm-off .mmg-w,html.m
 ol.rk3-hint{padding-left:28px!important}
 @media (max-width:899px){
   .rk3-page.rkp-one .rk3-sol:has(.rk3-x[open])>.rkp-solt{flex:0 1 auto!important;height:auto!important;max-height:42svh!important}
+  /* 05.12 (критика): «реши сам» — раскрытая таблица данных видна целиком, а не одной строкой заголовка; свернуть — окно снова низкое */
+  .rk3-page.rkp-one .rk3-sol:has(.rk3-dat[open])>.rkp-solt{flex:0 1 auto!important;height:auto!important;max-height:48svh!important}
   .rk3-x>p,.rk3-x>ol{font-size:13.5px}
 }
 @media (prefers-reduced-motion:reduce){ .rk3-x>summary::after{transition:none} }

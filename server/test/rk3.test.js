@@ -101,7 +101,10 @@ test('РК3: аккаунт с доступом — один телефон и �
 test('РК3: оплата сразу по СБП (QR — на странице ЮKassa); группа из 5 → доступ покупателю и 4 одноразовых промокода; повтор уведомления ничего не добавляет',async()=>{
   const {c,Y}=await setup(); await stud(c,77,'Дима','g');
   let r=await c.call('GET','/api/pay/plans?kind=rk3',undefined,{as:'anon'}); assert.deepEqual(r.data.plans.map(p=>p.rub),[199,499]);
-  r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'g'}); assert.equal(r.status,200,JSON.stringify(r.data));   /* почта не обязательна */
+  /* 05.12, решение автора: почта для чека обязательна (422-ФЗ) */
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'g'}); assert.equal(r.status,400); assert.ok(r.data.needEmail,'без почты — просьба указать почту');
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'не почта'},{as:'g'}); assert.equal(r.status,400);
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'gena@example.ru'},{as:'g'}); assert.equal(r.status,200,JSON.stringify(r.data));
   const id=r.data.id; assert.match(r.data.url,/^https:\/\/yoomoney\.ru\/checkout\//); assert.equal(Y.P[id].body.payment_method_data.type,'sbp');
   assert.equal(Y.P[id].body.confirmation.return_url,'https://nachert1830.ru/new/#/ng/rk3/paid');
   assert.equal(Y.P[id].amount.value,'499.00');
@@ -116,7 +119,7 @@ test('РК3: оплата сразу по СБП (QR — на странице �
   await stud(c,80,'Лёша','i'); assert.equal((await c.call('POST','/api/rk3/redeem',{code:r.data.codes[0].code},{as:'i'})).status,410);   /* промокод одноразовый */
   r=await c.call('GET','/api/rk3/status',undefined,{as:'g'}); assert.equal(r.data.codes[0].used,1); assert.equal(r.data.codes[0].names[0],'Женя');
   /* у кого уже есть доступ — все места уходят промокодами */
-  r=await c.call('POST','/api/pay/create',{plan:'rk3_1'},{as:'g'}); Y.P[r.data.id].status='succeeded'; Y.P[r.data.id].paid=true;
+  r=await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'st@example.ru'},{as:'g'}); Y.P[r.data.id].status='succeeded'; Y.P[r.data.id].paid=true;
   await c.call('GET','/api/pay/one?id='+r.data.id,undefined,{as:'g'});
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data.codes.length,5);
   const adm=(await c.call('GET','/api/admin/rk3',undefined,{as:'owner'})).data; assert.equal(adm.rub,698); assert.equal(adm.payments,2);
@@ -217,7 +220,7 @@ test('РК3: шаги со входом (по умолчанию шаг 1) и «
 
 test('РК3: возврат денег забирает купленное — доступ покупателя и коды из этой оплаты; поддельное уведомление о возврате не действует',async()=>{
   const {c,Y}=await setup(); await stud(c,91,'Таня','g'); await stud(c,92,'Петя','h');
-  let r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'g'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  let r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'st@example.ru'},{as:'g'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
   await c.call('POST','/api/pay/yookassa',{event:'payment.succeeded',object:{id}},{as:'yk'});
   const st=(await c.call('GET','/api/rk3/status',undefined,{as:'g'})).data; assert.equal(st.access.via,'pay');
   assert.equal((await c.call('POST','/api/rk3/redeem',{code:st.codes[0].code},{as:'h'})).status,200);
@@ -287,7 +290,7 @@ test('РК3: срок доступа по оферте — в том числе 
    он снова «ожидает», и следующая проверка страницы оплаты выдаёт доступ */
 test('РК3: сбой базы при выдаче доступа после оплаты — повторная проверка выдаёт доступ',async()=>{
   const {c,Y}=await setup(); await stud(c,88,'Лена','fl');
-  const r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'fl'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  const r=await c.call('POST','/api/pay/create',{plan:'rk3_5',email:'st@example.ru'},{as:'fl'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
   const put=c.store.put.bind(c.store); let boom=1; c.store.put=async(t,...a)=>{ if(t==='rk3codes'&&boom){ boom=0; throw new Error('сбой базы'); } return put(t,...a); };
   await c.call('GET','/api/pay/one?id='+id,undefined,{as:'fl'});
   assert.equal((await c.store.get('payments',id)).status,'pending','после сбоя платёж снова ждёт выдачи');
