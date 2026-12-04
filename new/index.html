@@ -29604,9 +29604,12 @@ const KEY='rk3p';
 const getS=()=>{ const s=ST.get(KEY,null)||{}; s.t=s.t||{}; s.x=s.x||{best:0,h:[]}; return s; };
 const setS=s=>ST.set(KEY,s);
 function tState(s,id){ return s.t[id]||(s.t[id]={}); }
-const tDone=st=>!!(st.sol||st.d);
+/* 05.12 (решение автора, аудит п. 9): шаг пройден, только когда студент сам решил новую задачу шага и сошлось (st.ok — день).
+   Досмотренный разбор (st.sol, st.d — в том числе весь прогресс до 05.12) — «досмотрено, не решено»: полшага на шкале нет, процентов не даёт */
+const tDone=st=>!!st.ok;
+const tSeen=st=>!!(st.sol||st.d||st.h);
 const PER=90/MAIN.length;   /* шаги вместе — 90 %, пробный РК3 — последние 10 % */
-function progress(s){ s=s||getS(); const per=MAIN.map(T=>{ const st=tState(s,T.id); return {T,st,ok:tDone(st),p:tDone(st)?PER:0,half:!tDone(st)&&!!st.h}; });
+function progress(s){ s=s||getS(); const per=MAIN.map(T=>{ const st=tState(s,T.id); return {T,st,ok:tDone(st),p:tDone(st)?PER:0,half:!tDone(st)&&tSeen(st)}; });
   const ext=EXTRA.map(T=>{ const st=tState(s,T.id); return {T,st,ok:tDone(st),p:0}; });
   const topics=Math.round(per.reduce((z,x)=>z+x.p,0)), boss=Math.round(10*Math.min(3,s.x.best||0)/3);
   const now=per.find(x=>!x.ok)||null; return {per,ext,topics,boss,val:topics+boss,now,done:per.filter(x=>x.ok).length,best:s.x.best||0}; }
@@ -29730,7 +29733,7 @@ let CUR=null;
    На повторе шаг открывается в режиме «реши сам» на новых данных (генератор даёт другую задачу того же типа). ── */
 const IV=[1,3,7,16,35];
 function lastDay(st){ return Math.max(st.w||0,...(st.r||[]).map(x=>x[0])); }
-function dueDay(st){ if(!tDone(st)) return null; const r=st.r||[], L=lastDay(st), lt=r[r.length-1];
+function dueDay(st){ if(!tDone(st)&&!tSeen(st)) return null;   /* досмотрел, но не решил — тоже к «реши сам» по сроку */ const r=st.r||[], L=lastDay(st), lt=r[r.length-1];
   if(!L) return day();   /* пройден до 02.12 — дня разбора нет: к повтору сразу */
   if(lt&&lt[1]===0) return L+1; let n=0; for(let i=r.length-1;i>=0&&r[i][1]===1&&!r[i][2];i--) n++; return L+IV[Math.min(n,IV.length-1)]; }
 function addRes(id,ok,hints){ const s=getS(), st=tState(s,id), d=day(), prev=lastDay(st);
@@ -29755,6 +29758,18 @@ function qOpt(t,j){ return `<span class="qb-l" aria-hidden="true">${'АБВГД'
 function qHTML(key,Q,q){ const o=QV(Q.o,q), a=CUR.ans[key], ord=qOrder(key,o.length);
   if(a!=null) return `<div class="rk3-q done"><p class="rk3-qq">${QV(Q.q,q)}</p><div class="rk3-qo">${ord.map((i,j)=>i===0||i===a?`<div class="rk3-qb ${i===0?'right':'wrong'}">${qOpt(o[i],j)}<em class="qb-m">${i===0?(a===0?'✓ твой ответ — верно':'✓ верно'):'✗ твой ответ'}</em></div>`:'').join('')}</div><p class="rk3-qe ${a===0?'ok':'no'}"><b>${a===0?'Верно.':'Не так.'}</b> ${QV(Q.e,q)}</p></div>`;
   return `<div class="rk3-q" data-qkey="${key}"><p class="rk3-qq">${QV(Q.q,q)}</p><div class="rk3-qo" role="group">${ord.map((i,j)=>`<button type="button" class="rk3-qb" data-qa="${i}">${qOpt(o[i],j)}</button>`).join('')}</div></div>`; }
+/* 05.12 (аудит п. 9, 14): итог «реши сам». Задачи А — ответ числом с листа (допуск ±1 мм под ручной чертёж), сверка с ответом задачи;
+   Б и В — сверка построения по пунктам: «сошлось» можно нажать, только отметив все пункты. Шаг засчитывается только при «сошлось» */
+const TOL=1;
+const numAns=q=>typeof q.ans==='number'&&isFinite(q.ans)&&q.ask&&(q.u||'мм')==='мм';
+const fmt1=v=>String(Math.round(v*10)/10).replace('.',',');
+function selfHTML(q){
+  if(numAns(q)) return `<form class="rk3-q rk3-num" data-snum><p class="rk3-qq">${esc(q.ask)} — сколько получилось на твоём листе?</p>
+    <p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="мм" maxlength="8"><button type="submit" class="btn pri">Проверить</button></p>
+    <p class="rk3-num-t">Измерь линейкой натуральную величину. Допуск ±${TOL} мм.</p><p class="rk3-err" role="alert"></p></form>`;
+  const L=q.steps.map(x=>lead(x.t)[0]);
+  return `<div class="rk3-q rk3-chk" data-schk><p class="rk3-qq">Сверь свой лист по пунктам</p><ul>${L.map((t,i)=>`<li><label><input type="checkbox" data-schki="${i}"> <span>${t}</span></label></li>`).join('')}</ul>
+    <div class="rk3-qo"><button type="button" class="rk3-qb" data-sself="1" disabled>Всё сошлось</button><button type="button" class="rk3-qb" data-sself="0">Есть расхождения</button></div></div>`; }
 function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=nextTopic(T), Q=CUR.Q||{}, tr=CUR.mode==='try', last=k===N-1;
   /* копия: одна конструкция — условие, чертёж, пояснение, «Шаг k из N», «← Назад / Дальше →» (решения автора 30.11 и 02.12).
      k = −1 — условие и вопрос-прогноз; «реши сам» — шаг скрыт до «Сверить», «Подсказка» — что делаем на шаге */
@@ -29769,12 +29784,12 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
     if(wq&&CUR.ans.why==null){ txt=qHTML('why',Q.why,q); hasQ=true; }
     else txt=(wq?qHTML('why',Q.why,q):'')+stepP(q.steps[k].t)+xHTML(q.steps[k].x);
     if(last&&!hasQ){
-      if(tr&&CUR.self==null){ txt+=`<div class="rk3-q" data-qself><p class="rk3-qq">Сошлось с твоим листом?</p><div class="rk3-qo"><button type="button" class="rk3-qb" data-sself="1">Да, всё сошлось</button><button type="button" class="rk3-qb" data-sself="0">Есть расхождения</button></div></div>`; hasQ=true; }
-      else { if(tr) txt+=`<p class="rk3-qe ${CUR.self?'ok':'no'}"><b>${CUR.self?(hints?'Сошлось, с подсказкой.':'Сошлось.'):'Есть расхождения.'}</b> ${CUR.self?(hints?'Этот тип вернётся скоро — реши его без подсказки.':'Этот тип вернётся позже.'):'Сверь шаги, где разошлось, — этот тип вернётся завтра.'}</p>`;
+      if(tr&&CUR.self==null){ txt+=selfHTML(q); hasQ=true; }
+      else { if(tr) txt+=`<p class="rk3-qe ${CUR.self?'ok':'no'}"><b>${CUR.self?(hints?'Сошлось, с подсказкой. Шаг засчитан.':'Сошлось. Шаг засчитан.'):'Есть расхождения.'}</b> ${CUR.num!=null&&numAns(q)?'У тебя '+fmt1(CUR.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+TOL+' мм. ':''}${CUR.self?(hints?'Этот тип вернётся скоро — реши его без подсказки.':'Этот тип вернётся позже.'):'Сверь шаги, где разошлось, и реши ещё одну задачу этого типа — шаг засчитается, когда сойдётся.'}</p>`;
         txt+=(T.idea?`<p class="rk3-ans"><b>Главное.</b> ${T.idea.replace(/<[^>]+>/g,'')}</p>`:'')+(Q.fin?qHTML('fin',Q.fin,q):'')+thHTML(T.th); if(Q.fin&&CUR.ans.fin==null) hasQ=true; } } }
   const R_=k<0?(tr?`<button type="button" class="btn pri" data-sstep="1">Начать →</button>`:`<button type="button" class="btn pri" data-sstep="1">Смотреть разбор →</button>`)
     :!rev?`<button type="button" class="btn pri" data-sreveal>Сверить</button>`
-    :last?`<button type="button" class="btn pri" data-sfin>${nx?'Следующий шаг →':'Пробный РК3 →'}</button>`:`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`;
+    :last?(!tr&&!tDone(tState(getS(),id))?`<button type="button" class="btn pri" data-snew>Теперь реши сам →</button>`:`<button type="button" class="btn pri" data-sfin>${nx?'Следующий шаг →':'Пробный РК3 →'}</button>`):`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`;
   const L_=k<0?(tr?`<button type="button" class="btn ghost" data-smode="watch">Смотреть разбор</button>`:`<button type="button" class="btn ghost" data-smode="try">Решу сам</button>`)
     :`<button type="button" class="btn ghost" data-sstep="-1">← Назад</button>`;
   hasQ=hasQ||/rk3-q|rk3-hint/.test(txt);   /* вопрос или пояснение к ответу — поле текста выше, чертёж ниже */
@@ -29831,7 +29846,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       if(e.status===402){ ACC=null; try{ sessionStorage.removeItem(SSK); }catch(_){} if(isMem(id)) MEMBER=MEMBER.filter(x=>x!==id); } CUR.err=e; })
       .then(()=>{ if(CUR&&CUR.id===id&&CUR.seed===seed&&v.isConnected&&location.hash===HR('ng','rk3','p',id)){ if(CUR.err&&CUR.err.status===402){ CUR=null; topicView(v,id); } else if(CUR.redraw) CUR.redraw(); } }); };
   /* первый раз — разбор; пройденный шаг — «реши сам» на новой задаче того же типа */
-  if(!CUR||CUR.id!==id){ const st0=tState(getS(),id); CUR={id,stg:0}; fresh(tDone(st0)?'try':'watch',-1); }
+  if(!CUR||CUR.id!==id){ const st0=tState(getS(),id); CUR={id,stg:0}; fresh(tDone(st0)||st0.sol||st0.d?'try':'watch',-1); }
   if(!CUR.sq&&(CUR.err||!CUR.seed)) fresh(CUR.mode||'watch',-1);
   const nxt=nextTopic(T);
   const pane=k=>{
@@ -29844,9 +29859,9 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     CUR.redraw=()=>{ if(v.isConnected) keep(draw,'.rkp-p-sol'); };
     bind(); on(v.querySelector('[data-sretry]'),()=>{ fresh(CUR.mode||'watch',CUR.k==null?-1:CUR.k); draw(); }); on(v.querySelector('[data-slogin]'),login); { const el=v.querySelector('#rk3Sol'); if(el&&typeof gemPin==='function') gemPin(el,{fig:'.rk3-fig'}); if(el){ requestAnimationFrame(()=>{ try{ liftQ(el); }catch(_){} }); setTimeout(()=>{ try{ liftAll(); }catch(_){} },250); } } };
   const mark=f=>{ const s=getS(), st=tState(s,id), k0=tDone(st); if(st[f]) return; st[f]=1; setS(s);
-    if(!k0&&tDone(st)&&!T.x){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} try{ toast('Шаг пройден · +'+PER+' %'); }catch(_){} } };
+    if(!k0&&tDone(st)&&!T.x){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} try{ toast('Шаг пройден · +'+Math.round(PER)+' %'); }catch(_){} } };
   const N=()=>CUR.sq.steps.length;
-  /* досмотрел разбор до конца — шаг засчитан, день разбора — точка отсчёта повтора */
+  /* досмотрел разбор до конца — «досмотрено» (не засчитано, 05.12), день разбора — точка отсчёта повтора */
   const reach=()=>{ if(CUR.k===N()-1&&CUR.mode!=='try'){ const s=getS(), st=tState(s,id); st.w=day(); setS(s); mark('sol'); } };
   /* 02.12: шаг меняет только конструкцию #rk3Sol на месте (morphOuter) — страница не перерисовывается, чертёж не моргает */
   const BND=new WeakSet(), on=(el,f)=>{ if(!el||BND.has(el)) return; BND.add(el); el.addEventListener('click',f); };
@@ -29868,10 +29883,15 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       CUR.ans[key]=a; try{ FX.buzz(8); }catch(_){}
       try{ TRACK('rk3q',{id,q:key,ok:a===0?1:0}); const st=tState(getS(),id), prev=lastDay(st); if(key==='pre'&&tDone(st)&&prev&&day()-prev>=7) TRACK('osr',{kind:'rk3pre-'+id,ok:a===0?1:0}); }catch(_){}
       upd(); }));
-    v.querySelectorAll('[data-sself]').forEach(b=>on(b,()=>{ const ok=b.dataset.sself==='1'; CUR.self=ok; addRes(id,ok,Object.keys(CUR.hint).length); mark('sol');
+    const fin=ok=>{ CUR.self=ok; addRes(id,ok,Object.keys(CUR.hint).length); mark('sol'); if(ok) mark('ok'); };
+    const nf=v.querySelector('[data-snum]'); if(nf&&!BND.has(nf)){ BND.add(nf); nf.addEventListener('submit',e=>{ e.preventDefault(); const inp=nf.querySelector('input'), er=nf.querySelector('.rk3-err'), x=parseFloat(String(inp.value).replace(',','.').replace(/[^\d.]/g,''));
+      if(!(x>0&&x<1000)){ er.textContent='Введи число в миллиметрах, например 34,5'; inp.focus(); return; }
+      CUR.num=x; const ok=Math.abs(x-CUR.sq.ans)<=TOL+1e-9; fin(ok); try{ TRACK('rk3q',{id,q:'num',ok:ok?1:0}); FX.buzz(ok?[10,40,10]:20); }catch(_){} upd(); }); }
+    v.querySelectorAll('[data-schki]').forEach(c=>c.addEventListener('change',()=>{ const box=c.closest('[data-schk]'), all=[...box.querySelectorAll('[data-schki]')].every(x=>x.checked), y=box.querySelector('[data-sself="1"]'); if(y) y.disabled=!all; }));
+    v.querySelectorAll('[data-sself]').forEach(b=>on(b,()=>{ if(b.disabled) return; const ok=b.dataset.sself==='1'; fin(ok);
       try{ TRACK('rk3q',{id,q:'self',ok:ok?1:0}); }catch(_){} upd(); }));
     on(v.querySelector('[data-sfin]'),()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
-    on(v.querySelector('[data-snew]'),()=>{ fresh('try',0); draw(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); });
+    v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); draw(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
     const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>{ if(window.RK3PAN&&RK3PAN.on) return; step(d); });
       fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]){ CUR.rev[CUR.k]=true; upd(); } else if(CUR.k<N()-1) step(1); }); }
     on(v.querySelector('[data-mnew]'),()=>{ CUR.more={seed:newSeed()}; draw(); });
@@ -30043,7 +30063,7 @@ function view(v,r){ const it=r.item;
 function curHref(){ try{ return RKS.current().n===3?HR('ng','rk3'):HR('ng','rk2'); }catch(e){ return HR('ng','rk2'); } }
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':MAIN.length+' шагов · пробный РК3'; }catch(e){ return ''; } }
 return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,loadTask,loadTicket,loadSet,link,tutorCtx,
-  _:{getS,setS,KEY,tDone,PER,dueDay,addRes,lead,IV}};
+  _:{getS,setS,KEY,tDone,tSeen,PER,dueDay,addRes,lead,IV,cur:()=>CUR,TOL}};
 })();
 
 /* ═════════ «Сдашь РК2?» — пробный билет-игра по начерту и инже (#/rk) ═════════

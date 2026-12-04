@@ -236,9 +236,19 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const rv=document.querySelector('[data-sreveal]'); if(!rv) return 'нет «Сверить»'; rv.click(); if(document.querySelector('.rk3-fig').innerHTML===fig0) return '«Сверить» не показал построение';
     for(let i=0;i<N;i++){ const r=document.querySelector('[data-sreveal]'); if(r) r.click(); const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     const r=document.querySelector('[data-sreveal]'); if(r) r.click();
-    const sf=document.querySelector('[data-sself="1"]'); if(!sf) return 'нет «Сошлось с твоим листом?»'; sf.click();
-    const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'), rr=st.t&&st.t.perp&&st.t.perp.r;
-    return rr&&rr.length&&rr[rr.length-1][2]===1?null:'результат не записан в повтор: '+JSON.stringify(rr); },'реши сам');
+    /* 05.12 (аудит п. 9, 14): у задачи А — ответ числом с допуском ±1 мм; мимо допуска — «расхождения», шаг не засчитан; в допуске — засчитан */
+    const nf=document.querySelector('[data-snum]'); if(!nf) return 'нет поля ответа числом у задачи А';
+    const ans=RK3P._.cur().sq.ans, inp=nf.querySelector('input'), go=v=>{ inp.value=v; nf.dispatchEvent(new Event('submit',{cancelable:true})); };
+    const rd=()=>{ const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'); return st.t&&st.t.perp||{}; };
+    go(String(Math.round((ans+RK3P._.TOL+0.6)*10)/10).replace('.',','));
+    { const t=rd(); if(t.ok) return 'ответ вне допуска засчитал шаг'; if(!t.r||t.r[t.r.length-1][1]!==0) return 'вне допуска не записано «не сошлось»: '+JSON.stringify(t.r); }
+    if(!document.querySelector('.rk3-qe.no')) return 'нет сообщения «Есть расхождения»';
+    return null; },'реши сам: мимо допуска');
+  await chk('#/ng/rk3/p/perp',()=>{ const C=RK3P._.cur(); C.self=null; C.num=null; const N=C.sq.steps.length; C.k=N-1; C.rev={}; for(let i=0;i<N;i++) C.rev[i]=true; C.redraw&&C.redraw();
+    return new Promise(res=>setTimeout(()=>{ const nf=document.querySelector('[data-snum]'); if(!nf) return res('нет поля ответа');
+      const inp=nf.querySelector('input'); inp.value=String(Math.round((C.sq.ans+0.4)*10)/10).replace('.',','); nf.dispatchEvent(new Event('submit',{cancelable:true}));
+      const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'), t=st.t&&st.t.perp||{};
+      res(t.ok&&t.r&&t.r[t.r.length-1][1]===1?null:'ответ в допуске не засчитал шаг: '+JSON.stringify(t)); },400)); },'реши сам: в допуске');
   await chk('#/ng/rk3/p/tsph',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax'); for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     return document.querySelector('.rk3-th')?null:'нет теории на последнем шаге'; },'шаг «Касательная к сфере»');
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('.rkp-fw[data-go]').click(); setTimeout(()=>{ if(!document.querySelector('[data-open]')) return res('билет не пришёл с сервера'); const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
