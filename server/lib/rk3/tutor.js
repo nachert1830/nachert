@@ -192,7 +192,11 @@ function rules2(){ const cut=(t,a,b)=>{ const i=t.indexOf(a), j=t.indexOf(b,i); 
   if(/РК3/.test(t.slice(0,t.indexOf('МЕТОДИЧКА')))||!t.includes(SCREEN_RULE2)) throw new Error('правила РК2: не заменён текст РК3');
   return cut(t,'[[3d …]]','\n\nМЕТОДИЧКА'); }
 function kb2(){ return RK2.topics.map(T=>T.n+'. '+T.t+' ('+T.sub+'). Суть: '+T.idea+'\n'+T.methods.map(m=>'  Способ «'+m.name+'»: '+m.steps.map((x,i)=>(i+1)+') '+x).join(' ')).join('\n')+(T.traps.length?'\n  Ловушки: '+T.traps.join(' | '):'')).join('\n\n'); }
-const system=C=>C&&C.kind==='rk2'?SYS2||(SYS2=rules2()+kb2()):SYS||(SYS=RULES+KB.text());
+/* методичка в запросе — только по теме студента (KB.textFor): у билета — все задачи его листов; RK3_TUTOR_KB=full — вся методичка */
+const SYSF={};
+const idsOf=C=>C.kind==='ticket'?(C.qs||[C.q]).map(x=>x.type):C.kind==='topic'?[C.id]:[];
+const system=C=>{ if(C&&C.kind==='rk2') return SYS2||(SYS2=rules2()+kb2()); const ids=C&&process.env.RK3_TUTOR_KB!=='full'?idsOf(C):[];
+  if(!ids.length) return SYS||(SYS=RULES+KB.text()); const k=ids.join(','); return SYSF[k]||(SYSF[k]=RULES+KB.textFor(ids)); };
 
 /* ── фильтр ответа: числа и команды ── */
 function allowed(C,q,hist){ const set=new Set(); const add=t=>numsIn(t).forEach(v=>set.add(Math.round(v*10)/10));

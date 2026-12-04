@@ -21,10 +21,10 @@ async function main(){ const key=process.env.PROXYAPI_KEY, offline=!!arg('offlin
     const t0=Date.now(), body=JSON.parse(o.body); body.stream=true; body.stream_options={include_usage:true};
     const r=await fetch(url,{method:'POST',headers:o.headers,body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});
     if(!r.ok){ const text=await r.text(); errs.push({status:r.status,text:text.slice(0,300),headers:{limit:r.headers.get('x-ratelimit-limit-requests'),remain:r.headers.get('x-ratelimit-remaining-requests'),retry:r.headers.get('retry-after')}}); return {status:r.status,text}; }
-    const rd=r.body.getReader(), dec=new TextDecoder(); let raw='', acc='', first=0, sent=0;
+    const rd=r.body.getReader(), dec=new TextDecoder(); let raw='', acc='', first=0, sent=0, usage=null;
     for(;;){ const x=await rd.read(); if(x.done) break; const ch=dec.decode(x.value,{stream:true}); raw+=ch;
-      ch.split('\n').forEach(l=>{ if(!l.startsWith('data:')) return; try{ const j=JSON.parse(l.slice(5)); const d=j.choices&&j.choices[0]&&j.choices[0].delta; if(d&&d.content){ if(!first) first=Date.now()-t0; acc+=d.content; if(!sent&&T.segments(acc,false).done.length) sent=Date.now()-t0; } }catch(e){} }); }
-    probe={first,sent:sent||Date.now()-t0,total:Date.now()-t0};
+      ch.split('\n').forEach(l=>{ if(!l.startsWith('data:')) return; try{ const j=JSON.parse(l.slice(5)); if(j.usage) usage=j.usage; const d=j.choices&&j.choices[0]&&j.choices[0].delta; if(d&&d.content){ if(!first) first=Date.now()-t0; acc+=d.content; if(!sent&&T.segments(acc,false).done.length) sent=Date.now()-t0; } }catch(e){} }); }
+    probe={first,sent:sent||Date.now()-t0,total:Date.now()-t0,usage,len:acc.length,raw:acc?'':raw.slice(0,600),text:acc};
     return {status:200,type:'text/event-stream',text:raw}; };
   const c=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),rk3tutor:T.fromEnv(env)},net}); await c.owner();
   const code=(await c.call('POST','/api/admin/rk3/codes',{seats:1},{as:'owner'})).data.codes[0].code;
@@ -45,7 +45,7 @@ async function main(){ const key=process.env.PROXYAPI_KEY, offline=!!arg('offlin
     const visibleErr=r.status!==200||!a||/ошибк[аи] сервер|недоступ|error/i.test(a); if(visibleErr) fails++;
     const src=d.src||'?', ttft=src==='model'&&probe?probe.sent:ms;
     rows.push({id:x.id,t:x.t,k:x.k,src,status:r.status,good,miss,bad,ms,ttft,first:probe&&probe.first||null,kop:log.kop||0,model:log.model,cut:d.cut||0,q:x.q,a:a.slice(0,1500)});
-    console.log((good?'✓':'✖')+' '+x.id+' · '+src+' · '+ms+' мс'+(probe?' (1-й токен '+probe.first+' мс, 1-я фраза '+probe.sent+' мс)':'')+' · '+((log.kop||0)/100).toFixed(2)+' ₽'+(miss.length?' · нет: '+miss.join(' | '):'')+(bad.length?' · ошибка: '+bad.join(' | '):'')+(good?'':'\n   '+a.replace(/\s+/g,' ').slice(0,260)));
+    console.log((good?'✓':'✖')+' '+x.id+' · '+src+' · '+ms+' мс'+(probe?' (1-й токен '+probe.first+' мс, 1-я фраза '+probe.sent+' мс)':'')+' · '+((log.kop||0)/100).toFixed(2)+' ₽'+(miss.length?' · нет: '+miss.join(' | '):'')+(bad.length?' · ошибка: '+bad.join(' | '):'')+(good?'':'\n   '+a.replace(/\s+/g,' ').slice(0,260))+(probe?'\n   токены: '+JSON.stringify(probe.usage)+(src==='verified'?'\n   модель сказала: '+(probe.text||'(пусто) '+probe.raw).replace(/\s+/g,' ').slice(0,500):''):''));
     if(errs.length>=2&&n<=3&&!rows.some(r=>r.src==='model')){ console.log('Стоп: модель не отвечает — '+JSON.stringify(errs[0])); break; } }
   const by={}; rows.forEach(r=>{ const k=r.src; by[k]=by[k]||{n:0,ok:0,kop:0,ms:[]}; by[k].n++; by[k].ok+=r.good?1:0; by[k].kop+=r.kop; by[k].ms.push(r.ttft); });
   const med=a=>{ const s=a.slice().sort((p,q)=>p-q); return s.length?s[Math.floor(s.length/2)]:0; }, p90=a=>{ const s=a.slice().sort((p,q)=>p-q); return s.length?s[Math.min(s.length-1,Math.floor(s.length*0.9))]:0; };
