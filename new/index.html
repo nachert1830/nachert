@@ -5763,6 +5763,37 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <div id="liveBar" hidden></div>
 
 <main id="view" tabindex="-1"></main>
+<!-- 05.12, скорость (критика п. 5): план РК3 рисуется сразу, пока докачивается остальная страница (≈ 1,1 МБ сжатого кода ниже).
+     Снимок — последний план этого браузера (localStorage rk3_snap, пишет hubView) или встроенный гостевой (tools/rk3-snap.js;
+     tests/rk3.js сверяет его с живым планом). Ссылки снимка — обычные адреса: касание до загрузки откроет нужный шаг, как только
+     приложение запустится; приложение перерисовывает экран целиком (у #view снимается data-snap) -->
+<template id="rk3snap0"><!--rk3snap--><div class="wrap page rkp-page rk3-page rkq rk3-wallp"><div class="ptop"></div><div class="rk3-wall" data-rk3wall="">
+<div class="rk3-wall-in">
+<nav class="rk-sj" aria-label="Предмет"><a href="#/ng/rk3" class="on">Начерт</a><a href="#/ig/rk3" class="">Инжа</a></nav><div class="rk-tabs" role="tablist" aria-label="Рубежный контроль"><a role="tab" class="rkt" href="#/ng/check" aria-selected="false"><b>РК1</b><small>прошёл</small></a><a role="tab" class="rkt" href="#/ng/rk2" aria-selected="false"><b>РК2</b><small>прошёл</small></a><a role="tab" class="rkt on cur" href="#/ng/rk3" aria-selected="true"><b>РК3</b><small>скоро</small></a></div>
+<section class="rkp-hero rkq-hero">
+<h1>Подготовка к РК3</h1>
+<p class="rkq-lead">Три задачи на двух листах: фигура на прямой, касательная плоскость и пересечение с поверхностью.</p>
+<div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" aria-label="Пройдено 0 из 12 шагов">
+<div class="rkq-mt"><b>Пройдено 0 из 12 шагов</b><span>0%</span></div>
+<div class="rkq-bar"><i style="width:0%"></i></div></div>
+<a class="btn pri lg rkp-go" href="#/ng/rk3/p/perp">Начать: шаг 1 →</a>
+</section>
+<a class="rk3-unlock" href="#/ng/rk3/buy"><span class="rk3-lock-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span><span><b>Шаг 1 — бесплатно</b><small>Ещё 10 шагов и пробный РК3</small></span><em>Открыть</em></a>
+<ol class="rkq-steps" aria-label="12 шагов"><li class=" now"><a href="#/ng/rk3/p/perp"><span class="rkq-n">1</span><b>Перпендикуляр к прямой</b></a></li><li class=" lock"><a href="#/ng/rk3/p/fig"><span class="rkq-n">2</span><b>Фигура на прямой</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/apex"><span class="rkq-n">3</span><b>Вершина на другой прямой</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tsph"><span class="rkq-n">4</span><b>Касательная плоскость к сфере</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tcone"><span class="rkq-n">5</span><b>Касательная плоскость к конусу и цилиндру</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/ttor"><span class="rkq-n">6</span><b>Касательная плоскость к тору</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/lsurf"><span class="rkq-n">7</span><b>Прямая и поверхность</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/proj"><span class="rkq-n">8</span><b>Одна поверхность — проецирующая</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/pl"><span class="rkq-n">9</span><b>Посредники — плоскости уровня</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/csph"><span class="rkq-n">10</span><b>Сферы с постоянным центром</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/esph"><span class="rkq-n">11</span><b>Сферы с переменным центром</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/x"><span class="rkq-n">12</span><b>Пробный РК3</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li></ol>
+</div>
+<button type="button" class="rk3-wall-eye" data-rk3peek="" aria-label="Коснитесь для предпросмотра"><svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 24S12 12.5 24 12.5 43 24 43 24 36 35.5 24 35.5 5 24 5 24Z"></path><circle cx="24" cy="24" r="6.4"></circle><path d="M8.5 7.5 39.5 40.5"></path></svg><b>Коснитесь для предпросмотра</b><small>план подготовки к РК3</small></button>
+<aside class="rk3-wall-card" aria-label="Подготовка к РК3">
+<h2>Подготовка и пробный РК3</h2>
+<ol class="rk3-wall-plan" aria-label="План: 11 шагов и пробный РК3"><li class="free"><a href="#/ng/rk3/p/perp">Перпендикуляр к прямой<i>бесплатно</i></a></li><li>Фигура на прямой</li><li>Вершина на другой прямой</li><li>Касательная плоскость к сфере</li><li>Касательная плоскость к конусу и цилиндру</li><li>Касательная плоскость к тору</li><li>Прямая и поверхность</li><li>Одна поверхность — проецирующая</li><li>Посредники — плоскости уровня</li><li>Сферы с постоянным центром</li><li>Сферы с переменным центром</li><li class="x">Пробный РК3</li></ol>
+<a class="rk3-cta light" href="#/ng/rk3/buy"><span>Открыть доступ · 199 ₽</span></a>
+</aside>
+<a class="rk3-wall-bar" href="#/ng/rk3/buy"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
+</div></div><!--/rk3snap--></template>
+<script>(function(){try{if(!/^#\/ng\/rk3\/?$/.test(location.hash))return;var v=document.getElementById('view'),h='',x=null;
+try{x=JSON.parse(localStorage.getItem('rk3_snap')||'null');}catch(e){}
+if(x&&x.h&&Date.now()-x.t<30*864e5)h=x.h;else{var t=document.getElementById('rk3snap0');h=t?t.innerHTML.replace(/<!--\/?rk3snap-->/g,''):'';}
+if(!h||!/rkq-steps/.test(h))return;v.innerHTML=h;v.dataset.snap='1';
+var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.style.height=Math.max(380,Math.round(innerHeight-w.getBoundingClientRect().top-90))+'px';}catch(e){}})();</script>
 
 <div class="stuck" id="stuck"><div class="wrap"><b>Не нашёл свой вопрос?</b><span>Напиши, что не получается, своими словами</span><button type="button" id="stuckBtn">Найти на сайте →</button></div></div>
 
@@ -29746,6 +29777,8 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq'+(wall?' rk3-wallp':''),body:wall?wallHTML(body,!ACC):body});
   if(wall) bindWall(v);
   bindIn(v);
+  /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
+  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   if(!INFO&&!pd) info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК3 · Подготовка к РК'; }
@@ -30742,6 +30775,7 @@ function redir(h){ try{ history.replaceState(null,'',h); }catch(e){ try{ locatio
 function route(){
   const h=location.hash||'#/';
   if(h===CURH) return;
+  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!/^#\/ng\/rk3\/?$/.test(h)){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана */
   if(CURH!=null) SCR[CURH]=window.scrollY;
   const prev=CURH; CURH=h;
   const r=parseHash(h), pop=POP;
