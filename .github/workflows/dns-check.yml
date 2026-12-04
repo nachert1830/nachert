@@ -8,7 +8,7 @@ permissions: {}
 jobs:
   dns:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Бот у Telegram (getMe, getWebhookInfo)
         env:
@@ -27,9 +27,9 @@ jobs:
           Y="$HOME/yc/bin/yc"; $Y config profile create ci >/dev/null; $Y config set service-account-key "$RUNNER_TEMP/k.json"; $Y config set folder-id "$YC_FOLDER_ID"
           echo "== таймеры"; $Y serverless trigger list --format json | jq -c '.[] | {name, status, cron: .rule.timer.cron_expression, payload: .rule.timer.payload}'
           echo "== функции"; $Y serverless function list --format json | jq -c '.[] | {name, status}'
-          for f in nachert-club-remind nachert-club-api; do
-            echo "== журнал $f за 60 мин (строки про бота и ошибки)"
-            $Y serverless function logs --name $f --since 1h --limit 1000 2>&1 | grep -iE "опрос|бот|telegram|error|ошиб|timed out|timeout|busy" | cut -c1-260 | tail -40
+          echo "== таймер club-tgpull: подробно"; $Y serverless trigger get --name club-tgpull --format json | jq -c '{status, fn: .rule.timer.invoke_function_with_retry // .rule.timer.invoke_function}'
+          for n in 1 2; do
+            echo "== вызов функции как таймер (payload tgpull), попытка $n"
+            timeout 150 $Y serverless function invoke --name nachert-club-remind -d '{"messages":[{"details":{"payload":"tgpull"}}]}' 2>&1 | cut -c1-600
           done
-          echo "== tgpull: сколько запусков за час"; $Y serverless function logs --name nachert-club-remind --since 1h --limit 1000 2>&1 | grep -c "бот: опрос" || true
           rm -f "$RUNNER_TEMP/k.json"
