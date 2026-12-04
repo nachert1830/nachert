@@ -196,7 +196,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);   /* как кабинет (lk/store.js): токен без кавычек */
   /* 03.12: тарифы — «только я» и группа из 5 (10 мест сняты), у группы честная скидка против 5 × «только я»; даты конца доступа нет */
   await chk('#/ng/rk3/buy',()=>{ const p=[...document.querySelectorAll('[data-rk3plan]')].map(x=>x.dataset.rub).sort((a,b)=>a-b).join(','), t=document.querySelector('#view').innerText;
-    return p!=='199,499'?'цены: '+p:!/995/.test(t)?'нет зачёркнутой цены группы':/10 человек|до \d+ (февраля|июля)/.test(t)?'тариф на 10 или дата конца доступа':!document.querySelector('.rk3-tars~.rk3-cta[data-rk3buy="rk3_5"]')?'нет кнопки «Оплатить» с группой по умолчанию':null; },'страница доступа');
+    return p!=='199,499'?'цены: '+p:/995|−\d+\s*%/.test(t)?'зачёркнутая цена или «−N %» (решение автора 05.12: честное «дешевле, чем 5 × 199 ₽»)':!/дешевле, чем 5 × 199 ₽/.test(t)?'нет «дешевле, чем 5 × 199 ₽»':/10 человек|до \d+ (февраля|июля)/.test(t)?'тариф на 10 или дата конца доступа':!document.querySelector('.rk3-tars~.rk3-cta[data-rk3buy="rk3_5"]')?'нет кнопки «Оплатить» с группой по умолчанию':null; },'страница доступа');
   const enter=k=>page.evaluate(k=>{ document.getElementById('rk3CodeIn').value=k; document.querySelector('[data-rk3code] button').click(); },k);
   await enter('RK3-2222-2222-2222'); await page.waitForTimeout(1500);
   if(!(await page.evaluate(()=>(document.querySelector('[data-rk3code] .rk3-err')||{}).textContent||''))) add('Экран доступ','код','неверный код — без ошибки');
@@ -206,9 +206,14 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.buyer);
   await page.goto(URL+'new/#/ng/rk3/buy'); await page.reload(); await page.waitForTimeout(1500);   /* другой аккаунт — как после входа: страница заново */
   await chk('#/ng/rk3/buy',()=>document.querySelector('[data-rk3buy="rk3_5"]')&&!document.querySelector('.rk3-on')?null:'нет кнопки «Оплатить» у группы из 5 (или доступ уже есть)','покупка: кнопки оплаты');
-  await page.evaluate(()=>{ window.__go=null; const b=document.querySelector('[data-rk3buy="rk3_5"]'); b.click(); }); await page.waitForTimeout(1500);
+  /* 05.12, решение автора: без почты оплата не начинается (чек, 422-ФЗ) */
+  { const r=await page.evaluate(()=>new Promise(res=>{ const m=document.querySelector('#rk3Mail'); if(!m) return res('нет поля «Почта для чека»'); m.value='';
+      document.querySelector('[data-rk3buy="rk3_5"]').click(); setTimeout(()=>res(/почту/.test((document.querySelector('[data-rk3payerr]')||{}).textContent||'')?null:'без почты нет просьбы указать почту'),600); }));
+    if(r) add('Покупка','почта',r); if(Object.keys(S.Y.P).length) add('Покупка','почта','платёж создан без почты'); }
+  await page.evaluate(()=>{ window.__go=null; document.querySelector('#rk3Mail').value='buyer@example.ru'; const b=document.querySelector('[data-rk3buy="rk3_5"]'); b.click(); }); await page.waitForTimeout(1500);
   { const ids=Object.keys(S.Y.P); if(ids.length!==1) add('Покупка','платёж','создано платежей: '+ids.length); else {
       const x=S.Y.P[ids[0]]; if(x.amount.value!=='499.00'||x.body.payment_method_data.type!=='sbp') add('Покупка','платёж','сумма '+x.amount.value+', способ '+JSON.stringify(x.body.payment_method_data));
+      if(!(x.body.receipt&&x.body.receipt.customer.email==='buyer@example.ru')) add('Покупка','чек','в платеже нет почты для чека');
       x.status='succeeded'; x.paid=true; } }
   await page.goto(URL+'new/#/ng/rk3/paid'); await page.waitForTimeout(3500);
   { const r=await page.evaluate(()=>({h:(document.querySelector('.rkq-th h1')||{}).textContent,n:document.querySelectorAll('.rk3-cd').length,on:!!document.querySelector('.rk3-ok')}));
@@ -216,6 +221,10 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
   await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;
     return n!==12?'шагов '+n+' (нужно 11 + пробный РК3)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
+  /* 05.12 (критика): плашка cookie не закрывает низ плана — последний шаг докручивается выше неё */
+  await chk('#/ng/rk3',()=>new Promise(res=>{ if(!document.querySelector('.ckn')&&window.CONSENT) window.CONSENT.reset();
+    setTimeout(()=>{ const c=document.querySelector('.ckn'); if(!c) return res(null); scrollTo(0,1e6);
+      setTimeout(()=>{ const L=[...document.querySelectorAll('.rkq-steps li')].pop(); res(L&&L.getBoundingClientRect().bottom>c.getBoundingClientRect().top+1?'плашка cookie закрывает низ плана':null); },400); },300); }),'план: плашка cookie');
   /* 02.12: шаг — условие с вопросом-прогнозом → разбор («почему так?» на ключевом шаге) → «Главное», найди ошибку, без «Ответа» */
   await chk('#/ng/rk3/p/apex',()=>{ const N=+(document.querySelector('.gp-bar')||{}).getAttribute?.('aria-valuemax'); if(!N) return 'нет шагов';
     if(!/Условие/.test(document.querySelector('.gp-bar').innerText)) return 'первый экран — не условие';
@@ -231,7 +240,11 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const ts=document.querySelector('[data-smode="try"]'); if(!ts) return 'нет «Решу сам» на условии'; ts.click();
     if(!document.querySelector('.rk3-sol.try')) return '«Решу сам» — не в режиме «реши сам»';
     /* критика 05.12: в «реши сам» есть данные, чтобы начертить задачу на листе 1 : 1 (координаты A и точек прямой a) */
-    { const d=document.querySelector('.rk3-sol.try .rk3-dat'); if(!d||!d.open||!d.offsetParent||d.querySelectorAll('tbody tr').length<3) return '«Реши сам»: нет (или не видно) координат для чертежа на листе'; }
+    { const d=document.querySelector('.rk3-sol.try .rk3-dat'); if(!d||!d.open||!d.offsetParent||d.querySelectorAll('tbody tr').length<3) return '«Реши сам»: нет (или не видно) координат для чертежа на листе';
+      /* 05.12: на телефоне таблица видна целиком, без прокрутки окна пояснения; данные — целые мм, неизвестное — «—» */
+      const box=d.closest('.rkp-solt'), rs=d.querySelectorAll('tbody tr'), last=rs[rs.length-1];
+      if(innerWidth<900&&box&&last.getBoundingClientRect().bottom>box.getBoundingClientRect().bottom+1) return '«Реши сам»: таблица данных обрезана окном пояснения';
+      if([...d.querySelectorAll('td')].some(td=>/\d,\d/.test(td.textContent))) return '«Реши сам»: дробные данные в таблице ('+[...d.querySelectorAll('td')].map(x=>x.textContent).join(' ')+')'; }
     const hb=document.querySelector('[data-shint]'); if(!hb||!hb.offsetParent) return 'кнопка «Подсказка» не видна';
     const fig0=document.querySelector('.rk3-fig').innerHTML; const h=document.querySelector('[data-shint]'); if(!h) return 'нет подсказки'; h.click();
     if(!document.querySelector('.rk3-hint')) return 'подсказка не открылась';
@@ -239,8 +252,9 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const rv=document.querySelector('[data-sreveal]'); if(!rv) return 'нет «Сверить»'; rv.click(); if(document.querySelector('.rk3-fig').innerHTML===fig0) return '«Сверить» не показал построение';
     for(let i=0;i<N;i++){ const r=document.querySelector('[data-sreveal]'); if(r) r.click(); const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     const r=document.querySelector('[data-sreveal]'); if(r) r.click();
-    /* 05.12 (аудит п. 9, 14): у задачи А — ответ числом с допуском ±1 мм; мимо допуска — «расхождения», шаг не засчитан; в допуске — засчитан */
+    /* 05.12 (аудит п. 9, 14): у задачи А — ответ числом с допуском ±1,5 мм; мимо допуска — «расхождения», шаг не засчитан; в допуске — засчитан */
     const nf=document.querySelector('[data-snum]'); if(!nf) return 'нет поля ответа числом у задачи А';
+    if(RK3P._.TOL!==1.5||!/±1,5 мм/.test(nf.textContent)) return 'допуск не ±1,5 мм (решение автора 05.12)';
     const ans=RK3P._.cur().sq.ans, inp=nf.querySelector('input'), go=v=>{ inp.value=v; nf.dispatchEvent(new Event('submit',{cancelable:true})); };
     const rd=()=>{ const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'); return st.t&&st.t.perp||{}; };
     go(String(Math.round((ans+RK3P._.TOL+0.6)*10)/10).replace('.',','));
@@ -257,7 +271,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('.rkp-fw[data-go]').click(); setTimeout(()=>{ if(!document.querySelector('[data-open]')) return res('билет не пришёл с сервера'); const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
       document.querySelector('[data-open]').click(); setTimeout(()=>{ const th=document.querySelectorAll('.rk3-th').length, svg=document.querySelectorAll('.rkp-xq svg.dwg').length;
         if(!(n===3&&ls===2&&th===2&&svg===3)) return res('задач '+n+', листов '+ls+', теорий '+th+', чертежей '+svg);
-        /* критика 05.12 (аудит п. 10): задача А — сверка числом (±1 мм), а не «Сошлось» на честное слово; Б и В — «Сошлось» */
+        /* критика 05.12 (аудит п. 10): задача А — сверка числом (±1,5 мм), а не «Сошлось» на честное слово; Б и В — «Сошлось» */
         const fa=document.querySelector('[data-q="А"] [data-xnumf]'); if(!fa) return res('у задачи А нет сверки числом');
         if(document.querySelector('[data-q="А"] [data-self]')) return res('у задачи А осталась самооценка «Сошлось»');
         fa.querySelector('input').value='0,5'; fa.querySelector('button').click();

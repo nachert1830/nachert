@@ -30,7 +30,7 @@ function fromEnv(env){ env=env||process.env;
 
 /* ── числа ── */
 const fmt=v=>{ const r=Math.round(v*10)/10; return (Math.abs(r-Math.round(r))<1e-9?String(Math.round(r)):r.toFixed(1)).replace('.',','); };
-const P3=p=>'('+p.map(fmt).join('; ')+')';
+const P3=p=>'('+p.map(v=>v==null?'?':fmt(v)).join('; ')+')';   /* «?» — координата, которую находят построением */
 const strip=KB.strip;
 const NUM_RE=/(?<![\p{L}\d₀-₉_])[−-]?\d+(?:[.,]\d+)?(?![\d₀-₉])/gu;
 const toNum=s=>parseFloat(String(s).replace('−','-').replace(',','.'));

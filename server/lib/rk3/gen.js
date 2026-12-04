@@ -392,9 +392,11 @@ const layTxt=(nD,ln,m)=>'Откладываем по '+ln+' от '+nD+' '+fmt(m)
 function pickAa(g,dmin,dmax,room,ax){ room=room||0;
   for(let t=0;t<3000;t++){ const P1=[g.ri(98,118),g.ri(10,70),g.ri(10,70)], P2=ax&&g.r()<.5?[g.ri(6,22),0,0]:[g.ri(6,26),g.ri(6,70),g.ri(6,70)], u=unit(sub(P2,P1));
     if(Math.abs(u[1])<.25||Math.abs(u[2])<.25) continue;
-    const D=add(P1,mul(u,g.rf(.38,.62)*dist(P1,P2))), dd=g.rf(dmin,dmax);
+    const D0=add(P1,mul(u,g.rf(.38,.62)*dist(P1,P2)));
     let v=[g.r()-.5,g.r()-.5,g.r()-.5]; v=sub(v,mul(u,dot(v,u))); if(len(v)<.15) continue; v=unit(v);
-    const A=add(D,mul(v,dd)); if(!inQ(A)||A[1]<8||A[2]<8) continue;
+    /* A — в целых мм (решение автора 05.12); основание D и расстояние — по округлённой A */
+    const A=add(D0,mul(v,g.rf(dmin,dmax))).map(Math.round); if(!inQ(A)||A[1]<8||A[2]<8) continue;
+    const D=foot(A,P1,P2), dd=dist(A,D), tD=dot(sub(D,P1),u)/dist(P1,P2); if(dd<dmin||dd>dmax||tD<.35||tD>.65) continue; v=unit(sub(A,D));
     const n=cross(u,v); if(Math.abs(unit(n)[0])<.15||Math.abs(unit(n)[1])<.15||Math.abs(unit(n)[2])<.15) continue;
     if(!planeOk(planeX(A,P1,P2,P1,P2),A,P1,P2)) continue;
     if(dist2(F(A),F(D))<8*S*.6||dist2(H(A),H(D))<8*S*.6) continue;   /* проекции перпендикуляра различимы */
@@ -447,14 +449,18 @@ GEN.fig=function(seed,hard,kind){ const g=mk(seed); kind=kind||g.pk(hard?['rhomb
   return null; };
 /* параллельные прямые a и b — из точек оси x (на чертеже «галочки»), A на a задана */
 function figPar(g,seed,kind){
-  for(let tt=0;tt<900;tt++){ const u=unit([g.sg()*g.rf(.35,1),g.rf(.35,.85),g.rf(.35,.85)]), sy=Math.hypot(u[1],u[2]), d=g.rf(22,34), dx=d/sy*g.sg();
-    const xa=u[0]>0?g.ri(8,40):g.ri(78,118), xb=xa+dx, Xa=[xa,0,0], Xb=[xb,0,0];
-    const La=Math.min((86)/Math.max(u[1],u[2]),u[0]>0?(126-xa)/u[0]:(xa-2)/-u[0]), Lb=Math.min(86/Math.max(u[1],u[2]),u[0]>0?(126-xb)/u[0]:(xb-2)/-u[0]);
+  for(let tt=0;tt<900;tt++){
+    /* 05.12, автор: данные — в целых мм. Направление w — целый вектор, концы a и b и вершина A — целые точки вида X + w·j */
+    const w=[g.sg()*g.ri(4,10),g.ri(3,8),g.ri(3,8)], wl=len(w), u=unit(w), sy=Math.hypot(u[1],u[2]);
+    const k0=Math.ceil(22/sy), k1=Math.floor(34/sy); if(k0>k1) continue;
+    const dx=g.sg()*g.ri(k0,k1), d=Math.abs(dx)*sy;
+    const xa=u[0]>0?g.ri(8,40):g.ri(78,118), xb=xa+dx, Xa=[xa,0,0], Xb=[xb,0,0]; if(xb<4||xb>124) continue;
+    const J=x0=>Math.floor(Math.min(86/w[1],86/w[2],u[0]>0?(126-x0)/w[0]:(x0-2)/-w[0])), Ja=J(xa), Jb=J(xb), La=Ja*wl, Lb=Jb*wl;
     if(!(La>60&&Lb>60)) continue;
-    const Pa=add(Xa,mul(u,La)), Pb=add(Xb,mul(u,Lb));
+    const Pa=add(Xa,mul(w,Ja)), Pb=add(Xb,mul(w,Jb));
     if(dist2(H(Xa),H(Xb))<10*S||Math.abs(dx)*Math.abs(u[1])/Math.hypot(u[0],u[1])<7||Math.abs(dx)*Math.abs(u[2])/Math.hypot(u[0],u[2])<7) continue;   /* проекции a и b различимы */
     let L=null, m=d; if(kind==='parR'){ const Ls=[60,70,80,90,100,100].filter(x=>{ const mm=Math.sqrt(x*x-d*d); return mm>=26&&mm<=(x===100?96:62); }); if(!Ls.length) continue; L=g.pk(Ls); m=Math.sqrt(L*L-d*d); }
-    const tA=g.rf(.3,.7)*La, A=add(Xa,mul(u,tA)), sgn=g.sg(), tB=dot(sub(A,Xb),u), B=add(Xb,mul(u,tB));
+    const jA=g.ri(Math.ceil(.3*Ja),Math.floor(.7*Ja)), tA=jA*wl, A=add(Xa,mul(w,jA)), sgn=g.sg(), tB=dot(sub(A,Xb),u), B=add(Xb,mul(u,tB));
     const Dv=add(A,mul(u,sgn*m)), C=add(B,mul(u,sgn*m)), tD=tA+sgn*m, tC=tB+sgn*m;
     if(!(tD>4&&tD<La-4&&tB>4&&tB<Lb-4&&tC>4&&tC<Lb-4)) continue;
     if(![A,B,C,Dv].every(p=>p[1]>=5&&p[2]>=5)) continue;
@@ -479,13 +485,20 @@ function figPar(g,seed,kind){
 GEN.apex=function(seed,hard,kind){ const g=mk(seed); kind=kind||g.pk(hard?['iso','sq','eq']:['iso','eq','rt','sq']);
   const k=kind==='iso'?g.pk([1.25,1.3,1.5,1.6]):1;
   for(let tt=0;tt<1500;tt++){
-    const Pb1=[g.ri(96,120),g.ri(25,80),g.ri(25,80)], Pb2=g.r()<.6?[g.ri(4,30),0,0]:[g.ri(4,30),g.ri(4,30),g.ri(4,30)], ub=unit(sub(Pb2,Pb1));
+    /* 05.12, автор: данные — в целых мм. K — целая, b: 3 = 2K − b: 4 (K — середина), концы a — целые; A = a ∩ Γ по целым данным */
+    const Pb0=[g.ri(96,120),g.ri(25,80),g.ri(25,80)], Pb2=g.r()<.6?[g.ri(4,30),0,0]:[g.ri(4,30),g.ri(4,30),g.ri(4,30)];
+    const K=add(Pb0,mul(sub(Pb2,Pb0),g.rf(.46,.54))).map(Math.round), Pb1=sub(mul(K,2),Pb2), ub=unit(sub(Pb2,Pb1));
+    if(Pb1[0]>124||Pb1[1]>92||Pb1[2]>92) continue;
     if(Math.abs(ub[1])<.25||Math.abs(ub[2])<.25) continue;
-    const Lb=dist(Pb1,Pb2), tK=g.rf(.35,.62)*Lb, K=add(Pb1,mul(ub,tK)), h=g.rf(24,38);
+    const Lb=dist(Pb1,Pb2), tK=Lb/2, h0=g.rf(24,38);
     let v=[g.r()-.5,g.r()-.5,g.r()-.5]; v=sub(v,mul(ub,dot(v,ub))); if(len(v)<.15) continue; v=unit(v);
-    const A=add(K,mul(v,h)); if(!inQ(A)||A[1]<8||A[2]<8||Math.abs(A[2]-K[2])<5) continue;
-    const wa=unit([g.sg()*g.rf(.4,1),g.sg()*g.rf(.25,.8),g.sg()*g.rf(.25,.8)]); if(Math.abs(dot(wa,ub))<.3||Math.abs(wa[2])<.2) continue;
-    const Pa1=add(A,mul(wa,g.rf(30,50))), Pa2=add(A,mul(wa,-g.rf(30,50))); if(!inQs([Pa1,Pa2],3)||!inX([Pa1,Pa2])||Pa1[1]>95||Pa1[2]>95||Pa2[1]>95||Pa2[2]>95) continue;
+    const A0=add(K,mul(v,h0));
+    const wa0=unit([g.sg()*g.rf(.4,1),g.sg()*g.rf(.25,.8),g.sg()*g.rf(.25,.8)]); if(Math.abs(dot(wa0,ub))<.3||Math.abs(wa0[2])<.2) continue;
+    const Pa1=add(A0,mul(wa0,g.rf(30,50))).map(Math.round), Pa2=add(A0,mul(wa0,-g.rf(30,50))).map(Math.round); if(!inQs([Pa1,Pa2],3)||!inX([Pa1,Pa2])||Pa1[1]>95||Pa1[2]>95||Pa2[1]>95||Pa2[2]>95) continue;
+    const wa=unit(sub(Pa1,Pa2)), den=dot(sub(Pa2,Pa1),ub); if(Math.abs(den)<1e-6) continue;
+    const A=add(Pa1,mul(sub(Pa2,Pa1),dot(sub(K,Pa1),ub)/den)), h=dist(A,K);
+    if(h<22||h>40||!inQ(A)||A[1]<8||A[2]<8||Math.abs(A[2]-K[2])<5) continue;
+    if(Math.abs(dot(wa,ub))<.3||Math.abs(wa[2])<.2) continue;
     /* a и b скрещиваются, проекции не сливаются */
     const n=cross(wa,ub); if(len(n)<.2||Math.abs(dot(sub(A,K),unit(n)))<4) continue;
     if(dist2(H(A),H(K))<10*S*.6||dist2(F(A),F(K))<10*S*.6) continue;
@@ -570,19 +583,27 @@ function tanTorY(s,A,view){ const C=s.C, c=C, oth=view==='2'?'1':'2', st=[], rho
 const TANT={sph:'tsph',hem:'tsph',cone:'tcone',cyl:'tcone',tor:'ttor',lem:'ttor'};
 function tanTask(s,A,view,seed,given,extra){ const T=tanSolve(s,A,view), c=AXP(s); if(!T) return null;
   return taskFrom(Object.assign({type:TANT[s.k],kind:s.k,seed,view,cond:'В точке A, принадлежащей поверхности '+nameR[s.k]+', построить проекции касательной плоскости и нормали к поверхности. Точка A видимая.',
-    given:(given||outline(s)).concat(PT('A',A,'main',{c,only:view})),steps:T.st,surf:s,A,n:T.n,h:T.hd,f:T.fd,S:T.S,th:THB,sizes:sizes(s),coords:{A},
+    given:(given||outline(s)).concat(PT('A',A,'main',{c,only:view})),steps:T.st,surf:s,A,n:T.n,h:T.hd,f:T.fd,S:T.S,th:THB,sizes:sizes(s),coords:{A:A.map((v,i)=>i===(view==='2'?1:2)?null:v)},   /* неизвестная координата — найти построением */
     answer:'нормаль n'+(T.S?' = '+(s.k==='sph'||s.k==='hem'?'OA':'SA'):'')+'; h′ ⟂ n′, f″ ⟂ n″. A'+(view==='2'?'′: y = '+fmt(A[1]):'″: z = '+fmt(A[2]))+' мм'},extra||{})); }
+/* 05.12, автор: данные — в целых мм. Точка A задана одной проекцией: у A″ целые x и z, у A′ — x и y; третья координата —
+   ответ построения (ближайший корень уравнения поверхности), в таблицу не идёт */
+function snapOn(s,A,view){ const k=view==='1'?2:1, B=A.map((v,i)=>i===k?v:Math.round(v)), fn=t=>{ const q=B.slice(); q[k]=t; return s.f(q); };
+  const r=roots(fn,A[k]-8,A[k]+8,160); if(!r.length) return null; const t=r.reduce((a,b)=>Math.abs(b-A[k])<Math.abs(a-A[k])?b:a); B[k]=t;
+  return s.in(B)&&Math.abs(s.f(B))<1e-6?B:null; }
 function pointOn(g,surf,view){ /* точка поверхности общего положения: нормаль не близка к осям, видима с view и спереди */
   const pa=param(surf); if(!pa) return null;
-  for(let t=0;t<4000;t++){ const u=g.r(), v=pa.v0+(pa.v1-pa.v0)*g.rf(.18,.82); const A=pa.P(u,v);
-    if(!inQ(A)) continue; const n=grad(surf,A); if(Math.abs(n[0])<.3||Math.abs(n[1])<.3||Math.abs(n[2])<.3) continue;
+  for(let t=0;t<4000;t++){ const u=g.r(), v=pa.v0+(pa.v1-pa.v0)*g.rf(.18,.82); const A=snapOn(surf,pa.P(u,v),view);
+    if(!A||!inQ(A)) continue; const n=grad(surf,A); if(Math.abs(n[0])<.3||Math.abs(n[1])<.3||Math.abs(n[2])<.3) continue;
     if(n[1]<.3) continue;   /* видима спереди — на π₂ */
     if(view==='1'&&n[2]<.3) continue;   /* видима сверху — на π₁ */
     if(surf.k==='tor'&&(Math.abs(surf.d[1])>.999?Math.hypot(A[0]-surf.C[0],A[2]-surf.C[2]):Math.hypot(A[0]-surf.C[0],A[1]-surf.C[1]))<surf.R) continue;   /* у кольцевого тора — внешняя часть */
     if(blocked(surf,add(A,mul(n,.3)),Y)||(view==='1'&&blocked(surf,add(A,mul(n,.3)),Z))) continue;
     return A; } return null; }
 const sphSurf=(g,hem)=>{ const R=g.ri(26,32); return hem?SF.hem([g.ri(56,72),g.ri(R+6,R+14),0],R):SF.sph([g.ri(55,75),g.ri(R+6,R+16),g.ri(R+6,R+14)],R); };
-const lemSurf=g=>{ const R0=g.ri(26,33), Ht=g.ri(44,58), r=(R0+Ht*Ht/R0)/2, d=(Ht*Ht/R0-R0)/2; return SF.lem([g.ri(56,72),g.ri(R0+6,R0+14),g.ri(0,3)],d,r); };
+/* 05.12, автор: «никому не нужны такие точности» — данные условия только в целых мм. «Лимон»: d, высота и r дуги — пифагорова тройка
+   (r² = d² + высота²), экватор R0 = r − d — тоже целый */
+const LEM=[[20,48,52],[24,45,51],[28,45,53],[33,56,65],[36,48,60],[39,52,65],[42,56,70],[45,60,75],[48,55,73]];
+const lemSurf=g=>{ const [d,,r]=g.pk(LEM), R0=r-d; return SF.lem([g.ri(56,72),g.ri(R0+6,R0+14),g.ri(0,3)],d,r); };
 GEN.tsph=function(seed,hard,kind){ const g=mk(seed); kind=kind||g.pk(['sph','sph','hem']);
   for(let t=0;t<200;t++){ const s=sphSurf(g,kind==='hem'), view=hard||kind==='hem'?g.pk(['1','2']):'2';
     const A=pointOn(g,s,view); if(!A) continue; if(view==='2'&&A[2]<s.O[2]+3&&g.r()<.5) continue;
@@ -593,7 +614,7 @@ GEN.tcone=function(seed,hard,kind){ const g=mk(seed); kind=kind||g.pk(['cone','c
     if(kind==='cone'){ const R=g.ri(26,34), Hc=g.ri(55,72), s=SF.cone([g.ri(55,72),g.ri(R+6,R+14),g.ri(0,8)],R,Hc), view=hard?g.pk(['1','2']):'1';
       const A=pointOn(g,s,view); if(!A) continue; const q=tanTask(s,A,view,seed,null,{hard}); if(q) return q; continue; }
     const r=g.ri(18,26), Q=[g.ri(55,72),g.ri(r+8,r+18),g.ri(0,8)], h=g.ri(50,66), s=SF.cyl(Q,Z,r,0,h);
-    let A=null; for(let k=0;k<400&&!A;k++){ const a=g.rf(20,70)*PI/180*g.sg(), z=g.rf(.25,.75)*h, p=[Q[0]+r*Math.sin(a),Q[1]+r*Math.cos(a),Q[2]+z]; if(Math.abs(Math.sin(a))>.3&&Math.cos(a)>.4) A=p; }
+    let A=null; for(let k=0;k<400&&!A;k++){ const a=g.rf(20,70)*PI/180*g.sg(), x=Math.round(Q[0]+r*Math.sin(a)), z=Math.round(Q[2]+g.rf(.25,.75)*h), sn=(x-Q[0])/r, cs=Math.sqrt(Math.max(0,1-sn*sn)), p=[x,Q[1]+r*cs,z]; if(Math.abs(sn)>.3&&cs>.4) A=p; }   /* A″ — в целых мм */
     if(!A) continue; const q=tanTask(s,A,'2',seed,null,{hard}); if(q) return q; }
   return null; };
 GEN.ttor=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['lem','tor','tory']):g.pk(['lem','lem','tor','tory']));
@@ -652,11 +673,11 @@ GEN.lsurf=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['to
     const ctr=s.k==='cone'?add(s.O,[0,0,s.Hc*.35]):s.k==='lem'?add(s.C,[0,0,(s.top-s.C[2])*.4]):AXP(s);
     const cand=s.k==='tor'?add(ctr,[g.rf(-1,1)*s.R*.95,g.rf(-6,6),g.rf(-.5,.5)*s.r]):add(ctr,[g.rf(-6,6),g.rf(-6,6),g.rf(-6,6)]);
     const fr=s.k==='cone'&&g.r()<.35;   /* фронталь (a′ ∥ x) — бывает в билетах */
-    const u=unit(fr?[g.sg()*g.rf(.6,1),0,g.sg()*g.rf(.25,.7)]:[g.sg()*g.rf(.6,1),g.sg()*g.rf(.25,.7),g.sg()*g.rf(.25,.7)]), P1=add(cand,mul(u,52)), P2=add(cand,mul(u,-52));
+    const u0=unit(fr?[g.sg()*g.rf(.6,1),0,g.sg()*g.rf(.25,.7)]:[g.sg()*g.rf(.6,1),g.sg()*g.rf(.25,.7),g.sg()*g.rf(.25,.7)]), P1=add(cand,mul(u0,52)).map(Math.round), P2=add(cand,mul(u0,-52)).map(Math.round), u=unit(sub(P1,P2));   /* концы a — в целых мм */
     if(!inQs([P1,P2],4)||P1[0]>124||P2[0]>124||P1[0]<2||P2[0]<2) continue;
     /* через основание прямая не проходит — только через боковую поверхность */
-    const zb=s.k==='cone'?s.O[2]:s.k==='lem'?s.C[2]:null; if(zb!=null&&Math.abs(u[2])>1e-6){ const tb=(zb-P2[2])/u[2]; if(tb>0&&tb<104){ const pb=add(P2,mul(u,tb)); if(Math.hypot(pb[0]-AXP(s)[0],pb[1]-AXP(s)[1])<(s.k==='cone'?s.R:s.R0)+3) continue; } }
-    const ts=roots(tt=>s.f(add(P2,mul(u,tt))),0,104,800).map(tt=>add(P2,mul(u,tt))).filter(p=>s.in(p));
+    const zb=s.k==='cone'?s.O[2]:s.k==='lem'?s.C[2]:null; if(zb!=null&&Math.abs(u[2])>1e-6){ const tb=(zb-P2[2])/u[2]; if(tb>0&&tb<dist(P1,P2)){ const pb=add(P2,mul(u,tb)); if(Math.hypot(pb[0]-AXP(s)[0],pb[1]-AXP(s)[1])<(s.k==='cone'?s.R:s.R0)+3) continue; } }
+    const ts=roots(tt=>s.f(add(P2,mul(u,tt))),0,dist(P1,P2),800).map(tt=>add(P2,mul(u,tt))).filter(p=>s.in(p));
     if(ts.length<2||(s.k!=='tor'&&ts.length!==2)) continue; if(ts.some(p=>Math.abs(dot(grad(s,p),u))<.2)) continue;
     let ok=true; for(let i=1;i<ts.length;i++) if(dist(ts[i],ts[i-1])<6) ok=false; if(!ok) continue;
     const c=ctr, names=['M','N','K','L'], pts=ts.slice(0,4); let st;
@@ -723,21 +744,21 @@ GEN.proj=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['pri
       const ax=AXP(B), rc=g.ri(10,15), Rb=B.k==='tor'?B.R+B.r:B.R, a=g.rf(0,2*PI);
       const dd=kind==='hemcyl'?(g.r()<.5?g.rf(.15,1)*(Rb-rc-3):g.rf(Rb-rc+3,Rb+rc-5)):Rb*g.rf(.45,.8);
       if(dd<0) continue;
-      const Q=[ax[0]+dd*Math.cos(a),ax[1]+dd*Math.sin(a),kind==='hemcyl'?0:2]; A=SF.cyl(Q,Z,rc,0,B.k==='cone'?B.Hc+8:(B.O?B.O[2]+B.R+10:B.C[2]+B.r+12)); force='H';
+      const Q=[ax[0]+dd*Math.cos(a),ax[1]+dd*Math.sin(a),kind==='hemcyl'?0:2].map(Math.round); A=SF.cyl(Q,Z,rc,0,B.k==='cone'?B.Hc+8:(B.O?B.O[2]+B.R+10:B.C[2]+B.r+12)); force='H';
       cond='Построить проекции линии пересечения '+(B.k==='sph'||B.k==='hem'?'сферы':B.k==='cone'?'конической поверхности вращения':'тора')+' с цилиндрической поверхностью, перпендикулярной π₁.'; }
     else if(kind==='ycyls'||kind==='ycylc'||kind==='lemfc'){ let zc, xc, rc;
       if(kind==='lemfc'){ B=lemSurf(g); const Ht=B.top-B.C[2]; rc=g.ri(10,15); zc=B.C[2]+g.rf(.3,.55)*Ht; xc=B.C[0]+g.sg()*g.rf(.1,.5)*B.R0; }
       else { const R=g.ri(26,32); B=kind==='ycyls'?SF.sph([g.ri(58,70),g.ri(R+8,R+12),g.ri(R+6,R+10)],R):SF.cone([g.ri(58,70),g.ri(R+8,R+12),g.ri(0,6)],R,g.ri(60,72));
         rc=g.ri(10,14); zc=B.k==='sph'?B.O[2]+g.rf(-.5,.5)*B.R:B.O[2]+g.rf(.25,.5)*B.Hc; xc=B.O[0]+g.sg()*g.rf(.2,.55)*B.R; }
-      const ax=AXP(B), Rb=B.k==='lem'?B.R0:B.R; A=SF.cyl([xc,2,zc],Y,rc,0,ax[1]+Rb+14); force='F';
+      const ax=AXP(B), Rb=B.k==='lem'?B.R0:B.R; A=SF.cyl([Math.round(xc),2,Math.round(zc)],Y,rc,0,ax[1]+Rb+14); force='F';
       cond='Построить проекции линии пересечения '+(B.k==='sph'?'сферы':B.k==='lem'?'тора':'конической поверхности вращения')+' с цилиндрической поверхностью, перпендикулярной π₂.'; }
     else if(kind==='torYprism'){ const R=g.ri(24,28), r=g.ri(10,12), C=[g.ri(58,66),g.ri(r+16,r+24),R+r+g.ri(4,8)]; B=SF.tor(C,Y,R,r);
       const n=g.pk([3,4]), rp=r+g.ri(3,6), a0=g.rf(0,PI), cx=C[0]+g.sg()*g.rf(.45,.85)*R, cy=C[1]+g.rf(-3,3);
-      const Bs=[]; for(let i=0;i<n;i++){ const a=a0+2*PI*i/n; Bs.push([cx+rp*Math.cos(a),cy+rp*Math.sin(a)]); } if(Bs.some(p=>p[1]<3)) continue;
+      const Bs=[]; for(let i=0;i<n;i++){ const a=a0+2*PI*i/n; Bs.push([Math.round(cx+rp*Math.cos(a)),Math.round(cy+rp*Math.sin(a))]); } if(Bs.some(p=>p[1]<3)) continue;
       A=SF.prism(Bs,1,C[2]+R+r+8); force='H'; cond='Построить проекции линии пересечения поверхности тора (ось ⟂ π₂) с гранями призмы.'; }
     else { const R=g.ri(24,28), r=g.ri(11,14); B=g.r()<.5?SF.tor([g.ri(58,70),g.ri(R+r+8,R+r+12),g.ri(r+8,r+12)],Z,R,r):SF.sph([g.ri(58,70),g.ri(36,42),g.ri(34,40)],g.ri(26,30));
       const ax=AXP(B), n=g.pk([3,4]), rp=g.ri(13,17), a0=g.rf(0,PI), cx=ax[0]+g.sg()*g.rf(.35,.6)*(B.R+(B.r||0)), cy=ax[1]+g.rf(-6,6);
-      const Bs=[]; for(let i=0;i<n;i++){ const a=a0+2*PI*i/n; Bs.push([cx+rp*Math.cos(a),cy+rp*Math.sin(a)]); }
+      const Bs=[]; for(let i=0;i<n;i++){ const a=a0+2*PI*i/n; Bs.push([Math.round(cx+rp*Math.cos(a)),Math.round(cy+rp*Math.sin(a))]); }
       A=SF.prism(Bs,2,(B.O?B.O[2]+B.R:B.C[2]+B.r)+10); force='H';
       cond='Построить проекции линии пересечения поверхности '+(B.k==='tor'?'тора':'сферы')+' с гранями призмы.'; }
     const I=interTask({A,B,force,zmin}); if(!I) continue;
@@ -804,11 +825,11 @@ GEN.proj=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['pri
 GEN.pl=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['tc','ts','cs','lc','ls']):g.pk(['cs','tc','ts','lc','ls']));
   for(let t=0;t<300;t++){ let A,B;
     if(kind==='lc'||kind==='ls'){ B=lemSurf(g); const R0=B.R0, Ht=B.top-B.C[2];
-      if(kind==='lc') A=SF.cone([B.C[0]+g.sg()*R0*g.rf(.7,1.1),B.C[1]+g.rf(-4,4),B.C[2]],g.ri(14,20),g.ri(52,64));
-      else { const Rs=g.ri(15,20); A=SF.sph([B.C[0]+g.sg()*R0*g.rf(.75,1.15),B.C[1]+g.rf(-5,5),B.C[2]+Ht*g.rf(.3,.55)],Rs); if(A.O[2]-Rs<1) continue; } } else
-    if(kind==='cs'){ const R=g.ri(30,36), Hc=g.ri(64,74); A=SF.cone([g.ri(52,62),g.ri(R+8,R+12),g.ri(4,8)],R,Hc); const Rs=g.ri(18,24); B=SF.sph([A.O[0]+g.sg()*g.rf(.6,.95)*R,A.O[1]+g.rf(-6,6),A.O[2]+g.rf(.2,.45)*Hc],Rs); }
-    else if(kind==='ts'){ const R=g.ri(26,30), r=g.ri(11,14), C=[g.ri(52,62),g.ri(R+r+8,R+r+12),g.ri(r+8,r+12)]; B=SF.tor(C,Z,R,r); const Rs=g.ri(15,20); A=SF.sph([C[0]+g.sg()*R*g.rf(.8,1.15),C[1]+g.rf(-5,5),C[2]+g.rf(-2,r*.7)],Rs); if(A.O[2]-Rs<1) continue; }
-    else { const R=g.ri(26,30), r=g.ri(11,14), C=[g.ri(52,62),g.ri(R+r+8,R+r+12),g.ri(r+8,r+12)]; B=SF.tor(C,Z,R,r); const Rc=g.ri(14,20), Hc=g.ri(56,68); A=SF.cone([C[0]+g.sg()*R*g.rf(.85,1.15),C[1]+g.rf(-4,4),2],Rc,Hc); }
+      if(kind==='lc') A=SF.cone([B.C[0]+g.sg()*R0*g.rf(.7,1.1),B.C[1]+g.rf(-4,4),B.C[2]].map(Math.round),g.ri(14,20),g.ri(52,64));
+      else { const Rs=g.ri(15,20); A=SF.sph([B.C[0]+g.sg()*R0*g.rf(.75,1.15),B.C[1]+g.rf(-5,5),B.C[2]+Ht*g.rf(.3,.55)].map(Math.round),Rs); if(A.O[2]-Rs<1) continue; } } else
+    if(kind==='cs'){ const R=g.ri(30,36), Hc=g.ri(64,74); A=SF.cone([g.ri(52,62),g.ri(R+8,R+12),g.ri(4,8)],R,Hc); const Rs=g.ri(18,24); B=SF.sph([A.O[0]+g.sg()*g.rf(.6,.95)*R,A.O[1]+g.rf(-6,6),A.O[2]+g.rf(.2,.45)*Hc].map(Math.round),Rs); }
+    else if(kind==='ts'){ const R=g.ri(26,30), r=g.ri(11,14), C=[g.ri(52,62),g.ri(R+r+8,R+r+12),g.ri(r+8,r+12)]; B=SF.tor(C,Z,R,r); const Rs=g.ri(15,20); A=SF.sph([C[0]+g.sg()*R*g.rf(.8,1.15),C[1]+g.rf(-5,5),C[2]+g.rf(-2,r*.7)].map(Math.round),Rs); if(A.O[2]-Rs<1) continue; }
+    else { const R=g.ri(26,30), r=g.ri(11,14), C=[g.ri(52,62),g.ri(R+r+8,R+r+12),g.ri(r+8,r+12)]; B=SF.tor(C,Z,R,r); const Rc=g.ri(14,20), Hc=g.ri(56,68); A=SF.cone([C[0]+g.sg()*R*g.rf(.85,1.15),C[1]+g.rf(-4,4),2].map(Math.round),Rc,Hc); }
     const I=interTask({A,B,zmin:B.k==='lem'?-.01:1}); if(!I) continue;
     const zs=I.tr.flat().map(p=>p[2]), z0=Math.min(...zs), z1=Math.max(...zs); if(z1-z0<10) continue;
     const ax1=A.O, ax2=B.O||B.C, nA=A.k==='sph'?'сферы':'конуса', nB=B.k==='sph'?'сферы':'тора', onBase=B.k==='lem'&&A.k==='cone'&&z0<B.C[2]+.6;
@@ -847,19 +868,24 @@ GEN.pl=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['tc','
   return null; };
 /* концентрические сферы: cc — конус ⟂ π₁ и цилиндр, yy — два цилиндра (оси пересекаются в Q, плоскость осей ∥ π₂);
    sc — сфера и цилиндр: ось сферы — перпендикуляр из её центра на ось цилиндра, Q — его основание */
+/* 05.12, автор: данные — в целых мм. Наклон оси цилиндра — целый вектор (3 : 1 ≈ 18°, 5 : 2 ≈ 22°, 7 : 3 ≈ 23°, 2 : 1 ≈ 27°),
+   длина оси — целое число таких шагов: концы оси целые */
+const tiltW=(g,on)=>{ if(!on) return [1,0,0]; const [a,b]=g.pk([[3,1],[5,2],[7,3],[2,1]]); return [a,0,b*g.sg()]; };
+const tStep=(g,W,lo,hi)=>{ const L=len(W); return L*Math.max(1,Math.round(g.ri(lo,hi)/L)); };
 GEN.csph=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['cc','yy','sc']):g.pk(['sc','cc','sc','yy']));
   for(let t=0;t<300;t++){ let A,B,Q,d,rc,O=null;
     const Yc=g.ri(42,52);
     if(kind==='sc'){ const R=g.ri(26,32); O=[g.ri(56,70),Yc,g.ri(R+10,R+16)]; B=SF.sph(O,R);
-      const al=g.pk([0,0,g.rf(15,30)*g.sg()])*PI/180; d=[Math.cos(al),0,Math.sin(al)]; rc=g.ri(12,17);
+      const W=tiltW(g,g.pk([0,0,1])); d=unit(W); rc=g.ri(12,17);
       const nv=[-d[2],0,d[0]], full=g.r()<.3&&R-rc-4>3, e=full?g.rf(3,R-rc-4):g.rf(R-rc+4,R+rc-6);
-      Q=add(O,mul(nv,e*g.sg())); const t0=-g.ri(44,56), t1=g.ri(44,56); A=SF.cyl(Q,d,rc,t0,t1);
+      const Nv=[-W[2],0,W[0]], kq=Math.round(e/len(Nv)); if(!kq) continue; { const e1=kq*len(Nv); if(full?e1>R-rc-4:(e1<R-rc+4||e1>R+rc-6)) continue; } Q=add(O,mul(Nv,kq*g.sg()));   /* QO ⟂ оси, Q — целая */
+      const t0=-tStep(g,W,44,56), t1=tStep(g,W,44,56); A=SF.cyl(Q,d,rc,t0,t1);
       const e0=add(Q,mul(d,t0)), e1=add(Q,mul(d,t1)); if(!inQs([e0,e1],4)||e0[0]>124||e1[0]>124||e0[0]<2||e1[0]<2) continue;
       if(!inQs([add(Q,mul(nv,rc)),add(Q,mul(nv,-rc))],3)) continue; }
     else { if(kind==='cc'){ const R=g.ri(30,36), Hc=g.ri(70,80); B=SF.cone([g.ri(56,66),Yc,g.ri(0,6)],R,Hc); }
       else { const r=g.ri(18,22); B=SF.cyl([g.ri(56,66),Yc,2],Z,r,0,g.ri(68,76)); }
-      const ax=B.O||B.Q, zq=(B.k==='cone'?B.O[2]+B.Hc*g.rf(.3,.45):g.ri(30,42)), al=g.pk([0,g.rf(18,32),-g.rf(18,32)])*PI/180*g.sg();
-      Q=[ax[0],Yc,zq]; d=[Math.cos(al),0,Math.sin(al)]; rc=g.ri(11,15); const t0=-g.ri(40,56), t1=g.ri(40,56);
+      const ax=B.O||B.Q, zq=(B.k==='cone'?Math.round(B.O[2]+B.Hc*g.rf(.3,.45)):g.ri(30,42)), W=tiltW(g,g.pk([0,1,1])), al=Math.atan2(W[2],W[0]);
+      Q=[ax[0],Yc,zq]; d=unit(W); rc=g.ri(11,15); const t0=-tStep(g,W,40,56), t1=tStep(g,W,40,56);
       A=SF.cyl(Q,d,rc,t0,t1); const e0=add(Q,mul(d,t0)), e1=add(Q,mul(d,t1)); if(!inQs([e0,e1],4)||e0[0]>124||e1[0]>124) continue;
       if(Math.abs(al)<.05&&B.k==='cyl') continue; }
     const I=interTask({A,B,tr:{nu:480,nv:240}}); if(!I) continue;
@@ -930,8 +956,8 @@ GEN.esph=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['cyl
   const xc=kind==='xcyl';
   for(let t=0;t<300;t++){ const R=g.ri(28,34), r=g.ri(10,12), Yc=g.ri(r+12,r+18), C=[g.ri(56,64),Yc,R+r+g.ri(4,8)], B=SF.tor(C,Y,R,r);
     let A, w, cx=null, zc=null;
-    if(xc){ w=g.ri(5,Math.min(8,r-3)); zc=C[2]+g.sg()*g.rf(.45,.75)*R; const L=R+r+6; if(C[0]-L<2||C[0]+L>124) continue; A=SF.cyl([C[0],Yc,zc],[1,0,0],w,-L,L); }
-    else { cx=C[0]+g.sg()*g.rf(.08,.4)*R;
+    if(xc){ w=g.ri(5,Math.min(8,r-3)); zc=Math.round(C[2]+g.sg()*g.rf(.45,.75)*R); const L=R+r+6; if(C[0]-L<2||C[0]+L>124) continue; A=SF.cyl([C[0],Yc,zc],[1,0,0],w,-L,L); }
+    else { cx=Math.round(C[0]+g.sg()*g.rf(.08,.4)*R);
       if(kind==='cyl'){ w=g.ri(5,Math.min(8,r-3)); A=SF.cyl([cx,Yc,C[2]],Z,w,0,R+r+8); }
       else { w=g.ri(8,11); A=SF.cone([cx,Yc,C[2]],w,R+r+12); }
       if(Math.abs(cx-C[0])+w>R-r-3) continue; }
@@ -1015,7 +1041,64 @@ GEN.esph=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['cyl
     return taskFrom({type:'esph',kind,seed,hard,th:TOP('esph').th,cond:'Построить проекции линии пересечения поверхностей тора и '+(A.k==='cyl'?'цилиндра':'конуса')+' вращения, применив вспомогательные сферы с переменным центром.',given:surfPair({A,B}),steps:st,surfs:[A,B],tr:I.tr,C,sizes:sizes(B).concat(sizes(A)),coords:{},answer:'Линия пересечения: '+I.tr.length+(I.tr.length===1?' ветвь':' ветви')}); }
   return null; };
 
-function make(type,seed,hard,kind){ const fn=GEN[type]; if(!fn) return null; let q=null; for(let k=0;k<6&&!q;k++) q=fn(seed+k*7919,hard,kind); if(q){ q.seed=seed; q.T=TOP(q.type)||TOP(type); } return q; }
+/* 05.12: пропорции чертежа. Прямая условия задана двумя точками (1, 2 — в таблице координат) и тянулась от одной до другой
+   через весь лист, а построения сжимались в углу: на телефоне — огромные пустоты (жалоба автора, тема perp). Теперь каждая
+   прямая условия обрезается по области построений: всё, кроме самих прямых условия и их линий связи (точки, поверхности,
+   построения ВСЕХ шагов), плюс выход FIT_M мм. Обе проекции обрезаются одним параметром t (концы a″ и a′ — на одной линии
+   связи, как в тетради), прямая только укорачивается — не длиннее заданной. Точки 1 и 2 остаются в таблице: по ним прямую
+   чертят на бумаге. Проверка — server/test/rk3-fit.test.js (11 тем × 40 задач: доля площади, ничего не обрезано). */
+const FIT_M=7;
+function vb(it){ const o=[], P=p=>{ if(p&&isFinite(p[0])&&isFinite(p[1])) o.push(p); };
+  switch(it.t){ case 'pt': P(it.at); break; case 'circ': P([it.c[0]-it.r,it.c[1]-it.r]); P([it.c[0]+it.r,it.c[1]+it.r]); break;
+    case 'ell': { const R=Math.max(it.rx,it.ry); P([it.c[0]-R,it.c[1]-R]); P([it.c[0]+R,it.c[1]+R]); break; }
+    case 'poly': case 'curve': case 'hatch': (it.p||[]).forEach(P); break;
+    default: P(it.a); P(it.b); P(it.at); if(it.t!=='sq') P(it.c); }
+  return o; }
+function fitLines(q){ if(!q||!Array.isArray(q.given)) return q;
+  const isL=it=>it&&it.t==='seg'&&it.lat&&it.a&&it.b&&it.a._3&&it.b._3;
+  const lines=q.given.filter(isL); if(!lines.length) return q;
+  const key=p=>p.map(v=>Math.round(v*1e3)).join(','), ends=new Set(); lines.forEach(it=>{ ends.add(key(it.a)); ends.add(key(it.b)); });
+  const isC=it=>it&&it.t==='conn'&&it.a&&it.b&&ends.has(key(it.a))&&ends.has(key(it.b));
+  /* рамки по проекциям: π₂ — над осью (y ≤ 0), π₁ — под осью */
+  const B={F:[1e9,1e9,-1e9,-1e9],H:[1e9,1e9,-1e9,-1e9]}, put=(b,p)=>{ b[0]=Math.min(b[0],p[0]); b[1]=Math.min(b[1],p[1]); b[2]=Math.max(b[2],p[0]); b[3]=Math.max(b[3],p[1]); };
+  const core=it=>vb(it).forEach(p=>{ if(p[1]<=1e-6) put(B.F,p); if(p[1]>=-1e-6) put(B.H,p); });
+  /* подпись у конца прямой без точки (Σ″ = a″ за концом a″) едет вместе с концом и рамку не растягивает */
+  const tags=[]; q.given.concat(...(q.steps||[]).map(s=>s.it||[])).forEach(it=>{ if(!(it&&it.t==='pt'&&it.nodot&&it.at)) return;
+    const pl=/″$/.test(it.l)?2:/′$/.test(it.l)?1:0;   /* Σ″ — к концу a″, не a′ (у точки на оси x концы совпадают) */
+    for(const L_ of lines) if(!pl||L_.a._pl===pl) for(const e of ['a','b']) if(dist2(it.at,L_[e])<20) { tags.push({it,k:key(L_[e])+'@'+L_.a._pl}); return; } });
+  const tagged=new Set(tags.map(x=>x.it));
+  q.given.forEach(it=>{ if(!isL(it)&&!isC(it)&&!tagged.has(it)) core(it); }); (q.steps||[]).forEach(s=>(s.it||[]).forEach(it=>{ if(it.t!=='conn'&&!tagged.has(it)) core(it); }));
+  if(B.F[0]>B.F[2]||B.H[0]>B.H[2]) return q;
+  /* рамка проекции: по x — общая для обеих (линии связи), по y — её построения */
+  const M=FIT_M*S, X0=Math.min(B.F[0],B.H[0])-M, X1=Math.max(B.F[2],B.H[2])+M, R={F:[X0,B.F[1]-M,X1,B.F[3]+M],H:[X0,B.H[1]-M,X1,B.H[3]+M]};
+  /* отрезок a + t·(b − a), t ∈ [lo, hi] внутри прямоугольника r (Лян — Барски) */
+  const clip=(a,b,r,lo,hi)=>{ const d=[b[0]-a[0],b[1]-a[1]]; for(const [pp,qq] of [[-d[0],a[0]-r[0]],[d[0],r[2]-a[0]],[-d[1],a[1]-r[1]],[d[1],r[3]-a[1]]]){
+      if(Math.abs(pp)<1e-12){ if(qq<0) return null; continue; } const t=qq/pp; if(pp<0){ if(t>lo) lo=t; } else { if(t<hi) hi=t; } if(lo>hi) return null; } return [lo,hi]; };
+  const pts=[]; q.given.forEach(it=>{ if(!isL(it)&&!isC(it)&&!tagged.has(it)) pts.push(...vb(it)); }); (q.steps||[]).forEach(s=>(s.it||[]).forEach(it=>{ if(it.t==='pt'&&!tagged.has(it)) pts.push(it.at); }));
+  const grp={}; lines.forEach(it=>{ const k=key(it.a._3)+'|'+key(it.b._3); (grp[k]=grp[k]||[]).push(it); });
+  const moved=new Map();
+  Object.values(grp).forEach(G=>{ const P=G[0].a._3, Q=G[0].b._3, pr=it=>it.a._pl===2?'F':'H';
+    /* t — общий для проекций: часть прямой внутри обеих рамок (если она через них проходит) … */
+    let rg=[0,1]; for(const it of G){ rg=rg&&clip(it.a,it.b,R[pr(it)],rg[0],rg[1]); }
+    /* … и обязательно все точки, лежащие на прямой (D, 1″, точки пересечения), с запасом FIT_M мм */
+    let lo=rg?rg[0]:1, hi=rg?rg[1]:0;
+    G.forEach(it=>{ const d=sub2(it.b,it.a), L2=dot2(d,d); if(L2<1e-9) return; const dt=M/Math.sqrt(L2);
+      pts.forEach(p=>{ const t=dot2(sub2(p,it.a),d)/L2; if(dist2(add2(it.a,mul2(d,t)),p)>=1) return;
+        /* точка за заданным концом (бывало: 2″ = f″ ∩ a″ чуть дальше точки 2) — прямую продлеваем до неё */
+        lo=Math.min(lo,t<0?t-dt:Math.max(0,t-dt)); hi=Math.max(hi,t>1?t+dt:Math.min(1,t+dt)); }); });
+    if(lo>=hi) return;
+    if(Math.abs(lo)<1e-3&&Math.abs(hi-1)<1e-3) return;
+    const P0=add(P,mul(sub(Q,P),lo)), P1=add(P,mul(sub(Q,P),hi));
+    G.forEach(it=>{ const f=it.a._pl===2?F:H, a=f(P0), b=f(P1); moved.set(key(it.a),Math.abs(lo)>1e-3); moved.set(key(it.b),Math.abs(hi-1)>1e-3);
+      tags.forEach(x=>{ const d=x.k===key(it.a)+'@'+it.a._pl?sub2(a,it.a):x.k===key(it.b)+'@'+it.a._pl?sub2(b,it.b):null; if(d) x.it.at=add2(x.it.at,d); });
+      it.a=a; it.b=b;
+      /* подпись — у того конца, где просторнее (у .86 часто стоят точки построения) */
+      const far=t=>{ const c=add2(a,mul2(sub2(b,a),t)); return Math.min(...pts.map(p=>dist2(p,c)).concat([1e9])); };
+      it.lat=add2(a,mul2(sub2(b,a),far(.86)>=Math.min(24,far(.14))?.86:.14)); }); });
+  /* линии связи у прежних концов — только если конец остался на месте */
+  q.given=q.given.filter(it=>!(isC(it)&&(moved.get(key(it.a))||moved.get(key(it.b)))));
+  return q; }
+function make(type,seed,hard,kind){ const fn=GEN[type]; if(!fn) return null; let q=null; for(let k=0;k<6&&!q;k++) q=fn(seed+k*7919,hard,kind); if(q){ q.seed=seed; q.T=TOP(q.type)||TOP(type); fitLines(q); } return q; }
 
 /* ── лист 2 билета: задачи Б и В на одном чертеже. Сначала В (прямая и поверхность или две поверхности), затем на её
    поверхности вращения — видимая точка A (вне второго тела, не закрыта им, в стороне от линий), для неё — Б ── */

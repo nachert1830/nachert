@@ -8,6 +8,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com https://*.google-analytics.com https://www.googletagmanager.com https://*.goatcounter.com; connect-src 'self' https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru https://api-metrika.yandex.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.goatcounter.com; frame-src https://mc.yandex.ru https://mc.yandex.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>/* тема до первой отрисовки, чтобы не было вспышки светлой */try{var t=JSON.parse(localStorage.getItem('nch2_theme'));if(t!=='light'&&t!=='dark')t='dark';   /* копия /new/: тёмная тема — основная */document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>/* 05.12: ключ устройства (критика п. 18) — случайный, хранится в этом браузере; ко всем запросам к API кабинета — заголовок x-dev-key.
+ Сессия с доступом к РК3 привязана к нему, а не к User-Agent: «версия для ПК» больше не выкидывает */
+(function(){try{var k=localStorage.getItem('nch_dk');if(!/^[0-9a-f]{32}$/.test(k||'')){var a=new Uint8Array(16);crypto.getRandomValues(a);k=Array.prototype.map.call(a,function(b){return(b<16?'0':'')+b.toString(16);}).join('');localStorage.setItem('nch_dk',k);}
+var F=window.fetch;if(!F)return;window.fetch=function(u,o){try{var A=String(self.CLUB_API||'').replace(/\/$/,''),s=typeof u==='string'?u:u&&u.url||'';
+if(A&&s.indexOf(A+'/api/')===0&&!(u instanceof Request)){o=Object.assign({},o||{});var h=o.headers;if(h instanceof Headers){h=new Headers(h);h.set('x-dev-key',k);}else{h=Object.assign({},h||{});h['x-dev-key']=k;}o.headers=h;}}catch(e){}return F.call(this,u,o);};}catch(e){}})();</script>
 <script>try{if(/[?&]ds=b[123]\b/.test(location.search)||/^b[123]$/.test(localStorage.getItem('nch_ds')||''))window.LBLW=3;}catch(e){}</script>
 <script>/* вариант оформления чертежей на выбор (a — по умолчанию, b, c): ?ds=b запоминается */try{var m=/[?&]ds=(a|b|c|ink|soft|b1|b2|b3)\b/.exec(location.search),d=m?m[1]:localStorage.getItem('nch_ds');if(m)localStorage.setItem('nch_ds',d);if(d&&d!=='a')document.documentElement.setAttribute('data-ds',d);}catch(e){}</script>
 <meta name="color-scheme" content="light dark">
@@ -9539,8 +9544,14 @@ try{ const m=/[?&]pilot=([a-z0-9]{1,8})\b/i.exec(location.search); if(m) localSt
     if(document.querySelector('.ckn')) return;
     const d=document.createElement('div'); d.className='ckn'; d.setAttribute('role','region'); d.setAttribute('aria-label','Cookie');
     d.innerHTML='<span>Собирать обезличенную статистику посещений и учебных режимов ('+[ 'Яндекс Метрика', GA&&'Google Analytics' ].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' и $1')+', cookie)? <a href="#/consent">Согласие</a> · <a href="#/privacy">Политика</a></span><button type="button" data-ck="n">Нет</button><button type="button" data-ck="y">Согласен</button>';
-    d.addEventListener('click',e=>{ const b=e.target.closest('[data-ck]'); if(!b) return; window.CONSENT.set(b.dataset.ck); d.remove(); });
-    document.body.appendChild(d);
+    /* 05.12 (критика): плашка не закрывает низ страницы (план РК3) — у страницы снизу отступ на её высоту, пока она видна */
+    /* экран «на один экран» (стена РК3 и т. п.) не трогаем: отступ — только если страница и так длиннее окна */
+    const R=document.documentElement, fit=()=>{ if(!d.isConnected) return; R.style.setProperty('--cknh',d.offsetHeight+'px');
+      R.classList.remove('ckn-on'); if(R.scrollHeight>innerHeight+2) R.classList.add('ckn-on'); };
+    const later=()=>requestAnimationFrame(()=>setTimeout(fit,250));
+    d.addEventListener('click',e=>{ const b=e.target.closest('[data-ck]'); if(!b) return; window.CONSENT.set(b.dataset.ck); d.remove(); R.classList.remove('ckn-on'); R.style.removeProperty('--cknh');
+      window.removeEventListener('hashchange',later); window.removeEventListener('resize',later); });
+    document.body.appendChild(d); later(); window.addEventListener('hashchange',later); window.addEventListener('resize',later); try{ new ResizeObserver(later).observe(d); }catch(e){}
   }
   window.CONSENT={
     ok:()=>get()==='y',
@@ -29422,13 +29433,16 @@ function rkLeft(){ try{ const i=RKS.info(3); if(i.past) return null; const c=RKS
 const CHK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
 const INC=[['11 шагов с разбором','что строим, как начертить и почему'],['Пробный РК3','три задачи на двух листах, ответы для сверки'],
   ['Наставник','ответит на вопрос по любому шагу'],['Новые задачи','свежие данные для самопроверки']];
-function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, full=5*P[1], off=Math.round((1-P[5]/full)*100), sel=o.plan||'rk3_5';
+/* 05.12, решение автора: почта при оплате обязательна — чек самозанятого (422-ФЗ) уходит на неё; запоминаем в этом браузере */
+const MAILK='rk3_mail', okMail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+const MAILF=()=>{ let v=''; try{ v=localStorage.getItem(MAILK)||''; }catch(e){}
+  return `<p class="rk3-mail"><label for="rk3Mail">Почта для чека</label><input id="rk3Mail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@mail.ru" value="${esc(v)}"><small>Сюда придёт чек об оплате. Больше ничего не шлём.</small></p>`; };
+function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, cheap=P[5]<5*P[1], sel=o.plan||'rk3_5';
   const plan=(id,k)=>{ const on=id===sel;
     return `<button type="button" class="rk3-tar${on?' on':''}" role="radio" aria-checked="${on}" data-rk3plan="${id}" data-rub="${P[k]}">
      <span class="rk3-tar-r" aria-hidden="true"></span>
-     <span class="rk3-tar-t"><b>${k===1?'Только я':'Группа · 5 человек'}</b><small>${k===1?'доступ на твой аккаунт':'тебе доступ и 4 промокода одногруппникам'}</small></span>
-     <span class="rk3-tar-p">${k===5&&off>0?`<s>${RUB(full)}</s>`:''}<strong>${RUB(P[k])}</strong></span>
-     ${k===5&&off>0?`<span class="rk3-tar-b">−${off}%</span>`:''}</button>`; };
+     <span class="rk3-tar-t"><b>${k===1?'Только я':'Группа · 5 человек'}</b><small>${k===1?'доступ на твой аккаунт':'тебе доступ и 4 промокода одногруппникам'}</small>${k===5&&cheap?`<small class="rk3-tar-c">${P[5]/5<=100?'меньше 100 ₽':Math.ceil(P[5]/5)+' ₽'} с человека — дешевле, чем 5 × ${P[1]} ₽</small>`:''}</span>
+     <span class="rk3-tar-p"><strong>${RUB(P[k])}</strong></span></button>`; };
   const rub=sel==='rk3_1'?P[1]:P[5];
   return `<section class="rk3-sale" id="rk3Pay">
    <div class="rk3-hero">
@@ -29436,6 +29450,7 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, fu
     <p class="rk3-hero-s">11 шагов · пробный билет · наставник</p>
    </div>
    <div class="rk3-tars" role="radiogroup" aria-label="Тариф">${plan('rk3_5',5)}${plan('rk3_1',1)}</div>
+   ${I.pay&&!guest?MAILF():''}
    ${I.pay?`<button type="button" class="rk3-cta" data-rk3buy="${sel}"><span>${guest?'Войти и оплатить':'Оплатить'} ${RUB(rub)}</span></button>`
      :`<a class="rk3-cta" href="${esc(tgLink(I.contact||'@andrew18m'))}" target="_blank" rel="noopener"><span>Купить через Telegram · ${RUB(rub)}</span></a>`}
    ${(()=>{ const left=Math.ceil(((+I.until||0)-Date.now())/864e5);   /* критика 05.12: в конце семестра честно сказать, что доступ ненадолго */
@@ -29456,7 +29471,7 @@ function buyHTML(I,A,o){ o=o||{}; const P=I.prices||{}, per=k=>Math.round((P[k]|
     ${o.paid?`<div class="rk3-ok"><span class="rk3-ok-i" aria-hidden="true">${CHK}</span><b>Готово! Подготовка открыта</b><small>Все 11 шагов, пробный РК3 и наставник — уже твои.</small></div>`:`<div class="rk3-on">✓ Подготовка к РК3 открыта. Удачи на РК3!</div>`}
     <a class="rk3-cta" href="${HR('ng','rk3')}"><span>${o.paid?'Начать подготовку →':'К подготовке →'}</span></a>
     ${codesHTML(A)}
-    ${I.pay?`<h2 class="sp-h2">Промокоды одногруппникам</h2><div class="rk3-tfs">${card(1)}${card(5)}</div>
+    ${I.pay?`<h2 class="sp-h2">Промокоды одногруппникам</h2>${MAILF()}<div class="rk3-tfs">${card(1)}${card(5)}</div>
       <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a></p>`:''}
     <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
   </section>`; }
@@ -29476,8 +29491,11 @@ function bindBuy(v,redraw){
   const lg=v.querySelector('[data-rk3login]'); if(lg) lg.addEventListener('click',e=>{ e.preventDefault(); login(); });
   /* «Оплатить»: платёж создаёт сервер, номер платежа запоминаем — после возврата с ЮKassa по нему спрашиваем «оплачено?» */
   v.querySelectorAll('[data-rk3buy]').forEach(b=>b.addEventListener('click',()=>{ if(!tok()) return login(); const plan=b.dataset.rk3buy, er=v.querySelector('[data-rk3payerr]');
-    if(er) er.textContent=''; b.disabled=true; const t0=b.textContent; b.textContent='Открываю оплату…';
-    api('/api/pay/create',{method:'POST',body:{plan}}).then(x=>{ try{ sessionStorage.setItem('rk3_pid',x.id); localStorage.setItem('rk3_pid',x.id); TRACK('rk3_checkout',{plan}); }catch(_){} location.href=x.url; })
+    if(er) er.textContent=''; const mi=v.querySelector('#rk3Mail'), email=mi?mi.value.trim():'';
+    if(!okMail(email)){ if(er) er.textContent=email?'Почта выглядит неправильно — проверь, пожалуйста.':'Укажи почту — на неё придёт чек.'; if(mi){ mi.focus(); mi.scrollIntoView({block:'center',behavior:'smooth'}); } return; }
+    try{ localStorage.setItem(MAILK,email); }catch(_){}
+    b.disabled=true; const t0=b.textContent; b.textContent='Открываю оплату…';
+    api('/api/pay/create',{method:'POST',body:{plan,email}}).then(x=>{ try{ sessionStorage.setItem('rk3_pid',x.id); localStorage.setItem('rk3_pid',x.id); TRACK('rk3_checkout',{plan}); }catch(_){} location.href=x.url; })
       .catch(ex=>{ b.disabled=false; b.textContent=t0; if(ex.status===401&&!(ex.data&&ex.data.kicked)) return login(); if(er) er.textContent=ex.message; }); }));
   v.querySelectorAll('[data-rk3copy]').forEach(b=>b.addEventListener('click',()=>copyText(codeMsg(b.dataset.rk3copy),'Промокод скопирован — отправь одногруппнику')));
   v.querySelectorAll('[data-rk3share]').forEach(b=>b.addEventListener('click',()=>shareCode(b.dataset.rk3share)));
@@ -29602,7 +29620,7 @@ function figHTML(q,mode,k){ /* mode: 'given' | 'sol' | 'step' */
   return DRAW.svg({items,fitTo:all.concat(q.pair?figItems(q.pair,null):[]),halo:mode==='step',alt:mode==='given'?'Условие задачи':mode==='step'?'Шаг '+(k+1)+' решения':'Условие и решение',max:620,pad:8}); }
 function coordsHTML(q){ const rows=[]; Object.keys(q.coords||{}).forEach(k=>rows.push([k,q.coords[k]])); (q.sizes||[]).forEach(x=>rows.push(x));
   if(!rows.length) return '';
-  return `<details class="rkp-co"><summary>Размеры и координаты, мм — начертить на бумаге</summary><table><thead><tr><th></th><th>x</th><th>y</th><th>z</th></tr></thead><tbody>${rows.map(([k,v])=>Array.isArray(v)?`<tr><th>${k}</th><td>${R1(v).map(x=>fmt(x,Math.abs(x-Math.round(x))<1e-9?0:1)).join('</td><td>')}</td></tr>`:`<tr><th>${k}</th><td colspan="3">${typeof v==='number'?fmt(v,Math.abs(v-Math.round(v))<1e-9?0:1):v}</td></tr>`).join('')}</tbody></table><p>Ось x — влево от точки 0, как в тетради. Масштаб печати — 1:1.</p></details>`; }
+  return `<details class="rkp-co"><summary>Размеры и координаты, мм — начертить на бумаге</summary><table><thead><tr><th></th><th>x</th><th>y</th><th>z</th></tr></thead><tbody>${rows.map(([k,v])=>Array.isArray(v)?`<tr><th>${k}</th><td>${v.map(x=>x==null?'—':fmt(r1(x),Math.abs(r1(x)-Math.round(x))<1e-9?0:1)).join('</td><td>')}</td></tr>`:`<tr><th>${k}</th><td colspan="3">${typeof v==='number'?fmt(v,Math.abs(v-Math.round(v))<1e-9?0:1):v}</td></tr>`).join('')}</tbody></table><p>Ось x — влево от точки 0, как в тетради. Масштаб печати — 1:1.${Object.values(q.coords||{}).some(v=>Array.isArray(v)&&v.includes(null))?' «—» — координату находишь построением.':''}</p></details>`; }
 const thHTML=(th,open)=>th?`<details class="rk3-th"${open?' open':''}><summary><span>Теория</span> ${th.q}</summary>${th.a.map(x=>`<p>${x}</p>`).join('')}</details>`:'';
 
 /* ══════════════ прогресс ══════════════ */
@@ -29667,7 +29685,6 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   if(kind==='ticket'||kind==='exam'){ if(kind==='exam'&&EX&&EX.qs){ RKP.prnOpenPDF(prnTicket(EX.qs,String(EX.seed)),{rk:3,file:'РК3 — пробный вариант '+EX.seed}); return; }
     const num=newSeed(); loadTicket(num).then(qs=>RKP.prnOpenPDF(prnTicket(qs,String(num)),{rk:3,file:'РК3 — пробный вариант '+num}),fail); return; }
   const name={topic:'шаг',group:'задачи '+(arg==='A'?'А':arg==='B'?'Б':'В'),all:'все шаги',cur:'шаг'}[kind];
-  if(kind==='cur'&&CUR&&CUR.more&&CUR.more.qs){ printTasks(CUR.more.qs,name); return; }
   loadSet(kind,arg,newSeed()).then(qs=>printTasks(qs,name),fail); });
 
 /* ══════════════ экраны ══════════════ */
@@ -29764,15 +29781,15 @@ function qOpt(t,j){ return `<span class="qb-l" aria-hidden="true">${'АБВГД'
 function qHTML(key,Q,q){ const o=QV(Q.o,q), a=CUR.ans[key], ord=qOrder(key,o.length);
   if(a!=null) return `<div class="rk3-q done"><p class="rk3-qq">${QV(Q.q,q)}</p><div class="rk3-qo">${ord.map((i,j)=>i===0||i===a?`<div class="rk3-qb ${i===0?'right':'wrong'}">${qOpt(o[i],j)}<em class="qb-m">${i===0?(a===0?'✓ твой ответ — верно':'✓ верно'):'✗ твой ответ'}</em></div>`:'').join('')}</div><p class="rk3-qe ${a===0?'ok':'no'}"><b>${a===0?'Верно.':'Не так.'}</b> ${QV(Q.e,q)}</p></div>`;
   return `<div class="rk3-q" data-qkey="${key}"><p class="rk3-qq">${QV(Q.q,q)}</p><div class="rk3-qo" role="group">${ord.map((i,j)=>`<button type="button" class="rk3-qb" data-qa="${i}">${qOpt(o[i],j)}</button>`).join('')}</div></div>`; }
-/* 05.12 (аудит п. 9, 14): итог «реши сам». Задачи А — ответ числом с листа (допуск ±1 мм под ручной чертёж), сверка с ответом задачи;
+/* 05.12 (аудит п. 9, 14): итог «реши сам». Задачи А — ответ числом с листа (допуск ±1,5 мм под ручной чертёж — решение автора 05.12), сверка с ответом задачи;
    Б и В — сверка построения по пунктам: «сошлось» можно нажать, только отметив все пункты. Шаг засчитывается только при «сошлось» */
-const TOL=1;
+const TOL=1.5;
 const numAns=q=>typeof q.ans==='number'&&isFinite(q.ans)&&q.ask&&(q.u||'мм')==='мм';
 const fmt1=v=>String(Math.round(v*10)/10).replace('.',',');
 function selfHTML(q){
   if(numAns(q)) return `<form class="rk3-q rk3-num" data-snum><p class="rk3-qq">${esc(q.ask)} — сколько получилось на твоём листе?</p>
     <p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="мм" maxlength="8"><button type="submit" class="btn pri">Проверить</button></p>
-    <p class="rk3-num-t">Измерь линейкой натуральную величину. Допуск ±${TOL} мм.</p><p class="rk3-err" role="alert"></p></form>`;
+    <p class="rk3-num-t">Измерь линейкой натуральную величину. Допуск ±${fmt1(TOL)} мм.</p><p class="rk3-err" role="alert"></p></form>`;
   const L=q.steps.map(x=>lead(x.t)[0]);
   return `<div class="rk3-q rk3-chk" data-schk><p class="rk3-qq">Сверь свой лист по пунктам</p><ul>${L.map((t,i)=>`<li><label><input type="checkbox" data-schki="${i}"> <span>${t}</span></label></li>`).join('')}</ul>
     <div class="rk3-qo"><button type="button" class="rk3-qb" data-sself="1" disabled>Всё сошлось</button><button type="button" class="rk3-qb" data-sself="0">Есть расхождения</button></div></div>`; }
@@ -29812,18 +29829,6 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
    <div class="rk3-sb">${L_}${R_}</div>
    ${last&&rev&&(!tr||CUR.self!=null)?`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`:''}</div>`; }
 function nextTopic(T){ if(T.x){ const j=EXTRA.indexOf(T); return EXTRA[j+1]||null; } return MAIN[MAIN.indexOf(T)+1]||null; }
-function moreHTML(id){ if(!CUR.more) CUR.more={seed:newSeed()};
-  if(!CUR.more.qs){ const m=CUR.more; if(!m.ld){ m.ld=1; loadSet('topic',id,m.seed).then(qs=>{ m.qs=qs; },e=>{ m.err=e.message; }).then(()=>{ m.ld=0; if(CUR&&CUR.more===m&&CUR.redraw) CUR.redraw(); }); }
-    return CUR.more.err?errHTML(CUR.more.err):LOADING; }
-  const qs=CUR.more.qs;
-  return `<div class="rkp-mh"><button type="button" class="rkp-print" data-rk3print="cur"><span aria-hidden="true">${PRINT_IC}</span>Распечатать задачи</button><button type="button" class="rkp-ansb" data-mnew>Другие задачи</button></div>
-   <div class="rkp-more-l">${qs.map((q,i)=>`<article class="rkp-mt-c">
-     <div class="rkp-mt-h"><span>Задача ${q.num}</span><button type="button" class="rkp-ansb" data-mans="${i}" aria-pressed="false">Показать ответ</button></div>
-     <p class="rkp-mt-q">${q.cond}</p>
-     <div class="sheet rkp-fig rk3-fig" data-mfig="${i}">${figHTML(q,'given')}</div>
-     <p class="rk3-ans" data-mtxt="${i}" hidden><b>Ответ.</b> ${q.answer}</p>
-     ${coordsHTML(q)}
-    </article>`).join('')}</div>`; }
 /* «Потренироваться ещё»: номера рабочей тетради (wb — с сервера, по доступу) и ДЗ №4 / №5 того же типа */
 const DZ3={tsph:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],tcone:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],ttor:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],
   lsurf:['ДЗ №5 — линия и точки на поверхности','#/ng5'],proj:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],pl:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],csph:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],esph:['ДЗ №4 — линии пересечения поверхностей','#/ng4']};
@@ -29860,7 +29865,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   const nxt=nextTopic(T);
   const pane=k=>{
     if(k==='sol') return CUR.sq?solHTML(id):CUR.err?(CUR.err.status===401?`<div class="rk3-wait err"><p>${esc(CUR.err.data&&CUR.err.data.kicked?CUR.err.message:'Войди, чтобы продолжить.')}</p><button type="button" class="btn pri" data-slogin>Войти</button></div>`:errHTML(CUR.err.message)):LOADING;
-    return moreHTML(id); };
+    return ''; };
   const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st); CUR.stg=0;
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
      <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':NUM(T)}</span><div><h1>${T.t}</h1></div></div>
@@ -29904,13 +29909,10 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>{ if(window.RK3PAN&&RK3PAN.on) return; step(d); });
       fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа (приблизить, сдвинуть) не раскрывает шаг — только «Сверить» */
         if(CUR.k<N()-1) step(1); }); }
-    on(v.querySelector('[data-mnew]'),()=>{ CUR.more={seed:newSeed()}; draw(); });
     if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
       const head=(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно.'+(mem.length&&!signed()?' <a href="#" data-rk3in="">Войти</a>':'');
       if(sl) sl.insertAdjacentHTML('afterend',`<p class="rk3-free">${head} Остальные ${leftTxt()} и пробный РК3 — ${SOON?'скоро':`<a href="${HR('ng','rk3','buy')}">по доступу</a>`}.</p>`);
       v.querySelectorAll('.rk3-free [data-rk3in]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); loginTo(); })); }
-    v.querySelectorAll('[data-mans]').forEach(b=>on(b,()=>{ const i=+b.dataset.mans, q=CUR.more.qs[i], on=b.getAttribute('aria-pressed')!=='true';
-      v.querySelector('[data-mfig="'+i+'"]').innerHTML=figHTML(q,on?'sol':'given'); v.querySelector('[data-mtxt="'+i+'"]').hidden=!on; b.setAttribute('aria-pressed',on); b.textContent=on?'Скрыть ответ':'Показать ответ'; }));
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
   draw(); return T.t+' · Подготовка к РК3'; }
 const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
@@ -30010,7 +30012,7 @@ function examView(v){
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,false)}${thChk(q)}
          ${q.res.self==null?(numAns(q)?`<form class="rk3-num rk3-xnumf" data-xnumf><p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="${esc(q.ask)}, мм" maxlength="8"><button type="submit" class="btn pri">Сверить</button></p><p class="rk3-num-t">Число с твоего листа, допуск ±${TOL} мм.</p><p class="rk3-err" role="alert"></p></form>`
            :`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`)
-           :`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}${q.res.num!=null?' — у тебя '+fmt1(q.res.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+TOL+' мм':''}</p>`}</div>`
+           :`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}${q.res.num!=null?' — у тебя '+fmt1(q.res.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+fmt1(TOL)+' мм':''}</p>`}</div>`
          :numAns(q)?`<p class="rk3-num-in rk3-xnum"><label>${esc(q.ask)} — сколько вышло на листе, мм: <input type="text" inputmode="decimal" autocomplete="off" maxlength="8" data-xnum value="${EX.num!=null?fmt1(EX.num):''}"></label></p>`:''}
        </div>${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори шаг:</span><a href="${HR('ng','rk3','p',q.type)}">${TOP(q.type).t}</a></p>`:''}</section>`;
     const A_=EX.qs.filter(q=>q.L==='А'), BV=EX.qs.filter(q=>q.L!=='А');
