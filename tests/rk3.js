@@ -18,7 +18,8 @@
       API — настоящий серверный код (server/lib/app.js, база в памяти), запросы страницы к нему перехватывает Playwright.
    Запуск: из tests/run.js (блок rk3p); отдельно — node tests/rk3.js [--n=40] */
 const fs=require('fs'), path=require('path');
-const API_HOST='https://rk3-test.apigw.yandexcloud.net';   /* адрес из connect-src сайта (CSP) — запросы перехватывает Playwright */
+/* адрес шлюза — ровно тот, что в connect-src сайта (CSP с 05.12 пускает только свой шлюз, аудит п. 4); запросы перехватывает Playwright */
+const API_HOST=(/connect-src 'self' (https:\/\/[^ ;"]*apigw\.yandexcloud\.net)/.exec(require('fs').readFileSync(require('path').join(__dirname,'..','new','index.html'),'utf8'))||[])[1]||'https://rk3-test.apigw.yandexcloud.net';
 /* сервер подготовки для страницы: тот же createApp, что в облаке; владелец, студент без доступа и код на 5 мест */
 /* поддельная ЮKassa: платёж создаётся pending, тест сам переводит его в succeeded */
 function fakeYk(){ const P={}, YK='https://api.yookassa.ru/v3'; let n=0;
@@ -28,12 +29,14 @@ function fakeYk(){ const P={}, YK='https://api.yookassa.ru/v3'; let n=0;
 async function rk3Server(page,siteUrl){ const {club}=require('../server/test/helpers'), RK3S=require('../server/lib/rk3'), PAY=require('../server/lib/pay');
   const Y=fakeYk(), site=siteUrl.replace(/\/$/,''), c=club({cfg:{openSignup:true,rk3:RK3S.fromEnv({}),pay:PAY.fromEnv({YOOKASSA_SHOP_ID:'1',YOOKASSA_SECRET:'s'}),fronts:['http://localhost:8787',site]},net:Y.net});
   await c.owner(); const code=(await c.call('POST','/api/admin/rk3/codes',{seats:5},{as:'owner'})).data.codes[0].code;
-  const st=await c.yandex({id:'424242',first_name:'Студент'},{who:'st'});
+  /* сессии создаются с User-Agent этого браузера — как при настоящем входе (сессия с доступом к РК3 привязана к браузеру, аудит п. 2) */
+  const UA=await page.evaluate(()=>navigator.userAgent);
+  const st=await c.yandex({id:'424242',first_name:'Студент'},{who:'st',ua:UA});
   await page.route(u=>u.pathname.endsWith('/lk/config.js'),r=>r.fulfill({status:200,contentType:'text/javascript',body:"window.CLUB_API='"+API_HOST+"';"}));
   await page.route(API_HOST+'/**',async r=>{ const q=r.request(), u=new URL(q.url()), h={}; Object.entries(q.headers()).forEach(([k,v])=>{ h[k.toLowerCase()]=v; });
     const res=await c.app.handle({method:q.method(),path:u.pathname,query:Object.fromEntries(u.searchParams),headers:h,body:q.postData()||'',ip:'10.9.9.9',cookies:{}});
     await r.fulfill({status:res.statusCode,headers:res.headers,body:res.body}); });
-  const buyer=await c.yandex({id:'434343',first_name:'Староста'},{who:'buyer'});
+  const buyer=await c.yandex({id:'434343',first_name:'Староста'},{who:'buyer',ua:UA});
   return {code,token:st.data&&st.data.session,buyer:buyer.data&&buyer.data.session,Y,c}; }
 /* генератор в браузер — только для этой проверки (на сайте его нет) */
 const genScript=()=>{ const rd=f=>fs.readFileSync(path.join(__dirname,'..','server','lib','rk3',f),'utf8');
@@ -169,16 +172,20 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* экраны */
   const chk=async(hash,fn,what)=>{ await page.goto(URL+'new/'+hash); await page.waitForTimeout(900); const res=await page.evaluate(fn); if(res) add('Экран '+what,'вид',res);
     const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(w>1) add('Экран '+what,'прокрутка вбок',w+' px'); };
-  /* 03.12 (вечер): завеса снята, продажа включена. Гость видит план; шаг 1 — «Войди» (бесплатно после входа), остальные шаги
+  /* 03.12 (вечер): завеса снята, продажа включена. Гость видит план; шаг 1 открыт без входа (05.12), остальные шаги
      и пробный РК3 — замок «Открыть доступ» со ссылкой на страницу оплаты; задач и чертежей закрытых шагов на странице нет */
   await chk('#/ng/rk3',()=>{ const N=RK3P.MAIN.length, L=document.querySelectorAll('.rkq-steps li.lock').length, inl=document.querySelectorAll('.rkq-steps .rk3-li-in').length, so=document.querySelectorAll('.rkq-steps .rk3-li-soon').length;
-    return document.querySelector('.rk3-veil')?'осталась завеса':L!==N+1?'замков '+L+' (нужно '+N+' шагов + пробный РК3)':inl!==1?'«со входом» '+inl+' (нужно 1 — шаг 1)':so?'«скоро» при включённой продаже: '+so:null; },'план РК3 гостю');
+    return document.querySelector('.rk3-veil')?'осталась завеса':L!==N?'замков '+L+' (нужно '+(N-1)+' шагов + пробный РК3; шаг 1 открыт без входа)':inl!==0?'«со входом» '+inl+' (шаг 1 теперь без входа)':so?'«скоро» при включённой продаже: '+so:null; },'план РК3 гостю');
   /* 03.12: без доступа план под блюром, синяя плашка со ссылкой на оплату, глаз «Коснитесь для предпросмотра»; касание — предпросмотр */
   await chk('#/ng/rk3',()=>{ const w=document.querySelector('.rk3-wall'); if(!w) return 'нет стены без доступа'; if(w.classList.contains('pv')) return 'предпросмотр включён сам';
     if(!w.querySelector('.rk3-wall-card a[href$="/ng/rk3/buy"]')) return 'нет ссылки на оплату'; if(!/Коснитесь для предпросмотра/.test(w.innerText)) return 'нет «Коснитесь для предпросмотра»';
+    /* 05.12 (решение автора по п. 23): блюр остаётся, но план читаем без касания — все шаги и пробный РК3 в карточке, шаг 1 — ссылкой «бесплатно» */
+    const pl=w.querySelectorAll('.rk3-wall-plan li'); if(pl.length!==RK3P.MAIN.length+1) return 'в карточке план из '+pl.length+' пунктов, нужно '+(RK3P.MAIN.length+1);
+    if(!w.querySelector('.rk3-wall-plan li.free a[href$="/ng/rk3/p/perp"]')) return 'в плане шаг 1 не ведёт на бесплатный шаг';
     if(document.documentElement.scrollHeight>innerHeight+2) return 'стена не влезает в экран: '+document.documentElement.scrollHeight+' > '+innerHeight;
     w.querySelector('[data-rk3peek]').click(); return w.classList.contains('pv')?null:'касание не включило предпросмотр'; },'стена РК3 гостю');
-  await chk('#/ng/rk3/p/perp',()=>document.querySelector('.rk3-join [data-rk3in="tg"]')&&!document.querySelector('.gp-bar')?null:'нет карточки «Войди» (или шаг 1 открылся гостю)','шаг 1 гостю');
+  /* 05.12 (аудит п. 20): шаг 1 гостю открыт целиком без входа — задача с сервера, вопрос-прогноз, без карточки «Войди» */
+  await chk('#/ng/rk3/p/perp',()=>new Promise(r=>setTimeout(()=>r(document.querySelector('.gp-bar')&&document.querySelector('[data-qkey="pre"]')&&!document.querySelector('.rk3-join')?null:'шаг 1 не открылся гостю без входа'),1500)),'шаг 1 гостю');
   await chk('#/ng/rk3/p/apex',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.gp-bar,.rk3-fig')?null:'нет «Открыть доступ» (или шаг открылся)','шаг 3 гостю');
   await chk('#/ng/rk3/x',()=>document.querySelector('.rk3-lock a[href$="/ng/rk3/buy"]')&&!document.querySelector('.rkp-fw[data-go]')?null:'пробный РК3 без доступа: нет «Открыть доступ» или открылся','пробный РК3 гостю');
   await page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);
@@ -229,9 +236,19 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const rv=document.querySelector('[data-sreveal]'); if(!rv) return 'нет «Сверить»'; rv.click(); if(document.querySelector('.rk3-fig').innerHTML===fig0) return '«Сверить» не показал построение';
     for(let i=0;i<N;i++){ const r=document.querySelector('[data-sreveal]'); if(r) r.click(); const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     const r=document.querySelector('[data-sreveal]'); if(r) r.click();
-    const sf=document.querySelector('[data-sself="1"]'); if(!sf) return 'нет «Сошлось с твоим листом?»'; sf.click();
-    const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'), rr=st.t&&st.t.perp&&st.t.perp.r;
-    return rr&&rr.length&&rr[rr.length-1][2]===1?null:'результат не записан в повтор: '+JSON.stringify(rr); },'реши сам');
+    /* 05.12 (аудит п. 9, 14): у задачи А — ответ числом с допуском ±1 мм; мимо допуска — «расхождения», шаг не засчитан; в допуске — засчитан */
+    const nf=document.querySelector('[data-snum]'); if(!nf) return 'нет поля ответа числом у задачи А';
+    const ans=RK3P._.cur().sq.ans, inp=nf.querySelector('input'), go=v=>{ inp.value=v; nf.dispatchEvent(new Event('submit',{cancelable:true})); };
+    const rd=()=>{ const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'); return st.t&&st.t.perp||{}; };
+    go(String(Math.round((ans+RK3P._.TOL+0.6)*10)/10).replace('.',','));
+    { const t=rd(); if(t.ok) return 'ответ вне допуска засчитал шаг'; if(!t.r||t.r[t.r.length-1][1]!==0) return 'вне допуска не записано «не сошлось»: '+JSON.stringify(t.r); }
+    if(!document.querySelector('.rk3-qe.no')) return 'нет сообщения «Есть расхождения»';
+    return null; },'реши сам: мимо допуска');
+  await chk('#/ng/rk3/p/perp',()=>{ const C=RK3P._.cur(); C.self=null; C.num=null; const N=C.sq.steps.length; C.k=N-1; C.rev={}; for(let i=0;i<N;i++) C.rev[i]=true; C.redraw&&C.redraw();
+    return new Promise(res=>setTimeout(()=>{ const nf=document.querySelector('[data-snum]'); if(!nf) return res('нет поля ответа');
+      const inp=nf.querySelector('input'); inp.value=String(Math.round((C.sq.ans+0.4)*10)/10).replace('.',','); nf.dispatchEvent(new Event('submit',{cancelable:true}));
+      const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'), t=st.t&&st.t.perp||{};
+      res(t.ok&&t.r&&t.r[t.r.length-1][1]===1?null:'ответ в допуске не засчитал шаг: '+JSON.stringify(t)); },400)); },'реши сам: в допуске');
   await chk('#/ng/rk3/p/tsph',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax'); for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     return document.querySelector('.rk3-th')?null:'нет теории на последнем шаге'; },'шаг «Касательная к сфере»');
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('.rkp-fw[data-go]').click(); setTimeout(()=>{ if(!document.querySelector('[data-open]')) return res('билет не пришёл с сервера'); const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
@@ -260,7 +277,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* 03.12: теория к билету (вопросы Б и В + определения, самопроверка), правила оформления, «Потренироваться ещё» на шаге */
   await chk('#/ng/rk3/t',()=>new Promise(res=>setTimeout(()=>{ const c=document.querySelectorAll('.rk3-thc').length, d=document.querySelectorAll('.rk3-def').length;
     if(c<6) return res('вопросов теории: '+c); if(d<15) return res('определений: '+d); const b=document.querySelector('.rk3-thc button'); if(!b) return res('нет кнопок у вопроса'); res(null); },1500)),'теория к РК3');
-  await chk('#/ng/rk3/r',()=>/А3/.test(document.querySelector('#view').innerText)&&/основн/i.test(document.querySelector('#view').innerText)?null:'нет правил оформления','как оформить РК3');
+  await chk('#/ng/rk3/r',()=>/ГОСТ 2\.303/.test(document.querySelector('#view').innerText)&&/основн/i.test(document.querySelector('#view').innerText)&&document.querySelectorAll('[data-rchk]').length>=6?null:'нет правил оформления (линии ГОСТ 2.303, чек-лист перед сдачей)','как оформить РК3');
   await chk('#/ng/rk3/p/proj',()=>new Promise(res=>setTimeout(()=>{ const m=document.querySelector('.rk3-more'); res(m&&/ДЗ №4/.test(m.innerText)?null:'нет «Потренироваться ещё» со ссылкой на ДЗ №4'); },1500)),'шаг 8: ещё задачи');
   /* 03.12: Наставник — одно окно на РК2 и ДЗ. РК2: ответ из разбора без модели (у сервера проверки её нет), шаг в шапке, «Открыть шаг» */
   await chk('#/ng/rk2/p/ang',()=>new Promise(res=>{ const C=RKP.tutorCtx&&RKP.tutorCtx(); if(!C||C.kind!=='rk2') return res('нет контекста РК2'); C.go(1);
@@ -286,5 +303,7 @@ if(require.main===module){ (async()=>{ const http=require('http'), fs=require('f
   await page.route(u=>!u.href.startsWith(URL),r=>r.abort());
   const n=+((process.argv.find(a=>a.startsWith('--n='))||'').slice(4))||30, t0=Date.now();
   const bad=await rk3Check(page,URL,{n}); await br.close(); srv.close();
+  /* 05.12: после выреза чисел на сайте (blue.js) в текстах шагов нет обрывков и не съедены номера точек (tests/rk3-numchk.js) */
+  { const r=require('./rk3-numchk').numchk(Math.max(10,n)); r.bad.forEach(v=>bad.push({name:'Тексты РК3 без чисел',rule:v.why,msg:v.where+' → '+v.after.slice(0,140)})); console.log('РК3 numchk: задач '+r.tasks+', текстов '+r.texts); }
   bad.forEach(b=>console.log('✗',b.name,'|',b.rule,'|',b.msg)); console.log('РК3: '+bad.length+' замечаний · '+Math.round((Date.now()-t0)/1000)+' с');
   process.exit(bad.length?1:0); })(); }

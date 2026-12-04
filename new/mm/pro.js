@@ -19,7 +19,7 @@ var FEAT=[['🧠','Старшая модель без оглядки','300 от�
   ['🎯','Тренажёр на слабые места','Бесконечные задачи ровно на то, где ты проседаешь, с разбором в 3D. Есть и бесплатно — в Pro без ограничений.'],
   ['🎥','Всё, что бесплатно, — тоже здесь','Разборы, 3D с режиссёром, теория, построения по своим данным остаются бесплатными для всех.']];
 function view(v,r){ var paid=/^#\/pro\/paid/.test(location.hash);
-  v.innerHTML='<section class="pro-pg"><div class="pro-hero"><canvas class="pro-j" aria-hidden="true"></canvas><div><h1>Помощник Pro</h1><p>ИИ-агент, который проверяет твой лист, отвечает на всё по курсу и тренирует слабые места. Не выдумывает: каждое число сверено с ядром сайта.</p></div></div>'+
+  v.innerHTML='<section class="pro-pg"><div class="pro-hero"><canvas class="pro-j" aria-hidden="true"></canvas><div><h1>Помощник Pro</h1><p>Помощник, который проверяет твой лист, отвечает на всё по курсу и тренирует слабые места. Не выдумывает: каждое число сверено с ядром сайта.</p></div></div>'+
     '<div class="pro-st" aria-live="polite">'+(paid?'Проверяю оплату…':'')+'</div>'+
     '<ul class="pro-f">'+FEAT.map(function(f){return '<li><i aria-hidden="true">'+f[0]+'</i><b>'+esc(f[1])+'</b><span>'+esc(f[2])+'</span></li>';}).join('')+'</ul>'+
     '<div class="pro-plans"><p>Загружаю тарифы…</p></div>'+

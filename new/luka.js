@@ -166,7 +166,7 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
    ${o.open3d?`<button type="button" class="lk-go" data-o3="1">Представил — проверить в 3D</button>`:''}
    ${o.go?`<button type="button" class="lk-go" data-go="1">Покажи на чертеже</button>`:''}
    ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
-   ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить ИИ (без имени)</label>`:''}
+   ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить наставника (без имени)</label>`:''}
    ${o.typing||o.consent||o.attempt?'':`<div class="lk-q lk-pool"><button type="button" class="lk-all" data-all>Все вопросы</button>${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}</div>`}
    <form class="lk-in"><input placeholder="Спроси своими словами" aria-label="Вопрос" maxlength="300"><button aria-label="Спросить">→</button></form>`;
   bindBubble();{const pl=el.querySelector('.lk-pool');if(pl&&OPEN.poolX)pl.scrollLeft=OPEN.poolX;}
@@ -256,7 +256,7 @@ async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   if(OPEN.dlg){OPEN.dlg.ask(text,{remote:async signal=>{const r=await ai(c,text,signal);if(r.aborted)return null;if(r.mm)return {next:true};return {luka:r,t:'',via:r.ai?'tutor':'none'};}});return;}
   say('',{typing:true});mood(pen,'think');const r=await ai(c,text);if(!OPEN)return;
   if(r.mm)return mmShow(null,text);
-  if(r.consent)return say('Этот вопрос разберу через ИИ.',{consent:true});
+  if(r.consent)return say('Этот вопрос передам наставнику.',{consent:true});
   track('ai',{ok:r.ai?1:0,src:c.src});
   const go=r.ai&&(r.actions||[]).find(a=>a.t==='show'&&(a.step!=null||a.id));
   /* наставник вызвал show_3d(k, view, points) — 3D открывается сам в этом ракурсе */
@@ -271,11 +271,11 @@ function turn(t){if(!OPEN||!OPEN.dlg||OPEN.dlg.cur!==t)return;
   if(t.state==='thinking'){OPEN.lastQ=t.q;say('',{typing:true});mood(btnOf(),'think');return;}
   if(t.state==='streaming'){OPEN.lastQ=t.q;say('<b>Ответ</b><p>'+esc(t.text)+'</p>',{live:true});return;}
   if(t.state!=='done')return;OPEN.lastQ=t.q;OPEN.lastText=t.q;
-  if(t.a&&t.a.consent){say('Этот вопрос разберу через ИИ.',{consent:true});return;}
+  if(t.a&&t.a.consent){say('Этот вопрос передам наставнику.',{consent:true});return;}
   if(t.a&&t.a.luka)return tutorShow(t.a.luka,t.q);
   mmShow(t.a,t.q);}
 function tutorShow(r,text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
-  if(r.consent)return say('Этот вопрос разберу через ИИ.',{consent:true});
+  if(r.consent)return say('Этот вопрос передам наставнику.',{consent:true});
   track('ai',{ok:r.ai?1:0,src:c.src});
   const go=r.ai&&(r.actions||[]).find(a=>a.t==='show'&&(a.step!=null||a.id));
   const a3=r.ai&&(r.actions||[]).find(a=>a.t==='3d');if(a3){const api=OPEN.api;try{api.open3d({view:a3.view==='tour'?null:a3.view,tour:a3.view==='tour',points:a3.points||[]});}catch(e){}}

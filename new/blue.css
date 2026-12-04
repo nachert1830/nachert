@@ -693,6 +693,15 @@ html body .dzx-share.dzx-share.lg{height:auto!important;min-height:52px!importan
   background:var(--paper,#fff);border:1px solid var(--line);border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rk3-qb:active{border-color:var(--acc);background:var(--blue-s)}
 .rk3-q.done .rk3-qq{font-weight:600;opacity:.75;margin-bottom:4px!important}
+.rk3-num-in{display:flex;gap:8px;margin:8px 0 4px!important}
+.rk3-num-in input{flex:1;min-width:0;font:600 18px/1 var(--sans);padding:12px 14px;border-radius:12px;border:1.5px solid var(--line,#c9d3e3);background:var(--bg,#fff);color:inherit}
+.rk3-num-in input:focus{outline:none;border-color:var(--acc)}
+.rk3-num-t{font-size:13px;color:var(--mut)}
+.rk3-chk ul{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px}
+.rk3-chk li label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--blue-s);cursor:pointer;font-size:14px;line-height:1.35}
+.rk3-chk li input{flex:none;width:18px;height:18px;margin-top:1px;accent-color:var(--acc)}
+.rk3-chk .rk3-qb[disabled]{opacity:.45;cursor:not-allowed}
+.rk3-rule .rk3-thk{margin-bottom:18px}
 .rk3-qe{margin:0 0 8px!important;padding:8px 10px;border-radius:10px;background:var(--blue-s);box-shadow:inset 3px 0 0 var(--acc)}
 .rk3-qe.no{box-shadow:inset 3px 0 0 var(--red)}
 .rk3-hint{margin:6px 0 0!important;padding:8px 10px;border-radius:10px;background:var(--blue-s)}

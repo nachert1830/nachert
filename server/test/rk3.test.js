@@ -27,9 +27,9 @@ test('РК3: код — с контрольным знаком, ввод про�
   assert.equal(RK3.norm('RK3-0000-0000-0000'),null);
 });
 
-test('РК3: шаг 1 — вошедшим, остальное — только с доступом; генератора в ответе нет',async()=>{
+test('РК3: шаг 1 — всем без входа, остальное — только с доступом; генератора в ответе нет',async()=>{
   const {c}=await setup();
-  let r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'anon'}); assert.equal(r.status,401); assert.equal(r.data.member,true);
+  let r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'anon'}); assert.equal(r.status,200,'шаг 1 — без входа');
   r=await c.call('GET','/api/rk3/task?id=fig&seed=5',undefined,{as:'anon'}); assert.equal(r.status,401); assert.equal(r.data.member,false);
   await stud(c,1,'Аня','a');
   r=await c.call('GET','/api/rk3/task?id=perp&seed=5',undefined,{as:'a'}); assert.equal(r.status,200);
@@ -81,6 +81,16 @@ test('РК3: аккаунт с доступом — один телефон и �
   c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'l2',ua:LAPTOP});
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l1'})).status,401);
   for(const w of ['p2','l2']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:w})).status,200,w);
+  /* аудит п. 2: токен с доступом, скопированный в другой браузер, не работает — сессия закрыта, у владельца она тоже закрыта до нового входа */
+  const tk=(await c.call('GET','/api/rk3/status',undefined,{as:'p2'})); assert.equal(tk.status,200);
+  let x=await c.call('GET','/api/rk3/status',undefined,{as:'p2',headers:{'user-agent':LAPTOP}}); assert.equal(x.status,401); assert.equal(x.data.kicked,true); assert.match(x.data.error,/другом браузере/);
+  /* тот же браузер после обновления (другие номера версий) — работает */
+  c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'p3',ua:PHONE2});
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p3',headers:{'user-agent':PHONE2.replace(/\d+/g,'9')}})).status,200,'обновился браузер — не выкидывать');
+  /* одна сессия из 4 разных сетей за полчаса — закрыта; 2 сети (Wi-Fi ↔ мобильная) — нормально */
+  for(const ip of ['31.1.0.5','95.2.0.7']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip})).status,200,ip);
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip:'31.1.9.9'})).status,200,'та же /16 — не новая сеть');
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip:'188.3.0.1'})).status,401,'4-я сеть за полчаса (10.1, 31.1, 95.2, 188.3)');
   /* без доступа к РК3 устройств сколько угодно */
   for(const w of ['e1','e2','e3']) await c.yandex({id:'56',first_name:'Ева'},{who:w,ua:PHONE});
   for(const w of ['e1','e2','e3']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:w})).status,200,w);
@@ -168,8 +178,10 @@ test('РК3: доступ — до конца семестра (10 феврал�
 test('РК3: шаги со входом (по умолчанию шаг 1) и «Скоро» — владелец меняет из Telegram без развёртывания',async()=>{
   const {c}=await setup();
   const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;
-  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.deepEqual(i.member,['perp']); assert.deepEqual(i.free,[]); assert.equal(i.soon,false);
-  let r=await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'anon'}); assert.equal(r.status,401); assert.match(r.data.error,/бесплатно/);
+  let i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.deepEqual(i.member,['perp']); assert.deepEqual(i.free,['perp']); assert.equal(i.soon,false);
+  /* шаг 1 — без входа (аудит п. 20): задача с разбором приходит гостю; остальные шаги гостю — 401 */
+  let r=await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'anon'}); assert.equal(r.status,200); assert.ok(r.data.q&&r.data.q.steps&&r.data.q.steps.length>0);
+  assert.equal((await c.call('GET','/api/rk3/task?id=fig&seed=7',undefined,{as:'anon'})).status,401);
   await stud(c,7,'Ира','i');
   assert.equal((await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'i'})).status,200);
   for(const id of ['fig','apex','tsph','tcone','ttor','lsurf','proj','csph','pl','esph']) assert.equal((await c.call('GET','/api/rk3/task?id='+id+'&seed=7',undefined,{as:'i'})).status,402,id);
@@ -184,8 +196,11 @@ test('РК3: шаги со входом (по умолчанию шаг 1) и «
   assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'o'})).status,200);
   assert.match((await say(1000001,'/rk3 open чтото')).text,/Не узнал/);
   assert.match((await say(1000001,'/rk3 open off')).text,/бесплатно: ничего/);
-  assert.equal((await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'o'})).status,402);
+  assert.equal((await c.call('GET','/api/rk3/task?id=tsph&seed=7',undefined,{as:'o'})).status,402);
+  assert.equal((await c.call('GET','/api/rk3/task?id=perp&seed=7',undefined,{as:'o'})).status,200,'шаг 1 открыт всем при любом /rk3 open');
   assert.match((await say(1000001,'/rk3 open reset')).text,/шаг 1\./);
+  /* аудит п. 7: журнал настроек — /rk3 показывает текущее состояние и последние изменения с автором */
+  const st=(await say(1000001,'/rk3')).text; assert.match(st,/Настройки: шаги со входом/); assert.match(st,/Последние изменения:[\s\S]*member: [^\n]*→ по умолчанию \(tg:1000001/);
   assert.deepEqual((await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.member,['perp']);
   /* «Скоро» ↔ продажа */
   assert.match((await say(1000001,'/rk3 soon')).text,/«Скоро»/);
@@ -234,4 +249,12 @@ test('РК3: удаление аккаунта — нет памяти Наст�
   assert.equal((await c.call('POST','/api/me/delete',{confirm:'УДАЛИТЬ'},{as:'g'})).status,200);
   assert.equal(await c.store.get('ratelimit','rk3mem:'+uid),null); assert.equal((await c.store.scan('mmlog')).length,0);
   const p=(await c.store.scan('payments'))[0]; assert.equal(p.userId,'удалён'); assert.equal(p.email,''); assert.equal(p.rub,499);
+});
+
+test('Генератор РК3: номер задачи смешан с солью — утёкшая версия по тем же номерам даёт другие числа (аудит п. 1)',()=>{
+  const {execFileSync}=require('child_process');
+  const run=salt=>execFileSync(process.execPath,['-e',"const G=require('./lib/rk3/gen');process.stdout.write(JSON.stringify(['perp','fig','tsph','pl'].map(id=>G.make(id,4242).coords||G.make(id,4242).cond)))"],{cwd:__dirname+'/..',env:Object.assign({},process.env,{RK3_SEED_SALT:salt})}).toString();
+  const a=run('a'), b=run('b'); assert.notEqual(a,b,'другая соль — другие задачи'); assert.equal(a,run('a'),'та же соль — те же задачи (номер в адресе воспроизводим)');
+  /* без соли (как в утёкшей версии) мешалка — тождественная; встроенная соль от неё отличается */
+  assert.ok(require('../lib/rk3/gen').SALT>0);
 });

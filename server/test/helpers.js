@@ -30,7 +30,9 @@ function club(opt){ opt=opt||{};
   const app=createApp({cfg,store,clock:()=>clock.t,log:{log(){},error:(...a)=>process.env.DEBUG&&console.error(...a)},bot:botClient({dev:true,outbox}),fetch:yaFetch,eyes:opt.eyes,iamToken:()=>opt.iam||''});
   const jar={};
   async function call(method,path,body,o){ o=o||{}; const who=o.as||'default', c=jar[who]||(jar[who]={cookie:'',csrf:''});
-    const headers=Object.assign({'content-type':'application/json',origin:cfg.origin,'user-agent':'test'},o.headers||{});
+    /* браузер помнит свой User-Agent: вход с ua — дальше все запросы этого «браузера» с тем же ua (сессии РК3 привязаны к браузеру) */
+    if(o.headers&&o.headers['user-agent']) c.ua=o.headers['user-agent'];
+    const headers=Object.assign({'content-type':'application/json',origin:cfg.origin,'user-agent':c.ua||'test'},o.headers||{});
     if(c.csrf&&o.csrf!==false) headers['x-csrf-token']=c.csrf;
     const cookies={}; if(c.cookie&&o.cookie!==false){ const [k,v]=c.cookie.split('='); cookies[k]=v; }
     const q={}; const [p,qs]=path.split('?'); if(qs) new URLSearchParams(qs).forEach((v,k)=>{ q[k]=v; });

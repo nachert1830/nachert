@@ -116,7 +116,11 @@ function ownerLink(fnId){ try{ const out=yc(['serverless','function','invoke',fn
 function writeFront(origin){ const cf=path.join(ROOT,'lk','config.js'), ix=path.join(ROOT,'lk','index.html');
   const c=fs.readFileSync(cf,'utf8').replace(/window\.CLUB_API='[^']*'/,"window.CLUB_API='"+origin+"'");
   const h=fs.readFileSync(ix,'utf8').replace(/connect-src 'self'[^;]*;/,"connect-src 'self' "+origin+";");
-  fs.writeFileSync(cf,c); fs.writeFileSync(ix,h); say('  адрес API для страницы на сайте: '+origin); }
+  fs.writeFileSync(cf,c); fs.writeFileSync(ix,h);
+  /* аудит п. 4: в CSP сайта (/ и /new/) — только свой шлюз, не любой *.apigw.yandexcloud.net */
+  for(const f of ['index.html',path.join('new','index.html')]){ const p=path.join(ROOT,f); if(!fs.existsSync(p)) continue;
+    fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(/(connect-src 'self' )https:\/\/[^ ;"]*apigw\.yandexcloud\.net/,'$1'+origin)); }
+  say('  адрес API для страницы на сайте: '+origin); }
 /* Yandex Postbox (API как у Amazon SES v2): запросы подписываются SigV4 статическим ключом */
 const MAIL_DOMAIN='nachert1830.ru', DKIM_SEL='club';
 async function pbCall(cred,method,pathq,body){ const url='https://postbox.cloud.yandex.net'+pathq, b=body?JSON.stringify(body):'';

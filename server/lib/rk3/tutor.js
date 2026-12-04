@@ -261,12 +261,14 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
     const q=scrub(b.q).replace(/\s+/g,' ').slice(0,600);
     if(q.length<2) fail(400,'Пустой вопрос.');
-    if(b.consent!==true) fail(403,'Нужно согласие: вопрос уйдёт ИИ-модели без имени.',{needConsent:true});
+    if(b.consent!==true) fail(403,'Нужно согласие: вопрос обработает языковая модель, без имени.',{needConsent:true});
     const C=taskOf(b); if(!C) fail(400,'Не нашёл задачу — обнови страницу.');
     /* РК2 — всем вошедшим (свой дневной лимит RK2_ASK_DAY); РК3 — шаг 1 всем вошедшим, остальное с доступом */
     const r2=C.kind==='rk2', free=r2||C.kind==='topic'&&FREE.includes(C.id), mem=C.kind==='topic'&&!free&&!!deps.member&&(await deps.member()).includes(C.id), S=await gate(req,free,mem), paid=!!(S&&deps.has&&deps.has(S.user,t)),
       who=paid||r2&&S?'u:'+S.user.id:'ip:'+(maskIp(req.ip)||'?');
     if(r2&&!S) fail(401,'Войди, чтобы спросить наставника: он помнит, что ты уже прошёл.',{login:true});
+    /* шаг 1 открыт гостю (аудит п. 20), но наставник тратит бюджет — только вошедшим */
+    if(!S) fail(401,'Войди, чтобы спросить наставника — это бесплатно.',{login:true});
     await limit('rk3askm',who,paid?40:10,600);
     if(!c.on) fail(503,'',{off:true,quiet:true});   /* браузер молча отвечает из разбора */
     { const cap=paid?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
@@ -274,11 +276,13 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
       if(used>=cap) fail(429,paid?'На сегодня вопросов наставнику достаточно ('+cap+') — продолжим завтра. Разбор и вопросы шага работают.':'Бесплатные вопросы наставнику на сегодня закончились. В полной подготовке к РК3 — '+c.day+' в день.',{limit:cap,pay:!paid});
       await store.incr('ratelimit',dk,'n',1,{exp:t+2*DAY}); }
     const bk='rk3kop:'+mskDay(t), spent=(await store.get('ratelimit',bk)||{}).n||0;
-    if(spent>=c.dayRub*100) fail(503,'',{budget:true,quiet:true});
+    /* 05.12 (решение автора): дневной бюджет на исходе (≥ 70 %) — молча лёгкая модель; исчерпан — «лимит ответов на сегодня» (число ответов не обещаем) */
+    if(spent>=c.dayRub*100) fail(429,'Лимит ответов наставника на сегодня исчерпан — продолжим завтра. Разбор, подсказки и вопросы шага работают.',{budget:true,limit:true});
+    const dayLow=spent>=c.dayRub*70;
     /* бюджет покупателя за весь доступ: до heavyRub — старшая модель, до userRub — лёгкая, дальше — ответы из разбора */
     const uk=paid?'rk3usr:'+S.user.id:null, uSpent=uk?((await store.get('ratelimit',uk)||{}).n||0):0;
-    if(uk&&uSpent>=c.userRub*100) fail(429,'',{cap:true,quiet:true});
-    const M0=uk&&uSpent>=c.heavyRub*100&&c.light?c.light:c.model;
+    if(uk&&uSpent>=c.userRub*100) fail(429,'Лимит ответов наставника исчерпан. Разбор, подсказки, вопросы шага и новые задачи работают как раньше.',{cap:true,limit:true});
+    const M0=c.light&&(dayLow||uk&&uSpent>=c.heavyRub*100)?c.light:c.model;
     const st={k:Math.max(-1,Math.min(C.q.steps.length-(r2?0:1),parseInt(b.k,10)>=-1?parseInt(b.k,10):-1)),mode:b.mode==='try'?'try':'watch',rev:b.rev===true};
     /* память репетитора: только у вошедших с доступом — в ratelimit (без новой таблицы), 60 дней */
     const mk=paid||r2&&S?'rk3mem:'+S.user.id:null, memo=mk?await Promise.resolve(store.get('ratelimit',mk)).catch(()=>null):null;

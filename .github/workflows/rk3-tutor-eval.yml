@@ -1,0 +1,47 @@
+name: Наставник РК3 — замер на живой модели
+# Вопросы server/lib/rk3/eval.json (11 шагов и теория билетов) → настоящий /api/rk3/ask (база в памяти) → ProxyAPI → оценка по фактам (tools/rk3-tutor-eval.js).
+# Тратит деньги ProxyAPI: лёгкая модель ≈ 0,2 ₽ за вопрос (≈ 8 ₽ за прогон); старшая — в 20 раз дороже, только выборочно (--only). Стоп при --max-rub.
+on:
+  # прогон с рабочей ветки без слияния в main: изменить .github/rk3-tutor-eval-run (строка 1 — модель или пусто, строка 2 — вопросы через запятую или пусто)
+  push:
+    branches: ['claude/**']
+    paths: ['.github/rk3-tutor-eval-run']
+  workflow_dispatch:
+    inputs:
+      model:
+        description: 'модель (пусто — anthropic/claude-haiku-5-5)'
+        required: false
+        default: ''
+      only:
+        description: 'только эти вопросы через запятую; пусто — все'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: rk3-tutor-eval
+  cancel-in-progress: true
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Замер
+        env:
+          PROXYAPI_KEY: ${{ secrets.PROXYAPI_KEY }}
+        run: |
+          test -n "$PROXYAPI_KEY" || { echo "::error::нет секрета PROXYAPI_KEY"; exit 1; }
+          M="${{ github.event.inputs.model }}"; O="${{ github.event.inputs.only }}"
+          if [ -f .github/rk3-tutor-eval-run ]; then [ -z "$M" ] && M="$(sed -n 1p .github/rk3-tutor-eval-run | tr -d ' ')"; [ -z "$O" ] && O="$(sed -n 2p .github/rk3-tutor-eval-run | tr -d ' ')"; fi
+          A="--json=rk3-tutor-eval.json --max-rub=40"; [ -n "$M" ] && A="$A --model=$M"; [ -n "$O" ] && A="$A --only=$O"
+          node tools/rk3-tutor-eval.js $A
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rk3-tutor-eval
+          path: rk3-tutor-eval.json
+          if-no-files-found: ignore
