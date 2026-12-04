@@ -74,7 +74,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const square=(nm,P,sides,eSide)=>{ const [a,b,c,d]=sides.map(k=>P[k]); const L=[dst(a,b),dst(b,c),dst(c,d),dst(d,a)];
       if(Math.max(...L)-Math.min(...L)>1e-6) A_(nm,'фигура','стороны не равны: '+L.map(x=>x.toFixed(2)).join(', '));
       if(eSide!=='rh'&&!near(ang(sub(b,a),sub(d,a)),90,1e-4)) A_(nm,'фигура','угол при '+sides[0]+' не прямой'); return L[0]; };
-    const kinds={perp:[null],apex:['iso','eq','rt','sq'],fig:['sqD','sqS','eq','iso','rect','rhomb','par','parR'],tsph:['sph','hem'],tcone:['cone','cyl'],ttor:['lem','tor'],lsurf:['cone','sph','lem','tor'],proj:['sphcyl','hemcyl','conecyl','torcyl','ycyls','ycylc','lemfc','prism'],csph:['sc','cc','yy'],pl:[null],esph:[null]};
+    const kinds={perp:[null],apex:['iso','eq','rt','sq'],fig:['sqD','sqS','eq','iso','rect','rhomb','par','parR'],tsph:['sph','hem'],tcone:['cone','cyl'],ttor:['lem','tor','tory'],lsurf:['cone','sph','lem','tor'],proj:['sphcyl','hemcyl','conecyl','torcyl','ycyls','ycylc','lemfc','prism','torYprism'],csph:['sc','cc','yy'],pl:['cs','tc','ts','lc','ls'],esph:['cyl','cone','xcyl']};
     for(const ty in kinds) for(const kd of kinds[ty]) for(let s=1;s<=N;s++){ const nm=ty+(kd?':'+kd:'')+' #'+s; let q;
       try{ q=RK3GEN.make(ty,s,s%3===0,kd||undefined); }catch(e){ A_(nm,'генератор','ошибка: '+e.message); continue; }
       if(!q){ A_(nm,'генератор','нет задачи'); continue; }
