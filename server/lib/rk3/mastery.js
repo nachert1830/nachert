@@ -45,7 +45,7 @@ function diag(seed){ seed=seed||1; const r=rnd(seed), items=[];
 function coverage(n){ n=n||20; const rows=[];
   TICKETS.forEach(t=>['A','B','V'].forEach(P=>{ if(!t[P]) return; const [id,kind]=t[P]; let ok=0, made=0;
     for(let s=1;s<=n;s++){ const q=GEN.make(id,1000+s*37,false,kind); if(!q) continue; made++;
-      if(P==='B'?(q.s3&&q.s3[0]&&(kind==='hem'?q.s3[0].k==='hem':kind==='sph'?q.s3[0].k==='sph':q.s3[0].k===kind)):(q.kind===kind)) ok++; }
+      if(P==='B'&&q.s3?(q.s3[0]&&(kind==='hem'?q.s3[0].k==='hem':kind==='sph'?q.s3[0].k==='sph':q.s3[0].k===kind)):(q.kind===kind)) ok++; }
     rows.push({n:t.n,P,id,kind,made,ok,of:n}); }));
   return rows; }
 
