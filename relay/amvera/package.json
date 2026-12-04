@@ -1,0 +1,9 @@
+{
+  "name": "nachert-tg-bridge",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Мост бота Начерта: Telegram ↔ кабинет в Yandex Cloud",
+  "main": "bridge.js",
+  "scripts": { "start": "node bridge.js" },
+  "engines": { "node": ">=20" }
+}

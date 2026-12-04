@@ -184,3 +184,12 @@ test('бот настраивается из облака: вебхук с се�
   assert.equal(wh.body.url,'https://club.nachert1830.ru/api/tg/webhook'); assert.equal(wh.body.secret_token,'hook-secret');
   assert.ok(c.outbox.some(x=>x.method==='setMyCommands'));
 });
+
+test('режим моста (TG_MODE=bridge): кабинет не ставит вебхук, а снимает его — иначе мосту getUpdates даёт 409',async()=>{
+  const c=club({secure:true,cfg:{tgBridge:true}}); const r=await c.app.remind();
+  assert.ok(!c.outbox.some(x=>x.method==='setWebhook'),'вебхук не ставится'); assert.equal(r.bot,'bridge','вебхука нет — так и оставить');
+  /* вебхук стоит (поставили вручную или старый деплой) — снять */
+  const {botClient}=require('../lib/telegram'), seen=[];
+  const bot=botClient({token:'777000:T',fetchImpl:async(u)=>{ const m=String(u).split('/').pop(); seen.push(m); return {json:async()=>m==='getWebhookInfo'?{ok:true,result:{url:'https://old/hook'}}:{ok:true,result:true}}; }});
+  const d=club({secure:true,cfg:{tgBridge:true},bot}); assert.match(String((await d.app.remind()).bot),/снят/); assert.ok(seen.includes('deleteWebhook')&&!seen.includes('setWebhook'));
+});

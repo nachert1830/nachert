@@ -51,6 +51,8 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           # посредник Telegram ↔ кабинет (relay/tg, tg-relay.yml): адрес вида https://nachert-tg.<имя>.workers.dev; TG_PULL=on — опрос вместо вебхука
           TG_RELAY: ${{ vars.TG_RELAY }}
+          # мост на Amvera (relay/amvera): адрес вида https://<проект>-<логин>.amvera.io — главнее TG_RELAY
+          TG_BRIDGE: ${{ vars.TG_BRIDGE }}
           TG_PULL: ${{ vars.TG_PULL }}
           OWNER_TG_ID: ${{ secrets.OWNER_TG_ID }}
           OWNER_YANDEX_LOGIN: ${{ secrets.OWNER_YANDEX_LOGIN }}

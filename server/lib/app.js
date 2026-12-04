@@ -676,7 +676,7 @@ function createApp(o){
     const cv=C.sha256(JSON.stringify(BOT_CMDS)).slice(0,12), cur=await store.get('config','botcmds2').catch(()=>null);
     if(!cur||cur.v!==cv){ const r=await o.bot.api('setMyCommands',{commands:BOT_CMDS}).catch(()=>null); if(r&&r.ok) await store.put('config',{id:'botcmds2',v:cv}); }
     /* режим опроса: вебхука быть не должно (иначе getUpdates — 409) */
-    if(cfg.tgPull){ if(info&&info.ok&&info.result&&!info.result.url) return 'pull';
+    if(cfg.tgPull||cfg.tgBridge){ if(info&&info.ok&&info.result&&!info.result.url) return cfg.tgBridge?'bridge':'pull';
       const r=await o.bot.api('deleteWebhook',{drop_pending_updates:false}).catch(e=>({ok:false,description:e.message}));
       return r&&r.ok?'pull: вебхук снят':'fail: '+String((r&&r.description)||'нет ответа').slice(0,200); }
     if(info&&info.ok&&info.result&&info.result.url===url) return 'ok';

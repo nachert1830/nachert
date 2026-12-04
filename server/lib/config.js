@@ -18,6 +18,8 @@ function fromEnv(env){ env=env||process.env;
        TG_WEBHOOK_URL — куда Telegram шлёт обновления (посредник пересылает их на /api/tg/webhook) */
     tgApi:(env.TG_API||'https://api.telegram.org').replace(/\/$/,''),
     tgHook:env.TG_WEBHOOK_URL||'',
+    /* TG_MODE=bridge — сообщения бота забирает мост (relay/amvera): вебхук не ставить, иначе мосту getUpdates — 409 */
+    tgBridge:env.TG_MODE==='bridge',
     adminTg:list(env.ADMIN_TG_IDS),
     ydb:{endpoint:env.YDB_DOCAPI_ENDPOINT||'',accessKeyId:env.YDB_KEY_ID||'',secretAccessKey:env.YDB_SECRET||'',prefix:env.YDB_TABLE_PREFIX||'club_'},
     mainUrl:(env.MAIN_URL||'https://nachert1830.ru').replace(/\/$/,''),
