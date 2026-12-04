@@ -25,7 +25,7 @@ async function main(){ const key=process.env.PROXYAPI_KEY; if(!key){ console.log
     const a=String(r.data&&r.data.answer||''), log=(await c.store.scan('mmlog',z=>z.src==='rk3')).sort((p,q)=>(q.ts||0)-(p.ts||0))[0]||{}; kop+=log.kop||0;
     const miss=x.must.filter(re=>!new RegExp(re,'iu').test(a)), bad=x.not.filter(re=>new RegExp(re,'iu').test(a)), good=r.status===200&&!miss.length&&!bad.length; if(good) ok++;
     rows.push({id:x.id,t:x.t,status:r.status,good,miss,bad,ms,kop:log.kop||0,model:log.model,cut:log.cut||0,q:x.q,a:a.slice(0,1500)});
-    console.log((good?'✓':'✖')+' '+x.id+' · '+r.status+' · '+ms+' мс · '+((log.kop||0)/100).toFixed(2)+' ₽'+(miss.length?' · нет: '+miss.join(' | '):'')+(bad.length?' · ошибка: '+bad.join(' | '):'')+(good?'':'\n   '+a.replace(/\s+/g,' ').slice(0,300))); }
+    console.log((good?'✓':'✖')+' '+x.id+' · '+r.status+' · '+ms+' мс · '+((log.kop||0)/100).toFixed(2)+' ₽'+(miss.length?' · нет: '+miss.join(' | '):'')+(bad.length?' · ошибка: '+bad.join(' | '):'')+(log.error?' · ошибка модели: '+log.error:'')+(good?'':'\n   '+a.replace(/\s+/g,' ').slice(0,300))); if(n===2&&rows.every(r=>r.status>=500)){ console.log('Стоп: модель не отвечает ('+(log.error||'?')+') — дальше не спрашиваю'); break; } }
   const acc=n?ok/n:0; console.log('\nНаставник РК3 ('+model+'): верно '+ok+' из '+n+' ('+Math.round(acc*100)+' %), потрачено '+(kop/100).toFixed(2)+' ₽, среднее время '+Math.round(rows.reduce((s,r)=>s+r.ms,0)/(n||1))+' мс');
   if(arg('json')) fs.writeFileSync(arg('json'),JSON.stringify({model,ok,n,acc,rub:kop/100,rows},null,1));
   return acc>=SET.norm?0:1; }
