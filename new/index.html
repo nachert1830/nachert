@@ -5738,7 +5738,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=23">
+<link rel="stylesheet" href="blue.css?v=24">
 <link rel="stylesheet" href="rk3sale.css?v=7">
 </head>
 <body>
@@ -29456,7 +29456,7 @@ function codesHTML(A){ const L=(A&&A.codes)||[]; if(!L.length) return '';
     rows.push(`<li class="rk3-cd${free>0?'':' used'}"><code>${esc(c.code)}</code><span class="rk3-cd-st">${free>0?(c.seats>1?'свободно '+free+' из '+c.seats:'свободен'):'активировал'+(c.names.length?': '+c.names.map(esc).join(', '):'')}</span>
       ${free>0?`<span class="rk3-cd-b"><button type="button" class="btn" data-rk3copy="${esc(c.code)}">Скопировать</button><button type="button" class="btn" data-rk3share="${esc(c.code)}">Отправить</button></span>`:''}</li>`); });
   const nfree=L.filter(c=>c.seats>c.used).length;
-  return `<section class="rk3-codes"><h2 class="sp-h2">Промокоды одногруппникам</h2><p class="rk3-pay-lead">Каждому — свой промокод: он одноразовый. Одногруппник входит в свой аккаунт и вводит его на странице доступа.</p>
+  return `<section class="rk3-codes" id="rk3Codes"><h2 class="sp-h2">Мои промокоды для одногруппников</h2><p class="rk3-pay-lead">Каждому — свой промокод: он одноразовый. Одногруппник входит в свой аккаунт и вводит его на странице доступа.</p>
     <ul>${rows.join('')}</ul>${nfree>1?`<button type="button" class="btn" data-rk3copyall>Скопировать все свободные (${nfree})</button>`:''}</section>`; }
 /* 03.12: страница покупки — как распродажа, но без дешёвых приёмов: честная скидка группы (5 мест против 5 × «только я»),
    настоящий срок (сколько дней до РК3 по плану семестра), что внутри — четыре пункта, один крупный «Оплатить». Без даты конца доступа. */
@@ -29529,16 +29529,19 @@ function bindBuy(v,redraw){
     b.disabled=true; const t0=b.textContent; b.textContent='Открываю оплату…';
     api('/api/pay/create',{method:'POST',body:{plan,email}}).then(x=>{ try{ sessionStorage.setItem('rk3_pid',x.id); localStorage.setItem('rk3_pid',x.id); TRACK('rk3_checkout',{plan}); }catch(_){} location.href=x.url; })
       .catch(ex=>{ b.disabled=false; b.textContent=t0; if(ex.status===401&&!(ex.data&&ex.data.kicked)) return login(); if(er) er.textContent=ex.message; }); }));
-  v.querySelectorAll('[data-rk3copy]').forEach(b=>b.addEventListener('click',()=>copyText(codeMsg(b.dataset.rk3copy),'Промокод скопирован — отправь одногруппнику')));
-  v.querySelectorAll('[data-rk3share]').forEach(b=>b.addEventListener('click',()=>shareCode(b.dataset.rk3share)));
-  const ca=v.querySelector('[data-rk3copyall]'); if(ca) ca.addEventListener('click',()=>{ const L=((ACC&&ACC.codes)||[]).filter(c=>c.seats>c.used).map(c=>c.code);
-    copyText('Промокоды на подготовку к РК3 — каждому свой, одноразовый:\n'+L.join('\n')+'\nВвести (после входа в аккаунт): '+SITE_BUY,'Скопировано: '+L.length+' '+PROMO(L.length)); }); }
+}
+/* кнопки промокодов — один обработчик на документ: коды показаны и на главной РК3, и на странице доступа */
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3copy],[data-rk3share],[data-rk3copyall]'); if(!b) return;
+  if(b.dataset.rk3copy) return copyText(codeMsg(b.dataset.rk3copy),'Промокод скопирован — отправь одногруппнику');
+  if(b.dataset.rk3share) return shareCode(b.dataset.rk3share);
+  const L=((ACC&&ACC.codes)||[]).filter(c=>c.seats>c.used).map(c=>c.code);
+  copyText('Промокоды на подготовку к РК3 — каждому свой, одноразовый:\n'+L.join('\n')+'\nВвести (после входа в аккаунт): '+SITE_BUY,'Скопировано: '+L.length+' '+PROMO(L.length)); });
 /* #/ng/rk3/buy — доступ и покупка; #/ng/rk3/paid — возврат с ЮKassa: спрашиваем сервер о своём платеже, пока не «оплачено» (до 3 минут) */
 function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sale)=>pageHTML({crumbs:sale?null:[['РК3',HR('ng','rk3')],['Доступ']],next:null,noBottom:true,cls:'rkp-page rk3-page rkq'+(sale?' rk3-salep':''),body:b});
   const head=t=>`<div class="rkq-th"><a class="rkq-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a><div><small>Подготовка к РК3</small><h1>${t}</h1></div></div>`;
   const draw=o=>{ o=o||{}; Promise.all([info(),access(!!o.force)]).then(([I,A])=>{ if(!v.isConnected) return;
     const sale=!A.access;
-    v.innerHTML=page((sale?`<a class="rkq-back rk3-sale-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a>`:head(o.paid?'Оплачено ✓':'Доступ открыт'))+(o.note||'')+buyHTML(I,A,o),sale);
+    v.innerHTML=page((sale?`<a class="rkq-back rk3-sale-back" href="${back||HR('ng','rk3')}" aria-label="Назад">‹</a>`:head(o.paid?'Оплачено ✓':'Доступ открыт'))+noticeHTML()+(o.note||'')+buyHTML(I,A,o),sale);
     bindBuy(v,x=>draw(Object.assign({force:true},x||{}))); if(A.access) loadTopics(); }); };
   if(!paidRet){ v.innerHTML=page(LOADING); draw({force:!!tok()}); return 'Доступ · Подготовка к РК3'; }   /* 06.12: промокоды — всегда свежие, не из кэша */
   /* критика 05.12: банк после СБП часто возвращает в новую вкладку — sessionStorage там пуст, номер платежа берём и из localStorage */
@@ -29748,9 +29751,13 @@ function bindWall(v){ const w=v.querySelector('[data-rk3wall]'); if(!w) return;
   w.querySelector('[data-rk3peek]').addEventListener('click',peek);
   w.querySelector('.rk3-wall-in').addEventListener('click',e=>{ if(!w.classList.contains('pv')){ e.preventDefault(); e.stopPropagation(); peek(); } },true);
   scrollTo(0,0); fit(); addEventListener('resize',fit); }
-/* 06.12: купившему группу — промокоды всегда на виду на главной РК3 (раньше их показывал только экран «Оплачено» один раз) */
-function myCodesHTML(){ const L=(ACC&&ACC.codes)||[]; if(!L.length) return ''; const nf=L.filter(c=>c.seats>c.used).length;
-  return `<a class="rk3-unlock rk3-mycodes" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">🎟</span><span><b>Мои промокоды для одногруппников</b><small>${nf?'Свободно '+nf+' из '+L.length+' — отправь их':'Все '+L.length+' активированы'}</small></span><em>Открыть</em></a>`; }
+/* 06.12: промокоды купившего — прямо на главной РК3, всегда (и использованные — зачёркнутыми); сверху — плашка «пишите автору» */
+const SUPPORT=()=>(INFO&&INFO.contact)||'@andrew18m';
+function noticeHTML(){ const c=SUPPORT();
+  return `<aside class="rk3-note" role="note"><span class="rk3-note-i" aria-hidden="true">!</span><span class="rk3-note-t"><b>Нет доступа или промокодов?</b>
+    <small>Возможны технические неполадки — напишите в Telegram, всё выдадим.</small></span>
+    <a class="rk3-note-b" href="${esc(tgLink(c))}" target="_blank" rel="noopener">${esc(c)}</a></aside>`; }
+function myCodesHTML(){ return codesHTML(ACC); }
 function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(!ACC) access().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   if(pd) loadTopics();
@@ -29760,6 +29767,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   const td=day(), rv=P.per.map((x,i)=>({i,d:dueDay(x.st)})).filter(x=>x.d!=null&&x.d<=td).sort((a,b)=>a.d-b.d)[0]||null;
   const body=`
    ${RK2.tabsHTML(3)}
+   ${noticeHTML()}
    <section class="rkp-hero rkq-hero">
     <h1>Подготовка к РК3</h1>
     <p class="rkq-lead">Три задачи на двух листах: фигура на прямой, касательная плоскость и пересечение с поверхностью.</p>

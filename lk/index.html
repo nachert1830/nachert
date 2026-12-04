@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <script>/* тема — как на сайте (nch2_theme), до отрисовки, чтобы не мигало */
 try{var t=JSON.parse(localStorage.getItem('nch2_theme')||'null');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 <link rel="stylesheet" href="drawings/ui.css?v=3">
 <script>/* 03.12: вход из нового сайта (/new/) — «транзит»: только окно входа в оформлении нового сайта, старый кабинет под ним не рисуется
    (раньше он мелькал на входе и на возврате от Яндекса и Telegram). Признак — lk_ret ведёт на /new/, а адрес — вход или возврат с входа */
@@ -165,6 +165,10 @@ html.lk-pass .sheet-in .btn:not(.flat):not(.ya):not(.tg){background:linear-gradi
 
       <section class="card acc" id="accBox"></section>
 
+      <section class="card rk3c" id="rk3Box" hidden></section>
+
+      <section class="card help" id="helpBox"><span class="hi" aria-hidden="true">!</span><div><b>Что-то не работает?</b><small>Оплата, промокоды, вход — напишите в Telegram, разберёмся.</small></div><a class="btn tg sm" href="https://t.me/andrew18m" target="_blank" rel="noopener">@andrew18m</a></section>
+
       <div class="sec"><h2>Мой прогресс</h2></div>
       <div class="stats" id="meStats"></div>
 
@@ -255,8 +259,8 @@ html.lk-pass .sheet-in .btn:not(.flat):not(.ya):not(.tg){background:linear-gradi
 <div class="toast" id="toast" role="status"></div>
 
 <script src="config.js?v=5"></script>
-<script src="store.js?v=9"></script>
-<script src="app.js?v=14"></script>
+<script src="store.js?v=10"></script>
+<script src="app.js?v=15"></script>
 <script src="scan/config.js"></script>
 <script src="scan/pipeline.js?v=lk6"></script>
 <script src="scan/live.js?v=2"></script>

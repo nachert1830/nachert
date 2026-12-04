@@ -958,3 +958,9 @@ ol.rk3-hint{padding-left:28px!important}
 
 /* 05.12 (критика): пока видна плашка cookie, низ страницы можно докрутить из-под неё (план РК3 и др.) */
 html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
+/* 06.12: плашка «технические неполадки — напишите автору» (РК3: главная и страница доступа) */
+.rk3-note{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:20px;background:color-mix(in srgb,#f5a524 13%,var(--surf,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,#f5a524 38%,transparent);color:var(--ink)}
+.rk3-note-i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f5a524;color:#fff;font:900 17px/1 var(--sans)}
+.rk3-note-t{flex:1;min-width:0}.rk3-note b{display:block;font:800 14.5px/1.3 var(--sans)}.rk3-note small{display:block;margin-top:2px;font:500 13px/1.4 var(--sans);color:var(--ink2)}
+.rk3-note-b{flex:none;padding:9px 13px;border-radius:999px;background:#2aabee;color:#fff;font:800 13.5px/1 var(--sans);text-decoration:none;white-space:nowrap}
+@media (max-width:480px){.rk3-note{flex-wrap:wrap;align-items:flex-start}.rk3-note-t{flex:1 1 calc(100% - 44px)}.rk3-note-b{margin-left:42px}}

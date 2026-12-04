@@ -136,7 +136,8 @@ var sync=(function(){
     return {token:m[1]}; }
   function logout(){ var p=tok()?req('POST','/api/auth/logout').catch(function(){}):Promise.resolve(); return p.then(function(){ put('lk_tok',null); st.user=null; state(); }); }
   function profile(o){ return st.user?req('POST','/api/me/profile',o).then(function(j){ st.user=j.user; return j; }).catch(function(){}):Promise.resolve(); }
-  return {state:st,start:start,push:push,yandex:yandex,config:config,tgMode:tgMode,tgBotUrl:tgBotUrl,tgWait:tgWait,tgPoll:tgPoll,telegram:telegram,tgAuth:tgAuth,emailStart:emailStart,emailVerify:emailVerify,peek:peek,redeem:redeem,fromHash:fromHash,logout:logout,profile:profile};
+  function rk3(){ return req('GET','/api/rk3/status'); }   /* 06.12: доступ к РК3 и купленные промокоды — показать в профиле */
+  return {state:st,rk3:rk3,start:start,push:push,yandex:yandex,config:config,tgMode:tgMode,tgBotUrl:tgBotUrl,tgWait:tgWait,tgPoll:tgPoll,telegram:telegram,tgAuth:tgAuth,emailStart:emailStart,emailVerify:emailVerify,peek:peek,redeem:redeem,fromHash:fromHash,logout:logout,profile:profile};
 })();
 
 self.LKS={get:get,set:set,raw:raw,put:put,onChange:onChange,profile:profile,saveProfile:saveProfile,siteVariant:siteVariant,
