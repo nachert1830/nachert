@@ -68,4 +68,15 @@ function text(){ if(TEXT) return TEXT; const main=GEN.MAIN, ext=GEN.EXTRA;
   const qs='## Вопросы теории в билете и что должно быть в ответе\n'+TH.questions().map(x=>'- '+x.L+': «'+strip(x.q)+'» — в ответе: '+x.k.map(strip).join('; ')).join('\n');
   TEXT=CORE+'\n\n'+defs+'\n\n'+qs+'\n\n## Методика 11 шагов (как в разборе на сайте)\n'+main.map((T,i)=>topicText(T,i)).join('\n\n')+'\n\n'+ext.map(T=>topicText(T,0)).join('\n\n');
   return TEXT; }
-module.exports={text,CORE,topicText,strip};
+/* 05.12 (docs/TUTOR-ARCH-2026-12-05.md): методичка «по теме» — ядро, определения, теория билета и методика только нужных шагов.
+   В 3,5 раза короче полной: ответ лёгкой модели дешевле и быстрее (первый токен), а точность не страдает — у шага своя методика целиком.
+   Остальные шаги — одной строкой (название и суть), чтобы модель знала, куда отослать. */
+const SLIM={};
+function textFor(ids){ ids=(ids||[]).filter(Boolean); const key=ids.slice().sort().join(','); if(SLIM[key]) return SLIM[key];
+  const TH=require('./theory'), main=GEN.MAIN, all=main.concat(GEN.EXTRA);
+  const defs='## Определения к РК3 (страница «Теория к РК3»)\n'+TH.DEFS.map(x=>'- '+x.t+': '+x.d).join('\n');
+  const qs='## Вопросы теории в билете и что должно быть в ответе\n'+TH.questions().map(x=>'- '+x.L+': «'+strip(x.q)+'» — в ответе: '+x.k.map(strip).join('; ')).join('\n');
+  const full=all.filter(T=>ids.includes(T.id)).map(T=>topicText(T,Math.max(0,main.indexOf(T)))).join('\n\n');
+  const rest=all.filter(T=>!ids.includes(T.id)).map(T=>'- '+(T.x?'дополнительно':'шаг '+(main.indexOf(T)+1))+' «'+T.t+'»: '+strip(T.idea).split(/(?<=[.!?])\s/)[0]).join('\n');
+  return SLIM[key]=CORE+'\n\n'+defs+'\n\n'+qs+'\n\n## Методика этого шага (как в разборе на сайте)\n'+full+'\n\n## Остальные шаги подготовки — коротко\n'+rest; }
+module.exports={text,textFor,CORE,topicText,strip};
