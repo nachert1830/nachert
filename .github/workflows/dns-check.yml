@@ -8,7 +8,7 @@ permissions: {}
 jobs:
   dns:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Бот у Telegram (getMe, getWebhookInfo)
         env:
@@ -28,8 +28,10 @@ jobs:
           echo "== таймеры"; $Y serverless trigger list --format json | jq -c '.[] | {name, status, cron: .rule.timer.cron_expression, payload: .rule.timer.payload}'
           echo "== функции"; $Y serverless function list --format json | jq -c '.[] | {name, status}'
           echo "== таймер club-tgpull: подробно"; $Y serverless trigger get --name club-tgpull --format json | jq -c '{status, fn: .rule.timer.invoke_function_with_retry // .rule.timer.invoke_function}'
-          for n in 1 2; do
-            echo "== вызов функции как таймер (payload tgpull), попытка $n"
-            timeout 150 $Y serverless function invoke --name nachert-club-remind -d '{"messages":[{"details":{"payload":"tgpull"}}]}' 2>&1 | cut -c1-600
+          for n in $(seq 1 40); do
+            r=$(timeout 150 $Y serverless function invoke --name nachert-club-remind -d '{"messages":[{"details":{"payload":"tgpull"}}]}' 2>&1 | cut -c1-600)
+            echo "$(date -u +%T) попытка $n: $r"
+            echo "$r" | grep -q busy || break
+            sleep 3
           done
           rm -f "$RUNNER_TEMP/k.json"
