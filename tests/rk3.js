@@ -235,7 +235,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await chk('#/ng/rk3/p/tsph',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax'); for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     return document.querySelector('.rk3-th')?null:'нет теории на последнем шаге'; },'шаг «Касательная к сфере»');
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('.rkp-fw[data-go]').click(); setTimeout(()=>{ if(!document.querySelector('[data-open]')) return res('билет не пришёл с сервера'); const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
-      document.querySelector('[data-open]').click(); setTimeout(()=>{ const th=document.querySelectorAll('.rk3-th').length, svg=document.querySelectorAll('.rkp-xq svg').length;
+      document.querySelector('[data-open]').click(); setTimeout(()=>{ const th=document.querySelectorAll('.rk3-th').length, svg=document.querySelectorAll('.rkp-xq svg.dwg').length;
         res(n===3&&ls===2&&th===2&&svg===3?null:'задач '+n+', листов '+ls+', теорий '+th+', чертежей '+svg); },300); },900); }),'пробный РК3');
   /* 02.12: репетитор РК3 (new/rk3tutor.js) — строка под шагом, окно, ответ; сервер этой проверки без модели → ответ из разбора */
   await chk('#/ng/rk3/p/apex',()=>new Promise(res=>{ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click();
