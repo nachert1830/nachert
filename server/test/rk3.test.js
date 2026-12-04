@@ -282,3 +282,15 @@ test('РК3: срок доступа по оферте — в том числе 
   assert.equal(end('2027-07-10T23:59:00'),'2027-07-10'); assert.equal(end('2026-08-01T10:00:00'),'2027-02-10');
   for(let d=0;d<730;d++){ const t=msk('2026-01-01T12:00:00')+d*864e5; assert.ok(RK3.semesterEnd(t)>t,'срок в прошлом: '+new Date(t).toISOString()); }
 });
+
+/* критика 05.12: деньги списаны, а выдача доступа упала (сбой базы на записи промокода) — платёж не «застревает» оплаченным без доступа:
+   он снова «ожидает», и следующая проверка страницы оплаты выдаёт доступ */
+test('РК3: сбой базы при выдаче доступа после оплаты — повторная проверка выдаёт доступ',async()=>{
+  const {c,Y}=await setup(); await stud(c,88,'Лена','fl');
+  const r=await c.call('POST','/api/pay/create',{plan:'rk3_5'},{as:'fl'}); const id=r.data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  const put=c.store.put.bind(c.store); let boom=1; c.store.put=async(t,...a)=>{ if(t==='rk3codes'&&boom){ boom=0; throw new Error('сбой базы'); } return put(t,...a); };
+  await c.call('GET','/api/pay/one?id='+id,undefined,{as:'fl'});
+  assert.equal((await c.store.get('payments',id)).status,'pending','после сбоя платёж снова ждёт выдачи');
+  const x=await c.call('GET','/api/pay/one?id='+id,undefined,{as:'fl'}); assert.equal(x.data.status,'succeeded');
+  const st=await c.call('GET','/api/rk3/status',undefined,{as:'fl'}); assert.ok(st.data.access,'доступ выдан'); assert.ok(st.data.codes.reduce((n,k)=>n+k.seats,0)>=4,'промокоды на места есть');
+});

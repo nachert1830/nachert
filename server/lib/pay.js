@@ -41,7 +41,12 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     const t=now(), u=await store.get('users',pay.userId); if(!u) return false;
     if(P.kind==='rk3'){ /* сначала занять платёж (ifEq), потом выдать доступ — двойное уведомление не создаст второй код */
       if(!(await store.update('payments',pay.id,{status:'succeeded',paidAt:t},{ifEq:{status:'pending'}}))) return false;
-      const codes=deps.rk3Grant?await deps.rk3Grant(u,P,pay):[]; await store.update('payments',pay.id,{codes:(codes||[]).length}); return true; }
+      /* критика 05.12: деньги списаны, а выдача доступа упала (сбой базы) — вернуть платёж в «ожидает»: следующая перепроверка
+         (страница оплаты, /api/pay/status, sweep раз в 15 минут) выдаст доступ. Если часть промокодов успела создаться — повтор выдаст
+         все места заново (в пользу покупателя), а не оставит его без доступа */
+      let codes; try{ codes=deps.rk3Grant?await deps.rk3Grant(u,P,pay):[]; }
+      catch(e){ await store.update('payments',pay.id,{status:'pending',paidAt:null,grantErr:String(e&&e.message||e).slice(0,200)},{ifEq:{status:'succeeded'}}); throw e; }
+      await store.update('payments',pay.id,{codes:(codes||[]).length}); return true; }
     /* Pro: тоже сначала занять платёж — два уведомления подряд не продлят подписку дважды */
     if(!(await store.update('payments',pay.id,{status:'succeeded',paidAt:t},{ifEq:{status:'pending'}}))) return false;
     const from=Math.max(t,u.pro&&u.pro.until||0), pro={plan:pay.plan,until:from+P.days*DAY,since:(u.pro&&u.pro.since)||t};
