@@ -44,15 +44,21 @@ const DEVNAME={m:'телефоне',d:'компьютере'};
 const uaSig=ua=>{ const v=String(ua||'').replace(/[\d_.]+/g,'#').replace(/\s+/g,' ').trim().slice(0,400); return v?require('crypto').createHash('sha256').update(v).digest('hex').slice(0,16):''; };
 /* сеть — /16 для IPv4, /32 для IPv6: переход телефона Wi-Fi ↔ мобильная сеть — это 2 сети, а не повод выкинуть */
 const netOf=ip=>{ ip=String(ip||''); if(/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return ip.split('.').slice(0,2).join('.'); if(ip.includes(':')) return ip.toLowerCase().split(':').slice(0,2).join(':'); return ''; };
-const MAX_NETS=3, NET_WIN=30*60e3;
-/* проверка сессии аккаунта с доступом: {kick:'ua'|'net'} — закрыть; {nets} — запомнить новую сеть; null — всё как было */
+/* 05.12 (критика РК3): честного студента не выкидывать. Телефон с IPv4 и IPv6 на домашнем Wi-Fi и на LTE — это уже 4 «сети», а в метро
+   добавляются Wi-Fi вагона и новый адрес оператора после тоннеля (CGNAT раздаёт адреса из разных /16). Поэтому: IPv4 и IPv6 считаются
+   отдельно (один и тот же телефон ходит то так, то так), окно — 10 минут, закрыть — только на 5-й разной сети одного семейства в окне.
+   Один аккаунт, которым одновременно пользуются 5+ человек в разных местах, так по-прежнему закрывается; меньшие группы видит
+   владелец в списке suspicious (rk3seen) */
+const MAX_NETS=4, NET_WIN=10*60e3, NET_TOUCH=60e3;
+const famOf=n=>String(n).includes(':')?6:4;
+/* проверка сессии аккаунта с доступом: {kick:'ua'|'net'} — закрыть; {set} — запомнить сеть/браузер; null — всё как было */
 function guard(s,req,t){ const h=req&&req.headers||{}, sig=uaSig(h['user-agent']), set={};
   if(s.ua&&sig&&s.ua!==sig) return {kick:'ua'};
   if(!s.ua&&sig) set.ua=sig;   /* сессии до 05.12 — привязываются к первому браузеру, который ими пользуется */
   const n=netOf(req&&req.ip);
   if(n){ const L=(s.nets||[]).filter(x=>x&&t-x[1]<NET_WIN), i=L.findIndex(x=>x[0]===n);
-    if(i<0){ L.push([n,t]); if(L.length>MAX_NETS) return {kick:'net'}; set.nets=L; }
-    else if(t-L[i][1]>=5*60e3){ L[i]=[n,t]; set.nets=L; } }
+    if(i<0){ L.push([n,t]); if(L.filter(x=>famOf(x[0])===famOf(n)).length>MAX_NETS) return {kick:'net'}; set.nets=L; }
+    else if(t-L[i][1]>=NET_TOUCH){ L[i]=[n,t]; set.nets=L; } }
   return Object.keys(set).length?{set}:null; }
 const ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   /* без 0/O и 1/I — не перепутать при наборе */
 const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499});   /* 10 мест сняты с продажи 03.12 */
@@ -154,7 +160,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     await trim(u.id,null); return out; }
 
   /* ── что видит студент ── */
-  const kickMsg=k=>k==='ua'||k==='net'?'Сессия закрыта: аккаунт с доступом к РК3 открыли '+(k==='ua'?'в другом браузере':'сразу из нескольких сетей')+'. Аккаунт работает на одном телефоне и одном компьютере одного человека. Войди снова.':'Твой аккаунт открыли на другом '+(DEVNAME[k]||'устройстве')+' — здесь вышли. Аккаунт с доступом работает на одном телефоне и одном компьютере. Войди снова — тогда выйдет то устройство.';
+  const kickMsg=k=>k==='ua'?'Вход сброшен: этот аккаунт открыли в другом браузере (или включили «версию для ПК»). Войди снова — прогресс сохранён. Аккаунт с доступом к РК3 работает на одном телефоне и одном компьютере одного человека.':k==='net'?'Вход сброшен: за 10 минут аккаунт открывали из слишком многих разных сетей — похоже, им пользуются несколько человек. Если это ты — просто войди снова, прогресс сохранён.':'Твой аккаунт открыли на другом '+(DEVNAME[k]||'устройстве')+' — здесь вышли. Аккаунт с доступом работает на одном телефоне и одном компьютере. Войди снова — тогда выйдет то устройство.';
   async function who(req){ let S=null; try{ S=await session(req); }catch(e){} return S; }
   async function seen(u,req){ const t=now(), d=Math.floor(t/DAY), ip=maskIp(req.ip)||'?', id=u.id+':'+d;
     try{ const r=await store.get('rk3seen',id); if(!r) await store.put('rk3seen',{id,userId:u.id,d,ips:[ip],exp:t+14*DAY});
@@ -267,4 +273,4 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,member,cfg:deps.tutor});
   return {has,trim,grant,refundPay,bot,ownerCodes,kickMsg,gate,member,MAX_DEV}; }
 
-module.exports={register,fromEnv,semesterEnd,devClass,uaSig,netOf,guard,MAX_NETS,NET_WIN,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};
+module.exports={register,fromEnv,semesterEnd,devClass,uaSig,netOf,guard,MAX_NETS,NET_WIN,famOf,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};

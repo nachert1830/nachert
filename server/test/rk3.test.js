@@ -87,10 +87,12 @@ test('РК3: аккаунт с доступом — один телефон и �
   /* тот же браузер после обновления (другие номера версий) — работает */
   c.clock.t+=60e3; await c.yandex({id:'55',first_name:'Гоша'},{who:'p3',ua:PHONE2});
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'p3',headers:{'user-agent':PHONE2.replace(/\d+/g,'9')}})).status,200,'обновился браузер — не выкидывать');
-  /* одна сессия из 4 разных сетей за полчаса — закрыта; 2 сети (Wi-Fi ↔ мобильная) — нормально */
+  /* 05.12: 4 сети за 10 минут — ещё честно (Wi-Fi, LTE, Wi-Fi в метро, новый адрес оператора); 5-я разная IPv4-сеть за 10 минут — закрыта */
   for(const ip of ['31.1.0.5','95.2.0.7']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip})).status,200,ip);
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip:'31.1.9.9'})).status,200,'та же /16 — не новая сеть');
-  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip:'188.3.0.1'})).status,401,'4-я сеть за полчаса (10.1, 31.1, 95.2, 188.3)');
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip:'188.3.0.1'})).status,200,'4-я сеть за 10 минут — ещё можно');
+  assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip:'46.4.0.1'})).status,401,'5-я сеть за 10 минут (10.1, 31.1, 95.2, 188.3, 46.4)');
+  assert.match((await c.call('GET','/api/rk3/status',undefined,{as:'l2',ip:'46.4.0.1'})).data.error,/просто войди снова/);
   /* без доступа к РК3 устройств сколько угодно */
   for(const w of ['e1','e2','e3']) await c.yandex({id:'56',first_name:'Ева'},{who:w,ua:PHONE});
   for(const w of ['e1','e2','e3']) assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:w})).status,200,w);
@@ -257,4 +259,17 @@ test('Генератор РК3: номер задачи смешан с соль
   const a=run('a'), b=run('b'); assert.notEqual(a,b,'другая соль — другие задачи'); assert.equal(a,run('a'),'та же соль — те же задачи (номер в адресе воспроизводим)');
   /* без соли (как в утёкшей версии) мешалка — тождественная; встроенная соль от неё отличается */
   assert.ok(require('../lib/rk3/gen').SALT>0);
+});
+
+/* критика 05.12: подозрение автора — «≤ 3 сетей за 30 минут» выкидывает честного в метро. Дорога в вуз с телефона: дома Wi-Fi (IPv4 и IPv6),
+   LTE (IPv4 и IPv6), Wi-Fi в вагоне, после тоннеля новый адрес оператора, Wi-Fi вуза — запрос каждые 2–4 минуты. Сессия жива всю дорогу */
+test('РК3: дорога в метро (Wi-Fi ↔ LTE, IPv4 и IPv6, новый адрес после тоннеля) не закрывает сессию; 5 человек одновременно — закрывает',()=>{
+  const t0=1e12; const s={ua:'',nets:[]}, UA={'user-agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/15E148 Safari/604.1'};
+  const route=[['85.140.1.2',0],['2a02:6b8:1::5',1],['85.140.1.9',3],['176.59.4.4',5],['2a00:1fa0:3::1',6],['176.59.9.1',8],['94.25.1.1',11],['85.26.7.7',13],
+    ['176.59.20.2',15],['31.173.2.2',18],['2a00:1fa0:4::2',19],['95.165.1.1',22],['85.140.3.3',25],['176.59.1.1',28],['212.0.1.1',31],['2a02:6b8:2::1',33]];
+  for(const [ip,m] of route){ const r=RK3.guard(s,{headers:UA,ip},t0+m*60e3); assert.ok(!(r&&r.kick),'выкинуло на '+ip+' (минута '+m+')'); if(r&&r.set) Object.assign(s,r.set); }
+  /* один токен у пятерых в разных местах: каждый берёт задачу раз в пару минут */
+  const g={ua:'',nets:[]}, ips=['85.140.1.1','176.59.2.2','94.25.3.3','95.165.4.4','31.173.5.5']; let kicked=false;
+  for(let m=0;m<10&&!kicked;m++) for(const ip of ips){ const r=RK3.guard(g,{headers:UA,ip},t0+m*60e3+ips.indexOf(ip)*1e3); if(r&&r.kick){ kicked=true; break; } if(r&&r.set) Object.assign(g,r.set); }
+  assert.ok(kicked,'пятеро с одного аккаунта — должно закрыть');
 });
