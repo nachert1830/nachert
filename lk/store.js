@@ -107,17 +107,13 @@ var sync=(function(){
      у @BotFather (/setdomain) — список tgLogin.origins. Иначе — бот: «Старт» → бот присылает кнопку со ссылкой /lk/#/tg/<вход>. */
   /* по умолчанию — бот с возвратом в эту же вкладку ('wait'): без номера телефона; официальный — только если бота нет */
   function tgMode(c){ c=c||st.cfg; if(!c||!c.telegram) return '';
-    if(c.botName) return 'wait';
-    if(c.tgLogin&&c.botId&&(c.tgLogin.origins||[]).indexOf(location.origin)>=0) return 'oauth';
-    return ''; }
+    return c.botName?'wait':''; }   /* 05.12: официальный вход oauth.telegram.org убран — только бот */
   /* вход ботом: {code, poll, url} → вкладка спрашивает tgPoll, пока человек не нажмёт у бота «Да, войти» */
   /* куда вернуть человека из бота (кнопка «Вернуться на сайт» после «Да, войти») — страница, с которой начат вход */
   function tgWait(){ var r=null; try{ r=JSON.parse(localStorage.getItem('lk_ret')||'null'); }catch(e){} return req('POST','/api/auth/tg/start',typeof r==='string'&&/^\/new\//.test(r)?{ret:r}:{}); }
   function tgPoll(w){ return req('POST','/api/auth/tg/poll',{code:w.code,poll:w.poll}); }
   function tgBotUrl(){ var c=st.cfg||{}; return c.botName?'https://t.me/'+c.botName+'?start=login':''; }
-  function telegram(){ var c=st.cfg; if(tgMode(c)!=='oauth') return false;
-    location.href=c.tgLogin.url+'?'+new URLSearchParams({bot_id:c.botId,origin:location.origin,embed:'0',request_access:'write',return_to:location.origin+'/lk/'}).toString();
-    return true; }
+  function telegram(){ return false; }
   function tgAuth(data){ return req('POST','/api/auth/telegram',{data:data}).then(function(j){ return j.token; }); }
   function emailStart(e){ return req('POST','/api/auth/email/start',{email:e}); }
   function emailVerify(e,code){ return req('POST','/api/auth/email/verify',{email:e,code:code}).then(function(j){ return j.token; }); }

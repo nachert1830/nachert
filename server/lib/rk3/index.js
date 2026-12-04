@@ -40,6 +40,20 @@ function memberList(x){ if(x==null) return null; const s=String(x).trim(); if(!s
 /* класс устройства: m — телефон или планшет, d — компьютер. На каждый класс — одна сессия у аккаунта с доступом */
 const devClass=ua=>/Android|iPhone|iPad|iPod|Mobile|Mobi|Windows Phone|IEMobile|Opera Mini|webOS|BlackBerry/i.test(String(ua||''))?'m':'d';
 const DEVNAME={m:'телефоне',d:'компьютере'};
+/* подпись браузера: User-Agent без цифр (обновление браузера не выкидывает), регистр и пробелы — как есть */
+const uaSig=ua=>{ const v=String(ua||'').replace(/[\d_.]+/g,'#').replace(/\s+/g,' ').trim().slice(0,400); return v?require('crypto').createHash('sha256').update(v).digest('hex').slice(0,16):''; };
+/* сеть — /16 для IPv4, /32 для IPv6: переход телефона Wi-Fi ↔ мобильная сеть — это 2 сети, а не повод выкинуть */
+const netOf=ip=>{ ip=String(ip||''); if(/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return ip.split('.').slice(0,2).join('.'); if(ip.includes(':')) return ip.toLowerCase().split(':').slice(0,2).join(':'); return ''; };
+const MAX_NETS=3, NET_WIN=30*60e3;
+/* проверка сессии аккаунта с доступом: {kick:'ua'|'net'} — закрыть; {nets} — запомнить новую сеть; null — всё как было */
+function guard(s,req,t){ const h=req&&req.headers||{}, sig=uaSig(h['user-agent']), set={};
+  if(s.ua&&sig&&s.ua!==sig) return {kick:'ua'};
+  if(!s.ua&&sig) set.ua=sig;   /* сессии до 05.12 — привязываются к первому браузеру, который ими пользуется */
+  const n=netOf(req&&req.ip);
+  if(n){ const L=(s.nets||[]).filter(x=>x&&t-x[1]<NET_WIN), i=L.findIndex(x=>x[0]===n);
+    if(i<0){ L.push([n,t]); if(L.length>MAX_NETS) return {kick:'net'}; set.nets=L; }
+    else if(t-L[i][1]>=5*60e3){ L[i]=[n,t]; set.nets=L; } }
+  return Object.keys(set).length?{set}:null; }
 const ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   /* без 0/O и 1/I — не перепутать при наборе */
 const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499});   /* 10 мест сняты с продажи 03.12 */
 function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');
@@ -103,7 +117,16 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     member:Array.isArray(r.member)?r.member:(c.member||MEMBER0),soon:typeof r.soon==='boolean'?r.soon:c.soon!==false,admin:r.admin===true}; }
   /* шаги со входом: настройка из базы (команда бота) — главнее переменной; читается не чаще раза в минуту */
   let MC=null; async function member(){ const t=now(); if(MC&&t-MC.t<60e3) return MC.v; const v=(await opts()).member; MC={t,v}; return v; }
-  async function setOpt(k,v){ const r=(await store.get('config','rk3'))||{id:'rk3'}; if(v===undefined) delete r[k]; else r[k]=v; await store.put('config',Object.assign({id:'rk3'},r)); MC=null; ADM={t:0,v:false}; }
+  /* аудит п. 7: каждая смена настройки — в журнал (кто, когда, было, стало; последние 50 записей в той же записи config) */
+  let WHO='бот';
+  async function setOpt(k,v){ const r=(await store.get('config','rk3'))||{id:'rk3'}, was=r[k];
+    if(v===undefined) delete r[k]; else r[k]=v;
+    if(JSON.stringify(was)!==JSON.stringify(v)) r.log=(r.log||[]).concat([{t:now(),k,was:was===undefined?null:was,now:v===undefined?null:v,by:WHO}]).slice(-50);
+    await store.put('config',Object.assign({id:'rk3'},r)); MC=null; ADM={t:0,v:false}; }
+  const showV=v=>v==null?'по умолчанию':Array.isArray(v)?(v.join(',')||'ничего'):typeof v==='boolean'?(v?'on':'off'):String(v)||'пусто';
+  async function stateText(){ const o=await opts(), r=(await store.get('config','rk3'))||{}, L=(r.log||[]).slice(-5).reverse();
+    return 'Настройки: шаги со входом — '+showV(o.member)+'; «Скоро» — '+(o.soon?'on':'off')+'; доступ владельца — '+(o.admin?'on':'off')+'; контакт — '+(o.contact||'—')+'; ссылка СБП — '+(o.payUrl?'есть':'нет')+'.'+
+      (L.length?'\n\nПоследние изменения:\n'+L.map(x=>new Date(x.t+3*3600e3).toISOString().slice(5,16).replace('T',' ')+' · '+x.k+': '+showV(x.was)+' → '+showV(x.now)+' ('+x.by+')').join('\n'):''); }
 
   /* у аккаунта с доступом — одна сессия на телефоне и одна на компьютере: остаются текущая и самые свежие; остальные помечены
      «вышли» (kickedAt) — их браузер увидит понятное сообщение, а не просто «нужно войти»; запись уберёт уборка через сутки */
@@ -131,7 +154,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     await trim(u.id,null); return out; }
 
   /* ── что видит студент ── */
-  const kickMsg=k=>'Твой аккаунт открыли на другом '+(DEVNAME[k]||'устройстве')+' — здесь вышли. Аккаунт с доступом работает на одном телефоне и одном компьютере. Войди снова — тогда выйдет то устройство.';
+  const kickMsg=k=>k==='ua'||k==='net'?'Сессия закрыта: аккаунт с доступом к РК3 открыли '+(k==='ua'?'в другом браузере':'сразу из нескольких сетей')+'. Аккаунт работает на одном телефоне и одном компьютере одного человека. Войди снова.':'Твой аккаунт открыли на другом '+(DEVNAME[k]||'устройстве')+' — здесь вышли. Аккаунт с доступом работает на одном телефоне и одном компьютере. Войди снова — тогда выйдет то устройство.';
   async function who(req){ let S=null; try{ S=await session(req); }catch(e){} return S; }
   async function seen(u,req){ const t=now(), d=Math.floor(t/DAY), ip=maskIp(req.ip)||'?', id=u.id+':'+d;
     try{ const r=await store.get('rk3seen',id); if(!r) await store.put('rk3seen',{id,userId:u.id,d,ips:[ip],exp:t+14*DAY});
@@ -218,7 +241,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   D['POST /api/admin/rk3/revoke']=async req=>json(200,Object.assign({ok:true},await revoke(deps.body(req)||{})));
 
   /* команда бота владельцу: «/rk3 5 Иванов ИУ5-11Б» — код на 5 мест; «/rk3» — сводка; «/rk3 off RK3-…» — отозвать */
-  async function bot(parts){ const a=parts.slice(1);
+  async function bot(parts,who){ const a=parts.slice(1); WHO=String(who||'бот').slice(0,60);
     if(a[0]==='contact'){ const x=String(a[1]||''); if(x==='off'){ await setOpt('contact',''); return 'Контакт убран: на сайте будет «Спроси автора».'; }
       if(!okContact(x)) return 'Пример: /rk3 contact @mynick (или ссылка https://…)'; await setOpt('contact',x); return 'Контакт на странице доступа: '+x; }
     if(a[0]==='pay'){ const x=String(a[1]||''); if(x==='off'){ await setOpt('payUrl',''); return 'Кнопка «Оплатить по СБП» убрана.'; }
@@ -234,7 +257,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       await setOpt('member',L); return 'После входа бесплатно: '+lbl(L)+'. Остальное — по доступу.'; }
     if(!a.length){ const t=now(), codes=await store.scan('rk3codes'), act=(await store.scan('users',u=>u.rk3&&u.rk3.until>t)).length;
       return 'РК3: активных доступов — '+act+', кодов — '+codes.length+', мест занято — '+codes.reduce((s,c)=>s+c.n,0)+' из '+codes.reduce((s,c)=>s+c.seats,0)+
-        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>\nЧто открыто после входа: /rk3 open\nМой бесплатный доступ владельца: /rk3 me\n«Скоро» или продажа: /rk3 soon'; }
+        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\n'+(await stateText())+'\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>\nЧто открыто после входа: /rk3 open\nМой бесплатный доступ владельца: /rk3 me\n«Скоро» или продажа: /rk3 soon'; }
     if(a[0]==='off'){ try{ const r=await revoke({code:a[1]}); return 'Код '+r.code+' отозван, доступ снят у '+r.users+' чел.'; }catch(e){ return 'Не вышло: '+e.message; } }
     const seats=parseInt(a[0],10); if(!(seats>=1&&seats<=50)) return 'Число мест — 1, 5 или 10. Пример: /rk3 5 Иванов';
     const [c]=await ownerCodes({seats,note:a.slice(1).join(' ')});
@@ -244,4 +267,4 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,member,cfg:deps.tutor});
   return {has,trim,grant,refundPay,bot,ownerCodes,kickMsg,gate,member,MAX_DEV}; }
 
-module.exports={register,fromEnv,semesterEnd,devClass,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};
+module.exports={register,fromEnv,semesterEnd,devClass,uaSig,netOf,guard,MAX_NETS,NET_WIN,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};

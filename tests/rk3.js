@@ -18,7 +18,8 @@
       API — настоящий серверный код (server/lib/app.js, база в памяти), запросы страницы к нему перехватывает Playwright.
    Запуск: из tests/run.js (блок rk3p); отдельно — node tests/rk3.js [--n=40] */
 const fs=require('fs'), path=require('path');
-const API_HOST='https://rk3-test.apigw.yandexcloud.net';   /* адрес из connect-src сайта (CSP) — запросы перехватывает Playwright */
+/* адрес шлюза — ровно тот, что в connect-src сайта (CSP с 05.12 пускает только свой шлюз, аудит п. 4); запросы перехватывает Playwright */
+const API_HOST=(/connect-src 'self' (https:\/\/[^ ;"]*apigw\.yandexcloud\.net)/.exec(require('fs').readFileSync(require('path').join(__dirname,'..','new','index.html'),'utf8'))||[])[1]||'https://rk3-test.apigw.yandexcloud.net';
 /* сервер подготовки для страницы: тот же createApp, что в облаке; владелец, студент без доступа и код на 5 мест */
 /* поддельная ЮKassa: платёж создаётся pending, тест сам переводит его в succeeded */
 function fakeYk(){ const P={}, YK='https://api.yookassa.ru/v3'; let n=0;
@@ -28,12 +29,14 @@ function fakeYk(){ const P={}, YK='https://api.yookassa.ru/v3'; let n=0;
 async function rk3Server(page,siteUrl){ const {club}=require('../server/test/helpers'), RK3S=require('../server/lib/rk3'), PAY=require('../server/lib/pay');
   const Y=fakeYk(), site=siteUrl.replace(/\/$/,''), c=club({cfg:{openSignup:true,rk3:RK3S.fromEnv({}),pay:PAY.fromEnv({YOOKASSA_SHOP_ID:'1',YOOKASSA_SECRET:'s'}),fronts:['http://localhost:8787',site]},net:Y.net});
   await c.owner(); const code=(await c.call('POST','/api/admin/rk3/codes',{seats:5},{as:'owner'})).data.codes[0].code;
-  const st=await c.yandex({id:'424242',first_name:'Студент'},{who:'st'});
+  /* сессии создаются с User-Agent этого браузера — как при настоящем входе (сессия с доступом к РК3 привязана к браузеру, аудит п. 2) */
+  const UA=await page.evaluate(()=>navigator.userAgent);
+  const st=await c.yandex({id:'424242',first_name:'Студент'},{who:'st',ua:UA});
   await page.route(u=>u.pathname.endsWith('/lk/config.js'),r=>r.fulfill({status:200,contentType:'text/javascript',body:"window.CLUB_API='"+API_HOST+"';"}));
   await page.route(API_HOST+'/**',async r=>{ const q=r.request(), u=new URL(q.url()), h={}; Object.entries(q.headers()).forEach(([k,v])=>{ h[k.toLowerCase()]=v; });
     const res=await c.app.handle({method:q.method(),path:u.pathname,query:Object.fromEntries(u.searchParams),headers:h,body:q.postData()||'',ip:'10.9.9.9',cookies:{}});
     await r.fulfill({status:res.statusCode,headers:res.headers,body:res.body}); });
-  const buyer=await c.yandex({id:'434343',first_name:'Староста'},{who:'buyer'});
+  const buyer=await c.yandex({id:'434343',first_name:'Староста'},{who:'buyer',ua:UA});
   return {code,token:st.data&&st.data.session,buyer:buyer.data&&buyer.data.session,Y,c}; }
 /* генератор в браузер — только для этой проверки (на сайте его нет) */
 const genScript=()=>{ const rd=f=>fs.readFileSync(path.join(__dirname,'..','server','lib','rk3',f),'utf8');
@@ -290,5 +293,7 @@ if(require.main===module){ (async()=>{ const http=require('http'), fs=require('f
   await page.route(u=>!u.href.startsWith(URL),r=>r.abort());
   const n=+((process.argv.find(a=>a.startsWith('--n='))||'').slice(4))||30, t0=Date.now();
   const bad=await rk3Check(page,URL,{n}); await br.close(); srv.close();
+  /* 05.12: после выреза чисел на сайте (blue.js) в текстах шагов нет обрывков и не съедены номера точек (tests/rk3-numchk.js) */
+  { const r=require('./rk3-numchk').numchk(Math.max(10,n)); r.bad.forEach(v=>bad.push({name:'Тексты РК3 без чисел',rule:v.why,msg:v.where+' → '+v.after.slice(0,140)})); console.log('РК3 numchk: задач '+r.tasks+', текстов '+r.texts); }
   bad.forEach(b=>console.log('✗',b.name,'|',b.rule,'|',b.msg)); console.log('РК3: '+bad.length+' замечаний · '+Math.round((Date.now()-t0)/1000)+' с');
   process.exit(bad.length?1:0); })(); }

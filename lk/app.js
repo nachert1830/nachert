@@ -311,10 +311,9 @@ function lReset(){ $('#lT').textContent=L_T; $('#lS').textContent=L_S; L.pend=''
 function openLogin(how){ SHEETS.l.classList.add('on'); lReset(); lStep('pick'); $('#lCons').checked=!!LKS.raw('lk_cons'); if(how==='mail') setTimeout(()=>$('#lMail').focus(),60);
   if(how==='ya'){ if($('#lCons').checked) LKS.sync.yandex(); else lErr('Отметь согласие и нажми «Войти с Яндекс ID»'); }
   if(how==='tg'){ if($('#lCons').checked) tgStart(); else LKS.sync.config().then(()=>{ renderSync(); lErr('Отметь согласие и нажми «Войти через Telegram»'); }); } }
-/* ── вход через Telegram: официальный (подтверждение в приложении Telegram, возврат сюда) или через бота ── */
+/* ── вход через Telegram — через бота (официальный oauth.telegram.org убран 05.12) ── */
 async function tgStart(){ if(!consent()) return;
   const mode=LKS.sync.tgMode()||LKS.sync.tgMode(await LKS.sync.config());
-  if(mode==='oauth'){ LKS.sync.telegram(); return; }
   if(mode!=='wait'){ lErr('Вход через Telegram пока не настроен — войди через Яндекс ID или почту'); return; }
   const c=LKS.sync.state.cfg||{}, a=$('#lTgBot'), my={}; L.wait=my;
   a.removeAttribute('href'); a.classList.add('dis'); a.lastChild.textContent='Готовлю вход…';

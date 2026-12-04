@@ -65,7 +65,7 @@ function createApp(o){
 
   /* ── сессии ── */
   async function newSession(req,user){ const tok=C.token(32), csrf=C.token(24), t=now();
-    await store.put('sessions',{id:C.sha256(tok),userId:user.id,csrf,createdAt:t,lastSeen:t,expiresAt:t+SESSION_DAYS*DAY,dev:RK3.devClass(req&&req.headers&&req.headers['user-agent'])});
+    await store.put('sessions',{id:C.sha256(tok),userId:user.id,csrf,createdAt:t,lastSeen:t,expiresAt:t+SESSION_DAYS*DAY,dev:RK3.devClass(req&&req.headers&&req.headers['user-agent']),ua:RK3.uaSig(req&&req.headers&&req.headers['user-agent'])});
     /* платная подготовка к РК3: у аккаунта с доступом — один телефон и один компьютер; новый вход закрывает прежнее устройство того же типа (lib/rk3) */
     if(rk3&&rk3.has(user,t)&&user.role!=='admin'){ try{ await rk3.trim(user.id,C.sha256(tok)); }catch(e){ log.error('rk3 trim',e&&e.message); } }
     return {tok,cookie:H.cookie(cookieName,tok,{secure:cfg.secure,maxAge:SESSION_DAYS*86400}),csrf}; }
@@ -73,9 +73,15 @@ function createApp(o){
   async function session(req){ const m=/^Bearer ([A-Za-z0-9_-]{20,64})$/.exec(req.headers.authorization||''), bearer=!!m, tok=m?m[1]:req.cookies[cookieName];
     if(!tok||!/^[A-Za-z0-9_-]{20,64}$/.test(tok)) return null;
     const h=C.sha256(tok), s=await store.get('sessions',h), t=now(); if(!s) return null;
-    if(s.kickedAt){ req.kicked=s.dev||'d'; return null; }   /* закрыта входом на другом устройстве того же типа (lib/rk3 → trim) */
+    if(s.kickedAt){ req.kicked=s.kickWhy||s.dev||'d'; return null; }   /* закрыта входом на другом устройстве того же типа (lib/rk3 → trim) */
     if(s.expiresAt<t||s.lastSeen+IDLE_DAYS*DAY<t){ await store.del('sessions',h); return null; }
     const u=await store.get('users',s.userId); if(!u||u.blocked){ await store.del('sessions',h); return null; }
+    /* аудит п. 2: сессия аккаунта с доступом к РК3 привязана к браузеру входа (подпись User-Agent без номеров версий) и не живёт
+       сразу в нескольких сетях: другой браузер или больше RK3.MAX_NETS сетей за RK3.NET_WIN — сессия закрыта, нужно войти снова
+       (а вход закроет прежнее устройство того же типа). Скопированный из DevTools токен у одногруппника так не работает */
+    if(rk3&&u.role!=='admin'&&rk3.has(u,t)){ const why=RK3.guard(s,req,t);
+      if(why){ if(why.kick){ await store.update('sessions',h,{kickedAt:t,kickWhy:why.kick,expiresAt:Math.min(s.expiresAt,t+DAY)}); req.kicked=why.kick; return null; }
+        await store.update('sessions',h,why.set); Object.assign(s,why.set); } }
     if(t-s.lastSeen>10*60e3){ await store.update('sessions',h,{lastSeen:t}); await store.update('users',u.id,{lastSeen:t}); }
     return {h,s,user:u,bearer}; }
   const clearCookie=()=>H.cookie(cookieName,'',{secure:cfg.secure,maxAge:0});
@@ -213,30 +219,9 @@ function createApp(o){
     if(!(await store.update('botlogin',id,{used:true,usedAt:t},{ifEq:{used:false}}))) fail(410,'Эта ссылка уже использована.',{expired:true});
     return enter(req,{key,method,name:nm||r.name,group:cleanGroup(b.group),variant:b.variant,tgId:key.startsWith('tg:')?key.slice(3):null,invite:r.invite,consent,boot:r.boot}); };
 
-  /* ── официальный вход Telegram (oauth.telegram.org) ──
-     Страница уходит на oauth.telegram.org/auth?bot_id=…&origin=…&return_to=<страница>; человек подтверждает вход в приложении
-     Telegram (сообщение приходит от самого Telegram, не от нашего бота) и возвращается на <страница>#tgAuthResult=<данные>.
-     Данные подписаны Telegram: HMAC-SHA256 с ключом SHA-256(токен бота) — проверяем подпись без запросов в Telegram.
-     Свежесть — 10 минут, каждая подпись — один раз; дальше тот же экран «Войти как …?». Домен сайта задаётся у @BotFather (/setdomain). */
-  const tgSecret=()=>require('crypto').createHash('sha256').update(cfg.botToken).digest();
-  function tgVerify(d){ if(!d||typeof d!=='object'||Array.isArray(d)) return null;
-    const keys=Object.keys(d).filter(k=>k!=='hash'); if(keys.length>12||!/^[0-9a-f]{64}$/.test(String(d.hash||''))) return null;
-    if(keys.some(k=>!/^[a-z_]{1,20}$/.test(k)||!['string','number'].includes(typeof d[k])||String(d[k]).length>300)) return null;
-    const dcs=keys.sort().map(k=>k+'='+d[k]).join('\n');
-    if(!C.safeEqual(C.hmac(tgSecret(),dcs),String(d.hash))) return null;
-    if(!/^\d{1,16}$/.test(String(d.id))||!/^\d{9,11}$/.test(String(d.auth_date))) return null;
-    return {id:String(d.id),name:cleanName(d.first_name)||'Участник',at:+d.auth_date*1000,hash:String(d.hash)}; }
-  R['POST /api/auth/telegram']=async(req)=>{ const b=body(req); await limit('login',maskIp(req.ip),LOGIN_IP,600);
-    if(!cfg.botToken) fail(404,'Вход через Telegram не настроен.');
-    const v=tgVerify(b.data), t=now();
-    if(!v){ await logLogin(req,null,'telegram',false,'подпись Telegram не сошлась'); fail(400,'Telegram не подтвердил вход. Попробуйте ещё раз.'); }
-    if(v.at<t-LOGIN_MIN*60e3||v.at>t+60e3){ await logLogin(req,null,'telegram',false,'подтверждение устарело'); fail(410,'Подтверждение Telegram устарело. Нажмите «Войти через Telegram» ещё раз.',{expired:true}); }
-    if(!(await store.put('botlogin',{id:C.sha256('tgauth:'+v.hash).slice(0,40),kind:'tgauth',exp:t+DAY,createdAt:t},{ifNotExists:true}))) fail(410,'Это подтверждение уже использовано. Нажмите «Войти через Telegram» ещё раз.',{expired:true});
-    const key='tg:'+v.id, member=!!(await store.get('identities',key)), inv=member?null:inviteHash(b.invite);
-    if(!member&&!isBootstrap(key)){ const st=await inviteState(inv); if(!st.ok){ await logLogin(req,null,'telegram',false,'без приглашения: '+st.why); fail(403,b.invite?st.why:'Регистрация сейчас закрыта.',{needInvite:true}); } }
-    const tok=C.token(24);
-    await store.put('botlogin',{id:loginId(tok),key,method:'telegram',name:v.name,invite:inv,exp:t+LOGIN_MIN*60e3,used:false,createdAt:t});
-    return H.json(200,{token:tok}); };
+  /* ── официальный вход Telegram (oauth.telegram.org) — убран 05.12 (решение автора, аудит п. 6): Telegram — только через бота
+     (кнопка «Telegram» на сайте → бот → «Да, войти», или /login у бота). Аккаунты те же (identities tg:<id>), никто не теряет вход. ── */
+  R['POST /api/auth/telegram']=async()=>fail(410,'Этот способ входа отключён. Нажми «Telegram» — вход через бота Начерта.');
 
   /* ── вход по почте: код из 6 цифр на 10 минут, 5 попыток ──
      Адрес почты не хранится: в базе только SHA-256 от него (ключ входа em:<хеш>) и хеш кода. Писать участнику потом нечем — и не нужно. */
@@ -675,7 +660,7 @@ function createApp(o){
     if(text==='/start'){ await setR({canWrite:true}); return botLoginLink(from,null); }
     if(text==='/pause'){ await setR({paused:true}); return say(from.id,'Напоминания на паузе. Вернуть — /resume.'); }
     if(text==='/resume'){ await setR({paused:false,canWrite:true}); return say(from.id,'Напоминания снова включены.'); }
-    if(text==='/rk3'&&user.role==='admin'&&rk3) return say(from.id,await rk3.bot(parts));
+    if(text==='/rk3'&&user.role==='admin'&&rk3) return say(from.id,await rk3.bot(parts,'tg:'+from.id+(user.name?' '+user.name:'')));
     if(text==='/stop'){ await setR({enabled:false}); return say(from.id,'Напоминания выключены. Включить снова — в личном кабинете, раздел «Профиль».'); }
     if(!priv||!msg||!msg.text) return null;
     const m=botMenu(user,/^\//.test(text)?'Такой команды нет. Вот что есть:':'Я бот-навигатор и на вопросы по задачам здесь не отвечаю — это делает Наставник на сайте (кнопка «Спросить» у задачи) или автор (/ask).');

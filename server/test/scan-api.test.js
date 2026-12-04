@@ -2,7 +2,7 @@
 'use strict';
 const test=require('node:test'), assert=require('node:assert');
 const HASH='8597945dc29b346cc24b673434bd664f04a4e2741bd9b374d2e787193aea818f';   /* sha256 нормализованного кода доступа */
-process.env.SCAN_CODE_SHA256=HASH; process.env.PROXYAPI_KEY='секрет-ключ-proxyapi';
+process.env.SCAN_CODE_SHA256=HASH; process.env.PROXYAPI_KEY='секрет-ключ-proxyapi'; process.env.SCAN_ON='1';   /* по умолчанию сканер выключен (аудит п. 39) — здесь проверяем включённый */
 const F=require('../scan/index.js');
 const IMG='data:image/jpeg;base64,'+Buffer.from('фото').toString('base64');
 const OK='https://nachert1830.ru';
@@ -127,3 +127,8 @@ test('перебор кода: смена X-Forwarded-For не сбрасыва�
   const h={origin:OK,'x-scan-code':'неверный'}, rc={identity:{sourceIp:'10.20.30.40'}};
   for(let i=0;i<10;i++) await F.handler(ev('POST',{headers:Object.assign({},h,{'x-forwarded-for':'1.2.3.'+i}),requestContext:rc,body:body()}));
   const r=await F.handler(ev('POST',{headers:Object.assign({},h,{'x-forwarded-for':'9.9.9.9'}),requestContext:rc,body:body()})); assert.equal(r.statusCode,429); });
+
+test('Сканер по умолчанию выключен: без SCAN_ON=1 — 503 и ни одного запроса к модели (аудит п. 39)',async()=>{
+  const log=[]; F._setFetch(fake(log,'{}')); delete process.env.SCAN_ON;
+  try{ const r=await F.handler(ev('POST',{headers:{origin:OK,'x-scan-code':'виктория'},body:body()})); assert.equal(r.statusCode,503); assert.match(r.body,/выключен/); assert.equal(log.length,0); }
+  finally{ process.env.SCAN_ON='1'; } });

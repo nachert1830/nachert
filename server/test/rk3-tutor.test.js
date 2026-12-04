@@ -159,7 +159,9 @@ test('Репетитор РК3: бюджет покупателя — снача
 });
 
 test('Наставник: контекст шага — построение, «как начертить», подписи на чертеже и ещё не построенное; ограда вокруг текста студента',()=>{
-  const C=T.taskOf({id:'fig',seed:5}), s=C.q.steps[1], x=s.x, st={k:1,mode:'watch'}, KB=require('../lib/rk3/kb');
+  /* задача «фигура» с центром O (квадрат или ромб по диагонали): номер ищем, а не задаём — числа зависят от соли генератора (аудит п. 1) */
+  let C=null; for(let sd=1;sd<400&&!C;sd++){ const c=T.taskOf({id:'fig',seed:sd}); c.ctx=T.taskText(c,{k:1,mode:'watch'}); if(/Ещё не построено[^\n]*O′/.test(T.focusText(c,{k:1,mode:'watch'}))&&c.q.steps[1].x) C=c; }
+  assert.ok(C,'нашлась задача с O′'); const s=C.q.steps[1], x=s.x, st={k:1,mode:'watch'}, KB=require('../lib/rk3/kb');
   C.ctx=T.taskText(C,st); const F=T.focusText(C,st);
   assert.match(F,/^ТЕКУЩИЙ ШАГ 2 из /); assert.ok(F.includes('Построение: '+KB.strip(s.t)),'построение шага');
   assert.ok(F.includes(KB.strip(x.how[0]).slice(0,25))&&/проверь себя — /.test(F)&&/частая ошибка — /.test(F));

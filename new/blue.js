@@ -128,7 +128,7 @@ window.addEventListener('hashchange',()=>document.querySelectorAll('body>.pl-svw
    Данные условия (координаты, «под углом 30°») не трогаются: вырезается только «знак равенства/приближения + число + единица».
    Чертежи (svg), поля ввода и инжа (там размеры — часть чертежа) — не трогаются. ── */
 (function(){
-  const NUM=/\s*(?:≈|=|~)\s*[−\-]?\d+(?:[.,]\d+)?\s*(?:°(?:\s*\d+(?:[.,]\d+)?\s*[′'])?(?:\s*\d+\s*[″"])?|мм|см|ед\.?)?(?![\d\wА-Яа-я(])/g;
+  const NUM=/\s*(?:≈|=|~)\s*[−\-]?\d+(?:[.,]\d+)?\s*(?:°(?:\s*\d+(?:[.,]\d+)?\s*[′'])?(?:\s*\d+\s*[″"])?|мм|см|ед\.?)?(?![\d\wА-Яа-я(′″'"‴₀-₉])/g;   /* 05.12: «D′ = 1′2′ ∩ a′» — 1′ это подпись точки, а не число: за цифрой штрих — не трогаем */
   const ANS=/(^|[\s.(])Ответ\s*[:—-]\s*/g;
   const ngRoute=()=>/^#\/(ng|prep\/ng|dz\/ng|rk(\/ng)?\b|epure)/.test(location.hash)||/^#\/ng\d/.test(location.hash);
   const skip=n=>{ const p=n.parentElement; return !p||p.closest('svg,input,textarea,script,style,.igx,.igp,[contenteditable],.sr-res,#aif'); };
