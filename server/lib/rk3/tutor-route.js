@@ -15,7 +15,7 @@ const strip=KB.strip;
 
 /* ── нормализация вопроса: регистр, ё, знаки, слова-связки — ключ кеша и вход классификатора ── */
 const FILL=new Set(['а','и','ну','вот','же','ли','пожалуйста','пж','плиз','скажи','подскажи','объясни','мне','еще','ещё','тут','здесь','это','этот','эта','этом','так','вообще','короче','можешь','можно','пожалуй']);
-function norm(q){ return String(q||'').toLowerCase().replace(/ё/g,'е').replace(/[′']/g,'′').replace(/[^\p{L}\d′″₀-₉\s]/gu,' ').split(/\s+/).filter(w=>w&&!FILL.has(w)).join(' ').slice(0,300); }
+function norm(q,all){ const r=String(q||'').toLowerCase().replace(/ё/g,'е').replace(/[′']/g,'′').replace(/[^\p{L}\d′″₀-₉\s]/gu,' ').split(/\s+/).filter(w=>w&&!FILL.has(w)).join(' '); return all?r:r.slice(0,300); }
 
 /* ── классификатор: правила по формулировкам (в т. ч. ровно тексты чипов окна new/rk3tutor.js) ──
    Отдельный вызов модели-классификатора не делаем: он удвоил бы задержку, а «непонятное» и так уходит лёгкой модели. */
@@ -127,11 +127,13 @@ function quizCheck(C,st,q,lastA){ const z=quizOf(C,st); if(!z||lastA.indexOf(z.q
 const GENERIC=new Set('почему зачем как что где когда какой какая какое какие каким каких чем чему шаг шаге шага шагу делаем делать сделать именно так такой здесь свойство свойства теорема теорему работает работают нужен нужно нужна нужны надо строим строить построить построение начертить чертить провести выполнить листе линиями порядке объясни подробно подробнее просто совсем проще через пространство будто понял понимаю ведет ведёт решении решение задачи задача задачу этой этот эту эта эти это там его ее её их он она оно они на в во с со к ко по о об от до из за для при про у и или но то же ли не ни бы мы ты я мне меня тебе твой мой свой можешь дай одну одно один раскрывая целиком основе основан чего начать главное нужно проекции проекция проекций какими каком ошибаются ошибка ошибки задаче подсказку подсказка рк рубежном линии линия ответ ответить словами теорию теория вопрос понимание мой моей проверь проверить одной одна один две два точки точка точку получаются получается'.split(' '));
 function contentWords(q){ return norm(q).split(' ').filter(w=>w.length>2&&!GENERIC.has(w)&&!/^\d+$/.test(w)); }
 function labelsInQ(q){ const out=[]; String(q||'').replace(LAB_RE,(m,b,sub,pr)=>{ out.push(b+sub+pr.replace(/''/,'″').replace(/'/,'′')); return m; }); return out; }
-function stepText(s){ const x=s.x||{}; return norm([s.t,x.goal,(x.how||[]).join(' '),x.why,x.chk,x.err].map(strip).join(' ')); }
+function stepText(s){ const x=s.x||{}; return norm([s.t,x.goal,(x.how||[]).join(' '),x.why,x.chk,x.err].map(strip).join(' '),true); }
 const stem=w=>w.slice(0,Math.max(4,Math.min(6,w.length-2)));
+/* слово вопроса есть в тексте — по началу слова (не «тор» внутри «второй») */
+const has=(t,w)=>{ const st=w.length<=4?w:stem(w); return (' '+t).includes(' '+st); };
 function stepScore(q,s){ const t=stepText(s), raw=[s.t,(s.x||{}).goal,((s.x||{}).how||[]).join(' '),(s.x||{}).why].map(strip).join(' ');
   const W=contentWords(q), L=labelsInQ(q); if(!W.length&&!L.length) return null;
-  const wh=W.filter(w=>t.includes(stem(w))).length, lh=L.filter(l=>raw.includes(l)).length;
+  const wh=W.filter(w=>has(t,w)).length, lh=L.filter(l=>raw.includes(l)).length;
   return {cov:(wh+lh)/(W.length+L.length),n:W.length+L.length}; }
 /* null — вопрос общий (о текущем шаге); {k} — шаг, к которому вопрос; {k:-2} — ни к одному шагу (нужна модель) */
 function whichStep(C,st,q,k0){ const N=C.q.steps.length; const cur=k0>=0?stepScore(q,C.q.steps[k0]):null;
@@ -147,7 +149,7 @@ function whichStep(C,st,q,k0){ const N=C.q.steps.length; const cur=k0>=0?stepSco
    Проверка уместности: если в вопросе есть конкретика (слова-термины), ответ из данных должен покрывать хотя бы половину её — иначе модель */
 function localAnswer(C,st,q,cls,hist){ cls=cls||classify(q,hist); const a=localAnswer0(C,st,q,cls,hist);
   if(!a||a.kind!=='local'||!['why','how','deep','err','goal','hint','next'].includes(cls.c)) return a;
-  const W=contentWords(q); if(!W.length) return a; const t=norm(a.text), hit=W.filter(w=>t.includes(stem(w))).length;
+  const W=contentWords(q); if(!W.length) return a; const t=norm(a.text,true), hit=W.filter(w=>has(t,w)).length;
   return hit/W.length>=0.5?a:null; }
 function localAnswer0(C,st,q,cls,hist){ const c=cls.c, out=[];
   if(c==='inject'||c==='offtopic') return {text:guardText(C,st),kind:'guard',actions:[]};
@@ -246,13 +248,16 @@ const GEN_BASE=new Set(['h','f','n','m','l','t','a','b','x','Σ','Γ','Δ','Θ',
 const LAB_RE=/(?<![\p{L}\d])([A-Za-zА-ЯЁΣΓΔΘΛΦΨΩ]|\d{1,2})([₀-₉]{0,2}|\d?)\s?([′″‴]+|'{1,2}(?![\p{L}]))/gu;
 function labelSet(C){ const s=new Set(), add=a=>labelsOf(a).forEach(l=>s.add(l.replace(/\s/g,''))); if(C.kind==='rk2'){ (C.q.given||[]).forEach(x=>s.add(x.l)); C.q.steps.forEach(z=>(z.it||[]).forEach(x=>s.add(x.l))); }
   else { add(C.q.given); C.q.steps.forEach(z=>add(z.it)); if(C.kind==='ticket'&&C.qs) C.qs.forEach(o=>{ add(o.given); o.steps.forEach(z=>add(z.it)); }); Object.keys(C.q.coords||{}).forEach(k=>{ const b=/^[A-ZА-Я]/.exec(k); if(b){ s.add(b[0]+'′'); s.add(b[0]+'″'); } }); }
+  /* подписи, которые называет сам текст разбора (условие, шаги, «как начертить»), — тоже данные задачи */
+  const txt=[C.q.cond,...C.q.steps.map(z=>[z.t,z.v,z.s,z.x&&z.x.goal,z.x&&(z.x.how||[]).join(' '),z.x&&z.x.why,z.x&&z.x.chk,z.x&&z.x.err].join(' '))].map(x=>strip(x)).join(' ');
+  txt.replace(LAB_RE,(m,b,sub,pr)=>{ s.add(b+sub+pr.replace(/''/,'″').replace(/'/,'′')); return m; });
   const bases=new Set([...s].map(l=>(/^([A-Za-zА-ЯЁΣΓΔΘΛΦΨΩ]|\d{1,2})/u.exec(l)||[])[1]).filter(Boolean));
   return {s,bases}; }
 function badLabels(text,L){ const bad=[]; String(text).replace(LAB_RE,(m,b,sub,pr)=>{ const lab=b+sub+pr.replace(/''/,'″').replace(/'/,'′');
   if(L.s.has(lab)) return m; if(!sub&&(GEN_BASE.has(b)||L.bases.has(b))) return m; if(sub&&L.bases.has(b)&&[...L.s].some(x=>x.startsWith(b+sub))) return m;
   bad.push(lab); return m; }); return bad; }
 let THEO=null;
-function theoremsKnown(){ if(THEO) return THEO; const t=norm(KB.text()); THEO=t; return t; }
+function theoremsKnown(){ if(THEO) return THEO; const t=norm(KB.text(),true); THEO=t; return t; }
 function badTheorem(text){ const out=[]; String(text).replace(/теорем\p{L}*\s+((?:о|об)\s+)?([\p{L}-]+(?:\s+[\p{L}-]+)?)/giu,(m,o,w)=>{ const ws=norm(w).split(' ').filter(x=>x.length>3).map(x=>x.slice(0,Math.max(4,x.length-3)));
   if(/пифагор/i.test(w)) return m; if(!ws.length) return m; if(!ws.every(x=>theoremsKnown().includes(x))) out.push(m); return m; }); return out; }
 function badStep(text,N){ const out=[]; String(text).replace(/(?<![\p{L}])шаг\p{L}{0,2}\s+(\d{1,2})(?![\d,.]\d)/giu,(m,d)=>{ if(+d<1||+d>N) out.push(m); return m; }); return out; }
