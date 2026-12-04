@@ -1,0 +1,39 @@
+name: Временно — достаёт ли ВМ Yandex Cloud до Telegram
+# Разовая проверка (ветка claude/…): включить nachert-ci, с неё — api.telegram.org и шлюз кабинета. Ничего не меняет.
+on:
+  push:
+    paths: ['.github/workflows/tg-vm-probe.yml']
+permissions:
+  contents: read
+jobs:
+  vm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    outputs:
+      on: ${{ steps.v.outputs.on }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ci-vm
+      - id: v
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+          CI_VM_NAME: ${{ vars.CI_VM_NAME || 'nachert-ci' }}
+        run: |
+          if bash tools/ci-vm/start.sh; then echo "on=yes" >> "$GITHUB_OUTPUT"; else echo "on=no" >> "$GITHUB_OUTPUT"; echo "::error::ВМ не включилась"; fi
+  probe:
+    needs: vm
+    if: needs.vm.outputs.on == 'yes'
+    runs-on: [self-hosted, yc]
+    timeout-minutes: 4
+    steps:
+      - name: С ВМ в Yandex Cloud
+        run: |
+          echo "внешний IP: $(curl -s -m 10 https://ifconfig.me || echo ?)"
+          for u in https://api.telegram.org/ https://core.telegram.org/ https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net/api/config; do
+            echo "$u → $(curl -s -o /dev/null -m 20 -w '%{http_code} за %{time_total}с' "$u" || echo "нет связи")"
+          done
+          echo "IPv4 api.telegram.org: $(getent ahostsv4 api.telegram.org | awk '{print $1}' | sort -u | tr '\n' ' ')"
+          curl -4 -s -o /dev/null -m 20 -w 'api.telegram.org по IPv4 → %{http_code}\n' https://api.telegram.org/ || echo "IPv4: нет связи"
+          curl -6 -s -o /dev/null -m 20 -w 'api.telegram.org по IPv6 → %{http_code}\n' https://api.telegram.org/ || echo "IPv6: нет связи"
