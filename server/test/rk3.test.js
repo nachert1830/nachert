@@ -138,7 +138,8 @@ test('РК3: магазин без онлайн-кассы отказал в ч�
   let r=await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'olya@example.ru'},{as:'o'}); assert.equal(r.status,200,JSON.stringify(r.data));
   const id=r.data.id; assert.equal(Y.P[id].body.receipt,undefined);
   Y.P[id].status='succeeded'; Y.P[id].paid=true;
-  c.clock.t+=5*60e3; await c.app.maintain(c.clock.t);   /* никто не открыл страницу, уведомления не было */
+  c.clock.t+=5*60e3; assert.equal(await c.app.sweepPay(),1);   /* никто не открыл страницу, уведомления не было — минутный таймер выдал сам */
+  assert.equal((await c.call('GET','/api/pay/one?id='+id,undefined,{as:'o'})).data.status,'succeeded');
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'o'})).data.access.via,'pay');
   /* Pro по-прежнему требует почту для чека */
   assert.equal((await c.call('POST','/api/pay/create',{plan:'month'},{as:'o'})).status,400);
@@ -313,4 +314,12 @@ test('РК3: оплата без возврата на сайт и без уве
   assert.equal((await c.call('GET','/api/rk3/status',undefined,{as:'o'})).data.access,null);
   Y.P[id].status='succeeded'; Y.P[id].paid=true;
   const a=(await c.call('GET','/api/rk3/status',undefined,{as:'o'})).data.access; assert.ok(a&&a.until>c.clock.t,'доступ открыт сразу');
+});
+/* 04.12: перепроверка оплат — до Telegram и Штаба: даже если они падают или съедают время функции, оплата засчитывается */
+test('РК3: таймер засчитывает оплату, даже когда рассылка и Штаб падают',async()=>{
+  const {c,Y}=await setup(); await stud(c,82,'Петя','p');
+  const id=(await c.call('POST','/api/pay/create',{plan:'rk3_1',email:'petya@example.ru'},{as:'p'})).data.id; Y.P[id].status='succeeded'; Y.P[id].paid=true;
+  c.clock.t+=5*60e3; c.store.scan=(orig=>async(tb,f)=>{ if(tb==='users') throw new Error('сбой после оплат'); return orig(tb,f); })(c.store.scan);
+  await c.app.remind(c.clock.t).catch(()=>{});   /* remind падает на рассылке — оплата уже засчитана до неё */
+  assert.equal((await c.store.get('payments',id)).status,'succeeded');
 });
