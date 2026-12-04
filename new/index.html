@@ -5732,7 +5732,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=22">
-<link rel="stylesheet" href="rk3sale.css?v=4">
+<link rel="stylesheet" href="rk3sale.css?v=5">
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -29431,8 +29431,8 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, fu
   return `<section class="rk3-sale" id="rk3Pay">
    <div class="rk3-hero">
     ${L?`<span class="rk3-kick${L.hot?' hot':''}">${L.hot?'<i aria-hidden="true">🔥</i>':''}${esc(L.t)}</span>`:'<span class="rk3-kick">РК3 по начерту</span>'}
-    <h1>Подготовка<br>и пробный РК3</h1>
-    <ul class="rk3-inc">${INC.map(([b,t])=>`<li><span class="rk3-inc-i">${CHK}</span><span><b>${b}</b><small>${t}</small></span></li>`).join('')}</ul>
+    <h1>Подготовка и пробный РК3</h1>
+    <p class="rk3-hero-s">11 шагов · пробный билет · наставник</p>
    </div>
    <div class="rk3-tars" role="radiogroup" aria-label="Тариф">${plan('rk3_5',5)}${plan('rk3_1',1)}</div>
    ${I.pay?`<button type="button" class="rk3-cta" data-rk3buy="${sel}"><span>${guest?'Войти и оплатить':'Оплатить'} ${RUB(rub)}</span></button>`
