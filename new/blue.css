@@ -991,3 +991,24 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 #rk3Hdr.hot .rk3h-dot{background:#fff;box-shadow:0 0 0 2px #e8392b}
 @keyframes rk3hot{0%{box-shadow:0 0 0 0 rgba(232,57,43,.55),0 4px 14px rgba(232,57,43,.35)}70%{box-shadow:0 0 0 9px rgba(232,57,43,0),0 4px 14px rgba(232,57,43,.35)}100%{box-shadow:0 0 0 0 rgba(232,57,43,0),0 4px 14px rgba(232,57,43,.35)}}
 @media (prefers-reduced-motion:reduce){#rk3Hdr.hot{animation:none}}
+/* 04.12: оплата как в магазине приложений — кольцо заполняется, пока банк подтверждает платёж; оплачено — кольцо замыкается,
+   внутри рисуется галочка, кольцо «вздрагивает» (звук, вибрация и конфетти — FX.paid) */
+.pr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:300px;padding:28px 16px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.pr-svg{width:112px;height:112px;overflow:visible;margin-bottom:6px}
+.pr-tr{fill:none;stroke:var(--line);stroke-width:5}
+.pr-arc{fill:none;stroke:var(--acc);stroke-width:5;stroke-linecap:round;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:40px 40px;transition:stroke-dasharray .6s cubic-bezier(.25,.8,.25,1)}
+.pr-dot{fill:var(--acc);transform-origin:40px 40px;animation:prDot 1.4s ease-in-out infinite}
+.pr-ok{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100}
+.pr-t{font:800 21px/1.2 var(--disp,var(--sans));color:var(--ink)}
+.pr-s{font:600 15px/1.45 var(--sans);color:var(--mut);max-width:400px;min-height:2.9em;transition:opacity .25s}
+.pr-s.sw{opacity:0}
+.pr.done .pr-arc{stroke-dasharray:100 0;transition:stroke-dasharray .45s cubic-bezier(.2,.8,.2,1)}
+.pr.done .pr-dot{animation:none;opacity:0;transition:opacity .2s}
+.pr.done .pr-ok{stroke-dashoffset:0;transition:stroke-dashoffset .32s .42s cubic-bezier(.3,.7,.3,1)}
+.pr.done .pr-svg{animation:prPop .55s .7s cubic-bezier(.3,1.7,.5,1)}
+.pr.done .pr-t{animation:prIn .4s .75s both}
+.pr.err .pr-arc{stroke:var(--mut)}
+@keyframes prDot{0%,100%{transform:scale(.55);opacity:.35}50%{transform:scale(1);opacity:1}}
+@keyframes prPop{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1)}}
+@keyframes prIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pr-arc,.pr.done .pr-arc,.pr.done .pr-ok{transition:none}.pr-dot,.pr.done .pr-svg,.pr.done .pr-t{animation:none}}

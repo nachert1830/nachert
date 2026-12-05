@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <title>Начерт — начертательная геометрия по шагам</title>
 <meta name="description" content="Методический сервис по начертательной геометрии и инженерной графике: подготовка к ДЗ и РК уровнями, метод и типичные ошибки, разбор по шагам, тетрадь (89 задач) и 3D-модель с эпюром.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com https://*.google-analytics.com https://www.googletagmanager.com https://*.goatcounter.com; connect-src 'self' https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru https://api-metrika.yandex.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.goatcounter.com; frame-src https://mc.yandex.ru https://mc.yandex.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<script>/* 06.12: политика безопасности (CSP) ставится скриптом, а не тегом <meta http-equiv>: увидев такой тег, Chrome выключает
+   предзагрузку и запрашивает ~90 скриптов страницы по одному (на Slow 4G — +10 с). Правила те же и действуют до первого
+   внешнего ресурса: выше этого места в странице ничего не загружается. Проверка — tests/csp-preload.js */
+(function(){var m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'none'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com https://*.google-analytics.com https://www.googletagmanager.com https://*.goatcounter.com; connect-src 'self' https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru https://api-metrika.yandex.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.goatcounter.com; frame-src https://mc.yandex.ru https://mc.yandex.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'";document.head.appendChild(m);})();</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>/* тема до первой отрисовки, чтобы не было вспышки светлой */try{var t=JSON.parse(localStorage.getItem('nch2_theme'));if(t!=='light'&&t!=='dark')t='dark';   /* копия /new/: тёмная тема — основная */document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>/* 05.12: ключ устройства (критика п. 18) — случайный, хранится в этом браузере; ко всем запросам к API кабинета — заголовок x-dev-key.
@@ -5746,8 +5749,8 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=27">
-<link rel="stylesheet" href="rk3sale.css?v=7">
+<link rel="stylesheet" href="blue.css?v=28">
+<link rel="stylesheet" href="rk3sale.css?v=8">
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -5799,7 +5802,8 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 </div></div><!--/rk3snap--></template>
 <script>(function(){try{if(!/^#\/ng\/rk3\/?$/.test(location.hash))return;var v=document.getElementById('view'),h='',x=null;
 try{x=JSON.parse(localStorage.getItem('rk3_snap')||'null');}catch(e){}
-if(x&&x.h&&Date.now()-x.t<30*864e5)h=x.h;else{var t=document.getElementById('rk3snap0');h=t?t.innerHTML.replace(/<!--\/?rk3snap-->/g,''):'';}
+var k='';try{var tv=localStorage.getItem('lk_tok');try{tv=JSON.parse(tv)||tv;}catch(_){}if(tv){var hh=0;for(var i=0;i<tv.length;i++)hh=(hh*31+tv.charCodeAt(i))|0;k=(hh>>>0).toString(36);}}catch(_){}
+if(x&&x.h&&Date.now()-x.t<30*864e5&&(x.k||'')===k)h=x.h;else{var t=document.getElementById('rk3snap0');h=t?t.innerHTML.replace(/<!--\/?rk3snap-->/g,''):'';}
 if(!h||!/rkq-steps/.test(h))return;v.innerHTML=h;v.dataset.snap='1';
 var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.style.height=Math.max(380,Math.round(innerHeight-w.getBoundingClientRect().top-90))+'px';}catch(e){}})();</script>
 
@@ -29420,12 +29424,18 @@ const loadTicket=seed=>once('/api/rk3/ticket?seed='+seed).then(d=>link(d.qs));
 
 /* доступ: кэш на 2 минуты (sessionStorage); решает всё равно сервер — без доступа задачи просто не придут */
 const SSK='rk3_acc';
-let ACC=(()=>{ try{ const c=JSON.parse(sessionStorage.getItem(SSK)||'null'); return c&&Date.now()-c.t<120e3?c.v:null; }catch(e){ return null; } })();
-function access(force){ if(!force&&ACC) return Promise.resolve(ACC);
-  if(!tok()) return Promise.resolve(ACC={guest:true,access:null,codes:[]});
-  return api('/api/rk3/status').then(v=>{ ACC=v; try{ sessionStorage.setItem(SSK,JSON.stringify({t:Date.now(),v})); }catch(e){} return v; })
+/* 07.12: доступ — у аккаунта, не у браузера. Всё, что сайт запоминает о доступе (ACC, rk3_acc, снимок rk3_snap), помечено ключом
+   аккаунта (хэш токена входа): вышел или вошёл другим — запомненное не действует, «доступ есть» не остаётся после выхода */
+const accKey=()=>{ const t=tok(); if(!t) return ''; let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return (h>>>0).toString(36); };
+let ACCK='';
+let ACC=(()=>{ try{ const c=JSON.parse(sessionStorage.getItem(SSK)||'null'); if(c&&Date.now()-c.t<120e3&&c.k&&c.k===accKey()){ ACCK=c.k; return c.v; } return null; }catch(e){ return null; } })();
+function accFresh(){ if(ACC&&ACCK!==accKey()){ ACC=null; FULL=false; try{ sessionStorage.removeItem(SSK); }catch(e){} } }
+function access(force){ accFresh(); if(!force&&ACC) return Promise.resolve(ACC);
+  const k=accKey(); ACCK=k;
+  if(!k) return Promise.resolve(ACC={guest:true,access:null,codes:[]});
+  return api('/api/rk3/status').then(v=>{ if(accKey()!==k) return access(force); ACC=v; try{ sessionStorage.setItem(SSK,JSON.stringify({t:Date.now(),k,v})); }catch(e){} return v; })
     .catch(e=>{ ACC=e.status===401?{guest:true,access:null,codes:[]}:{access:null,codes:[],error:e.message}; return ACC; }); }   /* ACC задан всегда — экраны не перезапрашивают по кругу */
-const paid=()=>!!(ACC&&ACC.access);
+const paid=()=>{ accFresh(); return !!(ACC&&ACC.access); };
 const isFree=id=>FREE.includes(id);
 const isMem=id=>MEMBER.includes(id)&&!isFree(id);
 const signed=()=>!!tok();
@@ -29554,12 +29564,26 @@ function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sa
   if(!paidRet){ v.innerHTML=page(LOADING); draw({force:!!tok()}); return 'Доступ · Подготовка к РК3'; }   /* 06.12: промокоды — всегда свежие, не из кэша */
   /* критика 05.12: банк после СБП часто возвращает в новую вкладку — sessionStorage там пуст, номер платежа берём и из localStorage */
   let pid=''; try{ pid=sessionStorage.getItem('rk3_pid')||localStorage.getItem('rk3_pid')||''; }catch(e){}
-  v.innerHTML=page(head('Проверяю оплату')+'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Узнаю у банка, прошла ли оплата. Обычно это несколько секунд.</div>');
   /* вернулись с оплаты в другой браузер (банк открыл ссылку не там, где платили): не показывать снова «Оплатить» без объяснения */
   if(!tok()){ draw({note:'<div class="rk3-wait err" role="status"><p>Если ты уже оплатил — войди тем же способом, что и при оплате: доступ уже в твоём аккаунте, платить второй раз не нужно.</p></div>'}); return 'Доступ · Подготовка к РК3'; }
-  const t0=Date.now(), done=(st)=>{ try{ sessionStorage.removeItem('rk3_pid'); localStorage.removeItem('rk3_pid'); }catch(e){}
-    if(st==='succeeded'){ try{ FX.paid(); TRACK('rk3_paid',{}); }catch(_){} draw({force:true,paid:true}); }
-    else info().then(I=>draw({force:true,note:`<div class="rk3-wait err" role="alert"><p>${st==='canceled'?'Оплата не прошла или отменена — деньги не списаны. Можно попробовать ещё раз.':'Банк ещё не подтвердил оплату. Если деньги списались, доступ откроется сам в течение 15 минут — эту страницу можно закрыть.'}</p>${helpHTML(I,pid)}</div>`})); };
+  /* 04.12: как в магазине приложений — кольцо заполняется, пока банк подтверждает (точного процента нет: быстро вначале,
+     медленнее к 92 %), подпись — что сейчас происходит; оплачено — кольцо замыкается, галочка, «динь», вибрация, конфетти */
+  v.innerHTML=page(head('Оплата')+'<div class="pr" role="status" aria-live="polite"><svg class="pr-svg" viewBox="0 0 80 80" aria-hidden="true"><circle class="pr-tr" cx="40" cy="40" r="34"/><circle class="pr-arc" cx="40" cy="40" r="34" pathLength="100"/><circle class="pr-dot" cx="40" cy="40" r="4.5"/><path class="pr-ok" d="M26.5 41.5 35.5 50.5 54 31" pathLength="100"/></svg><b class="pr-t">Проверяю оплату</b><span class="pr-s">Связываюсь с банком…</span></div>');
+  const pr=v.querySelector('.pr'), arc=pr.querySelector('.pr-arc'), sub=pr.querySelector('.pr-s'), ttl=pr.querySelector('.pr-t');
+  const say=t=>{ if(sub.dataset.t===t) return; sub.dataset.t=t; sub.classList.add('sw'); setTimeout(()=>{ sub.textContent=t; sub.classList.remove('sw'); },200); };
+  const STAGES=[[0,'Связываюсь с банком…'],[2500,'Банк подтверждает платёж…'],[12e3,'Банку нужно чуть больше времени — обычно до минуты'],[60e3,'Банк отвечает дольше обычного. Можно не ждать: доступ откроется сам, как только банк подтвердит']];
+  let fin=false; const t0=Date.now();
+  const tick=()=>{ if(fin||!v.isConnected) return; const e=Date.now()-t0, p=92*(1-Math.exp(-e/9000));
+    arc.style.strokeDasharray=p.toFixed(1)+' '+(100-p).toFixed(1); say(STAGES.filter(([at])=>e>=at).pop()[1]); setTimeout(tick,400); };
+  requestAnimationFrame(()=>requestAnimationFrame(tick));
+  const done=(st)=>{ fin=true; try{ sessionStorage.removeItem('rk3_pid'); localStorage.removeItem('rk3_pid'); }catch(e){}
+    if(st==='succeeded'){ try{ TRACK('rk3_paid',{}); }catch(_){}
+      arc.style.strokeDasharray='100 0'; pr.classList.add('done'); ttl.textContent='Оплачено'; say('Доступ открыт');
+      setTimeout(()=>{ try{ FX.paid(); }catch(_){} },700);   /* «динь» и вибрация — в момент, когда дорисовалась галочка */
+      /* доступ и цены грузятся одновременно с анимацией — после неё страница сразу готова, без второго ожидания */
+      Promise.all([access(true).catch(()=>null),info().catch(()=>null),new Promise(r=>setTimeout(r,1900))]).then(()=>{ if(v.isConnected&&/\/paid/.test(location.hash)) draw({paid:true}); });
+      return; }
+    pr.classList.add('err'); info().then(I=>draw({force:true,note:`<div class="rk3-wait err" role="alert"><p>${st==='canceled'?'Оплата не прошла или отменена — деньги не списаны. Можно попробовать ещё раз.':'Банк ещё не подтвердил оплату. Если деньги списались, доступ откроется сам в течение 15 минут — эту страницу можно закрыть.'}</p>${helpHTML(I,pid)}</div>`})); };
   const poll=()=>{ if(!v.isConnected||!/\/paid/.test(location.hash)) return;
     (pid?api('/api/pay/one?id='+encodeURIComponent(pid)).then(x=>x.status):api('/api/pay/status').then(()=>access(true)).then(A=>A.access?'succeeded':'pending'))
       .catch(()=>'pending').then(st=>{ if(st==='succeeded'||st==='canceled') return done(st); if(Date.now()-t0>180e3) return done('wait'); setTimeout(poll,Date.now()-t0<60e3?1200:3000); }); };
@@ -29825,7 +29849,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(wall) bindWall(v);
   bindIn(v);
   /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
-  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
+  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   if(!INFO&&!pd) info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК3 · Подготовка к РК'; }
@@ -32041,7 +32065,7 @@ function viewCab(v){
     $('cabOk').textContent='Сохранено'; try{ FX.buzz('success'); }catch(_){} setTimeout(()=>{ if(location.hash==='#/cab') viewCab(v); },700); });
   /* вход — в кабинете /lk/ (Яндекс ID, Telegram, почта); после входа кабинет возвращает сюда (lk_ret) */
   ['cabIn','cabTg'].forEach(id=>{ const li=$(id); if(li) li.addEventListener('click',()=>{ try{ localStorage.setItem('lk_ret','/new/#/cab'); }catch(_){} }); });
-  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
+  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); localStorage.removeItem('rk3_snap'); sessionStorage.removeItem('rk3_acc'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
   NEXT=null; return 'Личный кабинет'; }
 function viewHome(v){
   const chips=['задача 47','ДЗ 5 вариант 12','что такое горизонталь','как построить разрез'];
@@ -38603,7 +38627,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="red.js?v=8" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
-<script src="dzdeck.js?v=10" defer></script>
+<script src="dzdeck.js?v=11" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
 <script src="blue.js?v=5" defer></script>
 <script src="boot.js?v=1" defer></script>

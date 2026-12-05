@@ -637,7 +637,7 @@ function createApp(o){
     {command:'resume',description:'Снять напоминания с паузы'},{command:'stop',description:'Выключить напоминания'},{command:'help',description:'Что умеет бот'}];
   const ddmm=t=>{ const d=new Date(t+3*3600e3); return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+d.getUTCFullYear(); };
   function botMenu(user,lead){ const r=user&&user.reminders||{}, t=now(), acc=!!(user&&user.rk3&&user.rk3.until>t);
-    const kb=[[{text:'📐 Открыть сайт',url:SITE()},{text:'👤 Кабинет',url:cfg.frontUrl}],
+    const kb=[[{text:'📐 Открыть сайт',url:SITE()},{text:'👤 Кабинет',url:SITE()+'#/cab'}],
       [{text:acc?'🎯 Подготовка к РК3':'🎯 Подготовка к РК3 — открыть доступ',url:SITE()+(acc?'#/ng/rk3':'#/ng/rk3/buy')}],
       [{text:'❓ Спросить автора',url:SITE()+'#/ask'}]];
     if(user) kb.push([r.paused?{text:'🔔 Включить напоминания',callback_data:'resume'}:{text:'🔕 Напоминания на паузу',callback_data:'pause'}]);
@@ -690,11 +690,11 @@ function createApp(o){
   /* ── напоминания: запускается таймером каждые 15 минут ── */
   /* бот настраивается из облака: компьютер владельца может не видеть Telegram без VPN. Вебхук и команды — если ещё не те */
   async function ensureBot(){ if(!cfg.botToken||!cfg.webhookSecret||cfg.dev) return null;
-    const url=cfg.origin+'/api/tg/webhook', info=await o.bot.api('getWebhookInfo',{}).catch(()=>null);
+    const url=cfg.tgHook||cfg.origin+'/api/tg/webhook', info=await o.bot.api('getWebhookInfo',{}).catch(()=>null);
     const cv=C.sha256(JSON.stringify(BOT_CMDS)).slice(0,12), cur=await store.get('config','botcmds2').catch(()=>null);
     if(!cur||cur.v!==cv){ const r=await o.bot.api('setMyCommands',{commands:BOT_CMDS}).catch(()=>null); if(r&&r.ok) await store.put('config',{id:'botcmds2',v:cv}); }
     /* режим опроса: вебхука быть не должно (иначе getUpdates — 409) */
-    if(cfg.tgPull){ if(info&&info.ok&&info.result&&!info.result.url) return 'pull';
+    if(cfg.tgPull||cfg.tgBridge){ if(info&&info.ok&&info.result&&!info.result.url) return cfg.tgBridge?'bridge':'pull';
       const r=await o.bot.api('deleteWebhook',{drop_pending_updates:false}).catch(e=>({ok:false,description:e.message}));
       return r&&r.ok?'pull: вебхук снят':'fail: '+String((r&&r.description)||'нет ответа').slice(0,200); }
     if(info&&info.ok&&info.result&&info.result.url===url) return 'ok';
@@ -703,7 +703,8 @@ function createApp(o){
 
   /* ── бот забирает обновления сам (getUpdates) ──
      Серверы Telegram то и дело не достают до Yandex Cloud: вебхук — «Connection timed out», бот молчит, вход и регистрация
-     через Telegram встают. Наш сервер до api.telegram.org достаёт, поэтому обновления забираем сами:
+     через Telegram встают. Опрос работает, только если сервер достаёт до Bot API: напрямую из Yandex Cloud — нет (04.12:
+     UND_ERR_CONNECT_TIMEOUT), поэтому с посредником (TG_RELAY, relay/tg) включён вебхук через посредника, а опрос выключен:
      — таймер раз в минуту (index.remind с payload tgpull): длинный опрос ~55 с, бот отвечает сразу;
      — вкладка, которая ждёт «Да, войти» (POST /api/auth/tg/poll): короткий опрос — если таймер не запущен.
      Один опрашивающий за раз (замок в config/tgpull), номер следующего обновления — там же: обновление не обработается дважды. */
@@ -745,7 +746,7 @@ function createApp(o){
       /* одно напоминание в день даже при параллельных запусках: сначала занять день, потом писать */
       if(!(await store.put('remsent',{id:u.id+':'+d.date,exp:t+3*DAY},{ifNotExists:true}))) continue;
       await store.update('users',u.id,{reminders:Object.assign({},u.reminders,{lastSent:d.date})});
-      const r=await o.bot.send(u.tgId,text,{reply_markup:{inline_keyboard:[[{text:'Открыть кабинет',url:cfg.frontUrl}],[{text:'Пауза',callback_data:'pause'}]]}});
+      const r=await o.bot.send(u.tgId,text,{reply_markup:{inline_keyboard:[[{text:'Открыть кабинет',url:SITE()+'#/cab'}],[{text:'Пауза',callback_data:'pause'}]]}});
       if(r&&r.ok) out.sent++; else if(r&&r.error_code===403) await store.update('users',u.id,{reminders:Object.assign({},u.reminders,{lastSent:d.date,canWrite:false})}); }
     /* Штаб: эпики идут и без открытого ЛК — шаг планировщика каждые 15 минут */
     try{ out.hq=await hq.tick(); }catch(e){ log.error('штаб',e&&e.message); out.hq={error:String(e&&e.message||e).slice(0,200)}; }
