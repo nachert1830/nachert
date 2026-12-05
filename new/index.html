@@ -5791,7 +5791,8 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 </div></div><!--/rk3snap--></template>
 <script>(function(){try{if(!/^#\/ng\/rk3\/?$/.test(location.hash))return;var v=document.getElementById('view'),h='',x=null;
 try{x=JSON.parse(localStorage.getItem('rk3_snap')||'null');}catch(e){}
-if(x&&x.h&&Date.now()-x.t<30*864e5)h=x.h;else{var t=document.getElementById('rk3snap0');h=t?t.innerHTML.replace(/<!--\/?rk3snap-->/g,''):'';}
+var k='';try{var tv=localStorage.getItem('lk_tok');try{tv=JSON.parse(tv)||tv;}catch(_){}if(tv){var hh=0;for(var i=0;i<tv.length;i++)hh=(hh*31+tv.charCodeAt(i))|0;k=(hh>>>0).toString(36);}}catch(_){}
+if(x&&x.h&&Date.now()-x.t<30*864e5&&(x.k||'')===k)h=x.h;else{var t=document.getElementById('rk3snap0');h=t?t.innerHTML.replace(/<!--\/?rk3snap-->/g,''):'';}
 if(!h||!/rkq-steps/.test(h))return;v.innerHTML=h;v.dataset.snap='1';
 var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.style.height=Math.max(380,Math.round(innerHeight-w.getBoundingClientRect().top-90))+'px';}catch(e){}})();</script>
 
@@ -29412,12 +29413,18 @@ const loadTicket=seed=>once('/api/rk3/ticket?seed='+seed).then(d=>link(d.qs));
 
 /* доступ: кэш на 2 минуты (sessionStorage); решает всё равно сервер — без доступа задачи просто не придут */
 const SSK='rk3_acc';
-let ACC=(()=>{ try{ const c=JSON.parse(sessionStorage.getItem(SSK)||'null'); return c&&Date.now()-c.t<120e3?c.v:null; }catch(e){ return null; } })();
-function access(force){ if(!force&&ACC) return Promise.resolve(ACC);
-  if(!tok()) return Promise.resolve(ACC={guest:true,access:null,codes:[]});
-  return api('/api/rk3/status').then(v=>{ ACC=v; try{ sessionStorage.setItem(SSK,JSON.stringify({t:Date.now(),v})); }catch(e){} return v; })
+/* 07.12: доступ — у аккаунта, не у браузера. Всё, что сайт запоминает о доступе (ACC, rk3_acc, снимок rk3_snap), помечено ключом
+   аккаунта (хэш токена входа): вышел или вошёл другим — запомненное не действует, «доступ есть» не остаётся после выхода */
+const accKey=()=>{ const t=tok(); if(!t) return ''; let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return (h>>>0).toString(36); };
+let ACCK='';
+let ACC=(()=>{ try{ const c=JSON.parse(sessionStorage.getItem(SSK)||'null'); if(c&&Date.now()-c.t<120e3&&c.k&&c.k===accKey()){ ACCK=c.k; return c.v; } return null; }catch(e){ return null; } })();
+function accFresh(){ if(ACC&&ACCK!==accKey()){ ACC=null; FULL=false; try{ sessionStorage.removeItem(SSK); }catch(e){} } }
+function access(force){ accFresh(); if(!force&&ACC) return Promise.resolve(ACC);
+  const k=accKey(); ACCK=k;
+  if(!k) return Promise.resolve(ACC={guest:true,access:null,codes:[]});
+  return api('/api/rk3/status').then(v=>{ if(accKey()!==k) return access(force); ACC=v; try{ sessionStorage.setItem(SSK,JSON.stringify({t:Date.now(),k,v})); }catch(e){} return v; })
     .catch(e=>{ ACC=e.status===401?{guest:true,access:null,codes:[]}:{access:null,codes:[],error:e.message}; return ACC; }); }   /* ACC задан всегда — экраны не перезапрашивают по кругу */
-const paid=()=>!!(ACC&&ACC.access);
+const paid=()=>{ accFresh(); return !!(ACC&&ACC.access); };
 const isFree=id=>FREE.includes(id);
 const isMem=id=>MEMBER.includes(id)&&!isFree(id);
 const signed=()=>!!tok();
@@ -29817,7 +29824,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(wall) bindWall(v);
   bindIn(v);
   /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
-  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
+  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   if(!INFO&&!pd) info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК3 · Подготовка к РК'; }
@@ -32028,7 +32035,7 @@ function viewCab(v){
     $('cabOk').textContent='Сохранено'; try{ FX.buzz('success'); }catch(_){} setTimeout(()=>{ if(location.hash==='#/cab') viewCab(v); },700); });
   /* вход — в кабинете /lk/ (Яндекс ID, Telegram, почта); после входа кабинет возвращает сюда (lk_ret) */
   ['cabIn','cabTg'].forEach(id=>{ const li=$(id); if(li) li.addEventListener('click',()=>{ try{ localStorage.setItem('lk_ret','/new/#/cab'); }catch(_){} }); });
-  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
+  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); localStorage.removeItem('rk3_snap'); sessionStorage.removeItem('rk3_acc'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
   NEXT=null; return 'Личный кабинет'; }
 function viewHome(v){
   const chips=['задача 47','ДЗ 5 вариант 12','что такое горизонталь','как построить разрез'];
