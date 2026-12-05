@@ -32139,6 +32139,8 @@ function viewHome(v){
   /* копия (01.12, вечер): сверху — новости, под ними агент: заголовок, строка как у Gemini (радуга — только по её ободку),
      подсказки. Ввод на телефоне — режим поиска как в Google: строка закреплена наверху, ответы под ней (new/blue.js).
      Ниже — разделы двух предметов и подвал (логотип, просмотры, владелец) */
+  /* 07.12: на снимке главной (HOMESNAP) могли начать вводить вопрос до запуска кода — текст и фокус переносим в живую строку */
+  const snapIn=v.dataset.snap==='home'?v.querySelector('.sr-in'):null, typed=snapIn?snapIn.value:'', typedFocus=!!snapIn&&document.activeElement===snapIn;
   v.innerHTML=`<div class="wrap page home bh" id="v8h">
    <section class="bh-news" aria-label="Сейчас важно"><div class="hn" id="hnews">${homeNews()}</div></section>
    <section class="bh-ai" id="hsearch" aria-labelledby="agH">
@@ -32181,7 +32183,8 @@ function viewHome(v){
     if(window.VOICE) addMic(); else window.addEventListener('load',addMic,{once:true});
     const ag=window.AGENT&&!window.MM_OFF?AGENT.bind({jelly:null,say:$('agSay'),input:api,res:()=>$('srHres'),chips:v.querySelector('.ag-chips')}):null;
     v.querySelectorAll('[data-hq]').forEach(b=>b.addEventListener('click',()=>{ api.run(b.dataset.hq); quick(); if(ag) ag.react(); api.focus(); }));
-    const kq=POP?SEARCH.keep():''; if(kq){ api.run(kq); quick(); if(ag) ag.react(); } }
+    const kq=POP?SEARCH.keep():''; if(kq){ api.run(kq); quick(); if(ag) ag.react(); }
+    if(typed.trim()){ api.run(typed); quick(); if(ag) ag.react(); } if(typedFocus) api.focus(); }
   if(/^#\/install\b/.test(location.hash)) setTimeout(()=>{ if(/^#\/install\b/.test(location.hash)&&!document.getElementById('fxSheet')) A2HS.open(); },450);
   delete v.dataset.snap; HOMESNAP.later();
   return '';
