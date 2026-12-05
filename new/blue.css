@@ -37,6 +37,7 @@
 body{background:var(--paper)}
 ::selection{background:color-mix(in srgb,var(--acc) 28%,transparent)}
 @property --bga{syntax:'<angle>';inherits:false;initial-value:0deg}
+/* радужный ободок крутится шагами (17 обновлений/с вместо 60): анимация CSS-переменной пересчитывает стиль и перерисовывает ободок каждый кадр, на тонкой линии шаги не видны */
 @keyframes bgaSpin{to{--bga:360deg}}
 
 /* ── логотип: исходный чистый синий, без бледности ── */
@@ -87,9 +88,9 @@ body{background:var(--paper)}
 /* строка — как у Gemini: высокая капсула, тонкий переливающийся ободок (единственное место радуги) */
 .bh-box form.sr-form{position:relative!important;display:flex!important;align-items:center;gap:4px;height:62px!important;min-height:62px!important;margin:0!important;padding:0 7px 0 20px!important;
   border-radius:999px!important;border:1.5px solid transparent!important;transform:none!important;top:auto!important;
-  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s linear infinite;
+  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s steps(120) infinite;
   box-shadow:0 12px 30px -20px rgba(30,111,217,.55)!important}
-.bh-box::before{content:"";position:absolute;z-index:-1;left:8%;right:8%;top:20px;height:44px;border-radius:999px;background:var(--gem-rain);filter:blur(22px);opacity:.28;animation:bgaSpin 7s linear infinite;pointer-events:none}
+.bh-box::before{content:"";position:absolute;z-index:-1;left:8%;right:8%;top:20px;height:44px;border-radius:999px;background:var(--gem-rain);filter:blur(22px);opacity:.28;animation:bgaSpin 7s steps(120) infinite;pointer-events:none}
 .bh-box:focus-within::before{opacity:.42}
 .bh-box form.sr-form::before,.bh-box form.sr-form::after{display:none!important}
 .bh-box .sr-ic{display:none!important}
@@ -199,7 +200,7 @@ html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
 .aif-chips::-webkit-scrollbar{display:none}
 .aif-chips button{flex:none;height:34px;padding:0 13px;border:0;border-radius:999px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font:600 13px/34px var(--sans);cursor:pointer}
 #aif .aif-in{display:flex;align-items:center;gap:8px;height:58px;margin:0;padding:0 6px 0 20px;border-radius:999px;border:1.5px solid transparent;
-  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s linear infinite;box-shadow:0 12px 30px -20px rgba(30,111,217,.55);color:var(--ink)}
+  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s steps(120) infinite;box-shadow:0 12px 30px -20px rgba(30,111,217,.55);color:var(--ink)}
 #aif .aif-in input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:inherit;font:500 17px/1 var(--sans)}
 #aif .aif-in input::placeholder{color:var(--mut)}
 #aif .aif-in button{flex:none;width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;cursor:pointer;transition:opacity .15s,transform .15s}

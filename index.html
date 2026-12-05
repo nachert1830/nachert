@@ -30284,8 +30284,13 @@ let IG4ART='';
 /* ═══ SXART — карточка «Как пересекаются поверхности»: белый конус, сквозь него жёлтый цилиндр, красная линия пересечения; медленно вращается.
    Canvas: грани по глубине, задние отброшены, части цилиндра внутри конуса и конуса внутри цилиндра не рисуются (как тело).
    Линия пересечения — точно: точка цилиндра (x, r·cos φ, zc + r·sin φ) лежит на конусе, когда x² + y² = w(z)²; видна, если обе поверхности там смотрят на зрителя. */
+/* Декоративные холсты главной (SXART, IG4 ниже): не чаще 30 кадров/с и пауза, пока страницу листают или ведут пальцем —
+   иначе на слабом телефоне главная в покое занимала процессор на 99 % и прокрутка дёргалась */
+const HCFRAME=(function(){ let busy=0; const mark=()=>{ busy=performance.now(); };
+  ['scroll','touchmove','wheel'].forEach(e=>addEventListener(e,mark,{passive:true,capture:true}));
+  return (t,last)=>t-last>=33&&t-busy>180; })();
 const SXART=(function(){
-  const H=100, Rb=48, zc=36, r=19, Lc=84, NA=48, NZ=16, NL=28, EL=.34, ce=Math.cos(EL), se=Math.sin(EL), T=20;
+  const H=100, Rb=48, zc=36, r=19, Lc=84, NA=36, NZ=10, NL=18, EL=.34, ce=Math.cos(EL), se=Math.sin(EL), T=20;
   const w=z=>Rb*(H-z)/H, kq=Math.hypot(1,Rb/H);
   const coneF=p=>(Math.hypot(p[0],p[1])-w(p[2]))/kq, cylF=p=>Math.hypot(p[1],p[2]-zc)-r;
   const L=(()=>{ const v=[-.5,.45,.75],n=Math.hypot(...v); return v.map(x=>x/n); })();
@@ -30321,9 +30326,9 @@ const SXART=(function(){
       cu.forEach(o=>{ if(vis(o.nc)>-.2&&vis(o.ny)>-.05) seg.push(pr(rot(o.p))); else flush(); }); flush(); }); }
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, TH0=.18;
   function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false; const t0=performance.now();
-    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
+    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(1.5,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
     const th=t=>TH0+.42*Math.sin(2*Math.PI*((t-t0)/1000)/T);   /* покачивается ±24°: обе кривые всё время на виду */
-    const draw=t=>{ raf=0; if(!cv.isConnected) return; frame(cv,th(t)); if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,th(t)); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,TH0);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,th(performance.now())); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
@@ -30373,8 +30378,8 @@ const IG5ART=(function(){
     ctx.beginPath(); for(let i=0;i<=NS;i++){ const a=2*Math.PI*i/NS, p=pr(rot([r*Math.cos(a),r*Math.sin(a),HH])); i?ctx.lineTo(...p):ctx.moveTo(...p); } ctx.stroke(); }
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false,t0=performance.now();
-    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
-    const draw=t=>{ raf=0; if(!cv.isConnected) return; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(1.5,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,-.5);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,-.5+2*Math.PI*((performance.now()-t0)/1000)/T); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
