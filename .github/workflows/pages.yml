@@ -32,6 +32,12 @@ jobs:
               --exclude=./README.md --exclude=./eyes-eval.json --exclude=./ceo-deploy.yml -cf - . | tar -xf - -C _site
           node tools/md-page.js tests/README.md _site/check/index.html "Как проверяется сайт"
           test -f _site/CNAME && test -f _site/.nojekyll && test -f _site/new/index.html && test -f _site/check/index.html
+      # 06.12: большие встроенные скрипты и стили /new/ — в файлы new/b/<хэш> без комментариев и отступов (проверка токенов
+      # в самом шаге: не совпало — публикация падает), корень — переадресация на /new/ вместо старого сайта (tools/site-build.js)
+      - name: Собрать витрину для быстрой загрузки
+        run: |
+          STRICT=1 node tools/site-build.js _site
+          test -f _site/index-old.html && ls _site/new/b/*.js >/dev/null
       - name: Платного генератора РК3 в сайте нет
         run: |
           for d in server docs tests tools; do if [ -e "_site/$d" ]; then echo "::error::$d/ попал в сайт"; exit 1; fi; done

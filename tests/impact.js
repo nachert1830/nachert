@@ -65,6 +65,7 @@ for (const f of files) {
   else if (/^server\/lib\/mm\/|^server\/test\/mm/.test(f)) { out.server = true; add(f + ' (Мармелад — старшая модель)', 'mm'); }
   else if (/^new\/(agent|guide|luka|brain)\.js$/.test(f)) add(f + ' (Мармелад на сайте)', 'mm', 'newcopy');
   else if (/^(kernel\/rk3\.js|kernel\/rk3ig\/|tools\/rk3ig\/)/.test(f)) add(f + ' (РК3 по инже: тренажёр и база заданий)', 'rk3ig', 'newcopy');
+  else if (/^(tools\/site-build\.js|tests\/csp-preload\.js|sw\.js)$/.test(f)) add(f + ' (загрузка: сборка витрины, CSP, сервис-воркер)', 'newcopy');
   else if (/^new\/(index\.html|learn\.js)$/.test(f)) add(f + ' (копия /new/, в том числе РК3 за 9 шагов)', 'newcopy', 'rk3p', 'rk3ig');
   else if (/^new\//.test(f)) add(f + ' (копия /new/)', 'newcopy');
   else if (f === 'lk/tutor.js') add(f + ' (наставник на ИГ №4)', 'tutor', 'crawl');

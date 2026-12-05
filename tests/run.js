@@ -293,6 +293,7 @@ function serve(){ return new Promise(res=>{ const srv=http.createServer((q,r)=>{
   if(on('rk3ig')) { const k4=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
     report('РК3 по инже', await require('./rk3ig.js').rk3igCheck(k4,URL)); await k4.close(); }
   if(on('newcopy')) { const bad=await require('./new-copy.js').run(); info.push('Копия /new/: '+bad.length+' замечаний'); report('Копия сайта /new/',bad); }
+  if(on('newcopy')) { const bad=await require('./csp-preload.js').run(); info.push('Загрузка и сборка витрины: '+bad.length+' замечаний'); report('Загрузка: предзагрузка, CSP, сборка витрины',bad); }
 
   /* 3о. Мармелад (tests/mm.js): построения сходятся с расчётом, движок на эталоне и слепом наборе, сцена 3D + эпюр, база сервера */
   if(on('mm')) { const r=require('child_process').spawnSync(process.execPath,[require('path').join(__dirname,'mm.js')],{encoding:'utf8',timeout:600000});

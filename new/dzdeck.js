@@ -208,7 +208,7 @@
   /* на низком экране стопки короче: меньше полосок сверху и снизу — раскрытая карточка не уходит под меню */
   function geo(){var H=stage.clientHeight,ch=0;G.H=H;
     for(NA=3;NA>=1;NA--){ch=H-TOP0-NA*PA-GAP-PB*(NA>1?2:1)-BOT;if(ch>=280) break;}
-    if(NA<1) NA=1;G.ch=Math.round(Math.max(200,Math.min(420,ch)));
+    if(NA<1) NA=1;G.ch=Math.round(Math.max(140,Math.min(420,ch)));   /* 140: при увеличении браузера 200–300 % карточка не уходит под меню */
     /* раскрытая карточка уезжает на (ch+GAP): палец проходит половину этого пути — колода идёт за пальцем, а не убегает от него */
     PX=Math.round(Math.max(150,Math.min(230,(G.ch+GAP)*.5)));
     for(var i=0;i<els.length;i++){els[i].style.height=G.ch+'px';els[i].style.setProperty('--ch',G.ch+'px');}}
@@ -319,7 +319,9 @@
   function wheelEnd(){W.on=false;var h=W.hist,vp=0;
     if(h.length>1){var a=h[0],b=h[h.length-1];if(b[0]>a[0]) vp=(b[1]-a[1])/(b[0]-a[0])*1000;}
     var t=Math.round(M.p+Math.max(-1.5,Math.min(1.5,vp*.06)));M.v=0;go(t);}
-  sc.addEventListener('wheel',function(e){if(FX>=0) return;e.preventDefault();var now=performance.now();
+  sc.addEventListener('wheel',function(e){if(FX>=0) return;
+    /* Ctrl/⌘ + колесо (и щипок тачпада) — масштаб страницы в браузере: не перехватываем */
+    if(e.ctrlKey||e.metaKey) return;e.preventDefault();var now=performance.now();
     if(mouseWheel(e)){if(now-wt>220) wacc=0;wt=now;wacc+=e.deltaMode===1?e.deltaY*30:e.deltaY;var th=60;
       while(Math.abs(wacc)>=th){var s=wacc>0?1:-1;wacc-=s*th;var n=Math.max(0,Math.min(L.length-1,Math.round(M.to)+s));if(n===M.to){if(!M.bump){M.bump=true;buzz(22);}}else M.bump=false;go(n);}
       return;}
