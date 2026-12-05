@@ -128,6 +128,7 @@ const HK=()=>'mm_hist:'+location.hash.replace(/\/\d+$/,'');
 const HIST={get(){try{return JSON.parse(sessionStorage.getItem(HK())||'[]');}catch(e){return [];}},set(L){try{sessionStorage.setItem(HK(),JSON.stringify(L.slice(-12)));}catch(e){}}};
 function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c);
   const el=document.createElement('div');el.className='lk-w lk-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Помощник');
+  try{if(api.newPoints&&window.ORIGIN&&api.newPoints().length)R.push({id:'origins',q:'Откуда точки этого шага?',a:'',act:'origins',kw:BR().kw('откуда точки как получили нашли построили точку'),own:true,sources:[]});}catch(e){}
   document.body.appendChild(el);document.documentElement.classList.add('lk-open');   /* 05.12: на компьютере окно — панелью справа, страница сдвигается (blue.css) */
   document.body.appendChild(el);OPEN={el,paper,api,c,R,used:new Set(),more:true,hist:HIST.get()};
   /* 02.12: модель диалога (new/mm/dialog.js) — у вопроса свой ход; ответ старшей модели или наставника не попадёт под следующий вопрос */
@@ -196,6 +197,8 @@ function bindBubble(){const {el}=OPEN;
     box.querySelectorAll('[data-lq]').forEach(b=>b.onclick=()=>{box.remove();OPEN.selfx=false;OPEN.lastQ=b.textContent;answer(OPEN.R.find(r=>r.id===b.dataset.lq)||null,'button');});};
   const m=el.querySelector('[data-more]');if(m)m.onclick=()=>{OPEN.more=true;say(el.querySelector('.lk-say').innerHTML,{sources:OPEN.lastSrc});};
   const gb=el.querySelector('[data-go]');if(gb)gb.onclick=()=>{const g=OPEN.go, api=OPEN.api;close();try{api.goGlobal(g.id,g.step);}catch(e){}};
+  el.querySelectorAll('[data-or]').forEach(b=>b.onclick=()=>{OPEN.lastQ='Откуда точка '+b.dataset.or+'?';originAsk(b.dataset.or);});
+  el.querySelectorAll('[data-orgo]').forEach(b=>b.onclick=()=>{const api=OPEN.api, paper=OPEN.paper, k=+b.dataset.orgo, q=b.dataset.q;try{api.goGlobal(null,k);}catch(e){}setTimeout(()=>{try{origin(paper,api,q);}catch(e){}},420);});
   el.querySelectorAll('[data-gostep]').forEach(b=>b.onclick=()=>{const api=OPEN.api, k=+b.dataset.gostep;close();try{api.goGlobal(null,k);}catch(e){}});
   const a=el.querySelector('[data-ai]');if(a)a.onclick=()=>askAi(OPEN.lastText||'');
   const cs=el.querySelector('[data-cons]');if(cs)cs.onchange=async()=>{if(!cs.checked)return;cs.disabled=true;await consent();askAi(OPEN.lastText||'');};
@@ -222,6 +225,7 @@ function selfCheck(text){const c=OPEN.c, b=blocks(c.st), key=[...new Set(BR().kw
   if(hit.length>=need){say('Верно — главное ты назвал. Сверь с разбором: '+(b.why||b.what),{sources:OPEN.lastSrc||[{kind:'step',label:'шаг '+c.k+' разбора '+placeId(c),step:c.gstep||c.k}]});mood(btnOf(),'happy',1400);}
   else{say('Пока не хватает главного. Подсказка — слова из разбора: <b>'+esc(words.join(', ')||'почему так')+'</b>. Попробуй ещё раз или открой «Почему так?».',{selfx:true});mood(btnOf(),'think');}}
 function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf();
+  if(r.act==='origins'){const ns=OPEN.api.newPoints();say(ns.length?'Какая точка? Нажми — расскажу, откуда она взялась. Можно и прямо на чертеже: коснись точки или её подписи.<div class="lk-q lk-or">'+ns.map(n=>'<button type="button" data-or="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>':'На этом шаге новых подписанных точек нет. Коснись любой точки на чертеже — расскажу, откуда она.');track('answer',{rid:'origins',how,src:OPEN.c.src});return;}
   if(r.act==='selfx'){OPEN.selfx=true;say('Объясни своими словами одной фразой: что мы сделали на этом шаге и почему.',{selfx:true});return;}
   if(r.act==='show')try{OPEN.api.show();}catch(e){}
   if(r.act==='3d'){const api=OPEN.api;setTimeout(()=>{try{api.open3d(r.o3||null);}catch(e){}},600);}
@@ -237,9 +241,21 @@ function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf()
   if(v.ok)say(r.a,{rate:r.id,sources:r.sources});else say('Не знаю точно. '+ASK_HTML+'?',{rate:'miss'});
   speak(v.ok?r.a:'');mood(pen,v.ok?'happy':'sad',900);if(v.ok)mood(pen,'talk',900);}
 const speak=h=>{try{if(h&&window.VOICE&&VOICE.on&&VOICE.on())VOICE.speak(h);}catch(e){}};
+/* ── 05.12: откуда точка (new/origin.js) — «как мы получили точку 7?», касание точки на чертеже, кнопки точек шага ── */
+const PQ=/(?:точк\S*|т\.)\s*[«"]?([A-Za-zА-ЯЁа-яё]?\d{0,2}(?:[_₀-₉]\d?)*[₀-₉]*\s?(?:[′″‴]|''|'|")?)(?=$|[\s?,.!»"])/i;
+function pointQ(text){const s=String(text||'');if(!/(как|откуда|где|почему|зачем|что за|отку|получ|нашл|наход|постро|взял|появ|определ)/i.test(s))return null;
+  const m=PQ.exec(s);if(m&&m[1]&&m[1].trim()&&!/^(на|в|и|а|с)$/i.test(m[1].trim()))return m[1].replace(/\s+/g,'');
+  const m2=/(?:откуда|как\s+(?:мы\s+)?(?:получ|нашл|наш|постро|определ)\S*)\s+([A-ZА-ЯЁ](?:\d|[₀-₉])*\s?(?:[′″‴]|''|')?|\d{1,2}(?:[₀-₉])*\s?(?:[′″‴]|''|')?)(?=$|[\s?,.!])/.exec(s);return m2?m2[1].replace(/\s+/g,''):null;}
+function originAsk(q){if(!OPEN||!OPEN.api.origin)return false;let r=null;try{r=OPEN.api.origin(q);}catch(e){console.error(e);}if(!r)return false;
+  track('origin',{q:String(q).slice(0,8),ok:r.list&&r.list.length?1:0,src:OPEN.c.src});
+  if(r.none){const ns=OPEN.api.newPoints?OPEN.api.newPoints():[];say('Точки «'+esc(q)+'» на этом чертеже нет.'+(ns.length?' Новые точки этого шага:<div class="lk-q lk-or">'+ns.map(n=>'<button type="button" data-or="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>':' Коснись точки на чертеже — расскажу, откуда она.'));return true;}
+  const html=r.list.map(x=>x.html+(x.step>r.k?' <button type="button" class="lk-orgo" data-orgo="'+(r.off+x.step)+'" data-q="'+esc(x.name)+'">Перейти на шаг '+x.step+' →</button>':'')).join('<hr class="lk-orhr">');
+  say(html,{rate:'origin'});mood(btnOf(),'happy',900);remember('откуда '+q,html);return true;}
+function origin(paper,api,q){if(!OPEN||OPEN.paper!==paper)open(paper,api);if(!OPEN)return;OPEN.lastQ='Откуда точка '+q+'?';originAsk(q);}
 function ask(text){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=text;const c=OPEN.c;
   /* команда — сразу действие */
   const cmd=command(text,c);
+  {const pq=cmd?null:pointQ(text);if(pq&&originAsk(pq))return;}
   if(cmd&&cmd.act==='go'){const api=OPEN.api;remember(text,'Шаг '+cmd.k);track('cmd',{act:'go',src:c.src});close();try{api.goGlobal(null,c.gstep!=null?c.gstep-c.k+cmd.k:cmd.k);}catch(e){}return;}
   if(cmd&&cmd.act==='3d'&&cmd.o){const api=OPEN.api;remember(text,cmd.say);track('cmd',{act:'3d',src:c.src});say(cmd.say,{sources:[{kind:'site',label:'3D-модель шага'}]});mood(btnOf(),'happy',900);
     setTimeout(()=>{try{if(window.TASK3D&&TASK3D.isOpen&&TASK3D.isOpen()){const o=cmd.o;if(o.view)TASK3D.view(o.view);if(o.points&&o.points.length)TASK3D.highlight(o.points);if(o.focus)setTimeout(()=>TASK3D.focus(o.focus),560);if(o.tour)TASK3D.tour();}
@@ -297,7 +313,7 @@ function attach(paper,api){if(window.MM_OFF||!paper||paper.querySelector('.lk-b'
     setTimeout(()=>{try{if(gq.step)api.goGlobal(null,gq.step);if(gq.o3d)setTimeout(()=>{api.open3d(null);if(gq.nar)setTimeout(()=>{try{TASK3D.narrate(true);}catch(e){}},700);if(gq.pts&&gq.pts.length)setTimeout(()=>{try{TASK3D.highlight(gq.pts);TASK3D.view('home');}catch(e){}},700);},gq.step?450:0);   /* «Проверь мой лист» → точки замечаний в 3D */}catch(e){}},350);}}catch(e){}
   /* вход в разбор варианта ДЗ — один раз на вариант Мармелад сам предлагает сначала попробовать */
   /* сам не открываюсь: знания — только по запросу (кнопка «Объясни» у шага или касание желе) */}
-self.LUKA={attach,close,explain,open:(p,a)=>open(p,a),ask:t=>ask(t),_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};
+self.LUKA={attach,close,explain,origin,open:(p,a)=>open(p,a),ask:t=>ask(t),_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};
 /* чертежи, отрисованные до загрузки этого файла */
 document.querySelectorAll('.pl-paper,.igb-pic').forEach(p=>{if(p.__lk)attach(p,p.__lk);});
 })();

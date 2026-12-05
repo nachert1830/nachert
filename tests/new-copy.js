@@ -127,6 +127,20 @@ async function run() {
         if (!r.ok) B(dev.name + ': Помощник объясняет шаг тетради', JSON.stringify(r));
         if (!r.follow) B(dev.name + ': Помощник открыт — объясняет следующий шаг', JSON.stringify(r));
         if (r.vw >= 900 && r.right < r.vw / 2) B(dev.name + ': на компьютере Помощник — панелью справа', JSON.stringify(r)); }
+      /* 05.12: откуда точка (new/origin.js) — вопрос словами и касание подписи на чертеже; ответ — шаг и линии, через которые построена */
+      await check('#/ng/tasks/72', '.pl-paper .lk-b', 'задача 72 тетради');
+      { const r = await page.evaluate(async () => { const t = WB3.tasks.find(x => x.n === 72), p = PLAYER.partsOf(t)[0], e = window.ORIGIN && ORIGIN.explain(p, '7′', { q: t.q });
+          for (let i = 0; i < 4; i++) { document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 250)); }
+          document.querySelector('.lk-b').click(); await new Promise(f => setTimeout(f, 500)); const w = document.querySelector('.lk-w');
+          w.querySelector('.lk-in input').value = 'Как мы нашли точку 2?'; w.querySelector('.lk-in').requestSubmit(); await new Promise(f => setTimeout(f, 600));
+          const ask = (document.querySelector('.lk-w .lk-say') || {}).textContent || '';
+          const lab = [...document.querySelectorAll('.pl-paper svg text[data-l]')].find(x => x.getAttribute('data-l') === '7′'); if (lab) lab.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          await new Promise(f => setTimeout(f, 600)); const tap = (document.querySelector('.lk-w .lk-say') || {}).textContent || ''; const hl = document.querySelectorAll('.pl-paper svg text.or-hl').length;
+          const x = document.querySelector('.lk-w .lk-x'); if (x) x.click();
+          return { e: e ? e.html.replace(/<[^>]+>/g, '').slice(0, 160) : '', ask: ask.slice(0, 120), tap: tap.slice(0, 120), hl, lab: !!lab }; });
+        if (!/шаге 4/.test(r.e) || !/линия связи из 7″/.test(r.e)) B(dev.name + ': откуда точка 7′ (№72)', r.e);
+        if (!/Точка 2″/.test(r.ask) || !/Как построена/.test(r.ask)) B(dev.name + ': «Как мы нашли точку 2?» — ответ по точке', r.ask);
+        if (!r.lab || !/Точка 7′/.test(r.tap) || r.hl < 1) B(dev.name + ': касание подписи 7′ — откуда точка, подпись мигает', JSON.stringify(r)); }
       /* 03.12 (new/method.js, pathOf): подготовка к ДЗ по инже убрана — на странице только решение или поле варианта.
          06.12: раньше здесь ждали «Пройти подготовку», и проверка проходила только за счёт кнопки, оставшейся от прошлого экрана */
       await check('#/ig4', '.dzp-sec', 'страница ИГ ДЗ №4');

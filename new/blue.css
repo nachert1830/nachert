@@ -1022,3 +1022,12 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
   html.lk-open .lk-w.lk-sheet .lk-grab{display:none}
 }
 @media (min-width:900px) and (prefers-reduced-motion:reduce){ html.lk-open body{transition:none} }
+
+/* ── 05.12: откуда точка (new/origin.js): подпись точки нажимается, найденная точка и её «родители» мигают ── */
+.pl-paper svg.dwg text[data-l]{cursor:pointer}
+@keyframes orHl{0%,100%{fill:var(--or-c,#c9302c)}50%{fill:#F5A524}}
+.pl-paper svg.dwg text.or-hl{fill:#c9302c!important;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;animation:orHl .8s ease-in-out 3}
+.lk-w .lk-orhr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.lk-w .lk-orgo{display:inline-flex;margin-top:6px;min-height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--blue-s);color:var(--acc);font:700 13px var(--sans);cursor:pointer}
+.lk-w .lk-or{margin:8px 0 0!important;flex-wrap:wrap!important}
+@media (prefers-reduced-motion:reduce){ .pl-paper svg.dwg text.or-hl{animation:none} }

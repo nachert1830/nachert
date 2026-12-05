@@ -5741,7 +5741,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=28">
+<link rel="stylesheet" href="blue.css?v=29">
 <link rel="stylesheet" href="rk3sale.css?v=8">
 </head>
 <body>
@@ -5961,7 +5961,7 @@ function text(ctx,p,s,cls,dx,dy,anchor){
   if(ctx.halo) return;
   const P=ctx.T(p);
   ctx.out.push(el('text',{x:N(P[0]+(dx||0)),y:N(P[1]+(dy||0)),class:cls||'lbl',
-    'text-anchor':anchor||'start','data-ax':N(P[0]),'data-ay':N(P[1])}, lblMarkup(s,ctx.scene&&ctx.scene.rom)));
+    'text-anchor':anchor||'start','data-ax':N(P[0]),'data-ay':N(P[1]),'data-l':/\bpt\b/.test(cls||'')?esc(s):undefined}, lblMarkup(s,ctx.scene&&ctx.scene.rom)));   /* data-l — имя точки: «откуда точка» (new/origin.js) */
 }
 const K = { main:[PAL.ink,null,W.main], thin:[PAL.thin,null,W.thin],
   aux:[PAL.aux,null,W.aux], auxd:[PAL.aux,'5 3',W.aux], res:[PAL.res,null,W.res],
@@ -6742,6 +6742,14 @@ function mount(root,t,opt){
     /* объекты чертежа (точки, прямые, плоскости, следы, поверхности) с шагом появления — без открытия 3D (Помощник, new/mm/scene.js) */
     objects(){ try{ return window.TASK3D&&TASK3D.objectsOf&&TASK3D.has(part())?TASK3D.objectsOf(t,S.pi):[]; }catch(e){ return []; } },
     task(){ return {title:String(t.title||t.l||'').replace(/<[^>]+>/g,''),part:S.pi,parts:parts.length}; },
+    /* 05.12: откуда точка (new/origin.js) — по запросу «7», «7′», «A1»: шаг появления, линии, через которые построена, фразы пояснения */
+    origin(q){ if(!window.ORIGIN) return null; const p=part(), ns=ORIGIN.find(p,q); if(!ns.length) return {none:true,q};
+      const src={q:p.q||t.q,intro:p.intro||t.intro,data:t.data}, L=ns.slice(0,3).map(n=>ORIGIN.explain(p,n,src)).filter(Boolean);
+      const later=L.filter(x=>x.step>S.k), now=L.filter(x=>x.step<=S.k);
+      if(now.length){ const svg=root.querySelector('.pl-paper svg'); setTimeout(()=>{ try{ ORIGIN.hl(svg,[].concat(...now.map(x=>x.see))); }catch(e){} },120); }
+      let off=0; for(let i=0;i<S.pi;i++) off+=(parts[i].steps||[]).length;
+      return {list:L,later:later.length?Math.min(...later.map(x=>x.step)):null,off,k:S.k}; },
+    newPoints(){ try{ return window.ORIGIN?ORIGIN.newPoints(part(),S.k):[]; }catch(e){ return []; } },
     /* o: {view, points, focus, tour} — Мармелад открывает 3D сразу в нужном ракурсе с подсветкой точек шага */
     open3d(o){ if(window.TASK3D&&TASK3D.has(part())){ S.saw3d=1; TASK3D.open(t,S.pi,S.k);
         if(o) setTimeout(()=>{ try{ if(o.view) TASK3D.view(o.view); if(o.points&&o.points.length) TASK3D.highlight(o.points); if(o.focus) setTimeout(()=>TASK3D.focus(o.focus),560); if(o.tour) TASK3D.tour(); }catch(e){ console.error(e); } },140); return; }
@@ -6797,6 +6805,8 @@ function mount(root,t,opt){
     bind(); zoomBind(); posSet(); try{ glowNew(); FX.touch(); }catch(e){} document.body.classList.toggle('plfull',S.full);
     finClose(); if(S.done) finOpen();
     if(opt.luka){ const pp=root.querySelector('.pl-paper'); if(pp){ pp.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pp,lukaApi); if(lkWas&&!S.done) LUKA.explain(pp,lukaApi); }catch(e){ console.error(e); } } }
+    /* касание точки или её подписи на чертеже — Помощник объясняет, откуда эта точка */
+    if(opt.luka&&window.ORIGIN){ const pp=root.querySelector('.pl-paper'), svg=pp&&pp.querySelector('svg.dwg'); if(svg) svg.addEventListener('click',e=>{ if(!window.LUKA||!LUKA.origin) return; const ns=ORIGIN.hit(svg,e); if(!ns||!ns.length) return; e.stopPropagation(); try{ LUKA.origin(pp,lukaApi,ns[0]); }catch(err){ console.error(err); } }); }
     if(opt.onPart&&S.pi!==S.lastPi){ S.lastPi=S.pi; try{ opt.onPart(S.pi); }catch(e){ console.error(e); } }
     if(S.h) applyH(); else measure();
     if(fk){ const el=root.querySelector(fk)||root.querySelector('.pl-main'); if(el&&!el.disabled) try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } }
@@ -38617,7 +38627,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
      (шаг плеера, подсветка точек, надписи, 3D, эталон для фото) — docs/AGENT.md -->
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
 <script src="voice.js?v=6" defer></script>
-<script src="luka.js?v=20" defer></script>
+<script src="origin.js?v=1" defer></script>
+<script src="luka.js?v=21" defer></script>
 <script src="guide.js?v=13" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="rk3tutor.js?v=9" defer></script>
