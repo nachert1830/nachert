@@ -1011,3 +1011,14 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 @keyframes prPop{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1)}}
 @keyframes prIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pr-arc,.pr.done .pr-arc,.pr.done .pr-ok{transition:none}.pr-dot,.pr.done .pr-svg,.pr.done .pr-t{animation:none}}
+
+/* ── 05.12: Помощник у чертежа (luka.js) на компьютере — панель справа во всю высоту, страница сдвигается влево и чертёж
+   остаётся виден (как окно репетитора РК3). Под чертежом — только краткое пояснение шага, подробности — здесь ── */
+@media (min-width:900px){
+  html.lk-open body{padding-right:calc(min(420px,34vw) + 24px)!important;transition:padding-right .2s}
+  html.lk-open body:not(.x) .lk-w.lk-sheet{left:auto!important;right:16px!important;top:calc(var(--hdrh,64px) + 12px)!important;bottom:16px!important;
+    width:min(420px,34vw)!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:20px!important;transform-origin:100% 50%!important}
+  html.lk-open .lk-w.lk-sheet .lk-body{flex:1 1 auto!important;min-height:0;overflow:auto}
+  html.lk-open .lk-w.lk-sheet .lk-grab{display:none}
+}
+@media (min-width:900px) and (prefers-reduced-motion:reduce){ html.lk-open body{transition:none} }

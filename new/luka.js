@@ -50,7 +50,7 @@ function blocks(st){const o={what:'',why:'',hint:'',nums:'',check:''};if(!st)ret
   return o;}
 function replies(c){const st=c.st, b=blocks(st), R=[], kw=s=>BR().kw(s), where=placeId(c);
   const stepSrc=c.k?[{kind:'step',label:'шаг '+c.k+' разбора '+where,step:c.gstep||c.k}]:[{kind:'step',label:'условие '+where}];
-  const add=(id,q,a,extra)=>{if(a)R.push(Object.assign({id,q,a,kw:kw(q+' '+a),sources:stepSrc},extra||{}));};
+  const add=(id,q,a,extra)=>{if(a)R.push(Object.assign({id,q,a,kw:kw(q+' '+a),sources:stepSrc,own:true},extra||{}));};   /* own — текст из данных шага: сверять его с ним же незачем */
   if(c.idea)add('idea','Главная мысль задания',c.idea,{sources:[{kind:'method',label:'методика ДЗ'}]});
   if(c.plan&&c.plan.length)add('plan','Весь порядок решения','<ol>'+c.plan.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>',{sources:[{kind:'method',label:'методика ДЗ: порядок решения'}]});
   if(c.about)add('about','Как получается ответ',c.about,{sources:[{kind:'step',label:'разбор '+where}]});
@@ -118,7 +118,7 @@ async function consent(){const t=(()=>{try{return localStorage.getItem('lk_tok')
 
 /* ═══ облачко ═══ */
 let OPEN=null;   /* {el, paper, api, c, R} — одно облачко на странице */
-function close(){if(OPEN){try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.el.remove();OPEN=null;try{window.VOICE&&VOICE.stop();}catch(e){}}}
+function close(){document.documentElement.classList.remove('lk-open');if(OPEN){try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.el.remove();OPEN=null;try{window.VOICE&&VOICE.stop();}catch(e){}}}
 document.addEventListener('pointerdown',e=>{if(OPEN&&!OPEN.el.contains(e.target)&&!e.target.closest('.lk-b')&&!e.target.closest('.t3d,#t3d,.igx-tabs'))close();});
 function ctxOf(api){const c=api.ctx();c.labels=c.labels||[];return c;}
 const btnOf=()=>OPEN&&OPEN.paper.querySelector('.lk-b');
@@ -128,6 +128,7 @@ const HK=()=>'mm_hist:'+location.hash.replace(/\/\d+$/,'');
 const HIST={get(){try{return JSON.parse(sessionStorage.getItem(HK())||'[]');}catch(e){return [];}},set(L){try{sessionStorage.setItem(HK(),JSON.stringify(L.slice(-12)));}catch(e){}}};
 function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c);
   const el=document.createElement('div');el.className='lk-w lk-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Помощник');
+  document.body.appendChild(el);document.documentElement.classList.add('lk-open');   /* 05.12: на компьютере окно — панелью справа, страница сдвигается (blue.css) */
   document.body.appendChild(el);OPEN={el,paper,api,c,R,used:new Set(),more:true,hist:HIST.get()};
   /* 02.12: модель диалога (new/mm/dialog.js) — у вопроса свой ход; ответ старшей модели или наставника не попадёт под следующий вопрос */
   try{if(window.MMS)MMS.use(api);if(window.MMD)OPEN.dlg=MMD.create({where:c.src,render:turn,noAuto:true});}catch(e){}
@@ -136,10 +137,12 @@ function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c
 /* «Объясни» у подписи шага: что делаем и почему — одним ответом, новое на шаге подсвечено на чертеже */
 function explain(paper,api){open(paper,api);if(!OPEN)return;const c=OPEN.c, b=blocks(c.st);
   if(c.k===0){const r=OPEN.R.find(x=>x.id==='idea')||OPEN.R.find(x=>x.id==='what');if(r)answer(r,'button');return;}
-  const a=(c.st&&c.st.t?'<b>'+esc(c.st.t)+'.</b> ':'')+(b.what||'')+(b.why?'<br><b>Почему:</b> '+b.why:'');
+  /* 05.12: под чертежом теперь только первая фраза шага — здесь весь шаг: что делаем, почему так и (у ДЗ) как найдена каждая точка */
+  const nums=b.nums&&strip(b.nums).length<=1600&&!/<table/.test(b.nums)?b.nums:'';
+  const a=(c.st&&c.st.t?'<b>'+esc(c.st.t)+'.</b> ':'')+(b.what||'')+(b.why?'<br><b>Почему так:</b> '+b.why:'')+(nums?'<br><b>По точкам:</b><br>'+nums:'');
   if(!strip(a)){say('Что объяснить?');return;}
-  ['what','why','hint'].forEach(id=>OPEN.used.add(id));
-  answer({id:'explain',q:'Объясни шаг',a,act:c.newCount?'show':null,kw:[],sources:c.k?[{kind:'step',label:'шаг '+c.k+' разбора '+placeId(c),step:c.gstep||c.k}]:[]},'button');
+  ['what','why','hint'].concat(nums?['nums']:[]).forEach(id=>OPEN.used.add(id));
+  answer({id:'explain',own:true,q:'Объясни шаг',a,act:c.newCount?'show':null,kw:[],sources:c.k?[{kind:'step',label:'шаг '+c.k+' разбора '+placeId(c),step:c.gstep||c.k}]:[]},'button');
   track('explain',{src:c.src});}
 /* ── вход в разбор варианта: «сначала попробуй шаг сам» (сначала попытка, потом готовое — docs/METHOD-RESEARCH.md, 1.1 и 1.4) ── */
 function tryFirst(paper,api){if(/[?&]warm=1/.test(location.search))return;   /* прогрев офлайна (#/offline) — не тратить момент показа */
@@ -227,10 +230,10 @@ function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf()
   track('answer',{rid:r.id,how,src:OPEN.c.src});
   remember(OPEN.lastText||r.q,r.a);
   /* фильтр честности: ответ сверяется с текстами шага (решатель), словарём и заготовкой; не прошёл — «не знаю» */
-  const c=OPEN.c, b=blocks(c.st), v=BR().vet(r,{points:c.labels,steps:c.steps,texts:[(c.st&&c.st.t||'')+'. '+strip(b.what)+' '+strip(b.why)+' '+strip(b.hint)+' '+strip(b.nums)+' '+strip(b.check),(c.mistakes||[]).join(' '),strip(c.idea||'')+' '+(c.plan||[]).join('. ')+' '+strip(c.about||'')],src:['шаг '+(c.k||0)+' разбора '+placeId(c),'методика ДЗ: частые ошибки','методика ДЗ: порядок решения']});
+  const c=OPEN.c, b=blocks(c.st), v=r.own?{ok:true,verdict:'own'}:BR().vet(r,{points:c.labels,steps:c.steps,texts:[(c.st&&c.st.t||'')+'. '+strip(b.what)+' '+strip(b.why)+' '+strip(b.hint)+' '+strip(b.nums)+' '+strip(b.check),(c.mistakes||[]).join(' '),strip(c.idea||'')+' '+(c.plan||[]).join('. ')+' '+strip(c.about||'')],src:['шаг '+(c.k||0)+' разбора '+placeId(c),'методика ДЗ: частые ошибки','методика ДЗ: порядок решения']});
   track('honesty',{ok:v.ok?1:0,verdict:v.verdict,src:c.src});
   /* 02.12: ответ сразу — без паузы «печатает» (было 280–450 мс) */
-  OPEN.verified=v.ok;OPEN.lastSrc=r.sources;OPEN.lastVet=v.ok?v:null;
+  OPEN.verified=v.ok;OPEN.lastSrc=r.sources;OPEN.lastVet=v.ok&&v.F?v:null;
   if(v.ok)say(r.a,{rate:r.id,sources:r.sources});else say('Не знаю точно. '+ASK_HTML+'?',{rate:'miss'});
   speak(v.ok?r.a:'');mood(pen,v.ok?'happy':'sad',900);if(v.ok)mood(pen,'talk',900);}
 const speak=h=>{try{if(h&&window.VOICE&&VOICE.on&&VOICE.on())VOICE.speak(h);}catch(e){}};

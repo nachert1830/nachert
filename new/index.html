@@ -5741,7 +5741,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=27">
+<link rel="stylesheet" href="blue.css?v=28">
 <link rel="stylesheet" href="rk3sale.css?v=8">
 </head>
 <body>
@@ -6659,6 +6659,7 @@ function mount(root,t,opt){
   const parts=partsOf(t);
   /* обезличенная статистика режимов (docs/ANALYTICS.md): уходит, только если посетитель согласился на cookie (TRACK) */
   const track=ev=>{ try{ window.TRACK&&TRACK(ev,{mode:S.mode,task:String(t.n),src:location.hash.replace(/^#\/?/,'').split('/').slice(0,2).join('/')}); }catch(e){} };
+  if(opt.luka===undefined) opt.luka={task:t.n};   /* 05.12: Помощник (звёздочка в углу чертежа) — на каждом разборе по шагам */
   const S={pi:0,k:0,mode:opt.noModes?'watch':(opt.mode||'watch'),shown:{},hint:{},rated:null,h:0,cond:false,full:false,ftext:false,z:{s:1,x:0,y:0},done:false,peek:window.innerWidth<900&&!opt.drag,sh:(()=>{ try{ return +localStorage.getItem('nch_plsh')||0; }catch(e){ return 0; } })()};
   const PK='plpos', posKey=opt.posKey||location.hash.replace(/\/(?:p\d+)?s\d+$/,'');
   const posGet=()=>{ try{ return (JSON.parse(localStorage.getItem(PK)||'{}')||{})[posKey]; }catch(e){ return null; } };
@@ -6679,6 +6680,17 @@ function mount(root,t,opt){
   function N(){ return (part().steps||[]).length; }
   const hidden=(k)=> S.mode==='try' && k>0 && !S.shown[S.pi+':'+k];
 
+  /* «что делаем» шага: у решателей ДЗ — блок «Шаг» лесенки (dz/ng/lib.js, hw-ladder), у тетради — d */
+  function stepWhat(st){ if(!st) return ''; if(/hw-ladder/.test(st.tbl||'')){ const d=document.createElement('div'); d.innerHTML=st.tbl; const e=d.querySelector('details.l3>div'); return e?e.innerHTML.trim():''; } return st.d||''; }
+  /* кратко: первая фраза (или две, если первая короче 60 знаков); разрез только вне тегов, теги закрываются */
+  function brief(html){ html=String(html||'').replace(/<div class="hw-rec">[\s\S]*$/,'').trim(); if(!html) return '';
+    const vis=html.replace(/<[^>]*>/g,''); if(vis.length<=170) return html;
+    let inTag=false, n=0, cut=-1;
+    for(let i=0;i<html.length;i++){ const c=html[i]; if(c==='<'){ inTag=true; continue; } if(c==='>'){ inTag=false; continue; } if(inTag) continue; n++;
+      if((c==='.'||c==='!'||c==='?')&&/^\s+[А-ЯЁA-Z0-9«(Α-Ω]/.test(html.slice(i+1,i+4))&&n>=60){ cut=i+1; break; } }
+    if(cut<0||n>260) return vis.slice(0,240).replace(/\s+\S*$/,'')+'…';   /* одна длинная фраза — текстом, с многоточием */
+    let out=html.slice(0,cut); const open=[]; out.replace(/<(\/?)([a-z0-9]+)[^>]*?(\/?)>/gi,(m,cl,tg,self)=>{ tg=tg.toLowerCase(); if(self||/^(br|img|hr|input)$/.test(tg)) return m; if(cl){ const j=open.lastIndexOf(tg); if(j>=0) open.splice(j,1); } else open.push(tg); return m; });
+    return out+open.reverse().map(t=>'</'+t+'>').join(''); }
   /* содержимое окна с текстом шага (без рамки): карточка + ответ на последнем шаге */
   function cardInner(p,k,tryHid,pi){
     if(p._rom===undefined){ let all=(p.given||[]).slice(); (p.steps||[]).forEach(s=>{ all=all.concat(s.add||[]); }); p._rom=DRAW.romScene(all); }
@@ -6686,14 +6698,15 @@ function mount(root,t,opt){
   function cardInner0(p,k,tryHid,pi){
     const n=(p.steps||[]).length, st=k>0?p.steps[k-1]:null;
     let card;
-    /* копия: разбор варианта ДЗ — только подпись действия; объяснение — Мармелад на чертеже по кнопке «Объясни» */
-    if(opt.lean&&!tryHid){
-      card=`<div class="pl-kicker">${k===0?'Дано':'Шаг '+k+' из '+n}</div>
-        <div class="pl-lean"><div class="pl-title">${k===0?'Условие варианта':(st.t||'')}</div>${window.LUKA&&opt.luka?`<button class="pl-ask" type="button" aria-label="Мармелад: объясни ${k===0?'условие':'этот шаг'}"><i aria-hidden="true">?</i>Объясни</button>`:''}</div>`;
+    /* 05.12 (жалобы «нет комментариев к построениям»): под чертежом — кратко, что делаем на шаге (первая фраза пояснения решателя);
+       всё остальное — почему так, по точкам, числа, проверь себя — у Помощника: звёздочка в углу чертежа, окно справа (new/luka.js) */
+    if(opt.lean&&!tryHid&&k===0){
+      card=`<div class="pl-kicker">Дано</div>
+        <div class="pl-lean"><div class="pl-title">Условие варианта</div></div>${p.intro||t.intro?`<div class="pl-text">${brief(p.intro||t.intro)}</div>`:''}`;
     } else if(k===0){
       card=`<div class="pl-kicker">Дано</div>
         <div class="pl-title">${S.mode==='try'?'Попробуй решить сам':'Разбираем условие'}</div>
-        <div class="pl-text">${p.intro||t.intro||(S.mode==='try'?'Перерисуй чертёж в тетрадь и строй решение сам. На каждом шаге сначала подумай, что делать; не выходит — возьми подсказку, потом сверься с построением.':'Посмотри на исходный чертёж: что задано и что нужно найти. Дальше — '+n+' '+plural(n,'шаг','шага','шагов')+' построения.')}</div>${S.mode==='try'?'<div class="pl-sp"><b>Сначала — пространство</b>Набросай от руки, как это выглядит в пространстве (30 секунд), и скажи одной фразой план: что ищем и через что. Только потом — чертёж.</div>':''}${noteShort(t.note)&&pi===0?`<div class="pl-note"><b>Заметка</b>${noteShort(t.note)}</div>`:''}`;
+        <div class="pl-text">${p.intro||t.intro?brief(p.intro||t.intro):(S.mode==='try'?'Перерисуй чертёж в тетрадь и строй решение сам. На каждом шаге сначала подумай, что делать; не выходит — возьми подсказку, потом сверься с построением.':'Посмотри на исходный чертёж: что задано и что нужно найти. Дальше — '+n+' '+plural(n,'шаг','шага','шагов')+' построения.')}</div>${S.mode==='try'?'<div class="pl-sp"><b>Сначала — пространство</b>Набросай от руки, как это выглядит в пространстве (30 секунд), и скажи одной фразой план: что ищем и через что. Только потом — чертёж.</div>':''}${noteShort(t.note)&&pi===0?`<div class="pl-note"><b>Заметка</b>${noteShort(t.note)}</div>`:''}`;
     } else if(tryHid){
       const hon=!!S.hint[pi+':'+k];   /* лесенка: сначала думаешь сам → подсказка (что делать) → построение */
       card=`<div class="pl-kicker">Шаг ${k} из ${n} · твой ход</div>
@@ -6701,12 +6714,10 @@ function mount(root,t,opt){
         <div class="pl-text muted">${hon?'Это подсказка: что делаем. Дострой шаг на бумаге, потом сверься.':'Подумай и сделай шаг на бумаге сам. Не выходит — возьми подсказку.'}</div>
         <div class="pl-tryb">${hon?'':'<button class="btn ghost pl-hint" type="button">Подсказка</button>'}<button class="btn pl-reveal" type="button">Показать построение</button></div>`;
     } else {
+      const sh=brief(stepWhat(st));
       card=`<div class="pl-kicker">Шаг ${k} из ${n}</div>
         <div class="pl-title">${st.t||''}</div>
-        <div class="pl-text">${chipify(st.d||'',scene(p,k).items)}</div>
-        ${st.why?`<div class="pl-why"><span>Почему</span>${chipify(st.why,scene(p,k).items)}</div>`:''}
-        ${st.tbl||''}
-        <button class="pl-stuckbtn" type="button" aria-expanded="${S.help?'true':'false'}">${S.help?'Понятно':'Не понял шаг'}</button>${S.help?helpHTML(st,k,p):''}`;
+        ${sh?`<div class="pl-text">${chipify(sh,scene(p,k).items)}</div>`:''}`;
     }
     const last = k===n && !tryHid;
     let ans='';
@@ -6739,7 +6750,8 @@ function mount(root,t,opt){
     goGlobal(id,step){ const m=/^p(\d+)s(\d+)$/.exec(id||''); if(m){ S.pi=Math.min(parts.length-1,+m[1]-1); go(+m[2]); return; }
       let k=+step||0; for(let i=0;i<parts.length;i++){ const L=(parts[i].steps||[]).length; if(k<=L){ S.pi=i; go(k); return; } k-=L; } } };
   function render(){
-    try{ window.LUKA&&LUKA.close(); }catch(e){}
+    /* Помощник был открыт у этого чертежа — после перехода на другой шаг он остаётся и объясняет новый шаг */
+    let lkWas=false; try{ const O=window.LUKA&&LUKA._open(); lkWas=!!(O&&O.paper&&root.contains(O.paper)); window.LUKA&&LUKA.close(); }catch(e){}
     const y=window.scrollY, ae=document.activeElement; let fk=null;
     if(ae&&root.contains(ae)){
       const c=ae.classList;
@@ -6784,7 +6796,7 @@ function mount(root,t,opt){
     /* копия (01.12, ночь): решено — окно поверх последнего шага, не на весь экран; чертёж с ответом виден за ним */
     bind(); zoomBind(); posSet(); try{ glowNew(); FX.touch(); }catch(e){} document.body.classList.toggle('plfull',S.full);
     finClose(); if(S.done) finOpen();
-    if(opt.luka){ const pp=root.querySelector('.pl-paper'); if(pp){ pp.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pp,lukaApi); }catch(e){ console.error(e); } } }
+    if(opt.luka){ const pp=root.querySelector('.pl-paper'); if(pp){ pp.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pp,lukaApi); if(lkWas&&!S.done) LUKA.explain(pp,lukaApi); }catch(e){ console.error(e); } } }
     if(opt.onPart&&S.pi!==S.lastPi){ S.lastPi=S.pi; try{ opt.onPart(S.pi); }catch(e){ console.error(e); } }
     if(S.h) applyH(); else measure();
     if(fk){ const el=root.querySelector(fk)||root.querySelector('.pl-main'); if(el&&!el.disabled) try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } }
@@ -32721,7 +32733,7 @@ function openTaskView(v,key,ctx,start){
   document.body.classList.add('inplayer');
   const back = ctx==='path'?{href:H('ng','path'),label:'К теории'}: ctx==='tk'?(/^R2-/.test(String(key))?{href:H('ng','rk2'),label:'К РК2'}:{href:H('ng','check','tickets'),label:'К билетам'}): ctx==='tasks'?{href:H('ng','tasks'),label:'К тетради'}: {href:H('ng','check','train'),label:'К пробному РК'};
   PLR=PLAYER.mount($('plMount'),t,{
-    luka:(/^\d+$/.test(String(key))&&+key>=68)?{task:+key}:null, noModes:true, noForm:true, drag:true,
+    luka:{task:/^\d+$/.test(String(key))?+key:key}, noModes:true, noForm:true, drag:true,
     backHref:back.href, backLabel:back.label, related:relatedFor(key), start:(endKey===String(key)?'end':start), prev,
     mode:tryNow?'try':undefined, noResume:tryNow, rep:window.LEARN?LEARN.repFor(key):null,
     onPrev:()=>{ if(!prev) return; PL_END=prev.task; nav(prev.href); },
@@ -34401,6 +34413,8 @@ function ig4Luka(host,o){ const pic=host.querySelector('#igbPic'); if(!pic||!win
     if(d&&!host.querySelector('.igb-askw')){ d.insertAdjacentHTML('afterend','<div class="igb-askw"><button class="pl-ask" type="button" aria-label="Мармелад: объясни этот шаг"><i aria-hidden="true">?</i>Объясни</button></div>');
       host.querySelector('.igb-askw .pl-ask').addEventListener('click',e=>{ e.stopPropagation(); try{ LUKA.explain(pic,api); }catch(err){ console.error(err); } }); } }
   const mo=new MutationObserver(put); mo.observe(pic,{childList:true}); put(); }
+/* 05.12: под чертежом — кратко (первая фраза), подробно — у Помощника (звёздочка в углу чертежа) */
+function briefTxt(t){ t=String(t||'').trim(); if(t.length<=170) return t; const m=/^([\s\S]{60,260}?[.!?])\s+(?=[А-ЯЁA-Z0-9«(])/.exec(t); return m?m[1]:t.slice(0,240).replace(/\s+\S*$/,'')+'…'; }
 function buildBlock(host,model,o){
   if(model&&model.outer&&model.kp&&window.IG4S){ const r=IG4S.block(host,model,o); if(o.luka) try{ ig4Luka(host,o); }catch(e){ console.error(e); } return r; }   /* ДЗ 4: каждая линия с происхождением — dz/ig/4/steps.js */
   /* вариант ДЗ: сечение А–А — по точкам (IGS.secSteps), готовый лист — чистовик как на образце */
@@ -34417,7 +34431,7 @@ function buildBlock(host,model,o){
      Пока считается, на картинке крутилка (появляется с задержкой — на быстрых шагах её не видно) */
   let busy=false;
   const show=()=>{ const kk=k, st=ST[kk-1];
-    host.querySelector('#igbN').textContent='Шаг '+kk+' из '+N; host.querySelector('#igbTt').textContent=st[1]; host.querySelector('#igbD').textContent=st[2];
+    host.querySelector('#igbN').textContent='Шаг '+kk+' из '+N; host.querySelector('#igbTt').textContent=st[1]; host.querySelector('#igbD').textContent=o.luka?briefTxt(st[2]):st[2];
     host.querySelectorAll('.igb-nums button').forEach(b=>{ const n=+b.dataset.k; b.classList.toggle('on',n===kk); b.classList.toggle('done',n<kk); });
     if(busy) return; busy=true; pic.classList.add('igx-ldh');
     pic.insertAdjacentHTML('beforeend','<div class="igx-ld soft" role="status"><div class="igx-ld-c"><span class="igx-ld-sp" aria-hidden="true"></span><b>Строю шаг…</b></div></div>');
@@ -34425,7 +34439,7 @@ function buildBlock(host,model,o){
   const paint=kk=>{ const st=ST[kk-1];
     let svg=''; try{ svg=st[0]==='secp'?IGS.secFrame(nv,st[3]):st[0]==='sheet'&&hw?IGS.sheet(nv,'clean'):st[0]==='sheet'?sheetSVG(model,(o.tb||{}).name||o.title,(o.tb||{}).sub||'Построение изображений',(o.tb||{}).task||'Задание №2'):stepsSVG(model,st,ST); }catch(e){ console.error(e); }
     pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>';
-    if(lukaApi){ pic.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pic,lukaApi); }catch(e){ console.error(e); } } };
+    if(lukaApi){ pic.__lk=lukaApi; if(window.LUKA) try{ const O=LUKA._open(), was=!!(O&&O.paper===pic); LUKA.attach(pic,lukaApi); if(was) LUKA.explain(pic,lukaApi); }catch(e){ console.error(e); } } };   /* Помощник открыт — объясняет новый шаг */
   /* Лука (new/luka.js): шаг ИГ — заголовок и пояснение, точки шага — номера 1″, 1′, 1‴ (как у наставника: tutorSteps) */
   let TS=null; const tsAt=kk=>{ try{ if(!TS) TS=tutorSteps(model,nv); }catch(e){ TS=[]; } return (TS[kk-1]||{}).points||[]; };
   const lukaApi=o.luka?{
@@ -34735,7 +34749,7 @@ function wbItem(v,n){
   return partPage(v,{model:t,direct:true,crumbs:null,title:'Задание '+t.n+'. '+t.title,
     back:[H('ig','wb'),'Все задания'],docTitle:'Задание '+t.n+' · Тетрадь · '+SUBJ.ig.name,
     tb:{name:'Задание '+t.n,sub:t.title,task:'Тетрадь, р. 5'},
-    q:t.q, fig:'рис. '+t.fig+', стр. '+t.page, luka:t.n>=7?{task:'ig'+t.n}:null,
+    q:t.q, fig:'рис. '+t.fig+', стр. '+t.page, luka:{task:'ig'+t.n},
     bottom:`<div class="igx-why"><b>Как получается ответ.</b> ${t.why}</div>`,
     note:''});
 }
@@ -38603,7 +38617,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
      (шаг плеера, подсветка точек, надписи, 3D, эталон для фото) — docs/AGENT.md -->
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
 <script src="voice.js?v=6" defer></script>
-<script src="luka.js?v=19" defer></script>
+<script src="luka.js?v=20" defer></script>
 <script src="guide.js?v=13" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="rk3tutor.js?v=9" defer></script>
