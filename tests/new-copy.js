@@ -93,12 +93,15 @@ async function run() {
       { const r = await page.evaluate(() => ({ v: dzVar(), h: (document.querySelector('a.dzp-sol') || { getAttribute: () => '' }).getAttribute('href') }));
         if (r.v !== 12 || r.h !== '#/ng5/12') B(dev.name + ': выбор варианта на странице задания', JSON.stringify(r)); }
       /* разбор варианта начерта — только чертёж по шагам: нет вкладок, плашки, «Смотрю / Решаю сам», «▶ Поверхность»;
-         под шагом — только подпись и «Объясни»; «Не сходится с условием?» — на последнем шаге; колода «ДЗ» — путь и решение */
+         под шагом — подпись и краткое пояснение, «Объясни» — звёздочка Помощника у чертежа; «Не сходится с условием?» — на последнем шаге; колода «ДЗ» — путь и решение */
       await check('#/ng5/12', '.pl-paper svg', 'разбор варианта начерта');
       { const r = await page.evaluate(() => ({ pills: !!document.querySelector('.dzx-pills'), strip: !!document.querySelector('.mks'), modes: !!document.querySelector('.pl-modes'),
           form: !!document.querySelector('[data-z="form"]'), ask: !!document.querySelector('.pl-ask'), txt: !!document.querySelector('.pl-card .pl-text, .pl-card .pl-why'), deck: window.dzDeckCard ? window.dzDeckCard(DZR.get('ng5')) : '' }));
         if (r.pills || r.strip || r.modes || r.form) B(dev.name + ': разбор варианта — лишнее над чертежом', JSON.stringify(r).slice(0, 200));
-        if (!r.ask || r.txt) B(dev.name + ': под шагом — подпись и «Объясни», без пояснения', JSON.stringify(r).slice(0, 120));
+        /* 05.12 (жалобы «нет комментариев к построениям»): под шагом — краткое пояснение (одна фраза), подробно — Помощник справа */
+        { const s = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300)); document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300));
+            const t = (document.querySelector('.pl-card .pl-text') || {}).textContent || ''; document.querySelector('.pl-prev').click(); await new Promise(f => setTimeout(f, 200)); document.querySelector('.pl-prev').click(); await new Promise(f => setTimeout(f, 200)); return { t: t.trim(), why: !!document.querySelector('.pl-card .pl-why') }; });
+          if (s.t.length < 15 || s.t.length > 270 || s.why) B(dev.name + ': под шагом — краткое пояснение', JSON.stringify(s).slice(0, 160)); }
         if (!/class="go" href="#\/ng5"/.test(r.deck) || !/href="#\/ng5\/12"/.test(r.deck) || !/class="ddl"/.test(r.deck)) B(dev.name + ": колода «ДЗ» — линия подготовки и решение", r.deck.slice(0, 200)); }
       /* Мармелад у чертежа (new/luka.js, бывший Лука): на ДЗ №4–5 и задачах тетради с 68-й; облачко с вопросами по шагу; разборщик своего вопроса */
       await check('#/ng4/13', '.lk-b', 'Лука на ДЗ №4');
@@ -128,8 +131,16 @@ async function run() {
       await page.goto(base + '/new/#/ig/wb/7', { waitUntil: 'load' }); await page.waitForTimeout(800); await page.click('#igShow').catch(() => {});
       if (!(await page.waitForSelector('#igBuild .lk-b', { timeout: 90000 }).then(() => true).catch(() => false))) B(dev.name + ': Лука на задании 7 тетради ИГ', 'нет пингвина');
       if (await page.locator('.igx-tabs [data-t="sheet"] >> visible=true').count()) B(dev.name + ': ИГ с Лукой — без вкладки «Лист»', 'видна');
-      await check('#/ng/tasks/12', '.pl-paper', 'задача 12 тетради');
-      if (await page.locator('.lk-b').count()) B(dev.name + ': Лука — только с 68-й задачи', 'есть на 12-й');
+      /* 05.12: Помощник — на каждом разборе по шагам (было — только с 68-й задачи); касание объясняет весь шаг, под чертежом — кратко */
+      await check('#/ng/tasks/12', '.pl-paper .lk-b', 'Помощник на задаче 12 тетради');
+      { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300)); document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 300));
+          document.querySelector('.lk-b').click(); await new Promise(f => setTimeout(f, 700)); const say = (document.querySelector('.lk-w .lk-say') || {}).textContent || '';
+          document.querySelector('.pl-main').click(); await new Promise(f => setTimeout(f, 500)); const say2 = (document.querySelector('.lk-w .lk-say') || {}).textContent || '';
+          const w = document.querySelector('.lk-w'), rc = w ? w.getBoundingClientRect() : null; if (w) w.querySelector('.lk-x').click();
+          return { say: say.slice(0, 60), ok: say.length > 40 && !/Не знаю/.test(say), follow: say2 !== say && say2.length > 20, right: rc ? Math.round(rc.left) : -1, vw: innerWidth }; });
+        if (!r.ok) B(dev.name + ': Помощник объясняет шаг тетради', JSON.stringify(r));
+        if (!r.follow) B(dev.name + ': Помощник открыт — объясняет следующий шаг', JSON.stringify(r));
+        if (r.vw >= 900 && r.right < r.vw / 2) B(dev.name + ': на компьютере Помощник — панелью справа', JSON.stringify(r)); }
       /* 03.12 (new/method.js, pathOf): подготовка к ДЗ по инже убрана — на странице только решение или поле варианта.
          06.12: раньше здесь ждали «Пройти подготовку», и проверка проходила только за счёт кнопки, оставшейся от прошлого экрана */
       await check('#/ig4', '.dzp-sec', 'страница ИГ ДЗ №4');
