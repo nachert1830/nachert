@@ -76,7 +76,7 @@
 .rk3-cta.light::after{background:linear-gradient(90deg,transparent,rgba(30,111,217,.18),transparent)}
 .rk3-cta:active{transform:scale(.98)}.rk3-cta:disabled{opacity:.7}
 .rk3-cta.pop{animation:rk3pop .35s cubic-bezier(.3,1.6,.5,1)}
-@keyframes rk3shine{0%,55%{left:-60%}85%,100%{left:130%}}
+@keyframes rk3shine{0%,55%{transform:translateX(0) skewX(-20deg)}85%,100%{transform:translateX(475%) skewX(-20deg)}}   /* 07.12: сдвиг через transform (видеокарта), а не left — без пересчёта раскладки каждый кадр; путь тот же: 190 % кнопки = 475 % блика */
 @keyframes rk3pop{0%{transform:scale(.96)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.rk3-cta::after,.rk3-kick i,.rk3-wall-eye svg{animation:none}}
 

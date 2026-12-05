@@ -505,7 +505,8 @@ body.inplayer .ckn{display:none}
 .hday-b{display:flex;gap:8px;margin-top:4px}.hday-b .btn.pri{flex:1}
 .hday-sh{min-width:48px;font-size:18px}
 .hday-chips{display:flex;flex-wrap:wrap;gap:6px}.hday-chips a{font:600 12px var(--sans);padding:5px 9px;border-radius:99px;background:var(--surf2);color:var(--ink2);text-decoration:none;border:1px solid var(--line)}.hday-chips a:hover{border-color:#cf3a1d;color:#cf3a1d}
-.dy-head,.dy-tabs{padding:0 12px}.dy-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:4px 0 6px}.dy-ht{min-width:0}.dy-cs{position:relative;flex:none}.dy-cs summary{cursor:pointer;list-style:none;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);font:600 13px var(--sans)}.dy-cs summary::-webkit-details-marker{display:none}.dy-csb{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(520px,88vw);padding:12px 14px;border-radius:16px;background:var(--surf);border:1px solid var(--line);box-shadow:0 20px 40px -20px rgba(0,0,0,.4);font-size:14px;line-height:1.5}.dy-k{font:700 12px var(--mono);letter-spacing:1px;text-transform:uppercase;color:#cf3a1d}.dy-head h1{font-size:clamp(20px,4vw,28px);margin:2px 0 0}
+.dy-head,.dy-tabs{padding:0 12px}.dy-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:4px 0 6px}.dy-ht{min-width:0}.dy-cs{position:relative;flex:none}.dy-cs summary{cursor:pointer;list-style:none;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);font:600 13px var(--sans)}.dy-cs summary::-webkit-details-marker{display:none}.dy-csb{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(520px,88vw);padding:12px 14px;border-radius:16px;background:var(--surf);border:1px solid var(--line);box-shadow:0 20px 40px -20px rgba(0,0,0,.4);font-size:14px;line-height:1.5}
+.dy-csb{max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain}   /* таблица шпаргалки шире окна на телефоне — листается внутри, а не вылезает за край */.dy-k{font:700 12px var(--mono);letter-spacing:1px;text-transform:uppercase;color:#cf3a1d}.dy-head h1{font-size:clamp(20px,4vw,28px);margin:2px 0 0}
 .dy-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding-bottom:2px}
 .dy-tabs a{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--ink2);text-decoration:none;font:600 13px var(--sans);white-space:nowrap}
 .dy-tabs a b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surf2);font-size:11px}
@@ -1230,6 +1231,13 @@ body{padding-bottom:0}
 .skip{position:absolute;left:8px;top:-72px;z-index:300;background:var(--acc);color:var(--on-acc);padding:12px 16px;border-radius:10px;font-weight:600}
 .skip:focus{top:8px}
 #view{outline:none;min-height:70vh}
+/* пока скрипты не отрисовали страницу: экран держит заглушка-скелет, подвал и «Не нашёл свой вопрос?» скрыты — после отрисовки ничего не прыгает (CLS) */
+#view:empty{min-height:calc(100dvh - 64px);position:relative}
+#view:empty::before{content:"";position:absolute;inset:16px max(16px,calc(50% - 560px)) auto;height:min(62vh,520px);border-radius:24px;
+ background:linear-gradient(var(--line2,#dfe3ee) 0 0) 0 0/48% 100% no-repeat,linear-gradient(var(--line2,#dfe3ee) 0 0) 100% 0/48% 100% no-repeat;opacity:.45;animation:viewSk 1.4s ease-in-out infinite alternate}
+@keyframes viewSk{to{opacity:.2}}
+@media(prefers-reduced-motion:reduce){#view:empty::before{animation:none}}
+#view:empty~#stuck,#view:empty~#foot{display:none}
 .muted{color:var(--mut)}
 
 /* ─── шапка ─── */
@@ -25028,7 +25036,7 @@ function viewDay(v,r){
     pb.addEventListener('click',()=>{ play=!play; pb.textContent=play?'❚❚':'▶'; pb.setAttribute('aria-label',play?'Пауза':'Играть'); });
     rg.addEventListener('input',()=>{ play=false; pb.textContent='▶'; t=rg.value/1000; draw(t); });
     draw(play?0:1); requestAnimationFrame(loop); }
-  document.body.classList.add('inplayer');
+  /* без body.inplayer: над плеером — заголовок, вкладки и анимация; полноэкранный режим зажимал страницу в один экран и плеер уходил за край */
   PLR=PLAYER.mount(v.querySelector('#plMount'),t,{backHref:H('ng','path'),backLabel:'К курсу',afterText:k<T.parts.length-1?'Дальше: способ '+(k+2):'К шпаргалке',posKey:'#/day/'+k,
     onDone:()=>nav(k<T.parts.length-1?H('ng','day',k+1):H('ng','day',0))});
   NEXT=null; return 'Тема дня: '+pt.l;
@@ -30279,8 +30287,13 @@ let IG4ART='';
 /* ═══ SXART — карточка «Как пересекаются поверхности»: белый конус, сквозь него жёлтый цилиндр, красная линия пересечения; медленно вращается.
    Canvas: грани по глубине, задние отброшены, части цилиндра внутри конуса и конуса внутри цилиндра не рисуются (как тело).
    Линия пересечения — точно: точка цилиндра (x, r·cos φ, zc + r·sin φ) лежит на конусе, когда x² + y² = w(z)²; видна, если обе поверхности там смотрят на зрителя. */
+/* Декоративные холсты главной (SXART, IG4 ниже): не чаще 30 кадров/с и пауза, пока страницу листают или ведут пальцем —
+   иначе на слабом телефоне главная в покое занимала процессор на 99 % и прокрутка дёргалась */
+const HCFRAME=(function(){ let busy=0; const mark=()=>{ busy=performance.now(); };
+  ['scroll','touchmove','wheel'].forEach(e=>addEventListener(e,mark,{passive:true,capture:true}));
+  return (t,last)=>t-last>=33&&t-busy>180; })();
 const SXART=(function(){
-  const H=100, Rb=48, zc=36, r=19, Lc=84, NA=48, NZ=16, NL=28, EL=.34, ce=Math.cos(EL), se=Math.sin(EL), T=20;
+  const H=100, Rb=48, zc=36, r=19, Lc=84, NA=36, NZ=10, NL=18, EL=.34, ce=Math.cos(EL), se=Math.sin(EL), T=20;
   const w=z=>Rb*(H-z)/H, kq=Math.hypot(1,Rb/H);
   const coneF=p=>(Math.hypot(p[0],p[1])-w(p[2]))/kq, cylF=p=>Math.hypot(p[1],p[2]-zc)-r;
   const L=(()=>{ const v=[-.5,.45,.75],n=Math.hypot(...v); return v.map(x=>x/n); })();
@@ -30316,9 +30329,9 @@ const SXART=(function(){
       cu.forEach(o=>{ if(vis(o.nc)>-.2&&vis(o.ny)>-.05) seg.push(pr(rot(o.p))); else flush(); }); flush(); }); }
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, TH0=.18;
   function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false; const t0=performance.now();
-    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
+    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(1.5,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
     const th=t=>TH0+.42*Math.sin(2*Math.PI*((t-t0)/1000)/T);   /* покачивается ±24°: обе кривые всё время на виду */
-    const draw=t=>{ raf=0; if(!cv.isConnected) return; frame(cv,th(t)); if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,th(t)); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,TH0);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,th(performance.now())); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
@@ -30368,8 +30381,8 @@ const IG5ART=(function(){
     ctx.beginPath(); for(let i=0;i<=NS;i++){ const a=2*Math.PI*i/NS, p=pr(rot([r*Math.cos(a),r*Math.sin(a),HH])); i?ctx.lineTo(...p):ctx.moveTo(...p); } ctx.stroke(); }
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false,t0=performance.now();
-    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
-    const draw=t=>{ raf=0; if(!cv.isConnected) return; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(1.5,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,-.5);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,-.5+2*Math.PI*((performance.now()-t0)/1000)/T); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }

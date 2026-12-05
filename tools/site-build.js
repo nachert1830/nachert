@@ -92,10 +92,19 @@ function splitPage(file, outDir, warn) {
     catch (e) { warn('JS не разобран, вынесен как есть: ' + e.message); }
     moved++; return '<script src="' + put(out, 'js') + '"></script>';
   });
+  /* 07.12: адреса в url() стиля считаются от файла стиля, а не от страницы: вынесенный в new/b/ стиль без поправки искал
+     ../fonts/… в new/fonts/ — шрифты сайта не загружались (был запасной шрифт), картинки из CSS тоже */
+  const back = path.relative(outDir, path.dirname(file)).split(path.sep).join('/');
+  const rebase = css => css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => /^(data:|[a-z]+:|\/|#)/i.test(u) ? m : 'url(' + q + back + '/' + u + q + ')');
   html = html.replace(/<style>([\s\S]*?)<\/style>/g, (all, css) => {
     if (Buffer.byteLength(css) < MIN_BLOCK) return all;
+    /* 07.12: @font-face остаются в странице маленьким <style>: шрифты объявлены один раз и раньше всего, а стили первого экрана
+       (deferCSS) их не повторяют — повторное объявление после загрузки полных стилей подменяло шрифт уже видимого текста */
+    const faces = []; css = css.replace(/@font-face\s*\{[^}]*\}/g, m => { faces.push(m); return ''; });
+    const pre = faces.length ? '<style>' + minifyCSS(faces.join('\n')) + '</style>\n' : '';
+    css = rebase(css);
     let out = minifyCSS(css); const d = sameCSS(css, out); if (d) { warn(d); out = css; }
-    moved++; return '<link rel="stylesheet" href="' + put(out, 'css') + '">';
+    moved++; return pre + '<link rel="stylesheet" href="' + put(out, 'css') + '">';
   });
   fs.writeFileSync(file, html);
   return { moved, before, after: Buffer.byteLength(html) };
@@ -117,6 +126,34 @@ function minifyFiles(site) {
   } };
   walk(site);
   return { n, before, after };
+}
+
+/* 07.12, скорость: стили первого экрана (new/critical.css, tools/critical-css.js) — в <head>, полные стили одним файлом —
+   в начало <body> перед первым внешним скриптом. Шапка и снимок главной/плана РК3 рисуются по встроенным правилам, не дожидаясь ~170 КБ стилей;
+   скрипты страницы, как и раньше, запускаются только после полных стилей (стиль в <body> задерживает скрипты после себя),
+   поэтому размеры, которые код меряет при запуске, те же. Порядок стилей не меняется */
+function deferCSS(file, critFile, outDir) {
+  if (!fs.existsSync(critFile)) return null;
+  let html = fs.readFileSync(file, 'utf8'); const crit = minifyCSS(fs.readFileSync(critFile, 'utf8'));
+  const dir = path.dirname(file); outDir = outDir || path.join(dir, 'b');
+  const rel = path.relative(dir, outDir).split(path.sep).join('/');
+  const hEnd = html.indexOf('</head>'); if (hEnd < 0) throw new Error('нет </head>');
+  const hrefs = []; let head = html.slice(0, hEnd), at = -1;
+  head = head.replace(/<link rel="stylesheet" href="([^"]*)">\n?/g, (m, h, off) => { if (at < 0) at = off; hrefs.push(h); return ''; });
+  if (!hrefs.length) return null;
+  /* все полные стили — одним файлом в исходном порядке: по одному они применялись бы по мере прихода, и между приходами
+     поздний файл временно перебивал правила более позднего (вид дёргался); заодно 1 запрос вместо 14 */
+  const all = hrefs.map(h => { const f = path.join(dir, h.split('?')[0]), from = path.dirname(f);
+    return fs.readFileSync(f, 'utf8').replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => /^(data:|[a-z]+:|\/|#)/i.test(u) ? m
+      : 'url(' + q + path.relative(outDir, path.join(from, u.split(/[?#]/)[0])).split(path.sep).join('/') + (u.match(/[?#].*$/) || [''])[0] + q + ')'); }).join('\n');
+  let min = minifyCSS(all); if (sameCSS(all, min)) min = all;
+  const name = sha(min) + '.css'; fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, name), min);
+  hrefs.filter(h => /^b\//.test(h)).forEach(h => fs.rmSync(path.join(dir, h), { force: true }));   /* вынесенный ранее большой стиль — теперь внутри общего файла */
+  head = head.slice(0, at) + '<style>' + crit + '</style>\n' + head.slice(at);
+  let body = html.slice(hEnd); const i = body.search(/<script src=/); if (i < 0) throw new Error('нет внешних скриптов в <body>');
+  body = body.slice(0, i) + '<link rel="stylesheet" href="' + rel + '/' + name + '">\n' + body.slice(i);
+  fs.writeFileSync(file, head + body);
+  return { links: hrefs.length, crit: Buffer.byteLength(crit), full: Buffer.byteLength(min) };
 }
 
 /* корень: переадресация вместо старого сайта; мета-теги и значки — из старого корня */
@@ -143,6 +180,8 @@ function main() {
   const files = fs.readdirSync(path.join(site, 'new', 'b')).map(f => path.join(site, 'new', 'b', f));
   console.log('new/index.html: вынесено блоков ' + r.moved + ', страница ' + (r.before >> 10) + ' → ' + (r.after >> 10) + ' КБ; '
     + 'всё вместе в gzip ' + ((gz(path.join(site, 'new', 'index.html')) + files.reduce((a, f) => a + gz(f), 0)) >> 10) + ' КБ');
+  if (!process.env.NO_CRITICAL) { const c = deferCSS(path.join(site, 'new', 'index.html'), path.join(site, 'new', 'critical.css'));
+    console.log(c ? 'стили первого экрана: ' + (c.crit >> 10) + ' КБ в <head>; полные стили (' + c.links + ' файлов, ' + (c.full >> 10) + ' КБ) — одним файлом в <body>' : '::warning::нет new/critical.css — стили грузятся как раньше'); }
   const f = minifyFiles(site);
   console.log('остальные .js/.css: сжато файлов ' + f.n + ', ' + (f.before >> 10) + ' → ' + (f.after >> 10) + ' КБ');
   const q = rootRedirect(site);
@@ -150,4 +189,4 @@ function main() {
   if (process.env.STRICT && warns.length) process.exit(1);
 }
 if (require.main === module) main();
-module.exports = { minifyJS, sameJS, minifyCSS, sameCSS, splitPage, minifyFiles, rootRedirect };
+module.exports = { minifyJS, sameJS, minifyCSS, sameCSS, splitPage, deferCSS, minifyFiles, rootRedirect };

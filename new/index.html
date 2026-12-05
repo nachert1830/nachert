@@ -10,6 +10,12 @@
    внешнего ресурса: выше этого места в странице ничего не загружается. Проверка — tests/csp-preload.js */
 (function(){var m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'none'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com https://*.google-analytics.com https://www.googletagmanager.com https://*.goatcounter.com; connect-src 'self' https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net https://mc.yandex.ru https://mc.yandex.com wss://mc.yandex.ru https://api-metrika.yandex.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.goatcounter.com; frame-src https://mc.yandex.ru https://mc.yandex.com; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'";document.head.appendChild(m);})();</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* 07.12: слабое устройство или медленная/экономная сеть — декоративные анимации стартуют после загрузки страницы и рисуются
+   с плотностью 1 точка на пиксель экрана (рисунок тот же, процессору легче). Признаки — по данным браузера, без опросов */
+window.LOWEND=(function(){try{var n=navigator,c=n.connection||{};return !!(c.saveData||/^(slow-2g|2g|3g)$/.test(c.effectiveType||'')||(n.deviceMemory&&n.deviceMemory<4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4));}catch(e){return false;}})();</script>
+<!-- 07.12: шрифты первого экрана (русские буквы: текст и заголовки) — сразу, параллельно со стилями, а не после их разбора -->
+<link rel="preload" href="../fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* тема до первой отрисовки, чтобы не было вспышки светлой */try{var t=JSON.parse(localStorage.getItem('nch2_theme'));if(t!=='light'&&t!=='dark')t='dark';   /* копия /new/: тёмная тема — основная */document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>/* 05.12: ключ устройства (критика п. 18) — случайный, хранится в этом браузере; ко всем запросам к API кабинета — заголовок x-dev-key.
  Сессия с доступом к РК3 привязана к нему, а не к User-Agent: «версия для ПК» больше не выкидывает */
@@ -41,6 +47,8 @@ if(A&&s.indexOf(A+'/api/')===0&&!(u instanceof Request)){o=Object.assign({},o||{
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <style>
 /* шрифты лежат рядом с сайтом (папка fonts/, лицензия SIL OFL 1.1) */
+/* 07.12: Golos Text и Geologica (кириллица) загружаются заранее (preload в начале <head>); пока их нет — подогнанные по ширине и высоте
+   строки запасные шрифты (ниже), поэтому подмена не сдвигает текст. Объявлены только здесь, один раз (tools/site-build.js) */
 @font-face{font-family:'NchGost';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/osifont-italic.woff2) format('woff2')}   /* подписи чертежей: osifont — наклонный шрифт по ISO 3098 / ГОСТ 2.304 тип Б (GPL с исключением для шрифтов, fonts/osifont-LICENSE.txt); штрихи ′ ″ — из NchSerif */
 @font-face{font-family:'NchSerif';font-style:italic;font-weight:400;font-display:swap;src:url(../fonts/liberation-serif-italic.woff2) format('woff2')}   /* чертёжный шрифт листов ИГ: Liberation Serif (метрика Times New Roman, SIL OFL) — лист одинаков на всех устройствах */
 @font-face{font-family:'Geologica';font-style:normal;font-weight:400 700;font-display:swap;src:url(../fonts/geologica-cyrillic.woff2) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
@@ -59,6 +67,17 @@ if(A&&s.indexOf(A+'/api/')===0&&!(u instanceof Request)){o=Object.assign({},o||{
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-mono-cyrillic-600.woff2) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-ext-600.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+/* 07.12: запасные шрифты с подогнанными размерами — пока Golos Text и Geologica грузятся, текст набран Arial (компьютер, iPhone)
+   или Roboto (Android), растянутыми до той же ширины и высоты строки: после подмены строки не переносятся иначе и блоки не прыгают.
+   Ширина измерена по русскому тексту в Chromium (Golos ≈ 105 % Arial / 104,5 % Roboto, Geologica ≈ 105 % / 108 %) */
+@font-face{font-family:'Golos FB';font-weight:100 500;src:local('Arial'),local('ArialMT'),local('Liberation Sans'),local('LiberationSans');size-adjust:105%;ascent-override:93.3%;descent-override:21%;line-gap-override:0%}
+@font-face{font-family:'Golos FB';font-weight:600 900;src:local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold');size-adjust:101.5%;ascent-override:96.6%;descent-override:21.7%;line-gap-override:0%}
+@font-face{font-family:'Golos FB R';font-weight:100 500;src:local('Roboto'),local('Roboto-Regular');size-adjust:104.5%;ascent-override:93.8%;descent-override:21.1%;line-gap-override:0%}
+@font-face{font-family:'Golos FB R';font-weight:600 900;src:local('Roboto Bold'),local('Roboto-Bold');size-adjust:105%;ascent-override:93.3%;descent-override:21%;line-gap-override:0%}
+@font-face{font-family:'Geologica FB';font-weight:100 500;src:local('Arial'),local('ArialMT'),local('Liberation Sans'),local('LiberationSans');size-adjust:108%;ascent-override:90.3%;descent-override:25.5%;line-gap-override:0%}
+@font-face{font-family:'Geologica FB';font-weight:600 900;src:local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold');size-adjust:104.5%;ascent-override:93.3%;descent-override:26.3%;line-gap-override:0%}
+@font-face{font-family:'Geologica FB R';font-weight:100 500;src:local('Roboto'),local('Roboto-Regular');size-adjust:105.5%;ascent-override:92.4%;descent-override:26.1%;line-gap-override:0%}
+@font-face{font-family:'Geologica FB R';font-weight:600 900;src:local('Roboto Bold'),local('Roboto-Bold');size-adjust:108.5%;ascent-override:89.9%;descent-override:25.3%;line-gap-override:0%}
 
 /* ═════════ РК1 · design system v4 ═════════
    Инженерная эстетика: холодная бумага, чернильный графит, кобальт как единственный акцент.
@@ -507,7 +526,8 @@ body.inplayer .ckn{display:none}
 .hday-b{display:flex;gap:8px;margin-top:4px}.hday-b .btn.pri{flex:1}
 .hday-sh{min-width:48px;font-size:18px}
 .hday-chips{display:flex;flex-wrap:wrap;gap:6px}.hday-chips a{font:600 12px var(--sans);padding:5px 9px;border-radius:99px;background:var(--surf2);color:var(--ink2);text-decoration:none;border:1px solid var(--line)}.hday-chips a:hover{border-color:#cf3a1d;color:#cf3a1d}
-.dy-head,.dy-tabs{padding:0 12px}.dy-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:4px 0 6px}.dy-ht{min-width:0}.dy-cs{position:relative;flex:none}.dy-cs summary{cursor:pointer;list-style:none;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);font:600 13px var(--sans)}.dy-cs summary::-webkit-details-marker{display:none}.dy-csb{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(520px,88vw);padding:12px 14px;border-radius:16px;background:var(--surf);border:1px solid var(--line);box-shadow:0 20px 40px -20px rgba(0,0,0,.4);font-size:14px;line-height:1.5}.dy-k{font:700 12px var(--mono);letter-spacing:1px;text-transform:uppercase;color:#cf3a1d}.dy-head h1{font-size:clamp(20px,4vw,28px);margin:2px 0 0}
+.dy-head,.dy-tabs{padding:0 12px}.dy-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:4px 0 6px}.dy-ht{min-width:0}.dy-cs{position:relative;flex:none}.dy-cs summary{cursor:pointer;list-style:none;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);font:600 13px var(--sans)}.dy-cs summary::-webkit-details-marker{display:none}.dy-csb{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(520px,88vw);padding:12px 14px;border-radius:16px;background:var(--surf);border:1px solid var(--line);box-shadow:0 20px 40px -20px rgba(0,0,0,.4);font-size:14px;line-height:1.5}
+.dy-csb{max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain}   /* таблица шпаргалки шире окна на телефоне — листается внутри, а не вылезает за край */.dy-k{font:700 12px var(--mono);letter-spacing:1px;text-transform:uppercase;color:#cf3a1d}.dy-head h1{font-size:clamp(20px,4vw,28px);margin:2px 0 0}
 .dy-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding-bottom:2px}
 .dy-tabs a{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--ink2);text-decoration:none;font:600 13px var(--sans);white-space:nowrap}
 .dy-tabs a b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surf2);font-size:11px}
@@ -543,8 +563,8 @@ body.inplayer .ckn{display:none}
   --green:#13804e;--green-s:#e6f4ec;
   --amber:#a15a05;
   --r:12px; --r2:18px;
-  --sans:'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --disp:'Geologica','Golos Text',system-ui,sans-serif;
+  --sans:'Golos Text','Golos FB','Golos FB R',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --disp:'Geologica','Geologica FB','Geologica FB R','Golos Text',system-ui,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --shadow:0 1px 2px rgba(7,26,54,.05), 0 6px 18px -12px rgba(7,26,54,.18);
   --shadow2:0 2px 4px rgba(7,26,54,.05), 0 18px 40px -20px rgba(7,26,54,.32);
@@ -1232,6 +1252,13 @@ body{padding-bottom:0}
 .skip{position:absolute;left:8px;top:-72px;z-index:300;background:var(--acc);color:var(--on-acc);padding:12px 16px;border-radius:10px;font-weight:600}
 .skip:focus{top:8px}
 #view{outline:none;min-height:70vh}
+/* пока скрипты не отрисовали страницу: экран держит заглушка-скелет, подвал и «Не нашёл свой вопрос?» скрыты — после отрисовки ничего не прыгает (CLS) */
+#view:empty{min-height:calc(100dvh - 64px);position:relative}
+#view:empty::before{content:"";position:absolute;inset:16px max(16px,calc(50% - 560px)) auto;height:min(62vh,520px);border-radius:24px;
+ background:linear-gradient(var(--line2,#dfe3ee) 0 0) 0 0/48% 100% no-repeat,linear-gradient(var(--line2,#dfe3ee) 0 0) 100% 0/48% 100% no-repeat;opacity:.45;animation:viewSk 1.4s ease-in-out infinite alternate}
+@keyframes viewSk{to{opacity:.2}}
+@media(prefers-reduced-motion:reduce){#view:empty::before{animation:none}}
+#view:empty~#stuck,#view:empty~#foot{display:none}
 .muted{color:var(--mut)}
 
 /* ─── шапка ─── */
@@ -5658,7 +5685,7 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 <!-- колода «ДЗ»: стили сразу, и если открыт адрес ДЗ — страница сразу в режиме колоды, без мелькания прежней страницы -->
 <link rel="stylesheet" href="dzdeck.css?v=8">
 <link rel="stylesheet" href="method.css?v=4">
-<link rel="stylesheet" href="v2.css?v=3">
+<link rel="stylesheet" href="v2.css?v=4">
 <script>if(/^#\/dz(\/(ng|ig))?\/?$/.test(location.hash))document.documentElement.classList.add('nd-on');</script>
 <script>/* фиксация разбора (gem.js грузится позже): вызовы до загрузки ждут в очереди */window.gemPin=function(el,o){ if(window.GEM&&GEM.pin) GEM.pin(el,o); else (window.GEMQ=window.GEMQ||[]).push([el,o]); };</script>
 <script>/* ИИ-агент (помощник у чертежа и в углу, чат #/ai). 02.12 (вечер) был выключен, 02.12 (ночь) включён снова — по умолчанию есть.
@@ -5741,8 +5768,8 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=28">
-<link rel="stylesheet" href="rk3sale.css?v=8">
+<link rel="stylesheet" href="blue.css?v=30">
+<link rel="stylesheet" href="rk3sale.css?v=9">
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -5804,6 +5831,44 @@ var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.styl
 
 <nav class="nav nav-bot" id="navBot" aria-label="Разделы"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- 07.12, скорость: снимок главной (HOMESNAP в коде ниже). Свой — из localStorage home_snap (тот же аккаунт и та же ширина:
+     телефон / компьютер), иначе новому посетителю — встроенный гостевой (tools/home-snap.js; вошедшему без своего снимка — заглушка) -->
+<template id="homesnap0"><!--homesnap--><div data-p="v"><div class="wrap page home bh" id="v8h">
+<section class="bh-news" aria-label="Сейчас важно"><div class="hn" id="hnews"><div class="hn-c bn bn-lock" data-k="ng"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><a class="bn-cov" href="#/ng/rk3" aria-label="Подготовка к РК3 по начерту — что внутри"></a>
+<span class="bn-veil"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6"></rect><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"></path><circle cx="12" cy="15.3" r="1.3" fill="currentColor"></circle></svg><b>РК3 по начерту</b><small>11 шагов, теория и пробный РК</small><a class="bn-go" href="#/ng/rk3/buy">Разблокировать</a></span></div><a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по инже</span></b></a></div></section>
+<section class="bh-ai" id="hsearch" aria-labelledby="agH">
+<h1 id="agH" class="bh-h">Чем помочь?</h1>
+<div class="bh-bar"><button type="button" class="bh-back" aria-label="Закрыть поиск"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><div class="bh-box"><div id="hsMount"><form class="sr-form" role="search" action="#" autocomplete="off"><span class="sr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></span>
+<input class="sr-in" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="200" role="combobox" aria-expanded="false" aria-controls="srHres" aria-label="Опиши, что не понимаешь" placeholder="">
+<button type="button" class="sr-clr" aria-label="Очистить" hidden="">×</button><button type="button" class="mm-mic" aria-label="Сказать голосом" title="Сказать голосом"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></button><button type="button" class="v9-go bh-go" data-aifull="" aria-label="Спросить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg></button></form>
+<div class="sr-live sr-vh" aria-live="polite"></div>
+<div class="sr-res" id="srHres" role="listbox" aria-label="Варианты ответов"></div></div></div></div>
+<div class="ag-say bh-say" id="agSay" hidden="" aria-live="polite"></div>
+</section>
+<section class="bh-dirs" aria-label="Разделы">
+<div class="bh-col"><h2>Начерт</h2><a class="bh-tile" href="#/ng/tasks"><b>Тетрадь</b><i aria-hidden="true">›</i></a><a class="bh-tile" href="#/dz/ng"><b>ДЗ</b><i aria-hidden="true">›</i></a><a class="bh-tile" href="#/ng/rk3"><b>РК</b><i aria-hidden="true">›</i></a></div>
+<div class="bh-col"><h2>Инж. графика</h2><a class="bh-tile" href="#/ig/wb"><b>Тетрадь</b><i aria-hidden="true">›</i></a><a class="bh-tile" href="#/dz/ig"><b>ДЗ</b><i aria-hidden="true">›</i></a><a class="bh-tile" href="#/ig/rk3"><b>РК</b><i aria-hidden="true">›</i></a></div>
+</section>
+<footer class="bh-foot rh-foot">
+<div class="bh-fact"><div class="bh-fv"><div class="vc rh-vc" data-views="" title="Просмотры: Яндекс Метрика и GoatCounter, без двойного счёта" data-done="1"><span class="vc-dot" aria-hidden="true"></span><b class="vc-n">286&nbsp;700</b><span class="vc-l">просмотров</span></div></div><button type="button" class="bh-share" data-sharesite=""><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3"></path><path d="m8 7 4-4 4 4"></path><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"></path></svg>Поделиться</button></div>
+<div class="bh-fbot"><button type="button" class="bh-logo" data-author="" aria-label="Андрей Матханов"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button><i aria-hidden="true">·</i><a href="#/about/legal">Правовая информация</a><i aria-hidden="true">·</i><a href="https://t.me/andrew18m" target="_blank" rel="noopener">Поддержка: @andrew18m</a></div>
+</footer>
+</div></div><nav data-p="b"><span class="nv-grp"><a href="#/ng/tasks" data-s="nb" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"></path><path d="m9 10 2 2 4-4"></path></svg><span class="ns">Тетрадь</span></a><a href="#/dz" data-s="hw" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z"></path><path d="M14 3v5h5"></path><path d="M8.5 13h7M8.5 16.5h5"></path></svg><span class="ns">ДЗ</span></a><a href="#/ng/rk3" data-s="rk" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="4.5"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg><span class="ns">РК</span></a></span><a href="#/" data-s="home" class="nv nv-main on" aria-label="Главная" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"></path></svg><span class="ns">Главная</span></a></nav><nav data-p="n"><a href="#/ng/tasks" data-s="nb" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"></path><path d="m9 10 2 2 4-4"></path></svg><span class="nl">Тетрадь</span><span class="ns">Тетрадь</span></a><a href="#/dz" data-s="hw" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z"></path><path d="M14 3v5h5"></path><path d="M8.5 13h7M8.5 16.5h5"></path></svg><span class="nl">ДЗ</span><span class="ns">ДЗ</span></a><a href="#/ng/rk3" data-s="rk" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="4.5"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg><span class="nl">РК</span><span class="ns">РК</span></a></nav><!--/homesnap--></template>
+<script>(function(){try{var h=location.hash;if(h&&!/^#\/?$/.test(h))return;var v=document.getElementById('view');if(!v||v.children.length)return;
+var k='';try{var tv=localStorage.getItem('lk_tok');try{tv=JSON.parse(tv)||tv;}catch(_){}if(tv){var hh=0;for(var i=0;i<tv.length;i++)hh=(hh*31+tv.charCodeAt(i))|0;k=(hh>>>0).toString(36);}}catch(_){}
+var x=null,s=null;try{x=JSON.parse(localStorage.getItem('home_snap')||'null');}catch(_){}
+if(x&&x.v&&Date.now()-x.t<30*864e5&&(x.k||'')===k&&x.w===(innerWidth>=760?1:0))s=x;
+else if(!k){var t=document.getElementById('homesnap0'),c=t&&t.content,q=function(p){var e=c&&c.querySelector('[data-p="'+p+'"]');return e?e.innerHTML:'';};s={v:q('v'),b:q('b'),n:q('n')};}
+if(!s||!/bh-news/.test(s.v||''))return;v.innerHTML=s.v;v.dataset.snap='home';
+var nb=document.getElementById('navBot'),nt=document.getElementById('navTop');if(nb&&s.b&&!nb.children.length)nb.innerHTML=s.b;if(nt&&s.n&&!nt.children.length)nt.innerHTML=s.n;}catch(e){}})();</script>
+<!-- 07.12, скорость: уведомление о cookie показывается через 1,8 с после того, как страница видна (как и раньше), а не после
+     запуска всего кода. Пока код не загрузился, выбор просто запоминается; Метрика по-прежнему грузится только после «Согласен» (CONSENT ниже) -->
+<script>(function(){try{if(localStorage.getItem('nch2_ck')!=null)return;}catch(e){return;}
+window.CKN_HTML='<span>Собирать обезличенную статистику посещений и учебных режимов (Яндекс Метрика, cookie)? <a href="#/consent">Согласие</a> · <a href="#/privacy">Политика</a></span><button type="button" data-ck="n">Нет</button><button type="button" data-ck="y">Согласен</button>';
+window.CKN_T=setTimeout(function(){window.CKN_T=0;if(window.CONSENT&&CONSENT.banner)return CONSENT.banner();if(document.querySelector('.ckn'))return;
+var d=document.createElement('div');d.className='ckn';d.setAttribute('role','region');d.setAttribute('aria-label','Cookie');d.innerHTML=window.CKN_HTML;
+d.addEventListener('click',function(e){var b=e.target.closest('[data-ck]');if(!b||d.dataset.live)return;try{localStorage.setItem('nch2_ck',b.dataset.ck);}catch(_){}d.remove();});
+document.body.appendChild(d);},1800);})();</script>
 
 <script>
 /* ============================================================
@@ -9554,11 +9619,16 @@ try{ const m=/[?&]pilot=([a-z0-9]{1,8})\b/i.exec(location.search); if(m) localSt
   function load(){
     if(on) return; on=true;
     window.ym=window.ym||function(){ (window.ym.a=window.ym.a||[]).push(arguments); }; window.ym.l=+new Date();
-    const sc=document.createElement('script'); sc.async=true; sc.src='https://mc.yandex.ru/metrika/tag.js?id='+YM;
-    sc.onload=()=>{ ym(YM,'init',{clickmap:true,trackLinks:true,accurateTrackBounce:true,defer:true}); ym(YM,'hit',location.href); };
-    document.head.appendChild(sc);
-    if(GA){ window.dataLayer=window.dataLayer||[]; window.gtag=function(){ dataLayer.push(arguments); }; gtag('js',new Date()); gtag('config',GA,{page_location:location.href});
-      const g=document.createElement('script'); g.async=true; g.src='https://www.googletagmanager.com/gtag/js?id='+GA; document.head.appendChild(g); }
+    /* 07.12, скорость: внешние скрипты счётчиков — после загрузки страницы, когда браузер свободен (не спорят с кодом сайта за сеть
+       и процессор). Отметки, сделанные раньше, копятся в очереди ym/gtag и уходят, как только счётчик загрузится */
+    const idle=f=>{ const go=()=>('requestIdleCallback' in window?requestIdleCallback(f,{timeout:4000}):setTimeout(f,1500));
+      if(document.readyState==='complete') go(); else window.addEventListener('load',go,{once:true}); };
+    if(GA){ window.dataLayer=window.dataLayer||[]; window.gtag=function(){ dataLayer.push(arguments); }; gtag('js',new Date()); gtag('config',GA,{page_location:location.href}); }
+    idle(()=>{
+      const sc=document.createElement('script'); sc.async=true; sc.src='https://mc.yandex.ru/metrika/tag.js?id='+YM;
+      sc.onload=()=>{ ym(YM,'init',{clickmap:true,trackLinks:true,accurateTrackBounce:true,defer:true}); ym(YM,'hit',location.href); };
+      document.head.appendChild(sc);
+      if(GA){ const g=document.createElement('script'); g.async=true; g.src='https://www.googletagmanager.com/gtag/js?id='+GA; document.head.appendChild(g); } });
     window.addEventListener('hashchange',()=>{ try{ ym(YM,'hit',location.href); }catch(e){} try{ if(GA&&window.gtag) gtag('event','page_view',{page_location:location.href,page_title:document.title}); }catch(e){} });
   }
   /* GoatCounter: запрос-«пиксель» /count, как у их count.js (без внешнего скрипта). Не считаем: «Нет», владельца сайта,
@@ -9589,9 +9659,11 @@ try{ const m=/[?&]pilot=([a-z0-9]{1,8})\b/i.exec(location.search); if(m) localSt
   const gcPage=()=>setTimeout(()=>{ gcHit(GC); if(on) gcHit(GCOK); },400);
   if(GC||GCOK){ window.addEventListener('hashchange',gcPage); if(document.readyState==='complete') gcPage(); else window.addEventListener('load',gcPage,{once:true}); }
   function banner(){
-    if(document.querySelector('.ckn')) return;
-    const d=document.createElement('div'); d.className='ckn'; d.setAttribute('role','region'); d.setAttribute('aria-label','Cookie');
-    d.innerHTML='<span>Собирать обезличенную статистику посещений и учебных режимов ('+[ 'Яндекс Метрика', GA&&'Google Analytics' ].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' и $1')+', cookie)? <a href="#/consent">Согласие</a> · <a href="#/privacy">Политика</a></span><button type="button" data-ck="n">Нет</button><button type="button" data-ck="y">Согласен</button>';
+    let d=document.querySelector('.ckn');
+    if(d){ if(d.dataset.live) return; }   /* уже показано ранним скриптом (CKN_T вверху страницы) — подключаем к нему обработчики */
+    else { d=document.createElement('div'); d.className='ckn'; d.setAttribute('role','region'); d.setAttribute('aria-label','Cookie');
+    d.innerHTML=(!GA&&window.CKN_HTML)||'<span>Собирать обезличенную статистику посещений и учебных режимов ('+[ 'Яндекс Метрика', GA&&'Google Analytics' ].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' и $1')+', cookie)? <a href="#/consent">Согласие</a> · <a href="#/privacy">Политика</a></span><button type="button" data-ck="n">Нет</button><button type="button" data-ck="y">Согласен</button>'; }
+    d.dataset.live='1';
     /* 05.12 (критика): плашка не закрывает низ страницы (план РК3) — у страницы снизу отступ на её высоту, пока она видна */
     /* экран «на один экран» (стена РК3 и т. п.) не трогаем: отступ — только если страница и так длиннее окна */
     const R=document.documentElement, fit=()=>{ if(!d.isConnected) return; R.style.setProperty('--cknh',d.offsetHeight+'px');
@@ -9599,16 +9671,17 @@ try{ const m=/[?&]pilot=([a-z0-9]{1,8})\b/i.exec(location.search); if(m) localSt
     const later=()=>requestAnimationFrame(()=>setTimeout(fit,250));
     d.addEventListener('click',e=>{ const b=e.target.closest('[data-ck]'); if(!b) return; window.CONSENT.set(b.dataset.ck); d.remove(); R.classList.remove('ckn-on'); R.style.removeProperty('--cknh');
       window.removeEventListener('hashchange',later); window.removeEventListener('resize',later); });
-    document.body.appendChild(d); later(); window.addEventListener('hashchange',later); window.addEventListener('resize',later); try{ new ResizeObserver(later).observe(d); }catch(e){}
+    if(!d.isConnected) document.body.appendChild(d); later(); window.addEventListener('hashchange',later); window.addEventListener('resize',later); try{ new ResizeObserver(later).observe(d); }catch(e){}
   }
   window.CONSENT={
     ok:()=>get()==='y',
     set(v){ put(v); if(v==='y'){ load(); gcHit(GCOK); /* страница, где нажали «Согласен», — уже и для сайта согласившихся */ try{ if(window.FX&&FX.loadViews) FX.loadViews(true); }catch(e){} } },
-    reset(){ const was=get(); put(null); if(was==='y') location.reload(); else banner(); }
+    reset(){ const was=get(); put(null); if(was==='y') location.reload(); else banner(); },
+    banner
   };
   document.addEventListener('click',e=>{ if(e.target.closest('[data-ckreset]')){ e.preventDefault(); window.CONSENT.reset(); } });
   if(get()==='y') load();
-  else if(get()==null) setTimeout(banner,1800);
+  else if(get()==null){ if(document.querySelector('.ckn')) banner(); else if(!window.CKN_T) setTimeout(banner,1800); }   /* иначе покажет таймер вверху страницы */
 })();
 ;(function(){ try{ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname!=='localhost') window.addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{})); }catch(e){} })();
 
@@ -25470,7 +25543,7 @@ function viewDay(v,r){
     pb.addEventListener('click',()=>{ play=!play; pb.textContent=play?'❚❚':'▶'; pb.setAttribute('aria-label',play?'Пауза':'Играть'); });
     rg.addEventListener('input',()=>{ play=false; pb.textContent='▶'; t=rg.value/1000; draw(t); });
     draw(play?0:1); requestAnimationFrame(loop); }
-  document.body.classList.add('inplayer');
+  /* без body.inplayer: над плеером — заголовок, вкладки и анимация; полноэкранный режим зажимал страницу в один экран и плеер уходил за край */
   PLR=PLAYER.mount(v.querySelector('#plMount'),t,{backHref:H('ng','path'),backLabel:'К курсу',afterText:k<T.parts.length-1?'Дальше: способ '+(k+2):'К шпаргалке',posKey:'#/day/'+k,
     onDone:()=>nav(k<T.parts.length-1?H('ng','day',k+1):H('ng','day',0))});
   NEXT=null; return 'Тема дня: '+pt.l;
@@ -29793,10 +29866,10 @@ const SUPPORT=()=>(INFO&&INFO.contact)||'@andrew18m';
 const TICK_IC='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.5a2.5 2.5 0 0 0 0 5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5a2.5 2.5 0 0 0 0-5Z"/><path d="M14 5v14" stroke-dasharray="2 2.4"/></svg>';
 function rk3Btn(){ const hr=document.querySelector('#hdr .hright'); if(!hr) return; let b=document.getElementById('rk3Hdr');
   if(!b){ b=document.createElement('button'); b.type='button'; b.id='rk3Hdr'; b.setAttribute('aria-label','РК3: мои промокоды и поддержка'); b.title='РК3: промокоды и поддержка';
-    b.innerHTML=TICK_IC+'<span>РК3</span><i class="rk3h-dot" hidden></i>'; b.addEventListener('click',rk3Panel); hr.appendChild(b); }
+    b.innerHTML=TICK_IC+'<span>РК3</span>';   /* 05.12: без точки — новизну показывает только цвет (.hot) */ b.addEventListener('click',rk3Panel); hr.appendChild(b); }
   /* до первого нажатия кнопка «горит» (и с точкой), после — обычная */
   const seen=(()=>{ try{ return localStorage.getItem('rk3_panel_seen')==='1'; }catch(e){ return true; } })();
-  b.classList.toggle('hot',!seen); const d=b.querySelector('.rk3h-dot'); if(d) d.hidden=seen; }
+  b.classList.toggle('hot',!seen); }
 new MutationObserver(()=>{ if(!document.getElementById('rk3Hdr')) rk3Btn(); }).observe(document.getElementById('hdr')||document.documentElement,{childList:true,subtree:true});
 rk3Btn(); if(tok()) setTimeout(()=>access().then(rk3Btn,()=>{}),1500);
 function rk3Panel(){ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remove());
@@ -29854,7 +29927,8 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   bindIn(v);
   /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
   delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
-  if(!INFO&&!pd) info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
+  /* 07.12: сервер не ответил — повтор не чаще раза в 30 с (раньше план перерисовывался и снова спрашивал сервер без паузы: ~80 запросов в секунду без сети) */
+  if(!INFO&&!pd&&!(Date.now()-(hubView.tried||0)<30000)){ hubView.tried=Date.now(); info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); }); }
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК3 · Подготовка к РК'; }
 
@@ -30850,7 +30924,7 @@ function redir(h){ try{ history.replaceState(null,'',h); }catch(e){ try{ locatio
 function route(){
   const h=location.hash||'#/';
   if(h===CURH) return;
-  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!/^#\/ng\/rk3\/?$/.test(h)){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана */
+  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!(vv.dataset.snap==='home'?/^#\/?$/:/^#\/ng\/rk3\/?$/).test(h)){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана, снимок главной — только для главной */
   if(CURH!=null) SCR[CURH]=window.scrollY;
   const prev=CURH; CURH=h;
   const r=parseHash(h), pop=POP;
@@ -31841,8 +31915,13 @@ let IG4ART='';
 /* ═══ SXART — карточка «Как пересекаются поверхности»: белый конус, сквозь него жёлтый цилиндр, красная линия пересечения; медленно вращается.
    Canvas: грани по глубине, задние отброшены, части цилиндра внутри конуса и конуса внутри цилиндра не рисуются (как тело).
    Линия пересечения — точно: точка цилиндра (x, r·cos φ, zc + r·sin φ) лежит на конусе, когда x² + y² = w(z)²; видна, если обе поверхности там смотрят на зрителя. */
+/* Декоративные холсты главной (SXART, IG4 ниже): не чаще 30 кадров/с и пауза, пока страницу листают или ведут пальцем —
+   иначе на слабом телефоне главная в покое занимала процессор на 99 % и прокрутка дёргалась */
+const HCFRAME=(function(){ let busy=0; const mark=()=>{ busy=performance.now(); };
+  ['scroll','touchmove','wheel'].forEach(e=>addEventListener(e,mark,{passive:true,capture:true}));
+  return (t,last)=>t-last>=33&&t-busy>180&&(!window.LOWEND||document.readyState==='complete'); })();   /* слабое устройство: движение — после загрузки страницы */
 const SXART=(function(){
-  const H=100, Rb=48, zc=36, r=19, Lc=84, NA=48, NZ=16, NL=28, EL=.34, ce=Math.cos(EL), se=Math.sin(EL), T=20;
+  const H=100, Rb=48, zc=36, r=19, Lc=84, NA=36, NZ=10, NL=18, EL=.34, ce=Math.cos(EL), se=Math.sin(EL), T=20;
   const w=z=>Rb*(H-z)/H, kq=Math.hypot(1,Rb/H);
   const coneF=p=>(Math.hypot(p[0],p[1])-w(p[2]))/kq, cylF=p=>Math.hypot(p[1],p[2]-zc)-r;
   const L=(()=>{ const v=[-.5,.45,.75],n=Math.hypot(...v); return v.map(x=>x/n); })();
@@ -31878,9 +31957,9 @@ const SXART=(function(){
       cu.forEach(o=>{ if(vis(o.nc)>-.2&&vis(o.ny)>-.05) seg.push(pr(rot(o.p))); else flush(); }); flush(); }); }
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, TH0=.18;
   function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false; const t0=performance.now();
-    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
+    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
     const th=t=>TH0+.42*Math.sin(2*Math.PI*((t-t0)/1000)/T);   /* покачивается ±24°: обе кривые всё время на виду */
-    const draw=t=>{ raf=0; if(!cv.isConnected) return; frame(cv,th(t)); if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,th(t)); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,TH0);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,th(performance.now())); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
@@ -31923,15 +32002,15 @@ const IG5ART=(function(){
     ctx.lineJoin='round';
     list.forEach(q=>{ ctx.beginPath(); q.p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath(); ctx.fillStyle=q.col; ctx.fill();
       ctx.strokeStyle=q.col; ctx.lineWidth=.8; ctx.stroke();
-      if(q.e){ ctx.strokeStyle='rgba(10,28,80,.55)'; ctx.lineWidth=1.2*devicePixelRatio; ctx.stroke(); } });
+      if(q.e){ ctx.strokeStyle='rgba(10,28,80,.55)'; ctx.lineWidth=1.2*(cv._d||devicePixelRatio); ctx.stroke(); } });
     /* контур верхней грани и кромка отверстия */
-    ctx.strokeStyle='rgba(10,28,80,.6)'; ctx.lineWidth=1.2*devicePixelRatio; ctx.beginPath();
+    ctx.strokeStyle='rgba(10,28,80,.6)'; ctx.lineWidth=1.2*(cv._d||devicePixelRatio); ctx.beginPath();
     for(let k=0;k<=6;k++){ const h=hex(k), p=pr(rot([h[0],h[1],HH])); k?ctx.lineTo(...p):ctx.moveTo(...p); } ctx.stroke();
     ctx.beginPath(); for(let i=0;i<=NS;i++){ const a=2*Math.PI*i/NS, p=pr(rot([r*Math.cos(a),r*Math.sin(a),HH])); i?ctx.lineTo(...p):ctx.moveTo(...p); } ctx.stroke(); }
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false,t0=performance.now();
-    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
-    const draw=t=>{ raf=0; if(!cv.isConnected) return; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); cv._d=d; cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,-.5);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,-.5+2*Math.PI*((performance.now()-t0)/1000)/T); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
@@ -32072,6 +32151,8 @@ function viewHome(v){
   /* копия (01.12, вечер): сверху — новости, под ними агент: заголовок, строка как у Gemini (радуга — только по её ободку),
      подсказки. Ввод на телефоне — режим поиска как в Google: строка закреплена наверху, ответы под ней (new/blue.js).
      Ниже — разделы двух предметов и подвал (логотип, просмотры, владелец) */
+  /* 07.12: на снимке главной (HOMESNAP) могли начать вводить вопрос до запуска кода — текст и фокус переносим в живую строку */
+  const snapIn=v.dataset.snap==='home'?v.querySelector('.sr-in'):null, typed=snapIn?snapIn.value:'', typedFocus=!!snapIn&&document.activeElement===snapIn;
   v.innerHTML=`<div class="wrap page home bh" id="v8h">
    <section class="bh-news" aria-label="Сейчас важно"><div class="hn" id="hnews">${homeNews()}</div></section>
    <section class="bh-ai" id="hsearch" aria-labelledby="agH">
@@ -32114,10 +32195,35 @@ function viewHome(v){
     if(window.VOICE) addMic(); else window.addEventListener('load',addMic,{once:true});
     const ag=window.AGENT&&!window.MM_OFF?AGENT.bind({jelly:null,say:$('agSay'),input:api,res:()=>$('srHres'),chips:v.querySelector('.ag-chips')}):null;
     v.querySelectorAll('[data-hq]').forEach(b=>b.addEventListener('click',()=>{ api.run(b.dataset.hq); quick(); if(ag) ag.react(); api.focus(); }));
-    const kq=POP?SEARCH.keep():''; if(kq){ api.run(kq); quick(); if(ag) ag.react(); } }
+    const kq=POP?SEARCH.keep():''; if(kq){ api.run(kq); quick(); if(ag) ag.react(); }
+    if(typed.trim()){ api.run(typed); quick(); if(ag) ag.react(); } if(typedFocus) api.focus(); }
   if(/^#\/install\b/.test(location.hash)) setTimeout(()=>{ if(/^#\/install\b/.test(location.hash)&&!document.getElementById('fxSheet')) A2HS.open(); },450);
+  delete v.dataset.snap; HOMESNAP.later();
   return '';
 }
+/* 07.12, скорость: снимок первого экрана главной. Пока докачивается и запускается код (~1,7 МБ), страница сразу показывает
+   главную такой, какой она была в прошлый раз у этого человека (localStorage home_snap, привязан к аккаунту, как rk3_snap),
+   а новому посетителю — встроенный гостевой снимок (#homesnap0, пишет tools/home-snap.js, tests/new-copy.js сверяет его
+   с живой главной). Ссылки снимка — обычные адреса; приложение рисует главную заново и снимок исчезает (viewHome).
+   В снимке нет состояния поиска (ввод, ответы, анимация подсказки) — только то, что видно на открытой главной. */
+const HOMESNAP={
+  key(){ let k=''; try{ let tv=localStorage.getItem('lk_tok'); try{ tv=JSON.parse(tv)||tv; }catch(_){} if(tv){ let hh=0; for(let i=0;i<tv.length;i++) hh=(hh*31+tv.charCodeAt(i))|0; k=(hh>>>0).toString(36); } }catch(e){} return k; },
+  html(){ const pg=$('v8h'); if(!pg) return null; const c=pg.cloneNode(true);
+    c.className='wrap page home bh'; c.removeAttribute('style');
+    c.querySelectorAll('canvas').forEach(x=>{ ['data-on','style','width','height'].forEach(k=>x.removeAttribute(k)); });   /* размер холста задаёт CSS (.bn-art) */
+    c.querySelectorAll('.sr-in').forEach(x=>{ x.setAttribute('placeholder',''); x.removeAttribute('value'); x.setAttribute('aria-expanded','false'); x.removeAttribute('aria-activedescendant'); });
+    c.querySelectorAll('.sr-res,.sr-live').forEach(x=>{ x.innerHTML=''; });
+    c.querySelectorAll('.sr-clr,.ag-say').forEach(x=>x.setAttribute('hidden',''));
+    return c.outerHTML; },
+  data(){ const h=this.html(); if(!h) return null; const nb=$('navBot'), nt=$('navTop');
+    const clean=x=>x?x.innerHTML.replace(/ class="([^"]*)"/g,(m,c)=>' class="'+c.split(/\s+/).filter(w=>w&&w!=='hov').join(' ')+'"'):'';
+    return {v:h,b:clean(nb),n:clean(nt)}; },
+  save(){ try{ if(!/^#?\/?$/.test(location.hash)) return; const d=this.data(); if(!d) return;
+    localStorage.setItem('home_snap',JSON.stringify(Object.assign({t:Date.now(),k:this.key(),w:innerWidth>=760?1:0},d))); }catch(e){} },
+  later(){ clearTimeout(this.tm); this.tm=setTimeout(()=>this.save(),1500); }
+};
+window.HOMESNAP=HOMESNAP;
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') HOMESNAP.save(); });
 
 /* ═════════ НАЧЕРТАТЕЛЬНАЯ ГЕОМЕТРИЯ ═════════ */
 let LID=null, CURT=null, PLR=null;
@@ -38630,7 +38736,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=11" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<script src="blue.js?v=4" defer></script>
+<script src="blue.js?v=6" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>
 </html>
