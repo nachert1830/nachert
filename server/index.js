@@ -12,7 +12,7 @@ const {eyesFromEnv}=require('./lib/eyes');
 /* IAM-токен сервисного аккаунта функции (Yandex Cloud кладёт его в context.token) — для модели зрения в AI Studio */
 let app=null, iam='';
 function get(){ if(app) return app; const cfg=fromEnv(process.env);
-  app=createApp({cfg,store:ydbStore(cfg.ydb),bot:botClient({token:cfg.botToken}),
+  app=createApp({cfg,store:ydbStore(cfg.ydb),bot:botClient({token:cfg.botToken,base:cfg.tgApi}),
     mail:postbox({from:process.env.MAIL_FROM||'',accessKeyId:cfg.ydb.accessKeyId,secretAccessKey:cfg.ydb.secretAccessKey}),
     eyes:eyesFromEnv(process.env),iamToken:()=>iam}); return app; }
 /* прямой вызов «yc serverless function invoke … --data {"club":"owner-login"}» → одноразовая ссылка входа владельца.

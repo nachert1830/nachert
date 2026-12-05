@@ -5741,7 +5741,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=26">
+<link rel="stylesheet" href="blue.css?v=27">
 <link rel="stylesheet" href="rk3sale.css?v=8">
 </head>
 <body>
@@ -29556,12 +29556,26 @@ function buyView(v,back){ const paidRet=/\/paid/.test(location.hash), page=(b,sa
   if(!paidRet){ v.innerHTML=page(LOADING); draw({force:!!tok()}); return 'Доступ · Подготовка к РК3'; }   /* 06.12: промокоды — всегда свежие, не из кэша */
   /* критика 05.12: банк после СБП часто возвращает в новую вкладку — sessionStorage там пуст, номер платежа берём и из localStorage */
   let pid=''; try{ pid=sessionStorage.getItem('rk3_pid')||localStorage.getItem('rk3_pid')||''; }catch(e){}
-  v.innerHTML=page(head('Проверяю оплату')+'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Узнаю у банка, прошла ли оплата. Обычно это несколько секунд.</div>');
   /* вернулись с оплаты в другой браузер (банк открыл ссылку не там, где платили): не показывать снова «Оплатить» без объяснения */
   if(!tok()){ draw({note:'<div class="rk3-wait err" role="status"><p>Если ты уже оплатил — войди тем же способом, что и при оплате: доступ уже в твоём аккаунте, платить второй раз не нужно.</p></div>'}); return 'Доступ · Подготовка к РК3'; }
-  const t0=Date.now(), done=(st)=>{ try{ sessionStorage.removeItem('rk3_pid'); localStorage.removeItem('rk3_pid'); }catch(e){}
-    if(st==='succeeded'){ try{ FX.paid(); TRACK('rk3_paid',{}); }catch(_){} draw({force:true,paid:true}); }
-    else info().then(I=>draw({force:true,note:`<div class="rk3-wait err" role="alert"><p>${st==='canceled'?'Оплата не прошла или отменена — деньги не списаны. Можно попробовать ещё раз.':'Банк ещё не подтвердил оплату. Если деньги списались, доступ откроется сам в течение 15 минут — эту страницу можно закрыть.'}</p>${helpHTML(I,pid)}</div>`})); };
+  /* 04.12: как в магазине приложений — кольцо заполняется, пока банк подтверждает (точного процента нет: быстро вначале,
+     медленнее к 92 %), подпись — что сейчас происходит; оплачено — кольцо замыкается, галочка, «динь», вибрация, конфетти */
+  v.innerHTML=page(head('Оплата')+'<div class="pr" role="status" aria-live="polite"><svg class="pr-svg" viewBox="0 0 80 80" aria-hidden="true"><circle class="pr-tr" cx="40" cy="40" r="34"/><circle class="pr-arc" cx="40" cy="40" r="34" pathLength="100"/><circle class="pr-dot" cx="40" cy="40" r="4.5"/><path class="pr-ok" d="M26.5 41.5 35.5 50.5 54 31" pathLength="100"/></svg><b class="pr-t">Проверяю оплату</b><span class="pr-s">Связываюсь с банком…</span></div>');
+  const pr=v.querySelector('.pr'), arc=pr.querySelector('.pr-arc'), sub=pr.querySelector('.pr-s'), ttl=pr.querySelector('.pr-t');
+  const say=t=>{ if(sub.dataset.t===t) return; sub.dataset.t=t; sub.classList.add('sw'); setTimeout(()=>{ sub.textContent=t; sub.classList.remove('sw'); },200); };
+  const STAGES=[[0,'Связываюсь с банком…'],[2500,'Банк подтверждает платёж…'],[12e3,'Банку нужно чуть больше времени — обычно до минуты'],[60e3,'Банк отвечает дольше обычного. Можно не ждать: доступ откроется сам, как только банк подтвердит']];
+  let fin=false; const t0=Date.now();
+  const tick=()=>{ if(fin||!v.isConnected) return; const e=Date.now()-t0, p=92*(1-Math.exp(-e/9000));
+    arc.style.strokeDasharray=p.toFixed(1)+' '+(100-p).toFixed(1); say(STAGES.filter(([at])=>e>=at).pop()[1]); setTimeout(tick,400); };
+  requestAnimationFrame(()=>requestAnimationFrame(tick));
+  const done=(st)=>{ fin=true; try{ sessionStorage.removeItem('rk3_pid'); localStorage.removeItem('rk3_pid'); }catch(e){}
+    if(st==='succeeded'){ try{ TRACK('rk3_paid',{}); }catch(_){}
+      arc.style.strokeDasharray='100 0'; pr.classList.add('done'); ttl.textContent='Оплачено'; say('Доступ открыт');
+      setTimeout(()=>{ try{ FX.paid(); }catch(_){} },700);   /* «динь» и вибрация — в момент, когда дорисовалась галочка */
+      /* доступ и цены грузятся одновременно с анимацией — после неё страница сразу готова, без второго ожидания */
+      Promise.all([access(true).catch(()=>null),info().catch(()=>null),new Promise(r=>setTimeout(r,1900))]).then(()=>{ if(v.isConnected&&/\/paid/.test(location.hash)) draw({paid:true}); });
+      return; }
+    pr.classList.add('err'); info().then(I=>draw({force:true,note:`<div class="rk3-wait err" role="alert"><p>${st==='canceled'?'Оплата не прошла или отменена — деньги не списаны. Можно попробовать ещё раз.':'Банк ещё не подтвердил оплату. Если деньги списались, доступ откроется сам в течение 15 минут — эту страницу можно закрыть.'}</p>${helpHTML(I,pid)}</div>`})); };
   const poll=()=>{ if(!v.isConnected||!/\/paid/.test(location.hash)) return;
     (pid?api('/api/pay/one?id='+encodeURIComponent(pid)).then(x=>x.status):api('/api/pay/status').then(()=>access(true)).then(A=>A.access?'succeeded':'pending'))
       .catch(()=>'pending').then(st=>{ if(st==='succeeded'||st==='canceled') return done(st); if(Date.now()-t0>180e3) return done('wait'); setTimeout(poll,Date.now()-t0<60e3?1200:3000); }); };
