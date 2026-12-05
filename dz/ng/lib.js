@@ -11,6 +11,10 @@
    Пространство как в WBLIB: x — влево от O, y — к зрителю, z — вверх (мм).
    ============================================================ */
 const HW = { calc:{}, tasks:{}, docs:{}, order:[], calcOf:{}, taskOf:{} };
+/* 07.12, скорость: разбор примера ДЗ (HW.calc[n], HW.tasks[n]) считается при первом обращении, а не при загрузке страницы.
+   Чтение и запись — как у обычного свойства: первое чтение считает и запоминает значение, запись его заменяет */
+HW.lazy = (obj, key, fn) => { const set = v => Object.defineProperty(obj, key, { value: v, writable: true, configurable: true, enumerable: true });
+  Object.defineProperty(obj, key, { configurable: true, enumerable: true, get(){ const v = fn(); set(v); return v; }, set }); };
 const {F,H,P,v3,S,seg,pt,conn,txt,note,dim,sq,ang,tick,circ,ell,poly,curve,ln,vec,point,seg3,poly3,axis,G,nvOnH,nvOnF,table} = L;
 const DEG = r => r*180/Math.PI;
 const r1 = x => Math.round(x*10)/10;

@@ -54,7 +54,7 @@ function serve(site) {
 
 const OBS = () => {
   window.__v = { lcp: 0, cls: 0, fcp: 0, lt: [] };
-  try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__v.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) { window.__v.lcp = e.startTime; const n = e.element; window.__v.lcpEl = n ? n.tagName.toLowerCase() + '.' + String(n.className).split(' ')[0] + ' «' + (n.textContent || '').trim().slice(0, 30) + '»' : e.url; } }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__v.cls += e.value;
     if (e.value > 0.002) (window.__v.shifts = window.__v.shifts || []).push(Math.round(e.startTime) + 'мс ' + e.value.toFixed(3) + ' ' + e.sources.map(x => { const n = x.node && (x.node.nodeType === 1 ? x.node : x.node.parentElement); return n ? n.tagName.toLowerCase() + '.' + String(n.className).split(' ')[0] : '?'; }).join(',')); } }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.__v.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
@@ -81,7 +81,7 @@ async function visit(ctx, url, rate) {
   const v = await page.evaluate(() => {
     const fcp = window.__v.fcp || 0, nav = performance.getEntriesByType('navigation')[0];
     const tbt = window.__v.lt.filter(([s]) => s >= fcp).reduce((a, [, d]) => a + Math.max(0, d - 50), 0);
-    return { shifts: window.__v.shifts || [], lcp: Math.round(window.__v.lcp), fcp: Math.round(fcp), cls: +window.__v.cls.toFixed(3), tbt: Math.round(tbt), dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd) };
+    return { lcpEl: window.__v.lcpEl || '', shifts: window.__v.shifts || [], lcp: Math.round(window.__v.lcp), fcp: Math.round(fcp), cls: +window.__v.cls.toFixed(3), tbt: Math.round(tbt), dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd) };
   });
   await page.close();
   return Object.assign(v, { kb: Math.round(bytes / 1024), reqs, errors });
@@ -111,7 +111,7 @@ async function run() {
       for (const w of ['first', 'repeat']) {
         const r = res[name][w];
         console.log(`${name.padEnd(4)} ${w === 'first' ? 'первый  ' : 'повторный'}  LCP ${(r.lcp / 1000).toFixed(1)} с · FCP ${(r.fcp / 1000).toFixed(1)} с · TBT ${(r.tbt / 1000).toFixed(2)} с · CLS ${r.cls} · ${r.kb} КБ · ${r.reqs} запросов` + (r.errors.length ? ' · ошибки JS: ' + r.errors.join(' | ') : ''));
-        if (process.argv.includes('--debug')) acc[w].forEach((x, i) => console.log('   прогон ' + (i + 1) + ': CLS ' + x.cls + ' LCP ' + x.lcp + (x.shifts.length ? ' · сдвиги: ' + x.shifts.join(' | ') : '')));
+        if (process.argv.includes('--debug')) acc[w].forEach((x, i) => console.log('   прогон ' + (i + 1) + ': CLS ' + x.cls + ' LCP ' + x.lcp + ' ' + x.lcpEl + (x.shifts.length ? ' · сдвиги: ' + x.shifts.join(' | ') : '')));
       }
     }
   } finally { await br.close(); srv.close(); if (!arg('site')) fs.rmSync(site, { recursive: true, force: true }); }

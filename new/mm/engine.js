@@ -416,7 +416,8 @@ readyP=(function(){ var src=g(function(){return document.currentScript.src;})||l
   if(c&&Date.now()-c.t<864e5){ LEARN.items=LEARN.items.concat(c.items||[]); LEARN.alias=LEARN.alias.concat(c.alias||[]); }
   else if(a&&/^https:/.test(location.protocol)) jobs.push(fetch(a+'/api/mm/learned',{credentials:'omit'}).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j){ LS.set('mm_srv',{t:Date.now(),items:j.items||[],alias:j.alias||[]}); LEARN.items=LEARN.items.concat(j.items||[]); LEARN.alias=LEARN.alias.concat(j.alias||[]); } }).catch(function(){}));
   /* индекс строится заранее, в простое: первый вопрос не ждёт сборки карты знаний */
-  return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ units(); }catch(e){} }; if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:2500}); else setTimeout(warm,600); }); })();
+  return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ if(!U) units(); }catch(e){} };   /* 07.12: не во время загрузки страницы — через 20 с, в простое; первый вопрос и так строит карту сам */
+    setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:4000}); else warm(); },20000); }); })();
 
 window.MM={ready:readyP,ask:ask,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
 })();
