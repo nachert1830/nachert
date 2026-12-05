@@ -18,14 +18,14 @@ const arg = k => { const a = process.argv.find(x => x.startsWith('--' + k + '=')
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json', '.txt': 'text/plain', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
-const PAGES = { home: '/new/', rk3: '/new/#/rk3', dz: '/new/#/dz', tet: '/new/#/tet' };
+const PAGES = { home: '/new/', rk3: '/new/#/ng/rk3', dz: '/new/#/dz', tet: '/new/#/tet' };
 
-function build() {
+function build(o = {}) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'nch-site-'));
   execSync(`tar --exclude=./server --exclude=./.github --exclude=./node_modules --exclude=./.git --exclude=./_site \
     --exclude=./docs --exclude=./tests --exclude=./tools --exclude=./lk/tests --exclude=./lk/tools \
     --exclude=./README.md --exclude=./eyes-eval.json --exclude=./ceo-deploy.yml -cf - . | tar -xf - -C ${out}`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
-  execSync(`node ${path.join(ROOT, 'tools', 'site-build.js')} ${out}`, { cwd: ROOT, stdio: 'ignore' });
+  execSync(`node ${path.join(ROOT, 'tools', 'site-build.js')} ${out}`, { cwd: ROOT, stdio: 'ignore', env: Object.assign({}, process.env, o.critical === false ? { NO_CRITICAL: '1' } : {}) });
   return out;
 }
 
@@ -55,7 +55,8 @@ function serve(site) {
 const OBS = () => {
   window.__v = { lcp: 0, cls: 0, fcp: 0, lt: [] };
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__v.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
-  try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__v.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__v.cls += e.value;
+    if (e.value > 0.002) (window.__v.shifts = window.__v.shifts || []).push(Math.round(e.startTime) + 'мс ' + e.value.toFixed(3) + ' ' + e.sources.map(x => { const n = x.node && (x.node.nodeType === 1 ? x.node : x.node.parentElement); return n ? n.tagName.toLowerCase() + '.' + String(n.className).split(' ')[0] : '?'; }).join(',')); } }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.__v.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__v.lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}
 };
@@ -66,7 +67,7 @@ async function visit(ctx, url, rate) {
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   let bytes = 0, reqs = 0; const seen = new Set();
-  cdp.on('Network.requestWillBeSent', e => { if (/^https?:/.test(e.request.url) && !seen.has(e.requestId)) { seen.add(e.requestId); reqs++; } });
+  cdp.on('Network.requestWillBeSent', e => { if (/^https?:\/\/127\.0\.0\.1[:/]/.test(e.request.url) && !seen.has(e.requestId)) { seen.add(e.requestId); reqs++; } });   /* только сам сайт: сторонние запросы в замере обрываются */
   cdp.on('Network.loadingFinished', e => { bytes += e.encodedDataLength || 0; });
   const errors = []; page.on('pageerror', e => errors.push(String(e.message).slice(0, 160)));
   await page.goto(url, { waitUntil: 'load', timeout: 120000 });
@@ -80,7 +81,7 @@ async function visit(ctx, url, rate) {
   const v = await page.evaluate(() => {
     const fcp = window.__v.fcp || 0, nav = performance.getEntriesByType('navigation')[0];
     const tbt = window.__v.lt.filter(([s]) => s >= fcp).reduce((a, [, d]) => a + Math.max(0, d - 50), 0);
-    return { lcp: Math.round(window.__v.lcp), fcp: Math.round(fcp), cls: +window.__v.cls.toFixed(3), tbt: Math.round(tbt), dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd) };
+    return { shifts: window.__v.shifts || [], lcp: Math.round(window.__v.lcp), fcp: Math.round(fcp), cls: +window.__v.cls.toFixed(3), tbt: Math.round(tbt), dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd) };
   });
   await page.close();
   return Object.assign(v, { kb: Math.round(bytes / 1024), reqs, errors });
@@ -110,6 +111,7 @@ async function run() {
       for (const w of ['first', 'repeat']) {
         const r = res[name][w];
         console.log(`${name.padEnd(4)} ${w === 'first' ? 'первый  ' : 'повторный'}  LCP ${(r.lcp / 1000).toFixed(1)} с · FCP ${(r.fcp / 1000).toFixed(1)} с · TBT ${(r.tbt / 1000).toFixed(2)} с · CLS ${r.cls} · ${r.kb} КБ · ${r.reqs} запросов` + (r.errors.length ? ' · ошибки JS: ' + r.errors.join(' | ') : ''));
+        if (process.argv.includes('--debug')) acc[w].forEach((x, i) => console.log('   прогон ' + (i + 1) + ': CLS ' + x.cls + ' LCP ' + x.lcp + (x.shifts.length ? ' · сдвиги: ' + x.shifts.join(' | ') : '')));
       }
     }
   } finally { await br.close(); srv.close(); if (!arg('site')) fs.rmSync(site, { recursive: true, force: true }); }

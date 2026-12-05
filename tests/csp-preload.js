@@ -3,7 +3,8 @@
       предзагрузку и запрашивает скрипты страницы по одному (замер 06.12: задержка 150 мс — 13 с вместо 1,6 с).
       CSP ставится скриптом в начале <head> — проверяем, что она действует (чужой fetch и чужой скрипт заблокированы).
    2. Скрипты /new/ запрашиваются параллельно (при задержке 300 мс все ../dz/ и ../prep/ — в пределах 1 с).
-   3. Сборка витрины (tools/site-build.js) на временной копии new/index.html: все блоки сжаты с проверкой токенов,
+   3. Сборка витрины (tools/site-build.js) на временной копии new/index.html: все блоки сжаты с проверкой токенов, стили первого
+      экрана (new/critical.css) встроены и свежие, адреса url() в вынесенных стилях ведут на файлы,
       экраны собранной страницы показывают то же, что исходной, без ошибок JS.
    node tests/csp-preload.js */
 'use strict';
@@ -24,8 +25,16 @@ async function run() {
   const { splitPage } = require('../tools/site-build.js'), T = path.join(ROOT, 'new', '_build_t.html'), TB = path.join(ROOT, 'new', '_build_b');
   fs.copyFileSync(path.join(ROOT, 'new', 'index.html'), T);
   const warns = []; const st = splitPage(T, TB, m => warns.push(m));
+  /* 07.12: стили первого экрана в <head>, полные — одним файлом в <body> (как при публикации) */
+  const dc = require('../tools/site-build.js').deferCSS(T, path.join(ROOT, 'new', 'critical.css'), TB);
+  if (!dc) B('сборка витрины: стили первого экрана не встроены (нет new/critical.css?)');
   warns.forEach(w => B('сборка витрины', w));
   if (st.moved < 4) B('сборка витрины: вынесено блоков ' + st.moved + ' (ждали ≥ 4)');
+  /* 07.12: адреса url() в вынесенных стилях ведут на существующие файлы (раньше шрифты искались в new/fonts/ и не загружались) */
+  for (const f of fs.readdirSync(TB).filter(x => x.endsWith('.css'))) {
+    const miss = new Set(); for (const m of fs.readFileSync(path.join(TB, f), 'utf8').matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)) {
+      const u = m[2].split(/[?#]/)[0]; if (!u || /^(data:|[a-z]+:|\/)/i.test(m[2])) continue; if (!fs.existsSync(path.join(TB, u))) miss.add(u); }
+    if (miss.size) B('сборка витрины: в стиле ' + f + ' нет файлов', [...miss].slice(0, 4).join(', ')); }
   const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f.endsWith('/')) f += 'index.html'; const p = path.join(ROOT, f);
     if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
@@ -42,6 +51,8 @@ async function run() {
     await page.goto(url, { waitUntil: 'load', timeout: 120000 }); await page.waitForTimeout(slow ? 300 : 2200);
     return { ctx, page, errs, req };
   };
+  /* стили первого экрана и встроенный снимок главной свежие (иначе первый показ отличается от страницы) */
+  try { if (!(await require('../tools/critical-css.js').run(true))) B('new/critical.css устарел', 'запусти node tools/critical-css.js'); } catch (e) { B('стили первого экрана не проверены', e.message); }
   try {
     { const { ctx, page, req } = await open(base + '/new/#/', true);
       const js = req.filter(r => /\/(dz|prep)\//.test(r[1])).map(r => r[0]), spread = js.length ? Math.max(...js) - Math.min(...js) : 99;

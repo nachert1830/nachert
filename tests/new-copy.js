@@ -33,6 +33,20 @@ async function run() {
           await si.press('Enter'); await p0.waitForTimeout(600);
           if (await p0.locator('#aif >> visible=true').count()) B(dev.name + ': агент выключен — Enter в поиске не открывает чат', 'чат открылся'); }
         await c0.close(); }
+      /* 07.12, скорость: встроенный снимок главной (мгновенный первый показ нового посетителя, tools/home-snap.js) — та же разметка,
+         что у живой главной гостя; снимок виден до запуска кода и исчезает, когда главная нарисована */
+      { const c1 = await br.newContext(dev.o); await c1.route(u => !u.href.startsWith(base), r => r.abort());
+        await c1.addInitScript(() => { try { localStorage.setItem('nch2_ck', 'n'); } catch (e) {} });
+        const p1 = await c1.newPage(); let early = null;
+        await p1.route(/\/new\/(b\/|honesty\.js)/, async r => { if (early == null) early = await p1.evaluate(() => { const v = document.getElementById('view'); return v.dataset.snap === 'home' && !!v.querySelector('.bh-news .bn-go'); }).catch(() => false); r.continue(); });
+        await p1.goto(base + '/new/', { waitUntil: 'load' }); await p1.waitForTimeout(1500);
+        const r = await p1.evaluate(() => { const t = document.getElementById('homesnap0'), q = k => { const e = t && t.content.querySelector('[data-p="' + k + '"]'); return e ? e.innerHTML : ''; },
+            n = h => String(h || '').replace(/\n\s*/g, '\n').replace(/(<b class="vc-n">)[^<]*/, '$1'), d = window.HOMESNAP && HOMESNAP.data();
+          return { snap: document.getElementById('view').dataset.snap || '', diff: !d ? 'нет HOMESNAP' : ['v', 'b', 'n'].filter(k => n(q(k)) !== n(d[k])).join(',') }; });
+        if (r.diff) B(dev.name + ': встроенный снимок главной', 'расходится с живой главной (' + r.diff + ') — запусти node tools/home-snap.js');
+        if (r.snap) B(dev.name + ': снимок главной исчезает после отрисовки', 'data-snap=' + r.snap);
+        if (dev.name === 'телефон' && !early) B(dev.name + ': снимок главной виден до запуска кода', 'нет');
+        await c1.close(); }
       const ctx = await br.newContext(dev.o);
       await ctx.route(u => !u.href.startsWith(base), r => /apigw\.yandexcloud\.net/.test(r.request().url())
         ? r.fulfill({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"error":"нужен вход"}' }) : r.abort());
