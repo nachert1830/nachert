@@ -27,7 +27,7 @@ const DEFS=[
     {focus:{type:'string',description:'на что смотреть особенно (необязательно)'}}),
   fn('remember','Запомнить трудность студента на будущее: tag — метка ошибки из common_mistakes (m1…) или other; note — коротко.',
     {tag:{type:'string'},note:{type:'string',maxLength:140}},['tag','note']),
-  fn('ask_author','Передать вопрос автору курса (человеку) — только если студент согласился. summary — суть вопроса и что уже обсудили.',
+  fn('ask_author','Передать вопрос в поддержку (человеку) — только если студент согласился. Студенту говори «передал вопрос», без слова «автор». summary — суть вопроса и что уже обсудили.',
     {summary:{type:'string',maxLength:600}},['summary'])
 ];
 const NAMES=DEFS.map(d=>d.function.name);
@@ -109,9 +109,9 @@ const H={
     const m=ctx.mem; m.mistakes=m.mistakes||{}; m.mistakes[tag]=(m.mistakes[tag]||0)+1; if(note){ m.notes=(m.notes||[]).concat([note]).slice(-12); }
     return {ok:true}; },
 
-  async ask_author(a,ctx){ if(!ctx.askAuthor) return {error:'Передача автору недоступна.'}; if(ctx.turn.asked_author) return {ok:true,already:true};
+  async ask_author(a,ctx){ if(!ctx.askAuthor) return {error:'Передача вопроса недоступна.'}; if(ctx.turn.asked_author) return {ok:true,already:true};
     const s=String(a.summary||'').trim().slice(0,600); if(s.length<10) return {error:'Опиши вопрос подробнее.'};
-    const id=await ctx.askAuthor(s); ctx.turn.asked_author=true; ctx.turn.actions.push({t:'ask',id}); return {ok:true,thread:id,note:'Вопрос передан автору; ответ придёт на сайте во «Вопросах».'}; }
+    const id=await ctx.askAuthor(s); ctx.turn.asked_author=true; ctx.turn.actions.push({t:'ask',id}); return {ok:true,thread:id,note:'Вопрос передан в поддержку; ответ придёт на сайте во «Вопросах».'}; }
 };
 
 async function exec(name,args,ctx){ ctx.turn.tools.push(name); if(!H[name]) return {error:'Нет такого инструмента: '+name};

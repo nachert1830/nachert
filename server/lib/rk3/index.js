@@ -261,7 +261,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
 
   /* команда бота владельцу: «/rk3 5 Иванов ИУ5-11Б» — код на 5 мест; «/rk3» — сводка; «/rk3 off RK3-…» — отозвать */
   async function bot(parts,who){ const a=parts.slice(1); WHO=String(who||'бот').slice(0,60);
-    if(a[0]==='contact'){ const x=String(a[1]||''); if(x==='off'){ await setOpt('contact',''); return 'Контакт убран: на сайте будет «Спроси автора».'; }
+    if(a[0]==='contact'){ const x=String(a[1]||''); if(x==='off'){ await setOpt('contact',''); return 'Контакт убран: на сайте будет «Задать вопрос».'; }
       if(!okContact(x)) return 'Пример: /rk3 contact @mynick (или ссылка https://…)'; await setOpt('contact',x); return 'Контакт на странице доступа: '+x; }
     if(a[0]==='pay'){ const x=String(a[1]||''); if(x==='off'){ await setOpt('payUrl',''); return 'Кнопка «Оплатить по СБП» убрана.'; }
       if(!okPay(x)) return 'Пришли ссылку на оплату по СБП из приложения банка: /rk3 pay https://qr.nspk.ru/…'; await setOpt('payUrl',x); return 'Кнопка «Оплатить по СБП» ведёт на: '+x; }

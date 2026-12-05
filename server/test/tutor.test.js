@@ -117,7 +117,7 @@ test('фото листа: глаза сравнивают с эталоном, 
 
 test('передать автору: ветка «Спроси автора» с контекстом варианта; в выгрузке и удалении — данные наставника',async()=>{
   const {c}=await setup({script:[tools(['ask_author',{summary:'Студент считает, что в условии варианта 7 вырез K другой формы, чем на сайте.'}]),
-    say('Передал вопрос автору — ответ придёт на сайте во «Вопросах».')]});
+    say('Передал вопрос — ответ придёт на сайте во «Вопросах».')]});
   const r=await chat(c,{text:'у меня в задании другой вырез, передай автору'}); assert.equal(r.status,200);
   const a=r.data.actions.find(x=>x.t==='ask'); assert.ok(a&&a.id);
   const th=(await c.call('GET','/api/ask',undefined,{as:'a'})).data.threads; assert.equal(th.length,1); assert.match(th[0].title,/Вопрос от наставника/); assert.equal(th[0].src,'#/ig4/7');
