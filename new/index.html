@@ -3513,6 +3513,7 @@ header,:root[data-theme=dark] header{background:color-mix(in srgb,var(--paper) 8
 .pl-donebtns .pl-share{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px!important;font-weight:800;color:#fff!important;border:0!important;background:linear-gradient(120deg,#3d6bff,#7a5cff 55%,#e0559c)!important;box-shadow:0 14px 30px -14px #7a5cff,inset 0 1px 0 rgba(255,255,255,.3)!important}
 .pl-donebtns .pl-share:active{transform:scale(.97)}
 .igx-steps-only>.igx-tabs,.igx-steps-only>[data-p="3d"],.igx-steps-only>[data-p="unf"],.igx-steps-only>[data-p="sheet"]{display:none!important}
+.igx-ptabs{margin:4px 0 10px}
 .igpop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px}
 .igpop-bg{position:absolute;inset:0;background:rgba(5,9,25,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .22s}
 .igpop-c{position:relative;width:min(400px,100%);background:var(--surf);border-radius:30px;padding:14px 14px 16px;box-shadow:0 30px 70px -20px rgba(0,0,0,.6);transform:scale(.86) translateY(20px);opacity:0;transition:transform .3s cubic-bezier(.3,1.4,.5,1),opacity .2s}
@@ -32704,7 +32705,7 @@ function dzVariant(v,d,n,extra){
   /* перед решением — предложение пройти подготовку к этому ДЗ (prep/plans.js); решение открывается одной кнопкой */
   /* копия: экрана «подготовка или решение» нет — путь и решение уже на странице задания */
   if(false&&window.PREP&&PREP.gate&&PREP.gate(v,d.id,()=>{ document.title=dzVariant(v,d,n,extra)+' · Начерт'; try{ scrollTo(0,0); }catch(e){} },'вариант '+n)) return d.label+' · подготовка';
-  if(d.course==='ig'){ if(dzMyN(d)===n) dzSeen(d.id,'var'); return dzPart(v,d,n); }
+  if(d.course==='ig'){ if(dzMyN(d)===n) dzSeen(d.id,'var'); return dzPart(v,d,n,extra); }
   const mode=extra==='list'?'final':extra==='draft'?'draft':extra==='sheet'&&d.id==='ng3'?'sheet':'steps', t=DZR.typeOf(d.id,n)||{name:''}, base=HDZ(d.id,n), pl=extra&&extra.length===1?DZ_PL.indexOf(extra):-1;
   const miss=html=>{ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+' · вариант '+n)+html}); return d.label+' · вариант '+n; };
   if(!d.V||!d.V[n]) return miss(`<div class="box warn">Нет варианта ${n}. <a href="${HDZ()}">Впиши свой вариант</a></div>`);
@@ -32744,12 +32745,13 @@ function dzVariant(v,d,n,extra){
   return meta.title+' · вариант '+n+(mode==='steps'?'':mode==='final'?' · чистовик':' · черновик'); }
 
 /* ИГ: деталь варианта — тот же разбор, что у заданий тетради (partPage): данные виды, 3D, построение по шагам, лист */
-function dzPart(v,d,n){ let m=null; try{ m=d.part(n); }catch(e){ console.error(e); }
+function dzPart(v,d,n,extra){ let m=null; try{ m=d.part(n); }catch(e){ console.error(e); }
   if(!m||!window.IGUI){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'igx dzwrap dzx',body:dzTop(d,vesc(d.label)+' · вариант '+n)+`<div class="box warn"><h4>${vesc(d.label)}, вариант ${n}</h4>Этого варианта пока нет. <a href="${HDZ()}">Впиши свой вариант</a>.</div>`}); return d.label+' · вариант '+n; }
   /* копия: сверху только «Назад · вариант · Поделиться» — без вкладок и плашки методички; «Не сходится» — в самом низу */
   IGUI.partPage(v,{model:m,direct:true,head:'<div class="dzx-clean">'+dzTop(d,dzVarTitle(d,n),dzShareHTML(HDZ(d.id,n),d.label+', вариант '+n+' — разбор по шагам, 3D и лист'))+'</div>',
     crumbs:null,title:'Вариант '+n,back:[HDZ(d.id),'К заданию'],docTitle:d.label+' · вариант '+n,beta:'',
     img:d.img?d.img(n):'',learn:!!d.learn,tb:{name:'Вариант '+n,sub:m.title||d.title,task:d.label},fig:d.label+(m.title?' · '+m.title:', вариант '+n),q:'Достроить виды и выполнить необходимые разрезы.',luka:/^ig[3-6]$/.test(d.id)?{dz:d.id,n}:null,
+    pts:/^ig[56]$/.test(d.id)?{dz:d.id,n}:null,tab:extra==='pt'&&/^ig[56]$/.test(d.id)?'pt':null,
     sheet:d.id==='ig2'?null:mode=>IGS.sheet({md:m,nv:n,key:d.id+'-'+n,dims:m.dims||[]},mode),
     bottom:condRepHTML(d,n)});   /* копия: «как получается ответ» и «принято при чтении» — у Мармелада, не на странице */
   setLast({s:d.course,kind:'dz',id:d.id+'/'+n,href:HDZ(d.id,n),label:d.label+' · вариант '+n,sub:dzCourse(d.course)+' · ДЗ'});
@@ -33628,6 +33630,10 @@ function conv(model,ax){ const key=ax==='y'?'_cvy':'_cvx'; if(model[key]) return
       if(moved){ out={}; Object.keys(model).forEach(k=>{ if(k[0]!=='_') out[k]=model[k]; }); out.tree={t:'s',a:T.a,k:K}; } } }   /* кэши модели (_e3, _spec…) не копируем — они от другой геометрии */
   Object.defineProperty(model,key,{value:out}); return out; }
 /* вид модели: {svg, url, px} — px переводит точку (мм) в координаты картинки W×W; на разрезах — с условностью для отверстий фланца */
+/* что разрез оставил на изображении: CT(p) > 0 — материал остаётся (null — разреза нет). Одна функция для картинки (draw1)
+   и для видимости точек в «Защите точек» (new/igpt.js) */
+function cutKeep(cut,off,bnd,model){ off=off||0; bnd=bnd||0; const STP=(model&&model.step)||[[-1e4,1e4,0]], yAt=x=>(STP.find(q=>x>=q[0]&&x<=q[1])||STP[x<STP[0][0]?0:STP.length-1])[2];
+  return {1:p=>Math.max(bnd-p[0],p[1]-off),2:p=>p[1]-off,3:p=>p[0]-off,5:p=>Math.max(p[0]-off,p[1]-bnd),6:p=>off-p[2],7:p=>Math.max(bnd-p[0],p[1]-yAt(p[0])),8:p=>p[1]-yAt(p[0])}[cut]||null; }
 function drawing(model,view,W,off,bnd){
   const ct=VIEW[view]&&VIEW[view].cut; if(ct===1||ct===2) model=conv(model,'y'); else if(ct===3||ct===5) model=conv(model,'x');
   W=W||1000; off=off||0; bnd=bnd||0; const key=[view,W,off,bnd].join('|'), memo=model._dw||(Object.defineProperty(model,'_dw',{value:new Map()}),model._dw);
@@ -33641,7 +33647,7 @@ function draw1(model,view,W,off,bnd){ const V=VIEW[view], E3=edges3(model), J=jc
   /* ступенчатый разрез (7 — половина вида и половина разреза, 8 — полный): секущие плоскости y = const на участках по x
      (model.step: [[x0, x1, y], …]); переходы между ними на разрезе не изображают (ГОСТ 2.305) */
   const STP=model.step||[[-1e4,1e4,0]], yAt=x=>(STP.find(q=>x>=q[0]&&x<=q[1])||STP[x<STP[0][0]?0:STP.length-1])[2];
-  const cut=V.cut, CT={1:p=>Math.max(bnd-p[0],p[1]-off),2:p=>p[1]-off,3:p=>p[0]-off,5:p=>Math.max(p[0]-off,p[1]-bnd),6:p=>off-p[2],7:p=>Math.max(bnd-p[0],p[1]-yAt(p[0])),8:p=>p[1]-yAt(p[0])}[cut];
+  const cut=V.cut, CT=cutKeep(cut,off,bnd,model);
   const Jv=CT?(x,y,z)=>Math.max(J(x,y,z),-CT([x,y,z])):J;
   const pl=(n,c,face)=>({t:'pl',n,c,J:()=>0,bb:E3.MB,face});
   const stepPl=()=>STP.map(q=>pl([0,1,0],q[2],1)).concat(STP.slice(1).map(q=>pl([1,0,0],q[0],0)));
@@ -33738,7 +33744,7 @@ function secShape(tree,O,U,V,box,step){
   return {loops,holes:keep.map(E=>E.map(e=>e.q)),all:loops.concat(keep.map(E=>E.map(e=>e.q)))}; }
 /* сетка детали и рёбра — заранее, отдельными кусками (просмотрщик потом берёт готовое из кэша модели) */
 function prep(m,k){ if(k!=='lines'){ if(!m._mesh) Object.defineProperty(m,'_mesh',{value:CSG.mesh(m.tree),configurable:true}); } else { try{ featLines(m); }catch(e){} } }
-return {P,J,jc,viewer,section,secShape,drawing,features,partial,paths,prep,conv,edges3};
+return {P,J,jc,viewer,section,secShape,drawing,features,partial,paths,prep,conv,edges3,featLines,surfsOf,SF,grad,VIEW,cutKeep};
 })();
 
 /* ═════════ IG_VARS: 30 вариантов задачи 2 «Построение изображений» ═════════
@@ -34751,6 +34757,8 @@ function partPage(v,o){
    ${o.direct?'':'<div class="igx-reveal"><button class="igx-sol-btn" id="igShow"><span>Показать разбор</span><small>по шагам, в 3D и готовый лист</small></button></div>'}
    <div id="igSol"${o.direct?' class="igx-steps-only"':' hidden'}>
     <div class="igx-tabs${o.luka?' lk-tabs':''}" role="tablist"><button role="tab" data-t="3d" class="on" aria-selected="true">3D</button><button role="tab" data-t="unf" aria-selected="false">Развёртка</button><button role="tab" data-t="steps" aria-selected="false">По шагам</button><button role="tab" data-t="sheet" aria-selected="false">Лист</button></div>
+    ${o.pts?`<div class="igx-modes igx-ptabs" role="tablist" aria-label="Раздел"><button role="tab" data-t="steps" class="on" aria-selected="true">Построение по шагам</button><button role="tab" data-t="pt" aria-selected="false">Защита точек</button></div>`:''}
+    <section data-p="pt" id="igPt" aria-label="Защита точек" hidden></section>
     <section class="igb" data-p="steps" id="igBuild" aria-label="Построение по шагам" hidden></section>
     <section data-p="unf" id="igUnf" hidden></section>
     <section data-p="3d">
@@ -34768,11 +34776,12 @@ function partPage(v,o){
   if(!o.direct) $(v,'#igShow').addEventListener('click',()=>{ show(); setTimeout(()=>{ const t=$(v,'.igx-tabs'); t&&t.scrollIntoView({behavior:'smooth',block:'start'}); },60); });
   const CAP={cut:'Четверть детали вырезана — видно, что внутри. Штриховка — там, где прошла секущая плоскость.',part:'Деталь целиком.',
     sec:'Наклонная секущая плоскость срезала деталь. Заштрихованная фигура — то самое сечение, которое строится на листе.'};
-  let started=false, M=null, sheetDone=false, unfDone=false, stepsDone=false;
-  function tab(t){ v.querySelectorAll('.igx-tabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
+  let started=false, M=null, sheetDone=false, unfDone=false, stepsDone=false, ptDone=false;
+  function tab(t){ v.querySelectorAll('.igx-tabs button,.igx-ptabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
     v.querySelectorAll('#igSol [data-p]').forEach(x=>x.hidden=x.dataset.p!==t);
-    if(t==='3d') start3d(); if(t==='sheet') startSheet(); if(t==='unf'&&!unfDone){ unfDone=true; later($(v,'#igUnf'),'Готовлю развёртку',['dw'],()=>mountUnfold($(v,'#igUnf'),n)); } if(t==='steps'&&!stepsDone){ stepsDone=true; later($(v,'#igBuild'),'Готовлю построение по шагам',['dw','st'],()=>buildBlock($(v,'#igBuild'),n,o)); } try{ sessionStorage.setItem(KEY+':t',t); }catch(e){} }
-  v.querySelectorAll('.igx-tabs button').forEach(b=>b.addEventListener('click',()=>{ tab(b.dataset.t); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
+    if(t==='3d') start3d(); if(t==='sheet') startSheet(); if(t==='unf'&&!unfDone){ unfDone=true; later($(v,'#igUnf'),'Готовлю развёртку',['dw'],()=>mountUnfold($(v,'#igUnf'),n)); } if(t==='steps'&&!stepsDone){ stepsDone=true; later($(v,'#igBuild'),'Готовлю построение по шагам',['dw','st'],()=>buildBlock($(v,'#igBuild'),n,o)); }
+    if(t==='pt'&&!ptDone){ ptDone=true; let w=0; const go=()=>{ if(window.IGPT) later($(v,'#igPt'),'Готовлю защиту точек',['dw'],()=>IGPT.mount($(v,'#igPt'),{dz:o.pts.dz,n:o.pts.n,md:n})); else if(w++<80) setTimeout(go,100); else $(v,'#igPt').innerHTML='<div class="igx-given-l">Раздел не загрузился. Обнови страницу.</div>'; }; go(); } try{ sessionStorage.setItem(KEY+':t',t); }catch(e){} }
+  v.querySelectorAll('.igx-tabs button,.igx-ptabs button').forEach(b=>b.addEventListener('click',()=>{ tab(b.dataset.t); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
   /* вкладка открывается сразу; чего не хватает — достраиваем под панелью загрузки, по кускам, потом собираем вкладку */
   function later(host,title,gs,f){ const L=loading(host,title,'Считаю чертежи видов — на телефоне это может занять до полминуты. Откроется само'), N=PW.left(gs)+1; let k=0; L.p(0,N);
     const alive=()=>host.isConnected;   /* ушли со страницы, пока считалось, — дальше не строим */
@@ -34849,7 +34858,7 @@ function partPage(v,o){
       if(m==='sec') M.to({yaw:Math.PI/2-0.55,pit:Math.PI/2-SP.t-0.12,zoom:1});
       else M.to({yaw:-0.62,pit:0.42,zoom:1});
       try{ FX.buzz&&FX.buzz(6); }catch(e){} })); }
-  function startSol(){ if(started) return; started=true; if(o.direct){ tab('steps'); return; } let t0=o.luka?'steps':'3d'; try{ t0=sessionStorage.getItem(KEY+':t')||t0; }catch(e){} if(o.luka&&!/^(steps|3d)$/.test(t0)) t0='steps'; tab(t0); }
+  function startSol(){ if(started) return; started=true; if(o.direct){ tab(o.tab||'steps'); return; } let t0=o.luka?'steps':'3d'; try{ t0=sessionStorage.getItem(KEY+':t')||t0; }catch(e){} if(o.luka&&!/^(steps|3d)$/.test(t0)) t0='steps'; tab(t0); }
   try{ if(o.direct||sessionStorage.getItem(KEY)) show(); }catch(e){ if(o.direct) show(); }
   NEXT=null; return o.docTitle;
 }
@@ -38778,6 +38787,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
 <script src="voice.js?v=6" defer></script>
 <script src="origin.js?v=2" defer></script>
+<script src="igpt.js?v=1" defer></script>
 <script src="luka.js?v=22" defer></script>
 <script src="guide.js?v=13" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
