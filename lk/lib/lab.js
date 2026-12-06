@@ -35,7 +35,7 @@ const METRICS={
   transfer:'Самостоятельность: на следующей задаче того же типа «сошлось» без единой подсказки (первая такая пара у студента)',
   finish:'Доведение до конца: начатое «Решу сам» дошло до сверки ответа хотя бы раз',
   osr:'Удержание: через 7+ дней после прошлой попытки той же темы — «сошлось» без подсказок (первое такое событие у студента)' };
-const EVENTS=['start','res','osr','nudge','nudge_ok','nudge_no','nudge_off'];
+const EVENTS=['start','res','osr','nudge','nudge_ok','nudge_no','nudge_off','rk3'];   /* rk3 — после РК3: какие задачи решил (проверка движка, lk/lib/rk3engine.js → check) */
 
 const byId=id=>EXPS.find(x=>x.id===id)||null;
 const dayOf=t=>new Date(t).toISOString().slice(0,10);
