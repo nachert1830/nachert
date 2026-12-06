@@ -29972,7 +29972,9 @@ function dueDay(st){ if(!tDone(st)&&!tSeen(st)) return null;   /* досмотр
   if(lt&&lt[1]===0) return L+1; let n=0; for(let i=r.length-1;i>=0&&r[i][1]===1&&!r[i][2];i--) n++; return L+IV[Math.min(n,IV.length-1)]; }
 function addRes(id,ok,hints){ const s=getS(), st=tState(s,id), d=day(), prev=lastDay(st);
   st.r=(st.r||[]).concat([[d,ok?1:0,hints||0]]).slice(-8); setS(s);
-  try{ if(prev&&d-prev>=7) TRACK('osr',{kind:'rk3-'+id,ok:ok&&!hints?1:0}); }catch(e){} }
+  try{ if(prev&&d-prev>=7) TRACK('osr',{kind:'rk3-'+id,ok:ok&&!hints?1:0}); }catch(e){}
+  /* Лаборатория обучения (lab.js, docs/LAB.md): исход «Решу сам» — сошлось ли и сколько подсказок; повтор темы через неделю */
+  try{ if(window.LABC){ LABC.ev('res',{t:id,ok:ok?1:0,h:hints||0}); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){} }
 /* первое предложение шага — что делаем (жирным), остальное — почему */
 function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-Z0-9«(Α-Ω])/); return m?[m[1],t.slice(m[0].length)]:[t,'']; }
 const stepP=t=>{ const [a,b]=lead(t); return `<p><b>${a}</b>${b?' '+b:''}</p>`; };
@@ -30067,6 +30069,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   { const s0=getS(), t0=tState(s0,id); if(!t0.h){ t0.h=1; setS(s0); } }   /* «Как решать» — у помощника: шаг засчитан при входе */
   /* новая задача — с сервера: пока идёт запрос, на месте чертежа «Составляю задачу…» */
   const fresh=(mode,k)=>{ const seed=newSeed(), hard=mode==='try'&&Math.random()<.5; Object.assign(CUR,{seed,hard,sq:null,Q:null,err:null,mode,k,ans:{},ord:{},rev:{},hint:{},self:null});
+    if(mode==='try') try{ window.LABC&&LABC.ev('start',{t:id}); }catch(_){}
     loadTask(id,seed,hard).then(d=>{ if(!CUR||CUR.id!==id||CUR.seed!==seed) return; CUR.sq=d.q; CUR.Q=d.Q; },e=>{ if(!CUR||CUR.id!==id||CUR.seed!==seed) return;
       if(e.status===402){ ACC=null; try{ sessionStorage.removeItem(SSK); }catch(_){} if(isMem(id)) MEMBER=MEMBER.filter(x=>x!==id); } CUR.err=e; })
       .then(()=>{ if(CUR&&CUR.id===id&&CUR.seed===seed&&v.isConnected&&location.hash===HR('ng','rk3','p',id)){ if(CUR.err&&CUR.err.status===402){ CUR=null; topicView(v,id); } else if(CUR.redraw) CUR.redraw(); } }); };
@@ -30097,7 +30100,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
   const bind=()=>{
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
-    v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; reach(); upd(); }));
+    v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; if(CUR.mode==='try') try{ window.LABC&&LABC.ev('start',{t:id}); }catch(_){} reach(); upd(); }));
     on(v.querySelector('[data-sreveal]'),()=>{ CUR.rev[CUR.k]=true; upd(); });
     on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=1; upd(); });
     on(v.querySelector('[data-shint2]'),()=>{ CUR.hint[CUR.k]=2; upd(); });
@@ -38757,6 +38760,9 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="guide.js?v=13" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="rk3tutor.js?v=9" defer></script>
+<!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
+<script src="../lk/lib/lab.js?v=1" defer></script>
+<script src="lab.js?v=1" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
 <script src="gem.js?v=3" defer></script>
