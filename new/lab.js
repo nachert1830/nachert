@@ -49,7 +49,8 @@ function offer(C,k){ const sol=document.getElementById('rk3Sol'), hb=sol&&sol.qu
     else if(a==='no') ev('nudge_no',{t:C.id,k});
     else { ls.set(OFF,'1'); ev('nudge_off',{t:C.id,k}); } });
   ev('nudge',{t:C.id,k}); return true; }
-function tick(){ if(arm(E1)!=='nudge'||ls.get(OFF)==='1') return;
+function tick(){ if(!/^#\/ng\/rk3\/p\//.test(location.hash)){ key=''; return; }   /* вне шагов РК3 — ничего не делать (скорость, docs/PERF-STAGE2.md) */
+  if(arm(E1)!=='nudge'||ls.get(OFF)==='1') return;
   const C=ctx(); if(!C||C.kind!=='topic'||C.mode!=='try'||C.k<0||C.rev||(C.hint&&C.hint[C.k])){ key=''; return; }
   const k2=C.id+':'+C.seed+':'+C.k; if(k2!==key){ key=k2; idle=0; return; }
   if(document.visibilityState!=='visible'||shown[key]) return;
