@@ -101,17 +101,11 @@ async function runTutor(browser){
     /* ссылка «шаг 5» снова открывает шаг */
     await pg.evaluate(()=>IG4S.player.go(1)); await pg.click('.rk3t-m.ai .rk3t-st[data-step="5"]'); await pg.waitForTimeout(300);
     if(await pg.evaluate(()=>IG4S.player.current())!==5) B('ссылка «шаг 5» в ответе','не открыла шаг');
-    /* фото листа: уходит с эталоном */
-    await pg.setInputFiles('[data-file]',path.join(ROOT,'og.jpg')); await pg.waitForSelector('[data-pv] img',{timeout:5000});
-    await pg.fill('.rk3t textarea','Проверь мой лист'); await pg.press('.rk3t textarea','Enter');
-    await pg.waitForFunction(()=>document.querySelectorAll('.rk3t-m.ai:not(.pend)').length===3,null,{timeout:30000}).catch(()=>B('ответ по фото','нет'));
-    const eyes=mlog.find(b=>Array.isArray(b.messages[1]&&b.messages[1].content));
-    if(!eyes) B('фото ушло глазам','нет'); else { const imgs=eyes.messages[1].content.filter(c=>c.type==='image_url').map(c=>c.image_url.url);
-      if(imgs.length!==2||!imgs.every(u=>/^data:image\/jpeg;base64,/.test(u))) B('фото и эталон — два JPEG',imgs.map(u=>u.slice(0,30)).join(' / '));
-      else if(imgs[1].length<20000) B('эталон нарисован','слишком маленький: '+imgs[1].length); }
-    if(!/9′/.test(await pg.evaluate(()=>{ const a=document.querySelectorAll('.rk3t-m.ai .rk3t-txt'); return a.length?a[a.length-1].textContent:''; }).catch(()=>''))) B('ответ по фото называет точку','нет');
+    /* 06.12: проверки по фото нет (решение автора) — кнопки камеры и «Проверь мой лист» в окне нет */
+    { const ph=await pg.evaluate(()=>{ const l=document.querySelector('.rk3t [data-phl]'); return { cam:!!l&&!l.hidden&&getComputedStyle(l).display!=='none', chip:[...document.querySelectorAll('.rk3t .rk3t-ch')].some(b=>/лист|фото/i.test(b.textContent)) }; });
+      if(ph.cam||ph.chip) B('без проверки по фото',JSON.stringify(ph)); }
     /* история после перезагрузки */
-    await pg.reload(); await pg.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}); await pg.click('.rk3t-fab'); await pg.waitForFunction(()=>document.querySelectorAll('.rk3t-m.ai:not(.pend)').length===3,null,{timeout:8000}).catch(()=>B('история разговора после перезагрузки','нет'));
+    await pg.reload(); await pg.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}); await pg.click('.rk3t-fab'); await pg.waitForFunction(()=>document.querySelectorAll('.rk3t-m.ai:not(.pend)').length===2,null,{timeout:8000}).catch(()=>B('история разговора после перезагрузки','нет'));
     /* начерт: с листа варианта — наставник открывает разбор, подзадачу б) и шаг 7; вторая просьба — подсветка A₄, B₄ */
     { const ng=await page({viewport:{width:1280,height:860}},'начерт'); await ng.goto(SITE+'/new/#/ng3/3/list'); await ng.evaluate(t=>localStorage.setItem('lk_tok',t),st); await ng.reload();
       await ng.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}); await ng.click('.rk3t-fab'); await ng.waitForSelector('.rk3t textarea:visible',{timeout:8000});

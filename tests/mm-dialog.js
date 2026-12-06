@@ -31,33 +31,30 @@ function stubNet(){
   await page.evaluate(stubNet);
   /* предусловие: оба вопроса локальный каскад не знает — ответ только от «модели» */
   const pre=await page.evaluate(([a,b])=>[MM.ask(a),MM.ask(b)],[Q1,Q2]); if(pre[0]||pre[1]) B('предусловие','локальный каскад ответил на тестовый вопрос');
-  /* ── 1. чат во весь экран (#/ai) ── */
-  await page.goto(base+'/new/#/ai'); await page.waitForSelector('.aif-in input'); await page.evaluate(stubNet);
+  /* ── 1. #/ai — окно Наставника во весь экран (06.12: один агент, отдельного чата нет) ── */
+  await page.goto(base+'/new/#/ai'); await page.waitForSelector('.rk3t.on.full textarea'); await page.evaluate(stubNet);
   await page.evaluate(([a,b])=>{ window.__plan={[a]:{ms:1200,text:'ответ на первый'},[b]:{ms:150,gap:700,text:'ответ на второй|, полностью'}}; },[Q1,Q2]);
-  const send=async q=>page.evaluate(q=>{ const i=document.querySelector('.aif-in input'), log=document.querySelector('.aif-log'), t0=performance.now(); i.value=q; i.dispatchEvent(new Event('input'));
-    document.querySelector('.aif-in').requestSubmit(); const m=[...log.querySelectorAll('.aif-m')].pop(); return {first:m&&/Думаю|aif-typing/.test(m.outerHTML)?performance.now()-t0:null}; },q);
-  /* как студент: если вместо ответа кнопка «Спросить» (старшая модель по согласию) — нажимает её */
-  const askBtn=()=>page.evaluate(()=>{ const m=[...document.querySelectorAll('.aif-log .aif-m.mm')].pop(), b=m&&[...m.querySelectorAll('[data-mm]')].find(x=>/Спросить/.test(x.textContent)&&!/автор/.test(x.textContent)); if(b) b.click(); return !!b; });
-  const f1=await send(Q1); await page.waitForTimeout(450); await askBtn(); await page.waitForTimeout(100); const f2=await send(Q2); await page.waitForTimeout(450); await askBtn();
+  const send=async q=>page.evaluate(q=>{ const W=document.querySelector('.rk3t'), t0=performance.now(); W.querySelector('textarea').value=q;
+    W.querySelector('[data-form]').requestSubmit(); const m=[...W.querySelectorAll('[data-log] .rk3t-m')].pop(); return {first:m&&/rk3t-dots|Думаю/.test(m.outerHTML)?performance.now()-t0:null}; },q);
+  const msgs=()=>page.evaluate(()=>[...document.querySelectorAll('.rk3t [data-log] .rk3t-m')].map(x=>(x.classList.contains('me')?'Я: ':'Он: ')+x.innerText.replace(/\s+/g,' ').trim()));
+  const f1=await send(Q1); await page.waitForTimeout(550); const f2=await send(Q2); await page.waitForTimeout(450);
   if(!(f1.first!=null&&f1.first<300)) B('скорость','нет «Думаю…» в том же кадре после вопроса 1: '+JSON.stringify(f1)); else OK('чат: «Думаю…» через '+f1.first.toFixed(1)+' мс');
   /* поток: через ~500 мс после второго вопроса уже виден первый кусок, но ещё не весь ответ */
   await page.waitForTimeout(60);
-  const mid=await page.evaluate(()=>{ const L=[...document.querySelectorAll('.aif-log .aif-m')]; return L.map(x=>x.innerText.replace(/\s+/g,' ').trim()); });
-  const midLast=mid[mid.length-1]||''; if(!/ответ на второй/.test(midLast)||/полностью/.test(midLast)) B('поток','текст модели не виден по мере генерации: «'+midLast+'»'); else OK('чат: текст модели виден до конца генерации');
+  const mid=await msgs(), midLast=mid[mid.length-1]||''; if(!/ответ на второй/.test(midLast)||/полностью/.test(midLast)) B('поток','текст модели не виден по мере генерации: «'+midLast+'»'); else OK('чат: текст модели виден до конца генерации');
   await page.waitForTimeout(1400);
-  const log=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('ai_chat')||'[]').map(m=>m.who==='me'?'Я: '+m.q:'Он['+(m.st||'')+']: '+String(m.h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()));
-  const i2=log.findIndex(x=>x==='Я: '+Q2), after=log.slice(i2+1);
-  if(i2<0) B('чат','второго вопроса нет в истории: '+JSON.stringify(log));
+  const log=await msgs(), i2=log.findIndex(x=>x==='Я: '+Q2), after=log.slice(i2+1);
+  if(i2<0) B('чат','второго вопроса нет в окне: '+JSON.stringify(log));
   else { if(!/ответ на второй, полностью/.test(after[0]||'')) B('гонка','под вторым вопросом не его ответ: '+JSON.stringify(log));
-    if(after.some(x=>/ответ на первый/.test(x))) B('гонка','ответ на первый вопрос пришёл после второго вопроса: '+JSON.stringify(log));
-    const i1=log.findIndex(x=>x==='Я: '+Q1); if(!/Прервано/.test(log[i1+1]||'')) B('гонка','первый ход не помечен прерванным: '+JSON.stringify(log)); }
+    if(log.some(x=>/ответ на первый/.test(x))) B('гонка','ответ на первый вопрос всё же показан: '+JSON.stringify(log)); }
+  if(await page.evaluate(()=>document.querySelectorAll('.rk3t [data-log] .rk3t-m.pend').length)) B('гонка','остался вечный «Думаю…»');
   const calls=await page.evaluate(()=>window.__calls.map(c=>({q:c.q,aborted:c.aborted})));
   if(!calls.find(c=>c.q===Q1&&c.aborted)) B('отмена','запрос первого вопроса не отменён: '+JSON.stringify(calls)); else OK('чат: запрос первого вопроса отменён (AbortController)');
   if(!bad.length) OK('чат: два вопроса подряд — под каждым свой ответ');
   /* ── 2. таймаут модели — понятное сообщение ── */
   await page.evaluate(()=>{ self.MM_DEEP_MS=600; window.__plan={'жбщ фывап молчит':{never:1}}; });
   await send('жбщ фывап молчит'); await page.waitForTimeout(1000);
-  const tlast=await page.evaluate(()=>{ const L=JSON.parse(sessionStorage.getItem('ai_chat')||'[]'); const m=L[L.length-1]; return (m.st||'')+' '+String(m.h||'').replace(/<[^>]+>/g,' '); });
+  const tlast=await page.evaluate(()=>{ const L=[...document.querySelectorAll('.rk3t [data-log] .rk3t-m')], m=L[L.length-1]; return (m&&!m.classList.contains('pend')?'done ':'')+(m?m.innerText:''); });
   if(!/done/.test(tlast)||!/не успела|перестал ждать/.test(tlast)) B('таймаут','нет понятного сообщения: '+tlast.slice(0,160)); else OK('чат: модель молчит — «не успела», без зависания');
   await page.evaluate(()=>{ self.MM_DEEP_MS=0; });
   /* ── 3. у чертежа (luka.js в окне Наставника, 06.12 — один агент): те же два вопроса ── */

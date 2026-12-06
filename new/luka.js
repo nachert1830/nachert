@@ -135,7 +135,7 @@ const HIST={get(){try{return JSON.parse(sessionStorage.getItem(HK())||'[]');}cat
 function open(paper,api){close(true);if(!BR())return;CUR={paper,api};const c=ctxOf(api), R=replies(c);
   if(HEAD()){try{if(api.newPoints&&window.ORIGIN&&api.newPoints().length)R.push({id:'origins',q:'Откуда точки этого шага?',a:'',act:'origins',kw:BR().kw('откуда точки как получили нашли построили точку'),own:true,sources:[]});}catch(e){}
     OPEN={el:document.createElement('div'),paper,api,c,R,used:new Set(),more:true,hist:[],head:1};try{if(window.MMS)MMS.use(api);if(window.MMD)OPEN.dlg=MMD.create({where:c.src,render:turn,noAuto:true});}catch(e){}return;}
-  const el=document.createElement('div');el.className='lk-w lk-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Помощник');
+  const el=document.createElement('div');el.className='lk-w lk-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Наставник');
   try{if(api.newPoints&&window.ORIGIN&&api.newPoints().length)R.push({id:'origins',q:'Откуда точки этого шага?',a:'',act:'origins',kw:BR().kw('откуда точки как получили нашли построили точку'),own:true,sources:[]});}catch(e){}
   document.body.appendChild(el);document.documentElement.classList.add('lk-open');   /* 05.12: на компьютере окно — панелью справа, страница сдвигается (blue.css) */
   document.body.appendChild(el);OPEN={el,paper,api,c,R,used:new Set(),more:true,hist:HIST.get()};
@@ -171,7 +171,7 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;if(OPEN.head)ret
   else if(o.typing||o.live)curQ=OPEN.lastQ||'';
   const past=(inHist?OPEN.hist.slice(0,-1):OPEN.hist).slice(-5);
   const log=past.map(m=>`${m.q?`<div class="lk-me">${esc(m.q)}</div>`:''}<div class="lk-old">${m.a}</div>`).join('');
-  el.innerHTML=`<div class="lk-h"><span class="lk-grab" aria-hidden="true"></span><b>Помощник</b><span>${OPEN.c.k?'шаг '+OPEN.c.k+' из '+OPEN.c.steps:''}</span><button type="button" class="lk-x" aria-label="Свернуть">×</button></div>
+  el.innerHTML=`<div class="lk-h"><span class="lk-grab" aria-hidden="true"></span><b>Наставник</b><span>${OPEN.c.k?'шаг '+OPEN.c.k+' из '+OPEN.c.steps:''}</span><button type="button" class="lk-x" aria-label="Свернуть">×</button></div>
    <div class="lk-body">${log}${curQ&&!o.greet?`<div class="lk-me">${esc(curQ)}</div>`:''}<div class="lk-say${o.typing?' typing':''}">${o.typing?'<i></i><i></i><i></i>':html}</div></div>
    ${o.attempt?`<div class="lk-q"><button type="button" data-att="say">Скажу, с чего начну</button><button type="button" data-att="paper">Начертил на листе</button><button type="button" data-att="skip">Сразу смотреть</button></div>`:''}
    ${o.check?`<div class="lk-q"><button type="button" data-chk="1">Сходится</button><button type="button" data-chk="0">Не сходится</button></div>`:''}

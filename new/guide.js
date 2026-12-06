@@ -54,8 +54,8 @@ function sayHead(html,o){ const btn=o.btn||[], src=o.sources&&o.sources.length?`
     expect:o.onText?(o.form||'Ответь своими словами'):null,onText:o.onText||null,
     bind:el=>{ el.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{ const b=btn[+x.dataset.g]; if(b&&b.act){ GQ=b.l; b.act(); } }); el.querySelectorAll('a.mmg-a').forEach(a=>a.addEventListener('click',()=>{ try{ RK3T.away(); }catch(e){} })); }}); }
 /* облачко: html, источники, кнопки [{l, act|href}] */
-function say(html,o){ o=o||{}; if(HEAD()) return sayHead(html,o); if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Помощник'); document.body.appendChild(W); }
-  W.innerHTML=`<div class="lk-h"><b>Помощник</b><span>наставник</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
+function say(html,o){ o=o||{}; if(HEAD()) return sayHead(html,o); if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Наставник'); document.body.appendChild(W); }
+  W.innerHTML=`<div class="lk-h"><b>Наставник</b><span>наставник</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
     <div class="lk-say">${html}</div>
     ${o.sources&&o.sources.length?`<div class="lk-src"><span>✓ сверено:</span>${o.sources.slice(0,3).map(s=>s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:''}
     ${o.form?`<form class="lk-in"><input placeholder="${esc(o.form)}" aria-label="${esc(o.form)}" maxlength="300"><button aria-label="Ответить">→</button></form>`:''}

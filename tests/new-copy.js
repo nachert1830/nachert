@@ -182,18 +182,20 @@ async function run() {
         if (!r.aifull) B(dev.name + ': главная — кнопка «агент во весь экран»', 'нет');
         if (r.th) B(dev.name + ': теории нет в меню и разделах', r.th + ' ссылок');
         if (/method/.test(r.foot)) B(dev.name + ': «Как мы учим» убран из подвала', r.foot); }
-      /* агент отвечает сам: термин — из словаря */
-      { const r = await page.evaluate(async () => { const i = document.querySelector('#hsearch .sr-in'); i.value = 'что такое горизонталь'; i.dispatchEvent(new Event('input', { bubbles: true }));
-          await new Promise(f => setTimeout(f, 800)); const s = document.getElementById('agSay'); return s && !s.hidden ? s.textContent : ''; });
-        if (!/Горизонталь/.test(r)) B(dev.name + ': агент — «что такое горизонталь» из словаря', r.slice(0, 80)); }
-      /* тот же движок: вариант ДЗ — карточка с кнопкой разбора и источником; номер задачи — «Открыть задачу» */
-      { const r = await page.evaluate(async () => { const i = document.querySelector('#hsearch .sr-in'), say = () => document.getElementById('agSay');
-          i.value = 'дз 4 вариант 13'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(f => setTimeout(f, 900));
-          const v = [...say().querySelectorAll('.mm-act a')].map(a => a.getAttribute('href')), src = (say().querySelector('.mm-src') || {}).textContent || '';
-          i.value = 'задача 47'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(f => setTimeout(f, 900));
-          return { v, src, t: [...say().querySelectorAll('.mm-act a')].map(a => a.textContent + ' ' + a.getAttribute('href')).join(' ') }; });
-        if (!r.v.includes('#/ng4/13') || !/решатель: ng4\/13/.test(r.src)) B(dev.name + ': главная — «дз 4 вариант 13» → разбор с источником', JSON.stringify(r));
-        if (!/Открыть задачу №47 .*#\/ng\/tasks\/47/.test(r.t)) B(dev.name + ': главная — «задача 47» → «Открыть задачу №47»', r.t); }
+      /* 06.12: один агент — строка главной ищет (вариант, задача — ответами поиска), вопрос по Enter уходит в окно Наставника во весь экран */
+      { const r = await page.evaluate(async () => { const i = document.querySelector('#hsearch .sr-in'), hrefs = () => [...document.querySelectorAll('#srHres a.sr-it')].map(a => a.getAttribute('href'));
+          i.value = 'дз 4 вариант 13'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(f => setTimeout(f, 900)); const v = hrefs();
+          i.value = 'задача 47'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(f => setTimeout(f, 900)); const t = hrefs();
+          const say = document.getElementById('agSay');
+          i.value = 'что такое горизонталь'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(f => setTimeout(f, 300));
+          i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await new Promise(f => setTimeout(f, 150));
+          const full = !!document.querySelector('.rk3t.on.full'); await new Promise(f => setTimeout(f, 1100));   /* ответ с действием (3D) потом уступает место — окно выходит из «во весь экран» */
+          const W = document.querySelector('.rk3t.on'), ans = W ? W.querySelector('[data-log]').innerText : ''; const x = W && W.querySelector('[data-x]'); if (x) x.click();
+          return { v: v.slice(0, 4), t: t.slice(0, 4), say: !!(say && !say.hidden), full, ans: ans.slice(0, 120) }; });
+        if (!r.v.includes('#/ng4/13')) B(dev.name + ': главная — «дз 4 вариант 13» в поиске', JSON.stringify(r));
+        if (!r.t.includes('#/ng/tasks/47')) B(dev.name + ': главная — «задача 47» в поиске', JSON.stringify(r));
+        if (r.say) B(dev.name + ': главная — без отдельной карточки ответа (один агент)', 'видна #agSay');
+        if (!r.full || !/Горизонталь/.test(r.ans)) B(dev.name + ': главная — вопрос по Enter в окне Наставника', JSON.stringify(r)); }
       /* тетради — кольцо с крупными номерами; ДЗ — без прицела */
       await check('#/ng/tasks', '.rg-c.front', 'тетрадь начерта — кольцо');
       if ((await page.locator('#nbOpen').getAttribute('href').catch(() => '')) !== await page.locator('.rg-c.front').getAttribute('href').catch(() => '-')) B(dev.name + ': кольцо — «Открыть» ведёт на переднюю карточку', '');
