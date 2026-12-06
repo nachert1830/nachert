@@ -60,12 +60,13 @@ function stubNet(){
   const tlast=await page.evaluate(()=>{ const L=JSON.parse(sessionStorage.getItem('ai_chat')||'[]'); const m=L[L.length-1]; return (m.st||'')+' '+String(m.h||'').replace(/<[^>]+>/g,' '); });
   if(!/done/.test(tlast)||!/не успела|перестал ждать/.test(tlast)) B('таймаут','нет понятного сообщения: '+tlast.slice(0,160)); else OK('чат: модель молчит — «не успела», без зависания');
   await page.evaluate(()=>{ self.MM_DEEP_MS=0; });
-  /* ── 3. облачко у чертежа (luka.js): те же два вопроса ── */
+  /* ── 3. у чертежа (luka.js в окне Наставника, 06.12 — один агент): те же два вопроса ── */
   await page.goto(base+'/new/#/ng5/4'); await page.waitForSelector('.pl-paper'); await page.evaluate(stubNet);
-  await page.evaluate(([a,b])=>{ window.__plan={[a]:{ms:900,text:'ответ на первый'},[b]:{ms:150,text:'ответ на второй'}}; try{ localStorage.removeItem('lk_tok'); }catch(e){} const p=[...document.querySelectorAll('.pl-paper')].find(x=>x.__lk); LUKA.open(p,p.__lk); },[Q1,Q2]);
-  const lsend=q=>page.evaluate(q=>{ const f=document.querySelector('.lk-w .lk-in'); f.querySelector('input').value=q; f.requestSubmit(); },q);
+  await page.evaluate(([a,b])=>{ window.__plan={[a]:{ms:900,text:'ответ на первый'},[b]:{ms:150,text:'ответ на второй'}}; try{ localStorage.removeItem('lk_tok'); }catch(e){} RK3T.open(); },[Q1,Q2]);
+  await page.waitForTimeout(400);
+  const lsend=q=>page.evaluate(q=>{ const W=document.querySelector('.rk3t'); W.querySelector('textarea').value=q; W.querySelector('[data-form]').requestSubmit(); },q);
   await lsend(Q1); await page.waitForTimeout(120); await lsend(Q2); await page.waitForTimeout(1500);
-  const lk=await page.evaluate(()=>{ const b=document.querySelector('.lk-w .lk-body'); return {me:[...b.querySelectorAll('.lk-me')].map(x=>x.textContent),say:b.querySelector('.lk-say').textContent,all:b.innerText}; });
+  const lk=await page.evaluate(()=>{ const W=document.querySelector('.rk3t'), A=W.querySelectorAll('.lkm .lk-host'); return {me:[...W.querySelectorAll('.rk3t-m.me')].map(x=>x.textContent.trim()),say:A.length?A[A.length-1].textContent:'',all:W.querySelector('[data-log]').innerText}; });
   if(!/ответ на второй/.test(lk.say)) B('гонка у чертежа','текущий ответ не на второй вопрос: '+lk.say.slice(0,120));
   else if(lk.me[lk.me.length-1]!==Q2) B('гонка у чертежа','над ответом не второй вопрос: '+JSON.stringify(lk.me));
   else if(/ответ на первый/.test(lk.all)) B('гонка у чертежа','ответ на первый вопрос всё же показан');
@@ -75,10 +76,10 @@ function stubNet(){
   const acts=await page.evaluate(()=>{ const P=MMS.page(); return {n:P.objects.length,kept:MM.checkActs([{do:'highlight',target:'pl:Σ'},{do:'highlight',target:'pl:Выдумка'},{do:'step',k:3},{do:'step',k:99},{do:'rm',target:'x'},{do:'view',view:'top'}],P).map(x=>x.do+':'+(x.target||x.k||x.view))}; });
   if(JSON.stringify(acts.kept)!==JSON.stringify(['highlight:pl:Σ','step:3','view:top'])) B('действия модели','проверка по списку объектов: '+JSON.stringify(acts)); else OK('действия модели: чужой id, лишний шаг и неизвестное действие отброшены');
   /* модель вернула действие — 3D разбора открывается и подсвечивает плоскость Σ */
-  await page.evaluate(()=>{ window.__plan={'жбщ фывап покажи':{ms:50,text:'Это плоскость Σ.',actions:[{do:'highlight',target:'pl:Σ'},{do:'highlight',target:'pl:Выдумка'}]}}; const f=document.querySelector('.lk-w .lk-in'); f.querySelector('input').value='жбщ фывап покажи'; f.requestSubmit(); });
+  await page.evaluate(()=>{ window.__plan={'жбщ фывап покажи':{ms:50,text:'Это плоскость Σ.',actions:[{do:'highlight',target:'pl:Σ'},{do:'highlight',target:'pl:Выдумка'}]}}; const W=document.querySelector('.rk3t'); W.querySelector('textarea').value='жбщ фывап покажи'; W.querySelector('[data-form]').requestSubmit(); });
   await page.waitForTimeout(2200);
   const st=await page.evaluate(()=>window.TASK3D&&TASK3D.state());
-  if(process.env.DBG) console.log(await page.evaluate(()=>JSON.stringify({calls:window.__calls.map(c=>c.q),say:(document.querySelector('.lk-w .lk-say')||{}).innerHTML})));
+  if(process.env.DBG) console.log(await page.evaluate(()=>JSON.stringify({calls:window.__calls.map(c=>c.q),say:(document.querySelector('.rk3t [data-log]')||{}).innerHTML})));
   if(!st||!st.open||!/pl:Σ/.test(JSON.stringify(st.hl.concat([st.view])))) B('действия модели','3D не показало плоскость Σ: '+JSON.stringify(st)); else OK('действия модели: 3D открыто, плоскость Σ подсвечена');
   const sent=await page.evaluate(()=>{ const c=window.__calls[window.__calls.length-1]; return c&&c.page?c.page.objects.map(o=>o.id):[]; });
   if(!sent.includes('pl:Σ')) B('контекст','модели не ушёл список объектов страницы: '+JSON.stringify(sent).slice(0,200)); else OK('контекст страницы (задача, шаг, '+sent.length+' объектов) уходит модели');

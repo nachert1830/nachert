@@ -22,6 +22,10 @@
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BR=()=>window.BRAIN;
+/* 06.12: один агент — звезда Наставника (rk3tutor.js). Своей кнопки и своего окна у чертежа больше нет: всё, что Мармелад говорит, уходит
+   в окно Наставника (RK3T.lk), а вопросы из него приходят сюда (LUKA.input). Без rk3tutor.js — старое облачко. */
+const HEAD=()=>!!window.ONE_AGENT&&!window.MM_OFF;
+const PL=[];let CUR=null;   /* чертежи с Мармеладом на странице; CUR — последний, с которым говорили */
 /* журнал для обучения агента (server/lib/luka.js): без имени и аккаунта */
 const toServer=o=>{try{const A=String(self.CLUB_API||'').replace(/\/$/,'');if(!A||!/^https:$/.test(location.protocol))return;
   fetch(A+'/api/luka/miss',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o),keepalive:true,credentials:'omit'}).catch(()=>{});}catch(e){}};
@@ -119,15 +123,18 @@ async function consent(){const t=(()=>{try{return localStorage.getItem('lk_tok')
 
 /* ═══ облачко ═══ */
 let OPEN=null;   /* {el, paper, api, c, R} — одно облачко на странице */
-function close(){document.documentElement.classList.remove('lk-open');if(OPEN){try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.el.remove();OPEN=null;try{window.VOICE&&VOICE.stop();}catch(e){}}}
-document.addEventListener('pointerdown',e=>{if(OPEN&&!OPEN.el.contains(e.target)&&!e.target.closest('.lk-b')&&!e.target.closest('.t3d,#t3d,.igx-tabs')&&!(OPEN.api&&OPEN.api.origin&&OPEN.paper&&OPEN.paper.contains(e.target)&&e.target.closest('svg')))close();});   /* касание чертежа — вопрос «откуда точка», Помощник не закрываем (иначе панель справа уезжает из-под пальца) */
+function close(quiet){if(HEAD()){if(OPEN){try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN=null;}if(!quiet)try{RK3T.away();}catch(e){}return;}   /* окно Наставника уступает место чертежу / 3D */
+  document.documentElement.classList.remove('lk-open');if(OPEN){try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.el.remove();OPEN=null;try{window.VOICE&&VOICE.stop();}catch(e){}}}
+document.addEventListener('pointerdown',e=>{if(HEAD())return;if(OPEN&&!OPEN.el.contains(e.target)&&!e.target.closest('.lk-b')&&!e.target.closest('.t3d,#t3d,.igx-tabs')&&!(OPEN.api&&OPEN.api.origin&&OPEN.paper&&OPEN.paper.contains(e.target)&&e.target.closest('svg')))close();});   /* касание чертежа — вопрос «откуда точка», Помощник не закрываем (иначе панель справа уезжает из-под пальца) */
 function ctxOf(api){const c=api.ctx();c.labels=c.labels||[];return c;}
 const btnOf=()=>OPEN&&OPEN.paper.querySelector('.lk-b');
 /* копия (01.12): окно — шторка снизу экрана (не внутри чертежа), разговор помнится: закрыл и открыл — история на месте
    (по странице, sessionStorage mm_hist); вопросы — весь пул строкой, без «ещё»; без «онлайн», динамика и подписей под ответом */
 const HK=()=>'mm_hist:'+location.hash.replace(/\/\d+$/,'');
 const HIST={get(){try{return JSON.parse(sessionStorage.getItem(HK())||'[]');}catch(e){return [];}},set(L){try{sessionStorage.setItem(HK(),JSON.stringify(L.slice(-12)));}catch(e){}}};
-function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c);
+function open(paper,api){close(true);if(!BR())return;CUR={paper,api};const c=ctxOf(api), R=replies(c);
+  if(HEAD()){try{if(api.newPoints&&window.ORIGIN&&api.newPoints().length)R.push({id:'origins',q:'Откуда точки этого шага?',a:'',act:'origins',kw:BR().kw('откуда точки как получили нашли построили точку'),own:true,sources:[]});}catch(e){}
+    OPEN={el:document.createElement('div'),paper,api,c,R,used:new Set(),more:true,hist:[],head:1};try{if(window.MMS)MMS.use(api);if(window.MMD)OPEN.dlg=MMD.create({where:c.src,render:turn,noAuto:true});}catch(e){}return;}
   const el=document.createElement('div');el.className='lk-w lk-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Помощник');
   try{if(api.newPoints&&window.ORIGIN&&api.newPoints().length)R.push({id:'origins',q:'Откуда точки этого шага?',a:'',act:'origins',kw:BR().kw('откуда точки как получили нашли построили точку'),own:true,sources:[]});}catch(e){}
   document.body.appendChild(el);document.documentElement.classList.add('lk-open');   /* 05.12: на компьютере окно — панелью справа, страница сдвигается (blue.css) */
@@ -137,7 +144,7 @@ function open(paper,api){close();if(!BR())return;const c=ctxOf(api), R=replies(c
   const last=c.k>0&&c.k===c.steps;
   say(c.k>0?'Шаг '+c.k+(last?' — последний.':'.')+' Что объяснить?':'Что объяснить?',{greet:true});mood(btnOf(),'happy',900);track('open',{src:c.src});}
 /* «Объясни» у подписи шага: что делаем и почему — одним ответом, новое на шаге подсвечено на чертеже */
-function explain(paper,api){open(paper,api);if(!OPEN)return;const c=OPEN.c, b=blocks(c.st);
+function explain(paper,api){if(HEAD())try{RK3T.open();}catch(e){}open(paper,api);if(!OPEN)return;const c=OPEN.c, b=blocks(c.st);if(HEAD())OPEN.lastQ=c.k?'Объясни шаг '+c.k:'Что тут дано?';
   if(c.k===0){const r=OPEN.R.find(x=>x.id==='idea')||OPEN.R.find(x=>x.id==='what');if(r)answer(r,'button');return;}
   /* 05.12: под чертежом теперь только первая фраза шага — здесь весь шаг: что делаем, почему так и (у ДЗ) как найдена каждая точка */
   const nums=b.nums&&strip(b.nums).length<=1600&&!/<table/.test(b.nums)?b.nums:'';
@@ -152,7 +159,7 @@ function tryFirst(paper,api){if(/[?&]warm=1/.test(location.search))return;   /* 
   open(paper,api);if(!OPEN)return;OPEN.attempt=true;
   say('Прежде чем смотреть разбор — попробуй сам: скажи одной фразой, с чего начнёшь'+(c.first?' (первый шаг называется по-своему — не подглядывай)':'')+'. Или начерти первый шаг на листе.',{attempt:true});}
 const srcHTML=S=>S&&S.length?`<div class="lk-src"><span>${OPEN&&OPEN.verified===false?'источник:':'✓ сверено:'}</span>${S.slice(0,3).map(s=>s.step!=null?`<button type="button" data-gostep="${+s.step}">${esc(s.label)}</button>`:s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:'';
-function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used}=OPEN;{const pl=el.querySelector('.lk-pool');if(pl)OPEN.poolX=pl.scrollLeft;}
+function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;if(OPEN.head)return sayHead(html,o);const {el,R,used}=OPEN;{const pl=el.querySelector('.lk-pool');if(pl)OPEN.poolX=pl.scrollLeft;}
   /* лесенка в «Наставнике»: ступень видна, только когда взята предыдущая (намёк → почему → шаг → числа) */
   const coach=MODE()==='coach', has=id=>R.some(r=>r.id===id), lock=id=>{const i=LADDER.indexOf(id);if(!coach||i<1)return false;for(let j=i-1;j>=0;j--)if(has(LADDER[j]))return !used.has(LADDER[j]);return false;};
   const left=R.filter(r=>!used.has(r.id)&&!lock(r.id)&&(r.id.indexOf('lib:')!==0||r.btn)), show=left;
@@ -177,8 +184,37 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;const {el,R,used
   bindBubble();{const pl=el.querySelector('.lk-pool');if(pl&&OPEN.poolX)pl.scrollLeft=OPEN.poolX;}
   /* голос (new/voice.js): 🔊 читает ответ вслух, 🎤 — вопрос голосом */
   const bd=el.querySelector('.lk-body');if(bd)bd.scrollTop=bd.scrollHeight;}
+/* ответ — в окно Наставника: текст, источник и кнопки этого ответа (сверь, 3D, «ты про это?»); вопросы шага — в строке подсказок окна */
+function extras(o){return `${o.attempt?`<div class="lk-q"><button type="button" data-att="say">Скажу, с чего начну</button><button type="button" data-att="paper">Начертил на листе</button><button type="button" data-att="skip">Сразу смотреть</button></div>`:''}
+   ${o.check?`<div class="lk-q"><button type="button" data-chk="1">Сходится</button><button type="button" data-chk="0">Не сходится</button></div>`:''}
+   ${o.open3d?`<button type="button" class="lk-go" data-o3="1">Представил — проверить в 3D</button>`:''}
+   ${o.go?`<button type="button" class="lk-go" data-go="1">Покажи на чертеже</button>`:''}
+   ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
+   ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить наставника (без имени)</label>`:''}`;}
+function sayHead(html,o){if(o.greet)return;const q=OPEN.lastQ||'';OPEN.lastQ='';
+  if(o.typing)return RK3T.lk({q,pend:1});
+  if(o.live)return RK3T.lk({q,live:html});
+  if(strip(html)&&!o.check&&!o.attempt)remember(q||OPEN.lastText||'',html);
+  const mm=o.mm||null;   /* подписи-источники под ответом убраны (решение автора, 01.12) */
+  RK3T.lk({q,h:html+extras(o),hs:html,expect:o.selfx?'Твоя фраза: что и почему':null,bind:el=>{if(!OPEN)return;OPEN.el=el;bindBubble();if(mm&&window.MM)MM.bind(el,mm.x,mm.cb);}});}
+/* вопрос из окна Наставника: своя фраза (объясни сам, попытка) или обычный вопрос */
+function input(text,label){const L=here();if(!L)return false;if(!OPEN||OPEN.paper!==L.paper)open(L.paper,L.api);if(!OPEN)return false;
+  if(OPEN.selfx){const m=OPEN.selfx;OPEN.selfx=false;OPEN.lastQ=label||text;if(m==='attempt')attemptCheck(text);else selfCheck(text);return true;}
+  ask(text,label);return true;}
+/* кнопка-подсказка окна: ответ из данных шага */
+function pick(id,label){const L=here();if(!L)return;if(!OPEN||OPEN.paper!==L.paper)open(L.paper,L.api);if(!OPEN)return;if(id==='explain')return explain(L.paper,L.api);
+  const r=OPEN.R.find(x=>x.id===id);if(!r)return;OPEN.selfx=false;OPEN.lastQ=label||r.q;answer(r,'button');}
+/* вопросы шага для строки подсказок окна: «Объясни шаг» первым, потом лесенка и остальное (без заготовок сайта) */
+function chips(){const L=here();if(!L)return [];if(!OPEN||OPEN.paper!==L.paper)open(L.paper,L.api);if(!OPEN)return [];
+  const c=OPEN.c, R=OPEN.R.filter(r=>r.id.indexOf('lib:')!==0&&r.id.indexOf('term:')!==0&&!/^(idea|plan|about)$/.test(r.id)||r.btn);
+  return (c.k?[{id:'explain',q:'Объясни шаг '+c.k}]:[]).concat(R.map(r=>({id:r.id,q:r.q})));}
+/* чертёж, о котором разговор: последний, с которым говорили, если он ещё на странице и виден; иначе — видимый */
+function here(){for(let i=PL.length-1;i>=0;i--)if(!PL[i].paper.isConnected)PL.splice(i,1);if(!PL.length)return null;
+  const vis=x=>{const r=x.paper.getBoundingClientRect();return r.height>0&&r.bottom>0&&r.top<innerHeight;};
+  if(CUR&&CUR.paper.isConnected&&(vis(CUR)||!PL.some(vis)))return CUR;return PL.find(vis)||PL[PL.length-1];}
+function placeText(){const L=here();if(!L)return '';try{return placeLabel(ctxOf(L.api));}catch(e){return '';}}
 function bindBubble(){const {el}=OPEN;
-  el.querySelector('.lk-x').onclick=close;
+  {const x=el.querySelector('.lk-x');if(x)x.onclick=()=>close();}
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{LS.set('mm_mode',b.dataset.mode);track('mode',{m:b.dataset.mode,src:OPEN.c.src});
     say(b.dataset.mode==='coach'?'Режим «Наставник»: подсказываю по ступенькам — намёк, почему, шаг, числа.':'Режим «Разбор»: всё сразу — для того, кто уже решил или готовится к защите.');});
   el.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>{const a=b.dataset.att, c=OPEN.c;
@@ -210,7 +246,7 @@ function bindBubble(){const {el}=OPEN;
     b.parentNode.innerHTML=g?'<span class="lk-ok">Спасибо!</span>':'<span class="lk-ok">Понял, переделаю.</span> '+ASK_HTML;mood(btnOf(),g?'happy':'sad',1200);});
   /* «войти» — в настоящий кабинет; после входа кабинет вернёт на этот же чертёж (lk_ret, lk/app.js goRet) */
   el.querySelectorAll('a[href*="lk/#/login"]').forEach(x=>x.onclick=()=>{try{localStorage.setItem('lk_ret','/new/'+location.hash);}catch(e){}});
-  const f=el.querySelector('.lk-in');if(OPEN.selfx){const i=f.querySelector('input');i.placeholder='Твоя фраза: что и почему';setTimeout(()=>{try{i.focus({preventScroll:true});}catch(e){}},50);}
+  const f=el.querySelector('.lk-in');if(!f)return;if(OPEN.selfx){const i=f.querySelector('input');i.placeholder='Твоя фраза: что и почему';setTimeout(()=>{try{i.focus({preventScroll:true});}catch(e){}},50);}
   f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;if(OPEN.selfx){const m=OPEN.selfx;OPEN.selfx=false;if(m==='attempt')attemptCheck(v);else selfCheck(v);}else ask(v);};}
 /* попытка до разбора: своя фраза сверяется с намёком и первым шагом; засчитывается любая попытка, обратная связь — по ключевым словам */
 function attemptCheck(text){const c=OPEN.c, b=blocks(c.st), key=[...new Set(BR().kw((c.first||'')+' '+strip(b.hint)+' '+strip(b.what)).filter(w=>w.length>=5))], m=new Set(BR().kw(text)), hit=key.filter(w=>m.has(w));
@@ -252,8 +288,8 @@ function originAsk(q){if(!OPEN||!OPEN.api.origin)return false;let r=null;try{r=O
   if(r.none){const ns=OPEN.api.newPoints?OPEN.api.newPoints():[];say('Точки «'+esc(q)+'» на этом чертеже нет.'+(ns.length?' Новые точки этого шага:<div class="lk-q lk-or">'+ns.map(n=>'<button type="button" data-or="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>':' Коснись точки на чертеже — расскажу, откуда она.'));return true;}
   const html=r.list.map(x=>x.html+((x.step>r.k||r.goAny&&x.step!==r.k)?' <button type="button" class="lk-orgo" data-orgo="'+(r.off+x.step)+'" data-q="'+esc(x.name)+'">Перейти на шаг '+x.step+' →</button>':'')).join('<hr class="lk-orhr">');
   say(html,{rate:'origin'});mood(btnOf(),'happy',900);remember('откуда '+q,html);return true;}
-function origin(paper,api,q){if(!OPEN||OPEN.paper!==paper)open(paper,api);if(!OPEN)return;OPEN.lastQ='Откуда точка '+q+'?';originAsk(q);}
-function ask(text){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=text;const c=OPEN.c;
+function origin(paper,api,q){if(HEAD())try{RK3T.open();}catch(e){}if(!OPEN||OPEN.paper!==paper)open(paper,api);if(!OPEN)return;OPEN.lastQ='Откуда точка '+q+'?';originAsk(q);}
+function ask(text,label){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=label||text;const c=OPEN.c;
   /* команда — сразу действие */
   const cmd=command(text,c);
   {const pq=cmd?null:pointQ(text);if(pq&&originAsk(pq))return;}
@@ -287,7 +323,7 @@ async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   if(OPEN){say(r.text,{rate:r.ai?'ai:'+(r.id||''):'miss',go,sources:r.ai?r.sources:null});mood(pen,r.ai?'happy':'sad',1400);}}
 
 /* ход диалога (new/mm/dialog.js) → облачко: «думаю», текст по мере генерации, готовый ответ под своим вопросом */
-function mmShow(x,qq){if(!OPEN||!window.MM)return;x=x||MM.unknown(qq||'');say('<b>'+esc(x.t)+'</b>'+MM.html(x),{sources:x.sources,rate:x.via==='none'?'miss':null});MM.bind(OPEN.el,x,OPEN.dlg?OPEN.dlg.cb:mmShow);mood(btnOf(),x.via==='none'?'think':'happy',1200);if(x.auto)MM.run(x.auto,OPEN.dlg?OPEN.dlg.cb:mmShow);}
+function mmShow(x,qq){if(!OPEN||!window.MM)return;x=x||MM.unknown(qq||'');const cb=OPEN.dlg?OPEN.dlg.cb:mmShow;say('<b>'+esc(x.t)+'</b>'+MM.html(x),{sources:x.sources,rate:x.via==='none'?'miss':null,mm:{x,cb}});if(!OPEN)return;if(!OPEN.head)MM.bind(OPEN.el,x,cb);mood(btnOf(),x.via==='none'?'think':'happy',1200);if(x.auto)MM.run(x.auto,OPEN.dlg?OPEN.dlg.cb:mmShow);}
 function turn(t){if(!OPEN||!OPEN.dlg||OPEN.dlg.cur!==t)return;
   if(t.state==='thinking'){OPEN.lastQ=t.q;say('',{typing:true});mood(btnOf(),'think');return;}
   if(t.state==='streaming'){OPEN.lastQ=t.q;say('<b>Ответ</b><p>'+esc(t.text)+'</p>',{live:true});return;}
@@ -304,18 +340,21 @@ function tutorShow(r,text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   say(r.text,{rate:r.ai?'ai:'+(r.id||''):'miss',go,sources:r.ai?r.sources:null});speak(r.text);mood(pen,r.ai?'happy':'sad',1400);}
 /* ═══ подключение к чертежу ═══ */
 function attach(paper,api){if(window.MM_OFF||!paper||paper.querySelector('.lk-b'))return;   /* агент выключен (02.12) — без желе у чертежа */
+  if(HEAD()){paper.__lkOn=1;const o=PL.find(x=>x.paper===paper);if(o)o.api=api;else PL.push({paper,api});if(OPEN&&OPEN.paper===paper)open(paper,api);goCmd(api);try{RK3T.sync();}catch(e){}return;}
   /* чертёж перерисован — старые мини-желе остановить */
   JS.forEach(j=>{if(!j.cv.isConnected){j.j.destroy();JS.delete(j);}});
   const b=document.createElement('button');b.type='button';b.className='lk-b';b.setAttribute('aria-label','Спросить про этот шаг');
   b.innerHTML='<canvas class="lk-mz" aria-hidden="true"></canvas>';
   b.onclick=e=>{e.stopPropagation();if(OPEN&&OPEN.paper===paper&&!OPEN.attempt){close();return;}explain(paper,api);};   /* копия (30.11, ночь): касание желе = «Объясни этот шаг» — отдельной кнопки нет */paper.appendChild(b);
   const cv=b.firstChild;try{if(window.JELLY){b.__j=JELLY.mount(cv,{size:'mini'});if(b.__j){JS.add({j:b.__j,cv});if(window.STUDENT)b.__j.mood(STUDENT.mood(),1200);}}}catch(e){}
-  /* команда с главной («вариант 12 дз 5 в 3D», «… шаг 4»): MM.run кладёт её в sessionStorage mm_go и открывает разбор */
+  goCmd(api);}
+/* команда с главной («вариант 12 дз 5 в 3D», «… шаг 4»): MM.run кладёт её в sessionStorage mm_go и открывает разбор */
+function goCmd(api){
   try{const gq=JSON.parse(sessionStorage.getItem('mm_go')||'null');if(gq&&Date.now()-gq.t<90000&&String(location.hash).indexOf(gq.h)===0){sessionStorage.removeItem('mm_go');
     setTimeout(()=>{try{if(gq.step)api.goGlobal(null,gq.step);if(gq.o3d)setTimeout(()=>{api.open3d(null);if(gq.nar)setTimeout(()=>{try{TASK3D.narrate(true);}catch(e){}},700);if(gq.pts&&gq.pts.length)setTimeout(()=>{try{TASK3D.highlight(gq.pts);TASK3D.view('home');}catch(e){}},700);},gq.step?450:0);   /* «Проверь мой лист» → точки замечаний в 3D */}catch(e){}},350);}}catch(e){}
   /* вход в разбор варианта ДЗ — один раз на вариант Мармелад сам предлагает сначала попробовать */
   /* сам не открываюсь: знания — только по запросу (кнопка «Объясни» у шага или касание желе) */}
-self.LUKA={attach,close,explain,origin,open:(p,a)=>open(p,a),ask:t=>ask(t),_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};
+self.LUKA={attach,close,explain,origin,open:(p,a)=>open(p,a),ask:(t,l)=>ask(t,l),input,pick,chips,here,placeText,get head(){return HEAD();},_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};
 /* чертежи, отрисованные до загрузки этого файла */
 document.querySelectorAll('.pl-paper,.igb-pic').forEach(p=>{if(p.__lk)attach(p,p.__lk);});
 })();

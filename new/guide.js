@@ -18,7 +18,10 @@ const ST=()=>window.STUDENT, BR=()=>window.BRAIN;
 const plural=(n,a,b,c)=>{ const m=n%10, h=n%100; return n+' '+(m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c); };
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const track=(ev,o)=>{ try{ window.TRACK&&TRACK('guide',Object.assign({ev},o||{})); }catch(e){} };
-const SURF=/^(ng4|ng5|ig5|ig6)$/;   /* ДЗ, где нужно видеть тела и поверхности */
+const SURF=/^(ng4|ng5|ig5|ig6)$/;
+/* 06.12: один агент — звезда Наставника (rk3tutor.js): своей кнопки нет, облачко уходит в его окно (RK3T.lk) */
+const HEAD=()=>!!window.ONE_AGENT&&!window.MM_OFF;
+let GQ='';   /* вопрос, на который сейчас отвечаем (для окна Наставника) */   /* ДЗ, где нужно видеть тела и поверхности */
 
 /* ── где мы: методичка ДЗ (#/ng4, #/ng4/m/…, #/ng4/how), подготовка, РК, колода, тренировка ── */
 /* копия (30.11, ночь): бот только внутри задач — на темах и навыках РК; вне задач (методичка, подготовка, колода, разделы) его нет */
@@ -38,15 +41,20 @@ const dzOf=p=>p&&p.d||(ST()&&ST().nextDz()?ST().nextDz().d:null);
 
 /* ═══ кнопка и облачко ═══ */
 let FAB=null, W=null, J=null;
-function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='mmg-b'; FAB.setAttribute('aria-label','Помощник — что дальше');
+function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='mmg-b'; FAB.setAttribute('aria-label','Наставник — что дальше');
   FAB.innerHTML='<canvas class="lk-mz" aria-hidden="true"></canvas>'; document.body.appendChild(FAB);
   try{ if(window.JELLY){ J=JELLY.mount(FAB.firstChild,{size:'mini'}); if(J&&ST()) J.mood(ST().mood(),1200); } }catch(e){}
   FAB.onclick=e=>{ e.stopPropagation(); if(W) close(); else open(); }; return FAB; }
 function mood(m,ms){ try{ if(J){ if(m==='talk') J.talk(0.9); else J.mood(m,ms||1400); } ST()&&m!=='talk'&&ST().mood(m); }catch(e){} }
 function close(){ if(W){ W.remove(); W=null; try{ GD&&GD.abort(); }catch(e){} try{ window.VOICE&&VOICE.stop(); }catch(e){} } }
 document.addEventListener('pointerdown',e=>{ if(W&&!W.contains(e.target)&&!e.target.closest('.mmg-b')) close(); });
+function sayHead(html,o){ const btn=o.btn||[], src=o.sources&&o.sources.length?`<div class="lk-src"><span>✓ сверено:</span>${o.sources.slice(0,3).map(s=>s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:'';
+  const q=GQ; GQ='';
+  RK3T.lk({q,h:html+src+(btn.length?`<div class="lk-q">${btn.map((b,i)=>b.href?`<a class="mmg-a${b.pri?' pri':''}" href="${esc(b.href)}">${esc(b.l)}</a>`:`<button type="button" data-g="${i}"${b.pri?' class="pri"':''}>${esc(b.l)}</button>`).join('')}</div>`:''),hs:html+src,
+    expect:o.onText?(o.form||'Ответь своими словами'):null,onText:o.onText||null,
+    bind:el=>{ el.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{ const b=btn[+x.dataset.g]; if(b&&b.act){ GQ=b.l; b.act(); } }); el.querySelectorAll('a.mmg-a').forEach(a=>a.addEventListener('click',()=>{ try{ RK3T.away(); }catch(e){} })); }}); }
 /* облачко: html, источники, кнопки [{l, act|href}] */
-function say(html,o){ o=o||{}; if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Помощник'); document.body.appendChild(W); }
+function say(html,o){ o=o||{}; if(HEAD()) return sayHead(html,o); if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Помощник'); document.body.appendChild(W); }
   W.innerHTML=`<div class="lk-h"><b>Помощник</b><span>наставник</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
     <div class="lk-say">${html}</div>
     ${o.sources&&o.sources.length?`<div class="lk-src"><span>✓ сверено:</span>${o.sources.slice(0,3).map(s=>s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:''}
@@ -190,7 +198,7 @@ function pgOpen(k){ const P=pageRule(), L=P?P.r.items(P.m):[], src=P?P.r.src:'с
 function pgDecorate(){ const P=pageRule(); if(!P||!P.r.chips) return; $$(P.r.chips.sel).forEach((el,i)=>{ el.dataset.mmk=P.r.chips.key(el,i); el.classList.add('mm-chip'); }); }
 document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-mmk]'); if(!el||e.target.closest('input,select,textarea')) return; e.preventDefault(); e.stopPropagation(); pgOpen(el.dataset.mmk); },true);
 
-function open(){ const p=place(); if(!p||!ST()) return;
+function open(){ const p=place()||(HEAD()?{kind:'site'}:null); if(!p||!ST()) return;
   if(p.kind==='pg'){ pgOpen(null); return; }
   if(p.kind==='rkx'){ if(rkSay(p,null)) { track('open',{kind:'rk',rk:p.c+p.rk,id:p.id}); return; } }
   const d=dzOf(p), btn=[], P=ST().picture();
@@ -223,7 +231,7 @@ function defense(id){ const d=window.DZR&&DZR.get(id); if(!d||!window.METHOD) re
   const known=()=>{ const q=(mk()[id]||{}).q||{}; return Q.filter((_,i)=>q[i]===1).length; };
   const order=(()=>{ const q=(mk()[id]||{}).q||{}, un=Q.map((_,i)=>i).filter(i=>q[i]!==1); return shuffle(un.length?un:Q.map((_,i)=>i)).slice(0,5); })();
   let i=0, mine='';
-  sheet('Защита '+d.label+' — с Помощником',(box,x)=>{
+  sheet('Защита '+d.label+' — с Наставником',(box,x)=>{
     const card=()=>{ if(i>=order.length){ box.innerHTML=`<p class="mmg-big">Знаешь ${known()} из ${Q.length} вопросов.</p><p>${known()===Q.length?'К защите готов. Повтори за день до сдачи.':'Незнакомые вернутся завтра — так ответ закрепится (интервальное повторение).'}</p>
           <div class="lk-q"><button type="button" class="pri" data-x>Готово</button></div><div class="lk-src"><span>источник:</span><i>методика ${esc(d.label)}: вопросы защиты</i></div>`; mood('happy'); return; }
       const k=order[i], q=Q[k]; mine='';
@@ -275,7 +283,7 @@ function kind(id){ const d=window.DZR&&DZR.get(id); if(!d) return; const T=dzTyp
 
 /* ── повторение карточек ── */
 function review(){ if(!ST()) return; const L=ST().due().slice(0,8);
-  sheet('Повторение с Помощником',(box)=>{ let i=0, ok=0;
+  sheet('Повторение с Наставником',(box)=>{ let i=0, ok=0;
     const c=()=>{ if(!L.length){ box.innerHTML='<p class="mmg-big">На сегодня карточек нет.</p><p>Карточки появляются, когда ты отвечаешь на вопросы защиты и «проверь себя»: незнакомое возвращается на следующий день.</p><div class="lk-q"><button type="button" data-x>Готово</button></div>'; return; }
       if(i>=L.length){ box.innerHTML=`<p class="mmg-big">Вспомнил ${ok} из ${L.length}.</p><p>Знакомые вернутся позже (3, 7, 16, 35 дней), незнакомые — завтра.</p><div class="lk-q"><button type="button" class="pri" data-x>Готово</button></div>`; mood('happy'); return; }
       const o=L[i]; box.innerHTML=`<span class="mmg-k">Карточка ${i+1} из ${L.length} · ${esc(o.src||'')}</span><p class="mmg-big">${esc(strip(o.q))}</p>
@@ -288,7 +296,7 @@ function review(){ if(!ST()) return; const L=ST().due().slice(0,8);
   track('review',{}); }
 
 /* ── показать или спрятать кнопку по адресу ── */
-function sync(){ const p=place(); close(); if(window.MM_OFF){ if(FAB) FAB.hidden=true; return; }   /* агент выключен (02.12) — без помощника в углу */
+function sync(){ const p=place(); close(); if(window.MM_OFF||HEAD()){ if(FAB) FAB.hidden=true; return; }   /* агент выключен (02.12) — без помощника в углу */
   const b=fab(); b.hidden=!p;
   if(p&&p.kind==='pg'){ pgDecorate(); const P=pageRule(); const k=P&&P.r.auto?P.r.auto(P.m):null; if(k) setTimeout(()=>pgOpen(k),250); }
   /* над нижним меню телефона (.nav-bot) и над нижней панелью методички (.mk-dock) */
@@ -297,5 +305,5 @@ function sync(){ const p=place(); close(); if(window.MM_OFF){ if(FAB) FAB.hidden
     b.style.bottom=h?(h+10)+'px':''; if(W) W.style.bottom=h?(h+82)+'px':''; } }
 window.addEventListener('hashchange',()=>setTimeout(sync,60));
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(sync,300)); else setTimeout(sync,300);
-window.GUIDE={open,close,review,kind,defense,place,sync,topic,rkSay,pgOpen};
+window.GUIDE={open:q=>{ GQ=q||''; open(); },close,review,kind,defense,place,sync,topic,rkSay,pgOpen};
 })();

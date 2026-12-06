@@ -96,7 +96,7 @@ async function run(o) {
     /* вкладка на странице варианта без /pt: переключатель есть, по шагам — по умолчанию */
     await p.goto(base + '/new/#/ig5/3', { waitUntil: 'load' }); await p.waitForTimeout(2500);
     if (!(await p.locator('.igx-ptabs [data-t="pt"]').count())) B('вкладка', '#/ig5/3: нет переключателя «Защита точек»');
-    await p.goto(base + '/new/#/ig4/3', { waitUntil: 'load' }); await p.waitForTimeout(2000);
+    await p.goto(base + '/new/#/ig4/3', { waitUntil: 'load' }); await p.waitForFunction(() => /ДЗ №4/.test(document.querySelector('#view').innerText), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500);
     if (await p.locator('.igx-ptabs').count()) B('вкладка', 'на ДЗ 4 переключателя быть не должно');
     /* агент: «научи защищать точки» открывает вкладку; вопросы начерта не перехватываются */
     await p.goto(base + '/new/#/ig5/7', { waitUntil: 'load' }); await p.waitForTimeout(2500);

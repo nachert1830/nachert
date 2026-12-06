@@ -26,7 +26,7 @@ function set(v){ LS.set('mm_voice',v?'1':'0'); if(!v) stop(); document.querySele
 function stop(){ try{ SS&&SS.cancel(); }catch(e){} }
 function speak(text,force){ if(!SS||(!on()&&!force)) return false; const t=say(text); if(!t) return false; stop();
   try{ const u=new SpeechSynthesisUtterance(t.slice(0,600)); u.lang='ru-RU'; if(VOICE_RU||pick()) u.voice=VOICE_RU; u.rate=1; u.pitch=1.04; SS.speak(u); return true; }catch(e){ return false; } }
-const toggleHTML=()=>SS?`<button type="button" class="mm-voice" data-voice aria-pressed="${on()}" aria-label="Помощник читает вслух" title="Читать ответы вслух">${on()?'🔊':'🔈'}</button>`:'';
+const toggleHTML=()=>SS?`<button type="button" class="mm-voice" data-voice aria-pressed="${on()}" aria-label="Наставник читает вслух" title="Читать ответы вслух">${on()?'🔊':'🔈'}</button>`:'';
 function bind(root){ (root||document).querySelectorAll('[data-voice]').forEach(b=>{ if(b.__v) return; b.__v=1; b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); const v=!on(); set(v); if(v) speak('Буду читать ответы вслух.',true); }); }); }
 /* 🎤 в форме: распознанное — в поле и отправить */
 function mic(form,o){ o=o||{}; if(!form||form.querySelector('.mm-mic')) return; const inp=form.querySelector('input,textarea'); if(!inp) return;

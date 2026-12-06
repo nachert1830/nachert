@@ -28,8 +28,8 @@ const AIF=(function(){
     go:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>'};
   const STARTS=[['Разобрать мой вариант ДЗ','Открой мой вариант ДЗ'],['Объяснить тему простыми словами','Объясни тему простыми словами: '],['Проверить меня по теории','Проверь меня по теории'],['Тренажёр: задача на слабое место','Дай задачу на слабое место'],['Открыть задачу тетради','Задача ']];
   function build(){
-    el=document.createElement('div'); el.id='aif'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Помощник');
-    el.innerHTML=`<div class="aif-hd"><button type="button" class="aif-x" aria-label="Свернуть">${IC.x}</button><b class="aif-tt">Помощник</b><button type="button" class="aif-new" aria-label="Новый разговор" title="Новый разговор">${IC.nw}</button></div>
+    el=document.createElement('div'); el.id='aif'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Наставник');
+    el.innerHTML=`<div class="aif-hd"><button type="button" class="aif-x" aria-label="Свернуть">${IC.x}</button><b class="aif-tt">Наставник</b><button type="button" class="aif-new" aria-label="Новый разговор" title="Новый разговор">${IC.nw}</button></div>
       <div class="aif-log" aria-live="polite"></div>
       <div class="aif-inw"><div class="aif-chips"></div><form class="aif-in" autocomplete="off"><input type="text" enterkeyhint="send" maxlength="300" placeholder="Найти или спросить" aria-label="Вопрос"><button type="submit" aria-label="Отправить" disabled>${IC.up}</button></form></div>`;
     document.body.appendChild(el);

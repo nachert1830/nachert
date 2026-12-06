@@ -5691,6 +5691,7 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 <script>/* фиксация разбора (gem.js грузится позже): вызовы до загрузки ждут в очереди */window.gemPin=function(el,o){ if(window.GEM&&GEM.pin) GEM.pin(el,o); else (window.GEMQ=window.GEMQ||[]).push([el,o]); };</script>
 <script>/* ИИ-агент (помощник у чертежа и в углу, чат #/ai). 02.12 (вечер) был выключен, 02.12 (ночь) включён снова — по умолчанию есть.
    Выключатель остался: адрес с ?mm=0 прячет агента (запоминается, localStorage mm_off = '1'), ?mm=1 — возвращает. */
+window.ONE_AGENT=1;   /* 06.12: один агент — звезда Наставника (rk3tutor.js); Мармелад (luka.js, guide.js) отвечает в его окне */
 window.MM_OFF=(function(){ try{ if(/[?&]mm=0(&|$)/.test(location.search)) localStorage.setItem('mm_off','1'); if(/[?&]mm=1(&|$)/.test(location.search)) localStorage.removeItem('mm_off');
   return localStorage.getItem('mm_off')==='1'; }catch(e){ return false; } })();
 if(window.MM_OFF) document.documentElement.classList.add('mm-off');</script>
@@ -5764,7 +5765,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
 <link rel="stylesheet" href="night.css?v=5">
-<link rel="stylesheet" href="rk3tutor.css?v=5">
+<link rel="stylesheet" href="rk3tutor.css?v=6">
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
@@ -30819,7 +30820,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=6"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=17"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=5"></script><script src="mm/trainer.js?v=1"></script><script src="agent.js?v=10"></script><script src="ring.js?v=4"></script>
+<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=18"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=6"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="ring.js?v=4"></script>
 <script src="method.js?v=10"></script><script src="student.js?v=4"></script><script src="pages.js?v=6"></script><script src="prepdz.js?v=5"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -30862,10 +30863,10 @@ const NAVS=[
   {id:'nb',name:'Тетрадь',short:'Тетрадь',h:'#/ng/tasks'},
   {id:'hw',name:'ДЗ',short:'ДЗ',h:'#/dz'},
   {id:'rk',name:'РК',short:'РК',get h(){ return window.RK3P&&RK3P.curHref?RK3P.curHref():'#/ng/rk2'; }},
-  {id:'ask',name:'Помощник',short:'Помощник',h:'#/'},
+  {id:'ask',name:'Наставник',short:'Наставник',h:'#/'},
   {id:'ep',name:'3D-модель',short:'3D',h:'#/epure',hide:true},
   {id:'ig',name:'Инж. графика',short:'ИГ',h:'#/ig',soon:true}];
-const NAV_IG=[{id:'ilr',ic:'lr',name:'Учиться',short:'Учиться',h:'#/ig/learn'},{id:'ihw',ic:'hw',name:'ДЗ',short:'ДЗ',h:'#/dz'},{id:'iwb',ic:'nb',name:'Тетрадь',short:'Тетрадь',h:'#/ig/wb'},{id:'iask',ic:'ask',name:'Помощник',short:'Помощник',h:'#/'}];
+const NAV_IG=[{id:'ilr',ic:'lr',name:'Учиться',short:'Учиться',h:'#/ig/learn'},{id:'ihw',ic:'hw',name:'ДЗ',short:'ДЗ',h:'#/dz'},{id:'iwb',ic:'nb',name:'Тетрадь',short:'Тетрадь',h:'#/ig/wb'},{id:'iask',ic:'ask',name:'Наставник',short:'Наставник',h:'#/'}];
 const subjOf=r=>r&&r.s==='dz'?(r.tab?(/^ig/.test(r.tab)&&IGON()?'ig':'ng'):(NAVSUBJ||'ng')):(r&&(r.s==='ig'||r.s==='part'))&&IGON()?'ig':'ng'; let NAVSUBJ=null;
 function navKey(r){ if(r.s==='ig'||r.s==='part'){ if(!IGON()) return 'ig'; return {hw2:'hw',dz:'hw',wb:'nb',rk3:'rk'}[r.tab]||(r.s==='part'?'hw':''); }
   if(r.s==='ng') return r.tab?{tasks:'nb',check:'rk',rk2:'rk',rk3:'rk',hw:'hw',var:'hw',dz:'hw',path:'th',cheat:'th',learn:'th',day:'th'}[r.tab]||'nb':'nghome';
@@ -34567,7 +34568,7 @@ function ig4Luka(host,o){ const pic=host.querySelector('#igbPic'); if(!pic||!win
     newPoints(){ try{ return window.ORIGIN&&ORIGIN.igNew?ORIGIN.igNew(st(),P()?P().current():1):[]; }catch(e){ return []; } } };
   pic.addEventListener('click',e=>{ if(!window.ORIGIN||!ORIGIN.igHit||e.target.closest('.lk-b,.lk-w')) return; const sv=pic.querySelector('svg.igs-steps'); if(!sv||!sv.contains(e.target)) return;
     const ns=ORIGIN.igHit(sv,e); if(ns&&ns.length) try{ LUKA.origin(pic,api,ns[0]); }catch(err){ console.error(err); } });
-  const put=()=>{ if(!pic.isConnected) return mo.disconnect(); if(!pic.querySelector('.lk-b')&&pic.querySelector('svg')){ pic.__lk=api; LUKA.attach(pic,api); } };
+  const put=()=>{ if(!pic.isConnected) return mo.disconnect(); if(!pic.querySelector('.lk-b')&&!pic.__lkOn&&pic.querySelector('svg')){ pic.__lk=api; LUKA.attach(pic,api); } };
   /* копия: под чертежом — только подпись шага; «как и почему» — Мармелад по кнопке «Объясни» */
   { const d=host.querySelector('#igbD'), m=host.querySelector('#ig4More'); if(d) d.style.display='none'; if(m) m.style.display='none';
     if(d&&!host.querySelector('.igb-askw')){ d.insertAdjacentHTML('afterend','<div class="igb-askw"><button class="pl-ask" type="button" aria-label="Мармелад: объясни этот шаг"><i aria-hidden="true">?</i>Объясни</button></div>');
@@ -38785,13 +38786,13 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- 03.12: один наставник на всём сайте. Окно — rk3tutor.js (РК3, РК2, ДЗ); ../lk/tutor.js без своего окна даёт ему руки на чертеже ДЗ
      (шаг плеера, подсветка точек, надписи, 3D, эталон для фото) — docs/AGENT.md -->
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
-<script src="voice.js?v=6" defer></script>
+<script src="voice.js?v=7" defer></script>
 <script src="origin.js?v=2" defer></script>
 <script src="igpt.js?v=1" defer></script>
-<script src="luka.js?v=23" defer></script>
-<script src="guide.js?v=13" defer></script>
+<script src="luka.js?v=25" defer></script>
+<script src="guide.js?v=14" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
-<script src="rk3tutor.js?v=9" defer></script>
+<script src="rk3tutor.js?v=10" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=1" defer></script>
 <script src="lab.js?v=1" defer></script>
@@ -38799,7 +38800,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="prepcards.js?v=8" defer></script>
 <script src="gem.js?v=3" defer></script>
 <script src="shell.js?v=6" defer></script>
-<script src="red.js?v=9" defer></script>
+<script src="red.js?v=10" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=11" defer></script>
