@@ -23,6 +23,7 @@
       досмотрел разбор — сразу «реши сам» (затухающие примеры); подряд — разные части билета (перемешивание).
    8. Учится на всех: fit() подгоняет параметры логистической регрессией по анонимным событиям всех студентов
       (таблица lab), с отложенной выборкой — новые параметры берутся, только если предсказывают лучше стартовых.
+   9. Проверка на всех: перед попыткой пишется прогноз, после РК3 — что решено; check() сверяет по порогам, записанным заранее.
 
    Данные шага — как у раздела РК3 (localStorage rk3p): st = {ok: день, w: день досмотра, sol, d, h,
    r: [[день, сошлось 1/0, подсказок, трудная 0/1, секунд, источник]]}, источник: 1 — число с листа, 0 — самооценка, 2 — пробный РК3.
@@ -250,5 +251,66 @@ function fit(ev,opt){ opt=opt||{}; const minRows=opt.minRows||3000, minStud=opt.
   const out={b:P.b,k:P.k,H:P.H,beta:P.beta,min:P.min};
   return {params:better?out:null,n:R.length,students:studs.size,loss:{def:ld,fit:lf},why:better?'подогнано: на отложенных студентах предсказывает лучше стартовых':'подгонка не лучше стартовых — оставлены стартовые'}; }
 
-return {IDS,GROUP,PRE,FREQ,T9,DEF,utility,_gain:(S,id,x,today,E)=>gainOf(S,id,x,today,E,0),params,attempts,student,pOf,readiness,next,hardFor,level,fit,rows,loss,memory,weight};
+/* ── 9. Проверка на всех (предрегистрация 06.12.2026 — до первых данных; docs/RK3-ENGINE.md, «Проверка на всех») ──
+   Контрольной группы нет: движок получают все (у кого уже есть сайт, ничего не забираем). Проверяем, сбываются ли его прогнозы:
+   • попытка: перед каждой сверкой сайт пишет pp — шанс «сошлось без подсказок», который движок давал ДО попытки (событие res);
+   • экзамен: после РК3 студент отмечает, какие задачи (А, Б, В) решил; сайт пишет pa/pb/pv — прогноз движка на день РК3
+     по журналу ДО этого дня (событие rk3). Пороги CHECK записаны до данных; менять нельзя (тест сверяет их).
+   Итог только когда набрано: иначе «идёт набор» (числа видны владельцу, решение — нет). */
+const CHECK=Object.freeze({date:'2026-12-06',minAttempts:1000,minStudents:60,auc:0.65,ece:0.1,examMin:60,bias:0.1});
+/* журнал «как было к утру дня E»: попытки и отметки с дня E и позже убраны */
+function before(s,E){ const o={t:{},x:(s&&s.x)||{}}; const t=(s&&s.t)||{};
+  Object.keys(t).forEach(id=>{ const st=Object.assign({},t[id]); if(Array.isArray(st.r)) st.r=st.r.filter(e=>Array.isArray(e)&&num(e[0])&&e[0]<E);
+    ['ok','w'].forEach(k=>{ if(num(st[k])&&st[k]>1000&&st[k]>=E) delete st[k]; });
+    if(!st.w&&!(st.r&&st.r.length)&&!st.ok){ delete st.sol; delete st.d; }
+    o.t[id]=st; }); return o; }
+/* прогноз до попытки: шанс «сошлось без подсказок» (0–100) */
+function predict(s,id,opt){ opt=opt||{}; if(!GROUP[id]) return null; return Math.round(100*pOf(student(s,opt),id,opt.today,opt.x?1:0)); }
+/* прогноз на РК3 по частям (0–100) — для события rk3 */
+function examForecast(s,E,opt){ const r=readiness(before(s,E),Object.assign({},opt||{},{today:E,exam:E}));
+  return {pa:Math.round(100*r.parts.A),pb:Math.round(100*r.parts.B),pv:Math.round(100*r.parts.V),rd:r.pct}; }
+function auc(L){ const pos=L.filter(x=>x.y).length, neg=L.length-pos; if(!pos||!neg) return null;
+  const S=L.slice().sort((a,b)=>a.p-b.p); let rk=0, i=0;
+  while(i<S.length){ let j=i; while(j+1<S.length&&S[j+1].p===S[i].p) j++; const r=(i+j)/2+1; for(let k=i;k<=j;k++) if(S[k].y) rk+=r; i=j+1; }
+  return (rk-pos*(pos+1)/2)/(pos*neg); }
+function bins(L){ const B=[]; for(let b=0;b<10;b++) B.push({lo:b/10,n:0,p:0,y:0});
+  L.forEach(x=>{ const b=B[Math.min(9,Math.floor(x.p*10))]; b.n++; b.p+=x.p; b.y+=x.y; });
+  return B.filter(b=>b.n).map(b=>({lo:b.lo,n:b.n,p:b.p/b.n,y:b.y/b.n})); }
+function pearson(X,Y){ const n=X.length; if(n<4) return {r:null,lo:null,hi:null};
+  const mx=X.reduce((a,b)=>a+b,0)/n, my=Y.reduce((a,b)=>a+b,0)/n; let sxy=0,sx=0,sy=0;
+  for(let i=0;i<n;i++){ sxy+=(X[i]-mx)*(Y[i]-my); sx+=(X[i]-mx)**2; sy+=(Y[i]-my)**2; }
+  if(!sx||!sy) return {r:null,lo:null,hi:null}; const r=sxy/Math.sqrt(sx*sy), z=Math.atanh(clamp(r,-0.999999,0.999999)), h=1.959964/Math.sqrt(n-3);
+  return {r,lo:Math.tanh(z-h),hi:Math.tanh(z+h)}; }
+/* ev — события таблицы lab (как лежат: {lid,e,t,ok,h,pp,…,ts}) → разбор по предрегистрации */
+function check(ev){ ev=ev||[]; const C=CHECK, out={prereg:C};
+  /* 1. попытки */
+  const L=ev.filter(e=>e&&e.e==='res'&&GROUP[e.t]&&num(e.pp)).map(e=>({p:clamp(e.pp/100,0,1),y:e.ok&&!e.h?1:0,lid:e.lid,pk:e.pk?1:0}));
+  const st=new Set(L.map(x=>x.lid)).size, n=L.length;
+  if(n){ const base=L.reduce((z,x)=>z+x.y,0)/n, br=L.reduce((z,x)=>z+(x.p-x.y)**2,0)/n, B=bins(L), ece=B.reduce((z,b)=>z+b.n/n*Math.abs(b.p-b.y),0), A=auc(L);
+    const ref=base*(1-base), part=k=>{ const M=L.filter(x=>x.pk===k); return M.length?{n:M.length,p:M.reduce((z,x)=>z+x.p,0)/M.length,y:M.reduce((z,x)=>z+x.y,0)/M.length}:null; };
+    const ready=n>=C.minAttempts&&st>=C.minStudents;
+    out.attempts={n,students:st,base,brier:br,bss:ref?1-br/ref:null,auc:A,ece,bins:B,pick:part(1),own:part(0),ready,
+      verdict:!ready?'идёт набор: '+n+' из '+C.minAttempts+' попыток, '+st+' из '+C.minStudents+' студентов'
+        :(A!=null&&A>=C.auc&&ece<=C.ece&&ref&&br<ref)?'прогноз шага сбывается':'прогноз шага не сбывается — подгонять модель'}; }
+  else out.attempts={n:0,students:0,ready:false,verdict:'данных нет'};
+  /* 2. экзамен: одно (последнее) событие на студента */
+  const by={}; ev.forEach(e=>{ if(e&&e.e==='rk3'&&e.lid&&['pa','pb','pv'].every(k=>num(e[k]))&&(!by[e.lid]||by[e.lid].ts<e.ts)) by[e.lid]=e; });
+  const X=Object.values(by), m=X.length;
+  if(m){ const pr=X.map(e=>(e.pa+e.pb+e.pv)/300), ac=X.map(e=>((e.a?1:0)+(e.b?1:0)+(e.v?1:0))/3), cor=pearson(pr,ac);
+    const mp=pr.reduce((a,b)=>a+b,0)/m, ma=ac.reduce((a,b)=>a+b,0)/m, parts=[];
+    X.forEach(e=>[['pa','a'],['pb','b'],['pv','v']].forEach(([k,y])=>parts.push({p:e[k]/100,y:e[y]?1:0})));
+    const bp=parts.reduce((z,x)=>z+(x.p-x.y)**2,0)/parts.length, b0=parts.reduce((z,x)=>z+x.y,0)/parts.length, ready=m>=C.examMin;
+    out.exam={n:m,pred:mp,act:ma,bias:mp-ma,cor,brier:bp,bss:b0*(1-b0)?1-bp/(b0*(1-b0)):null,auc:auc(parts),ready,
+      verdict:!ready?'идёт набор: '+m+' из '+C.examMin+' студентов отметили РК3'
+        :(cor.lo!=null&&cor.lo>0&&Math.abs(mp-ma)<=C.bias)?'«готов на N %» сбывается':'«готов на N %» не сбывается — не писать о нём в рекламе'}; }
+  else out.exam={n:0,ready:false,verdict:'данных нет'};
+  return out; }
+const pc1=v=>v==null?'—':(Math.round(v*1000)/10).toString().replace('.',',')+' %';
+const f2=v=>v==null?'—':(Math.round(v*100)/100).toString().replace('.',',');
+function checkReport(r){ if(!r) return ''; const A=r.attempts, X=r.exam, L=['**Движок РК3 — проверка на всех** (пороги записаны '+r.prereg.date+')'];
+  L.push('- попытки: '+A.n+', студентов '+(A.students||0)+(A.n?'; сошлось без подсказок '+pc1(A.base)+', AUC '+f2(A.auc)+' (порог '+f2(r.prereg.auc)+'), ошибка калибровки '+pc1(A.ece)+' (порог '+pc1(r.prereg.ece)+')':'')+' → **'+A.verdict+'**');
+  L.push('- РК3: отметили '+X.n+(X.n?'; прогноз '+pc1(X.pred)+', решено '+pc1(X.act)+', связь r = '+f2(X.cor&&X.cor.r)+' [95 % ДИ '+f2(X.cor&&X.cor.lo)+'; '+f2(X.cor&&X.cor.hi)+']':'')+' → **'+X.verdict+'**');
+  return L.join('\n'); }
+
+return {CHECK,before,predict,examForecast,check,checkReport,auc,IDS,GROUP,PRE,FREQ,T9,DEF,utility,_gain:(S,id,x,today,E)=>gainOf(S,id,x,today,E,0),params,attempts,student,pOf,readiness,next,hardFor,level,fit,rows,loss,memory,weight};
 });

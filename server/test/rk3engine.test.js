@@ -109,3 +109,40 @@ test('сервер: события «res» хранят трудность, се
   await c.call('POST','/api/lab/ev',{lid:'abcdefghij012345',ev:[{e:'res',t:'perp',ok:1,h:0,x:1,s:300,src:1}]});
   const row=(await c.store.scan('lab')).find(x=>x.e==='res'); assert.equal(row.x,1); assert.equal(row.s,300); assert.equal(row.src,1);
   const r=await c.call('GET','/api/lab/rk3fit'); assert.equal(r.status,200); assert.equal(r.data.params,null); assert.equal(r.data.n,1); });
+
+test('проверка на всех: пороги записаны 06.12 до данных и не меняются',()=>{
+  assert.equal(JSON.stringify(E.CHECK),'{"date":"2026-12-06","minAttempts":1000,"minStudents":60,"auc":0.65,"ece":0.1,"examMin":60,"bias":0.1}');
+  assert.ok(Object.isFrozen(E.CHECK)); });
+
+test('проверка на всех: журнал «до дня РК3», прогноз до попытки, разбор check()',()=>{
+  /* журнал до дня E: попытки с дня E убраны */
+  const s={t:{fig:{ok:D+5,w:D,sol:1,r:[[D,1,0],[D+5,0,0]]},ttor:{w:D+5,sol:1}}};
+  const b=E.before(s,D+5); assert.deepEqual(b.t.fig.r,[[D,1,0]]); assert.equal(b.t.fig.ok,undefined); assert.equal(b.t.ttor.w,undefined); assert.equal(b.t.ttor.sol,undefined);
+  const f=E.examForecast(s,D+5,{}); ['pa','pb','pv','rd'].forEach(k=>assert.ok(f[k]>=0&&f[k]<=100,k));
+  assert.ok(E.predict(s,'fig',{today:D+1})>E.predict({t:{}},'fig',{today:D+1}));
+  /* мало данных — «идёт набор» */
+  assert.match(E.check([]).attempts.verdict,/данных нет/);
+  /* честный прогноз (исход выпадает с той вероятностью, что предсказана) проходит; перевёрнутый — нет */
+  let a=11; const r=()=>{ a=(a*1103515245+12345)>>>0; return a/4294967296; };
+  const good=[], bad=[];
+  for(let u=0;u<80;u++) for(let k=0;k<15;k++){ const p=0.05+0.9*r(), y=r()<p?1:0, base={lid:'u'+u,e:'res',t:'fig',ok:y,h:0,ts:k};
+    good.push(Object.assign({pp:Math.round(p*100)},base)); bad.push(Object.assign({pp:Math.round((1-p)*100)},base)); }
+  for(let u=0;u<70;u++){ const p=[0.2+0.7*r(),0.1+0.8*r(),0.1+0.8*r()], y=p.map(x=>r()<x?1:0);
+    good.push({lid:'u'+u,e:'rk3',a:y[0],b:y[1],v:y[2],pa:Math.round(p[0]*100),pb:Math.round(p[1]*100),pv:Math.round(p[2]*100),rd:50,ts:99}); }
+  const G=E.check(good), B=E.check(bad);
+  assert.ok(G.attempts.ready); assert.match(G.attempts.verdict,/сбывается/); assert.ok(G.attempts.auc>0.7,'AUC '+G.attempts.auc);
+  assert.match(B.attempts.verdict,/не сбывается/);
+  assert.ok(G.exam.ready&&G.exam.n===70); assert.match(G.exam.verdict,/сбывается/,JSON.stringify(G.exam));
+  assert.ok(E.checkReport(G).includes('Движок РК3')); });
+
+test('сервер: событие rk3 и прогноз в res; /api/admin/rk3check',async()=>{
+  const LABS=require('../lib/lab');
+  assert.deepEqual(LABS.clean({e:'rk3',a:1,b:0,v:'1',pa:80,pb:40.4,pv:130,rd:55,name:'x'}),{e:'rk3',a:1,b:0,v:1,pa:80,pb:40,pv:100,rd:55});
+  assert.equal(LABS.clean({e:'rk3',a:1}),null,'без прогноза — не берём');
+  assert.deepEqual(LABS.clean({e:'res',t:'fig',ok:1,h:0,pp:63,rd:41,pk:1}),{e:'res',t:'fig',ok:1,h:0,pp:63,rd:41,pk:1});
+  const {club}=require('./helpers'), LAB=require('../../lk/lib/lab.js'), c=club(); c.clock.t=Date.parse(LAB.EXPS[0].start+'T12:00:00Z');
+  await c.call('POST','/api/lab/ev',{lid:'abcdefghij012345',ev:[{e:'res',t:'fig',ok:1,h:0,pp:63,rd:41},{e:'rk3',a:1,b:1,v:0,pa:70,pb:50,pv:30,rd:50}]});
+  assert.ok((await c.call('GET','/api/admin/rk3check')).status>=401,'только владельцу');
+  await c.owner(); const R=(await c.call('GET','/api/admin/rk3check',undefined,{as:'owner'})).data;
+  assert.equal(R.attempts.n,1); assert.equal(R.exam.n,1); assert.match(R.exam.verdict,/идёт набор/);
+  const A=(await c.call('GET','/api/admin/lab',undefined,{as:'owner'})).data; assert.equal(A.rk3.exam.n,1); });

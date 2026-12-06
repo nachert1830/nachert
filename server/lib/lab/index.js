@@ -4,6 +4,8 @@
           nudge / nudge_ok / nudge_no / nudge_off — предложение наставника показано / принято / «не сейчас» / «не предлагать».
        Ветви считает сервер (lk/lib/lab.js → arms) по анонимному id браузера и записывает их в событие: браузеру не верим.
    GET  /api/lab/rk3fit — параметры движка РК3, подогнанные по событиям всех студентов (без входа; только числа модели).
+   GET  /api/admin/rk3check — проверка движка РК3 на всех: сбываются ли его прогнозы (попытки и итог РК3; lk/lib/rk3engine.js → check).
+       e: rk3 — после РК3 студент отметил решённые задачи (a, b, v) и прогноз движка на этот день (pa, pb, pv, rd).
    GET  /api/admin/lab — разбор каждого эксперимента по предрегистрации (до набора minN разница скрыта).
    digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
    Таблица lab, хранится 400 дней (уборка — app.js → maintain). */
@@ -17,10 +19,14 @@ const DAY=864e5, KEEP_DAYS=400, BATCH=20;
 const clamp=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.round(+v))):null;
 /* событие из браузера → запись: только известные поля и значения */
 function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||''); if(LAB.EVENTS.indexOf(e)<0) return null;
+  /* rk3 — после РК3: решил ли задачи А, Б, В (a, b, v) и прогноз движка на этот день по журналу до него (pa, pb, pv, rd — 0–100) */
+  if(e==='rk3'){ const o={e}; ['a','b','v'].forEach(k=>{ o[k]=x[k]?1:0; }); for(const k of ['pa','pb','pv','rd']){ const v=clamp(x[k],0,100); if(v==null) return null; o[k]=v; } return o; }
   const t=String(x.t||''); if(!GEN.TOP(t)) return null;
   const o={e,t}; if(e==='res'||e==='osr') o.ok=x.ok?1:0; if(e==='res') o.h=clamp(x.h,0,20)||0; if(x.k!=null&&clamp(x.k,-1,40)!=null) o.k=clamp(x.k,-1,40);
   /* движок РК3 (lk/lib/rk3engine.js): трудная ли задача, секунд на решение, чем сверено (0 — по пунктам, 1 — числом, 2 — пробный РК3) */
-  if(e==='res'){ if(x.x!=null) o.x=x.x?1:0; const sec=clamp(x.s,0,7200); if(x.s!=null&&sec!=null) o.s=sec; const src=clamp(x.src,0,2); if(x.src!=null&&src!=null) o.src=src; }
+  if(e==='res'){ if(x.x!=null) o.x=x.x?1:0; const sec=clamp(x.s,0,7200); if(x.s!=null&&sec!=null) o.s=sec; const src=clamp(x.src,0,2); if(x.src!=null&&src!=null) o.src=src;
+    /* проверка движка: прогноз до попытки (pp, 0–100), готовность в этот момент (rd), шаг выбран кнопкой движка (pk) */
+    for(const k of ['pp','rd']){ const v=clamp(x[k],0,100); if(x[k]!=null&&v!=null) o[k]=v; } if(x.pk!=null) o.pk=x.pk?1:0; }
   return o; }
 
 function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
@@ -46,12 +52,15 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     return json(200,FIT.body,{'Cache-Control':'public, max-age=3600'}); };
 
   D['GET /api/admin/lab']=async()=>{ const t=now(), ev=await load(t);
-    return json(200,{exps:LAB.EXPS.map(x=>LAB.analyze(x,ev,t)),events:ev.length}); };
+    return json(200,{exps:LAB.EXPS.map(x=>LAB.analyze(x,ev,t)),events:ev.length,rk3:ENG.check(ev)}); };
+  /* проверка движка на всех: сбываются ли прогнозы (по порогам, записанным 06.12 до данных) */
+  D['GET /api/admin/rk3check']=async()=>{ const t=now(); return json(200,ENG.check(await load(t))); };
 
   return {
     /* текст для ежедневной задачи: только эксперименты, которые уже идут */
     async digest(t){ const live=LAB.EXPS.filter(x=>LAB.active(x,t)); if(!live.length) return '';
-      const ev=await load(t); return live.map(x=>LAB.report(LAB.analyze(x,ev,t))).join('\n\n'); },
+      const ev=await load(t), r=ENG.check(ev);
+      return live.map(x=>LAB.report(LAB.analyze(x,ev,t))).concat(r.attempts.n||r.exam.n?[ENG.checkReport(r)]:[]).join('\n\n'); },
     KEEP_DAYS }; }
 
 module.exports={register,clean,KEEP_DAYS};
