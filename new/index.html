@@ -9087,7 +9087,7 @@ function warm(){ if(warmed) return; warmed=true;
     if(!step.px){ step.px=true; try{ if(root.IGL&&IGL.PEX) IGL.PEX(); }catch(e){} return idle(step); }   /* шаги «Научись защищать» — отдельной порцией (запоминаются) */
     if(!buildMore(40)) idle(step); };   /* индекс — порциями по ~40 мс */
   const intent=e=>{ const t=e.target; if(!(t&&t.closest&&t.closest('.sr-in,.sr-form,form[role="search"],[data-aifull],.lk-b,.mmg-b'))) return;
-    ['pointerdown','focusin'].forEach(x=>document.removeEventListener(x,intent,true)); setTimeout(now,0); };
+    ['pointerdown','focusin'].forEach(x=>document.removeEventListener(x,intent,true)); requestAnimationFrame(()=>setTimeout(now,0)); };   /* после отрисовки отклика на касание */
   ['pointerdown','focusin'].forEach(x=>document.addEventListener(x,intent,true));
   const later=()=>setTimeout(()=>idle(step),15000);
   if(document.readyState==='complete') later(); else root.addEventListener('load',later,{once:true}); }
