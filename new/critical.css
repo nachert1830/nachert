@@ -704,6 +704,7 @@ html.nd-on body>#hdr#hdr:not(#nd):not(#navBot){visibility:visible!important;posi
 
 
 
+
 @media (min-height:640px){html:has(.rk3-wall:not(.pv)){overflow:hidden;overscroll-behavior:none}}
 .rk3-wall{position:relative;isolation:isolate;border-radius:28px;overflow:hidden;min-height:380px}
 .rk3-wall:not(.pv){height:calc(100svh - 190px)}
