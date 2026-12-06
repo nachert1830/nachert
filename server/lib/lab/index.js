@@ -3,6 +3,7 @@
        e: start — начато «Решу сам»; res — сверка (ok, h = подсказок); osr — та же тема через 7+ дней (ok — сошлось без подсказок);
           nudge / nudge_ok / nudge_no / nudge_off — предложение наставника показано / принято / «не сейчас» / «не предлагать».
        Ветви считает сервер (lk/lib/lab.js → arms) по анонимному id браузера и записывает их в событие: браузеру не верим.
+   GET  /api/lab/rk3fit — параметры движка РК3, подогнанные по событиям всех студентов (без входа; только числа модели).
    GET  /api/admin/lab — разбор каждого эксперимента по предрегистрации (до набора minN разница скрыта).
    digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
    Таблица lab, хранится 400 дней (уборка — app.js → maintain). */
@@ -10,6 +11,7 @@
 const crypto=require('crypto');
 const LAB=require('../../../lk/lib/lab.js');
 const GEN=require('../rk3/gen');
+const ENG=require('../../../lk/lib/rk3engine.js');
 const DAY=864e5, KEEP_DAYS=400, BATCH=20;
 
 const clamp=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.round(+v))):null;
@@ -17,6 +19,8 @@ const clamp=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.round(+v))):
 function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||''); if(LAB.EVENTS.indexOf(e)<0) return null;
   const t=String(x.t||''); if(!GEN.TOP(t)) return null;
   const o={e,t}; if(e==='res'||e==='osr') o.ok=x.ok?1:0; if(e==='res') o.h=clamp(x.h,0,20)||0; if(x.k!=null&&clamp(x.k,-1,40)!=null) o.k=clamp(x.k,-1,40);
+  /* движок РК3 (lk/lib/rk3engine.js): трудная ли задача, секунд на решение, чем сверено (0 — по пунктам, 1 — числом, 2 — пробный РК3) */
+  if(e==='res'){ if(x.x!=null) o.x=x.x?1:0; const sec=clamp(x.s,0,7200); if(x.s!=null&&sec!=null) o.s=sec; const src=clamp(x.src,0,2); if(x.src!=null&&src!=null) o.src=src; }
   return o; }
 
 function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
@@ -32,6 +36,14 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     if(!Object.keys(arms).length) return json(200,{ok:true,arms});
     let i=0; for(const x of list){ await store.put('lab',Object.assign({id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex')+(i++),lid,ts:t,arms},x)); }
     return json(200,{ok:true,arms}); };
+
+  /* движок РК3 учится на всех: параметры, подогнанные по анонимным «res» всех студентов (lk/lib/rk3engine.js → fit).
+     Мало данных или подгонка не лучше стартовых — params: null, сайт работает на стартовых. Считается не чаще раза в 6 часов. */
+  let FIT=null;
+  R['GET /api/lab/rk3fit']=async()=>{ const t=now();
+    if(!FIT||t-FIT.at>6*3600e3){ let r; try{ r=ENG.fit((await load(t)).filter(x=>x.e==='res')); }catch(e){ r={params:null,why:'ошибка подгонки'}; }
+      FIT={at:t,body:{v:1,at:t,params:r.params||null,n:r.n||0,students:r.students||0,why:r.why||''}}; }
+    return json(200,FIT.body,{'Cache-Control':'public, max-age=3600'}); };
 
   D['GET /api/admin/lab']=async()=>{ const t=now(), ev=await load(t);
     return json(200,{exps:LAB.EXPS.map(x=>LAB.analyze(x,ev,t)),events:ev.length}); };
