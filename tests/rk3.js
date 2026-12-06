@@ -334,10 +334,11 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       if(!w) return res('окно наставника не открылось на РК2'); if(!/РК2 · .*шаг 2 из/.test(w.querySelector('[data-where]').textContent)) return res('шапка РК2: '+w.querySelector('[data-where]').textContent);
       if(!/Шаг 2/.test(t)) return res('РК2 без модели: нет ответа из разбора: '+t.slice(0,120));
       RK3T.close(); res(null); },1500); },400); }),'наставник на РК2');
-  /* ДЗ: окно на варианте, без наставника на сервере — карточка «скоро» и ссылка «Спросить автора», без поля ввода */
+  /* ДЗ: окно на варианте. 06.12 (один агент): у чертежа отвечает разбор (luka.js) без сервера — карточки «скоро» нет,
+     поле ввода и кнопки по шагу видны сразу; сервер наставника нужен только фото и вопросам вне разбора */
   await chk('#/ng4/13',()=>new Promise(res=>{ const f=document.querySelector('.rk3t-fab:not([hidden])'); if(!f) return res('на варианте ДЗ нет кнопки «Спросить»'); f.click();
     setTimeout(()=>{ const w=document.querySelector('.rk3t.on'); if(!w) return res('окно не открылось на ДЗ'); if(!/ДЗ №4 · вариант 13/.test(w.querySelector('[data-where]').textContent)) return res('шапка ДЗ: '+w.querySelector('[data-where]').textContent);
-      if(!w.querySelector('.rk3t-gate')) return res('нет карточки входа или «скоро»'); if(!w.querySelector('[data-form]').hidden) return res('поле ввода видно до готовности наставника');
+      if(w.querySelector('[data-form]').hidden) return res('у чертежа ДЗ нет поля ввода'); if(!/Объясни шаг|Что делаем|Что тут дано/.test(w.querySelector('[data-chips]').innerText)) return res('нет кнопок по шагу: '+w.querySelector('[data-chips]').innerText.slice(0,120));
       RK3T.close(); res(null); },1500); }),'наставник на ДЗ');
   page.off('pageerror',onErr);
   errs.forEach(e=>add('РК3','ошибка JS',e));
