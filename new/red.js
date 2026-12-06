@@ -64,7 +64,7 @@ const AIF=(function(){
     requestAnimationFrame(()=>{ log.scrollTop=log.scrollHeight; }); }
   function bindA(box,a){ if(!box||!a||!window.MM) return;
     MM.bind(box,a,D?D.cb:(x,q)=>{ push({who:'mm',t:(x||{}).t,h:x?MM.html(x):'',a:x}); });
-    box.querySelectorAll('[data-mm]').forEach(b=>{ const L=(a.actions||[]).concat(a.alts||[]), d=(L[+b.dataset.mm]||{}).do; if(d&&(d.t==='go'||d.t==='stage')) b.addEventListener('click',()=>setTimeout(close,40)); }); }
+    box.querySelectorAll('[data-mm]').forEach(b=>{ const L=(a.actions||[]).concat(a.alts||[]), d=(L[+b.dataset.mm]||{}).do; if(d&&(d.t==='go'||d.t==='pt'||d.t==='stage')) b.addEventListener('click',()=>setTimeout(close,40)); }); }
   function push(m){ const L=LOG(); L.push(m); save(L); paint(); }
   function strip(a){ /* в полноэкранном режиме — только ответ и действия, без служебных подписей */
     return a?{t:a.t,d:a.d,actions:a.actions,alts:a.alts,id:a.id,via:a.via,auto:a.auto}:null; }
@@ -84,13 +84,13 @@ const AIF=(function(){
     save(L); if(el&&el.classList.contains('on')) paint(); }
   function onDone(t){ const a=t.a||{}; try{ window.BRAIN&&BRAIN.remember(t.q,(a.t||'')+'. '+String(a.d||'').replace(/<[^>]+>/g,' '),'aif'); }catch(e){}
     /* «пусть он всё делает»: однозначное действие — выполняется само */
-    if(a.auto&&window.MM){ MM.run(a.auto,D&&D.cb); if(/^(go|stage|train|sheet|measure)$/.test(a.auto.t)) setTimeout(close,40); } }
+    if(a.auto&&window.MM){ MM.run(a.auto,D&&D.cb); if(/^(go|pt|stage|train|sheet|measure)$/.test(a.auto.t)) setTimeout(close,40); } }
   const D=window.MMD?MMD.create({where:'home',fallback,augment,render:onTurn,onDone,noAuto:true}):null;
   function ask(q){ const P=SS.get('ai_past',[]); P.push(q); SS.set('ai_past',P.slice(-12)); push({who:'me',q});
     if(D){ D.ask(q); return; }
     const a=strip(answer(q)); busy=false;
     push({who:'mm',t:a.t,h:window.MM&&a.via?MM.html(a):(a.d||''),a});
-    if(a.auto&&window.MM){ MM.run(a.auto); if(/^(go|stage|train|sheet|measure)$/.test(a.auto.t)) close(); } }
+    if(a.auto&&window.MM){ MM.run(a.auto); if(/^(go|pt|stage|train|sheet|measure)$/.test(a.auto.t)) close(); } }
   function open(q){ if(!el) build(); document.documentElement.classList.add('aif-on'); el.classList.add('on'); paint();
     const i=el.querySelector('.aif-in input'); if(q){ ask(q); } else setTimeout(()=>{ try{ if(!matchMedia('(pointer:coarse)').matches) i.focus(); }catch(e){} },120);
     if(location.hash!=='#/ai') try{ history.pushState({aif:1},'',location.pathname+location.search+location.hash); }catch(e){} }

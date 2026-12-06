@@ -90,6 +90,7 @@ function command(text,c){const s=String(text).toLowerCase().replace(/ё/g,'е');
     if(/покрути|поверни|облет|облёт|вращай|с разных сторон/.test(s))return {act:'3d',o:{tour:true,points:c.labels},say:'Кручу модель туда и обратно и подсвечиваю точки этого шага.'};
     const f=/(приблиз|увелич|покажи)\S*\s+(?:точк\S*\s+)?([a-zа-я])\s?(\d)?/i.exec(String(text));if(f&&/3\s?d|3д|приблиз|увелич/.test(s)){const nm=f[2].toUpperCase()+(f[3]?'₀₁₂₃₄₅₆₇₈₉'[+f[3]]:'');return {act:'3d',o:{focus:nm,points:[nm]},say:'Приблизил точку '+esc(nm)+'.'};}
   }
+  if(/^ig[56]$/.test(c.dz||'')&&window.MM&&MM.ptWant&&MM.ptWant(s))return {act:'pt'};   /* 06.12: «научи защищать точки» — вкладка «Защита точек» */
   if(/(открой|покажи|включи)\S*\s.*3\s?d|в 3\s?d|3д/.test(s)&&c.has3d)return {act:'3d'};
   return null;}
 
@@ -256,6 +257,7 @@ function ask(text){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPE
   /* команда — сразу действие */
   const cmd=command(text,c);
   {const pq=cmd?null:pointQ(text);if(pq&&originAsk(pq))return;}
+  if(cmd&&cmd.act==='pt'){remember(text,'Защита точек');track('cmd',{act:'pt',src:c.src});close();const b=document.querySelector('.igx-ptabs [data-t="pt"]');if(b){b.click();try{b.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){}}else location.hash='#/'+c.dz+'/'+c.v+'/pt';return;}
   if(cmd&&cmd.act==='go'){const api=OPEN.api;remember(text,'Шаг '+cmd.k);track('cmd',{act:'go',src:c.src});close();try{api.goGlobal(null,c.gstep!=null?c.gstep-c.k+cmd.k:cmd.k);}catch(e){}return;}
   if(cmd&&cmd.act==='3d'&&cmd.o){const api=OPEN.api;remember(text,cmd.say);track('cmd',{act:'3d',src:c.src});say(cmd.say,{sources:[{kind:'site',label:'3D-модель шага'}]});mood(btnOf(),'happy',900);
     setTimeout(()=>{try{if(window.TASK3D&&TASK3D.isOpen&&TASK3D.isOpen()){const o=cmd.o;if(o.view)TASK3D.view(o.view);if(o.points&&o.points.length)TASK3D.highlight(o.points);if(o.focus)setTimeout(()=>TASK3D.focus(o.focus),560);if(o.tour)TASK3D.tour();}

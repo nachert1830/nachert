@@ -3,7 +3,7 @@
    ответ лежит на поверхности (или в толще материала — для штриховки); видимость сверена отдельным лучом (cross),
    а не тем же vis(); в текстах нет undefined/NaN. Проверка ответа: верный → «защищено», зеркальный (перёд/зад) → mirror,
    сдвиг по линии связи → link, неверная видимость и неверный способ ловятся. Интерфейс на телефоне: вкладка «Защита точек»,
-   полная защита нажатиями → «Защищено!», Разбор, Тренировка, Поставь сам; без ошибок JS и горизонтальной прокрутки.
+   полная защита нажатиями → «Защищено!», Разбор, Тренировка, Поставь сам; агент по «научи защищать точки» открывает вкладку; без ошибок JS и горизонтальной прокрутки.
    node tests/igpt.js [--quick] — отдельно; в run.js — блок igpt. */
 const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
@@ -98,6 +98,15 @@ async function run(o) {
     if (!(await p.locator('.igx-ptabs [data-t="pt"]').count())) B('вкладка', '#/ig5/3: нет переключателя «Защита точек»');
     await p.goto(base + '/new/#/ig4/3', { waitUntil: 'load' }); await p.waitForTimeout(2000);
     if (await p.locator('.igx-ptabs').count()) B('вкладка', 'на ДЗ 4 переключателя быть не должно');
+    /* агент: «научи защищать точки» открывает вкладку; вопросы начерта не перехватываются */
+    await p.goto(base + '/new/#/ig5/7', { waitUntil: 'load' }); await p.waitForTimeout(2500);
+    const ag = await p.evaluate(async () => { await MM.ready; const o = [], A = q => MM.ask(q) || {};
+      const a = A('научи защищать точки'); if (!a.auto || a.auto.t !== 'pt') o.push('на варианте: ' + JSON.stringify(a.auto || null));
+      else { MM.run(a.auto); await new Promise(r => setTimeout(r, 300)); if (!document.querySelector('.igx-ptabs [data-t="pt"]').classList.contains('on')) o.push('вкладка не открылась'); }
+      const b = A('защита точек дз 6 вариант 7'); if (!b.auto || b.auto.href !== '#/ig6/7/pt') o.push('дз 6 вариант 7: ' + JSON.stringify(b.auto || null));
+      for (const q of ['как найти проекцию точки на плоскость', 'как построить точку на сфере', 'что такое разрез']) if (/Защита точек/.test(A(q).t || '')) o.push('перехватил «' + q + '»');
+      return o; });
+    ag.forEach(x => B('агент', x));
     errs.slice(0, 5).forEach(e => B('ошибка JS', e));
     const st = await p.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem('igpt_v1') || '{}')); } catch (e) { return 'битый ' + e.message; } });
     if (!Array.isArray(st) || !st.length) B('хранение', 'igpt_v1: ' + JSON.stringify(st));

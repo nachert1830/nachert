@@ -258,12 +258,32 @@ function fixWord(w){ if(w.length<5||VOC[w]||/\d/.test(w)) return w; if(FIX[w]!=n
   Object.keys(VOC).forEach(function(v){ if(Math.abs(v.length-w.length)>max||v.slice(0,3)!==w.slice(0,3)) return;   /* общее начало — иначе «поменять» станет «поднять» */ var d=lev(w,v,max); if(d<bd||d===bd&&VOC[v]>bf){ bd=d; best=v; bf=VOC[v]; } });
   FIX[w]=bd<=max?best:w; return FIX[w]; }
 function fixText(q){ units(); return String(q).replace(/[A-Za-zА-Яа-яЁё0-9-]+/g,function(t){ var l=t.toLowerCase().replace(/ё/g,'е'); if(ABBR[l]) return ABBR[l]; if(/[A-Z]/.test(t)&&t.length<=3) return t; var f=fixWord(l); return f===l?t:f; }); }
+/* 06.12: защита точек ДЗ 5 и 6 ИГ (new/igpt.js) — «научи защищать точки», «как найти недостающие проекции точки на виде» → вкладка «Защита точек» */
+function ptWant(raw){ var pt=/точк|точек|точеч/.test(raw);
+  if(pt&&/защит|защищ|отвеча\S* препод|препод\S* (став|постав)/.test(raw)) return true;
+  var sharp=/недостающ\S*\s+(\S+\s+)?проекци|(остальн\S*|другие|две)\s+проекци|видимост\S*\s+(\S+\s+)?точ|точк\S*\s+(\S+\s+){0,3}на (главн\S* |)вид/.test(raw);
+  if(sharp&&/#\/ig[56]\//.test(location.hash||'')) return true;   /* на странице варианта ДЗ 5/6 */
+  var ig=/(^|\s)(иг|инж\S*|инженерн\S*|график\S*)(\s|$)|дз\s*№?\s*[56](?!\d)|(^|\s)[56]\s*(-?е|-?ое)?\s*дз/.test(raw);
+  return ig&&(sharp||pt&&/(проекци|видимост)/.test(raw)); }
+function ptAnswer(raw){ if(!ptWant(raw)||!window.DZR) return null;
+  var h=location.hash||'', cur=/^#\/(ig[56])\/(\d+)/.exec(h), m=/дз\s*№?\s*([56])(?!\d)|(?:^|\s)([56])\s*(?:-?е|-?ое)?\s*дз/.exec(raw), vm=/вар\S*\s*№?\s*(\d{1,2})(?!\d)/.exec(raw);
+  var dz=m?'ig'+(m[1]||m[2]):cur?cur[1]:null, n=vm?+vm[1]:cur&&(!dz||dz===cur[1])?+cur[2]:0;
+  if(!n){ try{ n=+localStorage.getItem('nch2_igvar')||0; }catch(e){} }
+  var has=function(d,k){ return g(function(){ return !!DZR.get(d).part(k); }); };
+  var src=[{kind:'site',label:'Защита точек — 3D-модель варианта'}], how='<p>Преподаватель ставит точку на одном изображении — ты находишь две другие проекции, отмечаешь видимость (○/×) и объясняешь, на чём точка и как найдена. Начни с «Разбора»: пример на каждый тип точек твоего варианта. Потом — «Защита» и «Тренировка».</p>';
+  if(!dz) return {t:'Защита точек',d:how+'<p>Есть для ДЗ 5 и ДЗ 6 по инже. Какое задание?</p>',via:'site',conf:1,sources:src,
+    actions:['ig5','ig6'].map(function(d){ var k=n&&has(d,n)?n:0; return {label:'ДЗ '+d.slice(2)+(k?', вариант '+k:''),do:k?{t:'go',href:'#/'+d+'/'+k+'/pt'}:{t:'go',href:'#/'+d}}; })};
+  if(!n||!has(dz,n)) return {t:'Защита точек · ДЗ '+dz.slice(2),d:how+'<p>Не знаю твой вариант. Открываю задание — выбери номер, затем «Защита точек». Или напиши: «защита точек дз '+dz.slice(2)+' вариант 7».</p>',via:'site',conf:1,sources:src,actions:[{label:'Открыть ДЗ '+dz.slice(2),do:{t:'go',href:'#/'+dz}}],auto:{t:'go',href:'#/'+dz}};
+  var href='#/'+dz+'/'+n+'/pt', here=cur&&cur[1]===dz&&+cur[2]===n;
+  return {t:'Защита точек · ДЗ '+dz.slice(2)+', вариант '+n,d:'<p>Открываю вкладку «Защита точек».</p>'+how,via:'site',conf:1,sources:src,
+    actions:[{label:'Защита точек',do:{t:here?'pt':'go',href:href},pri:true}],auto:{t:here?'pt':'go',href:href}}; }
 function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var q0=q; q=fixText(q);
   /* 0. камера: открыто 3D — повернуть; нет — открыть построение прошлой темы и повернуть там */
   var OR=window.MMS?g(function(){return MMS.parse(q);}):null, objQ=OR&&OR.type&&(OR.name||OR.ref||OR.step||/^(plane|trace|intersection|section|surface|nv)$/.test(OR.type));
   var cc=objQ?null:camCmd(q);
   if(cc&&cam3d(cc)) return {t:'Готово',d:'<p>'+esc(CAMSAY[cc]||'Поворачиваю.')+'</p>',via:'cam',conf:1,sources:[{kind:'site',label:'3D сайта'}],actions:[]};
   if(cc&&!GE().which(q)){ var lc=CTX(), lu=lc&&units().filter(function(u){return u.id===lc.unit;})[0]; if(lu&&lu.demo) return {t:lu.title,d:'<p>Открываю построение и '+esc((CAMSAY[cc]||'поворачиваю').toLowerCase())+'</p>',via:'cam',conf:0.9,sources:srcOf(lu),actions:[Object.assign(stageAct(lu.demo,lc.params||{},'Открыть в 3D'),{})],unit:lu.id,auto:{t:'stage',id:lu.demo,params:lc.params||{},cam:cc}}; } var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
+  var pa=ptAnswer(raw); if(pa){ track('route',{q:'igpt'}); return pa; }
   /* продукт: тренажёр, Pro */
   /* 03.12: проверка листа по фото убрана совсем (new/mm/pro.js — SHEETCHK не подключается) */
   if(/(тренаж|потренир|дай (мне )?задач|порешать|задачк\S* на|натаскай|подготовь меня к рк)/.test(raw)) return {t:'Тренажёр',d:'<p>Задачи ровно на твои слабые места: ядро сайта считает ответ, ошибёшься — разберу в 3D.</p>',via:'site',conf:1,sources:[{kind:'site',label:'задачи ядра сайта'}],actions:[{label:'🎯 Начать',do:{t:'train'},pri:true}],auto:{t:'train'}};
@@ -382,6 +402,7 @@ function run(d,cb){ if(!d) return; if(d.t==='scene'&&window.MMS){ MMS.show(d.id,
   if(d.t==='model'){ (d.list||[]).forEach(function(x,i){ setTimeout(function(){ runAct(x); },i*650); }); return; }
   if(d.t==='step'){ goStep(d.k); return; }
   if(d.t==='stage'&&window.STAGE){ STAGE.open(d.id,d.params||{},{step:d.step}); if(d.show) setTimeout(function(){ try{ STAGE.show(d.show,{edge:!!d.edge}); }catch(e){} },40); if(d.cam) setTimeout(function(){ STAGE.cmd(d.cam); },300); }
+  else if(d.t==='pt'){ var pb=document.querySelector('.igx-ptabs [data-t="pt"]'); if(pb){ pb.click(); try{ pb.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} } else location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,nar:!!d.nar,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='ask'&&cb) cb(ask(d.q)||null,d.q);
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
@@ -419,5 +440,5 @@ readyP=(function(){ var src=g(function(){return document.currentScript.src;})||l
   return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ if(!U) units(); }catch(e){} };   /* 07.12: не во время загрузки страницы — через 20 с, в простое; первый вопрос и так строит карту сам */
     setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:4000}); else warm(); },20000); }); })();
 
-window.MM={ready:readyP,ask:ask,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
+window.MM={ready:readyP,ask:ask,ptWant:ptWant,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
 })();
