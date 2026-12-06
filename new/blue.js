@@ -82,11 +82,13 @@ function sphere(ctx,W,H,T,d){
 }
 
 const ART={heart,hsph:sphere};
+/* пока страницу листают или ведут пальцем — кадры не рисуем: прокрутка на слабом телефоне не дёргается */
+let busy=0; const mark=()=>{ busy=performance.now(); }; ['scroll','touchmove','wheel'].forEach(e=>addEventListener(e,mark,{passive:true,capture:true}));
 function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; const f=ART[cv.dataset.bnart]; if(!f) return;
   const ctx=cv.getContext('2d'); let raf=0, seen=false, last=0; const t0=performance.now()-(cv.dataset.bnart==='hsph'?2600:0);
-  const size=()=>{ const r=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=Math.max(10,Math.round(r.width*d)); cv.height=Math.max(10,Math.round(r.height*d)); };
-  const frame=T=>{ const d=Math.min(2,devicePixelRatio||1); ctx.clearRect(0,0,cv.width,cv.height); f(ctx,cv.width,cv.height,T,d); };
-  const loop=now=>{ raf=0; if(!cv.isConnected) return; if(now-last>=32){ last=now; frame((now-t0)/1000); }
+  const size=()=>{ const r=cv.getBoundingClientRect(), d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); cv.width=Math.max(10,Math.round(r.width*d)); cv.height=Math.max(10,Math.round(r.height*d)); };
+  const frame=T=>{ const d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); ctx.clearRect(0,0,cv.width,cv.height); f(ctx,cv.width,cv.height,T,d); };
+  const loop=now=>{ raf=0; if(!cv.isConnected) return; if(now-last>=32&&now-busy>180&&(!window.LOWEND||document.readyState==='complete')){ last=now; frame((now-t0)/1000); }
     if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(loop); };
   size(); frame(RM?(cv.dataset.bnart==='heart'?6:5.5):0.01);
   if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); frame(RM?6:(performance.now()-t0)/1000); }).observe(cv);
