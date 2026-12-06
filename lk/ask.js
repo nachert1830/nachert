@@ -147,9 +147,9 @@ try{ S.seen=JSON.parse(LS.get('nch2_ask_seen')||'{}')||{}; }catch(e){}
 
 /* ── шапка: кнопка «Спросить» и число новых ответов ── */
 function header(){ const hr=$('#hdr .hright'); if(!hr) return; let a=$('#akBtn');
-  if(!a){ a=document.createElement('a'); a.id='akBtn'; a.className='akb'; a.href='#/ask'; a.title='Спросить владельца'; hr.insertBefore(a,hr.firstChild); }
+  if(!a){ a=document.createElement('a'); a.id='akBtn'; a.className='akb'; a.href='#/ask'; a.title='Задать вопрос'; hr.insertBefore(a,hr.firstChild); }
   const n=S.unread; a.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5h12a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-5l-4.5 3.2v-3.2H6A2.5 2.5 0 0 1 3.5 15V7A2.5 2.5 0 0 1 6 4.5z"/><path d="M10 9.2a2 2 0 1 1 2.7 1.9c-.45.18-.7.55-.7 1v.3"/><circle cx="12" cy="14.6" r="1" fill="currentColor" stroke="none"/></svg><span>Спросить</span>'+(n?'<u>'+n+'</u>':'');
-  a.setAttribute('aria-label',n?'Спросить владельца — новых ответов: '+n:'Спросить владельца'); }
+  a.setAttribute('aria-label',n?'Задать вопрос — новых ответов: '+n:'Задать вопрос'); }
 
 /* ── опрос сервера: новые ответы ── */
 async function refresh(quiet){ if(!API||!tok()) { S.threads=tok()?S.threads:null; S.unread=0; header(); return; }
@@ -162,7 +162,7 @@ function schedule(){ clearTimeout(S.poll); const fast=S.cur&&!document.hidden; S
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(S.cur) loadThread(S.cur,true); else refresh(true); } schedule(); });
 addEventListener('storage',e=>{ if(e.key==='lk_tok'){ refresh(); paintAll(); } });
 function pop(t){ let el=$('#akToast'); if(!el){ el=document.createElement('a'); el.id='akToast'; el.className='akt'; document.body.appendChild(el); }
-  el.href='#/ask/'+t.id; el.innerHTML='<div><b>Автор ответил</b><span>'+esc(t.last.text||'Фото')+'</span></div><em>Открыть</em>';
+  el.href='#/ask/'+t.id; el.innerHTML='<div><b>Пришёл ответ</b><span>'+esc(t.last.text||'Фото')+'</span></div><em>Открыть</em>';
   requestAnimationFrame(()=>el.classList.add('on')); clearTimeout(pop.t); pop.t=setTimeout(()=>el.classList.remove('on'),9000);
   el.onclick=()=>el.classList.remove('on'); }
 
@@ -217,7 +217,7 @@ function paintList(){ const L=$('#view [data-ask-root] [data-list]'); if(!L) ret
   if(!S.threads.length){ L.innerHTML=''; return; }
   L.innerHTML='<h2 class="ak-h2">Мои вопросы'+(S.unread?' <small>новых ответов: '+S.unread+'</small>':'')+'</h2><div class="ak-list">'+S.threads.map(t=>{
     const pill=t.unread?'<span class="ak-pill new">Ответ</span>':t.closed?'<span class="ak-pill">Закрыт</span>':t.waiting?'<span class="ak-pill">Ждёт ответа</span>':'<span class="ak-pill ok">Отвечено</span>';
-    return '<a class="ak-it'+(t.unread?' new':'')+'" href="#/ask/'+esc(t.id)+'"><b>'+esc(t.title)+'</b><time>'+when(t.updatedAt)+'</time><p>'+(t.last.from==='a'?'Автор: ':'')+esc(t.last.text||'Фото')+pill+'</p></a>'; }).join('')+'</div>'; }
+    return '<a class="ak-it'+(t.unread?' new':'')+'" href="#/ask/'+esc(t.id)+'"><b>'+esc(t.title)+'</b><time>'+when(t.updatedAt)+'</time><p>'+(t.last.from==='a'?'Ответ: ':'')+esc(t.last.text||'Фото')+pill+'</p></a>'; }).join('')+'</div>'; }
 
 /* ── переписка #/ask/<id> ── */
 async function loadThread(id,quiet){ try{ const j=await req('GET','/api/ask/t?id='+encodeURIComponent(id)); if(S.cur!==id) return;
@@ -228,10 +228,10 @@ function paintThread(t){ const R=$('#view [data-ask-root]'); if(!R) return;
   if(t.src){ sr.hidden=false; sr.href=t.src; sr.textContent='Со страницы: '+(t.where||t.src); } else sr.hidden=true;
   const ch=$('[data-chat]',R), n=ch.children.length, atBottom=innerHeight+scrollY>=document.documentElement.scrollHeight-80, sig=t.msgs.map(m=>m.id).join()+'|'+t.closed;
   if(ch.dataset.sig===sig) return; ch.dataset.sig=sig;
-  ch.innerHTML=t.msgs.map(m=>'<div class="ak-m '+(m.from==='a'?'a':'u')+'">'+(m.from==='a'?'<span class="ak-who"><i>А</i>Автор</span>':'')
+  ch.innerHTML=t.msgs.map(m=>'<div class="ak-m '+(m.from==='a'?'a':'u')+'">'+(m.from==='a'?'<span class="ak-who"><i>П</i>Поддержка</span>':'')
     +(m.img?'<button type="button" class="ak-ph" data-img="'+esc(m.img)+'" aria-label="Открыть фото"></button>':'')
     +(m.text?'<div class="ak-bb">'+rich(m.text)+'</div>':'')+'<time>'+when(m.ts)+'</time></div>').join('')
-    +(t.closed?'<div class="ak-wait">Вопрос закрыт. Напиши — и он откроется снова.</div>':t.waiting?'<div class="ak-wait">Автор увидит и ответит здесь</div>':'');
+    +(t.closed?'<div class="ak-wait">Вопрос закрыт. Напиши — и он откроется снова.</div>':t.waiting?'<div class="ak-wait">Ответ придёт сюда</div>':'');
   $$('[data-img]',ch).forEach(async b=>{ try{ const d=await img(b.dataset.img); b.innerHTML='<img alt="Фото" src="'+d+'">'; }catch(e){ b.textContent='Фото не загрузилось'; } });
   if(n===0||atBottom) requestAnimationFrame(()=>{ const c=$('[data-c2]',R); if(c&&n) c.scrollIntoView({block:'end',behavior:'smooth'}); }); }
 function mountThread(root,id){ S.cur=id;
@@ -249,7 +249,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 function paintAll(){ const R=$('#view [data-ask-root]:not([data-m])'); if(R){ R.setAttribute('data-m','1'); const id=R.getAttribute('data-ask-root'); if(id) mountThread(R,id); else mountHome(R); schedule(); }
   const r2=$('#view [data-ask-root][data-m]'); if(!r2) S.cur=null;
   const H=$('#view [data-ask-home]:not([data-m])'); if(H){ H.setAttribute('data-m','1');
-    H.innerHTML='<a class="akh" href="#/ask"><span class="akh-t"><b>Застрял? Спроси владельца</b><span>Ответ — по шагам, прямо на сайте</span></span><span class="akh-go">Спросить →</span></a>'; }
+    H.innerHTML='<a class="akh" href="#/ask"><span class="akh-t"><b>Застрял? Задай вопрос</b><span>Ответ — по шагам, прямо на сайте</span></span><span class="akh-go">Спросить →</span></a>'; }
   header(); }
 const view=$('#view'); if(view) new MutationObserver(()=>{ if($('#view [data-ask-root]:not([data-m]),#view [data-ask-home]:not([data-m])')||(!$('#view [data-ask-root]')&&S.cur)) paintAll(); }).observe(view,{childList:true,subtree:true});
 /* страница перерисовалась целиком (форма открыта заново) — #/ask без входа: убрать «Мои вопросы» */

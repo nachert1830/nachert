@@ -21,7 +21,7 @@ HW.calcOf[2] = function(VAR_){
     SA:v3.dist(S,A),SB:v3.dist(S,B),SC:v3.dist(S,C),AB:v3.dist(A,B),BC:v3.dist(B,C),CA:v3.dist(C,A),
     nOrth:[Math.abs(v3.dot(nu,dh)),Math.abs(v3.dot(nu,df))]};
 };
-HW.calc[2] = HW.calcOf[2]();
+HW.lazy(HW.calc, 2, () => HW.calcOf[2]());   /* 07.12: при первом обращении */
 
 HW.taskOf[2] = function(){
   const c=HW.calc[2], {A,B,C,E,Pf,S,lv,p1,p2,T0,T,P3,P4}=c, h=Object.assign({},lv.h,{on:lv.h.on.slice().sort()}), f=Object.assign({},lv.f,{on:lv.f.on.slice().sort()});
@@ -98,7 +98,7 @@ HW.taskOf[2] = function(){
     given, steps,
     ans:`S(${fmt(S[0])}; ${fmt(S[1])}; ${fmt(S[2])}) — ${c.inSeg?'на отрезке EF':'на прямой EF (на продолжении за точкой '+(c.t1<0?'E':'F')+')'}. Высота = ${fmt(c.distS)} мм.<br>Второе решение (S₂ — на плоскости β₂ по другую сторону ABC) ${c.t2>=0&&c.t2<=1?'тоже лежит на отрезке EF: пирамиды две, вершина под основанием — тоже ответ':'лежит на продолжении EF — в вариант не берём'}.` };
 };
-HW.tasks[2] = HW.taskOf[2]();
+HW.lazy(HW.tasks, 2, () => HW.taskOf[2]());   /* 07.12: при первом обращении */
 
 
 /* ═══ 2б · прямая призма ABCA₁B₁C₁: основание — равнобедренный треугольник (AB = AC), A на прямой EF, высота 70 мм ═══
@@ -121,7 +121,7 @@ HW.calcOf['2b'] = function(VAR_){
     AB:v3.dist(A,B),AC:v3.dist(A,C),BC:v3.dist(B,C),AA1:v3.dist(A,A1),dist:distPlane(A1,A,B,C),
     onA:v3.dist(A,v3.foot(A,P1,P2)), nOrth:[Math.abs(v3.dot(nu,v3.unit(v3.sub(lv.h.q,lv.h.p)))),Math.abs(v3.dot(nu,v3.unit(v3.sub(lv.f.q,lv.f.p))))]};
 };
-HW.calc['2b'] = HW.calcOf['2b']();
+HW.lazy(HW.calc, '2b', () => HW.calcOf['2b']());   /* 07.12: при первом обращении */
 
 HW.taskOf['2b'] = function(){
   const c=HW.calc['2b'], {A,B,C,E,Fp,K,P1,P2,Dn,A1,B1,C1,lv}=c, gtB=gamTxt(c.gam,{X:'A',a:'1',b:'2',la:'h<sub>μ</sub>',lb:'f<sub>μ</sub>'});
@@ -205,7 +205,7 @@ HW.taskOf['2b'] = function(){
     given, steps,
     ans:`A(${fmt(A[0])}; ${fmt(A[1])}; ${fmt(A[2])}) — на EF; AB = AC = ${fmt(c.AB)} мм.<br>Второе основание: A₁(${fmt(A1[0])}; ${fmt(A1[1])}; ${fmt(A1[2])}), B₁(${fmt(B1[0])}; ${fmt(B1[1])}; ${fmt(B1[2])}), C₁(${fmt(C1[0])}; ${fmt(C1[1])}; ${fmt(C1[2])}).<br>Второе решение — призма по другую сторону основания.` };
 };
-HW.tasks['2b'] = HW.taskOf['2b']();
+HW.lazy(HW.tasks, '2b', () => HW.taskOf['2b']());   /* 07.12: при первом обращении */
 
 /* ═══ 2в · куб ABCDA₁B₁C₁D₁: вершина B на прямой EF, ребро AD на прямой AK ═══
    Тот же приём, что для призмы (2б): B ∈ EF и B ∈ μ (μ ⟂ AK через A), посредник γ ⊃ EF, γ ⟂ π₁. */
@@ -224,7 +224,7 @@ HW.calcOf['2c'] = function(VAR_){
   return {A,K,E,Fp,L0,P1,P2,gam,t,B,a,D,C,nu,A1,B1,C1,D1,Mn,lv,
     AK:v3.dist(A,K), angBAD:angV(v3.sub(B,A),v3.sub(D,A)), AD:v3.dist(A,D), BC:v3.dist(B,C), AA1:v3.dist(A,A1), diag:v3.dist(A,C1)};
 };
-HW.calc['2c'] = HW.calcOf['2c']();
+HW.lazy(HW.calc, '2c', () => HW.calcOf['2c']());   /* 07.12: при первом обращении */
 
 HW.taskOf['2c'] = function(){
   const c=HW.calc['2c'], {A,K,E,Fp,P1,P2,B,D,C,A1,B1,C1,D1,Mn,lv}=c, gtC=gamTxt(c.gam,{X:'B',a:'1',b:'2',la:'h<sub>μ</sub>',lb:'f<sub>μ</sub>'});
@@ -312,7 +312,7 @@ HW.taskOf['2c'] = function(){
     given, steps,
     ans:`B(${fmt(B[0])}; ${fmt(B[1])}; ${fmt(B[2])}) — на EF; ребро <b>a = ${fmt(c.a)} мм</b>.<br>D(${fmt(D[0])}; ${fmt(D[1])}; ${fmt(D[2])}), C(${fmt(C[0])}; ${fmt(C[1])}; ${fmt(C[2])}); A₁(${fmt(A1[0])}; ${fmt(A1[1])}; ${fmt(A1[2])}).<br>Второе решение — куб по другую сторону грани ABCD.` };
 };
-HW.tasks['2c'] = HW.taskOf['2c']();
+HW.lazy(HW.tasks, '2c', () => HW.taskOf['2c']());   /* 07.12: при первом обращении */
 
 /* ── решатель вариантов: тип по номеру → та же программа, что пример; ответ проверяется условием (сертификат) ── */
 const {sub:vs,cross:vc,dot:vd,len:vl,dist:vdist,offLine,plDist,near}=NGLIB.vu;

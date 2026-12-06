@@ -24,6 +24,7 @@ const LUKA=require('./luka');
 const MM=require('./mm');
 const PAY=require('./pay');
 const RK3=require('./rk3');
+const LABS=require('./lab');   /* Лаборатория обучения: эксперименты с предрегистрацией (docs/LAB.md) */
 
 const DOCS_VERSION='2026-12-03';
 const SESSION_DAYS=30, IDLE_DAYS=14, LOGIN_MIN=10, LOG_DAYS=90, ACT_DAYS=30, MAX_BODY=300*1024, EYES_BODY=3*1024*1024;
@@ -45,7 +46,7 @@ const cleanName=s=>String(s||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(
 
 function createApp(o){
   const {cfg,store}=o, now=()=>(o.clock?o.clock():Date.now()), log=o.log||console, http=o.fetch||((...a)=>fetch(...a));
-  let rk3=null, payApi=null;   /* платная подготовка к РК3 — lib/rk3, оплата — lib/pay; подключаются ниже */
+  let rk3=null, payApi=null, labApi=null;   /* платная подготовка к РК3 — lib/rk3, оплата — lib/pay; подключаются ниже */
   cfg.fronts=cfg.fronts||[cfg.origin]; cfg.frontUrl=cfg.frontUrl||cfg.origin+'/'; cfg.yandex=Object.assign({authUrl:'https://oauth.yandex.ru/authorize',tokenUrl:'https://oauth.yandex.ru/token',
     infoUrl:'https://login.yandex.ru/info?format=json',revokeUrl:'https://oauth.yandex.ru/revoke_token'},cfg.yandex||{}); cfg.adminYa=cfg.adminYa||[];
   const cookieName=cfg.secure?'__Host-club_sid':'club_sid';
@@ -435,7 +436,7 @@ function createApp(o){
       progress:prog?{data:prog.data,updatedAt:prog.updatedAt}:null,
       sessions:ses.map(s=>({createdAt:s.createdAt,lastSeen:s.lastSeen,expiresAt:s.expiresAt,current:s.id===S.h})),
       loginLog:logs.map(x=>({ts:x.ts,method:x.method,ok:x.ok,reason:x.reason,ip:x.ip})),feedback:fb.map(f=>({ts:f.ts,feature:f.feature,mood:f.mood,text:f.text,reply:f.reply||null})),
-      questions:qs.map(q=>({createdAt:q.createdAt,src:q.src,messages:q.msgs.map(m=>({from:m.from==='a'?'автор':'вы',text:m.text,photo:!!m.img,ts:m.ts}))})),
+      questions:qs.map(q=>({createdAt:q.createdAt,src:q.src,messages:q.msgs.map(m=>({from:m.from==='a'?'поддержка':'вы',text:m.text,photo:!!m.img,ts:m.ts}))})),
       tutor:await TUTOR.exportOf(store,u.id)};
     return H.json(200,out,{'Content-Disposition':'attachment; filename="nachert-club-my-data.json"'}); };
 
@@ -632,20 +633,20 @@ function createApp(o){
 
   /* ── бот: меню, /start, /rk3, /ask, /pause, /resume, /stop; любое непонятное сообщение в личке — меню ── */
   const SITE=()=>cfg.siteUrl||cfg.mainUrl+'/new/';
-  const BOT_CMDS=[{command:'menu',description:'Меню: сайт, РК3, вопрос автору'},{command:'rk3',description:'Подготовка к РК3: мой доступ'},
-    {command:'ask',description:'Спросить автора'},{command:'login',description:'Войти на сайт'},{command:'pause',description:'Напоминания на паузу'},
+  const BOT_CMDS=[{command:'menu',description:'Меню: сайт, РК3, вопрос'},{command:'rk3',description:'Подготовка к РК3: мой доступ'},
+    {command:'ask',description:'Задать вопрос'},{command:'login',description:'Войти на сайт'},{command:'pause',description:'Напоминания на паузу'},
     {command:'resume',description:'Снять напоминания с паузы'},{command:'stop',description:'Выключить напоминания'},{command:'help',description:'Что умеет бот'}];
   const ddmm=t=>{ const d=new Date(t+3*3600e3); return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+d.getUTCFullYear(); };
   function botMenu(user,lead){ const r=user&&user.reminders||{}, t=now(), acc=!!(user&&user.rk3&&user.rk3.until>t);
-    const kb=[[{text:'📐 Открыть сайт',url:SITE()},{text:'👤 Кабинет',url:cfg.frontUrl}],
+    const kb=[[{text:'📐 Открыть сайт',url:SITE()},{text:'👤 Кабинет',url:SITE()+'#/cab'}],
       [{text:acc?'🎯 Подготовка к РК3':'🎯 Подготовка к РК3 — открыть доступ',url:SITE()+(acc?'#/ng/rk3':'#/ng/rk3/buy')}],
-      [{text:'❓ Спросить автора',url:SITE()+'#/ask'}]];
+      [{text:'❓ Задать вопрос',url:SITE()+'#/ask'}]];
     if(user) kb.push([r.paused?{text:'🔔 Включить напоминания',callback_data:'resume'}:{text:'🔕 Напоминания на паузу',callback_data:'pause'}]);
     const head=lead||(user?'Привет, '+(user.name||'студент')+'! Что открыть?':'Это бот Начерта — сайта, который объясняет начерт и инжграф по шагам.');
     const body=user?head:head+'\n\nЧтобы бот напоминал о дедлайнах и вход был в одно касание — нажми /start.';
     return {text:body,reply_markup:{inline_keyboard:kb}}; }
   const HELP='Что умеет бот:\n'+
-    '• /menu — сайт, кабинет, подготовка к РК3, вопрос автору\n'+
+    '• /menu — сайт, кабинет, подготовка к РК3, вопрос\n'+
     '• /rk3 — твой доступ к подготовке к РК3 и куда ввести код\n'+
     '• /ask — задать вопрос автору (ответ придёт сюда и в кабинет)\n'+
     '• /login — ссылка для входа на сайт\n'+
@@ -673,7 +674,7 @@ function createApp(o){
     const priv=!msg||!msg.chat||!msg.chat.type||msg.chat.type==='private';   /* в группах бот отвечает только на команды */
     if(text==='/help') return say(from.id,HELP,{reply_markup:botMenu(user).reply_markup});
     if(text==='/menu'||text==='/site') return say(from.id,botMenu(user).text,{reply_markup:botMenu(user).reply_markup});
-    if(text==='/ask') return say(from.id,'Напиши вопрос автору на сайте — можно с фото чертежа. Ответ придёт сюда и в кабинет.',{reply_markup:{inline_keyboard:[[{text:'❓ Спросить автора',url:SITE()+'#/ask'}]]}});
+    if(text==='/ask') return say(from.id,'Напиши вопрос на сайте — можно с фото чертежа. Ответ придёт сюда и в кабинет.',{reply_markup:{inline_keyboard:[[{text:'❓ Задать вопрос',url:SITE()+'#/ask'}]]}});
     if(text==='/rk3'&&!(user&&user.role==='admin'&&rk3)){ const m=rk3Status(user); return say(from.id,m.text,{reply_markup:m.reply_markup}); }
     if(!user){ if(text==='/start') return botLoginLink(from,null); if(!priv||!msg||!msg.text) return null; const m=botMenu(null); return say(from.id,m.text,{reply_markup:m.reply_markup}); }
     if(text==='/start'){ await setR({canWrite:true}); return botLoginLink(from,null); }
@@ -690,11 +691,11 @@ function createApp(o){
   /* ── напоминания: запускается таймером каждые 15 минут ── */
   /* бот настраивается из облака: компьютер владельца может не видеть Telegram без VPN. Вебхук и команды — если ещё не те */
   async function ensureBot(){ if(!cfg.botToken||!cfg.webhookSecret||cfg.dev) return null;
-    const url=cfg.origin+'/api/tg/webhook', info=await o.bot.api('getWebhookInfo',{}).catch(()=>null);
+    const url=cfg.tgHook||cfg.origin+'/api/tg/webhook', info=await o.bot.api('getWebhookInfo',{}).catch(()=>null);
     const cv=C.sha256(JSON.stringify(BOT_CMDS)).slice(0,12), cur=await store.get('config','botcmds2').catch(()=>null);
     if(!cur||cur.v!==cv){ const r=await o.bot.api('setMyCommands',{commands:BOT_CMDS}).catch(()=>null); if(r&&r.ok) await store.put('config',{id:'botcmds2',v:cv}); }
     /* режим опроса: вебхука быть не должно (иначе getUpdates — 409) */
-    if(cfg.tgPull){ if(info&&info.ok&&info.result&&!info.result.url) return 'pull';
+    if(cfg.tgPull||cfg.tgBridge){ if(info&&info.ok&&info.result&&!info.result.url) return cfg.tgBridge?'bridge':'pull';
       const r=await o.bot.api('deleteWebhook',{drop_pending_updates:false}).catch(e=>({ok:false,description:e.message}));
       return r&&r.ok?'pull: вебхук снят':'fail: '+String((r&&r.description)||'нет ответа').slice(0,200); }
     if(info&&info.ok&&info.result&&info.result.url===url) return 'ok';
@@ -703,7 +704,8 @@ function createApp(o){
 
   /* ── бот забирает обновления сам (getUpdates) ──
      Серверы Telegram то и дело не достают до Yandex Cloud: вебхук — «Connection timed out», бот молчит, вход и регистрация
-     через Telegram встают. Наш сервер до api.telegram.org достаёт, поэтому обновления забираем сами:
+     через Telegram встают. Опрос работает, только если сервер достаёт до Bot API: напрямую из Yandex Cloud — нет (04.12:
+     UND_ERR_CONNECT_TIMEOUT), поэтому с посредником (TG_RELAY, relay/tg) включён вебхук через посредника, а опрос выключен:
      — таймер раз в минуту (index.remind с payload tgpull): длинный опрос ~55 с, бот отвечает сразу;
      — вкладка, которая ждёт «Да, войти» (POST /api/auth/tg/poll): короткий опрос — если таймер не запущен.
      Один опрашивающий за раз (замок в config/tgpull), номер следующего обновления — там же: обновление не обработается дважды. */
@@ -745,15 +747,48 @@ function createApp(o){
       /* одно напоминание в день даже при параллельных запусках: сначала занять день, потом писать */
       if(!(await store.put('remsent',{id:u.id+':'+d.date,exp:t+3*DAY},{ifNotExists:true}))) continue;
       await store.update('users',u.id,{reminders:Object.assign({},u.reminders,{lastSent:d.date})});
-      const r=await o.bot.send(u.tgId,text,{reply_markup:{inline_keyboard:[[{text:'Открыть кабинет',url:cfg.frontUrl}],[{text:'Пауза',callback_data:'pause'}]]}});
+      const r=await o.bot.send(u.tgId,text,{reply_markup:{inline_keyboard:[[{text:'Открыть кабинет',url:SITE()+'#/cab'}],[{text:'Пауза',callback_data:'pause'}]]}});
       if(r&&r.ok) out.sent++; else if(r&&r.error_code===403) await store.update('users',u.id,{reminders:Object.assign({},u.reminders,{lastSent:d.date,canWrite:false})}); }
+    /* сводка обращений раз в сутки — задача GitHub с меткой «обращения»: её разбирает и чинит ИИ-разработчик */
+    try{ out.digest=await askDigest(t); }catch(e){ log.error('сводка обращений',e&&e.message); out.digest={error:String(e&&e.message||e).slice(0,200)}; }
     /* Штаб: эпики идут и без открытого ЛК — шаг планировщика каждые 15 минут */
     try{ out.hq=await hq.tick(); }catch(e){ log.error('штаб',e&&e.message); out.hq={error:String(e&&e.message||e).slice(0,200)}; }
     await maintain(t); return out; }
 
+  /* ── сводка обращений: вопросы с сайта, «не сходится с условием», вопросы, переданные наставником — раз в сутки одной задачей
+     в GitHub (метка «обращения», не «цех» — Цех её не берёт). Без имён, групп и фото: только текст, страница и номер ветки.
+     Ответы в Telegram и пульте — как были; сводка нужна, чтобы чинить сайт пачкой, а не по одному сообщению. */
+  async function askDigest(t){ const hqe=cfg.hq||{}; if(!hqe.ghToken||!hqe.ghRepo||cfg.dev) return 'нет токена GitHub';
+    const cur=await store.get('config','askdigest').catch(()=>null), last=cur&&cur.last||0;
+    if(t-last<DAY) return 'рано';
+    /* занять сутки до записи — параллельный таймер не создаст вторую задачу */
+    if(cur){ if(!(await store.update('config','askdigest',{last:t,ver:(cur.ver||0)+1},{ifEq:{ver:cur.ver==null?null:cur.ver}}))) return 'занято'; }
+    else if(!(await store.put('config',{id:'askdigest',last:t,ver:0},{ifNotExists:true}))) return 'занято';
+    const since=last||t-DAY, th=await store.scan('ask',x=>(x.updatedAt||0)>=since), rows=[];
+    for(const x of th.sort((a,b)=>a.createdAt-b.createdAt)){ const m=(x.msgs||[]).filter(m=>m.from==='u'&&m.ts>=since); if(!m.length) continue;
+      const kind=x.kind==='cond'?'Не сходится с условием':x.kind==='tutor'?'Передал наставник':'Вопрос';
+      rows.push('### '+kind+' · '+String(x.where||x.dz||'—').slice(0,120)+'\n'+(x.src?'Страница: '+cfg.mainUrl+'/'+String(x.src).replace(/^\/?/,'')+'\n':'')+'Ветка: `'+x.id+'`'+(x.closed?' (закрыта)':'')+'\n\n'
+        +m.map(z=>'> '+String(z.text||'').slice(0,1500).replace(/\n/g,'\n> ')+(z.img?'\n> [фото]':'')).join('\n>\n')); }
+    /* 👎 ответам наставника РК3 за сутки — готовые заготовки теста: каждая жалоба становится вопросом замера (server/lib/rk3/eval.json) */
+    const bad=(await store.scan('mmlog',x=>x.src==='rk3'&&x.good===0&&x.q&&x.ts>=since)).sort((a,b)=>a.ts-b.ts).slice(0,30);
+    if(bad.length) rows.push('### 👎 ответам наставника ('+bad.length+')\nКаждая жалоба — новый вопрос замера: допиши `must`/`not` по смыслу, добавь в `server/lib/rk3/eval.json`, '
+      +'почини так, чтобы прошёл `node tools/rk3-tutor-eval.js`, и проверь, что остальные не упали.\n\n```json\n'
+      +bad.map((x,i)=>JSON.stringify({id:'fb-'+ddmm(t).replace(/\D/g,'')+'-'+(i+1),t:x.tid,k:x.k==null?-1:x.k,q:String(x.q).slice(0,300),must:[],not:[],mode:x.mode==='try'?'try':undefined,
+        why:x.why||undefined,via:x.via||undefined})).join(',\n')+'\n```');
+    /* Лаборатория обучения: учит ли агент — по предрегистрации. Одна, без обращений, задача создаётся, только когда есть итог эксперимента */
+    let lab=''; try{ lab=await labApi.digest(t); }catch(e){ log.error('лаборатория',e&&e.message); }
+    if(!rows.length&&!/Итог: \*\*(?!Идёт набор)/.test(lab)) return 'нет новых';
+    if(lab) rows.push('### Лаборатория обучения — учит ли агент (docs/LAB.md)\n'+lab);
+    const r=await http('https://api.github.com/repos/'+hqe.ghRepo+'/issues',{method:'POST',headers:{authorization:'Bearer '+hqe.ghToken,accept:'application/vnd.github+json',
+      'user-agent':'nachert-digest','x-github-api-version':'2022-11-28','content-type':'application/json'},
+      body:JSON.stringify({title:'Обращения за '+ddmm(t)+' ('+rows.length+')',labels:['обращения'],
+        body:'Новые сообщения с сайта за сутки. Разобрать: что чинится на сайте — починить; что нет — ответить в пульте.\n\n'+rows.join('\n\n---\n\n').slice(0,60000)})});
+    if(!r.ok) throw new Error('GitHub '+r.status);
+    return 'отправлено: '+rows.length; }
+
   /* уборка: просроченные сессии, ссылки, лимиты, старый журнал входов */
   async function maintain(at){ const t=at||now();
-    for(const [tb,f] of [['sessions',x=>x.expiresAt<t||x.lastSeen+IDLE_DAYS*DAY<t],['botlogin',x=>x.exp<t-DAY],['ratelimit',x=>x.exp<t],['remsent',x=>x.exp<t],['rk3seen',x=>x.exp<t],['activity',x=>x.ts<t-ACT_DAYS*DAY],['tutorlog',x=>x.ts<t-180*DAY],['lukamiss',x=>x.ts<t-LUKA.DAYS*DAY],['mmlog',x=>x.ts<t-MM.LOG_DAYS*DAY]]){
+    for(const [tb,f] of [['sessions',x=>x.expiresAt<t||x.lastSeen+IDLE_DAYS*DAY<t],['botlogin',x=>x.exp<t-DAY],['ratelimit',x=>x.exp<t],['remsent',x=>x.exp<t],['rk3seen',x=>x.exp<t],['activity',x=>x.ts<t-ACT_DAYS*DAY],['tutorlog',x=>x.ts<t-180*DAY],['lukamiss',x=>x.ts<t-LUKA.DAYS*DAY],['mmlog',x=>x.ts<t-MM.LOG_DAYS*DAY],['lab',x=>x.ts<t-LABS.KEEP_DAYS*DAY]]){
       const old=await store.scan(tb,f); for(const x of old) await store.del(tb,x.id); }
     const logs=await store.scan('loginlog',x=>x.ts<t-LOG_DAYS*DAY); for(const x of logs) await store.del('loginlog',{h:x.h,r:x.r}); }
 
@@ -767,6 +802,8 @@ function createApp(o){
   rk3=RK3.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,tutor:cfg.rk3tutor||{on:false},payOn:()=>!!(cfg.pay&&cfg.pay.on),recheck:id=>payApi&&payApi.recheck?payApi.recheck(id):false});
   payApi=PAY.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.pay,rk3Grant:(u,P,pay)=>rk3.grant(u,P,pay),rk3Refund:(u,pay)=>rk3.refundPay(u,pay)});
   MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm,A,session,isPro:u=>PAY.isPro(u,now())});
+  /* Лаборатория обучения (lib/lab, docs/LAB.md): учебные события «Решу сам» и разбор экспериментов */
+  labApi=LABS.register(R,D,{store,now,fail,body,json:H.json,limit,maskIp});
   /* Наставник — ИИ-агент на чертеже (lib/tutor, docs/TUTOR.md): студенту /api/tutor/*, владельцу /api/admin/tutor */
   TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,iamToken:o.iamToken,log,
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});

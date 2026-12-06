@@ -45,7 +45,7 @@ HW.calcOf[5] = function(VAR_){
   return {A,B,S0,Oc,R,Hc,ts,Ks,E,At,Pq,Kc,pieces:{F:pieces([0,1,0]),H:pieces([0,0,1])},kSel:kSel<0?0:kSel,K,T,tang,nrm,Uq,nEnd,
     tangentPlaneN:v3.unit(v3.cross(v3.sub(S0,Uq),tang)),ang1};
 };
-HW.calc[5] = HW.calcOf[5]();
+HW.lazy(HW.calc, 5, () => HW.calcOf[5]());   /* 07.12: при первом обращении */
 
 HW.taskOf[5] = function(){
   const c=HW.calc[5], {A,B,S0,Oc,R,Ks,E,At,Pq,K,T,tang,nrm,Uq,nEnd}=c;
@@ -143,7 +143,7 @@ HW.taskOf[5] = function(){
     intro:'Конус с круговым основанием на высоте 10 мм задан размерами рисунка. Прямая AB — наш собственный вариант того же типа (числа в таблице).',
     parts:[partA,partB] };
 };
-HW.tasks[5] = HW.taskOf[5]();
+HW.lazy(HW.tasks, 5, () => HW.taskOf[5]());   /* 07.12: при первом обращении */
 
 
 })();

@@ -10,9 +10,16 @@ function fromEnv(env){ env=env||process.env;
     botToken:env.TG_BOT_TOKEN||'',
     botName:env.TG_BOT_NAME||'',
     webhookSecret:env.TG_WEBHOOK_SECRET||'',
-    /* бот сам забирает обновления (getUpdates), вебхук снят: серверы Telegram то и дело не достают до Yandex Cloud
-       (вебхук — «Connection timed out», бот молчит, вход и регистрация через Telegram встают). TG_PULL=off — вернуть вебхук */
+    /* бот сам забирает обновления (getUpdates) вместо вебхука — так работает сейчас (05.12). TG_PULL=off — вебхук
+       (через посредника, если задан TG_WEBHOOK_URL) */
     tgPull:env.TG_PULL!=='off',
+    /* посредник (relay/tg, Cloudflare Worker): Yandex Cloud и Telegram друг до друга не достают (проверено 04.12: вебхук —
+       «Connection timed out», getUpdates из облака — UND_ERR_CONNECT_TIMEOUT). TG_API — адрес Bot API через посредника,
+       TG_WEBHOOK_URL — куда Telegram шлёт обновления (посредник пересылает их на /api/tg/webhook) */
+    tgApi:(env.TG_API||'https://api.telegram.org').replace(/\/$/,''),
+    tgHook:env.TG_WEBHOOK_URL||'',
+    /* TG_MODE=bridge — сообщения бота забирает мост (relay/amvera): вебхук не ставить, иначе мосту getUpdates — 409 */
+    tgBridge:env.TG_MODE==='bridge',
     adminTg:list(env.ADMIN_TG_IDS),
     ydb:{endpoint:env.YDB_DOCAPI_ENDPOINT||'',accessKeyId:env.YDB_KEY_ID||'',secretAccessKey:env.YDB_SECRET||'',prefix:env.YDB_TABLE_PREFIX||'club_'},
     mainUrl:(env.MAIN_URL||'https://nachert1830.ru').replace(/\/$/,''),

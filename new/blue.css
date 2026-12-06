@@ -37,6 +37,7 @@
 body{background:var(--paper)}
 ::selection{background:color-mix(in srgb,var(--acc) 28%,transparent)}
 @property --bga{syntax:'<angle>';inherits:false;initial-value:0deg}
+/* радужный ободок крутится шагами (17 обновлений/с вместо 60): анимация CSS-переменной пересчитывает стиль и перерисовывает ободок каждый кадр, на тонкой линии шаги не видны */
 @keyframes bgaSpin{to{--bga:360deg}}
 
 /* ── логотип: исходный чистый синий, без бледности ── */
@@ -87,9 +88,9 @@ body{background:var(--paper)}
 /* строка — как у Gemini: высокая капсула, тонкий переливающийся ободок (единственное место радуги) */
 .bh-box form.sr-form{position:relative!important;display:flex!important;align-items:center;gap:4px;height:62px!important;min-height:62px!important;margin:0!important;padding:0 7px 0 20px!important;
   border-radius:999px!important;border:1.5px solid transparent!important;transform:none!important;top:auto!important;
-  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s linear infinite;
+  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s steps(120) infinite;
   box-shadow:0 12px 30px -20px rgba(30,111,217,.55)!important}
-.bh-box::before{content:"";position:absolute;z-index:-1;left:8%;right:8%;top:20px;height:44px;border-radius:999px;background:var(--gem-rain);filter:blur(22px);opacity:.28;animation:bgaSpin 7s linear infinite;pointer-events:none}
+.bh-box::before{content:"";position:absolute;z-index:-1;left:8%;right:8%;top:20px;height:44px;border-radius:999px;background:var(--gem-rain);filter:blur(22px);opacity:.28;animation:bgaSpin 7s steps(120) infinite;pointer-events:none}
 .bh-box:focus-within::before{opacity:.42}
 .bh-box form.sr-form::before,.bh-box form.sr-form::after{display:none!important}
 .bh-box .sr-ic{display:none!important}
@@ -199,7 +200,7 @@ html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
 .aif-chips::-webkit-scrollbar{display:none}
 .aif-chips button{flex:none;height:34px;padding:0 13px;border:0;border-radius:999px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font:600 13px/34px var(--sans);cursor:pointer}
 #aif .aif-in{display:flex;align-items:center;gap:8px;height:58px;margin:0;padding:0 6px 0 20px;border-radius:999px;border:1.5px solid transparent;
-  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s linear infinite;box-shadow:0 12px 30px -20px rgba(30,111,217,.55);color:var(--ink)}
+  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s steps(120) infinite;box-shadow:0 12px 30px -20px rgba(30,111,217,.55);color:var(--ink)}
 #aif .aif-in input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:inherit;font:500 17px/1 var(--sans)}
 #aif .aif-in input::placeholder{color:var(--mut)}
 #aif .aif-in button{flex:none;width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;cursor:pointer;transition:opacity .15s,transform .15s}
@@ -969,7 +970,6 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 #rk3Hdr{position:relative;display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px 0 10px;border:0;border-radius:999px;cursor:pointer;
   background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink);font:800 13.5px/1 var(--sans);-webkit-tap-highlight-color:transparent}
 #rk3Hdr:active{transform:scale(.94)}
-#rk3Hdr .rk3h-dot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#e8392b;box-shadow:0 0 0 2px var(--bg,#fff)}
 #hdr #rk3Hdr{grid-column:3;grid-row:1;justify-self:end;margin-right:46px}
 @media (max-width:400px){#rk3Hdr{height:36px;padding:0 10px 0 8px}#hdr #rk3Hdr{margin-right:42px}}
 .rk3p{max-height:min(86vh,760px);gap:0!important}
@@ -987,6 +987,47 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 .rk3p-help>span:nth-child(2){flex:1 1 calc(100% - 44px);min-width:0}.rk3p-help b{display:block;font:800 14.5px/1.3 var(--sans)}.rk3p-help small{display:block;margin-top:2px;font:500 13px/1.4 var(--sans);color:var(--ink2)}
 .rk3p-help .rk3-note-b{margin-left:42px}
 #rk3Hdr.hot{background:linear-gradient(135deg,#ff7a2f,#e8392b);color:#fff;box-shadow:0 0 0 0 rgba(232,57,43,.55),0 4px 14px rgba(232,57,43,.35);animation:rk3hot 1.8s ease-out infinite}
-#rk3Hdr.hot .rk3h-dot{background:#fff;box-shadow:0 0 0 2px #e8392b}
 @keyframes rk3hot{0%{box-shadow:0 0 0 0 rgba(232,57,43,.55),0 4px 14px rgba(232,57,43,.35)}70%{box-shadow:0 0 0 9px rgba(232,57,43,0),0 4px 14px rgba(232,57,43,.35)}100%{box-shadow:0 0 0 0 rgba(232,57,43,0),0 4px 14px rgba(232,57,43,.35)}}
 @media (prefers-reduced-motion:reduce){#rk3Hdr.hot{animation:none}}
+/* 04.12: оплата как в магазине приложений — кольцо заполняется, пока банк подтверждает платёж; оплачено — кольцо замыкается,
+   внутри рисуется галочка, кольцо «вздрагивает» (звук, вибрация и конфетти — FX.paid) */
+.pr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:300px;padding:28px 16px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.pr-svg{width:112px;height:112px;overflow:visible;margin-bottom:6px}
+.pr-tr{fill:none;stroke:var(--line);stroke-width:5}
+.pr-arc{fill:none;stroke:var(--acc);stroke-width:5;stroke-linecap:round;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:40px 40px;transition:stroke-dasharray .6s cubic-bezier(.25,.8,.25,1)}
+.pr-dot{fill:var(--acc);transform-origin:40px 40px;animation:prDot 1.4s ease-in-out infinite}
+.pr-ok{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100}
+.pr-t{font:800 21px/1.2 var(--disp,var(--sans));color:var(--ink)}
+.pr-s{font:600 15px/1.45 var(--sans);color:var(--mut);max-width:400px;min-height:2.9em;transition:opacity .25s}
+.pr-s.sw{opacity:0}
+.pr.done .pr-arc{stroke-dasharray:100 0;transition:stroke-dasharray .45s cubic-bezier(.2,.8,.2,1)}
+.pr.done .pr-dot{animation:none;opacity:0;transition:opacity .2s}
+.pr.done .pr-ok{stroke-dashoffset:0;transition:stroke-dashoffset .32s .42s cubic-bezier(.3,.7,.3,1)}
+.pr.done .pr-svg{animation:prPop .55s .7s cubic-bezier(.3,1.7,.5,1)}
+.pr.done .pr-t{animation:prIn .4s .75s both}
+.pr.err .pr-arc{stroke:var(--mut)}
+@keyframes prDot{0%,100%{transform:scale(.55);opacity:.35}50%{transform:scale(1);opacity:1}}
+@keyframes prPop{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1)}}
+@keyframes prIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pr-arc,.pr.done .pr-arc,.pr.done .pr-ok{transition:none}.pr-dot,.pr.done .pr-svg,.pr.done .pr-t{animation:none}}
+
+/* ── 05.12: Помощник у чертежа (luka.js) на компьютере — панель справа во всю высоту, страница сдвигается влево и чертёж
+   остаётся виден (как окно репетитора РК3). Под чертежом — только краткое пояснение шага, подробности — здесь ── */
+@media (min-width:900px){
+  html.lk-open body{padding-right:calc(min(420px,34vw) + 24px)!important;transition:padding-right .2s}
+  html.lk-open body:not(.x) .lk-w.lk-sheet{left:auto!important;right:16px!important;top:calc(var(--hdrh,64px) + 12px)!important;bottom:16px!important;
+    width:min(420px,34vw)!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:20px!important;transform-origin:100% 50%!important}
+  html.lk-open .lk-w.lk-sheet .lk-body{flex:1 1 auto!important;min-height:0;overflow:auto}
+  html.lk-open .lk-w.lk-sheet .lk-grab{display:none}
+}
+@media (min-width:900px) and (prefers-reduced-motion:reduce){ html.lk-open body{transition:none} }
+
+/* ── 05.12: откуда точка (new/origin.js): подпись точки нажимается, найденная точка и её «родители» мигают ── */
+.pl-paper svg.dwg text[data-l]{cursor:pointer}
+@keyframes orHl{0%,100%{fill:var(--or-c,#c9302c)}50%{fill:#F5A524}}
+.pl-paper svg.dwg text.or-hl,.igb-pic svg.igs-steps text.or-hl{fill:#c9302c!important;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;animation:orHl .8s ease-in-out 3}
+.lk-w .lk-orhr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.lk-w .lk-orgo{display:inline-flex;margin-top:6px;min-height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--blue-s);color:var(--acc);font:700 13px var(--sans);cursor:pointer}
+.lk-w .lk-or{margin:8px 0 0!important;flex-wrap:wrap!important}
+@media (prefers-reduced-motion:reduce){ .pl-paper svg.dwg text.or-hl,.igb-pic svg.igs-steps text.or-hl{animation:none} }
+.igb-pic svg.igs-steps text{cursor:pointer}

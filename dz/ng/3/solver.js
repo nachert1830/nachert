@@ -38,7 +38,7 @@ HW.calcOf[3] = function(VAR_){
   return {A,B,C,Sv,nu,H:Hh,D,hz,fr,dih,dihAlt:180-dih,rB,rC,Ef,T,rS,psi,psiRaw,phi,
     AB:v3.dist(A,B),BC:v3.dist(B,C),CA:v3.dist(C,A),SA:v3.dist(Sv,A),planeA1:planeAngles(A,B,C).a1};
 };
-HW.calc[3] = HW.calcOf[3]();
+HW.lazy(HW.calc, 3, () => HW.calcOf[3]());   /* 07.12: при первом обращении */
 
 HW.taskOf[3] = function(){
   const c=HW.calc[3], {A,B,C,Sv:Sp,D}=c;
@@ -292,7 +292,7 @@ HW.taskOf[3] = function(){
     intro:'Пирамида SABC задана координатами вершин — наш собственный вариант того же типа. Четыре задачи — четыре «вкладки»: выбери пункт над чертежом.',
     parts:[partA,partB,partC,partD] };
 };
-HW.tasks[3] = HW.taskOf[3]();
+HW.lazy(HW.tasks, 3, () => HW.taskOf[3]());   /* 07.12: при первом обращении */
 
 /* ── решатель вариантов: та же программа, что пример; высота проверяется независимым расчётом ── */
 const {plDist,near}=NGLIB.vu;

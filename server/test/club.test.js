@@ -169,9 +169,27 @@ test('скрипт развёртывания: архив функции — п�
   const z=zip(files); assert.equal(z.readUInt32LE(0),0x04034b50); assert.equal(z.readUInt32LE(z.length-22),0x06054b50); assert.equal(z.readUInt16LE(z.length-12),files.length);
 });
 
+test('посредник (TG_WEBHOOK_URL, TG_API): вебхук ставится на посредника, Bot API идёт через него',async()=>{
+  const c=club({secure:true,cfg:{tgHook:'https://relay.example/hook'}}); await c.app.remind();
+  const wh=c.outbox.find(x=>x.method==='setWebhook'); assert.ok(wh); assert.equal(wh.body.url,'https://relay.example/hook');
+  const {botClient}=require('../lib/telegram'), seen=[];
+  const b=botClient({token:'777000:T',base:'https://relay.example/',fetchImpl:async(u)=>{ seen.push(u); return {json:async()=>({ok:true})}; }});
+  await b.send(1,'привет'); assert.equal(seen[0],'https://relay.example/bot777000:T/sendMessage');
+  const d=botClient({token:'777000:T',fetchImpl:async()=>{ throw Object.assign(new Error('x'),{cause:{code:'UND_ERR_CONNECT_TIMEOUT'}}); }});
+  assert.match((await d.api('getMe',{})).description,/api\.telegram\.org \(UND_ERR_CONNECT_TIMEOUT\)/);
+});
 test('бот настраивается из облака: вебхук с секретом и команды при запуске напоминаний',async()=>{
   const c=club({secure:true}); await c.app.remind();
   const wh=c.outbox.find(x=>x.method==='setWebhook'); assert.ok(wh,'вебхук подключён');
   assert.equal(wh.body.url,'https://club.nachert1830.ru/api/tg/webhook'); assert.equal(wh.body.secret_token,'hook-secret');
   assert.ok(c.outbox.some(x=>x.method==='setMyCommands'));
+});
+
+test('режим моста (TG_MODE=bridge): кабинет не ставит вебхук, а снимает его — иначе мосту getUpdates даёт 409',async()=>{
+  const c=club({secure:true,cfg:{tgBridge:true}}); const r=await c.app.remind();
+  assert.ok(!c.outbox.some(x=>x.method==='setWebhook'),'вебхук не ставится'); assert.equal(r.bot,'bridge','вебхука нет — так и оставить');
+  /* вебхук стоит (поставили вручную или старый деплой) — снять */
+  const {botClient}=require('../lib/telegram'), seen=[];
+  const bot=botClient({token:'777000:T',fetchImpl:async(u)=>{ const m=String(u).split('/').pop(); seen.push(m); return {json:async()=>m==='getWebhookInfo'?{ok:true,result:{url:'https://old/hook'}}:{ok:true,result:true}}; }});
+  const d=club({secure:true,cfg:{tgBridge:true},bot}); assert.match(String((await d.app.remind()).bot),/снят/); assert.ok(seen.includes('deleteWebhook')&&!seen.includes('setWebhook'));
 });

@@ -202,7 +202,7 @@ function msgHTML(m,i,C){ if(m.role==='me') return `<div class="rk3t-m me"><p>${e
   const acts=[]; (m.acts||[]).forEach((a,j)=>{
     if(a.do==='dz'){ const x=a.a; if(x.t==='show') acts.push(`<button type="button" class="rk3t-a pri" data-act="dz" data-i="${i}" data-j="${j}">Шаг ${x.step} на чертеже${x.points&&x.points.length?' · '+esc(x.points.slice(0,5).join(', ')):''}</button>`);
       if(x.t==='3d') acts.push(`<button type="button" class="rk3t-a pri d3" data-act="dz" data-i="${i}" data-j="${j}">${CUBE}3D${x.step?' · шаг '+x.step:''}</button>`);
-      if(x.t==='ask') acts.push(`<a class="rk3t-a" href="#/ask/${encodeURIComponent(x.id||'')}">Вопрос передан автору — открыть</a>`); return; }
+      if(x.t==='ask') acts.push(`<a class="rk3t-a" href="#/ask/${encodeURIComponent(x.id||'')}">Вопрос передан — открыть</a>`); return; }
     if(a.do==='step'&&C&&(C.kind==='topic'||C.kind==='rk2')) acts.push(`<button type="button" class="rk3t-a pri" data-act="step" data-k="${a.k}">${a.k===0?'Открыть условие':'Открыть шаг '+a.k}</button>`);
     if(a.do==='show') acts.push(`<button type="button" class="rk3t-a" data-act="show" data-l="${esc(a.labels.join(' '))}">Показать на чертеже: ${esc(a.labels.join(', '))}</button>`);
     if(a.do==='3d'&&C&&C.d3) acts.push(`<button type="button" class="rk3t-a pri d3" data-act="d3" data-j="${esc(JSON.stringify(a))}">${CUBE}${esc(d3Label(a))}</button>`); });
@@ -243,7 +243,7 @@ function dzGate(C){ const st=DZS[dzKey(C)];
   if(!tok()||st&&st.login) return '<div class="rk3t-gate"><b>Войди, и начнём</b><p>Наставник помнит, где ты застревал по этому варианту, и ведёт по шагам. Вход — тот же, что в личном кабинете.</p><button type="button" class="rk3t-a pri" data-act="login">Войти</button></div>';
   if(!st) return '<div class="rk3t-gate"><div class="rk3t-dots"><i></i><i></i><i></i></div></div>';
   if(st.err&&!st.ld) return '<div class="rk3t-gate"><b>Наставник не ответил</b><p>'+esc(st.err)+'</p><button type="button" class="rk3t-a pri" data-act="reload">Попробовать ещё раз</button></div>';
-  if(!st.on) return '<div class="rk3t-gate"><b>Наставник скоро появится</b><p>Пока его не подключили. Вопрос можно задать автору курса.</p><a class="rk3t-a pri" href="#/ask">Спросить автора</a></div>';
+  if(!st.on) return '<div class="rk3t-gate"><b>Наставник скоро появится</b><p>Пока его не подключили. Можно задать вопрос — ответим.</p><a class="rk3t-a pri" href="#/ask">Задать вопрос</a></div>';
   if(!st.consent&&!st.ru) return '<div class="rk3t-gate"><b>Наставник работает на модели Claude</b><p>Это зарубежная модель (Anthropic, через ProxyAPI). Ей уходит только текст твоего вопроса, номер варианта и, если ты сам пришлёшь, фото листа. Имя, почта, группа и другие данные о тебе — не уходят. Фото не хранится. Согласие можно отозвать в профиле.</p><button type="button" class="rk3t-a pri" data-act="consent">Согласен — начать</button></div>';
   return ''; }
 function upd(i,m){ if(!W) return; const log=W.querySelector('[data-log]'), el=log.querySelector('.rk3t-m[data-i="'+i+'"]'); const near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
@@ -344,7 +344,7 @@ function askDz(C,q,o){ const st=DZS[dzKey(C)]; if(!st||!st.ld||dzGate(C)){ rende
       if(e.status===401){ st.login=true; st.ld=0; T.m.splice(i-1,2); fin(); render(); return; }
       if(d.needAiConsent){ st.consent=false; st.ru=false; T.m.splice(i-1,2); fin(); render(); return; }
       if(photo&&!PHOTO){ PHOTO=photo; pv(); }
-      m.err=e&&e.message||'Не получилось спросить.'; if(d.budget) m.links=[{l:'Спросить автора',href:'#/ask'}]; fin(); }); }
+      m.err=e&&e.message||'Не получилось спросить.'; if(d.budget) m.links=[{l:'Задать вопрос',href:'#/ask'}]; fin(); }); }
 
 /* ── связь со страницей ── */
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3t]'); if(!b) return; e.preventDefault(); e.stopPropagation();

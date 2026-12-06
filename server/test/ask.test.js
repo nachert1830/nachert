@@ -58,3 +58,16 @@ test('«Не сходится с условием?»: гость и вошедш
   assert.ok(st.includes(429),'общий суточный лимит гостей сработал');
   assert.ok(c.outbox.map(m=>m.body||{}).filter(m=>/Не сходится с условием/.test(m.text||'')&&/От гостя/.test(m.text||'')).length<=5,'в Telegram от гостей — не больше 5 в сутки');
 });
+
+test('сводка обращений: раз в сутки одна задача GitHub с меткой «обращения», без имён и групп',async()=>{
+  const sent=[]; const net=async(url,o)=>{ if(url.startsWith('https://api.github.com/')){ sent.push({url,body:JSON.parse(o.body)}); return {status:201,json:{number:1}}; } return null; };
+  const c=club({cfg:{openSignup:true,hq:{ghToken:'gh-t',ghRepo:'o/r'}},net}); await c.owner();
+  await c.yandex({id:'7101',first_name:'Аня'},{who:'a'}); await c.call('POST','/api/me/profile',{group:'РК6-31Б',variant:8},{as:'a'});
+  await c.app.remind(); assert.equal(sent.length,0,'обращений нет — задачи нет');
+  await c.call('POST','/api/ask',{text:'Шрифт на телефоне налезает на чертёж',src:'#/ng3/8'},{as:'a'});
+  c.clock.t+=3600e3; await c.app.remind(); assert.equal(sent.length,0,'сутки не прошли');
+  c.clock.t+=864e5; await c.app.remind(); assert.equal(sent.length,1,'сводка ушла');
+  const b=sent[0].body; assert.deepEqual(b.labels,['обращения']); assert.match(b.body,/Шрифт на телефоне налезает/); assert.match(b.body,/ng3\/8/);
+  assert.doesNotMatch(b.body+b.title,/Аня|РК6-31Б/,'без имени и группы');
+  c.clock.t+=864e5+1; await c.app.remind(); assert.equal(sent.length,1,'новых нет — повтора нет');
+});
