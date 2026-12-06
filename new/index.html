@@ -29944,7 +29944,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   /* 06.12: движок (../lk/lib/rk3engine.js, docs/RK3-ENGINE.md) — готовность к дню РК3 и следующий ход; не загрузился — как раньше */
   if(!window.RK3E&&!hubView.wait){ hubView.wait=1; addEventListener('rk3e-ready',()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); },{once:true}); }
   const RD=readyOf(s), pk=pickOf(s), pi=pk&&pk.kind==='step'?MAIN.findIndex(T=>T.id===pk.id):pk&&pk.kind==='exam'?N-1:-1;
-  const go=pi>=0&&!L[pi].lock?pi:-1, gi=go>=0?go:rv?rv.i:cur<0?N-1:cur, rp=RD?RD.pct:pc, ASK=examAsk(s);
+  const go=pi>=0&&!L[pi].lock?pi:-1, gi=go>=0?go:rv?rv.i:cur<0?N-1:cur, rp=RD?RD.pct:pc;
   const body=`
    ${RK2.tabsHTML(3)}
    <section class="rkp-hero rkq-hero">
@@ -29960,7 +29960,6 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
     ${go>=0?`<a class="btn pri lg rkp-go" href="${L[go].h}" data-rk3pick=""${L[go].inl?' data-rk3in=""':''}>${pk.kind==='exam'?'Пробный РК3':(go<MAIN.length&&P.per[go].ok?'Повторить: шаг ':done?'Продолжить: шаг ':'Начать: шаг ')+(go+1)} →</a>`
      :rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
-   ${ASK?askHTML():''}
    ${pd?''
      :!signed()&&MEMBER.filter(isMem).length?`<div class="rk3-unlock rk3-in"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${MEMBER.filter(isMem).length>1?'Шаги '+nums(MEMBER.filter(isMem)):'Шаг '+nums(MEMBER.filter(isMem))} — бесплатно после входа</b><small>Вход — 10 секунд, без оплаты</small></span><button type="button" class="rk3-inb" data-rk3in="">Войти</button></div>`
      :SOON?'':`<a class="rk3-unlock" href="${HR('ng','rk3','buy')}"><span class="rk3-lock-i" aria-hidden="true">${LOCK}</span><span><b>${openIds().length?(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно':'Подготовка к РК3'}</b><small>Ещё ${leftTxt()} и пробный РК3</small></span><em>Открыть</em></a>`}
@@ -29975,7 +29974,6 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(wall) bindWall(v);
   bindIn(v);
   { const b=v.querySelector('[data-rk3pick]'); if(b&&pk) b.addEventListener('click',()=>{ PICK=Object.assign({at:Date.now()},pk); }); }
-  if(ASK) bindAsk(v,ASK);
   /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
   delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   /* 07.12: сервер не ответил — повтор не чаще раза в 30 с (раньше план перерисовывался и снова спрашивал сервер без паузы: ~80 запросов в секунду без сети) */
@@ -30005,27 +30003,6 @@ function eparams(){ if(EPAR!==undefined) return EPAR&&EPAR.params||null;
   if(A) fetch(A+'/api/lab/rk3fit',{credentials:'omit'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j) return; EPAR={at:Date.now(),params:j.params||null}; try{ localStorage.setItem('rk3e_par',JSON.stringify(EPAR)); }catch(e){} }).catch(()=>{});
   return null; }
 function eopt(s){ const pd=paid(); return {today:day(),exam:examDay(),params:eparams(),open:id=>pd||isOpen(id)||(isMem(id)&&signed()),examOpen:pd,last:(s||getS()).lx||null}; }
-/* «Как прошёл РК3?» — с дня РК3 (или с начала недели РК3, если группа не выбрана) две недели, только у тех, кто решал.
-   Ответ — какие задачи решены — уходит в лабораторию вместе с прогнозом движка на этот день по журналу ДО него: так проверяется,
-   сбывается ли «Готов к РК3 на N %» (lk/lib/rk3engine.js → check, пороги записаны 06.12 до данных) */
-function examAsk(s){ if(!window.RK3E||s.x.rk3) return null; let I; try{ I=RKS.info(3); }catch(e){ return null; } const t=day();
-  if(t<(I.exact?I.date:I.start)||t>I.start+13||s.x.rk3no===t) return null;
-  if(!RK3E.IDS.some(id=>{ const st=s.t[id]; return st&&((st.r||[]).length||st.ok); })) return null;
-  return {E:I.exact?I.date:t}; }
-function askHTML(){ return `<section class="rkq-ask" data-rk3ask="" aria-label="Как прошёл РК3">
-   <b>Как прошёл РК3?</b><small>Отметь задачи, которые решил. Это анонимно и делает процент точнее для всех.</small>
-   <div class="rkq-ask-p">${[['a','А'],['b','Б'],['v','В']].map(([k,t])=>`<button type="button" aria-pressed="false" data-p="${k}">${t}</button>`).join('')}</div>
-   <div class="rkq-ask-go"><button type="button" class="btn pri" data-ask="ok">Готово</button><button type="button" class="btn" data-ask="no">Ещё не писал</button></div></section>`; }
-function bindAsk(v,A){ const w=v.querySelector('[data-rk3ask]'); if(!w) return;
-  w.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
-    if(b.dataset.p){ b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true'); return; }
-    const s=getS();
-    if(b.dataset.ask==='no'){ s.x.rk3no=day(); setS(s); w.remove(); return; }
-    const on=k=>w.querySelector('[data-p="'+k+'"]').getAttribute('aria-pressed')==='true', r={d:day(),E:A.E,a:on('a')?1:0,b:on('b')?1:0,v:on('v')?1:0};
-    let f=null; try{ f=RK3E.examForecast(s,A.E,{params:eparams()}); }catch(e){}
-    s.x.rk3=r; setS(s);
-    try{ if(f&&window.LABC) LABC.ev('rk3',Object.assign({a:r.a,b:r.b,v:r.v},f)); }catch(e){}
-    w.innerHTML='<b>Спасибо!</b><small>Записали. Удачи на следующих экзаменах.</small>'; }); }
 function readyOf(s){ if(!window.RK3E) return null; try{ return RK3E.readiness(s||getS(),eopt(s)); }catch(e){ return null; } }
 function pickOf(s){ if(!window.RK3E) return null; try{ return RK3E.next(s||getS(),eopt(s)); }catch(e){ return null; } }
 function hardOf(id){ if(!window.RK3E) return Math.random()<.5; try{ return !!RK3E.hardFor(getS(),id,eopt()); }catch(e){ return Math.random()<.5; } }
