@@ -41,7 +41,7 @@ async function run() {
         await p1.route(/\/new\/(b\/|honesty\.js)/, async r => { if (early == null) early = await p1.evaluate(() => { const v = document.getElementById('view'); return v.dataset.snap === 'home' && !!v.querySelector('.bh-news .bn-go'); }).catch(() => false); r.continue(); });
         await p1.goto(base + '/new/', { waitUntil: 'load' }); await p1.waitForTimeout(1500);
         const r = await p1.evaluate(() => { const t = document.getElementById('homesnap0'), q = k => { const e = t && t.content.querySelector('[data-p="' + k + '"]'); return e ? e.innerHTML : ''; },
-            n = h => String(h || '').replace(/\n\s*/g, '\n').replace(/(<b class="vc-n">)[^<]*/, '$1'), d = window.HOMESNAP && HOMESNAP.data();
+            n = h => String(h || '').replace(/\n\s*/g, '\n').replace(/(<b class="vc-n">)[^<]*/, '$1').replace(/(<span class="vc-l">)[^<]*/, '$1')   /* число просмотров и слово при нём обновляет бот (views.json) */, d = window.HOMESNAP && HOMESNAP.data();
           return { snap: document.getElementById('view').dataset.snap || '', diff: !d ? 'нет HOMESNAP' : ['v', 'b', 'n'].filter(k => n(q(k)) !== n(d[k])).join(',') }; });
         if (r.diff) B(dev.name + ': встроенный снимок главной', 'расходится с живой главной (' + r.diff + ') — запусти node tools/home-snap.js');
         if (r.snap) B(dev.name + ': снимок главной исчезает после отрисовки', 'data-snap=' + r.snap);

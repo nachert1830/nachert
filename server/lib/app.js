@@ -24,6 +24,7 @@ const LUKA=require('./luka');
 const MM=require('./mm');
 const PAY=require('./pay');
 const RK3=require('./rk3');
+const LABS=require('./lab');   /* Лаборатория обучения: эксперименты с предрегистрацией (docs/LAB.md) */
 
 const DOCS_VERSION='2026-12-03';
 const SESSION_DAYS=30, IDLE_DAYS=14, LOGIN_MIN=10, LOG_DAYS=90, ACT_DAYS=30, MAX_BODY=300*1024, EYES_BODY=3*1024*1024;
@@ -45,7 +46,7 @@ const cleanName=s=>String(s||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(
 
 function createApp(o){
   const {cfg,store}=o, now=()=>(o.clock?o.clock():Date.now()), log=o.log||console, http=o.fetch||((...a)=>fetch(...a));
-  let rk3=null, payApi=null;   /* платная подготовка к РК3 — lib/rk3, оплата — lib/pay; подключаются ниже */
+  let rk3=null, payApi=null, labApi=null;   /* платная подготовка к РК3 — lib/rk3, оплата — lib/pay; подключаются ниже */
   cfg.fronts=cfg.fronts||[cfg.origin]; cfg.frontUrl=cfg.frontUrl||cfg.origin+'/'; cfg.yandex=Object.assign({authUrl:'https://oauth.yandex.ru/authorize',tokenUrl:'https://oauth.yandex.ru/token',
     infoUrl:'https://login.yandex.ru/info?format=json',revokeUrl:'https://oauth.yandex.ru/revoke_token'},cfg.yandex||{}); cfg.adminYa=cfg.adminYa||[];
   const cookieName=cfg.secure?'__Host-club_sid':'club_sid';
@@ -768,7 +769,16 @@ function createApp(o){
       const kind=x.kind==='cond'?'Не сходится с условием':x.kind==='tutor'?'Передал наставник':'Вопрос';
       rows.push('### '+kind+' · '+String(x.where||x.dz||'—').slice(0,120)+'\n'+(x.src?'Страница: '+cfg.mainUrl+'/'+String(x.src).replace(/^\/?/,'')+'\n':'')+'Ветка: `'+x.id+'`'+(x.closed?' (закрыта)':'')+'\n\n'
         +m.map(z=>'> '+String(z.text||'').slice(0,1500).replace(/\n/g,'\n> ')+(z.img?'\n> [фото]':'')).join('\n>\n')); }
-    if(!rows.length) return 'нет новых';
+    /* 👎 ответам наставника РК3 за сутки — готовые заготовки теста: каждая жалоба становится вопросом замера (server/lib/rk3/eval.json) */
+    const bad=(await store.scan('mmlog',x=>x.src==='rk3'&&x.good===0&&x.q&&x.ts>=since)).sort((a,b)=>a.ts-b.ts).slice(0,30);
+    if(bad.length) rows.push('### 👎 ответам наставника ('+bad.length+')\nКаждая жалоба — новый вопрос замера: допиши `must`/`not` по смыслу, добавь в `server/lib/rk3/eval.json`, '
+      +'почини так, чтобы прошёл `node tools/rk3-tutor-eval.js`, и проверь, что остальные не упали.\n\n```json\n'
+      +bad.map((x,i)=>JSON.stringify({id:'fb-'+ddmm(t).replace(/\D/g,'')+'-'+(i+1),t:x.tid,k:x.k==null?-1:x.k,q:String(x.q).slice(0,300),must:[],not:[],mode:x.mode==='try'?'try':undefined,
+        why:x.why||undefined,via:x.via||undefined})).join(',\n')+'\n```');
+    /* Лаборатория обучения: учит ли агент — по предрегистрации. Одна, без обращений, задача создаётся, только когда есть итог эксперимента */
+    let lab=''; try{ lab=await labApi.digest(t); }catch(e){ log.error('лаборатория',e&&e.message); }
+    if(!rows.length&&!/Итог: \*\*(?!Идёт набор)/.test(lab)) return 'нет новых';
+    if(lab) rows.push('### Лаборатория обучения — учит ли агент (docs/LAB.md)\n'+lab);
     const r=await http('https://api.github.com/repos/'+hqe.ghRepo+'/issues',{method:'POST',headers:{authorization:'Bearer '+hqe.ghToken,accept:'application/vnd.github+json',
       'user-agent':'nachert-digest','x-github-api-version':'2022-11-28','content-type':'application/json'},
       body:JSON.stringify({title:'Обращения за '+ddmm(t)+' ('+rows.length+')',labels:['обращения'],
@@ -778,7 +788,7 @@ function createApp(o){
 
   /* уборка: просроченные сессии, ссылки, лимиты, старый журнал входов */
   async function maintain(at){ const t=at||now();
-    for(const [tb,f] of [['sessions',x=>x.expiresAt<t||x.lastSeen+IDLE_DAYS*DAY<t],['botlogin',x=>x.exp<t-DAY],['ratelimit',x=>x.exp<t],['remsent',x=>x.exp<t],['rk3seen',x=>x.exp<t],['activity',x=>x.ts<t-ACT_DAYS*DAY],['tutorlog',x=>x.ts<t-180*DAY],['lukamiss',x=>x.ts<t-LUKA.DAYS*DAY],['mmlog',x=>x.ts<t-MM.LOG_DAYS*DAY]]){
+    for(const [tb,f] of [['sessions',x=>x.expiresAt<t||x.lastSeen+IDLE_DAYS*DAY<t],['botlogin',x=>x.exp<t-DAY],['ratelimit',x=>x.exp<t],['remsent',x=>x.exp<t],['rk3seen',x=>x.exp<t],['activity',x=>x.ts<t-ACT_DAYS*DAY],['tutorlog',x=>x.ts<t-180*DAY],['lukamiss',x=>x.ts<t-LUKA.DAYS*DAY],['mmlog',x=>x.ts<t-MM.LOG_DAYS*DAY],['lab',x=>x.ts<t-LABS.KEEP_DAYS*DAY]]){
       const old=await store.scan(tb,f); for(const x of old) await store.del(tb,x.id); }
     const logs=await store.scan('loginlog',x=>x.ts<t-LOG_DAYS*DAY); for(const x of logs) await store.del('loginlog',{h:x.h,r:x.r}); }
 
@@ -792,6 +802,8 @@ function createApp(o){
   rk3=RK3.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,tutor:cfg.rk3tutor||{on:false},payOn:()=>!!(cfg.pay&&cfg.pay.on),recheck:id=>payApi&&payApi.recheck?payApi.recheck(id):false});
   payApi=PAY.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.pay,rk3Grant:(u,P,pay)=>rk3.grant(u,P,pay),rk3Refund:(u,pay)=>rk3.refundPay(u,pay)});
   MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm,A,session,isPro:u=>PAY.isPro(u,now())});
+  /* Лаборатория обучения (lib/lab, docs/LAB.md): учебные события «Решу сам» и разбор экспериментов */
+  labApi=LABS.register(R,D,{store,now,fail,body,json:H.json,limit,maskIp});
   /* Наставник — ИИ-агент на чертеже (lib/tutor, docs/TUTOR.md): студенту /api/tutor/*, владельцу /api/admin/tutor */
   TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,iamToken:o.iamToken,log,
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});

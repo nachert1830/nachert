@@ -270,6 +270,29 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       const inp=nf.querySelector('input'); inp.value=String(Math.round((C.sq.ans+0.4)*10)/10).replace('.',','); nf.dispatchEvent(new Event('submit',{cancelable:true}));
       const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'), t=st.t&&st.t.perp||{};
       res(t.ok&&t.r&&t.r[t.r.length-1][1]===1?null:'ответ в допуске не засчитал шаг: '+JSON.stringify(t)); },400)); },'реши сам: в допуске');
+  /* Лаборатория обучения (new/lab.js, docs/LAB.md): исходы «Решу сам» уходят событиями; ветвь nudge — тихое предложение первой подсказки
+     на скрытом шаге после долгого бездействия, раз на шаг; «Подсказать» открывает ту же подсказку; ветвь wait — без предложения */
+  await chk('#/ng/rk3/p/perp',()=>new Promise(res=>{ if(!window.LABC||!window.LAB) return res('нет lab.js / lk/lib/lab.js');
+    const S=LABC.sent; if(!S.some(x=>x.e==='start'&&x.t==='perp')) return res('нет события начала «Решу сам»');
+    if(!S.some(x=>x.e==='res'&&x.t==='perp'&&x.ok===1&&x.h===1)) return res('нет исхода «сошлось» с числом подсказок: '+JSON.stringify(S.filter(x=>x.e==='res')));
+    if(!S.some(x=>x.e==='res'&&x.t==='perp'&&x.ok===0)) return res('нет исхода «не сошлось»');
+    const nb=document.querySelector('[data-snew]'); if(!nb) return res('нет «Другая задача этого типа»');
+    localStorage.setItem('lab_force_e1-nudge','wait'); nb.click();
+    setTimeout(()=>{ const C=RK3P.tutorCtx(); if(!C||C.mode!=='try') return res('не «Решу сам»');
+      if(C.k<0){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
+      LABC._tick(); LABC._idle(9999); LABC._tick();
+      if(document.querySelector('.lab-nudge')) return res('ветвь wait: предложение показано');
+      localStorage.setItem('lab_force_e1-nudge','nudge'); LABC._tick(); LABC._idle(10); LABC._tick();
+      if(document.querySelector('.lab-nudge')) return res('предложение раньше порога бездействия');
+      LABC._idle(9999); LABC._tick(); const n=document.querySelector('.lab-nudge');
+      if(!n) return res('ветвь nudge: нет предложения на скрытом шаге');
+      if(!document.querySelector('[data-sreveal]')) return res('предложение раскрыло шаг');
+      if(!S.some(x=>x.e==='nudge')) return res('нет события «предложение показано»');
+      n.querySelector('[data-lab="ok"]').click();
+      setTimeout(()=>{ if(!document.querySelector('.rk3-hint')) return res('«Подсказать» не открыл подсказку');
+        if(!S.some(x=>x.e==='nudge_ok')) return res('нет события «принято»');
+        LABC._idle(9999); LABC._tick(); if(document.querySelector('.lab-nudge')) return res('предложение повторилось на том же шаге');
+        localStorage.removeItem('lab_force_e1-nudge'); res(null); },300); },1500); }),'лаборатория: исходы и предложение подсказки');
   await chk('#/ng/rk3/p/tsph',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax'); for(let i=0;i<N;i++){ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     return document.querySelector('.rk3-th')?null:'нет теории на последнем шаге'; },'шаг «Касательная к сфере»');
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('.rkp-fw[data-go]').click(); setTimeout(()=>{ if(!document.querySelector('[data-open]')) return res('билет не пришёл с сервера'); const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;

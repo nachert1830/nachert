@@ -1,0 +1,45 @@
+/* ═══ Лаборатория обучения — сервер (docs/LAB.md) ═══
+   POST /api/lab/ev  {lid, ev:[{e, t, ok, h, k}]} — учебные события из «Решу сам» РК3 (без входа, без имени, без IP в записи).
+       e: start — начато «Решу сам»; res — сверка (ok, h = подсказок); osr — та же тема через 7+ дней (ok — сошлось без подсказок);
+          nudge / nudge_ok / nudge_no / nudge_off — предложение наставника показано / принято / «не сейчас» / «не предлагать».
+       Ветви считает сервер (lk/lib/lab.js → arms) по анонимному id браузера и записывает их в событие: браузеру не верим.
+   GET  /api/admin/lab — разбор каждого эксперимента по предрегистрации (до набора minN разница скрыта).
+   digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
+   Таблица lab, хранится 400 дней (уборка — app.js → maintain). */
+'use strict';
+const crypto=require('crypto');
+const LAB=require('../../../lk/lib/lab.js');
+const GEN=require('../rk3/gen');
+const DAY=864e5, KEEP_DAYS=400, BATCH=20;
+
+const clamp=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.round(+v))):null;
+/* событие из браузера → запись: только известные поля и значения */
+function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||''); if(LAB.EVENTS.indexOf(e)<0) return null;
+  const t=String(x.t||''); if(!GEN.TOP(t)) return null;
+  const o={e,t}; if(e==='res'||e==='osr') o.ok=x.ok?1:0; if(e==='res') o.h=clamp(x.h,0,20)||0; if(x.k!=null&&clamp(x.k,-1,40)!=null) o.k=clamp(x.k,-1,40);
+  return o; }
+
+function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
+  async function load(t){ return store.scan('lab',x=>x.ts>t-KEEP_DAYS*DAY); }
+
+  R['POST /api/lab/ev']=async req=>{ const b=body(req)||{}, lid=String(b.lid||'');
+    if(!LAB.okLid(lid)) fail(400,'Нет id.');
+    const list=(Array.isArray(b.ev)?b.ev:[]).slice(0,BATCH).map(clean).filter(Boolean);
+    if(!list.length) fail(400,'Нет событий.');
+    await limit('lab',maskIp(req.ip)||'?',600,3600);
+    const t=now(), arms=LAB.arms(lid,t);
+    /* вне экспериментов события не храним: лаборатория — не слежка */
+    if(!Object.keys(arms).length) return json(200,{ok:true,arms});
+    let i=0; for(const x of list){ await store.put('lab',Object.assign({id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex')+(i++),lid,ts:t,arms},x)); }
+    return json(200,{ok:true,arms}); };
+
+  D['GET /api/admin/lab']=async()=>{ const t=now(), ev=await load(t);
+    return json(200,{exps:LAB.EXPS.map(x=>LAB.analyze(x,ev,t)),events:ev.length}); };
+
+  return {
+    /* текст для ежедневной задачи: только эксперименты, которые уже идут */
+    async digest(t){ const live=LAB.EXPS.filter(x=>LAB.active(x,t)); if(!live.length) return '';
+      const ev=await load(t); return live.map(x=>LAB.report(LAB.analyze(x,ev,t))).join('\n\n'); },
+    KEEP_DAYS }; }
+
+module.exports={register,clean,KEEP_DAYS};
