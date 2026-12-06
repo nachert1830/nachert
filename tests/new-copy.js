@@ -155,6 +155,20 @@ async function run() {
         if (!/шаге 4/.test(r.e) || !/линия связи из 7″/.test(r.e)) B(dev.name + ': откуда точка 7′ (№72)', r.e);
         if (!/Точка 2″/.test(r.ask) || !/Как построена/.test(r.ask)) B(dev.name + ': «Как мы нашли точку 2?» — ответ по точке', r.ask);
         if (!r.lab || !/Точка 7′/.test(r.tap) || r.hl < 1) B(dev.name + ': касание подписи 7′ — откуда точка, подпись мигает', JSON.stringify(r)); }
+      /* 06.12: то же для ИГ (ORIGIN.ig): тетрадь, задание 7, шаг 6 — 7″ с главного вида, 7′ по вертикальной линии связи, 7‴ — высота и глубина от оси */
+      await check('#/ig/wb/7', '#igbPic .lk-b', 'ИГ тетрадь, задание 7');
+      { const r = await page.evaluate(async () => { const w8 = ms => new Promise(f => setTimeout(f, ms));
+          for (let i = 0; i < 5; i++) { document.querySelector('#igbNext').click(); await w8(250); }
+          for (let i = 0; i < 40 && ![...document.querySelectorAll('#igbPic svg text')].some(x => x.textContent === '7′'); i++) await w8(250);
+          document.querySelector('#igbPic .lk-b').click(); await w8(500); const w = document.querySelector('.lk-w');
+          w.querySelector('.lk-in input').value = 'Откуда точка 7‴?'; w.querySelector('.lk-in').requestSubmit(); await w8(600);
+          const ask = (document.querySelector('.lk-w .lk-say') || {}).textContent || '';
+          const lab = [...document.querySelectorAll('#igbPic svg text')].find(x => x.textContent === '7′'); if (lab) { lab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); lab.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+          await w8(600); const tap = (document.querySelector('.lk-w .lk-say') || {}).textContent || ''; const hl = document.querySelectorAll('#igbPic svg text.or-hl').length;
+          const x = document.querySelector('.lk-w .lk-x'); if (x) x.click();
+          return { ask: ask.slice(0, 400), tap: tap.slice(0, 200), hl, lab: !!lab }; });
+        if (!/шаге 6/.test(r.ask) || !/горизонтальная линия связи из 7″/.test(r.ask) || !/глубину 47,6 мм вправо/.test(r.ask)) B(dev.name + ': ИГ — «Откуда точка 7‴?»', r.ask);
+        if (!r.lab || !/Точка 7′/.test(r.tap) || !/вертикальная линия связи из 7″/.test(r.tap) || r.hl < 1) B(dev.name + ': ИГ — касание подписи 7′', JSON.stringify(r)); }
       /* 03.12 (new/method.js, pathOf): подготовка к ДЗ по инже убрана — на странице только решение или поле варианта.
          06.12: раньше здесь ждали «Пройти подготовку», и проверка проходила только за счёт кнопки, оставшейся от прошлого экрана */
       await check('#/ig4', '.dzp-sec', 'страница ИГ ДЗ №4');

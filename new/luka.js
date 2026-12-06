@@ -119,7 +119,7 @@ async function consent(){const t=(()=>{try{return localStorage.getItem('lk_tok')
 /* ═══ облачко ═══ */
 let OPEN=null;   /* {el, paper, api, c, R} — одно облачко на странице */
 function close(){document.documentElement.classList.remove('lk-open');if(OPEN){try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.el.remove();OPEN=null;try{window.VOICE&&VOICE.stop();}catch(e){}}}
-document.addEventListener('pointerdown',e=>{if(OPEN&&!OPEN.el.contains(e.target)&&!e.target.closest('.lk-b')&&!e.target.closest('.t3d,#t3d,.igx-tabs'))close();});
+document.addEventListener('pointerdown',e=>{if(OPEN&&!OPEN.el.contains(e.target)&&!e.target.closest('.lk-b')&&!e.target.closest('.t3d,#t3d,.igx-tabs')&&!(OPEN.api&&OPEN.api.origin&&OPEN.paper&&OPEN.paper.contains(e.target)&&e.target.closest('svg')))close();});   /* касание чертежа — вопрос «откуда точка», Помощник не закрываем (иначе панель справа уезжает из-под пальца) */
 function ctxOf(api){const c=api.ctx();c.labels=c.labels||[];return c;}
 const btnOf=()=>OPEN&&OPEN.paper.querySelector('.lk-b');
 /* копия (01.12): окно — шторка снизу экрана (не внутри чертежа), разговор помнится: закрыл и открыл — история на месте
@@ -242,14 +242,14 @@ function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf()
   speak(v.ok?r.a:'');mood(pen,v.ok?'happy':'sad',900);if(v.ok)mood(pen,'talk',900);}
 const speak=h=>{try{if(h&&window.VOICE&&VOICE.on&&VOICE.on())VOICE.speak(h);}catch(e){}};
 /* ── 05.12: откуда точка (new/origin.js) — «как мы получили точку 7?», касание точки на чертеже, кнопки точек шага ── */
-const PQ=/(?:точк\S*|т\.)\s*[«"]?([A-Za-zА-ЯЁа-яё]?\d{0,2}(?:[_₀-₉]\d?)*[₀-₉]*\s?(?:[′″‴]|''|'|")?)(?=$|[\s?,.!»"])/i;
+const PQ=/(?:точк\S*|т\.)\s*[«"]?([A-Za-zА-ЯЁа-яё]?\d{0,2}(?:[_₀-₉]\d?)*[₀-₉]*\s?(?:[′″‴]|'''|''|'|")?)(?=$|[\s?,.!»"])/i;
 function pointQ(text){const s=String(text||'');if(!/(как|откуда|где|почему|зачем|что за|отку|получ|нашл|наход|постро|взял|появ|определ)/i.test(s))return null;
   const m=PQ.exec(s);if(m&&m[1]&&m[1].trim()&&!/^(на|в|и|а|с)$/i.test(m[1].trim()))return m[1].replace(/\s+/g,'');
-  const m2=/(?:откуда|как\s+(?:мы\s+)?(?:получ|нашл|наш|постро|определ)\S*)\s+([A-ZА-ЯЁ](?:\d|[₀-₉])*\s?(?:[′″‴]|''|')?|\d{1,2}(?:[₀-₉])*\s?(?:[′″‴]|''|')?)(?=$|[\s?,.!])/.exec(s);return m2?m2[1].replace(/\s+/g,''):null;}
+  const m2=/(?:откуда|как\s+(?:мы\s+)?(?:получ|нашл|наш|постро|определ)\S*)\s+([A-ZА-ЯЁ](?:\d|[₀-₉])*\s?(?:[′″‴]|'''|''|')?|\d{1,2}(?:[₀-₉])*\s?(?:[′″‴]|'''|''|')?)(?=$|[\s?,.!])/.exec(s);return m2?m2[1].replace(/\s+/g,''):null;}
 function originAsk(q){if(!OPEN||!OPEN.api.origin)return false;let r=null;try{r=OPEN.api.origin(q);}catch(e){console.error(e);}if(!r)return false;
   track('origin',{q:String(q).slice(0,8),ok:r.list&&r.list.length?1:0,src:OPEN.c.src});
   if(r.none){const ns=OPEN.api.newPoints?OPEN.api.newPoints():[];say('Точки «'+esc(q)+'» на этом чертеже нет.'+(ns.length?' Новые точки этого шага:<div class="lk-q lk-or">'+ns.map(n=>'<button type="button" data-or="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>':' Коснись точки на чертеже — расскажу, откуда она.'));return true;}
-  const html=r.list.map(x=>x.html+(x.step>r.k?' <button type="button" class="lk-orgo" data-orgo="'+(r.off+x.step)+'" data-q="'+esc(x.name)+'">Перейти на шаг '+x.step+' →</button>':'')).join('<hr class="lk-orhr">');
+  const html=r.list.map(x=>x.html+((x.step>r.k||r.goAny&&x.step!==r.k)?' <button type="button" class="lk-orgo" data-orgo="'+(r.off+x.step)+'" data-q="'+esc(x.name)+'">Перейти на шаг '+x.step+' →</button>':'')).join('<hr class="lk-orhr">');
   say(html,{rate:'origin'});mood(btnOf(),'happy',900);remember('откуда '+q,html);return true;}
 function origin(paper,api,q){if(!OPEN||OPEN.paper!==paper)open(paper,api);if(!OPEN)return;OPEN.lastQ='Откуда точка '+q+'?';originAsk(q);}
 function ask(text){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=text;const c=OPEN.c;

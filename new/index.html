@@ -5768,7 +5768,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=31">
+<link rel="stylesheet" href="blue.css?v=32">
 <link rel="stylesheet" href="rk3sale.css?v=9">
 </head>
 <body>
@@ -34555,7 +34555,12 @@ function ig4Luka(host,o){ const pic=host.querySelector('#igbPic'); if(!pic||!win
         dz:o.luka.dz,v:o.luka.n,gstep:k,has3d:!!document.querySelector('.igx-tabs [data-t="3d"]'),src:o.luka.dz+':'+o.luka.n+':'+k}; },
     show(){ const k=P()?P().current():1, x=st()[k-1]||{}; try{ P()&&P().highlight((x.points||[]).map(p=>p.n)); }catch(e){} },
     open3d(oo){ const b=document.querySelector('.igx-tabs [data-t="3d"]'); if(b) b.click(); if(oo){ let i=0; const w=()=>{ if(window.IG3D&&IG3D.ready()){ if(oo.view) IG3D.view(oo.view); if(oo.tour) IG3D.tour(); } else if(i++<60) setTimeout(w,100); }; setTimeout(w,120); } },
-    goGlobal(id,step){ try{ P()&&P().go(+step||1); }catch(e){} } };
+    goGlobal(id,step){ try{ P()&&P().go(+step||1); }catch(e){} },
+    origin(q){ if(!window.ORIGIN||!ORIGIN.ig) return null; const k=P()?P().current():1, md=P()&&P().model||{}, r=ORIGIN.ig(st(),q,{k,z0:((md.box||[])[0]||[])[2]});
+      if(r&&r.list){ r.goAny=true; const x=r.list[0]; if(x&&x.step===k) setTimeout(()=>{ try{ P().highlight([parseInt(x.name,10)]); ORIGIN.igHl(pic.querySelector('svg'),x.see); }catch(e){} },120); } return r; },
+    newPoints(){ try{ return window.ORIGIN&&ORIGIN.igNew?ORIGIN.igNew(st(),P()?P().current():1):[]; }catch(e){ return []; } } };
+  pic.addEventListener('click',e=>{ if(!window.ORIGIN||!ORIGIN.igHit||e.target.closest('.lk-b,.lk-w')) return; const sv=pic.querySelector('svg.igs-steps'); if(!sv||!sv.contains(e.target)) return;
+    const ns=ORIGIN.igHit(sv,e); if(ns&&ns.length) try{ LUKA.origin(pic,api,ns[0]); }catch(err){ console.error(err); } });
   const put=()=>{ if(!pic.isConnected) return mo.disconnect(); if(!pic.querySelector('.lk-b')&&pic.querySelector('svg')){ pic.__lk=api; LUKA.attach(pic,api); } };
   /* копия: под чертежом — только подпись шага; «как и почему» — Мармелад по кнопке «Объясни» */
   { const d=host.querySelector('#igbD'), m=host.querySelector('#ig4More'); if(d) d.style.display='none'; if(m) m.style.display='none';
@@ -34596,10 +34601,16 @@ function buildBlock(host,model,o){
       try{ const L=o.luka; if(L.dz&&window.DZR){ const d=DZR.get(L.dz), m=d&&d.method||{}; mistakes=[].concat(m.mistakes||[]).map(x=>typeof x==='string'?x:(x.t||x.d||'')).filter(Boolean); } }catch(e){}
       return {k,steps:N,st:{t:st[1]||'',d:st[2]||''},about:[model.why,model.note].filter(Boolean).join(' '),labels:pts.map(p=>p.n+'″'),nums:pts.map(p=>p.n),newCount:pts.length,nextT:k<N?((ST[k]||[])[1]||''):'',first:(ST[0]||[])[1]||'',intro:'',mistakes,
         dz:o.luka.dz,v:o.luka.n,gstep:k,has3d:!!document.querySelector('.igx-tabs [data-t="3d"]'),src:o.luka.dz?(o.luka.dz+':'+o.luka.n+':'+k):('task:'+o.luka.task+':'+k)}; },
+    /* 05.12: откуда точка (new/origin.js, ORIGIN.ig) — n″, n′, n‴: по какой линии связи, какая глубина от оси */
+    origin(q){ if(!window.ORIGIN||!ORIGIN.ig) return null; tsAt(1); const r=ORIGIN.ig(TS||[],q,{k,z0:((model.box||[])[0]||[])[2],noTop:!!model.noTop}); if(r&&r.list){ r.goAny=true; const x=r.list[0]; if(x&&x.step===k) setTimeout(()=>{ try{ ORIGIN.igHl(pic.querySelector('svg'),x.see); }catch(e){} },120); } return r; },
+    newPoints(){ try{ tsAt(1); return window.ORIGIN&&ORIGIN.igNew?ORIGIN.igNew(TS||[],k):[]; }catch(e){ return []; } },
     show(){ const nums=tsAt(k).map(p=>p.n); try{ PLAYER_IG&&PLAYER_IG.highlight(nums); }catch(e){} const s=pic.querySelector('svg'); if(s){ s.classList.remove('lk-pulse'); void s.getBoundingClientRect(); s.classList.add('lk-pulse'); setTimeout(()=>s.classList.remove('lk-pulse'),2600); } },
     open3d(o){ const b=document.querySelector('.igx-tabs [data-t="3d"]'); if(b) b.click();
       if(o){ let i=0; const w=()=>{ if(window.IG3D&&IG3D.ready()){ if(o.view) IG3D.view(o.view); if(o.tour) IG3D.tour(); } else if(i++<60) setTimeout(w,100); }; setTimeout(w,120); } },
     goGlobal(id,step){ k=Math.max(1,Math.min(N,+step||1)); show(); } }:null;
+  /* касание подписи точки (7″, 7′, 7‴) — Помощник рассказывает, откуда она */
+  if(lukaApi) pic.addEventListener('click',e=>{ if(!window.LUKA||!window.ORIGIN||!ORIGIN.igHit||e.target.closest('.lk-b,.lk-w')) return; const sv=pic.querySelector('svg.igs-steps'); if(!sv||!sv.contains(e.target)) return;
+    const ns=ORIGIN.igHit(sv,e); if(ns&&ns.length) try{ LUKA.origin(pic,lukaApi,ns[0]); }catch(err){ console.error(err); } });
   host.querySelectorAll('.igb-nums button').forEach(b=>b.addEventListener('click',()=>{ k=+b.dataset.k; show(); }));
   /* копия, разбор ДЗ: под чертежом только подпись шага; объяснение — Мармелад по кнопке */
   { const ab=host.querySelector('.igb-askw .pl-ask'); if(ab) ab.addEventListener('click',e=>{ e.stopPropagation(); try{ if(window.LUKA&&lukaApi) LUKA.explain(pic,lukaApi); }catch(err){ console.error(err); } }); }
@@ -38766,8 +38777,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
      (шаг плеера, подсветка точек, надписи, 3D, эталон для фото) — docs/AGENT.md -->
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
 <script src="voice.js?v=6" defer></script>
-<script src="origin.js?v=1" defer></script>
-<script src="luka.js?v=21" defer></script>
+<script src="origin.js?v=2" defer></script>
+<script src="luka.js?v=22" defer></script>
 <script src="guide.js?v=13" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="rk3tutor.js?v=9" defer></script>

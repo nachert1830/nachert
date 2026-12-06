@@ -152,5 +152,48 @@ function hit(svg,ev){ if(!svg||!svg.getScreenCTM) return null; const t=ev.target
     const p=svg.createSVGPoint(); p.x=ev.clientX; p.y=ev.clientY; const q=p.matrixTransform(m.inverse()); const d=Math.hypot(q.x-ax,q.y-ay); if(d<bd){ bd=d; best=x; } });
   return best?names(best.getAttribute('data-l')):null; }
 
-self.ORIGIN={find,explain,newPoints,hl,hit,norm,_points:points};
+
+/* ── ИГ (05.12): точка n — три проекции: n″ на главном виде, n′ на виде сверху, n‴ на виде слева ──
+   S — шаги [{k, id, title, short, points:[{n, x, y, z, how}]}] (IGUI.tutor — тетрадь и ДЗ; IG4S.tutor — ДЗ №4).
+   Как построена каждая проекция — из вида шага (feat/topk/body/kP/secL/aa) и координат точки: высота — горизонтальной линией связи,
+   ширина — вертикальной, глубина |y| — от оси вида сверху и тот же отрезок от оси вида слева (y<0 — к нам: на виде сверху ниже оси, слева — правее). */
+const IGM={'″':'F','′':'T','‴':'L'}, IGN={F:'″',T:'′',L:'‴'};
+function igParse(q){ const s=String(q||'').trim().replace(/'''/g,'‴').replace(/[`´]/g,"'"), n=norm(s).replace(/^точк[аиу]\s*/i,''), m=/^(\d{1,3})\s*([″′‴])?$/.exec(n);
+  return m?{n:+m[1],v:m[2]?IGM[m[2]]:null}:null; }
+function igAt(S,n){ for(const s of S||[]){ const p=(s.points||[]).find(q=>+q.n===n); if(p) return {s,p}; } return null; }
+const igKind=s=>{ const id=String(s.id||''); return /^topk/.test(id)?'topk':/^feat/.test(id)?'feat':/^aa/.test(id)?'aa':/^sec/.test(id)?'sec':id==='kP'||id==='kL'?'k':id==='body'?'body':'feat'; };
+/* порядок проекций: FTL — вид сверху, потом слева; FLT — сначала вид слева (грань ⟂ π₃, разрез А–А); topk — только вид сверху */
+function igChain(s,p){ const k=igKind(s); return k==='topk'?['F','T']:k==='aa'||k==='k'&&p.how==='L'?['F','L','T']:['F','T','L']; }
+function igNew(S,k){ const s=(S||[])[k-1]; if(!s) return []; return (s.points||[]).map(p=>{ const c=igChain(s,p); return p.n+IGN[c[c.length-1]]; }); }
+const mm=v=>String(Math.round(Math.abs(v)*10)/10).replace('.',',');
+function igLine(s,p,v,o){ const z0=o.z0, k=igKind(s), n=p.n, ch=igChain(s,p), dep=Math.abs(p.y)>0.3, el=strip(s.title||'').replace(/^Вид сверху:\s*/,''), hgt=isFinite(z0)?' Высота — '+mm(p.z-z0)+' мм от низа детали.':'';
+  const dT=dep?' От горизонтальной оси вида сверху она '+(p.y<0?'ниже (ближе к нам)':'выше (дальше от нас)')+' на '+mm(p.y)+' мм — это глубина точки.':' Она на горизонтальной оси вида сверху: глубина 0 (точка на плоскости симметрии).';
+  const dL=dep?' От оси вида слева откладываем глубину '+mm(p.y)+' мм '+(p.y<0?'вправо':'влево')+' — тот же отрезок, что от оси до '+n+'′ на виде сверху (засечки на чертеже — равные отрезки).':' Глубина 0 — точка на оси вида слева.';
+  if(v==='F'){ const w=k==='body'?'вершина тела — видна на главном виде из задания':k==='k'?(p.how==='vis'?'точка смены видимости на ребре выреза K':'точка выреза K на главном виде: вершина K или место, где сторона K выходит на поверхность тела')+' — берём с главного вида':k==='sec'?'точка фигуры сечения: на главном виде она лежит на следе секущей плоскости (на оси) — где след пересекает линии тела':k==='aa'?'точка разреза А–А: на главном виде — на следе плоскости А, где он пересекает линии детали':'характерная точка элемента'+(el?' «'+esc(el)+'»':'')+' (верх, низ или излом его линии) — берём прямо с главного вида, он дан в задании';
+    return '<b>'+n+'″</b> — главный вид: '+w+'.'+hgt; }
+  if(v==='T'){ if(ch[1]==='L') return '<b>'+n+'′</b> — вид сверху: ширину берём с главного вида — вертикальная линия связи из '+n+'″; глубину '+(dep?mm(p.y)+' мм':'(0)')+' — с вида слева (от оси до '+n+'‴) и откладываем от горизонтальной оси вида сверху'+(dep?(p.y<0?' вниз':' вверх'):'')+'. '+n+'′ — на пересечении.';
+    const how=k==='topk'?' Это крайняя по ширине точка элемента «'+esc(el)+'»: линия связи доходит до его контура на виде сверху.':k==='k'&&p.how==='edge'?' Точка на ребре тела: '+n+'′ — где линия связи встречает это ребро на виде сверху.':k==='k'&&p.how==='T'?' Поверхность, на которой точка, перпендикулярна π₁ — на виде сверху она линия; '+n+'′ сразу на этой линии.':k==='k'&&p.how==='P'?' Через параллель: на высоте '+n+'″ проводим горизонтальное сечение тела — на виде сверху это его контур; '+n+'′ — где на него попадает линия связи.':k==='k'&&p.how==='vis'?' Точка внутри тела на ребре выреза — на виде сверху она под краем выреза.':k==='sec'?' Секущая плоскость на виде сверху — линия (ось); точка — на ней.':(o.noTop?' Вид сверху уже построен (шаг «Вид сверху»)':' Вид сверху дан')+': точка — на линии элемента там, где её встречает линия связи.';
+    return '<b>'+n+'′</b> — вид сверху: вертикальная линия связи из '+n+'″ (ширина та же).'+how+(k==='topk'?'':dT); }
+  if(ch[1]==='L') return '<b>'+n+'‴</b> — вид слева, строим раньше вида сверху: '+(k==='aa'?'плоскость А на виде слева — горизонтальная линия на высоте разреза; '+n+'‴ — где она пересекает контур детали, на той же высоте, что '+n+'″.':'грань, на которой точка, перпендикулярна π₃ — на виде слева она линия; горизонтальная линия связи из '+n+'″ (та же высота) встречает её в '+n+'‴.');
+  return '<b>'+n+'‴</b> — вид слева: горизонтальная линия связи из '+n+'″ (высота та же).'+dL+' '+n+'‴ — на пересечении.'; }
+/* o: {k — текущий шаг, z0 — низ детали}. Ответ как у плеера начерта: {list:[{name,step,title,html,see}], k, off} */
+function ig(S,q,o){ o=o||{}; const r=igParse(q); if(!r) return null; const f=igAt(S,r.n); if(!f) return {none:true,q};
+  const {s,p}=f, ch=igChain(s,p), v=r.v&&ch.includes(r.v)?r.v:null, name=r.n+(v?IGN[v]:''), title=strip(s.title||''), step=s.k;
+  let html='<b>Точка '+esc(name)+'</b> — '+(v==='F'?'взята с главного вида на шаге ':'построена на шаге ')+step+(title?' «'+esc(title)+'»':'')+'.';
+  if(r.v&&!v) html='<b>Точки '+esc(r.n+IGN[r.v])+'</b> в разборе нет — у точки '+r.n+' строим '+ch.map(x=>r.n+IGN[x]).join(', ')+' (шаг '+step+(title?' «'+esc(title)+'»':'')+').';
+  if(v){ const i=ch.indexOf(v); html+='<br><b>Как построена:</b> '+igLine(s,p,v,o);
+    if(i>0) html+='<br><b>Откуда взяли:</b> '+ch.slice(0,i).map(x=>igLine(s,p,x,o)).join(' '); }
+  else html+='<br><b>Цепочка:</b> '+ch.map(x=>r.n+IGN[x]).join(' → ')+'<br>'+ch.map(x=>igLine(s,p,x,o)).join('<br>');
+  const d=String(s.short||'').split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z0-9«(])/)[0]; if(d) html+='<br><b>Что делаем на шаге:</b> «'+esc(d)+'»';
+  return {list:[{name,step,title,html,see:ch.map(x=>r.n+IGN[x])}],k:o.k||0,off:0}; }
+/* подписи ИГ: <text>7″</text>, у ДЗ №4 — «5″ (6″)», «10″…14″» */
+function igNames(t){ return (String(t||'').match(/\d{1,3}\s*[″′‴]/g)||[]).map(x=>x.replace(/\s+/g,'')); }
+function igHl(svg,ns){ if(!svg) return; const set=new Set(ns||[]);
+  svg.querySelectorAll('text').forEach(t=>{ if(!igNames(t.textContent).some(n=>set.has(n))) return; t.classList.remove('or-hl'); void t.getBoundingClientRect(); t.classList.add('or-hl'); setTimeout(()=>t.classList.remove('or-hl'),3200); }); }
+function igHit(svg,ev){ if(!svg||!svg.getScreenCTM) return null; const t=ev.target&&ev.target.closest&&ev.target.closest('text'); if(t){ const n=igNames(t.textContent); if(n.length) return n; }
+  const m=svg.getScreenCTM(); if(!m) return null; const sc=Math.hypot(m.a,m.b)||1; let best=null, bd=22/sc; const p=svg.createSVGPoint(); p.x=ev.clientX; p.y=ev.clientY; const q=p.matrixTransform(m.inverse());
+  svg.querySelectorAll('text').forEach(x=>{ if(!igNames(x.textContent).length) return; let b; try{ b=x.getBBox(); }catch(e){ return; } const dx=Math.max(b.x-q.x,0,q.x-b.x-b.width), dy=Math.max(b.y-q.y,0,q.y-b.y-b.height), d=Math.hypot(dx,dy); if(d<bd){ bd=d; best=x; } });
+  return best?igNames(best.textContent):null; }
+
+self.ORIGIN={find,explain,newPoints,hl,hit,norm,_points:points,ig,igNew,igHl,igHit,igParse};
 })();
