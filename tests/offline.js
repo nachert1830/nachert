@@ -35,8 +35,8 @@ async function run() {
     /* страница ДЗ после редизайна 01.12: «Коротко о главном» и «Пройти подготовку» вместо тропы навыков */
     await go('#/ng5'); if (!(await page.evaluate(() => /ДЗ №5/.test(document.body.innerText) && /подготов/i.test(document.body.innerText)))) B('без сети: страница ДЗ №5 не открылась');
     await go('#/ng5/7', 2600);
-    { const r = await page.evaluate(async () => { const b = document.querySelector('.pl-paper .lk-b'); if (!b) return { lk: false };
-        if (window.LUKA) LUKA.close(); b.click(); await new Promise(f => setTimeout(f, 300)); LUKA.ask('вид сверху'); await new Promise(f => setTimeout(f, 1800));
+    { const r = await page.evaluate(async () => { const b = document.querySelector('.rk3t-fab'); if (!b || !window.LUKA || !LUKA.here()) return { lk: false };   /* 06.12: один Наставник — звезда .rk3t-fab */
+        LUKA.close(true); b.click(); await new Promise(f => setTimeout(f, 300)); LUKA.ask('вид сверху'); await new Promise(f => setTimeout(f, 1800));
         const s = window.TASK3D ? TASK3D.state() : { open: false }; return { lk: true, open: s.open, pit: s.pit }; });
       if (!r.lk) B('без сети: в разборе нет Мармелада'); else if (!r.open || Math.abs(r.pit - Math.PI / 2) > 0.05) B('без сети: 3D по команде не открылось', JSON.stringify(r)); }
     await page.evaluate(() => window.TASK3D && TASK3D.close());

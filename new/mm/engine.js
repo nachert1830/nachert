@@ -51,19 +51,19 @@ var SITE=[
   {id:'rk',q:'Как готовиться к рубежному контролю?',a:'Раздел РК: для каждого РК — шаги, пример по шагам и задачи. Суть, ловушки и план — спроси меня на странице РК.',kw:['рк','рубежн','контрольн','рк1','рк2','рк3','подготовиться к рк','к рк'],href:'#/ng/rk2'},
   {id:'theoryig',q:'Где теория по инженерной графике?',a:'Теорию спрашивай у меня словами — «что такое разрез», «как обозначать резьбу». Список тем ИГ тоже есть отдельной страницей.',kw:['теори','иг','госта','ескд','стандарт'],href:'#/ig/theory'},
   {id:'ask',q:'Как задать вопрос владельцу?',a:'«Спросить владельца» — вопрос с местом, где ты застрял, уходит Андрею. Если я не знаю ответа, сам предложу передать вопрос.',kw:['автор','владел','спросить автор','спросить владел','препод','человек','написать'],href:'#/ask'},
-  {id:'lk',q:'Зачем входить в кабинет?',a:'Вход нужен для синхронизации прогресса между устройствами, для наставника у чертежа с фото листа и «Спросить владельца». Сайт работает и без входа: прогресс хранится в браузере.',kw:['кабинет','войти','вход','регистрац','аккаунт','логин'],href:'../lk/'},
+  {id:'lk',q:'Зачем входить в кабинет?',a:'Вход нужен для синхронизации прогресса между устройствами, для наставника по варианту ДЗ и «Спросить владельца». Сайт работает и без входа: прогресс хранится в браузере.',kw:['кабинет','войти','вход','регистрац','аккаунт','логин'],href:'../lk/'},
   {id:'save',q:'Как перенести прогресс на другое устройство?',a:'Войди в кабинет — прогресс синхронизируется. Без входа: «Тренировка дня» → «Сохранить в файл», на другом устройстве — «Загрузить из файла».',kw:['перенест','сохранит','прогресс','другое устройств','телефон','файл'],href:null},
   {id:'offline',q:'Работает ли сайт без интернета?',a:'Да: страница «Показ без сети» одной кнопкой сохраняет нужные экраны в кэш. Чертежи считаются в браузере — сеть нужна только старшей модели и кабинету.',kw:['без интернет','офлайн','без сети','offline','wi-fi'],href:'#/offline'},
   {id:'install',q:'Как поставить сайт как приложение?',a:'Страница «Установить»: на iPhone — «Поделиться» → «На экран Домой», на Android — «Установить приложение» в меню браузера.',kw:['установ','приложени','иконк','на экран','ярлык'],href:'#/install'},
-  {id:'voice',q:'Можно ли говорить с Помощником голосом?',a:'Да: 🔊 в моём облачке читает ответы вслух, 🎤 — вопрос голосом. По умолчанию выключено.',kw:['голос','вслух','микрофон','озвуч','говорить'],href:null},
+  {id:'voice',q:'Можно ли говорить с Наставником голосом?',a:'Да: 🔊 в моём облачке читает ответы вслух, 🎤 — вопрос голосом. По умолчанию выключено.',kw:['голос','вслух','микрофон','озвуч','говорить'],href:null},
   {id:'theme',q:'Как включить светлую или тёмную тему?',a:'Переключатель темы — в меню сайта. Выбор запоминается.',kw:['тема','темн','светл','ночн','цвет сайта'],href:null},
-  {id:'honesty',q:'Можно ли верить ответам Помощника?',a:'Каждое число, точка и шаг в моём ответе сверяются с решением ядра сайта; не сошлось — фраза вырезается, опоры нет — честно говорю «не знаю». Под ответом — источник. Как это устроено — на странице «Как сверяется ответ».',kw:['верить','правильн ли','честн','источник','сверен','ошибается'],href:'#/honesty'},
+  {id:'honesty',q:'Можно ли верить ответам Наставника?',a:'Каждое число, точка и шаг в моём ответе сверяются с решением ядра сайта; не сошлось — фраза вырезается, опоры нет — честно говорю «не знаю». Под ответом — источник. Как это устроено — на странице «Как сверяется ответ».',kw:['верить','правильн ли','честн','источник','сверен','ошибается'],href:'#/honesty'},
   {id:'method',q:'Как здесь учат?',a:'Путь к заданию: подготовка по навыкам → метод → свой вариант → самопроверка → защита. Подсказки лесенкой: намёк → почему → шаг. Подробно — «Как мы учим».',kw:['как учат','методик','как устроен','учиться'],href:'#/method'},
   {id:'teach',q:'Я преподаватель — что здесь для меня?',a:'Страница «Преподавателю»: как сайт ведёт студента и что видно в журнале.',kw:['преподавател','учител','кафедр'],href:'#/teach'},
   {id:'epure',q:'Где 3D-модель с эпюром?',a:'Страница «3D-модель»: точка, прямая, плоскость в пространстве и их эпюр рядом. А любое построение по своим данным покажу я: «построй точку A(20;30;40)».',kw:['эпюр','модель','3d модель','пространств'],href:'#/epure'},
   {id:'surf',q:'Как образуются поверхности?',a:'«Поверхности»: образующая движется по направляющим и «заметает» поверхность; там же — проекции и точка на поверхности.',kw:['образ поверхност','поверхност','образующ','направляющ'],href:'#/ng/surf'},
   {id:'about',q:'Кто сделал сайт?',a:'Авторский учебный проект Андрея Матханова, бесплатный. Условия задач и теория — по изданиям МГТУ им. Н. Э. Баумана.',kw:['автор сайт','кто сделал','о проекте','создател','чей сайт'],href:'#/about'},
-  {id:'who',q:'Кто ты, Помощник?',a:'Я помощник сайта: объясняю теорию, любое построение показываю на эпюре и в 3D по шагам, веду по ДЗ. Почти всё отвечаю сам; если не знаю — спрашиваю старшую модель, сверяю ответ с ядром и запоминаю.',kw:['кто ты','ты кто','что умеешь','мармелад','что ты можешь','помощник','агент'],href:null}];
+  {id:'who',q:'Кто ты, Наставник?',a:'Я Наставник — один помощник сайта: объясняю теорию, любое построение показываю на эпюре и в 3D по шагам, веду по ДЗ. Почти всё отвечаю сам; если не знаю — спрашиваю старшую модель, сверяю ответ с ядром и запоминаю.',kw:['кто ты','ты кто','что умеешь','мармелад','что ты можешь','помощник','агент'],href:null}];
 
 /* ═══ карта знаний ═══ */
 var U=null, VOC={}, IDF={}, LEARN={items:[],alias:[]}, readyP=null;
@@ -258,16 +258,36 @@ function fixWord(w){ if(w.length<5||VOC[w]||/\d/.test(w)) return w; if(FIX[w]!=n
   Object.keys(VOC).forEach(function(v){ if(Math.abs(v.length-w.length)>max||v.slice(0,3)!==w.slice(0,3)) return;   /* общее начало — иначе «поменять» станет «поднять» */ var d=lev(w,v,max); if(d<bd||d===bd&&VOC[v]>bf){ bd=d; best=v; bf=VOC[v]; } });
   FIX[w]=bd<=max?best:w; return FIX[w]; }
 function fixText(q){ units(); return String(q).replace(/[A-Za-zА-Яа-яЁё0-9-]+/g,function(t){ var l=t.toLowerCase().replace(/ё/g,'е'); if(ABBR[l]) return ABBR[l]; if(/[A-Z]/.test(t)&&t.length<=3) return t; var f=fixWord(l); return f===l?t:f; }); }
+/* 06.12: защита точек ДЗ 5 и 6 ИГ (new/igpt.js) — «научи защищать точки», «как найти недостающие проекции точки на виде» → вкладка «Защита точек» */
+function ptWant(raw){ var pt=/точк|точек|точеч/.test(raw);
+  if(pt&&/защит|защищ|отвеча\S* препод|препод\S* (став|постав)/.test(raw)) return true;
+  var sharp=/недостающ\S*\s+(\S+\s+)?проекци|(остальн\S*|другие|две)\s+проекци|видимост\S*\s+(\S+\s+)?точ|точк\S*\s+(\S+\s+){0,3}на (главн\S* |)вид/.test(raw);
+  if(sharp&&/#\/ig[56]\//.test(location.hash||'')) return true;   /* на странице варианта ДЗ 5/6 */
+  var ig=/(^|\s)(иг|инж\S*|инженерн\S*|график\S*)(\s|$)|дз\s*№?\s*[56](?!\d)|(^|\s)[56]\s*(-?е|-?ое)?\s*дз/.test(raw);
+  return ig&&(sharp||pt&&/(проекци|видимост)/.test(raw)); }
+function ptAnswer(raw){ if(!ptWant(raw)||!window.DZR) return null;
+  var h=location.hash||'', cur=/^#\/(ig[56])\/(\d+)/.exec(h), m=/дз\s*№?\s*([56])(?!\d)|(?:^|\s)([56])\s*(?:-?е|-?ое)?\s*дз/.exec(raw), vm=/вар\S*\s*№?\s*(\d{1,2})(?!\d)/.exec(raw);
+  var dz=m?'ig'+(m[1]||m[2]):cur?cur[1]:null, n=vm?+vm[1]:cur&&(!dz||dz===cur[1])?+cur[2]:0;
+  if(!n){ try{ n=+localStorage.getItem('nch2_igvar')||0; }catch(e){} }
+  var has=function(d,k){ return g(function(){ return !!DZR.get(d).part(k); }); };
+  var src=[{kind:'site',label:'Защита точек — 3D-модель варианта'}], how='<p>Преподаватель ставит точку на одном изображении — ты находишь две другие проекции, отмечаешь видимость (○/×) и объясняешь, на чём точка и как найдена. Начни с «Разбора»: пример на каждый тип точек твоего варианта. Потом — «Защита» и «Тренировка».</p>';
+  if(!dz) return {t:'Защита точек',d:how+'<p>Есть для ДЗ 5 и ДЗ 6 по инже. Какое задание?</p>',via:'site',conf:1,sources:src,
+    actions:['ig5','ig6'].map(function(d){ var k=n&&has(d,n)?n:0; return {label:'ДЗ '+d.slice(2)+(k?', вариант '+k:''),do:k?{t:'go',href:'#/'+d+'/'+k+'/pt'}:{t:'go',href:'#/'+d}}; })};
+  if(!n||!has(dz,n)) return {t:'Защита точек · ДЗ '+dz.slice(2),d:how+'<p>Не знаю твой вариант. Открываю задание — выбери номер, затем «Защита точек». Или напиши: «защита точек дз '+dz.slice(2)+' вариант 7».</p>',via:'site',conf:1,sources:src,actions:[{label:'Открыть ДЗ '+dz.slice(2),do:{t:'go',href:'#/'+dz}}],auto:{t:'go',href:'#/'+dz}};
+  var href='#/'+dz+'/'+n+'/pt', here=cur&&cur[1]===dz&&+cur[2]===n;
+  return {t:'Защита точек · ДЗ '+dz.slice(2)+', вариант '+n,d:'<p>Открываю вкладку «Защита точек».</p>'+how,via:'site',conf:1,sources:src,
+    actions:[{label:'Защита точек',do:{t:here?'pt':'go',href:href},pri:true}],auto:{t:here?'pt':'go',href:href}}; }
 function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var q0=q; q=fixText(q);
   /* 0. камера: открыто 3D — повернуть; нет — открыть построение прошлой темы и повернуть там */
   var OR=window.MMS?g(function(){return MMS.parse(q);}):null, objQ=OR&&OR.type&&(OR.name||OR.ref||OR.step||/^(plane|trace|intersection|section|surface|nv)$/.test(OR.type));
   var cc=objQ?null:camCmd(q);
   if(cc&&cam3d(cc)) return {t:'Готово',d:'<p>'+esc(CAMSAY[cc]||'Поворачиваю.')+'</p>',via:'cam',conf:1,sources:[{kind:'site',label:'3D сайта'}],actions:[]};
   if(cc&&!GE().which(q)){ var lc=CTX(), lu=lc&&units().filter(function(u){return u.id===lc.unit;})[0]; if(lu&&lu.demo) return {t:lu.title,d:'<p>Открываю построение и '+esc((CAMSAY[cc]||'поворачиваю').toLowerCase())+'</p>',via:'cam',conf:0.9,sources:srcOf(lu),actions:[Object.assign(stageAct(lu.demo,lc.params||{},'Открыть в 3D'),{})],unit:lu.id,auto:{t:'stage',id:lu.demo,params:lc.params||{},cam:cc}}; } var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
+  var pa=ptAnswer(raw); if(pa){ track('route',{q:'igpt'}); return pa; }
   /* продукт: тренажёр, Pro */
   /* 03.12: проверка листа по фото убрана совсем (new/mm/pro.js — SHEETCHK не подключается) */
   if(/(тренаж|потренир|дай (мне )?задач|порешать|задачк\S* на|натаскай|подготовь меня к рк)/.test(raw)) return {t:'Тренажёр',d:'<p>Задачи ровно на твои слабые места: ядро сайта считает ответ, ошибёшься — разберу в 3D.</p>',via:'site',conf:1,sources:[{kind:'site',label:'задачи ядра сайта'}],actions:[{label:'🎯 Начать',do:{t:'train'},pri:true}],auto:{t:'train'}};
-  if(/(^| )(pro|про версия|подписк|премиум|тариф|сколько стоит мармелад|купить)( |$)/.test(raw)) return {t:'Помощник Pro',d:'<p>300 ответов старшей модели в день и тренажёр без ограничений. Всё, что объясняет, — бесплатно для всех.</p>',via:'site',conf:1,sources:[{kind:'site',label:'Помощник Pro'}],actions:[{label:'Посмотреть тарифы',href:'#/pro',pri:true}]};
+  if(/(^| )(pro|про версия|подписк|премиум|тариф|сколько стоит мармелад|купить)( |$)/.test(raw)) return {t:'Наставник Pro',d:'<p>300 ответов старшей модели в день и тренажёр без ограничений. Всё, что объясняет, — бесплатно для всех.</p>',via:'site',conf:1,sources:[{kind:'site',label:'Наставник Pro'}],actions:[{label:'Посмотреть тарифы',href:'#/pro',pri:true}]};
   /* модель знаний: «что мне повторить», «мои слабые места», «замер» */
   if(window.MASTERY&&/(замер|провер\S* (мо[её] )?пространств|тест (на )?чтени\S* эпюр|измер\S* (мой )?прогресс|насколько я вырос)/.test(raw)) return {t:'Замер: чтение эпюра',d:'<p>8 задач по картинкам эпюров — ответы посчитаны ядром сайта. Пройди сейчас и после подготовки: я покажу прирост.</p>',via:'site',conf:1,sources:[{kind:'site',label:'NachertBench'}],actions:[{label:'Начать замер',do:{t:'measure'},pri:true}],auto:{t:'measure'}};
   if(window.MASTERY&&/(что (мне )?повторить|слаб\S* мест|что я (не )?знаю|мо[йи] прогресс|план на сегодня|что подтянуть)/.test(raw)){ var rp=MASTERY.report();
@@ -350,7 +370,7 @@ function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Pro
   return fetch(a+'/api/mm/ask',{method:'POST',headers:hd,body:JSON.stringify(body),credentials:'omit',signal:ctl?ctl.signal:undefined}).then(function(r){ var ct=String(r.headers&&r.headers.get&&r.headers.get('content-type')||'');
       if(/event-stream/.test(ct)&&r.body&&r.body.getReader) return readSSE(r,o.onDelta).then(function(j){ return {ok:r.ok&&!j.error,status:j.error?(j.status||502):r.status,j:j}; });
       return r.json().then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); }).then(function(x){ clearTimeout(tm); var j=x.j||{};
-    if(x.status===402||j.pro) return {t:'Помощник Pro',d:'<p>'+esc(j.error||'Бесплатные ответы старшей модели на сегодня закончились.')+'</p>',via:'none',sources:[],actions:[{label:'Помощник Pro',href:'#/pro',pri:true},{label:'Спросить владельца',href:'#/ask'}]};
+    if(x.status===402||j.pro) return {t:'Наставник Pro',d:'<p>'+esc(j.error||'Бесплатные ответы старшей модели на сегодня закончились.')+'</p>',via:'none',sources:[],actions:[{label:'Наставник Pro',href:'#/pro',pri:true},{label:'Спросить владельца',href:'#/ask'}]};
     if(!x.ok) return {t:'Не получилось спросить',d:'<p>'+esc(j.error||'Сервер не ответил.')+'</p>',via:'none',sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить владельца',href:'#/ask'}]};
     if(j.verdict==='unknown'||!j.answer) return {t:'Не знаю точно',d:'<p>Опоры в ядре не нашлось — не буду гадать. Передать вопрос владельцу?</p>',via:'cloud',sources:[],actions:[{label:'Спросить владельца',href:'#/ask'}],id:j.id};
     var u=j.topic&&units().filter(function(x){return x.id===j.topic;})[0], acts=[];
@@ -382,6 +402,7 @@ function run(d,cb){ if(!d) return; if(d.t==='scene'&&window.MMS){ MMS.show(d.id,
   if(d.t==='model'){ (d.list||[]).forEach(function(x,i){ setTimeout(function(){ runAct(x); },i*650); }); return; }
   if(d.t==='step'){ goStep(d.k); return; }
   if(d.t==='stage'&&window.STAGE){ STAGE.open(d.id,d.params||{},{step:d.step}); if(d.show) setTimeout(function(){ try{ STAGE.show(d.show,{edge:!!d.edge}); }catch(e){} },40); if(d.cam) setTimeout(function(){ STAGE.cmd(d.cam); },300); }
+  else if(d.t==='pt'){ var pb=document.querySelector('.igx-ptabs [data-t="pt"]'); if(pb){ pb.click(); try{ pb.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} } else location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,nar:!!d.nar,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='ask'&&cb) cb(ask(d.q)||null,d.q);
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
@@ -419,5 +440,5 @@ readyP=(function(){ var src=g(function(){return document.currentScript.src;})||l
   return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ if(!U) units(); }catch(e){} };   /* 07.12: не во время загрузки страницы — через 20 с, в простое; первый вопрос и так строит карту сам */
     setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:4000}); else warm(); },20000); }); })();
 
-window.MM={ready:readyP,ask:ask,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
+window.MM={ready:readyP,ask:ask,ptWant:ptWant,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
 })();

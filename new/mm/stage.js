@@ -180,7 +180,7 @@ function open(id,params,o){ o=o||{}; if(!G()) return false; var c=typeof id==='o
     var el=S.el=document.createElement('div'); el.className='mm-stage'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Построение в 3D и на эпюре'); el.dataset.view=S.view;
     el.innerHTML='<div class="stg-box"><div class="stg-top"><div class="stg-tt"><b></b><span></span></div>'+
       '<div class="stg-seg" role="group" aria-label="Вид"><button type="button" data-v="3d">3D</button><button type="button" data-v="both">Оба</button><button type="button" data-v="ep">Эпюр</button></div>'+
-      '<button type="button" class="stg-auto" data-s="auto" aria-pressed="true" title="Помощник сам поворачивает пространство по объяснению">🎥 Помощник ведёт</button><button type="button" class="stg-x" aria-label="Закрыть">✕</button></div>'+
+      '<button type="button" class="stg-auto" data-s="auto" aria-pressed="true" title="Наставник сам поворачивает пространство по объяснению">🎥 Наставник ведёт</button><button type="button" class="stg-x" aria-label="Закрыть">✕</button></div>'+
       '<div class="stg-panes"><div class="stg-3d"><canvas aria-label="Пространство: тяни — крутить"></canvas><span class="stg-hint">тяни — крутить · колесо — масштаб</span></div><div class="stg-ep"><svg role="img" aria-label="Эпюр" preserveAspectRatio="xMidYMid meet"></svg></div></div>'+
       '<div class="stg-cap" aria-live="polite"></div>'+
       '<div class="stg-ctl"><button type="button" data-s="play" class="pri" aria-pressed="false">▶ Расскажи</button><button type="button" data-s="prev" aria-label="Предыдущий шаг">◀</button><div class="stg-dots"></div><button type="button" data-s="next" aria-label="Следующий шаг">Дальше ▶</button>'+

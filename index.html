@@ -32339,7 +32339,7 @@ function sheetSVG(model,title,sub,task,mode){
     const ext=(q,px,py)=>{ CEXT[0]=Math.min(CEXT[0],q[0]-px); CEXT[1]=Math.min(CEXT[1],q[1]-py); CEXT[2]=Math.max(CEXT[2],q[0]+px); CEXT[3]=Math.max(CEXT[3],q[1]+py); };
     ALL.forEach(d=>{ const m=MM[d[0]]; if(!m) return; const t=d[1];
       if(t==='h'){ ext(m(d[2]),4,4); ext(m(d[3]),4,4); ext(m([d[2][0],d[4]]),20,26); ext(m([d[3][0],d[4]]),20,26); }
-      else if(t==='v'){ ext(m(d[2]),4,4); ext(m(d[3]),4,4); ext(m([d[4],d[2][1]]),26,20); ext(m([d[4],d[3][1]]),26,20); }
+      else if(t==='v'){ ext((d[6]&&d[6].av&&MM[d[6].av]||m)(d[2]),4,4); ext(m(d[3]),4,4); ext(m([d[4],d[2][1]]),26,20); ext(m([d[4],d[3][1]]),26,20); }
       else if(t==='lead'){ const W=String(d[4]).length*13+30; ext(m(d[2]),4,4); ext(m(d[3]),W,30); }   /* полка с надписью — в любую сторону: выноску движок может развернуть */
       else if(t==='dia'||t==='rad'){ const W=String(d[6]).length*13+30, R=(t==='dia'?d[3]/2:d[3])+(d[5]||0)+4, c=d[2]; [[R,0],[-R,0],[0,R],[0,-R]].forEach(u=>ext(m([c[0]+u[0],c[1]+u[1]]),W,30)); } }); }
   const noDim=!!condDims||!!(window.IG_WB&&IG_WB.includes(model))||!!model.noGivenDims;   /* рабочая тетрадь: размеры на листе не нужны (в задании их нет); noGivenDims — у шара высота и Ø совпадают, размеры — на листе (задание №8) */
@@ -33834,7 +33834,7 @@ function dimFix(list,SG,AXS,bad,away){ AXS=AXS||{}; const NEWAX=[], RELOC=[];   
     G.s.forEach(g=>{ if(!g.axis||Math.abs(g[2+o]-g[o])>0.02||Math.abs(g[o]-A[o])>DIM_E) return; [g[ax],g[2+ax]].forEach(t=>{ const dd=(t-A[ax])*sd; if(dd>0.05&&dd<=6&&(best==null||dd<best.dd)) best={t,dd}; }); });
     if(!best) return A; const q=A.slice(); q[ax]=best.t; return q; };
   const R=(list||[]).map(d=>{ const t=d[1];
-    if(t==='h'||t==='v'){ if(d[6]&&d[6].free){ const ax=t==='v'?0:1, q=d.slice(); q[2]=fix(d[0],d[2],ax,d[4],d,[],'free'); q[3]=fix(d[0],d[3],ax,d[4],d,[],'free'); return q; }   /* точка, заданная автором (вершина над срезом): продолжения рёбер до неё — если они есть */
+    if(t==='h'||t==='v'){ if(d[6]&&d[6].free){ const ax=t==='v'?0:1, q=d.slice(); q[2]=d[6].av?d[2]:fix(d[0],d[2],ax,d[4],d,[],'free');   /* av — точка с соседнего вида, заданная автором (вершина): не переносим */ q[3]=fix(d[0],d[3],ax,d[4],d,[],'free'); return q; }   /* точка, заданная автором (вершина над срезом): продолжения рёбер до неё — если они есть */
       const ax=t==='v'?0:1, q=d.slice(), b1=[], b2=[]; q[2]=fix(d[0],d[2],ax,d[4],d,b1,true); q[3]=fix(d[0],d[3],ax,d[4],d,b2,true);
       /* половина вида и половина разреза (ГОСТ 2.307, п. 2.10): симметричный оси размер, у которого элемент есть только с одной стороны
          (на половине вида невидимый контур не проводят) — размерная линия с одной стрелкой, за ось на 3 мм */
@@ -33915,7 +33915,7 @@ function dimsSVG(list,M,opt){ let o=''; const W1=.8; opt=opt||{};
     else if(t==='ang'){ const c=d[2], r=d[3], e=(d[7]&&d[7].e)||[0,0], P=(rr,a)=>m([c[0]+rr*Math.cos(a*Math.PI/180),c[1]+rr*Math.sin(a*Math.PI/180)]);   /* угловой размер: выносные-лучи и дуга */
       [d[4],d[5]].forEach((a,j)=>{ const p=P(e[j],a), q=P(r+3,a); OB.push(own([p[0],p[1],q[0],q[1]],i)); }); for(let s2=0;s2<12;s2++){ const a0=d[4]+(d[5]-d[4])*s2/12, a1=d[4]+(d[5]-d[4])*(s2+1)/12, p=P(r,a0), q=P(r,a1); OB.push(own([p[0],p[1],q[0],q[1]],i)); }
       const tp=P(r+7,(d[4]+d[5])/2); TB.push(own([tp[0]-18,tp[1]-16,tp[0]+18,tp[1]+8],i)); }
-    else if(t==='v'){ const a=m(d[2]), b=m(d[3]), x=m([d[4],d[2][1]])[0], y1=Math.min(a[1],b[1]), y2=Math.max(a[1],b[1]), ex=y2-y1<tw(d[5])+24?24:0; OB.push(own([a[0],a[1],x,a[1]],i),own([b[0],b[1],x,b[1]],i),own([x,y1-ex,x,y2+ex],i)); }
+    else if(t==='v'){ const a=(d[6]&&d[6].av&&M[d[6].av]||m)(d[2]), b=m(d[3]), x=m([d[4],d[2][1]])[0], y1=Math.min(a[1],b[1]), y2=Math.max(a[1],b[1]), ex=y2-y1<tw(d[5])+24?24:0; OB.push(own([a[0],a[1],x,a[1]],i),own([b[0],b[1],x,b[1]],i),own([x,y1-ex,x,y2+ex],i)); }
     else if(t==='lead'||t==='dia'||t==='rad'){ const G=LG(d,m); G.seg.forEach(g=>OB.push(own(g,i))); TB.push(own(G.box,i)); } });
   const cross=(g,B)=>{ /* отрезок и прямоугольник (Лианг — Барски) */ let t0=0, t1=1; const dx=g[2]-g[0], dy=g[3]-g[1];
     for(const [pp,qq] of [[-dx,g[0]-B[0]],[dx,B[2]-g[0]],[-dy,g[1]-B[1]],[dy,B[3]-g[1]]]){ if(Math.abs(pp)<1e-9){ if(qq<0) return false; continue; } const r=qq/pp; if(pp<0){ if(r>t1) return false; if(r>t0) t0=r; } else { if(r<t0) return false; if(r<t1) t1=r; } } return true; };
@@ -33991,8 +33991,8 @@ function dimsSVG(list,M,opt){ let o=''; const W1=.8; opt=opt||{};
       const [,,A,at,tx]=d, a=m(A), x=m([at,A[1]])[0], s=x<a[0]?-1:1, ay=m([at,0])[1], diry=a[1]>ay?-1:1, e=ay+diry*3*k;
       if(Math.abs(a[0]-x)>1) o+=ln(a,[x+s*6,a[1]],INK,W1); o+=ln([x,a[1]],[x,e],INK,W1)+ar([x,a[1]],0,diry);
       const cy=(a[1]+ay)/2; o+=`<text x="${f(x-6)}" y="${f(cy)}" transform="rotate(-90 ${f(x-6)} ${f(cy)})" class="igs-dim" text-anchor="middle">${tx}</text>`; }
-    else if(t==='v'){ const [,,A,B,at,tx,op]=d, a=m(A), b=m(B), x=m([at,A[1]])[0], s=x<a[0]?-1:1, y1=Math.min(a[1],b[1]), y2=Math.max(a[1],b[1]);
-      if(Math.abs(a[0]-x)>1) o+=ln(a,[x+s*6,a[1]],INK,W1); if(Math.abs(b[0]-x)>1) o+=ln(b,[x+s*6,b[1]],INK,W1);
+    else if(t==='v'){ const [,,A,B,at,tx,op]=d, a=(op&&op.av&&M[op.av]||m)(A), b=m(B), x=m([at,A[1]])[0], s=x<a[0]?-1:1, sb=x<b[0]?-1:1, y1=Math.min(a[1],b[1]), y2=Math.max(a[1],b[1]);   /* op.av — точка A с соседнего вида */
+      if(Math.abs(a[0]-x)>1) o+=ln(a,[x+s*6,a[1]],INK,W1); if(Math.abs(b[0]-x)>1) o+=ln(b,[x+sb*6,b[1]],INK,W1);
       const short=y2-y1<tw(tx)+24; let cy=op&&op.tz!=null?m([at,op.tz])[1]:(y1+y2)/2;
       if(AUTO&&!short&&!(op&&op.fix)){ const w=tw(tx), bx=c=>[x-25,c-w/2-2,x-5,c+w/2+2], L=y2-y1, lo=y1+w/2+5, hi=y2-w/2-5;
         const C=[cy,(y1+y2)/2,...[0.18,-0.18,0.3,-0.3,0.4,-0.4].map(r=>(y1+y2)/2+r*L)].filter(c=>c>=lo&&c<=hi), ok=C.find(c=>free(bx(c),i));
