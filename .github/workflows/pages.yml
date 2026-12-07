@@ -13,17 +13,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: github-pages
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Собрать сайт без серверного кода
@@ -59,13 +55,3 @@ jobs:
           git add -A
           git commit -qm "Сайт ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${SITE_TOKEN}@github.com/nachert1830/site.git" main
-      # старая публикация из этого репозитория — пока домен не переехал в site; у закрытого репозитория на бесплатном тарифе не сработает
-      - uses: actions/configure-pages@v5
-        continue-on-error: true
-      - uses: actions/upload-pages-artifact@v3
-        continue-on-error: true
-        with:
-          path: _site
-      - id: deploy
-        continue-on-error: true
-        uses: actions/deploy-pages@v4
