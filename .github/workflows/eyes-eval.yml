@@ -18,9 +18,6 @@ on:
         description: 'только эти строки матрицы через запятую (например own,yandex-qwen,claude-opus-5.5); пусто — все'
         required: false
         default: ''
-  push:
-    branches: [claude/eyes-best-models]
-    paths: ['lab/dz/eyes-eval.js', 'lab/dz/eyes.js', 'server/lib/eyes.js', '.github/workflows/eyes-eval.yml']
 permissions:
   contents: read
 concurrency:
