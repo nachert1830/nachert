@@ -28,9 +28,12 @@ const ctx0=()=>{ try{ const a=window.RK3P&&RK3P.tutorCtx?RK3P.tutorCtx():null; i
    Вопрос идёт по ступеням: Мармелад отвечает сразу из разбора и данных сайта → наставник на сервере (ДЗ, РК3, РК2) →
    старшая модель (MM.deep). Вне задачи — «site»: разговор по странице. */
 const LK=()=>window.LUKA&&LUKA.here&&LUKA.head?LUKA:null, lkHere=()=>{ try{ const l=LK(); return l?l.here():null; }catch(e){ return null; } };
-const AIH=()=>/^#\/ai\b/.test(location.hash||''), HOMEP=()=>/^(#\/?)?$/.test(location.hash||'');   /* 06.12: звезда и на главной; #/ai — то же окно во весь экран */
+const AIH=()=>/^#\/ai\b/.test(location.hash||''), HOMEP=()=>/^(#\/?)?$/.test(location.hash||'');
 const pageKey=()=>String(location.hash||'#/').replace(/\/pt$/,'').slice(0,60);
 const ctx=()=>ctx0()||(window.MM_OFF?null:{kind:'site',key:pageKey()});
+/* 07.12 (решение автора): звезда только у самих чертежей — шаг РК3/РК2, чертёж ДЗ, чертёж с Мармеладом (luka.js); на остальных
+   страницах кнопки нет, но окно открывается как раньше (поиск на главной, #/ai) */
+const fabHere=C=>!!C&&(!isSite(C)||!!lkHere());
 const isSite=C=>!!C&&C.kind==='site';
 const onPage=()=>{ const h=location.hash||''; if(/^#\/ng\/rk3\/(p\/[a-z0-9]+|x)\/?$/.test(h)||/^#\/ng\/rk2\/(p\/[a-z]+(\/[a-z0-9]+)?|x)\/?$/.test(h)) return true;
   try{ return !!(TU()&&TU().here()); }catch(e){ return false; } };
@@ -427,7 +430,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   if(k==='L'){ open({L:b.dataset.l}); return; }
   const c=chips(C)[ROWQ[k]]; if(c&&c[1]) ask(c[1],{label:c[0]}); else open(); },true);
 function sync(){ const C=ctx(); if(AIH()&&C&&!(W&&W.classList.contains('on'))){ open({full:1}); return; }
-  if(C){ fab(); FAB.hidden=false; FAB.classList.toggle('row',C.kind==='topic'); } else if(FAB) FAB.hidden=true;
+  if(fabHere(C)){ fab(); FAB.hidden=false; FAB.classList.toggle('row',C.kind==='topic'); } else if(FAB) FAB.hidden=true;
   if(!C){ if(W&&W.classList.contains('on')) close(); return; }
   /* первый показ шага мог случиться раньше, чем загрузился этот файл, — строка кнопок дописывается на место */
   if(C.kind==='topic'){ const sol=document.querySelector('#rk3Sol'), tx=sol&&sol.querySelector('.rkp-solt'); if(tx&&!sol.querySelector('.rk3t-row')) tx.insertAdjacentHTML('afterend',rowHTML(C)); }

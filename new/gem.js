@@ -118,7 +118,11 @@ let rq=0; new MutationObserver(()=>{ if(!rq) rq=requestAnimationFrame(()=>{ rq=0
 function fitIgb(){ document.querySelectorAll('#view .igb-pic').forEach(pic=>{ const sec=pic.parentElement; if(!sec||!pic.isConnected||sec.classList.contains('gpin-on')) return;
     if(!sec._gpin){ sec._gpin=1; pin(sec,{fig:'.igb-pic'}); }
     const nb=document.querySelector('.nav-bot'), dock=nb&&getComputedStyle(nb).display!=='none'?nb.getBoundingClientRect().height+16:0;
-    let below=0; for(let e=pic.nextElementSibling;e;e=e.nextElementSibling){ if(getComputedStyle(e).display==='none') continue; const cs=getComputedStyle(e); below+=e.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom); }
+    /* 07.12 (S2), «лист то больше, то меньше»: под текст шага — постоянный резерв (≈ 4 строки), а не его высота на этом шаге:
+       иначе у шага с длинным пояснением лист был ниже. Раскрытое «Подробнее» тоже не уменьшает лист — считаем только строку заголовка */
+    let below=0; for(let e=pic.nextElementSibling;e;e=e.nextElementSibling){ const cs=getComputedStyle(e); if(cs.display==='none'||e.hidden){ below+=e._fh||0; continue; }   /* спрятанная на этом шаге строка (кнопки прошлых построений) — место остаётся */
+      const h=e.matches('.igb-d')?112:e.matches('details')?((e.querySelector('summary')||e).getBoundingClientRect().height+2):e.getBoundingClientRect().height; if(!e.matches('.igb-d,details')) e._fh=h+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);
+      below+=h+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom); }
     const top=pic.getBoundingClientRect().top+scrollY, avail=Math.round(innerHeight-top-below-dock-14);
     pic.style.setProperty('--gfit',Math.max(240,Math.min(avail,innerWidth*1.25))+'px'); pic.classList.add('gfit'); }); }
 let fq=0; const fitSoon=()=>{ cancelAnimationFrame(fq); fq=requestAnimationFrame(fitIgb); };

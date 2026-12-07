@@ -84,8 +84,8 @@ async function run() {
         if (r.old) B(dev.name + ': на странице задания нет глав методички', r.old);
         if (r.words > 120) B(dev.name + ': страница задания — без длинного текста', r.words + ' слов');
         if (r.bubble) B(dev.name + ': Наставник сам не открывается', 'облачко открыто без запроса'); }
-      /* 06.12: одна звезда Наставника на всех страницах, кроме главной и #/ai; отдельного Мармелада (.mmg-b) нет */
-      if (await page.locator('.mmg-b, .lk-b').count() || !(await page.locator('.rk3t-fab >> visible=true').count())) B(dev.name + ': одна звезда Наставника на странице задания', 'нет звезды или видна вторая кнопка');
+      /* 07.12: звезда Наставника только у самих чертежей — на странице задания её нет; отдельного Мармелада (.mmg-b) нет */
+      if (await page.locator('.mmg-b, .lk-b, .rk3t-fab >> visible=true').count()) B(dev.name + ': на странице задания нет звезды Наставника', 'видна звезда или вторая кнопка');
       /* без варианта: поле «Твой вариант» (02.12 — вместо красной кнопки); номер запоминается */
       await page.evaluate(() => dzSetVar(0)); await check('#/ng5', '.dzp-prep', 'страница ДЗ №5 без варианта');
       await page.evaluate(() => { const f = document.querySelector('.dzp-vin'); f.querySelector('input').value = '12'; f.requestSubmit(); });
