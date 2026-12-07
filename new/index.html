@@ -30070,7 +30070,7 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
       +(hl>=2&&xs&&xs.how?`<ol class="rk3-xh rk3-hint">${xs.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>`:hl===1&&xs&&xs.how?`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint2>Как начертить?</button></p>`:''); }
   else { const wq=!tr&&Q.why&&QV(Q.why.k,q)===k;
     if(wq&&CUR.ans.why==null){ txt=qHTML('why',Q.why,q); hasQ=true; }
-    else txt=(wq?qHTML('why',Q.why,q):'')+stepP(q.steps[k].t)+xHTML(q.steps[k].x);
+    else txt=(wq?qHTML('why',Q.why,q):'')+stepP(q.steps[k].t)+xHTML(q.steps[k].x)+(window.GAPUI?GAPUI.btn(CUR,k):'');   /* S4: «Почему так? Подробнее» (gap.js) */
     if(last&&!hasQ){
       if(tr&&CUR.self==null){ txt+=selfHTML(q); hasQ=true; }
       else if(/* S4 */tr&&window.LABUI&&LABUI.failOn(CUR)){ txt+=LABUI.failHTML(CUR); hasQ=true; }
@@ -30152,7 +30152,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   /* репетитор (rk3tutor.js): «Открыть шаг N» — переход к шагу; в «реши сам» открытый так шаг считается сверенным */
   CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); }
     const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
-  const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); /* S4 */
+  const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
     v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; if(CUR.mode==='try') try{ window.LABC&&LABC.ev('start',{t:id,sd:(CUR.seed>>>0).toString(36)}); }catch(_){} try{ window.LABUI&&LABUI.open(CUR,id,CUR.mode); }catch(_){} /* S4 */ reach(); upd(); }));
     on(v.querySelector('[data-sreveal]'),()=>{ CUR.rev[CUR.k]=true; upd(); });
@@ -38847,7 +38847,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/lib/lab.js?v=1" defer></script>
 <script src="lab.js?v=2" defer></script>
 <script src="lab-ui.js?v=1" defer></script>
-<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
+<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=1" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=2" defer></script>
 <script src="panel.js?v=4" defer></script>
