@@ -29,6 +29,8 @@ test('только на верной сверке «Решу сам»: ошиб�
   assert.equal(B.html(cur({sq:null}),'perp',T),'','нет задачи');
   assert.equal(B.html(cur(),'',T),'','нет темы');
   assert.equal(B.html(null,'perp',T),'','нет CUR');
+  assert.equal(B.html(cur({lab:{seed:123456,open:false,n:1}}),'perp',T),'','верный повтор того же варианта после ошибки (H1)');
+  assert.match(B.html(cur({seed:5,lab:{seed:123456}}),'perp',T),/Где ещё/,'новый вариант после старой ошибки — строка есть');
 });
 test('текст ответа — из T.wb; без wb — только вопрос; кнопка — data-snew (тот же механизм, что «Другая задача этого типа»)', ()=>{
   const B=load(helper({'e8-back':'on'})).BKUI;

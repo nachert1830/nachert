@@ -5,7 +5,7 @@
      с тем же приёмом, сервер server/lib/rk3/gen.js → /api/rk3/task → T) — без модели и без сети;
      кнопка «Попробовать на другом варианте» — тот же механизм, что «Другая задача этого типа» (data-snew → fresh('try') в index.html).
    Ветвь off, нет помощника LABC, нет записи, вне окна, служебный заход, любая ошибка — '' (сегодняшний сайт пиксель в пиксель).
-   В момент ошибки (неверная сверка) — ничего: там H1.
+   В момент ошибки (неверная сверка) — ничего: там H1. Верный «Попробовать ещё раз» того же варианта (H1) — тоже ничего: это retry, не res.
    События: LABC.ev('back', {t, sd, k}) — показ (раз на вариант); {t, sd, k, a:'go'} — нажата кнопка. sd — (seed>>>0).toString(36), как у start.
    Классы — свой префикс bkw- (в new/index.html есть .bk-card и ~30 правил display:none!important — их не задевать).
    В new/index.html — только <script defer> и точка вызова с пометкой S4 в solHTML. */
@@ -28,6 +28,7 @@ const SHOWN=new Set();
 /* разметка строки. CUR — текущий вариант (index.html), id — тема, T — данные темы. Вызывать только на экране итога «Решу сам» */
 function html(CUR,id,T){ try{
   if(!CUR||CUR.mode!=='try'||CUR.self!==true||!CUR.sq||!id) return '';
+  if(CUR.lab&&CUR.lab.seed===CUR.seed) return '';   /* повтор варианта после ошибки (H1, lab-ui.js onFin: retry, не res) — не триггер W4 */
   if(!labOn()) return '';
   const sd=sdOf(CUR.seed), k=typeof CUR.k==='number'?CUR.k:null, ans=where(T);
   css(); const key=id+':'+sd; if(!SHOWN.has(key)){ SHOWN.add(key); const o={t:id,sd}; if(k!=null) o.k=k; ev(o); }
