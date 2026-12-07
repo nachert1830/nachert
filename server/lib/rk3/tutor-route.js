@@ -301,6 +301,8 @@ function hiddenOf(C,st,numsIn,seen){ const H={labels:new Set(),nums:new Set(),on
 /* что в тексте утекает из закрытых шагов: подписи и числа (±0,1 — округление модели) */
 function vetHidden(text,H,numsIn){ if(!H||!H.on) return []; const out=[];
   labsIn(text).forEach(l=>{ if(H.labels.has(l)) out.push(l); });
+  /* подписи без штриха с индексом — натуральные величины и совмещения (E₀, B₀, M₁): LAB_RE их не видит (замер tools/science-numbers.js 07.12) */
+  String(text).replace(/(?<![\p{L}\d])([A-ZА-ЯЁ][₀-₉]{1,2})(?![′″'\p{L}\d₀-₉])/gu,(m,l)=>{ if(H.labels.has(l)) out.push(l); return m; });
   numsIn(text).forEach(v=>{ if(v<=20&&Math.abs(v-Math.round(v))<1e-9) return; const r=r1(v); if([r,r1(r-0.1),r1(r+0.1)].some(x=>H.nums.has(x))) out.push(String(v)); });
   return out; }
 let THEO=null;

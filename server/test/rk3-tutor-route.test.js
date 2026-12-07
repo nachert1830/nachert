@@ -137,3 +137,11 @@ test('запасной ответ в «Решу сам» проходит стр
   assert.deepEqual(RT.vetHidden(now.text,H,T.numsIn),[]); assert.doesNotMatch(now.text,/37,8/);
   const w=RT.fallbackAnswer(C,{k:3,mode:'watch',rev:false},q,[],T.numsIn); assert.ok(w.text.length>0,'в «Смотрю» стража нет — ответ прежний');
 });
+
+test('страж видит подписи без штриха с индексом (E₀ — натуральная величина закрытого шага)',()=>{
+  const T=require('../lib/rk3/tutor'), RT=require('../lib/rk3/tutor-route');
+  const C=T.taskOf({id:'apex',seed:1002}), st={k:4,mode:'try',rev:false}, H=RT.hiddenOf(C,st,T.numsIn,['?']);
+  assert.ok(H.labels.has('E₀'),'E₀ — объект закрытого шага');
+  assert.deepEqual(RT.vetHidden('Гипотенуза K′E₀ — натуральный вид прямой b.',H,T.numsIn).filter(x=>x==='E₀'),['E₀']);
+  assert.deepEqual(RT.vetHidden('Шаг 4 — откладываем натуральную величину.',H,T.numsIn),[]);
+});
