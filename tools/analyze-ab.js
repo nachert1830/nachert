@@ -88,9 +88,9 @@ const TRIGGER={
 };
 
 /* ── статистика ── */
-function normCdf(z){ /* Φ(z) через erfc (W. J. Cody-подобная рациональная аппроксимация, погрешность < 1e-7) */
-  const t=1/(1+0.5*Math.abs(z)), y=t*Math.exp(-z*z/2-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
-  return z>=0?1-y/2:y/2; }
+function normCdf(z){ /* Φ(z) = 1 − erfc(z/√2)/2; erfc — аппроксимация Чебышёва (Numerical Recipes, erfcc), погрешность < 1,2e-7 */
+  const x=Math.abs(z)/Math.SQRT2, t=1/(1+0.5*x), y=t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+  return Math.min(1,Math.max(0,z>=0?1-y/2:y/2)); }
 function normInv(p){ /* обратная Φ, алгоритм Акклама (погрешность ~1e-9) */
   if(p<=0||p>=1) return p<=0?-Infinity:Infinity;
   const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],
@@ -112,7 +112,7 @@ const tTwoSided=(t,df)=>ibeta(df/2,0.5,df/(df+t*t));   /* P(|T| ≥ |t|) */
 function tInv(p,df){ /* квантиль t: бисекция по tTwoSided */ let lo=0, hi=1e3; const target=2*(1-p); for(let i=0;i<200;i++){ const m=(lo+hi)/2; if(tTwoSided(m,df)>target) lo=m; else hi=m; } return (lo+hi)/2; }
 
 const wilson=LAB.wilson, newcombe=LAB.newcombe;
-function propZ(k1,n1,k0,n0){ const p=(k1+k0)/(n1+n0), se=Math.sqrt(p*(1-p)*(1/n1+1/n0)); if(!se) return 1; const z=(k1/n1-k0/n0)/se; return 2*(1-normCdf(Math.abs(z))); }
+function propZ(k1,n1,k0,n0){ const p=(k1+k0)/(n1+n0), se=Math.sqrt(p*(1-p)*(1/n1+1/n0)); if(!se) return 1; const z=(k1/n1-k0/n0)/se; return Math.min(1,2*(1-normCdf(Math.abs(z)))); }
 function lfact(n){ return lgamma(n+1); }
 function fisher(a,b,c,d){ /* точный двусторонний для таблицы [[a,b],[c,d]] */
   const r1=a+b, r2=c+d, c1=a+c, n=r1+r2, lp=x=>lfact(r1)+lfact(r2)+lfact(c1)+lfact(n-c1)-lfact(n)-lfact(x)-lfact(r1-x)-lfact(c1-x)-lfact(r2-c1+x);
@@ -129,7 +129,7 @@ function holm(ps){ /* ps: массив p (null — пропуск) → скор�
   const idx=ps.map((p,i)=>[p,i]).filter(x=>x[0]!=null).sort((a,b)=>a[0]-b[0]), m=idx.length, out=ps.map(()=>null); let run=0;
   idx.forEach(([p,i],j)=>{ run=Math.max(run,Math.min(1,(m-j)*p)); out[i]=run; }); return out; }
 function srm(counts){ /* хи-квадрат согласия с равными долями */ const n=counts.reduce((a,b)=>a+b,0), k=counts.length; if(!n) return {chi2:0,p:1};
-  const e=n/k, chi2=counts.reduce((s,c)=>s+(c-e)**2/e,0); return {chi2,p:k===2?2*(1-normCdf(Math.sqrt(chi2))):1-gammaP((k-1)/2,chi2/2)}; }
+  const e=n/k, chi2=counts.reduce((s,c)=>s+(c-e)**2/e,0); return {chi2,p:Math.min(1,k===2?2*(1-normCdf(Math.sqrt(chi2))):1-gammaP((k-1)/2,chi2/2))}; }
 function gammaP(a,x){ /* регуляризованная нижняя неполная гамма (ряд) — для SRM при > 2 ветвях */ let s=1/a, t=s; for(let n=1;n<500;n++){ t*=x/(a+n); s+=t; if(t<s*1e-15) break; }
   return s*Math.exp(-x+a*Math.log(x)-lgamma(a)); }
 
