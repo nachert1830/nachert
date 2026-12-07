@@ -1,0 +1,63 @@
+{
+ "cpu": 4,
+ "desktop": false,
+ "res": {
+  "47": {
+   "open": 105,
+   "stepMed": 23,
+   "stepMax": 38,
+   "fps": 60,
+   "frMed": 17,
+   "frP95": 17,
+   "glPerFrame": 0,
+   "idleMut": 0,
+   "idleGl": 0,
+   "svg": 83,
+   "canvas": "—",
+   "heap": 24.5
+  },
+  "51": {
+   "open": 51,
+   "stepMed": 25,
+   "stepMax": 34,
+   "fps": 59,
+   "frMed": 17,
+   "frP95": 17,
+   "glPerFrame": 0,
+   "idleMut": 0,
+   "idleGl": 0,
+   "svg": 72,
+   "canvas": "—",
+   "heap": 24.7
+  },
+  "73": {
+   "open": 430,
+   "stepMed": 145,
+   "stepMax": 259,
+   "fps": 17,
+   "frMed": 17,
+   "frP95": 217,
+   "glPerFrame": 0,
+   "idleMut": 0,
+   "idleGl": 0,
+   "svg": 3618,
+   "canvas": "—",
+   "heap": 34.7
+  },
+  "89": {
+   "open": 174,
+   "stepMed": 58,
+   "stepMax": 82,
+   "fps": 31,
+   "frMed": 17,
+   "frP95": 83,
+   "glPerFrame": 0,
+   "idleMut": 0,
+   "idleGl": 0,
+   "svg": 1486,
+   "canvas": "—",
+   "heap": 27.1
+  },
+  "_errs": []
+ }
+}
