@@ -7139,7 +7139,7 @@ function mount(root,t,opt){
     const z=PZ.attach(paper,{state:S.z,max:8,relabel:lblScale,
       /* свайп по чертежу (без увеличения): влево — дальше, вправо — назад; на краях — пункт задачи, иначе «упор» */
       onSwipe:dir=>{ if(dir>0){ if(hidden(S.k)){ S.shown[S.pi+':'+S.k]=1; render(); } else if(S.k<N()) go(S.k+1); else if(S.pi<parts.length-1){ S.pi++; S.k=0; S.z={s:1,x:0,y:0}; render(); } else bump(); }
-        else { if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } else bump(); } }});
+        else { if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); else bump(); } }});
     lblScale(svg,svg._pzS||1);
     /* высота чертежа меняется после отрисовки (шторка пояснения) — точки пересчитать, чтобы не «дышали» */
     if(window.ResizeObserver){ if(S._dro) S._dro.disconnect(); S._dro=new ResizeObserver(()=>lblScale(svg,svg._pzS||1)); S._dro.observe(svg); }
@@ -7166,7 +7166,7 @@ function mount(root,t,opt){
     if(e.key==='ArrowRight'){ e.preventDefault();
       if(hidden(S.k)){ S.shown[S.pi+':'+S.k]=1; render(); }
       else if(S.k<N()) go(S.k+1); }
-    if(e.key==='ArrowLeft'){ e.preventDefault(); if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } }
+    if(e.key==='ArrowLeft'){ e.preventDefault(); if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); }   /* 07.12 (S2): с «Дано» — прошлая задача */
   }
   let ro=null, lastW=0;
   function destroy(){ finClose(); document.removeEventListener('keydown',key); if(ro) ro.disconnect(); document.body.classList.remove('present'); document.body.classList.remove('plfull'); }
