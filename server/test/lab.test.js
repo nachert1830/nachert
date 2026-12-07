@@ -140,9 +140,10 @@ test('волна W1–W6: показы приёмов stuck, gap, back, bank, aa
   assert.deepEqual(clean({e:'aar',n:3,t:'не тема'}),{e:'aar',a:'show',n:3},'чужая тема — без t');
   const c=club(), lid=lidOf(78); c.clock.t=Date.parse('2026-12-10T10:00:00Z');
   const r=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'stuck',t:'perp',sd:'s1',k:1,sig:'back'},{e:'gap',t:'perp',sd:'s1',k:1},{e:'back',t:'perp',sd:'s1'},{e:'bank',n:2},{e:'aar',n:1,a:'go',t:'perp'}]});
-  assert.equal(r.status,200); for(const id of ['e5-stuck','e6-gap','e7-next','e8-back','e9-bank','e10-aar']) assert.equal(r.data.arms[id],LAB.arm(lid,id),id+' активен 10.12');
+  assert.equal(r.status,200); for(const id of ['e5-stuck','e6-gap','e8-back','e9-bank']) assert.equal(r.data.arms[id],LAB.arm(lid,id),id+' активен 10.12');
   await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
   assert.deepEqual(X.map(x=>x.e).sort(),['aar','back','bank','gap','stuck']);
+  for(const id of ['e7-next','e10-aar']) assert.equal(r.data.arms[id],undefined,id+' исключён из волны до старта');
   c.clock.t=Date.parse('2026-12-13T10:00:00Z'); const r2=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'bank',n:1}]});
   assert.equal(r2.data.arms['e5-stuck'],undefined,'после стопа 12.12 волна W1–W6 не пишется');
 });

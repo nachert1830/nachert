@@ -59,11 +59,11 @@ function tick(){ if(!/^#\/ng\/rk3\/p\//.test(location.hash)){ key=''; return; } 
   idle++; if(idle>=(L.byId(E1).idle||150)&&offer(C,C.k)) shown[key]=1; }
 setInterval(tick,1000);
 
-/* ── волна W1–W6 (e5-stuck … e10-aar, docs/HYPOTHESES-2026-12-07.md §2): ветвь для экрана ──
+/* ── волна W1–W6 (e5-stuck, e6-gap, e8-back, e9-bank; e7, e10 исключены до старта — docs/PREREG §8): ветвь для экрана ──
    LABC.pick(id) → имя ветви; LABC.on(id) → включён ли не-контрольный приём (pick(id) !== control).
    Порядок: 1) localStorage lab_force_<id> = имя ветви — всегда (показ, снимки); 2) вне окна start…stop, служебный заход
    (владелец, автотесты, локальная копия) или отказ от статистики — «как до волны»: ветвь из поля записи was
-   (e6 — 'on': приём был у всех; e5, e8–e10 — 'off': не было — строку e5 до волны прятал CSS; e7 — 'engine'); 3) иначе — ветвь по lab_id (та же формула, что у сервера).
+   (e6 — 'on': приём был у всех; e5, e8, e9 — 'off': не было — строку e5 до волны прятал CSS); 3) иначе — ветвь по lab_id (та же формула, что у сервера).
    Нет записи — pick=null, on=false. Ошибка внутри — «как до волны». arm(id) прежний (e1–e4 не меняются). */
 const was=x=>x&&x.arms.indexOf(x.was)>=0?x.was:(x?x.control:null);
 function pick(id){ let x=null; try{ x=L.byId(id); if(!x) return null;

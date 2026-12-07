@@ -10,23 +10,20 @@ const mskDayEnd=d=>(d+1)*DAY-MSK;   /* первая миллисекунда с�
 /* ── эксперименты волны 07.12 — из lk/lib/lab.js (там же предрегистрация под замком CI: tools/lab/lock.js), разбор — здесь ── */
 /* подтверждающее семейство для поправки Холма — 4 проверки (docs/PREREG-2026-12-07.md, раздел 5) */
 const FAMILY=[['e2-socratic','fix'],['e2-socratic','next'],['e3-plan','d1'],['e4-predict','solo48']];
-/* волна W1–W6 (07.12, вечер; docs/HYPOTHESES-2026-12-07.md §2, PREREG §8): своё семейство Холма из первичных метрик волны,
+/* волна W1–W6 (07.12, вечер; docs/HYPOTHESES-2026-12-07.md §2, PREREG §8): своё семейство Холма из первичных метрик волны
+   (W3 e7-next и W6 e10-aar исключены до старта; их метрики topics72 и mockfix72 остались определёнными, но ни в одной записи не участвуют),
    отдельно от H1–H3 (их поверхность не меняется). Эксперимент, снятый с волны, — удалить его строку здесь, в GUARD и TRIGGER. */
 const WAVE2=[
   ['e5-stuck','done2h'],
   ['e6-gap','solo48'],
-  ['e7-next','topics72'],
   ['e8-back','solo48'],
-  ['e9-bank','clean72'],
-  ['e10-aar','mockfix72']];
+  ['e9-bank','clean72']];
 const FAMILIES=[FAMILY,WAVE2];
 const GUARD={'e2-socratic':['abandon'],'e4-predict':['watch_done'],   /* ограничители: смотрят на вред, решения «включить» не дают */
   'e5-stuck':['abandon'],
   'e6-gap':['abandon'],
-  'e7-next':['abandon'],
   'e8-back':['abandon'],
-  'e9-bank':['abandon'],
-  'e10-aar':['abandon']};
+  'e9-bank':['abandon']};
 const EXPS=LAB.EXPS.filter(x=>x.ext==='tools/analyze-ab.js').map(x=>Object.assign({},x,{
   confirm:FAMILIES.reduce((a,F)=>a.concat(F),[]).filter(f=>f[0]===x.id).map(f=>f[1]), guard:GUARD[x.id]||[] }));
 
@@ -101,10 +98,8 @@ const TRIGGER={
   /* волна W1–W6 */
   'e5-stuck':x=>x.e==='start',
   'e6-gap':x=>x.e==='watch'||x.e==='start',
-  'e7-next':x=>x.e==='visit'&&x.pg==='rk3',
   'e8-back':x=>x.e==='res'&&!!x.ok&&x.src!==2,   /* экран результата «Решу сам», не пробный РК3 */
-  'e9-bank':x=>x.e==='fail',
-  'e10-aar':x=>x.e==='res'&&x.src===2
+  'e9-bank':x=>x.e==='fail'
 };
 
 /* ── статистика ── */
