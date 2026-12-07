@@ -12,7 +12,8 @@ const DROP_DIRS = ['relay', 'lab/photos'];
 const keepLicense = rel => /(^|\/)(LICENSE[^/]*|[^/]*-LICENSE\.txt|README\.txt)$/i.test(rel);
 const dropFile = rel => !keepLicense(rel) && (
   /\.(md|py|toml|ya?ml)$/i.test(rel) || /(^|\/)\.gitignore$/.test(rel) ||
-  /(^|\/)(REPORT|PLAN|HANDOFF|SYSTEM|NOTES)[^/]*$/i.test(rel));
+  /* REPORT/PLAN/… — только не код: prep/plans.js, lab/dz/report2.js — части сайта (07.12: plans.js был ошибочно убран) */
+  (!/\.(js|mjs|css|html|json|png|jpg|svg|woff2?)$/i.test(rel) && /(^|\/)(REPORT|PLAN|HANDOFF|SYSTEM|NOTES)[^/]*$/i.test(rel)));
 const found = [];
 for (const d of DROP_DIRS) if (fs.existsSync(path.join(dir, d))) found.push(d + '/');
 (function walk(rel) {
