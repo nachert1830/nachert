@@ -4,7 +4,8 @@
    Не уходят: кто нажал «Нет» в уведомлении о cookie (тот же ключ nch2_ck, что у статистики) или отказался в #/privacy (lab_ok='0'), владелец, автотесты, локальная копия.
    Эксперимент e1-nudge, ветвь nudge: на скрытом шаге «Решу сам» после LAB.byId('e1-nudge').idle секунд без касаний —
    тихая строка под шагом «Застрял? Подскажу, зачем этот шаг» → та же «Подсказка», что у студента. Раз на шаг задачи.
-   Для показа и проверки: localStorage lab_force_e1-nudge = nudge | wait. */
+   Для показа и проверки: localStorage lab_force_e1-nudge = nudge | wait.
+   Волна W1–W6: LABC.pick(id) — ветвь, LABC.on(id) — «приём включён» (правило — у функции pick ниже). */
 (function(){ 'use strict';
 const L=self.LAB; if(!L) return;
 const E1='e1-nudge', OFF='lab_nudge_off', AB='abcdefghijklmnopqrstuvwxyz0123456789';
@@ -58,5 +59,18 @@ function tick(){ if(!/^#\/ng\/rk3\/p\//.test(location.hash)){ key=''; return; } 
   idle++; if(idle>=(L.byId(E1).idle||150)&&offer(C,C.k)) shown[key]=1; }
 setInterval(tick,1000);
 
-self.LABC={ev,arm,lid,flush,sent,_tick:tick,_idle:v=>{ idle=v; }};
+/* ── волна W1–W6 (e5-stuck … e10-aar, docs/HYPOTHESES-2026-12-07.md §2): ветвь для экрана ──
+   LABC.pick(id) → имя ветви; LABC.on(id) → включён ли не-контрольный приём (pick(id) !== control).
+   Порядок: 1) localStorage lab_force_<id> = имя ветви — всегда (показ, снимки); 2) вне окна start…stop, служебный заход
+   (владелец, автотесты, локальная копия) или отказ от статистики — «как до волны»: ветвь из поля записи was
+   (e5/e6 — 'on': приём был у всех; e8–e10 — 'off': не было; e7 — 'engine'); 3) иначе — ветвь по lab_id (та же формула, что у сервера).
+   Нет записи — pick=null, on=false. Ошибка внутри — «как до волны». arm(id) прежний (e1–e4 не меняются). */
+const was=x=>x&&x.arms.indexOf(x.was)>=0?x.was:(x?x.control:null);
+function pick(id){ let x=null; try{ x=L.byId(id); if(!x) return null;
+  const f=ls.get('lab_force_'+id); if(f&&x.arms.indexOf(f)>=0) return f;
+  if(optOut()||quiet()||!L.active(x,Date.now())) return was(x);
+  const a=L.arm(lid(),id); return x.arms.indexOf(a)>=0?a:was(x); }catch(e){ return was(x); } }
+function on(id){ try{ const x=L.byId(id); if(!x) return false; return pick(id)!==x.control; }catch(e){ return false; } }
+
+self.LABC={ev,arm,pick,on,lid,flush,sent,_tick:tick,_idle:v=>{ idle=v; }};
 })();
