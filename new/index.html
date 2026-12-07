@@ -3023,7 +3023,8 @@ body.plfull.inplayer .pl-cap{display:block!important;z-index:165;top:calc(12px +
 .igl-steps{padding:10px;border-radius:18px;background:var(--surf);border:1px solid var(--line)}
 .igl-nav{display:flex;align-items:center;gap:10px;margin:0 0 8px}.igl-nav .btn{flex:none;min-height:46px}.igl-nav .btn:disabled{opacity:.4;pointer-events:none}
 .igl-nt{flex:1;min-width:0;text-align:center}.igl-nt small{display:block;font:700 12px var(--mono);color:var(--mut)}.igl-ttl{display:flex;align-items:center;justify-content:center;text-align:center;min-height:2.5em;margin:0 4px 8px;font:700 17px/1.25 var(--disp)}
-.igl-pic{border:1px solid var(--line);border-radius:12px;background:#fff}.igl-pic svg{display:block;width:100%;height:auto;max-height:calc(100svh - 260px)}
+.igl-pic{border:1px solid var(--line);border-radius:12px;background:#fff}
+.igl-pic.igl-fix{display:flex;align-items:center;justify-content:center;overflow:hidden;max-height:calc(100svh - 230px)}.igl-pic.igl-fix>svg{width:100%!important;height:100%!important;max-height:none!important}.igl-pic svg{display:block;width:100%;height:auto;max-height:calc(100svh - 260px)}
 @media(max-width:640px){.igl-pic svg{max-height:none}.igl-nav .btn{padding:0 12px}}
 .igl-why{margin:10px 2px 0;font-size:15px;line-height:1.6;color:var(--ink2)}.igl-why p{margin:0 0 8px}.igl-why b{color:var(--ink)}
 .igl-why ol{margin:4px 0 10px;padding-left:22px;display:grid;gap:5px}.igl-h{display:block;font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--red)!important}
@@ -35334,7 +35335,8 @@ const ST=[
   why:'Чистовик — готовый документ по ЕСКД: на нём остаётся только то, что нужно, чтобы прочитать деталь.',g:'ГОСТ 2.104, 2.303, 2.305, 2.306, 2.307'}];
 
 /* кадр общий для всех шагов одного этапа (виды 1–7, сечение 8–14): чертёж не меняет масштаб и не прыгает, когда листаешь */
-function stepSVG(i){ const st=ST[i]; if(st.fin) return sheet(st.fin); const vb=s=>(/viewBox="([^"]+)"/.exec(s)[1]).split(' ').map(Number), grp=j=>ST[j].fin?-1:(j>=7?1:0), g=grp(i);
+/* 07.12 (S2): одна рамка на все шаги разбора (раньше — две: шаги 1–7 и 8+, и лист между ними «прыгал» по размеру) */
+function stepSVG(i){ const st=ST[i]; if(st.fin) return sheet(st.fin); const vb=s=>(/viewBox="([^"]+)"/.exec(s)[1]).split(' ').map(Number), grp=j=>ST[j].fin?-1:0, g=grp(i);
   const fr=stepSVG.fr||(stepSVG.fr={}); if(!fr[g]){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; ST.forEach((_,j)=>{ if(grp(j)!==g) return; const [a,b,w,h]=vb(stepRaw(j)); x0=Math.min(x0,a); y0=Math.min(y0,b); x1=Math.max(x1,a+w); y1=Math.max(y1,b+h); }); fr[g]=[x0,y0,x1-x0,y1-y0].map(f); }
   const B=fr[g], r=stepRaw(i), [a,b,w,h]=vb(r), V=B.join(' ');
   return r.replace('viewBox="'+[a,b,w,h].join(' ')+'"','viewBox="'+V+'"').replace(`<rect x="${a}" y="${b}" width="${w}" height="${h}" fill="#fff"/>`,`<rect x="${B[0]}" y="${B[1]}" width="${B[2]}" height="${B[3]}" fill="#fff"/>`); }
@@ -35797,7 +35799,9 @@ function page(v){
    <a class="igx-xl igx-xl-go" href="${HDZ('ig2')}"><b>Понял метод?</b> Теперь свой вариант ДЗ № 2 →</a>`});
   const D3=mount3d(v); let i=0; try{ i=Math.max(0,Math.min(ST.length-1,+sessionStorage.getItem('igl_step')||0)); }catch(e){}
   const show=(move)=>{ const s=ST[i]; let svg=''; try{ svg=stepSVG(i); }catch(e){ console.error(e); }
-    $(v,'#iglPic').innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>';
+    const pic=$(v,'#iglPic'); pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>';
+    /* рамка листа — по общему кадру шагов: финальный лист (другие пропорции) вписывается в ту же рамку, высота не прыгает */
+    try{ const fr=(stepSVG.fr||{})[0]; if(!fr){ const j=ST.findIndex(x=>!x.fin); if(j>=0) stepSVG(j); } const F=(stepSVG.fr||{})[0]; if(F){ pic.style.aspectRatio=F[2]+' / '+F[3]; pic.classList.add('igl-fix'); } }catch(e){}
     $(v,'#iglN').textContent='Шаг '+(i+1)+' из '+ST.length; $(v,'#iglT').textContent=s.t; $(v,'#iglD').innerHTML=`<b class="igl-h">Делаем</b><ol>${s.act.map(x=>`<li>${x}</li>`).join('')}</ol><b class="igl-h">Почему так</b><p>${s.why}</p>`; $(v,'#iglG').textContent=s.g||''; $(v,'#iglG').hidden=!s.g;
     $$(v,'.igb-nums button').forEach(b=>{ const j=+b.dataset.k; b.classList.toggle('on',j===i); b.classList.toggle('done',j<i); });
     $(v,'#iglSteps [data-a="-1"]').disabled=i===0; $(v,'#iglSteps [data-a="1"]').disabled=i===ST.length-1;
