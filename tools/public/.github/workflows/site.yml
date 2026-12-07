@@ -28,6 +28,7 @@ jobs:
           - normow
           - igs
           - gym,crawl,normom
+          - newcopy
           - igpt,adequacy,dzvar,rk2,random
           - core,variants,print,ig4,lk,points,rkp,live,rk3ig,rkg,me,prov,track,ng3,cert,colors,theory
     steps:
