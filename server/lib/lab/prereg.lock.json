@@ -18,5 +18,25 @@
   "sha": "b017c5a6569c033a24aa2a1286c4c19f02ddc124c30dba692e77c54ad9e996b8",
   "start": "2026-12-08",
   "locked": "2026-12-07"
+ },
+ "e5-stuck": {
+  "sha": "073c6f41e8126fc62785aa030a3095789a2f9e103fd341b76751d5fda8f2fd79",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ },
+ "e6-gap": {
+  "sha": "f4b9544bc9bdb510c34eca990133257e81b646cd5fc3f2ea4c4707691a7c3248",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ },
+ "e8-back": {
+  "sha": "afe993b42ba4be4031fb948420fdd8f7e4a3cddc6b1fa08ac5037c00c79e1445",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ },
+ "e9-bank": {
+  "sha": "99b86170bc660e27a276b339c55a69cc944997512a0836f356c7c3d27fe90d33",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
  }
 }

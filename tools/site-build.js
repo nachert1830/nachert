@@ -149,10 +149,10 @@ function deferCSS(file, critFile, outDir) {
   let min = minifyCSS(all); if (sameCSS(all, min)) min = all;
   const name = sha(min) + '.css'; fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, name), min);
   hrefs.filter(h => /^b\//.test(h)).forEach(h => fs.rmSync(path.join(dir, h), { force: true }));   /* вынесенный ранее большой стиль — теперь внутри общего файла */
-  head = head.slice(0, at) + '<style>' + crit + '</style>\n' + head.slice(at);
-  let body = html.slice(hEnd); const i = body.search(/<script src=/); if (i < 0) throw new Error('нет внешних скриптов в <body>');
-  body = body.slice(0, i) + '<link rel="stylesheet" href="' + rel + '/' + name + '">\n' + body.slice(i);
-  fs.writeFileSync(file, head + body);
+  /* 07.12 вечер: полные стили — снова в <head>, сразу за встроенными. В <body> Safari на iPhone иногда рисовал страницу
+     до их прихода: шапка без оформления, логотип на весь экран. Стиль в <head> держит первую отрисовку — так на всех браузерах */
+  head = head.slice(0, at) + '<style>' + crit + '</style>\n<link rel="stylesheet" href="' + rel + '/' + name + '">\n' + head.slice(at);
+  fs.writeFileSync(file, head + html.slice(hEnd));
   return { links: hrefs.length, crit: Buffer.byteLength(crit), full: Buffer.byteLength(min) };
 }
 

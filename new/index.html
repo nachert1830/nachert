@@ -891,7 +891,7 @@ svg.dwg .g-old .mc{opacity:.5}
 :root[data-ds=b] svg.dwg .halo{display:none}
 :root[data-ds=b] svg.dwg .g-old .mc,:root[data-ds=c] svg.dwg .g-old .mc{--mc:#a7aebb!important;opacity:1}
 :root[data-ds=c] svg.dwg .mc{--mc:#3567b5!important}
-svg.dwg .g-new{animation:gnew .6s var(--ease) both}
+svg.dwg .g-new{animation:gnew .6s var(--ease) both}svg.dwg.cam-same .g-new{animation:none}
 @keyframes gnew{from{opacity:0}to{opacity:1}}
 svg.dwg .halo{animation:ghalo 1.6s ease-out both}
 @keyframes ghalo{0%{opacity:0}18%{opacity:1}100%{opacity:.35}}
@@ -3024,7 +3024,8 @@ body.plfull.inplayer .pl-cap{display:block!important;z-index:165;top:calc(12px +
 .igl-steps{padding:10px;border-radius:18px;background:var(--surf);border:1px solid var(--line)}
 .igl-nav{display:flex;align-items:center;gap:10px;margin:0 0 8px}.igl-nav .btn{flex:none;min-height:46px}.igl-nav .btn:disabled{opacity:.4;pointer-events:none}
 .igl-nt{flex:1;min-width:0;text-align:center}.igl-nt small{display:block;font:700 12px var(--mono);color:var(--mut)}.igl-ttl{display:flex;align-items:center;justify-content:center;text-align:center;min-height:2.5em;margin:0 4px 8px;font:700 17px/1.25 var(--disp)}
-.igl-pic{border:1px solid var(--line);border-radius:12px;background:#fff}.igl-pic svg{display:block;width:100%;height:auto;max-height:calc(100svh - 260px)}
+.igl-pic{border:1px solid var(--line);border-radius:12px;background:#fff}
+.igl-pic.igl-fix{display:flex;align-items:center;justify-content:center;overflow:hidden;max-height:calc(100svh - 230px)}.igl-pic.igl-fix>svg{width:100%!important;height:100%!important;max-height:none!important}.igl-pic svg{display:block;width:100%;height:auto;max-height:calc(100svh - 260px)}
 @media(max-width:640px){.igl-pic svg{max-height:none}.igl-nav .btn{padding:0 12px}}
 .igl-why{margin:10px 2px 0;font-size:15px;line-height:1.6;color:var(--ink2)}.igl-why p{margin:0 0 8px}.igl-why b{color:var(--ink)}
 .igl-why ol{margin:4px 0 10px;padding-left:22px;display:grid;gap:5px}.igl-h{display:block;font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--red)!important}
@@ -3069,7 +3070,7 @@ body.plfull.inplayer .pl-cap{display:block!important;z-index:165;top:calc(12px +
 .igp-txt{margin:10px 4px 2px;min-height:4.8em;font-size:15px;line-height:1.55;color:var(--ink2)}.igp-txt p{margin:0 0 6px}.igp-txt b{color:var(--ink)}.igp-txt .igp-mk{color:var(--red)}
 .igl-home{border-color:color-mix(in srgb,var(--red) 45%,var(--line))!important}.igl-home .igx-n{color:var(--red)}
 /* ── 3D к задаче ── */
-.t3d{position:fixed;inset:0;z-index:300;background:rgba(10,14,24,.55);display:flex;align-items:center;justify-content:center;padding:10px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:t3din .18s ease}
+.t3d{position:fixed;inset:0;z-index:300;background:rgba(10,14,24,.62);display:flex;align-items:center;justify-content:center;padding:10px;animation:t3din .18s ease}   /* без размытия подложки (07.12): оно пересчитывалось на каждом кадре вращения */
 @keyframes t3din{from{opacity:0}to{opacity:1}}
 body.t3d-open{overflow:hidden}
 .t3d{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
@@ -3177,7 +3178,7 @@ html.t3d-lock,html.t3d-lock body{overscroll-behavior:none}
 .t3d-stage svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .t3d-stage svg:active{cursor:grabbing}
 .t3d-stage svg.t3d-back{position:absolute;inset:0;pointer-events:none}.t3d-stage canvas.t3d-gl{position:absolute;pointer-events:none}.t3d-stage svg.t3d-front{position:relative}
-.t3d-views{position:absolute;left:8px;top:8px;display:flex;padding:3px;gap:2px;border-radius:12px;background:color-mix(in srgb,var(--surf) 88%,transparent);border:1px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.t3d-views{position:absolute;left:8px;top:8px;display:flex;padding:3px;gap:2px;border-radius:12px;background:var(--surf);border:1px solid var(--line)}   /* без размытия подложки: под ней холст, который меняется каждый кадр — размытие пересчитывалось бы на каждом кадре */
 .t3d-views button{min-height:34px;padding:0 11px;border:0;border-radius:9px;background:none;color:var(--ink2);font:600 13px var(--sans);cursor:pointer}
 .t3d-views button.on{background:linear-gradient(135deg,#2a5aa6,#3567b5);color:#fff}
 .t3d-zm{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
@@ -3199,9 +3200,9 @@ html.t3d-lock,html.t3d-lock body{overscroll-behavior:none}
 .t3d-leg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 14px 10px;font-size:12px;color:var(--mut)}
 .t3d-leg span{display:inline-flex;align-items:center;gap:6px}
 .t3d-leg i{display:inline-block;width:14px;height:10px;border-radius:3px}.t3d-leg i.ln{height:0;border-top:1.5px dashed #6b7280;border-radius:0}
-.t3d-lb{font:italic 600 15px 'Times New Roman','Liberation Serif','Noto Serif',Georgia,serif;letter-spacing:.01em;paint-order:stroke;stroke:var(--t3bg);stroke-width:3.2px;stroke-linejoin:round}
+.t3d-lb{font:italic 600 16.5px 'Times New Roman','Liberation Serif','Noto Serif',Georgia,serif;letter-spacing:.01em;paint-order:stroke;stroke:var(--t3bg);stroke-width:3.6px;stroke-linejoin:round}
 .t3d-chip{fill:var(--t3bg);fill-opacity:.93;stroke-opacity:.5;stroke-width:1.1}
-.t3d-lb.sm{font-size:13px}
+.t3d-lb.sm{font-size:13.5px}
 .t3d-ax{font:italic 600 17px 'Times New Roman','Liberation Serif',Georgia,serif;fill:var(--t3ink)}
 .t3d-pl{font:italic 600 17px 'Times New Roman','Liberation Serif',Georgia,serif;opacity:.85}
 @media(max-width:560px){.t3d{padding:0}.t3d-box{height:100dvh;border-radius:0;border:0}.t3d-top{padding-top:calc(10px + env(safe-area-inset-top))}.t3d-leg{padding-bottom:calc(10px + env(safe-area-inset-bottom))}}
@@ -3514,7 +3515,7 @@ header,:root[data-theme=dark] header{background:color-mix(in srgb,var(--paper) 8
 .pl-donebtns .pl-share{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px!important;font-weight:800;color:#fff!important;border:0!important;background:linear-gradient(120deg,#3d6bff,#7a5cff 55%,#e0559c)!important;box-shadow:0 14px 30px -14px #7a5cff,inset 0 1px 0 rgba(255,255,255,.3)!important}
 .pl-donebtns .pl-share:active{transform:scale(.97)}
 .igx-steps-only>.igx-tabs,.igx-steps-only>[data-p="3d"],.igx-steps-only>[data-p="unf"],.igx-steps-only>[data-p="sheet"]{display:none!important}
-.igx-ptabs{margin:4px 0 10px}
+
 .igpop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px}
 .igpop-bg{position:absolute;inset:0;background:rgba(5,9,25,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .22s}
 .igpop-c{position:relative;width:min(400px,100%);background:var(--surf);border-radius:30px;padding:14px 14px 16px;box-shadow:0 30px 70px -20px rgba(0,0,0,.6);transform:scale(.86) translateY(20px);opacity:0;transition:transform .3s cubic-bezier(.3,1.4,.5,1),opacity .2s}
@@ -3670,7 +3671,7 @@ body .pl-zoom .pl-zb.t3btn::after{display:none!important}
   .t3d.t3-ep .t3d-ep{grid-column:2;grid-row:2;margin:0 10px 0 8px}
   .t3d.t3-ep .t3d-info,.t3d.t3-ep .t3d-opts,.t3d.t3-ep .t3d-ctl,.t3d.t3-ep .t3d-leg{grid-column:1/-1}
 }
-.t3d-lb{stroke-width:3px!important}
+.t3d-lb{stroke-width:3.6px!important}
 .t3d-pl{opacity:1!important;font-size:15px!important}
 .t3d-leg i.p2{background:rgba(31,71,184,.12);border:1px solid rgba(31,71,184,.4)}
 .t3d-leg i.p1{background:rgba(196,176,128,.25);border:1px solid rgba(138,116,66,.45)}
@@ -5303,6 +5304,10 @@ header .subj a.on{background:var(--strap)!important;color:#fff!important}
 .rk3-fig{background:#fff;border-radius:14px;padding:4px;overflow:hidden}
 .rk3-fig svg{display:block;width:100%;height:auto;margin:0 auto}
 .rk3-sol .rk3-fig{cursor:pointer}
+/* 07.12 (S2): у страниц РК3 нет анимации появления — снятие html.rl-quiet через 450 мс перезапускало pgin, и страница с листом появлялась второй раз */
+.wrap.page.rk3-page{animation:none!important}
+.rk3-skel .rk3-fig{display:flex;align-items:center;justify-content:center}
+.rk3-skel .rk3-fig .rk3-wait{background:none;color:#5b6474}
 .rk3-sb{display:flex;gap:8px;justify-content:space-between;margin:10px 0 4px}
 .rk3-sb .btn{flex:1}
 .rk3-ans{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--red,#c9302c) 8%,var(--surf));font-size:14.5px;line-height:1.45}
@@ -5473,6 +5478,30 @@ body .pl-zoom .pl-zb.past{font:700 12.5px var(--sans)!important;width:auto!impor
 body .pl-zoom .pl-zb.past i{width:10px;height:10px;border-radius:50%;border:2px solid currentColor;display:inline-block;flex:none}
 body .pl-zoom .pl-zb.past.on i{background:currentColor}
 
+/* ═════════ 07.12 (ночь, S2): отработанные линии — блеклые, текущий шаг — яркий; камера и жесты (PZ, CAM) ═════════
+   Построенное на прошлых шагах (.g-old) — прозрачность 0,36 и тоньше: когда линий много, глаз видит только новое; подписи прошлых
+   шагов чуть ярче линий (их читают). Красное искомое из прошлого шага — заметнее серого. Условие (.g-given) — как было, тушью.
+   Только на экране: печать (allStepsHTML, листы ДЗ) — без изменений. Политика цвета — docs/color-policy.md («Прошлые шаги»). */
+@media screen{
+  svg.dwg .g-old{opacity:1}
+  svg.dwg .g-old :is(line,path,polyline,polygon,ellipse,rect,circle){stroke-opacity:.36;fill-opacity:.36}   /* не opacity: без отдельного слоя на каждый элемент — дешевле отрисовка */
+  svg.dwg .g-old .mc{opacity:1}
+  svg.dwg .g-old [stroke-width="2.3"],svg.dwg .g-old [stroke-width="2.5"],svg.dwg .g-old [stroke-width="2.6"],svg.dwg .g-old [stroke-width="2.7"]{stroke-width:1.4px}
+  svg.dwg .g-old [stroke-width="1.6"],svg.dwg .g-old [stroke-width="1.5"],svg.dwg .g-old [stroke-width="1.3"]{stroke-width:1px}
+  svg.dwg .g-old [stroke-width="1.1"],svg.dwg .g-old [stroke-width="1.05"],svg.dwg .g-old [stroke-width="1"]{stroke-width:.75px}
+  svg.dwg .g-old [stroke="#c9302c"]{stroke-opacity:.6}
+  svg.dwg .g-old text{opacity:.62}
+}
+.pz-on{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pz-on>svg.dwg{transform-origin:50% 50%}
+.pz-on.zoomed{cursor:grab}
+.pz-on.zoomed:active{cursor:grabbing}
+svg.dwg.cam-pre .g-new{opacity:0}
+svg.dwg .cam-hl{animation:camhl calc(var(--cam-ms,1800ms)/3) ease-in-out 3 alternate}
+svg.dwg text.cam-hl{animation-name:camhlt}
+@keyframes camhl{to{stroke-width:4px;opacity:1}}
+@keyframes camhlt{to{stroke:#ffd54a;stroke-width:calc(var(--lf,11.5px)*.5);opacity:1}}
+@media (prefers-reduced-motion:reduce){ svg.dwg .cam-hl{animation:none;stroke-width:3.5px;opacity:1} }
 /* ═════════ ЧЕРТЁЖ v5 (редизайн, docs/REDESIGN-PROMPT.md): лист как плакат кафедры ═════════
    • подписи — чертёжный шрифт тип Б (osifont, наклонный), один размер на всех чертежах, подложка цвета бумаги;
    • толщины линий — в экранных пикселях, не зависят от масштаба: контур ≈ 2,3 px, построения ≈ 1 px, линии связи ≈ 0,7 px (ГОСТ 2.303: s и s/3);
@@ -5732,16 +5761,20 @@ document.addEventListener('keydown',function(e){ if(e.defaultPrevented||e.altKey
    размер чертежа при этом не меняется (рост поля = отрицательный отступ сверху) */
 window.liftQ=function(box){ if(!box) return; var t=box.querySelector(':scope>.rkp-solt,.epx-side'); if(!t) return;
   t.style.removeProperty('height'); t.style.removeProperty('flex-basis'); t.style.removeProperty('margin-top'); t.classList.remove('q-lift','q-grow');
+  /* 07.12 (S2): поле поверх низа листа — камера сдвигает чертёж в видимую часть листа (сам лист не меняется) */
+  var fz=box.querySelector(':scope>.rk3-fig'), inset=function(px){ try{ if(fz&&fz._pz) fz._pz.setInset(px); }catch(e){} }; inset(0);
   /* 03.12: высоту пояснения на РК3 студент задаёт сам (ручка над полем) — она важнее автоподстройки */
   /* «поверх чертежа» (кнопка у ручки): чертёж занимает всё место, пояснение лежит на нём полупрозрачной плашкой */
   if(innerWidth<=899&&box.closest('.rk3-page')){ var uh=0, ov=false; try{ uh=+localStorage.getItem('rk3solh')||0; ov=localStorage.getItem('rk3ov')==='1'; }catch(e){}
     box.classList.toggle('ov',ov); var gr=box.querySelector(':scope>.rk3-grip'); if(gr) gr.style.removeProperty('margin-top');
     if(ov&&!uh) uh=Math.min(Math.round(box.clientHeight*.38),t.scrollHeight+2);
     if(uh){ window.rk3Size(box,t,uh); return; } }
-  if(innerWidth>899||!t.querySelector('.rk3-q')) return;
-  var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*(box.closest('.rk3-page')?0.45:0.55):0);
-  /* 03.12: на РК3 поле растёт, а чертёж уменьшается и остаётся целиком видимым — окно вопроса больше не наезжает на чертёж */
-  if(ex>4){ const rk3=!!box.closest('.rk3-page'); t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); if(!rk3) t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add(rk3?'q-grow':'q-lift'); } };
+  /* 07.12 (S2): раскрытые «Как начертить и почему» и таблица данных — тоже поверх низа чертежа, а не за счёт его высоты */
+  if(innerWidth>899||!t.querySelector('.rk3-q,.rk3-x[open],.rk3-dat[open],ol.rk3-hint')) return;
+  var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*(box.closest('.rk3-page')?0.32:0.55):0);   /* РК3: поле закрывает не больше трети листа — ответный чертёж не мельчает, длинный текст прокручивается */
+  /* 07.12 (S2), баг «лист то больше, то меньше»: с 03.12 на РК3 поле росло, а чертёж сжимался — на шагах с вопросом лист был меньше.
+     Теперь, как и в остальных разборах, поле выезжает вверх поверх низа листа (отрицательный отступ), размер листа не меняется */
+  if(ex>4){ t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add('q-lift'); inset(ex+6); } };
 /* высота пояснения РК3; в режиме «поверх чертежа» ручка с полем поднимаются на чертёж, место в колонке — 56 px */
 window.rk3Size=function(box,t,h){ var mx=Math.round(box.clientHeight*.72); h=Math.max(64,Math.min(mx,h)); t.style.setProperty('height',h+'px','important'); t.style.setProperty('flex-basis',h+'px','important');
   t.style.removeProperty('margin-top'); t.classList.remove('q-lift','q-grow'); t.classList.add('u-h'); var g=box.querySelector(':scope>.rk3-grip');
@@ -5772,7 +5805,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=32">
-<link rel="stylesheet" href="loader.css?v=1"><script src="pii.js?v=1"></script><script src="loader.js?v=1"></script>
+<link rel="stylesheet" href="loader.css?v=2"><script src="pii.js?v=1"></script><script src="loader.js?v=2"></script>
 <link rel="stylesheet" href="rk3sale.css?v=9">
 </head>
 <body>
@@ -6565,38 +6598,156 @@ window.DOTPX=function(svg,zs){ try{ if(!svg||!svg.viewBox) return; const vb=svg.
 (function(){ if(!window.ResizeObserver||!window.MutationObserver) return;
   const seen=new WeakSet();
   const fit=svg=>{ try{ const vb=svg.viewBox.baseVal; if(!vb||!vb.width||!svg.clientWidth) return; const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height); if(!(u>0)) return;
-    const lf=Math.max(7,Math.min(40,(innerWidth<900?13:14)/u)); svg.style.setProperty('--lf',lf.toFixed(2)+'px'); window.DOTPX(svg,1);
+    const zs=svg._pzS||1, lf=Math.max(2,Math.min(40,(innerWidth<900?13:14)/(u*zs))); svg.style.setProperty('--lf',lf.toFixed(2)+'px'); window.DOTPX(svg,zs);   /* zs — увеличение жестами (PZ) */
     if(svg._lf&&Math.abs(lf/svg._lf-1)>0.06&&window.DECLUTTER){ clearTimeout(svg._lft); svg._lft=setTimeout(()=>{ svg._lf=lf; delete svg.dataset.dc; try{ DECLUTTER(svg); }catch(e){} },120); }
     else if(!svg._lf){ svg._lf=lf; if(window.DECLUTTER&&!svg.dataset.dc) setTimeout(()=>{ try{ DECLUTTER(svg); }catch(e){} },0); } }catch(e){} };
   const ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));
-  /* «двигать чертёж» на шаге РК3: меняется viewBox (не CSS-масштаб — от него в Safari оставался след из точек), подписи и точки
-     остаются одного размера на экране; увеличение и сдвиг сохраняются между шагами одной задачи, новая задача — с начала */
-  const Z={s:1,cx:.5,cy:.5}, P=new Map(); let g0=null, key=location.hash;
-  const b0=svg=>svg._vb0||(svg._vb0=(()=>{ const b=svg.viewBox.baseVal; return [b.x,b.y,b.width,b.height]; })());
-  const clampZ=()=>{ Z.s=Math.max(1,Math.min(6,Z.s)); const m=.5/Z.s; Z.cx=Math.max(m-.15,Math.min(1-m+.15,Z.cx)); Z.cy=Math.max(m-.15,Math.min(1-m+.15,Z.cy)); if(Z.s===1){ Z.cx=.5; Z.cy=.5; } };
-  const view=svg=>{ if(!svg||!svg.viewBox) return; const [x,y,w,h]=b0(svg), W=w/Z.s, H=h/Z.s;
-    svg.setAttribute('viewBox',[x+Z.cx*w-W/2,y+Z.cy*h-H/2,W,H].map(n=>n.toFixed(2)).join(' ')); fit(svg); };
-  const cur=()=>document.querySelector('#rk3Sol .rk3-fig svg.dwg');
-  const PAN=window.RK3PAN={on:false,view,reset(){ Z.s=1; Z.cx=.5; Z.cy=.5; const v=cur(); if(v) view(v); }};
-  addEventListener('hashchange',()=>{ const k=location.hash.replace(/\/\d+$/,''); if(k!==key){ key=k; Z.s=1; Z.cx=.5; Z.cy=.5; } });
-  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3pan]'); if(!b) return; e.preventDefault(); e.stopPropagation(); PAN.on=!PAN.on;
-    const f=b.closest('.rk3-fig'); if(f) f.classList.toggle('pan',PAN.on); b.setAttribute('aria-pressed',PAN.on); if(!PAN.on) PAN.reset(); try{ FX.buzz(8); }catch(_){} },true);
-  document.addEventListener('pointerdown',e=>{ const f=e.target.closest&&e.target.closest('.rk3-fig.pan'); if(!f||e.target.closest('button')) return; const svg=f.querySelector('svg.dwg'); if(!svg) return;
-    P.set(e.pointerId,[e.clientX,e.clientY]); try{ f.setPointerCapture(e.pointerId); }catch(_){} g0={svg,s:Z.s,cx:Z.cx,cy:Z.cy,P:new Map(P)}; e.preventDefault(); });
-  document.addEventListener('pointermove',e=>{ if(!g0||!P.has(e.pointerId)) return; P.set(e.pointerId,[e.clientX,e.clientY]); const svg=g0.svg, [,,w,h]=b0(svg);
-    const u0=Math.min(svg.clientWidth/w,svg.clientHeight/h);
-    const pts=[...P.values()], st=[...g0.P.values()];
-    if(pts.length>=2&&st.length>=2){ const d=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]), d0=Math.hypot(st[0][0]-st[1][0],st[0][1]-st[1][1])||1; Z.s=g0.s*d/d0; }
-    else { const a=pts[0], b=st[0]; Z.s=g0.s; Z.cx=g0.cx-(a[0]-b[0])/(u0*g0.s*w); Z.cy=g0.cy-(a[1]-b[1])/(u0*g0.s*h); }
-    clampZ(); const v=svg.isConnected?svg:cur(); if(v) view(v); });
-  const up=e=>{ if(!P.has(e.pointerId)) return; P.delete(e.pointerId); g0=P.size&&g0?{svg:g0.svg,s:Z.s,cx:Z.cx,cy:Z.cy,P:new Map(P)}:null; };
-  document.addEventListener('pointerup',up); document.addEventListener('pointercancel',up);
-  document.addEventListener('wheel',e=>{ const f=e.target.closest&&e.target.closest('.rk3-fig.pan'); if(!f) return; e.preventDefault(); Z.s*=Math.exp(-e.deltaY*.002); clampZ(); const v=f.querySelector('svg.dwg'); if(v) view(v); },{passive:false});
-  document.addEventListener('dblclick',e=>{ if(e.target.closest&&e.target.closest('.rk3-fig.pan')) PAN.reset(); });
-  let tm=0; const scan=()=>{ tm=0; document.querySelectorAll('.rk3-fig svg.dwg,.rkp-fig svg.dwg').forEach(svg=>{ if(seen.has(svg)) return; seen.add(svg); ro.observe(svg);
-      if(Z.s!==1&&svg.closest('#rk3Sol')) view(svg); else fit(svg); }); };
+  /* 07.12 (ночь, S2): «двигать чертёж» — кнопки больше нет (её надо было найти и включить, а без неё чертёж не двигался).
+     Жесты всегда работают сами — модуль PZ ниже; здесь — только подписи и точки под масштаб (fit). RK3PAN оставлен заглушкой для старых вызовов */
+  window.RK3PAN={on:false,view(){},reset(){ const z=window.PZ&&PZ.active(); if(z) z.reset(0); }};
+  let tm=0; const scan=()=>{ tm=0; document.querySelectorAll('.rk3-fig svg.dwg,.rkp-fig svg.dwg').forEach(svg=>{ if(seen.has(svg)) return; seen.add(svg); ro.observe(svg); fit(svg); }); };
+  window.FITLBL=fit;
   const go=()=>{ if(!tm) tm=requestAnimationFrame(scan); };
   if(document.body) new MutationObserver(go).observe(document.body,{childList:true,subtree:true}); else addEventListener('DOMContentLoaded',()=>new MutationObserver(go).observe(document.body,{childList:true,subtree:true}));
+})();
+/* ═════════ PZ и CAM (07.12, ночь, S2): жесты чертежа и «камера» — один модуль для плеера тетради (.pl-paper) и РК3 (.rk3-fig) ═════════
+   Жесты: щипок — масштаб вокруг пальцев; один палец при увеличении — сдвиг; двойное касание — приблизить / вернуть весь чертёж;
+   колесо мыши и щипок трекпада — масштаб, двумя пальцами по трекпаду при увеличении — сдвиг. Без увеличения один палец — свайп (шаг).
+   Двигается один слой — сам svg (CSS transform, на время жеста — отдельный слой композитора): за кадр SVG не перерисовывается.
+   Подписи и точки пересчитываются под новый масштаб один раз — когда жест закончился (o.relabel / FITLBL).
+   Камера (CAM, docs/CAMERA-API.md): плавный наезд на зону построения, подсветка и прорисовка линий — для шага и для ИИ-агента. */
+window.PZ=(function(){
+  const RM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
+  const EASE='cubic-bezier(.22,.7,.2,1)';
+  let LAST=null;
+  function attach(box,o){
+    if(!box) return null;
+    if(box._pz){ const z=box._pz; z.o=o||z.o; if(o&&o.state) z.Z=o.state; z.sync(); LAST=z; return z; }
+    o=o||{};
+    const z={box,o,Z:o.state||{s:1,x:0,y:0},inset:0}; box._pz=z; LAST=z;
+    const layer=()=>box.querySelector(z.o.sel||'svg.dwg');
+    const MAX=()=>z.o.max||8;
+    const k=()=>{ const L=layer(), H=L?L.clientHeight:0; return z.inset>0&&H>0?Math.max(.35,(H-z.inset)/H):1; };
+    const dy0=()=>-z.inset/2;
+    const clamp=()=>{ const Z=z.Z, L=layer(); if(!L) return; Z.s=Math.max(1,Math.min(MAX(),Z.s)); const W=L.clientWidth, H=L.clientHeight, S=Z.s*k();
+      const mx=Math.max(0,(S*W-W)/2), my=Math.max(0,(S*H-(H-z.inset))/2); Z.x=Math.max(-mx,Math.min(mx,Z.x)); Z.y=Math.max(-my,Math.min(my,Z.y)); if(Z.s<=1.001){ Z.s=1; Z.x=0; Z.y=0; } };
+    let st=0;
+    z.apply=(ms,quiet)=>{ const L=layer(); if(!L) return; clamp(); z.quiet=!!quiet; const Z=z.Z, S=Z.s*k();
+      L.style.transformOrigin='50% 50%';
+      L.style.transition=ms>0?'transform '+ms+'ms '+EASE:'none';
+      if(ms>0||z.live) L.style.willChange='transform';
+      const tr=(S===1&&Z.x===0&&Z.y===0&&!z.inset)?'':'translate3d('+Z.x.toFixed(2)+'px,'+(Z.y+dy0()).toFixed(2)+'px,0) scale('+S.toFixed(4)+')';
+      if(L.style.transform!==tr) L.style.transform=tr;
+      L._pzS=S; box.classList.toggle('zoomed',Z.s>1.01);
+      clearTimeout(st); st=setTimeout(settle,(ms>0?ms:0)+140); };
+    /* жест закончился: слой снова растровый как обычно (чёткие линии), подписи и точки — под новый масштаб */
+    const settle=()=>{ const L=layer(); if(!L||z.live) return; L.style.willChange=''; L.style.transition='';
+      /* наезд камеры на шаге (quiet) подписи не переставляет: это дорого (DECLUTTER), а при ×1,45 подписи и так читаются */
+      if(!z.quiet) try{ if(z.o.relabel) z.o.relabel(L,L._pzS||1); else if(window.FITLBL) FITLBL(L); }catch(e){} try{ z.o.onChange&&z.o.onChange(z.Z); }catch(e){} };
+    /* точка (cx, cy) экрана остаётся под пальцем при смене масштаба */
+    const at=(ns,cx,cy,ms)=>{ const L=layer(); if(!L) return; const Z=z.Z, r=L.getBoundingClientRect(), S=Z.s*k();
+      const c0x=r.left+r.width/2-Z.x, c0y=r.top+r.height/2-(Z.y+dy0()); ns=Math.max(1,Math.min(MAX(),ns)); const f=ns/Z.s, px=cx-c0x, py=cy-c0y, ty=Z.y+dy0();
+      Z.x=px-f*(px-Z.x); Z.y=(py-f*(py-ty))-dy0(); Z.s=ns; z.apply(ms||0); };
+    z.zoomAt=(s,cx,cy,ms)=>{ z.Z.user=true; at(s,cx,cy,ms); };
+    z.reset=(ms,quiet)=>{ const Z=z.Z; Z.s=1; Z.x=0; Z.y=0; Z.user=false; z.apply(ms==null?(RM()?0:280):ms,quiet); };
+    /* прямоугольник листа (единицы viewBox) — в центр видимой части; zoom — во сколько раз (по умолчанию — чтобы вошёл с полями) */
+    z.focusRect=(R,op)=>{ op=op||{}; const L=layer(); if(!L||!L.viewBox||!R) return false; const vb=L.viewBox.baseVal; if(!vb||!vb.width) return false;
+      const W=L.clientWidth, H=L.clientHeight, u=Math.min(W/vb.width,H/vb.height); if(!(u>0)) return false;
+      const ox=(W-vb.width*u)/2, oy=(H-vb.height*u)/2, qx=(R[0]+R[2]/2-vb.x)*u+ox-W/2, qy=(R[1]+R[3]/2-vb.y)*u+oy-H/2;
+      const Hv=H-z.inset, kk=k(), m=op.pad||1.3, fitS=Math.min(W/Math.max(1,R[2]*u*m),Hv/Math.max(1,R[3]*u*m))/kk;
+      let s=op.zoom!=null?+op.zoom:fitS; s=Math.max(1,Math.min(op.cap||MAX(),s)); if(op.zoom==null&&op.cap&&s<1.12) s=1;
+      const Z=z.Z, S=s*kk; Z.s=s; Z.x=-S*qx; Z.y=-S*qy; z.apply(op.ms==null?(RM()?0:420):(RM()?0:op.ms),op.quiet); return true; };
+    z.setInset=(px,ms)=>{ px=Math.max(0,Math.round(px||0)); if(px===z.inset) return; z.inset=px; z.apply(ms==null?(RM()?0:220):ms); };
+    z.layer=layer;
+    /* новый svg (следующий шаг): тот же масштаб и сдвиг сразу, без анимации */
+    z.sync=()=>{ const L=layer(); if(L&&L!==z.L){ z.L=L; z.apply(0); } };
+    /* ── указатели ── */
+    const P=new Map(); let pin=null, lastTap=null, tapT=0;
+    box.style.touchAction='none'; box.classList.add('pz-on');
+    /* 07.12: Safari на iPhone не всегда слушается touch-action — щипок двумя пальцами уходил в масштаб всей страницы, жест чертежа
+       обрывался (pointercancel), и чертёж не приближался. Два пальца и жесты Safari над чертежом — только наши (как у 3D) */
+    const no2=e=>{ if(e.touches&&e.touches.length>1&&e.cancelable) e.preventDefault(); };
+    box.addEventListener('touchstart',no2,{passive:false}); box.addEventListener('touchmove',no2,{passive:false});
+    ['gesturestart','gesturechange','gestureend'].forEach(t=>box.addEventListener(t,e=>{ if(e.cancelable) e.preventDefault(); },{passive:false}));
+    const skip=e=>e.target.closest&&e.target.closest('button,a,input,textarea,select,label,summary,.pl-zoom,.lk-b,.lk-w,.gpin-b,.pl-ask3d');
+    box.addEventListener('pointerdown',e=>{ if(e.button>0||skip(e)) return; P.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),mv:false}); try{ box.setPointerCapture(e.pointerId); }catch(_){}
+      if(P.size===2){ const a=[...P.values()]; pin={d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,s0:z.Z.s,mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2}; z.live=true; clearTimeout(tapT); lastTap=null; } });
+    box.addEventListener('pointermove',e=>{ const p=P.get(e.pointerId); if(!p) return; const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+      if(Math.hypot(p.x-p.x0,p.y-p.y0)>9) p.mv=true;
+      if(P.size>=2&&pin){ const a=[...P.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y), mx=(a[0].x+a[1].x)/2, my=(a[0].y+a[1].y)/2;
+        z.Z.x+=mx-pin.mx; z.Z.y+=my-pin.my; pin.mx=mx; pin.my=my; z.Z.user=true; at(pin.s0*d/pin.d0,mx,my,0); return; }
+      if(z.Z.s>1.01&&p.mv){ z.live=true; z.Z.x+=dx; z.Z.y+=dy; z.Z.user=true; z.apply(0); } },{passive:true});
+    const up=e=>{ const p=P.get(e.pointerId); if(!p) return; P.delete(e.pointerId);
+      z.moved=p.mv||pin?performance.now():z.moved;
+      if(pin){ if(P.size<2){ pin=null; } if(!P.size){ z.live=false; z.apply(0); } else { P.forEach(q=>{ q.mv=true; }); } return; }
+      if(P.size) return; const was=z.live; z.live=false; if(was) z.apply(0);
+      if(e.type==='pointercancel') return;
+      const dx=p.x-p.x0, dy=p.y-p.y0, dt=performance.now()-p.t0;
+      if(!p.mv&&dt<500){ const now=performance.now();
+        if(lastTap&&now-lastTap.t<320&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<40){ clearTimeout(tapT); lastTap=null;
+          if(z.Z.s>1.2) z.reset(); else z.zoomAt(2.5,p.x,p.y,RM()?0:260); return; }
+        lastTap={t:now,x:p.x,y:p.y}; if(z.o.onTap){ clearTimeout(tapT); tapT=setTimeout(()=>{ lastTap=null; try{ z.o.onTap(); }catch(err){ console.error(err); } },300); } return; }
+      if(z.Z.s<=1.01&&z.o.onSwipe&&Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&dt<900){ try{ z.o.onSwipe(dx<0?1:-1); }catch(err){ console.error(err); } } };
+    box.addEventListener('pointerup',up); box.addEventListener('pointercancel',up);
+    box.addEventListener('wheel',e=>{ if(skip(e)) return; e.preventDefault(); z.Z.user=true;
+      if(!e.ctrlKey&&z.Z.s>1.01&&(Math.abs(e.deltaX)>.5||e.shiftKey)){ z.Z.x-=e.deltaX||(e.shiftKey?e.deltaY:0); if(!e.shiftKey) z.Z.y-=e.deltaY; z.apply(0); return; }
+      at(z.Z.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY,0); },{passive:false});
+    /* жест не должен превращаться в клик по чертежу (переход на шаг, «откуда точка») */
+    box.addEventListener('click',e=>{ if(performance.now()-(z.moved||0)<400&&!skip(e)){ e.preventDefault(); e.stopPropagation(); } },true);
+    z.sync(); return z; }
+  function active(){ if(LAST&&LAST.box.isConnected) return LAST; const b=[...document.querySelectorAll('.pz-on')].reverse().find(x=>x._pz&&x.offsetParent!==null); return b?(LAST=b._pz):null; }
+  return {attach,active,RM};
+})();
+
+window.CAM=(function(){
+  const norm=x=>String(x==null?'':x).replace(/\s+/g,'').replace(/'/g,'′').replace(/"/g,'″').replace(/<[^>]+>/g,'');
+  const GEO='line,path,polyline,polygon,ellipse,circle,rect';
+  function svgOf(z){ return z&&z.layer(); }
+  /* ids → элементы чертежа: 'new' | 'old' | 'given' (построения шага), CSS-селектор, подпись («A′», «h″», «Σ₁») или массив из них */
+  function els(svg,ids){ if(!svg||ids==null) return []; const out=new Set();
+    [].concat(ids).forEach(id=>{ if(id&&id.nodeType===1){ out.add(id); return; } const s=String(id).trim(); if(!s) return;
+      if(/^(new|old|given)$/.test(s)){ svg.querySelectorAll('.g-'+s+' :is('+GEO+'),.g-'+s+' text').forEach(e=>out.add(e)); return; }
+      if(/^[.#\[]/.test(s)){ try{ svg.querySelectorAll(s).forEach(e=>out.add(e)); }catch(e){} return; }
+      const n=norm(s); svg.querySelectorAll('text').forEach(t=>{ if(norm(t.textContent).split('≡').includes(n)||norm(t.textContent)===n){ out.add(t);
+        const x=+(t.dataset.x0||t.getAttribute('x')), y=+(t.dataset.y0||t.getAttribute('y'));
+        if(isFinite(x)&&isFinite(y)) svg.querySelectorAll('circle').forEach(c=>{ if(Math.hypot(+c.getAttribute('cx')-x,+c.getAttribute('cy')-y)<16) out.add(c); }); } }); });
+    return [...out].filter(e=>!e.closest('.halo,.back,defs')); }
+  function bbox(svg,ids){ if(Array.isArray(ids)&&ids.length===4&&ids.every(v=>typeof v==='number')) return ids;
+    if(ids&&typeof ids==='object'&&!Array.isArray(ids)&&'w' in ids) return [ids.x,ids.y,ids.w,ids.h];
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; els(svg,ids).forEach(e=>{ try{ const b=e.getBBox(); if(!b||(!b.width&&!b.height&&e.tagName!=='circle')) return; x0=Math.min(x0,b.x); y0=Math.min(y0,b.y); x1=Math.max(x1,b.x+b.width); y1=Math.max(y1,b.y+b.height); }catch(_){} });
+    return isFinite(x0)?[x0,y0,Math.max(x1-x0,8),Math.max(y1-y0,8)]:null; }
+  function focus(t,o){ o=o||{}; const z=PZ.active(), svg=svgOf(z); if(!svg) return false; const R=bbox(svg,t); if(!R) return false; z.Z.user=true; return z.focusRect(R,{zoom:o.zoom,ms:o.ms,cap:o.cap}); }
+  function reset(ms){ const z=PZ.active(); if(!z) return false; z.reset(ms); return true; }
+  function highlight(ids,ms){ const z=PZ.active(), svg=svgOf(z); if(!svg) return 0; const L=els(svg,ids); ms=ms||1800;
+    L.forEach(e=>{ e.classList.remove('cam-hl'); void e.getBBox; e.classList.add('cam-hl'); e.style.setProperty('--cam-ms',(PZ.RM()?0:ms)+'ms'); });
+    setTimeout(()=>L.forEach(e=>e.classList.remove('cam-hl')),ms+60); return L.length; }
+  /* линии появляются «на глазах»: сплошные прорисовываются (stroke-dashoffset), штриховые, точки и подписи — проявляются */
+  function drawIn(ids,ms){ const z=PZ.active(), svg=svgOf(z); if(!svg||PZ.RM()) return 0; ms=ms||700; const L=els(svg,ids).slice(0,60), st=Math.min(90,ms/Math.max(1,L.length));
+    L.forEach((e,i)=>{ try{ const t=e.tagName, d=Math.round(i*st);
+      if((t==='line'||t==='path'||t==='polyline')&&!e.getAttribute('stroke-dasharray')){ let len=e.getTotalLength?e.getTotalLength():0; if(!(len>0)) return;
+        const m=e.getScreenCTM&&e.getScreenCTM(); len*=Math.max(1,m?Math.hypot(m.a,m.b):1);
+        e.animate([{strokeDasharray:len+' '+len,strokeDashoffset:len},{strokeDasharray:len+' '+len,strokeDashoffset:0}],{duration:ms,delay:d,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'}); }
+      else e.animate([{opacity:0},{opacity:1}],{duration:Math.round(ms*.6),delay:d,fill:'backwards'}); }catch(_){} });
+    return L.length; }
+  /* шаг сменился: камера наезжает на новое построение (не больше ×1,45 и только если оно занимает малую часть листа), новые линии прорисовываются.
+     Если студент сам увеличил чертёж — камера его не дёргает. o: {draw:true, back:false} */
+  /* работа камеры — в следующем кадре: смена шага рисуется сразу, без расчёта длин и рамок в обработчике нажатия;
+     новое построение до начала прорисовки спрятано (cam-pre), чтобы не мелькнуло целиком */
+  /* 07.12: чертёж шага без классов (g-new, cam-hl) — если геометрия та же, что на прошлом шаге, ничего не прорисовывать заново:
+     раньше одинаковое построение двух шагов строилось второй раз и чертёж «промигивал» */
+  let SIG=null;   /* шаг пересобирает рамку чертежа (новый PZ) — подпись прошлого шага держим здесь */
+  const sigOf=svg=>{ const t=svg.innerHTML.replace(/\sclass="[^"]*"/g,'').replace(/\sstyle="[^"]*"/g,''); let h=t.length; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return h; };
+  function step(o){ o=o||{}; const z=PZ.active(), svg=svgOf(z); if(!svg) return; const rm=PZ.RM();
+    try{ const sg=sigOf(svg), same=SIG===sg; svg.classList.toggle('cam-same',same); if(same) o=Object.assign({},o,{draw:false}); SIG=sg; }catch(_){}
+    if(o.draw&&!rm) svg.classList.add('cam-pre');
+    requestAnimationFrame(()=>{ if(!svg.isConnected) return; svg.classList.remove('cam-pre'); step0(z,svg,o); }); }
+  function step0(z,svg,o){
+    if(o.draw) drawIn('new',700);
+    if(z.Z.user||PZ.RM()) return;
+    const R=bbox(svg,'new'), vb=svg.viewBox&&svg.viewBox.baseVal;
+    if(!R||!vb||!vb.width||(R[2]*R[3])/(vb.width*vb.height)>.3){ if(z.Z.s!==1) z.reset(380,true); }
+    else z.focusRect(R,{cap:1.45,pad:1.6,ms:420,quiet:true}); }
+  return {focus,reset,highlight,drawIn,step,bbox:(ids)=>{ const z=PZ.active(); return bbox(svgOf(z),ids); },els:(ids)=>{ const z=PZ.active(); return els(svgOf(z),ids); }};
 })();
 function DRAWIN(els,stagger){
   [...els].slice(0,40).forEach((e,i)=>{ try{
@@ -6897,9 +7048,11 @@ function mount(root,t,opt){
     const paper=root.querySelector('.pl-paper'), sc=root.querySelector('.pl-scroll'), side=root.querySelector('.pl-side'); if(!paper||!sc||!side) return;
     const mob=window.innerWidth<900&&document.body.classList.contains('inplayer')&&!S.full&&!S.peek;
     if(mob&&opt.drag){ const H=paper.clientHeight+side.clientHeight, lo=58, hi=Math.max(lo,H-140), def=Math.round(H*0.3), h=opt.lean?Math.round(Math.max(lo,Math.min(hi,side.offsetHeight-sc.clientHeight+sc.scrollHeight+2))):Math.round(Math.max(lo,Math.min(hi,S.sh||def)));   /* копия, разбор ДЗ: шторка — по подписи шага, чертежу — всё остальное */
-      side.style.maxHeight=h+'px'; side.style.height=h+'px'; }
-    else if(mob){ side.style.maxHeight=''; const H=paper.clientHeight+side.clientHeight; if(H>200){ const need=sc.scrollHeight+2, tx=Math.round(Math.max(Math.min(96,need),Math.min(H*(S.sheet?0.62:0.24),need))); side.style.maxHeight=tx+'px'; side.style.height=tx+'px'; } }
-    else { side.style.maxHeight=''; side.style.height=''; }
+      side.style.maxHeight=h+'px'; side.style.setProperty('height',h+'px','important'); }   /* important: стиль «height:auto!important» (ПЛЕЕР ЗАДАЧИ v6) иначе сжимал шторку по тексту шага, и лист прыгал */
+    /* 07.12 (ночь, S2): лист не «дышит» — высота пояснения постоянная (24 % колонки, не меньше 96 px), не по длине текста шага:
+       раньше короткий шаг отдавал место чертежу, длинный забирал — белый лист то рос, то сжимался. Длинный текст прокручивается внутри («дальше ↓») */
+    else if(mob){ side.style.maxHeight=''; const H=paper.clientHeight+side.clientHeight; if(H>200){ const tx=Math.round(S.sheet?Math.max(96,H*0.62):Math.max(96,H*0.24)); side.style.maxHeight=tx+'px'; side.style.setProperty('height',tx+'px','important'); } }
+    else { side.style.maxHeight=''; side.style.removeProperty('height'); }
     const more=()=>{ if(side) side.classList.toggle('more',sc.scrollHeight-sc.clientHeight-sc.scrollTop>6); };
     more(); if(!sc._more){ sc._more=1; sc.addEventListener('scroll',more,{passive:true}); }
   }catch(e){} }
@@ -6936,12 +7089,11 @@ function mount(root,t,opt){
     let info=''; try{ info=opt.rep.info(); }catch(e){}
     return '';   /* «задача вернётся…» на экране конца не показываем: тренировка сама её предложит */
   }
-  let lastK=-1;
+  let lastK=-1, lastPi=-1;
+  /* 07.12 (S2): камера — на новый шаг плавно наезжает на зону нового построения, новые линии прорисовываются (CAM, docs/CAMERA-API.md) */
   function glowNew(){
-    const fwd=S.k>lastK&&lastK>=0; lastK=S.k; if(!fwd) return;
-    if(matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    const svg=root.querySelector('.pl-paper svg'); if(!svg) return;
-    DRAWIN(svg.querySelectorAll('.g-new :is(line,path,polyline), .g-new circle'),110);
+    const fwd=S.k>lastK&&lastK>=0&&S.pi===lastPi, moved=S.k!==lastK||S.pi!==lastPi; lastK=S.k; lastPi=S.pi; if(!moved) return;
+    try{ if(window.CAM) CAM.step({draw:fwd}); }catch(e){}
   }
   function helpHTML(st,k,p){
     let g=[]; try{ g=GLOSS.find((st.t||'')+' '+(st.d||'')+' '+(st.why||''),3); }catch(e){}
@@ -6955,7 +7107,7 @@ function mount(root,t,opt){
     const grip=root.querySelector('.pl-grip');
     if(grip){ const side=root.querySelector('.pl-side'), paper=root.querySelector('.pl-paper'); let d=null;
       const lim=()=>{ const H=paper.clientHeight+side.clientHeight; return [58,Math.max(58,H-140),H]; };
-      const setH=h=>{ const [lo,hi]=lim(); h=Math.round(Math.max(lo,Math.min(hi,h))); side.style.height=side.style.maxHeight=h+'px'; S.sh=h; return h; };
+      const setH=h=>{ const [lo,hi]=lim(); h=Math.round(Math.max(lo,Math.min(hi,h))); side.style.maxHeight=h+'px'; side.style.setProperty('height',h+'px','important'); S.sh=h; return h; };
       const save=()=>{ try{ localStorage.setItem('nch_plsh',String(S.sh)); }catch(e){} };
       grip.addEventListener('pointerdown',e=>{ d={y:e.clientY,h:side.clientHeight,m:false}; try{ grip.setPointerCapture(e.pointerId); }catch(x){} side.classList.add('dragging'); e.preventDefault(); });
       grip.addEventListener('pointermove',e=>{ if(!d) return; const dy=e.clientY-d.y; if(Math.abs(dy)>3) d.m=true; if(d.m) setH(d.h-dy); });
@@ -6995,36 +7147,23 @@ function mount(root,t,opt){
       cd.addEventListener('click',()=>tg()); cd.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } }); }
     const pr=q('.pl-pres'); if(pr) pr.addEventListener('click',()=>{ document.body.classList.toggle('present'); if(document.body.classList.contains('present')&&document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); else if(document.fullscreenElement) document.exitFullscreen(); });
   }
-  /* масштаб и сдвиг чертежа: колесо, щипок, перетаскивание, двойной тап; состояние живёт между шагами */
+  /* масштаб и сдвиг чертежа: колесо, щипок, перетаскивание, двойной тап; состояние живёт между шагами.
+     07.12 (S2): жесты — общий модуль PZ (один слой, transform, без перерисовки SVG за кадр); подписи и точки — под масштаб после жеста */
   function zoomBind(){
     const paper=root.querySelector('.pl-paper'), svg=paper&&paper.querySelector('svg.dwg'); if(!svg) return;
-    const Z=S.z, MAXS=8;
-    const clamp=()=>{ Z.s=Math.max(1,Math.min(MAXS,Z.s)); const r=paper.getBoundingClientRect(), mx=(Z.s-1)*r.width/2, my=(Z.s-1)*r.height/2;
-      if(Z.s===1){ Z.x=0; Z.y=0; } else { Z.x=Math.max(-mx,Math.min(mx,Z.x)); Z.y=Math.max(-my,Math.min(my,Z.y)); } };
-    const lblScale=()=>{ try{ const vb=svg.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const lf=Math.min(px/(u*Z.s),11.5*2.3); svg.style.setProperty('--lf',lf+'px'); DOTPX(svg,Z.s);
+    const lblScale=(L,zs)=>{ try{ const vb=L.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(L.clientWidth/vb.width,L.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const lf=Math.min(px/(u*zs),11.5*2.3); L.style.setProperty('--lf',lf+'px'); DOTPX(L,zs);
       /* подписи заново расставляются под новый размер (при увеличении им просторнее) */
-      if(svg._lf&&Math.abs(lf/svg._lf-1)>0.08&&window.DECLUTTER){ clearTimeout(svg._lft); svg._lft=setTimeout(()=>{ svg._lf=lf; delete svg.dataset.dc; DECLUTTER(svg); },160); } else if(!svg._lf) svg._lf=lf; }catch(e){} };
-    const apply=()=>{ clamp(); lblScale(); svg.style.transformOrigin='50% 50%'; svg.style.transform=Z.s===1?'':'translate('+Z.x+'px,'+Z.y+'px) scale('+Z.s+')'; paper.classList.toggle('zoomed',Z.s>1); };
-    const at=(ns,cx,cy)=>{ const r=paper.getBoundingClientRect(), px=cx-r.left-r.width/2, py=cy-r.top-r.height/2; ns=Math.max(1,Math.min(MAXS,ns)); const f=ns/Z.s; Z.x=px-f*(px-Z.x); Z.y=py-f*(py-Z.y); Z.s=ns; apply(); };
-    apply();
+      if(L._lf&&Math.abs(lf/L._lf-1)>0.08&&window.DECLUTTER){ clearTimeout(L._lft); L._lft=setTimeout(()=>{ L._lf=lf; delete L.dataset.dc; DECLUTTER(L); },160); } else if(!L._lf) L._lf=lf; }catch(e){} };
+    const bump=()=>{ paper.classList.add('bump'); setTimeout(()=>paper.classList.remove('bump'),260); };
+    const z=PZ.attach(paper,{state:S.z,max:8,relabel:lblScale,
+      /* свайп по чертежу (без увеличения): влево — дальше, вправо — назад; на краях — пункт задачи, иначе «упор» */
+      onSwipe:dir=>{ if(dir>0){ if(hidden(S.k)){ S.shown[S.pi+':'+S.k]=1; render(); } else if(S.k<N()) go(S.k+1); else if(S.pi<parts.length-1){ S.pi++; S.k=0; S.z={s:1,x:0,y:0}; render(); } else bump(); }
+        else { if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); else bump(); } }});
+    lblScale(svg,svg._pzS||1);
     /* высота чертежа меняется после отрисовки (шторка пояснения) — точки пересчитать, чтобы не «дышали» */
-    if(window.ResizeObserver){ if(S._dro) S._dro.disconnect(); S._dro=new ResizeObserver(()=>DOTPX(svg,Z.s)); S._dro.observe(svg); }
-    paper.style.touchAction='none';
-    paper.addEventListener('wheel',e=>{ if(e.target.closest('.lk-w')) return; e.preventDefault(); at(Z.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY); },{passive:false});
-    const P=new Map(); let d0=0,s0=1,lastTap=0,moved=false;
-    paper.addEventListener('pointerdown',e=>{ if(e.target.closest('.pl-zoom,.lk-b,.lk-w')) return; P.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=false; try{paper.setPointerCapture(e.pointerId);}catch(_){}
-      if(P.size===2){ const a=[...P.values()]; d0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); s0=Z.s; } });
-    paper.addEventListener('pointermove',e=>{ const o=P.get(e.pointerId); if(!o) return;
-      if(P.size===2){ P.set(e.pointerId,{x:e.clientX,y:e.clientY}); const a=[...P.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); if(d0>0) at(s0*d/d0,(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2); moved=true; return; }
-      const dx=e.clientX-o.x, dy=e.clientY-o.y; if(Z.s===1&&P.size===1){ o.sx=(o.sx||0)+dx; o.sy=(o.sy||0)+dy; } if(Math.abs(dx)+Math.abs(dy)>2) moved=true; P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:o.sx,sy:o.sy});
-      if(Z.s>1){ Z.x+=dx; Z.y+=dy; apply(); } });
-    const up=e=>{ const o0=P.get(e.pointerId); const had=P.delete(e.pointerId); if(!had) return;
-      if(o0&&Z.s===1&&e.pointerType!=='mouse'&&Math.abs(o0.sx||0)>56&&Math.abs(o0.sy||0)<46&&P.size===0){ const dir=(o0.sx<0)?1:-1; if(dir>0&&S.k>=N()){ paper.classList.add('bump'); setTimeout(()=>paper.classList.remove('bump'),260); } else if(dir<0&&S.k===0){ paper.classList.add('bump'); setTimeout(()=>paper.classList.remove('bump'),260); } else { if(dir>0&&hidden(S.k)){ S.shown[S.pi+':'+S.k]=1; render(); } else go(S.k+dir); } return; }
-      if(!moved&&P.size===0&&e.pointerType!=='mouse'||(!moved&&e.type==='pointerup'&&e.pointerType==='mouse'&&false)){ const t=Date.now(); if(t-lastTap<320){ at(Z.s>1.2?1:2.6,e.clientX,e.clientY); lastTap=0; } else lastTap=t; } };
-    paper.addEventListener('pointerup',up); paper.addEventListener('pointercancel',e=>{P.delete(e.pointerId);});
-    paper.addEventListener('dblclick',e=>{ if(e.target.closest('.pl-zoom')) return; at(Z.s>1.2?1:2.6,e.clientX,e.clientY); });
-    paper.querySelectorAll('.pl-zb').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const z=b.dataset.z, r=paper.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
-      if(z==='in') at(Z.s*1.5,cx,cy); else if(z==='out') at(Z.s/1.5,cx,cy); else if(z==='reset'){ Z.s=1;Z.x=0;Z.y=0; apply(); } else if(z==='full'){ S.full=!S.full; S.ftext=false; Z.s=1;Z.x=0;Z.y=0; render(); } else if(z==='text'){ S.ftext=!S.ftext; render(); } else if(z==='past'){ try{ localStorage.setItem('nch_past',PASTHIDE()?'show':'hide'); }catch(_){} render(); } else if((z==='3d'||z==='meth')&&S.mode==='try'&&!S.saw3d) ask3d(paper,z); else if(z==='3d'&&window.TASK3D) TASK3D.open(t,S.pi,S.k); else if(z==='meth'&&window.METHANIM) METHANIM.open(t); else if(z==='form'&&window.SURFLAB) SURFLAB.open((partsOf(t)[S.pi]||{}).form); }));
+    if(window.ResizeObserver){ if(S._dro) S._dro.disconnect(); S._dro=new ResizeObserver(()=>lblScale(svg,svg._pzS||1)); S._dro.observe(svg); }
+    paper.querySelectorAll('.pl-zb').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const zz=b.dataset.z, r=paper.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+      if(zz==='in') z.zoomAt(S.z.s*1.5,cx,cy,200); else if(zz==='out') z.zoomAt(S.z.s/1.5,cx,cy,200); else if(zz==='reset') z.reset(); else if(zz==='full'){ S.full=!S.full; S.ftext=false; S.z.s=1; S.z.x=0; S.z.y=0; S.z.user=false; render(); } else if(zz==='text'){ S.ftext=!S.ftext; render(); } else if(zz==='past'){ try{ localStorage.setItem('nch_past',PASTHIDE()?'show':'hide'); }catch(_){} render(); } else if((zz==='3d'||zz==='meth')&&S.mode==='try'&&!S.saw3d) ask3d(paper,zz); else if(zz==='3d'&&window.TASK3D) TASK3D.open(t,S.pi,S.k); else if(zz==='meth'&&window.METHANIM) METHANIM.open(t); else if(zz==='form'&&window.SURFLAB) SURFLAB.open((partsOf(t)[S.pi]||{}).form); }));
   }
   /* «Решаю сам»: модель — после попытки. Если открыть 3D сразу, студент смотрит, но не тренирует воображение */
   function ask3d(paper,z){ const old=paper.querySelector('.pl-ask3d'); if(old) old.remove();
@@ -7046,7 +7185,7 @@ function mount(root,t,opt){
     if(e.key==='ArrowRight'){ e.preventDefault();
       if(hidden(S.k)){ S.shown[S.pi+':'+S.k]=1; render(); }
       else if(S.k<N()) go(S.k+1); }
-    if(e.key==='ArrowLeft'){ e.preventDefault(); if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } }
+    if(e.key==='ArrowLeft'){ e.preventDefault(); if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); }   /* 07.12 (S2): с «Дано» — прошлая задача */
   }
   let ro=null, lastW=0;
   function destroy(){ finClose(); document.removeEventListener('keydown',key); if(ro) ro.disconnect(); document.body.classList.remove('present'); document.body.classList.remove('plfull'); }
@@ -25584,7 +25723,9 @@ function viewDay(v,r){
     const end=()=>{ drag=null; }; av.addEventListener('pointerup',end); av.addEventListener('pointercancel',end);
     av.addEventListener('dblclick',()=>{ user.dy=0; user.dp=0; draw(T0); });
     let play=!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches), t=0, dir=1, last=0, hold=0;
-    const loop=now=>{ if(!av.isConnected) return; if(play){ const dt=last?Math.min(50,now-last):16; if(hold>0) hold-=dt; else { t+=dir*dt/5600; if(t>=1){ t=1; dir=-1; hold=2200; } if(t<=0){ t=0; dir=1; hold=1400; } draw(ease(t)); } } last=now; requestAnimationFrame(loop); };
+    /* вне экрана (прокрутили ниже) анимация не считается и не рисуется */
+    let vis=true; try{ new IntersectionObserver(e=>{ vis=e[e.length-1].isIntersecting; }).observe(av); }catch(_){}
+    const loop=now=>{ if(!av.isConnected) return; if(play&&vis&&!document.hidden){ const dt=last?Math.min(50,now-last):16; if(hold>0) hold-=dt; else { t+=dir*dt/5600; if(t>=1){ t=1; dir=-1; hold=2200; } if(t<=0){ t=0; dir=1; hold=1400; } draw(ease(t)); } } last=now; requestAnimationFrame(loop); };
     const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
     pb.addEventListener('click',()=>{ play=!play; pb.textContent=play?'❚❚':'▶'; pb.setAttribute('aria-label',play?'Пауза':'Играть'); });
     rg.addEventListener('input',()=>{ play=false; pb.textContent='▶'; t=rg.value/1000; draw(t); });
@@ -25737,7 +25878,7 @@ const S3C=new WeakMap();
 function surfOf(part){ const f=part&&part.surf3; if(typeof f!=='function') return null; if(S3C.has(f)) return S3C.get(f); let sp=null; try{ sp=f()||null; }catch(e){ console.error(e); } S3C.set(f,sp); return sp; }
 function withSurf(m,part,kk){ const sp=surfOf(part); if(!sp) return m; const last=(part.steps||[]).length, S_=st=>st===-1?last:(st||0);   /* st: −1 — последний шаг (ответ) */
   const g=st=>S_(st)===kk&&kk>0?'new':'given', on=o=>S_(o.st)<=kk&&(o.to==null||kk<=o.to);
-  (sp.meshes||[]).forEach(o=>{ if(on(o)&&o.tris&&o.tris.length) m.meshes.push({tris:o.tris,col:o.col||'#c9b07a',op:o.op,g:g(o.st)}); });
+  (sp.meshes||[]).forEach(o=>{ if(on(o)&&o.tris&&o.tris.length) m.meshes.push({tris:o.tris,col:o.col||'#c9b07a',op:o.op,g:g(o.st),tmp:o.to!=null}); });
   (sp.lines||[]).forEach(o=>{ if(!on(o)||!o.p||o.p.length<2) return; m.polys.push({p:o.p,k:o.k||'main',g:g(o.st),open:true});
     if(o.proj) m.flat.push({ls:[o.p.map(q=>[q[0],q[1],0]),o.p.map(q=>[q[0],0,q[2]])],k:o.k||'main',g:g(o.st)}); });
   (sp.pts||[]).forEach(o=>{ if(on(o)) m.pts[o.nm]={p:o.p,k:o.k||'main',g:g(o.st)}; });
@@ -25853,83 +25994,167 @@ function has(part){ if(part&&typeof part.surf3==='function') return true; try{ c
    Нет WebGL — тела рисуются в SVG треугольниками, как раньше. */
 const bbCorners=bb=>{ const o=[]; for(const x of [bb[0][0],bb[1][0]]) for(const y of [bb[0][1],bb[1][1]]) for(const z of [bb[0][2],bb[1][2]]) o.push([x,y,z]); return o; };
 function solidTris(so){ if(so._tris) return so._tris; const P=so.pos, I=so.idx, T=[]; for(let k=0;k<I.length;k+=3){ const v=i=>[P[3*I[k+i]],P[3*I[k+i]+1],P[3*I[k+i]+2]]; T.push([v(0),v(1),v(2)]); } return so._tris=T; }
+/* сетка из треугольников [[a,b,c],…] (SURF3) → тело для WebGL. Вершины свариваются, нормаль в углу грани — среднее нормалей
+   соседних граней, сходящихся под углом меньше 38° (бок конуса — гладкий, ребро основания — острое). Острые сгибы и край сетки —
+   рёбра (рисуются всегда), гладкие рёбра — кандидаты в силуэт: у каждого обе нормали, видеокарта рисует ребро, только когда одна
+   грань смотрит к зрителю, а другая — от него. Так очерк тела — тонкая чёткая линия при любом повороте, без расчёта на процессоре.
+   Кэш — по самому массиву треугольников: шаги задачи делят одну сетку. */
+const T2S=new WeakMap(), CREASE=Math.cos(38*Math.PI/180);
+function meshAdj(P,F,FN,so){ /* P — сваренные вершины [x,y,z,…], F — грани (тройки индексов), FN — их единичные нормали */
+  const E=new Map(), nF=F.length/3; for(let f=0;f<nF;f++) for(let e=0;e<3;e++){ const a=F[3*f+e], b=F[3*f+(e+1)%3], k=a<b?a*4194304+b:b*4194304+a; const o=E.get(k); if(o) o.push(f); else E.set(k,[f]); }
+  const feat=[], sil=[]; const v=i=>[P[3*i],P[3*i+1],P[3*i+2]];
+  E.forEach((fs,k)=>{ const a=Math.floor(k/4194304), b=k-a*4194304;
+    if(fs.length===2){ const f=fs[0], g=fs[1], d=FN[3*f]*FN[3*g]+FN[3*f+1]*FN[3*g+1]+FN[3*f+2]*FN[3*g+2];
+      if(Math.abs(d)>=CREASE){ const s=d<0?-1:1; sil.push([v(a),v(b),[FN[3*f],FN[3*f+1],FN[3*f+2]],[s*FN[3*g],s*FN[3*g+1],s*FN[3*g+2]]]); return; } }
+    if(!so||!so.edges) feat.push([v(a),v(b)]); });
+  return {feat,sil}; }
+function weld(pos,idxAt,nT){ const map=new Map(), P=[], F=[], FN=[]; const q=x=>Math.round(x*64)+65536;   /* сетка 1/64 мм; ключ — одно число (< 2^51), без строк */
+  const vid=(x,y,z)=>{ const k=(q(x)*131072+q(y))*131072+q(z); let i=map.get(k); if(i===undefined){ i=P.length/3; map.set(k,i); P.push(x,y,z); } return i; };
+  for(let t=0;t<nT;t++){ const c=[0,1,2].map(j=>idxAt(t,j)), id=c.map(p=>vid(p[0],p[1],p[2])); if(id[0]===id[1]||id[1]===id[2]||id[0]===id[2]) continue;
+    const n=crs(sub(c[1],c[0]),sub(c[2],c[0])), l=Math.hypot(n[0],n[1],n[2]); if(l<1e-12) continue; F.push(id[0],id[1],id[2]); FN.push(n[0]/l,n[1]/l,n[2]/l); }
+  return {P,F,FN}; }
+function triSolid(tris){ if(T2S.has(tris)) return T2S.get(tris);
+  const W=weld(null,(t,j)=>tris[t][j],tris.length), {P,F,FN}=W, nF=F.length/3, inc=new Array(P.length/3);
+  for(let f=0;f<nF;f++) for(let e=0;e<3;e++){ const i=F[3*f+e]; (inc[i]||(inc[i]=[])).push(f); }
+  const pos=new Float32Array(nF*9), nrm=new Float32Array(nF*9), mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
+  for(let f=0;f<nF;f++){ const fx=FN[3*f], fy=FN[3*f+1], fz=FN[3*f+2];
+    for(let e=0;e<3;e++){ const i=F[3*f+e], o=9*f+3*e; let nx=0, ny=0, nz=0;
+      inc[i].forEach(g=>{ const d=fx*FN[3*g]+fy*FN[3*g+1]+fz*FN[3*g+2]; if(Math.abs(d)<CREASE) return; const s=d<0?-1:1; nx+=s*FN[3*g]; ny+=s*FN[3*g+1]; nz+=s*FN[3*g+2]; });
+      const l=Math.hypot(nx,ny,nz)||1; for(let c=0;c<3;c++){ const x=P[3*i+c]; pos[o+c]=x; if(x<mn[c]) mn[c]=x; if(x>mx[c]) mx[c]=x; } nrm[o]=nx/l; nrm[o+1]=ny/l; nrm[o+2]=nz/l; } }
+  const so={pos,nrm,idx:null,n:nF*3,bb:[mn,mx],_adj:meshAdj(P,F,FN,null)}; T2S.set(tris,so); return so; }
+/* очерк тела на плоскости проекций (тень-проекция): выпуклая оболочка вершин в (x, y) для π₁ или (x, z) для π₂ */
+function hull2(pts){ const p=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); if(p.length<3) return p; const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[], up=[]; p.forEach(q=>{ while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0) lo.pop(); lo.push(q); });
+  for(let i=p.length-1;i>=0;i--){ const q=p[i]; while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0) up.pop(); up.push(q); }
+  return lo.slice(0,-1).concat(up.slice(0,-1)); }
+const SHD=new WeakMap();
+function shadowOf(so){ if(SHD.has(so)) return SHD.get(so); const P=so.pos, st=Math.max(3,Math.floor(P.length/3/900))*3, a=[], b=[];
+  for(let i=0;i<P.length;i+=st){ a.push([P[i],P[i+1]]); b.push([P[i],P[i+2]]); } const o={h1:hull2(a).map(q=>[q[0],q[1],0]),h2:hull2(b).map(q=>[q[0],0,q[1]])}; SHD.set(so,o); return o; }
 function T3GL(cv){
-  let gl=null; try{ gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true,depth:true})||cv.getContext('experimental-webgl',{antialias:true}); }catch(e){}
+  let gl=null; try{ gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true,depth:true,powerPreference:'high-performance'})||cv.getContext('experimental-webgl',{antialias:true}); }catch(e){}
   if(!gl) return null;
   const u32=!!gl.getExtension('OES_element_index_uint');
   const head='uniform vec3 C,Rv,U,D;uniform float sc,zr;uniform vec2 c0,vp;vec3 pr(vec3 p){vec3 d=p-C;return vec3(c0.x+sc*dot(d,Rv),c0.y-sc*dot(d,U),dot(d,D));}vec4 clip(vec2 q,float z){return vec4(q.x/vp.x*2.0-1.0,1.0-q.y/vp.y*2.0,z/zr,1.0);}';
   const prog=(vs,fs)=>{ const mk=(t,src)=>{ const sh=gl.createShader(t); gl.shaderSource(sh,src); gl.compileShader(sh); if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
-    const p=gl.createProgram(); gl.attachShader(p,mk(gl.VERTEX_SHADER,vs)); gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
-  let PM,PL,PV; try{
-    PM=prog('precision highp float;attribute vec3 p,n;varying vec3 vn;'+head+'void main(){vec3 q=pr(p);gl_Position=clip(q.xy,q.z);vn=vec3(dot(n,Rv),dot(n,U),-dot(n,D));}',
-      /* освещение: ключевой свет сверху-слева, мягкий заполняющий, блик и затемнение к очерку — форма читается без сетки */
-      'precision mediump float;uniform vec3 col;uniform float al;varying vec3 vn;void main(){vec3 n=normalize(vn);if(n.z<0.0)n=-n;'
-      +'vec3 L=normalize(vec3(-0.45,0.65,0.62));float df=max(dot(n,L),0.0);float fl=max(dot(n,normalize(vec3(0.7,-0.25,0.55))),0.0);'
-      +'float sp=pow(max(dot(n,normalize(L+vec3(0.0,0.0,1.0))),0.0),42.0);float rim=pow(1.0-n.z,2.5);'
-      +'vec3 c=col*(0.36+0.42*df+0.30*n.z+0.12*fl)*(1.0-0.22*rim)+vec3(0.18)*sp;gl_FragColor=vec4(min(c,vec3(1.0))*al,al);}');
-    PL=prog('precision highp float;attribute vec3 a,b;attribute vec2 s;uniform float lw;'+head+'void main(){vec3 A=pr(a),B=pr(b);vec2 d=B.xy-A.xy;float l=length(d);d=l>1e-4?d/l:vec2(1.0,0.0);'
-      +'vec3 P=s.y<0.5?A:B;vec2 q=P.xy+vec2(-d.y,d.x)*s.x*lw*0.5+d*(s.y<0.5?-0.5:0.5)*lw;gl_Position=clip(q,P.z);gl_Position.z-=0.0025;}',
+    const p=gl.createProgram(); gl.attachShader(p,mk(gl.VERTEX_SHADER,vs)); gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const U={}, A={}; p.u=k=>k in U?U[k]:(U[k]=gl.getUniformLocation(p,k)); p.a=k=>k in A?A[k]:(A[k]=gl.getAttribLocation(p,k)); return p; };
+  let PM,PL,PV,PD; try{
+    /* матовый материал (07.12): свет «небо — земля» по вертикали мира (верх тела светлее, низ темнее — форма стоит на π₁),
+       ключевой свет сверху-слева от зрителя, мягкое затемнение к очерку (как лёгкий ambient occlusion), блик едва заметен */
+    PM=prog('precision highp float;attribute vec3 p,n;varying vec3 vn,vu;'+head+'void main(){vec3 q=pr(p);gl_Position=clip(q.xy,q.z);vn=vec3(dot(n,Rv),dot(n,U),-dot(n,D));vu=vec3(Rv.z,U.z,-D.z);}',
+      'precision mediump float;uniform vec3 col;uniform float al;varying vec3 vn,vu;void main(){vec3 n=normalize(vn);if(n.z<0.0)n=-n;'
+      +'vec3 L=normalize(vec3(-0.42,0.6,0.68));float df=max(dot(n,L),0.0);float hm=0.5+0.5*dot(n,normalize(vu));'
+      +'float rim=pow(1.0-n.z,2.2);float sp=pow(max(dot(n,normalize(L+vec3(0.0,0.0,1.0))),0.0),28.0);'
+      +'vec3 c=col*(0.34+0.5*df+0.24*hm)*(1.0-0.26*rim)+vec3(0.07)*sp;gl_FragColor=vec4(min(c,vec3(1.0))*al,al);}');
+    /* рёбра тела и силуэт: у силуэтного ребра n1, n2 — нормали двух граней; ребро видно, только если грани смотрят в разные стороны */
+    PL=prog('precision highp float;attribute vec3 a,b,n1,n2;attribute vec2 s;uniform float lw;'+head+'void main(){vec3 A=pr(a),B=pr(b);vec2 d=B.xy-A.xy;float l=length(d);d=l>1e-4?d/l:vec2(1.0,0.0);'
+      +'vec3 P=s.y<0.5?A:B;vec2 q=P.xy+vec2(-d.y,d.x)*s.x*lw*0.5+d*(s.y<0.5?-0.5:0.5)*lw;gl_Position=clip(q,P.z);gl_Position.z-=0.0025;'
+      +'if(dot(n1,n1)>0.5&&dot(n1,D)*dot(n2,D)>0.0)gl_Position=vec4(2.0,2.0,2.0,1.0);}',
       'precision mediump float;uniform vec4 lc;void main(){gl_FragColor=vec4(lc.rgb*lc.a,lc.a);}');
-    /* линии сцены: у каждой свой цвет, толщина и штрих (в пикселях: длина в пространстве × масштаб) */
-    PV=prog('precision highp float;attribute vec3 a,b;attribute vec2 s;attribute vec4 c,m;varying vec4 vc;varying vec3 vd;'+head+'void main(){vec3 A=pr(a),B=pr(b);vec2 d=B.xy-A.xy;float l=length(d);d=l>1e-4?d/l:vec2(1.0,0.0);'
-      +'vec3 P=s.y<0.5?A:B;vec2 q=P.xy+vec2(-d.y,d.x)*s.x*m.x*0.5+d*(s.y<0.5?-0.5:0.5)*m.x;gl_Position=clip(q,P.z);gl_Position.z-=0.004;vc=c;vd=vec3(m.w*sc,m.y,m.z);}',
-      'precision mediump float;uniform float ha;varying vec4 vc;varying vec3 vd;void main(){if(vd.y>0.0&&mod(vd.x,vd.y+vd.z)>vd.y)discard;float al=vc.a*ha;gl_FragColor=vec4(vc.rgb*al,al);}');
+    /* линии сцены: у каждой свой цвет, толщина и штрих (в пикселях: длина в пространстве × масштаб); края сглажены */
+    PV=prog('precision highp float;attribute vec3 a,b;attribute vec2 s;attribute vec4 c,m;uniform float zs;varying vec4 vc;varying vec3 vd;varying vec2 vw;'+head+'void main(){vec3 A=pr(a),B=pr(b);vec2 d=B.xy-A.xy;float l=length(d);d=l>1e-4?d/l:vec2(1.0,0.0);'
+      +'float w=m.x+1.0;vec3 P=s.y<0.5?A:B;vec2 q=P.xy+vec2(-d.y,d.x)*s.x*w*0.5+d*(s.y<0.5?-0.5:0.5)*m.x;gl_Position=clip(q,P.z);gl_Position.z-=zs;vc=c;vd=vec3(m.w*sc,m.y,m.z);vw=vec2(s.x*w*0.5,m.x*0.5);}',
+      'precision mediump float;uniform float ha;uniform vec2 hd;varying vec4 vc;varying vec3 vd;varying vec2 vw;void main(){float g=vd.y>0.0?vd.y:hd.x,h=vd.y>0.0?vd.z:hd.y;if(g>0.0&&mod(vd.x,g+h)>g)discard;'
+      +'float aa=clamp(vw.y+0.5-abs(vw.x),0.0,1.0);float al=vc.a*ha*aa;gl_FragColor=vec4(vc.rgb*al,al);}');
+    /* точки: круг с обводкой, края сглажены (в пикселях) */
+    PD=prog('precision highp float;attribute vec3 p;attribute vec2 o;attribute vec4 c,k;attribute vec2 m;uniform float zs;varying vec4 vc,vk;varying vec2 vo;varying vec2 vm;'+head+'void main(){vec3 q=pr(p);float R=m.x+1.0;gl_Position=clip(q.xy+o*R,q.z);gl_Position.z-=zs;vc=c;vk=k;vo=o*R;vm=m;}',
+      'precision mediump float;uniform float ha;varying vec4 vc,vk;varying vec2 vo;varying vec2 vm;void main(){float d=length(vo);float a=clamp(vm.x+0.5-d,0.0,1.0);if(a<=0.0)discard;'
+      +'float t=clamp(d-(vm.x-vm.y)+0.5,0.0,1.0);vec4 c=mix(vc,vk,t);float al=c.a*a*ha;gl_FragColor=vec4(c.rgb*al,al);}');
   }catch(e){ console.error(e); return null; }
-  let DV=null;
-  const BUF=new WeakMap();
-  const buf=(data,el)=>{ const b=gl.createBuffer(); gl.bindBuffer(el?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,b); gl.bufferData(el?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,data,gl.STATIC_DRAW); return b; };
-  const upload=so=>{ if(BUF.has(so)) return BUF.get(so); let pos=so.pos, nrm=so.nrm, idx=so.idx, n=idx.length, flat=false;
+  let DV=null; const mine=[];
+  let BUF=new WeakMap();
+  const buf=(data,el)=>{ const b=gl.createBuffer(); mine.push(b); gl.bindBuffer(el?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,b); gl.bufferData(el?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,data,gl.STATIC_DRAW); return b; };
+  const Q6=[[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]];
+  const upload=so=>{ if(BUF.has(so)) return BUF.get(so); let pos=so.pos, nrm=so.nrm, idx=so.idx, n=idx?idx.length:so.n||pos.length/3, flat=!idx;
     /* без 32-битных индексов — без индексов вовсе */
-    if(idx instanceof Uint32Array&&!u32){ const P=new Float32Array(n*3), N=new Float32Array(n*3); for(let k=0;k<n;k++) for(let c=0;c<3;c++){ P[3*k+c]=pos[3*idx[k]+c]; N[3*k+c]=nrm[3*idx[k]+c]; } pos=P; nrm=N; flat=true; }
-    const L=[]; (so.edges||[]).forEach(l=>{ for(let k=1;k<l.length;k++){ const a=l[k-1], b=l[k]; if(a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]) continue;
-      [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]].forEach(([sd,e])=>L.push(a[0],a[1],a[2],b[0],b[1],b[2],sd,e)); } });
-    const o={vb:buf(pos),nb:buf(nrm),ib:flat?null:buf(idx,true),n,type:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,lb:L.length?buf(new Float32Array(L)):null,ln:L.length/8};
+    if(idx&&idx instanceof Uint32Array&&!u32){ const P=new Float32Array(n*3), N=new Float32Array(n*3); for(let k=0;k<n;k++) for(let c=0;c<3;c++){ P[3*k+c]=pos[3*idx[k]+c]; N[3*k+c]=nrm[3*idx[k]+c]; } pos=P; nrm=N; flat=true; }
+    /* рёбра: заданные телом (so.edges — ломаные) + острые сгибы и край сетки + силуэт */
+    if(!so._adj&&idx&&idx.length<180000){ try{ const I=idx, W=weld(null,(t,j)=>{ const i=I[3*t+j]; return [so.pos[3*i],so.pos[3*i+1],so.pos[3*i+2]]; },I.length/3); so._adj=meshAdj(W.P,W.F,W.FN,so); }catch(e){ so._adj={feat:[],sil:[]}; } }
+    /* буфер рёбер считается один раз и хранится у тела компактно (Float32Array); смежность после этого не нужна — освобождаем память */
+    if(!so._eb){ const L=[], Z=[0,0,0]; const push=(a,b,n1,n2)=>Q6.forEach(([sd,e])=>L.push(a[0],a[1],a[2],b[0],b[1],b[2],sd,e,n1[0],n1[1],n1[2],n2[0],n2[1],n2[2]));
+      (so.edges||[]).forEach(l=>{ for(let k=1;k<l.length;k++){ const a=l[k-1], b=l[k]; if(a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]) continue; push(a,b,Z,Z); } });
+      const ad=so._adj||{feat:[],sil:[]}; ad.feat.forEach(e=>push(e[0],e[1],Z,Z)); ad.sil.forEach(e=>push(e[0],e[1],e[2],e[3])); so._eb=new Float32Array(L); so._adj=null; }
+    const E=so._eb, o={vb:buf(pos),nb:buf(nrm),ib:flat?null:buf(idx,true),n,type:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,lb:E.length?buf(E):null,ln:E.length/14};
     BUF.set(so,o); return o; };
-  const uni=(p,c)=>{ const u=k=>gl.getUniformLocation(p,k); gl.uniform3fv(u('C'),c.C); gl.uniform3fv(u('Rv'),c.Rv); gl.uniform3fv(u('U'),c.U); gl.uniform3fv(u('D'),c.D);
-    gl.uniform1f(u('sc'),c.sc); gl.uniform1f(u('zr'),c.zr); gl.uniform2f(u('c0'),c.cx,c.cy); gl.uniform2f(u('vp'),c.VW,c.VH); };
-  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
-  const att=(p,k,b,size,stride,off)=>{ const l=gl.getAttribLocation(p,k); if(l<0) return; gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,size,gl.FLOAT,false,stride||0,off||0); };
-  const off=p=>{ for(let i=0;i<6;i++) gl.disableVertexAttribArray(i); };
+  const uni=(p,c)=>{ gl.uniform3fv(p.u('C'),c.C); gl.uniform3fv(p.u('Rv'),c.Rv); gl.uniform3fv(p.u('U'),c.U); gl.uniform3fv(p.u('D'),c.D);
+    gl.uniform1f(p.u('sc'),c.sc); gl.uniform1f(p.u('zr'),c.zr); gl.uniform2f(p.u('c0'),c.cx,c.cy); gl.uniform2f(p.u('vp'),c.VW,c.VH); };
+  const rgb=h=>Array.isArray(h)?h:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+  const att=(p,k,b,size,stride,off)=>{ const l=p.a(k); if(l<0) return; gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,size,gl.FLOAT,false,stride||0,off||0); };
+  const off=()=>{ for(let i=0;i<8;i++) gl.disableVertexAttribArray(i); };
+  const dyn=()=>{ if(!DV) DV={v:gl.createBuffer(),n:gl.createBuffer(),i:gl.createBuffer(),l:gl.createBuffer(),d:gl.createBuffer()}; return DV; };
+  /* тела: непрозрачные — сразу с рёбрами; полупрозрачные (a < 1) — последними, без записи глубины */
+  const bodies=(list,c,lw)=>{ gl.useProgram(PM); uni(PM,c); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5,2);
+    list.forEach(o=>{ const B=upload(o.solid); off(); att(PM,'p',B.vb,3); att(PM,'n',B.nb,3); gl.uniform3fv(PM.u('col'),rgb(o.col)); gl.uniform1f(PM.u('al'),o.a<1?o.a:1);
+      if(B.ib){ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B.ib); gl.drawElements(gl.TRIANGLES,B.n,B.type,0); } else gl.drawArrays(gl.TRIANGLES,0,B.n); });
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.useProgram(PL); uni(PL,c); gl.uniform1f(PL.u('lw'),lw||1.25); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    list.forEach(o=>{ const B=upload(o.solid); if(!B.lb) return; off(); const S=56; att(PL,'a',B.lb,3,S,0); att(PL,'b',B.lb,3,S,12); att(PL,'s',B.lb,2,S,24); att(PL,'n1',B.lb,3,S,32); att(PL,'n2',B.lb,3,S,44);
+      const k=rgb(o.col).map(v=>v*0.38); gl.uniform4f(PL.u('lc'),k[0],k[1],k[2],o.a<1?0.5*o.a+0.2:0.92); gl.drawArrays(gl.TRIANGLES,0,B.ln); });
+    gl.depthMask(true); gl.disable(gl.BLEND); };
+  /* линии [{p:[[x,y,z]…], c:[r,g,b,a], w, dash:[штрих,пробел]}] → массив для PV */
+  const LA=new WeakMap();   /* массивы для видеокарты — по самому списку: тот же список (шаг не менялся) — тот же массив */
+  const lineArr=lines=>{ if(lines&&LA.has(lines)) return LA.get(lines); const L=[]; (lines||[]).forEach(o=>{ const P=o.p, w=o.w||1, dz=o.dash||[0,0], cc=o.c; let acc=0;
+      for(let k=1;k<P.length;k++){ const a=P[k-1], b=P[k], ln=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); if(ln<1e-9) continue;
+        Q6.forEach(([sd,e])=>L.push(a[0],a[1],a[2],b[0],b[1],b[2],sd,e,cc[0],cc[1],cc[2],cc[3],w,dz[0],dz[1],e?acc+ln:acc)); acc+=ln; } }); const F=new Float32Array(L); if(lines) LA.set(lines,F); return F; };
+  const drawLines=(L,c,hid,hd)=>{ if(!L.length) return; const V=dyn(); gl.useProgram(PV); uni(PV,c); off(); gl.bindBuffer(gl.ARRAY_BUFFER,V.l); if(V.ll!==L){ gl.bufferData(gl.ARRAY_BUFFER,L,gl.DYNAMIC_DRAW); V.ll=L; }   /* тот же шаг — данные уже на видеокарте */
+    att(PV,'a',V.l,3,64,0); att(PV,'b',V.l,3,64,12); att(PV,'s',V.l,2,64,24); att(PV,'c',V.l,4,64,32); att(PV,'m',V.l,4,64,48); gl.uniform1f(PV.u('zs'),0.004);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const n=L.length/16;
+    /* закрытое телом: бледно и штрихом (как невидимые линии на чертеже) */
+    if(hid){ gl.depthFunc(gl.GREATER); gl.uniform1f(PV.u('ha'),hid); gl.uniform2f(PV.u('hd'),hd?hd[0]:0,hd?hd[1]:0); gl.drawArrays(gl.TRIANGLES,0,n); }
+    gl.depthFunc(gl.LEQUAL); gl.uniform1f(PV.u('ha'),1); gl.uniform2f(PV.u('hd'),0,0); gl.drawArrays(gl.TRIANGLES,0,n); gl.depthMask(true); gl.disable(gl.BLEND); };
+  /* точки [{p, r, sw, c:[r,g,b,a] заливка, k:[r,g,b,a] обводка}] */
+  const SQ=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];   /* квадрат вокруг точки: углы (±1, ±1) */
+  const drawDots=(dots,c,hid)=>{ if(!dots||!dots.length) return; const V=dyn(); let A=LA.get(dots); if(!A){ const B=[]; dots.forEach(d=>{ const f=d.c, k=d.k||d.c; SQ.forEach(([x,y])=>B.push(d.p[0],d.p[1],d.p[2],x,y,f[0],f[1],f[2],f[3],k[0],k[1],k[2],k[3],d.r,d.sw||0)); }); A=new Float32Array(B); LA.set(dots,A); }
+    gl.useProgram(PD); uni(PD,c); off(); gl.bindBuffer(gl.ARRAY_BUFFER,V.d); if(V.ld!==A){ gl.bufferData(gl.ARRAY_BUFFER,A,gl.DYNAMIC_DRAW); V.ld=A; } const S=60;
+    att(PD,'p',V.d,3,S,0); att(PD,'o',V.d,2,S,12); att(PD,'c',V.d,4,S,20); att(PD,'k',V.d,4,S,36); att(PD,'m',V.d,2,S,52); gl.uniform1f(PD.u('zs'),0.006);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const n=A.length/15;
+    if(hid){ gl.depthFunc(gl.GREATER); gl.uniform1f(PD.u('ha'),hid); gl.drawArrays(gl.TRIANGLES,0,n); }
+    gl.depthFunc(gl.LEQUAL); gl.uniform1f(PD.u('ha'),1); gl.drawArrays(gl.TRIANGLES,0,n); gl.depthMask(true); gl.disable(gl.BLEND); };
+  /* сетка, которая меняется (dm — загрузить и нарисовать) */
+  const dm=m=>{ const V=dyn(); off(); gl.bindBuffer(gl.ARRAY_BUFFER,V.v); gl.bufferData(gl.ARRAY_BUFFER,m.pos,gl.DYNAMIC_DRAW); att(PM,'p',V.v,3);
+    gl.bindBuffer(gl.ARRAY_BUFFER,V.n); gl.bufferData(gl.ARRAY_BUFFER,m.nrm,gl.DYNAMIC_DRAW); att(PM,'n',V.n,3);
+    gl.uniform3fv(PM.u('col'),m.col); gl.uniform1f(PM.u('al'),m.a<1?m.a:1);
+    if(m.idx){ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,V.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.idx,gl.DYNAMIC_DRAW); gl.drawElements(gl.TRIANGLES,m.idx.length,m.idx instanceof Uint32Array&&u32?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0); }
+    else gl.drawArrays(gl.TRIANGLES,0,m.pos.length/3); };
+  let lost=false; cv.addEventListener('webglcontextlost',e=>{ lost=true; e.preventDefault(); },false);
   return {
+    gl, get lost(){ return lost||gl.isContextLost(); },
     size(w,h){ if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } },
-    clear(){ gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); },
-    draw(meshes,c){ this.clear(); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
-      gl.useProgram(PM); uni(PM,c); gl.uniform1f(gl.getUniformLocation(PM,'al'),1); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5,2); gl.disable(gl.BLEND);
-      meshes.forEach(o=>{ const B=upload(o.solid); off(); att(PM,'p',B.vb,3); att(PM,'n',B.nb,3); gl.uniform3fv(gl.getUniformLocation(PM,'col'),rgb(o.col));
-        if(B.ib){ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B.ib); gl.drawElements(gl.TRIANGLES,B.n,B.type,0); } else gl.drawArrays(gl.TRIANGLES,0,B.n); });
-      gl.disable(gl.POLYGON_OFFSET_FILL);
-      /* рёбра: тонкие, цвета тела, темнее; заслонённые телами — не видны */
-      gl.useProgram(PL); uni(PL,c); gl.uniform1f(gl.getUniformLocation(PL,'lw'),c.lw||1.25); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-      meshes.forEach(o=>{ const B=upload(o.solid); if(!B.lb) return; off(); att(PL,'a',B.lb,3,32,0); att(PL,'b',B.lb,3,32,12); att(PL,'s',B.lb,2,32,24);
-        const k=rgb(o.col).map(v=>v*0.42); gl.uniform4f(gl.getUniformLocation(PL,'lc'),k[0],k[1],k[2],0.9); gl.drawArrays(gl.TRIANGLES,0,B.ln); });
-      gl.depthMask(true); gl.disable(gl.BLEND); off(); },
+    clear(){ gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); },
+    draw(meshes,c){ this.clear(); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+      bodies(meshes,c,c.lw); off(); },
+    /* кадр окна 3D (TASK3D): тела (буферы на видеокарте, загружаются один раз), прозрачные сетки (посредники, грани), линии и точки
+       шага с проверкой глубины: закрытое телом — бледно и штрихом. Поворот меняет только uniform-переменные камеры. */
+    frame(c,o){ this.clear(); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
+      const OP=(o.meshes||[]).filter(m=>!(m.a<1)), TR=(o.meshes||[]).filter(m=>m.a<1);
+      if(OP.length) bodies(OP,c,o.lw);
+      const L=lineArr(o.lines); drawLines(L,c,o.hid,o.hd); drawDots(o.dots,c,o.hid);
+      if(TR.length||(o.polys&&o.polys.length)){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.depthFunc(gl.LEQUAL);
+        if(TR.length) bodies(TR,c,o.lw);
+        if(o.polys&&o.polys.length){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.useProgram(PM); uni(PM,c); o.polys.forEach(dm); }
+        gl.depthMask(true); gl.disable(gl.BLEND); }
+      off(); },
     /* сцена, которая меняется каждый кадр (поверхность заметается): сетка {pos,nrm,idx,col[,a]} или их список и линии
        [{p:[[x,y,z]…], c:[r,g,b,a], w, dash:[штрих,пробел]}]; закрытое поверхностью — бледно (hid — доля прозрачности).
        Сетка с a < 1 — полупрозрачная (плоскость или сфера-посредник): рисуется последней и глубину не пишет */
-    scene(mesh,lines,c,hid){ this.clear(); if(!DV) DV={v:gl.createBuffer(),n:gl.createBuffer(),i:gl.createBuffer(),l:gl.createBuffer()};
+    scene(mesh,lines,c,hid){ this.clear();
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
       const MS=(Array.isArray(mesh)?mesh:[mesh]).filter(m=>m&&m.idx&&m.idx.length), OP=MS.filter(m=>!(m.a<1)), TR=MS.filter(m=>m.a<1);
-      const dm=m=>{ off(); gl.bindBuffer(gl.ARRAY_BUFFER,DV.v); gl.bufferData(gl.ARRAY_BUFFER,m.pos,gl.DYNAMIC_DRAW); att(PM,'p',DV.v,3);
-        gl.bindBuffer(gl.ARRAY_BUFFER,DV.n); gl.bufferData(gl.ARRAY_BUFFER,m.nrm,gl.DYNAMIC_DRAW); att(PM,'n',DV.n,3);
-        gl.uniform3fv(gl.getUniformLocation(PM,'col'),m.col); gl.uniform1f(gl.getUniformLocation(PM,'al'),m.a<1?m.a:1);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,DV.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.idx,gl.DYNAMIC_DRAW); gl.drawElements(gl.TRIANGLES,m.idx.length,gl.UNSIGNED_SHORT,0); };
       if(OP.length){ gl.useProgram(PM); uni(PM,c); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5,2); OP.forEach(dm); gl.disable(gl.POLYGON_OFFSET_FILL); }
-      const L=[]; (lines||[]).forEach(o=>{ const P=o.p, w=o.w||1, dz=o.dash||[0,0], cc=o.c; let acc=0;
-        for(let k=1;k<P.length;k++){ const a=P[k-1], b=P[k], ln=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); if(ln<1e-9) continue;
-          [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]].forEach(([sd,e])=>L.push(a[0],a[1],a[2],b[0],b[1],b[2],sd,e,cc[0],cc[1],cc[2],cc[3],w,dz[0],dz[1],e?acc+ln:acc)); acc+=ln; } });
-      if(L.length){ gl.useProgram(PV); uni(PV,c); off(); gl.bindBuffer(gl.ARRAY_BUFFER,DV.l); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(L),gl.DYNAMIC_DRAW);
-        att(PV,'a',DV.l,3,64,0); att(PV,'b',DV.l,3,64,12); att(PV,'s',DV.l,2,64,24); att(PV,'c',DV.l,4,64,32); att(PV,'m',DV.l,4,64,48);
-        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const hu=gl.getUniformLocation(PV,'ha'), n=L.length/16;
-        if(hid){ gl.depthFunc(gl.GREATER); gl.uniform1f(hu,hid); gl.drawArrays(gl.TRIANGLES,0,n); }
-        gl.depthFunc(gl.LEQUAL); gl.uniform1f(hu,1); gl.drawArrays(gl.TRIANGLES,0,n); gl.depthMask(true); gl.disable(gl.BLEND); }
+      drawLines(lineArr(lines),c,hid);
       if(TR.length){ gl.useProgram(PM); uni(PM,c); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.depthFunc(gl.LEQUAL);
         TR.forEach(dm); gl.depthMask(true); gl.disable(gl.BLEND); }
       off(); },
-    dispose(){ try{ const x=gl.getExtension('WEBGL_lose_context'); x&&x.loseContext(); }catch(e){} } }; }
+    /* освободить буферы видеокарты (контекст остаётся — окно 3D переиспользует его при следующем открытии) */
+    release(){ try{ mine.splice(0).forEach(b=>gl.deleteBuffer(b)); }catch(e){} BUF=new WeakMap(); if(DV){ DV.ll=DV.ld=null; } },
+    dispose(){ this.release(); try{ const x=gl.getExtension('WEBGL_lose_context'); x&&x.loseContext(); }catch(e){} } }; }
 window.T3GL=T3GL;
 let S=null;
 const lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-function close(){ if(!S) return; clearTimeout(S.nar); clearTimeout(S.dirT); cancelAnimationFrame(S.raf); cancelAnimationFrame(S.anim); S.ro&&S.ro.disconnect(); try{ S.gl&&S.gl.dispose(); }catch(e){} S.el.remove(); try{ S.unlock&&S.unlock(); }catch(e){} document.removeEventListener('keydown',S.key,true); document.body.classList.remove('t3d-open'); S=null; }
+/* один холст WebGL на страницу: окно 3D открывается снова — тот же контекст (создание контекста — десятки мс, а браузер держит их не больше 16) */
+let GLS=null;
+const sharedGL=()=>{ if(GLS&&!GLS.g.lost) return GLS; GLS=null; const cv=document.createElement('canvas'); cv.className='t3d-gl'; cv.setAttribute('aria-hidden','true'); const g=T3GL(cv); if(g) GLS={cv,g}; return GLS; };
+function close(){ if(!S) return; clearTimeout(S.nar); clearTimeout(S.dirT); cancelAnimationFrame(S.raf); cancelAnimationFrame(S.anim); S.ro&&S.ro.disconnect(); S.io&&S.io.disconnect(); try{ S.gl&&(S.gl.clear(),S.gl.release()); }catch(e){} S.el.remove(); try{ S.unlock&&S.unlock(); }catch(e){} document.removeEventListener('keydown',S.key,true); document.body.classList.remove('t3d-open'); S=null; }
 function open(t,pi,k){
   close(); const parts=PLAYER.partsOf(t), part=parts[pi]||parts[0], n=(part.steps||[]).length;
   const fullItems=PLAYER.scene(part,n).items, full=withSurf(model(fullItems),part,n), cache={};
@@ -25954,7 +26179,7 @@ function open(t,pi,k){
     for(let i=0;i<q.length;i++) for(let j=i+1;j<q.length;j++) m=Math.min(m,Math.hypot(q[i][0]-q[j][0],q[i][1]-q[j][1]));
     const s=Math.min(m,0.06)-0.02*Math.hypot(yaw-0.62,pit-0.42); if(s>best.s) best={yaw,pit,s}; }
   const HOME={yaw:best.yaw,pit:best.pit,zoom:1,px:0,py:0};
-  const touch=window.matchMedia&&matchMedia('(hover:none)').matches;
+  const touch=window.matchMedia&&matchMedia('(hover:none)').matches, RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const el=document.createElement('div'); el.className='t3d'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Задача в пространстве');
   el.innerHTML=`<div class="t3d-box"><div class="t3d-top"><div class="t3d-tt"><b>В пространстве</b><span id="t3Cap"></span></div><button class="t3d-x" aria-label="Закрыть">✕</button></div>
     <div class="t3d-stage"><svg id="t3Svg" role="img" aria-label="Пространственная модель шага"></svg>
@@ -25983,10 +26208,11 @@ function open(t,pi,k){
   /* телефон: эпюр — врезкой в углу модели (нажми — крупно), модель получает всё окно */
   if(window.matchMedia&&matchMedia('(max-width:699px)').matches){ const ep=el.querySelector('#t3Ep'); if(ep){ stage.appendChild(ep); ep.classList.add('pip'); ep.setAttribute('role','button'); ep.setAttribute('aria-label','Эпюр этого шага: нажми, чтобы увеличить');
     ['pointerdown','touchstart','wheel'].forEach(t=>ep.addEventListener(t,e=>e.stopPropagation(),{passive:true})); ep.addEventListener('click',e=>{ e.stopPropagation(); ep.classList.toggle('big'); }); } }
-  S={el,part,n,k:Math.min(k,n),V:Object.assign({},HOME),VW:600,VH:460,raf:0,anim:0,t,unlock,focus:true,allLbl:false,sel:null,hits:[],hlo:[]};
-  try{ S.objs=objectsOf(part,t); }catch(e){ console.error(e); S.objs=[]; }
+  S={el,part,n,k:Math.min(k,n),V:Object.assign({},HOME),VW:600,VH:460,raf:0,anim:0,t,unlock,focus:true,allLbl:false,sel:null,hits:[],hlo:[],gr:1,dprCap:2,ft:[]};
+  /* объекты сцены для Помощника считаются при первом обращении: это модели всех шагов — открытие окна их не ждёт */
+  { let OB=null; Object.defineProperty(S,'objs',{get(){ if(!OB){ try{ OB=objectsOf(part,t); }catch(e){ console.error(e); OB=[]; } } return OB; },set(v){ OB=v; }}); }
   /* тела — в WebGL: слой SVG сзади (фон, скрытое, плоскости), холст, слой SVG спереди (построения, подписи) */
-  if(full.meshes.some(o=>o.solid)){ const cv=document.createElement('canvas'); cv.className='t3d-gl'; cv.setAttribute('aria-hidden','true'); const gl=T3GL(cv);
+  if(full.meshes.length){ const sh=sharedGL(), cv=sh&&sh.cv, gl=sh&&sh.g;
     if(gl){ const back=document.createElementNS('http://www.w3.org/2000/svg','svg'); back.setAttribute('class','t3d-back'); back.setAttribute('aria-hidden','true');
       stage.insertBefore(back,svg); stage.insertBefore(cv,svg); svg.classList.add('t3d-front'); S.gl=gl; S.cv=cv; S.back=back;
       S.zr=Math.max(...corners.map(q=>Math.hypot(...sub(q,C))))*1.15+1; } }
@@ -25995,36 +26221,67 @@ function open(t,pi,k){
   { const eb=el.querySelector('.t3d-opts [data-o="ep"]'); if(eb){ eb.classList.toggle('on',S.ep); eb.setAttribute('aria-pressed',S.ep); } }
   /* размер холста = размер окна (без полей и искажений) */
   const size=()=>{ const r=stage.getBoundingClientRect(); if(!r.width) return; S.VW=Math.round(Math.max(320,Math.min(900,r.width))); S.VH=Math.round(S.VW*Math.max(0.5,Math.min(1.8,r.height/r.width))); svg.setAttribute('viewBox','0 0 '+S.VW+' '+S.VH);
-    if(S.gl){ S.back.setAttribute('viewBox','0 0 '+S.VW+' '+S.VH); const k=Math.min(r.width/S.VW,r.height/S.VH), w=S.VW*k, h=S.VH*k, dpr=Math.min(window.devicePixelRatio||1,2.5), cs=S.cv.style;
+    if(S.gl){ S.back.setAttribute('viewBox','0 0 '+S.VW+' '+S.VH); const k=Math.min(r.width/S.VW,r.height/S.VH), w=S.VW*k, h=S.VH*k, dpr=Math.min(window.devicePixelRatio||1,S.dprCap), cs=S.cv.style;
       cs.left=((r.width-w)/2)+'px'; cs.top=((r.height-h)/2)+'px'; cs.width=w+'px'; cs.height=h+'px'; S.gl.size(Math.round(w*dpr),Math.round(h*dpr)); }
     /* поля: сверху — переключатель вида, снизу — врезка эпюра (на телефоне), по бокам — место под подписи */
     const pip=!!el.querySelector('.t3d-ep.pip')&&S.ep, top=56, bot=pip?Math.round(S.VH*0.34)+8:22, side=S.VW<600?22:40;
     const sp=spanC(HOME.yaw,HOME.pit), aw=S.VW-2*side, ah=Math.max(120,S.VH-top-bot); S.sc=Math.min(aw/Math.max(sp.w,1),ah/Math.max(sp.h,1));
     S.cy0=top+ah/2-(S.VH/2+16); HOME.px=-sp.cu*S.sc; HOME.py=S.cy0+sp.cv*S.sc; if(!S.moved){ S.V.px=HOME.px; S.V.py=HOME.py; } req(); };
-  const req=()=>{ if(!S.raf) S.raf=requestAnimationFrame(()=>{ S.raf=0; draw(); }); };
-  const draw=()=>{ const m=M(S.k);
-    el.querySelector('#t3Cap').textContent=S.k===0?'Дано':'Шаг '+S.k+' из '+n+' · '+strip((part.steps[S.k-1]||{}).t||'');
-    el.querySelector('#t3Step').value=S.k; const out=render(m);
+  /* рисуем только по требованию: жест, анимация, смена шага; в покое — ни одного кадра */
+  const req=()=>{ if(!S||S.raf) return; S.raf=requestAnimationFrame(now=>{ if(!S) return; S.raf=0; draw(now); }); };
+  const capEl=el.querySelector('#t3Cap'), rngEl=el.querySelector('#t3Step');
+  const draw=now=>{ if(!S) return;
+    if(now!=null){ if(S.fts===now){ if(S.gr<1) req(); return; }   /* в этом кадре уже нарисовано (анимация вида и шаг — одним кадром) */
+      /* чёткость холста — по времени кадра: медленно (медиана > 26 мс) — плотность пикселей ниже (2 → 1,5 → 1,25) */
+      if(S.fts&&now-S.fts<120&&S.gl){ S.ft.push(now-S.fts); if(S.ft.length>=24){ const a=S.ft.sort((x,y)=>x-y), md=a[12]; S.ft=[];
+        if(md>26&&S.dprCap>1.25&&(window.devicePixelRatio||1)>1.25){ S.dprCap=Math.max(1.25,Math.min(S.dprCap,window.devicePixelRatio||1)-0.5); size(); } } }
+      S.fts=now; }
+    if(S.gr<1) S.gr=Math.min(1,((now||performance.now())-S.grT)/400);
+    const T0=performance.now(), m=M(S.k), cap=S.k===0?'Дано':'Шаг '+S.k+' из '+n+' · '+strip((part.steps[S.k-1]||{}).t||'');
+    if(capEl.textContent!==cap) capEl.textContent=cap; if(+rngEl.value!==S.k) rngEl.value=S.k; const out=render(m);
     if(typeof out==='string'){ svg.innerHTML=out; if(S.gl){ S.back.innerHTML=''; S.gl.clear(); } }
-    else { S.back.innerHTML=out.back; svg.innerHTML=out.front; try{ S.gl.draw(out.meshes,S.cam); }catch(e){ console.error(e); } }
+    else { S.back.innerHTML=out.back; svg.innerHTML=out.front; try{ S.gl.frame(S.cam,out.gl); }catch(e){ console.error(e); } }
+    S.nd=(S.nd||0)+1; S.dms=(S.dms||0)+performance.now()-T0;   /* для замера: сколько кадров нарисовано и сколько мс заняли */
+    if(S.gr<1) req();
     if(S.ep&&S.epK!==S.k){ S.epK=S.k; try{ el.querySelector('#t3EpS').innerHTML=DRAW.svg(PLAYER.scene(part,S.k)); }catch(e){} } };
+  /* цвет CSS → [r, g, b, a] для WebGL (var(--…) — из стилей окна); кэш на время окна */
+  const CC=new Map(), cctx=document.createElement('canvas').getContext('2d');
+  const rgbaOf=(c,o)=>{ const k=c+'|'+(o==null?1:o); let r=CC.get(k); if(r) return r; let s=c; const v=/^var\((--[\w-]+)\)$/.exec(c); if(v) s=getComputedStyle(el).getPropertyValue(v[1]).trim()||'#15161a';
+    cctx.fillStyle='#000'; cctx.fillStyle=s; const f=String(cctx.fillStyle); r=[0,0,0,1];
+    if(f[0]==='#') r=[1,3,5].map(i=>parseInt(f.slice(i,i+2),16)/255).concat(1); else { const m=/rgba?\(([^)]+)\)/.exec(f); if(m){ const q=m[1].split(',').map(Number); r=[q[0]/255,q[1]/255,q[2]/255,q[3]==null||isNaN(q[3])?1:q[3]]; } }
+    r[3]*=(o==null?1:o); CC.set(k,r); return r; };
+  /* непрозрачные тела (07.12, решение автора: «непрозрачные фигуры — чтобы было лучше видно»); полупрозрачна только временная
+     поверхность-посредник шага (у неё есть «до какого шага» — to) */
+  const glMeshes=m=>m.meshes.map(o=>({solid:o.solid||triSolid(o.tris),col:o.col,a:o.tmp?0.38:1}));
   const render=m=>{ const V=S.V, B=basis(V.yaw,V.pit), Rv=B.Rv, U=B.U, D=B.D, sc=S.sc*V.zoom, cx=S.VW/2+V.px, cy=S.VH/2+V.py+16;
     const P=p=>{ const d=sub(p,C); return [cx+sc*dot(d,Rv),cy-sc*dot(d,U),dot(d,D)]; };
     const f=v=>Math.round(v*10)/10;
     const [x0,y0,z0]=mn, [x1,y1,z1]=mx;
+    const GL=!!S.gl, focus=S.focus&&S.k>0, fadeOld=focus?.5:1;
+    /* новое построение шага «вырастает» (400 мс): отрезки тянутся от начала, точки проявляются */
+    const gr=S.gr==null||S.gr>=1?1:ease(S.gr), lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+    /* WebGL: линии и точки шага лежат в пространстве — от поворота не зависят. Списки строятся один раз на шаг
+       (и на кадр «вырастания»), при вращении меняется только камера. Закрытое телом решает глубина, а не расчёт на процессоре */
+    const gkey=GL?S.k+'|'+gr.toFixed(3)+'|'+fadeOld:null, reuse=!!(GL&&S.gk===gkey&&S.gd);
     /* что закрыто плоскостью проекций: луч от точки к зрителю пересекает π₂ или π₁ в пределах нарисованного прямоугольника.
        Закрытое рисуется под плоскостью и приглушённо — видно, что оно «за» плоскостью. */
-    const hid=p=>{ if(Math.abs(D[1])>1e-6&&Math.abs(p[1])>0.05){ const t=p[1]/D[1]; if(t>0){ const q=[p[0]-t*D[0],0,p[2]-t*D[2]]; if(q[0]>=x0&&q[0]<=x1&&q[2]>=z0&&q[2]<=z1) return true; } }
+    const hid=GL?()=>false:p=>{ if(Math.abs(D[1])>1e-6&&Math.abs(p[1])>0.05){ const t=p[1]/D[1]; if(t>0){ const q=[p[0]-t*D[0],0,p[2]-t*D[2]]; if(q[0]>=x0&&q[0]<=x1&&q[2]>=z0&&q[2]<=z1) return true; } }
       if(Math.abs(D[2])>1e-6&&Math.abs(p[2])>0.05){ const t=p[2]/D[2]; if(t>0){ const q=[p[0]-t*D[0],p[1]-t*D[1],0]; if(q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1) return true; } }
       return false; };
     /* разрез отрезка по плоскостям y = 0 и z = 0 — каждая часть целиком по одну сторону */
     const pieces=(a,b)=>{ const ts=[0,1]; [1,2].forEach(i=>{ if((a[i]>0.05&&b[i]<-0.05)||(a[i]<-0.05&&b[i]>0.05)){ const t=a[i]/(a[i]-b[i]); if(t>0&&t<1) ts.push(t); } }); ts.sort((u,v)=>u-v);
-      const L3=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]; const out=[]; for(let i=0;i<ts.length-1;i++) out.push([L3(ts[i]),L3(ts[i+1])]); return out; };
+      const L3=t=>lerp3(a,b,t); const out=[]; for(let i=0;i<ts.length-1;i++) out.push([L3(ts[i]),L3(ts[i+1])]); return out; };
     const mid3=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
-    /* слои: скрытое старое/новое, видимое старое/новое */
+    /* слои SVG: скрытое старое/новое, видимое старое/новое; в режиме WebGL видимое уходит в кадр WebGL (с глубиной: закрытое телом — штрихом) */
     const Lr={ho:'',hn:'',vo:'',vn:''}; const put=(isNew,isHid,svg)=>{ Lr[(isHid?'h':'v')+(isNew?'n':'o')]+=svg; };
+    const GLL=[], GLD=[], GLP=[];
     const ln=(a,b,o)=>{ const A=P(a),Bq=P(b); return `<line x1="${f(A[0])}" y1="${f(A[1])}" x2="${f(Bq[0])}" y2="${f(Bq[1])}" stroke="${o.c}" stroke-width="${o.w}"${o.d?` stroke-dasharray="${o.d}"`:''}${o.o!=null?` stroke-opacity="${o.o}"`:''} stroke-linecap="round"/>`; };
-    const seg3=(a,b,o,isNew)=>pieces(a,b).forEach(([p,q])=>put(isNew,hid(mid3(p,q)),(o.halo?ln(p,q,{c:'var(--t3bg)',w:o.w+1.6}):'')+ln(p,q,o)));
+    const line3=(isNew,isHid,a,b,o)=>{ if(GL&&!isHid){ if(!reuse) GLL.push({p:[a,b],c:rgbaOf(o.c,(o.o==null?1:o.o)*(isNew?1:fadeOld)),w:o.w,dash:o.d?o.d.split(' ').map(Number):null}); return; }
+      put(isNew,isHid,(o.halo?ln(a,b,{c:'var(--t3bg)',w:o.w+1.6}):'')+ln(a,b,o)); };
+    const seg3=(a,b,o,isNew)=>{ if(GL&&reuse) return; if(isNew&&gr<1) b=lerp3(a,b,gr); if(GL){ line3(isNew,false,a,b,o); return; } pieces(a,b).forEach(([p,q])=>line3(isNew,hid(mid3(p,q)),p,q,o)); };
+    const dot3=(isNew,isHid,p,r,fill,stroke,sw)=>{ if(GL&&reuse) return; if(isNew&&gr<1) r*=gr; if(r<0.3) return;
+      if(GL&&!isHid){ GLD.push({p,r,sw,c:rgbaOf(fill,isNew?1:fadeOld),k:rgbaOf(stroke,isNew?1:fadeOld)}); return; }
+      const q=P(p); put(isNew,isHid,`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(r)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`); };
     const polyS=(ps,fill,op,stroke)=>`<polygon points="${ps.map(p=>{ const q=P(p); return f(q[0])+','+f(q[1]); }).join(' ')}" fill="${fill}" fill-opacity="${op}"${stroke?` stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round"`:' stroke="none"'}/>`;
     const plS=(l,o)=>`<polyline points="${l.map(p=>{ const q=P(p); return f(q[0])+','+f(q[1]); }).join(' ')}" fill="none" stroke="${o.c}" stroke-width="${o.w}"${o.o!=null?` stroke-opacity="${o.o}"`:''}${o.d?` stroke-dasharray="${o.d}"`:''} stroke-linejoin="round" stroke-linecap="round"/>`;
     const C1='#2f6bd8', C2='#2f6bd8', CR='#8fa3bf';
@@ -26034,9 +26291,12 @@ function open(t,pi,k){
     const p1=polyS([[x0,y0,0],[x1,y0,0],[x1,y1,0],[x0,y1,0]],'url(#t3g1)',1,'rgba(138,116,66,.5)');
     planes+=(D[1]<0?p2+p1:p1+p2);
     if(m.prof) planes+=polyS([[0,y0,z0],[0,y1,z0],[0,y1,z1],[0,y0,z1]],'url(#t3g3)',1,'rgba(31,122,79,.38)');
+    /* тела в WebGL: их проекции на π₁ и π₂ — мягкой тенью (свет сверху и спереди — как проецирующие лучи) */
+    const GM=GL?glMeshes(m):[];
+    GM.forEach(o=>{ if(o.a<1) return; const s=shadowOf(o.solid); if(s.h1.length>2) planes+=polyS(s.h1,'#1d2a44',D[2]<0?.09:.04,null); if(s.h2.length>2) planes+=polyS(s.h2,'#1d2a44',D[1]<0?.08:.035,null); });
     /* ось x со стрелкой */
     { const a=P([x1,0,0]), b=P([x0,0,0]), dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1, ux=dx/l, uy=dy/l;
-      planes+=`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="var(--t3ink)" stroke-width="1.3" stroke-linecap="round"/>`
+      planes+=`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="var(--t3ink)" stroke-width="1.4" stroke-linecap="round"/>`
         +`<path d="M${f(b[0]+ux*9)},${f(b[1]+uy*9)} L${f(b[0]-uy*4.5)},${f(b[1]+ux*4.5)} L${f(b[0]+uy*4.5)},${f(b[1]-ux*4.5)}Z" fill="var(--t3ink)"/>`
         +`<text x="${f(b[0]+ux*16)}" y="${f(b[1]+uy*16+6)}" class="t3d-ax" text-anchor="middle">x</text>`; S._axr={x:b[0]+ux*16-10,y:b[1]+uy*16-12,w:20,h:22}; }
     { const q2=P([x0,0,z1]), q1=P([x0,y1,0]);
@@ -26044,37 +26304,39 @@ function open(t,pi,k){
       if(m.prof){ const q3=P([0,y1,z1]); planes+=`<text x="${f(q3[0]+8)}" y="${f(q3[1]+22)}" class="t3d-pl" fill="var(--t3ink2)">π<tspan font-size="70%" dy="4">3</tspan></text>`; } }
     const hits=[]; let sel=''; const lbs=[];
     /* проекции отрезков на плоскости — тонко */
-    m.segs.forEach(s=>{ const col=COL[s.k]||COL.main; if(s.k==='aux'||s.k==='thin') return; const nw=s.g==='new';
-      put(nw,hid(mid3([s.a[0],s.a[1],0],[s.b[0],s.b[1],0])),ln([s.a[0],s.a[1],0],[s.b[0],s.b[1],0],{c:col,w:.9,o:.5}));
-      put(nw,hid(mid3([s.a[0],0,s.a[2]],[s.b[0],0,s.b[2]])),ln([s.a[0],0,s.a[2]],[s.b[0],0,s.b[2]],{c:col,w:.9,o:.5})); });
+    if(!reuse) m.segs.forEach(s=>{ const col=COL[s.k]||COL.main; if(s.k==='aux'||s.k==='thin') return; const nw=s.g==='new';
+      const a1=[s.a[0],s.a[1],0], b1=[s.b[0],s.b[1],0], a2=[s.a[0],0,s.a[2]], b2=[s.b[0],0,s.b[2]];
+      line3(nw,hid(mid3(a1,b1)),a1,nw&&gr<1?lerp3(a1,b1,gr):b1,{c:col,w:1.1,o:.55}); line3(nw,hid(mid3(a2,b2)),a2,nw&&gr<1?lerp3(a2,b2,gr):b2,{c:col,w:1.1,o:.55}); });
     /* грани */
-    m.polys.forEach(o=>{ const col=COL[o.k]||COL.main;
+    if(!reuse) m.polys.forEach(o=>{ const col=COL[o.k]||COL.main, nw=o.g==='new';
       /* открытая линия в пространстве (кривая пересечения, очерк) — ломаной, без заливки */
-      if(o.open){ const nw=o.g==='new', dsh=/d$|^hid$/.test(o.k); for(let i=1;i<o.p.length;i++) seg3(o.p[i-1],o.p[i],{c:col,w:nw?1.7:1.2,d:dsh?'5 3':null},nw); return; }
-      const c=o.p.reduce((s,p)=>[s[0]+p[0]/o.p.length,s[1]+p[1]/o.p.length,s[2]+p[2]/o.p.length],[0,0,0]); put(o.g==='new',hid(c),polyS(o.p,col,o.g==='new'?.3:.18,col)); });
-    /* тела: треугольники от дальних к ближним, освещение — от зрителя и чуть сверху */
-    const glOn=!!(S.gl&&m.meshes.some(o=>o.solid));
-    let mesh=''; if(m.meshes.length&&!glOn){ const Lt=(()=>{ const v=[-D[0],-D[1],-D[2]+0.7], l=Math.hypot(...v)||1; return v.map(x=>x/l); })(), T3=[];
-      m.meshes.forEach(o=>{ const rgb=[1,3,5].map(i=>parseInt(o.col.slice(i,i+2),16)), op=o.solid?1:o.op; (o.tris||solidTris(o.solid)).forEach(t=>{ const q=t.map(P), nr=crs(sub(t[1],t[0]),sub(t[2],t[0])), nl=Math.hypot(...nr)||1;
-        const sh=0.5+0.5*Math.abs(dot(nr,Lt))/nl; T3.push({d:(q[0][2]+q[1][2]+q[2][2])/3,s:`<polygon points="${q.map(z=>f(z[0])+','+f(z[1])).join(' ')}" fill="rgb(${rgb.map(c=>Math.round(c*sh)).join(',')})" stroke="rgb(${rgb.map(c=>Math.round(c*sh)).join(',')})" stroke-width=".35" fill-opacity="${op||.8}" stroke-opacity="${op||.8}"/>`}); }); });
+      if(o.open){ const dsh=/d$|^hid$/.test(o.k), N=nw&&gr<1?Math.max(2,Math.ceil(o.p.length*gr)):o.p.length; const so={c:col,w:nw?2.3:1.6,d:dsh?'6 4':null}; for(let i=1;i<N;i++) pieces(o.p[i-1],o.p[i]).forEach(([p,q])=>line3(nw,hid(mid3(p,q)),p,q,so)); return; }
+      const c=o.p.reduce((s,p)=>[s[0]+p[0]/o.p.length,s[1]+p[1]/o.p.length,s[2]+p[2]/o.p.length],[0,0,0]), h=hid(c), op=(nw?.3:.18)*(nw?gr:1);
+      if(GL&&!h){ const cc=rgbaOf(col); const pos=[]; for(let i=1;i<o.p.length-1;i++) pos.push(...o.p[0],...o.p[i],...o.p[i+1]); const nr=new Float32Array(pos.length); const n=unit3(crs(sub(o.p[1],o.p[0]),sub(o.p[2],o.p[0])));
+        for(let i=0;i<nr.length;i+=3){ nr[i]=n[0]; nr[i+1]=n[1]; nr[i+2]=n[2]; } GLP.push({pos:new Float32Array(pos),nrm:nr,col:cc.slice(0,3),a:op*(nw?1:fadeOld)});
+        for(let i=0;i<o.p.length;i++) line3(nw,false,o.p[i],o.p[(i+1)%o.p.length],{c:col,w:1.2,o:.9}); return; }
+      put(nw,h,polyS(o.p,col,op,col)); });
+    /* тела без WebGL — треугольники SVG от дальних к ближним, освещение — от зрителя и чуть сверху */
+    let mesh=''; if(m.meshes.length&&!GL){ const Lt=(()=>{ const v=[-D[0],-D[1],-D[2]+0.7], l=Math.hypot(...v)||1; return v.map(x=>x/l); })(), T3=[];
+      m.meshes.forEach(o=>{ const rgb=[1,3,5].map(i=>parseInt(o.col.slice(i,i+2),16)), op=o.tmp?.4:1; (o.tris||solidTris(o.solid)).forEach(t=>{ const q=t.map(P), nr=crs(sub(t[1],t[0]),sub(t[2],t[0])), nl=Math.hypot(...nr)||1;
+        const sh=0.55+0.45*Math.abs(dot(nr,Lt))/nl; T3.push({d:(q[0][2]+q[1][2]+q[2][2])/3,s:`<polygon points="${q.map(z=>f(z[0])+','+f(z[1])).join(' ')}" fill="rgb(${rgb.map(c=>Math.round(c*sh)).join(',')})" stroke="rgb(${rgb.map(c=>Math.round(c*sh)).join(',')})" stroke-width=".5" fill-opacity="${op}" stroke-opacity="${op}"/>`}); }); });
       T3.sort((a,b)=>b.d-a.d); mesh='<g class="t3d-mesh">'+T3.map(x=>x.s).join('')+'</g>'; }
     /* построения на плоскостях проекций (как на эпюре) */
-    m.flat.forEach(o=>{ const col=COL[o.k]||COL.main, nw=o.g==='new'; o.ls.forEach(l=>{ for(let i=0;i<l.length-1;i++){ const a=l[i], b=l[i+1], h=hid(mid3(a,b));
-      put(nw,h,ln(a,b,{c:col,w:nw?1.15:.8,o:nw?1:.65})); } }); });
+    if(!reuse) m.flat.forEach(o=>{ const col=COL[o.k]||COL.main, nw=o.g==='new'; o.ls.forEach(l=>{ for(let i=0;i<l.length-1;i++){ const a=l[i], b=l[i+1], h=hid(mid3(a,b));
+      line3(nw,h,a,nw&&gr<1?lerp3(a,b,gr):b,{c:col,w:nw?1.6:1.05,o:nw?1:.7}); } }); });
     m.dots.forEach(d=>{ const isP=d.k==='grn3', col=isP?'#3a7a55':d.k==='res'?COL.res:d.k==='grn'?COL.grn:COL[d.k]||'var(--t3ink)', q=P(d.p), nw=d.g==='new', h=hid(d.p);
-      if(d.base&&m.pts[d.base]) seg3(m.pts[d.base].p,d.p,{c:'#3a7a55',w:1.1,d:'4 4',o:.75},nw);
-      put(nw,h,`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${nw?2.2:1.8}" fill="var(--t3bg)" stroke="${col}" stroke-width="1"/>`);
+      if(d.base&&m.pts[d.base]) seg3(m.pts[d.base].p,d.p,{c:'#3a7a55',w:1.2,d:'4 4',o:.75},nw);
+      dot3(nw,h,d.p,nw?3:2.5,'var(--t3bg)',col,1.3);
       if(d.nm){ lbs.push({nm:d.nm,q,col,g:d.g,pr:nw?1:4,sm:1,hid:h}); hits.push({kind:'dot',nm:d.nm,q,col}); } });
     /* отрезки в пространстве */
-    m.segs.forEach(s=>{ const col=COL[s.k]||COL.main, nw=s.g==='new'; seg3(s.a,s.b,{c:col,w:nw?(s.k==='res'||s.k==='grn'?1.6:1.4):1.05,d:s.k==='aux'?'5 3':null,halo:true},nw); });
+    m.segs.forEach(s=>{ const col=COL[s.k]||COL.main, nw=s.g==='new'; seg3(s.a,s.b,{c:col,w:nw?(s.k==='res'||s.k==='grn'?2.6:2.3):1.6,d:s.k==='aux'?'6 4':null,halo:true},nw); });
     /* точки: лучи на плоскости, проекции (пустые кружки — как на эпюре), сама точка */
     Object.entries(m.pts).forEach(([nm,o])=>{ const p=o.p, a1=[p[0],p[1],0], a2=[p[0],0,p[2]], ax=[p[0],0,0], nw=o.g==='new';
       const col=o.k==='res'?COL.res:o.k==='grn'?COL.grn:'var(--t3ink)';
-      seg3(p,a1,{c:CR,w:.7,o:.85},nw); seg3(p,a2,{c:CR,w:.7,o:.85},nw); seg3(a1,ax,{c:CR,w:.55,d:'3 3',o:.55},nw); seg3(a2,ax,{c:CR,w:.55,d:'3 3',o:.55},nw);
+      seg3(p,a1,{c:CR,w:.9,o:.9},nw); seg3(p,a2,{c:CR,w:.9,o:.9},nw); seg3(a1,ax,{c:CR,w:.7,d:'3 3',o:.6},nw); seg3(a2,ax,{c:CR,w:.7,d:'3 3',o:.6},nw);
       const q1=P(a1), q2=P(a2), q=P(p), h=hid(p);
-      put(nw,hid(a1),`<circle cx="${f(q1[0])}" cy="${f(q1[1])}" r="1.7" fill="var(--t3bg)" stroke="${C1}" stroke-width=".9"/>`);
-      put(nw,hid(a2),`<circle cx="${f(q2[0])}" cy="${f(q2[1])}" r="1.7" fill="var(--t3bg)" stroke="${C2}" stroke-width=".9"/>`);
-      put(nw,h,`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${nw?2.6:2.1}" fill="${col}" stroke="var(--t3bg)" stroke-width="1"/>`);
+      dot3(nw,hid(a1),a1,2.4,'var(--t3bg)',C1,1.2); dot3(nw,hid(a2),a2,2.4,'var(--t3bg)',C2,1.2);
+      dot3(nw,h,p,nw?3.8:3.1,col,'var(--t3bg)',1.2);
       lbs.push({nm,q,col,g:o.g,hid:h,pr:(nw?0:2)+(/^[A-ZА-ЯĀ-ž]/.test(nm)?0:1)}); hits.push({kind:'pt',nm,q,q1,q2,col});
       /* подсветка снаружи (Мармелад: «покажи, где AB входит в конус») — ДИЗАЙН: цвет и толщина кольца */
       if(S.hl&&S.hl.has(nm)){ sel+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="12" fill="none" stroke="#d4322c" stroke-width="2.6"/><circle cx="${f(q[0])}" cy="${f(q[1])}" r="17" fill="none" stroke="#d4322c" stroke-width="1" stroke-opacity=".5"/>`;
@@ -26092,33 +26354,35 @@ function open(t,pi,k){
       else if(o.type==='line'&&o.a){ sel+=ln(o.a,o.b,{c:HC,w:3.4}); lbs.push({nm:o.name,q:P(o.b),col:HC,g:'new',pr:-3,force:1}); }
       else if(o.type==='surface'&&o.lp){ const q=P(o.lp); sel+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="9" fill="none" stroke="${HC}" stroke-width="2.4"/>`; lbs.push({nm:o.name,q,col:HC,g:'new',pr:-3,force:1}); } });
     S.hits=hits;
-    /* подписи — плашки, курсив с засечками, как в учебнике; налезающие пробуем по 4 сторонам */
-    const focus=S.focus&&S.k>0, fadeOld=focus?.5:1;
+    /* подписи — курсив с засечками, как в учебнике, с белой обводкой; налезающие пробуем по 6 сторонам */
     let labels=''; const placed=S._axr?[S._axr]:[];
     lbs.sort((a,b)=>a.pr-b.pr).forEach(o=>{ const isSel=(S.sel&&S.sel.nm===o.nm)||o.force;
       if(!S.allLbl&&!isSel&&o.g!=='new'&&!/^[A-ZА-ЯĀ-ž]/.test(o.nm)) return;
-      const fs=o.sm?12.5:15, w=Math.round([...o.nm].reduce((s,ch)=>s+(/[′″‴₀-₉]/.test(ch)?.38:/[0-9]/.test(ch)?.55:.62),0)*fs+4), h=fs+2;
-      for(const [dx,dy] of [[5,-5-h],[5,5],[-5-w,-5-h],[-5-w,5],[-w/2,-9-h],[-w/2,9]]){ const r={x:o.q[0]+dx,y:o.q[1]+dy,w,h};
+      const fs=o.sm?13.5:16.5, w=Math.round([...o.nm].reduce((s,ch)=>s+(/[′″‴₀-₉]/.test(ch)?.38:/[0-9]/.test(ch)?.55:.62),0)*fs+4), h=fs+2;
+      for(const [dx,dy] of [[6,-6-h],[6,6],[-6-w,-6-h],[-6-w,6],[-w/2,-10-h],[-w/2,10]]){ const r={x:o.q[0]+dx,y:o.q[1]+dy,w,h};
         if(!isSel&&placed.some(z=>r.x<z.x+z.w&&z.x<r.x+r.w&&r.y<z.y+z.h&&z.y<r.y+r.h)) continue;
-        placed.push(r); const dim=(focus&&o.g!=='new'&&!isSel)||o.hid;
-        labels+=`<g${dim?' opacity=".55"':''}>`
+        placed.push(r); const dim=(focus&&o.g!=='new'&&!isSel)||o.hid, op=(dim?.55:1)*(o.g==='new'&&!isSel?gr:1);
+        labels+=`<g${op<1?` opacity="${op.toFixed(2)}"`:''}>`
           +`<text x="${f(r.x+w/2)}" y="${f(r.y+h/2+fs*0.34)}" text-anchor="middle" class="t3d-lb${o.sm?' sm':''}" fill="${isSel&&!o.force?'#3f74b8':o.col}">${escH(o.nm)}</text></g>`; break; } });
     const defs=`<defs><linearGradient id="t3g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3567b5" stop-opacity=".11"/><stop offset="1" stop-color="#3567b5" stop-opacity=".05"/></linearGradient>`
       +`<linearGradient id="t3g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4b080" stop-opacity=".12"/><stop offset="1" stop-color="#c4b080" stop-opacity=".26"/></linearGradient>`
-      +`<linearGradient id="t3g3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f7a4f" stop-opacity=".09"/><stop offset="1" stop-color="#1f7a4f" stop-opacity=".04"/></linearGradient>`
-      +`<radialGradient id="t3bgG" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="var(--t3bg)"/><stop offset="1" stop-color="var(--t3bg)"/></radialGradient></defs>`;
-    const bg=defs+`<rect width="${S.VW}" height="${S.VH}" fill="url(#t3bgG)"/>`
+      +`<linearGradient id="t3g3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f7a4f" stop-opacity=".09"/><stop offset="1" stop-color="#1f7a4f" stop-opacity=".04"/></linearGradient></defs>`;
+    const bg=defs+`<rect width="${S.VW}" height="${S.VH}" fill="var(--t3bg)"/>`
       +`<g opacity="${(.5*fadeOld).toFixed(2)}">`+Lr.ho+`</g><g opacity=".55">`+Lr.hn+`</g>`+planes, fr=`<g opacity="${fadeOld}">`+Lr.vo+`</g>`+Lr.vn+sel+labels;
-    if(glOn){ S.cam={C,Rv,U,D,sc,cx,cy,VW:S.VW,VH:S.VH,zr:S.zr}; return {back:bg,front:fr,meshes:m.meshes.filter(o=>o.solid)}; }
+    if(GL){ S.cam={C,Rv,U,D,sc,cx,cy,VW:S.VW,VH:S.VH,zr:S.zr}; if(!reuse){ S.gk=gkey; S.gd={lines:GLL,dots:GLD,polys:GLP}; }
+      return {back:bg,front:fr,gl:{meshes:GM,lines:S.gd.lines,dots:S.gd.dots,polys:S.gd.polys,hid:.42,hd:[5,4],lw:1.35}}; }
     return bg+mesh+fr; };
+  /* смена шага: новое построение «вырастает» за 400 мс (при «уменьшить движение» — сразу) */
+  const setK=kk=>{ kk=Math.max(0,Math.min(n,+kk||0)); if(kk===S.k) return; if(kk>S.k&&!RM){ S.gr=0; S.grT=performance.now(); } else S.gr=1; S.k=kk; req(); };
   /* плавный переход к виду */
   const cen=(yaw,pit)=>{ const c=spanC(yaw,pit); return {yaw,pit,zoom:1,px:-c.cu*S.sc,py:(S.cy0||0)+c.cv*S.sc}; };
   const views={home:()=>(S.moved=false,HOME),front:()=>cen(0,0),top:()=>cen(0,Math.PI/2)};
   const mark=v=>el.querySelectorAll('.t3d-views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  const animTo=(T,v)=>{ cancelAnimationFrame(S.anim); S.vel=0; mark(v||''); const A=Object.assign({},S.V), t0=performance.now();
-    /* поворот по кратчайшему пути */
+  const animTo=(T,v)=>{ cancelAnimationFrame(S.anim); S.vel=0; S.velP=0; mark(v||''); const A=Object.assign({},S.V), t0=performance.now();
+    /* поворот по кратчайшему пути; 400 мс; «уменьшить движение» в системе — сразу */
     let dy=T.yaw-A.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); const Ty=A.yaw+dy;
-    const step=now=>{ const u=Math.min(1,(now-t0)/480), e=ease(u); S.V={yaw:lerp(A.yaw,Ty,e),pit:lerp(A.pit,T.pit,e),zoom:lerp(A.zoom,T.zoom,e),px:lerp(A.px,T.px,e),py:lerp(A.py,T.py,e)}; draw(); if(u<1) S.anim=requestAnimationFrame(step); };
+    if(RM){ S.V={yaw:Ty,pit:T.pit,zoom:T.zoom,px:T.px,py:T.py}; req(); return; }
+    const step=now=>{ const u=Math.max(0,Math.min(1,(now-t0)/400)), e=ease(u); S.V={yaw:lerp(A.yaw,Ty,e),pit:lerp(A.pit,T.pit,e),zoom:lerp(A.zoom,T.zoom,e),px:lerp(A.px,T.px,e),py:lerp(A.py,T.py,e)}; draw(now); if(u<1) S.anim=requestAnimationFrame(step); };
     S.anim=requestAnimationFrame(step); };
   el.querySelectorAll('.t3d-views button').forEach(b=>b.addEventListener('click',()=>{ animTo(views[b.dataset.v](),b.dataset.v); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
   /* ── управление камерой снаружи — Мармелад и наставник (new/luka.js, инструмент show_3d): вид, подсветка, приближение, облёт.
@@ -26160,10 +26424,10 @@ function open(t,pi,k){
   const narrate=on=>{ clearTimeout(S.nar); S.narOn=!!on; const b=el.querySelector('[data-n]'); if(b){ b.textContent=on?'❚❚':'▶ Расскажи'; b.setAttribute('aria-pressed',on); }
     if(!on) return; S.auto=true; const tick=()=>{ if(!S.narOn||!el.isConnected) return; const st=part.steps[S.k-1]||{}, txt=strip((st.t||'')+' '+(st.d||'')+' '+(st.why||''));
       try{ if(window.VOICE&&VOICE.on&&VOICE.on()) VOICE.speak('<p>'+txt+'</p>'); }catch(e){}
-      S.nar=setTimeout(()=>{ if(!S.narOn) return; if(S.k>=n){ narrate(false); return; } S.k++; req(); direct(S.k); tick(); },S.k===0?2500:Math.max(5000,Math.min(14000,txt.length*55))); };
+      S.nar=setTimeout(()=>{ if(!S.narOn) return; if(S.k>=n){ narrate(false); return; } setK(S.k+1); direct(S.k); tick(); },S.k===0?2500:Math.max(5000,Math.min(14000,txt.length*55))); };
     if(S.k>=n){ S.k=0; req(); } tick(); };
   S.api={
-    direct(k){ if(k!=null){ S.k=Math.max(0,Math.min(n,+k)); req(); } return direct(S.k); },
+    direct(k){ if(k!=null) setK(k); return direct(S.k); },
     narrate(on){ narrate(on!==false); return true; },
     auto(on){ S.auto=on!==false; return S.auto; },
     view(v){ const nm=typeof v==='string'?v:v&&v.along?'line':''; let T=null;
@@ -26193,8 +26457,8 @@ function open(t,pi,k){
       const step=now=>{ const u=Math.min(1,(now-t0)/D); S.V.yaw=A.yaw+Math.sin(u*Math.PI*2)*0.9; S.V.pit=Math.max(0.05,Math.min(Math.PI/2,A.pit+Math.sin(u*Math.PI)*0.25)); draw();
         if(u<1) S.anim=requestAnimationFrame(step); else { S.V=A; draw(); } };
       S.anim=requestAnimationFrame(step); S.toured=(S.toured||0)+1; return nw; },
-    step(k){ S.k=Math.max(0,Math.min(n,+k)); req(); },
-    state(){ return {open:true,auto:S.auto,narrating:!!S.narOn,k:S.k,n,yaw:S.V.yaw,pit:S.V.pit,zoom:S.V.zoom,px:S.V.px,py:S.V.py,hl:[...(S.hl||[])].concat((S.hlo||[]).map(o=>o.id)),view:S.view||'home',toured:S.toured||0,axis:axisDir()}; } };
+    step(k){ setK(k); },
+    state(){ return {draws:S.nd||0,drawMs:Math.round(S.dms||0),dpr:S.gl?S.dprCap:null,open:true,auto:S.auto,narrating:!!S.narOn,k:S.k,n,yaw:S.V.yaw,pit:S.V.pit,zoom:S.V.zoom,px:S.V.px,py:S.V.py,hl:[...(S.hl||[])].concat((S.hlo||[]).map(o=>o.id)),view:S.view||'home',toured:S.toured||0,axis:axisDir()}; } };
   /* зум к точке экрана (в единицах холста) */
   const toV=(cx,cy)=>{ const r=svg.getBoundingClientRect(); return [(cx-r.left)*S.VW/r.width,(cy-r.top)*S.VH/r.height]; };
   const zoomAt=(z,sx,sy)=>{ S.moved=true; const V=S.V, nz=Math.max(0.4,Math.min(6,z)), k2=nz/V.zoom, ox=S.VW/2, oy=S.VH/2+16;
@@ -26219,13 +26483,15 @@ function open(t,pi,k){
   /* жесты */
   const pts=new Map(); let g=null, lastTap=0, tap0=null;
   const hideHint=()=>{ const h=el.querySelector('.t3d-hint'); if(h) h.style.opacity=0; };
-  const inertia=()=>{ cancelAnimationFrame(S.anim); let last=performance.now();
-    const step=now=>{ const dt=Math.min(40,now-last); last=now; S.V.yaw+=S.vel*dt; S.vel*=Math.pow(0.92,dt/16); draw(); if(Math.abs(S.vel)>0.00005) S.anim=requestAnimationFrame(step); };
+  /* инерция: модель докручивается по обеим осям и плавно останавливается */
+  const inertia=()=>{ cancelAnimationFrame(S.anim); if(RM) return; let last=performance.now(); S.velP=S.velP||0;
+    const step=now=>{ const dt=Math.max(0,Math.min(40,now-last)); last=now; S.V.yaw+=S.vel*dt; S.V.pit=Math.max(-0.35,Math.min(Math.PI/2,S.V.pit+S.velP*dt)); const k=Math.pow(0.93,dt/16); S.vel*=k; S.velP*=k; draw(now);
+      if(Math.abs(S.vel)>0.00004||Math.abs(S.velP)>0.00004) S.anim=requestAnimationFrame(step); };
     S.anim=requestAnimationFrame(step); };
   svg.addEventListener('pointerdown',e=>{ cancelAnimationFrame(S.anim); try{ svg.setPointerCapture(e.pointerId); }catch(_){} pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); hideHint();
     tap0=pts.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),V:Object.assign({},S.V)}:null;
     if(pts.size===1){ const now=performance.now(); if(now-lastTap<300&&e.pointerType!=='mouse'){ animTo(HOME,'home'); lastTap=0; g=null; return; } lastTap=now;
-      g={mode:(e.shiftKey||e.button===1||e.button===2)?'pan':'rot',x:e.clientX,y:e.clientY,t:now,vel:0}; }
+      g={mode:(e.shiftKey||e.button===1||e.button===2)?'pan':'rot',x:e.clientX,y:e.clientY,t:now,vel:0,vp:0}; }
     else if(pts.size===2){ const a=[...pts.values()]; g={mode:'pinch',d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2}; } });
   svg.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)||!g) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); const r=svg.getBoundingClientRect(), k=S.VW/r.width;
     if(g.mode==='pinch'&&pts.size>=2){ const a=[...pts.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y), mx=(a[0].x+a[1].x)/2, my=(a[0].y+a[1].y)/2;
@@ -26234,21 +26500,21 @@ function open(t,pi,k){
     const dx=e.clientX-g.x, dy=e.clientY-g.y, now=performance.now(); g.x=e.clientX; g.y=e.clientY;
     if(Math.abs(dx)+Math.abs(dy)>0) mark('');
     if(g.mode==='pan'){ S.moved=true; S.V.px+=dx*k; S.V.py+=dy*k; }
-    else { const v=dx*0.0085; S.V.yaw+=v; S.V.pit=Math.max(-0.35,Math.min(Math.PI/2,S.V.pit+dy*0.0085)); const dt=Math.max(1,now-g.t); g.vel=0.7*g.vel+0.3*(v/dt); g.t=now; }
+    else { const v=dx*0.0085, vp=dy*0.0085; S.V.yaw+=v; S.V.pit=Math.max(-0.35,Math.min(Math.PI/2,S.V.pit+vp)); const dt=Math.max(1,now-g.t); g.vel=0.7*g.vel+0.3*(v/dt); g.vp=0.7*(g.vp||0)+0.3*(vp/dt); g.t=now; }
     req(); });
   const up=e=>{ if(!pts.delete(e.pointerId)) return;
     if(pts.size===0&&tap0&&Math.hypot(e.clientX-tap0.x,e.clientY-tap0.y)<7&&performance.now()-tap0.t<450){ S.V=tap0.V; tapAt(e.clientX,e.clientY); tap0=null; g=null; return; }
     if(pts.size===1&&g&&g.mode==='pinch'){ const a=[...pts.values()][0]; g={mode:'rot',x:a.x,y:a.y,t:performance.now(),vel:0}; return; }
-    if(pts.size===0&&g&&g.mode==='rot'&&performance.now()-g.t<80&&Math.abs(g.vel)>0.0003){ S.vel=Math.max(-0.02,Math.min(0.02,g.vel)); inertia(); }
+    if(pts.size===0&&g&&g.mode==='rot'&&performance.now()-g.t<80&&(Math.abs(g.vel)>0.0003||Math.abs(g.vp||0)>0.0003)){ S.vel=Math.max(-0.02,Math.min(0.02,g.vel)); S.velP=Math.max(-0.012,Math.min(0.012,g.vp||0)); inertia(); }
     if(pts.size===0) g=null; };
   svg.addEventListener('pointerup',up); svg.addEventListener('pointercancel',up);
   svg.addEventListener('contextmenu',e=>e.preventDefault());
   svg.addEventListener('dblclick',()=>animTo(HOME,'home'));
   el.querySelector('.t3d-x').addEventListener('click',close);
   el.addEventListener('click',e=>{ if(e.target===el) close(); });
-  const go=d=>{ S.k=Math.max(0,Math.min(n,S.k+d)); req(); if(S.sel) showInfo(); if(S.auto) direct(S.k); };
+  const go=d=>{ const k0=S.k; setK(S.k+d); if(S.k===k0) return; if(S.sel) showInfo(); if(S.auto) direct(S.k); };
   el.querySelectorAll('.t3d-b').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.d)));
-  el.querySelector('#t3Step').addEventListener('input',e=>{ S.k=+e.target.value; req(); clearTimeout(S.dirT); if(S.auto) S.dirT=setTimeout(()=>direct(S.k),250); });
+  el.querySelector('#t3Step').addEventListener('input',e=>{ setK(+e.target.value); clearTimeout(S.dirT); if(S.auto) S.dirT=setTimeout(()=>direct(S.k),250); });
   { const ctl=el.querySelector('.t3d-ctl'), nb=document.createElement('button'), ab=document.createElement('button');
     nb.className='t3d-b t3d-nar'; nb.dataset.n='1'; nb.type='button'; nb.textContent='▶ Расскажи'; nb.setAttribute('aria-pressed','false'); nb.title='Мармелад сам листает шаги и поворачивает модель';
     ab.className='t3d-b t3d-dir on'; ab.type='button'; ab.textContent='🎥'; ab.setAttribute('aria-pressed','true'); ab.setAttribute('aria-label','Мармелад сам поворачивает модель на каждом шаге');
@@ -26259,7 +26525,14 @@ function open(t,pi,k){
     else if(e.key==='+'||e.key==='='){ zoomAt(S.V.zoom*1.25,S.VW/2,S.VH/2); } else if(e.key==='-'){ zoomAt(S.V.zoom/1.25,S.VW/2,S.VH/2); } };
   document.addEventListener('keydown',S.key,true);
   if(window.ResizeObserver){ S.ro=new ResizeObserver(size); S.ro.observe(stage); }
+  /* свайп влево/вправо по заголовку, полоске шагов и кнопкам под моделью — следующий/предыдущий шаг (модель крутится пальцем, поэтому не на ней) */
+  el.querySelectorAll('.t3d-top,.t3d-ctl,.t3d-opts,.t3d-leg,.t3d-info').forEach(a=>{ let s0=null;
+    a.addEventListener('pointerdown',e=>{ s0=e.target.closest('input')?null:{x:e.clientX,y:e.clientY,t:performance.now()}; });
+    a.addEventListener('pointerup',e=>{ if(!s0) return; const dx=e.clientX-s0.x, dy=e.clientY-s0.y; if(Math.abs(dx)>44&&Math.abs(dx)>1.6*Math.abs(dy)&&performance.now()-s0.t<700){ narrate(false); go(dx<0?1:-1); try{ FX.buzz&&FX.buzz(6); }catch(_){} } s0=null; });
+    a.addEventListener('pointercancel',()=>{ s0=null; }); });
   size(); draw(); if(k>0) setTimeout(()=>{ if(S&&S.auto&&el.isConnected) direct(S.k); },350);
+  /* модели всех шагов — заранее, в свободное время: смена шага не ждёт расчёта */
+  { const ric=window.requestIdleCallback||(f=>setTimeout(()=>f(),40)), me=S; const warm=()=>{ if(S!==me) return; for(let kk=0;kk<=n;kk++) if(!cache[kk]){ try{ M(kk); }catch(e){} ric(warm); return; } }; ric(warm); }
 }
 /* снимок тел задачи (шаг «Дано») — картинка PNG с прозрачным фоном: для карточек и галереи «Все тела в 3D» */
 function snap(t,w,h,o){ o=o||{}; const part=PLAYER.partsOf(t)[0]; const ms=model(PLAYER.scene(part,0).items).meshes.filter(x=>x.solid); if(!ms.length) return null;
@@ -26586,7 +26859,7 @@ function mount(host,id,opt){ opt=opt||{};
     if(o.plane) lab(o.plane.p[3],o.plane.l,'#2f6bd8');
     lab(G(o.P,T)[o.gcurve?Math.round(o.ns*0.7):o.ns],'g','#d4322c'); }
   const loop=now=>{ if(!S.alive) return; if(!cv.isConnected){ S.alive=false; try{ ro&&ro.disconnect(); }catch(e){} try{ GLR&&GLR.dispose(); }catch(e){} return; } const dt=S.last?Math.min(50,now-S.last):16; S.last=now;
-    if(S.play){ if(S.hold>0) S.hold-=dt; else { S.t+=S.dir*dt/5200; if(S.t>=1){ S.t=1; S.hold=1600; S.dir=-1; } if(S.t<=0){ S.t=0; S.hold=500; S.dir=1; } rg.value=Math.round(S.t*1000); draw(); } }
+    if(S.play&&S.vis!==false){ if(S.hold>0) S.hold-=dt; else { S.t+=S.dir*dt/5200; if(S.t>=1){ S.t=1; S.hold=1600; S.dir=-1; } if(S.t<=0){ S.t=0; S.hold=500; S.dir=1; } rg.value=Math.round(S.t*1000); draw(); } }
     S.raf=requestAnimationFrame(loop); };
   const setPlay=v=>{ S.play=v; pb.textContent=v?'❚❚':'▶'; pb.setAttribute('aria-label',v?'Пауза':'Играть'); if(v&&S.t>=1){ S.t=0; S.dir=1; } };
   pb.addEventListener('click',()=>setPlay(!S.play));
@@ -26613,7 +26886,7 @@ function mount(host,id,opt){ opt=opt||{};
   cv.addEventListener('wheel',e=>{ e.preventDefault(); S.zoom=Math.max(0.5,Math.min(4,S.zoom*Math.exp(-e.deltaY*0.0015))); draw(); },{passive:false});
   cv.addEventListener('dblclick',()=>{ S.zoom=1; animTo(views.home[0],views.home[1]); vb.forEach(x=>x.classList.toggle('on',x.dataset.v==='home')); });
   let ro=null; try{ ro=new ResizeObserver(()=>size()); ro.observe(stage); }catch(e){ window.addEventListener('resize',size); }
-  size(); S.raf=requestAnimationFrame(loop);
+  try{ new IntersectionObserver(e=>{ S.vis=e[e.length-1].isIntersecting; if(S.vis) S.dirty=true; }).observe(cv); }catch(_){}   /* вне экрана — без анимации */ size(); S.raf=requestAnimationFrame(loop);
   return { destroy(){ S.alive=false; cancelAnimationFrame(S.raf); cancelAnimationFrame(va); try{ ro&&ro.disconnect(); }catch(e){} try{ GLR&&GLR.dispose(); }catch(e){} }, get id(){ return o.id; } };
 }
 /* ── окно из разбора задачи ── */
@@ -26937,7 +27210,7 @@ function mount(host,id,opt){ opt=opt||{};
       const a=o.aux; if(a.kind==='z') lab([sc.mx[0]-4,sc.mx[1]-2,S.h],'Σ','#2f6bd8'); else { lab(a.c,'O',ink); const q=P(a.c); c2.beginPath(); c2.arc(q[0],q[1],3,0,2*PI); c2.fillStyle=ink; c2.fill(); lab([a.c[0]+S.h*0.71,a.c[1],a.c[2]+S.h*0.71],'Σ','#2f6bd8'); } } }
   /* ── анимация: «▶» ведёт посредник (если включён) или ползунок; у особых значений (касание, Монж) — пауза ── */
   const loop=now=>{ if(!S.alive) return; if(!cv.isConnected){ destroy(); return; } const dt=S.last?Math.min(50,now-S.last):16; S.last=now;
-    if(S.play){ if(S.hold>0) S.hold-=dt; else if(S.aux){ const r=auxR(); let h=S.h+S.dir*dt/5200*(r[1]-r[0]); if(h>=r[1]){ h=r[1]; S.dir=-1; S.hold=900; } if(h<=r[0]){ h=r[0]; S.dir=1; S.hold=900; } setH(h); }
+    if(S.play&&S.vis!==false){ if(S.hold>0) S.hold-=dt; else if(S.aux){ const r=auxR(); let h=S.h+S.dir*dt/5200*(r[1]-r[0]); if(h>=r[1]){ h=r[1]; S.dir=-1; S.hold=900; } if(h<=r[0]){ h=r[0]; S.dir=1; S.hold=900; } setH(h); }
       else { const sp=(o.k.max-o.k.min)*dt/7000; let k=S.k+S.dir*sp; const hit=o.k.snap.find(s=>(S.k-s)*(k-s)<0||(S.k!==s&&near(k,s))); if(hit!=null){ k=hit; S.hold=1500; }
         if(k>=o.k.max){ k=o.k.max; S.dir=-1; S.hold=900; } if(k<=o.k.min){ k=o.k.min; S.dir=1; S.hold=900; } setK(k); } }
     if(S.dirty) draw(); S.raf=requestAnimationFrame(loop); };
@@ -26986,7 +27259,7 @@ function mount(host,id,opt){ opt=opt||{};
   cv.addEventListener('dblclick',()=>{ S.zoom=1; animTo(views.home[0],views.home[1]); vb.forEach(x=>x.classList.toggle('on',x.dataset.v==='home')); });
   let ro=null; try{ ro=new ResizeObserver(()=>size()); ro.observe(stage); }catch(e){ window.addEventListener('resize',size); }
   function destroy(){ S.alive=false; clearTimeout(FT); cancelAnimationFrame(S.raf); cancelAnimationFrame(va); try{ ro&&ro.disconnect(); }catch(e){} try{ GLR&&GLR.dispose(); }catch(e){} }
-  fillMarks(); mk.hidden=!o.k.marks.length; setK(o.k.def); fine(); fillInfo(); fillState(); size(); S.raf=requestAnimationFrame(loop);
+  fillMarks(); mk.hidden=!o.k.marks.length; setK(o.k.def); fine(); fillInfo(); fillState(); try{ new IntersectionObserver(e=>{ S.vis=e[e.length-1].isIntersecting; if(S.vis) S.dirty=true; }).observe(cv); }catch(_){}   /* вне экрана — без анимации */ size(); S.raf=requestAnimationFrame(loop);
   return { destroy, get id(){ return o.id; }, get n(){ return C?C.n:0; }, set(k){ setK(k); fillState(); }, curves:()=>C?C.curves.map(c=>c.p):[] };
 }
 /* ── страница #/ng/surf/x[/id] ── */
@@ -27707,7 +27980,9 @@ return {view,today,GEN,MODES,_:{norm,canon,rot,mirror,sameRot,allVis,isoSig,view
    Варианты-чертежи (тесты РК2 .sp-o, игра «Сдашь РК2?» .rkg-po) и чертёж условия: удержание ≈ 0,3 с открывает чертёж
    на весь экран, отпустил — закрылся. Короткое нажатие по-прежнему выбирает ответ; после удержания выбор не срабатывает. */
 (function(){
-  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig';
+  /* 07.12 (S2): у шага РК3 (.rk3-fig) удержания больше нет — там настоящий масштаб жестами (PZ); удержание поверх него
+     открывало копию чертежа над чертежом («чертёж вылазит два раза») */
+  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig:not(.pz-on)';
   let tm=null, el=null, x0=0, y0=0, fired=false, ov=null;
   const close=()=>{ clearTimeout(tm); tm=null; el=null; if(ov){ ov.remove(); ov=null; document.documentElement.classList.remove('zm-on'); } };
   function open(t){ const svg=t.querySelector('svg'); if(!svg) return; fired=true;
@@ -29581,6 +29856,9 @@ const dateRu=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'lon
 const LOCK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 /* 07.12: экран загрузки «Чертёжник» (new/loader.js): виден, только если ждать дольше 300 мс */
 const LOADING=window.LDR?LDR.html('Составляю задачу','Сервер строит чертёж твоего варианта'):'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Составляю задачу…</div>';
+/* 07.12 (S2): пока задача грузится — каркас той же раскладки, что у шага (лист, поле пояснения, кнопки): место занято заранее,
+   после загрузки каркас превращается в шаг на месте (morphOuter) — ничего не прыгает и не мелькает */
+const SKEL=()=>`<div class="rk3-sol rk3-skel" id="rk3Sol" aria-busy="true"><div class="rkp-tq"><p>&nbsp;</p></div><div class="sheet rkp-fig rk3-fig">${LOADING}</div><div class="rk3-grip" aria-hidden="true"></div><div class="rkp-solt"></div><div class="gp-bar"><i style="width:0%"></i><em>&nbsp;</em></div><div class="rk3-sb"><button type="button" class="btn ghost" disabled>← Назад</button><button type="button" class="btn pri" disabled>Дальше →</button></div></div>`;
 const errHTML=m=>`<div class="rk3-wait err" role="alert"><p>${esc(m)}</p><button type="button" class="btn" data-sretry>Попробовать ещё раз</button></div>`;
 
 /* ── экран «Открыть доступ» (#/ng/rk3/buy) ──
@@ -29765,7 +30043,8 @@ function lockHTML(T){ return `<div class="rk3-lock"><span class="rk3-lock-i" ari
 /* ══════════════ чертёж задачи: условие, шаги, решение ══════════════ */
 function figItems(q,upto,mark){ const inc=q.steps.filter((s,i)=>upto==null||i<=upto), drop=new Set(inc.map(s=>s.drop).filter(Boolean));
   let it=[L.axis()].concat(drop.size?q.given.filter(x=>!drop.has(x._id)):q.given);
-  q.steps.forEach((s,i)=>{ if(upto!=null&&i>upto) return; it=it.concat(mark&&i===upto?s.it.map(x=>Object.assign({},x,{_g:'new'})):s.it); });
+  /* 07.12 (S2): на шаге прошлые построения — 'old' (блеклые, тоньше), текущий — 'new'; условие остаётся тушью */
+  q.steps.forEach((s,i)=>{ if(upto!=null&&i>upto) return; it=it.concat(mark?s.it.map(x=>Object.assign({},x,{_g:i===upto?'new':'old'})):s.it); });
   return it; }
 /* ══════════════ 3D шага (03.12) ══════════════
    Сервер (server/lib/rk3/index.js → ser) отдаёт у элементов чертежа точки в пространстве (p3), поверхности (s3) и линию
@@ -29803,8 +30082,6 @@ function open3d(q,k,o){ if(!has3d(q)) return false; try{ TASK3D.open(part3(q),0,
         if(H.points.length+H.lines.length+H.planes.length+H.surfaces.length) TASK3D.highlight(H); }
       if(o.view) TASK3D.view(o.view); }catch(_){} },650);
     return true; }catch(e){ console.error(e); return false; } }
-/* 03.12: «двигать чертёж» — палец двигает, два пальца — масштаб, двойное касание — как было (new/index.html → RK3PAN) */
-const PANB=()=>`<button type="button" class="rk3-panb" data-rk3pan aria-pressed="${!!(window.RK3PAN&&RK3PAN.on)}" aria-label="Двигать и увеличивать чертёж" title="Двигать чертёж"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg></button>`;
 const BTN3D=`<button type="button" class="rk3-3d" data-s3d aria-label="Открыть шаг в 3D: повернуть, посмотреть плоскости и поверхности"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg>3D</button>`;
 function figHTML(q,mode,k){ /* mode: 'given' | 'sol' | 'step' */
   const all=figItems(q,null), items=mode==='given'?[L.axis()].concat(q.given):mode==='step'?figItems(q,k,true):all;
@@ -29986,6 +30263,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   /* 07.12: сервер не ответил — повтор не чаще раза в 30 с (раньше план перерисовывался и снова спрашивал сервер без паузы: ~80 запросов в секунду без сети) */
   if(!INFO&&!pd&&!(Date.now()-(hubView.tried||0)<30000)){ hubView.tried=Date.now(); info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); }); }
+  /* S4: W5 e9-bank (bank.js) — «Твои ошибки» под главной кнопкой; «Повторить» — новый вариант в «Решу сам», как PICK главной кнопки */ try{ if(window.BANK) BANK.hub(v,id=>{ if(CUR&&CUR.id===id) CUR=null; PICK={at:Date.now(),kind:'step',id,mode:'try',hard:hardOf(id)}; }); }catch(e){}
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК3 · Подготовка к РК'; }
 
@@ -30023,6 +30301,7 @@ function addRes(id,ok,hints,o){ o=o||{}; const s=getS(), st=tState(s,id), d=day(
   st.r=(st.r||[]).concat([[d,ok?1:0,hints||0,x,sec,src]]).slice(-8); s.lx=id; setS(s);
   try{ if(prev&&d-prev>=7) TRACK('osr',{kind:'rk3-'+id,ok:ok&&!hints?1:0}); }catch(e){}
   /* Лаборатория обучения (lab.js, docs/LAB.md): исход «Решу сам» — сошлось ли и сколько подсказок; повтор темы через неделю */
+  /* S4: W5 e9-bank (bank.js) — копилка неверных сверок, у всех, невидимо */ try{ if(window.BANK) BANK.res(id,ok,hints,o); }catch(e){}
   try{ if(window.LABC){ const e={t:id,ok:ok?1:0,h:hints||0,x}; if(o.sd) e.sd=o.sd; /* S4 */ if(sec!=null) e.s=sec; if(src!=null) e.src=src; if(pp!=null){ e.pp=pp; e.rd=rd; } if(o.pk!=null) e.pk=o.pk?1:0; LABC.ev('res',e); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){} }
 /* первое предложение шага — что делаем (жирным), остальное — почему */
 function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-Z0-9«(Α-Ω])/); return m?[m[1],t.slice(m[0].length)]:[t,'']; }
@@ -30077,22 +30356,30 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
       else { if(tr) txt+=`<p class="rk3-qe ${CUR.self?'ok':'no'}"><b>${CUR.self?(hints?'Сошлось, с подсказкой. Шаг засчитан.':'Сошлось. Шаг засчитан.'):'Есть расхождения.'}</b> ${CUR.num!=null&&numAns(q)?'У тебя '+fmt1(CUR.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+TOL+' мм. ':''}${CUR.self?(hints?'Этот тип вернётся скоро — реши его без подсказки.':'Этот тип вернётся позже.'):'Сверь шаги, где разошлось, и реши ещё одну задачу этого типа — шаг засчитается, когда сойдётся.'}</p>`;
         txt+=(T.idea?`<p class="rk3-ans"><b>Главное.</b> ${T.idea.replace(/<[^>]+>/g,'')}</p>`:'')+(Q.fin?qHTML('fin',Q.fin,q):'')+thHTML(T.th); if(Q.fin&&CUR.ans.fin==null) hasQ=true; } } }
   /* S4 */ if(window.LABUI){ if(tr&&last&&rev&&CUR.self!=null) txt+=LABUI.planHTML(CUR); if(LABUI.predOn(CUR)){ txt=LABUI.predHTML(CUR); hasQ=true; } }
+  /* S4: W4 e8-back (back.js) — ниже карточки плана H2 */ if(window.BKUI&&tr&&last&&rev&&CUR.self===true) txt+=BKUI.html(CUR,id,T);
   const R_=k<0?(tr?`<button type="button" class="btn pri" data-sstep="1">Начать →</button>`:`<button type="button" class="btn pri" data-sstep="1">Смотреть разбор →</button>`)
-    :!rev?`<button type="button" class="btn pri" data-sreveal>Сверить</button>`
+    :!rev?`<button type="button" class="btn pri" data-sstep="1" data-sreveal>Сверить</button>`
     :last?(!tr&&!tDone(tState(getS(),id))?`<button type="button" class="btn pri" data-snew>Теперь реши сам →</button>`:`<button type="button" class="btn pri" data-sfin>${nx?'Следующий шаг →':'Пробный РК3 →'}</button>`):`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`;
-  const L_=k<0?(tr?`<button type="button" class="btn ghost" data-smode="watch">Смотреть разбор</button>`:`<button type="button" class="btn ghost" data-smode="try">Решу сам</button>`)
+  /* 07.12 (S2): на условии слева — «← прошлый шаг подготовки» (назад на прошлую задачу); «Решу сам / Смотреть разбор» — строкой в пояснении */
+  const pv=prevTopic(T), MODE=tr?`<button type="button" class="rkp-ansb" data-smode="watch">Смотреть разбор вместо «реши сам»</button>`:`<button type="button" class="rkp-ansb" data-smode="try">Решу сам — без разбора</button>`;
+  const L_=k<0?(pv?`<button type="button" class="btn ghost" data-sstep="-1" aria-label="Назад: шаг ${NUM(pv)} — ${esc(pv.t)}">← Шаг ${NUM(pv)}</button>`:(tr?`<button type="button" class="btn ghost" data-smode="watch">Смотреть разбор</button>`:`<button type="button" class="btn ghost" data-smode="try">Решу сам</button>`))
     :`<button type="button" class="btn ghost" data-sstep="-1">← Назад</button>`;
+  if(k<0&&pv) txt+=`<p class="rk3-hb rk3-mode">${MODE}</p>`;
+  /* «Другая задача этого типа» — внутри поля пояснения: строка под кнопками отнимала у листа высоту на последнем шаге */
+  if(last&&rev&&(!tr||CUR.self!=null)) txt+=`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`;
   hasQ=hasQ||/rk3-q|rk3-hint/.test(txt);   /* вопрос или пояснение к ответу — поле текста выше, чертёж ниже */
   return `<div class="rk3-sol${hasQ?' has-q':''}${tr?' try':''}" id="rk3Sol">
    <div class="rkp-tq"><p>${q.cond}</p></div>
-   <div class="sheet rkp-fig rk3-fig${window.RK3PAN&&RK3PAN.on?' pan':''}">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}${has3d(q)?BTN3D:''}${PANB()}</div>
+   <div class="sheet rkp-fig rk3-fig">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}${has3d(q)?BTN3D:''}</div>
    <div class="rk3-grip" data-rk3grip role="separator" aria-orientation="horizontal" aria-label="Потяни, чтобы изменить высоту пояснения"><button type="button" class="rk3-ovb" data-rk3ov aria-pressed="${(()=>{ try{ return localStorage.getItem('rk3ov')==='1'; }catch(e){ return false; } })()}" aria-label="Пояснение поверх чертежа" title="Пояснение поверх чертежа"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button></div>
    <div class="rkp-solt" aria-live="polite">${txt}</div>
    ${window.RK3T?RK3T.rowHTML(tutorCtx()):''}
    <div class="gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${Math.max(0,k+1)}"><i style="width:${k<0?0:Math.round((k+1)/N*100)}%"></i><em>${k<0?'Условие':'Шаг '+(k+1)+' из '+N}</em></div>
-   <div class="rk3-sb">${L_}${R_}</div>
-   ${last&&rev&&(!tr||CUR.self!=null)?`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`:''}</div>`; }
+   <div class="rk3-sb">${L_}${R_}</div></div>`; }
 function nextTopic(T){ if(T.x){ const j=EXTRA.indexOf(T); return EXTRA[j+1]||null; } return MAIN[MAIN.indexOf(T)+1]||null; }
+function prevTopic(T){ const L_=T.x?EXTRA:MAIN, j=L_.indexOf(T); return j>0?L_[j-1]:null; }
+/* 07.12 (S2): «назад на прошлую задачу» возвращает ту же задачу и тот же шаг, где студент был (а не новую); CURS — задачи, открытые в этой вкладке */
+const CURS={}; let BACK=null;
 /* «Потренироваться ещё»: номера рабочей тетради (wb — с сервера, по доступу) и ДЗ №4 / №5 того же типа */
 const DZ3={tsph:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],tcone:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],ttor:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],
   lsurf:['ДЗ №5 — линия и точки на поверхности','#/ng5'],proj:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],pl:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],csph:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],esph:['ДЗ №4 — линии пересечения поверхностей','#/ng4']};
@@ -30127,19 +30414,32 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       if(e.status===402){ ACC=null; try{ sessionStorage.removeItem(SSK); }catch(_){} if(isMem(id)) MEMBER=MEMBER.filter(x=>x!==id); } CUR.err=e; })
       .then(()=>{ if(CUR&&CUR.id===id&&CUR.seed===seed&&v.isConnected&&location.hash===HR('ng','rk3','p',id)){ if(CUR.err&&CUR.err.status===402){ CUR=null; topicView(v,id); } else if(CUR.redraw) CUR.redraw(); } }); };
   /* первый раз — разбор; пройденный шаг — «реши сам» на новой задаче того же типа */
-  if(!CUR||CUR.id!==id){ const st0=tState(getS(),id), pk=PICK&&PICK.kind==='step'&&PICK.id===id&&Date.now()-PICK.at<6e5?PICK:null; PICK=null; CUR={id,stg:0};
-    fresh(pk?pk.mode:tDone(st0)||st0.sol||st0.d?'try':'watch',-1,pk); }
+  if(!CUR||CUR.id!==id){ if(CUR&&CUR.sq) CURS[CUR.id]=CUR;
+    if(BACK===id&&CURS[id]&&CURS[id].sq){ CUR=CURS[id]; }
+    else { const st0=tState(getS(),id), pk=PICK&&PICK.kind==='step'&&PICK.id===id&&Date.now()-PICK.at<6e5?PICK:null; PICK=null; CUR={id,stg:0};
+      fresh(pk?pk.mode:tDone(st0)||st0.sol||st0.d?'try':'watch',-1,pk); } }
+  BACK=null;
   if(!CUR.sq&&(CUR.err||!CUR.seed)) fresh(CUR.mode||'watch',-1);
   const nxt=nextTopic(T);
   const pane=k=>{
-    if(k==='sol') return CUR.sq?solHTML(id):CUR.err?(CUR.err.status===401?`<div class="rk3-wait err"><p>${esc(CUR.err.data&&CUR.err.data.kicked?CUR.err.message:'Войди, чтобы продолжить.')}</p><button type="button" class="btn pri" data-slogin>Войти</button></div>`:errHTML(CUR.err.message)):LOADING;
+    if(k==='sol') return CUR.sq?solHTML(id):CUR.err?(CUR.err.status===401?`<div class="rk3-wait err"><p>${esc(CUR.err.data&&CUR.err.data.kicked?CUR.err.message:'Войди, чтобы продолжить.')}</p><button type="button" class="btn pri" data-slogin>Войти</button></div>`:errHTML(CUR.err.message)):SKEL();
     return ''; };
   const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st); CUR.stg=0;
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
      <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':NUM(T)}</span><div><h1>${T.t}</h1></div></div>
-     <section class="rkp-pane rkp-p-sol">${pane('sol')}</section>${moreHTML(T)}`});
-    CUR.redraw=()=>{ if(v.isConnected) keep(draw,'.rkp-p-sol'); };
-    bind(); on(v.querySelector('[data-sretry]'),()=>{ fresh(CUR.mode||'watch',CUR.k==null?-1:CUR.k); draw(); }); on(v.querySelector('[data-slogin]'),login); { const el=v.querySelector('#rk3Sol'); if(el&&typeof gemPin==='function') gemPin(el,{fig:'.rk3-fig'}); if(el){ requestAnimationFrame(()=>{ try{ liftQ(el); }catch(_){} }); setTimeout(()=>{ try{ liftAll(); }catch(_){} },250); } } };
+     <section class="rkp-pane rkp-p-sol">${pane('sol')}</section>${CUR.sq?moreHTML(T):''}`});
+    after(); };
+  /* 07.12 (S2), баг «чертёж вылазит два раза»: задача приходит с сервера позже первого кадра, и раньше на её приход страница
+     собиралась заново (v.innerHTML) — у новой .wrap.page снова играла анимация появления (pgin), и лист «выезжал» второй раз.
+     Теперь меняется только панель решения: каркас → шаг на месте; «Потренироваться ещё» появляется только с задачей (баг «мелькает синий текст») */
+  const paint=()=>{ const sec=v.querySelector('.rkp-p-sol'); if(!sec){ draw(); return; }
+    const html=pane('sol'), el=sec.querySelector('#rk3Sol');
+    if(el&&window.morphOuter&&/^<div class="rk3-sol/.test(html)) morphOuter(el,html); else sec.innerHTML=html;
+    const s=getS(), ok=tDone(tState(s,id)), dot=v.querySelector('.rkp-th .rkp-dot'); if(dot){ dot.classList.toggle('done',ok); dot.textContent=ok?'✓':NUM(T); }
+    const mr=v.querySelector('.rk3-more'); if(CUR.sq&&!mr){ const m=moreHTML(T); if(m) sec.insertAdjacentHTML('afterend',m); } else if(!CUR.sq&&mr) mr.remove();
+    after(); };
+  const after=()=>{ CUR.redraw=()=>{ if(v.isConnected) paint(); };
+    bind(); on(v.querySelector('[data-sretry]'),()=>{ fresh(CUR.mode||'watch',CUR.k==null?-1:CUR.k); paint(); }); on(v.querySelector('[data-slogin]'),login); { const el=v.querySelector('#rk3Sol'); if(el&&typeof gemPin==='function') gemPin(el,{fig:'.rk3-fig'}); if(el){ requestAnimationFrame(()=>{ try{ liftQ(el); }catch(_){} }); setTimeout(()=>{ try{ liftAll(); }catch(_){} },250); } } };
   const mark=f=>{ const s=getS(), st=tState(s,id), k0=tDone(st); if(st[f]) return; st[f]=1; setS(s);
     if(!k0&&tDone(st)&&!T.x){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} try{ toast('Шаг пройден · +'+Math.round(PER)+' %'); }catch(_){} } };
   const N=()=>CUR.sq.steps.length;
@@ -30147,20 +30447,28 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   const reach=()=>{ if(CUR.k===N()-1&&CUR.mode!=='try'){ const s=getS(), st=tState(s,id); st.w=day(); setS(s); mark('sol'); try{ window.LABUI&&LABUI.end(CUR,id); }catch(_){} /* S4: watch_end */ } };
   /* 02.12: шаг меняет только конструкцию #rk3Sol на месте (morphOuter) — страница не перерисовывается, чертёж не моргает */
   const BND=new WeakSet(), on=(el,f)=>{ if(!el||BND.has(el)) return; BND.add(el); el.addEventListener('click',f); };
-  const upd=()=>{ const el=v.querySelector('#rk3Sol'); if(!el||!window.morphOuter||!CUR.sq){ keep(draw,'#rk3Sol'); return; } morphOuter(el,solHTML(id)); bind(); try{ liftQ(el); }catch(_){} };
-  const step=d=>{ if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k; CUR.k=clamp(CUR.k+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); };
+  const upd=()=>{ const el=v.querySelector('#rk3Sol'); if(!el||!window.morphOuter||!CUR.sq){ keep(paint,'#rk3Sol'); return; } morphOuter(el,solHTML(id)); bind(); try{ liftQ(el); }catch(_){} };
+  /* 07.12 (S2), баг «Дальше показывает тот же шаг»: в «реши сам» «Дальше» (свайп, →, касание) уходил на следующий, ещё не сверенный шаг —
+     а он показывает чертёж прошлого шага, то есть ровно то, что уже на экране. Теперь «вперёд» на несверенном шаге = «Сверить»,
+     назад с условия — прошлая задача подготовки, вперёд с последнего шага — следующая (как кнопка внизу) */
+  const camStep=fw=>{ try{ if(window.CAM) CAM.step({draw:fw}); }catch(_){} };
+  const step=d=>{ if(!CUR.sq) return; if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k;
+    if(d<0&&k0<0){ const pv=prevTopic(T); if(pv){ BACK=pv.id; if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=HR('ng','rk3','p',pv.id); } return; }
+    if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(true); return; }
+    if(d>0&&k0>=N()-1){ const b=v.querySelector('#rk3Sol [data-sfin]'); if(b) b.click(); return; }
+    CUR.k=clamp(k0+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(d>0&&(CUR.mode!=='try'||!!CUR.rev[CUR.k])); };
   /* репетитор (rk3tutor.js): «Открыть шаг N» — переход к шагу; в «реши сам» открытый так шаг считается сверенным */
-  CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); }
+  CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); camStep(CUR.k>k0); }
     const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
   const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
     v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; if(CUR.mode==='try') try{ window.LABC&&LABC.ev('start',{t:id,sd:(CUR.seed>>>0).toString(36)}); }catch(_){} try{ window.LABUI&&LABUI.open(CUR,id,CUR.mode); }catch(_){} /* S4 */ reach(); upd(); }));
-    on(v.querySelector('[data-sreveal]'),()=>{ CUR.rev[CUR.k]=true; upd(); });
     on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=1; upd(); });
     on(v.querySelector('[data-shint2]'),()=>{ CUR.hint[CUR.k]=2; upd(); });
     /* 3D — на том шаге, что открыт на экране (в «реши сам» до «Сверить» — только то, что уже сверено) */
     v.querySelectorAll('[data-s3d]').forEach(b=>{ b.addEventListener('pointerdown',e=>e.stopPropagation()); b.addEventListener('click',e=>{ e.stopPropagation(); const k=CUR.k, rv=CUR.mode!=='try'||k<0||!!CUR.rev[k]; open3d(CUR.sq,k<0?0:rv?k+1:k); }); });
-    v.querySelectorAll('[data-rk3x]').forEach(d=>d.addEventListener('toggle',()=>{ try{ localStorage.setItem('rk3x',d.open?'1':'0'); }catch(_){} try{ TRACK('rk3x',{id,k:CUR.k,open:d.open?1:0}); }catch(_){} }));
+    v.querySelectorAll('[data-rk3x]').forEach(d=>{ if(BND.has(d)) return; BND.add(d); d.addEventListener('toggle',()=>{ try{ localStorage.setItem('rk3x',d.open?'1':'0'); }catch(_){} try{ TRACK('rk3x',{id,k:CUR.k,open:d.open?1:0}); }catch(_){} try{ liftQ(v.querySelector('#rk3Sol')); }catch(_){} }); });
+    v.querySelectorAll('#rk3Sol .rk3-dat').forEach(d=>{ if(BND.has(d)) return; BND.add(d); d.addEventListener('toggle',()=>{ try{ liftQ(v.querySelector('#rk3Sol')); }catch(_){} }); });
     v.querySelectorAll('[data-qkey] [data-qa]').forEach(b=>on(b,()=>{ const key=b.closest('[data-qkey]').dataset.qkey, a=+b.dataset.qa; if(CUR.ans[key]!=null) return;
       CUR.ans[key]=a; try{ FX.buzz(8); }catch(_){}
       try{ TRACK('rk3q',{id,q:key,ok:a===0?1:0}); const st=tState(getS(),id), prev=lastDay(st); if(key==='pre'&&tDone(st)&&prev&&day()-prev>=7) TRACK('osr',{kind:'rk3pre-'+id,ok:a===0?1:0}); }catch(_){}
@@ -30175,10 +30483,12 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     v.querySelectorAll('[data-sself]').forEach(b=>on(b,()=>{ if(b.disabled) return; const ok=b.dataset.sself==='1'; fin(ok);
       try{ TRACK('rk3q',{id,q:'self',ok:ok?1:0}); }catch(_){} upd(); }));
     on(v.querySelector('[data-sfin]'),()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
-    v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); draw(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
-    const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>{ if(window.RK3PAN&&RK3PAN.on) return; step(d); });
-      fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа (приблизить, сдвинуть) не раскрывает шаг — только «Сверить» */
-        if(CUR.k<N()-1) step(1); }); }
+    v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); paint(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
+    /* 07.12 (S2): жесты чертежа — PZ (щипок, сдвиг при увеличении, двойное касание, колесо); свайп — шаг; касание — дальше.
+       Касание ждёт 0,3 с: второе касание — это «приблизить», а не два шага подряд */
+    const fg=v.querySelector('#rk3Sol .rk3-fig'); if(fg&&CUR.sq&&window.PZ){ PZ.attach(fg,{state:CUR.z||(CUR.z={s:1,x:0,y:0}),max:6,onSwipe:d=>step(d),
+      onTap:()=>{ if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа не раскрывает шаг — только «Сверить» */
+        if(CUR.k<N()-1) step(1); }}); }
     if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
       const head=(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно.'+(mem.length&&!signed()?' <a href="#" data-rk3in="">Войти</a>':'');
       if(sl) sl.insertAdjacentHTML('afterend',`<p class="rk3-free">${head} Остальные ${leftTxt()} и пробный РК3 — ${SOON?'скоро':`<a href="${HR('ng','rk3','buy')}">по доступу</a>`}.</p>`);
@@ -32798,7 +33108,6 @@ function dzPart(v,d,n,extra){ let m=null; try{ m=d.part(n); }catch(e){ console.e
   IGUI.partPage(v,{model:m,direct:true,head:'<div class="dzx-clean">'+dzTop(d,dzVarTitle(d,n),dzShareHTML(HDZ(d.id,n),d.label+', вариант '+n+' — разбор по шагам, 3D и лист'))+'</div>',
     crumbs:null,title:'Вариант '+n,back:[HDZ(d.id),'К заданию'],docTitle:d.label+' · вариант '+n,beta:'',
     img:d.img?d.img(n):'',learn:!!d.learn,tb:{name:'Вариант '+n,sub:m.title||d.title,task:d.label},fig:d.label+(m.title?' · '+m.title:', вариант '+n),q:'Достроить виды и выполнить необходимые разрезы.',luka:/^ig[3-6]$/.test(d.id)?{dz:d.id,n}:null,
-    pts:/^ig[56]$/.test(d.id)?{dz:d.id,n}:null,tab:extra==='pt'&&/^ig[56]$/.test(d.id)?'pt':null,
     sheet:d.id==='ig2'?null:mode=>IGS.sheet({md:m,nv:n,key:d.id+'-'+n,dims:m.dims||[]},mode),
     bottom:condRepHTML(d,n)});   /* копия: «как получается ответ» и «принято при чтении» — у Мармелада, не на странице */
   setLast({s:d.course,kind:'dz',id:d.id+'/'+n,href:HDZ(d.id,n),label:d.label+' · вариант '+n,sub:dzCourse(d.course)+' · ДЗ'});
@@ -33680,8 +33989,7 @@ function conv(model,ax){ const key=ax==='y'?'_cvy':'_cvx'; if(model[key]) return
       if(moved){ out={}; Object.keys(model).forEach(k=>{ if(k[0]!=='_') out[k]=model[k]; }); out.tree={t:'s',a:T.a,k:K}; } } }   /* кэши модели (_e3, _spec…) не копируем — они от другой геометрии */
   Object.defineProperty(model,key,{value:out}); return out; }
 /* вид модели: {svg, url, px} — px переводит точку (мм) в координаты картинки W×W; на разрезах — с условностью для отверстий фланца */
-/* что разрез оставил на изображении: CT(p) > 0 — материал остаётся (null — разреза нет). Одна функция для картинки (draw1)
-   и для видимости точек в «Защите точек» (new/igpt.js) */
+/* что разрез оставил на изображении: CT(p) > 0 — материал остаётся (null — разреза нет). Одна функция для картинки (draw1) */
 function cutKeep(cut,off,bnd,model){ off=off||0; bnd=bnd||0; const STP=(model&&model.step)||[[-1e4,1e4,0]], yAt=x=>(STP.find(q=>x>=q[0]&&x<=q[1])||STP[x<STP[0][0]?0:STP.length-1])[2];
   return {1:p=>Math.max(bnd-p[0],p[1]-off),2:p=>p[1]-off,3:p=>p[0]-off,5:p=>Math.max(p[0]-off,p[1]-bnd),6:p=>off-p[2],7:p=>Math.max(bnd-p[0],p[1]-yAt(p[0])),8:p=>p[1]-yAt(p[0])}[cut]||null; }
 function drawing(model,view,W,off,bnd){
@@ -34639,17 +34947,21 @@ function buildBlock(host,model,o){
   const pic=host.querySelector('#igbPic');
   /* линии шага считаются при первом показе: заголовок меняется сразу, картинка — следующим кадром.
      Пока считается, на картинке крутилка (появляется с задержкой — на быстрых шагах её не видно) */
-  let busy=false;
+  let busy=false, lastSvg=null;
   const show=()=>{ const kk=k, st=ST[kk-1];
     host.querySelector('#igbN').textContent='Шаг '+kk+' из '+N; host.querySelector('#igbTt').textContent=st[1]; host.querySelector('#igbD').textContent=o.luka?briefTxt(st[2]):st[2];
     host.querySelectorAll('.igb-nums button').forEach(b=>{ const n=+b.dataset.k; b.classList.toggle('on',n===kk); b.classList.toggle('done',n<kk); });
-    if(busy) return; busy=true; pic.classList.add('igx-ldh');
-    pic.insertAdjacentHTML('beforeend','<div class="igx-ld soft" role="status"><div class="igx-ld-c"><span class="igx-ld-sp" aria-hidden="true"></span><b>Строю шаг…</b></div></div>');
-    frame().then(()=>{ busy=false; pic.classList.remove('igx-ldh'); if(!pic.isConnected) return; paint(k); }); };
+    if(busy) return; busy=true;
+    /* крутилка — только если шаг считается дольше 400 мс; на быстрых шагах чертёж просто сменяется, без вспышки */
+    const ld=setTimeout(()=>{ if(!busy||!pic.isConnected) return; pic.classList.add('igx-ldh'); pic.insertAdjacentHTML('beforeend','<div class="igx-ld soft" role="status"><div class="igx-ld-c"><span class="igx-ld-sp" aria-hidden="true"></span><b>Строю шаг…</b></div></div>'); },400);
+    frame().then(()=>{ busy=false; clearTimeout(ld); pic.classList.remove('igx-ldh'); pic.querySelectorAll(':scope>.igx-ld').forEach(x=>x.remove()); if(!pic.isConnected) return; paint(k); }); };
   const paint=kk=>{ const st=ST[kk-1];
     let svg=''; try{ svg=st[0]==='secp'?IGS.secFrame(nv,st[3]):st[0]==='sheet'&&hw?IGS.sheet(nv,'clean'):st[0]==='sheet'?sheetSVG(model,(o.tb||{}).name||o.title,(o.tb||{}).sub||'Построение изображений',(o.tb||{}).task||'Задание №2'):stepsSVG(model,st,ST); }catch(e){ console.error(e); }
-    pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>';
-    if(lukaApi){ pic.__lk=lukaApi; if(window.LUKA) try{ const O=LUKA._open(), was=!!(O&&O.paper===pic); LUKA.attach(pic,lukaApi); if(was) LUKA.explain(pic,lukaApi); }catch(e){ console.error(e); } } };   /* Помощник открыт — объясняет новый шаг */
+    /* 07.12: тот же чертёж, что на прошлом шаге, — не перерисовывать (раньше картинка пересобиралась и мигала) */
+    if(svg&&svg===lastSvg&&pic.querySelector('svg')){ if(!hlNums.size) pic.querySelectorAll('.tu-hl').forEach(t=>t.classList.remove('tu-hl')); }
+    else { lastSvg=svg; pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>'; }
+    /* 07.12: агент сам не открывается при листании — только по «Объясни», касанию чертежа или вопросу */
+    if(lukaApi){ pic.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pic,lukaApi); }catch(e){ console.error(e); } } };
   /* Лука (new/luka.js): шаг ИГ — заголовок и пояснение, точки шага — номера 1″, 1′, 1‴ (как у наставника: tutorSteps) */
   let TS=null; const tsAt=kk=>{ try{ if(!TS) TS=tutorSteps(model,nv); }catch(e){ TS=[]; } return (TS[kk-1]||{}).points||[]; };
   const lukaApi=o.luka?{
@@ -34808,8 +35120,6 @@ function partPage(v,o){
    ${o.direct?'':'<div class="igx-reveal"><button class="igx-sol-btn" id="igShow"><span>Показать разбор</span><small>по шагам, в 3D и готовый лист</small></button></div>'}
    <div id="igSol"${o.direct?' class="igx-steps-only"':' hidden'}>
     <div class="igx-tabs${o.luka?' lk-tabs':''}" role="tablist"><button role="tab" data-t="3d" class="on" aria-selected="true">3D</button><button role="tab" data-t="unf" aria-selected="false">Развёртка</button><button role="tab" data-t="steps" aria-selected="false">По шагам</button><button role="tab" data-t="sheet" aria-selected="false">Лист</button></div>
-    ${o.pts?`<div class="igx-modes igx-ptabs" role="tablist" aria-label="Раздел"><button role="tab" data-t="steps" class="on" aria-selected="true">Построение по шагам</button><button role="tab" data-t="pt" aria-selected="false">Защита точек</button></div>`:''}
-    <section data-p="pt" id="igPt" aria-label="Защита точек" hidden></section>
     <section class="igb" data-p="steps" id="igBuild" aria-label="Построение по шагам" hidden></section>
     <section data-p="unf" id="igUnf" hidden></section>
     <section data-p="3d">
@@ -34827,12 +35137,12 @@ function partPage(v,o){
   if(!o.direct) $(v,'#igShow').addEventListener('click',()=>{ show(); setTimeout(()=>{ const t=$(v,'.igx-tabs'); t&&t.scrollIntoView({behavior:'smooth',block:'start'}); },60); });
   const CAP={cut:'Четверть детали вырезана — видно, что внутри. Штриховка — там, где прошла секущая плоскость.',part:'Деталь целиком.',
     sec:'Наклонная секущая плоскость срезала деталь. Заштрихованная фигура — то самое сечение, которое строится на листе.'};
-  let started=false, M=null, sheetDone=false, unfDone=false, stepsDone=false, ptDone=false;
-  function tab(t){ v.querySelectorAll('.igx-tabs button,.igx-ptabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
+  let started=false, M=null, sheetDone=false, unfDone=false, stepsDone=false;
+  function tab(t){ v.querySelectorAll('.igx-tabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
     v.querySelectorAll('#igSol [data-p]').forEach(x=>x.hidden=x.dataset.p!==t);
     if(t==='3d') start3d(); if(t==='sheet') startSheet(); if(t==='unf'&&!unfDone){ unfDone=true; later($(v,'#igUnf'),'Готовлю развёртку',['dw'],()=>mountUnfold($(v,'#igUnf'),n)); } if(t==='steps'&&!stepsDone){ stepsDone=true; later($(v,'#igBuild'),'Готовлю построение по шагам',['dw','st'],()=>buildBlock($(v,'#igBuild'),n,o)); }
-    if(t==='pt'&&!ptDone){ ptDone=true; let w=0; const go=()=>{ if(window.IGPT) later($(v,'#igPt'),'Готовлю защиту точек',['dw'],()=>IGPT.mount($(v,'#igPt'),{dz:o.pts.dz,n:o.pts.n,md:n})); else if(w++<80) setTimeout(go,100); else $(v,'#igPt').innerHTML='<div class="igx-given-l">Раздел не загрузился. Обнови страницу.</div>'; }; go(); } try{ sessionStorage.setItem(KEY+':t',t); }catch(e){} }
-  v.querySelectorAll('.igx-tabs button,.igx-ptabs button').forEach(b=>b.addEventListener('click',()=>{ tab(b.dataset.t); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
+    try{ sessionStorage.setItem(KEY+':t',t); }catch(e){} }
+  v.querySelectorAll('.igx-tabs button').forEach(b=>b.addEventListener('click',()=>{ tab(b.dataset.t); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
   /* вкладка открывается сразу; чего не хватает — достраиваем под панелью загрузки, по кускам, потом собираем вкладку */
   function later(host,title,gs,f){ const L=loading(host,title,'Считаю чертежи видов — на телефоне это может занять до полминуты. Откроется само'), N=PW.left(gs)+1; let k=0; L.p(0,N);
     const alive=()=>host.isConnected;   /* ушли со страницы, пока считалось, — дальше не строим */
@@ -35196,7 +35506,8 @@ const ST=[
   why:'Чистовик — готовый документ по ЕСКД: на нём остаётся только то, что нужно, чтобы прочитать деталь.',g:'ГОСТ 2.104, 2.303, 2.305, 2.306, 2.307'}];
 
 /* кадр общий для всех шагов одного этапа (виды 1–7, сечение 8–14): чертёж не меняет масштаб и не прыгает, когда листаешь */
-function stepSVG(i){ const st=ST[i]; if(st.fin) return sheet(st.fin); const vb=s=>(/viewBox="([^"]+)"/.exec(s)[1]).split(' ').map(Number), grp=j=>ST[j].fin?-1:(j>=7?1:0), g=grp(i);
+/* 07.12 (S2): одна рамка на все шаги разбора (раньше — две: шаги 1–7 и 8+, и лист между ними «прыгал» по размеру) */
+function stepSVG(i){ const st=ST[i]; if(st.fin) return sheet(st.fin); const vb=s=>(/viewBox="([^"]+)"/.exec(s)[1]).split(' ').map(Number), grp=j=>ST[j].fin?-1:0, g=grp(i);
   const fr=stepSVG.fr||(stepSVG.fr={}); if(!fr[g]){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; ST.forEach((_,j)=>{ if(grp(j)!==g) return; const [a,b,w,h]=vb(stepRaw(j)); x0=Math.min(x0,a); y0=Math.min(y0,b); x1=Math.max(x1,a+w); y1=Math.max(y1,b+h); }); fr[g]=[x0,y0,x1-x0,y1-y0].map(f); }
   const B=fr[g], r=stepRaw(i), [a,b,w,h]=vb(r), V=B.join(' ');
   return r.replace('viewBox="'+[a,b,w,h].join(' ')+'"','viewBox="'+V+'"').replace(`<rect x="${a}" y="${b}" width="${w}" height="${h}" fill="#fff"/>`,`<rect x="${B[0]}" y="${B[1]}" width="${B[2]}" height="${B[3]}" fill="#fff"/>`); }
@@ -35659,7 +35970,9 @@ function page(v){
    <a class="igx-xl igx-xl-go" href="${HDZ('ig2')}"><b>Понял метод?</b> Теперь свой вариант ДЗ № 2 →</a>`});
   const D3=mount3d(v); let i=0; try{ i=Math.max(0,Math.min(ST.length-1,+sessionStorage.getItem('igl_step')||0)); }catch(e){}
   const show=(move)=>{ const s=ST[i]; let svg=''; try{ svg=stepSVG(i); }catch(e){ console.error(e); }
-    $(v,'#iglPic').innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>';
+    const pic=$(v,'#iglPic'); pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>';
+    /* рамка листа — по общему кадру шагов: финальный лист (другие пропорции) вписывается в ту же рамку, высота не прыгает */
+    try{ const fr=(stepSVG.fr||{})[0]; if(!fr){ const j=ST.findIndex(x=>!x.fin); if(j>=0) stepSVG(j); } const F=(stepSVG.fr||{})[0]; if(F){ pic.style.aspectRatio=F[2]+' / '+F[3]; pic.classList.add('igl-fix'); } }catch(e){}
     $(v,'#iglN').textContent='Шаг '+(i+1)+' из '+ST.length; $(v,'#iglT').textContent=s.t; $(v,'#iglD').innerHTML=`<b class="igl-h">Делаем</b><ol>${s.act.map(x=>`<li>${x}</li>`).join('')}</ol><b class="igl-h">Почему так</b><p>${s.why}</p>`; $(v,'#iglG').textContent=s.g||''; $(v,'#iglG').hidden=!s.g;
     $$(v,'.igb-nums button').forEach(b=>{ const j=+b.dataset.k; b.classList.toggle('on',j===i); b.classList.toggle('done',j<i); });
     $(v,'#iglSteps [data-a="-1"]').disabled=i===0; $(v,'#iglSteps [data-a="1"]').disabled=i===ST.length-1;
@@ -38838,16 +39151,17 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
 <script src="voice.js?v=7" defer></script>
 <script src="origin.js?v=2" defer></script>
-<script src="igpt.js?v=1" defer></script>
 <script src="luka.js?v=26" defer></script>
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="rk3tutor.js?v=11" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
-<script src="../lk/lib/lab.js?v=1" defer></script>
-<script src="lab.js?v=2" defer></script>
+<script src="../lk/lib/lab.js?v=2" defer></script>
+<script src="lab.js?v=3" defer></script>
 <script src="lab-ui.js?v=1" defer></script>
-<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=1" defer></script><script src="stuck.js?v=1" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
+<script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
+<script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
+<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=2" defer></script>
 <script src="panel.js?v=4" defer></script>

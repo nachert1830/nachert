@@ -25,7 +25,7 @@ async function run() {
   const { splitPage } = require('../tools/site-build.js'), T = path.join(ROOT, 'new', '_build_t.html'), TB = path.join(ROOT, 'new', '_build_b');
   fs.copyFileSync(path.join(ROOT, 'new', 'index.html'), T);
   const warns = []; const st = splitPage(T, TB, m => warns.push(m));
-  /* 07.12: стили первого экрана в <head>, полные — одним файлом в <body> (как при публикации) */
+  /* 07.12: стили первого экрана и полные — одним файлом в <head> (как при публикации) */
   const dc = require('../tools/site-build.js').deferCSS(T, path.join(ROOT, 'new', 'critical.css'), TB);
   if (!dc) B('сборка витрины: стили первого экрана не встроены (нет new/critical.css?)');
   warns.forEach(w => B('сборка витрины', w));

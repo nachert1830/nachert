@@ -8,16 +8,18 @@
 
    node tools/analyze-ab.js events.jsonl [--exp=e2-socratic] [--json] [--blind | --guard] [--asof=2026-12-14T00:00:00Z]
    node tools/analyze-ab.js --power [--p0=0.2,0.3,0.4,0.5] [--n=100,200,400] [--alpha=0.05] [--power=0.8]
-   node tools/analyze-ab.js --synth=out.jsonl [--students=800] [--seed=1] [--null]     — синтетические данные для проверки
+   node tools/analyze-ab.js --synth=out.jsonl [--students=800] [--seed=1] [--null] [--no-mock]   — синтетические данные для проверки
+     (по умолчанию с пробным РК3 — для метрики mockfix72; --no-mock — прежний набор без него)
 
    --blind  — промежуточный взгляд: только число студентов по ветвям и SRM, без исходов (правило предрегистрации, раздел 6).
    --guard  — промежуточный взгляд на вред: только метрики-ограничители (abandon, watch_done) и SRM; первичные скрыты.
+   Поправка Холма — по двум семействам отдельно: H1–H3 (FAMILY, 4 проверки) и волна W1–W6 (WAVE2, первичные метрики волны).
    e1-nudge разбирается функцией LAB.analyze (lk/lib/lab.js) — со слепотой до minN, как записано в его предрегистрации.
    Без зависимостей; Node ≥ 18. */
 'use strict';
 const fs=require('fs'), path=require('path');
 const AB=require(path.join(__dirname,'..','lk','lib','ab.js'));   /* ядро разбора (то же считает #/me в браузере) */
-const {EXPS,FAMILY,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,stat,mskDay}=AB;
+const {EXPS,FAMILY,WAVE2,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,stat,mskDay}=AB;
 
 function readEvents(file){ const raw=fs.readFileSync(file,'utf8').trim(); if(!raw) return [];
   if(raw[0]==='[') return JSON.parse(raw);
@@ -28,10 +30,10 @@ if(require.main===module){ const A=process.argv.slice(2), arg=(k,d)=>{ const a=A
   if(has('power')){ const p0s=String(arg('p0','0.2,0.3,0.4,0.5')).split(',').map(Number), ns=String(arg('n','100,200,400')).split(',').map(Number), pw=+arg('power','0.8');
     const alphas=String(arg('alpha','0.05,0.0125')).split(',').map(Number);
     for(const al of alphas){ console.log('\nМДЭ (абсолютный прирост доли), α = '+al+' двусторонний, мощность '+pw+':\n'); console.log(powerTable(p0s,ns,al,pw)); } process.exit(0); }
-  const sy=arg('synth',null); if(sy){ const rows=synth({students:+arg('students','800'),seed:+arg('seed','1'),eff:has('null')?{fix:[.35,.35],next:[.45,.45],d1:[.25,.25],solo:[.2,.2]}:undefined});
+  const sy=arg('synth',null); if(sy){ const rows=synth({students:+arg('students','800'),seed:+arg('seed','1'),eff:has('null')?{fix:[.35,.35],next:[.45,.45],d1:[.25,.25],solo:[.2,.2],mockfix:[.35,.35]}:undefined,mock:!has('no-mock')});
     fs.writeFileSync(sy,rows.map(x=>JSON.stringify(x)).join('\n')+'\n'); console.log('записано событий: '+rows.length+' → '+sy); process.exit(0); }
   const file=A.find(x=>!x.startsWith('--')); if(!file){ console.error('Использование: node tools/analyze-ab.js events.jsonl [--exp=id] [--json] [--blind] [--asof=ISO] | --power | --synth=файл'); process.exit(2); }
   const asof=arg('asof',null), R=analyzeAll(readEvents(file),{exp:arg('exp',null),blind:has('blind'),guard:has('guard'),asof:asof?Date.parse(asof):null});
   console.log(has('json')?JSON.stringify(R,null,1):markdown(R)); }
 
-module.exports={EXPS,FAMILY,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,readEvents,normalize,markdown,stat,mskDay};
+module.exports={EXPS,FAMILY,WAVE2,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,readEvents,normalize,markdown,stat,mskDay};
