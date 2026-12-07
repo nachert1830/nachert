@@ -28,10 +28,10 @@ function aiRoute(){ if(location.hash==='#/ai'){ if(window.MM_OFF){ location.repl
 window.addEventListener('hashchange',aiRoute); if(document.readyState==='complete') setTimeout(aiRoute,300); else window.addEventListener('load',()=>setTimeout(aiRoute,300));
 
 /* ═══ экран загрузки при смене страницы ═══ */
-const over=document.createElement('div'); over.id='rlOver'; over.setAttribute('aria-hidden','true'); over.innerHTML='<div class="rl-load"><i class="bl-spin"></i></div>';   /* 01.12 (вечер): крутящееся кольцо, без подписи (blue.css) */
+const over=document.createElement('div'); over.id='rlOver'; over.setAttribute('aria-hidden','true'); over.innerHTML='<div class="rl-load">'+(window.LDR?LDR.svg()+'<span>Открываю…</span>':'<i class="bl-spin"></i>')+'</div>';   /* 01.12 (вечер): крутящееся кольцо, без подписи (blue.css) */
 document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(over)); if(document.body) document.body.appendChild(over);
 let tOn=0, tOff=0;
-function loadStart(){ clearTimeout(tOn); clearTimeout(tOff); tOn=setTimeout(()=>over.classList.add('on'),220); tOff=setTimeout(loadEnd,4000); }
+function loadStart(){ clearTimeout(tOn); clearTimeout(tOff); tOn=setTimeout(()=>over.classList.add('on'),300); tOff=setTimeout(loadEnd,4000); }
 function loadEnd(){ clearTimeout(tOn); clearTimeout(tOff); over.classList.remove('on'); }
 /* отрисовка страницы синхронная: после hashchange первый кадр — уже новая страница; штрих виден, только если кадр задержался */
 window.addEventListener('hashchange',()=>{ loadStart(); requestAnimationFrame(()=>requestAnimationFrame(loadEnd)); },true);
