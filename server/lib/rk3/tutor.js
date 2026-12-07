@@ -300,7 +300,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const loc=RT.localAnswer(C,st,q,cls,hist);
     if(loc) return reply(loc.text,withAsk3d(loc.actions),loc.kind,{quiz:loc.quiz});
     /* запасной ответ — тоже из данных шага: модель выключена, бюджет исчерпан, сбой сети. Ошибку студент не видит */
-    const backup=(note,src)=>{ const f=RT.fallbackAnswer(C,st,q,hist); return reply(f.text,withAsk3d(f.actions),src||'fallback',{note}); };
+    const backup=(note,src)=>{ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(f.text,withAsk3d(f.actions),src||'fallback',{note}); };
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос обработает языковая модель, без имени.',{needConsent:true});
     if(!c.on) return backup('','off');
     { const cap=paid?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
@@ -343,7 +343,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const kop=LLM.kopecks(M.model,r.usage,c.rate); if(kop){ await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY}); if(uk) await store.incr('ratelimit',uk,'n',kop,{exp:t+200*DAY}); }
     let actions=cmdsOf(raw,C,st,HID), answer=said.replace(/\n{3,}/g,'\n\n').trim(), src='model';
     /* проверка: вырезано больше трети ответа (или всё) — ответ заменяется проверенным из данных шага */
-    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=RT.fallbackAnswer(C,st,q,hist); answer=f.text; actions=f.actions||[]; src='verified'; }
+    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); answer=f.text; actions=f.actions||[]; src='verified'; }
     actions=withAsk3d(actions);
     if(ck&&src==='model'&&!cut&&r.finish!=='timeout'&&answer.length>40){ try{ await store.put('ratelimit',{id:ck,a:answer,raw:(raw.match(CMD_RE)||[]).join('\n'),exp:t+30*DAY}); }catch(e){} }
     await remember();

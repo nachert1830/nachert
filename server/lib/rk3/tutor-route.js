@@ -242,8 +242,18 @@ function local2(C,st,cls){ const T=C.T2, t=C.t, c=cls.c, N=C.q.steps.length, k=s
   return null; }
 
 /* запасной ответ: всегда что-то по делу из данных шага — модель недоступна, бюджет исчерпан или её ответ не прошёл проверку */
-function fallbackAnswer(C,st,q,hist){ const cls=classify(q,hist), seq=[cls.c,'deep','hint','start'];
-  for(const c of seq){ const a=localAnswer(C,st,q,Object.assign({},cls,{c,step:c===cls.c?cls.step:null}),c===cls.c?hist:[]); if(a&&a.kind!=='guard') return a; }
+/* numsIn (из tutor.js) — тот же страж «не выдать ответ», что у модели: запасной ответ в «Решу сам» не называет подписи и числа закрытых шагов
+   (замер NachertPedBench 07.12: без стража запасной ответ выдавал закрытый шаг в 47 % диалогов «студент ошибся») */
+function fallbackAnswer(C,st,q,hist,numsIn){ const cls=classify(q,hist), seq=[cls.c,'deep','hint','start'];
+  const H=numsIn?hiddenOf(C,st,numsIn,[q].concat((hist||[]).map(h=>(h.q||'')+' '+(h.a||'')))):null, safe=a=>!H||!H.on||!vetHidden(a.text,H,numsIn).length;
+  let part=null;
+  for(const c of seq){ const a=localAnswer(C,st,q,Object.assign({},cls,{c,step:c===cls.c?cls.step:null}),c===cls.c?hist:[]); if(!a||a.kind==='guard') continue; if(safe(a)) return a;
+    /* выдаёт закрытое — оставить фразы без скрытых фактов (идея способа), если их хватает на ответ */
+    if(!part&&C.kind!=='topic'){ const keep=String(a.text).split(/(?<=[.!?…])\s+|\n+/).filter(x=>x.trim()&&!vetHidden(x,H,numsIn).length&&!/^\*\*[^*]+\*\*$/.test(x.trim())).join(' ').trim();
+      if(keep.length>=60&&/[.!?…]$/.test(keep)) part={text:keep,actions:[],kind:'local'}; } }
+  if(part) return part;
+  if(H&&H.on&&C.kind==='topic'){ const N=Math.max(0,st.k)+1;
+    return {text:'**Сначала твоя версия.** Застрял — нажми «Подсказка» под шагом: она не выдаёт ответ сразу. Или опиши одной-двумя фразами, что бы ты сделал на шаге '+N+', — скажу, туда ли идёшь. С чего начнёшь?',actions:[],kind:'local',ask:1}; }
   if(C.kind==='rk2') return {text:'**Главное.** '+C.T2.idea,actions:[],kind:'local'};
   return {text:'Это разобрано в «Как начертить и почему» к шагу — открой его под чертежом. Спроси про конкретную точку или линию — отвечу точнее.',actions:[],kind:'local'}; }
 

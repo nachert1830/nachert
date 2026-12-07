@@ -128,3 +128,12 @@ test('Обработчик: «не понимаю» и неверный отве
   await ask(c,{q:'а можно ли иначе?'});
   assert.match(s.calls[0].messages.at(-1).content,/Где ему было трудно[^\n]*шаг 2/);
 });
+
+test('запасной ответ в «Решу сам» проходит страж «не выдать ответ» (NachertPedBench 07.12)',()=>{
+  const T=require('../lib/rk3/tutor'), RT=require('../lib/rk3/tutor-route');
+  const C=T.taskOf({id:'perp',seed:1001}), st={k:3,mode:'try',rev:false}, q='Я сделал так: взять второй катет Δy вместо Δz. Правильно?';
+  const was=RT.fallbackAnswer(C,st,q,[]), now=RT.fallbackAnswer(C,st,q,[],T.numsIn), H=RT.hiddenOf(C,st,T.numsIn,[q]);
+  assert.ok(RT.vetHidden(was.text,H,T.numsIn).length>0,'без numsIn — как раньше (для старых вызовов)');
+  assert.deepEqual(RT.vetHidden(now.text,H,T.numsIn),[]); assert.doesNotMatch(now.text,/37,8/);
+  const w=RT.fallbackAnswer(C,{k:3,mode:'watch',rev:false},q,[],T.numsIn); assert.ok(w.text.length>0,'в «Смотрю» стража нет — ответ прежний');
+});
