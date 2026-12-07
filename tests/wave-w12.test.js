@@ -43,7 +43,13 @@ test('stuck: класс строки не задет правилами new/inde
   const s=src('stuck.js'), html=src('index.html'); assert.ok(!/['".]stuck\b(?!Css)/.test(s.replace(/TRACK\('stuck'|LABC\.ev\('stuck'|e5-stuck|stuck_off|stuck_at|self\.STUCK/g,'')),'в stuck.js остался класс .stuck');
   assert.match(s,/className='stk-line'/); assert.ok(!/stk-line/.test(html),'класс stk-line встречается в index.html');
 });
-test('события показа: stuck и gap уходят в LABC.ev с {t, sd, k}; sd — как у start (base36)', ()=>{
-  assert.match(src('stuck.js'),/LABC\.ev\('stuck',\{t:C\.id,sd:\(C\.seed>>>0\)\.toString\(36\),k:C\.k\}\)/);
+test('события: stuck — {t, sd, k, sig, a:show} при показе и a:go по главной кнопке (сервер знает только show|go); gap — {t, sd, k}; sd — base36', ()=>{
+  const st=src('stuck.js');
+  assert.match(st,/LABC\.ev\('stuck',\{t:C\.id,sd:\(C\.seed>>>0\)\.toString\(36\),k:C\.k,sig:S\.sig,a\}\)/);
+  assert.match(st,/lab\('show'\); return true;/); assert.match(st,/if\(a==='ok'\) lab\('go'\);/);
+  assert.ok(!/lab\('(no|off)'\)/.test(st),'no/off не должны уходить в лабораторию');
   assert.match(src('gap.js'),/LABC\.ev\('gap',\{t:C\.id,sd:\(C\.seed>>>0\)\.toString\(36\),k\}\)/);
+});
+test('stuck: сигнал errors на сайте не показывается (момент H1) — две ошибки в LABC.sent не дают строки', ()=>{
+  const st=src('stuck.js'); assert.match(st,/if\(!S\|\|S\.sig==='errors'\) return;/); assert.ok(!/log\.push\(\{[^}]*e:'err'/.test(st),'детектор не должен собирать ошибки сверки');
 });
