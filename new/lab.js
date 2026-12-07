@@ -1,7 +1,7 @@
 /* ═══ Лаборатория обучения — сайт (docs/LAB.md, ядро — ../lk/lib/lab.js) ═══
    LABC.ev(e, {t, ok, h, k}) — учебное событие «Решу сам» РК3 (вызывает new/index.html: начало, сверка, повтор через неделю).
    События уходят пачкой на сервер (POST /api/lab/ev) с анонимным id браузера (localStorage lab_id) — без имени, без входа.
-   Не уходят: кто нажал «Нет» в уведомлении о cookie (тот же ключ nch2_ck, что у статистики), владелец, автотесты, локальная копия.
+   Не уходят: кто нажал «Нет» в уведомлении о cookie (тот же ключ nch2_ck, что у статистики) или отказался в #/privacy (lab_ok='0'), владелец, автотесты, локальная копия.
    Эксперимент e1-nudge, ветвь nudge: на скрытом шаге «Решу сам» после LAB.byId('e1-nudge').idle секунд без касаний —
    тихая строка под шагом «Застрял? Подскажу, зачем этот шаг» → та же «Подсказка», что у студента. Раз на шаг задачи.
    Для показа и проверки: localStorage lab_force_e1-nudge = nudge | wait. */
@@ -9,7 +9,8 @@
 const L=self.LAB; if(!L) return;
 const E1='e1-nudge', OFF='lab_nudge_off', AB='abcdefghijklmnopqrstuvwxyz0123456789';
 const ls={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
-const optOut=()=>ls.get('nch2_ck')==='n';
+/* 07.12: отказ — «Нет» в уведомлении о cookie или переключатель в #/privacy (lab_ok='0', lab-ui.js). Отдельной карточки согласия нет: участие анонимное */
+const optOut=()=>ls.get('nch2_ck')==='n'||ls.get('lab_ok')==='0';
 function lid(){ let v=ls.get('lab_id'); if(L.okLid(v)) return v;
   try{ const a=new Uint8Array(16); crypto.getRandomValues(a); v=Array.from(a,b=>AB[b%36]).join(''); }catch(e){ v=Array.from({length:16},()=>AB[Math.floor(Math.random()*36)]).join(''); }
   ls.set('lab_id',v); return v; }

@@ -17,7 +17,7 @@ const crypto=require('crypto');
 const LAB=require('../../../lk/lib/lab.js');
 const GEN=require('../rk3/gen');
 const ENG=require('../../../lk/lib/rk3engine.js');
-const DAY=864e5, KEEP_DAYS=400, BATCH=20;
+const DAY=864e5, KEEP_DAYS=400, BATCH=20, LIM_IP=3000, LIM_LID=600;
 const VISIT_PG=['rk3','dz','ng','ig','home','x'];
 
 const clamp=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.round(+v))):null;
@@ -48,7 +48,8 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     if(!LAB.okLid(lid)) fail(400,'Нет id.');
     const list=(Array.isArray(b.ev)?b.ev:[]).slice(0,BATCH).map(clean).filter(Boolean);
     if(!list.length) fail(400,'Нет событий.');
-    await limit('lab',maskIp(req.ip)||'?',600,3600);
+    /* 07.12: общежитие или вуз за одним NAT — 600 в час на IP мало; 3000 на IP и отдельно 600 в час на анонимный id браузера */
+    await limit('lab',maskIp(req.ip)||'?',LIM_IP,3600); await limit('labid',lid,LIM_LID,3600);
     const t=now(), arms=LAB.arms(lid,t);
     /* вне экспериментов события не храним: лаборатория — не слежка */
     if(!Object.keys(arms).length) return json(200,{ok:true,arms});
@@ -80,4 +81,4 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
       return live.map(x=>LAB.report(LAB.analyze(x,ev,t))).concat(r.attempts.n||r.exam.n?[ENG.checkReport(r)]:[]).join('\n\n'); },
     KEEP_DAYS }; }
 
-module.exports={register,clean,KEEP_DAYS};
+module.exports={register,clean,KEEP_DAYS,LIM_IP,LIM_LID};

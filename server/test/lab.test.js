@@ -121,3 +121,12 @@ test('волна 07.12: новые события чистятся до изве
   const A=(await c.call('GET','/api/admin/lab',undefined,{as:'owner'})).data; const e2=A.exps.find(x=>x.id==='e2-socratic');
   assert.match(e2.verdict,/^Идёт набор \(слепо\)/,'внешний разбор: в сводке только набор');
 });
+
+test('лимит /api/lab/ev (07.12): 600 в час на анонимный id, 3000 в час на IP — общежитие за одним NAT не упирается', async()=>{
+  const {LIM_IP,LIM_LID}=require('../lib/lab'); assert.equal(LIM_IP,3000); assert.equal(LIM_LID,600);
+  const c=club(), lid=lidOf(5); c.clock.t=Date.parse('2026-12-09T10:00:00Z');
+  for(let i=0;i<LIM_LID;i++) assert.equal((await c.call('POST','/api/lab/ev',{lid,ev:[{e:'visit',pg:'rk3'}]})).status,200);
+  assert.equal((await c.call('POST','/api/lab/ev',{lid,ev:[{e:'visit',pg:'rk3'}]})).status,429,'один id — не больше 600 в час');
+  /* другие студенты с того же IP: прежний лимит 600 на IP уже был бы исчерпан */
+  for(let i=0;i<5;i++) assert.equal((await c.call('POST','/api/lab/ev',{lid:lidOf(100+i),ev:[{e:'visit',pg:'rk3'}]})).status,200,'другой id с того же IP проходит');
+});
