@@ -33,10 +33,10 @@ const EXPS=LAB.EXPS.filter(x=>x.ext==='tools/analyze-ab.js').map(x=>Object.assig
 /* ── метрики: функция от событий студента (по времени) и момента среза → значение или null (нет наблюдения) ── */
 /* события, которые показывает сайт сам, а не делает студент: не считаются действием */
 const AUTO=['fail','visit','plan','nudge'];
-/* волна W1–W6: показы приёмов сайтом (a≠'go') — тоже не действие студента; нажатие (a='go') и открытие цепочки gap — действие.
+/* волна W1–W6: показы приёмов сайтом (нет поля a или a='show') — тоже не действие студента; нажатие (a = go | no | off) и открытие цепочки gap — действие.
    Этих событий до волны не было, поэтому abandon у e1–e4 по прежним событиям считается как раньше. */
 const SHOWN=['stuck','back','bank','aar'];
-const acted=x=>AUTO.indexOf(x.e)<0&&!(SHOWN.indexOf(x.e)>=0&&x.a!=='go');
+const acted=x=>AUTO.indexOf(x.e)<0&&!(SHOWN.indexOf(x.e)>=0&&(x.a==null||x.a==='show'));
 const same=(a,b)=>a.t===b.t&&String(a.sd)===String(b.sd);
 const firstOf=(L,f)=>{ for(const x of L) if(f(x)) return x; return null; };
 const METRICS={
