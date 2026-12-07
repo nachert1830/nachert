@@ -418,7 +418,9 @@
     /* #/dz/ng, #/dz/ig — фильтр предмета на этот заход; #/dz — снова выбор пользователя (сохранённый) */
     var hc=hashC(),want=hc||S.saved;if(want!==S.c){S.c=want;built=false;$('flt').querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.c===S.c));});}
     var v=getV(),t=today();if(v!==S.v||t!==S.today||!built){S.v=v;S.today=t;paint();build(built);} else geo();
-    intro();}
+    /* 07.12: карточки «въезжают» только при первом входе за вкладку; при возврате колода сразу на месте */
+    var seen=0;try{seen=sessionStorage.getItem('nd_intro');sessionStorage.setItem('nd_intro','1');}catch(e){}
+    if(seen) render(); else intro();}
   window.addEventListener('hashchange',sync);
   window.addEventListener('resize',function(){if(isOn()){geo();if(FX>=0) det.style.top=(sc.offsetTop+TOP0+G.ch+14)+'px'; else render();}});
   paint();sync();

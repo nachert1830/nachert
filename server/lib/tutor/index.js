@@ -15,7 +15,7 @@ function fromEnv(env){ env=env||process.env; const key=env.PROXYAPI_KEY||'', fol
 const TEXT_MAX=2000, HIST=24, CTX_HIST=12, IMG_MAX=1600*1024, BODY_MAX=3.6*1024*1024, DEADLINE=45000, DAY=864e5;
 const IMG_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/;
 const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
-const cleanText=s=>String(s||'').replace(/\u0000/g,'').replace(/\r\n?/g,'\n').replace(/\n{4,}/g,'\n\n\n').trim().slice(0,TEXT_MAX);
+const cleanText=s=>require('../pii').scrub(String(s||'')).replace(/\u0000/g,'').replace(/\r\n?/g,'\n').replace(/\n{4,}/g,'\n\n\n').trim().slice(0,TEXT_MAX);
 const shortModel=m=>String(m||'').replace(/^anthropic\/claude-/,'').replace(/^gpt:\/\/[^/]+\//,'');
 
 /* JSON из ответа глаз (модель иногда оборачивает в ```json … ```) */

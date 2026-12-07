@@ -103,10 +103,11 @@ if(A&&s.indexOf(A+'/api/')===0&&!(u instanceof Request)){o=Object.assign({},o||{
 .fxs-qr svg{width:min(260px,72vw);height:auto;border-radius:16px;box-shadow:0 12px 30px -16px rgba(8,11,18,.5)}
 /* переходы между страницами */
 #hdr{view-transition-name:hdr}.nav-bot{view-transition-name:nbot}
-::view-transition-old(root){animation:vtOut .16s ease-in both}
-::view-transition-new(root){animation:vtIn .24s cubic-bezier(.2,.7,.2,1) both}
+/* 07.12: без «мигания»: старая страница стоит под новой (не гаснет в пустой фон), новая ложится поверх; одна анимация вместо трёх */
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:vtIn .2s cubic-bezier(.2,.7,.2,1) both}
 @keyframes vtOut{to{opacity:0}}
-@keyframes vtIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes vtIn{from{opacity:0}}
 .fxs-grab{width:40px;height:5px;border-radius:9px;background:var(--line2);margin:2px auto 10px}
 .fxs-h{padding:2px 6px 10px}.fxs-h b{display:block;font:700 18px var(--disp);color:var(--ink)}.fxs-h span{display:block;font-size:13px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fxs-l{display:grid;gap:4px}
@@ -1306,7 +1307,7 @@ header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper
 @media(max-width:380px){.hprog span{display:none}.bw b{font-size:18px}}
 
 /* ─── страница ─── */
-.wrap.page{padding:var(--s4) var(--s4) calc(var(--tabh) + var(--s7) + env(safe-area-inset-bottom));animation:pgin .28s var(--ease)}
+.wrap.page{padding:var(--s4) var(--s4) calc(var(--tabh) + var(--s7) + env(safe-area-inset-bottom))}
 @keyframes pgin{from{opacity:0}to{opacity:1}}
 @media(min-width:760px){.wrap.page{padding-left:28px;padding-right:28px}}
 @media(min-width:1080px){.wrap.page{padding-top:var(--s5);padding-bottom:var(--s7)}}
@@ -2333,7 +2334,7 @@ body[data-subj=home] .stuck{display:none}
 /* ═ Плавность и «пружинки» ═ */
 :root{--spring:cubic-bezier(.34,1.56,.64,1)}
 @keyframes vIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#view.vin{animation:vIn .28s cubic-bezier(.2,.8,.2,1)}
+#view.vin{animation:none}   /* 07.12: появление страницы — только View Transitions, второй fade давал мигание */
 body.inplayer #view.vin{animation:none}
 .rv{opacity:0;transform:translateY(14px) scale(.985);transition:opacity .4s ease var(--d,0ms),transform .5s var(--spring) var(--d,0ms)}
 .rv.in{opacity:1;transform:none}
@@ -5771,6 +5772,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=32">
+<link rel="stylesheet" href="loader.css?v=1"><script src="pii.js?v=1"></script><script src="loader.js?v=1"></script>
 <link rel="stylesheet" href="rk3sale.css?v=9">
 </head>
 <body>
@@ -9610,10 +9612,11 @@ window.PANES.privacy={title:'Политика обработки персона�
    ${blk('3. Цель',`<p>Обезличенная статистика посещаемости и использования учебных режимов: сколько людей заходит, какие страницы и режимы полезны, доходят ли до ответа, где интерфейс неудобен. Статистика нужна только для улучшения сайта. Посетителей не идентифицируют, рекламу не показывают.</p>`)}
    ${blk('4. Правовое основание',`<p>Ваше согласие на обработку персональных данных (п. 1 ч. 1 ст. 6 152-ФЗ). Текст согласия — <a href="#/consent">на отдельной странице</a>. Без согласия Яндекс Метрика не загружается и данные не собираются.${window.GC_CODE?' Для отметок GoatCounter (п. 2) согласие не требуется — это обезличенные сведения; отказаться от них можно кнопкой «Нет» в уведомлении о cookie.':''}</p>`)}
    ${blk('5. Кому передаются данные',`<p>ООО «Яндекс» (сервис Яндекс Метрика) — он собирает и хранит статистику по поручению оператора. Данные хранятся на серверах в Российской Федерации.${window.GA_ID?' Google Analytics (Google LLC, США) — собирает статистику по поручению оператора; данные передаются на серверы Google за пределами Российской Федерации (трансграничная передача).':' Трансграничная передача не осуществляется.'}${window.GC_CODE?' Сервис GoatCounter (серверы за пределами Российской Федерации) получает только обезличенные отметки о просмотрах из п. 2; IP-адрес он не сохраняет.':''} Другим лицам данные не передаются.</p>`)}
-   ${blk('6. Без входа и с входом',`<p>Без входа сайт не запрашивает имя, e-mail или телефон. Прогресс, тема оформления и история поиска хранятся в вашем браузере (localStorage). Вход по желанию: что тогда хранится (имя, группа, прогресс, оплаты, вопросы в поддержку) — в <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных кабинета</a>.</p><p><b>Вопросы помощнику.</b> Если Мармелад или наставник РК3 не находит ответ на сайте, вопрос уходит на сервер сайта (Yandex Cloud, Россия), а оттуда — языковой модели Claude (Anthropic, США) через российский сервис ProxyAPI. Передаются текст вопроса, страница, задача и шаг, без имени и данных аккаунта; это происходит и без входа, по умолчанию. Это трансграничная передача: если в вопросе есть сведения о вас, они уйдут за рубеж, поэтому не пишите в вопросе личных данных. Сервер хранит вопрос и ответ в журнале 90 дней; ответы на повторяющиеся вопросы Мармелада сохраняются без срока и могут показываться другим посетителям. IP-адрес используется только для ограничения числа запросов и хранится не дольше двух суток. Наставник по ДЗ в кабинете обращается к зарубежной модели только после отдельной отметки согласия. Ответы ИИ могут быть ошибочными.</p>`)}
+   ${blk('6. Без входа и с входом',`<p>Без входа сайт не запрашивает имя, e-mail или телефон. Прогресс, тема оформления и история поиска хранятся в вашем браузере (localStorage). Вход по желанию: что тогда хранится (имя, группа, прогресс, оплаты, вопросы в поддержку) — в <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных кабинета</a>.</p><p><b>Вопросы помощнику.</b> Если Мармелад или наставник РК3 не находит ответ на сайте, вопрос уходит на сервер сайта (Yandex Cloud, Россия), а оттуда — языковой модели Claude (Anthropic, США) через российский сервис ProxyAPI. Передаются текст вопроса, страница, задача и шаг, без имени и данных аккаунта; это происходит и без входа, по умолчанию. Перед отправкой вопрос обезличивается дважды — в вашем браузере и на сервере сайта: имена и фамилии, учебная группа, e-mail, телефон, ссылки на профили и длинные номера (зачётка, студбилет) заменяются пометками вроде «[имя]», «[группа]». Поэтому за рубеж уходит только учебный текст без персональных данных, а в общий кэш ответов — только обезличенный вопрос. Сервер хранит вопрос и ответ в журнале 90 дней; ответы на повторяющиеся вопросы Мармелада сохраняются без срока и могут показываться другим посетителям. IP-адрес используется только для ограничения числа запросов и хранится не дольше двух суток. Наставник по ДЗ в кабинете обращается к зарубежной модели только после отдельной отметки согласия. Ответы ИИ могут быть ошибочными.</p>`)}
    ${blk('7. Срок обработки',`<p>До отзыва согласия. После отзыва Яндекс Метрика на сайте больше не загружается, а по запросу оператор прекращает обработку уже собранных данных.</p>`)}
    ${blk('8. Ваши права',`<p>По ст. 14 152-ФЗ вы вправе:</p><ul class="ab-ul"><li>узнать, какие ваши данные обрабатываются, с какой целью и кому передаются;</li><li>потребовать уточнить, заблокировать или прекратить обработку данных;</li><li>отозвать согласие — ссылкой <a href="#/about/legal" data-ckreset>«Изменить решение о cookie»</a> на сайте${CONTACT?' или письмом на '+mail():''}.</li></ul><p>Ответ на обращение — в течение 10 рабочих дней.</p>`)}
    ${blk('9. Защита данных',`<p>Статистика передаётся из браузера напрямую в Яндекс Метрику по защищённому протоколу HTTPS; данные кабинета и вопросы помощнику — на сервер сайта, тоже по HTTPS. До вашего согласия сайт не загружает сторонних скриптов и не ставит cookie; шрифты и материалы загружаются с этого же сайта. Без согласия внешние запросы такие: ${window.GC_CODE?'обезличенная отметка о просмотре в GoatCounter (п. 2; после «Нет» не отправляется) и ':''}получение общего числа просмотров сайта из открытой статистики Яндекс Метрики${window.GC_CODE?' и GoatCounter':''} — без cookie и без данных о ваших действиях на сайте.</p>`)}
+   ${window.LABUI?LABUI.privacyHTML():''}<!-- S4 -->
    ${blk('10. Изменения политики',`<p>Новая редакция публикуется на этой странице. Редакция от ${DOC_DATE}</p>`)}
   </div></section>`;
 }};
@@ -25227,6 +25230,7 @@ function view(v,r){
    <section class="ow-box"><h2>Проверка сайта в браузере</h2><p class="ow-m">Та же 3D-проверка чертежей и проверка ответов, что в тестах, — прямо на этом устройстве, по всем задачам.</p>
      <button class="btn pri" id="owRun">Проверить все задачи</button><div id="owOut" class="ow-out"></div></section>
    <section class="ow-box"><h2>Счётчик просмотров</h2><div class="ow-kv" id="owViews"><div><span>Проверяю…</span><b></b></div></div><p class="ow-m">Число на сайте — по дням: бо́льшее из Метрики и GoatCounter согласившихся (одни и те же люди: Яндекс сбоит — выручает GoatCounter) плюс GoatCounter тех, кто не нажимал «Согласен» (их Метрика не видит). Двойного счёта нет; GoatCounter считает визит на страницу, а не каждое обновление, поэтому число не больше настоящего. Расчёт — .github/scripts/views.js, раз в 3 часа. Твои заходы в режиме владельца GoatCounter не считает.</p><button class="btn" id="owVwRe">Обновить</button></section>
+   <section class="ow-box" id="owLab"></section><!-- S4: эксперименты (lab-ui.js) -->
    <section class="ow-box"><h2>Версия</h2><div class="ow-kv" id="owVer"></div></section>
    <section class="ow-box"><h2>Версии и что на проверке</h2><p class="ow-m">Пункты «на проверке» видны только тебе. Включи функцию выше — проверь — скажи «выкатываем».</p>${changesHTML(true)}</section>
    <section class="ow-box"><h2>Ссылки</h2><div class="ow-links">
@@ -25235,6 +25239,7 @@ function view(v,r){
    <button class="btn ghost" id="owOff">Выйти из режима владельца</button>`});
   v.querySelectorAll('[data-flag]').forEach(i=>i.addEventListener('change',()=>{ FLAGS.toggle(i.dataset.flag,i.checked); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
   v.querySelector('#owOff').addEventListener('click',()=>{ FLAGS.lock(); nav('#/'); });
+  try{ window.LABUI&&LABUI.owner(v.querySelector('#owLab')); }catch(e){}   /* S4 */
   const vw=v.querySelector('#owViews'), vrun=()=>{ const ck=(()=>{ try{ return localStorage.getItem('nch2_ck'); }catch(e){ return null; } })(), row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
     vw.innerHTML=row('Твоё согласие на cookie',ck==='y'?'да — Метрика считает твои заходы':ck==='n'?'нет — тебя не считает никто':'не выбрано — Метрика не считает')+row('Метрика на этой странице',window.ym?'загружена':'не загружена')+row('Google Analytics',window.gtag?'загружен':'не загружен')+row('Ответ Метрики','…');
     const ymCell=vw.lastElementChild; window.VIEWS_PROBE&&VIEWS_PROBE().then(r=>{ ymCell.innerHTML='<span>Ответ Метрики</span><b>'+r+'</b>'; });
@@ -29574,7 +29579,8 @@ function login(){ try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(loc
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const dateRu=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 const LOCK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const LOADING='<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Составляю задачу…</div>';
+/* 07.12: экран загрузки «Чертёжник» (new/loader.js): виден, только если ждать дольше 300 мс */
+const LOADING=window.LDR?LDR.html('Составляю задачу','Сервер строит чертёж твоего варианта'):'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Составляю задачу…</div>';
 const errHTML=m=>`<div class="rk3-wait err" role="alert"><p>${esc(m)}</p><button type="button" class="btn" data-sretry>Попробовать ещё раз</button></div>`;
 
 /* ── экран «Открыть доступ» (#/ng/rk3/buy) ──
@@ -30017,7 +30023,7 @@ function addRes(id,ok,hints,o){ o=o||{}; const s=getS(), st=tState(s,id), d=day(
   st.r=(st.r||[]).concat([[d,ok?1:0,hints||0,x,sec,src]]).slice(-8); s.lx=id; setS(s);
   try{ if(prev&&d-prev>=7) TRACK('osr',{kind:'rk3-'+id,ok:ok&&!hints?1:0}); }catch(e){}
   /* Лаборатория обучения (lab.js, docs/LAB.md): исход «Решу сам» — сошлось ли и сколько подсказок; повтор темы через неделю */
-  try{ if(window.LABC){ const e={t:id,ok:ok?1:0,h:hints||0,x}; if(sec!=null) e.s=sec; if(src!=null) e.src=src; if(pp!=null){ e.pp=pp; e.rd=rd; } if(o.pk!=null) e.pk=o.pk?1:0; LABC.ev('res',e); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){} }
+  try{ if(window.LABC){ const e={t:id,ok:ok?1:0,h:hints||0,x}; if(o.sd) e.sd=o.sd; /* S4 */ if(sec!=null) e.s=sec; if(src!=null) e.src=src; if(pp!=null){ e.pp=pp; e.rd=rd; } if(o.pk!=null) e.pk=o.pk?1:0; LABC.ev('res',e); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){} }
 /* первое предложение шага — что делаем (жирным), остальное — почему */
 function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-Z0-9«(Α-Ω])/); return m?[m[1],t.slice(m[0].length)]:[t,'']; }
 const stepP=t=>{ const [a,b]=lead(t); return `<p><b>${a}</b>${b?' '+b:''}</p>`; };
@@ -30064,11 +30070,13 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
       +(hl>=2&&xs&&xs.how?`<ol class="rk3-xh rk3-hint">${xs.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>`:hl===1&&xs&&xs.how?`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint2>Как начертить?</button></p>`:''); }
   else { const wq=!tr&&Q.why&&QV(Q.why.k,q)===k;
     if(wq&&CUR.ans.why==null){ txt=qHTML('why',Q.why,q); hasQ=true; }
-    else txt=(wq?qHTML('why',Q.why,q):'')+stepP(q.steps[k].t)+xHTML(q.steps[k].x);
+    else txt=(wq?qHTML('why',Q.why,q):'')+stepP(q.steps[k].t)+xHTML(q.steps[k].x)+(window.GAPUI?GAPUI.btn(CUR,k):'');   /* S4: «Почему так? Подробнее» (gap.js) */
     if(last&&!hasQ){
       if(tr&&CUR.self==null){ txt+=selfHTML(q); hasQ=true; }
+      else if(/* S4 */tr&&window.LABUI&&LABUI.failOn(CUR)){ txt+=LABUI.failHTML(CUR); hasQ=true; }
       else { if(tr) txt+=`<p class="rk3-qe ${CUR.self?'ok':'no'}"><b>${CUR.self?(hints?'Сошлось, с подсказкой. Шаг засчитан.':'Сошлось. Шаг засчитан.'):'Есть расхождения.'}</b> ${CUR.num!=null&&numAns(q)?'У тебя '+fmt1(CUR.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+TOL+' мм. ':''}${CUR.self?(hints?'Этот тип вернётся скоро — реши его без подсказки.':'Этот тип вернётся позже.'):'Сверь шаги, где разошлось, и реши ещё одну задачу этого типа — шаг засчитается, когда сойдётся.'}</p>`;
         txt+=(T.idea?`<p class="rk3-ans"><b>Главное.</b> ${T.idea.replace(/<[^>]+>/g,'')}</p>`:'')+(Q.fin?qHTML('fin',Q.fin,q):'')+thHTML(T.th); if(Q.fin&&CUR.ans.fin==null) hasQ=true; } } }
+  /* S4 */ if(window.LABUI){ if(tr&&last&&rev&&CUR.self!=null) txt+=LABUI.planHTML(CUR); if(LABUI.predOn(CUR)){ txt=LABUI.predHTML(CUR); hasQ=true; } }
   const R_=k<0?(tr?`<button type="button" class="btn pri" data-sstep="1">Начать →</button>`:`<button type="button" class="btn pri" data-sstep="1">Смотреть разбор →</button>`)
     :!rev?`<button type="button" class="btn pri" data-sreveal>Сверить</button>`
     :last?(!tr&&!tDone(tState(getS(),id))?`<button type="button" class="btn pri" data-snew>Теперь реши сам →</button>`:`<button type="button" class="btn pri" data-sfin>${nx?'Следующий шаг →':'Пробный РК3 →'}</button>`):`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`;
@@ -30113,7 +30121,8 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   /* новая задача — с сервера: пока идёт запрос, на месте чертежа «Составляю задачу…» */
   /* трудность: выбрал движок (кнопка) или «на грани умения» по движку; без движка — как раньше, наугад */
   const fresh=(mode,k,pk)=>{ const seed=newSeed(), hard=mode==='try'&&(pk?!!pk.hard:hardOf(id)); Object.assign(CUR,{seed,hard,pk:pk||CUR.pk&&mode==='try'?1:0,sq:null,Q:null,err:null,mode,k,ans:{},ord:{},rev:{},hint:{},self:null,t0:Date.now()});
-    if(mode==='try') try{ window.LABC&&LABC.ev('start',{t:id}); }catch(_){}
+    if(mode==='try') try{ window.LABC&&LABC.ev('start',{t:id,sd:(seed>>>0).toString(36)}); }catch(_){}
+    try{ window.LABUI&&LABUI.open(CUR,id,mode); }catch(_){}   /* S4: «Смотрю» открыт — watch */
     loadTask(id,seed,hard).then(d=>{ if(!CUR||CUR.id!==id||CUR.seed!==seed) return; CUR.sq=d.q; CUR.Q=d.Q; },e=>{ if(!CUR||CUR.id!==id||CUR.seed!==seed) return;
       if(e.status===402){ ACC=null; try{ sessionStorage.removeItem(SSK); }catch(_){} if(isMem(id)) MEMBER=MEMBER.filter(x=>x!==id); } CUR.err=e; })
       .then(()=>{ if(CUR&&CUR.id===id&&CUR.seed===seed&&v.isConnected&&location.hash===HR('ng','rk3','p',id)){ if(CUR.err&&CUR.err.status===402){ CUR=null; topicView(v,id); } else if(CUR.redraw) CUR.redraw(); } }); };
@@ -30135,17 +30144,17 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     if(!k0&&tDone(st)&&!T.x){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} try{ toast('Шаг пройден · +'+Math.round(PER)+' %'); }catch(_){} } };
   const N=()=>CUR.sq.steps.length;
   /* досмотрел разбор до конца — «досмотрено» (не засчитано, 05.12), день разбора — точка отсчёта повтора */
-  const reach=()=>{ if(CUR.k===N()-1&&CUR.mode!=='try'){ const s=getS(), st=tState(s,id); st.w=day(); setS(s); mark('sol'); } };
+  const reach=()=>{ if(CUR.k===N()-1&&CUR.mode!=='try'){ const s=getS(), st=tState(s,id); st.w=day(); setS(s); mark('sol'); try{ window.LABUI&&LABUI.end(CUR,id); }catch(_){} /* S4: watch_end */ } };
   /* 02.12: шаг меняет только конструкцию #rk3Sol на месте (morphOuter) — страница не перерисовывается, чертёж не моргает */
   const BND=new WeakSet(), on=(el,f)=>{ if(!el||BND.has(el)) return; BND.add(el); el.addEventListener('click',f); };
   const upd=()=>{ const el=v.querySelector('#rk3Sol'); if(!el||!window.morphOuter||!CUR.sq){ keep(draw,'#rk3Sol'); return; } morphOuter(el,solHTML(id)); bind(); try{ liftQ(el); }catch(_){} };
-  const step=d=>{ const k0=CUR.k; CUR.k=clamp(CUR.k+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); };
+  const step=d=>{ if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k; CUR.k=clamp(CUR.k+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); };
   /* репетитор (rk3tutor.js): «Открыть шаг N» — переход к шагу; в «реши сам» открытый так шаг считается сверенным */
   CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); }
     const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
-  const bind=()=>{
+  const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
-    v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; if(CUR.mode==='try') try{ window.LABC&&LABC.ev('start',{t:id}); }catch(_){} reach(); upd(); }));
+    v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; if(CUR.mode==='try') try{ window.LABC&&LABC.ev('start',{t:id,sd:(CUR.seed>>>0).toString(36)}); }catch(_){} try{ window.LABUI&&LABUI.open(CUR,id,CUR.mode); }catch(_){} /* S4 */ reach(); upd(); }));
     on(v.querySelector('[data-sreveal]'),()=>{ CUR.rev[CUR.k]=true; upd(); });
     on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=1; upd(); });
     on(v.querySelector('[data-shint2]'),()=>{ CUR.hint[CUR.k]=2; upd(); });
@@ -30156,7 +30165,9 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       CUR.ans[key]=a; try{ FX.buzz(8); }catch(_){}
       try{ TRACK('rk3q',{id,q:key,ok:a===0?1:0}); const st=tState(getS(),id), prev=lastDay(st); if(key==='pre'&&tDone(st)&&prev&&day()-prev>=7) TRACK('osr',{kind:'rk3pre-'+id,ok:a===0?1:0}); }catch(_){}
       upd(); }));
-    const fin=ok=>{ CUR.self=ok; addRes(id,ok,Object.keys(CUR.hint).length,{x:CUR.hard,sec:CUR.t0?(Date.now()-CUR.t0)/1000:0,src:CUR.sq&&numAns(CUR.sq)?1:0,pk:CUR.pk}); mark('sol'); if(ok) mark('ok'); };
+    const fin=ok=>{ CUR.self=ok;
+      if(/* S4: повтор того же варианта — retry, не res */window.LABUI&&LABUI.onFin(CUR,id,ok,CUR.sq&&numAns(CUR.sq)?'num':'self',mark,()=>{ const p=pickOf(), T2=p&&p.id&&TOP(p.id); return T2?{id:T2.id,t:T2.t}:{id,t:T.t}; })) return;
+      addRes(id,ok,Object.keys(CUR.hint).length,{x:CUR.hard,sec:CUR.t0?(Date.now()-CUR.t0)/1000:0,src:CUR.sq&&numAns(CUR.sq)?1:0,pk:CUR.pk,sd:(CUR.seed>>>0).toString(36)}); mark('sol'); if(ok) mark('ok'); };
     const nf=v.querySelector('[data-snum]'); if(nf&&!BND.has(nf)){ BND.add(nf); nf.addEventListener('submit',e=>{ e.preventDefault(); const inp=nf.querySelector('input'), er=nf.querySelector('.rk3-err'), x=parseFloat(String(inp.value).replace(',','.').replace(/[^\d.]/g,''));
       if(!(x>0&&x<1000)){ er.textContent='Введи число в миллиметрах, например 34,5'; inp.focus(); return; }
       CUR.num=x; const ok=Math.abs(x-CUR.sq.ans)<=TOL+1e-9; fin(ok); try{ TRACK('rk3q',{id,q:'num',ok:ok?1:0}); FX.buzz(ok?[10,40,10]:20); }catch(_){} upd(); }); }
@@ -30853,7 +30864,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=19"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/pro.js?v=7"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="ring.js?v=4"></script>
+<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=19"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="ring.js?v=4"></script>
 <script src="method.js?v=10"></script><script src="student.js?v=4"></script><script src="pages.js?v=7"></script><script src="prepdz.js?v=5"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -31060,7 +31071,7 @@ function render(r){
       case 'kg': title=viewKG(v); break;
       case 'part': title=viewPart(v); break;
       case 'epure': title=viewEpure(v); break;
-      case 'pro': title=window.PRO?PRO.view(v,r):viewHome(v); break;   /* Мармелад Pro — new/mm/pro.js */
+      case 'pro': setTimeout(()=>redir('#/'),0); title=viewHome(v); break;   /* 07.12: платной подписки нет — старый адрес ведёт на главную */
       case 'about': title=viewAbout(v); break;
       case 'method': title=window.NIGHT?NIGHT.method(v):viewMethod(v); break;
       case 'honesty': title=window.NIGHT?NIGHT.honesty(v):viewHome(v); break;
@@ -31117,7 +31128,9 @@ const FX={
   },
   reveal(root){
     if(!('IntersectionObserver' in window)||(matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
-    const els=[...root.querySelectorAll('.scard,.hgo-c,.hpain-i,.lcard,.ab-stats>*,.box,.tcard')].slice(0,60);
+    /* 07.12: то, что видно сразу, не «проявляется» (это и было мигание при переходе); плавно — только ниже первого экрана */
+    const H0=innerHeight;
+    const els=[...root.querySelectorAll('.scard,.hgo-c,.hpain-i,.lcard,.ab-stats>*,.box,.tcard')].slice(0,60).filter(e=>e.getBoundingClientRect().top>H0);
     els.forEach((e,i)=>{ e.classList.add('rv'); e.style.setProperty('--d',Math.min(i%8,7)*45+'ms'); });
     const io=new IntersectionObserver(es=>es.forEach(x=>{ if(x.isIntersecting){ x.target.classList.add('in'); io.unobserve(x.target); } }),{threshold:.08});
     els.forEach(e=>io.observe(e));
@@ -32827,7 +32840,10 @@ const NB_NOW={ng:[['2026-11-23',72]],ig:[['2026-11-23',11]]};
 function nbNow(c){ const L=NB_NOW[c]||[], t=new Date(Date.now()+3*3600e3).toISOString().slice(0,10); let n=null; L.forEach(([d,k])=>{ if(d<=t) n=k; }); return n; }
 function nbRing(v,o){
   /* копия /new/: первой — задача, которая сейчас ближе всего к студентам по плану семестра (NB_NOW), а не последняя открытая */
-  const key='nb_cur_'+o.id, items=o.items, now=nbNow(o.id); let start=now!=null?items.findIndex(it=>it.n===now):-1;
+  /* 07.12: вернулся из задачи — кольцо там же, где оставил (в пределах вкладки); первый вход — задача по плану семестра */
+  const key='nb_cur_'+o.id, items=o.items, now=nbNow(o.id); let ses=null; try{ ses=+sessionStorage.getItem(key)||null; }catch(e){}
+  let start=ses!=null?items.findIndex(it=>it.n===ses):-1;
+  if(start<0&&now!=null) start=items.findIndex(it=>it.n===now);
   if(start<0) start=items.findIndex(it=>it.n===ST.get(key,null)); if(start<0) start=Math.max(0,items.findIndex(it=>!it.done));
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'nb2',body:`
    <nav class="nb-sj" aria-label="Предмет"><a href="#/ng/tasks" class="${o.id==='ng'?'on':''}">Начерт</a><a href="#/ig/wb" class="${o.id==='ig'?'on':''}">Инжа</a></nav>
@@ -32838,7 +32854,7 @@ function nbRing(v,o){
    ${o.more||''}`});
   NEXT=null;
   if(!window.RING) return;
-  const R=RING.mount($('nbRing'),{items,start,label:o.subj+' · тетрадь',onFront:(it)=>{ ST.set(key,it.n); const c=$('nbCur'), b=$('nbOpen'); if(c) c.textContent=it.n; if(b){ b.href=it.href; b.firstChild.textContent=o.open+' '+it.n+' '; } }});
+  const R=RING.mount($('nbRing'),{items,start,label:o.subj+' · тетрадь',onFront:(it)=>{ ST.set(key,it.n); try{ sessionStorage.setItem(key,it.n); }catch(e){} const c=$('nbCur'), b=$('nbOpen'); if(c) c.textContent=it.n; if(b){ b.href=it.href; b.firstChild.textContent=o.open+' '+it.n+' '; } }});
   const f=$('nbJump'), inp=$('nbNum');
   const jump=()=>{ const n=parseInt(inp.value,10); const i=items.findIndex(it=>it.n===n); if(i>=0&&R) R.go(i); else if(inp.value) { f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); } };
   inp.addEventListener('input',()=>{ clearTimeout(inp._t); inp._t=setTimeout(jump,350); });
@@ -34775,7 +34791,8 @@ function solQueue(v,n,o){ const sp=igSpec(n), nv=parseInt(String(o.title).replac
    requestAnimationFrame не вызывается, и без запасного таймера лист не достраивался, пока вкладку не открыть снова */
 const frame=()=>new Promise(r=>{ let done=false; const go=()=>{ if(done) return; done=true; setTimeout(r,0); }; requestAnimationFrame(go); setTimeout(go,100); });
 /* панель загрузки поверх вкладки: пока считается, деталь и чертёж не трогаем — крутилка и полоска показывают, что идёт работа */
-function loading(host,title,sub){ const el=document.createElement('div'); el.className='igx-ld'; el.setAttribute('role','status');
+function loading(host,title,sub){ if(window.LDR){ host.classList.add('igx-ldh'); const l=LDR.mount(host,title,sub||'Считаю виды детали'); return {p:l.p,done(){ host.classList.remove('igx-ldh'); l.done(); }}; }   /* 07.12: «Чертёжник» */
+  const el=document.createElement('div'); el.className='igx-ld'; el.setAttribute('role','status');
   el.innerHTML=`<div class="igx-ld-c"><span class="igx-ld-sp" aria-hidden="true"></span><b>${title}</b><small>${sub||'Подожди пару секунд — откроется само'}</small><span class="igx-ld-bar" aria-hidden="true"><i></i></span></div>`;
   host.classList.add('igx-ldh'); host.appendChild(el); const bar=el.querySelector('i');
   return {p(k,N){ bar.style.transform='scaleX('+Math.max(.04,Math.min(1,k/N)).toFixed(3)+')'; },
@@ -38828,7 +38845,9 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="rk3tutor.js?v=11" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=1" defer></script>
-<script src="lab.js?v=1" defer></script>
+<script src="lab.js?v=2" defer></script>
+<script src="lab-ui.js?v=1" defer></script>
+<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=1" defer></script><script src="stuck.js?v=1" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=2" defer></script>
 <script src="panel.js?v=4" defer></script>

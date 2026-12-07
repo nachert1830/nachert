@@ -36,7 +36,8 @@ function retrieve(q,ids,max){ const K=kb(), qs=[...new Set(stems(q))].filter(w=>
 
 /* ── ключ вопроса: корни слов без порядка — «как найти н.в. отрезка» и «отрезок: как найти н.в.» совпадут ── */
 const keyOf=q=>crypto.createHash('sha256').update([...new Set(stems(q).filter(w=>!STOPQ.has(w)))].sort().join(' ')).digest('hex').slice(0,24);
-const scrub=s=>String(s||'').replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{8,}\d/g,'[номер]').replace(/\s+/g,' ').trim().slice(0,Q_MAX);
+const PII=require('../pii');   /* 07.12: имена, группы, контакты вырезаются до модели и до общего кэша */
+const scrub=s=>PII.scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{8,}\d/g,'[номер]').replace(/\s+/g,' ').trim().slice(0,Q_MAX);
 const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 
 const SYSTEM=`Ты — Помощник, ИИ-агент учебного сайта по начертательной геометрии и инженерной графике (МГТУ им. Баумана).

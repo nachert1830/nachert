@@ -27,6 +27,15 @@ test('ветвь: одна и та же для студента, у сервер
   assert.ok(LAB.arms(lidOf(1),T1)['e1-nudge']);
 });
 
+test('ветви параллельных экспериментов: старая формула скоррелирована, hash:fmix — независима (07.12)', ()=>{
+  /* FNV-1a mod 2 — чётность символов: у любых двух экспериментов ветви совпадают или противоположны у всех студентов */
+  const par=(a,b,f)=>{ let s=0; for(let i=0;i<4000;i++){ const l=lidOf(i); s+=(f(LAB.hash(l+'|'+a))%2)===(f(LAB.hash(l+'|'+b))%2)?1:0; } return s/4000; };
+  const raw=par('e1-nudge','e2-socratic',h=>h); assert.ok(raw===0||raw===1,'старая формула: '+raw);
+  const mix=par('e2-socratic','e3-plan',LAB.fmix); assert.ok(Math.abs(mix-0.5)<0.04,'fmix: совпадение '+mix);
+  const mix1=(()=>{ let s=0; for(let i=0;i<4000;i++){ const l=lidOf(i); s+=(LAB.hash(l+'|e1-nudge')%2)===(LAB.fmix(LAB.hash(l+'|e2-socratic'))%2)?1:0; } return s/4000; })();
+  assert.ok(Math.abs(mix1-0.5)<0.04,'e1-nudge (старая) и новый с fmix — независимы: '+mix1);
+});
+
 test('статистика: интервал Уилсона и разница долей Ньюкомба совпадают с опубликованным примером', ()=>{
   /* Newcombe 1998, Stat Med 17:873, табл. II, пример (a): 56/70 против 48/80 → 0,2000 [0,0524; 0,3339] */
   const d=LAB.newcombe(56,70,48,80); assert.ok(Math.abs(d.d-0.2)<1e-9); assert.ok(Math.abs(d.lo-0.0524)<5e-4,d.lo); assert.ok(Math.abs(d.hi-0.3339)<5e-4,d.hi);
@@ -90,4 +99,34 @@ test('сводка «обращения»: 👎 наставнику — заг�
   for(const e of cohort(1200,a=>a==='nudge'?0.75:0.5,()=>0.9,13)) await c.store.put('lab',Object.assign({id:'L'+Math.random()},e,{ts:c.clock.t-1000}));
   c.clock.t+=864e5+5; await c.app.remind(); assert.equal(sent.length,2,'итог эксперимента — задачей');
   assert.match(sent[1].body,/Итог: \*\*учит лучше\*\*/);
+});
+
+test('волна 07.12: новые события чистятся до известных полей; выгрузка — только владельцу, без имени и IP', async()=>{
+  const {clean}=require('../lib/lab');
+  assert.deepEqual(clean({e:'visit',pg:'rk3',name:'Аня',url:'https://x'}),{e:'visit',pg:'rk3'});
+  assert.deepEqual(clean({e:'visit',pg:'<script>'}),{e:'visit',pg:'x'});
+  assert.deepEqual(clean({e:'fail',t:'perp',sd:'a1b2',kind:'num',fb:'socratic',src:'llm',k:3,text:'ответ 34'}),{e:'fail',t:'perp',sd:'a1b2',kind:'num',fb:'socratic',src:'llm',k:3});
+  assert.equal(clean({e:'fail',t:'perp',kind:'other'}),null,'вид ошибки — только num | self');
+  assert.deepEqual(clean({e:'retry',t:'perp',sd:'a1',ok:true,n:40}),{e:'retry',t:'perp',sd:'a1',ok:1,n:9});
+  assert.deepEqual(clean({e:'res',t:'perp',sd:'Плохой!',ok:1,h:0}),{e:'res',t:'perp',ok:1,h:0},'чужой формат номера варианта — без sd');
+  assert.deepEqual(clean({e:'pred',t:'perp',sd:'q1',k:2,ok:0}),{e:'pred',t:'perp',sd:'q1',k:2,ok:0});
+  assert.deepEqual(clean({e:'plan_ok',t:'perp',w:7}),{e:'plan_ok',t:'perp',w:3});
+  const c=club(), lid=lidOf(77); c.clock.t=Date.parse('2026-12-09T10:00:00Z');
+  const r=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'visit',pg:'rk3'},{e:'fail',t:'perp',sd:'s1',kind:'self',fb:'plain'}]});
+  assert.equal(r.status,200); assert.ok(r.data.arms['e2-socratic']&&r.data.arms['e3-plan']&&r.data.arms['e4-predict'],'волна активна 09.12');
+  assert.equal(r.data.arms['e2-socratic'],LAB.arm(lid,'e2-socratic'));
+  assert.ok((await c.call('GET','/api/admin/lab/export')).status>=401,'выгрузка — только владельцу');
+  await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
+  assert.equal(X.length,2); X.forEach(x=>{ assert.equal(x.lid,lid); assert.equal(x.ip,undefined); assert.equal(x.id,undefined); });
+  const A=(await c.call('GET','/api/admin/lab',undefined,{as:'owner'})).data; const e2=A.exps.find(x=>x.id==='e2-socratic');
+  assert.match(e2.verdict,/^Идёт набор \(слепо\)/,'внешний разбор: в сводке только набор');
+});
+
+test('лимит /api/lab/ev (07.12): 600 в час на анонимный id, 3000 в час на IP — общежитие за одним NAT не упирается', async()=>{
+  const {LIM_IP,LIM_LID}=require('../lib/lab'); assert.equal(LIM_IP,3000); assert.equal(LIM_LID,600);
+  const c=club(), lid=lidOf(5); c.clock.t=Date.parse('2026-12-09T10:00:00Z');
+  for(let i=0;i<LIM_LID;i++) assert.equal((await c.call('POST','/api/lab/ev',{lid,ev:[{e:'visit',pg:'rk3'}]})).status,200);
+  assert.equal((await c.call('POST','/api/lab/ev',{lid,ev:[{e:'visit',pg:'rk3'}]})).status,429,'один id — не больше 600 в час');
+  /* другие студенты с того же IP: прежний лимит 600 на IP уже был бы исчерпан */
+  for(let i=0;i<5;i++) assert.equal((await c.call('POST','/api/lab/ev',{lid:lidOf(100+i),ev:[{e:'visit',pg:'rk3'}]})).status,200,'другой id с того же IP проходит');
 });

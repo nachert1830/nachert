@@ -14,6 +14,7 @@
    бюджет дня в рублях — RK3_ASK_RUB (по умолчанию 500). POST /api/rk3/ask/rate {lid, good} — 👍/👎 в журнал. */
 'use strict';
 const crypto=require('crypto');
+const SAP=require('../../../lk/lib/sap.js');   /* «Покажи на чертеже» — единый формат и валидатор (07.12) */
 const GEN=require('./gen'), KB=require('./kb'), RT=require('./tutor-route'), LLM=require('../tutor/llm'), RK2=require('../rk2/pack.json');
 const DAY=864e5, SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-haiku-5-5';
 const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
@@ -208,10 +209,12 @@ function okNum(v,set){ if(v<=20&&Math.abs(v-Math.round(v))<1e-9) return true; co
   if(Math.abs(v-Math.round(v))<1e-9){ for(const x of set) if(Math.abs(x-v)<=0.5) return true; }   /* «30 мм» при «29,6» в задаче — округление, допустимо */
   return false; }
 const CMD_RE=/\[\[\s*([^\]]{1,80})\s*\]\]/g;
-function cmdsOf(text,C,st){ const acts=[], labels=new Set(), N=C.q.steps.length; labelsOf(C.q.given,labels); C.q.steps.forEach(s=>labelsOf(s.it,labels));
+function cmdsOf(text,C,st,H){ const acts=[], labels=new Set(), N=C.q.steps.length; labelsOf(C.q.given,labels); C.q.steps.forEach(s=>labelsOf(s.it,labels));
+  if(H&&H.on) H.labels.forEach(l=>labels.delete(l));   /* [[показать X]] закрытого шага — не подсвечиваем (п. 2.1) */
   String(text).replace(CMD_RE,(m,c)=>{ c=c.trim(); let r;
     if((r=/^шаг\s+(\d{1,2})$/i.exec(c))){ const k=+r[1]; if(k>=0&&k<=N&&(C.kind==='topic'||C.kind==='rk2'&&C.t)&&!acts.some(a=>a.do==='step')) acts.push({do:'step',k}); }
     else if((r=/^показать\s+(.+)$/i.exec(c))){ const L=r[1].split(/[\s,;]+/).map(x=>x.trim()).filter(x=>labels.has(x)).slice(0,4); if(L.length&&!acts.some(a=>a.do==='show')) acts.push({do:'show',labels:L}); }
+    else if((r=/^(рамка|приблизь|покажи\s+крупно)\s+(.+)$/i.exec(c))){ const L=r[2].split(/[\s,;]+/).map(x=>x.trim()).filter(x=>labels.has(x)).slice(0,6); if(L.length&&!acts.some(a=>a.do==='focus')) acts.push({do:'focus',labels:L,zoom:/^рамка/i.test(r[1])?1.4:2.5}); }
     else if((r=/^(?:3d|3д)(?:\s+(.*))?$/i.exec(c))&&C.kind!=='rk2'&&!acts.some(a=>a.do==='3d')){ const a=d3Of(r[1]||'',C,labels,st); if(a) acts.push(a); }
     return m; });
   return acts; }
@@ -264,7 +267,7 @@ function promptOf(C,q,hist){ const msgs=[{role:'system',content:system(C)}];
 const DEEP=/подробн|разверн|детальн|весь\s+разбор|всю\s+задач|целиком|все\s+шаги|по\s+шагам|с\s+начала|не\s+понима|не\s+понял|не\s+ясно|теори|билет|определени|алгоритм/iu;
 const maxFor=q=>DEEP.test(String(q||''))?1200:700;
 function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskIp}=deps, cfg=()=>deps.cfg||{on:false}, FREE=deps.FREE||['perp'];
-  const scrub=s=>String(s||'').replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
+  const scrub=s=>require('../pii').scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), t0=Date.now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
     const q=scrub(b.q).replace(/\s+/g,' ').slice(0,600);
     if(q.length<2) fail(400,'Пустой вопрос.');
@@ -287,15 +290,17 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     /* ответ без модели: сразу целиком (поток — одной порцией) */
     const reply=async(text,actions,src,extra)=>{ extra=extra||{}; const answer=String(text||'').trim(); await remember(extra);
       const lid=await log({q,tid:id,k:st.k,mode:st.mode,kop:extra.kop||0,model:extra.model||src,via:src,cls:cls.c,cut:extra.cut||0,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0});
-      const res=Object.assign({answer,actions:actions||[],cut:extra.cut||0,lid,src},extra.note?{note:extra.note}:{});
+      const res=Object.assign({answer,actions:actions||[],cut:extra.cut||0,lid,src,scene:sceneOf(actions)},extra.note?{note:extra.note}:{});
       if(!wantStream) return json(200,res);
       ev('delta',{t:answer}); ev('done',res); return {statusCode:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'},body:EV.join('')}; };
+    /* SAP v1: действия ответа → проверенная последовательность «покажи на чертеже» (только объекты открытых шагов, ≤ 12 действий) */
+    const sceneOf=acts=>{ try{ return SAP.validate(SAP.from.rk3(acts),SAP.registryRk3(C.q),SAP.capRk3(C,st)).seq; }catch(e){ return []; } };
     const withAsk3d=(acts)=>{ acts=(acts||[]).slice(); if(!r2&&ASK3D.test(q)&&!acts.some(a=>a.do==='3d')) acts.push(d3Of('',C,new Set(),st)); return acts.map(a=>a.do==='3d'&&!a.names?d3Of('',C,new Set(),st):a); };
     /* 1. типовой вопрос — из данных шага (0 ₽, мгновенно) */
     const loc=RT.localAnswer(C,st,q,cls,hist);
     if(loc) return reply(loc.text,withAsk3d(loc.actions),loc.kind,{quiz:loc.quiz});
     /* запасной ответ — тоже из данных шага: модель выключена, бюджет исчерпан, сбой сети. Ошибку студент не видит */
-    const backup=(note,src)=>{ const f=RT.fallbackAnswer(C,st,q,hist); return reply(f.text,withAsk3d(f.actions),src||'fallback',{note}); };
+    const backup=(note,src)=>{ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(f.text,withAsk3d(f.actions),src||'fallback',{note}); };
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос обработает языковая модель, без имени.',{needConsent:true});
     if(!c.on) return backup('','off');
     { const cap=paid?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
@@ -310,10 +315,12 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(uk&&uSpent>=c.userRub*100) return backup('','budget');
     C.ctx=taskText(C,st); const meT=meText(C,meOf(b,C),memo); if(meT) C.ctx+='\n\nСТУДЕНТ (что о нём известно сайту):\n'+meT;
     const set=allowed(C,q,hist), LS=RT.labelSet(C);
+    /* 07.12 (п. 2.1): страж «не выдать ответ» — подписи и числа закрытых шагов вырезаются (числа самой задачи в set всё равно есть) */
+    const HID=RT.hiddenOf(C,st,numsIn,[q].concat(hist.map(h=>(h.q||'')+' '+(h.a||'')))), leak=tx=>HID.on&&RT.vetHidden(tx,HID,numsIn).length>0;
     /* 2. кеш: этот вопрос на этом шаге уже отвечала модель, ответ прошёл проверку — повторная проверка числами и подписями этой задачи */
     const ck=!hist.length?RT.cacheKey(C,st,q):null;
     if(ck){ const hit=await Promise.resolve(store.get('ratelimit',ck)).catch(()=>null);
-      if(hit&&hit.a&&hit.exp>t){ const sg=segments(hit.a,true).done; if(sg.every(x=>{ const v=vetSeg(x,set); return !v.cut&&!RT.vetFacts(v.t,C,LS).length; })) return reply(hit.a,withAsk3d(cmdsOf(hit.raw||'',C,st)),'cache'); } }
+      if(hit&&hit.a&&hit.exp>t){ const sg=segments(hit.a,true).done; if(sg.every(x=>{ const v=vetSeg(x,set); return !v.cut&&!RT.vetFacts(v.t,C,LS).length&&!leak(v.t); })) return reply(hit.a,withAsk3d(cmdsOf(hit.raw||'',C,st,HID)),'cache'); } }
     /* 3. модель: лёгкая по умолчанию; старшая — для сложного (своё решение, сравнение, повторное «не понимаю»), пока бюджет покупателя позволяет */
     const heavyOK=c.heavy&&c.model&&c.light&&!dayLow&&(!uk||uSpent<c.heavyRub*100)&&RT.wantsHeavy(cls,hist);
     const M0=c.light?(heavyOK?c.model:c.light):c.model;
@@ -321,7 +328,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(wantStream) ev('wait',{t:st.k>=0&&C.kind==='topic'?'Смотрю шаг '+(st.k+1)+'…':'Смотрю задачу…'});
     let used=0, said='', cut=0, rawLen=0;
     const take=(raw,final)=>{ const rest=raw.slice(used), sg=segments(rest,final);
-      sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut) cut++; else if(tx&&RT.vetFacts(tx,C,LS).length){ cut++; tx=''; }
+      sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut) cut++; else if(tx&&(RT.vetFacts(tx,C,LS).length||leak(tx))){ cut++; tx=''; }
         rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ said+=tx; if(wantStream) ev('delta',{t:tx}); } }); used+=sg.rest; };
     const call=M=>{ const o={messages:msgs,max:maxFor(q),temperature:0.3,timeout:40000,cache:true,cacheSplit:msgs[0].content.length,extra:c.extra&&Object.keys(c.extra).length?c.extra:undefined};
       return wantStream&&LLM.chatStream?LLM.chatStream({http,key:c.key},M,o,raw=>take(raw,false)):LLM.chat({http,key:c.key},M,o); };
@@ -334,14 +341,14 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(!r){ if(!said) return backup('','fallback'); r={message:{content:''},usage:null,model:M.model}; }
     const raw=String(r.message.content||''); take(raw,true);
     const kop=LLM.kopecks(M.model,r.usage,c.rate); if(kop){ await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY}); if(uk) await store.incr('ratelimit',uk,'n',kop,{exp:t+200*DAY}); }
-    let actions=cmdsOf(raw,C,st), answer=said.replace(/\n{3,}/g,'\n\n').trim(), src='model';
+    let actions=cmdsOf(raw,C,st,HID), answer=said.replace(/\n{3,}/g,'\n\n').trim(), src='model';
     /* проверка: вырезано больше трети ответа (или всё) — ответ заменяется проверенным из данных шага */
-    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=RT.fallbackAnswer(C,st,q,hist); answer=f.text; actions=f.actions||[]; src='verified'; }
+    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); answer=f.text; actions=f.actions||[]; src='verified'; }
     actions=withAsk3d(actions);
     if(ck&&src==='model'&&!cut&&r.finish!=='timeout'&&answer.length>40){ try{ await store.put('ratelimit',{id:ck,a:answer,raw:(raw.match(CMD_RE)||[]).join('\n'),exp:t+30*DAY}); }catch(e){} }
     await remember();
     const lid=await log({q,tid:id,k:st.k,mode:st.mode,kop,model:r.model||M.model,via:src,cls:cls.c,cut,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0,d3:actions.some(a=>a.do==='3d')?1:undefined});
-    const res={answer,actions,cut,lid,src,partial:r.finish==='timeout'||undefined};
+    const res={answer,actions,cut,lid,src,scene:sceneOf(actions),partial:r.finish==='timeout'||undefined};
     if(!wantStream) return json(200,res);
     ev('done',res); return {statusCode:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'},body:EV.join('')}; };
   async function log(o){ try{ const t=now(), id=new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex'); await store.put('mmlog',Object.assign({ts:t,src:'rk3'},o,{id})); return id;   /* id записи — последним: tid (задача) его не затирает */ }catch(e){ return null; } }

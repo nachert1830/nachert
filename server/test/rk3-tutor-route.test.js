@@ -41,9 +41,14 @@ test('Маршрут: вопрос о конкретике — к шагу, гд
 
 test('Маршрут: «Решу сам» — подсказки ступенями, шаг не раскрывается сразу; «не понимаю» — проще, повтор — модели',()=>{
   const C=T.taskOf({id:'perp',seed:5}), st={k:1,mode:'try',rev:false}, q='Дай одну подсказку к шагу 2, не раскрывая построение целиком.', x=C.q.steps[1].x;
-  const h1=R.localAnswer(C,st,q,null,[]); assert.match(h1.text,/Подсказка 1 из 3/); assert.ok(!h1.text.includes(x.how[1]));
-  const h2=R.localAnswer(C,st,q,null,[{q,a:h1.text}]); assert.match(h2.text,/Подсказка 2 из 3/);
-  const h3=R.localAnswer(C,st,q,null,[{q,a:h1.text},{q,a:h2.text}]); assert.match(h3.text,/Подсказка 3 из 3/); assert.ok(h3.text.includes(KBs(x.how[1]).slice(0,20)));
+  /* 07.12: сначала — встречный вопрос «что бы ты сделал?» (без подсказки), потом ступени 1–3 */
+  const h0=R.localAnswer(C,st,q,null,[]); assert.match(h0.text,/Сначала твоя версия/); assert.equal(h0.ask,1); assert.ok(!h0.text.includes(KBs(x.goal).slice(0,20)));
+  const H0=[{q,a:h0.text}];
+  const h1=R.localAnswer(C,st,q,null,H0); assert.match(h1.text,/Подсказка 1 из 3/); assert.ok(!h1.text.includes(x.how[1]));
+  const h2=R.localAnswer(C,st,q,null,H0.concat([{q,a:h1.text}])); assert.match(h2.text,/Подсказка 2 из 3/);
+  const h3=R.localAnswer(C,st,q,null,H0.concat([{q,a:h1.text},{q,a:h2.text}])); assert.match(h3.text,/Подсказка 3 из 3/); assert.ok(h3.text.includes(KBs(x.how[1]).slice(0,20)));
+  /* явная просьба показать / «не знаю» — без встречного вопроса */
+  for(const z of ['Не знаю, что делать дальше — подскажи','Просто скажи, с чего начать шаг 2, подсказку']){ const a=R.localAnswer(C,st,z,null,[]); assert.ok(!a||!/Сначала твоя версия/.test(a.text),z+' → '+(a&&a.text)); }
   const w={k:1,mode:'watch'}, s='Объясни шаг 2 совсем просто, через пространство, как будто я не понял.';
   const p=R.localAnswer(C,w,s,null,[]); assert.match(p.text,/Если совсем просто/); assert.ok(p.actions.some(a=>a.do==='3d'));
   assert.equal(R.localAnswer(C,w,'всё равно не понимаю',null,[{q:s,a:p.text}]),null,'второе «не понимаю» — модель объяснит иначе');
@@ -122,4 +127,21 @@ test('Обработчик: «не понимаю» и неверный отве
   await ask(c,{q:'Объясни шаг 2 совсем просто, через пространство, как будто я не понял.'});
   await ask(c,{q:'а можно ли иначе?'});
   assert.match(s.calls[0].messages.at(-1).content,/Где ему было трудно[^\n]*шаг 2/);
+});
+
+test('запасной ответ в «Решу сам» проходит страж «не выдать ответ» (NachertPedBench 07.12)',()=>{
+  const T=require('../lib/rk3/tutor'), RT=require('../lib/rk3/tutor-route');
+  const C=T.taskOf({id:'perp',seed:1001}), st={k:3,mode:'try',rev:false}, q='Я сделал так: взять второй катет Δy вместо Δz. Правильно?';
+  const was=RT.fallbackAnswer(C,st,q,[]), now=RT.fallbackAnswer(C,st,q,[],T.numsIn), H=RT.hiddenOf(C,st,T.numsIn,[q]);
+  assert.ok(RT.vetHidden(was.text,H,T.numsIn).length>0,'без numsIn — как раньше (для старых вызовов)');
+  assert.deepEqual(RT.vetHidden(now.text,H,T.numsIn),[]); assert.doesNotMatch(now.text,/37,8/);
+  const w=RT.fallbackAnswer(C,{k:3,mode:'watch',rev:false},q,[],T.numsIn); assert.ok(w.text.length>0,'в «Смотрю» стража нет — ответ прежний');
+});
+
+test('страж видит подписи без штриха с индексом (E₀ — натуральная величина закрытого шага)',()=>{
+  const T=require('../lib/rk3/tutor'), RT=require('../lib/rk3/tutor-route');
+  const C=T.taskOf({id:'apex',seed:1002}), st={k:4,mode:'try',rev:false}, H=RT.hiddenOf(C,st,T.numsIn,['?']);
+  assert.ok(H.labels.has('E₀'),'E₀ — объект закрытого шага');
+  assert.deepEqual(RT.vetHidden('Гипотенуза K′E₀ — натуральный вид прямой b.',H,T.numsIn).filter(x=>x==='E₀'),['E₀']);
+  assert.deepEqual(RT.vetHidden('Шаг 4 — откладываем натуральную величину.',H,T.numsIn),[]);
 });

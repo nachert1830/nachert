@@ -380,7 +380,9 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
     if(!m.t){ m.t='Не нашёл точного ответа. Спроси иначе — например, про конкретную точку или линию на чертеже.'; }
     if(j.partial) m.t+='\n\n_(ответ оборвался — спроси «продолжи»)_'.replace(/_/g,'');
     fin(); track('ans',{ms:Date.now()-t0,cut:j.cut||0});
-    const sh=(m.acts||[]).find(a=>a.do==='show'); if(sh&&wide()) setTimeout(()=>show(sh.labels),200);
+    const sh=(m.acts||[]).find(a=>a.do==='show');
+    /* S4: SAP v1 — проверенный сервером показ на чертеже через камеру (new/sap.js); без камеры — как раньше, подсветка подписей */
+    if(j.scene&&j.scene.length&&window.SAP&&SAP.run&&window.CAM) setTimeout(()=>SAP.run(j.scene.filter(a=>a.do!=='step'),{show,root:()=>document.querySelector('#rk3Sol .rk3-fig')}),200); else if(sh&&wide()) setTimeout(()=>show(sh.labels),200);
     /* просили показать в пространстве — модель открывается сама (окно наставника на телефоне сворачивается) */
     const a3=(m.acts||[]).find(a=>a.do==='3d'); if(a3&&(o.d3||ASK3D.test(q))&&C.d3) setTimeout(()=>{ if(d3(a3)) park(); },250); },
   e=>{ if(e&&e.name==='AbortError'){ if(!m.t) m.t='(остановлено)'; fin(); return; }

@@ -77,8 +77,8 @@ function mount(host,o){
     else if(e.key==='Enter'){var f=pool.find(function(x){return x.el.classList.contains('front');});if(f){e.preventDefault();location.href=f.el.href;}}});
   var ro=window.ResizeObserver?new ResizeObserver(function(){layout();render();}):null;if(ro) ro.observe(stage);
   layout();
-  /* появление: кольцо докручивается до своей карточки */
-  if(!RM&&o.intro!==false){p=(o.start||0)-5;render();setTimeout(function(){target=o.start||0;kick();},120);} else {p=o.start||0;render();}
+  /* 07.12: кольцо открывается сразу на своей карточке — без «докрутки» при каждом входе (выглядело как лаг) */
+  p=o.start||0;render();
   return {go:go,by:by,get cur(){return mod(Math.round(p),n);},destroy:function(){if(raf) cancelAnimationFrame(raf);if(ro) ro.disconnect();}};
 }
 window.RING={mount:mount};
