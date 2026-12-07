@@ -1,0 +1,36 @@
+name: Удалить старые ветки
+# Владелец разрешил (07.12): срабатывает в момент, когда репозиторий становится открытым (событие public),
+# и удаляет все ветки, кроме main, — в них старая история с личными отчётами. Ручной запуск — то же самое.
+on:
+  public:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cleanup-branches
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Удалить ветки
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          R: ${{ github.repository }}
+        run: |
+          : > all.txt
+          for p in $(seq 1 20); do
+            names=$(gh api "repos/$R/branches?per_page=100&page=$p" --jq '.[].name')
+            [ -z "$names" ] && break
+            echo "$names" >> all.txt
+          done
+          grep -vx 'main' all.txt > del.txt || true
+          echo "к удалению: $(wc -l < del.txt)"
+          n=0; fail=0
+          while IFS= read -r b; do
+            enc=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$b")
+            if gh api -X DELETE "repos/$R/git/refs/heads/$enc" >/dev/null 2>&1; then n=$((n+1)); else fail=$((fail+1)); echo "не удалилась: $b"; fi
+          done < del.txt
+          echo "удалено: $n, не удалось: $fail"
+          [ "$fail" = 0 ]
