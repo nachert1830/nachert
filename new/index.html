@@ -6895,9 +6895,11 @@ function mount(root,t,opt){
     const paper=root.querySelector('.pl-paper'), sc=root.querySelector('.pl-scroll'), side=root.querySelector('.pl-side'); if(!paper||!sc||!side) return;
     const mob=window.innerWidth<900&&document.body.classList.contains('inplayer')&&!S.full&&!S.peek;
     if(mob&&opt.drag){ const H=paper.clientHeight+side.clientHeight, lo=58, hi=Math.max(lo,H-140), def=Math.round(H*0.3), h=opt.lean?Math.round(Math.max(lo,Math.min(hi,side.offsetHeight-sc.clientHeight+sc.scrollHeight+2))):Math.round(Math.max(lo,Math.min(hi,S.sh||def)));   /* копия, разбор ДЗ: шторка — по подписи шага, чертежу — всё остальное */
-      side.style.maxHeight=h+'px'; side.style.height=h+'px'; }
-    else if(mob){ side.style.maxHeight=''; const H=paper.clientHeight+side.clientHeight; if(H>200){ const need=sc.scrollHeight+2, tx=Math.round(Math.max(Math.min(96,need),Math.min(H*(S.sheet?0.62:0.24),need))); side.style.maxHeight=tx+'px'; side.style.height=tx+'px'; } }
-    else { side.style.maxHeight=''; side.style.height=''; }
+      side.style.maxHeight=h+'px'; side.style.setProperty('height',h+'px','important'); }   /* important: стиль «height:auto!important» (ПЛЕЕР ЗАДАЧИ v6) иначе сжимал шторку по тексту шага, и лист прыгал */
+    /* 07.12 (ночь, S2): лист не «дышит» — высота пояснения постоянная (24 % колонки, не меньше 96 px), не по длине текста шага:
+       раньше короткий шаг отдавал место чертежу, длинный забирал — белый лист то рос, то сжимался. Длинный текст прокручивается внутри («дальше ↓») */
+    else if(mob){ side.style.maxHeight=''; const H=paper.clientHeight+side.clientHeight; if(H>200){ const tx=Math.round(S.sheet?Math.max(96,H*0.62):Math.max(96,H*0.24)); side.style.maxHeight=tx+'px'; side.style.setProperty('height',tx+'px','important'); } }
+    else { side.style.maxHeight=''; side.style.removeProperty('height'); }
     const more=()=>{ if(side) side.classList.toggle('more',sc.scrollHeight-sc.clientHeight-sc.scrollTop>6); };
     more(); if(!sc._more){ sc._more=1; sc.addEventListener('scroll',more,{passive:true}); }
   }catch(e){} }
@@ -6953,7 +6955,7 @@ function mount(root,t,opt){
     const grip=root.querySelector('.pl-grip');
     if(grip){ const side=root.querySelector('.pl-side'), paper=root.querySelector('.pl-paper'); let d=null;
       const lim=()=>{ const H=paper.clientHeight+side.clientHeight; return [58,Math.max(58,H-140),H]; };
-      const setH=h=>{ const [lo,hi]=lim(); h=Math.round(Math.max(lo,Math.min(hi,h))); side.style.height=side.style.maxHeight=h+'px'; S.sh=h; return h; };
+      const setH=h=>{ const [lo,hi]=lim(); h=Math.round(Math.max(lo,Math.min(hi,h))); side.style.maxHeight=h+'px'; side.style.setProperty('height',h+'px','important'); S.sh=h; return h; };
       const save=()=>{ try{ localStorage.setItem('nch_plsh',String(S.sh)); }catch(e){} };
       grip.addEventListener('pointerdown',e=>{ d={y:e.clientY,h:side.clientHeight,m:false}; try{ grip.setPointerCapture(e.pointerId); }catch(x){} side.classList.add('dragging'); e.preventDefault(); });
       grip.addEventListener('pointermove',e=>{ if(!d) return; const dy=e.clientY-d.y; if(Math.abs(dy)>3) d.m=true; if(d.m) setH(d.h-dy); });
