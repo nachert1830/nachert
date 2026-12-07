@@ -129,6 +129,9 @@ test('волна W1–W6: показы приёмов stuck, gap, back, bank, aa
   const {clean}=require('../lib/lab');
   assert.deepEqual(clean({e:'stuck',t:'perp',sd:'a1',k:3,sig:'errors',a:'show',text:'x'}),{e:'stuck',t:'perp',sd:'a1',k:3,a:'show',sig:'errors'});
   assert.deepEqual(clean({e:'stuck',t:'perp',k:99,sig:'<b>',a:'go'}),{e:'stuck',t:'perp',k:40,a:'go'},'чужой сигнал — без sig');
+  for(const a of ['no','off']) assert.deepEqual(clean({e:'stuck',t:'perp',sig:'gaming',a}),{e:'stuck',t:'perp',a,sig:'gaming'},'нажатие студента '+a);
+  assert.deepEqual(clean({e:'back',t:'perp',a:'off'}),{e:'back',t:'perp',a:'off'}); assert.deepEqual(clean({e:'aar',a:'no'}),{e:'aar',a:'no'});
+  assert.deepEqual(clean({e:'stuck',t:'perp',a:'<x>'}),{e:'stuck',t:'perp',a:'show'},'чужое a — показ');
   assert.equal(clean({e:'stuck',sd:'a1'}),null,'stuck без темы РК3 — не принимается');
   assert.deepEqual(clean({e:'gap',t:'perp',sd:'a1',k:2,a:'go'}),{e:'gap',t:'perp',sd:'a1',k:2});
   assert.deepEqual(clean({e:'back',t:'perp',sd:'a1'}),{e:'back',t:'perp',sd:'a1',a:'show'});
