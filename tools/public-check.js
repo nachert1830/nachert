@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const dir = process.argv[2];
 if (!dir || !fs.existsSync(dir)) { console.error('укажи папку'); process.exit(2); }
-const BAN_DIRS = ['server', 'docs', 'ceo', 'lk/hq', 'joke', 'relay', 'lab/photos', 'node_modules'];
+const BAN_DIRS = ['server', 'docs', 'ceo', 'lk/hq', 'joke', 'relay', 'lab/photos', 'node_modules', '.claude', 'index.js'];
 const OK_MD = new Set(['README.md', 'tests/README.md']);
 const bad = [];
 const SECRET = /(sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AQVN[A-Za-z0-9_-]{20,}|y0_[A-Za-z0-9_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|xox[bp]-[0-9A-Za-z-]{10,})/;

@@ -1,7 +1,7 @@
 name: Проверка сайта
 # 07.12.2026: тяжёлые проверки сайта (чертежи, нормоконтроль, обход страниц) идут в открытом репозитории nachert1830/site —
 # бесплатно (tools/public-sync.sh, .github/workflows/site.yml витрины). Здесь — только то, чему нужен закрытый код:
-# тесты сервера и блоки ask, tutor, rk3p, mm. ~3–5 мин на PR, только если они задеты.
+# тесты сервера и блоки ask, tutor, rk3p, mm, newcopy. ~3–5 мин на PR, только если они задеты.
 # Как было раньше:
 # • PR — выборочная проверка: tests/impact.js выбирает блоки, задетые правкой (не уверен — всё); сервер — свои тесты.
 # • main (пуш, ручной запуск, Цех после слияния) — полная проверка, 6 параллельных потоков (~8 мин вместо ~27).
@@ -70,7 +70,7 @@ jobs:
         env:
           ONLY: ${{ needs.plan.outputs.only }}
         run: |
-          MINE=ask,tutor,rk3p,mm
+          MINE=ask,tutor,rk3p,mm,newcopy
           if [ "$ONLY" = "all" ]; then G="$MINE"; else G=$(node -e "const a=process.argv[1].split(','),m=process.argv[2].split(',');process.stdout.write(a.filter(x=>m.includes(x)).join(','))" "$ONLY" "$MINE"); fi
           echo "groups=$G" >> "$GITHUB_OUTPUT"; echo "Блоки: ${G:-нечего проверять}"
       - uses: actions/setup-node@v4
