@@ -30,7 +30,7 @@ const EXPS=[
       'нижняя > margin и у finish нижняя > 0 — «не вредит и вовлекает: включить всем»; иначе — «разницы не видно, оставить как было».' }
 ];
 /* поля, которые после start заморожены */
-const FROZEN=['id','start','arms','control','idle','hypothesis','primary','secondary','margin','minN','decision'];
+const FROZEN=['id','start','arms','control','idle','hypothesis','primary','secondary','margin','minN','decision','hash'];   /* hash — нет у e1-nudge, его отпечаток прежний */
 const METRICS={
   transfer:'Самостоятельность: на следующей задаче того же типа «сошлось» без единой подсказки (первая такая пара у студента)',
   finish:'Доведение до конца: начатое «Решу сам» дошло до сверки ответа хотя бы раз',
@@ -43,7 +43,12 @@ const active=(x,t)=>dayOf(t)>=x.start&&!(x.stop&&dayOf(t)>x.stop);
 /* FNV-1a, 32 бита: одинаково в браузере и на сервере, равномерно по ветвям */
 function hash(s){ let h=0x811c9dc5; s=String(s); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
 const okLid=s=>typeof s==='string'&&/^[a-z0-9]{16}$/.test(s);
-function arm(lid,id){ const x=byId(id); if(!x||!okLid(lid)) return x?x.control:null; return x.arms[hash(lid+'|'+x.id)%x.arms.length]; }
+/* 07.12: у FNV-1a младший бит — чётность младших битов символов (множитель нечётный), поэтому hash(lid|id) % 2 у ЛЮБЫХ двух
+   экспериментов с двумя ветвями совпадает или противоположен у всех студентов: параллельные эксперименты были бы полностью
+   скоррелированы. Новые эксперименты пишут hash:'fmix' — хеш перемешивается финализатором MurmurHash3, ветви независимы
+   (server/test/lab.test.js). e1-nudge идёт с 07.12 по старой формуле и не меняется: сменить ветви на ходу нельзя. */
+function fmix(h){ h^=h>>>16; h=Math.imul(h,0x85ebca6b)>>>0; h^=h>>>13; h=Math.imul(h,0xc2b2ae35)>>>0; h^=h>>>16; return h>>>0; }
+function arm(lid,id){ const x=byId(id); if(!x||!okLid(lid)) return x?x.control:null; const h=hash(lid+'|'+x.id); return x.arms[(x.hash==='fmix'?fmix(h):h)%x.arms.length]; }
 function arms(lid,t){ const o={}; EXPS.forEach(x=>{ if(active(x,t)) o[x.id]=arm(lid,x.id); }); return o; }
 /* канонический вид замороженных полей — для отпечатка предрегистрации (сам sha256 считает сервер/проверка) */
 function frozen(x){ const o={}; FROZEN.forEach(k=>{ if(x[k]!==undefined) o[k]=x[k]; }); return JSON.stringify(o); }
@@ -92,6 +97,6 @@ function report(r){ if(!r) return ''; const L=['**'+r.title+'** (`'+r.id+'`, с 
   Object.keys(r.effects).forEach(a=>{ const E=r.effects[a]; L.push('- разница `'+a+'` − контроль: '+Object.keys(E).map(m=>m+' '+pp(E[m].d)+' [95 % ДИ '+pp(E[m].lo)+'; '+pp(E[m].hi)+']').join('; ')); });
   L.push('Итог: **'+r.verdict+'**'); return L.join('\n'); }
 
-const M={EXPS,FROZEN,METRICS,EVENTS,byId,active,hash,okLid,arm,arms,frozen,wilson,newcombe,outcomes,analyze,report};
+const M={EXPS,FROZEN,METRICS,EVENTS,byId,active,hash,fmix,okLid,arm,arms,frozen,wilson,newcombe,outcomes,analyze,report};
 if(typeof module!=='undefined'&&module.exports) module.exports=M; else self.LAB=M;
 })();

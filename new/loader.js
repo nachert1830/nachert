@@ -86,3 +86,16 @@ setInterval(function(){ var l=document.getElementsByClassName('ldr'); for(var k=
     setTimeout(function(){ if(vv.offsetTop>0&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')) window.scrollTo(window.scrollX,window.scrollY); upd(); },120); });
   upd();
 })();
+
+/* ═══ PII в браузере (07.12.2026): вопрос наставнику обезличивается ещё на телефоне — имя, группа, почта, телефон не
+   покидают устройство (new/pii.js; сервер делает то же самое второй раз — server/lib/pii.js). Поэтому согласие на
+   отправку вопроса модели больше не спрашивается: персональных данных в нём нет. */
+(function(){
+  if(!window.fetch) return; var F=window.fetch, AI=/\/api\/(mm\/ask|rk3\/ask|tutor\/chat)(\?|$)/;
+  window.fetch=function(u,o){ try{ var url=typeof u==='string'?u:(u&&u.url)||'';
+    if(window.PII&&o&&typeof o.body==='string'&&AI.test(url)&&!/\/rate(\?|$)/.test(url)){ var b=JSON.parse(o.body), ch=0;
+      ['q','text'].forEach(function(k){ if(typeof b[k]==='string'){ var s=PII.scrub(b[k]); if(s!==b[k]){ b[k]=s; ch=1; } } });
+      if(Array.isArray(b.hist)) b.hist=b.hist.map(function(x){ if(x&&typeof x.q==='string'){ var s=PII.scrub(x.q); if(s!==x.q){ ch=1; x=Object.assign({},x,{q:s}); } } return x; });
+      if(ch) o=Object.assign({},o,{body:JSON.stringify(b)}); } }catch(e){}
+    return F.apply(this,[u,o]); };
+})();

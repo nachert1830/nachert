@@ -284,10 +284,10 @@ function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; 
   if(cc&&cam3d(cc)) return {t:'Готово',d:'<p>'+esc(CAMSAY[cc]||'Поворачиваю.')+'</p>',via:'cam',conf:1,sources:[{kind:'site',label:'3D сайта'}],actions:[]};
   if(cc&&!GE().which(q)){ var lc=CTX(), lu=lc&&units().filter(function(u){return u.id===lc.unit;})[0]; if(lu&&lu.demo) return {t:lu.title,d:'<p>Открываю построение и '+esc((CAMSAY[cc]||'поворачиваю').toLowerCase())+'</p>',via:'cam',conf:0.9,sources:srcOf(lu),actions:[Object.assign(stageAct(lu.demo,lc.params||{},'Открыть в 3D'),{})],unit:lu.id,auto:{t:'stage',id:lu.demo,params:lc.params||{},cam:cc}}; } var raw=q.toLowerCase().replace(/ё/g,'е'), I=intents(raw), G=GE();
   var pa=ptAnswer(raw); if(pa){ track('route',{q:'igpt'}); return pa; }
-  /* продукт: тренажёр, Pro */
+  /* продукт: тренажёр; платной подписки нет (07.12) */
   /* 03.12: проверка листа по фото убрана совсем (new/mm/pro.js — SHEETCHK не подключается) */
   if(/(тренаж|потренир|дай (мне )?задач|порешать|задачк\S* на|натаскай|подготовь меня к рк)/.test(raw)) return {t:'Тренажёр',d:'<p>Задачи ровно на твои слабые места: ядро сайта считает ответ, ошибёшься — разберу в 3D.</p>',via:'site',conf:1,sources:[{kind:'site',label:'задачи ядра сайта'}],actions:[{label:'🎯 Начать',do:{t:'train'},pri:true}],auto:{t:'train'}};
-  if(/(^| )(pro|про версия|подписк|премиум|тариф|сколько стоит мармелад|купить)( |$)/.test(raw)) return {t:'Наставник Pro',d:'<p>300 ответов старшей модели в день и тренажёр без ограничений. Всё, что объясняет, — бесплатно для всех.</p>',via:'site',conf:1,sources:[{kind:'site',label:'Наставник Pro'}],actions:[{label:'Посмотреть тарифы',href:'#/pro',pri:true}]};
+  if(/(^| )(pro|про версия|подписк|премиум|тариф|сколько стоит мармелад|купить)( |$)/.test(raw)) return {t:'Всё бесплатно',d:'<p>Платной подписки нет: наставник, тренажёр, разборы и 3D — бесплатно для всех.</p>',via:'site',conf:1,sources:[{kind:'site',label:'сайт'}],actions:[{label:'🎯 Тренажёр',do:{t:'train'},pri:true}]};
   /* модель знаний: «что мне повторить», «мои слабые места», «замер» */
   if(window.MASTERY&&/(замер|провер\S* (мо[её] )?пространств|тест (на )?чтени\S* эпюр|измер\S* (мой )?прогресс|насколько я вырос)/.test(raw)) return {t:'Замер: чтение эпюра',d:'<p>8 задач по картинкам эпюров — ответы посчитаны ядром сайта. Пройди сейчас и после подготовки: я покажу прирост.</p>',via:'site',conf:1,sources:[{kind:'site',label:'NachertBench'}],actions:[{label:'Начать замер',do:{t:'measure'},pri:true}],auto:{t:'measure'}};
   if(window.MASTERY&&/(что (мне )?повторить|слаб\S* мест|что я (не )?знаю|мо[йи] прогресс|план на сегодня|что подтянуть)/.test(raw)){ var rp=MASTERY.report();
@@ -361,7 +361,7 @@ var DEEP_MS=25000;
 function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
   var PG=window.MMS?g(function(){return MMS.page();}):null, brief=PG&&window.MMS?g(function(){return MMS.brief(PG);}):null;
   var body={q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true,stream:true,page:brief||undefined};
-  /* вошедший студент — с токеном: сервер узнает Pro и даст его лимит */
+  /* вошедший студент — с токеном: сервер считает дневной лимит */
   var hd={'content-type':'application/json',accept:'text/event-stream, application/json'}; try{ var tk=localStorage.getItem('lk_tok'); try{ tk=JSON.parse(tk)||tk; }catch(_){} if(tk&&/^[A-Za-z0-9_-]{20,64}$/.test(tk)) hd.authorization='Bearer '+tk; }catch(e){}
   /* отмена: новый вопрос (o.signal) или таймаут — ожидание не виснет */
   var ctl=typeof AbortController==='function'?new AbortController():null, outer=o.signal, late=false;
@@ -370,7 +370,7 @@ function deep(q,o){ o=o||{}; var a=API(); if(!a||!/^https?:/.test(a)) return Pro
   return fetch(a+'/api/mm/ask',{method:'POST',headers:hd,body:JSON.stringify(body),credentials:'omit',signal:ctl?ctl.signal:undefined}).then(function(r){ var ct=String(r.headers&&r.headers.get&&r.headers.get('content-type')||'');
       if(/event-stream/.test(ct)&&r.body&&r.body.getReader) return readSSE(r,o.onDelta).then(function(j){ return {ok:r.ok&&!j.error,status:j.error?(j.status||502):r.status,j:j}; });
       return r.json().then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); }).then(function(x){ clearTimeout(tm); var j=x.j||{};
-    if(x.status===402||j.pro) return {t:'Наставник Pro',d:'<p>'+esc(j.error||'Бесплатные ответы старшей модели на сегодня закончились.')+'</p>',via:'none',sources:[],actions:[{label:'Наставник Pro',href:'#/pro',pri:true},{label:'Спросить владельца',href:'#/ask'}]};
+    if(x.status===402||j.pro) return {t:'На сегодня ответов много',d:'<p>Подробные ответы модели на сегодня закончились — завтра снова. Разборы, тренажёр и 3D работают как обычно.</p>',via:'none',sources:[],actions:[{label:'🎯 Тренажёр',do:{t:'train'},pri:true},{label:'Спросить владельца',href:'#/ask'}]};
     if(!x.ok) return {t:'Не получилось спросить',d:'<p>'+esc(j.error||'Сервер не ответил.')+'</p>',via:'none',sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить владельца',href:'#/ask'}]};
     if(j.verdict==='unknown'||!j.answer) return {t:'Не знаю точно',d:'<p>Опоры в ядре не нашлось — не буду гадать. Передать вопрос владельцу?</p>',via:'cloud',sources:[],actions:[{label:'Спросить владельца',href:'#/ask'}],id:j.id};
     var u=j.topic&&units().filter(function(x){return x.id===j.topic;})[0], acts=[];

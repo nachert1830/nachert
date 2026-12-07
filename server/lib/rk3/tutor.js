@@ -264,7 +264,7 @@ function promptOf(C,q,hist){ const msgs=[{role:'system',content:system(C)}];
 const DEEP=/подробн|разверн|детальн|весь\s+разбор|всю\s+задач|целиком|все\s+шаги|по\s+шагам|с\s+начала|не\s+понима|не\s+понял|не\s+ясно|теори|билет|определени|алгоритм/iu;
 const maxFor=q=>DEEP.test(String(q||''))?1200:700;
 function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskIp}=deps, cfg=()=>deps.cfg||{on:false}, FREE=deps.FREE||['perp'];
-  const scrub=s=>String(s||'').replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
+  const scrub=s=>require('../pii').scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), t0=Date.now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
     const q=scrub(b.q).replace(/\s+/g,' ').slice(0,600);
     if(q.length<2) fail(400,'Пустой вопрос.');

@@ -27,6 +27,15 @@ test('ветвь: одна и та же для студента, у сервер
   assert.ok(LAB.arms(lidOf(1),T1)['e1-nudge']);
 });
 
+test('ветви параллельных экспериментов: старая формула скоррелирована, hash:fmix — независима (07.12)', ()=>{
+  /* FNV-1a mod 2 — чётность символов: у любых двух экспериментов ветви совпадают или противоположны у всех студентов */
+  const par=(a,b,f)=>{ let s=0; for(let i=0;i<4000;i++){ const l=lidOf(i); s+=(f(LAB.hash(l+'|'+a))%2)===(f(LAB.hash(l+'|'+b))%2)?1:0; } return s/4000; };
+  const raw=par('e1-nudge','e2-socratic',h=>h); assert.ok(raw===0||raw===1,'старая формула: '+raw);
+  const mix=par('e2-socratic','e3-plan',LAB.fmix); assert.ok(Math.abs(mix-0.5)<0.04,'fmix: совпадение '+mix);
+  const mix1=(()=>{ let s=0; for(let i=0;i<4000;i++){ const l=lidOf(i); s+=(LAB.hash(l+'|e1-nudge')%2)===(LAB.fmix(LAB.hash(l+'|e2-socratic'))%2)?1:0; } return s/4000; })();
+  assert.ok(Math.abs(mix1-0.5)<0.04,'e1-nudge (старая) и новый с fmix — независимы: '+mix1);
+});
+
 test('статистика: интервал Уилсона и разница долей Ньюкомба совпадают с опубликованным примером', ()=>{
   /* Newcombe 1998, Stat Med 17:873, табл. II, пример (a): 56/70 против 48/80 → 0,2000 [0,0524; 0,3339] */
   const d=LAB.newcombe(56,70,48,80); assert.ok(Math.abs(d.d-0.2)<1e-9); assert.ok(Math.abs(d.lo-0.0524)<5e-4,d.lo); assert.ok(Math.abs(d.hi-0.3339)<5e-4,d.hi);
