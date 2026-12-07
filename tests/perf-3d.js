@@ -34,10 +34,11 @@ async function one(page,cdp,n,opt){
     let mut=0; const svg=document.querySelector('#t3Svg'); const mo=new MutationObserver(()=>mut++); svg&&mo.observe(svg,{childList:true,subtree:true,attributes:true});
     requestAnimationFrame(cnt); await new Promise(f=>setTimeout(f,1000)); on=false; mo.disconnect(); return {mut,gl:window.__glc.n-g0}; });
   /* смена шага: кнопка «→», от нажатия до кадра */
-  const steps=await page.evaluate(async()=>{ const raf=()=>new Promise(f=>requestAnimationFrame(()=>f())); const out=[]; const b=document.querySelector('.t3d-b[data-d="1"]');
+  const steps=await page.evaluate(async()=>{ const raf=()=>new Promise(f=>requestAnimationFrame(()=>f())); const out=[], js=[]; const b=document.querySelector('.t3d-b[data-d="1"]');
     TASK3D.auto(false);
-    for(let i=0;i<TASK3D.state().n;i++){ const t0=performance.now(); b.click(); await raf(); await raf(); out.push(performance.now()-t0); await new Promise(f=>setTimeout(f,60)); }
-    return out; });
+    /* frame — от нажатия до второго кадра (с растеризацией); js — нажатие + расчёт и отрисовка первого кадра на главном потоке */
+    for(let i=0;i<TASK3D.state().n;i++){ const d0=TASK3D.state().drawMs, t0=performance.now(); b.click(); const t1=performance.now(); await raf(); const d1=TASK3D.state().drawMs; await raf(); out.push(performance.now()-t0); js.push(t1-t0+(d1-d0)); await new Promise(f=>setTimeout(f,450)); }
+    return {out,js}; });
   if(opt.shots){ await page.waitForTimeout(500); await page.screenshot({path:path.join(opt.shots,'t3d-'+n+'-'+(opt.tag||'x')+'.png')}); }
   /* вращение: палец тянет 2 с по 16 мс */
   const box=await page.evaluate(()=>{ const s=document.querySelector('.t3d-stage').getBoundingClientRect(); return [s.left+s.width/2,s.top+s.height/2]; });
@@ -56,8 +57,8 @@ async function one(page,cdp,n,opt){
   const misc=await page.evaluate(()=>{ const el=document.querySelector('.t3d'); const svg=el?el.querySelectorAll('svg *').length:0; const cv=el&&el.querySelector('canvas');
     return {svg,canvas:cv?cv.width+'×'+cv.height:'—',heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576*10)/10:null}; });
   await page.evaluate(()=>{ try{ TASK3D.close(); }catch(e){} });
-  const so=steps.slice().sort((a,b)=>a-b);
-  return {open:Math.round(r.open),stepMed:Math.round(so[so.length>>1]),stepMax:Math.round(so[so.length-1]),fps:Math.round(rot.fps),frMed:Math.round(rot.med),frP95:Math.round(rot.p95),glPerFrame:rot.draws?Math.round(rot.gl/rot.draws):0,draws:rot.draws,jsMs:Math.round(rot.jsMs*10)/10,dpr:rot.dpr,idleMut:idle.mut,idleGl:idle.gl,svg:misc.svg,canvas:misc.canvas,heap:misc.heap};
+  const so=steps.out.slice().sort((a,b)=>a-b), sj=steps.js.slice().sort((a,b)=>a-b);
+  return {open:Math.round(r.open),stepMed:Math.round(so[so.length>>1]),stepMax:Math.round(so[so.length-1]),stepJs:Math.round(sj[sj.length>>1]),stepJsMax:Math.round(sj[sj.length-1]),fps:Math.round(rot.fps),frMed:Math.round(rot.med),frP95:Math.round(rot.p95),glPerFrame:rot.draws?Math.round(rot.gl/rot.draws):0,draws:rot.draws,jsMs:Math.round(rot.jsMs*10)/10,dpr:rot.dpr,idleMut:idle.mut,idleGl:idle.gl,svg:misc.svg,canvas:misc.canvas,heap:misc.heap};
 }
 async function run(o){ o=o||{}; const tasks=o.tasks||DEF, cpu=o.cpu||4, desk=!!o.desktop;
   const srv=await serve(), base='http://127.0.0.1:'+srv.address().port, {chromium,devices}=require('playwright');
@@ -72,9 +73,13 @@ async function run(o){ o=o||{}; const tasks=o.tasks||DEF, cpu=o.cpu||4, desk=!!o
   finally{ await br.close(); srv.close(); }
   res._errs=errs; return res; }
 /* пороги: смена шага < 50 мс, вращение ≥ 50 кадров/с (на CPU ×4 с программным WebGL), в покое — ни одного кадра */
-function check(res,lim){ lim=lim||{step:50,fps:50}; const bad=[]; Object.keys(res).filter(k=>k!=='_errs').forEach(n=>{ const r=res[n]; if(!r) return;
-    if(r.stepMed>lim.step) bad.push('3D №'+n+': смена шага '+r.stepMed+' мс (норма < '+lim.step+')');
-    if(r.fps<lim.fps) bad.push('3D №'+n+': вращение '+r.fps+' кадров/с (норма ≥ '+lim.fps+')');
+/* пороги (на CPU ×4): смена шага — расчёт и кадр на главном потоке < 50 мс; вращение — ≥ 50 кадров/с в SVG-сцене,
+   а в сцене WebGL — расчёт кадра на главном потоке ≤ 8 мс (кадры здесь растеризует программный WebGL, на телефоне это делает видеокарта);
+   в покое — ни одного кадра */
+function check(res,lim){ lim=lim||{step:50,fps:50,js:8}; const bad=[]; Object.keys(res).filter(k=>k!=='_errs').forEach(n=>{ const r=res[n]; if(!r) return;
+    if(r.stepJs>lim.step) bad.push('3D №'+n+': смена шага '+r.stepJs+' мс (норма < '+lim.step+')');
+    if(r.dpr==null&&r.fps<lim.fps) bad.push('3D №'+n+': вращение '+r.fps+' кадров/с (норма ≥ '+lim.fps+')');
+    if(r.dpr!=null&&r.jsMs>lim.js) bad.push('3D №'+n+': кадр вращения '+r.jsMs+' мс на главном потоке (норма ≤ '+lim.js+')');
     if(r.idleMut>0||r.idleGl>0) bad.push('3D №'+n+': в покое перерисовывается ('+r.idleMut+' изменений SVG, '+r.idleGl+' вызовов GL за 1 с)'); });
   (res._errs||[]).forEach(e=>bad.push('3D: ошибка JS · '+e.slice(0,160))); return bad; }
 if(require.main===module){ const tasks=arg('tasks')?arg('tasks').split(',').map(Number):DEF, cpu=+(arg('cpu')||4), desktop=process.argv.includes('--desktop');

@@ -25862,8 +25862,8 @@ function meshAdj(P,F,FN,so){ /* P — сваренные вершины [x,y,z,�
       if(Math.abs(d)>=CREASE){ const s=d<0?-1:1; sil.push([v(a),v(b),[FN[3*f],FN[3*f+1],FN[3*f+2]],[s*FN[3*g],s*FN[3*g+1],s*FN[3*g+2]]]); return; } }
     if(!so||!so.edges) feat.push([v(a),v(b)]); });
   return {feat,sil}; }
-function weld(pos,idxAt,nT){ const map=new Map(), P=[], F=[], FN=[]; const q=x=>Math.round(x*256);
-  const vid=(x,y,z)=>{ const k=q(x)+','+q(y)+','+q(z); let i=map.get(k); if(i===undefined){ i=P.length/3; map.set(k,i); P.push(x,y,z); } return i; };
+function weld(pos,idxAt,nT){ const map=new Map(), P=[], F=[], FN=[]; const q=x=>Math.round(x*64)+65536;   /* сетка 1/64 мм; ключ — одно число (< 2^51), без строк */
+  const vid=(x,y,z)=>{ const k=(q(x)*131072+q(y))*131072+q(z); let i=map.get(k); if(i===undefined){ i=P.length/3; map.set(k,i); P.push(x,y,z); } return i; };
   for(let t=0;t<nT;t++){ const c=[0,1,2].map(j=>idxAt(t,j)), id=c.map(p=>vid(p[0],p[1],p[2])); if(id[0]===id[1]||id[1]===id[2]||id[0]===id[2]) continue;
     const n=crs(sub(c[1],c[0]),sub(c[2],c[0])), l=Math.hypot(n[0],n[1],n[2]); if(l<1e-12) continue; F.push(id[0],id[1],id[2]); FN.push(n[0]/l,n[1]/l,n[2]/l); }
   return {P,F,FN}; }
@@ -25924,10 +25924,11 @@ function T3GL(cv){
     if(idx&&idx instanceof Uint32Array&&!u32){ const P=new Float32Array(n*3), N=new Float32Array(n*3); for(let k=0;k<n;k++) for(let c=0;c<3;c++){ P[3*k+c]=pos[3*idx[k]+c]; N[3*k+c]=nrm[3*idx[k]+c]; } pos=P; nrm=N; flat=true; }
     /* рёбра: заданные телом (so.edges — ломаные) + острые сгибы и край сетки + силуэт */
     if(!so._adj&&idx&&idx.length<180000){ try{ const I=idx, W=weld(null,(t,j)=>{ const i=I[3*t+j]; return [so.pos[3*i],so.pos[3*i+1],so.pos[3*i+2]]; },I.length/3); so._adj=meshAdj(W.P,W.F,W.FN,so); }catch(e){ so._adj={feat:[],sil:[]}; } }
-    const L=[], Z=[0,0,0]; const push=(a,b,n1,n2)=>Q6.forEach(([sd,e])=>L.push(a[0],a[1],a[2],b[0],b[1],b[2],sd,e,n1[0],n1[1],n1[2],n2[0],n2[1],n2[2]));
-    (so.edges||[]).forEach(l=>{ for(let k=1;k<l.length;k++){ const a=l[k-1], b=l[k]; if(a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]) continue; push(a,b,Z,Z); } });
-    const ad=so._adj||{feat:[],sil:[]}; ad.feat.forEach(e=>push(e[0],e[1],Z,Z)); ad.sil.forEach(e=>push(e[0],e[1],e[2],e[3]));
-    const o={vb:buf(pos),nb:buf(nrm),ib:flat?null:buf(idx,true),n,type:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,lb:L.length?buf(new Float32Array(L)):null,ln:L.length/14};
+    /* буфер рёбер считается один раз и хранится у тела компактно (Float32Array); смежность после этого не нужна — освобождаем память */
+    if(!so._eb){ const L=[], Z=[0,0,0]; const push=(a,b,n1,n2)=>Q6.forEach(([sd,e])=>L.push(a[0],a[1],a[2],b[0],b[1],b[2],sd,e,n1[0],n1[1],n1[2],n2[0],n2[1],n2[2]));
+      (so.edges||[]).forEach(l=>{ for(let k=1;k<l.length;k++){ const a=l[k-1], b=l[k]; if(a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]) continue; push(a,b,Z,Z); } });
+      const ad=so._adj||{feat:[],sil:[]}; ad.feat.forEach(e=>push(e[0],e[1],Z,Z)); ad.sil.forEach(e=>push(e[0],e[1],e[2],e[3])); so._eb=new Float32Array(L); so._adj=null; }
+    const E=so._eb, o={vb:buf(pos),nb:buf(nrm),ib:flat?null:buf(idx,true),n,type:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,lb:E.length?buf(E):null,ln:E.length/14};
     BUF.set(so,o); return o; };
   const uni=(p,c)=>{ gl.uniform3fv(p.u('C'),c.C); gl.uniform3fv(p.u('Rv'),c.Rv); gl.uniform3fv(p.u('U'),c.U); gl.uniform3fv(p.u('D'),c.D);
     gl.uniform1f(p.u('sc'),c.sc); gl.uniform1f(p.u('zr'),c.zr); gl.uniform2f(p.u('c0'),c.cx,c.cy); gl.uniform2f(p.u('vp'),c.VW,c.VH); };
@@ -25945,10 +25946,11 @@ function T3GL(cv){
       const k=rgb(o.col).map(v=>v*0.38); gl.uniform4f(PL.u('lc'),k[0],k[1],k[2],o.a<1?0.5*o.a+0.2:0.92); gl.drawArrays(gl.TRIANGLES,0,B.ln); });
     gl.depthMask(true); gl.disable(gl.BLEND); };
   /* линии [{p:[[x,y,z]…], c:[r,g,b,a], w, dash:[штрих,пробел]}] → массив для PV */
-  const lineArr=lines=>{ const L=[]; (lines||[]).forEach(o=>{ const P=o.p, w=o.w||1, dz=o.dash||[0,0], cc=o.c; let acc=0;
+  const LA=new WeakMap();   /* массивы для видеокарты — по самому списку: тот же список (шаг не менялся) — тот же массив */
+  const lineArr=lines=>{ if(lines&&LA.has(lines)) return LA.get(lines); const L=[]; (lines||[]).forEach(o=>{ const P=o.p, w=o.w||1, dz=o.dash||[0,0], cc=o.c; let acc=0;
       for(let k=1;k<P.length;k++){ const a=P[k-1], b=P[k], ln=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); if(ln<1e-9) continue;
-        Q6.forEach(([sd,e])=>L.push(a[0],a[1],a[2],b[0],b[1],b[2],sd,e,cc[0],cc[1],cc[2],cc[3],w,dz[0],dz[1],e?acc+ln:acc)); acc+=ln; } }); return L; };
-  const drawLines=(L,c,hid,hd)=>{ if(!L.length) return; const V=dyn(); gl.useProgram(PV); uni(PV,c); off(); gl.bindBuffer(gl.ARRAY_BUFFER,V.l); gl.bufferData(gl.ARRAY_BUFFER,L instanceof Float32Array?L:new Float32Array(L),gl.DYNAMIC_DRAW);
+        Q6.forEach(([sd,e])=>L.push(a[0],a[1],a[2],b[0],b[1],b[2],sd,e,cc[0],cc[1],cc[2],cc[3],w,dz[0],dz[1],e?acc+ln:acc)); acc+=ln; } }); const F=new Float32Array(L); if(lines) LA.set(lines,F); return F; };
+  const drawLines=(L,c,hid,hd)=>{ if(!L.length) return; const V=dyn(); gl.useProgram(PV); uni(PV,c); off(); gl.bindBuffer(gl.ARRAY_BUFFER,V.l); if(V.ll!==L){ gl.bufferData(gl.ARRAY_BUFFER,L,gl.DYNAMIC_DRAW); V.ll=L; }   /* тот же шаг — данные уже на видеокарте */
     att(PV,'a',V.l,3,64,0); att(PV,'b',V.l,3,64,12); att(PV,'s',V.l,2,64,24); att(PV,'c',V.l,4,64,32); att(PV,'m',V.l,4,64,48); gl.uniform1f(PV.u('zs'),0.004);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const n=L.length/16;
     /* закрытое телом: бледно и штрихом (как невидимые линии на чертеже) */
@@ -25956,8 +25958,8 @@ function T3GL(cv){
     gl.depthFunc(gl.LEQUAL); gl.uniform1f(PV.u('ha'),1); gl.uniform2f(PV.u('hd'),0,0); gl.drawArrays(gl.TRIANGLES,0,n); gl.depthMask(true); gl.disable(gl.BLEND); };
   /* точки [{p, r, sw, c:[r,g,b,a] заливка, k:[r,g,b,a] обводка}] */
   const SQ=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];   /* квадрат вокруг точки: углы (±1, ±1) */
-  const drawDots=(dots,c,hid)=>{ if(!dots||!dots.length) return; const V=dyn(), A=[]; dots.forEach(d=>{ const f=d.c, k=d.k||d.c; SQ.forEach(([x,y])=>A.push(d.p[0],d.p[1],d.p[2],x,y,f[0],f[1],f[2],f[3],k[0],k[1],k[2],k[3],d.r,d.sw||0)); });
-    gl.useProgram(PD); uni(PD,c); off(); gl.bindBuffer(gl.ARRAY_BUFFER,V.d); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.DYNAMIC_DRAW); const S=60;
+  const drawDots=(dots,c,hid)=>{ if(!dots||!dots.length) return; const V=dyn(); let A=LA.get(dots); if(!A){ const B=[]; dots.forEach(d=>{ const f=d.c, k=d.k||d.c; SQ.forEach(([x,y])=>B.push(d.p[0],d.p[1],d.p[2],x,y,f[0],f[1],f[2],f[3],k[0],k[1],k[2],k[3],d.r,d.sw||0)); }); A=new Float32Array(B); LA.set(dots,A); }
+    gl.useProgram(PD); uni(PD,c); off(); gl.bindBuffer(gl.ARRAY_BUFFER,V.d); if(V.ld!==A){ gl.bufferData(gl.ARRAY_BUFFER,A,gl.DYNAMIC_DRAW); V.ld=A; } const S=60;
     att(PD,'p',V.d,3,S,0); att(PD,'o',V.d,2,S,12); att(PD,'c',V.d,4,S,20); att(PD,'k',V.d,4,S,36); att(PD,'m',V.d,2,S,52); gl.uniform1f(PD.u('zs'),0.006);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const n=A.length/15;
     if(hid){ gl.depthFunc(gl.GREATER); gl.uniform1f(PD.u('ha'),hid); gl.drawArrays(gl.TRIANGLES,0,n); }
@@ -25998,7 +26000,7 @@ function T3GL(cv){
         TR.forEach(dm); gl.depthMask(true); gl.disable(gl.BLEND); }
       off(); },
     /* освободить буферы видеокарты (контекст остаётся — окно 3D переиспользует его при следующем открытии) */
-    release(){ try{ mine.splice(0).forEach(b=>gl.deleteBuffer(b)); }catch(e){} BUF=new WeakMap(); },
+    release(){ try{ mine.splice(0).forEach(b=>gl.deleteBuffer(b)); }catch(e){} BUF=new WeakMap(); if(DV){ DV.ll=DV.ld=null; } },
     dispose(){ this.release(); try{ const x=gl.getExtension('WEBGL_lose_context'); x&&x.loseContext(); }catch(e){} } }; }
 window.T3GL=T3GL;
 let S=null;
@@ -26112,9 +26114,12 @@ function open(t,pi,k){
     const GL=!!S.gl, focus=S.focus&&S.k>0, fadeOld=focus?.5:1;
     /* новое построение шага «вырастает» (400 мс): отрезки тянутся от начала, точки проявляются */
     const gr=S.gr==null||S.gr>=1?1:ease(S.gr), lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+    /* WebGL: линии и точки шага лежат в пространстве — от поворота не зависят. Списки строятся один раз на шаг
+       (и на кадр «вырастания»), при вращении меняется только камера. Закрытое телом решает глубина, а не расчёт на процессоре */
+    const gkey=GL?S.k+'|'+gr.toFixed(3)+'|'+fadeOld:null, reuse=!!(GL&&S.gk===gkey&&S.gd);
     /* что закрыто плоскостью проекций: луч от точки к зрителю пересекает π₂ или π₁ в пределах нарисованного прямоугольника.
        Закрытое рисуется под плоскостью и приглушённо — видно, что оно «за» плоскостью. */
-    const hid=p=>{ if(Math.abs(D[1])>1e-6&&Math.abs(p[1])>0.05){ const t=p[1]/D[1]; if(t>0){ const q=[p[0]-t*D[0],0,p[2]-t*D[2]]; if(q[0]>=x0&&q[0]<=x1&&q[2]>=z0&&q[2]<=z1) return true; } }
+    const hid=GL?()=>false:p=>{ if(Math.abs(D[1])>1e-6&&Math.abs(p[1])>0.05){ const t=p[1]/D[1]; if(t>0){ const q=[p[0]-t*D[0],0,p[2]-t*D[2]]; if(q[0]>=x0&&q[0]<=x1&&q[2]>=z0&&q[2]<=z1) return true; } }
       if(Math.abs(D[2])>1e-6&&Math.abs(p[2])>0.05){ const t=p[2]/D[2]; if(t>0){ const q=[p[0]-t*D[0],p[1]-t*D[1],0]; if(q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1) return true; } }
       return false; };
     /* разрез отрезка по плоскостям y = 0 и z = 0 — каждая часть целиком по одну сторону */
@@ -26125,10 +26130,10 @@ function open(t,pi,k){
     const Lr={ho:'',hn:'',vo:'',vn:''}; const put=(isNew,isHid,svg)=>{ Lr[(isHid?'h':'v')+(isNew?'n':'o')]+=svg; };
     const GLL=[], GLD=[], GLP=[];
     const ln=(a,b,o)=>{ const A=P(a),Bq=P(b); return `<line x1="${f(A[0])}" y1="${f(A[1])}" x2="${f(Bq[0])}" y2="${f(Bq[1])}" stroke="${o.c}" stroke-width="${o.w}"${o.d?` stroke-dasharray="${o.d}"`:''}${o.o!=null?` stroke-opacity="${o.o}"`:''} stroke-linecap="round"/>`; };
-    const line3=(isNew,isHid,a,b,o)=>{ if(GL&&!isHid){ GLL.push({p:[a,b],c:rgbaOf(o.c,(o.o==null?1:o.o)*(isNew?1:fadeOld)),w:o.w,dash:o.d?o.d.split(' ').map(Number):null}); return; }
+    const line3=(isNew,isHid,a,b,o)=>{ if(GL&&!isHid){ if(!reuse) GLL.push({p:[a,b],c:rgbaOf(o.c,(o.o==null?1:o.o)*(isNew?1:fadeOld)),w:o.w,dash:o.d?o.d.split(' ').map(Number):null}); return; }
       put(isNew,isHid,(o.halo?ln(a,b,{c:'var(--t3bg)',w:o.w+1.6}):'')+ln(a,b,o)); };
-    const seg3=(a,b,o,isNew)=>{ if(isNew&&gr<1) b=lerp3(a,b,gr); pieces(a,b).forEach(([p,q])=>line3(isNew,hid(mid3(p,q)),p,q,o)); };
-    const dot3=(isNew,isHid,p,r,fill,stroke,sw)=>{ if(isNew&&gr<1) r*=gr; if(r<0.3) return;
+    const seg3=(a,b,o,isNew)=>{ if(GL&&reuse) return; if(isNew&&gr<1) b=lerp3(a,b,gr); if(GL){ line3(isNew,false,a,b,o); return; } pieces(a,b).forEach(([p,q])=>line3(isNew,hid(mid3(p,q)),p,q,o)); };
+    const dot3=(isNew,isHid,p,r,fill,stroke,sw)=>{ if(GL&&reuse) return; if(isNew&&gr<1) r*=gr; if(r<0.3) return;
       if(GL&&!isHid){ GLD.push({p,r,sw,c:rgbaOf(fill,isNew?1:fadeOld),k:rgbaOf(stroke,isNew?1:fadeOld)}); return; }
       const q=P(p); put(isNew,isHid,`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(r)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`); };
     const polyS=(ps,fill,op,stroke)=>`<polygon points="${ps.map(p=>{ const q=P(p); return f(q[0])+','+f(q[1]); }).join(' ')}" fill="${fill}" fill-opacity="${op}"${stroke?` stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round"`:' stroke="none"'}/>`;
@@ -26153,11 +26158,11 @@ function open(t,pi,k){
       if(m.prof){ const q3=P([0,y1,z1]); planes+=`<text x="${f(q3[0]+8)}" y="${f(q3[1]+22)}" class="t3d-pl" fill="var(--t3ink2)">π<tspan font-size="70%" dy="4">3</tspan></text>`; } }
     const hits=[]; let sel=''; const lbs=[];
     /* проекции отрезков на плоскости — тонко */
-    m.segs.forEach(s=>{ const col=COL[s.k]||COL.main; if(s.k==='aux'||s.k==='thin') return; const nw=s.g==='new';
+    if(!reuse) m.segs.forEach(s=>{ const col=COL[s.k]||COL.main; if(s.k==='aux'||s.k==='thin') return; const nw=s.g==='new';
       const a1=[s.a[0],s.a[1],0], b1=[s.b[0],s.b[1],0], a2=[s.a[0],0,s.a[2]], b2=[s.b[0],0,s.b[2]];
       line3(nw,hid(mid3(a1,b1)),a1,nw&&gr<1?lerp3(a1,b1,gr):b1,{c:col,w:1.1,o:.55}); line3(nw,hid(mid3(a2,b2)),a2,nw&&gr<1?lerp3(a2,b2,gr):b2,{c:col,w:1.1,o:.55}); });
     /* грани */
-    m.polys.forEach(o=>{ const col=COL[o.k]||COL.main, nw=o.g==='new';
+    if(!reuse) m.polys.forEach(o=>{ const col=COL[o.k]||COL.main, nw=o.g==='new';
       /* открытая линия в пространстве (кривая пересечения, очерк) — ломаной, без заливки */
       if(o.open){ const dsh=/d$|^hid$/.test(o.k), N=nw&&gr<1?Math.max(2,Math.ceil(o.p.length*gr)):o.p.length; const so={c:col,w:nw?2.3:1.6,d:dsh?'6 4':null}; for(let i=1;i<N;i++) pieces(o.p[i-1],o.p[i]).forEach(([p,q])=>line3(nw,hid(mid3(p,q)),p,q,so)); return; }
       const c=o.p.reduce((s,p)=>[s[0]+p[0]/o.p.length,s[1]+p[1]/o.p.length,s[2]+p[2]/o.p.length],[0,0,0]), h=hid(c), op=(nw?.3:.18)*(nw?gr:1);
@@ -26171,7 +26176,7 @@ function open(t,pi,k){
         const sh=0.55+0.45*Math.abs(dot(nr,Lt))/nl; T3.push({d:(q[0][2]+q[1][2]+q[2][2])/3,s:`<polygon points="${q.map(z=>f(z[0])+','+f(z[1])).join(' ')}" fill="rgb(${rgb.map(c=>Math.round(c*sh)).join(',')})" stroke="rgb(${rgb.map(c=>Math.round(c*sh)).join(',')})" stroke-width=".5" fill-opacity="${op}" stroke-opacity="${op}"/>`}); }); });
       T3.sort((a,b)=>b.d-a.d); mesh='<g class="t3d-mesh">'+T3.map(x=>x.s).join('')+'</g>'; }
     /* построения на плоскостях проекций (как на эпюре) */
-    m.flat.forEach(o=>{ const col=COL[o.k]||COL.main, nw=o.g==='new'; o.ls.forEach(l=>{ for(let i=0;i<l.length-1;i++){ const a=l[i], b=l[i+1], h=hid(mid3(a,b));
+    if(!reuse) m.flat.forEach(o=>{ const col=COL[o.k]||COL.main, nw=o.g==='new'; o.ls.forEach(l=>{ for(let i=0;i<l.length-1;i++){ const a=l[i], b=l[i+1], h=hid(mid3(a,b));
       line3(nw,h,a,nw&&gr<1?lerp3(a,b,gr):b,{c:col,w:nw?1.6:1.05,o:nw?1:.7}); } }); });
     m.dots.forEach(d=>{ const isP=d.k==='grn3', col=isP?'#3a7a55':d.k==='res'?COL.res:d.k==='grn'?COL.grn:COL[d.k]||'var(--t3ink)', q=P(d.p), nw=d.g==='new', h=hid(d.p);
       if(d.base&&m.pts[d.base]) seg3(m.pts[d.base].p,d.p,{c:'#3a7a55',w:1.2,d:'4 4',o:.75},nw);
@@ -26218,7 +26223,8 @@ function open(t,pi,k){
       +`<linearGradient id="t3g3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f7a4f" stop-opacity=".09"/><stop offset="1" stop-color="#1f7a4f" stop-opacity=".04"/></linearGradient></defs>`;
     const bg=defs+`<rect width="${S.VW}" height="${S.VH}" fill="var(--t3bg)"/>`
       +`<g opacity="${(.5*fadeOld).toFixed(2)}">`+Lr.ho+`</g><g opacity=".55">`+Lr.hn+`</g>`+planes, fr=`<g opacity="${fadeOld}">`+Lr.vo+`</g>`+Lr.vn+sel+labels;
-    if(GL){ S.cam={C,Rv,U,D,sc,cx,cy,VW:S.VW,VH:S.VH,zr:S.zr}; return {back:bg,front:fr,gl:{meshes:GM,lines:GLL,dots:GLD,polys:GLP,hid:.42,hd:[5,4],lw:1.35}}; }
+    if(GL){ S.cam={C,Rv,U,D,sc,cx,cy,VW:S.VW,VH:S.VH,zr:S.zr}; if(!reuse){ S.gk=gkey; S.gd={lines:GLL,dots:GLD,polys:GLP}; }
+      return {back:bg,front:fr,gl:{meshes:GM,lines:S.gd.lines,dots:S.gd.dots,polys:S.gd.polys,hid:.42,hd:[5,4],lw:1.35}}; }
     return bg+mesh+fr; };
   /* смена шага: новое построение «вырастает» за 400 мс (при «уменьшить движение» — сразу) */
   const setK=kk=>{ kk=Math.max(0,Math.min(n,+kk||0)); if(kk===S.k) return; if(kk>S.k&&!RM){ S.gr=0; S.grT=performance.now(); } else S.gr=1; S.k=kk; req(); };
