@@ -66,10 +66,14 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - name: Сборка для быстрой загрузки
         run: |
+          npm install --no-save --no-package-lock acorn@8
           mkdir -p _site
-          tar --exclude=./.git --exclude=./.github --exclude=./_site --exclude=./tests --exclude=./tools --exclude=./README.md -cf - . | tar -xf - -C _site
+          tar --exclude=./.git --exclude=./.github --exclude=./_site --exclude=./tests --exclude=./tools --exclude=./README.md --exclude=./node_modules -cf - . | tar -xf - -C _site
           node tools/md-page.js tests/README.md _site/check/index.html "Как проверяется сайт"
           STRICT=1 node tools/site-build.js _site
           node tools/site-prune.js _site && node tools/site-prune.js _site --check
