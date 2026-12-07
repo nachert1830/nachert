@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# Выгрузка в открытый репозиторий nachert1830/site (07.12.2026). Закрытый nachert — вся работа; открытый — исходник сайта
+# Выгрузка в открытый репозиторий nachert1830/site, ветка main (--branch=имя — другая). Закрытый nachert — вся работа; открытый — исходник сайта
 # (то, что браузер и так скачивает) и его проверки. Проверки и публикация на Pages идут в Actions открытого репозитория —
 # бесплатно и по правилам GitHub: они проверяют и публикуют код того же репозитория.
 #   bash tools/public-sync.sh            — выгрузить
 #   bash tools/public-sync.sh --dry      — только собрать в папку и проверить, ничего не отправлять
+#   Pages витрины: Settings → Pages → Source «GitHub Actions» (публикует .github/workflows/site.yml витрины)
 # Каждая выгрузка — один коммит «Сайт <дата>» поверх истории открытого репозитория: сообщения закрытых коммитов наружу не идут.
 # Что не уходит: server/, docs/, tools/ (кроме сборки), .github/ закрытого, пульты владельца (ceo/, lk/hq/, joke/), relay/,
 # заметки и отчёты (*.md), проверки, которым нужен закрытый код (PRIVATE_TESTS). Сторож — tools/public-check.js.
 set -euo pipefail
-DRY=0; [ "${1:-}" = "--dry" ] && DRY=1
+DRY=0; BR=main
+for a in "$@"; do case "$a" in --dry) DRY=1;; --branch=*) BR="${a#--branch=}";; esac; done
 ROOT=$(git rev-parse --show-toplevel); cd "$ROOT"
 W=$(mktemp -d); P="$W/pub"
 PRIVATE_TESTS="__PRIVATE_TESTS__"
 URL=https://github.com/nachert1830/site.git; [ -n "${SITE_TOKEN:-}" ] && URL="https://x-access-token:${SITE_TOKEN}@github.com/nachert1830/site.git"
-git clone -q --depth 1 "$URL" "$P"
+git clone -q --depth 1 -b "$BR" "$URL" "$P" 2>/dev/null || { git init -q "$P"; git -C "$P" remote add origin "$URL"; git -C "$P" checkout -q -b "$BR"; }
 find "$P" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 tar --exclude=./server --exclude=./.github --exclude=./node_modules --exclude=./.git --exclude=./_site \
     --exclude=./docs --exclude=./tools --exclude=./lk/tests --exclude=./lk/tools --exclude=./README.md \
@@ -32,5 +34,5 @@ git add -A
 if git diff --cached --quiet; then echo "без изменений"; exit 0; fi
 git commit -qm "Сайт $(date +%Y-%m-%d)"
 if [ $DRY = 1 ]; then echo "проверено, не отправлено: $P"; git show --stat --format= HEAD | tail -1; exit 0; fi
-git push -q origin HEAD:main
+git push -q origin HEAD:"$BR"
 echo "выгружено: $(git rev-parse --short HEAD)"

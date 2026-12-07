@@ -1,9 +1,14 @@
 name: Сайт — проверка и публикация
-# Открытый репозиторий: проверки и публикация этого же кода, бесплатно (GitHub Actions в открытых репозиториях).
+# Исходник сайта и его проверки; собранный сайт публикуется на GitHub Pages (nachert1830.ru) встроенным механизмом GitHub,
+# без токенов: секретов в этом репозитории нет.
+# Проверки и публикация — этого же кода (правила GitHub Actions: тестирование и публикация проекта своего репозитория).
+# Бережно к ресурсам: новый запуск отменяет старый, правки только текстов проверку не запускают, не больше 6 потоков.
 on:
   push:
-    branches: [main]
+    branches: [main, source]
+    paths-ignore: ['**/*.md']
   pull_request:
+    paths-ignore: ['**/*.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +21,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix:
         groups: [__SHARDS__]
     steps:
@@ -24,18 +30,22 @@ jobs:
         with:
           node-version: 20
       - uses: actions/cache@v4
+        id: pw
         with:
           path: |
             ~/.cache/ms-playwright
             node_modules
           key: pw-1.47.2-acorn8-${{ runner.os }}
-      - run: |
-          test -d node_modules/playwright || npm install --no-save --no-package-lock playwright@1.47.2 acorn@8
-          npx playwright install --with-deps chromium
-      - run: node tests/run.js --only=${{ matrix.groups }}
+      - name: Браузер
+        run: |
+          if [ "${{ steps.pw.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium >/dev/null
+          else npm install --no-save --no-package-lock playwright@1.47.2 acorn@8 && npx playwright install --with-deps chromium; fi
+      - name: Проверка
+        run: node tests/run.js --only=${{ matrix.groups }}
 
-  deploy:
-    if: github.event_name != 'pull_request'
+  publish:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -44,6 +54,9 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
+    concurrency:
+      group: publish
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - name: Сборка для быстрой загрузки
@@ -53,7 +66,7 @@ jobs:
           node tools/md-page.js tests/README.md _site/check/index.html "Как проверяется сайт"
           STRICT=1 node tools/site-build.js _site
           node tools/site-prune.js _site && node tools/site-prune.js _site --check
-          test -f _site/CNAME && test -f _site/.nojekyll && ls _site/new/b/*.js >/dev/null
+          test -f _site/CNAME && test -f _site/.nojekyll && test -f _site/new/index.html && ls _site/new/b/*.js >/dev/null
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
