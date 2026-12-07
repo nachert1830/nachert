@@ -141,6 +141,8 @@ test('волна W1–W6: показ приёма сайтом — не дейс
   const F=W('start',0,{t:'perp',sd:'s1'}), ab=L=>AB.METRICS.abandon.f([F].concat(L),F,far);
   for(const e of ['stuck','back','bank','aar']) assert.equal(ab([W(e,M,{t:'perp',a:'show'})]),1,e+' show — не действие');
   assert.equal(ab([W('bank',M,{n:2})]),1,'без a — показ'); assert.equal(ab([W('aar',M,{a:'go',t:'par'})]),0,'нажатие — действие');
+  for(const e of ['stuck','back','bank','aar']) for(const a of ['go','no','off']) assert.equal(ab([W(e,M,{t:'perp',a})]),0,e+' a='+a+' — нажатие студента, действие');
+  assert.equal(ab([W('stuck',M,{t:'perp',sig:'back'})]),1,'stuck без a (с sig) — показ');
   assert.equal(ab([W('gap',M,{t:'perp',sd:'s1',k:1})]),0,'открыл «Почему так?» — действие');
   assert.equal(AB.METRICS.abandon.f([F,W('fail',M,{kind:'num'}),W('visit',2*M,{pg:'rk3'})],F,far),1,'прежние автособытия — как раньше');
 });
