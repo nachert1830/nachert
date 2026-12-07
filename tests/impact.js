@@ -19,7 +19,7 @@ const ALL = why => { out.all = true; out.why.push(why + ' → всё'); };
 const TESTS = {geometry: ['core', 'dzvar'], render: ['core'], mutate: ['core'], oracle: ['core'], euclid: ['core', 'dzvar'], arith: ['core', 'dzvar'], dz: ['core', 'dzvar'],
   'dz-run': ['dzvar'], 'variants-run': ['variants'], provenance: ['prov'], 'provenance-run': ['prov'], adequacy: ['adequacy'], random: ['random', 'gym'], 'random-run': ['random'],
   'gen-check': ['gym'], gym: ['gym'], rk2: ['rk2'], rkp: ['rkp'], live: ['live'], rkg: ['rkg'], 'ig4-steps': ['ig4'], normo: ['normo', 'igs'], 'normo-model': ['normo'], 'normo-run': ['normo', 'igs'], 'dims-engine': ['igs'],
-  'normo-mutate': ['normom', 'normow'], 'lk-drawings': ['lk'], 'me-hub': ['me'], print: ['print'], colors: ['colors'], ask: ['ask'], tutor: ['tutor'], theory: ['theory'], mm: ['mm'], 'new-copy': ['newcopy'], rk3: ['rk3p'], rk3ig: ['rk3ig']};
+  'normo-mutate': ['normom', 'normow'], 'lk-drawings': ['lk'], 'me-hub': ['me'], print: ['print'], colors: ['colors'], ask: ['ask'], tutor: ['tutor'], theory: ['theory'], mm: ['mm'], 'new-copy': ['newcopy'], update: ['update'], rk3: ['rk3p'], rk3ig: ['rk3ig']};
 /* модули index.html → блоки (неизвестный модуль — всё) */
 const MODS = [[/^RKP\b/, ['rkp']], [/^RK2\b|^RKG\b/, ['rk2', 'rkg']], [/^LIVE/, ['live']], [/^IGL\b/, ['points']], [/^IGS\b/, ['igs', 'normo']],
   [/^(IGNK|IGREAD)\b/, ['normo']], [/^HWCHECK\b/, ['ng3', 'dzvar']], [/^(GEN|GYM)\b/, ['gym']], [/^(TRACK|VIEWS_PROBE)\b/, ['track']],
@@ -66,7 +66,8 @@ for (const f of files) {
   else if (/^new\/(agent|guide|luka|brain)\.js$/.test(f)) add(f + ' (Мармелад на сайте)', 'mm', 'newcopy');
   else if (/^(kernel\/rk3\.js|kernel\/rk3ig\/|tools\/rk3ig\/)/.test(f)) add(f + ' (РК3 по инже: тренажёр и база заданий)', 'rk3ig', 'newcopy');
   else if (/^(tools\/(site-build|critical-css|home-snap)\.js|tests\/(csp-preload|vitals)\.js|sw\.js)$/.test(f)) add(f + ' (загрузка: сборка витрины, стили первого экрана, снимок главной, CSP, сервис-воркер)', 'newcopy');
-  else if (/^new\/(index\.html|learn\.js)$/.test(f)) add(f + ' (копия /new/, в том числе РК3 за 9 шагов)', 'newcopy', 'rk3p', 'rk3ig');
+  else if (f === 'sw.js') add(f + ' (офлайн и обновление сайта)', 'update', 'newcopy');
+  else if (/^new\/(index\.html|learn\.js)$/.test(f)) add(f + ' (копия /new/, в том числе РК3 за 9 шагов)', 'newcopy', 'rk3p', 'rk3ig', 'update');
   else if (/^new\//.test(f)) add(f + ' (копия /new/)', 'newcopy');
   else if (f === 'lk/tutor.js') add(f + ' (наставник на ИГ №4)', 'tutor', 'crawl');
   else if (/^tools\/tutor-/.test(f)) add(f + ' (наставник: пакет знаний и замер)', 'tutor');

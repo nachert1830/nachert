@@ -8,7 +8,7 @@ const http=require('http'), fs=require('fs'), path=require('path');
 let chromium; try{ ({chromium}=require('playwright')); }catch(e){ ({chromium}=require('/opt/node-tools/node_modules/playwright')); }
 const ROOT=path.join(__dirname,'..'), QUICK=process.argv.includes('--quick');
 /* блоки проверки: --only=a,b — только они (выборочная проверка Цеха и PR; полная — на main после слияния) */
-const GROUPS=['core','dzvar','variants','prov','cert','adequacy','random','gym','rk2','rkp','live','rkg','ig4','igs','normo','normom','normow','points','ng3','track','lk','me','print','colors','ask','tutor','newcopy','igpt','rk3p','rk3ig','mm','theory','crawl'];
+const GROUPS=['core','dzvar','variants','prov','cert','adequacy','random','gym','rk2','rkp','live','rkg','ig4','igs','normo','normom','normow','points','ng3','track','lk','me','print','colors','ask','tutor','newcopy','update','igpt','rk3p','rk3ig','mm','theory','crawl'];
 const ONLY=(a=>a?new Set(a.slice(7).split(',').map(x=>x.trim()).filter(Boolean)):null)(process.argv.find(a=>a.startsWith('--only=')));
 if(ONLY){ const bad=[...ONLY].filter(g=>!GROUPS.includes(g)); if(bad.length){ console.error('Нет таких блоков: '+bad.join(', ')+'. Есть: '+GROUPS.join(', ')); process.exit(2); } }
 /* время каждого блока — для раскладки потоков CI по времени (строка «Время блоков» в конце) */
@@ -292,6 +292,8 @@ function serve(){ return new Promise(res=>{ const srv=http.createServer((q,r)=>{
   /* «РК3 по инже» (#/ig/rk3): база заданий, модель ученика и подбор (симуляция), экран тренажёра — независимо (tests/rk3ig.js) */
   if(on('rk3ig')) { const k4=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
     report('РК3 по инже', await require('./rk3ig.js').rk3igCheck(k4,URL)); await k4.close(); }
+  /* обновление без инструкций (tests/update.js): новая версия /new/ приходит сама — после захода, при возврате в приложение, при переходе */
+  if(on('update')) { const bad=await require('./update.js').run(); info.push('Обновление сайта: '+bad.length+' замечаний'); report('Обновление сайта',bad); }
   if(on('newcopy')) { const bad=await require('./new-copy.js').run(); info.push('Копия /new/: '+bad.length+' замечаний'); report('Копия сайта /new/',bad); }
   if(on('newcopy')) { const bad=await require('./csp-preload.js').run(); info.push('Загрузка и сборка витрины: '+bad.length+' замечаний'); report('Загрузка: предзагрузка, CSP, сборка витрины',bad); }
   /* 3н. Защита точек ДЗ 5 и 6 (new/igpt.js): решатель на вариантах, проверка ответа, интерфейс на телефоне */

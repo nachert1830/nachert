@@ -9725,6 +9725,36 @@ try{ const m=/[?&]pilot=([a-z0-9]{1,8})\b/i.exec(location.search); if(m) localSt
   else if(get()==null){ if(document.querySelector('.ckn')) banner(); else if(!window.CKN_T) setTimeout(banner,1800); }   /* иначе покажет таймер вверху страницы */
 })();
 ;(function(){ try{ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname!=='localhost') window.addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{})); }catch(e){} })();
+/* 07.12: обновление без инструкций. Страница берётся из копии (быстро), свежая качается в фоне. Если в копии уже другая версия
+   (в ней нет скриптов этой страницы) — перезагрузка, но только в безопасный момент: в первые 15 с после открытия или
+   возврата в приложение, пока человек ничего не нажал и не печатает; иначе — при переходе на другой экран сайта или при
+   следующем возврате в приложение. Сигнал: проверка при
+   открытии и возврате + сообщение «nch-upd» от sw.js. Не чаще раза в минуту (sessionStorage), чтобы не зациклиться. */
+;(function(){ try{ const sw=navigator.serviceWorker; if(!sw||!window.caches||!/^https?:$/.test(location.protocol)) return;
+  /* скрипты и стили из самой разметки страницы — снимок на DOMContentLoaded (подгруженные позже скриптами сюда не попадают) */
+  let own=[]; const snap=()=>{ own=[...document.querySelectorAll('script[src],link[rel=stylesheet][href]')].map(x=>x.getAttribute('src')||x.getAttribute('href')).filter(a=>a&&!/^([a-z]+:|\/\/)/i.test(a)); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',snap); else snap();
+  const mine=()=>own;
+  let calm=Date.now(), used=false;
+  const touch=()=>{ used=true; };
+  ['pointerdown','keydown','wheel','touchstart'].forEach(t=>addEventListener(t,touch,{capture:true,passive:true}));
+  /* адрес ищется целиком, с ограничителями: «x.js?v=1» не должен находиться внутри «x.js?v=11» */
+  const has=(t,x)=>['"'+x+'"',"'"+x+"'",'='+x+' ','='+x+'>'].some(z=>t.indexOf(z)>=0);
+  const stale=()=>caches.match('./').then(m=>m?m.text():null).then(t=>{ const a=mine(); return !!t&&a.length>0&&a.some(x=>!has(t,x)); }).catch(()=>false);
+  const safe=()=>!used&&Date.now()-calm<15000&&document.visibilityState==='visible'&&!(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName));
+  const go=()=>{ let last=0; try{ last=+sessionStorage.getItem('nch_upd')||0; }catch(e){}
+    if(Date.now()-last<60000) return; try{ sessionStorage.setItem('nch_upd',String(Date.now())); }catch(e){} location.reload(); };
+  let pend=false;
+  const check=()=>stale().then(s=>{ if(!s) return; pend=true; if(safe()) go(); });
+  addEventListener('hashchange',()=>{ if(pend) go(); });
+  sw.addEventListener('message',e=>{ if(e.data&&e.data.type==='nch-upd') check(); }); try{ sw.startMessages(); }catch(e){}
+  /* свежая страница качается в фоне несколько секунд — проверки в пределах безопасного окна */
+  addEventListener('load',()=>[2500,6000,10000,14000].forEach(t=>setTimeout(()=>{ if(!pend&&safe()) check(); },t)));
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState!=='visible') return;
+    calm=Date.now(); used=false; check();
+    sw.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+    fetch('./',{cache:'no-cache'}).then(()=>setTimeout(check,1500)).catch(()=>{}); });
+}catch(e){} })();
 
 
 /* API поиска/тем. Данные в tags/*.js вызывают TAGS.load / TOPICS.load / SYMPTOMS.load.
