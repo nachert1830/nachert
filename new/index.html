@@ -32102,18 +32102,22 @@ function paintViews(){
    max(Метрика, GoatCounter согласившихся) + (GoatCounter всех − GoatCounter согласившихся).
    Видно всем, независимо от согласия на cookie: запросы только читают общие числа счётчиков, ничего не отправляют о посетителе
    и не ставят cookie (credentials:'omit'). */
-/* ?start= — без него GoatCounter отдаёт число из кэша до 4 часов; с датой раньше запуска счётчика число то же, но свежее */
-window.GC_COUNT=c=>c?fetch('https://'+c+'.goatcounter.com/counter/TOTAL.json?start=2026-01-01',{credentials:'omit',cache:'no-store'})
+/* GoatCounter держит ответ на каждый адрес в кэше часами: 07.12 ответ на ?start=2026-01-01 застыл около 22:00 (204 146 при настоящих 206 464).
+   Поэтому дата start меняется каждые 10 минут (все — раньше запуска счётчика 12.10.2026, число то же): адрес всегда новый, общий для всех посетителей. */
+window.GC_START=()=>new Date(Date.parse('2025-01-01T00:00:00Z')+(Math.floor(Date.now()/6e5)%600)*864e5).toISOString().slice(0,10);
+window.GC_COUNT=c=>c?fetch('https://'+c+'.goatcounter.com/counter/TOTAL.json?start='+GC_START(),{credentials:'omit',cache:'no-store'})
   .then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{ const t=String(j.count==null?'':j.count).replace(/\D/g,''); if(!t) throw 'нет числа'; return +t; }):Promise.reject('выключен');
 /* Метрика — по дням с дня выгрузки views.json: после полуночи, пока GitHub не пересчитал файл, вчерашний день тоже растёт.
    Прирост GoatCounter с последней выгрузки — в сегодня; если файл ещё вчерашний (ночь до пересчёта), прирост — почти весь
    вчерашний день, и он идёт во вчера, как его запишет и GitHub (правило — .github/scripts/views.js) */
 function fetchViews(){
   const today=new Date(Date.now()+3*3600e3).toISOString().slice(0,10);   /* день по Москве, как у Метрики */
-  const yest=new Date(Date.now()+3*3600e3-864e5).toISOString().slice(0,10);
   const file=fetch('../views.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
   const gc=c=>GC_COUNT(c).catch(()=>null);
-  return file.then(f=>{ const from=f.day&&f.day<today&&f.day>=yest?f.day:today;
+  const week=new Date(Date.now()+3*3600e3-7*864e5).toISOString().slice(0,10);
+  /* файл старше суток (07.12 ночной пересчёт не запустился) — Метрика всё равно со дня файла: раньше она бралась только за сегодня,
+     и в полночь число на сайте падало на целый день и стояло до пересчёта */
+  return file.then(f=>{ const from=f.day&&f.day<today&&f.day>=week?f.day:today;
     const ym=fetch('https://api-metrika.yandex.net/stat/v1/data?ids='+METRIKA_ID+'&metrics=ym:s:pageviews&dimensions=ym:s:date&date1='+from+'&date2='+today+'&accuracy=full',{credentials:'omit',cache:'no-store'})
       .then(r=>r.ok?r.json():Promise.reject()).then(j=>{ const o={}; (j.data||[]).forEach(row=>{ const n=Math.round(+row.metrics[0]); if(Number.isFinite(n)) o[row.dimensions[0].name]=n; }); return o; }).catch(()=>({}));
     return Promise.all([f,ym,gc(window.GC_CODE),gc(window.GC_OK_CODE)]); }).then(([f,y,all,ok])=>{
@@ -32122,7 +32126,9 @@ function fetchViews(){
       const cell=d=>days[d]=days[d]||Object.assign({ym:null,c:0,r:0},(f.days||{})[d]);
       Object.entries(y).forEach(([d,k])=>{ if(d>f.base.upto){ const t=cell(d); t.ym=Math.max(t.ym||0,k); } });
       const dAll=all!=null&&p.all!=null&&all>=p.all?all-p.all:0, okOn=ok!=null&&p.ok!=null&&ok>=p.ok;
-      if(dAll||okOn){ const t=cell(f.day<today&&f.day>=yest?f.day:today);
+      /* прирост — в день середины промежутка с прошлой выгрузки, как его запишет GitHub (.github/scripts/views.js) */
+      const at=Date.parse(p.at||''), now=Date.now(), mid=Number.isFinite(at)&&at<now?new Date((at+now)/2+3*3600e3).toISOString().slice(0,10):today;
+      if(dAll||okOn){ const t=cell(mid>f.base.upto?mid:today);
         if(okOn){ const dOk=ok-p.ok; t.c+=dOk; t.r+=Math.max(0,dAll-dOk); } else t.c+=dAll; }
       Object.entries(days).forEach(([d,t])=>{ n+=v(t)-v(Object.assign({ym:null,c:0,r:0},(f.days||{})[d])); }); }
     return n>=50?n:Promise.reject(); }); }

@@ -11,8 +11,9 @@
    Пока GC_OK не заведён (пусто в index.html): max(Метрика, GC_CODE) — тоже без двойного счёта.
    Каждое слагаемое — то, что действительно посчитано (визит на страницу ≤ просмотров), поэтому сумма не больше настоящей.
 
-   GoatCounter отдаёт только накопленное число (/counter/TOTAL.json, открыто без ключа; без ?start= — из кэша до 4 часов,
-   поэтому спрашиваем с ?start= до запуска счётчика: число то же, но свежее), поэтому прирост между запусками
+   GoatCounter отдаёт только накопленное число (/counter/TOTAL.json, открыто без ключа). Ответ на каждый адрес он держит в кэше часами
+   (07.12 ответ на ?start=2026-01-01 застыл около 22:00: 204 146 при настоящих 206 464), поэтому start — дата раньше запуска
+   счётчика (число то же), меняющаяся каждые 10 минут, как на сайте (GC_START в index.html). Поэтому прирост между запусками
    записывается в день середины промежутка между ними (по Москве; время прошлого запуска — gc.at). Ночной запуск
    (00:07 по Москве, GitHub задерживает его до ~02:00) собирает прирост за прошедшие сутки — он относится ко вчера.
    Раньше он шёл в день запуска: вчерашние посетители GoatCounter стояли в «сегодня» и с утра закрывали в max()
@@ -37,7 +38,7 @@ async function ymDays(from,to){ const id=process.env.YM_ID||'113262916', h=proce
   if(!r.ok) throw new Error('Метрика: '+r.status); const j=await r.json(), o={};
   (j.data||[]).forEach(row=>{ o[row.dimensions[0].name]=Math.round(+row.metrics[0]); }); return o; }
 async function gcTotal(c){ if(!c) return null;
-  const r=await fetch('https://'+c+'.goatcounter.com/counter/TOTAL.json?start=2026-01-01',{headers:{'Cache-Control':'no-cache'}});
+  const r=await fetch('https://'+c+'.goatcounter.com/counter/TOTAL.json?start='+new Date(Date.parse('2025-01-01T00:00:00Z')+(Math.floor(Date.now()/6e5)%600)*864e5).toISOString().slice(0,10),{headers:{'Cache-Control':'no-cache'}});
   if(!r.ok) throw new Error('GoatCounter '+c+': '+r.status+(r.status>=400&&r.status<500?' (сайта с таким кодом нет или в его настройках не включено «Allow adding visitor counts on your website»)':''));
   const n=+String((await r.json()).count||'').replace(/\D/g,''); if(!Number.isFinite(n)) throw new Error('GoatCounter '+c+': нет числа'); return n; }
 const tryGet=async(f,...a)=>{ try{ return await f(...a); }catch(e){ console.log(String(e.message||e)); return undefined; } };
