@@ -5495,6 +5495,7 @@ body .pl-zoom .pl-zb.past.on i{background:currentColor}
 .pz-on>svg.dwg{transform-origin:50% 50%}
 .pz-on.zoomed{cursor:grab}
 .pz-on.zoomed:active{cursor:grabbing}
+svg.dwg.cam-pre .g-new{opacity:0}
 svg.dwg .cam-hl{animation:camhl calc(var(--cam-ms,1800ms)/3) ease-in-out 3 alternate}
 svg.dwg text.cam-hl{animation-name:camhlt}
 @keyframes camhl{to{stroke-width:4px;opacity:1}}
@@ -6629,7 +6630,7 @@ window.PZ=(function(){
     const clamp=()=>{ const Z=z.Z, L=layer(); if(!L) return; Z.s=Math.max(1,Math.min(MAX(),Z.s)); const W=L.clientWidth, H=L.clientHeight, S=Z.s*k();
       const mx=Math.max(0,(S*W-W)/2), my=Math.max(0,(S*H-(H-z.inset))/2); Z.x=Math.max(-mx,Math.min(mx,Z.x)); Z.y=Math.max(-my,Math.min(my,Z.y)); if(Z.s<=1.001){ Z.s=1; Z.x=0; Z.y=0; } };
     let st=0;
-    z.apply=(ms)=>{ const L=layer(); if(!L) return; clamp(); const Z=z.Z, S=Z.s*k();
+    z.apply=(ms,quiet)=>{ const L=layer(); if(!L) return; clamp(); z.quiet=!!quiet; const Z=z.Z, S=Z.s*k();
       L.style.transformOrigin='50% 50%';
       L.style.transition=ms>0?'transform '+ms+'ms '+EASE:'none';
       if(ms>0||z.live) L.style.willChange='transform';
@@ -6639,20 +6640,21 @@ window.PZ=(function(){
       clearTimeout(st); st=setTimeout(settle,(ms>0?ms:0)+140); };
     /* жест закончился: слой снова растровый как обычно (чёткие линии), подписи и точки — под новый масштаб */
     const settle=()=>{ const L=layer(); if(!L||z.live) return; L.style.willChange=''; L.style.transition='';
-      try{ if(z.o.relabel) z.o.relabel(L,L._pzS||1); else if(window.FITLBL) FITLBL(L); }catch(e){} try{ z.o.onChange&&z.o.onChange(z.Z); }catch(e){} };
+      /* наезд камеры на шаге (quiet) подписи не переставляет: это дорого (DECLUTTER), а при ×1,45 подписи и так читаются */
+      if(!z.quiet) try{ if(z.o.relabel) z.o.relabel(L,L._pzS||1); else if(window.FITLBL) FITLBL(L); }catch(e){} try{ z.o.onChange&&z.o.onChange(z.Z); }catch(e){} };
     /* точка (cx, cy) экрана остаётся под пальцем при смене масштаба */
     const at=(ns,cx,cy,ms)=>{ const L=layer(); if(!L) return; const Z=z.Z, r=L.getBoundingClientRect(), S=Z.s*k();
       const c0x=r.left+r.width/2-Z.x, c0y=r.top+r.height/2-(Z.y+dy0()); ns=Math.max(1,Math.min(MAX(),ns)); const f=ns/Z.s, px=cx-c0x, py=cy-c0y, ty=Z.y+dy0();
       Z.x=px-f*(px-Z.x); Z.y=(py-f*(py-ty))-dy0(); Z.s=ns; z.apply(ms||0); };
     z.zoomAt=(s,cx,cy,ms)=>{ z.Z.user=true; at(s,cx,cy,ms); };
-    z.reset=(ms)=>{ const Z=z.Z; Z.s=1; Z.x=0; Z.y=0; Z.user=false; z.apply(ms==null?(RM()?0:280):ms); };
+    z.reset=(ms,quiet)=>{ const Z=z.Z; Z.s=1; Z.x=0; Z.y=0; Z.user=false; z.apply(ms==null?(RM()?0:280):ms,quiet); };
     /* прямоугольник листа (единицы viewBox) — в центр видимой части; zoom — во сколько раз (по умолчанию — чтобы вошёл с полями) */
     z.focusRect=(R,op)=>{ op=op||{}; const L=layer(); if(!L||!L.viewBox||!R) return false; const vb=L.viewBox.baseVal; if(!vb||!vb.width) return false;
       const W=L.clientWidth, H=L.clientHeight, u=Math.min(W/vb.width,H/vb.height); if(!(u>0)) return false;
       const ox=(W-vb.width*u)/2, oy=(H-vb.height*u)/2, qx=(R[0]+R[2]/2-vb.x)*u+ox-W/2, qy=(R[1]+R[3]/2-vb.y)*u+oy-H/2;
       const Hv=H-z.inset, kk=k(), m=op.pad||1.3, fitS=Math.min(W/Math.max(1,R[2]*u*m),Hv/Math.max(1,R[3]*u*m))/kk;
       let s=op.zoom!=null?+op.zoom:fitS; s=Math.max(1,Math.min(op.cap||MAX(),s)); if(op.zoom==null&&op.cap&&s<1.12) s=1;
-      const Z=z.Z, S=s*kk; Z.s=s; Z.x=-S*qx; Z.y=-S*qy; z.apply(op.ms==null?(RM()?0:420):(RM()?0:op.ms)); return true; };
+      const Z=z.Z, S=s*kk; Z.s=s; Z.x=-S*qx; Z.y=-S*qy; z.apply(op.ms==null?(RM()?0:420):(RM()?0:op.ms),op.quiet); return true; };
     z.setInset=(px,ms)=>{ px=Math.max(0,Math.round(px||0)); if(px===z.inset) return; z.inset=px; z.apply(ms==null?(RM()?0:220):ms); };
     z.layer=layer;
     /* новый svg (следующий шаг): тот же масштаб и сдвиг сразу, без анимации */
@@ -6722,12 +6724,17 @@ window.CAM=(function(){
     return L.length; }
   /* шаг сменился: камера наезжает на новое построение (не больше ×1,45 и только если оно занимает малую часть листа), новые линии прорисовываются.
      Если студент сам увеличил чертёж — камера его не дёргает. o: {draw:true, back:false} */
-  function step(o){ o=o||{}; const z=PZ.active(), svg=svgOf(z); if(!svg) return;
+  /* работа камеры — в следующем кадре: смена шага рисуется сразу, без расчёта длин и рамок в обработчике нажатия;
+     новое построение до начала прорисовки спрятано (cam-pre), чтобы не мелькнуло целиком */
+  function step(o){ o=o||{}; const z=PZ.active(), svg=svgOf(z); if(!svg) return; const rm=PZ.RM();
+    if(o.draw&&!rm) svg.classList.add('cam-pre');
+    requestAnimationFrame(()=>{ if(!svg.isConnected) return; svg.classList.remove('cam-pre'); step0(z,svg,o); }); }
+  function step0(z,svg,o){
     if(o.draw) drawIn('new',700);
     if(z.Z.user||PZ.RM()) return;
     const R=bbox(svg,'new'), vb=svg.viewBox&&svg.viewBox.baseVal;
-    if(!R||!vb||!vb.width||(R[2]*R[3])/(vb.width*vb.height)>.3){ if(z.Z.s!==1) z.reset(380); }
-    else z.focusRect(R,{cap:1.45,pad:1.6,ms:420}); }
+    if(!R||!vb||!vb.width||(R[2]*R[3])/(vb.width*vb.height)>.3){ if(z.Z.s!==1) z.reset(380,true); }
+    else z.focusRect(R,{cap:1.45,pad:1.6,ms:420,quiet:true}); }
   return {focus,reset,highlight,drawIn,step,bbox:(ids)=>{ const z=PZ.active(); return bbox(svgOf(z),ids); },els:(ids)=>{ const z=PZ.active(); return els(svgOf(z),ids); }};
 })();
 function DRAWIN(els,stagger){
