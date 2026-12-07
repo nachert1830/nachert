@@ -30263,6 +30263,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   /* 07.12: сервер не ответил — повтор не чаще раза в 30 с (раньше план перерисовывался и снова спрашивал сервер без паузы: ~80 запросов в секунду без сети) */
   if(!INFO&&!pd&&!(Date.now()-(hubView.tried||0)<30000)){ hubView.tried=Date.now(); info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); }); }
+  /* S4: W5 e9-bank (bank.js) — «Твои ошибки» под главной кнопкой; «Повторить» — новый вариант в «Решу сам», как PICK главной кнопки */ try{ if(window.BANK) BANK.hub(v,id=>{ if(CUR&&CUR.id===id) CUR=null; PICK={at:Date.now(),kind:'step',id,mode:'try',hard:hardOf(id)}; }); }catch(e){}
   RKS.load(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   return 'Подготовка к РК3 · Подготовка к РК'; }
 
@@ -30300,6 +30301,7 @@ function addRes(id,ok,hints,o){ o=o||{}; const s=getS(), st=tState(s,id), d=day(
   st.r=(st.r||[]).concat([[d,ok?1:0,hints||0,x,sec,src]]).slice(-8); s.lx=id; setS(s);
   try{ if(prev&&d-prev>=7) TRACK('osr',{kind:'rk3-'+id,ok:ok&&!hints?1:0}); }catch(e){}
   /* Лаборатория обучения (lab.js, docs/LAB.md): исход «Решу сам» — сошлось ли и сколько подсказок; повтор темы через неделю */
+  /* S4: W5 e9-bank (bank.js) — копилка неверных сверок, у всех, невидимо */ try{ if(window.BANK) BANK.res(id,ok,hints,o); }catch(e){}
   try{ if(window.LABC){ const e={t:id,ok:ok?1:0,h:hints||0,x}; if(o.sd) e.sd=o.sd; /* S4 */ if(sec!=null) e.s=sec; if(src!=null) e.src=src; if(pp!=null){ e.pp=pp; e.rd=rd; } if(o.pk!=null) e.pk=o.pk?1:0; LABC.ev('res',e); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){} }
 /* первое предложение шага — что делаем (жирным), остальное — почему */
 function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-Z0-9«(Α-Ω])/); return m?[m[1],t.slice(m[0].length)]:[t,'']; }
@@ -39154,11 +39156,12 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="rk3tutor.js?v=11" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
-<script src="../lk/lib/lab.js?v=1" defer></script>
-<script src="lab.js?v=2" defer></script>
+<script src="../lk/lib/lab.js?v=2" defer></script>
+<script src="lab.js?v=3" defer></script>
 <script src="lab-ui.js?v=1" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
-<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=1" defer></script><script src="stuck.js?v=1" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
+<script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
+<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=2" defer></script>
 <script src="panel.js?v=4" defer></script>
