@@ -1,0 +1,61 @@
+name: Сайт — проверка и публикация
+# Открытый репозиторий: проверки и публикация этого же кода, бесплатно (GitHub Actions в открытых репозиториях).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        groups: [__SHARDS__]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            node_modules
+          key: pw-1.47.2-acorn8-${{ runner.os }}
+      - run: |
+          test -d node_modules/playwright || npm install --no-save --no-package-lock playwright@1.47.2 acorn@8
+          npx playwright install --with-deps chromium
+      - run: node tests/run.js --only=${{ matrix.groups }}
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка для быстрой загрузки
+        run: |
+          mkdir -p _site
+          tar --exclude=./.git --exclude=./.github --exclude=./_site --exclude=./tests --exclude=./tools --exclude=./README.md -cf - . | tar -xf - -C _site
+          node tools/md-page.js tests/README.md _site/check/index.html "Как проверяется сайт"
+          STRICT=1 node tools/site-build.js _site
+          node tools/site-prune.js _site && node tools/site-prune.js _site --check
+          test -f _site/CNAME && test -f _site/.nojekyll && ls _site/new/b/*.js >/dev/null
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: d
+        uses: actions/deploy-pages@v4
