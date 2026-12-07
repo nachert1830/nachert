@@ -208,7 +208,8 @@ function okNum(v,set){ if(v<=20&&Math.abs(v-Math.round(v))<1e-9) return true; co
   if(Math.abs(v-Math.round(v))<1e-9){ for(const x of set) if(Math.abs(x-v)<=0.5) return true; }   /* «30 мм» при «29,6» в задаче — округление, допустимо */
   return false; }
 const CMD_RE=/\[\[\s*([^\]]{1,80})\s*\]\]/g;
-function cmdsOf(text,C,st){ const acts=[], labels=new Set(), N=C.q.steps.length; labelsOf(C.q.given,labels); C.q.steps.forEach(s=>labelsOf(s.it,labels));
+function cmdsOf(text,C,st,H){ const acts=[], labels=new Set(), N=C.q.steps.length; labelsOf(C.q.given,labels); C.q.steps.forEach(s=>labelsOf(s.it,labels));
+  if(H&&H.on) H.labels.forEach(l=>labels.delete(l));   /* [[показать X]] закрытого шага — не подсвечиваем (п. 2.1) */
   String(text).replace(CMD_RE,(m,c)=>{ c=c.trim(); let r;
     if((r=/^шаг\s+(\d{1,2})$/i.exec(c))){ const k=+r[1]; if(k>=0&&k<=N&&(C.kind==='topic'||C.kind==='rk2'&&C.t)&&!acts.some(a=>a.do==='step')) acts.push({do:'step',k}); }
     else if((r=/^показать\s+(.+)$/i.exec(c))){ const L=r[1].split(/[\s,;]+/).map(x=>x.trim()).filter(x=>labels.has(x)).slice(0,4); if(L.length&&!acts.some(a=>a.do==='show')) acts.push({do:'show',labels:L}); }
@@ -310,10 +311,12 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(uk&&uSpent>=c.userRub*100) return backup('','budget');
     C.ctx=taskText(C,st); const meT=meText(C,meOf(b,C),memo); if(meT) C.ctx+='\n\nСТУДЕНТ (что о нём известно сайту):\n'+meT;
     const set=allowed(C,q,hist), LS=RT.labelSet(C);
+    /* 07.12 (п. 2.1): страж «не выдать ответ» — подписи и числа закрытых шагов вырезаются (числа самой задачи в set всё равно есть) */
+    const HID=RT.hiddenOf(C,st,numsIn,[q].concat(hist.map(h=>(h.q||'')+' '+(h.a||'')))), leak=tx=>HID.on&&RT.vetHidden(tx,HID,numsIn).length>0;
     /* 2. кеш: этот вопрос на этом шаге уже отвечала модель, ответ прошёл проверку — повторная проверка числами и подписями этой задачи */
     const ck=!hist.length?RT.cacheKey(C,st,q):null;
     if(ck){ const hit=await Promise.resolve(store.get('ratelimit',ck)).catch(()=>null);
-      if(hit&&hit.a&&hit.exp>t){ const sg=segments(hit.a,true).done; if(sg.every(x=>{ const v=vetSeg(x,set); return !v.cut&&!RT.vetFacts(v.t,C,LS).length; })) return reply(hit.a,withAsk3d(cmdsOf(hit.raw||'',C,st)),'cache'); } }
+      if(hit&&hit.a&&hit.exp>t){ const sg=segments(hit.a,true).done; if(sg.every(x=>{ const v=vetSeg(x,set); return !v.cut&&!RT.vetFacts(v.t,C,LS).length&&!leak(v.t); })) return reply(hit.a,withAsk3d(cmdsOf(hit.raw||'',C,st,HID)),'cache'); } }
     /* 3. модель: лёгкая по умолчанию; старшая — для сложного (своё решение, сравнение, повторное «не понимаю»), пока бюджет покупателя позволяет */
     const heavyOK=c.heavy&&c.model&&c.light&&!dayLow&&(!uk||uSpent<c.heavyRub*100)&&RT.wantsHeavy(cls,hist);
     const M0=c.light?(heavyOK?c.model:c.light):c.model;
@@ -321,7 +324,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(wantStream) ev('wait',{t:st.k>=0&&C.kind==='topic'?'Смотрю шаг '+(st.k+1)+'…':'Смотрю задачу…'});
     let used=0, said='', cut=0, rawLen=0;
     const take=(raw,final)=>{ const rest=raw.slice(used), sg=segments(rest,final);
-      sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut) cut++; else if(tx&&RT.vetFacts(tx,C,LS).length){ cut++; tx=''; }
+      sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut) cut++; else if(tx&&(RT.vetFacts(tx,C,LS).length||leak(tx))){ cut++; tx=''; }
         rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ said+=tx; if(wantStream) ev('delta',{t:tx}); } }); used+=sg.rest; };
     const call=M=>{ const o={messages:msgs,max:maxFor(q),temperature:0.3,timeout:40000,cache:true,cacheSplit:msgs[0].content.length,extra:c.extra&&Object.keys(c.extra).length?c.extra:undefined};
       return wantStream&&LLM.chatStream?LLM.chatStream({http,key:c.key},M,o,raw=>take(raw,false)):LLM.chat({http,key:c.key},M,o); };
@@ -334,7 +337,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(!r){ if(!said) return backup('','fallback'); r={message:{content:''},usage:null,model:M.model}; }
     const raw=String(r.message.content||''); take(raw,true);
     const kop=LLM.kopecks(M.model,r.usage,c.rate); if(kop){ await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY}); if(uk) await store.incr('ratelimit',uk,'n',kop,{exp:t+200*DAY}); }
-    let actions=cmdsOf(raw,C,st), answer=said.replace(/\n{3,}/g,'\n\n').trim(), src='model';
+    let actions=cmdsOf(raw,C,st,HID), answer=said.replace(/\n{3,}/g,'\n\n').trim(), src='model';
     /* проверка: вырезано больше трети ответа (или всё) — ответ заменяется проверенным из данных шага */
     if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=RT.fallbackAnswer(C,st,q,hist); answer=f.text; actions=f.actions||[]; src='verified'; }
     actions=withAsk3d(actions);

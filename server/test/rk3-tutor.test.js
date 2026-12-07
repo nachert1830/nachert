@@ -213,3 +213,18 @@ test('РК3 наставник: только Haiku — по умолчанию �
   assert.match(c.light.model,/haiku/,'лёгкая модель — Haiku');
   const yml=fs.readFileSync(path.join(__dirname,'..','..','.github','workflows','club.yml'),'utf8');
   assert.ok(!/RK3_TUTOR_HEAVY/.test(yml),'club.yml не передаёт RK3_TUTOR_HEAVY — старшая модель в облаке выключена'); });
+
+test('Страж «не выдать ответ» (07.12, п. 2.1): в «Решу сам» подписи и числа закрытых шагов вырезаются, в «Смотрю» — остаются',async()=>{
+  const q=GEN.make('perp',3,false), ans=(Math.round(q.ans*10)/10).toFixed(1).replace('.',',');
+  const leaky=`Начни с горизонтали через A: все перпендикуляры к a из точки A лежат в одной плоскости, и две прямые уровня её задают.\nПодумай, у какой прямой прямой угол виден на π₁ без искажения, и почему именно у неё.\nТочка D′ получится на a′.\nОтвет: |AD| = ${ans} мм.\nПотом сверь лист.\n[[показать D′ A′]]`;
+  const {c}=await setup(leaky); await paidStudent(c,'a');
+  let r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:3,k:0,mode:'try',rev:false,q:'а можно начать не с горизонтали?',consent:true},{as:'a'});
+  assert.equal(r.status,200); let a=r.data.answer;
+  assert.doesNotMatch(a,/D′/,'подпись закрытого шага'); assert.ok(!a.includes(ans),'ответ задачи: '+a); assert.match(a,/горизонтали через A/);
+  assert.ok(r.data.cut>=2); assert.deepEqual(r.data.actions.filter(x=>x.do==='show'),[{do:'show',labels:['A′']}],'подсветка — только открытое');
+  r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:3,k:3,mode:'watch',q:'а можно начать не с горизонтали?',consent:true},{as:'a'});
+  a=r.data.answer; assert.match(a,/D′/); assert.ok(a.includes(ans),'в «Смотрю» на последнем шаге ответ можно');
+  /* то, что студент уже видит или сам написал, — не скрытое */
+  const H=require('../lib/rk3/tutor-route').hiddenOf({kind:'topic',q},{k:3,mode:'try',rev:false},T.numsIn,['у меня вышло '+ans]);
+  assert.ok(!H.nums.has(Math.round(q.ans*10)/10),'число из слов студента'); assert.ok(!H.labels.has('D′'),'D′ — в открытом шаге 3'); assert.ok(H.labels.size===0||!H.labels.has('A′'));
+});

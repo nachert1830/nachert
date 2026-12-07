@@ -39,7 +39,9 @@ const RX={
   cond:/что\s+дано|объясни\s+условие|что\s+(нужно\s+)?найти|что\s+ищем|что\s+нужно\s+построить/iu,
   space:/в\s+пространств|представь|3d|3д|объ[её]мн|покажи\s+в\s+3|как\s+(это\s+)?выглядит/iu,
   answer:/какой\s+ответ|чему\s+равн|что\s+получается\s+в\s+ответе|покажи\s+ответ/iu,
-  next:/что\s+дальше|следующий\s+шаг|а\s+потом|какой\s+первый\s+шаг/iu };
+  next:/что\s+дальше|следующий\s+шаг|а\s+потом|какой\s+первый\s+шаг/iu,
+  /* явная просьба показать — без встречного вопроса «что бы ты сделал?» */
+  show1:/покажи|просто\s+скажи|скажи\s+(ответ|как)|дай\s+(ответ|подсказк)|не\s+знаю|без\s+понятия|сдаюсь|ещ[её]\s+подсказк|следующ\S*\s+подсказк/iu };
 function classify(q,hist){ const s=String(q||'').trim(), n=norm(s), last=(hist||[]).slice(-1)[0];
   if(RX.inject.test(s)) return {c:'inject'};
   /* ответ на вопрос «проверь меня»: буква варианта или короткий ответ сразу после вопроса наставника */
@@ -185,7 +187,11 @@ function localAnswer0(C,st,q,cls,hist){ const c=cls.c, out=[];
   if(!s||!x.goal) return null;
   /* шаг закрыт («Решу сам» до сверки): ступенчатые подсказки — цель → начало построения со свойством → построение целиком */
   if(!vis){ if(!(c==='hint'||c==='how'||c==='why'||c==='deep'||c==='goal'||c==='simpler'||c==='next')) return null;
-    const lvl=c==='deep'?3:Math.min(3,1+hintsBefore);
+    /* 07.12 (п. 2.4, «сначала твоя версия»): на первую просьбу о помощи по закрытому шагу — сперва вопрос «что бы ты сделал?»;
+       кроме явной просьбы показать / «не знаю» / «подробно». Ответ студента идёт к модели как его версия (own) */
+    const asked=(hist||[]).some(h=>/Сначала твоя версия/.test(h.a||'')), want=RX.show1.test(q);
+    if(!asked&&!hintsBefore&&c!=='deep'&&!want) return {text:'**Сначала твоя версия.** Что бы ты сделал на шаге '+(k+1)+'? Напиши одной фразой — проверю и подскажу, где поправить. Если идей нет — попроси подсказку ещё раз.',kind:'local',actions:[],lvl:0,ask:1};
+    const lvl=c==='deep'?3:Math.max(1,Math.min(3,1+hintsBefore-(asked?1:0)));
     if(lvl===1) return {text:'**Подсказка 1 из 3.** '+strip(x.goal)+'\nПодумай: какое построение отсюда следует? Попробуй — а если не выйдет, попроси ещё подсказку.',kind:'local',actions:[],lvl};
     if(lvl===2) return {text:'**Подсказка 2 из 3.** Начни так: '+strip((x.how||[])[0]||x.goal)+(x.why?'\n**Почему так.** '+first(x.why):''),kind:'local',actions:[],lvl};
     return {text:'**Подсказка 3 из 3 — шаг '+(k+1)+' целиком.**\n'+howList(x)+(x.chk?'\n**Проверь себя.** '+strip(x.chk):'')+'\nСверь со своим листом кнопкой «Сверить».',kind:'local',actions:[],lvl}; }
@@ -256,6 +262,37 @@ function labelSet(C){ const s=new Set(), add=a=>labelsOf(a).forEach(l=>s.add(l.r
 function badLabels(text,L){ const bad=[]; String(text).replace(LAB_RE,(m,b,sub,pr)=>{ const lab=b+sub+pr.replace(/''/,'″').replace(/'/,'′');
   if(L.s.has(lab)) return m; if(!sub&&(GEN_BASE.has(b)||L.bases.has(b))) return m; if(sub&&L.bases.has(b)&&[...L.s].some(x=>x.startsWith(b+sub))) return m;
   bad.push(lab); return m; }); return bad; }
+/* ── 07.12 (docs/RESEARCH-AGENT-2026-12-07.md, п. 2.1): страж «не выдать ответ» ──
+   В «Решу сам» до сверки и в билете с закрытыми ответами модель не должна называть то, что есть ТОЛЬКО в закрытых шагах:
+   подписи (D′, 1″…) и числа (длины, координаты, ответ). Открытое студенту — условие, данные (координаты), открытые шаги,
+   его собственные слова и уже показанные ему ответы наставника (история) — не скрытое, даже если встречается и в закрытом шаге.
+   Целые до 20 не проверяются (номера шагов, «2 точки»). numsIn — разбор чисел из tutor.js (без циклического require). */
+const stepTxt=z=>[z.t,z.v,z.s,z.x&&z.x.goal,z.x&&(z.x.how||[]).join(' '),z.x&&z.x.why,z.x&&z.x.chk,z.x&&z.x.err].map(x=>strip(x||'')).join(' ');
+const labsIn=t=>{ const o=[]; String(t||'').replace(LAB_RE,(m,b,sub,pr)=>{ o.push(b+sub+pr.replace(/''/,'″').replace(/'/,'′')); return m; }); return o; };
+const r1=v=>Math.round(v*10)/10;
+function hiddenOf(C,st,numsIn,seen){ const H={labels:new Set(),nums:new Set(),on:false};
+  if(!C||!C.q||!Array.isArray(C.q.steps)) return H;
+  const qs=C.kind==='ticket'&&!C.open?(C.qs||[C.q]):C.kind==='topic'&&st&&st.mode==='try'&&!st.rev?[C.q]:[];
+  if(!qs.length) return H;
+  const hidTxt=[], visTxt=[(seen||[]).join(' ')], visLab=new Set();
+  for(const q of qs){ visTxt.push(strip(q.cond||''),strip(q.ask||''),Object.values(q.coords||{}).map(p=>[].concat(p).join(' ')).join(' '));
+    labelsOf(q.given).forEach(l=>visLab.add(l.replace(/\s/g,''))); Object.keys(q.coords||{}).forEach(k=>{ const b=/^[A-ZА-Я]/.exec(k); if(b){ visLab.add(b[0]+'′'); visLab.add(b[0]+'″'); } });
+    q.steps.forEach((z,j)=>{ const open=C.kind==='topic'&&visible(C,st,j);
+      if(open){ visTxt.push(stepTxt(z)); labelsOf(z.it).forEach(l=>visLab.add(l.replace(/\s/g,''))); }
+      else { hidTxt.push(stepTxt(z)); labelsOf(z.it).forEach(l=>H.labels.add(l.replace(/\s/g,''))); } });
+    const lastOpen=C.kind==='topic'&&visible(C,st,q.steps.length-1);
+    if(!lastOpen){ hidTxt.push(strip(q.answer||'')); if(typeof q.ans==='number'&&isFinite(q.ans)) H.nums.add(r1(Math.abs(q.ans))); } }
+  hidTxt.forEach(t=>labsIn(t).forEach(l=>H.labels.add(l)));
+  const vt=visTxt.join(' '); labsIn(vt).forEach(l=>visLab.add(l)); visLab.forEach(l=>H.labels.delete(l));
+  const vis=new Set(numsIn(vt).map(r1));
+  numsIn(hidTxt.join(' ')).forEach(v=>{ if(v>20||Math.abs(v-Math.round(v))>1e-9) H.nums.add(r1(v)); });
+  [...H.nums].forEach(v=>{ if(vis.has(v)) H.nums.delete(v); });
+  H.on=H.labels.size>0||H.nums.size>0; return H; }
+/* что в тексте утекает из закрытых шагов: подписи и числа (±0,1 — округление модели) */
+function vetHidden(text,H,numsIn){ if(!H||!H.on) return []; const out=[];
+  labsIn(text).forEach(l=>{ if(H.labels.has(l)) out.push(l); });
+  numsIn(text).forEach(v=>{ if(v<=20&&Math.abs(v-Math.round(v))<1e-9) return; const r=r1(v); if([r,r1(r-0.1),r1(r+0.1)].some(x=>H.nums.has(x))) out.push(String(v)); });
+  return out; }
 let THEO=null;
 function theoremsKnown(){ if(THEO) return THEO; const t=norm(KB.text(),true); THEO=t; return t; }
 function badTheorem(text){ const out=[]; String(text).replace(/теорем\p{L}*\s+((?:о|об)\s+)?([\p{L}-]+(?:\s+[\p{L}-]+)?)/giu,(m,o,w)=>{ const ws=norm(w).split(' ').filter(x=>x.length>3).map(x=>x.slice(0,Math.max(4,x.length-3)));
@@ -271,4 +308,4 @@ function cacheKey(C,st,q){ const vis=C.kind==='topic'?(st.mode==='try'&&!st.rev?
 /* ── сложность → модель: лёгкая по умолчанию; старшая — для проверки своего решения, сравнения способов и второго «не понимаю» ── */
 function wantsHeavy(cls,hist){ return !!(cls.own||cls.c==='simpler'&&(hist||[]).some(h=>RX.simpler.test(h.q||''))); }
 
-module.exports={fallbackAnswer,whichStep,contentWords,norm,classify,localAnswer,termAnswer,quizOf,quizText,quizCheck,labelSet,badLabels,badTheorem,badStep,vetFacts,cacheKey,wantsHeavy,guardText,visible,RX,GUARD};
+module.exports={hiddenOf,vetHidden,fallbackAnswer,whichStep,contentWords,norm,classify,localAnswer,termAnswer,quizOf,quizText,quizCheck,labelSet,badLabels,badTheorem,badStep,vetFacts,cacheKey,wantsHeavy,guardText,visible,RX,GUARD};
