@@ -70,7 +70,7 @@ const EXPS=[
      Каждая запись — отдельным блоком: эксперимент снимается с волны удалением своего блока, своей строки в WAVE2/GUARD/TRIGGER
      (lk/lib/ab.js) и своего ключа в server/lib/lab/prereg.lock.json. ── */
   /* W1 */
-  { id:'e5-stuck', start:'2026-12-08', stop:'2026-12-12', hash:'fmix', ext:'tools/analyze-ab.js', was:'on',
+  { id:'e5-stuck', start:'2026-12-08', stop:'2026-12-12', hash:'fmix', ext:'tools/analyze-ab.js', was:'off',   /* до волны строку прятал CSS #stuck,.stuck{display:none!important} (new/index.html, с 03.12) — студенты её не видели */
     title:'Детектор застревания: мягкая строка наставника при двух ошибках подряд, откатах по шагам или переборе подсказок',
     arms:['off','on'], control:'off',
     hypothesis:'В «Решу сам» РК3 детектор застревания (ветвь on: одна строка наставника под шагом при ≥ 2 неверных сверках за 10 мин, '+
