@@ -8,6 +8,8 @@
 (function(){ 'use strict';
 const ls={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
 const MIN=60e3, COOL=3*MIN;
+/* развилка эксперимента: нет помощника LABC.on или он бросил ошибку — как сегодняшний сайт (приём включён) */
+const labOn=id=>{ try{ return !(window.LABC&&LABC.on&&!LABC.on(id)); }catch(e){ return true; } };
 /* чистая функция (для проверки): журнал [{t, e:'err'|'nav'|'hint', k}] → сигнал или null */
 function detect(log,now){ const L=(log||[]).filter(x=>now-x.t<=10*MIN);
   if(L.filter(x=>x.e==='err').length>=2) return {sig:'errors'};
@@ -35,8 +37,9 @@ function offer(S,C){ const sol=document.getElementById('rk3Sol'), at=sol&&sol.qu
     if(S.sig==='errors'&&T&&T.ask) T.ask('Не сходится — помоги найти, на каком шаге я ошибся, но не говори ответ.');
     else if(S.sig==='back'){ const g=document.querySelector('#rk3Sol [data-gap]'); if(g&&!/Скрыть/.test(g.textContent)) g.click(); else if(T&&T.ask) T.ask('Откуда точки на шаге '+(S.k+1)+'?'); }
     else if(T&&T.open) T.open({}); });
-  try{ window.TRACK&&TRACK('stuck',{sig:S.sig,a:'show'}); }catch(_){} return true; }
+  try{ window.TRACK&&TRACK('stuck',{sig:S.sig,a:'show'}); }catch(_){} try{ window.LABC&&LABC.ev('stuck',{t:C.id,sd:(C.seed>>>0).toString(36),k:C.k}); }catch(_){} return true; }
 function tick(){ if(!/^#\/ng\/rk3\/p\//.test(location.hash)){ prev=null; return; } if(ls.get('stuck_off')==='1') return;
+  if(!labOn('e5-stuck')) return;   /* эксперимент e5-stuck (lk/lib/lab.js): ветвь off — без строки */
   let C=null; try{ C=window.RK3P&&RK3P.tutorCtx?RK3P.tutorCtx():null; }catch(e){} if(!C||C.kind!=='topic') return;
   const now=Date.now(), key=C.id+':'+C.seed, hl=Object.values(C.hint||{}).reduce((a,b)=>a+(+b||0),0);
   if(!prev||prev.key!==key){ log=[]; prev={key,k:C.k,hl}; return; }
@@ -47,5 +50,5 @@ function tick(){ if(!/^#\/ng\/rk3\/p\//.test(location.hash)){ prev=null; return;
   const S=detect(log,now); if(!S) return; if(S.sig==='errors'&&document.querySelector('[data-labfail]')) return;
   if(offer(S,C)){ shownAt=now; ls.set('stuck_at',String(now)); log=[]; } }
 setInterval(tick,1000);
-self.STUCK={detect,_tick:tick,_log:()=>log};
+self.STUCK={detect,labOn,_tick:tick,_log:()=>log};
 })();
