@@ -28,7 +28,7 @@ async function run(){ const {chromium,devices}=require('playwright'), br=await c
       if(S.size>1) add('Тетрадь №'+n,'лист меняет размер: '+[...S].join(', ')); info.push('тетрадь №'+n+': смена шага '+(T.length?Math.round(Math.max(...T)):'-')+' мс (макс.)'); }
     /* прошлые шаги — блеклые */
     await p.goto(H.URL+'new/#/ng/tasks/38'); await p.waitForTimeout(800); for(let i=0;i<3;i++){ await p.evaluate(()=>document.querySelector('.pl-main').click()); await p.waitForTimeout(250); }
-    { const o=await p.evaluate(()=>{ const a=document.querySelector('.pl-paper svg.dwg .g-old line, .pl-paper svg.dwg .g-old path'), b=document.querySelector('.pl-paper svg.dwg .g-new line, .pl-paper svg.dwg .g-new path'); return [a?+getComputedStyle(a).opacity:null,b?+getComputedStyle(b).opacity:null]; });
+    { const o=await p.evaluate(()=>{ const a=document.querySelector('.pl-paper svg.dwg .g-old line, .pl-paper svg.dwg .g-old path'), b=document.querySelector('.pl-paper svg.dwg .g-new line, .pl-paper svg.dwg .g-new path'), op=e=>+getComputedStyle(e).opacity*+getComputedStyle(e).strokeOpacity; return [a?op(a):null,b?op(b):null]; });
       if(!(o[0]!=null&&o[0]<.5)) add('Тетрадь','прошлые шаги не блеклые: opacity '+o[0]); if(!(o[1]==null||o[1]>.9)) add('Тетрадь','текущий шаг не яркий: '+o[1]); }
     /* CAM в плеере */
     { const r=await p.evaluate(async()=>{ if(!window.CAM||!window.PZ) return 'нет CAM/PZ'; const z=PZ.active(); if(!z) return 'нет активного чертежа';

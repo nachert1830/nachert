@@ -5483,12 +5483,12 @@ body .pl-zoom .pl-zb.past.on i{background:currentColor}
    Только на экране: печать (allStepsHTML, листы ДЗ) — без изменений. Политика цвета — docs/color-policy.md («Прошлые шаги»). */
 @media screen{
   svg.dwg .g-old{opacity:1}
-  svg.dwg .g-old :is(line,path,polyline,polygon,ellipse,rect,circle){opacity:.36}
+  svg.dwg .g-old :is(line,path,polyline,polygon,ellipse,rect,circle){stroke-opacity:.36;fill-opacity:.36}   /* не opacity: без отдельного слоя на каждый элемент — дешевле отрисовка */
   svg.dwg .g-old .mc{opacity:1}
   svg.dwg .g-old [stroke-width="2.3"],svg.dwg .g-old [stroke-width="2.5"],svg.dwg .g-old [stroke-width="2.6"],svg.dwg .g-old [stroke-width="2.7"]{stroke-width:1.4px}
   svg.dwg .g-old [stroke-width="1.6"],svg.dwg .g-old [stroke-width="1.5"],svg.dwg .g-old [stroke-width="1.3"]{stroke-width:1px}
   svg.dwg .g-old [stroke-width="1.1"],svg.dwg .g-old [stroke-width="1.05"],svg.dwg .g-old [stroke-width="1"]{stroke-width:.75px}
-  svg.dwg .g-old [stroke="#c9302c"]{opacity:.6}
+  svg.dwg .g-old [stroke="#c9302c"]{stroke-opacity:.6}
   svg.dwg .g-old text{opacity:.62}
 }
 .pz-on{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
