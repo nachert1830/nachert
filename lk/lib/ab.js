@@ -10,13 +10,33 @@ const mskDayEnd=d=>(d+1)*DAY-MSK;   /* первая миллисекунда с�
 /* ── эксперименты волны 07.12 — из lk/lib/lab.js (там же предрегистрация под замком CI: tools/lab/lock.js), разбор — здесь ── */
 /* подтверждающее семейство для поправки Холма — 4 проверки (docs/PREREG-2026-12-07.md, раздел 5) */
 const FAMILY=[['e2-socratic','fix'],['e2-socratic','next'],['e3-plan','d1'],['e4-predict','solo48']];
-const GUARD={'e2-socratic':['abandon'],'e4-predict':['watch_done']};   /* ограничители: смотрят на вред, решения «включить» не дают */
+/* волна W1–W6 (07.12, вечер; docs/HYPOTHESES-2026-12-07.md §2, PREREG §8): своё семейство Холма из первичных метрик волны,
+   отдельно от H1–H3 (их поверхность не меняется). Эксперимент, снятый с волны, — удалить его строку здесь, в GUARD и TRIGGER. */
+const WAVE2=[
+  ['e5-stuck','done2h'],
+  ['e6-gap','solo48'],
+  ['e7-next','topics72'],
+  ['e8-back','solo48'],
+  ['e9-bank','clean72'],
+  ['e10-aar','mockfix72']];
+const FAMILIES=[FAMILY,WAVE2];
+const GUARD={'e2-socratic':['abandon'],'e4-predict':['watch_done'],   /* ограничители: смотрят на вред, решения «включить» не дают */
+  'e5-stuck':['abandon'],
+  'e6-gap':['abandon'],
+  'e7-next':['abandon'],
+  'e8-back':['abandon'],
+  'e9-bank':['abandon'],
+  'e10-aar':['abandon']};
 const EXPS=LAB.EXPS.filter(x=>x.ext==='tools/analyze-ab.js').map(x=>Object.assign({},x,{
-  confirm:FAMILY.filter(f=>f[0]===x.id).map(f=>f[1]), guard:GUARD[x.id]||[] }));
+  confirm:FAMILIES.reduce((a,F)=>a.concat(F),[]).filter(f=>f[0]===x.id).map(f=>f[1]), guard:GUARD[x.id]||[] }));
 
 /* ── метрики: функция от событий студента (по времени) и момента среза → значение или null (нет наблюдения) ── */
 /* события, которые показывает сайт сам, а не делает студент: не считаются действием */
 const AUTO=['fail','visit','plan','nudge'];
+/* волна W1–W6: показы приёмов сайтом (a≠'go') — тоже не действие студента; нажатие (a='go') и открытие цепочки gap — действие.
+   Этих событий до волны не было, поэтому abandon у e1–e4 по прежним событиям считается как раньше. */
+const SHOWN=['stuck','back','bank','aar'];
+const acted=x=>AUTO.indexOf(x.e)<0&&!(SHOWN.indexOf(x.e)>=0&&x.a!=='go');
 const same=(a,b)=>a.t===b.t&&String(a.sd)===String(b.sd);
 const firstOf=(L,f)=>{ for(const x of L) if(f(x)) return x; return null; };
 const METRICS={
@@ -35,7 +55,7 @@ const METRICS={
   reveal:{type:'bin',title:'Нажал «Показать решение» за 30 мин (меньше — лучше)',
     f:(L,F,asof)=>{ if(F.ts+30*MIN>asof) return null; return firstOf(L,x=>x.e==='reveal'&&same(x,F)&&x.ts>F.ts&&x.ts<=F.ts+30*MIN)?1:0; }},
   abandon:{type:'bin',title:'Ушёл: ни одного действия 30 мин после ошибки (ограничитель, меньше — лучше)',
-    f:(L,F,asof)=>{ if(F.ts+30*MIN>asof) return null; return firstOf(L,x=>x.ts>F.ts&&x.ts<=F.ts+30*MIN&&AUTO.indexOf(x.e)<0)?0:1; }},
+    f:(L,F,asof)=>{ if(F.ts+30*MIN>asof) return null; return firstOf(L,x=>x.ts>F.ts&&x.ts<=F.ts+30*MIN&&acted(x))?0:1; }},
   tfix:{type:'num',title:'Секунд от ошибки до верного повтора (только дорешавшие; описательно)',
     f:(L,F)=>{ const ok=firstOf(L,x=>x.e==='retry'&&same(x,F)&&x.ok&&x.ts>F.ts&&x.ts<=F.ts+30*MIN); return ok?(ok.ts-F.ts)/1000:null; }},
   /* e3: триггер — первая сверка res в окне */
@@ -55,12 +75,36 @@ const METRICS={
   solo_cond:{type:'bin',title:'Первая сверка нового варианта той же темы — без подсказок (среди попробовавших)',
     f:(L,F)=>{ const r=firstOf(L,x=>x.e==='res'&&x.t===F.t&&String(x.sd)!==String(F.sd)&&x.ts>F.ts&&x.ts<=F.ts+48*HOUR); return r?(r.ok&&!r.h?1:0):null; }},
   watch_done:{type:'bin',title:'Досмотрел разбор до последнего шага за 60 мин (ограничитель)',
-    f:(L,F,asof)=>{ if(F.ts+60*MIN>asof) return null; return firstOf(L,x=>x.e==='watch_end'&&same(x,F)&&x.ts>=F.ts&&x.ts<=F.ts+60*MIN)?1:0; }}
+    f:(L,F,asof)=>{ if(F.ts+60*MIN>asof) return null; return firstOf(L,x=>x.e==='watch_end'&&same(x,F)&&x.ts>=F.ts&&x.ts<=F.ts+60*MIN)?1:0; }},
+  /* ── волна W1–W6 (lk/lib/lab.js, analysis каждой записи) ── */
+  /* e5: триггер — первое начало «Решу сам» (start) */
+  done2h:{type:'bin',title:'За 2 ч после начала «Решу сам» — верная сверка того же варианта (подсказки разрешены; ITT)',
+    f:(L,F,asof)=>{ if(F.ts+2*HOUR>asof) return null; return firstOf(L,x=>x.e==='res'&&same(x,F)&&x.ok&&x.ts>F.ts&&x.ts<=F.ts+2*HOUR)?1:0; }},
+  /* e9: триггер — первая неверная сверка (fail) */
+  clean72:{type:'bin',title:'За 72 ч после ошибки решил чисто новый вариант той же темы (ok, без подсказок; ITT)',
+    f:(L,F,asof)=>{ if(F.ts+72*HOUR>asof) return null;
+      return firstOf(L,x=>x.e==='res'&&x.t===F.t&&String(x.sd)!==String(F.sd)&&x.ok&&!x.h&&x.ts>F.ts&&x.ts<=F.ts+72*HOUR)?1:0; }},
+  /* e7: триггер — первый заход в раздел РК3 (visit pg=rk3) */
+  topics72:{type:'num',title:'Число разных тем, решённых без подсказок за 72 ч после первого захода в РК3 (все, ITT; Уэлч)',
+    f:(L,F,asof)=>{ if(F.ts+72*HOUR>asof) return null; const T=new Set();
+      for(const x of L) if(x.e==='res'&&x.t&&x.ok&&!x.h&&x.ts>F.ts&&x.ts<=F.ts+72*HOUR) T.add(x.t); return T.size; }},
+  /* e10: триггер — первая сверка задачи пробного РК3 (res src=2); тот же билет — res src=2 за 60 мин от триггера */
+  mockfix72:{type:'bin',title:'За 72 ч решил чисто тему, проваленную в пробном РК3 (среди провалившихся хотя бы одну)',
+    f:(L,F,asof)=>{ if(F.ts+72*HOUR>asof) return null; const bill=x=>x.e==='res'&&x.src===2&&x.ts>=F.ts&&x.ts<=F.ts+60*MIN;
+      const bad=new Set(L.filter(x=>bill(x)&&!x.ok&&x.t).map(x=>x.t)); if(!bad.size) return null;
+      return firstOf(L,x=>x.e==='res'&&bad.has(x.t)&&x.ok&&!x.h&&!bill(x)&&x.ts>F.ts&&x.ts<=F.ts+72*HOUR)?1:0; }}
 };
 const TRIGGER={
   'e2-socratic':x=>x.e==='fail'&&(x.kind==='num'||x.kind==='self'),
   'e3-plan':x=>x.e==='res',
-  'e4-predict':x=>x.e==='watch'
+  'e4-predict':x=>x.e==='watch',
+  /* волна W1–W6 */
+  'e5-stuck':x=>x.e==='start',
+  'e6-gap':x=>x.e==='watch'||x.e==='start',
+  'e7-next':x=>x.e==='visit'&&x.pg==='rk3',
+  'e8-back':x=>x.e==='res'&&!!x.ok&&x.src!==2,   /* экран результата «Решу сам», не пробный РК3 */
+  'e9-bank':x=>x.e==='fail',
+  'e10-aar':x=>x.e==='res'&&x.src===2
 };
 
 /* ── статистика ── */
@@ -150,9 +194,9 @@ function analyzeExp(x,ev,o){ o=o||{}; const t0=Date.parse(x.start+'T00:00:00Z'),
 
 function analyzeAll(rows,o){ o=o||{}; const ev=normalize(rows), list=o.exp?EXPS.filter(x=>x.id===o.exp):EXPS;
   const res=list.map(x=>analyzeExp(x,ev,o));
-  if(!o.blind&&!o.guard){ /* Холм по подтверждающему семейству (только присутствующие в разборе) */
-    const cells=FAMILY.map(([id,m])=>{ const r=res.find(y=>y.id===id); return r&&r.metrics.find(z=>z.metric===m)||null; });
-    const adj=holm(cells.map(c=>c&&c.p!=null?c.p:null)); cells.forEach((c,i)=>{ if(c) c.pHolm=adj[i]; }); }
+  if(!o.blind&&!o.guard){ /* Холм по каждому семейству отдельно — H1–H3 (FAMILY) и волна W1–W6 (WAVE2); только присутствующие в разборе */
+    FAMILIES.forEach(FM=>{ const cells=FM.map(([id,m])=>{ const r=res.find(y=>y.id===id); return r&&r.metrics.find(z=>z.metric===m)||null; });
+      const adj=holm(cells.map(c=>c&&c.p!=null?c.p:null)); cells.forEach((c,i)=>{ if(c) c.pHolm=adj[i]; }); }); }
   /* e1-nudge — своим разбором, со слепотой до minN (lk/lib/lab.js) */
   let e1=null; if(!o.exp||o.exp==='e1-nudge'){ try{ e1=LAB.analyze('e1-nudge',ev,o.asof); }catch(e){ e1=null; } }
   return {exps:res,e1,events:ev.length}; }
@@ -206,10 +250,18 @@ function synth(o){ o=o||{}; const N=o.students||800, seed=o.seed||1, r=rng(seed*
     /* e3: возврат на следующий день */
     if(arms['e3-plan']==='plan'){ put('plan',ts0+5*MIN+2000,{t}); if(r()<0.5) put('plan_ok',ts0+5*MIN+5000,{t,w:1+Math.floor(r()*3)}); }
     if(r()<P('d1',arms['e3-plan'],'plan')){ const d=mskDay(ts0+5*MIN)+1; put('visit',d*DAY-MSK+10*HOUR,{pg:'rk3'}); } }
+  /* o.mock (волна W1–W6, e10-aar): ещё 40 % студентов — только пробный РК3 (3 задачи res src=2) и починка проваленных тем.
+     Отдельный генератор и отдельные студенты: данные без o.mock — прежние, e2–e4 их не видят иначе как лишних студентов. */
+  if(o.mock){ const r2=rng(seed*53+11), fx=E.mockfix||[0.35,0.5];
+    for(let i=0;i<Math.round(N*0.4);i++){ const lid=lidOf(100000+i,seed), arms={}; EXPS.forEach(x=>{ arms[x.id]=armOf(lid,x); });
+      const put=(e,ts,f)=>rows.push(Object.assign({lid,e,ts,arms},f||{})), ts=T0+Math.floor(r2()*3*DAY);
+      put('visit',ts-60e3,{pg:'rk3'}); const sh=topics.slice().sort(()=>r2()-0.5).slice(0,3);
+      sh.forEach((t,j)=>{ const ok=r2()<0.5; put('res',ts+j*3*MIN,{t,ok:ok?1:0,h:0,src:2});
+        if(!ok&&r2()<fx[arms['e10-aar']==='on'?1:0]){ const u=ts+(1+Math.floor(r2()*48))*HOUR; put('start',u,{t,sd:'m'+i+j}); put('res',u+9*MIN,{t,sd:'m'+i+j,ok:1,h:0}); } }); } }
   return rows; }
 
 
-const M={EXPS,FAMILY,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
+const M={EXPS,FAMILY,WAVE2,GUARD,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
   stat:{normCdf,normInv,wilson,newcombe,propZ,fisher,pBin,welch,holm,srm,tTwoSided,tInv,nPerArm,mde},mskDay};
 if(typeof module!=='undefined'&&module.exports) module.exports=M; else self.LABAB=M;
 })();

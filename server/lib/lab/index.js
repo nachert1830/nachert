@@ -11,6 +11,7 @@
    GET  /api/admin/lab/export — строки таблицы lab (JSON-массив) для tools/analyze-ab.js; волна 07.12 разбирается там (docs/PREREG-2026-12-07.md).
        e (07.12): fail {t, sd, kind num|self, fb, src, k} · retry {t, sd, ok, n} · reveal {t, sd} · visit {pg} · plan/plan_no/plan_back {t} · plan_ok {t, w}
           · watch/watch_end {t, sd} · pred {t, sd, k, ok} · pred_skip {t, sd, k}; у start/res — номер варианта sd.
+       e (волна W1–W6): stuck {t, sd, k, sig errors|back|gaming, a show|go} · gap {t, sd, k} · back {t, sd, k, a} · bank {n, a, t?} · aar {n, a, t?}.
    digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
    Таблица lab, хранится 400 дней (уборка — app.js → maintain). */
 'use strict';
@@ -28,8 +29,14 @@ function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||
   if(e==='rk3'){ const o={e}; ['a','b','v'].forEach(k=>{ o[k]=x[k]?1:0; }); for(const k of ['pa','pb','pv','rd']){ const v=clamp(x[k],0,100); if(v==null) return null; o[k]=v; } return o; }
   /* волна 07.12 (docs/PREREG-2026-12-07.md, приложение Б): заход на сайт — только раздел; остальное — тема РК3 и номер варианта sd */
   if(e==='visit') return {e,pg:VISIT_PG.indexOf(x.pg)>=0?x.pg:'x'};
+  /* волна W1–W6 (07.12, вечер): показ (a=show) или нажатие (a=go) приёма; bank (страница РК3) и aar (итог пробного РК3) — без одной темы:
+     n — сколько ошибок в блоке, t — тема, только если нажата тренировка по ней */
+  const a=x.a==='go'?'go':'show';
+  if(e==='bank'||e==='aar'){ const o={e,a}, n=clamp(x.n,0,99); if(n!=null) o.n=n; const tt=String(x.t||''); if(tt&&GEN.TOP(tt)) o.t=tt; return o; }
   const t=String(x.t||''); if(!GEN.TOP(t)) return null;
   const o={e,t}; const sd=String(x.sd==null?'':x.sd); if(/^[a-z0-9]{1,12}$/.test(sd)) o.sd=sd;
+  if(e==='stuck'||e==='gap'||e==='back'){ const k=clamp(x.k,-1,40); if(x.k!=null&&k!=null) o.k=k; if(e!=='gap') o.a=a;
+    if(e==='stuck'&&/^(errors|back|gaming)$/.test(x.sig)) o.sig=x.sig; return o; }
   if(e==='fail'){ if(!/^(num|self)$/.test(x.kind)) return null; o.kind=x.kind; o.fb=/^(plain|socratic)$/.test(x.fb)?x.fb:'plain'; o.src=/^(kb|llm|none)$/.test(x.src)?x.src:'none';
     if(x.k!=null&&clamp(x.k,-1,40)!=null) o.k=clamp(x.k,-1,40); return o; }
   if(e==='retry'){ o.ok=x.ok?1:0; o.n=clamp(x.n,1,9)||1; return o; }
