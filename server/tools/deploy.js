@@ -88,6 +88,12 @@ async function eyesPick(folder){ const EY=require('../lib/eyes');
   return {model:r.model,opts:Object.keys(t.best.opts).length?Buffer.from(JSON.stringify(t.best.opts)).toString('base64url'):''}; }
 /* переменные текущей версии функции: что владелец задал при прошлом развёртывании (Telegram id владельца, имя бота, Яндекс ID) */
 function currentEnv(){ const v=get(['serverless','function','version','get-by-tag','--function-name',NAMES.api,'--tag','$latest']); return (v&&v.environment)||{}; }
+/* настройки из прошлых версий функции: для каждой переменной — самое свежее непустое значение (07.12: развёртывание с компьютера
+   однажды поставило версию без vars из GitHub — их значения остались только в более ранних версиях) */
+function pastEnv(){ const l=get(['serverless','function','version','list','--function-name',NAMES.api])||[]; const out={};
+  (Array.isArray(l)?l:[]).sort((a,b)=>String(b.created_at||b.createdAt||'').localeCompare(String(a.created_at||a.createdAt||'')))
+    .forEach(v=>{ const e=v.environment||{}; Object.keys(e).forEach(k=>{ if(e[k]&&!(k in out)) out[k]=e[k]; }); });
+  return out; }
 
 /* zip без зависимостей: deflate из zlib + CRC-32 */
 const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
@@ -298,6 +304,8 @@ async function main(){
   const probe=await siteProbe(), front=(E('FRONT_URL')||'').replace(/\/club\/$/,'/lk/')||(probe.ok?SITE_FRONT:SITE_FRONT.replace('https://','http://'));
   say('  страница кабинета: '+front+' ('+probe.text+')');
   if(!probe.ok) say('::warning::У nachert1830.ru не работает HTTPS (нет сертификата для домена). GitHub → Settings → Pages → Custom domain → Enforce HTTPS (DEPLOY.md). Пока ссылки ведут на http://');
+  const KEEP_VARS=['TUTOR','TUTOR_MODEL','TUTOR_LIGHT_MODEL','TUTOR_EYES_MODEL','TUTOR_RU_MODEL','TUTOR_MODE_DEFAULT','TUTOR_TOOLS','TUTOR_DAY_RUB','TUTOR_USER_DAY_RUB','TUTOR_RATE','LUKA_KEY','LUKA_KEY_SHA256','MM','MM_MODEL','MM_EYES_MODEL','MM_DAY_RUB','MM_FREE_DAY','MM_PRO_DAY','YOOKASSA_SHOP_ID','PRO_MONTH_RUB','PRO_SEMESTER_RUB','PRO_RETURN_URL','PRO_VAT_CODE','RK3_RUB_1','RK3_RUB_5','RK3_RUB_10','RK3_UNTIL','RK3_PAY_URL','RK3_CONTACT','RK3_RETURN_URL','RK3_TUTOR','RK3_ASK_DAY','RK3_ASK_GUEST','RK3_ASK_RUB','RK3_USER_RUB','RK3_HEAVY_RUB','RK3_TUTOR_LIGHT','RK3_TUTOR_MODEL','RK2_ASK_DAY','SITE_URL'];
+  const KEEP=KEEP_VARS.concat(['EYES_URL','EYES_AUTH','EYES','EYES_BEST_MODEL','MAIL_FROM']);
   const envs={ORIGIN:origin,TG_BOT_NAME:me.username,ADMIN_TG_IDS:owner,ADMIN_YA_LOGINS:yaOwner,YANDEX_CLIENT_ID:yaId,FRONT_ORIGINS:SITE_ORIGIN+' http://nachert1830.ru',FRONT_URL:front,
     YDB_DOCAPI_ENDPOINT:endpoint,MAIN_URL:'https://nachert1830.ru',GH_REPO:E('GITHUB_REPOSITORY')||'nachert1830/nachert',
     /* вход по почте: адрес отправителя на домене, подтверждённом в Postbox (DEPLOY.md, «Вход по почте») */
@@ -308,7 +316,13 @@ async function main(){
     EYES_BEST_FOR:E('EYES_BEST_FOR')||'all',EYES_BEST_DEFAULT:E('EYES_BEST_DEFAULT')||'1',
     /* наставник (docs/TUTOR.md): по умолчанию Sonnet 5.5 через ProxyAPI (тот же PROXYAPI_KEY); переменные — только если заданы в vars */
     TG_PULL:TG_PULL&&!TG_BRIDGE?'on':'off',TG_API:TG_BRIDGE||TG_RELAY,TG_WEBHOOK_URL:!TG_BRIDGE&&TG_RELAY?TG_RELAY+'/hook':'',TG_MODE:TG_BRIDGE?'bridge':'',
-    ...Object.fromEntries(['TUTOR','TUTOR_MODEL','TUTOR_LIGHT_MODEL','TUTOR_EYES_MODEL','TUTOR_RU_MODEL','TUTOR_MODE_DEFAULT','TUTOR_TOOLS','TUTOR_DAY_RUB','TUTOR_USER_DAY_RUB','TUTOR_RATE','LUKA_KEY','LUKA_KEY_SHA256','MM','MM_MODEL','MM_EYES_MODEL','MM_DAY_RUB','MM_FREE_DAY','MM_PRO_DAY','YOOKASSA_SHOP_ID','PRO_MONTH_RUB','PRO_SEMESTER_RUB','PRO_RETURN_URL','PRO_VAT_CODE','RK3_RUB_1','RK3_RUB_5','RK3_RUB_10','RK3_UNTIL','RK3_PAY_URL','RK3_CONTACT','RK3_RETURN_URL','RK3_TUTOR','RK3_ASK_DAY','RK3_ASK_GUEST','RK3_ASK_RUB','RK3_USER_RUB','RK3_HEAVY_RUB','RK3_TUTOR_LIGHT','RK3_TUTOR_MODEL','RK2_ASK_DAY','SITE_URL'].map(k=>[k,E(k)]))};
+    ...Object.fromEntries(KEEP_VARS.map(k=>[k,E(k)]))};
+  /* 07.12: настройки, которые в GitHub Actions приходят из vars репозитория (магазин ЮKassa, цены РК3, модели наставника и т. п.),
+     при запуске с компьютера берутся из текущей версии функции — иначе новая версия вставала без них (оплата выключалась) */
+  const past=KEEP.some(k=>!envs[k]&&!prev[k])?pastEnv():{};
+  KEEP.forEach(k=>{ if(!envs[k]) envs[k]=prev[k]||past[k]||''; });
+  if(!envs.YOOKASSA_SHOP_ID) say('::warning::Нет YOOKASSA_SHOP_ID (номер магазина ЮKassa) — оплата РК3 будет выключена. Запусти с ним: $env:YOOKASSA_SHOP_ID="…"; node server/tools/deploy.js');
+  else say('  ЮKassa: магазин '+envs.YOOKASSA_SHOP_ID+(payload.YOOKASSA_SECRET?', ключ в сейфе':' — НЕТ ключа YOOKASSA_SECRET в сейфе, оплата выключена'));
   const env=Object.keys(envs).filter(k=>envs[k]).map(k=>k+'='+envs[k]).join(',');
   const secrets=[]; ['TG_BOT_TOKEN','TG_WEBHOOK_SECRET','YDB_KEY_ID','YDB_SECRET','YANDEX_CLIENT_SECRET','EYES_KEY','PROXYAPI_KEY','GH_HQ_TOKEN','YOOKASSA_SECRET'].filter(k=>payload[k]).forEach(k=>secrets.push('--secret','environment-variable='+k+',id='+secretId+',key='+k));
   for(const [k,entry,timeout] of [['api','server/index.handler','60s'],['remind','server/index.remind','120s']]){

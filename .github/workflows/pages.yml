@@ -1,61 +1,27 @@
-name: Сайт — публикация на GitHub Pages
-# Сайт публикуется из этого процесса, а не «из ветки»: в Pages попадает всё, КРОМЕ server/ (код кабинета и платный генератор
-# задач РК3 — server/lib/rk3/gen.js, docs/RK3-PAID.md), внутренних папок (docs/, tests/, tools/, lk/tests, lk/tools — документы,
-# проверки и инструменты; после закрытия репозитория их не должно быть видно и на сайте), .github/ и node_modules/.
-# Описание проверки (tests/README.md) публикуется страницей /check/ — на неё ссылается «Правовая информация».
-# Включить один раз: GitHub → Settings → Pages → Build and deployment → Source: «GitHub Actions».
-# Пока там стоит «Deploy from a branch», Pages раздаёт весь репозиторий вместе с server/.
+name: Сайт — выгрузка в открытый репозиторий
+# 07.12.2026: сайт публикует открытый репозиторий nachert1830/site — там его исходник, проверки и публикация на Pages
+# (Actions открытого репозитория — бесплатно). Отсюда — только выгрузка исходника сайта (~1 мин): tools/public-sync.sh,
+# сторож закрытого — tools/public-check.js. Пока минуты закрытого репозитория кончились — та же команда вручную.
 on:
   push:
     branches: [main]
-    # эти папки на сайт не попадают (см. tar ниже) — их правки сайт не меняют, публикация не нужна
-    paths-ignore: ['docs/**', 'tests/**', 'server/**', 'lk/tests/**', '**/*.md', '.github/**', '!.github/workflows/pages.yml', '!tests/README.md']
+    paths-ignore: ['docs/**', 'server/**', '**/*.md', '.github/**', '!.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
-  deploy:
+  sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Собрать сайт без серверного кода
-        run: |
-          mkdir -p _site
-          tar --exclude=./server --exclude=./.github --exclude=./node_modules --exclude=./.git --exclude=./_site \
-              --exclude=./docs --exclude=./tests --exclude=./tools --exclude=./lk/tests --exclude=./lk/tools \
-              --exclude=./README.md --exclude=./eyes-eval.json --exclude=./ceo-deploy.yml -cf - . | tar -xf - -C _site
-          node tools/md-page.js tests/README.md _site/check/index.html "Как проверяется сайт"
-          test -f _site/CNAME && test -f _site/.nojekyll && test -f _site/new/index.html && test -f _site/check/index.html
-      # 06.12: большие встроенные скрипты и стили /new/ — в файлы new/b/<хэш> без комментариев и отступов (проверка токенов
-      # в самом шаге: не совпало — публикация падает), корень — переадресация на /new/ вместо старого сайта (tools/site-build.js)
-      - name: Собрать витрину для быстрой загрузки
-        run: |
-          STRICT=1 node tools/site-build.js _site
-          test -f _site/index-old.html && ls _site/new/b/*.js >/dev/null
-      - name: Витрина — только то, что загружает сайт (заметки, отчёты, README, скрипты — нет)
-        run: |
-          node tools/site-prune.js _site
-          node tools/site-prune.js _site --check
-      - name: Платного генератора РК3 в сайте нет
-        run: |
-          for d in server docs tests tools; do if [ -e "_site/$d" ]; then echo "::error::$d/ попал в сайт"; exit 1; fi; done
-          if grep -rlE "function tanSolve\(|function figPar\(|const POOL2=|function sheet2\(" _site --include=*.js --include=*.html; then
-            echo "::error::Генератор задач РК3 попал в файлы сайта — он должен жить только в server/lib/rk3/gen.js"; exit 1; fi
-      # 04.12: витрина. Исходники закрываются, сайт раздаёт Pages открытого репозитория nachert1830/site — в нём только _site
-      # (то, что браузер и так скачивает). Каждый раз один коммит без истории. SITE_TOKEN — fine-grained токен: только site, Contents RW.
-      - name: Выложить сайт в витрину nachert1830/site
+      - name: Выгрузить сайт в nachert1830/site
         env:
           SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
         run: |
           test -n "$SITE_TOKEN" || { echo "::error::Нет секрета SITE_TOKEN"; exit 1; }
-          cd _site
-          git init -q -b main
-          git config user.name "nachert-site"
-          git config user.email "nachert-site@users.noreply.github.com"
-          git add -A
-          git commit -qm "Сайт ${GITHUB_SHA::7}"
-          git push -q -f "https://x-access-token:${SITE_TOKEN}@github.com/nachert1830/site.git" main
+          git config --global user.name "nachert1830"; git config --global user.email "nachert1830@users.noreply.github.com"
+          bash tools/public-sync.sh

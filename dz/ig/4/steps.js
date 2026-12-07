@@ -304,7 +304,7 @@ function labelsSVG(labs,M,PL,st,LB){ const V={F:M.FR,T:M.TP,L:M.LF}, mark={F:'�
   return s; }
 
 /* ── плеер шагов ── */
-function block(host,model,o){ o=o||{}; let PL=null, k=1, hidePast=false, allNums=false, focus=[];
+function block(host,model,o){ o=o||{}; let PL=null, k=1, hidePast=false, allNums=false, focus=[], last=null;
   hidePast=true;   /* точки и линии связи сделали своё — на следующем шаге их нет, остаётся результат; вернуть можно кнопкой */
   host.innerHTML=`<div class="igb-ctl"><button class="igb-b" id="igbPrev" aria-label="Назад">‹</button><div class="igb-t"><small id="igbN"></small><b id="igbTt"></b></div><button class="igb-b pri" id="igbNext" aria-label="Дальше">›</button></div>
    <div class="igb-nums" role="tablist" id="ig4Nums"></div>
@@ -315,7 +315,8 @@ function block(host,model,o){ o=o||{}; let PL=null, k=1, hidePast=false, allNums
   const syncBtns=()=>{ const p=$('#ig4Past'), a=$('#ig4All'); p.textContent=hidePast?'Показать прошлые построения':'Скрыть прошлые построения'; p.setAttribute('aria-pressed',String(hidePast)); a.setAttribute('aria-pressed',String(allNums)); a.classList.toggle('on',allNums); };
   const paint=()=>{ const st=PL.ST[k-1]; let s='';
     try{ s=st.sheet?(o.sheet?o.sheet('clean'):''):svg(model,PL,k-1,{hidePast,allNums,focus}); }catch(e){ console.error(e); }
-    pic.innerHTML=s||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>'; $('.ig4-tools').hidden=!!st.sheet; };
+    if(!(s&&s===last&&pic.querySelector('svg'))){ last=s; pic.innerHTML=s||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>'; }   /* тот же чертёж — не перерисовывать (не мигает) */
+    $('.ig4-tools').hidden=!!st.sheet; };
   const show=()=>{ const N=PL.ST.length, st=PL.ST[k-1];
     $('#igbN').textContent='Шаг '+k+' из '+N; $('#igbTt').textContent=st.t; $('#igbD').innerHTML=st.d; $('#ig4MoreB').innerHTML=st.more||''; $('#ig4More').hidden=!st.more;
     host.querySelectorAll('.igb-nums button').forEach(b=>{ const n=+b.dataset.k; b.classList.toggle('on',n===k); b.classList.toggle('done',n<k); });

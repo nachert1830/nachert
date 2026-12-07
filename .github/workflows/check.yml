@@ -1,5 +1,8 @@
 name: Проверка сайта
-# Как в больших компаниях:
+# 07.12.2026: тяжёлые проверки сайта (чертежи, нормоконтроль, обход страниц) идут в открытом репозитории nachert1830/site —
+# бесплатно (tools/public-sync.sh, .github/workflows/site.yml витрины). Здесь — только то, чему нужен закрытый код:
+# тесты сервера и блоки ask, tutor, rk3p, mm. ~3–5 мин на PR, только если они задеты.
+# Как было раньше:
 # • PR — выборочная проверка: tests/impact.js выбирает блоки, задетые правкой (не уверен — всё); сервер — свои тесты.
 # • main (пуш, ручной запуск, Цех после слияния) — полная проверка, 6 параллельных потоков (~8 мин вместо ~27).
 #   Красная — Issue «main красный» с концом лога: Штаб покажет его владельцу.
@@ -13,9 +16,7 @@ on:
     paths-ignore: ['docs/**', '**/*.md', 'views.json']
   workflow_dispatch:
 permissions:
-  actions: write
   contents: read
-  issues: write
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
@@ -57,91 +58,28 @@ jobs:
       - name: Тесты исполнителя Цеха (командная строка RUN/CI)
         run: node --test tests/hq-agent.test.js
 
-  # своя машина проверки (docs/CI-VM.md): включить перед потоками; не вышло — потоки уйдут на машины GitHub
-  vm:
+  private:
     needs: plan
-    if: needs.plan.outputs.only != 'none' && vars.CHECK_VM == 'yc' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: ${{ needs.plan.outputs.only != 'none' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 6
-    outputs:
-      on: ${{ steps.v.outputs.on }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout: tools/ci-vm
-      - id: v
-        env:
-          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
-          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
-          CI_VM_NAME: ${{ vars.CI_VM_NAME || 'nachert-ci' }}
-        run: |
-          if bash tools/ci-vm/start.sh; then echo "on=yes" >> "$GITHUB_OUTPUT"; else echo "on=no" >> "$GITHUB_OUTPUT"; echo "::warning::Своя машина проверки не включилась — потоки идут на машинах GitHub"; fi
-
-  check:
-    needs: [plan, vm]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.only != 'none' }}
-    runs-on: ${{ needs.vm.outputs.on == 'yes' && fromJSON('["self-hosted","yc"]') || 'ubuntu-latest' }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Блоки этого потока
+      - name: Блоки с закрытым кодом
         id: s
         env:
           ONLY: ${{ needs.plan.outputs.only }}
         run: |
-          # раскладка по замерам CI («Время блоков»): normo ~6 мин, normom ~4, поток 2 ~5,8, остальные по ~3 — потоки кончаются почти вместе
-          S1=core,dzvar,variants,prov,cert,adequacy; S2=random,gym,rk2,rkp,live,rkg,ig4,theory; S3=normo; S4=normom,igs,ng3; S5=normow,points,print; S6=track,lk,me,colors,ask,tutor,crawl
-          eval "MINE=\$S${{ matrix.shard }}"
+          MINE=ask,tutor,rk3p,mm
           if [ "$ONLY" = "all" ]; then G="$MINE"; else G=$(node -e "const a=process.argv[1].split(','),m=process.argv[2].split(',');process.stdout.write(a.filter(x=>m.includes(x)).join(','))" "$ONLY" "$MINE"); fi
-          echo "groups=$G" >> "$GITHUB_OUTPUT"; echo "Поток ${{ matrix.shard }}: ${G:-нечего проверять}"
+          echo "groups=$G" >> "$GITHUB_OUTPUT"; echo "Блоки: ${G:-нечего проверять}"
       - uses: actions/setup-node@v4
-        if: steps.s.outputs.groups != '' && needs.vm.outputs.on != 'yes'
+        if: steps.s.outputs.groups != ''
         with:
           node-version: 20
-      # браузер и пакеты — из кэша (скачиваются один раз на версию, а не в каждом потоке каждого запуска)
-      - name: Кэш браузера
-        if: steps.s.outputs.groups != '' && needs.vm.outputs.on != 'yes'
-        id: pw
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/ms-playwright
-            node_modules
-          key: pw-1.47.2-acorn8-${{ runner.os }}
-      - name: Браузер для проверки
-        if: steps.s.outputs.groups != '' && needs.vm.outputs.on != 'yes'
-        run: |
-          if [ "${{ steps.pw.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium >/dev/null
-          else npm install --no-save --no-package-lock playwright@1.47.2 acorn@8 && npx playwright install --with-deps chromium; fi
+      - name: Браузер
+        if: steps.s.outputs.groups != ''
+        run: npm install --no-save --no-package-lock playwright@1.63.0 acorn@8 && npx playwright install --with-deps chromium
       - name: Проверка
         if: steps.s.outputs.groups != ''
-        run: node tests/run.js --only=${{ steps.s.outputs.groups }} 2>&1 | tee "$RUNNER_TEMP/check.log"; exit ${PIPESTATUS[0]}
-      - uses: actions/checkout@v4
-        if: failure() && github.ref == 'refs/heads/main'
-        with:
-          fetch-depth: 2
-          path: head
-      # автооткат: красный коммит — выкатка Цеха («Цех: …», «Задача #N.») → откатить её сразу, не дожидаясь владельца
-      - name: Автооткат выкатки Цеха
-        if: failure() && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          MSG=$(git -C head log -1 --format=%B)
-          N=$(echo "$MSG" | grep -o 'Задача #[0-9]*' | head -1 | tr -dc 0-9)
-          if echo "$MSG" | head -1 | grep -q '^Цех:' && [ -n "$N" ]; then
-            gh workflow run hq-work.yml --ref main -f issue="$N" -f why="полная проверка main красная, поток ${{ matrix.shard }}" && echo "Автооткат задачи #$N запущен"
-          fi
-      - name: main красный — Issue для Штаба
-        if: failure() && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          { echo "Полная проверка на main красная (поток ${{ matrix.shard }}, коммит ${GITHUB_SHA::7})."; echo; echo '```'; tail -40 "$RUNNER_TEMP/check.log"; echo '```';
-            echo "Лог: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; } > "$RUNNER_TEMP/b.md"
-          N=$(gh issue list --label "main-красный" --state open --json number -q '.[0].number')
-          if [ -n "$N" ]; then gh issue comment "$N" --body-file "$RUNNER_TEMP/b.md"; else gh label create "main-красный" >/dev/null 2>&1; gh issue create --title "main красный: проверка сайта" --label "main-красный" --body-file "$RUNNER_TEMP/b.md"; fi
+        run: node tests/run.js --only=${{ steps.s.outputs.groups }}

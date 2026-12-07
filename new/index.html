@@ -891,7 +891,7 @@ svg.dwg .g-old .mc{opacity:.5}
 :root[data-ds=b] svg.dwg .halo{display:none}
 :root[data-ds=b] svg.dwg .g-old .mc,:root[data-ds=c] svg.dwg .g-old .mc{--mc:#a7aebb!important;opacity:1}
 :root[data-ds=c] svg.dwg .mc{--mc:#3567b5!important}
-svg.dwg .g-new{animation:gnew .6s var(--ease) both}
+svg.dwg .g-new{animation:gnew .6s var(--ease) both}svg.dwg.cam-same .g-new{animation:none}
 @keyframes gnew{from{opacity:0}to{opacity:1}}
 svg.dwg .halo{animation:ghalo 1.6s ease-out both}
 @keyframes ghalo{0%{opacity:0}18%{opacity:1}100%{opacity:.35}}
@@ -3515,7 +3515,7 @@ header,:root[data-theme=dark] header{background:color-mix(in srgb,var(--paper) 8
 .pl-donebtns .pl-share{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px!important;font-weight:800;color:#fff!important;border:0!important;background:linear-gradient(120deg,#3d6bff,#7a5cff 55%,#e0559c)!important;box-shadow:0 14px 30px -14px #7a5cff,inset 0 1px 0 rgba(255,255,255,.3)!important}
 .pl-donebtns .pl-share:active{transform:scale(.97)}
 .igx-steps-only>.igx-tabs,.igx-steps-only>[data-p="3d"],.igx-steps-only>[data-p="unf"],.igx-steps-only>[data-p="sheet"]{display:none!important}
-.igx-ptabs{margin:4px 0 10px}
+
 .igpop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px}
 .igpop-bg{position:absolute;inset:0;background:rgba(5,9,25,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .22s}
 .igpop-c{position:relative;width:min(400px,100%);background:var(--surf);border-radius:30px;padding:14px 14px 16px;box-shadow:0 30px 70px -20px rgba(0,0,0,.6);transform:scale(.86) translateY(20px);opacity:0;transition:transform .3s cubic-bezier(.3,1.4,.5,1),opacity .2s}
@@ -6664,6 +6664,11 @@ window.PZ=(function(){
     /* ── указатели ── */
     const P=new Map(); let pin=null, lastTap=null, tapT=0;
     box.style.touchAction='none'; box.classList.add('pz-on');
+    /* 07.12: Safari на iPhone не всегда слушается touch-action — щипок двумя пальцами уходил в масштаб всей страницы, жест чертежа
+       обрывался (pointercancel), и чертёж не приближался. Два пальца и жесты Safari над чертежом — только наши (как у 3D) */
+    const no2=e=>{ if(e.touches&&e.touches.length>1&&e.cancelable) e.preventDefault(); };
+    box.addEventListener('touchstart',no2,{passive:false}); box.addEventListener('touchmove',no2,{passive:false});
+    ['gesturestart','gesturechange','gestureend'].forEach(t=>box.addEventListener(t,e=>{ if(e.cancelable) e.preventDefault(); },{passive:false}));
     const skip=e=>e.target.closest&&e.target.closest('button,a,input,textarea,select,label,summary,.pl-zoom,.lk-b,.lk-w,.gpin-b,.pl-ask3d');
     box.addEventListener('pointerdown',e=>{ if(e.button>0||skip(e)) return; P.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),mv:false}); try{ box.setPointerCapture(e.pointerId); }catch(_){}
       if(P.size===2){ const a=[...P.values()]; pin={d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,s0:z.Z.s,mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2}; z.live=true; clearTimeout(tapT); lastTap=null; } });
@@ -6728,7 +6733,12 @@ window.CAM=(function(){
      Если студент сам увеличил чертёж — камера его не дёргает. o: {draw:true, back:false} */
   /* работа камеры — в следующем кадре: смена шага рисуется сразу, без расчёта длин и рамок в обработчике нажатия;
      новое построение до начала прорисовки спрятано (cam-pre), чтобы не мелькнуло целиком */
+  /* 07.12: чертёж шага без классов (g-new, cam-hl) — если геометрия та же, что на прошлом шаге, ничего не прорисовывать заново:
+     раньше одинаковое построение двух шагов строилось второй раз и чертёж «промигивал» */
+  let SIG=null;   /* шаг пересобирает рамку чертежа (новый PZ) — подпись прошлого шага держим здесь */
+  const sigOf=svg=>{ const t=svg.innerHTML.replace(/\sclass="[^"]*"/g,'').replace(/\sstyle="[^"]*"/g,''); let h=t.length; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return h; };
   function step(o){ o=o||{}; const z=PZ.active(), svg=svgOf(z); if(!svg) return; const rm=PZ.RM();
+    try{ const sg=sigOf(svg), same=SIG===sg; svg.classList.toggle('cam-same',same); if(same) o=Object.assign({},o,{draw:false}); SIG=sg; }catch(_){}
     if(o.draw&&!rm) svg.classList.add('cam-pre');
     requestAnimationFrame(()=>{ if(!svg.isConnected) return; svg.classList.remove('cam-pre'); step0(z,svg,o); }); }
   function step0(z,svg,o){
@@ -33096,7 +33106,6 @@ function dzPart(v,d,n,extra){ let m=null; try{ m=d.part(n); }catch(e){ console.e
   IGUI.partPage(v,{model:m,direct:true,head:'<div class="dzx-clean">'+dzTop(d,dzVarTitle(d,n),dzShareHTML(HDZ(d.id,n),d.label+', вариант '+n+' — разбор по шагам, 3D и лист'))+'</div>',
     crumbs:null,title:'Вариант '+n,back:[HDZ(d.id),'К заданию'],docTitle:d.label+' · вариант '+n,beta:'',
     img:d.img?d.img(n):'',learn:!!d.learn,tb:{name:'Вариант '+n,sub:m.title||d.title,task:d.label},fig:d.label+(m.title?' · '+m.title:', вариант '+n),q:'Достроить виды и выполнить необходимые разрезы.',luka:/^ig[3-6]$/.test(d.id)?{dz:d.id,n}:null,
-    pts:/^ig[56]$/.test(d.id)?{dz:d.id,n}:null,tab:extra==='pt'&&/^ig[56]$/.test(d.id)?'pt':null,
     sheet:d.id==='ig2'?null:mode=>IGS.sheet({md:m,nv:n,key:d.id+'-'+n,dims:m.dims||[]},mode),
     bottom:condRepHTML(d,n)});   /* копия: «как получается ответ» и «принято при чтении» — у Мармелада, не на странице */
   setLast({s:d.course,kind:'dz',id:d.id+'/'+n,href:HDZ(d.id,n),label:d.label+' · вариант '+n,sub:dzCourse(d.course)+' · ДЗ'});
@@ -33978,8 +33987,7 @@ function conv(model,ax){ const key=ax==='y'?'_cvy':'_cvx'; if(model[key]) return
       if(moved){ out={}; Object.keys(model).forEach(k=>{ if(k[0]!=='_') out[k]=model[k]; }); out.tree={t:'s',a:T.a,k:K}; } } }   /* кэши модели (_e3, _spec…) не копируем — они от другой геометрии */
   Object.defineProperty(model,key,{value:out}); return out; }
 /* вид модели: {svg, url, px} — px переводит точку (мм) в координаты картинки W×W; на разрезах — с условностью для отверстий фланца */
-/* что разрез оставил на изображении: CT(p) > 0 — материал остаётся (null — разреза нет). Одна функция для картинки (draw1)
-   и для видимости точек в «Защите точек» (new/igpt.js) */
+/* что разрез оставил на изображении: CT(p) > 0 — материал остаётся (null — разреза нет). Одна функция для картинки (draw1) */
 function cutKeep(cut,off,bnd,model){ off=off||0; bnd=bnd||0; const STP=(model&&model.step)||[[-1e4,1e4,0]], yAt=x=>(STP.find(q=>x>=q[0]&&x<=q[1])||STP[x<STP[0][0]?0:STP.length-1])[2];
   return {1:p=>Math.max(bnd-p[0],p[1]-off),2:p=>p[1]-off,3:p=>p[0]-off,5:p=>Math.max(p[0]-off,p[1]-bnd),6:p=>off-p[2],7:p=>Math.max(bnd-p[0],p[1]-yAt(p[0])),8:p=>p[1]-yAt(p[0])}[cut]||null; }
 function drawing(model,view,W,off,bnd){
@@ -34937,17 +34945,21 @@ function buildBlock(host,model,o){
   const pic=host.querySelector('#igbPic');
   /* линии шага считаются при первом показе: заголовок меняется сразу, картинка — следующим кадром.
      Пока считается, на картинке крутилка (появляется с задержкой — на быстрых шагах её не видно) */
-  let busy=false;
+  let busy=false, lastSvg=null;
   const show=()=>{ const kk=k, st=ST[kk-1];
     host.querySelector('#igbN').textContent='Шаг '+kk+' из '+N; host.querySelector('#igbTt').textContent=st[1]; host.querySelector('#igbD').textContent=o.luka?briefTxt(st[2]):st[2];
     host.querySelectorAll('.igb-nums button').forEach(b=>{ const n=+b.dataset.k; b.classList.toggle('on',n===kk); b.classList.toggle('done',n<kk); });
-    if(busy) return; busy=true; pic.classList.add('igx-ldh');
-    pic.insertAdjacentHTML('beforeend','<div class="igx-ld soft" role="status"><div class="igx-ld-c"><span class="igx-ld-sp" aria-hidden="true"></span><b>Строю шаг…</b></div></div>');
-    frame().then(()=>{ busy=false; pic.classList.remove('igx-ldh'); if(!pic.isConnected) return; paint(k); }); };
+    if(busy) return; busy=true;
+    /* крутилка — только если шаг считается дольше 400 мс; на быстрых шагах чертёж просто сменяется, без вспышки */
+    const ld=setTimeout(()=>{ if(!busy||!pic.isConnected) return; pic.classList.add('igx-ldh'); pic.insertAdjacentHTML('beforeend','<div class="igx-ld soft" role="status"><div class="igx-ld-c"><span class="igx-ld-sp" aria-hidden="true"></span><b>Строю шаг…</b></div></div>'); },400);
+    frame().then(()=>{ busy=false; clearTimeout(ld); pic.classList.remove('igx-ldh'); pic.querySelectorAll(':scope>.igx-ld').forEach(x=>x.remove()); if(!pic.isConnected) return; paint(k); }); };
   const paint=kk=>{ const st=ST[kk-1];
     let svg=''; try{ svg=st[0]==='secp'?IGS.secFrame(nv,st[3]):st[0]==='sheet'&&hw?IGS.sheet(nv,'clean'):st[0]==='sheet'?sheetSVG(model,(o.tb||{}).name||o.title,(o.tb||{}).sub||'Построение изображений',(o.tb||{}).task||'Задание №2'):stepsSVG(model,st,ST); }catch(e){ console.error(e); }
-    pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>';
-    if(lukaApi){ pic.__lk=lukaApi; if(window.LUKA) try{ const O=LUKA._open(), was=!!(O&&O.paper===pic); LUKA.attach(pic,lukaApi); if(was) LUKA.explain(pic,lukaApi); }catch(e){ console.error(e); } } };   /* Помощник открыт — объясняет новый шаг */
+    /* 07.12: тот же чертёж, что на прошлом шаге, — не перерисовывать (раньше картинка пересобиралась и мигала) */
+    if(svg&&svg===lastSvg&&pic.querySelector('svg')){ if(!hlNums.size) pic.querySelectorAll('.tu-hl').forEach(t=>t.classList.remove('tu-hl')); }
+    else { lastSvg=svg; pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>'; }
+    /* 07.12: агент сам не открывается при листании — только по «Объясни», касанию чертежа или вопросу */
+    if(lukaApi){ pic.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pic,lukaApi); }catch(e){ console.error(e); } } };
   /* Лука (new/luka.js): шаг ИГ — заголовок и пояснение, точки шага — номера 1″, 1′, 1‴ (как у наставника: tutorSteps) */
   let TS=null; const tsAt=kk=>{ try{ if(!TS) TS=tutorSteps(model,nv); }catch(e){ TS=[]; } return (TS[kk-1]||{}).points||[]; };
   const lukaApi=o.luka?{
@@ -35106,8 +35118,6 @@ function partPage(v,o){
    ${o.direct?'':'<div class="igx-reveal"><button class="igx-sol-btn" id="igShow"><span>Показать разбор</span><small>по шагам, в 3D и готовый лист</small></button></div>'}
    <div id="igSol"${o.direct?' class="igx-steps-only"':' hidden'}>
     <div class="igx-tabs${o.luka?' lk-tabs':''}" role="tablist"><button role="tab" data-t="3d" class="on" aria-selected="true">3D</button><button role="tab" data-t="unf" aria-selected="false">Развёртка</button><button role="tab" data-t="steps" aria-selected="false">По шагам</button><button role="tab" data-t="sheet" aria-selected="false">Лист</button></div>
-    ${o.pts?`<div class="igx-modes igx-ptabs" role="tablist" aria-label="Раздел"><button role="tab" data-t="steps" class="on" aria-selected="true">Построение по шагам</button><button role="tab" data-t="pt" aria-selected="false">Защита точек</button></div>`:''}
-    <section data-p="pt" id="igPt" aria-label="Защита точек" hidden></section>
     <section class="igb" data-p="steps" id="igBuild" aria-label="Построение по шагам" hidden></section>
     <section data-p="unf" id="igUnf" hidden></section>
     <section data-p="3d">
@@ -35125,12 +35135,12 @@ function partPage(v,o){
   if(!o.direct) $(v,'#igShow').addEventListener('click',()=>{ show(); setTimeout(()=>{ const t=$(v,'.igx-tabs'); t&&t.scrollIntoView({behavior:'smooth',block:'start'}); },60); });
   const CAP={cut:'Четверть детали вырезана — видно, что внутри. Штриховка — там, где прошла секущая плоскость.',part:'Деталь целиком.',
     sec:'Наклонная секущая плоскость срезала деталь. Заштрихованная фигура — то самое сечение, которое строится на листе.'};
-  let started=false, M=null, sheetDone=false, unfDone=false, stepsDone=false, ptDone=false;
-  function tab(t){ v.querySelectorAll('.igx-tabs button,.igx-ptabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
+  let started=false, M=null, sheetDone=false, unfDone=false, stepsDone=false;
+  function tab(t){ v.querySelectorAll('.igx-tabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
     v.querySelectorAll('#igSol [data-p]').forEach(x=>x.hidden=x.dataset.p!==t);
     if(t==='3d') start3d(); if(t==='sheet') startSheet(); if(t==='unf'&&!unfDone){ unfDone=true; later($(v,'#igUnf'),'Готовлю развёртку',['dw'],()=>mountUnfold($(v,'#igUnf'),n)); } if(t==='steps'&&!stepsDone){ stepsDone=true; later($(v,'#igBuild'),'Готовлю построение по шагам',['dw','st'],()=>buildBlock($(v,'#igBuild'),n,o)); }
-    if(t==='pt'&&!ptDone){ ptDone=true; let w=0; const go=()=>{ if(window.IGPT) later($(v,'#igPt'),'Готовлю защиту точек',['dw'],()=>IGPT.mount($(v,'#igPt'),{dz:o.pts.dz,n:o.pts.n,md:n})); else if(w++<80) setTimeout(go,100); else $(v,'#igPt').innerHTML='<div class="igx-given-l">Раздел не загрузился. Обнови страницу.</div>'; }; go(); } try{ sessionStorage.setItem(KEY+':t',t); }catch(e){} }
-  v.querySelectorAll('.igx-tabs button,.igx-ptabs button').forEach(b=>b.addEventListener('click',()=>{ tab(b.dataset.t); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
+    try{ sessionStorage.setItem(KEY+':t',t); }catch(e){} }
+  v.querySelectorAll('.igx-tabs button').forEach(b=>b.addEventListener('click',()=>{ tab(b.dataset.t); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
   /* вкладка открывается сразу; чего не хватает — достраиваем под панелью загрузки, по кускам, потом собираем вкладку */
   function later(host,title,gs,f){ const L=loading(host,title,'Считаю чертежи видов — на телефоне это может занять до полминуты. Откроется само'), N=PW.left(gs)+1; let k=0; L.p(0,N);
     const alive=()=>host.isConnected;   /* ушли со страницы, пока считалось, — дальше не строим */
@@ -39139,7 +39149,6 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
 <script src="voice.js?v=7" defer></script>
 <script src="origin.js?v=2" defer></script>
-<script src="igpt.js?v=1" defer></script>
 <script src="luka.js?v=26" defer></script>
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
