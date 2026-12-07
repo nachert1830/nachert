@@ -8,9 +8,9 @@
 (function(){ 'use strict';
 const ls={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
 const MIN=60e3, COOL=3*MIN;
-/* развилка эксперимента: нет помощника LABC.on или он бросил ошибку — как сегодняшний сайт (приём включён) */
-const labOn=id=>{ try{ if(!window.LABC||!LABC.on) return true; if(LABC.pick&&LABC.pick(id)==null) return true;   /* записи нет (гипотеза снята) — тоже как сегодня */
-  return LABC.on(id)!==false; }catch(e){ return true; } };
+/* развилка эксперимента e5-stuck: строка видна ТОЛЬКО при LABC.on('e5-stuck') === true.
+   Нет помощника / нет записи / ошибка — строки нет, как на сегодняшнем сайте (до 07.12 её прятало правило «.stk-line{display:none}» в index.html). */
+const labOn=id=>{ try{ return !!(window.LABC&&LABC.on&&LABC.on(id)===true); }catch(e){ return false; } };
 /* чистая функция (для проверки): журнал [{t, e:'err'|'nav'|'hint', k}] → сигнал или null */
 function detect(log,now){ const L=(log||[]).filter(x=>now-x.t<=10*MIN);
   if(L.filter(x=>x.e==='err').length>=2) return {sig:'errors'};
@@ -24,12 +24,12 @@ const TXT={errors:'Две ошибки подряд — это данные, н�
   gaming:'Подсказки подождут: как думаешь, зачем этот шаг? Скажи наставнику одной фразой — так запомнится лучше.'};
 let log=[], last=0, prev=null, seen=new WeakSet(), shownAt=+(ls.get('stuck_at')||0);
 function css(){ if(document.getElementById('stuckCss')) return; const s=document.createElement('style'); s.id='stuckCss';
-  s.textContent='.stuck{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;padding:9px 12px;border-radius:12px;border:1px dashed var(--line,#ccc);color:var(--ink,#222);font:500 13.5px/1.35 var(--sans,system-ui)}'
-   +'.stuck span{flex:1 1 220px}.stuck button{height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--line,#ccc);background:var(--surf,#fff);color:var(--acc,#3567b5);font:700 12.5px var(--sans,system-ui);cursor:pointer}'
-   +'.stuck button.x{color:var(--mute,#777);font-weight:600;border-color:transparent;background:transparent}';
+  s.textContent='.stk-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;padding:9px 12px;border-radius:12px;border:1px dashed var(--line,#ccc);color:var(--ink,#222);font:500 13.5px/1.35 var(--sans,system-ui)}'
+   +'.stk-line span{flex:1 1 220px}.stk-line button{height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--line,#ccc);background:var(--surf,#fff);color:var(--acc,#3567b5);font:700 12.5px var(--sans,system-ui);cursor:pointer}'
+   +'.stk-line button.x{color:var(--mute,#777);font-weight:600;border-color:transparent;background:transparent}';
   document.head.appendChild(s); }
-function offer(S,C){ const sol=document.getElementById('rk3Sol'), at=sol&&sol.querySelector('.rkp-solt'); if(!at||sol.querySelector('.stuck')) return false;
-  css(); const p=document.createElement('p'); p.className='stuck'; p.setAttribute('role','status'); p.dataset.sig=S.sig;
+function offer(S,C){ const sol=document.getElementById('rk3Sol'), at=sol&&sol.querySelector('.rkp-solt'); if(!at||sol.querySelector('.stk-line')) return false;
+  css(); const p=document.createElement('p'); p.className='stk-line'; p.setAttribute('role','status'); p.dataset.sig=S.sig;
   const t=typeof TXT[S.sig]==='function'?TXT[S.sig](S.k+1):TXT[S.sig];
   p.innerHTML='<span><b>Наставник:</b> '+t+'</span><button type="button" data-st="ok">'+(S.sig==='gaming'?'Ответить':S.sig==='back'?'Показать':'Разобрать')+'</button><button type="button" class="x" data-st="no">Не сейчас</button><button type="button" class="x" data-st="off">Больше не предлагать</button>';
   at.insertAdjacentElement('afterend',p);
