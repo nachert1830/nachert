@@ -36,6 +36,10 @@ jobs:
         run: |
           STRICT=1 node tools/site-build.js _site
           test -f _site/index-old.html && ls _site/new/b/*.js >/dev/null
+      - name: Витрина — только то, что загружает сайт (заметки, отчёты, README, скрипты — нет)
+        run: |
+          node tools/site-prune.js _site
+          node tools/site-prune.js _site --check
       - name: Платного генератора РК3 в сайте нет
         run: |
           for d in server docs tests tools; do if [ -e "_site/$d" ]; then echo "::error::$d/ попал в сайт"; exit 1; fi; done
