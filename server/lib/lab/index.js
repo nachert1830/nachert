@@ -7,6 +7,9 @@
    GET  /api/admin/rk3check — проверка движка РК3 на всех: сбываются ли его прогнозы (попытки и итог РК3; lk/lib/rk3engine.js → check).
        e: rk3 — после РК3 студент отметил решённые задачи (a, b, v) и прогноз движка на этот день (pa, pb, pv, rd).
    GET  /api/admin/lab — разбор каждого эксперимента по предрегистрации (до набора minN разница скрыта).
+   GET  /api/admin/lab/export — строки таблицы lab (JSON-массив) для tools/analyze-ab.js; волна 07.12 разбирается там (docs/PREREG-2026-12-07.md).
+       e (07.12): fail {t, sd, kind num|self, fb, src, k} · retry {t, sd, ok, n} · reveal {t, sd} · visit {pg} · plan/plan_no/plan_back {t} · plan_ok {t, w}
+          · watch/watch_end {t, sd} · pred {t, sd, k, ok} · pred_skip {t, sd, k}; у start/res — номер варианта sd.
    digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
    Таблица lab, хранится 400 дней (уборка — app.js → maintain). */
 'use strict';
@@ -15,14 +18,23 @@ const LAB=require('../../../lk/lib/lab.js');
 const GEN=require('../rk3/gen');
 const ENG=require('../../../lk/lib/rk3engine.js');
 const DAY=864e5, KEEP_DAYS=400, BATCH=20;
+const VISIT_PG=['rk3','dz','ng','ig','home','x'];
 
 const clamp=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.round(+v))):null;
 /* событие из браузера → запись: только известные поля и значения */
 function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||''); if(LAB.EVENTS.indexOf(e)<0) return null;
   /* rk3 — после РК3: решил ли задачи А, Б, В (a, b, v) и прогноз движка на этот день по журналу до него (pa, pb, pv, rd — 0–100) */
   if(e==='rk3'){ const o={e}; ['a','b','v'].forEach(k=>{ o[k]=x[k]?1:0; }); for(const k of ['pa','pb','pv','rd']){ const v=clamp(x[k],0,100); if(v==null) return null; o[k]=v; } return o; }
+  /* волна 07.12 (docs/PREREG-2026-12-07.md, приложение Б): заход на сайт — только раздел; остальное — тема РК3 и номер варианта sd */
+  if(e==='visit') return {e,pg:VISIT_PG.indexOf(x.pg)>=0?x.pg:'x'};
   const t=String(x.t||''); if(!GEN.TOP(t)) return null;
-  const o={e,t}; if(e==='res'||e==='osr') o.ok=x.ok?1:0; if(e==='res') o.h=clamp(x.h,0,20)||0; if(x.k!=null&&clamp(x.k,-1,40)!=null) o.k=clamp(x.k,-1,40);
+  const o={e,t}; const sd=String(x.sd==null?'':x.sd); if(/^[a-z0-9]{1,12}$/.test(sd)) o.sd=sd;
+  if(e==='fail'){ if(!/^(num|self)$/.test(x.kind)) return null; o.kind=x.kind; o.fb=/^(plain|socratic)$/.test(x.fb)?x.fb:'plain'; o.src=/^(kb|llm|none)$/.test(x.src)?x.src:'none';
+    if(x.k!=null&&clamp(x.k,-1,40)!=null) o.k=clamp(x.k,-1,40); return o; }
+  if(e==='retry'){ o.ok=x.ok?1:0; o.n=clamp(x.n,1,9)||1; return o; }
+  if(e==='plan_ok'){ o.w=clamp(x.w,1,3)||1; return o; }
+  if(e==='pred'||e==='pred_skip'){ if(clamp(x.k,0,40)==null) return null; o.k=clamp(x.k,0,40); if(e==='pred') o.ok=x.ok?1:0; return o; }
+  if(['reveal','plan','plan_no','plan_back','watch','watch_end'].indexOf(e)>=0) return o; if(e==='res'||e==='osr') o.ok=x.ok?1:0; if(e==='res') o.h=clamp(x.h,0,20)||0; if(x.k!=null&&clamp(x.k,-1,40)!=null) o.k=clamp(x.k,-1,40);
   /* движок РК3 (lk/lib/rk3engine.js): трудная ли задача, секунд на решение, чем сверено (0 — по пунктам, 1 — числом, 2 — пробный РК3) */
   if(e==='res'){ if(x.x!=null) o.x=x.x?1:0; const sec=clamp(x.s,0,7200); if(x.s!=null&&sec!=null) o.s=sec; const src=clamp(x.src,0,2); if(x.src!=null&&src!=null) o.src=src;
     /* проверка движка: прогноз до попытки (pp, 0–100), готовность в этот момент (rd), шаг выбран кнопкой движка (pk) */
@@ -53,6 +65,11 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
 
   D['GET /api/admin/lab']=async()=>{ const t=now(), ev=await load(t);
     return json(200,{exps:LAB.EXPS.map(x=>LAB.analyze(x,ev,t)),events:ev.length,rk3:ENG.check(ev)}); };
+  /* выгрузка строк для разбора tools/analyze-ab.js (docs/PREREG-2026-12-07.md): только владельцу; ?from=&to= — мс, по умолчанию всё за 400 дней.
+     В строках нет имени и IP — только анонимный lid, ветви и учебные поля (clean). */
+  D['GET /api/admin/lab/export']=async req=>{ const t=now(), q=req.query||{}, from=+q.from||0, to=+q.to||Infinity;
+    const rows=(await load(t)).filter(x=>x.ts>=from&&x.ts<to).sort((a,b)=>a.ts-b.ts).map(x=>{ const o=Object.assign({},x); delete o.id; return o; });
+    return json(200,rows); };
   /* проверка движка на всех: сбываются ли прогнозы (по порогам, записанным 06.12 до данных) */
   D['GET /api/admin/rk3check']=async()=>{ const t=now(); return json(200,ENG.check(await load(t))); };
 

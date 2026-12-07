@@ -6,11 +6,12 @@
    проверка соотношения ветвей (SRM). Непрерывные метрики — среднее, разница, ДИ и p по Уэлчу.
    Единица наблюдения — студент (анонимный lid), одно наблюдение на студента по каждой метрике (первый триггер).
 
-   node tools/analyze-ab.js events.jsonl [--exp=e2-socratic] [--json] [--blind] [--asof=2026-12-14T00:00:00Z]
+   node tools/analyze-ab.js events.jsonl [--exp=e2-socratic] [--json] [--blind | --guard] [--asof=2026-12-14T00:00:00Z]
    node tools/analyze-ab.js --power [--p0=0.2,0.3,0.4,0.5] [--n=100,200,400] [--alpha=0.05] [--power=0.8]
    node tools/analyze-ab.js --synth=out.jsonl [--students=800] [--seed=1] [--null]     — синтетические данные для проверки
 
    --blind  — промежуточный взгляд: только число студентов по ветвям и SRM, без исходов (правило предрегистрации, раздел 6).
+   --guard  — промежуточный взгляд на вред: только метрики-ограничители (abandon, watch_done) и SRM; первичные скрыты.
    e1-nudge разбирается функцией LAB.analyze (lk/lib/lab.js) — со слепотой до minN, как записано в его предрегистрации.
    Без зависимостей; Node ≥ 18. */
 'use strict';
@@ -21,22 +22,12 @@ const MIN=60e3, HOUR=3600e3, DAY=864e5, MSK=3*HOUR;
 const mskDay=ts=>Math.floor((ts+MSK)/DAY);
 const mskDayEnd=d=>(d+1)*DAY-MSK;   /* первая миллисекунда следующего дня по Москве, в UTC */
 
-/* ── эксперименты новой волны: те же поля, что у EXPS в lk/lib/lab.js (переносятся туда при регистрации) ── */
-const EXPS=[
-  { id:'e2-socratic', start:'2026-12-08', stop:'2026-12-13', hash:'fmix', arms:['plain','socratic'], control:'plain',
-    hypothesis:'После неверной сверки в «Решу сам» РК3 сократовский вопрос наставника (ветвь socratic) вместо простого «Неверно» (plain) '+
-      'повышает долю студентов, которые дорешивают тот же вариант сами, и долю верных без подсказок на следующем варианте той же темы.',
-    primary:'fix', confirm:['fix','next'], secondary:['next_try','reveal','abandon','tfix'], guard:['abandon'] },
-  { id:'e3-plan', start:'2026-12-08', stop:'2026-12-13', hash:'fmix', arms:['none','plan'], control:'none',
-    hypothesis:'Карточка наставника «план на завтра» после первой сверки «Решу сам» (тема от движка, выбор времени) повышает долю студентов, вернувшихся на следующий день (D1).',
-    primary:'d1', confirm:['d1'], secondary:['d3','starts48'], guard:[] },
-  { id:'e4-predict', start:'2026-12-08', stop:'2026-12-13', hash:'fmix', arms:['next','predict'], control:'next',
-    hypothesis:'Вопрос «Как думаешь, что строим дальше?» перед показом шага в «Смотрю» РК3 (predict) вместо кнопки «Дальше» (next) '+
-      'повышает долю студентов, которые за 48 ч решают сами без подсказок новый вариант той же темы.',
-    primary:'solo48', confirm:['solo48'], secondary:['try48','solo_cond','watch_done'], guard:['watch_done'] }
-];
+/* ── эксперименты волны 07.12 — из lk/lib/lab.js (там же предрегистрация под замком CI: tools/lab/lock.js), разбор — здесь ── */
 /* подтверждающее семейство для поправки Холма — 4 проверки (docs/PREREG-2026-12-07.md, раздел 5) */
 const FAMILY=[['e2-socratic','fix'],['e2-socratic','next'],['e3-plan','d1'],['e4-predict','solo48']];
+const GUARD={'e2-socratic':['abandon'],'e4-predict':['watch_done']};   /* ограничители: смотрят на вред, решения «включить» не дают */
+const EXPS=LAB.EXPS.filter(x=>x.ext==='tools/analyze-ab.js').map(x=>Object.assign({},x,{
+  confirm:FAMILY.filter(f=>f[0]===x.id).map(f=>f[1]), guard:GUARD[x.id]||[] }));
 
 /* ── метрики: функция от событий студента (по времени) и момента среза → значение или null (нет наблюдения) ── */
 /* события, которые показывает сайт сам, а не делает студент: не считаются действием */
@@ -156,7 +147,7 @@ function analyzeExp(x,ev,o){ o=o||{}; const t0=Date.parse(x.start+'T00:00:00Z'),
     if(o.checkArms!==false&&a!==armOf(e.lid,x)){ mism++; continue; }   /* ветвь в записи не по формуле — запись отбрасывается и считается */
     let s=by.get(e.lid); if(!s){ s={arm:a,L:[]}; by.set(e.lid,s); } s.L.push(e); }
   const per={}; x.arms.forEach(a=>{ per[a]={students:0,triggered:0,m:{}}; });
-  const names=x.confirm.concat(x.secondary.filter(m=>x.confirm.indexOf(m)<0));
+  const names=o.guard?x.guard.slice():x.confirm.concat(x.secondary.filter(m=>x.confirm.indexOf(m)<0));   /* --guard: только ограничители (промежуточный взгляд на вред) */
   for(const s of by.values()){ s.L.sort((p,q)=>p.ts-q.ts); const P=per[s.arm]; P.students++;
     const F=firstOf(s.L,e=>TRIGGER[x.id](e)&&e.ts>=t0&&e.ts<t1); if(!F) continue; P.triggered++;
     for(const m of names){ const v=METRICS[m].f(s.L,F,asof); if(v==null) continue; (P.m[m]=P.m[m]||[]).push(v); } }
@@ -177,7 +168,7 @@ function analyzeExp(x,ev,o){ o=o||{}; const t0=Date.parse(x.start+'T00:00:00Z'),
 
 function analyzeAll(rows,o){ o=o||{}; const ev=normalize(rows), list=o.exp?EXPS.filter(x=>x.id===o.exp):EXPS;
   const res=list.map(x=>analyzeExp(x,ev,o));
-  if(!o.blind){ /* Холм по подтверждающему семейству (только присутствующие в разборе) */
+  if(!o.blind&&!o.guard){ /* Холм по подтверждающему семейству (только присутствующие в разборе) */
     const cells=FAMILY.map(([id,m])=>{ const r=res.find(y=>y.id===id); return r&&r.metrics.find(z=>z.metric===m)||null; });
     const adj=holm(cells.map(c=>c&&c.p!=null?c.p:null)); cells.forEach((c,i)=>{ if(c) c.pHolm=adj[i]; }); }
   /* e1-nudge — своим разбором, со слепотой до minN (lk/lib/lab.js) */
@@ -243,7 +234,7 @@ if(require.main===module){ const A=process.argv.slice(2), arg=(k,d)=>{ const a=A
   const sy=arg('synth',null); if(sy){ const rows=synth({students:+arg('students','800'),seed:+arg('seed','1'),eff:has('null')?{fix:[.35,.35],next:[.45,.45],d1:[.25,.25],solo:[.2,.2]}:undefined});
     fs.writeFileSync(sy,rows.map(x=>JSON.stringify(x)).join('\n')+'\n'); console.log('записано событий: '+rows.length+' → '+sy); process.exit(0); }
   const file=A.find(x=>!x.startsWith('--')); if(!file){ console.error('Использование: node tools/analyze-ab.js events.jsonl [--exp=id] [--json] [--blind] [--asof=ISO] | --power | --synth=файл'); process.exit(2); }
-  const asof=arg('asof',null), R=analyzeAll(readEvents(file),{exp:arg('exp',null),blind:has('blind'),asof:asof?Date.parse(asof):null});
+  const asof=arg('asof',null), R=analyzeAll(readEvents(file),{exp:arg('exp',null),blind:has('blind'),guard:has('guard'),asof:asof?Date.parse(asof):null});
   console.log(has('json')?JSON.stringify(R,null,1):markdown(R)); }
 
 module.exports={EXPS,FAMILY,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,readEvents,normalize,markdown,
