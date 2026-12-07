@@ -29,11 +29,6 @@
   "start": "2026-12-08",
   "locked": "2026-12-07"
  },
- "e7-next": {
-  "sha": "9bfb452e4a0d0359597b4fdab562d5f39910f5042ab188f61d919c03637b9dec",
-  "start": "2026-12-08",
-  "locked": "2026-12-07"
- },
  "e8-back": {
   "sha": "afe993b42ba4be4031fb948420fdd8f7e4a3cddc6b1fa08ac5037c00c79e1445",
   "start": "2026-12-08",
@@ -41,11 +36,6 @@
  },
  "e9-bank": {
   "sha": "99b86170bc660e27a276b339c55a69cc944997512a0836f356c7c3d27fe90d33",
-  "start": "2026-12-08",
-  "locked": "2026-12-07"
- },
- "e10-aar": {
-  "sha": "c26e372a38dc6132507522e608e3ac227bfa1c00c99dfdb9c22fb23ce3177b01",
   "start": "2026-12-08",
   "locked": "2026-12-07"
  }

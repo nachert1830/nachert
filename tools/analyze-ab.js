@@ -9,7 +9,7 @@
    node tools/analyze-ab.js events.jsonl [--exp=e2-socratic] [--json] [--blind | --guard] [--asof=2026-12-14T00:00:00Z]
    node tools/analyze-ab.js --power [--p0=0.2,0.3,0.4,0.5] [--n=100,200,400] [--alpha=0.05] [--power=0.8]
    node tools/analyze-ab.js --synth=out.jsonl [--students=800] [--seed=1] [--null] [--no-mock]   — синтетические данные для проверки
-     (по умолчанию с пробным РК3 для e10-aar; --no-mock — прежний набор без него)
+     (по умолчанию с пробным РК3 — для метрики mockfix72; --no-mock — прежний набор без него)
 
    --blind  — промежуточный взгляд: только число студентов по ветвям и SRM, без исходов (правило предрегистрации, раздел 6).
    --guard  — промежуточный взгляд на вред: только метрики-ограничители (abandon, watch_done) и SRM; первичные скрыты.
