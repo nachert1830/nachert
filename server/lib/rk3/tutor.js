@@ -14,6 +14,7 @@
    бюджет дня в рублях — RK3_ASK_RUB (по умолчанию 500). POST /api/rk3/ask/rate {lid, good} — 👍/👎 в журнал. */
 'use strict';
 const crypto=require('crypto');
+const SAP=require('../../../lk/lib/sap.js');   /* «Покажи на чертеже» — единый формат и валидатор (07.12) */
 const GEN=require('./gen'), KB=require('./kb'), RT=require('./tutor-route'), LLM=require('../tutor/llm'), RK2=require('../rk2/pack.json');
 const DAY=864e5, SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-haiku-5-5';
 const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
@@ -213,6 +214,7 @@ function cmdsOf(text,C,st,H){ const acts=[], labels=new Set(), N=C.q.steps.lengt
   String(text).replace(CMD_RE,(m,c)=>{ c=c.trim(); let r;
     if((r=/^шаг\s+(\d{1,2})$/i.exec(c))){ const k=+r[1]; if(k>=0&&k<=N&&(C.kind==='topic'||C.kind==='rk2'&&C.t)&&!acts.some(a=>a.do==='step')) acts.push({do:'step',k}); }
     else if((r=/^показать\s+(.+)$/i.exec(c))){ const L=r[1].split(/[\s,;]+/).map(x=>x.trim()).filter(x=>labels.has(x)).slice(0,4); if(L.length&&!acts.some(a=>a.do==='show')) acts.push({do:'show',labels:L}); }
+    else if((r=/^(рамка|приблизь|покажи\s+крупно)\s+(.+)$/i.exec(c))){ const L=r[2].split(/[\s,;]+/).map(x=>x.trim()).filter(x=>labels.has(x)).slice(0,6); if(L.length&&!acts.some(a=>a.do==='focus')) acts.push({do:'focus',labels:L,zoom:/^рамка/i.test(r[1])?1.4:2.5}); }
     else if((r=/^(?:3d|3д)(?:\s+(.*))?$/i.exec(c))&&C.kind!=='rk2'&&!acts.some(a=>a.do==='3d')){ const a=d3Of(r[1]||'',C,labels,st); if(a) acts.push(a); }
     return m; });
   return acts; }
@@ -288,9 +290,11 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     /* ответ без модели: сразу целиком (поток — одной порцией) */
     const reply=async(text,actions,src,extra)=>{ extra=extra||{}; const answer=String(text||'').trim(); await remember(extra);
       const lid=await log({q,tid:id,k:st.k,mode:st.mode,kop:extra.kop||0,model:extra.model||src,via:src,cls:cls.c,cut:extra.cut||0,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0});
-      const res=Object.assign({answer,actions:actions||[],cut:extra.cut||0,lid,src},extra.note?{note:extra.note}:{});
+      const res=Object.assign({answer,actions:actions||[],cut:extra.cut||0,lid,src,scene:sceneOf(actions)},extra.note?{note:extra.note}:{});
       if(!wantStream) return json(200,res);
       ev('delta',{t:answer}); ev('done',res); return {statusCode:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'},body:EV.join('')}; };
+    /* SAP v1: действия ответа → проверенная последовательность «покажи на чертеже» (только объекты открытых шагов, ≤ 12 действий) */
+    const sceneOf=acts=>{ try{ return SAP.validate(SAP.from.rk3(acts),SAP.registryRk3(C.q),SAP.capRk3(C,st)).seq; }catch(e){ return []; } };
     const withAsk3d=(acts)=>{ acts=(acts||[]).slice(); if(!r2&&ASK3D.test(q)&&!acts.some(a=>a.do==='3d')) acts.push(d3Of('',C,new Set(),st)); return acts.map(a=>a.do==='3d'&&!a.names?d3Of('',C,new Set(),st):a); };
     /* 1. типовой вопрос — из данных шага (0 ₽, мгновенно) */
     const loc=RT.localAnswer(C,st,q,cls,hist);
@@ -344,7 +348,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(ck&&src==='model'&&!cut&&r.finish!=='timeout'&&answer.length>40){ try{ await store.put('ratelimit',{id:ck,a:answer,raw:(raw.match(CMD_RE)||[]).join('\n'),exp:t+30*DAY}); }catch(e){} }
     await remember();
     const lid=await log({q,tid:id,k:st.k,mode:st.mode,kop,model:r.model||M.model,via:src,cls:cls.c,cut,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0,d3:actions.some(a=>a.do==='3d')?1:undefined});
-    const res={answer,actions,cut,lid,src,partial:r.finish==='timeout'||undefined};
+    const res={answer,actions,cut,lid,src,scene:sceneOf(actions),partial:r.finish==='timeout'||undefined};
     if(!wantStream) return json(200,res);
     ev('done',res); return {statusCode:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'},body:EV.join('')}; };
   async function log(o){ try{ const t=now(), id=new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex'); await store.put('mmlog',Object.assign({ts:t,src:'rk3'},o,{id})); return id;   /* id записи — последним: tid (задача) его не затирает */ }catch(e){ return null; } }

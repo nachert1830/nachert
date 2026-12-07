@@ -222,6 +222,7 @@ test('Страж «не выдать ответ» (07.12, п. 2.1): в «Реш�
   assert.equal(r.status,200); let a=r.data.answer;
   assert.doesNotMatch(a,/D′/,'подпись закрытого шага'); assert.ok(!a.includes(ans),'ответ задачи: '+a); assert.match(a,/горизонтали через A/);
   assert.ok(r.data.cut>=2); assert.deepEqual(r.data.actions.filter(x=>x.do==='show'),[{do:'show',labels:['A′']}],'подсветка — только открытое');
+  assert.deepEqual(r.data.scene,[{do:'focus',targets:['A′'],zoom:1.6},{do:'highlight',targets:['A′']}],'SAP: показ — только открытое');
   r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:3,k:3,mode:'watch',q:'а можно начать не с горизонтали?',consent:true},{as:'a'});
   a=r.data.answer; assert.match(a,/D′/); assert.ok(a.includes(ans),'в «Смотрю» на последнем шаге ответ можно');
   /* то, что студент уже видит или сам написал, — не скрытое */
