@@ -30,3 +30,11 @@ test('H3: три разных варианта, верный — первая ф
   const ics=U._.ics({t:'perp',name:'Перпендикуляр',w:1},new Date(2026,11,8,22,0)); assert.match(ics,/DTSTART:20261209T090000/); assert.match(ics,/DURATION:PT10M/); assert.match(ics,/#\/ng\/rk3\/p\/perp/);
   assert.deepEqual(['#/ng/rk3/p/perp','#/dz/ng','#/ng4/13','#/ng/tasks/5','#/ig/rk3','','#/','#/about'].map(U._.pgOf),['rk3','dz','dz','ng','ig','home','home','x']);
 });
+test('детектор застревания: две ошибки за 10 мин, два отката за 60 с, три подсказки за 60 с; старое — не считается', ()=>{
+  const ctx={self:{},localStorage:{getItem:()=>null,setItem(){}},setInterval:()=>0,location:{hash:''},document:{},Date,Math,JSON,String,WeakSet,Object,Array};
+  vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname,'..','new','stuck.js'),'utf8'),ctx); const D=ctx.self.STUCK.detect, t=1e9, M=60e3;
+  assert.equal(D([{t:t-5*M,e:'err'},{t:t-M,e:'err'}],t).sig,'errors'); assert.equal(D([{t:t-11*M,e:'err'},{t:t-M,e:'err'}],t),null);
+  assert.deepEqual(JSON.parse(JSON.stringify(D([3,2,3,2,3].map((k,i)=>({t:t-50e3+i*5e3,e:'nav',k})),t))),{sig:'back',k:3});
+  assert.equal(D([3,2,3].map((k,i)=>({t:t-50e3+i*5e3,e:'nav',k})),t),null,'один откат — нормально');
+  assert.equal(D([1,2,3].map(i=>({t:t-i*10e3,e:'hint'})),t).sig,'gaming'); assert.equal(D([1,2].map(i=>({t:t-i*10e3,e:'hint'})),t),null);
+});
