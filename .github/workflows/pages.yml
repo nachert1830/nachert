@@ -8,6 +8,8 @@ name: Сайт — публикация на GitHub Pages
 on:
   push:
     branches: [main]
+    # эти папки на сайт не попадают (см. tar ниже) — их правки сайт не меняют, публикация не нужна
+    paths-ignore: ['docs/**', 'tests/**', 'server/**', 'lk/tests/**', '**/*.md', '.github/**', '!.github/workflows/pages.yml', '!tests/README.md']
   workflow_dispatch:
 permissions:
   contents: read
