@@ -8,7 +8,9 @@
 .ldr-svg{width:132px;height:auto;overflow:visible}
 .ldr-t{font:700 15.5px/1.3 var(--sans,system-ui);color:var(--ink,#0f1730);letter-spacing:-.01em}
 .ldr-s{font:500 13px/1.45 var(--sans,system-ui);color:var(--mut,#6b7594);min-height:1.45em}
-.ldr-s:empty{display:none}
+.ldr-s:empty:not(.tip){display:none}
+/* факт — в CSS (::after): виден, но не попадает в текст страницы и не зачитывается каждые 3 с */
+.ldr-s.tip::after{content:attr(data-tip)}
 .ldr-s.tip{color:var(--ink2,#3a4566)}
 .ldr-s.tip::before{content:"Пока ждём: ";font-weight:700;color:var(--acc,#1a5ae0)}
 .ldr-s.sw{animation:ldrTip .35s ease}

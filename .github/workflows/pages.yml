@@ -8,20 +8,18 @@ name: Сайт — публикация на GitHub Pages
 on:
   push:
     branches: [main]
+    # эти папки на сайт не попадают (см. tar ниже) — их правки сайт не меняют, публикация не нужна
+    paths-ignore: ['docs/**', 'tests/**', 'server/**', 'lk/tests/**', '**/*.md', '.github/**', '!.github/workflows/pages.yml', '!tests/README.md']
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: github-pages
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Собрать сайт без серверного кода
@@ -38,6 +36,10 @@ jobs:
         run: |
           STRICT=1 node tools/site-build.js _site
           test -f _site/index-old.html && ls _site/new/b/*.js >/dev/null
+      - name: Витрина — только то, что загружает сайт (заметки, отчёты, README, скрипты — нет)
+        run: |
+          node tools/site-prune.js _site
+          node tools/site-prune.js _site --check
       - name: Платного генератора РК3 в сайте нет
         run: |
           for d in server docs tests tools; do if [ -e "_site/$d" ]; then echo "::error::$d/ попал в сайт"; exit 1; fi; done
@@ -57,13 +59,3 @@ jobs:
           git add -A
           git commit -qm "Сайт ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${SITE_TOKEN}@github.com/nachert1830/site.git" main
-      # старая публикация из этого репозитория — пока домен не переехал в site; у закрытого репозитория на бесплатном тарифе не сработает
-      - uses: actions/configure-pages@v5
-        continue-on-error: true
-      - uses: actions/upload-pages-artifact@v3
-        continue-on-error: true
-        with:
-          path: _site
-      - id: deploy
-        continue-on-error: true
-        uses: actions/deploy-pages@v4

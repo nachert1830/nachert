@@ -5,12 +5,11 @@ name: Проверка сайта
 #   Красная — Issue «main красный» с концом лога: Штаб покажет его владельцу.
 # • Где идут потоки: при переменной CHECK_VM = yc — на своей прерываемой ВМ в Yandex Cloud (docs/CI-VM.md: включается
 #   на прогон, выключается сама; минуты GitHub не тратятся); машины нет или Яндекс её не дал — на машинах GitHub, как раньше.
+# 07.12: полная проверка на каждый пуш в main убрана — ~50 платных минут GitHub за пуш (6 потоков × ~8 мин), при 30 пушах
+# в день это съело лимит минут. PR по-прежнему проверяется выборочно; полная проверка main — вручную (Actions → Run workflow).
 on:
-  push:
-    branches: [main]
-    # только тексты (промпты, описания, счётчик просмотров) — сайт не меняется, полная проверка не нужна
-    paths-ignore: ['docs/**', '**/*.md', 'views.json']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: ['docs/**', '**/*.md', 'views.json']
   workflow_dispatch:
 permissions:
@@ -22,7 +21,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   plan:
+    # черновые PR не проверяются (каждый пуш в черновик — тоже минуты); проверка пойдёт, когда PR станет «Ready for review»
+    # ветки claude/* не проверяются здесь: Claude гоняет node tests/run.js в своей сессии бесплатно (07.12, минуты GitHub кончились)
+    if: github.event_name != 'pull_request' || (!github.event.pull_request.draft && !startsWith(github.head_ref, 'claude/'))
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       only: ${{ steps.p.outputs.only }}
       server: ${{ steps.p.outputs.server }}
@@ -43,6 +46,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.server == '1'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,7 +81,7 @@ jobs:
     needs: [plan, vm]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.only != 'none' }}
     runs-on: ${{ needs.vm.outputs.on == 'yes' && fromJSON('["self-hosted","yc"]') || 'ubuntu-latest' }}
-    timeout-minutes: 40
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

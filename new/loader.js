@@ -45,8 +45,8 @@ function html(title,sub){
 function tips(el){
   var s=el.querySelector('.ldr-s'); if(!s) return function(){};
   var base=s.textContent, i=Math.floor(Math.random()*FACTS.length), t2=0;
-  var t1=setTimeout(function(){ if(!el.isConnected) return; s.classList.add('tip'); s.textContent=FACTS[i];
-    t2=setInterval(function(){ if(!el.isConnected){ clearInterval(t2); return; } i=(i+1)%FACTS.length; s.classList.remove('sw'); void s.offsetWidth; s.classList.add('sw'); s.textContent=FACTS[i]; },3200); },2500+(base?1500:0));
+  var t1=setTimeout(function(){ if(!el.isConnected) return; s.classList.add('tip'); s.textContent=''; s.dataset.tip=FACTS[i];
+    t2=setInterval(function(){ if(!el.isConnected){ clearInterval(t2); return; } i=(i+1)%FACTS.length; s.classList.remove('sw'); void s.offsetWidth; s.classList.add('sw'); s.dataset.tip=FACTS[i]; },3200); },2500+(base?1500:0));
   return function(){ clearTimeout(t1); clearInterval(t2); };
 }
 function mount(host,title,sub){
