@@ -9,7 +9,8 @@
 const ls={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
 const MIN=60e3, COOL=3*MIN;
 /* развилка эксперимента: нет помощника LABC.on или он бросил ошибку — как сегодняшний сайт (приём включён) */
-const labOn=id=>{ try{ return !(window.LABC&&LABC.on&&!LABC.on(id)); }catch(e){ return true; } };
+const labOn=id=>{ try{ if(!window.LABC||!LABC.on) return true; if(LABC.pick&&LABC.pick(id)==null) return true;   /* записи нет (гипотеза снята) — тоже как сегодня */
+  return LABC.on(id)!==false; }catch(e){ return true; } };
 /* чистая функция (для проверки): журнал [{t, e:'err'|'nav'|'hint', k}] → сигнал или null */
 function detect(log,now){ const L=(log||[]).filter(x=>now-x.t<=10*MIN);
   if(L.filter(x=>x.e==='err').length>=2) return {sig:'errors'};

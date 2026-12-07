@@ -6,7 +6,8 @@
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let B=null;
 /* развилка эксперимента: нет помощника LABC.on или он бросил ошибку — как сегодняшний сайт (кнопка есть) */
-const labOn=id=>{ try{ return !(window.LABC&&LABC.on&&!LABC.on(id)); }catch(e){ return true; } };
+const labOn=id=>{ try{ if(!window.LABC||!LABC.on) return true; if(LABC.pick&&LABC.pick(id)==null) return true;   /* записи нет (гипотеза снята) — тоже как сегодня */
+  return LABC.on(id)!==false; }catch(e){ return true; } };
 function bind(v,CUR,upd){ B={v,CUR,upd}; }
 function css(){ if(document.getElementById('gapCss')) return; const s=document.createElement('style'); s.id='gapCss';
   s.textContent='.gap-b{margin:8px 0 0;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ccc);background:transparent;color:var(--acc,#3567b5);font:700 13px var(--sans,system-ui);cursor:pointer}'

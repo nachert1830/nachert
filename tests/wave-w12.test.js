@@ -9,7 +9,7 @@ const src=f=>fs.readFileSync(path.join(__dirname,'..','new',f),'utf8');
 function load(file,LABC){ const sb={ localStorage:{getItem:()=>null,setItem(){}}, setInterval:()=>0, setTimeout:()=>0,
     document:{ addEventListener(){}, getElementById:()=>({}), head:{appendChild(){}} }, location:{hash:''} };
   sb.self=sb; sb.window=sb; if(LABC!==undefined) sb.LABC=LABC; vm.createContext(sb); vm.runInContext(src(file),sb); return sb; }
-const helper=arm=>({ on:id=>arm[id]!=='off', ev(){} });
+const helper=arm=>({ on:id=>arm[id]!=='off', pick:id=>arm[id]||'on', ev(){} });
 const CUR={ sq:{steps:[{},{},{}]}, seed:123, id:'perp' };
 
 test('gap: кнопка есть без помощника, в ветви on и при ошибке помощника; нет в ветви off', ()=>{
@@ -28,6 +28,10 @@ test('stuck: labOn — нет помощника/on/ошибка → вкл; off
   assert.equal(load('stuck.js',helper({'e5-stuck':'off'})).STUCK.labOn('e5-stuck'),false);
   assert.equal(load('stuck.js',helper({'e6-gap':'off'})).STUCK.labOn('e5-stuck'),true);
   assert.equal(load('stuck.js',{on(){ throw new Error('x'); }}).STUCK.labOn('e5-stuck'),true);
+  /* помощник регистратора: нет записи → pick=null, on=false; для W1/W2 это «как сегодня» — вкл */
+  assert.equal(load('stuck.js',{pick:()=>null,on:()=>false}).STUCK.labOn('e5-stuck'),true);
+  assert.equal(load('gap.js',{pick:()=>null,on:()=>false}).GAPUI.labOn('e6-gap'),true);
+  assert.equal(load('gap.js',{pick:()=>'off',on:()=>false}).GAPUI.labOn('e6-gap'),false);
 });
 test('stuck: в ветви off tick не читает контекст шага (строка не появится); в on — читает', ()=>{
   for(const [arm,want] of [['off',0],['on',1]]){ const sb=load('stuck.js',helper({'e5-stuck':arm})); let n=0;
