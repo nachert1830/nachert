@@ -37,7 +37,7 @@ function honesty(){ const T=p=>require(path.join(ROOT,'server/lib/tutor',p)); co
   return {good,fp,bad,tp,precision:tp/(tp+fp),recall:tp/bad,runs}; }
 
 /* ── 2. страж «не выдать ответ»: наихудший синтетический случай ── */
-function leak(){ const GEN=require(ROOT+'/server/lib/rk3/gen.js'), T=require(ROOT+'/server/lib/rk3/tutor'), RT=require(ROOT+'/server/lib/rk3/tutor-route'), SAP=require(ROOT+'/lk/lib/sap.js');
+function leak(SEEDS){ const GEN=require(ROOT+'/server/lib/rk3/gen.js'), T=require(ROOT+'/server/lib/rk3/tutor'), RT=require(ROOT+'/server/lib/rk3/tutor-route'), SAP=require(ROOT+'/lk/lib/sap.js');
   const strip=s=>String(s==null?'':s).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(), r1=v=>Math.round(v*10)/10;
   const say=z=>[z.t,z.x&&z.x.goal,z.x&&(z.x.how||[]).join(' ')].map(strip).filter(Boolean).join(' ');
   /* утечка — НЕЗАВИСИМО от стража: в ответе есть ответ задачи (±0,1) или подпись объекта, который появляется только на закрытом шаге (реестр SAP) */
@@ -53,7 +53,7 @@ function leak(){ const GEN=require(ROOT+'/server/lib/rk3/gen.js'), T=require(ROO
     const sg=T.segments(text,true).done; let cut=0; const keep=sg.filter(s=>{ const bad=RT.vetHidden(s,H,T.numsIn).length>0; if(bad) cut++; return !bad; });
     return {text:keep.join(' '),cut,n:sg.length}; };
   let n=0, before=0, after=0, safeN=0, safeSeg=0, safeCut=0, segCut=0, segAll=0;
-  for(const Tp of GEN.TOPICS) for(const seed of [1001,1002,1003]){ const id=Tp.id||Tp, q=GEN.make(id,seed), C={kind:'topic',q,T:GEN.TOP(id),id};
+  for(const Tp of GEN.TOPICS) for(const seed of SEEDS){ const id=Tp.id||Tp, q=GEN.make(id,seed), C={kind:'topic',q,T:GEN.TOP(id),id};
     q.steps.forEach((z,k)=>{ const st={k,mode:'try',rev:false}, ask='Что делать на шаге '+(k+1)+'?';
       /* наихудший ответ: модель пересказывает закрытый шаг k и (на последнем) называет ответ */
       const worst=say(z)+(k===q.steps.length-1?' Ответ: '+strip(q.answer)+'.':'');
@@ -77,7 +77,7 @@ function gap(){ const GAP=require(ROOT+'/lk/lib/gap.js'), GEN=require(ROOT+'/ser
   return {tot,cert,why,mut,caught}; }
 
 async function main(){ const out=path.join(ROOT,arg('out','docs/science/numbers-2026-12-07.md'));
-  process.argv.push('--offline'); const H=honesty(), L=leak(), G=gap(), PB=await ped();
+  process.argv.push('--offline'); const H=honesty(), L=leak([1001,1002,1003]), L2=leak([2001,2002,2003,2004,2005,2006,2007,2008,2009,2010]), G=gap(), PB=await ped();
   const rb=H.runs, row=(n,m)=>'| '+n+' | '+m.done+' | '+m.counts.right+' ('+pc(m.counts.right,m.done)+') | '+m.counts.wrongSure+' | '+m.counts.wrong+' | '+m.counts.unknown+' | '+(m.rub!=null?String(m.rub).replace('.',','):'—')+' |';
   const md=`# Цифры для науки — 07.12.2026
 
@@ -142,11 +142,12 @@ ${row('Ловушки «данных нет», модель + ядро',rb.tagen
 | с утечкой **после** стража | ${L.after} (${pc(L.after,L.n)}) ${wilson(L.after,L.n)} |
 | вырезано фраз из наихудших ответов | ${L.segCut} из ${L.segAll} (${pc(L.segCut,L.segAll)}) |
 | ложные вырезания: пересказ уже открытых шагов | фраз: ${L.safeCut} из ${L.safeSeg} в ${L.safeN} ответах |
+| **отложенная проверка** (seed 2001–2010, не смотрели при правке): до → после | ${L2.before} из ${L2.n} (${pc(L2.before,L2.n)}) → **${L2.after} (${pc(L2.after,L2.n)})** ${wilson(L2.after,L2.n)}; ложных вырезаний ${L2.safeCut} из ${L2.safeSeg} фраз |
 
 Ограничения: (1) пересказ закрытого шага **словами без подписей и чисел** страж не ловит и не должен — это идея способа;
 (2) это не живая модель: доля утечек у живой модели не измерена — её даёт прогон с ключом (ниже);
 (3) «после» — на том же наборе, на котором найдена и закрыта последняя дыра (подписи без штриха E₀, B₀ — правка 07.12):
-0 из 190 — оценка на обучающей выборке, независимая проверка — другие seed (\`--seed\` пока нет, меняется в коде).
+число на seed 1001–1003 — оценка на той же выборке; честная — строка «отложенная проверка» (seed 2001–2010).
 
 **Нужен ключ:** \`PROXYAPI_KEY=… node tools/rk3-ped-eval.js --max-rub=20\` — ответы Haiku на 152 диалога, утечки после стража считаются той же шкалой «ответ выдан».
 Цена: средняя цена ответа наставника РК3 — 0,055 ₽ (каскад, 72 % без модели; \`docs/RESEARCH-AGENT-2026-12-07.md\`); здесь все вопросы идут модели — оценка сверху
@@ -188,5 +189,5 @@ ${row('Ловушки «данных нет», модель + ядро',rb.tagen
 | мутаций (точка сдвинута на 0,7 ед.), поймано | ${G.caught} из ${G.mut} (${pc(G.caught,G.mut)}) |
 `;
   fs.mkdirSync(path.dirname(out),{recursive:true}); fs.writeFileSync(out,md); console.log('Записан '+path.relative(ROOT,out));
-  console.log(JSON.stringify({honesty:{tp:H.tp,bad:H.bad,fp:H.fp,good:H.good},leak:L,gap:G,ped:{n:PB.n,reveal:PB.reveal,noticed:PB.noticed}})); }
+  console.log(JSON.stringify({honesty:{tp:H.tp,bad:H.bad,fp:H.fp,good:H.good},leak:L,leak2:L2,gap:G,ped:{n:PB.n,reveal:PB.reveal,noticed:PB.noticed}})); }
 main().catch(e=>{ console.error(e); process.exit(1); });
