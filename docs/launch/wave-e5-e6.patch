@@ -1,0 +1,238 @@
+diff --git a/lk/lib/ab.js b/lk/lib/ab.js
+index 7395d25..39a81c0 100644
+--- a/lk/lib/ab.js
++++ b/lk/lib/ab.js
+@@ -10,9 +10,12 @@ const mskDayEnd=d=>(d+1)*DAY-MSK;   /* первая миллисекунда с
+ /* ── эксперименты волны 07.12 — из lk/lib/lab.js (там же предрегистрация под замком CI: tools/lab/lock.js), разбор — здесь ── */
+ /* подтверждающее семейство для поправки Холма — 4 проверки (docs/PREREG-2026-12-07.md, раздел 5) */
+ const FAMILY=[['e2-socratic','fix'],['e2-socratic','next'],['e3-plan','d1'],['e4-predict','solo48']];
+-const GUARD={'e2-socratic':['abandon'],'e4-predict':['watch_done']};   /* ограничители: смотрят на вред, решения «включить» не дают */
++/* волна 07.12, вечер (e5, e6 — lk/lib/lab.js): своё семейство Холма из 2, отдельно от H1–H3 (их поверхность не меняется) */
++const WAVE2=[['e5-stuck','done2h'],['e6-gap','solo48']];
++const FAMILIES=[FAMILY,WAVE2];
++const GUARD={'e2-socratic':['abandon'],'e4-predict':['watch_done'],'e5-stuck':['abandon'],'e6-gap':['abandon']};   /* ограничители: смотрят на вред, решения «включить» не дают */
+ const EXPS=LAB.EXPS.filter(x=>x.ext==='tools/analyze-ab.js').map(x=>Object.assign({},x,{
+-  confirm:FAMILY.filter(f=>f[0]===x.id).map(f=>f[1]), guard:GUARD[x.id]||[] }));
++  confirm:FAMILIES.reduce((a,F)=>a.concat(F),[]).filter(f=>f[0]===x.id).map(f=>f[1]), guard:GUARD[x.id]||[] }));
+ 
+ /* ── метрики: функция от событий студента (по времени) и момента среза → значение или null (нет наблюдения) ── */
+ /* события, которые показывает сайт сам, а не делает студент: не считаются действием */
+@@ -54,13 +57,18 @@ const METRICS={
+       return firstOf(L,x=>(x.e==='start'||x.e==='res')&&x.t===F.t&&String(x.sd)!==String(F.sd)&&x.ts>F.ts&&x.ts<=F.ts+48*HOUR)?1:0; }},
+   solo_cond:{type:'bin',title:'Первая сверка нового варианта той же темы — без подсказок (среди попробовавших)',
+     f:(L,F)=>{ const r=firstOf(L,x=>x.e==='res'&&x.t===F.t&&String(x.sd)!==String(F.sd)&&x.ts>F.ts&&x.ts<=F.ts+48*HOUR); return r?(r.ok&&!r.h?1:0):null; }},
++  /* e5: триггер — первое начало «Решу сам» (start) */
++  done2h:{type:'bin',title:'За 2 ч после начала «Решу сам» — верная сверка того же варианта (подсказки разрешены; ITT)',
++    f:(L,F,asof)=>{ if(F.ts+2*HOUR>asof) return null; return firstOf(L,x=>x.e==='res'&&same(x,F)&&x.ok&&x.ts>F.ts&&x.ts<=F.ts+2*HOUR)?1:0; }},
+   watch_done:{type:'bin',title:'Досмотрел разбор до последнего шага за 60 мин (ограничитель)',
+     f:(L,F,asof)=>{ if(F.ts+60*MIN>asof) return null; return firstOf(L,x=>x.e==='watch_end'&&same(x,F)&&x.ts>=F.ts&&x.ts<=F.ts+60*MIN)?1:0; }}
+ };
+ const TRIGGER={
+   'e2-socratic':x=>x.e==='fail'&&(x.kind==='num'||x.kind==='self'),
+   'e3-plan':x=>x.e==='res',
+-  'e4-predict':x=>x.e==='watch'
++  'e4-predict':x=>x.e==='watch',
++  'e5-stuck':x=>x.e==='start',
++  'e6-gap':x=>x.e==='watch'||x.e==='start'
+ };
+ 
+ /* ── статистика ── */
+@@ -151,8 +159,8 @@ function analyzeExp(x,ev,o){ o=o||{}; const t0=Date.parse(x.start+'T00:00:00Z'),
+ function analyzeAll(rows,o){ o=o||{}; const ev=normalize(rows), list=o.exp?EXPS.filter(x=>x.id===o.exp):EXPS;
+   const res=list.map(x=>analyzeExp(x,ev,o));
+   if(!o.blind&&!o.guard){ /* Холм по подтверждающему семейству (только присутствующие в разборе) */
+-    const cells=FAMILY.map(([id,m])=>{ const r=res.find(y=>y.id===id); return r&&r.metrics.find(z=>z.metric===m)||null; });
+-    const adj=holm(cells.map(c=>c&&c.p!=null?c.p:null)); cells.forEach((c,i)=>{ if(c) c.pHolm=adj[i]; }); }
++    FAMILIES.forEach(FM=>{ const cells=FM.map(([id,m])=>{ const r=res.find(y=>y.id===id); return r&&r.metrics.find(z=>z.metric===m)||null; });
++      const adj=holm(cells.map(c=>c&&c.p!=null?c.p:null)); cells.forEach((c,i)=>{ if(c) c.pHolm=adj[i]; }); }); }
+   /* e1-nudge — своим разбором, со слепотой до minN (lk/lib/lab.js) */
+   let e1=null; if(!o.exp||o.exp==='e1-nudge'){ try{ e1=LAB.analyze('e1-nudge',ev,o.asof); }catch(e){ e1=null; } }
+   return {exps:res,e1,events:ev.length}; }
+@@ -209,7 +217,7 @@ function synth(o){ o=o||{}; const N=o.students||800, seed=o.seed||1, r=rng(seed*
+   return rows; }
+ 
+ 
+-const M={EXPS,FAMILY,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
++const M={EXPS,FAMILY,WAVE2,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
+   stat:{normCdf,normInv,wilson,newcombe,propZ,fisher,pBin,welch,holm,srm,tTwoSided,tInv,nPerArm,mde},mskDay};
+ if(typeof module!=='undefined'&&module.exports) module.exports=M; else self.LABAB=M;
+ })();
+diff --git a/lk/lib/lab.js b/lk/lib/lab.js
+index e21c24b..d76229f 100644
+--- a/lk/lib/lab.js
++++ b/lk/lib/lab.js
+@@ -63,7 +63,37 @@ const EXPS=[
+       'не попробовавшие — 0). Холм по семейству из 4 (см. e2-socratic).',
+     minN:50,
+     decision:'solo48: p(Холм) < 0,05 и нижняя граница > 0 — «предсказание учит»: включить всем, если watch_done не ниже контроля больше чем на 10 п. п. '+
+-      '(нижняя граница разницы > −10 п. п.). Иначе — оставить как было.' }
++      '(нижняя граница разницы > −10 п. п.). Иначе — оставить как было.' },
++  /* ── 07.12 (вечер): волна «приёмы, которые уже у всех» — детектор застревания и «Почему так?» (docs/PREREG-2026-12-07.md, раздел 8;
++     docs/WEEK-PLAYBOOK-2026-12-07.md, A1). Факторно с e1–e4 (hash:'fmix'), своё семейство Холма из 2 (lk/lib/ab.js, WAVE2). ── */
++  { id:'e5-stuck', start:'2026-12-08', stop:'2026-12-13', hash:'fmix', ext:'tools/analyze-ab.js',
++    title:'Детектор застревания: мягкая строка наставника при двух ошибках подряд, откатах по шагам или переборе подсказок',
++    arms:['off','on'], control:'off',
++    hypothesis:'В «Решу сам» РК3 детектор застревания (ветвь on: одна строка наставника под шагом при ≥ 2 неверных сверках за 10 мин, '+
++      'откате k → k−1 → k дважды за 60 с или ≥ 3 ступенях подсказки за 60 с; new/stuck.js) повышает долю начатых вариантов, '+
++      'доведённых до верной сверки, по сравнению с тем же сайтом без строки (off).',
++    primary:'done2h', secondary:['d1','try48','solo_cond','abandon'],
++    analysis:'Студент — единица; триггер — первое начало «Решу сам» (start, t, sd) в окне. done2h: за 2 ч после триггера res того же варианта '+
++      '(t, sd) с ok=1 (подсказки разрешены); не сверивших — 0 (ITT). Семейство Холма волны: e5.done2h, e6.solo48; двусторонний α = 0,05; '+
++      'ДИ Ньюкомба; z-тест (Фишер при ожидаемых < 5). Срез 2026-12-14T00:00Z. Поисково: взаимодействие с e2-socratic.',
++    minN:50,
++    decision:'done2h: p(Холм волны) < 0,05 и нижняя граница > 0 — «помогает довести до конца»: оставить включённым всем, если у d1 '+
++      'нижняя граница разницы > −5 п. п. Иначе — выключить по умолчанию. Вред (--guard 10.12 и 12.12): при ≥ 30 в ветви нижняя граница '+
++      'abandon > +10 п. п. — ветвь on остановить. Меньше minN с триггером в ветви — только описание.' },
++  { id:'e6-gap', start:'2026-12-08', stop:'2026-12-13', hash:'fmix', ext:'tools/analyze-ab.js',
++    title:'«Почему так? Подробнее» — цепочка построения точек шага, проверенная ядром',
++    arms:['off','on'], control:'off',
++    hypothesis:'Кнопка «Почему так? Подробнее» у открытого шага РК3 (ветвь on: цепочка элементарных построений, каждое звено проверено '+
++      'ядром; new/gap.js, lk/lib/gap.js) повышает долю студентов, которые за 48 ч решают сами без подсказок новый вариант той же темы, '+
++      'по сравнению с тем же сайтом без кнопки (off).',
++    primary:'solo48', secondary:['try48','solo_cond','d1','abandon'],
++    analysis:'Студент — единица; триггер — первое открытие «Смотрю» или начало «Решу сам» (watch | start, t, sd) в окне. solo48 — как в '+
++      'e4-predict: за 48 ч res той же темы с другим sd, ok=1, h=0 (все с триггером, ITT). Семейство Холма волны: e5.done2h, e6.solo48. '+
++      'Срез 2026-12-14T00:00Z. Поисково: взаимодействие с e4-predict.',
++    minN:50,
++    decision:'solo48: p(Холм волны) < 0,05 и нижняя граница > 0 — «цепочка учит»: оставить включённой всем. Иначе — оставить, но без '+
++      'утверждения об обучении (вреда не видно) или выключить, если у d1 нижняя граница разницы < −5 п. п. Вред (--guard): при ≥ 30 в ветви '+
++      'нижняя граница abandon > +10 п. п. — ветвь on остановить.' }
+ ];
+ /* поля, которые после start заморожены */
+ const FROZEN=['id','start','arms','control','idle','hypothesis','primary','secondary','margin','minN','decision','hash','analysis','ext'];   /* hash, analysis, ext — нет у e1-nudge, его отпечаток прежний */
+@@ -78,11 +108,15 @@ const METRICS={
+   abandon:'Ни одного действия 30 мин после ошибки (ограничитель)', tfix:'Секунд от ошибки до верного повтора (описательно)',
+   d1:'Вернулся на следующий календарный день (МСК)', d3:'Вернулся в дни d+1…d+3', starts48:'Начатых «Решу сам» за 48 ч',
+   solo48:'За 48 ч решил сам без подсказок новый вариант той же темы (ITT)', try48:'За 48 ч начал новый вариант той же темы',
+-  solo_cond:'Первая сверка нового варианта — без подсказок (среди попробовавших)', watch_done:'Досмотрел разбор до конца за 60 мин (ограничитель)' };
++  solo_cond:'Первая сверка нового варианта — без подсказок (среди попробовавших)', watch_done:'Досмотрел разбор до конца за 60 мин (ограничитель)',
++  /* волна 07.12, вечер (e5) */
++  done2h:'За 2 ч после начала «Решу сам» — верная сверка того же варианта (подсказки разрешены; ITT)' };
+ const MLIST=x=>[x.primary].concat(x.secondary);
+ const EVENTS=['start','res','osr','nudge','nudge_ok','nudge_no','nudge_off','rk3',
+   /* волна 07.12 (docs/PREREG-2026-12-07.md, приложение Б) */
+-  'fail','retry','reveal','visit','plan','plan_ok','plan_no','plan_back','watch','watch_end','pred','pred_skip'];   /* rk3 — после РК3: какие задачи решил (проверка движка, lk/lib/rk3engine.js → check) */
++  'fail','retry','reveal','visit','plan','plan_ok','plan_no','plan_back','watch','watch_end','pred','pred_skip',
++  /* волна 07.12, вечер: показ строки детектора (e5) и открытие цепочки «Почему так?» (e6) — для описания, не для решения */
++  'stuck','gap'];   /* rk3 — после РК3: какие задачи решил (проверка движка, lk/lib/rk3engine.js → check) */
+ 
+ const byId=id=>EXPS.find(x=>x.id===id)||null;
+ const dayOf=t=>new Date(t).toISOString().slice(0,10);
+diff --git a/new/gap.js b/new/gap.js
+index aaf4c11..f5b1a5c 100644
+--- a/new/gap.js
++++ b/new/gap.js
+@@ -17,13 +17,13 @@ function panel(R){ if(!R.points.length) return '<p class="gap-no">На этом
+     +(o.plan.length?`<ol>${o.plan.map((x,j)=>`<li data-gapl="${i}:${j}">${esc(x.say)}</li>`).join('')}</ol>`:'')
+     +(o.certified?'':`<p class="gap-no">${o.reason==='by_table'?'Точка берётся по таблице (координаты из условия), а не построением.':o.reason==='on'?'Лежит на линии «'+esc(o.on)+'»; где именно — откладывают по данным шага, построением это место не выводится.':'Остальную цепочку ядро не подтвердило — показываю только проверенное.'}</p>`)).join(''); }
+ /* вызывается из solHTML (S4): кнопка и, если открыта, панель */
+-function btn(CUR,k){ if(!self.GAP||!CUR||!CUR.sq||k<0) return ''; css(); const open=CUR.gapOpen===CUR.seed+':'+k;
++function btn(CUR,k){ if(!self.GAP||!CUR||!CUR.sq||k<0) return ''; if(window.LABC&&LABC.on&&!LABC.on('e6-gap')) return '';   /* эксперимент e6-gap: ветвь off — без кнопки */ css(); const open=CUR.gapOpen===CUR.seed+':'+k;
+   return `<button type="button" class="gap-b" data-gap="${k}" aria-expanded="${open}">${open?'Скрыть подробности':'Почему так? Подробнее'}</button>`+(open?`<div class="gap-p" data-gapp>${panel(plan(CUR,k))}</div>`:''); }
+ function show(seq,k){ if(!self.SAP||!SAP.validate||!SAP.run||!B) return; const C=B.CUR, v=SAP.validate(seq,SAP.registryRk3(C.sq),k);
+   SAP.run(v.seq.filter(a=>a.do!=='step'),{root:()=>document.querySelector('#rk3Sol .rk3-fig')}); }
+ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-gap],[data-gapl]'); if(!b||!B||!B.CUR) return; const C=B.CUR;
+   if(b.hasAttribute('data-gap')){ const k=+b.dataset.gap, key=C.seed+':'+k; C.gapOpen=C.gapOpen===key?null:key; B.upd();
+-    if(C.gapOpen){ const R=plan(C,k); if(R) setTimeout(()=>show(R.seq,k),150); try{ window.TRACK&&TRACK('gap',{k}); }catch(_){} } return; }
++    if(C.gapOpen){ const R=plan(C,k); if(R) setTimeout(()=>show(R.seq,k),150); try{ window.TRACK&&TRACK('gap',{k}); }catch(_){} try{ window.LABC&&LABC.ev('gap',{t:C.id,sd:C.seed,k}); }catch(_){} } return; }
+   const [i,j]=b.dataset.gapl.split(':').map(Number), k=+(C.gapOpen||'').split(':')[1], R=plan(C,k), x=R&&R.points[i]&&R.points[i].plan[j]; if(x) show([{do:'highlight',targets:x.see}],k); });
+ self.GAPUI={bind,btn,_plan:plan};
+ })();
+diff --git a/new/index.html b/new/index.html
+index 7d7139c..ebaad58 100644
+--- a/new/index.html
++++ b/new/index.html
+@@ -38844,10 +38844,10 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
+ <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
+ <script src="rk3tutor.js?v=11" defer></script>
+ <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
+-<script src="../lk/lib/lab.js?v=1" defer></script>
+-<script src="lab.js?v=2" defer></script>
++<script src="../lk/lib/lab.js?v=2" defer></script>
++<script src="lab.js?v=3" defer></script>
+ <script src="lab-ui.js?v=1" defer></script>
+-<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=1" defer></script><script src="stuck.js?v=1" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
++<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
+ <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
+ <script src="../lk/lib/rk3engine.js?v=2" defer></script>
+ <script src="panel.js?v=4" defer></script>
+diff --git a/new/lab.js b/new/lab.js
+index caa7cd1..017da81 100644
+--- a/new/lab.js
++++ b/new/lab.js
+@@ -58,5 +58,10 @@ function tick(){ if(!/^#\/ng\/rk3\/p\//.test(location.hash)){ key=''; return; }
+   idle++; if(idle>=(L.byId(E1).idle||150)&&offer(C,C.k)) shown[key]=1; }
+ setInterval(tick,1000);
+ 
+-self.LABC={ev,arm,lid,flush,sent,_tick:tick,_idle:v=>{ idle=v; }};
++/* волна 07.12, вечер (e5-stuck, e6-gap): приём, который раньше был у всех, включён ли этому студенту.
++   Вне окна эксперимента и для служебных заходов (владелец, автотесты, локальная копия) — включён, как до волны. */
++function on(id){ const x=L.byId(id); if(!x) return true; const f=ls.get('lab_force_'+id); if(f&&x.arms.indexOf(f)>=0) return f!==x.control;
++  if(!L.active(x,Date.now())||quiet()) return true; return arm(id)!==x.control; }
++
++self.LABC={ev,arm,on,lid,flush,sent,_tick:tick,_idle:v=>{ idle=v; }};
+ })();
+diff --git a/new/stuck.js b/new/stuck.js
+index 607500f..b587e07 100644
+--- a/new/stuck.js
++++ b/new/stuck.js
+@@ -35,8 +35,9 @@ function offer(S,C){ const sol=document.getElementById('rk3Sol'), at=sol&&sol.qu
+     if(S.sig==='errors'&&T&&T.ask) T.ask('Не сходится — помоги найти, на каком шаге я ошибся, но не говори ответ.');
+     else if(S.sig==='back'){ const g=document.querySelector('#rk3Sol [data-gap]'); if(g&&!/Скрыть/.test(g.textContent)) g.click(); else if(T&&T.ask) T.ask('Откуда точки на шаге '+(S.k+1)+'?'); }
+     else if(T&&T.open) T.open({}); });
+-  try{ window.TRACK&&TRACK('stuck',{sig:S.sig,a:'show'}); }catch(_){} return true; }
++  try{ window.TRACK&&TRACK('stuck',{sig:S.sig,a:'show'}); }catch(_){} try{ window.LABC&&LABC.ev('stuck',{t:C.id,sd:C.seed,k:C.k}); }catch(_){} return true; }
+ function tick(){ if(!/^#\/ng\/rk3\/p\//.test(location.hash)){ prev=null; return; } if(ls.get('stuck_off')==='1') return;
++  if(window.LABC&&LABC.on&&!LABC.on('e5-stuck')) return;   /* эксперимент e5-stuck (lk/lib/lab.js): ветвь off — без строки */
+   let C=null; try{ C=window.RK3P&&RK3P.tutorCtx?RK3P.tutorCtx():null; }catch(e){} if(!C||C.kind!=='topic') return;
+   const now=Date.now(), key=C.id+':'+C.seed, hl=Object.values(C.hint||{}).reduce((a,b)=>a+(+b||0),0);
+   if(!prev||prev.key!==key){ log=[]; prev={key,k:C.k,hl}; return; }
+diff --git a/server/lib/lab/prereg.lock.json b/server/lib/lab/prereg.lock.json
+index 8ce8cd7..1afe2ac 100644
+--- a/server/lib/lab/prereg.lock.json
++++ b/server/lib/lab/prereg.lock.json
+@@ -18,5 +18,15 @@
+   "sha": "b017c5a6569c033a24aa2a1286c4c19f02ddc124c30dba692e77c54ad9e996b8",
+   "start": "2026-12-08",
+   "locked": "2026-12-07"
++ },
++ "e5-stuck": {
++  "sha": "b20ea675025193d2a9c0bed7b58025d30754b2c71bfa10b6c4b84c105e9e68ce",
++  "start": "2026-12-08",
++  "locked": "2026-12-07"
++ },
++ "e6-gap": {
++  "sha": "f3995d61944dbec72015cc537605a06433d22af31a9563be7c28a8e40cc81d88",
++  "start": "2026-12-08",
++  "locked": "2026-12-07"
+  }
+ }
+diff --git a/tests/analyze-ab.test.js b/tests/analyze-ab.test.js
+index 0204c69..b7c1cdd 100644
+--- a/tests/analyze-ab.test.js
++++ b/tests/analyze-ab.test.js
+@@ -87,3 +87,24 @@ test('слепой срез: только численность ветвей; C
+   const out=execFileSync(process.execPath,[path.join(__dirname,'..','tools','analyze-ab.js'),'--power','--p0=0.3','--n=200','--alpha=0.05'],{encoding:'utf8'});
+   assert.match(out,/\+13,5 п\. п\./,'МДЭ при 30 % и 200 на ветвь');
+ });
++
++test('волна 07.12, вечер: e5-stuck (done2h) и e6-gap — триггеры, метрика, своё семейство Холма; H1–H3 не задеты', ()=>{
++  const M=AB.METRICS.done2h, T0=Date.parse('2026-12-09T10:00:00Z'), F={e:'start',t:'perp',sd:'7',ts:T0};
++  const L=x=>[F].concat(x);
++  assert.equal(M.f(L([{e:'res',t:'perp',sd:'7',ok:1,h:2,ts:T0+3600e3}]),F,T0+3*3600e3),1,'верная сверка с подсказками за 2 ч — 1');
++  assert.equal(M.f(L([{e:'res',t:'perp',sd:'7',ok:1,h:0,ts:T0+3*3600e3}]),F,T0+4*3600e3),0,'позже 2 ч — 0');
++  assert.equal(M.f(L([{e:'res',t:'perp',sd:'8',ok:1,h:0,ts:T0+600e3}]),F,T0+4*3600e3),0,'другой вариант — 0');
++  assert.equal(M.f(L([]),F,T0+3600e3),null,'окно не закрылось — нет наблюдения');
++  assert.ok(AB.TRIGGER['e5-stuck']({e:'start'})&&!AB.TRIGGER['e5-stuck']({e:'watch'}));
++  assert.ok(AB.TRIGGER['e6-gap']({e:'start'})&&AB.TRIGGER['e6-gap']({e:'watch'})&&!AB.TRIGGER['e6-gap']({e:'res'}));
++  assert.deepEqual(AB.FAMILY.map(f=>f.join('.')),['e2-socratic.fix','e2-socratic.next','e3-plan.d1','e4-predict.solo48'],'семейство H1–H3 прежнее');
++  assert.deepEqual(AB.WAVE2.map(f=>f.join('.')),['e5-stuck.done2h','e6-gap.solo48']);
++  const R=AB.analyzeAll(AB.synth({students:400,seed:5}),{asof:Date.parse('2026-12-14T00:00:00Z')});
++  const e5=R.exps.find(x=>x.id==='e5-stuck'), e6=R.exps.find(x=>x.id==='e6-gap'), c5=e5.metrics.find(m=>m.metric==='done2h'), c6=e6.metrics.find(m=>m.metric==='solo48');
++  assert.ok(c5.p!=null&&c6.p!=null); near(Math.max(c5.pHolm,c6.pHolm),Math.min(1,Math.max(c5.p,c6.p)),1e-12,'Холм из 2: больший p не меняется');
++  near(Math.min(c5.pHolm,c6.pHolm),Math.min(1,2*Math.min(c5.p,c6.p)),1e-12,'Холм из 2: меньший p ×2');
++  /* ветви волны независимы от H1–H3 (fmix): совпадение с e2 ≈ 50 % */
++  const x2=AB.EXPS.find(x=>x.id==='e2-socratic'), x5=AB.EXPS.find(x=>x.id==='e5-stuck'); let same=0; const N=4000;
++  for(let i=0;i<N;i++){ const l=AB.synth({students:1,seed:i+7})[0].lid; same+=x2.arms.indexOf(AB.armOf(l,x2))===x5.arms.indexOf(AB.armOf(l,x5))?1:0; }
++  assert.ok(Math.abs(same/N-0.5)<0.03,'независимость ветвей e2 и e5: '+same/N);
++});
