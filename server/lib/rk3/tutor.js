@@ -326,9 +326,9 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const M0=c.light?(heavyOK?c.model:c.light):c.model;
     const msgs=promptOf(C,q,hist);
     if(wantStream) ev('wait',{t:st.k>=0&&C.kind==='topic'?'Смотрю шаг '+(st.k+1)+'…':'Смотрю задачу…'});
-    let used=0, said='', cut=0, rawLen=0;
+    let used=0, said='', cut=0, hid=0, rawLen=0;   /* hid — фраз вырезано стражем «не выдать ответ» (замер утечек на живой модели, docs/HISTORIC-PRODUCT-2026-12-07.md §9) */
     const take=(raw,final)=>{ const rest=raw.slice(used), sg=segments(rest,final);
-      sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut) cut++; else if(tx&&(RT.vetFacts(tx,C,LS).length||leak(tx))){ cut++; tx=''; }
+      sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut) cut++; else if(tx&&RT.vetFacts(tx,C,LS).length){ cut++; tx=''; } else if(tx&&leak(tx)){ cut++; hid++; tx=''; }
         rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ said+=tx; if(wantStream) ev('delta',{t:tx}); } }); used+=sg.rest; };
     const call=M=>{ const o={messages:msgs,max:maxFor(q),temperature:0.3,timeout:40000,cache:true,cacheSplit:msgs[0].content.length,extra:c.extra&&Object.keys(c.extra).length?c.extra:undefined};
       return wantStream&&LLM.chatStream?LLM.chatStream({http,key:c.key},M,o,raw=>take(raw,false)):LLM.chat({http,key:c.key},M,o); };
@@ -347,7 +347,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     actions=withAsk3d(actions);
     if(ck&&src==='model'&&!cut&&r.finish!=='timeout'&&answer.length>40){ try{ await store.put('ratelimit',{id:ck,a:answer,raw:(raw.match(CMD_RE)||[]).join('\n'),exp:t+30*DAY}); }catch(e){} }
     await remember();
-    const lid=await log({q,tid:id,k:st.k,mode:st.mode,kop,model:r.model||M.model,via:src,cls:cls.c,cut,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0,d3:actions.some(a=>a.do==='3d')?1:undefined});
+    const lid=await log({q,tid:id,k:st.k,mode:st.mode,kop,model:r.model||M.model,via:src,cls:cls.c,cut,hid:hid||undefined,hon:HID.on?1:undefined,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0,d3:actions.some(a=>a.do==='3d')?1:undefined});
     const res={answer,actions,cut,lid,src,scene:sceneOf(actions),partial:r.finish==='timeout'||undefined};
     if(!wantStream) return json(200,res);
     ev('done',res); return {statusCode:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'},body:EV.join('')}; };

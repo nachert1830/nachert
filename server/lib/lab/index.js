@@ -7,6 +7,7 @@
    GET  /api/admin/rk3check — проверка движка РК3 на всех: сбываются ли его прогнозы (попытки и итог РК3; lk/lib/rk3engine.js → check).
        e: rk3 — после РК3 студент отметил решённые задачи (a, b, v) и прогноз движка на этот день (pa, pb, pv, rd).
    GET  /api/admin/lab — разбор каждого эксперимента по предрегистрации (до набора minN разница скрыта).
+   GET  /api/admin/rk3/asklog — журнал наставника РК3 без текста вопросов (путь, вырезано, страж, 👍/👎) — для разбора недели.
    GET  /api/admin/lab/export — строки таблицы lab (JSON-массив) для tools/analyze-ab.js; волна 07.12 разбирается там (docs/PREREG-2026-12-07.md).
        e (07.12): fail {t, sd, kind num|self, fb, src, k} · retry {t, sd, ok, n} · reveal {t, sd} · visit {pg} · plan/plan_no/plan_back {t} · plan_ok {t, w}
           · watch/watch_end {t, sd} · pred {t, sd, k, ok} · pred_skip {t, sd, k}; у start/res — номер варианта sd.
@@ -70,6 +71,11 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
      В строках нет имени и IP — только анонимный lid, ветви и учебные поля (clean). */
   D['GET /api/admin/lab/export']=async req=>{ const t=now(), q=req.query||{}, from=+q.from||0, to=+q.to||Infinity;
     const rows=(await load(t)).filter(x=>x.ts>=from&&x.ts<to).sort((a,b)=>a.ts-b.ts).map(x=>{ const o=Object.assign({},x); delete o.id; return o; });
+    return json(200,rows); };
+  /* 07.12: журнал наставника РК3 для разбора недели (docs/HISTORIC-PRODUCT-2026-12-07.md §9) — без текста вопроса и без ключа ученика:
+     путь ответа, вырезано фраз, из них стражем «не выдать ответ» (hid), 👍/👎, режим и шаг, цена, время */
+  D['GET /api/admin/rk3/asklog']=async req=>{ const q=req.query||{}, from=+q.from||0, to=+q.to||Infinity, F=['ts','tid','k','mode','via','cls','cut','hid','hon','len','paid','ms','good','model','kop','d3','error','status'];
+    const rows=(await store.scan('mmlog',x=>x.src==='rk3'&&x.ts>=from&&x.ts<to)).sort((a,b)=>a.ts-b.ts).map(x=>{ const o={}; F.forEach(k=>{ if(x[k]!==undefined) o[k]=x[k]; }); return o; });
     return json(200,rows); };
   /* проверка движка на всех: сбываются ли прогнозы (по порогам, записанным 06.12 до данных) */
   D['GET /api/admin/rk3check']=async()=>{ const t=now(); return json(200,ENG.check(await load(t))); };

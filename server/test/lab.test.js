@@ -117,6 +117,9 @@ test('волна 07.12: новые события чистятся до изве
   assert.equal(r.data.arms['e2-socratic'],LAB.arm(lid,'e2-socratic'));
   assert.ok((await c.call('GET','/api/admin/lab/export')).status>=401,'выгрузка — только владельцу');
   await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
+  await c.store.put('mmlog',{id:'t1',ts:1,src:'rk3',q:'меня зовут Иван',mk:'rk3mem:u1',via:'model',cut:2,hid:1,hon:1,good:0});
+  const AL=(await c.call('GET','/api/admin/rk3/asklog',undefined,{as:'owner'})).data; assert.ok(Array.isArray(AL)&&AL.length>=1);
+  assert.ok(AL.every(r=>!('q' in r)&&!('mk' in r)),'без текста вопроса и ключа ученика'); assert.equal(AL.find(r=>r.ts===1).hid,1);
   assert.equal(X.length,2); X.forEach(x=>{ assert.equal(x.lid,lid); assert.equal(x.ip,undefined); assert.equal(x.id,undefined); });
   const A=(await c.call('GET','/api/admin/lab',undefined,{as:'owner'})).data; const e2=A.exps.find(x=>x.id==='e2-socratic');
   assert.match(e2.verdict,/^Идёт набор \(слепо\)/,'внешний разбор: в сводке только набор');
