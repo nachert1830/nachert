@@ -1,0 +1,36 @@
+#cloud-config
+# Машина проверки сайта (docs/CI-VM.md). Собирается процессом .github/workflows/ci-vm.yml (render.js): в write_files
+# подставляются с отступом сторож простоя (idle.sh) и настройка (setup.sh, с токеном регистрации раннеров).
+users:
+  - default
+  - name: runner
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+package_update: true
+write_files:
+  - path: /usr/local/bin/ci-idle.sh
+    permissions: "0755"
+    content: |
+__IDLE__
+  - path: /etc/systemd/system/ci-idle.service
+    content: |
+      [Unit]
+      Description=Сторож простоя машины проверки
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/bin/ci-idle.sh
+  - path: /etc/systemd/system/ci-idle.timer
+    content: |
+      [Unit]
+      Description=Раз в минуту — сторож простоя
+      [Timer]
+      OnBootSec=2min
+      OnUnitActiveSec=1min
+      [Install]
+      WantedBy=timers.target
+  - path: /root/ci-setup.sh
+    permissions: "0700"
+    content: |
+__SETUP__
+runcmd:
+  - [bash, /root/ci-setup.sh]

@@ -1,0 +1,345 @@
+/* ═══════════ Копия /new/ — слой «Gemini» (30.11.2026, ночь) ═══════════
+   Подключается последним, поверх design.css. Палитра — голубой → синий → фиолетовый (как у Gemini), одинаково читается
+   в светлой и тёмной теме. Здесь же: шапка (лого Начерта слева, справа — mathanov., кабинет, тема), нижнее меню одно на всех
+   экранах, без подвала и счётчика, плашки новостей, кнопка автора, сегменты и прогресс. */
+
+/* ── палитра ── */
+:root{
+  --g-sky:#4FB4FF; --g-blue:#4A6CF7; --g-ind:#6A5AF5; --g-vio:#8B5CF6; --g-pink:#C084FC;
+  --gem:linear-gradient(115deg,#4FB4FF 0%,#4A6CF7 42%,#7C5CF6 78%,#A66BF7 100%);
+  --gem-btn:linear-gradient(115deg,#3D7BFF 0%,#5B63F6 55%,#8456F3 100%);
+  --gem-card:radial-gradient(90% 75% at 100% 0%,rgba(190,170,255,.55) 0%,transparent 60%),linear-gradient(140deg,#3E7BFA 0%,#5A5FF2 55%,#7E4FE8 100%);
+  --gem-card2:radial-gradient(90% 75% at 100% 0%,rgba(150,225,255,.55) 0%,transparent 60%),linear-gradient(140deg,#2E9BFA 0%,#4A6CF7 60%,#6A5AF5 100%);
+  --gem-card3:radial-gradient(90% 75% at 100% 0%,rgba(140,120,255,.5) 0%,transparent 60%),linear-gradient(140deg,#24308F 0%,#3A2B9A 60%,#5A2CA8 100%);
+  --paper:#F7F8FE; --surf:#FFFFFF; --surf2:#EFF1FB; --surf3:#E4E7F7;
+  --ink:#141631; --ink2:#3A3F60; --mut:#686E92; --mut2:#9095B3;
+  --line:#E5E7F3; --line2:#D3D7EA;
+  --acc:#4A6CF7; --acc-h:#6683FF; --acc-d:#3448D6; --blue:#3E5CE8; --blue-ink:#3E5CE8; --blue-s:#E7EBFF;
+  --strap:#4A6CF7; --strap2:#7C5CF6; --sky:#4FB4FF; --deep:#3448D6; --navy:#2A2F8F; --navy2:#4A6CF7;
+  --ok:#22C38E; --glow:rgba(110,100,255,.45);
+  --shadow:0 1px 2px rgba(20,22,49,.05),0 10px 26px -18px rgba(74,108,247,.45);
+  --shadow2:0 2px 4px rgba(20,22,49,.06),0 24px 48px -26px rgba(106,90,245,.5);
+}
+:root[data-theme="dark"]{
+  --paper:#0A0B16; --surf:#141629; --surf2:#1C1F37; --surf3:#262A47;
+  --ink:#EEF0FD; --ink2:#C8CCE6; --mut:#9AA0C4; --mut2:#6C7296;
+  --line:#242842; --line2:#323758;
+  --acc:#6E86FF; --acc-h:#93A6FF; --acc-d:#4A6CF7; --blue:#9DB0FF; --blue-ink:#9DB0FF; --blue-s:#1D2350;
+  --strap:#6E86FF; --strap2:#A68BFF; --sky:#6CC6FF; --deep:#4A6CF7;
+  --glow:rgba(140,120,255,.4);
+  --shadow:0 1px 2px rgba(0,0,0,.45),0 10px 26px -16px rgba(0,0,0,.75);
+  --shadow2:0 2px 4px rgba(0,0,0,.45),0 24px 50px -20px rgba(0,0,0,.85);
+}
+body{background:var(--paper)}
+::selection{background:color-mix(in srgb,var(--g-vio) 30%,transparent)}
+
+/* ── подвал и счётчик — нет ── */
+#foot,footer.foot,.foot-mini,.me2-v,.hab-v{display:none!important}
+
+/* ── шапка: слева лого Начерта, справа mathanov. · кабинет · тема ── */
+#hdr .subj,#hdr #subjBar,#hdr .nav-top,#hdr .hprog,#hdr #shareBtn,header .wm2{display:none!important}
+body.owner .brand::after{display:none!important;content:none!important}
+#hdr .hin{gap:10px!important}
+#hdr .brand{display:flex!important;gap:9px!important;align-items:center}
+#hdr .brand .logo{display:block!important;width:34px!important;height:34px!important;border-radius:10px!important;box-shadow:0 8px 18px -10px rgba(30,111,217,.85)!important}
+#hdr .brand .logo rect{fill:#1E6FD9!important}   /* 01.12 (вечер): логотип — исходный чистый синий, как было */
+#hdr .brand .bw{display:flex!important;flex-direction:column;line-height:1}
+#hdr .brand .bw b{font:800 19px/1 'Geologica',var(--disp)!important;letter-spacing:-.03em;color:var(--ink)!important;background:none!important;-webkit-text-fill-color:currentColor!important}
+#hdr .brand .bw i{display:none!important}
+#hdr .hright{display:flex!important;align-items:center;gap:8px!important;margin-left:auto}
+/* mathanov. — логотип автора, кнопка «об авторе» */
+.hme{display:inline-flex;align-items:center;height:40px;padding:0 4px;border:0;background:none;cursor:pointer;color:var(--ink);border-radius:12px;transition:opacity .2s,transform .15s}
+.hme:hover{opacity:.8}.hme:active{transform:scale(.96)}
+.hme-w{font:800 19px/1 'Geologica',var(--disp);letter-spacing:-.045em;white-space:nowrap}
+.hme-w i{font-style:normal;background:var(--gem);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* кабинет — круглая кнопка с градиентным ободком */
+#hdr .gcab{flex:none;display:grid!important;place-items:center;width:40px!important;height:40px!important;min-width:40px;padding:0!important;border-radius:50%!important;color:var(--ink)!important;text-decoration:none!important;
+  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem) border-box!important;border:2px solid transparent!important;box-shadow:0 8px 20px -12px var(--glow)!important;transition:transform .15s}
+#hdr .gcab:active{transform:scale(.94)}
+#hdr .gcab svg{display:block}
+#hdr .gcab span,#hdr .gcab i{display:none!important}
+/* тема — ровный переключатель: дорожка 62×34, круглый бегунок 28, значки по центрам положений */
+#hdr #theme.thm2{position:relative;display:block!important;flex:none;width:62px!important;height:34px!important;min-width:62px;padding:0!important;border-radius:999px!important;box-sizing:border-box;cursor:pointer;
+  background:var(--surf2)!important;border:1px solid var(--line2)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)!important}
+#hdr #theme .thm2-k{position:absolute!important;top:2px!important;left:2px!important;width:28px!important;height:28px!important;border-radius:50%!important;background:var(--gem-btn)!important;
+  box-shadow:0 3px 10px -3px rgba(74,108,247,.8)!important;transform:none;transition:transform .32s cubic-bezier(.3,1.25,.5,1)!important}
+:root[data-theme=dark] #hdr #theme .thm2-k{transform:translateX(28px)!important}
+#hdr #theme svg{position:absolute!important;top:50%!important;width:16px!important;height:16px!important;margin:-8px 0 0!important;flex:none!important;z-index:1;color:var(--mut)!important;transition:color .25s}
+#hdr #theme .thm2-s{left:8px!important}
+#hdr #theme .thm2-m{left:36px!important}
+:root:not([data-theme=dark]) #hdr #theme .thm2-s,:root[data-theme=dark] #hdr #theme .thm2-m{color:#fff!important}
+@media(max-width:420px){
+  #hdr .hin{padding:0 12px!important;gap:6px!important}
+  #hdr .brand .bw b{font-size:17px!important}
+  #hdr .brand .logo{width:30px!important;height:30px!important}
+  .hme-w{font-size:16px}
+  #hdr .hright{gap:6px!important}
+  #hdr .gcab{width:38px!important;height:38px!important;min-width:38px}
+}
+@media(max-width:350px){#hdr .brand .bw{display:none!important}}
+
+/* ── нижнее меню: одно на всех экранах — компактная капсула по центру ── */
+body .nav-bot{display:flex!important;left:50%!important;right:auto!important;width:min(420px,calc(100% - 24px))!important;transform:translateX(-50%)!important;
+  background:color-mix(in srgb,var(--surf) 88%,transparent)!important;border:1px solid var(--line)!important}
+body .nav-bot a.nv.on{background:linear-gradient(115deg,color-mix(in srgb,var(--g-blue) 22%,var(--surf2)),color-mix(in srgb,var(--g-vio) 22%,var(--surf2)))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g-vio) 35%,transparent)!important}
+body .nav-bot a.nv.on svg{color:var(--acc-h)!important}
+body.inplayer .nav-bot,body.kb-open .nav-bot{display:none!important}
+#nd .tabs{display:none!important}
+html.nd-on body > #navBot#navBot.nav-bot{visibility:visible!important;z-index:2147480050}
+#nd .det,#nd .sheet{padding-bottom:calc(64px + 24px + env(safe-area-inset-bottom,0px))}
+
+/* ── окно согласия на статистику — над меню, не перекрывает его ── */
+.ckn{bottom:calc(62px + 22px + env(safe-area-inset-bottom,0px))!important;z-index:95!important;border-radius:20px!important}
+.ckn button[data-ck="y"]{background:var(--gem-btn)!important;color:#fff!important}
+body.inplayer .ckn{bottom:calc(var(--ctrlh,72px) + 16px + env(safe-area-inset-bottom,0px))!important;display:flex!important}
+body.kb-open .ckn{display:none!important}
+
+/* ── кнопки ── */
+.btn.pri,.btn.red,.pc-b.pri,.me2-sh,.v9-go{background-image:var(--gem-btn)!important}
+.btn.pri,.pc-b.pri,.me2-sh{background-color:var(--acc)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 12px 26px -14px var(--glow)!important}
+.h2 .ag .v9-go{background:var(--gem-btn)!important;color:#fff!important}
+
+/* ── главная: плашки новостей — только «ДЗ 5»/«РК 3», предмет и вращающаяся фигура ── */
+.hn-c.gx{--hn-bg:var(--gem-card)!important;background:var(--gem-card)!important;box-shadow:0 22px 40px -26px var(--glow)!important;filter:none!important;justify-content:space-between}
+.hn-c.gx[data-k=sky]{background:var(--gem-card2)!important}
+.hn-c.gx[data-k=navy]{background:var(--gem-card3)!important}
+.hn-c.gx::before,.hn-c.gx::after{display:none!important}
+.hn-c.gx .hn-k{margin:0!important;opacity:1!important;display:inline-flex;align-items:center;gap:7px;align-self:flex-start;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);font:700 13px/1 var(--sans)!important;backdrop-filter:blur(6px)}
+.hn-hot{width:8px;height:8px;border-radius:50%;background:#FF5A6E;box-shadow:0 0 0 3px rgba(255,90,110,.3);animation:hnDot 1.6s ease-in-out infinite}
+.hn-c.gx .hn-spin{position:absolute;z-index:1;pointer-events:none;right:-8%;top:8%;width:78%;height:78%}
+.hn-c.gx .hn-big{position:relative;z-index:2;margin-top:auto}
+.hn-c.gx .hn-big span{font-size:30px!important}
+.hn-c.gx .hn-big b{font-size:96px!important;background:linear-gradient(180deg,#fff 0%,rgba(255,255,255,.7) 100%)!important;-webkit-background-clip:text!important;background-clip:text!important}
+.hn-c.gx .hn-pill,.hn-c.gx .hn-t,.hn-c.gx .hn-rk,.hn-c.gx .hn-art{display:none!important}
+@media(max-width:759px){.hn-c.gx .hn-spin{right:-16%;top:12%;width:76%;height:50%}.hn-c.gx .hn-big b{font-size:84px!important}.hn-c.gx .hn-big span{font-size:26px!important}}
+@media(min-width:760px){.hn-c.gx .hn-spin{right:2%;top:6%;width:56%;height:88%}.hn-c.gx .hn-big b{font-size:170px!important}.hn-c.gx .hn-big span{font-size:56px!important}}
+@media(prefers-reduced-motion:reduce){.hn-hot{animation:none}}
+
+/* ── автор: кнопка с именем — монограмма, подпись, имя шрифтом Unbounded ── */
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/unbounded-cyrillic-600.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/unbounded-latin-600.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+.me2{padding:16px!important;gap:14px!important;border-radius:32px!important}
+.me2-n{position:relative;overflow:hidden;height:auto!important;min-height:76px;padding:12px 12px 12px 12px!important;gap:14px!important;border-radius:24px!important;color:#fff!important;
+  background:var(--gem-card)!important;box-shadow:0 18px 36px -22px var(--glow),inset 0 1px 0 rgba(255,255,255,.3)!important}
+.me2-n::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%);transform:translateX(-100%);transition:transform .8s}
+.me2-n:hover::after{transform:translateX(100%)}
+.me2-av{flex:none;width:52px;height:52px;border-radius:17px;display:grid;place-items:center;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);font:600 17px/1 'Unbounded',var(--disp);letter-spacing:-.02em}
+.me2-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.me2-t small{font:600 12px/1 var(--sans);opacity:.8;letter-spacing:.02em}
+.me2-t b{font:600 18px/1.1 'Unbounded',var(--disp);letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me2-n u{background:rgba(255,255,255,.95)!important;color:#5A5FF2!important;width:40px!important;height:40px!important}
+.me2-b{justify-content:flex-end!important}
+.me2-sh{height:48px!important}
+@media(max-width:380px){.me2-t b{font-size:16px}}
+
+/* ── разделы на главной ── */
+.hd2 .hbn-navy{background:var(--gem-card3)!important;filter:none!important}
+.hd2 .hbn-royal{background:var(--gem-card)!important;filter:none!important}
+.hd2 .hbn-sky{background:var(--gem-card2)!important;filter:none!important}
+.hd2 .hbn-light{background:linear-gradient(140deg,#E9EEFF,#F1E9FF)!important;color:#4338CA!important;box-shadow:inset 0 0 0 1px #DCD9FB!important}
+:root[data-theme=dark] .hd2 .hbn-light{background:linear-gradient(140deg,#1C2147,#26204A)!important;color:#D9D6FF!important;box-shadow:inset 0 0 0 1px #2E2F5C!important}
+
+/* ── строка Мармелада: перелив Gemini ── */
+.h2 .ag .v8-box form{background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem) border-box!important}
+.h2 .ag .v8-box form::before{background:var(--gem)!important}
+
+/* ── сегменты (предмет, РК1/2/3): ниже и аккуратнее ── */
+.nb-sj,.rk-sj{height:40px!important;padding:3px!important;border-radius:14px!important;margin:4px 0 10px!important}
+.nb-sj a,.rk-sj a{border-radius:11px!important;font-size:14px!important}
+.nb-sj a.on,.rk-sj a.on,#nd .flt button[aria-pressed=true]{background:var(--gem-btn)!important;color:#fff!important;box-shadow:0 8px 18px -10px var(--glow)!important}
+.rk-tabs{padding:3px!important;gap:3px!important;border-radius:14px!important;margin:0 0 12px!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+.rk-tabs .rkt{min-height:34px!important;padding:0 6px!important;border-radius:11px!important;display:flex!important;align-items:center;justify-content:center}
+.rk-tabs .rkt b{font:700 14px/1 var(--sans)!important}
+.rk-tabs .rkt small,.rk-tabs .rkt::after,.rk-tabs .rkt::before,.rk-tabs .rkt.cur::after{display:none!important}
+.rk-tabs .rkt.off{opacity:.45;pointer-events:none}
+.rk-tabs .rkt.off b::after{content:" · скоро";font-weight:600;font-size:11px;opacity:.8}
+
+/* ── прогресс: дорожка-капсула, заливка Gemini со свечением ── */
+.rkp-bar i,.ddl-t i,.pc-bar .pc-fill,.rk9-bar i,.rk9-bar>*,.pc-mini i,.gp-bar i{background:var(--gem)!important;box-shadow:0 0 16px var(--glow),inset 0 1px 0 rgba(255,255,255,.45)!important}
+.rkp-hero .rkp-bar i{background:linear-gradient(90deg,#fff,#E9E3FF)!important;box-shadow:0 0 16px rgba(220,210,255,.9)!important}
+
+/* ── РК: блок прогресса ── */
+.rkp-hero,.rk9-top{background:var(--gem-card)!important;box-shadow:0 22px 44px -26px var(--glow)!important}
+.rkp-hero .rkp-go,.rkp-hero .btn.pri.rkp-go{background:#fff!important;background-image:none!important;color:#4338CA!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;display:block!important;line-height:54px!important;padding:0 18px!important;text-align:center}
+.rkp-path .rkp-n.now a{box-shadow:inset 0 0 0 2px var(--acc)!important}
+.rkp-path .rkp-r em{background:var(--gem-btn)!important}
+.rkp-path .rkp-n.s3 .rkp-dot,.rkp-path .rkp-n.done .rkp-dot{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
+
+.h2 .ag .v9-go{box-shadow:0 8px 18px -8px var(--glow)!important;border:0!important}
+.me2-n>span{flex:none!important}.me2-n>.me2-t{flex:1 1 auto!important}
+@media(min-width:760px){.me2{max-width:560px;margin:0 auto;width:100%}}
+.me2-av{width:46px!important;height:46px!important;border-radius:15px!important;font-size:15px!important}
+.me2-t b{font-size:15.5px!important}
+@media(min-width:420px){.me2-t b{font-size:17px!important}}
+.me2-n{gap:12px!important}
+
+.rk-tabs{grid-template-rows:auto!important;height:auto!important;min-height:0!important;align-items:stretch!important}
+.rk-tabs .rkt{height:34px!important;margin:0!important}
+
+/* ── фиксация разбора (GEM.pin): чертёж на весь экран, шаг и кнопки под ним ── */
+[data-gpin-fig]{position:relative}
+.gpin-b{position:absolute;right:8px;top:8px;z-index:5;width:40px;height:40px;border-radius:12px;border:0;display:grid;place-items:center;cursor:pointer;color:#fff;
+  background:var(--gem-btn);box-shadow:0 8px 18px -8px var(--glow);transition:transform .15s}
+.gpin-b:active{transform:scale(.92)}
+body.gpin{overflow:hidden!important}
+body.gpin #hdr,body.gpin .nav-bot,body.gpin .ckn,body.gpin .mmg-b{display:none!important}
+.gpin-on{position:fixed!important;inset:0!important;z-index:260!important;margin:0!important;max-width:none!important;width:auto!important;height:auto!important;border-radius:0!important;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)!important;background:var(--paper)!important;
+  display:flex!important;flex-direction:column!important;gap:8px!important;overflow:hidden!important}
+.gpin-on>*{flex:none!important;margin-top:0!important;margin-bottom:0!important}
+.gpin-on [data-gpin-path]{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:8px!important;margin:0!important;grid-template-columns:none!important}
+.gpin-on [data-gpin-path]>*:not([data-gpin-fig]):not([data-gpin-path]){flex:none!important;max-height:30vh;overflow:auto}
+.gpin-on [data-gpin-fig]{flex:1 1 auto!important;min-height:0!important;max-height:none!important;height:auto!important;aspect-ratio:auto!important;display:flex!important;align-items:center;justify-content:center;overflow:hidden!important;margin:0!important}
+.gpin-on [data-gpin-fig]>svg{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important}
+.gpin-on .rkp-tq{max-height:18vh;overflow:auto}
+@media(min-width:900px){.gpin-on{padding:16px max(16px,calc(50vw - 560px))!important}}
+
+/* ── прогресс шагов (gp-bar) — дорожка с подписью ── */
+.gp-bar{position:relative;height:30px;border-radius:999px;background:var(--surf2);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);margin:10px 0}
+.gp-bar i{position:absolute;left:0;top:0;bottom:0;min-width:30px;border-radius:999px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.gp-bar em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 13px var(--sans);font-style:normal;color:var(--ink);mix-blend-mode:normal}
+:root[data-theme=dark] .gp-bar em,.gp-bar em{text-shadow:0 1px 2px color-mix(in srgb,var(--paper) 70%,transparent)}
+
+/* ── тема РК: один разбор, только «Назад / Дальше» ── */
+.rkp-one .rkp-th{margin:2px 0 10px!important}
+.rkp-one .rkp-th h1{font-size:24px!important}
+.rkp-one .rkp-stp,.rkp-one .rkp-fwd,.rkp-one .rkp-nav,.rkp-one .rkp-prnw,.rkp-one .rkp-leg,.rkp-one .rkp-solbar,.rkp-one .rk3-sa{display:none!important}
+.rkp-one .epx{display:flex;flex-direction:column;gap:0}
+.rkp-one .epx-g{display:flex!important;flex-direction:column!important;gap:10px}
+.rkp-one .epx-side{max-height:none!important;overflow:visible!important}
+.rkp-one .lx-lite{padding:0!important}
+.rkp-one .lx-lite .lx-now,.rkp-one .lx-lite .lx-cond,.rkp-one .lx-lite .lx-ans{margin:0!important;padding:12px 14px!important;border-radius:16px!important;background:var(--surf)!important;box-shadow:inset 0 0 0 1px var(--line)!important;border:0!important}
+.rkp-one .lx-lite h3{font:700 16px/1.3 var(--sans)!important;margin:0 0 4px!important}
+.rkp-one .lx-lite p{margin:0!important;font-size:14.5px;line-height:1.45;color:var(--ink2)}
+.rkp-one .epx-nav,.rkp-one .rk3-sb{display:grid!important;grid-template-columns:1fr 1.4fr;gap:10px;position:static!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;border:0!important}
+.rkp-one .epx-nav .btn,.rkp-one .rk3-sb .btn{min-height:52px!important;border-radius:999px!important;white-space:nowrap;font-size:15.5px!important}
+.rkp-one .btn.ghost{background:var(--surf2)!important;color:var(--ink)!important;border:0!important}
+.rkp-one .rkp-tq{margin:0 0 8px!important}.rkp-one .rkp-tq p{font-size:15px;line-height:1.4;margin:0}
+.rkp-one .rkp-solt{display:block!important;-webkit-line-clamp:unset!important;padding:12px 14px;border-radius:16px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);margin:10px 0 0}
+.rkp-one .rkp-solt p{margin:0;font-size:15px;line-height:1.45}
+.rkp-one .rk3-ans{margin:8px 0 0!important}
+.gpin-on.rk3-sol .rkp-solt,.gpin-on .epx-side{max-height:24vh;overflow:auto!important}
+:root body .btn.pri,:root body .btn.pri:hover,:root[data-theme] body .btn.pri,:root[data-theme] body .btn.pri:hover,:root body .pc-b.pri{background:var(--gem-btn)!important;color:#fff!important;border-color:transparent!important}
+body .btn.pri:disabled{opacity:.45}
+.rkp-one .epx-side,.rkp-one .epx-ep{background:none!important;box-shadow:none!important;padding:0!important;border:0!important}
+.rkp-one .epx-ep{background:#fff!important;border-radius:20px!important;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)!important}
+.rkp-one .lx-lite .lx-cond span,.rkp-one .lx-lite .lx-ans span{display:block;font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.rkp-one .lx-lite,.rkp-one .lx-lite .lx-cond,.rkp-one .lx-lite .lx-ans b{color:var(--ink)!important}
+:root[data-theme] .rkp-hero .rkp-go{background:#fff!important;color:#4338CA!important}
+:root[data-theme] body .rkp-hero a.rkp-go.btn,:root[data-theme] body .rkp-hero a.rkp-go.btn:hover{background:#fff!important;background-image:none!important;color:#4338CA!important;opacity:1!important;box-shadow:0 12px 24px -12px rgba(20,10,80,.55)!important}
+
+/* ── разборы ДЗ и тетради: без «Объясни» (его делает касание Мармелада), без ручки размера, без координат в конце ── */
+.pl-ask,.igb-askw,.pl-grip,.pl-peek,.pl-ans,.pl-after,.pl-more,.pl-down{display:none!important}
+body.inplayer .pl.drag .pl-grip{display:none!important}
+.crep{display:none!important}
+.pl-foot:has(.crep-on),.crep.crep-on{display:block!important}
+.pl-foot:not(:has(.crep-on)){display:none!important}
+.gcrep{flex:none;white-space:nowrap;border-radius:999px!important;padding:9px 14px!important;border:1px solid color-mix(in srgb,#F5A524 45%,var(--line))!important;background:color-mix(in srgb,#F5A524 12%,var(--surf2))!important;color:var(--ink)!important;font:600 14px var(--sans)!important;cursor:pointer;margin:6px 0 0}
+.lk-w .gcrep{margin-left:0}
+/* конец задачи — только зелёная подсветка чертежа и прогресса, ничего не выезжает */
+.pl.is-last .pl-paper,.pl.is-last .pl-stage{box-shadow:0 0 0 3px #22C38E,0 0 26px -4px rgba(34,195,142,.65)!important;transition:box-shadow .4s}
+.pl.is-last .pl-segs i{background:#22C38E!important;box-shadow:none!important}
+.pl.is-last .pl-mt{color:#22C38E!important}
+/* прогресс шагов — сегменты в цветах Gemini */
+.pl-segs i{background:var(--surf3)!important}
+.pl-segs i.d{background:linear-gradient(90deg,var(--g-sky),var(--g-blue))!important}
+.pl-segs i.c{background:var(--g-vio)!important;box-shadow:0 0 10px var(--glow)}
+.pl-segs i.ans{background:color-mix(in srgb,#22C38E 35%,var(--surf3))!important}
+.pl-segs i.ans.c{background:#22C38E!important}
+.igb-nums{display:flex!important;gap:4px!important;height:8px!important}
+.igb-nums button{flex:1;height:8px!important;border-radius:99px!important;background:var(--surf3)!important;border:0!important;padding:0!important;min-width:0!important}
+.igb-nums button.on,.igb-nums button.d{background:var(--gem)!important;box-shadow:0 0 8px var(--glow)}
+/* «Поделиться» в правом верхнем углу — ярче */
+.dzx-share,.igx-share,#nd .share,.dzx-top .dzx-share{background:var(--gem-btn)!important;color:#fff!important;border:0!important;border-radius:14px!important;box-shadow:0 10px 22px -10px var(--glow)!important;width:44px!important;height:44px!important;display:grid!important;place-items:center}
+.dzx-share svg{width:21px;height:21px}
+/* бот на темах РК — в углу чертежа */
+.mmg-b.gbot-in:not(.mm-free){position:absolute!important;left:6px!important;bottom:6px!important;right:auto!important;top:auto!important;z-index:6!important;width:60px!important;height:60px!important}
+.pl-sh{background:var(--gem-btn)!important;color:#fff!important;border:0!important;box-shadow:0 10px 22px -10px var(--glow)!important}
+/* разбор ИГ: чертёж по высоте экрана (gem.js, --gfit), подпись шага видна целиком */
+.igb-pic.gfit{height:var(--gfit)!important;display:flex!important;align-items:center;justify-content:center;overflow:hidden}
+.igb-pic.gfit>svg,.igb-pic.gfit>.igb-svg,.igb-pic.gfit svg.dwg{width:100%!important;height:100%!important;max-height:100%!important}
+.igb-d{height:auto!important;min-height:3.2em;max-height:7.5em;overflow:auto;margin:8px 0 0!important;padding:10px 14px!important;border-radius:16px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);font-size:15px!important;line-height:1.45!important;color:var(--ink)!important}
+.igb-d[hidden]{display:block!important}
+.igb .igb-d{display:block!important}
+.igb .igb-d:empty{display:none!important}
+.ig4-tools{display:flex!important;gap:8px;margin:8px 0 0!important;flex-wrap:wrap}
+.ig4-tg{flex:1 1 auto;min-height:38px;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--surf2)!important;color:var(--ink)!important;font:600 13.5px var(--sans)!important;padding:0 14px!important}
+.ig4-tg[aria-pressed=true]{background:var(--gem-btn)!important;color:#fff!important;border-color:transparent!important}
+.ig4-more{display:none!important}
+.ig4-tools{flex-wrap:nowrap!important}
+.ig4-tg{flex:1 1 0!important;min-width:0;min-height:34px!important;font-size:12.5px!important;padding:0 10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.igb-d{max-height:5.4em}
+.pl-coach{display:none!important}
+.pl-main.hl,.pl-main.hl:hover{outline:0!important;animation:none!important;box-shadow:0 12px 26px -14px var(--glow)!important}
+.pl-main.hl::before,.pl-main.hl::after{display:none!important}
+
+/* ── подготовка к ДЗ (prepcards.js): окно поверх любого экрана, как эталон РК2 ── */
+html.nd-on body > .pc:not(#nd):not(#navBot){visibility:visible!important;z-index:2147480200!important}
+.pc-box.pc-list{gap:10px}
+.pc-scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:12px;padding:2px}
+.pc-scroll::-webkit-scrollbar{display:none}
+.pc-hero{margin:0!important;padding:16px!important;border-radius:26px!important}
+.pc-hero h1{font:800 22px/1.15 var(--disp)!important;margin:0 0 12px!important;color:#fff!important}
+.pc-hero .rkp-meter{margin:0 0 12px!important}
+.pc-hero .rkp-mt b{font:800 30px/1 var(--disp)!important;color:#fff!important}
+.pc-hero .rkp-bar{height:24px!important}
+.pc-list .rkp-path{margin:0!important}
+.pc-list .rkp-path .rkp-n a{min-height:52px;cursor:pointer}
+:root[data-theme] body .pc-hero .rkp-go{display:block;width:100%;border:0;min-height:52px;line-height:52px;border-radius:999px;background:#fff!important;background-image:none!important;color:#4338CA!important;font:800 15.5px var(--sans)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 18px;text-align:center;text-decoration:none;cursor:pointer}
+/* шаги примера: прогресс полосой */
+.pc-box.learn .pc-steps{gap:10px}
+.pc-mini{height:24px!important;border-radius:999px!important;background:var(--surf2)!important;box-shadow:inset 0 0 0 1px var(--line);position:relative}
+.pc-mini i{border-radius:999px!important;min-width:24px}
+.pc-box.learn .pc-steps small{font:700 13px var(--sans)!important;color:var(--ink)!important}
+/* колода: полоса «0 из 4» — на всю ширину */
+#nd .ddl{width:100%!important}
+#nd .ddl-t{display:block!important;position:relative!important;overflow:hidden;border-radius:999px!important;width:100%!important;height:30px!important;background:rgba(255,255,255,.14)!important}
+#nd .ddl-t i{min-width:30px}
+#nd .ddl-t em{font:700 13px var(--sans)!important;font-style:normal!important;color:#fff!important;right:12px!important}
+#nd a.go,#nd .go{background:var(--gem-btn)!important;color:#fff!important;border:0!important;box-shadow:0 12px 24px -12px var(--glow)!important}
+#nd.nd-dark .ddl-t{background:rgba(255,255,255,.1)!important}
+#nd .ddl-t em{position:absolute!important;left:auto!important;right:12px!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;width:auto!important;white-space:nowrap}
+#nd .ddl-t i{position:absolute!important;left:0;top:0;bottom:0;height:auto!important}
+#nd:not(.nd-dark) .ddl-t{background:#E4E7F7!important;box-shadow:inset 0 0 0 1px #D3D7EA!important}
+#nd:not(.nd-dark) .ddl-t em{color:#141631!important}
+#nd .go,#nd a.go{outline:0!important}
+#nd .go::after,#nd a.go::after{display:none!important}
+
+/* ── мини-кабинет (#/cab) ── */
+.cab{display:flex;flex-direction:column;gap:14px;max-width:560px;margin:0 auto;padding-top:16px!important;padding-bottom:110px!important}
+.cab-hd{display:flex;align-items:center;gap:14px;padding:16px;border-radius:28px;background:var(--gem-card);color:#fff;box-shadow:0 22px 40px -26px var(--glow)}
+.cab-av{flex:none;width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);font:600 22px/1 'Unbounded',var(--disp)}
+.cab-hd small{display:block;font:600 12.5px var(--sans);opacity:.85}
+.cab-hd b{display:block;font:600 20px/1.15 'Unbounded',var(--disp);letter-spacing:-.02em;margin-top:4px}
+.cab-hd span:not(.cab-av){display:inline-block;margin-top:6px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.2);font:700 12px var(--sans)}
+.cab-sec{padding:16px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.cab-sec h2{font:800 17px var(--disp);margin:0 0 12px;color:var(--ink)}
+.cab-due{display:grid;gap:8px}
+.cab-r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--surf2);color:var(--ink)!important;text-decoration:none!important}
+.cab-b{flex:none;display:flex;align-items:baseline;gap:1px;min-width:58px;justify-content:center;padding:8px 6px;border-radius:14px;background:var(--gem-btn);color:#fff;font:800 13px var(--disp)}
+.cab-b b{font-size:20px;line-height:1}
+.cab-t{flex:1;min-width:0}.cab-t b{display:block;font:700 15px var(--sans)}.cab-t small{display:block;font:500 12.5px var(--sans);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cab-w{flex:none;font:700 13px var(--sans);color:var(--mut)}
+.cab-r.hot .cab-w{color:#FF5A6E}
+.cab-empty{margin:0;color:var(--mut)}
+.cab-offer{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:24px;background:var(--gem-card2);color:#fff!important;text-decoration:none!important;box-shadow:0 22px 40px -26px var(--glow)}
+.cab-offer span{flex:1}.cab-offer small{display:block;font:600 12.5px var(--sans);opacity:.85}.cab-offer b{display:block;font:800 17px/1.2 var(--disp);margin-top:3px}
+.cab-offer i{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#4A6CF7;font-style:normal;font-weight:800}
+.cab-f{display:grid;gap:10px}
+.cab-f label{display:grid;gap:5px}.cab-f label span{font:600 13px var(--sans);color:var(--mut)}
+.cab-f input{min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line2);background:var(--surf2);color:var(--ink);font:500 16px var(--sans);outline:0}
+.cab-f input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.cab-f .btn{min-height:50px;border-radius:999px!important;margin-top:4px}
+.cab-ok{font:700 13px var(--sans);color:#22C38E;text-align:center}
+.cab-sync{display:flex;align-items:center;gap:12px;padding:16px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.cab-sync p{flex:1;margin:0}.cab-sync b{display:block;font:800 15.5px var(--sans);color:var(--ink)}.cab-sync span{display:block;font:500 13px/1.4 var(--sans);color:var(--mut);margin-top:3px}
+.cab-sync .btn{flex:none;min-height:46px;padding:0 20px!important;border-radius:999px!important;white-space:nowrap}
+.cab-legal{text-align:center;margin:4px 0 0}.cab-legal a{font:600 13px var(--sans);color:var(--mut)!important}
+.cab-due{grid-template-columns:minmax(0,1fr)}
+.cab-r{min-width:0;overflow:hidden}
+.cab-t small{max-width:100%}
+
+/* ── сцена построений Мармелада (mm/stage.css, #214) — кнопки в цветах Gemini ── */
+.stg-seg button[aria-pressed=true],.stg-ctl button.pri{background:var(--gem-btn)!important;color:#fff!important;box-shadow:0 8px 18px -10px var(--glow)!important}
+.stg-box{border-radius:28px!important}
+.stg-k{color:var(--g-vio)!important}

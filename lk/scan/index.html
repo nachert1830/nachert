@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Оцифровка листа — бета</title>
+<style>
+:root{--bg:#f6f5f1;--fg:#1c1c1a;--mut:#6b6a63;--card:#fff;--line:#dcdad2;--acc:#1f5fd1;--ok:#1d7a3a;--warn:#c26a00;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--mut:#9d9b92;--card:#1f1f1c;--line:#34332f;--acc:#6ea0ff;--ok:#5cc37b;--warn:#f0a040;--bad:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:.2em 0}.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+button,.btn{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;display:inline-block}
+button.sec{background:transparent;color:var(--acc);border:1px solid var(--acc)}button:disabled{opacity:.5;cursor:default}
+input[type=file]{display:none}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label.f{display:flex;gap:6px;align-items:center;color:var(--mut)}input[type=text],input[type=number],input[type=password],select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:7.5em}
+.steps{list-style:none;margin:0;padding:0}.steps li{padding:5px 0;color:var(--mut)}.steps li.run{color:var(--fg)}.steps li.run::before{content:"⏳ "}.steps li.done{color:var(--ok)}.steps li.done::before{content:"✓ "}.steps li.err{color:var(--bad)}.steps li.err::before{content:"✕ "}
+.tabs{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}.tabs button{background:transparent;color:var(--fg);border:1px solid var(--line)}.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+canvas,svg{max-width:100%;height:auto;border-radius:8px;background:#fff}.view{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.82rem;border:1px solid var(--line)}.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.bad{color:var(--bad);border-color:var(--bad)}
+.legend span{margin-right:12px;white-space:nowrap}.sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:4px}
+.note{color:var(--mut);font-size:.9rem}.hide{display:none !important}
+</style>
+</head>
+<body>
+<main>
+<h1>Оцифровка листа — бета</h1>
+<p class="sub">Фото листа с чертежом → цифровая копия в миллиметрах. Без вердикта: только «что нарисовано».</p>
+
+<div class="card">
+  <div class="row">
+    <label class="btn" for="file">📷 Фото листа</label><input id="file" type="file" accept="image/*">
+    <button id="go" disabled>Оцифровать</button>
+    <button id="demo" class="sec hide">Пример</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="f">Задание <select id="dz"><option value="auto">авто</option><option value="2">ДЗ №2</option><option value="3">ДЗ №3</option></select></label>
+    <label class="f">Вариант <input id="variant" type="text" value="авто" size="4" title="число 1–30 или «авто»"></label>
+    <label class="f">Точность <select id="prec"><option value="max">максимальная (Opus + Sonnet)</option><option value="auto">экономная (+ Sonnet при сомнениях)</option><option value="fast">быстро (одна модель)</option></select></label>
+    <label class="f hide" id="coderow">Код доступа <input id="code" type="password" autocomplete="off" style="width:10em" placeholder="код"></label>
+    <label class="f hide" id="pwrow">Пароль <input id="pw" type="password"></label>
+  </div>
+  <div class="row hide" id="apirow" style="margin-top:10px">
+    <label class="f">Сервер беты <input id="api" type="text" style="width:16em" placeholder="http://127.0.0.1:8787"></label>
+    <button class="sec" id="apiSave">Подключить</button>
+  </div>
+  <p class="note" id="priv">Кадры чертежей отправляются модели Claude (через ProxyAPI). Сервер фото не сохраняет.</p>
+  <p class="note" id="status"></p>
+</div>
+
+<div class="card hide" id="prog"><ul class="steps" id="steps"></ul></div>
+
+<div class="card hide" id="res">
+  <div class="tabs" id="tabs"><button data-t="ov" class="on">На фото</button><button data-t="svg">Цифровая копия</button><button data-t="tab">Показатели</button></div>
+  <div class="legend note" id="legend"><span><i class="sw" style="background:#1f9d3a"></i>подтверждено карандашом</span><span><i class="sw" style="background:#e07b00"></i>не подтверждено</span><span><i class="sw" style="background:#2f6bff"></i>найдено сверх модели</span><span><i class="sw" style="background:#c0005a"></i>точка</span></div>
+  <div class="view" id="vOv"><canvas id="cv"></canvas></div>
+  <div class="view hide" id="vSvg"></div>
+  <div class="view hide" id="vTab"></div>
+  <div class="row" style="margin-top:10px"><button id="toLk">В «Мои чертежи» — доводка и 3D</button><button class="sec" id="dSvg">Скачать SVG</button><button class="sec" id="dJson">Скачать JSON</button></div>
+</div>
+</main>
+
+<script src="config.js"></script>
+<script src="pipeline.js?v=lk6"></script>
+<script src="../drawings/model.js?v=3"></script>
+<script>SCANPIPE.LIBS.forEach(s=>document.write('<script src="'+s+'?v=beta6"><\/script>'));</script>
+<script>
+(function(){
+/* конвейер — pipeline.js (тот же, что в кабинете lk/): здесь только страница беты */
+const $=id=>document.getElementById(id);
+let file=null, RES=null, PASS=sessionStorage.getItem('betaPass')||'';
+const CLOUD=String(window.SCAN_API||'').trim().replace(/[?&]integration=raw$/,'');   /* адрес облачной функции — config.js, его пишет развёртывание */
+let CODE=''; try{ CODE=localStorage.getItem('scanCode')||''; }catch(e){}
+if(CLOUD){ $('coderow').classList.remove('hide'); $('code').value=CODE; $('code').onchange=()=>{ CODE=$('code').value.trim(); try{ localStorage.setItem('scanCode',CODE); }catch(e){} }; }
+const hosted=!CLOUD&&!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)&&location.protocol!=='file:';
+let API=''; try{ API=(localStorage.getItem('betaApi')||'').replace(/\/+$/,''); }catch(e){}
+if(hosted){ $('apirow').classList.remove('hide'); $('api').value=API||'http://127.0.0.1:8787'; if(!API) API='http://127.0.0.1:8787'; }
+$('apiSave').onclick=()=>{ API=$('api').value.trim().replace(/\/+$/,''); try{ localStorage.setItem('betaApi',API); }catch(e){} location.reload(); };
+const pipe=()=>SCANPIPE.create({cloud:CLOUD,api:API,code:CODE,pass:PASS});
+fetch(CLOUD||API+'/api/status').then(r=>r.json()).then(j=>{ if(CLOUD){ $('status').textContent=j&&j.scan?'Сервер готов. Введите код доступа и загрузите фото.':'Сервер ответил неожиданно'; return; } $('status').textContent='Сервер: раскладка — '+(j.layout||'?').split('/').pop()+', оцифровка — '+(j.digit||'?').split('/').pop()+'; потрачено $'+j.spent+' из $'+j.limit; if(j.passwordNeeded) $('pwrow').classList.remove('hide'); }).catch(()=>{ $('status').textContent=CLOUD?'Нет связи с сервером сканера. Проверьте интернет и обновите страницу.':hosted?'Нет связи с сервером беты по адресу '+API+'. Запустите на своём компьютере: PROXYAPI_KEY=… node lab/dz/beta-server.js — и откройте эту страницу на том же компьютере.':'Нет связи с сервером беты (запущен ли lab/dz/beta-server.js?)'; });
+$('pw').value=PASS; $('pw').onchange=()=>{ PASS=$('pw').value; try{ sessionStorage.setItem('betaPass',PASS); }catch(e){} };
+$('file').onchange=e=>{ file=e.target.files[0]||null; $('go').disabled=!file; if(file) $('go').textContent='Оцифровать «'+(file.name.length>22?file.name.slice(0,20)+'…':file.name)+'»'; };
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b)); ['Ov','Svg','Tab'].forEach(k=>$('v'+k).classList.toggle('hide',b.dataset.t!==k.toLowerCase())); $('legend').classList.toggle('hide',b.dataset.t==='tab'); });
+
+const steps=[]; function step(id,text,state){ let li=steps.find(s=>s.id===id); if(!li){ li={id,el:document.createElement('li')}; steps.push(li); $('steps').appendChild(li.el); } li.el.textContent=text; li.el.className=state||'run'; }
+const fmt=(a,d)=>isFinite(a)?a.toFixed(d==null?2:d).replace('.',','):'—';
+
+async function run(){ if(CLOUD&&!CODE){ $('prog').classList.remove('hide'); $('steps').innerHTML=''; steps.length=0; step('x','Введите код доступа','err'); $('code').focus(); return; }
+  $('go').disabled=true; $('prog').classList.remove('hide'); $('res').classList.add('hide'); $('steps').innerHTML=''; steps.length=0;
+  try{ const {out,bmp}=await pipe().run(file,{dz:$('dz').value,variant:$('variant').value,precision:$('prec').value},step); RES={out,bmp,svg:self.LAB.sheetlib.svgOf(out)}; show(); }
+  catch(e){ step('x','Сбой: '+e.message,'err'); } $('go').disabled=false; }
+
+function show(){ const {out,bmp,svg}=RES; $('res').classList.remove('hide');
+  /* на фото */
+  const cv=$('cv'), k=Math.min(1,1100/bmp.width); cv.width=Math.round(bmp.width*k); cv.height=Math.round(bmp.height*k); const g=cv.getContext('2d'); g.drawImage(bmp,0,0,cv.width,cv.height); g.globalAlpha=1; g.lineCap='round';
+  out.drawings.forEach(d=>{ if(!d.segs) return; d.segs.forEach(s=>{ g.strokeStyle=s.src==='found'?'#2f6bff':s.unverified?'#e07b00':'#1f9d3a'; g.lineWidth=s.src==='found'?1.2:1.8; g.setLineDash(s.dash?[6,4]:s.unverified?[4,3]:[]); g.beginPath(); g.moveTo(s.p[0]*k,s.p[1]*k); g.lineTo(s.p[2]*k,s.p[3]*k); g.stroke(); }); g.setLineDash([]);
+    (d.circles||[]).forEach(c=>{ g.strokeStyle=c.src==='found'?'#2f6bff':c.unverified?'#e07b00':'#1f9d3a'; g.lineWidth=1.8; g.setLineDash(c.dash?[6,4]:c.unverified?[4,3]:[]); g.beginPath(); (c.poly||[]).forEach((q,i)=>i?g.lineTo(q[0]*k,q[1]*k):g.moveTo(q[0]*k,q[1]*k)); g.stroke(); }); g.setLineDash([]);
+    const fsz=Math.max(12,cv.width/52); g.font='600 '+fsz+'px system-ui,sans-serif'; g.lineJoin='round'; g.textBaseline='alphabetic';
+    d.pts.forEach(p=>{ g.fillStyle='#c0005a'; g.beginPath(); g.arc(p[1]*k,p[2]*k,Math.max(2.5,fsz*0.16),0,7); g.fill(); g.lineWidth=fsz*0.3; g.strokeStyle='rgba(255,255,255,.92)'; g.strokeText(p[0],p[1]*k+fsz*0.3,p[2]*k-fsz*0.25); g.fillStyle='#9a0046'; g.fillText(p[0],p[1]*k+fsz*0.3,p[2]*k-fsz*0.25); });
+    g.font='italic '+Math.round(fsz*0.78)+'px system-ui,sans-serif'; (d.txt||[]).forEach(q=>{ const s=String(q[2]).slice(0,40); g.lineWidth=fsz*0.26; g.strokeStyle='rgba(255,255,255,.9)'; g.strokeText(s,q[0]*k,q[1]*k); g.fillStyle='#1d3557'; g.fillText(s,q[0]*k,q[1]*k); }); });
+  $('vSvg').innerHTML=svg||'<p class="note">Не из чего строить копию: у модели нет отрезков.</p>';
+  /* показатели */
+  const rows=out.drawings.map((d,i)=>{ if(!d.segs) return '<tr><td>'+(i+1)+'</td><td colspan="5"><span class="pill bad">'+(d.error||'ошибка')+'</span></td></tr>'; const f=d.fit, s=d.stats, conf=s.kept?Math.round(100*(s.kept-s.unverified)/s.kept):0;
+    return '<tr><td>'+(i+1)+(d.part?' · часть '+d.part:'')+'</td><td>'+(f&&f.rmsMm!=null?'ДЗ №'+f.dz+', вариант '+f.n:'<span class="pill warn">не привязан</span>')+'</td><td>'+(f&&f.rmsMm!=null?fmt(f.hom?f.hom.rmsMm:f.rmsMm)+' мм ('+f.inl+' из '+f.of+' точек)':'—')+'</td><td>'+(f&&f.ppm?fmt(f.ppm,1)+' px/мм':'—')+'</td><td>'+s.pts+' / '+s.kept+((d.circles||[]).length?' / '+d.circles.length+' окр.':'')+'</td><td><span class="pill '+(conf>=85?'ok':conf>=60?'warn':'bad')+'">'+conf+' %</span>'+(s.dropped?' · отброшено '+s.dropped:'')+(s.found?' · найдено сверх модели '+s.found:'')+'</td></tr>'; }).join('');
+  const low=out.drawings.some(d=>d.fit&&d.fit.ppm&&d.fit.ppm<5);
+  $('vTab').innerHTML='<table><tr><th>Чертёж</th><th>Привязка к условию</th><th>Невязка точек условия</th><th>Разрешение</th><th>Точек / отрезков / окружностей</th><th>Подтверждено карандашом</th></tr>'+rows+'</table><p class="note">Невязка — на сколько точки, которые выписала модель, не совпали с известной геометрией варианта; это проверка точек заданной фигуры, не линий построения. '+(low?'<b>Снимок далековат (меньше 5 px/мм): ближе и ровнее — точнее.</b> ':'')+'Оценка расхода ≈ $'+out.cost.toFixed(3)+', запросов '+out.calls+', '+out.seconds+' с.</p>'; }
+
+$('go').onclick=run;
+const dl=(name,type,text)=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+$('dSvg').onclick=()=>RES&&RES.svg&&dl(RES.out.name+'.svg','image/svg+xml',RES.svg);
+/* результат — в кабинет: «Мои чертежи» (lk/drawings/) — правка копии, доводка и 3D по двум проекциям */
+$('toLk').onclick=()=>{ if(!RES) return; let L=[]; try{ L=JSON.parse(localStorage.getItem('lk_sheets')||'[]'); }catch(e){}
+  const c=document.createElement('canvas'), k=Math.min(1,160/Math.max(RES.bmp.width,RES.bmp.height)); c.width=Math.round(RES.bmp.width*k); c.height=Math.round(RES.bmp.height*k); c.getContext('2d').drawImage(RES.bmp,0,0,c.width,c.height);
+  const sh=DRAWINGS.fromScan(RES.out); sh.thumb=c.toDataURL('image/jpeg',0.75); if(!sh.drawings.length){ alert('Нет оцифрованных чертежей'); return; }
+  L.unshift(sh); try{ localStorage.setItem('lk_sheets',JSON.stringify(L)); }catch(e){ alert('Память браузера заполнена'); return; } location.href='../#scan'; };
+$('dJson').onclick=()=>RES&&dl(RES.out.name+'.json','application/json',JSON.stringify(RES.out));
+window.__beta={get res(){ return RES; },run:async f=>{ file=f; await run(); return RES; }};
+})();
+</script>
+</body>
+</html>

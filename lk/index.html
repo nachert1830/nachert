@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1222" media="(prefers-color-scheme: dark)">
+<title>Начерт — личный кабинет</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script>/* тема — как на сайте (nch2_theme), до отрисовки, чтобы не мигало */
+try{var t=JSON.parse(localStorage.getItem('nch2_theme')||'null');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="drawings/ui.css?v=3">
+<script>/* 03.12: вход из нового сайта (/new/) — «транзит»: только окно входа в оформлении нового сайта, старый кабинет под ним не рисуется
+   (раньше он мелькал на входе и на возврате от Яндекса и Telegram). Признак — lk_ret ведёт на /new/, а адрес — вход или возврат с входа */
+try{/* 06.12: вход из бота (#/tg/<вход>/r/<страница>) и любой вход без адреса возврата — обратно на новый сайт, а не в старый кабинет */
+var m=/^#\/tg\/([A-Za-z0-9_-]{30,40})\/r\/(.+)$/.exec(location.hash);if(m){var rr='';try{rr=decodeURIComponent(m[2]);}catch(e){}if(/^\/new\/(#\/[\w\/-]*)?$/.test(rr))localStorage.setItem('lk_ret',JSON.stringify(rr));history.replaceState(null,'',location.pathname+location.search+'#/tg/'+m[1]);}
+var r0=localStorage.getItem('lk_ret');try{r0=JSON.parse(r0||'null');}catch(e){}if(!(typeof r0==='string'&&/^\/(new\/)?(#\/[\w\/-]*)?$/.test(r0))&&/^#(\/login|\/tg\/|\/ya\/|\/oops\/|tgAuthResult=)/.test(location.hash))localStorage.setItem('lk_ret',JSON.stringify('/new/#/cab'));
+var r=JSON.parse(localStorage.getItem('lk_ret')||'null');if(typeof r==='string'&&r.indexOf('/new/')===0&&/^#(\/login|\/tg\/|\/ya\/|\/oops\/|tgAuthResult=)/.test(location.hash)){document.documentElement.classList.add('lk-pass');document.documentElement.dataset.theme='dark';}}catch(e){}</script>
+<style>
+html.lk-pass .app,html.lk-pass .ob,html.lk-pass .tabs,html.lk-pass nav{display:none!important}
+html.lk-pass,html.lk-pass body{background:radial-gradient(120% 70% at 50% 0%,#0D2A63 0%,#081A40 45%,#050b1c 100%) fixed;min-height:100%}
+html.lk-pass{--paper:#081A40;--surf:#0f1d3d;--surf2:#14254b;--surf3:#1b2f5c;--ink:#f2f6ff;--ink2:#c9d6f2;--mut:#93a6cc;--line:#22396b;--line2:#2c4682;--acc:#1E6FD9;--acc-d:#1758B8;--blue:#7FB0FF}
+.lk-pass-top{display:none}
+html.lk-pass .lk-pass-top{display:flex;position:fixed;top:0;left:0;right:0;z-index:90;height:56px;align-items:center;justify-content:center;padding-top:env(safe-area-inset-top)}
+.lk-pass-top img{height:20px;width:auto}
+.lk-pass-top a{position:absolute;left:14px;top:calc(10px + env(safe-area-inset-top));width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.08);text-decoration:none;font-size:20px}
+html.lk-pass .sheet{display:flex;background:transparent;backdrop-filter:none;align-items:center;padding:64px 14px 14px}
+html.lk-pass .sheet:not(.on){display:none}
+html.lk-pass .sheet-in{border-radius:26px;background:rgba(15,29,61,.92);border:1px solid rgba(127,176,255,.18);box-shadow:0 30px 60px -30px rgba(0,0,0,.8);color:var(--ink)}
+html.lk-pass .sheet-in .btn{border-radius:999px}
+html.lk-pass .sheet-in .btn:not(.flat):not(.ya):not(.tg){background:linear-gradient(180deg,#2F80ED,#1758B8);color:#fff}
+</style>
+</head>
+<body>
+<div class="lk-pass-top"><a id="lkPassBack" href="../new/" aria-label="Назад">‹</a><img src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7.5L21 11M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6.5l1.5 1.5L8 5.5M4 12.5L5.5 14 8 11.5M4 18.5L5.5 20 8 17.5M11 7h9M11 13h9M11 19h9"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2M4 12h16"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2.5c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 01-11 0c0-2 1-3.5 2-4.5.2 1.5.8 2.3 1.8 2.8C10 8 10.5 5 12 2.5z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 016.5 6H8l1.5-2h5L16 6h1.5A2.5 2.5 0 0120 8.5v8a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 014 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M8 16L17 7M9 7h8v8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17.5v.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 013-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 01-3 3H4"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4.5 17v1.5A1.5 1.5 0 006 20h12a1.5 1.5 0 001.5-1.5V17"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4.5 17v1.5A1.5 1.5 0 006 20h12a1.5 1.5 0 001.5-1.5V17"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 01-.6-9A6 6 0 0118 10a4 4 0 01-.5 8.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ═══ Знакомство: имя → группа → вариант ═══ -->
+<div class="ob" id="ob" role="dialog" aria-modal="true" aria-label="Настройка кабинета">
+  <div class="ob-in">
+    <a class="back ob-back" href="../" data-site><svg class="i"><use href="#i-back"/></svg>На сайт</a>
+    <div class="ob-hero" id="obHero">
+      <span class="pill" style="align-self:flex-start;margin-bottom:auto"><i></i>Личный кабинет</span>
+      <h1>Твой семестр — на одном экране</h1>
+      <p>Что и когда сдавать твоей группе, твой вариант в один тап и весь прогресс по начерту и ИКГ.</p>
+    </div>
+    <div class="ob-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+
+    <section class="ob-st on" data-st="0">
+      <h2>Как тебя зовут?</h2>
+      <p>Имя видишь только ты — так кабинет будет обращаться к тебе.</p>
+      <input class="field" id="obName" placeholder="Имя" autocomplete="given-name" maxlength="40" enterkeyhint="next">
+      <button class="oblog" id="obLogin" hidden>Уже есть аккаунт? <b>Войти</b></button>
+    </section>
+    <section class="ob-st" data-st="1">
+      <h2>Твоя группа</h2>
+      <p>По расписанию кафедры РК-1 кабинет посчитает сроки ДЗ и РК — к дню твоей пары.</p>
+      <input class="field" id="obG" type="search" placeholder="Например, АК1-31" autocomplete="off" autocapitalize="characters">
+      <div class="glist" id="obGl"></div>
+    </section>
+    <section class="ob-st" data-st="2">
+      <h2>Твой вариант ДЗ</h2>
+      <p>Разборы на сайте будут сразу открываться на нём. Поменять можно в любой момент.</p>
+      <div class="vgrid" id="obV"></div>
+    </section>
+    <section class="ob-st" data-st="3">
+      <h2 id="obDoneT">Готово!</h2>
+      <p id="obDoneS">Кабинет собран под тебя.</p>
+      <div class="ob-sum" id="obSum"></div>
+    </section>
+
+    <div class="ob-nav">
+      <button class="btn flat" id="obBack" hidden>Назад</button>
+      <button class="btn" id="obNext">Дальше</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <header class="top">
+    <a class="back" href="../" data-site><svg class="i"><use href="#i-back"/></svg>На сайт</a>
+    <span class="brand"><img src="../icon-192.png" alt="">Кабинет</span>
+    <span class="sp"></span>
+    <button class="chip need" id="topLogin" data-login hidden>Войти</button>
+    <button class="av" id="topAv" data-tab-go="me" aria-label="Профиль">Н</button>
+  </header>
+
+  <section class="hello" id="hello" aria-live="polite">
+    <small id="helloK"></small>
+    <h1 id="helloT">Привет!</h1>
+    <p id="helloS"></p>
+    <div id="nudge"></div>
+    <div class="chips">
+      <button class="chip" id="chG" data-group><svg class="i"><use href="#i-pin"/></svg><span>Группа</span></button>
+      <button class="chip" id="chV" data-variant><svg class="i"><use href="#i-hash"/></svg><span>Вариант</span></button>
+    </div>
+  </section>
+
+  <main>
+    <!-- ═══ Главная ═══ -->
+    <section class="view on" id="v-home">
+      <div id="debt" hidden></div>
+      <div class="heroes">
+        <section class="plash hot" id="hot" aria-live="polite"></section>
+        <section class="plash blue" id="cont"></section>
+      </div>
+
+      <!-- панельки: две в ряд, содержимое — PANELS в app.js -->
+      <div class="panels" id="panels"></div>
+    </section>
+
+    <!-- ═══ Сдачи ═══ -->
+    <section class="view" id="v-cal">
+      <div class="sec" style="margin-top:4px"><h2>Сдачи</h2></div>
+      <p class="note" id="calSrc">Сроки — ориентировочные: к дню твоей пары по расписанию кафедры. Отметки «сдал» — твои, кабинет сам их не проверяет.</p>
+      <div class="card sum" id="calSum"></div>
+      <div class="seg" role="tablist" aria-label="Фильтр"><button data-filter="all" class="on">Все</button><button data-filter="dz">ДЗ</button><button data-filter="rk">РК</button></div>
+      <div id="rkList" class="rkx" hidden></div>
+      <div id="calList" class="rows"></div>
+      <div id="exBox" hidden></div>
+    </section>
+
+    <!-- ═══ Профиль ═══ -->
+    <section class="view" id="v-me">
+      <section class="idc" aria-label="Профиль">
+        <span class="eb">Начерт · инж. графика</span>
+        <div class="r"><div class="av" id="meAv">Н</div><div style="min-width:0"><h2 id="meName">Студент</h2><small id="meSince"></small></div></div>
+        <div class="kv">
+          <button data-name><small>Имя</small><b id="kvN">—</b></button>
+          <button data-group><small>Группа</small><b id="kvG">—</b></button>
+          <button data-variant><small>Вариант</small><b id="kvV">—</b></button>
+        </div>
+      </section>
+
+      <section class="card acc" id="accBox"></section>
+
+      <section class="card rk3c" id="rk3Box" hidden></section>
+
+      <section class="card help" id="helpBox"><span class="hi" aria-hidden="true">!</span><div><b>Что-то не работает?</b><small>Оплата, промокоды, вход — напишите в Telegram, разберёмся.</small></div><a class="btn tg sm" href="https://t.me/andrew18m" target="_blank" rel="noopener">@andrew18m</a></section>
+
+      <div class="sec"><h2>Мой прогресс</h2></div>
+      <div class="stats" id="meStats"></div>
+
+      <section class="card save" id="saveBox">
+        <h3>Копия прогресса файлом</h3>
+        <p id="saveP">Всё, что ты делаешь в кабинете и на сайте, хранится в этом браузере. Скачай копию — и перенеси прогресс на другой телефон или ноутбук.</p>
+        <div class="acts">
+          <button class="btn" id="bkSave"><svg class="i"><use href="#i-save"/></svg>Скачать копию</button>
+          <label class="btn flat" for="bkFile" style="cursor:pointer"><svg class="i"><use href="#i-upload"/></svg>Восстановить</label>
+          <input type="file" id="bkFile" accept="application/json,.json" hidden>
+        </div>
+      </section>
+
+      <section class="card set" aria-label="Настройки">
+        <div class="it"><span class="ic"><svg class="i"><use href="#i-moon"/></svg></span><div class="m"><b>Тема</b><small>Общая с сайтом</small></div>
+          <div class="tog" id="theme"><button data-th="auto">Авто</button><button data-th="light">Светлая</button><button data-th="dark">Тёмная</button></div></div>
+        <div class="it"><span class="ic"><svg class="i"><use href="#i-play"/></svg></span><div class="m"><b>Знакомство заново</b><small>Имя, группа и вариант по шагам</small></div><button class="btn flat sm" id="reOb">Открыть</button></div>
+        <div class="it"><span class="ic"><svg class="i"><use href="#i-trash"/></svg></span><div class="m"><b>Сбросить отметки</b><small>Сдачи и шаги подготовки к РК</small></div><button class="btn flat sm" id="reset">Сбросить</button></div>
+      </section>
+    </section>
+
+    <!-- Сканер чертежей и «Мои чертежи» — lk/drawings/ui.js -->
+    <section class="view" id="v-check"><div class="card"><h2>Сканер чертежей</h2><p class="mut" style="margin:0">Загружается…</p></div></section>
+  </main>
+</div>
+
+<nav class="tabs" aria-label="Разделы"><div class="tabs-in">
+  <div class="side-x"><img src="../icon-192.png" alt=""><div>Начерт<small>Личный кабинет</small></div></div>
+  <button class="tab on" data-tab="home"><svg class="i"><use href="#i-home"/></svg>Главная</button>
+  <button class="tab" data-tab="cal"><svg class="i"><use href="#i-list"/></svg>Сдачи<span class="badge" id="calBadge" hidden></span></button>
+  <button class="tab center" data-tab="check" aria-label="Сканер чертежей" hidden><span class="fab"><svg class="i"><use href="#i-scan"/></svg></span><span class="sm">Скан</span><span class="lg">Сканер чертежа</span></button>
+  <button class="tab" data-tab="me"><svg class="i"><use href="#i-user"/></svg>Профиль</button>
+  <div class="side-foot"><a href="../" data-site>Вернуться на сайт →</a></div>
+</div></nav>
+
+<!-- Выбор группы -->
+<div class="sheet" id="gSheet" role="dialog" aria-modal="true" aria-label="Выбор группы"><div class="sheet-in">
+  <h2>Моя группа</h2>
+  <p class="note">Сроки сдач — к дню твоей пары по расписанию кафедры.</p>
+  <input class="field" id="gq" type="search" placeholder="Например, АК1-31" autocomplete="off" autocapitalize="characters">
+  <div class="glist" id="glist"></div>
+  <button class="btn flat" data-close>Закрыть</button>
+</div></div>
+<!-- Выбор варианта -->
+<div class="sheet" id="vSheet" role="dialog" aria-modal="true" aria-label="Выбор варианта"><div class="sheet-in">
+  <h2>Мой вариант</h2>
+  <p class="note">Один номер для всех ДЗ. На сайте разборы сразу откроются на нём.</p>
+  <div class="vgrid" id="vgrid"></div>
+  <button class="btn flat" data-close>Закрыть</button>
+</div></div>
+<!-- Имя -->
+<div class="sheet" id="nSheet" role="dialog" aria-modal="true" aria-label="Имя"><div class="sheet-in">
+  <h2>Как тебя зовут?</h2>
+  <input class="field" id="nIn" placeholder="Имя" maxlength="40" autocomplete="given-name">
+  <button class="btn" id="nOk">Сохранить</button>
+</div></div>
+
+<!-- Вход: Яндекс ID или почта -->
+<div class="sheet" id="lSheet" role="dialog" aria-modal="true" aria-label="Вход"><div class="sheet-in">
+  <h2 id="lT">Войти в кабинет</h2>
+  <p class="note" id="lS">Прогресс сохранится в аккаунте и будет на всех твоих устройствах.</p>
+  <label class="cons"><input type="checkbox" id="lCons"><span>Принимаю <a href="legal/consent.html" target="_blank">условия</a> и даю согласие на <a href="legal/privacy.html" target="_blank">обработку данных</a></span></label>
+  <div class="lstep on" data-l="pick">
+    <button class="btn ya" data-ya><b class="yl">Я</b>Войти с Яндекс ID</button>
+    <button class="btn tg" data-tg hidden><svg class="tgl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>Войти через Telegram</button>
+    <div class="or">или по почте</div>
+    <input class="field" id="lMail" type="email" inputmode="email" autocomplete="email" placeholder="почта@example.ru">
+    <button class="btn flat" id="lMailGo">Получить код на почту</button>
+  </div>
+  <div class="lstep" data-l="code">
+    <input class="field code" id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+    <button class="btn" id="lCodeGo">Войти</button>
+    <button class="lnk2" id="lBack">← другая почта</button>
+  </div>
+  <div class="lstep" data-l="tg">
+    <p class="note" id="lTgS">Откроется бот: нажми «Старт», потом «Да, войти» — сайт откроется сам, ты уже войдёшь. Номер телефона не нужен.</p>
+    <a class="btn tg" id="lTgBot" href="#" target="_blank" rel="noopener"><svg class="tgl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>Открыть бота</a>
+    <button class="lnk2" data-lback>← другой способ</button>
+  </div>
+  <div class="lstep" data-l="tgok">
+    <button class="btn tg" id="lTgGo"><svg class="tgl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>Войти</button>
+    <button class="lnk2" data-lback>← другой способ</button>
+  </div>
+  <div class="lerr" id="lErr" role="alert"></div>
+  <button class="btn flat" data-close>Закрыть</button>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js?v=5"></script>
+<script src="store.js?v=10"></script>
+<script src="app.js?v=16"></script>
+<script src="scan/config.js"></script>
+<script src="scan/pipeline.js?v=lk6"></script>
+<script src="scan/live.js?v=2"></script>
+<script src="drawings/model.js?v=4"></script>
+<script src="drawings/view3d.js?v=1"></script>
+<script src="drawings/demo.js?v=1"></script>
+<script src="drawings/ui.js?v=7"></script>
+<script>/* «На сайт» — туда, откуда пришёл: сайт запоминает свой адрес (site_last в sessionStorage, index.html → render) */
+(function(){ let to='../'; try{ const h=sessionStorage.getItem('site_last'); if(h&&/^#\/[^]*$/.test(h)&&!/^#\/me\b/.test(h)) to='../'+h; }catch(e){}
+  document.querySelectorAll('[data-site]').forEach(a=>a.setAttribute('href',to)); })();</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+/* Репетитор РК3 (rk3tutor.js): строка кнопок под шагом, кнопка в углу, окно справа (компьютер) / во весь экран (телефон) */
+.rk3t-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
+.rk3t-row::-webkit-scrollbar{display:none}
+.rk3t-c{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line2,#d0d8e6);background:var(--surf,#fff);color:var(--ink,#0e1730);font:600 13px/1 var(--sans,system-ui);cursor:pointer;white-space:nowrap}
+.rk3t-c.pri{background:var(--blue-s,#e6efff);border-color:transparent;color:var(--acc,#1e6fd9)}
+.rk3t-c:hover{border-color:var(--acc,#1e6fd9)}
+.rk3t-c:focus-visible,.rk3t-ch:focus-visible,.rk3t-a:focus-visible,.rk3t-f:focus-visible,.rk3t-hb:focus-visible{outline:2px solid var(--acc,#1e6fd9);outline-offset:2px}
+
+.rk3t-fab{position:fixed;right:18px;bottom:calc(var(--tabh,0px) + 18px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;height:48px;padding:0 18px 0 14px;border:0;border-radius:999px;
+  background:var(--gem-btn,linear-gradient(180deg,#2f80ed,#1e6fd9));color:#fff;font:700 15px var(--sans,system-ui);box-shadow:0 12px 28px -12px rgba(30,111,217,.75);cursor:pointer}
+.rk3t-fab[hidden]{display:none}
+html.rk3t-open .rk3t-fab{display:none}
+@media (max-width:899px){
+  .rk3t-row{gap:5px;padding:0}
+  .rk3t-c{min-height:30px;padding:0 10px;font-size:12.5px}   /* строка под шагом — ниже: чертёж на телефоне главный */
+  .rk3t-fab{bottom:calc(var(--tabh,64px) + 24px + env(safe-area-inset-bottom))}
+  .rk3t-fab.row{display:none}   /* на шаге — строка под пояснением, кнопка в углу закрыла бы «Дальше» */
+}
+
+.rk3t{position:fixed;z-index:2147480200;display:none;flex-direction:column;background:var(--surf,#fff);color:var(--ink,#0e1730);font:400 15px/1.5 var(--sans,system-ui)}
+.rk3t.on{display:flex}
+/* компьютер: страница сдвигается влево, окно не закрывает чертёж */
+@media (min-width:900px){html.rk3t-open body{padding-right:calc(min(420px,36vw) + 24px)!important;transition:padding-right .2s}}
+@media (min-width:900px){
+  .rk3t{top:calc(var(--hdrh,52px) + 12px);right:16px;bottom:16px;width:min(420px,36vw);border-radius:20px;box-shadow:0 0 0 1px var(--line,#e2e7f0),0 30px 60px -24px rgba(14,23,48,.45)}
+  .rk3t.min{top:auto;height:56px;bottom:16px;overflow:hidden}
+}
+@media (max-width:899px){
+  .rk3t{inset:0;padding-top:env(safe-area-inset-top,0px)}   /* во весь экран: на шаге РК3 шапки сайта нет — окно её и не ждёт */
+  .rk3t.min{top:auto;bottom:calc(var(--tabh,64px) + 16px + env(safe-area-inset-bottom));left:10px;right:10px;height:52px;padding-top:0;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px -10px rgba(14,23,48,.5)}
+}
+.rk3t.min .rk3t-log,.rk3t.min .rk3t-chips,.rk3t.min .rk3t-in,.rk3t.min .rk3t-tabs,.rk3t.min [data-min],.rk3t.min [data-new]{display:none!important}
+.rk3t.min .rk3t-h{cursor:pointer}
+.rk3t.min .rk3t-ht small::after{content:' · развернуть ▴';color:var(--acc,#1e6fd9)}
+
+.rk3t-h{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line,#e2e7f0);flex:none}
+.rk3t-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--gem-btn,#1e6fd9);color:#fff;flex:none}
+.rk3t-ht{flex:1;min-width:0;display:flex;flex-direction:column}
+.rk3t-ht b{font:700 15px/1.2 var(--sans,system-ui)}
+.rk3t-ht small{font:500 12px/1.3 var(--sans,system-ui);color:var(--mut,#5f6b86);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk3t-hb{flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--mut,#5f6b86);font:400 26px/1 var(--sans,system-ui);cursor:pointer}
+.rk3t-hb:hover{background:var(--surf2,#eef2f8);color:var(--ink,#0e1730)}
+
+.rk3t-tabs{display:flex;gap:6px;padding:8px 12px 0;flex:none}
+.rk3t-tabs[hidden]{display:none}
+.rk3t-tabs button{flex:1;min-height:34px;border-radius:10px;border:1px solid var(--line2,#d0d8e6);background:var(--surf,#fff);color:var(--ink2,#33405e);font:600 13px var(--sans,system-ui);cursor:pointer}
+.rk3t-tabs button.on{background:var(--acc,#1e6fd9);border-color:var(--acc,#1e6fd9);color:#fff}
+
+.rk3t-log{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.rk3t-hi{padding:4px 2px;color:var(--ink2,#33405e)}
+.rk3t-hi p{margin:0 0 8px}
+.rk3t-cs{font-size:13px;color:var(--mut,#5f6b86)}
+.rk3t-m.me{align-self:flex-end;max-width:86%;padding:9px 13px;border-radius:16px 16px 4px 16px;background:var(--acc,#1e6fd9);color:#fff}
+.rk3t-m.me p{margin:0}
+.rk3t-m.ai{align-self:stretch;max-width:100%}
+.rk3t-txt p{margin:0 0 8px}
+.rk3t-txt ol,.rk3t-txt ul{margin:0 0 8px;padding-left:22px}
+.rk3t-txt li{margin:0 0 5px}
+.rk3t-txt b{font-weight:700;color:var(--ink,#0e1730)}
+.rk3t-m.pend .rk3t-txt>:last-child::after{content:'';display:inline-block;width:7px;height:15px;margin-left:3px;vertical-align:-2px;background:var(--acc,#1e6fd9);border-radius:2px;animation:rk3tCur 1s steps(2) infinite}
+@keyframes rk3tCur{50%{opacity:0}}
+.rk3t-dots{display:flex;gap:5px;padding:8px 2px}
+.rk3t-dots i{width:8px;height:8px;border-radius:50%;background:var(--acc,#1e6fd9);opacity:.3;animation:rk3tDot 1.2s infinite}
+.rk3t-dots i:nth-child(2){animation-delay:.2s}.rk3t-dots i:nth-child(3){animation-delay:.4s}
+@keyframes rk3tDot{30%{opacity:1;transform:translateY(-3px)}}
+.rk3t-err{margin:4px 0;color:var(--red-d,#b71f1a);font-size:14px}
+.rk3t-note{margin:2px 0 0;font-size:12px;color:var(--mut,#5f6b86)}
+.rk3t-acts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.rk3t-a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line2,#d0d8e6);background:var(--surf,#fff);color:var(--acc,#1e6fd9);font:600 13px var(--sans,system-ui);text-decoration:none;cursor:pointer}
+.rk3t-a.pri{background:var(--acc,#1e6fd9);border-color:var(--acc,#1e6fd9);color:#fff}
+.rk3t-fb{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.rk3t-f{min-height:30px;padding:0 10px;border-radius:8px;border:0;background:transparent;color:var(--mut,#5f6b86);font:600 12.5px var(--sans,system-ui);cursor:pointer}
+.rk3t-f:hover,.rk3t-f.on{background:var(--surf2,#eef2f8);color:var(--ink,#0e1730)}
+.rk3t-f.ic{font-size:14px}
+
+.rk3t-chips{display:flex;gap:6px;padding:6px 12px;overflow-x:auto;scrollbar-width:none;flex:none}
+.rk3t-chips::-webkit-scrollbar{display:none}
+.rk3t-ch{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line2,#d0d8e6);background:var(--surf,#fff);color:var(--ink2,#33405e);font:600 13px var(--sans,system-ui);white-space:nowrap;cursor:pointer}
+.rk3t-ch:hover{border-color:var(--acc,#1e6fd9);color:var(--acc,#1e6fd9)}
+.rk3t-in{display:flex;align-items:flex-end;gap:6px;padding:6px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line,#e2e7f0);flex:none}
+.rk3t-in textarea{flex:1;min-height:44px;max-height:120px;resize:none;padding:11px 12px;border-radius:14px;border:1px solid var(--line2,#d0d8e6);background:var(--surf2,#eef2f8);color:var(--ink,#0e1730);font:400 16px/1.35 var(--sans,system-ui)}
+.rk3t-in textarea:focus{outline:none;border-color:var(--acc,#1e6fd9);background:var(--surf,#fff)}
+.rk3t-in .mm-mic{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:var(--surf2,#eef2f8);color:var(--ink2,#33405e);cursor:pointer}
+.rk3t-send{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:0;background:var(--acc,#1e6fd9);color:#fff;cursor:pointer}
+
+/* подпись на чертеже, о которой говорит репетитор */
+svg text.rk3t-hl{fill:#E5312B!important;font-weight:700;paint-order:stroke;stroke:rgba(229,49,43,.25);stroke-width:6px;animation:rk3tHl .9s ease-in-out 6}
+@keyframes rk3tHl{50%{stroke-width:12px;stroke:rgba(229,49,43,.4)}}
+@media (prefers-reduced-motion:reduce){svg text.rk3t-hl,.rk3t-dots i,.rk3t-m.pend .rk3t-txt>:last-child::after{animation:none}}
+
+/* пробный билет: кнопка у задачи */
+.rk3t-ask{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid transparent;background:var(--blue-s,#e6efff);color:var(--acc,#1e6fd9);font:600 13.5px var(--sans,system-ui);cursor:pointer}
+.rk3t-a.d3{gap:6px;text-align:left;line-height:1.25;padding:6px 12px;max-width:100%}
+.rk3t-a.d3 svg{flex:none}
+.rk3t.park{display:none!important}
+/* 03.12 — Наставник: ДЗ (вход, согласие, фото листа, «сверено»), РК2 */
+.rk3t-dots span{margin-left:8px;font:500 13px/8px var(--sans,system-ui);color:var(--mut,#5f6b86);align-self:center}
+.rk3t-ok{margin:4px 0 0;font:600 12px/1.3 var(--sans,system-ui);color:var(--green-d,#1a7f45)}
+.rk3t-gate{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:8px 2px;padding:16px;border-radius:16px;background:var(--surf2,#eef2f8)}
+.rk3t-gate b{font:700 16px/1.3 var(--sans,system-ui)}
+.rk3t-gate p{margin:0;color:var(--ink2,#33405e);font-size:14px}
+.rk3t-gate .rk3t-a{min-height:42px;padding:0 18px}
+.rk3t-ph{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--mut,#5f6b86);cursor:pointer}
+.rk3t-ph:hover{background:var(--surf2,#eef2f8);color:var(--acc,#1e6fd9)}
+.rk3t-ph:focus-within{outline:2px solid var(--acc,#1e6fd9);outline-offset:2px}
+.rk3t-pv{display:flex;align-items:center;gap:10px;padding:6px 12px;border-top:1px solid var(--line,#e2e7f0);font-size:13px;color:var(--ink2,#33405e);flex:none}
+.rk3t-pv[hidden]{display:none}
+.rk3t-pv img{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none}
+.rk3t-pv span{flex:1;min-width:0}
+.rk3t-pv button{flex:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--mut,#5f6b86);font:400 22px/1 var(--sans,system-ui);cursor:pointer}
+.rk3t.min .rk3t-pv{display:none!important}
+.rk3t-in[hidden],.rk3t-chips[hidden],.rk3t-ph[hidden],.rk3t-tabs[hidden]{display:none!important}
+.rk3t-st{display:inline;padding:0 2px;border:0;background:none;color:var(--acc,#1e6fd9);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+/* пока открыто окно согласия на статистику, кнопка «Спросить» его не закрывает */
+body:has(.ckn) .rk3t-fab{display:none!important}
+
+/* ═══ 03.12: один наставник — один знак. Звезда с переливающимся градиентом: кнопка в углу (без подписи «Спросить») и
+   кнопка у каждой задачи пробного РК3 (в углу карточки, не внутри условия — нажатие на «условие полностью» её больше не задевает) ═══ */
+@property --rk3g{syntax:'<angle>';inherits:false;initial-value:0deg}
+.rk3t-fab{width:56px;height:56px;padding:0!important;justify-content:center;border-radius:50%!important;
+  background:conic-gradient(from var(--rk3g),#4C8DFF,#3B4FD6,#7FB0FF,#1E6FD9,#4C8DFF)!important;animation:rk3gs 6s linear infinite}
+.rk3t-fab svg{width:26px;height:26px;filter:drop-shadow(0 1px 3px rgba(8,26,64,.45))}
+.rkp-task{position:relative}
+.rk3t-ask{position:absolute;top:10px;right:10px;z-index:2;margin:0!important;width:40px;height:40px;min-height:0!important;padding:0!important;justify-content:center;border-radius:50%!important;border:0!important;color:#fff!important;
+  background:conic-gradient(from var(--rk3g),#4C8DFF,#3B4FD6,#7FB0FF,#1E6FD9,#4C8DFF)!important;box-shadow:0 8px 18px -8px rgba(30,111,217,.8);animation:rk3gs 6s linear infinite}
+.rk3t-ask:active,.rk3t-fab:active{transform:scale(.94)}
+@keyframes rk3gs{to{--rk3g:360deg}}
+@media (prefers-reduced-motion:reduce){.rk3t-fab,.rk3t-ask{animation:none}}
+.rkp-xq .rkp-tq{padding-right:48px}
+/* последняя кнопка пробного РК3 («Открыть ответы») — выше зоны кнопки наставника */
+.rk3-page:has(.rkp-xq){padding-bottom:calc(var(--tabh,64px) + 96px + env(safe-area-inset-bottom))!important}
+
+/* пометка под ответом (лимит дня — ответ из разбора шага): мелко, не как ошибка */
+.rk3t-note{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--mut,#6b7280)}
+/* 06.12: один агент — ответы Мармелада (у чертежа, на страницах, движок сайта) в окне Наставника */
+.rk3t .lk-host{display:block}
+.rk3t .lk-host>.lk-q,.rk3t .lk-host>.lk-sug,.rk3t .lk-host>.lk-src,.rk3t .lk-host>.lk-go,.rk3t .lk-host>.lk-cons,.rk3t .lk-host .mm-act{margin-top:10px}
+.rk3t .lk-host>.lk-go{display:inline-flex}
+.rk3t .lk-host p{margin:.2em 0}.rk3t .lk-host ol,.rk3t .lk-host ul{margin:.2em 0;padding-left:1.3em}
+.rk3t .lk-host table{border-collapse:collapse;font-size:13px;max-width:100%;display:block;overflow-x:auto}.rk3t .lk-host td,.rk3t .lk-host th{border:1px solid var(--line,#dfe6f2);padding:3px 6px}
+.rk3t .lk-host .lk-q,.rk3t .lk-host .lk-sug,.rk3t .lk-host .mm-act{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0}
+.rk3t .lk-host .lk-q button,.rk3t .lk-host .lk-q a,.rk3t .lk-host .lk-sug button,.rk3t .lk-host .mm-act a,.rk3t .lk-host .mm-act button,.rk3t .lk-host .lk-or button{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border-radius:999px;border:0;background:var(--surf2,#eef0f5);color:var(--ink,#0f1a2b);font:700 13.5px/1.2 var(--sans,system-ui);text-decoration:none;cursor:pointer}
+.rk3t .lk-host .pri,.rk3t .lk-host .lk-go,.rk3t .lk-host .mm-act .pri{background:var(--acc,#2340c8)!important;color:#fff!important}
+.rk3t .lk-host .lk-go{align-self:flex-start;min-height:38px;padding:0 15px;border:0;border-radius:999px;font:700 14px var(--sans,system-ui)}
+.rk3t .lk-host .lk-src{margin-top:2px}
+.rk3t .lk-host .mm-via,.rk3t .lk-host .mm-rate,.rk3t .lk-host .vc-tg{display:none!important}
+/* 06.12: во весь экран — бывший чат #/ai и «Спросить» на главной (одно окно, одна память) */
+html.rk3t-full,html.rk3t-full body{overflow:hidden}
+html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
+@media (min-width:900px){
+  html.rk3t-full body{padding-right:0!important}
+  .rk3t.full{top:0;right:0;bottom:0;left:0;width:auto;border-radius:0;box-shadow:none}
+  .rk3t.full .rk3t-log,.rk3t.full .rk3t-chips,.rk3t.full .rk3t-in,.rk3t.full .rk3t-pv,.rk3t.full .rk3t-tabs{width:100%;max-width:760px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+}
+@media (max-width:899px){.rk3t.full{z-index:2147480300}}

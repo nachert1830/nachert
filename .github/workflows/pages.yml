@@ -1,0 +1,29 @@
+name: Сайт — выгрузка в открытый репозиторий
+# 07.12.2026: сайт публикует открытый репозиторий nachert1830/site — там его исходник, проверки и публикация на Pages
+# (Actions открытого репозитория — бесплатно). Отсюда — только выгрузка исходника сайта (~1 мин): tools/public-sync.sh,
+# сторож закрытого — tools/public-check.js. Пока минуты закрытого репозитория кончились — та же команда вручную.
+# 07.12, ночь: выгрузку теперь забирает сам открытый репозиторий — workflow pull.yml в nachert1830/site (раз в 10 минут, бесплатно).
+# Здесь — только ручной запуск: в закрытом репозитории Actions не стартуют (платные минуты), автозапуск давал красный крест на каждом пуше.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['server/**', '**/*.md', '.github/**', '!.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Выгрузить сайт в nachert1830/site
+        env:
+          SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
+        run: |
+          test -n "$SITE_TOKEN" || { echo "::error::Нет секрета SITE_TOKEN"; exit 1; }
+          git config --global user.name "nachert1830"; git config --global user.email "nachert1830@users.noreply.github.com"
+          bash tools/public-sync.sh

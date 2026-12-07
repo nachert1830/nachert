@@ -1,0 +1,42 @@
+{
+ "e1-nudge": {
+  "sha": "c7ee9b29ef7a6468360c9f82fe792d403914668279a75a47cb319806141fe23f",
+  "start": "2026-12-07",
+  "locked": "2026-12-05"
+ },
+ "e2-socratic": {
+  "sha": "b6bc309513c73a9a4eaac1144eeef9801ee33d5769a1b2644f5dca9aae8a4a42",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ },
+ "e3-plan": {
+  "sha": "067b82be760400218477a81d13d1186a9cb563627666273b5716dfd2a66e5db6",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ },
+ "e4-predict": {
+  "sha": "b017c5a6569c033a24aa2a1286c4c19f02ddc124c30dba692e77c54ad9e996b8",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ },
+ "e5-stuck": {
+  "sha": "073c6f41e8126fc62785aa030a3095789a2f9e103fd341b76751d5fda8f2fd79",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ },
+ "e6-gap": {
+  "sha": "f4b9544bc9bdb510c34eca990133257e81b646cd5fc3f2ea4c4707691a7c3248",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ },
+ "e8-back": {
+  "sha": "afe993b42ba4be4031fb948420fdd8f7e4a3cddc6b1fa08ac5037c00c79e1445",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ },
+ "e9-bank": {
+  "sha": "99b86170bc660e27a276b339c55a69cc944997512a0836f356c7c3d27fe90d33",
+  "start": "2026-12-08",
+  "locked": "2026-12-07"
+ }
+}

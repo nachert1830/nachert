@@ -1,0 +1,85 @@
+name: Проверка сайта
+# 07.12.2026: тяжёлые проверки сайта (чертежи, нормоконтроль, обход страниц) идут в открытом репозитории nachert1830/site —
+# бесплатно (tools/public-sync.sh, .github/workflows/site.yml витрины). Здесь — только то, чему нужен закрытый код:
+# тесты сервера и блоки ask, tutor, rk3p, mm. ~3–5 мин на PR, только если они задеты.
+# Как было раньше:
+# • PR — выборочная проверка: tests/impact.js выбирает блоки, задетые правкой (не уверен — всё); сервер — свои тесты.
+# • main (пуш, ручной запуск, Цех после слияния) — полная проверка, 6 параллельных потоков (~8 мин вместо ~27).
+#   Красная — Issue «main красный» с концом лога: Штаб покажет его владельцу.
+# • Где идут потоки: при переменной CHECK_VM = yc — на своей прерываемой ВМ в Yandex Cloud (docs/CI-VM.md: включается
+#   на прогон, выключается сама; минуты GitHub не тратятся); машины нет или Яндекс её не дал — на машинах GitHub, как раньше.
+# 07.12: полная проверка на каждый пуш в main убрана — ~50 платных минут GitHub за пуш (6 потоков × ~8 мин), при 30 пушах
+# в день это съело лимит минут. PR по-прежнему проверяется выборочно; полная проверка main — вручную (Actions → Run workflow).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['docs/**', '**/*.md', 'views.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    # черновые PR не проверяются (каждый пуш в черновик — тоже минуты); проверка пойдёт, когда PR станет «Ready for review»
+    # ветки claude/* не проверяются здесь: Claude гоняет node tests/run.js в своей сессии бесплатно (07.12, минуты GitHub кончились)
+    if: github.event_name != 'pull_request' || (!github.event.pull_request.draft && !startsWith(github.head_ref, 'claude/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      only: ${{ steps.p.outputs.only }}
+      server: ${{ steps.p.outputs.server }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: p
+        name: Что задето
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "only=all" >> "$GITHUB_OUTPUT"; echo "server=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git fetch -q origin "${{ github.base_ref }}"
+          node tests/impact.js "origin/${{ github.base_ref }}"
+          echo "only=$(node tests/impact.js "origin/${{ github.base_ref }}" --only)" >> "$GITHUB_OUTPUT"
+          echo "server=$(node -e "process.stdout.write(JSON.parse(require('child_process').execSync('node tests/impact.js origin/${{ github.base_ref }}')).server?'1':'0')")" >> "$GITHUB_OUTPUT"
+
+  server:
+    needs: plan
+    if: needs.plan.outputs.server == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Тесты сервера и кабинета
+        run: cd server && npm test
+      - name: Тесты исполнителя Цеха (командная строка RUN/CI)
+        run: node --test tests/hq-agent.test.js
+
+  private:
+    needs: plan
+    if: ${{ needs.plan.outputs.only != 'none' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Блоки с закрытым кодом
+        id: s
+        env:
+          ONLY: ${{ needs.plan.outputs.only }}
+        run: |
+          MINE=ask,tutor,rk3p,mm
+          if [ "$ONLY" = "all" ]; then G="$MINE"; else G=$(node -e "const a=process.argv[1].split(','),m=process.argv[2].split(',');process.stdout.write(a.filter(x=>m.includes(x)).join(','))" "$ONLY" "$MINE"); fi
+          echo "groups=$G" >> "$GITHUB_OUTPUT"; echo "Блоки: ${G:-нечего проверять}"
+      - uses: actions/setup-node@v4
+        if: steps.s.outputs.groups != ''
+        with:
+          node-version: 20
+      - name: Браузер
+        if: steps.s.outputs.groups != ''
+        run: npm install --no-save --no-package-lock playwright@1.63.0 acorn@8 && npx playwright install --with-deps chromium
+      - name: Проверка
+        if: steps.s.outputs.groups != ''
+        run: node tests/run.js --only=${{ steps.s.outputs.groups }}

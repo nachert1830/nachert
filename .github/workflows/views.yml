@@ -1,0 +1,26 @@
+name: Счётчик просмотров
+on:
+  schedule:
+    - cron: '7 21 * * *'   # раз в сутки, 00:07 по Москве: день закрыт, в истории — один коммит в день
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  views:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Яндекс Метрика + GoatCounter → views.json
+        env:
+          YM_TOKEN: ${{ secrets.YM_TOKEN }}
+        run: node .github/scripts/views.js
+      - name: Сохранить, если изменилось
+        run: |
+          git diff --quiet views.json && exit 0
+          git config user.name "views-bot"
+          git config user.email "views-bot@users.noreply.github.com"
+          git add views.json && git commit -m "Счётчик просмотров" && git push

@@ -1,0 +1,132 @@
+name: Личный кабинет — развёртывание в Yandex Cloud
+# Каждый пуш с изменениями клуба: проверки → функции, база, шлюз и бот в Yandex Cloud (server/tools/deploy.js) → адрес API для страницы на сайте.
+# Страница клуба — nachert1830.ru/lk/ (GitHub Pages из main). Что добавить в секреты репозитория — lk/DEPLOY.md.
+# Автозапуск по пушу отключён: кабинет перестраивается, из lk/ удалена логика, которую подключает server/.
+# Вернуть — когда server/ будет приведён в порядок: on.push с paths ['server/**', 'lk/**'].
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', '!server/ceo/**', '!server/scan/**', '.github/workflows/club.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: club-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Проверки (сервер и логика клуба)
+        run: node --test server/test/*.test.js lk/tests/lib.test.js
+      - name: Секреты на месте?
+        id: ready
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+        run: |
+          if [ -z "$YC_SA_KEY" ]; then echo "::warning::Развёртывание пропущено: в секретах репозитория нет YC_SA_KEY. Что добавить — lk/DEPLOY.md, шаги 1–3; потом Re-run all jobs."; echo "ok=no" >> "$GITHUB_OUTPUT"; else echo "ok=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Программа yc и ключ аккаунта развёртывания
+        if: steps.ready.outputs.ok == 'yes'
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          # установка yc иногда виснет на скачивании — ограничение по времени и до 3 попыток
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; echo "yc не скачался, попытка $((i+1))"; sleep 5; done
+          test -x "$HOME/yc/bin/yc" || { echo "::error::Не удалось скачать программу yc — перезапустите развёртывание (Re-run)"; exit 1; }
+          echo "$HOME/yc/bin" >> "$GITHUB_PATH"
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          SA=$(node -e "try{const k=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(!k.service_account_id||!k.private_key)throw 0;console.log(k.service_account_id)}catch(e){process.exit(1)}" "$RUNNER_TEMP/yc-key.json") \
+            || { echo "::error::YC_SA_KEY — не ключ сервисного аккаунта. Нужно всё содержимое скачанного файла authorized_key.json"; exit 1; }
+          echo "YC_SA_ID=$SA" >> "$GITHUB_ENV"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          "$HOME/yc/bin/yc" config set endpoint api.cloud.yandex.net:443
+      - name: Развернуть
+        if: steps.ready.outputs.ok == 'yes'
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          # посредник Telegram ↔ кабинет (relay/tg, tg-relay.yml): адрес вида https://nachert-tg.<имя>.workers.dev; TG_PULL=on — опрос вместо вебхука
+          TG_RELAY: ${{ vars.TG_RELAY }}
+          # мост на Amvera (relay/amvera): адрес вида https://<проект>-<логин>.amvera.io — главнее TG_RELAY
+          TG_BRIDGE: ${{ vars.TG_BRIDGE }}
+          TG_PULL: ${{ vars.TG_PULL }}
+          OWNER_TG_ID: ${{ secrets.OWNER_TG_ID }}
+          OWNER_YANDEX_LOGIN: ${{ secrets.OWNER_YANDEX_LOGIN }}
+          YANDEX_CLIENT_ID: ${{ secrets.YANDEX_CLIENT_ID }}
+          YANDEX_CLIENT_SECRET: ${{ secrets.YANDEX_CLIENT_SECRET }}
+          FRONT_URL: ${{ vars.CLUB_FRONT_URL }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          EYES_URL: ${{ vars.EYES_URL }}
+          EYES_MODEL: ${{ vars.EYES_MODEL }}
+          EYES_AUTH: ${{ vars.EYES_AUTH }}
+          EYES: ${{ vars.EYES }}
+          EYES_KEY: ${{ secrets.EYES_KEY }}
+          PROXYAPI_KEY: ${{ secrets.PROXYAPI_KEY }}
+          GH_HQ_TOKEN: ${{ secrets.GH_HQ_TOKEN || secrets.GH_CEO_TOKEN }}
+          EYES_BEST_MODEL: ${{ vars.EYES_BEST_MODEL }}
+          TUTOR: ${{ vars.TUTOR }}
+          LUKA_KEY: ${{ secrets.LUKA_KEY }}
+          # Мармелад Pro (docs/PRO.md): магазин ЮKassa — id в vars, секретный ключ в secrets; цены и режимы — vars
+          YOOKASSA_SHOP_ID: ${{ vars.YOOKASSA_SHOP_ID }}
+          YOOKASSA_SECRET: ${{ secrets.YOOKASSA_SECRET }}
+          PRO_MONTH_RUB: ${{ vars.PRO_MONTH_RUB }}
+          PRO_SEMESTER_RUB: ${{ vars.PRO_SEMESTER_RUB }}
+          # Подготовка к РК3 (docs/RK3-PAID.md): цены 1 / 5 / 10 мест, до какой даты доступ, контакт для покупки кода
+          RK3_RUB_1: ${{ vars.RK3_RUB_1 }}
+          RK3_RUB_5: ${{ vars.RK3_RUB_5 }}
+          RK3_RUB_10: ${{ vars.RK3_RUB_10 }}
+          RK3_UNTIL: ${{ vars.RK3_UNTIL }}
+          RK3_CONTACT: ${{ vars.RK3_CONTACT }}
+          RK3_PAY_URL: ${{ vars.RK3_PAY_URL }}
+          RK3_RETURN_URL: ${{ vars.RK3_RETURN_URL }}
+          PRO_RETURN_URL: ${{ vars.PRO_RETURN_URL }}
+          # Наставник на РК3 и РК2 (docs/AGENT.md): ответов в день с доступом / гостю / на РК2, бюджет в день, выключатель
+          RK3_TUTOR: ${{ vars.RK3_TUTOR }}
+          RK3_ASK_DAY: ${{ vars.RK3_ASK_DAY }}
+          RK3_ASK_GUEST: ${{ vars.RK3_ASK_GUEST }}
+          RK3_ASK_RUB: ${{ vars.RK3_ASK_RUB }}
+          RK3_USER_RUB: ${{ vars.RK3_USER_RUB }}
+          RK3_HEAVY_RUB: ${{ vars.RK3_HEAVY_RUB }}
+          RK3_TUTOR_LIGHT: ${{ vars.RK3_TUTOR_LIGHT }}
+          RK2_ASK_DAY: ${{ vars.RK2_ASK_DAY }}
+          # адрес сайта для кнопок бота (docs/BOT.md); пусто — MAIN_URL + /new/
+          SITE_URL: ${{ vars.SITE_URL }}
+          MM_FREE_DAY: ${{ vars.MM_FREE_DAY }}
+          MM_PRO_DAY: ${{ vars.MM_PRO_DAY }}
+          MM_DAY_RUB: ${{ vars.MM_DAY_RUB }}
+          LUKA_KEY_SHA256: ${{ vars.LUKA_KEY_SHA256 }}
+          TUTOR_MODEL: ${{ vars.TUTOR_MODEL }}
+          TUTOR_LIGHT_MODEL: ${{ vars.TUTOR_LIGHT_MODEL }}
+          TUTOR_EYES_MODEL: ${{ vars.TUTOR_EYES_MODEL }}
+          TUTOR_RU_MODEL: ${{ vars.TUTOR_RU_MODEL }}
+          TUTOR_MODE_DEFAULT: ${{ vars.TUTOR_MODE_DEFAULT }}
+          TUTOR_TOOLS: ${{ vars.TUTOR_TOOLS }}
+          TUTOR_DAY_RUB: ${{ vars.TUTOR_DAY_RUB }}
+          TUTOR_USER_DAY_RUB: ${{ vars.TUTOR_USER_DAY_RUB }}
+        run: node server/tools/deploy.js --write-front
+      - name: Адрес API — в страницу клуба на сайте
+        if: steps.ready.outputs.ok == 'yes'
+        run: |
+          git diff --quiet -- lk/config.js lk/index.html && exit 0
+          git config user.name "club-deploy"
+          git config user.email "club-deploy@users.noreply.github.com"
+          git add lk/config.js lk/index.html
+          git commit -m "Кабинет: адрес API для страницы на сайте"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - name: Сайт nachert1830.ru — DNS, сертификат, страница клуба (для диагностики)
+        if: always()
+        continue-on-error: true
+        run: |
+          echo "DNS A:"; getent ahostsv4 nachert1830.ru | awk '{print $1}' | sort -u
+          echo "Сертификат https://nachert1830.ru:"; echo | timeout 15 openssl s_client -connect nachert1830.ru:443 -servername nachert1830.ru 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>/dev/null || echo "  не получить"
+          for u in https://nachert1830.ru/ https://nachert1830.ru/lk/ https://nachert1830.ru/lk/app.js https://nachert1830.ru/club/; do echo "$u → $(curl -s -o /dev/null -m 15 -w '%{http_code} %{redirect_url} %{errormsg}' "$u")"; done
+      - name: Убрать ключ
+        if: always()
+        run: rm -f "$RUNNER_TEMP/yc-key.json"

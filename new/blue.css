@@ -1,0 +1,1034 @@
+/* ═══════════ Копия /new/ — слой «Синий» (01.12.2026, вечер) — подключается последним ═══════════
+   Цветовая политика (решение автора): основа — синий и голубой с оттенками (фиолетовый — только как глубина синего),
+   фон — белый или тёмный. Красный — фирменный (начинали с ремешка часов, красное кольцо в логотипе) и только там, где нужно
+   внимание: «Главная» в нижнем меню, «Поделиться», «горит» срок, ошибка. Радуга как у Gemini — только по ободку строки поиска.
+   Зелёного, жёлтого, лаймового, розового в интерфейсе нет (чертежи и 3D — своя палитра, docs/color-policy.md, не трогаем). */
+
+:root{
+  --b-50:#EEF4FF; --b-100:#DCE8FF; --b-300:#7FB0FF; --b-400:#4C8DFF; --b-500:#1E6FD9; --b-600:#1758B8; --b-700:#123F8C; --b-800:#0D2A63; --b-900:#081A40;
+  --b-ind:#3B4FD6;                         /* глубина синего (вместо прежнего фиолетового) */
+  --red:#E5312B; --red-h:#FF4A3D; --red-b:#E5312B; --red-d:#B71F1A;
+  --red-btn:linear-gradient(180deg,#F0443A,#D9261F); --red-glow:rgba(229,49,43,.4);
+  --gem-btn:linear-gradient(180deg,#2F80ED,#1E6FD9);
+  --gem-card:linear-gradient(150deg,#1E6FD9 0%,#1758B8 55%,#123F8C 100%);
+  --gem-card2:linear-gradient(150deg,#2F80ED 0%,#1E6FD9 60%,#1758B8 100%);
+  --gem-card3:linear-gradient(150deg,#123F8C 0%,#0D2A63 60%,#081A40 100%);
+  --paper:#F5F7FB; --surf:#FFFFFF; --surf2:#EEF2F8; --surf3:#E2E8F2;
+  --ink:#0E1730; --ink2:#33405E; --mut:#5F6B86; --mut2:#8E98B0;
+  --line:#E2E7F0; --line2:#D0D8E6;
+  --acc:#1E6FD9; --acc-h:#2F80ED; --acc-d:#1758B8; --blue:#1E6FD9; --blue-ink:#1E6FD9; --blue-s:#E6EFFF;
+  --strap:#1E6FD9; --strap2:#3B4FD6; --sky:#4C9BFF; --deep:#1758B8; --navy:#0D2A63; --navy2:#1E6FD9;
+  --ok:#1E6FD9; --green:#1E6FD9; --glow:rgba(30,111,217,.35); --g-vio:#3B4FD6;
+  --shadow:0 1px 2px rgba(14,23,48,.05),0 10px 26px -18px rgba(30,111,217,.35);
+  --shadow2:0 2px 4px rgba(14,23,48,.06),0 24px 48px -26px rgba(30,111,217,.4);
+  --gem-rain:conic-gradient(from var(--bga,0deg),#4285F4,#7A6CF0,#EA4335,#F5B400,#34A853,#4FB4FF,#4285F4);
+}
+:root[data-theme="dark"]{
+  --paper:#080D1A; --surf:#111A2C; --surf2:#172238; --surf3:#1F2C46;
+  --ink:#E9EFFA; --ink2:#C3CEE3; --mut:#8F9CB8; --mut2:#66728E;
+  --line:#1E2A42; --line2:#2A3854;
+  --acc:#4C8DFF; --acc-h:#7FB0FF; --acc-d:#1E6FD9; --blue:#7FB0FF; --blue-ink:#7FB0FF; --blue-s:#14244A;
+  --strap:#4C8DFF; --strap2:#6E7DFF; --sky:#6CB6FF; --deep:#1E6FD9;
+  --ok:#7FB0FF; --green:#7FB0FF; --glow:rgba(76,141,255,.35);
+  --gem-btn:linear-gradient(180deg,#3D8BFF,#1E6FD9);
+  --shadow:0 1px 2px rgba(0,0,0,.45),0 10px 26px -16px rgba(0,0,0,.75);
+  --shadow2:0 2px 4px rgba(0,0,0,.45),0 24px 50px -20px rgba(0,0,0,.85);
+}
+body{background:var(--paper)}
+::selection{background:color-mix(in srgb,var(--acc) 28%,transparent)}
+@property --bga{syntax:'<angle>';inherits:false;initial-value:0deg}
+/* радужный ободок крутится шагами (17 обновлений/с вместо 60): анимация CSS-переменной пересчитывает стиль и перерисовывает ободок каждый кадр, на тонкой линии шаги не видны */
+@keyframes bgaSpin{to{--bga:360deg}}
+
+/* ── логотип: исходный чистый синий, без бледности ── */
+#hdr .brand .logo{filter:none!important;opacity:1!important}
+#hdr .brand .logo rect{fill:#1E6FD9!important}
+#hdr .gcab{box-shadow:inset 0 0 0 1.5px var(--line2)!important;background:var(--surf)!important;color:var(--ink)!important}
+#hdr .gcab::before,#hdr .gcab::after{display:none!important}
+
+/* ── кнопки: главная — сплошной синий; красный — только акцент ── */
+:root body .btn.pri,:root body .btn.pri:hover,:root[data-theme] body .btn.pri,:root[data-theme] body .btn.pri:hover,:root body .pc-b.pri{
+  background:var(--gem-btn)!important;background-image:var(--gem-btn)!important;background-color:var(--acc)!important;color:#fff!important;border-color:transparent!important;
+  box-shadow:0 10px 22px -14px rgba(30,111,217,.75)!important}
+:root[data-theme] body .rkp-hero .rkp-go,:root[data-theme] body .rkp-hero a.rkp-go.btn,:root[data-theme] body .pc-hero .rkp-go{background:#fff!important;background-image:none!important;color:var(--b-700)!important}
+.nav-bot a.nv.on:not(.nv-main){background:color-mix(in srgb,var(--acc) 16%,var(--surf2))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 34%,transparent)!important}
+
+/* ── полоски прогресса — синие, без перелива в фиолетовый ── */
+.gp-bar i,.pc-bar .pc-fill,.dzp-prep .ddl-t i,.ddl-t i,.rkp-bar i,.pc-mini i,.igb-nums button.on,.pl-segs i.on,.pl-segs i.c{background:linear-gradient(90deg,var(--b-400),var(--b-500))!important;box-shadow:none!important}
+.pl.is-last .pl-paper,.pl.is-last .pl-stage{box-shadow:0 0 0 3px var(--acc),0 0 24px -6px color-mix(in srgb,var(--acc) 60%,transparent)!important}
+.pl.is-last .pl-segs i{background:var(--acc)!important}
+.pl.is-last .pl-mt{color:var(--acc)!important}
+.pl-segs i.ans{background:color-mix(in srgb,var(--acc) 35%,var(--surf3))!important}.pl-segs i.ans.c{background:var(--acc)!important}
+.gcrep{border-color:var(--line2)!important;background:var(--surf2)!important}
+.cab-ok{color:var(--acc)!important}
+
+/* ═══════════ ГЛАВНАЯ: новости сверху, агент под ними ═══════════ */
+.bh{display:flex;flex-direction:column;gap:26px;padding-top:14px!important;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))!important;max-width:720px!important;margin:0 auto}
+.bh > section,.bh > footer{margin:0}
+
+/* новости — две квадратные плашки рядом: живой рисунок и короткая подпись */
+.bh-news .hn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bh .bn{position:relative;display:block;aspect-ratio:1/1.08;border-radius:26px;overflow:hidden;isolation:isolate;text-decoration:none;color:#fff;
+  background:radial-gradient(120% 90% at 85% 0%,rgba(127,176,255,.38) 0%,transparent 55%),linear-gradient(160deg,#1E6FD9 0%,#123F8C 62%,#0D2A63 100%);
+  box-shadow:0 18px 36px -22px rgba(13,42,99,.9),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.bh .bn[data-k="ig"]{background:radial-gradient(120% 90% at 15% 0%,rgba(127,176,255,.32) 0%,transparent 55%),linear-gradient(200deg,#1758B8 0%,#0D2A63 60%,#081A40 100%)}
+.bh .bn:active{transform:scale(.97)}
+.bh .bn::after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(180deg,#000 30%,transparent 85%);-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent 85%)}
+.bh .bn-art{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bh .bn-t{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-direction:column;gap:0;font:800 30px/1 'Geologica',var(--disp);letter-spacing:-.03em;color:#fff;text-shadow:0 2px 14px rgba(8,26,64,.5)}
+.bh .bn-t span{font:700 15px/1.2 var(--sans);letter-spacing:0;opacity:.82;margin-top:4px}
+@media(min-width:760px){.bh .bn{aspect-ratio:1.35/1}.bh .bn-t{font-size:34px}}
+
+/* агент — без карточки, без пузыря и подписей: заголовок, строка, подсказки */
+.bh-ai{position:relative;display:flex;flex-direction:column;gap:14px}
+.bh-h{margin:0;font:800 28px/1.1 'Geologica',var(--disp);letter-spacing:-.03em;color:var(--ink);text-align:left}
+.bh-bar{position:relative;display:flex;align-items:center;gap:8px}
+.bh-back{display:none;flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--ink);place-items:center;cursor:pointer}
+.bh-box{position:relative;flex:1;min-width:0;isolation:isolate}
+/* строка — как у Gemini: высокая капсула, тонкий переливающийся ободок (единственное место радуги) */
+.bh-box form.sr-form{position:relative!important;display:flex!important;align-items:center;gap:4px;height:62px!important;min-height:62px!important;margin:0!important;padding:0 7px 0 20px!important;
+  border-radius:999px!important;border:1.5px solid transparent!important;transform:none!important;top:auto!important;
+  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s steps(120) infinite;
+  box-shadow:0 12px 30px -20px rgba(30,111,217,.55)!important}
+.bh-box::before{content:"";position:absolute;z-index:-1;left:8%;right:8%;top:20px;height:44px;border-radius:999px;background:var(--gem-rain);filter:blur(22px);opacity:.28;animation:bgaSpin 7s steps(120) infinite;pointer-events:none}
+.bh-box:focus-within::before{opacity:.42}
+.bh-box form.sr-form::before,.bh-box form.sr-form::after{display:none!important}
+.bh-box .sr-ic{display:none!important}
+.bh-box .sr-in{flex:1;min-width:0;height:100%!important;padding:0!important;margin:0!important;border:0!important;outline:0!important;background:none!important;box-shadow:none!important;font:500 17px/1 var(--sans)!important;color:var(--ink)!important;-webkit-text-fill-color:currentColor}
+.bh-box .sr-in::placeholder{color:var(--mut);opacity:1}
+.bh-box .sr-clr{position:static!important;flex:none;width:34px;height:34px;border:0;border-radius:50%;background:var(--surf2);color:var(--ink);font-size:20px;line-height:1}
+.bh-box .mm-mic{position:static!important;flex:none;width:44px!important;height:44px!important;display:grid!important;place-items:center;border:0!important;border-radius:50%!important;background:none!important;color:var(--ink2)!important}
+.bh-box .bh-go{position:static!important;flex:none;margin:0!important;transform:none!important;width:48px!important;height:48px!important;min-width:48px;padding:0!important;display:grid!important;place-items:center;border:0!important;border-radius:50%!important;
+  background:var(--acc)!important;color:#fff!important;box-shadow:0 8px 18px -10px rgba(30,111,217,.8)!important;cursor:pointer}
+.bh-box .bh-go:active{transform:scale(.94)!important}
+.bh-box .sr-res{position:static!important;margin:10px 0 0!important;max-height:none!important;border-radius:22px!important;background:var(--surf)!important;box-shadow:inset 0 0 0 1px var(--line)!important;padding:6px!important;text-align:left}
+.bh-box .sr-res:empty{display:none!important}
+.bh .sr-it{border:0!important;box-shadow:none!important;border-radius:14px;background:none;padding:12px 14px;min-height:0;gap:2px}
+.bh .sr-it:hover,.bh .sr-it.act{background:var(--surf2)}
+.bh .sr-tag{background:none;padding:0;color:var(--mut);font:500 12px var(--sans)}
+.bh .sr-t{color:var(--acc);font:600 16.5px/1.35 var(--sans);margin:0}
+.bh .sr-c{color:var(--ink2);font-size:14px}.bh .sr-w{font:500 12.5px var(--sans);color:var(--mut)}
+.bh .sr-star{display:none}.bh .sr-res mark{background:none!important;color:inherit!important;font-weight:700;padding:0}
+.bh .sr-gh{margin:12px 14px 4px;font:600 12px var(--sans);color:var(--mut)}
+.bh .sr-g.sr-q .sr-it{background:var(--blue-s)}.bh .sr-g.sr-q .sr-t{color:var(--ink)}.bh .sr-g.sr-q .sr-w{color:var(--acc);font-weight:600}
+.bh-chips{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}
+.bh-chips::-webkit-scrollbar{display:none}
+.bh-chips > *{flex:none;height:38px;padding:0 15px;border-radius:999px;border:0;white-space:nowrap;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font:600 14px/38px var(--sans);text-decoration:none;cursor:pointer}
+.bh-chips .mm-back{color:var(--acc)}
+.bh-say{position:static!important;margin:0!important;max-width:none!important;width:auto!important;border-radius:22px!important;transform:none!important;background:var(--surf)!important;box-shadow:inset 0 0 0 1px var(--line)!important;color:var(--ink)!important;padding:14px 16px!important}
+.bh-say .mm-via,.bh-say .mm-src,.bh-say .mm-rate{display:none!important}
+.bh-say .mm-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bh-say .mm-act a,.bh-say .mm-act button{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;border:0;background:var(--surf2);color:var(--ink);font:700 14px/1 var(--sans);text-decoration:none}
+.bh-say .mm-act .pri{background:var(--acc);color:#fff}
+
+/* режим поиска на телефоне (как в Google): строка закреплена наверху, подсказки и ответы — под ней, страница не прыгает */
+html.bh-srch,html.bh-srch body{overflow:hidden!important}
+html.bh-srch .nav-bot,html.bh-srch .ckn,html.bh-srch #hdr{visibility:hidden}
+html.bh-srch .bh-ai{position:fixed;inset:0;z-index:2147480000;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 20px;background:var(--paper);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;gap:12px;animation:bhIn .18s ease}
+@keyframes bhIn{from{opacity:.4}}
+html.bh-srch .bh-h{display:none}
+html.bh-srch .bh-back{display:grid}
+html.bh-srch .bh-box form.sr-form{height:54px!important;min-height:54px!important}
+html.bh-srch .bh-chips{margin:0 -12px;padding:0 12px 2px}
+
+/* разделы — спокойные плитки одного вида */
+.bh-dirs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bh-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bh-col h2{margin:0 0 2px 4px;font:700 14px/1.2 var(--sans);color:var(--mut)}
+.bh-tile{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;padding:0 16px;border-radius:18px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);text-decoration:none;color:var(--ink);transition:transform .15s}
+.bh-tile b{font:800 18px/1.1 'Geologica',var(--disp);letter-spacing:-.02em}
+.bh-tile i{font:700 22px/1 var(--sans);color:var(--acc);font-style:normal}
+.bh-tile:active{transform:scale(.97)}
+
+/* подвал */
+.bh-foot{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0 4px;border-top:1px solid var(--line)}
+.bh-logo{border:0;background:none;padding:6px;cursor:pointer;line-height:0}
+.bh-logo img{height:26px;width:auto}
+.bh-logo .lg-b{display:none}
+:root:not([data-theme=dark]) .bh-logo .lg-w{display:none}:root:not([data-theme=dark]) .bh-logo .lg-b{display:inline}
+.bh-fv .vc{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);font:700 14px/1 var(--sans);color:var(--ink)}
+.bh-fv .vc .vc-dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px rgba(229,49,43,.18)}
+.bh-fl{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
+.bh-fl button,.bh-fl a{border:0;background:none;padding:6px 0;color:var(--mut);font:600 14px/1.2 var(--sans);text-decoration:none;cursor:pointer}
+
+/* ═══════════ знак агента вместо желе ═══════════ */
+.lk-b{width:50px!important;height:50px!important;left:10px!important;bottom:10px!important;border-radius:50%!important;background:var(--surf)!important;box-shadow:0 6px 18px -8px rgba(14,23,48,.45),inset 0 0 0 1px var(--line)!important;display:grid!important;place-items:center}
+.lk-b canvas{width:30px!important;height:30px!important;position:static!important}
+:root[data-theme=dark] .lk-b{background:#fff!important}
+.pl-cat,.pl-jel{display:none!important}
+
+/* ═══════════ агент во весь экран ═══════════ */
+#aif{position:fixed;inset:0;z-index:2147480100;display:none;flex-direction:column;background:var(--paper)!important;color:var(--ink)!important;padding:env(safe-area-inset-top,0px) 0 0}
+#aif.on{display:flex;animation:aifIn .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes aifIn{from{opacity:0;transform:translateY(12px)}}
+html.aif-on,html.aif-on body{overflow:hidden}
+html.aif-on .nav-bot,html.aif-on .mmg-b,html.aif-on .ckn{display:none!important}
+.aif-hd{display:flex;align-items:center;gap:8px;padding:8px max(10px,calc(50% - 370px));border:0}
+.aif-tt{flex:1;text-align:center;font:700 16px/1 var(--sans);color:var(--ink)}
+.aif-new,.aif-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.aif-new:hover,.aif-x:hover{background:var(--surf2)}
+.aif-log{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px max(16px,calc(50% - 360px)) 16px;display:flex;flex-direction:column;gap:20px}
+.aif-hi{margin:auto 0;padding:8px 0}
+.aif-oj{display:block;width:44px;height:44px;margin:0 0 14px}
+.aif-hi b{display:block;font:800 30px/1.1 'Geologica',var(--disp);letter-spacing:-.03em;margin:0 0 18px;color:var(--ink)}
+.aif-starts{display:flex;flex-direction:column;gap:8px}
+.aif-starts button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:0 16px;border:0;border-radius:16px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:600 15px/1.25 var(--sans);text-align:left;cursor:pointer}
+.aif-starts button svg{flex:none;color:var(--acc)}
+.aif-starts button:active{transform:scale(.98)}
+.aif-hist{margin:22px 0 0}
+.aif-hist h3{margin:0 0 8px;font:600 13px/1 var(--sans);color:var(--mut)}
+.aif-hist button{display:block;width:100%;margin:0;padding:11px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink2);font:500 14.5px/1.3 var(--sans);text-align:left;cursor:pointer}
+.aif-m{font:500 16px/1.55 var(--sans);color:var(--ink)}
+.aif-m p{margin:0 0 8px}.aif-m p:last-child{margin:0}
+.aif-m.me{align-self:flex-end;max-width:82%;padding:10px 16px;border-radius:22px 22px 6px 22px;background:var(--surf2)!important;color:var(--ink)!important}
+.aif-m.mm{align-self:stretch;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start;background:none!important;box-shadow:none!important;padding:0}
+.aif-av{width:28px;height:28px;display:block;margin-top:1px}
+.aif-mb > b{display:block;margin:0 0 4px;font:700 16px/1.35 var(--sans)}
+.aif-m .mm-via,.aif-m .mm-src,.aif-m .mm-rate{display:none!important}
+.aif-m .mm-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.aif-m .mm-act a,.aif-m .mm-act button{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font:700 14px/1 var(--sans);text-decoration:none;cursor:pointer}
+.aif-m .mm-act .pri{background:var(--acc)!important;color:#fff!important;box-shadow:none}
+.aif-tools{display:flex;gap:4px;margin-top:8px}
+.aif-tools button{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--mut);font:600 12.5px/1 var(--sans);cursor:pointer}
+.aif-tools button:hover,.aif-tools button.ok{background:var(--surf2);color:var(--ink)}
+.aif-m.mm:not(:last-child) .aif-tools{opacity:0;height:0;margin:0;overflow:hidden}
+.aif-typing{display:flex!important;align-items:center;gap:12px;grid-template-columns:none!important}
+.aif-typing span{font:600 15px/1 var(--sans);background:linear-gradient(90deg,var(--mut) 0%,var(--ink) 50%,var(--mut) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aifSh 1.4s linear infinite}
+@keyframes aifSh{to{background-position:-200% 0}}
+.aif-inw{position:relative;isolation:isolate;margin:0 max(12px,calc(50% - 360px)) calc(12px + max(env(safe-area-inset-bottom,0px),var(--kb,0px)))}
+.aif-chips{display:flex;gap:8px;overflow-x:auto;padding:0 2px 10px;scrollbar-width:none}
+.aif-chips::-webkit-scrollbar{display:none}
+.aif-chips button{flex:none;height:34px;padding:0 13px;border:0;border-radius:999px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font:600 13px/34px var(--sans);cursor:pointer}
+#aif .aif-in{display:flex;align-items:center;gap:8px;height:58px;margin:0;padding:0 6px 0 20px;border-radius:999px;border:1.5px solid transparent;
+  background:linear-gradient(var(--surf),var(--surf)) padding-box,var(--gem-rain) border-box!important;animation:bgaSpin 7s steps(120) infinite;box-shadow:0 12px 30px -20px rgba(30,111,217,.55);color:var(--ink)}
+#aif .aif-in input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:inherit;font:500 17px/1 var(--sans)}
+#aif .aif-in input::placeholder{color:var(--mut)}
+#aif .aif-in button{flex:none;width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;cursor:pointer;transition:opacity .15s,transform .15s}
+#aif .aif-in button:disabled{background:var(--surf3);color:var(--mut);cursor:default}
+#aif .aif-in button:not(:disabled):active{transform:scale(.94)}
+
+/* ═══════════ окно Мармелада у чертежа: спокойно, без градиентов; вопросы — строкой, не сбрасываются ═══════════ */
+.lk-w.lk-sheet{background:var(--surf)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lk-w.lk-sheet .lk-me{background:var(--surf2)!important;color:var(--ink)!important}
+.lk-w.lk-sheet .lk-go{background:var(--acc)!important}
+.lk-w.lk-sheet .lk-in>button:last-child{background:var(--acc)!important;color:#fff!important}
+.lk-w.lk-sheet .lk-pool{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;max-height:none!important;padding:10px 14px 4px!important;margin:0!important;gap:8px!important;scrollbar-width:none;border-top:1px solid var(--line)}
+.lk-w.lk-sheet .lk-pool::-webkit-scrollbar{display:none}
+.lk-w.lk-sheet .lk-pool button{flex:none!important;white-space:nowrap!important;padding:8px 14px!important;font-size:13.5px!important;border-radius:999px!important;background:var(--surf2)!important;border:0!important;color:var(--ink)!important}
+.lk-w.lk-sheet .lk-pool .lk-all{background:var(--blue-s)!important;color:var(--acc)!important;font-weight:700!important}
+.lk-list{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--surf);border-radius:inherit;animation:lkUp .2s ease}
+.lk-list-h{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px}
+.lk-list-h b{font:800 17px/1.2 var(--sans)}
+.lk-list-h button{width:34px;height:34px;border:0;border-radius:50%;background:var(--surf2);color:var(--ink);font-size:20px;line-height:1}
+.lk-list-b{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 12px}
+.lk-list-b button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:0 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:600 15px/1.3 var(--sans);text-align:left;cursor:pointer}
+.lk-list-b button::after{content:"›";color:var(--acc);font-size:22px;font-weight:700}
+.lk-list-b button.used{color:var(--mut)}
+
+/* ═══════════ экран загрузки: крутящееся кольцо, без карточки и подписей ═══════════ */
+.bl-spin,.igx-ld-sp{display:block;width:44px!important;height:44px!important;margin:0!important;border-radius:50%;border:3.5px solid color-mix(in srgb,var(--acc) 16%,transparent)!important;border-top-color:var(--acc)!important;border-right-color:color-mix(in srgb,var(--acc) 55%,transparent)!important;animation:blSpin .8s linear infinite!important}
+@keyframes blSpin{to{transform:rotate(360deg)}}
+#rlOver{position:fixed;inset:0;z-index:2147479000;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .16s;background:color-mix(in srgb,var(--paper) 55%,transparent)}
+#rlOver.on{opacity:1}
+#rlOver .rl-load{display:grid;place-items:center;background:none;min-height:0;width:auto}
+.rk3-v3d:empty,.wbk-pic:empty,.tk-fig:empty,.rk3-3dc:has(> .rk3-ld:only-child),.rk3-pic:has(> .rk3-ld:only-child){position:relative;display:grid;place-items:center;min-height:min(46vh,360px);background:var(--surf2);border-radius:20px}
+.rk3-v3d:empty::before,.wbk-pic:empty::before,.tk-fig:empty::before{content:"";width:44px;height:44px;border-radius:50%;border:3.5px solid color-mix(in srgb,var(--acc) 16%,transparent);border-top-color:var(--acc);border-right-color:color-mix(in srgb,var(--acc) 55%,transparent);animation:blSpin .8s linear infinite}
+.rk3-ld{font-size:0!important;width:40px;height:40px;border-radius:50%;border:3.5px solid color-mix(in srgb,var(--acc) 16%,transparent);border-top-color:var(--acc);animation:blSpin .8s linear infinite}
+.rk3-pic .rk3-ld{background:none}
+.igx-ld{background:color-mix(in srgb,var(--surf) 82%,transparent)!important}
+.igx-ld-c b,.igx-ld-c small,.igx-ld-bar{display:none!important}
+@media(prefers-reduced-motion:reduce){.bl-spin,.igx-ld-sp,.rk3-ld,.rk3-v3d:empty::before,.wbk-pic:empty::before,.tk-fig:empty::before{animation-duration:2.4s!important}.bh-box form.sr-form,.bh-box::before,#aif .aif-in{animation:none!important}}
+
+/* ═══════════ страница РК: большая плашка → N шагов ═══════════ */
+.rkq .rkp-hero.rkq-hero{position:relative;margin:4px 0 18px!important;padding:22px 20px 20px!important;border-radius:28px!important;overflow:hidden;color:#fff!important;
+  background:radial-gradient(110% 80% at 100% 0%,rgba(127,176,255,.35) 0%,transparent 55%),linear-gradient(160deg,#1E6FD9 0%,#123F8C 70%,#0D2A63 100%)!important;box-shadow:0 22px 44px -26px rgba(13,42,99,.9)!important}
+.rkq .rkq-hero h1{margin:0 0 8px!important;font:800 30px/1.08 'Geologica',var(--disp)!important;letter-spacing:-.03em;color:#fff!important}
+.rkq-lead{margin:0 0 18px;font:500 15.5px/1.45 var(--sans);color:rgba(255,255,255,.86);max-width:520px}
+.rkq-meter{margin:0 0 16px}
+.rkq-mt{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px}
+.rkq-mt b{font:800 19px/1.2 var(--sans);color:#fff}
+.rkq-mt span{font:800 19px/1 'Geologica',var(--disp);color:#fff;opacity:.9}
+.rkq-bar{height:12px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}
+.rkq-bar i{display:block;height:100%;min-width:12px;border-radius:inherit;background:#fff;box-shadow:0 0 16px rgba(255,255,255,.6)}
+/* 06.12: готовность к РК3 — главное число; шаги — мелкой строкой (движок, docs/RK3-ENGINE.md) */
+.rkq-ready .rkq-mt{align-items:flex-end}.rkq-ready .rkq-mt span{font-size:40px;opacity:1;letter-spacing:-.5px}
+.rkq-done{margin:8px 0 0;font:600 13px/1.3 var(--sans);color:#fff;opacity:.72}
+.rkq .rkq-hero .rkp-go{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:54px!important;border-radius:999px!important;font:800 16.5px var(--sans)!important}
+.rkq-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:none}
+.rkq-steps li a{display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 16px 10px 12px;border-radius:20px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);text-decoration:none;color:var(--ink);transition:transform .15s}
+.rkq-steps li a:active{transform:scale(.98)}
+.rkq-n{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surf2);color:var(--ink2);font:800 15px/1 var(--sans)}
+.rkq-steps b{font:700 16px/1.3 var(--sans)}
+.rkq-steps li.ok .rkq-n{background:var(--acc);color:#fff}
+.rkq-steps li.now a{box-shadow:inset 0 0 0 2px var(--acc)}
+.rkq-steps li.now .rkq-n{background:var(--blue-s);color:var(--acc)}
+.rkq .lrn-open,.rkq .rk3-ext,.rkq .rk3-prn,.rkq .rkp-more,.rkq .rk3-formula,.rkq .rkp-fac,.rkq .prc{display:none!important}
+
+/* ═══════════ РК3 начерта — платная подготовка (docs/RK3-PAID.md): замки, «Открыть доступ», код ═══════════ */
+.rk3-wait{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:260px;padding:24px 16px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);font:600 15px/1.4 var(--sans);color:var(--mut);text-align:center}
+.rk3-wait.err{color:var(--ink)}.rk3-wait p{margin:0;max-width:420px}
+.rkq-steps li.lock b{color:var(--ink2)}
+.rk3-li{margin-left:auto;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surf2);color:var(--mut)}
+.rk3-unlock{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:22px;background:var(--blue-s);color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent)}
+.rk3-unlock > span:nth-child(2){flex:1;min-width:0}.rk3-unlock b{display:block;font:800 16px/1.25 var(--sans)}.rk3-unlock small{display:block;margin-top:2px;font:500 13.5px/1.35 var(--sans);color:var(--ink2)}
+.rk3-unlock em{flex:none;font:800 14px/1 var(--sans);font-style:normal;padding:10px 14px;border-radius:999px;background:var(--acc);color:#fff}
+.rk3-lock-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--acc);color:#fff}
+.rk3-acc{margin:0 0 12px;font:600 14px/1.4 var(--sans);color:var(--ink2)}.rk3-acc a{color:var(--acc)}
+.rk3-free{margin:12px 0 0;font:500 14px/1.45 var(--sans);color:var(--ink2)}.rk3-free a{color:var(--acc);font-weight:700}
+.rk3-lock{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:8px 0 0;padding:18px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3-lock > div{flex:1 1 220px;min-width:0}.rk3-lock b{display:block;font:800 17px/1.25 var(--sans)}.rk3-lock p{margin:4px 0 0;font:500 14.5px/1.45 var(--sans);color:var(--ink2)}
+.rk3-lock .btn{flex:1 1 100%}
+.rk3-pay-lead{margin:0 0 14px;font:500 15.5px/1.5 var(--sans);color:var(--ink2)}
+.rk3-tfs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
+@media(max-width:620px){.rk3-tfs{grid-template-columns:1fr}}
+.rk3-tf{position:relative;display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3-tf.best{box-shadow:inset 0 0 0 2px var(--acc);background:var(--blue-s)}
+.rk3-tf > b{font:700 15px/1.2 var(--sans);color:var(--ink2)}
+.rk3-price{font:800 30px/1.1 'Geologica',var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.rk3-tf small{font:500 13px/1.35 var(--sans);color:var(--mut)}.rk3-tf .btn{margin-top:10px}
+.rk3-tag{position:absolute;top:-9px;right:14px;padding:4px 10px;border-radius:999px;background:var(--acc);color:#fff;font:800 11.5px/1 var(--sans);letter-spacing:.02em}
+.rk3-code,.rk3-mail{margin:0 0 16px;padding:16px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3-code label,.rk3-mail label{display:block;font:700 15px/1.3 var(--sans);margin:0 0 10px}
+.rk3-code-row{display:flex;gap:8px;flex-wrap:wrap}.rk3-code-row input{flex:1 1 200px;min-width:0}
+.rk3-code input,.rk3-mail input{min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg,#fff);color:var(--ink);font:700 16px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;width:100%;box-sizing:border-box}
+.rk3-mail input{font-family:var(--sans);letter-spacing:0;margin-top:8px}.rk3-mail .btn{margin-top:10px}
+.rk3-code input:focus,.rk3-mail input:focus{outline:none;border-color:var(--acc)}
+.rk3-err{margin:8px 0 0;min-height:1em;font:600 14px/1.4 var(--sans);color:var(--red)}
+.rk3-codes{margin:0 0 18px}.rk3-codes ul{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px}
+.rk3-cd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px;border-radius:18px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3-cd code{font:700 16px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.03em;word-break:break-all}
+.rk3-cd-st{flex:1 1 120px;font:600 13.5px/1.3 var(--sans);color:var(--acc)}.rk3-cd.used .rk3-cd-st{color:var(--mut)}.rk3-cd.used code{opacity:.55;text-decoration:line-through}
+.rk3-cd-b{display:flex;gap:8px;flex:1 1 100%}.rk3-cd-b .btn{flex:1;min-height:40px}
+.rk3-help{margin:10px 0 0;font:500 14px/1.5 var(--sans);color:var(--ink2)}.rk3-help a{color:var(--acc);font-weight:700}.rk3-help code{font:600 13px 'IBM Plex Mono',monospace}
+.rk3-wait-pay{margin:0 0 14px;padding:14px 16px;border-radius:18px;background:var(--surf2);font:600 14.5px/1.45 var(--sans);color:var(--ink2)}
+.rk3-howpay{margin:-4px 0 12px}.rk3-tf .btn:disabled{opacity:.6}
+.rk3-on{margin:0 0 14px;padding:16px;border-radius:22px;background:var(--blue-s);font:600 15.5px/1.45 var(--sans);color:var(--ink)}
+
+/* шаг РК3 инжи: материал */
+.rkq-th{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.rkq-back{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;font:700 24px/1 var(--sans)}
+.rkq-th small{display:block;font:600 13px/1.2 var(--sans);color:var(--mut)}
+.rkq-th h1{margin:2px 0 0!important;font:800 22px/1.15 'Geologica',var(--disp)!important}
+.rkq-idea{margin:0 0 14px;padding:14px 16px;border-radius:20px;background:var(--blue-s);color:var(--ink)}
+.rkq-idea > b{display:block;font:800 13px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--acc);margin:0 0 6px}
+.rkq-idea p{margin:0;font:500 15px/1.5 var(--sans)}
+.rkq-one .rkp-solt{font:500 15px/1.5 var(--sans)!important;max-height:none!important}
+.rkq-cap{display:block;margin-top:6px;font:500 12.5px/1.35 var(--sans);color:var(--mut)}
+.rkq-card{margin:16px 0 0;padding:16px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rkq-card h2{margin:0 0 10px;font:800 18px/1.2 'Geologica',var(--disp)}
+.rkq-traps{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:8px;font:500 14.5px/1.45 var(--sans);color:var(--ink2)}
+.rkq-traps li::marker{color:var(--red)}
+.rkq-fin{margin:18px 0 0}.rkq-fin .btn{width:100%;min-height:54px}
+.rkq-card .rk3-q{background:var(--surf2);border:0}
+.rk3-o.ok,.rk3-q.ok{border-color:var(--acc)!important;background:var(--blue-s)!important}
+.rk3-o.no,.rk3-q.no{border-color:var(--red)!important;background:color-mix(in srgb,var(--red) 10%,var(--surf))!important}
+.rk3-fam.done{border-color:var(--acc)!important}
+
+/* ═══════════ конец разбора ═══════════ */
+.pl-donev.bd{display:flex;flex-direction:column;align-items:stretch;gap:16px;max-width:520px;margin:0 auto;padding:18px 4px 8px;text-align:center}
+.bd-hd{display:flex;flex-direction:column;align-items:center;gap:12px}
+.bd-ok{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;box-shadow:0 12px 26px -14px rgba(30,111,217,.9)}
+.bd-hd h2{margin:0;font:800 26px/1.15 'Geologica',var(--disp);letter-spacing:-.02em;color:var(--ink)}
+.pl-donebtns.bd-btns{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}
+.bd-btns .pl-nextt{width:100%;min-height:56px!important;font-size:16.5px!important}
+.bd-btns .bd-share{align-self:center;display:inline-flex!important;align-items:center;gap:9px;min-height:50px!important;padding:0 26px!important;border:0!important;border-radius:999px!important;
+  background:var(--red-btn)!important;color:#fff!important;font:800 15.5px var(--sans)!important;box-shadow:0 12px 26px -14px var(--red-glow)!important;cursor:pointer;width:auto!important}
+.bd-btns .bd-share:active{transform:scale(.96)}
+.bd-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bd-row .btn{min-height:48px!important;background:var(--surf)!important;border:0!important;box-shadow:inset 0 0 0 1px var(--line2)!important;color:var(--ink)!important;font-size:15px!important}
+.pl-donev .pl-dk{display:none!important}
+.pl-rel b{color:var(--mut)!important}
+.pl-sh{display:none!important}
+/* 02.12: «Поделиться» видна и в разборе — см. конец файла */
+
+/* ═══════════ колода ДЗ: карточка без подписей — номер на глубоком синем ═══════════ */
+#nd .k{background:radial-gradient(120% 70% at 100% 0%,rgba(127,176,255,.28) 0%,transparent 55%),linear-gradient(160deg,#1E6FD9 0%,#123F8C 65%,#0D2A63 100%)!important;color:#fff!important;--i:#fff}
+#nd .k.k-ig{background:radial-gradient(120% 70% at 0% 0%,rgba(127,176,255,.24) 0%,transparent 55%),linear-gradient(200deg,#1758B8 0%,#0D2A63 62%,#081A40 100%)!important}
+#nd .k .kg{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:22px 22px;
+  mask-image:radial-gradient(120% 90% at 100% 100%,#000 25%,transparent 75%);-webkit-mask-image:radial-gradient(120% 90% at 100% 100%,#000 25%,transparent 75%)}
+#nd .k .num{right:18px!important;bottom:-.18em!important;color:#fff!important;font-weight:800!important;letter-spacing:-.07em!important;text-shadow:0 10px 40px rgba(8,26,64,.45)}
+#nd .k .art,#nd .k .top,#nd .k .ttl,#nd .k .var,#nd .k .word,#nd .k .chip{display:none!important}
+
+/* ═══════════ мини-кабинет: только человек и его материалы ═══════════ */
+.cab2{display:flex;flex-direction:column;gap:16px;max-width:640px;margin:0 auto}
+.cab2-hd{display:flex;flex-direction:column;gap:4px;padding:4px 2px}
+.cab2-hd b{font:800 28px/1.1 'Geologica',var(--disp);letter-spacing:-.03em;color:var(--ink)}
+.cab2-hd span{font:500 15px/1.3 var(--sans);color:var(--mut)}
+.cab2-sec{padding:16px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.cab2-sec h2{margin:0 0 12px;font:800 17px/1.2 var(--sans);color:var(--ink)}
+.cab2-mat{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.cab2-mat li a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font:600 15.5px/1.3 var(--sans)}
+.cab2-mat li:last-child a{border-bottom:0}
+.cab2-mat li a i{font-style:normal;color:var(--acc);font-weight:700;font-size:20px}
+.cab2-mat li a small{display:block;color:var(--mut);font:500 13px/1.3 var(--sans)}
+.cab2-f{display:grid;gap:10px}
+.cab2-f label{display:grid;gap:6px}
+.cab2-f label span{font:600 13px var(--sans);color:var(--mut)}
+.cab2-f input{height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line2);background:var(--surf2);color:var(--ink);font:500 16px var(--sans)}
+.cab2-f .btn{min-height:48px}
+.cab2-sync{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cab2-sync p{margin:0;font:500 14px/1.4 var(--sans);color:var(--mut)}
+.cab2-sync p b{display:block;color:var(--ink);font:700 15px/1.3 var(--sans)}
+.cab2-sync{flex-wrap:wrap}
+.cab2-in{display:flex;flex-wrap:wrap;gap:8px}
+.cab2-tg{display:inline-flex;align-items:center;gap:8px;background:#2aabee!important;color:#fff!important;text-decoration:none}
+.cab2-tg:hover{background:#1f96d3!important}
+.cab2-tgi{width:20px;height:20px;flex:none}
+/* РК3: шаги со входом — подпись вместо замка и карточка «войди»; «Скоро» — снежные буквы на тёмно-синем */
+.rk3-li.rk3-li-soon{width:auto;height:auto;padding:5px 10px;border-radius:999px;background:#13305e;color:#dfeaff;font:700 12px/1 var(--sans);white-space:nowrap}
+.rk3-in{cursor:default}.rk3-inb{flex:none;font:800 14px/1 var(--sans);padding:10px 16px;border:0;border-radius:999px;background:var(--acc);color:#fff;cursor:pointer}
+.rk3-soon{position:relative;overflow:hidden;isolation:isolate;margin:16px 0 0;padding:20px 16px 18px;border-radius:26px;text-align:center;color:#dfe9fb;
+  background:radial-gradient(120% 80% at 88% 0%,#3d5fae 0%,rgba(61,95,174,0) 58%),linear-gradient(172deg,#1a3868 0%,#0e2449 58%,#0a1b39 100%);box-shadow:0 18px 40px -22px rgba(6,20,52,.7)}
+.rk3-soon-t{display:block;width:100%;max-width:460px;height:auto;margin:0 auto;overflow:visible}
+.rk3-soon p{position:relative;max-width:440px;margin:12px auto 0;font:500 15px/1.5 var(--sans);color:#c9d8f3}
+.rk3-soon-b{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}.rk3-soon-b:empty{display:none}
+.rk3-snb{background:#fff!important;color:#0e2449!important;text-decoration:none}
+.rk3-soon-code{position:relative;display:inline-block;margin-top:12px;font:600 13px/1.3 var(--sans);color:#9fb6e3;text-decoration:underline;text-underline-offset:3px}
+.rk3-snow{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.rk3-snow i{position:absolute;top:-8px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.55;animation:rk3fall 8s linear infinite}
+@keyframes rk3fall{from{translate:0 0}to{translate:-24px 520px}}
+@media (prefers-reduced-motion:reduce){.rk3-snow i{animation:none;display:none}}
+
+.rk3-li.rk3-li-in{width:auto;height:auto;padding:5px 10px;border-radius:999px;background:var(--blue-s);color:var(--acc);font:700 12px/1 var(--sans);white-space:nowrap}
+.rk3-join-b{display:flex;flex-wrap:wrap;gap:8px}
+.rk3-tgb{display:inline-flex;align-items:center;gap:8px;background:#2aabee!important;color:#fff!important}
+.rk3-tgb:hover{background:#1f96d3!important}
+.cab2-legal{text-align:center;margin:4px 0 0}.cab2-legal a{color:var(--mut);font:600 13.5px var(--sans);text-decoration:none}
+
+/* ═══════════ окно «Андрей Матханов» ═══════════ */
+.aus-hd .au-face{display:none!important}
+.aus-hd b{font:800 20px/1.15 'Geologica',var(--disp)!important}
+.aus-b.pri{background:var(--acc)!important;color:#fff!important}
+
+/* ═══════════ подготовка и уровни: без жёлтого и зелёного ═══════════ */
+.wl-idea{background:var(--blue-s)!important;border-color:color-mix(in srgb,var(--acc) 30%,transparent)!important;color:var(--ink)!important}
+.wl-idea span{color:var(--acc)!important}
+.lrn-open{background:var(--surf)!important;border:0!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+.lrn-oi{background:var(--blue-s)!important;color:var(--acc)!important}
+.lrn-ot small,.lrn-hd small,.lrn-open.done .lrn-oi{color:var(--acc)!important}
+.lrn-k{background:var(--blue-s)!important;box-shadow:inset 3px 0 0 var(--acc)!important}
+.dzp-prep .ddl-t,.pc-bar{background:var(--surf2)!important}
+.mm-back.rep{color:var(--acc)!important}
+
+/* правки главной после первого снимка */
+.bh > *,.bh-ai,.bh-news,.bh-dirs{min-width:0}
+.bh-chips{max-width:calc(100% + 32px)}
+.bh-say::before,.bh-say::after{display:none!important}
+.bh-fv .vc .vc-dot{background:var(--red)!important}
+.bh-fv .vc .vc-dot::after{border-color:var(--red)!important;background:none!important;box-shadow:0 0 0 2px rgba(229,49,43,.25)!important}
+.bh-say .mm-hi .mm-act a.pri,.mm-hi .mm-act a.pri{background:var(--acc)!important;background-image:none!important;color:#fff!important}
+.bh .bn{min-width:0!important;width:auto!important;min-height:0!important;padding:0!important;display:block!important}
+.bh .bn-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;translate:none!important}
+.bh-bar{align-items:flex-start}
+.bh-back{margin-top:5px}
+.bh-box form.sr-form .sr-clr{position:static!important;transform:none!important;top:auto!important;right:auto!important;flex:none;width:36px!important;height:36px!important;border-radius:50%!important;background:var(--surf2)!important;color:var(--ink2)!important;font-size:20px!important;display:grid;place-items:center}
+html.bh-srch .bh-box > .bh-say{margin:10px 0 0!important}
+
+/* страница задания: шапка — синяя у обоих предметов */
+.dzp-hd.ng{background:radial-gradient(90% 70% at 100% 0%,rgba(127,176,255,.38) 0%,transparent 60%),linear-gradient(160deg,#1E6FD9,#123F8C 70%,#0D2A63)!important;box-shadow:0 18px 40px -22px #0D2A63!important}
+.dzp-hd.ig{background:radial-gradient(90% 70% at 0% 0%,rgba(127,176,255,.3) 0%,transparent 60%),linear-gradient(200deg,#1758B8,#0D2A63 65%,#081A40)!important;box-shadow:0 18px 40px -22px #081A40!important}
+.dzp-hd .dzp-art{display:none!important}
+.rkq .rkp-hero.rkq-hero,.rkq-steps,.rkq-steps li{flex:none!important}
+.pc-hero h1{font:800 24px/1.12 'Geologica',var(--disp)!important}
+.bh-fv .vc{background:var(--surf)!important;background-image:none!important;color:var(--ink)!important;border:0!important;box-shadow:inset 0 0 0 1px var(--line)!important;border-radius:999px!important}
+.bh-fv .vc *{color:inherit!important}
+.bh-col h2{color:var(--ink2)}
+/* знак агента в углу чертежа и на страницах (облачко Мармелада вне чертежа) — круглая белая кнопка */
+.mmg-b{width:52px!important;height:52px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 6px 18px -8px rgba(14,23,48,.45),inset 0 0 0 1px var(--line)!important;display:grid!important;place-items:center;padding:0!important}
+.mmg-b canvas{width:30px!important;height:30px!important;position:static!important;inset:auto!important}
+.mmg-b:not(.gbot-in):not(.mm-free){position:fixed!important;right:14px!important;bottom:calc(92px + env(safe-area-inset-bottom,0px))!important;left:auto!important;top:auto!important}
+body.inplayer .mmg-b:not(.gbot-in):not(.mm-free){bottom:calc(var(--ctrlh,64px) + 24px + env(safe-area-inset-bottom,0px))!important}
+/* уровень подготовки: шапка и подписи — без лишних цветов */
+.wl-goal span{background:var(--acc)!important;border-color:var(--acc)!important}
+/* «ты здесь» — не нужен: текущий шаг и так выделен рамкой */
+.rkp-path .rkp-r em:not(.sc){display:none!important}
+.mmg-b[hidden],.lk-b[hidden]{display:none!important}
+/* источник ответа («✓ сверено: …») — честность ответа: видно, но тихо */
+.bh-say .mm-src{display:block!important;margin-top:10px;font:500 12.5px/1.4 var(--sans);color:var(--mut)}
+.bh-say .mm-src *{color:inherit}
+.bh-box .sr-clr[hidden],.bh-box form.sr-form .sr-clr[hidden]{display:none!important}
+.mm-src,.mm-src b,.mm-src span:first-child,.lk-src span{color:var(--mut)!important}
+.mm-src i,.mm-src a,.mm-src button{background:var(--surf2)!important;color:var(--ink2)!important}
+
+/* ═══ Ночь 01.12: условие прикреплено сверху, окно «Задача решена», чертежи всегда на белом ═══ */
+/* условие (телефон, разбор): раскрытое — карточка у верхнего края экрана, под ней затемнение; касание мимо — убрать */
+@media (max-width:899px){
+  body.inplayer .pl.cond-open .pl-cond{position:fixed!important;left:0!important;right:0!important;top:0!important;margin:0!important;
+    padding:calc(env(safe-area-inset-top) + 16px) 18px 14px!important;max-height:70dvh;overflow:auto;z-index:62;border-radius:0 0 22px 22px!important;
+    border:0!important;border-bottom:1px solid var(--line2)!important;background:var(--surf)!important;box-shadow:0 24px 60px -20px rgba(0,0,0,.6)!important;
+    animation:plCondIn .22s cubic-bezier(.2,.8,.2,1) both}
+  body.inplayer .pl.cond-open .pl-cond::after{content:'Нажми мимо, чтобы убрать'!important;display:block!important;text-align:center;margin-top:10px;
+    font:500 12px var(--sans)!important;color:var(--mut)!important;position:static!important}
+}
+@keyframes plCondIn{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+.pl-cscrim{position:fixed;inset:0;z-index:61;background:rgba(4,8,20,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:plFade .2s both}
+@media (min-width:900px){.pl-cscrim{display:none}}
+@keyframes plFade{from{opacity:0}to{opacity:1}}
+
+/* «Задача решена» — окно снизу поверх чертежа: крупное, мягкое, по центру */
+.pl-fscrim{position:fixed;inset:0;z-index:70;background:rgba(4,8,20,.38);-webkit-backdrop-filter:blur(6px) saturate(1.1);backdrop-filter:blur(6px) saturate(1.1);animation:plFade .3s both}
+.pl-sv{position:fixed;z-index:71;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100% - 16px));
+  display:flex;flex-direction:column;gap:12px;padding:12px 18px 18px;border-radius:32px;background:var(--surf);border:1px solid var(--line);
+  box-shadow:0 40px 90px -30px rgba(0,0,0,.75),0 2px 0 rgba(255,255,255,.04) inset;animation:plSvIn .5s cubic-bezier(.16,1,.3,1) both}
+.pl-sv::before{content:'';align-self:center;width:40px;height:5px;border-radius:99px;background:var(--line2);margin-bottom:6px}
+@keyframes plSvIn{from{transform:translate(-50%,60px) scale(.97);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
+.pl-sv-hd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:4px 0 8px}
+.pl-sv-ok{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#4a90ff,#1e6fd9);
+  box-shadow:0 16px 34px -14px rgba(30,111,217,.95),0 0 0 8px color-mix(in srgb,#1e6fd9 14%,transparent);animation:plSvOk .6s cubic-bezier(.34,1.56,.64,1) .12s both}
+.pl-sv-ok svg{width:32px;height:32px}
+@keyframes plSvOk{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.pl-sv-hd h2{margin:0;font:800 28px/1.1 'Geologica',var(--disp,sans-serif);letter-spacing:-.025em;color:var(--ink)}
+.pl-sv-hd p{margin:4px 0 0;font:500 15px var(--sans);color:var(--mut)}
+.pl-sv .pl-nextt{display:flex!important;align-items:center;gap:10px;width:100%;min-height:62px!important;padding:0 22px!important;border-radius:20px!important;font-size:17px!important;justify-content:center!important;opacity:1}
+.pl-sv .pl-nextt small{font-weight:500;opacity:.78;font-size:14px}
+.pl-sv .pl-nextt b{font-size:19px;margin-left:2px}
+.pl-sv .pl-sv-share{display:flex!important;align-items:center;justify-content:center;gap:9px;min-height:56px;border:0!important;border-radius:20px!important;
+  background:color-mix(in srgb,#e8392b 12%,var(--surf))!important;color:#ff5a45!important;font:700 16px var(--sans);cursor:pointer;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#e8392b 45%,transparent)}
+:root:not([data-theme=dark]) .pl-sv .pl-sv-share{color:#d6302a!important}
+.pl-sv .pl-sv-share:active,.pl-sv-row>*:active{transform:scale(.97)}
+.pl-sv-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pl-sv-row>*{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 6px;border-radius:18px;border:0;background:var(--surf2);color:var(--ink);
+  font:600 15px var(--sans);text-decoration:none;cursor:pointer;text-align:center;line-height:1.15;transition:transform .15s}
+.pl-sv .pl-rep{margin:0}
+@media (min-width:900px){.pl-sv{bottom:auto;top:50%;transform:translate(-50%,-50%)}@keyframes plSvIn{from{transform:translate(-50%,-46%) scale(.97);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}.pl-sv::before{display:none}}
+@media (prefers-reduced-motion:reduce){.pl-sv,.pl-sv-ok,.pl-fscrim,.pl-cscrim,body.inplayer .pl.cond-open .pl-cond{animation:none!important}}
+
+/* чертёж — всегда белый лист, и в тёмной теме (решение автора): загрузка, 3D-сцены поверхностей и ИГ, иллюстрации курса */
+.pl-paper,.sheet,.igb-pic,.sl-stage,.igx-stage,:root[data-theme=dark] .igx-stage{background:#fff!important}
+.sl-stage,.igx-stage{--surf:#ffffff;--surf2:#eef1f6;--ink:#14181f;--ink2:#3b4354;--mut:#5d6f8a;--line:#d6dbe4;--line2:#c9cfda;color:#14181f}
+.rk3-v3d:empty,.wbk-pic:empty,.tk-fig:empty,.rk3-3dc:has(> .rk3-ld:only-child),.rk3-pic:has(> .rk3-ld:only-child),.igx-ld{background:#fff!important}
+/* без маскота: «думаю» — маленькое кольцо, ответ без знака слева */
+.aif-spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--acc) 18%,transparent);border-top-color:var(--acc);animation:blSpin .8s linear infinite}
+#aif .aif-m.mm{grid-template-columns:1fr!important;padding-left:0!important}
+#aif .aif-m.mm .aif-av{display:none!important}
+.mmg-b{display:none!important}
+
+/* ═══ шапка (01.12, ночь): у всех и везде, в т. ч. в разборе; надписи «Начерт» нет; по центру — логотип mathanov., по нажатию — фото ═══ */
+#hdr .hin{position:relative}
+#hdr .brand .bw{display:none!important}
+#hdr .hlogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;background:none;padding:8px 10px;margin:0;cursor:pointer;line-height:0;-webkit-tap-highlight-color:transparent}
+#hdr .hlogo img{height:21px;width:auto;display:block}
+#hdr .hlogo .lg-b{display:none}
+:root:not([data-theme=dark]) #hdr .hlogo .lg-w{display:none}:root:not([data-theme=dark]) #hdr .hlogo .lg-b{display:block}
+#hdr .hlogo:active{transform:translate(-50%,-50%) scale(.95)}
+@media(max-width:374px){#hdr .brand{display:flex!important}}
+@media(max-width:899px) and (orientation:portrait){
+  body.inplayer{--hh:52px!important}
+  body.inplayer #hdr{display:block!important}
+}
+
+
+/* ═══ шапка симметрично: слева тема, по центру mathanov., справа кабинет — кнопки одного размера ═══ */
+#hdr .hin{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center}
+#hdr .hin>*:not(.hlogo):not(.hright){display:none!important}
+#hdr .hright{display:contents!important}
+#hdr .hlogo{position:static!important;transform:none!important;grid-column:2;grid-row:1;justify-self:center}
+#hdr .hlogo:active{transform:scale(.95)!important}
+#hdr #theme{grid-column:1;grid-row:1;justify-self:start}
+#hdr #lkMe,#hdr .gcab{grid-column:3;grid-row:1;justify-self:end}
+#hdr .hright>*:not(#theme):not(#lkMe):not(.gcab):not(#rk3Hdr){display:none!important}
+/* тема: круглая кнопка как у кабинета; один значок — луна в светлой, солнце в тёмной; смена — поворот и растворение */
+#hdr #theme.thm2{position:relative;display:grid!important;place-items:center;width:38px!important;min-width:38px;height:38px!important;padding:0!important;border-radius:50%!important;
+  border:0!important;background:var(--surf)!important;box-shadow:inset 0 0 0 1.5px var(--line2)!important;color:var(--ink)!important;cursor:pointer;overflow:hidden;transform:none!important}
+#hdr #theme .thm2-k{display:none!important}
+#hdr #theme svg.thm2-s,#hdr #theme svg.thm2-m{position:absolute!important;right:auto!important;left:50%!important;top:50%!important;width:19px!important;height:19px!important;margin:-9.5px 0 0 -9.5px;color:var(--ink)!important;
+  transition:transform .45s cubic-bezier(.34,1.4,.64,1),opacity .25s}
+:root[data-theme=dark] #hdr #theme .thm2-m,:root:not([data-theme=dark]) #hdr #theme .thm2-s{opacity:0;transform:rotate(-90deg) scale(.4)}
+:root[data-theme=dark] #hdr #theme .thm2-s,:root:not([data-theme=dark]) #hdr #theme .thm2-m{opacity:1;transform:none}
+#hdr #theme:active{transform:scale(.92)!important}
+#hdr .gcab{width:38px!important;height:38px!important;min-width:38px}
+
+/* подвал главной: просмотры и «Поделиться» — две одинаковые пилюли выше, внизу — имя и правовая информация мелко */
+.bh-foot{gap:18px!important;padding:22px 0 6px!important}
+.bh-fact{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.bh-fv .vc,.bh-share{height:40px;box-sizing:border-box}
+.bh-share{display:inline-flex;align-items:center;gap:8px;padding:0 16px;border:0;border-radius:999px;background:#e8392b;color:#fff;font:700 14px/1 var(--sans);cursor:pointer;
+  box-shadow:0 10px 22px -12px rgba(232,57,43,.9);transition:transform .15s}
+.bh-share:active{transform:scale(.95)}
+.bh-fv .vc .vc-dot{position:relative;background:#22c55e!important;box-shadow:none!important}
+.bh-fv .vc .vc-dot::after{content:''!important;position:absolute;inset:-4px;border-radius:50%;border:0!important;background:rgba(34,197,94,.35)!important;box-shadow:none!important;animation:vcLive 1.8s ease-out infinite}
+@keyframes vcLive{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+.bh-fbot{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mut);font:500 13px var(--sans)}
+.bh-fbot .bh-logo{padding:4px}
+.bh-fbot .bh-logo img{height:14px!important;opacity:.7}
+.bh-fbot a{color:var(--mut);text-decoration:none}
+@media (prefers-reduced-motion:reduce){.bh-fv .vc .vc-dot::after{animation:none!important}}
+
+/* нижнее меню — непрозрачное, контур чётче */
+.nav-bot .nv-grp{background:var(--surf)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1.5px solid var(--line2)!important;
+  box-shadow:0 14px 30px -14px rgba(0,0,0,.55)!important}
+:root:not([data-theme=dark]) .nav-bot .nv-grp{background:#fff!important;border-color:#cdd5e3!important;box-shadow:0 12px 28px -14px rgba(20,40,90,.35)!important}
+
+/* РК: последний шаг «Пробный РК» — финал: красный контур, флажок вместо номера, метка «Финал» */
+.rkq-steps li a:is([href$="/x"],[data-pdzfin]){position:relative;min-height:70px;background:linear-gradient(135deg,color-mix(in srgb,#e8392b 14%,var(--surf)),var(--surf) 70%)!important;
+  box-shadow:inset 0 0 0 2px #e8392b,0 14px 30px -18px rgba(232,57,43,.8)!important}
+.rkq-steps li a:is([href$="/x"],[data-pdzfin]) .rkq-n{background:#e8392b!important;color:transparent!important;position:relative}
+.rkq-steps li a:is([href$="/x"],[data-pdzfin]) .rkq-n::before{content:'';position:absolute;inset:0;margin:auto;width:16px;height:16px;background:#fff;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4'/%3E%3Cpath d='M5 4h11l-2 4 2 4H5'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4'/%3E%3Cpath d='M5 4h11l-2 4 2 4H5'/%3E%3C/svg%3E") center/contain no-repeat}
+.rkq-steps li.ok a:is([href$="/x"],[data-pdzfin]) .rkq-n{color:#fff!important}.rkq-steps li.ok a:is([href$="/x"],[data-pdzfin]) .rkq-n::before{display:none}
+.rkq-steps li a:is([href$="/x"],[data-pdzfin])::after{content:'Финал';margin-left:auto;flex:none;padding:5px 10px;border-radius:99px;background:#e8392b;color:#fff;font:800 11.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase}
+/* тема — один кружок: в светлой — солнце, в тёмной — полумесяц (лучи втягиваются, тень наезжает на диск) */
+#hdr #theme.thm3 svg.sm{position:static!important;width:21px!important;height:21px!important;margin:0!important;opacity:1!important;transform:none;color:var(--ink)!important;
+  transition:transform .6s cubic-bezier(.34,1.4,.64,1)}
+#hdr #theme.thm3 .sm-core{transform-origin:12px 12px;transition:r .5s cubic-bezier(.34,1.4,.64,1)}
+#hdr #theme.thm3 .sm-cut{transition:cx .5s cubic-bezier(.34,1.2,.64,1),cy .5s cubic-bezier(.34,1.2,.64,1)}
+#hdr #theme.thm3 .sm-rays{transform-origin:12px 12px;transition:transform .5s cubic-bezier(.34,1.4,.64,1),opacity .3s}
+:root[data-theme=dark] #hdr #theme.thm3 svg.sm{transform:rotate(360deg)}
+:root[data-theme=dark] #hdr #theme.thm3 .sm-core{r:8px}
+:root[data-theme=dark] #hdr #theme.thm3 .sm-cut{cx:17px;cy:8px}
+:root[data-theme=dark] #hdr #theme.thm3 .sm-rays{transform:scale(.3) rotate(45deg);opacity:0}
+@media (prefers-reduced-motion:reduce){#hdr #theme.thm3 *{transition:none!important}}
+
+/* 02.12: блоков «Ответ» с числами нет — ответ на чертеже (решение автора) */
+.pl-ans,.lx-ans,.rt-ans{display:none!important}
+
+/* ═══ 02.12: шаги РК и подготовки — как в тетради: условие сворачивается, кнопки «Назад / Дальше» всегда видны ═══ */
+.rkp-tq,.lx-cond{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rkp-tq:not(.open) p,.lx-cond:not(.open){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rkp-tq::after,.lx-cond::after{content:'условие полностью ▾';display:block;margin-top:4px;font:600 12px var(--sans);color:var(--acc,#4c8dff)}
+.rkp-tq.open::after,.lx-cond.open::after{content:'свернуть ▴'}
+.lx-cond:not(.open)::after{display:none}
+.lx-cond:not(.open){padding-bottom:2px}
+@media (max-width:899px){
+  /* шаг РК / подготовки — одна неподвижная конструкция между шапкой и нижним меню: условие (свёрнуто) → чертёж → пояснение → шаги и кнопки */
+  .rkp-one .rk3-sol,.rkp-one .epx{position:fixed!important;left:0;right:0;top:var(--hdrh,52px);bottom:calc(var(--tabh,64px) + 16px + env(safe-area-inset-bottom));z-index:30;
+    display:flex!important;flex-direction:column;gap:8px;margin:0!important;padding:8px 10px 0;background:var(--paper);overflow:hidden}
+  .rkp-one .rk3-sol>*,.rkp-one .epx>*{flex:none;margin-top:0!important;margin-bottom:0!important}
+  .rkp-one .rk3-sol>.rk3-fig,.rkp-one .epx>.epx-g{flex:1 1 auto!important;min-height:0!important}
+  .rkp-one .rk3-fig{display:flex!important;align-items:center;justify-content:center;overflow:hidden;height:auto!important;max-height:none!important;aspect-ratio:auto!important}
+  .rkp-one .rk3-fig>svg{width:100%!important;height:100%!important;max-height:100%!important}
+  .rkp-one .rk3-sol .rkp-solt{max-height:19vh;overflow:auto}
+  .rkp-one .epx-g{display:flex!important;flex-direction:column;gap:8px;grid-template-columns:none!important}
+  .rkp-one .epx-ep{flex:1 1 auto!important;min-height:0!important;height:auto!important;aspect-ratio:auto!important;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .rkp-one .epx-ep>svg{width:100%!important;height:100%!important}
+  .rkp-one .epx-side{flex:none!important;max-height:19vh;overflow:auto}
+  .rkp-one .rkp-tq,.rkp-one .lx-cond-top{max-height:36vh;overflow:auto;padding:8px 12px;border-radius:14px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+  .rkp-one .rkp-tq p{margin:0}
+  .rkp-one .rkp-tq:not(.open) p,.rkp-one .lx-cond-top:not(.open){-webkit-line-clamp:1}
+  .rkp-one .lx-cond-top::after{display:block!important}
+  .rk3-sb,.epx-nav{display:grid!important;grid-template-columns:1fr 1.6fr;gap:8px;padding:0 0 8px!important;position:static!important}
+  .rk3-sb .btn,.epx-nav .btn{min-height:48px!important;margin:0!important;width:100%}
+  .rkp-one .rk3-sol .gp-bar,.rkp-one .epx .gp-bar{margin:0!important}
+  .rkp-one .rk3-sa{display:none}
+  body.gpin .rkp-one .rk3-sol:not(.gpin-on),body.gpin .rkp-one .epx:not(.gpin-on){position:static!important}
+}
+
+/* ИГ: загрузка чертежа — зелёный крутящийся круг на белом листе (решение автора) */
+.igx-ld{background:#fff!important}
+.igx-ld-sp{width:48px!important;height:48px!important;margin:0!important;border:0!important;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(34,197,94,0) 0deg,rgba(34,197,94,.15) 60deg,#22c55e 300deg,#16a34a 360deg)!important;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));
+  animation:igSpinG .75s linear infinite!important;filter:drop-shadow(0 4px 10px rgba(34,197,94,.35))}
+@keyframes igSpinG{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.igx-ld-sp{animation-duration:2.4s!important}}
+
+/* колода ДЗ (#nd — свой слой во весь экран): шапка сайта видна и над ней, колода — под шапкой */
+html.nd-on body > #hdr#hdr:not(#nd):not(#navBot){visibility:visible!important;position:fixed!important;top:0;left:0;right:0;z-index:2147480060!important}
+html.nd-on #nd{top:var(--hdrh,52px)!important}
+.lrn-open{display:none!important}
+/* страница ДЗ: вариант не выбран — спокойное поле ввода вместо красной кнопки */
+.dzp-vin{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:20px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.dzp-vin label{font:700 15px var(--sans);color:var(--ink)}
+.dzp-vrow{display:grid;grid-template-columns:1fr auto;gap:8px}
+.dzp-vrow input{min-width:0;height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line2);background:var(--paper,transparent);color:var(--ink);font:700 18px var(--sans);outline:none;-moz-appearance:textfield}
+.dzp-vrow input::-webkit-outer-spin-button,.dzp-vrow input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.dzp-vrow input:focus{border-color:var(--acc)}
+.dzp-vrow input.bad{border-color:#e8392b}
+.dzp-vrow button{height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:700 15px var(--sans);cursor:pointer}
+.dzp-soon{margin:0;padding:14px 16px;border-radius:20px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);font:500 15px var(--sans)}
+.dzp-chg{border:0;background:none;padding:0;margin-left:6px;color:var(--acc);font:600 15px var(--sans);cursor:pointer}
+@media (max-width:899px){body:has(#view .rkp-one) .ckn{display:none!important}}
+.epx-side .lx-now h3{color:var(--ink)!important}
+
+/* ═══ 02.12: шаг подготовки — как задача тетради ═══ */
+#view.vin:has(.rkp-one){animation:none!important}      /* без въезда: закреплённая конструкция не едет вместе со страницей */
+.pdz-page .pp svg .pop{animation:ppFade .3s ease-out both!important;transform:none!important}   /* точки не меняют размер */
+.pdz-top{display:flex;align-items:center;gap:10px;min-height:44px}
+.pdz-back{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink);font:700 18px var(--sans);text-decoration:none}
+.pdz-tt{min-width:0;display:flex;flex-direction:column;gap:1px}
+.pdz-tt small{font:700 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.pdz-tt b{font:800 16.5px/1.2 'Geologica',var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdz-segs{display:flex;gap:4px}
+.pdz-segs i{flex:1;height:6px;border-radius:99px;background:var(--line2);transition:background .2s}
+.pdz-segs i.d{background:color-mix(in srgb,var(--acc) 55%,var(--line2))}
+.pdz-segs i.c{background:var(--acc)}
+.pdz-st{margin:0 0 2px!important;font:700 12px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.pdz-step .rkp-solt p{margin:0}
+.pdz-step .rk3-sb.fin{grid-template-columns:1fr 2.2fr}
+.pdz-step .pdz-done{background:linear-gradient(135deg,#22c55e,#16a34a)!important;color:#fff!important;border:0!important;display:flex!important;align-items:center;justify-content:center;font-weight:800!important}
+@media (max-width:899px){ .rkp-one .gpin-b{display:none!important} }
+@media (min-width:900px){
+  .pdz-step .rk3-sol{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+  .pdz-step .rk3-fig{height:min(56vh,520px)}
+  .pdz-step .rk3-fig>svg{width:100%;height:100%}
+  .pdz-step .rk3-sb{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+}
+/* колода ДЗ: прозрачный слой отклика (.hl) — строго в своей кнопке (у «Решения» он закрывал «Пройти подготовку») */
+#nd .go2,#nd .ddl,#nd .det a,#nd .sheet a{position:relative!important}
+#nd .go2 .hl,#nd .ddl .hl{border-radius:inherit}
+/* шаг подготовки: чертёж всегда одного размера — пояснение постоянной высоты, раскрытое условие выпадает поверх */
+.pdz-step .rkp-solt{height:112px;max-height:none!important;overflow:auto;flex:none!important}
+.rkp-one .rkp-tq{position:relative;overflow:visible!important;max-height:none!important;flex:none!important}
+.rkp-one .rkp-tq.open p{position:absolute;left:0;right:0;top:0;z-index:8;max-height:52vh;overflow:auto;padding:8px 12px 30px;border-radius:14px;background:var(--surf);
+  box-shadow:0 0 0 1px var(--line2),0 24px 50px -18px rgba(0,0,0,.7);-webkit-line-clamp:unset;display:block}
+.rkp-one .rkp-tq.open::after{position:absolute;left:12px;bottom:auto;top:calc(100% - 22px);z-index:9}
+.pdz-step .rk3-sb .btn.pri.pdz-done{background:linear-gradient(135deg,#22c55e,#16a34a)!important;box-shadow:0 10px 24px -12px rgba(34,197,94,.9)!important}
+.rkp-one .rkp-tq.open::after{display:none!important}
+.rkp-one .rkp-tq.open p{padding-bottom:10px}
+.rkp-one .rkp-tq.open p::after{content:'свернуть ▴';display:block;margin-top:6px;font:600 12px var(--sans);color:var(--acc,#4c8dff)}
+
+/* ═══ 02.12: «Поделиться» в каждом задании — справа сверху, на уровне названия ДЗ: красная пилюля со значком и словом ═══ */
+html body .dzx-share.dzx-share,html body.inplayer .dzx-share.dzx-share,html body .dzx-clean .dzx-share.dzx-share,html body .dzp-top .dzx-share,html body .mk-top .dzx-share{
+  display:inline-flex!important;align-items:center;gap:7px;flex:none;width:auto!important;height:38px!important;min-height:38px!important;padding:0 14px 0 11px!important;margin:0 0 0 auto!important;
+  border:0!important;border-radius:999px!important;background:linear-gradient(135deg,#ff5a45,#e8392b)!important;color:#fff!important;
+  box-shadow:0 8px 18px -10px rgba(232,57,43,.95)!important;font:700 14px/1 var(--sans)!important;cursor:pointer;transform:none}
+html body .dzx-share.dzx-share svg{width:17px!important;height:17px!important;flex:none;color:#fff!important;stroke:currentColor}
+html body .dzx-share.dzx-share span{display:inline!important}
+html body .dzx-share.dzx-share span>*:not(b){display:none!important}
+html body .dzx-share.dzx-share span b{font:700 14px/1 var(--sans)!important;color:#fff!important}
+html body .dzx-share.dzx-share:active{transform:scale(.95)!important}
+html body .dzx-share.dzx-share.lg{height:auto!important;min-height:52px!important;width:100%!important;max-width:440px;justify-content:center;margin:8px 0 0!important;border-radius:16px!important;font-size:16px!important}
+/* ═══ 02.12: вопросы шага РК3 (прогноз на условии, «почему так?», найди ошибку, «сошлось?»), режим «реши сам» ═══ */
+.rk3-q{margin:0 0 8px}
+.rk3-q .rk3-qq{margin:0 0 8px!important;font-weight:700}
+.rk3-qo{display:grid;gap:6px}
+.rk3-qb{display:block;width:100%;min-height:44px;padding:10px 12px;text-align:left;font:500 14.5px/1.35 var(--sans);color:var(--ink,inherit);
+  background:var(--paper,#fff);border:1px solid var(--line);border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rk3-qb:active{border-color:var(--acc);background:var(--blue-s)}
+.rk3-q.done .rk3-qq{font-weight:600;opacity:.75;margin-bottom:4px!important}
+.rk3-num-in{display:flex;gap:8px;margin:8px 0 4px!important}
+.rk3-num-in input{flex:1;min-width:0;font:600 18px/1 var(--sans);padding:12px 14px;border-radius:12px;border:1.5px solid var(--line,#c9d3e3);background:var(--bg,#fff);color:inherit}
+.rk3-num-in input:focus{outline:none;border-color:var(--acc)}
+.rk3-num-t{font-size:13px;color:var(--mut)}
+.rk3-chk ul{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px}
+.rk3-chk li label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--blue-s);cursor:pointer;font-size:14px;line-height:1.35}
+.rk3-chk li input{flex:none;width:18px;height:18px;margin-top:1px;accent-color:var(--acc)}
+.rk3-chk .rk3-qb[disabled]{opacity:.45;cursor:not-allowed}
+.rk3-rule .rk3-thk{margin-bottom:18px}
+.rk3-qe{margin:0 0 8px!important;padding:8px 10px;border-radius:10px;background:var(--blue-s);box-shadow:inset 3px 0 0 var(--acc)}
+.rk3-qe.no{box-shadow:inset 3px 0 0 var(--red)}
+.rk3-hint{margin:6px 0 0!important;padding:8px 10px;border-radius:10px;background:var(--blue-s)}
+.rk3-sol .rkp-solt>p+p,.rk3-sol .rkp-solt>p+.rk3-q,.rk3-sol .rkp-solt>.rk3-q+p{margin-top:8px!important}
+.rk3-sol .rkp-solt .rk3-hb{margin:8px 0 0!important}
+@media (max-width:899px){ .rkp-one .rk3-sol.has-q .rkp-solt{max-height:36vh} .rkp-one .rk3-sol.has-q>.rk3-fig{min-height:27vh!important} }
+@media (max-width:899px){ .rkp-one .epx-side:has(.rk3-q){max-height:36vh} .rkp-one .epx:has(.rk3-q) .epx-ep{min-height:27vh!important} }
+.epx-side .rk3-q{margin-top:10px}
+/* свёрнутое условие РК2 наверху: видна первая строка текста, а не подпись «Условие» */
+.rkp-one .lx-cond-top:not(.open)>span:first-child{display:none!important}
+.lx-fin .rk3-ans{margin:0!important;font:500 15px/1.45 var(--sans)}
+.rkp-one .lx-cond-top:not(.open) p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+/* стыковка с вопросами шагов РК (02.12): пояснение с вопросом прокручивается внутри, кнопки всегда видны; условие РК2 — ровно одна строка */
+@media (max-width:899px){
+  .rkp-one .rk3-sol>.rkp-solt{flex:0 1 auto!important;min-height:0!important;overflow:auto!important}
+  .rkp-one .rk3-sol.has-q>.rk3-fig{min-height:24vh!important}
+  .rkp-one .epx>.epx-g{min-height:0!important}
+  .rkp-one .epx-side{flex:0 1 auto!important;min-height:0!important;overflow:auto!important}
+  .rkp-one .lx-cond-top:not(.open){display:block!important;-webkit-line-clamp:unset!important;overflow:hidden}
+}
+
+/* ═══ 02.12 (вечер): чертёж шага не меняет размер — пояснение постоянной высоты (длинное прокручивается внутри), зазоры меньше.
+   Раньше чертёж занимал «остаток» экрана и сжимался/растягивался вместе с длиной текста шага. ═══ */
+@media (max-width:899px){
+  .rkp-one{--txh:clamp(112px,21svh,200px)}
+  .rkp-one .rk3-sol,.rkp-one .epx{gap:6px!important;padding-top:6px!important}
+  .rkp-one:not(.pdz-step) .rk3-sol>.rkp-solt,.rkp-one:not(.pdz-step) .rk3-sol.has-q>.rkp-solt{flex:0 0 var(--txh)!important;height:var(--txh)!important;max-height:none!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain}
+  .rkp-one .rk3-sol>.rk3-fig,.rkp-one .rk3-sol.has-q>.rk3-fig{flex:1 1 0!important;min-height:0!important}
+  .rkp-one .epx-g{gap:6px!important}
+  .rkp-one .epx-side,.rkp-one .epx-side:has(.rk3-q){flex:0 0 var(--txh)!important;height:var(--txh)!important;max-height:none!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain}
+  .rkp-one .epx-ep,.rkp-one .epx:has(.rk3-q) .epx-ep{flex:1 1 0!important;min-height:0!important}
+  .rkp-one .rk3-fig,.rkp-one .epx-ep{touch-action:pan-y pinch-zoom}
+}
+
+/* ═══ 02.12 (вечер): карточки вариантов ответа — буква А/Б/В, главное жирным, подсветка обводкой строго по контуру ═══ */
+.rk3-qo{gap:8px!important;padding:3px}
+.rk3-qb{position:relative;display:flex!important;flex-wrap:wrap;align-items:flex-start;gap:10px;padding:11px 12px!important;min-height:48px;border:0!important;border-radius:14px!important;
+  background:var(--surf2)!important;color:var(--ink2)!important;box-shadow:inset 0 0 0 1.5px var(--line2);transition:box-shadow .15s ease,background-color .15s ease,transform .1s ease}
+.rk3-qb .qb-l{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:800 13px/1 var(--sans);color:var(--acc);background:var(--blue-s)}
+.rk3-qb .qb-t{flex:1 1 0;min-width:0;padding-top:3px}
+.rk3-qb .qb-t b{font-weight:700;color:var(--ink)}
+@media (hover:hover){ button.rk3-qb:hover{box-shadow:inset 0 0 0 2px var(--acc),0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)} }
+button.rk3-qb:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--acc),0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+button.rk3-qb:active{transform:scale(.985);box-shadow:inset 0 0 0 2px var(--acc)!important;background:var(--blue-s)!important}
+.rk3-qb.right{box-shadow:inset 0 0 0 2px #22c55e,0 0 0 3px rgba(34,197,94,.22);background:color-mix(in srgb,#22c55e 9%,var(--surf2))!important}
+.rk3-qb.right .qb-l{color:#fff;background:#16a34a}
+.rk3-qb.wrong{box-shadow:inset 0 0 0 2px var(--red),0 0 0 3px color-mix(in srgb,var(--red) 22%,transparent);background:color-mix(in srgb,var(--red) 8%,var(--surf2))!important}
+.rk3-qb.wrong .qb-l{color:#fff;background:var(--red)}
+.rk3-qb .qb-m{flex-basis:100%;margin:-2px 0 0 36px;font:700 12.5px/1.2 var(--sans);font-style:normal;color:#16a34a}
+.rk3-qb.wrong .qb-m{color:var(--red)}
+.rk3-q.done .rk3-qo{margin:0 0 8px}
+.rkp-one .q-lift{position:relative;z-index:6;box-shadow:0 -16px 34px -14px rgba(0,0,0,.55),inset 0 0 0 1px var(--line)!important}
+@media (max-width:899px){ #view .rkp-one .rk3-sol>.rkp-solt,#view .rkp-one .epx-g>.epx-side{margin:0!important} }
+
+/* ═══ 02.12 (вечер): низ экрана без пустоты. Нижняя панель на iPhone стояла на 10 px + полоса «домой» (34 px) — 44 px пустоты под ней;
+   теперь она на 8 px от края (на iPhone — чуть выше полосы «домой»). Отступ под содержимым страницы — высота панели + 12 px, а не 112 px. ═══ */
+:root{--navb:max(8px,calc(env(safe-area-inset-bottom,0px) - 12px));--navtop:calc(var(--navb) + 62px)}
+@media (max-width:899px){
+  html body .nav-bot{bottom:var(--navb)!important}
+  #view .wrap.page,#view .bh,#view .dzp,#view .wrap.page.dzp{padding-bottom:calc(var(--navtop) + 14px)!important}
+  #view .mk{padding-bottom:calc(var(--navtop) + 84px)!important}
+  .mk-dock{bottom:calc(var(--navtop) + 8px)!important}
+  .rkp-one .rk3-sol,.rkp-one .epx{bottom:calc(var(--navtop) + 8px)!important}
+  .mmg-b:not(.gbot-in):not(.mm-free){bottom:calc(var(--navtop) + 14px)!important}
+  .ckn{bottom:calc(var(--navtop) + 10px)!important}
+}
+
+/* ═══ 02.12 (вечер): экран загрузки при смене страницы — без затемнения всего экрана (оно читалось как моргание):
+   тонкая бегущая полоска под шапкой, появляется только если страница рисуется дольше 220 мс ═══ */
+#rlOver{inset:var(--hdrh,52px) 0 auto 0!important;height:3px!important;display:block!important;background:none!important;overflow:hidden}
+#rlOver .rl-load{display:block!important;height:3px;width:100%}
+#rlOver .bl-spin{width:38%!important;height:3px!important;border:0!important;border-radius:3px!important;background:linear-gradient(90deg,transparent,var(--acc),transparent)!important;animation:rlBar 1s cubic-bezier(.4,0,.2,1) infinite!important}
+@keyframes rlBar{from{transform:translateX(-100%)}to{transform:translateX(270%)}}
+@media (prefers-reduced-motion:reduce){#rlOver .bl-spin{animation-duration:2.4s!important}}
+
+/* ═══ 02.12 (вечер): ввод на телефоне. Окно помощника стоит вплотную над клавиатурой (без лишнего отступа полосы «домой»,
+   её закрывает клавиатура — раньше строка висела на 40 px выше); поля ввода не мельче 16 px — iPhone не приближает страницу ═══ */
+body.kb-open .lk-w,body.kb-open .lk-w.mmg-w{bottom:calc(var(--kb,0px) + 6px)!important;max-height:min(60vh,calc(100vh - var(--kb,0px) - 70px))!important}
+@media (pointer:coarse){ input[type=text],input:not([type]),input[type=search],input[type=number],input[type=email],textarea{font-size:max(16px,1em)!important} }
+/* пояснение разбора РК2 — та же плашка, что у РК3 (на ней и выезжающий вверх вопрос не просвечивает чертёж) */
+@media (max-width:899px){ .rkp-one .epx-side{background:var(--surf)!important;border-radius:16px!important;padding:10px 12px!important;box-shadow:inset 0 0 0 1px var(--line)} }
+.rkp-one .q-lift{background:var(--surf)!important}
+
+/* ═══ 02.12 (вечер): ИИ-агент выключен (html.mm-off, флаг MM_OFF в index.html) — помощника в углу и его окон нет нигде ═══ */
+html.mm-off .lk-b,html.mm-off .mmg-b,html.mm-off .lk-w,html.mm-off .mmg-w,html.mm-off #aif,html.mm-off .bh-say,html.mm-off .ag-say{display:none!important}
+
+/* ═══ 02.12 (ночь): РК3 по начерту — чертёж главный. На телефоне эпюр (он вытянут по высоте: π₂ над π₁) получал ~110 px
+   высоты и выходил мелким. Пояснение снизу — ниже и плотнее, варианты ответа компактнее и не наезжают на чертёж больше чем
+   на треть, полоса шагов тоньше, поля у листа меньше. ═══ */
+@media (max-width:899px){
+  .rk3-page.rkp-one{--txh:clamp(78px,13svh,118px)}
+  .rk3-page.rkp-one .rk3-sol{gap:5px!important;padding:5px 8px 0!important}
+  .rk3-page.rkp-one .rk3-sol>.rk3-fig{padding:0!important;border-radius:12px}
+  .rk3-page.rkp-one .rk3-sol .rkp-tq{padding:6px 10px!important}
+  .rk3-page.rkp-one .rk3-sol .rkp-tq::after{margin-top:1px}
+  .rk3-page.rkp-one .rk3-sol .rkp-solt{padding:7px 10px!important;border-left-width:3px}
+  .rk3-page.rkp-one .rk3-sol .rkp-solt,.rk3-page.rkp-one .rk3-sol .rkp-solt p{font-size:13.5px!important;line-height:1.38!important}
+  .rk3-page.rkp-one .rk3-q .rk3-qq{margin:0 0 5px!important;font-size:13.5px;line-height:1.3}
+  .rk3-page.rkp-one .rk3-qo{gap:4px!important}
+  .rk3-page.rkp-one .rk3-qb{padding:6px 9px!important;font-size:13px!important;line-height:1.3!important;min-height:0!important;border-radius:10px!important}
+  .rk3-page.rkp-one .rk3-qb .qb-l{width:20px;height:20px;border-radius:6px;font-size:11px}
+  .rk3-page.rkp-one .rk3-qb .qb-t{padding-top:1px}
+  .rk3-page.rkp-one .rk3-sol .gp-bar{height:14px!important;min-height:0!important}
+  .rk3-page.rkp-one .rk3-sol .gp-bar em{font-size:10px!important;line-height:14px!important}
+  .rk3-page.rkp-one .rk3-sb{padding-bottom:6px!important}
+  .rk3-page.rkp-one .rk3-sb .btn{min-height:44px!important}
+}
+
+/* ═══ 02.12 (ночь): нижняя панель не участвует в анимации смены страницы. В Safari её снимок при переходе на страницу РК
+   (другая длина страницы и прокрутка) пролетал от верха экрана вниз — панель «поднималась». Теперь она стоит на месте. ═══ */
+::view-transition-group(nbot),::view-transition-group(hdr){animation:none!important}
+::view-transition-old(nbot),::view-transition-old(hdr){display:none!important}
+::view-transition-new(nbot),::view-transition-new(hdr){animation:none!important}
+
+/* ═══ 02.12 (ночь): шаг РК3 на телефоне — без шапки сайта (логотип и тема не нужны во время разбора; назад — нижней панелью
+   «РК»). Чертёж получает её 52 px. ═══ */
+@media (max-width:899px){
+  body:has(.rk3-page.rkp-one #rk3Sol) #hdr{display:none!important}
+  .rk3-page.rkp-one .rk3-sol{top:env(safe-area-inset-top,0px)!important}
+}
+@media (max-width:899px){
+  .rk3-page.rkp-one .rk3-sol .rkp-solt p>b:first-child{font-size:14.5px!important;line-height:1.3!important;margin-bottom:2px!important}
+  .rk3-page.rkp-one .rk3-sol .rk3-ans{padding:7px 10px!important;margin-top:6px!important;font-size:13px!important}
+}
+/* блюр слабее, чем у Инстаграма: за ним видно, как движется поверхность-сердце, но не разобрать, что именно */
+.bh .bn-veil{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;text-align:center;color:#fff;
+  background:linear-gradient(180deg,rgba(10,22,52,.08),rgba(10,22,52,.32));-webkit-backdrop-filter:blur(4px) saturate(1.4) brightness(1.05);backdrop-filter:blur(4px) saturate(1.4) brightness(1.05);
+  text-shadow:0 1px 10px rgba(6,16,40,.55)}
+.bh .bn-veil svg{filter:drop-shadow(0 1px 6px rgba(6,16,40,.5))}
+.bh .bn-veil svg{margin-bottom:6px;opacity:.95}
+.bh .bn-veil b{font:600 17px/1.25 var(--sans);letter-spacing:-.01em}
+.bh .bn-veil small{font:400 14px/1.35 var(--sans);opacity:.78}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.bh .bn-veil{background:rgba(48,40,44,.82)}}
+@media(min-width:760px){.bh .bn-veil b{font-size:19px}}
+
+/* РК3: окно входа снизу — как «Задача решена» в тетради (.pl-sv), внутри способы входа */
+.rk3-js{gap:10px}
+.rk3-js .pl-sv-hd h2{font-size:25px}
+.rk3-js-ic{background:linear-gradient(145deg,#4a90ff,#1e6fd9)}
+.rk3-js-c{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:16px;background:var(--surf2);font:500 13.5px/1.4 var(--sans);color:var(--ink2);cursor:pointer}
+.rk3-js-c input{width:20px;height:20px;margin:0;flex:none;accent-color:#1e6fd9}
+.rk3-js-c a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.rk3-js-c.need{box-shadow:inset 0 0 0 2px #e8392b;animation:rk3Shake .35s}
+@keyframes rk3Shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.rk3-jm{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 18px;border:0;border-radius:20px;text-align:left;cursor:pointer;
+  background:var(--surf2);color:var(--ink);font:inherit;transition:transform .15s}
+.rk3-jm:active{transform:scale(.97)}
+.rk3-jm span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rk3-jm b{font:700 17px/1.2 var(--sans)}
+.rk3-jm small{font:500 13px/1.3 var(--sans);opacity:.72}
+.rk3-jm>svg,.rk3-jm>i{flex:none;width:30px;height:30px;display:grid;place-items:center;font-style:normal}
+.rk3-jm.jtg{background:#2aabee;color:#fff;box-shadow:0 14px 30px -16px rgba(42,171,238,.95)}
+.rk3-jm.jtg>svg{width:30px;height:30px}
+.rk3-jm-ya{border-radius:50%;background:#fc3f1d;color:#fff;font:800 17px var(--sans)!important}
+.rk3-jm.jml>i{color:var(--ink2)}
+.rk3-js-e{margin:0;min-height:0;font:600 13.5px var(--sans);color:#e8392b;text-align:center}
+.rk3-js-e:empty{display:none}
+.rk3-js-row{grid-template-columns:1fr}
+@media (prefers-reduced-motion:reduce){.rk3-js-c.need{animation:none}}
+.rk3-jw .pl-fscrim{z-index:1000}.rk3-jw .pl-sv{z-index:1001}
+
+/* РК3 по начерту закрыт: размытый скриншот раздела и «Откроется совсем скоро» (VEIL в RK3P) */
+.rk3-veil{position:relative;overflow:hidden;isolation:isolate;min-height:calc(100dvh - 210px);margin-top:12px;border-radius:28px;display:grid;place-items:center;text-align:center;color:#fff;background:#0b1530}
+.rk3-veil-bg{position:absolute;inset:-40px;z-index:-1;background:url(../img/rk3-veil-m.webp) center top/cover no-repeat;filter:blur(18px) saturate(1.35) brightness(.95);transform:scale(1.04);animation:rk3Vdrift 14s ease-in-out infinite alternate}
+@media(min-width:760px){.rk3-veil-bg{background-image:url(../img/rk3-veil-d.webp)}}
+.rk3-veil::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 70% at 50% 45%,rgba(10,20,48,.15),rgba(10,20,48,.55))}
+@keyframes rk3Vdrift{from{transform:scale(1.04) translateY(0)}to{transform:scale(1.1) translateY(-26px)}}
+.rk3-veil-in{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 22px;text-shadow:0 1px 14px rgba(4,12,32,.6)}
+.rk3-veil-in svg{margin-bottom:8px;filter:drop-shadow(0 2px 8px rgba(4,12,32,.55))}
+.rk3-veil-in h1{margin:0;font:700 24px/1.2 var(--sans);letter-spacing:-.015em;color:#fff}
+.rk3-veil-in p{margin:0;font:400 16px/1.4 var(--sans);opacity:.8}
+@media(min-width:760px){.rk3-veil-in h1{font-size:30px}}
+@media (prefers-reduced-motion:reduce){.rk3-veil-bg{animation:none}}
+
+/* ═══ 03.12: ноутбук и компьютер (от 900 px). Шаг РК / подготовки — две колонки на высоту экрана:
+   чертёж слева, условие · пояснение · прогресс · кнопки справа; всё над нижней панелью, страница по центру. ═══ */
+@media (min-width:900px){
+  #view .wrap.rkp-one{margin-left:auto!important;margin-right:auto!important}
+  .rkp-one .epx,.rkp-one .rk3-sol{display:grid!important;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);column-gap:18px;row-gap:10px;
+    max-width:none!important;width:100%;min-height:440px;align-items:stretch}
+  .rkp-one .epx{grid-template-rows:auto minmax(0,1fr) auto auto;height:calc(100svh - var(--hdrh,65px) - 148px)}
+  .rkp-one .rk3-sol{grid-template-rows:auto auto minmax(0,1fr) auto;height:calc(100svh - var(--hdrh,65px) - 110px)}
+  .rkp-one .epx-g{display:contents!important}
+  .rkp-one .epx>*,.rkp-one .rk3-sol>*{grid-column:2;margin:0!important;min-width:0}
+  .rkp-one .epx-ep,.rkp-one .rk3-fig{grid-column:1!important;grid-row:1/-1!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;
+    display:flex!important;align-items:center;justify-content:center;overflow:hidden}
+  .rkp-one .epx-ep>svg,.rkp-one .rk3-fig>svg{width:100%!important;height:100%!important;max-height:100%!important}
+  .rkp-one .epx>.lx-cond-top{grid-row:1}
+  .rkp-one .epx-side{grid-row:2;min-height:0!important;max-height:none!important;overflow:auto!important;overscroll-behavior:contain}
+  .rkp-one .epx>.gp-bar{grid-row:3}
+  .rkp-one .epx>.epx-nav{grid-row:4}
+  .rkp-one .rk3-sol>.pdz-top{grid-column:1/-1!important;grid-row:1}
+  .rkp-one .rk3-sol:has(>.pdz-top)>.rk3-fig{grid-row:2/-1!important}
+  .rkp-one .rk3-sol>.rkp-tq{grid-row:2}
+  .rkp-one .rk3-sol>.rkp-solt{grid-row:3;align-self:stretch;min-height:0!important;max-height:none!important;overflow:auto!important;overscroll-behavior:contain}
+  .rkp-one .rk3-sol>.rk3-sb{grid-row:4;align-self:end}
+  .rkp-one .lx-cond-top{max-height:32vh;overflow:auto;padding:10px 14px!important;border-radius:14px!important;background:var(--surf)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+  .rkp-one .lx-cond-top p{color:var(--ink2)!important;opacity:1!important}
+}
+@media (min-width:760px) and (max-height:860px){ .nb2-hd h1{font-size:60px!important} }
+
+/* ═══ 03.12: подробное объяснение шага РК3 (server/lib/rk3/explain.js) — «Как начертить и почему» под текстом шага.
+   Зачем · действия по одному · почему так · проверь себя · частая ошибка. На телефоне раскрытый блок даёт пояснению
+   больше высоты (до ~46 % экрана), чертёж остаётся виден над кнопками. ═══ */
+.rk3-x{margin:8px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--paper,#fff);overflow:hidden}
+.rk3-x>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 12px;
+  font:600 14px/1.3 var(--sans);color:var(--acc);-webkit-tap-highlight-color:transparent}
+.rk3-x>summary::-webkit-details-marker{display:none}
+.rk3-x>summary::after{content:'';margin-left:auto;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .18s}
+.rk3-x[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.rk3-x[open]>summary{border-bottom:1px solid var(--line)}
+.rk3-x>p,.rk3-x>ol{margin:8px 12px 0!important;font:400 14px/1.5 var(--sans)}
+.rk3-x>:last-child{margin-bottom:10px!important}
+.rk3-x .rk3-xt{font-weight:700;margin-bottom:2px!important}
+.rk3-xh{padding-left:20px}
+.rk3-xh li{margin:2px 0}
+.rk3-xh li::marker{color:var(--acc);font-weight:700}
+.rk3-x .rk3-xc{padding:6px 10px;border-radius:10px;background:var(--blue-s)}
+.rk3-x .rk3-xe{padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--red,#c9302c) 9%,transparent)}
+ol.rk3-hint{padding-left:28px!important}
+@media (max-width:899px){
+  /* 07.12 (S2): раскрытые «Как начертить» и таблица данных больше не растят поле за счёт листа — поле выезжает поверх низа листа (liftQ) */
+  .rk3-x>p,.rk3-x>ol{font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){ .rk3-x>summary::after{transition:none} }
+/* 03.12: кнопка «3D» в углу чертежа шага РК3 — окно TASK3D с поверхностями и построением шага */
+.rk3-sol .rk3-fig{position:relative}
+.rk3-3d{position:absolute;left:8px;top:8px;z-index:2;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border:0;border-radius:10px;
+  font:700 13px/1 var(--sans);color:#fff;background:var(--acc);box-shadow:0 2px 8px rgba(20,60,140,.28);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rk3-3d:active{transform:scale(.96)}
+@media (max-width:899px){ .rk3-3d{left:6px;top:6px;height:30px;padding:0 9px;font-size:12px} }
+/* окно 3D: «▶ Расскажи» — подпись не помещалась в круглую кнопку и вылезала под неё */
+.t3d .t3d-nar{width:auto!important;min-width:44px;padding:0 12px!important;white-space:nowrap;border-radius:22px!important}
+.t3d .t3d-ctl input{min-width:0}
+@media (max-width:520px){ .t3d .t3d-ctl{gap:6px;padding:6px 8px 8px} .t3d .t3d-ctl .t3d-b{width:40px} .t3d .t3d-nar{padding:0 10px!important} }
+
+/* 03.12 (ночь): РК3 по начерту без доступа — подсвеченная размытая плашка с замком и горящей кнопкой «Разблокировать» */
+.bh .bn-lock{box-shadow:0 0 0 1.5px rgba(127,176,255,.55),0 0 26px -2px rgba(76,141,255,.55),0 18px 40px -22px rgba(8,26,64,.8);animation:bnGlow 3.2s ease-in-out infinite}
+@keyframes bnGlow{50%{box-shadow:0 0 0 1.5px rgba(127,176,255,.85),0 0 38px 2px rgba(76,141,255,.7),0 18px 40px -22px rgba(8,26,64,.8)}}
+.bh .bn-lock .bn-cov{position:absolute;inset:0;z-index:1}
+.bh .bn-lock .bn-veil{z-index:2;pointer-events:none;gap:5px;padding:12px;-webkit-backdrop-filter:blur(7px) saturate(1.4) brightness(1.05);backdrop-filter:blur(7px) saturate(1.4) brightness(1.05)}
+.bh .bn-lock .bn-veil b{font:800 18px/1.15 'Geologica',var(--disp);letter-spacing:-.02em}
+.bh .bn-lock .bn-veil>svg{width:30px!important;height:30px!important;min-width:30px;display:block;margin:0 0 2px;flex:none;opacity:1}
+.bh .bn-lock .bn-veil small{font-size:12.5px;line-height:1.3}
+.bh .bn-go{pointer-events:auto;margin-top:8px;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border-radius:999px;max-width:100%;white-space:nowrap;
+  font:800 13.5px/1 var(--sans);color:#fff;text-decoration:none;text-shadow:none;background:linear-gradient(180deg,#FF4A3D,#E5312B);
+  box-shadow:0 0 0 0 rgba(255,74,61,.6),0 8px 20px -8px rgba(229,49,43,.9);animation:bnGo 1.8s ease-out infinite}
+.bh .bn-go::after{content:'→';margin-left:6px}
+@keyframes bnGo{0%{box-shadow:0 0 0 0 rgba(255,74,61,.55),0 8px 20px -8px rgba(229,49,43,.9)}70%{box-shadow:0 0 0 12px rgba(255,74,61,0),0 8px 20px -8px rgba(229,49,43,.9)}100%{box-shadow:0 0 0 0 rgba(255,74,61,0),0 8px 20px -8px rgba(229,49,43,.9)}}
+@media (prefers-reduced-motion:reduce){.bh .bn-lock,.bh .bn-go{animation:none}}
+@media (max-width:380px){.bh .bn-lock .bn-veil small{display:none}.bh .bn-go{padding:0 14px;font-size:13.5px}}
+
+/* 05.12 (критика): пока видна плашка cookie, низ страницы можно докрутить из-под неё (план РК3 и др.) */
+html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
+/* 06.12: плашка «технические неполадки — напишите автору» (РК3: главная и страница доступа) */
+.rk3-note{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:20px;background:color-mix(in srgb,#f5a524 13%,var(--surf,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,#f5a524 38%,transparent);color:var(--ink)}
+.rk3-note-i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f5a524;color:#fff;font:900 17px/1 var(--sans)}
+.rk3-note-t{flex:1;min-width:0}.rk3-note b{display:block;font:800 14.5px/1.3 var(--sans)}.rk3-note small{display:block;margin-top:2px;font:500 13px/1.4 var(--sans);color:var(--ink2)}
+.rk3-note-b{flex:none;padding:9px 13px;border-radius:999px;background:#2aabee;color:#fff;font:800 13.5px/1 var(--sans);text-decoration:none;white-space:nowrap}
+@media (max-width:480px){.rk3-note{flex-wrap:wrap;align-items:flex-start}.rk3-note-t{flex:1 1 calc(100% - 44px)}.rk3-note-b{margin-left:42px}}
+
+/* 06.12: «РК3» в шапке — рядом с кабинетом; окно «промокоды и связь» */
+#rk3Hdr{position:relative;display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px 0 10px;border:0;border-radius:999px;cursor:pointer;
+  background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink);font:800 13.5px/1 var(--sans);-webkit-tap-highlight-color:transparent}
+#rk3Hdr:active{transform:scale(.94)}
+#hdr #rk3Hdr{grid-column:3;grid-row:1;justify-self:end;margin-right:46px}
+@media (max-width:400px){#rk3Hdr{height:36px;padding:0 10px 0 8px}#hdr #rk3Hdr{margin-right:42px}}
+.rk3p{max-height:min(86vh,760px);gap:0!important}
+.rk3p-hd{display:flex;align-items:center;gap:10px;padding:2px 2px 10px}
+.rk3p-hd h2{flex:1;display:flex;align-items:center;gap:8px;margin:0;font:800 18px/1.2 var(--sans)}
+.rk3p-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--surf2,var(--line));color:var(--ink);font:700 15px/1 var(--sans);cursor:pointer}
+.rk3p-sc{overflow:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px 4px;display:flex;flex-direction:column;gap:14px}
+.rk3p-st{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:14px;border-radius:18px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3p-st>span{flex:1 1 150px;min-width:0}.rk3p-st b{display:block;font:800 15px/1.3 var(--sans)}.rk3p-st small{display:block;margin-top:2px;font:500 13px/1.4 var(--sans);color:var(--ink2)}
+.rk3p-st .btn{flex:none;min-height:38px;text-decoration:none}
+.rk3p-st.on b{color:var(--green,#1f9d55)}
+.rk3p .rk3-codes{margin:0}.rk3p .rk3-codes .sp-h2{margin:0 0 4px;font-size:16px}
+.rk3p-none{margin:0;font:500 14px/1.5 var(--sans);color:var(--ink2)}
+.rk3p-help{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,#f5a524 13%,var(--surf,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,#f5a524 38%,transparent)}
+.rk3p-help>span:nth-child(2){flex:1 1 calc(100% - 44px);min-width:0}.rk3p-help b{display:block;font:800 14.5px/1.3 var(--sans)}.rk3p-help small{display:block;margin-top:2px;font:500 13px/1.4 var(--sans);color:var(--ink2)}
+.rk3p-help .rk3-note-b{margin-left:42px}
+#rk3Hdr.hot{background:linear-gradient(135deg,#ff7a2f,#e8392b);color:#fff;box-shadow:0 0 0 0 rgba(232,57,43,.55),0 4px 14px rgba(232,57,43,.35);animation:rk3hot 1.8s ease-out infinite}
+@keyframes rk3hot{0%{box-shadow:0 0 0 0 rgba(232,57,43,.55),0 4px 14px rgba(232,57,43,.35)}70%{box-shadow:0 0 0 9px rgba(232,57,43,0),0 4px 14px rgba(232,57,43,.35)}100%{box-shadow:0 0 0 0 rgba(232,57,43,0),0 4px 14px rgba(232,57,43,.35)}}
+@media (prefers-reduced-motion:reduce){#rk3Hdr.hot{animation:none}}
+/* 04.12: оплата как в магазине приложений — кольцо заполняется, пока банк подтверждает платёж; оплачено — кольцо замыкается,
+   внутри рисуется галочка, кольцо «вздрагивает» (звук, вибрация и конфетти — FX.paid) */
+.pr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:300px;padding:28px 16px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.pr-svg{width:112px;height:112px;overflow:visible;margin-bottom:6px}
+.pr-tr{fill:none;stroke:var(--line);stroke-width:5}
+.pr-arc{fill:none;stroke:var(--acc);stroke-width:5;stroke-linecap:round;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:40px 40px;transition:stroke-dasharray .6s cubic-bezier(.25,.8,.25,1)}
+.pr-dot{fill:var(--acc);transform-origin:40px 40px;animation:prDot 1.4s ease-in-out infinite}
+.pr-ok{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100}
+.pr-t{font:800 21px/1.2 var(--disp,var(--sans));color:var(--ink)}
+.pr-s{font:600 15px/1.45 var(--sans);color:var(--mut);max-width:400px;min-height:2.9em;transition:opacity .25s}
+.pr-s.sw{opacity:0}
+.pr.done .pr-arc{stroke-dasharray:100 0;transition:stroke-dasharray .45s cubic-bezier(.2,.8,.2,1)}
+.pr.done .pr-dot{animation:none;opacity:0;transition:opacity .2s}
+.pr.done .pr-ok{stroke-dashoffset:0;transition:stroke-dashoffset .32s .42s cubic-bezier(.3,.7,.3,1)}
+.pr.done .pr-svg{animation:prPop .55s .7s cubic-bezier(.3,1.7,.5,1)}
+.pr.done .pr-t{animation:prIn .4s .75s both}
+.pr.err .pr-arc{stroke:var(--mut)}
+@keyframes prDot{0%,100%{transform:scale(.55);opacity:.35}50%{transform:scale(1);opacity:1}}
+@keyframes prPop{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1)}}
+@keyframes prIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pr-arc,.pr.done .pr-arc,.pr.done .pr-ok{transition:none}.pr-dot,.pr.done .pr-svg,.pr.done .pr-t{animation:none}}
+
+/* ── 05.12: Помощник у чертежа (luka.js) на компьютере — панель справа во всю высоту, страница сдвигается влево и чертёж
+   остаётся виден (как окно репетитора РК3). Под чертежом — только краткое пояснение шага, подробности — здесь ── */
+@media (min-width:900px){
+  html.lk-open body{padding-right:calc(min(420px,34vw) + 24px)!important;transition:padding-right .2s}
+  html.lk-open body:not(.x) .lk-w.lk-sheet{left:auto!important;right:16px!important;top:calc(var(--hdrh,64px) + 12px)!important;bottom:16px!important;
+    width:min(420px,34vw)!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:20px!important;transform-origin:100% 50%!important}
+  html.lk-open .lk-w.lk-sheet .lk-body{flex:1 1 auto!important;min-height:0;overflow:auto}
+  html.lk-open .lk-w.lk-sheet .lk-grab{display:none}
+}
+@media (min-width:900px) and (prefers-reduced-motion:reduce){ html.lk-open body{transition:none} }
+
+/* ── 05.12: откуда точка (new/origin.js): подпись точки нажимается, найденная точка и её «родители» мигают ── */
+.pl-paper svg.dwg text[data-l]{cursor:pointer}
+@keyframes orHl{0%,100%{fill:var(--or-c,#c9302c)}50%{fill:#F5A524}}
+.pl-paper svg.dwg text.or-hl,.igb-pic svg.igs-steps text.or-hl{fill:#c9302c!important;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;animation:orHl .8s ease-in-out 3}
+.lk-w .lk-orhr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.lk-w .lk-orgo{display:inline-flex;margin-top:6px;min-height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--blue-s);color:var(--acc);font:700 13px var(--sans);cursor:pointer}
+.lk-w .lk-or{margin:8px 0 0!important;flex-wrap:wrap!important}
+@media (prefers-reduced-motion:reduce){ .pl-paper svg.dwg text.or-hl,.igb-pic svg.igs-steps text.or-hl{animation:none} }
+.igb-pic svg.igs-steps text{cursor:pointer}

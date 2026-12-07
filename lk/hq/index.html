@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1222" media="(prefers-color-scheme: dark)">
+<title>mathanov.</title>
+<link rel="icon" href="../../icon-192.png">
+<script>try{var t=JSON.parse(localStorage.getItem('nch2_theme')||'null');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="stylesheet" href="hq.css?v=6">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="mathanov."><img class="logo lg-l" src="logo-light.png" alt="mathanov." width="640" height="108"><img class="logo lg-d" src="logo-dark.png" alt="" width="640" height="108"></a>
+  <div class="budget" id="budget" title="Траты на ИИ в этом месяце"><span id="bTxt">—</span><i><b id="bBar"></b></i></div>
+</header>
+<nav class="tabs" id="tabs" role="tablist">
+  <button data-tab="chat" class="on" role="tab">💬 Разговор</button>
+  <button data-tab="session" role="tab">🧑‍💻 Сеанс</button>
+  <button data-tab="talk" role="tab">🎙 Диктовка</button>
+  <button data-tab="map" role="tab">🗺 Карта</button>
+  <button data-tab="tasks" role="tab">📋 Задачи</button>
+  <button data-tab="people" role="tab">🧑‍🎓 Люди</button>
+  <button data-tab="staff" role="tab">👥 Сотрудники</button>
+</nav>
+<main id="main">
+  <div class="gate" id="gate">Загрузка…</div>
+
+  <section class="view" id="v-chat" hidden>
+    <div class="feed" id="feed"></div>
+    <div class="composer">
+      <textarea id="say" rows="2" placeholder="Говори или пиши: мысли, ответы продакту, «запускай», «что там с задачами?», «откати»…"></textarea>
+      <div class="crow">
+        <button class="mic" id="cMic" aria-pressed="false" title="Говорить"><span class="dot"></span><span id="cMicTxt">Говорить</span></button>
+        <button class="ghost mini" id="cRec" title="Длинный монолог: запись файлом">⏺</button>
+        <span class="hint" id="cHint"></span>
+        <button class="primary" id="cSend">Отправить</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-session" hidden>
+    <div class="row shead">
+      <select id="sList" title="Сеансы"></select>
+      <select id="sModel" title="Исполнитель нового сеанса"></select>
+      <button class="ghost" id="sNew">+ Новый сеанс</button>
+      <span class="pill" id="sState"></span><span class="pill cost" id="sCost"></span><span id="sLinks"></span>
+    </div>
+    <div class="feed" id="sFeed"></div>
+    <div class="composer">
+      <textarea id="sSay" rows="2" placeholder="Говори с исполнителем, как с программистом: что посмотреть, что поправить. Новый сеанс начнётся с этой фразы."></textarea>
+      <div class="crow">
+        <button class="mic" id="sMic" aria-pressed="false" title="Говорить"><span class="dot"></span><span id="sMicTxt">Говорить</span></button>
+        <span class="hint" id="sHint"></span>
+        <button class="ghost" id="sMerge" title="Разрешить влить PR сеанса (только при зелёной проверке)">Влей</button>
+        <button class="ghost danger" id="sStop">Стоп</button>
+        <button class="primary" id="sSend">Отправить</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-talk" hidden>
+    <div class="card talk">
+      <div class="microw">
+        <button class="mic" id="mic" aria-pressed="false" title="Диктовать"><span class="dot"></span><span id="micTxt">Говорить</span></button>
+        <button class="ghost" id="rec" title="Длинный монолог: запись файлом, распознаёт Стенограф">⏺ Запись файлом</button>
+        <span class="hint" id="micHint"></span>
+      </div>
+      <textarea id="mono" placeholder="Говори или пиши как есть: мысли, планы, идеи, сомнения. Аналитик сам разложит по полкам — стратегия, цели, задачи, идеи, балабольство."></textarea>
+      <div class="row">
+        <button class="primary" id="parse">Разобрать</button>
+        <select id="anModel" title="Кто разбирает"></select>
+        <span class="msg" id="tMsg"></span>
+      </div>
+    </div>
+    <div id="lastDump"></div>
+    <h3 class="h">Прошлые разборы</h3>
+    <div id="dumps" class="dumps"></div>
+  </section>
+
+  <section class="view" id="v-map" hidden>
+    <div class="maptools">
+      <button class="ghost" data-add="strategy">+ стратегия</button>
+      <button class="ghost" data-add="goal">+ цель</button>
+      <button class="ghost" data-add="task">+ задача</button>
+      <label class="tog"><input type="checkbox" id="showDone"> показывать готовые</label>
+    </div>
+    <div class="map" id="map"><svg class="links" id="links" aria-hidden="true"></svg>
+      <div class="col" data-col="strategy"><h4>Стратегия</h4><div class="stack"></div></div>
+      <div class="col" data-col="goal"><h4>Цели</h4><div class="stack"></div></div>
+      <div class="col" data-col="task"><h4>Задачи</h4><div class="stack"></div></div>
+    </div>
+    <div class="shelves">
+      <div class="shelf"><h4>💡 Идеи</h4><div id="ideas" class="chips"></div></div>
+      <div class="shelf"><h4>💬 Балабольство <small>— отброшено, но сохранено</small></h4><div id="noise" class="chips mutechips"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-tasks" hidden>
+    <div class="row"><button class="ghost" id="sync">↻ Обновить статусы Цеха</button><span class="msg" id="sMsg"></span></div>
+    <div class="epics" id="epics"></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="view" id="v-people" hidden>
+    <div class="kpis" id="pKpi"></div>
+    <div class="row pbar">
+      <div class="seg" role="tablist"><button class="on" data-pf="today">Сегодня</button><button data-pf="all">Все</button></div>
+      <input id="pFind" placeholder="Поиск по имени или группе" autocomplete="off">
+      <button class="ghost mini" id="pReload" title="Обновить">↻</button>
+    </div>
+    <div class="people" id="pList"></div>
+  </section>
+
+  <section class="view" id="v-staff" hidden>
+    <div class="card">
+      <h3>Конвейер</h3>
+      <div id="roles" class="grid2"></div>
+    </div>
+    <div class="card">
+      <h3>Персонал по видам задач</h3>
+      <p class="hint">Диспетчер оценивает вид и сложность задачи и берёт исполнителя отсюда. На любой задаче можно сменить исполнителя вручную. Если тесты Цеха красные, задача сама уходит к модели сильнее.</p>
+      <div class="tblwrap"><table class="staff" id="staffT"></table></div>
+    </div>
+    <div class="card">
+      <h3>Деньги и выкатка</h3>
+      <div class="grid2">
+        <label>Потолок трат в месяц, ₽<input type="number" id="budgetIn" min="0" step="100"></label>
+        <label>Курс ProxyAPI, ₽ за $<input type="number" id="rateIn" min="1" step="1"></label>
+        <label>Потолок одного сеанса, ₽<input type="number" id="sessIn" min="1" step="50"></label>
+      </div>
+      <label class="tog"><input type="checkbox" id="autoIn"> Автовыкатка: зелёные тесты + одобрение Ревизора → сразу на сайт. Без галочки — PR ждёт твоего «ок».</label>
+      <div class="row"><button class="primary" id="saveS">Сохранить</button><span class="msg" id="stMsg"></span></div>
+      <p class="hint" id="keys"></p>
+    </div>
+    <div class="card">
+      <h3>🧠 Память Штаба</h3>
+      <p class="hint">Правила — в каждой задаче. Уроки (что не вышло, что откатили, что заметил ревизор) и сделанное — в похожих задачах. В разговоре можно сказать «запомни: …».</p>
+      <div class="row"><input id="memIn" placeholder="Новое правило: например, «тексты для студентов — на ты»" style="flex:1"><button class="primary" id="memAdd">Запомнить</button></div>
+      <div id="memList" class="mem"></div>
+    </div>
+    <div class="card">
+      <h3>Все сотрудники</h3>
+      <div class="tblwrap"><table class="cat" id="catT"></table></div>
+      <details class="add"><summary>+ Своя модель</summary>
+        <div class="grid2">
+          <label>Ключ (латиницей)<input id="cKey" placeholder="qwen-coder"></label>
+          <label>Имя модели в ProxyAPI<input id="cId" placeholder="qwen/qwen3-coder"></label>
+          <label>Название<input id="cName" placeholder="Qwen Coder"></label>
+          <label>Вид<select id="cImg"><option value="">текст и код</option><option value="images">картинки</option></select></label>
+          <label>$ за 1 млн токенов на вход<input id="cIn" type="number" step="0.01"></label>
+          <label>$ за 1 млн токенов на выход<input id="cOut" type="number" step="0.01"></label>
+        </div>
+        <div class="row"><button class="primary" id="cAdd">Добавить</button><span class="msg" id="cMsg"></span></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<aside class="drawer" id="drawer" hidden aria-label="Задача">
+  <div class="dhead"><input id="dTitle" class="dtitle"><button class="x" id="dClose" aria-label="Закрыть">✕</button></div>
+  <div class="dmeta">
+    <select id="dType"></select><select id="dParent"></select><select id="dKind"></select><select id="dLevel"></select>
+    <span class="pill" id="dStatus"></span><span class="pill cost" id="dCost"></span>
+  </div>
+  <textarea id="dText" class="dtext" placeholder="Описание"></textarea>
+  <div id="dSpec" class="spec"></div>
+  <div class="chat" id="dChat"></div>
+  <div class="chatin">
+    <textarea id="dSay" placeholder="Ответь продакту или попроси изменить ТЗ…"></textarea>
+    <div class="row">
+      <button class="primary" id="dSend">Обсудить с продактом</button>
+      <button class="ghost mini" id="dMic" title="Диктовать">🎙</button>
+      <select id="dPm" title="Кто ведёт обсуждение"></select>
+    </div>
+    <div id="dSubs"></div>
+  </div>
+  <div class="exec">
+    <h4>Исполнение</h4>
+    <div class="row">
+      <button class="ghost" id="dAssign">Диспетчер: подобрать исполнителя</button>
+      <select id="dModel" title="Исполнитель"></select>
+      <button class="primary" id="dRun">▶ Запустить</button>
+    </div>
+    <div class="msg" id="dMsg"></div>
+    <div id="dResult"></div>
+  </div>
+  <div class="row foot"><button class="ghost" id="dEpic" title="Большая цель: Главный инженер разобьёт её на задачи">🧭 Сделать эпиком</button><button class="ghost danger" id="dArch">В архив</button></div>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+
+<script src="../config.js"></script>
+<script src="hq.js?v=8"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+name: Забрать сайт из nachert
+# Выгрузка сайта идёт отсюда, из открытого репозитория: здесь Actions бесплатны и без лимита минут.
+# В закрытом nachert Actions не запускаются (платные — владелец их не оплачивает, и не будет).
+# Раз в 10 минут: если main в nachert сдвинулся — tools/public-sync.sh переносит исходник сайта сюда,
+# пуш токеном запускает «Сайт — проверка и публикация» (site.yml). Если main тот же — выход за ~10 секунд.
+# Секрет NACHERT_TOKEN: classic-токен владельца со scope repo и workflow (читать nachert, писать сюда и в workflow).
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pull
+  cancel-in-progress: false
+jobs:
+  pull:
+    if: github.repository == 'nachert1830/site'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Что нового в nachert
+        id: h
+        env:
+          T: ${{ secrets.NACHERT_TOKEN }}
+        run: |
+          test -n "$T" || { echo "::error::Нет секрета NACHERT_TOKEN (Settings → Secrets and variables → Actions)"; exit 1; }
+          sha=$(git ls-remote "https://x-access-token:$T@github.com/nachert1830/nachert.git" refs/heads/main | cut -f1)
+          test -n "$sha" || { echo "::error::Токен не читает nachert1830/nachert"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "main nachert: $sha"
+      - uses: actions/cache@v4
+        id: seen
+        with:
+          path: .seen
+          key: nachert-${{ steps.h.outputs.sha }}
+      - if: steps.seen.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: nachert1830/nachert
+          ref: ${{ steps.h.outputs.sha }}
+          token: ${{ secrets.NACHERT_TOKEN }}
+          path: src
+          persist-credentials: false
+      - if: steps.seen.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Выгрузить
+        if: steps.seen.outputs.cache-hit != 'true'
+        env:
+          SITE_TOKEN: ${{ secrets.NACHERT_TOKEN }}
+        run: |
+          git config --global user.name "nachert1830"; git config --global user.email "nachert1830@users.noreply.github.com"
+          cd src && bash tools/public-sync.sh
+          mkdir -p "$GITHUB_WORKSPACE/.seen" && echo ok > "$GITHUB_WORKSPACE/.seen/ok"
