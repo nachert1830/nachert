@@ -18,7 +18,7 @@ a 3D model next to the orthographic drawing, and an AI tutor.*
 Сервер (вход, кабинет, ИИ-наставник) — в отдельном закрытом репозитории.
 
 ```bash
-npm install --no-save playwright@1.47.2 acorn@8 && npx playwright install chromium
+npm install --no-save playwright@1.63.0 acorn@8 && npx playwright install chromium
 node tests/run.js --only=core
 ```
 

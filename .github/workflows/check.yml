@@ -79,7 +79,7 @@ jobs:
           node-version: 20
       - name: Браузер
         if: steps.s.outputs.groups != ''
-        run: npm install --no-save --no-package-lock playwright@1.47.2 acorn@8 && npx playwright install --with-deps chromium
+        run: npm install --no-save --no-package-lock playwright@1.63.0 acorn@8 && npx playwright install --with-deps chromium
       - name: Проверка
         if: steps.s.outputs.groups != ''
         run: node tests/run.js --only=${{ steps.s.outputs.groups }}

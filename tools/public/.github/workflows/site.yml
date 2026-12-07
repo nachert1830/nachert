@@ -42,11 +42,11 @@ jobs:
           path: |
             ~/.cache/ms-playwright
             node_modules
-          key: pw-1.47.2-acorn8-${{ runner.os }}
+          key: pw-1.63.0-acorn8-${{ runner.os }}
       - name: Браузер
         run: |
           if [ "${{ steps.pw.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium >/dev/null
-          else npm install --no-save --no-package-lock playwright@1.47.2 acorn@8 && npx playwright install --with-deps chromium; fi
+          else npm install --no-save --no-package-lock playwright@1.63.0 acorn@8 && npx playwright install --with-deps chromium; fi
       - name: Проверка
         run: node tests/run.js --only=${{ matrix.groups }}
 
