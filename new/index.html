@@ -30344,6 +30344,7 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
       else { if(tr) txt+=`<p class="rk3-qe ${CUR.self?'ok':'no'}"><b>${CUR.self?(hints?'Сошлось, с подсказкой. Шаг засчитан.':'Сошлось. Шаг засчитан.'):'Есть расхождения.'}</b> ${CUR.num!=null&&numAns(q)?'У тебя '+fmt1(CUR.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+TOL+' мм. ':''}${CUR.self?(hints?'Этот тип вернётся скоро — реши его без подсказки.':'Этот тип вернётся позже.'):'Сверь шаги, где разошлось, и реши ещё одну задачу этого типа — шаг засчитается, когда сойдётся.'}</p>`;
         txt+=(T.idea?`<p class="rk3-ans"><b>Главное.</b> ${T.idea.replace(/<[^>]+>/g,'')}</p>`:'')+(Q.fin?qHTML('fin',Q.fin,q):'')+thHTML(T.th); if(Q.fin&&CUR.ans.fin==null) hasQ=true; } } }
   /* S4 */ if(window.LABUI){ if(tr&&last&&rev&&CUR.self!=null) txt+=LABUI.planHTML(CUR); if(LABUI.predOn(CUR)){ txt=LABUI.predHTML(CUR); hasQ=true; } }
+  /* S4: W4 e8-back (back.js) — ниже карточки плана H2 */ if(window.BKUI&&tr&&last&&rev&&CUR.self===true) txt+=BKUI.html(CUR,id,T);
   const R_=k<0?(tr?`<button type="button" class="btn pri" data-sstep="1">Начать →</button>`:`<button type="button" class="btn pri" data-sstep="1">Смотреть разбор →</button>`)
     :!rev?`<button type="button" class="btn pri" data-sstep="1" data-sreveal>Сверить</button>`
     :last?(!tr&&!tDone(tState(getS(),id))?`<button type="button" class="btn pri" data-snew>Теперь реши сам →</button>`:`<button type="button" class="btn pri" data-sfin>${nx?'Следующий шаг →':'Пробный РК3 →'}</button>`):`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`;
@@ -39147,6 +39148,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/lib/lab.js?v=1" defer></script>
 <script src="lab.js?v=2" defer></script>
 <script src="lab-ui.js?v=1" defer></script>
+<script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=1" defer></script><script src="stuck.js?v=1" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=2" defer></script>
