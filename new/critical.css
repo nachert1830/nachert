@@ -1,10 +1,10 @@
 /* стили первого экрана — tools/critical-css.js, вручную не править */
 #hdr{view-transition-name:hdr}
 .nav-bot{view-transition-name:nbot}
-::view-transition-old(root){animation:vtOut .16s ease-in both}
-::view-transition-new(root){animation:vtIn .24s cubic-bezier(.2,.7,.2,1) both}
-@keyframes vtOut{to{opacity:0}}
-@keyframes vtIn{from{opacity:0;transform:translateY(8px)}}
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:vtIn .2s cubic-bezier(.2,.7,.2,1) both}
+
+@keyframes vtIn{from{opacity:0}}
 #liveBar{background:#0a2463;color:#fff}
 
 
@@ -105,8 +105,8 @@ header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper
 .nav-top a.nv{padding:0 14px}}
 @media(min-width:1400px){.bw i{display:inline}}
 @media(max-width:380px){.bw b{font-size:18px}}
-.wrap.page{padding:var(--s4) var(--s4) calc(var(--tabh) + var(--s7) + env(safe-area-inset-bottom));animation:pgin .28s var(--ease)}
-@keyframes pgin{from{opacity:0}to{opacity:1}}
+.wrap.page{padding:var(--s4) var(--s4) calc(var(--tabh) + var(--s7) + env(safe-area-inset-bottom))}
+
 @media(min-width:760px){.wrap.page{padding-left:28px;padding-right:28px}}
 @media(min-width:1080px){.wrap.page{padding-top:var(--s5);padding-bottom:var(--s7)}}
 .ptop{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s2);min-height:var(--tap)}

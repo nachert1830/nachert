@@ -103,10 +103,11 @@ if(A&&s.indexOf(A+'/api/')===0&&!(u instanceof Request)){o=Object.assign({},o||{
 .fxs-qr svg{width:min(260px,72vw);height:auto;border-radius:16px;box-shadow:0 12px 30px -16px rgba(8,11,18,.5)}
 /* переходы между страницами */
 #hdr{view-transition-name:hdr}.nav-bot{view-transition-name:nbot}
-::view-transition-old(root){animation:vtOut .16s ease-in both}
-::view-transition-new(root){animation:vtIn .24s cubic-bezier(.2,.7,.2,1) both}
+/* 07.12: без «мигания»: старая страница стоит под новой (не гаснет в пустой фон), новая ложится поверх; одна анимация вместо трёх */
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:vtIn .2s cubic-bezier(.2,.7,.2,1) both}
 @keyframes vtOut{to{opacity:0}}
-@keyframes vtIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes vtIn{from{opacity:0}}
 .fxs-grab{width:40px;height:5px;border-radius:9px;background:var(--line2);margin:2px auto 10px}
 .fxs-h{padding:2px 6px 10px}.fxs-h b{display:block;font:700 18px var(--disp);color:var(--ink)}.fxs-h span{display:block;font-size:13px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fxs-l{display:grid;gap:4px}
@@ -1306,7 +1307,7 @@ header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper
 @media(max-width:380px){.hprog span{display:none}.bw b{font-size:18px}}
 
 /* ─── страница ─── */
-.wrap.page{padding:var(--s4) var(--s4) calc(var(--tabh) + var(--s7) + env(safe-area-inset-bottom));animation:pgin .28s var(--ease)}
+.wrap.page{padding:var(--s4) var(--s4) calc(var(--tabh) + var(--s7) + env(safe-area-inset-bottom))}
 @keyframes pgin{from{opacity:0}to{opacity:1}}
 @media(min-width:760px){.wrap.page{padding-left:28px;padding-right:28px}}
 @media(min-width:1080px){.wrap.page{padding-top:var(--s5);padding-bottom:var(--s7)}}
@@ -2333,7 +2334,7 @@ body[data-subj=home] .stuck{display:none}
 /* ═ Плавность и «пружинки» ═ */
 :root{--spring:cubic-bezier(.34,1.56,.64,1)}
 @keyframes vIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#view.vin{animation:vIn .28s cubic-bezier(.2,.8,.2,1)}
+#view.vin{animation:none}   /* 07.12: появление страницы — только View Transitions, второй fade давал мигание */
 body.inplayer #view.vin{animation:none}
 .rv{opacity:0;transform:translateY(14px) scale(.985);transition:opacity .4s ease var(--d,0ms),transform .5s var(--spring) var(--d,0ms)}
 .rv.in{opacity:1;transform:none}
@@ -31117,7 +31118,9 @@ const FX={
   },
   reveal(root){
     if(!('IntersectionObserver' in window)||(matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
-    const els=[...root.querySelectorAll('.scard,.hgo-c,.hpain-i,.lcard,.ab-stats>*,.box,.tcard')].slice(0,60);
+    /* 07.12: то, что видно сразу, не «проявляется» (это и было мигание при переходе); плавно — только ниже первого экрана */
+    const H0=innerHeight;
+    const els=[...root.querySelectorAll('.scard,.hgo-c,.hpain-i,.lcard,.ab-stats>*,.box,.tcard')].slice(0,60).filter(e=>e.getBoundingClientRect().top>H0);
     els.forEach((e,i)=>{ e.classList.add('rv'); e.style.setProperty('--d',Math.min(i%8,7)*45+'ms'); });
     const io=new IntersectionObserver(es=>es.forEach(x=>{ if(x.isIntersecting){ x.target.classList.add('in'); io.unobserve(x.target); } }),{threshold:.08});
     els.forEach(e=>io.observe(e));
@@ -32827,7 +32830,10 @@ const NB_NOW={ng:[['2026-11-23',72]],ig:[['2026-11-23',11]]};
 function nbNow(c){ const L=NB_NOW[c]||[], t=new Date(Date.now()+3*3600e3).toISOString().slice(0,10); let n=null; L.forEach(([d,k])=>{ if(d<=t) n=k; }); return n; }
 function nbRing(v,o){
   /* копия /new/: первой — задача, которая сейчас ближе всего к студентам по плану семестра (NB_NOW), а не последняя открытая */
-  const key='nb_cur_'+o.id, items=o.items, now=nbNow(o.id); let start=now!=null?items.findIndex(it=>it.n===now):-1;
+  /* 07.12: вернулся из задачи — кольцо там же, где оставил (в пределах вкладки); первый вход — задача по плану семестра */
+  const key='nb_cur_'+o.id, items=o.items, now=nbNow(o.id); let ses=null; try{ ses=+sessionStorage.getItem(key)||null; }catch(e){}
+  let start=ses!=null?items.findIndex(it=>it.n===ses):-1;
+  if(start<0&&now!=null) start=items.findIndex(it=>it.n===now);
   if(start<0) start=items.findIndex(it=>it.n===ST.get(key,null)); if(start<0) start=Math.max(0,items.findIndex(it=>!it.done));
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'nb2',body:`
    <nav class="nb-sj" aria-label="Предмет"><a href="#/ng/tasks" class="${o.id==='ng'?'on':''}">Начерт</a><a href="#/ig/wb" class="${o.id==='ig'?'on':''}">Инжа</a></nav>
@@ -32838,7 +32844,7 @@ function nbRing(v,o){
    ${o.more||''}`});
   NEXT=null;
   if(!window.RING) return;
-  const R=RING.mount($('nbRing'),{items,start,label:o.subj+' · тетрадь',onFront:(it)=>{ ST.set(key,it.n); const c=$('nbCur'), b=$('nbOpen'); if(c) c.textContent=it.n; if(b){ b.href=it.href; b.firstChild.textContent=o.open+' '+it.n+' '; } }});
+  const R=RING.mount($('nbRing'),{items,start,label:o.subj+' · тетрадь',onFront:(it)=>{ ST.set(key,it.n); try{ sessionStorage.setItem(key,it.n); }catch(e){} const c=$('nbCur'), b=$('nbOpen'); if(c) c.textContent=it.n; if(b){ b.href=it.href; b.firstChild.textContent=o.open+' '+it.n+' '; } }});
   const f=$('nbJump'), inp=$('nbNum');
   const jump=()=>{ const n=parseInt(inp.value,10); const i=items.findIndex(it=>it.n===n); if(i>=0&&R) R.go(i); else if(inp.value) { f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); } };
   inp.addEventListener('input',()=>{ clearTimeout(inp._t); inp._t=setTimeout(jump,350); });
