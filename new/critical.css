@@ -362,6 +362,9 @@ header .brand b,:root[data-theme=dark] header .brand b{color:var(--strap)!import
 .rkp-hero h1{font:800 clamp(26px,7vw,34px)/1.1 var(--disp,var(--sans));letter-spacing:-.02em;color:#fff;margin:6px 0 8px}
 .rkp-go{display:flex;justify-content:center;margin-top:14px;background:#fff!important;color:var(--acc)!important;box-shadow:0 4px 0 rgba(0,0,0,.25)!important}
 
+.wrap.page.rk3-page{animation:none!important}
+
+
 ::view-transition-group(nd-deck){z-index:100}
 ::view-transition-new(nd-deck){animation:none}
 ::view-transition-old(nd-deck){animation:nd-out .16s ease-in both}

@@ -3024,7 +3024,8 @@ body.plfull.inplayer .pl-cap{display:block!important;z-index:165;top:calc(12px +
 .igl-steps{padding:10px;border-radius:18px;background:var(--surf);border:1px solid var(--line)}
 .igl-nav{display:flex;align-items:center;gap:10px;margin:0 0 8px}.igl-nav .btn{flex:none;min-height:46px}.igl-nav .btn:disabled{opacity:.4;pointer-events:none}
 .igl-nt{flex:1;min-width:0;text-align:center}.igl-nt small{display:block;font:700 12px var(--mono);color:var(--mut)}.igl-ttl{display:flex;align-items:center;justify-content:center;text-align:center;min-height:2.5em;margin:0 4px 8px;font:700 17px/1.25 var(--disp)}
-.igl-pic{border:1px solid var(--line);border-radius:12px;background:#fff}.igl-pic svg{display:block;width:100%;height:auto;max-height:calc(100svh - 260px)}
+.igl-pic{border:1px solid var(--line);border-radius:12px;background:#fff}
+.igl-pic.igl-fix{display:flex;align-items:center;justify-content:center;overflow:hidden;max-height:calc(100svh - 230px)}.igl-pic.igl-fix>svg{width:100%!important;height:100%!important;max-height:none!important}.igl-pic svg{display:block;width:100%;height:auto;max-height:calc(100svh - 260px)}
 @media(max-width:640px){.igl-pic svg{max-height:none}.igl-nav .btn{padding:0 12px}}
 .igl-why{margin:10px 2px 0;font-size:15px;line-height:1.6;color:var(--ink2)}.igl-why p{margin:0 0 8px}.igl-why b{color:var(--ink)}
 .igl-why ol{margin:4px 0 10px;padding-left:22px;display:grid;gap:5px}.igl-h{display:block;font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--red)!important}
@@ -5303,6 +5304,10 @@ header .subj a.on{background:var(--strap)!important;color:#fff!important}
 .rk3-fig{background:#fff;border-radius:14px;padding:4px;overflow:hidden}
 .rk3-fig svg{display:block;width:100%;height:auto;margin:0 auto}
 .rk3-sol .rk3-fig{cursor:pointer}
+/* 07.12 (S2): у страниц РК3 нет анимации появления — снятие html.rl-quiet через 450 мс перезапускало pgin, и страница с листом появлялась второй раз */
+.wrap.page.rk3-page{animation:none!important}
+.rk3-skel .rk3-fig{display:flex;align-items:center;justify-content:center}
+.rk3-skel .rk3-fig .rk3-wait{background:none;color:#5b6474}
 .rk3-sb{display:flex;gap:8px;justify-content:space-between;margin:10px 0 4px}
 .rk3-sb .btn{flex:1}
 .rk3-ans{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--red,#c9302c) 8%,var(--surf));font-size:14.5px;line-height:1.45}
@@ -5473,6 +5478,30 @@ body .pl-zoom .pl-zb.past{font:700 12.5px var(--sans)!important;width:auto!impor
 body .pl-zoom .pl-zb.past i{width:10px;height:10px;border-radius:50%;border:2px solid currentColor;display:inline-block;flex:none}
 body .pl-zoom .pl-zb.past.on i{background:currentColor}
 
+/* ═════════ 07.12 (ночь, S2): отработанные линии — блеклые, текущий шаг — яркий; камера и жесты (PZ, CAM) ═════════
+   Построенное на прошлых шагах (.g-old) — прозрачность 0,36 и тоньше: когда линий много, глаз видит только новое; подписи прошлых
+   шагов чуть ярче линий (их читают). Красное искомое из прошлого шага — заметнее серого. Условие (.g-given) — как было, тушью.
+   Только на экране: печать (allStepsHTML, листы ДЗ) — без изменений. Политика цвета — docs/color-policy.md («Прошлые шаги»). */
+@media screen{
+  svg.dwg .g-old{opacity:1}
+  svg.dwg .g-old :is(line,path,polyline,polygon,ellipse,rect,circle){stroke-opacity:.36;fill-opacity:.36}   /* не opacity: без отдельного слоя на каждый элемент — дешевле отрисовка */
+  svg.dwg .g-old .mc{opacity:1}
+  svg.dwg .g-old [stroke-width="2.3"],svg.dwg .g-old [stroke-width="2.5"],svg.dwg .g-old [stroke-width="2.6"],svg.dwg .g-old [stroke-width="2.7"]{stroke-width:1.4px}
+  svg.dwg .g-old [stroke-width="1.6"],svg.dwg .g-old [stroke-width="1.5"],svg.dwg .g-old [stroke-width="1.3"]{stroke-width:1px}
+  svg.dwg .g-old [stroke-width="1.1"],svg.dwg .g-old [stroke-width="1.05"],svg.dwg .g-old [stroke-width="1"]{stroke-width:.75px}
+  svg.dwg .g-old [stroke="#c9302c"]{stroke-opacity:.6}
+  svg.dwg .g-old text{opacity:.62}
+}
+.pz-on{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pz-on>svg.dwg{transform-origin:50% 50%}
+.pz-on.zoomed{cursor:grab}
+.pz-on.zoomed:active{cursor:grabbing}
+svg.dwg.cam-pre .g-new{opacity:0}
+svg.dwg .cam-hl{animation:camhl calc(var(--cam-ms,1800ms)/3) ease-in-out 3 alternate}
+svg.dwg text.cam-hl{animation-name:camhlt}
+@keyframes camhl{to{stroke-width:4px;opacity:1}}
+@keyframes camhlt{to{stroke:#ffd54a;stroke-width:calc(var(--lf,11.5px)*.5);opacity:1}}
+@media (prefers-reduced-motion:reduce){ svg.dwg .cam-hl{animation:none;stroke-width:3.5px;opacity:1} }
 /* ═════════ ЧЕРТЁЖ v5 (редизайн, docs/REDESIGN-PROMPT.md): лист как плакат кафедры ═════════
    • подписи — чертёжный шрифт тип Б (osifont, наклонный), один размер на всех чертежах, подложка цвета бумаги;
    • толщины линий — в экранных пикселях, не зависят от масштаба: контур ≈ 2,3 px, построения ≈ 1 px, линии связи ≈ 0,7 px (ГОСТ 2.303: s и s/3);
@@ -5732,16 +5761,20 @@ document.addEventListener('keydown',function(e){ if(e.defaultPrevented||e.altKey
    размер чертежа при этом не меняется (рост поля = отрицательный отступ сверху) */
 window.liftQ=function(box){ if(!box) return; var t=box.querySelector(':scope>.rkp-solt,.epx-side'); if(!t) return;
   t.style.removeProperty('height'); t.style.removeProperty('flex-basis'); t.style.removeProperty('margin-top'); t.classList.remove('q-lift','q-grow');
+  /* 07.12 (S2): поле поверх низа листа — камера сдвигает чертёж в видимую часть листа (сам лист не меняется) */
+  var fz=box.querySelector(':scope>.rk3-fig'), inset=function(px){ try{ if(fz&&fz._pz) fz._pz.setInset(px); }catch(e){} }; inset(0);
   /* 03.12: высоту пояснения на РК3 студент задаёт сам (ручка над полем) — она важнее автоподстройки */
   /* «поверх чертежа» (кнопка у ручки): чертёж занимает всё место, пояснение лежит на нём полупрозрачной плашкой */
   if(innerWidth<=899&&box.closest('.rk3-page')){ var uh=0, ov=false; try{ uh=+localStorage.getItem('rk3solh')||0; ov=localStorage.getItem('rk3ov')==='1'; }catch(e){}
     box.classList.toggle('ov',ov); var gr=box.querySelector(':scope>.rk3-grip'); if(gr) gr.style.removeProperty('margin-top');
     if(ov&&!uh) uh=Math.min(Math.round(box.clientHeight*.38),t.scrollHeight+2);
     if(uh){ window.rk3Size(box,t,uh); return; } }
-  if(innerWidth>899||!t.querySelector('.rk3-q')) return;
-  var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*(box.closest('.rk3-page')?0.45:0.55):0);
-  /* 03.12: на РК3 поле растёт, а чертёж уменьшается и остаётся целиком видимым — окно вопроса больше не наезжает на чертёж */
-  if(ex>4){ const rk3=!!box.closest('.rk3-page'); t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); if(!rk3) t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add(rk3?'q-grow':'q-lift'); } };
+  /* 07.12 (S2): раскрытые «Как начертить и почему» и таблица данных — тоже поверх низа чертежа, а не за счёт его высоты */
+  if(innerWidth>899||!t.querySelector('.rk3-q,.rk3-x[open],.rk3-dat[open],ol.rk3-hint')) return;
+  var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*(box.closest('.rk3-page')?0.32:0.55):0);   /* РК3: поле закрывает не больше трети листа — ответный чертёж не мельчает, длинный текст прокручивается */
+  /* 07.12 (S2), баг «лист то больше, то меньше»: с 03.12 на РК3 поле росло, а чертёж сжимался — на шагах с вопросом лист был меньше.
+     Теперь, как и в остальных разборах, поле выезжает вверх поверх низа листа (отрицательный отступ), размер листа не меняется */
+  if(ex>4){ t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add('q-lift'); inset(ex+6); } };
 /* высота пояснения РК3; в режиме «поверх чертежа» ручка с полем поднимаются на чертёж, место в колонке — 56 px */
 window.rk3Size=function(box,t,h){ var mx=Math.round(box.clientHeight*.72); h=Math.max(64,Math.min(mx,h)); t.style.setProperty('height',h+'px','important'); t.style.setProperty('flex-basis',h+'px','important');
   t.style.removeProperty('margin-top'); t.classList.remove('q-lift','q-grow'); t.classList.add('u-h'); var g=box.querySelector(':scope>.rk3-grip');
@@ -6565,38 +6598,146 @@ window.DOTPX=function(svg,zs){ try{ if(!svg||!svg.viewBox) return; const vb=svg.
 (function(){ if(!window.ResizeObserver||!window.MutationObserver) return;
   const seen=new WeakSet();
   const fit=svg=>{ try{ const vb=svg.viewBox.baseVal; if(!vb||!vb.width||!svg.clientWidth) return; const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height); if(!(u>0)) return;
-    const lf=Math.max(7,Math.min(40,(innerWidth<900?13:14)/u)); svg.style.setProperty('--lf',lf.toFixed(2)+'px'); window.DOTPX(svg,1);
+    const zs=svg._pzS||1, lf=Math.max(2,Math.min(40,(innerWidth<900?13:14)/(u*zs))); svg.style.setProperty('--lf',lf.toFixed(2)+'px'); window.DOTPX(svg,zs);   /* zs — увеличение жестами (PZ) */
     if(svg._lf&&Math.abs(lf/svg._lf-1)>0.06&&window.DECLUTTER){ clearTimeout(svg._lft); svg._lft=setTimeout(()=>{ svg._lf=lf; delete svg.dataset.dc; try{ DECLUTTER(svg); }catch(e){} },120); }
     else if(!svg._lf){ svg._lf=lf; if(window.DECLUTTER&&!svg.dataset.dc) setTimeout(()=>{ try{ DECLUTTER(svg); }catch(e){} },0); } }catch(e){} };
   const ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));
-  /* «двигать чертёж» на шаге РК3: меняется viewBox (не CSS-масштаб — от него в Safari оставался след из точек), подписи и точки
-     остаются одного размера на экране; увеличение и сдвиг сохраняются между шагами одной задачи, новая задача — с начала */
-  const Z={s:1,cx:.5,cy:.5}, P=new Map(); let g0=null, key=location.hash;
-  const b0=svg=>svg._vb0||(svg._vb0=(()=>{ const b=svg.viewBox.baseVal; return [b.x,b.y,b.width,b.height]; })());
-  const clampZ=()=>{ Z.s=Math.max(1,Math.min(6,Z.s)); const m=.5/Z.s; Z.cx=Math.max(m-.15,Math.min(1-m+.15,Z.cx)); Z.cy=Math.max(m-.15,Math.min(1-m+.15,Z.cy)); if(Z.s===1){ Z.cx=.5; Z.cy=.5; } };
-  const view=svg=>{ if(!svg||!svg.viewBox) return; const [x,y,w,h]=b0(svg), W=w/Z.s, H=h/Z.s;
-    svg.setAttribute('viewBox',[x+Z.cx*w-W/2,y+Z.cy*h-H/2,W,H].map(n=>n.toFixed(2)).join(' ')); fit(svg); };
-  const cur=()=>document.querySelector('#rk3Sol .rk3-fig svg.dwg');
-  const PAN=window.RK3PAN={on:false,view,reset(){ Z.s=1; Z.cx=.5; Z.cy=.5; const v=cur(); if(v) view(v); }};
-  addEventListener('hashchange',()=>{ const k=location.hash.replace(/\/\d+$/,''); if(k!==key){ key=k; Z.s=1; Z.cx=.5; Z.cy=.5; } });
-  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rk3pan]'); if(!b) return; e.preventDefault(); e.stopPropagation(); PAN.on=!PAN.on;
-    const f=b.closest('.rk3-fig'); if(f) f.classList.toggle('pan',PAN.on); b.setAttribute('aria-pressed',PAN.on); if(!PAN.on) PAN.reset(); try{ FX.buzz(8); }catch(_){} },true);
-  document.addEventListener('pointerdown',e=>{ const f=e.target.closest&&e.target.closest('.rk3-fig.pan'); if(!f||e.target.closest('button')) return; const svg=f.querySelector('svg.dwg'); if(!svg) return;
-    P.set(e.pointerId,[e.clientX,e.clientY]); try{ f.setPointerCapture(e.pointerId); }catch(_){} g0={svg,s:Z.s,cx:Z.cx,cy:Z.cy,P:new Map(P)}; e.preventDefault(); });
-  document.addEventListener('pointermove',e=>{ if(!g0||!P.has(e.pointerId)) return; P.set(e.pointerId,[e.clientX,e.clientY]); const svg=g0.svg, [,,w,h]=b0(svg);
-    const u0=Math.min(svg.clientWidth/w,svg.clientHeight/h);
-    const pts=[...P.values()], st=[...g0.P.values()];
-    if(pts.length>=2&&st.length>=2){ const d=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]), d0=Math.hypot(st[0][0]-st[1][0],st[0][1]-st[1][1])||1; Z.s=g0.s*d/d0; }
-    else { const a=pts[0], b=st[0]; Z.s=g0.s; Z.cx=g0.cx-(a[0]-b[0])/(u0*g0.s*w); Z.cy=g0.cy-(a[1]-b[1])/(u0*g0.s*h); }
-    clampZ(); const v=svg.isConnected?svg:cur(); if(v) view(v); });
-  const up=e=>{ if(!P.has(e.pointerId)) return; P.delete(e.pointerId); g0=P.size&&g0?{svg:g0.svg,s:Z.s,cx:Z.cx,cy:Z.cy,P:new Map(P)}:null; };
-  document.addEventListener('pointerup',up); document.addEventListener('pointercancel',up);
-  document.addEventListener('wheel',e=>{ const f=e.target.closest&&e.target.closest('.rk3-fig.pan'); if(!f) return; e.preventDefault(); Z.s*=Math.exp(-e.deltaY*.002); clampZ(); const v=f.querySelector('svg.dwg'); if(v) view(v); },{passive:false});
-  document.addEventListener('dblclick',e=>{ if(e.target.closest&&e.target.closest('.rk3-fig.pan')) PAN.reset(); });
-  let tm=0; const scan=()=>{ tm=0; document.querySelectorAll('.rk3-fig svg.dwg,.rkp-fig svg.dwg').forEach(svg=>{ if(seen.has(svg)) return; seen.add(svg); ro.observe(svg);
-      if(Z.s!==1&&svg.closest('#rk3Sol')) view(svg); else fit(svg); }); };
+  /* 07.12 (ночь, S2): «двигать чертёж» — кнопки больше нет (её надо было найти и включить, а без неё чертёж не двигался).
+     Жесты всегда работают сами — модуль PZ ниже; здесь — только подписи и точки под масштаб (fit). RK3PAN оставлен заглушкой для старых вызовов */
+  window.RK3PAN={on:false,view(){},reset(){ const z=window.PZ&&PZ.active(); if(z) z.reset(0); }};
+  let tm=0; const scan=()=>{ tm=0; document.querySelectorAll('.rk3-fig svg.dwg,.rkp-fig svg.dwg').forEach(svg=>{ if(seen.has(svg)) return; seen.add(svg); ro.observe(svg); fit(svg); }); };
+  window.FITLBL=fit;
   const go=()=>{ if(!tm) tm=requestAnimationFrame(scan); };
   if(document.body) new MutationObserver(go).observe(document.body,{childList:true,subtree:true}); else addEventListener('DOMContentLoaded',()=>new MutationObserver(go).observe(document.body,{childList:true,subtree:true}));
+})();
+/* ═════════ PZ и CAM (07.12, ночь, S2): жесты чертежа и «камера» — один модуль для плеера тетради (.pl-paper) и РК3 (.rk3-fig) ═════════
+   Жесты: щипок — масштаб вокруг пальцев; один палец при увеличении — сдвиг; двойное касание — приблизить / вернуть весь чертёж;
+   колесо мыши и щипок трекпада — масштаб, двумя пальцами по трекпаду при увеличении — сдвиг. Без увеличения один палец — свайп (шаг).
+   Двигается один слой — сам svg (CSS transform, на время жеста — отдельный слой композитора): за кадр SVG не перерисовывается.
+   Подписи и точки пересчитываются под новый масштаб один раз — когда жест закончился (o.relabel / FITLBL).
+   Камера (CAM, docs/CAMERA-API.md): плавный наезд на зону построения, подсветка и прорисовка линий — для шага и для ИИ-агента. */
+window.PZ=(function(){
+  const RM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
+  const EASE='cubic-bezier(.22,.7,.2,1)';
+  let LAST=null;
+  function attach(box,o){
+    if(!box) return null;
+    if(box._pz){ const z=box._pz; z.o=o||z.o; if(o&&o.state) z.Z=o.state; z.sync(); LAST=z; return z; }
+    o=o||{};
+    const z={box,o,Z:o.state||{s:1,x:0,y:0},inset:0}; box._pz=z; LAST=z;
+    const layer=()=>box.querySelector(z.o.sel||'svg.dwg');
+    const MAX=()=>z.o.max||8;
+    const k=()=>{ const L=layer(), H=L?L.clientHeight:0; return z.inset>0&&H>0?Math.max(.35,(H-z.inset)/H):1; };
+    const dy0=()=>-z.inset/2;
+    const clamp=()=>{ const Z=z.Z, L=layer(); if(!L) return; Z.s=Math.max(1,Math.min(MAX(),Z.s)); const W=L.clientWidth, H=L.clientHeight, S=Z.s*k();
+      const mx=Math.max(0,(S*W-W)/2), my=Math.max(0,(S*H-(H-z.inset))/2); Z.x=Math.max(-mx,Math.min(mx,Z.x)); Z.y=Math.max(-my,Math.min(my,Z.y)); if(Z.s<=1.001){ Z.s=1; Z.x=0; Z.y=0; } };
+    let st=0;
+    z.apply=(ms,quiet)=>{ const L=layer(); if(!L) return; clamp(); z.quiet=!!quiet; const Z=z.Z, S=Z.s*k();
+      L.style.transformOrigin='50% 50%';
+      L.style.transition=ms>0?'transform '+ms+'ms '+EASE:'none';
+      if(ms>0||z.live) L.style.willChange='transform';
+      const tr=(S===1&&Z.x===0&&Z.y===0&&!z.inset)?'':'translate3d('+Z.x.toFixed(2)+'px,'+(Z.y+dy0()).toFixed(2)+'px,0) scale('+S.toFixed(4)+')';
+      if(L.style.transform!==tr) L.style.transform=tr;
+      L._pzS=S; box.classList.toggle('zoomed',Z.s>1.01);
+      clearTimeout(st); st=setTimeout(settle,(ms>0?ms:0)+140); };
+    /* жест закончился: слой снова растровый как обычно (чёткие линии), подписи и точки — под новый масштаб */
+    const settle=()=>{ const L=layer(); if(!L||z.live) return; L.style.willChange=''; L.style.transition='';
+      /* наезд камеры на шаге (quiet) подписи не переставляет: это дорого (DECLUTTER), а при ×1,45 подписи и так читаются */
+      if(!z.quiet) try{ if(z.o.relabel) z.o.relabel(L,L._pzS||1); else if(window.FITLBL) FITLBL(L); }catch(e){} try{ z.o.onChange&&z.o.onChange(z.Z); }catch(e){} };
+    /* точка (cx, cy) экрана остаётся под пальцем при смене масштаба */
+    const at=(ns,cx,cy,ms)=>{ const L=layer(); if(!L) return; const Z=z.Z, r=L.getBoundingClientRect(), S=Z.s*k();
+      const c0x=r.left+r.width/2-Z.x, c0y=r.top+r.height/2-(Z.y+dy0()); ns=Math.max(1,Math.min(MAX(),ns)); const f=ns/Z.s, px=cx-c0x, py=cy-c0y, ty=Z.y+dy0();
+      Z.x=px-f*(px-Z.x); Z.y=(py-f*(py-ty))-dy0(); Z.s=ns; z.apply(ms||0); };
+    z.zoomAt=(s,cx,cy,ms)=>{ z.Z.user=true; at(s,cx,cy,ms); };
+    z.reset=(ms,quiet)=>{ const Z=z.Z; Z.s=1; Z.x=0; Z.y=0; Z.user=false; z.apply(ms==null?(RM()?0:280):ms,quiet); };
+    /* прямоугольник листа (единицы viewBox) — в центр видимой части; zoom — во сколько раз (по умолчанию — чтобы вошёл с полями) */
+    z.focusRect=(R,op)=>{ op=op||{}; const L=layer(); if(!L||!L.viewBox||!R) return false; const vb=L.viewBox.baseVal; if(!vb||!vb.width) return false;
+      const W=L.clientWidth, H=L.clientHeight, u=Math.min(W/vb.width,H/vb.height); if(!(u>0)) return false;
+      const ox=(W-vb.width*u)/2, oy=(H-vb.height*u)/2, qx=(R[0]+R[2]/2-vb.x)*u+ox-W/2, qy=(R[1]+R[3]/2-vb.y)*u+oy-H/2;
+      const Hv=H-z.inset, kk=k(), m=op.pad||1.3, fitS=Math.min(W/Math.max(1,R[2]*u*m),Hv/Math.max(1,R[3]*u*m))/kk;
+      let s=op.zoom!=null?+op.zoom:fitS; s=Math.max(1,Math.min(op.cap||MAX(),s)); if(op.zoom==null&&op.cap&&s<1.12) s=1;
+      const Z=z.Z, S=s*kk; Z.s=s; Z.x=-S*qx; Z.y=-S*qy; z.apply(op.ms==null?(RM()?0:420):(RM()?0:op.ms),op.quiet); return true; };
+    z.setInset=(px,ms)=>{ px=Math.max(0,Math.round(px||0)); if(px===z.inset) return; z.inset=px; z.apply(ms==null?(RM()?0:220):ms); };
+    z.layer=layer;
+    /* новый svg (следующий шаг): тот же масштаб и сдвиг сразу, без анимации */
+    z.sync=()=>{ const L=layer(); if(L&&L!==z.L){ z.L=L; z.apply(0); } };
+    /* ── указатели ── */
+    const P=new Map(); let pin=null, lastTap=null, tapT=0;
+    box.style.touchAction='none'; box.classList.add('pz-on');
+    const skip=e=>e.target.closest&&e.target.closest('button,a,input,textarea,select,label,summary,.pl-zoom,.lk-b,.lk-w,.gpin-b,.pl-ask3d');
+    box.addEventListener('pointerdown',e=>{ if(e.button>0||skip(e)) return; P.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),mv:false}); try{ box.setPointerCapture(e.pointerId); }catch(_){}
+      if(P.size===2){ const a=[...P.values()]; pin={d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,s0:z.Z.s,mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2}; z.live=true; clearTimeout(tapT); lastTap=null; } });
+    box.addEventListener('pointermove',e=>{ const p=P.get(e.pointerId); if(!p) return; const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+      if(Math.hypot(p.x-p.x0,p.y-p.y0)>9) p.mv=true;
+      if(P.size>=2&&pin){ const a=[...P.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y), mx=(a[0].x+a[1].x)/2, my=(a[0].y+a[1].y)/2;
+        z.Z.x+=mx-pin.mx; z.Z.y+=my-pin.my; pin.mx=mx; pin.my=my; z.Z.user=true; at(pin.s0*d/pin.d0,mx,my,0); return; }
+      if(z.Z.s>1.01&&p.mv){ z.live=true; z.Z.x+=dx; z.Z.y+=dy; z.Z.user=true; z.apply(0); } },{passive:true});
+    const up=e=>{ const p=P.get(e.pointerId); if(!p) return; P.delete(e.pointerId);
+      z.moved=p.mv||pin?performance.now():z.moved;
+      if(pin){ if(P.size<2){ pin=null; } if(!P.size){ z.live=false; z.apply(0); } else { P.forEach(q=>{ q.mv=true; }); } return; }
+      if(P.size) return; const was=z.live; z.live=false; if(was) z.apply(0);
+      if(e.type==='pointercancel') return;
+      const dx=p.x-p.x0, dy=p.y-p.y0, dt=performance.now()-p.t0;
+      if(!p.mv&&dt<500){ const now=performance.now();
+        if(lastTap&&now-lastTap.t<320&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<40){ clearTimeout(tapT); lastTap=null;
+          if(z.Z.s>1.2) z.reset(); else z.zoomAt(2.5,p.x,p.y,RM()?0:260); return; }
+        lastTap={t:now,x:p.x,y:p.y}; if(z.o.onTap){ clearTimeout(tapT); tapT=setTimeout(()=>{ lastTap=null; try{ z.o.onTap(); }catch(err){ console.error(err); } },300); } return; }
+      if(z.Z.s<=1.01&&z.o.onSwipe&&Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&dt<900){ try{ z.o.onSwipe(dx<0?1:-1); }catch(err){ console.error(err); } } };
+    box.addEventListener('pointerup',up); box.addEventListener('pointercancel',up);
+    box.addEventListener('wheel',e=>{ if(skip(e)) return; e.preventDefault(); z.Z.user=true;
+      if(!e.ctrlKey&&z.Z.s>1.01&&(Math.abs(e.deltaX)>.5||e.shiftKey)){ z.Z.x-=e.deltaX||(e.shiftKey?e.deltaY:0); if(!e.shiftKey) z.Z.y-=e.deltaY; z.apply(0); return; }
+      at(z.Z.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY,0); },{passive:false});
+    /* жест не должен превращаться в клик по чертежу (переход на шаг, «откуда точка») */
+    box.addEventListener('click',e=>{ if(performance.now()-(z.moved||0)<400&&!skip(e)){ e.preventDefault(); e.stopPropagation(); } },true);
+    z.sync(); return z; }
+  function active(){ if(LAST&&LAST.box.isConnected) return LAST; const b=[...document.querySelectorAll('.pz-on')].reverse().find(x=>x._pz&&x.offsetParent!==null); return b?(LAST=b._pz):null; }
+  return {attach,active,RM};
+})();
+
+window.CAM=(function(){
+  const norm=x=>String(x==null?'':x).replace(/\s+/g,'').replace(/'/g,'′').replace(/"/g,'″').replace(/<[^>]+>/g,'');
+  const GEO='line,path,polyline,polygon,ellipse,circle,rect';
+  function svgOf(z){ return z&&z.layer(); }
+  /* ids → элементы чертежа: 'new' | 'old' | 'given' (построения шага), CSS-селектор, подпись («A′», «h″», «Σ₁») или массив из них */
+  function els(svg,ids){ if(!svg||ids==null) return []; const out=new Set();
+    [].concat(ids).forEach(id=>{ if(id&&id.nodeType===1){ out.add(id); return; } const s=String(id).trim(); if(!s) return;
+      if(/^(new|old|given)$/.test(s)){ svg.querySelectorAll('.g-'+s+' :is('+GEO+'),.g-'+s+' text').forEach(e=>out.add(e)); return; }
+      if(/^[.#\[]/.test(s)){ try{ svg.querySelectorAll(s).forEach(e=>out.add(e)); }catch(e){} return; }
+      const n=norm(s); svg.querySelectorAll('text').forEach(t=>{ if(norm(t.textContent).split('≡').includes(n)||norm(t.textContent)===n){ out.add(t);
+        const x=+(t.dataset.x0||t.getAttribute('x')), y=+(t.dataset.y0||t.getAttribute('y'));
+        if(isFinite(x)&&isFinite(y)) svg.querySelectorAll('circle').forEach(c=>{ if(Math.hypot(+c.getAttribute('cx')-x,+c.getAttribute('cy')-y)<16) out.add(c); }); } }); });
+    return [...out].filter(e=>!e.closest('.halo,.back,defs')); }
+  function bbox(svg,ids){ if(Array.isArray(ids)&&ids.length===4&&ids.every(v=>typeof v==='number')) return ids;
+    if(ids&&typeof ids==='object'&&!Array.isArray(ids)&&'w' in ids) return [ids.x,ids.y,ids.w,ids.h];
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; els(svg,ids).forEach(e=>{ try{ const b=e.getBBox(); if(!b||(!b.width&&!b.height&&e.tagName!=='circle')) return; x0=Math.min(x0,b.x); y0=Math.min(y0,b.y); x1=Math.max(x1,b.x+b.width); y1=Math.max(y1,b.y+b.height); }catch(_){} });
+    return isFinite(x0)?[x0,y0,Math.max(x1-x0,8),Math.max(y1-y0,8)]:null; }
+  function focus(t,o){ o=o||{}; const z=PZ.active(), svg=svgOf(z); if(!svg) return false; const R=bbox(svg,t); if(!R) return false; z.Z.user=true; return z.focusRect(R,{zoom:o.zoom,ms:o.ms,cap:o.cap}); }
+  function reset(ms){ const z=PZ.active(); if(!z) return false; z.reset(ms); return true; }
+  function highlight(ids,ms){ const z=PZ.active(), svg=svgOf(z); if(!svg) return 0; const L=els(svg,ids); ms=ms||1800;
+    L.forEach(e=>{ e.classList.remove('cam-hl'); void e.getBBox; e.classList.add('cam-hl'); e.style.setProperty('--cam-ms',(PZ.RM()?0:ms)+'ms'); });
+    setTimeout(()=>L.forEach(e=>e.classList.remove('cam-hl')),ms+60); return L.length; }
+  /* линии появляются «на глазах»: сплошные прорисовываются (stroke-dashoffset), штриховые, точки и подписи — проявляются */
+  function drawIn(ids,ms){ const z=PZ.active(), svg=svgOf(z); if(!svg||PZ.RM()) return 0; ms=ms||700; const L=els(svg,ids).slice(0,60), st=Math.min(90,ms/Math.max(1,L.length));
+    L.forEach((e,i)=>{ try{ const t=e.tagName, d=Math.round(i*st);
+      if((t==='line'||t==='path'||t==='polyline')&&!e.getAttribute('stroke-dasharray')){ let len=e.getTotalLength?e.getTotalLength():0; if(!(len>0)) return;
+        const m=e.getScreenCTM&&e.getScreenCTM(); len*=Math.max(1,m?Math.hypot(m.a,m.b):1);
+        e.animate([{strokeDasharray:len+' '+len,strokeDashoffset:len},{strokeDasharray:len+' '+len,strokeDashoffset:0}],{duration:ms,delay:d,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'}); }
+      else e.animate([{opacity:0},{opacity:1}],{duration:Math.round(ms*.6),delay:d,fill:'backwards'}); }catch(_){} });
+    return L.length; }
+  /* шаг сменился: камера наезжает на новое построение (не больше ×1,45 и только если оно занимает малую часть листа), новые линии прорисовываются.
+     Если студент сам увеличил чертёж — камера его не дёргает. o: {draw:true, back:false} */
+  /* работа камеры — в следующем кадре: смена шага рисуется сразу, без расчёта длин и рамок в обработчике нажатия;
+     новое построение до начала прорисовки спрятано (cam-pre), чтобы не мелькнуло целиком */
+  function step(o){ o=o||{}; const z=PZ.active(), svg=svgOf(z); if(!svg) return; const rm=PZ.RM();
+    if(o.draw&&!rm) svg.classList.add('cam-pre');
+    requestAnimationFrame(()=>{ if(!svg.isConnected) return; svg.classList.remove('cam-pre'); step0(z,svg,o); }); }
+  function step0(z,svg,o){
+    if(o.draw) drawIn('new',700);
+    if(z.Z.user||PZ.RM()) return;
+    const R=bbox(svg,'new'), vb=svg.viewBox&&svg.viewBox.baseVal;
+    if(!R||!vb||!vb.width||(R[2]*R[3])/(vb.width*vb.height)>.3){ if(z.Z.s!==1) z.reset(380,true); }
+    else z.focusRect(R,{cap:1.45,pad:1.6,ms:420,quiet:true}); }
+  return {focus,reset,highlight,drawIn,step,bbox:(ids)=>{ const z=PZ.active(); return bbox(svgOf(z),ids); },els:(ids)=>{ const z=PZ.active(); return els(svgOf(z),ids); }};
 })();
 function DRAWIN(els,stagger){
   [...els].slice(0,40).forEach((e,i)=>{ try{
@@ -6897,9 +7038,11 @@ function mount(root,t,opt){
     const paper=root.querySelector('.pl-paper'), sc=root.querySelector('.pl-scroll'), side=root.querySelector('.pl-side'); if(!paper||!sc||!side) return;
     const mob=window.innerWidth<900&&document.body.classList.contains('inplayer')&&!S.full&&!S.peek;
     if(mob&&opt.drag){ const H=paper.clientHeight+side.clientHeight, lo=58, hi=Math.max(lo,H-140), def=Math.round(H*0.3), h=opt.lean?Math.round(Math.max(lo,Math.min(hi,side.offsetHeight-sc.clientHeight+sc.scrollHeight+2))):Math.round(Math.max(lo,Math.min(hi,S.sh||def)));   /* копия, разбор ДЗ: шторка — по подписи шага, чертежу — всё остальное */
-      side.style.maxHeight=h+'px'; side.style.height=h+'px'; }
-    else if(mob){ side.style.maxHeight=''; const H=paper.clientHeight+side.clientHeight; if(H>200){ const need=sc.scrollHeight+2, tx=Math.round(Math.max(Math.min(96,need),Math.min(H*(S.sheet?0.62:0.24),need))); side.style.maxHeight=tx+'px'; side.style.height=tx+'px'; } }
-    else { side.style.maxHeight=''; side.style.height=''; }
+      side.style.maxHeight=h+'px'; side.style.setProperty('height',h+'px','important'); }   /* important: стиль «height:auto!important» (ПЛЕЕР ЗАДАЧИ v6) иначе сжимал шторку по тексту шага, и лист прыгал */
+    /* 07.12 (ночь, S2): лист не «дышит» — высота пояснения постоянная (24 % колонки, не меньше 96 px), не по длине текста шага:
+       раньше короткий шаг отдавал место чертежу, длинный забирал — белый лист то рос, то сжимался. Длинный текст прокручивается внутри («дальше ↓») */
+    else if(mob){ side.style.maxHeight=''; const H=paper.clientHeight+side.clientHeight; if(H>200){ const tx=Math.round(S.sheet?Math.max(96,H*0.62):Math.max(96,H*0.24)); side.style.maxHeight=tx+'px'; side.style.setProperty('height',tx+'px','important'); } }
+    else { side.style.maxHeight=''; side.style.removeProperty('height'); }
     const more=()=>{ if(side) side.classList.toggle('more',sc.scrollHeight-sc.clientHeight-sc.scrollTop>6); };
     more(); if(!sc._more){ sc._more=1; sc.addEventListener('scroll',more,{passive:true}); }
   }catch(e){} }
@@ -6936,12 +7079,11 @@ function mount(root,t,opt){
     let info=''; try{ info=opt.rep.info(); }catch(e){}
     return '';   /* «задача вернётся…» на экране конца не показываем: тренировка сама её предложит */
   }
-  let lastK=-1;
+  let lastK=-1, lastPi=-1;
+  /* 07.12 (S2): камера — на новый шаг плавно наезжает на зону нового построения, новые линии прорисовываются (CAM, docs/CAMERA-API.md) */
   function glowNew(){
-    const fwd=S.k>lastK&&lastK>=0; lastK=S.k; if(!fwd) return;
-    if(matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    const svg=root.querySelector('.pl-paper svg'); if(!svg) return;
-    DRAWIN(svg.querySelectorAll('.g-new :is(line,path,polyline), .g-new circle'),110);
+    const fwd=S.k>lastK&&lastK>=0&&S.pi===lastPi, moved=S.k!==lastK||S.pi!==lastPi; lastK=S.k; lastPi=S.pi; if(!moved) return;
+    try{ if(window.CAM) CAM.step({draw:fwd}); }catch(e){}
   }
   function helpHTML(st,k,p){
     let g=[]; try{ g=GLOSS.find((st.t||'')+' '+(st.d||'')+' '+(st.why||''),3); }catch(e){}
@@ -6955,7 +7097,7 @@ function mount(root,t,opt){
     const grip=root.querySelector('.pl-grip');
     if(grip){ const side=root.querySelector('.pl-side'), paper=root.querySelector('.pl-paper'); let d=null;
       const lim=()=>{ const H=paper.clientHeight+side.clientHeight; return [58,Math.max(58,H-140),H]; };
-      const setH=h=>{ const [lo,hi]=lim(); h=Math.round(Math.max(lo,Math.min(hi,h))); side.style.height=side.style.maxHeight=h+'px'; S.sh=h; return h; };
+      const setH=h=>{ const [lo,hi]=lim(); h=Math.round(Math.max(lo,Math.min(hi,h))); side.style.maxHeight=h+'px'; side.style.setProperty('height',h+'px','important'); S.sh=h; return h; };
       const save=()=>{ try{ localStorage.setItem('nch_plsh',String(S.sh)); }catch(e){} };
       grip.addEventListener('pointerdown',e=>{ d={y:e.clientY,h:side.clientHeight,m:false}; try{ grip.setPointerCapture(e.pointerId); }catch(x){} side.classList.add('dragging'); e.preventDefault(); });
       grip.addEventListener('pointermove',e=>{ if(!d) return; const dy=e.clientY-d.y; if(Math.abs(dy)>3) d.m=true; if(d.m) setH(d.h-dy); });
@@ -6995,36 +7137,23 @@ function mount(root,t,opt){
       cd.addEventListener('click',()=>tg()); cd.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } }); }
     const pr=q('.pl-pres'); if(pr) pr.addEventListener('click',()=>{ document.body.classList.toggle('present'); if(document.body.classList.contains('present')&&document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); else if(document.fullscreenElement) document.exitFullscreen(); });
   }
-  /* масштаб и сдвиг чертежа: колесо, щипок, перетаскивание, двойной тап; состояние живёт между шагами */
+  /* масштаб и сдвиг чертежа: колесо, щипок, перетаскивание, двойной тап; состояние живёт между шагами.
+     07.12 (S2): жесты — общий модуль PZ (один слой, transform, без перерисовки SVG за кадр); подписи и точки — под масштаб после жеста */
   function zoomBind(){
     const paper=root.querySelector('.pl-paper'), svg=paper&&paper.querySelector('svg.dwg'); if(!svg) return;
-    const Z=S.z, MAXS=8;
-    const clamp=()=>{ Z.s=Math.max(1,Math.min(MAXS,Z.s)); const r=paper.getBoundingClientRect(), mx=(Z.s-1)*r.width/2, my=(Z.s-1)*r.height/2;
-      if(Z.s===1){ Z.x=0; Z.y=0; } else { Z.x=Math.max(-mx,Math.min(mx,Z.x)); Z.y=Math.max(-my,Math.min(my,Z.y)); } };
-    const lblScale=()=>{ try{ const vb=svg.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const lf=Math.min(px/(u*Z.s),11.5*2.3); svg.style.setProperty('--lf',lf+'px'); DOTPX(svg,Z.s);
+    const lblScale=(L,zs)=>{ try{ const vb=L.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(L.clientWidth/vb.width,L.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const lf=Math.min(px/(u*zs),11.5*2.3); L.style.setProperty('--lf',lf+'px'); DOTPX(L,zs);
       /* подписи заново расставляются под новый размер (при увеличении им просторнее) */
-      if(svg._lf&&Math.abs(lf/svg._lf-1)>0.08&&window.DECLUTTER){ clearTimeout(svg._lft); svg._lft=setTimeout(()=>{ svg._lf=lf; delete svg.dataset.dc; DECLUTTER(svg); },160); } else if(!svg._lf) svg._lf=lf; }catch(e){} };
-    const apply=()=>{ clamp(); lblScale(); svg.style.transformOrigin='50% 50%'; svg.style.transform=Z.s===1?'':'translate('+Z.x+'px,'+Z.y+'px) scale('+Z.s+')'; paper.classList.toggle('zoomed',Z.s>1); };
-    const at=(ns,cx,cy)=>{ const r=paper.getBoundingClientRect(), px=cx-r.left-r.width/2, py=cy-r.top-r.height/2; ns=Math.max(1,Math.min(MAXS,ns)); const f=ns/Z.s; Z.x=px-f*(px-Z.x); Z.y=py-f*(py-Z.y); Z.s=ns; apply(); };
-    apply();
+      if(L._lf&&Math.abs(lf/L._lf-1)>0.08&&window.DECLUTTER){ clearTimeout(L._lft); L._lft=setTimeout(()=>{ L._lf=lf; delete L.dataset.dc; DECLUTTER(L); },160); } else if(!L._lf) L._lf=lf; }catch(e){} };
+    const bump=()=>{ paper.classList.add('bump'); setTimeout(()=>paper.classList.remove('bump'),260); };
+    const z=PZ.attach(paper,{state:S.z,max:8,relabel:lblScale,
+      /* свайп по чертежу (без увеличения): влево — дальше, вправо — назад; на краях — пункт задачи, иначе «упор» */
+      onSwipe:dir=>{ if(dir>0){ if(hidden(S.k)){ S.shown[S.pi+':'+S.k]=1; render(); } else if(S.k<N()) go(S.k+1); else if(S.pi<parts.length-1){ S.pi++; S.k=0; S.z={s:1,x:0,y:0}; render(); } else bump(); }
+        else { if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); else bump(); } }});
+    lblScale(svg,svg._pzS||1);
     /* высота чертежа меняется после отрисовки (шторка пояснения) — точки пересчитать, чтобы не «дышали» */
-    if(window.ResizeObserver){ if(S._dro) S._dro.disconnect(); S._dro=new ResizeObserver(()=>DOTPX(svg,Z.s)); S._dro.observe(svg); }
-    paper.style.touchAction='none';
-    paper.addEventListener('wheel',e=>{ if(e.target.closest('.lk-w')) return; e.preventDefault(); at(Z.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY); },{passive:false});
-    const P=new Map(); let d0=0,s0=1,lastTap=0,moved=false;
-    paper.addEventListener('pointerdown',e=>{ if(e.target.closest('.pl-zoom,.lk-b,.lk-w')) return; P.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=false; try{paper.setPointerCapture(e.pointerId);}catch(_){}
-      if(P.size===2){ const a=[...P.values()]; d0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); s0=Z.s; } });
-    paper.addEventListener('pointermove',e=>{ const o=P.get(e.pointerId); if(!o) return;
-      if(P.size===2){ P.set(e.pointerId,{x:e.clientX,y:e.clientY}); const a=[...P.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); if(d0>0) at(s0*d/d0,(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2); moved=true; return; }
-      const dx=e.clientX-o.x, dy=e.clientY-o.y; if(Z.s===1&&P.size===1){ o.sx=(o.sx||0)+dx; o.sy=(o.sy||0)+dy; } if(Math.abs(dx)+Math.abs(dy)>2) moved=true; P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:o.sx,sy:o.sy});
-      if(Z.s>1){ Z.x+=dx; Z.y+=dy; apply(); } });
-    const up=e=>{ const o0=P.get(e.pointerId); const had=P.delete(e.pointerId); if(!had) return;
-      if(o0&&Z.s===1&&e.pointerType!=='mouse'&&Math.abs(o0.sx||0)>56&&Math.abs(o0.sy||0)<46&&P.size===0){ const dir=(o0.sx<0)?1:-1; if(dir>0&&S.k>=N()){ paper.classList.add('bump'); setTimeout(()=>paper.classList.remove('bump'),260); } else if(dir<0&&S.k===0){ paper.classList.add('bump'); setTimeout(()=>paper.classList.remove('bump'),260); } else { if(dir>0&&hidden(S.k)){ S.shown[S.pi+':'+S.k]=1; render(); } else go(S.k+dir); } return; }
-      if(!moved&&P.size===0&&e.pointerType!=='mouse'||(!moved&&e.type==='pointerup'&&e.pointerType==='mouse'&&false)){ const t=Date.now(); if(t-lastTap<320){ at(Z.s>1.2?1:2.6,e.clientX,e.clientY); lastTap=0; } else lastTap=t; } };
-    paper.addEventListener('pointerup',up); paper.addEventListener('pointercancel',e=>{P.delete(e.pointerId);});
-    paper.addEventListener('dblclick',e=>{ if(e.target.closest('.pl-zoom')) return; at(Z.s>1.2?1:2.6,e.clientX,e.clientY); });
-    paper.querySelectorAll('.pl-zb').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const z=b.dataset.z, r=paper.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
-      if(z==='in') at(Z.s*1.5,cx,cy); else if(z==='out') at(Z.s/1.5,cx,cy); else if(z==='reset'){ Z.s=1;Z.x=0;Z.y=0; apply(); } else if(z==='full'){ S.full=!S.full; S.ftext=false; Z.s=1;Z.x=0;Z.y=0; render(); } else if(z==='text'){ S.ftext=!S.ftext; render(); } else if(z==='past'){ try{ localStorage.setItem('nch_past',PASTHIDE()?'show':'hide'); }catch(_){} render(); } else if((z==='3d'||z==='meth')&&S.mode==='try'&&!S.saw3d) ask3d(paper,z); else if(z==='3d'&&window.TASK3D) TASK3D.open(t,S.pi,S.k); else if(z==='meth'&&window.METHANIM) METHANIM.open(t); else if(z==='form'&&window.SURFLAB) SURFLAB.open((partsOf(t)[S.pi]||{}).form); }));
+    if(window.ResizeObserver){ if(S._dro) S._dro.disconnect(); S._dro=new ResizeObserver(()=>lblScale(svg,svg._pzS||1)); S._dro.observe(svg); }
+    paper.querySelectorAll('.pl-zb').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const zz=b.dataset.z, r=paper.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+      if(zz==='in') z.zoomAt(S.z.s*1.5,cx,cy,200); else if(zz==='out') z.zoomAt(S.z.s/1.5,cx,cy,200); else if(zz==='reset') z.reset(); else if(zz==='full'){ S.full=!S.full; S.ftext=false; S.z.s=1; S.z.x=0; S.z.y=0; S.z.user=false; render(); } else if(zz==='text'){ S.ftext=!S.ftext; render(); } else if(zz==='past'){ try{ localStorage.setItem('nch_past',PASTHIDE()?'show':'hide'); }catch(_){} render(); } else if((zz==='3d'||zz==='meth')&&S.mode==='try'&&!S.saw3d) ask3d(paper,zz); else if(zz==='3d'&&window.TASK3D) TASK3D.open(t,S.pi,S.k); else if(zz==='meth'&&window.METHANIM) METHANIM.open(t); else if(zz==='form'&&window.SURFLAB) SURFLAB.open((partsOf(t)[S.pi]||{}).form); }));
   }
   /* «Решаю сам»: модель — после попытки. Если открыть 3D сразу, студент смотрит, но не тренирует воображение */
   function ask3d(paper,z){ const old=paper.querySelector('.pl-ask3d'); if(old) old.remove();
@@ -7046,7 +7175,7 @@ function mount(root,t,opt){
     if(e.key==='ArrowRight'){ e.preventDefault();
       if(hidden(S.k)){ S.shown[S.pi+':'+S.k]=1; render(); }
       else if(S.k<N()) go(S.k+1); }
-    if(e.key==='ArrowLeft'){ e.preventDefault(); if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } }
+    if(e.key==='ArrowLeft'){ e.preventDefault(); if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); }   /* 07.12 (S2): с «Дано» — прошлая задача */
   }
   let ro=null, lastW=0;
   function destroy(){ finClose(); document.removeEventListener('keydown',key); if(ro) ro.disconnect(); document.body.classList.remove('present'); document.body.classList.remove('plfull'); }
@@ -27707,7 +27836,9 @@ return {view,today,GEN,MODES,_:{norm,canon,rot,mirror,sameRot,allVis,isoSig,view
    Варианты-чертежи (тесты РК2 .sp-o, игра «Сдашь РК2?» .rkg-po) и чертёж условия: удержание ≈ 0,3 с открывает чертёж
    на весь экран, отпустил — закрылся. Короткое нажатие по-прежнему выбирает ответ; после удержания выбор не срабатывает. */
 (function(){
-  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig';
+  /* 07.12 (S2): у шага РК3 (.rk3-fig) удержания больше нет — там настоящий масштаб жестами (PZ); удержание поверх него
+     открывало копию чертежа над чертежом («чертёж вылазит два раза») */
+  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig:not(.pz-on)';
   let tm=null, el=null, x0=0, y0=0, fired=false, ov=null;
   const close=()=>{ clearTimeout(tm); tm=null; el=null; if(ov){ ov.remove(); ov=null; document.documentElement.classList.remove('zm-on'); } };
   function open(t){ const svg=t.querySelector('svg'); if(!svg) return; fired=true;
@@ -29581,6 +29712,9 @@ const dateRu=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'lon
 const LOCK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 /* 07.12: экран загрузки «Чертёжник» (new/loader.js): виден, только если ждать дольше 300 мс */
 const LOADING=window.LDR?LDR.html('Составляю задачу','Сервер строит чертёж твоего варианта'):'<div class="rk3-wait" role="status"><span class="bl-spin" aria-hidden="true"></span>Составляю задачу…</div>';
+/* 07.12 (S2): пока задача грузится — каркас той же раскладки, что у шага (лист, поле пояснения, кнопки): место занято заранее,
+   после загрузки каркас превращается в шаг на месте (morphOuter) — ничего не прыгает и не мелькает */
+const SKEL=()=>`<div class="rk3-sol rk3-skel" id="rk3Sol" aria-busy="true"><div class="rkp-tq"><p>&nbsp;</p></div><div class="sheet rkp-fig rk3-fig">${LOADING}</div><div class="rk3-grip" aria-hidden="true"></div><div class="rkp-solt"></div><div class="gp-bar"><i style="width:0%"></i><em>&nbsp;</em></div><div class="rk3-sb"><button type="button" class="btn ghost" disabled>← Назад</button><button type="button" class="btn pri" disabled>Дальше →</button></div></div>`;
 const errHTML=m=>`<div class="rk3-wait err" role="alert"><p>${esc(m)}</p><button type="button" class="btn" data-sretry>Попробовать ещё раз</button></div>`;
 
 /* ── экран «Открыть доступ» (#/ng/rk3/buy) ──
@@ -29765,7 +29899,8 @@ function lockHTML(T){ return `<div class="rk3-lock"><span class="rk3-lock-i" ari
 /* ══════════════ чертёж задачи: условие, шаги, решение ══════════════ */
 function figItems(q,upto,mark){ const inc=q.steps.filter((s,i)=>upto==null||i<=upto), drop=new Set(inc.map(s=>s.drop).filter(Boolean));
   let it=[L.axis()].concat(drop.size?q.given.filter(x=>!drop.has(x._id)):q.given);
-  q.steps.forEach((s,i)=>{ if(upto!=null&&i>upto) return; it=it.concat(mark&&i===upto?s.it.map(x=>Object.assign({},x,{_g:'new'})):s.it); });
+  /* 07.12 (S2): на шаге прошлые построения — 'old' (блеклые, тоньше), текущий — 'new'; условие остаётся тушью */
+  q.steps.forEach((s,i)=>{ if(upto!=null&&i>upto) return; it=it.concat(mark?s.it.map(x=>Object.assign({},x,{_g:i===upto?'new':'old'})):s.it); });
   return it; }
 /* ══════════════ 3D шага (03.12) ══════════════
    Сервер (server/lib/rk3/index.js → ser) отдаёт у элементов чертежа точки в пространстве (p3), поверхности (s3) и линию
@@ -29803,8 +29938,6 @@ function open3d(q,k,o){ if(!has3d(q)) return false; try{ TASK3D.open(part3(q),0,
         if(H.points.length+H.lines.length+H.planes.length+H.surfaces.length) TASK3D.highlight(H); }
       if(o.view) TASK3D.view(o.view); }catch(_){} },650);
     return true; }catch(e){ console.error(e); return false; } }
-/* 03.12: «двигать чертёж» — палец двигает, два пальца — масштаб, двойное касание — как было (new/index.html → RK3PAN) */
-const PANB=()=>`<button type="button" class="rk3-panb" data-rk3pan aria-pressed="${!!(window.RK3PAN&&RK3PAN.on)}" aria-label="Двигать и увеличивать чертёж" title="Двигать чертёж"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg></button>`;
 const BTN3D=`<button type="button" class="rk3-3d" data-s3d aria-label="Открыть шаг в 3D: повернуть, посмотреть плоскости и поверхности"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg>3D</button>`;
 function figHTML(q,mode,k){ /* mode: 'given' | 'sol' | 'step' */
   const all=figItems(q,null), items=mode==='given'?[L.axis()].concat(q.given):mode==='step'?figItems(q,k,true):all;
@@ -30078,21 +30211,28 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
         txt+=(T.idea?`<p class="rk3-ans"><b>Главное.</b> ${T.idea.replace(/<[^>]+>/g,'')}</p>`:'')+(Q.fin?qHTML('fin',Q.fin,q):'')+thHTML(T.th); if(Q.fin&&CUR.ans.fin==null) hasQ=true; } } }
   /* S4 */ if(window.LABUI){ if(tr&&last&&rev&&CUR.self!=null) txt+=LABUI.planHTML(CUR); if(LABUI.predOn(CUR)){ txt=LABUI.predHTML(CUR); hasQ=true; } }
   const R_=k<0?(tr?`<button type="button" class="btn pri" data-sstep="1">Начать →</button>`:`<button type="button" class="btn pri" data-sstep="1">Смотреть разбор →</button>`)
-    :!rev?`<button type="button" class="btn pri" data-sreveal>Сверить</button>`
+    :!rev?`<button type="button" class="btn pri" data-sstep="1" data-sreveal>Сверить</button>`
     :last?(!tr&&!tDone(tState(getS(),id))?`<button type="button" class="btn pri" data-snew>Теперь реши сам →</button>`:`<button type="button" class="btn pri" data-sfin>${nx?'Следующий шаг →':'Пробный РК3 →'}</button>`):`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`;
-  const L_=k<0?(tr?`<button type="button" class="btn ghost" data-smode="watch">Смотреть разбор</button>`:`<button type="button" class="btn ghost" data-smode="try">Решу сам</button>`)
+  /* 07.12 (S2): на условии слева — «← прошлый шаг подготовки» (назад на прошлую задачу); «Решу сам / Смотреть разбор» — строкой в пояснении */
+  const pv=prevTopic(T), MODE=tr?`<button type="button" class="rkp-ansb" data-smode="watch">Смотреть разбор вместо «реши сам»</button>`:`<button type="button" class="rkp-ansb" data-smode="try">Решу сам — без разбора</button>`;
+  const L_=k<0?(pv?`<button type="button" class="btn ghost" data-sstep="-1" aria-label="Назад: шаг ${NUM(pv)} — ${esc(pv.t)}">← Шаг ${NUM(pv)}</button>`:(tr?`<button type="button" class="btn ghost" data-smode="watch">Смотреть разбор</button>`:`<button type="button" class="btn ghost" data-smode="try">Решу сам</button>`))
     :`<button type="button" class="btn ghost" data-sstep="-1">← Назад</button>`;
+  if(k<0&&pv) txt+=`<p class="rk3-hb rk3-mode">${MODE}</p>`;
+  /* «Другая задача этого типа» — внутри поля пояснения: строка под кнопками отнимала у листа высоту на последнем шаге */
+  if(last&&rev&&(!tr||CUR.self!=null)) txt+=`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`;
   hasQ=hasQ||/rk3-q|rk3-hint/.test(txt);   /* вопрос или пояснение к ответу — поле текста выше, чертёж ниже */
   return `<div class="rk3-sol${hasQ?' has-q':''}${tr?' try':''}" id="rk3Sol">
    <div class="rkp-tq"><p>${q.cond}</p></div>
-   <div class="sheet rkp-fig rk3-fig${window.RK3PAN&&RK3PAN.on?' pan':''}">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}${has3d(q)?BTN3D:''}${PANB()}</div>
+   <div class="sheet rkp-fig rk3-fig">${fk<0?figHTML(q,'given'):figHTML(q,'step',fk)}${has3d(q)?BTN3D:''}</div>
    <div class="rk3-grip" data-rk3grip role="separator" aria-orientation="horizontal" aria-label="Потяни, чтобы изменить высоту пояснения"><button type="button" class="rk3-ovb" data-rk3ov aria-pressed="${(()=>{ try{ return localStorage.getItem('rk3ov')==='1'; }catch(e){ return false; } })()}" aria-label="Пояснение поверх чертежа" title="Пояснение поверх чертежа"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button></div>
    <div class="rkp-solt" aria-live="polite">${txt}</div>
    ${window.RK3T?RK3T.rowHTML(tutorCtx()):''}
    <div class="gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${Math.max(0,k+1)}"><i style="width:${k<0?0:Math.round((k+1)/N*100)}%"></i><em>${k<0?'Условие':'Шаг '+(k+1)+' из '+N}</em></div>
-   <div class="rk3-sb">${L_}${R_}</div>
-   ${last&&rev&&(!tr||CUR.self!=null)?`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`:''}</div>`; }
+   <div class="rk3-sb">${L_}${R_}</div></div>`; }
 function nextTopic(T){ if(T.x){ const j=EXTRA.indexOf(T); return EXTRA[j+1]||null; } return MAIN[MAIN.indexOf(T)+1]||null; }
+function prevTopic(T){ const L_=T.x?EXTRA:MAIN, j=L_.indexOf(T); return j>0?L_[j-1]:null; }
+/* 07.12 (S2): «назад на прошлую задачу» возвращает ту же задачу и тот же шаг, где студент был (а не новую); CURS — задачи, открытые в этой вкладке */
+const CURS={}; let BACK=null;
 /* «Потренироваться ещё»: номера рабочей тетради (wb — с сервера, по доступу) и ДЗ №4 / №5 того же типа */
 const DZ3={tsph:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],tcone:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],ttor:['ДЗ №5 — касательная плоскость и линия на поверхности','#/ng5'],
   lsurf:['ДЗ №5 — линия и точки на поверхности','#/ng5'],proj:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],pl:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],csph:['ДЗ №4 — линии пересечения поверхностей','#/ng4'],esph:['ДЗ №4 — линии пересечения поверхностей','#/ng4']};
@@ -30127,19 +30267,32 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       if(e.status===402){ ACC=null; try{ sessionStorage.removeItem(SSK); }catch(_){} if(isMem(id)) MEMBER=MEMBER.filter(x=>x!==id); } CUR.err=e; })
       .then(()=>{ if(CUR&&CUR.id===id&&CUR.seed===seed&&v.isConnected&&location.hash===HR('ng','rk3','p',id)){ if(CUR.err&&CUR.err.status===402){ CUR=null; topicView(v,id); } else if(CUR.redraw) CUR.redraw(); } }); };
   /* первый раз — разбор; пройденный шаг — «реши сам» на новой задаче того же типа */
-  if(!CUR||CUR.id!==id){ const st0=tState(getS(),id), pk=PICK&&PICK.kind==='step'&&PICK.id===id&&Date.now()-PICK.at<6e5?PICK:null; PICK=null; CUR={id,stg:0};
-    fresh(pk?pk.mode:tDone(st0)||st0.sol||st0.d?'try':'watch',-1,pk); }
+  if(!CUR||CUR.id!==id){ if(CUR&&CUR.sq) CURS[CUR.id]=CUR;
+    if(BACK===id&&CURS[id]&&CURS[id].sq){ CUR=CURS[id]; }
+    else { const st0=tState(getS(),id), pk=PICK&&PICK.kind==='step'&&PICK.id===id&&Date.now()-PICK.at<6e5?PICK:null; PICK=null; CUR={id,stg:0};
+      fresh(pk?pk.mode:tDone(st0)||st0.sol||st0.d?'try':'watch',-1,pk); } }
+  BACK=null;
   if(!CUR.sq&&(CUR.err||!CUR.seed)) fresh(CUR.mode||'watch',-1);
   const nxt=nextTopic(T);
   const pane=k=>{
-    if(k==='sol') return CUR.sq?solHTML(id):CUR.err?(CUR.err.status===401?`<div class="rk3-wait err"><p>${esc(CUR.err.data&&CUR.err.data.kicked?CUR.err.message:'Войди, чтобы продолжить.')}</p><button type="button" class="btn pri" data-slogin>Войти</button></div>`:errHTML(CUR.err.message)):LOADING;
+    if(k==='sol') return CUR.sq?solHTML(id):CUR.err?(CUR.err.status===401?`<div class="rk3-wait err"><p>${esc(CUR.err.data&&CUR.err.data.kicked?CUR.err.message:'Войди, чтобы продолжить.')}</p><button type="button" class="btn pri" data-slogin>Войти</button></div>`:errHTML(CUR.err.message)):SKEL();
     return ''; };
   const draw=()=>{ const s=getS(), st=tState(s,id), ok=tDone(st); CUR.stg=0;
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],[T.x?'Дополнительно':'Шаг '+NUM(T)]],next:null,noBottom:true,cls:'rkp-page rk3-page rkp-one',body:`
      <div class="rkp-th"><span class="rkp-dot big${ok?' done':''}">${ok?'✓':NUM(T)}</span><div><h1>${T.t}</h1></div></div>
-     <section class="rkp-pane rkp-p-sol">${pane('sol')}</section>${moreHTML(T)}`});
-    CUR.redraw=()=>{ if(v.isConnected) keep(draw,'.rkp-p-sol'); };
-    bind(); on(v.querySelector('[data-sretry]'),()=>{ fresh(CUR.mode||'watch',CUR.k==null?-1:CUR.k); draw(); }); on(v.querySelector('[data-slogin]'),login); { const el=v.querySelector('#rk3Sol'); if(el&&typeof gemPin==='function') gemPin(el,{fig:'.rk3-fig'}); if(el){ requestAnimationFrame(()=>{ try{ liftQ(el); }catch(_){} }); setTimeout(()=>{ try{ liftAll(); }catch(_){} },250); } } };
+     <section class="rkp-pane rkp-p-sol">${pane('sol')}</section>${CUR.sq?moreHTML(T):''}`});
+    after(); };
+  /* 07.12 (S2), баг «чертёж вылазит два раза»: задача приходит с сервера позже первого кадра, и раньше на её приход страница
+     собиралась заново (v.innerHTML) — у новой .wrap.page снова играла анимация появления (pgin), и лист «выезжал» второй раз.
+     Теперь меняется только панель решения: каркас → шаг на месте; «Потренироваться ещё» появляется только с задачей (баг «мелькает синий текст») */
+  const paint=()=>{ const sec=v.querySelector('.rkp-p-sol'); if(!sec){ draw(); return; }
+    const html=pane('sol'), el=sec.querySelector('#rk3Sol');
+    if(el&&window.morphOuter&&/^<div class="rk3-sol/.test(html)) morphOuter(el,html); else sec.innerHTML=html;
+    const s=getS(), ok=tDone(tState(s,id)), dot=v.querySelector('.rkp-th .rkp-dot'); if(dot){ dot.classList.toggle('done',ok); dot.textContent=ok?'✓':NUM(T); }
+    const mr=v.querySelector('.rk3-more'); if(CUR.sq&&!mr){ const m=moreHTML(T); if(m) sec.insertAdjacentHTML('afterend',m); } else if(!CUR.sq&&mr) mr.remove();
+    after(); };
+  const after=()=>{ CUR.redraw=()=>{ if(v.isConnected) paint(); };
+    bind(); on(v.querySelector('[data-sretry]'),()=>{ fresh(CUR.mode||'watch',CUR.k==null?-1:CUR.k); paint(); }); on(v.querySelector('[data-slogin]'),login); { const el=v.querySelector('#rk3Sol'); if(el&&typeof gemPin==='function') gemPin(el,{fig:'.rk3-fig'}); if(el){ requestAnimationFrame(()=>{ try{ liftQ(el); }catch(_){} }); setTimeout(()=>{ try{ liftAll(); }catch(_){} },250); } } };
   const mark=f=>{ const s=getS(), st=tState(s,id), k0=tDone(st); if(st[f]) return; st[f]=1; setS(s);
     if(!k0&&tDone(st)&&!T.x){ try{ FX.buzz('success'); if(FX.confetti) FX.confetti(); }catch(_){} try{ toast('Шаг пройден · +'+Math.round(PER)+' %'); }catch(_){} } };
   const N=()=>CUR.sq.steps.length;
@@ -30147,20 +30300,28 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   const reach=()=>{ if(CUR.k===N()-1&&CUR.mode!=='try'){ const s=getS(), st=tState(s,id); st.w=day(); setS(s); mark('sol'); try{ window.LABUI&&LABUI.end(CUR,id); }catch(_){} /* S4: watch_end */ } };
   /* 02.12: шаг меняет только конструкцию #rk3Sol на месте (morphOuter) — страница не перерисовывается, чертёж не моргает */
   const BND=new WeakSet(), on=(el,f)=>{ if(!el||BND.has(el)) return; BND.add(el); el.addEventListener('click',f); };
-  const upd=()=>{ const el=v.querySelector('#rk3Sol'); if(!el||!window.morphOuter||!CUR.sq){ keep(draw,'#rk3Sol'); return; } morphOuter(el,solHTML(id)); bind(); try{ liftQ(el); }catch(_){} };
-  const step=d=>{ if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k; CUR.k=clamp(CUR.k+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); };
+  const upd=()=>{ const el=v.querySelector('#rk3Sol'); if(!el||!window.morphOuter||!CUR.sq){ keep(paint,'#rk3Sol'); return; } morphOuter(el,solHTML(id)); bind(); try{ liftQ(el); }catch(_){} };
+  /* 07.12 (S2), баг «Дальше показывает тот же шаг»: в «реши сам» «Дальше» (свайп, →, касание) уходил на следующий, ещё не сверенный шаг —
+     а он показывает чертёж прошлого шага, то есть ровно то, что уже на экране. Теперь «вперёд» на несверенном шаге = «Сверить»,
+     назад с условия — прошлая задача подготовки, вперёд с последнего шага — следующая (как кнопка внизу) */
+  const camStep=fw=>{ try{ if(window.CAM) CAM.step({draw:fw}); }catch(_){} };
+  const step=d=>{ if(!CUR.sq) return; if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k;
+    if(d<0&&k0<0){ const pv=prevTopic(T); if(pv){ BACK=pv.id; if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=HR('ng','rk3','p',pv.id); } return; }
+    if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(true); return; }
+    if(d>0&&k0>=N()-1){ const b=v.querySelector('#rk3Sol [data-sfin]'); if(b) b.click(); return; }
+    CUR.k=clamp(k0+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(d>0&&(CUR.mode!=='try'||!!CUR.rev[CUR.k])); };
   /* репетитор (rk3tutor.js): «Открыть шаг N» — переход к шагу; в «реши сам» открытый так шаг считается сверенным */
-  CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); }
+  CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); camStep(CUR.k>k0); }
     const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
   const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
     v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; if(CUR.mode==='try') try{ window.LABC&&LABC.ev('start',{t:id,sd:(CUR.seed>>>0).toString(36)}); }catch(_){} try{ window.LABUI&&LABUI.open(CUR,id,CUR.mode); }catch(_){} /* S4 */ reach(); upd(); }));
-    on(v.querySelector('[data-sreveal]'),()=>{ CUR.rev[CUR.k]=true; upd(); });
     on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=1; upd(); });
     on(v.querySelector('[data-shint2]'),()=>{ CUR.hint[CUR.k]=2; upd(); });
     /* 3D — на том шаге, что открыт на экране (в «реши сам» до «Сверить» — только то, что уже сверено) */
     v.querySelectorAll('[data-s3d]').forEach(b=>{ b.addEventListener('pointerdown',e=>e.stopPropagation()); b.addEventListener('click',e=>{ e.stopPropagation(); const k=CUR.k, rv=CUR.mode!=='try'||k<0||!!CUR.rev[k]; open3d(CUR.sq,k<0?0:rv?k+1:k); }); });
-    v.querySelectorAll('[data-rk3x]').forEach(d=>d.addEventListener('toggle',()=>{ try{ localStorage.setItem('rk3x',d.open?'1':'0'); }catch(_){} try{ TRACK('rk3x',{id,k:CUR.k,open:d.open?1:0}); }catch(_){} }));
+    v.querySelectorAll('[data-rk3x]').forEach(d=>{ if(BND.has(d)) return; BND.add(d); d.addEventListener('toggle',()=>{ try{ localStorage.setItem('rk3x',d.open?'1':'0'); }catch(_){} try{ TRACK('rk3x',{id,k:CUR.k,open:d.open?1:0}); }catch(_){} try{ liftQ(v.querySelector('#rk3Sol')); }catch(_){} }); });
+    v.querySelectorAll('#rk3Sol .rk3-dat').forEach(d=>{ if(BND.has(d)) return; BND.add(d); d.addEventListener('toggle',()=>{ try{ liftQ(v.querySelector('#rk3Sol')); }catch(_){} }); });
     v.querySelectorAll('[data-qkey] [data-qa]').forEach(b=>on(b,()=>{ const key=b.closest('[data-qkey]').dataset.qkey, a=+b.dataset.qa; if(CUR.ans[key]!=null) return;
       CUR.ans[key]=a; try{ FX.buzz(8); }catch(_){}
       try{ TRACK('rk3q',{id,q:key,ok:a===0?1:0}); const st=tState(getS(),id), prev=lastDay(st); if(key==='pre'&&tDone(st)&&prev&&day()-prev>=7) TRACK('osr',{kind:'rk3pre-'+id,ok:a===0?1:0}); }catch(_){}
@@ -30175,10 +30336,12 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     v.querySelectorAll('[data-sself]').forEach(b=>on(b,()=>{ if(b.disabled) return; const ok=b.dataset.sself==='1'; fin(ok);
       try{ TRACK('rk3q',{id,q:'self',ok:ok?1:0}); }catch(_){} upd(); }));
     on(v.querySelector('[data-sfin]'),()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
-    v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); draw(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
-    const fg=v.querySelector('.rk3-sol .rk3-fig'); if(fg&&!BND.has(fg)){ BND.add(fg); swipeNav(fg,d=>{ if(window.RK3PAN&&RK3PAN.on) return; step(d); });
-      fg.addEventListener('click',()=>{ if(fg.dataset.swiped){ delete fg.dataset.swiped; return; } if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа (приблизить, сдвинуть) не раскрывает шаг — только «Сверить» */
-        if(CUR.k<N()-1) step(1); }); }
+    v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); paint(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
+    /* 07.12 (S2): жесты чертежа — PZ (щипок, сдвиг при увеличении, двойное касание, колесо); свайп — шаг; касание — дальше.
+       Касание ждёт 0,3 с: второе касание — это «приблизить», а не два шага подряд */
+    const fg=v.querySelector('#rk3Sol .rk3-fig'); if(fg&&CUR.sq&&window.PZ){ PZ.attach(fg,{state:CUR.z||(CUR.z={s:1,x:0,y:0}),max:6,onSwipe:d=>step(d),
+      onTap:()=>{ if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа не раскрывает шаг — только «Сверить» */
+        if(CUR.k<N()-1) step(1); }}); }
     if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
       const head=(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно.'+(mem.length&&!signed()?' <a href="#" data-rk3in="">Войти</a>':'');
       if(sl) sl.insertAdjacentHTML('afterend',`<p class="rk3-free">${head} Остальные ${leftTxt()} и пробный РК3 — ${SOON?'скоро':`<a href="${HR('ng','rk3','buy')}">по доступу</a>`}.</p>`);
@@ -35196,7 +35359,8 @@ const ST=[
   why:'Чистовик — готовый документ по ЕСКД: на нём остаётся только то, что нужно, чтобы прочитать деталь.',g:'ГОСТ 2.104, 2.303, 2.305, 2.306, 2.307'}];
 
 /* кадр общий для всех шагов одного этапа (виды 1–7, сечение 8–14): чертёж не меняет масштаб и не прыгает, когда листаешь */
-function stepSVG(i){ const st=ST[i]; if(st.fin) return sheet(st.fin); const vb=s=>(/viewBox="([^"]+)"/.exec(s)[1]).split(' ').map(Number), grp=j=>ST[j].fin?-1:(j>=7?1:0), g=grp(i);
+/* 07.12 (S2): одна рамка на все шаги разбора (раньше — две: шаги 1–7 и 8+, и лист между ними «прыгал» по размеру) */
+function stepSVG(i){ const st=ST[i]; if(st.fin) return sheet(st.fin); const vb=s=>(/viewBox="([^"]+)"/.exec(s)[1]).split(' ').map(Number), grp=j=>ST[j].fin?-1:0, g=grp(i);
   const fr=stepSVG.fr||(stepSVG.fr={}); if(!fr[g]){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; ST.forEach((_,j)=>{ if(grp(j)!==g) return; const [a,b,w,h]=vb(stepRaw(j)); x0=Math.min(x0,a); y0=Math.min(y0,b); x1=Math.max(x1,a+w); y1=Math.max(y1,b+h); }); fr[g]=[x0,y0,x1-x0,y1-y0].map(f); }
   const B=fr[g], r=stepRaw(i), [a,b,w,h]=vb(r), V=B.join(' ');
   return r.replace('viewBox="'+[a,b,w,h].join(' ')+'"','viewBox="'+V+'"').replace(`<rect x="${a}" y="${b}" width="${w}" height="${h}" fill="#fff"/>`,`<rect x="${B[0]}" y="${B[1]}" width="${B[2]}" height="${B[3]}" fill="#fff"/>`); }
@@ -35659,7 +35823,9 @@ function page(v){
    <a class="igx-xl igx-xl-go" href="${HDZ('ig2')}"><b>Понял метод?</b> Теперь свой вариант ДЗ № 2 →</a>`});
   const D3=mount3d(v); let i=0; try{ i=Math.max(0,Math.min(ST.length-1,+sessionStorage.getItem('igl_step')||0)); }catch(e){}
   const show=(move)=>{ const s=ST[i]; let svg=''; try{ svg=stepSVG(i); }catch(e){ console.error(e); }
-    $(v,'#iglPic').innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>';
+    const pic=$(v,'#iglPic'); pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>';
+    /* рамка листа — по общему кадру шагов: финальный лист (другие пропорции) вписывается в ту же рамку, высота не прыгает */
+    try{ const fr=(stepSVG.fr||{})[0]; if(!fr){ const j=ST.findIndex(x=>!x.fin); if(j>=0) stepSVG(j); } const F=(stepSVG.fr||{})[0]; if(F){ pic.style.aspectRatio=F[2]+' / '+F[3]; pic.classList.add('igl-fix'); } }catch(e){}
     $(v,'#iglN').textContent='Шаг '+(i+1)+' из '+ST.length; $(v,'#iglT').textContent=s.t; $(v,'#iglD').innerHTML=`<b class="igl-h">Делаем</b><ol>${s.act.map(x=>`<li>${x}</li>`).join('')}</ol><b class="igl-h">Почему так</b><p>${s.why}</p>`; $(v,'#iglG').textContent=s.g||''; $(v,'#iglG').hidden=!s.g;
     $$(v,'.igb-nums button').forEach(b=>{ const j=+b.dataset.k; b.classList.toggle('on',j===i); b.classList.toggle('done',j<i); });
     $(v,'#iglSteps [data-a="-1"]').disabled=i===0; $(v,'#iglSteps [data-a="1"]').disabled=i===ST.length-1;
