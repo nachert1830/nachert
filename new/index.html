@@ -3068,7 +3068,7 @@ body.plfull.inplayer .pl-cap{display:block!important;z-index:165;top:calc(12px +
 .igp-txt{margin:10px 4px 2px;min-height:4.8em;font-size:15px;line-height:1.55;color:var(--ink2)}.igp-txt p{margin:0 0 6px}.igp-txt b{color:var(--ink)}.igp-txt .igp-mk{color:var(--red)}
 .igl-home{border-color:color-mix(in srgb,var(--red) 45%,var(--line))!important}.igl-home .igx-n{color:var(--red)}
 /* ── 3D к задаче ── */
-.t3d{position:fixed;inset:0;z-index:300;background:rgba(10,14,24,.55);display:flex;align-items:center;justify-content:center;padding:10px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:t3din .18s ease}
+.t3d{position:fixed;inset:0;z-index:300;background:rgba(10,14,24,.62);display:flex;align-items:center;justify-content:center;padding:10px;animation:t3din .18s ease}   /* без размытия подложки (07.12): оно пересчитывалось на каждом кадре вращения */
 @keyframes t3din{from{opacity:0}to{opacity:1}}
 body.t3d-open{overflow:hidden}
 .t3d{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
@@ -3203,7 +3203,7 @@ html.t3d-lock,html.t3d-lock body{overscroll-behavior:none}
 .t3d-lb.sm{font-size:13.5px}
 .t3d-ax{font:italic 600 17px 'Times New Roman','Liberation Serif',Georgia,serif;fill:var(--t3ink)}
 .t3d-pl{font:italic 600 17px 'Times New Roman','Liberation Serif',Georgia,serif;opacity:.85}
-@media(max-width:560px){.t3d{padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}.t3d-box{height:100dvh;border-radius:0;border:0}.t3d-top{padding-top:calc(10px + env(safe-area-inset-top))}.t3d-leg{padding-bottom:calc(10px + env(safe-area-inset-bottom))}}
+@media(max-width:560px){.t3d{padding:0}.t3d-box{height:100dvh;border-radius:0;border:0}.t3d-top{padding-top:calc(10px + env(safe-area-inset-top))}.t3d-leg{padding-bottom:calc(10px + env(safe-area-inset-bottom))}}
 .pl-zb.zreset{display:none}.zoomed .pl-zb.zreset{display:grid}
 body .pl-zoom .pl-zb.t3btn{width:auto;height:40px;padding:0 13px 0 11px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;color:#fff;font:800 14px var(--sans);letter-spacing:.03em;
   background:linear-gradient(135deg,#2a5aa6 0%,#3567b5 100%);box-shadow:0 8px 20px -8px rgba(47,95,158,.8),inset 0 1px 0 rgba(255,255,255,.35);position:relative;overflow:hidden;animation:t3pop .5s cubic-bezier(.34,1.56,.64,1) both}
@@ -25579,7 +25579,9 @@ function viewDay(v,r){
     const end=()=>{ drag=null; }; av.addEventListener('pointerup',end); av.addEventListener('pointercancel',end);
     av.addEventListener('dblclick',()=>{ user.dy=0; user.dp=0; draw(T0); });
     let play=!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches), t=0, dir=1, last=0, hold=0;
-    const loop=now=>{ if(!av.isConnected) return; if(play){ const dt=last?Math.min(50,now-last):16; if(hold>0) hold-=dt; else { t+=dir*dt/5600; if(t>=1){ t=1; dir=-1; hold=2200; } if(t<=0){ t=0; dir=1; hold=1400; } draw(ease(t)); } } last=now; requestAnimationFrame(loop); };
+    /* вне экрана (прокрутили ниже) анимация не считается и не рисуется */
+    let vis=true; try{ new IntersectionObserver(e=>{ vis=e[e.length-1].isIntersecting; }).observe(av); }catch(_){}
+    const loop=now=>{ if(!av.isConnected) return; if(play&&vis&&!document.hidden){ const dt=last?Math.min(50,now-last):16; if(hold>0) hold-=dt; else { t+=dir*dt/5600; if(t>=1){ t=1; dir=-1; hold=2200; } if(t<=0){ t=0; dir=1; hold=1400; } draw(ease(t)); } } last=now; requestAnimationFrame(loop); };
     const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
     pb.addEventListener('click',()=>{ play=!play; pb.textContent=play?'❚❚':'▶'; pb.setAttribute('aria-label',play?'Пауза':'Играть'); });
     rg.addEventListener('input',()=>{ play=false; pb.textContent='▶'; t=rg.value/1000; draw(t); });
@@ -26713,7 +26715,7 @@ function mount(host,id,opt){ opt=opt||{};
     if(o.plane) lab(o.plane.p[3],o.plane.l,'#2f6bd8');
     lab(G(o.P,T)[o.gcurve?Math.round(o.ns*0.7):o.ns],'g','#d4322c'); }
   const loop=now=>{ if(!S.alive) return; if(!cv.isConnected){ S.alive=false; try{ ro&&ro.disconnect(); }catch(e){} try{ GLR&&GLR.dispose(); }catch(e){} return; } const dt=S.last?Math.min(50,now-S.last):16; S.last=now;
-    if(S.play){ if(S.hold>0) S.hold-=dt; else { S.t+=S.dir*dt/5200; if(S.t>=1){ S.t=1; S.hold=1600; S.dir=-1; } if(S.t<=0){ S.t=0; S.hold=500; S.dir=1; } rg.value=Math.round(S.t*1000); draw(); } }
+    if(S.play&&S.vis!==false){ if(S.hold>0) S.hold-=dt; else { S.t+=S.dir*dt/5200; if(S.t>=1){ S.t=1; S.hold=1600; S.dir=-1; } if(S.t<=0){ S.t=0; S.hold=500; S.dir=1; } rg.value=Math.round(S.t*1000); draw(); } }
     S.raf=requestAnimationFrame(loop); };
   const setPlay=v=>{ S.play=v; pb.textContent=v?'❚❚':'▶'; pb.setAttribute('aria-label',v?'Пауза':'Играть'); if(v&&S.t>=1){ S.t=0; S.dir=1; } };
   pb.addEventListener('click',()=>setPlay(!S.play));
@@ -26740,7 +26742,7 @@ function mount(host,id,opt){ opt=opt||{};
   cv.addEventListener('wheel',e=>{ e.preventDefault(); S.zoom=Math.max(0.5,Math.min(4,S.zoom*Math.exp(-e.deltaY*0.0015))); draw(); },{passive:false});
   cv.addEventListener('dblclick',()=>{ S.zoom=1; animTo(views.home[0],views.home[1]); vb.forEach(x=>x.classList.toggle('on',x.dataset.v==='home')); });
   let ro=null; try{ ro=new ResizeObserver(()=>size()); ro.observe(stage); }catch(e){ window.addEventListener('resize',size); }
-  size(); S.raf=requestAnimationFrame(loop);
+  try{ new IntersectionObserver(e=>{ S.vis=e[e.length-1].isIntersecting; if(S.vis) S.dirty=true; }).observe(cv); }catch(_){}   /* вне экрана — без анимации */ size(); S.raf=requestAnimationFrame(loop);
   return { destroy(){ S.alive=false; cancelAnimationFrame(S.raf); cancelAnimationFrame(va); try{ ro&&ro.disconnect(); }catch(e){} try{ GLR&&GLR.dispose(); }catch(e){} }, get id(){ return o.id; } };
 }
 /* ── окно из разбора задачи ── */
@@ -27064,7 +27066,7 @@ function mount(host,id,opt){ opt=opt||{};
       const a=o.aux; if(a.kind==='z') lab([sc.mx[0]-4,sc.mx[1]-2,S.h],'Σ','#2f6bd8'); else { lab(a.c,'O',ink); const q=P(a.c); c2.beginPath(); c2.arc(q[0],q[1],3,0,2*PI); c2.fillStyle=ink; c2.fill(); lab([a.c[0]+S.h*0.71,a.c[1],a.c[2]+S.h*0.71],'Σ','#2f6bd8'); } } }
   /* ── анимация: «▶» ведёт посредник (если включён) или ползунок; у особых значений (касание, Монж) — пауза ── */
   const loop=now=>{ if(!S.alive) return; if(!cv.isConnected){ destroy(); return; } const dt=S.last?Math.min(50,now-S.last):16; S.last=now;
-    if(S.play){ if(S.hold>0) S.hold-=dt; else if(S.aux){ const r=auxR(); let h=S.h+S.dir*dt/5200*(r[1]-r[0]); if(h>=r[1]){ h=r[1]; S.dir=-1; S.hold=900; } if(h<=r[0]){ h=r[0]; S.dir=1; S.hold=900; } setH(h); }
+    if(S.play&&S.vis!==false){ if(S.hold>0) S.hold-=dt; else if(S.aux){ const r=auxR(); let h=S.h+S.dir*dt/5200*(r[1]-r[0]); if(h>=r[1]){ h=r[1]; S.dir=-1; S.hold=900; } if(h<=r[0]){ h=r[0]; S.dir=1; S.hold=900; } setH(h); }
       else { const sp=(o.k.max-o.k.min)*dt/7000; let k=S.k+S.dir*sp; const hit=o.k.snap.find(s=>(S.k-s)*(k-s)<0||(S.k!==s&&near(k,s))); if(hit!=null){ k=hit; S.hold=1500; }
         if(k>=o.k.max){ k=o.k.max; S.dir=-1; S.hold=900; } if(k<=o.k.min){ k=o.k.min; S.dir=1; S.hold=900; } setK(k); } }
     if(S.dirty) draw(); S.raf=requestAnimationFrame(loop); };
@@ -27113,7 +27115,7 @@ function mount(host,id,opt){ opt=opt||{};
   cv.addEventListener('dblclick',()=>{ S.zoom=1; animTo(views.home[0],views.home[1]); vb.forEach(x=>x.classList.toggle('on',x.dataset.v==='home')); });
   let ro=null; try{ ro=new ResizeObserver(()=>size()); ro.observe(stage); }catch(e){ window.addEventListener('resize',size); }
   function destroy(){ S.alive=false; clearTimeout(FT); cancelAnimationFrame(S.raf); cancelAnimationFrame(va); try{ ro&&ro.disconnect(); }catch(e){} try{ GLR&&GLR.dispose(); }catch(e){} }
-  fillMarks(); mk.hidden=!o.k.marks.length; setK(o.k.def); fine(); fillInfo(); fillState(); size(); S.raf=requestAnimationFrame(loop);
+  fillMarks(); mk.hidden=!o.k.marks.length; setK(o.k.def); fine(); fillInfo(); fillState(); try{ new IntersectionObserver(e=>{ S.vis=e[e.length-1].isIntersecting; if(S.vis) S.dirty=true; }).observe(cv); }catch(_){}   /* вне экрана — без анимации */ size(); S.raf=requestAnimationFrame(loop);
   return { destroy, get id(){ return o.id; }, get n(){ return C?C.n:0; }, set(k){ setK(k); fillState(); }, curves:()=>C?C.curves.map(c=>c.p):[] };
 }
 /* ── страница #/ng/surf/x[/id] ── */

@@ -54,7 +54,7 @@ async function one(page,cdp,n,opt){
   if(touch) await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); else await page.mouse.up();
   const rot=await page.evaluate(()=>{ window.__on=false; const a=window.__fr.slice(2).sort((x,y)=>x-y), s=a.reduce((p,q)=>p+q,0); const st=TASK3D.state(), nd=(st.draws||0)-window.__d0[0]; return {fps:a.length/(s/1000),med:a[a.length>>1],p95:a[Math.floor(a.length*0.95)],frames:a.length,gl:window.__glc.n-window.__g0,moves:0,draws:nd,jsMs:nd?((st.drawMs||0)-window.__d0[1])/nd:0,dpr:st.dpr}; });
   rot.moves=i;
-  const misc=await page.evaluate(()=>{ const el=document.querySelector('.t3d'); const svg=el?el.querySelectorAll('svg *').length:0; const cv=el&&el.querySelector('canvas');
+  const misc=await page.evaluate(()=>{ try{ window.gc&&gc(); }catch(e){} const el=document.querySelector('.t3d'); const svg=el?el.querySelectorAll('svg *').length:0; const cv=el&&el.querySelector('canvas');
     return {svg,canvas:cv?cv.width+'×'+cv.height:'—',heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576*10)/10:null}; });
   await page.evaluate(()=>{ try{ TASK3D.close(); }catch(e){} });
   const so=steps.out.slice().sort((a,b)=>a-b), sj=steps.js.slice().sort((a,b)=>a-b);
@@ -62,7 +62,7 @@ async function one(page,cdp,n,opt){
 }
 async function run(o){ o=o||{}; const tasks=o.tasks||DEF, cpu=o.cpu||4, desk=!!o.desktop;
   const srv=await serve(), base='http://127.0.0.1:'+srv.address().port, {chromium,devices}=require('playwright');
-  const br=await chromium.launch({args:['--enable-precise-memory-info','--ignore-gpu-blocklist']});
+  const br=await chromium.launch({args:['--enable-precise-memory-info','--ignore-gpu-blocklist','--js-flags=--expose-gc']});
   const ctx=await br.newContext(desk?{viewport:{width:1366,height:900},deviceScaleFactor:1}:devices['iPhone 13']);
   await ctx.addInitScript(()=>{ try{ localStorage.setItem('nch-preview-ok','1'); }catch(e){} });
   const page=await ctx.newPage(), cdp=await ctx.newCDPSession(page), errs=[]; page.on('pageerror',e=>errs.push(String(e)));
