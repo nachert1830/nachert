@@ -51,10 +51,14 @@ const AUTO=['fail','visit','plan','nudge'];
 const SHOWN=['stuck','back','bank','aar','fade'];   /* fade (волна 2, F1): показ кнопки a=show — не действие, a=go — действие; до 09.12 событий fade нет — счёт волны 1 прежний */
 /* волна 2 (08.12): событий волны 2 до 09.12 не было. Разбор экспериментов, начатых раньше (H1–H3, волна 1), их не видит — иначе «Сверить» шага (stp),
    использование (use) и т. п. стали бы «действием» в abandon и «заходом» в d1 с середины эксперимента. Их определения и поток событий — прежние. */
-const W2EV=['rk3res','fade','stp','chk','expl','conf','rkg_start','rkg_done','ig_nk','dzc','use','svy'], W2START='2026-12-09';
-/* тетради и ДЗ (08.12): события-инструмент wbs, wbr, dzs, dzchk появятся на сайте не раньше 09.12. Эксперименты со стартом до 10.12 (H1–H3, волна 1,
+const W2EV=['rk3res','fade','stp','chk','expl','conf','rkg_start','rkg_done','ig_nk','dzc','use','svy'];
+/* 08.12: старт волны 2 перенесён на 08.12 — тот же день, что у волны 1, поэтому «волна 1» определяется не датой, а списком: не в WAVE3 */
+const inW2=x=>WAVE3.some(f=>f[0]===x.id);
+/* начало окна эксперимента: фактический старт go (ISO, волна 2 — время выпуска), если записан; иначе 00:00 UTC даты start */
+const t0Of=x=>x.go?Date.parse(x.go):Date.parse(x.start+'T00:00:00Z');
+/* тетради и ДЗ (08.12): события-инструмент wbs, wbr, dzs, dzchk появятся на сайте не раньше 09.12. Эксперименты со стартом до 09.12 (H1–H3, волна 1,
    волна 2) записаны без них — их разбор эти события не видит: иначе открытие тетради стало бы «действием» в abandon и «заходом» в d1. */
-const W4EV=['wbs','wbr','dzs','dzchk'], W4START='2026-12-10';
+const W4EV=['wbs','wbr','dzs','dzchk'], W4START='2026-12-09';   /* волна 3 — с 09.12 (решение владельца 08.12) */
 /* подача через наставника (08.12, до старта волны 2): у expl, conf, rk3res свечение — a='show' (не действие), без a — ответ студента (действие) */
 const SHOWA=['expl','conf','rk3res'];
 const acted=x=>AUTO.indexOf(x.e)<0&&!(SHOWN.indexOf(x.e)>=0&&(x.a==null||x.a==='show'))&&!(SHOWA.indexOf(x.e)>=0&&x.a==='show');
@@ -202,13 +206,13 @@ function normalize(rows){ return rows.map(r=>{ const x=Object.assign({},r); if(x
    MurmurHash3 (без него ветви всех экспериментов с двумя ветвями совпадают у всех студентов — см. комментарий в lab.js) */
 const armOf=(lid,x)=>{ const h=LAB.hash(lid+'|'+x.id); return x.arms[(x.hash==='fmix'?LAB.fmix(h):h)%x.arms.length]; };
 
-function analyzeExp(x,ev,o){ o=o||{}; const t0=Date.parse(x.start+'T00:00:00Z'), t1=x.stop?Date.parse(x.stop+'T00:00:00Z')+DAY:Infinity;
+function analyzeExp(x,ev,o){ o=o||{}; const t0=t0Of(x), t1=x.stop?Date.parse(x.stop+'T00:00:00Z')+DAY:Infinity;
   const asof=o.asof||Math.max.apply(null,ev.map(e=>e.ts).concat([0]));
   const by=new Map(); let mism=0;
   for(const e of ev){ const a=e.arms&&e.arms[x.id]; if(x.arms.indexOf(a)<0) continue; if(e.ts<t0) continue;
     if(o.checkArms!==false&&a!==armOf(e.lid,x)){ mism++; continue; }   /* ветвь в записи не по формуле — запись отбрасывается и считается */
-    if(x.start<W2START&&W2EV.indexOf(e.e)>=0) continue;   /* волна 1 и H1–H3 — без событий волны 2 */
-    if(x.start<W4START&&W4EV.indexOf(e.e)>=0) continue;   /* до 10.12 — без событий тетрадей и ДЗ */
+    if(!inW2(x)&&W2EV.indexOf(e.e)>=0) continue;   /* волна 1 и H1–H3 — без событий волны 2 */
+    if(x.start<W4START&&W4EV.indexOf(e.e)>=0) continue;   /* до 09.12 — без событий тетрадей и ДЗ */
     let s=by.get(e.lid); if(!s){ s={arm:a,L:[]}; by.set(e.lid,s); } s.L.push(e); }
   const per={}; x.arms.forEach(a=>{ per[a]={students:0,triggered:0,m:{}}; });
   const names=o.guard?x.guard.slice():x.confirm.concat(x.secondary.filter(m=>x.confirm.indexOf(m)<0));   /* --guard: только ограничители (промежуточный взгляд на вред) */
@@ -323,7 +327,7 @@ function synth(o){ o=o||{}; const N=o.students||800, seed=o.seed||1, r=rng(seed*
   return rows; }
 
 
-const M={EXPS,FAMILY,WAVE2,WAVE3,GUARD,W4EV,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
+const M={EXPS,FAMILY,WAVE2,WAVE3,GUARD,W4EV,t0Of,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
   stat:{normCdf,normInv,wilson,newcombe,propZ,fisher,pBin,welch,holm,srm,tTwoSided,tInv,nPerArm,mde},mskDay};
 if(typeof module!=='undefined'&&module.exports) module.exports=M; else self.LABAB=M;
 })();

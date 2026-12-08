@@ -17,7 +17,8 @@ const LAB=require(path.join(__dirname,'..','..','lk','lib','lab.js'));
 const CL=require('./cluster.js');
 const ID='e12-explain', MIN=60e3, HOUR=3600e3, DAY=864e5;
 
-function units(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=Date.parse(X.start+'T00:00:00Z'), t1=Date.parse(X.stop+'T00:00:00Z')+DAY;
+function units(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=X.go?Date.parse(X.go):Date.parse(X.start+'T00:00:00Z'),   /* go — фактический старт (выпуск) */
+    t1=Date.parse(X.stop+'T00:00:00Z')+DAY;
   const asof=o.asof||Math.max.apply(null,rows.map(r=>+r.ts||0).concat([0])), by=new Map(); let mism=0;
   for(const r of rows){ if(!r||!LAB.okLid(r.lid)||!Number.isFinite(+r.ts)) continue; const x=Object.assign({},r,{ts:+r.ts}); let L=by.get(x.lid); if(!L) by.set(x.lid,L=[]); L.push(x); }
   const U=[];

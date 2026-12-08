@@ -15,7 +15,8 @@ const LAB=require(path.join(__dirname,'..','..','lk','lib','lab.js'));
 const CL=require('./cluster.js');
 const ID='e14-first', MIN=60e3, DAY=864e5;
 
-function episodes(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=Date.parse(X.start+'T00:00:00Z'), t1=Date.parse(X.stop+'T00:00:00Z')+DAY;
+function episodes(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=X.go?Date.parse(X.go):Date.parse(X.start+'T00:00:00Z'),   /* go — фактический старт (выпуск) */
+    t1=Date.parse(X.stop+'T00:00:00Z')+DAY;
   const R=(rows||[]).filter(r=>r&&X.arms.indexOf(r.x14)>=0&&r.ah&&Number.isFinite(+r.ts)).map(r=>Object.assign({},r,{ts:+r.ts})).sort((a,b)=>a.ts-b.ts);
   const asof=o.asof||Math.max.apply(null,R.map(r=>r.ts).concat([0]));
   const armOf=new Map(), bad=new Set(); for(const r of R){ const a=armOf.get(r.ah); if(a&&a!==r.x14) bad.add(r.ah); else armOf.set(r.ah,r.x14); }

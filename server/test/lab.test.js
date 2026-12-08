@@ -144,7 +144,7 @@ test('волна W1–W6: показы приёмов stuck, gap, back, bank, aa
   await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
   assert.deepEqual(X.map(x=>x.e).sort(),['aar','back','bank','gap','stuck']);
   /* e7-next и e10-aar волны 1 исключены до старта 08.12; с 09.12 под теми же id идут записи волны 2 (их отпечатки — новые, старых не было) */
-  for(const id of ['e7-next','e10-aar']){ assert.equal(LAB.arms(lid,Date.parse('2026-12-08T10:00:00Z'))[id],undefined,id+' 08.12 не назначается'); assert.equal(r.data.arms[id],LAB.arm(lid,id),id+' — волна 2 с 09.12'); }
+  for(const id of ['e7-next','e10-aar']){ assert.equal(LAB.arms(lid,Date.parse('2026-12-07T10:00:00Z'))[id],undefined,id+' 07.12 не назначается'); assert.equal(r.data.arms[id],LAB.arm(lid,id),id+' — волна 2 с 08.12'); }
   c.clock.t=Date.parse('2026-12-13T10:00:00Z'); const r2=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'bank',n:1}]});
   assert.equal(r2.data.arms['e5-stuck'],undefined,'после стопа 12.12 волна W1–W6 не пишется');
 });
@@ -159,11 +159,11 @@ test('лимит /api/lab/ev (07.12): 600 в час на анонимный id, 
 });
 
 /* ── волна 2 (08.12; docs/lab/WAVE2-SPEC.md, PREREG §8) ── */
-test('волна 2: записи — старт 09.12, стоп 12.12, fmix, правило вреда; единицы шаг и аккаунт не входят в ветви студента', ()=>{
+test('волна 2: записи — старт 08.12 (решение владельца; фактический — go, время выпуска), стоп 12.12, fmix, правило вреда; единицы шаг и аккаунт не входят в ветви студента', ()=>{
   const W=['e11-fade','e12-explain','e7-next','e10-aar','e13-conf','e14-first'];
-  for(const id of W){ const x=LAB.byId(id); assert.ok(x,id); assert.equal(x.start,'2026-12-09'); assert.equal(x.stop,'2026-12-12'); assert.equal(x.hash,'fmix');
+  for(const id of W){ const x=LAB.byId(id); assert.ok(x,id); assert.equal(x.start,'2026-12-08'); assert.equal(x.stop,'2026-12-12'); assert.ok('go' in x,id+': поле go — фактический старт'); assert.equal(x.hash,'fmix');
     assert.ok(x.arms.indexOf(x.was)>=0,id+': was — одна из ветвей'); assert.match(x.decision,/≥ 30/); assert.match(x.decision,/\+10 п\. п\./,id+': правило вреда');
-    assert.match(x.analysis,/WAVE3/,id+': семейство Холма WAVE3'); assert.ok(LOCK[id]&&LOCK[id].locked<'2026-12-09',id+': замок до старта'); }
+    assert.match(x.analysis,/WAVE3/,id+': семейство Холма WAVE3'); assert.ok(LOCK[id]&&LOCK[id].locked<='2026-12-08',id+': замок не позже дня старта (и до выпуска — go)'); }
   assert.deepEqual(W.map(id=>LAB.byId(id).was),['off','off','engine','off','off','off'],'was — как сайт сейчас');
   assert.equal(LAB.byId('e12-explain').unit,'step'); assert.equal(LAB.byId('e14-first').unit,'account');
   const a=LAB.arms(lidOf(3),Date.parse('2026-12-10T10:00:00Z')); assert.ok(a['e11-fade']&&a['e7-next']&&a['e10-aar']&&a['e13-conf']);

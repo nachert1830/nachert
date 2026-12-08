@@ -236,10 +236,10 @@ test('Страж «не выдать ответ» (07.12, п. 2.1): в «Реш�
 /* волна 2, V4 e14-first (lk/lib/lab.js): ветвь по аккаунту на сервере наставника; lid лаборатории не участвует; исход — сверка за 30 мин */
 test('Репетитор РК3, волна 2 (e14-first): ветвь по id аккаунта и псевдоним — в журнале у подходящих вопросов; исход — одна сверка до 30 мин',async()=>{
   const LAB=require('../../lk/lib/lab.js');
-  const {c}=await setup('Сначала проведи горизонталь через A.'); c.clock.t=Date.parse('2026-12-08T10:00:00Z'); await c.yandex({id:'41',first_name:'Вика'},{who:'v'});
+  const {c}=await setup('Сначала проведи горизонталь через A.'); c.clock.t=Date.parse('2026-12-07T10:00:00Z'); await c.yandex({id:'41',first_name:'Вика'},{who:'v'});
   const rows=async()=>(await c.store.scan('mmlog',x=>x.src==='rk3')).sort((a,b)=>a.ts-b.ts);
   await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,mode:'try',q:'как построить горизонталь здесь?',consent:true},{as:'v'});
-  assert.equal((await rows()).pop().x14,undefined,'08.12 — эксперимент ещё не идёт');
+  assert.equal((await rows()).pop().x14,undefined,'07.12 — эксперимент ещё не идёт (старт волны 2 — 08.12)');
   c.clock.t=Date.parse('2026-12-10T10:00:00Z');
   const r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,mode:'try',q:'как построить горизонталь здесь?',consent:true},{as:'v'}); assert.equal(r.status,200);
   const u=(await c.store.scan('users',()=>true)).find(x=>x.name==='Вика'||x.first_name==='Вика')||(await c.store.scan('users',()=>true)).pop();
