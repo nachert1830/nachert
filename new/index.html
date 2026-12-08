@@ -30162,6 +30162,7 @@ function surfMesh(q){ const Q=window.SURF3; if(!Q||!q.s3||!q.s3.length) return n
       if(o.k==='cone') return Q.cone([o.O[0],o.O[1],o.O[2]+o.Hc],t=>[o.O[0]+o.R*Math.cos(t),o.O[1]+o.R*Math.sin(t),o.O[2]],0,PI2,48,10);
       if(o.k==='cyl'){ const [d,e1,e2]=basis(o.d); return Q.grid((u,t)=>[0,1,2].map(i=>o.Q[i]+d[i]*t+o.r*(e1[i]*Math.cos(u)+e2[i]*Math.sin(u))),0,PI2,40,o.t0,o.t1,6); }
       if(o.k==='tor'){ const [d,e1,e2]=basis(o.d); return Q.grid((u,v)=>{ const w=o.R+o.r*Math.cos(v); return [0,1,2].map(i=>o.C[i]+w*(e1[i]*Math.cos(u)+e2[i]*Math.sin(u))+d[i]*o.r*Math.sin(v)); },0,PI2,64,0,PI2,24); }
+      if(o.k==='ocyl'&&o.w) return Q.grid((u,t)=>[o.Q[0]+o.w[0]*t+o.r*Math.cos(u),o.Q[1]+o.w[1]*t+o.r*Math.sin(u),o.Q[2]+t],0,PI2,40,0,o.h,6);   /* наклонный цилиндр (09.12) */
       if(o.k==='lem') return Q.grid((u,z)=>{ const rho=Math.max(0,Math.sqrt(Math.max(0,o.r*o.r-(z-o.C[2])**2))-o.dd); return [o.C[0]+rho*Math.cos(u),o.C[1]+rho*Math.sin(u),z]; },0,PI2,48,o.C[2],o.top,18);
       if(o.k==='prism'){ const B=o.B, T=[]; B.forEach((a,i)=>{ const b=B[(i+1)%B.length]; T.push(...Q.quad([a[0],a[1],o.z0],[b[0],b[1],o.z0],[b[0],b[1],o.z1],[a[0],a[1],o.z1])); });
         for(let i=1;i<B.length-1;i++) for(const z of [o.z0,o.z1]) T.push([[B[0][0],B[0][1],z],[B[i][0],B[i][1],z],[B[i+1][0],B[i+1][1],z]]); return T; } }catch(e){ console.error(e); } return null; };

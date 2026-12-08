@@ -113,7 +113,7 @@ function lift(it){ if(!it||typeof it!=='object') return; const o={}; let n=0;
   ['at','a','b','c'].forEach(k=>{ const v=t3(it[k]); if(v){ o[k]=v; n++; } });
   if(Array.isArray(it.p)&&it.p.some(q=>q&&q._3)){ o.p=it.p.map(t3); n++; }
   return n?o:null; }
-function surf3(s){ if(!s||!s.k) return null; const P=['k','O','R','Hc','Q','d','r','t0','t1','C','B','z0','z1'], o={};
+function surf3(s){ if(!s||!s.k) return null; const P=['k','O','R','Hc','Q','d','r','t0','t1','C','B','z0','z1','w','h'], o={};
   P.forEach(k=>{ if(s[k]!==undefined&&typeof s[k]!=='function') o[k]=clean(s[k],0); }); if(s.k==='lem'){ o.dd=r2(s.d); o.top=r2(s.top); delete o.d; } return o; }
 function thin(tr){ return (tr||[]).map(t=>{ const st=Math.max(1,Math.ceil(t.length/90)), o=t.filter((_,i)=>i%st===0); if(o[o.length-1]!==t[t.length-1]) o.push(t[t.length-1]); const r=o.map(R2); if(t.closed) r.push(R2(t[0])); return r; }); }
 function ser(q){ const o=clean(q,0); if(q.pair&&q.pair.L) o.pairL=q.pair.L;
