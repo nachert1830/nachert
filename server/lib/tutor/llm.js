@@ -80,4 +80,7 @@ async function chatStream(o,m,q,onText){ const http=o.http||((...a)=>fetch(...a)
 function tokens(usage){ if(!usage) return {in:0,out:0,cached:0}; return {in:+usage.prompt_tokens||0,out:+usage.completion_tokens||0,
   cached:+((usage.prompt_tokens_details&&usage.prompt_tokens_details.cached_tokens)||usage.cache_read_input_tokens||0)}; }
 
-module.exports={chat,chatStream,kopecks,tokens,pxModel,ModelError,PX_URL,YA_URL,PRICES,_noCache:v=>{ if(v!=null) NO_CACHE=!!v; return NO_CACHE; }};
+/* 08.12, решение владельца: зарубежные модели (Claude через ProxyAPI) выключены — вопросы студентов за границу не уходят
+   (без уведомления РКН о трансграничной передаче). Включить обратно — переменная FOREIGN_AI=on. */
+const pxKey=env=>env&&env.FOREIGN_AI==='on'?(env.PROXYAPI_KEY||''):'';
+module.exports={pxKey,chat,chatStream,kopecks,tokens,pxModel,ModelError,PX_URL,YA_URL,PRICES,_noCache:v=>{ if(v!=null) NO_CACHE=!!v; return NO_CACHE; }};

@@ -21,7 +21,7 @@ const DAY=864e5, SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-h
 const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 
 function fromEnv(env){ env=env||process.env;
-  return {on:env.RK3_TUTOR!=='off'&&!!env.PROXYAPI_KEY,key:env.PROXYAPI_KEY||'',model:{model:LLM.pxModel(env.RK3_TUTOR_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL},
+  return {on:env.RK3_TUTOR!=='off'&&!!LLM.pxKey(env),key:LLM.pxKey(env),model:{model:LLM.pxModel(env.RK3_TUTOR_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL},
     /* юнит-экономика (docs/RK3-TUTOR.md): на покупателя за весь доступ — не больше RK3_USER_RUB (50 ₽). Первые RK3_HEAVY_RUB (30 ₽) —
        старшая модель (≈1,5–2 ₽ за ответ), дальше — лёгкая (≈0,1–0,2 ₽): так любой шаг можно спросить много раз и уложиться в бюджет */
     light:{model:LLM.pxModel(env.RK3_TUTOR_LIGHT||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},userRub:+env.RK3_USER_RUB||50,heavyRub:+env.RK3_HEAVY_RUB||30,
@@ -313,8 +313,8 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     /* 08.12: модель (расширенный наставник) — только с доступом к РК3, одинаково для всех ветвей экспериментов.
        Без доступа — проверенный ответ из разбора шага (0 ₽, без согласия на модель), не ошибка. РК2 — как раньше */
     if(!paid&&!r2) return backup('','free');   /* 08.12: без приписки к каждому ответу — про ИИ-наставника сказано один раз в окне */
+    if(!c.on) return backup('','off');   /* 08.12: модель выключена — отвечаем из разбора, согласие не спрашиваем */
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос обработает языковая модель, без имени.',{needConsent:true});
-    if(!c.on) return backup('','off');
     { const cap=paid?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
       if(used>=cap&&r2&&!paid) return backup('На сегодня вопросов наставнику по РК2 достаточно ('+cap+') — дальше отвечаю из разбора, продолжим завтра.','cap');
       if(used>=cap&&!paid) fail(429,'Бесплатные вопросы наставнику на сегодня закончились. В полной подготовке к РК3 — '+c.day+' в день.',{limit:cap,pay:true});

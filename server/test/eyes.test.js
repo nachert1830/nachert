@@ -84,13 +84,13 @@ test('развёртывание: настройка запроса — из в�
   finally{ Date.now=real; } });
 
 test('лучшая модель (ProxyAPI) — владельцу и участнику с отметкой согласия; без отметки — Qwen в Yandex; сбой — Qwen в Yandex',async()=>{
-  const cfg=eyesFromEnv({YC_FOLDER_ID:'b1gtest',PROXYAPI_KEY:'px-key',EYES_BEST_MODEL:'google/gemini-3-flash'});
+  const cfg=eyesFromEnv({YC_FOLDER_ID:'b1gtest',PROXYAPI_KEY:'px-key',FOREIGN_AI:'on',EYES_BEST_MODEL:'google/gemini-3-flash'});
   assert.equal(cfg.yandex,true); assert.equal(cfg.best.model,'google/gemini-3-flash'); assert.equal(cfg.best.url,'https://api.proxyapi.ru/v1/chat/completions');
   assert.equal(eyesFromEnv({YC_FOLDER_ID:'b1gtest',EYES_BEST_MODEL:'google/gemini-3-flash'}).best,null);
   /* ключ OpenRouter кабинету больше не подходит: без PROXYAPI_KEY лучшей модели нет */
   assert.equal(eyesFromEnv({YC_FOLDER_ID:'b1gtest',OPENROUTER_API_KEY:'or-key'}).best,null);
   /* по умолчанию — Sonnet: у Opus оценка ProxyAPI перед запросом больше обычного баланса */
-  assert.equal(eyesFromEnv({YC_FOLDER_ID:'b1gtest',PROXYAPI_KEY:'px-key'}).best.model,'anthropic/claude-sonnet-5-5');
+  assert.equal(eyesFromEnv({YC_FOLDER_ID:'b1gtest',PROXYAPI_KEY:'px-key',FOREIGN_AI:'on'}).best.model,'anthropic/claude-sonnet-5-5');
   const c=club({eyes:cfg,iam:'iam-1'}); await c.owner(); await c.member(5001,'m5001'); const seen=[];
   c.ya.eyes=b=>{ seen.push('yandex'); return {status:200,json:{choices:[{message:{content:'{"drawings":[{"box":[1,2,3,4]}]}'}}]}}; };
   let sent=null; c.ya.best=b=>{ sent=b; seen.push('best:'+b.model); return {status:200,json:{choices:[{message:{content:'{"drawings":[{"box":[5,6,7,8],"part":2}]}'}}]}}; };
@@ -104,10 +104,10 @@ test('лучшая модель (ProxyAPI) — владельцу и участ�
   assert.deepEqual(seen,['best:google/gemini-3-flash','yandex','best:google/gemini-3-flash','yandex']); });
 
 test('оцифровка (mode: digit): Claude Sonnet через ProxyAPI — с отметкой согласия (без неё 403); выбранная часть — в запросе',async()=>{
-  const cfg=eyesFromEnv({YC_FOLDER_ID:'b1gtest',PROXYAPI_KEY:'px-key',EYES_BEST_MODEL:'anthropic/claude-opus-5.5'});
+  const cfg=eyesFromEnv({YC_FOLDER_ID:'b1gtest',PROXYAPI_KEY:'px-key',FOREIGN_AI:'on',EYES_BEST_MODEL:'anthropic/claude-opus-5.5'});
   assert.equal(cfg.best.model,'anthropic/claude-opus-5-5');   /* имя в духе OpenRouter (через точку) → как в ProxyAPI */
   assert.equal(cfg.digit.model,'anthropic/claude-sonnet-5-5'); assert.equal(cfg.digit.url,'https://api.proxyapi.ru/v1/chat/completions');
-  assert.equal(eyesFromEnv({YC_FOLDER_ID:'b1gtest',PROXYAPI_KEY:'px-key',EYES_DIGIT_MODEL:'off'}).digit,null);
+  assert.equal(eyesFromEnv({YC_FOLDER_ID:'b1gtest',PROXYAPI_KEY:'px-key',FOREIGN_AI:'on',EYES_DIGIT_MODEL:'off'}).digit,null);
   const c=club({eyes:cfg,iam:'iam-1'}); await c.owner(); await c.member(5002,'m5002'); const seen=[];
   c.ya.eyes=()=>({status:200,json:{choices:[{message:{content:'{"drawings":[]}'}}]}});
   c.ya.best=b=>{ seen.push(b); return {status:200,json:{choices:[{message:{content:'D 1\nP A″ 10 20\nS 1 2 3 4'}}]}}; };

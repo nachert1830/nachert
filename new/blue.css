@@ -1158,3 +1158,38 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
 .igb-pic>.igx-3db{position:absolute}
 /* 08.12: синий у правой плашки — тот же, что у левой под размытием: тот же затемняющий слой и та же насыщенность */
 .bh .bn[data-k="ig"]::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,22,52,.08),rgba(10,22,52,.32));-webkit-backdrop-filter:saturate(1.3);backdrop-filter:saturate(1.3)}
+/* 08.12: ноутбук и ПК — разбор Инжи как у начерта: чертёж слева на всю высоту экрана, шаги и пояснение справа.
+   Раньше всё шло столбцом и лист сжимался до 240–330 px по высоте; нижнее меню на разборе прячем, как в плеере начерта */
+@media (min-width:1080px){
+  #view .wrap.page.igx{max-width:min(1680px,100%)}
+  body:has(#view .igb) .nav-bot{display:none!important}
+  #view .igb{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,28vw,420px);grid-template-rows:repeat(6,auto) 1fr;column-gap:16px;align-items:start}
+  #view .igb>*{grid-column:2;min-width:0}
+  #view .igb>.igb-pic{grid-column:1;grid-row:1/-1;margin:0!important}
+  #view .igb .igb-d{max-height:none!important;font-size:16px!important;line-height:1.5!important}
+  #view .igb-nums{margin:4px 2px 10px!important}
+}
+/* 08.12: ноутбук и ПК — главная шире (была колонкой 720 px, как телефон посреди экрана), плашки и плитки крупнее */
+@media (min-width:1080px){
+  .bh{max-width:1080px!important;gap:30px}
+  .bh-news .hn,.bh-dirs{gap:18px}
+  .bh .bn{aspect-ratio:1.75/1}
+
+  .bh .bn-t{left:24px;bottom:20px;font-size:44px}
+  .bh .bn-t span{font-size:17px}
+  .bh-h{font-size:34px}
+  .bh-col{gap:10px}
+  .bh-col h2{font-size:15px}
+  .bh-tile{min-height:64px;padding:0 20px}
+  .bh-tile b{font-size:20px}
+}
+/* 08.12: лист Инжи на ПК — белое поле в пропорции А3, без пустых полос по бокам */
+@media (min-width:1080px){
+  #view .igb>.igb-pic.gfit{width:min(100%,calc(var(--gfit) * 1.4142));justify-self:center}
+}
+/* 08.12, телефон: палец на чертеже листает шаги (gem.js) и прокручивает страницу; заголовок шага — в одну строку,
+   иначе на шагах с длинным названием чертёж сдвигался и менял размер */
+#view .igb-pic,#view .igb-pic svg{touch-action:pan-y pinch-zoom!important}
+@media (max-width:1079px){ #view .igb-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} }
+/* 08.12: портрет Монжа на широкой плашке (планшет, ноутбук, ПК) — по высоте плашки, голова под снежной шапкой видна, как на телефоне */
+@media (min-width:760px){ .bh .bn-monge{width:auto!important;height:92%;right:2%} }

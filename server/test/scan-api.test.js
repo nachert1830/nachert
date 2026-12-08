@@ -2,7 +2,7 @@
 'use strict';
 const test=require('node:test'), assert=require('node:assert');
 const HASH='8597945dc29b346cc24b673434bd664f04a4e2741bd9b374d2e787193aea818f';   /* sha256 нормализованного кода доступа */
-process.env.SCAN_CODE_SHA256=HASH; process.env.PROXYAPI_KEY='секрет-ключ-proxyapi'; process.env.SCAN_ON='1';   /* по умолчанию сканер выключен (аудит п. 39) — здесь проверяем включённый */
+process.env.SCAN_CODE_SHA256=HASH; process.env.PROXYAPI_KEY='секрет-ключ-proxyapi'; process.env.FOREIGN_AI='on'; process.env.SCAN_ON='1';   /* по умолчанию сканер выключен (аудит п. 39) — здесь проверяем включённый */
 const F=require('../scan/index.js');
 const IMG='data:image/jpeg;base64,'+Buffer.from('фото').toString('base64');
 const OK='https://nachert1830.ru';

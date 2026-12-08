@@ -115,16 +115,51 @@ function rkBot(){ const fab=document.querySelector('.mmg-b'); if(!fab||fab.hidde
 let rq=0; new MutationObserver(()=>{ if(!rq) rq=requestAnimationFrame(()=>{ rq=0; rkBot(); document.querySelectorAll('.lk-w:not(.mmg-w)').forEach(crepChip); }); }).observe(document.body,{childList:true,subtree:true});
 
 /* ── разбор ИГ по шагам (section.igb): чертёж по высоте экрана — шаги, чертёж и подпись видны сразу, без прокрутки ── */
-function fitIgb(){ document.querySelectorAll('#view .igb-pic').forEach(pic=>{ const sec=pic.parentElement; if(!sec||!pic.isConnected||sec.classList.contains('gpin-on')) return;
+function fitIgb(){ sheetsA3(); document.querySelectorAll('#view .igb-pic').forEach(pic=>{ const sec=pic.parentElement; if(!sec||!pic.isConnected||sec.classList.contains('gpin-on')) return;
     if(!sec._gpin){ sec._gpin=1; pin(sec,{fig:'.igb-pic'}); }
     const nb=document.querySelector('.nav-bot'), dock=nb&&getComputedStyle(nb).display!=='none'?nb.getBoundingClientRect().height+16:0;
     /* 07.12 (S2), «лист то больше, то меньше»: под текст шага — постоянный резерв (≈ 4 строки), а не его высота на этом шаге:
        иначе у шага с длинным пояснением лист был ниже. Раскрытое «Подробнее» тоже не уменьшает лист — считаем только строку заголовка */
-    let below=0; for(let e=pic.nextElementSibling;e;e=e.nextElementSibling){ const cs=getComputedStyle(e); if(cs.display==='none'||e.hidden){ below+=e._fh||0; continue; }   /* спрятанная на этом шаге строка (кнопки прошлых построений) — место остаётся */
+    const side=getComputedStyle(sec).display==='grid';   /* 08.12: ПК — шаги справа от чертежа (blue.css), под чертежом ничего нет */
+    let below=0; if(!side) for(let e=pic.nextElementSibling;e;e=e.nextElementSibling){ const cs=getComputedStyle(e); if(cs.display==='none'||e.hidden){ below+=e._fh||0; continue; }   /* спрятанная на этом шаге строка (кнопки прошлых построений) — место остаётся */
       const h=e.matches('.igb-d')?112:e.matches('details')?((e.querySelector('summary')||e).getBoundingClientRect().height+2):e.getBoundingClientRect().height; if(!e.matches('.igb-d,details')) e._fh=h+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);
       below+=h+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom); }
-    const top=pic.getBoundingClientRect().top+scrollY, avail=Math.round(innerHeight-top-below-dock-14);
+    const top=pic.getBoundingClientRect().top+scrollY; let avail=Math.round(innerHeight-top-below-dock-14);
+    if(side){ const c1=parseFloat(getComputedStyle(sec).gridTemplateColumns)||0; if(c1>0) avail=Math.min(avail,Math.round(c1/A3)); }   /* ПК: лист А3 — по ширине колонки */
     pic.style.setProperty('--gfit',Math.max(240,Math.min(avail,innerWidth*1.25))+'px'); pic.classList.add('gfit'); }); }
+/* ── 08.12: лист Инжи. Чёрная кромка листа на экране не нужна (белый лист и так виден) — убираем.
+   ПК: готовый лист — в пропорции А3 (√2 : 1), основная надпись крупнее и в правом нижнем углу; надпись не налезает на изображения
+   (проверяем рамки элементов, иначе — меньше или под изображениями). Телефон: лист как был, без кромки ── */
+const A3=Math.SQRT2, wide=()=>matchMedia('(min-width:1080px)').matches;
+function bbOf(e){ try{ const b=e.getBBox(); return b.width||b.height?[b.x,b.y,b.x+b.width,b.y+b.height]:null; }catch(_){ return null; } }
+function sheetA3(svg){ if(svg.dataset.a3) return; svg.dataset.a3='1'; const vb=svg.viewBox&&svg.viewBox.baseVal; if(!vb||!vb.width) return;
+  const kids=[...svg.children].filter(e=>e.tagName!=='defs'), num=(e,a)=>parseFloat(e.getAttribute(a))||0;
+  const edge=e=>e.tagName==='rect'&&num(e,'width')>=vb.width*.95&&num(e,'height')>=vb.height*.95&&Math.abs(num(e,'x')-vb.x)<6&&Math.abs(num(e,'y')-vb.y)<6;
+  kids.filter(edge).forEach(e=>e.setAttribute('stroke','none'));
+  if(!wide()) return;
+  const tbR=kids.find(e=>e.tagName==='rect'&&!edge(e)&&/15161a/i.test(e.getAttribute('stroke')||'')&&/fff/i.test(e.getAttribute('fill')||'')&&num(e,'width')<vb.width*.7);
+  if(!tbR) return;
+  const T=[num(tbR,'x'),num(tbR,'y'),num(tbR,'x')+num(tbR,'width'),num(tbR,'y')+num(tbR,'height')], w=T[2]-T[0], h=T[3]-T[1];
+  const inT=b=>{ if(!b) return false; const cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2; return cx>T[0]&&cx<T[2]&&cy>T[1]&&cy<T[3]&&b[2]-b[0]<=w+4&&b[3]-b[1]<=h+4; };   /* по центру: подпись может чуть выйти за клетку */
+  const tb=[], other=[]; kids.forEach(e=>{ if(edge(e)) return; const b=bbOf(e); if(e===tbR||inT(b)) tb.push(e); else if(b&&!(e.tagName==='rect'&&(e.getAttribute('fill')||'none')==='none'&&b[2]-b[0]>vb.width*.8)) other.push(b); });   /* рамка по ГОСТ — не изображение */
+  if(!other.length) return;
+  const bb=other.reduce((a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]);
+  const hit=r=>other.some(b=>b[0]<r[2]&&b[2]>r[0]&&b[1]<r[3]&&b[3]>r[1]);
+  let x0=vb.x, y0=vb.y, W=vb.width, H=vb.height, R=T[2], B=T[3], sc=0;
+  const ratio=W/H, keep=ratio>1.3&&ratio<1.5;   /* уже лист А3 (ДЗ №4): только надпись крупнее, на своём месте */
+  if(!keep){ const m=Math.max(12,(bb[3]-bb[1])*.03); H=bb[3]-bb[1]+2*m; W=Math.max(H*A3,bb[2]-bb[0]+2*m); H=Math.max(H,W/A3); x0=bb[0]-m; y0=bb[1]-m; R=x0+W-m; B=y0+H-m; }
+  for(let s=1.6;s>=.999;s-=.05){ if(!hit([R-w*s,B-h*s,R,B])){ sc=s; break; } }
+  if(!sc){ if(keep) return; const m=Math.max(12,(bb[3]-bb[1])*.03); sc=1.3; H=bb[3]-bb[1]+h*sc+3*m; W=Math.max(H*A3,bb[2]-bb[0]+2*m); H=Math.max(H,W/A3); R=x0+W-m; B=y0+H-m; }
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('class','ig-tb'); tbR.before(g); tb.forEach(e=>g.appendChild(e));
+  g.setAttribute('transform',`translate(${R} ${B}) scale(${sc.toFixed(2)}) translate(${-T[2]} ${-T[3]})`);
+  if(!keep){ svg.setAttribute('viewBox',`${x0} ${y0} ${W} ${H}`); svg.classList.add('ig-a3'); } }
+function sheetsA3(){ document.querySelectorAll('#view .igb-pic svg.igs-sheet:not([data-a3])').forEach(sv=>{ try{ sheetA3(sv); }catch(e){ console.error(e); } }); }
+/* ── 08.12, телефон: палец на чертеже — листаем шаги (влево — следующий, вправо — прошлый); вверх-вниз — прокрутка страницы ── */
+document.addEventListener('touchstart',e=>{ const pic=e.target.closest&&e.target.closest('#view .igb-pic'); if(!pic||e.touches.length!==1) return;
+  const sec=pic.closest('.igb'); if(!sec||sec.classList.contains('gpin-on')) return; const t=e.touches[0], x=t.clientX, y=t.clientY;
+  const end=ev=>{ pic.removeEventListener('touchend',end); const c=ev.changedTouches[0], dx=c.clientX-x, dy=c.clientY-y; if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5) return;
+    const b=sec.querySelector(dx<0?'#igbNext':'#igbPrev'); if(b&&!b.disabled){ ev.preventDefault(); b.click(); } };
+  pic.addEventListener('touchend',end); },{passive:true});
 let fq=0; const fitSoon=()=>{ cancelAnimationFrame(fq); fq=requestAnimationFrame(fitIgb); };
 new MutationObserver(ms=>{ if(ms.some(m=>m.target.closest&&m.target.closest('#view'))) fitSoon(); }).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('resize',fitSoon); window.addEventListener('hashchange',()=>setTimeout(fitSoon,120)); window.addEventListener('load',fitSoon); fitSoon(); setTimeout(fitSoon,900);

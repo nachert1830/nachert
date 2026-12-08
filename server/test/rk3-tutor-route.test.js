@@ -86,7 +86,7 @@ test('Проверка ответа модели: выдуманные подп�
 function stub(reply){ const calls=[]; return {calls,net:async(url,o)=>{ if(url!==PX) return null; const b=JSON.parse(o.body); calls.push(b);
   const r=typeof reply==='function'?reply(b):reply; if(r===null) return {status:500,json:{error:'down'}};
   return {status:200,json:{choices:[{message:{content:r}}],usage:{prompt_tokens:12000,completion_tokens:300,prompt_tokens_details:{cached_tokens:11000}}}}; }}; }
-async function setup(reply,env){ const s=stub(reply), c=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),rk3tutor:T.fromEnv(Object.assign({PROXYAPI_KEY:'k'},env||{}))},net:s.net}); await c.owner();
+async function setup(reply,env){ const s=stub(reply), c=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),rk3tutor:T.fromEnv(Object.assign({PROXYAPI_KEY:'k',FOREIGN_AI:'on'},env||{}))},net:s.net}); await c.owner();
   const code=(await c.call('POST','/api/admin/rk3/codes',{seats:1},{as:'owner'})).data.codes[0].code;
   await c.yandex({id:'95',first_name:'Аня'},{who:'a'}); await c.call('POST','/api/rk3/redeem',{code},{as:'a'}); return {c,s}; }
 const ask=(c,b)=>{ c.clock.t+=11*60e3; return c.call('POST','/api/rk3/ask',Object.assign({id:'perp',seed:5,k:1,consent:true},b),{as:'a'}); };

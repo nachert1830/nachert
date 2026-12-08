@@ -7,7 +7,7 @@ const MM=require('../lib/mm');
 const PX='https://api.proxyapi.ru/v1/chat/completions';
 function stub(reply){ const calls=[]; return {calls,net:async(url,o)=>{ if(url!==PX) return null; const b=JSON.parse(o.body); calls.push(b);
   const r=typeof reply==='function'?reply(b):reply; return {status:200,json:{choices:[{message:{content:typeof r==='string'?r:JSON.stringify(r)}}],usage:{prompt_tokens:1500,completion_tokens:120}}}; }}; }
-const ON=MM.fromEnv({PROXYAPI_KEY:'test-key'});
+const ON=MM.fromEnv({PROXYAPI_KEY:'test-key',FOREIGN_AI:'on'});
 
 test('Мармелад: без согласия не спрашивает модель; пустой вопрос — 400',async()=>{
   const s=stub({answer:'x'}), c=club({cfg:{mm:ON},net:s.net});
