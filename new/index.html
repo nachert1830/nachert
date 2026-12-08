@@ -29831,9 +29831,11 @@ function accFresh(){ if(ACC&&ACCK!==accKey()){ ACC=null; FULL=false; try{ sessio
 function access(force){ accFresh(); if(!force&&ACC) return Promise.resolve(ACC);
   const k=accKey(); ACCK=k;
   if(!k) return Promise.resolve(ACC={guest:true,access:null,codes:[]});
-  return api('/api/rk3/status').then(v=>{ if(accKey()!==k) return access(force); ACC=v; try{ sessionStorage.setItem(SSK,JSON.stringify({t:Date.now(),k,v})); }catch(e){} return v; })
+  return api('/api/rk3/status').then(v=>{ if(accKey()!==k) return access(force); ACC=v; try{ if(v&&v.access) localStorage.setItem('rk3_paid',k); else localStorage.removeItem('rk3_paid'); }catch(_){} try{ sessionStorage.setItem(SSK,JSON.stringify({t:Date.now(),k,v})); }catch(e){} return v; })
     .catch(e=>{ ACC=e.status===401?{guest:true,access:null,codes:[]}:{access:null,codes:[],error:e.message}; return ACC; }); }   /* ACC задан всегда — экраны не перезапрашивают по кругу */
 const paid=()=>{ accFresh(); return !!(ACC&&ACC.access); };
+/* 08.12: подсказка для главной — в прошлый раз у этого аккаунта доступ был; замок не мелькает, пока сервер не ответил */
+const paidHint=()=>{ try{ const k=accKey(); return !!k&&localStorage.getItem('rk3_paid')===k; }catch(e){ return false; } };
 const isFree=id=>FREE.includes(id);
 const isMem=id=>MEMBER.includes(id)&&!isFree(id);
 const signed=()=>!!tok();
@@ -30798,7 +30800,7 @@ function view(v,r){ const it=r.item;
 /* текущий РК: после недели РК2 «РК» в меню ведёт на РК3 */
 function curHref(){ try{ return RKS.current().n===3?HR('ng','rk3'):HR('ng','rk2'); }catch(e){ return HR('ng','rk2'); } }
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':MAIN.length+' шагов · пробный РК3'; }catch(e){ return ''; } }
-return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,readyPct,readyOf,pickOf,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,loadTask,loadTicket,loadSet,link,tutorCtx,
+return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,readyPct,readyOf,pickOf,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,paidHint,loadTask,loadTicket,loadSet,link,tutorCtx,
   _:{getS,setS,KEY,tDone,tSeen,PER,dueDay,addRes,lead,IV,cur:()=>CUR,TOL}};
 })();
 
@@ -32617,8 +32619,8 @@ const BN_VEIL='<span class="bn-veil"><svg viewBox="0 0 24 24" width="38" height=
 const BN_LOCK='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 6.9-.8"/><circle cx="12" cy="15.3" r="1.3" fill="currentColor"/></svg>';
 let BN_ASKED=false;
 function homeNews(){
-  const R=window.RK3P, ng=R&&R.curHref?R.curHref():H('ng','rk3'), open=!!(R&&R.paid&&R.paid());
-  if(R&&R.access&&!open&&!BN_ASKED){ BN_ASKED=true; try{ R.access().then(()=>{ const m=$('hnews'); if(m&&m.isConnected&&R.paid()) m.innerHTML=homeNews(); }).catch(()=>{}); }catch(e){} }
+  const R=window.RK3P, ng=R&&R.curHref?R.curHref():H('ng','rk3'), open=!!(R&&R.paid&&R.paid())||!!(R&&R.paidHint&&!R.access.done&&R.paidHint());
+  if(R&&R.access&&!(R.paid&&R.paid())&&!BN_ASKED){ BN_ASKED=true; try{ R.access().then(()=>{ R.access.done=1; const m=$('hnews'); if(m&&m.isConnected) m.innerHTML=homeNews(); }).catch(()=>{}); }catch(e){} }
   const ngTile=open?`<a class="hn-c bn" data-k="ng" href="${ng}" aria-label="Подготовка к РК3 по начертательной геометрии"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по начерту</span></b></a>`
     :`<div class="hn-c bn bn-lock" data-k="ng"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><a class="bn-cov" href="${H('ng','rk3')}" aria-label="Подготовка к РК3 по начерту — что внутри"></a>
       <img class="bn-gar" src="deco-lights.webp?v=1" alt="" width="800" height="230" decoding="async"><span class="bn-veil">${BN_LOCK}<b>РК3 по начерту</b><small>6 шагов, теория, бесплатно</small><a class="bn-go bn-start" href="${H('ng','rk3')}">Начать</a></span></div>`;
