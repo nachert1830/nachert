@@ -85,12 +85,22 @@
   "locked": "2026-12-08"
  },
  "e18-think": {
-  "sha": "059a4a38847e222a39f06c7760063948efbfc26dc9032f4907fa233f378a915b",
+  "sha": "9c70b121025cdff9a0f71554ac62233ec3b7fa508440b3816225455335b5c4f1",
   "start": "2026-12-09",
   "locked": "2026-12-08"
  },
  "e19-explain": {
   "sha": "a28bd89c573b8746a10dc86b3580ab3383abf1b4e310946def26ae78464d5a15",
+  "start": "2026-12-09",
+  "locked": "2026-12-08"
+ },
+ "i2-guess": {
+  "sha": "b3f744d4adb736e3cf4cb9984874e2d73ce031270200757b548528d183a39324",
+  "start": "2026-12-09",
+  "locked": "2026-12-08"
+ },
+ "e20-why": {
+  "sha": "ad6062e83b9567bb2c4d454917a09dc4e45b047cffc5baed87e8c322de137b2a",
   "start": "2026-12-09",
   "locked": "2026-12-08"
  }

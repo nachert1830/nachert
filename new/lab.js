@@ -88,7 +88,7 @@ function stepOn(id,t,sd,k){ try{ const x=L.byId(id); if(!x) return false; return
    Дошёл до последнего шага (k = n − 1) — ещё fin {t, sd, n, m}, раз на вариант и режим. Очередь и пачки — как у остальных событий (ev).
    LABC.onStep(f) — подписка (приёмы-ставки new/labbets.js): f(x, prev) после записи; LABC.cur() — последний шаг на экране. */
 const STP={last:null,fin:{}}, STL=[], CAP=900;
-function step(o){ try{ if(!o||o.k==null||o.k<0||!(o.n>0)||o.k>=o.n||!/^(watch|try|dz)$/.test(o.m)) return false;
+function step(o){ try{ if(!o||o.k==null||o.k<0||!(o.n>0)||o.k>=o.n||!/^(watch|try|dz|sol)$/.test(o.m)) return false;
   const now=Date.now(), x={t:String(o.t),sd:String(o.sd),k:o.k|0,n:o.n|0,m:o.m,h:Math.max(0,o.h|0)}, p=STP.last;
   const same=p&&p.t===x.t&&p.sd===x.sd&&p.m===x.m;
   if(same&&p.k===x.k){ p.h=x.h; return false; }
