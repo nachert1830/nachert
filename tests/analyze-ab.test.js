@@ -286,7 +286,7 @@ test('LABC (new/lab.js), волна 2: stepPick/stepOn — по формуле �
 test('тетради и ДЗ: события wbs, wbr, dzs, dzchk не меняют разбор экспериментов со стартом до 10.12 (H1–H3, волна 1, волна 2)', ()=>{
   const W4EV=require('../lk/lib/ab.js').W4EV; assert.deepEqual(W4EV,['wbs','wbr','dzs','dzchk']);
   for(const e of W4EV) assert.ok(LAB.EVENTS.indexOf(e)>=0,'событие '+e);
-  assert.ok(!LAB.EXPS.some(x=>/^e1[6-9]|^e2\d/.test(x.id)),'экспериментов на тетрадях и ДЗ не записано');
+  assert.ok(!LAB.EXPS.some(x=>/^e1[89]|^e2\d/.test(x.id)),'экспериментов на тетрадях и ДЗ не записано (ставки BETS e15–e17 — на подготовке к ДЗ, свой разбор)');
   const asof=Date.parse('2026-12-14T00:00:00Z'), rows=AB.synth({students:500,seed:12,mock:true,w2:true}), add=[];
   rows.forEach((x,i)=>{ if(i%3) return; const y=k=>Object.assign({},x,{ts:x.ts+(k+1)*60e3}); delete y(0).t;
     add.push(Object.assign(y(0),{e:'wbs',c:'ng',n:85,m:'try',t:undefined,sd:undefined,ok:undefined,h:undefined}),Object.assign(y(1),{e:'wbr',c:'ng',n:85,r:2,h:0,t:undefined,sd:undefined,ok:undefined}),

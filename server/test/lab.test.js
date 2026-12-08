@@ -242,7 +242,7 @@ test('тетради и ДЗ: события wbs, wbr, dzs, dzchk — серве
   const c=club(), lid=lidOf(93); c.clock.t=Date.parse('2026-12-10T10:00:00Z');
   const r=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'wbs',c:'ng',n:85,m:'watch'},{e:'dzs',d:'ng4',n:13}]}); assert.equal(r.status,200);
   await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data.filter(x=>x.lid===lid);
-  assert.deepEqual(X.map(x=>x.e).sort(),['dzs','wbs']); assert.ok(X.every(x=>!Object.keys(x.arms).some(k=>/^e1[6-9]|^e2\d/.test(k))),'новых ветвей нет');
+  assert.deepEqual(X.map(x=>x.e).sort(),['dzs','wbs']); assert.ok(X.every(x=>!Object.keys(x.arms).some(k=>/^e1[89]|^e2\d/.test(k))),'новых ветвей нет (кроме ставок BETS e15–e17, 08.12)');
 });
 
 /* ── подача через наставника (решение владельца 08.12, до старта волны 2): свечение / нажатие / отказ ── */
@@ -282,4 +282,19 @@ test('поведение по шагам (08.12): stp с m — переход н
   const r=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'stp',t:'ng2:x4',sd:'v1',k:0,n:3,m:'dz'},{e:'stp',t:'ng2:x4',sd:'v1',k:2,n:3,m:'dz',s:40},{e:'fin',t:'ng2:x4',sd:'v1',n:3,m:'dz'},{e:'res',t:'perp',ok:1}]});
   assert.equal(r.status,200); await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
   assert.deepEqual(X.filter(x=>x.e!=='res').map(x=>x.e),['stp','stp','fin']); assert.equal(X[1].s,40); assert.equal(X[0].t,'ng2:x4');
+});
+
+test('ставки BETS (08.12): dzstk, dzq, dzpl, dzout — только подготовка к ДЗ; ветвь шага e16 (sa) пишет сервер; e15, e17 — в ветвях студента', async()=>{
+  const {clean}=require('../lib/lab');
+  assert.deepEqual(clean({e:'dzstk',t:'ng3:x9',sd:'a1',k:1,sig:'idle',a:'show',txt:'x'}),{e:'dzstk',t:'ng3:x9',sd:'a1',k:1,sig:'idle',a:'show'});
+  assert.deepEqual(clean({e:'dzstk',t:'ng3:x9',sd:'a1',k:1,sig:'back'}),{e:'dzstk',t:'ng3:x9',sd:'a1',k:1,sig:'back',a:'sig'});
+  assert.equal(clean({e:'dzstk',t:'perp',sd:'a1',k:1,sig:'idle'}),null,'тема РК3 — не подготовка к ДЗ'); assert.equal(clean({e:'dzstk',t:'ng3:x9',sd:'a1',k:1,sig:'??'}),null);
+  assert.deepEqual(clean({e:'dzq',t:'ng1:l7',sd:'b',k:0,q:'next',a:'pick',ok:true}),{e:'dzq',t:'ng1:l7',sd:'b',k:0,q:'next',a:'pick',ok:1});
+  assert.deepEqual(clean({e:'dzq',t:'ng1:l7',sd:'b',k:0,q:'none'}),{e:'dzq',t:'ng1:l7',sd:'b',k:0,q:'none',a:'show'}); assert.equal(clean({e:'dzq',t:'ng1:l7',sd:'b',k:0,q:'x'}),null);
+  assert.deepEqual(clean({e:'dzpl',t:'ng2:m4',a:'go',when:'завтра'}),{e:'dzpl',t:'ng2:m4',a:'go'}); assert.deepEqual(clean({e:'dzout',t:'ng2:m4',sd:'z',k:2,url:'x'}),{e:'dzout',t:'ng2:m4',sd:'z',k:2});
+  const c=club(), lid=lidOf(402); c.clock.t=Date.parse('2026-12-10T10:00:00Z');
+  const r=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'dzq',t:'ng1:l7',sd:'b',k:0,q:'why',sa:'чужое'},{e:'dzstk',t:'ng1:l7',sd:'b',k:0,sig:'idle'},{e:'dzpl',t:'ng1:l7'}]});
+  assert.equal(r.status,200); assert.equal(r.data.arms['e15-dzstuck'],LAB.arm(lid,'e15-dzstuck')); assert.equal(r.data.arms['e17-dzplan'],LAB.arm(lid,'e17-dzplan')); assert.equal(r.data.arms['e16-dzq'],undefined);
+  await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
+  assert.equal(X.find(x=>x.e==='dzq').sa,LAB.stepArm(lid,'e16-dzq','ng1:l7','b',0),'ветвь шага — по формуле сервера'); assert.equal(X.find(x=>x.e==='dzstk').sa,undefined);
 });

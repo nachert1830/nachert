@@ -13,6 +13,7 @@
           · watch/watch_end {t, sd} · pred {t, sd, k, ok} · pred_skip {t, sd, k}; у start/res — номер варианта sd.
        e (тетради и ДЗ, 08.12, без ветвей): wbs {c, n, m} · wbr {c, n, r, h} · dzs {d, n, m} · dzchk {d, n, ok, m}.
        e (поведение, 08.12): stp {t, sd, k, n, m watch|try|dz, h, s} — переход на шаг; fin {t, sd, n, m} — дошёл до последнего (t у dz — ngN:тема).
+       e (ставки BETS, 08.12, подготовка к ДЗ): dzstk {t, sd, k, sig, a} · dzq {t, sd, k, q, a, ok} (+ sa — ветвь шага e16) · dzpl {t, a} · dzout {t, sd, k}.
        e (волна W1–W6): stuck {t, sd, k, sig errors|back|gaming, a show|go|no|off} · gap {t, sd, k} · back {t, sd, k, a} · bank {n, a, t?} · aar {n, a, t?}.
    digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
    Таблица lab, хранится 400 дней (уборка — app.js → maintain). */
@@ -82,6 +83,12 @@ function clean2(e,x){
   if(e==='fin'){ const t=topS(x.t), sd=sdOf(x.sd), n=clamp(x.n,1,41); if(!t||!sd||n==null||x.n==null||!MODES.test(x.m)) return null;
     if(x.m==='dz'?!PREPT.test(t):t!==top(t)) return null; return {e,t,sd,n,m:x.m}; }
   if(e==='stp'){ const t=top(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null; const o={e,t,sd,k,h:clamp(x.h,0,2)||0}; if(x.ks===1||x.ks===true) o.ks=1; return o; }
+  /* ставки BETS (08.12; docs/lab/BETS-SPEC.md) — только подготовка к ДЗ (t = ngN:тема | igN:тема). a — что произошло (сигнал / показ / нажатие / отказ) */
+  if(e==='dzstk'||e==='dzq'||e==='dzout'){ const t=PREPT.test(String(x.t))?String(x.t):null, sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null;
+    const o={e,t,sd,k}; if(e==='dzout') return o;
+    if(e==='dzstk'){ if(!/^(idle|back)$/.test(x.sig)) return null; o.sig=x.sig; o.a=/^(sig|show|go|no)$/.test(x.a)?x.a:'sig'; return o; }
+    if(!/^(none|next|why)$/.test(x.q)) return null; o.q=x.q; o.a=/^(show|pick|skip)$/.test(x.a)?x.a:'show'; if(o.a==='pick') o.ok=x.ok?1:0; return o; }
+  if(e==='dzpl'){ const t=PREPT.test(String(x.t))?String(x.t):null; if(!t) return null; return {e,t,a:/^(show|go|no)$/.test(x.a)?x.a:'show'}; }
   /* итоговая сверка по пунктам: m — 0/1 по пунктам (= шагам), '' — задача с ответом числом; ok — сошлось */
   if(e==='chk'){ const t=top(x.t), sd=sdOf(x.sd), m=String(x.m==null?'':x.m); if(!t||!sd||!/^[01]{0,40}$/.test(m)) return null; return {e,t,sd,m,ok:x.ok?1:0}; }
   if(e==='expl'){ const t=top(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null; return {e,t,sd,k,ok:x.ok?1:0}; }
@@ -119,7 +126,9 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     if(!keep.length) return json(200,{ok:true,arms});
     /* V5: ветвь ключевого шага считает сервер (браузеру не верим) — sa у stp с ks=1, пока e12-explain идёт */
     const X12=LAB.byId('e12-explain'), on12=X12&&LAB.active(X12,t);
-    let i=0; for(const x of keep){ if(x.e==='stp'&&x.ks&&on12) x.sa=LAB.stepArm(lid,X12.id,x.t,x.sd,x.k);
+    /* ставка e16-dzq (по шагу): ветвь шага считает сервер — sa у dzq, пока e16 идёт */
+    const X16=LAB.byId('e16-dzq'), on16=X16&&LAB.active(X16,t);
+    let i=0; for(const x of keep){ if(x.e==='stp'&&x.ks&&on12) x.sa=LAB.stepArm(lid,X12.id,x.t,x.sd,x.k); if(x.e==='dzq'&&on16) x.sa=LAB.stepArm(lid,X16.id,x.t,x.sd,x.k);
       await store.put('lab',Object.assign({id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex')+(i++),lid,ts:t,arms},x)); }
     return json(200,{ok:true,arms}); };
 

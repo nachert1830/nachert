@@ -68,5 +68,20 @@
   "sha": "a9af690c9d05ec3cd0764a6287a8f083702b74bd9e5a76c5e3508bcbc26d17f1",
   "start": "2026-12-08",
   "locked": "2026-12-08"
+ },
+ "e15-dzstuck": {
+  "sha": "650c107dfbeb78e1d7c01ef1a1c3ef0b86bf0c6d5be9754ffa348b4cdca8c3ec",
+  "start": "2026-12-08",
+  "locked": "2026-12-08"
+ },
+ "e16-dzq": {
+  "sha": "e379cef184590e85648eb7edd32a68fe7223534623bcc534b179c0a23c4dda59",
+  "start": "2026-12-08",
+  "locked": "2026-12-08"
+ },
+ "e17-dzplan": {
+  "sha": "96d9a5305b233ba93e6ee8704aa82159a2ba63ff41503a03f121df04b289ced0",
+  "start": "2026-12-08",
+  "locked": "2026-12-08"
  }
 }
