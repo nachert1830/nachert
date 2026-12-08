@@ -1148,3 +1148,8 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
 .pl-sv.rk3p{overflow:hidden;touch-action:pan-y}
 .rk3r-sc{touch-action:pan-x pan-y;margin:0 -14px;padding:4px 14px 6px}
 .rkq-steps li.rk3-buyrow a{min-height:58px}
+/* 08.12: плавный кружок загрузки — мягкий хвост (conic-gradient), без резкой дуги; один на весь сайт */
+.bl-spin,.igx-ld-sp,.rk3-ld,.ldr-ring{border:0!important;background:conic-gradient(from 90deg,rgba(47,140,255,0) 0deg,rgba(47,140,255,.15) 90deg,#2f8cff 340deg,rgba(47,140,255,0) 360deg)!important;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px))!important;mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px))!important;animation:blSpin .9s linear infinite!important}
+.rk3-v3d:empty::before,.wbk-pic:empty::before,.tk-fig:empty::before{border:0!important;background:conic-gradient(from 90deg,rgba(47,140,255,0) 0deg,rgba(47,140,255,.15) 90deg,#2f8cff 340deg,rgba(47,140,255,0) 360deg)!important;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));animation:blSpin .9s linear infinite}
