@@ -270,7 +270,7 @@ const DEEP=/подробн|разверн|детальн|весь\s+разбор
 const maxFor=q=>DEEP.test(String(q||''))?1200:700;
 /* V4 e14-first: классы вопроса «помоги на шаге» (RT.classify) — на них в ветви on наставник сначала просит версию студента */
 const E14C=['hint','how','why','goal','start','answer','deep'];
-const FREE_NOTE='Это проверенная подсказка из разбора шага. Свои вопросы любыми словами разбирает расширенный ИИ-наставник — он в полной подготовке к РК3.';
+const FREE_NOTE='Это проверенная подсказка из разбора шага. Свои вопросы любыми словами разбирает улучшенный наставник — он в полной подготовке к РК3.';
 function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskIp}=deps, cfg=()=>deps.cfg||{on:false}, FREE=deps.FREE||['perp'];
   const scrub=s=>require('../pii').scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), t0=Date.now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
@@ -312,7 +312,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const backup=(note,src)=>{ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(f.text,withAsk3d(f.actions),src||'fallback',{note}); };
     /* 08.12: модель (расширенный наставник) — только с доступом к РК3, одинаково для всех ветвей экспериментов.
        Без доступа — проверенный ответ из разбора шага (0 ₽, без согласия на модель), не ошибка. РК2 — как раньше */
-    if(!paid&&!r2) return backup(FREE_NOTE,'free');
+    if(!paid&&!r2) return backup('','free');   /* 08.12: без приписки к каждому ответу — про ИИ-наставника сказано один раз в окне */
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос обработает языковая модель, без имени.',{needConsent:true});
     if(!c.on) return backup('','off');
     { const cap=paid?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
