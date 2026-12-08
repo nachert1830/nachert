@@ -306,7 +306,8 @@ test('ставки BETS (08.12): dzstk, dzq, dzpl, dzout — только под
   assert.equal(X.find(x=>x.e==='dzq').sa,LAB.stepArm(lid,'e16-dzq','ng1:l7','b',0),'ветвь шага — по формуле сервера'); assert.equal(X.find(x=>x.e==='dzstk').sa,undefined);
   /* тест-проба e16: ветвь первого знакомства (srca) — по формуле сервера; принимается и после стопа 13.12 (окно измерения) */
   assert.deepEqual(clean({e:'dzt',t:'ng2:m4',sd:'c',k:1,sk:'hf',kind:'meet',ok:1,src_t:'ng1:l7',src_sd:'b',src_k:0,srca:'next'}),{e:'dzt',t:'ng2:m4',sd:'c',k:1,sk:'hf',kind:'meet',ok:1,src_t:'ng1:l7',src_sd:'b',src_k:0});
-  assert.equal(clean({e:'dzt',t:'ng2:m4',sd:'c',k:1,sk:'s:x7:0',kind:'meet',ok:1}),null,'свой приём шага — не проба'); assert.equal(clean({e:'dzt',t:'ng2:m4',sd:'c',k:1,sk:'hf',kind:'zz'}),null);
+  assert.equal(clean({e:'dzt',t:'ng2:m4',sd:'c',k:1,sk:'s:x7:0',kind:'meet',ok:1}),null,'свой приём шага — не проба');
+  assert.deepEqual(clean({e:'dzt',t:'ng2:m4',sd:'c',k:1,kind:'end',ok:1,src_t:'ng1:l7'}),{e:'dzt',t:'ng2:m4',sd:'c',k:1,kind:'end',ok:1,src_t:'ng2:m4',src_sd:'c',src_k:1},'end — шаг этого варианта'); assert.equal(clean({e:'dzt',t:'ng2:m4',sd:'c',k:1,sk:'hf',kind:'zz'}),null);
   c.clock.t=Date.parse('2026-12-14T10:00:00Z');
   assert.equal((await c.call('POST','/api/lab/ev',{lid,ev:[{e:'dzt',t:'ng2:m4',sd:'c',k:1,sk:'hf',kind:'delay',ok:0,src_t:'ng1:l7',src_sd:'b',src_k:0,srca:'чужое'}]})).status,200);
   const T=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data.find(x=>x.e==='dzt'); assert.ok(T,'проба после стопа записана'); assert.equal(T.srca,LAB.stepArm(lid,'e16-dzq','ng1:l7','b',0));
