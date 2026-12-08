@@ -151,8 +151,10 @@ const EXPS=[
      unit: нет поля — студент (анонимный lid); 'step' — шаг задачи (LAB.stepArm, разбор tools/lab/step-ab.js); 'account' — аккаунт на сервере
      наставника (LAB.accArm; lid лаборатории не участвует; разбор tools/lab/tutor-ab.js). Ветви step и account не входят в arms(lid).
      Каждая запись — отдельным блоком: снять с волны — удалить блок, строки в WAVE3/GUARD/TRIGGER (lk/lib/ab.js) и ключ в prereg.lock.json. ── */
+  /* 08.12 (решение владельца): волна 2 (e11, e12, e7, e10, e13, e14) ОТЛОЖЕНА до выпуска — stop = start и hold (дата решения): записи не
+     запускаются, active() = false, ветвей нет ни у студента, ни у шага, ни у аккаунта. Замороженные поля и отпечатки прежние (PREREG §8). */
   /* F1 */
-  { id:'e11-fade', start:'2026-12-08', stop:'2026-12-12', go:null, hash:'fmix', ext:'tools/analyze-ab.js', was:'off',   /* кнопки «Пример с пропусками» до волны нет */
+  { id:'e11-fade', start:'2026-12-08', stop:'2026-12-08', hold:'2026-12-08', go:null, hash:'fmix', ext:'tools/analyze-ab.js', was:'off',   /* кнопки «Пример с пропусками» до волны нет */
     title:'«Пример с пропусками» через наставника: кнопка наставника загорается и предлагает пример, где первые k шагов показаны; k убывает 3 → 2 → 1 → 0',
     arms:['off','on'], control:'off',
     hypothesis:'Предложение наставника «Пример с пропусками» на странице темы РК3 (ветвь on: существующая кнопка наставника мягко загорается и '+
@@ -175,7 +177,7 @@ const EXPS=[
       'разницы abandon (on − off) > +10 п. п. — ветвь on остановить (stop + PREREG §8). '+
       'Меньше minN студентов с первичной метрикой в ветви — только описание, без вывода.' },
   /* V5 */
-  { id:'e12-explain', unit:'step', start:'2026-12-08', stop:'2026-12-12', go:null, hash:'fmix', ext:'tools/lab/step-ab.js', was:'off',
+  { id:'e12-explain', unit:'step', start:'2026-12-08', stop:'2026-12-08', hold:'2026-12-08', go:null, hash:'fmix', ext:'tools/lab/step-ab.js', was:'off',
     title:'«Объясни одной фразой» через наставника: после «Сверить» ключевого шага кнопка наставника загорается; нажал — «Почему так?» с выбором из трёх (по шагу)',
     arms:['off','on'], control:'off',
     hypothesis:'В «Решу сам» РК3 после «Сверить» ключевого шага (ветвь шага on) существующая кнопка наставника под шагом мягко загорается; '+
@@ -204,7 +206,7 @@ const EXPS=[
       'разницы quit_s (on − off) > +10 п. п. — ветвь on остановить (stop + PREREG §8). '+
       'Меньше minN ключевых шагов в ветви — только описание, без вывода.' },
   /* W3 */
-  { id:'e7-next', start:'2026-12-08', stop:'2026-12-12', go:null, hash:'fmix', ext:'tools/analyze-ab.js', was:'engine',   /* сейчас у всех — движок (06.12) */
+  { id:'e7-next', start:'2026-12-08', stop:'2026-12-08', hold:'2026-12-08', go:null, hash:'fmix', ext:'tools/analyze-ab.js', was:'engine',   /* сейчас у всех — движок (06.12) */
     title:'Главная кнопка РК3: следующий шаг по движку (вперемешку) против порядка курса (блоками)',
     arms:['course','engine'], control:'course',
     hypothesis:'Главная кнопка страницы РК3, ведущая на шаг, выбранный движком готовности (ветвь engine, lk/lib/rk3engine.js → next: типы '+
@@ -223,7 +225,7 @@ const EXPS=[
       'остановить engine (всем course); верхняя граница < −10 п. п. — остановить course (всем engine); stop + PREREG §8. '+
       'Меньше minN студентов с первичной метрикой в ветви — только описание, без вывода.' },
   /* W6 */
-  { id:'e10-aar', start:'2026-12-08', stop:'2026-12-12', go:null, hash:'fmix', ext:'tools/analyze-ab.js', was:'off',
+  { id:'e10-aar', start:'2026-12-08', stop:'2026-12-08', hold:'2026-12-08', go:null, hash:'fmix', ext:'tools/analyze-ab.js', was:'off',
     title:'«Разбор полёта» через наставника после итога пробного РК3: до трёх проваленных задач и тренировка по каждой',
     arms:['off','on'], control:'off',
     hypothesis:'«Разбор полёта» через наставника после итога пробного РК3 (ветвь on: после отметки всех задач кнопка наставника мягко '+
@@ -245,7 +247,7 @@ const EXPS=[
       'разницы abandon (on − off) > +10 п. п. — ветвь on остановить (stop + PREREG §8). '+
       'Меньше minN студентов с первичной метрикой в ветви — только описание, без вывода.' },
   /* F2 */
-  { id:'e13-conf', start:'2026-12-08', stop:'2026-12-12', go:null, hash:'fmix', ext:'tools/analyze-ab.js', was:'off',
+  { id:'e13-conf', start:'2026-12-08', stop:'2026-12-08', hold:'2026-12-08', go:null, hash:'fmix', ext:'tools/analyze-ab.js', was:'off',
     title:'«Насколько уверен? 1–3» через наставника перед сверкой задач пробного РК3 (гиперкоррекция)',
     arms:['off','on'], control:'off',
     hypothesis:'Ставка уверенности через наставника перед сверкой задач пробного РК3 (ветвь on: после «Открыть ответы», до «Сошлось / Не '+
@@ -270,7 +272,7 @@ const EXPS=[
       'разницы abandon (on − off) > +10 п. п. — ветвь on остановить (stop + PREREG §8). '+
       'Меньше minN студентов с первичной метрикой в ветви — только описание, без вывода.' },
   /* V4 */
-  { id:'e14-first', unit:'account', start:'2026-12-08', stop:'2026-12-12', go:null, hash:'fmix', ext:'tools/lab/tutor-ab.js', was:'off',
+  { id:'e14-first', unit:'account', start:'2026-12-08', stop:'2026-12-08', hold:'2026-12-08', go:null, hash:'fmix', ext:'tools/lab/tutor-ab.js', was:'off',
     title:'Наставник РК3: «Сначала твоя версия» — на просьбу о помощи на шаге сначала спрашивает версию студента (по аккаунту, на сервере)',
     arms:['off','on'], control:'off',
     hypothesis:'На первый подходящий вопрос по шагу «Решу сам» (вошедший студент, режим try, класс вопроса hint | how | why | goal | start | answer | '+
@@ -478,7 +480,8 @@ const FEATURES=['rep','kind','space','tutor','watch','try','mock','plan','rkg','
 
 const byId=id=>EXPS.find(x=>x.id===id)||null;
 const dayOf=t=>new Date(t).toISOString().slice(0,10);
-const active=(x,t)=>dayOf(t)>=x.start&&!(x.stop&&dayOf(t)>x.stop);
+/* hold — запись отложена решением владельца (волна 2, 08.12): не запускается вовсе */
+const active=(x,t)=>!x.hold&&dayOf(t)>=x.start&&!(x.stop&&dayOf(t)>x.stop);
 /* FNV-1a, 32 бита: одинаково в браузере и на сервере, равномерно по ветвям */
 function hash(s){ let h=0x811c9dc5; s=String(s); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
 const okLid=s=>typeof s==='string'&&/^[a-z0-9]{16}$/.test(s);

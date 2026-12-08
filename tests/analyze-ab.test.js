@@ -7,6 +7,10 @@ const test=require('node:test'), assert=require('node:assert/strict');
 const path=require('path'), {execFileSync}=require('child_process');
 const AB=require('../tools/analyze-ab.js'), S=AB.stat, LAB=require('../lk/lib/lab.js');
 const near=(a,b,e,msg)=>assert.ok(Math.abs(a-b)<=e,(msg||'')+' '+a+' ≠ '+b);
+/* волна 2 отложена решением владельца 08.12 (hold, stop = start): механизмы её разбора проверяем, временно «снимая» отсрочку (и в копиях AB.EXPS) */
+const W2IDS=['e11-fade','e12-explain','e7-next','e10-aar','e13-conf','e14-first'];
+function unhold(f){ const xs=W2IDS.map(id=>LAB.byId(id)).concat(AB.EXPS.filter(x=>W2IDS.indexOf(x.id)>=0)), keep=xs.map(x=>({x,stop:x.stop,hold:x.hold}));
+  xs.forEach(x=>{ x.stop='2026-12-12'; delete x.hold; }); try{ return f(); } finally{ keep.forEach(k=>{ k.x.stop=k.stop; k.x.hold=k.hold; }); } }
 
 test('статистика: эталонные значения', ()=>{
   near(S.normInv(0.975),1.959964,1e-6,'z 0,975');
@@ -250,7 +254,7 @@ test('волна 2: записи, семейство WAVE3 из 6 (внешни�
   const md=execFileSync(process.execPath,[path.join(__dirname,'..','tools','analyze-ab.js'),path.join(require('os').tmpdir(),'w2s.jsonl'),'--asof=2026-12-14T00:00:00Z'],{encoding:'utf8'});
   for(const id of ['e11-fade','e7-next','e10-aar','e13-conf']) assert.match(md,new RegExp('## '+id),'--synth видит '+id); assert.match(md,/WAVE3 \(m = 6\)/);
 });
-test('волна 2: разбор по шагу (V5) и по аккаунту (V4) — эффект находится, без эффекта — не чаще α; ветвь не по формуле отбрасывается', ()=>{
+test('волна 2: разбор по шагу (V5) и по аккаунту (V4) — эффект находится, без эффекта — не чаще α; ветвь не по формуле отбрасывается', ()=>unhold(()=>{
   const SA=require('../tools/lab/step-ab.js'), TA=require('../tools/lab/tutor-ab.js'), asof=Date.parse('2026-12-14T00:00:00Z');
   const R=SA.analyze(SA.synth({students:1500,seed:3,p:[0.4,0.6]}),{asof,B:1000}), m=R.metrics.find(x=>x.metric==='nx1');
   assert.ok(m.boot.lo>0,'V5: эффект +20 п. п. находится: '+m.boot.lo); near(m.boot.d,0.2,0.06,'V5 d');
@@ -263,8 +267,8 @@ test('волна 2: разбор по шагу (V5) и по аккаунту (V4
   assert.ok(o.boot.lo>0,'V4: эффект находится'); assert.equal(TA.analyze(TA.synth({accounts:60,seed:2}),{asof,guard:true}).metrics.map(x=>x.metric).join(),'down','--guard — только 👎');
   const J=TA.synth({accounts:20,seed:5}); J.push(Object.assign({},J[0],{x14:J[0].x14==='on'?'off':'on',ts:J[0].ts+1000}));
   assert.equal(TA.analyze(J,{asof,blind:true}).accountsDropped,1,'аккаунт с двумя ветвями — отброшен');
-});
-test('LABC (new/lab.js), волна 2: stepPick/stepOn — по формуле сервера в окне; lab_force_; вне окна — «как сейчас»; события измерения после стопа', ()=>{
+}));
+test('LABC (new/lab.js), волна 2: stepPick/stepOn — по формуле сервера в окне; lab_force_; вне окна — «как сейчас»; события измерения после стопа', ()=>unhold(()=>{
   const fs=require('fs'), vm=require('vm');
   function load(store,o){ o=o||{}; const ls=store||{}, now=o.now; const sent=[];
     class D extends Date{ constructor(...a){ if(a.length) super(...a); else super(now); } static now(){ return now; } }
@@ -280,7 +284,7 @@ test('LABC (new/lab.js), волна 2: stepPick/stepOn — по формуле �
   assert.equal(load({lab_id:lid,'lab_force_e12-explain':'on'},{now:Date.parse('2026-12-13T10:00:00Z')}).stepOn('e12-explain','perp','s1',1),true,'lab_force_ — всегда');
   assert.equal(load({lab_id:lid,lab_ok:'0'},{now:IN}).stepOn('e12-explain','perp','s1',1),false,'отказ — как сейчас');
   assert.equal(C.pick('e11-fade'),LAB.arm(lid,'e11-fade')); assert.equal(C.pick('e7-next'),LAB.arm(lid,'e7-next'));
-});
+}));
 
 /* ── тетради и ДЗ (08.12; docs/lab/WAVE2-SPEC.md «Тетради и ДЗ») ── */
 test('тетради и ДЗ: события wbs, wbr, dzs, dzchk не меняют разбор экспериментов со стартом до 10.12 (H1–H3, волна 1, волна 2)', ()=>{
@@ -299,13 +303,13 @@ test('тетради и ДЗ: события wbs, wbr, dzs, dzchk не меня�
 });
 const DAYMS=864e5;
 
-test('подача через наставника: свечение (a=show) — не действие в abandon волны 2, нажатие, отказ и ответ — действие', ()=>{
+test('подача через наставника: свечение (a=show) — не действие в abandon волны 2, нажатие, отказ и ответ — действие', ()=>unhold(()=>{
   const x=AB.EXPS.find(y=>y.id==='e13-conf'), lid='aaaaaaaaaaaaaaaa', arm=AB.armOf(lid,x), T0=Date.parse('2026-12-10T10:00:00Z'), asof=Date.parse('2026-12-14T00:00:00Z');
   const run=extra=>{ const rows=[{lid,e:'res',t:'perp',sd:'q1',ok:0,h:0,src:2,ts:T0}].concat(extra.map((o,i)=>Object.assign({lid,ts:T0+(i+1)*60e3},o))).map(r=>Object.assign({arms:{'e13-conf':arm}},r));
     const r=AB.analyzeExp(x,AB.normalize(rows),{asof}).metrics.find(m=>m.metric==='abandon'); return r.arms[arm].k; };
   assert.equal(run([{e:'conf',a:'show'},{e:'aar',a:'show',n:1},{e:'fade',t:'perp',a:'show'},{e:'expl',t:'perp',sd:'q1',k:1,a:'show'}]),1,'одни свечения — ушёл');
   for(const o of [{e:'conf',a:'go'},{e:'conf',a:'no'},{e:'conf',t:'perp',L:'a',c:2},{e:'expl',t:'perp',sd:'q1',k:1,ok:1},{e:'fade',t:'perp',a:'no'}]) assert.equal(run([o]),0,JSON.stringify(o));
-});
+}));
 
 /* ── 08.12: старт волны 2 перенесён на 08.12, фактический старт — go (время выпуска) ── */
 test('волна 2 с 08.12: окно разбора — с go; события волны 2 у волны 1 по-прежнему не учитываются (по списку WAVE3, не по дате)', ()=>{

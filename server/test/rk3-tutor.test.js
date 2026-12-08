@@ -236,6 +236,8 @@ test('Страж «не выдать ответ» (07.12, п. 2.1): в «Реш�
 /* волна 2, V4 e14-first (lk/lib/lab.js): ветвь по аккаунту на сервере наставника; lid лаборатории не участвует; исход — сверка за 30 мин */
 test('Репетитор РК3, волна 2 (e14-first): ветвь по id аккаунта и псевдоним — в журнале у подходящих вопросов; исход — одна сверка до 30 мин',async()=>{
   const LAB=require('../../lk/lib/lab.js');
+  /* e14-first отложен решением владельца 08.12 (hold, stop = start): механизм проверяем, временно сняв отсрочку */
+  const X14=LAB.byId('e14-first'), K14={stop:X14.stop,hold:X14.hold}; X14.stop='2026-12-12'; delete X14.hold; try{
   const {c}=await setup('Сначала проведи горизонталь через A.'); c.clock.t=Date.parse('2026-12-07T10:00:00Z'); await c.yandex({id:'41',first_name:'Вика'},{who:'v'});
   const rows=async()=>(await c.store.scan('mmlog',x=>x.src==='rk3')).sort((a,b)=>a.ts-b.ts);
   await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,mode:'try',q:'как построить горизонталь здесь?',consent:true},{as:'v'});
@@ -256,4 +258,5 @@ test('Репетитор РК3, волна 2 (e14-first): ветвь по id а�
   assert.equal((await c.call('POST','/api/rk3/ask/out',{lid:'плохой'})).status,400);
   await c.owner(); const AL=(await c.call('GET','/api/admin/rk3/asklog',undefined,{as:'owner'})).data, A=AL.find(x=>x.out===1); assert.ok(A&&A.x14&&A.ah,'журнал для разбора: x14, ah, out');
   assert.ok(AL.every(x=>!('q' in x)&&!('mk' in x)));
+  } finally{ X14.stop=K14.stop; X14.hold=K14.hold; }
 });

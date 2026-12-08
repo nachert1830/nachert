@@ -8,6 +8,9 @@ const {club}=require('./helpers');
 
 const lidOf=i=>crypto.createHash('sha256').update('s'+i).digest('hex').replace(/[^a-z0-9]/g,'').slice(0,16);
 const E1=LAB.byId('e1-nudge'), T1=Date.parse(E1.start+'T12:00:00Z');
+/* волна 2 отложена решением владельца 08.12 (hold, stop = start): механизмы проверяем, временно «снимая» отсрочку в тесте */
+async function unhold(ids,f){ const keep=ids.map(id=>{ const x=LAB.byId(id); const k={x,stop:x.stop,hold:x.hold}; x.stop='2026-12-12'; delete x.hold; return k; });
+  try{ return await f(); } finally{ keep.forEach(k=>{ k.x.stop=k.stop; k.x.hold=k.hold; }); } }
 
 test('предрегистрация: у каждого эксперимента есть отпечаток, у начавшихся он не изменился', ()=>{
   for(const x of LAB.EXPS){ const L=LOCK[x.id]; assert.ok(L,'нет отпечатка «'+x.id+'»: node tools/lab/lock.js до даты старта');
@@ -144,7 +147,7 @@ test('волна W1–W6: показы приёмов stuck, gap, back, bank, aa
   await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
   assert.deepEqual(X.map(x=>x.e).sort(),['aar','back','bank','gap','stuck']);
   /* e7-next и e10-aar волны 1 исключены до старта 08.12; с 09.12 под теми же id идут записи волны 2 (их отпечатки — новые, старых не было) */
-  for(const id of ['e7-next','e10-aar']){ assert.equal(LAB.arms(lid,Date.parse('2026-12-07T10:00:00Z'))[id],undefined,id+' 07.12 не назначается'); assert.equal(r.data.arms[id],LAB.arm(lid,id),id+' — волна 2 с 08.12'); }
+  for(const id of ['e7-next','e10-aar']){ assert.equal(LAB.arms(lid,Date.parse('2026-12-07T10:00:00Z'))[id],undefined,id+' 07.12 не назначается'); assert.equal(r.data.arms[id],undefined,id+' — волна 2 отложена (08.12)'); }
   c.clock.t=Date.parse('2026-12-13T10:00:00Z'); const r2=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'bank',n:1}]});
   assert.equal(r2.data.arms['e5-stuck'],undefined,'после стопа 12.12 волна W1–W6 не пишется');
 });
@@ -159,14 +162,15 @@ test('лимит /api/lab/ev (07.12): 600 в час на анонимный id, 
 });
 
 /* ── волна 2 (08.12; docs/lab/WAVE2-SPEC.md, PREREG §8) ── */
-test('волна 2: записи — старт 08.12 (решение владельца; фактический — go, время выпуска), стоп 12.12, fmix, правило вреда; единицы шаг и аккаунт не входят в ветви студента', ()=>{
+test('волна 2: записи — старт 08.12, отложены решением владельца 08.12 (stop = start, hold — не запускаются), fmix, правило вреда; единицы шаг и аккаунт не входят в ветви студента', ()=>{
   const W=['e11-fade','e12-explain','e7-next','e10-aar','e13-conf','e14-first'];
-  for(const id of W){ const x=LAB.byId(id); assert.ok(x,id); assert.equal(x.start,'2026-12-08'); assert.equal(x.stop,'2026-12-12'); assert.ok('go' in x,id+': поле go — фактический старт'); assert.equal(x.hash,'fmix');
+  for(const id of W){ const x=LAB.byId(id); assert.ok(x,id); assert.equal(x.start,'2026-12-08'); assert.equal(x.stop,x.start,id+': stop = start'); assert.equal(x.hold,'2026-12-08');
+    for(const d of ['2026-12-08T12:00:00Z','2026-12-10T10:00:00Z']) assert.equal(LAB.active(x,Date.parse(d)),false,id+': не запускается'); assert.ok('go' in x,id+': поле go — фактический старт'); assert.equal(x.hash,'fmix');
     assert.ok(x.arms.indexOf(x.was)>=0,id+': was — одна из ветвей'); assert.match(x.decision,/≥ 30/); assert.match(x.decision,/\+10 п\. п\./,id+': правило вреда');
     assert.match(x.analysis,/WAVE3/,id+': семейство Холма WAVE3'); assert.ok(LOCK[id]&&LOCK[id].locked<='2026-12-08',id+': замок не позже дня старта (и до выпуска — go)'); }
   assert.deepEqual(W.map(id=>LAB.byId(id).was),['off','off','engine','off','off','off'],'was — как сайт сейчас');
   assert.equal(LAB.byId('e12-explain').unit,'step'); assert.equal(LAB.byId('e14-first').unit,'account');
-  const a=LAB.arms(lidOf(3),Date.parse('2026-12-10T10:00:00Z')); assert.ok(a['e11-fade']&&a['e7-next']&&a['e10-aar']&&a['e13-conf']);
+  const a=LAB.arms(lidOf(3),Date.parse('2026-12-10T10:00:00Z')); assert.ok(!a['e11-fade']&&!a['e7-next']&&!a['e10-aar']&&!a['e13-conf'],'отложены — ветвей нет');
   assert.equal(a['e12-explain'],undefined,'шаг — не ветвь студента'); assert.equal(a['e14-first'],undefined,'аккаунт — не ветвь студента');
   assert.ok(a['e5-stuck']&&a['e2-socratic'],'волна 1 и H1–H3 идут как шли');
   /* ветвь шага: детерминирована, ≈ поровну, независима от ветвей студента */
@@ -204,7 +208,7 @@ test('волна 2: события W0, F1, V5, F2, V1, V6–V7 — сервер 
   assert.deepEqual(clean({e:'svy',r:9,h:'none',x:'текст'}),{e:'svy',r:5,h:'none'},'текст в событии не принимается'); assert.equal(clean({e:'svy',r:3,h:'zz'}),null);
 });
 
-test('волна 2: ветвь ключевого шага пишет сервер; события измерения принимаются и после стопа — до 20.12; текст опроса — без lid, только владельцу', async()=>{
+test('волна 2: ветвь ключевого шага пишет сервер; события измерения принимаются и после стопа — до 20.12; текст опроса — без lid, только владельцу', ()=>unhold(['e11-fade','e12-explain','e7-next','e10-aar','e13-conf','e14-first'],async()=>{
   const c=club(), lid=lidOf(91); c.clock.t=Date.parse('2026-12-10T10:00:00Z');
   const r=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'stp',t:'perp',sd:'q1',k:1,h:0,ks:1,sa:'чужое'},{e:'stp',t:'perp',sd:'q1',k:2,h:0},{e:'rk3res',r:'ab',n:2,g:'',d:'2026-12-10'}]});
   assert.equal(r.status,200); await c.owner(); let X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
@@ -226,7 +230,7 @@ test('волна 2: ветвь ключевого шага пишет серве
   const T=(await c.call('GET','/api/admin/lab/svytext',undefined,{as:'owner'})).data; assert.equal(T.length,1); assert.deepEqual(Object.keys(T[0]).sort(),['ts','x'],'без lid');
   assert.ok(!/ivan@mail/.test(T[0].x),'почта вычищена: '+T[0].x);
   X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data; assert.ok(!X.some(x=>/Мешало/.test(JSON.stringify(x))),'текст не в выгрузке lab');
-});
+}));
 
 /* ── тетради и ДЗ (08.12; docs/lab/WAVE2-SPEC.md «Тетради и ДЗ»): инструмент без ветвей ── */
 test('тетради и ДЗ: события wbs, wbr, dzs, dzchk — сервер принимает, проверяет, лишнее режет; ветвей у них нет', async ()=>{
