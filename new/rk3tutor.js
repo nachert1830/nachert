@@ -402,13 +402,15 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
     m.t=j.answer||m.t; m.acts=j.actions||[]; m.lid=j.lid||null; if(j.note) m.note=j.note; if(j.src&&j.src!=='model'&&j.src!=='cache') m.loc=1;   /* ответ из данных шага (сервер, без модели) — как ответ из разбора, но с 👍/👎 */   /* лимит дня и т. п. — ответ всё равно есть, из разбора шага; пометка мелко */
     if(!m.t){ m.t='Не нашёл точного ответа. Спроси иначе — например, про конкретную точку или линию на чертеже.'; }
     if(j.partial) m.t+='\n\n_(ответ оборвался — спроси «продолжи»)_'.replace(/_/g,'');
+    if(C.d3&&ASK3D.test(q)&&!(m.acts||[]).some(x=>x&&x.do==='3d')) m.acts=(m.acts||[]).concat([{do:'3d'}]);   /* 08.12: ответ без модели (гость) — «покажи в 3D» всё равно открывает модель */
+    let d3now=false; { const a3=(m.acts||[]).find(a=>a.do==='3d'); if(a3&&(o.d3||ASK3D.test(q))&&C.d3){ d3now=true; setTimeout(()=>{ if(d3(a3)) park(); },250); } }   /* 3D — сразу, не дожидаясь, пока допечатается ответ */
     const acts=m.acts, g=m.t; m.acts=[]; TY.set(g); TY.done(()=>{ m.t=g; m.acts=acts; fin0(); after(); });
     track('ans',{ms:Date.now()-t0,cut:j.cut||0}); function after(){
     const sh=(m.acts||[]).find(a=>a.do==='show');
     /* S4: SAP v1 — проверенный сервером показ на чертеже через камеру (new/sap.js); без камеры — как раньше, подсветка подписей */
     if(j.scene&&j.scene.length&&window.SAP&&SAP.run&&window.CAM) setTimeout(()=>SAP.run(j.scene.filter(a=>a.do!=='step'),{show,root:()=>document.querySelector('#rk3Sol .rk3-fig')}),200); else if(sh&&wide()) setTimeout(()=>show(sh.labels),200);
     /* просили показать в пространстве — модель открывается сама (окно наставника на телефоне сворачивается) */
-    const a3=(m.acts||[]).find(a=>a.do==='3d'); if(a3&&(o.d3||ASK3D.test(q))&&C.d3) setTimeout(()=>{ if(d3(a3)) park(); },250); } },
+    const a3=(m.acts||[]).find(a=>a.do==='3d'); if(!d3now&&a3&&(o.d3||ASK3D.test(q))&&C.d3) setTimeout(()=>{ if(d3(a3)) park(); },250); } },
   e=>{ if(e&&e.name==='AbortError'){ if(!m.t) m.t='(остановлено)'; fin(); return; }
     const st=e&&e.status, d=e&&e.data||{};
     if(st===401){ const t=d.kicked?'':local(q,C); if(t){ m.t=t; m.loc=1; } m.err=d.kicked?e.message:t?'':'Этот шаг — в полной подготовке к РК3.'; m.links=d.kicked?[{l:'Войти',href:'../lk/#/login'}]:t?[]:[{l:'Открыть доступ',href:'#/ng/rk3/buy'}]; try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(_){} fin(); return; }
