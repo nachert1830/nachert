@@ -24,7 +24,8 @@ function fromEnv(env){ env=env||process.env;
     /* юнит-экономика (docs/RK3-TUTOR.md): на покупателя за весь доступ — не больше RK3_USER_RUB (50 ₽). Первые RK3_HEAVY_RUB (30 ₽) —
        старшая модель (≈1,5–2 ₽ за ответ), дальше — лёгкая (≈0,1–0,2 ₽): так любой шаг можно спросить много раз и уложиться в бюджет */
     light:{model:LLM.pxModel(env.RK3_TUTOR_LIGHT||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},userRub:+env.RK3_USER_RUB||50,heavyRub:+env.RK3_HEAVY_RUB||30,
-    /* старшая модель (Sonnet) — только если автор включил: замер 05.12 — 3–10 ₽ за ответ против 0,2 ₽ у Haiku при той же точности на сложных вопросах */
+    /* старшая модель (Sonnet) — только если автор включил: замер 05.12 — 3–10 ₽ за ответ против 0,2 ₽ у Haiku при той же точности на сложных вопросах.
+       08.12: и только с доступом к РК3 (paid в heavyOK) */
     heavy:env.RK3_TUTOR_HEAVY==='on',
     extra:(()=>{ try{ return JSON.parse(env.RK3_TUTOR_EXTRA||'{"thinking":{"type":"disabled"}}'); }catch(e){ return null; } })(),
     day:+env.RK3_ASK_DAY||150,guestDay:+env.RK3_ASK_GUEST||12,rk2Day:+env.RK2_ASK_DAY||40,dayRub:+env.RK3_ASK_RUB||500,rate:+env.TUTOR_RATE||110}; }
@@ -266,6 +267,7 @@ function promptOf(C,q,hist){ const msgs=[{role:'system',content:system(C)}];
 /* потолок ответа: обычный — коротко (80–150 слов ≈ 300–450 токенов + команды), «подробно», весь разбор, теория — длиннее */
 const DEEP=/подробн|разверн|детальн|весь\s+разбор|всю\s+задач|целиком|все\s+шаги|по\s+шагам|с\s+начала|не\s+понима|не\s+понял|не\s+ясно|теори|билет|определени|алгоритм/iu;
 const maxFor=q=>DEEP.test(String(q||''))?1200:700;
+const FREE_NOTE='Это проверенная подсказка из разбора шага. Свои вопросы любыми словами разбирает расширенный ИИ-наставник — он в полной подготовке к РК3.';
 function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskIp}=deps, cfg=()=>deps.cfg||{on:false}, FREE=deps.FREE||['perp'];
   const scrub=s=>require('../pii').scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), t0=Date.now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
@@ -301,6 +303,9 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(loc) return reply(loc.text,withAsk3d(loc.actions),loc.kind,{quiz:loc.quiz});
     /* запасной ответ — тоже из данных шага: модель выключена, бюджет исчерпан, сбой сети. Ошибку студент не видит */
     const backup=(note,src)=>{ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(f.text,withAsk3d(f.actions),src||'fallback',{note}); };
+    /* 08.12: модель (расширенный наставник) — только с доступом к РК3, одинаково для всех ветвей экспериментов.
+       Без доступа — проверенный ответ из разбора шага (0 ₽, без согласия на модель), не ошибка. РК2 — как раньше */
+    if(!paid&&!r2) return backup(FREE_NOTE,'free');
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос обработает языковая модель, без имени.',{needConsent:true});
     if(!c.on) return backup('','off');
     { const cap=paid?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
@@ -322,7 +327,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(ck){ const hit=await Promise.resolve(store.get('ratelimit',ck)).catch(()=>null);
       if(hit&&hit.a&&hit.exp>t){ const sg=segments(hit.a,true).done; if(sg.every(x=>{ const v=vetSeg(x,set); return !v.cut&&!RT.vetFacts(v.t,C,LS).length&&!leak(v.t); })) return reply(hit.a,withAsk3d(cmdsOf(hit.raw||'',C,st,HID)),'cache'); } }
     /* 3. модель: лёгкая по умолчанию; старшая — для сложного (своё решение, сравнение, повторное «не понимаю»), пока бюджет покупателя позволяет */
-    const heavyOK=c.heavy&&c.model&&c.light&&!dayLow&&(!uk||uSpent<c.heavyRub*100)&&RT.wantsHeavy(cls,hist);
+    const heavyOK=paid&&c.heavy&&c.model&&c.light&&!dayLow&&(!uk||uSpent<c.heavyRub*100)&&RT.wantsHeavy(cls,hist);
     const M0=c.light?(heavyOK?c.model:c.light):c.model;
     const msgs=promptOf(C,q,hist);
     if(wantStream) ev('wait',{t:st.k>=0&&C.kind==='topic'?'Смотрю шаг '+(st.k+1)+'…':'Смотрю задачу…'});
@@ -360,4 +365,4 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
       bad[key]=Math.max(0,(bad[key]||0)+(b.good===true?-1:1)); if(!bad[key]) delete bad[key]; await store.update('ratelimit',x.mk,{bad}); } }catch(e){} }
     return json(200,{ok:true}); };
 }
-module.exports={promptOf,histOf,fence,defang,maxFor,focusText,register,fromEnv,taskOf,rk2Of,taskText,system,segments,vetSeg,allowed,cmdsOf,d3Of,meOf,meText,numsIn,okNum,ASK3D};
+module.exports={FREE_NOTE,promptOf,histOf,fence,defang,maxFor,focusText,register,fromEnv,taskOf,rk2Of,taskText,system,segments,vetSeg,allowed,cmdsOf,d3Of,meOf,meText,numsIn,okNum,ASK3D};

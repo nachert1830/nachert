@@ -20,11 +20,12 @@ test('Репетитор РК3: шаг 1 — вошедшему, платный 
   assert.equal((await c.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q:'что делать?',consent:true},{as:'anon'})).status,401);
   await c.yandex({id:'31',first_name:'Боря'},{who:'b'});
   let r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?',consent:true},{as:'b'});
-  assert.equal(r.status,200,JSON.stringify(r.data)); assert.match(r.data.answer,/горизонталь/);
+  /* 08.12: без доступа — проверенный ответ из разбора (не ошибка), модель не спрашивается; расширенный наставник — только с доступом */
+  assert.equal(r.status,200,JSON.stringify(r.data)); assert.ok(r.data.answer.length>20); assert.notEqual(r.data.src,'model'); assert.equal(s.calls.length,0);
   assert.equal((await c.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q:'что делать?',consent:true},{as:'b'})).status,402);
   await paidStudent(c,'a');
   assert.equal((await c.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q:'что делать?',consent:true},{as:'a'})).status,200);
-  assert.equal(s.calls.length,2);
+  assert.equal(s.calls.length,1,'модель — только у аккаунта с доступом');
 });
 
 test('Репетитор РК3: модель видит методичку и задачу, посчитанную сервером; текст задачи из браузера не принимается',async()=>{
@@ -62,10 +63,11 @@ test('Репетитор РК3: поток — фразы по мере гене
   const {c}=await setup('Плоскость Σ проецирующая. Поэтому сечение на π₂ — прямая.'); await paidStudent(c,'a');
   const r=await c.call('POST','/api/rk3/ask',{id:'lsurf',seed:31,k:0,q:'почему Σ?',consent:true,stream:true},{as:'a'});
   assert.equal(r.status,200); const ev=String(r.raw.body||''); assert.match(ev,/event: delta/); assert.match(ev,/event: done/);
-  const lim=await setup('Ок.',Object.assign({},ON,{guestDay:1})); await lim.c.yandex({id:'41',first_name:'Гена'},{who:'g'});
-  assert.equal((await lim.c.call('POST','/api/rk3/ask',{id:'perp',seed:1,q:'что такое h',consent:true},{as:'g'})).status,200);
-  const r2=await lim.c.call('POST','/api/rk3/ask',{id:'perp',seed:1,q:'что такое f',consent:true},{as:'g'}); assert.equal(r2.status,429); assert.equal(r2.data.pay,true);
-  const off=await setup('Ок.',T.fromEnv({})); await off.c.yandex({id:'42',first_name:'Дина'},{who:'d'});
+  /* лимит дня с доступом: дальше — ответ из данных шага, без ошибки */
+  const lim=await setup('Ок.',Object.assign({},ON,{day:1})); await paidStudent(lim.c,'g');
+  assert.equal((await lim.c.call('POST','/api/rk3/ask',{id:'fig',seed:1,q:'а можно иначе?',consent:true},{as:'g'})).data.src,'model');
+  const r2=await lim.c.call('POST','/api/rk3/ask',{id:'fig',seed:1,q:'а можно по-другому?',consent:true},{as:'g'}); assert.equal(r2.status,200); assert.equal(r2.data.src,'cap');
+  const off=await setup('Ок.',T.fromEnv({})); await paidStudent(off.c,'d');
   const o=await off.c.call('POST','/api/rk3/ask',{id:'perp',seed:1,q:'что такое h',consent:true},{as:'d'});
   assert.equal(o.status,200,'модель выключена — ответ из данных шага, без ошибки'); assert.equal(o.data.src,'off'); assert.ok(o.data.answer.length>20);
 });
@@ -163,7 +165,7 @@ test('Наставник РК3: маршрут моделей — лёгкая �
   const s2={calls:[]}; let down=/sonnet/;
   const net=async(url,o)=>{ if(url!==PX) return null; const b=JSON.parse(o.body); s2.calls.push(b.model);
     if(down.test(b.model)) return {status:500,json:{error:'down'}}; return {status:200,json:{choices:[{message:{content:'Запасная модель ответила.'}}],usage:{prompt_tokens:100,completion_tokens:10}}}; };
-  const c2=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),rk3tutor:T.fromEnv({PROXYAPI_KEY:'k',RK3_TUTOR_HEAVY:'on'})},net}); await c2.owner(); await c2.yandex({id:'77',first_name:'Боря'},{who:'b'});
+  const c2=club({cfg:{openSignup:true,rk3:RK3.fromEnv({}),rk3tutor:T.fromEnv({PROXYAPI_KEY:'k',RK3_TUTOR_HEAVY:'on'})},net}); await c2.owner(); await paidStudent(c2,'b');
   let r2=await c2.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'а можно h не через A?',consent:true},{as:'b'});
   assert.equal(r2.status,200,JSON.stringify(r2.data)); assert.match(r2.data.answer,/Запасная/); assert.ok(s2.calls.some(m=>/haiku/.test(m)));
   down=/./; c2.clock.t+=11*60e3;
