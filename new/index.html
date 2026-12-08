@@ -5804,8 +5804,8 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=42">
-<link rel="stylesheet" href="loader.css?v=3"><script src="pii.js?v=1"></script><script src="loader.js?v=3"></script>
+<link rel="stylesheet" href="blue.css?v=43">
+<link rel="stylesheet" href="loader.css?v=4"><script src="pii.js?v=1"></script><script src="loader.js?v=3"></script>
 <link rel="stylesheet" href="rk3sale.css?v=12">
 </head>
 <body>
@@ -6621,7 +6621,7 @@ window.PZ=(function(){
   let LAST=null;
   function attach(box,o){
     if(!box) return null;
-    if(box._pz){ const z=box._pz; z.o=o||z.o; if(o&&o.state) z.Z=o.state; z.sync(); LAST=z; return z; }
+    if(box._pz){ const z=box._pz; z.o=o||z.o; if(o&&o.state) z.Z=o.state; box.classList.add('pz-on'); box.style.touchAction='none'; z.sync(); LAST=z; return z; }   /* 08.12: перерисовка шага снимала pz-on — поверх включалось «зажми — увеличится», и чертёж двоился */
     o=o||{};
     const z={box,o,Z:o.state||{s:1,x:0,y:0},inset:0}; box._pz=z; LAST=z;
     const layer=()=>box.querySelector(z.o.sel||'svg.dwg');
@@ -27982,7 +27982,7 @@ return {view,today,GEN,MODES,_:{norm,canon,rot,mirror,sameRot,allVis,isoSig,view
 (function(){
   /* 07.12 (S2): у шага РК3 (.rk3-fig) удержания больше нет — там настоящий масштаб жестами (PZ); удержание поверх него
      открывало копию чертежа над чертежом («чертёж вылазит два раза») */
-  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig:not(.pz-on)';
+  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig:not(.pz-on):not(#rk3Sol .rk3-fig)';   /* 08.12: у шагов РК3 — только жесты PZ, копии поверх никогда */
   let tm=null, el=null, x0=0, y0=0, fired=false, ov=null;
   const close=()=>{ clearTimeout(tm); tm=null; el=null; if(ov){ ov.remove(); ov=null; document.documentElement.classList.remove('zm-on'); } };
   function open(t){ const svg=t.querySelector('svg'); if(!svg) return; fired=true;
@@ -39209,7 +39209,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="tutorstar.js?v=1" defer></script>
-<script src="rk3tutor.js?v=16" defer></script>
+<script src="rk3tutor.js?v=17" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=2" defer></script>
 <script src="lab.js?v=3" defer></script>

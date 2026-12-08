@@ -304,7 +304,8 @@ function dzGate(C){ const st=DZS[dzKey(C)];
   return ''; }
 /* 08.12: ответ печатается плавно, как у чат-ботов: целый кусок с сервера раскрывается по словам, курсор мигает до конца */
 function typer(i,m){ let goal='',n=0,raf=0,end=null; const rm=(()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } })();
-  const tick=()=>{ raf=0; if(n<goal.length){ const left=goal.length-n; let k=n+Math.max(3,Math.ceil(left/70)); const sp=goal.indexOf(' ',k); if(sp>0&&sp-k<10) k=sp; n=Math.min(goal.length,k); m.t=goal.slice(0,n); upd(i,m); }
+  /* плавно: по буквам с дробной скоростью (≈ 90–500 знаков в секунду, длинный ответ — быстрее), незакрытое **жирное** закрываем на лету */
+  const tick=()=>{ raf=0; if(n<goal.length){ const left=goal.length-n; n=Math.min(goal.length,n+Math.max(1.5,Math.min(8,left/45))); let t=goal.slice(0,Math.floor(n)); if((t.match(/\*\*/g)||[]).length%2) t+='**'; m.t=t; upd(i,m); }
     if(n<goal.length){ raf=requestAnimationFrame(tick); return; } if(end){ const f=end; end=null; f(); } };
   return { set(t){ goal=String(t||''); if(n>goal.length) n=0; if(rm||typeof requestAnimationFrame!=='function'){ n=goal.length; m.t=goal; } if(!raf) raf=typeof requestAnimationFrame==='function'?requestAnimationFrame(tick):(tick(),0); },
     done(f){ end=f; if(!raf) tick(); } }; }

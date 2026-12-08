@@ -1084,3 +1084,7 @@ section.rk3g ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .bh .bn-go.bn-start{background:#069E2D;color:#fff;border:0;box-shadow:0 8px 20px -10px rgba(6,158,45,.9);animation:none;padding:0 22px;font-size:14.5px;text-shadow:none}
 /* 08.12: плашка промокодов — голубая */
 section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 100%)!important;box-shadow:0 14px 34px -18px rgba(31,111,224,.8)!important}
+/* 08.12: один кружок загрузки на весь сайт — голубой, толстый, крупнее; прежние синие «стрелки» — тем же кружком */
+.bl-spin,.igx-ld-sp,.rk3-ld,.ldr-ring{width:52px!important;height:52px!important;border-radius:50%!important;border:5px solid rgba(47,140,255,.18)!important;border-top-color:#2f8cff!important;border-right-color:rgba(47,140,255,.18)!important;background:none!important;animation:blSpin .75s linear infinite!important}
+.rk3-v3d:empty::before,.wbk-pic:empty::before,.tk-fig:empty::before{width:52px!important;height:52px!important;border:5px solid rgba(47,140,255,.18)!important;border-top-color:#2f8cff!important;border-right-color:rgba(47,140,255,.18)!important}
+.bh .bn[data-k="ig"] .bn-art{display:none!important}
