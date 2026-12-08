@@ -302,6 +302,12 @@ function dzGate(C){ const st=DZS[dzKey(C)];
   if(!st.on) return '<div class="rk3t-gate"><b>Наставник скоро появится</b><p>Пока его не подключили. Можно задать вопрос — ответим.</p><a class="rk3t-a pri" href="#/ask">Задать вопрос</a></div>';
   if(!st.consent&&!st.ru) return '<div class="rk3t-gate"><b>Наставник работает на модели Claude</b><p>Это зарубежная модель (Anthropic, через ProxyAPI). Ей уходит только текст твоего вопроса, и номер варианта. Имя, почта, группа и другие данные о тебе — не уходят. Согласие можно отозвать в профиле.</p><button type="button" class="rk3t-a pri" data-act="consent">Согласен — начать</button></div>';
   return ''; }
+/* 08.12: ответ печатается плавно, как у чат-ботов: целый кусок с сервера раскрывается по словам, курсор мигает до конца */
+function typer(i,m){ let goal='',n=0,raf=0,end=null; const rm=(()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } })();
+  const tick=()=>{ raf=0; if(n<goal.length){ const left=goal.length-n; let k=n+Math.max(3,Math.ceil(left/70)); const sp=goal.indexOf(' ',k); if(sp>0&&sp-k<10) k=sp; n=Math.min(goal.length,k); m.t=goal.slice(0,n); upd(i,m); }
+    if(n<goal.length){ raf=requestAnimationFrame(tick); return; } if(end){ const f=end; end=null; f(); } };
+  return { set(t){ goal=String(t||''); if(n>goal.length) n=0; if(rm||typeof requestAnimationFrame!=='function'){ n=goal.length; m.t=goal; } if(!raf) raf=typeof requestAnimationFrame==='function'?requestAnimationFrame(tick):(tick(),0); },
+    done(f){ end=f; if(!raf) tick(); } }; }
 function upd(i,m){ if(!W) return; const log=W.querySelector('[data-log]'), el=log.querySelector('.rk3t-m[data-i="'+i+'"]'); const near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
   if(el){ const t=document.createElement('div'); t.innerHTML=msgHTML(m,i,ctx()); el.replaceWith(t.firstElementChild); lkBind(); } else render();
   if(near) log.scrollTop=log.scrollHeight; }
@@ -374,24 +380,25 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
   const hist=[]; for(let j=0;j+1<T.m.length;j++){ const a=T.m[j], b=T.m[j+1]; if(a.role==='me'&&b.role==='ai'&&b.t&&!b.loc&&!b.err) hist.push({q:a.q||a.t,a:b.t.slice(0,1500)}); }
   T.m.push({role:'me',t:o.label||q,q}); const m={role:'ai',t:'',pend:1}; T.m.push(m); const i=T.m.length-1; render();
   const ctl=typeof AbortController==='function'?new AbortController():null; BUSY=ctl; const t0=Date.now();
-  const fin=()=>{ delete m.pend; if(BUSY===ctl) BUSY=null; save(); upd(i,m); };
+  const TY=typer(i,m), fin0=()=>{ delete m.pend; if(BUSY===ctl) BUSY=null; save(); upd(i,m); }, fin=()=>{ if(!m.t){ fin0(); return; } const g=m.t; TY.set(g); TY.done(()=>{ m.t=g; fin0(); }); };
   /* сбой модели, бюджет, выключатель — без слов «недоступен»: ответ из разбора этого шага, а нет его — подсказка, где смотреть */
   const fallback=why=>{ const t=local(q,C); if(t){ m.t=t; m.loc=1; } else if(why) m.err=why; else { m.t='Это разобрано в «Как начертить и почему» к шагу — открой его под чертежом. А если спросишь про конкретную точку или линию, отвечу точнее.'; m.loc=1; }
     /* без модели «покажи в 3D» всё равно открывает модель на этом шаге */
     if(C.d3&&ASK3D.test(q)){ m.acts=[{do:'3d'}]; setTimeout(()=>{ if(d3({})) park(); },250); }
     fin(); };
   track('ask',{kind:C.kind,id:C.id||'x',k:C.k,chip:o.label?1:0});
-  ask0(C,q,hist.slice(-6),ctl?ctl.signal:undefined,txt=>{ delete m.wt; m.t=txt; upd(i,m); },w=>{ m.wt=w; upd(i,m); }).then(j=>{ delete m.wt;
+  ask0(C,q,hist.slice(-6),ctl?ctl.signal:undefined,txt=>{ delete m.wt; TY.set(txt); },w=>{ m.wt=w; upd(i,m); }).then(j=>{ delete m.wt;
     if(j.error&&!j.answer){ fallback(j.error); return; }
     m.t=j.answer||m.t; m.acts=j.actions||[]; m.lid=j.lid||null; if(j.note) m.note=j.note; if(j.src&&j.src!=='model'&&j.src!=='cache') m.loc=1;   /* ответ из данных шага (сервер, без модели) — как ответ из разбора, но с 👍/👎 */   /* лимит дня и т. п. — ответ всё равно есть, из разбора шага; пометка мелко */
     if(!m.t){ m.t='Не нашёл точного ответа. Спроси иначе — например, про конкретную точку или линию на чертеже.'; }
     if(j.partial) m.t+='\n\n_(ответ оборвался — спроси «продолжи»)_'.replace(/_/g,'');
-    fin(); track('ans',{ms:Date.now()-t0,cut:j.cut||0});
+    const acts=m.acts, g=m.t; m.acts=[]; TY.set(g); TY.done(()=>{ m.t=g; m.acts=acts; fin0(); after(); });
+    track('ans',{ms:Date.now()-t0,cut:j.cut||0}); function after(){
     const sh=(m.acts||[]).find(a=>a.do==='show');
     /* S4: SAP v1 — проверенный сервером показ на чертеже через камеру (new/sap.js); без камеры — как раньше, подсветка подписей */
     if(j.scene&&j.scene.length&&window.SAP&&SAP.run&&window.CAM) setTimeout(()=>SAP.run(j.scene.filter(a=>a.do!=='step'),{show,root:()=>document.querySelector('#rk3Sol .rk3-fig')}),200); else if(sh&&wide()) setTimeout(()=>show(sh.labels),200);
     /* просили показать в пространстве — модель открывается сама (окно наставника на телефоне сворачивается) */
-    const a3=(m.acts||[]).find(a=>a.do==='3d'); if(a3&&(o.d3||ASK3D.test(q))&&C.d3) setTimeout(()=>{ if(d3(a3)) park(); },250); },
+    const a3=(m.acts||[]).find(a=>a.do==='3d'); if(a3&&(o.d3||ASK3D.test(q))&&C.d3) setTimeout(()=>{ if(d3(a3)) park(); },250); } },
   e=>{ if(e&&e.name==='AbortError'){ if(!m.t) m.t='(остановлено)'; fin(); return; }
     const st=e&&e.status, d=e&&e.data||{};
     if(st===401){ const t=d.kicked?'':local(q,C); if(t){ m.t=t; m.loc=1; } m.err=d.kicked?e.message:t?'':'Этот шаг — в полной подготовке к РК3.'; m.links=d.kicked?[{l:'Войти',href:'../lk/#/login'}]:t?[]:[{l:'Открыть доступ',href:'#/ng/rk3/buy'}]; try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(_){} fin(); return; }
