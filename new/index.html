@@ -30502,7 +30502,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   const camStep=fw=>{ try{ if(window.CAM) CAM.step({draw:fw}); }catch(_){} };
   const step=d=>{ if(!CUR.sq) return; if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k;
     if(d<0&&k0<0){ const pv=prevTopic(T); if(pv){ BACK=pv.id; if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=HR('ng','rk3','p',pv.id); } return; }
-    if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(true); return; }
+    if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; /* S4: V5 e12-explain (explain.js) — stp и свечение наставника */ try{ window.EXPL&&EXPL.stp(CUR,id,k0); }catch(_){} reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(true); return; }
     if(d>0&&k0>=N()-1){ const b=v.querySelector('#rk3Sol [data-sfin]'); if(b) b.click(); return; }
     CUR.k=clamp(k0+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(d>0&&(CUR.mode!=='try'||!!CUR.rev[CUR.k])); };
   /* репетитор (rk3tutor.js): «Открыть шаг N» — переход к шагу; в «реши сам» открытый так шаг считается сверенным */
@@ -30521,7 +30521,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       CUR.ans[key]=a; try{ FX.buzz(8); }catch(_){}
       try{ TRACK('rk3q',{id,q:key,ok:a===0?1:0}); const st=tState(getS(),id), prev=lastDay(st); if(key==='pre'&&tDone(st)&&prev&&day()-prev>=7) TRACK('osr',{kind:'rk3pre-'+id,ok:a===0?1:0}); }catch(_){}
       upd(); }));
-    const fin=ok=>{ CUR.self=ok;
+    const fin=ok=>{ CUR.self=ok; /* S4: V5 e12-explain (explain.js) — chk */ try{ window.EXPL&&EXPL.chk(CUR,id,ok,!!(CUR.sq&&numAns(CUR.sq))); }catch(_){}
       if(/* S4: повтор того же варианта — retry, не res */window.LABUI&&LABUI.onFin(CUR,id,ok,CUR.sq&&numAns(CUR.sq)?'num':'self',mark,()=>{ const p=pickOf(), T2=p&&p.id&&TOP(p.id); return T2?{id:T2.id,t:T2.t}:{id,t:T.t}; })) return;
       addRes(id,ok,Object.keys(CUR.hint).length,{x:CUR.hard,sec:CUR.t0?(Date.now()-CUR.t0)/1000:0,src:CUR.sq&&numAns(CUR.sq)?1:0,pk:CUR.pk,sd:(CUR.seed>>>0).toString(36)}); mark('sol'); if(ok) mark('ok'); };
     const nf=v.querySelector('[data-snum]'); if(nf&&!BND.has(nf)){ BND.add(nf); nf.addEventListener('submit',e=>{ e.preventDefault(); const inp=nf.querySelector('input'), er=nf.querySelector('.rk3-err'), x=parseFloat(String(inp.value).replace(',','.').replace(/[^\d.]/g,''));
@@ -39216,6 +39216,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="lab-ui.js?v=1" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
+<script src="explain.js?v=1" defer></script><!-- S4: V5 e12-explain -->
 <script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=2" defer></script>
