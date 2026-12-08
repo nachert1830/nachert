@@ -129,8 +129,46 @@ const METRICS={
       const bad=new Set(L.filter(x=>bill(x)&&!x.ok&&x.t).map(x=>x.t)); if(!bad.size) return null;
       return firstOf(L,x=>x.e==='res'&&bad.has(x.t)&&x.ok&&!x.h&&!bill(x)&&x.ts>F.ts&&x.ts<=F.ts+48*HOUR)?1:0; }},
   mockfail:{type:'bin',title:'Провалил хотя бы одну задачу пробного РК3 в том же билете (проверка баланса для e13)',
-    f:(L,F,asof)=>{ if(F.ts+60*MIN>asof) return null; return firstOf(L,x=>x.e==='res'&&x.src===2&&!x.ok&&x.ts>=F.ts&&x.ts<=F.ts+60*MIN)?1:0; }}
+    f:(L,F,asof)=>{ if(F.ts+60*MIN>asof) return null; return firstOf(L,x=>x.e==='res'&&x.src===2&&!x.ok&&x.ts>=F.ts&&x.ts<=F.ts+60*MIN)?1:0; }},
+  /* ── поведение по шагам (поправка 08.12, поле m2 у e1–e9; lk/lib/lab.js → M2). stp с полем m — переход на шаг, fin — дошёл до последнего.
+     F — триггер TRIGGER2: событие и, где нужно, K (шаг, на котором вмешались) и at (момент вмешательства; нет — F.ts) ── */
+  b_adv30:{type:'bin',title:'После момента вмешательства за 30 мин перешёл к следующему шагу того же варианта (не бросил)',
+    f:(L,F,asof)=>{ const at=F.at||F.ts; if(at+30*MIN>asof) return null; return firstOf(L,x=>isStp(x)&&same(x,F)&&x.k>F.K&&x.ts>F.ts&&x.ts<=at+30*MIN)?1:0; }},
+  b_gapadv30:{type:'bin',title:'После «Почему так?» (gap) за 30 мин перешёл к следующему шагу того же варианта (только ветвь on, описательно)',
+    f:(L,F,asof)=>{ const g=firstOf(L,x=>x.e==='gap'&&x.ts>=F.ts); if(!g||g.ts+30*MIN>asof) return null;
+      return firstOf(L,x=>isStp(x)&&same(x,g)&&x.k>(g.k==null?-1:g.k)&&x.ts>g.ts&&x.ts<=g.ts+30*MIN)?1:0; }},
+  b_watchfin:{type:'bin',title:'Досмотрел вариант «Смотрю» до последнего шага за 60 мин (fin m=watch)',
+    f:(L,F,asof)=>{ if(F.ts+60*MIN>asof) return null; return firstOf(L,x=>x.e==='fin'&&x.m==='watch'&&same(x,F)&&x.ts>=F.ts&&x.ts<=F.ts+60*MIN)?1:0; }},
+  b_next48:{type:'bin',title:'За 48 ч начал «Решу сам» (stp m=try) или другую тему (ITT)',
+    f:(L,F,asof)=>{ if(F.ts+48*HOUR>asof) return null; return firstOf(L,x=>isStp(x)&&x.ts>F.ts&&x.ts<=F.ts+48*HOUR&&(x.m==='try'||x.t!==F.t))?1:0; }},
+  b_finnext48:{type:'bin',title:'За 48 ч дошёл до последнего шага другого варианта той же темы (fin; ITT)',
+    f:(L,F,asof)=>{ if(F.ts+48*HOUR>asof) return null; return firstOf(L,x=>x.e==='fin'&&x.t===F.t&&String(x.sd)!==String(F.sd)&&x.ts>F.ts&&x.ts<=F.ts+48*HOUR)?1:0; }},
+  b_fin2h:{type:'bin',title:'За 2 ч дошёл до последнего шага того же варианта (fin)',
+    f:(L,F,asof)=>{ if(F.ts+2*HOUR>asof) return null; return firstOf(L,x=>x.e==='fin'&&same(x,F)&&x.ts>=F.ts&&x.ts<=F.ts+2*HOUR)?1:0; }},
+  b_ret2:{type:'bin',title:'Вернулся на следующий календарный день (МСК) и прошёл ≥ 2 шагов в любой теме',
+    f:(L,F,asof)=>{ const d=mskDay(F.ts); if(mskDayEnd(d+1)>asof) return null; return L.filter(x=>isStp(x)&&mskDay(x.ts)===d+1).length>=2?1:0; }}
 };
+/* m2: триггеры по записи шагов (L — события студента по времени, [t0, t1) — окно) → F или null */
+function isStp(x){ return x.e==='stp'&&x.m!=null; }
+const rk3Stp=x=>isStp(x)&&(x.m==='watch'||x.m==='try');
+function dwell(L,t0,t1,idle){ for(let i=0;i<L.length;i++){ const s=L[i]; if(!(isStp(s)&&s.m==='try'&&s.ts>=t0&&s.ts<t1)) continue;
+    const nx=firstOf(L.slice(i+1),x=>isStp(x)&&x.m==='try'&&same(x,s)); if(!nx||nx.ts-s.ts>=idle*1000) return Object.assign({},s,{K:s.k,at:s.ts+idle*1000}); }
+  return null; }
+function backTwice(L,t0,t1){ const V=new Map();
+  for(const s of L){ if(!(isStp(s)&&s.m==='try'&&s.ts>=t0&&s.ts<t1)) continue; const key=s.t+'|'+s.sd, v=V.get(key)||{prev:null,pp:null,ret:[]}; V.set(key,v);
+    /* возврат на K: K → K−1 → K (шаг перед откатом — тот же K) */
+    if(v.prev&&v.pp&&v.prev.k===s.k-1&&v.pp.k===s.k){ v.ret=v.ret.filter(r=>r.k===s.k&&s.ts-r.ts<=60e3); v.ret.push({k:s.k,ts:s.ts}); if(v.ret.length>=2) return Object.assign({},s,{K:s.k,at:s.ts}); }
+    v.pp=v.prev; v.prev=s; }
+  return null; }
+const TRIGGER2={
+  'e1-nudge':(L,t0,t1)=>dwell(L,t0,t1,(LAB.byId('e1-nudge')||{}).idle||150),
+  'e5-stuck':backTwice,
+  'e6-gap':(L,t0,t1)=>{ const s=firstOf(L,x=>rk3Stp(x)&&x.k<x.n-1&&x.ts>=t0&&x.ts<t1); return s?Object.assign({},s,{K:s.k}):null; },
+  'e4-predict':(L,t0,t1)=>firstOf(L,x=>isStp(x)&&x.m==='watch'&&x.ts>=t0&&x.ts<t1),
+  'e2-socratic':(L,t0,t1)=>firstOf(L,x=>TRIGGER['e2-socratic'](x)&&x.ts>=t0&&x.ts<t1),
+  'e3-plan':(L,t0,t1)=>firstOf(L,x=>TRIGGER['e3-plan'](x)&&x.ts>=t0&&x.ts<t1),
+  'e8-back':(L,t0,t1)=>firstOf(L,x=>TRIGGER['e8-back'](x)&&x.ts>=t0&&x.ts<t1),
+  'e9-bank':(L,t0,t1)=>firstOf(L,x=>TRIGGER['e9-bank'](x)&&x.ts>=t0&&x.ts<t1)};
 const TRIGGER={
   'e2-socratic':x=>x.e==='fail'&&(x.kind==='num'||x.kind==='self'),
   'e3-plan':x=>x.e==='res',
@@ -247,7 +285,35 @@ function analyzeAll(rows,o){ o=o||{}; const ev=normalize(rows), list=o.exp?EXPS.
       const adj=holm(ps); WAVE3.forEach(([id,m],i)=>{ if(cells[i]) cells[i].pHolm=adj[i]; else ext[id+'.'+m]={p:X[id+'.'+m]!=null?ps[i]:null,pHolm:adj[i]}; }); } }
   /* e1-nudge — своим разбором, со слепотой до minN (lk/lib/lab.js) */
   let e1=null; if(!o.exp||o.exp==='e1-nudge'){ try{ e1=LAB.analyze('e1-nudge',ev,o.asof); }catch(e){ e1=null; } }
-  return {exps:res,e1,events:ev.length,wave3ext:ext}; }
+  /* m2 (поправка 08.12): поведенческие главные метрики e1–e9; Холм по семейству M2 — главные m2 присутствующих; --guard — без m2 */
+  let m2=null; if(!o.guard){ m2=(o.exp?M2EXPS.filter(x=>x.id===o.exp):M2EXPS).map(x=>analyzeM2(x,ev,o));
+    if(!o.blind){ const cells=m2.map(r=>r.metrics.find(z=>z.metric===r.m2)||null), adj=holm(cells.map(c=>c&&c.p!=null?c.p:null)); cells.forEach((c,i)=>{ if(c) c.pHolm=adj[i]; }); } }
+  return {exps:res,e1,events:ev.length,wave3ext:ext,m2}; }
+
+/* ── m2: поведенческие главные метрики e1–e9 (поправка 08.12). Окно — с выпуска записи stp: первое stp с полем m в данных (o.m2from — вручную).
+   Студент входит, если хоть одна его запись несёт ветвь эксперимента; ветвь — по формуле (не совпала с записью — студент отброшен и посчитан);
+   все события студента — и после стопа (исходы 48 ч и «следующий день» выходят за стоп). --blind — только объёмы. ── */
+const M2EXPS=LAB.EXPS.filter(x=>x.m2);
+function behFrom(ev,o){ if(o&&o.m2from) return o.m2from; let t=Infinity; for(const e of ev) if(isStp(e)&&e.ts<t) t=e.ts; return t; }
+function analyzeM2(x,ev,o){ o=o||{}; const from=behFrom(ev,o), t0=Math.max(x.go?Date.parse(x.go):Date.parse(x.start+'T00:00:00Z'),from),
+    t1=x.stop?Date.parse(x.stop+'T00:00:00Z')+DAY:Infinity, asof=o.asof||Math.max.apply(null,ev.map(e=>e.ts).concat([0]));
+  const by=new Map(), bad=new Set();
+  for(const e of ev){ let s=by.get(e.lid); if(!s){ s={L:[],in:false}; by.set(e.lid,s); } s.L.push(e);
+    const a=e.arms&&e.arms[x.id]; if(x.arms.indexOf(a)>=0){ s.in=true; if(a!==armOf(e.lid,x)) bad.add(e.lid); } }
+  const names=[x.m2.primary].concat(x.m2.secondary||[]), per={}; x.arms.forEach(a=>{ per[a]={students:0,triggered:0,m:{}}; });
+  for(const [lid,s] of by){ if(!s.in||bad.has(lid)) continue; const P=per[armOf(lid,x)]; P.students++; if(!Number.isFinite(t0)) continue;
+    s.L.sort((p,q)=>p.ts-q.ts); const F=TRIGGER2[x.id](s.L,t0,t1); if(!F) continue; P.triggered++;
+    for(const m of names){ const v=METRICS[m].f(s.L,F,asof); if(v!=null) (P.m[m]=P.m[m]||[]).push(v); } }
+  const ctrl=x.control, tr=x.arms.find(a=>a!==ctrl);
+  const out={id:x.id,m2:x.m2.primary,few:!!x.m2.few,from:Number.isFinite(from)?new Date(from).toISOString():null,asof:new Date(asof).toISOString(),armMismatch:bad.size,
+    students:Object.fromEntries(x.arms.map(a=>[a,per[a].students])),triggered:Object.fromEntries(x.arms.map(a=>[a,per[a].triggered])),arms:x.arms,control:ctrl,metrics:[]};
+  if(o.blind) return out;
+  for(const m of names){ const v1=per[tr].m[m]||[], v0=per[ctrl].m[m]||[], k1=v1.reduce((a,b)=>a+b,0), k0=v0.reduce((a,b)=>a+b,0);
+    const r={metric:m,title:METRICS[m].title,type:'bin',role:m===x.m2.primary?'главная m2':'вторичная m2',
+      arms:{[ctrl]:Object.assign({k:k0,n:v0.length},wilson(k0,v0.length)),[tr]:Object.assign({k:k1,n:v1.length},wilson(k1,v1.length))}};
+    if(v1.length&&v0.length){ r.diff=newcombe(k1,v1.length,k0,v0.length); const P=pBin(k1,v1.length,k0,v0.length); r.p=P.p; r.test=P.test; }
+    out.metrics.push(r); }
+  return out; }
 
 /* ── вывод ── */
 const f1=v=>v==null?'—':(Math.round(v*1000)/10).toFixed(1).replace('.',',')+' %';
@@ -268,6 +334,17 @@ function markdown(R){ const L=[];
   if(R.wave3ext&&Object.keys(R.wave3ext).length){ L.push('## Волна 2 — внешние разборы в семействе Холма WAVE3 (m = 6)','');
     Object.keys(R.wave3ext).forEach(k=>{ const v=R.wave3ext[k]; L.push('- `'+k+'`: p = '+(v.p==null?'нет (в поправке — 1; передать --extp)':fp(v.p))+' · p (Холм WAVE3) = '+fp(v.pHolm)); }); L.push(''); }
   if(R.e1) L.push('## e1-nudge (по своей предрегистрации, lk/lib/lab.js)','',LAB.report(R.e1),'');
+  if(R.m2&&R.m2.length){ L.push('## Поведенческие главные метрики m2 (поправка 08.12; сверка — вторичная)','',
+      'Окно — с выпуска записи stp: '+(R.m2[0].from||'записи stp в данных нет')+'. Холм — по семейству M2 (главные m2).','');
+    for(const r of R.m2){ const tr=r.arms.find(a=>a!==r.control);
+      L.push('### '+r.id+' · `'+r.m2+'`'+(r.few?' — **мало данных** (запуск от сверки)':''),'','студентов: '+r.arms.map(a=>a+' '+r.students[a]).join(', ')+
+        ' · с триггером m2: '+r.arms.map(a=>a+' '+r.triggered[a]).join(', ')+(r.armMismatch?' · отброшено с чужой ветвью: '+r.armMismatch:''),'');
+      if(!r.metrics.length){ L.push('_Слепой срез: исходы скрыты._',''); continue; }
+      L.push('| Метрика | Роль | '+r.control+' (контроль) | '+tr+' | Разница, п. п. [95 % ДИ] | p | p (Холм M2) |','|---|---|---|---|---|---|---|');
+      for(const m of r.metrics){ const A=m.arms[r.control], B=m.arms[tr];
+        L.push('| `'+m.metric+'` '+m.title+' | '+m.role+' | '+A.k+'/'+A.n+' = '+f1(A.p)+' | '+B.k+'/'+B.n+' = '+f1(B.p)+' | '+(m.diff?fpp(m.diff.d)+' ['+fpp(m.diff.lo)+'; '+fpp(m.diff.hi)+']':'—')+
+          ' | '+fp(m.p)+(m.test?' ('+m.test+')':'')+' | '+(m.pHolm!=null?fp(m.pHolm):'')+' |'); }
+      L.push(''); } }
   return L.join('\n'); }
 
 function powerTable(p0s,ns,alpha,power){ const L=['| p₀ \\ n на ветвь | '+ns.join(' | ')+' |','|---|'+ns.map(()=>'---').join('|')+'|'];
@@ -327,7 +404,7 @@ function synth(o){ o=o||{}; const N=o.students||800, seed=o.seed||1, r=rng(seed*
   return rows; }
 
 
-const M={EXPS,FAMILY,WAVE2,WAVE3,GUARD,W4EV,t0Of,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
+const M={EXPS,FAMILY,WAVE2,WAVE3,GUARD,W4EV,t0Of,METRICS,TRIGGER,TRIGGER2,M2EXPS,analyzeM2,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
   stat:{normCdf,normInv,wilson,newcombe,propZ,fisher,pBin,welch,holm,srm,tTwoSided,tInv,nPerArm,mde},mskDay};
 if(typeof module!=='undefined'&&module.exports) module.exports=M; else self.LABAB=M;
 })();
