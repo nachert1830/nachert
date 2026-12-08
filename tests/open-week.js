@@ -63,7 +63,7 @@ async function server(UA,site){ const {club}=require('../server/test/helpers'), 
     await shot('buy',true);
     /* 3. экран РК3 — без новых плашек (решение автора 08.12: всё о неделе, подарке и промокодах — в окне кнопки «РК3» справа сверху) */
     const panel=async()=>{ await page.evaluate(()=>{ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remove()); const b=document.getElementById('rk3Hdr'); if(b) b.click(); }); await page.waitForTimeout(1300); };
-    await as(S.free,'#/ng/rk3');
+    await as(S.free,'#/ng/rk3'); await shot('free-wall');
     { const r=await page.evaluate(()=>({n:document.querySelectorAll('#view .rk3w,#view .rk3c,#view .rk3g').length,hot:!!document.querySelector('#rk3Hdr.hot')}));
       if(r.n) B(N+': экран РК3 — без плашек недели и подарка',r.n); if(!r.hot) B(N+': кнопка «РК3» подсвечена, пока не открыли','нет .hot'); }
     await panel(); await shown('.rk3p .rk3w','окно «РК3»: анонс недели (бесплатный)'); await shown('.rk3p .rk3c','окно «РК3»: сравнение (бесплатный)');

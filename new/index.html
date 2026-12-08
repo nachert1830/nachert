@@ -5806,7 +5806,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=34">
 <link rel="stylesheet" href="loader.css?v=2"><script src="pii.js?v=1"></script><script src="loader.js?v=2"></script>
-<link rel="stylesheet" href="rk3sale.css?v=9">
+<link rel="stylesheet" href="rk3sale.css?v=10">
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -30206,7 +30206,12 @@ function wallHTML(body,wait){ const P=(INFO&&INFO.prices)||{1:199,5:499}, pv=pvO
    <button type="button" class="rk3-wall-eye" data-rk3peek aria-label="Коснитесь для предпросмотра">${EYE_IG}<b>Коснитесь для предпросмотра</b><small>план подготовки к РК3</small></button>
    <aside class="rk3-wall-card" aria-label="Подготовка к РК3">
     <h2>Подготовка и пробный РК3</h2>
-    <ol class="rk3-wall-plan" aria-label="План: 11 шагов и пробный РК3">${MAIN.map((T,i)=>i===0||isMem(T.id)?`<li class="free"><a href="${HR('ng','rk3','p',T.id)}"${isMem(T.id)&&!signed()?' data-rk3in=""':''}>${esc(T.t)}<i>${i===0||signed()?'бесплатно':'со входом'}</i></a></li>`:`<li>${esc(T.t)}</li>`).join('')}<li class="x">Пробный РК3</li></ol>
+    ${(()=>{ const op=T=>MAIN.indexOf(T)===0||isMem(T.id), F=MAIN.filter(op), Rs=MAIN.filter(T=>!op(T)), n=T=>MAIN.indexOf(T)+1;
+      /* 08.12: план — два блока: открытые шаги (зелёная метка) и остальное в полной подготовке */
+      return `<div class="rk3-wall-plan" aria-label="План: ${MAIN.length} шагов и пробный РК3"><p class="rk3-wp-h">Открыто сейчас</p>
+       <ol class="rk3-wp-free">${F.map(T=>`<li class="free"><a href="${HR('ng','rk3','p',T.id)}"${isMem(T.id)&&!signed()?' data-rk3in=""':''}><span class="rk3-wp-n">${n(T)}</span><b>${esc(T.t)}</b><i>${n(T)===1||signed()?'бесплатно':'со входом'}</i></a></li>`).join('')}</ol>
+       <p class="rk3-wp-h">В полной подготовке</p>
+       <ol class="rk3-wp-rest">${Rs.map(T=>`<li title="${esc(T.t)}"><span class="rk3-wp-n">${n(T)}</span><span class="rk3-wp-t">${esc(T.t)}</span></li>`).join('')}<li class="x"><span class="rk3-wp-n">★</span>Пробный РК3</li></ol></div>`; })()}
     <a class="rk3-cta light" href="${HR('ng','rk3','buy')}"><span>Открыть доступ · ${RUB(P[1])}</span></a>
    </aside>
    <a class="rk3-wall-bar" href="${HR('ng','rk3','buy')}"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
