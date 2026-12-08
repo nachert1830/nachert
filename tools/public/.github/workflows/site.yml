@@ -60,7 +60,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
+      url: ${{ steps.d.outputs.page_url || steps.d2.outputs.page_url }}
     concurrency:
       group: publish
       cancel-in-progress: false
@@ -81,5 +81,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # 08.12: GitHub иногда отвечает «артефакт не найден» сразу после загрузки — пауза и вторая попытка
       - id: d
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d.outcome == 'failure'
+        run: sleep 30
+      - id: d2
+        if: steps.d.outcome == 'failure'
         uses: actions/deploy-pages@v4
