@@ -35,11 +35,9 @@ function svg(){
   '</svg>';
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+/* 08.12, просьба владельца: без деталей — просто зелёный круг; текст только для экранного диктора */
 function html(title,sub){
-  return '<div class="ldr" role="status" aria-live="polite"><div class="ldr-c">'+svg()+
-    '<b class="ldr-t">'+esc(title||'Строю чертёж')+'</b>'+
-    '<small class="ldr-s">'+esc(sub||'')+'</small>'+
-    '<span class="ldr-bar" aria-hidden="true"><i></i></span></div></div>';
+  return '<div class="ldr" role="status" aria-live="polite" aria-label="'+esc(title||'Загрузка')+'"><div class="ldr-c"><span class="ldr-ring" aria-hidden="true"></span><span class="ldr-bar" hidden><i></i></span></div></div>';
 }
 /* факты под рисунком при долгом ожидании */
 function tips(el){
