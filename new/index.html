@@ -5804,7 +5804,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=44">
+<link rel="stylesheet" href="blue.css?v=46">
 <link rel="stylesheet" href="loader.css?v=4"><script src="pii.js?v=1"></script><script src="loader.js?v=3"></script>
 <link rel="stylesheet" href="rk3sale.css?v=12">
 </head>
@@ -29900,10 +29900,63 @@ function cmpHTML(I){ try{ I=I||INFO||{}; const w=WK(), op=openIds().map(id=>TOP(
 const GIFT_URL=k=>'https://nachert1830.ru/new/#/ng/rk3/buy/'+encodeURIComponent(k);
 function giftRows(L){ return L.map(c=>`<li class="rk3g-cd${c.used?' used':''}"><code>${esc(c.code)}</code><span class="rk3g-st">${c.used?'активирован'+(c.at?' '+dm(c.at):''):'свободен'}</span>
    ${c.used?'':`<span class="rk3g-b"><button type="button" class="btn" data-rk3gc="${esc(c.code)}">Скопировать код</button><button type="button" class="btn" data-rk3gl="${esc(c.code)}">Скопировать ссылку</button></span>`}</li>`).join(''); }
-function giftHTML(A,o){ try{ const L=(A&&A.gift)||[]; if(!L.length) return ''; o=o||{}; const free=L.filter(c=>!c.used).length, until=A.access&&A.access.until;
-  return `<section class="rk3g" aria-labelledby="rk3gH"><div class="rk3g-hd"><h2 id="rk3gH"><span aria-hidden="true">🎁</span> Подарок: 3&nbsp;промокода для&nbsp;друзей</h2></div>
-    <p class="rk3g-lead">Спасибо, что ты с нами. Друг получит такой же доступ${until?' — до '+esc(dateRu(until)):''}: все шаги, пробный РК3 и наставник. Каждый код — для одного человека.</p>
-    <ul>${giftRows(L)}</ul></section>`; }catch(e){ return ''; } }
+/* 08.12: подарок — три «чека» (по одному на промокод), листаются вбок; под каждым — «Скопировать» и «Поделиться» (картинка чека + ссылка) */
+const RCP_ITEMS=[
+  [['Перпендикуляр к прямой','0 ₽'],['Касательная к тору','0 ₽'],['Линии связи, строго ⟂','0 ₽'],['Сферы-посредники','0 ₽'],['Пробный РК3','0 ₽'],['Спокойствие перед РК','∞']],
+  [['Фигура на прямой','0 ₽'],['Тор (да, тот самый)','0 ₽'],['Натуральная величина','1 : 1'],['Видимость по конкурирующим','0 ₽'],['Наставник в 2 ночи','0 ₽'],['Лишняя проекция','—']],
+  [['Вершина на другой прямой','0 ₽'],['Плоскости уровня','0 ₽'],['Конус и цилиндр','0 ₽'],['Сферы с переменным центром','0 ₽'],['Ось x₁₂ без изгибов','0 ₽'],['Нервы','сэкономлено']]];
+const RCP_HI=['сдашь!','сможешь!','на 5!'];
+function rcpSVG(c,i){ const W=300,H=560, X=e=>String(e).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const now=new Date(Date.now()+3*3600e3), dd=String(now.getUTCDate()).padStart(2,'0')+'.'+String(now.getUTCMonth()+1).padStart(2,'0')+'.'+now.getUTCFullYear();
+  let h=0; for(const ch of c.code) h=(h*31+ch.charCodeAt(0))>>>0; const tm=String(9+h%12).padStart(2,'0')+':'+String(h%60).padStart(2,'0');
+  let edge='M0 6'; for(let x=5;x<=W;x+=5) edge+=' L'+x+' '+((x/5)%2?0:6); edge+=' L'+W+' '+(H-6); for(let x=W-5;x>=0;x-=5) edge+=' L'+x+' '+((x/5)%2?H:H-6); edge+=' Z';
+  let bars='', x=34; let k=h||7; while(x<W-34){ k=(k*1103515245+12345)>>>0; const w=1+(k>>>16)%3; if((k>>>8)%3) bars+=`<rect x="${x}" y="430" width="${w}" height="46" fill="#111"/>`; x+=w+1+((k>>>4)%2); }
+  const F="font-family=\"'Times New Roman',Georgia,serif\"";
+  const rows=RCP_ITEMS[i%3].map((r,j)=>{ const y=214+j*21; return `<line x1="26" y1="${y}" x2="${W-26}" y2="${y}" stroke="#333" stroke-width="1" stroke-dasharray="1 2.6"/>
+    <text x="26" y="${y-1}" ${F} font-size="12" fill="#111" stroke="#f3f1ec" stroke-width="5" paint-order="stroke" style="text-transform:uppercase">${X(r[0].toUpperCase())}</text>
+    <text x="${W-26}" y="${y-1}" ${F} font-size="12" fill="#111" text-anchor="end" stroke="#f3f1ec" stroke-width="5" paint-order="stroke">${X(r[1])}</text>`; }).join('');
+  const dash=y=>`<line x1="14" y1="${y}" x2="${W-14}" y2="${y}" stroke="#222" stroke-width="1.2" stroke-dasharray="6 4"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Чек: промокод ${X(c.code)}">
+  <path d="${edge}" fill="#f3f1ec"/>
+  <text x="${W/2}" y="62" text-anchor="middle" font-family="'Geologica','Arial Black',Arial,sans-serif" font-weight="900" font-size="42" letter-spacing="-2" fill="#141414">mathanov<tspan fill="#ff5a1f">.</tspan></text>
+  <text x="${W/2}" y="80" text-anchor="middle" ${F} font-size="10.5" fill="#333" letter-spacing="3">НАЧЕРТ · РК3 · С 1830</text>
+  <text x="${W/2}" y="102" text-anchor="middle" ${F} font-size="13" fill="#111">ул. Линий связи, 12</text>
+  <text x="${W/2}" y="118" text-anchor="middle" ${F} font-size="13" fill="#111">Ежедневно, пока не сдашь</text>
+  ${dash(132)}
+  <text x="26" y="154" ${F} font-size="13" fill="#111">ЧЕК № 00${i+1}</text>
+  <text x="26" y="170" ${F} font-size="13" fill="#111">${dd}  ${tm}</text>
+  <text x="26" y="186" ${F} font-size="13" fill="#111">НА ВЫНОС: ДРУГУ</text>
+  ${dash(196)}
+  ${rows}
+  <text x="26" y="358" ${F} font-size="13" fill="#111">ИТОГО: <tspan font-style="italic" font-weight="700">БЕСЦЕННО</tspan></text>
+  ${dash(372)}
+  <text x="${W/2}" y="398" text-anchor="middle" ${F} font-size="19" fill="#111">ВСТРЕТИМСЯ НА РК3!</text>
+  <text x="${W/2}" y="420" text-anchor="middle" font-family="'IBM Plex Mono',ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="1" fill="#111">${X(c.code)}</text>
+  ${bars}
+  <text x="${W/2}" y="494" text-anchor="middle" ${F} font-size="11" fill="#333" letter-spacing="2">ОДИН КОД — ОДИН ЧЕЛОВЕК</text>
+  <text x="${W/2}" y="522" text-anchor="middle" ${F} font-size="14" fill="#111">NACHERT1830.RU</text>
+  <text x="${W/2+10}" y="300" text-anchor="middle" transform="rotate(-22 ${W/2+10} 300)" font-family="'Marker Felt','Comic Sans MS','Segoe Print',cursive" font-size="${RCP_HI[i%3].length>6?42:52}" font-weight="700" fill="none" stroke="#8fd13a" stroke-opacity=".8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${X(RCP_HI[i%3])}</text>
+  ${c.used?`<g transform="rotate(-14 150 300)"><rect x="22" y="268" width="256" height="56" rx="8" fill="#f3f1ec" fill-opacity=".55" stroke="#d9302a" stroke-width="4"/><text x="150" y="304" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="20" fill="#d9302a" letter-spacing="1">АКТИВИРОВАН${c.at?' '+X(dm(c.at)):''}</text></g>`:''}
+</svg>`; }
+function giftHTML(A,o){ try{ const L=((A&&A.gift)||[]).slice(0,3); if(!L.length) return '';
+  return `<section class="rk3r" aria-labelledby="rk3rH"><h2 id="rk3rH">🎁 Для вас подарок</h2><p class="rk3r-s">3 промокода для друзей — каждый открывает другу полную подготовку к РК3</p>
+    <div class="rk3r-sc" tabindex="0" aria-label="Чеки с промокодами — листай вбок">${L.map((c,i)=>`<div class="rk3r-it${c.used?' used':''}"><div class="rk3r-p">${rcpSVG(c,i)}</div>
+      <div class="rk3r-b">${c.used?`<span class="rk3r-u">Активирован${c.at?' '+esc(dm(c.at)):''}</span>`:`<button type="button" data-rk3gc="${esc(c.code)}">Скопировать</button><button type="button" class="pri" data-rk3gs="${esc(c.code)}" data-i="${i}">Поделиться</button>`}</div></div>`).join('')}</div>
+    <p class="rk3r-dots" aria-hidden="true">${L.map((c,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</p></section>`; }catch(e){ return ''; } }
+/* картинка чека (PNG) — для «Поделиться»: Telegram и другие получают фото и ссылку */
+function rcpPNG(c,i){ return new Promise((ok,no)=>{ try{ const im=new Image(); im.onload=()=>{ try{ const k=3, cv=document.createElement('canvas'); cv.width=300*k+120; cv.height=560*k+120; const g=cv.getContext('2d');
+      g.fillStyle='#1b1b1d'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(im,60,60,300*k,560*k); cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'); }catch(e){ no(e); } };
+    im.onerror=no; im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(rcpSVG(c,i)); }catch(e){ no(e); } }); }
+function rcpShare(b){ const code=b.dataset.rk3gs, i=+b.dataset.i||0, url=GIFT_URL(code), text='Дарю тебе доступ к подготовке к РК3 по начерту 🎁 Промокод: '+code;
+  const tg=()=>{ try{ open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text),'_blank','noopener'); }catch(_){} };
+  rcpPNG({code},i).then(blob=>{ const f=new File([blob],'podarok-rk3-'+code+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})) return navigator.share({files:[f],text:text+'\n'+url}).catch(e=>{ if(e&&e.name!=='AbortError') tg(); });
+    try{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }catch(_){}
+    tg(); },()=>tg());
+  try{ TRACK('rk3_gift',{ev:'share'}); }catch(_){} }
+document.addEventListener('click',e=>{ try{ const b=e.target.closest&&e.target.closest('[data-rk3gs]'); if(b) rcpShare(b); }catch(_){} });
+document.addEventListener('scroll',e=>{ try{ const sc=e.target; if(!sc.classList||!sc.classList.contains('rk3r-sc')) return; const n=Math.round(sc.scrollLeft/Math.max(1,sc.firstElementChild.offsetWidth+12));
+  sc.parentNode.querySelectorAll('.rk3r-dots i').forEach((d,j)=>d.classList.toggle('on',j===n)); }catch(_){} },true);
 function gCopy(b,t){ const done=()=>{ const t0=b.dataset.t0||b.textContent; b.dataset.t0=t0; b.textContent='Скопировано ✓'; b.classList.add('ok'); setTimeout(()=>{ b.textContent=t0; b.classList.remove('ok'); },1800); try{ FX.buzz(8); }catch(_){} };
   const fb=()=>{ try{ const ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); if(ok) return done(); }catch(_){} try{ prompt('Скопируй',t); }catch(_){} };
   try{ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(done,fb); }catch(e){ fb(); } }

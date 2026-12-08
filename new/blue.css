@@ -1081,7 +1081,6 @@ section.rk3g ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .bh .bn-monge{position:absolute;z-index:2;right:-6%;bottom:-4%;width:100%;height:auto;max-width:none;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(6,16,40,.4))}
 .bh .bn[data-k="ig"] .bn-t{z-index:3}
 @media (prefers-reduced-motion:reduce){.bh .bn-snow{animation:none}}
-.bh .bn-go.bn-start{background:#069E2D;color:#fff;border:0;box-shadow:0 8px 20px -10px rgba(6,158,45,.9);animation:none;padding:0 22px;font-size:14.5px;text-shadow:none}
 /* 08.12: плашка промокодов — голубая */
 section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 100%)!important;box-shadow:0 14px 34px -18px rgba(31,111,224,.8)!important}
 /* 08.12: один кружок загрузки на весь сайт — голубой, толстый, крупнее; прежние синие «стрелки» — тем же кружком */
@@ -1090,5 +1089,26 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
 .bh .bn[data-k="ig"] .bn-art{display:none!important}
 /* 08.12: обе плашки на главной — один и тот же синий фон; различается только содержимое */
 .bh .bn[data-k="ig"]{background:radial-gradient(120% 90% at 85% 0%,rgba(127,176,255,.38) 0%,transparent 55%),linear-gradient(160deg,#1E6FD9 0%,#123F8C 62%,#0D2A63 100%)}
-.bh .bn-lock .bn-art{display:none!important}
-.bh .bn-lock .bn-veil{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:none!important}
+/* 08.12: подарок в окне «РК3» — три чека, листаются вбок */
+.rk3r{margin:0}
+.rk3r h2{margin:0;font:800 20px/1.2 var(--sans)}
+.rk3r-s{margin:4px 0 12px;font:500 14px/1.4 var(--sans);color:var(--ink2)}
+.rk3r-sc{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:4px 18px 6px;scrollbar-width:none;overscroll-behavior-x:contain}
+.rk3r-sc::-webkit-scrollbar{display:none}
+.rk3r-it{flex:0 0 min(78%,300px);scroll-snap-align:center;display:flex;flex-direction:column;gap:10px}
+.rk3r-p{border-radius:4px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.rk3r-p svg{display:block;width:100%;height:auto}
+.rk3r-it.used .rk3r-p{opacity:.7}
+.rk3r-b{display:flex;gap:8px}
+.rk3r-b button{flex:1;min-height:46px;border:0;border-radius:999px;font:800 15px/1 var(--sans);cursor:pointer;background:var(--surf2,#eef1f6);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.rk3r-b button.pri{background:#2f8cff;color:#fff;box-shadow:0 8px 18px -10px rgba(47,140,255,.9)}
+.rk3r-b button.ok{background:#069E2D;color:#fff;box-shadow:none}
+.rk3r-b button:active{transform:scale(.97)}
+.rk3r-u{flex:1;display:grid;place-items:center;min-height:46px;border-radius:999px;font:700 14px/1 var(--sans);color:var(--mut);background:var(--surf2,#eef1f6)}
+.rk3r-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}
+.rk3r-dots i{width:7px;height:7px;border-radius:50%;background:var(--line2,#c9d2e3);transition:width .2s}
+.rk3r-dots i.on{width:18px;border-radius:4px;background:#2f8cff}
+.pl-sv.rk3p{max-height:86vh}
+/* 08.12: «Начать» — белая; плашка «РК3 по начерту» снова под размытием, «как секрет» */
+.bh .bn-go.bn-start{background:#fff;color:#0b1a33;border:0;box-shadow:0 8px 22px -10px rgba(0,0,0,.55);animation:none;padding:0 22px;font-size:14.5px;text-shadow:none}
+.bh .bn-lock .bn-veil{-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
