@@ -186,7 +186,9 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
      Вошедшие по подарочному коду (via gift) подарка не получают — без цепочек. Ровно GIFT_N кодов: метка giftAt ставится атомарно
      (ifEq: поля нет) — два параллельных захода не создадут 6 кодов; если запись кодов оборвалась, следующий заход дописывает недостающие
      (не раньше чем через минуту, снова через ifEq). Любой сбой — подарка пока нет, всё остальное работает как раньше. */
-  const giftOK=(u,t)=>!!(cfg().gift!==false&&u&&u.rk3&&u.rk3.until>t&&(u.rk3.via==='pay'||u.rk3.via==='code'));
+  /* 08.12, решение владельца: подарок — только «старичкам», чей доступ открыт до 08.12 00:00 МСК (RK3_GIFT_BEFORE — мс) */
+  const GIFT_BEFORE=+(process.env.RK3_GIFT_BEFORE||Date.UTC(2026,11,7,21));
+  const giftOK=(u,t)=>!!(cfg().gift!==false&&u&&u.rk3&&u.rk3.until>t&&(u.rk3.via==='pay'||u.rk3.via==='code')&&!((u.rk3.at||0)>=GIFT_BEFORE));
   async function giveGift(uid){ try{ const t=now(), u=await store.get('users',uid); if(!giftOK(u,t)) return 0;
       if(u.giftAt&&t-u.giftAt<60e3) return 0;
       const have=(await store.scan('rk3codes',x=>x.buyer===uid&&x.by==='gift')).length;   /* отозванные тоже считаются: отзыв не выдаёт новый */

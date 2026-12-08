@@ -2,6 +2,7 @@
    шаги 1–6 — любому вошедшему до 13.12 23:59 МСК, потом закрываются сами по часам сервера; шаги 7–11, пробный РК3 и модель
    наставника — только с доступом; аккаунту с платным доступом — ровно 3 подарочных промокода, без цепочек. */
 'use strict';
+process.env.RK3_GIFT_BEFORE=process.env.RK3_GIFT_BEFORE||String(9e15);   // подарок «старичкам» — в этих тестах все считаются старыми
 const test=require('node:test'), assert=require('node:assert/strict');
 const {club}=require('./helpers');
 const RK3=require('../lib/rk3'), PAY=require('../lib/pay'), T=require('../lib/rk3/tutor');

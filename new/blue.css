@@ -1057,3 +1057,9 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 .rk3g-in{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#e9407a 12%,var(--surf));color:var(--ink);font:600 14px/1.4 var(--sans)}
 
 .rk3p-help .rk3-note-i{background:#2f8cff;color:#fff}   /* 08.12: голубая, а не жёлтая */
+/* 08.12: окно «РК3» — шторка снизу, не на весь экран: сначала видно промокоды, остальное — прокруткой */
+.pl-sv.rk3p{bottom:0;top:auto;transform:translateX(-50%);max-height:62vh;border-radius:28px 28px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom));animation:rk3Sheet .4s cubic-bezier(.16,1,.3,1) both}
+@keyframes rk3Sheet{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+.rk3p .rk3g h2{font-size:17px}
+/* 08.12: главная — зелёная «Начать» вместо красной «Разблокировать» */
+.bh .bn-go.bn-start{background:linear-gradient(180deg,#34d27b,#1fae5f);box-shadow:0 8px 20px -8px rgba(31,174,95,.85);animation:none;padding:0 22px;font-size:14.5px}
