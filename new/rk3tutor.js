@@ -99,7 +99,7 @@ function siteChips(C){ const a=[]; const g=window.GUIDE; let p=null; try{ p=g&&g
 /* строка под пояснением шага (RK3P.solHTML) */
 function rowHTML(C){ C=C||ctx(); if(!C||C.kind!=='topic') return '';
   const b=(k,l,pri)=>`<button type="button" class="rk3t-c${pri?' pri':''}" data-rk3t="${k}">${l}</button>`;
-  const ic='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/></svg>';
+  const ic=STAR(15);
   if(C.k<0) return `<div class="rk3t-row">${b('start',ic+'С чего начать?',1)}${b('cond','Что дано?')}${b('open','Свой вопрос…')}</div>`;
   if(C.mode==='try'&&!C.rev) return `<div class="rk3t-row">${b('hint',ic+'Подсказка наставника',1)}${b('open','Свой вопрос…')}</div>`;
   /* «Как начертить» — раскрыть подробное объяснение шага (без модели, server/lib/rk3/explain.js): на телефоне оно свёрнуто под текстом */
@@ -184,7 +184,9 @@ function rate(lid,good,dz){ if(dz){ const T=TU(); if(T&&lid) T.req('POST','/api/
 
 /* ── окно ── */
 let W=null, FAB=null, BUSY=null;
-const ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.6 6.8 2.4-6.8 2.4L12 20.5l-2.2-6.6L3 11.5l6.8-2.4z"/></svg>';
+/* 08.12: одна общая звезда наставника (new/tutorstar.js, TSTAR); без неё — прежняя */
+const STAR=(px,c)=>{ try{ if(window.TSTAR) return TSTAR.html(px,c); }catch(e){} return '<svg viewBox="0 0 24 24" width="'+px+'" height="'+px+'" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.6 6.8 2.4-6.8 2.4L12 20.5l-2.2-6.6L3 11.5l6.8-2.4z"/></svg>'; };
+const ICON=STAR(22);
 function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='rk3t-fab'; FAB.setAttribute('aria-label','Наставник'); FAB.title='Наставник';
   FAB.innerHTML=ICON;   /* 03.12: одна звезда-логотип наставника на всём сайте — без подписи «Спросить» (решение автора) */ FAB.addEventListener('click',()=>{ if(W&&W.classList.contains('on')&&!W.classList.contains('min')) close(); else open(); }); document.body.appendChild(FAB); return FAB; }
 function panel(){ if(W) return W; W=document.createElement('section'); W.className='rk3t'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Наставник');
