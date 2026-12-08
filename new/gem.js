@@ -120,7 +120,8 @@ function fitIgb(){ document.querySelectorAll('#view .igb-pic').forEach(pic=>{ co
     const nb=document.querySelector('.nav-bot'), dock=nb&&getComputedStyle(nb).display!=='none'?nb.getBoundingClientRect().height+16:0;
     /* 07.12 (S2), «лист то больше, то меньше»: под текст шага — постоянный резерв (≈ 4 строки), а не его высота на этом шаге:
        иначе у шага с длинным пояснением лист был ниже. Раскрытое «Подробнее» тоже не уменьшает лист — считаем только строку заголовка */
-    let below=0; for(let e=pic.nextElementSibling;e;e=e.nextElementSibling){ const cs=getComputedStyle(e); if(cs.display==='none'||e.hidden){ below+=e._fh||0; continue; }   /* спрятанная на этом шаге строка (кнопки прошлых построений) — место остаётся */
+    const side=getComputedStyle(sec).display==='grid';   /* 08.12: ПК — шаги справа от чертежа (blue.css), под чертежом ничего нет */
+    let below=0; if(!side) for(let e=pic.nextElementSibling;e;e=e.nextElementSibling){ const cs=getComputedStyle(e); if(cs.display==='none'||e.hidden){ below+=e._fh||0; continue; }   /* спрятанная на этом шаге строка (кнопки прошлых построений) — место остаётся */
       const h=e.matches('.igb-d')?112:e.matches('details')?((e.querySelector('summary')||e).getBoundingClientRect().height+2):e.getBoundingClientRect().height; if(!e.matches('.igb-d,details')) e._fh=h+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);
       below+=h+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom); }
     const top=pic.getBoundingClientRect().top+scrollY, avail=Math.round(innerHeight-top-below-dock-14);
