@@ -30303,7 +30303,7 @@ function addRes(id,ok,hints,o){ o=o||{}; const s=getS(), st=tState(s,id), d=day(
   try{ if(prev&&d-prev>=7) TRACK('osr',{kind:'rk3-'+id,ok:ok&&!hints?1:0}); }catch(e){}
   /* Лаборатория обучения (lab.js, docs/LAB.md): исход «Решу сам» — сошлось ли и сколько подсказок; повтор темы через неделю */
   /* S4: W5 e9-bank (bank.js) — копилка неверных сверок, у всех, невидимо */ try{ if(window.BANK) BANK.res(id,ok,hints,o); }catch(e){}
-  try{ if(window.LABC){ const e={t:id,ok:ok?1:0,h:hints||0,x}; if(o.sd) e.sd=o.sd; /* S4 */ if(sec!=null) e.s=sec; if(src!=null) e.src=src; if(pp!=null){ e.pp=pp; e.rd=rd; } if(o.pk!=null) e.pk=o.pk?1:0; LABC.ev('res',e); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){} }
+  try{ if(window.LABC){ const e={t:id,ok:ok?1:0,h:hints||0,x}; if(o.sd) e.sd=o.sd; /* S4 */ if(sec!=null) e.s=sec; if(src!=null) e.src=src; if(pp!=null){ e.pp=pp; e.rd=rd; } if(o.pk!=null) e.pk=o.pk?1:0; if(o.fd>0) e.fd=o.fd; /* F1 */ LABC.ev('res',e); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){} }
 /* первое предложение шага — что делаем (жирным), остальное — почему */
 function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-Z0-9«(Α-Ω])/); return m?[m[1],t.slice(m[0].length)]:[t,'']; }
 const stepP=t=>{ const [a,b]=lead(t); return `<p><b>${a}</b>${b?' '+b:''}</p>`; };
@@ -30338,7 +30338,7 @@ function selfHTML(q){
 function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=nextTopic(T), Q=CUR.Q||{}, tr=CUR.mode==='try', last=k===N-1;
   /* копия: одна конструкция — условие, чертёж, пояснение, «Шаг k из N», «← Назад / Дальше →» (решения автора 30.11 и 02.12).
      k = −1 — условие и вопрос-прогноз; «реши сам» — шаг скрыт до «Сверить», «Подсказка» — что делаем на шаге */
-  const rev=!tr||k<0||!!CUR.rev[k], fk=k<0?-1:rev?k:k-1, hints=Object.keys(CUR.hint||{}).length;
+  const rev=!tr||k<0||!!CUR.rev[k], fk=k<0?-1:rev?k:k-1, hints=Object.keys(CUR.hint||{}).length+(window.F1UI?F1UI.k(CUR):0);   /* F1: показанные шаги — опора */
   let txt='', hasQ=false;
   /* критика 05.12: в «реши сам» без данных задачу на листе не начертить, а ответ сверяется с листом (±1 мм) — координаты и размеры
      всегда под рукой: на условии и первом шаге раскрыты, дальше — свёрнуты */
@@ -30366,6 +30366,7 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
   const L_=k<0?(pv?`<button type="button" class="btn ghost" data-sstep="-1" aria-label="Назад: шаг ${NUM(pv)} — ${esc(pv.t)}">← Шаг ${NUM(pv)}</button>`:(tr?`<button type="button" class="btn ghost" data-smode="watch">Смотреть разбор</button>`:`<button type="button" class="btn ghost" data-smode="try">Решу сам</button>`))
     :`<button type="button" class="btn ghost" data-sstep="-1">← Назад</button>`;
   if(k<0&&pv) txt+=`<p class="rk3-hb rk3-mode">${MODE}</p>`;
+  /* F1: e11-fade (fade.js) — третья кнопка-режим «Пример с пропусками» на условии (сверху поля: внизу её не видно без прокрутки), только ветвь on */ if(k<0&&window.F1UI&&!(window.LABUI&&LABUI.predOn(CUR))) try{ txt=F1UI.html(CUR,id)+txt; }catch(_){}
   /* «Другая задача этого типа» — внутри поля пояснения: строка под кнопками отнимала у листа высоту на последнем шаге */
   if(last&&rev&&(!tr||CUR.self!=null)) txt+=`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`;
   hasQ=hasQ||/rk3-q|rk3-hint/.test(txt);   /* вопрос или пояснение к ответу — поле текста выше, чертёж ниже */
@@ -30461,7 +30462,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   /* репетитор (rk3tutor.js): «Открыть шаг N» — переход к шагу; в «реши сам» открытый так шаг считается сверенным */
   CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); camStep(CUR.k>k0); }
     const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
-  const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */
+  const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */ if(window.F1UI) F1UI.bind(v,CUR,upd,id); /* F1 */
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
     v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; if(CUR.mode==='try') try{ window.LABC&&LABC.ev('start',{t:id,sd:(CUR.seed>>>0).toString(36)}); }catch(_){} try{ window.LABUI&&LABUI.open(CUR,id,CUR.mode); }catch(_){} /* S4 */ reach(); upd(); }));
     on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=1; upd(); });
@@ -30476,7 +30477,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       upd(); }));
     const fin=ok=>{ CUR.self=ok;
       if(/* S4: повтор того же варианта — retry, не res */window.LABUI&&LABUI.onFin(CUR,id,ok,CUR.sq&&numAns(CUR.sq)?'num':'self',mark,()=>{ const p=pickOf(), T2=p&&p.id&&TOP(p.id); return T2?{id:T2.id,t:T2.t}:{id,t:T.t}; })) return;
-      addRes(id,ok,Object.keys(CUR.hint).length,{x:CUR.hard,sec:CUR.t0?(Date.now()-CUR.t0)/1000:0,src:CUR.sq&&numAns(CUR.sq)?1:0,pk:CUR.pk,sd:(CUR.seed>>>0).toString(36)}); mark('sol'); if(ok) mark('ok'); };
+      addRes(id,ok,Object.keys(CUR.hint).length+(window.F1UI?F1UI.k(CUR):0),{fd:window.F1UI?F1UI.k(CUR):0,x:CUR.hard,sec:CUR.t0?(Date.now()-CUR.t0)/1000:0,src:CUR.sq&&numAns(CUR.sq)?1:0,pk:CUR.pk,sd:(CUR.seed>>>0).toString(36)}); mark('sol'); if(ok) mark('ok'); };
     const nf=v.querySelector('[data-snum]'); if(nf&&!BND.has(nf)){ BND.add(nf); nf.addEventListener('submit',e=>{ e.preventDefault(); const inp=nf.querySelector('input'), er=nf.querySelector('.rk3-err'), x=parseFloat(String(inp.value).replace(',','.').replace(/[^\d.]/g,''));
       if(!(x>0&&x<1000)){ er.textContent='Введи число в миллиметрах, например 34,5'; inp.focus(); return; }
       CUR.num=x; const ok=Math.abs(x-CUR.sq.ans)<=TOL+1e-9; fin(ok); try{ TRACK('rk3q',{id,q:'num',ok:ok?1:0}); FX.buzz(ok?[10,40,10]:20); }catch(_){} upd(); }); }
@@ -39162,6 +39163,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="lab-ui.js?v=1" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
+<script src="fade.js?v=1" defer></script><!-- F1: e11-fade -->
 <script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=2" defer></script>
