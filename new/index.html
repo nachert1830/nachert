@@ -30278,7 +30278,9 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   const td=day(), rv=P.per.map((x,i)=>({i,d:dueDay(x.st)})).filter(x=>x.d!=null&&x.d<=td).sort((a,b)=>a.d-b.d)[0]||null;
   /* 06.12: движок (../lk/lib/rk3engine.js, docs/RK3-ENGINE.md) — готовность к дню РК3 и следующий ход; не загрузился — как раньше */
   if(!window.RK3E&&!hubView.wait){ hubView.wait=1; addEventListener('rk3e-ready',()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); },{once:true}); }
-  const RD=readyOf(s), pk=pickOf(s), pi=pk&&pk.kind==='step'?MAIN.findIndex(T=>T.id===pk.id):pk&&pk.kind==='exam'?N-1:-1;
+  let RD=readyOf(s), pk=pickOf(s), pi=pk&&pk.kind==='step'?MAIN.findIndex(T=>T.id===pk.id):pk&&pk.kind==='exam'?N-1:-1;
+  /* 08.12 W3 e7-next (e7next.js): ветвь course — кнопка ведёт на первый нерешённый открытый шаг по порядку курса, вид тот же; engine/ошибка — как было */
+  try{ const ci=window.E7N?E7N.idx(L,MAIN.length):-1; if(ci>=0){ pk={kind:'step',id:MAIN[ci].id,course:1}; pi=ci; } }catch(e){}
   const go=pi>=0&&!L[pi].lock?pi:-1, gi=go>=0?go:rv?rv.i:cur<0?N-1:cur, rp=RD?RD.pct:pc;
   const body=`
    ${RK2.tabsHTML(3)}
@@ -30306,7 +30308,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq'+(wall?' rk3-wallp':''),body:wall?wallHTML(body,!ACC):body});
   if(wall) bindWall(v);
   bindIn(v);
-  { const b=v.querySelector('[data-rk3pick]'); if(b&&pk) b.addEventListener('click',()=>{ PICK=Object.assign({at:Date.now()},pk); }); }
+  { const b=v.querySelector('[data-rk3pick]'); if(b&&pk&&!pk.course) b.addEventListener('click',()=>{ PICK=Object.assign({at:Date.now()},pk); }); }
   /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
   delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   /* 07.12: сервер не ответил — повтор не чаще раза в 30 с (раньше план перерисовывался и снова спрашивал сервер без паузы: ~80 запросов в секунду без сети) */
@@ -39215,6 +39217,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="lab.js?v=4" defer></script>
 <script src="lab-ui.js?v=1" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
+<script src="e7next.js?v=1" defer></script><!-- W3 e7-next -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
 <script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
