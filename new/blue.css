@@ -1143,3 +1143,8 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
 .bh img.bn-gar{top:-16px;left:0;width:100%}
 .bh img.bn-cap{top:-6px;left:-2%;width:104%;filter:none}
 .bh .bn-lock .bn-veil{padding-top:30px}
+/* 08.12: окно «РК3» не ездит вбок — листаются только чеки */
+.rk3p-sc{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y}
+.pl-sv.rk3p{overflow:hidden;touch-action:pan-y}
+.rk3r-sc{touch-action:pan-x pan-y;margin:0 -14px;padding:4px 14px 6px}
+.rkq-steps li.rk3-buyrow a{min-height:58px}

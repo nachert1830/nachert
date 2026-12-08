@@ -159,3 +159,8 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
 .rk3t-plus ul{margin:4px 0 6px;padding-left:18px}.rk3t-plus li{margin:2px 0}
 .rk3t-plus p{margin:0;font-size:12.5px;color:var(--mut,#5d6f8a)}
 .rk3t-plus-f{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--mut,#5d6f8a)}
+/* 08.12: печать без скачков — слова на своих местах, проявляются по очереди */
+.rk3t-txt.typing .tw{opacity:0;transition:opacity .22s ease-out}
+.rk3t-txt.typing .tw.on{opacity:1}
+.rk3t-txt.typing .tw.now{transition:none}
+.rk3t-m.pend .rk3t-txt.typing>:last-child::after{display:none}

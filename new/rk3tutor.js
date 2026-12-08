@@ -303,15 +303,24 @@ function dzGate(C){ const st=DZS[dzKey(C)];
   if(!st.consent&&!st.ru) return '<div class="rk3t-gate"><b>Наставник работает на модели Claude</b><p>Это зарубежная модель (Anthropic, через ProxyAPI). Ей уходит только текст твоего вопроса, и номер варианта. Имя, почта, группа и другие данные о тебе — не уходят. Согласие можно отозвать в профиле.</p><button type="button" class="rk3t-a pri" data-act="consent">Согласен — начать</button></div>';
   return ''; }
 /* 08.12: ответ печатается плавно, как у чат-ботов: целый кусок с сервера раскрывается по словам, курсор мигает до конца */
-function typer(i,m){ let goal='',n=0,raf=0,end=null; const rm=(()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } })();
-  /* плавно: по буквам с дробной скоростью (≈ 90–500 знаков в секунду, длинный ответ — быстрее), незакрытое **жирное** закрываем на лету */
-  const tick=()=>{ raf=0; if(n<goal.length){ const left=goal.length-n; n=Math.min(goal.length,n+Math.max(1.5,Math.min(8,left/45))); let t=goal.slice(0,Math.floor(n)); if((t.match(/\*\*/g)||[]).length%2) t+='**'; m.t=t; upd(i,m); }
-    if(n<goal.length){ raf=requestAnimationFrame(tick); return; } if(end){ const f=end; end=null; f(); } };
-  return { set(t){ goal=String(t||''); if(n>goal.length) n=0; if(rm||typeof requestAnimationFrame!=='function'){ n=goal.length; m.t=goal; } if(!raf) raf=typeof requestAnimationFrame==='function'?requestAnimationFrame(tick):(tick(),0); },
-    done(f){ end=f; if(!raf) tick(); } }; }
-function upd(i,m){ if(!W) return; const log=W.querySelector('[data-log]'), el=log.querySelector('.rk3t-m[data-i="'+i+'"]'); const near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+/* 08.12 (v2): печать без скачков — весь текст ответа сразу раскладывается на свои места (невидимым), слова проявляются по очереди.
+   Уже напечатанное не сдвигается и не перерисовывается; окно подкручивается мягко, только когда новые слова уходят ниже края */
+function typer(i,m){ let goal='',shown=0,raf=0,end=null,dirty=false,W_=[]; const rm=(()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){ return false; } })();
+  const wrap=()=>{ W_=[]; const log=W&&W.querySelector('[data-log]'), el=log&&log.querySelector('.rk3t-m[data-i="'+i+'"] .rk3t-txt'); if(!el) return;
+    const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), nodes=[]; while(tw.nextNode()) nodes.push(tw.currentNode);
+    nodes.forEach(t=>{ const parts=t.nodeValue.split(/(\s+)/); if(parts.length<2&&!parts[0]) return; const f=document.createDocumentFragment();
+      parts.forEach(p=>{ if(!p) return; if(/^\s+$/.test(p)){ f.appendChild(document.createTextNode(p)); return; } const sp=document.createElement('span'); sp.className='tw'; sp.textContent=p; f.appendChild(sp); W_.push(sp); });
+      t.parentNode.replaceChild(f,t); });
+    el.classList.add('typing'); for(let k=0;k<Math.min(Math.floor(shown),W_.length);k++) W_[k].classList.add('on','now'); };
+  const follow=sp=>{ try{ const log=W.querySelector('[data-log]'), r=sp.getBoundingClientRect(), L=log.getBoundingClientRect(); const d=r.bottom-L.bottom+14; if(d>0) log.scrollTop+=Math.min(d,6); }catch(_){} };
+  const tick=()=>{ raf=0; if(dirty){ dirty=false; m.t=goal; upd(i,m,true); wrap(); }
+    const N=W_.length; if(shown<N){ const left=N-shown, s0=Math.floor(shown); shown=Math.min(N,shown+Math.max(.35,Math.min(2.5,left/28))); for(let k=s0;k<Math.floor(shown);k++) W_[k].classList.add('on'); if(W_[Math.floor(shown)-1]) follow(W_[Math.floor(shown)-1]); }
+    if(dirty||shown<W_.length){ raf=requestAnimationFrame(tick); return; } if(end){ const f=end; end=null; f(); } };
+  return { set(t){ t=String(t||''); if(t===goal) return; goal=t; if(rm||typeof requestAnimationFrame!=='function'){ m.t=goal; upd(i,m); return; } dirty=true; if(!raf) raf=requestAnimationFrame(tick); },
+    done(f){ end=f; if(!raf){ if(rm||typeof requestAnimationFrame!=='function'){ const g=end; end=null; g(); } else raf=requestAnimationFrame(tick); } } }; }
+function upd(i,m,keep){ if(!W) return; const log=W.querySelector('[data-log]'), el=log.querySelector('.rk3t-m[data-i="'+i+'"]'); const near=!keep&&log.scrollHeight-log.scrollTop-log.clientHeight<80, st0=log.scrollTop;
   if(el){ const t=document.createElement('div'); t.innerHTML=msgHTML(m,i,ctx()); el.replaceWith(t.firstElementChild); lkBind(); } else render();
-  if(near) log.scrollTop=log.scrollHeight; }
+  if(near) log.scrollTop=log.scrollHeight; else if(keep) log.scrollTop=st0; }
 
 function act(b){ const C=ctx(), a=b.dataset.act, T=thread(C);
   if(a==='chip'){ const c=chips(C)[+b.dataset.i]; if(!c) return;

@@ -5799,12 +5799,12 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
 <link rel="stylesheet" href="night.css?v=5">
-<link rel="stylesheet" href="rk3tutor.css?v=8">
+<link rel="stylesheet" href="rk3tutor.css?v=9">
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=50">
+<link rel="stylesheet" href="blue.css?v=51">
 <link rel="stylesheet" href="loader.css?v=4"><script src="pii.js?v=1"></script><script src="loader.js?v=3"></script>
 <link rel="stylesheet" href="rk3sale.css?v=12">
 </head>
@@ -30371,7 +30371,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
      :rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
    ${''/* 08.12: плашку «бесплатно / ещё N шагов» на экране РК3 убрали — по просьбе владельца */}
-   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>(!pd&&!SOON&&x.lock&&i>0&&!L[i-1].lock?`<li class="rk3-buyrow"><a href="${HR('ng','rk3','buy')}"><span><b>Оплатить и получить полный доступ</b><small>шаги ${i+1}–${MAIN.length}, пробный РК3, улучшенный наставник</small></span><em>${RUB((INFO&&INFO.prices&&INFO.prices[1])||199)}</em></a></li>`:'')+`<li class="${x.ok?'ok':''}${i===gi?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
+   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>(!pd&&!SOON&&x.lock&&i>0&&!L[i-1].lock?`<li class="rk3-buyrow"><a href="${HR('ng','rk3','buy')}"><span><b>Оплатить полный доступ</b></span><em>${RUB((INFO&&INFO.prices&&INFO.prices[1])||199)}</em></a></li>`:'')+`<li class="${x.ok?'ok':''}${i===gi?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
    ${''}
    ${!pd&&SOON?soonHTML():''}`;
   /* 03.12: без доступа — весь раздел под блюром, сверху синяя плашка на один экран (без прокрутки): глаз, «Коснитесь для предпросмотра»
@@ -39284,7 +39284,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="tutorstar.js?v=1" defer></script>
-<script src="rk3tutor.js?v=17" defer></script>
+<script src="rk3tutor.js?v=18" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=2" defer></script>
 <script src="lab.js?v=3" defer></script>
