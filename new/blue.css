@@ -1156,3 +1156,5 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
 /* 08.12: кнопка 3D на шагах Инжи — поверх чертежа, как у начерта */
 .igb-pic{position:relative}
 .igb-pic>.igx-3db{position:absolute}
+/* 08.12: синий у правой плашки — тот же, что у левой под размытием: тот же затемняющий слой и та же насыщенность */
+.bh .bn[data-k="ig"]::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,22,52,.08),rgba(10,22,52,.32));-webkit-backdrop-filter:saturate(1.3);backdrop-filter:saturate(1.3)}
