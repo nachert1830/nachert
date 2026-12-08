@@ -1044,11 +1044,11 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 .rk3c li::before{content:'✓';position:absolute;left:0;top:0;font-weight:800;color:#1fa463}
 .rk3c-col.pro li:first-child{font-weight:700}
 @media(max-width:420px){.rk3c{grid-template-columns:1fr}}
-.rk3g{display:block;margin:0 0 16px;padding:16px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#ff7a45 0%,#e9407a 55%,#7a4dff 100%);box-shadow:0 14px 34px -16px rgba(233,64,122,.7);font:500 14.5px/1.45 var(--sans);text-align:left}
+section.rk3g{display:block;margin:0 0 16px;padding:16px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#ff7a45 0%,#e9407a 55%,#7a4dff 100%);box-shadow:0 14px 34px -16px rgba(233,64,122,.7);font:500 14.5px/1.45 var(--sans);text-align:left}
 .rk3g-hd{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.rk3g h2{margin:0;font:800 18px/1.25 var(--disp);color:#fff;letter-spacing:-.01em}
+section.rk3g h2{margin:0;font:800 18px/1.25 var(--disp);color:#fff;letter-spacing:-.01em}
 .rk3g-lead{margin:6px 0 12px;color:rgba(255,255,255,.95)}
-.rk3g ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+section.rk3g ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .rk3g-cd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px;border-radius:16px;background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .rk3g-cd code{font:700 15.5px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.03em;word-break:break-all}
 .rk3g-st{flex:1 1 90px;font:700 13px/1.3 var(--sans);color:#1fa463}.rk3g-cd.used .rk3g-st{color:var(--mut)}.rk3g-cd.used code{opacity:.55;text-decoration:line-through}
@@ -1060,11 +1060,101 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 /* 08.12: окно «РК3» — шторка снизу, не на весь экран: сначала видно промокоды, остальное — прокруткой */
 .pl-sv.rk3p{bottom:0;top:auto;transform:translateX(-50%);max-height:62vh;border-radius:28px 28px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom));animation:rk3Sheet .4s cubic-bezier(.16,1,.3,1) both}
 @keyframes rk3Sheet{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
-.rk3p .rk3g h2{font-size:17px}
+.rk3p section.rk3g h2{font-size:17px}
 /* 08.12: главная — зелёная «Начать» вместо красной «Разблокировать» */
-.bh .bn-go.bn-start{background:linear-gradient(180deg,#138a5e,#0c6b48);box-shadow:0 8px 20px -10px rgba(8,80,52,.9),inset 0 1px 0 rgba(255,255,255,.14);animation:none;padding:0 22px;font-size:14.5px}
 /* 08.12: в списке шагов РК замок — у правого края, как у всех; «Финал» — сразу за названием; закрытое — чуть блеклое */
 .rkq-steps li a:is([href$="/x"],[data-pdzfin])::after{order:1;margin-left:10px!important}
 .rkq-steps li a .rk3-li{order:2;margin-left:auto}
 .rkq-steps li.lock a{opacity:.6}
 .rkq-steps li.lock a:active{opacity:.75}
+/* 08.12: между открытыми и закрытыми шагами — строка «Оплатить и получить полный доступ» */
+.rkq-steps li.rk3-buyrow a{gap:12px;min-height:66px;margin:4px 0;color:#fff;background:linear-gradient(135deg,#2f8cff,#1f47d6);box-shadow:0 10px 26px -12px rgba(31,71,214,.8)}
+.rkq-steps li.rk3-buyrow span{flex:1;min-width:0}.rkq-steps li.rk3-buyrow b{display:block;color:#fff;font:800 15.5px/1.25 var(--sans)}
+.rkq-steps li.rk3-buyrow small{display:block;margin-top:2px;font:500 12.5px/1.3 var(--sans);color:rgba(255,255,255,.85)}
+.rkq-steps li.rk3-buyrow em{flex:none;padding:8px 12px;border-radius:999px;background:#fff;color:#1f47d6;font:800 14px/1 var(--sans);font-style:normal}
+/* 08.12: персонаж на плашке «РК3 по инже» показывает на «РК3 по начерту»; за ним тихо идёт снег */
+.bh .bn[data-k="ig"] .bn-art{opacity:.22}
+.bh .bn-snow{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.85;
+  background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1.4px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.7) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(255,255,255,.55) 0 .8px,transparent 1.3px);
+  background-size:64px 64px,46px 46px,30px 30px;background-position:0 0,18px 10px,8px 22px;animation:bnSnow 14s linear infinite}
+@keyframes bnSnow{to{background-position:16px 256px,30px 194px,16px 142px}}
+.bh .bn-monge{position:absolute;z-index:2;right:-6%;bottom:-4%;width:100%;height:auto;max-width:none;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(6,16,40,.4))}
+.bh .bn[data-k="ig"] .bn-t{z-index:3}
+@media (prefers-reduced-motion:reduce){.bh .bn-snow{animation:none}}
+/* 08.12: плашка промокодов — голубая */
+section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 100%)!important;box-shadow:0 14px 34px -18px rgba(31,111,224,.8)!important}
+/* 08.12: один кружок загрузки на весь сайт — голубой, толстый, крупнее; прежние синие «стрелки» — тем же кружком */
+.bl-spin,.igx-ld-sp,.rk3-ld,.ldr-ring{width:52px!important;height:52px!important;border-radius:50%!important;border:5px solid rgba(47,140,255,.18)!important;border-top-color:#2f8cff!important;border-right-color:rgba(47,140,255,.18)!important;background:none!important;animation:blSpin .75s linear infinite!important}
+.rk3-v3d:empty::before,.wbk-pic:empty::before,.tk-fig:empty::before{width:52px!important;height:52px!important;border:5px solid rgba(47,140,255,.18)!important;border-top-color:#2f8cff!important;border-right-color:rgba(47,140,255,.18)!important}
+.bh .bn[data-k="ig"] .bn-art{display:none!important}
+/* 08.12: обе плашки на главной — один и тот же синий фон; различается только содержимое */
+.bh .bn[data-k="ig"]{background:radial-gradient(120% 90% at 85% 0%,rgba(127,176,255,.38) 0%,transparent 55%),linear-gradient(160deg,#1E6FD9 0%,#123F8C 62%,#0D2A63 100%)}
+/* 08.12: подарок в окне «РК3» — три чека, листаются вбок */
+.rk3r{margin:0}
+.rk3r h2{margin:0;font:800 20px/1.2 var(--sans)}
+.rk3r-s{margin:4px 0 12px;font:500 14px/1.4 var(--sans);color:var(--ink2)}
+.rk3r-sc{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:4px 18px 6px;scrollbar-width:none;overscroll-behavior-x:contain}
+.rk3r-sc::-webkit-scrollbar{display:none}
+.rk3r-it{flex:0 0 min(78%,300px);scroll-snap-align:center;display:flex;flex-direction:column;gap:10px}
+.rk3r-p{border-radius:4px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.rk3r-p svg{display:block;width:100%;height:auto}
+.rk3r-it.used .rk3r-p{opacity:.7}
+.rk3r-b{display:flex;gap:8px}
+.rk3r-b button{flex:1;min-height:46px;border:0;border-radius:999px;font:800 15px/1 var(--sans);cursor:pointer;background:var(--surf2,#eef1f6);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.rk3r-b button.pri{background:#2f8cff;color:#fff;box-shadow:0 8px 18px -10px rgba(47,140,255,.9)}
+.rk3r-b button.ok{background:#069E2D;color:#fff;box-shadow:none}
+.rk3r-b button:active{transform:scale(.97)}
+.rk3r-u{flex:1;display:grid;place-items:center;min-height:46px;border-radius:999px;font:700 14px/1 var(--sans);color:var(--mut);background:var(--surf2,#eef1f6)}
+.rk3r-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}
+.rk3r-dots i{width:7px;height:7px;border-radius:50%;background:var(--line2,#c9d2e3);transition:width .2s}
+.rk3r-dots i.on{width:18px;border-radius:4px;background:#2f8cff}
+.pl-sv.rk3p{max-height:86vh}
+/* 08.12: «Начать» — белая; плашка «РК3 по начерту» снова под размытием, «как секрет» */
+.bh .bn-go.bn-start{background:#fff;color:#0b1a33;border:0;box-shadow:0 8px 22px -10px rgba(0,0,0,.55);animation:none;padding:0 22px;font-size:14.5px;text-shadow:none}
+.bh .bn-lock .bn-veil{-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+/* 08.12: украшения главной — гирлянда на «РК3 по начерту», снежная шапка на «РК3 по инже» */
+.bh .bn-gar{position:absolute;z-index:3;left:-2%;right:-2%;top:0;height:46px;pointer-events:none}
+.bh .bn-gar svg{position:absolute;inset:0;width:100%;height:100%}
+.bh .bn-gar i{position:absolute;width:11px;height:14px;margin-left:-5.5px;border-radius:50% 50% 48% 48%/58% 58% 42% 42%;background:radial-gradient(circle at 50% 60%,#fff6cf 0%,#ffd36b 38%,#f0a02c 100%);
+  box-shadow:0 0 10px 4px rgba(255,190,80,.55),0 0 22px 8px rgba(255,170,60,.25);animation:bnBulb 2.6s ease-in-out infinite}
+.bh .bn-gar i::before{content:"";position:absolute;left:3px;right:3px;top:-4px;height:5px;border-radius:2px;background:#2a2016}
+.bh .bn-gar i:nth-child(3){animation-delay:.5s}.bh .bn-gar i:nth-child(4){animation-delay:1.1s}.bh .bn-gar i:nth-child(5){animation-delay:.3s}.bh .bn-gar i:nth-child(6){animation-delay:1.6s}
+@keyframes bnBulb{0%,100%{opacity:1;filter:brightness(1)}50%{opacity:.78;filter:brightness(.85)}}
+.bh .bn-cap{position:absolute;z-index:4;left:-1%;right:-1%;top:-2px;height:34px;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(6,16,40,.35))}
+.bh .bn-cap svg{display:block;width:100%;height:100%}
+.bh .bn-monge{top:auto}
+/* кнопка звука — рядом с луной */
+#hdr #sndBtn{grid-column:1;grid-row:1;justify-self:start;margin-left:46px}
+@media (max-width:440px){#hdr #sndBtn{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;display:grid;place-items:center;margin-left:44px}}
+@media (max-width:400px){#hdr #sndBtn{width:36px;height:36px;min-width:36px;min-height:36px;margin-left:41px}}
+@media (prefers-reduced-motion:reduce){.bh .bn-gar i{animation:none}}
+/* 08.12: украшения — исходные картинки владельца (гирлянда, снежная шапка) вместо нарисованных */
+.bh img.bn-gar{position:absolute;z-index:3;left:-3%;top:-4px;width:106%;height:auto;max-width:none;pointer-events:none;animation:bnGlow 3s ease-in-out infinite}
+@keyframes bnGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(.88)}}
+.bh img.bn-cap{position:absolute;z-index:4;left:-4%;top:-7px;width:108%;height:auto;max-width:none;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(6,16,40,.35))}
+@media (prefers-reduced-motion:reduce){.bh img.bn-gar{animation:none}}
+/* 08.12: под чеками — одна пара кнопок для текущего чека: синяя и белая */
+.rk3r-b{margin-top:12px}
+.rk3r-b button{background:#fff;color:#0b1a33;box-shadow:inset 0 0 0 1.5px rgba(11,26,51,.14),0 6px 16px -10px rgba(0,0,0,.4)}
+.rk3r-b button.pri{background:#2f8cff;color:#fff;box-shadow:0 8px 18px -10px rgba(47,140,255,.9)}
+.rk3r-b button:disabled{opacity:.55;cursor:default}
+/* 08.12: Safari не обрезал по скруглению плашки картинки с тенью — режем явно; гирлянда выше, не налезает на замок */
+.bh .bn{clip-path:inset(0 round 26px);-webkit-clip-path:inset(0 round 26px)}
+.bh img.bn-gar{top:-16px;left:0;width:100%}
+.bh img.bn-cap{top:-6px;left:-2%;width:104%;filter:none}
+.bh .bn-lock .bn-veil{padding-top:30px}
+/* 08.12: окно «РК3» не ездит вбок — листаются только чеки */
+.rk3p-sc{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y}
+.pl-sv.rk3p{overflow:hidden;touch-action:pan-y}
+.rk3r-sc{touch-action:pan-x pan-y;margin:0 -14px;padding:4px 14px 6px}
+.rkq-steps li.rk3-buyrow a{min-height:58px}
+/* 08.12: плавный кружок загрузки — мягкий хвост (conic-gradient), без резкой дуги; один на весь сайт */
+.bl-spin,.igx-ld-sp,.rk3-ld,.ldr-ring{border:0!important;background:conic-gradient(from 90deg,rgba(47,140,255,0) 0deg,rgba(47,140,255,.15) 90deg,#2f8cff 340deg,rgba(47,140,255,0) 360deg)!important;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px))!important;mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px))!important;animation:blSpin .9s linear infinite!important}
+.rk3-v3d:empty::before,.wbk-pic:empty::before,.tk-fig:empty::before{border:0!important;background:conic-gradient(from 90deg,rgba(47,140,255,0) 0deg,rgba(47,140,255,.15) 90deg,#2f8cff 340deg,rgba(47,140,255,0) 360deg)!important;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));animation:blSpin .9s linear infinite}
+/* 08.12: кнопка 3D на шагах Инжи — поверх чертежа, как у начерта */
+.igb-pic{position:relative}
+.igb-pic>.igx-3db{position:absolute}
+/* 08.12: синий у правой плашки — тот же, что у левой под размытием: тот же затемняющий слой и та же насыщенность */
+.bh .bn[data-k="ig"]::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,22,52,.08),rgba(10,22,52,.32));-webkit-backdrop-filter:saturate(1.3);backdrop-filter:saturate(1.3)}

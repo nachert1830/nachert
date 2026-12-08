@@ -6,6 +6,7 @@
    тихая строка под шагом «Застрял? Подскажу, зачем этот шаг» → та же «Подсказка», что у студента. Раз на шаг задачи.
    Для показа и проверки: localStorage lab_force_e1-nudge = nudge | wait.
    Волна W1–W6: LABC.pick(id) — ветвь, LABC.on(id) — «приём включён» (правило — у функции pick ниже).
+   Поведение по шагам (08.12): LABC.step — переход на шаг (stp) и конец варианта (fin), у всех; LABC.onStep — подписка приёмов-ставок.
    Волна 2 (docs/lab/WAVE2-SPEC.md): LABC.stepPick/stepOn(id, t, sd, k) — ветвь шага (V5); события измерения уходят и после стопа — до LAB.MEASURE.until. */
 (function(){ 'use strict';
 const L=self.LAB; if(!L) return;
@@ -81,5 +82,21 @@ function stepPick(id,t,sd,k){ let x=null; try{ x=L.byId(id); if(!x) return null;
   const a=L.stepArm(lid(),id,t,sd,k); return x.arms.indexOf(a)>=0?a:was(x); }catch(e){ return was(x); } }
 function stepOn(id,t,sd,k){ try{ const x=L.byId(id); if(!x) return false; return stepPick(id,t,sd,k)!==x.control; }catch(e){ return false; } }
 
-self.LABC={ev,arm,pick,on,stepPick,stepOn,lid,flush,sent,_tick:tick,_idle:v=>{ idle=v; }};
+/* ── поведение по шагам (решение владельца 08.12; docs/lab/BETS-SPEC.md): у всех, незаметно ──
+   LABC.step({t, sd, k, n, m, h}) — экран показал шаг k (с 0) из n; зовут хуки new/index.html (РК3: m watch | try) и new/prepdz.js (m dz).
+   Повтор того же шага (перерисовка, подсказка) не пишется; s — секунд на предыдущем шаге того же варианта (потолок 900).
+   Дошёл до последнего шага (k = n − 1) — ещё fin {t, sd, n, m}, раз на вариант и режим. Очередь и пачки — как у остальных событий (ev).
+   LABC.onStep(f) — подписка (приёмы-ставки new/labbets.js): f(x, prev) после записи; LABC.cur() — последний шаг на экране. */
+const STP={last:null,fin:{}}, STL=[], CAP=900;
+function step(o){ try{ if(!o||o.k==null||o.k<0||!(o.n>0)||o.k>=o.n||!/^(watch|try|dz)$/.test(o.m)) return false;
+  const now=Date.now(), x={t:String(o.t),sd:String(o.sd),k:o.k|0,n:o.n|0,m:o.m,h:Math.max(0,o.h|0)}, p=STP.last;
+  const same=p&&p.t===x.t&&p.sd===x.sd&&p.m===x.m;
+  if(same&&p.k===x.k){ p.h=x.h; return false; }
+  if(same) x.s=Math.min(CAP,Math.max(0,Math.round((now-p.at)/1000)));
+  ev('stp',x); const prev=p; STP.last=Object.assign({at:now,ctx:o.ctx||null},x);
+  const fk=x.t+'|'+x.sd+'|'+x.m; if(x.k===x.n-1&&!STP.fin[fk]){ STP.fin[fk]=1; ev('fin',{t:x.t,sd:x.sd,n:x.n,m:x.m}); }
+  STL.forEach(f=>{ try{ f(STP.last,prev); }catch(e){} }); return true; }catch(e){ return false; } }
+const onStep=f=>{ if(typeof f==='function') STL.push(f); };
+
+self.LABC={ev,arm,pick,on,stepPick,stepOn,lid,flush,sent,step,onStep,cur:()=>STP.last,_tick:tick,_idle:v=>{ idle=v; }};
 })();

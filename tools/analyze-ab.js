@@ -13,7 +13,9 @@
    --extp=p.json — p внешних разборов волны 2 для Холма WAVE3: {"e12-explain.nx1": p, "e14-first.out30": p}
      (tools/lab/step-ab.js и tools/lab/tutor-ab.js печатают их с --json); без файла в поправке стоит 1 (m = 6 всегда).
 
-   --blind  — промежуточный взгляд: только число студентов по ветвям и SRM, без исходов (правило предрегистрации, раздел 6).
+   m2 (поправка 08.12, решение владельца): поведенческие главные метрики e1–e9 по записи шагов (stp, fin) — отдельный раздел отчёта,
+     семейство Холма M2; окно — с выпуска записи stp (первое stp с полем m в данных; --m2from=ISO — вручную). Сверка остаётся вторичной.
+   --blind  — промежуточный взгляд: только число студентов по ветвям и SRM, без исходов (правило предрегистрации, раздел 6); у m2 — только объёмы.
    --guard  — промежуточный взгляд на вред: только метрики-ограничители (abandon, watch_done) и SRM; первичные скрыты.
    Поправка Холма — по трём семействам отдельно: H1–H3 (FAMILY, 4 проверки), волна W1–W6 (WAVE2) и волна 2 (WAVE3, 6 первичных, с 09.12).
    e1-nudge разбирается функцией LAB.analyze (lk/lib/lab.js) — со слепотой до minN, как записано в его предрегистрации.
@@ -37,7 +39,7 @@ if(require.main===module){ const A=process.argv.slice(2), arg=(k,d)=>{ const a=A
     fs.writeFileSync(sy,rows.map(x=>JSON.stringify(x)).join('\n')+'\n'); console.log('записано событий: '+rows.length+' → '+sy); process.exit(0); }
   const file=A.find(x=>!x.startsWith('--')); if(!file){ console.error('Использование: node tools/analyze-ab.js events.jsonl [--exp=id] [--json] [--blind] [--asof=ISO] | --power | --synth=файл'); process.exit(2); }
   const xp=arg('extp',null), extP=xp?JSON.parse(fs.readFileSync(xp,'utf8')):null;
-  const asof=arg('asof',null), R=analyzeAll(readEvents(file),{exp:arg('exp',null),blind:has('blind'),guard:has('guard'),asof:asof?Date.parse(asof):null,extP});
+  const asof=arg('asof',null), m2f=arg('m2from',null), R=analyzeAll(readEvents(file),{exp:arg('exp',null),blind:has('blind'),guard:has('guard'),asof:asof?Date.parse(asof):null,extP,m2from:m2f?Date.parse(m2f):null});
   console.log(has('json')?JSON.stringify(R,null,1):markdown(R)); }
 
 module.exports={EXPS,FAMILY,WAVE2,WAVE3,METRICS,TRIGGER,analyzeAll,analyzeExp,armOf,synth,readEvents,normalize,markdown,stat,mskDay};

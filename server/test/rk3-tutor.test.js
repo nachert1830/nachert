@@ -236,6 +236,8 @@ test('Страж «не выдать ответ» (07.12, п. 2.1): в «Реш�
 /* волна 2, V4 e14-first (lk/lib/lab.js): ветвь по аккаунту на сервере наставника; lid лаборатории не участвует; исход — сверка за 30 мин */
 test('Репетитор РК3, волна 2 (e14-first): ветвь по id аккаунта и псевдоним — в журнале у подходящих вопросов; исход — одна сверка до 30 мин',async()=>{
   const LAB=require('../../lk/lib/lab.js');
+  /* e14-first отложен решением владельца 08.12 (hold, stop = start): механизм проверяем, временно сняв отсрочку */
+  const X14=LAB.byId('e14-first'), K14={stop:X14.stop,hold:X14.hold,go:X14.go}; X14.stop='2026-12-12'; X14.go='2026-12-08T00:00:00Z'; delete X14.hold; try{
   const {c}=await setup('Сначала проведи горизонталь через A.'); c.clock.t=Date.parse('2026-12-07T10:00:00Z'); await c.yandex({id:'41',first_name:'Вика'},{who:'v'});
   const rows=async()=>(await c.store.scan('mmlog',x=>x.src==='rk3')).sort((a,b)=>a.ts-b.ts);
   await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,mode:'try',q:'как построить горизонталь здесь?',consent:true},{as:'v'});
@@ -256,4 +258,13 @@ test('Репетитор РК3, волна 2 (e14-first): ветвь по id а�
   assert.equal((await c.call('POST','/api/rk3/ask/out',{lid:'плохой'})).status,400);
   await c.owner(); const AL=(await c.call('GET','/api/admin/rk3/asklog',undefined,{as:'owner'})).data, A=AL.find(x=>x.out===1); assert.ok(A&&A.x14&&A.ah,'журнал для разбора: x14, ah, out');
   assert.ok(AL.every(x=>!('q' in x)&&!('mk' in x)));
+  } finally{ X14.stop=K14.stop; X14.hold=K14.hold; X14.go=K14.go; }
+});
+
+test('волна 2 отложена (решение владельца 08.12): e14-first не включается ни в один день 08–20.12 — наставник не пишет x14',async()=>{
+  const LAB=require('../../lk/lib/lab.js');
+  const {c}=await setup('Сначала проведи горизонталь через A.'); await c.yandex({id:'42',first_name:'Оля'},{who:'o'});
+  for(const d of ['2026-12-08T00:00:01Z','2026-12-08T12:00:00Z','2026-12-10T10:00:00Z','2026-12-12T23:00:00Z','2026-12-20T10:00:00Z']){ c.clock.t=Date.parse(d);
+    const r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,mode:'try',q:'как построить горизонталь здесь?',consent:true},{as:'o'}); assert.equal(r.status,200);
+    const L=(await c.store.scan('mmlog',x=>x.src==='rk3')).sort((a,b)=>a.ts-b.ts).pop(); assert.equal(L.x14,undefined,d+': x14 нет'); assert.equal(L.ah,undefined); }
 });

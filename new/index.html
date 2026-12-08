@@ -5774,7 +5774,7 @@ window.liftQ=function(box){ if(!box) return; var t=box.querySelector(':scope>.rk
   var m0=parseFloat(getComputedStyle(t).marginTop)||0, H=t.getBoundingClientRect().height, need=t.scrollHeight+(t.offsetHeight-t.clientHeight), fig=box.querySelector('.rk3-fig,.epx-ep'), ex=Math.min(need-H,fig?fig.clientHeight*(box.closest('.rk3-page')?0.32:0.55):0);   /* РК3: поле закрывает не больше трети листа — ответный чертёж не мельчает, длинный текст прокручивается */
   /* 07.12 (S2), баг «лист то больше, то меньше»: с 03.12 на РК3 поле росло, а чертёж сжимался — на шагах с вопросом лист был меньше.
      Теперь, как и в остальных разборах, поле выезжает вверх поверх низа листа (отрицательный отступ), размер листа не меняется */
-  if(ex>4){ t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add('q-lift'); inset(ex+6); } };
+  if(ex>4){ t.style.setProperty('height',(H+ex)+'px','important'); t.style.setProperty('flex-basis',(H+ex)+'px','important'); t.style.setProperty('margin-top',(m0-ex)+'px','important'); t.classList.add('q-lift'); /* 08.12: чертёж под полем не ужимаем — размер листа не меняется никогда */ } };
 /* высота пояснения РК3; в режиме «поверх чертежа» ручка с полем поднимаются на чертёж, место в колонке — 56 px */
 window.rk3Size=function(box,t,h){ var mx=Math.round(box.clientHeight*.72); h=Math.max(64,Math.min(mx,h)); t.style.setProperty('height',h+'px','important'); t.style.setProperty('flex-basis',h+'px','important');
   t.style.removeProperty('margin-top'); t.classList.remove('q-lift','q-grow'); t.classList.add('u-h'); var g=box.querySelector(':scope>.rk3-grip');
@@ -5799,13 +5799,13 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
 <link rel="stylesheet" href="night.css?v=5">
-<link rel="stylesheet" href="rk3tutor.css?v=8">
+<link rel="stylesheet" href="rk3tutor.css?v=9">
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=37">
-<link rel="stylesheet" href="loader.css?v=2"><script src="pii.js?v=1"></script><script src="loader.js?v=2"></script>
+<link rel="stylesheet" href="blue.css?v=54">
+<link rel="stylesheet" href="loader.css?v=5"><script src="pii.js?v=1"></script><script src="loader.js?v=3"></script>
 <link rel="stylesheet" href="rk3sale.css?v=12">
 </head>
 <body>
@@ -5856,9 +5856,9 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <a class="rk3-wall-bar" href="#/ng/rk3/buy"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
 </div></div><!--/rk3snap--></template>
 <script>(function(){try{if(!/^#\/ng\/rk3\/?$/.test(location.hash))return;var v=document.getElementById('view'),h='',x=null;
-try{x=JSON.parse(localStorage.getItem('rk3_snap')||'null');}catch(e){}
+try{x=JSON.parse(localStorage.getItem('rk3_snap3')||'null');}catch(e){}
 var k='';try{var tv=localStorage.getItem('lk_tok');try{tv=JSON.parse(tv)||tv;}catch(_){}if(tv){var hh=0;for(var i=0;i<tv.length;i++)hh=(hh*31+tv.charCodeAt(i))|0;k=(hh>>>0).toString(36);}}catch(_){}
-if(x&&x.h&&Date.now()-x.t<30*864e5&&(x.k||'')===k)h=x.h;else{var t=document.getElementById('rk3snap0');h=t?t.innerHTML.replace(/<!--\/?rk3snap-->/g,''):'';}
+if(x&&x.h&&Date.now()-x.t<30*864e5&&(x.k||'')===k)h=x.h;/* 08.12: встроенный гостевой снимок (старый план на 11 шагов со стеной) больше не показываем */
 if(!h||!/rkq-steps/.test(h))return;v.innerHTML=h;v.dataset.snap='1';
 var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.style.height=Math.max(380,Math.round(innerHeight-w.getBoundingClientRect().top-90))+'px';}catch(e){}})();</script>
 
@@ -5871,7 +5871,7 @@ var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.styl
      телефон / компьютер), иначе новому посетителю — встроенный гостевой (tools/home-snap.js; вошедшему без своего снимка — заглушка) -->
 <template id="homesnap0"><!--homesnap--><div data-p="v"><div class="wrap page home bh" id="v8h">
 <section class="bh-news" aria-label="Сейчас важно"><div class="hn" id="hnews"><div class="hn-c bn bn-lock" data-k="ng"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><a class="bn-cov" href="#/ng/rk3" aria-label="Подготовка к РК3 по начерту — что внутри"></a>
-<span class="bn-veil"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6"></rect><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 6.9-.8"></path><circle cx="12" cy="15.3" r="1.3" fill="currentColor"></circle></svg><b>РК3 по начерту</b><small>6 шагов, теория, бесплатно</small><a class="bn-go bn-start" href="#/ng/rk3">Начать</a></span></div><a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по инже</span></b></a></div></section>
+<img class="bn-gar" src="deco-lights.webp?v=1" alt="" width="800" height="230" decoding="async"><span class="bn-veil"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6"></rect><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 6.9-.8"></path><circle cx="12" cy="15.3" r="1.3" fill="currentColor"></circle></svg><b>РК3 по начерту</b><small>6 шагов, теория, бесплатно</small><a class="bn-go bn-start" href="#/ng/rk3">Начать</a></span></div><a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><img class="bn-cap" src="deco-snow.webp?v=1" alt="" width="800" height="113" decoding="async"><span class="bn-snow" aria-hidden="true"></span><img class="bn-monge" src="monge.webp?v=1" alt="" width="560" height="559" decoding="async"><b class="bn-t">РК3 <span>по инже</span></b></a></div></section>
 <section class="bh-ai" id="hsearch" aria-labelledby="agH">
 <h1 id="agH" class="bh-h">Чем помочь?</h1>
 <div class="bh-bar"><button type="button" class="bh-back" aria-label="Закрыть поиск"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><div class="bh-box"><div id="hsMount"><form class="sr-form" role="search" action="#" autocomplete="off"><span class="sr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></span>
@@ -5886,7 +5886,7 @@ var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.styl
 <div class="bh-col"><h2>Инж. графика</h2><a class="bh-tile" href="#/ig/wb"><b>Тетрадь</b><i aria-hidden="true">›</i></a><a class="bh-tile" href="#/dz/ig"><b>ДЗ</b><i aria-hidden="true">›</i></a><a class="bh-tile" href="#/ig/rk3"><b>РК</b><i aria-hidden="true">›</i></a></div>
 </section>
 <footer class="bh-foot rh-foot">
-<div class="bh-fact"><div class="bh-fv"><div class="vc rh-vc" data-views="" title="Просмотры: Яндекс Метрика и GoatCounter, без двойного счёта" data-done="1"><span class="vc-dot" aria-hidden="true"></span><b class="vc-n">296&nbsp;324</b><span class="vc-l">просмотра</span></div></div><button type="button" class="bh-share" data-sharesite=""><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3"></path><path d="m8 7 4-4 4 4"></path><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"></path></svg>Поделиться</button></div>
+<div class="bh-fact"><div class="bh-fv"><div class="vc rh-vc" data-views="" title="Просмотры: Яндекс Метрика и GoatCounter, без двойного счёта" data-done="1"><span class="vc-dot" aria-hidden="true"></span><b class="vc-n">325&nbsp;522</b><span class="vc-l">просмотра</span></div></div><button type="button" class="bh-share" data-sharesite=""><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3"></path><path d="m8 7 4-4 4 4"></path><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"></path></svg>Поделиться</button></div>
 <div class="bh-fbot"><button type="button" class="bh-logo" data-author="" aria-label="Андрей Матханов"><img class="lg-w" src="../img/logo-mathanov-w.webp" alt="mathanov." width="110" height="19"><img class="lg-b" src="../img/logo-mathanov-b.webp" alt="" width="110" height="19"></button><i aria-hidden="true">·</i><a href="#/about/legal">Правовая информация</a><i aria-hidden="true">·</i><a href="https://t.me/andrew18m" target="_blank" rel="noopener">Поддержка: @andrew18m</a></div>
 </footer>
 </div></div><nav data-p="b"><span class="nv-grp"><a href="#/ng/tasks" data-s="nb" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"></path><path d="m9 10 2 2 4-4"></path></svg><span class="ns">Тетрадь</span></a><a href="#/dz" data-s="hw" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z"></path><path d="M14 3v5h5"></path><path d="M8.5 13h7M8.5 16.5h5"></path></svg><span class="ns">ДЗ</span></a><a href="#/ng/rk3" data-s="rk" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="4.5"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg><span class="ns">РК</span></a></span><a href="#/" data-s="home" class="nv nv-main on" aria-label="Главная" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"></path></svg><span class="ns">Главная</span></a></nav><nav data-p="n"><a href="#/ng/tasks" data-s="nb" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"></path><path d="m9 10 2 2 4-4"></path></svg><span class="nl">Тетрадь</span><span class="ns">Тетрадь</span></a><a href="#/dz" data-s="hw" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z"></path><path d="M14 3v5h5"></path><path d="M8.5 13h7M8.5 16.5h5"></path></svg><span class="nl">ДЗ</span><span class="ns">ДЗ</span></a><a href="#/ng/rk3" data-s="rk" class="nv"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="4.5"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg><span class="nl">РК</span><span class="ns">РК</span></a></nav><!--/homesnap--></template>
@@ -6621,7 +6621,7 @@ window.PZ=(function(){
   let LAST=null;
   function attach(box,o){
     if(!box) return null;
-    if(box._pz){ const z=box._pz; z.o=o||z.o; if(o&&o.state) z.Z=o.state; z.sync(); LAST=z; return z; }
+    if(box._pz){ const z=box._pz; z.o=o||z.o; if(o&&o.state) z.Z=o.state; box.classList.add('pz-on'); box.style.touchAction='none'; z.sync(); LAST=z; return z; }   /* 08.12: перерисовка шага снимала pz-on — поверх включалось «зажми — увеличится», и чертёж двоился */
     o=o||{};
     const z={box,o,Z:o.state||{s:1,x:0,y:0},inset:0}; box._pz=z; LAST=z;
     const layer=()=>box.querySelector(z.o.sel||'svg.dwg');
@@ -6744,8 +6744,8 @@ window.CAM=(function(){
     if(o.draw) drawIn('new',700);
     if(z.Z.user||PZ.RM()) return;
     const R=bbox(svg,'new'), vb=svg.viewBox&&svg.viewBox.baseVal;
-    if(!R||!vb||!vb.width||(R[2]*R[3])/(vb.width*vb.height)>.3){ if(z.Z.s!==1) z.reset(380,true); }
-    else z.focusRect(R,{cap:1.45,pad:1.6,ms:420,quiet:true}); }
+    /* 08.12, просьба владельца: при перелистывании шагов чертёж не зумим — только прорисовка новых линий */
+    void R; void vb; }
   return {focus,reset,highlight,drawIn,step,bbox:(ids)=>{ const z=PZ.active(); return bbox(svgOf(z),ids); },els:(ids)=>{ const z=PZ.active(); return els(svgOf(z),ids); }};
 })();
 function DRAWIN(els,stagger){
@@ -7092,7 +7092,7 @@ function mount(root,t,opt){
   let lastK=-1, lastPi=-1;
   /* 07.12 (S2): камера — на новый шаг плавно наезжает на зону нового построения, новые линии прорисовываются (CAM, docs/CAMERA-API.md) */
   function glowNew(){
-    const fwd=S.k>lastK&&lastK>=0&&S.pi===lastPi, moved=S.k!==lastK||S.pi!==lastPi; lastK=S.k; lastPi=S.pi; if(!moved) return;
+    const fwd=S.k>lastK&&lastK>=0&&S.pi===lastPi, moved=S.k!==lastK||S.pi!==lastPi; lastK=S.k; lastPi=S.pi; if(!moved) return; if(fwd) try{ window.SND&&SND.step(); }catch(_){}
     try{ if(window.CAM) CAM.step({draw:fwd}); }catch(e){}
   }
   function helpHTML(st,k,p){
@@ -27982,7 +27982,7 @@ return {view,today,GEN,MODES,_:{norm,canon,rot,mirror,sameRot,allVis,isoSig,view
 (function(){
   /* 07.12 (S2): у шага РК3 (.rk3-fig) удержания больше нет — там настоящий масштаб жестами (PZ); удержание поверх него
      открывало копию чертежа над чертежом («чертёж вылазит два раза») */
-  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig:not(.pz-on)';
+  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig:not(.pz-on):not(#rk3Sol .rk3-fig)';   /* 08.12: у шагов РК3 — только жесты PZ, копии поверх никогда */
   let tm=null, el=null, x0=0, y0=0, fired=false, ov=null;
   const close=()=>{ clearTimeout(tm); tm=null; el=null; if(ov){ ov.remove(); ov=null; document.documentElement.classList.remove('zm-on'); } };
   function open(t){ const svg=t.querySelector('svg'); if(!svg) return; fired=true;
@@ -29797,7 +29797,7 @@ const FREE=['perp'];   /* без входа: шаг 1 целиком (аудит
 /* шаги со входом: открыты любому вошедшему (бесплатный аккаунт). Список присылает сервер (/api/rk3/info → member) —
    владелец меняет его командой бота «/rk3 open …»; здесь — значение по умолчанию до ответа сервера (шаг 1).
    SOON: пока онлайн-оплата не запущена, закрытые шаги — снежная карточка «Остальное будет скоро» вместо цен (/rk3 soon off — продажа) */
-let MEMBER=['perp'], SOON=true;
+let MEMBER=['perp'], SOON=false;   /* 08.12: оплата запущена — по умолчанию без «скоро» (иначе закрытый шаг показывал старую стену, пока не пришёл ответ сервера) */
 const QS={};   /* вопросы шага приходят вместе с задачей (CUR.Q); оставлено для совместимости */
 
 /* ── сервер ── */
@@ -29831,9 +29831,11 @@ function accFresh(){ if(ACC&&ACCK!==accKey()){ ACC=null; FULL=false; try{ sessio
 function access(force){ accFresh(); if(!force&&ACC) return Promise.resolve(ACC);
   const k=accKey(); ACCK=k;
   if(!k) return Promise.resolve(ACC={guest:true,access:null,codes:[]});
-  return api('/api/rk3/status').then(v=>{ if(accKey()!==k) return access(force); ACC=v; try{ sessionStorage.setItem(SSK,JSON.stringify({t:Date.now(),k,v})); }catch(e){} return v; })
+  return api('/api/rk3/status').then(v=>{ if(accKey()!==k) return access(force); ACC=v; try{ if(v&&v.access) localStorage.setItem('rk3_paid',k); else localStorage.removeItem('rk3_paid'); }catch(_){} try{ sessionStorage.setItem(SSK,JSON.stringify({t:Date.now(),k,v})); }catch(e){} return v; })
     .catch(e=>{ ACC=e.status===401?{guest:true,access:null,codes:[]}:{access:null,codes:[],error:e.message}; return ACC; }); }   /* ACC задан всегда — экраны не перезапрашивают по кругу */
 const paid=()=>{ accFresh(); return !!(ACC&&ACC.access); };
+/* 08.12: подсказка для главной — в прошлый раз у этого аккаунта доступ был; замок не мелькает, пока сервер не ответил */
+const paidHint=()=>{ try{ const k=accKey(); return !!k&&localStorage.getItem('rk3_paid')===k; }catch(e){ return false; } };
 const isFree=id=>FREE.includes(id);
 const isMem=id=>MEMBER.includes(id)&&!isFree(id);
 const signed=()=>!!tok();
@@ -29892,7 +29894,7 @@ function weekHTML(){ try{ const w=WK(); if(!w) return '';
 function cmpHTML(I){ try{ I=I||INFO||{}; const w=WK(), op=openIds().map(id=>TOP(id)).filter(T=>T&&!T.x).map(NUM), n=op.length;
   const rest=MAIN.filter(T=>!openIds().includes(T.id)).map(T=>T.id);
   const freeT=w?`Бесплатно, до ${wkTo(w)}`:'Бесплатно', freeL=(n>1?'шаги ':'шаг ')+(nums(openIds())||'1');
-  const P=[rest.length?'всё это + '+(rest.length>1?'шаги ':'шаг ')+nums(rest):'всё это','пробный РК3 с билетами','расширенный ИИ-наставник','3 промокода друзьям'].concat(I.until?[`доступ до ${dateRu(I.until)}`]:[]);
+  const P=[rest.length?'всё это + '+(rest.length>1?'шаги ':'шаг ')+nums(rest):'всё это','пробный РК3 с билетами','улучшенный наставник','3 промокода друзьям'].concat(I.until?[`доступ до ${dateRu(I.until)}`]:[]);
   return `<div class="rk3c" role="table" aria-label="Что бесплатно и что с оплатой">
     <div class="rk3c-col" role="row"><b role="columnheader">${esc(freeT)}</b><ul role="cell"><li>${esc(freeL)}</li><li>проверенные подсказки наставника</li></ul></div>
     <div class="rk3c-col pro" role="row"><b role="columnheader">С оплатой</b><ul role="cell">${P.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`; }catch(e){ return ''; } }
@@ -29900,10 +29902,69 @@ function cmpHTML(I){ try{ I=I||INFO||{}; const w=WK(), op=openIds().map(id=>TOP(
 const GIFT_URL=k=>'https://nachert1830.ru/new/#/ng/rk3/buy/'+encodeURIComponent(k);
 function giftRows(L){ return L.map(c=>`<li class="rk3g-cd${c.used?' used':''}"><code>${esc(c.code)}</code><span class="rk3g-st">${c.used?'активирован'+(c.at?' '+dm(c.at):''):'свободен'}</span>
    ${c.used?'':`<span class="rk3g-b"><button type="button" class="btn" data-rk3gc="${esc(c.code)}">Скопировать код</button><button type="button" class="btn" data-rk3gl="${esc(c.code)}">Скопировать ссылку</button></span>`}</li>`).join(''); }
-function giftHTML(A,o){ try{ const L=(A&&A.gift)||[]; if(!L.length) return ''; o=o||{}; const free=L.filter(c=>!c.used).length, until=A.access&&A.access.until;
-  return `<section class="rk3g" aria-labelledby="rk3gH"><div class="rk3g-hd"><h2 id="rk3gH"><span aria-hidden="true">🎁</span> Подарок: 3&nbsp;промокода для&nbsp;друзей</h2></div>
-    <p class="rk3g-lead">Спасибо, что ты с нами. Друг получит такой же доступ${until?' — до '+esc(dateRu(until)):''}: все шаги, пробный РК3 и наставник. Каждый код — для одного человека.</p>
-    <ul>${giftRows(L)}</ul></section>`; }catch(e){ return ''; } }
+/* 08.12: подарок — три «чека» (по одному на промокод), листаются вбок; под каждым — «Скопировать» и «Поделиться» (картинка чека + ссылка) */
+const RCP_ITEMS=[
+  [['Перпендикуляр к прямой','0 ₽'],['Касательная к тору','0 ₽'],['Линии связи, строго ⟂','0 ₽'],['Сферы-посредники','0 ₽'],['Пробный РК3','0 ₽'],['Спокойствие перед РК','∞']],
+  [['Фигура на прямой','0 ₽'],['Тор (да, тот самый)','0 ₽'],['Натуральная величина','1 : 1'],['Видимость по конкурирующим','0 ₽'],['Наставник в 2 ночи','0 ₽'],['Лишняя проекция','—']],
+  [['Вершина на другой прямой','0 ₽'],['Плоскости уровня','0 ₽'],['Конус и цилиндр','0 ₽'],['Сферы с переменным центром','0 ₽'],['Ось x₁₂ без изгибов','0 ₽'],['Нервы','сэкономлено']]];
+const RCP_HI='data:image/png;base64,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';   /* надпись маркером владельца — одна на всех чеках */
+function rcpSVG(c,i){ const W=300,H=560, X=e=>String(e).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const now=new Date(Date.now()+3*3600e3), dd=String(now.getUTCDate()).padStart(2,'0')+'.'+String(now.getUTCMonth()+1).padStart(2,'0')+'.'+now.getUTCFullYear();
+  let h=0; for(const ch of c.code) h=(h*31+ch.charCodeAt(0))>>>0; const tm=String(9+h%12).padStart(2,'0')+':'+String(h%60).padStart(2,'0');
+  let edge='M0 6'; for(let x=5;x<=W;x+=5) edge+=' L'+x+' '+((x/5)%2?0:6); edge+=' L'+W+' '+(H-6); for(let x=W-5;x>=0;x-=5) edge+=' L'+x+' '+((x/5)%2?H:H-6); edge+=' Z';
+  let bars='', x=34; let k=h||7; while(x<W-34){ k=(k*1103515245+12345)>>>0; const w=1+(k>>>16)%3; if((k>>>8)%3) bars+=`<rect x="${x}" y="430" width="${w}" height="46" fill="#111"/>`; x+=w+1+((k>>>4)%2); }
+  const F="font-family=\"'Times New Roman',Georgia,serif\"";
+  const rows=RCP_ITEMS[i%3].map((r,j)=>{ const y=214+j*21; return `<line x1="26" y1="${y}" x2="${W-26}" y2="${y}" stroke="#333" stroke-width="1" stroke-dasharray="1 2.6"/>
+    <text x="26" y="${y-1}" ${F} font-size="12" fill="#111" stroke="#f3f1ec" stroke-width="5" paint-order="stroke" style="text-transform:uppercase">${X(r[0].toUpperCase())}</text>
+    <text x="${W-26}" y="${y-1}" ${F} font-size="12" fill="#111" text-anchor="end" stroke="#f3f1ec" stroke-width="5" paint-order="stroke">${X(r[1])}</text>`; }).join('');
+  const dash=y=>`<line x1="14" y1="${y}" x2="${W-14}" y2="${y}" stroke="#222" stroke-width="1.2" stroke-dasharray="6 4"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Чек: промокод ${X(c.code)}">
+  <path d="${edge}" fill="#f3f1ec"/>
+  <text x="${W/2}" y="62" text-anchor="middle" font-family="'Geologica','Arial Black',Arial,sans-serif" font-weight="900" font-size="42" letter-spacing="-2" fill="#141414">mathanov<tspan fill="#ff5a1f">.</tspan></text>
+  <text x="${W/2}" y="80" text-anchor="middle" ${F} font-size="10.5" fill="#333" letter-spacing="3">НАЧЕРТ · РК3 · С 1830</text>
+  <text x="${W/2}" y="102" text-anchor="middle" ${F} font-size="13" fill="#111">ул. Линий связи, 12</text>
+  <text x="${W/2}" y="118" text-anchor="middle" ${F} font-size="13" fill="#111">Ежедневно, пока не сдашь</text>
+  ${dash(132)}
+  <text x="26" y="154" ${F} font-size="13" fill="#111">ЧЕК № 00${i+1}</text>
+  <text x="26" y="170" ${F} font-size="13" fill="#111">${dd}  ${tm}</text>
+  <text x="26" y="186" ${F} font-size="13" fill="#111">НА ВЫНОС: ДРУГУ</text>
+  ${dash(196)}
+  ${rows}
+  <text x="26" y="358" ${F} font-size="13" fill="#111">ИТОГО: <tspan font-style="italic" font-weight="700">БЕСЦЕННО</tspan></text>
+  ${dash(372)}
+  <text x="${W/2}" y="398" text-anchor="middle" ${F} font-size="19" fill="#111">ВСТРЕТИМСЯ НА РК3!</text>
+  <text x="${W/2}" y="420" text-anchor="middle" font-family="'IBM Plex Mono',ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="1" fill="#111">${X(c.code)}</text>
+  ${bars}
+  <text x="${W/2}" y="494" text-anchor="middle" ${F} font-size="11" fill="#333" letter-spacing="2">ОДИН КОД — ОДИН ЧЕЛОВЕК</text>
+  <text x="${W/2}" y="522" text-anchor="middle" ${F} font-size="14" fill="#111">nachert1830.ru</text>
+  <image href="${RCP_HI}" x="74" y="140" width="164" height="240" transform="rotate(-4 156 260)" preserveAspectRatio="xMidYMid meet"/>
+  ${c.used?`<g transform="rotate(-14 150 300)"><rect x="22" y="268" width="256" height="56" rx="8" fill="#f3f1ec" fill-opacity=".55" stroke="#d9302a" stroke-width="4"/><text x="150" y="304" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="20" fill="#d9302a" letter-spacing="1">АКТИВИРОВАН${c.at?' '+X(dm(c.at)):''}</text></g>`:''}
+</svg>`; }
+function giftHTML(A,o){ try{ const L=((A&&A.gift)||[]).slice(0,3); if(!L.length) return '';
+  return `<section class="rk3r" aria-labelledby="rk3rH"><h2 id="rk3rH">🎁 Для вас подарок</h2><p class="rk3r-s">3 промокода для друзей — каждый открывает другу полную подготовку к РК3</p>
+    <div class="rk3r-sc" tabindex="0" aria-label="Чеки с промокодами — листай вбок">${L.map((c,i)=>`<div class="rk3r-it${c.used?' used':''}" data-code="${esc(c.code)}" data-used="${c.used?1:''}" data-i="${i}"><div class="rk3r-p">${rcpSVG(c,i)}</div></div>`).join('')}</div>
+    <p class="rk3r-dots" aria-hidden="true">${L.map((c,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</p>
+    <div class="rk3r-b"><button type="button" class="pri" data-rk3rc="copy">Скопировать</button><button type="button" data-rk3rc="share">Поделиться</button></div></section>`; }catch(e){ return ''; } }
+/* кнопки под чеками — для того чека, что сейчас в центре */
+function rcpCur(sec){ const sc=sec.querySelector('.rk3r-sc'), it=[...sc.children]; const w=(it[0]&&it[0].offsetWidth||1)+12; return it[Math.max(0,Math.min(it.length-1,Math.round(sc.scrollLeft/w)))]; }
+function rcpSync(sec){ try{ const c=rcpCur(sec), used=!!(c&&c.dataset.used); sec.querySelectorAll('[data-rk3rc]').forEach(b=>{ b.disabled=used; if(!b.classList.contains('ok')) b.textContent=used?(b.dataset.rk3rc==='copy'?'Активирован':'—'):(b.dataset.rk3rc==='copy'?'Скопировать':'Поделиться'); });
+  sec.querySelectorAll('.rk3r-dots i').forEach((d,j)=>d.classList.toggle('on',c&&+c.dataset.i===j)); }catch(e){} }
+document.addEventListener('click',e=>{ try{ const b=e.target.closest&&e.target.closest('[data-rk3rc]'); if(!b) return; const sec=b.closest('.rk3r'), c=rcpCur(sec); if(!c||c.dataset.used) return;
+  if(b.dataset.rk3rc==='copy'){ gCopy(b,c.dataset.code); try{ TRACK('rk3_gift',{ev:'code'}); }catch(_){} }
+  else { b.dataset.rk3gs=c.dataset.code; b.dataset.i=c.dataset.i; rcpShare(b); } }catch(_){} });
+/* картинка чека (PNG) — для «Поделиться»: Telegram и другие получают фото и ссылку */
+function rcpPNG(c,i){ return new Promise((ok,no)=>{ try{ const im=new Image(); im.onload=()=>{ try{ const k=3, cv=document.createElement('canvas'); cv.width=300*k+120; cv.height=560*k+120; const g=cv.getContext('2d');
+      g.fillStyle='#1b1b1d'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(im,60,60,300*k,560*k); cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'); }catch(e){ no(e); } };
+    im.onerror=no; im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(rcpSVG(c,i)); }catch(e){ no(e); } }); }
+function rcpShare(b){ const code=b.dataset.rk3gs, i=+b.dataset.i||0, url=GIFT_URL(code), text='Дарю тебе доступ к подготовке к РК3 по начерту 🎁 Промокод: '+code;
+  const tg=()=>{ try{ open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text),'_blank','noopener'); }catch(_){} };
+  rcpPNG({code},i).then(blob=>{ const f=new File([blob],'podarok-rk3-'+code+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})) return navigator.share({files:[f],text:text+'\n'+url}).catch(e=>{ if(e&&e.name!=='AbortError') tg(); });
+    try{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }catch(_){}
+    tg(); },()=>tg());
+  try{ TRACK('rk3_gift',{ev:'share'}); }catch(_){} }
+
+document.addEventListener('scroll',e=>{ try{ const sc=e.target; if(sc.classList&&sc.classList.contains('rk3r-sc')) rcpSync(sc.closest('.rk3r')); }catch(_){} },true);
 function gCopy(b,t){ const done=()=>{ const t0=b.dataset.t0||b.textContent; b.dataset.t0=t0; b.textContent='Скопировано ✓'; b.classList.add('ok'); setTimeout(()=>{ b.textContent=t0; b.classList.remove('ok'); },1800); try{ FX.buzz(8); }catch(_){} };
   const fb=()=>{ try{ const ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); if(ok) return done(); }catch(_){} try{ prompt('Скопируй',t); }catch(_){} };
   try{ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(done,fb); }catch(e){ fb(); } }
@@ -29917,7 +29978,7 @@ const RUB=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
 function rkLeft(){ try{ const i=RKS.info(3); if(i.past) return null; const c=RKS.count(i); return {hot:i.left<=14,t:c.word?c.b+' '+c.s:c.b+' '+c.s.replace(/ до недели РК3| до .*/,'')+' до РК3'}; }catch(e){ return null; } }
 const CHK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
 const INC=[['11 шагов с разбором','что строим, как начертить и почему'],['Пробный РК3','три задачи на двух листах, ответы для сверки'],
-  ['Наставник','ИИ отвечает на вопросы по шагам; может ошибаться'],['Новые задачи','свежие данные для самопроверки']];
+  ['Улучшенный наставник','отвечает на вопросы по шагам; может ошибаться'],['Новые задачи','свежие данные для самопроверки']];
 /* 05.12, решение автора: почта при оплате обязательна — чек самозанятого (422-ФЗ) уходит на неё; запоминаем в этом браузере */
 const MAILK='rk3_mail', okMail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const MAILF=()=>{ let v=''; try{ v=localStorage.getItem(MAILK)||''; }catch(e){}
@@ -29929,7 +29990,7 @@ function plansHTML(I){ try{ const P=(I&&I.prices)||{1:199}, n=openIds().length;
     <div class="rk3pl-c"><b>Бесплатно</b><p class="rk3pl-p">0 ₽</p><span class="rk3pl-now">Сейчас у тебя</span>
       <ul>${li([(n>1?'Шаги '+nums(openIds()):'Шаг 1')+' с разбором','Теория к билету','Наставник: проверенные подсказки'])}</ul></div>
     <div class="rk3pl-c pro"><b>Полная подготовка</b><p class="rk3pl-p">${RUB(P[1])}</p><span class="rk3pl-now">до конца семестра</span>
-      <ul>${li(['Все 11 шагов','Пробный РК3 с билетами','ИИ-наставник: любые вопросы','Новые задачи для самопроверки'])}</ul></div></div>`; }catch(e){ return ''; } }
+      <ul>${li(['Все 11 шагов','Пробный РК3 с билетами','Улучшенный наставник','Новые задачи для самопроверки'])}</ul></div></div>`; }catch(e){ return ''; } }
 function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, cheap=P[5]<5*P[1], sel=o.plan||'rk3_5';
   const plan=(id,k)=>{ const on=id===sel;
     return `<button type="button" class="rk3-tar${on?' on':''}" role="radio" aria-checked="${on}" data-rk3plan="${id}" data-rub="${P[k]}">
@@ -30236,6 +30297,22 @@ function bindWall(v){ const w=v.querySelector('[data-rk3wall]'); if(!w) return;
    Со страницы подготовки это убрано, чтобы не мешало. */
 const SUPPORT=()=>(INFO&&INFO.contact)||'@andrew18m';
 const TICK_IC='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.5a2.5 2.5 0 0 0 0 5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5a2.5 2.5 0 0 0 0-5Z"/><path d="M14 5v14" stroke-dasharray="2 2.4"/></svg>';
+/* 08.12: звук перехода на следующий шаг — мягкий двухтоновый «тик» (как в меню приставки, но тише и теплее), синтез WebAudio, без файлов.
+   Выключатель — кнопка с динамиком в шапке слева, рядом с луной; выбор запоминается (snd_off) */
+window.SND=window.SND||(function(){ let ctx=null; const off=()=>{ try{ return localStorage.getItem('snd_off')==='1'; }catch(e){ return false; } };
+  function step(){ if(off()) return; try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); const t=ctx.currentTime+0.005;
+    const out=ctx.createGain(); out.gain.value=.09; const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2400; lp.Q.value=.4; lp.connect(out); out.connect(ctx.destination);
+    [[987.8,0,.8],[1479.98,.06,.5]].forEach(([f,d,v])=>{ const o=ctx.createOscillator(), o2=ctx.createOscillator(), g=ctx.createGain(), g2=ctx.createGain(); o.type='sine'; o2.type='triangle'; o.frequency.value=f; o2.frequency.value=f*2;
+      g2.gain.value=.08; o2.connect(g2); g2.connect(g); o.connect(g); g.connect(lp);
+      g.gain.setValueAtTime(0,t+d); g.gain.linearRampToValueAtTime(v,t+d+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.32);
+      o.start(t+d); o2.start(t+d); o.stop(t+d+0.34); o2.stop(t+d+0.34); }); }catch(e){} }
+  const IC_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" stroke-width="1.6"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>';
+  const IC_OFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" stroke-width="1.6"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.8a7.4 7.4 0 0 1 0 10.4" opacity=".45"/><path d="M3.5 4.5l16 15"/></svg>';
+  function btn(){ try{ const th=document.getElementById('theme'); if(!th||document.getElementById('sndBtn')) return; const b=document.createElement('button'); b.type='button'; b.id='sndBtn'; b.className='icb';
+    const draw=()=>{ const o=off(); b.innerHTML=o?IC_OFF:IC_ON; b.setAttribute('aria-pressed',String(!o)); b.setAttribute('aria-label',o?'Включить звук':'Выключить звук'); b.title=o?'Звук выключен':'Звук включён'; };
+    b.addEventListener('click',()=>{ try{ localStorage.setItem('snd_off',off()?'0':'1'); }catch(e){} draw(); if(!off()) step(); }); draw(); th.insertAdjacentElement('afterend',b); }catch(e){} }
+  btn(); try{ new MutationObserver(()=>{ if(!document.getElementById('sndBtn')) btn(); }).observe(document.getElementById('hdr')||document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  return {step,off}; })();
 function rk3Btn(){ const hr=document.querySelector('#hdr .hright'); if(!hr) return; let b=document.getElementById('rk3Hdr');
   if(!b){ b=document.createElement('button'); b.type='button'; b.id='rk3Hdr'; b.setAttribute('aria-label','РК3: мои промокоды и поддержка'); b.title='РК3: промокоды и поддержка';
     b.innerHTML=TICK_IC+'<span>РК3</span>';   /* 05.12: без точки — новизну показывает только цвет (.hot) */ b.addEventListener('click',rk3Panel); hr.appendChild(b); }
@@ -30260,7 +30337,7 @@ function rk3Panel(){ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remo
       <div class="rk3p-sc">${news}<div class="rk3p-help"><span class="rk3-note-i" aria-hidden="true">!</span><span><b>Нет доступа или промокодов?</b><small>Возможны технические неполадки — напиши в Telegram, всё выдадим.</small></span>
         <a class="rk3-note-b" href="${esc(tgLink(c))}" target="_blank" rel="noopener">${esc(c)}</a></div>${acc}${codes}
 </div></div>`; };
-  const draw=(I,A)=>{ w.innerHTML=body(I,A);
+  const draw=(I,A)=>{ w.innerHTML=body(I,A); { const rs=w.querySelector('.rk3r'); if(rs) setTimeout(()=>rcpSync(rs),0); }
     w.querySelector('.pl-fscrim').addEventListener('click',close); w.querySelector('.rk3p-x').addEventListener('click',close);
     const go=w.querySelector('[data-rk3pgo]'); if(go) go.addEventListener('click',close);
     const li=w.querySelector('[data-rk3pin]'); if(li) li.addEventListener('click',()=>{ close(); login(); });
@@ -30296,19 +30373,19 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
      :rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
    ${''/* 08.12: плашку «бесплатно / ещё N шагов» на экране РК3 убрали — по просьбе владельца */}
-   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>`<li class="${x.ok?'ok':''}${i===gi?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
+   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>(!pd&&!SOON&&x.lock&&i>0&&!L[i-1].lock?`<li class="rk3-buyrow"><a href="${HR('ng','rk3','buy')}"><span><b>Оплатить полный доступ</b></span><em>${RUB((INFO&&INFO.prices&&INFO.prices[1])||199)}</em></a></li>`:'')+`<li class="${x.ok?'ok':''}${i===gi?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
    ${''}
    ${!pd&&SOON?soonHTML():''}`;
   /* 03.12: без доступа — весь раздел под блюром, сверху синяя плашка на один экран (без прокрутки): глаз, «Коснитесь для предпросмотра»
      и «Открыть доступ». Касание блюра — предпросмотр (план видно, шаг 1 открыт как раньше), плашка уходит в полосу снизу. Вошедший, чей доступ
      ещё не известен, видит блюр без плашки — у купившего она не мелькнёт */
-  const wall=!pd&&!(ACC&&ACC.error)&&!WK();   /* 08.12: в неделю открытых шагов — раздел сразу, без стены */
+  const wall=!pd&&!(ACC&&ACC.error)&&!!INFO&&!WK();   /* пока сервер не ответил — без стены, чтобы не мелькала */   /* 08.12: в неделю открытых шагов — раздел сразу, без стены */
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq'+(wall?' rk3-wallp':''),body:wall?wallHTML(body,!ACC):body});
   if(wall) bindWall(v);
   bindIn(v);
   { const b=v.querySelector('[data-rk3pick]'); if(b&&pk) b.addEventListener('click',()=>{ PICK=Object.assign({at:Date.now()},pk); }); }
   /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
-  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
+  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap3',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   /* 07.12: сервер не ответил — повтор не чаще раза в 30 с (раньше план перерисовывался и снова спрашивал сервер без паузы: ~80 запросов в секунду без сети) */
   if(!INFO&&!pd&&!(Date.now()-(hubView.tried||0)<30000)){ hubView.tried=Date.now(); info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); }); }
   /* S4: W5 e9-bank (bank.js) — «Твои ошибки» под главной кнопкой; «Повторить» — новый вариант в «Решу сам», как PICK главной кнопки */ try{ if(window.BANK) BANK.hub(v,id=>{ if(CUR&&CUR.id===id) CUR=null; PICK={at:Date.now(),kind:'step',id,mode:'try',hard:hardOf(id)}; }); }catch(e){}
@@ -30504,11 +30581,11 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     if(d<0&&k0<0){ const pv=prevTopic(T); if(pv){ BACK=pv.id; if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=HR('ng','rk3','p',pv.id); } return; }
     if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(true); return; }
     if(d>0&&k0>=N()-1){ const b=v.querySelector('#rk3Sol [data-sfin]'); if(b) b.click(); return; }
-    CUR.k=clamp(k0+d,-1,N()-1); if(CUR.k===k0) return; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(d>0&&(CUR.mode!=='try'||!!CUR.rev[CUR.k])); };
+    CUR.k=clamp(k0+d,-1,N()-1); if(CUR.k===k0) return; if(d>0) try{ SND.step(); }catch(_){} reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(d>0&&(CUR.mode!=='try'||!!CUR.rev[CUR.k])); };
   /* репетитор (rk3tutor.js): «Открыть шаг N» — переход к шагу; в «реши сам» открытый так шаг считается сверенным */
   CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); camStep(CUR.k>k0); }
     const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
-  const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */
+  const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */ try{ if(CUR.sq&&window.LABC&&LABC.step) LABC.step({t:id,sd:(CUR.seed>>>0).toString(36),k:CUR.k,n:N(),m:CUR.mode==='try'?'try':CUR.mode==='watch'?'watch':'',h:Object.keys(CUR.hint).length}); }catch(_){} /* поведение по шагам (lab.js → step) */
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
     v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; if(CUR.mode==='try') try{ window.LABC&&LABC.ev('start',{t:id,sd:(CUR.seed>>>0).toString(36)}); }catch(_){} try{ window.LABUI&&LABUI.open(CUR,id,CUR.mode); }catch(_){} /* S4 */ reach(); upd(); }));
     on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=1; upd(); });
@@ -30534,7 +30611,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       /* 08.12: между шагами — окно снизу, как в подготовке к ДЗ (STEPDONE — new/prepdz.js); бесплатное кончилось — на оплату */
       const buy=!paid()&&(!nxt||!isOpen(nxt.id)), nh=buy?HR('ng','rk3','buy'):nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x');
       try{ if(window.STEPDONE){ const n=MAIN.findIndex(x=>x.id===id)+1;
-        STEPDONE.open({n,title:T.t,next:{href:nh,label:buy?'Открыть полную подготовку':nxt?'Следующий шаг':'Пробный РК3',sub:buy?'шаги '+(n+1)+'–11 и пробный РК3':nxt?nxt.t:''},back:{href:HR('ng','rk3'),label:'К шагам'},
+        STEPDONE.open({n,title:T.t,next:{href:nh,label:buy?'Открыть полную подготовку':nxt?'Следующий шаг':'Пробный РК3',sub:buy?'шаги '+(n+1)+'–11 и пробный РК3':''},back:{href:HR('ng','rk3'),label:'К шагам'},
           onRedo:()=>{ CUR=null; topicView(v,id); }}); return; } }catch(e){}
       location.hash=nh; });
     v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); paint(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
@@ -30723,7 +30800,7 @@ function view(v,r){ const it=r.item;
 /* текущий РК: после недели РК2 «РК» в меню ведёт на РК3 */
 function curHref(){ try{ return RKS.current().n===3?HR('ng','rk3'):HR('ng','rk2'); }catch(e){ return HR('ng','rk2'); } }
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':MAIN.length+' шагов · пробный РК3'; }catch(e){ return ''; } }
-return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,readyPct,readyOf,pickOf,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,loadTask,loadTicket,loadSet,link,tutorCtx,
+return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,readyPct,readyOf,pickOf,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,paidHint,loadTask,loadTicket,loadSet,link,tutorCtx,
   _:{getS,setS,KEY,tDone,tSeen,PER,dueDay,addRes,lead,IV,cur:()=>CUR,TOL}};
 })();
 
@@ -32542,13 +32619,13 @@ const BN_VEIL='<span class="bn-veil"><svg viewBox="0 0 24 24" width="38" height=
 const BN_LOCK='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 6.9-.8"/><circle cx="12" cy="15.3" r="1.3" fill="currentColor"/></svg>';
 let BN_ASKED=false;
 function homeNews(){
-  const R=window.RK3P, ng=R&&R.curHref?R.curHref():H('ng','rk3'), open=!!(R&&R.paid&&R.paid());
-  if(R&&R.access&&!open&&!BN_ASKED){ BN_ASKED=true; try{ R.access().then(()=>{ const m=$('hnews'); if(m&&m.isConnected&&R.paid()) m.innerHTML=homeNews(); }).catch(()=>{}); }catch(e){} }
+  const R=window.RK3P, ng=R&&R.curHref?R.curHref():H('ng','rk3'), open=!!(R&&R.paid&&R.paid())||!!(R&&R.paidHint&&!R.access.done&&R.paidHint());
+  if(R&&R.access&&!(R.paid&&R.paid())&&!BN_ASKED){ BN_ASKED=true; try{ R.access().then(()=>{ R.access.done=1; const m=$('hnews'); if(m&&m.isConnected) m.innerHTML=homeNews(); }).catch(()=>{}); }catch(e){} }
   const ngTile=open?`<a class="hn-c bn" data-k="ng" href="${ng}" aria-label="Подготовка к РК3 по начертательной геометрии"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по начерту</span></b></a>`
     :`<div class="hn-c bn bn-lock" data-k="ng"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><a class="bn-cov" href="${H('ng','rk3')}" aria-label="Подготовка к РК3 по начерту — что внутри"></a>
-      <span class="bn-veil">${BN_LOCK}<b>РК3 по начерту</b><small>6 шагов, теория, бесплатно</small><a class="bn-go bn-start" href="${H('ng','rk3')}">Начать</a></span></div>`;
+      <img class="bn-gar" src="deco-lights.webp?v=1" alt="" width="800" height="230" decoding="async"><span class="bn-veil">${BN_LOCK}<b>РК3 по начерту</b><small>6 шагов, теория, бесплатно</small><a class="bn-go bn-start" href="${H('ng','rk3')}">Начать</a></span></div>`;
   return ngTile+
-    `<a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по инже</span></b></a>`; }
+    `<a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><img class="bn-cap" src="deco-snow.webp?v=1" alt="" width="800" height="113" decoding="async"><span class="bn-snow" aria-hidden="true"></span><img class="bn-monge" src="monge.webp?v=1" alt="" width="560" height="559" decoding="async"><b class="bn-t">РК3 <span>по инже</span></b></a>`; }
 /* цифры «о сайте» — считаются один раз за вкладку */
 let HSTAT=null;
 function homeStats(){ if(HSTAT) return HSTAT;
@@ -32598,7 +32675,7 @@ function viewCab(v){
     $('cabOk').textContent='Сохранено'; try{ FX.buzz('success'); }catch(_){} setTimeout(()=>{ if(location.hash==='#/cab') viewCab(v); },700); });
   /* вход — в кабинете /lk/ (Яндекс ID, Telegram, почта); после входа кабинет возвращает сюда (lk_ret) */
   ['cabIn','cabTg'].forEach(id=>{ const li=$(id); if(li) li.addEventListener('click',()=>{ try{ localStorage.setItem('lk_ret','/new/#/cab'); }catch(_){} }); });
-  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); localStorage.removeItem('rk3_snap'); sessionStorage.removeItem('rk3_acc'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
+  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); localStorage.removeItem('rk3_snap'); localStorage.removeItem('rk3_snap3'); sessionStorage.removeItem('rk3_acc'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
   NEXT=null; return 'Личный кабинет'; }
 function viewHome(v){
   const chips=['задача 47','ДЗ 5 вариант 12','что такое горизонталь','как построить разрез'];
@@ -39209,12 +39286,13 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="tutorstar.js?v=1" defer></script>
-<script src="rk3tutor.js?v=15" defer></script>
+<script src="rk3tutor.js?v=19" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
-<script src="../lk/lib/lab.js?v=3" defer></script>
-<script src="lab.js?v=4" defer></script>
+<script src="../lk/lib/lab.js?v=4" defer></script>
+<script src="lab.js?v=5" defer></script>
 <script src="lab-ui.js?v=1" defer></script>
-<script src="dzbets.js?v=1" defer></script>
+<script src="../lk/lib/priyom.js?v=1" defer></script>
+<script src="dzbets.js?v=2" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
 <script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
@@ -39224,7 +39302,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="prepcards.js?v=8" defer></script>
 <script src="gem.js?v=3" defer></script>
 <script src="shell.js?v=6" defer></script>
-<script src="red.js?v=11" defer></script>
+<script src="red.js?v=13" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=11" defer></script>

@@ -106,7 +106,7 @@ test('Подарок: новому покупателю — сразу при о
 test('Расширенный наставник: модель — у платных; без доступа — проверенный ответ из разбора без ошибки и без согласия; пробный РК3 — только платным',async()=>{
   const {c,N}=await setup(); await stud(c,1,'f'); await paid(c,2,'p');
   const ask=(who,o)=>c.call('POST','/api/rk3/ask',Object.assign({id:'tsph',seed:5,k:0,q:'а можно провести нормаль иначе?'},o),{as:who});
-  let r=await ask('f',{}); assert.equal(r.status,200,JSON.stringify(r.data)); assert.equal(r.data.src,'free'); assert.equal(r.data.note,T.FREE_NOTE); assert.ok(r.data.answer.length>20);
+  let r=await ask('f',{}); assert.equal(r.status,200,JSON.stringify(r.data)); assert.equal(r.data.src,'free'); assert.ok(!r.data.note); assert.ok(r.data.answer.length>20);
   r=await ask('f',{id:'perp',consent:true,stream:true}); assert.equal(r.status,200); assert.match(String(r.raw.body),/"src":"free"/);
   assert.equal(N.calls.length,0,'без доступа модель не спрашивается');
   assert.equal((await ask('f',{id:'csph'})).status,402,'шаг 7+ — только с доступом');

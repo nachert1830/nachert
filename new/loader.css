@@ -54,3 +54,10 @@
 
 /* нижняя панель: сдвиг на разницу видимой и раскладочной области (iOS 26, new/loader.js · VVFIX) */
 .nav-bot{translate:0 var(--vvb,0px)}
+/* 08.12: экран загрузки — один зелёный круг, без рисунка, подписей и фактов */
+.ldr{min-height:160px}
+.ldr-ring{display:block;width:52px;height:52px;border-radius:50%;border:5px solid rgba(47,140,255,.18);border-top-color:#2f8cff;animation:ldrSpin .75s linear infinite}
+@keyframes ldrSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ldr-ring{animation-duration:2.4s}}
+/* 08.12: загрузка везде — один плавный кружок; полосок прогресса нет */
+.ldr-bar,.ldr-det .ldr-bar,.igx-ld-bar,#rlOver .bl-spin{display:none!important}

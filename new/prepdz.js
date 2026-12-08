@@ -85,6 +85,7 @@ function stepView(v,k,id){ const G=P(), p=G.PLANS[k], j=p.skills.findIndex(s=>s.
     svg.setAttribute('aria-label','Чертёж: шаг '+(i+1)+' из '+N);
     try{ G.draw(svg,CUR.S,s0.roles,fresh); if(i&&fresh.length) svg.querySelectorAll('[data-role]').forEach(n=>{ if(!fresh.includes(n.dataset.role)) n.classList.add('pp-old'); }); }catch(e){ console.error(e); }
     segs.forEach((x,q)=>{ x.className=q<i?'d':q===i?'c':''; });
+    try{ window.LABC&&LABC.step&&LABC.step({t:k+':'+id,sd:CUR.sd||(CUR.sd=(Math.random()*4294967296>>>0).toString(36)),k:i,n:N,m:'dz',h:0,ctx:{k,id,j,cap:s0.cap}}); }catch(e){}   /* поведение по шагам (new/lab.js → step) */
     solt.innerHTML=`<p class="pdz-st">Шаг ${i+1} из ${N}</p><p>${esc(s0.cap)}</p>${last&&info&&info.new?`<p class="rk3-ans"><b>Главное.</b> ${esc(info.new)}</p>`:''}`;
     sb.innerHTML=`<button type="button" class="btn ghost" data-sstep="-1"${i?'':' disabled'}>← Назад</button>`+
       (last?`<button type="button" class="btn pri pdz-done" data-sdone>Готово ✓</button>`:`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`);
@@ -93,7 +94,7 @@ function stepView(v,k,id){ const G=P(), p=G.PLANS[k], j=p.skills.findIndex(s=>s.
     /* 03.12: конец блока — окно «Пройден N-й шаг» снизу, как после задачи в тетради */
     const sd=sb.querySelector('[data-sdone]'); if(sd) sd.addEventListener('click',fin);
     /* 08.12: ставки e15–e17 (new/dzbets.js) — после отрисовки; в ветви off ничего не меняют */
-    try{ window.DZBETS&&DZBETS.paint({cur:CUR,k,id,i,N,last,caps:T.watch.steps.map(x=>x.cap),done:done(k,j),title:sk.t,sk:s0.sk||s0.tag||fresh[0]||'',task,why:info&&info.new,nxt,solt,sb,adv:()=>go(1)}); }catch(e){} };
+    try{ window.DZBETS&&DZBETS.paint({cur:CUR,k,id,i,N,last,caps:T.watch.steps.map(x=>x.cap),done:done(k,j),title:sk.t,sk:s0.sk||s0.tag||fresh[0]||'',task,why:info&&info.new,nxt,solt,sb,adv:()=>go(1),drawAt:(sv,q)=>G.draw(sv,CUR.S,q?T.watch.steps[q-1].roles:[],[])}); }catch(e){} };
   const leave=()=>{ if(window.GEM&&GEM.unpin) GEM.unpin(); CUR=null; };
   const fin=()=>sdOpen({n:j+1,title:sk.t,next:{href:nextH,label:nxt?'Следующий шаг':(TK.v?'К заданию':'К заданию'),sub:nxt?nxt.t:(TK.v?'вариант '+TK.v:''),attrs:nxt?'':` data-pdzfin="${k}"`},
     onLeave:leave,onRedo:()=>{ CUR.i=0; paint(); },back:{href:'#/prep/'+k,label:'К подготовке'}});
