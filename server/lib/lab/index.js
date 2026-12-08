@@ -25,6 +25,7 @@ const VISIT_PG=['rk3','dz','ng','ig','home','x'];
 const clamp=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.round(+v))):null;
 /* событие из браузера → запись: только известные поля и значения */
 function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||''); if(LAB.EVENTS.indexOf(e)<0) return null;
+  const w2=clean2(e,x); if(w2!==undefined) return w2;
   /* rk3 — после РК3: решил ли задачи А, Б, В (a, b, v) и прогноз движка на этот день по журналу до него (pa, pb, pv, rd — 0–100) */
   if(e==='rk3'){ const o={e}; ['a','b','v'].forEach(k=>{ o[k]=x[k]?1:0; }); for(const k of ['pa','pb','pv','rd']){ const v=clamp(x[k],0,100); if(v==null) return null; o[k]=v; } return o; }
   /* волна 07.12 (docs/PREREG-2026-12-07.md, приложение Б): заход на сайт — только раздел; остальное — тема РК3 и номер варианта sd */
@@ -49,6 +50,33 @@ function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||
     for(const k of ['pp','rd']){ const v=clamp(x[k],0,100); if(x[k]!=null&&v!=null) o[k]=v; } if(x.pk!=null) o.pk=x.pk?1:0; }
   return o; }
 
+/* волна 2 (08.12; docs/lab/WAVE2-SPEC.md): события волны 2 → запись только с известными полями; undefined — не событие волны 2 */
+const FEAT=LAB.FEATURES, top=t=>{ t=String(t==null?'':t); return GEN.TOP(t)?t:null; }, sdOf=v=>{ const s=String(v==null?'':v); return /^[a-z0-9]{1,12}$/.test(s)?s:null; };
+function clean2(e,x){
+  /* W0: r — какие задачи решил (буквы a, b, v; порядок и повторы сервер правит), n — сколько (= длине r), g — группа без ФИО, d — дата РК3 группы */
+  if(e==='rk3res'){ const r=String(x.r==null?'':x.r); if(!/^[abv]{0,3}$/.test(r)) return null; const rr=['a','b','v'].filter(c=>r.indexOf(c)>=0).join('');
+    const n=clamp(x.n,0,3); if(n==null||n!==rr.length) return null;
+    const g=String(x.g==null?'':x.g).trim().toUpperCase(); if(g&&!/^[0-9A-ZА-ЯЁ]{1,6}(-[0-9A-ZА-ЯЁ]{1,6}){0,2}$/.test(g)||g.length>12) return null;
+    const d=String(x.d==null?'':x.d); if(d&&!/^2026-12-(0[1-9]|[12]\d|3[01])$/.test(d)) return null;
+    return {e,r:rr,n,g,d}; }
+  /* F1: показ (a=show) или начало (a=go) «Примера с пропусками»; k — показано шагов */
+  if(e==='fade'){ const t=top(x.t); if(!t) return null; const o={e,t,a:x.a==='go'?'go':'show'}; const sd=sdOf(x.sd); if(sd) o.sd=sd; const k=clamp(x.k,0,40); if(x.k!=null&&k!=null) o.k=k; return o; }
+  /* V5: «Сверить» шага k в «Решу сам»; h — ступень подсказки на шаге (0–2); ks=1 — ключевой шаг V5 (ветвь sa дописывает сервер в POST) */
+  if(e==='stp'){ const t=top(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null; const o={e,t,sd,k,h:clamp(x.h,0,2)||0}; if(x.ks===1||x.ks===true) o.ks=1; return o; }
+  /* итоговая сверка по пунктам: m — 0/1 по пунктам (= шагам), '' — задача с ответом числом; ok — сошлось */
+  if(e==='chk'){ const t=top(x.t), sd=sdOf(x.sd), m=String(x.m==null?'':x.m); if(!t||!sd||!/^[01]{0,40}$/.test(m)) return null; return {e,t,sd,m,ok:x.ok?1:0}; }
+  if(e==='expl'){ const t=top(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null; return {e,t,sd,k,ok:x.ok?1:0}; }
+  /* F2: уверенность 1–3 до сверки задачи пробного РК3 (L — a | b | v) */
+  if(e==='conf'){ const t=top(x.t), c=clamp(x.c,1,3); if(!t||c==null||x.c==null||!/^[abv]$/.test(x.L)) return null; return {e,t,L:x.L,c}; }
+  /* V1: инжа — пробный билет РК2, нормоконтроль, карточка ДЗ (описательно) */
+  if(e==='rkg_start'||e==='rkg_done'){ if(!/^(mix|ng|ig)$/.test(x.mode)) return null; const o={e,mode:x.mode}; if(e==='rkg_done'){ const pc=clamp(x.pc,0,100); if(pc==null) return null; o.pc=pc; } return o; }
+  if(e==='ig_nk'){ const type=String(x.type==null?'':x.type); if(!/^[a-z0-9_-]{1,16}$/i.test(type)) return null; return {e,type,ok:x.ok?1:0}; }
+  if(e==='dzc'){ const d=String(x.d==null?'':x.d); if(!/^(ng|ig)\d{1,2}$/.test(d)) return null; const o={e,d}, n=clamp(x.n,1,99); if(x.n!=null&&n!=null) o.n=n; return o; }
+  /* V6–V7: использование функции; опрос после РК3 — готовность 1–5 и что помогло (текст «что мешало» — отдельно, без lid: POST /api/lab/svytext) */
+  if(e==='use'){ return FEAT.indexOf(x.f)>=0?{e,f:x.f}:null; }
+  if(e==='svy'){ const r=clamp(x.r,1,5); if(r==null||x.r==null) return null; const h=x.h==='none'||FEAT.indexOf(x.h)>=0?x.h:null; if(!h) return null; return {e,r,h}; }
+  return undefined; }
+
 function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
   async function load(t){ return store.scan('lab',x=>x.ts>t-KEEP_DAYS*DAY); }
 
@@ -59,9 +87,13 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     /* 07.12: общежитие или вуз за одним NAT — 600 в час на IP мало; 3000 на IP и отдельно 600 в час на анонимный id браузера */
     await limit('lab',maskIp(req.ip)||'?',LIM_IP,3600); await limit('labid',lid,LIM_LID,3600);
     const t=now(), arms=LAB.arms(lid,t);
-    /* вне экспериментов события не храним: лаборатория — не слежка */
-    if(!Object.keys(arms).length) return json(200,{ok:true,arms});
-    let i=0; for(const x of list){ await store.put('lab',Object.assign({id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex')+(i++),lid,ts:t,arms},x)); }
+    /* вне экспериментов события не храним: лаборатория — не слежка. Исключение (волна 2): события измерения W0, V6–V7 — до LAB.MEASURE.until */
+    const keep=Object.keys(arms).length?list:list.filter(x=>LAB.measuring(x.e,t));
+    if(!keep.length) return json(200,{ok:true,arms});
+    /* V5: ветвь ключевого шага считает сервер (браузеру не верим) — sa у stp с ks=1, пока e12-explain идёт */
+    const X12=LAB.byId('e12-explain'), on12=X12&&LAB.active(X12,t);
+    let i=0; for(const x of keep){ if(x.e==='stp'&&x.ks&&on12) x.sa=LAB.stepArm(lid,X12.id,x.t,x.sd,x.k);
+      await store.put('lab',Object.assign({id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex')+(i++),lid,ts:t,arms},x)); }
     return json(200,{ok:true,arms}); };
 
   /* движок РК3 учится на всех: параметры, подогнанные по анонимным «res» всех студентов (lk/lib/rk3engine.js → fit).
@@ -81,9 +113,17 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     return json(200,rows); };
   /* 07.12: журнал наставника РК3 для разбора недели (docs/HISTORIC-PRODUCT-2026-12-07.md §9) — без текста вопроса и без ключа ученика:
      путь ответа, вырезано фраз, из них стражем «не выдать ответ» (hid), 👍/👎, режим и шаг, цена, время */
-  D['GET /api/admin/rk3/asklog']=async req=>{ const q=req.query||{}, from=+q.from||0, to=+q.to||Infinity, F=['ts','tid','k','mode','via','cls','cut','hid','hon','len','paid','ms','good','model','kop','d3','error','status'];
+  D['GET /api/admin/rk3/asklog']=async req=>{ const q=req.query||{}, from=+q.from||0, to=+q.to||Infinity, F=['ts','tid','k','mode','via','cls','cut','hid','hon','len','paid','ms','good','model','kop','d3','error','status','x14','ah','f14','out','outs'];   /* волна 2, V4 e14-first: ветвь, псевдоним аккаунта, соблюдение, исход */
     const rows=(await store.scan('mmlog',x=>x.src==='rk3'&&x.ts>=from&&x.ts<to)).sort((a,b)=>a.ts-b.ts).map(x=>{ const o={}; F.forEach(k=>{ if(x[k]!==undefined) o[k]=x[k]; }); return o; });
     return json(200,rows); };
+  /* волна 2, V7: «Что мешало?» — короткий текст опроса после РК3. Без lid, без IP, отдельная таблица labtxt (те же 400 дней);
+     виден только владельцу, в выгрузку lab не входит, в git не кладётся (docs/WEEK-MAX-2026-12-07.md §3). */
+  R['POST /api/lab/svytext']=async req=>{ const b=body(req)||{}, t=now();
+    const x=require('../pii').scrub(String(b.x||'')).replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,300);
+    if(x.length<2) fail(400,'Пусто.'); if(!LAB.measuring('svy',t)) return json(200,{ok:true});
+    await limit('labtxt',maskIp(req.ip)||'?',20,3600);
+    await store.put('labtxt',{id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex'),ts:t,x}); return json(200,{ok:true}); };
+  D['GET /api/admin/lab/svytext']=async()=>{ const t=now(); return json(200,(await store.scan('labtxt',y=>y.ts>t-KEEP_DAYS*DAY)).sort((a,b)=>a.ts-b.ts).map(y=>({ts:y.ts,x:y.x}))); };
   /* проверка движка на всех: сбываются ли прогнозы (по порогам, записанным 06.12 до данных) */
   D['GET /api/admin/rk3check']=async()=>{ const t=now(); return json(200,ENG.check(await load(t))); };
 

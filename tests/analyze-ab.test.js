@@ -146,7 +146,8 @@ test('волна W1–W6: показ приёма сайтом — не дейс
 });
 test('волна W1–W6: записи, своё семейство Холма из 6, H1–H3 не задеты; ветви независимы от e2 (≈ 50 %)', ()=>{
   const ids=['e5-stuck','e6-gap','e8-back','e9-bank'];
-  for(const id of ['e7-next','e10-aar']){ assert.equal(LAB.byId(id),null,id+' исключён до старта'); assert.equal(AB.TRIGGER[id],undefined); assert.ok(!AB.WAVE2.some(f=>f[0]===id)); }
+  /* e7-next и e10-aar волны 1 исключены до старта 08.12; с 09.12 под теми же id — записи волны 2 (семейство WAVE3, не WAVE2) */
+  for(const id of ['e7-next','e10-aar']){ assert.equal(LAB.byId(id).start,'2026-12-09',id+' — волна 2'); assert.ok(!AB.WAVE2.some(f=>f[0]===id)); assert.ok(AB.WAVE3.some(f=>f[0]===id)); }
   for(const id of ids){ const x=LAB.byId(id); assert.ok(x,id); assert.equal(x.start,'2026-12-08'); assert.equal(x.stop,'2026-12-12'); assert.equal(x.hash,'fmix');
     assert.equal(x.ext,'tools/analyze-ab.js'); assert.equal(x.minN,50); assert.ok(x.arms.indexOf(x.was)>=0,id+': was — одна из ветвей');
     assert.match(x.decision,/нижняя граница разницы abandon[\s\S]*\+10 п\. п\./,id+': правило вреда'); assert.match(x.decision,/≥ 30/);
@@ -179,14 +180,16 @@ test('LABC (new/lab.js): pick/on — lab_force_ всегда; вне окна, �
     vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname,'..','new','lab.js'),'utf8'),ctx); return ctx.self.LABC; }
   const ids=['e5-stuck','e6-gap','e8-back','e9-bank'], was=id=>LAB.byId(id).was, IN=Date.parse('2026-12-09T10:00:00Z');
   const C=load(); for(const id of ids){ assert.equal(C.pick(id),was(id),id+' вне окна (07.12)'); assert.equal(C.on(id),was(id)!==LAB.byId(id).control); }
-  assert.equal(C.on('e5-stuck'),false,'e5 до волны не был виден'); assert.equal(C.on('e6-gap'),true); assert.equal(C.on('e8-back'),false); for(const id of ['e7-next','e10-aar']){ assert.equal(C.pick(id),null,id+' — записи нет'); assert.equal(C.on(id),false); }
+  assert.equal(C.on('e5-stuck'),false,'e5 до волны не был виден'); assert.equal(C.on('e6-gap'),true); assert.equal(C.on('e8-back'),false);
+  assert.equal(C.pick('e7-next'),'engine','e7-next (волна 2) до старта — как сайт сейчас: движок'); assert.equal(C.on('e10-aar'),false);
   assert.equal(C.on('нет-такого'),false); assert.equal(C.pick('нет-такого'),null);
   assert.equal(load({},{now:Date.parse('2026-12-13T10:00:00Z')}).pick('e5-stuck'),'off','после стопа — как до волны'); assert.equal(load({},{now:Date.parse('2026-12-13T10:00:00Z')}).pick('e6-gap'),'on');
   for(const o of [{wd:true},{host:'localhost'},{win:{FLAGS:{owner:()=>true}}}]){ const Q=load({lab_id:'abcdefghij012345'},Object.assign({now:IN},o));
     for(const id of ids) assert.equal(Q.pick(id),was(id),id+' служебный заход '+JSON.stringify(Object.keys(o))); }
   assert.equal(load({lab_id:'abcdefghij012345',lab_ok:'0'},{now:IN}).pick('e6-gap'),'on','отказ от статистики — как до волны');
   const F=load({'lab_force_e5-stuck':'on','lab_force_e8-back':'on','lab_force_e7-next':'engine','lab_force_e9-bank':'чужое'},{wd:true,now:IN});
-  assert.equal(F.on('e5-stuck'),true,'lab_force_ — всегда, даже для служебного захода'); assert.equal(F.on('e8-back'),true); assert.equal(F.pick('e7-next'),null,'lab_force_ без записи — не принуждение'); assert.equal(F.on('e9-bank'),false,'чужое имя ветви — не принуждение');
+  assert.equal(F.on('e5-stuck'),true,'lab_force_ — всегда, даже для служебного захода'); assert.equal(F.on('e8-back'),true); assert.equal(F.pick('e7-next'),'engine','lab_force_ — ветвь записи волны 2');
+  assert.equal(load({'lab_force_нет-такого':'on'},{now:IN}).pick('нет-такого'),null,'lab_force_ без записи — не принуждение'); assert.equal(F.on('e9-bank'),false,'чужое имя ветви — не принуждение');
   let k=0; for(let i=0;i<400;i++){ const l=AB.synth({students:1,seed:i+3})[0].lid, Q=load({lab_id:l},{now:IN});
     for(const id of ids){ assert.equal(Q.pick(id),LAB.arm(l,id),'в окне — ветвь по формуле сервера'); } k+=Q.on('e8-back')?1:0; }
   assert.ok(k>150&&k<250,'в окне ветви ≈ поровну: '+k);
@@ -196,9 +199,85 @@ test('LABC: ошибка внутри — «как до волны» (e5-stuck �
   const fs=require('fs'), vm=require('vm'), now=Date.parse('2026-12-09T10:00:00Z');
   class D extends Date{ constructor(...a){ if(a.length) super(...a); else super(now); } static now(){ return now; } }
   const bad={getItem(){ throw new Error('нет доступа'); },setItem(){ throw new Error('нет доступа'); }};
-  const L2=Object.assign({},LAB,{arm(){ throw new Error('сбой'); }});
+  const L2=Object.assign({},LAB,{arm(){ throw new Error('сбой'); },stepArm(){ throw new Error('сбой'); }});
   const ctx={self:{LAB:L2},window:{},navigator:{},location:{protocol:'https:',hostname:'nachert1830.ru',hash:''},localStorage:bad,document:{addEventListener(){}},addEventListener(){},setInterval(){},setTimeout(){},
     crypto:{getRandomValues:a=>a},Date:D,Math,JSON,Array,Object,String,Uint8Array};
   vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname,'..','new','lab.js'),'utf8'),ctx); const C=ctx.self.LABC;
-  assert.equal(C.pick('e5-stuck'),'off'); assert.equal(C.on('e5-stuck'),false); assert.equal(C.on('e6-gap'),true); assert.equal(C.pick('e7-next'),null); assert.equal(C.on('e10-aar'),false);
+  assert.equal(C.pick('e5-stuck'),'off'); assert.equal(C.on('e5-stuck'),false); assert.equal(C.on('e6-gap'),true); assert.equal(C.pick('e7-next'),'engine'); assert.equal(C.on('e10-aar'),false);
+  assert.equal(C.stepPick('e12-explain','perp','a1',1),'off','ошибка внутри — ветвь шага «как сейчас»'); assert.equal(C.stepOn('e12-explain','perp','a1',1),false);
+});
+
+/* ── волна 2 (08.12; docs/lab/WAVE2-SPEC.md, PREREG §8) ── */
+test('волна 2: topics48 и mockfix48 — окна 48 ч; mockfail — провал в билете; триггеры', ()=>{
+  const F=W('visit',0,{pg:'rk3'}), f=(L,a)=>AB.METRICS.topics48.f([F].concat(L),F,a||far);
+  assert.equal(f([W('res',H,{t:'perp',sd:'1',ok:1,h:0}),W('res',47*H,{t:'par',sd:'2',ok:1,h:0}),W('res',49*H,{t:'tang',sd:'3',ok:1,h:0}),W('res',2*H,{t:'cone',sd:'4',ok:1,h:1})]),2,'позже 48 ч и с подсказкой — не в счёт');
+  assert.equal(f([],T+47*H),null,'окно не закрылось');
+  const G=W('res',0,{t:'perp',ok:1,h:0,src:2}), bill=[G,W('res',3*M,{t:'par',ok:0,h:0,src:2})], g=(L,a)=>AB.METRICS.mockfix48.f(bill.concat(L),G,a||far);
+  assert.equal(g([W('res',47*H,{t:'par',sd:'a',ok:1,h:0})]),1); assert.equal(g([W('res',49*H,{t:'par',sd:'a',ok:1,h:0})]),0,'позже 48 ч — 0');
+  assert.equal(g([W('res',10*M,{t:'par',ok:1,h:0,src:2})]),0,'тот же билет — не починка'); assert.equal(g([],T+47*H),null);
+  assert.equal(AB.METRICS.mockfix48.f([G],G,far),null,'всё сошлось — нет наблюдения');
+  assert.equal(AB.METRICS.mockfail.f(bill,G,far),1); assert.equal(AB.METRICS.mockfail.f([G],G,far),0); assert.equal(AB.METRICS.mockfail.f(bill,G,T+30*M),null);
+  assert.ok(AB.TRIGGER['e11-fade']({e:'watch',t:'perp'})&&AB.TRIGGER['e11-fade']({e:'start',t:'perp'})&&!AB.TRIGGER['e11-fade']({e:'res',t:'perp'}));
+  assert.ok(AB.TRIGGER['e7-next']({e:'visit',pg:'rk3'})&&!AB.TRIGGER['e7-next']({e:'visit',pg:'ig'}));
+  for(const id of ['e10-aar','e13-conf']) assert.ok(AB.TRIGGER[id]({e:'res',src:2})&&!AB.TRIGGER[id]({e:'res',src:1}));
+  /* «Пример с пропусками»: сверка с показанными шагами пишется с h = подсказки + k — solo48 её не засчитывает (определение прежнее) */
+  const S0=W('watch',0,{t:'perp',sd:'w'}); assert.equal(AB.METRICS.solo48.f([S0,W('res',5*H,{t:'perp',sd:'f',ok:1,h:2,fd:2})],S0,far),0);
+  /* показ кнопки fade — не действие для abandon, начало режима — действие */
+  const A0=W('start',0,{t:'perp',sd:'s'}); assert.equal(AB.METRICS.abandon.f([A0,W('fade',M,{t:'perp',a:'show'})],A0,far),1); assert.equal(AB.METRICS.abandon.f([A0,W('fade',M,{t:'perp',a:'go',k:3})],A0,far),0);
+});
+test('волна 2: записи, семейство WAVE3 из 6 (внешние p — консервативно 1), FAMILY и WAVE2 прежние; ветви независимы от e2', ()=>{
+  assert.deepEqual(AB.WAVE3.map(f=>f.join('.')),['e11-fade.solo48','e12-explain.nx1','e7-next.topics48','e10-aar.mockfix48','e13-conf.mockfix48','e14-first.out30']);
+  assert.deepEqual(AB.WAVE2.map(f=>f.join('.')),['e5-stuck.done2h','e6-gap.solo48','e8-back.solo48','e9-bank.clean72'],'волна 1 прежняя');
+  assert.deepEqual(AB.FAMILY.map(f=>f.join('.')),['e2-socratic.fix','e2-socratic.next','e3-plan.d1','e4-predict.solo48']);
+  for(const id of ['e11-fade','e7-next','e10-aar','e13-conf']){ const x=AB.EXPS.find(y=>y.id===id); assert.ok(x,id); assert.deepEqual(x.guard,['abandon']);
+    assert.ok(AB.METRICS[x.primary]&&x.secondary.every(m=>AB.METRICS[m]),id+': метрики определены'); }
+  for(const id of ['e12-explain','e14-first']) assert.equal(AB.EXPS.find(y=>y.id===id),undefined,id+' — своим скриптом');
+  for(const e of ['rk3res','fade','stp','chk','expl','conf','rkg_start','rkg_done','ig_nk','dzc','use','svy']) assert.ok(LAB.EVENTS.indexOf(e)>=0,'событие '+e);
+  const rows=AB.synth({students:600,seed:5,mock:true,w2:true}), asof=Date.parse('2026-12-14T00:00:00Z');
+  const R=AB.analyzeAll(rows,{asof}), R2=AB.analyzeAll(rows,{asof,extP:{'e12-explain.nx1':0.001,'e14-first.out30':0.04}});
+  const cells=RR=>AB.WAVE3.map(([id,m])=>{ const r=RR.exps.find(x=>x.id===id); return r?r.metrics.find(z=>z.metric===m):RR.wave3ext[id+'.'+m]; });
+  const C=cells(R); assert.ok(C.every(c=>c&&c.pHolm!=null),'все 6 в поправке');
+  assert.equal(R.wave3ext['e12-explain.nx1'].p,null); assert.equal(R.wave3ext['e12-explain.nx1'].pHolm,1,'нет внешнего p — 1');
+  const ps=[C[0].p,0.001,C[2].p,C[3].p,C[4].p,0.04], ord=ps.map((p,i)=>i).sort((a,b)=>ps[a]-ps[b]); let run=0; const exp=[]; ord.forEach((i,j)=>{ run=Math.max(run,Math.min(1,(6-j)*ps[i])); exp[i]=run; });
+  cells(R2).forEach((c,i)=>near(c.pHolm,exp[i],1e-12,AB.WAVE3[i].join('.')));
+  /* волна 2 в синтетике не меняет разбор H1–H3 и волны 1, кроме лишних студентов: при w2:false данные прежние */
+  assert.deepEqual(AB.synth({students:200,seed:9,mock:true}),AB.synth({students:200,seed:9,mock:true,w2:false}));
+  const x2=AB.EXPS.find(x=>x.id==='e2-socratic'), N=4000, L=[]; for(let i=0;i<N;i++) L.push(AB.synth({students:1,seed:i+7})[0].lid);
+  for(const id of ['e11-fade','e7-next','e10-aar','e13-conf']){ const x=AB.EXPS.find(y=>y.id===id); let same=0;
+    for(const l of L) same+=x2.arms.indexOf(AB.armOf(l,x2))===x.arms.indexOf(AB.armOf(l,x))?1:0;
+    assert.ok(Math.abs(same/N-0.5)<0.03,'независимость ветвей e2 и '+id+': '+same/N); }
+  const out=execFileSync(process.execPath,[path.join(__dirname,'..','tools','analyze-ab.js'),'--synth='+path.join(require('os').tmpdir(),'w2s.jsonl'),'--students=300'],{encoding:'utf8'}); assert.match(out,/записано событий/);
+  const md=execFileSync(process.execPath,[path.join(__dirname,'..','tools','analyze-ab.js'),path.join(require('os').tmpdir(),'w2s.jsonl'),'--asof=2026-12-14T00:00:00Z'],{encoding:'utf8'});
+  for(const id of ['e11-fade','e7-next','e10-aar','e13-conf']) assert.match(md,new RegExp('## '+id),'--synth видит '+id); assert.match(md,/WAVE3 \(m = 6\)/);
+});
+test('волна 2: разбор по шагу (V5) и по аккаунту (V4) — эффект находится, без эффекта — не чаще α; ветвь не по формуле отбрасывается', ()=>{
+  const SA=require('../tools/lab/step-ab.js'), TA=require('../tools/lab/tutor-ab.js'), asof=Date.parse('2026-12-14T00:00:00Z');
+  const R=SA.analyze(SA.synth({students:1500,seed:3,p:[0.4,0.6]}),{asof,B:1000}), m=R.metrics.find(x=>x.metric==='nx1');
+  assert.ok(m.boot.lo>0,'V5: эффект +20 п. п. находится: '+m.boot.lo); near(m.boot.d,0.2,0.06,'V5 d');
+  let fp=0; for(let s=1;s<=40;s++){ const r=SA.analyze(SA.synth({students:200,seed:500+s,p:[0.5,0.5]}),{asof,B:400}).metrics.find(x=>x.metric==='nx1'); if(r.boot.p<0.05) fp++; }
+  assert.ok(fp<=6,'V5 без эффекта — ложных находок '+fp+' из 40');
+  const rows=SA.synth({students:50,seed:4}); const ks=rows.find(x=>x.e==='stp'&&x.ks); ks.sa=ks.sa==='on'?'off':'on';
+  assert.equal(SA.analyze(rows,{asof,B:200}).armMismatch,1,'чужая ветвь шага — отброшена');
+  const B=SA.analyze(rows,{asof,blind:true}); assert.equal(B.metrics.length,0,'слепой срез — без исходов');
+  const T2=TA.analyze(TA.synth({accounts:1500,seed:3,p:[0.3,0.5]}),{asof,B:1000}), o=T2.metrics.find(x=>x.metric==='out30');
+  assert.ok(o.boot.lo>0,'V4: эффект находится'); assert.equal(TA.analyze(TA.synth({accounts:60,seed:2}),{asof,guard:true}).metrics.map(x=>x.metric).join(),'down','--guard — только 👎');
+  const J=TA.synth({accounts:20,seed:5}); J.push(Object.assign({},J[0],{x14:J[0].x14==='on'?'off':'on',ts:J[0].ts+1000}));
+  assert.equal(TA.analyze(J,{asof,blind:true}).accountsDropped,1,'аккаунт с двумя ветвями — отброшен');
+});
+test('LABC (new/lab.js), волна 2: stepPick/stepOn — по формуле сервера в окне; lab_force_; вне окна — «как сейчас»; события измерения после стопа', ()=>{
+  const fs=require('fs'), vm=require('vm');
+  function load(store,o){ o=o||{}; const ls=store||{}, now=o.now; const sent=[];
+    class D extends Date{ constructor(...a){ if(a.length) super(...a); else super(now); } static now(){ return now; } }
+    const ctx={self:{LAB,CLUB_API:'https://api.x'},window:{},navigator:{webdriver:false},location:{protocol:'https:',hostname:'nachert1830.ru',hash:''},
+      localStorage:{getItem:k=>k in ls?ls[k]:null,setItem:(k,v)=>{ ls[k]=String(v); }},document:{addEventListener(){},visibilityState:'visible'},addEventListener(){},setInterval(){},setTimeout(f){ return 1; },
+      fetch:(u,b)=>{ sent.push(JSON.parse(b.body)); return Promise.resolve(); },crypto:{getRandomValues:a=>a},Date:D,Math,JSON,Array,Object,String,Uint8Array};
+    vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname,'..','new','lab.js'),'utf8'),ctx); ctx.self.LABC._sent=sent; return ctx.self.LABC; }
+  const IN=Date.parse('2026-12-10T10:00:00Z'), lid='abcdefghij012345';
+  const C=load({lab_id:lid},{now:IN}); let on=0;
+  for(let k=0;k<200;k++){ const a=C.stepPick('e12-explain','perp','s'+k,k%5); assert.equal(a,LAB.stepArm(lid,'e12-explain','perp','s'+k,k%5)); on+=a==='on'?1:0; }
+  assert.ok(on>70&&on<130,'шаги ≈ поровну: '+on); assert.equal(C.pick('e12-explain'),'off','pick по шагу не считает — was'); assert.equal(C.pick('e14-first'),'off','аккаунт — на сервере');
+  assert.equal(load({lab_id:lid},{now:Date.parse('2026-12-13T10:00:00Z')}).stepOn('e12-explain','perp','s1',1),false,'после стопа — как сейчас');
+  assert.equal(load({lab_id:lid,'lab_force_e12-explain':'on'},{now:Date.parse('2026-12-13T10:00:00Z')}).stepOn('e12-explain','perp','s1',1),true,'lab_force_ — всегда');
+  assert.equal(load({lab_id:lid,lab_ok:'0'},{now:IN}).stepOn('e12-explain','perp','s1',1),false,'отказ — как сейчас');
+  assert.equal(C.pick('e11-fade'),LAB.arm(lid,'e11-fade')); assert.equal(C.pick('e7-next'),LAB.arm(lid,'e7-next'));
 });

@@ -230,3 +230,28 @@ test('Страж «не выдать ответ» (07.12, п. 2.1): в «Реш�
   const H=require('../lib/rk3/tutor-route').hiddenOf({kind:'topic',q},{k:3,mode:'try',rev:false},T.numsIn,['у меня вышло '+ans]);
   assert.ok(!H.nums.has(Math.round(q.ans*10)/10),'число из слов студента'); assert.ok(!H.labels.has('D′'),'D′ — в открытом шаге 3'); assert.ok(H.labels.size===0||!H.labels.has('A′'));
 });
+
+/* волна 2, V4 e14-first (lk/lib/lab.js): ветвь по аккаунту на сервере наставника; lid лаборатории не участвует; исход — сверка за 30 мин */
+test('Репетитор РК3, волна 2 (e14-first): ветвь по id аккаунта и псевдоним — в журнале у подходящих вопросов; исход — одна сверка до 30 мин',async()=>{
+  const LAB=require('../../lk/lib/lab.js');
+  const {c}=await setup('Сначала проведи горизонталь через A.'); c.clock.t=Date.parse('2026-12-08T10:00:00Z'); await c.yandex({id:'41',first_name:'Вика'},{who:'v'});
+  const rows=async()=>(await c.store.scan('mmlog',x=>x.src==='rk3')).sort((a,b)=>a.ts-b.ts);
+  await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,mode:'try',q:'как построить горизонталь здесь?',consent:true},{as:'v'});
+  assert.equal((await rows()).pop().x14,undefined,'08.12 — эксперимент ещё не идёт');
+  c.clock.t=Date.parse('2026-12-10T10:00:00Z');
+  const r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,mode:'try',q:'как построить горизонталь здесь?',consent:true},{as:'v'}); assert.equal(r.status,200);
+  const u=(await c.store.scan('users',()=>true)).find(x=>x.name==='Вика'||x.first_name==='Вика')||(await c.store.scan('users',()=>true)).pop();
+  const L=(await rows()).pop(); assert.ok(['how','hint','start','goal','why','answer','deep'].includes(L.cls),'класс '+L.cls);
+  assert.equal(L.x14,LAB.accArm(u.id,'e14-first'),'ветвь — по id аккаунта'); assert.equal(L.ah,LAB.accAlias(u.id)); assert.equal(L.lid,undefined,'lid лаборатории не пишется');
+  await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,mode:'watch',q:'как построить горизонталь здесь?',consent:true},{as:'v'});
+  assert.equal((await rows()).pop().x14,undefined,'«Смотрю» — не подходящий вопрос');
+  /* исход: одна сверка на ответ, до 30 мин, только у ответов эксперимента */
+  c.clock.t+=10*60e3; let o=await c.call('POST','/api/rk3/ask/out',{lid:r.data.lid,ok:true}); assert.equal(o.data.ok,true);
+  const R1=await c.store.get('mmlog',r.data.lid); assert.equal(R1.out,1); assert.equal(R1.outs,600);
+  o=await c.call('POST','/api/rk3/ask/out',{lid:r.data.lid,ok:false}); assert.equal(o.data.ok,false,'вторая сверка не перезаписывает'); assert.equal((await c.store.get('mmlog',r.data.lid)).out,1);
+  const r2=await c.call('POST','/api/rk3/ask',{id:'perp',seed:6,k:0,mode:'try',q:'как построить фронталь?',consent:true},{as:'v'});
+  c.clock.t+=31*60e3; assert.equal((await c.call('POST','/api/rk3/ask/out',{lid:r2.data.lid,ok:true})).data.ok,false,'позже 30 мин — не исход');
+  assert.equal((await c.call('POST','/api/rk3/ask/out',{lid:'плохой'})).status,400);
+  await c.owner(); const AL=(await c.call('GET','/api/admin/rk3/asklog',undefined,{as:'owner'})).data, A=AL.find(x=>x.out===1); assert.ok(A&&A.x14&&A.ah,'журнал для разбора: x14, ah, out');
+  assert.ok(AL.every(x=>!('q' in x)&&!('mk' in x)));
+});

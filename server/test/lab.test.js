@@ -143,7 +143,8 @@ test('волна W1–W6: показы приёмов stuck, gap, back, bank, aa
   assert.equal(r.status,200); for(const id of ['e5-stuck','e6-gap','e8-back','e9-bank']) assert.equal(r.data.arms[id],LAB.arm(lid,id),id+' активен 10.12');
   await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
   assert.deepEqual(X.map(x=>x.e).sort(),['aar','back','bank','gap','stuck']);
-  for(const id of ['e7-next','e10-aar']) assert.equal(r.data.arms[id],undefined,id+' исключён из волны до старта');
+  /* e7-next и e10-aar волны 1 исключены до старта 08.12; с 09.12 под теми же id идут записи волны 2 (их отпечатки — новые, старых не было) */
+  for(const id of ['e7-next','e10-aar']){ assert.equal(LAB.arms(lid,Date.parse('2026-12-08T10:00:00Z'))[id],undefined,id+' 08.12 не назначается'); assert.equal(r.data.arms[id],LAB.arm(lid,id),id+' — волна 2 с 09.12'); }
   c.clock.t=Date.parse('2026-12-13T10:00:00Z'); const r2=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'bank',n:1}]});
   assert.equal(r2.data.arms['e5-stuck'],undefined,'после стопа 12.12 волна W1–W6 не пишется');
 });
@@ -155,4 +156,74 @@ test('лимит /api/lab/ev (07.12): 600 в час на анонимный id, 
   assert.equal((await c.call('POST','/api/lab/ev',{lid,ev:[{e:'visit',pg:'rk3'}]})).status,429,'один id — не больше 600 в час');
   /* другие студенты с того же IP: прежний лимит 600 на IP уже был бы исчерпан */
   for(let i=0;i<5;i++) assert.equal((await c.call('POST','/api/lab/ev',{lid:lidOf(100+i),ev:[{e:'visit',pg:'rk3'}]})).status,200,'другой id с того же IP проходит');
+});
+
+/* ── волна 2 (08.12; docs/lab/WAVE2-SPEC.md, PREREG §8) ── */
+test('волна 2: записи — старт 09.12, стоп 12.12, fmix, правило вреда; единицы шаг и аккаунт не входят в ветви студента', ()=>{
+  const W=['e11-fade','e12-explain','e7-next','e10-aar','e13-conf','e14-first'];
+  for(const id of W){ const x=LAB.byId(id); assert.ok(x,id); assert.equal(x.start,'2026-12-09'); assert.equal(x.stop,'2026-12-12'); assert.equal(x.hash,'fmix');
+    assert.ok(x.arms.indexOf(x.was)>=0,id+': was — одна из ветвей'); assert.match(x.decision,/≥ 30/); assert.match(x.decision,/\+10 п\. п\./,id+': правило вреда');
+    assert.match(x.analysis,/WAVE3/,id+': семейство Холма WAVE3'); assert.ok(LOCK[id]&&LOCK[id].locked<'2026-12-09',id+': замок до старта'); }
+  assert.deepEqual(W.map(id=>LAB.byId(id).was),['off','off','engine','off','off','off'],'was — как сайт сейчас');
+  assert.equal(LAB.byId('e12-explain').unit,'step'); assert.equal(LAB.byId('e14-first').unit,'account');
+  const a=LAB.arms(lidOf(3),Date.parse('2026-12-10T10:00:00Z')); assert.ok(a['e11-fade']&&a['e7-next']&&a['e10-aar']&&a['e13-conf']);
+  assert.equal(a['e12-explain'],undefined,'шаг — не ветвь студента'); assert.equal(a['e14-first'],undefined,'аккаунт — не ветвь студента');
+  assert.ok(a['e5-stuck']&&a['e2-socratic'],'волна 1 и H1–H3 идут как шли');
+  /* ветвь шага: детерминирована, ≈ поровну, независима от ветвей студента */
+  let on=0, same=0; const N=6000; for(let i=0;i<N;i++){ const l=lidOf(i), s=LAB.stepArm(l,'e12-explain','perp',(i*13).toString(36),i%4);
+    assert.equal(LAB.stepArm(l,'e12-explain','perp',(i*13).toString(36),i%4),s); on+=s==='on'?1:0; same+=(s==='on')===(LAB.arm(l,'e11-fade')==='on')?1:0; }
+  assert.ok(Math.abs(on/N-0.5)<0.03,'шаг: '+on/N); assert.ok(Math.abs(same/N-0.5)<0.03,'независимость от e11: '+same/N);
+  assert.equal(LAB.stepArm('плохой','e12-explain','perp','a',1),'off'); assert.notEqual(LAB.stepArm(lidOf(1),'e12-explain','perp','a',1)+LAB.stepArm(lidOf(1),'e12-explain','perp','a',2)+LAB.stepArm(lidOf(1),'e12-explain','perp','b',1)+LAB.stepArm(lidOf(1),'e12-explain','fig','a',1),'');
+  let acc=0; for(let i=0;i<4000;i++) acc+=LAB.accArm('u'+i,'e14-first')==='on'?1:0; assert.ok(Math.abs(acc/4000-0.5)<0.03,'аккаунт: '+acc/4000);
+  assert.equal(LAB.accArm('','e14-first'),'off'); assert.match(LAB.accAlias('u1'),/^[0-9a-f]{8}$/); assert.notEqual(LAB.accAlias('u1'),LAB.accAlias('u2'));
+});
+
+test('волна 2: события W0, F1, V5, F2, V1, V6–V7 — сервер принимает, проверяет, лишнее режет', ()=>{
+  const {clean}=require('../lib/lab');
+  /* W0 */
+  assert.deepEqual(clean({e:'rk3res',r:'va',n:2,g:'э3-12',d:'2026-12-11',fio:'Иванов'}),{e:'rk3res',r:'av',n:2,g:'Э3-12',d:'2026-12-11'});
+  assert.deepEqual(clean({e:'rk3res',r:'',n:0,g:'',d:''}),{e:'rk3res',r:'',n:0,g:'',d:''});
+  assert.equal(clean({e:'rk3res',r:'ab',n:3,g:'',d:''}),null,'n ≠ длине r'); assert.equal(clean({e:'rk3res',r:'abx',n:3}),null);
+  assert.equal(clean({e:'rk3res',r:'a',n:1,g:'Иванов Иван Иванович',d:''}),null,'группа — не ФИО'); assert.equal(clean({e:'rk3res',r:'a',n:1,g:'',d:'2027-01-10'}),null);
+  /* F1 */
+  assert.deepEqual(clean({e:'fade',t:'perp',sd:'a1',k:3,a:'go',x:1}),{e:'fade',t:'perp',a:'go',sd:'a1',k:3}); assert.deepEqual(clean({e:'fade',t:'perp'}),{e:'fade',t:'perp',a:'show'});
+  assert.equal(clean({e:'fade',t:'нет'}),null);
+  /* V5 */
+  assert.deepEqual(clean({e:'stp',t:'perp',sd:'a1',k:2,h:5,ks:1,sa:'on'}),{e:'stp',t:'perp',sd:'a1',k:2,h:2,ks:1},'sa из браузера не принимается');
+  assert.deepEqual(clean({e:'stp',t:'perp',sd:'a1',k:0}),{e:'stp',t:'perp',sd:'a1',k:0,h:0}); assert.equal(clean({e:'stp',t:'perp',k:1}),null,'без варианта — нет');
+  assert.deepEqual(clean({e:'chk',t:'perp',sd:'a1',m:'1101',ok:0}),{e:'chk',t:'perp',sd:'a1',m:'1101',ok:0}); assert.deepEqual(clean({e:'chk',t:'perp',sd:'a1',ok:1}),{e:'chk',t:'perp',sd:'a1',m:'',ok:1});
+  assert.equal(clean({e:'chk',t:'perp',sd:'a1',m:'12'}),null); assert.deepEqual(clean({e:'expl',t:'perp',sd:'a1',k:1,ok:true,txt:'x'}),{e:'expl',t:'perp',sd:'a1',k:1,ok:1});
+  /* F2 */
+  assert.deepEqual(clean({e:'conf',t:'perp',L:'b',c:3}),{e:'conf',t:'perp',L:'b',c:3}); assert.equal(clean({e:'conf',t:'perp',L:'g',c:2}),null); assert.equal(clean({e:'conf',t:'perp',L:'a'}),null);
+  /* V1 */
+  assert.deepEqual(clean({e:'rkg_start',mode:'mix'}),{e:'rkg_start',mode:'mix'}); assert.deepEqual(clean({e:'rkg_done',mode:'ig',pc:140}),{e:'rkg_done',mode:'ig',pc:100});
+  assert.equal(clean({e:'rkg_done',mode:'zz',pc:1}),null); assert.deepEqual(clean({e:'ig_nk',type:'frame_1',ok:1}),{e:'ig_nk',type:'frame_1',ok:1});
+  assert.deepEqual(clean({e:'dzc',d:'ng4',n:17}),{e:'dzc',d:'ng4',n:17}); assert.equal(clean({e:'dzc',d:'x4'}),null); assert.equal(clean({e:'igpt',t:'perp'}),null,'igpt — «Защита точек» удалена');
+  /* V6–V7 */
+  assert.deepEqual(clean({e:'use',f:'space'}),{e:'use',f:'space'}); assert.equal(clean({e:'use',f:'чужое'}),null);
+  assert.deepEqual(clean({e:'svy',r:9,h:'none',x:'текст'}),{e:'svy',r:5,h:'none'},'текст в событии не принимается'); assert.equal(clean({e:'svy',r:3,h:'zz'}),null);
+});
+
+test('волна 2: ветвь ключевого шага пишет сервер; события измерения принимаются и после стопа — до 20.12; текст опроса — без lid, только владельцу', async()=>{
+  const c=club(), lid=lidOf(91); c.clock.t=Date.parse('2026-12-10T10:00:00Z');
+  const r=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'stp',t:'perp',sd:'q1',k:1,h:0,ks:1,sa:'чужое'},{e:'stp',t:'perp',sd:'q1',k:2,h:0},{e:'rk3res',r:'ab',n:2,g:'',d:'2026-12-10'}]});
+  assert.equal(r.status,200); await c.owner(); let X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
+  const ks=X.find(x=>x.e==='stp'&&x.k===1); assert.equal(ks.sa,LAB.stepArm(lid,'e12-explain','perp','q1',1),'ветвь шага — по формуле сервера');
+  assert.equal(X.find(x=>x.e==='stp'&&x.k===2).sa,undefined,'не ключевой шаг — без ветви'); assert.equal(X.find(x=>x.e==='rk3res').arms['e11-fade'],LAB.arm(lid,'e11-fade'));
+  c.clock.t=Date.parse('2026-12-15T10:00:00Z');
+  const r2=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'rk3res',r:'v',n:1,g:'СМ1-11',d:'2026-12-14'},{e:'svy',r:4,h:'tutor'},{e:'stp',t:'perp',sd:'q2',k:1}]});
+  assert.equal(r2.status,200); for(const id of ['e11-fade','e7-next','e10-aar','e13-conf','e5-stuck']) assert.equal(r2.data.arms[id],undefined,id+': после стопа ветви нет');
+  X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data; const late=X.filter(x=>x.ts===Date.parse('2026-12-15T10:00:00Z'));
+  assert.ok(['rk3res','svy'].every(e=>late.some(x=>x.e===e)),'ответ W0 и опрос после стопа записаны');
+  /* e1-nudge идёт без стопа — пока он идёт, сервер хранит события как раньше; когда экспериментов нет — только события измерения до 20.12 */
+  const t15=Date.parse('2026-12-15T10:00:00Z'), t21=Date.parse('2026-12-21T10:00:00Z');
+  assert.equal(LAB.measuring('rk3res',t15),true); assert.equal(LAB.measuring('svy',t15),true); assert.equal(LAB.measuring('use',t15),true);
+  assert.equal(LAB.measuring('stp',t15),false,'учебные события — только в окне'); assert.equal(LAB.measuring('rk3res',t21),false,'после 20.12 — нет');
+  assert.equal(LAB.measuring('rk3res',Date.parse('2026-12-01T10:00:00Z')),false,'до первого эксперимента — нет');
+  c.clock.t=Date.parse('2026-12-15T11:00:00Z');
+  assert.equal((await c.call('POST','/api/lab/svytext',{x:'Мешало, что мало времени. Пишите на ivan@mail.ru',lid})).status,200);
+  assert.ok((await c.call('GET','/api/admin/lab/svytext')).status>=401,'текст — только владельцу');
+  const T=(await c.call('GET','/api/admin/lab/svytext',undefined,{as:'owner'})).data; assert.equal(T.length,1); assert.deepEqual(Object.keys(T[0]).sort(),['ts','x'],'без lid');
+  assert.ok(!/ivan@mail/.test(T[0].x),'почта вычищена: '+T[0].x);
+  X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data; assert.ok(!X.some(x=>/Мешало/.test(JSON.stringify(x))),'текст не в выгрузке lab');
 });
