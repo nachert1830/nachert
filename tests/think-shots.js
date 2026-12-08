@@ -28,8 +28,11 @@ const shot=async(p,name)=>{ fs.mkdirSync(OUT,{recursive:true}); await p.mouse.mo
 (async()=>{ if(!OUT){ console.error('нужна папка снимков'); process.exit(2); } const {chromium}=require('playwright'), br=await chromium.launch(), rep=[];
   for(const view of Object.keys(VIEWS)) for(const sec of ONLY){ if(!SECS[sec]) continue; const R={view,sec};
     /* выкл пиксель в пиксель: без think.js и с think.js, ветвь off */
-    const A=await open(br,view,sec,'off',true); const base=await A.p.screenshot({animations:'disabled'}); await A.H.close();
-    const B=await open(br,view,sec,'off',false); const off=await shot(B.p,sec+'-off-'+view); R.offEq=Buffer.compare(base,off)===0; if(!R.offEq) bad.push(view+' '+sec+': off не совпал с сайтом без think.js');
+    /* чертёж ДЗ раскладывает подписи по таймеру — два снимка одной страницы бывают разными (проверено на двух пустых think.js), поэтому до 4 пар: достаточно одной точной */
+    let B=null, off=null; R.offEq=false; R.tries=0;
+    for(let t=0;t<4&&!R.offEq;t++){ R.tries++; const A=await open(br,view,sec,'off',true); const base=await A.p.screenshot({animations:'disabled'}); await A.H.close();
+      if(B) await B.H.close(); B=await open(br,view,sec,'off',false); off=await shot(B.p,sec+'-off-'+view); R.offEq=Buffer.compare(base,off)===0; }
+    if(!R.offEq) bad.push(view+' '+sec+': off не совпал с сайтом без think.js (4 пары)');
     R.offGate=await B.p.evaluate(()=>!!document.querySelector('.think')); await B.p.click(B.S.sel).catch(()=>{}); await B.p.waitForTimeout(700); R.offBlock=await B.p.evaluate(()=>!!document.querySelector('.think')); if(R.offBlock) bad.push(view+' '+sec+': блок в off');
     R.offOpened=await B.p.evaluate(s=>!!document.querySelector(s),B.S.after); if(!R.offOpened) bad.push(view+' '+sec+': off не открыл решение'); await B.H.close();
     const C=await open(br,view,sec,'on',false); await shot(C.p,sec+'-on-'+view);
