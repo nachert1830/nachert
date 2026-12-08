@@ -1075,3 +1075,12 @@ section.rk3g ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .rkq-steps li.rk3-buyrow span{flex:1;min-width:0}.rkq-steps li.rk3-buyrow b{display:block;color:#fff;font:800 15.5px/1.25 var(--sans)}
 .rkq-steps li.rk3-buyrow small{display:block;margin-top:2px;font:500 12.5px/1.3 var(--sans);color:rgba(255,255,255,.85)}
 .rkq-steps li.rk3-buyrow em{flex:none;padding:8px 12px;border-radius:999px;background:#fff;color:#1f47d6;font:800 14px/1 var(--sans);font-style:normal}
+/* 08.12: персонаж на плашке «РК3 по инже» показывает на «РК3 по начерту»; за ним тихо идёт снег */
+.bh .bn[data-k="ig"] .bn-art{opacity:.22}
+.bh .bn-snow{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.85;
+  background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1.4px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.7) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(255,255,255,.55) 0 .8px,transparent 1.3px);
+  background-size:64px 64px,46px 46px,30px 30px;background-position:0 0,18px 10px,8px 22px;animation:bnSnow 14s linear infinite}
+@keyframes bnSnow{to{background-position:16px 256px,30px 194px,16px 142px}}
+.bh .bn-monge{position:absolute;z-index:2;right:-6%;bottom:-4%;width:100%;height:auto;max-width:none;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(6,16,40,.4))}
+.bh .bn[data-k="ig"] .bn-t{z-index:3}
+@media (prefers-reduced-motion:reduce){.bh .bn-snow{animation:none}}
