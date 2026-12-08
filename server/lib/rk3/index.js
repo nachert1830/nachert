@@ -142,6 +142,8 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   /* неделя открытых шагов: сверх настройки — шаги недели, пока часы сервера внутри срока (проверка — на каждый запрос, не из кэша) */
   const weekOf=t=>{ const w=cfg().week; return w&&t>=w.from&&t<w.until?w:null; };
   async function week(){ try{ const w=weekOf(now()); if(!w) return null; await member0(); return MC&&MC.wk===false?null:w; }catch(e){ return null; } }
+  /* 08.12 (решение автора): на неделе шаги 1–6 открыты всем посетителям, без входа */
+  async function freeNow(){ try{ const w=await week(); if(w) return FREE.concat(w.steps.filter(id=>!FREE.includes(id))); }catch(e){} return FREE; }
   async function member(){ const v=await member0(); try{ const w=await week(); if(w) return v.concat(w.steps.filter(id=>!v.includes(id))); }catch(e){} return v; }
   /* аудит п. 7: каждая смена настройки — в журнал (кто, когда, было, стало; последние 50 записей в той же записи config) */
   let WHO='бот';
@@ -213,11 +215,11 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   const reply=o=>json(200,o,{'Cache-Control':'private, no-store'});
 
   R['GET /api/rk3/info']=async()=>{ const c=cfg(), p=deps.payOn&&deps.payOn(), o=await opts(), w=await week();
-    return json(200,Object.assign({free:FREE,member:await member(),soon:o.soon,prices:c.prices,pay:!!p,contact:o.contact,sbp:o.payUrl,until:untilFrom(now()),topics:topicsPublic(),maxDev:MAX_DEV},
+    return json(200,Object.assign({free:await freeNow(),member:await member(),soon:o.soon,prices:c.prices,pay:!!p,contact:o.contact,sbp:o.payUrl,until:untilFrom(now()),topics:topicsPublic(),maxDev:MAX_DEV},
       w?{week:{until:w.until,steps:w.steps}}:{},c.gift!==false?{giftN:GIFT_N}:{}),{'Cache-Control':'no-store'}); };
 
   R['GET /api/rk3/task']=async req=>{ const q0=req.query||{}, id=String(q0.id||''), T=GEN.TOP(id); if(!T) fail(404,'Нет такого шага.');
-    await gate(req,FREE.includes(id),(await member()).includes(id));
+    await gate(req,(await freeNow()).includes(id),(await member()).includes(id));
     const seed=seedOf(q0.seed), q=GEN.make(id,seed,q0.hard==='1'); if(!q) fail(500,'Не удалось составить задачу — попробуй ещё раз.');
     return reply({T:topicFull(T),Q:qsFor(id,q),q:ser(q)}); };
 

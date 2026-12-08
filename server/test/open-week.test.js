@@ -25,15 +25,16 @@ const ownerCode=async(c,seats)=>(await c.call('POST','/api/admin/rk3/codes',{sea
 const status=(c,who)=>c.call('GET','/api/rk3/status',undefined,{as:who});
 async function paid(c,id,who){ await stud(c,id,who); const r=await c.call('POST','/api/rk3/redeem',{code:await ownerCode(c,1)},{as:who}); assert.equal(r.status,200,JSON.stringify(r.data)); }
 
-test('Неделя: шаги 1–6 — любому вошедшему; шаги 7–11, пробный РК3, печать и методика — только с доступом; шаг 1 — и без входа',async()=>{
+test('Неделя: шаги 1–6 — всем, и без входа; шаги 7–11, пробный РК3, печать и методика — только с доступом; шаг 1 — и без входа',async()=>{
   const {c}=await setup(); await stud(c,1,'f');
   for(const id of WEEK) assert.equal((await task(c,id,'f')).status,200,id);
   for(const id of REST){ const r=await task(c,id,'f'); assert.equal(r.status,402,id); assert.equal(r.data.pay,true); }
   for(const p of ['/api/rk3/ticket?seed=3','/api/rk3/set?kind=all','/api/rk3/topics','/api/rk3/theory']) assert.equal((await c.call('GET',p,undefined,{as:'f'})).status,402,p);
   assert.equal((await task(c,'perp','anon')).status,200,'шаг 1 — без входа');
-  const g=await task(c,'fig','anon'); assert.equal(g.status,401); assert.equal(g.data.member,true,'гостю — «войди, шаг откроется бесплатно»');
+  for(const id of WEEK) assert.equal((await task(c,id,'anon')).status,200,'без входа: '+id);
+  assert.equal((await task(c,'csph','anon')).status,401);
   const i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data;
-  assert.deepEqual(i.free,['perp']); assert.deepEqual(i.member,WEEK); assert.equal(i.week.until,AT('2026-12-13T21:00:00Z')); assert.equal(i.giftN,3);
+  assert.deepEqual(i.free,WEEK); assert.deepEqual(i.member,WEEK); assert.equal(i.week.until,AT('2026-12-13T21:00:00Z')); assert.equal(i.giftN,3);
   /* с доступом — всё */
   await paid(c,2,'p'); for(const id of WEEK.concat(REST)) assert.equal((await task(c,id,'p')).status,200,id);
   assert.equal((await c.call('GET','/api/rk3/ticket?seed=3',undefined,{as:'p'})).status,200);
@@ -45,7 +46,8 @@ test('Неделя: закрывается сама по часам сервер
   c.clock.t=AT('2026-12-13T21:00:00Z');   /* 14.12 00:00 МСК: кэш настроек (минута) не держит неделю открытой */
   for(const id of WEEK.slice(1)) assert.equal((await task(c,id,'f')).status,402,id);
   assert.equal((await task(c,'perp','f')).status,200,'шаг 1 — как раньше'); assert.equal((await task(c,'perp','anon')).status,200);
-  const i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.deepEqual(i.member,['perp']); assert.equal(i.week,undefined);
+  assert.equal((await task(c,'fig','anon')).status,401);
+  const i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data; assert.deepEqual(i.member,['perp']); assert.deepEqual(i.free,['perp']); assert.equal(i.week,undefined);
   /* тесты из старого набора идут 17.10 — недели нет */
   const old=await setup({},'2026-10-17T10:00:00Z'); await stud(old.c,1,'f'); assert.equal((await task(old.c,'fig','f')).status,402);
   /* RK3_WEEK=off — выключена; владелец — /rk3 week off|on */

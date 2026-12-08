@@ -57,9 +57,11 @@ async function server(UA,site){ const {club}=require('../server/test/helpers'), 
     { await page.goto(URL+'new/#/ng/rk3/p/csph'); await page.waitForTimeout(1500); const t=await page.evaluate(()=>document.querySelector('#view').innerText);
       if(!/доступ|Открыть|оплат/i.test(t)) B(N+': шаг 7 бесплатному — закрыт',t.slice(0,200)); }
     /* 2. страница оплаты: анонс и сравнение */
+    await as(null,'#/ng/rk3'); await shot('guest-wall');
+    await as(null,'#/ng/rk3/p/tsph'); { const ok=await page.evaluate(()=>!!document.querySelector('#rk3Sol svg')&&!document.querySelector('.rk3-lock')); if(!ok) B(N+': гость — шаг 4 открыт без входа','нет чертежа'); }
     await as(S.free,'#/ng/rk3/buy'); await shown('.rk3w','анонс недели на странице оплаты'); await shown('.rk3c','сравнение на странице оплаты');
     { const t=await page.evaluate(()=>document.querySelector('.rk3c').innerText);
-      for(const k of ['Бесплатно, со входом, до 13.12','шаги 1–6','С оплатой','шаги 7–11','пробный РК3 с билетами','расширенный ИИ-наставник','3 промокода друзьям','доступ до']) if(!t.includes(k)) B(N+': сравнение — «'+k+'»',t); }
+      for(const k of ['Бесплатно, до 13.12','шаги 1–6','С оплатой','шаги 7–11','пробный РК3 с билетами','расширенный ИИ-наставник','3 промокода друзьям','доступ до']) if(!t.includes(k)) B(N+': сравнение — «'+k+'»',t); }
     await shot('buy',true);
     /* 3. экран РК3 — без новых плашек (решение автора 08.12: всё о неделе, подарке и промокодах — в окне кнопки «РК3» справа сверху) */
     const panel=async()=>{ await page.evaluate(()=>{ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remove()); const b=document.getElementById('rk3Hdr'); if(b) b.click(); }); await page.waitForTimeout(1300); };
