@@ -11,6 +11,7 @@
    GET  /api/admin/lab/export — строки таблицы lab (JSON-массив) для tools/analyze-ab.js; волна 07.12 разбирается там (docs/PREREG-2026-12-07.md).
        e (07.12): fail {t, sd, kind num|self, fb, src, k} · retry {t, sd, ok, n} · reveal {t, sd} · visit {pg} · plan/plan_no/plan_back {t} · plan_ok {t, w}
           · watch/watch_end {t, sd} · pred {t, sd, k, ok} · pred_skip {t, sd, k}; у start/res — номер варианта sd.
+       e (тетради и ДЗ, 08.12, без ветвей): wbs {c, n, m} · wbr {c, n, r, h} · dzs {d, n, m} · dzchk {d, n, ok, m}.
        e (волна W1–W6): stuck {t, sd, k, sig errors|back|gaming, a show|go|no|off} · gap {t, sd, k} · back {t, sd, k, a} · bank {n, a, t?} · aar {n, a, t?}.
    digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
    Таблица lab, хранится 400 дней (уборка — app.js → maintain). */
@@ -72,6 +73,14 @@ function clean2(e,x){
   if(e==='rkg_start'||e==='rkg_done'){ if(!/^(mix|ng|ig)$/.test(x.mode)) return null; const o={e,mode:x.mode}; if(e==='rkg_done'){ const pc=clamp(x.pc,0,100); if(pc==null) return null; o.pc=pc; } return o; }
   if(e==='ig_nk'){ const type=String(x.type==null?'':x.type); if(!/^[a-z0-9_-]{1,16}$/i.test(type)) return null; return {e,type,ok:x.ok?1:0}; }
   if(e==='dzc'){ const d=String(x.d==null?'':x.d); if(!/^(ng|ig)\d{1,2}$/.test(d)) return null; const o={e,d}, n=clamp(x.n,1,99); if(x.n!=null&&n!=null) o.n=n; return o; }
+  /* тетради и ДЗ (08.12, инструмент без ветвей; docs/lab/WAVE2-SPEC.md «Тетради и ДЗ»): c — предмет, n — номер задачи тетради / вариант ДЗ */
+  if(e==='wbs'||e==='wbr'){ if(!/^(ng|ig)$/.test(x.c)) return null; const n=clamp(x.n,1,99); if(n==null||x.n==null) return null; const o={e,c:x.c,n};
+    if(e==='wbs'){ o.m=x.m==='try'?'try':'watch'; return o; }
+    const r=clamp(x.r,0,2); if(r==null||x.r==null) return null; o.r=r; o.h=clamp(x.h,0,40)||0; return o; }
+  if(e==='dzs'||e==='dzchk'){ const d=String(x.d==null?'':x.d); if(!/^(ng|ig)\d{1,2}$/.test(d)) return null; const n=x.n==null?null:clamp(x.n,1,99); if(e==='dzs'&&n==null) return null;
+    const o={e,d}; if(n!=null) o.n=n;   /* dzchk без n — «Сверь свой лист» со своими числами, вариант не выбран */
+    if(e==='dzs'){ o.m=x.m==='try'?'try':'watch'; return o; }
+    const m=String(x.m==null?'':x.m); if(!/^[01]{0,40}$/.test(m)) return null; o.ok=x.ok?1:0; o.m=m; return o; }
   /* V6–V7: использование функции; опрос после РК3 — готовность 1–5 и что помогло (текст «что мешало» — отдельно, без lid: POST /api/lab/svytext) */
   if(e==='use'){ return FEAT.indexOf(x.f)>=0?{e,f:x.f}:null; }
   if(e==='svy'){ const r=clamp(x.r,1,5); if(r==null||x.r==null) return null; const h=x.h==='none'||FEAT.indexOf(x.h)>=0?x.h:null; if(!h) return null; return {e,r,h}; }
