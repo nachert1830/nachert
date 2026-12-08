@@ -877,7 +877,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mut);fon
 }
 
 /* ═════════ v3+: плеер, тетрадь ═════════ */
-svg.dwg text.lbl.g{fill:#1b6b45}
+svg.dwg text.lbl.g{fill:#1b6b45}svg.dwg text.lbl.v{fill:#6b2f99}
 svg.dwg text.lbl.pt{font-size:12px}
 svg.dwg .g-old{opacity:.92}
 /* свой цвет у каждого посредника: сам посредник, сечения тел, линии связи и точки — одним цветом (DRAW: it.col → g.mc) */
@@ -5922,6 +5922,8 @@ const PAL = {
   aux:'#3567b5',        // линии построения (синий карандаш, как в учебнике)
   res:'#c9302c',        // результат, искомое (красный)
   grn:'#1f7a4f',        // второй результат / проверка (зелёный)
+  s1:'#1f7a4f',         // темы «Сферы»: поверхность 1
+  s2:'#7c3aad',         // темы «Сферы»: поверхность 2
   dim:'#3567b5',        // размерные
   conn:'#9dbbe0',       // линии связи — тонкие светло-синие, как в учебнике
   ghost:'#cfd2d8',      // подложка
@@ -6069,8 +6071,13 @@ const K = { main:[PAL.ink,null,W.main], thin:[PAL.thin,null,W.thin],
   resd:[PAL.res,'5 3',W.res], grn:[PAL.grn,null,W.res], grnd:[PAL.grn,'5 3',W.res],
   ghost:[PAL.ghost,null,1.3], dash:[PAL.ink,'6 3',W.thin], hid:[PAL.ink,'6 3.5',1.35],
   axis:[PAL.ink,'14 3 2 3',W.thin], conn:[PAL.conn,null,W.conn],
-  paper:['#ffffff',null,W.main+1.8] };   /* «ластик»: закрывает линию условия, которая на ответе оказалась невидимой */
-const LC = { res:'r', resd:'r', aux:'a', auxd:'a', grn:'g', grnd:'g' };
+  paper:['#ffffff',null,W.main+1.8],
+  /* 09.12, темы «Сферы» РК3: поверхность 1 — зелёная, поверхность 2 — фиолетовая (очерк, ось, отрезки-окружности на ней);
+     вспомогательная сфера — тонкая штрихпунктирная синяя */
+  s1:[PAL.s1,null,W.main], s1a:[PAL.s1,'14 3 2 3',1], s1c:[PAL.s1,null,1.7],
+  s2:[PAL.s2,null,W.main], s2a:[PAL.s2,'14 3 2 3',1], s2c:[PAL.s2,null,1.7],
+  sph:[PAL.aux,'12 3 2 3',1] };   /* «ластик»: закрывает линию условия, которая на ответе оказалась невидимой */
+const LC = { res:'r', resd:'r', aux:'a', auxd:'a', grn:'g', grnd:'g', s1:'g', s1a:'g', s1c:'g', s2:'v', s2a:'v', s2c:'v', sph:'a' };
 function kk(k){ return K[k||'main']||K.main; }
 
 const ANC = {
@@ -6153,7 +6160,7 @@ curve(it,ctx){ const k=kk(it.k); const p=it.p.map(q=>ctx.T(q));
 
 /* точка с подписью */
 pt(it,ctx){ const P=ctx.T(it.at);
-  const c = it.k==='res'?PAL.res : it.k==='aux'?PAL.aux : it.k==='grn'?PAL.grn : PAL.ink;
+  const c = it.k==='res'?PAL.res : it.k==='aux'?PAL.aux : it.k==='grn'?PAL.grn : /^s[12]/.test(it.k||'')?PAL[it.k.slice(0,2)] : PAL.ink;
   if(ctx.halo){ ctx.out.push(el('circle',{cx:P[0],cy:P[1],r:7,fill:PAL.halo,'fill-opacity':.6})); return; }
   if(!it.nodot) ctx.out.push(el('circle',{class:'pd','data-pr':N((it.r||2.6)/2.6),cx:P[0],cy:P[1],r:it.r||2.6,fill:it.hollow?'#fff':c,stroke:c,'stroke-width':1.3}));
   if(it.l) text(ctx,it.at,it.l,'lbl pt '+(LC[it.k]||''),...anc(it.la)); },
@@ -6177,6 +6184,11 @@ ext(it,ctx){ line(ctx,it.a,it.b,PAL.dim,'3 2',W.dim); },
 
 /* знак прямого угла */
 sq(it,ctx){ const v=it.at, d1=unit(sub(it.p1,v)), d2=unit(sub(it.p2,v)), s=it.s||7;
+  /* 09.12: it.px — сторона знака в пикселях экрана (на телефоне виден, при увеличении не мельчает): путь пересчитывает DOTPX */
+  if(it.px){ const V=ctx.T(v), A=unit(sub(ctx.T([v[0]+d1[0],v[1]+d1[1]]),V)), B=unit(sub(ctx.T([v[0]+d2[0],v[1]+d2[1]]),V)), k=it.k==='res'?PAL.res:it.k==='aux'?PAL.aux:(K[it.k]||K.main)[0];
+    if(ctx.halo){ ctx.out.push(el('circle',{cx:N(V[0]),cy:N(V[1]),r:9,fill:PAL.halo,'fill-opacity':.5})); return; }
+    const S=s*2, d='M'+N(V[0]+A[0]*S)+','+N(V[1]+A[1]*S)+' L'+N(V[0]+(A[0]+B[0])*S)+','+N(V[1]+(A[1]+B[1])*S)+' L'+N(V[0]+B[0]*S)+','+N(V[1]+B[1]*S);
+    ctx.out.push(el('path',{class:'sqm','data-sq':[V[0],V[1],A[0],A[1],B[0],B[1]].map(N).join(','),'data-px':it.px,d,fill:'none',stroke:k,'stroke-width':it.w||1.4,'stroke-linejoin':'miter'})); return; }
   const p1=[v[0]+d1[0]*s, v[1]+d1[1]*s], p3=[v[0]+d2[0]*s, v[1]+d2[1]*s];
   const p2=[v[0]+(d1[0]+d2[0])*s, v[1]+(d1[1]+d2[1])*s];
   const k=it.k==='res'?PAL.res:it.k==='aux'?PAL.aux:PAL.ink;
@@ -6590,7 +6602,9 @@ const escH=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').re
 window.DOTPX=function(svg,zs){ try{ if(!svg||!svg.viewBox) return; const vb=svg.viewBox.baseVal; if(!vb||!vb.width) return;
   const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height); if(!(u>0)) return;
   const R=(window.innerWidth<900?2.4:2.7)/(u*(zs||1));
-  svg.querySelectorAll('circle.pd').forEach(c=>c.setAttribute('r',(R*(+c.dataset.pr||1)).toFixed(3))); }catch(e){} };
+  svg.querySelectorAll('circle.pd').forEach(c=>c.setAttribute('r',(R*(+c.dataset.pr||1)).toFixed(3)));
+  svg.querySelectorAll('path.sqm').forEach(p=>{ const q=p.dataset.sq.split(',').map(Number), s=(+p.dataset.px||10)/(u*(zs||1)), f=v=>v.toFixed(2);
+    p.setAttribute('d','M'+f(q[0]+q[2]*s)+','+f(q[1]+q[3]*s)+' L'+f(q[0]+(q[2]+q[4])*s)+','+f(q[1]+(q[3]+q[5])*s)+' L'+f(q[0]+q[4]*s)+','+f(q[1]+q[5]*s)); }); }catch(e){} };
 /* 03.12: чертежи РК3 (.rk3-fig, .rkp-fig) — подписи одного размера на экране, как линии и точки. Раньше кегль был в единицах листа:
    высокий эпюр вписывался по высоте, лист уменьшался — и буквы мельчали, а линии (non-scaling-stroke) оставались толстыми.
    Теперь при любом размере чертежа подпись ≈ 13 px на телефоне и 14 px на компьютере; после смены кегля подписи расставляются заново. */
@@ -6637,7 +6651,7 @@ window.PZ=(function(){
       if(ms>0||z.live) L.style.willChange='transform';
       const tr=(S===1&&Z.x===0&&Z.y===0&&!z.inset)?'':'translate3d('+Z.x.toFixed(2)+'px,'+(Z.y+dy0()).toFixed(2)+'px,0) scale('+S.toFixed(4)+')';
       if(L.style.transform!==tr) L.style.transform=tr;
-      L._pzS=S; box.classList.toggle('zoomed',Z.s>1.01);
+      L._pzS=S; box.classList.toggle('zoomed',Z.s>1.01); z.ta();
       clearTimeout(st); st=setTimeout(settle,(ms>0?ms:0)+140); };
     /* жест закончился: слой снова растровый как обычно (чёткие линии), подписи и точки — под новый масштаб */
     const settle=()=>{ const L=layer(); if(!L||z.live) return; L.style.willChange=''; L.style.transition='';
@@ -6662,7 +6676,9 @@ window.PZ=(function(){
     z.sync=()=>{ const L=layer(); if(L&&L!==z.L){ z.L=L; z.apply(0); } };
     /* ── указатели ── */
     const P=new Map(); let pin=null, lastTap=null, tapT=0;
-    box.style.touchAction='none'; box.classList.add('pz-on');
+    /* o.scroll (09.12, лист пробного РК3 среди текста): без увеличения один палец и колесо листают страницу, масштаб — щипком и Ctrl+колесом */
+    z.ta=()=>{ const v=z.o.scroll&&z.Z.s<=1.01?'pan-y':'none'; if(box.style.touchAction!==v) box.style.touchAction=v; };
+    z.ta(); box.classList.add('pz-on');
     /* 07.12: Safari на iPhone не всегда слушается touch-action — щипок двумя пальцами уходил в масштаб всей страницы, жест чертежа
        обрывался (pointercancel), и чертёж не приближался. Два пальца и жесты Safari над чертежом — только наши (как у 3D) */
     const no2=e=>{ if(e.touches&&e.touches.length>1&&e.cancelable) e.preventDefault(); };
@@ -6688,7 +6704,7 @@ window.PZ=(function(){
         lastTap={t:now,x:p.x,y:p.y}; if(z.o.onTap){ clearTimeout(tapT); tapT=setTimeout(()=>{ lastTap=null; try{ z.o.onTap(); }catch(err){ console.error(err); } },300); } return; }
       if(z.Z.s<=1.01&&z.o.onSwipe&&Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&dt<900){ try{ z.o.onSwipe(dx<0?1:-1); }catch(err){ console.error(err); } } };
     box.addEventListener('pointerup',up); box.addEventListener('pointercancel',up);
-    box.addEventListener('wheel',e=>{ if(skip(e)) return; e.preventDefault(); z.Z.user=true;
+    box.addEventListener('wheel',e=>{ if(skip(e)) return; if(z.o.scroll&&!e.ctrlKey&&z.Z.s<=1.01) return; e.preventDefault(); z.Z.user=true;
       if(!e.ctrlKey&&z.Z.s>1.01&&(Math.abs(e.deltaX)>.5||e.shiftKey)){ z.Z.x-=e.deltaX||(e.shiftKey?e.deltaY:0); if(!e.shiftKey) z.Z.y-=e.deltaY; z.apply(0); return; }
       at(z.Z.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY,0); },{passive:false});
     /* жест не должен превращаться в клик по чертежу (переход на шаг, «откуда точка») */
@@ -27983,7 +27999,7 @@ return {view,today,GEN,MODES,_:{norm,canon,rot,mirror,sameRot,allVis,isoSig,view
 (function(){
   /* 07.12 (S2): у шага РК3 (.rk3-fig) удержания больше нет — там настоящий масштаб жестами (PZ); удержание поверх него
      открывало копию чертежа над чертежом («чертёж вылазит два раза») */
-  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig, .rk3-fig:not(.pz-on):not(#rk3Sol .rk3-fig)';   /* 08.12: у шагов РК3 — только жесты PZ, копии поверх никогда */
+  const SEL='.sp-o, .rkg-po, .r2-fig, .rkg-fig';   /* 09.12: у чертежей РК3 (шаги, пробный билет) — только жесты PZ; удержание открывало копию поверх — «два чертежа, маленький и большой» */
   let tm=null, el=null, x0=0, y0=0, fired=false, ov=null;
   const close=()=>{ clearTimeout(tm); tm=null; el=null; if(ov){ ov.remove(); ov=null; document.documentElement.classList.remove('zm-on'); } };
   function open(t){ const svg=t.querySelector('svg'); if(!svg) return; fired=true;
@@ -30755,6 +30771,8 @@ function examView(v){
       else keep(draw,'[data-q="'+q.L+'"]'); }
     v.querySelectorAll('[data-self]').forEach(b=>b.addEventListener('click',()=>mark(EX.qs.find(z=>z.L===b.closest('[data-q]').dataset.q),b.dataset.self==='1')));
     const ag=v.querySelector('[data-again]'); if(ag) ag.addEventListener('click',()=>{ EX=null; draw(); window.scrollTo({top:0,behavior:'instant'}); });
+    /* 09.12: листы билета — те же жесты, что у шага (щипок, Ctrl+колесо, двойное касание); страница листается как обычно */
+    if(window.PZ) v.querySelectorAll('.rkp-xq .rk3-fig').forEach(f=>PZ.attach(f,{state:{s:1,x:0,y:0},max:6,scroll:true}));
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
   draw(); return 'Пробный РК3 · Подготовка к РК3'; }
 
