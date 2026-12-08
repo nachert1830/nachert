@@ -135,7 +135,7 @@ const css=document.createElement('style');
 css.textContent=`
 .tu-fab{position:fixed;right:18px;bottom:calc(var(--tabh,64px) + 16px + env(safe-area-inset-bottom));z-index:330;display:inline-flex;align-items:center;gap:9px;height:52px;padding:0 18px 0 8px;border:0;border-radius:99px;background:var(--ink,#15161a);color:var(--paper,#fff);font:800 15px var(--sans,system-ui);cursor:pointer;box-shadow:0 16px 34px -14px rgba(8,11,18,.7);transition:transform .2s}
 .tu-fab:hover{transform:translateY(-2px)}
-.tu-fab i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#1f47d6,#e8392b);color:#fff;font:800 16px var(--sans,system-ui);font-style:normal}
+.tu-fab i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--paper,#fff);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);color:#fff;font:800 16px var(--sans,system-ui);font-style:normal}
 .tu-fab u{position:absolute;top:2px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--red,#e8392b);box-shadow:0 0 0 2px var(--paper,#fff)}
 @media (min-width:900px){.tu-fab{bottom:24px}}
 .tu{position:fixed;z-index:340;display:flex;flex-direction:column;background:var(--paper,#fff);color:var(--ink,#15161a);font:15.5px/1.5 var(--sans,system-ui);box-shadow:0 24px 60px -20px rgba(8,11,18,.55);border:1px solid var(--line,#e3e6ec)}
@@ -195,7 +195,7 @@ document.head.appendChild(css);
 
 /* ── окно ── */
 const S={open:false,busy:false,w:null,st:null,photo:null,err:''};
-const fab=document.createElement('button'); fab.className='tu-fab'; fab.type='button'; fab.hidden=true; fab.innerHTML='<i>Н</i>Наставник'; fab.setAttribute('aria-label','Открыть наставника');
+const fab=document.createElement('button'); fab.className='tu-fab'; fab.type='button'; fab.hidden=true; fab.innerHTML='<i>'+(window.TSTAR?TSTAR.html(24):'Н')+'</i>Наставник'; fab.setAttribute('aria-label','Открыть наставника');
 const box=document.createElement('section'); box.className='tu'; box.hidden=true; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Наставник');
 box.innerHTML=`<div class="tu-h"><div><b>Наставник</b><small data-sub></small></div><span class="sp"></span><button class="tu-ib" data-menu title="Начать заново" aria-label="Начать заново">↺</button><button class="tu-ib" data-close aria-label="Закрыть">✕</button></div>
 <div class="tu-mode" role="tablist" aria-label="Режим"><button data-mode="coach" role="tab" title="Подсказки по шагам: сначала наводка, потом идея, потом решение">Наставник</button><button data-mode="explain" role="tab" title="Объясняет решение полностью — если уже пробовал сам или готовишься к защите">Разбор</button></div>
