@@ -5799,14 +5799,14 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
 <link rel="stylesheet" href="night.css?v=5">
-<link rel="stylesheet" href="rk3tutor.css?v=7">
+<link rel="stylesheet" href="rk3tutor.css?v=8">
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=32">
+<link rel="stylesheet" href="blue.css?v=35">
 <link rel="stylesheet" href="loader.css?v=2"><script src="pii.js?v=1"></script><script src="loader.js?v=2"></script>
-<link rel="stylesheet" href="rk3sale.css?v=9">
+<link rel="stylesheet" href="rk3sale.css?v=11">
 </head>
 <body>
 <a class="skip" href="#view">К содержимому</a>
@@ -5872,7 +5872,7 @@ var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.styl
      телефон / компьютер), иначе новому посетителю — встроенный гостевой (tools/home-snap.js; вошедшему без своего снимка — заглушка) -->
 <template id="homesnap0"><!--homesnap--><div data-p="v"><div class="wrap page home bh" id="v8h">
 <section class="bh-news" aria-label="Сейчас важно"><div class="hn" id="hnews"><div class="hn-c bn bn-lock" data-k="ng"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><a class="bn-cov" href="#/ng/rk3" aria-label="Подготовка к РК3 по начерту — что внутри"></a>
-<span class="bn-veil"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6"></rect><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"></path><circle cx="12" cy="15.3" r="1.3" fill="currentColor"></circle></svg><b>РК3 по начерту</b><small>11 шагов, теория и пробный РК</small><a class="bn-go" href="#/ng/rk3/buy">Разблокировать</a></span></div><a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по инже</span></b></a></div></section>
+<span class="bn-veil"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6"></rect><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"></path><circle cx="12" cy="15.3" r="1.3" fill="currentColor"></circle></svg><b>РК3 по начерту</b><small>6 шагов, теория, бесплатно</small><a class="bn-go bn-start" href="#/ng/rk3">Начать</a></span></div><a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по инже</span></b></a></div></section>
 <section class="bh-ai" id="hsearch" aria-labelledby="agH">
 <h1 id="agH" class="bh-h">Чем помочь?</h1>
 <div class="bh-bar"><button type="button" class="bh-back" aria-label="Закрыть поиск"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><div class="bh-box"><div id="hsMount"><form class="sr-form" role="search" action="#" autocomplete="off"><span class="sr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></span>
@@ -29840,7 +29840,10 @@ const isMem=id=>MEMBER.includes(id)&&!isFree(id);
 const signed=()=>!!tok();
 const isOpen=id=>isFree(id)||(isMem(id)&&signed());
 /* «шаги 1, 4 и 7» — номера открытых без оплаты шагов для подписей */
-const nums=L=>{ const n=L.map(id=>TOP(id)).filter(T=>T&&!T.x).map(NUM); return n.length<2?n.join(''):n.slice(0,-1).join(', ')+' и '+n[n.length-1]; };
+const nums=L=>{ const n=L.map(id=>TOP(id)).filter(T=>T&&!T.x).map(NUM);
+  /* 08.12: подряд идущие — диапазоном: «1–6» */
+  if(n.length>=3&&n.every((x,i)=>i===0||+x===+n[i-1]+1)) return n[0]+'–'+n[n.length-1];
+  return n.length<2?n.join(''):n.slice(0,-1).join(', ')+' и '+n[n.length-1]; };
 const openIds=()=>FREE.concat(MEMBER.filter(id=>!isFree(id)));
 const paidLeft=()=>MAIN.filter(T=>!openIds().includes(T.id)).length;
 const leftTxt=()=>{ const n=paidLeft(); return n+' '+(n%10===1&&n%100!==11?'шаг':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'шага':'шагов'); };
@@ -29879,6 +29882,36 @@ function codesHTML(A){ const L=(A&&A.codes)||[]; if(!L.length) return '';
   const nfree=L.filter(c=>c.seats>c.used).length;
   return `<section class="rk3-codes" id="rk3Codes"><h2 class="sp-h2">Мои промокоды для одногруппников</h2><p class="rk3-pay-lead">Каждому — свой промокод: он одноразовый. Одногруппник входит в свой аккаунт и вводит его на странице доступа.</p>
     <ul>${rows.join('')}</ul>${nfree>1?`<button type="button" class="btn" data-rk3copyall>Скопировать все свободные (${nfree})</button>`:''}</section>`; }
+/* ══ 08.12: «Неделя открытых шагов перед РК3» и подарки заплатившим (server/lib/rk3: /api/rk3/info → week, /api/rk3/status → gift) ══
+   Всё здесь — в try/catch: сбой = прежняя страница. Неделя кончилась (сервер больше не присылает week) — строки и подписи пропадают сами. */
+const WK=()=>{ try{ const w=INFO&&INFO.week; return w&&w.until>Date.now()?w:null; }catch(e){ return null; } };
+const dm=t=>{ const d=new Date(t+3*3600e3); return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0'); };   /* ДД.ММ по Москве */
+const wkTo=w=>dm(w.until-1);
+function weekHTML(){ try{ const w=WK(); if(!w) return '';
+  return `<p class="rk3w" role="note"><span class="rk3w-i" aria-hidden="true">🔓</span><span><b>Неделя открытых шагов перед РК3:</b> шаги 1–${w.steps.length} бесплатно для всех, до ${wkTo(w)}</span></p>`; }catch(e){ return ''; } }
+/* сравнение: что бесплатно и что даёт оплата (срок доступа — из ответа сервера: until) */
+function cmpHTML(I){ try{ I=I||INFO||{}; const w=WK(), op=openIds().map(id=>TOP(id)).filter(T=>T&&!T.x).map(NUM), n=op.length;
+  const rest=MAIN.filter(T=>!openIds().includes(T.id)).map(T=>T.id);
+  const freeT=w?`Бесплатно, до ${wkTo(w)}`:'Бесплатно', freeL=(n>1?'шаги ':'шаг ')+(nums(openIds())||'1');
+  const P=[rest.length?'всё это + '+(rest.length>1?'шаги ':'шаг ')+nums(rest):'всё это','пробный РК3 с билетами','расширенный ИИ-наставник','3 промокода друзьям'].concat(I.until?[`доступ до ${dateRu(I.until)}`]:[]);
+  return `<div class="rk3c" role="table" aria-label="Что бесплатно и что с оплатой">
+    <div class="rk3c-col" role="row"><b role="columnheader">${esc(freeT)}</b><ul role="cell"><li>${esc(freeL)}</li><li>проверенные подсказки наставника</li></ul></div>
+    <div class="rk3c-col pro" role="row"><b role="columnheader">С оплатой</b><ul role="cell">${P.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`; }catch(e){ return ''; } }
+/* подарок: 3 промокода друзьям — яркая плашка на РК3 и в кабинете; свернуть можно, коды остаются в «Мои промокоды» */
+const GIFT_URL=k=>'https://nachert1830.ru/new/#/ng/rk3/buy/'+encodeURIComponent(k);
+function giftRows(L){ return L.map(c=>`<li class="rk3g-cd${c.used?' used':''}"><code>${esc(c.code)}</code><span class="rk3g-st">${c.used?'активирован'+(c.at?' '+dm(c.at):''):'свободен'}</span>
+   ${c.used?'':`<span class="rk3g-b"><button type="button" class="btn" data-rk3gc="${esc(c.code)}">Скопировать код</button><button type="button" class="btn" data-rk3gl="${esc(c.code)}">Скопировать ссылку</button></span>`}</li>`).join(''); }
+function giftHTML(A,o){ try{ const L=(A&&A.gift)||[]; if(!L.length) return ''; o=o||{}; const free=L.filter(c=>!c.used).length, until=A.access&&A.access.until;
+  return `<section class="rk3g" aria-labelledby="rk3gH"><div class="rk3g-hd"><h2 id="rk3gH"><span aria-hidden="true">🎁</span> Подарок: 3&nbsp;промокода для&nbsp;друзей</h2></div>
+    <p class="rk3g-lead">Спасибо, что ты с нами. Друг получит такой же доступ${until?' — до '+esc(dateRu(until)):''}: все шаги, пробный РК3 и наставник. Каждый код — для одного человека.</p>
+    <ul>${giftRows(L)}</ul></section>`; }catch(e){ return ''; } }
+function gCopy(b,t){ const done=()=>{ const t0=b.dataset.t0||b.textContent; b.dataset.t0=t0; b.textContent='Скопировано ✓'; b.classList.add('ok'); setTimeout(()=>{ b.textContent=t0; b.classList.remove('ok'); },1800); try{ FX.buzz(8); }catch(_){} };
+  const fb=()=>{ try{ const ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); if(ok) return done(); }catch(_){} try{ prompt('Скопируй',t); }catch(_){} };
+  try{ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(done,fb); }catch(e){ fb(); } }
+document.addEventListener('click',e=>{ try{ const b=e.target.closest&&e.target.closest('[data-rk3gc],[data-rk3gl]'); if(!b) return;
+  if(b.dataset.rk3gc) gCopy(b,b.dataset.rk3gc); else gCopy(b,GIFT_URL(b.dataset.rk3gl)); try{ TRACK('rk3_gift',{ev:b.dataset.rk3gc?'code':'link'}); }catch(_){} }catch(_){} });
+/* ссылка друга: #/ng/rk3/buy/RK3-XXXX-XXXX-XXXX — код подставляется в форму сам (и переживает вход: lk_ret вернёт на ту же ссылку) */
+function giftIn(){ try{ const m=/\/buy\/([^/?#]+)/.exec(location.hash||''); if(!m) return ''; const k=decodeURIComponent(m[1]).toUpperCase(); return /^RK3-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(k)?k:''; }catch(e){ return ''; } }
 /* 03.12: страница покупки — как распродажа, но без дешёвых приёмов: честная скидка группы (5 мест против 5 × «только я»),
    настоящий срок (сколько дней до РК3 по плану семестра), что внутри — четыре пункта, один крупный «Оплатить». Без даты конца доступа. */
 const RUB=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
@@ -29910,9 +29943,9 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, ch
      return left>0&&left<=30?`<p class="rk3-of rk3-soonend">Доступ — до ${dateRu(I.until)} (конец семестра): осталось ${left} ${left%10===1&&left%100!==11?'день':left%10>=2&&left%10<=4&&(left%100<12||left%100>14)?'дня':'дней'}.</p>`:''; })()}
    <p class="rk3-of"><a href="../oferta/" target="_blank" rel="noopener">Условия, цены и оферта</a> (доступ — до конца семестра, возврат) · Оплатили, а доступа нет? Пишите в поддержку: <a href="https://t.me/andrew18m" target="_blank" rel="noopener">@andrew18m</a></p>
    <p class="rk3-err" role="alert" data-rk3payerr>${esc(o.payErr||'')}</p>
-   <details class="rk3-promo"${o.err?' open':''}><summary>Есть промокод?</summary>
+   <details class="rk3-promo"${o.err||giftIn()?' open':''}><summary>Есть промокод?</summary>${giftIn()?'<p class="rk3g-in">🎁 Код от друга уже подставлен'+(guest?' — войди и нажми «Активировать»':' — нажми «Активировать»')+'.</p>':''}
     <form class="rk3-code" data-rk3code><label class="vh" for="rk3CodeIn">Промокод</label>
-     <div class="rk3-code-row"><input id="rk3CodeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="RK3-XXXX-XXXX-XXXX"><button class="btn pri">Активировать</button></div>
+     <div class="rk3-code-row"><input id="rk3CodeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="RK3-XXXX-XXXX-XXXX" value="${esc(giftIn())}"><button class="btn pri">Активировать</button></div>
      <p class="rk3-err" role="alert">${esc(o.err||'')}</p></form></details>
    ${guest?'<p class="rk3-of">Чтобы оплатить, нужно <a href="#" data-rk3login>войти</a></p>':''}
   </section>`; }
@@ -30172,12 +30205,18 @@ function wallHTML(body,wait){ const P=(INFO&&INFO.prices)||{1:199,5:499}, pv=pvO
    <button type="button" class="rk3-wall-eye" data-rk3peek aria-label="Коснитесь для предпросмотра">${EYE_IG}<b>Коснитесь для предпросмотра</b><small>план подготовки к РК3</small></button>
    <aside class="rk3-wall-card" aria-label="Подготовка к РК3">
     <h2>Подготовка и пробный РК3</h2>
-    <ol class="rk3-wall-plan" aria-label="План: 11 шагов и пробный РК3">${MAIN.map((T,i)=>i===0?`<li class="free"><a href="${HR('ng','rk3','p',T.id)}">${esc(T.t)}<i>бесплатно</i></a></li>`:`<li>${esc(T.t)}</li>`).join('')}<li class="x">Пробный РК3</li></ol>
+    ${(()=>{ const op=T=>MAIN.indexOf(T)===0||isFree(T.id)||isMem(T.id), F=MAIN.filter(op), Rs=MAIN.filter(T=>!op(T)), n=T=>MAIN.indexOf(T)+1;
+      /* 08.12: план — два блока: открытые шаги (зелёная метка) и остальное в полной подготовке */
+      return `<div class="rk3-wall-plan" aria-label="План: ${MAIN.length} шагов и пробный РК3"><div class="rk3-wp-box"><p class="rk3-wp-h">Открыто сейчас <i>бесплатно</i></p>
+       <ol class="rk3-wp-free">${F.map(T=>`<li class="free"><a href="${HR('ng','rk3','p',T.id)}"${isMem(T.id)&&!signed()?' data-rk3in=""':''}><span class="rk3-wp-n">${n(T)}</span><b>${esc(T.t)}</b></a></li>`).join('')}</ol></div>
+       <p class="rk3-wp-h">В полной подготовке</p>
+       <ol class="rk3-wp-rest">${Rs.map(T=>`<li title="${esc(T.t)}"><span class="rk3-wp-n">${n(T)}</span><span class="rk3-wp-t">${esc(T.t)}</span></li>`).join('')}<li class="x"><span class="rk3-wp-n">★</span>Пробный РК3</li></ol></div>`; })()}
     <a class="rk3-cta light" href="${HR('ng','rk3','buy')}"><span>Открыть доступ · ${RUB(P[1])}</span></a>
    </aside>
    <a class="rk3-wall-bar" href="${HR('ng','rk3','buy')}"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
   </div>`; }
 function bindWall(v){ const w=v.querySelector('[data-rk3wall]'); if(!w) return;
+  { const lg=w.querySelector('.rk3-wall-card [data-rk3login]'); if(lg) lg.addEventListener('click',e=>{ e.preventDefault(); try{ TRACK('rk3_wall_login',{}); }catch(_){} loginTo(); }); }   /* 08.12: гостю — одна кнопка «Войти» */
   const fit=()=>{ if(!w.isConnected) return removeEventListener('resize',fit); if(w.classList.contains('pv')){ w.style.height=''; return; }
     const r=w.getBoundingClientRect(), nb=document.querySelector('.nav-bot'), nr=nb?nb.getBoundingClientRect():null, nt=nr&&nr.height&&nr.top>innerHeight*.5?nr.top:innerHeight;
     w.style.height=Math.max(380,Math.round(nt-r.top-12))+'px'; };
@@ -30193,22 +30232,24 @@ function rk3Btn(){ const hr=document.querySelector('#hdr .hright'); if(!hr) retu
   if(!b){ b=document.createElement('button'); b.type='button'; b.id='rk3Hdr'; b.setAttribute('aria-label','РК3: мои промокоды и поддержка'); b.title='РК3: промокоды и поддержка';
     b.innerHTML=TICK_IC+'<span>РК3</span>';   /* 05.12: без точки — новизну показывает только цвет (.hot) */ b.addEventListener('click',rk3Panel); hr.appendChild(b); }
   /* до первого нажатия кнопка «горит» (и с точкой), после — обычная */
-  const seen=(()=>{ try{ return localStorage.getItem('rk3_panel_seen')==='1'; }catch(e){ return true; } })();
+  const seen=(()=>{ try{ return localStorage.getItem('rk3_panel_seen2')==='1'; }catch(e){ return true; } })();   /* 08.12: новый ключ — неделя и подарок: кнопка горит у всех, пока не откроют */
   b.classList.toggle('hot',!seen); }
 new MutationObserver(()=>{ if(!document.getElementById('rk3Hdr')) rk3Btn(); }).observe(document.getElementById('hdr')||document.documentElement,{childList:true,subtree:true});
 rk3Btn(); if(tok()) setTimeout(()=>access().then(rk3Btn,()=>{}),1500);
 function rk3Panel(){ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remove());
-  try{ localStorage.setItem('rk3_panel_seen','1'); }catch(e){} rk3Btn();
+  try{ localStorage.setItem('rk3_panel_seen','1'); localStorage.setItem('rk3_panel_seen2','1'); }catch(e){} rk3Btn();
   const w=document.createElement('div'); w.className='rk3-jw rk3-pw';
   const close=()=>{ w.remove(); removeEventListener('keydown',key); }, key=e=>{ if(e.key==='Escape') close(); };
   const body=(I,A)=>{ const c=(I&&I.contact)||SUPPORT(), L=(A&&A.codes)||[];
     const acc=!signed()?`<div class="rk3p-st"><span><b>Войди, чтобы увидеть свои промокоды</b><small>Они привязаны к аккаунту, с которого была оплата</small></span><button type="button" class="btn pri" data-rk3pin>Войти</button></div>`
       :A&&A.error?`<div class="rk3p-st"><span><b>Не удалось загрузить</b><small>${esc(A.error)}</small></span><button type="button" class="btn" data-rk3pre>Попробовать ещё раз</button></div>`
       :`<div class="rk3p-st${A&&A.access?' on':''}"><span><b>${A&&A.access?'Доступ к подготовке открыт':'Доступа к подготовке нет'}</b><small>${A&&A.access?(A.access.until?'до '+dateRu(A.access.until):'доступ владельца'):'Купить или ввести промокод — на странице доступа'}</small></span><a class="btn" href="${HR('ng','rk3',A&&A.access?'':'buy').replace(/\/$/,'')}" data-rk3pgo>${A&&A.access?'К подготовке':'Открыть доступ'} →</a></div>`;
-    const codes=signed()&&!(A&&A.error)?(L.length?codesHTML(A):`<p class="rk3p-none">Промокодов пока нет. Они появляются после оплаты тарифа «Группа · 5 человек»: тебе — доступ, одногруппникам — 4 промокода.</p>`):'';
+    /* 08.12: всё о неделе, подарке и промокодах — здесь, в окне кнопки «РК3» (экран РК3 не загромождаем) */
+    const news=signed()&&!(A&&A.error)?giftHTML(A):'';
+    const codes=signed()&&!(A&&A.error)?(L.length?codesHTML(A):A&&A.gift&&A.gift.length?'':`<p class="rk3p-none">Промокодов пока нет. Они появляются после оплаты тарифа «Группа · 5 человек»: тебе — доступ, одногруппникам — 4 промокода.</p>`):'';
     return `<div class="pl-fscrim" aria-hidden="true"></div><div class="pl-sv rk3p" role="dialog" aria-modal="true" aria-labelledby="rk3pH">
-      <div class="rk3p-hd"><h2 id="rk3pH">${TICK_IC}РК3 · промокоды и связь</h2><button type="button" class="rk3p-x" aria-label="Закрыть">✕</button></div>
-      <div class="rk3p-sc"><div class="rk3p-help"><span class="rk3-note-i" aria-hidden="true">!</span><span><b>Нет доступа или промокодов?</b><small>Возможны технические неполадки — напиши в Telegram, всё выдадим.</small></span>
+      <div class="rk3p-hd"><h2 id="rk3pH">${TICK_IC}РК3 · доступ, подарки, связь</h2><button type="button" class="rk3p-x" aria-label="Закрыть">✕</button></div>
+      <div class="rk3p-sc">${news}<div class="rk3p-help"><span class="rk3-note-i" aria-hidden="true">!</span><span><b>Нет доступа или промокодов?</b><small>Возможны технические неполадки — напиши в Telegram, всё выдадим.</small></span>
         <a class="rk3-note-b" href="${esc(tgLink(c))}" target="_blank" rel="noopener">${esc(c)}</a></div>${acc}${codes}
 </div></div>`; };
   const draw=(I,A)=>{ w.innerHTML=body(I,A);
@@ -30255,7 +30296,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   /* 03.12: без доступа — весь раздел под блюром, сверху синяя плашка на один экран (без прокрутки): глаз, «Коснитесь для предпросмотра»
      и «Открыть доступ». Касание блюра — предпросмотр (план видно, шаг 1 открыт как раньше), плашка уходит в полосу снизу. Вошедший, чей доступ
      ещё не известен, видит блюр без плашки — у купившего она не мелькнёт */
-  const wall=!pd&&!(ACC&&ACC.error);
+  const wall=!pd&&!(ACC&&ACC.error)&&!WK();   /* 08.12: в неделю открытых шагов — раздел сразу, без стены */
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq'+(wall?' rk3-wallp':''),body:wall?wallHTML(body,!ACC):body});
   if(wall) bindWall(v);
   bindIn(v);
@@ -30483,7 +30524,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     v.querySelectorAll('[data-schki]').forEach(c=>c.addEventListener('change',()=>{ const box=c.closest('[data-schk]'), all=[...box.querySelectorAll('[data-schki]')].every(x=>x.checked), y=box.querySelector('[data-sself="1"]'); if(y) y.disabled=!all; }));
     v.querySelectorAll('[data-sself]').forEach(b=>on(b,()=>{ if(b.disabled) return; const ok=b.dataset.sself==='1'; fin(ok);
       try{ TRACK('rk3q',{id,q:'self',ok:ok?1:0}); }catch(_){} upd(); }));
-    on(v.querySelector('[data-sfin]'),()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
+    on(v.querySelector('[data-sfin]'),()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=!paid()&&(!nxt||!isOpen(nxt.id))?HR('ng','rk3','buy'):nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x'); });
     v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); paint(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
     /* 07.12 (S2): жесты чертежа — PZ (щипок, сдвиг при увеличении, двойное касание, колесо); свайп — шаг; касание — дальше.
        Касание ждёт 0,3 с: второе касание — это «приблизить», а не два шага подряд */
@@ -30491,7 +30532,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       onTap:()=>{ if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа не раскрывает шаг — только «Сверить» */
         if(CUR.k<N()-1) step(1); }}); }
     if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
-      const head=(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно.'+(mem.length&&!signed()?' <a href="#" data-rk3in="">Войти</a>':'');
+      const head=(openIds().length>1?'Шаги '+nums(openIds()):'Шаг '+nums(openIds()))+' — бесплатно'+(WK()?' до '+wkTo(WK()):'')+'.'+(mem.length&&!signed()?' <a href="#" data-rk3in="">Войти</a>':'');
       if(sl) sl.insertAdjacentHTML('afterend',`<p class="rk3-free">${head} Остальные ${leftTxt()} и пробный РК3 — ${SOON?'скоро':`<a href="${HR('ng','rk3','buy')}">по доступу</a>`}.</p>`);
       v.querySelectorAll('.rk3-free [data-rk3in]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); loginTo(); })); }
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
@@ -30588,7 +30629,7 @@ function examView(v){
     const thAll=EX.qs.reduce((z,q)=>z+(q.th&&q.th.k?q.th.k.length:0),0), thGot=EX.qs.reduce((z,q)=>z+(q.res&&q.res.th?q.res.th.filter(Boolean).length:0),0);
     const card=q=>`<section class="rkp-xq" data-q="${q.L}"><div class="rkp-task${q.res&&q.res.self!=null?(q.res.self?' ok':' no'):''}">
        <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p></div>
-       ${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}" aria-label="Наставник: задача ${q.L}" title="Спросить наставника"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.6 6.8 2.4-6.8 2.4L12 20.5l-2.2-6.6L3 11.5l6.8-2.4z"/></svg></button>`:''}
+       ${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}" aria-label="Наставник: задача ${q.L}" title="Спросить наставника">${window.TSTAR?TSTAR.html(20):''}</button>`:''}
        ${q.L==='В'&&!open?'<p class="rkp-fine">Чертёж тот же, что у задачи Б.</p>':`<div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>`}${q.L==='Б'||q.L==='А'?coordsHTML(q):''}
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,false)}${thChk(q)}
          ${q.res.self==null?(numAns(q)?`<form class="rk3-num rk3-xnumf" data-xnumf><p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="${esc(q.ask)}, мм" maxlength="8"><button type="submit" class="btn pri">Сверить</button></p><p class="rk3-num-t">Число с твоего листа, допуск ±${TOL} мм.</p><p class="rk3-err" role="alert"></p></form>`
@@ -32493,7 +32534,7 @@ function homeNews(){
   if(R&&R.access&&!open&&!BN_ASKED){ BN_ASKED=true; try{ R.access().then(()=>{ const m=$('hnews'); if(m&&m.isConnected&&R.paid()) m.innerHTML=homeNews(); }).catch(()=>{}); }catch(e){} }
   const ngTile=open?`<a class="hn-c bn" data-k="ng" href="${ng}" aria-label="Подготовка к РК3 по начертательной геометрии"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по начерту</span></b></a>`
     :`<div class="hn-c bn bn-lock" data-k="ng"><canvas class="bn-art" data-bnart="heart" aria-hidden="true"></canvas><a class="bn-cov" href="${H('ng','rk3')}" aria-label="Подготовка к РК3 по начерту — что внутри"></a>
-      <span class="bn-veil">${BN_LOCK}<b>РК3 по начерту</b><small>11 шагов, теория и пробный РК</small><a class="bn-go" href="${H('ng','rk3','buy')}">Разблокировать</a></span></div>`;
+      <span class="bn-veil">${BN_LOCK}<b>РК3 по начерту</b><small>6 шагов, теория, бесплатно</small><a class="bn-go bn-start" href="${H('ng','rk3')}">Начать</a></span></div>`;
   return ngTile+
     `<a class="hn-c bn" data-k="ig" href="#/ig/rk3" aria-label="Подготовка к РК3 по инженерной графике"><canvas class="bn-art" data-bnart="hsph" aria-hidden="true"></canvas><b class="bn-t">РК3 <span>по инже</span></b></a>`; }
 /* цифры «о сайте» — считаются один раз за вкладку */
@@ -39155,7 +39196,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="luka.js?v=26" defer></script>
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
-<script src="rk3tutor.js?v=11" defer></script>
+<script src="tutorstar.js?v=1" defer></script>
+<script src="rk3tutor.js?v=13" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=2" defer></script>
 <script src="lab.js?v=3" defer></script>

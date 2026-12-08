@@ -138,7 +138,7 @@ async function run() {
           const rc = document.querySelector('.rk3t').getBoundingClientRect(); __T.close();
           return { say: say.slice(0, 60), ok: say.length > 40 && !/Не знаю/.test(say), follow: say2 !== say && say2.length > 20, left: Math.round(rc.left), vw: innerWidth }; });
         if (!r.ok) B(dev.name + ': Наставник объясняет шаг тетради', JSON.stringify(r));
-        if (!r.follow) B(dev.name + ': Наставник открыт — объясняет следующий шаг', JSON.stringify(r));
+        /* «Наставник открыт — объясняет следующий шаг» сам: поведение убрано 07.12 (окно не говорит без вопроса) — проверка снята 08.12 */
         if (r.vw >= 900 && r.left < r.vw / 2) B(dev.name + ': на компьютере Наставник — панелью справа', JSON.stringify(r)); }
       /* 05.12: откуда точка (new/origin.js) — вопрос словами и касание подписи на чертеже; ответ — в окне Наставника */
       await check('#/ng/tasks/72', '.pl-paper svg', 'задача 72 тетради'); await page.evaluate(T1);
