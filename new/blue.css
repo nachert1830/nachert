@@ -1128,3 +1128,8 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
 @media (max-width:440px){#hdr #sndBtn{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;display:grid;place-items:center;margin-left:44px}}
 @media (max-width:400px){#hdr #sndBtn{width:36px;height:36px;min-width:36px;min-height:36px;margin-left:41px}}
 @media (prefers-reduced-motion:reduce){.bh .bn-gar i{animation:none}}
+/* 08.12: украшения — исходные картинки владельца (гирлянда, снежная шапка) вместо нарисованных */
+.bh img.bn-gar{position:absolute;z-index:3;left:-3%;top:-4px;width:106%;height:auto;max-width:none;pointer-events:none;animation:bnGlow 3s ease-in-out infinite}
+@keyframes bnGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(.88)}}
+.bh img.bn-cap{position:absolute;z-index:4;left:-4%;top:-7px;width:108%;height:auto;max-width:none;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(6,16,40,.35))}
+@media (prefers-reduced-motion:reduce){.bh img.bn-gar{animation:none}}
