@@ -27,3 +27,12 @@ test('сервер: open / next / reveal / self — только раздел, i
   assert.equal(clean({e:'open',sec:'zz',id:'1'}),null); assert.equal(clean({e:'next',sec:'tasks',id:'<b>'}),null);
   for(const e of ['open','next','self','reveal']) assert.ok(LAB.measuring(e,Date.parse('2026-12-15T10:00:00Z')),e);
 });
+
+test('таблица охвата: эксперимент × раздел × студентов в ветвях, без исходов', ()=>{
+  const Q=require('../tools/lab/quality.js'), LAB=require('../lk/lib/lab.js'), rows=[];
+  for(let i=0;i<20;i++){ const lid=('aaaaaaaaaaaaaaa'+i.toString(36)).slice(-16), arms={'e18-think':LAB.arm(lid,'e18-think'),'e16-dzq':'none'};
+    rows.push({lid,e:'open',sec:i%2?'tasks':'dz',id:'1',ts:1,arms},{lid,e:'self',sec:'tasks',id:'1',ok:1,ts:2,arms}); }
+  const S=Q.sections(rows), all=S.find(r=>r.id==='e18-think'&&r.sec==='всего'); assert.equal(all.n.off+all.n.on,20);
+  assert.ok(S.some(r=>r.id==='e18-think'&&r.sec==='dz')); assert.ok(!S.some(r=>r.id==='e16-dzq'),'по шагу — не в таблице студентов'); assert.ok(all.low);
+  assert.match(Q.table(rows),/\| `e18-think` \| tasks \|/); assert.ok(!/ok|верн/.test(JSON.stringify(S)));
+});

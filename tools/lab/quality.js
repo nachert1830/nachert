@@ -7,7 +7,8 @@
      5. SRM — ветви шага e16 (sa у dzq, 3 ветви) и ветви студента e15, e17 (хи-квадрат против равных долей; тревога при p < 0,001);
      6. доля шагов подготовки k < n − 1, где вопрос e16 не собрался (нет dzq при stp m=dz того же t, sd, k);
      7. записи с ветвью не по формуле (sa у dzq, srca у dzt, arms у e15/e17).
-   node tools/lab/quality.js lab.json [--json] [--from=ISO] [--to=ISO]   (выгрузка — GET /api/admin/lab/export) */
+     8. --table — таблица для docs/STATUS.md: эксперимент × раздел × студентов в ветвях (без исходов).
+   node tools/lab/quality.js lab.json [--json] [--from=ISO] [--to=ISO] [--table]   (выгрузка — GET /api/admin/lab/export) */
 'use strict';
 const path=require('path');
 const LAB=require(path.join(__dirname,'..','..','lk','lib','lab.js'));
@@ -47,6 +48,19 @@ function check(rows,o){ o=o||{}; const from=o.from||0, to=o.to||Infinity;
   out.srm['e16-dzq (шаги)']=S(stepCnt); out.srm['e15-dzstuck (студенты)']=S(stu['e15-dzstuck']); out.srm['e17-dzplan (студенты)']=S(stu['e17-dzplan']);
   return out; }
 
+/* 8. таблица для STATUS.md (решение владельца 08.12, «ГЛАВНОЕ ПРАВИЛО ВОЛНЫ 2» п. 8): эксперимент × раздел × студентов в ветвях — без исходов.
+   Раздел — sec у событий B0 (open / next / reveal / self); студент считается в разделе, если открыл там хоть что-то; ветвь — из arms записи
+   (только эксперименты с единицей «студент»). Строка «всего» — все студенты с ветвью эксперимента. Отметка < 150 в ветви через 24 ч — расширять. */
+function sections(rows,o){ o=o||{}; const R=rows.filter(r=>r&&LAB.okLid(r.lid)), ids=new Set(), T={};
+  for(const r of R){ if(!r.arms) continue; for(const id of Object.keys(r.arms)){ const x=LAB.byId(id); if(!x||x.unit) continue; ids.add(id);
+      const a=r.arms[id]; if(x.arms.indexOf(a)<0) continue; const put=sec=>{ const k=id+'|'+sec; (T[k]=T[k]||{})[a]=(T[k][a]||new Set()).add(r.lid); };
+      put('всего'); if(r.sec) put(r.sec); } }
+  const out=[]; [...ids].sort().forEach(id=>{ const x=LAB.byId(id); ['всего','tasks','rk2','surf','check','dz','prep','ig','rk3'].forEach(sec=>{ const c=T[id+'|'+sec]; if(!c&&sec!=='всего') return;
+    const n={}; x.arms.forEach(a=>{ n[a]=c&&c[a]?c[a].size:0; }); out.push({id,sec,n,low:Math.min.apply(null,Object.values(n))<150}); }); });
+  return out; }
+function table(rows){ const S=sections(rows); const L=['| Эксперимент | Раздел | Студентов в ветвях | < 150 в ветви |','|---|---|---|---|'];
+  S.forEach(r=>L.push('| `'+r.id+'` | '+r.sec+' | '+Object.keys(r.n).map(a=>a+' '+r.n[a]).join(' · ')+' | '+(r.low?'да':'')+' |')); return L.join('\n'); }
+
 function markdown(Q){ const L=['# Качество данных лаборатории (слепо к исходам)','','Строк: '+Q.rows+' · бот-подобных lid (> '+BOT_MIN+' stp в минуту): '+Q.bots.length+' (строк '+Q.botRows+', исключены ниже)',''];
   const K=['stp_watch','stp_try','stp_dz','stp_v5','fin','dzq','dzt','dzstk','dzpl','dzout'];
   L.push('| День (МСК) | '+K.join(' | ')+' |','|---|'+K.map(()=>'---').join('|')+'|');
@@ -61,5 +75,6 @@ function markdown(Q){ const L=['# Качество данных лаборато
 if(require.main===module){ const A=process.argv.slice(2), arg=(k,d)=>{ const a=A.find(x=>x.startsWith('--'+k+'=')); return a?a.slice(k.length+3):d; };
   const file=A.find(x=>!x.startsWith('--')); if(!file){ console.error('Использование: node tools/lab/quality.js lab.json [--json] [--from=ISO] [--to=ISO]'); process.exit(2); }
   const f=arg('from',null), t=arg('to',null), Q=check(CL.readRows(file),{from:f?Date.parse(f):0,to:t?Date.parse(t):Infinity});
+  if(A.includes('--table')){ const rows=CL.readRows(file); console.log(A.includes('--json')?JSON.stringify(sections(rows),null,1):table(rows)); process.exit(0); }
   console.log(A.includes('--json')?JSON.stringify(Q,null,1):markdown(Q)); }
-module.exports={check,markdown,BOT_MIN};
+module.exports={check,markdown,sections,table,BOT_MIN};
