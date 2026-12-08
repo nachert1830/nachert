@@ -480,8 +480,9 @@ const FEATURES=['rep','kind','space','tutor','watch','try','mock','plan','rkg','
 
 const byId=id=>EXPS.find(x=>x.id===id)||null;
 const dayOf=t=>new Date(t).toISOString().slice(0,10);
-/* hold — запись отложена решением владельца (волна 2, 08.12): не запускается вовсе */
-const active=(x,t)=>!x.hold&&dayOf(t)>=x.start&&!(x.stop&&dayOf(t)>x.stop);
+/* hold — запись отложена решением владельца (волна 2, 08.12): не запускается вовсе.
+   go — фактический старт (время выпуска; волна 2, ставки BETS): у записи с полем go до выпуска (go пусто) и до момента go — не идёт */
+const active=(x,t)=>!x.hold&&!('go' in x&&(!x.go||t<Date.parse(x.go)))&&dayOf(t)>=x.start&&!(x.stop&&dayOf(t)>x.stop);
 /* FNV-1a, 32 бита: одинаково в браузере и на сервере, равномерно по ветвям */
 function hash(s){ let h=0x811c9dc5; s=String(s); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
 const okLid=s=>typeof s==='string'&&/^[a-z0-9]{16}$/.test(s);

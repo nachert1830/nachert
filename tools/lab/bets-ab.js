@@ -99,7 +99,7 @@ function markdown(R){ const L=['# Ставки BETS — подготовка к 
 function synth(o){ o=o||{}; const N=o.students||600, r=CL.rng((o.seed||1)*97+3), T0=Date.parse('2026-12-09T08:00:00Z'), rows=[];
   const E=Object.assign({adv:[0.55,0.7],fin:[0.65,0.78],ret:[0.2,0.32]},o.eff||{}), AB_='abcdefghijklmnopqrstuvwxyz0123456789';
   for(let i=0;i<N;i++){ const R=CL.rng(i*7919+(o.seed||1)*104729+17); let lid=''; for(let j=0;j<16;j++) lid+=AB_[Math.floor(R()*36)];
-    const arms=LAB.arms(lid,T0), put=(e,ts,f)=>rows.push(Object.assign({lid,e,ts,arms},f||{})), ts0=T0+Math.floor(r()*3*DAY), t='ng'+(1+i%5)+':x'+(i%7), sd='s'+i, n=4;
+    const arms={'e15-dzstuck':LAB.arm(lid,'e15-dzstuck'),'e17-dzplan':LAB.arm(lid,'e17-dzplan')}, put=(e,ts,f)=>rows.push(Object.assign({lid,e,ts,arms},f||{})), ts0=T0+Math.floor(r()*3*DAY), t='ng'+(1+i%5)+':x'+(i%7), sd='s'+i, n=4;
     let ts=ts0, k=0; put('stp',ts,{t,sd,k:0,n,m:'dz',h:0});
     /* e16: годные шаги 0..n−2, ветвь по шагу; вероятность дойти до конца — по ветви */
     let quit=false;

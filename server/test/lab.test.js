@@ -9,8 +9,10 @@ const {club}=require('./helpers');
 const lidOf=i=>crypto.createHash('sha256').update('s'+i).digest('hex').replace(/[^a-z0-9]/g,'').slice(0,16);
 const E1=LAB.byId('e1-nudge'), T1=Date.parse(E1.start+'T12:00:00Z');
 /* волна 2 отложена решением владельца 08.12 (hold, stop = start): механизмы проверяем, временно «снимая» отсрочку в тесте */
-async function unhold(ids,f){ const keep=ids.map(id=>{ const x=LAB.byId(id); const k={x,stop:x.stop,hold:x.hold}; x.stop='2026-12-12'; delete x.hold; return k; });
-  try{ return await f(); } finally{ keep.forEach(k=>{ k.x.stop=k.stop; k.x.hold=k.hold; }); } }
+async function unhold(ids,f){ const keep=ids.map(id=>{ const x=LAB.byId(id); const k={x,stop:x.stop,hold:x.hold,go:x.go}; x.stop='2026-12-12'; x.go='2026-12-08T00:00:00Z'; delete x.hold; return k; });
+  try{ return await f(); } finally{ keep.forEach(k=>{ k.x.stop=k.stop; k.x.hold=k.hold; k.x.go=k.go; }); } }
+/* ставки BETS: до выпуска (go пусто) не идут — в тесте «выпускаем» на время */
+async function released(ids,f){ const keep=ids.map(id=>{ const x=LAB.byId(id); const k={x,go:x.go}; x.go='2026-12-08T12:00:00Z'; return k; }); try{ return await f(); } finally{ keep.forEach(k=>{ k.x.go=k.go; }); } }
 
 test('предрегистрация: у каждого эксперимента есть отпечаток, у начавшихся он не изменился', ()=>{
   for(const x of LAB.EXPS){ const L=LOCK[x.id]; assert.ok(L,'нет отпечатка «'+x.id+'»: node tools/lab/lock.js до даты старта');
@@ -165,7 +167,7 @@ test('лимит /api/lab/ev (07.12): 600 в час на анонимный id, 
 test('волна 2: записи — старт 08.12, отложены решением владельца 08.12 (stop = start, hold — не запускаются), fmix, правило вреда; единицы шаг и аккаунт не входят в ветви студента', ()=>{
   const W=['e11-fade','e12-explain','e7-next','e10-aar','e13-conf','e14-first'];
   for(const id of W){ const x=LAB.byId(id); assert.ok(x,id); assert.equal(x.start,'2026-12-08'); assert.equal(x.stop,x.start,id+': stop = start'); assert.equal(x.hold,'2026-12-08');
-    for(const d of ['2026-12-08T12:00:00Z','2026-12-10T10:00:00Z']) assert.equal(LAB.active(x,Date.parse(d)),false,id+': не запускается'); assert.ok('go' in x,id+': поле go — фактический старт'); assert.equal(x.hash,'fmix');
+    for(let t=Date.parse('2026-12-08T00:00:00Z');t<Date.parse('2026-12-21T00:00:00Z');t+=3600e3) assert.equal(LAB.active(x,t),false,id+': не запускается '+new Date(t).toISOString()); assert.ok('go' in x,id+': поле go — фактический старт'); assert.equal(x.hash,'fmix');
     assert.ok(x.arms.indexOf(x.was)>=0,id+': was — одна из ветвей'); assert.match(x.decision,/≥ 30/); assert.match(x.decision,/\+10 п\. п\./,id+': правило вреда');
     assert.match(x.analysis,/WAVE3/,id+': семейство Холма WAVE3'); assert.ok(LOCK[id]&&LOCK[id].locked<='2026-12-08',id+': замок не позже дня старта (и до выпуска — go)'); }
   assert.deepEqual(W.map(id=>LAB.byId(id).was),['off','off','engine','off','off','off'],'was — как сайт сейчас');
@@ -288,7 +290,8 @@ test('поведение по шагам (08.12): stp с m — переход н
   assert.deepEqual(X.filter(x=>x.e!=='res').map(x=>x.e),['stp','stp','fin']); assert.equal(X[1].s,40); assert.equal(X[0].t,'ng2:x4');
 });
 
-test('ставки BETS (08.12): dzstk, dzq, dzpl, dzout — только подготовка к ДЗ; ветвь шага e16 (sa) пишет сервер; e15, e17 — в ветвях студента', async()=>{
+test('ставки BETS (08.12): dzstk, dzq, dzpl, dzout — только подготовка к ДЗ; ветвь шага e16 (sa) пишет сервер; e15, e17 — в ветвях студента (после выпуска go)', ()=>released(['e15-dzstuck','e16-dzq','e17-dzplan'],async()=>{
+  assert.deepEqual(Object.keys(LAB.arms(lidOf(1),Date.parse('2026-12-08T11:00:00Z'))).filter(k=>/^e1[5-7]/.test(k)),[],'до момента go — не идут');
   const {clean}=require('../lib/lab');
   assert.deepEqual(clean({e:'dzstk',t:'ng3:x9',sd:'a1',k:1,sig:'idle',a:'show',txt:'x'}),{e:'dzstk',t:'ng3:x9',sd:'a1',k:1,sig:'idle',a:'show'});
   assert.deepEqual(clean({e:'dzstk',t:'ng3:x9',sd:'a1',k:1,sig:'back'}),{e:'dzstk',t:'ng3:x9',sd:'a1',k:1,sig:'back',a:'sig'});
@@ -301,4 +304,4 @@ test('ставки BETS (08.12): dzstk, dzq, dzpl, dzout — только под
   assert.equal(r.status,200); assert.equal(r.data.arms['e15-dzstuck'],LAB.arm(lid,'e15-dzstuck')); assert.equal(r.data.arms['e17-dzplan'],LAB.arm(lid,'e17-dzplan')); assert.equal(r.data.arms['e16-dzq'],undefined);
   await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
   assert.equal(X.find(x=>x.e==='dzq').sa,LAB.stepArm(lid,'e16-dzq','ng1:l7','b',0),'ветвь шага — по формуле сервера'); assert.equal(X.find(x=>x.e==='dzstk').sa,undefined);
-});
+}));

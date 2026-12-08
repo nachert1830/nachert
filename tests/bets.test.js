@@ -12,7 +12,10 @@ test('записи: старт 08.12, стоп 13.12, go пусто до вып�
     assert.equal(crypto.createHash('sha256').update(LAB.frozen(x)).digest('hex'),LOCK[id].sha);
     assert.ok([x.primary].concat(x.secondary).every(m=>LAB.METRICS[m]),id+': метрики описаны'); }
   assert.deepEqual(BA.BETS.map(f=>f.join('.')),['e15-dzstuck.adv10','e16-dzq.fin','e17-dzplan.ret2']);
-  const a=LAB.arms('abcdefghij012345',Date.parse('2026-12-10T10:00:00Z')); assert.ok(a['e15-dzstuck']&&a['e17-dzplan']); assert.equal(a['e16-dzq'],undefined,'по шагу — не ветвь студента');
+  assert.deepEqual(Object.keys(LAB.arms('abcdefghij012345',Date.parse('2026-12-10T10:00:00Z'))).filter(k=>/^e1[5-7]/.test(k)),[],'до выпуска (go пусто) — не идут');
+  const X=IDS.map(id=>LAB.byId(id)); X.forEach(x=>{ x.go='2026-12-08T12:00:00Z'; });
+  try{ const a=LAB.arms('abcdefghij012345',Date.parse('2026-12-10T10:00:00Z')); assert.ok(a['e15-dzstuck']&&a['e17-dzplan']); assert.equal(a['e16-dzq'],undefined,'по шагу — не ветвь студента');
+    assert.equal(LAB.arms('abcdefghij012345',Date.parse('2026-12-08T11:00:00Z'))['e15-dzstuck'],undefined,'до момента go — нет'); } finally{ X.forEach(x=>{ x.go=null; }); }
   assert.equal(LAB.arms('abcdefghij012345',Date.parse('2026-12-14T10:00:00Z'))['e15-dzstuck'],undefined,'после 13.12 — нет');
   assert.deepEqual(LAB.byId('e16-dzq').arms,['none','next','why']); assert.equal(LAB.byId('e16-dzq').unit,'step');
   for(const e of ['dzstk','dzq','dzpl','dzout']) assert.ok(LAB.EVENTS.indexOf(e)>=0,e);

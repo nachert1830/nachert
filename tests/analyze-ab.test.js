@@ -9,8 +9,8 @@ const AB=require('../tools/analyze-ab.js'), S=AB.stat, LAB=require('../lk/lib/la
 const near=(a,b,e,msg)=>assert.ok(Math.abs(a-b)<=e,(msg||'')+' '+a+' ≠ '+b);
 /* волна 2 отложена решением владельца 08.12 (hold, stop = start): механизмы её разбора проверяем, временно «снимая» отсрочку (и в копиях AB.EXPS) */
 const W2IDS=['e11-fade','e12-explain','e7-next','e10-aar','e13-conf','e14-first'];
-function unhold(f){ const xs=W2IDS.map(id=>LAB.byId(id)).concat(AB.EXPS.filter(x=>W2IDS.indexOf(x.id)>=0)), keep=xs.map(x=>({x,stop:x.stop,hold:x.hold}));
-  xs.forEach(x=>{ x.stop='2026-12-12'; delete x.hold; }); try{ return f(); } finally{ keep.forEach(k=>{ k.x.stop=k.stop; k.x.hold=k.hold; }); } }
+function unhold(f){ const xs=W2IDS.map(id=>LAB.byId(id)).concat(AB.EXPS.filter(x=>W2IDS.indexOf(x.id)>=0)), keep=xs.map(x=>({x,stop:x.stop,hold:x.hold,go:x.go}));
+  xs.forEach(x=>{ x.stop='2026-12-12'; x.go='2026-12-08T00:00:00Z'; delete x.hold; }); try{ return f(); } finally{ keep.forEach(k=>{ k.x.stop=k.stop; k.x.hold=k.hold; k.x.go=k.go; }); } }
 
 test('статистика: эталонные значения', ()=>{
   near(S.normInv(0.975),1.959964,1e-6,'z 0,975');
