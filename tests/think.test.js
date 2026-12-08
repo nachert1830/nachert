@@ -1,4 +1,4 @@
-/* U1 «Сначала подумай» (new/think.js) и U3 «Объясни себе» (new/explain-self.js) — логика без браузера.
+/* U1 «Сначала подумай» (new/think.js) — логика без браузера.
    node --test tests/think.test.js
    Ветвь off / нет записи — ничего не перехватывается; on — первое нажатие по задаче перехватывается, «Показать» повторяет нажатие; раз на задачу; события; раздел по адресу; сбор вариантов U3. */
 'use strict';
@@ -46,13 +46,7 @@ test('GATES: покрыты плеер разборов, РК2 «Показат�
   for(const s of ['.pl.k0 .pl-main','[data-mans]','#rk3Sol [data-sstep="1"]','[data-thact="show"]','#igShow']) assert.ok(sels.includes(s),s);
   assert.equal(sb.THINK.GATES[1].ok({getAttribute:()=>'true'}),false,'«Скрыть ответ» не гейтится'); assert.equal(sb.THINK.GATES[2].ok({textContent:'Сверить'}),false); assert.equal(sb.THINK.GATES[2].ok({textContent:'Смотреть разбор →'}),true);
 });
-test('U3: вопрос о виденном шаге, верный — подпись следующего, три разные; меньше трёх подписей — нет', ()=>{
-  const {sb}=load('explain-self.js',{arm:{'e19-explain':'on'}}), X=sb.EXPLAINSELF._;
-  X.CAPS.t1={1:'Через A — горизонталь h',2:'Через a — посредник Σ',3:'Точка D на пересечении',4:'Ответ найден'}; const Q=X.build('t1');
-  assert.equal(Q.o.length,3); assert.equal(new Set(Q.o).size,3); assert.equal(Q.o[Q.c],X.short(X.CAPS.t1[Q.j+1]),'верный — подпись следующего шага'); assert.ok(Q.j>=1&&Q.j<=3); assert.deepEqual(JSON.stringify(X.build('t1')),JSON.stringify(Q),'по зерну — одинаково');
-  X.CAPS.t2={1:'Один',2:'Два'}; assert.equal(X.build('t2'),null); X.CAPS.t3={1:'Один',2:'Один',3:'Один',4:'Два'}; assert.equal(X.build('t3'),null,'повторы не считаются разными');
-});
-test('подключение: index.html грузит think.js и explain-self.js; в off файлы не создают ни стилей, ни элементов до ветви on', ()=>{
-  const h=R('index.html'); assert.match(h,/<script src="think\.js/); assert.match(h,/<script src="explain-self\.js/);
-  const T=load('think.js',{arm:{}}); assert.equal(T.sb.THINK.show(),false); const U=load('explain-self.js',{arm:{}}); U.sb.EXPLAINSELF._.tick(); assert.equal(U.sent.length,0);
+test('подключение: index.html грузит think.js; в off файл не создаёт ни стилей, ни элементов', ()=>{
+  const h=R('index.html'); assert.match(h,/<script src="think\.js/); assert.ok(!/explain-self/.test(h),'U3 отменён');
+  const T=load('think.js',{arm:{}}); assert.equal(T.sb.THINK.show(),false);
 });

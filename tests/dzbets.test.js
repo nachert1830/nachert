@@ -51,16 +51,8 @@ test('e16 none: годный шаг — dzq show (q none) без экрана; �
   T.D.paint(base({cur:c.cur})); assert.equal(ev(T,'dzq').length,1,'повторный показ того же шага не пишется');
   const U=load({stepArm:()=>'next'}); const d=base({i:4,last:true}); U.D.paint(d); assert.equal(ev(U,'dzq').length,0); assert.equal(d.sb.kids.length,0);
 });
-test('e16 next / why: экран, один тап → pick с ok, подсветка, шаг открывается (next); skip; не повторяется', ()=>{
-  const N=load({stepArm:()=>'next'}); let adv=0; const n=base({adv:()=>{ adv++; }}); N.D.paint(n);
-  assert.equal(n.sb.kids.length,1); const box=n.sb.kids[0]; assert.equal(box.attrs['data-dzbq'],'next'); assert.match(box.innerHTML,/Что строим дальше\?/); assert.equal((box.innerHTML.match(/data-dzbo=/g)||[]).length,3); assert.match(box.innerHTML,/data-dzbskip/);
-  assert.equal(ev(N,'dzq','show')[0].q,'next');
-  const E=N.D._.eligible(base()); click(box,'[data-dzbo]',{dzbo:String((E.n.c+1)%3)}); const p=ev(N,'dzq','pick')[0];
-  assert.deepEqual([p.t,p.k,p.q,p.ok],['ng2:point',0,'next',0]); click(box,'[data-dzbo]',{dzbo:String(E.n.c)}); assert.equal(ev(N,'dzq','pick').length,1); assert.equal(adv,1,'следующий шаг открыт');
-  const m=base({cur:n.cur}); N.D.paint(m); assert.equal(m.sb.kids.length,0,'отвеченный шаг не спрашивается снова');
-  const S2=load({stepArm:()=>'next'}); const s2=base(); S2.D.paint(s2); click(s2.sb.kids[0],'[data-dzbskip]'); assert.equal(ev(S2,'dzq','skip').length,1); assert.equal(ev(S2,'dzq','skip')[0].ok,null);
-  const W=load({stepArm:()=>'why'}); const w=base(); W.D.paint(w); assert.equal(w.solt.kids.length,1); assert.equal(w.solt.kids[0].attrs['data-dzbq'],'why'); assert.match(w.solt.kids[0].innerHTML,/Почему так\?/); assert.equal(w.sb.kids.length,0,'кнопки шага не тронуты');
-  assert.equal(ev(W,'dzq','show')[0].q,'why');
+test('e16 next / why: экран вопросов отменён (08.12) — dzq show пишется, но ни вопроса, ни кнопок на странице; «Угадай шаг» — отдельно (new/guess.js)', ()=>{
+  for(const q of ['next','why']){ const T=load({stepArm:()=>q}); const c=base(); T.D.paint(c); assert.equal(c.sb.kids.length,0); assert.equal(c.solt.kids.length,0); assert.equal(ev(T,'dzq','show')[0].q,q); }
 });
 test('e15 on: 90 с простоя → dzstk sig(idle), show; нажатие → go и окно наставника; раз на вариант', ()=>{
   const T=load({arms:{'e15-dzstuck':'on'}}); T.D.paint(base({i:1})); ticks(T,89); assert.equal(ev(T,'dzstk').length,0); assert.equal(T.glows.length,0); ticks(T,1);
