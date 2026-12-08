@@ -186,7 +186,7 @@ function paint(c){ try{ if(!c||!c.id) return;
         remember(c,sk,arm);
         const fam=jget(FAM,{}); if(sk&&R&&!R.own(sk)&&!fam[sk]){ fam[sk]={t:tOf(c),sd:S.sd,k:c.i,at:now()}; lss(FAM,JSON.stringify(fam)); } }
       /* вопросы e16 «next/why» отменены решением владельца 08.12 — вместо них «Угадай шаг» (new/guess.js) */ }
-    try{ if(!probe&&window.GUESS) GUESS.prep(c); }catch(x){}
+    try{ if(!probe&&window.GUESS) GUESS.prep(Object.assign({},c,{pool:poolOf(c)})); }catch(x){}
     endBlock(c); plan(c); }catch(x){} },0);
 }catch(x){} }
 /* касание чертежа не должно проскакивать вопрос «Что строим дальше?» */

@@ -23,13 +23,22 @@ function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-
 const first=t=>lead(plain(t))[0];
 const shorten=s=>{ s=String(s||'').trim(); if(s.length<=84) return s; const c=s.slice(0,84); return c.replace(/\s\S*$/,'')+'…'; };
 /* e20 — монета на каждую ошибку: LABC.stepPick('e20-why', sec, id, k); без стенда (нет stepPick) — по ветви студента */
-const whyOn=(w,k)=>{ try{ if(window.LABC&&LABC.stepPick){ const a=LABC.stepPick(W,w.sec,w.id,k); if(a!=null) return a==='on'; } return on(W); }catch(e){ return false; } };
+const WHY_UI=false;   /* e20 «почему так» выключен решением 08.12 (запись на hold): у многих подписей нет «почему», строка дублирует текст; код оставлен */
+const whyOn=(w,k)=>{ try{ if(!WHY_UI) return false; if(window.LABC&&LABC.stepPick){ const a=LABC.stepPick(W,w.sec,w.id,k); if(a!=null) return a==='on'; } return on(W); }catch(e){ return false; } };
 const hs=s=>{ s=String(s); let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; };
-/* три разных варианта: verный — подпись шага target, неверные — подписи других шагов; null, если не собрать */
-function options(caps,target,seed){ try{ if(!Array.isArray(caps)||target<0||target>=caps.length) return null;
-  const right=shorten(first(caps[target])); if(!right) return null; const seen=new Set([right]), wrong=[];
-  caps.map((c,i)=>({i,t:shorten(first(c))})).filter(x=>x.i!==target&&x.t).sort((a,b)=>hs(seed+'|'+a.t)-hs(seed+'|'+b.t)).forEach(x=>{ if(wrong.length<2&&!seen.has(x.t)){ seen.add(x.t); wrong.push(x.t); } });
+/* варианты: верный — подпись следующего шага; два неверных — подписи шагов ДРУГИХ задач (pool: [{cap, sk?}] или строки), НИКОГДА не шагов этой же задачи
+   (текущий и уже показанные видны на экране — верный находился бы исключением). Предпочтение: тот же приём (PRIYOM.label), потом похожая длина; без повторов
+   и без совпадений с верным и с подписями этой задачи. Не собрать — null (на шаге обычная кнопка). */
+function options(caps,target,seed,pool){ try{ if(!Array.isArray(caps)||target<0||target>=caps.length||!Array.isArray(pool)) return null;
+  const right=shorten(first(caps[target])); if(!right) return null; const own=new Set(caps.map(c=>shorten(first(c)))), seen=new Set([right]);
+  const lab=t=>{ try{ return window.PRIYOM?PRIYOM.label(t,'x',0):''; }catch(e){ return ''; } }, skR=lab(plain(caps[target]));
+  const cand=pool.map(x=>typeof x==='string'?{cap:x}:x).map(x=>({t:shorten(first(x.cap)),sk:x.sk||lab(plain(x.cap))})).filter(x=>x.t&&!own.has(x.t));
+  cand.sort((a,b)=>((a.sk===skR&&skR&&!/^s:/.test(skR))?0:1)-((b.sk===skR&&skR&&!/^s:/.test(skR))?0:1)||Math.abs(a.t.length-right.length)-Math.abs(b.t.length-right.length)||hs(seed+'|'+a.t)-hs(seed+'|'+b.t));
+  const wrong=[]; for(const x of cand){ if(wrong.length>=2) break; if(!seen.has(x.t)){ seen.add(x.t); wrong.push(x.t); } }
   if(wrong.length<2) return null; const c=hs(seed+'|pos')%3; wrong.splice(c,0,right); return {o:wrong,c}; }catch(e){ return null; } }
+/* подписи шагов других НГ-задач: WB3 (new/index.html), кроме текущей; для плеера, где своего списка других задач нет */
+function otherTasks(caps){ try{ if(typeof WB3==='undefined'||!WB3.tasks) return []; const out=[]; const cur=new Set((caps||[]).map(c=>first(c)));
+  WB3.tasks.forEach(t=>{ (t.steps||[]).forEach(st=>{ const f=first(st&&st.t); if(f&&!cur.has(f)) out.push({cap:st.t}); }); }); return out; }catch(e){ return []; } }
 function css(){ try{ if(document.getElementById('gsCss')) return; const s=document.createElement('style'); s.id='gsCss'; s.textContent=
   '.gs-q{box-sizing:border-box;width:100%;color:var(--ink,#222);font:500 15px/1.35 var(--sans,system-ui);animation:gsIn .25s ease-out}'
  +'.gs-q .gs-h{margin:0 0 8px;font:700 16px/1.25 var(--sans,system-ui)}'
@@ -47,7 +56,7 @@ function css(){ try{ if(document.getElementById('gsCss')) return; const s=docume
 const skOf=(cap,id,k)=>{ try{ return window.PRIYOM?PRIYOM.label(plain(cap),id,k):''; }catch(e){ return ''; } };
 let pendingWhy=null;   /* {why, k, id, sec} — показать после открытия шага */
 /* сам вопрос: host — куда класть, go() — открыть следующий шаг, k — индекс открываемого шага, caps — подписи, seed — зерно */
-function ask(host,caps,target,seed,go,extra){ const Q=options(caps,target,seed); if(!Q) return false; css(); try{ if(window.GUESS) GUESS._.last=Q; }catch(e){}
+function ask(host,caps,target,seed,go,extra){ const Q=options(caps,target,seed,extra&&extra.pool); if(!Q) return false; css(); try{ if(window.GUESS) GUESS._.last=Q; }catch(e){}
   const w=where(), t0=Date.now(); let done=0; const box=document.createElement('div'); box.className='gs-q'; box.setAttribute('data-gs','1'); box.setAttribute('role','group'); box.setAttribute('aria-label','Что строим дальше?');
   box.innerHTML='<p class="gs-h">Что строим дальше?</p><div class="gs-o">'+Q.o.map((t,i)=>'<button type="button" data-gso="'+i+'"><b>'+'АБВ'[i]+'.</b>'+esc(t)+'</button>').join('')+'</div>'+((extra&&extra.html)||'');
   host.appendChild(box);
@@ -66,13 +75,13 @@ function player(){ if(rk3()) return; const pl=document.querySelector('.pl'); if(
   const main=pl.querySelector('.pl-main.pl-next'), ctrl=pl.querySelector('.pl-ctrl'); if(!main||!ctrl||pl.querySelector('[data-gs]')) return;
   if(!/^\s*Дальше/.test(main.textContent||'')||gs.k<1||gs.k>=gs.n) return;   /* не «Начать» (там U1) и не «К ответу» */
   const seed=H()+'|'+(gs.pi||0)+'|'+gs.k, host=document.createElement('div'), card=pl.querySelector('.pl-side .pl-scroll'); host.className='gs-in'; (card||ctrl).appendChild(host); try{ pl.querySelector('.pl-side').classList.add('gs-tall'); }catch(e){}   /* вопрос — внутри карточки шага, под текстом */
-  const box=ask(host,gs.caps,gs.k,seed,()=>{ host.remove(); main.classList.remove('gs-hid'); try{ pl.querySelector('.pl-side').classList.remove('gs-tall'); }catch(e){} main.click(); },{whys:gs.whys});
+  const box=ask(host,gs.caps,gs.k,seed,()=>{ host.remove(); main.classList.remove('gs-hid'); try{ pl.querySelector('.pl-side').classList.remove('gs-tall'); }catch(e){} main.click(); },{whys:gs.whys,pool:otherTasks(gs.caps)});
   if(!box){ host.remove(); try{ pl.querySelector('.pl-side').classList.remove('gs-tall'); }catch(e){} return; } main.classList.add('gs-hid'); try{ const sc=host.closest('.pl-scroll'); if(sc) setTimeout(()=>{ sc.scrollTop=0; },0); }catch(e){} }
 /* квартира 2: подготовка к ДЗ — из new/dzbets.js; c = {sb, caps, i, N, last, adv, id, k} */
 function prep(c){ try{ if(!c||!c.sb||!c.caps) return false; c.sb.classList.remove('gs-qon'); if(rk3()||!on(G)||c.last||c.i+1>=c.caps.length) return false; css();
   const w=where(), seed=c.k+':'+c.id+'|'+(c.cur&&c.cur.sd||'')+'|'+c.i, holder=document.createElement('div'); c.sb.innerHTML=''; c.sb.classList.add('gs-qon'); c.sb.appendChild(holder);
   const back='<div class="gs-r" style="margin-top:6px"><button type="button" data-sstep="-1"'+(c.i?'':' disabled')+' style="height:36px;padding:0 10px;border:0;background:transparent;color:var(--mut,#667);font:600 14px var(--sans,system-ui)">← Назад</button></div>';
-  const box=ask(holder,c.caps,c.i+1,seed,()=>{ c.adv&&c.adv(); },{html:back});
+  const box=ask(holder,c.caps,c.i+1,seed,()=>{ c.adv&&c.adv(); },{html:back,pool:c.pool||[]});
   if(!box){ holder.remove(); c.sb.classList.remove('gs-qon'); return false; } return true; }catch(e){ return false; } }
 function showWhy(){ try{ if(!pendingWhy) return; const cap=document.querySelector('.pl-card, .pdz-step .rkp-solt p:last-child'), pw=pendingWhy; if(!cap||document.querySelector('.gs-why')) return;
   const stepNo=document.querySelector('.pdz-st')?(+(/Шаг (\d+)/.exec(document.querySelector('.pdz-st').textContent)||[])[1]-1):-1;
