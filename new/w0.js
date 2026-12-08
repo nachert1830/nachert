@@ -1,12 +1,10 @@
-/* ═══ W0 — карточка «Какие задачи РК3 решил?» (волна 2, docs/WEEK-MAX-2026-12-07.md §2–3) ═══
+/* ═══ W0 — «Какие задачи РК3 решил?» через наставника (волна 2; решение владельца 08.12: никаких новых карточек и плашек) ═══
    Измерение, у всех одинаково, без ветвей. Только тем, у кого на сайте есть журнал РК3 (localStorage rk3p: «Решу сам» или пробный РК3).
-   Когда: группа известна и точная (RKS.info(3).exact) — на следующий день после дня РК3 группы; группа неизвестна — с 08.12 по 13.12
-   (неделя РК3: пн 07.12 + 1…6) и в карточке спрашиваем группу (необязательно, список из lk/data/groups.json, без ФИО).
-   Один раз: ответ — навсегда (localStorage w0-done); «Не сейчас» — ещё один показ через сутки (w0-late, w0-n), второе «Не сейчас» — всё.
-   Где: главная (#/) и страница РК3 (#/ng/rk3). Не «Решу сам», не «Смотрю», не план. Если на странице уже есть блок «Твои ошибки» — не показывать.
-   Отправка: LABC.ev('rk3res', {r:'abv'-буквы, n, g, d:'YYYY-MM-DD'|''}) — приём события на сервере и в lk/lib/lab.js делает регистратор.
-   Показать принудительно (владельцу): localStorage w0_force=1 — без проверок журнала, даты и «уже отвечал».
-   Классы — префикс w0-. Ошибка внутри — обычный сайт. */
+   Когда: группа известна и точная (RKS.info(3).exact) — после дня РК3 группы; неизвестна — с 08.12 по 13.12; потом наставник спрашивает группу
+   (необязательно, список из lk/data/groups.json, без ФИО). Один раз: ответ — навсегда (w0-st.done); «Не сейчас» — ещё раз через сутки, второе — всё.
+   Как: кнопка наставника мягко загорается (TUTORGLOW.glow, new/tutorstar.js) на главной и странице РК3 (#/ng/rk3). Нажал — в окне наставника
+   реплика с кнопками А / Б / В / «Не писал» / «Ни одной» / «Отправить». Не на «Решу сам», «Смотрю», плане — там свечение запрещено и страница другая.
+   События: rk3res {a:'show'|'go'|'no'}; ответ rk3res {r, n, g, d}. Показать принудительно: localStorage w0_force=1. Ошибка внутри — обычный сайт. */
 (function(){ 'use strict';
 const P='w0-', DAY=864e5, LATE=DAY;
 const ls={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -31,72 +29,56 @@ function due(now){ if(force()) return true;
   const I=info(); if(!I) return false; const t=I.date-I.left;
   return I.exact?t>I.date:(t>=I.start+1&&t<=I.start+6); }
 
-/* страница: главная или раздел РК3; где-то ещё — нет */
-function where(){ const h=location.hash||''; if(/^#?\/?$/.test(h)) return 'home'; if(/^#\/ng\/rk3\/?$/.test(h)) return 'rk3'; return ''; }
-
-function css(){ try{ if(document.getElementById('w0Css')) return; const s=document.createElement('style'); s.id='w0Css';
-  s.textContent='.w0-card{display:block;box-sizing:border-box;margin:0 0 14px;padding:16px 16px 14px;border-radius:var(--r2,18px);background:var(--surf);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);font-family:var(--sans)}'
-   +'.w0-card .w0-h{margin:0;font:800 17px/1.25 var(--sans);color:var(--ink);overflow-wrap:anywhere}'
-   +'.w0-card .w0-p{margin:4px 0 12px;font:500 13.5px/1.4 var(--sans);color:var(--ink2);overflow-wrap:anywhere}'
-   +'.w0-card .w0-o{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}'
-   +'.w0-card .w0-b{flex:none;min-width:52px;min-height:44px;padding:0 16px;border-radius:var(--r,12px);border:1px solid var(--line2);background:var(--surf2);color:var(--ink);font:700 15px var(--sans);cursor:pointer}'
-   +'.w0-card .w0-b[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}'
-   +'.w0-card label.w0-g{display:block;margin:0 0 12px;font:600 13px/1.3 var(--sans);color:var(--mut)}'
-   +'.w0-card select{display:block;box-sizing:border-box;width:100%;max-width:320px;min-height:44px;margin-top:6px;padding:0 10px;border-radius:var(--r,12px);border:1px solid var(--line2);background:var(--surf2);color:var(--ink);font:500 15px var(--sans)}'
-   +'.w0-card .w0-r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}'
-   +'.w0-card .w0-go{min-height:44px;padding:0 22px;border-radius:999px;border:0;background:var(--acc);color:var(--on-acc,#fff);font:800 15px var(--sans);cursor:pointer}'
-   +'.w0-card .w0-go:disabled{opacity:.45;cursor:default}'
-   +'.w0-card .w0-no{min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--mut);font:600 14px var(--sans);cursor:pointer}'
-   +'.w0-card :is(button,select):focus-visible{outline:none;box-shadow:var(--ring)}'
-   +'.w0-card .w0-ty{margin:0;font:600 14px/1.4 var(--sans);color:var(--ink)}';
-  (document.head||document.documentElement).appendChild(s); }catch(e){} }
+/* где: главная и раздел РК3 (кнопки наставника там нет — свечение не зажжётся само) и страница темы РК3 ДО начала «Решу сам»/«Смотрю» (k<0) —
+   там угловая кнопка наставника есть. Экраны шагов, плана, билета — нет. */
+function where(){ const h=location.hash||''; if(/^#?\/?$/.test(h)) return 'home'; if(/^#\/ng\/rk3\/?$/.test(h)) return 'rk3';
+  if(/^#\/ng\/rk3\/p\/[a-z0-9]+\/?$/i.test(h)){ try{ const C=window.RK3P&&RK3P.tutorCtx&&RK3P.tutorCtx(); return C&&C.kind==='topic'&&C.k<0?'topic':''; }catch(e){ return ''; } } return ''; }
 
 /* список групп — из lk/data/groups.json, только те, где есть НГ (день РК3 берётся из него) */
 let GR=null;
 function groups(){ if(GR) return GR; GR=fetch('../lk/data/groups.json').then(r=>r.json()).then(j=>{ const g=j.groups||{};
   return Object.keys(g).filter(k=>g[k]&&g[k].ng&&g[k].ng.day).sort((a,b)=>a.localeCompare(b,'ru')).map(k=>({g:k,day:g[k].ng.day})); }).catch(()=>[]); return GR; }
 
+
+function css(){ try{ if(document.getElementById('w0Css')) return; const s=document.createElement('style'); s.id='w0Css';
+  s.textContent='.rk3t button[data-w0][aria-pressed=true]{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--on-acc,#fff)!important}.rk3t [data-w0]:disabled{opacity:.5}'
+   +'.rk3t select[data-w0g]{min-height:40px;max-width:100%;padding:0 10px;border-radius:var(--r,12px);border:1px solid var(--line2);background:var(--surf2);color:var(--ink);font:500 15px var(--sans)}';
+  document.head.appendChild(s); }catch(e){} }
 function ev(o){ try{ if(self.LABC&&typeof self.LABC.ev==='function') self.LABC.ev('rk3res',o); }catch(e){} }
 
-function build(I){ const known=!!(I&&I.group), ask=!known;
-  const el=document.createElement('section'); el.className='w0-card'; el.setAttribute('data-w0','1'); el.setAttribute('aria-labelledby','w0H');
-  el.innerHTML='<h2 class="w0-h" id="w0H">Какие задачи РК3 решил?</h2><p class="w0-p">Отметь, что сошлось на настоящем РК3. Ответ анонимный — без имени и входа, нужен, чтобы сайт становился лучше.</p>'
-   +'<div class="w0-o" role="group" aria-label="Задачи РК3">'
-   +['А','Б','В'].map((l,i)=>'<button type="button" class="w0-b" data-l="'+'abv'[i]+'" aria-pressed="false">'+l+'</button>').join('')
-   +'<button type="button" class="w0-b" data-x="nw" aria-pressed="false">Не писал</button><button type="button" class="w0-b" data-x="no" aria-pressed="false">Ни одной</button></div>'
-   +(ask?'<label class="w0-g">Твоя группа (необязательно)<select data-w0g><option value="">Не скажу</option></select></label>':'')
-   +'<div class="w0-r"><button type="button" class="w0-go" disabled>Отправить</button><button type="button" class="w0-no">Не сейчас</button></div>';
-  const sel=()=>({l:[...el.querySelectorAll('[data-l][aria-pressed=true]')].map(b=>b.dataset.l), x:!!el.querySelector('[data-x][aria-pressed=true]')});
-  const go=el.querySelector('.w0-go'), sync=()=>{ const s=sel(); go.disabled=!(s.l.length||s.x); };
-  el.querySelector('.w0-o').addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.w0-b'); if(!b) return;
-    const on=b.getAttribute('aria-pressed')!=='true';
-    if(b.dataset.x){ el.querySelectorAll('.w0-b').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed',on?'true':'false'); }
-    else { el.querySelectorAll('[data-x]').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed',on?'true':'false'); }
-    sync(); });
-  let list=[]; if(ask) groups().then(L=>{ list=L; const s=el.querySelector('[data-w0g]'); if(!s||!s.isConnected&&!el.isConnected) return;
-    s.insertAdjacentHTML('beforeend',L.map(x=>'<option value="'+esc(x.g)+'">'+esc(x.g)+'</option>').join('')); });
-  go.addEventListener('click',()=>{ try{ if(go.disabled) return; const s=sel(), r='abv'.split('').filter(c=>s.l.indexOf(c)>=0).join(''), n=r.length;
-    let g='', d=''; if(known){ g=I.group; d=I.exact?iso(I.date):''; }
-    else { const v=(el.querySelector('[data-w0g]')||{}).value||''; if(v){ g=v; const x=list.find(y=>y.g===v); if(x&&I) d=iso(I.start+x.day-1); } }
-    ev({r,n,g,d}); const st=state(); st.done=1; st.at=Date.now(); save(st); closed=true;
-    el.innerHTML='<p class="w0-ty" role="status">Спасибо! Записали.</p>'; setTimeout(()=>{ try{ el.remove(); }catch(e){} },2500); }catch(e){} });
-  el.querySelector('.w0-no').addEventListener('click',()=>{ try{ const st=state(); st.n=(st.n||0)+1; st.at=Date.now(); save(st); closed=true; el.remove(); }catch(e){} });
-  return el; }
+/* окно наставника: вопрос с кнопками → (если группа неизвестна) вопрос о группе → спасибо */
+function talk(R){ try{ css(); const I=info(), known=!!(I&&I.group); let pick=[], none='', list=[]; if(!known) groups().then(L=>{ list=L; });
+  const done=()=>{ const st=state(); st.done=1; st.at=Date.now(); save(st); };
+  const later=()=>{ const st=state(); st.n=(st.n||0)+1; st.at=Date.now(); save(st); ev({a:'no'}); R.lk({h:'<p>Хорошо, спрошу позже.</p>'}); };
+  const send=g=>{ const r='abv'.split('').filter(c=>pick.indexOf(c)>=0).join(''); let d='';
+    if(known){ g=I.group; d=I.exact?iso(I.date):''; } else if(g){ const x=list.find(y=>y.g===g); if(x&&I) d=iso(I.start+x.day-1); } else g='';
+    ev({r,n:r.length,g,d}); done(); R.lk({h:'<p>Спасибо! Записал.</p>'}); };
+  const q2=()=>{ const o0='<option value="">Не скажу</option>'+list.map(x=>'<option value="'+esc(x.g)+'">'+esc(x.g)+'</option>').join('');
+    const h='<p>Из какой ты группы? Это необязательно, ФИО не нужно.</p><div class="tg-q lk-q"><select data-w0g aria-label="Группа">'+o0+'</select><button type="button" class="pri" data-w0="send2">Отправить</button></div>';
+    R.lk({h,hs:'<p>Из какой ты группы? Это необязательно.</p>',bind:host=>{ try{ if(!host) return; host.querySelector('[data-w0="send2"]').onclick=()=>{ const v=host.querySelector('[data-w0g]').value; host.querySelectorAll('select,button').forEach(x=>{ x.disabled=true; }); send(v); }; }catch(e){} }}); };
+  const q1=()=>{ const mk=(k,l,x)=>'<button type="button" data-w0="'+k+'" aria-pressed="false">'+l+'</button>';
+    const h='<p>Как прошёл РК3? Какие задачи решил?</p><div class="tg-q lk-q" role="group" aria-label="Задачи РК3">'+['А','Б','В'].map((l,i)=>mk('abv'[i],l)).join('')+mk('nw','Не писал')+mk('no','Ни одной')
+      +'</div><div class="tg-q lk-q"><button type="button" class="pri" data-w0="send" disabled>Отправить</button><button type="button" data-w0="later">Не сейчас</button></div>';
+    R.lk({h,hs:'<p>Как прошёл РК3? Какие задачи решил?</p>',bind:host=>{ try{ if(!host) return; const sb=host.querySelector('[data-w0="send"]');
+      const paint=()=>{ host.querySelectorAll('[data-w0]').forEach(b=>{ const k=b.dataset.w0; if(k==='send'||k==='later'||k==='send2') return; b.setAttribute('aria-pressed',(k.length===1&&pick.indexOf(k)>=0)||none===k?'true':'false'); }); sb.disabled=!(pick.length||none); };
+      host.querySelectorAll('[data-w0]').forEach(b=>{ const k=b.dataset.w0; b.onclick=()=>{
+        if(k==='later'){ host.querySelectorAll('button').forEach(x=>{ x.disabled=true; }); return later(); }
+        if(k==='send'){ if(sb.disabled) return; host.querySelectorAll('button').forEach(x=>{ x.disabled=true; }); if(!pick.length) pick=[]; return known?send(''):q2(); }
+        if(k==='nw'||k==='no'){ pick=[]; none=none===k?'':k; } else { none=''; const i=pick.indexOf(k); if(i>=0) pick.splice(i,1); else pick.push(k); }
+        paint(); }; });
+      paint(); }catch(e){} }}); }
+  q1(); }catch(e){} }
 
-let busy=false, closed=false;
-function place(){ try{ if(busy||closed) return; busy=true; const w=where(), v=document.getElementById('view');
-  const old=v&&v.querySelector('[data-w0]'); if(!w||!v){ if(old&&!w) old.remove(); return; }
-  if(old) return;
-  if(!due(Date.now())) return;
-  let anchor=null, mode='after';
-  if(w==='rk3'){ if(v.querySelector('[data-bnk]')) return; anchor=v.querySelector('.rkq-hero'); }
-  else { anchor=v.querySelector('.bh-news'); }
-  if(!anchor) return;
-  css(); anchor.insertAdjacentElement('afterend',build(info())); }catch(e){} finally{ busy=false; } }
+/* свечение: главная и страница РК3; всё остальное — обычный сайт */
+let asked=false;
+function place(){ try{ if(asked||!where()||!window.TUTORGLOW||!window.RK3T) return; if(!due(Date.now())||!TUTORGLOW.can()) return;
+  const ok=TUTORGLOW.glow({id:'w0',text:'Как прошёл РК3? Какие задачи решил?',ttl:25000,
+    onShow:()=>ev({a:'show'}), talk:R=>{ ev({a:'go'}); talk(R); }});
+  if(ok) asked=true; }catch(e){} }
 
-let t=0; const later=()=>{ clearTimeout(t); t=setTimeout(place,80); };
+let t=0; const later=()=>{ clearTimeout(t); t=setTimeout(place,300); };
 try{ const boot=()=>{ const v=document.getElementById('view'); if(v) new MutationObserver(later).observe(v,{childList:true});
-    addEventListener('hashchange',later); later(); try{ if(window.RKS&&RKS.load) RKS.load(later); }catch(e){} };
+    addEventListener('hashchange',()=>{ asked=false; later(); }); later(); setInterval(()=>{ if(!asked&&!document.hidden) place(); },2000); try{ if(window.RKS&&RKS.load) RKS.load(later); }catch(e){} };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot(); }catch(e){}
-self.W0={_:{due,hasLog,where,state}};
+self.W0={_:{due,hasLog,where,state,talk}};
 })();

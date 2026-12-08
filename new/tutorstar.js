@@ -87,7 +87,9 @@ function light(o){ try{ const el=target(); if(!el) return false; css(); seenSet(
   return true; }catch(e){ return false; } }
 
 /* нажатие на светящуюся кнопку: окно наставника с репликой и ответами-кнопками (тот же компонент, что ответы Мармелада — RK3T.lk) */
-function say(c){ try{ const o=c.o, R=window.RK3T; stop(c,'click'); if(!R||!R.lk) return; let ans=0;
+function say(c){ try{ const o=c.o, R=window.RK3T; stop(c,'click'); if(!R||!R.lk) return;
+  if(typeof o.talk==='function'){ o.talk(R); return; }   /* свой разговор в окне (W0): приём сам кладёт реплику через RK3T.lk */
+  let ans=0;
   const btns=(dis,pick)=>'<div class="tg-q lk-q"><button type="button" class="pri" data-tg="go"'+(dis?' disabled':'')+'>'+esc(o.go)+'</button><button type="button" data-tg="no"'+(dis?' disabled':'')+'>'+esc(o.no)+'</button></div>';
   const body='<p>'+esc(o.text)+'</p>';
   const bind=host=>{ try{ if(!host) return; host.querySelectorAll('[data-tg]').forEach(b=>{ if(ans) b.disabled=true; b.onclick=()=>{ if(ans) return; ans=1; host.querySelectorAll('[data-tg]').forEach(x=>{ x.disabled=true; });
@@ -99,7 +101,7 @@ document.addEventListener('keydown',e=>{ try{ if(e.key==='Escape'&&cur) stop(cur
 function glow(o){ try{ if(!o||typeof o!=='object'||!o.id||!o.text) return false; const id=String(o.id); if(off) return false;
   if(seenGet()[id]||(cur&&cur.o.id===id)||queue.some(q=>q.id===id)) return false;
   const b=block(); if(b) return false;
-  const q={id,text:String(o.text),onGo:o.onGo,onNo:o.onNo,onShow:o.onShow,onExpire:o.onExpire,go:o.go||'Да, давай',no:o.no||'Не сейчас',ttl:Math.max(1000,+o.ttl||20000)};
+  const q={id,text:String(o.text),onGo:o.onGo,onNo:o.onNo,onShow:o.onShow,onExpire:o.onExpire,talk:o.talk,go:o.go||'Да, давай',no:o.no||'Не сейчас',ttl:Math.max(1000,+o.ttl||20000)};
   watchFail();
   if(cur){ if(queue.length>=MAXQ) return false; queue.push(q); return true; }
   return light(q); }catch(e){ return false; } }
