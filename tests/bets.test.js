@@ -7,18 +7,19 @@ const IDS=['e15-dzstuck','e16-dzq','e17-dzplan'], asof=Date.parse('2026-12-16T00
 test('записи: старт 08.12, стоп 13.12, go пусто до выпуска, fmix, прогноз, Холм BETS, правило вреда, замок до старта', ()=>{
   for(const id of IDS){ const x=LAB.byId(id); assert.ok(x,id); assert.equal(x.start,'2026-12-08'); assert.equal(x.stop,'2026-12-13'); assert.ok('go' in x&&!x.go,id+': go ставит руководитель');
     assert.equal(x.hash,'fmix'); assert.equal(x.ext,'tools/lab/bets-ab.js'); assert.ok(x.forecast&&/контроль|none/.test(x.forecast),id+': прогноз');
-    assert.match(x.analysis,/BETS \(m = 3\)/); assert.match(x.decision,/≥ 30/); assert.match(x.decision,/10 п\. п\./);
+    assert.match(x.analysis,id==='e16-dzq'?/GUESS \(m = 1\)[\s\S]*EXPLAIN \(m = 1\)/:/BETS \(m = 2/); assert.match(x.decision,/≥ 30/); assert.match(x.decision,/10 п\. п\./);
     assert.ok(LAB.FROZEN.indexOf('forecast')>=0); assert.ok(LOCK[id]&&LOCK[id].locked<=x.start);
     assert.equal(crypto.createHash('sha256').update(LAB.frozen(x)).digest('hex'),LOCK[id].sha);
-    assert.ok([x.primary].concat(x.secondary).every(m=>LAB.METRICS[m]),id+': метрики описаны'); }
-  assert.deepEqual(BA.BETS.map(f=>f.join('.')),['e15-dzstuck.adv10','e16-dzq.fin','e17-dzplan.ret2']);
+    assert.ok([x.primary].concat(x.secondary,x.backup||[]).every(m=>LAB.METRICS[m]),id+': метрики описаны'); }
+  assert.deepEqual(BA.BETS.map(f=>f.join('.')),['e15-dzstuck.adv10','e17-dzplan.ret2']); assert.deepEqual(BA.SOLO,{GUESS:['e16-dzq','probe_next'],EXPLAIN:['e16-dzq','probe_why']});
+  const X16=LAB.byId('e16-dzq'); assert.equal(X16.primary,'probe_next'); assert.equal(X16.backup,'probe_why'); assert.ok(LAB.FROZEN.indexOf('backup')>=0);
   assert.deepEqual(Object.keys(LAB.arms('abcdefghij012345',Date.parse('2026-12-10T10:00:00Z'))).filter(k=>/^e1[5-7]/.test(k)),[],'до выпуска (go пусто) — не идут');
   const X=IDS.map(id=>LAB.byId(id)); X.forEach(x=>{ x.go='2026-12-08T12:00:00Z'; });
   try{ const a=LAB.arms('abcdefghij012345',Date.parse('2026-12-10T10:00:00Z')); assert.ok(a['e15-dzstuck']&&a['e17-dzplan']); assert.equal(a['e16-dzq'],undefined,'по шагу — не ветвь студента');
     assert.equal(LAB.arms('abcdefghij012345',Date.parse('2026-12-08T11:00:00Z'))['e15-dzstuck'],undefined,'до момента go — нет'); } finally{ X.forEach(x=>{ x.go=null; }); }
   assert.equal(LAB.arms('abcdefghij012345',Date.parse('2026-12-14T10:00:00Z'))['e15-dzstuck'],undefined,'после 13.12 — нет');
   assert.deepEqual(LAB.byId('e16-dzq').arms,['none','next','why']); assert.equal(LAB.byId('e16-dzq').unit,'step');
-  for(const e of ['dzstk','dzq','dzpl','dzout']) assert.ok(LAB.EVENTS.indexOf(e)>=0,e);
+  for(const e of ['dzstk','dzq','dzpl','dzout','dzt']) assert.ok(LAB.EVENTS.indexOf(e)>=0,e);
 });
 test('ветвь шага e16: детерминирована, три ветви ≈ поровну, независима от ветвей студента e15', ()=>{
   const n={none:0,next:0,why:0}; let same=0; const N=6000;
@@ -29,12 +30,31 @@ test('ветвь шага e16: детерминирована, три ветви
 test('разбор: эффект находится, --blind — только объёмы, --guard — только ограничители, чужая ветвь шага отброшена', ()=>{
   const rows=BA.synth({students:1500,seed:2}), R=BA.analyze(rows,{asof,B:600});
   const m15=R.exps[0].metrics.find(m=>m.metric==='adv10'); assert.ok(m15.lo>0,'e15 adv10 +15 п. п.: '+m15.lo); assert.ok(m15.pHolm>=m15.p);
-  const m16=R.exps[1].metrics.find(m=>m.metric==='fin'&&m.role==='главная'); assert.ok(m16.n1>m16.n0,'next ∪ why больше none');
+  const pn=R.exps[1].metrics.find(m=>m.metric==='probe_next'), pw=R.exps[1].metrics.find(m=>m.metric==='probe_why');
+  assert.ok(pn.d>0.03,'главное: заложено +12 п. п. — '+pn.d); assert.equal(pn.pHolm,pn.p,'семья из одной проверки'); assert.equal(pn.family,'GUESS, m = 1'); assert.equal(pw.family,'EXPLAIN, m = 1');
+  assert.ok(R.exps[1].probes.none>0&&R.exps[1].byKind.meet);
   assert.ok(R.exps[2].metrics.find(m=>m.metric==='ret2').pHolm!=null);
   const B=BA.analyze(rows,{asof,blind:true}); assert.ok(B.exps.every(r=>!r.metrics.length)); assert.ok(B.exps[1].units.none>0); assert.match(BA.markdown(B),/Слепой срез/);
   const G=BA.analyze(rows,{asof,guard:true,B:200}); assert.deepEqual(G.exps.map(r=>[...new Set(r.metrics.map(m=>m.metric))].join()),['leave2','quit30','ret2any']);
   const bad=rows.map(x=>Object.assign({},x)), q=bad.find(x=>x.e==='dzq'); q.sa=q.sa==='none'?'why':'none';
   assert.equal(BA.analyze(bad,{asof,blind:true}).exps[1].armMismatch,1);
-  let fp=0; for(let s=1;s<=20;s++){ const r=BA.analyze(BA.synth({students:300,seed:100+s,eff:{adv:[.6,.6],fin:[.7,.7],ret:[.2,.2]}}),{asof,B:300}); if(r.exps[0].metrics[0].p<0.05) fp++; }
+  const bp=rows.map(x=>Object.assign({},x)), pr=bp.find(x=>x.e==='dzt'); pr.srca=pr.srca==='none'?'next':'none'; const pr2=bp.filter(x=>x.e==='dzt')[1]; delete pr2.src_t;
+  const D=BA.analyze(bp,{asof,blind:true}).exps[1].probesDropped; assert.equal(D.mism,1,'чужая ветвь знакомства'); assert.equal(D.nosrc,1,'без шага знакомства');
+  let fp=0; for(let s=1;s<=20;s++){ const r=BA.analyze(BA.synth({students:300,seed:100+s,eff:{adv:[.6,.6],fin:[.7,.7],ret:[.2,.2],probe:{none:.5,next:.5,why:.5}}}),{asof,B:300}); if(r.exps[0].metrics[0].p<0.05) fp++; }
   assert.ok(fp<=4,'без эффекта — ложных находок '+fp+' из 20');
+});
+
+test('метка приёма (lk/lib/priyom.js): по подписи шага, правило по порядку; варианты «Что здесь строим?» собираются; качество данных — без исходов', ()=>{
+  const P=require('../lk/lib/priyom.js'), caps=require('./prep-caps.json');
+  assert.equal(P.label('Горизонталь плоскости: h″ ∥ x, затем h′','t4',0),'hf'); assert.equal(P.label('K″ — по линии связи на h″','l7',1),'svz');
+  assert.equal(P.label('Новая ось x₁ ⟂ h′ — плоскость станет проецирующей','t4',1),'zam'); assert.equal(P.label('Сфера с центром O соосна обеим поверхностям','x5',1),'sph');
+  assert.equal(P.label('Точки линии найдены — соединяем по порядку','x7',0),'s:x7:0','без метки — свой приём шага'); assert.ok(P.own('s:x7:0'));
+  const L=caps.map(c=>({cap:c.cap,sk:P.label(c.cap,c.topic,c.i)})); assert.ok(L.filter(x=>!P.own(x.sk)).length>=80,'метки у ≥ 80 из 100 шагов');
+  const o=P.options(caps[0].cap,L[0].sk,L,'s1'); assert.equal(o.o.length,3); assert.equal(new Set(o.o).size,3); assert.equal(o.o[o.c],P.brief(caps[0].cap));
+  assert.deepEqual(P.options(caps[0].cap,L[0].sk,L,'s1'),o,'детерминировано'); assert.equal(P.options('x','hf',[{cap:'y',sk:'hf'}],'s'),null);
+  const Q=require('../tools/lab/quality.js'), rows=BA.synth({students:200,seed:3});
+  const bot=Array.from({length:80},(_,i)=>({lid:'zzzzzzzzzzzzzzzz',e:'stp',t:'ng1:l7',sd:'b',k:i%3,n:3,m:'dz',ts:Date.parse('2026-12-10T10:00:00Z')+i*100}));
+  const R=Q.check(rows.concat(bot,[rows[5]]));
+  assert.deepEqual(R.bots,['zzzzzzzzzzzzzzzz']); assert.equal(R.botRows,80); assert.equal(R.dup,1); assert.equal(R.noStp,0); assert.ok(R.srm['e16-dzq (шаги)'].p>0.001);
+  assert.ok(!/ok|верн/.test(JSON.stringify(Object.keys(R))),'без исходов'); assert.match(Q.markdown(R),/SRM/);
 });
