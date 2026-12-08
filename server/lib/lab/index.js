@@ -90,9 +90,10 @@ function clean2(e,x){
     if(!/^(none|next|why)$/.test(x.q)) return null; o.q=x.q; o.a=/^(show|pick|skip)$/.test(x.a)?x.a:'show'; if(o.a==='pick') o.ok=x.ok?1:0; return o; }
   /* e16, тест-проба «Что здесь строим?»: sk — приём (lk/lib/priyom.js, свой приём шага s:… в пробы не идёт); kind meet | delay;
      src_t, src_sd, src_k — шаг первого знакомства с приёмом (по нему сервер считает srca — ветвь, браузеру не верим) */
+  /* kind end — «Проверь себя» на последнем шаге варианта: шаг k ЭТОГО варианта (ветвь — его же stepArm, src не нужен; sk — если есть) */
   if(e==='dzt'){ const t=PREPT.test(String(x.t))?String(x.t):null, sd=sdOf(x.sd), k=clamp(x.k,0,40), sk=String(x.sk==null?'':x.sk);
-    if(!t||!sd||k==null||x.k==null||!/^[a-z]{2,6}$/.test(sk)||!/^(meet|delay)$/.test(x.kind)) return null;
-    const o={e,t,sd,k,sk,kind:x.kind,ok:x.ok?1:0}; const st=PREPT.test(String(x.src_t))?String(x.src_t):null, ss=sdOf(x.src_sd), sk2=clamp(x.src_k,0,40);
+    if(!t||!sd||k==null||x.k==null||!/^(meet|delay|end)$/.test(x.kind)||!(x.kind==='end'&&!sk||/^[a-z]{2,8}$/.test(sk))) return null;
+    const o={e,t,sd,k,kind:x.kind,ok:x.ok?1:0}; if(sk) o.sk=sk; if(x.kind==='end'){ o.src_t=t; o.src_sd=sd; o.src_k=k; return o; } const st=PREPT.test(String(x.src_t))?String(x.src_t):null, ss=sdOf(x.src_sd), sk2=clamp(x.src_k,0,40);
     if(st&&ss&&sk2!=null&&x.src_k!=null){ o.src_t=st; o.src_sd=ss; o.src_k=sk2; } return o; }
   if(e==='dzpl'){ const t=PREPT.test(String(x.t))?String(x.t):null; if(!t) return null; return {e,t,a:/^(show|go|no)$/.test(x.a)?x.a:'show'}; }
   /* итоговая сверка по пунктам: m — 0/1 по пунктам (= шагам), '' — задача с ответом числом; ok — сошлось */
