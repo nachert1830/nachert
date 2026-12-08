@@ -88,16 +88,18 @@ function stepView(v,k,id){ const G=P(), p=G.PLANS[k], j=p.skills.findIndex(s=>s.
     solt.innerHTML=`<p class="pdz-st">Шаг ${i+1} из ${N}</p><p>${esc(s0.cap)}</p>${last&&info&&info.new?`<p class="rk3-ans"><b>Главное.</b> ${esc(info.new)}</p>`:''}`;
     sb.innerHTML=`<button type="button" class="btn ghost" data-sstep="-1"${i?'':' disabled'}>← Назад</button>`+
       (last?`<button type="button" class="btn pri pdz-done" data-sdone>Готово ✓</button>`:`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`);
-    sb.classList.toggle('fin',last);
+    sb.classList.toggle('fin',last); sb.classList.remove('dzb-qon');
     if(last&&!done(k,j)){ try{ G.K.setDone(k,j,{t:Date.now(),ok:1,stars:1,how:'steps'}); }catch(e){} try{ buzz('success'); }catch(e){} }
     /* 03.12: конец блока — окно «Пройден N-й шаг» снизу, как после задачи в тетради */
-    const sd=sb.querySelector('[data-sdone]'); if(sd) sd.addEventListener('click',fin); };
+    const sd=sb.querySelector('[data-sdone]'); if(sd) sd.addEventListener('click',fin);
+    /* 08.12: ставки e15–e17 (new/dzbets.js) — после отрисовки; в ветви off ничего не меняют */
+    try{ window.DZBETS&&DZBETS.paint({cur:CUR,k,id,i,N,last,caps:T.watch.steps.map(x=>x.cap),done:done(k,j),title:sk.t,sk:s0.sk||s0.tag||fresh[0]||'',task,why:info&&info.new,nxt,solt,sb,adv:()=>go(1)}); }catch(e){} };
   const leave=()=>{ if(window.GEM&&GEM.unpin) GEM.unpin(); CUR=null; };
   const fin=()=>sdOpen({n:j+1,title:sk.t,next:{href:nextH,label:nxt?'Следующий шаг':(TK.v?'К заданию':'К заданию'),sub:nxt?nxt.t:(TK.v?'вариант '+TK.v:''),attrs:nxt?'':` data-pdzfin="${k}"`},
     onLeave:leave,onRedo:()=>{ CUR.i=0; paint(); },back:{href:'#/prep/'+k,label:'К подготовке'}});
-  const go=d=>{ const n=Math.max(0,Math.min(N-1,CUR.i+d)); if(n===CUR.i) return; CUR.i=n; buzz('tick'); paint(); };
+  const go=d=>{ const n=Math.max(0,Math.min(N-1,CUR.i+d)); if(n===CUR.i) return; CUR.i=n; buzz('tick'); try{ window.DZBETS&&DZBETS.nav(d); }catch(e){} paint(); };
   sb.addEventListener('click',e=>{ const b=e.target.closest('[data-sstep]'); if(b) go(+b.dataset.sstep); });
-  v.querySelector('.pdz-fig').addEventListener('click',e=>{ if(e.target.closest('button,a')) return; go(1); });
+  v.querySelector('.pdz-fig').addEventListener('click',e=>{ if(e.target.closest('button,a')) return; try{ if(window.DZBETS&&DZBETS.hold()) return; }catch(x){} go(1); });
   try{ G.K.lastKey&&G.K.lastKey(k); }catch(e){}
   paint(); return sk.t+' · Подготовка к '+p.label; }
 

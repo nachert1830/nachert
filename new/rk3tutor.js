@@ -30,10 +30,12 @@ const ctx0=()=>{ try{ const a=window.RK3P&&RK3P.tutorCtx?RK3P.tutorCtx():null; i
 const LK=()=>window.LUKA&&LUKA.here&&LUKA.head?LUKA:null, lkHere=()=>{ try{ const l=LK(); return l?l.here():null; }catch(e){ return null; } };
 const AIH=()=>/^#\/ai\b/.test(location.hash||''), HOMEP=()=>/^(#\/?)?$/.test(location.hash||'');
 const pageKey=()=>String(location.hash||'#/').replace(/\/pt$/,'').slice(0,60);
-const ctx=()=>ctx0()||(window.MM_OFF?null:{kind:'site',key:pageKey()});
+/* 08.12: на странице подготовки к ДЗ звезду показывает только ветвь «on» ставок e15/e17 (new/dzbets.js); в off — как было */
+const fabDz=()=>{ try{ return !!(window.DZBETS&&DZBETS.fab&&DZBETS.fab()); }catch(e){ return false; } };
+const ctx=()=>ctx0()||(window.MM_OFF?null:{kind:'site',key:pageKey(),fab:fabDz()});
 /* 07.12 (решение автора): звезда только у самих чертежей — шаг РК3/РК2, чертёж ДЗ, чертёж с Мармеладом (luka.js); на остальных
    страницах кнопки нет, но окно открывается как раньше (поиск на главной, #/ai) */
-const fabHere=C=>!!C&&(!isSite(C)||!!lkHere());
+const fabHere=C=>!!C&&(!isSite(C)||!!lkHere()||!!C.fab);
 const isSite=C=>!!C&&C.kind==='site';
 const onPage=()=>{ const h=location.hash||''; if(/^#\/ng\/rk3\/(p\/[a-z0-9]+|x)\/?$/.test(h)||/^#\/ng\/rk2\/(p\/[a-z]+(\/[a-z0-9]+)?|x)\/?$/.test(h)) return true;
   try{ return !!(TU()&&TU().here()); }catch(e){ return false; } };
