@@ -3,8 +3,8 @@
    i2-guess — студент; триггер — первый шаг пошагового решения (stp m = sol | dz); gfin — fin того же решения за 2 ч (on − off, Ньюкомб),
              next_s, back48, rk3try (lk/lib/ab.js → METRICS); правило отката — gfin on − off ≤ −10 п. п. и верхняя граница < 0.
    e18-think — среди i2 = on; триггер — первое open (B0); единица — угадывание gs за 72 ч, кластер — студент (бутстреп); семья U1, m = 1.
-   e20-why — среди i2 = on; единица — неверное угадывание; исход — следующее угадывание того же приёма (sk) за 72 ч, иначе следующего шага
-             того же решения; кластер — студент; семья e20, m = 1.
+   e20-why — среди i2 = on; рандомизация по моменту ошибки (LAB.stepArm(lid, e20-why, sec, id, k)); единица — неверное угадывание; исход —
+             следующее угадывание того же приёма (sk) за 72 ч, иначе следующего шага того же решения; кластер — студент; семья e20, m = 1.
    node tools/lab/guess-ab.js lab.json [--asof=ISO] [--blind | --guard] [--json] [--B=10000]
    node tools/lab/guess-ab.js --synth=out.jsonl [--students=900] [--seed=1] [--null] */
 'use strict';
@@ -38,10 +38,12 @@ function analyze(rows,o){ o=o||{}; const by=group(rows), asof=o.asof||Math.max.a
     if(inExp(L,X18.id)){ const a=armOk(lid,L,X18.id); if(!a) mism.e18++; else { const T=L.find(x=>x.e==='open'&&x.sec&&x.ts>=b0&&x.ts<b1);
       if(T&&T.ts+72*HOUR<=asof){ cnt.e18[a]++; L.filter(x=>x.e==='gs'&&x.ts>=T.ts&&x.ts<=T.ts+72*HOUR).forEach(x=>u18.push({c:lid,a:a==='on'?1:0,y:x.ok?1:0})); } } }
     /* e20: неверное угадывание → следующее того же приёма, иначе следующий шаг того же решения */
-    if(inExp(L,X20.id)){ const a=armOk(lid,L,X20.id); if(!a) mism.e20++; else { let any=0;
-      L.forEach((w,i)=>{ if(w.e!=='gs'||w.ok||w.ts<c0||w.ts>=c1||w.ts+72*HOUR>asof) return; const rest=L.slice(i+1).filter(x=>x.e==='gs'&&x.ts<=w.ts+72*HOUR);
-        const n=(w.sk&&rest.find(x=>x.sk===w.sk))||rest.find(x=>x.sec===w.sec&&x.id===w.id&&x.k>w.k); if(!n) return; any=1;
-        u20.push({c:lid,a:a==='on'?1:0,y:n.ok?1:0,same:!!(w.sk&&n.sk===w.sk)}); }); if(any) cnt.e20[a]++; } }
+    /* e20 — монета на каждую ошибку: ветвь — LAB.stepArm(lid, e20-why, sec, id, k); sa сервера сверяется с формулой */
+    { const seen={off:0,on:0};
+      L.forEach((w,i)=>{ if(w.e!=='gs'||w.ok||w.ts<c0||w.ts>=c1||w.ts+72*HOUR>asof) return; const a=LAB.stepArm(lid,X20.id,w.sec,w.id,w.k);
+        if(w.sa!=null&&w.sa!==a){ mism.e20++; return; } const rest=L.slice(i+1).filter(x=>x.e==='gs'&&x.ts<=w.ts+72*HOUR);
+        const n=(w.sk&&rest.find(x=>x.sk===w.sk))||rest.find(x=>x.sec===w.sec&&x.id===w.id&&x.k>w.k); if(!n) return; seen[a]=1;
+        u20.push({c:lid,a:a==='on'?1:0,y:n.ok?1:0,same:!!(w.sk&&n.sk===w.sk)}); }); cnt.e20.off+=seen.off; cnt.e20.on+=seen.on; }
   }
   const out={asof:new Date(asof).toISOString(),students:cnt,armMismatch:mism,units:{i2:{off:g.off.length,on:g.on.length},e18:{off:u18.filter(u=>!u.a).length,on:u18.filter(u=>u.a).length},
     e20:{off:u20.filter(u=>!u.a).length,on:u20.filter(u=>u.a).length}},i2:[],e18:null,e20:null};
@@ -59,7 +61,7 @@ function analyze(rows,o){ o=o||{}; const by=group(rows), asof=o.asof||Math.max.a
 
 function markdown(R){ const L=['# Угадывание шага как способ навигации (срез '+R.asof+')',''];
   L.push('Студентов: i2 off '+R.students.i2.off+' / on '+R.students.i2.on+' · e18 (среди i2 on, с триггером) off '+R.students.e18.off+' / on '+R.students.e18.on+
-    ' · e20 (с неверным угадыванием и исходом) off '+R.students.e20.off+' / on '+R.students.e20.on,
+    ' · e20 (студентов с ошибкой этой ветви и исходом) off '+R.students.e20.off+' / on '+R.students.e20.on,
     'Единиц: угадываний e18 off '+R.units.e18.off+' / on '+R.units.e18.on+' · неверных угадываний e20 off '+R.units.e20.off+' / on '+R.units.e20.on+
     (R.armMismatch.i2+R.armMismatch.e18+R.armMismatch.e20?' · отброшено с чужой ветвью: '+JSON.stringify(R.armMismatch):''),'');
   if(R.blind||!R.i2.length){ L.push('_Слепой срез: исходы скрыты._'); return L.join('\n'); }
@@ -76,11 +78,11 @@ function markdown(R){ const L=['# Угадывание шага как спос�
 function synth(o){ o=o||{}; const N=o.students||900, r=CL.rng((o.seed||1)*131+7), T0=Date.parse('2026-12-09T08:00:00Z'), rows=[], AB_='abcdefghijklmnopqrstuvwxyz0123456789';
   const E=Object.assign({fin:[0.6,0.58],acc:[0.55,0.62],why:[0.5,0.58]},o.eff||{}), SK=['hf','svz','vrash','nv','zam'];
   for(let i=0;i<N;i++){ const R=CL.rng(i*7919+(o.seed||1)*104729+11); let lid=''; for(let j=0;j<16;j++) lid+=AB_[Math.floor(R()*36)];
-    const arms={'i2-guess':LAB.arm(lid,'i2-guess'),'e18-think':LAB.arm(lid,'e18-think'),'e20-why':LAB.arm(lid,'e20-why')}, put=(e,ts,f)=>rows.push(Object.assign({lid,e,ts,arms},f||{}));
-    const on=arms['i2-guess']==='on', t0=T0+Math.floor(r()*2*DAY), wrong=new Set();
+    const arms={'i2-guess':LAB.arm(lid,'i2-guess'),'e18-think':LAB.arm(lid,'e18-think')}, put=(e,ts,f)=>rows.push(Object.assign({lid,e,ts,arms},f||{}));
+    const on=arms['i2-guess']==='on', t0=T0+Math.floor(r()*2*DAY), wrong=new Map();
     for(let s=0;s<3;s++){ const ts=t0+s*5*HOUR, id=String(i%30+s), t='tasks:'+id, sd='q'+i+s; put('open',ts,{sec:'tasks',id}); put('stp',ts+1000,{t,sd,k:0,n:4,m:'sol',h:0});
-      for(let k=1;k<4;k++){ if(on){ const sk=SK[(i+k)%5]; let p=E.acc[arms['e18-think']==='on'?1:0]; if(wrong.has(sk)) p=E.why[arms['e20-why']==='on'?1:0];
-          const ok=r()<p?1:0; put('gs',ts+k*30e3,{sec:'tasks',id,k,ok,ms:4000,sk}); if(!ok) wrong.add(sk); else wrong.delete(sk); }
+      for(let k=1;k<4;k++){ if(on){ const sk=SK[(i+k)%5]; let p=E.acc[arms['e18-think']==='on'?1:0]; if(wrong.has(sk)) p=E.why[wrong.get(sk)==='on'?1:0];
+          const ok=r()<p?1:0, ea=ok?undefined:LAB.stepArm(lid,'e20-why','tasks',id,k); put('gs',ts+k*30e3,Object.assign({sec:'tasks',id,k,ok,ms:4000,sk},ea?{sa:ea}:{})); if(!ok) wrong.set(sk,ea); else wrong.delete(sk); }
         put('stp',ts+k*30e3+500,{t,sd,k,n:4,m:'sol',h:0}); }
       if(r()<E.fin[on?1:0]) put('fin',ts+2*MIN,{t,sd,n:4,m:'sol'}); } }
   return rows; }

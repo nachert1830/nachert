@@ -146,8 +146,8 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     /* V5: ветвь ключевого шага считает сервер (браузеру не верим) — sa у stp с ks=1, пока e12-explain идёт */
     const X12=LAB.byId('e12-explain'), on12=X12&&LAB.active(X12,t);
     /* ставка e16-dzq (по шагу): ветвь шага считает сервер — sa у dzq, пока e16 идёт */
-    const X16=LAB.byId('e16-dzq'), on16=X16&&LAB.active(X16,t);
-    let i=0; for(const x of keep){ if(x.e==='stp'&&x.ks&&on12) x.sa=LAB.stepArm(lid,X12.id,x.t,x.sd,x.k); if(x.e==='dzq'&&on16) x.sa=LAB.stepArm(lid,X16.id,x.t,x.sd,x.k); if(x.e==='dzt'&&X16&&x.src_t) x.srca=LAB.stepArm(lid,X16.id,x.src_t,x.src_sd,x.src_k);
+    const X16=LAB.byId('e16-dzq'), on16=X16&&LAB.active(X16,t), X20=LAB.byId('e20-why'), on20=X20&&LAB.active(X20,t);   /* e20 — монета на каждую ошибку угадывания */
+    let i=0; for(const x of keep){ if(x.e==='stp'&&x.ks&&on12) x.sa=LAB.stepArm(lid,X12.id,x.t,x.sd,x.k); if(x.e==='dzq'&&on16) x.sa=LAB.stepArm(lid,X16.id,x.t,x.sd,x.k); if(x.e==='gs'&&!x.ok&&on20) x.sa=LAB.stepArm(lid,X20.id,x.sec,x.id,x.k); if(x.e==='dzt'&&X16&&x.src_t) x.srca=LAB.stepArm(lid,X16.id,x.src_t,x.src_sd,x.src_k);
       await store.put('lab',Object.assign({id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex')+(i++),lid,ts:t,arms},x)); }
     return json(200,{ok:true,arms}); };
 
