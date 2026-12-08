@@ -248,7 +248,7 @@ test('тетради и ДЗ: события wbs, wbr, dzs, dzchk — серве
   const c=club(), lid=lidOf(93); c.clock.t=Date.parse('2026-12-10T10:00:00Z');
   const r=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'wbs',c:'ng',n:85,m:'watch'},{e:'dzs',d:'ng4',n:13}]}); assert.equal(r.status,200);
   await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data.filter(x=>x.lid===lid);
-  assert.deepEqual(X.map(x=>x.e).sort(),['dzs','wbs']); assert.ok(X.every(x=>!Object.keys(x.arms).some(k=>/^e1[89]|^e2\d/.test(k))),'новых ветвей нет (кроме ставок BETS e15–e17, 08.12)');
+  assert.deepEqual(X.map(x=>x.e).sort(),['dzs','wbs']); assert.ok(X.every(x=>!Object.keys(x.arms).some(k=>/^e19|^e2\d/.test(k))),'новых ветвей нет (кроме ставок BETS e15–e17 и выпущенных 08.12 i2-guess, e18-think)');
 });
 
 /* ── подача через наставника (решение владельца 08.12, до старта волны 2): свечение / нажатие / отказ ── */
