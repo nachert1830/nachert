@@ -5309,6 +5309,7 @@ header .subj a.on{background:var(--strap)!important;color:#fff!important}
 .rk3-skel .rk3-fig{display:flex;align-items:center;justify-content:center}
 .rk3-skel .rk3-fig .rk3-wait{background:none;color:#5b6474}
 .rk3-sb{display:flex;gap:8px;justify-content:space-between;margin:10px 0 4px}
+.rk3-xw{margin:10px 0 0;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surf)}.rk3-xw>summary{cursor:pointer;font:700 15px var(--disp);color:var(--ink);min-height:32px;display:flex;align-items:center}.rk3-xw .rk3-fig{margin:8px 0}.rk3-xw .rk3-sb{align-items:center;flex-wrap:wrap}.rk3-xwt{margin:8px 0 0;padding:12px 14px;border-radius:14px;background:var(--surf2);border-left:4px solid #1a5ae0;height:auto!important;max-height:none!important;overflow:visible!important;position:static!important}.rk3-xwt p{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;margin:0 0 6px;font-size:15px;line-height:1.5;color:var(--ink2)}.rk3-xwt>p>b{display:block;font-size:16px;margin-bottom:4px;color:var(--ink)}.rk3-xwn{font:600 13px var(--mono);color:var(--mut)}.rk3-xw .btn{white-space:nowrap}
 .rk3-sb .btn{flex:1}
 .rk3-ans{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--red,#c9302c) 8%,var(--surf));font-size:14.5px;line-height:1.45}
 .rk3-ans b{color:var(--red,#c9302c)}
@@ -30726,7 +30727,14 @@ function examView(v){
            :`<div class="rkp-self"><span>У тебя так же?</span><button type="button" class="btn ok-b" data-self="1">Сошлось</button><button type="button" class="btn" data-self="0">Не сошлось</button></div>`)
            :`<p class="rkp-selfr">${q.res.self?'✓ Сошлось':'✗ Не сошлось'}${q.res.num!=null?' — у тебя '+fmt1(q.res.num)+' мм, по задаче '+fmt1(q.ans)+' ± '+fmt1(TOL)+' мм':''}</p>`}</div>`
          :numAns(q)?`<p class="rk3-num-in rk3-xnum"><label>${esc(q.ask)} — сколько вышло на листе, мм: <input type="text" inputmode="decimal" autocomplete="off" maxlength="8" data-xnum value="${EX.num!=null?fmt1(EX.num):''}"></label></p>`:''}
-       </div>${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори шаг:</span><a href="${HR('ng','rk3','p',q.type)}">${TOP(q.type).t}</a></p>`:''}</section>`;
+       </div>${q.res&&q.res.self===false?`<p class="rkp-ex"><span>Повтори шаг:</span><a href="${HR('ng','rk3','p',q.type)}">${TOP(q.type).t}</a></p>`:''}${open?walkHTML(q):''}</section>`;
+    /* 09.12: после «Открыть ответы» — разбор каждой задачи по шагам прямо в билете: чертёж шага, что строим и почему, как проверить себя */
+    function walkHTML(q){ const N=(q.steps||[]).length; if(!N) return ''; const k=EX.k&&EX.k[q.L]!=null?EX.k[q.L]:-1;
+      return `<details class="rk3-xw" data-xw="${q.L}"${k>=0?' open':''}><summary>Разбор задачи ${q.L} по шагам · ${N} ${N<5?'шага':'шагов'}</summary>`
+        +(k<0?`<p class="rkp-fine">Чертёж строится по шагам: на каждом — что строим и зачем, как начертить, почему это верно и как проверить себя.</p><p class="rk3-sb"><span></span><button type="button" class="btn pri" data-xws="${q.L}" data-d="1">Шаг 1 →</button></p>`
+        :`<div class="sheet rkp-fig rk3-fig">${figHTML(q,'step',k)}</div><div class="rk3-xwt">${stepP(q.steps[k].t)}${xHTML(q.steps[k].x)}</div>
+          <p class="rk3-sb"><button type="button" class="btn ghost" data-xws="${q.L}" data-d="-1">← Назад</button><span class="rk3-xwn">Шаг ${k+1} из ${N}</span>${k<N-1?`<button type="button" class="btn pri" data-xws="${q.L}" data-d="1">Дальше →</button>`:`<span class="rkp-fine">Ответ: ${q.answer}.</span>`}</p>`)
+        +`</details>`; }
     const A_=EX.qs.filter(q=>q.L==='А'), BV=EX.qs.filter(q=>q.L!=='А');
     v.innerHTML=pageHTML({crumbs:[['РК3',HR('ng','rk3')],['Пробный РК3']],next:null,noBottom:true,cls:'rkp-page rk3-page',body:`
      <div class="rkp-xh"><div><h1>Пробный билет</h1><p>${open?(marked?'Итог':'Сверь ответы и отметь каждую задачу'):'Реши на бумаге, потом открой ответы'}</p></div><div class="rkp-clock" id="rkpClk" aria-live="off">00:00</div></div>
@@ -30755,6 +30763,8 @@ function examView(v){
       else keep(draw,'[data-q="'+q.L+'"]'); }
     v.querySelectorAll('[data-self]').forEach(b=>b.addEventListener('click',()=>mark(EX.qs.find(z=>z.L===b.closest('[data-q]').dataset.q),b.dataset.self==='1')));
     const ag=v.querySelector('[data-again]'); if(ag) ag.addEventListener('click',()=>{ EX=null; draw(); window.scrollTo({top:0,behavior:'instant'}); });
+    v.querySelectorAll('[data-xws]').forEach(b=>b.addEventListener('click',()=>{ const L=b.dataset.xws, q=EX.qs.find(z=>z.L===L); if(!q) return; EX.k=EX.k||{};
+      EX.k[L]=Math.max(-1,Math.min(q.steps.length-1,(EX.k[L]!=null?EX.k[L]:-1)+(+b.dataset.d))); keep(draw,'[data-xw="'+L+'"]'); }));
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
   draw(); return 'Пробный РК3 · Подготовка к РК3'; }
 
