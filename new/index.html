@@ -2104,6 +2104,10 @@ html.ovs-open,html.ovs-open body{overflow:hidden}
 .hc-all{margin-top:12px}.hc-all summary{cursor:pointer;font-weight:700;padding:6px 0}
 .hc-tw{overflow-x:auto;margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--surf)}.hc-tw table{width:100%;min-width:480px;border-collapse:collapse;font:500 13px var(--mono)}.hc-tw th,.hc-tw td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.hc-tw th:first-child,.hc-tw td:first-child{text-align:left}.hc-tw thead th{color:var(--mut);font-weight:700}.hc-tw tbody tr:last-child td{border-bottom:0}
 .hc-foot{margin:10px 0 0;font-size:12px;color:var(--mut)}
+/* 08.12: у карточек главной глобальное .hc{color:#fff!important; display:flex; min-height:212px; :active — scale} (ниже по файлу) —
+   в «Сверь свой лист» (тоже .hc) заголовки и пункты были белыми на светлом фоне, а нажатие сжимало весь блок. Возвращаем свой вид */
+.hw-sec.hc{color:var(--ink)!important;display:block;min-height:0;overflow:visible;isolation:auto;transition:none}
+.hw-sec.hc::before{content:none}.hw-sec.hc:active{transform:none}
 .hw-sec h2{font-family:var(--disp);font-size:20px;margin:0 0 var(--s2)}
 .hw-sec p,.hw-sec li{line-height:1.65}
 .hw-links{list-style:none;padding:0;margin:0;display:grid;gap:6px}
@@ -8520,6 +8524,61 @@ const SPEC={
      one('phi',phi,TD,'4) Угол SA с основанием','φ = 90° − ψ, где ψ — угол между SA и перпендикуляром n к основанию; плоскость (SA, n) поворачивают вокруг её горизонтали до ∥ π₁.');
      return out; } }
 };
+/* ДЗ №4 и №5 — эталон из решателя варианта (DZR.solve, dz/ng/4–5): характерные точки линий пересечения (№4),
+   точки K₁, K₂, где прямая AB пронзает поверхность (№5). Своих ответов здесь нет — только то, что посчитал решатель.
+   Решатели грузятся позже этого скрипта, поэтому таблица вариантов — геттер. Необязательные поля SPEC (у №2–3 их нет):
+   need — без выбранного варианта не проверять; ansH(n) — блок ответов варианта; noAll — без таблицы всех вариантов;
+   ptsOf(n) — точки с листа зависят от варианта (перерисовываются при выборе); okMsg(L) — итог, когда всё сошлось; lead, how — тексты */
+const dzVars=(id,f)=>{ const d=window.DZR&&DZR.get(id), o={}; if(!d||!d.V) return o; Object.keys(d.V).forEach(n=>{ try{ if(DZR.has(id,+n)) o[n]=f(d.V[n]); }catch(e){} }); return o; };
+const dzAns=(id,n)=>{ try{ const r=n&&DZR.solve(id,n); return r&&r.answers||null; }catch(e){ return null; } };
+const P3=p=>'('+p.map(f1).join('; ')+')';
+const ORG4={'4a1':'центра полутора','4a2':'центра полусферы','4a3':'оси конуса 60°','4b1':'центра полусферы','4b2':'центра основания наклонного конуса','4b3':'оси раструба'};
+/* точка ДЗ №4 в координатах листа: x — вправо от главного центра (ось x эпюра идёт влево), y и z — от оси x, как в ДЗ №2–3 */
+const p4=(A,p)=>[A.o[0]-p[0],p[1],p[2]];
+const pts4=n=>{ const A=dzAns('ng4',n); if(!A) return []; const o=[]; A.lines.forEach((L,li)=>L.chars.forEach(c=>o.push({k:String(c.n),line:L.pair,li,t:c.t||'',why:c.why,p:p4(A,c.p)}))); return o; };
+const HINT4=w=>/^(top|bot)$/.test(w)?'Высшую и низшую точки находят посредником через оси (вершины) обоих тел — общей плоскостью симметрии — или крайним посредником; не «на глаз» по кривой.'
+  :/^sil/.test(w)?'Точка на очерке: посредник проводят через очерк тела, точка — на очерке на одной проекции и на линии связи на другой.'
+  :/^edge/.test(w)?'Точка на ребре: посредник проводят через ребро, точка — пересечение ребра с сечением второго тела.'
+  :w==='end'?'Конец линии — на основании или на границе тела: сечение второго тела плоскостью основания или граничной плоскостью.'
+  :/^f(min|max)/.test(w)?'Крайний посредник — наименьшая (наибольшая) сфера или крайняя фронтальная плоскость, которая ещё задевает оба тела.':'Проверь посредник через эту точку и линию связи.';
+const AX=['x','y','z'];
+SPEC['4']={data:[], par:[], need:1, noAll:1,
+  get vars(){ return dzVars('ng4',()=>[]); },
+  lead:'Выбери номер своего варианта — сайт возьмёт характерные точки линий пересечения из разбора этого варианта. Впиши координаты точек, которые получились на твоём листе (можно не все), и нажми «Проверить» — каждая точка проверяется отдельно.',
+  how:n=>{ const t=window.DZR&&DZR.typeOf('ng4',n); return 'Как мерить: x — по горизонтали от '+(t&&ORG4[t.code]||'главного центра')+' (вправо — плюс, влево — минус), y — от оси x до горизонтальной проекции (′), z — от оси x до фронтальной (″). Номера точек — как в разборе по шагам.'; },
+  ptsOf:pts4,
+  ansH(n){ const A=dzAns('ng4',n), t=window.DZR&&DZR.typeOf('ng4',n); if(!A) return '';
+    return `<details class="hc-all"><summary>Эталон варианта ${n}: характерные точки</summary><div class="hc-ag">${A.lines.map(L=>`<div><small>Линия «${esc(L.pair)}»</small><b>${L.chars.map(c=>c.n+' '+P3(p4(A,c.p))).join('<br>')}</b></div>`).join('')}</div>
+      <p class="hc-am">x — от ${esc(t&&ORG4[t.code]||'главного центра')} вправо, y и z — от оси x, мм. Посчитано решателем по размерам варианта.</p></details>`; },
+  okMsg:(L,n)=>{ const all=pts4(n).length; return 'Все проверенные точки совпали с эталоном в пределах точности чертежа'+(L.length<all?' — проверено '+L.length+' из '+all+'.':'.'); },
+  check(G,P,M,n){ const R=pts4(n), out=[];
+    R.forEach(r=>{ const m=M[r.k]; if(!m) return; const d=dist(m,r.p);
+      if(d<=T) return out.push({ok:true,t:'Точка '+r.k+' — '+r.t,v:'отклонение '+f1(d)+' мм'});
+      /* симметричная точка с тем же описанием — значит, перепутан номер, а не построение */
+      const tw=R.find(q=>q!==r&&q.li===r.li&&q.t===r.t&&dist(m,q.p)<=T);
+      if(tw) return out.push({ok:true,t:'Точка '+r.k+' — '+r.t,v:'совпадает с точкой '+tw.k+' (симметричной) — проверь нумерацию'});
+      const ax=[0,1,2].reduce((a,i)=>Math.abs(m[i]-r.p[i])>Math.abs(m[a]-r.p[a])?i:a,0);
+      out.push({ok:false,t:'Точка '+r.k+' — '+r.t,v:'отклонение '+f1(d)+' мм, больше всего — по '+AX[ax],hint:(ax===0?'x разный на двух проекциях — проверь линию связи. ':'')+HINT4(r.why)}); });
+    return out; } };
+SPEC['5']={data:['A','B'], par:[], pts:['K₁','K₂'], need:1, noAll:1,
+  get vars(){ return dzVars('ng5',D=>[D.A,D.B]); },
+  lead:'Выбери номер своего варианта — A и B подставятся из таблицы задания, а точки, где AB пронзает поверхность, посчитаны сразу. Впиши координаты K₁ и K₂ со своего листа и нажми «Проверить»: сайт проверит каждую точку отдельно и подскажет, на каком шаге ошибка.',
+  ansH(n){ const A=dzAns('ng5',n); if(!A||!A.K) return '';
+    return `<div class="hc-ah">Ответы варианта ${n}</div><div class="hc-ag">${A.K.map((p,i)=>`<div><small>Точка пересечения AB с поверхностью</small><b>K${'₁₂'[i]||''} = ${P3(p)}</b></div>`).join('')}</div>
+      <p class="hc-am">Посчитано решателем по координатам варианта. На листе 1:1 допустимо отличие до ${f1(T)} мм.</p>`; },
+  check(G,P,M,n){ const d=window.DZR&&DZR.get('ng5'), V=d&&d.V[n]; let A=null;
+    /* A и B поправлены руками — решаем тот же тип поверхности на этих A, B */
+    if(V&&dist(V.A,G.A)<1e-6&&dist(V.B,G.B)<1e-6) A=dzAns('ng5',n); else try{ const r=d.solve(n,{A:G.A,B:G.B},d.variants,d); A=r&&r.answers; }catch(e){}
+    const K=A&&A.K; if(!K||K.length<2) throw new Error('нет ответа');
+    const tp=DZR.typeOf('ng5',n)||{}, HS={cone:'Посредник — плоскость Σ через AB и вершину S: она режет конус по образующим. След Σ на плоскости основания пересекает окружность основания в двух точках — через них образующие, K — где они пересекают AB.',
+      cyl:'Посредник — плоскость Σ через AB, параллельная образующим цилиндра. След Σ на плоскости основания даёт две образующие; K — где они пересекают AB.',
+      ogive:'Посредник — фронтально-проецирующая плоскость γ ⊃ AB: сечение по параллелям строят на π₁ по точкам, K′ — где кривая сечения пересекает A′B′, K″ — по линии связи на A″B″.'}[tp.code]||'';
+    const out=[], used=[];
+    ['K₁','K₂'].forEach(nm=>{ const m=M[nm], dL=offLine(m,G.A,G.B);
+      out.push({ok:dL<=T,t:nm+' лежит на прямой AB',v:'отклонение '+f1(dL)+' мм',hint:nm+'′ — на A′B′, '+nm+'″ — на A″B″, и обе — на одной линии связи.'});
+      const ds=K.map((p,i)=>used.includes(i)?Infinity:dist(m,p)), i=ds.indexOf(Math.min(...ds)), ok=ds[i]<=T; if(ok) used.push(i);
+      out.push({ok,t:nm+' — точка пересечения AB с поверхностью',v:ok?'отклонение '+f1(ds[i])+' мм':K.some(p=>dist(m,p)<=T)?'это та же точка, что и другая — нужны две разные':'ближайшая точка пересечения — в '+f1(Math.min(...K.map(p=>dist(m,p))))+' мм',hint:HS}); });
+    return out; } };
 const has=id=>!!SPEC[id];
 const KEY=id=>'nch2_hwchk_'+id;
 const load=id=>{ try{ return JSON.parse(localStorage.getItem(KEY(id))||'null')||{}; }catch(e){ return {}; } };
@@ -8538,45 +8597,60 @@ function ansHTML(S,n){ const R=S.ans(gOf(S,n)), d=v=>f1(v)+'°';
    <p class="hc-am">Посчитано по координатам точек варианта. На листе 1:1 допустимо отличие до ${f1(T)} мм и ${f1(TD)}°.</p>`; }
 function allHTML(S){ return `<details class="hc-all"><summary>Ответы всех ${Object.keys(S.vars).length} вариантов</summary><div class="hc-tw"><table><thead><tr><th>№</th><th>H, мм</th><th>SAB–ABC</th><th>AB</th><th>BC</th><th>CA</th><th>φ (SA)</th></tr></thead><tbody>${Object.keys(S.vars).map(n=>{ const R=S.ans(gOf(S,n));
   return `<tr><td>${n}</td><td>${f1(R.H)}</td><td>${f1(R.dih)}°</td><td>${f1(R.AB)}</td><td>${f1(R.BC)}</td><td>${f1(R.CA)}</td><td>${f1(R.phi)}°</td></tr>`; }).join('')}</tbody></table></div></details>`; }
-function html(id){ const S=SPEC[id]; if(!S) return ''; const o=load(id), vn=S.vars?loadVar(id):0;
+/* точки с листа, зависящие от варианта (ДЗ №4): по линиям пересечения; ключи полей — с номером варианта, чтобы числа разных вариантов не смешивались */
+function mbHTML(S,n,o){ if(!n) return '<p class="hc-how">Сначала выбери номер своего варианта — здесь появятся точки этого варианта.</p>';
+  let li=-1; return S.ptsOf(n).map(r=>{ const h=r.li!==li?`<div class="hc-h">${esc('Линия «'+r.line+'»')}</div>`:''; li=r.li;
+    return h+`<div class="hc-opt"><div class="hc-row"><b class="hc-n">${esc(r.k)}</b>${AX.map((c,i)=>inp('m:'+n+'.'+r.k+':'+i,o['m:'+n+'.'+r.k+':'+i],'точка '+r.k+', '+c+', мм')).join('')}</div><small>${esc(r.t)}</small></div>`; }).join('')+(S.how?`<p class="hc-how">${esc(S.how(n))}</p>`:''); }
+const vOk=(S,id)=>{ const n=S.vars?loadVar(id):0; return n&&S.vars[n]?n:0; };
+function html(id){ const S=SPEC[id]; if(!S) return ''; const o=load(id), vn=S.need?vOk(S,id):S.vars?loadVar(id):0;
   return `<section class="hw-sec hc" id="hcBox" aria-labelledby="hcH"><div class="hc-kick">Числа против чертежа</div><h2 id="hcH">Сверь свой лист</h2>
-   ${S.vars?`<p class="hc-lead">Выбери номер своего варианта — данные из таблицы задания подставятся сами, а <b>ответы посчитаны сразу</b>: сравни их со своим листом. Хочешь знать, где ошибка, — впиши свои числа справа и нажми «Проверить»: сайт подскажет, на каком шаге она обычно бывает.</p>
-   <div class="hc-var"><div class="hc-h">Мой вариант <span>данные — из таблицы задания</span></div><div class="hc-vg">${Object.keys(S.vars).map(n=>`<button type="button" class="hc-vb${+n===vn?' on':''}" data-vn="${n}" aria-pressed="${+n===vn}">${n}</button>`).join('')}</div><div class="hc-ans" id="hcAns">${vn?ansHTML(S,vn):''}</div></div>`
+   ${S.vars?`${S.lead?`<p class="hc-lead">${esc(S.lead)}</p>`:`<p class="hc-lead">Выбери номер своего варианта — данные из таблицы задания подставятся сами, а <b>ответы посчитаны сразу</b>: сравни их со своим листом. Хочешь знать, где ошибка, — впиши свои числа справа и нажми «Проверить»: сайт подскажет, на каком шаге она обычно бывает.</p>`}
+   <div class="hc-var"><div class="hc-h">Мой вариант <span>данные — из таблицы задания</span></div><div class="hc-vg">${Object.keys(S.vars).map(n=>`<button type="button" class="hc-vb${+n===vn?' on':''}" data-vn="${n}" aria-pressed="${+n===vn}">${n}</button>`).join('')}</div><div class="hc-ans" id="hcAns">${vn?(S.ansH?S.ansH(vn):ansHTML(S,vn)):''}</div></div>`
    :`<p class="hc-lead">Построил свой вариант? Введи данные из таблицы задания и то, что измерил линейкой на своём листе. Сайт проверит каждое условие задачи по отдельности и подскажет, на каком шаге ошибка. <b>Правильный ответ он не покажет</b> — свой вариант ты строишь сам.</p>`}
-   <div class="hc-grid"><div class="hc-blk"><div class="hc-h">Данные варианта, мм <span>x · y · z</span></div>${S.data.map(n=>row(n,'d',o)).join('')}
-     ${S.par.map(([k,l,def,u])=>`<label class="hc-par"><span>${esc(l)}, ${u}</span>${inp('p:'+k,o['p:'+k]!=null?o['p:'+k]:def,l)}</label>`).join('')}</div>
-    <div class="hc-blk"><div class="hc-h">С твоего листа${S.pts?', мм <span>x · y · z</span>':''}</div>
+   <div class="hc-grid">${S.data.length||S.par.length?`<div class="hc-blk"><div class="hc-h">Данные варианта, мм <span>x · y · z</span></div>${S.data.map(n=>row(n,'d',o)).join('')}
+     ${S.par.map(([k,l,def,u])=>`<label class="hc-par"><span>${esc(l)}, ${u}</span>${inp('p:'+k,o['p:'+k]!=null?o['p:'+k]:def,l)}</label>`).join('')}</div>`:''}
+    <div class="hc-blk"><div class="hc-h">С твоего листа${S.pts||S.ptsOf?', мм <span>x · y · z</span>':''}</div>${S.ptsOf?`<div class="hc-mb">${mbHTML(S,vn,o)}</div>`:''}
      ${(S.pts||[]).map(n=>row(n,'m',o)).join('')}${(S.opt||[]).map(n=>`<div class="hc-opt">${row(n,'m',o)}<small>необязательно — проверит промежуточный шаг</small></div>`).join('')}
      ${(S.vals||[]).map(([k,l,u])=>`<label class="hc-par"><span>${esc(l)}, ${u}</span>${inp('v:'+k,o['v:'+k],l)}</label>`).join('')}
-     <p class="hc-how">${S.pts?'Как мерить: x — вдоль оси от начала координат, y — от оси до горизонтальной проекции (′), z — от оси до фронтальной (″).':'Числа — те, что получились на твоём листе.'}</p></div></div>
+     ${S.ptsOf?'':`<p class="hc-how">${S.pts?'Как мерить: x — вдоль оси от начала координат, y — от оси до горизонтальной проекции (′), z — от оси до фронтальной (″).':'Числа — те, что получились на твоём листе.'}</p>`}</div></div>
    <div class="hc-btns"><button type="button" class="btn pri hc-go">Проверить</button>${S.vars?'':'<button type="button" class="btn ghost hc-ex">Показать на нашем примере</button>'}<button type="button" class="btn ghost hc-clr">Очистить</button></div>
-   <div class="hc-res" id="hcRes" aria-live="polite"></div>${S.vars?allHTML(S):''}
+   <div class="hc-res" id="hcRes" aria-live="polite"></div>${S.vars&&!S.noAll?allHTML(S):''}
    <p class="hc-foot">Допуск — ${f1(T)} мм и ${f1(TD)}°: лист чертят в масштабе 1:1 карандашом. Проверка считает по твоим числам; никакие данные никуда не отправляются.</p></section>`; }
 function bind(root,id){ const S=SPEC[id], box=root.querySelector('#hcBox'); if(!S||!box) return;
   const num=v=>{ const t=String(v==null?'':v).trim().replace(',','.').replace('−','-'); return t===''?null:+t; };
   const read=()=>{ const o={}; box.querySelectorAll('.hc-in').forEach(i=>{ o[i.dataset.k]=i.value; }); return o; };
   const pt=(o,kind,n)=>{ const v=[0,1,2].map(i=>num(o[kind+':'+n+':'+i])); return v.every(x=>x!=null&&isFinite(x))?v:(v.every(x=>x==null)?undefined:NaN); };
   const res=box.querySelector('#hcRes');
-  const run=()=>{ const o=read(); save(id,o); const G={}, P={}, M={}; const miss=[];
+  /* лаборатория: dzs — студент начал сверку (первое действие на ней при выбранном варианте), dzchk — результат проверки */
+  const dzD='ng'+String(id).replace(/\D.*$/,''); let started=0, quiet=0;
+  const start=()=>{ try{ const n=S.vars?loadVar(id):0; if(started||!n||!S.vars[n]) return; started=1; window.LABC&&LABC.ev('dzs',{d:dzD,n,m:'try'}); }catch(e){} };
+  box.addEventListener('input',start);
+  const run=()=>{ const o=read(); save(id,S.ptsOf?Object.assign(load(id),o):o); const G={}, P={}, M={}; const miss=[];
+    const vn=S.vars?loadVar(id):0;
+    if(S.need&&!(vn&&S.vars[vn])){ res.innerHTML='<div class="hc-warn">Сначала выбери номер своего варианта — эталон берётся из него.</div>'; return; }
     S.data.forEach(n=>{ const v=pt(o,'d',n); if(!Array.isArray(v)) miss.push(n); else G[n]=v; });
     S.par.forEach(([k,,def])=>{ const v=num(o['p:'+k]); P[k]=v==null?def:v; });
     (S.pts||[]).forEach(n=>{ const v=pt(o,'m',n); if(!Array.isArray(v)) miss.push(n+' (с листа)'); else M[n]=v; });
     (S.opt||[]).forEach(n=>{ const v=pt(o,'m',n); if(Array.isArray(v)) M[n]=v; else if(v!==undefined) miss.push(n+' (заполни все три числа или оставь пустой)'); });
     (S.vals||[]).forEach(([k])=>{ const v=num(o['v:'+k]); if(v!=null&&isFinite(v)) M[k]=v; });
     if(S.vals&&!S.vals.some(([k])=>M[k]!=null)) miss.push('хотя бы одно число с листа');
+    if(S.ptsOf){ S.ptsOf(vn).forEach(r=>{ const v=pt(o,'m',vn+'.'+r.k); if(Array.isArray(v)) M[r.k]=v; else if(v!==undefined) miss.push('точка '+r.k+' (заполни все три числа или оставь пустой)'); });
+      if(!Object.keys(M).length) miss.push('хотя бы одна точка с листа'); }
     if(miss.length){ res.innerHTML=`<div class="hc-warn">Не хватает чисел: ${esc(miss.join(', '))}. Каждая точка — три координаты (x, y, z).</div>`; return; }
-    let L; try{ L=S.check(G,P,M); }catch(e){ res.innerHTML='<div class="hc-warn">Не получилось посчитать — проверь, что точки основания не на одной прямой.</div>'; return; }
+    let L; try{ L=S.check(G,P,M,vn); }catch(e){ res.innerHTML=`<div class="hc-warn">${S.need?'Не получилось посчитать эталон для этих данных — проверь числа A и B или выбери вариант заново.':'Не получилось посчитать — проверь, что точки основания не на одной прямой.'}</div>`; return; }
     const bad=L.filter(x=>!x.ok).length;
-    res.innerHTML=`<div class="hc-sum ${bad?'no':'ok'}">${bad?'Нарушено условий: '+bad+' из '+L.length+'. Ниже — где искать.':'Все условия выполнены в пределах точности чертежа. Лист готов к сдаче — осталось оформление.'}</div>`+
+    res.innerHTML=`<div class="hc-sum ${bad?'no':'ok'}">${bad?'Нарушено условий: '+bad+' из '+L.length+'. Ниже — где искать.':(S.okMsg?S.okMsg(L,vn):'Все условия выполнены в пределах точности чертежа. Лист готов к сдаче — осталось оформление.')}</div>`+
       L.map(x=>`<div class="hc-it ${x.ok?'ok':'no'}"><span class="hc-ic" aria-hidden="true">${x.ok?'✓':'✗'}</span><div><b>${esc(x.t)}</b><small>${esc(x.v)}</small>${!x.ok&&x.hint?`<p>${esc(x.hint)}</p>`:''}</div></div>`).join('');
-    try{ window.TRACK&&TRACK('hw_check',{task:String(id),ok:bad?0:1,n:L.length}); }catch(e){} };
+    try{ window.TRACK&&TRACK('hw_check',{task:String(id),ok:bad?0:1,n:L.length}); }catch(e){}
+    if(!quiet) try{ start(); window.LABC&&LABC.ev('dzchk',Object.assign({d:dzD},vn&&S.vars[vn]?{n:vn}:{},{ok:bad?0:1,m:L.map(x=>x.ok?1:0).join('').slice(0,40)})); }catch(e){} };
   box.querySelector('.hc-go').addEventListener('click',run);
   /* выбор варианта: данные — из таблицы задания, ответы — сразу; если свои числа уже вписаны — сразу и проверка */
   if(S.vars){ const pick=n=>{ if(!S.vars[n]) return; S.data.forEach((nm,j)=>S.vars[n][j].forEach((v,c)=>{ const i=box.querySelector(`.hc-in[data-k="d:${nm}:${c}"]`); if(i) i.value=String(v); }));
-      try{ localStorage.setItem(KV(id),String(n)); }catch(e){} save(id,read());
-      box.querySelectorAll('.hc-vb').forEach(b=>{ const on=+b.dataset.vn===n; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); box.querySelector('#hcAns').innerHTML=ansHTML(S,n);
-      const o=read(); if((S.vals||[]).some(([k])=>num(o['v:'+k])!=null)) run(); else res.innerHTML=''; };
-    box.querySelectorAll('.hc-vb').forEach(b=>b.addEventListener('click',()=>pick(+b.dataset.vn))); const v0=loadVar(id); if(v0) pick(v0); }
+      try{ localStorage.setItem(KV(id),String(n)); }catch(e){} save(id,S.ptsOf?Object.assign(load(id),read()):read());
+      box.querySelectorAll('.hc-vb').forEach(b=>{ const on=+b.dataset.vn===n; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); box.querySelector('#hcAns').innerHTML=S.ansH?S.ansH(n):ansHTML(S,n);
+      if(S.ptsOf){ const mb=box.querySelector('.hc-mb'); if(mb) mb.innerHTML=mbHTML(S,n,load(id)); }
+      const o=read(); if((S.vals||[]).some(([k])=>num(o['v:'+k])!=null)||S.need&&Object.keys(o).some(k=>/^m:/.test(k)&&String(o[k]).trim())) run(); else res.innerHTML=''; };
+    box.querySelectorAll('.hc-vb').forEach(b=>b.addEventListener('click',()=>{ pick(+b.dataset.vn); start(); })); const v0=loadVar(id); if(v0){ quiet=1; try{ pick(v0); }finally{ quiet=0; } } }
   const exb=box.querySelector('.hc-ex'); if(exb) exb.addEventListener('click',()=>{ const e=S.ex(); box.querySelectorAll('.hc-in').forEach(i=>{ const [kind,n,c]=i.dataset.k.split(':');
       let v=kind==='p'||kind==='v'?e[n]:e[n]&&e[n][+c]; if(v!=null) i.value=String(Math.round(v*10)/10).replace('.',','); }); run(); });
   box.querySelector('.hc-clr').addEventListener('click',()=>{ box.querySelectorAll('.hc-in').forEach(i=>{ if(!/^p:/.test(i.dataset.k)) i.value=''; }); save(id,{}); res.innerHTML=''; });
@@ -32819,10 +32893,10 @@ const dzSubj=c=>c==='ig'?'Инж. графика':'Начерт';
 /* мой вариант — один номер на все ДЗ (nch2_dzvar). Прежние отметки (dzmine, номер ДЗ 2 ИГ) подхватываются.
    Номер дублируется туда, где его читают другие части сайта: главная ИГ (nch2_igvar), «Сверь свой лист» (nch2_hwvar_2, _3) */
 function dzVar(){ let n=0; try{ n=+ST.get('dzvar',0)||0; if(!n){ const o=ST.get('dzmine',{})||{}; n=+o.ng||+o.ig||+Object.values(o).find(x=>+x>0)||+localStorage.getItem('nch2_igvar')||0; } }catch(e){} return n>=1&&n<=30?n:0; }
-function dzSetVar(n){ n=n>=1&&n<=30?n:0; ST.set('dzvar',n); try{ ['nch2_igvar','nch2_hwvar_2','nch2_hwvar_3'].forEach(k=>{ if(n) localStorage.setItem(k,String(n)); else localStorage.removeItem(k); }); localStorage.removeItem('nch2_dzmine'); }catch(e){} }
+function dzSetVar(n){ n=n>=1&&n<=30?n:0; ST.set('dzvar',n); try{ ['nch2_igvar','nch2_hwvar_2','nch2_hwvar_3','nch2_hwvar_4','nch2_hwvar_5'].forEach(k=>{ if(n) localStorage.setItem(k,String(n)); else localStorage.removeItem(k); }); localStorage.removeItem('nch2_dzmine'); }catch(e){} }
 const dzMyN=d=>{ const n=dzVar(); return n&&n<=dzCount(d)?n:0; };
 /* прежний id «Сверь свой лист» (HWCHECK) для типа варианта */
-const dzCheckId=(id,code)=>id==='ng2'?{'2a':'2','2b':'2b','2c':'2c'}[code]:id==='ng3'?'3':null;
+const dzCheckId=(id,code)=>id==='ng2'?{'2a':'2','2b':'2b','2c':'2c'}[code]:id==='ng3'?'3':id==='ng4'?'4':id==='ng5'?'5':null;
 const dzChecks=d=>dzTypesOf(d).map(t=>dzCheckId(d.id,t.code)).filter((x,i,a)=>x&&window.HWCHECK&&HWCHECK.has(x)&&a.indexOf(x)===i);
 const stW=n=>{ const m=n%100, k=n%10; return (m>=11&&m<=14)?'шагов':k===1?'шаг':(k>=2&&k<=4)?'шага':'шагов'; };
 const dzSteps=t=>t?(t.parts||[t]).reduce((s,p)=>s+(p.steps||[]).length,0):0;
@@ -33014,7 +33088,9 @@ function dzFaq(d){ const m=d.method||{}, T=m.types||{}, types=dzTypesOf(d);
   return /<li>|<details>/.test(out)?out:'<div class="box">Список ошибок и вопросов защиты для этого задания пишется.</div>'; }
 
 /* «Сверить ответы»: свои числа против ответа варианта (ДЗ №2, №3) */
-function dzMy(d){ return `<p class="lead">Выбери свой вариант в таблице и впиши свои ответы — сайт сверит их с условием задачи.</p>${dzChecks(d).map(x=>`<div class="dz-ck" data-ck="${x}">${HWCHECK.html(x)}</div>`).join('')}`; }
+function dzMy(d){ /* ДЗ №4–5: номер, выбранный до появления сверки, — в «Сверь свой лист» (у №2–3 его пишет dzSetVar) */
+  if(d.id==='ng4'||d.id==='ng5') try{ const k='nch2_hwvar_'+d.num, m=dzMyN(d); if(m&&!localStorage.getItem(k)) localStorage.setItem(k,String(m)); }catch(e){}
+  return `<p class="lead">Выбери свой вариант в таблице и впиши свои ответы — сайт сверит их с условием задачи.</p>${dzChecks(d).map(x=>`<div class="dz-ck" data-ck="${x}">${HWCHECK.html(x)}</div>`).join('')}`; }
 
 /* вкладки ДЗ — одни и те же в варианте и в «Как решать»: Разбор · Чистовик · Черновик · Как решать · Ошибки и защита · Сверить ответы */
 function dzPills(d,on){ const m=dzMyN(d), ok=m&&DZR.has(d.id,m), ng=d.course==='ng', L=[];

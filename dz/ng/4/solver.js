@@ -264,7 +264,7 @@ function taskOf(code,D,n,label){
     const iA=G.bodies.findIndex(b=>b.id===L.a), iB=G.bodies.findIndex(b=>b.id===L.b);
     const symOK=fam.kind!=='y'&&symAll[iA]&&symAll[iB], vt=A.apex&&Bb.apex?'через вершины обоих конусов':A.apex||Bb.apex?'через вершину конуса и ось второго тела':'через оси обоих тел';
     let phiDone=false, ci=0;
-    L.chars.sort((p,q)=>q.p[2]-p.p[2]).forEach(c=>{ num++; c.n=num;
+    L.chars.sort((p,q)=>q.p[2]-p.p[2]).forEach(c=>{ num++; c.n=num; c.t=whyOf(c,L);
       if(symOK&&Math.abs(c.p[1]-Y0)<0.6){ const col=MCOL[0];
         if(!phiDone){ phiDone=true; const g=p=>p[1]-Y0;
           charItems.push(...tint([ln(H([bx[3]+5,Y0,0]),H([bx[0]-5,Y0,0]),'aux','Φ′','ne',0,0)],col));
@@ -405,7 +405,9 @@ const EX={'4a1':3,'4a2':7,'4a3':13,'4b1':18,'4b2':21,'4b3':28}, CACHE={};
 function solveN(n){ if(CACHE[n]) return CACHE[n]; const d=DZR.get('ng4'), t=DZR.typeOf('ng4',n), D=d.V[n];
   const r=taskOf(t.code,D,n,d.label+' · вариант '+n); try{ WB3.ruDec(r.task); }catch(e){}
   const L=r.R.lines, answers={lines:L.map(x=>({pair:r.R.G.bodies.find(b=>b.id===x.a).nom+' ∩ '+r.R.G.bodies.find(b=>b.id===x.b).nom,branches:x.m.lines.length,closed:x.m.lines.map(l=>l.closed),
-    chars:x.chars.map(c=>({n:c.n,p:c.p.map(v=>Math.round(v*10)/10),why:c.why})),dev:x.m.dev}))};
+    chars:x.chars.map(c=>({n:c.n,p:c.p.map(v=>Math.round(v*10)/10),why:c.why,t:c.t})),dev:x.m.dev})),
+    /* для «Сверь свой лист»: начало отсчёта x — главный центр чертежа-типа (от него на листе отложены размеры X варианта) */
+    o:r.R.G.M(0,0,0)};
   return CACHE[n]={task:r.task,answers,cert:r.R.cert}; }
 DZR.def('ng4',{
   examples:Object.fromEntries(Object.entries(EX).map(([k,n])=>[k,()=>{ const r=solveN(n), t=Object.assign({},r.task); t.n='ДЗ №4 · пример (вариант '+n+')'; return t; }])),
