@@ -147,7 +147,7 @@ test('волна W1–W6: показ приёма сайтом — не дейс
 test('волна W1–W6: записи, своё семейство Холма из 6, H1–H3 не задеты; ветви независимы от e2 (≈ 50 %)', ()=>{
   const ids=['e5-stuck','e6-gap','e8-back','e9-bank'];
   /* e7-next и e10-aar волны 1 исключены до старта 08.12; с 09.12 под теми же id — записи волны 2 (семейство WAVE3, не WAVE2) */
-  for(const id of ['e7-next','e10-aar']){ assert.equal(LAB.byId(id).start,'2026-12-09',id+' — волна 2'); assert.ok(!AB.WAVE2.some(f=>f[0]===id)); assert.ok(AB.WAVE3.some(f=>f[0]===id)); }
+  for(const id of ['e7-next','e10-aar']){ assert.equal(LAB.byId(id).start,'2026-12-08',id+' — волна 2 (старт перенесён на 08.12)'); assert.ok(!AB.WAVE2.some(f=>f[0]===id)); assert.ok(AB.WAVE3.some(f=>f[0]===id)); }
   for(const id of ids){ const x=LAB.byId(id); assert.ok(x,id); assert.equal(x.start,'2026-12-08'); assert.equal(x.stop,'2026-12-12'); assert.equal(x.hash,'fmix');
     assert.equal(x.ext,'tools/analyze-ab.js'); assert.equal(x.minN,50); assert.ok(x.arms.indexOf(x.was)>=0,id+': was — одна из ветвей');
     assert.match(x.decision,/нижняя граница разницы abandon[\s\S]*\+10 п\. п\./,id+': правило вреда'); assert.match(x.decision,/≥ 30/);
@@ -280,4 +280,51 @@ test('LABC (new/lab.js), волна 2: stepPick/stepOn — по формуле �
   assert.equal(load({lab_id:lid,'lab_force_e12-explain':'on'},{now:Date.parse('2026-12-13T10:00:00Z')}).stepOn('e12-explain','perp','s1',1),true,'lab_force_ — всегда');
   assert.equal(load({lab_id:lid,lab_ok:'0'},{now:IN}).stepOn('e12-explain','perp','s1',1),false,'отказ — как сейчас');
   assert.equal(C.pick('e11-fade'),LAB.arm(lid,'e11-fade')); assert.equal(C.pick('e7-next'),LAB.arm(lid,'e7-next'));
+});
+
+/* ── тетради и ДЗ (08.12; docs/lab/WAVE2-SPEC.md «Тетради и ДЗ») ── */
+test('тетради и ДЗ: события wbs, wbr, dzs, dzchk не меняют разбор экспериментов со стартом до 10.12 (H1–H3, волна 1, волна 2)', ()=>{
+  const W4EV=require('../lk/lib/ab.js').W4EV; assert.deepEqual(W4EV,['wbs','wbr','dzs','dzchk']);
+  for(const e of W4EV) assert.ok(LAB.EVENTS.indexOf(e)>=0,'событие '+e);
+  assert.ok(!LAB.EXPS.some(x=>/^e1[6-9]|^e2\d/.test(x.id)),'экспериментов на тетрадях и ДЗ не записано');
+  const asof=Date.parse('2026-12-14T00:00:00Z'), rows=AB.synth({students:500,seed:12,mock:true,w2:true}), add=[];
+  rows.forEach((x,i)=>{ if(i%3) return; const y=k=>Object.assign({},x,{ts:x.ts+(k+1)*60e3}); delete y(0).t;
+    add.push(Object.assign(y(0),{e:'wbs',c:'ng',n:85,m:'try',t:undefined,sd:undefined,ok:undefined,h:undefined}),Object.assign(y(1),{e:'wbr',c:'ng',n:85,r:2,h:0,t:undefined,sd:undefined,ok:undefined}),
+      Object.assign(y(2),{e:'dzs',d:'ng4',n:13,m:'watch',t:undefined,sd:undefined,ok:undefined,h:undefined}),Object.assign(y(3),{e:'dzchk',d:'ng2',n:4,ok:1,m:'11',t:undefined,sd:undefined,h:undefined}),
+      Object.assign(y(4),{e:'wbs',c:'ng',n:86,m:'watch',t:undefined,sd:undefined,ok:undefined,h:undefined,ts:x.ts+DAYMS}));
+  });
+  const strip=R=>JSON.stringify({exps:R.exps,e1:R.e1&&Object.assign({},R.e1,{at:0}),w:R.wave3ext});
+  const A=AB.analyzeAll(rows,{asof}), B=AB.analyzeAll(rows.concat(add),{asof});
+  assert.ok(add.length>200); assert.equal(strip(B),strip(A),'разбор e1–e14 тот же');
+});
+const DAYMS=864e5;
+
+test('подача через наставника: свечение (a=show) — не действие в abandon волны 2, нажатие, отказ и ответ — действие', ()=>{
+  const x=AB.EXPS.find(y=>y.id==='e13-conf'), lid='aaaaaaaaaaaaaaaa', arm=AB.armOf(lid,x), T0=Date.parse('2026-12-10T10:00:00Z'), asof=Date.parse('2026-12-14T00:00:00Z');
+  const run=extra=>{ const rows=[{lid,e:'res',t:'perp',sd:'q1',ok:0,h:0,src:2,ts:T0}].concat(extra.map((o,i)=>Object.assign({lid,ts:T0+(i+1)*60e3},o))).map(r=>Object.assign({arms:{'e13-conf':arm}},r));
+    const r=AB.analyzeExp(x,AB.normalize(rows),{asof}).metrics.find(m=>m.metric==='abandon'); return r.arms[arm].k; };
+  assert.equal(run([{e:'conf',a:'show'},{e:'aar',a:'show',n:1},{e:'fade',t:'perp',a:'show'},{e:'expl',t:'perp',sd:'q1',k:1,a:'show'}]),1,'одни свечения — ушёл');
+  for(const o of [{e:'conf',a:'go'},{e:'conf',a:'no'},{e:'conf',t:'perp',L:'a',c:2},{e:'expl',t:'perp',sd:'q1',k:1,ok:1},{e:'fade',t:'perp',a:'no'}]) assert.equal(run([o]),0,JSON.stringify(o));
+});
+
+/* ── 08.12: старт волны 2 перенесён на 08.12, фактический старт — go (время выпуска) ── */
+test('волна 2 с 08.12: окно разбора — с go; события волны 2 у волны 1 по-прежнему не учитываются (по списку WAVE3, не по дате)', ()=>{
+  const x=Object.assign({},AB.EXPS.find(y=>y.id==='e13-conf')), lid='bbbbbbbbbbbbbbbb', arm=AB.armOf(lid,x), asof=Date.parse('2026-12-14T00:00:00Z');
+  const rows=[{lid,e:'res',t:'perp',sd:'q1',ok:0,h:0,src:2,ts:Date.parse('2026-12-08T05:00:00Z'),arms:{'e13-conf':arm}}];
+  assert.equal(AB.analyzeExp(x,AB.normalize(rows),{asof}).triggered[arm],1,'go нет — окно с 00:00 08.12');
+  x.go='2026-12-08T20:00:00Z'; assert.equal(AB.analyzeExp(x,AB.normalize(rows),{asof}).triggered[arm],0,'до выпуска — не триггер');
+  assert.equal(require('../lk/lib/ab.js').t0Of({start:'2026-12-08',go:null}),Date.parse('2026-12-08T00:00:00Z'));
+  /* волна 1 (e5-stuck, старт тоже 08.12) не видит conf, хотя дата старта та же */
+  const x5=AB.EXPS.find(y=>y.id==='e5-stuck'), a5=AB.armOf(lid,x5), T=Date.parse('2026-12-09T10:00:00Z');
+  const r5=[{lid,e:'start',t:'perp',sd:'q1',ts:T,arms:{'e5-stuck':a5}},{lid,e:'conf',t:'perp',L:'a',c:2,ts:T+60e3,arms:{'e5-stuck':a5}}];
+  assert.equal(AB.analyzeExp(x5,AB.normalize(r5),{asof}).metrics.find(m=>m.metric==='abandon').arms[a5].k,1,'conf волне 1 — не действие (не виден)');
+});
+test('замок: в день старта запись с пустым go перезаписывается, с наступившим go — нет; запись без поля go — нет', ()=>{
+  const fs=require('fs'), os=require('os'), src=fs.readFileSync(path.join(__dirname,'..','tools','lab','lock.js'),'utf8');
+  const m=/const begun=([^\n]+);/.exec(src); assert.ok(m,'правило begun в lock.js');
+  const mk=today=>new Function('today','return '+m[1])(today);
+  const b=mk('2026-12-08');
+  assert.equal(b({start:'2026-12-08',go:null}),false,'go пусто — до выпуска'); assert.equal(b({start:'2026-12-08',go:'2026-12-08T00:00:01Z'}),true,'выпуск был');
+  assert.equal(b({start:'2026-12-08',go:'2099-01-01T00:00:00Z'}),false); assert.equal(b({start:'2026-12-08'}),true,'без go — день старта = начался');
+  assert.equal(mk('2026-12-09')({start:'2026-12-08',go:null}),true,'на следующий день — начался в любом случае'); assert.equal(b({start:'2026-12-09'}),false);
 });

@@ -40,33 +40,33 @@
   "locked": "2026-12-07"
  },
  "e11-fade": {
-  "sha": "19a99a34dca1359ad4f2fee411ee18c6a1e2e1d6b2b9d8fe5c016e03e1b2c6af",
-  "start": "2026-12-09",
+  "sha": "bcf384875da7ad5b4723e2195c86796fb5ba75b3631bb9b2e1e8f54015cacb92",
+  "start": "2026-12-08",
   "locked": "2026-12-08"
  },
  "e12-explain": {
-  "sha": "7b3b2ba07721a27b5e9c1f6c19af96321fb311d313a7208e4e96157163f6ed07",
-  "start": "2026-12-09",
+  "sha": "32acab28c2a91e35072eb67f1d04108f6c35c15dc371d2779bbcb1968e19c20d",
+  "start": "2026-12-08",
   "locked": "2026-12-08"
  },
  "e7-next": {
-  "sha": "a7917454d5873284177ca61a1f51d1eced5495d26f5df1ae783770ccd16b8a7c",
-  "start": "2026-12-09",
+  "sha": "a067e8048683e99fd11faee8795a451ab0038f4a953f2eaf5477596509e884be",
+  "start": "2026-12-08",
   "locked": "2026-12-08"
  },
  "e10-aar": {
-  "sha": "78a2f3e744b0baee46c20924a0fea828e9b8e507c959901e41910da980cbf199",
-  "start": "2026-12-09",
+  "sha": "7fdb4e3d8c15819996ea74bf45a9121175d0b1af15391aa552d8e1de67213685",
+  "start": "2026-12-08",
   "locked": "2026-12-08"
  },
  "e13-conf": {
-  "sha": "ad9f2c175b9c8143eac1a8c7672a80671e65ab2ec37b87e718f776cdfb907d9d",
-  "start": "2026-12-09",
+  "sha": "faeaebfbdd32bb72385543cd8853bb0ae151bbbf8e1fe0208fcc08755578b200",
+  "start": "2026-12-08",
   "locked": "2026-12-08"
  },
  "e14-first": {
-  "sha": "0fa51ec0b7a5f54962cb02d75410575de1084fed8120e72a38f5d0a25864f5ee",
-  "start": "2026-12-09",
+  "sha": "a9af690c9d05ec3cd0764a6287a8f083702b74bd9e5a76c5e3508bcbc26d17f1",
+  "start": "2026-12-08",
   "locked": "2026-12-08"
  }
 }

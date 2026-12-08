@@ -17,7 +17,8 @@ const LAB=require(path.join(__dirname,'..','..','lk','lib','lab.js'));
 const CL=require('./cluster.js');
 const ID='e12-explain', MIN=60e3, HOUR=3600e3, DAY=864e5;
 
-function units(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=Date.parse(X.start+'T00:00:00Z'), t1=Date.parse(X.stop+'T00:00:00Z')+DAY;
+function units(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=X.go?Date.parse(X.go):Date.parse(X.start+'T00:00:00Z'),   /* go — фактический старт (выпуск) */
+    t1=Date.parse(X.stop+'T00:00:00Z')+DAY;
   const asof=o.asof||Math.max.apply(null,rows.map(r=>+r.ts||0).concat([0])), by=new Map(); let mism=0;
   for(const r of rows){ if(!r||!LAB.okLid(r.lid)||!Number.isFinite(+r.ts)) continue; const x=Object.assign({},r,{ts:+r.ts}); let L=by.get(x.lid); if(!L) by.set(x.lid,L=[]); L.push(x); }
   const U=[];
@@ -26,7 +27,7 @@ function units(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=Date.parse(X.start+'T0
       const a=LAB.stepArm(lid,ID,s.t,s.sd,s.k); if(s.sa!=null&&s.sa!==a){ mism++; continue; }
       const same=x=>x.t===s.t&&String(x.sd)===String(s.sd)&&x.ts>=s.ts;
       const nx=L.find(x=>x.e==='stp'&&same(x)&&x.k===s.k+1&&x.ts<=s.ts+2*HOUR), ck=L.find(x=>x.e==='chk'&&same(x)&&x.ts<=s.ts+2*HOUR);
-      const ex=L.find(x=>x.e==='expl'&&same(x)&&x.k===s.k&&x.ts<=s.ts+2*HOUR);
+      const ex=L.find(x=>x.e==='expl'&&x.a==null&&same(x)&&x.k===s.k&&x.ts<=s.ts+2*HOUR);   /* ответ; expl с a — свечение наставника */
       const item=ck?(ck.m===''||ck.m==null?!!ck.ok:String(ck.m)[s.k+1]==='1'):false;
       const u={c:lid,arm:a,a:a==='on'?1:0,ts:s.ts,t:s.t,k:s.k,
         nx1:s.ts+2*HOUR>asof?null:(nx&&!nx.h&&item?1:0),
