@@ -30629,7 +30629,7 @@ function examView(v){
     const thAll=EX.qs.reduce((z,q)=>z+(q.th&&q.th.k?q.th.k.length:0),0), thGot=EX.qs.reduce((z,q)=>z+(q.res&&q.res.th?q.res.th.filter(Boolean).length:0),0);
     const card=q=>`<section class="rkp-xq" data-q="${q.L}"><div class="rkp-task${q.res&&q.res.self!=null?(q.res.self?' ok':' no'):''}">
        <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p></div>
-       ${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}" aria-label="Наставник: задача ${q.L}" title="Спросить наставника"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.6 6.8 2.4-6.8 2.4L12 20.5l-2.2-6.6L3 11.5l6.8-2.4z"/></svg></button>`:''}
+       ${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}" aria-label="Наставник: задача ${q.L}" title="Спросить наставника">${window.TSTAR?TSTAR.html(20):''}</button>`:''}
        ${q.L==='В'&&!open?'<p class="rkp-fine">Чертёж тот же, что у задачи Б.</p>':`<div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>`}${q.L==='Б'||q.L==='А'?coordsHTML(q):''}
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,false)}${thChk(q)}
          ${q.res.self==null?(numAns(q)?`<form class="rk3-num rk3-xnumf" data-xnumf><p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="${esc(q.ask)}, мм" maxlength="8"><button type="submit" class="btn pri">Сверить</button></p><p class="rk3-num-t">Число с твоего листа, допуск ±${TOL} мм.</p><p class="rk3-err" role="alert"></p></form>`
@@ -39196,7 +39196,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="luka.js?v=26" defer></script>
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
-<script src="rk3tutor.js?v=12" defer></script>
+<script src="tutorstar.js?v=1" defer></script>
+<script src="rk3tutor.js?v=13" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=2" defer></script>
 <script src="lab.js?v=3" defer></script>
