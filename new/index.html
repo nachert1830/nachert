@@ -5804,7 +5804,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
-<link rel="stylesheet" href="blue.css?v=37">
+<link rel="stylesheet" href="blue.css?v=38">
 <link rel="stylesheet" href="loader.css?v=2"><script src="pii.js?v=1"></script><script src="loader.js?v=2"></script>
 <link rel="stylesheet" href="rk3sale.css?v=12">
 </head>
@@ -6744,8 +6744,8 @@ window.CAM=(function(){
     if(o.draw) drawIn('new',700);
     if(z.Z.user||PZ.RM()) return;
     const R=bbox(svg,'new'), vb=svg.viewBox&&svg.viewBox.baseVal;
-    if(!R||!vb||!vb.width||(R[2]*R[3])/(vb.width*vb.height)>.3){ if(z.Z.s!==1) z.reset(380,true); }
-    else z.focusRect(R,{cap:1.45,pad:1.6,ms:420,quiet:true}); }
+    /* 08.12, просьба владельца: при перелистывании шагов чертёж не зумим — только прорисовка новых линий */
+    void R; void vb; }
   return {focus,reset,highlight,drawIn,step,bbox:(ids)=>{ const z=PZ.active(); return bbox(svgOf(z),ids); },els:(ids)=>{ const z=PZ.active(); return els(svgOf(z),ids); }};
 })();
 function DRAWIN(els,stagger){

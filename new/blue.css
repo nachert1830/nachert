@@ -1044,11 +1044,11 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 .rk3c li::before{content:'✓';position:absolute;left:0;top:0;font-weight:800;color:#1fa463}
 .rk3c-col.pro li:first-child{font-weight:700}
 @media(max-width:420px){.rk3c{grid-template-columns:1fr}}
-.rk3g{display:block;margin:0 0 16px;padding:16px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#ff7a45 0%,#e9407a 55%,#7a4dff 100%);box-shadow:0 14px 34px -16px rgba(233,64,122,.7);font:500 14.5px/1.45 var(--sans);text-align:left}
+section.rk3g{display:block;margin:0 0 16px;padding:16px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#ff7a45 0%,#e9407a 55%,#7a4dff 100%);box-shadow:0 14px 34px -16px rgba(233,64,122,.7);font:500 14.5px/1.45 var(--sans);text-align:left}
 .rk3g-hd{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.rk3g h2{margin:0;font:800 18px/1.25 var(--disp);color:#fff;letter-spacing:-.01em}
+section.rk3g h2{margin:0;font:800 18px/1.25 var(--disp);color:#fff;letter-spacing:-.01em}
 .rk3g-lead{margin:6px 0 12px;color:rgba(255,255,255,.95)}
-.rk3g ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+section.rk3g ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .rk3g-cd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px;border-radius:16px;background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .rk3g-cd code{font:700 15.5px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.03em;word-break:break-all}
 .rk3g-st{flex:1 1 90px;font:700 13px/1.3 var(--sans);color:#1fa463}.rk3g-cd.used .rk3g-st{color:var(--mut)}.rk3g-cd.used code{opacity:.55;text-decoration:line-through}
@@ -1060,7 +1060,7 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 /* 08.12: окно «РК3» — шторка снизу, не на весь экран: сначала видно промокоды, остальное — прокруткой */
 .pl-sv.rk3p{bottom:0;top:auto;transform:translateX(-50%);max-height:62vh;border-radius:28px 28px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom));animation:rk3Sheet .4s cubic-bezier(.16,1,.3,1) both}
 @keyframes rk3Sheet{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
-.rk3p .rk3g h2{font-size:17px}
+.rk3p section.rk3g h2{font-size:17px}
 /* 08.12: главная — зелёная «Начать» вместо красной «Разблокировать» */
 .bh .bn-go.bn-start{background:linear-gradient(180deg,#138a5e,#0c6b48);box-shadow:0 8px 20px -10px rgba(8,80,52,.9),inset 0 1px 0 rgba(255,255,255,.14);animation:none;padding:0 22px;font-size:14.5px}
 /* 08.12: в списке шагов РК замок — у правого края, как у всех; «Финал» — сразу за названием; закрытое — чуть блеклое */
