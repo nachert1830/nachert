@@ -53,3 +53,12 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   const w=b.closest('.igx-steps-only')||(b.closest('.igx-tabs')&&b.closest('.igx-tabs').parentElement); if(!w) return;
   w.classList.toggle('igx-3d-on',b.dataset.t==='3d');
   if(b.dataset.t==='3d') setTimeout(()=>{ const t=w.querySelector('.igx-tabs'); if(t) t.scrollIntoView({block:'start',behavior:'smooth'}); },60); },true);
+/* ═══ 08.12: кнопка «3D» на чертеже шагов Инжи — как у начерта (.rk3-3d). Открывает вкладку 3D того же разбора ═══ */
+(()=>{ const B='<button type="button" class="rk3-3d igx-3db" aria-label="Открыть деталь в 3D: повернуть, посмотреть разрез и сечение"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg>3D</button>';
+  let q=0; const put=()=>{ q=0; document.querySelectorAll('#igSol .igb-pic').forEach(p=>{ if(p.querySelector(':scope>.igx-3db')) return;
+    const s=p.closest('#igSol'); if(!s||!s.querySelector('.igx-tabs [data-t="3d"]')||!p.querySelector('svg')) return; p.insertAdjacentHTML('beforeend',B); }); };
+  const go=()=>{ const v=document.getElementById('view'); if(!v) return setTimeout(go,300); new MutationObserver(()=>{ if(!q) q=requestAnimationFrame(put); }).observe(v,{childList:true,subtree:true}); put(); };
+  go();
+  document.addEventListener('pointerdown',e=>{ if(e.target.closest&&e.target.closest('.igx-3db')) e.stopPropagation(); },true);
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.igx-3db'); if(!b) return; e.preventDefault(); e.stopPropagation();
+    const t=b.closest('#igSol')&&b.closest('#igSol').querySelector('.igx-tabs [data-t="3d"]'); if(t) t.click(); },true); })();
