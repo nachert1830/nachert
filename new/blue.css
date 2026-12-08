@@ -1062,7 +1062,7 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 @keyframes rk3Sheet{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
 .rk3p .rk3g h2{font-size:17px}
 /* 08.12: главная — зелёная «Начать» вместо красной «Разблокировать» */
-.bh .bn-go.bn-start{background:linear-gradient(180deg,#34d27b,#1fae5f);box-shadow:0 8px 20px -8px rgba(31,174,95,.85);animation:none;padding:0 22px;font-size:14.5px}
+.bh .bn-go.bn-start{background:linear-gradient(180deg,#138a5e,#0c6b48);box-shadow:0 8px 20px -10px rgba(8,80,52,.9),inset 0 1px 0 rgba(255,255,255,.14);animation:none;padding:0 22px;font-size:14.5px}
 /* 08.12: в списке шагов РК замок — у правого края, как у всех; «Финал» — сразу за названием; закрытое — чуть блеклое */
 .rkq-steps li a:is([href$="/x"],[data-pdzfin])::after{order:1;margin-left:10px!important}
 .rkq-steps li a .rk3-li{order:2;margin-left:auto}
