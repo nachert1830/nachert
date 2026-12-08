@@ -5856,9 +5856,9 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <a class="rk3-wall-bar" href="#/ng/rk3/buy"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
 </div></div><!--/rk3snap--></template>
 <script>(function(){try{if(!/^#\/ng\/rk3\/?$/.test(location.hash))return;var v=document.getElementById('view'),h='',x=null;
-try{x=JSON.parse(localStorage.getItem('rk3_snap')||'null');}catch(e){}
+try{x=JSON.parse(localStorage.getItem('rk3_snap3')||'null');}catch(e){}
 var k='';try{var tv=localStorage.getItem('lk_tok');try{tv=JSON.parse(tv)||tv;}catch(_){}if(tv){var hh=0;for(var i=0;i<tv.length;i++)hh=(hh*31+tv.charCodeAt(i))|0;k=(hh>>>0).toString(36);}}catch(_){}
-if(x&&x.h&&Date.now()-x.t<30*864e5&&(x.k||'')===k)h=x.h;else{var t=document.getElementById('rk3snap0');h=t?t.innerHTML.replace(/<!--\/?rk3snap-->/g,''):'';}
+if(x&&x.h&&Date.now()-x.t<30*864e5&&(x.k||'')===k)h=x.h;/* 08.12: встроенный гостевой снимок (старый план на 11 шагов со стеной) больше не показываем */
 if(!h||!/rkq-steps/.test(h))return;v.innerHTML=h;v.dataset.snap='1';
 var w=v.querySelector('[data-rk3wall]');if(w&&!w.classList.contains('pv'))w.style.height=Math.max(380,Math.round(innerHeight-w.getBoundingClientRect().top-90))+'px';}catch(e){}})();</script>
 
@@ -30308,7 +30308,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   bindIn(v);
   { const b=v.querySelector('[data-rk3pick]'); if(b&&pk) b.addEventListener('click',()=>{ PICK=Object.assign({at:Date.now()},pk); }); }
   /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
-  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
+  delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap3',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
   /* 07.12: сервер не ответил — повтор не чаще раза в 30 с (раньше план перерисовывался и снова спрашивал сервер без паузы: ~80 запросов в секунду без сети) */
   if(!INFO&&!pd&&!(Date.now()-(hubView.tried||0)<30000)){ hubView.tried=Date.now(); info().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); }); }
   /* S4: W5 e9-bank (bank.js) — «Твои ошибки» под главной кнопкой; «Повторить» — новый вариант в «Решу сам», как PICK главной кнопки */ try{ if(window.BANK) BANK.hub(v,id=>{ if(CUR&&CUR.id===id) CUR=null; PICK={at:Date.now(),kind:'step',id,mode:'try',hard:hardOf(id)}; }); }catch(e){}
@@ -32598,7 +32598,7 @@ function viewCab(v){
     $('cabOk').textContent='Сохранено'; try{ FX.buzz('success'); }catch(_){} setTimeout(()=>{ if(location.hash==='#/cab') viewCab(v); },700); });
   /* вход — в кабинете /lk/ (Яндекс ID, Telegram, почта); после входа кабинет возвращает сюда (lk_ret) */
   ['cabIn','cabTg'].forEach(id=>{ const li=$(id); if(li) li.addEventListener('click',()=>{ try{ localStorage.setItem('lk_ret','/new/#/cab'); }catch(_){} }); });
-  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); localStorage.removeItem('rk3_snap'); sessionStorage.removeItem('rk3_acc'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
+  const lo=$('cabOut'); if(lo) lo.addEventListener('click',()=>{ const done=()=>{ try{ localStorage.removeItem('lk_tok'); localStorage.removeItem('rk3_snap'); localStorage.removeItem('rk3_snap3'); sessionStorage.removeItem('rk3_acc'); }catch(_){} viewCab(v); }; if(L&&L.sync) L.sync.logout().then(done,done); else done(); });
   NEXT=null; return 'Личный кабинет'; }
 function viewHome(v){
   const chips=['задача 47','ДЗ 5 вариант 12','что такое горизонталь','как построить разрез'];
