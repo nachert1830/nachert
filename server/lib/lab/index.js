@@ -14,6 +14,7 @@
        e (тетради и ДЗ, 08.12, без ветвей): wbs {c, n, m} · wbr {c, n, r, h} · dzs {d, n, m} · dzchk {d, n, ok, m}.
        e (поведение, 08.12): stp {t, sd, k, n, m watch|try|dz, h, s} — переход на шаг; fin {t, sd, n, m} — дошёл до последнего (t у dz — ngN:тема).
        e (B0, 08.12, весь сайт): open {sec, id} · next {sec, id} · reveal {sec, id} · self {sec, id, ok}; sec — tasks|rk2|surf|check|dz|prep|ig|rk3.
+       e (i2-guess, 08.12): gs {sec, id, k, ok, ms, sk}; stp/fin с m = sol — пошаговое решение вне РК3 (t = раздел:id).
        e (ставки BETS, 08.12, подготовка к ДЗ): dzstk {t, sd, k, sig, a} · dzq {t, sd, k, q, a, ok} (+ sa — ветвь шага e16) · dzpl {t, a} · dzout {t, sd, k} · dzt {t, sd, k, sk, ok, kind, src_t, src_sd, src_k} (+ srca — ветвь первого знакомства).
        e (волна W1–W6): stuck {t, sd, k, sig errors|back|gaming, a show|go|no|off} · gap {t, sd, k} · back {t, sd, k, a} · bank {n, a, t?} · aar {n, a, t?}.
    digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
@@ -57,14 +58,19 @@ function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||
 /* волна 2 (08.12; docs/lab/WAVE2-SPEC.md): события волны 2 → запись только с известными полями; undefined — не событие волны 2 */
 const FEAT=LAB.FEATURES, top=t=>{ t=String(t==null?'':t); return GEN.TOP(t)?t:null; }, sdOf=v=>{ const s=String(v==null?'':v); return /^[a-z0-9]{1,12}$/.test(s)?s:null; };
 /* темы подготовки к ДЗ: ngN (1–5) или igN (2–6) и тема из PREP (prep/plans.js, id навыка) — для stp/fin с m='dz' */
-const PREPT=/^(ng[1-5]|ig[2-6]):[a-z0-9_-]{1,24}$/, MODES=/^(watch|try|dz)$/, STP_CAP=900;
-const topS=t=>{ t=String(t==null?'':t); return GEN.TOP(t)||PREPT.test(t)?t:null; };
+const PREPT=/^(ng[1-5]|ig[2-6]):[a-z0-9_-]{1,24}$/, MODES=/^(watch|try|dz|sol)$/, STP_CAP=900;
+/* m = sol (08.12, i2-guess): пошаговые решения вне РК3 и подготовки — t = раздел:id (разборы НГ, РК2, поверхности, ИГ, ДЗ) */
+const SOLT=/^(tasks|rk2|surf|ig|dz|check):[a-z0-9_.\/-]{1,40}$/;
+const topS=t=>{ t=String(t==null?'':t); return GEN.TOP(t)||PREPT.test(t)||SOLT.test(t)?t:null; };
 /* B0 — замер на всём сайте (08.12; new/b0.js): open / next / reveal / self — раздел и id задачи, без текста; reveal без sec — прежний H1 */
 const B0SEC=/^(tasks|rk2|surf|check|dz|prep|ig|rk3)$/, B0ID=/^[a-z0-9_.:\/-]{1,40}$/;
 function cleanB0(e,x){ if(!B0SEC.test(x.sec)) return null; const id=String(x.id==null?'':x.id); if(!B0ID.test(id)) return null;
   const o={e,sec:x.sec,id}; if(e==='self') o.ok=x.ok?1:0; return o; }
 function clean2(e,x){
   if(e==='open'||e==='next'||e==='self'||e==='reveal'&&x.sec!=null) return cleanB0(e,x);
+  /* i2-guess: gs {sec, id, k, ok, ms, sk} — угадывание «Что строим дальше?»; k — угадываемый шаг, ms — до выбора (потолок 10 мин), sk — приём */
+  if(e==='gs'){ if(!/^(tasks|rk2|surf|prep|ig|dz|check)$/.test(x.sec)) return null; const id=String(x.id==null?'':x.id), k=clamp(x.k,0,40); if(!B0ID.test(id)||k==null||x.k==null) return null;
+    const o={e,sec:x.sec,id,k,ok:x.ok?1:0}; const ms=clamp(x.ms,0,600000); if(x.ms!=null&&ms!=null) o.ms=ms; if(/^[a-z]{2,8}$/.test(x.sk)) o.sk=x.sk; return o; }
   /* подача через наставника (решение владельца 08.12; docs/lab/WAVE2-SPEC.md): a = show — кнопка наставника загорелась, go — нажата, no — отказ.
      У expl, conf, rk3res событие с таким a — свечение/нажатие/отказ (без ответа); без a — ответ, как раньше */
   const A3=/^(show|go|no)$/.test(x.a)?x.a:null;
@@ -84,10 +90,10 @@ function clean2(e,x){
      m: watch — «Смотрю» РК3, try — «Решу сам» РК3, dz — подготовка к ДЗ (t = ngN:тема | igN:тема); h — открытых подсказок в варианте;
      s — секунд на предыдущем шаге (потолок STP_CAP). fin {t, sd, n, m} — дошёл до последнего шага. stp без m — прежний «Сверить» V5 */
   if(e==='stp'&&MODES.test(x.m)){ const t=topS(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40), n=clamp(x.n,1,41); if(!t||!sd||k==null||x.k==null||n==null||x.n==null||k>=n) return null;
-    if(x.m==='dz'?!PREPT.test(t):t!==top(t)) return null;
+    if(x.m==='dz'?!PREPT.test(t):x.m==='sol'?!SOLT.test(t):t!==top(t)) return null;
     const o={e,t,sd,k,n,m:x.m,h:clamp(x.h,0,40)||0}; const s=clamp(x.s,0,STP_CAP); if(x.s!=null&&s!=null) o.s=s; return o; }
   if(e==='fin'){ const t=topS(x.t), sd=sdOf(x.sd), n=clamp(x.n,1,41); if(!t||!sd||n==null||x.n==null||!MODES.test(x.m)) return null;
-    if(x.m==='dz'?!PREPT.test(t):t!==top(t)) return null; return {e,t,sd,n,m:x.m}; }
+    if(x.m==='dz'?!PREPT.test(t):x.m==='sol'?!SOLT.test(t):t!==top(t)) return null; return {e,t,sd,n,m:x.m}; }
   if(e==='stp'){ const t=top(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null; const o={e,t,sd,k,h:clamp(x.h,0,2)||0}; if(x.ks===1||x.ks===true) o.ks=1; return o; }
   /* ставки BETS (08.12; docs/lab/BETS-SPEC.md) — только подготовка к ДЗ (t = ngN:тема | igN:тема). a — что произошло (сигнал / показ / нажатие / отказ) */
   if(e==='dzstk'||e==='dzq'||e==='dzout'){ const t=PREPT.test(String(x.t))?String(x.t):null, sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null;

@@ -29,9 +29,10 @@ const WAVE3=[
   ['e10-aar','mockfix48'],
   ['e13-conf','mockfix48'],
   ['e14-first','out30']];
-/* 08.12, вечер: приёмы на весь сайт — свои семьи Холма из одной проверки (U1, U3), отдельно от всех прежних */
-const U1=[['e18-think','back48']], U3=[['e19-explain','back48']];
-const FAMILIES=[FAMILY,WAVE2,WAVE3,U1,U3];
+/* 08.12, поздний вечер: U1 (e18-think, gacc72) и e20-why (gnext) — семьи из одной проверки, разбор tools/lab/guess-ab.js; U3 (e19) — hold.
+   Здесь остаются только определения back48 / next_s / self_ok / rk3try (их берёт и guess-ab.js) */
+const U1=[['e18-think','gacc72']], U3=[['e20-why','gnext']];
+const FAMILIES=[FAMILY,WAVE2,WAVE3];
 const GUARD={'e2-socratic':['abandon'],'e4-predict':['watch_done'],   /* ограничители: смотрят на вред, решения «включить» не дают */
   'e5-stuck':['abandon'],
   'e6-gap':['abandon'],
@@ -260,7 +261,8 @@ function normalize(rows){ return rows.map(r=>{ const x=Object.assign({},r); if(x
   .filter(x=>x&&LAB.okLid(x.lid)&&Number.isFinite(x.ts)&&x.e); }
 /* ветвь — та же формула, что у сервера (lk/lib/lab.js → arm): FNV-1a(lid|id), для hash:'fmix' — перемешанный финализатором
    MurmurHash3 (без него ветви всех экспериментов с двумя ветвями совпадают у всех студентов — см. комментарий в lab.js) */
-const armOf=(lid,x)=>{ const h=LAB.hash(lid+'|'+x.id); return x.arms[(x.hash==='fmix'?LAB.fmix(h):h)%x.arms.length]; };
+const armOf=(lid,x)=>{ const h=LAB.hash(lid+'|'+x.id), v=x.hash==='fmix'?LAB.fmix(h):h; if(!x.w) return x.arms[v%x.arms.length];   /* w — веса ветвей (i2-guess) */
+  const S=x.w.reduce((a,b)=>a+b,0); let r=v%S; for(let i=0;i<x.arms.length;i++){ if(r<x.w[i]) return x.arms[i]; r-=x.w[i]; } return x.arms[x.arms.length-1]; };
 
 function analyzeExp(x,ev,o){ o=o||{}; const t0=t0Of(x), t1=x.stop?Date.parse(x.stop+'T00:00:00Z')+DAY:Infinity;
   const asof=o.asof||Math.max.apply(null,ev.map(e=>e.ts).concat([0]));
@@ -294,7 +296,7 @@ function analyzeAll(rows,o){ o=o||{}; const ev=normalize(rows), list=o.exp?EXPS.
   const res=list.map(x=>analyzeExp(x,ev,o));
   let ext=null;
   if(!o.blind&&!o.guard){ /* Холм по каждому семейству отдельно — H1–H3 (FAMILY) и волна W1–W6 (WAVE2): только присутствующие в разборе */
-    [FAMILY,WAVE2,U1,U3].forEach(FM=>{ const cells=FM.map(([id,m])=>{ const r=res.find(y=>y.id===id); return r&&r.metrics.find(z=>z.metric===m)||null; });
+    [FAMILY,WAVE2].forEach(FM=>{ const cells=FM.map(([id,m])=>{ const r=res.find(y=>y.id===id); return r&&r.metrics.find(z=>z.metric===m)||null; });
       const adj=holm(cells.map(c=>c&&c.p!=null?c.p:null)); cells.forEach((c,i)=>{ if(c) c.pHolm=adj[i]; }); });
     /* волна 2 (WAVE3): всегда m = 6 — p внешних скриптов из o.extP, нет p (или эксперимент не в разборе) — 1 */
     if(!o.exp){ const X=o.extP||{}; ext={};
