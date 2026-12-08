@@ -85,6 +85,7 @@ function stepView(v,k,id){ const G=P(), p=G.PLANS[k], j=p.skills.findIndex(s=>s.
     svg.setAttribute('aria-label','Чертёж: шаг '+(i+1)+' из '+N);
     try{ G.draw(svg,CUR.S,s0.roles,fresh); if(i&&fresh.length) svg.querySelectorAll('[data-role]').forEach(n=>{ if(!fresh.includes(n.dataset.role)) n.classList.add('pp-old'); }); }catch(e){ console.error(e); }
     segs.forEach((x,q)=>{ x.className=q<i?'d':q===i?'c':''; });
+    try{ window.LABC&&LABC.step&&LABC.step({t:k+':'+id,sd:CUR.sd||(CUR.sd=(Math.random()*4294967296>>>0).toString(36)),k:i,n:N,m:'dz',h:0,ctx:{k,id,j,cap:s0.cap}}); }catch(e){}   /* поведение по шагам (new/lab.js → step) */
     solt.innerHTML=`<p class="pdz-st">Шаг ${i+1} из ${N}</p><p>${esc(s0.cap)}</p>${last&&info&&info.new?`<p class="rk3-ans"><b>Главное.</b> ${esc(info.new)}</p>`:''}`;
     sb.innerHTML=`<button type="button" class="btn ghost" data-sstep="-1"${i?'':' disabled'}>← Назад</button>`+
       (last?`<button type="button" class="btn pri pdz-done" data-sdone>Готово ✓</button>`:`<button type="button" class="btn pri" data-sstep="1">Дальше →</button>`);

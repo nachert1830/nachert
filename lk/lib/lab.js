@@ -343,9 +343,15 @@ const EVENTS=['start','res','osr','nudge','nudge_ok','nudge_no','nudge_off','rk3
      (r — 0 «Не смог», 1 «С подсказкой», 2 «Решил сам»; h — подсказок); dzs {d, n, m} — открыт разбор по шагам варианта ДЗ;
      dzchk {d, n, ok, m} — «Сверь свой лист» (ok — все условия выполнены, m — 0/1 по условиям). В разборе экспериментов со стартом до 09.12
      не учитываются (lk/lib/ab.js → W4EV). */
-  'wbs','wbr','dzs','dzchk'];
+  'wbs','wbr','dzs','dzchk',
+  /* поведение по шагам (решение владельца 08.12; docs/lab/BETS-SPEC.md; поля — server/lib/lab/index.js → clean2): у всех, незаметно, без ввода чисел.
+     stp {t, sd, k, n, m, h, s} — переход на шаг k из n (m: watch | try | dz); fin {t, sd, n, m} — дошёл до последнего шага.
+     stp без m — прежний «Сверить» шага V5. Разбор экспериментов со стартом до выпуска записи их не видит (lk/lib/ab.js → W2EV), кроме m2 */
+  'fin'];
 /* события измерения (W0, V6–V7) принимаются и после стопа экспериментов — до MEASURE.until: РК3 у групп идёт до середины декабря */
-const MEASURE={until:'2026-12-20',ev:['rk3res','svy','use']};
+const MEASURE={until:'2026-12-20',ev:['rk3res','svy','use'],
+  /* поведение по шагам (08.12): stp и fin пишутся с момента выпуска записи (from — не раньше; событий до выпуска нет) до until — у всех, и вне ветвей */
+  beh:{from:'2026-12-08',ev:['stp','fin']}};
 /* функции сайта для use.f и svy.h (svy.h ещё 'none') */
 const FEATURES=['rep','kind','space','tutor','watch','try','mock','plan','rkg','dz'];   /* rk3 — после РК3: какие задачи решил (проверка движка, lk/lib/rk3engine.js → check) */
 
@@ -371,7 +377,7 @@ const accHash=(uid,id)=>fmix(hash('u:'+String(uid)+'|'+id));
 function accArm(uid,id){ const x=byId(id); if(!x) return null; if(uid==null||uid==='') return x.control; return x.arms[accHash(uid,x.id)%x.arms.length]; }
 const accAlias=uid=>('0000000'+fmix(hash('ah:'+String(uid))).toString(16)).slice(-8);
 /* событие измерения после стопа экспериментов — ещё принимается до MEASURE.until */
-const measuring=(e,t)=>MEASURE.ev.indexOf(e)>=0&&dayOf(t)<=MEASURE.until&&EXPS.some(x=>dayOf(t)>=x.start);
+const measuring=(e,t)=>dayOf(t)<=MEASURE.until&&(MEASURE.ev.indexOf(e)>=0&&EXPS.some(x=>dayOf(t)>=x.start)||MEASURE.beh.ev.indexOf(e)>=0&&dayOf(t)>=MEASURE.beh.from);
 /* канонический вид замороженных полей — для отпечатка предрегистрации (сам sha256 считает сервер/проверка) */
 function frozen(x){ const o={}; FROZEN.forEach(k=>{ if(x[k]!==undefined) o[k]=x[k]; }); return JSON.stringify(o); }
 

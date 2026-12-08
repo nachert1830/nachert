@@ -12,6 +12,7 @@
        e (07.12): fail {t, sd, kind num|self, fb, src, k} · retry {t, sd, ok, n} · reveal {t, sd} · visit {pg} · plan/plan_no/plan_back {t} · plan_ok {t, w}
           · watch/watch_end {t, sd} · pred {t, sd, k, ok} · pred_skip {t, sd, k}; у start/res — номер варианта sd.
        e (тетради и ДЗ, 08.12, без ветвей): wbs {c, n, m} · wbr {c, n, r, h} · dzs {d, n, m} · dzchk {d, n, ok, m}.
+       e (поведение, 08.12): stp {t, sd, k, n, m watch|try|dz, h, s} — переход на шаг; fin {t, sd, n, m} — дошёл до последнего (t у dz — ngN:тема).
        e (волна W1–W6): stuck {t, sd, k, sig errors|back|gaming, a show|go|no|off} · gap {t, sd, k} · back {t, sd, k, a} · bank {n, a, t?} · aar {n, a, t?}.
    digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
    Таблица lab, хранится 400 дней (уборка — app.js → maintain). */
@@ -53,6 +54,9 @@ function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||
 
 /* волна 2 (08.12; docs/lab/WAVE2-SPEC.md): события волны 2 → запись только с известными полями; undefined — не событие волны 2 */
 const FEAT=LAB.FEATURES, top=t=>{ t=String(t==null?'':t); return GEN.TOP(t)?t:null; }, sdOf=v=>{ const s=String(v==null?'':v); return /^[a-z0-9]{1,12}$/.test(s)?s:null; };
+/* темы подготовки к ДЗ: ngN (1–5) или igN (2–6) и тема из PREP (prep/plans.js, id навыка) — для stp/fin с m='dz' */
+const PREPT=/^(ng[1-5]|ig[2-6]):[a-z0-9_-]{1,24}$/, MODES=/^(watch|try|dz)$/, STP_CAP=900;
+const topS=t=>{ t=String(t==null?'':t); return GEN.TOP(t)||PREPT.test(t)?t:null; };
 function clean2(e,x){
   /* подача через наставника (решение владельца 08.12; docs/lab/WAVE2-SPEC.md): a = show — кнопка наставника загорелась, go — нажата, no — отказ.
      У expl, conf, rk3res событие с таким a — свечение/нажатие/отказ (без ответа); без a — ответ, как раньше */
@@ -69,6 +73,14 @@ function clean2(e,x){
   /* F1: свечение наставника (a=show), нажатие — режим начат (a=go), отказ (a=no) «Примера с пропусками»; k — показано шагов */
   if(e==='fade'){ const t=top(x.t); if(!t) return null; const o={e,t,a:A3||'show'}; const sd=sdOf(x.sd); if(sd) o.sd=sd; const k=clamp(x.k,0,40); if(x.k!=null&&k!=null) o.k=k; return o; }
   /* V5: «Сверить» шага k в «Решу сам»; h — ступень подсказки на шаге (0–2); ks=1 — ключевой шаг V5 (ветвь sa дописывает сервер в POST) */
+  /* поведение по шагам (решение владельца 08.12, docs/lab/BETS-SPEC.md): stp с полем m — переход на шаг k из n, у всех, незаметно.
+     m: watch — «Смотрю» РК3, try — «Решу сам» РК3, dz — подготовка к ДЗ (t = ngN:тема | igN:тема); h — открытых подсказок в варианте;
+     s — секунд на предыдущем шаге (потолок STP_CAP). fin {t, sd, n, m} — дошёл до последнего шага. stp без m — прежний «Сверить» V5 */
+  if(e==='stp'&&MODES.test(x.m)){ const t=topS(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40), n=clamp(x.n,1,41); if(!t||!sd||k==null||x.k==null||n==null||x.n==null||k>=n) return null;
+    if(x.m==='dz'?!PREPT.test(t):t!==top(t)) return null;
+    const o={e,t,sd,k,n,m:x.m,h:clamp(x.h,0,40)||0}; const s=clamp(x.s,0,STP_CAP); if(x.s!=null&&s!=null) o.s=s; return o; }
+  if(e==='fin'){ const t=topS(x.t), sd=sdOf(x.sd), n=clamp(x.n,1,41); if(!t||!sd||n==null||x.n==null||!MODES.test(x.m)) return null;
+    if(x.m==='dz'?!PREPT.test(t):t!==top(t)) return null; return {e,t,sd,n,m:x.m}; }
   if(e==='stp'){ const t=top(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null; const o={e,t,sd,k,h:clamp(x.h,0,2)||0}; if(x.ks===1||x.ks===true) o.ks=1; return o; }
   /* итоговая сверка по пунктам: m — 0/1 по пунктам (= шагам), '' — задача с ответом числом; ok — сошлось */
   if(e==='chk'){ const t=top(x.t), sd=sdOf(x.sd), m=String(x.m==null?'':x.m); if(!t||!sd||!/^[01]{0,40}$/.test(m)) return null; return {e,t,sd,m,ok:x.ok?1:0}; }

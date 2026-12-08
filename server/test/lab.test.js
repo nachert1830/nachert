@@ -218,7 +218,7 @@ test('волна 2: ветвь ключевого шага пишет серве
   /* e1-nudge идёт без стопа — пока он идёт, сервер хранит события как раньше; когда экспериментов нет — только события измерения до 20.12 */
   const t15=Date.parse('2026-12-15T10:00:00Z'), t21=Date.parse('2026-12-21T10:00:00Z');
   assert.equal(LAB.measuring('rk3res',t15),true); assert.equal(LAB.measuring('svy',t15),true); assert.equal(LAB.measuring('use',t15),true);
-  assert.equal(LAB.measuring('stp',t15),false,'учебные события — только в окне'); assert.equal(LAB.measuring('rk3res',t21),false,'после 20.12 — нет');
+  assert.equal(LAB.measuring('res',t15),false,'учебные события — только в окне'); assert.equal(LAB.measuring('stp',t15),true,'поведение по шагам (решение владельца 08.12) — с выпуска до 20.12'); assert.equal(LAB.measuring('rk3res',t21),false,'после 20.12 — нет');
   assert.equal(LAB.measuring('rk3res',Date.parse('2026-12-01T10:00:00Z')),false,'до первого эксперимента — нет');
   c.clock.t=Date.parse('2026-12-15T11:00:00Z');
   assert.equal((await c.call('POST','/api/lab/svytext',{x:'Мешало, что мало времени. Пишите на ivan@mail.ru',lid})).status,200);
@@ -255,4 +255,31 @@ test('подача через наставника: a = show | go | no у fade, 
   assert.deepEqual(clean({e:'conf',t:'perp',L:'b',c:3}),{e:'conf',t:'perp',L:'b',c:3});
   assert.deepEqual(clean({e:'rk3res',a:'no'}),{e:'rk3res',a:'no'}); assert.equal(clean({e:'rk3res',a:'zz'}),null,'без ответа и без свечения — нет');
   assert.deepEqual(clean({e:'aar',a:'go'}),{e:'aar',a:'go'}); assert.deepEqual(clean({e:'aar',a:'no',n:2}),{e:'aar',a:'no',n:2});
+});
+
+test('поведение по шагам (08.12): stp с m — переход на шаг, fin — конец варианта; старый stp V5 не меняется; пишется у всех до MEASURE.until', async()=>{
+  const {clean}=require('../lib/lab');
+  /* старый формат — как был */
+  assert.deepEqual(clean({e:'stp',t:'perp',sd:'a1',k:2,h:5,ks:1}),{e:'stp',t:'perp',sd:'a1',k:2,h:2,ks:1});
+  /* новый: РК3 «Смотрю» / «Решу сам» и подготовка к ДЗ */
+  assert.deepEqual(clean({e:'stp',t:'perp',sd:'a1',k:2,n:6,m:'watch',h:0,s:31.4,name:'Аня'}),{e:'stp',t:'perp',sd:'a1',k:2,n:6,m:'watch',h:0,s:31});
+  assert.deepEqual(clean({e:'stp',t:'perp',sd:'a1',k:0,n:6,m:'try',h:3,s:99999}),{e:'stp',t:'perp',sd:'a1',k:0,n:6,m:'try',h:3,s:900},'потолок секунд');
+  assert.deepEqual(clean({e:'stp',t:'ng3:x9',sd:'zz1',k:1,n:4,m:'dz'}),{e:'stp',t:'ng3:x9',sd:'zz1',k:1,n:4,m:'dz',h:0});
+  assert.deepEqual(clean({e:'stp',t:'ig4:view',sd:'q',k:0,n:3,m:'dz'}),{e:'stp',t:'ig4:view',sd:'q',k:0,n:3,m:'dz',h:0});
+  assert.equal(clean({e:'stp',t:'ng9:x9',sd:'a',k:0,n:3,m:'dz'}),null,'нет такого ДЗ');
+  assert.equal(clean({e:'stp',t:'ng3:x9',sd:'a',k:0,n:3,m:'watch'}),null,'тема подготовки — только в режиме dz');
+  assert.equal(clean({e:'stp',t:'perp',sd:'a',k:0,n:3,m:'dz'}),null,'тема РК3 — не в режиме dz');
+  assert.equal(clean({e:'stp',t:'perp',sd:'a',k:3,n:3,m:'try'}),null,'k < n');
+  assert.equal(clean({e:'stp',t:'perp',sd:'a',k:1,m:'try'}),null,'без n');
+  assert.deepEqual(clean({e:'fin',t:'perp',sd:'a1',n:6,m:'watch',k:5}),{e:'fin',t:'perp',sd:'a1',n:6,m:'watch'});
+  assert.deepEqual(clean({e:'fin',t:'ng1:l5',sd:'b',n:4,m:'dz'}),{e:'fin',t:'ng1:l5',sd:'b',n:4,m:'dz'});
+  assert.equal(clean({e:'fin',t:'perp',sd:'a1',n:6}),null,'без режима');
+  assert.ok(LAB.EVENTS.includes('fin')&&LAB.EVENTS.includes('stp'));
+  assert.ok(LAB.measuring('stp',Date.parse('2026-12-16T10:00:00Z'))&&LAB.measuring('fin',Date.parse('2026-12-08T12:00:00Z')),'окно — с выпуска записи');
+  assert.ok(!LAB.measuring('stp',Date.parse('2026-12-21T10:00:00Z')),'после MEASURE.until — нет');
+  /* после стопа волн (16.12) — пишется (окно измерения; e1-nudge без стопа тоже держит запись) */
+  const c=club(), lid=lidOf(301); c.clock.t=Date.parse('2026-12-16T10:00:00Z');
+  const r=await c.call('POST','/api/lab/ev',{lid,ev:[{e:'stp',t:'ng2:x4',sd:'v1',k:0,n:3,m:'dz'},{e:'stp',t:'ng2:x4',sd:'v1',k:2,n:3,m:'dz',s:40},{e:'fin',t:'ng2:x4',sd:'v1',n:3,m:'dz'},{e:'res',t:'perp',ok:1}]});
+  assert.equal(r.status,200); await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
+  assert.deepEqual(X.filter(x=>x.e!=='res').map(x=>x.e),['stp','stp','fin']); assert.equal(X[1].s,40); assert.equal(X[0].t,'ng2:x4');
 });
