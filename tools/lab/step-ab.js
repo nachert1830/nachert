@@ -26,7 +26,7 @@ function units(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=Date.parse(X.start+'T0
       const a=LAB.stepArm(lid,ID,s.t,s.sd,s.k); if(s.sa!=null&&s.sa!==a){ mism++; continue; }
       const same=x=>x.t===s.t&&String(x.sd)===String(s.sd)&&x.ts>=s.ts;
       const nx=L.find(x=>x.e==='stp'&&same(x)&&x.k===s.k+1&&x.ts<=s.ts+2*HOUR), ck=L.find(x=>x.e==='chk'&&same(x)&&x.ts<=s.ts+2*HOUR);
-      const ex=L.find(x=>x.e==='expl'&&same(x)&&x.k===s.k&&x.ts<=s.ts+2*HOUR);
+      const ex=L.find(x=>x.e==='expl'&&x.a==null&&same(x)&&x.k===s.k&&x.ts<=s.ts+2*HOUR);   /* ответ; expl с a — свечение наставника */
       const item=ck?(ck.m===''||ck.m==null?!!ck.ok:String(ck.m)[s.k+1]==='1'):false;
       const u={c:lid,arm:a,a:a==='on'?1:0,ts:s.ts,t:s.t,k:s.k,
         nx1:s.ts+2*HOUR>asof?null:(nx&&!nx.h&&item?1:0),

@@ -244,3 +244,15 @@ test('тетради и ДЗ: события wbs, wbr, dzs, dzchk — серве
   await c.owner(); const X=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data.filter(x=>x.lid===lid);
   assert.deepEqual(X.map(x=>x.e).sort(),['dzs','wbs']); assert.ok(X.every(x=>!Object.keys(x.arms).some(k=>/^e1[6-9]|^e2\d/.test(k))),'новых ветвей нет');
 });
+
+/* ── подача через наставника (решение владельца 08.12, до старта волны 2): свечение / нажатие / отказ ── */
+test('подача через наставника: a = show | go | no у fade, expl, conf, rk3res, aar; без a — ответ, как раньше', ()=>{
+  const {clean}=require('../lib/lab');
+  assert.deepEqual(clean({e:'fade',t:'perp',sd:'a1',a:'no'}),{e:'fade',t:'perp',a:'no',sd:'a1'});
+  assert.deepEqual(clean({e:'expl',t:'perp',sd:'a1',k:2,a:'show',ok:1}),{e:'expl',t:'perp',sd:'a1',k:2,a:'show'},'свечение — без ответа');
+  assert.deepEqual(clean({e:'expl',t:'perp',sd:'a1',k:2,ok:1}),{e:'expl',t:'perp',sd:'a1',k:2,ok:1},'ответ — прежний');
+  assert.deepEqual(clean({e:'conf',a:'show'}),{e:'conf',a:'show'},'свечение — раз на билет, без задачи'); assert.deepEqual(clean({e:'conf',a:'go',t:'perp',L:'b'}),{e:'conf',a:'go',t:'perp',L:'b'});
+  assert.deepEqual(clean({e:'conf',t:'perp',L:'b',c:3}),{e:'conf',t:'perp',L:'b',c:3});
+  assert.deepEqual(clean({e:'rk3res',a:'no'}),{e:'rk3res',a:'no'}); assert.equal(clean({e:'rk3res',a:'zz'}),null,'без ответа и без свечения — нет');
+  assert.deepEqual(clean({e:'aar',a:'go'}),{e:'aar',a:'go'}); assert.deepEqual(clean({e:'aar',a:'no',n:2}),{e:'aar',a:'no',n:2});
+});

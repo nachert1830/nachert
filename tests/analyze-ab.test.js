@@ -298,3 +298,11 @@ test('тетради и ДЗ: события wbs, wbr, dzs, dzchk не меня�
   assert.ok(add.length>200); assert.equal(strip(B),strip(A),'разбор e1–e14 тот же');
 });
 const DAYMS=864e5;
+
+test('подача через наставника: свечение (a=show) — не действие в abandon волны 2, нажатие, отказ и ответ — действие', ()=>{
+  const x=AB.EXPS.find(y=>y.id==='e13-conf'), lid='aaaaaaaaaaaaaaaa', arm=AB.armOf(lid,x), T0=Date.parse('2026-12-10T10:00:00Z'), asof=Date.parse('2026-12-14T00:00:00Z');
+  const run=extra=>{ const rows=[{lid,e:'res',t:'perp',sd:'q1',ok:0,h:0,src:2,ts:T0}].concat(extra.map((o,i)=>Object.assign({lid,ts:T0+(i+1)*60e3},o))).map(r=>Object.assign({arms:{'e13-conf':arm}},r));
+    const r=AB.analyzeExp(x,AB.normalize(rows),{asof}).metrics.find(m=>m.metric==='abandon'); return r.arms[arm].k; };
+  assert.equal(run([{e:'conf',a:'show'},{e:'aar',a:'show',n:1},{e:'fade',t:'perp',a:'show'},{e:'expl',t:'perp',sd:'q1',k:1,a:'show'}]),1,'одни свечения — ушёл');
+  for(const o of [{e:'conf',a:'go'},{e:'conf',a:'no'},{e:'conf',t:'perp',L:'a',c:2},{e:'expl',t:'perp',sd:'q1',k:1,ok:1},{e:'fade',t:'perp',a:'no'}]) assert.equal(run([o]),0,JSON.stringify(o));
+});

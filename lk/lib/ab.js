@@ -55,7 +55,9 @@ const W2EV=['rk3res','fade','stp','chk','expl','conf','rkg_start','rkg_done','ig
 /* тетради и ДЗ (08.12): события-инструмент wbs, wbr, dzs, dzchk появятся на сайте не раньше 09.12. Эксперименты со стартом до 10.12 (H1–H3, волна 1,
    волна 2) записаны без них — их разбор эти события не видит: иначе открытие тетради стало бы «действием» в abandon и «заходом» в d1. */
 const W4EV=['wbs','wbr','dzs','dzchk'], W4START='2026-12-10';
-const acted=x=>AUTO.indexOf(x.e)<0&&!(SHOWN.indexOf(x.e)>=0&&(x.a==null||x.a==='show'));
+/* подача через наставника (08.12, до старта волны 2): у expl, conf, rk3res свечение — a='show' (не действие), без a — ответ студента (действие) */
+const SHOWA=['expl','conf','rk3res'];
+const acted=x=>AUTO.indexOf(x.e)<0&&!(SHOWN.indexOf(x.e)>=0&&(x.a==null||x.a==='show'))&&!(SHOWA.indexOf(x.e)>=0&&x.a==='show');
 const same=(a,b)=>a.t===b.t&&String(a.sd)===String(b.sd);
 const firstOf=(L,f)=>{ for(const x of L) if(f(x)) return x; return null; };
 const METRICS={

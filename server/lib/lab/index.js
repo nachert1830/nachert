@@ -54,14 +54,20 @@ function clean(x){ if(!x||typeof x!=='object') return null; const e=String(x.e||
 /* волна 2 (08.12; docs/lab/WAVE2-SPEC.md): события волны 2 → запись только с известными полями; undefined — не событие волны 2 */
 const FEAT=LAB.FEATURES, top=t=>{ t=String(t==null?'':t); return GEN.TOP(t)?t:null; }, sdOf=v=>{ const s=String(v==null?'':v); return /^[a-z0-9]{1,12}$/.test(s)?s:null; };
 function clean2(e,x){
+  /* подача через наставника (решение владельца 08.12; docs/lab/WAVE2-SPEC.md): a = show — кнопка наставника загорелась, go — нажата, no — отказ.
+     У expl, conf, rk3res событие с таким a — свечение/нажатие/отказ (без ответа); без a — ответ, как раньше */
+  const A3=/^(show|go|no)$/.test(x.a)?x.a:null;
+  if(A3&&e==='rk3res') return {e,a:A3};
+  if(A3&&e==='conf'){ const o={e,a:A3}, t=top(x.t); if(t) o.t=t; if(/^[abv]$/.test(x.L)) o.L=x.L; return o; }
+  if(A3&&e==='expl'){ const t=top(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null; return {e,t,sd,k,a:A3}; }
   /* W0: r — какие задачи решил (буквы a, b, v; порядок и повторы сервер правит), n — сколько (= длине r), g — группа без ФИО, d — дата РК3 группы */
   if(e==='rk3res'){ const r=String(x.r==null?'':x.r); if(!/^[abv]{0,3}$/.test(r)) return null; const rr=['a','b','v'].filter(c=>r.indexOf(c)>=0).join('');
     const n=clamp(x.n,0,3); if(n==null||n!==rr.length) return null;
     const g=String(x.g==null?'':x.g).trim().toUpperCase(); if(g&&!/^[0-9A-ZА-ЯЁ]{1,6}(-[0-9A-ZА-ЯЁ]{1,6}){0,2}$/.test(g)||g.length>12) return null;
     const d=String(x.d==null?'':x.d); if(d&&!/^2026-12-(0[1-9]|[12]\d|3[01])$/.test(d)) return null;
     return {e,r:rr,n,g,d}; }
-  /* F1: показ (a=show) или начало (a=go) «Примера с пропусками»; k — показано шагов */
-  if(e==='fade'){ const t=top(x.t); if(!t) return null; const o={e,t,a:x.a==='go'?'go':'show'}; const sd=sdOf(x.sd); if(sd) o.sd=sd; const k=clamp(x.k,0,40); if(x.k!=null&&k!=null) o.k=k; return o; }
+  /* F1: свечение наставника (a=show), нажатие — режим начат (a=go), отказ (a=no) «Примера с пропусками»; k — показано шагов */
+  if(e==='fade'){ const t=top(x.t); if(!t) return null; const o={e,t,a:A3||'show'}; const sd=sdOf(x.sd); if(sd) o.sd=sd; const k=clamp(x.k,0,40); if(x.k!=null&&k!=null) o.k=k; return o; }
   /* V5: «Сверить» шага k в «Решу сам»; h — ступень подсказки на шаге (0–2); ks=1 — ключевой шаг V5 (ветвь sa дописывает сервер в POST) */
   if(e==='stp'){ const t=top(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40); if(!t||!sd||k==null||x.k==null) return null; const o={e,t,sd,k,h:clamp(x.h,0,2)||0}; if(x.ks===1||x.ks===true) o.ks=1; return o; }
   /* итоговая сверка по пунктам: m — 0/1 по пунктам (= шагам), '' — задача с ответом числом; ok — сошлось */
