@@ -984,7 +984,7 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 .rk3p-st.on b{color:var(--green,#1f9d55)}
 .rk3p .rk3-codes{margin:0}.rk3p .rk3-codes .sp-h2{margin:0 0 4px;font-size:16px}
 .rk3p-none{margin:0;font:500 14px/1.5 var(--sans);color:var(--ink2)}
-.rk3p-help{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,#f5a524 13%,var(--surf,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,#f5a524 38%,transparent)}
+.rk3p-help{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,#2f8cff 13%,var(--surf,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,#2f8cff 38%,transparent)}
 .rk3p-help>span:nth-child(2){flex:1 1 calc(100% - 44px);min-width:0}.rk3p-help b{display:block;font:800 14.5px/1.3 var(--sans)}.rk3p-help small{display:block;margin-top:2px;font:500 13px/1.4 var(--sans);color:var(--ink2)}
 .rk3p-help .rk3-note-b{margin-left:42px}
 #rk3Hdr.hot{background:linear-gradient(135deg,#ff7a2f,#e8392b);color:#fff;box-shadow:0 0 0 0 rgba(232,57,43,.55),0 4px 14px rgba(232,57,43,.35);animation:rk3hot 1.8s ease-out infinite}
@@ -1032,3 +1032,39 @@ html.ckn-on #view{padding-bottom:calc(var(--cknh,0px) + 16px)!important}
 .lk-w .lk-or{margin:8px 0 0!important;flex-wrap:wrap!important}
 @media (prefers-reduced-motion:reduce){ .pl-paper svg.dwg text.or-hl,.igb-pic svg.igs-steps text.or-hl{animation:none} }
 .igb-pic svg.igs-steps text{cursor:pointer}
+/* ══ 08.12: неделя открытых шагов (.rk3w), сравнение (.rk3c), подарок — 3 промокода друзьям (.rk3g) ══ */
+.rk3w{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,#1fa463 12%,var(--surf));color:var(--ink);font:500 14.5px/1.45 var(--sans);box-shadow:inset 0 0 0 1px color-mix(in srgb,#1fa463 38%,transparent)}
+.rk3w b{font-weight:700}.rk3w-i{flex:none;font-size:18px;line-height:1.2}
+.rk3-wall-card .rk3w{margin:8px 0 10px;font-size:13.5px;text-align:left}
+.rk3c{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.rk3c-col{padding:14px;border-radius:18px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:500 14px/1.4 var(--sans);text-align:left}
+.rk3c-col>b{display:block;margin:0 0 8px;font:700 14.5px/1.3 var(--disp);color:var(--mut)}
+.rk3c-col.pro{background:var(--blue-s);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 55%,transparent)}.rk3c-col.pro>b{color:var(--blue)}
+.rk3c ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rk3c li{position:relative;padding-left:20px}
+.rk3c li::before{content:'✓';position:absolute;left:0;top:0;font-weight:800;color:#1fa463}
+.rk3c-col.pro li:first-child{font-weight:700}
+@media(max-width:420px){.rk3c{grid-template-columns:1fr}}
+.rk3g{display:block;margin:0 0 16px;padding:16px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#ff7a45 0%,#e9407a 55%,#7a4dff 100%);box-shadow:0 14px 34px -16px rgba(233,64,122,.7);font:500 14.5px/1.45 var(--sans);text-align:left}
+.rk3g-hd{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.rk3g h2{margin:0;font:800 18px/1.25 var(--disp);color:#fff;letter-spacing:-.01em}
+.rk3g-lead{margin:6px 0 12px;color:rgba(255,255,255,.95)}
+.rk3g ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rk3g-cd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px;border-radius:16px;background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.rk3g-cd code{font:700 15.5px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.03em;word-break:break-all}
+.rk3g-st{flex:1 1 90px;font:700 13px/1.3 var(--sans);color:#1fa463}.rk3g-cd.used .rk3g-st{color:var(--mut)}.rk3g-cd.used code{opacity:.55;text-decoration:line-through}
+.rk3g-b{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}.rk3g-b .btn{flex:1 1 140px;min-height:42px;font-weight:700}
+.rk3g-b .btn.ok{color:#1fa463;box-shadow:inset 0 0 0 1.5px #1fa463}
+.rk3g-in{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#e9407a 12%,var(--surf));color:var(--ink);font:600 14px/1.4 var(--sans)}
+
+.rk3p-help .rk3-note-i{background:#2f8cff;color:#fff}   /* 08.12: голубая, а не жёлтая */
+/* 08.12: окно «РК3» — шторка снизу, не на весь экран: сначала видно промокоды, остальное — прокруткой */
+.pl-sv.rk3p{bottom:0;top:auto;transform:translateX(-50%);max-height:62vh;border-radius:28px 28px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom));animation:rk3Sheet .4s cubic-bezier(.16,1,.3,1) both}
+@keyframes rk3Sheet{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+.rk3p .rk3g h2{font-size:17px}
+/* 08.12: главная — зелёная «Начать» вместо красной «Разблокировать» */
+.bh .bn-go.bn-start{background:linear-gradient(180deg,#34d27b,#1fae5f);box-shadow:0 8px 20px -8px rgba(31,174,95,.85);animation:none;padding:0 22px;font-size:14.5px}
+/* 08.12: в списке шагов РК замок — у правого края, как у всех; «Финал» — сразу за названием; закрытое — чуть блеклое */
+.rkq-steps li a:is([href$="/x"],[data-pdzfin])::after{order:1;margin-left:10px!important}
+.rkq-steps li a .rk3-li{order:2;margin-left:auto}
+.rkq-steps li.lock a{opacity:.6}
+.rkq-steps li.lock a:active{opacity:.75}

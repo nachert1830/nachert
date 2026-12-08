@@ -1,0 +1,109 @@
+name: База кабинета — резервная копия
+# Резервная копия базы YDB «club» (кабинет, оплаты, промокоды, эксперименты) в Object Storage облака владельца.
+# Запуск: кнопкой (workflow_dispatch) и сам раз в сутки ночью (03:40 МСК). club.yml не трогает — сервер не перевыкатывается.
+# Данные НЕ проходят через GitHub: облако само выгружает базу в закрытый бакет (ydb export s3). В лог — только номера операций и счётчики.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 0 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+      DB_NAME: club
+      KEEP_DAYS: '30'
+    steps:
+      - name: Секреты на месте?
+        id: ready
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+        run: |
+          if [ -z "$YC_SA_KEY" ]; then echo "::error::Нет секрета YC_SA_KEY — резервная копия не сделана"; exit 1; fi
+      - name: Программы yc и ydb, вход сервисным аккаунтом (как в club.yml)
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+        run: |
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; echo "yc не скачался, попытка $((i+1))"; sleep 5; done
+          test -x "$HOME/yc/bin/yc" || { echo "::error::Не удалось скачать yc"; exit 1; }
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://install.ydb.tech/cli | bash -s -- -i "$HOME/ydb" >/dev/null 2>&1' && break; echo "ydb не скачался, попытка $((i+1))"; sleep 5; done
+          YDB_BIN=$(ls "$HOME"/ydb/bin/ydb 2>/dev/null || command -v ydb || true)
+          test -n "$YDB_BIN" || { echo "::error::Не удалось скачать ydb CLI"; exit 1; }
+          echo "YDB_BIN=$YDB_BIN" >> "$GITHUB_ENV"
+          echo "$HOME/yc/bin" >> "$GITHUB_PATH"
+          umask 077; printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          SA=$(node -e "try{const k=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(!k.service_account_id||!k.private_key)throw 0;console.log(k.service_account_id)}catch(e){process.exit(1)}" "$RUNNER_TEMP/yc-key.json") \
+            || { echo "::error::YC_SA_KEY — не ключ сервисного аккаунта"; exit 1; }
+          echo "YC_SA_ID=$SA" >> "$GITHUB_ENV"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+      - name: Выгрузить базу в закрытый бакет
+        run: |
+          set -euo pipefail
+          DB=$(yc ydb database get --name "$DB_NAME" --format json)
+          EP=$(node -e "const d=JSON.parse(process.argv[1]);const u=d.endpoint||'';const m=u.match(/^(grpcs?:\/\/[^/?]+).*[?&]database=([^&]+)/);if(!m)process.exit(1);console.log(m[1]+' '+decodeURIComponent(m[2]))" "$DB")
+          ENDPOINT=${EP%% *}; DATABASE=${EP#* }
+          echo "База: $DB_NAME ($(node -e "console.log(JSON.parse(process.argv[1]).status)" "$DB"))"
+          BUCKET="nachert-club-backup-${YC_FOLDER_ID:0:12}"
+          if ! yc storage bucket get --name "$BUCKET" >/dev/null 2>&1; then
+            echo "Создаю закрытый бакет для копий"
+            yc storage bucket create --name "$BUCKET" --default-storage-class standard >/dev/null
+          fi
+          # временный статический ключ: только на эту выгрузку, удаляется в конце
+          K=$(yc iam access-key create --service-account-id "$YC_SA_ID" --description "db-backup (временный)" --format json)
+          KEY_ID=$(node -e "console.log(JSON.parse(process.argv[1]).access_key.id)" "$K")
+          echo "KEY_ID=$KEY_ID" >> "$GITHUB_ENV"
+          AK=$(node -e "console.log(JSON.parse(process.argv[1]).access_key.key_id)" "$K")
+          SK=$(node -e "console.log(JSON.parse(process.argv[1]).secret)" "$K")
+          echo "::add-mask::$SK"
+          unset K
+          STAMP=$(TZ=Europe/Moscow date +%Y-%m-%dT%H-%M)
+          PREFIX="club/$STAMP"
+          echo "PREFIX=$PREFIX" >> "$GITHUB_ENV"; echo "BUCKET=$BUCKET" >> "$GITHUB_ENV"
+          YDB=("$YDB_BIN" -e "$ENDPOINT" -d "$DATABASE" --sa-key-file "$RUNNER_TEMP/yc-key.json")
+          # ключи Object Storage — через переменные окружения, не в командной строке
+          export AWS_ACCESS_KEY_ID="$AK" AWS_SECRET_ACCESS_KEY="$SK"
+          OUT=$("${YDB[@]}" export s3 --s3-endpoint storage.yandexcloud.net --bucket "$BUCKET" \
+                 --item "src=.,dst=$PREFIX" --exclude '^\.sys' --exclude '^\.metadata' \
+                 --description "nachert club $STAMP" --retries 10 --format proto-json-base64)
+          OP=$(node -e "const s=process.argv[1];const m=s.match(/\"id\"\s*:\s*\"([^\"]+)\"/);if(!m)process.exit(1);console.log(m[1])" "$OUT") \
+            || { echo "::error::Выгрузка не началась"; exit 1; }
+          echo "Операция выгрузки запущена"
+          for i in $(seq 1 120); do
+            ST=$("${YDB[@]}" operation get "$OP" --format proto-json-base64)
+            READY=$(node -e "const j=JSON.parse(process.argv[1]);console.log(j.ready?((j.status||'')+''):'')" "$ST" || true)
+            if [ -n "$READY" ]; then
+              echo "Готово: $READY"
+              [ "$READY" = "SUCCESS" ] || { echo "::error::Выгрузка завершилась со статусом $READY"; exit 1; }
+              "${YDB[@]}" operation forget "$OP" >/dev/null 2>&1 || true
+              break
+            fi
+            sleep 15
+          done
+          [ -n "${READY:-}" ] || { echo "::error::Выгрузка не закончилась за 30 минут"; exit 1; }
+      - name: Копия появилась? (только счётчики, без имён и данных)
+        run: |
+          set -euo pipefail
+          L=$(yc storage s3api list-objects --bucket "$BUCKET" --prefix "$PREFIX/" --format json)
+          node -e "const j=JSON.parse(process.argv[1]||'{}');const c=(j.contents||j.Contents||[]);const n=c.length,b=c.reduce((s,x)=>s+(+x.size||+x.Size||0),0);console.log('Файлов в копии: '+n+', объём: '+(b/1048576).toFixed(2)+' МБ');if(!n)process.exit(1)" "$L" \
+            || { echo "::error::В бакете нет файлов копии"; exit 1; }
+      - name: Старые копии (старше KEEP_DAYS дней) — удалить
+        continue-on-error: true
+        run: |
+          CUT=$(date -u -d "-$KEEP_DAYS days" +%s)
+          L=$(yc storage s3api list-objects --bucket "$BUCKET" --prefix "club/" --format json)
+          node -e "const j=JSON.parse(process.argv[1]||'{}'),cut=+process.argv[2];const c=(j.contents||j.Contents||[]);const old=c.filter(x=>Date.parse(x.last_modified||x.LastModified)/1e3<cut).map(x=>x.key||x.Key);console.log(old.join('\n'))" "$L" "$CUT" > "$RUNNER_TEMP/old.txt"
+          echo "Старых файлов: $(grep -c . "$RUNNER_TEMP/old.txt" || true)"
+          while read -r k; do [ -n "$k" ] && yc storage s3api delete-object --bucket "$BUCKET" --key "$k" >/dev/null || true; done < "$RUNNER_TEMP/old.txt"
+      - name: Убрать ключи
+        if: always()
+        run: |
+          [ -n "${KEY_ID:-}" ] && "$HOME/yc/bin/yc" iam access-key delete --id "$KEY_ID" >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/yc-key.json"

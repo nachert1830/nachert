@@ -69,8 +69,16 @@ function guard(s,req,t){ const h=req&&req.headers||{}, sig=uaSig(h['user-agent']
   return Object.keys(set).length?{set}:null; }
 const ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   /* без 0/O и 1/I — не перепутать при наборе */
 const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499});   /* 10 мест сняты с продажи 03.12 */
+/* 08.12 — «Неделя открытых шагов перед РК3»: шаги 1–6 открыты любому вошедшему (механизм «шагов со входом») с 08.12 00:00 до 13.12 23:59 МСК.
+   Закрываются сами по часам сервера (без нового выпуска). Шаги 7–11, пробный РК3 и расширенный наставник — только с доступом.
+   Переменные: RK3_WEEK=off — выключить, RK3_WEEK_FROM / RK3_WEEK_UNTIL — другие границы (ISO); владелец — «/rk3 week off|on» */
+const WEEK_STEPS=['perp','fig','apex','tsph','tcone','ttor'];
+function weekFromEnv(env){ if(env.RK3_WEEK==='off') return null; const f=Date.parse(env.RK3_WEEK_FROM||''), u=Date.parse(env.RK3_WEEK_UNTIL||'');
+  return {from:isFinite(f)?f:Date.parse('2026-12-07T21:00:00Z'),until:isFinite(u)?u:Date.parse('2026-12-13T21:00:00Z'),steps:WEEK_STEPS.slice()}; }
+/* подарок заплатившим (08.12): 3 одноразовых промокода для друзей на аккаунт с платным доступом (оплата или место по коду); по подарочному коду — без подарка */
+const GIFT_N=3;
 function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');
-  return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'@andrew18m').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300),member:memberList(env.RK3_MEMBER),soon:env.RK3_SOON==='on'}; }
+  return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'@andrew18m').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300),member:memberList(env.RK3_MEMBER),soon:env.RK3_SOON==='on',week:weekFromEnv(env),gift:env.RK3_GIFT!=='off'}; }
 /* конец семестра (по Москве): осенний — 10 февраля, весенний — 10 июля; доступ до него, если не задан RK3_UNTIL */
 /* критика 05.12: раньше покупка 11–31 июля давала срок «10 июля» — уже прошедший, доступ закрывался сразу. Теперь — ближайшая граница после t */
 function semesterEnd(t){ const y=new Date(t+3*3600e3).getUTCFullYear(), at=(Y,M)=>Date.UTC(Y,M,10,20,59,59);
@@ -128,9 +136,15 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   const has=(u,t)=>!!(u&&((u.role==='admin'&&ADM.v)||(u.rk3&&u.rk3.until>(t||now()))));
   const untilFrom=t=>{ const c=cfg(); return c.until>t+7*DAY?c.until:semesterEnd(t); };
   async function opts(){ const c=cfg(), r=(await store.get('config','rk3'))||{}; return {contact:r.contact||c.contact||'',payUrl:r.payUrl||c.payUrl||'',
-    member:Array.isArray(r.member)?r.member:(c.member||MEMBER0),soon:typeof r.soon==='boolean'?r.soon:c.soon!==false,admin:r.admin===true}; }
+    member:Array.isArray(r.member)?r.member:(c.member||MEMBER0),soon:typeof r.soon==='boolean'?r.soon:c.soon!==false,admin:r.admin===true,week:r.week!==false}; }
   /* шаги со входом: настройка из базы (команда бота) — главнее переменной; читается не чаще раза в минуту */
-  let MC=null; async function member(){ const t=now(); if(MC&&t-MC.t<60e3) return MC.v; const v=(await opts()).member; MC={t,v}; return v; }
+  let MC=null; async function member0(){ const t=now(); if(MC&&t-MC.t<60e3) return MC.v; const o=await opts(); MC={t,v:o.member,wk:o.week!==false}; return MC.v; }
+  /* неделя открытых шагов: сверх настройки — шаги недели, пока часы сервера внутри срока (проверка — на каждый запрос, не из кэша) */
+  const weekOf=t=>{ const w=cfg().week; return w&&t>=w.from&&t<w.until?w:null; };
+  async function week(){ try{ const w=weekOf(now()); if(!w) return null; await member0(); return MC&&MC.wk===false?null:w; }catch(e){ return null; } }
+  /* 08.12 (решение автора): на неделе шаги 1–6 открыты всем посетителям, без входа */
+  async function freeNow(){ try{ const w=await week(); if(w) return FREE.concat(w.steps.filter(id=>!FREE.includes(id))); }catch(e){} return FREE; }
+  async function member(){ const v=await member0(); try{ const w=await week(); if(w) return v.concat(w.steps.filter(id=>!v.includes(id))); }catch(e){} return v; }
   /* аудит п. 7: каждая смена настройки — в журнал (кто, когда, было, стало; последние 50 записей в той же записи config) */
   let WHO='бот';
   async function setOpt(k,v){ const r=(await store.get('config','rk3'))||{id:'rk3'}, was=r[k];
@@ -165,7 +179,24 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     if(!had){ await grantUser(u,'pay','',t); n--; }
     if(pay) await store.update('payments',pay.id,{rk3self:!had});   /* возврат должен знать, давала ли эта оплата доступ покупателю */
     const out=[]; for(let i=0;i<n;i++) out.push(await makeCode({seats:1,by:'pay',buyer:u.id,rub:0,pay:pay?pay.id:null,note:P.title+(pay?' · '+String(pay.id).slice(0,12):'')}));
-    await trim(u.id,null); return out; }
+    await trim(u.id,null); await giveGift(u.id); return out; }
+
+  /* ── подарок: 3 промокода для друзей ──
+     Кому: аккаунт с платным доступом — оплатил сам (via pay) или занял место по коду (via code: групповой код, код владельца).
+     Вошедшие по подарочному коду (via gift) подарка не получают — без цепочек. Ровно GIFT_N кодов: метка giftAt ставится атомарно
+     (ifEq: поля нет) — два параллельных захода не создадут 6 кодов; если запись кодов оборвалась, следующий заход дописывает недостающие
+     (не раньше чем через минуту, снова через ifEq). Любой сбой — подарка пока нет, всё остальное работает как раньше. */
+  /* 08.12, решение владельца: подарок — только «старичкам», чей доступ открыт до 08.12 00:00 МСК (RK3_GIFT_BEFORE — мс) */
+  const GIFT_BEFORE=+(process.env.RK3_GIFT_BEFORE||Date.UTC(2026,11,7,21));
+  const giftOK=(u,t)=>!!(cfg().gift!==false&&u&&u.rk3&&u.rk3.until>t&&(u.rk3.via==='pay'||u.rk3.via==='code')&&!((u.rk3.at||0)>=GIFT_BEFORE));
+  async function giveGift(uid){ try{ const t=now(), u=await store.get('users',uid); if(!giftOK(u,t)) return 0;
+      if(u.giftAt&&t-u.giftAt<60e3) return 0;
+      const have=(await store.scan('rk3codes',x=>x.buyer===uid&&x.by==='gift')).length;   /* отозванные тоже считаются: отзыв не выдаёт новый */
+      if(have>=GIFT_N) return 0;
+      if(!await store.update('users',uid,{giftAt:t},{ifEq:{giftAt:u.giftAt==null?null:u.giftAt}})) return 0;
+      const exp=Math.max(untilFrom(t),u.rk3.until||0);
+      for(let i=have;i<GIFT_N;i++) await makeCode({seats:1,by:'gift',buyer:uid,rub:0,note:'подарок к РК3',exp});
+      return GIFT_N-have; }catch(e){ return 0; } }
 
   /* ── что видит студент ── */
   const kickMsg=k=>k==='ua'?'Вход сброшен: этот аккаунт открыли в другом браузере (или включили «версию для ПК»). Войди снова — прогресс сохранён. Аккаунт с доступом к РК3 работает на одном телефоне и одном компьютере одного человека.':k==='net'?'Вход сброшен: за 10 минут аккаунт открывали из слишком многих разных сетей — похоже, им пользуются несколько человек. Если это ты — просто войди снова, прогресс сохранён.':'Твой аккаунт открыли на другом '+(DEVNAME[k]||'устройстве')+' — здесь вышли. Аккаунт с доступом работает на одном телефоне и одном компьютере. Войди снова — тогда выйдет то устройство.';
@@ -185,11 +216,12 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   const seedOf=v=>{ const n=parseInt(v,10); return n>=1&&n<=99999?n:1+crypto.randomInt(99998); };
   const reply=o=>json(200,o,{'Cache-Control':'private, no-store'});
 
-  R['GET /api/rk3/info']=async()=>{ const c=cfg(), p=deps.payOn&&deps.payOn(), o=await opts();
-    return json(200,{free:FREE,member:o.member,soon:o.soon,prices:c.prices,pay:!!p,contact:o.contact,sbp:o.payUrl,until:untilFrom(now()),topics:topicsPublic(),maxDev:MAX_DEV}); };
+  R['GET /api/rk3/info']=async()=>{ const c=cfg(), p=deps.payOn&&deps.payOn(), o=await opts(), w=await week();
+    return json(200,Object.assign({free:await freeNow(),member:await member(),soon:o.soon,prices:c.prices,pay:!!p,contact:o.contact,sbp:o.payUrl,until:untilFrom(now()),topics:topicsPublic(),maxDev:MAX_DEV},
+      w?{week:{until:w.until,steps:w.steps}}:{},c.gift!==false?{giftN:GIFT_N}:{}),{'Cache-Control':'no-store'}); };
 
   R['GET /api/rk3/task']=async req=>{ const q0=req.query||{}, id=String(q0.id||''), T=GEN.TOP(id); if(!T) fail(404,'Нет такого шага.');
-    await gate(req,FREE.includes(id),(await member()).includes(id));
+    await gate(req,(await freeNow()).includes(id),(await member()).includes(id));
     const seed=seedOf(q0.seed), q=GEN.make(id,seed,q0.hard==='1'); if(!q) fail(500,'Не удалось составить задачу — попробуй ещё раз.');
     return reply({T:topicFull(T),Q:qsFor(id,q),q:ser(q)}); };
 
@@ -210,9 +242,14 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     /* 06.12: перепроверять всегда, не только без доступа — у купившего второй раз (или у владельца) доступ уже есть, а промокоды висели */
     if(deps.recheck){ try{ if(await deps.recheck(u.id)) u=await store.get('users',u.id)||u; }catch(e){} }
     /* 06.12: промокоды покупателя видны всем, владельцу тоже (раньше владельцу — пустой список: оплатил и не увидел кодов) */
-    const mine=(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt).map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
+    let all=(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt);
+    /* 08.12: подарок — 3 промокода для друзей; у старых покупателей появляется при первом заходе после выпуска, повторный заход новых не создаёт */
+    try{ if(giftOK(u,t)&&all.filter(x=>x.by==='gift').length<GIFT_N&&await giveGift(u.id)) all=(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt); }catch(e){}
+    const mine=all.filter(x=>x.by!=='gift').map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
+    /* подарочные: только «свободен» или «активирован ДД.ММ» — имени друга не отдаём (приватность) */
+    const gift=all.filter(x=>x.by==='gift').slice(0,GIFT_N).map(x=>({code:x.show,used:x.n>=x.seats,at:x.n?(x.users[0]&&x.users[0].at)||null:null}));
     const own=!!(u.rk3&&u.rk3.until>t);
-    return json(200,{access:has(u,t)?{until:own?u.rk3.until:null,via:own?u.rk3.via:'admin'}:null,codes:mine,maxDev:MAX_DEV}); };
+    return json(200,{access:has(u,t)?{until:own?u.rk3.until:null,via:own?u.rk3.via:'admin'}:null,codes:mine,gift,maxDev:MAX_DEV}); };
 
   A['POST /api/rk3/redeem']=async(req,S)=>{ const u=S.user, t=now(), b=deps.body(req)||{};
     await limit('rk3code',u.id,8,3600); await limit('rk3codeip',maskIp(req.ip)||'?',30,3600);
@@ -227,8 +264,9 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       if(c.n>=c.seats) fail(410,'Все места по этому коду уже заняты.');
       const ok=await store.update('rk3codes',id,{n:c.n+1,users:c.users.concat([{id:u.id,name:u.name||'Участник',at:t}])},{ifEq:{n:c.n}});
       if(!ok) continue;
-      const until=await grantUser(u,'code',id.slice(0,12),t); await trim(u.id,S.h);
-      try{ await deps.logAct(u.id,'rk3code',{seats:c.seats}); }catch(e){}
+      const until=await grantUser(u,c.by==='gift'?'gift':'code',id.slice(0,12),t); await trim(u.id,S.h);
+      try{ await deps.logAct(u.id,'rk3code',{seats:c.seats,gift:c.by==='gift'?1:undefined}); }catch(e){}
+      if(c.by!=='gift') await giveGift(u.id);
       return json(200,{ok:true,until,left:c.seats-c.n-1}); }
     fail(409,'Код сейчас активирует кто-то ещё — попробуй через секунду.'); };
 
@@ -237,10 +275,11 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     const rub=o.rub!=null&&o.rub!==''?Math.max(0,parseInt(o.rub,10)||0):(cfg().prices[seats]||0), out=[];
     for(let i=0;i<n;i++) out.push(await makeCode({seats,note:o.note,rub,by:'owner'})); return out; }
   D['POST /api/admin/rk3/codes']=async req=>{ const b=deps.body(req)||{}; const L=await ownerCodes(b); return json(200,{codes:L.map(x=>({code:x.show,seats:x.seats,rub:x.rub}))}); };
-  D['GET /api/admin/rk3']=async()=>{ const t=now(), codes=await store.scan('rk3codes'), users=await store.scan('users',u=>u.rk3&&u.rk3.until>t);
+  D['GET /api/admin/rk3']=async()=>{ const t=now(); let codes=await store.scan('rk3codes'); const users=await store.scan('users',u=>u.rk3&&u.rk3.until>t);
     const sus=(await store.scan('rk3seen',x=>x.ips.length>=4)).sort((a,b)=>b.ips.length-a.ips.length).slice(0,30);
     const paid=await store.scan('payments',x=>x.status==='succeeded'&&/^rk3_/.test(x.plan||''));
-    return json(200,{active:users.length,seatsSold:codes.reduce((s,c)=>s+c.seats,0),seatsUsed:codes.reduce((s,c)=>s+c.n,0),
+    const gc=codes.filter(c=>c.by==='gift'); codes=codes.filter(c=>c.by!=='gift');
+    return json(200,{gift:{accounts:new Set(gc.map(c=>c.buyer)).size,codes:gc.length,used:gc.filter(c=>c.n>0).length,eligible:users.filter(u=>u.rk3.via==='pay'||u.rk3.via==='code').length},active:users.length,seatsSold:codes.reduce((s,c)=>s+c.seats,0),seatsUsed:codes.reduce((s,c)=>s+c.n,0),
       rub:codes.reduce((s,c)=>s+(c.rub||0),0)+paid.reduce((s,x)=>s+(x.rub||0),0),payments:paid.length,
       codes:codes.sort((a,b)=>b.createdAt-a.createdAt).slice(0,200).map(c=>({code:c.show,seats:c.seats,used:c.n,by:c.by,note:c.note,rub:c.rub,createdAt:c.createdAt,revoked:!!c.revokedAt,names:c.users.map(z=>z.name)})),
       suspicious:sus.map(x=>({userId:x.userId,day:new Date(x.d*DAY).toISOString().slice(0,10),nets:x.ips.length}))}); };
@@ -255,7 +294,9 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
      доступ закрывается, если его дала эта оплата. Доступ, полученный иначе (код старосты, другая оплата), не трогаем */
   async function refundPay(u,pay){ const cur=await store.get('payments',pay.id)||pay, codes=await store.scan('rk3codes',x=>x.pay===pay.id&&!x.revokedAt);
     for(const x of codes) await revoke({code:x.show});
-    if(cur.rk3self&&u.rk3&&u.rk3.via==='pay') await store.update('users',u.id,{rk3:null});
+    if(cur.rk3self&&u.rk3&&u.rk3.via==='pay'){ await store.update('users',u.id,{rk3:null});
+      /* подарок за эту покупку: свободные подарочные коды отзываются, уже активированные друзьями — остаются */
+      try{ for(const x of await store.scan('rk3codes',x=>x.buyer===u.id&&x.by==='gift'&&!x.revokedAt&&!x.n)) await store.update('rk3codes',x.id,{revokedAt:now()}); }catch(e){} }
     return codes.length; }
   D['POST /api/admin/rk3/revoke']=async req=>json(200,Object.assign({ok:true},await revoke(deps.body(req)||{})));
 
@@ -267,6 +308,8 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       if(!okPay(x)) return 'Пришли ссылку на оплату по СБП из приложения банка: /rk3 pay https://qr.nspk.ru/…'; await setOpt('payUrl',x); return 'Кнопка «Оплатить по СБП» ведёт на: '+x; }
     if(a[0]==='me'){ if(a[1]==='on'||a[1]==='off') await setOpt('admin',a[1]==='on');
       return (await opts()).admin?'У тебя (владельца) доступ к РК3 открыт бесплатно. Смотреть раздел как студент: /rk3 me off':'Бесплатный доступ владельца выключен: ты видишь РК3 как студент — замки, оплата, промокод (купленный или введённый доступ работает как у всех). Вернуть: /rk3 me on'; }
+    if(a[0]==='week'){ if(a[1]==='on'||a[1]==='off') await setOpt('week',a[1]==='on'); const w=cfg().week, on=(await opts()).week, d=w?new Date(w.until-1+3*3600e3).toISOString().slice(0,10).split('-').reverse().slice(0,2).join('.'):'';
+      return !w?'Неделя открытых шагов выключена переменной RK3_WEEK.':on?'Неделя открытых шагов: шаги 1–6 после входа бесплатно до '+d+' 23:59 МСК (закроются сами). Выключить раньше: /rk3 week off':'Неделя открытых шагов выключена. Включить: /rk3 week on'; }
     if(a[0]==='soon'){ if(a[1]==='on'||a[1]==='off'){ await setOpt('soon',a[1]==='on'); }
       const on=(await opts()).soon; return on?'Закрытые шаги на сайте — «Скоро» (без цен и кнопки «Открыть доступ»). Запустить продажу: /rk3 soon off':'Закрытые шаги — «Открыть доступ» с ценами. Вернуть «Скоро»: /rk3 soon on'; }
     if(a[0]==='open'){ const NUMS=GEN.TOPICS.filter(T=>!T.x).map(T=>T.id), lbl=L=>L.length?L.map(id=>{ const n=NUMS.indexOf(id); return n>=0?'шаг '+(n+1):id; }).join(', '):'ничего';
@@ -283,16 +326,16 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
         out.push(new Date((p.paidAt||p.ts)+3*3600e3).toISOString().slice(5,16).replace('T',' ')+' · '+p.rub+' ₽ · '+((u&&u.name)||p.userId)+(p.email?' · '+p.email:'')+(p.noReceipt?'\n  🧾 чек НЕ отправлен ЮKassa — выбей в «Мой налог» на эту почту':'')+
           (L.length?'\n'+L.map(c=>'  '+c.show+(c.revokedAt?' (отозван)':c.n>=c.seats?' (активирован: '+c.users.map(z=>z.name).join(', ')+')':' — свободен')).join('\n'):'\n  промокодов нет'+(p.plan==='rk3_1'?' (тариф на 1 человека)':''))); }
       return 'Оплаты РК3 за '+d+' дн. ('+pays.length+'):\n\n'+out.join('\n\n')+'\n\nПокупатель видит свои промокоды на сайте: кнопка «РК3» в шапке.'; }
-    if(!a.length){ const t=now(), codes=await store.scan('rk3codes'), act=(await store.scan('users',u=>u.rk3&&u.rk3.until>t)).length;
+    if(!a.length){ const t=now(), all=await store.scan('rk3codes'), codes=all.filter(c=>c.by!=='gift'), gc=all.filter(c=>c.by==='gift'), act=(await store.scan('users',u=>u.rk3&&u.rk3.until>t)).length;
       return 'РК3: активных доступов — '+act+', кодов — '+codes.length+', мест занято — '+codes.reduce((s,c)=>s+c.n,0)+' из '+codes.reduce((s,c)=>s+c.seats,0)+
-        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.\n\n'+(await stateText())+'\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nКто оплатил и их промокоды: /rk3 codes [дней]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>\nЧто открыто после входа: /rk3 open\nМой бесплатный доступ владельца: /rk3 me\n«Скоро» или продажа: /rk3 soon'; }
+        ', выручка по кодам — '+codes.reduce((s,c)=>s+(c.rub||0),0)+' ₽.'+(gc.length?'\n🎁 Подарок: у '+new Set(gc.map(c=>c.buyer)).size+' аккаунтов, кодов — '+gc.length+', активировано — '+gc.filter(c=>c.n>0).length+'.':'')+'\n\n'+(await stateText())+'\n\nНовый код: /rk3 <мест: 1, 5 или 10> [кто купил]\nКто оплатил и их промокоды: /rk3 codes [дней]\nОтозвать: /rk3 off <код>\nКонтакт на сайте: /rk3 contact @ник\nСсылка на оплату СБП: /rk3 pay <ссылка>\nЧто открыто после входа: /rk3 open\nМой бесплатный доступ владельца: /rk3 me\n«Скоро» или продажа: /rk3 soon'; }
     if(a[0]==='off'){ try{ const r=await revoke({code:a[1]}); return 'Код '+r.code+' отозван, доступ снят у '+r.users+' чел.'; }catch(e){ return 'Не вышло: '+e.message; } }
     const seats=parseInt(a[0],10); if(!(seats>=1&&seats<=50)) return 'Число мест — 1, 5 или 10. Пример: /rk3 5 Иванов';
     const [c]=await ownerCodes({seats,note:a.slice(1).join(' ')});
     return 'Код на '+seats+' '+(seats===1?'место':seats<5?'места':'мест')+' ('+c.rub+' ₽):\n\n'+c.show+'\n\nАктивировать: nachert1830.ru/new/#/ng/rk3 → «Ввести код». Действует до '+new Date(untilFrom(now())).toLocaleDateString('ru-RU')+'.'; }
 
   /* репетитор РК3 (./tutor.js): тот же доступ, задача пересчитывается по номеру */
-  if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,member,cfg:deps.tutor});
-  return {has,trim,grant,refundPay,bot,ownerCodes,kickMsg,gate,member,MAX_DEV}; }
+  if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,member,freeNow,cfg:deps.tutor});
+  return {has,trim,grant,refundPay,bot,ownerCodes,kickMsg,gate,member,week,giveGift,MAX_DEV}; }
 
-module.exports={register,fromEnv,semesterEnd,devClass,uaSig,devKey,netOf,guard,MAX_NETS,NET_WIN,famOf,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};
+module.exports={register,fromEnv,WEEK_STEPS,GIFT_N,semesterEnd,devClass,uaSig,devKey,netOf,guard,MAX_NETS,NET_WIN,famOf,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};
