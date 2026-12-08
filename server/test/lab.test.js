@@ -12,7 +12,7 @@ const E1=LAB.byId('e1-nudge'), T1=Date.parse(E1.start+'T12:00:00Z');
 async function unhold(ids,f){ const keep=ids.map(id=>{ const x=LAB.byId(id); const k={x,stop:x.stop,hold:x.hold,go:x.go}; x.stop='2026-12-12'; x.go='2026-12-08T00:00:00Z'; delete x.hold; return k; });
   try{ return await f(); } finally{ keep.forEach(k=>{ k.x.stop=k.stop; k.x.hold=k.hold; k.x.go=k.go; }); } }
 /* ставки BETS: до выпуска (go пусто) не идут — в тесте «выпускаем» на время */
-async function released(ids,f){ const keep=ids.map(id=>{ const x=LAB.byId(id); const k={x,go:x.go}; x.go='2026-12-08T12:00:00Z'; return k; }); try{ return await f(); } finally{ keep.forEach(k=>{ k.x.go=k.go; }); } }
+async function released(ids,f){ const keep=ids.map(id=>{ const x=LAB.byId(id); const k={x,go:x.go,hold:x.hold}; x.go='2026-12-08T12:00:00Z'; delete x.hold; return k; }); try{ return await f(); } finally{ keep.forEach(k=>{ k.x.go=k.go; k.x.hold=k.hold; }); } }
 
 test('предрегистрация: у каждого эксперимента есть отпечаток, у начавшихся он не изменился', ()=>{
   for(const x of LAB.EXPS){ const L=LOCK[x.id]; assert.ok(L,'нет отпечатка «'+x.id+'»: node tools/lab/lock.js до даты старта');

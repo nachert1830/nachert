@@ -13,6 +13,7 @@
           · watch/watch_end {t, sd} · pred {t, sd, k, ok} · pred_skip {t, sd, k}; у start/res — номер варианта sd.
        e (тетради и ДЗ, 08.12, без ветвей): wbs {c, n, m} · wbr {c, n, r, h} · dzs {d, n, m} · dzchk {d, n, ok, m}.
        e (поведение, 08.12): stp {t, sd, k, n, m watch|try|dz, h, s} — переход на шаг; fin {t, sd, n, m} — дошёл до последнего (t у dz — ngN:тема).
+       e (B0, 08.12, весь сайт): open {sec, id} · next {sec, id} · reveal {sec, id} · self {sec, id, ok}; sec — tasks|rk2|surf|check|dz|prep|ig|rk3.
        e (ставки BETS, 08.12, подготовка к ДЗ): dzstk {t, sd, k, sig, a} · dzq {t, sd, k, q, a, ok} (+ sa — ветвь шага e16) · dzpl {t, a} · dzout {t, sd, k} · dzt {t, sd, k, sk, ok, kind, src_t, src_sd, src_k} (+ srca — ветвь первого знакомства).
        e (волна W1–W6): stuck {t, sd, k, sig errors|back|gaming, a show|go|no|off} · gap {t, sd, k} · back {t, sd, k, a} · bank {n, a, t?} · aar {n, a, t?}.
    digest() — тот же разбор текстом для ежедневной задачи «обращения»: ИИ-разработчик видит не только жалобы, но и что учит.
@@ -58,7 +59,12 @@ const FEAT=LAB.FEATURES, top=t=>{ t=String(t==null?'':t); return GEN.TOP(t)?t:nu
 /* темы подготовки к ДЗ: ngN (1–5) или igN (2–6) и тема из PREP (prep/plans.js, id навыка) — для stp/fin с m='dz' */
 const PREPT=/^(ng[1-5]|ig[2-6]):[a-z0-9_-]{1,24}$/, MODES=/^(watch|try|dz)$/, STP_CAP=900;
 const topS=t=>{ t=String(t==null?'':t); return GEN.TOP(t)||PREPT.test(t)?t:null; };
+/* B0 — замер на всём сайте (08.12; new/b0.js): open / next / reveal / self — раздел и id задачи, без текста; reveal без sec — прежний H1 */
+const B0SEC=/^(tasks|rk2|surf|check|dz|prep|ig|rk3)$/, B0ID=/^[a-z0-9_.:\/-]{1,40}$/;
+function cleanB0(e,x){ if(!B0SEC.test(x.sec)) return null; const id=String(x.id==null?'':x.id); if(!B0ID.test(id)) return null;
+  const o={e,sec:x.sec,id}; if(e==='self') o.ok=x.ok?1:0; return o; }
 function clean2(e,x){
+  if(e==='open'||e==='next'||e==='self'||e==='reveal'&&x.sec!=null) return cleanB0(e,x);
   /* подача через наставника (решение владельца 08.12; docs/lab/WAVE2-SPEC.md): a = show — кнопка наставника загорелась, go — нажата, no — отказ.
      У expl, conf, rk3res событие с таким a — свечение/нажатие/отказ (без ответа); без a — ответ, как раньше */
   const A3=/^(show|go|no)$/.test(x.a)?x.a:null;

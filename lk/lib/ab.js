@@ -29,7 +29,9 @@ const WAVE3=[
   ['e10-aar','mockfix48'],
   ['e13-conf','mockfix48'],
   ['e14-first','out30']];
-const FAMILIES=[FAMILY,WAVE2,WAVE3];
+/* 08.12, вечер: приёмы на весь сайт — свои семьи Холма из одной проверки (U1, U3), отдельно от всех прежних */
+const U1=[['e18-think','back48']], U3=[['e19-explain','back48']];
+const FAMILIES=[FAMILY,WAVE2,WAVE3,U1,U3];
 const GUARD={'e2-socratic':['abandon'],'e4-predict':['watch_done'],   /* ограничители: смотрят на вред, решения «включить» не дают */
   'e5-stuck':['abandon'],
   'e6-gap':['abandon'],
@@ -39,7 +41,8 @@ const GUARD={'e2-socratic':['abandon'],'e4-predict':['watch_done'],   /* огр�
   'e11-fade':['abandon'],
   'e7-next':['abandon'],
   'e10-aar':['abandon'],
-  'e13-conf':['abandon']};
+  'e13-conf':['abandon'],
+  'e18-think':['next_s'],'e19-explain':['next_s']};
 const EXPS=LAB.EXPS.filter(x=>x.ext==='tools/analyze-ab.js').map(x=>Object.assign({},x,{
   confirm:FAMILIES.reduce((a,F)=>a.concat(F),[]).filter(f=>f[0]===x.id).map(f=>f[1]), guard:GUARD[x.id]||[] }));
 
@@ -51,9 +54,9 @@ const AUTO=['fail','visit','plan','nudge'];
 const SHOWN=['stuck','back','bank','aar','fade'];   /* fade (волна 2, F1): показ кнопки a=show — не действие, a=go — действие; до 09.12 событий fade нет — счёт волны 1 прежний */
 /* волна 2 (08.12): событий волны 2 до 09.12 не было. Разбор экспериментов, начатых раньше (H1–H3, волна 1), их не видит — иначе «Сверить» шага (stp),
    использование (use) и т. п. стали бы «действием» в abandon и «заходом» в d1 с середины эксперимента. Их определения и поток событий — прежние. */
-const W2EV=['rk3res','fade','stp','chk','expl','conf','rkg_start','rkg_done','ig_nk','dzc','use','svy','fin','dzstk','dzq','dzpl','dzout','dzt'];   /* fin, stp с m — поведение по шагам (08.12): прежние метрики их не видят, видит m2 */
+const W2EV=['rk3res','fade','stp','chk','expl','conf','rkg_start','rkg_done','ig_nk','dzc','use','svy','fin','dzstk','dzq','dzpl','dzout','dzt','open','next','self'];   /* fin, stp с m — поведение по шагам (08.12): прежние метрики их не видят, видит m2 */
 /* 08.12: старт волны 2 перенесён на 08.12 — тот же день, что у волны 1, поэтому «волна 1» определяется не датой, а списком: не в WAVE3 */
-const inW2=x=>WAVE3.some(f=>f[0]===x.id);
+const inW2=x=>WAVE3.some(f=>f[0]===x.id)||x.start>='2026-12-09';   /* записи со стартом 09.12 и позже (U1, U3) видят все события, включая B0 */
 /* начало окна эксперимента: фактический старт go (ISO, волна 2 — время выпуска), если записан; иначе 00:00 UTC даты start */
 const t0Of=x=>x.go?Date.parse(x.go):Date.parse(x.start+'T00:00:00Z');
 /* тетради и ДЗ (08.12): события-инструмент wbs, wbr, dzs, dzchk появятся на сайте не раньше 09.12. Эксперименты со стартом до 09.12 (H1–H3, волна 1,
@@ -169,7 +172,22 @@ const TRIGGER2={
   'e3-plan':(L,t0,t1)=>firstOf(L,x=>TRIGGER['e3-plan'](x)&&x.ts>=t0&&x.ts<t1),
   'e8-back':(L,t0,t1)=>firstOf(L,x=>TRIGGER['e8-back'](x)&&x.ts>=t0&&x.ts<t1),
   'e9-bank':(L,t0,t1)=>firstOf(L,x=>TRIGGER['e9-bank'](x)&&x.ts>=t0&&x.ts<t1)};
+/* U1 / U3: триггер — первое open (B0) */
+const sameTask=(a,b)=>a.sec===b.sec&&String(a.id)===String(b.id);
+Object.assign(METRICS,{
+  back48:{type:'bin',title:'Вернулся к той же задаче (тот же раздел и id) через 24–72 ч (ITT)',
+    f:(L,F,asof)=>{ if(F.ts+72*HOUR>asof) return null; return firstOf(L,x=>x.e==='open'&&sameTask(x,F)&&x.ts>=F.ts+24*HOUR&&x.ts<=F.ts+72*HOUR)?1:0; }},
+  next_s:{type:'bin',title:'За 30 мин после открытия открыл другую задачу того же раздела (ограничитель, больше — лучше)',
+    f:(L,F,asof)=>{ if(F.ts+30*MIN>asof) return null; return firstOf(L,x=>x.e==='next'&&x.sec===F.sec&&x.ts>F.ts&&x.ts<=F.ts+30*MIN)?1:0; }},
+  self_ok:{type:'bin',title:'Первая проверка за 48 ч — верно (среди ответивших)',
+    f:(L,F)=>{ const r=firstOf(L,x=>x.e==='self'&&x.sec!=null&&x.ts>=F.ts&&x.ts<=F.ts+48*HOUR); return r?(r.ok?1:0):null; }},
+  rk3try:{type:'bin',title:'За 72 ч начал «Решу сам» РК3 (start или stp m=try)',
+    f:(L,F,asof)=>{ if(F.ts+72*HOUR>asof) return null; return firstOf(L,x=>(x.e==='start'||x.e==='stp'&&x.m==='try')&&x.ts>=F.ts&&x.ts<=F.ts+72*HOUR)?1:0; }},
+  end_ok:{type:'bin',title:'Первая проба «Проверь себя» (dzt end) за 72 ч — верно (где есть, описательно)',
+    f:(L,F)=>{ const r=firstOf(L,x=>x.e==='dzt'&&x.kind==='end'&&x.ts>=F.ts&&x.ts<=F.ts+72*HOUR); return r?(r.ok?1:0):null; }}});
 const TRIGGER={
+  'e18-think':x=>x.e==='open'&&!!x.sec,
+  'e19-explain':x=>x.e==='open'&&!!x.sec,
   'e2-socratic':x=>x.e==='fail'&&(x.kind==='num'||x.kind==='self'),
   'e3-plan':x=>x.e==='res',
   'e4-predict':x=>x.e==='watch',
@@ -249,7 +267,7 @@ function analyzeExp(x,ev,o){ o=o||{}; const t0=t0Of(x), t1=x.stop?Date.parse(x.s
   const by=new Map(); let mism=0;
   for(const e of ev){ const a=e.arms&&e.arms[x.id]; if(x.arms.indexOf(a)<0) continue; if(e.ts<t0) continue;
     if(o.checkArms!==false&&a!==armOf(e.lid,x)){ mism++; continue; }   /* ветвь в записи не по формуле — запись отбрасывается и считается */
-    if(!inW2(x)&&W2EV.indexOf(e.e)>=0) continue;   /* волна 1 и H1–H3 — без событий волны 2 */
+    if(!inW2(x)&&(W2EV.indexOf(e.e)>=0||e.sec!=null)) continue;   /* волна 1 и H1–H3 — без событий волны 2 и B0 (у B0 есть sec) */
     if(x.start<W4START&&W4EV.indexOf(e.e)>=0) continue;   /* до 09.12 — без событий тетрадей и ДЗ */
     let s=by.get(e.lid); if(!s){ s={arm:a,L:[]}; by.set(e.lid,s); } s.L.push(e); }
   const per={}; x.arms.forEach(a=>{ per[a]={students:0,triggered:0,m:{}}; });
@@ -276,7 +294,7 @@ function analyzeAll(rows,o){ o=o||{}; const ev=normalize(rows), list=o.exp?EXPS.
   const res=list.map(x=>analyzeExp(x,ev,o));
   let ext=null;
   if(!o.blind&&!o.guard){ /* Холм по каждому семейству отдельно — H1–H3 (FAMILY) и волна W1–W6 (WAVE2): только присутствующие в разборе */
-    [FAMILY,WAVE2].forEach(FM=>{ const cells=FM.map(([id,m])=>{ const r=res.find(y=>y.id===id); return r&&r.metrics.find(z=>z.metric===m)||null; });
+    [FAMILY,WAVE2,U1,U3].forEach(FM=>{ const cells=FM.map(([id,m])=>{ const r=res.find(y=>y.id===id); return r&&r.metrics.find(z=>z.metric===m)||null; });
       const adj=holm(cells.map(c=>c&&c.p!=null?c.p:null)); cells.forEach((c,i)=>{ if(c) c.pHolm=adj[i]; }); });
     /* волна 2 (WAVE3): всегда m = 6 — p внешних скриптов из o.extP, нет p (или эксперимент не в разборе) — 1 */
     if(!o.exp){ const X=o.extP||{}; ext={};
@@ -404,7 +422,7 @@ function synth(o){ o=o||{}; const N=o.students||800, seed=o.seed||1, r=rng(seed*
   return rows; }
 
 
-const M={EXPS,FAMILY,WAVE2,WAVE3,GUARD,W4EV,t0Of,METRICS,TRIGGER,TRIGGER2,M2EXPS,analyzeM2,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
+const M={EXPS,FAMILY,WAVE2,WAVE3,U1,U3,GUARD,W4EV,t0Of,METRICS,TRIGGER,TRIGGER2,M2EXPS,analyzeM2,analyzeAll,analyzeExp,armOf,synth,normalize,markdown,powerTable,
   stat:{normCdf,normInv,wilson,newcombe,propZ,fisher,pBin,welch,holm,srm,tTwoSided,tInv,nPerArm,mde},mskDay};
 if(typeof module!=='undefined'&&module.exports) module.exports=M; else self.LABAB=M;
 })();

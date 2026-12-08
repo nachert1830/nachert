@@ -290,14 +290,14 @@ test('LABC (new/lab.js), волна 2: stepPick/stepOn — по формуле �
 test('тетради и ДЗ: события wbs, wbr, dzs, dzchk не меняют разбор экспериментов со стартом до 10.12 (H1–H3, волна 1, волна 2)', ()=>{
   const W4EV=require('../lk/lib/ab.js').W4EV; assert.deepEqual(W4EV,['wbs','wbr','dzs','dzchk']);
   for(const e of W4EV) assert.ok(LAB.EVENTS.indexOf(e)>=0,'событие '+e);
-  assert.ok(!LAB.EXPS.some(x=>/^e1[89]|^e2\d/.test(x.id)),'экспериментов на тетрадях и ДЗ не записано (ставки BETS e15–e17 — на подготовке к ДЗ, свой разбор)');
+  assert.ok(!LAB.EXPS.some(x=>/^e2\d/.test(x.id)),'экспериментов на тетрадях и ДЗ не записано (ставки BETS e15–e17 — подготовка к ДЗ, hold; U1/U3 e18–e19 — весь сайт с 09.12, по событиям B0)');
   const asof=Date.parse('2026-12-14T00:00:00Z'), rows=AB.synth({students:500,seed:12,mock:true,w2:true}), add=[];
   rows.forEach((x,i)=>{ if(i%3) return; const y=k=>Object.assign({},x,{ts:x.ts+(k+1)*60e3}); delete y(0).t;
     add.push(Object.assign(y(0),{e:'wbs',c:'ng',n:85,m:'try',t:undefined,sd:undefined,ok:undefined,h:undefined}),Object.assign(y(1),{e:'wbr',c:'ng',n:85,r:2,h:0,t:undefined,sd:undefined,ok:undefined}),
       Object.assign(y(2),{e:'dzs',d:'ng4',n:13,m:'watch',t:undefined,sd:undefined,ok:undefined,h:undefined}),Object.assign(y(3),{e:'dzchk',d:'ng2',n:4,ok:1,m:'11',t:undefined,sd:undefined,h:undefined}),
       Object.assign(y(4),{e:'wbs',c:'ng',n:86,m:'watch',t:undefined,sd:undefined,ok:undefined,h:undefined,ts:x.ts+DAYMS}));
   });
-  const strip=R=>JSON.stringify({exps:R.exps,e1:R.e1&&Object.assign({},R.e1,{at:0}),w:R.wave3ext});
+  const strip=R=>JSON.stringify({exps:R.exps.filter(x=>!/^e1[89]/.test(x.id)),e1:R.e1&&Object.assign({},R.e1,{at:0}),w:R.wave3ext});
   const A=AB.analyzeAll(rows,{asof}), B=AB.analyzeAll(rows.concat(add),{asof});
   assert.ok(add.length>200); assert.equal(strip(B),strip(A),'разбор e1–e14 тот же');
 });
