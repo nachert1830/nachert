@@ -44,3 +44,11 @@ test('отношения в условиях А совпадают с ответ
   assert.ok(Math.abs(rs.ans-2*Math.sqrt(rs.ans*rs.ans-rs.meta.d*rs.meta.d))<1e-6,'ромб: диагональ = стороне');
   assert.ok(Math.abs(pk.ans/pk.meta.d-pk.k)<1e-6,'прямоугольник: отношение сторон');
   assert.ok(Math.abs(ib.ans/ib.meta.h-ib.k)<1e-6,'основание = k·высота'); });
+
+test('пробный РК3 · всё, что текст шага называет (O′, C″, 1″…), подписано на чертеже',()=>{ const strip=s=>String(s||'').replace(/<[^>]+>/g,''), bad=[];
+  const chk=(q,nm)=>{ const labs=new Set(), add=L=>(L||[]).forEach(x=>{ if(x.l) labs.add(strip(x.l).replace(/\s/g,'')); }); add(q.given);
+    q.steps.forEach((s,k)=>{ add(s.it); if(!s.it||!s.it.length) bad.push(nm+' шаг '+(k+1)+': ничего не рисует');
+      (strip(s.t).match(/(?<![A-Za-zА-Яа-я])[A-ZА-Я0-9][₀-₉0-9]?[′″‴]/g)||[]).forEach(tk=>{ if(!labs.has(tk)) bad.push(nm+' шаг '+(k+1)+': «'+tk+'»'); }); }); };
+  for(const [t,k] of uniq(GEN.TICKA)) for(let s=1;s<=4;s++) chk(GEN.make(t,s,false,k),t+':'+k+' #'+s);
+  for(const p of uniq(GEN.TICKV)) for(let s=1;s<=3;s++){ const r=GEN.sheet2(s*3+1,p); chk(r.qb,'Б '+p.join(':')+' #'+s); chk(r.qv,'В '+p.join(':')+' #'+s); }
+  assert.deepEqual([...new Set(bad)].slice(0,10),[]); });
