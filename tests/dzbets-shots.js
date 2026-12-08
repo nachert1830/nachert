@@ -47,7 +47,7 @@ async function run(br,view,exp,arm){ const H=await setup(br,VIEWS[view],{rk3:fal
         await snap('question'); await clickSel('[data-dzbo="1"]'); R.tap=await dom(); await snap('tapped'); }
       if(arm==='none'&&R.start.q.length) bad.push(view+' e16 none: вопрос есть');
     }
-    if(exp==='probe'){   /* пробы памяти: meet и later — одинаково во всех ветвях (e16 здесь none) */
+    if(exp==='probe'){   /* проба meet (перенос) — одинаково во всех ветвях (e16 здесь none) */
       const sk=await p.evaluate(()=>PRIYOM.label(DZBETS._.S.c.caps[0],'s3',0)); R.sk=sk;
       await p.evaluate(()=>{ location.hash='#/prep/ng2/m2'; }); await p.waitForTimeout(900);   /* другой навык: его первый шаг может тоже быть «hf» — проба на нём не нужна */
       await p.evaluate(sk0=>{ const f={}; f[sk0]={t:'ng2:zz',sd:'x',k:0,at:Date.now()-2*36e5}; localStorage.setItem('dzb_fam',JSON.stringify(f)); localStorage.removeItem('dzb_hist'); sessionStorage.setItem('dzb_ses','cur'); sessionStorage.removeItem('dzb_pn'); },sk);
@@ -56,20 +56,6 @@ async function run(br,view,exp,arm){ const H=await setup(br,VIEWS[view],{rk3:fal
       await clickSel('[data-dzbo="1"]'); await snap('meet-tapped'); await p.waitForTimeout(1400);
       R.dzt=await p.evaluate(()=>(LABC.sent||[]).filter(e=>e.e==='dzt'));
       if(!R.dzt.length||R.dzt[0].kind!=='meet') bad.push(view+' probe: нет события dzt meet');
-      await p.evaluate(()=>{ for(let i=0;i<2;i++) document.querySelector('[data-sstep="1"]').click(); }); await p.waitForTimeout(500);
-      /* шаги прошлого захода: приёмы с меткой из соседних навыков (шаг-проба в историю не пишется) */
-      await p.evaluate(()=>{ const h=JSON.parse(localStorage.getItem('dzb_hist')||'{}'), P=PREP, pl=P.PLANS.ng2.skills.filter(x=>x.topic), all=[];
-        pl.forEach(x=>(P.TOPICS[x.topic].watch.steps||[]).forEach((st,i)=>all.push({cap:st.cap,sk:PRIYOM.label(st.cap,x.topic,i),topic:x.topic,k:i})));
-        const arms=['none','next','why']; let n=0;
-        all.filter(x=>!PRIYOM.own(x.sk)).forEach(x=>{ if(n>=3) return; const o=PRIYOM.options(x.cap,x.sk,all,'seed'+n); if(!o) return;
-          h['ng2:'+x.topic+':'+x.k+':z'+n]={t:'ng2:'+x.topic,sd:'z'+n,k:x.k,sk:x.sk,cap:x.cap,arm:arms[n%3],at:Date.now(),ses:'old',opt:o}; n++; });
-        localStorage.setItem('dzb_hist',JSON.stringify(h)); });
-      await p.evaluate(()=>{ const h=JSON.parse(localStorage.getItem('dzb_hist')||'{}'); Object.keys(h).forEach(k=>{ h[k].at=Date.now()-8*36e5; h[k].ses='old'; }); localStorage.setItem('dzb_hist',JSON.stringify(h)); sessionStorage.clear(); localStorage.removeItem('tg_seen'); localStorage.setItem('lab_force_e15-dzstuck','on'); });
-      await p.reload(); await p.waitForTimeout(1800); await p.evaluate(STUB); await p.evaluate(()=>{ localStorage.setItem('lab_force_e16-dzq','none'); localStorage.setItem('lab_force_e15-dzstuck','on'); location.hash='#/prep/ng2'; }); await p.waitForTimeout(500); await p.evaluate(()=>{ location.hash='#/prep/ng2/s3'; }); await p.waitForTimeout(3000);
-      R.later=await dom(); if(!R.later.glow) bad.push(view+' probe: нет свечения later'); await snap('later-glow');
-      await clickSel('.tg-glow'); await p.waitForTimeout(500); await snap('later-window'); await clickSel('.rk3t [data-tg="go"]'); await p.waitForTimeout(500);
-      await clickSel('.rk3t [data-lqo="0:0"]'); await clickSel('.rk3t [data-lqo="1:1"]'); await p.waitForTimeout(400); await snap('later-answers');
-      R.laterEv=await p.evaluate(()=>(LABC.sent||[]).filter(e=>e.e==='dzt').map(e=>e.kind+':'+e.ok)); if(!R.laterEv.length) bad.push(view+' probe: нет dzt later');
     }
     if(exp==='end'){   /* «Проверь себя» на последнем шаге: 2 вопроса по шагам варианта, мини-чертёж до построения */
       for(let i=0;i<30&&!(await p.$('[data-sdone]'));i++){ await p.evaluate(()=>{ const q=document.querySelector('[data-dzbq="next"]'), nx=document.querySelector('[data-sstep="1"]'); if(q) q.querySelector('[data-dzbskip]').click(); else if(nx) nx.click(); }); await p.waitForTimeout(500); }

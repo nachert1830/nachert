@@ -6,10 +6,9 @@
    Одно свечение за раз, новых кнопок нет, ввода с клавиатуры нет, решение ничто не блокирует. t — «ngN:навык», sd — CUR.sd из prepdz.js (общий с stp).
    e16-dzq (ветвь шага LABC.stepPick): none — как сейчас; next — вместо «Дальше →» «Что строим дальше?» и 3 варианта; why — под подписью «Почему так?».
      Шаг годен, только если собираются ОБА вопроса (годность не зависит от ветви); годный шаг — dzq a:'show' во ВСЕХ ветвях, негодный — без вопроса и без события.
-   Тест-пробы «Что здесь строим?» (dzt, одинаковы во всех ветвях, не больше 3 за заход, не больше одной на приём/шаг):
-     meet — первая встреча приёма (sk) в другом навыке ≥ 1 ч после знакомства; delay — новый заход ≥ 6 ч: свечение «Вспомнишь, что строили в прошлый раз?»
-     (только если кнопка наставника на странице уже есть; новых кнопок для неё не добавляем), в окне наставника 1–3 вопроса по шагам прошлого захода, поровну из ветвей;
-     end — последний шаг варианта, рядом с «Главным»: «Проверь себя», 2 вопроса по шагам этого варианта (один из ветви с вопросом, один из none): мини-чертёж до построения.
+   Тест-пробы (dzt, одинаковы во всех ветвях): end (ГЛАВНАЯ) — последний шаг варианта, рядом с «Главным»: «Проверь себя», 2 вопроса «Что здесь строили?» по годным
+     шагам ЭТОГО варианта (по возможности один из ветви с вопросом, один из none), мини-чертёж до построения; meet (вторичная) — первая встреча приёма (sk) в другом
+     навыке ≥ 1 ч после знакомства, не больше 3 за заход. delay не делается (решение руководителя 08.12: кнопки наставника на странице подготовки нет).
    e15-dzstuck (ветвь LABC.pick): сигнал — ≥ 90 с на шаге без действий или назад-вперёд дважды за 60 с (dzstk sig idle|back, a sig — в обеих ветвях);
      on: свечение «Застрял? Подскажу, что здесь строим» (show/go/no), нажатие — в окне наставника что здесь строим и зачем.
    e17-dzplan (LABC.pick): on, последний шаг засчитанного навыка — свечение «Завтра повторим: <тема>» (dzpl show/go/no), нажатие — план одной строкой.
@@ -50,7 +49,7 @@ function three(right,texts,seed){ right=String(right||'').trim(); if(!right) ret
   if(w.length<2) return null; const c=hs(seed+'|pos')%3; w.splice(c,0,right); return {o:w,c}; }
 /* подписи шагов других навыков того же ДЗ (BETS-SPEC §3а): [{cap, sk, topic, k}] */
 function poolOf(c){ if(c.pool) return c.pool; const out=[]; try{ const P=window.PREP, plan=P.PLANS[c.k], R=PR();
-  plan.skills.forEach(s=>{ if(!s.topic||s.topic===c.id) return; const T=P.TOPICS[s.topic]; if(T&&T.watch&&T.watch.steps) T.watch.steps.forEach((st,i)=>out.push({cap:st.cap,topic:s.topic,k:i,sk:R?R.label(st.cap,s.topic,i):''})); }); }catch(x){} return out; }
+  plan.skills.forEach(s=>{ if(!s.topic||s.topic===c.id) return; const T=P.TOPICS[s.topic]; if(T&&T.watch&&T.watch.steps) T.watch.steps.forEach((st,i)=>out.push({cap:st.cap,topic:s.topic,k:i,sk:R?R.label(st.cap,c.k+':'+s.topic,i,s.t):''})); }); }catch(x){} return out; }
 const nextQ=(c,pool,seed)=>c.i+1<c.caps.length?three(short(c.caps[c.i+1]),pool.map(x=>short(x.cap)),seed+'|n'):null;
 const whyQ=(c,pool,seed)=>{ const r=part(c.caps[c.i]); return r?three(short(r),pool.map(x=>part(x.cap)).filter(Boolean).map(short),seed+'|w'):null; };
 /* шаг годен, только если собираются оба вопроса */
@@ -77,13 +76,9 @@ function mark(box,Q,i){ box.querySelectorAll('[data-dzbo]').forEach((b,n)=>{ b.d
 function verdict(box,ok){ const h=box.querySelector('.dzb-h'); if(h){ h.textContent=ok?'✓ Верно':'Не совсем — верный подсвечен'; h.classList.add(ok?'ok':'no'); } }
 
 /* ── история: приёмы, шаги и заходы (localStorage только в этом браузере) ── */
-const FAM='dzb_fam', HK='dzb_hist';
-const sesId=()=>{ let v=ssg('dzb_ses'); if(!v){ v=rnd36(); sss('dzb_ses',v); S.newSes=1; } return v; };
+const FAM='dzb_fam';
 const probes=()=>+(ssg('dzb_pn')||0), probed=()=>sss('dzb_pn',String(probes()+1));
-function remember(c,sk,arm,opt){ try{ const h=jget(HK,{}), key=tOf(c)+':'+c.i+':'+S.sd;
-  h[key]={t:tOf(c),sd:S.sd,k:c.i,sk,cap:c.caps[c.i],arm,at:now(),ses:sesId(),opt:opt||null};
-  const ks=Object.keys(h).sort((a,b)=>h[b].at-h[a].at).slice(0,60), o={}; ks.forEach(k=>o[k]=h[k]); lss(HK,JSON.stringify(o));
-  S.V[S.sd]=S.V[S.sd]||{}; S.V[S.sd][c.i]={arm,sk,cap:c.caps[c.i],i:c.i}; }catch(x){} }
+function remember(c,sk,arm){ try{ S.V[S.sd]=S.V[S.sd]||{}; S.V[S.sd][c.i]={arm,sk,cap:c.caps[c.i],i:c.i}; }catch(x){} }
 const dztEv=(c,sk,ok,kind,src)=>ev('dzt',{t:c.t,sd:c.sd,k:c.k,sk:/^s:/.test(sk)?'own':sk,ok,kind,src_t:src.t,src_sd:src.sd,src_k:src.k});
 
 /* ── e16: вопросы на шаге ── */
@@ -100,7 +95,7 @@ function question(c,arm,E){ const k=c.i, key=S.sd+':'+k; if(S.ans[key]) return;
   bindQ(box,q,fin); }
 
 /* ── пробы: meet ── */
-function probeOpts(c,sk){ const R=PR(); if(!R||!sk||R.own(sk)) return null; const pl=poolOf(c).concat(c.caps.map((cap,i)=>({cap,sk:R.label(cap,c.id,i)})).filter((_,i)=>i!==c.i));
+function probeOpts(c,sk){ const R=PR(); if(!R||!sk||R.own(sk)) return null; const pl=poolOf(c).concat(c.caps.map((cap,i)=>({cap,sk:R.label(cap,tOf(c),i,c.title)})).filter((_,i)=>i!==c.i));
   return R.options(c.caps[c.i],sk,pl,S.sd+':'+c.i+':'+sk); }
 function meet(c,sk){ const R=PR(); if(!R||!sk||R.own(sk)||probes()>=PROBE_MAX) return false;
   const fam=jget(FAM,{}), f=fam[sk]; if(!f||f.t===tOf(c)||now()-f.at<HOUR||f.m) return false;
@@ -120,32 +115,13 @@ function endBlock(c){ try{ const R=PR(); if(!R||!c.last||!c.solt||!c.drawAt||S.s
   let A=ask.length?r(ask):null, B=none.length?r(none):null; const rest=all.filter(x=>x!==A&&x!==B);
   if(!A&&B){ A=rest.length?r(rest):null; } else if(A&&!B){ B=rest.length?r(rest):null; } else if(!A&&!B){ A=r(all); const o=all.filter(x=>x!==A); B=o.length?r(o):null; }
   const picks=[A,B].filter(Boolean); if(picks.length<2) return;
-  const pl=poolOf(c).concat(c.caps.map((cap,i)=>({cap,sk:R.label(cap,c.id,i)})));
+  const pl=poolOf(c).concat(c.caps.map((cap,i)=>({cap,sk:R.label(cap,tOf(c),i,c.title)})));
   const items=picks.map(x=>({x,Q:R.options(x.cap,x.sk,pl,S.sd+':e:'+x.i)})).filter(y=>y.Q); if(items.length<2) return;
   S.shown['e'+S.sd]=1; css(); const box=document.createElement('div'); box.className='dzb-q dzb-end'; box.setAttribute('data-dzbq','end'); const t=tOf(c);
   box.innerHTML='<p class="dzb-h">Проверь себя</p>'+items.map((y,n)=>`<div class="dzb-eq" data-eq="${n}"><div class="sheet pp dzb-sheet"><svg class="pdz-svg dzb-mini" role="img" aria-label="Чертёж до построения: шаг ${y.x.i+1}"></svg></div><p class="dzb-h">Что здесь строили?</p><div class="dzb-o">${optsHTML(y.Q)}</div><div class="dzb-r"><button type="button" data-dzbskip>Пропустить</button></div></div>`).join('');
   c.solt.classList.add('dzb-has'); c.solt.appendChild(box);
   box.querySelectorAll('[data-eq]').forEach((el,n)=>{ const y=items[n]; try{ c.drawAt(el.querySelector('svg'),y.x.i); }catch(x){}
     bindQ(el,y.Q,(a,ok)=>{ el.querySelectorAll('[data-dzbskip]').forEach(b=>b.remove()); dztEv({t,sd:S.sd,k:y.x.i},y.x.sk,ok,'end',{t,sd:S.sd,k:y.x.i}); }); }); }catch(x){} }
-
-/* ── пробы: delay (в начале нового захода, через свечение наставника, если его кнопка уже на странице) ── */
-function laterSet(h,cur){ const all=Object.keys(h).map(k=>h[k]).filter(x=>x.ses!==cur&&x.cap&&x.opt&&x.opt.o&&x.sk&&!/^s:/.test(x.sk));
-  if(!all.length) return null; const last=all.reduce((a,b)=>b.at>a.at?b:a), grp=all.filter(x=>x.ses===last.ses&&Math.abs(x.at-last.at)<12*HOUR);
-  const by={none:[],next:[],why:[]}; grp.forEach(x=>{ (by[x.arm]||by.none).push(x); }); Object.keys(by).forEach(a=>by[a].sort((p,q)=>hs(last.ses+p.t+p.k)-hs(last.ses+q.t+q.k)));
-  const out=[]; for(let r=0;out.length<3&&r<3;r++) ['none','next','why'].sort((a,b)=>hs(last.ses+a+r)-hs(last.ses+b+r)).forEach(a=>{ if(out.length<3&&by[a][r]) out.push(by[a][r]); });
-  return out.length?{last,items:out}:null; }
-function laterAsk(L){ try{ const R=window.RK3T; if(!R||!R.lk) return; css(); const done={};
-  const h='<p>Вспомним, что строили в прошлый раз:</p>'+L.items.map((x,qi)=>`<div class="dzb-lq" data-lq="${qi}"><p><b>Шаг ${x.k+1}.</b> Что здесь строили?</p><div class="dzb-o">${x.opt.o.map((t,i)=>`<button type="button" data-lqo="${qi}:${i}"><b>${L3[i]}.</b>${esc(t)}</button>`).join('')}</div></div>`).join('');
-  R.lk({q:'Вспомню, что строили',h,hs:'<p>Вспомним, что строили в прошлый раз.</p>',bind:host=>{ try{ if(!host) return;
-    host.querySelectorAll('[data-lqo]').forEach(b=>{ b.onclick=()=>{ const [qi,i]=b.dataset.lqo.split(':').map(Number); if(done[qi]) return; done[qi]=1; const x=L.items[qi], ok=i===x.opt.c?1:0;
-      host.querySelectorAll('[data-lqo^="'+qi+':"]').forEach((y,n)=>{ y.disabled=true; if(n===x.opt.c) y.classList.add('right'); else if(n===i) y.classList.add('wrong'); });
-      probed(); const s=x.t.split(':'); dztEv({t:x.t,sd:x.sd,k:x.k},x.sk,ok,'delay',{t:x.t,sd:x.sd,k:x.k}); }; }); }catch(e){} }}); }catch(x){} }
-function later(c){ try{ if(!S.newSes||S.laterDone) return; S.laterDone=1; if(probes()>=PROBE_MAX||!PR()) return;
-  const L=S.h0&&laterSet(S.h0,ssg('dzb_ses')); if(!L||now()-L.last.at<6*HOUR) return; S.laterWant=L; }catch(x){} }
-function tryLater(){ const L=S.laterWant; if(!L||S.laterShown||!glowOk()) return;   /* кнопки наставника нет — пробы delay нет (новых кнопок не добавляем) */
-  let ok=false; try{ ok=TUTORGLOW.glow({id:'dzt:delay:'+new Date(now()).toDateString(),text:'Вспомнишь, что строили в прошлый раз?',go:'Вспомню',no:'Не сейчас',
-    onGo:()=>{ S.laterWant=null; laterAsk(L); },onNo:()=>{ S.laterWant=null; },onExpire:()=>{ S.laterWant=null; }}); }catch(x){ ok=false; }
-  if(ok) S.laterShown=1; }
 
 /* ── e15: сигнал «застрял» ── */
 const reset=()=>{ S.idle=0; };
@@ -173,7 +149,6 @@ function tryStuck(){ const c=S.c, key='s'+S.sd; if(!c||S.shown[key]||!isOn(E15))
   if(ok) S.shown[key]=1; }
 function tick(){ try{ if(!S.active||!S.c) return; if(!onPage()){ leave(); return; }
   if(document.visibilityState!=='visible') return;   /* вкладка не видна — таймер стоит */
-  if(S.laterWant&&!S.laterShown) tryLater();
   if(!exists(E15)||pick(E15)==null) return;
   S.idle++; const c=S.c, back=pairs(S.navs,now())>=2;
   if(!S.pend&&(S.idle>=IDLE||back)){ S.pend=back?'back':'idle'; if(!S.sig['s'+S.sd]){ S.sig['s'+S.sd]=1; ev('dzstk',{t:tOf(c),sd:S.sd,k:c.i,sig:S.pend,a:'sig'}); } }
@@ -203,21 +178,19 @@ function paint(c){ try{ if(!c||!c.id) return;
   try{ c.solt.classList.remove('dzb-has'); }catch(x){}
   S.cur=c.cur; S.sd=sd; S.t=tOf(c); S.i=c.i; S.c=c; S.active=1; S.idle=0; S.pend=0;
   if(!exists(E15)&&!exists(E16)&&!exists(E17)) return;
-  if(!S.h0) S.h0=jget(HK,{});   /* что было ДО этого захода — для delay */
-  sesId(); later(c);
   setTimeout(()=>{ try{ if(S.c!==c) return; if(fab()) syncTutor();
-    const R=PR(), sk=R?R.label(c.caps[c.i],c.id,c.i):'', E=eligible(c), arm=exists(E16)?stepArm(E16,tOf(c),S.sd,c.i):null;
+    const R=PR(), sk=R?R.label(c.caps[c.i],tOf(c),c.i,c.title):'', E=eligible(c), arm=exists(E16)?stepArm(E16,tOf(c),S.sd,c.i):null;
     const probe=meet(c,sk);                                  /* на шаге пробы ветви e16 нет: ни экрана, ни dzq */
     if(!probe&&E&&arm){ const key=S.sd+':'+c.i;
       if(!S.shownQ[key]){ S.shownQ[key]=1; ev('dzq',{t:tOf(c),sd:S.sd,k:c.i,q:arm,a:'show',ok:null});
-        remember(c,sk,arm,R&&sk&&!R.own(sk)?probeOpts(c,sk):null);
+        remember(c,sk,arm);
         const fam=jget(FAM,{}); if(sk&&R&&!R.own(sk)&&!fam[sk]){ fam[sk]={t:tOf(c),sd:S.sd,k:c.i,at:now()}; lss(FAM,JSON.stringify(fam)); } }
       if(arm==='next'||arm==='why') question(c,arm,E); }
-    endBlock(c); plan(c); tryLater(); }catch(x){} },0);
+    endBlock(c); plan(c); }catch(x){} },0);
 }catch(x){} }
 /* касание чертежа не должно проскакивать вопрос «Что строим дальше?» */
 function hold(){ try{ return !!(S.active&&document.querySelector('[data-dzbq="next"]')&&!S.ans[S.sd+':'+S.i]); }catch(x){ return false; } }
 
 window.DZBETS={paint,nav,fab,hold,
-  _:{three,short,part,pairs,S,tick,tomorrow,eligible,nextQ,whyQ,laterSet,plan,tryStuck,setNow:f=>{ now=f; },E:{E15,E16,E17}}};
+  _:{three,short,part,pairs,S,tick,tomorrow,eligible,nextQ,whyQ,plan,tryStuck,setNow:f=>{ now=f; },E:{E15,E16,E17}}};
 })();

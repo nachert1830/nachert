@@ -1,4 +1,4 @@
-/* Подготовка к ДЗ (new/dzbets.js), контракт — docs/lab/BETS-SPEC.md: e16-dzq «Угадай шаг» / «Объясни шаг», тест-пробы dzt (meet, delay, end), e15-dzstuck, e17-dzplan.
+/* Подготовка к ДЗ (new/dzbets.js), контракт — docs/lab/BETS-SPEC.md: e16-dzq «Угадай шаг» / «Объясни шаг», тест-пробы dzt (end, meet), e15-dzstuck, e17-dzplan.
    node --test tests/dzbets.test.js
    Ветви, сигнал, отсутствие показа в off/none, одно свечение, сбор вариантов (3 разных), годность шага, пробы, события по контракту. */
 'use strict';
@@ -113,21 +113,7 @@ test('meet: нет — тот же навык, меньше часа, свой �
   const T=load({stepArm:()=>'none'}); let t0=1e12; T.D._.setNow(()=>t0); const caps=['Вращение вокруг оси — траектория A','Вращение вокруг оси — радиус r','Линия связи — A′ и A″','Видимость: кто ближе к глазу — виден','Следы — встречает ось x в точке'];
   T.D.paint(base({id:'o0',cur:{sd:'a'},i:0,caps})); T.D.paint(base({id:'o0',cur:{sd:'a'},i:2,caps})); T.D.paint(base({id:'o0',cur:{sd:'a'},i:3,caps})); T.D.paint(base({id:'o0',cur:{sd:'a'},i:4,caps}));
   t0+=HRS(2); let n=0; [0,2,3,4].forEach((i,j)=>{ const c=base({id:'n'+j,cur:{sd:'b'+j},i,caps}); T.D.paint(c); n+=c.solt.kids.length; }); assert.equal(n,3,'не больше 3 проб за заход');
-  const own=base({id:'z',cur:{sd:'q'},caps:['Что-то своё — особое построение','Ещё своё — иное','Третье — другое','Четвёртое — тоже','Пятое — последнее']}); const U=load({stepArm:()=>'none'}); U.D.paint(own); assert.ok(!JSON.parse(U.LS.dzb_fam||'{}')['s:point:0'],'свой приём в пробы не идёт');
-});
-test('delay: новый заход ≥ 6 ч, кнопка наставника есть — свечение; нажал — до 3 вопросов поровну из ветвей, dzt kind delay; нет кнопки / меньше 6 ч / не нажал — ничего', ()=>{
-  const LS={}; let t0=1e12; const arms=['none','next','why'];
-  const T0=load({LS,stepArm:(t,sd,k)=>arms[k%3]}); T0.D._.setNow(()=>t0); [0,1,2,3].forEach(i=>T0.D.paint(base({cur:{sd:'p'},i,caps:CAPS.concat(['Видимость: кто ближе — виден']),N:6})));
-  assert.equal(T0.glows.length,0,'первый заход — вспоминать нечего');
-  t0+=HRS(7); const T=load({LS,stepArm:()=>'none'}); T.D._.setNow(()=>t0); T.D.paint(base({id:'c',cur:{sd:'n'},i:0}));
-  assert.equal(T.glows.length,1); assert.equal(T.glows[0].text,'Вспомнишь, что строили в прошлый раз?'); assert.equal(ev(T,'dzt').length,0);
-  T.glows[0].onGo(); const h=T.lk[0].h, nq=(h.match(/data-lq=/g)||[]).length; assert.ok(nq>=1&&nq<=3,'1–3 вопроса: '+nq);
-  const btns=[]; for(let q=0;q<nq;q++) for(let i=0;i<3;i++) btns.push({dataset:{lqo:q+':'+i},disabled:false,classList:{add(){}}});
-  const host={querySelectorAll:s=>s==='[data-lqo]'?btns:btns.filter(b=>s.includes('"'+b.dataset.lqo.split(':')[0]+':'))}; T.lk[0].bind(host);
-  btns[0].onclick(); btns[0].onclick(); const e=ev(T,'dzt')[0]; assert.equal(ev(T,'dzt').length,1); assert.equal(e.kind,'delay'); assert.match(e.sk,/^[a-z]{2,6}$/); assert.equal(e.src_t,e.t);
-  const U=load({LS,stepArm:()=>'none'}); U.D._.setNow(()=>t0+HRS(30)); U.setCan(false); U.D.paint(base({id:'c',cur:{sd:'n2'},i:0})); ticks(U,5); assert.equal(U.glows.length,0,'кнопки наставника нет — delay не делаем');
-  const V=load({LS,stepArm:()=>'none'}); V.D._.setNow(()=>t0+HRS(60)); V.D.paint(base({id:'c',cur:{sd:'n3'},i:0})); assert.equal(V.glows.length,1); V.glows[0].onNo(); assert.equal(V.lk.length,0); assert.equal(ev(V,'dzt').length,0);
-  const W=load({LS,stepArm:()=>'none'}); W.D._.setNow(()=>t0+HRS(60)+HRS(2)); W.D.paint(base({id:'c',cur:{sd:'n4'},i:0})); assert.equal(W.glows.length,0,'меньше 6 ч после последнего захода');
+  const own=base({id:'z',cur:{sd:'q'},caps:['Что-то своё — особое построение','Ещё своё — иное','Третье — другое','Четвёртое — тоже','Пятое — последнее']}); const U=load({stepArm:()=>'none'}); U.D.paint(own); assert.ok(!Object.keys(JSON.parse(U.LS.dzb_fam||'{}')).some(k=>/^s:/.test(k)),'свой приём в пробы не идёт');
 });
 test('end: на последнем шаге «Проверь себя» — 2 вопроса по шагам варианта (один из ветви с вопросом, один из none), мини-чертёж; без вопроса/без шагов — нет блока', ()=>{
   const arm={0:'next',1:'none',2:'why',3:'none'}; const T=load({stepArm:(t,sd,k)=>arm[k]}); const cur={sd:'v1'}; const caps=CAPS.concat(['Видимость: кто ближе к глазу — тот виден']);
