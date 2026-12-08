@@ -1174,7 +1174,7 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
   .bh{max-width:1080px!important;gap:30px}
   .bh-news .hn,.bh-dirs{gap:18px}
   .bh .bn{aspect-ratio:1.75/1}
-  .bh .bn-monge{width:auto;height:135%;right:4%}
+
   .bh .bn-t{left:24px;bottom:20px;font-size:44px}
   .bh .bn-t span{font-size:17px}
   .bh-h{font-size:34px}
@@ -1183,3 +1183,13 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
   .bh-tile{min-height:64px;padding:0 20px}
   .bh-tile b{font-size:20px}
 }
+/* 08.12: лист Инжи на ПК — белое поле в пропорции А3, без пустых полос по бокам */
+@media (min-width:1080px){
+  #view .igb>.igb-pic.gfit{width:min(100%,calc(var(--gfit) * 1.4142));justify-self:center}
+}
+/* 08.12, телефон: палец на чертеже листает шаги (gem.js) и прокручивает страницу; заголовок шага — в одну строку,
+   иначе на шагах с длинным названием чертёж сдвигался и менял размер */
+#view .igb-pic,#view .igb-pic svg{touch-action:pan-y pinch-zoom!important}
+@media (max-width:1079px){ #view .igb-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} }
+/* 08.12: портрет Монжа на широкой плашке (планшет, ноутбук, ПК) — по высоте плашки, голова под снежной шапкой видна, как на телефоне */
+@media (min-width:760px){ .bh .bn-monge{width:auto!important;height:92%;right:2%} }
