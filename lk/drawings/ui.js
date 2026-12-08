@@ -69,7 +69,7 @@ root.innerHTML=`
       <label style="grid-column:1/-1">Точность<select class="sc-in" id="scPrec"><option value="max">Максимальная: Opus + Sonnet, две независимые оцифровки</option><option value="auto">Экономная: вторая модель — только при сомнениях</option><option value="fast">Быстро: одна модель</option></select></label>
       <label style="grid-column:1/-1">Код доступа к сканеру<input class="sc-in" id="scCode" type="password" autocomplete="off" placeholder="выдаёт преподаватель или автор сайта"></label>
     </div>
-    <p class="note" style="margin:10px 0 0">Кадры чертежей отправляются модели Claude (через ProxyAPI) только для оцифровки и не сохраняются. Копии и фото хранятся в этом браузере.</p>
+    <p class="note" style="margin:10px 0 0">Кадры чертежей распознаются в Yandex Cloud (Россия) только для оцифровки и не сохраняются. Копии и фото хранятся в этом браузере.</p>
   </details>
   <div class="wk" id="myHead">Мои чертежи</div>
   <div class="mylist" id="myList"></div>

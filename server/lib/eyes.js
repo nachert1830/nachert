@@ -64,20 +64,20 @@ const PROMPT=`Ты — глаза сканера домашних заданий
 
 function eyesFromEnv(env){ env=env||process.env; const folder=env.EYES_FOLDER||env.YC_FOLDER_ID||'';
   const model=(env.EYES_MODEL||DEF_MODEL).replace('{folder}',folder), url=env.EYES_URL||DEF_URL, yandex=/\.yandex\.net\//.test(url), openrouter=/openrouter\.ai\//.test(url), proxyapi=/proxyapi\.ru\//.test(url);
-  const key=env.EYES_KEY||(proxyapi?env.PROXYAPI_KEY:openrouter?env.OPENROUTER_API_KEY:'')||'', m=proxyapi?pxModel(model):model;
+  const key=env.EYES_KEY||(proxyapi?(env.FOREIGN_AI==='on'?env.PROXYAPI_KEY:''):openrouter?env.OPENROUTER_API_KEY:'')||'', m=proxyapi?pxModel(model):model;
   const cfg={url,model:m,folder,key,auth:env.EYES_AUTH||'Bearer',yandex,openrouter,proxyapi,foreign:env.EYES_FOREIGN!=null?env.EYES_FOREIGN!=='0':!yandex,opts:Object.assign(openrouter?orOpts(m):proxyapi?pxOpts(m):{},opts(env.EYES_OPTS)),on:env.EYES!=='off'&&!!(key||yandex&&folder)};
   /* лучшая модель (замер — lab/dz/REPORT.md, 7к) через ProxyAPI: зарубежная — только с согласием на отправку фото
      (askAny); без согласия, без ключа или при сбое — модель выше (Qwen в Yandex AI Studio) */
-  const bm=env.EYES_BEST_MODEL===undefined?BEST_MODEL:env.EYES_BEST_MODEL, bk=env.PROXYAPI_KEY||'';
-  cfg.best=env.EYES!=='off'&&bm&&bk&&bm!=='off'?eyesFromEnv({EYES_URL:env.EYES_BEST_URL||PX_URL,EYES_MODEL:bm,PROXYAPI_KEY:bk,EYES_OPTS:env.EYES_BEST_OPTS,EYES_BEST_MODEL:'off'}):null;
+  const bm=env.EYES_BEST_MODEL===undefined?BEST_MODEL:env.EYES_BEST_MODEL, bk=env.FOREIGN_AI==='on'?(env.PROXYAPI_KEY||''):'';   /* 08.12: зарубежные модели — только с FOREIGN_AI=on */
+  cfg.best=env.EYES!=='off'&&bm&&bk&&bm!=='off'?eyesFromEnv({EYES_URL:env.EYES_BEST_URL||PX_URL,EYES_MODEL:bm,PROXYAPI_KEY:bk,FOREIGN_AI:'on',EYES_OPTS:env.EYES_BEST_OPTS,EYES_BEST_MODEL:'off'}):null;
   cfg.best=cfg.best&&cfg.best.on?cfg.best:null; cfg.on=cfg.on||!!cfg.best;
   /* оцифровщик (зарубежный, ProxyAPI): только с согласием, как лучшая модель */
   const dm=env.EYES_DIGIT_MODEL===undefined?DIGIT_MODEL:env.EYES_DIGIT_MODEL;
-  cfg.digit=env.EYES!=='off'&&dm&&bk&&dm!=='off'&&!env.EYES_DIGIT_NESTED?eyesFromEnv({EYES_URL:PX_URL,EYES_MODEL:dm,PROXYAPI_KEY:bk,EYES_BEST_MODEL:'off',EYES_DIGIT_NESTED:'1'}):null;
+  cfg.digit=env.EYES!=='off'&&dm&&bk&&dm!=='off'&&!env.EYES_DIGIT_NESTED?eyesFromEnv({EYES_URL:PX_URL,EYES_MODEL:dm,PROXYAPI_KEY:bk,FOREIGN_AI:'on',EYES_BEST_MODEL:'off',EYES_DIGIT_NESTED:'1'}):null;
   cfg.digit=cfg.digit&&cfg.digit.on?cfg.digit:null; cfg.on=cfg.on||!!cfg.digit;
   /* раскладка листа (дешёвая модель, кадр ≤ 800 px): где чертежи; оцифровка каждого чертежа — cfg.digit. EYES_LAYOUT_MODEL=off — не подключать */
   const lm=env.EYES_LAYOUT_MODEL===undefined?LAYOUT_MODEL:env.EYES_LAYOUT_MODEL;
-  cfg.layout=env.EYES!=='off'&&lm&&bk&&lm!=='off'&&!env.EYES_DIGIT_NESTED?eyesFromEnv({EYES_URL:PX_URL,EYES_MODEL:lm,PROXYAPI_KEY:bk,EYES_BEST_MODEL:'off',EYES_DIGIT_NESTED:'1'}):null;
+  cfg.layout=env.EYES!=='off'&&lm&&bk&&lm!=='off'&&!env.EYES_DIGIT_NESTED?eyesFromEnv({EYES_URL:PX_URL,EYES_MODEL:lm,PROXYAPI_KEY:bk,FOREIGN_AI:'on',EYES_BEST_MODEL:'off',EYES_DIGIT_NESTED:'1'}):null;
   cfg.layout=cfg.layout&&cfg.layout.on?cfg.layout:null; cfg.on=cfg.on||!!cfg.layout;
   cfg.bestFor=env.EYES_BEST_FOR==='admin'?'admin':'all'; cfg.bestDefault=env.EYES_BEST_DEFAULT==='1';
   return cfg; }

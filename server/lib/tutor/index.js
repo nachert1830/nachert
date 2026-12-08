@@ -6,7 +6,7 @@
 const P=require('./pack'), POL=require('./policy'), VF=require('./verify'), HON=require('./honesty'), T=require('./tools'), A_=require('./agent'), LLM=require('./llm'), PR=require('./prompts');
 
 const SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-haiku-5-5';
-function fromEnv(env){ env=env||process.env; const key=env.PROXYAPI_KEY||'', folder=env.YC_FOLDER_ID||env.EYES_FOLDER||'';
+function fromEnv(env){ env=env||process.env; const key=LLM.pxKey(env), folder=env.YC_FOLDER_ID||env.EYES_FOLDER||'';
   const ru=env.TUTOR_RU_MODEL?{yandex:true,url:env.TUTOR_RU_URL||LLM.YA_URL,model:env.TUTOR_RU_MODEL.replace('{folder}',folder),folder}:null;
   const m=(v,d)=>({model:LLM.pxModel(v||d),url:env.TUTOR_URL||LLM.PX_URL});
   return {on:env.TUTOR!=='off'&&!!(key||ru),key,main:m(env.TUTOR_MODEL,SONNET),light:m(env.TUTOR_LIGHT_MODEL,HAIKU),eyes:m(env.TUTOR_EYES_MODEL,SONNET),ru,

@@ -91,12 +91,10 @@ async function server(UA,site){ const {club}=require('../server/test/helpers'), 
       const b=await page.evaluate(()=>document.querySelector('.rk3p .rk3g [data-rk3gl]').textContent); if(!/Скопировано/.test(b)) B(N+': отклик «Скопировано»',b); }
     await page.evaluate(()=>document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remove()));
     await shot('paid-hub');
-    /* 5. наставник у платного — «расширенный (бета)» */
+    /* 5. наставник у платного — 08.12: модель выключена (решение владельца), плашки «расширенный наставник» нет */
     await as(S.paid,'#/ng/rk3/p/csph'); await page.waitForTimeout(800);
     await page.evaluate(()=>{ try{ RK3T.open(); }catch(e){} }); await page.waitForTimeout(800);
-    { const r=await vis('.rk3t-plus'); const t=await page.evaluate(()=>(document.querySelector('.rk3t-plus')||{}).innerText||'');
-      if(!r||r.h<=0) B(N+': наставник — плашка «Расширенный ИИ-наставник (бета)»',JSON.stringify(r));
-      if(!/Расширенный ИИ-наставник \(бета\) — подарок к РК3/.test(t)||!/нажми 👎, проверенные подсказки работают всегда/.test(t)) B(N+': текст плашки наставника',t); }
+    { const r=await vis('.rk3t-plus'); if(r&&r.h>0) B(N+': наставник — плашки «Расширенный ИИ-наставник» быть не должно',JSON.stringify(r)); }
     await shot('paid-tutor');
     /* 6. ссылка друга: код подставлен */
     await as(S.friend,'#/ng/rk3/buy/'+S.gift[0].code);

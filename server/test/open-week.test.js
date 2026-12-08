@@ -17,7 +17,7 @@ function net(){ const P={}, calls=[]; let n=0;
       return {status:200,json:{id,status:'pending',confirmation:{type:'redirect',confirmation_url:'https://yoomoney.ru/checkout/'+id}}}; }
     if(url.startsWith(YK+'/payments/')){ const p=P[url.split('/').pop()]; return p?{status:200,json:p}:{status:404,json:{}}; }
     return null; }}; }
-async function setup(env,at){ const N=net(), c=club({cfg:{openSignup:true,rk3:RK3.fromEnv(env||{}),rk3tutor:T.fromEnv({PROXYAPI_KEY:'k'}),
+async function setup(env,at){ const N=net(), c=club({cfg:{openSignup:true,rk3:RK3.fromEnv(env||{}),rk3tutor:T.fromEnv({PROXYAPI_KEY:'k',FOREIGN_AI:'on'}),
     pay:PAY.fromEnv({YOOKASSA_SHOP_ID:'1',YOOKASSA_SECRET:'s'})},net:N.net});
   c.clock.t=AT(at||'2026-12-09T09:00:00Z'); await c.owner(); return {c,N}; }
 const stud=(c,id,who)=>c.yandex({id:String(id),first_name:'Студент '+id},{who});

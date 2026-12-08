@@ -14,7 +14,7 @@ function yk(){ const P={}, F={}, calls=[]; let n=0, model=null;
     if(url.startsWith(YK+'/refunds/')){ const f=F[url.split('/').pop()]; return f?{status:200,json:f}:{status:404,json:{}}; }
     if(url===PX&&model) return {status:200,json:{choices:[{message:{content:JSON.stringify(model(JSON.parse(o.body)))}}],usage:{prompt_tokens:3000,completion_tokens:200}}};
     return null; }}; }
-async function setup(env){ const Y=yk(); const c=club({cfg:{openSignup:true,pay:PAY.fromEnv(Object.assign({YOOKASSA_SHOP_ID:'123',YOOKASSA_SECRET:'sk'},env||{})),mm:MM.fromEnv({PROXYAPI_KEY:'px',MM_FREE_DAY:'2'})},net:Y.net});
+async function setup(env){ const Y=yk(); const c=club({cfg:{openSignup:true,pay:PAY.fromEnv(Object.assign({YOOKASSA_SHOP_ID:'123',YOOKASSA_SECRET:'sk'},env||{})),mm:MM.fromEnv({PROXYAPI_KEY:'px',FOREIGN_AI:'on',MM_FREE_DAY:'2'})},net:Y.net});
   await c.owner(); await c.yandex({id:'9101',first_name:'Аня'},{who:'a'}); return {c,Y}; }
 
 test('Pro: платёж создаётся с чеком; доступ — только после перепроверки платежа в ЮKassa, один раз; продление складывается',async()=>{

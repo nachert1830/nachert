@@ -18,7 +18,7 @@ const lastTool=b=>{ const m=b.messages.filter(x=>x.role==='tool'); return m.leng
 const toolsOf=b=>b.messages.filter(x=>x.role==='tool').map(x=>JSON.parse(x.content));
 
 async function setup(opt){ opt=opt||{}; const M=model(opt.script||[]);
-  const c=club({cfg:{openSignup:true,tutor:TUTOR.fromEnv(Object.assign({PROXYAPI_KEY:'px-key',TUTOR_CACHE:'off'},opt.env||{}))},net:M.net,iam:'iam-token'});
+  const c=club({cfg:{openSignup:true,tutor:TUTOR.fromEnv(Object.assign({PROXYAPI_KEY:'px-key',FOREIGN_AI:'on',TUTOR_CACHE:'off'},opt.env||{}))},net:M.net,iam:'iam-token'});
   await c.owner(); await c.yandex({id:'9001',first_name:'Аня'},{who:'a'});
   if(opt.consent!==false) await c.call('POST','/api/me/profile',{ai:true},{as:'a'});
   return {c,M}; }

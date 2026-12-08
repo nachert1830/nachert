@@ -18,7 +18,7 @@ const LLM=require('../tutor/llm'), HON=require('../tutor/honesty'), PK=require('
 const DAY=864e5, Q_MAX=400, LOG_DAYS=90;
 const HAIKU='anthropic/claude-haiku-5-5', SONNET='anthropic/claude-sonnet-5-5';
 function fromEnv(env){ env=env||process.env;
-  return {on:env.MM!=='off'&&!!env.PROXYAPI_KEY,key:env.PROXYAPI_KEY||'',model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
+  return {on:env.MM!=='off'&&!!LLM.pxKey(env),key:LLM.pxKey(env),model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
     dayRub:+env.MM_DAY_RUB||200,rate:+env.TUTOR_RATE||110,promoteHits:+env.MM_PROMOTE_HITS||2,
     /* тарифы (docs/PRO.md): ответов старшей модели в день — бесплатно / Pro; глаза для «Проверь мой лист» */
     freeDay:+env.MM_FREE_DAY||15,proDay:+env.MM_PRO_DAY||300,eyes:{model:LLM.pxModel(env.MM_EYES_MODEL||env.TUTOR_EYES_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL}}; }
