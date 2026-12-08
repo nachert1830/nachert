@@ -491,11 +491,14 @@ const EVENTS=['start','res','osr','nudge','nudge_ok','nudge_no','nudge_off','rk3
   'dzstk','dzq','dzpl','dzout',
   /* dzt {t, sd, k, ok, kind end|meet, sk, src_t, src_sd, src_k} — тест-проба e16: end — «Проверь себя» в конце варианта (шаг этого варианта),
      meet — следующая встреча приёма; сервер пишет srca — ветвь шага (end — того же, meet — первого знакомства). delay не делается */
-  'dzt'];
+  'dzt',
+  /* B0 — замер на всём сайте (08.12; new/b0.js): open {sec, id} — открыл задачу или разбор; next {sec, id} — другую задачу того же раздела
+     в той же сессии; reveal {sec, id} — открыл решение (reveal без sec — прежний H1 {t, sd}); self {sec, id, ok} — ответил на проверку */
+  'open','next','self'];
 /* события измерения (W0, V6–V7) принимаются и после стопа экспериментов — до MEASURE.until: РК3 у групп идёт до середины декабря */
 const MEASURE={until:'2026-12-20',ev:['rk3res','svy','use'],
   /* поведение по шагам (08.12): stp и fin пишутся с момента выпуска записи (from — не раньше; событий до выпуска нет) до until — у всех, и вне ветвей */
-  beh:{from:'2026-12-08',ev:['stp','fin','dzt']}};   /* dzt — тест-пробы e16: отложенные приходят и после стопа 13.12 */
+  beh:{from:'2026-12-08',ev:['stp','fin','dzt','open','next','self','reveal']}};   /* B0: у всех, с выпуска; reveal — и прежний H1 */   /* dzt — тест-пробы e16: отложенные приходят и после стопа 13.12 */
 /* функции сайта для use.f и svy.h (svy.h ещё 'none') */
 const FEATURES=['rep','kind','space','tutor','watch','try','mock','plan','rkg','dz'];   /* rk3 — после РК3: какие задачи решил (проверка движка, lk/lib/rk3engine.js → check) */
 

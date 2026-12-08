@@ -51,7 +51,7 @@ const AUTO=['fail','visit','plan','nudge'];
 const SHOWN=['stuck','back','bank','aar','fade'];   /* fade (волна 2, F1): показ кнопки a=show — не действие, a=go — действие; до 09.12 событий fade нет — счёт волны 1 прежний */
 /* волна 2 (08.12): событий волны 2 до 09.12 не было. Разбор экспериментов, начатых раньше (H1–H3, волна 1), их не видит — иначе «Сверить» шага (stp),
    использование (use) и т. п. стали бы «действием» в abandon и «заходом» в d1 с середины эксперимента. Их определения и поток событий — прежние. */
-const W2EV=['rk3res','fade','stp','chk','expl','conf','rkg_start','rkg_done','ig_nk','dzc','use','svy','fin','dzstk','dzq','dzpl','dzout','dzt'];   /* fin, stp с m — поведение по шагам (08.12): прежние метрики их не видят, видит m2 */
+const W2EV=['rk3res','fade','stp','chk','expl','conf','rkg_start','rkg_done','ig_nk','dzc','use','svy','fin','dzstk','dzq','dzpl','dzout','dzt','open','next','self'];   /* fin, stp с m — поведение по шагам (08.12): прежние метрики их не видят, видит m2 */
 /* 08.12: старт волны 2 перенесён на 08.12 — тот же день, что у волны 1, поэтому «волна 1» определяется не датой, а списком: не в WAVE3 */
 const inW2=x=>WAVE3.some(f=>f[0]===x.id);
 /* начало окна эксперимента: фактический старт go (ISO, волна 2 — время выпуска), если записан; иначе 00:00 UTC даты start */
@@ -249,7 +249,7 @@ function analyzeExp(x,ev,o){ o=o||{}; const t0=t0Of(x), t1=x.stop?Date.parse(x.s
   const by=new Map(); let mism=0;
   for(const e of ev){ const a=e.arms&&e.arms[x.id]; if(x.arms.indexOf(a)<0) continue; if(e.ts<t0) continue;
     if(o.checkArms!==false&&a!==armOf(e.lid,x)){ mism++; continue; }   /* ветвь в записи не по формуле — запись отбрасывается и считается */
-    if(!inW2(x)&&W2EV.indexOf(e.e)>=0) continue;   /* волна 1 и H1–H3 — без событий волны 2 */
+    if(!inW2(x)&&(W2EV.indexOf(e.e)>=0||e.sec!=null)) continue;   /* волна 1 и H1–H3 — без событий волны 2 и B0 (у B0 есть sec) */
     if(x.start<W4START&&W4EV.indexOf(e.e)>=0) continue;   /* до 09.12 — без событий тетрадей и ДЗ */
     let s=by.get(e.lid); if(!s){ s={arm:a,L:[]}; by.set(e.lid,s); } s.L.push(e); }
   const per={}; x.arms.forEach(a=>{ per[a]={students:0,triggered:0,m:{}}; });
