@@ -15,8 +15,8 @@ const sysOf=b=>{ const m=b.messages[0]; return typeof m.content==='string'?m.con
 
 test('Репетитор РК3: шаг 1 — вошедшему, платный шаг — только с доступом; без согласия модель не спрашивается',async()=>{
   const {c,s}=await setup('Через A проводим горизонталь и фронталь.');
-  assert.equal((await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?'},{as:'anon'})).status,401);
-  assert.equal((await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?',consent:true},{as:'anon'})).status,401,'гостю — сначала войти');
+  assert.equal((await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?'},{as:'anon'})).status,200,'08.12: на открытом шаге наставник — гостю без входа (без модели)');
+  assert.equal((await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?',consent:true},{as:'anon'})).status,200,'гостю — проверенный ответ, без входа');
   assert.equal((await c.call('POST','/api/rk3/ask',{id:'fig',seed:5,k:0,q:'что делать?',consent:true},{as:'anon'})).status,401);
   await c.yandex({id:'31',first_name:'Боря'},{who:'b'});
   let r=await c.call('POST','/api/rk3/ask',{id:'perp',seed:5,k:0,q:'зачем h и f?',consent:true},{as:'b'});

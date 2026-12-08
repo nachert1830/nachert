@@ -394,7 +394,7 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
     const a3=(m.acts||[]).find(a=>a.do==='3d'); if(a3&&(o.d3||ASK3D.test(q))&&C.d3) setTimeout(()=>{ if(d3(a3)) park(); },250); },
   e=>{ if(e&&e.name==='AbortError'){ if(!m.t) m.t='(остановлено)'; fin(); return; }
     const st=e&&e.status, d=e&&e.data||{};
-    if(st===401){ const t=d.kicked?'':local(q,C); if(t){ m.t=t; m.loc=1; } m.err=d.kicked?e.message:'Чтобы спрашивать наставника, войди в аккаунт'+(t?' — пока ответ из разбора.':'.'); m.links=[{l:'Войти',href:'../lk/#/login'}]; try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(_){} fin(); return; }
+    if(st===401){ const t=d.kicked?'':local(q,C); if(t){ m.t=t; m.loc=1; } m.err=d.kicked?e.message:t?'':'Этот шаг — в полной подготовке к РК3.'; m.links=d.kicked?[{l:'Войти',href:'../lk/#/login'}]:t?[]:[{l:'Открыть доступ',href:'#/ng/rk3/buy'}]; try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(_){} fin(); return; }
     if(st===402||(st===429&&d.pay)){ const t=local(q,C); m.t=t||''; m.loc=t?1:0; m.err=st===402?'Наставник по этому шагу — в полной подготовке к РК3.':e.message; m.links=[{l:'Открыть доступ',href:'#/ng/rk3/buy'}]; fin(); return; }
     fallback(d.quiet||!st||st>=500?'':e.message); }); }
 

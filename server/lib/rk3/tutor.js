@@ -275,11 +275,11 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(q.length<2) fail(400,'Пустой вопрос.');
     const C=taskOf(b); if(!C) fail(400,'Не нашёл задачу — обнови страницу.');
     /* РК2 — всем вошедшим (свой дневной лимит RK2_ASK_DAY); РК3 — шаг 1 всем вошедшим, остальное с доступом */
-    const r2=C.kind==='rk2', free=r2||C.kind==='topic'&&FREE.includes(C.id), mem=C.kind==='topic'&&!free&&!!deps.member&&(await deps.member()).includes(C.id), S=await gate(req,free,mem), paid=!!(S&&deps.has&&deps.has(S.user,t)),
+    const fr=deps.freeNow?await deps.freeNow().catch(()=>FREE):FREE, r2=C.kind==='rk2', free=r2||C.kind==='topic'&&fr.includes(C.id), mem=C.kind==='topic'&&!free&&!!deps.member&&(await deps.member()).includes(C.id), S=await gate(req,free,mem), paid=!!(S&&deps.has&&deps.has(S.user,t)),
       who=paid||r2&&S?'u:'+S.user.id:'ip:'+(maskIp(req.ip)||'?');
     if(r2&&!S) fail(401,'Войди, чтобы спросить наставника: он помнит, что ты уже прошёл.',{login:true});
     /* шаг 1 открыт гостю (аудит п. 20), но наставник помнит ученика и тратит бюджет — только вошедшим */
-    if(!S) fail(401,'Войди, чтобы спросить наставника — это бесплатно.',{login:true});
+    /* 08.12, решение владельца: на открытых шагах наставник — всем без входа (проверенные ответы из разбора, без ИИ); ИИ — оплатившим */
     await limit('rk3askm',who,paid?40:10,600);
     const st={k:Math.max(-1,Math.min(C.q.steps.length-(r2?0:1),parseInt(b.k,10)>=-1?parseInt(b.k,10):-1)),mode:b.mode==='try'?'try':'watch',rev:b.rev===true};
     const hist=histOf(b.hist,scrub), cls=RT.classify(q,hist), id=cidOf(C);

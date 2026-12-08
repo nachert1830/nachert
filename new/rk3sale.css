@@ -210,3 +210,15 @@
 .rk3-wp-t{min-width:0}
 .rk3-wall-card .rk3-wp-in{text-align:center;font:500 13px/1.3 var(--sans);color:rgba(255,255,255,.8);margin-top:-4px}
 .rk3-wall-card button.rk3-cta{border:0;cursor:pointer;width:100%}
+/* 08.12: сравнение планов (бесплатно / полная подготовка) */
+.rk3pl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+.rk3pl-c{display:flex;flex-direction:column;gap:4px;padding:16px 14px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);min-width:0}
+.rk3pl-c>b{font:800 17px/1.2 var(--sans)}
+.rk3pl-p{margin:2px 0 0;font:800 28px/1.1 var(--disp,var(--sans));letter-spacing:-.02em}
+.rk3pl-now{font:600 12.5px/1.3 var(--sans);color:var(--ink2)}
+.rk3pl-c ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rk3pl-c li{display:flex;gap:7px;align-items:flex-start;font:500 13.5px/1.35 var(--sans)}
+.rk3pl-c li svg{flex:none;margin-top:1px;color:var(--ink2)}
+.rk3pl-c.pro{box-shadow:inset 0 0 0 2px #2f8cff,0 10px 30px -14px rgba(47,140,255,.7);background:color-mix(in srgb,#2f8cff 8%,var(--surf))}
+.rk3pl-c.pro li svg{color:#2f8cff}
+@media (max-width:360px){.rk3pl{grid-template-columns:1fr}}

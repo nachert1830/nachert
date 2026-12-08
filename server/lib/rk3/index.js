@@ -335,7 +335,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     return 'Код на '+seats+' '+(seats===1?'место':seats<5?'места':'мест')+' ('+c.rub+' ₽):\n\n'+c.show+'\n\nАктивировать: nachert1830.ru/new/#/ng/rk3 → «Ввести код». Действует до '+new Date(untilFrom(now())).toLocaleDateString('ru-RU')+'.'; }
 
   /* репетитор РК3 (./tutor.js): тот же доступ, задача пересчитывается по номеру */
-  if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,member,cfg:deps.tutor});
+  if(deps.tutor) require('./tutor').register(R,{store,now,fail,body:deps.body,json,limit,http:deps.http,gate,has,maskIp,FREE,member,freeNow,cfg:deps.tutor});
   return {has,trim,grant,refundPay,bot,ownerCodes,kickMsg,gate,member,week,giveGift,MAX_DEV}; }
 
 module.exports={register,fromEnv,WEEK_STEPS,GIFT_N,semesterEnd,devClass,uaSig,devKey,netOf,guard,MAX_NETS,NET_WIN,famOf,norm,newCode,codeId,ser,qsFor,FREE,MEMBER0,memberList,MAX_DEV,PRICES};
