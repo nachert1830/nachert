@@ -30366,7 +30366,6 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
   const L_=k<0?(pv?`<button type="button" class="btn ghost" data-sstep="-1" aria-label="Назад: шаг ${NUM(pv)} — ${esc(pv.t)}">← Шаг ${NUM(pv)}</button>`:(tr?`<button type="button" class="btn ghost" data-smode="watch">Смотреть разбор</button>`:`<button type="button" class="btn ghost" data-smode="try">Решу сам</button>`))
     :`<button type="button" class="btn ghost" data-sstep="-1">← Назад</button>`;
   if(k<0&&pv) txt+=`<p class="rk3-hb rk3-mode">${MODE}</p>`;
-  /* F1: e11-fade (fade.js) — третья кнопка-режим «Пример с пропусками» на условии (сверху поля: внизу её не видно без прокрутки), только ветвь on */ if(k<0&&window.F1UI&&!(window.LABUI&&LABUI.predOn(CUR))) try{ txt=F1UI.html(CUR,id)+txt; }catch(_){}
   /* «Другая задача этого типа» — внутри поля пояснения: строка под кнопками отнимала у листа высоту на последнем шаге */
   if(last&&rev&&(!tr||CUR.self!=null)) txt+=`<p class="rk3-sa"><button type="button" class="rkp-ansb" data-snew>Другая задача этого типа</button></p>`;
   hasQ=hasQ||/rk3-q|rk3-hint/.test(txt);   /* вопрос или пояснение к ответу — поле текста выше, чертёж ниже */

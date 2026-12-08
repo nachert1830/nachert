@@ -8,71 +8,73 @@
 const test=require('node:test'), assert=require('node:assert/strict'), fs=require('fs'), path=require('path'), vm=require('vm'), cp=require('child_process');
 const ROOT=path.join(__dirname,'..'), src=f=>fs.readFileSync(path.join(ROOT,'new',f),'utf8');
 
-/* ── 1. модуль в песочнице ── */
-function load(LABC,store){ const st=store||{}; const sb={ document:{ addEventListener(){}, getElementById:()=>null, head:{appendChild(){}} },
-    localStorage:{ getItem:k=>k in st?st[k]:null, setItem:(k,v)=>{ st[k]=String(v); } }, location:{hash:'#/ng/rk3/p/perp'}, addEventListener(){} };
-  sb.self=sb; sb.window=sb; if(LABC!==undefined) sb.LABC=LABC; vm.createContext(sb); vm.runInContext(src('fade.js'),sb); sb.st=st; return sb; }
+/* ── 1. модуль в песочнице (TUTORGLOW — заглушка: настоящий — ветка claude/tutor-star) ── */
+function load(LABC,store,G){ const st=store||{}; const sb={ document:{ addEventListener(){}, querySelector:()=>null }, localStorage:{ getItem:k=>k in st?st[k]:null, setItem:(k,v)=>{ st[k]=String(v); } }, location:{hash:'#/ng/rk3/p/perp'}, addEventListener(){} };
+  sb.self=sb; sb.window=sb; if(LABC!==undefined) sb.LABC=LABC; if(G) sb.TUTORGLOW=G; vm.createContext(sb); vm.runInContext(src('fade.js'),sb); sb.st=st; return sb; }
 const helper=(arm,log)=>({ pick:id=>arm[id]||null, on:id=>(arm[id]||'off')==='on', ev:(e,o)=>{ if(log) log.push([e,JSON.parse(JSON.stringify(o))]); } });
+const glowStub=(calls,can)=>({ can:()=>can!==false, glow:o=>{ calls.push(o); } });
 const cur=o=>Object.assign({mode:'watch',self:null,sq:{steps:[{},{},{},{},{}]},seed:123456,k:-1},o||{});
 const ON=helper({'e11-fade':'on'});
+const run=(L,o,G,st)=>{ const calls=[], sb=load(L,st,G&&G(calls)); sb.F1UI.bind({},cur(o),()=>{},'perp'); return {calls,sb}; };
 
-test('кнопка только при LABC.pick(e11-fade) === "on"; нет помощника / нет записи / off / ошибка / другой эксперимент → пусто', ()=>{
-  const h=L=>load(L).F1UI.html(cur(),'perp');
-  assert.equal(h(),'','нет LABC'); assert.equal(h({}),'','нет LABC.pick');
-  assert.equal(h(helper({'e11-fade':'off'})),'','ветвь off');
-  assert.equal(h({pick:()=>null,ev(){}}),'','нет записи');
-  assert.equal(h({pick(){ throw new Error('x'); },ev(){}}),'','помощник бросил ошибку');
-  assert.equal(h(helper({'e12-explain':'on'})),'','включён другой эксперимент');
-  assert.match(h(ON),/data-f1-go/);
+test('свечение только при LABC.pick(e11-fade) === "on" и наличии TUTORGLOW; иначе ничего', ()=>{
+  const n=(L,G)=>run(L,null,G||glowStub).calls.length;
+  assert.equal(n(),0,'нет LABC'); assert.equal(n({}),0); assert.equal(n(helper({'e11-fade':'off'})),0,'ветвь off');
+  assert.equal(n({pick:()=>null,ev(){}}),0,'нет записи'); assert.equal(n({pick(){ throw new Error('x'); },ev(){}}),0,'помощник бросил');
+  assert.equal(n(helper({'e12-explain':'on'})),0,'другой эксперимент');
+  assert.equal(run(ON,null,null).calls.length,0,'нет TUTORGLOW — обычный сайт');
+  assert.equal(run(ON,null,c=>({glow:(o)=>c.push(o),can:()=>false})).calls.length,0,'TUTORGLOW.can() = false (свечение уже занято)');
+  assert.equal(run(ON,null,c=>({can:()=>true})).calls.length,0,'нет glow');
+  assert.equal(run(ON,null,c=>({can(){ throw new Error('x'); },glow:o=>c.push(o)})).calls.length,0,'can бросил');
+  assert.equal(n(ON),1);
 });
-test('только на условии с задачей: нет задачи / нет темы / уже сверено / одна задача из одного шага — пусто', ()=>{
-  const F=load(ON).F1UI;
-  assert.equal(F.html(cur({sq:null}),'perp'),''); assert.equal(F.html(cur(),''),''); assert.equal(F.html(null,'perp'),'');
-  assert.equal(F.html(cur({self:true}),'perp',''),'');
-  assert.equal(F.html(cur({sq:{steps:[{}]}}),'perp'),'','N = 1: показывать нечего (k ≤ N − 1 = 0)');
-  assert.equal(F.html(cur({sq:{}}),'perp'),'','нет steps — не падает');
+test('только на условии до старта: шаг, сверено, нет задачи, после ошибки H1, одна задача из одного шага — не светит', ()=>{
+  const n=o=>run(ON,o,glowStub).calls.length;
+  assert.equal(n({}),1); assert.equal(n({k:0}),0); assert.equal(n({self:true}),0); assert.equal(n({self:false}),0); assert.equal(n({sq:null}),0);
+  assert.equal(n({lab:{seed:123456,open:true}}),0,'после ошибки (H1)'); assert.equal(n({sq:{steps:[{}]}}),0); assert.equal(n({sq:{}}),0);
 });
-test('k: 3 → 2 → 1 → 0, не больше N − 1; счётчик — localStorage f1-n-<тема>', ()=>{
-  const sb=load(ON), F=sb.F1UI; assert.equal(F.kFor('perp',6),3); assert.equal(F.kFor('perp',3),2,'N = 3 → не больше 2'); assert.equal(F.kFor('perp',2),1);
-  sb.st['f1-n-perp']='1'; assert.equal(F.kFor('perp',6),2); sb.st['f1-n-perp']='2'; assert.equal(F.kFor('perp',6),1);
-  sb.st['f1-n-perp']='3'; assert.equal(F.kFor('perp',6),0); sb.st['f1-n-perp']='99'; assert.equal(F.kFor('perp',6),0); sb.st['f1-n-perp']='-4'; assert.equal(F.kFor('perp',6),3);
-  sb.st['f1-n-perp']='мусор'; assert.equal(F.kFor('perp',6),3); assert.equal(F.kFor('tsph',6),3,'счётчик — по теме');
-  assert.match(sb.F1UI.html(cur(),'perp'),/Покажу 3 шага из 5/);
+test('не больше раза на тему в день; не вместе с e1 «Застрял?»; один раз на страницу', ()=>{
+  const G=glowStub([]), sb=load(ON,{},G); const calls=[]; sb.TUTORGLOW=glowStub(calls);
+  sb.F1UI.bind({},cur(),()=>{},'perp'); sb.F1UI.bind({},cur(),()=>{},'perp'); assert.equal(calls.length,1,'повторный bind той же страницы');
+  calls[0].onShow(); const d=Object.keys(sb.st).find(k=>/^f1-d-perp/.test(k)); assert.ok(d,'метка дня'); 
+  const sb2=load(ON,sb.st,null); const c2=[]; sb2.TUTORGLOW=glowStub(c2); sb2.F1UI.bind({},cur(),()=>{},'perp'); assert.equal(c2.length,0,'сегодня уже было');
+  const sb3=load(ON,{},null); const c3=[]; sb3.TUTORGLOW=glowStub(c3); sb3.document.querySelector=()=>({}); sb3.F1UI.bind({},cur(),()=>{},'perp'); assert.equal(c3.length,0,'e1 на экране');
+  const sb4=load(ON,{'f1-d-perp':'1999-1-1'},null); const c4=[]; sb4.TUTORGLOW=glowStub(c4); sb4.F1UI.bind({},cur(),()=>{},'perp'); assert.equal(c4.length,1,'вчера — можно');
+  const sb5=load(ON,{},null); const c5=[]; sb5.TUTORGLOW=glowStub(c5); sb5.F1UI.bind({},cur(),()=>{},'tsph'); assert.equal(c5.length,1,'другая тема');
 });
-test('localStorage бросает — k = 3, страница не падает', ()=>{
-  const sb=load(ON); sb.localStorage={ getItem(){ throw new Error('x'); }, setItem(){ throw new Error('x'); } };
-  assert.equal(sb.F1UI.kFor('perp',6),3); assert.match(sb.F1UI.html(cur(),'perp'),/data-f1-go/);
+test('k: 3 → 2 → 1 → 0, не больше N − 1; счётчик f1-n-<тема>; сбой localStorage — k = 3', ()=>{
+  const sb=load(ON), F=sb.F1UI; assert.equal(F.kFor('perp',6),3); assert.equal(F.kFor('perp',3),2); assert.equal(F.kFor('perp',2),1);
+  for(const [n,k] of [['1',2],['2',1],['3',0],['99',0],['-4',3],['мусор',3]]){ sb.st['f1-n-perp']=n; assert.equal(F.kFor('perp',6),k,n); }
+  assert.equal(F.kFor('tsph',6),3,'по теме');
+  const b=load(ON); b.localStorage={ getItem(){ throw new Error('x'); }, setItem(){ throw new Error('x'); } }; assert.equal(b.F1UI.kFor('perp',6),3);
 });
-test('событие показа fade {t, sd base36, k, a:show} — раз на страницу темы; k текущей кнопки', ()=>{
-  const log=[], sb=load(helper({'e11-fade':'on'},log)), F=sb.F1UI;
-  F.html(cur(),'perp'); F.html(cur(),'perp'); assert.equal(log.length,1);
-  assert.deepEqual(log[0],['fade',{t:'perp',sd:(123456).toString(36),k:3,a:'show'}]);
-  F.html(cur(),'tsph'); assert.equal(log.length,2,'другая тема — отдельная страница');
+test('реплика наставника: «Первые 3 шага покажу, дальше строишь ты»; события show / go / no с полями; согласие запускает режим, start — только из «Смотрю»', ()=>{
+  const log=[], calls=[], sb=load(helper({'e11-fade':'on'},log),{},glowStub(calls)), C=cur(); let upd=0;
+  sb.F1UI.bind({},C,()=>{ upd++; },'perp'); assert.equal(calls.length,1); const g=calls[0];
+  assert.equal(g.id,'e11-fade'); assert.equal(g.ttl,20000); assert.equal(g.text,'Попробуем пример с пропусками? Первые 3 шага покажу, дальше строишь ты.');
+  g.onShow(); assert.deepEqual(log,[['fade',{t:'perp',sd:(123456).toString(36),k:3,a:'show'}]]);
+  g.onNo(); assert.deepEqual(log[1],['fade',{t:'perp',sd:(123456).toString(36),k:3,a:'no'}]); assert.equal(C.mode,'watch','отказ — как обычно'); assert.equal(sb.st['f1-n-perp'],undefined);
+  g.onGo(); assert.equal(C.mode,'try'); assert.equal(C.k,0); assert.deepEqual(Object.keys(C.rev).map(Number),[0,1,2]); assert.equal(JSON.stringify(C.hint),'{}'); assert.equal(upd,1);
+  assert.equal(sb.F1UI.k(C),3); assert.equal(sb.st['f1-n-perp'],'1');
+  assert.deepEqual(log.filter(x=>x[0]==='fade').map(x=>x[1].a),['show','no','go']); assert.equal(log.filter(x=>x[0]==='start').length,1);
+  const C2=cur({mode:'try',seed:77}), log2=[], c2=[], sb2=load(helper({'e11-fade':'on'},log2),{'f1-n-perp':'1'},glowStub(c2)); sb2.F1UI.bind({},C2,()=>{},'perp');
+  assert.match(c2[0].text,/Первые 2 шага/); c2[0].onGo(); assert.equal(sb2.F1UI.k(C2),2); assert.equal(log2.filter(x=>x[0]==='start').length,0,'уже «Решу сам» — start не дублируется');
+  C2.seed=78; assert.equal(sb2.F1UI.k(C2),0,'новый вариант — обычное «Решу сам»'); C2.seed=77; C2.mode='watch'; assert.equal(sb2.F1UI.k(C2),0);
 });
-test('нажатие: режим «Решу сам», первые k шагов раскрыты; fade a:go {t, sd, k}; start — только если режим был «Смотрю»; счётчик +1', ()=>{
-  const log=[], sb=load(helper({'e11-fade':'on'},log)); let click=null; sb.document.addEventListener=(t,f)=>{ click=f; }; vm.runInContext(src('fade.js'),sb);
-  const F=sb.F1UI, C=cur(), upd=()=>{ C.upd=(C.upd||0)+1; }; F.bind({},C,upd,'perp');
-  const btn={}; click({target:{closest:s=>s==='[data-f1-go]'?btn:null}});
-  assert.equal(C.mode,'try'); assert.equal(C.k,0); assert.deepEqual(Object.keys(C.rev).map(Number),[0,1,2]); assert.equal(JSON.stringify(C.hint),'{}'); assert.equal(C.upd,1);
-  assert.equal(F.k(C),3,'показано 3 шага'); assert.equal(sb.st['f1-n-perp'],'1');
-  assert.deepEqual(log.filter(x=>x[0]==='fade').map(x=>x[1]),[{t:'perp',sd:(123456).toString(36),k:3,a:'go'}]);
-  assert.equal(log.filter(x=>x[0]==='start').length,1);
-  /* второй раз в режиме «Решу сам» (try) — start не дублируется, k = 2 */
-  const C2=cur({mode:'try',seed:77}); F.bind({},C2,upd,'perp'); click({target:{closest:s=>s==='[data-f1-go]'?btn:null}});
-  assert.equal(F.k(C2),2); assert.equal(log.filter(x=>x[0]==='start').length,1);
-  click({target:{closest:()=>null}}); assert.equal(sb.st['f1-n-perp'],'2','клик мимо — ничего');
-  C2.seed=78; assert.equal(F.k(C2),0,'новый вариант (другая задача этого типа) — обычное «Решу сам»: k = 0');
-  C2.seed=77; C2.mode='watch'; assert.equal(F.k(C2),0,'не в режиме try — 0');
+test('согласие после ухода с условия — ничего; сбой события / onGo не ломает', ()=>{
+  const calls=[], sb=load({pick:()=>'on',ev(){ throw new Error('x'); }},{},glowStub(calls)), C=cur(); sb.F1UI.bind({},C,()=>{},'perp'); calls[0].onShow(); calls[0].onNo();
+  C.k=2; calls[0].onGo(); assert.equal(C.mode,'watch');
 });
-test('index.html: подключение одной строкой ?v=1, точки вызова F1 — обёрнуты в try, h = подсказки + k, fd; класс f1- не задет', ()=>{
+test('index.html: подключение одной строкой ?v=1; нет разметки и вызова кнопки; h = подсказки + k, fd; класс f1- не задет', ()=>{
   const html=src('index.html');
   assert.equal((html.match(/<script src="fade\.js/g)||[]).length,1); assert.match(html,/<script src="fade\.js\?v=1" defer><\/script><!-- F1: e11-fade -->/);
-  assert.match(html,/if\(k<0&&window\.F1UI&&!\(window\.LABUI&&LABUI\.predOn\(CUR\)\)\) try\{ txt=F1UI\.html\(CUR,id\)\+txt; \}catch\(_\)\{\}/);
+  assert.ok(!/F1UI\.html|data-f1-go/.test(html),'кнопки в разметке быть не должно');
   assert.match(html,/F1UI\.bind\(v,CUR,upd,id\)/);
+  assert.match(html,/hints=Object\.keys\(CUR\.hint\|\|\{\}\)\.length\+\(window\.F1UI\?F1UI\.k\(CUR\):0\)/);
   assert.match(html,/addRes\(id,ok,Object\.keys\(CUR\.hint\)\.length\+\(window\.F1UI\?F1UI\.k\(CUR\):0\),\{fd:window\.F1UI\?F1UI\.k\(CUR\):0,/);
   assert.match(html,/if\(o\.fd>0\) e\.fd=o\.fd;/);
   assert.ok(!/\bf1-/.test(html.replace(/f1-n-|F1UI|fade\.js/g,'')),'f1- встречается в index.html');
-  for(const f of fs.readdirSync(path.join(ROOT,'new')).filter(f=>/\.(css|js)$/.test(f)&&f!=='fade.js')) assert.ok(!/\.f1-|"f1-|data-f1/.test(src(f)),'f1- встречается в new/'+f);
+  assert.ok(!/\bf1-[a-z]+\{|class="f1-/.test(src('fade.js')),'fade.js не рисует свой интерфейс');
 });
 
 /* ── 2. настоящая страница ── */
@@ -91,85 +93,75 @@ async function open(br,view,o){ o=o||{}; const H=await setup(br,VIEWS[view]), p=
   await p.goto(H.URL+'new/#/ng/rk3/p/perp'); await p.reload(); await p.waitForTimeout(1500);
   await p.waitForFunction(()=>window.RK3P&&RK3P._.cur()&&RK3P._.cur().sq,null,{timeout:15000}); await p.waitForTimeout(500); return H; }
 const sentOf=(p,re)=>p.evaluate(re=>(window.LABC.sent||[]).filter(x=>new RegExp(re).test(x.e)).map(x=>JSON.parse(JSON.stringify(x))),re.source);
-const btnInfo=p=>p.evaluate(()=>{ const b=document.querySelector('.f1-go'); if(!b) return null; const r=b.getBoundingClientRect(), cs=getComputedStyle(b);
-  return {w:Math.round(r.width),h:Math.round(r.height),display:cs.display,vis:cs.visibility,op:cs.opacity,inX:r.left>=0&&r.right<=innerWidth}; });
 const E=chromium?{}:{skip:'нет playwright'};
-
-const snap=async(br,view,base)=>{ const H=await open(br,view,{arm:'off',base}); try{ const p=H.page; return {png:await p.screenshot({animations:'disabled'}),html:(await p.evaluate(()=>document.querySelector('#rk3Sol').outerHTML)).replace(/\s+/g,' ')}; } finally{ await H.close(); } };
-test('«выкл»: кнопки нет, ни стиля, ни события fade; снимок телефон и компьютер совпадает с claude/wave2-r', E, async()=>{
+/* заглушка общего механизма (настоящий — claude/tutor-star): запоминает вызов, onShow — сразу; свечения на экране нет */
+const STUB=()=>{ window.__glow=[]; window.TUTORGLOW={can:()=>true,glow:o=>{ window.__glow.push(o); try{ o.onShow&&o.onShow(); }catch(e){} }}; };
+const noNew=p=>p.evaluate(()=>!document.querySelector('[class*="f1-"],[data-f1-go]')&&!document.getElementById('f1Css'));
+const snap=async(br,view,base)=>{ const H=await open(br,view,{arm:'off',base,init:'('+STUB+')()'}); try{ const p=H.page; return {png:await p.screenshot({animations:'disabled'}),html:(await p.evaluate(()=>document.querySelector('#rk3Sol').outerHTML)).replace(/\s+/g,' ')}; } finally{ await H.close(); } };
+test('«выкл»: свечения и событий нет; страница и снимок телефон/компьютер совпадают с claude/wave2-r', E, async()=>{
   const br=await chromium.launch(); try{
     for(const view of ['phone','desktop']){
-      for(const arm of ['off','']){   /* '' — без принудительной ветви: вне окна и в автотесте — «как до волны» = off */
-        const H=await open(br,view,{arm}); try{ const p=H.page;
-          assert.equal(await p.evaluate(()=>!!document.querySelector('[data-f1-go],.f1-row,.f1-go')||!!document.getElementById('f1Css')),false,view+'/'+arm+': есть элементы F1');
-          assert.deepEqual(await sentOf(p,/^fade$/),[],'события fade в «выкл»');
-          assert.equal(await p.evaluate(()=>typeof F1UI),'object','модуль загружен (но ничего не рисует)'); } finally{ await H.close(); } }
+      for(const arm of ['off','']){ const H=await open(br,view,{arm,init:'('+STUB+')()'}); try{ const p=H.page;
+          assert.equal(await p.evaluate(()=>window.__glow.length),0,view+'/'+arm+': свечение в «выкл»'); assert.ok(await noNew(p));
+          assert.deepEqual(await sentOf(p,/^fade$/),[],'события fade в «выкл»'); } finally{ await H.close(); } }
       if(!BASE) continue;
-      let ok=false, why=''; for(let t=0;t<3&&!ok;t++){ const a=await snap(br,view,false), b=await snap(br,view,true);   /* до 3 попыток: при нагрузке машины кадр может не успеть дорисоваться */
+      let ok=false, why=''; for(let t=0;t<3&&!ok;t++){ const a=await snap(br,view,false), b=await snap(br,view,true);
         why=a.html!==b.html?'разметка условия отличается от claude/wave2-r':!a.png.equals(b.png)?'снимок «выкл» не совпал с claude/wave2-r пиксель в пиксель':''; ok=!why; }
       assert.ok(ok,view+': '+why); } } finally{ await br.close(); } });
 
-test('«вкл»: кнопка видна (размер > 0, в пределах экрана) на 390×844 и 1280×900, светлая и тёмная тема; событие show', E, async()=>{
+test('«вкл»: одно свечение на условии, реплика и ttl; событие show; на экране нет новых элементов; на телефоне «Назад»/«Сверить» в экране', E, async()=>{
   const br=await chromium.launch(); try{
-    for(const view of ['phone','desktop']) for(const theme of ['light','dark']){ const H=await open(br,view,{arm:'on',theme}); try{ const p=H.page, i=await btnInfo(p);
-      assert.ok(i,view+'/'+theme+': кнопки нет'); assert.ok(i.w>0&&i.h>=40,view+'/'+theme+': размер '+i.w+'×'+i.h); assert.equal(i.display,'flex'); assert.equal(i.vis,'visible'); assert.equal(i.op,'1'); assert.ok(i.inX,'за краем экрана');
-      assert.equal(await p.evaluate(()=>document.querySelectorAll('.f1-go').length),1,'не больше одного нового элемента');
-      const inView=await p.evaluate(()=>{ const b=document.querySelector('.f1-go').getBoundingClientRect(), pn=document.querySelector('#rk3Sol .rkp-solt').getBoundingClientRect(); return b.top>=pn.top-1&&b.bottom<=pn.bottom+1&&b.bottom<=innerHeight; }); assert.ok(inView,view+'/'+theme+': кнопка не видна в поле пояснения без прокрутки');
-      assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()!==''),true);
-      const sh=await sentOf(p,/^fade$/); assert.equal(sh.length,1); assert.deepEqual([sh[0].t,sh[0].k,sh[0].a,typeof sh[0].sd],['perp',3,'show','string']);
+    for(const view of ['phone','desktop']){ const H=await open(br,view,{arm:'on',init:'('+STUB+')()'}); try{ const p=H.page;
+      const g=await p.evaluate(()=>window.__glow.map(o=>({id:o.id,text:o.text,ttl:o.ttl,fns:['onGo','onNo','onShow'].every(k=>typeof o[k]==='function')})));
+      assert.deepEqual(g,[{id:'e11-fade',text:'Попробуем пример с пропусками? Первые 3 шага покажу, дальше строишь ты.',ttl:20000,fns:true}],view);
+      assert.ok(await noNew(p),'новых элементов нет');
+      const sh=await sentOf(p,/^fade$/); assert.deepEqual(sh.map(x=>[x.t,x.k,x.a]),[['perp',3,'show']]);
+      const vis=await p.evaluate(()=>{ const r=el=>{ const b=el&&el.getBoundingClientRect(); return !!b&&b.width>0&&b.height>0&&b.bottom<=innerHeight+1; }; return [r(document.querySelector('#rk3Sol [data-smode="try"]')),r(document.querySelector('#rk3Sol [data-sstep="1"]'))]; });
+      assert.deepEqual(vis,[true,true],'кнопки нижней панели в экране');
       assert.deepEqual(H.errs,[]); } finally{ await H.close(); } } } finally{ await br.close(); } });
 
-test('«вкл»: нажатие — показано k шагов, остальное строит студент; k убывает 3 → 2 → 1 → 0; события go/start; res: h = k, fd = k', E, async()=>{
+async function finish(p){ for(let i=0;i<40&&!(await p.$('#rk3Sol [data-snum]'));i++){ await p.evaluate(()=>{ const b=document.querySelector('#rk3Sol [data-sstep="1"]'); if(b) b.click(); }); await p.waitForTimeout(150); }
+  const ans=await p.evaluate(()=>String(Math.round(RK3P._.cur().sq.ans*10)/10).replace('.',','));
+  await p.fill('#rk3Sol [data-snum] input',ans); await p.click('#rk3Sol [data-snum] button[type=submit]'); await p.waitForTimeout(700); }
+test('«вкл»: согласие — показано k шагов, остальное строит студент; k убывает 3 → 2 → 1 → 0; события go/start; res: h = k, fd = k', E, async()=>{
   const br=await chromium.launch(); try{
-    for(const want of [3,2,1,0]){ const H=await open(br,'phone',{arm:'on',keep:want!==3}); try{ const p=H.page;
-      if(want===3){ await p.evaluate(()=>{ localStorage.removeItem('f1-n-perp'); }); }
-      else await p.evaluate(n=>localStorage.setItem('f1-n-perp',String(n)),3-want);
+    for(const want of [3,2,1,0]){ const H=await open(br,'phone',{arm:'on',keep:true,init:'('+STUB+')()'}); try{ const p=H.page;
+      await p.evaluate(n=>{ localStorage.setItem('f1-n-perp',String(n)); localStorage.removeItem('f1-d-perp'); },3-want);
       await p.reload(); await p.waitForFunction(()=>window.RK3P&&RK3P._.cur()&&RK3P._.cur().sq,null,{timeout:15000}); await p.waitForTimeout(600);
       const N=await p.evaluate(()=>RK3P._.cur().sq.steps.length); assert.ok(N>want);
-      const txt=await p.evaluate(()=>document.querySelector('.f1-go small').textContent); if(want>0) assert.ok(txt.startsWith('Покажу '+want+' '),txt); else assert.match(txt,/^Все \d+ шаг(а|ов)? — сам/);
-      assert.equal(await p.evaluate(()=>document.querySelectorAll('.f1-d.on').length),want,'точки: показано');
-      await p.click('.f1-go'); await p.waitForTimeout(500);
-      const st=await p.evaluate(()=>{ const C=RK3P._.cur(); return {mode:C.mode,k:C.k,rev:Object.keys(C.rev).map(Number),n:localStorage.getItem('f1-n-perp'),btn:!!document.querySelector('.f1-go'),solve:!!document.querySelector('#rk3Sol [data-sreveal]')}; });
-      assert.equal(st.mode,'try'); assert.equal(st.k,0); assert.deepEqual(st.rev,Array.from({length:want},(_,i)=>i)); assert.equal(st.n,String(3-want+1)); assert.equal(st.btn,false);
-      assert.equal(st.solve,want===0,'k=0 — первый же шаг строит студент (как «Решу сам»)');
-      /* пройти показанные шаги кнопкой «Дальше»: шаг виден с текстом; затем — шаг, который строит сам */
-      for(let i=0;i<want;i++){ assert.equal(await p.evaluate(()=>!document.querySelector('#rk3Sol [data-sreveal]')&&!!document.querySelector('#rk3Sol [data-sstep="1"]')),true,'показанный шаг '+(i+1)+': «Дальше», а не «Сверить»');
+      assert.equal(await p.evaluate(()=>window.__glow.length),1); const text=await p.evaluate(()=>window.__glow[0].text);
+      if(want>0) assert.ok(text.includes('Первые '+want+' '),text); else assert.match(text,/Все \d+ шаг/);
+      await p.evaluate(()=>window.__glow[0].onGo()); await p.waitForTimeout(500);
+      const st=await p.evaluate(()=>{ const C=RK3P._.cur(); return {mode:C.mode,k:C.k,rev:Object.keys(C.rev).map(Number),n:localStorage.getItem('f1-n-perp'),solve:!!document.querySelector('#rk3Sol [data-sreveal]')}; });
+      assert.equal(st.mode,'try'); assert.equal(st.k,0); assert.deepEqual(st.rev,Array.from({length:want},(_,i)=>i)); assert.equal(st.n,String(3-want+1)); assert.equal(st.solve,want===0);
+      for(let i=0;i<want;i++){ assert.equal(await p.evaluate(()=>!document.querySelector('#rk3Sol [data-sreveal]')&&!!document.querySelector('#rk3Sol [data-sstep="1"]')),true,'показанный шаг '+(i+1));
         await p.evaluate(()=>document.querySelector('#rk3Sol [data-sstep="1"]').click()); await p.waitForTimeout(200); }
-      assert.ok(await p.$('#rk3Sol [data-sreveal]'),'после '+want+' показанных — шаг строит сам: «Сверить»'); assert.equal(await p.evaluate(()=>RK3P._.cur().k),want);
-      /* дойти до числа и сверить верным ответом */
-      for(let i=0;i<40&&!(await p.$('#rk3Sol [data-snum]'));i++){ await p.evaluate(()=>{ const b=document.querySelector('#rk3Sol [data-sstep="1"]'); if(b) b.click(); }); await p.waitForTimeout(150); }
-      const ans=await p.evaluate(()=>String(Math.round(RK3P._.cur().sq.ans*10)/10).replace('.',','));
-      await p.fill('#rk3Sol [data-snum] input',ans); await p.click('#rk3Sol [data-snum] button[type=submit]'); await p.waitForTimeout(700);
+      assert.ok(await p.$('#rk3Sol [data-sreveal]'),'после показанных — «Сверить»'); assert.equal(await p.evaluate(()=>RK3P._.cur().k),want);
+      await finish(p);
       const fade=await sentOf(p,/^fade$/), start=await sentOf(p,/^start$/), res=await sentOf(p,/^res$/);
       assert.deepEqual(fade.map(x=>[x.a,x.k]),[['show',want],['go',want]]); assert.ok(fade.every(x=>x.t==='perp'&&/^[0-9a-z]+$/.test(x.sd)));
-      assert.equal(start.length,1,'start — один раз (смена режима watch → try)');
-      assert.equal(res.length,1); assert.equal(res[0].ok,1); assert.equal(res[0].h,want,'h = подсказки (0) + показанные шаги'); assert.equal(res[0].sd,fade[1].sd,'тот же вариант');
-      if(want>0) assert.equal(res[0].fd,want); else assert.equal('fd' in res[0],false,'k = 0 — обычное «Решу сам», fd нет');
-      if(want>0) assert.match(await p.evaluate(()=>document.querySelector('#rk3Sol .rk3-qe').textContent),/с подсказкой/,'показанные шаги — опора: «с подсказкой»');
-      assert.deepEqual(H.errs,[]);
-    } finally{ await H.close(); } } } finally{ await br.close(); } });
+      assert.equal(start.length,1); assert.equal(res.length,1); assert.equal(res[0].ok,1); assert.equal(res[0].h,want); assert.equal(res[0].sd,fade[1].sd);
+      if(want>0){ assert.equal(res[0].fd,want); assert.match(await p.evaluate(()=>document.querySelector('#rk3Sol .rk3-qe').textContent),/с подсказкой/); } else assert.equal('fd' in res[0],false);
+      assert.deepEqual(H.errs,[]); } finally{ await H.close(); } } } finally{ await br.close(); } });
 
-test('«вкл»: «Смотрю» и «Решу сам» не меняются; с подсказкой k считается сверх неё; «Другая задача» — обычное «Решу сам» (k = 0)', E, async()=>{
-  const br=await chromium.launch(); try{ const H=await open(br,'phone',{arm:'on'}); try{ const p=H.page;
-    assert.ok(await p.$('#rk3Sol [data-sstep="1"]')); assert.equal(await p.evaluate(()=>RK3P._.cur().mode),'watch');
-    await p.click('#rk3Sol .rk3-sb [data-smode="try"]'); await p.waitForTimeout(400);
-    assert.equal(await p.evaluate(()=>RK3P._.cur().mode),'try'); assert.equal(await p.evaluate(()=>RK3P._.F1UI),undefined);
+test('«вкл»: отказ — как обычно (событие no, режим не менялся); «Смотрю» и «Решу сам» работают; свечение не повторяется в тот же день', E, async()=>{
+  const br=await chromium.launch(); try{ const H=await open(br,'phone',{arm:'on',keep:true,init:'('+STUB+')()'}); try{ const p=H.page;
+    await p.evaluate(()=>window.__glow[0].onNo()); assert.equal(await p.evaluate(()=>RK3P._.cur().mode),'watch'); assert.equal(await p.evaluate(()=>localStorage.getItem('f1-n-perp')),null);
+    assert.deepEqual((await sentOf(p,/^fade$/)).map(x=>x.a),['show','no']);
+    await p.click('#rk3Sol .rk3-sb [data-smode="try"]'); await p.waitForTimeout(400); assert.equal(await p.evaluate(()=>RK3P._.cur().mode),'try');
     assert.equal(await p.evaluate(()=>window.F1UI.k(RK3P._.cur())),0,'обычное «Решу сам»: k = 0, h не меняется');
-    assert.equal(await p.evaluate(()=>document.querySelectorAll('.f1-go').length),0,'на шагах кнопки нет — только на условии');
-    assert.deepEqual((await sentOf(p,/^fade$/)).map(x=>x.a),['show'],'go не было');
+    await p.reload(); await p.waitForFunction(()=>window.RK3P&&RK3P._.cur()&&RK3P._.cur().sq); await p.waitForTimeout(600);
+    assert.equal(await p.evaluate(()=>window.__glow.length),0,'в тот же день на этой теме — не больше раза');
   } finally{ await H.close(); } } finally{ await br.close(); } });
 
-test('сбой внутри: localStorage, помощник, событие — страница работает как обычный сайт', E, async()=>{
+test('сбой внутри: localStorage, onShow, ev, TUTORGLOW бросает — страница работает как обычный сайт', E, async()=>{
   const br=await chromium.launch(); try{
     const cases=[
-      ['localStorage f1- бросает',()=>{ const g=Storage.prototype.getItem, s=Storage.prototype.setItem; Storage.prototype.getItem=function(k){ if(/^f1-/.test(k)) throw new Error('x'); return g.call(this,k); }; Storage.prototype.setItem=function(k,v){ if(/^f1-/.test(k)) throw new Error('x'); return s.call(this,k,v); }; },true],
-      ['помощник LABC.ev для fade бросает',()=>{ window.addEventListener('DOMContentLoaded',()=>{ const L=window.LABC; if(!L) return; const e=L.ev; L.ev=function(n,o){ if(n==='fade') throw new Error('x'); return e.apply(this,arguments); }; }); },true],
-      ['F1UI.html бросает при вызове из solHTML',null,false]];
-    for(const [name,init,goes] of cases){ const H=await open(br,'phone',{arm:'on',init:init?`(${init})()`:undefined}); try{ const p=H.page;
-      if(!init) await p.evaluate(()=>{ window.F1UI.html=()=>{ throw new Error('boom'); }; RK3P._.cur().redraw&&RK3P._.cur().redraw(); });
-      await p.waitForTimeout(300);
-      assert.ok(await p.$('#rk3Sol [data-sstep="1"]'),name+': «Смотреть разбор» на месте'); assert.ok(await p.$('#rk3Sol .rk3-sb [data-smode="try"]'),name+': «Решу сам» на месте');
-      if(goes&&await p.$('.f1-go')){ await p.click('.f1-go'); await p.waitForTimeout(400); assert.equal(await p.evaluate(()=>RK3P._.cur().mode),'try',name+': режим начат'); }
+      ['localStorage f1- бросает',()=>{ const g=Storage.prototype.getItem, s=Storage.prototype.setItem; Storage.prototype.getItem=function(k){ if(/^f1-/.test(k)) throw new Error('x'); return g.call(this,k); }; Storage.prototype.setItem=function(k,v){ if(/^f1-/.test(k)) throw new Error('x'); return s.call(this,k,v); }; }],
+      ['TUTORGLOW.glow бросает',()=>{ window.TUTORGLOW={can:()=>true,glow(){ throw new Error('x'); }}; }],
+      ['TUTORGLOW.can бросает',()=>{ window.TUTORGLOW={can(){ throw new Error('x'); },glow(){}}; }],
+      ['LABC.ev для fade бросает',()=>{ window.addEventListener('DOMContentLoaded',()=>{ const L=window.LABC; if(!L) return; const e=L.ev; L.ev=function(n){ if(n==='fade') throw new Error('x'); return e.apply(this,arguments); }; }); }]];
+    for(const [name,init] of cases){ const H=await open(br,'phone',{arm:'on',init:'('+STUB+')();('+init+')()'}); try{ const p=H.page; await p.waitForTimeout(300);
+      assert.ok(await p.$('#rk3Sol [data-sstep="1"]'),name+': «Смотреть разбор»'); assert.ok(await p.$('#rk3Sol .rk3-sb [data-smode="try"]'),name+': «Решу сам»');
       await p.evaluate(()=>{ const b=document.querySelector('#rk3Sol [data-sstep="1"]'); if(b) b.click(); }); await p.waitForTimeout(300);
-      assert.ok(await p.evaluate(()=>RK3P._.cur().k)>=0,name+": шаги листаются");
-      assert.deepEqual(H.errs.filter(e=>!/boom|Error: x/.test(e)),[],name+': ошибки страницы'); } finally{ await H.close(); } } } finally{ await br.close(); } });
+      assert.ok(await p.evaluate(()=>RK3P._.cur().k)>=0,name+': шаги листаются'); assert.deepEqual(H.errs,[],name); } finally{ await H.close(); } } } finally{ await br.close(); } });
