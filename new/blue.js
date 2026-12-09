@@ -130,11 +130,13 @@ window.addEventListener('hashchange',()=>document.querySelectorAll('body>.pl-svw
    Данные условия (координаты, «под углом 30°») не трогаются: вырезается только «знак равенства/приближения + число + единица».
    Чертежи (svg), поля ввода и инжа (там размеры — часть чертежа) — не трогаются. ── */
 (function(){
-  const NUM=/\s*(?:≈|=|~)\s*[−\-]?\d+(?:[.,]\d+)?\s*(?:°(?:\s*\d+(?:[.,]\d+)?\s*[′'])?(?:\s*\d+\s*[″"])?|мм|см|ед\.?)?(?![\d\wА-Яа-я(′″'"‴₀-₉])/g;   /* 05.12: «D′ = 1′2′ ∩ a′» — 1′ это подпись точки, а не число: за цифрой штрих — не трогаем */
+  const NUM=/\s*(?:≈|=|~)\s*[−\-]?\d+(?:[.,]\d+)?\s*(?:°(?:\s*\d+(?:[.,]\d+)?\s*[′'])?(?:\s*\d+\s*[″"])?|мм|см|ед\.?)?(?![\d\wА-Яа-я(′″'"‴₀-₉·×/]|[.,]\d|\s*:\s*\d)/g;   /* 09.12: «= 1,4·AB», «= 1,5/2 · AM» — это коэффициент, а не ответ: за числом «·», «/» или дробная часть — не трогаем. 05.12: «D′ = 1′2′ ∩ a′» — 1′ это подпись точки, а не число: за цифрой штрих — не трогаем */
   const ANS=/(^|[\s.(])Ответ\s*[:—-]\s*/g;
+  /* 09.12: «(z = 4 мм)», «(y = 46 мм)» — скобка только ради числа: убираем целиком, иначе оставалось «(z)» */
+  const VAR=/\s*\(\s*(?:[xyzρRrdhL]|Δ[xyz])\s*(?:≈|=|~)\s*[−\-]?\d+(?:[.,]\d+)?\s*(?:мм|см|°)?\s*\)|\s*[,:]\s*(?:[xyz]|Rmin|Rmax|R[₀-₉])\s*(?:≈|=|~)\s*[−\-]?\d+(?:[.,]\d+)?\s*(?:мм|см)(?=\s*[.;:)])/g;   /* и «…, z = 3 мм.», «…на ρ: z = 41 мм.» */
   const ngRoute=()=>/^#\/(ng|prep\/ng|dz\/ng|rk(\/ng)?\b|epure)/.test(location.hash)||/^#\/ng\d/.test(location.hash);
   const skip=n=>{ const p=n.parentElement; return !p||p.closest('svg,input,textarea,script,style,.igx,.igp,[contenteditable],.sr-res,#aif'); };
-  const clean=t=>t.replace(ANS,'$1').replace(NUM,'').replace(/\(\s*[,;]?\s*\)/g,'').replace(/\s+([,.;:])/g,'$1').replace(/([,;])\s*([,;.])/g,'$2').replace(/ {2,}/g,' ');
+  const clean=t=>t.replace(ANS,'$1').replace(VAR,'').replace(NUM,'').replace(/\(\s*[,;]?\s*\)/g,'').replace(/\s+([,.;]|:(?!\s*[\dA-ZА-Я]))/g,'$1').replace(/([,;])\s*([,;.])/g,'$2').replace(/ {2,}/g,' ');
   function run(root){ if(!ngRoute()) return; const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const L=[]; let n; while((n=w.nextNode())) if(/[≈=~]\s*[−\-]?\d|Ответ\s*[:—-]/.test(n.nodeValue)&&!skip(n)) L.push(n);
     L.forEach(x=>{ const v=clean(x.nodeValue); if(v!==x.nodeValue) x.nodeValue=v; }); }
   const view=document.getElementById('view'); if(!view) return;
