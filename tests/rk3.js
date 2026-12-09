@@ -149,16 +149,16 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       const [a,b,v]=qs; if(a.L!=='А'||b.L!=='Б'||v.L!=='В') A_(nm,'состав','порядок А, Б, В');
       if(!['fig','apex'].includes(a.type)) A_(nm,'лист 1','А — не фигура на прямой: '+a.type);
       if(!['tsph','tcone','ttor'].includes(b.type)) A_(nm,'лист 2','Б — не касательная: '+b.type);
-      if(!['lsurf','proj','pl','csph','esph'].includes(v.type)) A_(nm,'лист 2','В — не пересечение: '+v.type);
+      if(!['lsurf','proj','pl','csph','esph','monge'].includes(v.type)) A_(nm,'лист 2','В — не пересечение: '+v.type);
       if(JSON.stringify(b.given)!==JSON.stringify(v.given)) A_(nm,'лист 2','у Б и В разные чертежи «дано»');
       const surfs=v.surfs||[v.surf]; if(!surfs.includes(b.surf)) A_(nm,'лист 2','точка A не на поверхности задачи В');
       const other=v.surfs?v.surfs.find(x=>x!==b.surf):null; if(other){ const fo=F(other); if(fo&&fo(b.A)<2) A_(nm,'лист 2','A внутри второго тела'); }
       if(!b.th||!v.th) A_(nm,'теория','у Б или В нет вопроса теории');
       const pr=RK3P.prnTicket(qs,'1'); if(pr.length!==2||!/Б\)/.test(pr[1].cond)||!/В\)/.test(pr[1].cond)) A_(nm,'печать','билет не на двух листах'); }
     /* прогресс: 11 шагов (вместе 90 %), дополнительных нет — с 03.12 плоскости и эксцентрические сферы в основных */
-    if(RK3P.MAIN.length!==11||RK3P.EXTRA.length!==3) A_('путь','состав','шагов '+RK3P.MAIN.length+' + '+RK3P.EXTRA.length);
+    if(RK3P.MAIN.length!==12||RK3P.EXTRA.length!==3) A_('путь','состав','шагов '+RK3P.MAIN.length+' + '+RK3P.EXTRA.length);
     /* 02.12: от простого к сложному — фигура на прямой (перпендикуляр + откладывание) раньше вершины на другой прямой */
-    { const ids=RK3P.MAIN.map(T=>T.id).join(','); if(ids!=='perp,fig,apex,tsph,tcone,ttor,lsurf,proj,pl,csph,esph') A_('путь','порядок',ids); }
+    { const ids=RK3P.MAIN.map(T=>T.id).join(','); if(ids!=='perp,fig,apex,tsph,tcone,ttor,lsurf,proj,pl,csph,esph,monge') A_('путь','порядок',ids); }
     /* повтор: 1–3–7–16–35 по чистым решениям подряд, «не сошлось» — завтра, не пройденный шаг — без срока */
     { const D=RK3P._.dueDay, d0=1000, c=(st,want,nm)=>{ const g=D(st); if(g!==want) A_('повтор',nm,'срок '+g+' вместо '+want); };
       c({},null,'не пройден'); c({sol:1,w:d0},d0+1,'после разбора'); c({sol:1,w:d0,r:[[d0+1,1,0]]},d0+4,'1 чистое'); c({sol:1,w:d0,r:[[d0+1,1,0],[d0+4,1,0]]},d0+11,'2 чистых');
@@ -220,7 +220,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     if(!/Оплачено/.test(r.h||'')||r.n!==4||!r.on) add('Покупка','возврат с оплаты','заголовок «'+r.h+'», промокодов '+r.n+', доступ '+r.on); }
   /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
   await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;
-    return n!==15?'шагов '+n+' (нужно 11 + пробный РК3 + новые 12–14)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
+    return n!==16?'шагов '+n+' (нужно 12 + пробный РК3 + новые шаги)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
   /* 05.12, скорость: встроенный снимок плана (мгновенный первый показ, tools/rk3-snap.js) — те же шаги, что у живого плана */
   await chk('#/ng/rk3',()=>{ const t=document.getElementById('rk3snap0'); if(!t) return 'нет встроенного снимка плана';
     const T=x=>[...x.querySelectorAll('.rkq-steps li:not(.rk3-buyrow) b')].map(b=>b.textContent.trim()).join('|'), d=document.createElement('div'); d.innerHTML=t.innerHTML;

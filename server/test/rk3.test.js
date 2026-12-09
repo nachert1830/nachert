@@ -39,7 +39,7 @@ test('РК3: шаг 1 — всем без входа, остальное — т�
   for(const p of ['/api/rk3/ticket','/api/rk3/set?kind=all','/api/rk3/topics']) assert.equal((await c.call('GET',p,undefined,{as:'a'})).status,402,p);
   const info=await c.call('GET','/api/rk3/info',undefined,{as:'anon'}); assert.deepEqual(info.data.prices,{1:199,5:499});
   /* 09.12: 11 основных шагов (на них 90 % прогресса) + новые шаги 12–14 по билетам кафедры, помечены x — сверх плана */
-  assert.equal(info.data.topics.filter(t=>!t.x).length,11); assert.deepEqual(info.data.topics.filter(t=>t.x).map(t=>t.id),['figx','tocyl','lsx']);
+  assert.equal(info.data.topics.filter(t=>!t.x).length,12); assert.equal(info.data.topics.filter(t=>!t.x).pop().id,'monge');   /* 09.12: 11 шагов + «Теорема Монжа» */ assert.deepEqual(info.data.topics.filter(t=>t.x).map(t=>t.id),['figx','tocyl','lsx']);
   for(const id of ['figx','tocyl','lsx']) assert.equal((await c.call('GET','/api/rk3/task?id='+id+'&seed=5',undefined,{as:'a'})).status,402,'новый шаг '+id+' — по доступу, как остальные');
   assert.equal(info.data.topics[0].idea,undefined);   /* методика — только с доступом */
 });
