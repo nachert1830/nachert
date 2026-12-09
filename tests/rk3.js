@@ -49,6 +49,9 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await page.goto(URL+'new/'); await page.evaluate(()=>{ try{ localStorage.setItem('nch-preview-ok','1'); localStorage.removeItem('nch2_rk3p'); localStorage.removeItem('rk3p'); localStorage.removeItem('lk_tok'); sessionStorage.clear(); }catch(e){} });
   /* сервис-воркер отдаёт lk/config.js из кэша мимо перехвата — в этой вкладке он не нужен: снять и не давать регистрироваться снова */
   await page.addInitScript(()=>{ try{ if(navigator.serviceWorker) navigator.serviceWorker.register=()=>new Promise(()=>{}); }catch(e){} });
+  /* 09.12: эксперимент e4-predict случайно (по студенту) ставит вопрос-прогноз перед шагами 2, 4, 6 — проход по шагам «Дальше» на нём
+     останавливался, и проверки последнего шага то проходили, то нет. Здесь проверяется сам разбор — ветвь контрольная */
+  await page.addInitScript(()=>{ try{ localStorage.setItem('lab_force_e4-predict','next'); }catch(e){} });
   await page.evaluate(()=>navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):null);
   await page.reload();
   await page.goto(URL+'new/#/ng/rk3'); await page.waitForTimeout(1200);

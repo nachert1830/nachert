@@ -487,7 +487,7 @@ GEN.perp=function(seed){ const g=mk(seed), q=pickAa(g,24,46,0,true); if(!q) retu
   const ps=planeSteps(A,P1,P2,P1,P2,{X:'A',l1:'a',l2:'a',R:'D',XR:'AD',say:'AD — перпендикуляр к a.'},c); if(!ps) return null;
   return taskFrom({type:'perp',seed,cond:'Построить проекции перпендикуляра из точки A на прямую a и определить его натуральную длину.'+SOLVE,
     given:[...lineGiven('a',P1,P2),...PT('A',A,'main',{c})],steps:ps.st,ans:ps.d,u:'мм',ask:'Длина перпендикуляра AD',
-    coords:{A,'a: 1':P1,'a: 2':P2},meta:{A,P1,P2,D:ps.R},answer:'D('+R1(ps.R).map(x=>fmt(x)).join('; ')+'), |AD| = '+fmt(ps.d)+' мм'}); };
+    coords:{A,'a: 1':P1,'a: 2':P2},meta:{A,P1,P2,D:ps.R},answer:'D('+R1(ps.R).map(x=>fmt(x)).join('; ')+'), |AD| — '+fmt(ps.d)+' мм'}); };
 
 /* фигуры: sqD — квадрат, диагональ BD на a; sqS — квадрат, сторона BC на a; eq — равносторонний, BC на a; iso — равнобедренный,
    основание BC = k·высота; rect — прямоугольник, BC на a, BC = k·AB; rhomb — ромб, меньшая диагональ BD на a, AC : BD = k : 1;
@@ -524,7 +524,7 @@ GEN.fig=function(seed,hard,kind){ const g=mk(seed); kind=kind||g.pk(hard?['rhomb
     const look=Object.assign({A},V);
     st.push({t:fin,x:XE.figEnd(kind),it:[...Object.keys(V).filter(n=>!lay.some(l=>l[0]===n)&&n!==nm).map(n=>PT(n,V[n],'res',{c})).flat(),...edges.map(([a,b])=>LN('',look[a],look[b],'res')).flat()]});
     return taskFrom({type:'fig',kind,k,seed,cond:cond+SOLVE,given:[...lineGiven('a',P1,P2),...PT('A',A,'main',{c})],steps:st,ans,u:'мм',ask,coords:{A,'a: 1':P1,'a: 2':P2},meta:{A,P1,P2,V,D,d,lines:{a:[P1,P2]}},
-      answer:ask+' = '+fmt(ans)+' мм; расстояние от A до a — '+fmt(d)+' мм'}); }
+      answer:ask+' — '+fmt(ans)+' мм; расстояние от A до a — '+fmt(d)+' мм'}); }
   return null; };
 /* параллельные прямые a и b — из точек оси x (на чертеже «галочки»), A на a задана */
 function figPar(g,seed,kind){
@@ -559,7 +559,7 @@ function figPar(g,seed,kind){
       :kind==='par'?'Пересечь параллельные прямые a и b двумя прямыми так, чтобы точки пересечения были вершинами квадрата ABCD (A и D — на a, B и C — на b). Вершина A задана.'
       :'Пересечь параллельные прямые a и b двумя прямыми так, чтобы точки пересечения были вершинами прямоугольника ABCD с диагоналями '+L+' мм (A и D — на a, B и C — на b). Вершина A задана.';
     return taskFrom({type:'fig',kind,k:L||kr||1,L,seed,cond:cond+SOLVE,given:[...lineGiven('a',Xa,Pa),...lineGiven('b',Xb,Pb),...PT('A',A,'main',{c})],steps:st,ans,u:'мм',ask,
-      coords:{A,'a: 1':Xa,'a: 2':Pa,'b: 3':Xb,'b: 4':Pb},meta:{A,V:{B,C,D:Dv},d,L,lines:{a:[Xa,Pa],b:[Xb,Pb]}},answer:ask+' = '+fmt(ans)+' мм; AB = '+fmt(d)+' мм'}); }
+      coords:{A,'a: 1':Xa,'a: 2':Pa,'b: 3':Xb,'b: 4':Pb},meta:{A,V:{B,C,D:Dv},d,L,lines:{a:[Xa,Pa],b:[Xb,Pb]}},answer:ask+' — '+fmt(ans)+' мм; AB — '+fmt(d)+' мм'}); }
   return null; }
 
 /* вершина на другой прямой: K — середина основания (центр) на b, A — на a; Γ ⟂ b через K, A = a ∩ Γ.
@@ -607,7 +607,7 @@ GEN.apex=function(seed,hard,kind){ const g=mk(seed); kind=kind||g.pk(hard?['iso'
       isoB:'Построить проекции равнобедренного треугольника ABC с вершиной A на прямой a и основанием BC на прямой b, если основание треугольника в '+(k===2?'два':fk(k))+' раза больше его высоты AK. Точка K — середина основания.'}[kind]+SOLVE;
     const ask=kind==='iso'||kind==='isoB'?'Основание BC':kind==='sq'?'Диагональ BD':kind==='eq'?'Сторона треугольника':'Гипотенуза BC', ans=2*m;
     return taskFrom({type:'apex',kind,k,seed,cond,given:[...lineGiven('a',Pa1,Pa2),...lineGiven('b',Pb1,Pb2),...PT('K',K,'main',{c})],steps:st,ans,u:'мм',ask,
-      coords:{K,'a: 1':Pa1,'a: 2':Pa2,'b: 3':Pb1,'b: 4':Pb2},meta:{A,K,V,h,lines:{a:[Pa1,Pa2],b:[Pb1,Pb2]}},answer:'A('+R1(A).map(x=>fmt(x)).join('; ')+'); '+(kind==='sq'?'половина диагонали AK = ':'высота AK = ')+fmt(h)+' мм; '+ask.charAt(0).toLowerCase()+ask.slice(1)+' = '+fmt(ans)+' мм'}); }
+      coords:{K,'a: 1':Pa1,'a: 2':Pa2,'b: 3':Pb1,'b: 4':Pb2},meta:{A,K,V,h,lines:{a:[Pa1,Pa2],b:[Pb1,Pb2]}},answer:'A('+R1(A).map(x=>fmt(x)).join('; ')+'); '+(kind==='sq'?'половина диагонали AK — ':'высота AK — ')+fmt(h)+' мм; '+ask.charAt(0).toLowerCase()+ask.slice(1)+' — '+fmt(ans)+' мм'}); }
   return null; };
 
 /* ── Б: касательная плоскость и нормаль в точке A поверхности s; A задана одной проекцией: view '1' — A′, '2' — A″ ── */
@@ -646,7 +646,7 @@ function tanSolve(s,A,view){ const ax=AXP(s), an=AXN[s.k]||'O', oth=view==='2'?'
     st.push({t:'Меридиональная плоскость через A: на π₁ — прямая C′A′. На ней на расстоянии R = '+fmt(s.R,0)+' мм от C′ — центр образующей окружности S′; S″ — на уровне окружности центров (z = '+fmt(s.C[2])+' мм).',x:XE.norm.tor1({R:s.R,z:s.C[2]}),it:[seg(H(s.C),H(add(A,mul(unit(sub([A[0],A[1],0],[s.C[0],s.C[1],0])),6))),'aux'),...PT('S',Sx,'aux',{c})]});
     st.push({t:'Нормаль n = SA: проводим S″A″ и S′A′ и продолжаем за A.',x:XE.norm.tor2(),it:[...LN('n',Sx,add(A,mul(n,22)),'res')]}); }
   if(s.k==='lem'){ const e=unit([A[0]-s.C[0],A[1]-s.C[1],0]); Sx=add([s.C[0],s.C[1],s.C[2]],mul(e,-s.d));
-    st.push({t:'Меридиональная плоскость через A: на π₁ — прямая A′C′. Образующая дуга этого меридиана — с центром S по другую сторону оси: S′ на продолжении A′C′ за C′, C′S′ = '+fmt(s.d)+' мм (на π₂ это центр дуги очерка); S″ — на уровне основания, z = '+fmt(s.C[2])+' мм.',x:XE.norm.lem1({d:s.d,z:s.C[2]}),it:[seg(H(add(A,mul(e,6))),H(add(Sx,mul(e,-6))),'aux'),...PT('S',Sx,'aux',{c:add(Sx,mul(e,-10))})]});
+    st.push({t:'Меридиональная плоскость через A: на π₁ — прямая A′C′. Образующая дуга этого меридиана — с центром S по другую сторону оси: S′ на продолжении A′C′ за C′, C′S′ = '+fmt(s.d)+' мм — столько, сколько на π₂ от оси до центра дуги очерка; S″ — на уровне основания, z = '+fmt(s.C[2])+' мм.',x:XE.norm.lem1({d:s.d,z:s.C[2]}),it:[seg(H(add(A,mul(e,6))),H(add(Sx,mul(e,-6))),'aux'),...PT('S',Sx,'aux',{c:add(Sx,mul(e,-10))})]});
     st.push({t:'Нормаль n = SA (проходит через ось тора): проводим S″A″ и S′A′ и продолжаем за A.',x:XE.norm.lem2(),it:[...LN('n',Sx,add(A,mul(n,22)),'res')]}); }
   /* 3. касательная плоскость: h и f через A, перпендикулярные n */
   const hd=unit(cross(n,Z)), fd=unit(cross(n,Y)), L1=14, n1=add(A,mul(n,22)), h0=add(A,mul(hd,-L1)), h1=add(A,mul(hd,L1)), f0=add(A,mul(fd,-L1)), f1=add(A,mul(fd,L1));
@@ -716,7 +716,7 @@ function tanTask(s,A,view,seed,given,extra){ const T=tanSolve(s,A,view), c=AXP(s
   const cx=s.k==='cyl'&&Math.abs(s.d[0])>.99;
   return taskFrom(Object.assign({type:cx?'tocyl':TANT[s.k],kind:cx?'xcyl':s.k,seed,view,cond:'В точке A, принадлежащей поверхности '+nameR[s.k]+', построить проекции касательной плоскости и нормали к поверхности. Точка A видимая.',
     given:(given||outline(s)).concat(PT('A',A,'main',{c,only:view})),steps:T.st,surf:s,A,n:T.n,h:T.hd,f:T.fd,S:T.S,th:THB,sizes:sizes(s),coords:{A:A.map((v,i)=>i===(view==='2'?1:2)?null:v)},   /* неизвестная координата — найти построением */
-    answer:'нормаль n'+(T.S?' = '+(s.k==='sph'||s.k==='hem'?'OA':'SA'):'')+'; h′ ⟂ n′, f″ ⟂ n″. A'+(view==='2'?'′: y = '+fmt(A[1]):'″: z = '+fmt(A[2]))+' мм'},extra||{})); }
+    answer:(cx?'нормаль n = KA — профильная прямая через ось; касательная плоскость (g, m), g ∥ m ∥ x':'нормаль n'+(T.S?' = '+(s.k==='sph'||s.k==='hem'?'OA':'SA'):'')+'; h′ ⟂ n′, f″ ⟂ n″')+'; вторая проекция A'+(view==='2'?'′ — построением (y = '+fmt(A[1]):'″ — построением (z = '+fmt(A[2]))+' мм)'},extra||{})); }
 /* 05.12, автор: данные — в целых мм. Точка A задана одной проекцией: у A″ целые x и z, у A′ — x и y; третья координата —
    ответ построения (ближайший корень уравнения поверхности), в таблицу не идёт */
 function snapOn(s,A,view){ const k=view==='1'?2:1, B=A.map((v,i)=>i===k?v:Math.round(v)), fn=t=>{ const q=B.slice(); q[k]=t; return s.f(q); };
@@ -1032,10 +1032,10 @@ GEN.proj=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['pri
     if(isH){ const rr=rhoP(P1[0]), zs=P1.map(p=>p[2]);
       sA={t:'Точка '+(two?'1′ = 2′':'1′')+' — на '+outl+' (π₁)'+(two?': на этой '+gen+' две точки линии, 1 и 2, их горизонтальные проекции совпадают':'')+'. Через неё — параллель '+nB+': на π₁ окружность из центра '+nB+' радиусом ρ ≈ '+fmt(rr)+' мм.',
         it:[circ(H(ax),rr*S,'medd'),...P1.map((p,i)=>pt(H(p),lb(i,'′'),i?'sw':'ne','aux'))]};
-      sB={t:'На π₂ эта параллель — горизонтальный отрезок полушириной ρ ≈ '+fmt(rr)+' мм от оси '+nB+', на той высоте, где у '+nB+' параллель такого радиуса: '+(two?'таких высот две — z ≈ '+fmt(zs[0])+' и '+fmt(zs[1])+' мм':'на высоте z ≈ '+fmt(zs[0])+' мм')+'.',it:P1.map(chord)};
+      sB={t:'На π₂ эта параллель — горизонтальный отрезок полушириной ρ ≈ '+fmt(rr)+' мм от оси '+nB+', на той высоте, где у '+nB+' параллель такого радиуса: '+(two?'таких высот две — выше и ниже экватора '+nB+', на одинаковом расстоянии от него':'такая высота одна')+'.',it:P1.map(chord)};
       sC={t:'Линия связи из '+(two?'1′ = 2′':'1′')+' вверх: где она пересекает '+(two?'отрезки — точки 1″ и 2″':'отрезок — точка 1″')+'.',it:P1.map((p,i)=>[conn(H(p),F(p)),pt(F(p),lb(i,'″'),'ne','aux')]).flat()}; }
     else { const rr=rhoP(P1[0]);
-      sA={t:'Точка 1″'+(two?' = 2″':'')+' — на окружности цилиндра (π₂)'+(two?': через неё проходят две точки линии, 1 (спереди) и 2 (сзади)':'')+'. Через неё — параллель '+nB+': на π₂ горизонтальный отрезок до очерка на высоте z ≈ '+fmt(P1[0][2])+' мм, радиус ρ ≈ '+fmt(rr)+' мм.',
+      sA={t:'Точка 1″'+(two?' = 2″':'')+' — на окружности цилиндра (π₂)'+(two?': через неё проходят две точки линии, 1 (спереди) и 2 (сзади)':'')+'. Через неё — параллель '+nB+': на π₂ горизонтальный отрезок до очерка на высоте точки; его длина от оси до очерка — радиус параллели ρ.',
         it:[chord(P1[0]),...P1.map((p,i)=>pt(F(p),lb(i,'″'),i?'sw':'ne','aux'))]};
       sB={t:'На π₁ эта параллель — окружность из центра '+nB+' радиусом ρ ≈ '+fmt(rr)+' мм (сняли с π₂: от оси до очерка).',it:[circ(H(ax),rr*S,'medd')]};
       sC={t:'Линия связи из 1″ вниз: где она пересекает окружность — '+(two?'точки 1′ и 2′':'точка 1′')+'.',it:P1.map((p,i)=>[conn(F(p),H(p)),pt(H(p),lb(i,'′'),i?'sw':'ne','aux')]).flat()}; }
@@ -1058,7 +1058,7 @@ GEN.proj=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['pri
     }
     const T1=[]; I.tr.forEach(tt=>{ const pp=tt.closed?tt.concat([tt[0]]):tt; T1.push(poly(pp.map(force==='H'?H:F),'res')); }); st[0].it=T1;
     if(kind==='torYcyl') st[0].it=T1.concat(PT('C',B.C,'aux',{only:'2',l2:'nw'}));
-    return taskFrom({type:'proj',kind,seed,hard,cond,th:TOP('proj').th,given:surfPair({A,B}),steps:st,surfs:[A,B],tr:I.tr,sizes:sizes(B).concat(sizes(A)),coords:{},answer:'Линия пересечения: '+I.tr.length+(I.tr.length===1?' ветвь':' ветви')+(force==='H'?'; на π₁ — по окружности (контуру), на π₂ — по точкам':'; на π₂ — по окружности цилиндра, на π₁ — по точкам')}); }
+    return taskFrom({type:'proj',kind,seed,hard,cond,th:TOP('proj').th,given:surfPair({A,B}),steps:st,surfs:[A,B],tr:I.tr,sizes:sizes(B).concat(sizes(A)),coords:{},answer:'Линия пересечения: '+I.tr.length+(I.tr.length===1?' ветвь':' ветви')+(force==='H'?'; на π₁ — по '+(A.k==='prism'?'контуру призмы':'окружности цилиндра')+', на π₂ — по точкам':'; на π₂ — по окружности цилиндра, на π₁ — по точкам')}); }
   return null; };
 /* посредники — плоскости уровня: оси ⟂ π₁; cs — конус и сфера, tc — тор и конус, ts — тор и сфера */
 GEN.pl=function(seed,hard,kind){ const g=mk(seed); kind=kind||(hard?g.pk(['tc','ts','cs','lc','ls']):g.pk(['cs','tc','ts','lc','ls']));
