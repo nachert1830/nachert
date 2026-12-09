@@ -119,7 +119,44 @@ function roots(fn,a,b,n){ const out=[]; let x0=a, f0=fn(a);
    концы ветвей, сошедшиеся в точке поворота, склеиваются. Результат — ломаные (3D) */
 function trace(A,B,o){ o=o||{}; const pa=param(A), nu=o.nu||480, nv=o.nv||160, rows=[];
   for(let i=0;i<=nu;i++){ const u=i/nu; rows.push(roots(v=>B.f(pa.P(u,v)),pa.v0,pa.v1,nv).map(v=>pa.P(u,v)).filter(p=>B.in(p)&&A.in(p))); }
-  return link(rows,o.gap||3.5,o.join||4); }
+  return heal(A,B,link(rows,o.gap||3.5,o.join||4)); }
+/* 09.12 (жалоба: красная линия В идёт кусками). Обход по u теряет точки у поворотов кривой (там она идёт поперёк u): соседние
+   корни расходятся дальше порога склейки, и ветвь рвётся на куски с зазорами. heal продолжает каждый открытый конец шагом
+   вдоль самой кривой (касательная = gradA × gradB, точка — поправкой Ньютона на обе поверхности) и, встретив другой конец,
+   сшивает ветви; конец, где кривая уходит за край поверхности (in), остаётся концом. Затем длинные хорды досгущаются */
+function gradRaw(s,p){ const e=1e-5; return [0,1,2].map(i=>{ const a=p.slice(), b=p.slice(); a[i]+=e; b[i]-=e; return (s.f(a)-s.f(b))/(2*e); }); }
+function onCurve(A,B,p){ let q=p;
+  for(let k=0;k<20;k++){ const fa=A.f(q), fb=B.f(q), ga=gradRaw(A,q), gb=gradRaw(B,q), aa=dot(ga,ga), ab=dot(ga,gb), bb=dot(gb,gb), det=aa*bb-ab*ab;
+    if(!(det>1e-10)) return null; const a=(-fa*bb+fb*ab)/det, b=(-fb*aa+fa*ab)/det, dq=add(mul(ga,a),mul(gb,b)); q=add(q,dq);
+    if(len(dq)<1e-7) break; }
+  return Math.abs(A.f(q))<1e-5&&Math.abs(B.f(q))<1e-5?q:null; }
+function heal(A,B,tr){ const h=.4, maxN=600, ok=p=>p&&A.in(p)&&B.in(p), tried=new Set();   /* tried — концы, которые уже продолжали */
+  tr=tr.filter(t=>{ const xs=[0,1,2].map(i=>t.map(p=>p[i])); return Math.hypot(...xs.map(v=>Math.max(...v)-Math.min(...v)))>1; });
+  const march=(bi,at)=>{ const t=tr[bi], n=t.length, p=at?t[n-1]:t[0], q0=at?t[Math.max(0,n-4)]:t[Math.min(n-1,3)];
+    let d=sub(p,q0), cur=p; const path=[];
+    const ends=[]; tr.forEach((b,j)=>{ if(b.closed) return; [0,1].forEach(a=>{ if(j===bi&&a===at) return; ends.push({j,a,p:a?b[b.length-1]:b[0]}); }); });
+    for(let k=0;k<maxN;k++){ let tg=cross(grad(A,cur),grad(B,cur)); if(len(tg)<.05) return null; tg=unit(tg); if(dot(tg,d)<0) tg=mul(tg,-1);
+      const nx=onCurve(A,B,add(cur,mul(tg,h)));
+      if(nx&&dist(nx,cur)<=3*h&&!ok(nx)){ /* кривая уходит за край поверхности: дотягиваем конец до края */
+        let lo=0, hi=1; for(let m=0;m<24;m++){ const t=(lo+hi)/2, q=onCurve(A,B,add(cur,mul(sub(nx,cur),t))); if(ok(q)) lo=t; else hi=t; }
+        const e=onCurve(A,B,add(cur,mul(sub(nx,cur),lo))); if(e&&dist(e,cur)>1e-3) path.push(e); return path.length?{path}:null; }
+      if(!nx||dist(nx,cur)>3*h) return null;
+      const hit=ends.find(e=>dist(e.p,nx)<1.5*h&&!(e.j===bi&&k<3)); if(hit) return {j:hit.j,a:hit.a,path};
+      path.push(nx); d=sub(nx,cur); cur=nx; }
+    return null; };
+  for(let again=true;again;){ again=false;
+    for(let i=0;i<tr.length&&!again;i++){ if(tr[i].closed) continue;
+      for(const at of [1,0]){ const t=tr[i]; if(tried.has(at?t[t.length-1]:t[0])) continue; const m=march(i,at);
+        if(!m){ tried.add(at?t[t.length-1]:t[0]); continue; } const a=at?t:t.slice().reverse();
+        if(m.j==null){ const c=a.concat(m.path); tried.add(c[c.length-1]); tr[i]=at?c:c.reverse(); again=true; break; }
+        if(m.j===i){ const c=a.concat(m.path); c.closed=true; tr[i]=c; }
+        else { const b=m.a===0?tr[m.j]:tr[m.j].slice().reverse(); tr[i]=a.concat(m.path,b); tr.splice(m.j,1); }
+        again=true; break; } } }
+  return tr.map(t=>{ const ps=t.closed?t.concat([t[0]]):t, out=[ps[0]];
+    for(let i=1;i<ps.length;i++){ const a=ps[i-1], b=ps[i], d=dist(a,b), n=Math.ceil(d/.8);
+      for(let k=1;k<n;k++){ const q=onCurve(A,B,add(a,mul(sub(b,a),k/n))); if(ok(q)&&dist(q,a)<d&&dist(q,b)<d) out.push(q); }
+      out.push(b); }
+    if(t.closed){ out.pop(); out.closed=true; } return out; }); }
 /* видимость точки линии на проекции: видна, если видна на обеих поверхностях (нормаль к наблюдателю).
    На вырожденной проекции проецирующей поверхности линия — её очерк: всегда сплошная */
 function visK(A,B,p,view,force){ if(force&&force===view) return true; const d=view==='F'?Y:Z, e=-.02; return dot(grad(A,p),d)>=e&&dot(grad(B,p),d)>=e; }
