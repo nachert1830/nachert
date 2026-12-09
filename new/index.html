@@ -6699,7 +6699,9 @@ window.PZ=(function(){
       let vb; if(S===1&&!z.inset) vb=L._vb0s; else { const w=g.B.width/S, h=g.B.height/S, U=g.U0*S, ccy=Z.cy+z.inset/2/U;
         vb=(Z.cx-w/2).toFixed(3)+' '+(ccy-h/2).toFixed(3)+' '+w.toFixed(3)+' '+h.toFixed(3); }
       if(L.getAttribute('viewBox')!==vb){ L.setAttribute('viewBox',vb); L._vbA=vb; }
-      L._zs=S; L._pzS=1; box.classList.toggle('zoomed',Z.s>1.01); z.ta();
+      /* плеер (relabel): подписи и точки растут вместе с чертежом до ×2.5 увеличения, дальше — держат размер на экране */
+      const G=z.o.relabel?Math.min(Math.max(Z.s,1),2.5):1; L._lg=G;
+      L._zs=S/G; L._pzS=1; box.classList.toggle('zoomed',Z.s>1.01); z.ta();
       try{ if(z.o.relabel) z.o.relabel(L,1); else if(window.FITLBL) FITLBL(L); }catch(e){}
       clearTimeout(st); st=setTimeout(()=>{ try{ z.o.onChange&&z.o.onChange(z.Z); }catch(e){} },160); };
     z.apply=(ms)=>{ cancelAnimationFrame(anim); anim=0; if(ms>0&&!RM()) return; if(!raf) raf=requestAnimationFrame(draw); };
@@ -7248,7 +7250,7 @@ function mount(root,t,opt){
      07.12 (S2): жесты — общий модуль PZ; 09.12 (fix1): масштаб — viewBox, подписи и точки — под масштаб в каждом кадре */
   function zoomBind(){
     const paper=root.querySelector('.pl-paper'), svg=paper&&paper.querySelector('svg.dwg'); if(!svg) return;
-    const lblScale=(L,zs)=>{ try{ const vb=L.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(L.clientWidth/vb.width,L.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const lf=Math.min(px/(u*zs),11.5*2.3); L.style.setProperty('--lf',lf+'px'); DOTPX(L,zs); window.LBLZ&&LBLZ(L);
+    const lblScale=(L,zs)=>{ try{ const vb=L.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(L.clientWidth/vb.width,L.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const g=L._lg||1, lf=Math.min(px*g/(u*zs),11.5*2.3*g); L.style.setProperty('--lf',lf+'px'); DOTPX(L,zs/g); window.LBLZ&&LBLZ(L);
       /* подписи заново расставляются под новый размер (при увеличении им просторнее) */
       if(L._lf&&Math.abs(lf/L._lf-1)>0.08&&window.DECLUTTER){ clearTimeout(L._lft); L._lft=setTimeout(()=>{ L._lf=lf; delete L.dataset.dc; DECLUTTER(L); },160); } else if(!L._lf) L._lf=lf; }catch(e){} };
     const bump=()=>{ paper.classList.add('bump'); setTimeout(()=>paper.classList.remove('bump'),260); };
