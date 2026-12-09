@@ -148,7 +148,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     for(let s=1;s<=N;s++){ const nm='билет #'+s, qs=RK3GEN.ticket(s); if(qs.length!==3){ A_(nm,'состав','задач '+qs.length); continue; }
       const [a,b,v]=qs; if(a.L!=='А'||b.L!=='Б'||v.L!=='В') A_(nm,'состав','порядок А, Б, В');
       if(!['fig','apex'].includes(a.type)) A_(nm,'лист 1','А — не фигура на прямой: '+a.type);
-      if(!['tsph','tcone','ttor'].includes(b.type)) A_(nm,'лист 2','Б — не касательная: '+b.type);
+      if(!RK3GEN.MAIN.filter(T=>T.g==='B').map(T=>T.id).includes(b.type)) A_(nm,'лист 2','Б — не касательная: '+b.type);   /* 09.12: типы Б — все шаги группы B генератора (с tocyl) */
       if(!['lsurf','proj','pl','csph','esph','monge'].includes(v.type)) A_(nm,'лист 2','В — не пересечение: '+v.type);
       if(JSON.stringify(b.given)!==JSON.stringify(v.given)) A_(nm,'лист 2','у Б и В разные чертежи «дано»');
       const surfs=v.surfs||[v.surf]; if(!surfs.includes(b.surf)) A_(nm,'лист 2','точка A не на поверхности задачи В');

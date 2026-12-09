@@ -43,7 +43,10 @@ test('пробный РК3: все типы билетов собираются,
     const bad=[]; labels(r.qb,'Б '+p.join(':'),bad); labels(r.qv,'В '+p.join(':'),bad); assert.deepEqual([...new Set(bad)].slice(0,6),[]); }
   assert.ok(kinds.has('tocyl:xcyl'),'Б на горизонтальном цилиндре: '+[...kinds].join(', '));
   assert.ok(GEN.TICKV.some(p=>p[0]==='monge'&&p[1]==='kk')&&GEN.TICKV.some(p=>p[1]==='lsph')&&GEN.TICKV.some(p=>p[1]==='lemc'));
-  for(let s=1;s<=20;s++) assert.equal(GEN.ticket(s).length,3,'билет '+s); });
+  /* 60 билетов: состав, Б — шаг группы B, у Б на цилиндре — нормаль ⟂ образующей и касательной к направляющей */
+  const Bids=GEN.MAIN.filter(T=>T.g==='B').map(T=>T.id);
+  for(let s=1;s<=60;s++){ const qs=GEN.ticket(s); assert.equal(qs.length,3,'билет '+s); const b=qs[1]; assert.ok(Bids.includes(b.type),'билет '+s+': Б — '+b.type);
+    assert.ok(Math.abs(b.surf.f(b.A))<1e-4,'билет '+s+': A на поверхности'); const g=b.surf.k==='cyl'?b.surf.d:b.surf.k==='ocyl'?b.surf.w:null; if(g) assert.ok(Math.abs(dot(b.n,g))/len(g)<1e-3,'билет '+s+': n ⟂ образующей'); } });
 
 test('разборы новых типов не повторяют друг друга',()=>{ const keys=V.map(([t,k])=>GEN.make(t,9,false,k).steps.map(s=>s.t.slice(0,50)).join('|'));
   assert.equal(new Set(keys).size,keys.length); });
