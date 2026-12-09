@@ -5506,8 +5506,17 @@ body .pl-zoom .pl-zb.past.on i{background:currentColor}
 .rkq-nn p{flex:1;min-width:0;margin:0;font-size:14.5px;line-height:1.4;color:var(--ink2)}.rkq-nn b{color:var(--ink)}
 .rkq-nnx{flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--mut);font:400 24px/1 var(--sans);cursor:pointer}
 .rkq-nnx:hover{background:var(--surf2);color:var(--ink)}.rkq-nnx:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+/* этап 3: прошлые шаги РК3 — 'rec' (два последних) как есть; 'ro' (старше и всё прошлое на последнем шаге) — тоньше и мягче, но читаемо;
+   результат (красное) и опорные точки (оранжевые) не бледнеют */
+svg.dwg .g-ro :is(line,path,polyline,polygon,ellipse,rect,circle){stroke-opacity:.58;fill-opacity:.58}
+svg.dwg .g-ro [stroke-width="1.25"],svg.dwg .g-ro [stroke-width="1.1"],svg.dwg .g-ro [stroke-width="1"]{stroke-width:.8px}
+svg.dwg .g-ro :is([stroke="#c9302c"],[stroke="#e8780c"],[fill="#e8780c"]){stroke-opacity:1;fill-opacity:1}
+svg.dwg .g-ro [stroke="#15161a"]{stroke-opacity:1}
+svg.dwg .g-ro text{opacity:.8}svg.dwg .g-ro text.lbl.r,svg.dwg .g-ro text.lbl.o{opacity:1}
+svg.dwg .g-ro .sfill,svg.dwg .g-rec .sfill{display:none}
 .pz-on.zoomed{cursor:grab}
-.pz-all{display:none;position:absolute;right:8px;top:8px;z-index:3;height:34px;padding:0 12px;border:0;border-radius:99px;background:rgba(21,22,26,.82);color:#fff;font:700 13px var(--sans);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);align-items:center}
+/* этап 3: «Весь лист» — внизу слева, маленькая и полупрозрачная: не закрывает подписи у верхнего края и кнопку «на весь экран» */
+.pz-all{display:none;position:absolute;left:8px;bottom:8px;z-index:3;height:30px;padding:0 11px;opacity:.88;border:0;border-radius:99px;background:rgba(21,22,26,.82);color:#fff;font:700 13px var(--sans);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);align-items:center}
 .pz-on.zoomed>.pz-all{display:inline-flex}
 .pz-all:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pz-on.zoomed:active{cursor:grabbing}
@@ -5858,7 +5867,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <div class="rkq-meter rkq-ready" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Готов к РК3 на 0 %">
 <div class="rkq-mt"><b>Готов к РК3</b><span>0 %</span></div>
 <div class="rkq-bar"><i style="width:0%"></i></div>
-<p class="rkq-done">Пройдено 0 из 16 шагов</p></div>
+<p class="rkq-done">Пройдено 0 из 15 шагов</p></div>
 <a class="btn pri lg rkp-go" href="#/ng/rk3/p/perp" data-rk3pick="">Начать: шаг 1 →</a>
 </section>
 <div class="rkq-nn" role="note" data-rk3nn=""><p><b>Добавили шаги 12–15</b> — задачи как на РК3.</p><button type="button" class="rkq-nnx" data-rk3nnx="" aria-label="Закрыть сообщение">×</button></div>
@@ -5948,6 +5957,10 @@ const PAL = {
   dim:'#3567b5',        // размерные
   conn:'#9dbbe0',       // линии связи — тонкие светло-синие, как в учебнике
   ghost:'#cfd2d8',      // подложка
+  key:'#e8780c',        // РК3 (этап 3): опорные и характерные точки — оранжевые
+  med:'#1d8a4e',        // РК3: посредники (сферы, плоскости уровня, параллели) и их сечения — зелёные
+  perp:'#d23a30',       // РК3: перпендикуляры к образующим (сферы с переменным центром) — тонкие красные
+  axg:'#8a909a',        // РК3: оси и центровые — тонкие штрихпунктирные серые
   halo:'#ffd23f'        // маркер нового шага — жёлтый текстовыделитель (по этому цвету плеер рисует новые линии «от руки»)
 };
 /* толщины — экранные пиксели (svg.dwg рисует линии с vector-effect:non-scaling-stroke): ГОСТ 2.303 — основная s, тонкая s/3…s/2 */
@@ -6021,6 +6034,9 @@ function svg(scene){
     const rest=src.filter(it=>!(it&&it.under)); let k=-1; rest.forEach((it,i)=>{ if(it&&it.k==='thin'&&(it._g||'given')==='given') k=i; });
     return k<0?src:[...rest.slice(0,k+1),...u,...rest.slice(k+1)]; })(scene.items);
   const scn = {w:W0,h:H0,ox,oy,rom:scene.rom!==undefined?scene.rom:romScene(scene.fitTo||scene.items)};
+  /* рамка очерков поверхностей (условие задачи): у неё обрезаются сферы-посредники (этап 3) */
+  { const cs=(scene.fitTo||scene.items).filter(it=>it&&(it._g||'given')==='given'&&/^(main|s1|s2|hid)$/.test(it.k||'main')&&/^(seg|poly|curve|circ|ell|arc)$/.test(it.t)), mm=cs.length?measure(cs):null;
+    if(mm) scn.core=[mm.x0,mm.y0,mm.x1,mm.y1]; }
   /* 1) подложки (hatch, fill) */
   const back=[], out=[];
   const ctxB = { T, out:back, scene:scn };
@@ -6095,10 +6111,15 @@ const K = { main:[PAL.ink,null,W.main], thin:[PAL.thin,null,W.thin],
   paper:['#ffffff',null,W.main+1.8],
   /* 09.12, темы «Сферы» РК3: поверхность 1 — зелёная, поверхность 2 — фиолетовая (очерк, ось, отрезки-окружности на ней);
      вспомогательная сфера — тонкая штрихпунктирная синяя */
-  s1:[PAL.s1,null,W.main], s1a:[PAL.s1,'14 3 2 3',1], s1c:[PAL.s1,null,1.7],
-  s2:[PAL.s2,null,W.main], s2a:[PAL.s2,'14 3 2 3',1], s2c:[PAL.s2,null,1.7],
-  sph:[PAL.aux,'12 3 2 3',1], cen:[PAL.cen,null,1.5] };   /* «ластик»: закрывает линию условия, которая на ответе оказалась невидимой */
-const LC = { res:'r', resd:'r', aux:'a', auxd:'a', grn:'g', grnd:'g', s1:'g', s1a:'g', s1c:'g', s2:'v', s2a:'v', s2c:'v', sph:'a', cen:'o' };
+  /* этап 3 (по эталону владельца, ЕСКД): очерки поверхностей — толстые чёрные (s1, s2), оси — тонкие штрихпунктирные серые (s1a, s2a, ax),
+     сечения посредником на π₂ — сплошные зелёные отрезки (s1c, s2c, sec), сфера-посредник — зелёная штриховая дуга (sph),
+     следы плоскостей-посредников — тонкие зелёные (med), параллели на π₁ — тонкие зелёные штриховые (medd), лучи из центра — зелёные (ray),
+     перпендикуляры к образующим — тонкие красные (cen, perp) */
+  s1:[PAL.ink,null,W.main], s1a:[PAL.axg,'14 3 2 3',.8], s1c:[PAL.med,null,1.25],
+  s2:[PAL.ink,null,W.main], s2a:[PAL.axg,'14 3 2 3',.8], s2c:[PAL.med,null,1.25],
+  sph:[PAL.med,'7 4',1], cen:[PAL.perp,null,1], perp:[PAL.perp,null,1], ax:[PAL.axg,'14 3 2 3',.8],
+  sec:[PAL.med,null,1.25], med:[PAL.med,null,1], medd:[PAL.med,'5 3.5',.9], ray:[PAL.med,null,.9] };   /* «ластик»: закрывает линию условия, которая на ответе оказалась невидимой */
+const LC = { res:'r', resd:'r', aux:'a', auxd:'a', grn:'g', grnd:'g', s1:'', s1a:'', s1c:'g', s2:'', s2a:'', s2c:'g', sph:'g', cen:'r', perp:'r', sec:'g', med:'g', medd:'g', ray:'g', key:'o', medp:'g', ax:'' };
 function kk(k){ return K[k||'main']||K.main; }
 
 const ANC = {
@@ -6181,7 +6202,9 @@ curve(it,ctx){ const k=kk(it.k); const p=it.p.map(q=>ctx.T(q));
 
 /* точка с подписью */
 pt(it,ctx){ const P=ctx.T(it.at);
-  const c = it.k==='res'?PAL.res : it.k==='aux'?PAL.aux : it.k==='grn'?PAL.grn : /^(s[12]|cen)/.test(it.k||'')?PAL[it.k==='cen'?'cen':it.k.slice(0,2)] : PAL.ink;
+  /* этап 3: key — опорные / характерные точки (оранжевые), medp — промежуточные точки (маленькие, цвет посредника), cen — центр сферы */
+  const c = it.k==='res'?PAL.res : it.k==='key'?PAL.key : it.k==='medp'?PAL.med : it.k==='aux'?PAL.aux : it.k==='grn'?PAL.grn : it.k==='cen'?PAL.key : /^s[12]/.test(it.k||'')?PAL.ink : PAL.ink;
+  if(it.k==='medp'&&!it.r) it=Object.assign({},it,{r:2});
   if(ctx.halo){ ctx.out.push(el('circle',{cx:P[0],cy:P[1],r:7,fill:PAL.halo,'fill-opacity':.6})); return; }
   if(!it.nodot) ctx.out.push(el('circle',{class:'pd','data-pr':N((it.r||2.6)/2.6),cx:P[0],cy:P[1],r:it.r||2.6,fill:it.hollow?'#fff':c,stroke:c,'stroke-width':1.3}));
   if(it.l) text(ctx,it.at,it.l,'lbl pt '+(LC[it.k]||''),...anc(it.la)); },
@@ -6239,7 +6262,21 @@ tick(it,ctx){ const m=mid(it.a,it.b), d=unit(sub(it.b,it.a)), n=[-d[1],d[0]];
     line(ctx,[c[0]-n[0]*4,c[1]-n[1]*4],[c[0]+n[0]*4,c[1]+n[1]*4],col,null,W.thin); } },
 
 /* окружность */
-circ(it,ctx){ const C=ctx.T(it.c); const k=kk(it.k||'main');
+circ(it,ctx){ const C=ctx.T(it.c); let k=kk(it.k||'main');
+  /* этап 3: окружность-сечение на π₁ (параллель) — тонкая зелёная штриховая */
+  if(/^s[12]c$|^sec$/.test(it.k||'')) k=K.medd;
+  /* сфера-посредник — только дуги около поверхностей (рамка очерков, ctx.scene.core), а не целая окружность на весь лист */
+  if(it.cls==='sfill') return;   /* этап 3: заливку текущей сферы не рисуем — сфера показана дугами */
+  if(it.k==='sph'&&!it.ns&&!it.fill&&!ctx.halo&&ctx.scene.core){ const Q=ctx.scene.core, w=Q[2]-Q[0], h=Q[3]-Q[1], m=Math.max(6,.1*Math.max(w,h)),
+      inb=p=>p[0]>=Q[0]-m&&p[0]<=Q[2]+m&&p[1]>=Q[1]-m&&p[1]<=Q[3]+m, n=180, P=[];
+    for(let i=0;i<n;i++){ const a=i/n*2*Math.PI; P.push([it.c[0]+it.r*Math.cos(a),it.c[1]-it.r*Math.sin(a)]); }
+    const ins=P.map(inb); if(!ins.every(Boolean)){ if(!ins.some(Boolean)) return;
+      let st=ins.findIndex(v=>!v); const runs=[]; let cur=null;
+      for(let j=1;j<=n;j++){ const i=(st+j)%n; if(ins[i]){ (cur||(cur=[])).push(P[i]); } else if(cur){ runs.push(cur); cur=null; } } if(cur) runs.push(cur);
+      runs.forEach(r=>{ if(r.length<2) return; path(ctx,'M'+r.map(q=>ctx.T(q).join(',')).join(' L'),k[0],k[1],it.w||k[2]); });
+      if(it.l){ const r=runs.reduce((a,b)=>b.length>a.length?b:a,runs[0]), q=r[Math.floor(r.length*.15)]||r[0], d=[q[0]-it.c[0],q[1]-it.c[1]];
+        text(ctx,q,it.l,'lbl '+(LC[it.k]||''),d[0]>=0?5:-5,d[1]>0?13:-5,d[0]>=0?'start':'end'); }
+      return; } }
   if(ctx.halo){ if(it.ns) return; ctx.out.push(el('circle',{cx:C[0],cy:C[1],r:N(it.r),fill:'none',stroke:PAL.halo,'stroke-width':7,'stroke-opacity':.55})); return; }
   /* 09.12: it.fill — лёгкая заливка цветом линии (доля непрозрачности), it.ns — без контура, it.cls — класс (sfill: только на текущем шаге) */
   ctx.out.push(el('circle',{class:it.cls,cx:C[0],cy:C[1],r:N(it.r),fill:it.fill?k[0]:'none',style:it.fill?'fill-opacity:'+it.fill:undefined,
@@ -29885,12 +29922,12 @@ const GR=[
  {id:'B',t:'Задача Б — касательная плоскость и нормаль',s:'Лист 2. Теория словами + построение: сфера, конус, тор'},
  {id:'V',t:'Задача В — пересечения',s:'Лист 2, тот же чертёж. Теория словами + построение: прямая и поверхность или две поверхности'}];
 /* методика шага (idea, alg, th …) дописывается в эти записи ответом сервера — только при доступе */
-const TOPICS=[{id:'perp',g:'A',t:'Перпендикуляр к прямой',sub:'основание и длина без преобразования'},{id:'fig',g:'A',t:'Фигура на прямой',sub:'квадрат, ромб, треугольники, параллельные прямые'},{id:'apex',g:'A',t:'Вершина на другой прямой',sub:'плоскость ⟂ прямой через её точку'},{id:'tsph',g:'B',t:'Касательная плоскость к сфере',sub:'нормаль — через центр'},{id:'tcone',g:'B',t:'Касательная плоскость к конусу и цилиндру',sub:'касается вдоль образующей'},{id:'ttor',g:'B',t:'Касательная плоскость к тору',sub:'нормаль — через центр образующей дуги'},{id:'lsurf',g:'V',t:'Прямая и поверхность',sub:'точки входа и выхода'},{id:'proj',g:'V',t:'Одна поверхность — проецирующая',sub:'линия уже есть на одной проекции'},{id:'pl',g:'V',t:'Посредники — плоскости уровня',sub:'оси параллельны: конус, сфера, тор'},{id:'csph',g:'V',cam:1,t:'Сферы с постоянным центром',sub:'оси пересекаются: сфера и цилиндр, конус и цилиндр'},{id:'esph',g:'V',cam:1,t:'Сферы с переменным центром',sub:'тор и цилиндр или конус вращения'},
+const TOPICS=[{id:'perp',g:'A',t:'Перпендикуляр к прямой',sub:'основание и длина без преобразования'},{id:'fig',g:'A',t:'Фигура на прямой',sub:'квадрат, ромб, треугольники, параллельные прямые'},{id:'apex',g:'A',t:'Вершина на другой прямой',sub:'плоскость ⟂ прямой через её точку'},{id:'tsph',g:'B',t:'Касательная плоскость к сфере',sub:'нормаль — через центр'},{id:'tcone',g:'B',t:'Касательная плоскость к конусу и цилиндру',sub:'касается вдоль образующей'},{id:'ttor',g:'B',cam:1,t:'Касательная плоскость к тору',sub:'нормаль — через центр образующей дуги'},{id:'lsurf',g:'V',cam:1,t:'Прямая и поверхность',sub:'точки входа и выхода'},{id:'proj',g:'V',cam:1,t:'Одна поверхность — проецирующая',sub:'линия уже есть на одной проекции'},{id:'pl',g:'V',cam:1,t:'Посредники — плоскости уровня',sub:'оси параллельны: конус, сфера, тор'},{id:'csph',g:'V',cam:1,t:'Сферы с постоянным центром',sub:'оси пересекаются: сфера и цилиндр, конус и цилиндр'},{id:'esph',g:'V',cam:1,t:'Сферы с переменным центром',sub:'тор и цилиндр или конус вращения'},
  /* 09.12: шаги по билетам кафедры (figx, tocyl, lsx). fix1, решение владельца: это обычные шаги в конце плана, перед пробным РК3;
     процент — по всем шагам (MAIN). Число шагов нигде не пишется числом — только MAIN.length */
- {id:'figx',g:'A',t:'Фигуры как на РК3',sub:'ромб 3 : 4 и «диагональ = стороне», прямоугольник по отношению сторон, основание = k·высота'},{id:'tocyl',g:'B',t:'Касательная к цилиндру общего вида',sub:'наклонный цилиндр и цилиндр с осью ∥ x: касается вдоль образующей'},{id:'lsx',g:'V',t:'Наклонный цилиндр и тор с осью ⟂ π₂',sub:'прямая и поверхность; тор и цилиндр ⟂ π₂'},
+ {id:'figx',g:'A',t:'Фигуры как на РК3',sub:'ромб 3 : 4 и «диагональ = стороне», прямоугольник по отношению сторон, основание = k·высота'},{id:'tocyl',g:'B',t:'Касательная к цилиндру общего вида',sub:'наклонный цилиндр и цилиндр с осью ∥ x: касается вдоль образующей'},{id:'lsx',g:'V',cam:1,t:'Наклонный цилиндр и тор с осью ⟂ π₂',sub:'прямая и поверхность; тор и цилиндр ⟂ π₂'},
  /* 09.12: шаг «Теорема Монжа» — обычный, в конце */
- {id:'monge',g:'V',t:'Теорема Монжа',sub:'два цилиндра, цилиндр и конус, два конуса — линия из двух плоских кривых'}];
+ {id:'monge',cam:1,g:'V',t:'Теорема Монжа',sub:'два цилиндра, цилиндр и конус, два конуса — линия из двух плоских кривых'}];
 const TOP=id=>TOPICS.find(t=>t.id===id);
 const MAIN=TOPICS.filter(t=>!t.x), EXTRA=TOPICS.filter(t=>t.x);
 const NUM=T=>T.x?String(MAIN.length+EXTRA.indexOf(T)+1):String(MAIN.indexOf(T)+1);
@@ -30255,7 +30292,10 @@ function lockHTML(T){ return `<div class="rk3-lock"><span class="rk3-lock-i" ari
 function figItems(q,upto,mark){ const inc=q.steps.filter((s,i)=>upto==null||i<=upto), drop=new Set(inc.map(s=>s.drop).filter(Boolean));
   let it=[L.axis()].concat(drop.size?q.given.filter(x=>!drop.has(x._id)):q.given);
   /* 07.12 (S2): на шаге прошлые построения — 'old' (блеклые, тоньше), текущий — 'new'; условие остаётся тушью */
-  q.steps.forEach((s,i)=>{ if(upto!=null&&i>upto) return; it=it.concat(mark?s.it.map(x=>Object.assign({},x,{_g:i===upto?'new':'old'})):s.it); });
+  /* этап 3 (просьба владельца «не делай сразу блеклыми шаги»): построения двух прошлых шагов — в полном цвете ('rec'), старше — мягче ('ro',
+     но читаемо); результат (красная линия, опорные точки) не бледнеет никогда. На последнем шаге — чистый итоговый лист: всё прошлое — 'ro' */
+  const last=upto!=null&&upto>=q.steps.length-1;
+  q.steps.forEach((s,i)=>{ if(upto!=null&&i>upto) return; const g=i===upto?'new':!last&&upto-i<=2?'rec':'ro'; it=it.concat(mark?s.it.map(x=>Object.assign({},x,{_g:g})):s.it); });
   return it; }
 /* ══════════════ 3D шага (03.12) ══════════════
    Сервер (server/lib/rk3/index.js → ser) отдаёт у элементов чертежа точки в пространстве (p3), поверхности (s3) и линию
@@ -30296,10 +30336,11 @@ function open3d(q,k,o){ if(!has3d(q)) return false; try{ TASK3D.open(part3(q),0,
     return true; }catch(e){ console.error(e); return false; } }
 const BTN3D=`<button type="button" class="rk3-3d" data-s3d aria-label="Открыть шаг в 3D: повернуть, посмотреть плоскости и поверхности"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg>3D</button>`;
 function figHTML(q,mode,k){ /* mode: 'given' | 'sol' | 'step' */
-  const all=figItems(q,null), items=mode==='given'?[L.axis()].concat(q.given):mode==='step'?figItems(q,k,true):all;
+  /* этап 3: итоговый чертёж (разборы и листы пробного РК3) — как на хорошем листе: результат в полную силу, построения тоньше (как последний шаг) */
+  const all=figItems(q,null), items=mode==='given'?[L.axis()].concat(q.given):mode==='step'?figItems(q,k,true):q.steps.length?figItems(q,q.steps.length-1,true):all;
   return DRAW.svg({items,fitTo:all.concat(q.pair?figItems(q.pair,null):[]),halo:mode==='step',alt:mode==='given'?'Условие задачи':mode==='step'?'Шаг '+(k+1)+' решения':'Условие и решение',max:620,pad:8}); }
 /* 09.12: легенда цветов (q.legend с сервера: [{k,t}]) — у тем, где цвет несёт смысл (сферы-посредники) */
-const LEGC={s1:'#1f7a4f',s2:'#7c3aad',sph:'#3567b5',cen:'#c2610c',res:'#c9302c'};
+const LEGC={s1:'#15161a',s2:'#15161a',sph:'#1d8a4e',cen:'#d23a30',res:'#c9302c',key:'#e8780c'};   /* этап 3: цвета по смыслу (PAL) */
 function legHTML(q){ const L=q&&Array.isArray(q.legend)?q.legend:null; if(!L||!L.length) return '';
   return '<div class="rk3-leg" aria-hidden="true">'+L.map(x=>'<span><i class="lg-'+esc(x.k)+'" style="border-color:'+(LEGC[x.k]||'#15161a')+'"></i><b>'+esc(x.t)+'</b><em>'+esc(x.s||x.t)+'</em></span>').join('')+'</div>'; }
 function coordsHTML(q){ const rows=[]; Object.keys(q.coords||{}).forEach(k=>rows.push([k,q.coords[k]])); (q.sizes||[]).forEach(x=>rows.push(x));
@@ -30469,6 +30510,8 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(pd) loadTopics();
   const L=P.per.map(x=>({t:x.T.t,h:HR('ng','rk3','p',x.T.id),ok:x.ok,lock:!pd&&!isOpen(x.T.id),inl:!pd&&isMem(x.T.id)&&!signed(),nw:isNew(x.T.id,x.st)})).concat([{t:'Пробный РК3',h:HR('ng','rk3','x'),ok:s.x.best>=3,lock:!pd,n:'⚑'}]);
   const N=L.length, done=L.filter(x=>x.ok).length, cur=L.findIndex(x=>!x.ok), pc=Math.round(done/N*100);
+  /* этап 3: «Пройдено N из M» — M шагов без пробного РК3 (пробный — отдельная строка плана) */
+  const NS=MAIN.length, dS=P.per.filter(x=>x.ok).length;
   /* повтор: пройденный шаг, срок которого пришёл, — раньше нового (самый просроченный первым) */
   const td=day(), rv=P.per.map((x,i)=>({i,d:dueDay(x.st)})).filter(x=>x.d!=null&&x.d<=td).sort((a,b)=>a.d-b.d)[0]||null;
   /* 06.12: движок (../lk/lib/rk3engine.js, docs/RK3-ENGINE.md) — готовность к дню РК3 и следующий ход; не загрузился — как раньше */
@@ -30483,9 +30526,9 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
     ${RD?`<div class="rkq-meter rkq-ready" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${rp}" aria-label="Готов к РК3 на ${rp} %">
      <div class="rkq-mt"><b>Готов к РК3</b><span>${rp} %</span></div>
      <div class="rkq-bar"><i style="width:${rp}%"></i></div>
-     <p class="rkq-done">Пройдено ${done} из ${N} шагов</p></div>`
-    :`<div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${done}" aria-label="Пройдено ${done} из ${N} шагов">
-     <div class="rkq-mt"><b>${done===N?'Все шаги пройдены':'Пройдено '+done+' из '+N+' шагов'}</b><span>${pc}%</span></div>
+     <p class="rkq-done">Пройдено ${dS} из ${SHG(NS)}</p></div>`
+    :`<div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${NS}" aria-valuenow="${dS}" aria-label="Пройдено ${dS} из ${SHG(NS)}">
+     <div class="rkq-mt"><b>${dS===NS?'Все шаги пройдены':'Пройдено '+dS+' из '+SHG(NS)}</b><span>${pc}%</span></div>
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>`}
     ${go>=0?`<a class="btn pri lg rkp-go" href="${L[go].h}" data-rk3pick=""${L[go].inl?' data-rk3in=""':''}>${pk.kind==='exam'?'Пробный РК3':(go<MAIN.length&&P.per[go].ok?'Повторить: шаг ':done?'Продолжить: шаг ':'Начать: шаг ')+(go+1)} →</a>`
      :rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
