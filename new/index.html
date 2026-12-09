@@ -879,9 +879,8 @@ footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mut);fon
 /* ═════════ v3+: плеер, тетрадь ═════════ */
 svg.dwg text.lbl.g{fill:#1b6b45}svg.dwg text.lbl.v{fill:#6b2f99}svg.dwg text.lbl.o{fill:#a8520a}svg.dwg .g-old .sfill{display:none}
 /* 09.12: легенда цветов у листа РК3 (темы «Сферы») */
-.rk3-fig{position:relative}.rk3-leg{position:absolute;left:84px;right:104px;top:10px;z-index:2;pointer-events:none;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;padding:0;font:600 12px/1.35 var(--sans);color:#1f2430}.rk3-leg span{display:flex;align-items:center;gap:5px;white-space:nowrap;padding:1px 6px;border-radius:7px;background:rgba(255,255,255,.92)}.rk3-leg i{display:block;width:16px;height:0;border-top:2px solid;flex:none}.rk3-leg i.lg-sph{border-top:2px dashed}.rk3-leg i.lg-res{border-top-width:3px}.rk3-leg i.lg-key{width:9px;height:9px;border:0;border-radius:50%;background:currentColor;color:#e8780c}.rk3-leg em{font-style:normal;display:none}@media (max-width:899px){.rk3-leg{left:62px;right:44px;top:8px;gap:1px 6px;font-size:11px;line-height:1.3}.rk3-leg span{gap:3px;padding:1px 4px}.rk3-leg i{width:11px}.rk3-leg b{display:none}.rk3-leg em{display:inline}}   /* проход 2: легенда — строкой сверху между «3D» и кнопками, не на поле у оси x; тёмный текст */
+.rk3-fig{position:relative}.rk3-leg{position:absolute;right:8px;bottom:8px;z-index:2;pointer-events:none;display:flex;flex-direction:column;gap:2px;padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.9);box-shadow:0 1px 4px rgba(10,20,40,.12);font:600 11px/1.3 var(--sans);color:#3a4150}.rk3-leg span{display:flex;align-items:center;gap:6px;white-space:nowrap}.rk3-leg i{display:block;width:18px;height:0;border-top:2px solid;flex:none}.rk3-leg i.lg-sph{border-top:1.5px dashed}.rk3-leg i.lg-res{border-top-width:3px}.rk3-leg em{font-style:normal;display:none}.pz-on.zoomed .rk3-leg{opacity:.3}@media (max-width:600px){.rk3-leg{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:1px 7px;max-width:64%;font-size:9.5px;line-height:1.25;padding:2px 6px;right:5px;bottom:5px;background:rgba(255,255,255,.8)}.rk3-leg span{gap:3px}.rk3-leg i{width:10px}.rk3-leg b{display:none}.rk3-leg em{display:inline}}
 svg.dwg text.lbl.pt{font-size:12px}
-.rk3-fig svg.dwg text.lbl{stroke:#fff;stroke-width:calc(var(--lf,13px)*.25);paint-order:stroke fill;stroke-linejoin:round}   /* проход 2: белый ореол ≈3 px — подпись читается поверх линий */
 svg.dwg .g-old{opacity:.92}
 /* свой цвет у каждого посредника: сам посредник, сечения тел, линии связи и точки — одним цветом (DRAW: it.col → g.mc) */
 svg.dwg .mc :is(line,path,polyline,polygon,ellipse){stroke:var(--mc)!important}
@@ -5517,8 +5516,7 @@ svg.dwg .g-ro text{opacity:.8}svg.dwg .g-ro text.lbl.r,svg.dwg .g-ro text.lbl.o{
 svg.dwg .g-ro .sfill,svg.dwg .g-rec .sfill{display:none}
 .pz-on.zoomed{cursor:grab}
 /* этап 3: «Весь лист» — внизу слева, маленькая и полупрозрачная: не закрывает подписи у верхнего края и кнопку «на весь экран» */
-.pz-all{display:none;position:absolute;right:56px;top:8px;z-index:6;width:40px;height:40px;padding:0;opacity:.9;border:0;border-radius:12px;background:rgba(21,22,26,.82);color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);align-items:center;justify-content:center}   /* проход 2: «Весь лист» — значок сверху справа, рядом с «на весь экран»; не закрывает ось x и низ чертежа */
-@media (max-width:899px){.pz-all{right:6px;top:6px;width:32px;height:32px;border-radius:10px}.rkp-one .pz-all{right:6px}}
+.pz-all{display:none;position:absolute;left:8px;bottom:8px;z-index:3;height:30px;padding:0 11px;opacity:.88;border:0;border-radius:99px;background:rgba(21,22,26,.82);color:#fff;font:700 13px var(--sans);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);align-items:center}
 .pz-on.zoomed>.pz-all{display:inline-flex}
 .pz-all:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pz-on.zoomed:active{cursor:grabbing}
@@ -5966,7 +5964,7 @@ const PAL = {
   halo:'#ffd23f'        // маркер нового шага — жёлтый текстовыделитель (по этому цвету плеер рисует новые линии «от руки»)
 };
 /* толщины — экранные пиксели (svg.dwg рисует линии с vector-effect:non-scaling-stroke): ГОСТ 2.303 — основная s, тонкая s/3…s/2 */
-const W = { main:2.3, thin:0.85, aux:1.1, res:2.8, conn:0.7, dim:0.8 };   /* проход 2: линия пересечения 2,8 px — видна на телефоне без зума */
+const W = { main:2.3, thin:0.85, aux:1.1, res:2.5, conn:0.7, dim:0.8 };
 
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
@@ -6035,37 +6033,10 @@ function svg(scene){
     const u=src.filter(it=>it&&it.under); if(!u.length) return src;
     const rest=src.filter(it=>!(it&&it.under)); let k=-1; rest.forEach((it,i)=>{ if(it&&it.k==='thin'&&(it._g||'given')==='given') k=i; });
     return k<0?src:[...rest.slice(0,k+1),...u,...rest.slice(k+1)]; })(scene.items);
-  /* проход 2: подписи совпавших точек и невидимых проекций (только вид — данные и тексты шагов не меняются).
-     Две точки в одном месте проекции (на π₂ передняя и задняя на одной линии связи) — одна подпись «5″≡(6″)»: первой — видимая
-     (ближе к наблюдателю: больше y на π₂, больше z на π₁ — по координатам точки в пространстве p3), невидимая в скобках; вторую не подписываем.
-     На π₁ точка только на невидимой (штриховой) части линии пересечения — «(5′)», по тем же данным видимости, что у линии */
-  (function(){ const P=[]; items.forEach((it,i)=>{ if(it&&it.t==='pt'&&it.l&&it.at&&!/[≡(]/.test(String(it.l))&&/^\d+[₀-₉]*[′″]$/.test(String(it.l))) P.push(i); });   /* только точки линии (номера), не центры C, O */
-    if(P.length<1) return; const done=new Set(), z3=(it,j)=>it.p3&&it.p3.at&&isFinite(it.p3.at[j])?+it.p3.at[j]:null;
-    P.forEach(i=>{ if(done.has(i)) return; const a=items[i], gr=P.filter(j=>!done.has(j)&&Math.hypot(items[j].at[0]-a.at[0],items[j].at[1]-a.at[1])<1.6);
-      const ls=[...new Set(gr.map(j=>items[j].l))]; if(gr.length<2||ls.length!==2) return; gr.forEach(j=>done.add(j));
-      const top=items[i].at[1]<0, ax=top?1:2, rep=ls.map(l=>gr.filter(j=>items[j].l===l).pop()), v=rep.map(j=>z3(items[j],ax));
-      const ord=v[0]!=null&&v[1]!=null&&v[1]>v[0]?[1,0]:[0,1], lab=ls[ord[0]]+'≡('+ls[ord[1]]+')', last=Math.max(...gr);
-      gr.forEach(j=>{ items[j]=Object.assign({},items[j],{l:j===last?lab:''}); }); });
-    const src=scene.fitTo||scene.items||[], R=[], D=[]; src.forEach(it=>{ if(it&&(it.k==='res'||it.k==='resd')&&Array.isArray(it.p)&&it.p.length>1&&it.p.every(q=>q&&q[1]>0)) (it.k==='res'?R:D).push(it.p); });
-    if(!D.length) return; const dl=(L,q)=>{ let d=1e9; L.forEach(p=>{ for(let k=1;k<p.length;k++){ const a=p[k-1], b=p[k], ab=[b[0]-a[0],b[1]-a[1]], l2=ab[0]*ab[0]+ab[1]*ab[1]||1,
-        t=Math.max(0,Math.min(1,((q[0]-a[0])*ab[0]+(q[1]-a[1])*ab[1])/l2)); d=Math.min(d,Math.hypot(a[0]+ab[0]*t-q[0],a[1]+ab[1]*t-q[1])); } }); return d; };
-    P.forEach(i=>{ const it=items[i]; if(done.has(i)||!(it.at[1]>0)||!/′$/.test(it.l)) return; if(dl(D,it.at)<1.6&&dl(R,it.at)>2.4) items[i]=Object.assign({},it,{l:'('+it.l+')'}); }); })();
   const scn = {w:W0,h:H0,ox,oy,rom:scene.rom!==undefined?scene.rom:romScene(scene.fitTo||scene.items)};
   /* рамка очерков поверхностей (условие задачи): у неё обрезаются сферы-посредники (этап 3) */
   { const cs=(scene.fitTo||scene.items).filter(it=>it&&(it._g||'given')==='given'&&/^(main|s1|s2|hid)$/.test(it.k||'main')&&/^(seg|poly|curve|circ|ell|arc)$/.test(it.t)), mm=cs.length?measure(cs):null;
-    if(mm) scn.core=[mm.x0,mm.y0,mm.x1,mm.y1];
-    /* проход 2: выпуклые оболочки очерков каждой поверхности (s1, s2) отдельно на π₂ (v < 0) и π₁ (v > 0) — по ним сфера-посредник
-       обрезается до общей зоны двух поверхностей (дуги между пересечениями с очерками обеих), а не до рамки всего листа */
-    const P={s1:[[],[]],s2:[[],[]]}, put=(k,q)=>{ if(q&&isFinite(q[0])&&isFinite(q[1])) P[k][q[1]<0?0:1].push(q); };
-    cs.forEach(it=>{ const k=it.k; if(k!=='s1'&&k!=='s2') return;
-      if(it.t==='seg'){ put(k,it.a); put(k,it.b); } else if(it.p) it.p.forEach(q=>put(k,q));
-      else if(it.t==='circ') for(let i=0;i<32;i++){ const a=i/32*2*Math.PI; put(k,[it.c[0]+it.r*Math.cos(a),it.c[1]-it.r*Math.sin(a)]); }
-      else if(it.t==='arc') arcPts(it).forEach(q=>put(k,q)); });
-    const hull=Q=>{ if(Q.length<3) return null; Q=Q.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]), lo=[], up=[];
-      Q.forEach(q=>{ while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0) lo.pop(); lo.push(q); });
-      Q.slice().reverse().forEach(q=>{ while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0) up.pop(); up.push(q); });
-      const h=lo.slice(0,-1).concat(up.slice(0,-1)); return h.length>2?h:null; };
-    if(P.s1[0].length+P.s1[1].length&&P.s2[0].length+P.s2[1].length) scn.hull={s1:P.s1.map(hull),s2:P.s2.map(hull)}; }
+    if(mm) scn.core=[mm.x0,mm.y0,mm.x1,mm.y1]; }
   /* 1) подложки (hatch, fill) */
   const back=[], out=[];
   const ctxB = { T, out:back, scene:scn };
@@ -6089,7 +6060,7 @@ function svg(scene){
   if(cur!==null) out.push('</g>');
   const VW=W0+pad*2, VH=H0+pad*2;
   const maxw = scene.max || Math.min(Math.round(VW*1.5),760);
-  return `<svg class="dwg" style="max-width:${maxw}px" viewBox="0 0 ${N(VW)} ${N(VH)}" data-ax0="${N(oy+pad)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(scene.alt||'чертёж')}">
+  return `<svg class="dwg" style="max-width:${maxw}px" viewBox="0 0 ${N(VW)} ${N(VH)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(scene.alt||'чертёж')}">
 <defs>
  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="${PAL.dim}"/></marker>
  <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="${PAL.res}"/></marker>
@@ -6142,12 +6113,12 @@ const K = { main:[PAL.ink,null,W.main], thin:[PAL.thin,null,W.thin],
      вспомогательная сфера — тонкая штрихпунктирная синяя */
   /* этап 3 (по эталону владельца, ЕСКД): очерки поверхностей — толстые чёрные (s1, s2), оси — тонкие штрихпунктирные серые (s1a, s2a, ax),
      сечения посредником на π₂ — сплошные зелёные отрезки (s1c, s2c, sec), сфера-посредник — зелёная штриховая дуга (sph),
-     следы плоскостей-посредников — тонкие зелёные (med), параллели на π₁ — тонкие светло-зелёные штриховые (medd; проход 2: тоньше и светлее, чтобы точки и кривая были ярче), лучи из центра — зелёные (ray),
+     следы плоскостей-посредников — тонкие зелёные (med), параллели на π₁ — тонкие зелёные штриховые (medd), лучи из центра — зелёные (ray),
      перпендикуляры к образующим — тонкие красные (cen, perp) */
   s1:[PAL.ink,null,W.main], s1a:[PAL.axg,'14 3 2 3',.8], s1c:[PAL.med,null,1.25],
   s2:[PAL.ink,null,W.main], s2a:[PAL.axg,'14 3 2 3',.8], s2c:[PAL.med,null,1.25],
   sph:[PAL.med,'7 4',1], cen:[PAL.perp,null,1], perp:[PAL.perp,null,1], ax:[PAL.axg,'14 3 2 3',.8],
-  sec:[PAL.med,null,1.25], med:[PAL.med,null,1], medd:['#8cc7a6','4 3',.75], ray:[PAL.med,null,.9] };   /* «ластик»: закрывает линию условия, которая на ответе оказалась невидимой */
+  sec:[PAL.med,null,1.25], med:[PAL.med,null,1], medd:[PAL.med,'5 3.5',.9], ray:[PAL.med,null,.9] };   /* «ластик»: закрывает линию условия, которая на ответе оказалась невидимой */
 const LC = { res:'r', resd:'r', aux:'a', auxd:'a', grn:'g', grnd:'g', s1:'', s1a:'', s1c:'g', s2:'', s2a:'', s2c:'g', sph:'g', cen:'r', perp:'r', sec:'g', med:'g', medd:'g', ray:'g', key:'o', medp:'g', ax:'' };
 function kk(k){ return K[k||'main']||K.main; }
 
@@ -6233,12 +6204,9 @@ curve(it,ctx){ const k=kk(it.k); const p=it.p.map(q=>ctx.T(q));
 pt(it,ctx){ const P=ctx.T(it.at);
   /* этап 3: key — опорные / характерные точки (оранжевые), medp — промежуточные точки (маленькие, цвет посредника), cen — центр сферы */
   const c = it.k==='res'?PAL.res : it.k==='key'?PAL.key : it.k==='medp'?PAL.med : it.k==='aux'?PAL.aux : it.k==='grn'?PAL.grn : it.k==='cen'?PAL.key : /^s[12]/.test(it.k||'')?PAL.ink : PAL.ink;
-  /* проход 2: опорные точки крупнее и с белой обводкой (видны поверх красной линии), промежуточные — заметные */
-  if(it.k==='medp'&&!it.r) it=Object.assign({},it,{r:2.5});
-  if(it.k==='key') it=Object.assign({},it,{r:Math.max(it.r||0,3.6)});
+  if(it.k==='medp'&&!it.r) it=Object.assign({},it,{r:2});
   if(ctx.halo){ ctx.out.push(el('circle',{cx:P[0],cy:P[1],r:7,fill:PAL.halo,'fill-opacity':.6})); return; }
-  const ws=it.k==='key'||it.k==='medp';
-  if(!it.nodot) ctx.out.push(el('circle',{class:'pd'+(ws?' pw':''),'data-pr':N((it.r||2.6)/2.6),cx:P[0],cy:P[1],r:it.r||2.6,fill:it.hollow?'#fff':c,stroke:ws&&!it.hollow?'#fff':c,'stroke-width':ws?1.4:1.3}));
+  if(!it.nodot) ctx.out.push(el('circle',{class:'pd','data-pr':N((it.r||2.6)/2.6),cx:P[0],cy:P[1],r:it.r||2.6,fill:it.hollow?'#fff':c,stroke:c,'stroke-width':1.3}));
   if(it.l) text(ctx,it.at,it.l,'lbl pt '+(LC[it.k]||''),...anc(it.la)); },
 
 /* линия связи (вертикальная/горизонтальная/ломаная через k45) */
@@ -6302,20 +6270,7 @@ circ(it,ctx){ const C=ctx.T(it.c); let k=kk(it.k||'main');
   if(it.k==='sph'&&!it.ns&&!it.fill&&!ctx.halo&&ctx.scene.core){ const Q=ctx.scene.core, w=Q[2]-Q[0], h=Q[3]-Q[1], m=Math.max(6,.1*Math.max(w,h)),
       inb=p=>p[0]>=Q[0]-m&&p[0]<=Q[2]+m&&p[1]>=Q[1]-m&&p[1]<=Q[3]+m, n=180, P=[];
     for(let i=0;i<n;i++){ const a=i/n*2*Math.PI; P.push([it.c[0]+it.r*Math.cos(a),it.c[1]-it.r*Math.sin(a)]); }
-    let ins=null;
-    /* проход 2 (эталон владельца: короткие дуги только у поверхностей): дуга внутри обеих поверхностей — между пересечениями с очерками
-       первой и второй — плюс небольшой выход за эти точки; сфера, касающаяся очерка (Rmin), — короткие дуги у точек касания */
-    const HL=ctx.scene.hull, sd=it.c[1]<0?0:1, hA=HL&&HL.s1[sd], hB=HL&&HL.s2[sd];
-    if(hA&&hB){ const dst=(hh,q)=>{ let inn=true, d=1e9; for(let i=0;i<hh.length;i++){ const a=hh[i], b=hh[(i+1)%hh.length], ab=[b[0]-a[0],b[1]-a[1]], L2=ab[0]*ab[0]+ab[1]*ab[1]||1;
-          if(ab[0]*(q[1]-a[1])-ab[1]*(q[0]-a[0])<0) inn=false; const t=Math.max(0,Math.min(1,((q[0]-a[0])*ab[0]+(q[1]-a[1])*ab[1])/L2)); d=Math.min(d,Math.hypot(a[0]+ab[0]*t-q[0],a[1]+ab[1]*t-q[1])); }
-          return inn?-d:d; };
-      const dA=P.map(q=>dst(hA,q)), dB=P.map(q=>dst(hB,q)), mg=Math.max(2,it.r*.03);
-      ins=P.map((q,i)=>dA[i]<=mg&&dB[i]<=mg);
-      if(!ins.some(Boolean)) ins=P.map((q,i)=>Math.abs(dA[i])<=mg*3&&dB[i]<=mg*3||Math.abs(dB[i])<=mg*3&&dA[i]<=mg*3);
-      const e=Math.max(2,Math.ceil(7/Math.max(1,it.r)/(2*Math.PI/n))), o=ins.slice();
-      ins=o.map((v,i)=>{ if(v) return true; for(let j=1;j<=e;j++) if(o[(i+j)%n]||o[(i-j+n)%n]) return true; return false; }); }
-    else ins=P.map(inb);
-    if(!ins.every(Boolean)){ if(!ins.some(Boolean)) return;
+    const ins=P.map(inb); if(!ins.every(Boolean)){ if(!ins.some(Boolean)) return;
       let st=ins.findIndex(v=>!v); const runs=[]; let cur=null;
       for(let j=1;j<=n;j++){ const i=(st+j)%n; if(ins[i]){ (cur||(cur=[])).push(P[i]); } else if(cur){ runs.push(cur); cur=null; } } if(cur) runs.push(cur);
       runs.forEach(r=>{ if(r.length<2) return; path(ctx,'M'+r.map(q=>ctx.T(q).join(',')).join(' L'),k[0],k[1],it.w||k[2]); });
@@ -6757,7 +6712,7 @@ window.PZ=(function(){
   function attach(box,o){
     if(!box) return null;
     /* кнопка «Весь лист» (o.all): видна, пока чертёж увеличен; перерисовка шага её убирает — attach ставит снова */
-    const allBtn=z=>{ if(!z.o.all||box.querySelector(':scope>.pz-all')) return; const b=document.createElement('button'); b.type='button'; b.className='pz-all'; b.title='Весь лист'; b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg>';
+    const allBtn=z=>{ if(!z.o.all||box.querySelector(':scope>.pz-all')) return; const b=document.createElement('button'); b.type='button'; b.className='pz-all'; b.textContent='Весь лист';
       b.setAttribute('aria-label','Показать весь лист'); b.addEventListener('click',e=>{ e.stopPropagation(); e.preventDefault(); z.reset(); }); box.appendChild(b); };
     if(box._pz){ const z=box._pz; z.o=o||z.o; if(o&&o.state) z.Z=o.state; box.classList.add('pz-on'); allBtn(z); z.ta(); z.sync(); LAST=z; return z; }
     o=o||{};
@@ -6803,8 +6758,6 @@ window.PZ=(function(){
       const m=op.pad||1.3, fitS=Math.min(g.W/Math.max(1,R[2]*g.U0*m),(g.H-z.inset)/Math.max(1,R[3]*g.U0*m))/g.k;
       let s=op.zoom!=null?+op.zoom:fitS; s=Math.max(1,Math.min(op.cap||MAX(),s)); if(op.zoom==null&&op.cap&&s<1.12) s=1;
       tween({s,cx:R[0]+R[2]/2,cy:R[1]+R[3]/2},op.ms==null?420:op.ms); return true; };
-    /* проход 2: увеличение, при котором рамка R целиком на экране (камера решает, помещаются ли обе зоны результата) */
-    z.fitS=(R,m)=>{ const L=layer(), g=L&&geo(L); if(!g||!R) return 0; m=m||1.3; return Math.min(g.W/Math.max(1,R[2]*g.U0*m),(g.H-z.inset)/Math.max(1,R[3]*g.U0*m))/g.k; };
     z.setInset=(px,ms)=>{ px=Math.max(0,Math.round(px||0)); if(px===z.inset) return; z.inset=px; const L=layer(); if(L&&L._vb0) now(); };
     z.layer=layer;
     /* новый svg (следующий шаг) или перерисованный атрибут: тот же масштаб и сдвиг сразу, без анимации */
@@ -6876,7 +6829,7 @@ window.PZ=(function(){
 })();
 
 window.CAM=(function(){
-  const norm=x=>String(x==null?'':x).replace(/[\s()]+/g,'').replace(/'/g,'′').replace(/"/g,'″').replace(/<[^>]+>/g,'');
+  const norm=x=>String(x==null?'':x).replace(/\s+/g,'').replace(/'/g,'′').replace(/"/g,'″').replace(/<[^>]+>/g,'');
   const GEO='line,path,polyline,polygon,ellipse,circle,rect';
   function svgOf(z){ return z&&z.layer(); }
   /* ids → элементы чертежа: 'new' | 'old' | 'given' (построения шага), CSS-селектор, подпись («A′», «h″», «Σ₁») или массив из них */
@@ -6922,32 +6875,7 @@ window.CAM=(function(){
     /* рамка фокуса шага (o.frame): камера наезжает на новое построение шага; {all:true} — весь лист. Включается темой (T.cam) */
     if(o.frame){ frame(z,svg,o.frame); return; }
     /* 08.12, просьба владельца: при перелистывании шагов без рамки чертёж не зумим — только прорисовка новых линий */ }
-  /* проход 2: рамка «результат» — линия пересечения (красная, видимая и невидимая) и её точки (опорные, промежуточные) на той проекции,
-     где идёт построение (там, где появилась новая красная линия). На последнем шаге — обе зоны, если помещаются при увеличении ≥ ×1,5,
-     иначе проекция, о которой текст шага (π₂ или π₁; по умолчанию π₂). Шаг без красной линии — null (обычная рамка нового) */
-  function resRect(z,svg,o){ const ay=parseFloat(svg.dataset.ax0); if(!isFinite(ay)) return null;
-    const ok=e=>!e.closest('.halo,.back,defs'), RED='#c9302c', bb=e=>{ try{ return e.getBBox(); }catch(_){ return null; } }, sideOf=b=>b.y+b.height/2<ay?0:1;
-    const lines=[...svg.querySelectorAll('path,line,polyline,circle:not(.pd),ellipse')].filter(e=>e.getAttribute('stroke')===RED&&ok(e));
-    if(!lines.length) return null; const nw=lines.filter(e=>e.closest('.g-new')); if(!o.final&&!nw.length) return null;
-    const B=[null,null], grow=(i,b)=>{ const r=B[i]; B[i]=r?[Math.min(r[0],b.x),Math.min(r[1],b.y),Math.max(r[2],b.x+b.width),Math.max(r[3],b.y+b.height)]:[b.x,b.y,b.x+b.width,b.y+b.height]; };
-    lines.forEach(e=>{ const b=bb(e); if(b&&(b.width||b.height)) grow(sideOf(b),b); });
-    const L=B.map(r=>r&&r.slice()), M=8;
-    svg.querySelectorAll('circle.pd').forEach(c=>{ if(!ok(c)||!/^#(e8780c|1d8a4e|c9302c)$/.test(c.getAttribute('fill')||'')) return; const x=+c.getAttribute('cx'), y=+c.getAttribute('cy'), i=y<ay?0:1, r=L[i];
-      if(r&&x>=r[0]-M&&x<=r[2]+M&&y>=r[1]-M&&y<=r[3]+M) grow(i,{x,y,width:0,height:0}); });
-    const rect=r=>{ const w=Math.max(r[2]-r[0],24), h=Math.max(r[3]-r[1],24), cx=(r[0]+r[2])/2, cy=(r[1]+r[3])/2, g=10; return [cx-w/2-g,cy-h/2-g,w+2*g,h+2*g]; };
-    let sides=o.final?[0,1]:[...new Set(nw.map(e=>{ const b=bb(e); return b?sideOf(b):0; }))]; sides=sides.filter(i=>B[i]);
-    if(!sides.length) return null; if(sides.length===1) return rect(B[sides[0]]);
-    const U=[Math.min(B[0][0],B[1][0]),Math.min(B[0][1],B[1][1]),Math.max(B[0][2],B[1][2]),Math.max(B[0][3],B[1][3])], RU=rect(U);
-    if(z.fitS&&z.fitS(RU,1.3)>=1.5) return RU;
-    const t=String(o.t||''), n2=(t.match(/π₂|″/g)||[]).length, n1=(t.match(/π₁|′/g)||[]).length; return rect(B[n1>n2?1:0]); }
   function frame(z,svg,f){ f=f||{}; z.Z.user=false; const ms=PZ.RM()?0:(f.ms||520);
-    if(f.res){ const RR=resRect(z,svg,f.res); if(RR){
-        /* поле пояснения, выехавшее поверх низа листа (телефон), закрывает часть чертежа — рамку результата ставим в открытую часть */
-        const ovl=()=>{ try{ const fg=svg.closest('.rk3-fig'), tp=fg&&fg.parentElement&&fg.parentElement.querySelector(':scope>.rkp-solt'); if(!tp) return 0; const a=fg.getBoundingClientRect(), b=tp.getBoundingClientRect();
-          return b.left<a.right-40&&b.right>a.left+40&&b.top>a.top+40&&b.top<a.bottom?Math.round(a.bottom-b.top):0; }catch(_){ return 0; } };
-        const go=m=>{ if(z.setInset) z.setInset(ovl(),0); z.focusRect(RR,{pad:1.3,cap:4,ms:m}); }; go(ms);
-        /* поле поднимается чуть позже (liftQ после раскладки) — проверяем ещё раз, если студент сам не двигал чертёж */
-        setTimeout(()=>{ if(svg.isConnected&&!z.Z.user&&ovl()!==z.inset) go(PZ.RM()?0:300); },350); return; } if(f.res.final) f=Object.assign({},f,{all:true}); }
     const R=f.all?null:(f.rect||bbox(svg,f.ids||'new'));
     if(!R){ if(z.Z.s>1.001) z.reset(ms); return; }
     z.focusRect(R,{pad:f.pad||1.45,cap:f.cap||4,ms}); }
@@ -30821,8 +30749,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   /* 09.12 (fix1): у тем с камерой (T.cam — шаги 10 и 11, сферы) чертёж сам приближается к построению шага (рамка — новое на шаге:
      текущая сфера, её отрезки-окружности, новые точки); на условии, первом и последнем шаге — весь лист. Ручной зум — до следующего шага */
   const camStep=fw=>{ try{ if(!window.CAM) return; const k=CUR.k, shown=CUR.mode!=='try'||k<0||!!CUR.rev[k];
-    /* проход 2: на шагах с линией пересечения и на финале — рамка «результат» (CAM: f.res) */
-    CAM.step({draw:fw,frame:T.cam?(!shown||k<0?{all:true}:{all:k===0,res:{final:k>=N()-1,t:(CUR.sq.steps[k]||{}).t||''}}):null}); }catch(_){} };
+    CAM.step({draw:fw,frame:T.cam?{all:!shown||k<=0||k>=N()-1}:null}); }catch(_){} };
   const step=d=>{ if(!CUR.sq) return; if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k;
     if(d<0&&k0<0){ const pv=prevTopic(T); if(pv){ BACK=pv.id; if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=HR('ng','rk3','p',pv.id); } return; }
     if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(true); return; }
