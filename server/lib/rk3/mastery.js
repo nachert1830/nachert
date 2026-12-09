@@ -35,9 +35,11 @@ function item(T,key,seed){ const Q=(GEN.QS[T.id]||{})[key]; if(!Q) return null;
   if(dyn){ q=GEN.make(T.id,seed,false); if(!q) return null; }
   try{ const o=QV(Q.o,q); if(!Array.isArray(o)||o.length<2) return null;
     return {id:T.id,key,num:GEN.NUM(T),t:T.t,g:T.g,q:String(QV(Q.q,q)),o:o.map(String),e:String(QV(Q.e,q)||'')}; }catch(e){ return null; } }
-/* диагностика: по шагу — «с чего начать» (pre) и «найди ошибку» (fin); порядок шагов — вперемешку по частям А/Б/В */
+/* диагностика: по шагу — «с чего начать» (pre) и «найди ошибку» (fin); порядок шагов — вперемешку по частям А/Б/В.
+   Шаги по билетам кафедры (T.of — вариант шага fig / tcone / lsurf) в диагностику не входят: их тип уже проверяет основной шаг */
+const DIAG=()=>GEN.MAIN.filter(T=>!T.of);
 function diag(seed){ seed=seed||1; const r=rnd(seed), items=[];
-  GEN.MAIN.forEach(T=>['pre','fin'].forEach(k=>{ const x=item(T,k,seed); if(x) items.push(x); }));
+  DIAG().forEach(T=>['pre','fin'].forEach(k=>{ const x=item(T,k,seed); if(x) items.push(x); }));
   for(let i=items.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; }
   return {seed,items,freq:freq(),min:Math.max(1,Math.round(items.length*25/60))}; }
 
@@ -49,4 +51,4 @@ function coverage(n){ n=n||20; const rows=[];
     rows.push({n:t.n,P,id,kind,made,ok,of:n}); }));
   return rows; }
 
-module.exports={TICKETS,THEORY,freq,diag,coverage,item};
+module.exports={DIAG,TICKETS,THEORY,freq,diag,coverage,item};

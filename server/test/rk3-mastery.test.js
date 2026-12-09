@@ -19,9 +19,10 @@ test('частоты: по каждой части билета сумма = 1, 
 });
 
 test('диагностика: по 2 вопроса на каждый основной шаг, укладывается в 10 минут', ()=>{
-  const d=M.diag(17);
-  assert.strictEqual(d.items.length,GEN.MAIN.length*2);
-  GEN.MAIN.forEach(T=>assert.strictEqual(d.items.filter(x=>x.id===T.id).length,2,T.id));
+  const d=M.diag(17), D=GEN.MAIN.filter(T=>!T.of);   /* шаги по билетам кафедры (of — вариант основного шага) — без диагностики */
+  assert.deepStrictEqual(GEN.MAIN.filter(T=>T.of).map(T=>T.id),['figx','tocyl','lsx','monge']);   /* 09.12: «Теорема Монжа» — вариант способа сфер (of: csph) */
+  assert.strictEqual(d.items.length,D.length*2);
+  D.forEach(T=>assert.strictEqual(d.items.filter(x=>x.id===T.id).length,2,T.id));
   d.items.forEach(x=>{ assert.ok(x.q.length>10&&x.o.length>=2&&x.e.length>5,x.id+'/'+x.key); assert.ok(!/undefined|NaN|\[object/.test(x.q+x.o.join()+x.e),x.id); });
   assert.ok(d.min<=10,'минут: '+d.min);
   assert.deepStrictEqual(M.diag(17).items.map(x=>x.q),d.items.map(x=>x.q),'одна и та же диагностика по номеру');

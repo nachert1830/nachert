@@ -38,8 +38,10 @@ test('РК3: шаг 1 — всем без входа, остальное — т�
   r=await c.call('GET','/api/rk3/task?id=fig&seed=5',undefined,{as:'a'}); assert.equal(r.status,402); assert.equal(r.data.pay,true);
   for(const p of ['/api/rk3/ticket','/api/rk3/set?kind=all','/api/rk3/topics']) assert.equal((await c.call('GET',p,undefined,{as:'a'})).status,402,p);
   const info=await c.call('GET','/api/rk3/info',undefined,{as:'anon'}); assert.deepEqual(info.data.prices,{1:199,5:499});
-  /* 09.12: 11 основных шагов (на них 90 % прогресса) + новые шаги 12–14 по билетам кафедры, помечены x — сверх плана */
-  assert.equal(info.data.topics.filter(t=>!t.x).length,12); assert.equal(info.data.topics.filter(t=>!t.x).pop().id,'monge');   /* 09.12: 11 шагов + «Теорема Монжа» */ assert.deepEqual(info.data.topics.filter(t=>t.x).map(t=>t.id),['figx','tocyl','lsx']);
+  /* fix1 (09.12, решение владельца): шаги по билетам кафедры — обычные шаги в конце плана (без x), процент — по всем шагам */
+  assert.equal(info.data.topics.filter(t=>t.x).length,0,'шагов «сверх плана» нет');
+  assert.deepEqual(info.data.topics.map(t=>t.id).slice(-4),['figx','tocyl','lsx','monge'],'новые шаги — в конце плана (09.12: + «Теорема Монжа»)');
+  assert.equal(info.data.topics.length,require('../lib/rk3/gen').MAIN.length);
   for(const id of ['figx','tocyl','lsx']) assert.equal((await c.call('GET','/api/rk3/task?id='+id+'&seed=5',undefined,{as:'a'})).status,402,'новый шаг '+id+' — по доступу, как остальные');
   assert.equal(info.data.topics[0].idea,undefined);   /* методика — только с доступом */
 });
@@ -51,10 +53,10 @@ test('РК3: код на 5 мест — ровно пять аккаунтов, 
   const r6=await c.call('POST','/api/rk3/redeem',{code},{as:'s6'}); assert.equal(r6.status,410); assert.match(r6.data.error,/места/);
   assert.equal((await c.call('POST','/api/rk3/redeem',{code},{as:'s1'})).status,409);
   let r=await c.call('GET','/api/rk3/task?id=csph&seed=9',undefined,{as:'s1'}); assert.equal(r.status,200); assert.ok(r.data.q.steps.length);
-  for(const id of ['figx','tocyl','lsx']){ const x=await c.call('GET','/api/rk3/task?id='+id+'&seed=9',undefined,{as:'s1'}); assert.equal(x.status,200,id); assert.equal(x.data.q.type,id); assert.ok(x.data.T.idea&&x.data.T.x,id); assert.ok(x.data.Q.pre.o.length>=2,id); }   /* код открывает и новые шаги */
+  for(const id of ['figx','tocyl','lsx']){ const x=await c.call('GET','/api/rk3/task?id='+id+'&seed=9',undefined,{as:'s1'}); assert.equal(x.status,200,id); assert.equal(x.data.q.type,id); assert.ok(x.data.T.idea&&!x.data.T.x,id); assert.ok(x.data.Q.pre.o.length>=2,id); }   /* код открывает и новые шаги */
   r=await c.call('GET','/api/rk3/ticket?seed=12',undefined,{as:'s2'}); assert.equal(r.status,200); assert.deepEqual(r.data.qs.map(q=>q.L),['А','Б','В']);
   assert.equal(r.data.qs.find(q=>q.L==='Б').pairL,'В');
-  r=await c.call('GET','/api/rk3/set?kind=group&arg=B&seed=3',undefined,{as:'s3'}); assert.equal(r.status,200); assert.equal(r.data.qs.length,6);
+  r=await c.call('GET','/api/rk3/set?kind=group&arg=B&seed=3',undefined,{as:'s3'}); assert.equal(r.status,200); assert.equal(r.data.qs.length,require('../lib/rk3/gen').MAIN.filter(T=>T.g==='B').length*2);   /* по 2 задачи на шаг части Б */
   r=await c.call('GET','/api/rk3/status',undefined,{as:'s1'}); assert.equal(r.data.access.via,'code'); assert.ok(r.data.access.until>c.clock.t);
   const adm=await c.call('GET','/api/admin/rk3',undefined,{as:'owner'}); assert.equal(adm.data.codes[0].used,5); assert.equal(adm.data.active,5);
   assert.equal((await c.call('GET','/api/admin/rk3',undefined,{as:'s1'})).status,403);
