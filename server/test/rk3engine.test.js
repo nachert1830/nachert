@@ -90,8 +90,10 @@ test('подгонка: мало данных — стартовые; синте
   /* генерируем студентов по модели, где тор и сферы с постоянным центром заметно труднее, чем в стартовых параметрах */
   let a=7; const r=()=>{ a=(a*1103515245+12345)>>>0; return a/4294967296; };
   const TRUE=E.params({beta:Object.assign({},E.DEF.beta,{ttor:-1.6,csph:-1.4})}), ev=[];
+  /* история — по 11 прежним шагам (как до 09.12): новые шаги в движке есть, но в синтетике не нужны — их β остаются стартовыми */
+  const POOL=E.IDS.filter(id=>!['figx','tocyl','lsx'].includes(id));
   for(let u=0;u<90;u++){ const lid=('s'+u+'xxxxxxxxxxxxxxxx').slice(0,16), list=[];
-    for(let d=0;d<10;d++) for(let k=0;k<4;k++){ const id=E.IDS[Math.floor(r()*E.IDS.length)], ts=(D+d)*864e5+k*1000;
+    for(let d=0;d<10;d++) for(let k=0;k<4;k++){ const id=POOL[Math.floor(r()*POOL.length)], ts=(D+d)*864e5+k*1000;
       const st={t:{}}; list.forEach(e=>{ (st.t[e.t]=st.t[e.t]||{r:[]}).r.push([Math.floor(e.ts/864e5),e.ok,e.h,0,null,1]); });
       const S=E.student(st,{params:TRUE}), pr=E.pOf(S,id,D+d,0), ok=r()<pr?1:0, e={lid,e:'res',t:id,ok,h:0,x:0,src:1,ts};
       list.push(e); ev.push(e); } }

@@ -155,10 +155,12 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       const other=v.surfs?v.surfs.find(x=>x!==b.surf):null; if(other){ const fo=F(other); if(fo&&fo(b.A)<2) A_(nm,'лист 2','A внутри второго тела'); }
       if(!b.th||!v.th) A_(nm,'теория','у Б или В нет вопроса теории');
       const pr=RK3P.prnTicket(qs,'1'); if(pr.length!==2||!/Б\)/.test(pr[1].cond)||!/В\)/.test(pr[1].cond)) A_(nm,'печать','билет не на двух листах'); }
-    /* прогресс: 11 шагов (вместе 90 %), дополнительных нет — с 03.12 плоскости и эксцентрические сферы в основных */
-    if(RK3P.MAIN.length!==11||RK3P.EXTRA.length!==3) A_('путь','состав','шагов '+RK3P.MAIN.length+' + '+RK3P.EXTRA.length);
+    /* прогресс: все шаги в одном плане (вместе 90 %), шагов «сверх плана» нет — fix1 (09.12): шаги по билетам кафедры в конце плана.
+       Состав и порядок на сайте — те же, что на сервере (gen.js), иначе номера шагов разойдутся */
+    if(RK3P.EXTRA.length!==0) A_('путь','состав','шаги сверх плана: '+RK3P.EXTRA.map(T=>T.id).join(','));
+    if(RK3P.MAIN.map(T=>T.id).join()!==RK3GEN.MAIN.map(T=>T.id).join()) A_('путь','состав','сайт и сервер расходятся: '+RK3P.MAIN.map(T=>T.id).join()+' / '+RK3GEN.MAIN.map(T=>T.id).join());
     /* 02.12: от простого к сложному — фигура на прямой (перпендикуляр + откладывание) раньше вершины на другой прямой */
-    { const ids=RK3P.MAIN.map(T=>T.id).join(','); if(ids!=='perp,fig,apex,tsph,tcone,ttor,lsurf,proj,pl,csph,esph') A_('путь','порядок',ids); }
+    { const ids=RK3P.MAIN.map(T=>T.id).join(','); if(ids!=='perp,fig,apex,tsph,tcone,ttor,lsurf,proj,pl,csph,esph,figx,tocyl,lsx') A_('путь','порядок',ids); }
     /* повтор: 1–3–7–16–35 по чистым решениям подряд, «не сошлось» — завтра, не пройденный шаг — без срока */
     { const D=RK3P._.dueDay, d0=1000, c=(st,want,nm)=>{ const g=D(st); if(g!==want) A_('повтор',nm,'срок '+g+' вместо '+want); };
       c({},null,'не пройден'); c({sol:1,w:d0},d0+1,'после разбора'); c({sol:1,w:d0,r:[[d0+1,1,0]]},d0+4,'1 чистое'); c({sol:1,w:d0,r:[[d0+1,1,0],[d0+4,1,0]]},d0+11,'2 чистых');
@@ -174,8 +176,8 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const w=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(w>1) add('Экран '+what,'прокрутка вбок',w+' px'); };
   /* 03.12 (вечер): завеса снята, продажа включена. Гость видит план; шаг 1 открыт без входа (05.12), остальные шаги
      и пробный РК3 — замок «Открыть доступ» со ссылкой на страницу оплаты; задач и чертежей закрытых шагов на странице нет */
-  await chk('#/ng/rk3',()=>{ const N=RK3P.MAIN.length+RK3P.EXTRA.length, L=document.querySelectorAll('.rkq-steps li.lock').length, inl=document.querySelectorAll('.rkq-steps .rk3-li-in').length, so=document.querySelectorAll('.rkq-steps .rk3-li-soon').length;
-    return document.querySelector('.rk3-veil')?'осталась завеса':L!==N?'замков '+L+' (нужно '+(N-1)+' шагов, с новыми 12–14, + пробный РК3; шаг 1 открыт без входа)':inl!==0?'«со входом» '+inl+' (шаг 1 теперь без входа)':so?'«скоро» при включённой продаже: '+so:null; },'план РК3 гостю');
+  await chk('#/ng/rk3',()=>{ const N=RK3P.MAIN.length, L=document.querySelectorAll('.rkq-steps li.lock').length, inl=document.querySelectorAll('.rkq-steps .rk3-li-in').length, so=document.querySelectorAll('.rkq-steps .rk3-li-soon').length;
+    return document.querySelector('.rk3-veil')?'осталась завеса':L!==N?'замков '+L+' (нужно '+(N-1)+' шагов + пробный РК3; шаг 1 открыт без входа)':inl!==0?'«со входом» '+inl+' (шаг 1 теперь без входа)':so?'«скоро» при включённой продаже: '+so:null; },'план РК3 гостю');
   /* 03.12: без доступа план под блюром, синяя плашка со ссылкой на оплату, глаз «Коснитесь для предпросмотра»; касание — предпросмотр */
   await chk('#/ng/rk3',()=>{ const w=document.querySelector('.rk3-wall'); if(!w) return 'нет стены без доступа'; if(w.classList.contains('pv')) return 'предпросмотр включён сам';
     if(!w.querySelector('.rk3-wall-card a[href$="/ng/rk3/buy"]')) return 'нет ссылки на оплату'; if(!/Коснитесь для предпросмотра/.test(w.innerText)) return 'нет «Коснитесь для предпросмотра»';
@@ -220,7 +222,13 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     if(!/Оплачено/.test(r.h||'')||r.n!==4||!r.on) add('Покупка','возврат с оплаты','заголовок «'+r.h+'», промокодов '+r.n+', доступ '+r.on); }
   /* 01.12 (вечер): план — большая плашка и ровно N шагов (9 типов + пробный РК3), без дополнительных блоков и слова «билет» */
   await chk('#/ng/rk3',()=>{ const n=document.querySelectorAll('.rkq-steps li').length, extra=document.querySelectorAll('.rk3-ext,.rk3-prn,.rkp-more,.lrn-open').length, txt=document.querySelector('#view').innerText;
-    return n!==15?'шагов '+n+' (нужно 11 + пробный РК3 + новые 12–14)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
+    /* fix1 (09.12): новые шаги — в общем плане, пометка «new» внутри строки (до 16.12), блока «Новое» нет; сообщение — под синим блоком, с крестиком */
+    const N=RK3P.MAIN.length+1, nw=[...document.querySelectorAll('.rkq-steps .rkq-nw')], nn=document.querySelector('[data-rk3nn]'), on=Date.now()<Date.UTC(2026,11,16,21,0);
+    if(document.querySelector('.rkq-new')) return 'остался отдельный блок «Новое»';
+    if(on&&nw.length!==3) return 'пометок «new» '+nw.length+' (нужно 3: шаги '+(N-3)+'–'+(N-1)+')';
+    for(const x of nw){ const a=x.closest('a').getBoundingClientRect(), r=x.getBoundingClientRect(); if(r.left<a.left||r.right>a.right||r.top<a.top||r.bottom>a.bottom) return 'пометка «new» вылезает за строку'; }
+    if(on&&(!nn||nn.closest('.rkq-hero')||!nn.querySelector('[data-rk3nnx]'))) return 'сообщение о новых шагах: нет, внутри синего блока или без крестика';
+    return n!==N?'шагов '+n+' (нужно '+(N-1)+' + пробный РК3)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
   /* 05.12, скорость: встроенный снимок плана (мгновенный первый показ, tools/rk3-snap.js) — те же шаги, что у живого плана */
   await chk('#/ng/rk3',()=>{ const t=document.getElementById('rk3snap0'); if(!t) return 'нет встроенного снимка плана';
     const T=x=>[...x.querySelectorAll('.rkq-steps li:not(.rk3-buyrow) b')].map(b=>b.textContent.trim()).join('|'), d=document.createElement('div'); d.innerHTML=t.innerHTML;

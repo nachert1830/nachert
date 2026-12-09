@@ -126,6 +126,9 @@ function topicFull(T){ return clean(Object.assign({},T,{x:!!T.x}),0); }
 /* вопросы шага: значения, зависящие от задачи (варианты, номер шага «почему?»), считаются здесь */
 function qsFor(id,q){ const Q=GEN.QS[id]||{}, out={};
   for(const key of Object.keys(Q)){ const x=Q[key], o={}; for(const f of Object.keys(x)) o[f]=typeof x[f]==='function'?x[f](q):x[f]; out[key]=clean(o,0); }
+  /* fix1 (09.12): «почему так?» — не на последнем шаге разбора. Там место «Главному», «найди ошибку» и теории к билету: если вопрос
+     выпадал на последний шаг (короткий вариант задачи — 2–3 шага), они не показывались, пока студент не ответит, а кнопка внизу уводила дальше */
+  const n=q&&q.steps?q.steps.length:0; if(out.why&&typeof out.why.k==='number'&&n>=2&&out.why.k>n-2) out.why.k=n-2;
   return out; }
 const topicsPublic=()=>GEN.TOPICS.map(T=>({id:T.id,g:T.g,t:T.t,sub:T.sub,x:!!T.x}));
 

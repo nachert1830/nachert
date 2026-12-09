@@ -39,8 +39,8 @@ async function run(){ const {chromium,devices}=require('playwright'), br=await c
     { const b=await box('.pl-paper'); const cx=b.x+b.width/2, cy=b.y+b.height/2;
       await touch([[cx-30,cy],[cx+30,cy]],'touchStart'); for(let i=1;i<=8;i++){ await touch([[cx-30-i*12,cy],[cx+30+i*12,cy]],'touchMove'); await p.waitForTimeout(16); } await touch([],'touchEnd'); await p.waitForTimeout(300);
       const s1=await p.evaluate(()=>PZ.active().Z.s); if(!(s1>1.5)) add('Жесты (тетрадь)','щипок не увеличил: s='+s1);
-      const x0=await p.evaluate(()=>PZ.active().Z.x); await touch([[cx,cy]],'touchStart'); for(let i=1;i<=6;i++){ await touch([[cx+i*10,cy]],'touchMove'); await p.waitForTimeout(16); } await touch([],'touchEnd'); await p.waitForTimeout(200);
-      const x1=await p.evaluate(()=>PZ.active().Z.x); if(!(x1>x0+20)) add('Жесты (тетрадь)','палец не сдвинул увеличенный чертёж: '+x0+' → '+x1);
+      const x0=await p.evaluate(()=>PZ.active().Z.cx);   /* 09.12 (fix1): состояние — точка листа в центре (cx, cy); палец вправо — центр левее */ await touch([[cx,cy]],'touchStart'); for(let i=1;i<=6;i++){ await touch([[cx+i*10,cy]],'touchMove'); await p.waitForTimeout(16); } await touch([],'touchEnd'); await p.waitForTimeout(200);
+      const x1=await p.evaluate(()=>PZ.active().Z.cx); if(!(x1<x0-2)) add('Жесты (тетрадь)','палец не сдвинул увеличенный чертёж: '+x0+' → '+x1);
       const k0=await p.evaluate(()=>document.querySelector('.pl-mt').textContent);
       await tap(cx,cy); await p.waitForTimeout(90); await tap(cx,cy); await p.waitForTimeout(500);
       const s2=await p.evaluate(()=>PZ.active().Z.s), k1=await p.evaluate(()=>document.querySelector('.pl-mt').textContent);
@@ -97,8 +97,12 @@ async function run(){ const {chromium,devices}=require('playwright'), br=await c
       for(let i=0;i<6;i++){ S.add(await q.evaluate(()=>{ const e=document.querySelector('.pl-paper,#rk3Sol .rk3-fig'); const r=e.getBoundingClientRect(); return Math.round(r.width)+'x'+Math.round(r.height); }));
         await q.keyboard.press('ArrowRight'); await q.waitForTimeout(250); }
       if(S.size>1) add('Компьютер '+h,'лист меняет размер: '+[...S].join(', '));
-      const b=await (await q.$('.pl-paper,#rk3Sol .rk3-fig')).boundingBox(); await q.mouse.move(b.x+b.width/2,b.y+b.height/2); await q.mouse.wheel(0,-400); await q.waitForTimeout(250);
-      const s=await q.evaluate(()=>PZ.active()&&PZ.active().Z.s); if(!(s>1.2)) add('Компьютер '+h,'колесо не увеличило: '+s); }
+      const b=await (await q.$('.pl-paper,#rk3Sol .rk3-fig')).boundingBox(); await q.mouse.move(b.x+b.width/2,b.y+b.height/2);
+      /* 09.12 (fix1): без увеличения колесо листает страницу; масштаб — Ctrl+колесо (и щипок трекпада — это тоже wheel с ctrlKey) */
+      await q.keyboard.down('Control'); await q.mouse.wheel(0,-400); await q.keyboard.up('Control'); await q.waitForTimeout(250);
+      const s=await q.evaluate(()=>PZ.active()&&PZ.active().Z.s); if(!(s>1.2)) add('Компьютер '+h,'Ctrl+колесо не увеличило: '+s);
+      const lf=await q.evaluate(()=>{ const t=PZ.active().layer().querySelector('text.lbl'); return t?t.getBoundingClientRect().height:0; }); await q.evaluate(()=>PZ.active().reset(0)); await q.waitForTimeout(250);
+      const lf0=await q.evaluate(()=>{ const t=PZ.active().layer().querySelector('text.lbl'); return t?t.getBoundingClientRect().height:0; }); if(lf&&lf0&&Math.abs(lf-lf0)>1.5) add('Компьютер '+h,'подписи меняют размер при увеличении: '+lf0.toFixed(1)+' → '+lf.toFixed(1)+' px'); }
     await D.close();
   } finally { await br.close(); }
   return {bad,info}; }

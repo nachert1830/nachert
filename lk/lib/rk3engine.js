@@ -32,11 +32,13 @@
 'use strict';
 
 /* ── шаги, части билета, опоры ── */
-const IDS=['perp','fig','apex','tsph','tcone','ttor','lsurf','proj','pl','csph','esph'];
-const GROUP={perp:'A',fig:'A',apex:'A',tsph:'B',tcone:'B',ttor:'B',lsurf:'V',proj:'V',pl:'V',csph:'V',esph:'V'};
-const PRE={fig:['perp'],apex:['perp']};
+/* 09.12 (fix1): шаги по билетам кафедры (figx, tocyl, lsx) — в плане, как остальные; порядок — как GEN.MAIN (проверяет тест) */
+const IDS=['perp','fig','apex','tsph','tcone','ttor','lsurf','proj','pl','csph','esph','figx','tocyl','lsx'];
+const GROUP={perp:'A',fig:'A',apex:'A',tsph:'B',tcone:'B',ttor:'B',lsurf:'V',proj:'V',pl:'V',csph:'V',esph:'V',figx:'A',tocyl:'B',lsx:'V'};
+const PRE={fig:['perp'],apex:['perp'],figx:['perp']};
 /* сколько раз тип встретился в части билета (9 билетов 2024/25, mastery.js → TICKETS) */
-const COUNT={A:{n:9,c:{fig:6,apex:3}},B:{n:7,c:{tcone:3,tsph:2,ttor:2}},V:{n:7,c:{proj:4,lsurf:2,csph:1,pl:0,esph:0}}};
+/* новые шаги — те же билеты, но в счёт 9 билетов их задачи уже вошли как fig / tcone / lsurf: здесь 0 (вес — сглаживание) */
+const COUNT={A:{n:9,c:{fig:6,apex:3,figx:0}},B:{n:7,c:{tcone:3,tsph:2,ttor:2,tocyl:0}},V:{n:7,c:{proj:4,lsurf:2,csph:1,pl:0,esph:0,lsx:0}}};
 const SMOOTH=0.25;   /* типы, которых нет в 9 билетах, — не ноль: в комплекте кафедры они могут быть */
 function freq(){ const F={A:{},B:{},V:{}};
   Object.keys(COUNT).forEach(P=>{ const C=COUNT[P], ids=Object.keys(C.c), den=C.n+SMOOTH*ids.length; ids.forEach(id=>{ F[P][id]=(C.c[id]+SMOOTH)/den; }); });
@@ -49,11 +51,11 @@ const DEF={
   b:0.9, k:1.5, eps:0.1,                  /* p = σ(b + β + θ + ψ + H·трудная + k·A), A — активация памяти шага */
   c:0.25, alpha:0.3,                     /* угасание следа: d = c·e^A(в момент практики) + alpha (ACT-R) */
   H:-0.55,                                /* трудная задача труднее */
-  beta:{perp:0.35,fig:0.05,apex:-0.1,tsph:0.3,tcone:0.1,ttor:-0.3,lsurf:0,proj:-0.1,pl:-0.3,csph:-0.3,esph:-0.5},
+  beta:{perp:0.35,fig:0.05,apex:-0.1,tsph:0.3,tcone:0.1,ttor:-0.3,lsurf:0,proj:-0.1,pl:-0.3,csph:-0.3,esph:-0.5,figx:0,tocyl:-0.1,lsx:-0.4},
   q:{clean:1,help:0.45,fail:0.1,see:0.3,hard:1.3,self:0.75,pre:0.6},   /* вес следа: чисто / с подсказкой / не сошлось / досмотр */
   K:0.25, Ks:0.35, lim:2.5, limT:1,               /* Эло: общий и по шагу */
   noise:0.5,                              /* Томпсон: размах встряски при нуле попыток */
-  min:{perp:8,fig:14,apex:14,tsph:10,tcone:12,ttor:15,lsurf:15,proj:18,pl:20,csph:18,esph:22}, watch:0.6, hardMin:1.25 };
+  min:{perp:8,fig:14,apex:14,tsph:10,tcone:12,ttor:15,lsurf:15,proj:18,pl:20,csph:18,esph:22,figx:14,tocyl:12,lsx:18}, watch:0.6, hardMin:1.25 };
 function params(P){ if(!P) return DEF; const o=Object.assign({},DEF,P);
   ['beta','q','min'].forEach(k=>{ o[k]=Object.assign({},DEF[k],P[k]||{}); }); return o; }
 

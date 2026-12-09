@@ -5248,7 +5248,7 @@ header .subj a.on{background:var(--strap)!important;color:#fff!important}
 .rkp-e{margin:10px 0 0!important;font-size:14px!important;line-height:1.5}.rkp-e.ok b{color:var(--green)}.rkp-e.no b{color:var(--red)}
 .rkp-e .lnk{background:none;border:0;padding:0;font:inherit;color:var(--blue);text-decoration:underline;cursor:pointer}
 .rkp-tabs{margin:0 0 10px;flex-wrap:wrap;overflow:visible}.rkp-tabs button{flex:1 1 140px;white-space:normal;line-height:1.25;min-height:40px}
-/* ═════════ RK3P: «Подготовка к РК3» (11 шагов) — путь, три группы задач, теория к билету, печать, разбор по шагам ═════════ */
+/* ═════════ RK3P: «Подготовка к РК3» (шаги — RK3P.MAIN) — путь, три группы задач, теория к билету, печать, разбор по шагам ═════════ */
 .rk3-th{margin:10px 0 0;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surf)}
 .rk3-th summary{cursor:pointer;min-height:42px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:14px;line-height:1.35;padding:6px 0}
 .rk3-th summary span{font:800 11px/1.8 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:#fff;background:var(--acc);padding:0 8px;border-radius:99px}
@@ -5498,7 +5498,17 @@ body .pl-zoom .pl-zb.past.on i{background:currentColor}
 }
 .pz-on{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .pz-on>svg.dwg{transform-origin:50% 50%}
+.rkq-steps li a>b{min-width:0}
+.rkq-nw{order:1;flex:none;display:inline-flex;align-items:center;height:18px;margin-left:auto;padding:0 7px;border-radius:99px;background:#1a5ae0;color:#fff;font:700 10.5px/1 var(--sans);letter-spacing:.04em;text-transform:lowercase;font-style:normal;align-self:center}
+.rkq-steps li a>.rkq-nw+.rk3-li{margin-left:6px}
+.rkq-nn{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 8px 10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surf)}
+.rkq-nn p{flex:1;min-width:0;margin:0;font-size:14.5px;line-height:1.4;color:var(--ink2)}.rkq-nn b{color:var(--ink)}
+.rkq-nnx{flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--mut);font:400 24px/1 var(--sans);cursor:pointer}
+.rkq-nnx:hover{background:var(--surf2);color:var(--ink)}.rkq-nnx:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .pz-on.zoomed{cursor:grab}
+.pz-all{display:none;position:absolute;right:8px;top:8px;z-index:3;height:34px;padding:0 12px;border:0;border-radius:99px;background:rgba(21,22,26,.82);color:#fff;font:700 13px var(--sans);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);align-items:center}
+.pz-on.zoomed>.pz-all{display:inline-flex}
+.pz-all:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pz-on.zoomed:active{cursor:grabbing}
 svg.dwg.cam-pre .g-new{opacity:0}
 svg.dwg .cam-hl{animation:camhl calc(var(--cam-ms,1800ms)/3) ease-in-out 3 alternate}
@@ -5847,25 +5857,22 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <div class="rkq-meter rkq-ready" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Готов к РК3 на 0 %">
 <div class="rkq-mt"><b>Готов к РК3</b><span>0 %</span></div>
 <div class="rkq-bar"><i style="width:0%"></i></div>
-<p class="rkq-done">Пройдено 0 из 12 шагов</p></div>
-<p class="rkq-newp rkq-newh"><span class="rkq-newb">новое</span> Появились шаги 12–14 с задачами как на РК3 — не пройдены (список ниже плана).</p>
+<p class="rkq-done">Пройдено 0 из 15 шагов</p></div>
 <a class="btn pri lg rkp-go" href="#/ng/rk3/p/perp" data-rk3pick="">Начать: шаг 1 →</a>
 </section>
-<ol class="rkq-steps" aria-label="12 шагов"><li class=" now"><a href="#/ng/rk3/p/perp"><span class="rkq-n">1</span><b>Перпендикуляр к прямой</b></a></li><li class="rk3-buyrow"><a href="#/ng/rk3/buy"><span><b>Оплатить полный доступ</b></span><em>199 ₽</em></a></li><li class=" lock"><a href="#/ng/rk3/p/fig"><span class="rkq-n">2</span><b>Фигура на прямой</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/apex"><span class="rkq-n">3</span><b>Вершина на другой прямой</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tsph"><span class="rkq-n">4</span><b>Касательная плоскость к сфере</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tcone"><span class="rkq-n">5</span><b>Касательная плоскость к конусу и цилиндру</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/ttor"><span class="rkq-n">6</span><b>Касательная плоскость к тору</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/lsurf"><span class="rkq-n">7</span><b>Прямая и поверхность</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/proj"><span class="rkq-n">8</span><b>Одна поверхность — проецирующая</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/pl"><span class="rkq-n">9</span><b>Посредники — плоскости уровня</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/csph"><span class="rkq-n">10</span><b>Сферы с постоянным центром</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/esph"><span class="rkq-n">11</span><b>Сферы с переменным центром</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/x"><span class="rkq-n">⚑</span><b>Пробный РК3</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li></ol>
-<section class="rkq-new" aria-label="Новые шаги"><h2 class="sp-h2">Новое: шаги 12–14 <span class="rkq-newb">новое</span></h2>
-<p class="rkq-newp">Появились новые шаги с задачами как на РК3 — ещё не пройдены. Прогресс по шагам 1–11 не меняется.</p>
-<ol class="rkq-steps"><li class=" lock"><a href="#/ng/rk3/p/figx"><span class="rkq-n">12</span><b>Фигуры как на РК3</b><i class="rk3-li rk3-li-new" aria-label="новый шаг">новое</i><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tocyl"><span class="rkq-n">13</span><b>Касательная к наклонному цилиндру</b><i class="rk3-li rk3-li-new" aria-label="новый шаг">новое</i><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/lsx"><span class="rkq-n">14</span><b>Наклонный цилиндр и тор с осью ⟂ π₂</b><i class="rk3-li rk3-li-new" aria-label="новый шаг">новое</i><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li></ol></section>
+<div class="rkq-nn" role="note" data-rk3nn=""><p><b>Добавили шаги 12–14</b> — задачи как на РК3.</p><button type="button" class="rkq-nnx" data-rk3nnx="" aria-label="Закрыть сообщение">×</button></div>
+<ol class="rkq-steps" aria-label="План: 14 шагов и пробный РК3"><li class=" now"><a href="#/ng/rk3/p/perp"><span class="rkq-n">1</span><b>Перпендикуляр к прямой</b></a></li><li class="rk3-buyrow"><a href="#/ng/rk3/buy"><span><b>Оплатить полный доступ</b></span><em>199 ₽</em></a></li><li class=" lock"><a href="#/ng/rk3/p/fig"><span class="rkq-n">2</span><b>Фигура на прямой</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/apex"><span class="rkq-n">3</span><b>Вершина на другой прямой</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tsph"><span class="rkq-n">4</span><b>Касательная плоскость к сфере</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tcone"><span class="rkq-n">5</span><b>Касательная плоскость к конусу и цилиндру</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/ttor"><span class="rkq-n">6</span><b>Касательная плоскость к тору</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/lsurf"><span class="rkq-n">7</span><b>Прямая и поверхность</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/proj"><span class="rkq-n">8</span><b>Одна поверхность — проецирующая</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/pl"><span class="rkq-n">9</span><b>Посредники — плоскости уровня</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/csph"><span class="rkq-n">10</span><b>Сферы с постоянным центром</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/esph"><span class="rkq-n">11</span><b>Сферы с переменным центром</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/figx"><span class="rkq-n">12</span><b>Фигуры как на РК3</b><i class="rkq-nw" aria-label="новый шаг">new</i><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/tocyl"><span class="rkq-n">13</span><b>Касательная к наклонному цилиндру</b><i class="rkq-nw" aria-label="новый шаг">new</i><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/p/lsx"><span class="rkq-n">14</span><b>Наклонный цилиндр и тор с осью ⟂ π₂</b><i class="rkq-nw" aria-label="новый шаг">new</i><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li><li class=" lock"><a href="#/ng/rk3/x"><span class="rkq-n">⚑</span><b>Пробный РК3</b><i class="rk3-li" aria-label="по доступу"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i></a></li></ol>
 </div>
 <button type="button" class="rk3-wall-eye" data-rk3peek="" aria-label="Коснитесь для предпросмотра"><svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 24S12 12.5 24 12.5 43 24 43 24 36 35.5 24 35.5 5 24 5 24Z"></path><circle cx="24" cy="24" r="6.4"></circle><path d="M8.5 7.5 39.5 40.5"></path></svg><b>Коснитесь для предпросмотра</b><small>план подготовки к РК3</small></button>
 <aside class="rk3-wall-card" aria-label="Подготовка к РК3">
 <h2>Подготовка и пробный РК3</h2>
-<div class="rk3-wall-plan" aria-label="План: 11 шагов и пробный РК3"><div class="rk3-wp-box"><p class="rk3-wp-h">Открыто сейчас <i>бесплатно</i></p>
+<div class="rk3-wall-plan" aria-label="План: 14 шагов и пробный РК3"><div class="rk3-wp-box"><p class="rk3-wp-h">Открыто сейчас <i>бесплатно</i></p>
 <ol class="rk3-wp-free"><li class="free"><a href="#/ng/rk3/p/perp"><span class="rk3-wp-n">1</span><b>Перпендикуляр к прямой</b></a></li></ol></div>
 <p class="rk3-wp-h">В полной подготовке</p>
-<ol class="rk3-wp-rest"><li title="Фигура на прямой"><span class="rk3-wp-n">2</span><span class="rk3-wp-t">Фигура на прямой</span></li><li title="Вершина на другой прямой"><span class="rk3-wp-n">3</span><span class="rk3-wp-t">Вершина на другой прямой</span></li><li title="Касательная плоскость к сфере"><span class="rk3-wp-n">4</span><span class="rk3-wp-t">Касательная плоскость к сфере</span></li><li title="Касательная плоскость к конусу и цилиндру"><span class="rk3-wp-n">5</span><span class="rk3-wp-t">Касательная плоскость к конусу и цилиндру</span></li><li title="Касательная плоскость к тору"><span class="rk3-wp-n">6</span><span class="rk3-wp-t">Касательная плоскость к тору</span></li><li title="Прямая и поверхность"><span class="rk3-wp-n">7</span><span class="rk3-wp-t">Прямая и поверхность</span></li><li title="Одна поверхность — проецирующая"><span class="rk3-wp-n">8</span><span class="rk3-wp-t">Одна поверхность — проецирующая</span></li><li title="Посредники — плоскости уровня"><span class="rk3-wp-n">9</span><span class="rk3-wp-t">Посредники — плоскости уровня</span></li><li title="Сферы с постоянным центром"><span class="rk3-wp-n">10</span><span class="rk3-wp-t">Сферы с постоянным центром</span></li><li title="Сферы с переменным центром"><span class="rk3-wp-n">11</span><span class="rk3-wp-t">Сферы с переменным центром</span></li><li class="x"><span class="rk3-wp-n">★</span>Пробный РК3</li></ol></div>
+<ol class="rk3-wp-rest"><li title="Фигура на прямой"><span class="rk3-wp-n">2</span><span class="rk3-wp-t">Фигура на прямой</span></li><li title="Вершина на другой прямой"><span class="rk3-wp-n">3</span><span class="rk3-wp-t">Вершина на другой прямой</span></li><li title="Касательная плоскость к сфере"><span class="rk3-wp-n">4</span><span class="rk3-wp-t">Касательная плоскость к сфере</span></li><li title="Касательная плоскость к конусу и цилиндру"><span class="rk3-wp-n">5</span><span class="rk3-wp-t">Касательная плоскость к конусу и цилиндру</span></li><li title="Касательная плоскость к тору"><span class="rk3-wp-n">6</span><span class="rk3-wp-t">Касательная плоскость к тору</span></li><li title="Прямая и поверхность"><span class="rk3-wp-n">7</span><span class="rk3-wp-t">Прямая и поверхность</span></li><li title="Одна поверхность — проецирующая"><span class="rk3-wp-n">8</span><span class="rk3-wp-t">Одна поверхность — проецирующая</span></li><li title="Посредники — плоскости уровня"><span class="rk3-wp-n">9</span><span class="rk3-wp-t">Посредники — плоскости уровня</span></li><li title="Сферы с постоянным центром"><span class="rk3-wp-n">10</span><span class="rk3-wp-t">Сферы с постоянным центром</span></li><li title="Сферы с переменным центром"><span class="rk3-wp-n">11</span><span class="rk3-wp-t">Сферы с переменным центром</span></li><li title="Фигуры как на РК3"><span class="rk3-wp-n">12</span><span class="rk3-wp-t">Фигуры как на РК3</span></li><li title="Касательная к наклонному цилиндру"><span class="rk3-wp-n">13</span><span class="rk3-wp-t">Касательная к наклонному цилиндру</span></li><li title="Наклонный цилиндр и тор с осью ⟂ π₂"><span class="rk3-wp-n">14</span><span class="rk3-wp-t">Наклонный цилиндр и тор с осью ⟂ π₂</span></li><li class="x"><span class="rk3-wp-n">★</span>Пробный РК3</li></ol></div>
 <a class="rk3-cta light" href="#/ng/rk3/buy"><span>Открыть доступ · 199 ₽</span></a>
 </aside>
-<a class="rk3-wall-bar" href="#/ng/rk3/buy"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
+<a class="rk3-wall-bar" href="#/ng/rk3/buy"><span><b>Подготовка и пробный РК3</b><small>14 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
 </div></div><!--/rk3snap--></template>
 <script>(function(){try{if(!/^#\/ng\/rk3\/?$/.test(location.hash))return;var v=document.getElementById('view'),h='',x=null;
 try{x=JSON.parse(localStorage.getItem('rk3_snap3')||'null');}catch(e){}
@@ -6613,6 +6620,12 @@ const escH=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').re
 /* новое на шаге появляется «от руки»: сплошные линии прорисовываются, штриховые и точки — проявляются; после анимации стиль снимается */
 /* точки чертежа — одного размера на экране всегда: на любом листе, при любой высоте окна и при увеличении (как толщины линий,
    которые уже non-scaling-stroke). zs — увеличение чертежа пальцами (1 — без увеличения) */
+/* 09.12 (fix1): подпись у своей точки при любом увеличении. DECLUTTER запоминает расстановку (t._pd) и увеличение, при котором
+   она сделана (svg._zd); пока жест идёт, отступ подписи от точки привязки (data-ax/ay) сжимается в том же отношении — на экране он
+   постоянный, как и кегль. После жеста DECLUTTER расставляет подписи заново уже под новое увеличение */
+window.LBLZ=function(svg){ try{ const zd=svg._zd, zs=svg._zs||1; if(!zd) return; const f=zd/zs; if(svg._lzf===f) return; svg._lzf=f;
+  svg.querySelectorAll('text.lbl').forEach(t=>{ const p=t._pd; if(!p) return; const ax=parseFloat(t.dataset.ax), ay=parseFloat(t.dataset.ay); if(!isFinite(ax)||!isFinite(ay)) return;
+    t.setAttribute('x',(ax+(p[0]-ax)*f).toFixed(2)); t.setAttribute('y',(ay+(p[1]-ay)*f).toFixed(2)); }); }catch(e){} };
 window.DOTPX=function(svg,zs){ try{ if(!svg||!svg.viewBox) return; const vb=svg.viewBox.baseVal; if(!vb||!vb.width) return;
   const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height); if(!(u>0)) return;
   const R=(window.innerWidth<900?2.4:2.7)/(u*(zs||1));
@@ -6625,7 +6638,7 @@ window.DOTPX=function(svg,zs){ try{ if(!svg||!svg.viewBox) return; const vb=svg.
 (function(){ if(!window.ResizeObserver||!window.MutationObserver) return;
   const seen=new WeakSet();
   const fit=svg=>{ try{ const vb=svg.viewBox.baseVal; if(!vb||!vb.width||!svg.clientWidth) return; const u=Math.min(svg.clientWidth/vb.width,svg.clientHeight/vb.height); if(!(u>0)) return;
-    const zs=svg._pzS||1, lf=Math.max(2,Math.min(40,(innerWidth<900?13:14)/(u*zs))); svg.style.setProperty('--lf',lf.toFixed(2)+'px'); window.DOTPX(svg,zs);   /* zs — увеличение жестами (PZ) */
+    const lf=Math.max(.3,Math.min(40,(innerWidth<900?13:14)/u)); svg.style.setProperty('--lf',lf.toFixed(3)+'px'); window.DOTPX(svg,1); window.LBLZ(svg);   /* u уже с увеличением жестами (PZ меняет viewBox) */
     if(svg._lf&&Math.abs(lf/svg._lf-1)>0.06&&window.DECLUTTER){ clearTimeout(svg._lft); svg._lft=setTimeout(()=>{ svg._lf=lf; delete svg.dataset.dc; try{ DECLUTTER(svg); }catch(e){} },120); }
     else if(!svg._lf){ svg._lf=lf; if(window.DECLUTTER&&!svg.dataset.dc) setTimeout(()=>{ try{ DECLUTTER(svg); }catch(e){} },0); } }catch(e){} };
   const ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));
@@ -6637,90 +6650,139 @@ window.DOTPX=function(svg,zs){ try{ if(!svg||!svg.viewBox) return; const vb=svg.
   const go=()=>{ if(!tm) tm=requestAnimationFrame(scan); };
   if(document.body) new MutationObserver(go).observe(document.body,{childList:true,subtree:true}); else addEventListener('DOMContentLoaded',()=>new MutationObserver(go).observe(document.body,{childList:true,subtree:true}));
 })();
-/* ═════════ PZ и CAM (07.12, ночь, S2): жесты чертежа и «камера» — один модуль для плеера тетради (.pl-paper) и РК3 (.rk3-fig) ═════════
-   Жесты: щипок — масштаб вокруг пальцев; один палец при увеличении — сдвиг; двойное касание — приблизить / вернуть весь чертёж;
-   колесо мыши и щипок трекпада — масштаб, двумя пальцами по трекпаду при увеличении — сдвиг. Без увеличения один палец — свайп (шаг).
-   Двигается один слой — сам svg (CSS transform, на время жеста — отдельный слой композитора): за кадр SVG не перерисовывается.
-   Подписи и точки пересчитываются под новый масштаб один раз — когда жест закончился (o.relabel / FITLBL).
+/* ═════════ PZ и CAM: жесты чертежа и «камера» — один модуль для плеера тетради (.pl-paper) и РК3 (.rk3-fig) ═════════
+   09.12 (fix1), корневая причина «приближаю — не работает / два чертежа, маленький и большой»: с 07.12 масштаб был CSS-трансформом
+   svg (translate3d + scale + will-change). Так svg становится отдельным слоем композитора: на время жеста телефон растягивает
+   растровую картинку чертежа и рисует её поверх, а после жеста — заново, уже чётко (на iPhone при этом слой ещё и не обрезается
+   скруглённой рамкой листа — большой чертёж поверх маленького). Подписи и точки во время жеста росли вместе со слоем (×3), а после жеста
+   «отскакивали» — буквы мельчали. Сам жест шёл через Pointer Events, а их Safari на iPhone обрывает (pointercancel), когда считает
+   движение своим; щипок трекпада в Safari на Mac приходит событиями gesture*, их мы гасили и не обрабатывали.
+   Теперь:
+   • масштаб и сдвиг — это viewBox самого svg: браузер рисует чертёж векторно на любом увеличении, слоёв и копий нет;
+     линии — non-scaling-stroke, подписи и точки пересчитываются в каждом кадре (FITLBL / o.relabel) — их размер на экране постоянный,
+     подпись остаётся у своей точки (DECLUTTER сжимает отступ к точке привязки на величину увеличения);
+   • пальцы — Touch Events (на iPhone и Android одинаково, preventDefault там, где жест наш), мышь и перо — Pointer Events,
+     Ctrl+колесо и щипок трекпада (wheel с ctrlKey; в Safari на Mac — gesturechange);
+   • без увеличения на листе среди текста (o.scroll) один палец и колесо листают страницу; на шаге (без o.scroll) один палец — свайп шага.
+   Состояние Z = {s, cx, cy, user}: s — увеличение (1 — весь лист), (cx, cy) — точка листа в центре видимой части.
    Камера (CAM, docs/CAMERA-API.md): плавный наезд на зону построения, подсветка и прорисовка линий — для шага и для ИИ-агента. */
+window.VB0=function(svg){ if(!svg) return null; if(svg._vb0) return svg._vb0; const v=svg.viewBox&&svg.viewBox.baseVal; return v&&v.width?{x:v.x,y:v.y,width:v.width,height:v.height}:null; };
 window.PZ=(function(){
   const RM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
-  const EASE='cubic-bezier(.22,.7,.2,1)';
+  const ease=t=>1-Math.pow(1-t,3);
   let LAST=null;
   function attach(box,o){
     if(!box) return null;
-    if(box._pz){ const z=box._pz; z.o=o||z.o; if(o&&o.state) z.Z=o.state; box.classList.add('pz-on'); box.style.touchAction='none'; z.sync(); LAST=z; return z; }   /* 08.12: перерисовка шага снимала pz-on — поверх включалось «зажми — увеличится», и чертёж двоился */
+    /* кнопка «Весь лист» (o.all): видна, пока чертёж увеличен; перерисовка шага её убирает — attach ставит снова */
+    const allBtn=z=>{ if(!z.o.all||box.querySelector(':scope>.pz-all')) return; const b=document.createElement('button'); b.type='button'; b.className='pz-all'; b.textContent='Весь лист';
+      b.setAttribute('aria-label','Показать весь лист'); b.addEventListener('click',e=>{ e.stopPropagation(); e.preventDefault(); z.reset(); }); box.appendChild(b); };
+    if(box._pz){ const z=box._pz; z.o=o||z.o; if(o&&o.state) z.Z=o.state; box.classList.add('pz-on'); allBtn(z); z.ta(); z.sync(); LAST=z; return z; }
     o=o||{};
-    const z={box,o,Z:o.state||{s:1,x:0,y:0},inset:0}; box._pz=z; LAST=z;
+    const z={box,o,Z:o.state||{s:1},inset:0}; box._pz=z; LAST=z;
     const layer=()=>box.querySelector(z.o.sel||'svg.dwg');
     const MAX=()=>z.o.max||8;
-    const k=()=>{ const L=layer(), H=L?L.clientHeight:0; return z.inset>0&&H>0?Math.max(.35,(H-z.inset)/H):1; };
-    const dy0=()=>-z.inset/2;
-    const clamp=()=>{ const Z=z.Z, L=layer(); if(!L) return; Z.s=Math.max(1,Math.min(MAX(),Z.s)); const W=L.clientWidth, H=L.clientHeight, S=Z.s*k();
-      const mx=Math.max(0,(S*W-W)/2), my=Math.max(0,(S*H-(H-z.inset))/2); Z.x=Math.max(-mx,Math.min(mx,Z.x)); Z.y=Math.max(-my,Math.min(my,Z.y)); if(Z.s<=1.001){ Z.s=1; Z.x=0; Z.y=0; } };
-    let st=0;
-    z.apply=(ms,quiet)=>{ const L=layer(); if(!L) return; clamp(); z.quiet=!!quiet; const Z=z.Z, S=Z.s*k();
-      L.style.transformOrigin='50% 50%';
-      L.style.transition=ms>0?'transform '+ms+'ms '+EASE:'none';
-      if(ms>0||z.live) L.style.willChange='transform';
-      const tr=(S===1&&Z.x===0&&Z.y===0&&!z.inset)?'':'translate3d('+Z.x.toFixed(2)+'px,'+(Z.y+dy0()).toFixed(2)+'px,0) scale('+S.toFixed(4)+')';
-      if(L.style.transform!==tr) L.style.transform=tr;
-      L._pzS=S; box.classList.toggle('zoomed',Z.s>1.01); z.ta();
-      clearTimeout(st); st=setTimeout(settle,(ms>0?ms:0)+140); };
-    /* жест закончился: слой снова растровый как обычно (чёткие линии), подписи и точки — под новый масштаб */
-    const settle=()=>{ const L=layer(); if(!L||z.live) return; L.style.willChange=''; L.style.transition='';
-      /* наезд камеры на шаге (quiet) подписи не переставляет: это дорого (DECLUTTER), а при ×1,45 подписи и так читаются */
-      if(!z.quiet) try{ if(z.o.relabel) z.o.relabel(L,L._pzS||1); else if(window.FITLBL) FITLBL(L); }catch(e){} try{ z.o.onChange&&z.o.onChange(z.Z); }catch(e){} };
-    /* точка (cx, cy) экрана остаётся под пальцем при смене масштаба */
-    const at=(ns,cx,cy,ms)=>{ const L=layer(); if(!L) return; const Z=z.Z, r=L.getBoundingClientRect(), S=Z.s*k();
-      const c0x=r.left+r.width/2-Z.x, c0y=r.top+r.height/2-(Z.y+dy0()); ns=Math.max(1,Math.min(MAX(),ns)); const f=ns/Z.s, px=cx-c0x, py=cy-c0y, ty=Z.y+dy0();
-      Z.x=px-f*(px-Z.x); Z.y=(py-f*(py-ty))-dy0(); Z.s=ns; z.apply(ms||0); };
-    z.zoomAt=(s,cx,cy,ms)=>{ z.Z.user=true; at(s,cx,cy,ms); };
-    z.reset=(ms,quiet)=>{ const Z=z.Z; Z.s=1; Z.x=0; Z.y=0; Z.user=false; z.apply(ms==null?(RM()?0:280):ms,quiet); };
-    /* прямоугольник листа (единицы viewBox) — в центр видимой части; zoom — во сколько раз (по умолчанию — чтобы вошёл с полями) */
-    z.focusRect=(R,op)=>{ op=op||{}; const L=layer(); if(!L||!L.viewBox||!R) return false; const vb=L.viewBox.baseVal; if(!vb||!vb.width) return false;
-      const W=L.clientWidth, H=L.clientHeight, u=Math.min(W/vb.width,H/vb.height); if(!(u>0)) return false;
-      const ox=(W-vb.width*u)/2, oy=(H-vb.height*u)/2, qx=(R[0]+R[2]/2-vb.x)*u+ox-W/2, qy=(R[1]+R[3]/2-vb.y)*u+oy-H/2;
-      const Hv=H-z.inset, kk=k(), m=op.pad||1.3, fitS=Math.min(W/Math.max(1,R[2]*u*m),Hv/Math.max(1,R[3]*u*m))/kk;
+    /* исходный viewBox листа: при новом svg или после перерисовки шага (morph вернул атрибут) — запомнить заново */
+    const base=L=>{ const a=L.getAttribute('viewBox'); if(!a) return null; if(L._vb0&&a===L._vbA) return L._vb0;
+      const n=a.trim().split(/[\s,]+/).map(Number); if(n.length!==4||!(n[2]>0&&n[3]>0)) return null; L._vb0={x:n[0],y:n[1],width:n[2],height:n[3]}; L._vb0s=a; L._vbA=a; return L._vb0; };
+    /* геометрия: W×H — размер svg на экране, U0 — пикселей на единицу листа без увеличения, k — сжатие под поле поверх низа листа */
+    const geo=L=>{ const B=base(L); if(!B) return null; const W=L.clientWidth, H=L.clientHeight; if(!(W>0&&H>0)) return null;
+      const U0=Math.min(W/B.width,H/B.height), k=z.inset>0?Math.max(.35,(H-z.inset)/H):1; return {B,W,H,U0,k}; };
+    const clamp=g=>{ const Z=z.Z; Z.s=Math.max(1,Math.min(MAX(),+Z.s||1)); const B=g.B, mx=B.x+B.width/2, my=B.y+B.height/2;
+      if(Z.s<=1.001){ Z.s=1; Z.cx=mx; Z.cy=my; return; }
+      const U=g.U0*Z.s*g.k, hx=g.W/2/U, hy=(g.H-z.inset)/2/U;
+      if(!isFinite(Z.cx)) Z.cx=mx; if(!isFinite(Z.cy)) Z.cy=my;
+      Z.cx=B.width>2*hx?Math.max(B.x+hx,Math.min(B.x+B.width-hx,Z.cx)):mx; Z.cy=B.height>2*hy?Math.max(B.y+hy,Math.min(B.y+B.height-hy,Z.cy)):my; };
+    let raf=0, anim=0, st=0;
+    /* кадр: viewBox по состоянию; подписи и точки — под новый масштаб сразу (их размер на экране не меняется) */
+    const draw=()=>{ raf=0; const L=layer(); if(!L) return; const g=geo(L); if(!g) return; clamp(g); const Z=z.Z, S=Z.s*g.k;
+      let vb; if(S===1&&!z.inset) vb=L._vb0s; else { const w=g.B.width/S, h=g.B.height/S, U=g.U0*S, ccy=Z.cy+z.inset/2/U;
+        vb=(Z.cx-w/2).toFixed(3)+' '+(ccy-h/2).toFixed(3)+' '+w.toFixed(3)+' '+h.toFixed(3); }
+      if(L.getAttribute('viewBox')!==vb){ L.setAttribute('viewBox',vb); L._vbA=vb; }
+      L._zs=S; L._pzS=1; box.classList.toggle('zoomed',Z.s>1.01); z.ta();
+      try{ if(z.o.relabel) z.o.relabel(L,1); else if(window.FITLBL) FITLBL(L); }catch(e){}
+      clearTimeout(st); st=setTimeout(()=>{ try{ z.o.onChange&&z.o.onChange(z.Z); }catch(e){} },160); };
+    z.apply=(ms)=>{ cancelAnimationFrame(anim); anim=0; if(ms>0&&!RM()) return; if(!raf) raf=requestAnimationFrame(draw); };
+    const now=()=>{ cancelAnimationFrame(raf); raf=0; draw(); };
+    /* плавный переход к состоянию T за ms */
+    const tween=(T,ms)=>{ cancelAnimationFrame(anim); const L=layer(), g=L&&geo(L); if(!g||!(ms>0)||RM()){ Object.assign(z.Z,T); now(); return; }
+      clamp(g); const A={s:z.Z.s,cx:z.Z.cx,cy:z.Z.cy}; Object.assign(z.Z,T); clamp(g); const E={s:z.Z.s,cx:z.Z.cx,cy:z.Z.cy}; const t0=performance.now();
+      const f=t=>{ const p=Math.min(1,(t-t0)/ms), q=ease(p); z.Z.s=A.s+(E.s-A.s)*q; z.Z.cx=A.cx+(E.cx-A.cx)*q; z.Z.cy=A.cy+(E.cy-A.cy)*q; draw(); if(p<1) anim=requestAnimationFrame(f); else anim=0; };
+      anim=requestAnimationFrame(f); };
+    /* точка экрана (px, py) остаётся под пальцем при смене масштаба */
+    const at=(ns,px,py)=>{ const L=layer(), g=L&&geo(L); if(!g) return; clamp(g); const Z=z.Z, r=L.getBoundingClientRect(), U=g.U0*Z.s*g.k;
+      const qx=px-r.left-g.W/2, qy=py-r.top-(g.H-z.inset)/2, X=Z.cx+qx/U, Y=Z.cy+qy/U;
+      Z.s=Math.max(1,Math.min(MAX(),ns)); const U2=g.U0*Z.s*g.k; Z.cx=X-qx/U2; Z.cy=Y-qy/U2; };
+    const pan=(dx,dy)=>{ const L=layer(), g=L&&geo(L); if(!g) return; const U=g.U0*z.Z.s*g.k; z.Z.cx-=dx/U; z.Z.cy-=dy/U; };
+    z.zoomAt=(s,px,py,ms)=>{ z.Z.user=true; if(ms>0&&!RM()){ const keep={s:z.Z.s,cx:z.Z.cx,cy:z.Z.cy}; at(s,px,py); const T={s:z.Z.s,cx:z.Z.cx,cy:z.Z.cy}; Object.assign(z.Z,keep); tween(T,ms); } else { at(s,px,py); z.apply(0); } };
+    z.reset=(ms)=>{ z.Z.user=false; tween({s:1},ms==null?280:ms); };
+    /* прямоугольник листа R=[x,y,w,h] (единицы исходного viewBox) — в центр видимой части; zoom — во сколько раз (по умолчанию — чтобы вошёл с полями) */
+    z.focusRect=(R,op)=>{ op=op||{}; const L=layer(), g=L&&geo(L); if(!g||!R) return false;
+      const m=op.pad||1.3, fitS=Math.min(g.W/Math.max(1,R[2]*g.U0*m),(g.H-z.inset)/Math.max(1,R[3]*g.U0*m))/g.k;
       let s=op.zoom!=null?+op.zoom:fitS; s=Math.max(1,Math.min(op.cap||MAX(),s)); if(op.zoom==null&&op.cap&&s<1.12) s=1;
-      const Z=z.Z, S=s*kk; Z.s=s; Z.x=-S*qx; Z.y=-S*qy; z.apply(op.ms==null?(RM()?0:420):(RM()?0:op.ms),op.quiet); return true; };
-    z.setInset=(px,ms)=>{ px=Math.max(0,Math.round(px||0)); if(px===z.inset) return; z.inset=px; z.apply(ms==null?(RM()?0:220):ms); };
+      tween({s,cx:R[0]+R[2]/2,cy:R[1]+R[3]/2},op.ms==null?420:op.ms); return true; };
+    z.setInset=(px,ms)=>{ px=Math.max(0,Math.round(px||0)); if(px===z.inset) return; z.inset=px; const L=layer(); if(L&&L._vb0) now(); };
     z.layer=layer;
-    /* новый svg (следующий шаг): тот же масштаб и сдвиг сразу, без анимации */
-    z.sync=()=>{ const L=layer(); if(L&&L!==z.L){ z.L=L; z.apply(0); } };
-    /* ── указатели ── */
-    const P=new Map(); let pin=null, lastTap=null, tapT=0;
-    /* o.scroll (09.12, лист пробного РК3 среди текста): без увеличения один палец и колесо листают страницу, масштаб — щипком и Ctrl+колесом */
+    /* новый svg (следующий шаг) или перерисованный атрибут: тот же масштаб и сдвиг сразу, без анимации */
+    z.sync=()=>{ const L=layer(); if(!L) return; if(L!==z.L||L.getAttribute('viewBox')!==L._vbA){ z.L=L; base(L); now(); } };
+    z.live=false;
+    /* touch-action: на листе среди текста без увеличения — страница листается пальцем (pan-y), иначе жест наш */
     z.ta=()=>{ const v=z.o.scroll&&z.Z.s<=1.01?'pan-y':'none'; if(box.style.touchAction!==v) box.style.touchAction=v; };
-    z.ta(); box.classList.add('pz-on');
-    /* 07.12: Safari на iPhone не всегда слушается touch-action — щипок двумя пальцами уходил в масштаб всей страницы, жест чертежа
-       обрывался (pointercancel), и чертёж не приближался. Два пальца и жесты Safari над чертежом — только наши (как у 3D) */
-    const no2=e=>{ if(e.touches&&e.touches.length>1&&e.cancelable) e.preventDefault(); };
-    box.addEventListener('touchstart',no2,{passive:false}); box.addEventListener('touchmove',no2,{passive:false});
-    ['gesturestart','gesturechange','gestureend'].forEach(t=>box.addEventListener(t,e=>{ if(e.cancelable) e.preventDefault(); },{passive:false}));
-    const skip=e=>e.target.closest&&e.target.closest('button,a,input,textarea,select,label,summary,.pl-zoom,.lk-b,.lk-w,.gpin-b,.pl-ask3d');
-    box.addEventListener('pointerdown',e=>{ if(e.button>0||skip(e)) return; P.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),mv:false}); try{ box.setPointerCapture(e.pointerId); }catch(_){}
-      if(P.size===2){ const a=[...P.values()]; pin={d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,s0:z.Z.s,mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2}; z.live=true; clearTimeout(tapT); lastTap=null; } });
-    box.addEventListener('pointermove',e=>{ const p=P.get(e.pointerId); if(!p) return; const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
-      if(Math.hypot(p.x-p.x0,p.y-p.y0)>9) p.mv=true;
-      if(P.size>=2&&pin){ const a=[...P.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y), mx=(a[0].x+a[1].x)/2, my=(a[0].y+a[1].y)/2;
-        z.Z.x+=mx-pin.mx; z.Z.y+=my-pin.my; pin.mx=mx; pin.my=my; z.Z.user=true; at(pin.s0*d/pin.d0,mx,my,0); return; }
-      if(z.Z.s>1.01&&p.mv){ z.live=true; z.Z.x+=dx; z.Z.y+=dy; z.Z.user=true; z.apply(0); } },{passive:true});
-    const up=e=>{ const p=P.get(e.pointerId); if(!p) return; P.delete(e.pointerId);
-      z.moved=p.mv||pin?performance.now():z.moved;
-      if(pin){ if(P.size<2){ pin=null; } if(!P.size){ z.live=false; z.apply(0); } else { P.forEach(q=>{ q.mv=true; }); } return; }
-      if(P.size) return; const was=z.live; z.live=false; if(was) z.apply(0);
-      if(e.type==='pointercancel') return;
-      const dx=p.x-p.x0, dy=p.y-p.y0, dt=performance.now()-p.t0;
-      if(!p.mv&&dt<500){ const now=performance.now();
-        if(lastTap&&now-lastTap.t<320&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<40){ clearTimeout(tapT); lastTap=null;
-          if(z.Z.s>1.2) z.reset(); else z.zoomAt(2.5,p.x,p.y,RM()?0:260); return; }
-        lastTap={t:now,x:p.x,y:p.y}; if(z.o.onTap){ clearTimeout(tapT); tapT=setTimeout(()=>{ lastTap=null; try{ z.o.onTap(); }catch(err){ console.error(err); } },300); } return; }
-      if(z.Z.s<=1.01&&z.o.onSwipe&&Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&dt<900){ try{ z.o.onSwipe(dx<0?1:-1); }catch(err){ console.error(err); } } };
-    box.addEventListener('pointerup',up); box.addEventListener('pointercancel',up);
-    box.addEventListener('wheel',e=>{ if(skip(e)) return; if(z.o.scroll&&!e.ctrlKey&&z.Z.s<=1.01) return; e.preventDefault(); z.Z.user=true;
-      if(!e.ctrlKey&&z.Z.s>1.01&&(Math.abs(e.deltaX)>.5||e.shiftKey)){ z.Z.x-=e.deltaX||(e.shiftKey?e.deltaY:0); if(!e.shiftKey) z.Z.y-=e.deltaY; z.apply(0); return; }
-      at(z.Z.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY,0); },{passive:false});
+    z.ta(); box.classList.add('pz-on'); allBtn(z);
+    const skip=e=>e.target&&e.target.closest&&e.target.closest('button,a,input,textarea,select,label,summary,.pl-zoom,.lk-b,.lk-w,.gpin-b,.pl-ask3d,.rk3-3d,.pz-all');
+    /* ── касание и жесты (общая часть для пальцев и мыши) ── */
+    let lastTap=null, tapT=0;
+    const endTap=(p,x,y,dt,moved,ev)=>{ if(moved||dt>=500) return false; const t=performance.now();
+      if(lastTap&&t-lastTap.t<320&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){ clearTimeout(tapT); lastTap=null; if(ev&&ev.cancelable) ev.preventDefault();
+        if(z.Z.s>1.2) z.reset(); else z.zoomAt(2.5,x,y,260); z.moved=performance.now(); return true; }
+      lastTap={t,x,y}; if(z.o.onTap){ clearTimeout(tapT); tapT=setTimeout(()=>{ lastTap=null; try{ z.o.onTap(); }catch(err){ console.error(err); } },300); } return true; };
+    const swipe=(dx,dy,dt)=>{ if(z.Z.s<=1.01&&z.o.onSwipe&&Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&dt<900){ try{ z.o.onSwipe(dx<0?1:-1); }catch(err){ console.error(err); } } };
+    /* ── пальцы: Touch Events ── */
+    let T1=null, PN=null, NT=0;
+    const tl=e=>[...e.touches].filter(t=>box.contains(t.target)||(PN&&(t.identifier===PN.a||t.identifier===PN.b))||(T1&&t.identifier===T1.id));
+    const pin0=(a,b)=>{ PN={a:a.identifier,b:b.identifier,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,mx:(a.clientX+b.clientX)/2,my:(a.clientY+b.clientY)/2}; T1=null; z.live=true; clearTimeout(tapT); lastTap=null; };
+    box.addEventListener('touchstart',e=>{ NT=e.touches.length; if(skip(e)&&e.touches.length<2) return; const L=tl(e);
+      if(L.length>=2){ if(e.cancelable) e.preventDefault(); cancelAnimationFrame(anim); pin0(L[0],L[1]); return; }
+      const t=e.changedTouches[0]; if(!t) return; cancelAnimationFrame(anim);
+      T1={id:t.identifier,x:t.clientX,y:t.clientY,x0:t.clientX,y0:t.clientY,t0:performance.now(),mv:false,z:z.Z.s>1.01}; },{passive:false});
+    box.addEventListener('touchmove',e=>{
+      if(PN){ const a=[...e.touches].find(t=>t.identifier===PN.a), b=[...e.touches].find(t=>t.identifier===PN.b); if(e.cancelable) e.preventDefault(); if(!a||!b) return;
+        const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1, mx=(a.clientX+b.clientX)/2, my=(a.clientY+b.clientY)/2;
+        z.Z.user=true; at(z.Z.s*d/PN.d,mx,my); pan(mx-PN.mx,my-PN.my); PN.d=d; PN.mx=mx; PN.my=my; z.apply(0); return; }
+      if(!T1) return; const t=[...e.touches].find(x=>x.identifier===T1.id); if(!t) return;
+      const dx=t.clientX-T1.x, dy=t.clientY-T1.y; T1.x=t.clientX; T1.y=t.clientY; if(Math.hypot(T1.x-T1.x0,T1.y-T1.y0)>9) T1.mv=true;
+      if(z.Z.s>1.01){ if(e.cancelable) e.preventDefault(); if(T1.mv){ z.live=true; z.Z.user=true; pan(dx,dy); z.apply(0); } return; }
+      if(!z.o.scroll&&e.cancelable) e.preventDefault(); },{passive:false});
+    const tend=e=>{ NT=e.touches.length;
+      if(PN){ const left=[...e.touches].filter(t=>t.identifier===PN.a||t.identifier===PN.b); if(left.length>=2) return;
+        PN=null; z.moved=performance.now(); if(e.cancelable) e.preventDefault();
+        if(left.length===1){ const t=left[0]; T1={id:t.identifier,x:t.clientX,y:t.clientY,x0:t.clientX,y0:t.clientY,t0:performance.now(),mv:true,z:true}; return; }
+        z.live=false; z.apply(0); return; }
+      if(!T1) return; const t=[...e.changedTouches].find(x=>x.identifier===T1.id); if(!t) return; const p=T1; T1=null; z.live=false;
+      if(p.mv&&p.z){ z.moved=performance.now(); return; }
+      if(e.type==='touchcancel') return;
+      const dt=performance.now()-p.t0; if(endTap(p,t.clientX,t.clientY,dt,p.mv,e)) return;
+      if(p.mv) z.moved=performance.now();
+      swipe(t.clientX-p.x0,t.clientY-p.y0,dt); };
+    box.addEventListener('touchend',tend,{passive:false}); box.addEventListener('touchcancel',tend,{passive:false});
+    /* Safari: жесты страницы над чертежом — только наши. На Mac щипок трекпада приходит gesturechange (scale) — это масштаб чертежа */
+    let G=null;
+    box.addEventListener('gesturestart',e=>{ if(e.cancelable) e.preventDefault(); G=NT?null:{s:z.Z.s}; },{passive:false});
+    box.addEventListener('gesturechange',e=>{ if(e.cancelable) e.preventDefault(); if(!G||NT||!(e.scale>0)) return; z.Z.user=true; at(G.s*e.scale,e.clientX,e.clientY); z.apply(0); },{passive:false});
+    box.addEventListener('gestureend',e=>{ if(e.cancelable) e.preventDefault(); G=null; },{passive:false});
+    /* ── мышь и перо: Pointer Events (палец — выше, Touch Events) ── */
+    let M=null;
+    box.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch'||e.button>0||skip(e)) return; cancelAnimationFrame(anim);
+      M={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),mv:false}; try{ box.setPointerCapture(e.pointerId); }catch(_){} });
+    box.addEventListener('pointermove',e=>{ if(!M||e.pointerId!==M.id) return; const dx=e.clientX-M.x, dy=e.clientY-M.y; M.x=e.clientX; M.y=e.clientY;
+      if(Math.hypot(M.x-M.x0,M.y-M.y0)>6) M.mv=true; if(z.Z.s>1.01&&M.mv){ z.live=true; z.Z.user=true; pan(dx,dy); z.apply(0); } });
+    const mup=e=>{ if(!M||e.pointerId!==M.id) return; const p=M; M=null; z.live=false; if(p.mv){ z.moved=performance.now(); if(z.Z.s>1.01) return; }
+      if(e.type==='pointercancel') return; const dt=performance.now()-p.t0; if(endTap(p,e.clientX,e.clientY,dt,p.mv,null)) return; swipe(e.clientX-p.x0,e.clientY-p.y0,dt); };
+    box.addEventListener('pointerup',mup); box.addEventListener('pointercancel',mup);
+    /* колесо: Ctrl+колесо и щипок трекпада (ctrlKey) — масштаб; при увеличении прокрутка двигает чертёж; без увеличения страница листается */
+    box.addEventListener('wheel',e=>{ if(skip(e)) return;
+      if(e.ctrlKey||e.metaKey){ e.preventDefault(); z.Z.user=true; const d=e.deltaMode===1?e.deltaY*16:e.deltaY; at(z.Z.s*Math.exp(-Math.max(-60,Math.min(60,d))*.01),e.clientX,e.clientY); z.apply(0); return; }
+      if(z.Z.s<=1.01) return;
+      e.preventDefault(); z.Z.user=true; const k=e.deltaMode===1?16:1; pan(-(e.deltaX||0)*k-(e.shiftKey&&!e.deltaX?e.deltaY*k:0),e.shiftKey?0:-e.deltaY*k); z.apply(0); },{passive:false});
     /* жест не должен превращаться в клик по чертежу (переход на шаг, «откуда точка») */
     box.addEventListener('click',e=>{ if(performance.now()-(z.moved||0)<400&&!skip(e)){ e.preventDefault(); e.stopPropagation(); } },true);
     z.sync(); return z; }
@@ -6772,11 +6834,14 @@ window.CAM=(function(){
     requestAnimationFrame(()=>{ if(!svg.isConnected) return; svg.classList.remove('cam-pre'); step0(z,svg,o); }); }
   function step0(z,svg,o){
     if(o.draw) drawIn('new',700);
-    if(z.Z.user||PZ.RM()) return;
-    const R=bbox(svg,'new'), vb=svg.viewBox&&svg.viewBox.baseVal;
-    /* 08.12, просьба владельца: при перелистывании шагов чертёж не зумим — только прорисовка новых линий */
-    void R; void vb; }
-  return {focus,reset,highlight,drawIn,step,bbox:(ids)=>{ const z=PZ.active(); return bbox(svgOf(z),ids); },els:(ids)=>{ const z=PZ.active(); return els(svgOf(z),ids); }};
+    /* рамка фокуса шага (o.frame): камера наезжает на новое построение шага; {all:true} — весь лист. Включается темой (T.cam) */
+    if(o.frame){ frame(z,svg,o.frame); return; }
+    /* 08.12, просьба владельца: при перелистывании шагов без рамки чертёж не зумим — только прорисовка новых линий */ }
+  function frame(z,svg,f){ f=f||{}; z.Z.user=false; const ms=PZ.RM()?0:(f.ms||520);
+    const R=f.all?null:(f.rect||bbox(svg,f.ids||'new'));
+    if(!R){ if(z.Z.s>1.001) z.reset(ms); return; }
+    z.focusRect(R,{pad:f.pad||1.45,cap:f.cap||4,ms}); }
+  return {focus,reset,highlight,drawIn,step,frame:(f)=>{ const z=PZ.active(), svg=svgOf(z); if(svg) frame(z,svg,f); },bbox:(ids)=>{ const z=PZ.active(); return bbox(svgOf(z),ids); },els:(ids)=>{ const z=PZ.active(); return els(svgOf(z),ids); }};
 })();
 function DRAWIN(els,stagger){
   [...els].slice(0,40).forEach((e,i)=>{ try{
@@ -6927,7 +6992,7 @@ function mount(root,t,opt){
   function stepUrl(){ return location.href.split('#')[0]+posKey+(S.k>0?'/'+(S.pi?'p'+(S.pi+1):'')+'s'+S.k:''); }
   function shareNow(btn){ const p=part(), n=N(), lbl=(/^\d/.test(String(t.n))?'Задача №':'')+t.n, st=S.k>0?(p.steps[S.k-1]||{}).t||'':'';
     const cap=lbl+(S.done?' · ответ':S.k>0?' · шаг '+S.k+' из '+n:' · условие'), svg=root.querySelector('.pl-paper svg.dwg');
-    let pv=''; try{ if(svg){ const c=svg.cloneNode(true); c.removeAttribute('style'); c.removeAttribute('width'); c.removeAttribute('height'); c.setAttribute('preserveAspectRatio','xMidYMid meet'); pv=c.outerHTML; } }catch(e){}
+    let pv=''; try{ if(svg){ const c=svg.cloneNode(true); c.removeAttribute('style'); c.removeAttribute('width'); c.removeAttribute('height'); if(svg._vb0s) c.setAttribute('viewBox',svg._vb0s); c.setAttribute('preserveAspectRatio','xMidYMid meet'); pv=c.outerHTML; } }catch(e){}
     FX.shareMenu({heading:S.done?'Поделиться задачей':S.k>0?'Поделиться этим шагом':'Поделиться задачей',note:S.k>0&&!S.done?'Ссылка откроет разбор сразу на шаге '+S.k:'',preview:pv,title:cap+(st?' — '+st:''),url:S.done?location.href.split('#')[0]+posKey:stepUrl(),back:btn,file:'zadacha-'+t.n+(S.k?'-shag-'+S.k:'')+'.png',
       png:svg?()=>FX.svgPng(svg,cap,st||String(t.q||'').replace(/<[^>]+>/g,'')):null}); }
   /* цепочка контейнеров от #view до плеера — колонка во всю высоту, иначе нижняя часть обрезается */
@@ -7179,10 +7244,10 @@ function mount(root,t,opt){
     const pr=q('.pl-pres'); if(pr) pr.addEventListener('click',()=>{ document.body.classList.toggle('present'); if(document.body.classList.contains('present')&&document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); else if(document.fullscreenElement) document.exitFullscreen(); });
   }
   /* масштаб и сдвиг чертежа: колесо, щипок, перетаскивание, двойной тап; состояние живёт между шагами.
-     07.12 (S2): жесты — общий модуль PZ (один слой, transform, без перерисовки SVG за кадр); подписи и точки — под масштаб после жеста */
+     07.12 (S2): жесты — общий модуль PZ; 09.12 (fix1): масштаб — viewBox, подписи и точки — под масштаб в каждом кадре */
   function zoomBind(){
     const paper=root.querySelector('.pl-paper'), svg=paper&&paper.querySelector('svg.dwg'); if(!svg) return;
-    const lblScale=(L,zs)=>{ try{ const vb=L.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(L.clientWidth/vb.width,L.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const lf=Math.min(px/(u*zs),11.5*2.3); L.style.setProperty('--lf',lf+'px'); DOTPX(L,zs);
+    const lblScale=(L,zs)=>{ try{ const vb=L.viewBox.baseVal; if(!vb||!vb.width) return; const u=Math.min(L.clientWidth/vb.width,L.clientHeight/vb.height)||1; const px=window.innerWidth<900?11:12; const lf=Math.min(px/(u*zs),11.5*2.3); L.style.setProperty('--lf',lf+'px'); DOTPX(L,zs); window.LBLZ&&LBLZ(L);
       /* подписи заново расставляются под новый размер (при увеличении им просторнее) */
       if(L._lf&&Math.abs(lf/L._lf-1)>0.08&&window.DECLUTTER){ clearTimeout(L._lft); L._lft=setTimeout(()=>{ L._lf=lf; delete L.dataset.dc; DECLUTTER(L); },160); } else if(!L._lf) L._lf=lf; }catch(e){} };
     const bump=()=>{ paper.classList.add('bump'); setTimeout(()=>paper.classList.remove('bump'),260); };
@@ -8888,7 +8953,7 @@ function buildDocs(){
    ['rk2all','РК2: все тренировки — модули, «Вижу», 26 вопросов, готовность по слоям','c',Hh('ng','rk2','all'),'Подготовка к РК · РК2','Пять модулей по вопросам кафедры, задания-картинки, задачи с оценкой уверенности.',['модули рк2','вижу','уверенность']],
    ['rkgame','Сдашь РК2? Пробный билет-игра: 10 заданий по начерту и инже на время','c',Hh('rk'),'Подготовка к РК · Сдашь РК2?','Билет-игра: эпюры, виды, разрезы, ГОСТ. Очки, серия, в конце — результат по темам и что повторить.',['сдашь ли рк2','пробный билет','рк2 инжа','рк2 инженерная графика','вид слева','разрез','игра','тест рк2']],
    ['rk2mock','Пробный РК2: три задачи билета на время','c',Hh('ng','rk2','x'),'Подготовка к РК · РК2','Новый билет каждый раз: три задачи посложнее настоящих, секундомер, ответ числом и разбор после сдачи.',['пробный рк2','рк2 на время','генератор билетов рк2']],
-   ['rk3','Подготовка к РК3, 11 шагов: фигура на прямой без преобразования, касательная плоскость и нормаль, линии пересечения — пробный билет из двух листов и прогресс','c',Hh('ng','rk3'),'Подготовка к РК · РК3','Одиннадцать типов задач билета РК3: перпендикуляр к прямой, вершина на другой прямой, фигура на прямой (квадрат, ромб, треугольники, параллельные прямые); касательная плоскость к сфере, конусу, тору; прямая и поверхность, проецирующая поверхность, плоскости-посредники, сферы с постоянным и с переменным центром. Теория к билету, разбор по шагам, пробный билет на двух листах.',['рк3','рк 3','касательная плоскость','нормаль к поверхности','линия пересечения','эксцентрические сферы','концентрические сферы','без преобразования чертежа','распечатать задачи рк3']],
+   ['rk3','Подготовка к РК3 по шагам: фигура на прямой без преобразования, касательная плоскость и нормаль, линии пересечения — пробный билет из двух листов и прогресс','c',Hh('ng','rk3'),'Подготовка к РК · РК3','Типы задач билета РК3: перпендикуляр к прямой, вершина на другой прямой, фигура на прямой (квадрат, ромб, треугольники, параллельные прямые); касательная плоскость к сфере, конусу, тору; прямая и поверхность, проецирующая поверхность, плоскости-посредники, сферы с постоянным и с переменным центром. Теория к билету, разбор по шагам, пробный билет на двух листах.',['рк3','рк 3','касательная плоскость','нормаль к поверхности','линия пересечения','эксцентрические сферы','концентрические сферы','без преобразования чертежа','распечатать задачи рк3']],
    ['rk3mock','Пробный РК3: три задачи — А, Б, В — на время','c',Hh('ng','rk3','x'),'Подготовка к РК · РК3','Новый билет каждый раз: фигура на прямой, касательная плоскость, пересечение. Можно распечатать, секундомер, решение красным поверх условия.',['пробный рк3','рк3 на время','билет рк3']],
    ['learn','Тренировка дня: повторение задач, карточки, типы задач вперемешку','c',Hh('ng','learn'),'Учиться самому · Тренировка дня','Разобранные задачи возвращаются через 1, 3, 7, 16, 35 дней — реши по памяти и оцени себя. Почему так учиться: вспоминать, повторять с перерывами, перемешивать.',['как учиться','как запомнить','повторение','тренировка','самостоятельно','методика','как готовиться']],
    ['kind','Узнай тип задачи — какой способ применить','c',Hh('ng','learn','kind'),'Учиться самому · Узнай тип задачи','Задачи из тетради вперемешку: определи тему и способ, не решая до конца.',['какой способ','с чего начать','тип задачи','не знаю как начать','какой метод']],
@@ -29782,7 +29847,7 @@ function tutorCtx(){ const h=location.hash||'', s=getS(), done=TOPICS.filter(T=>
 return {tutorCtx,TOPICS,GEN,MT,make,RK2V,variantTask,rkSample,rkHTML,figHTML,ticket,prnHTML,prnMoreHTML,prnItems,prnMoreItems,prnPDF,prnOpenPDF,prnBuild,prnOff,prnTasks,progress,hue,check,parseNum,hubView,topicView,examView,mini,STG,_:{stars,pts,getS,setS,KEY}};
 })();
 
-/* ═════════ RK3P: «Подготовка к РК3» (11 шагов) — фигура на прямой без преобразования, касательная плоскость, пересечения ═════════
+/* ═════════ RK3P: «Подготовка к РК3» (шаги — MAIN) — фигура на прямой без преобразования, касательная плоскость, пересечения ═════════
    Билет РК3 начерта — три задачи на двух листах. Лист 1: А — фигура на прямой без преобразования чертежа.
    Лист 2 — один чертёж на две задачи: Б — касательная плоскость и нормаль в точке A поверхности, В — точки или линия
    пересечения (прямая и поверхность; две поверхности, одна из них проецирующая; сферы с постоянным центром).
@@ -29819,12 +29884,19 @@ const GR=[
  {id:'B',t:'Задача Б — касательная плоскость и нормаль',s:'Лист 2. Теория словами + построение: сфера, конус, тор'},
  {id:'V',t:'Задача В — пересечения',s:'Лист 2, тот же чертёж. Теория словами + построение: прямая и поверхность или две поверхности'}];
 /* методика шага (idea, alg, th …) дописывается в эти записи ответом сервера — только при доступе */
-const TOPICS=[{id:'perp',g:'A',t:'Перпендикуляр к прямой',sub:'основание и длина без преобразования'},{id:'fig',g:'A',t:'Фигура на прямой',sub:'квадрат, ромб, треугольники, параллельные прямые'},{id:'apex',g:'A',t:'Вершина на другой прямой',sub:'плоскость ⟂ прямой через её точку'},{id:'tsph',g:'B',t:'Касательная плоскость к сфере',sub:'нормаль — через центр'},{id:'tcone',g:'B',t:'Касательная плоскость к конусу и цилиндру',sub:'касается вдоль образующей'},{id:'ttor',g:'B',t:'Касательная плоскость к тору',sub:'нормаль — через центр образующей дуги'},{id:'lsurf',g:'V',t:'Прямая и поверхность',sub:'точки входа и выхода'},{id:'proj',g:'V',t:'Одна поверхность — проецирующая',sub:'линия уже есть на одной проекции'},{id:'pl',g:'V',t:'Посредники — плоскости уровня',sub:'оси параллельны: конус, сфера, тор'},{id:'csph',g:'V',t:'Сферы с постоянным центром',sub:'оси пересекаются: сфера и цилиндр, конус и цилиндр'},{id:'esph',g:'V',t:'Сферы с переменным центром',sub:'тор и цилиндр или конус вращения'},
- /* 09.12: новые шаги 12–14 по билетам кафедры — сверх 11 основных (x): на 90 % прогресса не влияют */
- {id:'figx',g:'A',x:true,t:'Фигуры как на РК3',sub:'ромб 3 : 4 и «диагональ = стороне», прямоугольник по отношению сторон, основание = k·высота'},{id:'tocyl',g:'B',x:true,t:'Касательная к наклонному цилиндру',sub:'касается вдоль образующей; нормаль — через h и f'},{id:'lsx',g:'V',x:true,t:'Наклонный цилиндр и тор с осью ⟂ π₂',sub:'прямая и поверхность; тор и цилиндр ⟂ π₂'}];
+const TOPICS=[{id:'perp',g:'A',t:'Перпендикуляр к прямой',sub:'основание и длина без преобразования'},{id:'fig',g:'A',t:'Фигура на прямой',sub:'квадрат, ромб, треугольники, параллельные прямые'},{id:'apex',g:'A',t:'Вершина на другой прямой',sub:'плоскость ⟂ прямой через её точку'},{id:'tsph',g:'B',t:'Касательная плоскость к сфере',sub:'нормаль — через центр'},{id:'tcone',g:'B',t:'Касательная плоскость к конусу и цилиндру',sub:'касается вдоль образующей'},{id:'ttor',g:'B',t:'Касательная плоскость к тору',sub:'нормаль — через центр образующей дуги'},{id:'lsurf',g:'V',t:'Прямая и поверхность',sub:'точки входа и выхода'},{id:'proj',g:'V',t:'Одна поверхность — проецирующая',sub:'линия уже есть на одной проекции'},{id:'pl',g:'V',t:'Посредники — плоскости уровня',sub:'оси параллельны: конус, сфера, тор'},{id:'csph',g:'V',cam:1,t:'Сферы с постоянным центром',sub:'оси пересекаются: сфера и цилиндр, конус и цилиндр'},{id:'esph',g:'V',cam:1,t:'Сферы с переменным центром',sub:'тор и цилиндр или конус вращения'},
+ /* 09.12: шаги по билетам кафедры (figx, tocyl, lsx). fix1, решение владельца: это обычные шаги в конце плана, перед пробным РК3;
+    процент — по всем шагам (MAIN). Число шагов нигде не пишется числом — только MAIN.length */
+ {id:'figx',g:'A',t:'Фигуры как на РК3',sub:'ромб 3 : 4 и «диагональ = стороне», прямоугольник по отношению сторон, основание = k·высота'},{id:'tocyl',g:'B',t:'Касательная к наклонному цилиндру',sub:'касается вдоль образующей; нормаль — через h и f'},{id:'lsx',g:'V',t:'Наклонный цилиндр и тор с осью ⟂ π₂',sub:'прямая и поверхность; тор и цилиндр ⟂ π₂'}];
 const TOP=id=>TOPICS.find(t=>t.id===id);
 const MAIN=TOPICS.filter(t=>!t.x), EXTRA=TOPICS.filter(t=>t.x);
-const NUM=T=>T.x?String(MAIN.length+EXTRA.indexOf(T)+1):String(MAIN.indexOf(T)+1);   /* новые шаги — 12, 13, 14 */
+const NUM=T=>T.x?String(MAIN.length+EXTRA.indexOf(T)+1):String(MAIN.indexOf(T)+1);
+/* «14 шагов» — число и слово от MAIN.length */
+const SHG=n=>n+' '+(n%10===1&&n%100!==11?'шаг':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'шага':'шагов');
+/* 09.12 (fix1): пометка «new» у новых шагов в плане — до первого открытия шага (на устройстве; у вошедшего — и в его прогрессе),
+   после 16.12.2026 не показывается совсем. Сообщение о новых шагах под синим блоком — с крестиком, тот же срок */
+const NEWIDS=['figx','tocyl','lsx'], NEWTO=Date.UTC(2026,11,16,21,0);   /* 17.12 00:00 по Москве */
+const newOn=()=>Date.now()<NEWTO;
 const QV=(x,q)=>typeof x==='function'?x(q):x;
 const FREE=['perp'];   /* без входа: шаг 1 целиком (аудит п. 20); список уточняет сервер (/api/rk3/info → free) */
 /* шаги со входом: открыты любому вошедшему (бесплатный аккаунт). Список присылает сервер (/api/rk3/info → member) —
@@ -30010,7 +30082,7 @@ function giftIn(){ try{ const m=/\/buy\/([^/?#]+)/.exec(location.hash||''); if(!
 const RUB=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
 function rkLeft(){ try{ const i=RKS.info(3); if(i.past) return null; const c=RKS.count(i); return {hot:i.left<=14,t:c.word?c.b+' '+c.s:c.b+' '+c.s.replace(/ до недели РК3| до .*/,'')+' до РК3'}; }catch(e){ return null; } }
 const CHK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
-const INC=[['11 шагов с разбором','что строим, как начертить и почему'],['Пробный РК3','три задачи на двух листах, ответы для сверки'],
+const INC=[[SHG(MAIN.length)+' с разбором','что строим, как начертить и почему'],['Пробный РК3','три задачи на двух листах, ответы для сверки'],
   ['Наставник на всех шагах','отвечает на вопросы по разбору шага'],['Новые задачи','свежие данные для самопроверки']];
 /* 05.12, решение автора: почта при оплате обязательна — чек самозанятого (422-ФЗ) уходит на неё; запоминаем в этом браузере */
 const MAILK='rk3_mail', okMail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
@@ -30023,7 +30095,7 @@ function plansHTML(I){ try{ const P=(I&&I.prices)||{1:199}, n=openIds().length;
     <div class="rk3pl-c"><b>Бесплатно</b><p class="rk3pl-p">0 ₽</p><span class="rk3pl-now">Сейчас у тебя</span>
       <ul>${li([(n>1?'Шаги '+nums(openIds()):'Шаг 1')+' с разбором','Теория к билету','Наставник на открытых шагах'])}</ul></div>
     <div class="rk3pl-c pro"><b>Полная подготовка</b><p class="rk3pl-p">${RUB(P[1])}</p><span class="rk3pl-now">до конца семестра</span>
-      <ul>${li(['Все 11 шагов','Пробный РК3 с билетами','Наставник на всех шагах','Новые задачи для самопроверки'])}</ul></div></div>`; }catch(e){ return ''; } }
+      <ul>${li(['Все '+SHG(MAIN.length),'Пробный РК3 с билетами','Наставник на всех шагах','Новые задачи для самопроверки'])}</ul></div></div>`; }catch(e){ return ''; } }
 function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, cheap=P[5]<5*P[1], sel=o.plan||'rk3_5';
   const plan=(id,k)=>{ const on=id===sel;
     return `<button type="button" class="rk3-tar${on?' on':''}" role="radio" aria-checked="${on}" data-rk3plan="${id}" data-rub="${P[k]}">
@@ -30034,7 +30106,7 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, ch
   return `<section class="rk3-sale" id="rk3Pay">
    <div class="rk3-hero">
     <h1>Подготовка и пробный РК3</h1>
-    <p class="rk3-hero-s">11 шагов · пробный билет · наставник</p>
+    <p class="rk3-hero-s">${SHG(MAIN.length)} · пробный билет · наставник</p>
    </div>
    ${plansHTML(I)}
    <div class="rk3-tars" role="radiogroup" aria-label="Тариф">${plan('rk3_5',5)}${plan('rk3_1',1)}</div>
@@ -30056,7 +30128,7 @@ function buyHTML(I,A,o){ o=o||{}; const P=I.prices||{}, per=k=>Math.round((P[k]|
   const card=k=>`<div class="rk3-tf"><b>${k+' '+PROMO(k)}</b><div class="rk3-price">${P[k]} ₽</div><small>${k===1?'одному одногруппнику':k+' одногруппникам'}</small>
      ${I.pay?`<button type="button" class="btn pri" data-rk3buy="rk3_${k}">Оплатить ${P[k]} ₽</button>`:''}</div>`;
   return `<section class="rk3-pay" id="rk3Pay">
-    ${o.paid?`<div class="rk3-ok"><span class="rk3-ok-i" aria-hidden="true">${CHK}</span><b>Готово! Подготовка открыта</b><small>Все 11 шагов, пробный РК3 и наставник — уже твои.</small></div>`:`<div class="rk3-on">✓ Подготовка к РК3 открыта. Удачи на РК3!</div>`}
+    ${o.paid?`<div class="rk3-ok"><span class="rk3-ok-i" aria-hidden="true">${CHK}</span><b>Готово! Подготовка открыта</b><small>Все ${SHG(MAIN.length)}, пробный РК3 и наставник — уже твои.</small></div>`:`<div class="rk3-on">✓ Подготовка к РК3 открыта. Удачи на РК3!</div>`}
     <a class="rk3-cta" href="${HR('ng','rk3')}"><span>${o.paid?'Начать подготовку →':'К подготовке →'}</span></a>
     ${codesHTML(A)}
     ${I.pay?`<h2 class="sp-h2">Промокоды одногруппникам</h2>${MAILF()}<div class="rk3-tfs">${card(1)}${card(5)}</div>
@@ -30236,6 +30308,11 @@ const thHTML=(th,open)=>th?`<details class="rk3-th"${open?' open':''}><summary><
 const KEY='rk3p';
 const getS=()=>{ const s=ST.get(KEY,null)||{}; s.t=s.t||{}; s.x=s.x||{best:0,h:[]}; return s; };
 const setS=s=>ST.set(KEY,s);
+/* пометка «new»: шаг уже открывали — на этом устройстве (rk3_newseen) или в прогрессе шага (st.o, приходит и с прогрессом вошедшего) */
+const newSeen=()=>{ try{ return JSON.parse(localStorage.getItem('rk3_newseen')||'[]')||[]; }catch(e){ return []; } };
+function seeNew(id){ try{ const L=newSeen(); if(!L.includes(id)){ L.push(id); localStorage.setItem('rk3_newseen',JSON.stringify(L)); } }catch(e){}
+  try{ const s=getS(), st=tState(s,id); if(!st.o){ st.o=1; setS(s); } }catch(e){} }
+const isNew=(id,st)=>newOn()&&NEWIDS.includes(id)&&!newSeen().includes(id)&&!(st&&(st.o||st.ok||st.sol||st.d||st.h));
 function tState(s,id){ return s.t[id]||(s.t[id]={}); }
 /* 05.12 (решение автора, аудит п. 9): шаг пройден, только когда студент сам решил новую задачу шага и сошлось (st.ok — день).
    Досмотренный разбор (st.sol, st.d — в том числе весь прогресс до 05.12) — «досмотрено, не решено»: полшага на шкале нет, процентов не даёт */
@@ -30249,7 +30326,7 @@ function progress(s){ s=s||getS(); const per=MAIN.map(T=>{ const st=tState(s,T.i
 const hue=p=>Math.round(130*clamp((p-15)/75,0,1));
 function status(P){ const v=P.val, left=MAIN.length-P.done;
   if(v>=100) return 'Пройдено всё, включая пробный РК3.';
-  if(P.done===MAIN.length) return 'Все шаги пройдены. Осталось 10 %: пробный РК3.'+(P.ext&&P.ext.some(x=>!x.ok)?' Появились новые шаги '+NUM(P.ext[0].T)+'–'+NUM(P.ext[P.ext.length-1].T)+' — не пройдены.':'');
+  if(P.done===MAIN.length) return 'Все шаги пройдены. Осталось 10 %: пробный РК3.';
   if(v>=50) return 'Больше половины пути. Осталось шагов: '+left+'.';
   if(v>=8) return 'Идёшь по плану. Каждый шаг — плюс '+Math.round(PER)+' %.';
   return 'Начни с шага 1 — минут 15–20.'; }
@@ -30314,13 +30391,13 @@ function wallHTML(body,wait){ const P=(INFO&&INFO.prices)||{1:199,5:499}, pv=pvO
     <h2>Подготовка и пробный РК3</h2>
     ${(()=>{ const op=T=>MAIN.indexOf(T)===0||isFree(T.id)||isMem(T.id), F=MAIN.filter(op), Rs=MAIN.filter(T=>!op(T)), n=T=>MAIN.indexOf(T)+1;
       /* 08.12: план — два блока: открытые шаги (зелёная метка) и остальное в полной подготовке */
-      return `<div class="rk3-wall-plan" aria-label="План: ${MAIN.length} шагов и пробный РК3"><div class="rk3-wp-box"><p class="rk3-wp-h">Открыто сейчас <i>бесплатно</i></p>
+      return `<div class="rk3-wall-plan" aria-label="План: ${SHG(MAIN.length)} и пробный РК3"><div class="rk3-wp-box"><p class="rk3-wp-h">Открыто сейчас <i>бесплатно</i></p>
        <ol class="rk3-wp-free">${F.map(T=>`<li class="free"><a href="${HR('ng','rk3','p',T.id)}"${isMem(T.id)&&!signed()?' data-rk3in=""':''}><span class="rk3-wp-n">${n(T)}</span><b>${esc(T.t)}</b></a></li>`).join('')}</ol></div>
        <p class="rk3-wp-h">В полной подготовке</p>
        <ol class="rk3-wp-rest">${Rs.map(T=>`<li title="${esc(T.t)}"><span class="rk3-wp-n">${n(T)}</span><span class="rk3-wp-t">${esc(T.t)}</span></li>`).join('')}<li class="x"><span class="rk3-wp-n">★</span>Пробный РК3</li></ol></div>`; })()}
     <a class="rk3-cta light" href="${HR('ng','rk3','buy')}"><span>Открыть доступ · ${RUB(P[1])}</span></a>
    </aside>
-   <a class="rk3-wall-bar" href="${HR('ng','rk3','buy')}"><span><b>Подготовка и пробный РК3</b><small>11 шагов, пробный РК3, наставник</small></span><em>Открыть</em></a>
+   <a class="rk3-wall-bar" href="${HR('ng','rk3','buy')}"><span><b>Подготовка и пробный РК3</b><small>${SHG(MAIN.length)}, пробный РК3, наставник</small></span><em>Открыть</em></a>
   </div>`; }
 function bindWall(v){ const w=v.querySelector('[data-rk3wall]'); if(!w) return;
   { const lg=w.querySelector('.rk3-wall-card [data-rk3login]'); if(lg) lg.addEventListener('click',e=>{ e.preventDefault(); try{ TRACK('rk3_wall_login',{}); }catch(_){} loginTo(); }); }   /* 08.12: гостю — одна кнопка «Войти» */
@@ -30387,7 +30464,7 @@ function rk3Panel(){ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remo
 function hubView(v){ const P=progress(), s=getS(), pd=paid();
   if(!ACC) access().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
   if(pd) loadTopics();
-  const L=P.per.map(x=>({t:x.T.t,h:HR('ng','rk3','p',x.T.id),ok:x.ok,lock:!pd&&!isOpen(x.T.id),inl:!pd&&isMem(x.T.id)&&!signed()})).concat([{t:'Пробный РК3',h:HR('ng','rk3','x'),ok:s.x.best>=3,lock:!pd,n:'⚑'}]);
+  const L=P.per.map(x=>({t:x.T.t,h:HR('ng','rk3','p',x.T.id),ok:x.ok,lock:!pd&&!isOpen(x.T.id),inl:!pd&&isMem(x.T.id)&&!signed(),nw:isNew(x.T.id,x.st)})).concat([{t:'Пробный РК3',h:HR('ng','rk3','x'),ok:s.x.best>=3,lock:!pd,n:'⚑'}]);
   const N=L.length, done=L.filter(x=>x.ok).length, cur=L.findIndex(x=>!x.ok), pc=Math.round(done/N*100);
   /* повтор: пройденный шаг, срок которого пришёл, — раньше нового (самый просроченный первым) */
   const td=day(), rv=P.per.map((x,i)=>({i,d:dueDay(x.st)})).filter(x=>x.d!=null&&x.d<=td).sort((a,b)=>a.d-b.d)[0]||null;
@@ -30407,19 +30484,18 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
     :`<div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${done}" aria-label="Пройдено ${done} из ${N} шагов">
      <div class="rkq-mt"><b>${done===N?'Все шаги пройдены':'Пройдено '+done+' из '+N+' шагов'}</b><span>${pc}%</span></div>
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>`}
-    ${P.ext&&P.ext.some(x=>!x.ok)?`<p class="rkq-newp rkq-newh"><span class="rkq-newb">новое</span> Появились шаги ${NUM(P.ext[0].T)}–${NUM(P.ext[P.ext.length-1].T)} с задачами как на РК3 — не пройдены (список ниже плана).</p>`:''}
     ${go>=0?`<a class="btn pri lg rkp-go" href="${L[go].h}" data-rk3pick=""${L[go].inl?' data-rk3in=""':''}>${pk.kind==='exam'?'Пробный РК3':(go<MAIN.length&&P.per[go].ok?'Повторить: шаг ':done?'Продолжить: шаг ':'Начать: шаг ')+(go+1)} →</a>`
      :rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
+   ${newNoteHTML()}
    ${''/* 08.12: плашку «бесплатно / ещё N шагов» на экране РК3 убрали — по просьбе владельца */}
-   <ol class="rkq-steps" aria-label="${N} шагов">${L.map((x,i)=>(!pd&&!SOON&&x.lock&&i>0&&!L[i-1].lock?`<li class="rk3-buyrow"><a href="${HR('ng','rk3','buy')}"><span><b>Оплатить полный доступ</b></span><em>${RUB((INFO&&INFO.prices&&INFO.prices[1])||199)}</em></a></li>`:'')+`<li class="${x.ok?'ok':''}${i===gi?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':x.n||i+1}</span><b>${x.t}</b>${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
-   ${xNewHTML()}
+   <ol class="rkq-steps" aria-label="План: ${SHG(MAIN.length)} и пробный РК3">${L.map((x,i)=>(!pd&&!SOON&&x.lock&&i>0&&!L[i-1].lock?`<li class="rk3-buyrow"><a href="${HR('ng','rk3','buy')}"><span><b>Оплатить полный доступ</b></span><em>${RUB((INFO&&INFO.prices&&INFO.prices[1])||199)}</em></a></li>`:'')+`<li class="${x.ok?'ok':''}${i===gi?' now':''}${x.lock?' lock':''}"><a href="${x.h}"><span class="rkq-n">${x.ok?'✓':x.n||i+1}</span><b>${x.t}</b>${x.nw?'<i class="rkq-nw" aria-label="новый шаг">new</i>':''}${x.inl?`<i class="rk3-li rk3-li-in" aria-label="бесплатно после входа">со входом</i>`:x.lock?(SOON?`<i class="rk3-li rk3-li-soon" aria-label="скоро">скоро</i>`:`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`):''}</a></li>`).join('')}</ol>
    ${!pd&&SOON?soonHTML():''}`;
-  /* 09.12: новые шаги 12–14 — отдельным списком под планом: сверх 11 шагов, проценты и «пройдено N из 12» не меняют */
-  function xNewHTML(){ if(!P.ext||!P.ext.length) return ''; const left=P.ext.filter(x=>!x.ok).length, a=NUM(P.ext[0].T), b=NUM(P.ext[P.ext.length-1].T);
-    return `<section class="rkq-new" aria-label="Новые шаги"><h2 class="sp-h2">Новое: шаги ${a}–${b} <span class="rkq-newb">новое</span></h2>
-     <p class="rkq-newp">${left?`Появились новые шаги с задачами как на РК3 — ${left===P.ext.length?'ещё не пройдены':'не пройдено '+left+' из '+P.ext.length}. Прогресс по шагам 1–11 не меняется.`:'Новые шаги пройдены.'}</p>
-     <ol class="rkq-steps">${P.ext.map(x=>{ const lk=!pd&&!isOpen(x.T.id); return `<li class="${x.ok?'ok':''}${lk?' lock':''}"><a href="${HR('ng','rk3','p',x.T.id)}"><span class="rkq-n">${x.ok?'✓':NUM(x.T)}</span><b>${x.T.t}</b><i class="rk3-li rk3-li-new" aria-label="новый шаг">новое</i>${lk?`<i class="rk3-li" aria-label="по доступу">${LOCK}</i>`:''}</a></li>`; }).join('')}</ol></section>`; }
+  /* 09.12 (fix1): сообщение о новых шагах — отдельным блоком под синим, с крестиком; закрыл — больше не показывается */
+  function newNoteHTML(){ if(!newOn()) return ''; let off=false; try{ off=localStorage.getItem('rk3_newnote')==='1'; }catch(e){} if(off) return '';
+    const ix=NEWIDS.map(id=>MAIN.findIndex(T=>T.id===id)).filter(i=>i>=0); if(!ix.length) return '';
+    const a=Math.min(...ix)+1, b=Math.max(...ix)+1;
+    return `<div class="rkq-nn" role="note" data-rk3nn><p><b>Добавили ${a===b?'шаг '+a:'шаги '+a+'–'+b}</b> — задачи как на РК3.</p><button type="button" class="rkq-nnx" data-rk3nnx aria-label="Закрыть сообщение">×</button></div>`; }
   /* 03.12: без доступа — весь раздел под блюром, сверху синяя плашка на один экран (без прокрутки): глаз, «Коснитесь для предпросмотра»
      и «Открыть доступ». Касание блюра — предпросмотр (план видно, шаг 1 открыт как раньше), плашка уходит в полосу снизу. Вошедший, чей доступ
      ещё не известен, видит блюр без плашки — у купившего она не мелькнёт */
@@ -30427,6 +30503,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq'+(wall?' rk3-wallp':''),body:wall?wallHTML(body,!ACC):body});
   if(wall) bindWall(v);
   bindIn(v);
+  { const x=v.querySelector('[data-rk3nnx]'); if(x) x.addEventListener('click',()=>{ try{ localStorage.setItem('rk3_newnote','1'); }catch(_){} const n=v.querySelector('[data-rk3nn]'); if(n) n.remove(); }); }
   { const b=v.querySelector('[data-rk3pick]'); if(b&&pk) b.addEventListener('click',()=>{ PICK=Object.assign({at:Date.now()},pk); }); }
   /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
   delete v.dataset.snap; if(ACC&&!ACC.error){ try{ localStorage.setItem('rk3_snap3',JSON.stringify({t:Date.now(),k:accKey(),h:v.innerHTML.replace(/ style="height:[^"]*"/g,'')})); }catch(e){} }
@@ -30555,6 +30632,7 @@ const DZ3={tsph:['ДЗ №5 — касательная плоскость и л�
 function moreHTML(T){ const L=(T.wb||[]).map(([n,t])=>[t,'#/ng/tasks/'+n]); if(DZ3[T.id]) L.push(DZ3[T.id]); if(!L.length) return '';
   return `<nav class="rk3-more"><b>Потренироваться ещё</b>${L.map(([t,h])=>`<a href="${h}">${esc(t)}</a>`).join('')}</nav>`; }
 function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return ''; }
+  if(NEWIDS.includes(id)) seeNew(id);   /* 09.12 (fix1): открыл новый шаг — пометка «new» в плане больше не нужна */
   /* список шагов со входом — с сервера (владелец мог его поменять): пришёл другим — перерисовать */
   if(!INFO){ const was=isOpen(id); info().then(()=>{ if(isOpen(id)!==was&&v.isConnected&&location.hash===HR('ng','rk3','p',id)){ if(CUR&&CUR.id===id) CUR=null; topicView(v,id); } }); }
   /* шаг со входом, а человек не вошёл — «Войди, и шаг откроется»: регистрация бесплатная */
@@ -30620,7 +30698,10 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   /* 07.12 (S2), баг «Дальше показывает тот же шаг»: в «реши сам» «Дальше» (свайп, →, касание) уходил на следующий, ещё не сверенный шаг —
      а он показывает чертёж прошлого шага, то есть ровно то, что уже на экране. Теперь «вперёд» на несверенном шаге = «Сверить»,
      назад с условия — прошлая задача подготовки, вперёд с последнего шага — следующая (как кнопка внизу) */
-  const camStep=fw=>{ try{ if(window.CAM) CAM.step({draw:fw}); }catch(_){} };
+  /* 09.12 (fix1): у тем с камерой (T.cam — шаги 10 и 11, сферы) чертёж сам приближается к построению шага (рамка — новое на шаге:
+     текущая сфера, её отрезки-окружности, новые точки); на условии, первом и последнем шаге — весь лист. Ручной зум — до следующего шага */
+  const camStep=fw=>{ try{ if(!window.CAM) return; const k=CUR.k, shown=CUR.mode!=='try'||k<0||!!CUR.rev[k];
+    CAM.step({draw:fw,frame:T.cam?{all:!shown||k<=0||k>=N()-1}:null}); }catch(_){} };
   const step=d=>{ if(!CUR.sq) return; if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k;
     if(d<0&&k0<0){ const pv=prevTopic(T); if(pv){ BACK=pv.id; if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=HR('ng','rk3','p',pv.id); } return; }
     if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(true); return; }
@@ -30655,13 +30736,13 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       /* 08.12: между шагами — окно снизу, как в подготовке к ДЗ (STEPDONE — new/prepdz.js); бесплатное кончилось — на оплату */
       const buy=!paid()&&(!nxt||!isOpen(nxt.id)), nh=buy?HR('ng','rk3','buy'):nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x');
       try{ if(window.STEPDONE){ const n=MAIN.findIndex(x=>x.id===id)+1;
-        STEPDONE.open({n,title:T.t,next:{href:nh,label:buy?'Открыть полную подготовку':nxt?'Следующий шаг':'Пробный РК3',sub:buy?'шаги '+(n+1)+'–11 и пробный РК3':''},back:{href:HR('ng','rk3'),label:'К шагам'},
+        STEPDONE.open({n,title:T.t,next:{href:nh,label:buy?'Открыть полную подготовку':nxt?'Следующий шаг':'Пробный РК3',sub:buy?'шаги '+(n+1)+'–'+MAIN.length+' и пробный РК3':''},back:{href:HR('ng','rk3'),label:'К шагам'},
           onRedo:()=>{ CUR=null; topicView(v,id); }}); return; } }catch(e){}
       location.hash=nh; });
     v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); paint(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
     /* 07.12 (S2): жесты чертежа — PZ (щипок, сдвиг при увеличении, двойное касание, колесо); свайп — шаг; касание — дальше.
        Касание ждёт 0,3 с: второе касание — это «приблизить», а не два шага подряд */
-    const fg=v.querySelector('#rk3Sol .rk3-fig'); if(fg&&CUR.sq&&window.PZ){ PZ.attach(fg,{state:CUR.z||(CUR.z={s:1,x:0,y:0}),max:6,onSwipe:d=>step(d),
+    const fg=v.querySelector('#rk3Sol .rk3-fig'); if(fg&&CUR.sq&&window.PZ){ PZ.attach(fg,{state:CUR.z||(CUR.z={s:1}),max:6,all:true,onSwipe:d=>step(d),
       onTap:()=>{ if(CUR.mode==='try'&&CUR.k>=0&&!CUR.rev[CUR.k]) return;   /* критика 05.12: в «реши сам» случайное касание чертежа не раскрывает шаг — только «Сверить» */
         if(CUR.k<N()-1) step(1); }}); }
     if(isOpen(id)&&!paid()&&!v.querySelector('.rk3-free')){ const sl=v.querySelector('.rkp-p-sol'), mem=MEMBER.filter(isMem);
@@ -30808,7 +30889,7 @@ function examView(v){
     v.querySelectorAll('[data-xws]').forEach(b=>b.addEventListener('click',()=>{ const L=b.dataset.xws, q=EX.qs.find(z=>z.L===L); if(!q) return; EX.k=EX.k||{};
       EX.k[L]=Math.max(-1,Math.min(q.steps.length-1,(EX.k[L]!=null?EX.k[L]:-1)+(+b.dataset.d))); keep(draw,'[data-xw="'+L+'"]'); }));
     /* 09.12: листы билета — те же жесты, что у шага (щипок, Ctrl+колесо, двойное касание); страница листается как обычно */
-    if(window.PZ) v.querySelectorAll('.rkp-xq .rk3-fig').forEach(f=>PZ.attach(f,{state:{s:1,x:0,y:0},max:6,scroll:true}));
+    if(window.PZ) v.querySelectorAll('.rkp-xq .rk3-fig').forEach(f=>PZ.attach(f,{state:{s:1},max:6,scroll:true,all:true}));
     try{ window.RK3T&&RK3T.sync(); }catch(_){} };
   draw(); return 'Пробный РК3 · Подготовка к РК3'; }
 
@@ -31839,8 +31920,12 @@ const LOGO={
     if(!svg||svg.dataset.dc) return; const T=[...svg.querySelectorAll('text.lbl')]; if(!T.length){ svg.dataset.dc=1; return; }
     let bb0; try{ bb0=T[0].getBBox(); }catch(e){ return; } if(!bb0||(!bb0.width&&!bb0.height)) return;   // ещё не на экране — попробуем позже
     svg.dataset.dc=1;
-    T.forEach(t=>{ if(t.dataset.x0===undefined){ t.dataset.x0=t.getAttribute('x'); t.dataset.y0=t.getAttribute('y'); } else { t.setAttribute('x',t.dataset.x0); t.setAttribute('y',t.dataset.y0); } });
-    const vb=svg.viewBox&&svg.viewBox.baseVal, VB=vb&&vb.width?{x:vb.x,y:vb.y,w:vb.width,h:vb.height}:null;
+    /* 09.12 (fix1): при увеличении жестами (svg._zs) исходный отступ подписи от точки сжимается во столько же раз — подпись у точки */
+    const zs=svg._zs||1;
+    T.forEach(t=>{ if(t.dataset.x0===undefined){ t.dataset.x0=t.getAttribute('x'); t.dataset.y0=t.getAttribute('y'); }
+      const ax=parseFloat(t.dataset.ax), ay=parseFloat(t.dataset.ay), x0=+t.dataset.x0, y0=+t.dataset.y0, ok=zs!==1&&isFinite(ax)&&isFinite(ay);
+      t.setAttribute('x',ok?(ax+(x0-ax)/zs).toFixed(2):t.dataset.x0); t.setAttribute('y',ok?(ay+(y0-ay)/zs).toFixed(2):t.dataset.y0); });
+    const vb=svg.viewBox&&svg.viewBox.baseVal, VB=vb&&vb.width?{x:vb.x,y:vb.y,w:vb.width,h:vb.height}:null;   /* видимая часть листа: при увеличении подпись у края уходит внутрь */
     const dots=[...svg.querySelectorAll('circle')].map(c=>{ const r=+c.getAttribute('r')||0; if(r>6) return null; const x=+c.getAttribute('cx'), y=+c.getAttribute('cy'); return {x:x-r-1,y:y-r-1,w:2*r+2,h:2*r+2}; }).filter(Boolean);
     const segs=segsOf(svg), G=24, grid=new Map();
     segs.forEach((s,i)=>{ const x0=Math.floor(Math.min(s[0],s[2])/G), x1=Math.floor(Math.max(s[0],s[2])/G), y0=Math.floor(Math.min(s[1],s[3])/G), y1=Math.floor(Math.max(s[1],s[3])/G);
@@ -31865,6 +31950,7 @@ const LOGO={
         if(cost<bs){ bs=cost; best={c,r}; } }
       if(best&&(best.c.dx||best.c.dy)){ ['x','y'].forEach((a,j)=>{ const v=parseFloat(o.t.getAttribute(a))||0; o.t.setAttribute(a,(v+(j?best.c.dy:best.c.dx)).toFixed(2)); }); }
       placed.push(best?best.r:o.b); });
+    svg._zd=zs; svg._lzf=1; T.forEach(t=>{ t._pd=[parseFloat(t.getAttribute('x'))||0,parseFloat(t.getAttribute('y'))||0]; });
   }
   const run=root=>{ (root.matches&&root.matches('svg.dwg')?[root]:[...(root.querySelectorAll?root.querySelectorAll('svg.dwg:not([data-dc])'):[])]).forEach(declutter); };
   window.DECLUTTER=declutter;
@@ -32207,9 +32293,9 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 /* чертёж (svg.dwg) → PNG: белый лист, подпись задачи и адрес сайта внизу */
 FX.svgPng=function(svg,cap,sub){
   return new Promise((res,rej)=>{ try{
-    const vb=svg.viewBox&&svg.viewBox.baseVal; if(!vb||!vb.width) return rej();
+    const vb=window.VB0?VB0(svg):(svg.viewBox&&svg.viewBox.baseVal); if(!vb||!vb.width) return rej();
     const k=Math.max(2,Math.min(4,1400/vb.width)), W=Math.round(vb.width*k), H=Math.round(vb.height*k);
-    const c=svg.cloneNode(true); c.removeAttribute('style'); c.setAttribute('width',W); c.setAttribute('height',H); c.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    const c=svg.cloneNode(true); c.removeAttribute('style'); if(svg._vb0s) c.setAttribute('viewBox',svg._vb0s); c.setAttribute('width',W); c.setAttribute('height',H); c.setAttribute('xmlns','http://www.w3.org/2000/svg');
     const css='text.lbl{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;fill:#111827;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3.4px;stroke-linejoin:round}text.lbl.pt{font-size:12px}text.lbl.a,text.lbl.dim,text.lbl.note{fill:#1f3fbf}text.lbl.r,text.lbl.ang{fill:#b93a10}text.lbl.g{fill:#0d7a3e}text.lbl.s,text.lbl.note{font-size:10.5px}text.lbl.s{fill:#5b6473}';
     const st=document.createElementNS('http://www.w3.org/2000/svg','style'); st.textContent=css; c.insertBefore(st,c.firstChild);
     const src=new XMLSerializer().serializeToString(c);
