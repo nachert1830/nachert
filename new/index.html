@@ -29895,7 +29895,7 @@ const NUM=T=>T.x?String(MAIN.length+EXTRA.indexOf(T)+1):String(MAIN.indexOf(T)+1
 const SHG=n=>n+' '+(n%10===1&&n%100!==11?'шаг':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'шага':'шагов');
 /* 09.12 (fix1): пометка «new» у новых шагов в плане — до первого открытия шага (на устройстве; у вошедшего — и в его прогрессе),
    после 16.12.2026 не показывается совсем. Сообщение о новых шагах под синим блоком — с крестиком, тот же срок */
-const NEWIDS=['figx','tocyl','lsx'], NEWTO=Date.UTC(2026,11,16,21,0);   /* 17.12 00:00 по Москве */
+const NEWIDS=['figx','tocyl','lsx','monge'], NEWTO=Date.UTC(2026,11,16,21,0);   /* 17.12 00:00 по Москве */
 const newOn=()=>Date.now()<NEWTO;
 const QV=(x,q)=>typeof x==='function'?x(q):x;
 const FREE=['perp'];   /* без входа: шаг 1 целиком (аудит п. 20); список уточняет сервер (/api/rk3/info → free) */

@@ -225,7 +225,8 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     /* fix1 (09.12): новые шаги — в общем плане, пометка «new» внутри строки (до 16.12), блока «Новое» нет; сообщение — под синим блоком, с крестиком */
     const N=RK3P.MAIN.length+1, nw=[...document.querySelectorAll('.rkq-steps .rkq-nw')], nn=document.querySelector('[data-rk3nn]'), on=Date.now()<Date.UTC(2026,11,16,21,0);
     if(document.querySelector('.rkq-new')) return 'остался отдельный блок «Новое»';
-    if(on&&nw.length!==3) return 'пометок «new» '+nw.length+' (нужно 3: шаги '+(N-3)+'–'+(N-1)+')';
+    const want=['figx','tocyl','lsx','monge'].filter(id=>RK3P.MAIN.some(T=>T.id===id)).length;   /* новые шаги, которые есть в плане */
+    if(on&&nw.length!==want) return 'пометок «new» '+nw.length+' (нужно '+want+')';
     for(const x of nw){ const a=x.closest('a').getBoundingClientRect(), r=x.getBoundingClientRect(); if(r.left<a.left||r.right>a.right||r.top<a.top||r.bottom>a.bottom) return 'пометка «new» вылезает за строку'; }
     if(on&&(!nn||nn.closest('.rkq-hero')||!nn.querySelector('[data-rk3nnx]'))) return 'сообщение о новых шагах: нет, внутри синего блока или без крестика';
     return n!==N?'шагов '+n+' (нужно '+(N-1)+' + пробный РК3)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
