@@ -30706,7 +30706,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   /* 09.12 (fix1): у тем с камерой (T.cam — шаги 10 и 11, сферы) чертёж сам приближается к построению шага (рамка — новое на шаге:
      текущая сфера, её отрезки-окружности, новые точки); на условии, первом и последнем шаге — весь лист. Ручной зум — до следующего шага */
   const camStep=fw=>{ try{ if(!window.CAM) return; const k=CUR.k, shown=CUR.mode!=='try'||k<0||!!CUR.rev[k];
-    CAM.step({draw:fw,frame:T.cam?{all:!shown||k<=0||k>=N()-1}:null}); }catch(_){} };
+    CAM.step({draw:fw,frame:null /* 09.12, владелец: камера не двигается */}); }catch(_){} };
   const step=d=>{ if(!CUR.sq) return; if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k;
     if(d<0&&k0<0){ const pv=prevTopic(T); if(pv){ BACK=pv.id; if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=HR('ng','rk3','p',pv.id); } return; }
     if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(true); return; }

@@ -1116,7 +1116,7 @@ const tStep=(g,W,lo,hi)=>{ const L=len(W); return L*Math.max(1,Math.round(g.ri(l
    поверхность 1 — s1 (зелёный), поверхность 2 — s2 (фиолетовый), сфера-посредник — sph (тонкий штрихпунктир), искомая линия — res.
    Знак прямого угла (RQ) — у каждой перпендикулярности; сторона — в пикселях экрана (px), виден на телефоне и не мельчает при увеличении.
    Текст шага: первое предложение — что строим, дальше — почему. */
-const RQ=(v,d1,d2,k)=>Object.assign(RA(v,d1,d2,k||'aux'),{px:11,w:1.5});
+const RQ=(v,d1,d2,k)=>Object.assign(RA(v,d1,d2,k||'aux'),{px:6,w:1});
 const tint=(its,n)=>its.map(x=>x.k==='main'?Object.assign({},x,{k:'s'+n}):x.k==='axis'?Object.assign({},x,{k:'s'+n+'a'}):x);
 const fdir=(p,q)=>sub2(F(q),F(p));   /* направление на π₂ от p к q (точки 3D) */
 const onlyF=its=>its.filter(it=>it.p&&it.p[0]&&it.p[0]._pl===2), onlyH=its=>its.filter(it=>!(it.p&&it.p[0]&&it.p[0]._pl===2));
