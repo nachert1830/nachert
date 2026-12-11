@@ -1,0 +1,51 @@
+/* Мармелад-2, слой 3: Thompson sampling с ограничениями — чистая математика, без хранилища.
+   Распределение решения: π = ε-пол( (1−ρ)·базовая + ρ·TS ) на допустимых действиях (маска — actions.js).
+   TS(a) — доля побед a в M выборках из апостериоров (Монте-Карло, генератор по seed): это и есть вероятность, с которой выбирается a,
+   поэтому propensity в журнале точна для того распределения, из которого действительно тянули.
+   Апостериор иерархический: действие → (действие × тип шага) → (действие × тип шага × тип ошибки); приор уровня — среднее родителя с силой κ.
+   ρ — доля отхода от базовой (conservative bandits, Wu 2016): растёт, только пока нижняя граница выигрыша TS над базовой ≥ 0. */
+'use strict';
+/* FNV-1a + mulberry32: одинаковый seed — одинаковые решения */
+function hash(s){ let h=0x811c9dc5; s=String(s); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
+function rng(seed){ let a=(typeof seed==='number'?seed:hash(seed))>>>0;
+  return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+function normal(R){ let u=0; while(u<=1e-12) u=R(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R()); }
+/* Марсалья–Цанг */
+function gamma(k,R){ if(k<1) return gamma(k+1,R)*Math.pow(Math.max(R(),1e-300),1/k);
+  const d=k-1/3, c=1/Math.sqrt(9*d); for(;;){ let x, v; do{ x=normal(R); v=1+c*x; }while(v<=0); v=v*v*v; const u=R();
+    if(u<1-0.0331*x*x*x*x||Math.log(u)<0.5*x*x+d*(1-v+Math.log(v))) return d*v; } }
+function beta(a,b,R){ const x=gamma(a,R), y=gamma(b,R); return x/(x+y); }
+
+const DEF={eps:0.01, kappa:4, mc:256, rho0:0.05, rhoMax:1, rhoStep:0.02, nMin:50, z:1.96};
+/* уровни иерархии: ключи контекста от общего к частному */
+const LEVELS=[()=>'*', c=>'st:'+(c.step_type||'-'), c=>'st:'+(c.step_type||'-')+'|er:'+(c.err_type||c.misconception||'-')];
+const cellId=(a,lv,ctx)=>a+'|'+LEVELS.slice(0,lv+1).map(f=>f(ctx)).join('/');
+
+/* cells: [{s, f}] по уровням для действия → параметры беты самого частного уровня */
+function posterior(cells,kappa){ let A=1+((cells[0]&&cells[0].s)||0), B=1+((cells[0]&&cells[0].f)||0);
+  for(let i=1;i<cells.length;i++){ const m=A/(A+B), c=cells[i]||{}; A=kappa*m+(c.s||0); B=kappa*(1-m)+(c.f||0); }
+  return {a:A, b:B, mean:A/(A+B)}; }
+
+/* доля побед в M выборках (ничьи — поровну) */
+function tsProbs(post,ids,mc,R){ const w={}; ids.forEach(id=>{ w[id]=0; });
+  for(let m=0;m<mc;m++){ let best=-1, top=[]; for(const id of ids){ const x=beta(post[id].a,post[id].b,R); if(x>best+1e-15){ best=x; top=[id]; } else if(Math.abs(x-best)<=1e-15) top.push(id); }
+    top.forEach(id=>{ w[id]+=1/top.length; }); }
+  ids.forEach(id=>{ w[id]/=mc; }); return w; }
+
+/* базовая политика → распределение на допустимых; недопустимый совет базовой уходит в none */
+function normBase(b,ids){ const o={}; ids.forEach(id=>{ o[id]=0; });
+  if(typeof b==='string') b={[b]:1}; let S=0; Object.keys(b||{}).forEach(id=>{ if(id in o&&b[id]>0){ o[id]+=+b[id]; S+=+b[id]; } });
+  if(S<=0){ o[ids.indexOf('none')>=0?'none':ids[0]]=1; return o; } ids.forEach(id=>{ o[id]/=S; }); return o; }
+
+/* итоговое распределение: смесь и ε-пол; ε урезается, чтобы K·ε ≤ 1/2 */
+function mix(base,ts,ids,rho,eps){ const K=ids.length, e=Math.min(eps,0.5/K), o={};
+  ids.forEach(id=>{ o[id]=(1-K*e)*((1-rho)*base[id]+rho*ts[id])+e; }); return {p:o, eps:e}; }
+
+function pick(p,ids,R){ const u=R(); let c=0; for(const id of ids){ c+=p[id]; if(u<c) return id; } return ids[ids.length-1]; }
+
+/* консервативный порог: статистика выигрыша g = r·(TS(a) − base(a)) / p(a) — несмещённая оценка V(TS) − V(base) */
+function lowerBound(st,z){ if(!st.n) return -Infinity; const m=st.sum/st.n, v=Math.max(0,st.sq/st.n-m*m); return m-z*Math.sqrt(v/Math.max(1,st.n-1)); }
+function nextRho(st,o){ const lb=lowerBound(st,o.z); if(st.n<o.nMin) return st.rho;
+  return lb>=0?Math.min(o.rhoMax,st.rho+o.rhoStep):Math.max(o.rho0,st.rho-o.rhoStep); }
+
+module.exports={DEF,LEVELS,hash,rng,beta,cellId,posterior,tsProbs,normBase,mix,pick,lowerBound,nextRho};
