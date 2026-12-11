@@ -42,7 +42,7 @@ function analyze(rows,o){ o=o||{}; const by=group(rows), asof=o.asof||Math.max.a
     { const seen={off:0,on:0};
       L.forEach((w,i)=>{ if(w.e!=='gs'||w.ok||w.ts<c0||w.ts>=c1||w.ts+72*HOUR>asof) return; const a=LAB.stepArm(lid,X20.id,w.sec,w.id,w.k);
         if(w.sa!=null&&w.sa!==a){ mism.e20++; return; } const rest=L.slice(i+1).filter(x=>x.e==='gs'&&x.ts<=w.ts+72*HOUR);
-        const n=(w.sk&&rest.find(x=>x.sk===w.sk))||rest.find(x=>x.sec===w.sec&&x.id===w.id&&x.k>w.k); if(!n) return; seen[a]=1;
+        const n=(w.sk&&rest.find(x=>x.sk===w.sk))||rest.find(x=>x.sec===w.sec&&(x.tid??x.id)===(w.tid??w.id)&&x.k>w.k); if(!n) return; seen[a]=1;
         u20.push({c:lid,a:a==='on'?1:0,y:n.ok?1:0,same:!!(w.sk&&n.sk===w.sk)}); }); cnt.e20.off+=seen.off; cnt.e20.on+=seen.on; }
   }
   const out={asof:new Date(asof).toISOString(),students:cnt,armMismatch:mism,units:{i2:{off:g.off.length,on:g.on.length},e18:{off:u18.filter(u=>!u.a).length,on:u18.filter(u=>u.a).length},

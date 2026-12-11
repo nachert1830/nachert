@@ -64,6 +64,8 @@ const SOLT=/^(tasks|rk2|surf|ig|dz|check):[a-z0-9_.\/-]{1,40}$/;
 const topS=t=>{ t=String(t==null?'':t); return GEN.TOP(t)||PREPT.test(t)||SOLT.test(t)?t:null; };
 /* B0 — замер на всём сайте (08.12; new/b0.js): open / next / reveal / self — раздел и id задачи, без текста; reveal без sec — прежний H1 */
 const B0SEC=/^(tasks|rk2|surf|check|dz|prep|ig|rk3)$/, B0ID=/^[a-z0-9_.:\/-]{1,40}$/;
+/* строка выгрузки: без ключа строки; у старых строк B0/gs ключом стал id задачи (до 11.12) — он уходит в tid */
+const exportRow=x=>{ const o=Object.assign({},x); if(o.tid==null&&o.id!=null&&String(o.id).indexOf('#')<0) o.tid=o.id; delete o.id; return o; };
 function cleanB0(e,x){ if(!B0SEC.test(x.sec)) return null; const id=String(x.id==null?'':x.id); if(!B0ID.test(id)) return null;
   const o={e,sec:x.sec,id}; if(e==='self') o.ok=x.ok?1:0; return o; }
 function clean2(e,x){
@@ -148,7 +150,9 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     /* ставка e16-dzq (по шагу): ветвь шага считает сервер — sa у dzq, пока e16 идёт */
     const X16=LAB.byId('e16-dzq'), on16=X16&&LAB.active(X16,t), X20=LAB.byId('e20-why'), on20=X20&&LAB.active(X20,t);   /* e20 — монета на каждую ошибку угадывания */
     let i=0; for(const x of keep){ if(x.e==='stp'&&x.ks&&on12) x.sa=LAB.stepArm(lid,X12.id,x.t,x.sd,x.k); if(x.e==='dzq'&&on16) x.sa=LAB.stepArm(lid,X16.id,x.t,x.sd,x.k); if(x.e==='gs'&&!x.ok&&on20) x.sa=LAB.stepArm(lid,X20.id,x.sec,x.id,x.k); if(x.e==='dzt'&&X16&&x.src_t) x.srca=LAB.stepArm(lid,X16.id,x.src_t,x.src_sd,x.src_k);
-      await store.put('lab',Object.assign({id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex')+(i++),lid,ts:t,arms},x)); }
+      /* 11.12: id задачи (B0, gs) хранится в tid — раньше поле id события затирало ключ строки, и события одной задачи от разных студентов перезаписывали друг друга */
+      const r=Object.assign({},x); if(r.id!=null){ r.tid=r.id; delete r.id; }
+      await store.put('lab',Object.assign(r,{id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex')+(i++),lid,ts:t,arms})); }
     return json(200,{ok:true,arms}); };
 
   /* движок РК3 учится на всех: параметры, подогнанные по анонимным «res» всех студентов (lk/lib/rk3engine.js → fit).
@@ -173,9 +177,9 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     /* 11.12: ?page=<cursor> (первая — page=1) — одна страница таблицы {rows, next}: целиком таблица за неделю больше времени шлюза (504).
        Страница — порядок хранения, не время; from/to фильтруют внутри страницы. Без page — как раньше */
     if(q.page!==undefined&&store.scanPage){ const P=await store.scanPage('lab',q.page==='1'?null:q.page,q.limit), lo=t-KEEP_DAYS*DAY;
-      const rows=P.items.filter(x=>x.ts>lo&&x.ts>=from&&x.ts<to).map(x=>{ const o=Object.assign({},x); delete o.id; return o; });
+      const rows=P.items.filter(x=>x.ts>lo&&x.ts>=from&&x.ts<to).map(x=>{ return exportRow(x); });
       return json(200,{rows,next:P.next}); }
-    const rows=(await load(t)).filter(x=>x.ts>=from&&x.ts<to).sort((a,b)=>a.ts-b.ts).map(x=>{ const o=Object.assign({},x); delete o.id; return o; });
+    const rows=(await load(t)).filter(x=>x.ts>=from&&x.ts<to).sort((a,b)=>a.ts-b.ts).map(x=>{ return exportRow(x); });
     return json(200,rows); };
   /* 07.12: журнал наставника РК3 для разбора недели (docs/HISTORIC-PRODUCT-2026-12-07.md §9) — без текста вопроса и без ключа ученика:
      путь ответа, вырезано фраз, из них стражем «не выдать ответ» (hid), 👍/👎, режим и шаг, цена, время */
