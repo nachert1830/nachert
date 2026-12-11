@@ -1,16 +1,19 @@
 /* ═══ Граф предмета: проверка целостности ═══
    validate(g) → {ok, errors:[строки]}. Правила: id узлов и рёбер уникальны; типы узлов и рёбер — из словаря схемы; у каждого узла и ребра
    есть src и kind_of_evidence ('code' | 'rule', у 'rule' — имя правила); нет висячих рёбер; нет циклов в requires;
+   у ограничения есть поле check (предикат ядра или null), у ошибки — sim (true | false | 'unknown');
    у каждого steptype есть хотя бы одно понятие (requires → concept) или способ (uses_method); у каждой ошибки есть шаг (typical_error). */
 'use strict';
-const NODE=new Set(['course','topic','steptype','concept','method','op','error','question','ticket']);
-const EDGE=new Set(['part_of','requires','uses_method','uses_op','typical_error','fixes','checks','appears_in','same_as']);
+const NODE=new Set(['course','topic','steptype','concept','method','op','error','question','ticket','constraint']);
+const EDGE=new Set(['part_of','requires','uses_method','uses_op','typical_error','fixes','checks','appears_in','same_as','violates','enforces']);
 
 function validate(g){ const err=[], ids=new Set(), eids=new Set();
   g.nodes.forEach(n=>{ if(ids.has(n.id)) err.push('повтор id узла: '+n.id); ids.add(n.id);
     if(!NODE.has(n.type)) err.push('тип узла вне схемы: '+n.id+' ('+n.type+')');
     if(!n.src) err.push('узел без src: '+n.id);
-    if(n.kind_of_evidence!=='code'&&n.kind_of_evidence!=='rule') err.push('узел без kind_of_evidence: '+n.id); });
+    if(n.kind_of_evidence!=='code'&&n.kind_of_evidence!=='rule') err.push('узел без kind_of_evidence: '+n.id);
+    if(n.type==='constraint'&&n.check===undefined) err.push('ограничение без поля check: '+n.id);
+    if(n.type==='error'&&![true,false,'unknown'].includes(n.sim)) err.push('ошибка без sim: '+n.id); });
   g.edges.forEach(e=>{ if(eids.has(e.id)) err.push('повтор id ребра: '+e.id); eids.add(e.id);
     if(!EDGE.has(e.type)) err.push('тип ребра вне схемы: '+e.id);
     if(!e.src) err.push('ребро без src: '+e.id);

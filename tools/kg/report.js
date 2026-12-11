@@ -1,5 +1,5 @@
 /* Граф предмета (server/lib/agent/kg): сводка в консоль — узлы и рёбра по типам, доказательства и правила, покрытие,
-   ошибки без «лечения», шаги без понятий, мосты между курсами. Только печать, в файлы ничего не пишет.
+   ошибки без «лечения», шаги без понятий, мосты между курсами, единицы знания (KC), пустые строки Q-матрицы, ограничения, sim ошибок. Только печать, в файлы ничего не пишет.
    node tools/kg/report.js            — сводка
    node tools/kg/report.js --full     — плюс полные списки (ошибки без лечения, непривязанное) */
 'use strict';
@@ -30,3 +30,12 @@ const tm=g.edges.filter(e=>e.rule==='topic-mention'), tmS=new Set(tm.map(e=>e.fr
 console.log('  понятия взяты из текста задачи (topic-mention): '+tmS.size+' шагов');
 console.log('\nМосты — понятия и способы, на которые ссылаются шаги ≥ 2 курсов: '+s.bridges.length+'\n'+list(s.bridges.map(b=>title(b.id)+'  ['+b.courses.join(', ')+']'),20));
 console.log('\nsame_as ('+g.edges.filter(e=>e.type==='same_as').length+')\n'+list(g.edges.filter(e=>e.type==='same_as').map(e=>K.node(e.from).title+' = '+K.node(e.to).title),40));
+const kc=K.kcs(), kt={}; kc.forEach(id=>{ const t=K.node(id).type; kt[t]=(kt[t]||0)+1; });
+console.log('\nЕдиницы знания (KC): '+kc.length+' ('+Object.entries(kt).map(([t,n])=>t+' '+n).join(', ')+')');
+const qc=K.qcoverage();
+console.log('Q-матрица — ссылок и пустых (KC надёжно не выводятся):');
+Object.entries(qc).forEach(([k,v])=>console.log('  '+k.padEnd(11)+String(v.refs).padStart(5)+' ссылок, пустых '+v.empty+(v.empty?': '+(full?v.empty_refs:v.empty_refs.slice(0,6)).join(' ')+(!full&&v.empty>6?' …':''):'')));
+console.log('\nОграничения (constraint)');
+g.nodes.filter(n=>n.type==='constraint').forEach(n=>console.log('  · '+n.id+' — шагов '+K.in(n.id,'enforces').length+', ошибок '+K.in(n.id,'violates').length+', check: '+(n.check||'null')));
+const sim={}; er.forEach(n=>{ sim[n.sim]=(sim[n.sim]||0)+1; });
+console.log('\nОшибки по sim (воспроизводимы генератором, по тексту): '+Object.entries(sim).map(([k,n])=>k+' '+n).join(', '));

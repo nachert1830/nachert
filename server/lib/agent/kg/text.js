@@ -17,7 +17,7 @@ const clean=t=>String(t||'').replace(/\([^)]*\)/g,' ');   /* «Опорные (�
 
 /* фраза: [{s: основа, auto}] — auto: основа срезана здесь (ограничиваем длину слова), иначе дана источником */
 const phraseOf=(text,auto)=>words(clean(text)).filter(w=>!STOP.has(w)&&w.length>1).map(w=>({s:auto?stem(w):w,auto:!!auto}));
-const hit=(w,p)=>w.startsWith(p.s)&&(!p.auto||w.length<=p.s.length+4);
+const hit=(w,p)=>w.startsWith(p.s)&&(!p.auto||w.length<=p.s.length+(p.s.length<=3?2:4));   /* «тор» → «тора», «тором», но не «торцом» */
 
 /* matcher(фразы) → (слова текста) → true/false. Нужно ⌈¾n⌉ основ фразы в окне max(4, 3n) слов */
 function matcher(phrases){ const ps=phrases.filter(p=>p.length);
