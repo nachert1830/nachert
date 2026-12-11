@@ -38,4 +38,8 @@ Object.entries(qc).forEach(([k,v])=>console.log('  '+k.padEnd(11)+String(v.refs)
 console.log('\nОграничения (constraint)');
 g.nodes.filter(n=>n.type==='constraint').forEach(n=>console.log('  · '+n.id+' — шагов '+K.in(n.id,'enforces').length+', ошибок '+K.in(n.id,'violates').length+', check: '+(n.check||'null')));
 const sim={}; er.forEach(n=>{ sim[n.sim]=(sim[n.sim]||0)+1; });
-console.log('\nОшибки по sim (воспроизводимы генератором, по тексту): '+Object.entries(sim).map(([k,n])=>k+' '+n).join(', '));
+console.log('\nМутанты misc (error, sim: true): '+s.mutants+'; same_as с текстовыми ошибками: '+g.edges.filter(e=>e.rule==='desc-overlap').length);
+console.log('Ошибки по sim: '+Object.entries(sim).map(([k,n])=>k+' '+n).join(', '));
+const {W}=require('../../server/lib/agent/kg/build.js'), wc={}; g.edges.forEach(e=>{ wc[e.w]=(wc[e.w]||0)+1; });
+console.log('\nВеса доверия рёбер (w: рёбер): '+Object.keys(wc).sort((a,b)=>b-a).map(w=>w+': '+wc[w]).join(', ')+'; ждут проверки данными (verify): '+g.edges.filter(e=>e.verify).length);
+console.log('KC-опоры (kc-order): '+g.edges.filter(e=>e.rule==='kc-order').length);
