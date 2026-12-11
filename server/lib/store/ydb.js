@@ -43,6 +43,12 @@ function ydbStore(o){
     async scan(t,filter){ const out=[]; let start;
       do{ const j=await call('Scan',Object.assign({TableName:name(t)},start?{ExclusiveStartKey:start}:{})); (j.Items||[]).forEach(m=>{ const x=unitem(m); if(!filter||filter(x)) out.push(x); }); start=j.LastEvaluatedKey; }while(start);
       return out; },
+    /* одна страница Scan: {items, next} — next (строка) передаётся обратно как cursor; null — таблица кончилась.
+       Для больших таблиц (lab): целиком Scan не успевает за время шлюза, по страницам — успевает */
+    async scanPage(t,cursor,limit){ const body={TableName:name(t),Limit:Math.max(1,Math.min(+limit||1000,5000))};
+      if(cursor) body.ExclusiveStartKey=JSON.parse(Buffer.from(String(cursor),'base64url').toString('utf8'));
+      const j=await call('Scan',body);
+      return {items:(j.Items||[]).map(unitem),next:j.LastEvaluatedKey?Buffer.from(JSON.stringify(j.LastEvaluatedKey)).toString('base64url'):null}; },
     async query(t,h,opt){ const out=[]; let start;
       do{ const j=await call('Query',Object.assign({TableName:name(t),KeyConditionExpression:'h = :h',ExpressionAttributeValues:{':h':{S:h}},ScanIndexForward:!(opt&&opt.desc)},opt&&opt.limit?{Limit:opt.limit}:{},start?{ExclusiveStartKey:start}:{}));
         (j.Items||[]).forEach(m=>out.push(unitem(m))); start=opt&&opt.limit&&out.length>=opt.limit?null:j.LastEvaluatedKey; }while(start);
