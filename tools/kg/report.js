@@ -1,0 +1,32 @@
+/* Граф предмета (server/lib/agent/kg): сводка в консоль — узлы и рёбра по типам, доказательства и правила, покрытие,
+   ошибки без «лечения», шаги без понятий, мосты между курсами. Только печать, в файлы ничего не пишет.
+   node tools/kg/report.js            — сводка
+   node tools/kg/report.js --full     — плюс полные списки (ошибки без лечения, непривязанное) */
+'use strict';
+const K=require('../../server/lib/agent/kg');
+const full=process.argv.includes('--full');
+const t0=Date.now(), g=K.graph(), ms=Date.now()-t0, s=K.stats(), v=K.validate();
+const row=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'  '+String(n).padStart(5)+'  '+k).join('\n');
+const list=(a,n)=>(full?a:a.slice(0,n)).map(x=>'  · '+x).join('\n')+(!full&&a.length>n?'\n  … ещё '+(a.length-n)+' (--full)':'');
+const title=id=>{ const n=K.node(id); return n?id+' — '+String(n.title||'').slice(0,70):id; };
+
+console.log('Граф предмета: '+s.nodes+' узлов, '+s.edges+' рёбер; сборка '+ms+' мс; валидатор: '+(v.ok?'ок':'ОШИБКИ ('+v.errors.length+')'));
+if(!v.ok) console.log(list(v.errors,20));
+console.log('\nУзлы по типам\n'+row(s.node_types));
+console.log('\nРёбра по типам\n'+row(s.edge_types));
+console.log('\nДоказательства (узлы+рёбра)\n'+row(s.evidence));
+console.log('\nПравила вывода\n'+row(s.rules));
+console.log('\nТипы шагов по курсам\n'+row(s.steptypes_by_course));
+console.log('\nРК3: тем '+s.rk3_topics+'; без типовых шагов: '+(s.rk3_topics_without_steptypes.join(', ')||'нет'));
+console.log('  шагов без ключа explain.js (XS в gen.js), макс. на задачу: '+Object.entries(s.rk3_untyped_steps).filter(([,n])=>n).map(([k,n])=>k+' '+n).join(', '));
+const er=g.nodes.filter(n=>n.type==='error'), nofix=er.filter(n=>!K.path(n.id).length).map(n=>n.id);
+const direct=er.filter(n=>K.out(n.id,'fixes').length).length;
+console.log('\nОшибки: '+er.length+' в графе; лечение прямо (fixes) у '+direct+', с same_as — у '+(er.length-nofix.length)+' ('+Math.round(100*(er.length-nofix.length)/er.length)+' %)');
+console.log('  без лечения: '+nofix.length+'\n'+list(nofix.map(title),12));
+console.log('  не привязаны к шагу и не вошли в граф: '+s.dropped.filter(d=>d.id.startsWith('error:')).length);
+if(full) console.log(list(s.dropped.filter(d=>d.id.startsWith('error:')).map(d=>d.id+' — '+String(d.text).slice(0,60)),0));
+console.log('\nШаги без понятий и способов: '+s.steptypes_without_concept.length+'; убраны из графа: '+s.dropped.filter(d=>d.id.startsWith('steptype:')).map(d=>d.id+' ('+d.text+')').join(', '));
+const tm=g.edges.filter(e=>e.rule==='topic-mention'), tmS=new Set(tm.map(e=>e.from));
+console.log('  понятия взяты из текста задачи (topic-mention): '+tmS.size+' шагов');
+console.log('\nМосты — понятия и способы, на которые ссылаются шаги ≥ 2 курсов: '+s.bridges.length+'\n'+list(s.bridges.map(b=>title(b.id)+'  ['+b.courses.join(', ')+']'),20));
+console.log('\nsame_as ('+g.edges.filter(e=>e.type==='same_as').length+')\n'+list(g.edges.filter(e=>e.type==='same_as').map(e=>K.node(e.from).title+' = '+K.node(e.to).title),40));
