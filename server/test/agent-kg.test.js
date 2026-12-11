@@ -74,7 +74,7 @@ test('один приём в разных курсах — один узел (п
 test('стабильность: две сборки дают тот же граф; id читаемые', ()=>{
   const a=K.compile(), b=K.compile(), strip=x=>JSON.stringify({n:x.nodes,e:x.edges,d:x.dropped});
   assert.equal(strip(a),strip(b)); assert.equal(strip(a),strip(g));
-  for(const n of g.nodes) assert.match(n.id,/^(course|topic|steptype|concept|method|op|error|question|ticket):[a-zA-Z0-9_.\/-]+$/,n.id);
+  for(const n of g.nodes) assert.match(n.id,/^(course|topic|steptype|concept|method|op|error|question|ticket|constraint):[a-zA-Z0-9_.\/-]+$/,n.id);
   /* ошибки ДЗ — по тегам m1… методики (как их помечает Наставник) */
   const tags=P.mistakeTags('ng1',1); assert.ok(tags.some(t=>K.node('error:ng1/'+t)||K.node('error:ng1/tri/'+t)));
 });
@@ -95,4 +95,29 @@ test('API: node, out, in, prerequisites, stats', ()=>{
   assert.ok(!K.prerequisites(st.id).includes(st.id));
   const s=K.stats(); assert.equal(s.nodes,g.nodes.length); assert.equal(s.edges,g.edges.length); assert.equal(s.rk3_topics,GEN.TOPICS.length);
   assert.deepEqual(s.steptypes_without_concept,[]);
+});
+
+test('единицы знания (KC) и Q-матрица шагов', ()=>{
+  const kc=K.kcs(); assert.ok(kc.length>=80&&kc.length<=150,'KC '+kc.length);
+  for(const id of kc) assert.ok(['concept','method','op'].includes(K.node(id).type));
+  /* same_as склеивает: «Способ замены плоскостей проекций» и построение geo/replace — одна KC */
+  assert.equal(K.node('method:sposob-zameny-ploskostey-proekciy').kc,K.node('method:geo/replace').kc);
+  const q=K.qmatrix('rk3:perp:plane.0'); assert.ok(q.includes('concept:teorema-proecirovanii-pryamogo-ugla')); assert.ok(q.every(id=>kc.includes(id)));
+  assert.deepEqual(K.qmatrix('rk3:tsph:plane.0'),[],'шаг не из этой темы');
+  assert.deepEqual(K.qmatrix('мусор'),[]);
+  assert.ok(K.qmatrix('dz:ng1:tri/uznay-kakaya-mn').length); assert.ok(K.qmatrix('dz:ig4:kP').includes('op:link')); assert.ok(K.qmatrix('wb:69:p1s1').length);
+  assert.deepEqual(K.qmatrix('dz:ng1:par/sovmeschenie-b'),[],'понятия только из текста типа задачи — ненадёжно');
+  /* пустые строки Q-матрицы зафиксированы — регресс будет виден */
+  const c=K.qcoverage(), e=Object.fromEntries(Object.entries(c).map(([k,v])=>[k,[v.refs,v.empty]]));
+  assert.deepEqual(e,{rk3:[67,0],dz:[139,5],wb:[297,3],'dz-variant':[129,9]});
+});
+
+test('ограничения: только из методички, check — предикат ядра или null; ошибки помечены sim', ()=>{
+  const cs=g.nodes.filter(n=>n.type==='constraint'); assert.equal(cs.length,5);
+  const CORE=require('../lib/rk3/kb.js').CORE;
+  for(const c of cs){ assert.ok(CORE.includes(c.text),c.id); assert.ok(c.check===null||/#\w+$/.test(c.check)); assert.ok(K.in(c.id,'enforces').length,c.id); }
+  assert.ok(K.out('steptype:rk3/plane.0','enforces').some(e=>e.to==='constraint:right-angle-level'));
+  assert.ok(K.out('error:rk3/plane.0/err','violates').some(e=>e.to==='constraint:right-angle-level'));
+  const er=g.nodes.filter(n=>n.type==='error'); assert.ok(er.every(n=>[true,false,'unknown'].includes(n.sim)));
+  assert.equal(K.node('error:rk3/second/err').sim,true);
 });

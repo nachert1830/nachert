@@ -214,8 +214,45 @@ function sameAs(B){ const vs=[...B.nodes.values()].filter(n=>(n.type==='concept'
     const [s,l]=a.size<=b.size?[a,b]:[b,a]; if(!s.size||[...s].some(x=>!l.has(x))||[...l].some(x=>!s.has(x)&&!GENERIC.has(x))||(l.size>s.size&&s.size<2)) continue;
     B.edge('same_as',vs[i].id,vs[j].id,vs[i].src+' ~ '+vs[j].src,RULE('title-equal')); } }
 
+/* ── ограничения (constraint-based modeling): только те, что записаны в методичке РК3 (kb.js → CORE); check — предикат ядра, если есть ──
+   enforces: шаг, в «как начертить» которого видно это ограничение (точный образец записи); violates: ошибка, в тексте которой видно нарушение */
+const CONS=[
+  {id:'link',t:'Две проекции точки лежат на одной линии связи',core:'Две проекции точки лежат на одной линии связи',check:F.gap+'#onC',
+    en:{m:['линия связи']},vi:{m:['линия связи'],re:/строго (под|над)/}},
+  {id:'point-on-line',t:'Точка на прямой: её проекции — на одноимённых проекциях прямой',core:'Точка принадлежит прямой, если её проекции лежат на одноимённых проекциях прямой',check:F.gap+'#onC',
+    en:{m:['одноимённых проекциях']},vi:{m:['одноимённых проекциях']}},
+  {id:'right-angle-level',t:'Прямой угол виден только у прямой уровня: h′ ⟂ a′ на π₁, f″ ⟂ a″ на π₂',core:'h′ ⟂ a′, f″ ⟂ a″',check:null,
+    en:{re:/(^|[^A-Za-z])h′\s*⟂|(^|[^A-Za-z])f″\s*⟂/},vi:{re:/h″\s*⟂|f′\s*⟂|прямой угол[^.]{0,60}(искаж|не виден)/}},
+  {id:'normal-hf',t:'Нормаль к плоскости: n′ ⟂ h′, n″ ⟂ f″',core:'n′ ⟂ h′, n″ ⟂ f″',check:null,
+    en:{re:/n′\s*⟂\s*h′|n″\s*⟂\s*f″/},vi:{re:/n″\s*⟂\s*h″|n′\s*⟂\s*f′|h″\s*⟂\s*n″/}},
+  {id:'point-on-surface',t:'Точка поверхности лежит на её линии (параллели, образующей)',core:'Точка принадлежит поверхности, если лежит на линии этой поверхности',check:null,
+    en:{concept:'concept:tochka-poverhnosti'},vi:{concept:'concept:tochka-poverhnosti'}}];
+function constraints(B){ const CORE=req('server/lib/rk3/kb.js').CORE, nodes=[...B.nodes.values()];
+  const test=(d,txt,id,rel)=>(d.m&&T.matcher(d.m.map(x=>T.phraseOf(x,true)))(T.words(txt)))||(d.re&&d.re.test(txt))
+    ||(d.concept&&[...B.edges.values()].some(e=>e.from===id&&e.to===d.concept&&e.type===rel));
+  CONS.forEach(c=>{ if(!CORE.includes(c.core)) return; const id='constraint:'+c.id;
+    B.node({id,type:'constraint',title:c.t,text:c.core,check:c.check,src:'server/lib/rk3/kb.js#CORE «'+c.core.slice(0,40)+'»'});
+    nodes.forEach(n=>{ if(n.type==='steptype'&&test(c.en,B.how.get(n.id)||'',n.id,'requires')) B.edge('enforces',n.id,id,n.src,RULE(c.en.concept?'via-concept':'constraint-pattern'));
+      if(n.type==='error'&&test(c.vi,B.texts.get(n.id)||'',n.id,'fixes')) B.edge('violates',n.id,id,n.src,RULE(c.vi.concept?'via-concept':'constraint-pattern')); }); }); }
+
+/* ── sim: можно ли воспроизвести ошибку генератором численно — пока только пометка по тексту (правило sim-lexicon) ──
+   true — ошибка меняет построение измеримо (не та проекция, не тот радиус/катет, не та точка из двух, отложено по проекции…);
+   false — ошибка в словах/теории; иначе unknown */
+const SIM_T=/вместо|перепут|радиус|катет|отлож|циркул|Δ|дальн|нижн|верхн|ближн|через центр|на глаз|не той|не тот|другом порядке|по проекции|укороч|h″\s*⟂|f′\s*⟂/i;
+const SIM_F=/определени|теори|формулиров|называ|словами/i;
+function sim(B){ B.nodes.forEach(n=>{ if(n.type!=='error') return; const t=B.texts.get(n.id)||n.text||''; n.sim=SIM_F.test(t)?false:SIM_T.test(t)?true:'unknown'; n.sim_rule='sim-lexicon'; }); }
+
+/* ── единицы знания (KC): понятия, способы, операции, на которые опирается хоть один шаг; same_as склеивает в одну KC ── */
+function kcs(B){ const V=[...B.nodes.values()].filter(n=>n.type==='concept'||n.type==='method'||n.type==='op'), par=new Map(V.map(n=>[n.id,n.id]));
+  const find=x=>par.get(x)===x?x:find(par.get(x)), rank=id=>(id.startsWith('concept:')?0:id.startsWith('method:geo/')?1:2)+':'+id;
+  [...B.edges.values()].filter(e=>e.type==='same_as').forEach(e=>{ const a=find(e.from), b=find(e.to); if(a===b) return; if(rank(a)<rank(b)) par.set(b,a); else par.set(a,b); });
+  const used=new Set([...B.edges.values()].filter(e=>B.nodes.get(e.from).type==='steptype'&&(e.type==='requires'||e.type==='uses_method'||e.type==='uses_op')).map(e=>find(e.to)));
+  V.forEach(n=>{ const c=find(n.id); n.kc=c; n.is_kc=c===n.id&&used.has(c); }); }
+
 function build(){ const B=builder();
-  vocab(B); rk3(B); dz(B); wb(B); mmTheory(B); link(B); sameAs(B);
-  return {nodes:[...B.nodes.values()],edges:[...B.edges.values()],dropped:B.dropped,untyped:B.untyped,kinds:B.kinds}; }
+  vocab(B); rk3(B); dz(B); wb(B); mmTheory(B); link(B); sameAs(B); constraints(B); sim(B); kcs(B);
+  const V=B.vocab.filter(v=>!v.op);
+  return {nodes:[...B.nodes.values()],edges:[...B.edges.values()],dropped:B.dropped,untyped:B.untyped,kinds:B.kinds,
+    hits:text=>{ const ws=T.words(text); return V.filter(v=>v.m(ws)).map(v=>v.id).concat(B.vocab.filter(v=>v.op&&v.m(ws)).map(v=>v.id)); }}; }
 
 module.exports={build,F};
