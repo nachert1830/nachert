@@ -77,7 +77,7 @@ function plain(U,m){ const L=U.filter(u=>u[m]!=null), n1=L.filter(u=>u.a).length
   const r={metric:m,title:LAB.METRICS[m]||m,n0,k0,n1,k1,p0:n0?k0/n0:null,p1:n1?k1/n1:null,d:null,lo:null,hi:null,p:null};
   if(n0&&n1){ const D=AB.stat.newcombe(k1,n1,k0,n0), P=AB.stat.pBin(k1,n1,k0,n0); Object.assign(r,{d:D.d,lo:D.lo,hi:D.hi,p:P.p,test:P.test}); } return r; }
 
-function analyze(rows,o){ o=o||{}; const by=group(rows), asof=o.asof||Math.max.apply(null,rows.map(r=>+r.ts||0).concat([0]));
+function analyze(rows,o){ o=o||{}; const by=group(rows), asof=o.asof||rows.reduce((a,e)=>{ const v=(r=>+r.ts||0)(e); return v>a?v:a; },0);
   const A=e15(by,asof), Q=e16(by,asof), P=e17(by,asof), out={asof:new Date(asof).toISOString(),blind:!!o.blind,guard:!!o.guard,exps:[]};
   const pick=(id,ms)=>o.guard?ms.filter(m=>GUARD[id].indexOf(m.metric)>=0):ms;
   const r15={id:'e15-dzstuck',unit:'вариант',students:A.students,units:cnt(A.U,['off','on']),armMismatch:A.mism,metrics:[]};

@@ -19,7 +19,7 @@ const ID='e12-explain', MIN=60e3, HOUR=3600e3, DAY=864e5;
 
 function units(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=X.go?Date.parse(X.go):Date.parse(X.start+'T00:00:00Z'),   /* go — фактический старт (выпуск) */
     t1=Date.parse(X.stop+'T00:00:00Z')+DAY;
-  const asof=o.asof||Math.max.apply(null,rows.map(r=>+r.ts||0).concat([0])), by=new Map(); let mism=0;
+  const asof=o.asof||rows.reduce((a,e)=>{ const v=(r=>+r.ts||0)(e); return v>a?v:a; },0), by=new Map(); let mism=0;
   for(const r of rows){ if(!r||!LAB.okLid(r.lid)||!Number.isFinite(+r.ts)) continue; if(r.e==='stp'&&r.m!=null) continue;   /* stp с m — переход на шаг (поведение, 08.12), не «Сверить» V5 */ const x=Object.assign({},r,{ts:+r.ts}); let L=by.get(x.lid); if(!L) by.set(x.lid,L=[]); L.push(x); }
   const U=[];
   for(const [lid,L] of by){ L.sort((a,b)=>a.ts-b.ts); const seen=new Set();

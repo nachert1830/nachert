@@ -18,7 +18,7 @@ const ID='e14-first', MIN=60e3, DAY=864e5;
 function episodes(rows,o){ o=o||{}; const X=LAB.byId(ID), t0=X.go?Date.parse(X.go):Date.parse(X.start+'T00:00:00Z'),   /* go — фактический старт (выпуск) */
     t1=Date.parse(X.stop+'T00:00:00Z')+DAY;
   const R=(rows||[]).filter(r=>r&&X.arms.indexOf(r.x14)>=0&&r.ah&&Number.isFinite(+r.ts)).map(r=>Object.assign({},r,{ts:+r.ts})).sort((a,b)=>a.ts-b.ts);
-  const asof=o.asof||Math.max.apply(null,R.map(r=>r.ts).concat([0]));
+  const asof=o.asof||R.reduce((a,e)=>{ const v=(r=>r.ts)(e); return v>a?v:a; },0);
   const armOf=new Map(), bad=new Set(); for(const r of R){ const a=armOf.get(r.ah); if(a&&a!==r.x14) bad.add(r.ah); else armOf.set(r.ah,r.x14); }
   const E=new Map();
   for(const r of R){ if(bad.has(r.ah)||r.ts<t0||r.ts>=t1) continue; const key=r.ah+'|'+r.tid+'|'+(r.k==null?-1:r.k); if(E.has(key)) continue; E.set(key,r); }

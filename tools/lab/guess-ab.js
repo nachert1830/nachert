@@ -23,7 +23,7 @@ function group(rows){ const by=new Map();
 const armOk=(lid,L,id)=>{ const a=LAB.arm(lid,id); return L.every(e=>!e.arms||e.arms[id]==null||e.arms[id]===a)?a:null; };
 const inExp=(L,id)=>L.some(e=>e.arms&&e.arms[id]!=null);
 
-function analyze(rows,o){ o=o||{}; const by=group(rows), asof=o.asof||Math.max.apply(null,rows.map(r=>+r.ts||0).concat([0])), B=o.B||10000;
+function analyze(rows,o){ o=o||{}; const by=group(rows), asof=o.asof||rows.reduce((a,e)=>{ const v=(r=>+r.ts||0)(e); return v>a?v:a; },0), B=o.B||10000;
   const X2=LAB.byId('i2-guess'), X18=LAB.byId('e18-think'), X20=LAB.byId('e20-why'), [a0,a1]=win(X2), [b0,b1]=win(X18), [c0,c1]=win(X20);
   const g={off:[],on:[]}, u18=[], u20=[], cnt={i2:{off:0,on:0},e18:{off:0,on:0},e20:{off:0,on:0}}, mism={i2:0,e18:0,e20:0};
   for(const [lid,L] of by){

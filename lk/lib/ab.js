@@ -265,7 +265,7 @@ const armOf=(lid,x)=>{ const h=LAB.hash(lid+'|'+x.id), v=x.hash==='fmix'?LAB.fmi
   const S=x.w.reduce((a,b)=>a+b,0); let r=v%S; for(let i=0;i<x.arms.length;i++){ if(r<x.w[i]) return x.arms[i]; r-=x.w[i]; } return x.arms[x.arms.length-1]; };
 
 function analyzeExp(x,ev,o){ o=o||{}; const t0=t0Of(x), t1=x.stop?Date.parse(x.stop+'T00:00:00Z')+DAY:Infinity;
-  const asof=o.asof||Math.max.apply(null,ev.map(e=>e.ts).concat([0]));
+  const asof=o.asof||ev.reduce((a,e)=>{ const v=(e=>e.ts)(e); return v>a?v:a; },0);
   const by=new Map(); let mism=0;
   for(const e of ev){ const a=e.arms&&e.arms[x.id]; if(x.arms.indexOf(a)<0) continue; if(e.ts<t0) continue;
     if(o.checkArms!==false&&a!==armOf(e.lid,x)){ mism++; continue; }   /* ветвь в записи не по формуле — запись отбрасывается и считается */
@@ -316,7 +316,7 @@ function analyzeAll(rows,o){ o=o||{}; const ev=normalize(rows), list=o.exp?EXPS.
 const M2EXPS=LAB.EXPS.filter(x=>x.m2);
 function behFrom(ev,o){ if(o&&o.m2from) return o.m2from; let t=Infinity; for(const e of ev) if(isStp(e)&&e.ts<t) t=e.ts; return t; }
 function analyzeM2(x,ev,o){ o=o||{}; const from=behFrom(ev,o), t0=Math.max(x.go?Date.parse(x.go):Date.parse(x.start+'T00:00:00Z'),from),
-    t1=x.stop?Date.parse(x.stop+'T00:00:00Z')+DAY:Infinity, asof=o.asof||Math.max.apply(null,ev.map(e=>e.ts).concat([0]));
+    t1=x.stop?Date.parse(x.stop+'T00:00:00Z')+DAY:Infinity, asof=o.asof||ev.reduce((a,e)=>{ const v=(e=>e.ts)(e); return v>a?v:a; },0);
   const by=new Map(), bad=new Set();
   for(const e of ev){ let s=by.get(e.lid); if(!s){ s={L:[],in:false}; by.set(e.lid,s); } s.L.push(e);
     const a=e.arms&&e.arms[x.id]; if(x.arms.indexOf(a)>=0){ s.in=true; if(a!==armOf(e.lid,x)) bad.add(e.lid); } }
