@@ -36,7 +36,7 @@ function builder(){ const nodes=new Map(), edges=new Map();
   const edge=(type,from,to,src,o)=>{ const id=type+':'+from+'->'+to; if(edges.has(id)) return edges.get(id);
     const e=Object.assign({id,type,from,to,src,kind_of_evidence:'code'},o||{}); edges.set(id,e); return e; };
   const uniq=base=>{ let id=base, i=2; while(nodes.has(id)) id=base+'-'+(i++); return id; };
-  return {nodes,edges,node,edge,uniq,texts:new Map(),how:new Map(),att:new Map(),fixFrom:new Map(),vocab:[],dropped:[],untyped:{},kinds:{}}; }
+  return {nodes,edges,node,edge,uniq,texts:new Map(),how:new Map(),att:new Map(),fixFrom:new Map(),why:new Map(),vocab:[],dropped:[],untyped:{},kinds:{}}; }
 
 /* ── словарь: понятия, способы, операции ── */
 function vocab(B){ const keyOf=t=>T.words(T.clean(t)).filter(w=>!T.STOP.has(w)&&w!=='способ').map(T.key5).sort().join(' ');
@@ -78,8 +78,10 @@ function traceGen(B){ const file=path.join(ROOT,F.gen), src=fs.readFileSync(file
   const xp=src.match(/const XPOOL=\{(.*)\};/); if(xp) for(const t of xp[1].matchAll(/(\w+):\[((?:\['\w+','\w+'\],?)+)\]/g)) kinds[t[1]]=[...t[2].matchAll(/\['\w+','(\w+)'\]/g)].map(x=>x[1]);
   const runs=[];
   G.TOPICS.forEach(Tp=>{ (kinds[Tp.id]&&kinds[Tp.id].length?kinds[Tp.id]:[undefined]).forEach(k=>{ const q=G.make(Tp.id,1,false,k); if(!q) return;
-    runs.push({topic:Tp.id,kind:k||'',seq:(q.steps||[]).map(s=>s.x&&tag.get(s.x)||null)}); }); });
-  B.kinds=kinds; return {G,XE,runs}; }
+    /* шаг без ключа explain (XS в gen.js) — сохраняем его собственный текст: KC по нему (qmatrix по номеру шага) */
+    const txt=s=>[s.t,s.x&&s.x.goal,...((s.x&&s.x.how)||[]),s.x&&s.x.why].filter(Boolean).join(' ').replace(/<[^>]+>/g,' ');
+    runs.push({topic:Tp.id,kind:k||'',seq:(q.steps||[]).map(s=>s.x&&tag.get(s.x)||null),text:(q.steps||[]).map(s=>s.x&&tag.get(s.x)?null:txt(s))}); }); });
+  B.kinds=kinds; B.runs=runs; return {G,XE,runs}; }
 
 function rk3(B){ const {G,XE,runs}=traceGen(B), MA=req(F.mastery), E=req(F.engine), TH=req(F.theory);
   B.node({id:'course:rk3',type:'course',title:'Подготовка к РК3 по начерту',src:F.gen+'#TOPICS',course:'rk3'});
@@ -94,7 +96,7 @@ function rk3(B){ const {G,XE,runs}=traceGen(B), MA=req(F.mastery), E=req(F.engin
   const keys=[]; Object.entries(XE).forEach(([k,v])=>{ if(k==='fmt') return; if(typeof v==='function') keys.push([k,v]); else Object.keys(v).forEach(kk=>keys.push([k+'.'+kk,v[kk]])); });
   const st={}; keys.forEach(([k,f])=>{ const x=f({}), id='steptype:rk3/'+k; st[k]=id;
     B.node({id,type:'steptype',title:first(und(x.goal)),src:F.explain+'#'+k,course:'rk3'});
-    B.texts.set(id,und([x.goal,...(x.how||[]),x.why,x.chk].join(' '))); B.how.set(id,und((x.how||[]).join(' ')));
+    B.texts.set(id,und([x.goal,...(x.how||[]),x.why,x.chk].join(' '))); B.how.set(id,und((x.how||[]).join(' '))); if(x.why) B.why.set(id,[und(x.why),F.explain+'#'+k+'.why']);
     if(x.err){ const e='error:rk3/'+k+'/err'; B.node({id:e,type:'error',title:first(und(x.err)),text:und(x.err),src:F.explain+'#'+k+'.err',course:'rk3'});
       B.edge('typical_error',id,e,F.explain+'#'+k+'.err'); B.texts.set(e,und(x.err)); B.fixFrom.set(e,[[und(x.why),'why-of-step',F.explain+'#'+k+'.why']]); }
     if(x.chk){ const q='question:rk3/'+k+'/chk'; B.node({id:q,type:'question',title:first(und(x.chk)),text:und(x.chk),src:F.explain+'#'+k+'.chk',course:'rk3'});
@@ -127,9 +129,9 @@ function rk3(B){ const {G,XE,runs}=traceGen(B), MA=req(F.mastery), E=req(F.engin
     B.edge('appears_in',id,'ticket:rk3/'+q.g,F.theory+'#questions.'+q.id+'.g'); }); }
 
 /* ошибка без своего шага: к шагу темы с наибольшим числом общих основ (≥ 2), иначе — в список непривязанных */
-function attach(B,o,text,cands,fix){ if(B.nodes.has(o.id)) return; const s=T.sig(text); let best=null, bs=1;
+function attach(B,o,text,cands,fix,min){ if(B.nodes.has(o.id)) return; const s=T.sig(text); let best=null, bs=(min||2)-1;
   cands.forEach(c=>{ const v=T.overlap(s,T.sig(B.texts.get(c)||'')); if(v>bs){ bs=v; best=c; } });
-  if(!best){ B.dropped.push({id:o.id,src:o.src,text:o.text,why:'нет шага с ≥ 2 общими основами'}); return; }
+  if(!best){ B.dropped.push({id:o.id,src:o.src,text:o.text,why:'нет шага с ≥ '+(min||2)+' общими основами'}); return; }
   B.node(Object.assign({type:'error'},o)); B.texts.set(o.id,o.text); B.att.set(o.id,best); B.edge('typical_error',best,o.id,o.src,Object.assign(RULE('best-text-match'),{score:bs}));
   if(fix&&fix.length) B.fixFrom.set(o.id,fix); }
 
@@ -141,10 +143,10 @@ function dz(B){ const P=req(F.pack);
   const plan=(arr,topic,pref,src,c)=>{ let prev=null; return (arr||[]).map((x,i)=>{ const id=B.uniq('steptype:'+pref+'/'+T.slug(x.t,4));
     B.node({id,type:'steptype',title:x.t,text:x.d||'',src:src+'['+x.t+']',course:c}); B.texts.set(id,[x.t,x.d,x.why].join(' ')); B.how.set(id,x.d||'');
     B.edge('part_of',id,topic,src); if(prev) B.edge('requires',id,prev,src,RULE('plan-order'));
-    if(x.why) (B.why=B.why||new Map()).set(id,[x.why,src+'['+x.t+'].why']); prev=id; return id; }); };
+    if(x.why) B.why.set(id,[x.why,src+'['+x.t+'].why']); prev=id; return id; }); };
   const errs=(list,from,pref,cands,src,c)=>list.forEach((t,i)=>{ const tag='m'+(from+i+1), id='error:'+pref+'/'+tag;
     attach(B,{id,title:first(t),text:t,src:src+'['+i+']',course:c,tag},t,cands,[]);
-    const st=B.att.get(id), w=st&&B.why&&B.why.get(st); if(w) B.fixFrom.set(id,[[w[0],'why-of-step',w[1]]]); });
+    const st=B.att.get(id), w=st&&B.why.get(st); if(w) B.fixFrom.set(id,[[w[0],'why-of-step',w[1]]]); });
   const quest=(list,topic,pref,src,c)=>(list||[]).forEach(q=>{ const id=B.uniq('question:'+pref+'/'+T.slug(q,5)); B.node({id,type:'question',title:first(q,160),text:q,src,course:c}); B.texts.set(id,q); B.edge('checks',id,topic,src); });
   P.dzList.filter(d=>!/^wb-/.test(d)).forEach(d=>{ const p=P.pack(d), m=p.method, c=course(d), top='topic:'+d, js='server/lib/tutor/'+d+'.json';
     B.node({id:top,type:'topic',title:P.courseLabel(d)+': '+p.title,text:m.essence,src:js+'#method',course:c}); B.texts.set(top,m.essence+' '+m.idea); B.edge('part_of',top,'course:'+c,F.pack+'#DZS');
@@ -214,45 +216,93 @@ function sameAs(B){ const vs=[...B.nodes.values()].filter(n=>(n.type==='concept'
     const [s,l]=a.size<=b.size?[a,b]:[b,a]; if(!s.size||[...s].some(x=>!l.has(x))||[...l].some(x=>!s.has(x)&&!GENERIC.has(x))||(l.size>s.size&&s.size<2)) continue;
     B.edge('same_as',vs[i].id,vs[j].id,vs[i].src+' ~ '+vs[j].src,RULE('title-equal')); } }
 
-/* ── ограничения (constraint-based modeling): только те, что записаны в методичке РК3 (kb.js → CORE); check — предикат ядра, если есть ──
-   enforces: шаг, в «как начертить» которого видно это ограничение (точный образец записи); violates: ошибка, в тексте которой видно нарушение */
+/* ── ограничения (constraint-based modeling): только те, что записаны в методичке РК3 (kb.js → CORE); check — предикат ядра, если есть:
+   gap.js#onC (точка на линии / линии связи), misc#diagnose (узнаёт нарушение по числу, точкам, нормали студента) ──
+   enforces: шаг, в «как начертить» которого видно это ограничение (точный образец записи); violates: ошибка, в тексте которой видно нарушение,
+   и мутант misc по семейству своего ключа (FOOT/«…_swap_hf» — прямой угол, LEN — натуральная величина, second_ — точка, n_/…_n_/lem_S — нормаль) */
+const DIAG='server/lib/agent/misc/index.js#diagnose';
 const CONS=[
   {id:'link',t:'Две проекции точки лежат на одной линии связи',core:'Две проекции точки лежат на одной линии связи',check:F.gap+'#onC',
     en:{m:['линия связи']},vi:{m:['линия связи'],re:/строго (под|над)/}},
   {id:'point-on-line',t:'Точка на прямой: её проекции — на одноимённых проекциях прямой',core:'Точка принадлежит прямой, если её проекции лежат на одноимённых проекциях прямой',check:F.gap+'#onC',
     en:{m:['одноимённых проекциях']},vi:{m:['одноимённых проекциях']}},
-  {id:'right-angle-level',t:'Прямой угол виден только у прямой уровня: h′ ⟂ a′ на π₁, f″ ⟂ a″ на π₂',core:'h′ ⟂ a′, f″ ⟂ a″',check:null,
+  {id:'right-angle-level',t:'Прямой угол виден только у прямой уровня: h′ ⟂ a′ на π₁, f″ ⟂ a″ на π₂',core:'h′ ⟂ a′, f″ ⟂ a″',check:DIAG,mk:/^perp_|_swap_hf$/,
     en:{re:/(^|[^A-Za-z])h′\s*⟂|(^|[^A-Za-z])f″\s*⟂/},vi:{re:/h″\s*⟂|f′\s*⟂|прямой угол[^.]{0,60}(искаж|не виден)/}},
   {id:'normal-hf',t:'Нормаль к плоскости: n′ ⟂ h′, n″ ⟂ f″',core:'n′ ⟂ h′, n″ ⟂ f″',check:null,
     en:{re:/n′\s*⟂\s*h′|n″\s*⟂\s*f″/},vi:{re:/n″\s*⟂\s*h″|n′\s*⟂\s*f′|h″\s*⟂\s*n″/}},
-  {id:'point-on-surface',t:'Точка поверхности лежит на её линии (параллели, образующей)',core:'Точка принадлежит поверхности, если лежит на линии этой поверхности',check:null,
-    en:{concept:'concept:tochka-poverhnosti'},vi:{concept:'concept:tochka-poverhnosti'}}];
+  {id:'point-on-surface',t:'Точка поверхности лежит на её линии (параллели, образующей)',core:'Точка принадлежит поверхности, если лежит на линии этой поверхности',check:DIAG,mk:/^second_/,
+    en:{concept:'concept:tochka-poverhnosti'},vi:{concept:'concept:tochka-poverhnosti'}},
+  {id:'natural-size',t:'Натуральная величина отрезка — гипотенуза прямоугольного треугольника (катет — проекция, второй — разность высот)',
+    core:'натуральная величина отрезка AB — гипотенуза прямоугольного треугольника',check:DIAG,mk:/^len_proj|^tri_wrong_leg$/,
+    en:{m:['прямоугольный треугольник']},vi:{re:/по проекции|укороч|Δy вместо Δz|катет[^.]{0,30}вместо/}},
+  {id:'normal-rev',t:'Нормаль поверхности вращения лежит в плоскости меридиана и пересекает ось',core:'Нормаль к поверхности вращения лежит в плоскости меридиана и пересекает ось',
+    check:DIAG,mk:/^n_|_n_|^lem_S/,en:{m:['плоскости меридиана','меридиональная плоскость','нормаль через центр']},vi:{re:/нормал[^.]{0,40}через (центр|вершин|полюс)|через центр тора/}}];
 function constraints(B){ const CORE=req('server/lib/rk3/kb.js').CORE, nodes=[...B.nodes.values()];
   const test=(d,txt,id,rel)=>(d.m&&T.matcher(d.m.map(x=>T.phraseOf(x,true)))(T.words(txt)))||(d.re&&d.re.test(txt))
     ||(d.concept&&[...B.edges.values()].some(e=>e.from===id&&e.to===d.concept&&e.type===rel));
   CONS.forEach(c=>{ if(!CORE.includes(c.core)) return; const id='constraint:'+c.id;
     B.node({id,type:'constraint',title:c.t,text:c.core,check:c.check,src:'server/lib/rk3/kb.js#CORE «'+c.core.slice(0,40)+'»'});
     nodes.forEach(n=>{ if(n.type==='steptype'&&test(c.en,B.how.get(n.id)||'',n.id,'requires')) B.edge('enforces',n.id,id,n.src,RULE(c.en.concept?'via-concept':'constraint-pattern'));
-      if(n.type==='error'&&test(c.vi,B.texts.get(n.id)||'',n.id,'fixes')) B.edge('violates',n.id,id,n.src,RULE(c.vi.concept?'via-concept':'constraint-pattern')); }); }); }
+      if(n.type!=='error') return;
+      if(n.misc_id&&c.mk&&c.mk.test(n.misc_id.split(':')[2])) B.edge('violates',n.id,id,n.src,RULE('misc-key'));
+      else if(test(c.vi,B.texts.get(n.id)||'',n.id,'fixes')) B.edge('violates',n.id,id,n.src,RULE(c.vi.concept?'via-concept':'constraint-pattern')); }); }); }
 
-/* ── sim: можно ли воспроизвести ошибку генератором численно — пока только пометка по тексту (правило sim-lexicon) ──
-   true — ошибка меняет построение измеримо (не та проекция, не тот радиус/катет, не та точка из двух, отложено по проекции…);
-   false — ошибка в словах/теории; иначе unknown */
+/* ── заблуждения-мутанты (server/lib/agent/misc): та же задача ядра, решённая с одной типовой ошибкой — воспроизводимы генератором ──
+   Список — mutants() на сидах 1–2 каждого вида темы (своего перечня у misc нет). Узел error:<err_id> (поле misc_id = err_id, sim: true);
+   шаг — best-text-match по desc среди шагов темы своего семейства ключа (FAM; ≥ 1 общей основы); лечение — упоминания в desc и в «почему так» шага */
+const MISC='server/lib/agent/misc/index.js';
+/* семейство ключа мутанта (по таблицам misc: FOOT, LEN, tanMutants) → какие шаги explain.js он портит */
+const FAM=[[/^perp_|_swap_hf$/,/^plane\./],[/^len_proj|^tri_wrong_leg$/,/^plane\.3$|^layOff$/],[/^second_/,/^second/],[/^n_|_n_|^lem_S/,/^norm\./]];
+function misc(B){ let M; try{ M=req(MISC); }catch(e){ return; } const seen=new Map();
+  M.SUPPORTED.forEach(t=>(B.kinds[t]&&B.kinds[t].length?B.kinds[t]:[undefined]).forEach(k=>[1,2].forEach(sd=>(M.mutants(sd,t,{kind:k})||[]).forEach(m=>{ if(!seen.has(m.err_id)) seen.set(m.err_id,{t,desc:m.desc}); }))));
+  [...seen.keys()].sort().forEach(id=>{ const {t,desc}=seen.get(id), key=id.split(':')[2], all=[...B.edges.values()].filter(e=>e.type==='part_of'&&e.to==='topic:rk3/'+t&&e.from.startsWith('steptype:')).map(e=>e.from);
+    const fam=FAM.find(f=>f[0].test(key)), cands=fam?all.filter(x=>fam[1].test(x.slice(13))):all;
+    attach(B,{id:'error:'+id,misc_id:id,title:desc,text:desc,src:MISC+'#DESC.'+key,course:'rk3',kind:'mutant',sim:true},desc,cands,[],1);
+    const st=B.att.get('error:'+id), w=st&&B.why.get(st); if(w) B.fixFrom.set('error:'+id,[[w[0],'why-of-step',w[1]]]); }); }
+/* мутант = текстовая ошибка той же темы, если у них ≥ 3 общих значимых основ (правило desc-overlap) */
+function miscSame(B){ const es=[...B.nodes.values()].filter(n=>n.type==='error'), topicOf=id=>{ const st=[...B.edges.values()].find(e=>e.type==='typical_error'&&e.to===id); return st?[...B.edges.values()].filter(e=>e.type==='part_of'&&e.from===st.from).map(e=>e.to):[]; };
+  es.filter(n=>n.misc_id).forEach(m=>{ const ts=new Set(topicOf(m.id)), a=T.sig(m.text);
+    es.filter(n=>!n.misc_id&&n.course==='rk3'&&topicOf(n.id).some(t=>ts.has(t))).forEach(n=>{ const v=T.overlap(a,T.sig(B.texts.get(n.id)||''));
+      if(v>=3) B.edge('same_as',m.id,n.id,m.src,Object.assign(RULE('desc-overlap'),{score:v})); }); }); }
+
+/* ── sim: мутанты misc — true (воспроизводятся генератором); текстовые ошибки — false (ошибка в словах/теории) или unknown.
+   sim_hint — пометка по тексту (правило sim-lexicon), может ли ошибка в принципе стать мутантом: для отдельной сессии ── */
 const SIM_T=/вместо|перепут|радиус|катет|отлож|циркул|Δ|дальн|нижн|верхн|ближн|через центр|на глаз|не той|не тот|другом порядке|по проекции|укороч|h″\s*⟂|f′\s*⟂/i;
 const SIM_F=/определени|теори|формулиров|называ|словами/i;
-function sim(B){ B.nodes.forEach(n=>{ if(n.type!=='error') return; const t=B.texts.get(n.id)||n.text||''; n.sim=SIM_F.test(t)?false:SIM_T.test(t)?true:'unknown'; n.sim_rule='sim-lexicon'; }); }
+function sim(B){ B.nodes.forEach(n=>{ if(n.type!=='error'||n.misc_id) return; const t=B.texts.get(n.id)||n.text||'';
+  n.sim=SIM_F.test(t)?false:'unknown'; n.sim_hint=SIM_F.test(t)?false:SIM_T.test(t)?true:'unknown'; n.sim_rule='sim-lexicon'; }); }
 
-/* ── единицы знания (KC): понятия, способы, операции, на которые опирается хоть один шаг; same_as склеивает в одну KC ── */
+/* ── единицы знания (KC): понятия, способы, операции, на которые опирается хоть один шаг; same_as склеивает в одну KC.
+   kc: true — узел-KC; kc_id — к какой KC относится узел (у дубликата — канонический) ── */
 function kcs(B){ const V=[...B.nodes.values()].filter(n=>n.type==='concept'||n.type==='method'||n.type==='op'), par=new Map(V.map(n=>[n.id,n.id]));
   const find=x=>par.get(x)===x?x:find(par.get(x)), rank=id=>(id.startsWith('concept:')?0:id.startsWith('method:geo/')?1:2)+':'+id;
-  [...B.edges.values()].filter(e=>e.type==='same_as').forEach(e=>{ const a=find(e.from), b=find(e.to); if(a===b) return; if(rank(a)<rank(b)) par.set(b,a); else par.set(a,b); });
-  const used=new Set([...B.edges.values()].filter(e=>B.nodes.get(e.from).type==='steptype'&&(e.type==='requires'||e.type==='uses_method'||e.type==='uses_op')).map(e=>find(e.to)));
-  V.forEach(n=>{ const c=find(n.id); n.kc=c; n.is_kc=c===n.id&&used.has(c); }); }
+  [...B.edges.values()].filter(e=>e.type==='same_as'&&par.has(e.from)&&par.has(e.to)).forEach(e=>{ const a=find(e.from), b=find(e.to); if(a===b) return; if(rank(a)<rank(b)) par.set(b,a); else par.set(a,b); });
+  const used=new Set([...B.edges.values()].filter(e=>B.nodes.get(e.from).type==='steptype'&&(e.type==='requires'||e.type==='uses_method'||e.type==='uses_op')&&e.rule!=='topic-mention').map(e=>find(e.to)));
+  V.forEach(n=>{ const c=find(n.id); n.kc_id=c; n.kc=c===n.id&&used.has(c); }); }
+/* KC шага → KC шага, который на него опирается: пара (a из предшественника, b из шага) по всем рёбрам порядка шагов;
+   берём a → b, только если пара встретилась ≥ 3 раз и обратной не было ни разу (устойчиво во всех задачах); операции не участвуют; циклы не допускаем */
+const ORDER=new Set(['task-step-order','array-order']);   /* порядок, общий для всех задач генератора; планы ДЗ и задачи тетради — по одной, не устойчиво */
+function kcOrder(B){ const N=B.nodes, E=[...B.edges.values()], kcOf=new Map();
+  const ks=id=>{ if(kcOf.has(id)) return kcOf.get(id); const r=new Set(E.filter(e=>e.from===id&&(e.type==='requires'||e.type==='uses_method'||e.type==='uses_op')&&e.rule!=='topic-mention'&&N.get(e.to)&&N.get(e.to).kc_id).map(e=>N.get(e.to).kc_id).filter(k=>N.get(k).kc)); kcOf.set(id,r); return r; };
+  const sup=new Map();
+  E.filter(e=>e.type==='requires'&&ORDER.has(e.rule)&&N.get(e.to).type==='steptype').forEach(e=>{ const S=ks(e.from), P=ks(e.to);
+    P.forEach(a=>{ if(S.has(a)) return; S.forEach(b=>{ if(P.has(b)) return; const k=a+'|'+b; sup.set(k,(sup.get(k)||0)+1); }); }); });
+  const out=new Map(), reach=(x,y,seen)=>{ if(x===y) return true; seen=seen||new Set(); if(seen.has(x)) return false; seen.add(x); return (out.get(x)||[]).some(z=>reach(z,y,seen)); };
+  [...sup.entries()].filter(([k,n])=>{ const [a,b]=k.split('|'); return n>=3&&!sup.has(b+'|'+a)&&!a.startsWith('op:')&&!b.startsWith('op:'); }).sort((x,y)=>y[1]-x[1]||(x[0]<y[0]?-1:1)).forEach(([k,n])=>{ const [a,b]=k.split('|');
+    if(reach(a,b)) return; (out.get(b)||out.set(b,[]).get(b)).push(a); B.edge('requires',b,a,'kg#kcOrder',Object.assign(RULE('kc-order'),{support:n})); }); }
+
+/* ── вес доверия ребра w: код — 1, выведенное правилом — меньше. Одна таблица на весь граф ──
+   verify: 'learning-curve' — requires, выведенные по тексту: их подтвердят или снимут данные (кривые обучения) */
+const W={code:1,'task-step-order':0.9,'array-order':0.9,'misc-key':0.9,'plan-order':0.8,'step-order':0.8,'title-equal':0.8,'same-key':0.7,
+  'constraint-pattern':0.7,mention:0.6,'why-of-step':0.5,'explanation-of-question':0.5,'via-concept':0.5,'op-lexicon':0.5,'kc-order':0.5,
+  'best-text-match':0.4,'desc-overlap':0.4,'topic-mention':0.3};
+const VERIFY=new Set(['mention','topic-mention','kc-order']);
+function weigh(B){ B.edges.forEach(e=>{ e.w=e.kind_of_evidence==='code'?W.code:W[e.rule]; if(e.type==='requires'&&VERIFY.has(e.rule)) e.verify='learning-curve'; }); }
 
 function build(){ const B=builder();
-  vocab(B); rk3(B); dz(B); wb(B); mmTheory(B); link(B); sameAs(B); constraints(B); sim(B); kcs(B);
+  vocab(B); rk3(B); dz(B); wb(B); mmTheory(B); misc(B); link(B); sameAs(B); miscSame(B); constraints(B); sim(B); kcs(B); kcOrder(B); weigh(B);
   const V=B.vocab.filter(v=>!v.op);
   return {nodes:[...B.nodes.values()],edges:[...B.edges.values()],dropped:B.dropped,untyped:B.untyped,kinds:B.kinds,
-    hits:text=>{ const ws=T.words(text); return V.filter(v=>v.m(ws)).map(v=>v.id).concat(B.vocab.filter(v=>v.op&&v.m(ws)).map(v=>v.id)); }}; }
+    runs:B.runs,hits:text=>{ const ws=T.words(text); return V.filter(v=>v.m(ws)).map(v=>v.id).concat(B.vocab.filter(v=>v.op&&v.m(ws)).map(v=>v.id)); }}; }
 
-module.exports={build,F};
+module.exports={build,F,W};

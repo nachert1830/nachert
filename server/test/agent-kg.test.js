@@ -74,7 +74,7 @@ test('один приём в разных курсах — один узел (п
 test('стабильность: две сборки дают тот же граф; id читаемые', ()=>{
   const a=K.compile(), b=K.compile(), strip=x=>JSON.stringify({n:x.nodes,e:x.edges,d:x.dropped});
   assert.equal(strip(a),strip(b)); assert.equal(strip(a),strip(g));
-  for(const n of g.nodes) assert.match(n.id,/^(course|topic|steptype|concept|method|op|error|question|ticket|constraint):[a-zA-Z0-9_.\/-]+$/,n.id);
+  for(const n of g.nodes) assert.match(n.id,/^(course|topic|steptype|concept|method|op|error|question|ticket|constraint):[a-zA-Z0-9_.\/:-]+$/,n.id);
   /* ошибки ДЗ — по тегам m1… методики (как их помечает Наставник) */
   const tags=P.mistakeTags('ng1',1); assert.ok(tags.some(t=>K.node('error:ng1/'+t)||K.node('error:ng1/tri/'+t)));
 });
@@ -83,7 +83,7 @@ test('путь от ошибки к понятиям; доля невыводи�
   const er=g.nodes.filter(n=>n.type==='error'), none=er.filter(n=>!K.path(n.id).length);
   assert.ok(K.path('error:rk3/plane.0/err').some(r=>r.id==='concept:teorema-proecirovanii-pryamogo-ugla'));
   for(const n of er) for(const r of K.path(n.id)) assert.ok(['concept','method'].includes(K.node(r.id).type));
-  assert.equal(er.length,233,'ошибок в графе');
+  assert.equal(er.length,274,'ошибок в графе (233 текстовых + 41 мутант misc)');
   assert.equal(none.length,32,'ошибок без «лечения» (нет упоминания понятия ни в ошибке, ни в «почему так» шага)');
   assert.equal(g.dropped.filter(x=>x.id.startsWith('error:')).length,66,'ошибок без шага (короткие варианты вроде «2d», «Всё верно»)');
 });
@@ -97,27 +97,65 @@ test('API: node, out, in, prerequisites, stats', ()=>{
   assert.deepEqual(s.steptypes_without_concept,[]);
 });
 
-test('единицы знания (KC) и Q-матрица шагов', ()=>{
-  const kc=K.kcs(); assert.ok(kc.length>=80&&kc.length<=150,'KC '+kc.length);
-  for(const id of kc) assert.ok(['concept','method','op'].includes(K.node(id).type));
-  /* same_as склеивает: «Способ замены плоскостей проекций» и построение geo/replace — одна KC */
-  assert.equal(K.node('method:sposob-zameny-ploskostey-proekciy').kc,K.node('method:geo/replace').kc);
-  const q=K.qmatrix('rk3:perp:plane.0'); assert.ok(q.includes('concept:teorema-proecirovanii-pryamogo-ugla')); assert.ok(q.every(id=>kc.includes(id)));
-  assert.deepEqual(K.qmatrix('rk3:tsph:plane.0'),[],'шаг не из этой темы');
-  assert.deepEqual(K.qmatrix('мусор'),[]);
-  assert.ok(K.qmatrix('dz:ng1:tri/uznay-kakaya-mn').length); assert.ok(K.qmatrix('dz:ig4:kP').includes('op:link')); assert.ok(K.qmatrix('wb:69:p1s1').length);
-  assert.deepEqual(K.qmatrix('dz:ng1:par/sovmeschenie-b'),[],'понятия только из текста типа задачи — ненадёжно');
-  /* пустые строки Q-матрицы зафиксированы — регресс будет виден */
-  const c=K.qcoverage(), e=Object.fromEntries(Object.entries(c).map(([k,v])=>[k,[v.refs,v.empty]]));
-  assert.deepEqual(e,{rk3:[67,0],dz:[139,5],wb:[297,3],'dz-variant':[129,9]});
+test('единицы знания (KC)', ()=>{
+  const kc=K.kcs(); assert.ok(kc.length>=80&&kc.length<=150,'KC '+kc.length); assert.equal(K.stats().kcs,kc.length);
+  for(const id of kc){ const n=K.node(id); assert.ok(['concept','method','op'].includes(n.type)); assert.equal(n.kc,true); assert.equal(n.kc_id,id); }
+  /* дубликаты слиты: «Способ замены плоскостей проекций» и построение geo/replace — одна KC */
+  assert.equal(K.node('method:sposob-zameny-ploskostey-proekciy').kc_id,K.node('method:geo/replace').kc_id);
+  /* KC-опоры — только из устойчивого порядка шагов генератора, без циклов (валидатор), и это KC */
+  const ko=g.edges.filter(e=>e.rule==='kc-order'); assert.ok(ko.length>0);
+  for(const e of ko){ assert.ok(K.node(e.from).kc&&K.node(e.to).kc); assert.ok(e.support>=3); }
+  const some=ko[0].from; assert.ok(K.kcPrerequisites(some).includes(ko[0].to));
 });
 
-test('ограничения: только из методички, check — предикат ядра или null; ошибки помечены sim', ()=>{
-  const cs=g.nodes.filter(n=>n.type==='constraint'); assert.equal(cs.length,5);
-  const CORE=require('../lib/rk3/kb.js').CORE;
-  for(const c of cs){ assert.ok(CORE.includes(c.text),c.id); assert.ok(c.check===null||/#\w+$/.test(c.check)); assert.ok(K.in(c.id,'enforces').length,c.id); }
+test('Q-матрица: ссылки migrate.js (lab → события) не пусты для rk3 и dz', ()=>{
+  const LM=require('../lib/agent/learner/migrate.js'), kc=new Set(K.kcs()), T0=1765400000000;
+  const plans=g.nodes.length&&require('fs').readFileSync(require('path').join(__dirname,'..','..','prep','plans.js'),'utf8');
+  const skill=(plans.match(/S\('(\w+)'/)||[])[1];
+  const rows=[];
+  GEN.TOPICS.forEach((T,i)=>{ rows.push({id:'a'+i,lid:'L',ts:T0+i,e:'res',t:T.id,ok:1,h:0,src:1},{id:'b'+i,lid:'L',ts:T0+i,e:'pred',t:T.id,k:2,ok:1},
+    {id:'c'+i,lid:'L',ts:T0+i,e:'expl',t:T.id,k:1,ok:1},{id:'d'+i,lid:'L',ts:T0+i,e:'stp',t:T.id,sd:'s',k:3,n:5,m:'try',h:0}); });
+  ['ng1','ng2','ng3','ng4','ng5'].forEach((d,i)=>rows.push({id:'e'+i,lid:'L',ts:T0+i,e:'dzchk',d,ok:1},{id:'f'+i,lid:'L',ts:T0+i,e:'dzs',d,n:1},
+    {id:'g'+i,lid:'L',ts:T0+i,e:'stp',t:d,sd:'s',k:2,m:'dz'}));
+  rows.push({id:'h',lid:'L',ts:T0,e:'dzq',t:'ng1:'+skill,sd:'s',k:1,q:'next',a:'pick',ok:1},{id:'i',lid:'L',ts:T0,e:'dzt',t:'ng1:'+skill,sd:'s',k:2,ok:1});
+  const refs=[...new Set(LM.fromLabRows(rows).map(x=>x.ev.ref))].filter(r=>/^(rk3|dz):/.test(r));
+  assert.ok(refs.length>=60,'ссылок '+refs.length);
+  for(const r of refs){ const q=K.qmatrix(r); assert.ok(q.length,'пусто: '+r); assert.ok(q.every(x=>kc.has(x)),r); }
+  assert.ok(K.qmatrix('rk3:perp:plane.0').includes('concept:teorema-proecirovanii-pryamogo-ugla'));
+  assert.deepEqual(K.qmatrix('rk3:tsph:plane.0'),[],'шаг не из этой темы'); assert.deepEqual(K.qmatrix('мусор'),[]); assert.deepEqual(K.qmatrix('wb:ng12:ans'),[]);
+  /* ans = объединение KC шагов */
+  const ans=K.qmatrix('rk3:perp:ans'); for(let k=1;k<=4;k++) K.qmatrix('rk3:perp:'+k).forEach(x=>assert.ok(ans.includes(x)));
+  assert.ok(K.errorsOf('rk3:perp:1').includes('error:rk3:perp:perp_eye_H')); assert.deepEqual(K.errorsOf('мусор'),[]);
+  /* пустые строки зафиксированы — регресс будет виден */
+  const c=K.qcoverage(), e=Object.fromEntries(Object.entries(c).map(([k,v])=>[k,[v.refs,v.empty]]));
+  assert.deepEqual(e,{'rk3:ans':[15,0],'rk3:k':[93,0],'dz:ans':[25,0],'dz:k':[128,26],'dz:ans:навык':[31,4],'wb:ans':[27,0],'wb:k':[298,4]});
+});
+
+test('заблуждения misc — узлы error с тем же id, sim: true, шаг, лечение', ()=>{
+  const M=require('../lib/agent/misc'), ids=new Set();
+  M.SUPPORTED.forEach(t=>(g.kinds[t]&&g.kinds[t].length?g.kinds[t]:[undefined]).forEach(k=>[1,2].forEach(sd=>M.mutants(sd,t,{kind:k}).forEach(m=>ids.add(m.err_id)))));
+  assert.ok(ids.size>=40);
+  for(const id of ids){ const n=K.node(id); assert.ok(n,id); assert.equal(n.misc_id,id); assert.equal(n.sim,true);
+    assert.ok(K.in(n.id,'typical_error').length,id); assert.ok(K.path(n.id).length,'лечение '+id); }
+  assert.ok(K.in('error:rk3:tsph:n_pole','typical_error').some(e=>e.from==='steptype:rk3/norm.sph'));
+  /* текстовые ошибки не воспроизводятся генератором (пока) */
+  assert.ok(g.nodes.filter(n=>n.type==='error'&&!n.misc_id).every(n=>n.sim===false||n.sim==='unknown'));
+  assert.ok(g.edges.some(e=>e.type==='same_as'&&e.rule==='desc-overlap'&&e.from==='error:rk3:tcone:cone_n_apex'));
+});
+
+test('ограничения: только из методички, check — предикат ядра или null', ()=>{
+  const cs=g.nodes.filter(n=>n.type==='constraint'); assert.equal(cs.length,7);
+  const CORE=require('../lib/rk3/kb.js').CORE, M=require('../lib/agent/misc'), GAP=require('../../lk/lib/gap.js');
+  for(const c of cs){ assert.ok(CORE.includes(c.text),c.id); assert.ok(K.in(c.id,'enforces').length,c.id);
+    if(c.check){ const [f,fn]=c.check.split('#'); assert.equal(typeof (/gap\.js$/.test(f)?GAP:M)[fn],'function',c.check); } else assert.equal(c.check,null); }
   assert.ok(K.out('steptype:rk3/plane.0','enforces').some(e=>e.to==='constraint:right-angle-level'));
   assert.ok(K.out('error:rk3/plane.0/err','violates').some(e=>e.to==='constraint:right-angle-level'));
-  const er=g.nodes.filter(n=>n.type==='error'); assert.ok(er.every(n=>[true,false,'unknown'].includes(n.sim)));
-  assert.equal(K.node('error:rk3/second/err').sim,true);
+  assert.ok(K.out('error:rk3:perp:len_proj_H','violates').some(e=>e.to==='constraint:natural-size'&&e.rule==='misc-key'));
+});
+
+test('вес доверия: у каждого ребра w, код — 1, правило по тексту — меньше; requires по тексту ждут проверки данными', ()=>{
+  const {W}=require('../lib/agent/kg/build.js');
+  for(const e of g.edges){ assert.ok(e.w>0&&e.w<=1,e.id); if(e.kind_of_evidence==='code') assert.equal(e.w,1); else assert.equal(e.w,W[e.rule],e.id); }
+  assert.ok(W.mention<1&&W['best-text-match']<W.mention);
+  assert.ok(g.edges.filter(e=>e.type==='requires'&&e.rule==='mention').every(e=>e.verify==='learning-curve'));
 });
