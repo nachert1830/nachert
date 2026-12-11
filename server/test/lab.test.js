@@ -324,3 +324,22 @@ test('выгрузка lab по страницам (?page): все строки 
   assert.equal(got.length,14); got.forEach(x=>assert.equal(x.id,undefined));
   const key=x=>x.lid+x.e+x.ts+(x.sd||''); assert.deepEqual(got.map(key).sort(),all.map(key).sort());
 });
+
+test('11.12: события B0 и gs одной задачи от разных студентов не затирают друг друга; id задачи — в tid выгрузки', async ()=>{
+  const c=club(); c.clock.t=Date.parse('2026-12-10T10:00:00Z');
+  for(let i=0;i<5;i++){ const r=await c.call('POST','/api/lab/ev',{lid:lidOf(500+i),ev:[{e:'open',sec:'tasks',id:'47'},{e:'gs',sec:'tasks',id:'47',k:2,ok:1}]}); assert.equal(r.status,200); }
+  await c.owner(); const all=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
+  const open=all.filter(x=>x.e==='open'&&x.tid==='47'), gs=all.filter(x=>x.e==='gs'&&x.tid==='47');
+  assert.equal(open.length,5,'open: строка каждого студента (до 11.12 оставалась одна на задачу)'); assert.equal(new Set(open.map(x=>x.lid)).size,5);
+  assert.equal(gs.length,5); all.forEach(x=>assert.equal(x.id,undefined));
+});
+
+test('12.12: разбор читает id задачи из tid — ab.normalize (back48/next_s) и guess-ab', async ()=>{
+  const c=club(); c.clock.t=Date.parse('2026-12-10T10:00:00Z');
+  for(let i=0;i<4;i++){ const r=await c.call('POST','/api/lab/ev',{lid:lidOf(600+i),ev:[{e:'open',sec:'tasks',id:'47'},{e:'gs',sec:'tasks',id:'47',k:2,ok:0},{e:'gs',sec:'tasks',id:'47',k:3,ok:1}]}); assert.equal(r.status,200); }
+  await c.owner(); const all=(await c.call('GET','/api/admin/lab/export',undefined,{as:'owner'})).data;
+  const AB=require('../../lk/lib/ab.js'), N=AB.normalize(all);
+  assert.ok(N.filter(x=>x.e==='open').every(x=>x.id==='47'),'open: id задачи для sameTask');
+  const G=require('../../tools/lab/guess-ab.js').analyze(all,{asof:Date.parse('2026-12-14T12:00:00Z')});
+  assert.equal(G.armMismatch.e20,0,'e20 (на паузе, go:null): ветвь по tid, без ложных расхождений');
+});
