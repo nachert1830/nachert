@@ -149,3 +149,12 @@ test('сервер: событие rk3 и прогноз в res; /api/admin/rk3c
   await c.owner(); const R=(await c.call('GET','/api/admin/rk3check',undefined,{as:'owner'})).data;
   assert.equal(R.attempts.n,1); assert.equal(R.exam.n,1); assert.match(R.exam.verdict,/идёт набор/);
   const A=(await c.call('GET','/api/admin/lab',undefined,{as:'owner'})).data; assert.equal(A.rk3.exam.n,1); });
+
+test('rk3fit: итог подгонки — в config на всех; свежий итог там — таблица lab не читается (каждый экземпляр функции не делает полный Scan)',async()=>{
+  const {club}=require('./helpers'); const c=club(); c.clock.t=Date.parse('2026-12-11T12:00:00Z');
+  let scans=0; const sc=c.store.scan.bind(c.store); c.store.scan=(t,f)=>{ if(t==='lab') scans++; return sc(t,f); };
+  await c.store.put('config',{id:'lab_rk3fit',at:c.clock.t-3600e3,body:{v:1,at:c.clock.t-3600e3,params:null,n:42,students:7,why:'из config'}});
+  let r=await c.call('GET','/api/lab/rk3fit'); assert.equal(r.status,200); assert.equal(r.data.n,42); assert.equal(scans,0,'свежий итог из config — без Scan');
+  const c2=club(); c2.clock.t=Date.parse('2026-12-11T12:00:00Z'); let s2=0; const sc2=c2.store.scan.bind(c2.store); c2.store.scan=(t,f)=>{ if(t==='lab') s2++; return sc2(t,f); };
+  r=await c2.call('GET','/api/lab/rk3fit'); assert.equal(r.status,200); assert.equal(s2,1,'итога нет — один Scan');
+  const row=await c2.store.get('config','lab_rk3fit'); assert.ok(row&&row.body&&row.at===c2.clock.t,'итог записан для других экземпляров'); });

@@ -155,8 +155,14 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
      Мало данных или подгонка не лучше стартовых — params: null, сайт работает на стартовых. Считается не чаще раза в 6 часов. */
   let FIT=null;
   R['GET /api/lab/rk3fit']=async()=>{ const t=now();
-    if(!FIT||t-FIT.at>6*3600e3){ let r; try{ r=ENG.fit((await load(t)).filter(x=>x.e==='res')); }catch(e){ r={params:null,why:'ошибка подгонки'}; }
-      FIT={at:t,body:{v:1,at:t,params:r.params||null,n:r.n||0,students:r.students||0,why:r.why||''}}; }
+    /* 11.12: подгонка — полный Scan таблицы lab; кэш был только в памяти экземпляра функции, а их много и они короткоживущие —
+       почти каждый заход студента (раз в сутки на браузер) читал всю таблицу, и расход рос вместе с таблицей. Теперь итог
+       хранится в config (одна строка на всех): полный Scan — не чаще раза в 6 ч на весь сервер */
+    if(!FIT||t-FIT.at>6*3600e3){ let c=null; try{ c=await store.get('config','lab_rk3fit'); }catch(e){}
+      if(c&&c.body&&t-c.at<=6*3600e3) FIT={at:c.at,body:c.body};
+      else { let r; try{ r=ENG.fit((await load(t)).filter(x=>x.e==='res')); }catch(e){ r={params:null,why:'ошибка подгонки'}; }
+        FIT={at:t,body:{v:1,at:t,params:r.params||null,n:r.n||0,students:r.students||0,why:r.why||''}};
+        try{ await store.put('config',{id:'lab_rk3fit',at:t,body:FIT.body}); }catch(e){} } }
     return json(200,FIT.body,{'Cache-Control':'public, max-age=3600'}); };
 
   D['GET /api/admin/lab']=async()=>{ const t=now(), ev=await load(t);
@@ -164,6 +170,11 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
   /* выгрузка строк для разбора tools/analyze-ab.js (docs/PREREG-2026-12-07.md): только владельцу; ?from=&to= — мс, по умолчанию всё за 400 дней.
      В строках нет имени и IP — только анонимный lid, ветви и учебные поля (clean). */
   D['GET /api/admin/lab/export']=async req=>{ const t=now(), q=req.query||{}, from=+q.from||0, to=+q.to||Infinity;
+    /* 11.12: ?page=<cursor> (первая — page=1) — одна страница таблицы {rows, next}: целиком таблица за неделю больше времени шлюза (504).
+       Страница — порядок хранения, не время; from/to фильтруют внутри страницы. Без page — как раньше */
+    if(q.page!==undefined&&store.scanPage){ const P=await store.scanPage('lab',q.page==='1'?null:q.page,q.limit), lo=t-KEEP_DAYS*DAY;
+      const rows=P.items.filter(x=>x.ts>lo&&x.ts>=from&&x.ts<to).map(x=>{ const o=Object.assign({},x); delete o.id; return o; });
+      return json(200,{rows,next:P.next}); }
     const rows=(await load(t)).filter(x=>x.ts>=from&&x.ts<to).sort((a,b)=>a.ts-b.ts).map(x=>{ const o=Object.assign({},x); delete o.id; return o; });
     return json(200,rows); };
   /* 07.12: журнал наставника РК3 для разбора недели (docs/HISTORIC-PRODUCT-2026-12-07.md §9) — без текста вопроса и без ключа ученика:
