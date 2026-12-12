@@ -1,10 +1,10 @@
 name: Бенчмарк ИИ-наставников
-# tools/bench/tutor/bench.js: (а) голая модель-наставник, (б) + guard лестницы, (в) рантайм «Мармелад-2» — на Yandex AI Studio, стоп по --max-rub=5.
+# tools/bench/tutor/bench.js: (а) голая модель-наставник, (б) + guard лестницы, (в) рантайм «Мармелад-2» — на Yandex AI Studio, набор v2, стоп по --max-rub=14.
 # Ничего не развёртывает. Запуск сам по пушу в claude/** при изменении бенчмарка; результат — артефакт tutor-bench и таблица в логе.
 on:
   push:
     branches: ['claude/**']
-    paths: ['tools/bench/tutor/**', '.github/workflows/tutor-bench.yml']
+    paths: ['tools/bench/tutor/**', '!tools/bench/tutor/README.md', '.github/workflows/tutor-bench.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,7 +35,7 @@ jobs:
           echo "AGENT_TOKEN=$T" >> "$GITHUB_ENV"; echo "AGENT_FOLDER=$YC_FOLDER_ID" >> "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/yc-key.json"
       - name: Бенчмарк
-        run: node tools/bench/tutor/bench.js --live --max-rub=5 --json=tutor-bench.json
+        run: node tools/bench/tutor/bench.js --live --max-rub=14 --verbose --json=tutor-bench.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
