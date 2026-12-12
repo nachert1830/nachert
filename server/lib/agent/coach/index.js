@@ -10,6 +10,7 @@
        ожидаемого успеха, вес задачи по близости прогноза к уставке). Флаги — в op или в create (o.periodize, o.interleave, o.target).
      await C.route(sid, {exam_at, now, items?, kcs?}) → {here, path, eta:{p50,p90}, onTrack, risk, phase, reroute?} — навигатор (nav.js)
      await C.challenge.start / answer / state — сдача узла экстерном (nav.js)
+     Вовлечение на пользу (coach/engage.js; флаги — policy/engage.js): C.weekly, C.boss, C.stop, C.recap, C.streak, C.norm, C.cold.
      await C.semesterLine(sid, {kcs, now, every?}) → «В прошлом семестре (дд.мм) ты путал: …» | null — эпизод ядра до начала семестра.
      await C.next(sid, {exam_at, now, items?, min_per_day?, horizon? 7}) → {ref, kc, kind, why (строка для студента), p_now, p_exam, hc?} | null
      await C.episodes(sid, {kc}|{err}|id) → [{err, t, ref}] — только исходы, проверенные ядром
@@ -23,7 +24,7 @@
    не больше раза, тот же шаг — не чаще раза в gap = 2 суток (интервалы между повторами), задачи дня перемешаны по темам (чередование). Уверенная ошибка (гиперкоррекция) —
    повтор того же шага через 1–2 суток, вне очереди. */
 'use strict';
-const LR=require('../learner'), EV=LR.events, NAV=require('./nav');
+const LR=require('../learner'), EV=LR.events, NAV=require('./nav'), ENG=require('./engage');
 const DAY=864e5;
 const sig=z=>1/(1+Math.exp(-z));
 const pct=p=>Math.round(100*p);
@@ -161,7 +162,9 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
     return ddmm(e.t)+' ты так же: '+lc(n.title)+'.'; }
 
   const N=NAV.attach({plan}, {learner, kg, o, itemsOf});
-  return {plan, next, says, episodes, episodeLine, semesterLine, confident, route:N.route, challenge:N.challenge}; }
+  const E=ENG.attach({plan}, {learner, kg, o:Object.assign({},o,{norm:o.norm||ENG.createNorm({store:o.store})}), itemsOf});
+  return {plan, next, says, episodes, episodeLine, semesterLine, confident, route:N.route, challenge:N.challenge,
+    weekly:E.weekly, boss:E.boss, stop:E.stop, recap:E.recap, streak:E.streak, cold:E.cold, norm:E.norm}; }
 
 /* начало семестра: сейчас перерыв ≥ semGap суток с последнего события (ещё ничего не сделано) — now; или семестр (S.sem) начался
    не раньше semDays суток назад — S.sem. line — для строки эпизода (нужно, чтобы был прошлый семестр); иначе null */

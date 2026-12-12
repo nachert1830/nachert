@@ -88,7 +88,7 @@ function buttons(cands,o){ o=o||{}; const L=(cands||[]).filter(c=>c.action!=='no
   return out; }
 const blurMs=ms=>Math.max(BLUR.min,Math.min(BLUR.max,Math.round(ms==null?BLUR.ms:+ms||BLUR.ms)));
 
-/* /api/agent/turn → ui: {state, pos, text, buttons, hl, offer: null, blur, recall, silent: false, did, route}. route — навигатор к РК (см. route()) или null.
+/* /api/agent/turn → ui: {state, pos, text, buttons, hl, offer: null, blur, recall, silent: false, did, route, engage}. engage — механики вовлечения (см. engage()) или null. route — навигатор к РК (см. route()) или null.
    state — open (половина) или recall; full сервер не отдаёт никогда: на экран шторку разворачивает только студент. pos — 'half'.
    hl — подписи точек чертежа, на которые ссылается реплика (подсветить); только из подписей текущего и прошлых шагов задачи.
    Действие recall: state 'recall', blur {ms}, recall {q, options:[{id, text}]} — ответ UI шлёт событием ag_recall (сверяет сервер). */
@@ -96,7 +96,23 @@ function reply(o){ const d=o.decision||{}, isRc=d.action==='recall'&&o.recall;
   return {state:isRc?'recall':'open', pos:'half', text:String(o.text||''), did:d.decision_id||null, act:d.action||null,
     buttons:buttons(d.candidates,{skip:isRc?['recall']:[]}), hl:(o.hl||[]).slice(0,6), offer:null,
     blur:isRc?{ms:blurMs(o.recall.ms)}:null, recall:isRc?{q:o.recall.q, options:o.recall.options}:null, silent:false,
-    route:o.route?route(o.route,o.challenge):null}; }
+    route:o.route?route(o.route,o.challenge):null, engage:o.engage?engage(o.engage):null}; }
+
+/* механики вовлечения (coach/engage.js; каждая — за флагом policy/engage.js) → поле ui.engage — только данные, без вёрстки:
+   {stop:{why, text}|null — «хорошее место закончить» (кнопки «Закончить» / «Ещё задача» — обе равноправны; ничего не теряется),
+    boss:{ref, text}|null — вызов (без подсказок; отказ без последствий), streak:{days, text}|null — серия честных дней (без угроз),
+    norm:{pct, text}|null — «N % студентов путают это место» (только реальная статистика при достаточной выборке),
+    weekly:{items:[{ref, why, title}], text}|null, recap:{lines}|null, cold:{n, max, item:{ref}}|null — идёт стартовая диагностика (hints false)}.
+   Механики выключенные — null; тексты проходят policy/engage.js → TEXT_BAN (без угроз потерей и ложной срочности). */
+function engage(e){ if(!e) return null; const F=require('../policy/engage').flags(e.flags), ok=t=>t&&!require('../policy/engage').TEXT_BAN.test(t)?String(t):null;
+  const on=(k,v)=>F[k]&&v?v:null;
+  return {stop:on('stop',e.stop&&e.stop.stop&&ok(e.stop.text)?{why:e.stop.why, text:ok(e.stop.text)}:null),
+    boss:on('boss',e.boss&&e.boss.ref&&ok(e.boss.text)?{ref:e.boss.ref, text:ok(e.boss.text), hints:false}:null),
+    streak:on('streak',e.streak&&e.streak.text&&ok(e.streak.text)?{days:e.streak.days, text:ok(e.streak.text)}:null),
+    norm:on('norm',e.norm&&ok(e.norm.text)?{pct:e.norm.pct, text:ok(e.norm.text)}:null),
+    weekly:on('weekly',e.weekly&&e.weekly.items&&e.weekly.items.length?{items:e.weekly.items.map(x=>({ref:x.ref, why:x.why, title:x.title})), text:ok(e.weekly.text)}:null),
+    recap:on('recap',e.recap&&e.recap.lines&&e.recap.lines.length?{lines:e.recap.lines.filter(ok)}:null),
+    cold:on('cold',e.cold&&e.cold.item?{n:e.cold.n|0, max:e.cold.max||null, item:{ref:e.cold.item.ref}, hints:false}:null)}; }
 
 /* навигатор к РК (coach.route) → поле ui.route — только данные, без вёрстки:
    {here:{done, current, ahead} — число узлов, now:[{kc, title}] — до 3 текущих, next:{kc, title, at}|null — следующий узел пути,
@@ -121,4 +137,4 @@ function marks(text,labels){ const t=String(text||''), out=[];
 function say(of){ if(!of||!of.mo) return {state:null, silent:true, why:of&&of.why||'нет повода'};
   return {state:'offer', silent:false, offer:{mo:of.mo, text:OFFER_TEXT[of.mo], act:OFFER_ACT[of.mo]}}; }
 
-module.exports={REROUTE_TEXT,route,POSITIONS,marks,STATES,TRANS,MOMENTS,OFFER_TEXT,OFFER_ACT,LABELS,BLUR,MAX_BUTTONS,EVENTS,CLIENT,SERVER,validate,clean,pos,buttons,blurMs,reply,say};
+module.exports={REROUTE_TEXT,route,engage,POSITIONS,marks,STATES,TRANS,MOMENTS,OFFER_TEXT,OFFER_ACT,LABELS,BLUR,MAX_BUTTONS,EVENTS,CLIENT,SERVER,validate,clean,pos,buttons,blurMs,reply,say};
