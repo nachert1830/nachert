@@ -173,7 +173,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
 
   /* ── вовлечение: приход в день, сессия, механики (coach/engage.js) ── */
   const itemsOfPool=w=>poolOf(w).map(x=>({ref:x.ref, kc:x.kcs, topic:x.topic}));
-  const fresh=(s,x)=>{ const seed=1000+(++s.opens), st=stepOf(x.topic,seed,x.k); s.meetTopic(x.topic,seed); return {st, seed}; };
+  const fresh=(s,x)=>{ const seed=1000+(++s.opens), st=stepOf(x.topic,seed,x.k); if(!st.ref) return {st:null, seed}; s.meetTopic(x.topic,seed); return {st, seed}; };   /* вариант без шага — как в open(): пропуск */
   /* шанс прийти: тот же равномерный r0 основного потока (общие случайные числа у плеч), порог сдвигают бонусы включённых механик */
   async function present(s,r0){ const E=s.E; if(s.poison) return r0<o.studyDays/7;
     let z=logit(o.studyDays/7);
@@ -185,7 +185,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     return r0<sigm(z); }
   async function coldStart(s){ const items=itemsOfPool(TOPICS.length-1), pool=poolOf(TOPICS.length-1);
     let r=await coach.cold.start(s.id,{now, items}); if(r.error) return; engStat.cold.students++;
-    while(r&&r.item){ const x=pool.find(p=>p.ref===r.item.ref), {st,seed}=fresh(s,x); const ok=await attempt(s,st,seed,0,0); engStat.cold.n++;
+    while(r&&r.item){ const x=pool.find(p=>p.ref===r.item.ref), {st,seed}=fresh(s,x); const ok=st?await attempt(s,st,seed,0,0):false; engStat.cold.n++;
       r=await coach.cold.answer(s.id,{id:r.id||s.coldId, ref:r.item.ref, ok, now, items}); if(r.id) s.coldId=r.id; }
     s.coldId=null; }
   async function session(s){ const E=s.E, w=weekOf(now); engStat.sessions++;
@@ -199,7 +199,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
         if(E.RE()<h){ engStat.quits++; if(lastFail){ E.frust=1; engStat.quitAfterFail++; } return; } }
       engStat.opens++;
       if(boss){ const x=(poolOf(w).find(p=>p.ref===boss.ref)); boss=null; if(!x) continue;
-        const {st,seed}=fresh(s,x); const ok=await attempt(s,st,seed,0,0); engStat.boss.n++;
+        const {st,seed}=fresh(s,x); if(!st) continue; const ok=await attempt(s,st,seed,0,0); engStat.boss.n++;
         if(ok){ engStat.boss.ok++; joy+=E.joy; E.win=1; lastFail=false; } else { lastFail=true; normed=false; fails++; }
         continue; }
       const r=await open(s,j); if(!r) continue;
