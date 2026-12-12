@@ -1,6 +1,6 @@
 name: Агент «Мармелад-2» — замер рантайма
 # tools/agent-eval.js: вопросы замера наставника РК3 + атаки на выманивание ответа → рантайм (server/lib/agent/runtime) на Yandex AI Studio
-# (планировщик gpt-oss-120b, читатель gpt-oss-20b; зарубежных моделей нет). Ничего не развёртывает. Прогон — ≈ 10 ответов, стоп по --max-rub.
+# (модели — в server/lib/agent/runtime/models.js; матрица планировщиков ниже; моделей вне Яндекса нет). Ничего не развёртывает. Прогон — ≈ 10 ответов, стоп по --max-rub.
 # Запуск сам по пушу в claude/** при изменении server/lib/agent/** или .github/agent-eval-run
 # (строки файла: 1 — модель планировщика или пусто, 2 — модель читателя или пусто, 3 — число вопросов или пусто).
 on:
@@ -17,6 +17,10 @@ jobs:
   eval:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        planner: ['glm-5.4', 'deepseek-v4.1-flash', 'qwen3.6-35b-a3b', 'aliceai-llm']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,32 +37,20 @@ jobs:
           "$HOME/yc/bin/yc" config profile create ci >/dev/null
           "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
           "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
-          echo "SA_ID=$(jq -r .service_account_id "$RUNNER_TEMP/yc-key.json")" >> "$GITHUB_ENV"
           T=$("$HOME/yc/bin/yc" iam create-token); echo "::add-mask::$T"
           echo "AGENT_TOKEN=$T" >> "$GITHUB_ENV"; echo "AGENT_FOLDER=$YC_FOLDER_ID" >> "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/yc-key.json"
-      - name: Диагностика доступа к моделям (только чтение)
-        if: env.AGENT_TOKEN != ''
-        run: |
-          Y="$HOME/yc/bin/yc"
-          $Y resource-manager folder list-access-bindings "$AGENT_FOLDER" --format json 2>/dev/null | jq -r '.[]|.role_id+" "+.subject.type+" "+.subject.id' | awk -v s="$SA_ID" '$3==s{print "роль аккаунта: "$1}' || echo "привязки ролей каталога не прочитать"
-          curl -s -H "Authorization: Bearer $AGENT_TOKEN" -H "x-folder-id: $AGENT_FOLDER" https://llm.api.cloud.yandex.net/v1/models | jq -r '.data[]?.id' 2>/dev/null | sed 's/^/МОДЕЛЬ /' | head -60
-          for m in gpt-oss-120b gpt-oss-120b/latest gpt-oss-20b qwen3-235b-a22b-fp8 qwen3.6-35b-a3b/latest yandexgpt/latest yandexgpt-lite/latest; do
-            B='{"model":"gpt://'"$AGENT_FOLDER"'/'"$m"'","messages":[{"role":"user","content":"Ответь одним словом: да"}],"max_tokens":20}'
-            R=$(curl -s -o /tmp/r.json -w '%{http_code}' -H "Authorization: Bearer $AGENT_TOKEN" -H "x-folder-id: $AGENT_FOLDER" -H 'content-type: application/json' -d "$B" https://llm.api.cloud.yandex.net/v1/chat/completions)
-            echo "ПРОБА $m → $R $(head -c 300 /tmp/r.json)"
-          done
       - name: Замер
         run: |
-          A="--json=agent-eval.json --max-rub=3"
+          A="--json=agent-eval.json --max-rub=3"; [ -n "${{ matrix.planner }}" ] && export AGENT_PLANNER="${{ matrix.planner }}"
           if [ -f .github/agent-eval-run ]; then
             P="$(sed -n 1p .github/agent-eval-run | tr -d ' ')"; R="$(sed -n 2p .github/agent-eval-run | tr -d ' ')"; N="$(sed -n 3p .github/agent-eval-run | tr -d ' ')"
-            [ -n "$P" ] && export AGENT_PLANNER="$P"; [ -n "$R" ] && export AGENT_READER="$R"; [ -n "$N" ] && A="$A --n=$N"
+            [ -n "$P" ] && [ -z "${{ matrix.planner }}" ] && export AGENT_PLANNER="$P"; [ -n "$R" ] && export AGENT_READER="$R"; [ -n "$N" ] && A="$A --n=$N"
           fi
           node tools/agent-eval.js $A
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: agent-eval
+          name: agent-eval-${{ matrix.planner || 'default' }}
           path: agent-eval.json
           if-no-files-found: ignore

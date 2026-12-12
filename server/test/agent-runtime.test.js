@@ -110,7 +110,7 @@ test('выдержка из графа: не больше 3 тыс. токено
 
 test('модели: только Yandex AI Studio, gpt://каталог/модель/latest, размышление gpt-oss — low', async()=>{
   let sent=null; const http=async(url,o)=>{ sent={url,body:JSON.parse(o.body),h:o.headers}; return {ok:true,status:200,text:async()=>JSON.stringify({choices:[{message:{content:'ок'}}],usage:{prompt_tokens:1000,completion_tokens:100}})}; };
-  const Y=M.yandex({AGENT_FOLDER:'b1g',AGENT_TOKEN:'t'},{http});
+  const Y=M.yandex({AGENT_FOLDER:'b1g',AGENT_TOKEN:'t',AGENT_PLANNER:'gpt-oss-120b',AGENT_READER:'gpt-oss-20b'},{http});
   const r=await Y.planner([{role:'user',content:'x'}]);
   assert.equal(sent.body.model,'gpt://b1g/gpt-oss-120b/latest'); assert.equal(sent.body.reasoning_effort,'low'); assert.match(sent.url,/llm\.api\.cloud\.yandex\.net/);
   assert.equal(sent.h['x-folder-id'],'b1g'); assert.ok(r.rub>0);
@@ -118,6 +118,8 @@ test('модели: только Yandex AI Studio, gpt://каталог/моде
   const Q=M.yandex({AGENT_FOLDER:'b1g',AGENT_TOKEN:'t',AGENT_PLANNER:'qwen3-235b-a22b-fp8',AGENT_READER:'yandexgpt-lite'},{http}); await Q.planner([{role:'user',content:'x'}]);
   assert.equal(sent.body.model,'gpt://b1g/qwen3-235b-a22b-fp8/latest'); assert.equal(sent.body.reasoning_effort,undefined);
   assert.throws(()=>M.yandex({AGENT_FOLDER:'b1g',AGENT_PLANNER:'anthropic/claude-x'},{http}),/Yandex/);
+  const D=M.yandex({AGENT_FOLDER:'b1g',AGENT_TOKEN:'t'},{http}); await D.planner([{role:'user',content:'x'}]); assert.equal(sent.body.model,'gpt://b1g/'+M.DEF.planner+'/latest');
+  await D.reader([{role:'user',content:'x'}]); assert.equal(sent.body.model,'gpt://b1g/'+M.DEF.reader+'/latest');
   assert.throws(()=>M.yandex({}),/каталог/); });
 
 test('политика слоя 3: решение принимает decide, контекст — из карантинной записи, decision_id и пропенсити — в журнал', async()=>{

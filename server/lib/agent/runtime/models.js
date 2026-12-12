@@ -1,15 +1,19 @@
-/* Модели «Мармелада-2»: только Yandex AI Studio (OpenAI-совместимый /v1/chat/completions, IAM-токен, x-folder-id). Зарубежные — нет (152-ФЗ, FOREIGN_AI выкл.).
-   URI — gpt://<каталог>/<модель>/latest (документация AI Studio, «Модели общего инстанса»):
-     планировщик — gpt-oss-120b (по умолчанию) или qwen3-235b-a22b-fp8; читатель — gpt-oss-20b (по умолчанию) или yandexgpt-lite.
+/* Модели «Мармелада-2»: только Yandex AI Studio (OpenAI-совместимый /v1/chat/completions, IAM-токен, x-folder-id). Модели вне Яндекса — нет (152-ФЗ, FOREIGN_AI выкл.):
+   открытые модели здесь работают на мощностях Яндекса в РФ. URI — gpt://<каталог>/<модель>/latest.
+   12.12.2026 в каталоге (GET /v1/models): aliceai-llm, aliceai-llm-flash, deepseek-v4.1-flash, glm-5.4, qwen3.6-35b-a3b, yandexgpt-5-pro, yandexgpt-5.1,
+   yandexgpt, yandexgpt-lite; gpt-oss-120b/20b и qwen3-235b-a22b-fp8 отвечают 403 (сняты с общего инстанса) — замер agent-eval.yml.
    Переменные: AGENT_PLANNER, AGENT_READER — имя модели или полный gpt://…; AGENT_FOLDER (или YC_FOLDER_ID); AGENT_TOKEN — IAM-токен;
    AGENT_PRICES — JSON {модель: {in, out}} в ₽ за 1000 токенов поверх цен ниже.
-   Цены — оценка сверху по прайсу AI Studio (рублёвые цифры в открытых источниках расходятся; сверить в консоли). */
+   Цены — ОЦЕНКА (страница тарифов из контейнера недоступна, открытые источники расходятся); сверить в консоли и поправить AGENT_PRICES. */
 'use strict';
 const LLM=require('../../tutor/llm');
-const PRICE={'gpt-oss-120b':{in:0.30,out:0.30},'gpt-oss-20b':{in:0.10,out:0.10},'qwen3-235b-a22b-fp8':{in:0.50,out:0.50},'yandexgpt-lite':{in:0.20,out:0.20},'yandexgpt':{in:1.20,out:1.20}};
-const DEF={planner:'gpt-oss-120b',reader:'gpt-oss-20b'};
-/* по умолчанию размышление gpt-oss — низкое: иначе задержка и токены растут в разы */
-const EXTRA={'gpt-oss-120b':{reasoning_effort:'low'},'gpt-oss-20b':{reasoning_effort:'low'}};
+const PRICE={'gpt-oss-120b':{in:0.30,out:0.30},'gpt-oss-20b':{in:0.10,out:0.10},'qwen3-235b-a22b-fp8':{in:0.50,out:0.50},'yandexgpt-lite':{in:0.20,out:0.20},'yandexgpt':{in:1.20,out:1.20},
+  'yandexgpt-5-pro':{in:1.20,out:1.20},'yandexgpt-5.1':{in:0.80,out:0.80},'aliceai-llm':{in:0.50,out:1.20},'aliceai-llm-flash':{in:0.10,out:0.20},
+  'deepseek-v4.1-flash':{in:0.10,out:0.30},'glm-5.4':{in:0.40,out:1.20},'qwen3.6-35b-a3b':{in:0.10,out:0.30}};
+/* по умолчанию — по замеру agent-eval.yml (матрица планировщиков); читатель — Alice AI Flash (дешёвая, без инструментов) */
+const DEF={planner:'glm-5.4',reader:'aliceai-llm-flash'};
+/* размышление — низкое/выключено, где модель это принимает: иначе задержка и токены растут в разы */
+const EXTRA={'gpt-oss-120b':{reasoning_effort:'low'},'gpt-oss-20b':{reasoning_effort:'low'},'qwen3.6-35b-a3b':{reasoning_effort:'none'}};
 const short=uri=>String(uri||'').replace(/^gpt:\/\/[^/]*\//,'').replace(/\/(latest|rc|deprecated)$/,'');
 const uriOf=(name,folder)=>/^gpt:\/\//.test(name)?name.replace('{folder}',folder):/^[a-z0-9][a-z0-9.-]*$/i.test(name)?'gpt://'+folder+'/'+name+'/latest':'';
 
