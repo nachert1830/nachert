@@ -1,0 +1,67 @@
+/* Мармелад-2, слой 5: честная (задержанная) награда политики. К живым маршрутам и расписанию не подключено.
+   Награда «здесь и сейчас» поощряет выдачу ответа (Bastani 2025, PNAS: −17 % на экзамене без ИИ), поэтому r считается только по
+   ПОЗДНЕЙ самостоятельной попытке, которую проверило ядро:
+     r = 1 — ученик не раньше чем через minDelay (1 сутки) и не позже window (7 суток) после решения верно, без подсказок (assist 0,
+             без hint на этом шаге за hintGap до попытки), решил шаг, KC которого (qmatrix(ref)) покрывают KC решения;
+     r = 0 — измеренные попытки тех же KC в окне были, но верной самостоятельной нет;
+     пропуск — измеренного исхода в окне нет (это не 0: отсутствие данных — не провал). После window + grace пропуск окончательный.
+   Связь решения с учеником — интерфейс со слоем 4 (рантайм пишет её рядом с журналом хода, decision_id берёт из policy.decide):
+     link(store, {decision_id, sid, ref, kc?, t?, rules?}) → таблица ag_dlink (ключ — decision_id).
+       sid — ученик (как в ag_ev), ref — шаг по контракту графа ('rk3:<тема>:<шаг>'), kc — KC фокуса (иначе ctx.kc решения, иначе qmatrix(ref)),
+       rules — id правил памяти опыта, выданных рантайму в этом ходе (retrieve) — для отката вредных правил.
+   Идемпотентность: заявка ag_rw (put ifNotExists) до policy.reward; повторный запуск видит заявку и не начисляет второй раз;
+   если прошлый запуск упал между заявкой и наградой — доначисляет ту же r из заявки (policy.reward сам отказывает, если r уже есть). */
+'use strict';
+const EV=require('../learner/events');
+const DAY=864e5, HOUR=36e5;
+const DEF=Object.freeze({minDelay:DAY, window:7*DAY, grace:2*DAY, hintGap:12*HOUR, mode:'superset'});
+const LINK='ag_dlink', CLAIM='ag_rw';
+const ID=/^[A-Za-z0-9_.:\/#@|-]{1,160}$/;
+
+async function link(store,x){ x=x||{};
+  for(const f of ['decision_id','sid','ref']) if(!ID.test(String(x[f]==null?'':x[f]))) throw new Error('link: '+f);
+  const kc=Array.isArray(x.kc)?[...new Set(x.kc.map(String))].filter(k=>ID.test(k)):null;
+  const rules=Array.isArray(x.rules)?x.rules.map(String).filter(r=>ID.test(r)).slice(0,20):[];
+  const item={id:String(x.decision_id), sid:String(x.sid), ref:String(x.ref), kc, t:Number.isFinite(x.t)?x.t:null, rules};
+  return store.put(LINK,item,{ifNotExists:true}); }
+
+/* KC события: по графу (qmatrix), иначе — что записано в событии */
+const kcOf=(e,qm)=>{ const q=qm?qm(e.ref)||[]:[]; return q.length?q:(e.kc||[]); };
+function covers(have,need,mode){ const H=new Set(have); return mode==='overlap'?need.some(k=>H.has(k)):need.every(k=>H.has(k)); }
+
+/* чистая функция: исход решения по событиям ученика → {r} | {skip, why}. d — запись ag_dec, l — ag_dlink */
+function judge(d,l,events,o){ o=Object.assign({},DEF,o||{}); const t0=d.ts, qm=o.qmatrix;
+  const need=l.kc&&l.kc.length?l.kc:d.ctx&&d.ctx.kc?[d.ctx.kc]:qm?qm(l.ref)||[]:[];
+  if(!need.length) return {skip:true, why:'no_kc'};
+  const evs=events.filter(e=>e.sid===l.sid);
+  const inWin=evs.filter(e=>EV.measured(e)&&e.t>=t0+o.minDelay&&e.t<=t0+o.window&&covers(kcOf(e,qm),need,o.mode));
+  if(!inWin.length) return {skip:true, why:'no_outcome'};
+  /* без подсказок: assist 0 и не было hint/показа решения на этом шаге незадолго до попытки */
+  const hinted=e=>evs.some(h=>h.ref===e.ref&&h.t<=e.t&&h.t>=e.t-o.hintGap&&(h.kind==='hint'||h.assist>0));
+  const win=inWin.find(e=>e.ok===1&&(e.assist|0)===0&&!hinted(e));
+  return {r:win?1:0, ev:(win?[win]:inWin).slice(0,5).map(e=>e.id||e.check_id), n:inWin.length}; }
+
+/* run({store, policy, now, qmatrix, events?(sid)→[события], ...DEF}) — один проход задачи по расписанию */
+async function run(o){ o=Object.assign({},DEF,o||{}); const store=o.store, pol=o.policy, now=(o.now||Date.now)();
+  if(!store||!pol) throw new Error('store, policy');
+  const J=EV.journal(store,()=>now), cache=new Map();
+  const eventsOf=async sid=>{ if(!cache.has(sid)){ const all=o.events?await o.events(sid):await J.list(sid); cache.set(sid,EV.knownAt(all,now,now)); } return cache.get(sid); };
+  const prefix=o.name?o.name+'-':null;
+  const decs=await store.scan('ag_dec',d=>d.r==null&&d.ts+o.window<=now&&(!prefix||String(d.id).startsWith(prefix)));
+  const out={scanned:decs.length, rewarded:0, r1:0, r0:0, skipped:{}, resumed:0, dup:0, final_skip:0};
+  const sk=w=>{ out.skipped[w]=(out.skipped[w]||0)+1; };
+  for(const d of decs.sort((a,b)=>a.ts-b.ts)){
+    const prev=await store.get(CLAIM,d.id);
+    if(prev&&prev.state==='skipped'){ sk('final'); continue; }
+    if(prev&&prev.state==='claimed'){ const res=await pol.reward(d.id,prev.r); if(res.ok){ out.resumed++; await store.update(CLAIM,d.id,{state:'done',done:now}); } else out.dup++; continue; }
+    const l=await store.get(LINK,d.id); if(!l){ sk('no_link'); continue; }
+    const j=judge(d,l,await eventsOf(l.sid),o);
+    if(j.skip){ sk(j.why); if(now>d.ts+o.window+o.grace){ await store.put(CLAIM,{id:d.id, state:'skipped', why:j.why, at:now},{ifNotExists:true}); out.final_skip++; } continue; }
+    /* заявка: кто первым записал — тот и начисляет */
+    if(!(await store.put(CLAIM,{id:d.id, state:'claimed', r:j.r, ev:j.ev, n:j.n, at:now},{ifNotExists:true}))){ out.dup++; continue; }
+    const res=await pol.reward(d.id,j.r);
+    if(!res.ok){ out.dup++; await store.update(CLAIM,d.id,{state:'done', note:res.why}); continue; }
+    await store.update(CLAIM,d.id,{state:'done', done:now}); out.rewarded++; out[j.r?'r1':'r0']++; }
+  return out; }
+
+module.exports={DEF, LINK, CLAIM, link, judge, run, covers, kcOf};
