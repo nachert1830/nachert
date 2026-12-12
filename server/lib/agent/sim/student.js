@@ -64,7 +64,7 @@ function createStudent(id,H,R,o){ o=o||{}; const P=H.pop, A=H.acts;
       else { const sh=10+20*R(); sub={ans:K.ok.ans!=null?K.ok.ans+sh:null, points:K.ok.points?Object.fromEntries(Object.entries(K.ok.points).map(([k,v])=>[k,[v[0]+sh,v[1],v[2]]])):null, n:K.ok.n?[K.ok.n[0]+0.6,K.ok.n[1],K.ok.n[2]]:null}; } }
     Object.keys(sub).forEach(k=>{ if(sub[k]==null) delete sub[k]; });
     /* попытка учит: успех без помощи — сильнее всего (эффект проверки), с помощью — слабее */
-    const lt=ok?(depth?H.attempt.assisted*(1-depth/3):H.attempt.ok):H.attempt.fail;
+    const lt=ok?(depth?H.attempt.assisted*(H.attempt.assisted===H.attempt.ok?1:1-depth/3):H.attempt.ok):H.attempt.fail;
     touch(step,t,lt,ok&&!depth?0.5:0);
     return {sub, p:p0}; }
   /* истинное знание (для метрик, агенту не видно) */

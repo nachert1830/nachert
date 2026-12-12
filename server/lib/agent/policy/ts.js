@@ -16,9 +16,12 @@ function gamma(k,R){ if(k<1) return gamma(k+1,R)*Math.pow(Math.max(R(),1e-300),1
     if(u<1-0.0331*x*x*x*x||Math.log(u)<0.5*x*x+d*(1-v+Math.log(v))) return d*v; } }
 function beta(a,b,R){ const x=gamma(a,R), y=gamma(b,R); return x/(x+y); }
 
-const DEF={eps:0.01, kappa:4, mc:256, rho0:0.05, rhoMax:1, rhoStep:0.02, nMin:200, z:1.96, gain:'dr', epsSafe:0.06, seq:true, alpha:0.05};
+const DEF={eps:0.01, kappa:4, mc:256, rho0:0.05, rhoMax:1, rhoStep:0.02, nMin:200, z:1.96, gain:'dr', epsSafe:0.06, seq:true, alpha:0.05, target:'greedy'};
 /* уровни иерархии: ключи контекста от общего к частному */
-const LEVELS=[()=>'*', c=>'st:'+(c.step_type||'-'), c=>'st:'+(c.step_type||'-')+'|er:'+(c.err_type||c.misconception||'-')];
+/* режим (coach — «Решу сам», explain — «Смотрю») — первый уровень: в режимах разные и базовая политика, и сами ученики (в «Смотрю» — слабее),
+   без него апостериор действия смешивает их (цифровой двойник: выигрыш над базовой в каждом режиме смазывался до нуля) */
+const md=c=>'md:'+(c.mode||'-');
+const LEVELS=[()=>'*', md, c=>md(c)+'|st:'+(c.step_type||'-'), c=>md(c)+'|st:'+(c.step_type||'-')+'|er:'+(c.err_type||c.misconception||'-')];
 const cellId=(a,lv,ctx)=>a+'|'+LEVELS.slice(0,lv+1).map(f=>f(ctx)).join('/');
 
 /* cells: [{s, f}] по уровням для действия → параметры беты самого частного уровня */

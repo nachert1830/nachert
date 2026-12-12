@@ -35,8 +35,11 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
     const why='базовая: '+bTop+'; TS: '+tTop+' ('+(ts[tTop]*100).toFixed(0)+'%, ожид. '+post[tTop].mean.toFixed(2)+'); ρ='+cs.rho.toFixed(2)+
       '; ε='+m.eps.toFixed(3)+'; отсечено: '+(Object.keys(cut).map(k=>k+' — '+cut[k]).join(', ')||'ничего');
     /* q̂ для DR-оценки выигрыша — апостериорные средние на момент решения (от будущей награды не зависят): dm = Σ (TS − base)·q̂, qa = q̂(действие) */
-    const dm=ok.reduce((s,a)=>s+(ts[a]-b[a])*post[a].mean,0);
-    await store.put('ag_dec',{id, ts:now(), ctx:slim(ctx), action, p:m.p[action], pts:ts[action], pb:b[action], dm, qa:post[action].mean, rho:cs.rho, cands:candidates, r:null});
+/* цель ворот: 'ts' — сам Thompson на момент решения | 'greedy' — лучшее по апостериорному среднему (то, чему агент уже научился;
+       Thompson на десятке действий с отложенной наградой долго размазан, и его выигрыш над базовой близок к нулю, даже когда знание есть) */
+    const gr=ok.reduce((x,y)=>post[y].mean>post[x].mean?y:x), tg=o.target==='greedy'?Object.fromEntries(ok.map(a=>[a,a===gr?1:0])):ts;
+    const dm=ok.reduce((s,a)=>s+(tg[a]-b[a])*post[a].mean,0);
+    await store.put('ag_dec',{id, ts:now(), ctx:slim(ctx), action, p:m.p[action], pts:tg[action], pb:b[action], dm, qa:post[action].mean, rho:cs.rho, cands:candidates, r:null});
     return {decision_id:id, action, propensity:m.p[action], candidates, why}; }
 
   async function reward(decision_id,r){ r=+r; if(!(r>=0&&r<=1)) throw new Error('r ∈ [0,1]');

@@ -51,5 +51,10 @@ const worked={name:'worked', desc:'разобранный пример поле�
     faded_example:{now:0.35, learn:0.07, weak:0.03, stab:1.5, cure:0.15},
     worked_example:{now:0.85, learn:0.06, weak:0.06, stab:1.5, cure:0.2}})};
 
-const ALL={bastani, flat, worked};
+/* H0 «Ноль»: ни один приём не меняет ни знания, ни шанса решить сейчас; помощь учит так же, как своя попытка. Выигрыша нет ни у кого —
+   проверка ворот ρ на ложное открытие (агент не должен «найти» выигрыш в шуме). */
+const zero={name:'null', desc:'приёмы ничего не меняют — выигрыша нет', pop:POP, attempt:Object.assign({},ATTEMPT,{assisted:ATTEMPT.ok}),
+  acts:Object.fromEntries(Object.keys(bastani.acts).map(a=>[a,{}]))};
+
+const ALL={bastani, flat, worked, null:zero};
 module.exports={ALL, POP, ATTEMPT, get:n=>ALL[n]||null};

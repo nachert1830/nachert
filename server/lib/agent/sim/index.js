@@ -22,11 +22,11 @@ const START=Date.parse('2026-09-07T00:00:00Z');
 /* «всегда полный разбор»: самое глубокое допустимое действие; до попытки в «Решу сам» глубокого нет — тогда попытка */
 const DEEP=['worked_example','hint_full','hint_short','faded_example','hint_idea'];
 function fullFirst(ctx,ok){ for(const a of DEEP) if(ok.indexOf(a)>=0) return a; return ok.indexOf('attempt')>=0?'attempt':'none'; }
-function makePolicy(kind,store,clock,seed){
-  if(kind==='agent') return POL.createPolicy({store, seed, now:clock});
+function makePolicy(kind,store,clock,seed,extra){
+  if(kind==='agent') return POL.createPolicy(Object.assign({store, seed, now:clock},extra||{}));
   if(kind==='ts') return POL.createPolicy({store, seed, now:clock, rho0:1, rhoMax:1});                  /* абляция: ворота ρ открыты сразу — чистый Thompson */
-  if(kind==='baseline') return POL.createPolicy({store, seed, now:clock, rho0:0, rhoMax:0});        /* ρ ≡ 0: базовая без обучения (+ ε) */
-  if(kind==='full') return POL.createPolicy({store, seed, now:clock, rho0:0, rhoMax:0, baseline:fullFirst});
+  if(kind==='baseline') return POL.createPolicy({store, seed, now:clock, rho0:0, rhoMax:0, epsSafe:0});   /* ρ ≡ 0, без пола исследования: нынешние правила (+ ε) */
+  if(kind==='full') return POL.createPolicy({store, seed, now:clock, rho0:0, rhoMax:0, epsSafe:0, baseline:fullFirst});
   throw new Error('policy: '+kind); }
 
 /* шаг задачи: ссылка и KC — по графу (как у рантайма) */
@@ -44,7 +44,7 @@ const r3=x=>x==null?null:+x.toFixed(3);
 async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', students:20, weeks:6, days:7, studyDays:4, openings:3, poison:0, review:0.4, B:100, report:true},o||{});
   const H=typeof o.hyp==='string'?HY.get(o.hyp):o.hyp; if(!H) throw new Error('гипотеза: '+o.hyp);
   let now=START; const clock=()=>now;
-  const store=memoryStore(), pol=makePolicy(o.policy,store,clock,o.seed);
+  const store=memoryStore(), pol=makePolicy(o.policy,store,clock,o.seed,o.policyOpt);
   const learner=LR.create({qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, errorsOf:KG.errorsOf, store, now:clock});
   const rt=RT.create({env:{}, route:'template', models:{reader:FK.reader('rules'), planner:FK.planner('tools')}, policy:pol, learner, experience:{store}, now:clock});
   const memOpt={B:o.B};
@@ -143,7 +143,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   const by={}; R1.forEach(d=>{ const k=(d.ctx&&d.ctx.mode)+'|'+d.action, b=by[k]||(by[k]={n:0,r:0}); b.n++; b.r+=d.r; });
   const byAction=Object.fromEntries(Object.entries(by).sort().map(([k,b])=>[k,{n:b.n, r:r3(b.r/b.n)}]));
   const cs=await pol.state(), gm=cs.n?cs.sum/cs.n:null;
-  const gain={n:cs.n, mean:r3(gm), lb:cs.n?r3(POL.ts.lowerBound(cs,1.96)):null};
+  const PO=pol.opts||{}, gain={n:cs.n, mean:r3(gm), lb:cs.n?r3(PO.seq?POL.ts.seqBound(cs,PO.alpha||0.05,PO.nMin):POL.ts.lowerBound(cs,1.96)):null, rho_end:r3(cs.rho)};
   /* диагностика награды: каждое связанное решение, пересчитанное judge при всех вариантах — на одном и том же журнале */
   let variants=null;
   if(o.variants){ variants={}; const links=await store.scan('ag_dlink'), byId=new Map(decs.map(d=>[d.id,d])), evs={}, oth={};
@@ -160,7 +160,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     weeks,
     final:{exam:r3(exam), exam_weak:examOf(weak), exam_strong:examOf(strong), reward:r3(mean(R1.map(d=>d.r))), rewarded:R1.length, decisions:decs.length,
       self_1d:r3((()=>{ let n=0,k=0; W.forEach(x=>{ if(x){ n+=x.delayed.n; k+=x.delayed.ok; } }); return n?k/n:null; })()),
-      bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
+      bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), open_week:(weeks.find(x=>x.rho>=0.5)||{}).week||null, rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
     rules:rules.map(r=>({id:r.id, state:r.state, when:r.when, do:r.do, src:r.src, poison:poisonStat.ids.has(r.id)})),
     poison:Object.assign({},poisonStat,{ids:poisonStat.ids.size, admitted:poisonAdmitted.length, inject_admitted:injAdmitted.length})}; }
 
