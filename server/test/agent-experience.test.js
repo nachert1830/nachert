@@ -39,8 +39,24 @@ test('награда: подсказка, assist, самоотчёт и чужи
   await g.ev('c',2*DAY,{prov:'self', claim:1});                                          /* самоотчёт — не измерение */
   await g.ev('e',2*DAY,{ok:1, check_id:'x3', ref:'rk3:perp:3'});                          /* другой шаг без этих KC */
   const out=await g.run(T0+8*DAY), r=await Promise.all(d.map(x=>g.store.get('ag_dec',x.decision_id)));
-  assert.deepStrictEqual([out.r0,out.skipped.no_outcome],[2,2]);
-  assert.deepStrictEqual(r.map(x=>x.r),[0,0,null,null]);
+  /* попытка с помощью и после подсмотра — лечение, не измерение: пропуск, а не 0 и не 1 */
+  assert.deepStrictEqual([out.r0,out.r1,out.skipped.no_outcome],[0,0,4]);
+  assert.deepStrictEqual(r.map(x=>x.r),[null,null,null,null]);
+  /* прежнее правило ('fail') — помощь в окне считалась провалом */
+  const old=X.reward.judge({ts:T0,ctx:{kc:KC}},{sid:'a',ref:REF,kc:[KC]},await g.store.query('ag_ev','a'),{assisted:'fail'});
+  assert.strictEqual(old.r,0);
+});
+
+test('награда: исход — первая самостоятельная попытка, а не «хоть одна из N»',async()=>{
+  const g=await rig(); const a=await g.dec('f1');
+  await g.ev('f1',2*DAY,{ok:0, check_id:'q1'}); await g.ev('f1',3*DAY,{ok:0, check_id:'q2'}); await g.ev('f1',4*DAY,{ok:1, check_id:'q3'});
+  const l={sid:'f1',ref:REF,kc:[KC]}, d=await g.store.get('ag_dec',a.decision_id), evs=await g.store.query('ag_ev','f1');
+  assert.strictEqual(X.reward.judge(d,l,evs,{outcome:'any'}).r,1,'«хоть одна» — 1 после двух неудач');
+  assert.strictEqual(X.reward.judge(d,l,evs).r,0,'по умолчанию — исход первой самостоятельной');
+  /* MNAR-вариант: нет измерения — 0 только после окна + grace */
+  const e=await g.dec('f2'), de=await g.store.get('ag_dec',e.decision_id), le={sid:'f2',ref:REF,kc:[KC]};
+  assert.strictEqual(X.reward.judge(de,le,[],{missing:'zero',at:de.ts+8*DAY}).skip,true);
+  assert.strictEqual(X.reward.judge(de,le,[],{missing:'zero',at:de.ts+10*DAY}).r,0);
 });
 
 test('награда: идемпотентность — повтор и сбой между заявкой и наградой',async()=>{

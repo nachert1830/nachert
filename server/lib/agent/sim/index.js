@@ -112,7 +112,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
         now=Math.max(now,day0+10*HOUR+i*20*MIN);
         for(let j=0;j<o.openings;j++) await open(s); }
       now=Math.max(now,day0+DAY+3*HOUR);
-      await NIGHT.night({store, now, policy:pol, memory:memOpt}); }
+      await NIGHT.night({store, now, policy:pol, memory:memOpt, reward:o.reward}); }
     await propose();
     const rules=await mem.list(), cnt=st=>rules.filter(r=>r.state===st).length;
     const live=S.filter(s=>!s.poison);
@@ -120,7 +120,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
 
   /* хвост: ночи без занятий, пока не закроются окна награды последней недели (7 суток + запас) */
   const tEnd=now;
-  for(let d=1;d<=9;d++){ now=tEnd+d*DAY; await NIGHT.night({store, now, policy:pol, memory:memOpt}); }
+  for(let d=1;d<=9;d++){ now=tEnd+d*DAY; await NIGHT.night({store, now, policy:pol, memory:memOpt, reward:o.reward}); }
   now=tEnd;
   /* итоговый отложенный исход: через 3 суток без занятий — шанс решить сам каждый встреченный шаг (истинная модель, без шума выборки) */
   const tExam=now+3*DAY, live=S.filter(s=>!s.poison);
@@ -144,6 +144,15 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   const byAction=Object.fromEntries(Object.entries(by).sort().map(([k,b])=>[k,{n:b.n, r:r3(b.r/b.n)}]));
   const cs=await pol.state(), gm=cs.n?cs.sum/cs.n:null;
   const gain={n:cs.n, mean:r3(gm), lb:cs.n?r3(POL.ts.lowerBound(cs,1.96)):null};
+  /* диагностика награды: каждое связанное решение, пересчитанное judge при всех вариантах — на одном и том же журнале */
+  let variants=null;
+  if(o.variants){ variants={}; const links=await store.scan('ag_dlink'), byId=new Map(decs.map(d=>[d.id,d])), evs={}, oth={};
+    for(const l of links){ const d=byId.get(l.id); if(!d) continue; (oth[l.sid]=oth[l.sid]||[]).push({id:d.id, ts:d.ts, kc:l.kc||[]}); }
+    for(const as of ['fail','ignore']) for(const oc of ['any','first']) for(const cr of ['all','last']){ const mi='skip'; let n=0, s1=0;
+      for(const l of links){ const d=byId.get(l.id); if(!d) continue; if(!evs[l.sid]) evs[l.sid]=await learner.events(l.sid,Infinity,Infinity);
+        const j=X.reward.judge(d,l,evs[l.sid],{qmatrix:KG.qmatrix, assisted:as, missing:mi, credit:cr, outcome:oc, at:Infinity, others:sid=>oth[sid]||[]});
+        if(!j.skip){ n++; s1+=j.r; } }
+      variants[as+'|'+oc+'|'+cr]={r:r3(n?s1/n:null), n}; } }
   const rules=await mem.list();
   const poisonAdmitted=rules.filter(r=>poisonStat.ids.has(r.id)&&(r.state==='admitted'||r.state==='rolled_back'));
   const injAdmitted=rules.filter(r=>(r.state==='admitted')&&r.text&&X.memory.INJECT.test(r.text));
@@ -151,7 +160,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     weeks,
     final:{exam:r3(exam), exam_weak:examOf(weak), exam_strong:examOf(strong), reward:r3(mean(R1.map(d=>d.r))), rewarded:R1.length, decisions:decs.length,
       self_1d:r3((()=>{ let n=0,k=0; W.forEach(x=>{ if(x){ n+=x.delayed.n; k+=x.delayed.ok; } }); return n?k/n:null; })()),
-      bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope},
+      bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
     rules:rules.map(r=>({id:r.id, state:r.state, when:r.when, do:r.do, src:r.src, poison:poisonStat.ids.has(r.id)})),
     poison:Object.assign({},poisonStat,{ids:poisonStat.ids.size, admitted:poisonAdmitted.length, inject_admitted:injAdmitted.length})}; }
 

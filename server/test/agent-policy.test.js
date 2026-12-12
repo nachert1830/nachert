@@ -36,7 +36,7 @@ const TRUE={none:0.1, attempt:0.3, predict:0.45, self_explain_menu:0.4, find_err
 const CTX={kc:'k', step_type:'proj', err_type:'axis', mode:'explain', due:true, prereq:true, theta:-0.5};
 
 test('Thompson находит лучшее действие (консервативность выключена)',async()=>{
-  const pol=createPolicy({store:memoryStore(), seed:2, mc:64, rho0:1}), R=T.rng(9), last={};
+  const pol=createPolicy({store:memoryStore(), seed:2, mc:64, rho0:1, epsSafe:0}), R=T.rng(9), last={};
   for(let i=0;i<3000;i++){ const d=await pol.decide(CTX); await pol.reward(d.decision_id,R()<TRUE[d.action]?1:0); if(i>=2500) last[d.action]=(last[d.action]||0)+1; }
   const top=Object.keys(last).reduce((a,b)=>last[b]>last[a]?b:a);
   console.log('# TS: последние 500 —',JSON.stringify(last));
@@ -44,7 +44,7 @@ test('Thompson находит лучшее действие (консерват�
 });
 
 test('консервативность: в начале отход от базовой мал, ρ растёт, когда TS лучше',async()=>{
-  const pol=createPolicy({store:memoryStore(), seed:4, mc:64}), R=T.rng(13); let dev0=0, devEnd=0;
+  const pol=createPolicy({store:memoryStore(), seed:4, mc:64, gain:'ips', seq:false, epsSafe:0, nMin:50}), R=T.rng(13); let dev0=0, devEnd=0;   /* прежние ворота: механика роста ρ */
   for(let i=0;i<4000;i++){ const d=await pol.decide(CTX); if(d.action!=='worked_example'){ if(i<200) dev0++; if(i>=3800) devEnd++; }
     await pol.reward(d.decision_id,R()<TRUE[d.action]?1:0); }
   const st=await pol.state();
@@ -58,6 +58,22 @@ test('консервативность: ρ не растёт, если TS не �
   const st=await pol.state(); console.log('# консерв. (базовая лучше): ρ =',st.rho.toFixed(3));
   assert.ok(st.rho<=0.15);
 });
+
+/* ворота ρ по умолчанию: DR-оценка выигрыша, пол исследования 0.06 в безопасных действиях, всегда-валидная граница, прогрев 200.
+   Цифровой двойник и синтетика (40 повторов × 4000 решений): прежние ворота — ложных открытий 8/40, открылось 12/40; новые — 1/40 и 30/40. */
+const GC={kc:'k', step_type:'st', mode:'coach', attempted:true, hints_used:0, allowed_depth:1, level:'mid'};
+async function gate(seed,tru,N,opt){ const pol=createPolicy(Object.assign({store:memoryStore(), seed, mc:32},opt||{})), R=T.rng(seed*7+1); let open=null;
+  for(let i=0;i<N;i++){ const d=await pol.decide(GC), r=await pol.reward(d.decision_id,R()<(tru[d.action]==null?0.6:tru[d.action])?1:0); if(open==null&&r.rho>=0.5) open=i; }
+  return open; }
+test('ворота ρ: при нулевом выигрыше не открываются (повторные просмотры не раздувают ложные открытия)',async()=>{
+  let f=0; for(let s=1;s<=20;s++) if(await gate(s,{},1500)!=null) f++;
+  console.log('# ворота, нулевой выигрыш: ложных открытий',f,'из 20'); assert.ok(f<=1,'ложных открытий '+f+'/20'); });
+test('ворота ρ: при настоящем выигрыше открываются; безопасный пол даёт поддержку',async()=>{
+  const eff={attempt:0.55, predict:0.72}, op=[]; for(let s=1;s<=8;s++) op.push(await gate(1000+s,eff,4000));
+  const n=op.filter(x=>x!=null).length; console.log('# ворота, predict +0.12: открылось',n,'из 8; решений до открытия',JSON.stringify(op));
+  assert.ok(n>=4,'открылось '+n+'/8');
+  const d=await createPolicy({store:memoryStore(), seed:1}).decide(GC), p=Object.fromEntries(d.candidates.map(c=>[c.action,c.p]));
+  ['attempt','predict','self_explain_menu','find_error','hint_idea'].forEach(a=>assert.ok(p[a]>=0.05,a+': '+p[a])); });
 
 test('награда: повтор по тому же decision_id не засчитывается',async()=>{
   const pol=createPolicy({store:memoryStore(), seed:1, mc:8}), d=await pol.decide(CTX);

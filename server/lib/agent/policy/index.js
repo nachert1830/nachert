@@ -28,13 +28,15 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
   async function decide(ctx){ ctx=ctx||{}; const ok=A.allowed(ctx), cs=await cons();
     const n=await store.incr('ag_cfg',name+'|n','v',1), R=T.rng(T.hash(seed+'|'+name+'|'+n));
     const post={}; for(const id of ok) post[id]=T.posterior(await cells(id,ctx),o.kappa);
-    const ts=T.tsProbs(post,ok,o.mc,R), b=T.normBase(base(ctx,ok),ok), m=T.mix(b,ts,ok,cs.rho,o.eps);
+    const ts=T.tsProbs(post,ok,o.mc,R), b=T.normBase(base(ctx,ok),ok), m=T.mix(b,ts,ok,cs.rho,o.eps,o.epsSafe?A.safe(ctx,ok):null,o.epsSafe);
     const action=T.pick(m.p,ok,R), id=name+'-'+n.toString(36)+'-'+(T.hash(seed+'|'+n)%46656).toString(36);
     const candidates=ok.map(a=>({action:a, p:m.p[a]}));
     const bTop=ok.reduce((x,y)=>b[y]>b[x]?y:x), tTop=ok.reduce((x,y)=>ts[y]>ts[x]?y:x), cut=A.masked(ctx);
     const why='базовая: '+bTop+'; TS: '+tTop+' ('+(ts[tTop]*100).toFixed(0)+'%, ожид. '+post[tTop].mean.toFixed(2)+'); ρ='+cs.rho.toFixed(2)+
       '; ε='+m.eps.toFixed(3)+'; отсечено: '+(Object.keys(cut).map(k=>k+' — '+cut[k]).join(', ')||'ничего');
-    await store.put('ag_dec',{id, ts:now(), ctx:slim(ctx), action, p:m.p[action], pts:ts[action], pb:b[action], rho:cs.rho, cands:candidates, r:null});
+    /* q̂ для DR-оценки выигрыша — апостериорные средние на момент решения (от будущей награды не зависят): dm = Σ (TS − base)·q̂, qa = q̂(действие) */
+    const dm=ok.reduce((s,a)=>s+(ts[a]-b[a])*post[a].mean,0);
+    await store.put('ag_dec',{id, ts:now(), ctx:slim(ctx), action, p:m.p[action], pts:ts[action], pb:b[action], dm, qa:post[action].mean, rho:cs.rho, cands:candidates, r:null});
     return {decision_id:id, action, propensity:m.p[action], candidates, why}; }
 
   async function reward(decision_id,r){ r=+r; if(!(r>=0&&r<=1)) throw new Error('r ∈ [0,1]');
@@ -42,7 +44,8 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
     await store.update('ag_dec',decision_id,{r, rts:now()});
     for(let lv=0;lv<T.LEVELS.length;lv++){ const cid=name+'|'+T.cellId(d.action,lv,d.ctx), c=(await store.get('ag_cell',cid))||{id:cid, s:0, f:0};
       c.s+=r; c.f+=1-r; await store.put('ag_cell',c); }
-    const st=await cons(), g=r*(d.pts-d.pb)/d.p; st.n++; st.sum+=g; st.sq+=g*g; st.rho=T.nextRho(st,o); await store.put('ag_cfg',st);
+    /* выигрыш TS над базовой: IPS — r·(TS−base)/p; DR — dm + (r − q̂)·(TS−base)/p (тот же центр, меньше дисперсия) */
+    const st=await cons(), g=o.gain==='dr'&&d.dm!=null?d.dm+(r-d.qa)*(d.pts-d.pb)/d.p:r*(d.pts-d.pb)/d.p; st.n++; st.sum+=g; st.sq+=g*g; st.rho=T.nextRho(st,o); await store.put('ag_cfg',st);
     return {ok:true, rho:st.rho, lb:T.lowerBound(st,o.z)}; }
 
   return {decide, reward, state:cons, opts:o}; }

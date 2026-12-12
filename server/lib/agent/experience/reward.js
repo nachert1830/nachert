@@ -3,7 +3,10 @@
    ПОЗДНЕЙ самостоятельной попытке, которую проверило ядро:
      r = 1 — ученик не раньше чем через minDelay (1 сутки) и не позже window (7 суток) после решения верно, без подсказок (assist 0,
              без hint на этом шаге за hintGap до попытки), решил шаг, KC которого (qmatrix(ref)) покрывают KC решения;
-     r = 0 — измеренные попытки тех же KC в окне были, но верной самостоятельной нет;
+     r = 0 — первая самостоятельная попытка тех же KC в окне неверна (по умолчанию outcome 'first', assisted 'ignore');
+     попытка с помощью — лечение, не измерение (как в модели ученика), и в окне не считается ни успехом, ни провалом;
+     «любой успех из N попыток» не годится: больше попыток — больше шансов, награда завышается у политик, которые меньше помогают
+     (цифровой двойник класса: при 'fail'/'any' знак Δнаграды расходился со знаком Δэкзамена, при 'ignore'/'first' совпал 6 из 6);
      пропуск — измеренного исхода в окне нет (это не 0: отсутствие данных — не провал). После window + grace пропуск окончательный.
    Связь решения с учеником — интерфейс со слоем 4 (рантайм пишет её рядом с журналом хода, decision_id берёт из policy.decide):
      link(store, {decision_id, sid, ref, kc?, t?, rules?}) → таблица ag_dlink (ключ — decision_id).
@@ -14,7 +17,7 @@
 'use strict';
 const EV=require('../learner/events');
 const DAY=864e5, HOUR=36e5;
-const DEF=Object.freeze({minDelay:DAY, window:7*DAY, grace:2*DAY, hintGap:12*HOUR, mode:'superset'});
+const DEF=Object.freeze({minDelay:DAY, window:7*DAY, grace:2*DAY, hintGap:12*HOUR, mode:'superset', assisted:'ignore', missing:'skip', credit:'all', outcome:'first'});
 const LINK='ag_dlink', CLAIM='ag_rw';
 const ID=/^[A-Za-z0-9_.:\/#@|-]{1,160}$/;
 
@@ -29,16 +32,27 @@ async function link(store,x){ x=x||{};
 const kcOf=(e,qm)=>{ const q=qm?qm(e.ref)||[]:[]; return q.length?q:(e.kc||[]); };
 function covers(have,need,mode){ const H=new Set(have); return mode==='overlap'?need.some(k=>H.has(k)):need.every(k=>H.has(k)); }
 
-/* чистая функция: исход решения по событиям ученика → {r} | {skip, why}. d — запись ag_dec, l — ag_dlink */
+/* чистая функция: исход решения по событиям ученика → {r} | {skip, why}. d — запись ag_dec, l — ag_dlink.
+   Варианты (o): assisted 'fail' — попытка с помощью в окне считается неудачей | 'ignore' — она не измерение (лечение, как в модели ученика);
+   missing 'skip' — нет измерения в окне → пропуск | 'zero' — r = 0 (MNAR: приём, после которого не пробуют сами, не прячется в пропуск);
+   credit 'all' — исход засчитывается каждому решению с этим окном | 'last' — только последнему решению по этим KC до исхода
+   (o.others(sid) → [{id, ts, kc}] — решения ученика; более позднее решение, само имеющее право на этот исход (≥ minDelay до него), «забирает» кредит);
+   outcome 'any' | 'first' — см. ниже. */
 function judge(d,l,events,o){ o=Object.assign({},DEF,o||{}); const t0=d.ts, qm=o.qmatrix;
   const need=l.kc&&l.kc.length?l.kc:d.ctx&&d.ctx.kc?[d.ctx.kc]:qm?qm(l.ref)||[]:[];
   if(!need.length) return {skip:true, why:'no_kc'};
   const evs=events.filter(e=>e.sid===l.sid);
-  const inWin=evs.filter(e=>EV.measured(e)&&e.t>=t0+o.minDelay&&e.t<=t0+o.window&&covers(kcOf(e,qm),need,o.mode));
-  if(!inWin.length) return {skip:true, why:'no_outcome'};
   /* без подсказок: assist 0 и не было hint/показа решения на этом шаге незадолго до попытки */
   const hinted=e=>evs.some(h=>h.ref===e.ref&&h.t<=e.t&&h.t>=e.t-o.hintGap&&(h.kind==='hint'||h.assist>0));
-  const win=inWin.find(e=>e.ok===1&&(e.assist|0)===0&&!hinted(e));
+  const free=e=>(e.assist|0)===0&&!hinted(e);
+  let inWin=evs.filter(e=>EV.measured(e)&&e.t>=t0+o.minDelay&&e.t<=t0+o.window&&covers(kcOf(e,qm),need,o.mode));
+  if(o.assisted==='ignore') inWin=inWin.filter(free);
+  /* ноль за отсутствие — только после окна + grace (поздно записанные исходы успевают прийти); раньше — временный пропуск */
+  if(!inWin.length) return o.missing==='zero'&&o.at!=null&&o.at>t0+o.window+o.grace?{r:0, ev:[], n:0, missing:true}:{skip:true, why:'no_outcome'};
+  /* outcome 'any' — успех хоть одной самостоятельной попытки в окне (больше попыток — больше шансов) | 'first' — исход первой самостоятельной */
+  const firstFree=inWin.find(free), win=o.outcome==='first'?(firstFree&&firstFree.ok===1?firstFree:null):inWin.find(e=>e.ok===1&&free(e)), first=win||firstFree||inWin[0];
+  if(o.credit==='last'&&o.others){ const later=(o.others(l.sid)||[]).some(x=>x.id!==d.id&&x.ts>t0&&x.ts<=first.t-o.minDelay&&(x.kc||[]).some(k=>need.indexOf(k)>=0));
+    if(later) return {skip:true, why:'superseded'}; }
   return {r:win?1:0, ev:(win?[win]:inWin).slice(0,5).map(e=>e.id||e.check_id), n:inWin.length}; }
 
 /* run({store, policy, now, qmatrix, events?(sid)→[события], ...DEF}) — один проход задачи по расписанию */
@@ -47,6 +61,11 @@ async function run(o){ o=Object.assign({},DEF,o||{}); const store=o.store, pol=o
   const J=EV.journal(store,()=>now), cache=new Map();
   const eventsOf=async sid=>{ if(!cache.has(sid)){ const all=o.events?await o.events(sid):await J.list(sid); cache.set(sid,EV.knownAt(all,now,now)); } return cache.get(sid); };
   const prefix=o.name?o.name+'-':null;
+  /* для credit 'last': все связанные решения учеников (время — из ag_dec) */
+  let others=null; const othersOf=async()=>{ if(!others){ const by={}, ts={};
+    (await store.scan('ag_dec')).forEach(d=>{ ts[d.id]=d.ts; });
+    (await store.scan(LINK)).forEach(l=>{ if(ts[l.id]!=null) (by[l.sid]=by[l.sid]||[]).push({id:l.id, ts:ts[l.id], kc:l.kc||[]}); });
+    others=sid=>by[sid]||[]; } return others; };
   const decs=await store.scan('ag_dec',d=>d.r==null&&d.ts+o.window<=now&&(!prefix||String(d.id).startsWith(prefix)));
   const out={scanned:decs.length, rewarded:0, r1:0, r0:0, skipped:{}, resumed:0, dup:0, final_skip:0};
   const sk=w=>{ out.skipped[w]=(out.skipped[w]||0)+1; };
@@ -55,7 +74,7 @@ async function run(o){ o=Object.assign({},DEF,o||{}); const store=o.store, pol=o
     if(prev&&prev.state==='skipped'){ sk('final'); continue; }
     if(prev&&prev.state==='claimed'){ const res=await pol.reward(d.id,prev.r); if(res.ok){ out.resumed++; await store.update(CLAIM,d.id,{state:'done',done:now}); } else out.dup++; continue; }
     const l=await store.get(LINK,d.id); if(!l){ sk('no_link'); continue; }
-    const j=judge(d,l,await eventsOf(l.sid),o);
+    const j=judge(d,l,await eventsOf(l.sid),Object.assign({},o,{at:now, others:o.credit==='last'?await othersOf():null}));
     if(j.skip){ sk(j.why); if(now>d.ts+o.window+o.grace){ await store.put(CLAIM,{id:d.id, state:'skipped', why:j.why, at:now},{ifNotExists:true}); out.final_skip++; } continue; }
     /* заявка: кто первым записал — тот и начисляет */
     if(!(await store.put(CLAIM,{id:d.id, state:'claimed', r:j.r, ev:j.ev, n:j.n, at:now},{ifNotExists:true}))){ out.dup++; continue; }

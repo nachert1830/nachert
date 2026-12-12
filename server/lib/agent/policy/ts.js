@@ -16,7 +16,7 @@ function gamma(k,R){ if(k<1) return gamma(k+1,R)*Math.pow(Math.max(R(),1e-300),1
     if(u<1-0.0331*x*x*x*x||Math.log(u)<0.5*x*x+d*(1-v+Math.log(v))) return d*v; } }
 function beta(a,b,R){ const x=gamma(a,R), y=gamma(b,R); return x/(x+y); }
 
-const DEF={eps:0.01, kappa:4, mc:256, rho0:0.05, rhoMax:1, rhoStep:0.02, nMin:50, z:1.96};
+const DEF={eps:0.01, kappa:4, mc:256, rho0:0.05, rhoMax:1, rhoStep:0.02, nMin:200, z:1.96, gain:'dr', epsSafe:0.06, seq:true, alpha:0.05};
 /* уровни иерархии: ключи контекста от общего к частному */
 const LEVELS=[()=>'*', c=>'st:'+(c.step_type||'-'), c=>'st:'+(c.step_type||'-')+'|er:'+(c.err_type||c.misconception||'-')];
 const cellId=(a,lv,ctx)=>a+'|'+LEVELS.slice(0,lv+1).map(f=>f(ctx)).join('/');
@@ -38,14 +38,20 @@ function normBase(b,ids){ const o={}; ids.forEach(id=>{ o[id]=0; });
   if(S<=0){ o[ids.indexOf('none')>=0?'none':ids[0]]=1; return o; } ids.forEach(id=>{ o[id]/=S; }); return o; }
 
 /* итоговое распределение: смесь и ε-пол; ε урезается, чтобы K·ε ≤ 1/2 */
-function mix(base,ts,ids,rho,eps){ const K=ids.length, e=Math.min(eps,0.5/K), o={};
-  ids.forEach(id=>{ o[id]=(1-K*e)*((1-rho)*base[id]+rho*ts[id])+e; }); return {p:o, eps:e}; }
+/* safe — действия с дешёвой утечкой: им — свой пол исследования es (поддержка для оценки выигрыша без весов 1/ε) */
+function mix(base,ts,ids,rho,eps,safe,es){ const K=ids.length, e=Math.min(eps,0.5/K), o={};
+  const S=safe?ids.filter(id=>safe.indexOf(id)>=0):[], f=S.length?Math.min(es||0,0.4/S.length):0, rest=1-K*e-S.length*f;
+  ids.forEach(id=>{ o[id]=rest*((1-rho)*base[id]+rho*ts[id])+e+(S.indexOf(id)>=0?f:0); }); return {p:o, eps:e, epsSafe:f}; }
 
 function pick(p,ids,R){ const u=R(); let c=0; for(const id of ids){ c+=p[id]; if(u<c) return id; } return ids[ids.length-1]; }
 
 /* консервативный порог: статистика выигрыша g = r·(TS(a) − base(a)) / p(a) — несмещённая оценка V(TS) − V(base) */
 function lowerBound(st,z){ if(!st.n) return -Infinity; const m=st.sum/st.n, v=Math.max(0,st.sq/st.n-m*m); return m-z*Math.sqrt(v/Math.max(1,st.n-1)); }
-function nextRho(st,o){ const lb=lowerBound(st,o.z); if(st.n<o.nMin) return st.rho;
+/* всегда-валидная нижняя граница (граница нормальной смеси, Howard и др. 2021): можно смотреть после каждой награды —
+   вероятность хоть раз ошибочно увидеть lb ≥ 0 при нулевом выигрыше ≤ α (обычная z-граница при повторных просмотрах этого не даёт) */
+function seqBound(st,alpha,n0){ if(!st.n) return -Infinity; const m=st.sum/st.n, v=Math.max(1e-6,st.sq/st.n-m*m), V=v*st.n, c=v*(n0||50);
+  return m-Math.sqrt((V+c)*Math.log((V+c)/(c*alpha*alpha)))/st.n; }
+function nextRho(st,o){ const lb=o.seq?seqBound(st,o.alpha||0.05,o.nMin):lowerBound(st,o.z); if(st.n<o.nMin) return st.rho;
   return lb>=0?Math.min(o.rhoMax,st.rho+o.rhoStep):Math.max(o.rho0,st.rho-o.rhoStep); }
 
-module.exports={DEF,LEVELS,hash,rng,beta,cellId,posterior,tsProbs,normBase,mix,pick,lowerBound,nextRho};
+module.exports={DEF,LEVELS,hash,rng,beta,cellId,posterior,tsProbs,normBase,mix,pick,lowerBound,seqBound,nextRho};

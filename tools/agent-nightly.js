@@ -14,10 +14,10 @@ const X=require('../server/lib/agent/experience');
 const RP=require('../server/lib/agent/experience/report');
 
 /* ночной проход по хранилищу: честная награда (reward.run) → ворота памяти (curate). Тот же код зовёт цифровой двойник класса (server/lib/agent/sim).
-   o: {store, now (мс), name?, policy? (экземпляр слоя 3; иначе — createPolicy по store), memory? (опции createMemory)} → {reward, memory:[изменения]} */
+   o: {store, now (мс), name?, policy? (экземпляр слоя 3; иначе — createPolicy по store), memory? (опции createMemory), reward? (варианты reward.judge)} → {reward, memory:[изменения]} */
 async function night(o){ const store=o.store, now=o.now, name=o.name||'main';
   const pol=o.policy||createPolicy({store, name, now:()=>now});
-  const rw=await X.reward.run({store, policy:pol, now:()=>now, qmatrix:KG.qmatrix, name});
+  const rw=await X.reward.run(Object.assign({},o.reward||{},{store, policy:pol, now:()=>now, qmatrix:KG.qmatrix, name}));
   const mem=X.createMemory(Object.assign({store, now:()=>now},o.memory||{})), cur=await mem.curate();
   return {reward:rw, memory:cur.changes}; }
 

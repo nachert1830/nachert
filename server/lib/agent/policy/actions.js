@@ -48,4 +48,7 @@ const allowed=ctx=>ids().filter(id=>!why(id,ctx));
 /* маска для журнала: {действие: причина} по отсечённым */
 function masked(ctx){ const o={}; ids().forEach(id=>{ const w=why(id,ctx); if(w) o[id]=w; }); return o; }
 
-module.exports={BUDGET,ORACLE_MAX,register,ids,get,budget,why,allowed,masked};
+/* «безопасные» для исследования: утечка ≤ 1 бита и ступень ≤ idea (attempt, predict, self_explain_menu, find_error, hint_idea, …), не none */
+const safe=(ctx,ok)=>(ok||allowed(ctx)).filter(id=>{ const a=REG.get(id); return id!=='none'&&a&&a.bits<=1&&a.depth<=1; });
+
+module.exports={BUDGET,ORACLE_MAX,register,ids,get,budget,why,allowed,masked,safe};
