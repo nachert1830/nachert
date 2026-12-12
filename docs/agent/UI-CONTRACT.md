@@ -83,6 +83,7 @@
 | `blur` | `{ms}` — только при `state: 'recall'`; 2–8 с, по умолчанию 4 с |
 | `recall` | `{q, options:[{id:'a'|'b'|'c', text}]}` — только при `recall`; верного ответа в ответе нет |
 | `silent` | `false` |
+| `route` | навигатор к РК (`coach.route`, `ui/contract.js → route()`) или `null`: `{here:{done, current, ahead}` — число узлов, `now` — до 3 текущих `{kc, title}`, `next:{kc, title, at}`, `eta:{p50, p90}` — даты готовности (мс), `exam_at`, `onTrack`, `risk`, `phase` (`load`/`deload`/`taper`), `reroute:{why, text}` (`missed`/`behind`/`ahead`/`session`), `challenge` — идёт сдача узла экстерном `{id, node, n, max, item:{ref}, hints:false}` (подсказки не показывать)}` |
 
 «По памяти»: интерфейс размывает чертёж и тексты шагов на `blur.ms`, показывает `q` и варианты; выбор — событием
 `ag_recall {pick}`. Вопрос «что из этого уже есть на чертеже?»: верно — построение прошлого шага, неверно — построения после

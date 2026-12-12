@@ -23,7 +23,7 @@
      await C.challenge.start(sid, {node, now, items?}) → {id, node, kcs, item:{ref, kc, p}, n:0, max, hints:false} | {error}
      await C.challenge.answer(sid, {id, ref, ok, err?, check_id, now}) → {state:'active', item, n, llr} | {state:'passed'|'failed', n, correct, why}
      await C.challenge.state(sid) → {active|null, credit:{kc:t}, failed:{node:t}}
-     Задачи — самые трудные по прогнозу модели среди шагов с KC узла, сначала непокрытые KC; гипотезы p1 = 0,85 (освоил) против p0 = 0,5;
+     Задачи — самые трудные по прогнозу модели среди шагов с KC узла, сначала непокрытые KC (шаги кончились — новый вариант того же, item.v); гипотезы p1 = 0,85 (освоил) против p0 = 0,5;
      α = β = 0,1; не меньше minN (3) и не больше maxN (7) задач; сдал — LLR ≥ ln((1−β)/α) и каждый KC узла покрыт верным ответом.
      Ответ — только исход ядра (check_id), без подсказок: подсказка или показ решения по шагу теста после старта — тест не засчитан.
      Сдал — исходы и зачёт пишутся в модель ученика с prov 'challenge' (учится, как на ядре; в честную награду политики не идут), узел — done
@@ -94,7 +94,7 @@ function attach(C,ctx){ const learner=ctx.learner, kg=ctx.kg, o=Object.assign({}
     const K=topo([...U],pre);
     for(const kc of K){ const pn=pk(kc,T), pe=exam>now?pk(kc,TE):pn, seen=!!(S.kc[kc]&&S.kc[kc].n>0), e={kc, title:title(kc), p:+pn.toFixed(3)};
       if(credit[kc]!=null||(pn>=thr&&pe>=thr)){ st[kc]='done'; done.push(e); continue; }
-      const ready=pre(kc).every(p=>!U.has(p)||st[p]==='done'||credit[p]!=null);
+      const ready=pre(kc).every(p=>!U.has(p)||st[p]==='done'||st[p]==='review'||credit[p]!=null);   /* опора освоена сейчас (даже если забудется к РК) */
       if(seen||ready){ st[kc]=pn>=thr?'review':'current'; e.why=st[kc]; cur.push(e); } else { st[kc]='ahead'; ahead.push(e); } }
     /* путь: первый день KC в плане к РК, затем — порядок пререквизитов */
     const first={}; let phase=null;
@@ -129,17 +129,20 @@ function attach(C,ctx){ const learner=ctx.learner, kg=ctx.kg, o=Object.assign({}
     const ks=new Set(); items.filter(i=>i.topic===node).forEach(i=>i.kc.forEach(k=>ks.add(k)));
     if(!ks.size&&items.some(i=>i.kc.indexOf(node)>=0)) ks.add(node);
     return [...ks].sort(); }
-  async function pickItem(sid,T,kcs,used,okKc,items,now){ const cand=items.filter(i=>!used.has(i.ref)&&i.kc.some(k=>kcs.indexOf(k)>=0));
+  /* следующая задача: самая трудная по прогнозу; сначала шаги с непокрытыми KC узла, сначала ещё не данные; шаги кончились — другой вариант
+     того же шага (v — номер варианта: ядро даёт новый seed) */
+  async function pickItem(sid,kcs,used,okKc,items,now){ const cand=items.filter(i=>i.kc.some(k=>kcs.indexOf(k)>=0));
     if(!cand.length) return null;
-    const open=cand.filter(i=>i.kc.some(k=>kcs.indexOf(k)>=0&&!okKc.has(k))), pool=open.length?open:cand;
-    let best=null; for(const i of pool){ const p=await learner.predict(sid,i.ref,{t:now}); if(!best||p<best.p-1e-9||(Math.abs(p-best.p)<=1e-9&&i.ref<best.ref)) best={ref:i.ref, kc:i.kc.filter(k=>kcs.indexOf(k)>=0), p:+p.toFixed(3)}; }
+    const uses=r=>used.filter(x=>x===r).length, minU=Math.min(...cand.map(i=>uses(i.ref)));
+    const fresh=cand.filter(i=>uses(i.ref)===minU), open=fresh.filter(i=>i.kc.some(k=>kcs.indexOf(k)>=0&&okKc.indexOf(k)<0)), pool=open.length?open:fresh;
+    let best=null; for(const i of pool){ const p=await learner.predict(sid,i.ref,{t:now}); if(!best||p<best.p-1e-9||(Math.abs(p-best.p)<=1e-9&&i.ref<best.ref)) best={ref:i.ref, kc:i.kc.filter(k=>kcs.indexOf(k)>=0), p:+p.toFixed(3), v:minU}; }
     return best; }
   async function start(sid,op){ op=op||{}; const now=op.now==null?Date.now():+op.now, items=itemsOf(op.items), node=String(op.node||'');
     const kcs=nodeKcs(node,items); if(!kcs.length) return {error:'node'};
     const ch=(await get('ch',sid))||{credit:{}, failed:{}};
     if(ch.active&&ch.active.state==='active') return {error:'active', id:ch.active.id};
     if(ch.failed&&ch.failed[node]!=null&&now-ch.failed[node]<o.cooldown*DAY) return {error:'cooldown', until:ch.failed[node]+o.cooldown*DAY};
-    const item=await pickItem(sid,now,kcs,new Set(),new Set(),items,now); if(!item) return {error:'items'};
+    const item=await pickItem(sid,kcs,[],[],items,now); if(!item) return {error:'items'};
     const id='ch'+now.toString(36)+Math.floor(Math.random()*1e6).toString(36);
     ch.active={id, node, kcs, t0:now, state:'active', used:[item.ref], outs:[], okKc:[], cur:item, items:op.items?items.map(i=>({ref:i.ref, kc:i.kc, topic:i.topic})):null};
     await put('ch',sid,ch);
@@ -151,7 +154,7 @@ function attach(C,ctx){ const learner=ctx.learner, kg=ctx.kg, o=Object.assign({}
     if(op.check_id==null) return {error:'check_id'};   /* исход — только от ядра */
     const items=a.items||itemsOf(null), it=items.find(i=>i.ref===op.ref)||{kc:a.cur.kc};
     /* без подсказок: подсказка/показ по шагам теста после старта — тест не засчитан */
-    const ev=await learner.events(sid,null,null,{since:a.t0});
+    const ev=(await learner.events(sid,Infinity,Infinity,{since:a.t0})).filter(e=>e.t<=now);
     const helped=ev.some(e=>a.used.indexOf(e.ref)>=0&&e.t>=a.t0&&(e.kind==='hint'||e.kind==='view'||(e.assist|0)>0));
     await learner.record({sid, ref:op.ref, kc:it.kc, kind:'attempt', ok:op.ok?1:0, err:op.err||undefined, assist:0, t:now, check_id:String(op.check_id), prov:'challenge'});
     a.outs.push(op.ok?1:0); if(op.ok) it.kc.forEach(k=>{ if(a.kcs.indexOf(k)>=0&&a.okKc.indexOf(k)<0) a.okKc.push(k); });
@@ -159,7 +162,7 @@ function attach(C,ctx){ const learner=ctx.learner, kg=ctx.kg, o=Object.assign({}
     let dec=helped?'fail':s.decision;
     if(dec==='pass'&&!covered) dec=a.outs.length>=o.maxN?'fail':null;   /* сдать — только покрыв каждый KC узла верным ответом */
     let nx=null;
-    if(!dec){ nx=await pickItem(sid,now,a.kcs,new Set(a.used),new Set(a.okKc),items,now);
+    if(!dec){ nx=await pickItem(sid,a.kcs,a.used,a.okKc,items,now);
       if(!nx){ dec=s.llr>=s.A&&covered&&a.outs.length>=o.minN?'pass':'fail'; } }
     if(dec){ a.state=dec==='pass'?'passed':'failed'; a.t1=now;
       if(dec==='pass'){ a.kcs.forEach(k=>{ ch.credit[k]=now; });

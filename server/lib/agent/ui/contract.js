@@ -88,14 +88,28 @@ function buttons(cands,o){ o=o||{}; const L=(cands||[]).filter(c=>c.action!=='no
   return out; }
 const blurMs=ms=>Math.max(BLUR.min,Math.min(BLUR.max,Math.round(ms==null?BLUR.ms:+ms||BLUR.ms)));
 
-/* /api/agent/turn → ui: {state, pos, text, buttons, hl, offer: null, blur, recall, silent: false, did}.
+/* /api/agent/turn → ui: {state, pos, text, buttons, hl, offer: null, blur, recall, silent: false, did, route}. route — навигатор к РК (см. route()) или null.
    state — open (половина) или recall; full сервер не отдаёт никогда: на экран шторку разворачивает только студент. pos — 'half'.
    hl — подписи точек чертежа, на которые ссылается реплика (подсветить); только из подписей текущего и прошлых шагов задачи.
    Действие recall: state 'recall', blur {ms}, recall {q, options:[{id, text}]} — ответ UI шлёт событием ag_recall (сверяет сервер). */
 function reply(o){ const d=o.decision||{}, isRc=d.action==='recall'&&o.recall;
   return {state:isRc?'recall':'open', pos:'half', text:String(o.text||''), did:d.decision_id||null, act:d.action||null,
     buttons:buttons(d.candidates,{skip:isRc?['recall']:[]}), hl:(o.hl||[]).slice(0,6), offer:null,
-    blur:isRc?{ms:blurMs(o.recall.ms)}:null, recall:isRc?{q:o.recall.q, options:o.recall.options}:null, silent:false}; }
+    blur:isRc?{ms:blurMs(o.recall.ms)}:null, recall:isRc?{q:o.recall.q, options:o.recall.options}:null, silent:false,
+    route:o.route?route(o.route,o.challenge):null}; }
+
+/* навигатор к РК (coach.route) → поле ui.route — только данные, без вёрстки:
+   {here:{done, current, ahead} — число узлов, now:[{kc, title}] — до 3 текущих, next:{kc, title, at}|null — следующий узел пути,
+    eta:{p50, p90} — даты (мс) готовности, exam_at, onTrack, risk, phase — load|deload|taper|exam|null, reroute:{why, text}|null,
+    challenge:{id, node, n, max, item:{ref}}|null — идёт сдача экстерном (подсказки в шторке скрыты: hints false)} */
+const REROUTE_TEXT=Object.freeze({missed:'Был пропуск — маршрут перестроен.', behind:'Отстаём от графика — маршрут перестроен.',
+  ahead:'Идёшь быстрее плана — маршрут сокращён.', session:'После занятия маршрут обновлён.'});
+function route(r,ch){ if(!r) return null; const sl=a=>(a||[]).slice(0,3).map(x=>({kc:x.kc, title:x.title}));
+  const n=r.path&&r.path[0];
+  return {here:{done:r.here.done.length, current:r.here.current.length, ahead:r.here.ahead.length}, now:sl(r.here.current),
+    next:n?{kc:n.kc, title:n.title, at:n.at}:null, eta:{p50:r.eta.p50, p90:r.eta.p90}, exam_at:r.exam_at, onTrack:!!r.onTrack, risk:!!r.risk,
+    phase:r.phase||null, reroute:r.reroute?{why:r.reroute.why, text:REROUTE_TEXT[r.reroute.why]||''}:null,
+    challenge:ch&&ch.active?{id:ch.active.id, node:ch.active.node, n:ch.active.outs.length, max:ch.max||null, item:{ref:ch.active.cur.ref}, hints:false}:null}; }
 
 /* подписи точек, упомянутые в тексте: только из labels (подписи элементов чертежа шагов 0..k); граница — не буква/цифра/штрих */
 function marks(text,labels){ const t=String(text||''), out=[];
@@ -107,4 +121,4 @@ function marks(text,labels){ const t=String(text||''), out=[];
 function say(of){ if(!of||!of.mo) return {state:null, silent:true, why:of&&of.why||'нет повода'};
   return {state:'offer', silent:false, offer:{mo:of.mo, text:OFFER_TEXT[of.mo], act:OFFER_ACT[of.mo]}}; }
 
-module.exports={POSITIONS,marks,STATES,TRANS,MOMENTS,OFFER_TEXT,OFFER_ACT,LABELS,BLUR,MAX_BUTTONS,EVENTS,CLIENT,SERVER,validate,clean,pos,buttons,blurMs,reply,say};
+module.exports={REROUTE_TEXT,route,POSITIONS,marks,STATES,TRANS,MOMENTS,OFFER_TEXT,OFFER_ACT,LABELS,BLUR,MAX_BUTTONS,EVENTS,CLIENT,SERVER,validate,clean,pos,buttons,blurMs,reply,say};
