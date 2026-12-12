@@ -152,3 +152,23 @@ test('читатель: одна повторная попытка с ошибк
   const r=await RD.read('Зачем горизонталь?',{model:reader,kcs:[]}); assert.equal(r.valid,true); assert.equal(r.retried,true); assert.equal(k,2);
   let m=0; const bad=async()=>{ m++; return {content:'не JSON',usage:null,ms:1}; };
   const r2=await RD.read('Зачем горизонталь?',{model:bad,kcs:[]}); assert.equal(r2.fallback,true); assert.equal(m,2); });
+
+test('слой 5: ход связывает решение с учеником и шагом (link) — без этого честная награда не начисляется; правила памяти — в trace', async()=>{
+  const {memoryStore}=require('../lib/store/memory'), E=require('../lib/agent/experience'), store=memoryStore();
+  const rt=RT.create({env:{},route:'template',models:{reader:F.reader(),planner:F.planner()},experience:{store}});
+  const o=await rt.turn({task:task(1,'try'),text:'Дай подсказку',sid:'s1'});
+  assert.ok(!o.trace.experience_error,o.trace.experience_error); assert.deepEqual(o.trace.rules,[]);
+  const l=await store.get(E.reward.LINK,o.trace.decision.decision_id);
+  assert.ok(l&&l.sid==='s1'&&/^rk3:perp:/.test(l.ref)&&l.kc.length>0, JSON.stringify(l));
+  const o2=await RT.create({env:{},route:'template',models:{reader:F.reader(),planner:F.planner()}}).turn({task:task(1,'try'),text:'Дай подсказку',sid:'s1'});
+  assert.equal(o2.trace.rules.length,0); });
+
+test('слой 5: допущенное правило памяти доходит до планировщика; решения политики — в том же хранилище, что читает награда', async()=>{
+  const {memoryStore}=require('../lib/store/memory'), E=require('../lib/agent/experience'), store=memoryStore();
+  const mk5=()=>RT.create({env:{},route:'model',models:{reader:F.reader(),planner:F.planner()},experience:{store}});
+  const t={task:task(1,'try'),text:'Дай подсказку',sid:'s1'}, o=await mk5().turn(t);
+  const dec=await store.scan('ag_dec'); assert.equal(dec.length,1); assert.equal(dec[0].id||dec[0].decision_id||o.trace.decision.decision_id,o.trace.decision.decision_id);
+  await store.put(E.memory.MEM,{id:'rule:t1',state:'admitted',when:{kc:dec[0].ctx.kc},do:{action:o.trace.decision.action},text:'Сначала найди горизонталь плоскости.',gain_lb:0.1});
+  const o2=await mk5().turn(Object.assign({},t,{sid:'s2'}));
+  assert.deepEqual(o2.trace.rules,['rule:t1']); assert.ok(/Проверенные приёмы/.test(JSON.stringify(o2.trace.planner_messages)));
+  const l=await store.get(E.reward.LINK,o2.trace.decision.decision_id); assert.deepEqual(l.rules,['rule:t1']); });

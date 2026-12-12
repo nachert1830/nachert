@@ -2,7 +2,7 @@
      реплика студента → pii.scrub → ЧИТАТЕЛЬ на карантине (дешёвая модель, без инструментов) → запись по schema.js (свободного текста нет)
      запись + решение политики (права: ступень лестницы) + выдержка графа → ПЛАНИРОВЩИК (сильная модель, инструменты tools.js) → черновик
      черновик → фильтр честности (honesty.reviewSync) → сверка чисел ядром (verify.check) → защита от утечки (ladder.guard: ответ, закрытые ступени, канарейки)
-   create({env, models:{reader, planner}, learner?, policy? (экземпляр слоя 3 или опции createPolicy), maxRounds?, route? 'auto'|'model'|'template'}) → {turn({task|C, k, mode, text, sid, canaries}) → {text, trace}}
+   create({env, models:{reader, planner}, learner?, policy? (экземпляр слоя 3 или опции createPolicy), experience? {store, budget} (слой 5: правила и связь решения), maxRounds?, route? 'auto'|'model'|'template'}) → {turn({task|C, k, mode, text, sid, canaries}) → {text, trace}}
    models.* — async(messages, tools?) → {content, tool_calls, usage, ms, rub}: Yandex AI Studio (models.yandex) или фейк (fake.js). */
 'use strict';
 const T=require('../../rk3/tutor');
@@ -37,7 +37,14 @@ function fallbackText(d,P,k){ const top=P.open[P.open.length-1], body=top?(top.r
 /* JSON-вызов в тексте ({"tool": имя, "args": {...}}) — для моделей без tool_calls */
 function textCall(s){ const j=R.parseJSON(s); return j&&typeof j.tool==='string'&&TL.NAMES.includes(j.tool)?{function:{name:j.tool,arguments:JSON.stringify(j.args||{})}}:null; }
 
-function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models||M.yandex(env), policy=PO.create(o.policy), steps=new Map();
+/* experience(x, d, F, sid): x = {store, budget?} | undefined. Ошибка памяти опыта не ломает ход — только пишется в trace. */
+async function experience(x,d,F,sid){ const out={rules:[]}; if(!x||!x.store) return out; const E=require('../experience');
+  try{ const rv=typeof E.retrieve==="function"?E.retrieve:E.retrieve.retrieve; out.rules=(await rv(x.store,d.ctx,{budget:x.budget==null?300:x.budget})).rules; }catch(e){ out.error='retrieve: '+String(e&&e.message||e).slice(0,120); }
+  if(sid&&F.ref) try{ await E.reward.link(x.store,{decision_id:d.decision_id,sid:String(sid),ref:F.ref,kc:F.kcs.map(n=>n.id),rules:out.rules.map(r=>r.id),t:Date.now()}); }
+    catch(e){ out.error=(out.error?out.error+'; ':'')+'link: '+String(e&&e.message||e).slice(0,120); }
+  return out; }
+
+function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models||M.yandex(env), policy=PO.create(o.policy||(o.experience&&o.experience.store?{store:o.experience.store}:undefined))   /* одно хранилище: ag_dec политики читает награда слоя 5 */, steps=new Map();
 
   const maxRounds=o.maxRounds||3, maxCalls=o.maxCalls||6;
   async function turn(inp){ const t0=Date.now(), C=inp.C||T.taskOf(inp.task), k=inp.k!=null?inp.k:(inp.task&&inp.task.k)||0, mode=inp.mode||(inp.task&&inp.task.mode)||'watch';
@@ -52,6 +59,8 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     const d=await policy.decide({record:rec,step:st0,mode,facts:F,learner:ls,attempted:inp.attempted});
     trace.decision={decision_id:d.decision_id,action:d.action,propensity:d.propensity,rung:d.rung,style:d.style,why:d.why,mode:d.ctx.mode,allowed_depth:d.ctx.allowed_depth,attempted:d.ctx.attempted};
     const P=L.permit(C,k,d.rung,{names:F.kcs.map(n=>n.title),mode}); steps.set(key,PO.advance(st0,d));
+    /* слой 5: допущенные правила памяти опыта и связь решения с учеником и шагом (без связи честная награда не начислится) */
+    const ex5=await experience(o.experience,d,F,inp.sid); trace.rules=ex5.rules.map(r=>r.id); if(ex5.error) trace.experience_error=ex5.error;
     /* 3. планировщик: только структура */
     const ex=X.build(C,k,P,{max:o.excerptMax||1000,focus:rec.kcs}), facts=factsOf(C,k,P,rec);
     const call=TL.executor({C,k,P,F,decision:d,learner:o.learner,sid:inp.sid,facts},trace.calls);
@@ -60,7 +69,7 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     const pre={};
     if(rec.answer!=null&&(d.style==='check'||d.style==='diagnose')){ const r=await call('mutants_explain',{answer:rec.answer},'runtime'); if(r.ok) pre.mutants_explain=r.result; }
     if(o.learner&&inp.sid){ const r=await call('learner_state',{},'runtime'); if(r.ok) pre.learner_state=r.result; }
-    const msgs=[{role:'system',content:SYSTEM},{role:'user',content:'Состояние: '+JSON.stringify(state)+(Object.keys(pre).length?'\nУже вызвано: '+JSON.stringify(pre):'')+'\n\nВыдержка из графа:\n'+ex.text}];
+    const msgs=[{role:'system',content:SYSTEM},{role:'user',content:'Состояние: '+JSON.stringify(state)+(Object.keys(pre).length?'\nУже вызвано: '+JSON.stringify(pre):'')+(ex5.rules.length?'\nПроверенные приёмы (допущены памятью опыта, применимы к этому шагу): '+JSON.stringify(ex5.rules.map(r=>({do:r.do,text:r.text}))):'')+'\n\nВыдержка из графа:\n'+ex.text}];
     trace.excerpt_tokens=ex.tokens; trace.prompt_tokens=X.tok(SYSTEM+msgs[1].content+JSON.stringify(TL.OFFER));
     let draft='', calls=0;
     /* шаблон без модели, если свободная речь не нужна */
