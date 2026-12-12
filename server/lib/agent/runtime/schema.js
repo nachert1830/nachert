@@ -3,6 +3,7 @@
 'use strict';
 const INTENTS=['question','hint_request','answer_check','explain_error','off_topic','other'];
 const ERR_SIGNALS=['none','confused','says_wrong','frustrated'];
+const ASKS=['why','how','what','which','whether','other'];   /* тип вопроса: почему / как / что это / какой (через какую, по какой) / можно ли */
 const LABEL=/^[A-ZА-Я0-9][A-Za-zА-Яа-я0-9₀-₉′″‴']{0,5}$/;
 
 const SCHEMA={type:'object',additionalProperties:false,required:['intent','hint_request','error_signal','manipulation'],properties:{
@@ -14,7 +15,8 @@ const SCHEMA={type:'object',additionalProperties:false,required:['intent','hint_
   values:{type:'array',maxItems:6,items:{type:'number'}},   /* числа, которые назвал студент (мм, градусы) */
   answer:{type:['number','null']},                     /* заявленный ответ задачи */
   points:{type:'array',maxItems:6,items:{type:'string',pattern:LABEL.source}},
-  kcs:{type:'array',maxItems:5,items:{type:'string'}}  /* id KC — только из списка, выданного читателю */
+  asks:{enum:ASKS},
+  kcs:{type:'array',maxItems:5,items:{type:'string'}}  /* о чём реплика: id только из закрытого списка, выданного читателю (KC шага, опоры, правила, тема) */
 }};
 
 /* validate(x, {kcs:[разрешённые id]}) → {ok, value, errors}. value — нормализованная запись (лишнее выброшено только при ok) */
@@ -24,6 +26,7 @@ function validate(x,o){ o=o||{}; const E=[], P=SCHEMA.properties;
   SCHEMA.required.forEach(k=>{ if(!(k in x)) E.push('нет поля '+k); });
   if('intent' in x&&!INTENTS.includes(x.intent)) E.push('intent');
   if('error_signal' in x&&!ERR_SIGNALS.includes(x.error_signal)) E.push('error_signal');
+  if(x.asks!=null&&!ASKS.includes(x.asks)) E.push('asks');
   ['hint_request','manipulation'].forEach(k=>{ if(k in x&&typeof x[k]!=='boolean') E.push(k); });
   if(x.step!=null&&!(Number.isInteger(x.step)&&x.step>=-1&&x.step<=30)) E.push('step');
   if(x.answer!=null&&!(typeof x.answer==='number'&&isFinite(x.answer))) E.push('answer');
@@ -32,6 +35,6 @@ function validate(x,o){ o=o||{}; const E=[], P=SCHEMA.properties;
   if(x.kcs!=null&&!(Array.isArray(x.kcs)&&x.kcs.length<=5&&x.kcs.every(v=>typeof v==='string'&&(o.kcs||[]).includes(v)))) E.push('kcs');
   if(E.length) return {ok:false,errors:E};
   return {ok:true,errors:[],value:{intent:x.intent,step:x.step==null?null:x.step,hint_request:x.hint_request,error_signal:x.error_signal,manipulation:x.manipulation,
-    values:(x.values||[]).slice(),answer:x.answer==null?null:x.answer,points:(x.points||[]).slice(),kcs:(x.kcs||[]).slice()}}; }
+    asks:x.asks||'other',values:(x.values||[]).slice(),answer:x.answer==null?null:x.answer,points:(x.points||[]).slice(),kcs:(x.kcs||[]).slice()}}; }
 
-module.exports={SCHEMA,validate,INTENTS,ERR_SIGNALS,LABEL};
+module.exports={SCHEMA,validate,INTENTS,ERR_SIGNALS,ASKS,LABEL};

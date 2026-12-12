@@ -104,9 +104,9 @@ test('проверка ответа: мутанты ядра вызываютс�
   const c=out.trace.calls.find(x=>x.tool==='mutants_explain'); assert.ok(c&&c.ok&&c.by==='runtime');
   assert.ok(!hasNum(out.text,ANS)); assert.ok(out.text.toLowerCase().includes(MI.DESC[mu.err_id.split(':').pop()].slice(1,25).toLowerCase()),out.text); assert.equal(out.trace.route,'template'); });
 
-test('выдержка из графа: не больше 3 тыс. токенов на запрос по всем шагам тем', ()=>{
+test('выдержка из графа: запрос (как в рантайме) не больше 3 тыс. токенов по всем шагам тем', ()=>{
   for(const t of ['perp','fig','apex','tsph','tcone','ttor','lsurf','proj','pl','csph','esph']){ const Q=TT.taskOf({id:t,seed:1001,k:0});
-    Q.q.steps.forEach((_,k)=>{ const b=X.build(Q,k,L.permit(Q,k,3)), all=X.tok(RT.SYSTEM)+b.tokens+X.tok(JSON.stringify(require('../lib/agent/runtime/tools').DEFS));
+    Q.q.steps.forEach((_,k)=>{ const b=X.build(Q,k,L.permit(Q,k,3),{max:1000}), all=X.tok(RT.SYSTEM)+b.tokens+X.tok(JSON.stringify(require('../lib/agent/runtime/tools').OFFER));
       assert.ok(all<=3000,t+':'+k+' '+all); assert.ok(b.facts.kcs.length>0||b.facts.steptype===null||true); }); } });
 
 test('модели: только Yandex AI Studio, gpt://каталог/модель/latest, размышление gpt-oss — low', async()=>{

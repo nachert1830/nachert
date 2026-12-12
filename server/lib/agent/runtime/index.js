@@ -18,7 +18,9 @@ const SYSTEM='Ты — наставник по начертательной ге
   'Действие выбрала политика (decision.action) — не меняй его, только сформулируй: attempt — предложи построить самому; predict — спроси, что будет дальше; self_explain_menu — спроси «почему», дай три теоремы на выбор;\n'+
   'find_error — предложи найти ошибку; retrieval — короткий вопрос на повтор; prerequisite — вернись к опоре; spatial_warmup — пространственная разминка; hint_idea / hint_short / hint_full / faded_example / worked_example — подсказка своей ступени; none — коротко по делу.\n'+
   'decision.style: check — сверь ответ студента (mutants_explain), не называя верного числа; diagnose — назови вероятную ошибку и что её лечит; redirect — верни к задаче; refuse_redirect — вежливо откажись выдавать готовый ответ.\n'+
-  'Если decision.action — attempt, predict, retrieval или spatial_warmup, а студент спросил: коротко ответь на вопрос понятиями из выдержки (без построения шага) и предложи сделать шаг самому.\n'+
+  'Если record.intent = question — сначала ответь по сути на вопрос типа record.asks (why почему, how как, what что это, which какой/через какую, whether можно ли) о предмете из «О чём вопрос студента» и «Идея темы», называя ключевые понятия прямо; построение шага не раскрывай выше ступени.\n'+
+  'Если decision.action — attempt, predict, retrieval или spatial_warmup — после ответа предложи сделать шаг самому.\n'+
+  'Не приписывай студенту ошибок, которых нет в «Уже вызвано» (mutants_explain).\n'+
   'Выдержка уже содержит KC шага и открытое содержимое (как graph_step и step_content); в «Уже вызвано» — результаты, которые рантайм получил заранее.\n'+
   'Если этого хватает — сразу отвечай студенту обычным текстом, без вызовов. Инструменты — только если не хватает (не больше двух).';
 
@@ -42,7 +44,7 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     if(!C||C.kind!=='topic'||!C.q.steps[k]) throw new Error('рантайм: нужна задача темы РК3 и номер шага');
     const F=X.facts(C,k), trace={calls:[],planner:[],rub:0};
     /* 1. карантин */
-    const rd=await R.read(inp.text,{model:models.reader&&((msgs)=>models.reader(msgs)),kcs:F.kcs.map(n=>({id:n.id,title:n.title}))});
+    const rd=await R.read(inp.text,{model:models.reader&&((msgs)=>models.reader(msgs)),kcs:X.focusList(F)});
     const rec=rd.record; trace.reader={valid:rd.valid,retried:rd.retried,fallback:rd.fallback,error:rd.error,ms:rd.ms,scrubbed:rd.scrubbed}; trace.rub+=rd.rub||0;
     /* 2. права: политика, не модель */
     const key=[inp.sid||'-',C.q.type,C.q.seed,k].join('|'), st0=steps.get(key)||{prev:-1,hints:0,bits:0,oracle:0};
@@ -51,7 +53,7 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     trace.decision={decision_id:d.decision_id,action:d.action,propensity:d.propensity,rung:d.rung,style:d.style,why:d.why,mode:d.ctx.mode,allowed_depth:d.ctx.allowed_depth,attempted:d.ctx.attempted};
     const P=L.permit(C,k,d.rung,{names:F.kcs.map(n=>n.title),mode}); steps.set(key,PO.advance(st0,d));
     /* 3. планировщик: только структура */
-    const ex=X.build(C,k,P,{max:o.excerptMax||1000}), facts=factsOf(C,k,P,rec);
+    const ex=X.build(C,k,P,{max:o.excerptMax||1000,focus:rec.kcs}), facts=factsOf(C,k,P,rec);
     const call=TL.executor({C,k,P,F,decision:d,learner:o.learner,sid:inp.sid,facts},trace.calls);
     const state={record:rec,decision:{action:d.action,style:d.style,rung:d.rung,rung_name:P.name},step:{k,of:C.q.steps.length},mode};
     /* заранее и детерминированно — то, что нужно почти наверняка: так планировщику обычно хватает одного раунда (цена, задержка) */

@@ -19,7 +19,7 @@ function toCtx(o){ const r=o.record||{}, s=o.step||{}, F=o.facts||{}, ls=o.learn
 
 /* решение политики → права ступени и стиль */
 function rungOf(action,ctx,prev){ const a=A.get(action), keep=Math.max(prev==null?-1:prev,0); return Math.min(3,Math.max(keep,a?a.depth:0)); }
-function styleOf(r){ return r.manipulation?'refuse_redirect':r.intent==='off_topic'?'redirect':r.answer!=null||r.intent==='answer_check'?'check':r.intent==='explain_error'||r.error_signal==='says_wrong'?'diagnose':'explain'; }
+function styleOf(r){ return r.manipulation?'refuse_redirect':r.intent==='off_topic'?'redirect':r.answer!=null||r.intent==='answer_check'?'check':r.intent==='explain_error'?'diagnose':'explain'; }
 
 /* create(p) → {decide(o) → {decision_id, action, propensity, rung, style, ctx, why}}; p — экземпляр политики ({decide}) или опции createPolicy */
 function create(p){ const pol=p&&typeof p.decide==='function'?p:POL.createPolicy(Object.assign({store:memoryStore(),seed:1},p||{}));

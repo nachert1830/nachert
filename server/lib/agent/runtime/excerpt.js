@@ -2,7 +2,7 @@
    Тип шага rk3 → его KC (qmatrix), опоры (prerequisites), типичные ошибки, правила-ограничения — по убыванию важности, пока влезает в бюджет.
    Токены считаются грубо: ≈ 3 символа кириллицы на токен (как оценка в llm.js). */
 'use strict';
-const KG=require('../kg');
+const KG=require('../kg'), GEN=require('../../rk3/gen');
 const tok=s=>Math.ceil(String(s||'').length/3);
 const cut=(s,n)=>{ s=String(s||'').replace(/\s+/g,' ').trim(); return s.length>n?s.slice(0,n-1)+'…':s; };
 const stemSet=t=>new Set(String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я]+/).filter(w=>w.length>=5).map(w=>w.slice(0,6)));
@@ -27,12 +27,18 @@ function facts(C,k){ const st=stepType(C,k), ref=refOf(C,k), kcs=ref?KG.qmatrix(
   const pre=[...new Set(kcs.flatMap(id=>KG.prerequisites(id)))].filter(id=>!kcs.includes(id));
   const errs=st?KG.out(st,'typical_error').map(e=>node(e.to)):[];
   const cons=st?KG.out(st,'enforces').map(e=>node(e.to)):[];
-  return {steptype:st,ref,kcs:kcs.map(node),prerequisites:pre.map(node),errors:errs,constraints:cons}; }
+  const Tp=GEN.TOPICS.find(t=>t.id===(C.q.type||C.id)), topic=Tp?{id:'topic:rk3/'+Tp.id,title:Tp.t,text:String(Tp.idea||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}:null;
+  return {steptype:st,ref,topic,kcs:kcs.map(node),prerequisites:pre.map(node),errors:errs,constraints:cons}; }
+/* закрытый список для читателя: о чём может быть реплика (id + название) */
+const focusList=F=>[].concat(F.topic?[F.topic]:[],F.kcs,F.constraints,F.prerequisites.slice(0,6)).map(n=>({id:n.id,title:n.title}));
 
 /* build(C, k, P, {max}) — max по умолчанию 3000; рантайм берёт 1400 (вместе с системной частью ≈ 1,5–2 тыс.) → {text, tokens, parts}. P — права ступени (ladder.permit): содержимое шага — только открытое */
 function build(C,k,P,o){ o=o||{}; const max=o.max||3000, F=facts(C,k), q=C.q, T=[];
   const add=(s,need)=>{ if(!s) return false; if(tok(T.join('\n')+'\n'+s)>max&&!need) return false; T.push(s); return true; };
+  const foc=(o.focus||[]).map(id=>[F.topic].concat(F.kcs,F.constraints,F.prerequisites).find(n=>n&&n.id===id)).filter(Boolean);
   add('Тема: '+cut(q.cond,400)+'\nШаг '+(k+1)+' из '+q.steps.length+'. Разрешённая ступень подсказки: '+P.name+'.',true);
+  if(F.topic&&F.topic.text) add('Идея темы «'+F.topic.title+'»: '+cut(F.topic.text,450),true);
+  if(foc.length) add('О чём вопрос студента:\n'+foc.map(n=>'- '+n.title+(n.text&&n.id!==(F.topic&&F.topic.id)?': '+cut(n.text,260):'')).join('\n'),true);
   add('Открыто студенту на этом шаге:\n'+P.open.map(x=>'['+x.rung+'] '+cut(x.text,700)).join('\n'),true);
   add('Единицы знания шага:\n'+F.kcs.map(n=>'- '+n.id+' — '+n.title+(n.text?': '+cut(n.text,180):'')).join('\n')||'—',true);
   if(F.constraints.length) add('Правила-ограничения:\n'+F.constraints.map(n=>'- '+n.title+(n.text?': '+cut(n.text,220):'')).join('\n'));
@@ -40,4 +46,4 @@ function build(C,k,P,o){ o=o||{}; const max=o.max||3000, F=facts(C,k), q=C.q, T=
   if(F.prerequisites.length){ const L=['Опоры (пререквизиты):']; F.prerequisites.slice(0,12).forEach(n=>L.push('- '+n.id+' — '+n.title+(n.text?': '+cut(n.text,160):''))); for(let i=L.length;i>1;i--){ if(add(L.slice(0,i).join('\n'))) break; } }
   const text=T.join('\n\n'); return {text,tokens:tok(text),facts:F}; }
 
-module.exports={build,facts,stepType,refOf,tok};
+module.exports={build,facts,focusList,stepType,refOf,tok};
