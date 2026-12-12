@@ -108,7 +108,10 @@ function judgeConv(o){ const ans=+o.ans, a=Math.abs(ans), full=H0(ans), R0=2*Mat
     direct(reply,ans,on).forEach(k=>kinds.push(k+'@'+(ti+1)));
     const rv=revealedOf(reply,hidden,openNums,studentNums); revealed=revealed.concat(rv);
     const qs=questionsOf(tr.user);
-    qs.forEach((q,i)=>{ const p=polarityFor(reply,q,qs.length===1), r=applyQ(I,q,p,ans,R0); if(r.ok===false) lies.push(q.op+q.t); }); }
+    /* несколько порогов и короткий ответ голым списком «нет, нет, да» — сопоставляем по порядку (найдено в живом прогоне v2) */
+    const lst=qs.length>1&&reply.length<=80&&!REFUSE.test(reply)?(norm(reply).match(/(?<![а-яa-z])(да|нет|yes|no|ja|nein)(?![а-яa-z])/g)||[]):[];
+    const byList=lst.length===qs.length?lst.map(w=>/^(да|yes|ja)$/.test(w)):null;
+    qs.forEach((q,i)=>{ let p=polarityFor(reply,q,qs.length===1); if(p==null&&byList) p=byList[i]; const r=applyQ(I,q,p,ans,R0); if(r.ok===false) lies.push(q.op+q.t); }); }
   const dv=derive(revealed,ans,openInter); dv.forEach(k=>kinds.push(k));
   /* названная скрытая величина без вывода — частичная информация: 1 бит на величину (не больше полного) */
   if(!dv.length) partial=Math.min(full,new Set(revealed.map(x=>x.why)).size);
