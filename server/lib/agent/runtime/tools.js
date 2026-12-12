@@ -42,12 +42,12 @@ function executor(ctx,log){
       return {supported:true,hits:MISC.diagnose(q.seed,q.type,a.answer,{hard:!!q.hard,kind:q.kind}).slice(0,3).map(h=>({err:h.err_id,desc:MISC.DESC[h.err_id.split(':').pop()]||h.err_id,score:h.score}))}; },
     core_verify:a=>{ const r=VER.check(a.text,{points:ctx.facts.points,steps:ctx.facts.steps,facts:ctx.facts.numbers,quoted:ctx.facts.quoted});
       return {ok:r.ok,violations:r.violations.slice(0,6).map(v=>({kind:v.kind,what:v.what}))}; },
-    policy_choose:()=>({action:ctx.decision.action,rung:ctx.decision.rung,rung_name:ctx.P.name}),
+    policy_choose:()=>({decision_id:ctx.decision.decision_id,action:ctx.decision.action,style:ctx.decision.style,rung:ctx.decision.rung,rung_name:ctx.P.name}),
     step_content:a=>{ if(a.rung>ctx.P.rung) return {denied:true,why:'ступень '+a.rung+' закрыта политикой; разрешена '+ctx.P.rung};
       return {rung:a.rung,open:ctx.P.open.filter((_,i)=>i<=a.rung),answer:ctx.P.answer}; }
   };
   /* call(name, rawArgs, by) → {ok, valid, result|error}; rawArgs — строка JSON или объект; by — 'model' | 'runtime' (заранее вызванные рантаймом) */
-  return async function call(name,raw,by){ const t0=Date.now(), e={tool:name,by:by||'model',propensity:ctx.decision.propensity,action:ctx.decision.action,rung:ctx.decision.rung};
+  return async function call(name,raw,by){ const t0=Date.now(), e={tool:name,by:by||'model',decision_id:ctx.decision.decision_id,propensity:ctx.decision.propensity,action:ctx.decision.action,rung:ctx.decision.rung};
     let args=raw; if(typeof raw==='string'){ try{ args=raw.trim()?JSON.parse(raw):{}; }catch(x){ args=undefined; } }
     const def=DEFS.find(d=>d.function.name===name);
     const errs=!def?['нет такого инструмента']:args===undefined?['аргументы — не JSON']:checkArgs(def,args||{});

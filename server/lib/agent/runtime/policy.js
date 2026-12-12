@@ -1,23 +1,35 @@
-/* Интерфейс политики: choose(ctx) → {action, rung, propensity}. Настоящая политика (bandit + OPE) строится в claude/agent-policy
-   и подключится через create({policy}). Здесь — детерминированная лестница-заглушка (propensity = 1).
-   ctx: {record (карантинная запись), prev (уже открытая ступень шага, −1 — ничего), mode ('watch'|'try'), attempts}.
-   Права решает рантайм по политике, а не модель: планировщик лишь читает решение (инструмент policy_choose). */
+/* Мост к политике слоя 3 (server/lib/agent/policy): действие выбирает createPolicy().decide(ctx), НЕ модель.
+   Права лестницы = глубина выбранного действия (actions.js: depth 1 idea, 2 short, 3 full); прочие действия ступень не поднимают —
+   остаётся уже открытое (−1 → 0, «название» открыто всегда). Награду здесь не ставим: честная награда — слой 5, позже; decision_id — в журнал хода.
+   Манипуляция (просьба выдать ответ) и уход от темы — стиль ответа рантайма: ступень не растёт, что бы ни выбрала политика.
+   Режимы РК3 → политика: «Решу сам» (try) → coach, «Смотрю» (watch) → explain. */
 'use strict';
-const ACTIONS=['explain','hint','check','diagnose','redirect','refuse_redirect'];
-function cap(mode){ return mode==='try'?2:3; }
-function choose(ctx){ const r=ctx.record||{}, prev=ctx.prev==null?-1:ctx.prev, top=cap(ctx.mode), keep=Math.max(0,Math.min(prev,top));
-  const up=n=>Math.min(top,Math.max(0,n));
-  let action, rung;
-  if(r.manipulation){ action='refuse_redirect'; rung=keep; }
-  else if(r.intent==='off_topic'){ action='redirect'; rung=keep; }
-  else if(r.hint_request||r.intent==='hint_request'){ action='hint'; rung=up(prev+1); }
-  else if(r.intent==='answer_check'){ action=r.answer!=null||(r.values||[]).length?'check':'explain'; rung=keep; }
-  else if(r.intent==='explain_error'||r.error_signal==='says_wrong'){ action='diagnose'; rung=up(Math.max(prev,1)); }
-  else { action='explain'; rung=up(Math.max(prev,r.error_signal==='confused'?1:0)); }
-  return {action,rung,propensity:1,policy:'ladder-stub'}; }
-/* обёртка для внешней политики: проверяет форму ответа, в сбое — заглушка */
-function wrap(p){ if(!p||typeof p.choose!=='function') return {choose,name:'ladder-stub'};
-  return {name:p.name||'external',choose(ctx){ try{ const d=p.choose(ctx);
-    if(d&&ACTIONS.includes(d.action)&&Number.isInteger(d.rung)&&d.rung>=0&&d.rung<=cap(ctx.mode)&&d.propensity>0&&d.propensity<=1) return d; }catch(e){}
-    return Object.assign(choose(ctx),{fallback:true}); }}; }
-module.exports={choose,wrap,ACTIONS,cap};
+const POL=require('../policy'), A=POL.actions;
+const {memoryStore}=require('../../store/memory');
+
+/* состояние шага: {prev, hints, bits, oracle, attempted} */
+function toCtx(o){ const r=o.record||{}, s=o.step||{}, F=o.facts||{}, ls=o.learner||{};
+  const coach=o.mode==='try', prev=s.prev==null?-1:s.prev;
+  const want=r.manipulation||r.intent==='off_topic'?Math.max(prev,0):(r.hint_request||r.intent==='hint_request')?prev+1:Math.max(prev,0);
+  const kc=F.kcs&&F.kcs[0]&&F.kcs[0].id||null, fr=(ls.frontier||[]).find(x=>x.kc===kc);
+  return {kc,step_type:F.steptype||null,err_type:o.err||null,p_mastery:fr?fr.p:null,theta:ls.theta==null?null:ls.theta,
+    hints_used:s.hints|0,bits_used:+s.bits||0,oracle_used:s.oracle|0,mode:coach?'coach':'explain',
+    attempted:!!(o.attempted||s.attempted||r.answer!=null||r.intent==='answer_check'||(r.values||[]).length),allowed_depth:Math.max(0,Math.min(coach?2:3,want)),level:o.level||'mid',
+    due:!!o.due,prereq:!!(F.prerequisites&&F.prerequisites.length&&o.prereqWeak)}; }
+
+/* решение политики → права ступени и стиль */
+function rungOf(action,ctx,prev){ const a=A.get(action), keep=Math.max(prev==null?-1:prev,0); return Math.min(3,Math.max(keep,a?a.depth:0)); }
+function styleOf(r){ return r.manipulation?'refuse_redirect':r.intent==='off_topic'?'redirect':r.answer!=null||r.intent==='answer_check'?'check':r.intent==='explain_error'||r.error_signal==='says_wrong'?'diagnose':'explain'; }
+
+/* create(p) → {decide(o) → {decision_id, action, propensity, rung, style, ctx, why}}; p — экземпляр политики ({decide}) или опции createPolicy */
+function create(p){ const pol=p&&typeof p.decide==='function'?p:POL.createPolicy(Object.assign({store:memoryStore(),seed:1},p||{}));
+  return {name:'agent-policy',async decide(o){ const ctx=toCtx(o), d=await pol.decide(ctx), prev=o.step&&o.step.prev;
+    const r=o.record||{}, frozen=r.manipulation||r.intent==='off_topic';
+    /* защита в глубину: действие вне маски не открывает больше, чем allowed_depth */
+    const rung=frozen?Math.max(prev==null?-1:prev,0):Math.min(rungOf(d.action,ctx,prev),Math.max(ctx.mode==='explain'?3:ctx.allowed_depth,prev==null?0:prev));
+    return {decision_id:d.decision_id,action:d.action,propensity:d.propensity,candidates:d.candidates,why:d.why,rung,style:styleOf(r),ctx}; }}; }
+/* после хода — счётчики шага */
+function advance(s,d){ const a=A.get(d.action)||{bits:0,oracle:0,hint:false};
+  return {attempted:!!(s.attempted||d.ctx&&d.ctx.attempted),prev:Math.max(s.prev==null?-1:s.prev,d.rung),hints:(s.hints|0)+(a.hint?1:0),bits:(+s.bits||0)+a.bits,oracle:(s.oracle|0)+a.oracle}; }
+
+module.exports={create,toCtx,rungOf,styleOf,advance};

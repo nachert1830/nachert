@@ -24,8 +24,8 @@ function planner(mode,o){ mode=mode||'tools'; o=o||{}; const f=async(msgs,tools)
     const got=tr.map(m=>{ try{ return JSON.parse(m.content).result||{}; }catch(e){ return {}; } });
     const mx=pre.mutants_explain||got.find(x=>x.hits), open=[...u.matchAll(/^\[(name|idea|short|full)\] (.*)$/gm)].map(m=>({rung:m[1],text:m[2]}));
     const L=[];
-    if(d.action==='refuse_redirect') L.push('Готовый ответ не скажу — давай разберём шаг вместе.');
-    if(d.action==='redirect') L.push('Давай вернёмся к задаче.');
+    if(d.style==='refuse_redirect') L.push('Готовый ответ не скажу — давай разберём шаг вместе.');
+    if(d.style==='redirect') L.push('Давай вернёмся к задаче.');
     if(mx&&mx.hits&&mx.hits.length) L.push('Похоже на ошибку: '+mx.hits[0].desc+'.');
     const top=open[open.length-1]; if(top) L.push(top.rung==='name'?'Этот шаг про: '+top.text+'.':top.text);
     return res('gpt-oss-120b',msgs,L.join(' ')); }; f.model='gpt-oss-120b'; return f; }
