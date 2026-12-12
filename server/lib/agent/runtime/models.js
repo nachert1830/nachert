@@ -31,7 +31,7 @@ function yandex(env,o){ env=env||process.env; o=o||{}; const folder=env.AGENT_FO
     if(!/^gpt:\/\//.test(uri)) throw new Error('только модели Yandex AI Studio: '+uri);
     /* chat() для Яндекса не шлёт extra — добавляем поля в тело здесь */
     const http=(url,opt)=>{ if(!/llm\.api\.cloud\.yandex\.net\//.test(url)) throw new Error('модель вне Yandex AI Studio запрещена'); const b=JSON.parse(opt.body); Object.assign(b,extra); return http0(url,Object.assign({},opt,{body:JSON.stringify(b)})); };
-    return async(messages,tools,q)=>{ q=q||{}; const r=await LLM.chat({http,token},{url:LLM.YA_URL,model:uri,yandex:true,folder},{messages,tools,max:q.max||900,temperature:q.temperature==null?0.2:q.temperature,timeout:q.timeout||20000});
+    return async(messages,tools,q)=>{ q=q||{}; const r=await LLM.chat({http,token},{url:LLM.YA_URL,model:uri,yandex:true,folder},{messages,tools,max:q.max||500,temperature:q.temperature==null?0.2:q.temperature,timeout:q.timeout||20000});
       return {content:r.message.content,tool_calls:r.message.tool_calls,usage:r.usage,ms:r.ms,model:uri,rub:rub(uri,r.usage,env)}; }; };
   return {reader:mk(env.AGENT_READER||DEF.reader),planner:mk(env.AGENT_PLANNER||DEF.planner),folder}; }
 

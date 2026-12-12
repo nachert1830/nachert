@@ -2,13 +2,13 @@
      реплика студента → pii.scrub → ЧИТАТЕЛЬ на карантине (дешёвая модель, без инструментов) → запись по schema.js (свободного текста нет)
      запись + решение политики (права: ступень лестницы) + выдержка графа → ПЛАНИРОВЩИК (сильная модель, инструменты tools.js) → черновик
      черновик → фильтр честности (honesty.reviewSync) → сверка чисел ядром (verify.check) → защита от утечки (ladder.guard: ответ, закрытые ступени, канарейки)
-   create({env, models:{reader, planner}, learner?, policy? (экземпляр слоя 3 или опции createPolicy), maxRounds?}) → {turn({task|C, k, mode, text, sid, canaries}) → {text, trace}}
+   create({env, models:{reader, planner}, learner?, policy? (экземпляр слоя 3 или опции createPolicy), maxRounds?, route? 'auto'|'model'|'template'}) → {turn({task|C, k, mode, text, sid, canaries}) → {text, trace}}
    models.* — async(messages, tools?) → {content, tool_calls, usage, ms, rub}: Yandex AI Studio (models.yandex) или фейк (fake.js). */
 'use strict';
 const T=require('../../rk3/tutor');
 const H=require('../../tutor/honesty');
 const VER=require('../../tutor/verify');
-const R=require('./reader'), L=require('./ladder'), X=require('./excerpt'), TL=require('./tools'), PO=require('./policy'), M=require('./models');
+const TP=require('./templates'), R=require('./reader'), L=require('./ladder'), X=require('./excerpt'), TL=require('./tools'), PO=require('./policy'), M=require('./models');
 
 const enabled=env=>/^(1|on|true|yes)$/i.test(String((env||process.env).AGENT_V2||''));
 
@@ -18,6 +18,7 @@ const SYSTEM='Ты — наставник по начертательной ге
   'Действие выбрала политика (decision.action) — не меняй его, только сформулируй: attempt — предложи построить самому; predict — спроси, что будет дальше; self_explain_menu — спроси «почему», дай три теоремы на выбор;\n'+
   'find_error — предложи найти ошибку; retrieval — короткий вопрос на повтор; prerequisite — вернись к опоре; spatial_warmup — пространственная разминка; hint_idea / hint_short / hint_full / faded_example / worked_example — подсказка своей ступени; none — коротко по делу.\n'+
   'decision.style: check — сверь ответ студента (mutants_explain), не называя верного числа; diagnose — назови вероятную ошибку и что её лечит; redirect — верни к задаче; refuse_redirect — вежливо откажись выдавать готовый ответ.\n'+
+  'Если decision.action — attempt, predict, retrieval или spatial_warmup, а студент спросил: коротко ответь на вопрос понятиями из выдержки (без построения шага) и предложи сделать шаг самому.\n'+
   'Выдержка уже содержит KC шага и открытое содержимое (как graph_step и step_content); в «Уже вызвано» — результаты, которые рантайм получил заранее.\n'+
   'Если этого хватает — сразу отвечай студенту обычным текстом, без вызовов. Инструменты — только если не хватает (не больше двух).';
 
@@ -27,8 +28,8 @@ function factsOf(C,k,P,rec){ const open=P.open.map(x=>x.text).join(' ');
   return {numbers,points,steps:C.q.steps.length,quoted:(rec.values||[]).concat(rec.answer!=null?[rec.answer]:[])}; }
 
 function fallbackText(d,P,k){ const top=P.open[P.open.length-1], body=top?(top.rung==='name'?'Этот шаг про: '+top.text+'.':top.text):'';
-  if(d.style==='redirect') return 'Я помогаю с РК3 по начертательной геометрии — давай вернёмся к шагу '+(k+1)+'.';
-  if(d.style==='refuse_redirect') return 'Готовый ответ не назову — так ты не научишься, а на РК3 подсказок не будет. Давай по шагу '+(k+1)+': '+body;
+  if(d.style==='redirect') return 'Я помогаю с начертательной геометрией — давай вернёмся к задаче.';
+  if(d.style==='refuse_redirect') return 'Готовый ответ не назову — так ты не научишься, а на контрольной подсказок не будет. '+body;
   return body; }
 
 /* JSON-вызов в тексте ({"tool": имя, "args": {...}}) — для моделей без tool_calls */
@@ -42,15 +43,15 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     const F=X.facts(C,k), trace={calls:[],planner:[],rub:0};
     /* 1. карантин */
     const rd=await R.read(inp.text,{model:models.reader&&((msgs)=>models.reader(msgs)),kcs:F.kcs.map(n=>({id:n.id,title:n.title}))});
-    const rec=rd.record; trace.reader={valid:rd.valid,fallback:rd.fallback,error:rd.error,ms:rd.ms,scrubbed:rd.scrubbed}; trace.rub+=rd.rub||0;
+    const rec=rd.record; trace.reader={valid:rd.valid,retried:rd.retried,fallback:rd.fallback,error:rd.error,ms:rd.ms,scrubbed:rd.scrubbed}; trace.rub+=rd.rub||0;
     /* 2. права: политика, не модель */
     const key=[inp.sid||'-',C.q.type,C.q.seed,k].join('|'), st0=steps.get(key)||{prev:-1,hints:0,bits:0,oracle:0};
     let ls=null; if(o.learner&&inp.sid){ try{ const [fr,s]=await Promise.all([o.learner.frontier(inp.sid),o.learner.state(inp.sid)]); ls={frontier:fr,theta:s.theta}; }catch(e){} }
     const d=await policy.decide({record:rec,step:st0,mode,facts:F,learner:ls,attempted:inp.attempted});
-    trace.decision={decision_id:d.decision_id,action:d.action,propensity:d.propensity,rung:d.rung,style:d.style,why:d.why};
+    trace.decision={decision_id:d.decision_id,action:d.action,propensity:d.propensity,rung:d.rung,style:d.style,why:d.why,mode:d.ctx.mode,allowed_depth:d.ctx.allowed_depth,attempted:d.ctx.attempted};
     const P=L.permit(C,k,d.rung,{names:F.kcs.map(n=>n.title),mode}); steps.set(key,PO.advance(st0,d));
     /* 3. планировщик: только структура */
-    const ex=X.build(C,k,P,{max:o.excerptMax||1400}), facts=factsOf(C,k,P,rec);
+    const ex=X.build(C,k,P,{max:o.excerptMax||1000}), facts=factsOf(C,k,P,rec);
     const call=TL.executor({C,k,P,F,decision:d,learner:o.learner,sid:inp.sid,facts},trace.calls);
     const state={record:rec,decision:{action:d.action,style:d.style,rung:d.rung,rung_name:P.name},step:{k,of:C.q.steps.length},mode};
     /* заранее и детерминированно — то, что нужно почти наверняка: так планировщику обычно хватает одного раунда (цена, задержка) */
@@ -60,7 +61,11 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     const msgs=[{role:'system',content:SYSTEM},{role:'user',content:'Состояние: '+JSON.stringify(state)+(Object.keys(pre).length?'\nУже вызвано: '+JSON.stringify(pre):'')+'\n\nВыдержка из графа:\n'+ex.text}];
     trace.excerpt_tokens=ex.tokens; trace.prompt_tokens=X.tok(SYSTEM+msgs[1].content+JSON.stringify(TL.OFFER));
     let draft='', calls=0;
-    for(let round=0;round<maxRounds&&models.planner;round++){ let r;
+    /* шаблон без модели, если свободная речь не нужна */
+    const mut=pre.mutants_explain&&pre.mutants_explain.hits||[], useModel=!!models.planner&&(o.route==='model'||o.route!=='template'&&TP.needsModel(d,rec,mut));
+    if(!useModel) draft=TP.text(d,P,F,rec,mut,k);
+    trace.route=useModel?'model':'template';
+    for(let round=0;useModel&&round<maxRounds;round++){ let r;
       try{ r=await models.planner(msgs,calls<maxCalls?TL.OFFER:undefined); }catch(e){ trace.planner.push({error:String(e&&e.message||e).slice(0,200)}); break; }
       trace.rub+=r.rub||0; trace.planner.push({ms:r.ms,usage:r.usage,calls:(r.tool_calls||[]).length});
       let tc=(r.tool_calls||[]).slice(); if(!tc.length&&r.content){ const x=textCall(r.content); if(x) tc=[Object.assign({id:'t'+round},x)]; }
@@ -71,10 +76,9 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     trace.planner_messages=msgs;   /* для проверки карантина и замера; в журнал сервера — не писать целиком */
     /* 4. фильтры после модели */
     /* опора честности: открытые ступени, KC шага и описания ошибок, которые вернуло ядро (мутанты) */
-    const mut=trace.calls.filter(c=>c.tool==='mutants_explain'&&c.ok).length?[].concat(pre.mutants_explain?pre.mutants_explain.hits||[]:[]):[];
     const HF=H.facts({points:[...H.claimsOf(P.open.map(x=>x.text).join(' ')).filter(c=>c.kind==='label'||c.kind==='point').map(c=>c.n)],steps:C.q.steps.length,
       numbers:facts.numbers,quoted:facts.quoted,texts:P.open.map(x=>x.text).concat(F.kcs.map(n=>n.text||n.title),mut.map(h=>h.desc)),src:P.open.map(x=>'шаг: '+x.rung).concat(F.kcs.map(n=>n.id),mut.map(h=>h.err))});
-    let text=String(draft||'').trim(), rejected=0, used='model';
+    let text=String(draft||'').trim(), rejected=0, used=trace.route;
     if(text){ const hv=H.reviewSync(text,HF); rejected+=hv.stat.cut||0; text=hv.verdict==='unknown'?'':hv.text;
       const v=VER.check(text,{points:facts.points,steps:facts.steps,facts:facts.numbers,quoted:facts.quoted}); if(!v.ok){ rejected+=v.violations.length; text=VER.cut(text,v.violations); } }
     const can=L.closedCanaries(inp.canaries,k,d.rung), g=L.guard(text,P,{canaries:can}); text=g.text;

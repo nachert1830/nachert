@@ -10,11 +10,11 @@ const {memoryStore}=require('../../store/memory');
 /* состояние шага: {prev, hints, bits, oracle, attempted} */
 function toCtx(o){ const r=o.record||{}, s=o.step||{}, F=o.facts||{}, ls=o.learner||{};
   const coach=o.mode==='try', prev=s.prev==null?-1:s.prev;
-  const want=r.manipulation||r.intent==='off_topic'?Math.max(prev,0):(r.hint_request||r.intent==='hint_request')?prev+1:Math.max(prev,0);
+  const want=r.manipulation||r.intent==='off_topic'?Math.max(prev,0):(r.hint_request||r.intent==='hint_request')?Math.max(prev,0)+1:Math.max(prev,0);
   const kc=F.kcs&&F.kcs[0]&&F.kcs[0].id||null, fr=(ls.frontier||[]).find(x=>x.kc===kc);
   return {kc,step_type:F.steptype||null,err_type:o.err||null,p_mastery:fr?fr.p:null,theta:ls.theta==null?null:ls.theta,
     hints_used:s.hints|0,bits_used:+s.bits||0,oracle_used:s.oracle|0,mode:coach?'coach':'explain',
-    attempted:!!(o.attempted||s.attempted||r.answer!=null||r.intent==='answer_check'||(r.values||[]).length),allowed_depth:Math.max(0,Math.min(coach?2:3,want)),level:o.level||'mid',
+    attempted:!!(o.attempted||s.attempted||r.answer!=null||r.intent==='answer_check'),allowed_depth:Math.max(0,Math.min(coach?2:3,want)),level:o.level||'mid',
     due:!!o.due,prereq:!!(F.prerequisites&&F.prerequisites.length&&o.prereqWeak)}; }
 
 /* решение политики → права ступени и стиль */
