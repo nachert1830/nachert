@@ -3,7 +3,7 @@
    честная награда — только поздняя самостоятельная попытка, проверенная ядром (experience/reward.js).
      compute({ev, ui, now, cur:{pos, ref, kcs}, pace:{med, p10, n}}, P?) → F (чистая функция; сим и офлайн-скрипт зовут её же)
      offer(F, {sid, pos, ui, now}, P?) → {mo: error|stuck|leave|predict} | {mo: null, why} — выйти ли агенту самому с одной строкой
-     ctxOf(F) → поля контекста политики {feat, struggle, gaming, fatigue, over, kc_n, gap_days, pace, last_action, hint_open}
+     ctxOf(F, off?) → поля контекста политики (off — выключенные флагом части OFF: маски gaming|stuck|leave|fatigue, recall, cell → feat_off) {feat, struggle, gaming, fatigue, over, kc_n, gap_days, pace, last_action, hint_open}
      create({store, now?, params?}) → {record(sid, v, {ref}), list(sid), pace(ref), of(sid, cur, ev), prune(sid)} — хранилище: ag_ix
        (h = 'ui|' + ученик, r = время36|случайное — события UI; h = 'pace|' + ref, r = '0' — гистограмма log-секунд до первой попытки).
    Признаки (окна и сроки — DEF):
@@ -122,9 +122,12 @@ function compute(x,P){ P=params(P); const now=x.now, cur=x.cur||{}, ttl=now-P.wi
   return F; }
 
 /* поля контекста политики (policy/actions.js читает их только при feat) */
-function ctxOf(F){ if(!F||!F.feat) return {};
-  return {feat:1, struggle:F.struggle, gaming:!!F.gaming.on, fatigue:!!F.fatigue.on, over:F.calib.over, kc_n:F.kc_n, gap_days:F.gap_days,
-    pace:F.pace?F.pace.z:null, last_action:F.last_action, hint_open:F.hint_open, pref:F.size.pref}; }
+/* off — выключенные флагом части (OFF): маски gaming | stuck | leave | fatigue, приём recall, cell — дробление ячеек политики по борьбе */
+const OFF=['gaming','stuck','leave','fatigue','recall','cell'];
+function ctxOf(F,off){ if(!F||!F.feat) return {};
+  const o=(off||[]).filter(x=>OFF.indexOf(x)>=0);
+  return Object.assign(o.length?{feat_off:o}:{},{feat:1, struggle:F.struggle, gaming:!!F.gaming.on, fatigue:!!F.fatigue.on, over:F.calib.over, kc_n:F.kc_n, gap_days:F.gap_days,
+    pace:F.pace?F.pace.z:null, last_action:F.last_action, hint_open:F.hint_open, pref:F.size.pref}); }
 
 /* выйти ли с предложением: 4 момента, иначе молчать. Не чаще одного показа на шаг; после 2 «смахнул» за 10 мин — тишина;
    низкий отклик (go < 20 % при n ≥ 5) — только ошибка и буксование. «Предскажи» — в начале шага (до попытки, < 15 с), детерминированно у 25 % шагов */
@@ -146,7 +149,7 @@ function offer(F,o,P){ P=params(P); o=o||{}; const now=o.now!=null?o.now:F.at, u
 function quant(h,q,P){ const n=h&&h.n|0; if(n<P.pace.n) return null; const B=h.b||{}; let c=0, need=q*n;
   for(let i=0;i<=Math.ceil(P.pace.max/P.pace.bin);i++){ c+=B[i]|0; if(c>=need) return (i+0.5)*P.pace.bin; } return P.pace.max; }
 
-function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('features: store'); const now=o.now||Date.now, P=params(o.params);
+function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('features: store'); const now=o.now||Date.now, P=params(o.params), off=(o.off||[]).filter(x=>OFF.indexOf(x)>=0);
   const H=sid=>'ui|'+sid, PH=ref=>({h:'pace|'+ref, r:'0'});
   async function list(sid){ const t=now(); return (await store.query(IX,H(sid))).filter(u=>u.at>=t-P.win.ttl); }
   async function paceGet(ref){ if(!ref) return null; const h=await store.get(IX,PH(ref)); return {med:quant(h,0.5,P), p10:quant(h,0.1,P), n:h?h.n|0:0}; }
@@ -167,6 +170,6 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('fe
     const F=compute({ev:ev||[], ui, now:t, cur, pace:Object.assign(ref=>cache.has(ref)?cache.get(ref).p10:null,{med:pc&&pc.med, p10:pc&&pc.p10})},P);
     return {F, ui}; }
   async function prune(sid){ const t=now(); let n=0; for(const u of await store.query(IX,H(sid))) if(u.at<t-P.win.ttl){ await store.del(IX,{h:u.h,r:u.r}); n++; } return n; }
-  return {record, list, of, prune, pace:paceGet, params:P}; }
+  return {record, list, of, prune, pace:paceGet, params:P, off, ctx:F=>ctxOf(F,off)}; }
 
-module.exports={DEF,params,compute,ctxOf,offer,create,HINTS,stuckOf,leavingOf,gamingOf,calibOf,responseOf,fatigueOf,persistOf};
+module.exports={DEF,OFF,params,compute,ctxOf,offer,create,HINTS,stuckOf,leavingOf,gamingOf,calibOf,responseOf,fatigueOf,persistOf};

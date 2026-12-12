@@ -9,6 +9,8 @@
        beh — поведение студентов (таблица гипотез → beh: прокликивание, усталость и уход; свой поток случайных чисел) и события шторки
        (ui/contract: ag_vis, ag_idle) в признаки; feat — рантайм видит признаки (features/: контекст и маски) и приём «По памяти» (recall).
        Сравнение «с признаками» и «без» — beh у обоих, feat только у одного (парно: та же популяция и тот же seed).
+       featOff — выключить части признаков (features/ → OFF: gaming | stuck | leave | fatigue — маски, recall — приём, cell — дробление ячеек);
+       мощная проверка — tools/agent/feat-power.js.
    Неделя: студенты открывают шаги (тема недели + повтор прошлых) → runtime.turn → действие → студент отвечает по своей модели
    → ответ сверяет ядро (prov 'kernel') → learner.record; ночью — награда и память; раз в неделю — предложения правил. */
 'use strict';
@@ -55,7 +57,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   let now=START; const clock=()=>now;
   const store=memoryStore(), pol=makePolicy(o.policy,store,clock,o.seed,o.hcPolicy==='rule'?Object.assign({baseline:POL.baselineHc},o.policyOpt):o.policyOpt);   /* hcPolicy 'rule' — прежнее жёсткое hc → find_error в базовой */
   const learner=LR.create({qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, errorsOf:KG.errorsOf, store, now:clock});
-  const feats=o.beh||o.feat?FE.create({store, now:clock}):null;
+  const feats=o.beh||o.feat?FE.create({store, now:clock, off:o.featOff}):null;
   const rt=RT.create({env:{}, route:'template', models:{reader:FK.reader('rules'), planner:FK.planner('tools')}, policy:pol, learner, experience:{store}, now:clock, hc:!!o.hcPolicy, features:o.feat?feats:undefined});
   const BH=o.beh?Object.assign({},HY.BEH,H.beh||{}):null, behStat={gamers:0, tired:0, abandoned:0, recall:{n:0, ok:0}, struggle:{}, offers:{}};
   /* событие шторки: позиция шага задачи — как у рантайма (тип:seed:шаг) */

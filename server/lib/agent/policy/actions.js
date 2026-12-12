@@ -24,6 +24,7 @@ function register(a){ if(!a||!/^[a-z_]{2,32}$/.test(a.id)) throw new Error('acti
    запрещён новичку (KC встречался < 2 раз или p < 0,4), при буксовании, усталости, уходе, прокликивании и во время подсказки. */
 const RECALL=Object.freeze({p_near:0.7, p_novice:0.4, n_novice:2, gap_days:1, over:0.15});
 function recallPre(c){ if(!c.feat) return 'нет признаков';
+  if(c.feat_off&&c.feat_off.indexOf('recall')>=0) return 'выключен';
   if(c.recall_q===false) return 'нет вопроса';   /* шаг 0 или нечем отвлечь (ui/recall.js) */
   const p=c.p_mastery==null?null:+c.p_mastery;
   if((c.kc_n|0)<RECALL.n_novice||p!=null&&p<RECALL.p_novice) return 'новичок';
@@ -54,10 +55,13 @@ function recallPre(c){ if(!c.feat) return 'нет признаков';
 ].forEach(register);
 
 /* маска по признакам поведения; null — признак не мешает. Без ctx.feat (признаков нет) — прежнее поведение */
+/* ctx.feat_off — части, выключенные флагом (features/ → OFF; AGENT_FEAT_OFF) */
+const fOff=(ctx,n)=>!!ctx.feat_off&&ctx.feat_off.indexOf(n)>=0;
 function featWhy(a,ctx){ if(!ctx.feat) return null;
-  if(ctx.gaming&&ctx.mode!=='explain'&&a.bits>=2) return 'прокликивает';
-  if(ctx.struggle==='stuck'&&a.hint&&ctx.last_action===a.id) return 'буксует: та же подсказка';
-  if((ctx.struggle==='leaving'||ctx.fatigue)&&a.long) return ctx.fatigue?'устал':'уходит';
+  if(ctx.gaming&&!fOff(ctx,'gaming')&&ctx.mode!=='explain'&&a.bits>=2) return 'прокликивает';
+  if(ctx.struggle==='stuck'&&!fOff(ctx,'stuck')&&a.hint&&ctx.last_action===a.id) return 'буксует: та же подсказка';
+  const tired=ctx.fatigue&&!fOff(ctx,'fatigue'), leaving=ctx.struggle==='leaving'&&!fOff(ctx,'leave');
+  if((leaving||tired)&&a.long) return tired?'устал':'уходит';
   return null; }
 
 const ids=()=>[...REG.keys()];

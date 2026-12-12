@@ -33,3 +33,20 @@ test('бутстрэп по seed: детерминирован, покрывае
   assert.equal(A.flat.dReward.mean,0); assert.equal(A.flat.verdict.verdict,a.lo>0?'лучше':'не хуже');
   assert.match(FP.print(A),/flat \| 10 \|/);
 });
+
+/* выключатель частей признаков (features/ → OFF; AGENT_FEAT_OFF; sim featOff) — для поиска вредящего признака без смены критерия */
+test('выключатель признаков: маски, «По памяти» и дробление ячеек выключаются по отдельности', ()=>{
+  const FE=require('../lib/agent/features'), A=require('../lib/agent/policy/actions'), T=require('../lib/agent/policy/ts');
+  const F={feat:1, struggle:'leaving', gaming:{on:true}, fatigue:{on:false}, calib:{over:null}, kc_n:5, gap_days:2, pace:null, last_action:null, hint_open:false, size:{pref:null}};
+  assert.equal(FE.ctxOf(F).feat_off,undefined,'по умолчанию ничего не выключено');
+  assert.deepEqual(FE.ctxOf(F,['gaming','zzz']).feat_off,['gaming'],'неизвестное отбрасывается');
+  const ctx=Object.assign({mode:'coach', attempted:true, allowed_depth:3, level:'high', p_mastery:0.8}, FE.ctxOf(F));
+  const full=A.get('hint_full'), long=A.ids().map(A.get).find(a=>a.long);
+  assert.equal(A.featWhy(full,ctx),'прокликивает'); assert.ok(A.featWhy(long,ctx));
+  const off=Object.assign({},ctx,{feat_off:['gaming','leave']}); assert.equal(A.featWhy(full,off),null); assert.equal(A.featWhy(long,off),null);
+  const rc=Object.assign({},ctx,{struggle:'progress', gaming:false});
+  assert.equal(A.why('recall',rc),null); assert.equal(A.why('recall',Object.assign({},rc,{feat_off:['recall']})),'выключен');
+  assert.notEqual(T.cellId('none',3,ctx),T.cellId('none',3,Object.assign({},ctx,{feat_off:['cell']})));
+  assert.equal(T.cellId('none',3,Object.assign({},ctx,{feat_off:['cell']})),T.cellId('none',3,Object.assign({},ctx,{struggle:'progress', gaming:false})));
+  assert.deepEqual(FE.create({store:require('../lib/store/memory').memoryStore(), off:['recall','x']}).off,['recall']);
+});

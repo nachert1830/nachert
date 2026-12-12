@@ -11,6 +11,7 @@
      Мост (bridge/, за флагом AGENT_BRIDGE вдобавок к AGENT_V2; без него маршрутов нет): GET /api/agent/consent → {on, ver, at, text, cur, stale};
        POST /api/agent/consent {ver, scope:'behavior', lid?} — согласие (и связь браузера вперёд); POST /api/agent/consent/revoke — отзыв (события моста удаляются);
        POST /api/agent/bridge {lid, bid, ev:[строки lab]} → {consent, n, dup, skip} — без согласия ничего не пишет.
+     AGENT_FEAT_OFF=gaming,stuck,leave,fatigue,recall,cell — выключить части признаков (features/ → OFF) без выкладки кода.
      /api/agent/turn принимает ещё act (кнопка приёма), offer (момент строки, по которой открыли шторку); в ответе — ui (ui/contract.reply; full не отдаётся никогда). */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
@@ -20,7 +21,8 @@ const BR_=lazy(()=>require('./bridge')), UI_=lazy(()=>require('./ui/contract')),
 
 const ON=/^(1|on|true|yes)$/i;
 function fromEnv(env){ env=env||{};
-  return {on:ON.test(String(env.AGENT_V2||'')), bridge:ON.test(String(env.AGENT_BRIDGE||'')), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
+  return {on:ON.test(String(env.AGENT_V2||'')), bridge:ON.test(String(env.AGENT_BRIDGE||'')),
+    featOff:String(env.AGENT_FEAT_OFF||'').split(',').map(s=>s.trim()).filter(Boolean), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120}; }
 
 const SID=/^[A-Za-z0-9_.:\/#@-]{1,100}$/, EV_KINDS=['res','osr','pred','expl','gs'], SHORT=/^[A-Za-z0-9_.-]{1,40}$/;
@@ -30,7 +32,7 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const learner=LR.create({store, now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf});
   const env={AGENT_FOLDER:a.folder, AGENT_PLANNER:a.planner, AGENT_READER:a.reader};
   const models=deps.models||M.yandex(env,{token:deps.iamToken||(()=>'')});
-  const features=FE_().create({store, now});
+  const features=FE_().create({store, now, off:a.featOff});
   const rt=RT.create({env:Object.assign({AGENT_V2:'1'},env), models, learner, now, experience:{store}, policy:{store, now}, features});
   return {rt, learner, features}; }
 

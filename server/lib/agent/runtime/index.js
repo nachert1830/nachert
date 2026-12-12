@@ -77,7 +77,7 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     /* признаки поведения: журнал ученика + события UI (только контекст и маски — не награда) */
     const pos=C.q.type+':'+C.q.seed+':'+k, rq=RC.question(C,k);
     let feat=null; if(o.features&&inp.sid){ try{ const ev=o.learner&&typeof o.learner.events==='function'?await o.learner.events(inp.sid):[];
-      const r=await o.features.of(inp.sid,{pos,ref:F.ref,kcs:F.kcs.map(n=>n.id)},ev); feat=FE.ctxOf(r.F);
+      const r=await o.features.of(inp.sid,{pos,ref:F.ref,kcs:F.kcs.map(n=>n.id)},ev); feat=o.features.ctx?o.features.ctx(r.F):FE.ctxOf(r.F);
       trace.features={struggle:r.F.struggle,gaming:r.F.gaming.on,fatigue:r.F.fatigue.on,over:r.F.calib.over,kc_n:r.F.kc_n,gap_days:r.F.gap_days}; }catch(e){ trace.features_error=String(e&&e.message||e).slice(0,120); } }
     const act=inp.act&&POL_A.get(String(inp.act))&&inp.act!=='none'?String(inp.act):null;
     const d=await policy.decide({record:rec,step:st0,mode,facts:F,learner:ls,attempted:inp.attempted,err,hc,variant:vOn?LD.variant:null,feat,recall_q:!!rq,act});
