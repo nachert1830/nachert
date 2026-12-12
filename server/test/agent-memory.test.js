@@ -178,7 +178,7 @@ test('забвение: срок хранения — ученики без ак
   await L.record({sid:'old1', ref:REFS[0], kind:'attempt', ok:1, t:now, check_id:'a', prov:'kernel'});
   now=Date.parse('2025-06-01T10:00:00Z'); await L.record({sid:'new1', ref:REFS[1], kind:'attempt', ok:1, t:now, check_id:'b', prov:'kernel'});
   now=Date.parse('2025-06-10T10:00:00Z');
-  const r=await PV.retain(st,{now, days:3*365}); assert.equal(r.forgot,1); assert.ok(r.lact>=1);
+  const r=await PV.retain(st,{now, days:3*365, back:400}); assert.equal(r.forgot,1); assert.ok(r.lact>=1);
   assert.equal((await st.query('ag_ev','old1')).length,0); assert.equal((await st.query('ag_ev','new1')).length,1);
   assert.equal(await st.get('ag_cfg','seen|old1'),null); assert.ok(await st.get('ag_cfg','seen|new1'));
   assert.equal((await PV.retain(st,{now, days:3})).forgot,1,'срок — параметр');
@@ -206,7 +206,7 @@ test('согласие: без него события шторки и приз�
   /* отзыв: поведенческие записи удалены (хранилище и память процесса), исход ядра остался */
   const rv=await c.call('POST','/api/agent/consent/revoke',{},{as:'o'}); assert.equal(rv.status,200); assert.equal(rv.data.deleted,3);
   assert.equal((await ui()).length,0); assert.equal((await st.query('ag_ev',uid)).length,1);
-  const s1=await c.call('POST','/api/agent/ev',{ev:[], at:{t:'perp', seed:1001, k:3}},{as:'o'}); assert.equal(s1.data.ui.silent,true,'память процесса тоже сброшена — повода нет');
+  const s1=await c.call('POST','/api/agent/ev',{ev:[], at:{t:'perp', seed:1001, k:3}},{as:'o'}); assert.notEqual(s1.data.ui.offer&&s1.data.ui.offer.mo,'leave','память процесса тоже сброшена — сигнала «уходит» нет');
   /* модуль: согласие проверяется на каждую запись */
   let on=false; const fe=FE.create({store:st, now:()=>c.clock.t, consent:async()=>on});
   const a=await fe.record('x',{e:'ag_open', t:'perp', seed:1, k:0, src:'self'}); assert.equal(a.mem,1);

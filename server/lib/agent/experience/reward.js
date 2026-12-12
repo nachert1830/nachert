@@ -66,7 +66,9 @@ function judge(d,l,events,o){ o=Object.assign({},DEF,o||{}); const t0=d.ts, qm=o
 async function run(o){ o=Object.assign({},DEF,o||{}); const store=o.store, pol=o.policy, now=(o.now||Date.now)();
   if(!store||!pol) throw new Error('store, policy');
   const J=EV.journal(store,()=>now), cache=new Map();
-  const eventsOf=async sid=>{ if(!cache.has(sid)){ const all=o.events?await o.events(sid):await J.list(sid); cache.set(sid,EV.knownAt(all,now,now)); } return cache.get(sid); };
+  /* журнал — только окно, которое может понадобиться решениям-кандидатам (не все годы): от самого раннего кандидата − hintGap − сутки */
+  const since=now-o.window-o.grace-o.lookback-o.hintGap-DAY;
+  const eventsOf=async sid=>{ if(!cache.has(sid)){ const all=o.events?await o.events(sid):await J.list(sid,{after:require('../learner/snap').afterOf(Math.floor(since))}); cache.set(sid,EV.knownAt(all,now,now)); } return cache.get(sid); };
   const prefix=o.name?o.name+'-':null;
   /* для credit 'last': решения ученика — из индекса 'sid|ученик' (время — из записи индекса) */
   const othersBy=new Map(); const othersOf=async sid=>{ if(!othersBy.has(sid)) othersBy.set(sid,(await ix.bySid(store,sid)).map(x=>({id:x.id, ts:x.ts, kc:x.kc||[]}))); const v=othersBy.get(sid); return ()=>v; };

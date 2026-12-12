@@ -11,13 +11,16 @@
        токен ключа или значения (защита от ключей, которых этот модуль не знает). Удаление редкое — полный проход допустим.
        learners / features — экземпляры процесса: их кэши по ученику сбрасываются (drop).
      touch(store, sid, t) — отметка последней активности ('seen|' + sid в ag_cfg): по ней работает срок хранения.
-     retain(store, {now, days}) → {forgot, lact} — ученики без активности дольше days суток забываются целиком (forget);
-       индекс активности 'lact|ДЕНЬ' старше 3 суток удаляется. Срок — параметр (AGENT_RETAIN_DAYS, по умолчанию DEF.days). */
+     retain(store, {now, days, back?}) → {forgot, lact} — ученики без активности дольше days суток забываются целиком (forget).
+       Без сканов: читаются корзины индекса активности 'lact|ДЕНЬ' (r = sid; learner пишет раз в день) за дни (now − days − back, now − days];
+       ученик из корзины, чья последняя активность ('seen|' + sid) старше срока, забывается; корзина после разбора удаляется
+       (кто был активен позже — есть в более свежих корзинах). back — сколько суток догонять пропущенные ночи (DEF.lactBack).
+       Срок — параметр (AGENT_RETAIN_DAYS, по умолчанию DEF.days). */
 'use strict';
 const crypto=require('crypto');
 const AS=require('../store'), SN=require('../learner/snap');
 const IX=AS.IX, DAY=864e5;
-const DEF=Object.freeze({days:3*365, lactKeep:3, lactBack:30, salt:require('../runtime/ledger').DEF.salt});
+const DEF=Object.freeze({days:3*365, lactBack:30, salt:require('../runtime/ledger').DEF.salt});
 /* обезличиваются (поле убирается), а не удаляются: статистика многих учеников */
 const STRIP_H=/^(rew)\|/;
 /* ключи ag_ix по ученику: h = префикс + sid */
@@ -57,7 +60,9 @@ async function forget(store,sid,o){ o=o||{}; sid=String(sid); if(!sid) throw new
   for(const p of BY_SID) for(const x of await store.query(IX,p+'|'+sid)) await del(IX,{h:x.h, r:x.r});
   /* 5. индекс активности по дням */
   const now=o.now!=null?o.now:Date.now();
-  for(const d of AS.days(now-DEF.lactBack*DAY,now)){ const k={h:'lact|'+d, r:sid}; if(await store.get(IX,k)) await del(IX,k); }
+  /* полный проход ниже их и так найдёт; без него — по дням (у retain старые корзины уже разобраны: lactDays 0) */
+  const lb=o.sweep!==false?0:o.lactDays!=null?o.lactDays:DEF.days+DEF.lactBack;
+  if(lb>0) for(const d of AS.days(now-lb*DAY,now,lb+1)){ const k={h:'lact|'+d, r:sid}; if(await store.get(IX,k)) await del(IX,k); }
   /* 6. полный проход: ключи, которых адресное удаление не знает (шаги рантайма 'stp|sid|…', псевдоним в 'vac|' / 'sus|') */
   if(o.sweep!==false){ const ids=new Set([sid,alias(sid,o.salt)]);
     for(const t of AS.TABLES){ let cur=null;
@@ -75,14 +80,13 @@ async function forget(store,sid,o){ o=o||{}; sid=String(sid); if(!sid) throw new
 
 const touch=(store,sid,t)=>store.put('ag_cfg',{id:'seen|'+sid, sid:String(sid), t});
 
-/* срок хранения: забыть учеников без активности дольше days суток; убрать старый индекс активности */
-async function retain(store,o){ o=o||{}; const now=o.now!=null?o.now:Date.now(), days=o.days!=null?+o.days:DEF.days;
-  if(!(days>0)) throw new Error('retain: days > 0'); const out={forgot:0, lact:0};
-  let cur=null; const old=[];
-  do{ const page=await store.scanPage('ag_cfg',cur,1000); cur=page.next;
-    page.items.forEach(x=>{ if(String(x.id).startsWith('seen|')&&+x.t<now-days*DAY) old.push(x.sid); }); }while(cur);
-  for(const sid of old){ await forget(store,sid,Object.assign({},o,{now, sweep:o.sweep===true})); out.forgot++; }
-  for(const d of AS.days(now-(DEF.lactKeep+DEF.lactBack)*DAY,now-(DEF.lactKeep+1)*DAY)) for(const x of await store.query(IX,'lact|'+d)){ await store.del(IX,{h:x.h, r:x.r}); out.lact++; }
+/* срок хранения: забыть учеников без активности дольше days суток (корзины индекса активности по дням, без сканов) */
+async function retain(store,o){ o=o||{}; const now=o.now!=null?o.now:Date.now(), days=o.days!=null?+o.days:DEF.days, back=o.back!=null?+o.back:DEF.lactBack;
+  if(!(days>0)) throw new Error('retain: days > 0'); const out={forgot:0, lact:0}, cut=now-days*DAY, done=new Set();
+  for(const d of AS.days(cut-back*DAY,cut,back+1)){ const rows=await store.query(IX,'lact|'+d);
+    for(const x of rows){ const sid=String(x.r); if(!done.has(sid)){ done.add(sid); const s=await store.get('ag_cfg','seen|'+sid);
+        if(!s||+s.t<cut){ await forget(store,sid,Object.assign({},o,{now, sweep:o.sweep===true, lactDays:0})); out.forgot++; } }
+      await store.del(IX,{h:x.h, r:x.r}).catch(()=>{}); out.lact++; } }
   return out; }
 
 module.exports={DEF, forget, touch, retain, alias, hit};
