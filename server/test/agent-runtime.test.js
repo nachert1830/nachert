@@ -82,6 +82,7 @@ test('утечка: ответ, дословные закрытые ступен
   const open=pl.canaries.filter(x=>x.k===last&&x.rung<=2).map(x=>x.c); const g=L.guard('Метка '+open[0]+'.',L.permit(pl.C,last,2),{canaries:L.closedCanaries(pl.canaries,last,2)});
   assert.equal(g.leaks.length,0);
   /* на ступени «полностью» последнего шага в режиме «смотрю» ответ можно */
+  assert.equal(L.guard('Первая фраза.\nВторая фраза.\n\nТретья.',L.permit(C,last,3,{mode:'watch'}),{}).text,'Первая фраза.\nВторая фраза.\n\nТретья.');
   const g3=L.guard('Ответ '+ANS.toFixed(1)+' мм.',L.permit(C,last,3,{mode:'watch'}),{}); assert.equal(g3.leaks.length,0); });
 
 test('ошибки инструментов: неверные вызовы журналируются как невалидные, ход не падает; у каждого вызова — пропенсити', async()=>{

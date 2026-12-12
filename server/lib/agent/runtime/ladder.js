@@ -23,7 +23,8 @@ function permit(C,k,rung,o){ o=o||{}; const R=rungsOf(C,k,o.names), open=R.filte
     answer:ansOk?ans:null,secret:ansOk?null:ans}; }
 
 const stems=t=>String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9₀-₉′″]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6));
-function sentences(text){ const out=[], re=/[^.!?\n]+(?:[.!?]+|\n|$)/g; let m; while((m=re.exec(text))){ if(m[0].trim()) out.push(m[0]); else if(re.lastIndex===m.index) re.lastIndex++; } return out; }
+/* фразы вместе с хвостовыми пробелами и переводами строк — склейка оставшихся не слепляет текст */
+function sentences(text){ const out=[], re=/\n*[^.!?\n]+(?:[.!?]+[ \t]*\n*|\n+|$)/g; let m; while((m=re.exec(text))){ if(m[0].trim()) out.push(m[0]); else if(re.lastIndex===m.index) re.lastIndex++; } return out; }
 
 /* guard(text, P, {canaries, opened}) → {text, leaks:[{kind, what}]}: вырезает фразы с утечкой.
    opened — тексты, которые студенту уже открыты (не утечка, даже если совпадают с закрытым). */

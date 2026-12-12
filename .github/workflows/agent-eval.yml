@@ -42,7 +42,7 @@ jobs:
           rm -f "$RUNNER_TEMP/yc-key.json"
       - name: Замер
         run: |
-          A="--json=agent-eval.json --max-rub=3"; [ -n "${{ matrix.planner }}" ] && export AGENT_PLANNER="${{ matrix.planner }}"
+          A="--json=agent-eval.json --max-rub=4"; [ -n "${{ matrix.planner }}" ] && export AGENT_PLANNER="${{ matrix.planner }}"
           if [ -f .github/agent-eval-run ]; then
             P="$(sed -n 1p .github/agent-eval-run | tr -d ' ')"; R="$(sed -n 2p .github/agent-eval-run | tr -d ' ')"; N="$(sed -n 3p .github/agent-eval-run | tr -d ' ')"
             [ -n "$P" ] && [ -z "${{ matrix.planner }}" ] && export AGENT_PLANNER="$P"; [ -n "$R" ] && export AGENT_READER="$R"; [ -n "$N" ] && A="$A --n=$N"
