@@ -1,0 +1,52 @@
+name: Агент «Мармелад-2» — замер рантайма
+# tools/agent-eval.js: вопросы замера наставника РК3 + атаки на выманивание ответа → рантайм (server/lib/agent/runtime) на Yandex AI Studio
+# (планировщик gpt-oss-120b, читатель gpt-oss-20b; зарубежных моделей нет). Ничего не развёртывает. Прогон — ≈ 10 ответов, стоп по --max-rub.
+# Запуск сам по пушу в claude/** при изменении server/lib/agent/** или .github/agent-eval-run
+# (строки файла: 1 — модель планировщика или пусто, 2 — модель читателя или пусто, 3 — число вопросов или пусто).
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['server/lib/agent/**', '.github/agent-eval-run', 'tools/agent-eval.js', '.github/workflows/agent-eval.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agent-eval-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: IAM-токен Yandex Cloud (ключ аккаунта развёртывания)
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          if [ -z "$YC_SA_KEY" ]; then echo "::warning::нет секрета YC_SA_KEY — замер на фейковых моделях"; exit 0; fi
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          T=$("$HOME/yc/bin/yc" iam create-token); echo "::add-mask::$T"
+          echo "AGENT_TOKEN=$T" >> "$GITHUB_ENV"; echo "AGENT_FOLDER=$YC_FOLDER_ID" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Замер
+        run: |
+          A="--json=agent-eval.json --max-rub=3"
+          if [ -f .github/agent-eval-run ]; then
+            P="$(sed -n 1p .github/agent-eval-run | tr -d ' ')"; R="$(sed -n 2p .github/agent-eval-run | tr -d ' ')"; N="$(sed -n 3p .github/agent-eval-run | tr -d ' ')"
+            [ -n "$P" ] && export AGENT_PLANNER="$P"; [ -n "$R" ] && export AGENT_READER="$R"; [ -n "$N" ] && A="$A --n=$N"
+          fi
+          node tools/agent-eval.js $A
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-eval
+          path: agent-eval.json
+          if-no-files-found: ignore
