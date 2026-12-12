@@ -58,6 +58,7 @@ function text(d,P,F,rec,mut,k){ const L=[], head=()=>L.length, names=(F.kcs||[])
     case 'predict': L.push('Прежде чем строить: как думаешь, что получится после шага '+(k+1)+'? Предскажи, потом сверим.'); break;
     case 'retrieval': L.push(kc?'Вспомни: '+kc.title.toLowerCase()+' — что это и где здесь пригодится?':'Вспомни, на чём держится этот шаг.'); break;
     case 'prerequisite': L.push(pre?'Вернёмся к опоре: '+pre.title+(pre.text?' — '+cut(pre.text,220):'')+'.':'Вернёмся к опоре этого шага.'); break;
+    case 'recall': L.push('По памяти: чертёж на несколько секунд размоется. Вспомни, что на нём уже построено, и выбери вариант — сверю.'); break;
     case 'spatial_warmup': L.push('Разминка: представь шаг в пространстве. Какие прямые здесь параллельны плоскостям проекций — и что это даёт?'); break;
     case 'hint_idea': if(best(P,'idea')) L.push('Идея: '+cut(best(P,'idea'),400)); break;
     case 'hint_short': if(best(P,'short')) L.push('Коротко: '+cut(best(P,'short'),500)); break;

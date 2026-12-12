@@ -753,8 +753,18 @@ function createApp(o){
     /* сводка обращений раз в сутки — задача GitHub с меткой «обращения»: её разбирает и чинит ИИ-разработчик */
     try{ out.digest=await askDigest(t); }catch(e){ log.error('сводка обращений',e&&e.message); out.digest={error:String(e&&e.message||e).slice(0,200)}; }
     /* Штаб: эпики идут и без открытого ЛК — шаг планировщика каждые 15 минут */
-    try{ out.hq=await hq.tick(); }catch(e){ log.error('штаб',e&&e.message); out.hq={error:String(e&&e.message||e).slice(0,200)}; }
-    await maintain(t); return out; }
+    /* 12.12: шаг каждые 15 минут выключен — лишнее чтение базы; включается переменной HQ_TICK=on */
+    if(process.env.HQ_TICK==='on'||o.hqTick) try{ out.hq=await hq.tick(); }catch(e){ log.error('штаб',e&&e.message); out.hq={error:String(e&&e.message||e).slice(0,200)}; }
+    /* 12.12: уборка — полный Scan десятка таблиц; раньше шла каждые 15 минут (96 раз в сутки) и была главной статьёй расхода YDB.
+       Теперь — раз в сутки на весь сервер (замок в config/maintain), таблицы лаборатории (хранятся 400 дней) — раз в 30 суток */
+    try{ out.maintain=await maintainDaily(t); }catch(e){ log.error('уборка',e&&e.message); }
+    return out; }
+  async function maintainDaily(t){ const cur=await store.get('config','maintain').catch(()=>null), last=cur&&cur.last||0;
+    if(t-last<DAY) return 'рано';
+    const lab=!cur||!cur.labAt||t-cur.labAt>=30*DAY, set={last:t,ver:(cur&&cur.ver||0)+1}; if(lab) set.labAt=t;
+    if(cur){ if(!(await store.update('config','maintain',set,{ifEq:{ver:cur.ver==null?null:cur.ver}}))) return 'занято'; }
+    else if(!(await store.put('config',Object.assign({id:'maintain'},set),{ifNotExists:true}))) return 'занято';
+    await maintain(t,{lab}); return lab?'готово (с лабораторией)':'готово'; }
 
   /* ── сводка обращений: вопросы с сайта, «не сходится с условием», вопросы, переданные наставником — раз в сутки одной задачей
      в GitHub (метка «обращения», не «цех» — Цех её не берёт). Без имён, групп и фото: только текст, страница и номер ветки.
@@ -788,8 +798,8 @@ function createApp(o){
     return 'отправлено: '+rows.length; }
 
   /* уборка: просроченные сессии, ссылки, лимиты, старый журнал входов */
-  async function maintain(at){ const t=at||now();
-    for(const [tb,f] of [['sessions',x=>x.expiresAt<t||x.lastSeen+IDLE_DAYS*DAY<t],['botlogin',x=>x.exp<t-DAY],['ratelimit',x=>x.exp<t],['remsent',x=>x.exp<t],['rk3seen',x=>x.exp<t],['activity',x=>x.ts<t-ACT_DAYS*DAY],['tutorlog',x=>x.ts<t-180*DAY],['lukamiss',x=>x.ts<t-LUKA.DAYS*DAY],['mmlog',x=>x.ts<t-MM.LOG_DAYS*DAY],['lab',x=>x.ts<t-LABS.KEEP_DAYS*DAY],['labtxt',x=>x.ts<t-LABS.KEEP_DAYS*DAY]]){
+  async function maintain(at,opt){ const t=at||now(), withLab=!opt||opt.lab!==false;
+    for(const [tb,f] of [['sessions',x=>x.expiresAt<t||x.lastSeen+IDLE_DAYS*DAY<t],['botlogin',x=>x.exp<t-DAY],['ratelimit',x=>x.exp<t],['remsent',x=>x.exp<t],['rk3seen',x=>x.exp<t],['activity',x=>x.ts<t-ACT_DAYS*DAY],['tutorlog',x=>x.ts<t-180*DAY],['lukamiss',x=>x.ts<t-LUKA.DAYS*DAY],['mmlog',x=>x.ts<t-MM.LOG_DAYS*DAY],['lab',x=>x.ts<t-LABS.KEEP_DAYS*DAY],['labtxt',x=>x.ts<t-LABS.KEEP_DAYS*DAY]]){ if(!withLab&&/^lab/.test(tb)) continue;
       const old=await store.scan(tb,f); for(const x of old) await store.del(tb,x.id); }
     const logs=await store.scan('loginlog',x=>x.ts<t-LOG_DAYS*DAY); for(const x of logs) await store.del('loginlog',{h:x.h,r:x.r}); }
 

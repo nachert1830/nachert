@@ -44,3 +44,22 @@ test('детерминизм по seed', async()=>{
   assert.deepEqual(b.weeks,a.weeks); assert.deepEqual(b.final,a.final); assert.deepEqual(b.rules,a.rules);
   const c=await SIM.run(Object.assign({},SMALL,{policy:'agent', seed:4}));
   assert.notDeepEqual(c.final,a.final); });
+
+/* признаки поведения и «По памяти» (features/, ui/recall.js): поведение студентов (beh) у обоих плеч, признаки видит только одно — парно */
+const FB={seed:3, students:8, weeks:3, report:false, beh:true};
+test('двойник с признаками: маски соблюдены, уставшие не бросают шаг, «По памяти» в ходу; по честной награде не хуже, знак — как у экзамена', async()=>{
+  const pairs=[];
+  for(const hyp of ['bastani','null']){ const off=await SIM.run(Object.assign({},FB,{hyp, feat:false})), on=await SIM.run(Object.assign({},FB,{hyp, feat:true}));
+    pairs.push({hyp, off, on}); }
+  for(const {hyp,off,on} of pairs){ const B0=off.final.beh, B1=on.final.beh;
+    assert.equal(B0.recall.n,0,'без признаков приёма «По памяти» нет'); assert.ok(!off.final.actions.recall);
+    assert.equal(B1.recall_bad,0,'«По памяти» вне маски');
+    assert.ok(B1.struggle.progress>0&&(B1.struggle.stuck||0)+(B1.struggle.leaving||0)>0,'признаки посчитаны: '+JSON.stringify(B1.struggle));
+    assert.ok(B1.offers.silent>B1.offers.predict,'чаще молчит, чем предлагает: '+JSON.stringify(B1.offers));
+    if(hyp!=='null'){ assert.ok(B0.abandoned>0); assert.ok(B1.abandoned<B0.abandoned/2,'уходящему — короткий шаг: '+B1.abandoned+' vs '+B0.abandoned); }
+    const se=x=>x.final.reward*(1-x.final.reward)/x.final.rewarded, tol=2*Math.sqrt(se(on)+se(off)), dR=on.final.reward-off.final.reward, dE=on.final.exam_at-off.final.exam_at;
+    assert.ok(dR>=-tol,hyp+': награда с признаками '+on.final.reward+' < без '+off.final.reward+' − '+tol.toFixed(3));
+    /* знак: заметная разница экзамена (> 0,02) не должна идти против заметной разницы награды */
+    assert.ok(!(Math.abs(dE)>0.02&&Math.abs(dR)>tol/2&&Math.sign(dE)!==Math.sign(dR)),hyp+': знак награды '+dR.toFixed(3)+' против экзамена '+dE.toFixed(3)); }
+  assert.ok(pairs[0].on.final.beh.recall.n>0,'«По памяти» ни разу не выбран');
+});

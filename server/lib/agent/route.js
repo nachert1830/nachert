@@ -2,13 +2,18 @@
      POST /api/agent/turn {task:{id, seed, hard?}, k, mode:'try'|'watch', text, attempted?} → {text, rung, action, decision_id}
        только вошедшим; лимит частоты; ученик = id аккаунта (без имени); реплика чистится pii.scrub внутри рантайма (reader.js);
        trace наружу не отдаётся; в журнал сервера — одна строка без текста студента и без id аккаунта (подозрение сговора — флаг и счётчик аккаунтов варианта).
-     POST /api/agent/ev {ev:[{e:'res'|'osr'|'pred'|'expl'|'gs', t?, k?, ok, h?, src?, sec?, id?}]} → {ok, n}
-       отдельный приём исходов «Решу сам» в модель ученика (learner.record через migrate.fromLab, prov browser-kernel):
-       поля лаборатории (lk/lib/lab.js, таблица lab) не меняются и не читаются; время — серверное. */
+     POST /api/agent/ev {ev:[{e:'res'|'osr'|'pred'|'expl'|'gs', t?, k?, ok, h?, src?, sec?, id?, c?}]} → {ok, n}
+       отдельный приём исходов «Решу сам» в модель ученика (learner.record через migrate.fromLab, prov browser-kernel; c 1–3 — уверенность до проверки):
+       поля лаборатории (lk/lib/lab.js, таблица lab) не меняются и не читаются; время — серверное.
+       В том же ev[] — события шторки (ui/contract.js → EVENTS: ag_open, ag_close, ag_offer, ag_act, ag_conf, ag_recall, ag_vis, ag_idle, ag_step, ag_pos, ag_rul):
+       проверяются ui/contract.clean и пишутся в признаки (features/); ag_recall сверяет сервер (ui/recall.js) → ученик (predict, sp, rc).
+       at:{t, seed, k, state?} — где студент сейчас: в ответ добавляется ui — предложение (offer, один из 4 моментов) или тишина (silent).
+     /api/agent/turn принимает ещё act (кнопка приёма), offer (момент строки, по которой открыли шторку); в ответе — ui (ui/contract.reply; full не отдаётся никогда). */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
 const lazy=f=>{ let m=null; return ()=>m||(m=f()); };
 const RT_=lazy(()=>require('./runtime')), KG_=lazy(()=>require('./kg')), LR_=lazy(()=>require('./learner')), M_=lazy(()=>require('./runtime/models')), T_=lazy(()=>require('../rk3/tutor'));
+const UI_=lazy(()=>require('./ui/contract')), RC_=lazy(()=>require('./ui/recall')), FE_=lazy(()=>require('./features')), X_=lazy(()=>require('./runtime/excerpt'));
 
 const ON=/^(1|on|true|yes)$/i;
 function fromEnv(env){ env=env||{};
@@ -22,8 +27,13 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const learner=LR.create({store, now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf});
   const env={AGENT_FOLDER:a.folder, AGENT_PLANNER:a.planner, AGENT_READER:a.reader};
   const models=deps.models||M.yandex(env,{token:deps.iamToken||(()=>'')});
-  const rt=RT.create({env:Object.assign({AGENT_V2:'1'},env), models, learner, now, experience:{store}, policy:{store, now}});
-  return {rt, learner}; }
+  const features=FE_().create({store, now});
+  const rt=RT.create({env:Object.assign({AGENT_V2:'1'},env), models, learner, now, experience:{store}, policy:{store, now}, features});
+  return {rt, learner, features}; }
+
+/* позиция шторки → задача ядра и шаг графа (или null) */
+function stepOf(t,seed,k){ try{ const C=T_().taskOf({id:t, seed, k, mode:'try'}); if(!C||C.kind!=='topic'||!C.q.steps[k]) return null;
+  const F=X_().facts(C,k); return {C, ref:F.ref, kcs:F.kcs.map(n=>n.id)}; }catch(e){ return null; } }
 
 /* одна строка lab-формата → событие ученика (или null) */
 function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0||typeof x.ok!=='boolean') return null;
@@ -34,33 +44,63 @@ function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0|
   if(x.e==='res'){ row.h=Number.isInteger(x.h)?Math.max(0,Math.min(3,x.h)):0; row.src=x.src===0?0:1; }
   if(x.e==='expl'&&x.a) row.a=1;
   if(x.e==='pred'||x.e==='expl'){ if(row.k==null) return null; }
-  return LR_().migrate.fromLab(row,{trust:'browser', sid, cid:'ag:'+t.toString(36)+'.'+seq+':'}); }
+  const e=LR_().migrate.fromLab(row,{trust:'browser', sid, cid:'ag:'+t.toString(36)+'.'+seq+':'});
+  /* уверенность до проверки (1 гадаю, 2 думаю, 3 уверен) — для калибровки и гиперкоррекции; только у исхода */
+  if(e&&e.ok!=null&&Number.isInteger(x.c)&&x.c>=1&&x.c<=3) e.conf=x.c;
+  return e; }
 
 function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
   const {fail,body,json,limit,now,log}=deps; let inst=null;
   const get=()=>inst||(inst=agent(deps));
   A['POST /api/agent/turn']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
     await limit('agt',sid,a.perHour||30,3600); await limit('agtd',sid,a.perDay||120,86400);
-    const b=body(req)||{}, text=typeof b.text==='string'?b.text.trim():'';
-    if(!text||text.length>1500) fail(400,'Нужен вопрос (до 1500 знаков).');
+    const b=body(req)||{}, text0=typeof b.text==='string'?b.text.trim():'';
+    /* без текста можно только нажатием кнопки приёма (act) или строки-предложения (offer): текстом хода станет подпись кнопки */
+    if((!text0&&b.act==null&&b.offer==null)||text0.length>1500) fail(400,'Нужен вопрос (до 1500 знаков).');
     const tk=b.task&&typeof b.task==='object'?b.task:null, C=tk&&!tk.ticket&&!tk.rk2?T_().taskOf(tk):null;
     if(!C||C.kind!=='topic') fail(400,'Не нашёл задачу — обнови страницу.');
     const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k])) fail(400,'Нет такого шага.');
     const mode=b.mode==='watch'?'watch':'try';
-    let out; try{ out=await get().rt.turn({C,k,mode,text,sid,attempted:b.attempted===true}); }
+    const U=UI_(), act=typeof b.act==='string'&&U.LABELS[b.act]?b.act:null;
+    if(b.act!=null&&!act) fail(400,'Нет такого приёма.');
+    const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');
+    if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
+    let out; try{ out=await get().rt.turn({C,k,mode,text,sid,attempted:b.attempted===true,act}); }
     catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
     const tr=out.trace, d=tr.decision;
     /* журнал: решение и маршрут — без реплики, без ответа, без аккаунта */
     try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
-    return json(200,{text:out.text, rung:d.rung, action:d.action, decision_id:d.decision_id}); };
+    return json(200,{text:out.text, rung:d.rung, action:d.action, decision_id:d.decision_id, ui:out.ui}); };
 
   A['POST /api/agent/ev']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
     await limit('agev',sid,240,3600);
     const b=body(req)||{}, ev=Array.isArray(b.ev)?b.ev.slice(0,50):null; if(!ev) fail(400,'Нет событий.');
-    const t=now(), L=get().learner; let n=0;
-    for(const [i,x] of ev.entries()){ const e=evOf(x,sid,t,i); if(!e) continue;
+    const t=now(), G=get(), L=G.learner, U=UI_(), steps=new Map(); let n=0;
+    const at=(v)=>{ const key=v.t+':'+v.seed+':'+v.k; if(!steps.has(key)) steps.set(key,stepOf(v.t,v.seed,v.k)); return steps.get(key); };
+    for(const [i,x] of ev.entries()){
+      if(x&&typeof x.e==='string'&&/^ag_/.test(x.e)){ const v=U.clean(x); if(!v) continue; const Q=at(v);
+        try{ if(v.e==='ag_recall'){
+            /* «По памяти»: сверяет сервер по задаче ядра; исход — в модель ученика (predict, sp → θ_spatial, rc — не в награду) */
+            /* один ответ на один ход «По памяти»: последний ход агента на этом шаге — recall, и после него ответа ещё не было (перебор a/b/c не проходит) */
+            const pos=v.t+':'+v.seed+':'+v.k, H=(await G.features.list(sid)).filter(u=>u.pos===pos&&(u.e==='ag_turn'||u.e==='ag_rc')).sort((x,y)=>x.at-y.at), last=H[H.length-1];
+            if(!last||last.e!=='ag_turn'||last.act!=='recall') continue;
+            const r=Q&&RC_().check(Q.C,v.k,v.pick); if(!r) continue;
+            await L.record({sid, ref:Q.ref, kind:'predict', ok:r.ok?1:0, t, check_id:'rc:'+t.toString(36)+'.'+i, prov:'kernel', sp:1, rc:1});
+            await G.features.record(sid,{e:'ag_rc',t:v.t,seed:v.seed,k:v.k,ok:r.ok?1:0,ms:v.ms,did:v.did},{ref:Q.ref, at:t}); }
+          else await G.features.record(sid,v,{ref:Q&&Q.ref, at:t});
+          n++; }catch(err){ /* вне контракта графа — пропуск */ }
+        continue; }
+      const e=evOf(x,sid,t,i); if(!e) continue;
       try{ await L.record(e); n++; }catch(err){ /* событие вне контракта графа — пропуск */ } }
-    return json(200,{ok:true, n}); };
+    /* где студент сейчас — выйти ли агенту с предложением (4 момента) или молчать */
+    const a=b.at&&typeof b.at==='object'?U.clean({e:'ag_step', t:b.at.t, seed:b.at.seed, k:b.at.k, from:b.at.k}):null;
+    if(!a) return json(200,{ok:true, n});
+    const Q=at(a), pos=a.t+':'+a.seed+':'+a.k;
+    if(!Q) return json(200,{ok:true, n, ui:U.say(null)});
+    const {F,ui}=await G.features.of(sid,{pos, ref:Q.ref, kcs:Q.kcs},await L.events(sid));
+    const of=FE_().offer(F,{sid, pos, ui, now:t, state:U.STATES.includes(b.at.state)?b.at.state:'closed'});
+    if(of.mo) await G.features.record(sid,{e:'ag_offer',t:a.t,seed:a.seed,k:a.k,a:'show',mo:of.mo,src:'srv'},{ref:Q.ref, at:t});
+    return json(200,{ok:true, n, ui:U.say(of)}); };
   return {agent:get}; }
 
 module.exports={fromEnv, register, evOf, agent};

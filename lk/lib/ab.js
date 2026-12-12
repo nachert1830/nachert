@@ -257,7 +257,7 @@ function mde(p0,n,alpha,power){ let lo=p0, hi=1-1e-9; if(nPerArm(p0,hi,alpha,pow
   for(let i=0;i<100;i++){ const m=(lo+hi)/2; if(nPerArm(p0,m,alpha,power)>n) lo=m; else hi=m; } return hi-p0; }
 
 /* ── события → студенты ── */
-function normalize(rows){ return rows.map(r=>{ const x=Object.assign({},r); if(x.e==null&&x.name!=null) x.e=x.name; x.ts=typeof x.ts==='string'?Date.parse(x.ts):+x.ts; return x; })
+function normalize(rows){ return rows.map(r=>{ const x=Object.assign({},r); if(x.e==null&&x.name!=null) x.e=x.name; /* 12.12: выгрузка отдаёт id задачи (B0, gs) в tid — для sameTask/back48/next_s это id события */ if(x.id==null&&x.tid!=null) x.id=x.tid; x.ts=typeof x.ts==='string'?Date.parse(x.ts):+x.ts; return x; })
   .filter(x=>x&&LAB.okLid(x.lid)&&Number.isFinite(x.ts)&&x.e); }
 /* ветвь — та же формула, что у сервера (lk/lib/lab.js → arm): FNV-1a(lid|id), для hash:'fmix' — перемешанный финализатором
    MurmurHash3 (без него ветви всех экспериментов с двумя ветвями совпадают у всех студентов — см. комментарий в lab.js) */

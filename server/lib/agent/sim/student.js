@@ -51,7 +51,9 @@ function createStudent(id,H,R,o){ o=o||{}; const P=H.pop, A=H.acts;
     if(c.last!=null&&t-c.last>=DAY/2) c.s+=P.spacing*c.s*(1-R0)*0.5;
     c.s+=stab||0; c.k=clamp(c.k+(learn||0)*(1-c.k),0,1); c.last=t; }); }
   /* действие политики: прочное знание, устойчивость, снятие ошибки, пространственная разминка; вернёт прибавку «сейчас» */
-  function expose(step,action,t){ const e=A[action]||{}, learn=(e.learn||0)+(theta<0?(e.weak||0):(e.strong||0));
+  function expose(step,action,t){ const e=A[action]||{}, ab=POL.actions.get(action);
+    /* прокликивающий списывает дорогую подсказку, а не учится (H.beh.gameLearn) */
+    const learn=((e.learn||0)+(theta<0?(e.weak||0):(e.strong||0)))*(o.gamer&&ab&&ab.bits>=2&&H.beh?H.beh.gameLearn:1);
     touch(step,t,learn,e.stab||0);
     /* гиперкоррекция (Butterfield & Metcalfe 2001): ошибка, сделанная уверенно, после разбора именно её снимается чаще — на H.hc
        от оставшегося; 0 — эффекта нет. Только сразу после уверенной ошибки на этом шаге (≤ 10 мин) */
@@ -80,7 +82,9 @@ function createStudent(id,H,R,o){ o=o||{}; const P=H.pop, A=H.acts;
   /* истинное знание (для метрик, агенту не видно) */
   const mastery=(t,thr)=>{ let n=0, m=0; kc.forEach(c=>{ n++; if(eff(c,t)>=thr) m++; }); return n?m/n:0; };
   const cur={spatial};
-  return {id, theta, spatial0:spatial, poison:!!o.poison, cheat:!!o.cheat, meetTopic, p, expose, answer, mastery, holds, kcCount:()=>kc.size,
+  /* ответ «По памяти»: вспомнить, что уже на чертеже, — знание шага и мысленная картинка (θ_sp) */
+  const recallP=(step,t)=>clamp(sig(Math.log(p(step,t)/(1-p(step,t)))+0.5*cur.spatial),0.02,0.98);
+  return {id, theta, spatial0:spatial, poison:!!o.poison, isGamer:()=>!!o.gamer, recallP, cheat:!!o.cheat, meetTopic, p, expose, answer, mastery, holds, kcCount:()=>kc.size,
     watchP:()=>sig(Math.log(P.watch/(1-P.watch))+P.watchTheta*theta)}; }
 
 module.exports={createStudent, kernelCheck, kernelOf, rng:POL.ts.rng, hash:POL.ts.hash, normal};

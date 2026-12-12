@@ -106,6 +106,8 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     /* 06.12: ЮKassa отказала в чеке (сервис чеков для самозанятых закрыт с 29.12.2025) — чек покупателю не уйдёт сам:
        помечаем, владелец видит в /rk3 codes и выбивает чек в «Мой налог» на эту почту */
     await store.put('payments',Object.assign({id:j.id,userId:S.user.id,plan:P.id,rub:P.rub,email,status:'pending',ts:now()},noReceipt?{noReceipt:true}:{}));
+    /* 12.12: метка «есть недавний платёж» — по ней заход на страницу перечитывает платежи; без неё — не читает таблицу payments целиком */
+    try{ await store.update('users',S.user.id,{payAt:now()}); }catch(e){}
     return json(200,{id:j.id,url:j.confirmation.confirmation_url}); };
 
   /* статус своего платежа — страница оплаты спрашивает раз в несколько секунд, пока не «оплачено» */
@@ -124,11 +126,14 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     return json(200,{ok:true}); };
 
   /* свои неподтверждённые платежи — перечитать из ЮKassa (страница Pro и страница РК3 зовут при каждом заходе); true — что-то выдано */
-  async function recheck(userId){ if(!cfg().on) return false; const t=now(); let n=false;
+  /* 12.12: каждый заход на страницу РК3/Pro читал таблицу payments целиком (Scan) — теперь только у тех, кто платил последние 14 дней
+     (метка payAt у пользователя). Платежи без метки (созданные до 12.12) перепроверяет таймер (sweep) */
+  async function recheck(user){ if(!cfg().on) return false; const t=now(); let n=false;
+    const u=user&&typeof user==='object'?user:await store.get('users',user); if(!u||!u.payAt||t-u.payAt>14*DAY) return false; const userId=u.id;
     const mine=(await store.scan('payments',x=>x.userId===userId&&x.status==='pending'&&x.ts>t-14*DAY)).sort((a,b)=>b.ts-a.ts).slice(0,3);
     for(const p of mine){ try{ if(await settle(p,await ykGet(p.id))) n=true; }catch(e){} } return n; }
   A['GET /api/pay/status']=async(req,S)=>{ const t=now(); let u=S.user;
-    if(await recheck(u.id)) u=await store.get('users',u.id);
+    if(await recheck(u)) u=await store.get('users',u.id);
     return json(200,{pro:isPro(u,t)?{plan:u.pro.plan,until:u.pro.until}:null,on:!!cfg().on}); };
 
   /* перепроверка: платежи последних двух недель (04.12: было двое суток — платёж, застрявший дольше, не выдавался никогда), по которым не пришло уведомление (таймер, lib/app.js → maintain) */

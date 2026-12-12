@@ -45,9 +45,9 @@ test('Мармелад: продвижение — после двух вопр�
   let r=await c.call('POST','/api/mm/ask',{q:'зачем нужна линия связи',consent:true}); const id=r.data.id; assert.ok(r.data.answer);
   assert.equal((await c.call('GET','/api/mm/learned')).data.items.length,0);
   await c.call('POST','/api/mm/ask',{q:'линия связи зачем нужна',consent:true});
-  r=await c.call('GET','/api/mm/learned'); assert.equal(r.data.items.length,1); assert.equal(r.data.alias[0].to,'gl:Линия связи');
+  c.clock.t+=6*3600e3+1; r=await c.call('GET','/api/mm/learned'); assert.equal(r.data.items.length,1); assert.equal(r.data.alias[0].to,'gl:Линия связи');
   assert.equal((await c.call('POST','/api/mm/rate',{id,good:false})).status,200);
-  assert.equal((await c.call('GET','/api/mm/learned')).data.items.length,0);
+  c.clock.t+=6*3600e3+1; assert.equal((await c.call('GET','/api/mm/learned')).data.items.length,0);
   assert.equal((await c.call('POST','/api/mm/rate',{id:'zzz',good:true})).status,400);
 });
 

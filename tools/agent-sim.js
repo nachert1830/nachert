@@ -5,7 +5,10 @@
    Вывод — таблица итогов и кривые по неделям; с --json — всё в файл (в git не класть).
    node tools/agent-sim.js --exam [--hyp bastani,flat,worked,null] [--hc table,0] [--seeds 1,2] [--students 16] [--weeks 6]
      экзамен через 3 сут после последней недели: «с планом» (coach.plan) и «без плана» × гиперкоррекция в политике вкл/выкл,
-     по каждой таблице гипотез и силе эффекта гиперкоррекции у студентов (table — из таблицы, 0 — эффекта нет); политика — базовая. */
+     по каждой таблице гипотез и силе эффекта гиперкоррекции у студентов (table — из таблицы, 0 — эффекта нет); политика — базовая.
+   node tools/agent-sim.js --feat [--hyp bastani,worked,flat,null] [--seeds 1,2,3,4] [--students 12] [--weeks 4]
+     признаки поведения и «По памяти» (server/lib/agent/features, ui/recall.js): поведение студентов (beh) у обоих плеч, признаки — у одного;
+     парно по seed: Δ честной награды, Δ экзамена, совпадение знаков. */
 'use strict';
 const fs=require('fs');
 const SIM=require('../server/lib/agent/sim');
@@ -30,7 +33,17 @@ async function exam(A){ const hyps=String(A.hyp||'bastani,flat,worked,null').spl
   process.stdout.write(L.join('\n')+'\n'); if(A.json) fs.writeFileSync(A.json,JSON.stringify(rows,null,1)); return 0; }
 const SIM_HY=require('../server/lib/agent/sim/hypotheses');
 
-async function main(argv){ const A=args(argv); if(A.exam) return exam(A);
+async function feat(A){ const hyps=String(A.hyp||'bastani,worked,flat,null').split(','), seeds=String(A.seeds||'1,2,3,4').split(',').map(Number);
+  const base={students:+(A.students||12), weeks:+(A.weeks||4), beh:true, report:false}, L=['| гипотеза | seed | награда без → с | экзамен без → с | Δ награды | Δ экзамена | знак | «По памяти» (верно) | бросили шаг без → с |','|---|---|---|---|---|---|---|---|---|'], all=[];
+  for(const hyp of hyps) for(const seed of seeds){ const o=Object.assign({},base,{hyp, seed}), a=await SIM.run(Object.assign({},o,{feat:false})), b=await SIM.run(Object.assign({},o,{feat:true}));
+    const dR=b.final.reward-a.final.reward, dE=b.final.exam_at-a.final.exam_at, rc=b.final.beh.recall; all.push({hyp, seed, dR, dE});
+    L.push('| '+[hyp, seed, a.final.reward+' → '+b.final.reward, a.final.exam_at+' → '+b.final.exam_at, dR.toFixed(3), dE.toFixed(3), Math.sign(dR)===Math.sign(dE)?'=':'≠', rc.n+' ('+rc.rate+')', a.final.beh.abandoned+' → '+b.final.beh.abandoned].join(' | ')+' |');
+    process.stderr.write(hyp+' seed='+seed+' ΔR='+dR.toFixed(3)+' ΔE='+dE.toFixed(3)+'\n'); }
+  const m=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  for(const hyp of hyps){ const X=all.filter(x=>x.hyp===hyp); L.push('| '+hyp+' | среднее | | | '+m(X.map(x=>x.dR)).toFixed(3)+' | '+m(X.map(x=>x.dE)).toFixed(3)+' | '+X.filter(x=>Math.sign(x.dR)===Math.sign(x.dE)).length+'/'+X.length+' | | |'); }
+  process.stdout.write(L.join('\n')+'\n'); if(A.json) fs.writeFileSync(A.json,JSON.stringify(all,null,1)); return 0; }
+
+async function main(argv){ const A=args(argv); if(A.exam) return exam(A); if(A.feat) return feat(A);
   const hyps=String(A.hyp||'bastani,flat,worked').split(','), pols=String(A.policy||'agent,baseline,full,ts').split(',');
   const base={seed:+(A.seed||1), students:+(A.students||20), weeks:+(A.weeks||8)}, poison=A.poison==null?0.15:+A.poison;
   const out=[];
