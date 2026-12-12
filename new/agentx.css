@@ -80,3 +80,10 @@ html[data-ax] .rk3t-fab::after{content:'';position:absolute;inset:-4px;border-ra
 .ax-flash.on{opacity:1;transition:opacity .05s}
 @media (prefers-reduced-motion:reduce){html[data-ax] *,html[data-ax] *::before,html[data-ax] *::after{animation:none!important;transition:none!important}}
 html[data-ax] .rk3t-h [data-min]{display:none!important}
+/* ── тяжёлые эффекты ── */
+.ax-cv{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.9;mix-blend-mode:screen}
+@keyframes ax-word{from{opacity:0;filter:blur(8px);transform:translateY(.35em)}to{opacity:1;filter:none;transform:none}}
+.ax-w{display:inline-block;animation:ax-word .5s var(--ax-ease) both}
+@keyframes ax-rp{from{transform:scale(0);opacity:.55}to{transform:scale(1);opacity:0}}
+.ax-rp{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(155,107,255,.5) 40%,transparent 70%);animation:ax-rp .6s ease-out forwards}
+html[style*="--ax-vol"] .rk3t-in::before{opacity:calc(.5 + var(--ax-vol,0));transform:scale(calc(1 + var(--ax-vol,0) * .25));filter:blur(calc(14px + var(--ax-vol,0) * 30px));animation:ax-spin 1s linear infinite}
