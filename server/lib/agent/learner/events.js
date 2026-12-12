@@ -4,7 +4,9 @@
      ok/err — исход (верно; id ошибки, если ядро её узнало) — ФАКТ ОСВОЕНИЯ, пишется только с prov 'kernel' и check_id;
      assist — глубина помощи до попытки: 0 нет, 1 idea, 2 short, 3 full (как policy.js → DEPTHS);
      prov   — kernel (проверка ядром на сервере) | browser-kernel (проверка тем же ядром, но в браузере: клиент может подделать —
-              модель ученика учит с весом BK < 1, награда политики его не считает) | self (самоотчёт; исход — только в claim) | model;
+              модель ученика учит с весом BK < 1, награда политики его не считает) | self (самоотчёт; исход — только в claim) | model |
+              challenge (сдача узла экстерном, coach/nav.js: проверено ядром, без подсказок — модель ученика учится как на kernel,
+              но в честную награду политики не идёт: это не результат приёма агента);
      sp     — 1, если шаг пространственный (обновляет θ_spatial);
      rc     — 1, ответ «По памяти» (ui/recall.js): модель ученика учится (θ_spatial), но в честную награду политики он не идёт —
               иначе политика, чаще дающая лёгкие вопросы по памяти, сама себе набирала бы исходы.
@@ -17,8 +19,8 @@ const crypto=require('crypto');
 
 const KINDS=['attempt','hint','view','predict','explain','finderr'];
 const OUTCOME=['attempt','predict','explain','finderr'];   /* виды, у которых бывает исход */
-const PROV=['kernel','browser-kernel','self','model'];
-const CHECKED=['kernel','browser-kernel'];   /* у кого бывает исход ok/err */
+const PROV=['kernel','browser-kernel','self','model','challenge'];
+const CHECKED=['kernel','browser-kernel','challenge'];   /* у кого бывает исход ok/err */
 const TABLE='ag_ev';
 const ID=/^[A-Za-z0-9_.:\/#@-]{1,120}$/;
 
@@ -38,7 +40,7 @@ function validate(x,qmatrix){
   kc=[...new Set(kc.map(String))]; kc.forEach(k=>{ if(!ID.test(k)) bad('kc','kc: '+k); });
   const hasOk=x.ok!=null, hasErr=x.err!=null;
   /* защита от отравления памяти: исход пишет только ядро, с id проверки */
-  if((hasOk||hasErr)&&CHECKED.indexOf(prov)<0) bad('prov_outcome','исход (ok/err) — только с prov kernel | browser-kernel; самоотчёт — в claim');
+  if((hasOk||hasErr)&&CHECKED.indexOf(prov)<0) bad('prov_outcome','исход (ok/err) — только с prov kernel | browser-kernel | challenge; самоотчёт — в claim');
   if((hasOk||hasErr)&&OUTCOME.indexOf(x.kind)<0) bad('kind_outcome','у '+x.kind+' нет исхода');
   if(CHECKED.indexOf(prov)>=0&&(hasOk||hasErr)&&!ID.test(String(x.check_id==null?'':x.check_id))) bad('check_id','исход ядра без check_id');
   if(hasErr&&!ID.test(String(x.err))) bad('err','err');
@@ -47,6 +49,8 @@ function validate(x,qmatrix){
   if(x.check_id!=null) o.check_id=String(x.check_id);
   if(x.sp) o.sp=1;
   if(x.rc) o.rc=1;
+  /* экстернат: подсказка во время сдачи невозможна — исход с помощью под prov challenge не принимается */
+  if(prov==='challenge'&&assist) bad('challenge_assist','экстернат — без подсказок');
   if(x.claim!=null) o.claim=x.claim?1:0;
   /* уверенность студента до проверки (1 гадаю, 2 думаю, 3 уверен) — самоотчёт: освоение не двигает, нужна для гиперкоррекции (coach) */
   if(x.conf!=null){ if(!Number.isInteger(x.conf)||x.conf<1||x.conf>3) bad('conf','conf 1..3'); if(OUTCOME.indexOf(x.kind)<0) bad('conf','conf — только у попытки'); o.conf=x.conf; }

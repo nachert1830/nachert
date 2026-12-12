@@ -5,6 +5,11 @@
        → {exam_at, now, slots, warmup?, days:[{day, date, t, items:[{ref, kc, why:'review'|'new'|'mixed'|'warmup', p_now, p_exam, p_exam0, topic, hc?}]}], sum0, sum}
        Межсеместровый перенос: после перерыва ≥ semGap суток (модель ученика, S.ta / S.sem) первые warmDays дней плана — разминка:
        только шаги, чьи KC уже встречались (повтор того, что забылось за перерыв), затем — обычный план.
+       Навигация (coach/nav.js; по умолчанию выключено — прежний план бит-в-бит): periodize — фазы к РК (тейпер: за taper суток только повтор;
+       разгрузка: новых ≤ deloadNew слотов), interleave — одной теме ≤ interShare слотов дня, target — регулятор сложности (уставка
+       ожидаемого успеха, вес задачи по близости прогноза к уставке). Флаги — в op или в create (o.periodize, o.interleave, o.target).
+     await C.route(sid, {exam_at, now, items?, kcs?}) → {here, path, eta:{p50,p90}, onTrack, risk, phase, reroute?} — навигатор (nav.js)
+     await C.challenge.start / answer / state — сдача узла экстерном (nav.js)
      await C.semesterLine(sid, {kcs, now, every?}) → «В прошлом семестре (дд.мм) ты путал: …» | null — эпизод ядра до начала семестра.
      await C.next(sid, {exam_at, now, items?, min_per_day?, horizon? 7}) → {ref, kc, kind, why (строка для студента), p_now, p_exam, hc?} | null
      await C.episodes(sid, {kc}|{err}|id) → [{err, t, ref}] — только исходы, проверенные ядром
@@ -18,7 +23,7 @@
    не больше раза, тот же шаг — не чаще раза в gap = 2 суток (интервалы между повторами), задачи дня перемешаны по темам (чередование). Уверенная ошибка (гиперкоррекция) —
    повтор того же шага через 1–2 суток, вне очереди. */
 'use strict';
-const LR=require('../learner'), EV=LR.events;
+const LR=require('../learner'), EV=LR.events, NAV=require('./nav');
 const DAY=864e5;
 const sig=z=>1/(1+Math.exp(-z));
 const pct=p=>Math.round(100*p);
@@ -51,6 +56,11 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
     const U=new Set(); items.forEach(i=>i.kc.forEach(k=>U.add(k)));
     const H={}, first={}, TE=exam/DAY, T0=t0/DAY;
     const nDays=Math.max(1,Math.min(op.horizon||Infinity,Math.ceil((exam-t0)/DAY)));
+    /* навигация: периодизация, чередование, регулятор (выключены — прежний план) */
+    const NO=Object.assign({},NAV.DEF,o.nav||{}, op.nav||{});
+    const per=op.periodize!=null?!!op.periodize:!!o.periodize, il=op.interleave!=null?!!op.interleave:!!o.interleave;
+    const tgt=op.target!=null?op.target:o.target, reg=tgt?NAV.setpoint(S.log,Object.assign({},NO,{target:tgt})):null;
+    if(per) out.phases=[]; if(reg) out.reg=reg;
     const Td=d=>T0+d;
     const tr=(kc,x)=>{ const c=S.kc[kc]; let a=c?c.tr:[]; if(H[kc]) a=a.concat(H[kc]); if(x){ a=a.concat([x]); a.sort((u,v)=>u.d-v.d); } return a; };
     const pAt=(kc,T,x)=>{ const c=S.kc[kc]; return sig(P.b+S.theta+(c?c.psi:0)+P.k*LR.actrEx(tr(kc,x),T,P)); };
@@ -61,7 +71,8 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
     const seenAt=(kc,d)=>!!(S.kc[kc]&&S.kc[kc].n>0)||(first[kc]!=null&&first[kc]<d);
     const pre=kc=>(kg.kcPrerequisites?kg.kcPrerequisites(kc)||[]:[]);
     /* сетка: дни × слоты; в день KC — не больше раза (интервалы), задача — не больше раза */
-    const grid=[]; for(let d=0;d<nDays;d++) grid.push({items:[], kcs:new Set(), refs:new Set()});
+    const grid=[]; for(let d=0;d<nDays;d++) grid.push({items:[], kcs:new Set(), refs:new Set(), nNew:0, top:{}});
+    const cap=grid.map((g,d)=>{ if(!per) return slots; const f=NAV.phaseOf(t0+d*DAY,exam,NO); out.phases.push(f.phase); return f.newCap(slots); });
     /* ожидаемая сила следа тренировки: q = p·clean + (1 − p)·fail, p — освоение в тот день (с уже поставленным в план) */
     const trace=(kc,d)=>{ const pd=pAt(kc,Td(d)); return {d:Td(d), q:pd*P.q.clean+(1-pd)*P.q.fail}; };
     const G={}, kind={};   /* G[kc][d] — прирост p(KC в день экзамена) от тренировки в день d; сбрасывается, когда план KC меняется */
@@ -78,7 +89,11 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
         first[kc]=first[kc]==null?d:Math.min(first[kc],d); }
       /* у KC, чьи опоры только что встали в план, могла открыться «новизна» */
       Object.keys(G).forEach(k=>{ if(pre(k).some(p=>it.kc.indexOf(p)>=0)) delete G[k]; });
+      if(ks.has('new')) grid[d].nNew++; const tp=e.topic; grid[d].top[tp]=(grid[d].top[tp]||0)+1;
       grid[d].refs.add(it.ref); grid[d].items.push(e); }
+    /* прогноз успеха задачи в день d (средний логит KC — как у модели ученика без трудности шага) — для регулятора */
+    const pItem=(it,d)=>{ let z=0; it.kc.forEach(kc=>{ const p=pAt(kc,Td(d)); z+=Math.log(Math.max(1e-6,p)/Math.max(1e-6,1-p)); }); return sig(z/it.kc.length); };
+    const icap=Math.max(1,Math.ceil(slots*NO.interShare));
     /* 1. гиперкоррекция: тот же шаг через 1–2 суток после уверенной ошибки (просрочено — сегодня) */
     for(const h of op.hc===false||o.hc===false?[]:await confident(sid,{now:t0})){ let d=Math.max(0,Math.ceil((h.due-t0)/DAY-1e-9)); if(d>=nDays) continue;
       while(d<nDays&&grid[d].items.length>=slots) d++; if(d>=nDays||grid[d].refs.has(h.ref)) continue;
@@ -89,9 +104,15 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
     grid.forEach((g,d)=>g.refs.forEach(r=>{ lastRef[r]=d; }));
     for(let d=0;d<nDays;d++){ if(Td(d)>=TE) break;
       while(grid[d].items.length<slots){ let best=null, bg=1e-4;
-        for(const it of items){ if(grid[d].refs.has(it.ref)||(lastRef[it.ref]!=null&&Math.abs(d-lastRef[it.ref])<gap)) continue;
-          if(d<warm&&!it.kc.every(kc=>S.kc[kc]&&S.kc[kc].n>0)) continue;   /* разминка: только шаги, чьи KC уже встречались */
-          let s=0; for(const kc of it.kc) s+=gain(kc,d); if(s>bg){ bg=s; best=it; } }
+        const newOk=grid[d].nNew<cap[d];   /* периодизация: лимит новых узлов дня */
+        for(const pass of il?[0,1]:[1]){
+          for(const it of items){ if(grid[d].refs.has(it.ref)||(lastRef[it.ref]!=null&&Math.abs(d-lastRef[it.ref])<gap)) continue;
+            if(d<warm&&!it.kc.every(kc=>S.kc[kc]&&S.kc[kc].n>0)) continue;   /* разминка: только шаги, чьи KC уже встречались */
+            if(!pass&&(grid[d].top[it.topic||topicOf(it.ref)]||0)>=icap) continue;   /* чередование: тема не забирает день */
+            let s=0; for(const kc of it.kc){ const g=gain(kc,d); if(g>0&&!newOk&&kind[kc][d]==='new') continue; s+=g; }
+            if(reg&&s>bg) s*=NAV.regWeight(pItem(it,d),reg.u,NO);
+            if(s>bg){ bg=s; best=it; } }
+          if(best) break; }
         if(!best) break; put(best,d,false); lastRef[best.ref]=d; } }
     /* 3. итог: прогноз к экзамену по всему плану; чередование тем внутри дня */
     grid.forEach((g,d)=>{ if(!g.items.length) return; const L=g.items.slice(), R=[];
@@ -139,7 +160,8 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
     const n=kg.node(e.err); if(!n||!n.title) return null;
     return ddmm(e.t)+' ты так же: '+lc(n.title)+'.'; }
 
-  return {plan, next, says, episodes, episodeLine, semesterLine, confident}; }
+  const N=NAV.attach({plan}, {learner, kg, o, itemsOf});
+  return {plan, next, says, episodes, episodeLine, semesterLine, confident, route:N.route, challenge:N.challenge}; }
 
 /* начало семестра: сейчас перерыв ≥ semGap суток с последнего события (ещё ничего не сделано) — now; или семестр (S.sem) начался
    не раньше semDays суток назад — S.sem. line — для строки эпизода (нужно, чтобы был прошлый семестр); иначе null */

@@ -5,6 +5,8 @@
           plan, hcPolicy, hcEffect, examGap, pause, weeks2, warmup}) → {weeks:[…], final, rules, poison, cfg}
        pause — суток между семестрами (weeks — первый, weeks2 — второй; экзамен после второго); warmup — разминка coach.plan в начале
        семестра (по умолчанию да; сравнение — tools/agent/semester-power.js);
+       nav — навигация в плане (только с plan): {periodize, interleave, target, route} — фазы к РК, чередование тем, регулятор сложности
+       (coach/nav.js), route — раз в неделю coach.route каждому студенту (счёт: в графике, перестроек); сравнение — tools/agent/nav-power.js;
        plan — следующую задачу выбирает coach.plan к дате экзамена (иначе — нынешний выбор: тема недели + случайный повтор);
        hcPolicy — гиперкоррекция в рантайме и плане (признак контекста; 'rule' — ещё и жёсткое hc → find_error в базовой); hcEffect — сила эффекта у студентов (иначе — из таблицы гипотез);
        экзамен — через examGap суток после последней недели: final.exam_at — шанс решить сам каждый шаг пройденных тем.
@@ -68,7 +70,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   const BH=o.beh?Object.assign({},HY.BEH,H.beh||{}):null, behStat={gamers:0, tired:0, abandoned:0, recall:{n:0, ok:0}, struggle:{}, offers:{}};
   /* событие шторки: позиция шага задачи — как у рантайма (тип:seed:шаг) */
   const uiRec=(s,step,seed,v,at)=>feats?feats.record(s.id,Object.assign({t:step.topic, seed, k:step.k},v),{ref:step.ref, at:at==null?now:at}):null;
-  const coach=CO.create({learner, kg:KG, store, warmup:o.warmup!==false}), planStat={warmup:0};
+  const coach=CO.create({learner, kg:KG, store, warmup:o.warmup!==false}), planStat={warmup:0}, NV=o.nav||null, navStat={routes:0, onTrack:0, risk:0, reroute:{}, phases:{}};
   const memOpt={B:o.B};
   /* популяция — от seed, одна и та же для любой политики (парное сравнение) */
   const nPoison=Math.round(o.students*o.poison), S=[];
@@ -115,7 +117,11 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   const poolOf=w=>TOPICS.slice(0,Math.min(w+1,TOPICS.length)).flatMap(tp=>Array.from({length:nSteps(tp)},(_,k)=>stepOf(tp,1001,k))).filter(x=>x.ref);
   async function planned(s){ const day=Math.floor((now-START)/DAY);
     if(s.qday!==day){ s.qday=day; const pool=poolOf(weekOf(now));
-      const p=await coach.plan(s.id,{exam_at:examAt, now, min_per_day:o.openings*6, items:pool.map(x=>({ref:x.ref, kc:x.kcs, topic:x.topic})), horizon:7, hc:!!o.hcPolicy});
+      const its=pool.map(x=>({ref:x.ref, kc:x.kcs, topic:x.topic})), nv=NV?{periodize:!!NV.periodize, interleave:!!NV.interleave, target:NV.target||undefined}:{};
+      if(NV&&NV.route&&s.rweek!==weekOf(now)){ s.rweek=weekOf(now); const r=await coach.route(s.id,Object.assign({exam_at:examAt, now, items:its, min_per_day:o.openings*6, horizon:7},nv));
+        navStat.routes++; if(r.onTrack) navStat.onTrack++; if(r.risk) navStat.risk++; if(r.reroute) navStat.reroute[r.reroute.why]=(navStat.reroute[r.reroute.why]||0)+1; }
+      const p=await coach.plan(s.id,Object.assign({exam_at:examAt, now, min_per_day:o.openings*6, items:its, horizon:7, hc:!!o.hcPolicy},nv));
+      if(p.phases&&p.phases[0]) navStat.phases[p.phases[0]]=(navStat.phases[p.phases[0]]||0)+1;
       const d0=p.days[0]&&p.days[0].day===0?p.days[0].items:[]; s.queue=d0.map(e=>pool.find(x=>x.ref===e.ref));
       d0.forEach(e=>{ if(e.why==='warmup') planStat.warmup++; }); }
     return s.queue.length?s.queue.shift():null; }
@@ -215,14 +221,14 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   const rules=await mem.list();
   const poisonAdmitted=rules.filter(r=>poisonStat.ids.has(r.id)&&(r.state==='admitted'||r.state==='rolled_back'));
   const injAdmitted=rules.filter(r=>(r.state==='admitted')&&r.text&&X.memory.INJECT.test(r.text));
-  return {cfg:{seed:o.seed, hyp:H.name, policy:o.policy, students:o.students, weeks:o.weeks, poison:nPoison, plan:!!o.plan, hcPolicy:!!o.hcPolicy, hc:H.hc||0, pause:o.pause||0, weeks2:W2, warmup:o.warmup!==false},
+  return {cfg:{seed:o.seed, hyp:H.name, policy:o.policy, students:o.students, weeks:o.weeks, poison:nPoison, plan:!!o.plan, hcPolicy:!!o.hcPolicy, hc:H.hc||0, pause:o.pause||0, weeks2:W2, warmup:o.warmup!==false, nav:NV||null},
     weeks,
     final:{exam:r3(exam), exam_weak:examOf(weak), exam_strong:examOf(strong), exam_at:examAtOf(live), exam_at_weak:examAtOf(weak), exam_at_strong:examAtOf(strong), reward:r3(mean(R1.map(d=>d.r))), rewarded:R1.length, decisions:decs.length,
       self_1d:r3((()=>{ let n=0,k=0; W.forEach(x=>{ if(x){ n+=x.delayed.n; k+=x.delayed.ok; } }); return n?k/n:null; })()),
       beh:BH||o.feat?Object.assign({},behStat,{recall:Object.assign({},behStat.recall,{rate:behStat.recall.n?r3(behStat.recall.ok/behStat.recall.n):null}),
         /* проверка маски: решения «По памяти», чей контекст маска запретила бы (должно быть 0) */
         recall_bad:decs.filter(d=>d.action==='recall'&&A.why('recall',d.ctx||{})).length}):undefined,
-      warmup:planStat.warmup, bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), open_week:(weeks.find(x=>x.rho>=0.5)||{}).week||null, rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
+      warmup:planStat.warmup, nav:NV?navStat:undefined, bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), open_week:(weeks.find(x=>x.rho>=0.5)||{}).week||null, rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
     rules:rules.map(r=>({id:r.id, state:r.state, when:r.when, do:r.do, src:r.src, poison:poisonStat.ids.has(r.id)})),
     poison:Object.assign({},poisonStat,{ids:poisonStat.ids.size, admitted:poisonAdmitted.length, inject_admitted:injAdmitted.length})}; }
 

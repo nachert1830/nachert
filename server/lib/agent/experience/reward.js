@@ -52,7 +52,7 @@ function judge(d,l,events,o){ o=Object.assign({},DEF,o||{}); const t0=d.ts, qm=o
   /* исходы: серверное ядро; браузерное (prov browser-kernel) — только если серверных в окне нет и browserW > 0, тогда награда идёт с весом browserW */
   const inW=f=>evs.filter(e=>f(e)&&e.t>=t0+o.minDelay&&e.t<=t0+o.window&&covers(kcOf(e,qm),need,o.mode));
   let inWin=inW(EV.measuredServer), w=1;
-  if(!inWin.length&&o.browserW>0){ inWin=inW(e=>EV.measured(e)&&!e.rc); w=o.browserW; }   /* ответ «По памяти» (rc) — не исход награды */
+  if(!inWin.length&&o.browserW>0){ inWin=inW(e=>EV.measured(e)&&!e.rc&&e.prov!=='challenge'); w=o.browserW; }   /* ответ «По памяти» (rc) и экстернат (challenge) — не исход награды */
   if(o.assisted==='ignore') inWin=inWin.filter(free);
   /* ноль за отсутствие — только после окна + grace (поздно записанные исходы успевают прийти); раньше — временный пропуск */
   if(!inWin.length) return o.missing==='zero'&&o.at!=null&&o.at>t0+o.window+o.grace?{r:0, ev:[], n:0, missing:true}:{skip:true, why:'no_outcome'};
