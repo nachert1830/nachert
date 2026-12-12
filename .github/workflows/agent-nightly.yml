@@ -45,4 +45,6 @@ jobs:
           rm -f "$RUNNER_TEMP/yc-key.json"
       - name: Ночной проход
         if: steps.flag.outputs.on == 'yes'
+        env:
+          AGENT_RETAIN_DAYS: ${{ vars.AGENT_RETAIN_DAYS }}   # срок хранения данных ученика без активности (сутки); пусто — 3 года (privacy/)
         run: node tools/agent-nightly.js --live

@@ -23,6 +23,14 @@ async function night(o){ const store=o.store, now=o.now, name=o.name||'main';
   const mem=X.createMemory(Object.assign({store, now:()=>now},o.memory||{})), cur=await mem.curate();
   return {reward:rw, memory:cur.changes}; }
 
+/* снимки свёртки модели ученика для активных вчера и сегодня (дневная нагрузка — O(хвост)), затем срок хранения */
+async function longMemory(o){ const store=o.store, now=o.now, LR=require('../server/lib/agent/learner'), PV=require('../server/lib/agent/privacy');
+  const L=LR.create({store, now:()=>now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf, activity:false});
+  const sids=new Set(); for(const d of AS.days(now-AS.DAY,now)) for(const x of await store.query(AS.IX,'lact|'+d)) sids.add(x.r);
+  let compacted=0; for(const sid of sids){ try{ const r=await L.compact(sid); if(r.wrote) compacted++; }catch(e){} }
+  const days=o.days!=null&&+o.days>0?+o.days:PV.DEF.days, r=await PV.retain(store,{now, days});
+  return {compacted, forgot:r.forgot, lact:r.lact}; }
+
 function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('--')) continue; const k=a[i].slice(2), v=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true; o[k]=v; } return o; }
 
 /* живой ночной проход (.github/workflows/agent-nightly.yml): хранилище — YDB функции, флаг — AGENT_V2.
@@ -40,7 +48,10 @@ async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(s=>co
     rew=pend.length?[]:await AS.ix.rewarded(store,now-M.DEF.horizon,now);
     if(!pend.length&&!rew.length) for(const st of ['quarantine','checked','supported','admitted']) rules+=(await AS.ix.memIds(store,st)).length; }
   catch(e){ if(/ResourceNotFound|not found|does not exist/i.test(String(e&&e.message))){ say('Таблиц агента ещё нет (создаст развёртывание) — пропуск.'); return {skipped:'tables'}; } throw e; }
-  if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty'}; }
+  /* долгая память: снимки учеников, активных за прошлые сутки (индекс 'lact|ДЕНЬ'), и срок хранения (AGENT_RETAIN_DAYS, privacy/) */
+  const ltm=await longMemory({store, now, days:env.AGENT_RETAIN_DAYS});
+  say('Долгая память: снимков '+ltm.compacted+', забыто по сроку хранения '+ltm.forgot+'.');
+  if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty', ltm}; }
   const applied=await night({store, now});
   const r=await RP.report({store, now}); r.applied=applied;
   const rw=applied.reward;
@@ -69,4 +80,4 @@ async function main(argv){ const A=args(argv); if(A.live){ await live({now:A.now
   process.stdout.write((A.json?JSON.stringify(r,null,1):RP.text(r))+'\n'); return 0; }
 
 if(require.main===module) main(process.argv.slice(2)).then(c=>process.exit(c||0),e=>{ console.error(e&&e.stack||e); process.exit(1); });
-module.exports={main, night, live};
+module.exports={main, night, live, longMemory};

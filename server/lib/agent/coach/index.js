@@ -1,8 +1,11 @@
 /* «Мармелад-2», слой ведения ученика (coach): план к экзамену, гиперкоррекция, эпизодическая память ошибок. Без модели, без сети.
    К живым маршрутам не подключён (рантайм зовёт его только за флагом AGENT_V2).
-     const C=create({learner, kg, items?, minPerTask?, thr?, hcWindow?});
-     await C.plan(sid, {exam_at, now, min_per_day, items?, horizon?, gap? 2, hc? true})
-       → {exam_at, now, slots, days:[{day, date, t, items:[{ref, kc, why:'review'|'new'|'mixed', p_now, p_exam, p_exam0, topic, hc?}]}], sum0, sum}
+     const C=create({learner, kg, items?, minPerTask?, thr?, hcWindow?, store? (счётчик строк эпизодов), warmup? true, warmDays? 2, every? 8});
+     await C.plan(sid, {exam_at, now, min_per_day, items?, horizon?, gap? 2, hc? true, warmup? true, warmDays?})
+       → {exam_at, now, slots, warmup?, days:[{day, date, t, items:[{ref, kc, why:'review'|'new'|'mixed'|'warmup', p_now, p_exam, p_exam0, topic, hc?}]}], sum0, sum}
+       Межсеместровый перенос: после перерыва ≥ semGap суток (модель ученика, S.ta / S.sem) первые warmDays дней плана — разминка:
+       только шаги, чьи KC уже встречались (повтор того, что забылось за перерыв), затем — обычный план.
+     await C.semesterLine(sid, {kcs, now, every?}) → «В прошлом семестре (дд.мм) ты путал: …» | null — эпизод ядра до начала семестра.
      await C.next(sid, {exam_at, now, items?, min_per_day?, horizon? 7}) → {ref, kc, kind, why (строка для студента), p_now, p_exam, hc?} | null
      await C.episodes(sid, {kc}|{err}|id) → [{err, t, ref}] — только исходы, проверенные ядром
      await C.episodeLine(sid, {err, kc, now}) → «{дата} ты так же: {описание ошибки из графа}.» | null (эпизод старше суток)
@@ -34,7 +37,7 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
   const title=id=>{ const n=kg.node(id); return n&&n.title||id; };
 
   /* уверенные ошибки, ещё не повторённые: после ошибки не было попытки того же шага позже чем через полсуток */
-  async function confident(sid,op){ op=op||{}; const now=op.now==null?Date.now():op.now, ev=(await learner.events(sid)).filter(EV.measured);
+  async function confident(sid,op){ op=op||{}; const now=op.now==null?Date.now():op.now, ev=(await learner.events(sid,null,null,{since:now-hcWindow-DAY})).filter(EV.measured);
     return ev.filter(e=>EV.confidentError(e)&&e.t<=now&&now-e.t<=hcWindow&&!ev.some(x=>x.ref===e.ref&&x.t>e.t+DAY/2))
       .sort((a,b)=>a.t-b.t).map(e=>({ref:e.ref, kc:e.kc||[], err:e.err, t:e.t, due:e.t+DAY})); }
 
@@ -43,16 +46,18 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
     const out={exam_at:exam, now:t0, slots, days:[], sum0:0, sum:0};
     if(!(exam>t0)) return out;
     const {S,P}=await learner.snapshot(sid,t0), thr=o.thr||P.thr, items=itemsOf(op.items);
+    /* разминка в начале семестра: после перерыва ≥ semGap суток первые warmDays дней плана — только повтор встреченного раньше */
+    const warm=op.warmup===false||o.warmup===false?0:semStart(S,t0,P)?(op.warmDays||o.warmDays||2):0; if(warm) out.warmup=warm;
     const U=new Set(); items.forEach(i=>i.kc.forEach(k=>U.add(k)));
     const H={}, first={}, TE=exam/DAY, T0=t0/DAY;
     const nDays=Math.max(1,Math.min(op.horizon||Infinity,Math.ceil((exam-t0)/DAY)));
     const Td=d=>T0+d;
     const tr=(kc,x)=>{ const c=S.kc[kc]; let a=c?c.tr:[]; if(H[kc]) a=a.concat(H[kc]); if(x){ a=a.concat([x]); a.sort((u,v)=>u.d-v.d); } return a; };
-    const pAt=(kc,T,x)=>{ const c=S.kc[kc]; return sig(P.b+S.theta+(c?c.psi:0)+P.k*LR.actr(tr(kc,x),T,P)); };
+    const pAt=(kc,T,x)=>{ const c=S.kc[kc]; return sig(P.b+S.theta+(c?c.psi:0)+P.k*LR.actrEx(tr(kc,x),T,P)); };
     const pE={}, pExam=kc=>pE[kc]!=null?pE[kc]:(pE[kc]=pAt(kc,TE));
     const p0={}, pN={}; U.forEach(kc=>{ p0[kc]=pExam(kc); out.sum0+=p0[kc]; });
-    const pNow=kc=>pN[kc]!=null?pN[kc]:(pN[kc]=(()=>{ const c=S.kc[kc]; return sig(P.b+S.theta+(c?c.psi:0)+P.k*LR.actr(c?c.tr:[],T0,P)); })());
-    const pE0=kc=>{ const c=S.kc[kc]; return sig(P.b+S.theta+(c?c.psi:0)+P.k*LR.actr(c?c.tr:[],TE,P)); };
+    const pNow=kc=>pN[kc]!=null?pN[kc]:(pN[kc]=(()=>{ const c=S.kc[kc]; return sig(P.b+S.theta+(c?c.psi:0)+P.k*LR.actrEx(c?c.tr:[],T0,P)); })());
+    const pE0=kc=>{ const c=S.kc[kc]; return sig(P.b+S.theta+(c?c.psi:0)+P.k*LR.actrEx(c?c.tr:[],TE,P)); };
     const seenAt=(kc,d)=>!!(S.kc[kc]&&S.kc[kc].n>0)||(first[kc]!=null&&first[kc]<d);
     const pre=kc=>(kg.kcPrerequisites?kg.kcPrerequisites(kc)||[]:[]);
     /* сетка: дни × слоты; в день KC — не больше раза (интервалы), задача — не больше раза */
@@ -66,7 +71,7 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
         if((sn&&base<thr)||okNew){ v=pAt(kc,TE,trace(kc,d))-base; (kind[kc]||(kind[kc]={}))[d]=sn?'review':'new'; } }
       return (row[d]=Math.max(0,v)); }
     function put(it,d,hc){ const gk=it.kc.filter(kc=>gain(kc,d)>1e-4), prim=(gk.length?gk:it.kc).reduce((a,b)=>gain(b,d)>gain(a,d)?b:a);
-      const ks=new Set(gk.map(k=>kind[k][d])), why=hc?'review':ks.size>1?'mixed':ks.has('new')?'new':'review';
+      const ks=new Set(gk.map(k=>kind[k][d])), why=hc?'review':d<warm?'warmup':ks.size>1?'mixed':ks.has('new')?'new':'review';
       const e={ref:it.ref, kc:prim, why, topic:it.topic||topicOf(it.ref)}; if(hc) e.hc=true;
       for(const kc of it.kc){ if(grid[d].kcs.has(kc)) continue; const x=trace(kc,d);
         H[kc]=(H[kc]||[]).concat([x]).sort((u,v)=>u.d-v.d); delete pE[kc]; delete G[kc]; grid[d].kcs.add(kc);
@@ -85,6 +90,7 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
     for(let d=0;d<nDays;d++){ if(Td(d)>=TE) break;
       while(grid[d].items.length<slots){ let best=null, bg=1e-4;
         for(const it of items){ if(grid[d].refs.has(it.ref)||(lastRef[it.ref]!=null&&Math.abs(d-lastRef[it.ref])<gap)) continue;
+          if(d<warm&&!it.kc.every(kc=>S.kc[kc]&&S.kc[kc].n>0)) continue;   /* разминка: только шаги, чьи KC уже встречались */
           let s=0; for(const kc of it.kc) s+=gain(kc,d); if(s>bg){ bg=s; best=it; } }
         if(!best) break; put(best,d,false); lastRef[best.ref]=d; } }
     /* 3. итог: прогноз к экзамену по всему плану; чередование тем внутри дня */
@@ -98,6 +104,7 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
   /* короткая строка для студента — без модели, из графа и чисел прогноза */
   function says(e,exam){ const t='«'+title(e.kc)+'»';
     if(e.hc) return 'Повтор '+t+': в прошлый раз ты был уверен, но ошибся — такие ошибки лучше всего лечит повтор через день.';
+    if(e.why==='warmup') return 'Разминка после перерыва: '+t+' — вспомним, что было в прошлом семестре, прежде чем идти дальше.';
     if(e.why==='new') return 'Новое: '+t+' — опоры уже есть, пора двигаться дальше.';
     if(e.why==='mixed') return 'Новое вместе с повтором: '+t+'.';
     return 'Повтор '+t+': без него к экзамену '+ddmm(exam)+' освоение упадёт до '+pct(e.p_exam0)+'%.'; }
@@ -111,12 +118,34 @@ function create(o){ o=o||{}; const learner=o.learner, kg=o.kg||require('../kg');
     return {ref:it.ref, kc:f.kc, kind:'new', why:'Новое: «'+title(f.kc)+'».', p_now:+f.p.toFixed(3), p_exam:null, hc:false}; }
 
   const episodes=(sid,key)=>learner.episodes(sid,key);
+  /* строка «в прошлом семестре ты путал X»: эпизод ошибки, узнанной ядром (S.ep — только исходы ядра), до начала текущего семестра
+     (S.sem: первое событие после перерыва ≥ semGap суток) на KC текущего шага; только в первые semDays суток семестра;
+     не чаще раза в every ходов (счётчик ходов — 'epl|' + ученик в ag_ix, при o.store; иначе — память процесса). Текст — из графа. */
+  const EPL=new Map();
+  async function eplGet(sid){ if(!o.store) return EPL.get(sid)||null; return o.store.get('ag_ix',{h:'epl|'+sid, r:'0'}); }
+  async function eplPut(sid,x){ if(!o.store){ EPL.set(sid,x); if(EPL.size>5000) EPL.delete(EPL.keys().next().value); return; } await o.store.put('ag_ix',Object.assign({h:'epl|'+sid, r:'0'},x)); }
+  async function semesterLine(sid,op){ op=op||{}; const now=op.now==null?Date.now():+op.now, every=op.every||o.every||8, kcs=op.kcs||[];
+    const {S,P}=await learner.snapshot(sid), sem=semStart(S,now,P,true); if(!sem) return null;
+    const old=(S.ep||[]).filter(e=>e.t<sem&&(!kcs.length||(e.kc||[]).some(k=>kcs.indexOf(k)>=0)));
+    if(!old.length) return null;
+    const c=(await eplGet(sid))||{n:0, shown:null}; c.n=(c.n|0)+1;
+    if(c.shown!=null&&c.n-c.shown<every){ await eplPut(sid,c); return null; }
+    const e=old.reduce((a,b)=>b.t>a.t?b:a), node=kg.node(e.err); if(!node||!node.title){ await eplPut(sid,c); return null; }
+    c.shown=c.n; c.at=now; await eplPut(sid,c);
+    return 'В прошлом семестре ('+ddmm(e.t)+') ты путал: '+lc(node.title)+'. Проверь себя на этом шаге.'; }
   /* шаблонная строка эпизода: только id ошибки → описание из графа; текст студента не используется */
   async function episodeLine(sid,op){ op=op||{}; const now=op.now==null?Date.now():+op.now, key=op.err?{err:op.err}:op.kc?{kc:op.kc}:null; if(!key) return null;
     const e=(await learner.episodes(sid,key)).filter(x=>x.t<=now-DAY).pop(); if(!e) return null;
     const n=kg.node(e.err); if(!n||!n.title) return null;
     return ddmm(e.t)+' ты так же: '+lc(n.title)+'.'; }
 
-  return {plan, next, says, episodes, episodeLine, confident}; }
+  return {plan, next, says, episodes, episodeLine, semesterLine, confident}; }
 
-module.exports={create, topicOf, DAY};
+/* начало семестра: сейчас перерыв ≥ semGap суток с последнего события (ещё ничего не сделано) — now; или семестр (S.sem) начался
+   не раньше semDays суток назад — S.sem. line — для строки эпизода (нужно, чтобы был прошлый семестр); иначе null */
+function semStart(S,now,P,line){ const gap=(P.semGap||60)*DAY, days=(P.semDays||14)*DAY;
+  if(S.ta!=null&&now-S.ta>=gap) return line?S.ta+1:now;
+  if(S.sem!=null&&now-S.sem<=days&&now>=S.sem) return S.sem;
+  return null; }
+
+module.exports={create, topicOf, semStart, DAY};

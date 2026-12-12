@@ -23,7 +23,7 @@ const DEF={eps:0.01, kappa:4, mc:256, rho0:0.05, rhoMax:1, rhoStep:0.02, nMin:20
 const md=c=>'md:'+(c.mode||'-');
 /* состояние борьбы (features/: буксует / уходит) и прокликивание — тоже только на самом частном уровне и только когда есть:
    «продвигается» и «нет признаков» дают прежний ключ */
-const beh=c=>(c.struggle==='stuck'||c.struggle==='leaving'?'|sg:'+c.struggle:'')+(c.gaming?'|gm':'');
+const beh=c=>c.feat_off&&c.feat_off.indexOf('cell')>=0?'':(c.struggle==='stuck'||c.struggle==='leaving'?'|sg:'+c.struggle:'')+(c.gaming?'|gm':'');
 const LEVELS=[()=>'*', md, c=>md(c)+'|st:'+(c.step_type||'-'), c=>md(c)+'|st:'+(c.step_type||'-')+'|er:'+(c.err_type||c.misconception||'-')+(c.hc?'|hc':'')+beh(c)];
 /* hc — признак уверенной ошибки — только на самом частном уровне: без него ключи ячеек прежние (счётчики не теряются) */
 const cellId=(a,lv,ctx)=>a+'|'+LEVELS.slice(0,lv+1).map(f=>f(ctx)).join('/');

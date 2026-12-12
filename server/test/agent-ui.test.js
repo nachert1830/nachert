@@ -230,6 +230,8 @@ const models=()=>({reader:FK.reader(), planner:FK.planner()});
 test('маршрут: /api/agent/ev принимает события шторки и сверяет «По памяти»; at → предложение или тишина; /turn → ui, кнопка приёма', async()=>{
   const st=memoryStore(); const c=club({store:st, agentModels:models(), cfg:{agent:{on:true}}});
   await c.login('1000001','Владелец',{who:'o'}); const uid=(await st.scan('users'))[0].id;
+  /* поведение по ученику хранится только при согласии (bridge consent, scope behavior); без него — agent-memory.test.js */
+  await require('../lib/agent/bridge').create({store:st}).consent(String(uid),{ver:require('../lib/agent/bridge').CONSENT.ver, scope:'behavior'});
   const C=T.taskOf({id:'perp', seed:1001, k:0, mode:'try'}), q=RC.question(C,2);
   /* ответ «По памяти» без хода recall — не принимается (перебор) */
   const r0=await c.call('POST','/api/agent/ev',{ev:[ev({e:'ag_recall', pick:q.answer})]},{as:'o'}); assert.equal(r0.data.n,0);

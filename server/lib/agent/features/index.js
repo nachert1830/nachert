@@ -3,7 +3,7 @@
    честная награда — только поздняя самостоятельная попытка, проверенная ядром (experience/reward.js).
      compute({ev, ui, now, cur:{pos, ref, kcs}, pace:{med, p10, n}}, P?) → F (чистая функция; сим и офлайн-скрипт зовут её же)
      offer(F, {sid, pos, ui, now}, P?) → {mo: error|stuck|leave|predict} | {mo: null, why} — выйти ли агенту самому с одной строкой
-     ctxOf(F) → поля контекста политики {feat, struggle, gaming, fatigue, over, kc_n, gap_days, pace, last_action, hint_open}
+     ctxOf(F, off?) → поля контекста политики (off — выключенные флагом части OFF: маски gaming|stuck|leave|fatigue, recall, cell → feat_off) {feat, struggle, gaming, fatigue, over, kc_n, gap_days, pace, last_action, hint_open}
      create({store, now?, params?}) → {record(sid, v, {ref}), list(sid), pace(ref), of(sid, cur, ev), prune(sid)} — хранилище: ag_ix
        (h = 'ui|' + ученик, r = время36|случайное — события UI; h = 'pace|' + ref, r = '0' — гистограмма log-секунд до первой попытки).
    Признаки (окна и сроки — DEF):
@@ -122,9 +122,12 @@ function compute(x,P){ P=params(P); const now=x.now, cur=x.cur||{}, ttl=now-P.wi
   return F; }
 
 /* поля контекста политики (policy/actions.js читает их только при feat) */
-function ctxOf(F){ if(!F||!F.feat) return {};
-  return {feat:1, struggle:F.struggle, gaming:!!F.gaming.on, fatigue:!!F.fatigue.on, over:F.calib.over, kc_n:F.kc_n, gap_days:F.gap_days,
-    pace:F.pace?F.pace.z:null, last_action:F.last_action, hint_open:F.hint_open, pref:F.size.pref}; }
+/* off — выключенные флагом части (OFF): маски gaming | stuck | leave | fatigue, приём recall, cell — дробление ячеек политики по борьбе */
+const OFF=['gaming','stuck','leave','fatigue','recall','cell'];
+function ctxOf(F,off){ if(!F||!F.feat) return {};
+  const o=(off||[]).filter(x=>OFF.indexOf(x)>=0);
+  return Object.assign(o.length?{feat_off:o}:{},{feat:1, struggle:F.struggle, gaming:!!F.gaming.on, fatigue:!!F.fatigue.on, over:F.calib.over, kc_n:F.kc_n, gap_days:F.gap_days,
+    pace:F.pace?F.pace.z:null, last_action:F.last_action, hint_open:F.hint_open, pref:F.size.pref}); }
 
 /* выйти ли с предложением: 4 момента, иначе молчать. Не чаще одного показа на шаг; после 2 «смахнул» за 10 мин — тишина;
    низкий отклик (go < 20 % при n ≥ 5) — только ошибка и буксование. «Предскажи» — в начале шага (до попытки, < 15 с), детерминированно у 25 % шагов */
@@ -146,9 +149,21 @@ function offer(F,o,P){ P=params(P); o=o||{}; const now=o.now!=null?o.now:F.at, u
 function quant(h,q,P){ const n=h&&h.n|0; if(n<P.pace.n) return null; const B=h.b||{}; let c=0, need=q*n;
   for(let i=0;i<=Math.ceil(P.pace.max/P.pace.bin);i++){ c+=B[i]|0; if(c>=need) return (i+0.5)*P.pace.bin; } return P.pace.max; }
 
-function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('features: store'); const now=o.now||Date.now, P=params(o.params);
+/* согласие на поведение (решение владельца): события шторки ag_* и признаки по ним пишутся по ученику ТОЛЬКО при действующем согласии
+   (bridge/ → CONSENT, scope 'behavior'). o.consent(sid) → true | false; маршрут передаёт проверку согласия моста. Без o.consent —
+   прежнее поведение (двойник, офлайн-скрипты: данных живых учеников там нет). Без согласия события живут только в памяти процесса
+   (VOL: последние volN на ученика, не старше окна сессии) — признаки текущей сессии работают, в хранилище ничего не пишется;
+   темп шага у всех (pace) тоже не пополняется. revoke(sid) — удалить все поведенческие записи ученика (ui|sid) и память процесса. */
+function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('features: store'); const now=o.now||Date.now, P=params(o.params), off=(o.off||[]).filter(x=>OFF.indexOf(x)>=0);
   const H=sid=>'ui|'+sid, PH=ref=>({h:'pace|'+ref, r:'0'});
-  async function list(sid){ const t=now(); return (await store.query(IX,H(sid))).filter(u=>u.at>=t-P.win.ttl); }
+  const consent=typeof o.consent==='function'?async sid=>{ try{ return !!(await o.consent(String(sid))); }catch(e){ return false; } }:async()=>true;
+  const VOL=new Map(), volN=o.volN||300, volSids=o.volSids||2000;
+  const vol=sid=>{ sid=String(sid); const t=now(); let L=VOL.get(sid); if(!L) return [];
+    L=L.filter(u=>u.at>=t-Math.max(P.win.session,P.win.leave,P.win.gaming)*2); if(L.length) VOL.set(sid,L); else VOL.delete(sid); return L; };
+  const volPut=(sid,item)=>{ sid=String(sid); const L=vol(sid).concat([item]).slice(-volN); VOL.delete(sid); VOL.set(sid,L); if(VOL.size>volSids) VOL.delete(VOL.keys().next().value); };
+  async function list(sid){ const t=now(), on=await consent(sid);
+    const L=(on?await store.query(IX,H(sid)):[]).concat(vol(sid).map(u=>Object.assign({},u)));
+    return L.filter(u=>u.at>=t-P.win.ttl).sort((a,b)=>a.r<b.r?-1:a.r>b.r?1:0); }
   async function paceGet(ref){ if(!ref) return null; const h=await store.get(IX,PH(ref)); return {med:quant(h,0.5,P), p10:quant(h,0.1,P), n:h?h.n|0:0}; }
   async function paceAdd(ref,sec){ if(!ref||!(sec>0)) return; const i=Math.max(0,Math.min(Math.ceil(P.pace.max/P.pace.bin),Math.floor(Math.log(Math.max(1,sec))/P.pace.bin)));
     for(let a=0;a<5;a++){ const cur=await store.get(IX,PH(ref));
@@ -157,9 +172,13 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('fe
   /* v — нормализованное событие (ui/contract.clean или серверное ag_turn / ag_rc); ro.ref — шаг по графу, если известен */
   async function record(sid,v,ro){ ro=ro||{}; const t=ro.at!=null?ro.at:now(), pos=v.t+':'+v.seed+':'+v.k;
     const item=Object.assign({},v,{h:H(sid), r:t36(t)+'|'+crypto.randomBytes(3).toString('hex'), at:t, pos},ro.ref?{ref:ro.ref}:{});
+    if(!await consent(sid)){ volPut(sid,item); return Object.assign({mem:1},item); }   /* без согласия — только память процесса */
     /* темп шага у всех: время до первой попытки на позиции (только видимая вкладка) */
     if(v.e==='ag_vis'&&v.why==='try'&&ro.ref){ const L=await store.query(IX,H(sid)); if(!L.some(u=>u.pos===pos&&u.e==='ag_vis'&&u.why==='try')) await paceAdd(ro.ref,v.ms/SEC); }
     await store.put(IX,item); return item; }
+  /* отзыв согласия / забвение: все поведенческие записи ученика (события шторки, моста, ходы) — из хранилища и из памяти процесса */
+  async function revoke(sid){ sid=String(sid); let n=0; for(const u of await store.query(IX,H(sid))){ await store.del(IX,{h:u.h,r:u.r}); n++; } VOL.delete(sid); return {deleted:n}; }
+  const drop=sid=>{ VOL.delete(String(sid)); };
   /* cur: {pos, ref, kcs}; ev — журнал ученика (learner.events(sid)) */
   async function of(sid,cur,ev){ const t=now(), ui=await list(sid), pc=await paceGet(cur&&cur.ref), cache=new Map();
     const p10=async ref=>{ if(!cache.has(ref)) cache.set(ref,(await paceGet(ref))||{}); return cache.get(ref).p10; };
@@ -167,6 +186,6 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('fe
     const F=compute({ev:ev||[], ui, now:t, cur, pace:Object.assign(ref=>cache.has(ref)?cache.get(ref).p10:null,{med:pc&&pc.med, p10:pc&&pc.p10})},P);
     return {F, ui}; }
   async function prune(sid){ const t=now(); let n=0; for(const u of await store.query(IX,H(sid))) if(u.at<t-P.win.ttl){ await store.del(IX,{h:u.h,r:u.r}); n++; } return n; }
-  return {record, list, of, prune, pace:paceGet, params:P}; }
+  return {record, list, of, prune, revoke, drop, consent, pace:paceGet, params:P, off, ctx:F=>ctxOf(F,off)}; }
 
-module.exports={DEF,params,compute,ctxOf,offer,create,HINTS,stuckOf,leavingOf,gamingOf,calibOf,responseOf,fatigueOf,persistOf};
+module.exports={DEF,OFF,params,compute,ctxOf,offer,create,HINTS,stuckOf,leavingOf,gamingOf,calibOf,responseOf,fatigueOf,persistOf};

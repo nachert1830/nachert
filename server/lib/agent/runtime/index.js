@@ -71,13 +71,16 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     if(!gq.ok){ trace.oracle_blocked=gq.why; rec=Object.assign({},rec,{answer:null,values:[],intent:rec.intent==='answer_check'?'other':rec.intent}); }
     /* исход последней попытки шага — только из журнала ядра (не из текста): ошибка и уверенная ошибка (гиперкоррекция) */
     let lastE=null; if(o.learner&&inp.sid&&inp.attempted&&typeof o.learner.events==='function'){ try{
-      lastE=(await o.learner.events(inp.sid)).filter(e=>e.ref===F.ref&&EV.measured(e)).sort((a,b)=>b.t-a.t)[0]||null; }catch(e){} }
+      /* последний исход ядра шага — из состояния (снимок + хвост, learner.last), без чтения всего журнала; у заглушек — по журналу */
+      lastE=typeof o.learner.last==='function'?await o.learner.last(inp.sid,F.ref):(await o.learner.events(inp.sid)).filter(e=>e.ref===F.ref&&EV.measured(e)).sort((a,b)=>b.t-a.t)[0]||null;
+      if(lastE&&!EV.measured(lastE)) lastE=null; }catch(e){} }
     const err=lastE&&!lastE.ok&&lastE.err||null, hc=o.hc!==false&&!!(lastE&&EV.confidentError(lastE));
     let ls=null; if(o.learner&&inp.sid){ try{ const [fr,s]=await Promise.all([o.learner.frontier(inp.sid),o.learner.state(inp.sid)]); ls={frontier:fr,theta:s.theta}; }catch(e){} }
     /* признаки поведения: журнал ученика + события UI (только контекст и маски — не награда) */
     const pos=C.q.type+':'+C.q.seed+':'+k, rq=RC.question(C,k);
-    let feat=null; if(o.features&&inp.sid){ try{ const ev=o.learner&&typeof o.learner.events==='function'?await o.learner.events(inp.sid):[];
-      const r=await o.features.of(inp.sid,{pos,ref:F.ref,kcs:F.kcs.map(n=>n.id)},ev); feat=FE.ctxOf(r.F);
+    /* журнал — только окно признаков (features: ttl), чтение хвоста по ключу, а не всех лет */
+    let feat=null; if(o.features&&inp.sid){ try{ const tn=o.now?o.now():Date.now(), ev=o.learner&&typeof o.learner.events==='function'?await o.learner.events(inp.sid,null,null,{since:tn-FE.DEF.win.ttl}):[];
+      const r=await o.features.of(inp.sid,{pos,ref:F.ref,kcs:F.kcs.map(n=>n.id)},ev); feat=o.features.ctx?o.features.ctx(r.F):FE.ctxOf(r.F);
       trace.features={struggle:r.F.struggle,gaming:r.F.gaming.on,fatigue:r.F.fatigue.on,over:r.F.calib.over,kc_n:r.F.kc_n,gap_days:r.F.gap_days}; }catch(e){ trace.features_error=String(e&&e.message||e).slice(0,120); } }
     const act=inp.act&&POL_A.get(String(inp.act))&&inp.act!=='none'?String(inp.act):null;
     const d=await policy.decide({record:rec,step:st0,mode,facts:F,learner:ls,attempted:inp.attempted,err,hc,variant:vOn?LD.variant:null,feat,recall_q:!!rq,act});
@@ -130,6 +133,10 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     if(err&&o.learner&&typeof o.learner.episodes==='function'){ try{ const CO=require('../coach');
       const line=await CO.create({learner:o.learner}).episodeLine(inp.sid,{err,now:o.now?o.now():Date.now()});
       if(line){ const gl=L.guard(line,P,{canaries:can}).text; if(gl){ text+=' '+gl; trace.episode=err; } } }catch(e){} }
+    /* межсеместровый перенос: в начале семестра — «в прошлом семестре ты путал X» по эпизоду ядра на KC шага (не чаще раза в N ходов) */
+    if(!trace.episode&&o.learner&&inp.sid&&typeof o.learner.snapshot==='function'){ try{ const CO=require('../coach');
+      const line=await CO.create({learner:o.learner, store:o.store||(o.experience&&o.experience.store)||(pin&&pin.store)}).semesterLine(inp.sid,{kcs:F.kcs.map(n=>n.id), now:o.now?o.now():Date.now()});
+      if(line){ const gl=L.guard(line,P,{canaries:can}).text; if(gl){ text+=' '+gl; trace.semester=1; } } }catch(e){} }
     if(trace.oracle_blocked) text=(text?text+' ':'')+'Сверок по этому шагу больше нет — пройди построение по шагам и сверь сам.';
     if(err) trace.err=err; if(hc) trace.hc=true;
     Object.assign(trace,{rejected,leaks:g.leaks,used,ms:Date.now()-t0,rub:+trace.rub.toFixed(4)});

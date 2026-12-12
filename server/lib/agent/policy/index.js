@@ -27,7 +27,7 @@ function baselineHc(ctx,ok){ const has=id=>ok.indexOf(id)>=0;
 
 /* признаки поведения (features/) — контекст и маска; в журнал решений — для офлайн-оценки, в награду не идут */
 const CTX_KEYS=['kc','step_type','err_type','hc','misconception','p_mastery','theta','hours_to_exam','hints_used','bits_used','oracle_used','mode','attempted','allowed_depth','level','due','prereq',
-  'feat','struggle','gaming','fatigue','over','kc_n','gap_days','pace','last_action','hint_open','pref'];
+  'feat','struggle','gaming','fatigue','over','kc_n','gap_days','pace','last_action','hint_open','pref','feat_off'];
 const slim=c=>{ const o={}; CTX_KEYS.forEach(k=>{ if(c[k]!==undefined) o[k]=c[k]; }); return o; };
 
 function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw new Error('store');
