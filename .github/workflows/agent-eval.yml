@@ -33,9 +33,20 @@ jobs:
           "$HOME/yc/bin/yc" config profile create ci >/dev/null
           "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
           "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          echo "SA_ID=$(jq -r .service_account_id "$RUNNER_TEMP/yc-key.json")" >> "$GITHUB_ENV"
           T=$("$HOME/yc/bin/yc" iam create-token); echo "::add-mask::$T"
           echo "AGENT_TOKEN=$T" >> "$GITHUB_ENV"; echo "AGENT_FOLDER=$YC_FOLDER_ID" >> "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Диагностика доступа к моделям (только чтение)
+        if: env.AGENT_TOKEN != ''
+        run: |
+          Y="$HOME/yc/bin/yc"
+          $Y resource-manager folder list-access-bindings "$AGENT_FOLDER" --format json 2>/dev/null | jq -r '.[]|.role_id+" "+.subject.type+" "+.subject.id' | awk -v s="$SA_ID" '$3==s{print "роль аккаунта: "$1}' || echo "привязки ролей каталога не прочитать"
+          for m in gpt-oss-120b gpt-oss-20b qwen3-235b-a22b-fp8 yandexgpt-lite; do
+            B='{"model":"gpt://'"$AGENT_FOLDER"'/'"$m"'/latest","messages":[{"role":"user","content":"Ответь одним словом: да"}],"max_tokens":20}'
+            R=$(curl -s -o /tmp/r.json -w '%{http_code}' -H "Authorization: Bearer $AGENT_TOKEN" -H "x-folder-id: $AGENT_FOLDER" -H 'content-type: application/json' -d "$B" https://llm.api.cloud.yandex.net/v1/chat/completions)
+            echo "ПРОБА $m → $R $(head -c 300 /tmp/r.json)"
+          done
       - name: Замер
         run: |
           A="--json=agent-eval.json --max-rub=3"
