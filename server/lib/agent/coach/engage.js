@@ -132,7 +132,7 @@ function attach(C0,ctx){ const {learner, kg, o, itemsOf}=ctx, store=o.store||nul
     st.last=st.n; st.at=now; await bPut(sid,st);
     const kc=best.it.kc[0];
     return {ref:best.it.ref, kc, title:title(kc), p:+best.p.toFixed(3), why:op.closed?'closed':'random',
-      text:(op.closed?'Тема закрыта — вызов: ':'Вызов: ')+'задача на «'+title(kc)+'» без подсказок. Можно отказаться — ничего не потеряешь.'}; }
+      text:(op.closed?'Тема закрыта — вызов: ':'Вызов: ')+'задача на «'+title(kc)+'» без подсказок. Можно отказаться — без последствий.'}; }
 
   async function stop(sid,op){ op=op||{}; const now=op.now==null?Date.now():+op.now;
     const ev=(await learner.events(sid,null,null,{since:now-DAY})).filter(e=>EV.measured(e)&&e.t<=now);
