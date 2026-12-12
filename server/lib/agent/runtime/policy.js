@@ -15,7 +15,9 @@ function toCtx(o){ const r=o.record||{}, s=o.step||{}, F=o.facts||{}, ls=o.learn
   return {kc,step_type:F.steptype||null,err_type:o.err||null,hc:!!(o.hc&&o.err),p_mastery:fr?fr.p:null,theta:ls.theta==null?null:ls.theta,
     hints_used:s.hints|0,bits_used:+s.bits||0,oracle_used:s.oracle|0,mode:coach?'coach':'explain',
     attempted:!!(o.attempted||s.attempted||r.answer!=null||r.intent==='answer_check'),allowed_depth:Math.max(0,Math.min(coach?2:3,want)),level:o.level||'mid',
-    due:!!o.due,prereq:!!(F.prerequisites&&F.prerequisites.length&&o.prereqWeak)}; }
+    due:!!o.due,prereq:!!(F.prerequisites&&F.prerequisites.length&&o.prereqWeak),
+    /* бюджет варианта (ledger): маска, не признак ячейки — в журнал решений (slim) не идёт */
+    var_bits:o.variant?+o.variant.bits||0:undefined,var_free:o.variant?Object.keys(o.variant.units||{}):undefined}; }
 
 /* решение политики → права ступени и стиль */
 function rungOf(action,ctx,prev){ const a=A.get(action), keep=Math.max(prev==null?-1:prev,0); return Math.min(3,Math.max(keep,a?a.depth:0)); }

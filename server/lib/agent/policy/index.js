@@ -11,13 +11,17 @@ const HINTS=['hint_idea','hint_short','hint_full'];
 
 /* базовая политика — нынешние правила: сначала попытка, после неё — следующая ступень лесенки; «Разбор» — разобранный пример */
 function baseline(ctx,ok){ const has=id=>ok.indexOf(id)>=0;
-  /* гиперкоррекция: уверенная ошибка (ctx.hc) — найти именно эту ошибку, а не подсказка к ответу; маски те же (find_error ≤ бюджета) */
-  /* если find_error отсечён маской — не подсказка к ответу, а попытка (рантайм в стиле diagnose называет саму ошибку) */
-  if(ctx.hc&&ctx.mode!=='explain') return has('find_error')?'find_error':has('attempt')?'attempt':'none';
+  /* гиперкоррекция (ctx.hc) — не правило базовой, а признак контекста: своя ячейка апостериора (ts.js, уровень ошибки), политика учится сама.
+     Двойник: выигрыш даёт find_error, а не уверенность; при нулевом эффекте жёсткое hc → find_error проигрывало до −0,015. Старое правило — baselineHc. */
   if(ctx.mode==='explain') return has('worked_example')?'worked_example':has('hint_full')?'hint_full':'none';
   if(!ctx.attempted) return has('attempt')?'attempt':'none';
   for(let i=Math.min(2,ctx.hints_used|0);i>=0;i--) if(has(HINTS[i])) return HINTS[i];
   return has('attempt')?'attempt':'none'; }
+
+/* прежняя базовая с жёстким hc → find_error — для сравнения в двойнике и A/B */
+function baselineHc(ctx,ok){ const has=id=>ok.indexOf(id)>=0;
+  if(ctx.hc&&ctx.mode!=='explain') return has('find_error')?'find_error':has('attempt')?'attempt':'none';
+  return baseline(ctx,ok); }
 
 const CTX_KEYS=['kc','step_type','err_type','hc','misconception','p_mastery','theta','hours_to_exam','hints_used','bits_used','oracle_used','mode','attempted','allowed_depth','level','due','prereq'];
 const slim=c=>{ const o={}; CTX_KEYS.forEach(k=>{ if(c[k]!==undefined) o[k]=c[k]; }); return o; };
@@ -61,4 +65,4 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
 
   return {decide, reward, state:cons, opts:o}; }
 
-module.exports={createPolicy, baseline, actions:A, ts:T};
+module.exports={createPolicy, baseline, baselineHc, actions:A, ts:T};

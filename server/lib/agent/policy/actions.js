@@ -2,6 +2,7 @@
    Недопустимое действие не штрафуется, а не выбирается вовсе. Маски:
    — лесенка подсказок: глубина действия ≤ разрешённой (server/lib/tutor/policy.js → allowed); подсказка — только после попытки, кроме «Разбора» (mode explain);
    — бюджет утечки: бит уже отдано на шаге + биты действия ≤ BUDGET[уровень];
+   — бюджет варианта: биты, уже раскрытые всем на этом шаге того же варианта + новые биты действия ≤ BUDGET[уровень] (сговор, мультиаккаунты);
    — проверки-оракулы: сверок на шаге + сверка действия ≤ ORACLE_MAX;
    — свои предусловия действия (pre). none допустимо всегда — множество допустимых не бывает пустым.
    Реестр расширяемый: register({id, bits, depth, oracle, hint, pre}). */
@@ -41,6 +42,8 @@ function why(id,ctx){ const a=REG.get(id); if(!a) return 'нет в реестр
   if(!depthOk(a,ctx)) return 'лесенка';
   if(a.hint&&ctx.mode!=='explain'&&!ctx.attempted) return 'нет попытки';
   if((+ctx.bits_used||0)+a.bits>budget(ctx)+1e-9) return 'бюджет утечки';
+  /* бюджет варианта (runtime/ledger.js): раскрытое на этом шаге всем, кто решает тот же вариант; уже раскрытое кем-то действие — не новая утечка */
+  if(a.bits>0&&ctx.var_bits!=null&&!(ctx.var_free||[]).includes(id)&&(+ctx.var_bits||0)+a.bits>budget(ctx)+1e-9) return 'бюджет варианта';
   if(a.oracle&&(ctx.oracle_used|0)+a.oracle>ORACLE_MAX) return 'лимит сверок';
   if(a.pre&&!a.pre(ctx)) return 'предусловие';
   return null; }

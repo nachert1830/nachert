@@ -1,7 +1,7 @@
 /* Мармелад-2 на живом сервере — только за флагом AGENT_V2 (по умолчанию выкл.: маршруты не регистрируются, ответы сервера те же).
      POST /api/agent/turn {task:{id, seed, hard?}, k, mode:'try'|'watch', text, attempted?} → {text, rung, action, decision_id}
        только вошедшим; лимит частоты; ученик = id аккаунта (без имени); реплика чистится pii.scrub внутри рантайма (reader.js);
-       trace наружу не отдаётся; в журнал сервера — одна строка без текста студента и без id аккаунта.
+       trace наружу не отдаётся; в журнал сервера — одна строка без текста студента и без id аккаунта (подозрение сговора — флаг и счётчик аккаунтов варианта).
      POST /api/agent/ev {ev:[{e:'res'|'osr'|'pred'|'expl'|'gs', t?, k?, ok, h?, src?, sec?, id?}]} → {ok, n}
        отдельный приём исходов «Решу сам» в модель ученика (learner.record через migrate.fromLab, prov browser-kernel):
        поля лаборатории (lk/lib/lab.js, таблица lab) не меняются и не читаются; время — серверное. */
@@ -51,7 +51,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
     const tr=out.trace, d=tr.decision;
     /* журнал: решение и маршрут — без реплики, без ответа, без аккаунта */
-    try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid})); }catch(e){}
+    try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
     return json(200,{text:out.text, rung:d.rung, action:d.action, decision_id:d.decision_id}); };
 
   A['POST /api/agent/ev']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');

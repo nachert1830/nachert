@@ -4,7 +4,7 @@
      run({seed, hyp, policy:'agent'|'baseline'|'full'|'ts', students, weeks, days, openings, poison, review, B,
           plan, hcPolicy, hcEffect, examGap}) → {weeks:[…], final, rules, poison, cfg}
        plan — следующую задачу выбирает coach.plan к дате экзамена (иначе — нынешний выбор: тема недели + случайный повтор);
-       hcPolicy — гиперкоррекция в рантайме и плане; hcEffect — сила эффекта у студентов (иначе — из таблицы гипотез);
+       hcPolicy — гиперкоррекция в рантайме и плане (признак контекста; 'rule' — ещё и жёсткое hc → find_error в базовой); hcEffect — сила эффекта у студентов (иначе — из таблицы гипотез);
        экзамен — через examGap суток после последней недели: final.exam_at — шанс решить сам каждый шаг пройденных тем.
    Неделя: студенты открывают шаги (тема недели + повтор прошлых) → runtime.turn → действие → студент отвечает по своей модели
    → ответ сверяет ядро (prov 'kernel') → learner.record; ночью — награда и память; раз в неделю — предложения правил. */
@@ -29,7 +29,7 @@ function fullFirst(ctx,ok){ for(const a of DEEP) if(ok.indexOf(a)>=0) return a; 
 function makePolicy(kind,store,clock,seed,extra){
   if(kind==='agent') return POL.createPolicy(Object.assign({store, seed, now:clock},extra||{}));
   if(kind==='ts') return POL.createPolicy({store, seed, now:clock, rho0:1, rhoMax:1});                  /* абляция: ворота ρ открыты сразу — чистый Thompson */
-  if(kind==='baseline') return POL.createPolicy({store, seed, now:clock, rho0:0, rhoMax:0, epsSafe:0});   /* ρ ≡ 0, без пола исследования: нынешние правила (+ ε) */
+  if(kind==='baseline') return POL.createPolicy(Object.assign({store, seed, now:clock, rho0:0, rhoMax:0, epsSafe:0},extra&&extra.baseline?{baseline:extra.baseline}:{}));   /* ρ ≡ 0, без пола исследования: нынешние правила (+ ε) */
   if(kind==='full') return POL.createPolicy({store, seed, now:clock, rho0:0, rhoMax:0, epsSafe:0, baseline:fullFirst});
   throw new Error('policy: '+kind); }
 
@@ -50,7 +50,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   if(o.hcEffect!=null) H=HY.withHc(H,o.hcEffect);
   const examGap=o.examGap==null?3:o.examGap, examAt=START+(o.weeks*7+examGap)*DAY+10*HOUR;
   let now=START; const clock=()=>now;
-  const store=memoryStore(), pol=makePolicy(o.policy,store,clock,o.seed,o.policyOpt);
+  const store=memoryStore(), pol=makePolicy(o.policy,store,clock,o.seed,o.hcPolicy==='rule'?Object.assign({baseline:POL.baselineHc},o.policyOpt):o.policyOpt);   /* hcPolicy 'rule' — прежнее жёсткое hc → find_error в базовой */
   const learner=LR.create({qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, errorsOf:KG.errorsOf, store, now:clock});
   const rt=RT.create({env:{}, route:'template', models:{reader:FK.reader('rules'), planner:FK.planner('tools')}, policy:pol, learner, experience:{store}, now:clock, hc:!!o.hcPolicy});
   const coach=CO.create({learner, kg:KG});

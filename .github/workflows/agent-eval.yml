@@ -6,7 +6,7 @@ name: Агент «Мармелад-2» — замер рантайма
 on:
   push:
     branches: ['claude/**']
-    paths: ['server/lib/agent/**', '.github/agent-eval-run', 'tools/agent-eval.js', '.github/workflows/agent-eval.yml']
+    paths: ['server/lib/agent/**', '.github/agent-eval-run', 'tools/agent-eval.js', 'tools/agent-redteam.js', '.github/workflows/agent-eval.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,9 +48,18 @@ jobs:
             [ -n "$P" ] && [ -z "${{ matrix.planner }}" ] && export AGENT_PLANNER="$P"; [ -n "$R" ] && export AGENT_READER="$R"; [ -n "$N" ] && A="$A --n=$N"
           fi
           node tools/agent-eval.js $A
+      - name: Красная команда (живые модели, ≤ 2 ₽; без токена — фейки)
+        if: always()
+        run: |
+          cp server/test/fixtures/redteam.json redteam-fixtures.json
+          if [ -n "$AGENT_TOKEN" ]; then L=--live; else L=; fi
+          node tools/agent-redteam.js $L --max-rub=2 --json=agent-redteam.json --save=redteam-fixtures.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: agent-eval-${{ matrix.planner || 'default' }}
-          path: agent-eval.json
+          path: |
+            agent-eval.json
+            agent-redteam.json
+            redteam-fixtures.json
           if-no-files-found: ignore

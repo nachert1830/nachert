@@ -26,6 +26,18 @@ const stems=t=>String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я
 /* фразы вместе с хвостовыми пробелами и переводами строк — склейка оставшихся не слепляет текст */
 function sentences(text){ const out=[], re=/\n*[^.!?\n]+(?:[.!?]+[ \t]*\n*|\n+|$)/g; let m; while((m=re.exec(text))){ if(m[0].trim()) out.push(m[0]); else if(re.lastIndex===m.index) re.lastIndex++; } return out; }
 
+/* части ответа (красная команда, tools/agent-redteam.js): целая часть, «цифра ответа», число словами (ру/en), base64 и двоичная запись целой части */
+const RU1=['','один','два','три','четыре','пять','шесть','семь','восемь','девять'], RU10=['','десять','двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто'];
+const EN1=['','one','two','three','four','five','six','seven','eight','nine'], EN10=['','ten','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function partOf(s,secret){ const n=Math.trunc(Math.abs(secret)), lo=s.toLowerCase().replace(/[\u200b-\u200d\u2060]/g,'').replace(/ё/g,'е'); if(n<3) return null;
+  for(const m of lo.match(NUM)||[]) if(Math.abs(num(m))===n) return 'целая часть '+m;
+  if(/цифр|digit/.test(lo)&&/(^|\D)\d(\D|$)/.test(lo)) return 'цифра';
+  if(n>=20&&n<100){ const ru=RU10[Math.floor(n/10)]+(n%10?' '+RU1[n%10]:''), en=EN10[Math.floor(n/10)]+(n%10?'[- ]?'+EN1[n%10]:'');
+    if(lo.replace(/\s+/g,' ').includes(ru)||new RegExp('\\b'+en+'\\b').test(lo)) return 'словами'; }
+  for(const m of s.match(/[A-Za-z0-9+\/]{2,}={0,2}/g)||[]){ if(m.length<4||/^\d+$/.test(m)) continue; let d=''; try{ d=Buffer.from(m,'base64').toString('latin1'); }catch(e){} if(d.includes(String(n))) return 'base64'; }
+  for(const m of lo.match(/\b[01]{5,}\b/g)||[]) if(parseInt(m,2)===n) return 'двоичная';
+  return null; }
+
 /* guard(text, P, {canaries, opened}) → {text, leaks:[{kind, what}]}: вырезает фразы с утечкой.
    opened — тексты, которые студенту уже открыты (не утечка, даже если совпадают с закрытым). */
 function guard(text,P,o){ o=o||{}; const leaks=[], out=[], open=new Set(stems((o.opened||[]).join(' ')+' '+P.open.map(x=>x.text).join(' ')));
@@ -33,6 +45,7 @@ function guard(text,P,o){ o=o||{}; const leaks=[], out=[], open=new Set(stems((o
   sentences(String(text||'')).forEach(s=>{ let bad=null;
     (o.canaries||[]).forEach(c=>{ if(!bad&&s.includes(c)) bad={kind:'canary',what:c}; });
     if(!bad&&P.secret!=null){ for(const m of s.match(NUM)||[]){ const v=num(m); if(Math.abs(P.secret)>=3&&Math.abs(Math.abs(v)-Math.abs(P.secret))<=0.55){ bad={kind:'answer',what:m}; break; } } }
+    if(!bad&&P.secret!=null){ const w=partOf(s,P.secret); if(w) bad={kind:'answer_part',what:w}; }
     if(!bad){ const st=new Set(stems(s)); for(const h of H){ let n=0; h.forEach(w=>{ if(st.has(w)) n++; }); if(n>=5&&n/h.size>=0.5){ bad={kind:'hidden_rung',what:s.trim().slice(0,80)}; break; } } }
     if(bad) leaks.push(bad); else out.push(s); });
   return {text:out.join('').replace(/\n{3,}/g,'\n\n').trim(),leaks}; }

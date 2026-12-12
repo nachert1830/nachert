@@ -11,6 +11,8 @@
      • причинность: OPE по ag_dec (ope.evaluate, DR) — π_rule (действие правила там, где оно применимо) против базовой политики:
        нижняя граница DR(π_rule) > DR(базовой), n ≥ minN, без нарушения поддержки; либо A/B-ячейка (ab: нижняя граница разности > 0);
      • после допуска: expire через ttl; откат, если на данных после допуска верхняя граница DR(π_rule) < DR(базовой).
+   Происхождение (prov): источник и origin, поддержка [{d решение, a псевдоним ученика, r награда, p пропенсити}], решения OPE и её оценка;
+   compromise({sources, accounts, decisions}) — каскадный откат правил, чья поддержка без скомпрометированного не проходит ворота.
    Защита от отравления (MINJA, AgentPoison): у ученика нет пути записать текст в память — только структура, сверенная ядром,
    и причинное доказательство на многих учениках; отдельная реплика не меняет ни счётчиков поддержки, ни OPE. */
 'use strict';
@@ -114,10 +116,17 @@ function causal(r,logs,o){ o=Object.assign({},DEF,o||{});
   const sup=er.warnings.some(w=>w.code==='support')||eb.warnings.some(w=>w.code==='support');
   const res={n:L.length, rule:{v:er.dr.v, lo:er.dr.lo, hi:er.dr.hi, ess:er.ess}, base:{v:eb.dr.v, lo:eb.dr.lo, hi:eb.dr.hi, ess:eb.ess},
     gain_lb:er.dr.lo-eb.dr.v, warnings:er.warnings.map(w=>w.code), support_violation:sup};
-  res.ok=!sup&&er.dr.lo>eb.dr.v; res.worse=er.dr.hi<eb.dr.v; return res; }
+  res.ok=!sup&&er.dr.lo>eb.dr.v; res.worse=er.dr.hi<eb.dr.v;
+  Object.defineProperty(res,'logs',{value:L, enumerable:false});   /* для цепочки доказательств (prov), не в журнал целиком */
+  return res; }
+
+/* происхождение: псевдоним ученика (как в runtime/ledger.js — без id) и цепочка доказательств правила */
+const LG=require('../runtime/ledger');
+const PROV_MAX=400;
+const provOf=(L,alias)=>L.slice(-PROV_MAX).map(l=>({d:l.id, a:l.sid!=null?alias(l.sid):null, r:l.reward, p:+(+l.propensity).toFixed(4)}));
 
 function createMemory(opt){ opt=Object.assign({},DEF,opt||{}); const store=opt.store; if(!store) throw new Error('store');
-  const now=opt.now||Date.now;
+  const now=opt.now||Date.now, alias=opt.alias||(sid=>LG.alias(sid,opt.salt));
   async function log(rule,from,to,ev){ const n=await store.incr('ag_cfg','mem|seq','v',1);
     const item={id:'L'+String(n).padStart(9,'0'), rule, from, to, at:now(), ev:ev||null};
     for(const h of AS.logKeys(item)) await store.put(LOG,Object.assign({h, r:item.id},item),{ifNotExists:true});
@@ -132,7 +141,7 @@ function createMemory(opt){ opt=Object.assign({},DEF,opt||{}); const store=opt.s
     try{ r=normalize(c,o.src||'runtime'); }catch(e){ return {id:null, state:'rejected', why:[String(e.message)]}; }
     const ex=await store.get(MEM,r.id);
     if(ex){ await log(r.id,ex.state,ex.state,{resubmit:o.src||'runtime'}); return {id:r.id, state:ex.state, dup:true}; }
-    const item=Object.assign({},r,{state:'quarantine', created:now(), updated:now()});
+    const item=Object.assign({},r,{state:'quarantine', created:now(), updated:now(), prov:{src:r.src, origin:o.origin!=null?String(o.origin).slice(0,80):null}});
     await store.put(MEM,item,{ifNotExists:true}); await ix.mem(store,r.id,'quarantine'); await log(r.id,null,'quarantine',{src:item.src});
     /* ядро — сразу: реплики ученика (если источник их видел) идут в проверку taint и в память не попадают */
     const k=kernelCheck(item,{studentTexts:o.studentTexts});
@@ -142,7 +151,7 @@ function createMemory(opt){ opt=Object.assign({},DEF,opt||{}); const store=opt.s
   /* A/B-ячейка как причинное доказательство: {exp, arm, lo, hi, n} — lo/hi — границы разности с контролем */
   async function abEvidence(id,ab){ const r=await store.get(MEM,id); if(!r||r.state!=='supported') return {ok:false, why:'нужно состояние supported'};
     if(!(ab&&ab.lo>0&&ab.n>=opt.minN)) { await log(id,r.state,r.state,{gate:'causal_ab', fail:true, ab}); return {ok:false, why:'A/B: нижняя граница ≤ 0 или мало данных'}; }
-    const u=await move(r,'admitted',{gate:'causal_ab', ab},{admitted_at:now(), expires_at:now()+opt.ttl, gain_lb:ab.lo}); return {ok:!!u}; }
+    const u=await move(r,'admitted',{gate:'causal_ab', ab},{admitted_at:now(), expires_at:now()+opt.ttl, gain_lb:ab.lo, prov:Object.assign({},r.prov,{ab})}); return {ok:!!u}; }
 
   /* curate({logs?}) — один проход по воротам и ревизия допущенных → {changes:[{id, from, to, why}]} */
   /* правила в состояниях (по индексу) */
@@ -150,10 +159,11 @@ function createMemory(opt){ opt=Object.assign({},DEF,opt||{}); const store=opt.s
   async function curate(o){ o=o||{}; const logs=o.logs||await loadLogs(store,{now:now(), horizon:opt.horizon}), changes=[], all=await byState(LIVE);
     for(const r of all){ if(TERMINAL.has(r.state)) continue;
       if(r.state==='quarantine'){ const k=kernelCheck(r); const u=await move(r,k.ok?'checked':'rejected',{gate:'kernel', why:k.why, ev:k.evidence}); if(u){ changes.push({id:r.id, from:'quarantine', to:u.state}); Object.assign(r,u); } if(!k.ok) continue; }
-      if(r.state==='checked'){ const sids=new Set(logs.filter(l=>l.sid&&l.reward===1&&l.action===r.do.action&&matches(r,l.ctx)).map(l=>l.sid));
-        if(sids.size>=opt.minStudents){ const u=await move(r,'supported',{gate:'support', students:sids.size}); if(u){ changes.push({id:r.id, from:'checked', to:'supported', students:sids.size}); Object.assign(r,u); } } }
+      if(r.state==='checked'){ const sup=logs.filter(l=>l.sid&&l.reward===1&&l.action===r.do.action&&matches(r,l.ctx)), sids=new Set(sup.map(l=>l.sid));
+        if(sids.size>=opt.minStudents){ const u=await move(r,'supported',{gate:'support', students:sids.size},{prov:Object.assign({},r.prov,{support:provOf(sup,alias)})}); if(u){ changes.push({id:r.id, from:'checked', to:'supported', students:sids.size}); Object.assign(r,u); } } }
       if(r.state==='supported'){ const c=causal(r,logs.filter(l=>l.ts>=(r.created||0)-opt.ttl),opt);
-        if(c.ok){ const u=await move(r,'admitted',{gate:'causal_ope', ope:c},{admitted_at:now(), expires_at:now()+opt.ttl, gain_lb:c.gain_lb, ope:c}); if(u) changes.push({id:r.id, from:'supported', to:'admitted', gain_lb:c.gain_lb}); }
+        if(c.ok){ const prov=Object.assign({},r.prov,{decisions:provOf(c.logs,alias), ope:{n:c.n, gain_lb:c.gain_lb, rule:c.rule, base:c.base}});
+          const u=await move(r,'admitted',{gate:'causal_ope', ope:c},{admitted_at:now(), expires_at:now()+opt.ttl, gain_lb:c.gain_lb, ope:c, prov}); if(u) changes.push({id:r.id, from:'supported', to:'admitted', gain_lb:c.gain_lb}); }
         else if(c.n>=opt.minN&&(r.last_causal_n||0)!==c.n){ await store.update(MEM,r.id,{last_causal_n:c.n}); await log(r.id,r.state,r.state,{gate:'causal_ope', fail:true, ope:c}); }
         continue; }
       if(r.state==='admitted'){
@@ -162,9 +172,27 @@ function createMemory(opt){ opt=Object.assign({},DEF,opt||{}); const store=opt.s
         if(c.n>=opt.minN&&c.worse){ const u=await move(r,'rolled_back',{gate:'regression', ope:c}); if(u) changes.push({id:r.id, from:'admitted', to:'rolled_back', ope:{rule:c.rule, base:c.base}}); } } }
     return {changes, rules:all.length, logs:logs.length}; }
 
+  /* каскадный откат: источники, аккаунты (id или псевдонимы из ledger.suspects) или решения признаны скомпрометированными →
+     правила, в чьей цепочке доказательств они есть, перепроверяются на логах БЕЗ них: не проходит ворота поддержки (supported/admitted)
+     или причинности (admitted по OPE; допуск по A/B от логов не зависит) — rolled_back с доказательством. Правило из скомпрометированного источника откатывается сразу. */
+  async function compromise(x,o){ x=x||{}; o=o||{}; const acc=new Set((x.accounts||[]).map(String)), dec=new Set((x.decisions||[]).map(String)), srcs=new Set((x.sources||[]).map(String));
+    const bad=l=>dec.has(l.id)||l.sid!=null&&(acc.has(String(l.sid))||acc.has(alias(l.sid)));
+    const badP=e=>dec.has(e.d)||e.a!=null&&acc.has(e.a);
+    const all=o.logs||await loadLogs(store,{now:now(), horizon:opt.horizon}), clean=all.filter(l=>!bad(l)), out=[];
+    for(const r of await byState(['checked','supported','admitted'])){ const P=r.prov||{};
+      const hitSrc=srcs.has(r.src)||P.origin!=null&&srcs.has(P.origin), chain=(P.support||[]).concat(P.decisions||[]), hit=chain.filter(badP).length;
+      if(!hitSrc&&!hit) continue;
+      let why=hitSrc?'источник':null, ev={gate:'cascade', removed:hit, src:hitSrc||undefined};
+      if(!why&&(r.state==='supported'||r.state==='admitted')){ const n=new Set(clean.filter(l=>l.sid&&l.reward===1&&l.action===r.do.action&&matches(r,l.ctx)).map(l=>l.sid)).size;
+        ev.students=n; if(n<opt.minStudents) why='поддержка'; }
+      if(!why&&r.state==='admitted'&&!P.ab){ const c=causal(r,clean.filter(l=>l.ts>=(r.created||0)-opt.ttl),opt); ev.ope={n:c.n, gain_lb:c.gain_lb, ok:c.ok}; if(!c.ok) why='причинность'; }
+      if(!why){ await log(r.id,r.state,r.state,Object.assign(ev,{kept:true})); out.push({id:r.id, kept:true, removed:hit}); continue; }
+      ev.why=why; const u=await move(r,'rolled_back',ev); if(u) out.push({id:r.id, from:r.state, to:'rolled_back', why, removed:hit}); }
+    return {changes:out.filter(c=>!c.kept), checked:out.length}; }
+
   const get=id=>store.get(MEM,id);
   const list=async st=>byState(st?[st]:LIVE.concat([...TERMINAL]));
   const history=async id=>(await store.query(LOG,'u|'+id)).sort((a,b)=>a.id<b.id?-1:1);
-  return {propose, curate, abEvidence, get, list, history, opts:opt}; }
+  return {propose, curate, abEvidence, compromise, get, list, history, opts:opt}; }
 
 module.exports={DEF, MEM, LOG, SRC, INJECT, createMemory, normalize, kernelCheck, matches, causal, loadLogs, groundOf, idOf};

@@ -26,19 +26,24 @@ test('уверенность: conf 1–3 только у попытки; осв�
   assert.ok(!EV.confidentError(EV.validate(att('x:s1',0,T0,{conf:3}))));   /* ошибка ядром не узнана */
 });
 
-test('политика: уверенная ошибка → find_error, маски те же', ()=>{
+test('политика: уверенная ошибка — признак контекста (своя ячейка), не жёсткое правило; прежнее правило — baselineHc; маски те же', ()=>{
   const ctx={mode:'coach', attempted:true, hints_used:0, bits_used:0, oracle_used:1, allowed_depth:1, level:'mid'};
   const ok=A.allowed(ctx);
   assert.equal(POL.baseline(ctx,ok),'hint_idea');
-  assert.equal(POL.baseline(Object.assign({},ctx,{hc:true}),A.allowed(Object.assign({},ctx,{hc:true}))),'find_error');
+  assert.equal(POL.baseline(Object.assign({},ctx,{hc:true}),A.allowed(Object.assign({},ctx,{hc:true}))),'hint_idea');   /* базовая hc не знает */
+  assert.equal(POL.baselineHc(Object.assign({},ctx,{hc:true}),A.allowed(Object.assign({},ctx,{hc:true}))),'find_error');
+  /* hc — отдельная ячейка самого частного уровня; общие уровни и ключи без hc — прежние */
+  const TS=POL.ts; assert.notEqual(TS.cellId('find_error',3,Object.assign({},ctx,{hc:true})),TS.cellId('find_error',3,ctx));
+  assert.equal(TS.cellId('find_error',2,Object.assign({},ctx,{hc:true})),TS.cellId('find_error',2,ctx));
+  assert.ok(!/hc/.test(TS.cellId('find_error',3,ctx)));
   assert.deepEqual(A.allowed(Object.assign({},ctx,{hc:true})),ok);   /* признак hc ничего не открывает */
   /* бюджет утечки исчерпан — find_error отсечён; базовая не уходит в подсказку к ответу */
   const tight=Object.assign({},ctx,{hc:true, level:'low', bits_used:2});
   assert.ok(A.allowed(tight).indexOf('find_error')<0);
-  assert.equal(POL.baseline(tight,A.allowed(tight)),'attempt');
+  assert.equal(POL.baselineHc(tight,A.allowed(tight)),'attempt');
   /* «Разбор» — без изменений */
   const ex=Object.assign({},ctx,{hc:true, mode:'explain'});
-  assert.equal(POL.baseline(ex,A.allowed(ex)),'worked_example');
+  assert.equal(POL.baseline(ex,A.allowed(ex)),'worked_example'); assert.equal(POL.baselineHc(ex,A.allowed(ex)),'worked_example');
 });
 
 test('эпизоды: только исходы ядра с узнанной ошибкой; строка — старше суток, из графа', async()=>{
@@ -110,7 +115,7 @@ test('рантайм: уверенная ошибка ядра → find_error и
   const RT=require('../lib/agent/runtime'), FK=require('../lib/agent/runtime/fake'), X=require('../lib/agent/runtime/excerpt'), TT=require('../lib/rk3/tutor'), KG=require('../lib/agent/kg');
   const C0=TT.taskOf({id:'perp', seed:1001, k:0, mode:'try'}), ref=X.facts(C0,0).ref;
   let now=T0; const store=memoryStore(), L=LR.create({qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, store, now:()=>now});
-  const mkRt=hc=>RT.create({env:{}, route:'template', models:{reader:FK.reader('rules'), planner:FK.planner('tools')}, learner:L, now:()=>now, policy:{store:memoryStore(), seed:1, rho0:0, rhoMax:0, epsSafe:0, eps:0}, hc});
+  const mkRt=hc=>RT.create({env:{}, route:'template', models:{reader:FK.reader('rules'), planner:FK.planner('tools')}, learner:L, now:()=>now, policy:{store:memoryStore(), seed:1, rho0:0, rhoMax:0, epsSafe:0, eps:0, baseline:POL.baselineHc}, hc});   /* прежнее правило явно: проверяем путь рантайма hc → find_error/diagnose */
   await L.record({sid:'s', ref, kind:'attempt', ok:0, err:'rk3:perp:perp_eye_H', t:T0-3*DAY, check_id:'k1', prov:'kernel'});
   await L.record({sid:'s', ref, kind:'attempt', ok:0, err:'rk3:perp:perp_eye_H', conf:3, t:T0-6e4, check_id:'k2', prov:'kernel'});
   const out=await mkRt().turn({task:{id:'perp', seed:1001, k:0, mode:'try'}, text:'Не выходит', sid:'s', attempted:true});
