@@ -20,7 +20,7 @@ function evaluate(logs,pi,opt){ opt=opt||{}; const warnings=[];
   const L=logs.filter(l=>l&&l.propensity>0&&Number.isFinite(+l.reward));
   if(L.length<logs.length) warnings.push({code:'bad_rows', n:logs.length-L.length, msg:'строки без propensity > 0 или награды отброшены'});
   const n=L.length; if(!n) return {n:0, warnings:warnings.concat([{code:'empty', msg:'пустой журнал'}])};
-  const acts=opt.actions||[...new Set(L.map(l=>l.action))], key=opt.key||(c=>JSON.stringify(c)), q=opt.qhat||fitQ(L,key);
+  const acts=opt.actions||[...new Set(L.map(l=>l.action))], key0=opt.key||(c=>JSON.stringify(c)), KC=new WeakMap(), key=c=>{ if(!c||typeof c!=='object') return key0(c); let k=KC.get(c); if(k===undefined){ k=key0(c); KC.set(c,k); } return k; }, q=opt.qhat||fitQ(L,key);
   const B=opt.B||500, alpha=opt.alpha||0.05;
   /* по строке: вес w, награда, DM-член Σ π(a)q(a), q(a_i) */
   const w=[], r=[], dmv=[], qa=[]; let unsup=0;

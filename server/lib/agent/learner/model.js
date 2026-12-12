@@ -152,7 +152,17 @@ function create(o){ o=o||{};
   const G={qmatrix:o.qmatrix,prerequisites:o.prerequisites||(()=>[]),kcs:o.kcs,errorsOf:o.errorsOf,difficulty:o.difficulty};
   const opt={params:o.params,graph:G};
   const live=async(sid,tV,tR)=>{ const all=await J.list(sid), t=now(); return EV.knownAt(all,tV==null?t:tV,tR==null?t:tR); };
-  const at=async(sid,tV,tR)=>fold(await live(sid,tV,tR),opt);
+  /* свёртка журнала с кэшем по ученику: если новый журнал (в порядке fold) продолжает прежний — шагаем только по новым событиям.
+     Результат тот же, что fold(всё): step детерминирован и идёт по тому же порядку. Кэш — последние CACHE учеников; состояние S не менять. */
+  const CACHE=o.cache==null?500:o.cache, memo=new Map(), P0=params(o.params);
+  const at=async(sid,tV,tR)=>{ const L=(await live(sid,tV,tR)).slice().sort(order);
+    if(!CACHE) return fold(L,opt);
+    const c=memo.get(sid); let S, from=0;
+    if(c&&c.ids.length<=L.length&&c.ids.every((id,i)=>id!=null&&L[i].id===id)){ if(c.ids.length===L.length) return c.S; S=JSON.parse(JSON.stringify(c.S)); from=c.ids.length; }
+    else S=blank();
+    for(let i=from;i<L.length;i++) step(S,L[i],P0,G);
+    memo.delete(sid); memo.set(sid,{ids:L.map(e=>e.id), S}); if(memo.size>CACHE) memo.delete(memo.keys().next().value);
+    return S; };
   return {
     params:params(o.params),
     record:(x,ro)=>J.record(x,Object.assign({qmatrix:G.qmatrix},ro||{})),

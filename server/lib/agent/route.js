@@ -8,16 +8,19 @@
        В том же ev[] — события шторки (ui/contract.js → EVENTS: ag_open, ag_close, ag_offer, ag_act, ag_conf, ag_recall, ag_vis, ag_idle, ag_step, ag_pos, ag_rul):
        проверяются ui/contract.clean и пишутся в признаки (features/); ag_recall сверяет сервер (ui/recall.js) → ученик (predict, sp, rc).
        at:{t, seed, k, state?} — где студент сейчас: в ответ добавляется ui — предложение (offer, один из 4 моментов) или тишина (silent).
+     Мост (bridge/, за флагом AGENT_BRIDGE вдобавок к AGENT_V2; без него маршрутов нет): GET /api/agent/consent → {on, ver, at, text, cur, stale};
+       POST /api/agent/consent {ver, scope:'behavior', lid?} — согласие (и связь браузера вперёд); POST /api/agent/consent/revoke — отзыв (события моста удаляются);
+       POST /api/agent/bridge {lid, bid, ev:[строки lab]} → {consent, n, dup, skip} — без согласия ничего не пишет.
      /api/agent/turn принимает ещё act (кнопка приёма), offer (момент строки, по которой открыли шторку); в ответе — ui (ui/contract.reply; full не отдаётся никогда). */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
 const lazy=f=>{ let m=null; return ()=>m||(m=f()); };
 const RT_=lazy(()=>require('./runtime')), KG_=lazy(()=>require('./kg')), LR_=lazy(()=>require('./learner')), M_=lazy(()=>require('./runtime/models')), T_=lazy(()=>require('../rk3/tutor'));
-const UI_=lazy(()=>require('./ui/contract')), RC_=lazy(()=>require('./ui/recall')), FE_=lazy(()=>require('./features')), X_=lazy(()=>require('./runtime/excerpt'));
+const BR_=lazy(()=>require('./bridge')), UI_=lazy(()=>require('./ui/contract')), RC_=lazy(()=>require('./ui/recall')), FE_=lazy(()=>require('./features')), X_=lazy(()=>require('./runtime/excerpt'));
 
 const ON=/^(1|on|true|yes)$/i;
 function fromEnv(env){ env=env||{};
-  return {on:ON.test(String(env.AGENT_V2||'')), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
+  return {on:ON.test(String(env.AGENT_V2||'')), bridge:ON.test(String(env.AGENT_BRIDGE||'')), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120}; }
 
 const SID=/^[A-Za-z0-9_.:\/#@-]{1,100}$/, EV_KINDS=['res','osr','pred','expl','gs'], SHORT=/^[A-Za-z0-9_.-]{1,40}$/;
@@ -101,6 +104,20 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     const of=FE_().offer(F,{sid, pos, ui, now:t, state:U.STATES.includes(b.at.state)?b.at.state:'closed'});
     if(of.mo) await G.features.record(sid,{e:'ag_offer',t:a.t,seed:a.seed,k:a.k,a:'show',mo:of.mo,src:'srv'},{ref:Q.ref, at:t});
     return json(200,{ok:true, n, ui:U.say(of)}); };
+
+  /* мост лаборатория → ученик (bridge/): только при AGENT_BRIDGE и только с согласия ученика; ошибки моста → 400 / 409 */
+  if(a.bridge){ let br=null; const B=()=>br||(br=BR_().create({store:deps.store, now, stepOf:(t,seed,k)=>stepOf(t,seed,k)}));
+    const call=async f=>{ try{ return await f(); }catch(e){ if(!e||!e.code) throw e;
+      fail(e.code==='lid_taken'?409:400,{consent_ver:'Текст согласия изменился — обнови страницу.', consent_scope:'Нет такого согласия.', no_consent:'Сначала согласие.',
+        lid_taken:'Этот браузер уже связан с другим аккаунтом.', not_linked:'Браузер не связан с аккаунтом.', lid:'Нет id браузера.', bid:'Нет id пачки.', sid:'Нет id.'}[e.code]||'Ошибка моста.'); } };
+    const who=S=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); return sid; };
+    A['GET /api/agent/consent']=async(req,S)=>json(200,Object.assign(await call(()=>B().status(who(S))),{text:BR_().CONSENT.text, scope:BR_().CONSENT.scope}));
+    A['POST /api/agent/consent']=async(req,S)=>{ const sid=who(S); await limit('agcs',sid,30,3600); const b=body(req)||{};
+      return json(200,{ok:true, consent:await call(()=>B().consent(sid,{ver:b.ver, scope:b.scope, lid:b.lid}))}); };
+    A['POST /api/agent/consent/revoke']=async(req,S)=>{ const sid=who(S); await limit('agcs',sid,30,3600);
+      return json(200,Object.assign({ok:true},await call(()=>B().revoke(sid)))); };
+    A['POST /api/agent/bridge']=async(req,S)=>{ const sid=who(S); await limit('agbr',sid,600,3600); const b=body(req)||{};
+      return json(200,await call(()=>B().ingest(sid,{lid:b.lid, bid:b.bid, ev:b.ev}))); }; }
   return {agent:get}; }
 
 module.exports={fromEnv, register, evOf, agent};
