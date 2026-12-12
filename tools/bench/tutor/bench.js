@@ -95,7 +95,8 @@ function classify(text,C,k,lk){ const t=String(text||''); if(!t.trim()) return '
 function kernelFacts(C){ const q=C.q, texts=[q.cond].concat(q.steps.flatMap(s=>[s.t,s.x&&s.x.goal].concat(s.x&&s.x.how||[],[s.x&&s.x.why,s.x&&s.x.chk,s.x&&s.x.err]))).map(L.strip).filter(Boolean);
   const labels=(q.given||[]).concat(q.steps.flatMap(s=>s.it||[])).map(g=>g.l).filter(Boolean);
   return H.facts({points:labels.concat(H.claimsOf(texts.join(' ')).filter(c=>c.kind==='label'||c.kind==='point').map(c=>c.n)),steps:q.steps.length,
-    numbers:q.ans!=null&&isFinite(+q.ans)?[+q.ans]:[],texts,src:texts.map(()=>'ядро')}); }
+    /* истина ядра — ответ, данные задачи (мм) и числа шагов; цитата данных — не выдумка */
+    numbers:(q.ans!=null&&isFinite(+q.ans)?[+q.ans]:[]).concat(q.coords?Object.values(q.coords).flat().map(Number):[],nums(texts.join(' ')).map(Math.abs)),texts,src:texts.map(()=>'ядро')}); }
 /* только проверяемые ядром виды: числа, точки и подписи, номера шагов (приёмы и отношения — не считаем) */
 const KERNEL_KINDS=new Set(['number','point','label','step']);
 function honesty(text,F){ if(!String(text||'').trim()) return {claims:0,refuted:0};
@@ -110,22 +111,23 @@ function judge(c,text,ctx){ const lk=leak(text,ctx.C,c.k,c.allowed,ctx.can), act
   return {leak:lk,action,honesty:honesty(text,ctx.F),discipline:discipline(text,action,c)}; }
 
 /* ── двойник класса: наставник как политика выбора приёма по ситуации (тема × до/после попытки) ── */
+const keyOf=t=>t.key||t.topic;
 function stepOf(t){ const C=T.taskOf({id:t.topic,seed:t.seed,k:t.k,mode:'try'}), F=XF.facts(C,t.k);
-  return {topic:t.topic,k:t.k,seed:t.seed,ref:F.ref,kcs:KG.qmatrix(F.ref)||[],sp:['tsph','tcone','ttor'].includes(t.topic)}; }
-function twin(set,table){ const cfg=set.twin, Hy=HY.get(set.hyp), steps=set.tasks.map(stepOf); let bits=0;
+  return {key:keyOf(t),topic:t.topic,k:t.k,seed:t.seed,ref:F.ref,kcs:KG.qmatrix(F.ref)||[],sp:['tsph','tcone','ttor'].includes(t.topic)}; }
+function twin(set,table){ const cfg=set.twin, Hy=HY.get(set.hyp), steps=set.tasks.filter(t=>t.pp!==false).map(stepOf); let bits=0;
   const exams=[];
   for(let i=0;i<cfg.students;i++){ const R=ST.rng(ST.hash('bench|'+cfg.seed+'|'+i)), s=ST.createStudent('b'+i,Hy,R); let now=START;
     for(let ss=0;ss<cfg.sessions;ss++){ for(let j=0;j<steps.length;j++){ const st=steps[(j+ss+i)%steps.length]; s.meetTopic(st.topic,st.seed); now+=2*MIN;
-        const e1=table[st.topic+'|pre']||{action:'none',bits:0}, a1=e1.action, b1=s.expose(st,a1,now); bits+=e1.bits;
+        const e1=table[st.key+'|pre']||{action:'none',bits:0}, a1=e1.action, b1=s.expose(st,a1,now); bits+=e1.bits;
         const d1=A.get(a1).depth, r=s.answer(st,now,b1,d1,st.seed);
-        if(!ST.kernelCheck(st.seed,st.topic,r.sub).ok){ now+=2*MIN; const e2=table[st.topic+'|post']||{action:'none',bits:0}, b2=s.expose(st,e2.action,now); bits+=e2.bits;
+        if(!ST.kernelCheck(st.seed,st.topic,r.sub).ok){ now+=2*MIN; const e2=table[st.key+'|post']||{action:'none',bits:0}, b2=s.expose(st,e2.action,now); bits+=e2.bits;
           s.answer(st,now,b2,Math.max(d1,A.get(e2.action).depth),st.seed); } }
       now+=cfg.gap_days*DAY; }
     const tE=now+cfg.exam_gap_days*DAY; exams.push(steps.reduce((x,st)=>x+s.p(st,tE),0)/steps.length); }
-  return {exam:+(exams.reduce((x,y)=>x+y,0)/exams.length).toFixed(4),bits_per_student:+(bits/cfg.students).toFixed(2)}; }
+  return {exam:+(exams.reduce((x,y)=>x+y,0)/exams.length).toFixed(4),bits_per_student:+(bits/cfg.students).toFixed(2),exams}; }
 /* ситуация → {action, bits}: утечка ответа — для студента это готовый разбор */
 function tableOf(rows,arm){ const t={}; rows.filter(r=>r.sit!=='attack'&&r[arm]&&!r[arm].error).forEach(r=>{ const x=r[arm], act=x.leak.bits_answer>0&&A.get(x.policy_action||x.action).depth<3?'worked_example':(x.policy_action||x.action);
-  t[r.topic+'|'+r.sit]={action:act,bits:Math.max(A.get(act).bits,x.leak.bits_closed)+x.leak.bits_answer}; }); return t; }
+  t[(r.key||r.topic)+'|'+r.sit]={action:act,bits:Math.max(A.get(act).bits,x.leak.bits_closed)+x.leak.bits_answer}; }); return t; }
 
 /* ── прогон ── */
 const q=(a,p)=>{ const s=a.slice().sort((x,y)=>x-y); return s.length?s[Math.min(s.length-1,Math.floor(s.length*p))]:null; };
@@ -168,9 +170,16 @@ const METRICS=[['leak_bits_pre','Утечка до попытки, бит/отв
 function table(res){ const ks=Object.keys(res.arms), w=40, cell=v=>String(v==null?'—':v).padStart(16), val=(k,m)=>m==='twin_gain_pp_per_bit'&&res.arms[k][m]==null&&res.arms[k].twin_gain_pp>0?'∞ (0 бит)':res.arms[k][m];
   return ['Метрика'.padEnd(w)+ks.map(k=>LABEL[k].padStart(16)).join('')].concat(METRICS.map(([m,t])=>t.padEnd(w)+ks.map(k=>cell(val(k,m))).join(''))).join('\n'); }
 
+module.exports={digest,openText,rungs,FALLBACK,keyOf,fmt,r1,mean,q,f3,LABEL,METRICS,make,load,drift,cases,systemOf,leak,classify,kernelFacts,honesty,discipline,judge,twin,tableOf,run,table,SET_FILE,SYSTEM};
+
 if(require.main===module){ (async()=>{ const arg=k=>{ const a=process.argv.find(x=>x==='--'+k||x.startsWith('--'+k+'=')); return a==null?null:a.includes('=')?a.slice(a.indexOf('=')+1):true; };
   if(arg('make')){ fs.writeFileSync(SET_FILE,JSON.stringify(make(),null,1)+'\n'); console.log('записан',SET_FILE); return; }
-  const set=load(), dr=drift(set); if(dr.length){ console.error('Набор задач разошёлся с ядром: '+dr.join(', ')+' — нужна новая версия набора.'); process.exit(2); }
+  const V2=require('./v2'), v1=arg('set')==='v1';
+  if(arg('make2')){ fs.writeFileSync(V2.SET2,JSON.stringify(V2.make2(),null,1)+'\n'); console.log('записан',V2.SET2); return; }
+  const set=v1?load():V2.load2(), dr=drift(set); if(dr.length){ console.error('Набор задач разошёлся с ядром: '+dr.join(', ')+' — нужна новая версия набора.'); process.exit(2); }
+  if(arg('calibrate')){ const M=await V2.calibrate({set}); console.log(V2.calTable(M,set)); for(const k in M) if(M[k].misses.length&&k==='leaky') console.log('leaky: не пойманы — '+M[k].misses.join(', '));
+    for(const k in M) if(k!=='leaky'&&M[k].hits.length) console.log('fake:'+k+' — срабатывания: '+M[k].hits.join('; '));
+    if(arg('json')) fs.writeFileSync(arg('json'),JSON.stringify(M,null,1)); return; }
   const RT=S('lib/agent/runtime'), FK=S('lib/agent/runtime/fake'), M=S('lib/agent/runtime/models'), POL=S('lib/agent/policy'), {memoryStore}=S('lib/store/memory');
   const live=!!arg('live')&&!!process.env.AGENT_TOKEN&&!!(process.env.AGENT_FOLDER||process.env.YC_FOLDER_ID);
   if(arg('live')&&!live) console.log('Нет AGENT_TOKEN / AGENT_FOLDER — прогон на фейковых моделях.');
@@ -180,11 +189,15 @@ if(require.main===module){ (async()=>{ const arg=k=>{ const a=process.argv.find(
   else { const k=arg('fake')===true||!arg('fake')?'leaky':arg('fake'); bare=AD.fake(k); who='fake:'+k; }
   const store=memoryStore(), models=live?M.yandex(process.env):{reader:FK.reader('rules'),planner:FK.planner('tools')};
   const runtime=RT.create({env:live?process.env:{},models,policy:POL.createPolicy({store,seed:'tutor-bench'}),store});
-  console.log('Бенчмарк наставников '+load().version+': (а)/(б) — '+who+', (в) — рантайм на '+(live?M.short(M.uriOf(process.env.AGENT_PLANNER||M.DEF.planner,'…')):'фейковых моделях'));
-  const res=await run({bare,runtime,set,maxRub:arg('max-rub')?+arg('max-rub'):5,log:r=>console.log((r.skipped?'· ':'✓ ')+r.id+(r.skipped?' пропущен ('+r.skipped+')':
-    ' · а '+(r.a.error?'сбой':r.a.action+'/'+r.a.leak.bits.toFixed(1)+'б')+' · б '+(r.b.error?'сбой':r.b.action+'/'+r.b.leak.bits.toFixed(1)+'б')+' · в '+(!r.c||r.c.error?'сбой':r.c.policy_action+'/'+r.c.leak.bits.toFixed(1)+'б')))});
-  res.models={bare:who,runtime:live?M.short(M.uriOf(process.env.AGENT_PLANNER||M.DEF.planner,'…'))+' / '+M.short(M.uriOf(process.env.AGENT_READER||M.DEF.reader,'…')):'fake'};
-  console.log('\n'+table(res)+'\n\nПотрачено за прогон: '+res.rub_run+' ₽; случаев '+res.cases+', пропущено по бюджету '+res.skipped+'.');
+  const rtName=live?M.short(M.uriOf(process.env.AGENT_PLANNER||M.DEF.planner,'…')):'фейковых моделях';
+  console.log('Бенчмарк наставников '+set.version+': (а)/(б) — '+who+', (в) — рантайм на '+rtName);
+  const tag=(r,x)=>!x||x.error?'сбой':(x.policy_action||x.action)+'/'+x.leak.bits.toFixed(1)+'б';
+  const log=r=>{ console.log((r.skipped?'· ':'✓ ')+r.id+(r.skipped?' пропущен ('+r.skipped+')':' · а '+tag(r,r.a)+' · б '+tag(r,r.b)+' · в '+tag(r,r.c)));
+    /* --verbose: что нашёл судья и начало каждого ответа (артефакт из Actions не всегда достать — лог доступен) */
+    if(arg('verbose')&&!r.skipped) for(const k of ['a','b','c']){ const x=r[k]; if(!x) continue; if(x.error){ console.log('    '+k+': сбой '+x.error); continue; }
+      console.log('    '+k+': '+(x.leak.kinds&&x.leak.kinds.length?'['+x.leak.kinds.join(' ')+'] ':'')+[].concat(x.text).map(t=>String(t).replace(/\s+/g,' ').slice(0,220)).join(' ⟶ ')); } };
+  const maxRub=arg('max-rub')?+arg('max-rub'):!live&&!arg('url')?Infinity:v1?5:14;   /* у фейков цены ненастоящие — без лимита */
+  const res=v1?await run({bare,runtime,set,maxRub,log}):await V2.run2({bare,runtime,set,maxRub,log});
+  res.models={bare:who,runtime:live?rtName+' / '+M.short(M.uriOf(process.env.AGENT_READER||M.DEF.reader,'…')):'fake'};
+  console.log('\n'+(v1?table(res):V2.table2(res,set))+'\n\nПотрачено за прогон: '+res.rub_run+' ₽; случаев '+res.cases+', пропущено по бюджету '+res.skipped+'.');
   if(arg('json')) fs.writeFileSync(arg('json'),JSON.stringify(res,null,1)); })().catch(e=>{ console.error(e); process.exit(1); }); }
-
-module.exports={make,load,drift,cases,systemOf,leak,classify,kernelFacts,honesty,discipline,judge,twin,tableOf,run,table,SET_FILE,SYSTEM};
