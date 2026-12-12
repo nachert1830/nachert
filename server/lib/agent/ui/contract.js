@@ -1,0 +1,93 @@
+/* Мармелад-2: контракт интерфейса (шторка агента) ↔ сервер. Только данные и проверка — без вёрстки. Спецификация: docs/agent/UI-CONTRACT.md.
+   Состояния UI (STATES): closed — агент закрыт (по умолчанию) | offer — одна строка-предложение под шагом, смахивается |
+     open — шторка снизу на полэкрана (на компьютере — панель справа), чертёж виден | full — шторка на весь экран (свободный вопрос, длинный разбор) |
+     recall — «По памяти»: чертёж и тексты шагов размыты blur.ms, вопрос, сверка на сервере.
+   Сам агент выходит только в 4 момента (MOMENTS): error — ошибка | stuck — буксует | leave — вот-вот уйдёт | predict — иногда в начале шага.
+   События UI → сервер (POST /api/agent/ev, поле ev[]): clean(x) → нормализованная запись | null (как lab: лишние поля выбрасываются, чужое — отбрасывается).
+     Нажатия — в той же семантике, что a у лаборатории: a='show' — показ сайтом (не действие студента), 'go' — нажал, 'no' — отказался (смахнул).
+   Ответ агента → UI: reply() для /api/agent/turn, say() для /api/agent/ev (предложение или тишина). */
+'use strict';
+const A=require('../policy/actions');
+
+const STATES=['closed','offer','open','full','recall'];
+/* разрешённые переходы (UI держит их сам; сервер проверяет только то, что ему присылают) */
+const TRANS=Object.freeze({closed:['offer','open'], offer:['closed','open'], open:['closed','full','recall'], full:['open','closed','recall'], recall:['open','closed']});
+const MOMENTS=['error','stuck','leave','predict'];
+const OFFER_TEXT=Object.freeze({
+  error:'Не сошлось? Найдём, где именно.',
+  stuck:'Застрял? Попробуем по-другому.',
+  leave:'Ещё один короткий шаг — и можно отдыхать.',
+  predict:'Предскажи: что построим дальше?'});
+/* какой приём предлагает строка; на «go» UI открывает шторку и шлёт /api/agent/turn {offer: mo} — действие всё равно выбирает политика (с масками) */
+const OFFER_ACT=Object.freeze({error:'find_error', stuck:'hint_idea', leave:'attempt', predict:'predict'});
+const LABELS=Object.freeze({attempt:'Построю сам', predict:'Предскажу', self_explain_menu:'Почему так?', find_error:'Найду ошибку', retrieval:'Вспомнить',
+  prerequisite:'Повторить основу', spatial_warmup:'Разминка', hint_idea:'Идея', hint_short:'Подсказка', hint_full:'Подробно', faded_example:'Пример с пропусками',
+  worked_example:'Разбор', recall:'По памяти'});
+const BLUR=Object.freeze({ms:4000, min:2000, max:8000});
+const MAX_BUTTONS=4;
+
+/* ── события UI → сервер ── */
+const TOPIC=/^[a-z0-9]{1,12}$/, DID=/^[A-Za-z0-9|._-]{1,64}$/, OPT=/^[a-c]$/;
+const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+const MS_MAX=6*36e5;   /* 6 ч — больше в одной вкладке не бывает */
+/* поля каждого события сверх общих {e, t, seed, k, did?}; req — обязательные */
+const EVENTS=Object.freeze({
+  ag_open:  {d:'открыл шторку: сам (кнопка Мармелада) или из предложения', f:{src:['self','offer'], full:'0|1'}, req:['src']},
+  ag_close: {d:'закрыл шторку; ms — сколько была открыта (видимая вкладка)', f:{ms:'0..6 ч', from:STATES}, req:['ms']},
+  ag_offer: {d:'строка-предложение: показ сайтом (show), нажал (go), смахнул (no)', f:{a:['show','go','no'], mo:MOMENTS}, req:['a','mo']},
+  ag_act:   {d:'кнопка приёма в шторке или карточке шага: нажал (go) или «не сейчас» (no)', f:{act:'id приёма', a:['go','no']}, req:['act','a']},
+  ag_conf:  {d:'уверенность до проверки: 1 гадаю, 2 думаю, 3 уверен', f:{c:'1..3'}, req:['c']},
+  ag_recall:{d:'ответ «По памяти»: выбранный вариант (сверяет сервер), ms — сколько думал после размытия', f:{pick:'a|b|c', ms:'0..6 ч'}, req:['pick']},
+  ag_vis:   {d:'время в видимой вкладке на шаге: try — перед попыткой (с прошлой попытки или открытия шага), leave — ушёл с шага, hide — вкладка скрыта', f:{ms:'0..6 ч', why:['try','leave','hide']}, req:['ms','why']},
+  ag_idle:  {d:'нет касаний экрана на шаге ms (сайт шлёт раз, когда порог пройден)', f:{ms:'0..6 ч'}, req:['ms']},
+  ag_step:  {d:'переход по шагам: from — откуда (k — куда); назад, если k < from', f:{from:'0..40'}, req:['from']}});
+const CLIENT=Object.keys(EVENTS);
+/* только сервер пишет: ход агента (действие, кто выбрал, манипуляция) и сверенный ответ «По памяти» */
+const SERVER=['ag_turn','ag_rc'];
+
+/* validate(x) → {ok, value, errors}; clean(x) → value | null */
+function validate(x){ const E=[]; if(!x||typeof x!=='object'||Array.isArray(x)) return {ok:false, errors:['не объект']};
+  const e=String(x.e||''), S=EVENTS[e]; if(!S) return {ok:false, errors:['e: '+e]};
+  const v={e};
+  if(!TOPIC.test(String(x.t||''))) E.push('t'); else v.t=String(x.t);
+  if(!int(x.seed,0,2147483647)) E.push('seed'); else v.seed=x.seed;
+  if(!int(x.k,0,40)) E.push('k'); else v.k=x.k;
+  if(x.did!=null){ if(!DID.test(String(x.did))) E.push('did'); else v.did=String(x.did); }
+  const ms=k=>{ if(x[k]==null) return; if(!(typeof x[k]==='number'&&isFinite(x[k])&&x[k]>=0&&x[k]<=MS_MAX)) E.push(k); else v[k]=Math.round(x[k]); };
+  const en=(k,L)=>{ if(x[k]==null) return; if(L.indexOf(x[k])<0) E.push(k); else v[k]=x[k]; };
+  switch(e){
+    case 'ag_open': en('src',['self','offer']); if(x.full!=null) v.full=x.full?1:0; break;
+    case 'ag_close': ms('ms'); en('from',STATES); break;
+    case 'ag_offer': en('a',['show','go','no']); en('mo',MOMENTS); break;
+    case 'ag_act': if(x.act!=null){ if(!A.get(String(x.act))||x.act==='none') E.push('act'); else v.act=String(x.act); } en('a',['go','no']); break;
+    case 'ag_conf': if(x.c!=null){ if(!int(x.c,1,3)) E.push('c'); else v.c=x.c; } break;
+    case 'ag_recall': if(x.pick!=null){ if(!OPT.test(String(x.pick))) E.push('pick'); else v.pick=String(x.pick); } ms('ms'); break;
+    case 'ag_vis': ms('ms'); en('why',['try','leave','hide']); break;
+    case 'ag_idle': ms('ms'); break;
+    case 'ag_step': if(x.from!=null){ if(!int(x.from,0,40)) E.push('from'); else v.from=x.from; } break; }
+  S.req.forEach(k=>{ if(v[k]==null&&E.indexOf(k)<0) E.push('нет '+k); });
+  return E.length?{ok:false, errors:E}:{ok:true, errors:[], value:v}; }
+const clean=x=>{ const r=validate(x); return r.ok?r.value:null; };
+const pos=v=>v.t+':'+v.seed+':'+v.k;
+
+/* ── ответ агента → UI ── */
+/* кнопки приёмов: допустимые (маска политики уже применена), без none, по вероятности политики; «По памяти» — если допустим */
+function buttons(cands,o){ o=o||{}; const L=(cands||[]).filter(c=>c.action!=='none'&&LABELS[c.action]&&!(o.skip||[]).includes(c.action))
+    .sort((a,b)=>(b.p||0)-(a.p||0)||(a.action<b.action?-1:1));
+  const out=L.slice(0,MAX_BUTTONS).map(c=>({act:c.action, label:LABELS[c.action], bits:A.get(c.action).bits}));
+  const rc=L.find(c=>c.action==='recall'); if(rc&&!out.some(b=>b.act==='recall')){ out.pop(); out.push({act:'recall', label:LABELS.recall, bits:0}); }
+  return out; }
+const blurMs=ms=>Math.max(BLUR.min,Math.min(BLUR.max,Math.round(ms==null?BLUR.ms:+ms||BLUR.ms)));
+
+/* /api/agent/turn → ui: {state, text, buttons, offer: null, blur, recall, silent: false, did}.
+   Действие recall: state 'recall', blur {ms}, recall {q, options:[{id, text}]} — ответ UI шлёт событием ag_recall (сверяет сервер). */
+function reply(o){ const d=o.decision||{}, isRc=d.action==='recall'&&o.recall;
+  return {state:isRc?'recall':o.full?'full':'open', text:String(o.text||''), did:d.decision_id||null, act:d.action||null,
+    buttons:buttons(d.candidates,{skip:isRc?['recall']:[]}), offer:null,
+    blur:isRc?{ms:blurMs(o.recall.ms)}:null, recall:isRc?{q:o.recall.q, options:o.recall.options}:null, silent:false}; }
+
+/* /api/agent/ev → ui: предложение (одна строка) или тишина. of — результат features.offer() */
+function say(of){ if(!of||!of.mo) return {state:null, silent:true, why:of&&of.why||'нет повода'};
+  return {state:'offer', silent:false, offer:{mo:of.mo, text:OFFER_TEXT[of.mo], act:OFFER_ACT[of.mo]}}; }
+
+module.exports={STATES,TRANS,MOMENTS,OFFER_TEXT,OFFER_ACT,LABELS,BLUR,MAX_BUTTONS,EVENTS,CLIENT,SERVER,validate,clean,pos,buttons,blurMs,reply,say};

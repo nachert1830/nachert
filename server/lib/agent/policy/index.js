@@ -3,7 +3,9 @@
    await pol.decide(ctx) → {decision_id, action, propensity, candidates:[{action,p}], why}
    await pol.reward(decision_id, r) — награда с задержкой (r ∈ [0,1]: верная неассистированная попытка того же KC позже).
    ctx: {kc, step_type, err_type|misconception, hc (уверенная ошибка: conf 3, неверно, ошибка узнана ядром), p_mastery, theta, hours_to_exam, hints_used, bits_used, oracle_used,
-         mode coach|explain, attempted, allowed_depth 0–3, level low|mid|high, due, prereq}.
+         mode coach|explain, attempted, allowed_depth 0–3, level low|mid|high, due, prereq,
+         признаки (features/, если посчитаны): feat 1, struggle progress|stuck|leaving, gaming, fatigue, over, kc_n, gap_days, pace, last_action, hint_open;
+         forced — приём, который студент сам нажал кнопкой (если он допустим): решение пишется с by 'student', награда его не учит}.
    Таблицы: ag_dec — решения (для офлайн-оценки), ag_cell — счётчики (s, f) апостериоров, ag_cfg — ρ и статистика выигрыша. */
 'use strict';
 const A=require('./actions'), T=require('./ts'), {ix}=require('../store');
@@ -23,7 +25,9 @@ function baselineHc(ctx,ok){ const has=id=>ok.indexOf(id)>=0;
   if(ctx.hc&&ctx.mode!=='explain') return has('find_error')?'find_error':has('attempt')?'attempt':'none';
   return baseline(ctx,ok); }
 
-const CTX_KEYS=['kc','step_type','err_type','hc','misconception','p_mastery','theta','hours_to_exam','hints_used','bits_used','oracle_used','mode','attempted','allowed_depth','level','due','prereq'];
+/* признаки поведения (features/) — контекст и маска; в журнал решений — для офлайн-оценки, в награду не идут */
+const CTX_KEYS=['kc','step_type','err_type','hc','misconception','p_mastery','theta','hours_to_exam','hints_used','bits_used','oracle_used','mode','attempted','allowed_depth','level','due','prereq',
+  'feat','struggle','gaming','fatigue','over','kc_n','gap_days','pace','last_action','hint_open'];
 const slim=c=>{ const o={}; CTX_KEYS.forEach(k=>{ if(c[k]!==undefined) o[k]=c[k]; }); return o; };
 
 function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw new Error('store');
@@ -36,7 +40,8 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
     const n=await store.incr('ag_cfg',name+'|n','v',1), R=T.rng(T.hash(seed+'|'+name+'|'+n));
     const post={}; for(const id of ok) post[id]=T.posterior(await cells(id,ctx),o.kappa);
     const ts=T.tsProbs(post,ok,o.mc,R), b=T.normBase(base(ctx,ok),ok), m=T.mix(b,ts,ok,cs.rho,o.eps,o.epsSafe?A.safe(ctx,ok):null,o.epsSafe);
-    const action=T.pick(m.p,ok,R), id=name+'-'+n.toString(36)+'-'+(T.hash(seed+'|'+n)%46656).toString(36);
+    const forced=ctx.forced&&ok.indexOf(ctx.forced)>=0?ctx.forced:null;
+    const action=forced||T.pick(m.p,ok,R), id=name+'-'+n.toString(36)+'-'+(T.hash(seed+'|'+n)%46656).toString(36);
     const candidates=ok.map(a=>({action:a, p:m.p[a]}));
     const bTop=ok.reduce((x,y)=>b[y]>b[x]?y:x), tTop=ok.reduce((x,y)=>ts[y]>ts[x]?y:x), cut=A.masked(ctx);
     const why='базовая: '+bTop+'; TS: '+tTop+' ('+(ts[tTop]*100).toFixed(0)+'%, ожид. '+post[tTop].mean.toFixed(2)+'); ρ='+cs.rho.toFixed(2)+
@@ -47,8 +52,9 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
     const gr=ok.reduce((x,y)=>post[y].mean>post[x].mean?y:x), tg=o.target==='greedy'?Object.fromEntries(ok.map(a=>[a,a===gr?1:0])):ts;
     const dm=ok.reduce((s,a)=>s+(tg[a]-b[a])*post[a].mean,0);
     const dec={id, ts:now(), ctx:slim(ctx), action, p:m.p[action], pts:tg[action], pb:b[action], dm, qa:post[action].mean, rho:cs.rho, cands:candidates, r:null};
+    if(forced) dec.by='student';   /* выбор студента: не выбор политики — ни апостериоры, ни ворота ρ его не учат (propensity не та) */
     await store.put('ag_dec',dec); await ix.pend(store,dec);   /* индекс «ждёт награды» по дню: ночной проход читает окно, а не всю таблицу */
-    return {decision_id:id, action, propensity:m.p[action], candidates, why}; }
+    return {decision_id:id, action, propensity:m.p[action], candidates, why:forced?'выбор студента: '+forced+'; '+why:why, by:forced?'student':'policy'}; }
 
   /* opt.w ∈ (0, 1] — вес исхода (браузерная проверка — 0,5): доля вклада в счётчики ячеек и в выигрыш ворот ρ */
   async function reward(decision_id,r,ro){ r=+r; if(!(r>=0&&r<=1)) throw new Error('r ∈ [0,1]'); const w=ro&&ro.w!=null?Math.max(0,Math.min(1,+ro.w)):1;
@@ -56,6 +62,7 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
     const rts=now(); await store.update('ag_dec',decision_id,w<1?{r, rts, w}:{r, rts});
     /* индексы: снять «ждёт», записать журнал для OPE (день награды) — без ученика; ученика добавит награда слоя 5 (reward.run) */
     const rk=ix.rewKey({id:d.id, rts}); await ix.unpend(store,d);
+    if(d.by==='student') return {ok:true, student:true, ix:rk};   /* исход записан; политику и OPE выбор студента не учит */
     await ix.rew(store,Object.assign({},d,{r, rts}));
     for(let lv=0;lv<T.LEVELS.length;lv++){ const cid=name+'|'+T.cellId(d.action,lv,d.ctx), c=(await store.get('ag_cell',cid))||{id:cid, s:0, f:0};
       c.s+=w*r; c.f+=w*(1-r); await store.put('ag_cell',c); }

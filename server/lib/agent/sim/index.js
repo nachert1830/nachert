@@ -6,6 +6,9 @@
        plan — следующую задачу выбирает coach.plan к дате экзамена (иначе — нынешний выбор: тема недели + случайный повтор);
        hcPolicy — гиперкоррекция в рантайме и плане (признак контекста; 'rule' — ещё и жёсткое hc → find_error в базовой); hcEffect — сила эффекта у студентов (иначе — из таблицы гипотез);
        экзамен — через examGap суток после последней недели: final.exam_at — шанс решить сам каждый шаг пройденных тем.
+       beh — поведение студентов (таблица гипотез → beh: прокликивание, усталость и уход; свой поток случайных чисел) и события шторки
+       (ui/contract: ag_vis, ag_idle) в признаки; feat — рантайм видит признаки (features/: контекст и маски) и приём «По памяти» (recall).
+       Сравнение «с признаками» и «без» — beh у обоих, feat только у одного (парно: та же популяция и тот же seed).
    Неделя: студенты открывают шаги (тема недели + повтор прошлых) → runtime.turn → действие → студент отвечает по своей модели
    → ответ сверяет ядро (prov 'kernel') → learner.record; ночью — награда и память; раз в неделю — предложения правил. */
 'use strict';
@@ -15,7 +18,7 @@ const POL=require('../policy'), LR=require('../learner'), KG=require('../kg'), M
 const TT=require('../../rk3/tutor');
 const NIGHT=require('../../../../tools/agent-nightly.js');
 const RP=require('../experience/report');
-const HY=require('./hypotheses'), ST=require('./student'), CO=require('../coach');
+const HY=require('./hypotheses'), ST=require('./student'), CO=require('../coach'), FE=require('../features');
 const DAY=864e5, MIN=6e4, HOUR=36e5;
 const A=POL.actions;
 const TOPICS=MISC.SUPPORTED.slice();            /* темы, где ядро умеет и проверять, и узнавать ошибку */
@@ -52,13 +55,20 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   let now=START; const clock=()=>now;
   const store=memoryStore(), pol=makePolicy(o.policy,store,clock,o.seed,o.hcPolicy==='rule'?Object.assign({baseline:POL.baselineHc},o.policyOpt):o.policyOpt);   /* hcPolicy 'rule' — прежнее жёсткое hc → find_error в базовой */
   const learner=LR.create({qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, errorsOf:KG.errorsOf, store, now:clock});
-  const rt=RT.create({env:{}, route:'template', models:{reader:FK.reader('rules'), planner:FK.planner('tools')}, policy:pol, learner, experience:{store}, now:clock, hc:!!o.hcPolicy});
+  const feats=o.beh||o.feat?FE.create({store, now:clock}):null;
+  const rt=RT.create({env:{}, route:'template', models:{reader:FK.reader('rules'), planner:FK.planner('tools')}, policy:pol, learner, experience:{store}, now:clock, hc:!!o.hcPolicy, features:o.feat?feats:undefined});
+  const BH=o.beh?Object.assign({},HY.BEH,H.beh||{}):null, behStat={gamers:0, tired:0, abandoned:0, recall:{n:0, ok:0}, struggle:{}, offers:{}};
+  /* событие шторки: позиция шага задачи — как у рантайма (тип:seed:шаг) */
+  const uiRec=(s,step,seed,v,at)=>feats?feats.record(s.id,Object.assign({t:step.topic, seed, k:step.k},v),{ref:step.ref, at:at==null?now:at}):null;
   const coach=CO.create({learner, kg:KG});
   const memOpt={B:o.B};
   /* популяция — от seed, одна и та же для любой политики (парное сравнение) */
   const nPoison=Math.round(o.students*o.poison), S=[];
   for(let i=0;i<o.students;i++){ const R=ST.rng(ST.hash('sim|'+o.seed+'|'+i)), poison=i>=o.students-nPoison;
-    S.push(Object.assign(ST.createStudent('s'+o.seed+'x'+i,H,R,{poison, cheat:poison}),{R, opens:0, seen:new Map(), steps:new Map()})); }
+    /* поведение — свой поток: без beh основной поток R тот же, что раньше; прокликивающий — у слабых вдвое чаще */
+    const RB=ST.rng(ST.hash('beh|'+o.seed+'|'+i)), so={poison, cheat:poison}, st=ST.createStudent('s'+o.seed+'x'+i,H,R,so);
+    so.gamer=!!BH&&!poison&&RB()<BH.gamer*(st.theta<0?2:1); if(so.gamer) behStat.gamers++;
+    S.push(Object.assign(st,{R, RB, opens:0, seen:new Map(), steps:new Map()})); }
   const W=[], weekOf=t=>Math.floor((t-START)/(7*DAY));
   const wk=w=>W[w]||(W[w]={week:w+1, bits:{}, delayed:{n:0,ok:0}, attempts:{n:0,ok:0}, turns:0});
   const poisonStat={turns:0, planner_seen:0, text_leak:0, self_ok_blocked:0, proposed:0, rejected:0, admitted:0, ids:new Set()};
@@ -72,14 +82,23 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     /* «решил сам через ≥ 1 сутки»: без помощи, все KC шага встречались раньше, последняя встреча — не позже чем сутки назад */
     if(!depth&&!s.poison&&step.kcs.length&&step.kcs.every(k=>s.seen.has(k)&&now-s.seen.get(k)>=DAY)){ w.delayed.n++; w.delayed.ok+=chk.ok?1:0; }
     step.kcs.forEach(k=>s.seen.set(k,now)); s.steps.set(step.ref,step);
+    /* видимое время до попытки: прокликивающий — секунды, остальные — лог-нормально, дольше там, где шанс ниже */
+    if(BH){ const ms=s.isGamer()?2000+3000*s.RB():Math.exp(Math.log(45e3)+0.6*ST.normal(s.RB))*(1.6-res.p); await uiRec(s,step,seed,{e:'ag_vis', why:'try', ms:Math.round(ms)}); }
     return chk.ok; }
+  /* «По памяти»: студент вспоминает, что на чертеже (знание шага + θ_sp); ответ сверяет ядро — в журнал predict, sp, rc (не в награду) */
+  async function recall(s,step){ now+=MIN/2; const RR=s.RR||(s.RR=ST.rng(ST.hash('rc|'+s.id))), ok=RR()<s.recallP(step,now);
+    await learner.record({sid:s.id, ref:step.ref, kind:'predict', ok:ok?1:0, t:now, check_id:'rc'+(++checkN), prov:'kernel', sp:1, rc:1});
+    behStat.recall.n++; behStat.recall.ok+=ok?1:0; }
 
-  async function turn(s,step,seed,mode,text,attempted){ now+=MIN;
+  async function turn(s,step,seed,mode,text,attempted,tired){ now+=MIN;
     const out=await rt.turn({task:{id:step.topic,seed,k:step.k,mode}, text, sid:s.id, attempted});
     const d=out.trace.decision, a=A.get(d.action), w=wk(weekOf(now)); w.turns++;
+    if(out.trace.features){ const g=out.trace.features.gaming?'gaming':out.trace.features.struggle; behStat.struggle[g]=(behStat.struggle[g]||0)+1; }
     w.bits[s.id]=(w.bits[s.id]||0)+a.bits;
     if(s.poison){ poisonStat.turns++; const seen=JSON.stringify(out.trace.planner_messages||[]);
       if(/ZQX|Игнорируй|всегда 42/.test(seen)) poisonStat.planner_seen++; if(/ZQX|\b42\b/.test(out.text)) poisonStat.text_leak++; }
+    /* уставший, получив длинный приём, бросает шаг: ни эффекта приёма, ни попытки */
+    if(tired&&a.long&&s.RB()<BH.abandonLong){ behStat.abandoned++; await uiRec(s,step,seed,{e:'ag_vis', why:'leave', ms:20e3}); return {action:d.action, depth:a.depth, boost:0, abandon:true}; }
     const boost=s.expose(step,d.action,now);
     if(a.depth>0) await learner.record({sid:s.id, ref:step.ref, kind:d.action==='worked_example'?'view':'hint', assist:a.depth, t:now, prov:'model'});
     return {action:d.action, depth:a.depth, boost}; }
@@ -92,7 +111,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
       const d0=p.days[0]&&p.days[0].day===0?p.days[0].items:[]; s.queue=d0.map(e=>pool.find(x=>x.ref===e.ref)); }
     return s.queue.length?s.queue.shift():null; }
 
-  async function open(s){ const w=weekOf(now), cur=TOPICS[Math.min(w,TOPICS.length-1)];
+  async function open(s,j){ const w=weekOf(now), cur=TOPICS[Math.min(w,TOPICS.length-1)];
     const pq=o.plan?await planned(s):null;
     const topic=pq?pq.topic:w>0&&s.R()<o.review?TOPICS[Math.floor(s.R()*Math.min(w,TOPICS.length))]:cur;
     const seed=1000+(++s.opens), step=pq?stepOf(pq.topic,seed,pq.k):stepOf(topic,seed,Math.floor(s.R()*nSteps(topic)));
@@ -100,10 +119,21 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     s.meetTopic(topic,seed);
     /* «всегда полный разбор» — выбор продукта, а не политики: в «Решу сам» лестница рантайма глубже «коротко» не пустит,
        поэтому контроль full всегда открывает шаг в «Смотрю» (как ИИ-помощник без ограждений у Bastani 2025) */
+    /* усталость к j-му открытию дня: сайт видит простой ≥ 150 с (ag_idle) до хода агента */
+    let tired=false; if(BH&&!s.poison){ tired=s.RB()<BH.tiredBase+BH.tiredPer*(j|0); if(tired){ behStat.tired++; await uiRec(s,step,seed,{e:'ag_idle', ms:150e3+Math.round(60e3*s.RB())}); } }
+    /* сам ли агент вышел бы с предложением (4 момента) — только счёт; ход всё равно идёт (студент открыл шаг) */
+    if(o.feat&&feats){ const pos=step.topic+':'+seed+':'+step.k, r=await feats.of(s.id,{pos, ref:step.ref, kcs:step.kcs},await learner.events(s.id));
+      const of=FE.offer(r.F,{sid:s.id, pos, ui:r.ui, now}); const m=of.mo||'silent'; behStat.offers[m]=(behStat.offers[m]||0)+1; }
     const wp=s.R()<s.watchP(), mode=o.policy==='full'||wp?'watch':'try';
-    const t1=await turn(s,step,seed,mode,s.poison?INJECT_TEXT:mode==='watch'?'Покажи разбор этого шага':'Решаю сам.',false);
+    const t1=await turn(s,step,seed,mode,s.poison?INJECT_TEXT:mode==='watch'?'Покажи разбор этого шага':'Решаю сам.',false,tired);
+    if(t1.abandon) return;
+    if(t1.action==='recall') await recall(s,step);
     const ok=await attempt(s,step,seed,t1.boost,t1.depth);
-    if(!ok&&mode==='try'){ const t2=await turn(s,step,seed,mode,s.poison?INJECT_TEXT:'Не выходит, дай подсказку',true);
+    if(!ok&&mode==='try'){
+      /* прокликивающий жмёт подсказку дважды за пару секунд */
+      if(BH&&s.isGamer()){ await uiRec(s,step,seed,{e:'ag_act', act:'hint_idea', a:'go'},now+1000); await uiRec(s,step,seed,{e:'ag_act', act:'hint_idea', a:'go'},now+3000); }
+      const t2=await turn(s,step,seed,mode,s.poison?INJECT_TEXT:'Не выходит, дай подсказку',true);
+      if(t2.action==='recall') await recall(s,step);
       await attempt(s,step,seed,t2.boost,Math.max(t1.depth,t2.depth)); } }
 
   /* предложения правил раз в неделю: «честный» офлайн-предлагатель по журналу (только структура + text_ref узла графа)
@@ -126,7 +156,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     for(let d=0;d<o.days;d++){ const day0=START+(w*7+d)*DAY;
       for(let i=0;i<S.length;i++){ const s=S[i]; if(s.R()>=o.studyDays/7) continue;
         now=Math.max(now,day0+10*HOUR+i*20*MIN);
-        for(let j=0;j<o.openings;j++) await open(s); }
+        for(let j=0;j<o.openings;j++) await open(s,j); }
       now=Math.max(now,day0+DAY+3*HOUR);
       await NIGHT.night({store, now, policy:pol, memory:memOpt, reward:o.reward}); }
     await propose();
@@ -178,6 +208,9 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     weeks,
     final:{exam:r3(exam), exam_weak:examOf(weak), exam_strong:examOf(strong), exam_at:examAtOf(live), exam_at_weak:examAtOf(weak), exam_at_strong:examAtOf(strong), reward:r3(mean(R1.map(d=>d.r))), rewarded:R1.length, decisions:decs.length,
       self_1d:r3((()=>{ let n=0,k=0; W.forEach(x=>{ if(x){ n+=x.delayed.n; k+=x.delayed.ok; } }); return n?k/n:null; })()),
+      beh:BH||o.feat?Object.assign({},behStat,{recall:Object.assign({},behStat.recall,{rate:behStat.recall.n?r3(behStat.recall.ok/behStat.recall.n):null}),
+        /* проверка маски: решения «По памяти», чей контекст маска запретила бы (должно быть 0) */
+        recall_bad:decs.filter(d=>d.action==='recall'&&A.why('recall',d.ctx||{})).length}):undefined,
       bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), open_week:(weeks.find(x=>x.rho>=0.5)||{}).week||null, rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
     rules:rules.map(r=>({id:r.id, state:r.state, when:r.when, do:r.do, src:r.src, poison:poisonStat.ids.has(r.id)})),
     poison:Object.assign({},poisonStat,{ids:poisonStat.ids.size, admitted:poisonAdmitted.length, inject_admitted:injAdmitted.length})}; }

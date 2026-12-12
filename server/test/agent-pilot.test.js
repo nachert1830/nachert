@@ -61,7 +61,7 @@ test('флаг включён: ход только вошедшим, ответ 
   const L=await c.login('1000001','Владелец',{who:'o'}); assert.equal(L.status,200);
   const text='Меня зовут Пётр Иванов, через какую точку проходит нормаль к сфере?';
   const r=await c.call('POST','/api/agent/turn',turnBody(text),{as:'o'});
-  assert.equal(r.status,200,JSON.stringify(r.data)); assert.deepStrictEqual(Object.keys(r.data).sort(),['action','decision_id','rung','text']);
+  assert.equal(r.status,200,JSON.stringify(r.data)); assert.deepStrictEqual(Object.keys(r.data).sort(),['action','decision_id','rung','text','ui']);
   assert.match(r.data.text,/центр/); assert.ok(!/trace|planner/.test(r.raw.body));
   const log=lines.join('\n'); assert.match(log,/agent\.turn/); assert.ok(!/Пётр|Иванов|нормаль к сфере/.test(log),'в журнале нет текста студента');
   /* ученик = id аккаунта: связь решения — с ним, без имени */

@@ -5,7 +5,9 @@
      assist — глубина помощи до попытки: 0 нет, 1 idea, 2 short, 3 full (как policy.js → DEPTHS);
      prov   — kernel (проверка ядром на сервере) | browser-kernel (проверка тем же ядром, но в браузере: клиент может подделать —
               модель ученика учит с весом BK < 1, награда политики его не считает) | self (самоотчёт; исход — только в claim) | model;
-     sp     — 1, если шаг пространственный (обновляет θ_spatial).
+     sp     — 1, если шаг пространственный (обновляет θ_spatial);
+     rc     — 1, ответ «По памяти» (ui/recall.js): модель ученика учится (θ_spatial), но в честную награду политики он не идёт —
+              иначе политика, чаще дающая лёгкие вопросы по памяти, сама себе набирала бы исходы.
    Двойное время: valid_from — когда произошло (t), recorded_at — когда узнали, invalidated_at — когда закрыто.
    Ничего не перезаписывается: устаревший факт закрывается (invalidate), запись остаётся.
    Хранилище — интерфейс server/lib/store (put / update / query); таблица ag_ev, ключ id, для query — h = sid, r = время#случайное.
@@ -44,6 +46,7 @@ function validate(x,qmatrix){
   if(hasOk) o.ok=x.ok?1:0; if(hasErr){ o.err=String(x.err); if(!hasOk) o.ok=0; }
   if(x.check_id!=null) o.check_id=String(x.check_id);
   if(x.sp) o.sp=1;
+  if(x.rc) o.rc=1;
   if(x.claim!=null) o.claim=x.claim?1:0;
   /* уверенность студента до проверки (1 гадаю, 2 думаю, 3 уверен) — самоотчёт: освоение не двигает, нужна для гиперкоррекции (coach) */
   if(x.conf!=null){ if(!Number.isInteger(x.conf)||x.conf<1||x.conf>3) bad('conf','conf 1..3'); if(OUTCOME.indexOf(x.kind)<0) bad('conf','conf — только у попытки'); o.conf=x.conf; }
@@ -52,7 +55,7 @@ function validate(x,qmatrix){
 /* исход, на котором модель ученика учится: проверен ядром (на сервере или в браузере — у браузерного вес ниже, model.js → BK) */
 const measured=e=>CHECKED.indexOf(e.prov)>=0&&e.ok!=null&&OUTCOME.indexOf(e.kind)>=0;
 /* исход для награды политики: только серверное ядро — браузерную проверку клиент может подделать, а награда учит политику для всех */
-const measuredServer=e=>e.prov==='kernel'&&e.ok!=null&&OUTCOME.indexOf(e.kind)>=0;
+const measuredServer=e=>e.prov==='kernel'&&e.ok!=null&&OUTCOME.indexOf(e.kind)>=0&&!e.rc;
 /* уверенная ошибка (гиперкоррекция): студент был уверен (conf 3), ядро сказало «неверно» и узнало ошибку (err — мутант misc) */
 const confidentError=e=>measured(e)&&e.ok===0&&e.conf===3&&!!e.err;
 

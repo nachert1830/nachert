@@ -17,7 +17,11 @@ function toCtx(o){ const r=o.record||{}, s=o.step||{}, F=o.facts||{}, ls=o.learn
     attempted:!!(o.attempted||s.attempted||r.answer!=null||r.intent==='answer_check'),allowed_depth:Math.max(0,Math.min(coach?2:3,want)),level:o.level||'mid',
     due:!!o.due,prereq:!!(F.prerequisites&&F.prerequisites.length&&o.prereqWeak),
     /* бюджет варианта (ledger): маска, не признак ячейки — в журнал решений (slim) не идёт */
-    var_bits:o.variant?+o.variant.bits||0:undefined,var_free:o.variant?Object.keys(o.variant.units||{}):undefined}; }
+    var_bits:o.variant?+o.variant.bits||0:undefined,var_free:o.variant?Object.keys(o.variant.units||{}):undefined,
+    /* признаки поведения (features/ → ctxOf): контекст и маски; без них поля не появляются — поведение прежнее */
+    ...(o.feat&&o.feat.feat?Object.assign({},o.feat,{recall_q:o.recall_q!==false}):{}),
+    /* кнопка приёма, нажатая студентом (ui/contract: ag_act go → /api/agent/turn {act}) */
+    ...(o.act?{forced:o.act}:{})}; }
 
 /* решение политики → права ступени и стиль */
 function rungOf(action,ctx,prev){ const a=A.get(action), keep=Math.max(prev==null?-1:prev,0); return Math.min(3,Math.max(keep,a?a.depth:0)); }
