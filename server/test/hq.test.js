@@ -317,14 +317,14 @@ test('Эпик: план с ошибками — пауза и вопрос; п�
   await c.call('POST','/api/hq/act',{op:'epicreplan',a:{id:e.id,text:'сделай без серверной части'}},{as:'owner'});
   ep=(await nodesOf(c)).find(x=>x.id===e.id); assert.equal(ep.status,'planning'); assert.match(n.issues[e.issue].body,/Замечание владельца к прошлому плану\nсделай без серверной части/); });
 
-test('Эпик: таймер сервера (remind) двигает эпик без открытого ЛК', async()=>{ const {c,n}=await setup();
+test('Эпик: таймер сервера (remind, HQ_TICK=on) двигает эпик без открытого ЛК', async()=>{ process.env.HQ_TICK='on'; const {c,n}=await setup();
   const r=await c.call('POST','/api/hq/act',{op:'epic',a:{text:'Панель «Здоровье сайта» в пульте'}},{as:'owner'}); const e=r.data.node;
   n.commentsBy={[e.issue]:[planComment(50,PLAN())]};
   c.clock.t+=15*60e3; const out=await c.app.remind(); assert.ok(out.hq&&!out.hq.error,JSON.stringify(out.hq));
   assert.equal((await nodesOf(c)).find(x=>x.id===e.id).status,'review','план забран по таймеру');
   await c.call('POST','/api/hq/act',{op:'epicok',a:{id:e.id}},{as:'owner'}); let k=await byKey(c,e);
   finish(n,k.t1,true); c.clock.t+=15*60e3; await c.app.remind(); k=await byKey(c,e);
-  assert.equal(k.t1.status,'done'); assert.equal(k.t2.status,'running','следующая задача запущена таймером'); });
+  assert.equal(k.t1.status,'done'); assert.equal(k.t2.status,'running','следующая задача запущена таймером'); delete process.env.HQ_TICK; });
 
 /* ── сеанс с исполнителем ── */
 test('Сеанс: Секретарь «session» → Issue «сеанс» с первой репликой; реплика → комментарий; ответ → лента с ценой; потолок → пауза', async()=>{ const {c,n}=await setup();

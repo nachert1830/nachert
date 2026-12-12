@@ -752,7 +752,8 @@ function createApp(o){
     /* сводка обращений раз в сутки — задача GitHub с меткой «обращения»: её разбирает и чинит ИИ-разработчик */
     try{ out.digest=await askDigest(t); }catch(e){ log.error('сводка обращений',e&&e.message); out.digest={error:String(e&&e.message||e).slice(0,200)}; }
     /* Штаб: эпики идут и без открытого ЛК — шаг планировщика каждые 15 минут */
-    try{ out.hq=await hq.tick(); }catch(e){ log.error('штаб',e&&e.message); out.hq={error:String(e&&e.message||e).slice(0,200)}; }
+    /* 12.12: шаг каждые 15 минут выключен — лишнее чтение базы; включается переменной HQ_TICK=on */
+    if(process.env.HQ_TICK==='on'||o.hqTick) try{ out.hq=await hq.tick(); }catch(e){ log.error('штаб',e&&e.message); out.hq={error:String(e&&e.message||e).slice(0,200)}; }
     /* 12.12: уборка — полный Scan десятка таблиц; раньше шла каждые 15 минут (96 раз в сутки) и была главной статьёй расхода YDB.
        Теперь — раз в сутки на весь сервер (замок в config/maintain), таблицы лаборатории (хранятся 400 дней) — раз в 30 суток */
     try{ out.maintain=await maintainDaily(t); }catch(e){ log.error('уборка',e&&e.message); }
