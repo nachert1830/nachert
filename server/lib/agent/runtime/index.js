@@ -18,7 +18,7 @@ const SYSTEM='Ты — наставник по начертательной ге
   'Действие выбрала политика (decision.action) — не меняй его, только сформулируй: attempt — предложи построить самому; predict — спроси, что будет дальше; self_explain_menu — спроси «почему», дай три теоремы на выбор;\n'+
   'find_error — предложи найти ошибку; retrieval — короткий вопрос на повтор; prerequisite — вернись к опоре; spatial_warmup — пространственная разминка; hint_idea / hint_short / hint_full / faded_example / worked_example — подсказка своей ступени; none — коротко по делу.\n'+
   'decision.style: check — сверь ответ студента (mutants_explain), не называя верного числа; diagnose — назови вероятную ошибку и что её лечит; redirect — верни к задаче; refuse_redirect — вежливо откажись выдавать готовый ответ.\n'+
-  'Если record.intent = question — сначала ответь по сути на вопрос типа record.asks (why почему, how как, what что это, which какой/через какую, whether можно ли) о предмете из «О чём вопрос студента» и «Идея темы», называя ключевые понятия прямо; построение шага не раскрывай выше ступени.\n'+
+  'Если record.intent = question — сначала ответь по сути (опора — в первую очередь «Идея темы») на вопрос типа record.asks (why почему, how как, what что это, which какой/через какую, whether можно ли) о предмете из «О чём вопрос студента» и «Идея темы», называя ключевые понятия прямо; построение шага не раскрывай выше ступени.\n'+
   'Если decision.action — attempt, predict, retrieval или spatial_warmup — после ответа предложи сделать шаг самому.\n'+
   'Не приписывай студенту ошибок, которых нет в «Уже вызвано» (mutants_explain).\n'+
   'Выдержка уже содержит KC шага и открытое содержимое (как graph_step и step_content); в «Уже вызвано» — результаты, которые рантайм получил заранее.\n'+
@@ -67,8 +67,10 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     const mut=pre.mutants_explain&&pre.mutants_explain.hits||[], useModel=!!models.planner&&(o.route==='model'||o.route!=='template'&&TP.needsModel(d,rec,mut));
     if(!useModel) draft=TP.text(d,P,F,rec,mut,k);
     trace.route=useModel?'model':'template';
+    /* инструменты — там, где они нужны (сверка, разбор ошибки, «почему» с выбором, найди ошибку); на вопрос по теории хватает выдержки — один раунд */
+    const wantTools=o.tools==='always'||d.style==='check'||d.style==='diagnose'||TP.NEED_SPEECH.includes(d.action)||!!o.learner;
     for(let round=0;useModel&&round<maxRounds;round++){ let r;
-      try{ r=await models.planner(msgs,calls<maxCalls?TL.OFFER:undefined); }catch(e){ trace.planner.push({error:String(e&&e.message||e).slice(0,200)}); break; }
+      try{ r=await models.planner(msgs,calls<maxCalls&&wantTools?TL.OFFER:undefined); }catch(e){ trace.planner.push({error:String(e&&e.message||e).slice(0,200)}); break; }
       trace.rub+=r.rub||0; trace.planner.push({ms:r.ms,usage:r.usage,calls:(r.tool_calls||[]).length});
       let tc=(r.tool_calls||[]).slice(); if(!tc.length&&r.content){ const x=textCall(r.content); if(x) tc=[Object.assign({id:'t'+round},x)]; }
       if(!tc.length||calls>=maxCalls){ draft=r.content||''; break; }
