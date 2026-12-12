@@ -93,12 +93,16 @@ function voiceOrb(on){ if(!on){ if(MIC){ MIC.s.getTracks().forEach(t=>t.stop());
 const _click=click; click=function(){ WAVE=1; _click(); };
 const _dress=dress; dress=function(w){ const first=W!==w; _dress(w); if(!first) return; fx();
   w.addEventListener('pointerdown',ripple);
-  const log=w.querySelector('[data-log]'); if(log){ let q=0; new MutationObserver(()=>{ if(q) return; q=requestAnimationFrame(()=>{ q=0; words(log); }); }).observe(log,{childList:true,subtree:true,characterData:true}); }
+  const log=w.querySelector('[data-log]'); if(log){ let q=0; new MutationObserver(()=>{ if(q) return; q=setTimeout(()=>{ q=0; thinkFx(log); words(log); },16); }).observe(log,{childList:true,subtree:true,characterData:true}); }
   new MutationObserver(()=>{ const m=w.querySelector('.mm-mic'); voiceOrb(!!(m&&m.classList.contains('on'))); }).observe(w,{attributes:true,subtree:true,attributeFilter:['class']}); };
-function scan(){ const w=document.querySelector('section.rk3t'); if(w) dress(w); }
+
+/* «думает» как у Gemini: вместо трёх точек — вращающаяся переливающаяся звезда и три мерцающие градиентные строки-заготовки */
+const THINK='<div class="ax-tk" aria-hidden="true"><span class="ax-star"><svg viewBox="0 0 24 24"><defs><linearGradient id="axg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset=".5" stop-color="#9b6bff"/><stop offset="1" stop-color="#ff6bb5"/></linearGradient></defs><path fill="url(#axg)" d="M12 1.5c.6 5.6 4.9 9.9 10.5 10.5-5.6.6-9.9 4.9-10.5 10.5C11.4 16.9 7.1 12.6 1.5 12 7.1 11.4 11.4 7.1 12 1.5z"/></svg></span><div class="ax-bars"><i></i><i></i><i></i></div></div>';
+function thinkFx(root){ root.querySelectorAll('.rk3t-dots:not([data-ax])').forEach(d=>{ d.setAttribute('data-ax','1'); d.insertAdjacentHTML('beforebegin',THINK); }); }
+function scan(){ const w=document.querySelector('section.rk3t'); if(w){ dress(w); const l=w.querySelector('[data-log]'); if(l&&l.querySelector('.rk3t-dots:not([data-ax])')) thinkFx(l); } }
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
 /* клавиши: Alt+↑ / Alt+↓ — положения окна */
 addEventListener('keydown',e=>{ if(!e.altKey||!T()) return; if(e.key==='ArrowUp'){ e.preventDefault(); set(S+1); } else if(e.key==='ArrowDown'){ e.preventDefault(); set(S-1); } });
 H.dataset.ax=0; scan();
-window.AX={set,get:()=>S,click};
+window.AX={set,get:()=>S,click,_:{thinkFx,words,W:()=>W}};
 })();

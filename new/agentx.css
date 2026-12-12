@@ -87,3 +87,17 @@ html[data-ax] .rk3t-h [data-min]{display:none!important}
 @keyframes ax-rp{from{transform:scale(0);opacity:.55}to{transform:scale(1);opacity:0}}
 .ax-rp{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(155,107,255,.5) 40%,transparent 70%);animation:ax-rp .6s ease-out forwards}
 html[style*="--ax-vol"] .rk3t-in::before{opacity:calc(.5 + var(--ax-vol,0));transform:scale(calc(1 + var(--ax-vol,0) * .25));filter:blur(calc(14px + var(--ax-vol,0) * 30px));animation:ax-spin 1s linear infinite}
+/* ── «думает», как у Gemini ── */
+html[data-ax] .rk3t-dots[data-ax]>i{display:none}
+html[data-ax] .rk3t-dots[data-ax] span{font-size:13px;opacity:.7}
+.ax-tk{display:flex;gap:14px;align-items:flex-start;padding:4px 0 6px;width:100%}
+.ax-star{flex:none;width:28px;height:28px;filter:drop-shadow(0 0 8px rgba(155,107,255,.8));animation:ax-st 2.4s cubic-bezier(.6,0,.4,1) infinite}
+.ax-star svg{width:100%;height:100%}
+@keyframes ax-st{0%{transform:rotate(0) scale(1)}40%{transform:rotate(200deg) scale(.72)}60%{transform:rotate(250deg) scale(1.12)}100%{transform:rotate(360deg) scale(1)}}
+.ax-bars{flex:1;display:grid;gap:9px;padding-top:4px}
+.ax-bars i{display:block;height:12px;border-radius:7px;background:linear-gradient(90deg,#4f8cff22 0%,#4f8cff 20%,#9b6bff 40%,#ff6bb5 60%,#4f8cff22 80%,#4f8cff22 100%);background-size:300% 100%;
+  animation:ax-bar 1.8s linear infinite,ax-in .5s var(--ax-ease) both;opacity:.85}
+.ax-bars i:nth-child(1){width:100%}
+.ax-bars i:nth-child(2){width:86%;animation-delay:-.25s,.12s}
+.ax-bars i:nth-child(3){width:58%;animation-delay:-.5s,.24s}
+@keyframes ax-bar{from{background-position:150% 0}to{background-position:-150% 0}}
