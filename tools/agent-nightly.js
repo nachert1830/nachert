@@ -13,6 +13,14 @@ const KG=require('../server/lib/agent/kg');
 const X=require('../server/lib/agent/experience');
 const RP=require('../server/lib/agent/experience/report');
 
+/* ночной проход по хранилищу: честная награда (reward.run) → ворота памяти (curate). Тот же код зовёт цифровой двойник класса (server/lib/agent/sim).
+   o: {store, now (мс), name?, policy? (экземпляр слоя 3; иначе — createPolicy по store), memory? (опции createMemory)} → {reward, memory:[изменения]} */
+async function night(o){ const store=o.store, now=o.now, name=o.name||'main';
+  const pol=o.policy||createPolicy({store, name, now:()=>now});
+  const rw=await X.reward.run({store, policy:pol, now:()=>now, qmatrix:KG.qmatrix, name});
+  const mem=X.createMemory(Object.assign({store, now:()=>now},o.memory||{})), cur=await mem.curate();
+  return {reward:rw, memory:cur.changes}; }
+
 function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('--')) continue; const k=a[i].slice(2), v=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true; o[k]=v; } return o; }
 
 async function main(argv){ const A=args(argv); if(!A.snapshot){ console.error('нужен --snapshot'); return 2; }
@@ -24,14 +32,11 @@ async function main(argv){ const A=args(argv); if(!A.snapshot){ console.error('�
   for(const t of MT) for(const it of mem0[t]||snap[t]||[]) await store.put(t,it);
   const logs0=await store.scan('ag_mem_log'); if(logs0.length) await store.incr('ag_cfg','mem|seq','v',Math.max(...logs0.map(x=>+String(x.id).slice(1)||0)));
   let applied=null;
-  if(A.apply){ const pol=createPolicy({store, name:A.policy||'main', now:()=>now});
-    const rw=await X.reward.run({store, policy:pol, now:()=>now, qmatrix:KG.qmatrix, name:A.policy||'main'});
-    const mem=X.createMemory({store, now:()=>now}), cur=await mem.curate();
-    applied={reward:rw, memory:cur.changes};
+  if(A.apply){ applied=await night({store, now, name:A.policy||'main'});
     if(A.memory){ const o={}; for(const t of MT) o[t]=await store.scan(t); const tmp=A.memory+'.tmp'; fs.writeFileSync(tmp,JSON.stringify(o)); fs.renameSync(tmp,A.memory); } }
   const labRows=A.lab?JSON.parse(fs.readFileSync(A.lab,'utf8')):snap.lab||[];
   const r=await RP.report({store, now, labRows}); if(applied) r.applied=applied;
   process.stdout.write((A.json?JSON.stringify(r,null,1):RP.text(r))+'\n'); return 0; }
 
 if(require.main===module) main(process.argv.slice(2)).then(c=>process.exit(c||0),e=>{ console.error(e&&e.stack||e); process.exit(1); });
-module.exports={main};
+module.exports={main, night};
