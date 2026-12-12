@@ -4,7 +4,7 @@
 'use strict';
 const fs=require('fs'), path=require('path');
 /* составной ключ (h, r): журнал входов и таблицы агента — журнал событий, журнал памяти, индексы (lib/agent/store.js) */
-const COMPOSITE=new Set(['loginlog','ag_ev','ag_mem_log','ag_ix']);
+const COMPOSITE=new Set(['loginlog','ag_ev','ag_mem_log','ag_ix','ag_snap']);
 const clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
 function memoryStore(file){
   let db={};
@@ -26,7 +26,8 @@ function memoryStore(file){
     async scan(t,filter){ return Object.values(T(t)).map(clone).filter(x=>!filter||filter(x)); },
     async scanPage(t,cursor,limit){ const all=Object.values(T(t)), a=cursor?+String(cursor).slice(1)||0:0, n=Math.max(1,Math.min(+limit||1000,5000));
       return {items:all.slice(a,a+n).map(clone),next:a+n<all.length?'o'+(a+n):null}; },
-    async query(t,h,opt){ const out=Object.values(T(t)).filter(x=>x.h===h).map(clone).sort((a,b)=>a.r<b.r?-1:a.r>b.r?1:0); return opt&&opt.desc?out.reverse().slice(0,opt.limit||1e9):out.slice(0,(opt&&opt.limit)||1e9); },
+    async query(t,h,opt){ const af=opt&&opt.after!=null?String(opt.after):null; const out=Object.values(T(t)).filter(x=>x.h===h&&(af==null||x.r>af)).map(clone).sort((a,b)=>a.r<b.r?-1:a.r>b.r?1:0); return opt&&opt.desc?out.reverse().slice(0,opt.limit||1e9):out.slice(0,(opt&&opt.limit)||1e9); },
+    /* opt.after — только r > after (хвост журнала после снимка); opt.desc, opt.limit */
     /* атомарный счётчик (лимиты запросов): создаёт запись с extra, если её нет */
     async incr(t,key,field,by,extra){ const k=String(key), cur=T(t)[k]||(T(t)[k]=Object.assign({id:k},clone(extra||{}),{[field]:0})); cur[field]=(cur[field]||0)+by; save(); return cur[field]; },
     _dump(){ return clone(db); }, _reset(){ db={}; save(); }

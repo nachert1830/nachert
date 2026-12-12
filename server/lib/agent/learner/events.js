@@ -71,7 +71,7 @@ function journal(store,now){
   async function invalidate(id,why){ const s=String(id), i=s.lastIndexOf('|'); if(i<1) return null;
     return store.update(TABLE,{h:s.slice(0,i),r:s.slice(i+1)},{invalidated_at:now(),invalid_why:why==null?null:String(why).slice(0,200)},{ifEq:{invalidated_at:null}}); }
   /* все записи студента (и закрытые) по valid_from */
-  async function list(sid){ return store.query(TABLE,String(sid)); }
+  async function list(sid,opt){ return store.query(TABLE,String(sid),opt&&opt.after!=null?{after:opt.after}:undefined); }   /* opt.after — хвост после снимка (snap.afterOf) */
   return {record,invalidate,list}; }
 
 /* что мы знали на момент: произошло к tValid, узнали к tRec, не закрыто к tRec */

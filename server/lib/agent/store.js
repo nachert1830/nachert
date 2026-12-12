@@ -4,16 +4,18 @@
      ag_dec     id      решения политики; ag_cell id — счётчики апостериоров; ag_cfg id — ρ, счётчики
      ag_dlink   id      связь решения с учеником (decision_id); ag_rw id — заявки награды (идемпотентность)
      ag_mem     id      правила памяти опыта; ag_mem_log (h, r) — журнал переходов: h = 'u|' + правило и 'd|' + день, r = номер записи
+     ag_snap    (h, r)  снимки свёртки модели ученика: h = sid, r = 'meta' | 'p.<поколение>.<часть>' (learner/snap.js)
      ag_ix      (h, r)  индексы:
        'pend|ДЕНЬ'  r = время36|id  — решение ждёт награды (удаляется при награде или окончательном пропуске);
        'rew|ДЕНЬ'   r = время36|id  — решение с наградой: копия полей журнала для OPE (день — время награды);
        'sid|УЧЕНИК' r = время36|id  — решения ученика (для credit 'last');
        'mem|СОСТОЯНИЕ' r = id правила.
+       'lact|ДЕНЬ'  r = sid — ученик был активен (ночная свёртка снимков; удаляется через 3 суток и при forget).
    Ночной проход читает только окна по дням (query по h), а не всю таблицу: стоимость — O(дней + записей в окне). */
 'use strict';
 const DAY=864e5;
 const IX='ag_ix';
-const TABLES=['ag_ev','ag_dec','ag_cell','ag_cfg','ag_dlink','ag_rw','ag_mem','ag_mem_log','ag_ix'];
+const TABLES=['ag_ev','ag_dec','ag_cell','ag_cfg','ag_dlink','ag_rw','ag_mem','ag_mem_log','ag_ix','ag_snap'];
 const day=t=>new Date(Math.max(0,+t||0)).toISOString().slice(0,10).replace(/-/g,'');
 const t36=t=>Math.max(0,Math.round(+t||0)).toString(36).padStart(9,'0');
 /* дни от from до to включительно (не больше max, по умолчанию 400) */
