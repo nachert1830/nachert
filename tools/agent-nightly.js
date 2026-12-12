@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/* Мармелад-2, слой 5: ночной отчёт агента по снимку данных. По расписанию пока НЕ запускается.
+/* Мармелад-2, слой 5: ночной проход агента. По расписанию — .github/workflows/agent-nightly.yml (--live, раз в сутки).
+   node tools/agent-nightly.js --live — YDB функции (YDB_DOCAPI_ENDPOINT, YDB_KEY_ID, YDB_SECRET), только при AGENT_V2; иначе тихий выход.
    node tools/agent-nightly.js --snapshot snap.json [--memory mem.json] [--lab lab.json] [--apply] [--json] [--now ISO]
      snap.json — {ag_dec:[…], ag_dlink:[…], ag_ev:[…], ag_rw?:[…], lab?:[…]} (выгрузка таблиц; в git не класть);
      mem.json  — файл памяти опыта {ag_mem:[…], ag_mem_log:[…]}; без него память берётся из снимка;
@@ -12,6 +13,7 @@ const {createPolicy}=require('../server/lib/agent/policy');
 const KG=require('../server/lib/agent/kg');
 const X=require('../server/lib/agent/experience');
 const RP=require('../server/lib/agent/experience/report');
+const AS=require('../server/lib/agent/store');
 
 /* ночной проход по хранилищу: честная награда (reward.run) → ворота памяти (curate). Тот же код зовёт цифровой двойник класса (server/lib/agent/sim).
    o: {store, now (мс), name?, policy? (экземпляр слоя 3; иначе — createPolicy по store), memory? (опции createMemory), reward? (варианты reward.judge)} → {reward, memory:[изменения]} */
@@ -23,20 +25,48 @@ async function night(o){ const store=o.store, now=o.now, name=o.name||'main';
 
 function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('--')) continue; const k=a[i].slice(2), v=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true; o[k]=v; } return o; }
 
-async function main(argv){ const A=args(argv); if(!A.snapshot){ console.error('нужен --snapshot'); return 2; }
+/* живой ночной проход (.github/workflows/agent-nightly.yml): хранилище — YDB функции, флаг — AGENT_V2.
+   Флаг выключен, нет доступа к базе или нет данных — одна строка и код 0 (тихий выход). Иначе награда → OPE (отчёт) → curate памяти.
+   В лог — только сводка: числа, id решений не печатаются, данных учеников нет. o: {env, store?, now?, log?} */
+async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(s=>console.log(s)), now=o.now||Date.now();
+  if(!/^(1|on|true|yes)$/i.test(String(env.AGENT_V2||''))){ say('Агент выключен (AGENT_V2) — ночной проход не нужен.'); return {skipped:'flag'}; }
+  let store=o.store;
+  if(!store){ if(!env.YDB_DOCAPI_ENDPOINT||!env.YDB_KEY_ID||!env.YDB_SECRET){ say('Нет доступа к базе (YDB) — ночной проход пропущен.'); return {skipped:'db'}; }
+    store=require('../server/lib/store/ydb').ydbStore({endpoint:env.YDB_DOCAPI_ENDPOINT, accessKeyId:env.YDB_KEY_ID, secretAccessKey:env.YDB_SECRET, prefix:env.YDB_TABLE_PREFIX||'club_'}); }
+  const RW=X.reward.DEF, M=X.memory;
+  /* есть ли что делать: решения, ждущие награды, журнал с наградой за горизонт памяти, правила в работе */
+  let pend=[], rew=[], rules=0;
+  try{ pend=await AS.ix.pending(store,now-RW.window-RW.grace-RW.lookback,now);
+    rew=pend.length?[]:await AS.ix.rewarded(store,now-M.DEF.horizon,now);
+    if(!pend.length&&!rew.length) for(const st of ['quarantine','checked','supported','admitted']) rules+=(await AS.ix.memIds(store,st)).length; }
+  catch(e){ if(/ResourceNotFound|not found|does not exist/i.test(String(e&&e.message))){ say('Таблиц агента ещё нет (создаст развёртывание) — пропуск.'); return {skipped:'tables'}; } throw e; }
+  if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty'}; }
+  const applied=await night({store, now});
+  const r=await RP.report({store, now}); r.applied=applied;
+  const rw=applied.reward;
+  say(RP.text(r));
+  say('Награда: решений с закрытым окном '+rw.scanned+', начислено '+rw.rewarded+' (r=1: '+rw.r1+', r=0: '+rw.r0+(rw.browser?', из них по браузерной проверке '+rw.browser:'')+'), пропусков '+
+    Object.entries(rw.skipped).map(([k,v])=>k+' '+v).join(', ')+(Object.keys(rw.skipped).length?'':'0')+', окончательных '+rw.final_skip+'; память: изменений '+applied.memory.length+'.');
+  return r; }
+
+async function main(argv){ const A=args(argv); if(A.live){ await live({now:A.now?Date.parse(A.now):undefined}); return 0; }
+  if(!A.snapshot){ console.error('нужен --snapshot или --live'); return 2; }
   const snap=JSON.parse(fs.readFileSync(A.snapshot,'utf8')), now=A.now?Date.parse(A.now):Date.now();
   /* всё — в памяти процесса; в файл памяти опыта пишутся только ag_mem и ag_mem_log (и только с --apply): данные учеников туда не попадают */
   const store=memoryStore(), MT=['ag_mem','ag_mem_log'];
   const mem0=A.memory&&fs.existsSync(A.memory)?JSON.parse(fs.readFileSync(A.memory,'utf8')):{};
   for(const t of ['ag_dec','ag_dlink','ag_ev','ag_rw']) for(const it of snap[t]||[]) await store.put(t,it);
-  for(const t of MT) for(const it of mem0[t]||snap[t]||[]) await store.put(t,it);
-  const logs0=await store.scan('ag_mem_log'); if(logs0.length) await store.incr('ag_cfg','mem|seq','v',Math.max(...logs0.map(x=>+String(x.id).slice(1)||0)));
+  const memT={}; for(const t of MT) memT[t]=mem0[t]||snap[t]||[];
+  for(const it of memT.ag_mem) await store.put('ag_mem',it);
+  /* индексы по снимку (окна по дням, состояния правил); журнал памяти — по две строки на запись */
+  await AS.reindex(store,{ag_dec:snap.ag_dec, ag_dlink:snap.ag_dlink, ag_mem:memT.ag_mem, ag_mem_log:memT.ag_mem_log});
+  const logs0=memT.ag_mem_log; if(logs0.length) await store.incr('ag_cfg','mem|seq','v',Math.max(...logs0.map(x=>+String(x.id).slice(1)||0)));
   let applied=null;
   if(A.apply){ applied=await night({store, now, name:A.policy||'main'});
-    if(A.memory){ const o={}; for(const t of MT) o[t]=await store.scan(t); const tmp=A.memory+'.tmp'; fs.writeFileSync(tmp,JSON.stringify(o)); fs.renameSync(tmp,A.memory); } }
+    if(A.memory){ const o={ag_mem:await store.scan('ag_mem'), ag_mem_log:(await store.scan('ag_mem_log')).filter(x=>String(x.h).startsWith('u|')).map(x=>{ const y=Object.assign({},x); delete y.h; delete y.r; return y; })}; const tmp=A.memory+'.tmp'; fs.writeFileSync(tmp,JSON.stringify(o)); fs.renameSync(tmp,A.memory); } }
   const labRows=A.lab?JSON.parse(fs.readFileSync(A.lab,'utf8')):snap.lab||[];
   const r=await RP.report({store, now, labRows}); if(applied) r.applied=applied;
   process.stdout.write((A.json?JSON.stringify(r,null,1):RP.text(r))+'\n'); return 0; }
 
 if(require.main===module) main(process.argv.slice(2)).then(c=>process.exit(c||0),e=>{ console.error(e&&e.stack||e); process.exit(1); });
-module.exports={main, night};
+module.exports={main, night, live};

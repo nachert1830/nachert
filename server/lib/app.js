@@ -25,6 +25,7 @@ const MM=require('./mm');
 const PAY=require('./pay');
 const RK3=require('./rk3');
 const LABS=require('./lab');   /* Лаборатория обучения: эксперименты с предрегистрацией (docs/LAB.md) */
+const AGENT=require('./agent/route');   /* агент «Мармелад-2» — за флагом AGENT_V2 */
 
 const DOCS_VERSION='2026-12-03';
 const SESSION_DAYS=30, IDLE_DAYS=14, LOGIN_MIN=10, LOG_DAYS=90, ACT_DAYS=30, MAX_BODY=300*1024, EYES_BODY=3*1024*1024;
@@ -807,6 +808,8 @@ function createApp(o){
   /* Наставник — ИИ-агент на чертеже (lib/tutor, docs/TUTOR.md): студенту /api/tutor/*, владельцу /api/admin/tutor */
   TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,iamToken:o.iamToken,log,
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});
+  /* Агент «Мармелад-2» (lib/agent/route.js): только с AGENT_V2 — иначе маршруты не регистрируются */
+  AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels});
 
   /* ── маршрутизация ── */
   async function handle(req){ let res, cookie=null;

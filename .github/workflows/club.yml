@@ -110,6 +110,9 @@ jobs:
           TUTOR_TOOLS: ${{ vars.TUTOR_TOOLS }}
           TUTOR_DAY_RUB: ${{ vars.TUTOR_DAY_RUB }}
           TUTOR_USER_DAY_RUB: ${{ vars.TUTOR_USER_DAY_RUB }}
+          AGENT_V2: ${{ vars.AGENT_V2 }}
+          AGENT_PLANNER: ${{ vars.AGENT_PLANNER }}
+          AGENT_READER: ${{ vars.AGENT_READER }}
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте
         if: steps.ready.outputs.ok == 'yes'

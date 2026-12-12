@@ -5,7 +5,7 @@ const {createApp}=require('../lib/app');
 const {memoryStore}=require('../lib/store/memory');
 const {botClient}=require('../lib/telegram');
 function club(opt){ opt=opt||{};
-  const clock={t:Date.parse('2026-10-17T10:00:00Z')}, outbox=[], store=memoryStore(null);
+  const clock={t:Date.parse('2026-10-17T10:00:00Z')}, outbox=[], store=opt.store||memoryStore(null);
   const cfg=Object.assign({dev:false,origin:opt.secure?'https://club.nachert1830.ru':'http://localhost:8787',secure:!!opt.secure,botToken:'777000:TEST-token',botName:'club_bot',
     webhookSecret:'hook-secret',adminTg:['1000001'],mainUrl:'https://nachert1830.ru',week1:'',
     yandex:{clientId:'ya-client',secret:'ya-secret'},adminYa:['owner.ya'],fronts:undefined,frontUrl:undefined},opt.cfg||{});
@@ -27,7 +27,7 @@ function club(opt){ opt=opt||{};
       return p?res(200,Object.assign({client_id:'ya-client'},p)):res(401,{}); }
     if(url==='https://oauth.yandex.ru/revoke_token') return res(200,{status:'ok'});
     return res(404,{}); }
-  const app=createApp({cfg,store,clock:()=>clock.t,log:{log(){},error:(...a)=>process.env.DEBUG&&console.error(...a)},bot:opt.bot||botClient({dev:true,outbox}),fetch:yaFetch,eyes:opt.eyes,iamToken:()=>opt.iam||''});
+  const app=createApp({cfg,store,clock:()=>clock.t,log:opt.log||{log(){},error:(...a)=>process.env.DEBUG&&console.error(...a)},bot:opt.bot||botClient({dev:true,outbox}),fetch:yaFetch,eyes:opt.eyes,iamToken:()=>opt.iam||'',agentModels:opt.agentModels});
   const jar={};
   async function call(method,path,body,o){ o=o||{}; const who=o.as||'default', c=jar[who]||(jar[who]={cookie:'',csrf:''});
     /* браузер помнит свой User-Agent: вход с ua — дальше все запросы этого «браузера» с тем же ua (сессии РК3 привязаны к браузеру) */

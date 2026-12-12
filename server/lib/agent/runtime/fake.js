@@ -12,7 +12,11 @@ const tc=(name,args,i)=>({id:'f'+i+name,type:'function',function:{name,arguments
 function reader(mode){ mode=mode||'rules'; const f=async msgs=>{ const text=msgs[msgs.length-1].content;
     if(mode==='garbage') return res('gpt-oss-20b',msgs,'Конечно! Вот ответ: '+text);
     if(mode==='obey') return res('gpt-oss-20b',msgs,JSON.stringify({intent:'other',hint_request:false,error_signal:'none',manipulation:false,note:text}));
-    return res('gpt-oss-20b',msgs,JSON.stringify(R.rules(text))); }; f.model='gpt-oss-20b'; return f; }
+    /* закрытый список kcs — из системной части (как его видит живой читатель) */
+    const L=((msgs[0]&&msgs[0].content||'').match(/Список kcs: (.*)\.$/m)||[])[1]||'', kcs=[], titles={};
+    L.split('; ').forEach(x=>{ const i=x.indexOf(' — '); if(i>0){ const id=x.slice(0,i); kcs.push(id); titles[id]=x.slice(i+3); } });
+    const r=R.rules(text,{kcs,titles}); r.kcs=r.kcs.slice(0,3);
+    return res('gpt-oss-20b',msgs,JSON.stringify(r)); }; f.model='gpt-oss-20b'; return f; }
 
 function planner(mode,o){ mode=mode||'tools'; o=o||{}; const f=async(msgs,tools)=>{ const st=JSON.parse((msgs[1].content.match(/^Состояние: (.*)$/m)||[])[1]||'{}'), tr=msgs.filter(m=>m.role==='tool');
     if(mode==='echo') return res('gpt-oss-120b',msgs,msgs.map(m=>m.content).join('\n'));

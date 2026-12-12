@@ -4,11 +4,12 @@
    Текст: свой (прошёл ядро) или текст узла графа text_ref. Рантайм пишет id выданных правил в link({rules}) — для отката. */
 'use strict';
 const KG=require('../kg'), POL=require('../policy');
-const M=require('./memory');
+const M=require('./memory'), {ix}=require('../store');
 const tok=s=>Math.ceil(String(s||'').length/3);   /* та же оценка, что runtime/excerpt.js */
 
 async function retrieve(store,ctx,o){ o=o||{}; const budget=o.budget==null?300:o.budget, now=(o.now||Date.now)(), max=o.max||5;
-  const all=(await store.scan(M.MEM,r=>r.state==='admitted'&&!(r.expires_at<=now)));
+  /* по индексу состояния: только допущенные (их единицы), без скана таблицы правил */
+  const all=[]; for(const id of await ix.memIds(store,'admitted')){ const r=await store.get(M.MEM,id); if(r&&r.state==='admitted'&&!(r.expires_at<=now)) all.push(r); }
   const fit=all.filter(r=>M.matches(r,ctx)&&!(ctx&&ctx.mode&&POL.actions.why(r.do.action,ctx)))
     .sort((a,b)=>(b.gain_lb||0)-(a.gain_lb||0)||(a.id<b.id?-1:1));
   const out=[]; let used=0;

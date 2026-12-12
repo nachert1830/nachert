@@ -3,7 +3,8 @@
    Ключ: строка (поле id) или для таблиц с составным ключом — {h, r}. */
 'use strict';
 const fs=require('fs'), path=require('path');
-const COMPOSITE=new Set(['loginlog']);
+/* составной ключ (h, r): журнал входов и таблицы агента — журнал событий, журнал памяти, индексы (lib/agent/store.js) */
+const COMPOSITE=new Set(['loginlog','ag_ev','ag_mem_log','ag_ix']);
 const clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
 function memoryStore(file){
   let db={};

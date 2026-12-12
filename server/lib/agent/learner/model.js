@@ -22,6 +22,7 @@ const DEF=Object.freeze({
   W:Object.freeze([1,0.6,0.35,0.1]),
   /* вес вида события-измерения */
   KW:Object.freeze({attempt:1,predict:0.5,explain:0.5,finderr:0.7}),
+  BK:0.5,                      /* вес исхода, проверенного ядром в браузере (prov browser-kernel): клиент может подделать */
   Ksp:0.25, limSp:1,           /* Эло θ_spatial */
   thr:0.8,                     /* KC освоен: p ≥ thr */
   e0:Object.freeze({a:0.5,b:2}),   /* априор заблуждения Beta(a0, b0): редкое */
@@ -75,7 +76,7 @@ function possible(S,ref,kcs,G){ const s=new Set(G.errorsOf?G.errorsOf(ref)||[]:[
 
 /* одно событие → новое состояние (S меняется на месте; чистая обёртка — update) */
 function step(S,e,P,G){
-  const T=days(e.t), kcs=e.kc||[], w=P.W[e.assist|0];
+  const T=days(e.t), kcs=e.kc||[], w=P.W[e.assist|0]*(e.prov==='browser-kernel'?(P.BK==null?0.5:P.BK):1);
   if(!EV.measured(e)){
     /* разбор, подсказка, досмотр — след памяти без исхода (как «досмотр» в rk3engine) */
     /* не чаще раза в день на KC: просмотрами память не накрутить */

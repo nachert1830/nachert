@@ -1,0 +1,48 @@
+name: Агент «Мармелад-2» — ночной проход
+# Раз в сутки: честная награда (tools/agent-nightly.js --live) → OPE (отчёт) → ворота памяти опыта (curate). В лог — только сводка, без данных учеников.
+# Без флага AGENT_V2 (vars репозитория и версия функции) или без данных — тихий выход. Ручных шагов нет; Actions в открытом репозитории бесплатны.
+on:
+  schedule:
+    - cron: '17 1 * * *'   # 04:17 по Москве — после полуночного обслуживания функции
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agent-nightly
+  cancel-in-progress: false
+jobs:
+  night:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Флаг
+        id: flag
+        env:
+          AGENT_V2: ${{ vars.AGENT_V2 }}
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+        run: |
+          if echo "$AGENT_V2" | grep -qiE '^(1|on|true|yes)$' && [ -n "$YC_SA_KEY" ]; then echo "on=yes" >> "$GITHUB_OUTPUT"; else echo "Агент выключен (AGENT_V2) или нет YC_SA_KEY — ночной проход не нужен."; echo "on=no" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.flag.outputs.on == 'yes'
+      - uses: actions/setup-node@v4
+        if: steps.flag.outputs.on == 'yes'
+        with:
+          node-version: 22
+      - name: Доступ к базе функции (yc, ключ аккаунта развёртывания)
+        if: steps.flag.outputs.on == 'yes'
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          test -x "$HOME/yc/bin/yc" || { echo "::warning::Не скачалась программа yc — пропуск, завтра снова"; exit 0; }
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          "$HOME/yc/bin/yc" config set endpoint api.cloud.yandex.net:443
+          node server/tools/agent-env.js "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Ночной проход
+        if: steps.flag.outputs.on == 'yes'
+        run: node tools/agent-nightly.js --live

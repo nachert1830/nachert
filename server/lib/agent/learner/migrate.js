@@ -12,11 +12,11 @@ const solRef=(t,k)=>'site:'+String(t).replace(':','.')+':'+(k==null?'ans':k);
 const siteRef=(sec,id,k)=>'site:'+sec+'.'+String(id).replace(/:/g,'.')+':'+(k==null?'ans':k);
 const as=h=>Math.max(0,Math.min(3,h|0));
 
-/* одна строка lab → событие или null. opt.trust: 'kernel' (по умолчанию) | 'self' — считать ли сверку сайта проверкой ядра */
+/* одна строка lab → событие или null. opt.trust: 'kernel' (по умолчанию) | 'browser' (prov browser-kernel — живой приём /api/agent/ev) | 'self' — считать ли сверку сайта проверкой ядра */
 function fromLab(row,opt){ opt=opt||{}; if(!row||!row.lid||!Number.isFinite(row.ts)) return null;
-  const base={sid:'lab:'+row.lid,t:row.ts}, trust=opt.trust||'kernel', cid='lab:'+row.id;
+  const base={sid:opt.sid||'lab:'+row.lid,t:row.ts}, trust=opt.trust||'kernel', cid=(opt.cid||'lab:')+row.id;   /* opt.sid, opt.cid — живой приём: ученик = аккаунт */
   const out=(ref,kind,o)=>Object.assign({},base,{ref,kind,assist:0,prov:'kernel'},o||{});
-  const checked=(ref,kind,ok,o)=>trust==='kernel'?out(ref,kind,Object.assign({ok:ok?1:0,check_id:cid},o||{}))
+  const checked=(ref,kind,ok,o)=>trust==='kernel'||trust==='browser'?out(ref,kind,Object.assign({ok:ok?1:0,check_id:cid},trust==='browser'?{prov:'browser-kernel'}:{},o||{}))
     :out(ref,kind,Object.assign({prov:'self',claim:ok?1:0},o||{}));
   const self=(ref,ok,o)=>out(ref,'attempt',Object.assign({prov:'self',claim:ok?1:0},o||{}));
   const x=row;

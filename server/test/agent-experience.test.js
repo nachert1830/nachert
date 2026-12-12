@@ -7,6 +7,7 @@ const {createPolicy, ts:T}=require('../lib/agent/policy');
 const EV=require('../lib/agent/learner/events');
 const KG=require('../lib/agent/kg');
 const X=require('../lib/agent/experience');
+const AS=require('../lib/agent/store');
 const DAY=864e5, T0=Date.UTC(2026,10,1);
 const KC='concept:frontal', REF='rk3:perp:2';
 
@@ -85,7 +86,8 @@ const CTX={kc:KC, step_type:'st1', mode:'coach', attempted:true, hints_used:0, a
 /* журнал ag_dec с наградой: логирующая политика — поровну из трёх действий; p — истинные вероятности успеха */
 async function logs(store,{n, students, p, t0, seed, ctx}){ const R=T.rng(seed);
   for(let i=0;i<n;i++){ const a=ACTS[Math.floor(R()*3)], id='syn-'+seed+'-'+i, sid='u'+(i%students);
-    await store.put('ag_dec',{id, ts:t0+i*60e3, ctx:ctx||CTX, action:a, p:1/3, cands:ACTS.map(x=>({action:x, p:1/3})), r:R()<p[a]?1:0, rts:t0+i*60e3+3*DAY});
+    const dec={id, ts:t0+i*60e3, ctx:ctx||CTX, action:a, p:1/3, cands:ACTS.map(x=>({action:x, p:1/3})), r:R()<p[a]?1:0, rts:t0+i*60e3+3*DAY};
+    await store.put('ag_dec',dec); await AS.ix.rew(store,dec);   /* как policy.reward: журнал OPE в индексе по дню награды */
     await X.reward.link(store,{decision_id:id, sid, ref:REF}); } }
 const GOOD='Попроси предсказать, где фронтальная проекция фронтали покажет истинную длину.';
 
@@ -157,7 +159,7 @@ test('ночной отчёт: CLI по снимку, --apply пишет в фа
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'agn-')), snap=path.join(dir,'snap.json'), memf=path.join(dir,'mem.json');
   const db=store._dump(); fs.writeFileSync(snap,JSON.stringify({ag_dec:Object.values(db.ag_dec), ag_dlink:Object.values(db.ag_dlink)}));
   const m=X.createMemory({store, now:()=>T0}); await m.propose({when:{kc:KC}, do:{action:'predict'}},{src:'human'});
-  fs.writeFileSync(memf,JSON.stringify({ag_mem:await store.scan('ag_mem'), ag_mem_log:await store.scan('ag_mem_log')}));
+  fs.writeFileSync(memf,JSON.stringify({ag_mem:await store.scan('ag_mem'), ag_mem_log:(await store.scan('ag_mem_log')).filter(x=>x.h.startsWith('u|'))}));
   const N=require('../../tools/agent-nightly'); let out=''; const w=process.stdout.write; process.stdout.write=s=>{ out+=s; return true; };
   try{ assert.strictEqual(await N.main(['--snapshot',snap,'--memory',memf,'--apply','--json','--now',new Date(T0+30*DAY).toISOString()]),0); } finally{ process.stdout.write=w; }
   const r=JSON.parse(out);

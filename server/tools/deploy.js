@@ -15,6 +15,7 @@
 'use strict';
 const {execFileSync}=require('child_process'), fs=require('fs'), os=require('os'), path=require('path'), crypto=require('crypto'), zlib=require('zlib'), readline=require('readline');
 const {sign}=require('../lib/sigv4');
+const {COMPOSITE}=require('../lib/store/memory'), AGT=require('../lib/agent/store');
 const ROOT=path.join(__dirname,'..','..');
 const arg=k=>{ const a=process.argv.find(x=>x==='--'+k||x.startsWith('--'+k+'=')); return a?(a.includes('=')?a.slice(a.indexOf('=')+1):true):null; };
 const YC=process.env.YC_BIN||'yc';
@@ -274,12 +275,14 @@ async function main(){
   step('Таблицы');
   const cred={accessKeyId:payload.YDB_KEY_ID,secretAccessKey:payload.YDB_SECRET};
   let have=[]; for(let i=0;i<12;i++){ try{ have=(await docapi(endpoint,cred,'ListTables',{})).TableNames||[]; break; }catch(e){ if(i===11) throw e; await sleep(5000); } }   /* новый ключ начинает работать не сразу */
-  for(const t of TABLES.concat(['loginlog'])){ const name='club_'+t; if(have.includes(name)) continue;
-    const comp=t==='loginlog';
+  /* таблицы агента «Мармелад-2» (lib/agent/store.js) создаются всегда: пустые таблицы ничего не стоят, флаг AGENT_V2 включается без ручных шагов */
+  const ALL=[...new Set(TABLES.concat(['loginlog'],AGT.TABLES))];
+  for(const t of ALL){ const name='club_'+t; if(have.includes(name)) continue;
+    const comp=COMPOSITE.has(t);
     await docapi(endpoint,cred,'CreateTable',{TableName:name,AttributeDefinitions:comp?[{AttributeName:'h',AttributeType:'S'},{AttributeName:'r',AttributeType:'S'}]:[{AttributeName:'id',AttributeType:'S'}],
       KeySchema:comp?[{AttributeName:'h',KeyType:'HASH'},{AttributeName:'r',KeyType:'RANGE'}]:[{AttributeName:'id',KeyType:'HASH'}]});
     say('  создана '+name); }
-  say('  таблиц: '+(TABLES.length+1));
+  say('  таблиц: '+ALL.length);
 
   step('Функции');
   const fn={}; for(const k of ['api','remind']) fn[k]=get(['serverless','function','get','--name',NAMES[k]])||yc(['serverless','function','create','--name',NAMES[k]]);
@@ -304,7 +307,7 @@ async function main(){
   const probe=await siteProbe(), front=(E('FRONT_URL')||'').replace(/\/club\/$/,'/lk/')||(probe.ok?SITE_FRONT:SITE_FRONT.replace('https://','http://'));
   say('  страница кабинета: '+front+' ('+probe.text+')');
   if(!probe.ok) say('::warning::У nachert1830.ru не работает HTTPS (нет сертификата для домена). GitHub → Settings → Pages → Custom domain → Enforce HTTPS (DEPLOY.md). Пока ссылки ведут на http://');
-  const KEEP_VARS=['TUTOR','TUTOR_MODEL','TUTOR_LIGHT_MODEL','TUTOR_EYES_MODEL','TUTOR_RU_MODEL','TUTOR_MODE_DEFAULT','TUTOR_TOOLS','TUTOR_DAY_RUB','TUTOR_USER_DAY_RUB','TUTOR_RATE','LUKA_KEY','LUKA_KEY_SHA256','MM','MM_MODEL','MM_EYES_MODEL','MM_DAY_RUB','MM_FREE_DAY','MM_PRO_DAY','YOOKASSA_SHOP_ID','PRO_MONTH_RUB','PRO_SEMESTER_RUB','PRO_RETURN_URL','PRO_VAT_CODE','RK3_RUB_1','RK3_RUB_5','RK3_RUB_10','RK3_UNTIL','RK3_PAY_URL','RK3_CONTACT','RK3_RETURN_URL','RK3_TUTOR','RK3_ASK_DAY','RK3_ASK_GUEST','RK3_ASK_RUB','RK3_USER_RUB','RK3_HEAVY_RUB','RK3_TUTOR_LIGHT','RK3_TUTOR_MODEL','RK2_ASK_DAY','SITE_URL'];
+  const KEEP_VARS=['AGENT_V2','AGENT_PLANNER','AGENT_READER','TUTOR','TUTOR_MODEL','TUTOR_LIGHT_MODEL','TUTOR_EYES_MODEL','TUTOR_RU_MODEL','TUTOR_MODE_DEFAULT','TUTOR_TOOLS','TUTOR_DAY_RUB','TUTOR_USER_DAY_RUB','TUTOR_RATE','LUKA_KEY','LUKA_KEY_SHA256','MM','MM_MODEL','MM_EYES_MODEL','MM_DAY_RUB','MM_FREE_DAY','MM_PRO_DAY','YOOKASSA_SHOP_ID','PRO_MONTH_RUB','PRO_SEMESTER_RUB','PRO_RETURN_URL','PRO_VAT_CODE','RK3_RUB_1','RK3_RUB_5','RK3_RUB_10','RK3_UNTIL','RK3_PAY_URL','RK3_CONTACT','RK3_RETURN_URL','RK3_TUTOR','RK3_ASK_DAY','RK3_ASK_GUEST','RK3_ASK_RUB','RK3_USER_RUB','RK3_HEAVY_RUB','RK3_TUTOR_LIGHT','RK3_TUTOR_MODEL','RK2_ASK_DAY','SITE_URL'];
   const KEEP=KEEP_VARS.concat(['EYES_URL','EYES_AUTH','EYES','EYES_BEST_MODEL','MAIL_FROM']);
   const envs={ORIGIN:origin,TG_BOT_NAME:me.username,ADMIN_TG_IDS:owner,ADMIN_YA_LOGINS:yaOwner,YANDEX_CLIENT_ID:yaId,FRONT_ORIGINS:SITE_ORIGIN+' http://nachert1830.ru',FRONT_URL:front,
     YDB_DOCAPI_ENDPOINT:endpoint,MAIN_URL:'https://nachert1830.ru',GH_REPO:E('GITHUB_REPOSITORY')||'nachert1830/nachert',

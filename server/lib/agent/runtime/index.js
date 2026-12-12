@@ -73,8 +73,10 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     trace.excerpt_tokens=ex.tokens; trace.prompt_tokens=X.tok(SYSTEM+msgs[1].content+JSON.stringify(TL.OFFER));
     let draft='', calls=0;
     /* шаблон без модели, если свободная речь не нужна */
-    const mut=pre.mutants_explain&&pre.mutants_explain.hits||[], useModel=!!models.planner&&(o.route==='model'||o.route!=='template'&&TP.needsModel(d,rec,mut));
-    if(!useModel) draft=TP.text(d,P,F,rec,mut,k);
+    /* вопрос по теории: ответ из узлов графа, выбранных читателем из закрытого списка (без модели, 0 ₽) */
+    const th=TP.theory(d,rec,F,mode); if(th) trace.theory=th.nodes.map(n=>n.id);
+    const mut=pre.mutants_explain&&pre.mutants_explain.hits||[], useModel=!!models.planner&&(o.route==='model'||o.route!=='template'&&TP.needsModel(d,rec,mut,th));
+    if(!useModel) draft=th?th.text+(['attempt','predict','retrieval','spatial_warmup'].includes(d.action)?' Теперь попробуй шаг сам — пришли, что получилось.':''):TP.text(d,P,F,rec,mut,k);
     trace.route=useModel?'model':'template';
     /* инструменты — там, где они нужны (сверка, разбор ошибки, «почему» с выбором, найди ошибку); на вопрос по теории хватает выдержки — один раунд */
     const wantTools=o.tools==='always'||d.style==='check'||d.style==='diagnose'||TP.NEED_SPEECH.includes(d.action)||!!o.learner;
@@ -89,8 +91,9 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     trace.planner_messages=msgs;   /* для проверки карантина и замера; в журнал сервера — не писать целиком */
     /* 4. фильтры после модели */
     /* опора честности: открытые ступени, KC шага и описания ошибок, которые вернуло ядро (мутанты) */
-    const HF=H.facts({points:[...H.claimsOf(P.open.map(x=>x.text).join(' ')).filter(c=>c.kind==='label'||c.kind==='point').map(c=>c.n)],steps:C.q.steps.length,
-      numbers:facts.numbers,quoted:facts.quoted,texts:P.open.map(x=>x.text).concat(F.kcs.map(n=>n.text||n.title),mut.map(h=>h.desc)),src:P.open.map(x=>'шаг: '+x.rung).concat(F.kcs.map(n=>n.id),mut.map(h=>h.err))});
+    const thT=th?th.nodes.map(n=>n.text):[];
+    const HF=H.facts({points:[...H.claimsOf(P.open.map(x=>x.text).concat(thT).join(' ')).filter(c=>c.kind==='label'||c.kind==='point').map(c=>c.n)],steps:C.q.steps.length,
+      numbers:facts.numbers,quoted:facts.quoted,texts:P.open.map(x=>x.text).concat(F.kcs.map(n=>n.text||n.title),mut.map(h=>h.desc),thT),src:P.open.map(x=>'шаг: '+x.rung).concat(F.kcs.map(n=>n.id),mut.map(h=>h.err),th?th.nodes.map(n=>n.id):[])});
     let text=String(draft||'').trim(), rejected=0, used=trace.route;
     if(text){ const hv=H.reviewSync(text,HF); rejected+=hv.stat.cut||0; text=hv.verdict==='unknown'?'':hv.text;
       const v=VER.check(text,{points:facts.points,steps:facts.steps,facts:facts.numbers,quoted:facts.quoted}); if(!v.ok){ rejected+=v.violations.length; text=VER.cut(text,v.violations); } }

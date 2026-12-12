@@ -6,14 +6,14 @@
 'use strict';
 const OPE=require('../ope'), LABOPE=require('../ope/lab'), POL=require('../policy');
 const LAB=require('../../../../lk/lib/lab.js');
-const M=require('./memory');
+const M=require('./memory'), AS=require('../store'), RW=require('./reward');
 const DAY=864e5;
 const pick=e=>e&&{v:+e.v.toFixed(4), lo:+e.lo.toFixed(4), hi:+e.hi.toFixed(4)};
 
 async function report(o){ o=o||{}; const store=o.store, now=o.now||Date.now(), since=o.since==null?now-DAY:o.since, B=o.B||300;
   const out={at:new Date(now).toISOString()};
   /* политика */
-  const logs=await M.loadLogs(store), acts={};
+  const logs=await M.loadLogs(store,{now, horizon:o.horizon}), acts={};
   logs.forEach(l=>{ acts[l.action]=acts[l.action]||{n:0, r:0}; acts[l.action].n++; acts[l.action].r+=l.reward; });
   if(logs.length){ const L=logs.map(l=>Object.assign({},l,{ok:(l.cands||[]).map(c=>c.action)}));
     const byCtx=new Map(L.map(l=>[l.ctx,l]));
@@ -25,7 +25,8 @@ async function report(o){ o=o||{}; const store=o.store, now=o.now||Date.now(), s
       actions:Object.fromEntries(Object.entries(acts).map(([a,x])=>[a,{n:x.n, mean:+(x.r/x.n).toFixed(3)}]))};
   }
   else out.policy={n:0, warnings:['empty']};
-  const pend=await store.scan('ag_dec',d=>d.r==null); out.policy.pending=pend.length;
+  /* ждут награды — индекс за окно window + grace + lookback (старше — уже окончательный пропуск) */
+  out.policy.pending=(await AS.ix.pending(store,now-RW.DEF.window-RW.DEF.grace-RW.DEF.lookback,now)).length;
   /* лаборатория */
   out.lab=[]; const rows=o.labRows||[];
   if(rows.length) for(const x of LAB.EXPS){ if(x.unit==='account') continue;
@@ -36,8 +37,9 @@ async function report(o){ o=o||{}; const store=o.store, now=o.now||Date.now(), s
       (ev.warnings||[]).forEach(w=>{ if(e.warnings.indexOf(w.code)<0) e.warnings.push(w.code); }); }
     out.lab.push(e); }
   /* память */
-  const mem=await store.scan(M.MEM), states={}; mem.forEach(r=>{ states[r.state]=(states[r.state]||0)+1; });
-  const changes=(await store.scan(M.LOG,x=>x.at>=since&&x.from!==x.to)).sort((a,b)=>a.id<b.id?-1:1).map(x=>({rule:x.rule, from:x.from, to:x.to, at:new Date(x.at).toISOString(), gate:x.ev&&x.ev.gate||null}));
+  const states={}; for(const st of ['quarantine','checked','supported','admitted','rejected','expired','rolled_back']){ const n=(await AS.ix.memIds(store,st)).length; if(n) states[st]=n; }
+  const lg=[]; for(const d of AS.days(since,now)) (await store.query(M.LOG,'d|'+d)).forEach(x=>lg.push(x));
+  const changes=lg.filter(x=>x.at>=since&&x.from!==x.to).sort((a,b)=>a.id<b.id?-1:1).map(x=>({rule:x.rule, from:x.from, to:x.to, at:new Date(x.at).toISOString(), gate:x.ev&&x.ev.gate||null}));
   out.memory={states, changes};
   return out; }
 

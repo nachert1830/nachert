@@ -6,7 +6,7 @@
          mode coach|explain, attempted, allowed_depth 0–3, level low|mid|high, due, prereq}.
    Таблицы: ag_dec — решения (для офлайн-оценки), ag_cell — счётчики (s, f) апостериоров, ag_cfg — ρ и статистика выигрыша. */
 'use strict';
-const A=require('./actions'), T=require('./ts');
+const A=require('./actions'), T=require('./ts'), {ix}=require('../store');
 const HINTS=['hint_idea','hint_short','hint_full'];
 
 /* базовая политика — нынешние правила: сначала попытка, после неё — следующая ступень лесенки; «Разбор» — разобранный пример */
@@ -39,17 +39,22 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
        Thompson на десятке действий с отложенной наградой долго размазан, и его выигрыш над базовой близок к нулю, даже когда знание есть) */
     const gr=ok.reduce((x,y)=>post[y].mean>post[x].mean?y:x), tg=o.target==='greedy'?Object.fromEntries(ok.map(a=>[a,a===gr?1:0])):ts;
     const dm=ok.reduce((s,a)=>s+(tg[a]-b[a])*post[a].mean,0);
-    await store.put('ag_dec',{id, ts:now(), ctx:slim(ctx), action, p:m.p[action], pts:tg[action], pb:b[action], dm, qa:post[action].mean, rho:cs.rho, cands:candidates, r:null});
+    const dec={id, ts:now(), ctx:slim(ctx), action, p:m.p[action], pts:tg[action], pb:b[action], dm, qa:post[action].mean, rho:cs.rho, cands:candidates, r:null};
+    await store.put('ag_dec',dec); await ix.pend(store,dec);   /* индекс «ждёт награды» по дню: ночной проход читает окно, а не всю таблицу */
     return {decision_id:id, action, propensity:m.p[action], candidates, why}; }
 
-  async function reward(decision_id,r){ r=+r; if(!(r>=0&&r<=1)) throw new Error('r ∈ [0,1]');
+  /* opt.w ∈ (0, 1] — вес исхода (браузерная проверка — 0,5): доля вклада в счётчики ячеек и в выигрыш ворот ρ */
+  async function reward(decision_id,r,ro){ r=+r; if(!(r>=0&&r<=1)) throw new Error('r ∈ [0,1]'); const w=ro&&ro.w!=null?Math.max(0,Math.min(1,+ro.w)):1;
     const d=await store.get('ag_dec',decision_id); if(!d) return {ok:false, why:'нет решения'}; if(d.r!=null) return {ok:false, why:'уже есть'};
-    await store.update('ag_dec',decision_id,{r, rts:now()});
+    const rts=now(); await store.update('ag_dec',decision_id,w<1?{r, rts, w}:{r, rts});
+    /* индексы: снять «ждёт», записать журнал для OPE (день награды) — без ученика; ученика добавит награда слоя 5 (reward.run) */
+    const rk=ix.rewKey({id:d.id, rts}); await ix.unpend(store,d);
+    await ix.rew(store,Object.assign({},d,{r, rts}));
     for(let lv=0;lv<T.LEVELS.length;lv++){ const cid=name+'|'+T.cellId(d.action,lv,d.ctx), c=(await store.get('ag_cell',cid))||{id:cid, s:0, f:0};
-      c.s+=r; c.f+=1-r; await store.put('ag_cell',c); }
+      c.s+=w*r; c.f+=w*(1-r); await store.put('ag_cell',c); }
     /* выигрыш TS над базовой: IPS — r·(TS−base)/p; DR — dm + (r − q̂)·(TS−base)/p (тот же центр, меньше дисперсия) */
-    const st=await cons(), g=o.gain==='dr'&&d.dm!=null?d.dm+(r-d.qa)*(d.pts-d.pb)/d.p:r*(d.pts-d.pb)/d.p; st.n++; st.sum+=g; st.sq+=g*g; st.rho=T.nextRho(st,o); await store.put('ag_cfg',st);
-    return {ok:true, rho:st.rho, lb:T.lowerBound(st,o.z)}; }
+    const st=await cons(), g=w*(o.gain==='dr'&&d.dm!=null?d.dm+(r-d.qa)*(d.pts-d.pb)/d.p:r*(d.pts-d.pb)/d.p); st.n++; st.sum+=g; st.sq+=g*g; st.rho=T.nextRho(st,o); await store.put('ag_cfg',st);
+    return {ok:true, rho:st.rho, lb:T.lowerBound(st,o.z), ix:rk}; }
 
   return {decide, reward, state:cons, opts:o}; }
 

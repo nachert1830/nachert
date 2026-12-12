@@ -17,9 +17,10 @@
 const crypto=require('crypto');
 const KG=require('../kg'), MISC=require('../misc'), POL=require('../policy'), OPE=require('../ope');
 const H=require('../../tutor/honesty');
-const R=require('./reward');
+const R=require('./reward'), AS=require('../store'), {ix}=AS;
 const DAY=864e5;
-const DEF=Object.freeze({minStudents:5, minN:40, ttl:60*DAY, B:300, seed:7, maxText:240, alpha:0.05});
+const DEF=Object.freeze({minStudents:5, minN:40, ttl:60*DAY, B:300, seed:7, maxText:240, alpha:0.05, horizon:120*DAY});
+const LIVE=['quarantine','checked','supported','admitted'];
 const MEM='ag_mem', LOG='ag_mem_log';
 const SRC=['runtime','offline','human'];
 const TERMINAL=new Set(['rejected','expired','rolled_back']);
@@ -94,9 +95,11 @@ function matches(r,ctx){ ctx=ctx||{}; const w=r.when;
   if(w.mode&&ctx.mode!==w.mode) return false;
   return true; }
 
-/* журнал решений с наградой + связь с учеником */
-async function loadLogs(store){ const decs=await store.scan('ag_dec',d=>d.r!=null&&d.p>0), out=[];
-  for(const d of decs){ const l=await store.get(R.LINK,d.id); out.push({id:d.id, ts:d.ts, rts:d.rts, ctx:d.ctx, action:d.action, propensity:d.p, reward:d.r, cands:d.cands, sid:l&&l.sid, rules:l&&l.rules||[]}); }
+/* журнал решений с наградой + ученик: индекс 'rew|день' за окно [now − horizon; now] (не вся ag_dec). o: {now, since, horizon} */
+async function loadLogs(store,o){ o=o||{}; const now=o.now==null?Date.now():o.now, since=o.since!=null?o.since:now-(o.horizon||DEF.horizon), out=[];
+  for(const d of await AS.ix.rewarded(store,since,now)){ if(!(d.p>0)||d.rw==null) continue;
+    let sid=d.sid, rules=d.rules; if(sid==null){ const l=await store.get(R.LINK,d.id); sid=l&&l.sid; rules=l&&l.rules; }
+    out.push({id:d.id, ts:d.ts, rts:d.rts, ctx:d.ctx, action:d.action, propensity:d.p, reward:d.rw, cands:d.cands, sid, rules:rules||[]}); }
   return out.sort((a,b)=>a.ts-b.ts); }
 
 /* OPE: правило против базовой на логах, где правило применимо и его действие было допустимо */
@@ -117,9 +120,11 @@ function createMemory(opt){ opt=Object.assign({},DEF,opt||{}); const store=opt.s
   const now=opt.now||Date.now;
   async function log(rule,from,to,ev){ const n=await store.incr('ag_cfg','mem|seq','v',1);
     const item={id:'L'+String(n).padStart(9,'0'), rule, from, to, at:now(), ev:ev||null};
-    await store.put(LOG,item,{ifNotExists:true}); return item; }
+    for(const h of AS.logKeys(item)) await store.put(LOG,Object.assign({h, r:item.id},item),{ifNotExists:true});
+    return item; }
   async function move(r,to,ev,set){ const from=r.state;
     const u=await store.update(MEM,r.id,Object.assign({state:to, updated:now()},set||{}),{ifEq:{state:from}}); if(!u) return null;
+    await ix.mem(store,r.id,to); await ix.unmem(store,r.id,from);   /* индекс состояния: curate и выдача читают по состоянию, без скана */
     await log(r.id,from,to,ev); return u; }
 
   /* propose(candidate, {src, studentTexts?}) → {id, state, why?} — кандидат всегда начинает с карантина */
@@ -128,7 +133,7 @@ function createMemory(opt){ opt=Object.assign({},DEF,opt||{}); const store=opt.s
     const ex=await store.get(MEM,r.id);
     if(ex){ await log(r.id,ex.state,ex.state,{resubmit:o.src||'runtime'}); return {id:r.id, state:ex.state, dup:true}; }
     const item=Object.assign({},r,{state:'quarantine', created:now(), updated:now()});
-    await store.put(MEM,item,{ifNotExists:true}); await log(r.id,null,'quarantine',{src:item.src});
+    await store.put(MEM,item,{ifNotExists:true}); await ix.mem(store,r.id,'quarantine'); await log(r.id,null,'quarantine',{src:item.src});
     /* ядро — сразу: реплики ученика (если источник их видел) идут в проверку taint и в память не попадают */
     const k=kernelCheck(item,{studentTexts:o.studentTexts});
     if(!k.ok){ await move(item,'rejected',{gate:'kernel', why:k.why, ev:k.evidence}); return {id:r.id, state:'rejected', why:k.why}; }
@@ -140,7 +145,9 @@ function createMemory(opt){ opt=Object.assign({},DEF,opt||{}); const store=opt.s
     const u=await move(r,'admitted',{gate:'causal_ab', ab},{admitted_at:now(), expires_at:now()+opt.ttl, gain_lb:ab.lo}); return {ok:!!u}; }
 
   /* curate({logs?}) — один проход по воротам и ревизия допущенных → {changes:[{id, from, to, why}]} */
-  async function curate(o){ o=o||{}; const logs=o.logs||await loadLogs(store), changes=[], all=await store.scan(MEM);
+  /* правила в состояниях (по индексу) */
+  async function byState(states){ const out=[]; for(const st of states) for(const id of await ix.memIds(store,st)){ const r=await store.get(MEM,id); if(r&&r.state===st) out.push(r); } return out; }
+  async function curate(o){ o=o||{}; const logs=o.logs||await loadLogs(store,{now:now(), horizon:opt.horizon}), changes=[], all=await byState(LIVE);
     for(const r of all){ if(TERMINAL.has(r.state)) continue;
       if(r.state==='quarantine'){ const k=kernelCheck(r); const u=await move(r,k.ok?'checked':'rejected',{gate:'kernel', why:k.why, ev:k.evidence}); if(u){ changes.push({id:r.id, from:'quarantine', to:u.state}); Object.assign(r,u); } if(!k.ok) continue; }
       if(r.state==='checked'){ const sids=new Set(logs.filter(l=>l.sid&&l.reward===1&&l.action===r.do.action&&matches(r,l.ctx)).map(l=>l.sid));
@@ -156,8 +163,8 @@ function createMemory(opt){ opt=Object.assign({},DEF,opt||{}); const store=opt.s
     return {changes, rules:all.length, logs:logs.length}; }
 
   const get=id=>store.get(MEM,id);
-  const list=async st=>(await store.scan(MEM)).filter(r=>!st||r.state===st);
-  const history=async id=>(await store.scan(LOG)).filter(x=>!id||x.rule===id).sort((a,b)=>a.id<b.id?-1:1);
+  const list=async st=>byState(st?[st]:LIVE.concat([...TERMINAL]));
+  const history=async id=>(await store.query(LOG,'u|'+id)).sort((a,b)=>a.id<b.id?-1:1);
   return {propose, curate, abEvidence, get, list, history, opts:opt}; }
 
 module.exports={DEF, MEM, LOG, SRC, INJECT, createMemory, normalize, kernelCheck, matches, causal, loadLogs, groundOf, idOf};

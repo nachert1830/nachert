@@ -169,6 +169,7 @@ test('слой 5: допущенное правило памяти доходи�
   const t={task:task(1,'try'),text:'Дай подсказку',sid:'s1'}, o=await mk5().turn(t);
   const dec=await store.scan('ag_dec'); assert.equal(dec.length,1); assert.equal(dec[0].id||dec[0].decision_id||o.trace.decision.decision_id,o.trace.decision.decision_id);
   await store.put(E.memory.MEM,{id:'rule:t1',state:'admitted',when:{kc:dec[0].ctx.kc},do:{action:o.trace.decision.action},text:'Сначала найди горизонталь плоскости.',gain_lb:0.1});
+  await require('../lib/agent/store').ix.mem(store,'rule:t1','admitted');   /* индекс состояния — как move() памяти */
   const o2=await mk5().turn(Object.assign({},t,{sid:'s2'}));
   assert.deepEqual(o2.trace.rules,['rule:t1']); assert.ok(/Проверенные приёмы/.test(JSON.stringify(o2.trace.planner_messages)));
   const l=await store.get(E.reward.LINK,o2.trace.decision.decision_id); assert.deepEqual(l.rules,['rule:t1']); });
