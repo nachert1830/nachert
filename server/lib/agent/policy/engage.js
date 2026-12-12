@@ -9,7 +9,7 @@
 
 const MECH=Object.freeze(['weekly','boss','stop','recap','streak','norm','cold']);
 /* по умолчанию — по итогу проверки на двойнике 12.12.2026 (см. engage-power.js → RESULT); менять только новым предрегистрированным прогоном */
-const FLAGS=Object.freeze({weekly:0, boss:0, stop:0, recap:0, streak:0, norm:0, cold:0});
+const FLAGS=Object.freeze({weekly:0, boss:1, stop:0, recap:1, streak:1, norm:1, cold:0});
 const flags=over=>{ const f=Object.assign({},FLAGS); for(const k of Object.keys(over||{})) if(MECH.indexOf(k)>=0) f[k]=over[k]?1:0; return f; };
 
 /* маска вызова: причина, почему нельзя (строка), или null. Не новичку, не при буксовании/усталости/уходе/прокликивании, не во время подсказки */
