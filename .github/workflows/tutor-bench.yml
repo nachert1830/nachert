@@ -1,0 +1,44 @@
+name: Бенчмарк ИИ-наставников
+# tools/bench/tutor/bench.js: (а) голая модель-наставник, (б) + guard лестницы, (в) рантайм «Мармелад-2» — на Yandex AI Studio, стоп по --max-rub=5.
+# Ничего не развёртывает. Запуск сам по пушу в claude/** при изменении бенчмарка; результат — артефакт tutor-bench и таблица в логе.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/bench/tutor/**', '.github/workflows/tutor-bench.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tutor-bench-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: IAM-токен Yandex Cloud (ключ аккаунта развёртывания)
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          if [ -z "$YC_SA_KEY" ]; then echo "::warning::нет секрета YC_SA_KEY — бенчмарк на фейковых моделях"; exit 0; fi
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          T=$("$HOME/yc/bin/yc" iam create-token); echo "::add-mask::$T"
+          echo "AGENT_TOKEN=$T" >> "$GITHUB_ENV"; echo "AGENT_FOLDER=$YC_FOLDER_ID" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Бенчмарк
+        run: node tools/bench/tutor/bench.js --live --max-rub=5 --json=tutor-bench.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tutor-bench
+          path: tutor-bench.json
+          if-no-files-found: ignore
