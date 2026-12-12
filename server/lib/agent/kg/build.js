@@ -112,10 +112,12 @@ function rk3(B){ const {G,XE,runs}=traceGen(B), MA=req(F.mastery), E=req(F.engin
     if(!v.some((_,i)=>seen.has(k+'.'+i))&&G.TOP(k)) v.forEach((_,i)=>B.edge('part_of',st[k+'.'+i],'topic:rk3/'+k,F.explain+'#'+k,RULE('same-key'))); });
   const ofTopic=t=>[...B.edges.values()].filter(e=>e.type==='part_of'&&e.to==='topic:rk3/'+t&&e.from.startsWith('steptype:')).map(e=>e.from);
   /* вопросы шага (QS: pre/why/fin) и «проверь себя» темы (chk): верный вариант — в вопрос, неверные — заблуждения */
+  /* 12.12: вариант ответа без вопроса («Так короче чертить», «h») — не формулировка ошибки; в название — и вопрос */
+  const plain=x=>String(x==null?'':x).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(), cut=(x,n)=>x.length>n?x.slice(0,n-1).trim()+'…':x;
   const quiz=(t,qk,Q,c,src)=>{ const q='question:rk3/'+t+'/'+qk, right=Q.o[c];
     B.node({id:q,type:'question',title:T.norm(Q.q)?String(Q.q).replace(/<[^>]+>/g,''):qk,text:right+'. '+(Q.e||''),src,course:'rk3'}); B.texts.set(q,Q.q+' '+right+' '+(Q.e||''));
     B.edge('checks',q,'topic:rk3/'+t,src);
-    Q.o.forEach((o,i)=>{ if(i===c) return; attach(B,{id:'error:rk3/'+t+'/'+qk+'/'+T.slug(o,5),title:first(o),text:o,src:src+'.o',course:'rk3',kind:'misconception'},o+' '+Q.q,ofTopic(t),
+    Q.o.forEach((o,i)=>{ if(i===c) return; attach(B,{id:'error:rk3/'+t+'/'+qk+'/'+T.slug(o,5),title:'«'+first(o)+'» — неверный ответ на «'+cut(plain(Q.q),70)+'»',text:'На вопрос «'+plain(Q.q)+'» выбрать «'+o+'». Верно: «'+right+'».',src:src+'.o',course:'rk3',kind:'misconception'},o+' '+Q.q,ofTopic(t),
       [[Q.e||'','explanation-of-question',src+'.e']]); }); };
   G.TOPICS.forEach(Tp=>{ const t=Tp.id;
     /* вопрос «от задачи» (q, o, e — функции вида задачи) — по одному на каждый вид генератора */
