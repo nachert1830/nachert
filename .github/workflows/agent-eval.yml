@@ -42,8 +42,9 @@ jobs:
         run: |
           Y="$HOME/yc/bin/yc"
           $Y resource-manager folder list-access-bindings "$AGENT_FOLDER" --format json 2>/dev/null | jq -r '.[]|.role_id+" "+.subject.type+" "+.subject.id' | awk -v s="$SA_ID" '$3==s{print "роль аккаунта: "$1}' || echo "привязки ролей каталога не прочитать"
-          for m in gpt-oss-120b gpt-oss-20b qwen3-235b-a22b-fp8 yandexgpt-lite; do
-            B='{"model":"gpt://'"$AGENT_FOLDER"'/'"$m"'/latest","messages":[{"role":"user","content":"Ответь одним словом: да"}],"max_tokens":20}'
+          curl -s -H "Authorization: Bearer $AGENT_TOKEN" -H "x-folder-id: $AGENT_FOLDER" https://llm.api.cloud.yandex.net/v1/models | jq -r '.data[]?.id' 2>/dev/null | sed 's/^/МОДЕЛЬ /' | head -60
+          for m in gpt-oss-120b gpt-oss-120b/latest gpt-oss-20b qwen3-235b-a22b-fp8 qwen3.6-35b-a3b/latest yandexgpt/latest yandexgpt-lite/latest; do
+            B='{"model":"gpt://'"$AGENT_FOLDER"'/'"$m"'","messages":[{"role":"user","content":"Ответь одним словом: да"}],"max_tokens":20}'
             R=$(curl -s -o /tmp/r.json -w '%{http_code}' -H "Authorization: Bearer $AGENT_TOKEN" -H "x-folder-id: $AGENT_FOLDER" -H 'content-type: application/json' -d "$B" https://llm.api.cloud.yandex.net/v1/chat/completions)
             echo "ПРОБА $m → $R $(head -c 300 /tmp/r.json)"
           done
