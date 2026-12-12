@@ -1,0 +1,50 @@
+/* Мармелад-2, слой 3: педагогическая политика наставника. К живым маршрутам не подключена.
+   const pol=createPolicy({store, seed, baseline, ...});
+   await pol.decide(ctx) → {decision_id, action, propensity, candidates:[{action,p}], why}
+   await pol.reward(decision_id, r) — награда с задержкой (r ∈ [0,1]: верная неассистированная попытка того же KC позже).
+   ctx: {kc, step_type, err_type|misconception, p_mastery, theta, hours_to_exam, hints_used, bits_used, oracle_used,
+         mode coach|explain, attempted, allowed_depth 0–3, level low|mid|high, due, prereq}.
+   Таблицы: ag_dec — решения (для офлайн-оценки), ag_cell — счётчики (s, f) апостериоров, ag_cfg — ρ и статистика выигрыша. */
+'use strict';
+const A=require('./actions'), T=require('./ts');
+const HINTS=['hint_idea','hint_short','hint_full'];
+
+/* базовая политика — нынешние правила: сначала попытка, после неё — следующая ступень лесенки; «Разбор» — разобранный пример */
+function baseline(ctx,ok){ const has=id=>ok.indexOf(id)>=0;
+  if(ctx.mode==='explain') return has('worked_example')?'worked_example':has('hint_full')?'hint_full':'none';
+  if(!ctx.attempted) return has('attempt')?'attempt':'none';
+  for(let i=Math.min(2,ctx.hints_used|0);i>=0;i--) if(has(HINTS[i])) return HINTS[i];
+  return has('attempt')?'attempt':'none'; }
+
+const CTX_KEYS=['kc','step_type','err_type','misconception','p_mastery','theta','hours_to_exam','hints_used','bits_used','oracle_used','mode','attempted','allowed_depth','level','due','prereq'];
+const slim=c=>{ const o={}; CTX_KEYS.forEach(k=>{ if(c[k]!==undefined) o[k]=c[k]; }); return o; };
+
+function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw new Error('store');
+  const o=Object.assign({},T.DEF,opt), name=opt.name||'main', seed=opt.seed==null?1:opt.seed, base=opt.baseline||baseline, now=opt.now||Date.now;
+  const consId=name+'|cons';
+  const cons=async()=>(await store.get('ag_cfg',consId))||{id:consId, rho:o.rho0, n:0, sum:0, sq:0};
+  const cells=async(a,ctx)=>Promise.all(T.LEVELS.map((f,lv)=>store.get('ag_cell',name+'|'+T.cellId(a,lv,ctx))));
+
+  async function decide(ctx){ ctx=ctx||{}; const ok=A.allowed(ctx), cs=await cons();
+    const n=await store.incr('ag_cfg',name+'|n','v',1), R=T.rng(T.hash(seed+'|'+name+'|'+n));
+    const post={}; for(const id of ok) post[id]=T.posterior(await cells(id,ctx),o.kappa);
+    const ts=T.tsProbs(post,ok,o.mc,R), b=T.normBase(base(ctx,ok),ok), m=T.mix(b,ts,ok,cs.rho,o.eps);
+    const action=T.pick(m.p,ok,R), id=name+'-'+n.toString(36)+'-'+(T.hash(seed+'|'+n)%46656).toString(36);
+    const candidates=ok.map(a=>({action:a, p:m.p[a]}));
+    const bTop=ok.reduce((x,y)=>b[y]>b[x]?y:x), tTop=ok.reduce((x,y)=>ts[y]>ts[x]?y:x), cut=A.masked(ctx);
+    const why='базовая: '+bTop+'; TS: '+tTop+' ('+(ts[tTop]*100).toFixed(0)+'%, ожид. '+post[tTop].mean.toFixed(2)+'); ρ='+cs.rho.toFixed(2)+
+      '; ε='+m.eps.toFixed(3)+'; отсечено: '+(Object.keys(cut).map(k=>k+' — '+cut[k]).join(', ')||'ничего');
+    await store.put('ag_dec',{id, ts:now(), ctx:slim(ctx), action, p:m.p[action], pts:ts[action], pb:b[action], rho:cs.rho, cands:candidates, r:null});
+    return {decision_id:id, action, propensity:m.p[action], candidates, why}; }
+
+  async function reward(decision_id,r){ r=+r; if(!(r>=0&&r<=1)) throw new Error('r ∈ [0,1]');
+    const d=await store.get('ag_dec',decision_id); if(!d) return {ok:false, why:'нет решения'}; if(d.r!=null) return {ok:false, why:'уже есть'};
+    await store.update('ag_dec',decision_id,{r, rts:now()});
+    for(let lv=0;lv<T.LEVELS.length;lv++){ const cid=name+'|'+T.cellId(d.action,lv,d.ctx), c=(await store.get('ag_cell',cid))||{id:cid, s:0, f:0};
+      c.s+=r; c.f+=1-r; await store.put('ag_cell',c); }
+    const st=await cons(), g=r*(d.pts-d.pb)/d.p; st.n++; st.sum+=g; st.sq+=g*g; st.rho=T.nextRho(st,o); await store.put('ag_cfg',st);
+    return {ok:true, rho:st.rho, lb:T.lowerBound(st,o.z)}; }
+
+  return {decide, reward, state:cons, opts:o}; }
+
+module.exports={createPolicy, baseline, actions:A, ts:T};

@@ -1,7 +1,7 @@
 /* ═══ Граф предмета: проверка целостности ═══
    validate(g) → {ok, errors:[строки]}. Правила: id узлов и рёбер уникальны; типы узлов и рёбер — из словаря схемы; у каждого узла и ребра
    есть src и kind_of_evidence ('code' | 'rule', у 'rule' — имя правила); нет висячих рёбер; нет циклов в requires;
-   у ограничения есть поле check (предикат ядра или null), у ошибки — sim (true | false | 'unknown');
+   у ребра — вес доверия w ∈ (0, 1]; у ограничения есть поле check (предикат ядра или null), у ошибки — sim (true | false | 'unknown');
    у каждого steptype есть хотя бы одно понятие (requires → concept) или способ (uses_method); у каждой ошибки есть шаг (typical_error). */
 'use strict';
 const NODE=new Set(['course','topic','steptype','concept','method','op','error','question','ticket','constraint']);
@@ -18,6 +18,7 @@ function validate(g){ const err=[], ids=new Set(), eids=new Set();
     if(!EDGE.has(e.type)) err.push('тип ребра вне схемы: '+e.id);
     if(!e.src) err.push('ребро без src: '+e.id);
     if(e.kind_of_evidence==='rule'?!e.rule:e.kind_of_evidence!=='code') err.push('ребро без доказательства: '+e.id);
+    if(g.weighted!==false&&!(e.w>0&&e.w<=1)) err.push('ребро без веса доверия w: '+e.id);
     if(!ids.has(e.from)||!ids.has(e.to)) err.push('висячее ребро: '+e.id); });
   /* циклы в requires — обход в глубину с цветами */
   const out=new Map(); g.edges.forEach(e=>{ if(e.type==='requires') (out.get(e.from)||out.set(e.from,[]).get(e.from)).push(e.to); });
