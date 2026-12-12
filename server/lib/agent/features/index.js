@@ -15,6 +15,8 @@
      упорство: доля «после ошибки — снова попытка» (а не подсказка и не уход) за 14 сут;
      калибровка: Brier и самоуверенность (средняя заявленная − доля верных) по conf за 30 сут (n ≥ 5);
      отклик на приём: доля go среди go + no (ag_offer, ag_act) за 14 сут;
+     положение шторки (ag_pos, 14 сут): развернул на экран — «хочет подробно», свернул до попытки — «хочет сам»; pref — что чаще (≥ 2 раз);
+       только контекст, не маска и не награда;
      усталость: ≥ 40 мин видимого времени в текущей сессии (разрыв ≥ 30 мин — новая сессия) или 4 из 5 последних попыток сессии неверны при ≥ 20 мин. */
 'use strict';
 const EV=require('../learner/events'), T=require('../policy/ts'), {IX,t36}=require('../store');
@@ -50,7 +52,7 @@ function leavingOf(ui,ev,now,P){ const W=ui.filter(u=>u.at>=now-P.win.leave&&u.a
   const sig=[...idle,...(back.length>=P.leave.back?back:[]),...(hide.length>=P.leave.hide?hide:[])];
   const lastSig=sig.length?Math.max(...sig.map(u=>u.at)):null;
   /* после сигнала была попытка — студент вернулся к делу */
-  const tried=lastSig!=null&&(ev.some(e=>opp(e)&&e.t>lastSig&&e.t<=now)||W.some(u=>u.e==='ag_vis'&&u.why==='try'&&u.at>lastSig));
+  const tried=lastSig!=null&&(ev.some(e=>opp(e)&&e.t>lastSig&&e.t<=now)||W.some(u=>((u.e==='ag_vis'&&u.why==='try')||(u.e==='ag_rul'&&u.w==='check'))&&u.at>lastSig));
   return {on:lastSig!=null&&!tried, idle_ms:idle.length?Math.max(...idle.map(u=>u.ms)):0, back:back.length, hide:hide.length}; }
 
 /* время на шаге в видимой вкладке: сумма ag_vis по позиции (каждое ms — с прошлого ag_vis/открытия шага) */
@@ -83,6 +85,10 @@ function responseOf(ui,now,P){ const W=ui.filter(u=>(u.e==='ag_offer'||u.e==='ag
   W.forEach(u=>{ const k=u.e==='ag_offer'?'offer:'+u.mo:u.act, b=by[k]||(by[k]={go:0,no:0}); b[u.a]++; if(u.a==='go') go++; else no++; });
   return {go, no, n:go+no, rate:go+no?r3(go/(go+no)):null, by}; }
 
+function sizeOf(ui,now,P){ const W=ui.filter(u=>u.e==='ag_pos'&&u.at>=now-P.win.resp&&u.at<=now);
+  const detail=W.filter(u=>u.to==='full').length, self=W.filter(u=>u.to==='closed'&&u.att===0).length;
+  return {detail, self, pref:detail>=2&&detail>self?'detail':self>=2&&self>detail?'self':null}; }
+
 /* текущая сессия: от now назад, пока разрывы между событиями < 30 мин */
 function sessionStart(ui,ev,now,P){ const ts=ui.map(u=>u.at).concat(ev.map(e=>e.t)).filter(t=>t<=now).sort((a,b)=>b-a); let s=now;
   for(const t of ts){ if(s-t>=P.win.session) break; s=t; } return s; }
@@ -105,7 +111,7 @@ function compute(x,P){ P=params(P); const now=x.now, cur=x.cur||{}, ttl=now-P.wi
   const F={feat:1, at:now,
     stuck:st, leaving:lv, struggle:lv.on?'leaving':st.on?'stuck':'progress',
     pace:vis?{sec:r3(vis/SEC), z:r3(Math.log(Math.max(1,vis)/SEC)-med)}:null,
-    gaming:gamingOf(ui,ev,now,P,paceOf), persist:persistOf(ev,ui,now,P), calib:calibOf(ev,now,P), response:responseOf(ui,now,P),
+    gaming:gamingOf(ui,ev,now,P,paceOf), size:sizeOf(ui,now,P), persist:persistOf(ev,ui,now,P), calib:calibOf(ev,now,P), response:responseOf(ui,now,P),
     fatigue:fatigueOf(ui,ev,now,P,s0), session:{from:s0, min:r3((now-s0)/MIN)},
     kc_n:kcE.length, gap_days:before.length?r3((s0-Math.max(...before.map(e=>e.t)))/DAY):null,
     last_action:lastTurn?lastTurn.act:null,
@@ -118,7 +124,7 @@ function compute(x,P){ P=params(P); const now=x.now, cur=x.cur||{}, ttl=now-P.wi
 /* поля контекста политики (policy/actions.js читает их только при feat) */
 function ctxOf(F){ if(!F||!F.feat) return {};
   return {feat:1, struggle:F.struggle, gaming:!!F.gaming.on, fatigue:!!F.fatigue.on, over:F.calib.over, kc_n:F.kc_n, gap_days:F.gap_days,
-    pace:F.pace?F.pace.z:null, last_action:F.last_action, hint_open:F.hint_open}; }
+    pace:F.pace?F.pace.z:null, last_action:F.last_action, hint_open:F.hint_open, pref:F.size.pref}; }
 
 /* выйти ли с предложением: 4 момента, иначе молчать. Не чаще одного показа на шаг; после 2 «смахнул» за 10 мин — тишина;
    низкий отклик (go < 20 % при n ≥ 5) — только ошибка и буксование. «Предскажи» — в начале шага (до попытки, < 15 с), детерминированно у 25 % шагов */

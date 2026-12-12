@@ -42,7 +42,10 @@ test('контракт: события UI → сервер — проверка 
   assert.equal(U.clean({e:'ag_open', src:'self', t:'perp', seed:1, k:41}),null);
   assert.equal(U.clean(null),null); assert.equal(U.clean([1]),null);
   /* каждое событие из таблицы проходит с минимальным набором полей */
-  const MIN_OK={ag_open:{src:'offer'}, ag_close:{ms:0}, ag_offer:{a:'show', mo:'predict'}, ag_act:{act:'predict', a:'no'}, ag_conf:{c:1}, ag_recall:{pick:'a'}, ag_vis:{ms:1, why:'hide'}, ag_idle:{ms:150000}, ag_step:{from:0}};
+  assert.deepEqual(U.clean(ev({e:'ag_pos', from:'half', to:'full', ms:4000, att:0})),{e:'ag_pos', t:'perp', seed:1001, k:2, from:'half', to:'full', ms:4000, att:0});
+  assert.equal(U.clean(ev({e:'ag_pos', from:'half', to:'half'})),null); assert.equal(U.clean(ev({e:'ag_pos', from:'half', to:'max'})),null);
+  assert.equal(U.clean(ev({e:'ag_rul', w:'check'})).w,'check'); assert.equal(U.clean(ev({e:'ag_rul', w:'block'})),null);
+  const MIN_OK={ag_pos:{from:'closed', to:'half'}, ag_rul:{w:'3d'}, ag_open:{src:'offer'}, ag_close:{ms:0}, ag_offer:{a:'show', mo:'predict'}, ag_act:{act:'predict', a:'no'}, ag_conf:{c:1}, ag_recall:{pick:'a'}, ag_vis:{ms:1, why:'hide'}, ag_idle:{ms:150000}, ag_step:{from:0}};
   assert.deepEqual(Object.keys(MIN_OK).sort(),U.CLIENT.slice().sort());
   for(const [e,f] of Object.entries(MIN_OK)) assert.ok(U.clean(ev(Object.assign({e},f))),e);
 });
@@ -50,7 +53,9 @@ test('контракт: события UI → сервер — проверка 
 test('контракт: ответ агента → UI (кнопки по вероятности, recall с blur и вариантами, предложение или тишина)', ()=>{
   const d={decision_id:'m-1', action:'hint_idea', candidates:[{action:'none',p:0.3},{action:'hint_idea',p:0.4},{action:'attempt',p:0.2},{action:'predict',p:0.05},{action:'find_error',p:0.03},{action:'self_explain_menu',p:0.01},{action:'recall',p:0.01}]};
   const r=U.reply({decision:d, text:'Идея: …'});
-  assert.equal(r.state,'open'); assert.equal(r.offer,null); assert.equal(r.blur,null); assert.equal(r.silent,false);
+  assert.equal(r.state,'open'); assert.equal(r.pos,'half','агент сам — не больше чем наполовину'); assert.equal(r.offer,null);
+  assert.ok(!U.STATES.filter(x=>x!=='full').includes('full')&&U.reply({decision:d, text:'x', full:true}).state==='open','full сервер не отдаёт');
+  assert.deepEqual(U.reply({decision:d, text:'Через A″ к O′; AB не трогай', hl:U.marks('Через A″ к O′; AB не трогай',['A″','O′','B','C'])}).hl,['A″','O′']); assert.equal(r.blur,null); assert.equal(r.silent,false);
   assert.deepEqual(r.buttons.map(b=>b.act),['hint_idea','attempt','predict','recall'],'≤ 4 кнопки, «По памяти» — если допустим');
   assert.ok(r.buttons.every(b=>b.label&&typeof b.bits==='number'));
   const q={q:'?', options:[{id:'a',text:'x'},{id:'b',text:'y'},{id:'c',text:'z'}]};
@@ -169,6 +174,12 @@ test('признаки: прокликивание (быстрая ошибка,
   assert.equal(FE.compute({ev:[], ui:long, now, cur}).fatigue.on,true);
   const gap=long.slice(0,4).concat(long.slice(4).map(u=>Object.assign({},u,{at:u.at-2*36e5})));
   assert.equal(FE.compute({ev:[], ui:gap, now, cur}).fatigue.on,false);
+  /* положение шторки: развернул на экран дважды — «хочет подробно» (контекст, не маска) */
+  const S=FE.compute({ev:[], ui:[ui('ag_pos',now-DAY,{from:'half', to:'full', att:1}),ui('ag_pos',now-MIN,{from:'half', to:'full', att:0})], now, cur});
+  assert.equal(S.size.pref,'detail'); assert.equal(FE.ctxOf(S).pref,'detail');
+  assert.equal(FE.compute({ev:[], ui:[ui('ag_pos',now-DAY,{from:'half', to:'closed', att:0}),ui('ag_pos',now-MIN,{from:'half', to:'closed', att:0})], now, cur}).size.pref,'self');
+  /* «Проверить» после простоя — вернулся к делу */
+  assert.equal(FE.compute({ev:[], ui:[ui('ag_idle',now-MIN,{ms:200e3}),ui('ag_rul',now-30*SEC,{w:'check'})], now, cur}).leaving.on,false);
   /* срок жизни 30 суток */
   assert.equal(FE.compute({ev:cal, ui:[], now:T0+40*DAY, cur}).calib.n,0);
 });

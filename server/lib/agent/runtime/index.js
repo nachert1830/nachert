@@ -134,7 +134,9 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     if(err) trace.err=err; if(hc) trace.hc=true;
     Object.assign(trace,{rejected,leaks:g.leaks,used,ms:Date.now()-t0,rub:+trace.rub.toFixed(4)});
     /* «По памяти»: вопрос собирает сервер из задачи ядра, ответ сверяет он же (route.js → ag_recall); наружу — без ответа */
-    const ui=UI.reply({decision:d,text,recall:d.action==='recall'?RC.pub(rq):null,full:inp.full});
+    /* подсветка: точки, названные в реплике, — только из подписей чертежа шагов 0..k */
+    const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l) labels.push(String(x.l)); }));
+    const ui=UI.reply({decision:d,text,recall:d.action==='recall'?RC.pub(rq):null,hl:UI.marks(text,labels)});
     return {text,trace,ui}; }
   return {turn,enabled:enabled(env),policy:policy.name}; }
 

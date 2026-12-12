@@ -5,10 +5,10 @@
      POST /api/agent/ev {ev:[{e:'res'|'osr'|'pred'|'expl'|'gs', t?, k?, ok, h?, src?, sec?, id?, c?}]} → {ok, n}
        отдельный приём исходов «Решу сам» в модель ученика (learner.record через migrate.fromLab, prov browser-kernel; c 1–3 — уверенность до проверки):
        поля лаборатории (lk/lib/lab.js, таблица lab) не меняются и не читаются; время — серверное.
-       В том же ev[] — события шторки (ui/contract.js → EVENTS: ag_open, ag_close, ag_offer, ag_act, ag_conf, ag_recall, ag_vis, ag_idle, ag_step):
+       В том же ev[] — события шторки (ui/contract.js → EVENTS: ag_open, ag_close, ag_offer, ag_act, ag_conf, ag_recall, ag_vis, ag_idle, ag_step, ag_pos, ag_rul):
        проверяются ui/contract.clean и пишутся в признаки (features/); ag_recall сверяет сервер (ui/recall.js) → ученик (predict, sp, rc).
        at:{t, seed, k, state?} — где студент сейчас: в ответ добавляется ui — предложение (offer, один из 4 моментов) или тишина (silent).
-     /api/agent/turn принимает ещё act (кнопка приёма), offer (момент строки, по которой открыли шторку), full; в ответе — ui (ui/contract.reply). */
+     /api/agent/turn принимает ещё act (кнопка приёма), offer (момент строки, по которой открыли шторку); в ответе — ui (ui/contract.reply; full не отдаётся никогда). */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
 const lazy=f=>{ let m=null; return ()=>m||(m=f()); };
@@ -65,7 +65,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     if(b.act!=null&&!act) fail(400,'Нет такого приёма.');
     const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
-    let out; try{ out=await get().rt.turn({C,k,mode,text,sid,attempted:b.attempted===true,act,full:b.full===true}); }
+    let out; try{ out=await get().rt.turn({C,k,mode,text,sid,attempted:b.attempted===true,act}); }
     catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
     const tr=out.trace, d=tr.decision;
     /* журнал: решение и маршрут — без реплики, без ответа, без аккаунта */
