@@ -1,0 +1,82 @@
+/* ═══ Наставник · новая оболочка (agentx.js): три положения окна, свечение, анимации ═══
+   html[data-ax="0|1|2"]: 0 — не видно, 1 — подсказки (окно над страницей, текст страницы читается), 2 — весь экран. */
+@property --ax-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{--ax-g1:#4f8cff;--ax-g2:#9b6bff;--ax-g3:#ff6bb5;--ax-g4:#ffb547;--ax-g5:#3ddc97;
+  --ax-ring:conic-gradient(from var(--ax-a),var(--ax-g1),var(--ax-g2),var(--ax-g3),var(--ax-g4),var(--ax-g5),var(--ax-g1));
+  --ax-ease:cubic-bezier(.2,.9,.25,1.15);--ax-snap:cubic-bezier(.3,1.4,.4,1)}
+@keyframes ax-spin{to{--ax-a:360deg}}
+@keyframes ax-in{from{opacity:0;transform:translateY(14px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes ax-breath{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes ax-shine{from{background-position:-200% 0}to{background-position:200% 0}}
+@keyframes ax-aur{0%{transform:translate(-10%,-10%) rotate(0)}50%{transform:translate(8%,6%) rotate(180deg)}100%{transform:translate(-10%,-10%) rotate(360deg)}}
+@keyframes ax-kick{0%{transform:translateY(0)}35%{transform:translateY(5px) scaleY(.985)}70%{transform:translateY(-2px)}100%{transform:none}}
+@keyframes ax-pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+
+/* ── окно ── */
+html[data-ax] .rk3t.on{transition:inset .42s var(--ax-snap),width .42s var(--ax-snap),height .42s var(--ax-snap),border-radius .42s var(--ax-ease),transform .42s var(--ax-snap),box-shadow .3s;
+  background:color-mix(in srgb,var(--surf,#fff) 82%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:0 -1px 0 rgba(255,255,255,.5) inset,0 24px 80px -20px rgba(40,30,120,.45),0 0 0 1px color-mix(in srgb,var(--ink,#0e1730) 8%,transparent);overflow:hidden;isolation:isolate}
+html[data-ax].ax-kick .rk3t.on{animation:ax-kick .32s var(--ax-snap)}
+/* подсказки: телефон — лист снизу на 46 % экрана, компьютер — карточка справа */
+@media (max-width:899px){
+  html[data-ax="1"] .rk3t.on{inset:auto 8px calc(var(--tabh,0px) + 8px + env(safe-area-inset-bottom)) 8px!important;top:auto!important;width:auto!important;height:46vh!important;max-height:46vh!important;border-radius:26px!important}
+  html[data-ax="1"] body{padding-bottom:46vh!important}}
+@media (min-width:900px){
+  html[data-ax="1"] .rk3t.on{top:16px!important;right:16px!important;bottom:16px!important;left:auto!important;width:min(420px,36vw)!important;height:auto!important;border-radius:28px!important}}
+html[data-ax="2"] .rk3t.on{inset:0!important;width:auto!important;height:auto!important;max-height:none!important;border-radius:0!important;background:color-mix(in srgb,var(--surf,#fff) 92%,transparent)}
+/* полный экран: живое сияние за разговором */
+html[data-ax="2"] .rk3t.on::before{content:'';position:absolute;inset:-30%;z-index:-1;pointer-events:none;opacity:.22;filter:blur(70px);
+  background:radial-gradient(30% 30% at 25% 30%,var(--ax-g1),transparent 70%),radial-gradient(28% 28% at 75% 35%,var(--ax-g3),transparent 70%),radial-gradient(32% 32% at 55% 80%,var(--ax-g2),transparent 70%);
+  animation:ax-aur 26s linear infinite}
+html[data-ax="2"] .rk3t.on .rk3t-log{max-width:760px;width:100%;margin:0 auto}
+html[data-ax="2"] .rk3t.on .rk3t-in,html[data-ax="2"] .rk3t.on .rk3t-chips{max-width:760px;width:100%;margin-left:auto;margin-right:auto}
+
+/* ручка и переключатель положений */
+.ax-grip{flex:none;display:flex;justify-content:center;padding:8px 0 2px;cursor:grab;touch-action:none}
+.ax-grip i{width:42px;height:5px;border-radius:9px;background:color-mix(in srgb,var(--ink,#0e1730) 22%,transparent);transition:width .25s var(--ax-snap),background .25s}
+.ax-grip:active i,.ax-drag .ax-grip i{width:64px;background:var(--ax-g2)}
+html[data-ax="2"] .ax-grip{display:none}
+.ax-gear{position:relative;display:inline-grid;grid-template-columns:repeat(3,30px);height:30px;padding:2px;border-radius:999px;margin-right:4px;
+  background:color-mix(in srgb,var(--ink,#0e1730) 7%,transparent)}
+.ax-gear button{position:relative;z-index:1;border:0;background:none;color:var(--ink2,#33405e);cursor:pointer;display:grid;place-items:center;border-radius:999px;padding:0}
+.ax-gear button svg{width:16px;height:16px}
+.ax-gear button[aria-pressed="true"]{color:#fff}
+.ax-gear .ax-knob{position:absolute;top:2px;left:2px;width:30px;height:26px;border-radius:999px;background:var(--ax-ring);animation:ax-spin 4s linear infinite;
+  box-shadow:0 2px 10px -2px rgba(90,60,255,.6);transition:transform .34s var(--ax-snap)}
+html[data-ax="1"] .ax-gear .ax-knob{transform:translateX(30px)}
+html[data-ax="2"] .ax-gear .ax-knob{transform:translateX(60px)}
+
+/* ── поле вопроса: свечение как у Gemini ── */
+html[data-ax] .rk3t-in{border-top:0;position:relative}
+html[data-ax] .rk3t-in textarea{position:relative;border:2px solid transparent!important;border-radius:22px!important;
+  background:linear-gradient(var(--surf,#fff),var(--surf,#fff)) padding-box,var(--ax-ring) border-box!important;animation:ax-spin 6s linear infinite}
+html[data-ax] .rk3t-in::before{content:'';position:absolute;left:14px;right:60px;top:10px;bottom:14px;border-radius:24px;z-index:-1;background:var(--ax-ring);
+  filter:blur(18px);opacity:.35;animation:ax-spin 6s linear infinite,ax-breath 3.2s ease-in-out infinite;pointer-events:none}
+html[data-ax] .rk3t-in:focus-within::before{opacity:.75}
+html[data-ax].ax-think .rk3t-in::before{opacity:1;filter:blur(24px);animation:ax-spin 1.4s linear infinite,ax-breath 1s ease-in-out infinite}
+html[data-ax].ax-think .rk3t-in textarea{animation:ax-spin 1.4s linear infinite}
+html[data-ax] .rk3t-send{border-radius:50%!important;background:var(--ax-ring)!important;animation:ax-spin 5s linear infinite;color:#fff!important;transition:transform .2s var(--ax-snap)}
+html[data-ax] .rk3t-send:active{transform:scale(.88)}
+html[data-ax] .rk3t-in .mm-mic{border-radius:50%!important}
+html[data-ax] .rk3t-in .mm-mic.on{background:var(--ax-ring)!important;color:#fff;animation:ax-spin 1.2s linear infinite,ax-breath .9s ease-in-out infinite}
+
+/* ── сообщения и подсказки ── */
+html[data-ax] .rk3t-m{animation:ax-in .45s var(--ax-ease) both}
+html[data-ax] .rk3t-m.me p{background:linear-gradient(135deg,var(--ax-g1),var(--ax-g2));color:#fff;border-radius:20px 20px 6px 20px}
+html[data-ax] .rk3t-m.pend .rk3t-txt{background:linear-gradient(90deg,var(--ink,#0e1730) 0 40%,var(--ax-g2) 50%,var(--ink,#0e1730) 60% 100%);background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:ax-shine 1.6s linear infinite}
+html[data-ax] .rk3t-dots i{background:var(--ax-ring)!important}
+html[data-ax] .rk3t-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px 12px;-webkit-mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent)}
+html[data-ax] .rk3t-c,html[data-ax] .rk3t-a,html[data-ax] .rk3t-f{border-radius:999px!important;transition:transform .18s var(--ax-snap),box-shadow .2s;animation:ax-pop .4s var(--ax-snap) both}
+html[data-ax] .rk3t-c:nth-child(2){animation-delay:.05s}html[data-ax] .rk3t-c:nth-child(3){animation-delay:.1s}html[data-ax] .rk3t-c:nth-child(4){animation-delay:.15s}
+html[data-ax] .rk3t-c:active,html[data-ax] .rk3t-a:active,html[data-ax] .rk3t-f:active{transform:scale(.93)}
+html[data-ax] .rk3t-c.pri,html[data-ax] .rk3t-a.pri{background:var(--ax-ring)!important;color:#fff!important;border-color:transparent!important;animation:ax-pop .4s var(--ax-snap) both,ax-spin 6s linear infinite}
+
+/* кнопка-звезда: живое кольцо */
+html[data-ax] .rk3t-fab{overflow:visible}
+html[data-ax] .rk3t-fab::after{content:'';position:absolute;inset:-4px;border-radius:50%;z-index:-1;background:var(--ax-ring);animation:ax-spin 3s linear infinite,ax-breath 2.6s ease-in-out infinite;filter:blur(6px)}
+/* вспышка смены положения */
+.ax-flash{position:fixed;inset:0;pointer-events:none;z-index:2147480400;background:radial-gradient(60% 50% at 50% 100%,rgba(155,107,255,.35),transparent 70%);opacity:0;transition:opacity .5s}
+.ax-flash.on{opacity:1;transition:opacity .05s}
+@media (prefers-reduced-motion:reduce){html[data-ax] *,html[data-ax] *::before,html[data-ax] *::after{animation:none!important;transition:none!important}}
+html[data-ax] .rk3t-h [data-min]{display:none!important}
