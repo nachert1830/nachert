@@ -2,7 +2,7 @@
    const pol=createPolicy({store, seed, baseline, ...});
    await pol.decide(ctx) → {decision_id, action, propensity, candidates:[{action,p}], why}
    await pol.reward(decision_id, r) — награда с задержкой (r ∈ [0,1]: верная неассистированная попытка того же KC позже).
-   ctx: {kc, step_type, err_type|misconception, p_mastery, theta, hours_to_exam, hints_used, bits_used, oracle_used,
+   ctx: {kc, step_type, err_type|misconception, hc (уверенная ошибка: conf 3, неверно, ошибка узнана ядром), p_mastery, theta, hours_to_exam, hints_used, bits_used, oracle_used,
          mode coach|explain, attempted, allowed_depth 0–3, level low|mid|high, due, prereq}.
    Таблицы: ag_dec — решения (для офлайн-оценки), ag_cell — счётчики (s, f) апостериоров, ag_cfg — ρ и статистика выигрыша. */
 'use strict';
@@ -11,12 +11,15 @@ const HINTS=['hint_idea','hint_short','hint_full'];
 
 /* базовая политика — нынешние правила: сначала попытка, после неё — следующая ступень лесенки; «Разбор» — разобранный пример */
 function baseline(ctx,ok){ const has=id=>ok.indexOf(id)>=0;
+  /* гиперкоррекция: уверенная ошибка (ctx.hc) — найти именно эту ошибку, а не подсказка к ответу; маски те же (find_error ≤ бюджета) */
+  /* если find_error отсечён маской — не подсказка к ответу, а попытка (рантайм в стиле diagnose называет саму ошибку) */
+  if(ctx.hc&&ctx.mode!=='explain') return has('find_error')?'find_error':has('attempt')?'attempt':'none';
   if(ctx.mode==='explain') return has('worked_example')?'worked_example':has('hint_full')?'hint_full':'none';
   if(!ctx.attempted) return has('attempt')?'attempt':'none';
   for(let i=Math.min(2,ctx.hints_used|0);i>=0;i--) if(has(HINTS[i])) return HINTS[i];
   return has('attempt')?'attempt':'none'; }
 
-const CTX_KEYS=['kc','step_type','err_type','misconception','p_mastery','theta','hours_to_exam','hints_used','bits_used','oracle_used','mode','attempted','allowed_depth','level','due','prereq'];
+const CTX_KEYS=['kc','step_type','err_type','hc','misconception','p_mastery','theta','hours_to_exam','hints_used','bits_used','oracle_used','mode','attempted','allowed_depth','level','due','prereq'];
 const slim=c=>{ const o={}; CTX_KEYS.forEach(k=>{ if(c[k]!==undefined) o[k]=c[k]; }); return o; };
 
 function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw new Error('store');

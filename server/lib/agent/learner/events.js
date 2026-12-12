@@ -1,5 +1,5 @@
 /* Модель ученика, слой 0 — журнал событий с двойным временем (по образцу Zep/Graphiti).
-   Событие: {sid, ref, kc[], kind, ok, err, assist 0..3, t, check_id, prov, sp?, claim?}.
+   Событие: {sid, ref, kc[], kind, ok, err, assist 0..3, t, check_id, prov, sp?, claim?, conf? 1..3 — уверенность до проверки}.
      kind   — attempt | hint | view | predict | explain | finderr;
      ok/err — исход (верно; id ошибки, если ядро её узнало) — ФАКТ ОСВОЕНИЯ, пишется только с prov 'kernel' и check_id;
      assist — глубина помощи до попытки: 0 нет, 1 idea, 2 short, 3 full (как policy.js → DEPTHS);
@@ -45,12 +45,16 @@ function validate(x,qmatrix){
   if(x.check_id!=null) o.check_id=String(x.check_id);
   if(x.sp) o.sp=1;
   if(x.claim!=null) o.claim=x.claim?1:0;
+  /* уверенность студента до проверки (1 гадаю, 2 думаю, 3 уверен) — самоотчёт: освоение не двигает, нужна для гиперкоррекции (coach) */
+  if(x.conf!=null){ if(!Number.isInteger(x.conf)||x.conf<1||x.conf>3) bad('conf','conf 1..3'); if(OUTCOME.indexOf(x.kind)<0) bad('conf','conf — только у попытки'); o.conf=x.conf; }
   return o; }
 
 /* исход, на котором модель ученика учится: проверен ядром (на сервере или в браузере — у браузерного вес ниже, model.js → BK) */
 const measured=e=>CHECKED.indexOf(e.prov)>=0&&e.ok!=null&&OUTCOME.indexOf(e.kind)>=0;
 /* исход для награды политики: только серверное ядро — браузерную проверку клиент может подделать, а награда учит политику для всех */
 const measuredServer=e=>e.prov==='kernel'&&e.ok!=null&&OUTCOME.indexOf(e.kind)>=0;
+/* уверенная ошибка (гиперкоррекция): студент был уверен (conf 3), ядро сказало «неверно» и узнало ошибку (err — мутант misc) */
+const confidentError=e=>measured(e)&&e.ok===0&&e.conf===3&&!!e.err;
 
 /* журнал поверх store. now() — мс */
 function journal(store,now){
@@ -74,4 +78,4 @@ function journal(store,now){
 function knownAt(items,tValid,tRec){
   return items.filter(e=>e.valid_from<=tValid&&e.recorded_at<=tRec&&!(e.invalidated_at!=null&&e.invalidated_at<=tRec)); }
 
-module.exports={KINDS,OUTCOME,PROV,CHECKED,TABLE,validate,measured,measuredServer,journal,knownAt};
+module.exports={KINDS,OUTCOME,PROV,CHECKED,TABLE,validate,measured,measuredServer,confidentError,journal,knownAt};

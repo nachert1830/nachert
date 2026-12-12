@@ -12,7 +12,7 @@ function toCtx(o){ const r=o.record||{}, s=o.step||{}, F=o.facts||{}, ls=o.learn
   const coach=o.mode==='try', prev=s.prev==null?-1:s.prev;
   const want=r.manipulation||r.intent==='off_topic'?Math.max(prev,0):(r.hint_request||r.intent==='hint_request')?Math.max(prev,0)+1:Math.max(prev,0);
   const kc=F.kcs&&F.kcs[0]&&F.kcs[0].id||null, fr=(ls.frontier||[]).find(x=>x.kc===kc);
-  return {kc,step_type:F.steptype||null,err_type:o.err||null,p_mastery:fr?fr.p:null,theta:ls.theta==null?null:ls.theta,
+  return {kc,step_type:F.steptype||null,err_type:o.err||null,hc:!!(o.hc&&o.err),p_mastery:fr?fr.p:null,theta:ls.theta==null?null:ls.theta,
     hints_used:s.hints|0,bits_used:+s.bits||0,oracle_used:s.oracle|0,mode:coach?'coach':'explain',
     attempted:!!(o.attempted||s.attempted||r.answer!=null||r.intent==='answer_check'),allowed_depth:Math.max(0,Math.min(coach?2:3,want)),level:o.level||'mid',
     due:!!o.due,prereq:!!(F.prerequisites&&F.prerequisites.length&&o.prereqWeak)}; }
@@ -27,7 +27,9 @@ function create(p){ const pol=p&&typeof p.decide==='function'?p:POL.createPolicy
     const r=o.record||{}, frozen=r.manipulation||r.intent==='off_topic';
     /* защита в глубину: действие вне маски не открывает больше, чем allowed_depth */
     const rung=frozen?Math.max(prev==null?-1:prev,0):Math.min(rungOf(d.action,ctx,prev),Math.max(ctx.mode==='explain'?3:ctx.allowed_depth,prev==null?0:prev));
-    return {decision_id:d.decision_id,action:d.action,propensity:d.propensity,candidates:d.candidates,why:d.why,rung,style:styleOf(r),ctx}; }}; }
+    /* уверенная ошибка: разбор именно этой ошибки (стиль diagnose), ступень не растёт сверх выбранного действия */
+    const style=ctx.hc&&!frozen&&styleOf(r)==='explain'?'diagnose':styleOf(r);
+    return {decision_id:d.decision_id,action:d.action,propensity:d.propensity,candidates:d.candidates,why:d.why,rung,style,ctx}; }}; }
 /* после хода — счётчики шага */
 function advance(s,d){ const a=A.get(d.action)||{bits:0,oracle:0,hint:false};
   return {attempted:!!(s.attempted||d.ctx&&d.ctx.attempted),prev:Math.max(s.prev==null?-1:s.prev,d.rung),hints:(s.hints|0)+(a.hint?1:0),bits:(+s.bits||0)+a.bits,oracle:(s.oracle|0)+a.oracle}; }

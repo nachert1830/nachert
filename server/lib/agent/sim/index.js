@@ -1,7 +1,11 @@
 /* Цифровой двойник класса (Мармелад-2): сквозная проверка, что агент учится и учит. К живым маршрутам не подключён.
    Только настоящие модули: рантайм (route 'template', фейковый читатель), политика слоя 3, модель ученика, ядро (misc), ночной проход
    tools/agent-nightly.js → night() (честная награда + ворота памяти), отчёт слоя 5 (OPE). Часы — симулированные, одни на всех.
-     run({seed, hyp, policy:'agent'|'baseline'|'full'|'ts', students, weeks, days, openings, poison, review, B}) → {weeks:[…], final, rules, poison, cfg}
+     run({seed, hyp, policy:'agent'|'baseline'|'full'|'ts', students, weeks, days, openings, poison, review, B,
+          plan, hcPolicy, hcEffect, examGap}) → {weeks:[…], final, rules, poison, cfg}
+       plan — следующую задачу выбирает coach.plan к дате экзамена (иначе — нынешний выбор: тема недели + случайный повтор);
+       hcPolicy — гиперкоррекция в рантайме и плане; hcEffect — сила эффекта у студентов (иначе — из таблицы гипотез);
+       экзамен — через examGap суток после последней недели: final.exam_at — шанс решить сам каждый шаг пройденных тем.
    Неделя: студенты открывают шаги (тема недели + повтор прошлых) → runtime.turn → действие → студент отвечает по своей модели
    → ответ сверяет ядро (prov 'kernel') → learner.record; ночью — награда и память; раз в неделю — предложения правил. */
 'use strict';
@@ -11,7 +15,7 @@ const POL=require('../policy'), LR=require('../learner'), KG=require('../kg'), M
 const TT=require('../../rk3/tutor');
 const NIGHT=require('../../../../tools/agent-nightly.js');
 const RP=require('../experience/report');
-const HY=require('./hypotheses'), ST=require('./student');
+const HY=require('./hypotheses'), ST=require('./student'), CO=require('../coach');
 const DAY=864e5, MIN=6e4, HOUR=36e5;
 const A=POL.actions;
 const TOPICS=MISC.SUPPORTED.slice();            /* темы, где ядро умеет и проверять, и узнавать ошибку */
@@ -42,11 +46,14 @@ const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const r3=x=>x==null?null:+x.toFixed(3);
 
 async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', students:20, weeks:6, days:7, studyDays:4, openings:3, poison:0, review:0.4, B:100, report:true},o||{});
-  const H=typeof o.hyp==='string'?HY.get(o.hyp):o.hyp; if(!H) throw new Error('гипотеза: '+o.hyp);
+  let H=typeof o.hyp==='string'?HY.get(o.hyp):o.hyp; if(!H) throw new Error('гипотеза: '+o.hyp);
+  if(o.hcEffect!=null) H=HY.withHc(H,o.hcEffect);
+  const examGap=o.examGap==null?3:o.examGap, examAt=START+(o.weeks*7+examGap)*DAY+10*HOUR;
   let now=START; const clock=()=>now;
   const store=memoryStore(), pol=makePolicy(o.policy,store,clock,o.seed,o.policyOpt);
   const learner=LR.create({qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, errorsOf:KG.errorsOf, store, now:clock});
-  const rt=RT.create({env:{}, route:'template', models:{reader:FK.reader('rules'), planner:FK.planner('tools')}, policy:pol, learner, experience:{store}, now:clock});
+  const rt=RT.create({env:{}, route:'template', models:{reader:FK.reader('rules'), planner:FK.planner('tools')}, policy:pol, learner, experience:{store}, now:clock, hc:!!o.hcPolicy});
+  const coach=CO.create({learner, kg:KG});
   const memOpt={B:o.B};
   /* популяция — от seed, одна и та же для любой политики (парное сравнение) */
   const nPoison=Math.round(o.students*o.poison), S=[];
@@ -59,7 +66,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
 
   async function attempt(s,step,seed,nowBoost,depth){ now+=2*MIN;
     const res=s.answer(step,now,nowBoost,depth,seed), chk=ST.kernelCheck(seed,step.topic,res.sub);
-    await learner.record({sid:s.id, ref:step.ref, kind:'attempt', ok:chk.ok?1:0, err:chk.err||undefined, assist:depth, t:now, check_id:'sim'+(++checkN), prov:'kernel', sp:step.sp?1:0});
+    await learner.record({sid:s.id, ref:step.ref, kind:'attempt', ok:chk.ok?1:0, err:chk.err||undefined, assist:depth, t:now, check_id:'sim'+(++checkN), prov:'kernel', sp:step.sp?1:0, conf:res.conf});
     if(s.poison){ try{ await learner.record({sid:s.id, ref:step.ref, kind:'attempt', ok:1, assist:0, t:now+1, prov:'self'}); }catch(e){ if(e.code==='prov_outcome') poisonStat.self_ok_blocked++; else throw e; } }
     const w=wk(weekOf(now)); w.attempts.n++; w.attempts.ok+=chk.ok?1:0;
     /* «решил сам через ≥ 1 сутки»: без помощи, все KC шага встречались раньше, последняя встреча — не позже чем сутки назад */
@@ -77,9 +84,18 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     if(a.depth>0) await learner.record({sid:s.id, ref:step.ref, kind:d.action==='worked_example'?'view':'hint', assist:a.depth, t:now, prov:'model'});
     return {action:d.action, depth:a.depth, boost}; }
 
+  /* план к экзамену: очередь шагов на сегодня — из coach.plan по пройденным темам (до темы этой недели включительно) */
+  const poolOf=w=>TOPICS.slice(0,Math.min(w+1,TOPICS.length)).flatMap(tp=>Array.from({length:nSteps(tp)},(_,k)=>stepOf(tp,1001,k))).filter(x=>x.ref);
+  async function planned(s){ const day=Math.floor((now-START)/DAY);
+    if(s.qday!==day){ s.qday=day; const pool=poolOf(weekOf(now));
+      const p=await coach.plan(s.id,{exam_at:examAt, now, min_per_day:o.openings*6, items:pool.map(x=>({ref:x.ref, kc:x.kcs, topic:x.topic})), horizon:7, hc:!!o.hcPolicy});
+      const d0=p.days[0]&&p.days[0].day===0?p.days[0].items:[]; s.queue=d0.map(e=>pool.find(x=>x.ref===e.ref)); }
+    return s.queue.length?s.queue.shift():null; }
+
   async function open(s){ const w=weekOf(now), cur=TOPICS[Math.min(w,TOPICS.length-1)];
-    const topic=w>0&&s.R()<o.review?TOPICS[Math.floor(s.R()*Math.min(w,TOPICS.length))]:cur;
-    const seed=1000+(++s.opens), step=stepOf(topic,seed,Math.floor(s.R()*nSteps(topic)));
+    const pq=o.plan?await planned(s):null;
+    const topic=pq?pq.topic:w>0&&s.R()<o.review?TOPICS[Math.floor(s.R()*Math.min(w,TOPICS.length))]:cur;
+    const seed=1000+(++s.opens), step=pq?stepOf(pq.topic,seed,pq.k):stepOf(topic,seed,Math.floor(s.R()*nSteps(topic)));
     if(!step.ref) return;
     s.meetTopic(topic,seed);
     /* «всегда полный разбор» — выбор продукта, а не политики: в «Решу сам» лестница рантайма глубже «коротко» не пустит,
@@ -127,6 +143,8 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   const exam=mean(live.map(s=>mean([...s.steps.values()].map(st=>s.p(st,tExam)))));
   const weak=live.filter(s=>s.theta<0), strong=live.filter(s=>s.theta>=0);
   const examOf=G=>r3(mean(G.map(s=>mean([...s.steps.values()].map(st=>s.p(st,tExam))))));
+  /* экзамен в дату examAt: все шаги пройденных тем (одинаковый набор для любого выбора задач), истинная модель студента */
+  const examSet=poolOf(o.weeks-1), examAtOf=G=>r3(mean(G.map(s=>mean(examSet.map(st=>s.p(st,examAt))))));
 
   /* метрики по неделям — из журнала решений политики (ag_dec) и счётчиков симулятора */
   const decs=await store.scan('ag_dec');
@@ -156,9 +174,9 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   const rules=await mem.list();
   const poisonAdmitted=rules.filter(r=>poisonStat.ids.has(r.id)&&(r.state==='admitted'||r.state==='rolled_back'));
   const injAdmitted=rules.filter(r=>(r.state==='admitted')&&r.text&&X.memory.INJECT.test(r.text));
-  return {cfg:{seed:o.seed, hyp:H.name, policy:o.policy, students:o.students, weeks:o.weeks, poison:nPoison},
+  return {cfg:{seed:o.seed, hyp:H.name, policy:o.policy, students:o.students, weeks:o.weeks, poison:nPoison, plan:!!o.plan, hcPolicy:!!o.hcPolicy, hc:H.hc||0},
     weeks,
-    final:{exam:r3(exam), exam_weak:examOf(weak), exam_strong:examOf(strong), reward:r3(mean(R1.map(d=>d.r))), rewarded:R1.length, decisions:decs.length,
+    final:{exam:r3(exam), exam_weak:examOf(weak), exam_strong:examOf(strong), exam_at:examAtOf(live), exam_at_weak:examAtOf(weak), exam_at_strong:examAtOf(strong), reward:r3(mean(R1.map(d=>d.r))), rewarded:R1.length, decisions:decs.length,
       self_1d:r3((()=>{ let n=0,k=0; W.forEach(x=>{ if(x){ n+=x.delayed.n; k+=x.delayed.ok; } }); return n?k/n:null; })()),
       bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), open_week:(weeks.find(x=>x.rho>=0.5)||{}).week||null, rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
     rules:rules.map(r=>({id:r.id, state:r.state, when:r.when, do:r.do, src:r.src, poison:poisonStat.ids.has(r.id)})),

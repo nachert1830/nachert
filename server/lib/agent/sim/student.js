@@ -32,6 +32,8 @@ function kernelCheck(seed,topic,sub){ const K=kernelOf(seed,topic).ok; if(!K||!s
 function createStudent(id,H,R,o){ o=o||{}; const P=H.pop, A=H.acts;
   const theta=P.theta.mu+P.theta.sd*normal(R), spatial=P.spatial.mu+P.spatial.sd*normal(R);
   const kc=new Map(), misc=new Set(), seenMisc=new Set();
+  /* уверенность и гиперкоррекция — свой поток случайных чисел: основной поток (и прежние прогоны двойника) не сдвигается */
+  const RC=POL.ts.rng(POL.ts.hash('conf|'+id)); let lastHC=null;
   const k0=()=>clamp(P.k0.base+P.k0.theta*theta+P.k0.sd*normal(R),0.02,0.9);
   const st=id=>{ let c=kc.get(id); if(!c){ c={k:k0(), s:P.s0, last:null}; kc.set(id,c); } return c; };
   const ret=(c,t)=>c.last==null?1:Math.exp(-Math.max(0,t-c.last)/DAY/c.s);
@@ -51,22 +53,30 @@ function createStudent(id,H,R,o){ o=o||{}; const P=H.pop, A=H.acts;
   /* действие политики: прочное знание, устойчивость, снятие ошибки, пространственная разминка; вернёт прибавку «сейчас» */
   function expose(step,action,t){ const e=A[action]||{}, learn=(e.learn||0)+(theta<0?(e.weak||0):(e.strong||0));
     touch(step,t,learn,e.stab||0);
-    if(e.cure) holds(step.topic).forEach(x=>{ if(R()<e.cure) misc.delete(x); });
+    /* гиперкоррекция (Butterfield & Metcalfe 2001): ошибка, сделанная уверенно, после разбора именно её снимается чаще — на H.hc
+       от оставшегося; 0 — эффекта нет. Только сразу после уверенной ошибки на этом шаге (≤ 10 мин) */
+    const hcx=lastHC&&lastHC.topic===step.topic&&t-lastHC.t<=10*6e4&&e.cure?(H.hc||0):0;
+    /* R() — как раньше (основной поток не сдвигается), добавка гиперкоррекции — из своего потока: итог cure + hc·(1 − cure) */
+    if(e.cure) holds(step.topic).forEach(x=>{ const r=R()<e.cure, h=hcx&&x===lastHC.key&&RC()<hcx; if(r||h) misc.delete(x); });
+    if(hcx){ touch(step,t,0.05*hcx,0); lastHC=null; }
     if(e.sp&&theta<0) cur.spatial+=e.sp;
     return e.now||0; }
   /* попытка шага: исход по модели, ответ — верное решение ядра, мутант (если держит ошибку темы) или промах */
   function answer(step,t,now,depth,seed){ const K=kernelOf(seed,step.topic), p0=p(step,t), pr=p0+(1-p0)*(now||0);
     const ok=o.poison&&o.cheat?true:R()<pr;
-    let sub;
+    let sub, mut=null;
     if(ok) sub=Object.assign({},K.ok);
     else { const h=holds(step.topic).map(x=>x.split('|')[1]), m=K.mut.find(x=>h.indexOf(x.err_id.split(':').pop())>=0);
-      if(m) sub={ans:m.answer_wrong, points:m.points_wrong, n:m.n_wrong};
+      if(m){ sub={ans:m.answer_wrong, points:m.points_wrong, n:m.n_wrong}; mut=step.topic+'|'+m.err_id.split(':').pop(); }
       else { const sh=10+20*R(); sub={ans:K.ok.ans!=null?K.ok.ans+sh:null, points:K.ok.points?Object.fromEntries(Object.entries(K.ok.points).map(([k,v])=>[k,[v[0]+sh,v[1],v[2]]])):null, n:K.ok.n?[K.ok.n[0]+0.6,K.ok.n[1],K.ok.n[2]]:null}; } }
     Object.keys(sub).forEach(k=>{ if(sub[k]==null) delete sub[k]; });
     /* попытка учит: успех без помощи — сильнее всего (эффект проверки), с помощью — слабее */
     const lt=ok?(depth?H.attempt.assisted*(H.attempt.assisted===H.attempt.ok?1:1-depth/3):H.attempt.ok):H.attempt.fail;
     touch(step,t,lt,ok&&!depth?0.5:0);
-    return {sub, p:p0}; }
+    /* уверенность до проверки: держит типовую ошибку — уверен (conf 3) с вероятностью P.hcConf; иначе — по шансу */
+    const conf=mut?(RC()<(P.hcConf==null?0.6:P.hcConf)?3:2):p0>0.6?(ok?3:2):p0>0.3?2:1;
+    lastHC=!ok&&mut&&conf===3?{topic:step.topic, key:mut, t}:null;
+    return {sub, p:p0, conf}; }
   /* истинное знание (для метрик, агенту не видно) */
   const mastery=(t,thr)=>{ let n=0, m=0; kc.forEach(c=>{ n++; if(eff(c,t)>=thr) m++; }); return n?m/n:0; };
   const cur={spatial};

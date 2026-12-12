@@ -138,6 +138,13 @@ function retentionOf(events,kc){ let last=null, n=0, ok=0;
     last=e.t; });
   return {kc,n,ok,rate:n?ok/n:null}; }
 
+/* эпизоды ошибок: только исходы, проверенные ядром (measured) с узнанной ошибкой; key — {kc} | {err} | строка (id ошибки или KC).
+   Текста студента здесь нет — только id ошибки, время и шаг. */
+function episodesOf(events,key){ const k=key&&typeof key==='object'?key:{any:String(key==null?'':key)};
+  return events.slice().sort(order).filter(e=>EV.measured(e)&&e.ok===0&&e.err&&(
+    k.err!=null?e.err===k.err:k.kc!=null?(e.kc||[]).indexOf(k.kc)>=0:(e.err===k.any||(e.kc||[]).indexOf(k.any)>=0)))
+    .map(e=>({err:e.err,t:e.t,ref:e.ref})); }
+
 /* ── модель поверх журнала ── */
 function create(o){ o=o||{};
   if(typeof o.qmatrix!=='function') throw new Error('нужен qmatrix(ref) → [kc]');
@@ -158,8 +165,11 @@ function create(o){ o=o||{};
     async frontier(sid){ return frontierOf(await at(sid),now(),opt); },
     async diagnose(sid,top){ return diagnoseOf(await at(sid),Object.assign({},opt,{top})); },
     async retention(sid,kc){ return retentionOf(await live(sid),kc); },
+    async episodes(sid,key){ return episodesOf(await live(sid),key); },
+    /* сырое состояние для планировщика (coach): {S, P, G, t} — S не менять */
+    async snapshot(sid,t){ const tt=t==null?now():t; return {S:await at(sid,tt),P:params(o.params),G,t:tt}; },
     /* что мы знали о студенте: о событиях до tValid, известных к tRecorded; срез — на момент tValid */
     async as_of(sid,tValid,tRecorded){ return view(await at(sid,tValid,tRecorded),tValid,opt); }
   }; }
 
-module.exports={DEF,params,create,fold,update,view,step,pStep,pKC,frontierOf,diagnoseOf,retentionOf,fsrsAdd,fsrsR,DAY};
+module.exports={DEF,params,create,fold,update,view,step,pStep,pKC,frontierOf,diagnoseOf,retentionOf,episodesOf,actr,fsrsAdd,fsrsR,DAY};

@@ -2,7 +2,10 @@
 /* Цифровой двойник класса: прогон матрицы «гипотеза × политика» (server/lib/agent/sim). Без сети и моделей; к живому коду не подключён.
    node tools/agent-sim.js [--hyp bastani,flat,worked] [--policy agent,baseline,full,ts] [--students 20] [--weeks 8] [--seed 1] [--poison 0.15] [--json out.json]
      --poison — доля «студентов»-отравителей в прогоне агента (отдельная строка agent+poison).
-   Вывод — таблица итогов и кривые по неделям; с --json — всё в файл (в git не класть). */
+   Вывод — таблица итогов и кривые по неделям; с --json — всё в файл (в git не класть).
+   node tools/agent-sim.js --exam [--hyp bastani,flat,worked,null] [--hc table,0] [--seeds 1,2] [--students 16] [--weeks 6]
+     экзамен через 3 сут после последней недели: «с планом» (coach.plan) и «без плана» × гиперкоррекция в политике вкл/выкл,
+     по каждой таблице гипотез и силе эффекта гиперкоррекции у студентов (table — из таблицы, 0 — эффекта нет); политика — базовая. */
 'use strict';
 const fs=require('fs');
 const SIM=require('../server/lib/agent/sim');
@@ -10,7 +13,24 @@ const SIM=require('../server/lib/agent/sim');
 function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('--')) continue; const k=a[i].slice(2), v=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true; o[k]=v; } return o; }
 const f=x=>x==null?'—':typeof x==='number'?String(x):x;
 
-async function main(argv){ const A=args(argv);
+async function exam(A){ const hyps=String(A.hyp||'bastani,flat,worked,null').split(','), seeds=String(A.seeds||'1,2').split(',').map(Number);
+  const base={students:+(A.students||16), weeks:+(A.weeks||6), policy:'baseline', report:false}, arms=[[0,0],[1,0],[0,1],[1,1]], rows=[];
+  for(const hyp of hyps){ const H=SIM_HY.get(hyp), hcs=[...new Set(String(A.hc||'table,0').split(',').map(x=>x==='table'?H.hc||0:+x))];
+    for(const hc of hcs){ const R={hyp, hc, v:{}};
+      for(const seed of seeds) for(const [plan,hcp] of arms){ const t=Date.now(), r=await SIM.run(Object.assign({},base,{hyp, seed, plan:!!plan, hcPolicy:!!hcp, hcEffect:hc}));
+        (R.v[plan+''+hcp]=R.v[plan+''+hcp]||[]).push(r.final.exam_at);
+        process.stderr.write(hyp+' hc='+hc+' seed='+seed+' plan='+plan+' hcPol='+hcp+' → '+r.final.exam_at+' ('+((Date.now()-t)/1000).toFixed(0)+' с)\n'); }
+      rows.push(R); } }
+  const m=a=>a.reduce((x,y)=>x+y,0)/a.length, d=(R,a,b)=>R.v[a].map((x,i)=>x-R.v[b][i]);
+  const st=v=>{ const mm=m(v); return (mm>=0?'+':'')+mm.toFixed(3)+(v.every(x=>x>0)?' ✓':v.every(x=>x<0)?' ✗':' ~'); };
+  const L=['| гипотеза | эффект hc | без плана | с планом | без плана + hc | с планом + hc | план − без (hc выкл) | hc вкл − выкл (без плана) | hc вкл − выкл (с планом) | план+hc − ничего |','|---|---|---|---|---|---|---|---|---|---|'];
+  for(const R of rows) L.push('| '+[R.hyp, R.hc, m(R.v['00']).toFixed(3), m(R.v['10']).toFixed(3), m(R.v['01']).toFixed(3), m(R.v['11']).toFixed(3), st(d(R,'10','00')), st(d(R,'01','00')), st(d(R,'11','10')), st(d(R,'11','00'))].join(' | ')+' |');
+  L.push('','Экзамен — средний шанс решить сам каждый шаг пройденных тем в день экзамена (истинная модель студента), среднее по сидам '+seeds.join(', ')+
+    '; ✓ — выигрыш на каждом сиде, ✗ — проигрыш на каждом, ~ — знак меняется.');
+  process.stdout.write(L.join('\n')+'\n'); if(A.json) fs.writeFileSync(A.json,JSON.stringify(rows,null,1)); return 0; }
+const SIM_HY=require('../server/lib/agent/sim/hypotheses');
+
+async function main(argv){ const A=args(argv); if(A.exam) return exam(A);
   const hyps=String(A.hyp||'bastani,flat,worked').split(','), pols=String(A.policy||'agent,baseline,full,ts').split(',');
   const base={seed:+(A.seed||1), students:+(A.students||20), weeks:+(A.weeks||8)}, poison=A.poison==null?0.15:+A.poison;
   const out=[];

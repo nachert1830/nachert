@@ -8,6 +8,9 @@ const top=(P,r)=>{ const o=P.open.find(x=>x.rung===r); return o?o.text:''; };
 const best=(P,r)=>top(P,r)||(P.open.length>1?P.open[P.open.length-1].text:'');
 const stems=t=>new Set(String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я]+/).filter(w=>w.length>=4).map(w=>w.slice(0,5)));
 const NEED_SPEECH=['self_explain_menu','find_error','faded_example'];
+const KG=require('../kg');
+/* гиперкоррекция: уверенная ошибка, узнанная ядром, — название ошибки из графа (не ответ) */
+const hcErr=d=>{ const c=d&&d.ctx; if(!c||!c.hc||!c.err_type) return null; const n=KG.node(c.err_type); return n&&n.title?n:null; };
 
 /* ответ по теории без модели: узлы графа, которые читатель выбрал из закрытого списка (rec.kcs) — сначала вопросы теории темы
    (question: pre/why/chk), иначе понятия и способы с текстом. Текст студента сюда не попадает: только id из списка и тексты узлов.
@@ -31,6 +34,7 @@ function theory(d,rec,F,mode){ if(!rec||rec.intent!=='question'||!ASK_OK.include
 
 /* нужна ли модель; th — готовый ответ по теории (theory) */
 function needsModel(d,rec,mut,th){ if(d.style==='refuse_redirect'||d.style==='redirect') return false;
+  if(hcErr(d)) return false;
   if(th&&th.text) return false;
   if(NEED_SPEECH.includes(d.action)) return true;
   if((d.style==='check'||d.style==='diagnose')&&mut&&mut.length) return false;
@@ -46,6 +50,8 @@ function text(d,P,F,rec,mut,k){ const L=[], head=()=>L.length, names=(F.kcs||[])
   if((d.style==='check'||d.style==='diagnose')&&rec.answer!=null){
     if(mut&&mut.length) L.push('Такой ответ получается, если: '+mut[0].desc.replace(/^./,c=>c.toLowerCase())+'. Проверь это место построения.');
     else L.push('Среди типичных ошибок этого шага твой ответ не узнаётся. Сверь построение ещё раз по шагам.'); }
+  const he=hcErr(d);
+  if(he) L.push('Ты был уверен, но ядро узнало типовую ошибку: '+he.title.replace(/^./,c=>c.toLowerCase()).replace(/[.\s]+$/,'')+'. Найди, на каком месте построения это случилось, и исправь — ответ не назову.');
   const h0=head();
   switch(d.action){
     case 'attempt': L.push('Попробуй этот шаг сам'+(names.length?' — опора: '+names.slice(0,3).join(', '):'')+'. Пришли, что получилось, — сверю.'); break;
@@ -60,4 +66,4 @@ function text(d,P,F,rec,mut,k){ const L=[], head=()=>L.length, names=(F.kcs||[])
   if(L.length===h0) L.push(top(P,'idea')?'Идея шага: '+cut(top(P,'idea'),300):'Этот шаг про: '+(names.join(', ')||'шаг '+(k+1))+'. С чего начнёшь?');
   return L.join(' ').replace(/\s+/g,' ').replace(/\.\./g,'.').trim(); }
 
-module.exports={needsModel,text,theory,NEED_SPEECH};
+module.exports={needsModel,text,theory,NEED_SPEECH,hcErr};

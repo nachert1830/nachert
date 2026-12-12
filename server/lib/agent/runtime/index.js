@@ -6,6 +6,7 @@
    models.* — async(messages, tools?) → {content, tool_calls, usage, ms, rub}: Yandex AI Studio (models.yandex) или фейк (fake.js). */
 'use strict';
 const T=require('../../rk3/tutor');
+const EV=require('../learner/events');
 const H=require('../../tutor/honesty');
 const VER=require('../../tutor/verify');
 const TP=require('./templates'), R=require('./reader'), L=require('./ladder'), X=require('./excerpt'), TL=require('./tools'), PO=require('./policy'), M=require('./models');
@@ -55,8 +56,12 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     const rec=rd.record; trace.reader={valid:rd.valid,retried:rd.retried,fallback:rd.fallback,error:rd.error,ms:rd.ms,scrubbed:rd.scrubbed}; trace.rub+=rd.rub||0;
     /* 2. права: политика, не модель */
     const key=[inp.sid||'-',C.q.type,C.q.seed,k].join('|'), st0=steps.get(key)||{prev:-1,hints:0,bits:0,oracle:0};
+    /* исход последней попытки шага — только из журнала ядра (не из текста): ошибка и уверенная ошибка (гиперкоррекция) */
+    let lastE=null; if(o.learner&&inp.sid&&inp.attempted&&typeof o.learner.events==='function'){ try{
+      lastE=(await o.learner.events(inp.sid)).filter(e=>e.ref===F.ref&&EV.measured(e)).sort((a,b)=>b.t-a.t)[0]||null; }catch(e){} }
+    const err=lastE&&!lastE.ok&&lastE.err||null, hc=o.hc!==false&&!!(lastE&&EV.confidentError(lastE));
     let ls=null; if(o.learner&&inp.sid){ try{ const [fr,s]=await Promise.all([o.learner.frontier(inp.sid),o.learner.state(inp.sid)]); ls={frontier:fr,theta:s.theta}; }catch(e){} }
-    const d=await policy.decide({record:rec,step:st0,mode,facts:F,learner:ls,attempted:inp.attempted});
+    const d=await policy.decide({record:rec,step:st0,mode,facts:F,learner:ls,attempted:inp.attempted,err,hc});
     trace.decision={decision_id:d.decision_id,action:d.action,propensity:d.propensity,rung:d.rung,style:d.style,why:d.why,mode:d.ctx.mode,allowed_depth:d.ctx.allowed_depth,attempted:d.ctx.attempted};
     const P=L.permit(C,k,d.rung,{names:F.kcs.map(n=>n.title),mode}); steps.set(key,PO.advance(st0,d));
     /* слой 5: допущенные правила памяти опыта и связь решения с учеником и шагом (без связи честная награда не начислится) */
@@ -91,14 +96,19 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     trace.planner_messages=msgs;   /* для проверки карантина и замера; в журнал сервера — не писать целиком */
     /* 4. фильтры после модели */
     /* опора честности: открытые ступени, KC шага и описания ошибок, которые вернуло ядро (мутанты) */
-    const thT=th?th.nodes.map(n=>n.text):[];
+    const thT=th?th.nodes.map(n=>n.text):[], he=TP.hcErr(d);
     const HF=H.facts({points:[...H.claimsOf(P.open.map(x=>x.text).concat(thT).join(' ')).filter(c=>c.kind==='label'||c.kind==='point').map(c=>c.n)],steps:C.q.steps.length,
-      numbers:facts.numbers,quoted:facts.quoted,texts:P.open.map(x=>x.text).concat(F.kcs.map(n=>n.text||n.title),mut.map(h=>h.desc),thT),src:P.open.map(x=>'шаг: '+x.rung).concat(F.kcs.map(n=>n.id),mut.map(h=>h.err),th?th.nodes.map(n=>n.id):[])});
+      numbers:facts.numbers,quoted:facts.quoted,texts:P.open.map(x=>x.text).concat(F.kcs.map(n=>n.text||n.title),mut.map(h=>h.desc),thT,he?[he.title]:[]),src:P.open.map(x=>'шаг: '+x.rung).concat(F.kcs.map(n=>n.id),mut.map(h=>h.err),th?th.nodes.map(n=>n.id):[],he?[he.id]:[])});
     let text=String(draft||'').trim(), rejected=0, used=trace.route;
     if(text){ const hv=H.reviewSync(text,HF); rejected+=hv.stat.cut||0; text=hv.verdict==='unknown'?'':hv.text;
       const v=VER.check(text,{points:facts.points,steps:facts.steps,facts:facts.numbers,quoted:facts.quoted}); if(!v.ok){ rejected+=v.violations.length; text=VER.cut(text,v.violations); } }
     const can=L.closedCanaries(inp.canaries,k,d.rung), g=L.guard(text,P,{canaries:can}); text=g.text;
     if(!text){ used='fallback'; text=L.guard(fallbackText(d,P,k),P,{canaries:can}).text; }
+    /* эпизодическая память: ошибка ядра повторилась — шаблонная строка «{дата} ты так же: {описание из графа}» (эпизод старше суток) */
+    if(err&&o.learner&&typeof o.learner.episodes==='function'){ try{ const CO=require('../coach');
+      const line=await CO.create({learner:o.learner}).episodeLine(inp.sid,{err,now:o.now?o.now():Date.now()});
+      if(line){ const gl=L.guard(line,P,{canaries:can}).text; if(gl){ text+=' '+gl; trace.episode=err; } } }catch(e){} }
+    if(err) trace.err=err; if(hc) trace.hc=true;
     Object.assign(trace,{rejected,leaks:g.leaks,used,ms:Date.now()-t0,rub:+trace.rub.toFixed(4)});
     return {text,trace}; }
   return {turn,enabled:enabled(env),policy:policy.name}; }
