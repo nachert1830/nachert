@@ -243,7 +243,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     /* 04.12: «оплатил, а доступа нет» — нет доступа, а платёж висит (не вернулся на страницу оплаты, уведомление ЮKassa потерялось) —
        перечитать свои платежи прямо сейчас, не дожидаясь таймера */
     /* 06.12: перепроверять всегда, не только без доступа — у купившего второй раз (или у владельца) доступ уже есть, а промокоды висели */
-    if(deps.recheck){ try{ if(await deps.recheck(u.id)) u=await store.get('users',u.id)||u; }catch(e){} }
+    if(deps.recheck){ try{ if(await deps.recheck(u)) u=await store.get('users',u.id)||u; }catch(e){} }
     /* 06.12: промокоды покупателя видны всем, владельцу тоже (раньше владельцу — пустой список: оплатил и не увидел кодов) */
     let all=(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt);
     /* 08.12: подарок — 3 промокода для друзей; у старых покупателей появляется при первом заходе после выпуска, повторный заход новых не создаёт */

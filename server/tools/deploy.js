@@ -334,6 +334,15 @@ async function main(){
   /* сразу запустить функцию напоминаний: она подключает вебхук бота из облака, если с компьютера не получилось */
   try{ yc(['serverless','function','invoke','--id',fn.remind.id],{json:false}); }catch(e){}
   fs.unlinkSync(zf);
+  /* 12.12: Lockbox берёт деньги за каждую неуничтоженную версию секрета, каждый час (в ноябре–декабре их накопилось ~30 → ~580 ₽/мес).
+     Новые версии функций уже указывают на текущую версию секрета — старые не нужны: уничтожить через час (меньше Lockbox не даёт) */
+  try{ const cur=(get(['lockbox','secret','get','--id',secretId])||{}).current_version, curId=cur&&cur.id;
+    const vs=curId?(get(['lockbox','secret','list-versions','--id',secretId])||[]):[];
+    const old=vs.filter(v=>v.id!==curId&&v.status==='ACTIVE'); let n=0;
+    for(const v of old){ try{ yc(['lockbox','secret','schedule-version-destruction','--id',secretId,'--version-id',v.id,'--pending-period','1h'],{json:false}); n++; }
+      catch(e){ say('  старая версия секрета '+v.id+' не удалилась: '+String(e.message||e).split('\n')[0]); } }
+    say('  сейф: версий '+vs.length+', старых к уничтожению: '+n); }
+  catch(e){ say('  сейф: старые версии не проверены — '+String(e.message||e).split('\n')[0]); }
 
   step('Таймер напоминаний (каждые 15 минут)');
   if(!get(['serverless','trigger','get','--name',NAMES.trigger]))

@@ -136,8 +136,15 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
     await store.update('mmcache',id,b.good===true?{up:(x.up||0)+1}:{down:(x.down||0)+1}); return json(200,{ok:true}); };
 
   /* продвинутое — всем браузерам: ответы и «формулировка → тема» (маршрутизатор учится на метках модели) */
-  R['GET /api/mm/learned']=async()=>{ const all=await store.scan('mmcache',x=>promoted(x,cfg())), top=all.sort((a,b)=>(b.n||0)-(a.n||0)).slice(0,500);
-    return json(200,{items:top.map(x=>({id:x.id,q:x.q,a:x.answer,demo:x.demo||null,topic:x.topic||null})),alias:top.filter(x=>x.topic).map(x=>({q:x.q,to:x.topic}))},{'Cache-Control':'public, max-age=900'}); };
+  /* 12.12: открытый адрес, каждый браузер раз в сутки — раньше каждый раз полный Scan mmcache. Итог — в памяти и в config на 6 ч для всех экземпляров */
+  let LEARNED=null;
+  R['GET /api/mm/learned']=async()=>{ const t=now(), H6=6*3600e3;
+    if(!LEARNED||t-LEARNED.at>H6){ let c=null; try{ c=await store.get('config','mm_learned'); }catch(e){}
+      if(c&&c.body&&t-c.at<=H6) LEARNED={at:c.at,body:c.body};
+      else { const all=await store.scan('mmcache',x=>promoted(x,cfg())), top=all.sort((a,b)=>(b.n||0)-(a.n||0)).slice(0,500);
+        LEARNED={at:t,body:{items:top.map(x=>({id:x.id,q:x.q,a:x.answer,demo:x.demo||null,topic:x.topic||null})),alias:top.filter(x=>x.topic).map(x=>({q:x.q,to:x.topic}))}};
+        if(JSON.stringify(LEARNED.body).length<300e3) try{ await store.put('config',{id:'mm_learned',at:t,body:LEARNED.body}); }catch(e){} } }
+    return json(200,LEARNED.body,{'Cache-Control':'public, max-age=3600'}); };
 
   /* «Проверь мой лист»: фото листа + эталон варианта (рисует сайт) → модель зрения → замечания по точкам эталона.
      Только вошедшим, с согласием на зарубежную модель; Pro — без ограничений (лимит в сутки), без Pro — одна пробная проверка.

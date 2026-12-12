@@ -34,3 +34,12 @@ test('живой пульт: онлайн, лента, задачи дня, «г
   await c.call('POST','/api/act',{view:'check',away:true},{as:'a'});
   c.clock.t+=31*86400e3; await c.app.maintain(); assert.equal((await c.store.scan('activity')).length,0,'журнал старше 30 дней убирается');
 });
+
+test('уборка из таймера — раз в сутки (не каждые 15 минут), таблица lab — раз в 30 суток: полный Scan дорог в YDB',async()=>{
+  const c=club(); c.clock.t=Date.parse('2026-12-12T10:00:00Z');
+  const seen={}; const sc=c.store.scan.bind(c.store); c.store.scan=(t,f)=>{ seen[t]=(seen[t]||0)+1; return sc(t,f); };
+  const r1=await c.app.remind(); assert.match(r1.maintain,/готово \(с лабораторией\)/); assert.equal(seen.lab,1); assert.equal(seen.ratelimit,1);
+  for(let i=0;i<5;i++){ c.clock.t+=15*60e3; assert.equal((await c.app.remind()).maintain,'рано'); }
+  assert.equal(seen.ratelimit,1,'за час — одна уборка');
+  c.clock.t+=86400e3; assert.equal((await c.app.remind()).maintain,'готово'); assert.equal(seen.ratelimit,2); assert.equal(seen.lab,1,'lab не чаще раза в 30 суток');
+  c.clock.t+=30*86400e3; assert.match((await c.app.remind()).maintain,/лабораторией/); assert.equal(seen.lab,2); });
