@@ -29,12 +29,12 @@ function facts(C,k){ const st=stepType(C,k), ref=refOf(C,k), kcs=ref?KG.qmatrix(
   const cons=st?KG.out(st,'enforces').map(e=>node(e.to)):[];
   return {steptype:st,ref,kcs:kcs.map(node),prerequisites:pre.map(node),errors:errs,constraints:cons}; }
 
-/* build(C, k, P, {max, min}) → {text, tokens, parts}. P — права ступени (ladder.permit): содержимое шага — только открытое */
+/* build(C, k, P, {max}) — max по умолчанию 3000; рантайм берёт 1400 (вместе с системной частью ≈ 1,5–2 тыс.) → {text, tokens, parts}. P — права ступени (ladder.permit): содержимое шага — только открытое */
 function build(C,k,P,o){ o=o||{}; const max=o.max||3000, F=facts(C,k), q=C.q, T=[];
   const add=(s,need)=>{ if(!s) return false; if(tok(T.join('\n')+'\n'+s)>max&&!need) return false; T.push(s); return true; };
   add('Тема: '+cut(q.cond,400)+'\nШаг '+(k+1)+' из '+q.steps.length+'. Разрешённая ступень подсказки: '+P.name+'.',true);
-  add('Открыто студенту на этом шаге:\n'+P.open.map(x=>'['+x.rung+'] '+cut(x.text,900)).join('\n'),true);
-  add('Единицы знания шага:\n'+F.kcs.map(n=>'- '+n.id+' — '+n.title+(n.text?': '+cut(n.text,260):'')).join('\n')||'—',true);
+  add('Открыто студенту на этом шаге:\n'+P.open.map(x=>'['+x.rung+'] '+cut(x.text,700)).join('\n'),true);
+  add('Единицы знания шага:\n'+F.kcs.map(n=>'- '+n.id+' — '+n.title+(n.text?': '+cut(n.text,180):'')).join('\n')||'—',true);
   if(F.constraints.length) add('Правила-ограничения:\n'+F.constraints.map(n=>'- '+n.title+(n.text?': '+cut(n.text,220):'')).join('\n'));
   if(F.errors.length){ const L=['Типичные ошибки на этом шаге:']; F.errors.forEach(n=>L.push('- '+n.id+' — '+cut(n.text||n.title,200))); for(let i=L.length;i>1;i--){ if(add(L.slice(0,i).join('\n'))) break; } }
   if(F.prerequisites.length){ const L=['Опоры (пререквизиты):']; F.prerequisites.slice(0,12).forEach(n=>L.push('- '+n.id+' — '+n.title+(n.text?': '+cut(n.text,160):''))); for(let i=L.length;i>1;i--){ if(add(L.slice(0,i).join('\n'))) break; } }

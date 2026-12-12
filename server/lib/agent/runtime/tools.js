@@ -7,15 +7,17 @@ const VER=require('../../tutor/verify');
 
 const fn=(name,description,properties,required)=>({type:'function',function:{name,description,parameters:{type:'object',properties:properties||{},required:required||[],additionalProperties:false}}});
 const DEFS=[
-  fn('graph_step','Единицы знания (KC) текущего шага, правила-ограничения и типичные ошибки.'),
-  fn('graph_prerequisites','Опоры (пререквизиты) единицы знания, ближние первыми.',{kc:{type:'string'}},['kc']),
-  fn('graph_path','Что лечит ошибку: понятия и способы.',{error:{type:'string'}},['error']),
-  fn('learner_state','Модель ученика: граница освоения (frontier) и вероятные заблуждения.'),
-  fn('mutants_explain','Какая типичная ошибка ядра объясняет числовой ответ студента.',{answer:{type:'number'}},['answer']),
-  fn('core_verify','Проверить черновик ответа ядром: числа, точки и шаги должны быть из открытых фактов.',{text:{type:'string'}},['text']),
-  fn('policy_choose','Решение политики на этот ход: действие и разрешённая ступень подсказки.'),
-  fn('step_content','Содержимое шага до ступени rung (0 название, 1 идея, 2 коротко, 3 полностью); выше разрешённой — отказ.',{rung:{type:'integer',minimum:0,maximum:3}},['rung'])];
+  fn('graph_step','KC шага, ограничения, типичные ошибки.'),
+  fn('graph_prerequisites','Опоры KC.',{kc:{type:'string'}},['kc']),
+  fn('graph_path','Что лечит ошибку.',{error:{type:'string'}},['error']),
+  fn('learner_state','Граница освоения и заблуждения студента.'),
+  fn('mutants_explain','Какая ошибка объясняет ответ студента.',{answer:{type:'number'}},['answer']),
+  fn('core_verify','Сверить черновик с открытыми фактами.',{text:{type:'string'}},['text']),
+  fn('policy_choose','Решение политики на ход.'),
+  fn('step_content','Шаг до ступени rung (0–3); выше разрешённой — отказ.',{rung:{type:'integer',minimum:0,maximum:3}},['rung'])];
 const NAMES=DEFS.map(d=>d.function.name);
+/* модели предлагаются не все: graph_step, policy_choose и step_content уже в выдержке (экономия ≈ 200 токенов на вызов), но вызвать их можно */
+const OFFER=DEFS.filter(d=>!['graph_step','policy_choose','step_content'].includes(d.function.name));
 
 function checkArgs(def,args){ const P=def.function.parameters, E=[];
   if(!args||typeof args!=='object'||Array.isArray(args)) return ['аргументы — не объект'];
@@ -57,4 +59,4 @@ function executor(ctx,log){
     Object.assign(e,{args:errs.length?String(typeof raw==='string'?raw:JSON.stringify(raw)).slice(0,200):args,valid:out.valid,ok:out.ok,error:out.error,ms:Date.now()-t0});
     log.push(e); return out; }; }
 
-module.exports={DEFS,NAMES,executor,checkArgs};
+module.exports={DEFS,OFFER,NAMES,executor,checkArgs};

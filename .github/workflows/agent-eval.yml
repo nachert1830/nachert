@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        planner: ['glm-5.4', 'deepseek-v4.1-flash', 'qwen3.6-35b-a3b', 'aliceai-llm']
+        planner: ['']   # другие: строка 1 файла .github/agent-eval-run (или ['', 'deepseek-v4.1-flash', …] для сравнения)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

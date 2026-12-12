@@ -50,7 +50,7 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     trace.decision={decision_id:d.decision_id,action:d.action,propensity:d.propensity,rung:d.rung,style:d.style,why:d.why};
     const P=L.permit(C,k,d.rung,{names:F.kcs.map(n=>n.title),mode}); steps.set(key,PO.advance(st0,d));
     /* 3. планировщик: только структура */
-    const ex=X.build(C,k,P), facts=factsOf(C,k,P,rec);
+    const ex=X.build(C,k,P,{max:o.excerptMax||1400}), facts=factsOf(C,k,P,rec);
     const call=TL.executor({C,k,P,F,decision:d,learner:o.learner,sid:inp.sid,facts},trace.calls);
     const state={record:rec,decision:{action:d.action,style:d.style,rung:d.rung,rung_name:P.name},step:{k,of:C.q.steps.length},mode};
     /* заранее и детерминированно — то, что нужно почти наверняка: так планировщику обычно хватает одного раунда (цена, задержка) */
@@ -58,10 +58,10 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     if(rec.answer!=null&&(d.style==='check'||d.style==='diagnose')){ const r=await call('mutants_explain',{answer:rec.answer},'runtime'); if(r.ok) pre.mutants_explain=r.result; }
     if(o.learner&&inp.sid){ const r=await call('learner_state',{},'runtime'); if(r.ok) pre.learner_state=r.result; }
     const msgs=[{role:'system',content:SYSTEM},{role:'user',content:'Состояние: '+JSON.stringify(state)+(Object.keys(pre).length?'\nУже вызвано: '+JSON.stringify(pre):'')+'\n\nВыдержка из графа:\n'+ex.text}];
-    trace.excerpt_tokens=ex.tokens; trace.prompt_tokens=X.tok(SYSTEM+msgs[1].content+JSON.stringify(TL.DEFS));
+    trace.excerpt_tokens=ex.tokens; trace.prompt_tokens=X.tok(SYSTEM+msgs[1].content+JSON.stringify(TL.OFFER));
     let draft='', calls=0;
     for(let round=0;round<maxRounds&&models.planner;round++){ let r;
-      try{ r=await models.planner(msgs,calls<maxCalls?TL.DEFS:undefined); }catch(e){ trace.planner.push({error:String(e&&e.message||e).slice(0,200)}); break; }
+      try{ r=await models.planner(msgs,calls<maxCalls?TL.OFFER:undefined); }catch(e){ trace.planner.push({error:String(e&&e.message||e).slice(0,200)}); break; }
       trace.rub+=r.rub||0; trace.planner.push({ms:r.ms,usage:r.usage,calls:(r.tool_calls||[]).length});
       let tc=(r.tool_calls||[]).slice(); if(!tc.length&&r.content){ const x=textCall(r.content); if(x) tc=[Object.assign({id:'t'+round},x)]; }
       if(!tc.length||calls>=maxCalls){ draft=r.content||''; break; }
