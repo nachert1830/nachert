@@ -71,3 +71,25 @@ test('сводка обращений: раз в сутки одна задач�
   assert.doesNotMatch(b.body+b.title,/Аня|РК6-31Б/,'без имени и группы');
   c.clock.t+=864e5+1; await c.app.remind(); assert.equal(sent.length,1,'новых нет — повтора нет');
 });
+
+/* 13.12: экономия чтений YDB — свои вопросы без полного Scan таблицы ask; пульт перечитывает таблицу, только если что-то изменилось */
+test('вопросы: ученик читает только свои ветки (без Scan), пульт — Scan только после изменений',async()=>{
+  const c=club({cfg:{openSignup:true}}); await c.owner();
+  await c.yandex({id:'7101',first_name:'Аня'},{who:'a'}); await c.yandex({id:'7102',first_name:'Боря'},{who:'b'});
+  /* старая ветка без индекса — как в базе до 13.12 */
+  const u=(await c.store.scan('users',x=>x.name==='Аня'))[0];
+  await c.store.put('ask',{id:'qold',userId:u.id,name:'Аня',title:'старый',msgs:[{id:'m',from:'u',text:'старый',ts:1}],createdAt:1,updatedAt:1,seenU:1,seenA:0,closed:false,ver:0});
+  let scans=0; const sc=c.store.scan.bind(c.store); c.store.scan=(t,...a)=>{ if(t==='ask') scans++; return sc(t,...a); };
+  assert.equal((await c.call('GET','/api/ask',undefined,{as:'a'})).data.threads.length,1,'старая ветка видна (индекс построен)');
+  const s1=scans;
+  assert.equal((await c.call('GET','/api/ask',undefined,{as:'a'})).data.threads.length,1);
+  assert.equal((await c.call('GET','/api/ask',undefined,{as:'b'})).data.threads.length,0);
+  assert.equal(scans,s1,'после индекса — без Scan');
+  const q=await c.call('POST','/api/ask',{text:'Новый вопрос'},{as:'b'}); assert.equal(q.status,200);
+  assert.equal((await c.call('GET','/api/ask',undefined,{as:'b'})).data.threads.length,1,'новая ветка — сразу в индексе');
+  assert.equal(scans,s1);
+  const L1=(await c.call('GET','/api/admin/ask',undefined,{as:'owner'})).data; assert.equal(L1.threads.length,2); const s2=scans;
+  assert.equal((await c.call('GET','/api/admin/ask',undefined,{as:'owner'})).data.waiting,2); assert.equal(scans,s2,'без изменений — из памяти');
+  await c.call('POST','/api/admin/ask/msg',{id:q.data.thread.id,text:'Ответ'},{as:'owner'});
+  assert.equal((await c.call('GET','/api/admin/ask',undefined,{as:'owner'})).data.waiting,1,'изменение — перечитал'); assert.equal(scans,s2+1);
+});

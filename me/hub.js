@@ -140,7 +140,8 @@ async function qreq(m, p, b) { const h = { authorization: 'Bearer ' + (ls.get('l
 const qwhen = t => { const d = new Date(t), n = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   return d.toDateString() === n.toDateString() ? hm : d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + hm; };
 function qaGate(msg, login) { $('#qaItems').innerHTML = ''; $('#qaTh').innerHTML = '<div class="qa-gate"><b>' + esc(msg) + '</b>' + (login ? 'Вопросы видит только владелец: войдите в «Кабинет» своим аккаунтом (Яндекс ID или почта).<p><button class="btn sm" data-act="lk">Войти в кабинет</button></p>' : '') + '</div>'; }
-async function qaPoll() { clearTimeout(QA.t); QA.t = setTimeout(qaPoll, 30e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && QA.t) qaPoll(); });
+async function qaPoll() { clearTimeout(QA.t); QA.t = setTimeout(qaPoll, document.hidden ? 300e3 : 30e3);   /* 13.12: вкладка в фоне — раз в 5 мин */
   if (!CLUB || !ls.get('lk_tok')) { badge(0); if (cur === 'ask') qaGate('Нужен вход в кабинет', true); return; }
   try { const j = await qreq('GET', '/api/admin/ask'); QA.list = j.threads; badge(j.waiting); if (cur === 'ask') { qaPaintList(); if (QA.cur) qaOpen(QA.cur, true); } }
   catch (e) { if (cur !== 'ask') return; if (e.status === 401) qaGate('Сессия кабинета истекла', true); else if (e.status === 403) qaGate('Этот аккаунт кабинета — не админ', true); else qaGate(e.message || 'Сервер кабинета не отвечает'); } }

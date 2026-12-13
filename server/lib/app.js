@@ -489,10 +489,30 @@ function createApp(o){
   async function askAppend(t,m,patch){ for(let i=0;i<5;i++){ const cur=await store.get('ask',t.id); if(!cur) fail(404,'Нет такого вопроса.');
       if(cur.msgs.length>=ASK_MAX_MSGS) fail(409,'В этой переписке уже много сообщений — задай новый вопрос.');
       const msgs=cur.msgs.concat([m]), r=await store.update('ask',t.id,Object.assign({msgs,updatedAt:m.ts,ver:(cur.ver||0)+1},patch||{}),{ifEq:{ver:cur.ver==null?null:cur.ver}});
-      if(r) return r; }
+      if(r){ await askTouch(); return r; } }
     fail(409,'Не получилось сохранить — попробуй ещё раз.'); }
   async function myThread(req,S){ const t=await store.get('ask',String((req.query&&req.query.id)||'')); if(!t||t.userId!==S.user.id) fail(404,'Нет такого вопроса.'); return t; }
-  A['GET /api/ask']=async(req,S)=>{ const l=await store.scan('ask',x=>x.userId===S.user.id), br=l.sort((a,b)=>b.updatedAt-a.updatedAt).map(t=>askBrief(t,'u'));
+  /* 13.12: экономия чтений YDB. Раньше каждый вошедший студент с открытым сайтом раз в минуту читал ВСЮ таблицу ask (Scan),
+     пульт владельца — ask и users целиком раз в 30 с: чтение базы росло с числом студентов. Теперь:
+     — у пользователя список своих веток users.askIds (строится один раз на весь сервер — config/askidx, дальше пополняется при создании);
+     — метка config/askstamp меняется при любой записи в ask: пульт перечитывает таблицу, только если метка сдвинулась */
+  let ASK_READY=false, ADM_ASK=null;
+  async function askTouch(){ try{ await store.put('config',{id:'askstamp',at:now(),r:C.token(8)}); }catch(e){} }
+  async function askAddId(uid,id){ if(!uid||uid==='guest') return; for(let i=0;i<4;i++){ const u=await store.get('users',uid); if(!u) return;
+      const ids=(Array.isArray(u.askIds)?u.askIds:[]).filter(x=>x!==id).concat([id]).slice(-200), v=u.askV==null?null:u.askV;
+      if(await store.update('users',uid,{askIds:ids,askV:(v||0)+1},{ifEq:{askV:v}})) return; } }
+  async function askBuilt(){ if(ASK_READY) return true; const t=now(); let c=null; try{ c=await store.get('config','askidx'); }catch(e){ return false; }
+    if(c&&c.done){ ASK_READY=true; return true; } if(c&&c.until>t) return false;
+    const ok=c?await store.update('config','askidx',{until:t+180e3},{ifEq:{until:c.until}}):await store.put('config',{id:'askidx',until:t+180e3,done:false},{ifNotExists:true});
+    if(!ok) return false;
+    try{ const by={}; (await store.scan('ask')).forEach(x=>{ if(x.userId&&x.userId!=='guest') (by[x.userId]=by[x.userId]||[]).push(x.id); });
+      for(const uid of Object.keys(by)) for(const id of by[uid]) await askAddId(uid,id);
+      await store.update('config','askidx',{done:true,until:0,n:Object.keys(by).length}); ASK_READY=true; return true; }
+    catch(e){ log.error('индекс вопросов',e&&e.message); try{ await store.update('config','askidx',{until:0}); }catch(x){} return false; } }
+  async function myAsks(u){ if(Array.isArray(u.askIds)) return (await Promise.all(u.askIds.map(id=>store.get('ask',id).catch(()=>null)))).filter(t=>t&&t.userId===u.id);
+    const was=ASK_READY; if(await askBuilt()){ if(was) return []; const f=await store.get('users',u.id); return f&&Array.isArray(f.askIds)?myAsks(f):[]; }
+    return store.scan('ask',x=>x.userId===u.id); }
+  A['GET /api/ask']=async(req,S)=>{ const l=await myAsks(S.user), br=l.sort((a,b)=>b.updatedAt-a.updatedAt).map(t=>askBrief(t,'u'));
     return H.json(200,{threads:br,unread:br.reduce((n,t)=>n+t.unread,0)}); };
   A['GET /api/ask/t']=async(req,S)=>{ const t=await myThread(req,S); const r=await store.update('ask',t.id,{seenU:now()})||t; return H.json(200,{thread:askFull(r,'u')}); };
   A['POST /api/ask']=async(req,S)=>{ const b=body(req); await limit('ask',S.user.id,12,3600);
@@ -502,7 +522,7 @@ function createApp(o){
   async function askNew(u,q,b){ const t0=now(), id='q'+t0.toString(36)+C.token(4), img=b?await askImg(b,id):null, text=askText(q.text);
     const th={id,userId:u.id,name:u.name,group:u.group||'',variant:u.variant||0,src:askSrc(q.src),where:cleanName(q.where),title:(text||'Фото').split('\n')[0].slice(0,90),
       msgs:[askMsg('u',text,img)],createdAt:t0,updatedAt:t0,seenU:t0,seenA:0,closed:false,ver:0,...(q.kind?{kind:q.kind}:{})};
-    await store.put('ask',th); await logAct(u.id,'ask',{n:1}); return th; }
+    await store.put('ask',th); await askAddId(u.id,id); await askTouch(); await logAct(u.id,'ask',{n:1}); return th; }
   A['POST /api/ask/msg']=async(req,S)=>{ const b=body(req); await limit('askm',S.user.id,60,3600);
     const t=await myThread({query:{id:b.id}},S), text=askText(b.text); if(!text&&!b.img) fail(400,'Пустое сообщение.');
     const r=await askAppend(t,askMsg('u',text,await askImg(b,t.id)),{seenU:now(),closed:false}); return H.json(200,{thread:askFull(r,'u')}); };
@@ -525,7 +545,7 @@ function createApp(o){
     const text='Не сходится с условием: '+where+(what?'\n\n'+what:''), t0=now(), id='r'+t0.toString(36)+C.token(4);
     const th={id,userId:u?u.id:'guest',name:u?u.name:'Гость',group:u&&u.group||'',variant:n||(u&&u.variant)||0,kind:'cond',dz,n,src:askSrc(b.src),where,
       title:('Не сходится с условием · '+where).slice(0,90),msgs:[askMsg('u',text,null)],createdAt:t0,updatedAt:t0,seenU:t0,seenA:0,closed:false,ver:0};
-    await store.put('ask',th);
+    await store.put('ask',th); if(u) await askAddId(u.id,id); await askTouch();
     const link=cfg.mainUrl+'/'+(th.src?th.src.replace(/^\/?/,''):'');
     if(tgOk) for(const chat of cfg.adminTg||[]){ try{ await o.bot.send(chat,'⚠️ '+text+'\n'+(u?'От: '+u.name+(u.group?', '+u.group:''):'От гостя')+'\n'+link); }catch(e){ log.error('report tg',e&&e.message); } }
     return H.json(200,{ok:true,id}); };
@@ -596,17 +616,20 @@ function createApp(o){
     await store.update('feedback',f.id,{reply:text,replyAt:now()});
     return H.json(200,{ok:true}); };
   /* вопросы: все ветки — автору; ответ, закрыть / открыть снова */
-  D['GET /api/admin/ask']=async()=>{ const l=await store.scan('ask'), us=await store.scan('users'), U={}; us.forEach(u=>{ U[u.id]=u; });
+  D['GET /api/admin/ask']=async()=>{ let st=null; try{ st=await store.get('config','askstamp'); }catch(e){} const at=(st&&st.r)||'';
+    if(ADM_ASK&&at&&ADM_ASK.at===at&&now()-ADM_ASK.t<6*3600e3) return H.json(200,ADM_ASK.body);
+    const l=await store.scan('ask'), U={}, ids=[...new Set(l.map(t=>t.userId).filter(x=>x&&x!=='guest'))];
+    for(let i=0;i<ids.length;i+=25) (await Promise.all(ids.slice(i,i+25).map(id=>store.get('users',id).catch(()=>null)))).forEach(u=>{ if(u) U[u.id]=u; });
     const br=l.sort((a,b)=>b.updatedAt-a.updatedAt).map(t=>Object.assign(askBrief(t,'a'),{user:{id:t.userId,name:(U[t.userId]&&U[t.userId].name)||t.name,group:(U[t.userId]&&U[t.userId].group)||t.group||'',variant:(U[t.userId]&&U[t.userId].variant)||t.variant||0}}));
-    return H.json(200,{threads:br,unread:br.reduce((n,t)=>n+t.unread,0),waiting:br.filter(t=>t.waiting).length}); };
+    const body={threads:br,unread:br.reduce((n,t)=>n+t.unread,0),waiting:br.filter(t=>t.waiting).length}; ADM_ASK={at,t:now(),body}; return H.json(200,body); };
   D['GET /api/admin/ask/t']=async(req)=>{ const t=await store.get('ask',String((req.query&&req.query.id)||'')); if(!t) fail(404,'Нет такого вопроса.');
-    const r=await store.update('ask',t.id,{seenA:now()})||t, u=await store.get('users',t.userId);
+    const fresh=t.msgs.some(m=>m.from==='u'&&m.ts>(t.seenA||0)), r=fresh?(await store.update('ask',t.id,{seenA:now()})||t):t; if(fresh) await askTouch(); const u=await store.get('users',t.userId);
     return H.json(200,{thread:Object.assign(askFull(r,'a'),{user:{id:t.userId,name:(u&&u.name)||t.name,group:(u&&u.group)||t.group||'',variant:(u&&u.variant)||t.variant||0}})}); };
   D['POST /api/admin/ask/msg']=async(req)=>{ const b=body(req), t=await store.get('ask',String(b.id||'')); if(!t) fail(404,'Нет такого вопроса.');
     const text=askText(b.text); if(!text&&!b.img) fail(400,'Пустой ответ.');
     const r=await askAppend(t,askMsg('a',text,await askImg(b,t.id)),{seenA:now()}); return H.json(200,{thread:askFull(r,'a')}); };
   D['POST /api/admin/ask/close']=async(req)=>{ const b=body(req), t=await store.get('ask',String(b.id||'')); if(!t) fail(404,'Нет такого вопроса.');
-    const r=await store.update('ask',t.id,{closed:b.closed!==false}); return H.json(200,{thread:askFull(r,'a')}); };
+    const r=await store.update('ask',t.id,{closed:b.closed!==false}); await askTouch(); return H.json(200,{thread:askFull(r,'a')}); };
   D['POST /api/admin/flags']=async(req)=>{ const b=body(req), cur=await flagsRaw();
     Object.keys(b.flags||{}).forEach(k=>{ if(FEAT.ids.includes(k)&&FEAT.MODES.includes(b.flags[k])) cur[k]=b.flags[k]; });
     await store.put('config',{id:'flags',values:cur}); return H.json(200,{flags:cur}); };
@@ -620,7 +643,7 @@ function createApp(o){
     const fb=await store.scan('feedback',x=>x.userId===id); for(const x of fb) await store.del('feedback',x.id);
     const inv=await store.scan('invites',x=>x.usedBy===id); for(const x of inv) await store.update('invites',x.id,{usedBy:'удалён'});
     const ac=await store.scan('activity',x=>x.userId===id); for(const x of ac) await store.del('activity',x.id);
-    const qs=await store.scan('ask',x=>x.userId===id); for(const q of qs){ for(const m of q.msgs||[]) if(m.img) await store.del('askimg',m.img); await store.del('ask',q.id); }
+    const qs=await store.scan('ask',x=>x.userId===id); for(const q of qs){ for(const m of q.msgs||[]) if(m.img) await store.del('askimg',m.img); await store.del('ask',q.id); } if(qs.length) await askTouch();
     await TUTOR.removeOf(store,id);
     const seen=await store.scan('rk3seen',x=>x.userId===id); for(const x of seen) await store.del('rk3seen',x.id);
     /* Наставник РК: память и журнал вопросов; в кодах на места — имя заменяется; оплаты остаются для учёта дохода, но без почты и без связи с человеком */

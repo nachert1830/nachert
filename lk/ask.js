@@ -158,7 +158,9 @@ async function refresh(quiet){ if(!API||!tok()) { S.threads=tok()?S.threads:null
     if(prev&&!/^#\/(ask|live)/.test(location.hash)){ const fresh=j.threads.find(t=>t.unread&&t.last.from==='a'&&!(prev.find(p=>p.id===t.id&&p.unread>=t.unread))); if(fresh) pop(fresh); }
     paintList(); }
   catch(e){ if(e.status===401){ S.threads=null; S.unread=0; header(); paintAll(); } } }
-function schedule(){ clearTimeout(S.poll); const fast=S.cur&&!document.hidden; S.poll=setTimeout(async()=>{ if(!document.hidden){ if(S.cur) await loadThread(S.cur,true); else await refresh(true); } schedule(); },fast?15e3:60e3); }
+function schedule(){ clearTimeout(S.poll); const fast=S.cur&&!document.hidden; S.poll=setTimeout(async()=>{ if(!document.hidden){ if(S.cur) await loadThread(S.cur,true); else await refresh(true); } schedule(); },
+  /* 13.12: без вопросов ждать нечего — проверка раз в 10 мин (и при возврате на вкладку), с вопросами — раз в минуту */
+  fast?15e3:(S.threads&&S.threads.length?60e3:600e3)); }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(S.cur) loadThread(S.cur,true); else refresh(true); } schedule(); });
 addEventListener('storage',e=>{ if(e.key==='lk_tok'){ refresh(); paintAll(); } });
 function pop(t){ let el=$('#akToast'); if(!el){ el=document.createElement('a'); el.id='akToast'; el.className='akt'; document.body.appendChild(el); }

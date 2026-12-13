@@ -169,7 +169,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   async function makeCode(o){ const t=now();
     for(let i=0;i<5;i++){ const show=newCode(), id=codeId(norm(show));
       const rec={id,show,seats:o.seats,n:0,users:[],by:o.by||'owner',buyer:o.buyer||null,note:String(o.note||'').slice(0,120),rub:o.rub||0,pay:o.pay||null,createdAt:t,exp:o.exp||t+180*DAY,revokedAt:null};
-      if(await store.put('rk3codes',rec,{ifNotExists:true})) return rec; }
+      if(await store.put('rk3codes',rec,{ifNotExists:true})){ if(rec.buyer) try{ await store.update('users',rec.buyer,{rk3buyer:1}); }catch(e){} return rec; } }
     throw new Error('не удалось создать код'); }
 
   async function grantUser(u,via,code,t){ const until=Math.max(untilFrom(t),u.rk3&&u.rk3.until||0);
@@ -245,7 +245,9 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
     /* 06.12: перепроверять всегда, не только без доступа — у купившего второй раз (или у владельца) доступ уже есть, а промокоды висели */
     if(deps.recheck){ try{ if(await deps.recheck(u)) u=await store.get('users',u.id)||u; }catch(e){} }
     /* 06.12: промокоды покупателя видны всем, владельцу тоже (раньше владельцу — пустой список: оплатил и не увидел кодов) */
-    let all=(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt);
+    /* 13.12: экономия чтений YDB — таблицу промокодов читаем только у тех, кто мог их получить (был доступ, платил, отметка покупателя) */
+    const mayBuy=!!(u.rk3||u.payAt||u.rk3buyer||u.role==='admin');
+    let all=mayBuy?(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt):[];
     /* 08.12: подарок — 3 промокода для друзей; у старых покупателей появляется при первом заходе после выпуска, повторный заход новых не создаёт */
     try{ if(giftOK(u,t)&&all.filter(x=>x.by==='gift').length<GIFT_N&&await giveGift(u.id)) all=(await store.scan('rk3codes',x=>x.buyer===u.id&&!x.revokedAt)).sort((a,b)=>a.createdAt-b.createdAt); }catch(e){}
     const mine=all.filter(x=>x.by!=='gift').map(x=>({code:x.show,seats:x.seats,used:x.n,names:x.users.map(z=>z.name)}));
