@@ -193,7 +193,9 @@
   /* последнее записанное в стиль каждой карточки — пишем только то, что изменилось */
   var C=[];
   function build(keep){
-    var id=keep&&L[Math.round(M.p)];
+    var id=keep&&L[Math.round(M.p)],reo=FX>=0&&L[FX];
+    /* раскрытая карточка (render при ней молчит) — закрываем: ссылки «Решение · вариант N» в ней от прежнего варианта */
+    if(FX>=0) drop();
     L=list();act=actual();
     stage.innerHTML='';els=[];C=[];
     L.forEach(function(x,i){
@@ -203,7 +205,9 @@
       stage.appendChild(b);els.push(b);C.push({t:'',o:-1,v:'',k:-1});});
     geo();
     var to=act;if(id){var j=L.indexOf(id);if(j>=0)to=j;}
-    M.p=M.to=to;M.v=0;M.cur=to;render();built=true;}
+    M.p=M.to=to;M.v=0;M.cur=to;render();built=true;
+    /* при смене варианта то же задание раскрывается заново — номер в шапке, подпись и разбор совпадают */
+    if(keep&&reo){var r=L.indexOf(reo);if(r>=0) openTask(r,false);}}
 
   /* на низком экране стопки короче: меньше полосок сверху и снизу — раскрытая карточка не уходит под меню */
   function geo(){var H=stage.clientHeight,ch=0;G.H=H;
@@ -350,20 +354,22 @@
     void stage.offsetWidth;animate(440,18);render();}
 
   /* ── листы ── */
-  var back=null;
+  var back=null,tS=0,tD=0;   /* таймеры фокуса листа и раскрытой карточки — снимаются при закрытии */
   function openSheet(html,label){back=document.activeElement;sheet.innerHTML='<button type="button" class="grab" aria-label="Закрыть"></button>'+html;
-    sheet.setAttribute('aria-label',label);root.classList.add('nd-open');setTimeout(function(){var g=sheet.querySelector('.go,[aria-pressed=true],.grab');if(g) g.focus({preventScroll:true});},60);}
-  function closeSheet(){if(!root.classList.contains('nd-open')) return;root.classList.remove('nd-open');if(back&&back.focus) try{back.focus({preventScroll:true});}catch(e){}}
+    sheet.setAttribute('aria-label',label);root.classList.add('nd-open');clearTimeout(tS);tS=setTimeout(function(){tS=0;if(!root.classList.contains('nd-open')||!isOn()) return;var g=sheet.querySelector('.go,[aria-pressed=true],.grab');if(g) try{g.focus({preventScroll:true});}catch(e){}},60);}
+  function closeSheet(){clearTimeout(tS);tS=0;if(!root.classList.contains('nd-open')) return;root.classList.remove('nd-open');if(back&&back.focus) try{back.focus({preventScroll:true});}catch(e){}}
   $('veil').addEventListener('click',closeSheet);
   /* раскрытие, как в Wallet: карточка поднимается наверх, остальные уезжают вниз, под ней выезжает «что внутри» */
-  function focus(i,html,label,ev){if(ev) tapTick(ev); else buzz(18);if(M.raf){cancelAnimationFrame(M.raf);M.raf=0;}M.p=M.to=i;M.v=0;var H=G.H;animate(560,0);
+  function focus(i,html,label,ev){if(ev) tapTick(ev); else if(ev!==false) buzz(18);if(M.raf){cancelAnimationFrame(M.raf);M.raf=0;}M.p=M.to=i;M.v=0;var H=G.H;animate(560,0);
     els.forEach(function(k,j){if(j===i){put(j,{y:TOP0,s:1,o:1});k.style.zIndex=999;}
       else put(j,{y:H+30+Math.abs(j-i)*14,s:.94,o:j>i?1:0});});FX=i;sc.classList.add('lock');
     det.innerHTML=html;det.setAttribute('aria-label',label);det.style.top=(sc.offsetTop+TOP0+G.ch+14)+'px';det.scrollTop=0;det.style.opacity='';
-    back=document.activeElement;root.classList.add('nd-fx');setTimeout(function(){var g=det.querySelector('.go');if(g) try{g.focus({preventScroll:true});}catch(e){}},400);}
-  function unfocus(e){if(FX<0) return;els[FX].style.zIndex=10+FX;FX=-1;tapTick(e);root.classList.remove('nd-fx');sc.classList.remove('lock');animate(520,0);render();
+    back=document.activeElement;root.classList.add('nd-fx');clearTimeout(tD);tD=setTimeout(function(){tD=0;if(FX<0||!isOn()) return;var g=det.querySelector('.go');if(g) try{g.focus({preventScroll:true});}catch(e){}},400);}
+  /* закрыть раскрытую карточку без анимации (уход со страницы, ссылка, смена предмета и варианта) */
+  function drop(){clearTimeout(tD);tD=0;if(FX<0) return;if(els[FX]) els[FX].style.zIndex=10+FX;FX=-1;root.classList.remove('nd-fx');sc.classList.remove('lock');}
+  function unfocus(e){clearTimeout(tD);tD=0;if(FX<0) return;els[FX].style.zIndex=10+FX;FX=-1;tapTick(e);root.classList.remove('nd-fx');sc.classList.remove('lock');animate(520,0);render();
     if(back&&back.focus) try{back.focus({preventScroll:true});}catch(e){}}
-  var det=$('det');det.addEventListener('click',function(e){if(e.target.closest('a')) {tapTick(e);if(FX>=0) els[FX].style.zIndex=10+FX;FX=-1;root.classList.remove('nd-fx');sc.classList.remove('lock');}});
+  var det=$('det');det.addEventListener('click',function(e){if(e.target.closest('a')) {tapTick(e);drop();}});
   sheet.addEventListener('click',function(e){if(e.target.closest('.grab')||e.target.closest('a')) closeSheet();
     var b=e.target.closest('[data-v]');if(b){S.v=+b.dataset.v;setV(S.v);tapTick(e);closeSheet();paint();build(true);}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&isOn()){if(root.classList.contains('nd-open')) closeSheet(); else unfocus();}});
@@ -400,7 +406,7 @@
   $('flt').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b.dataset.c===S.c) return;S.c=b.dataset.c;
     S.saved=S.c;try{localStorage.setItem('nch2_dzdeck_c',S.c);}catch(e2){}
     /* раскрытая карточка закрывается — иначе после смены предмета на экране пустота */
-    if(FX>=0){FX=-1;root.classList.remove('nd-fx');sc.classList.remove('lock');det.innerHTML='';}
+    if(FX>=0){drop();det.innerHTML='';}
     this.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});tapTick(e);build(false);intro();});
 
   /* тема — как у сайта (html[data-theme]) */
@@ -414,7 +420,7 @@
   function isOn(){return /^#\/dz(\/(ng|ig))?\/?$/.test(location.hash);}
   function hashC(){var m=location.hash.match(/^#\/dz\/(ng|ig)/);return m?m[1]:null;}
   function sync(){var on=isOn();document.documentElement.classList.toggle('nd-on',on);
-    if(!on){closeSheet();if(FX>=0){els[FX].style.zIndex=10+FX;FX=-1;root.classList.remove('nd-fx');sc.classList.remove('lock');}return;}
+    if(!on){closeSheet();drop();return;}
     /* #/dz/ng, #/dz/ig — фильтр предмета на этот заход; #/dz — снова выбор пользователя (сохранённый) */
     var hc=hashC(),want=hc||S.saved;if(want!==S.c){S.c=want;built=false;$('flt').querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.c===S.c));});}
     var v=getV(),t=today();if(v!==S.v||t!==S.today||!built){S.v=v;S.today=t;paint();build(built);} else geo();
