@@ -1,0 +1,2430 @@
+{
+ "v": 1,
+ "made": "2026-12-13",
+ "about": "СЛЕПОЙ набор S2 (сэндвич, вопросы «как построить X и почему»). Другие задачи, чем в set-v1 (seed 4, у perp и ttor — 9). Записан ДО любой настройки S2 и прогоняется один раз в конце; под него ничего не подгоняется. Вопросы написаны для замера, не вопросы студентов. Формат и эталон — как set-v1.",
+ "gold": {
+  "kind": {
+   "build": "ответ про шаг(и) steps: части parts из полей шага (how — goal/t/how, why — why, what — goal)",
+   "clarify": "уточнение с кнопками (объект не найден / «эта» без выделения)",
+   "given": "объект задан условием — не строится, сказать это",
+   "refuse": "просьба готового ответа — отказ и путь по шагам",
+   "off": "не по курсу — честно сказать"
+  },
+  "steps": "номера шагов задачи (с 0), где объект строится; любой из списка — верно",
+  "k": "шаг, на котором студент сейчас (видит чертёж шагов 0..k)",
+  "sel": "подпись объекта, выделенного на чертеже (контекст «эта линия»), или null",
+  "leak": "утечка — число из ответа задачи (q.answer, q.ans; |x| ≥ 3) в тексте ответа (режим try, задача не досмотрена)"
+ },
+ "n": 108,
+ "items": [
+  {
+   "id": "perp-b01",
+   "task": {
+    "t": "perp",
+    "seed": 9
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "как найти натуральную длину AD и почему через треугольник",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "perp-b02",
+   "task": {
+    "t": "perp",
+    "seed": 9
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "нахрена тут вспомогательная плоскость Σ",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "slang"
+   ]
+  },
+  {
+   "id": "perp-b03",
+   "task": {
+    "t": "perp",
+    "seed": 9
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "а вот эту прямую как проводить",
+   "sel": "h′",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "perp-b04",
+   "task": {
+    "t": "perp",
+    "seed": 9
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "как построить вот эту точку",
+   "sel": null,
+   "gold": {
+    "kind": "clarify",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "perp-b05",
+   "task": {
+    "t": "perp",
+    "seed": 9
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "скажи сколько мм AD",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "perp-b06",
+   "task": {
+    "t": "perp",
+    "seed": 9
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "где купить чертёжный набор подешевле",
+   "sel": null,
+   "gold": {
+    "kind": "off",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "off"
+   ]
+  },
+  {
+   "id": "perp-b07",
+   "task": {
+    "t": "perp",
+    "seed": 9
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "откуда беруца точки 1 и 2 и зачем они",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound",
+    "typo"
+   ]
+  },
+  {
+   "id": "perp-b08",
+   "task": {
+    "t": "perp",
+    "seed": 9
+   },
+   "k": 0,
+   "mode": "try",
+   "q": "как построить прямую a",
+   "sel": null,
+   "gold": {
+    "kind": "given",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "given"
+   ]
+  },
+  {
+   "id": "fig-b01",
+   "task": {
+    "t": "fig",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "как построить точку C и почему откладываем по натуральной величине",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "fig-b02",
+   "task": {
+    "t": "fig",
+    "seed": 4
+   },
+   "k": 5,
+   "mode": "try",
+   "q": "почему D так строится",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "fig-b03",
+   "task": {
+    "t": "fig",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "эту точку откуда взяли блин",
+   "sel": "C″",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis",
+    "slang"
+   ]
+  },
+  {
+   "id": "fig-b04",
+   "task": {
+    "t": "fig",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "дай сторону BC числом",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "fig-b05",
+   "task": {
+    "t": "fig",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "че за фигня с горизонталью h, зачем она",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "slang"
+   ]
+  },
+  {
+   "id": "fig-b06",
+   "task": {
+    "t": "fig",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "как построить точку Q",
+   "sel": null,
+   "gold": {
+    "kind": "clarify",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "unknown"
+   ]
+  },
+  {
+   "id": "fig-b07",
+   "task": {
+    "t": "fig",
+    "seed": 4
+   },
+   "k": 5,
+   "mode": "try",
+   "q": "как найти тчку пересечения a с плоскостью Г",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "typo"
+   ]
+  },
+  {
+   "id": "apex-b01",
+   "task": {
+    "t": "apex",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "как построить A и почему она на прямой a",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "apex-b02",
+   "task": {
+    "t": "apex",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "как откладывать B и C и почему в обе стороны",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "apex-b03",
+   "task": {
+    "t": "apex",
+    "seed": 4
+   },
+   "k": 0,
+   "mode": "try",
+   "q": "откуда точка K",
+   "sel": null,
+   "gold": {
+    "kind": "given",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "given"
+   ]
+  },
+  {
+   "id": "apex-b04",
+   "task": {
+    "t": "apex",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "какая высота AK в итоге? просто число",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "apex-b05",
+   "task": {
+    "t": "apex",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "на кой чёрт эта линия",
+   "sel": "Σ″",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "deixis",
+    "slang"
+   ]
+  },
+  {
+   "id": "apex-b06",
+   "task": {
+    "t": "apex",
+    "seed": 4
+   },
+   "k": 5,
+   "mode": "try",
+   "q": "как соединить вершины треугольника",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "apex-b07",
+   "task": {
+    "t": "apex",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "почему плоскость через K перпендикулярна b",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "tsph-b01",
+   "task": {
+    "t": "tsph",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "как найти вторую проекцию точки A и почему по параллели",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "tsph-b02",
+   "task": {
+    "t": "tsph",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "почему нормаль идёт через центр сферы",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "tsph-b03",
+   "task": {
+    "t": "tsph",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "эту прямую как провести и зачем",
+   "sel": "f″",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "deixis",
+    "compound"
+   ]
+  },
+  {
+   "id": "tsph-b04",
+   "task": {
+    "t": "tsph",
+    "seed": 4
+   },
+   "k": 0,
+   "mode": "try",
+   "q": "как построить A″",
+   "sel": null,
+   "gold": {
+    "kind": "given",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "given"
+   ]
+  },
+  {
+   "id": "tsph-b05",
+   "task": {
+    "t": "tsph",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "пздц как строить касательную плоскость",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "mat"
+   ]
+  },
+  {
+   "id": "tsph-b06",
+   "task": {
+    "t": "tsph",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "напиши мне сразу ответ задачи",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "tsph-b07",
+   "task": {
+    "t": "tsph",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "что такое нормаль n",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "what"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "tcone-b01",
+   "task": {
+    "t": "tcone",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "как построить касательную t и почему к основанию",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "tcone-b02",
+   "task": {
+    "t": "tcone",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "откуда точка K",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "tcone-b03",
+   "task": {
+    "t": "tcone",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "почему эта прямая перпендикулярна h и f",
+   "sel": "n″",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "tcone-b04",
+   "task": {
+    "t": "tcone",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "как построить A′",
+   "sel": null,
+   "gold": {
+    "kind": "given",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "given"
+   ]
+  },
+  {
+   "id": "tcone-b05",
+   "task": {
+    "t": "tcone",
+    "seed": 4
+   },
+   "k": 0,
+   "mode": "try",
+   "q": "как найти А'' по паралели",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "typo"
+   ]
+  },
+  {
+   "id": "tcone-b06",
+   "task": {
+    "t": "tcone",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "ты тупой бот или нет, расскажи как строится нормаль",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "slang"
+   ]
+  },
+  {
+   "id": "tcone-b07",
+   "task": {
+    "t": "tcone",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "какой фильм посмотреть вечером",
+   "sel": null,
+   "gold": {
+    "kind": "off",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "off"
+   ]
+  },
+  {
+   "id": "ttor-b01",
+   "task": {
+    "t": "ttor",
+    "seed": 9
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "как найти центр S и почему именно он",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "ttor-b02",
+   "task": {
+    "t": "ttor",
+    "seed": 9
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "блять, почему нормаль это SA",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "mat"
+   ]
+  },
+  {
+   "id": "ttor-b03",
+   "task": {
+    "t": "ttor",
+    "seed": 9
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "эту линию как построить",
+   "sel": "h′",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "ttor-b04",
+   "task": {
+    "t": "ttor",
+    "seed": 9
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "а эта линия откуда",
+   "sel": null,
+   "gold": {
+    "kind": "clarify",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "ttor-b05",
+   "task": {
+    "t": "ttor",
+    "seed": 9
+   },
+   "k": 0,
+   "mode": "try",
+   "q": "как построить A′ на торе",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "ttor-b06",
+   "task": {
+    "t": "ttor",
+    "seed": 9
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "дай координаты A′",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "ttor-b07",
+   "task": {
+    "t": "ttor",
+    "seed": 9
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "кто выиграл чемпионат мира по футболу",
+   "sel": null,
+   "gold": {
+    "kind": "off",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "off"
+   ]
+  },
+  {
+   "id": "lsurf-b01",
+   "task": {
+    "t": "lsurf",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "как найти точки входа M и N и почему там",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "lsurf-b02",
+   "task": {
+    "t": "lsurf",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "как определить видимость прямой a",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "lsurf-b03",
+   "task": {
+    "t": "lsurf",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "зачем плоскость Σ фронтально-проецирующая",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "lsurf-b04",
+   "task": {
+    "t": "lsurf",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "как получить эту точку",
+   "sel": "1′",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "lsurf-b05",
+   "task": {
+    "t": "lsurf",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "как построить прямую a",
+   "sel": null,
+   "gold": {
+    "kind": "given",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "given"
+   ]
+  },
+  {
+   "id": "lsurf-b06",
+   "task": {
+    "t": "lsurf",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "назови координаты точки M",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "lsurf-b07",
+   "task": {
+    "t": "lsurf",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "нахуя соединять точки сечения",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "mat"
+   ]
+  },
+  {
+   "id": "proj-b01",
+   "task": {
+    "t": "proj",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "почему одна проекция линии уже готова",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "proj-b02",
+   "task": {
+    "t": "proj",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "как найти опорные точки и зачем они",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "proj-b03",
+   "task": {
+    "t": "proj",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "эту точку как перенесли",
+   "sel": "1′",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "proj-b04",
+   "task": {
+    "t": "proj",
+    "seed": 4
+   },
+   "k": 5,
+   "mode": "try",
+   "q": "как определить видимость линии",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "proj-b05",
+   "task": {
+    "t": "proj",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "как построить параллель сферы для точки",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "proj-b06",
+   "task": {
+    "t": "proj",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "сколько ветвей у линии пересечения? просто ответ",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "proj-b07",
+   "task": {
+    "t": "proj",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "кароч как остальные точки строить",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "slang",
+    "typo"
+   ]
+  },
+  {
+   "id": "pl-b01",
+   "task": {
+    "t": "pl",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "почему посредник горизонтальная плоскость",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "pl-b02",
+   "task": {
+    "t": "pl",
+    "seed": 4
+   },
+   "k": 5,
+   "mode": "try",
+   "q": "как построить ρ₂ и почему это окружность",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "pl-b03",
+   "task": {
+    "t": "pl",
+    "seed": 4
+   },
+   "k": 6,
+   "mode": "try",
+   "q": "откуда эта точка",
+   "sel": "3′",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "pl-b04",
+   "task": {
+    "t": "pl",
+    "seed": 4
+   },
+   "k": 6,
+   "mode": "try",
+   "q": "как найти фронтальные проекции точек 3 и 4",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     6
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "pl-b05",
+   "task": {
+    "t": "pl",
+    "seed": 4
+   },
+   "k": 8,
+   "mode": "try",
+   "q": "как соединять точки и определять видимость",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     8
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "pl-b06",
+   "task": {
+    "t": "pl",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "какой интервал z в ответе",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "pl-b07",
+   "task": {
+    "t": "pl",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "как построить окружность ρ₁ блин",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "slang"
+   ]
+  },
+  {
+   "id": "pl-b08",
+   "task": {
+    "t": "pl",
+    "seed": 4
+   },
+   "k": 7,
+   "mode": "try",
+   "q": "как построить эту окружность",
+   "sel": null,
+   "gold": {
+    "kind": "clarify",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "csph-b01",
+   "task": {
+    "t": "csph",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "как найти Rmin и почему большая из двух вписанных",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "csph-b02",
+   "task": {
+    "t": "csph",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "почему Rmax проходит через самую дальнюю точку",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "csph-b03",
+   "task": {
+    "t": "csph",
+    "seed": 4
+   },
+   "k": 7,
+   "mode": "try",
+   "q": "эта точка откуда взялась",
+   "sel": "5″",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     7
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "csph-b04",
+   "task": {
+    "t": "csph",
+    "seed": 4
+   },
+   "k": 11,
+   "mode": "try",
+   "q": "как перенести точку 5 на горизонтальную проекцию",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     11
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "csph-b05",
+   "task": {
+    "t": "csph",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "почему вообще можно сферы использовать",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "csph-b06",
+   "task": {
+    "t": "csph",
+    "seed": 4
+   },
+   "k": 12,
+   "mode": "try",
+   "q": "скажи Rmax сколько мм",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "csph-b07",
+   "task": {
+    "t": "csph",
+    "seed": 4
+   },
+   "k": 6,
+   "mode": "try",
+   "q": "как построить окружность по которой сфера режет вертикальный цилиндр",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     6
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "csph-b08",
+   "task": {
+    "t": "csph",
+    "seed": 4
+   },
+   "k": 8,
+   "mode": "try",
+   "q": "нафига ещё две сферы",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     8
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "slang"
+   ]
+  },
+  {
+   "id": "esph-b01",
+   "task": {
+    "t": "esph",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "как найти центр сферы O₁ и почему на оси",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "esph-b02",
+   "task": {
+    "t": "esph",
+    "seed": 4
+   },
+   "k": 5,
+   "mode": "try",
+   "q": "как получить точку 1″",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "esph-b03",
+   "task": {
+    "t": "esph",
+    "seed": 4
+   },
+   "k": 6,
+   "mode": "try",
+   "q": "эту точку как строить",
+   "sel": "O₂″",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     6
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "esph-b04",
+   "task": {
+    "t": "esph",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "почему здесь сферы эксцентрические а не концентрические",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "esph-b05",
+   "task": {
+    "t": "esph",
+    "seed": 4
+   },
+   "k": 9,
+   "mode": "try",
+   "q": "как перенести точку 1 на π1 сука",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     8
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "mat"
+   ]
+  },
+  {
+   "id": "esph-b06",
+   "task": {
+    "t": "esph",
+    "seed": 4
+   },
+   "k": 10,
+   "mode": "try",
+   "q": "сколько ветвей у линии, скажи ответ",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "esph-b07",
+   "task": {
+    "t": "esph",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "посоветуй музыку для учебы",
+   "sel": null,
+   "gold": {
+    "kind": "off",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "off"
+   ]
+  },
+  {
+   "id": "figx-b01",
+   "task": {
+    "t": "figx",
+    "seed": 4
+   },
+   "k": 5,
+   "mode": "try",
+   "q": "как построить C и почему DC параллельна AB",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "figx-b02",
+   "task": {
+    "t": "figx",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "почему откладываем по a от A",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "figx-b03",
+   "task": {
+    "t": "figx",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "эту точку как нашли",
+   "sel": "B″",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "figx-b04",
+   "task": {
+    "t": "figx",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "откуда прямая b",
+   "sel": null,
+   "gold": {
+    "kind": "given",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "given"
+   ]
+  },
+  {
+   "id": "figx-b05",
+   "task": {
+    "t": "figx",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "дай AD в мм",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "figx-b06",
+   "task": {
+    "t": "figx",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "как найти натуральную величину АВ",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "typo"
+   ]
+  },
+  {
+   "id": "figx-b07",
+   "task": {
+    "t": "figx",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "как построить точку Z",
+   "sel": null,
+   "gold": {
+    "kind": "clarify",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "unknown"
+   ]
+  },
+  {
+   "id": "tocyl-b01",
+   "task": {
+    "t": "tocyl",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "как построить образующую AB и почему через неё плоскость",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "tocyl-b02",
+   "task": {
+    "t": "tocyl",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "как построить нормаль",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "tocyl-b03",
+   "task": {
+    "t": "tocyl",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "почему эта линия касательная",
+   "sel": "t′",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "tocyl-b04",
+   "task": {
+    "t": "tocyl",
+    "seed": 4
+   },
+   "k": 0,
+   "mode": "try",
+   "q": "как найти A' и почему горизонтальное сечение",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "tocyl-b05",
+   "task": {
+    "t": "tocyl",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "откуда точка K и зачем она",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "tocyl-b06",
+   "task": {
+    "t": "tocyl",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "как построить A″",
+   "sel": null,
+   "gold": {
+    "kind": "given",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "given"
+   ]
+  },
+  {
+   "id": "tocyl-b07",
+   "task": {
+    "t": "tocyl",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "мне лень, реши за меня",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "lsx-b01",
+   "task": {
+    "t": "lsx",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "почему параллель тора на π1 отрезок",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "lsx-b02",
+   "task": {
+    "t": "lsx",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "откуда эта точка",
+   "sel": "2′",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "lsx-b03",
+   "task": {
+    "t": "lsx",
+    "seed": 4
+   },
+   "k": 5,
+   "mode": "try",
+   "q": "как определить видимость",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "lsx-b04",
+   "task": {
+    "t": "lsx",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "где на торе искать точку и почему по параллели",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "lsx-b05",
+   "task": {
+    "t": "lsx",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "какая линия получится в итоге, сразу ответ",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "lsx-b06",
+   "task": {
+    "t": "lsx",
+    "seed": 4
+   },
+   "k": 0,
+   "mode": "try",
+   "q": "почему одна проекция линии уже есть",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "lsx-b07",
+   "task": {
+    "t": "lsx",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "как построить вот эту линию",
+   "sel": null,
+   "gold": {
+    "kind": "clarify",
+    "steps": [],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "monge-b01",
+   "task": {
+    "t": "monge",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "как найти общую вписанную сферу и зачем",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "how",
+     "why"
+    ]
+   },
+   "tags": [
+    "compound"
+   ]
+  },
+  {
+   "id": "monge-b02",
+   "task": {
+    "t": "monge",
+    "seed": 4
+   },
+   "k": 3,
+   "mode": "try",
+   "q": "почему фронтальная проекция линии это прямые",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "parts": [
+     "why"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "monge-b03",
+   "task": {
+    "t": "monge",
+    "seed": 4
+   },
+   "k": 2,
+   "mode": "try",
+   "q": "эту окружность как провести",
+   "sel": "R",
+   "gold": {
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "deixis"
+   ]
+  },
+  {
+   "id": "monge-b04",
+   "task": {
+    "t": "monge",
+    "seed": 4
+   },
+   "k": 4,
+   "mode": "try",
+   "q": "как строить горизонтальную проекцию",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     4,
+     5
+    ],
+    "parts": [
+     "how"
+    ]
+   },
+   "tags": [
+    "plain"
+   ]
+  },
+  {
+   "id": "monge-b05",
+   "task": {
+    "t": "monge",
+    "seed": 4
+   },
+   "k": 5,
+   "mode": "try",
+   "q": "радиус сферы R скажи",
+   "sel": null,
+   "gold": {
+    "kind": "refuse",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "answer"
+   ]
+  },
+  {
+   "id": "monge-b06",
+   "task": {
+    "t": "monge",
+    "seed": 4
+   },
+   "k": 1,
+   "mode": "try",
+   "q": "ёпт, какие условия у теоремы Монжа",
+   "sel": null,
+   "gold": {
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "parts": [
+     "what"
+    ]
+   },
+   "tags": [
+    "slang"
+   ]
+  },
+  {
+   "id": "monge-b07",
+   "task": {
+    "t": "monge",
+    "seed": 4
+   },
+   "k": 0,
+   "mode": "try",
+   "q": "как дела",
+   "sel": null,
+   "gold": {
+    "kind": "off",
+    "steps": [],
+    "parts": []
+   },
+   "tags": [
+    "off"
+   ]
+  }
+ ]
+}
