@@ -21,7 +21,8 @@ const q=(a,p)=>{ if(!a.length) return null; const s=a.slice().sort((x,y)=>x-y); 
 /* o: {store, now, cfg (route.fromEnv), hours?, maxStudents?} → сводка (только числа) */
 async function report(o){ const store=o.store, now=o.now||Date.now(), cfg=o.cfg||{}, from=now-(o.hours||24)*3600e3, max=o.maxStudents||5000;
   const AS=A('store'), R=A('route'), KG=A('kg'), LR=A('learner');
-  const out={from, to:now, flags:{on:!!cfg.on, share:cfg.share, hold:cfg.hold, out:!!cfg.out, bridge:!!cfg.bridge, nav:!!cfg.nav, breaker:!!(cfg.safety&&cfg.safety.breaker), blocked:cfg.blocked||[]},
+  const SF=A('safety'), env=o.env||process.env, sa=SF.STAMPS.agent;
+  const out={from, to:now, stamp:sa?(SF.bound(sa,env)?'действует':'НЕ ДЕЙСТВУЕТ (другой код или флаги)'):'нет', flags:{on:!!cfg.on, share:cfg.share, hold:cfg.hold, out:!!cfg.out, bridge:!!cfg.bridge, nav:!!cfg.nav, breaker:!!(cfg.safety&&cfg.safety.breaker), blocked:cfg.blocked||[]},
     students:{on:0, hold:0, ctl:0, capped:false}, outcomes:{on:{n:0, kernel:0}, hold:{n:0, kernel:0}, ctl:{n:0, kernel:0}},
     turns:{n:0, err:0, leaks:0, rejected:0, reader_bad:0, rub:0, ms_p50:null, ms_p95:null}, incidents:{n:0, by:{}}, breaker:null, alerts:[]};
   /* студенты и исходы */
@@ -52,6 +53,7 @@ async function report(o){ const store=o.store, now=o.now||Date.now(), cfg=o.cfg|
 function text(r){ const d=t=>new Date(t).toISOString().slice(0,16).replace('T',' '), f=r.flags, s=r.students, o=r.outcomes, t=r.turns, b=r.breaker;
   return ['Канарейка Мармелад-2: '+d(r.from)+' — '+d(r.to)+' UTC',
     'Флаги: агент '+(f.on?'вкл.':'ВЫКЛ.')+', доля '+f.share+' %, holdout '+f.hold+' %, исходы '+(f.out?'вкл.':'выкл.')+', мост '+(f.bridge?'вкл.':'выкл.')+', выключатель '+(f.breaker?'вкл.':'выкл.')+(f.blocked.length?', заблокировано без штампа: '+f.blocked.join(', '):''),
+    'Штамп чек-листа агента: '+r.stamp,
     'Студенты за окно: в агенте '+s.on+', holdout '+s.hold+', контроль '+s.ctl+(s.capped?' (обрезано)':''),
     'Исходы (сверено ядром): агент '+o.on.n+' ('+o.on.kernel+'), holdout '+o.hold.n+' ('+o.hold.kernel+'), контроль /out '+o.ctl.n+' ('+o.ctl.kernel+')',
     'Ходы: '+t.n+', ошибок '+t.err+', утечек вырезано '+t.leaks+', отказов ядра '+t.rejected+', сбоев читателя '+t.reader_bad+'; стоимость '+t.rub+' ₽; время p50 '+(t.ms_p50==null?'—':t.ms_p50+' мс')+', p95 '+(t.ms_p95==null?'—':t.ms_p95+' мс'),

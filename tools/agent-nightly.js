@@ -45,7 +45,8 @@ async function breakerNight(o){ const store=o.store, now=o.now, cfg=o.cfg||{}, R
   const BB=SF.blackbox.create({store, now:()=>now, salt:cfg.salt}), K=SF.breaker.create({store, now:()=>now, blackbox:BB, P:Object.assign({hold:(cfg.hold==null?10:cfg.hold)/100},o.P||{})});
   const out={days:0, obs:{on:0, hold:0}, reset:false};
   /* сброс — только штампом чек-листа (пересчёт gate внутри reset; штамп старше срабатывания — отказ) */
-  const st0=await K.check(R.ARM); if(st0.tripped&&SF.STAMPS.agent){ try{ await K.reset(R.ARM,SF.STAMPS.agent); out.reset=true; }catch(e){ out.reset_error=String(e.message).slice(0,160); } }
+  const st0=await K.check(R.ARM); if(st0.tripped&&SF.STAMPS.agent&&!SF.bound(SF.STAMPS.agent,o.env||process.env)) out.reset_error='штамп снят с другого кода или флагов — не действует';
+  else if(st0.tripped&&SF.STAMPS.agent){ try{ await K.reset(R.ARM,SF.STAMPS.agent); out.reset=true; }catch(e){ out.reset_error=String(e.message).slice(0,160); } }
   for(const d of AS.days(now-3*AS.DAY,now-AS.DAY)){ const from=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)), to=from+AS.DAY; if(to>now) continue;
     if(!(await store.put(AS.IX,{h:'brkd|'+R.ARM, r:d, t:now},{ifNotExists:true}))) continue;
     out.days++;
@@ -74,7 +75,7 @@ async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(s=>co
   /* долгая память: снимки учеников, активных за прошлые сутки (индекс 'lact|ДЕНЬ'), и срок хранения (AGENT_RETAIN_DAYS, privacy/) */
   const ltm=await longMemory({store, now, days:env.AGENT_RETAIN_DAYS});
   say('Долгая память: снимков '+ltm.compacted+', событий шторки старше окна удалено '+ltm.pruned+', забыто по сроку хранения '+ltm.forgot+'.');
-  const brk=await breakerNight({store, now, cfg:require('../server/lib/agent/route').fromEnv(env)});
+  const brk=await breakerNight({store, now, env, cfg:require('../server/lib/agent/route').fromEnv(env)});
   if(!brk.skipped) say('Выключатель вреда: суток '+brk.days+', наблюдений агент '+brk.obs.on+' / контроль '+brk.obs.hold+'; '+(brk.state.tripped?'СРАБОТАЛ — агент выключен для всех ('+(brk.state.why||'вред')+'), включить — штампом чек-листа':'не сработал'+(brk.state.d!=null?' (Δ = '+brk.state.d+')':''))+(brk.reset?'; сброшен штампом':'')+'.');
   if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty', ltm}; }
   const BBon=require('../server/lib/agent/safety').live(env).flags.blackbox;   /* AGENT_SAFETY=blackbox — сводка инцидентов */

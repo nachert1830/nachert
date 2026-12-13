@@ -51,6 +51,9 @@ jobs:
           AGENT_SHARE: '8'   # доля выпуска: плечо ученика для выключателя вреда (контроль — вне доли и holdout)
           AGENT_HOLD: '10'     # holdout в доле, % (пусто — 10)
           AGENT_BREAKER: 'on'   # off — выключатель вреда выкл.; пусто — вкл. вместе с агентом
+          AGENT_OUT: '1'        # флаги выпуска — те же, что в club.yml: штамп чек-листа привязан к их набору (safety → bound)
+          AGENT_BRIDGE: '1'
+          AGENT_NAV: '0'
         run: node tools/agent-nightly.js --live
       - name: Сводка канарейки за сутки
         if: steps.flag.outputs.on == 'yes'
@@ -62,4 +65,5 @@ jobs:
           AGENT_BRIDGE: '1'
           AGENT_BREAKER: 'on'
           AGENT_SAFETY: 'blackbox'
+          AGENT_NAV: '0'
         run: node tools/agent/canary-report.js --live --hours=24

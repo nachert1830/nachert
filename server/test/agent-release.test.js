@@ -24,7 +24,7 @@ test('(а) флаги выпуска — в git: агент, доля 8 %, holdo
   assert.deepEqual([cfg.safety.blackbox, cfg.safety.breaker, cfg.safety.warn, cfg.safety.triage],[1, 1, 0, 0]);
   assert.deepEqual(cfg.blocked,[],'warn/triage не запрошены');
   for(const f of ['agent-nightly.yml','agent-canary.yml']){ const nt=envOf(f);
-    for(const k of ['AGENT_V2','AGENT_SHARE','AGENT_HOLD','AGENT_BREAKER']) assert.equal(nt[k],env[k],f+': '+k+' как в club.yml (плечи выключателя и сводки)'); }
+    for(const k of require('../lib/agent/safety').BUILD_FLAGS) assert.equal(nt[k],env[k],f+': '+k+' как в club.yml (плечи выключателя, привязка штампа)'); }
 });
 
 test('(б) откат AGENT_SHARE=0: агент выключен всем за одну выкладку; доля 8 % ≈ 8 % учеников', async()=>{
@@ -89,4 +89,19 @@ test('(д) сводка канарейки: плечи, исходы, ходы, 
     const txt=CR.text(r); assert.match(txt,/в агенте/); assert.ok(!/s8300|83000/.test(txt),'в тексте нет id');
     const empty=await CR.report({store:memoryStore(), now, cfg}); assert.ok(empty.alerts.some(a=>/нет ни одного активного/.test(a)));
   } finally{ await H.close(); }
+});
+
+test('(е) штамп привязан к сборке: другой код или другие флаги выпуска — штамп не действует (и сброс выключателя тоже)', ()=>{
+  const SF=require('../lib/agent/safety'), PFT=require('../../tools/agent/preflight');
+  const GOOD={tests:{pass:10,fail:0}, bench:{answer_leaks:0,over_rung_rate:0,twin_exam:0.6,twin_exam_none:0.5},
+    twin:{hyps:{a:{lo:0.001},b:{lo:0.002}}}, leaks:{text_leak:0,inject_admitted:0,admitted_poison:0}, breaker:{tripped:false}};
+  const env=PFT.releaseEnv(), st={ok:true, r:GOOD, at:Date.now(), code:SF.codeHash(), flags:SF.flagsHash(env)};
+  assert.equal(env.AGENT_SHARE,'8','флаги штампа — из club.yml');
+  assert.equal(SF.bound(st,env),true);
+  assert.equal(SF.bound(st,Object.assign({},env,{AGENT_SHARE:'50'})),false,'другая доля');
+  assert.equal(SF.bound(st,Object.assign({},env,{AGENT_NAV:'1'})),false,'другой флаг');
+  assert.equal(SF.bound(Object.assign({},st,{code:'0'.repeat(64)}),env),false,'другой код');
+  assert.equal(SF.bound(Object.assign({},st,{code:undefined, flags:undefined}),env),false,'штамп без привязки');
+  assert.equal(SF.bound(Object.assign({},st,{r:Object.assign({},GOOD,{tests:{pass:10,fail:1}})}),env),false,'gate пересчитывается');
+  assert.equal(SF.codeHash(),SF.codeHash()); assert.match(SF.codeHash(),/^[0-9a-f]{64}$/);
 });

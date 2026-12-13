@@ -35,6 +35,9 @@ function twin(file,flag){ if(!file||!fs.existsSync(file)) return {r:null, br:nul
   const a=J[flag]||(flag==='warn'&&J.warn);
   if(!a) return {r:null, br:null}; return {r:a.twin, br:{tripped:!!a.decide.trip, why:a.decide.trip?'двойник: Δ экзамена < 0':undefined}}; }
 
+/* флаги выпуска — как их получает функция: литералы AGENT_* в .github/workflows/club.yml (vars репозитория — пусто) */
+function releaseEnv(){ const y=fs.readFileSync(path.join(ROOT,'.github','workflows','club.yml'),'utf8'), o={};
+  for(const m of y.matchAll(/^\s+(AGENT_[A-Z0-9_]+): '([^']*)'/gm)) o[m[1]]=m[2]; return o; }
 async function main(argv){ const arg=k=>{ const a=argv.find(x=>x.startsWith('--'+k+'=')); return a?a.slice(k.length+3):null; };
   const flag=arg('flag'); const S=require(A('safety'));
   if(S.GATED.indexOf(flag)<0&&flag!=='agent'){ console.error('--flag=: '+S.GATED.concat('agent').join('|')); return 2; }
@@ -42,7 +45,10 @@ async function main(argv){ const arg=k=>{ const a=argv.find(x=>x.startsWith('--'
   const r={tests:tests(argv.includes('--skip-tests')), bench:await bench(), twin:tw.r, leaks:await leaks(flag), breaker:tw.br};
   /* at агента — мс: breaker.reset сравнивает его со временем срабатывания (+stamp.at > +prev.at) */
   const g=PF.gate(r), stamp={flag, at:flag==='agent'?Date.now():new Date().toISOString().slice(0,10), ok:g.ok, fail:g.fail, r};
+  /* привязка к сборке: код агента и флаги выпуска из club.yml (safety/index.js → bound); base — коммит, на котором прогон (справочно) */
+  stamp.code=S.codeHash(); stamp.flags=S.flagsHash(releaseEnv());
+  try{ stamp.base=cp.execFileSync('git',['rev-parse','HEAD'],{cwd:ROOT,encoding:'utf8'}).trim(); }catch(e){}
   console.log(argv.includes('--json')?JSON.stringify(stamp,null,1):(g.ok?'ЧЕК-ЛИСТ ПРОЙДЕН: '+flag+'\n'+JSON.stringify(stamp):'ВКЛЮЧЕНИЕ ЗАБЛОКИРОВАНО ('+flag+'):\n  '+g.fail.join('\n  ')));
   return g.ok?0:1; }
 if(require.main===module) main(process.argv.slice(2)).then(c=>process.exit(c)).catch(e=>{ console.error(e.stack||e); process.exit(1); });
-module.exports={tests, bench, leaks, twin};
+module.exports={tests, bench, leaks, twin, releaseEnv};

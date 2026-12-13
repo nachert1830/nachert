@@ -54,5 +54,6 @@ jobs:
           AGENT_BRIDGE: '1'
           AGENT_BREAKER: 'on'
           AGENT_SAFETY: 'blackbox'
+          AGENT_NAV: '0'
           AGENT_PRICES: ${{ vars.AGENT_PRICES }}
         run: node tools/agent/canary-report.js --live --hours=24

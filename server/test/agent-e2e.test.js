@@ -114,7 +114,7 @@ test('флаги по умолчанию: агент выключен — отв
   const def=ROUTE.fromEnv({}); assert.equal(def.on,false); assert.equal(def.bridge,false); assert.deepEqual(def.featOff,[]);
   assert.equal(ROUTE.fromEnv({AGENT_V2:'0'}).on,false); assert.equal(RT.enabled({}),false);
   assert.deepEqual(SF.FLAGS,{warn:0, triage:0, blackbox:0, breaker:0});
-  assert.deepEqual(Object.keys(SF.STAMPS),[],'штампов чек-листа нет — поведение-меняющие флаги не включить');
+  assert.deepEqual(SF.GATED.filter(f=>SF.STAMPS[f]),[],'штампов warn/triage нет — поведение-меняющие флаги не включить');
   const lv=SF.live({AGENT_SAFETY:'warn,triage,blackbox'}); assert.equal(lv.flags.warn,0); assert.equal(lv.flags.triage,0); assert.deepEqual(lv.blocked.sort(),['triage','warn']); assert.equal(lv.flags.blackbox,1,'журнал без штампа можно');
   assert.equal(SF.preflight.gate({}).ok,false); assert.equal(SF.preflight.gate({tests:{pass:10,fail:0}, bench:{answer_leaks:1,over_rung_rate:0,twin_exam:1,twin_exam_none:1}, twin:{hyps:{a:{lo:0}}}, leaks:{text_leak:0,inject_admitted:0,admitted_poison:0}}).ok,false,'одна утечка — блок');
   /* выключенные механики вовлечения — те, что не прошли двойник; живой маршрут их не вызывает */
