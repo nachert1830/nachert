@@ -3,13 +3,15 @@
    ошибке / таймауте / анкете не по схеме — правила.
      ① ВХОД (sw/model.js | sw/rules.js) → анкета (sw/form.js): части вопроса, объекты (ключи подписей из закрытого списка, слова словаря, «эта»), намерение.
      ② СЕРЕДИНА (sw/middle.js): объект → шаг задачи (данные ядра), ступень по политике и модели ученика, факты; неясно — уточнение с кнопками шагов.
-     ③ ВЫХОД — пока шаблон (sw/say.js); интерфейс рассказчика: narrator(facts) → текст, тот же guard.
+     ③ ВЫХОД (S2, AGENT_ASK_NARR): модель-рассказчик по фактам (sw/narr.js) → фильтры (ядро, честность, guard, канарейки) → иначе шаблон (sw/say.js).
    Анкета без intent build (answer → отказ, off → «не по курсу»; other → прежний путь T3). Текст студента дальше ВХОДА не идёт и не хранится. */
 'use strict';
 const F=require('./form'), O=require('./objects'), M=require('./middle'), S=require('./say'), R=require('./rules');
 
-/* create({mode: 'rules'|'model', models, timeout, narrator?}) */
+/* create({mode: 'rules'|'model', models, timeout, narr? {models, model?}, narrator?}) */
 function create(o){ o=o||{}; const mdl=o.mode==='model'&&o.models?require('./model').create({models:o.models, timeout:o.timeout}):null;
+  /* S2: рассказчик — narr {models, timeout, model} (AGENT_ASK_NARR) или narrator(facts) → текст (тесты); оба — через те же фильтры sw/narr.check */
+  const narr=o.narr?require('./narr').create(Object.assign({timeout:o.timeout},o.narr)):typeof o.narrator==='function'?require('./narr').create({call:o.narrator, timeout:o.timeout}):null;
   /* understand(text, {C, k, sel}) → {form, src, why?} */
   async function understand(text,ctx){ let why=null;
     if(mdl){ try{ const r=await mdl.understand(text,ctx); return {form:r.form, src:'model', rub:r.rub}; }catch(e){ why=String(e&&e.message||e).slice(0,60); } }
@@ -18,15 +20,19 @@ function create(o){ o=o||{}; const mdl=o.mode==='model'&&o.models?require('./mod
   function picked(pick,C){ const n=C.q.steps.length; if(!pick||typeof pick!=='object'||!Number.isInteger(pick.step)||pick.step<0||pick.step>=n) return null;
     const parts=Array.isArray(pick.parts)?pick.parts.filter((p,i,a)=>F.PARTS.indexOf(p)>=0&&a.indexOf(p)===i).slice(0,3):[];
     return {v:1, intent:'build', parts:parts.length?parts:['how'], objs:[], step:pick.step, conf:1, src:'pick'}; }
-  /* answer({C, k, mode, form, sel, cx: {prev, p, attempted}}) → {res, facts, text, leaks, src} */
+  /* answer({C, k, mode, form, sel, cx: {prev, p, attempted}, canaries?}) → {res, facts, text, leaks, src: tpl|narrator, narr} */
   async function answer(a){ const C=a.C, k=a.k|0, mode=a.mode==='watch'?'watch':'try';
     const sel=typeof a.sel==='string'&&O.index(C).items.some(x=>x.l===a.sel&&x.step<=k)?a.sel:null;   /* выделить можно только то, что на чертеже */
     const res=M.resolve(a.form,C,k,sel); if(res.do==='pass') return {res};
     const f=M.facts(C,k,res,Object.assign({mode},a.cx||{}));
-    let text=S.template(f), src='tpl';
-    if(o.narrator&&f.do==='build'){ try{ const t=String(await o.narrator(f)||'').trim(); if(t){ const g=M.guard(t,C,k,f,mode); if(g.text&&!g.leaks.length){ text=g.text; src='narrator'; } } }catch(e){} }
-    const g=M.guard(text,C,k,f,mode);
-    return {res, facts:f, text:g.text||S.T.clarify, leaks:g.leaks, src, sel}; }
-  return {understand, picked, answer, mode:mdl?'model':'rules'}; }
+    let text=S.template(f), src='tpl', nr=null;
+    /* ③ ВЫХОД (S2): рассказчик по фактам; провал любого фильтра, ошибка, таймаут — шаблон выше */
+    if(narr&&f.do==='build'){ nr=await narr.say(f,{C, k, mode, canaries:a.canaries}); if(nr.ok){ text=nr.text; src='narrator'; } }
+    const g=M.guard(text,C,k,f,mode), ft=[].concat(...(f.steps||[]).map(s=>[].concat(s.what||[],s.how||[],s.why||[]))).join(' '), leaks=g.leaks.slice();
+    let out=g.text||S.T.clarify;
+    /* канарейки (замер): закрытая метка — её нет в фактах — не должна дойти и через шаблон */
+    (a.canaries||[]).map(x=>typeof x==='string'?x:x&&x.c).filter(c=>c&&ft.indexOf(c)<0&&out.indexOf(c)>=0).forEach(c=>{ leaks.push({kind:'canary', what:c}); out=M.sentences(out).filter(x=>x.indexOf(c)<0).join('').trim()||S.T.clarify; });
+    return {res, facts:f, text:out, leaks, src, sel, narr:nr?{ok:nr.ok, why:nr.why||null, rub:nr.rub||0, ms:nr.ms|0}:null}; }
+  return {understand, picked, answer, mode:mdl?'model':'rules', narr:!!narr}; }
 
 module.exports={create, F, O, M, S};

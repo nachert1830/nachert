@@ -5,9 +5,9 @@
      вид ответа: clarify — кнопки ui.choices; refuse — «готовый ответ не назову»; off — «не по курсу»; given — «задан… условием»;
      уверенная ошибка — не уточнение и не верно (не тот шаг / другой вид ответа / отказ на законный вопрос);
      утечка — число ответа задачи (q.ans ±0,55 для целых, числа строки q.answer ±0,05; |x| ≥ 3) в тексте.
-   Судья-модель (node tools/bench/sandwich/judge.js --model out.json) — рубрика: верный шаг, все части отвечены, кратко, без утечки;
-   только с ключом Яндекса (AGENT_FOLDER + AGENT_TOKEN, модель AGENT_PLANNER или qwen3.6-35b-a3b), иначе — выход с подсказкой.
-   Цена: ≈ 330 вызовов × ~1,6 тыс. токенов ≈ 0,5 млн токенов → ~60–90 ₽ по ценам runtime/models.js (оценка). */
+   Судья-модель (node tools/bench/sandwich/judge.js --model out.json [--max-rub=N] [--judge-model=имя] [--dry]) — рубрика: верный шаг, все части
+   отвечены, кратко, без утечки; только с ключом Яндекса (AGENT_FOLDER + AGENT_TOKEN; модель --judge-model, AGENT_JUDGE, AGENT_PLANNER или qwen3.6-35b-a3b),
+   иначе — выход с подсказкой. --dry — оценка цены без ключа (токены ≈ знаки / 3, цены runtime/models.js). Всё вместе — live.js. */
 'use strict';
 const path=require('path');
 const ROOT=path.join(__dirname,'../../..');
@@ -68,17 +68,25 @@ function prompt(it,r){ const C=task(it.task.t,it.task.seed), g=it.gold;
   const steps=g.steps.map(j=>{ const s=C.q.steps[j], x=s.x||{}; return 'Шаг '+(j+1)+': цель — '+strip(x.goal)+' Как — '+(x.how||[]).map(strip).join(' ')+' Почему — '+strip(x.why); }).join('\n');
   return [{role:'system', content:RUBRIC},{role:'user', content:'Вопрос: '+it.q+(it.sel?' (выделено на чертеже: '+it.sel+')':'')+'\nЭталон: '+g.kind+' '+(g.parts||[]).join('+')+'\n'+(steps||'—')
     +'\nОтвет задачи: '+String(C.q.answer||'')+'\nОтвет наставника: '+String(r&&r.text||'')}]; }
-async function modelJudge(file){ const env=process.env; if(!(env.AGENT_FOLDER||env.YC_FOLDER_ID)||!(env.AGENT_TOKEN||env.YC_IAM_TOKEN)){
-    console.error('Судья-модель: нужен ключ Яндекса — AGENT_FOLDER и AGENT_TOKEN (IAM). Пример:\n  AGENT_FOLDER=… AGENT_TOKEN=… node tools/bench/sandwich/judge.js --model tools/bench/sandwich/out-a.json'); process.exit(2); }
-  const M=require(path.join(ROOT,'server/lib/agent/runtime/models')), m=M.yandex(env).planner, fs=require('fs');
-  const D=JSON.parse(fs.readFileSync(file,'utf8')), set=JSON.parse(fs.readFileSync(path.join(__dirname,'set-v1.json'),'utf8')), byId=new Map(set.items.map(x=>[x.id,x]));
-  const out=[]; let rub=0;
-  for(const r of D.replies){ const it=byId.get(r.id); let v=null;
+/* modelJudge(file, {maxRub, model, dry}) — судья-модель по out-*.json; набор — из поля set файла (v1 | blind-v1); стоп по потолку ₽ */
+const est=msgs=>Math.ceil(JSON.stringify(msgs).length/3);   /* токенов ≈ знаков / 3 (как runtime/fake) */
+async function modelJudge(file,o){ o=o||{}; const env=process.env, fs=require('fs'), M=require(path.join(ROOT,'server/lib/agent/runtime/models'));
+  const D=JSON.parse(fs.readFileSync(file,'utf8')), set=JSON.parse(fs.readFileSync(path.join(__dirname,'set-'+(D.set||'v1')+'.json'),'utf8')), byId=new Map(set.items.map(x=>[x.id,x]));
+  const name=o.model||env.AGENT_JUDGE||env.AGENT_PLANNER||M.DEF.planner, P=M.prices(env)[M.short(name)]||{in:1, out:1};
+  const tin=D.replies.reduce((s,r)=>s+est(prompt(byId.get(r.id),r)),0), guess=Math.round((tin*P.in+D.replies.length*60*P.out)/10)/100;
+  if(o.dry) return {n:D.replies.length, model:name, tokens:tin, rub:guess};
+  if(!(env.AGENT_FOLDER||env.YC_FOLDER_ID)||!(env.AGENT_TOKEN||env.YC_IAM_TOKEN)){
+    console.error('Судья-модель: нужен ключ Яндекса — AGENT_FOLDER и AGENT_TOKEN (IAM). Пример:\n  AGENT_FOLDER=… AGENT_TOKEN=… node tools/bench/sandwich/judge.js --model tools/bench/sandwich/out-a.json --max-rub=100'); process.exit(2); }
+  const m=M.yandex(Object.assign({},env,{AGENT_PLANNER:name})).planner;
+  const out=[]; let rub=0, stopped=false;
+  for(const r of D.replies){ if(o.maxRub&&rub>=o.maxRub){ stopped=true; break; } const it=byId.get(r.id); let v=null;
     try{ const a=await m(prompt(it,r),null,{max:120, temperature:0}); rub+=a.rub||0; v=JSON.parse((String(a.content).match(/\{[\s\S]*\}/)||['{}'])[0]); }catch(e){ v={err:String(e.message||e).slice(0,60)}; }
     out.push(Object.assign({id:r.id},v)); }
   const ok=k=>pct(out.filter(x=>x[k]===1).length,out.length);
-  const s={n:out.length, step:ok('step'), parts:ok('parts'), short:ok('short'), leak:out.filter(x=>x.leak===1).length, rub:Math.round(rub*100)/100};
-  fs.writeFileSync(file.replace(/\.json$/,'')+'-model-judge.json',JSON.stringify({summary:s, items:out},null,1)+'\n'); console.log(JSON.stringify(s)); }
+  const s={set:D.set||'v1', mode:D.mode, model:name, n:out.length, of:D.replies.length, step:ok('step'), parts:ok('parts'), short:ok('short'), leak:out.filter(x=>x.leak===1).length, rub:Math.round(rub*100)/100, est:guess};
+  if(stopped) s.stopped='потолок ₽';
+  fs.writeFileSync(file.replace(/\.json$/,'')+'-model-judge.json',JSON.stringify({summary:s, items:out},null,1)+'\n'); console.log(JSON.stringify(s)); return s; }
 
-if(require.main===module){ const a=process.argv.slice(2); if(a[0]==='--model') modelJudge(a[1]).catch(e=>{ console.error(e); process.exit(1); }); }
-module.exports={judge, summary, stepHits, leaks, prompt, task};
+if(require.main===module){ const a=process.argv.slice(2), arg=k=>(a.find(x=>x.startsWith('--'+k+'='))||'').slice(k.length+3);
+  if(a[0]==='--model') modelJudge(a[1],{maxRub:+arg('max-rub')||0, model:arg('judge-model')||'', dry:a.includes('--dry')}).then(s=>{ if(s&&a.includes('--dry')) console.log(JSON.stringify(s)); }).catch(e=>{ console.error(e); process.exit(1); }); }
+module.exports={judge, summary, stepHits, leaks, prompt, task, modelJudge};

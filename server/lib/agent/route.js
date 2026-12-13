@@ -46,6 +46,8 @@
      AGENT_ASK_SW=1|model (S1, вдобавок к AGENT_ASK; по умолчанию выкл.) — сэндвич «как построить X и почему» (ask/sw/): ВХОД (анкета: правила + M1 |
         понимальщик на модели, CaMeL) → СЕРЕДИНА (объект → шаг задачи, ступень, факты) → шаблон; /turn принимает sel (выделенный объект чертежа)
         и pick {step, parts} (кнопка уточнения); ui.ask.do build|given|clarify|refuse|unknown, ui.ask.sw, ui.choices [{step, parts, label}].
+     AGENT_ASK_NARR=1 (S2, вдобавок к AGENT_ASK_SW; по умолчанию выкл.) — ВЫХОД сэндвича: ответ формулирует модель-рассказчик (planner рантайма) только по
+        фактам СЕРЕДИНЫ (без текста студента и ответа задачи); фильтры ask/sw/narr.js, провал — шаблон S1; ui.ask.sw.say tpl|narrator.
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
@@ -65,6 +67,7 @@ function fromEnv(env){ env=env||{};
     askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
     askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
     askSw:ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_ASK_SW||'').trim())?'model':ON.test(String(env.AGENT_ASK_SW||''))?'rules':''):''};
+  c.askNarr=!!c.askSw&&ON.test(String(env.AGENT_ASK_NARR||''));
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -112,7 +115,8 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   /* AGENT_ASK_MEM (T5): персонализация по модели ученика; сигналы вопросов (структура, без текста) — только при согласии моста */
   const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
   /* AGENT_ASK_SW (S1): сэндвич «как построить X и почему» — '1' ВХОД правилами + M1, 'model' — понимальщик на модели рантайма (reader), при ошибке — правила */
-  const sw=a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models, timeout:a.askTimeout}):null;
+  /* AGENT_ASK_NARR (S2, вдобавок к AGENT_ASK_SW): ответ формулирует модель-рассказчик (planner рантайма) только по фактам СЕРЕДИНЫ; провал фильтров — шаблон */
+  const sw=a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models, timeout:a.askTimeout, narr:a.askNarr?{models}:null}):null;
   const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model, mem, sw}):null;
   return {rt, learner, features, coach, ask, model, mem}; }
 

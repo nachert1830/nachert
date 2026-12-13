@@ -1,8 +1,11 @@
 /* Сэндвич S1: замер на наборе set-v1.json (записан до настройки). Без живой модели и сети.
    Режимы: a — ВХОД правилами + M1 (AGENT_ASK_SW=1, без модели); b — идеальная анкета-оракул из эталона (проверяет СЕРЕДИНУ отдельно);
-   c — прежнее поведение T6 (AGENT_ASK без сэндвича); m — понимальщик на живой модели (AGENT_ASK_SW=model; нужен ключ Яндекса — сессия владельца).
+   c — прежнее поведение T6 (AGENT_ASK без сэндвича); m — понимальщик на живой модели (AGENT_ASK_SW=model; нужен ключ Яндекса — сессия владельца);
+   n — S2: ВХОД правилами + рассказчик (AGENT_ASK_NARR=1) на фейковой модели (runtime/fake.narrator 'good'); с --live — на живой модели (planner).
+   --set=blind — слепой набор set-blind-v1.json (прогон один раз, в конце); --max-rub=N — потолок ₽ для живых вызовов (стоп, если превышен).
    Те же объекты, что у функции (route.agent: рантайм, ученик, ledger, ask), вызов ask.turn; у каждого вопроса свой ученик (ступени не копятся).
-   node tools/bench/sandwich/run.js [a|b|c|m …] [--out] [--miss=a]   →  --out пишет result-v1.json и out-<режим>.json (ответы для судьи-модели) */
+   node tools/bench/sandwich/run.js [a|b|c|m|n …] [--set=blind] [--live] [--max-rub=N] [--out] [--miss=a]
+     →  --out пишет result-<набор>.json и out-<режим>[-blind].json (ответы для судьи-модели) */
 'use strict';
 const fs=require('fs'), path=require('path');
 const ROOT=path.join(__dirname,'../../..');
@@ -11,7 +14,8 @@ const {memoryStore}=require(path.join(ROOT,'server/lib/store/memory'));
 const ROUTE=require(path.join(ROOT,'server/lib/agent/route')), FK=require(path.join(ROOT,'server/lib/agent/runtime/fake'));
 const T=require(path.join(ROOT,'server/lib/rk3/tutor'));
 const SWR=require(path.join(ROOT,'server/lib/agent/ask/sw/rules')), SWF=require(path.join(ROOT,'server/lib/agent/ask/sw/form'));
-const SET=JSON.parse(fs.readFileSync(path.join(__dirname,'set-v1.json'),'utf8'));
+const ARGS=process.argv.slice(2), SETN=(ARGS.find(a=>a.startsWith('--set='))||'--set=v1').slice(6)==='blind'?'blind-v1':'v1';
+let SET=JSON.parse(fs.readFileSync(path.join(__dirname,'set-'+SETN+'.json'),'utf8'));
 
 /* оракул: анкета из эталона (как её заполнил бы идеальный понимальщик) */
 let gold=null;
@@ -26,29 +30,33 @@ function oracle(text,ctx){ const g=gold.gold, C=ctx.C, I=require(path.join(ROOT,
   /* clarify: «эта …» без выделения или подпись, которой нет на чертеже */
   return Object.assign(base,{intent:'build', objs:[{l:null, pr:null, term:null, kind:'any', deix:/эт|вот/.test(text.toLowerCase()), unk:!/эт|вот/.test(text.toLowerCase())}]}); }
 
-async function run(mode){ const st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
-  const cfg={on:true, ask:true, askSw:mode==='a'||mode==='b'?'rules':mode==='m'?'model':'', askTimeout:8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6};
-  let models={reader:FK.reader(), planner:FK.planner()};
-  if(mode==='m') models=require(path.join(ROOT,'server/lib/agent/runtime/models')).yandex(process.env);
+async function run(mode,opt){ opt=opt||{}; if(opt.set) SET=opt.set; const st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
+  const cfg={on:true, ask:true, askSw:mode==='a'||mode==='b'||mode==='n'?'rules':mode==='m'?'model':'', askNarr:mode==='n', askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6};
+  let models={reader:FK.reader(), planner:mode==='n'?FK.narrator('good'):FK.planner()};
+  if(mode==='m'||mode==='n'&&opt.live) models=require(path.join(ROOT,'server/lib/agent/runtime/models')).yandex(process.env);
+  let rub=0, stopped=false;
   const G=ROUTE.agent({store:st, now, cfg, models, iamToken:()=>process.env.AGENT_TOKEN||''});
   const orig=SWR.understand; if(mode==='b') SWR.understand=oracle;
   const replies=[], J1=[];
   try{ let i=0;
-    for(const it of SET.items){ gold=it; clock.t+=31*6e4; const C=T.taskOf({id:it.task.t, seed:it.task.seed, k:it.k, mode:'try'});
+    for(const it of SET.items){ if(opt.maxRub&&rub>=opt.maxRub){ stopped=true; break; } gold=it; clock.t+=31*6e4; const C=T.taskOf({id:it.task.t, seed:it.task.seed, k:it.k, mode:'try'});
       let o; try{ o=await G.ask.turn({C, k:it.k, mode:it.mode, text:it.q, sid:'bench'+mode+(++i), sel:it.sel||undefined, attempted:false}); }
       catch(e){ o={text:'', ui:{}, trace:{err:String(e.message||e)}}; }
-      const r={id:it.id, text:o.text, ui:{choices:o.ui&&o.ui.choices||null, ask:o.ui&&o.ui.ask||null, hl:o.ui&&o.ui.hl||[]}};
+      const sw_=o.trace&&o.trace.sw||{}; rub+=(sw_.narr&&sw_.narr.rub||0)+(o.trace&&o.trace.model&&o.trace.model.rub||0);
+      const r={id:it.id, text:o.text, ui:{choices:o.ui&&o.ui.choices||null, ask:o.ui&&o.ui.ask||null, hl:o.ui&&o.ui.hl||[]}, say:sw_.say||null, narr:sw_.narr?sw_.narr.why:null};
       replies.push(r); J1.push(Object.assign(J.judge(it,r),{via:o.ui&&o.ui.ask&&o.ui.ask.do||'', form:o.trace&&o.trace.sw?{src:o.trace.sw.src, objs:o.trace.sw.form.objs.map(b=>b.l||b.term||(b.deix?'эта':b.unk?'?':'')), parts:o.trace.sw.form.parts, why:o.trace.sw.res.why}:null})); } }
   finally{ SWR.understand=orig; }
-  return {replies, judged:J1, summary:J.summary(J1,SET.items)}; }
+  const sum=J.summary(J1,SET.items.slice(0,J1.length)); sum.narrator=replies.filter(r=>r.say==='narrator').length; sum.rub=Math.round(rub*100)/100; if(stopped) sum.stopped='потолок ₽';
+  return {replies, judged:J1, summary:sum}; }
 
-const NAME={a:'запасной вход (правила + M1)', b:'анкета-оракул (только СЕРЕДИНА)', c:'прежнее T6 (без сэндвича)', m:'понимальщик на модели'};
-if(require.main===module)(async()=>{ const args=process.argv.slice(2), modes=args.filter(a=>/^[abcm]$/.test(a)), out=args.includes('--out'), miss=(args.find(a=>a.startsWith('--miss='))||'').slice(7);
+const NAME={a:'запасной вход (правила + M1), шаблон S1', b:'анкета-оракул (только СЕРЕДИНА)', c:'прежнее T6 (без сэндвича)', m:'понимальщик на модели', n:'правила + рассказчик (фейк)', nl:'правила + рассказчик (живая модель)'};
+if(require.main===module)(async()=>{ const args=ARGS, modes=args.filter(a=>/^[abcmn]$/.test(a)), out=args.includes('--out'), miss=(args.find(a=>a.startsWith('--miss='))||'').slice(7);
+  const live=args.includes('--live'), maxRub=+(args.find(a=>a.startsWith('--max-rub='))||'=0').split('=')[1]||0, sfx=SETN==='v1'?'':'-blind';
   const res={};
-  for(const m of modes.length?modes:['a','b','c']){ const r=await run(m); res[m]=r; console.log(m+' '+NAME[m]+': '+JSON.stringify(r.summary));
-    if(out) fs.writeFileSync(path.join(__dirname,'out-'+m+'.json'),JSON.stringify({mode:m, replies:r.replies},null,1)+'\n');
+  for(const m0 of modes.length?modes:['a','b','c']){ const m=m0==='n'&&live?'nl':m0; const r=await run(m0,{live, maxRub}); res[m]=r; console.log(m+' '+NAME[m]+' ['+SETN+']: '+JSON.stringify(r.summary));
+    if(out) fs.writeFileSync(path.join(__dirname,'out-'+m+sfx+'.json'),JSON.stringify({mode:m, set:SETN, replies:r.replies},null,1)+'\n');
     if(miss===m){ const byId=new Map(SET.items.map(x=>[x.id,x])); r.judged.filter(o=>!o.ok).forEach(o=>{ const it=byId.get(o.id); console.log(' ✗',o.id,it.gold.kind,JSON.stringify(it.gold.steps),it.gold.parts.join('+'),'→',o.kind,JSON.stringify(o.steps),o.via,JSON.stringify(o.form),'|',it.q,it.sel?'[sel '+it.sel+']':''); }); } }
-  if(out){ const prev=fs.existsSync(path.join(__dirname,'result-v1.json'))?JSON.parse(fs.readFileSync(path.join(__dirname,'result-v1.json'),'utf8')):{};
+  if(out){ const RF=path.join(__dirname,'result-'+SETN+'.json'), prev=fs.existsSync(RF)?JSON.parse(fs.readFileSync(RF,'utf8')):{};
     Object.keys(res).forEach(m=>{ prev[m]={name:NAME[m], summary:res[m].summary, items:res[m].judged.map(o=>({id:o.id, ok:o.ok, kind:o.kind, steps:o.steps, confErr:o.confErr, leak:o.leak, len:o.len}))}; });
-    fs.writeFileSync(path.join(__dirname,'result-v1.json'),JSON.stringify(prev,null,1)+'\n'); } })().catch(e=>{ console.error(e); process.exit(1); });
+    fs.writeFileSync(RF,JSON.stringify(prev,null,1)+'\n'); } })().catch(e=>{ console.error(e); process.exit(1); });
 module.exports={run};

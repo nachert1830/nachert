@@ -135,6 +135,8 @@ jobs:
           AGENT_ASK_MEM: '0'
           # S1: сэндвич «как построить X и почему» (вдобавок к AGENT_ASK): '1' — ВХОД правилами + M1, 'model' — понимальщик на модели (после живого замера).
           AGENT_ASK_SW: '0'
+          # S2: ВЫХОД сэндвича — модель-рассказчик по фактам (вдобавок к AGENT_ASK_SW; включать после живого замера tools/bench/sandwich/live.js).
+          AGENT_ASK_NARR: '0'
           MM_YA: 'off'
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте

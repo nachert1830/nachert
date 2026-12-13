@@ -229,23 +229,25 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     else u=await o.sw.understand(inp.text,{C, k, sel:inp.sel});
     const form=u.form; if(form.intent==='other') return null;
     const cx=await ctxOf(sid,C,k,F);
-    const r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:{prev:cx.prev, p:cx.p, attempted:!!inp.attempted}});
+    const r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:{prev:cx.prev, p:cx.p, attempted:!!inp.attempted}, canaries:inp.canaries});
     if(r.res.do==='pass') return null;
     const f=r.facts, d=SWDO[f.do]||'unknown', decision_id=did(), st=f.steps&&f.steps[0];
     let rung=Math.max(0,cx.prev);
     if(f.do==='build'&&st&&st.j===k&&st.rung>cx.prev&&sid&&o.store){ rung=st.rung;
       try{ const Lg=await ledger.load(sid,C,k); await ledger.commit(sid,C,k,Object.assign({},Lg.step,{prev:st.rung, hints:(Lg.step.hints|0)+1}),null,null); }catch(e){} }
-    const hl=(f.do==='build'&&st?st.labels:[]).filter(l=>labels.indexOf(l)>=0).slice(0,6);   /* подсветка — только видимое (шаги 0..k, условие) */
+    /* подсветка (S2): объекты, названные в ответе, затем объекты шага — только видимое на чертеже (шаги 0..k и условие), не больше 6 */
+    const vis=require('./sw/objects').visible(C,k).map(x=>x.l).filter((x,i,a)=>a.indexOf(x)===i);
+    const hl=(f.do==='build'&&st?UI.marks(r.text,vis).concat(st.labels.filter(l=>vis.indexOf(l)>=0)):[]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,6);
     if(f.do==='given') (f.given||[]).forEach(key=>require('./sw/objects').index(C).items.filter(x=>x.key===key&&x.step<0).forEach(x=>{ if(hl.length<6&&hl.indexOf(x.l)<0) hl.push(x.l); }));
     const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:r.text, hl});
     const next=LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))];
     ui.buttons=[next,'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS);
-    ui.ask={intent:form.intent, do:d, conf:form.conf, topic:null, sw:{src:u.src, parts:f.parts.slice(), steps:(f.steps||[]).map(s=>s.j), rung:st?st.rung:null, objs:form.objs.map(b=>b.l).filter(Boolean)}};
+    ui.ask={intent:form.intent, do:d, conf:form.conf, topic:null, sw:{src:u.src, say:r.src, parts:f.parts.slice(), steps:(f.steps||[]).map(s=>s.j), rung:st?st.rung:null, objs:form.objs.map(b=>b.l).filter(Boolean)}};
     ui.choices=f.do==='clarify'?f.choices.map(c=>({step:c.step, parts:c.parts, label:c.label})):null;
     ui.show=null; ui.site=null;
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:form.intent==='build'?'explain':form.intent, do:d, tp:null, c:Math.round(form.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
     return {text:r.text, rung, action:'none', decision_id, ui, trace:{ask:{intent:form.intent, decision:'sw', conf:form.conf, do:d, why:r.res.why, topic:null, scrubbed:false, prev:cx.prev, p:cx.p},
-      sw:{form, src:u.src, why:u.why||null, res:r.res, facts:f, say:r.src}, leaks:r.leaks}}; }
+      sw:{form, src:u.src, why:u.why||null, res:r.res, facts:f, say:r.src, narr:r.narr||null}, leaks:r.leaks}}; }
   return {turn, ctxOf}; }
 
 module.exports={create, read, plan, validate, safe, cleanEv, INTENTS, DOS, SRC, T, RX_ANS, RX_LOST};

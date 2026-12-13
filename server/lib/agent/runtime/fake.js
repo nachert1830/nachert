@@ -34,4 +34,24 @@ function planner(mode,o){ mode=mode||'tools'; o=o||{}; const f=async(msgs,tools)
     const top=open[open.length-1]; if(top) L.push(top.rung==='name'?'Этот шаг про: '+top.text+'.':top.text);
     return res('gpt-oss-120b',msgs,L.join(' ')); }; f.model='gpt-oss-120b'; return f; }
 
-module.exports={reader,planner};
+/* narrator (S2, ВЫХОД сэндвича): видит только факты (sw/narr.prompt). 'good' — послушный: по каждой части 1–3 фразы из фактов, на «ты»;
+   'english' — по-английски; 'garbage' — мусор; 'invent' — выдуманные точка, шаг и число; 'method' — чужой способ; 'long' — пересказ всего подряд;
+   'empty' — пусто; 'slow' — дольше таймаута; 'throw' — ошибка сети; o.text — свой текст (утечки в тестах) */
+function narrator(mode,o){ mode=mode||'good'; o=o||{}; const f=async(msgs)=>{ const u=msgs[msgs.length-1].content, b=JSON.parse((u.match(/^Факты: (.*)$/m)||[])[1]||'{}');
+    const M_='qwen3.6-35b-a3b', sent=t=>(String(t||'').match(/[^.!?]+(?:[.!?]+|$)/g)||[]).map(x=>x.trim()).filter(Boolean);
+    if(mode==='throw') throw new Error('сеть');
+    if(mode==='slow'){ await new Promise(r=>setTimeout(r,o.ms||200)); }
+    if(o.text!=null) return res(M_,msgs,typeof o.text==='function'?o.text(b):o.text);
+    if(mode==='empty') return res(M_,msgs,'');
+    if(mode==='english') return res(M_,msgs,'Step '+b.step+': draw the line through the point and find the intersection, because the planes meet there.');
+    if(mode==='garbage') return res(M_,msgs,'ааааааааа ... '+'ы'.repeat(40));
+    if(mode==='invent') return res(M_,msgs,'Это шаг 17. Проведи через точку Q″ прямую под углом 37,5° и отложи 12 мм — точка 99′ и есть ответ.');
+    if(mode==='method') return res(M_,msgs,'Здесь проще способом замены плоскостей: введи новую плоскость проекций π₄ и спроецируй на неё всё построение.');
+    if(mode==='long') return res(M_,msgs,[].concat(b.what||[],b.how||[],b.why||[],b.how||[],b.why||[]).join(' '));
+    /* good: вступление + по каждой части не больше 2 фраз её поля */
+    const W={past:'Это шаг '+b.step+', ты его уже прошёл.', now:'Это твой текущий шаг '+b.step+'.', next:'Это шаг '+b.step+', до него ещё дойдём — пока только идея.'}, L=[W[b.when]||''];
+    for(const p of b.parts||[]){ const src=p==='how'?[].concat(b.how||[]).join(' '):p==='why'?b.why:b.what; const S=sent(src).slice(0,2);
+      if(!S.length) continue; L.push((p==='why'?'Почему так: ':'')+S.join(' ')); }
+    return res(M_,msgs,L.filter(Boolean).join(' ')); }; f.model='qwen3.6-35b-a3b'; return f; }
+
+module.exports={reader,planner,narrator};

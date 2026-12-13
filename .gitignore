@@ -3,3 +3,4 @@ node_modules
 new/_build_t.html
 new/_build_b/
 tools/bench/sandwich/out-*.json
+tools/bench/sandwich/live-report.json
