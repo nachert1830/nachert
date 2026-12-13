@@ -23,7 +23,7 @@ test('флаг AGENT_ASK_CACHE: по умолчанию выкл., только 
   assert.equal(ROUTE.fromEnv({AGENT_ASK:'1', AGENT_ASK_SW:'1'}).askCache,false);
   assert.equal(ROUTE.fromEnv({AGENT_ASK:'1', AGENT_ASK_SW:'1', AGENT_ASK_CACHE:'1'}).askCache,true);
   assert.equal(ROUTE.fromEnv({AGENT_ASK:'1', AGENT_ASK_CACHE:'1'}).askCache,false);
-  const fs=require('fs'), path=require('path'); assert.match(fs.readFileSync(path.join(__dirname,'../../.github/workflows/club.yml'),'utf8'),/AGENT_ASK_CACHE: '0'/);
+  const fs=require('fs'), path=require('path'); assert.match(fs.readFileSync(path.join(__dirname,'../../.github/workflows/club.yml'),'utf8'),/AGENT_ASK_CACHE: '1'/);
   assert.match(fs.readFileSync(path.join(__dirname,'../tools/deploy.js'),'utf8'),/'AGENT_ASK_CACHE'/);
   /* без флага: тот же ответ, рассказчик зовётся каждый раз, в ag_ix нет 'swc|' */
   const C=task('perp',2,3), A=agent({cache:false}), B=agent();

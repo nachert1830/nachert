@@ -21,7 +21,7 @@ test('флаг AGENT_ASK_MEMO: по умолчанию выкл., только �
   assert.equal(ROUTE.fromEnv({AGENT_ASK:'1', AGENT_ASK_SW:'1'}).askMemo,false);
   assert.equal(ROUTE.fromEnv({AGENT_ASK:'1', AGENT_ASK_SW:'1', AGENT_ASK_MEMO:'1'}).askMemo,true);
   assert.equal(ROUTE.fromEnv({AGENT_ASK:'1', AGENT_ASK_MEMO:'1'}).askMemo,false);
-  const fs=require('fs'), path=require('path'); assert.match(fs.readFileSync(path.join(__dirname,'../../.github/workflows/club.yml'),'utf8'),/AGENT_ASK_MEMO: '0'/);
+  const fs=require('fs'), path=require('path'); assert.match(fs.readFileSync(path.join(__dirname,'../../.github/workflows/club.yml'),'utf8'),/AGENT_ASK_MEMO: '1'/);
   assert.match(fs.readFileSync(path.join(__dirname,'../tools/deploy.js'),'utf8'),/'AGENT_ASK_MEMO'/);
 });
 

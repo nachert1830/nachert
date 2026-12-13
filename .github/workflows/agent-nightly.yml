@@ -54,7 +54,7 @@ jobs:
           AGENT_OUT: '1'        # флаги выпуска — те же, что в club.yml: штамп чек-листа привязан к их набору (safety → bound)
           AGENT_BRIDGE: '1'
           AGENT_NAV: '0'
-          AGENT_CHAIN: '0'          # лестница моделей (runtime/chain.js): вкл. — после хаос-теста и замера (docs/agent/TASK-ANTIFRAGILE.md)
+          AGENT_CHAIN: '1'          # лестница моделей Яндекса (runtime/chain.js): вкл. 13.12 — хаос-тест зелёный; без зарубежной модели
         run: node tools/agent-nightly.js --live
       - name: Сводка канарейки за сутки
         if: steps.flag.outputs.on == 'yes'
@@ -67,5 +67,5 @@ jobs:
           AGENT_BREAKER: 'on'
           AGENT_SAFETY: 'blackbox'
           AGENT_NAV: '0'
-          AGENT_CHAIN: '0'          # лестница моделей (runtime/chain.js): вкл. — после хаос-теста и замера (docs/agent/TASK-ANTIFRAGILE.md)
+          AGENT_CHAIN: '1'          # лестница моделей Яндекса (runtime/chain.js): вкл. 13.12 — хаос-тест зелёный; без зарубежной модели
         run: node tools/agent/canary-report.js --live --hours=24
