@@ -818,7 +818,7 @@ function createApp(o){
   TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,iamToken:o.iamToken,log,
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});
   /* Агент «Мармелад-2» (lib/agent/route.js): только с AGENT_V2 — иначе маршруты не регистрируются */
-  AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels});
+  AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels,foreign:o.agentForeign});
 
   /* ── маршрутизация ── */
   async function handle(req){ let res, cookie=null;

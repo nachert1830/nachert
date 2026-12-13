@@ -53,6 +53,10 @@
      AGENT_ASK_CACHE=1 (S5, вдобавок к AGENT_ASK_SW; по умолчанию выкл.) — кэш частых вопросов (ask/sw/cache.js): текст рассказчика по структуре СЕРЕДИНЫ
         (ag_ix 'swc|' + хэш, TTL 7 дней, без текста студента и псевдонима), анкета понимальщика — в памяти процесса по HMAC с солью процесса;
         из кэша — только после повторной проверки фильтрами хода; счётчики попаданий — в сводку канарейки (tday: nh, nm, uh, um).
+     AGENT_FOREIGN=1 (H, вдобавок к AGENT_ASK_SW; по умолчанию выкл.; нужен PROXYAPI_KEY) — первая ступень обеих моделей сэндвича — Claude Haiku 5.5 через ProxyAPI
+        (runtime/foreign.js): понимальщик (при AGENT_ASK_SW=model) и рассказчик (при AGENT_ASK_NARR); провал — модель Яндекса, затем правила / шаблон.
+        Общий FOREIGN_AI не смотрится. AGENT_FOREIGN_CONSENT=1 — Haiku только при согласии моста; AGENT_FOREIGN_TIMEOUT — мс (6000).
+        Журнал: trace.sw.who {u, n, f}, строка agent.ask (by), сводка tday (hu, hn, hf — только числа).
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
@@ -75,6 +79,8 @@ function fromEnv(env){ env=env||{};
   c.askNarr=!!c.askSw&&ON.test(String(env.AGENT_ASK_NARR||''));
   c.askMemo=!!c.askSw&&ON.test(String(env.AGENT_ASK_MEMO||''));
   c.askCache=!!c.askSw&&ON.test(String(env.AGENT_ASK_CACHE||''));
+  /* H: Haiku через ProxyAPI — свой флаг агента (FOREIGN_AI не смотрится); ключ — функцией, в JSON конфигурации не попадает */
+  c.foreign=c.askSw?require('./runtime/foreign').cfgOf(env):null;
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -123,7 +129,10 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
   /* AGENT_ASK_SW (S1): сэндвич «как построить X и почему» — '1' ВХОД правилами + M1, 'model' — понимальщик на модели рантайма (reader), при ошибке — правила */
   /* AGENT_ASK_NARR (S2, вдобавок к AGENT_ASK_SW): ответ формулирует модель-рассказчик (planner рантайма) только по фактам СЕРЕДИНЫ; провал фильтров — шаблон */
-  const sw=a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models, timeout:a.askTimeout, narr:a.askNarr?{models}:null, cache:a.askCache?{store, now}:null}):null;
+  /* AGENT_FOREIGN (H): Haiku через ProxyAPI — первая ступень понимальщика и рассказчика; deps.foreign — фейк (тесты, замер), deps.pxHttp — фейковый ProxyAPI */
+  const fc=a.ask&&a.askSw&&a.foreign?(deps.foreign||require('./runtime/foreign').create(a.foreign,{http:deps.pxHttp})):null;
+  const foreign=fc?{call:fc, timeout:a.foreign.timeout||6000, consent:a.foreign.consent?(sid=>BR_().consented(store,sid)):null}:null;
+  const sw=a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models, timeout:a.askTimeout, narr:a.askNarr?{models}:null, cache:a.askCache?{store, now}:null, foreign}):null;
   /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
   const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model, mem, sw, memo:!!(sw&&a.askMemo)}):null;
   return {rt, learner, features, coach, ask, model, mem, sw}; }
@@ -194,10 +203,12 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
       try{ o=await get().ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
       catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
-      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache;
-      /* S5: попадания / промахи кэша (только числа) и ₽ моделей сэндвича — в сводку канарейки */
-      await tday(Object.assign({ask:1, leaks:(o.trace.leaks||[]).length},sc?{rub:+o.trace.sw.rub||0, nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{}));
-      try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length})); }catch(e){}
+      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who;
+      /* S5: попадания / промахи кэша (только числа) и ₽ моделей сэндвича — в сводку канарейки; H: ответила ли Haiku (вход / выход), провалы ступени Haiku */
+      await tday(Object.assign({ask:1, leaks:(o.trace.leaks||[]).length},sc?{rub:+o.trace.sw.rub||0, nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{},
+        who?{hu:who.u==='haiku'?1:0, hn:who.n==='haiku'?1:0, hf:who.f.filter(x=>/^h:/.test(x)).length}:{}));
+      try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify(Object.assign({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length},
+        o.trace.sw&&o.trace.sw.who?{by:o.trace.sw.who}:{}))); }catch(e){}
       let ui=o.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
       return json(200,{text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui}); }
     const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');

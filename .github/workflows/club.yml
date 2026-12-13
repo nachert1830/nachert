@@ -141,6 +141,11 @@ jobs:
           AGENT_ASK_MEMO: '0'
           # S5: кэш частых вопросов сэндвича (текст рассказчика по структуре СЕРЕДИНЫ, анкета понимальщика — в памяти процесса; вдобавок к AGENT_ASK_SW).
           AGENT_ASK_CACHE: '0'
+          # H (13.12, решение владельца): Claude Haiku 5.5 через ProxyAPI (секрет PROXYAPI_KEY) — первая ступень понимальщика и рассказчика сэндвича
+          # (Haiku → Яндекс → правила / шаблон). Действует, только когда включены AGENT_ASK_SW=model / AGENT_ASK_NARR. Общий FOREIGN_AI не трогается.
+          # AGENT_FOREIGN_CONSENT: '0' — согласия оформляет владелец; '1' — Haiku только для ученика с согласием моста.
+          AGENT_FOREIGN: '1'
+          AGENT_FOREIGN_CONSENT: '0'
           MM_YA: 'off'
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте

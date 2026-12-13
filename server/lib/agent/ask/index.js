@@ -231,14 +231,14 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     /* S4: прошлый ход (структура) — вход анкеты: модели — только номер шага, части и ключи подписей; правила — sw/memo.apply */
     if(memo&&!inp.pick) mem=await memo.get(sid,C,k);
     if(inp.pick){ const f=o.sw.picked(inp.pick,C); if(!f) return null; u={form:f, src:'pick'}; }
-    else u=await o.sw.understand(inp.text,Object.assign({C, k, sel:inp.sel},mem&&mem.j!=null?{memo:{j:mem.j, parts:mem.parts.slice(), objs:mem.objs.map(b=>b.l)}}:{}));
+    else u=await o.sw.understand(inp.text,Object.assign({C, k, sel:inp.sel},mem&&mem.j!=null?{memo:{j:mem.j, parts:mem.parts.slice(), objs:mem.objs.map(b=>b.l)}}:{}),{sid});   /* sid — только для проверки согласия (H), модели не уходит */
     if(memo&&!inp.pick){ const a=MEMO.apply(u.form,mem,inp.text,{C, k, sel:inp.sel}); u=Object.assign({},u,{form:a.form}); mm=a.memo; }
     const form=u.form; if(form.intent==='other') return null;
     const cx=await ctxOf(sid,C,k,F);
     /* S4: второе «не понял» подряд — не пересказ, а кнопка подсказки по лестнице: ступень открывает политика (кнопка → рантайм), не текст */
     if(mm.offer) return offerTurn(C,k,sid,F,form,mem,cx,u);
     const r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:Object.assign({prev:cx.prev, p:cx.p, attempted:!!inp.attempted},mm.again?{again:true, hold:true}:{}), canaries:inp.canaries,
-      memo:mm.use?(mm.again?'again':'prev'):null});   /* S5: режим памяти — в ключ кэша рассказчика (again не кэшируется) */
+      memo:mm.use?(mm.again?'again':'prev'):null, sid});   /* S5: режим памяти — в ключ кэша рассказчика (again не кэшируется); H: sid — только согласие */
     if(r.res.do==='pass') return null;
     const f=r.facts, d=SWDO[f.do]||'unknown', decision_id=did(), st=f.steps&&f.steps[0];
     let rung=Math.max(0,cx.prev);
@@ -258,7 +258,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     ui.show=null; ui.site=null;
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:form.intent==='build'?'explain':form.intent, do:d, tp:null, c:Math.round(form.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
     return {text:r.text, rung, action:'none', decision_id, ui, trace:{ask:{intent:form.intent, decision:'sw', conf:form.conf, do:d, why:r.res.why, topic:null, scrubbed:false, prev:cx.prev, p:cx.p},
-      sw:{form, src:u.src, why:u.why||null, res:r.res, facts:f, say:r.src, narr:r.narr||null, cache:{n:r.cache||null, u:u.cache||null}, rub:(u.rub||0)+(r.narr&&r.narr.rub||0)}, leaks:r.leaks}}; }
+      sw:{form, src:u.src, why:u.why||null, res:r.res, facts:f, say:r.src, narr:r.narr||null, cache:{n:r.cache||null, u:u.cache||null}, rub:(u.rub||0)+(r.narr&&r.narr.rub||0),
+        /* H: журнал хода — какая ступень ответила на ВХОДЕ (haiku | yandex | rules | cache | pick) и ВЫХОДЕ (haiku | yandex | cache | tpl), коды провалов; без текста */
+        who:{u:u.by||u.src, n:r.by||null, f:(u.f||[]).concat(r.f||[])}}, leaks:r.leaks}}; }
   /* S4: предложение подсказки (второе «не понял»): короткий текст без фактов шага + кнопки лестницы; ledger не двигается, память — n + 1 */
   async function offerTurn(C,k,sid,F,form,mem,cx,u){ const next=LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))], decision_id=did();
     const text=require('./sw/say').T.offer(UI.LABELS[next]), rung=Math.max(0,cx.prev);
