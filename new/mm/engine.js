@@ -6,7 +6,7 @@
         (что такое · как построить · почему · покажи · в 3D · ошибки · пример · проверь себя · подробнее);
      4. Выученное — ответы старшей модели, прошедшие фильтр честности и продвинутые сервером (/api/mm/learned, mm/learned.json),
         и выученные в этом браузере (localStorage mm_learned) — отвечаются без сети;
-     5. Старшая модель — MM.deep(): сервер /api/mm/ask (Claude Haiku) с контекстом из карты знаний, фильтр честности ядра; ответ
+     5. Старшая модель — MM.deep(): сервер /api/mm/ask (Yandex AI Studio, как у Мармелада-2) с контекстом из карты знаний, фильтр честности ядра; ответ
         запоминается (шаг 4) — в следующий раз без модели.
    Диалог: «а почему?», «покажи в 3D», «подробнее», «пример» без объекта — про прошлую тему (sessionStorage mm_ctx).
    MM.ask(текст, {where}) → ответ {t, d, sources, actions, via, conf, unit} | null; MM.deep(текст) → Promise<ответ>;
@@ -32,8 +32,8 @@ var INT={
   calc:['найди','найти','вычисли','посчитай','сколько','чему равн','определи','какая длин','какой угол','расстояни','какая кривая','что получится','какая фигура','какой будет','что будет'],
   mistake:['ошиб','косяк','не сход','неправильн','частые','ловушк','что не так'],
   example:['пример','например','на примере','покажи пример'],
-  check:['проверь меня','проверь себя','спроси меня','тест','вопрос на защит','погоняй','проверка','экзамен меня','поспрашивай'],
-  more:['подробн','ещё','еще','детальн','развернут','больше'],
+  check:['проверь меня','проверь себя','проверить себя','проверить меня','проверь мои','проверь знани','протестируй','спроси меня','тест','вопрос на защит','погоняй','проверка','экзамен меня','поспрашивай'],
+  more:[' подробн',' ещё ',' еще ',' детальн',' развернут',' больше '],   /* с границей слова: «наибольшего» — не «больше» */
   compare:['чем отлича','разниц','отличие','в чем разница','сравни','отличается от','отличаются'],
   next:['дальше','следующ','а потом','что потом']};
 function intents(raw){ var s=' '+raw+' ', out={}; for(var k in INT){ INT[k].forEach(function(w){ if(s.indexOf(w)>=0) out[k]=Math.max(out[k]||0,w.length>4?1:0.8); }); } return out; }
@@ -66,7 +66,7 @@ var SITE=[
   {id:'who',q:'Кто ты, Наставник?',a:'Я Наставник — один помощник сайта: объясняю теорию, любое построение показываю на эпюре и в 3D по шагам, веду по ДЗ. Почти всё отвечаю сам; если не знаю — спрашиваю старшую модель, сверяю ответ с ядром и запоминаю.',kw:['кто ты','ты кто','что умеешь','мармелад','что ты можешь','помощник','агент'],href:null}];
 
 /* ═══ карта знаний ═══ */
-var U=null, VOC={}, IDF={}, LEARN={items:[],alias:[]}, readyP=null;
+var U=null, SX=null, MORE={}, MOREN=0, VOC={}, IDF={}, LEARN={items:[],alias:[]}, readyP=null;
 var SHORT={'дз':1,'рк':1,'иг':1,'нг':1,'3d':1,'3д':1,'π1':1,'π2':1,'π3':1};
 function stemsOf(t){ var B=BR(); return B?B.norm(strip(t)).stems.filter(function(w){return w.length>2||SHORT[w];}):strip(t).toLowerCase().split(/[^a-zа-я0-9]+/).filter(function(w){return w.length>2;}); }
 /* символьные триграммы названия и ключей: ловят перефразы и формы слов, которых нет в словаре корней */
@@ -107,7 +107,7 @@ function buildUnits(){ var L=[];
   VOC={}; var addW=function(t){ String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).forEach(function(w){ if(w.length>=4) VOC[w]=(VOC[w]||0)+1; }); };
   L.forEach(function(u){ addW(u.title); addW((u.kw||[]).join(' ')); addW(u.short); addW(strip(u.html||'')); });
   (GE()?GE().CAT:[]).forEach(function(c){ addW(c.kw.join(' ')); }); Object.keys(INT).forEach(function(k){ addW(INT[k].join(' ')); }); SITE.forEach(function(x){ addW(x.kw.join(' ')); });
-  U=L; return L; }
+  U=L; SX=null; return L; }
 function units(){ return U||buildUnits(); }
 /* совпадение корней: точное или по началу (морфология: «проекци» ~ «проекций») */
 function hit(w,arr){ for(var i=0;i<arr.length;i++){ var a=arr[i]; if(a===w) return 1; if(w.length>=5&&a.length>=5&&(a.indexOf(w.slice(0,5))===0)) return 0.7; } return 0; }
@@ -182,7 +182,8 @@ function unitAnswer(u,I,q){ var acts=[], d='', t=u.title;
     if(u.href) acts.push({label:'Открыть задание',href:u.href,pri:true}); }
   else { d='<p>'+(u.kind==='term'?'<b>'+esc(u.title)+'.</b> ':'')+esc(u.short||strip(u.html).slice(0,400))+'</p>';
     if(u.html&&(I.more||I.why||I.how)&&u.kind!=='term') d='<div class="mm-full">'+u.html+'</div>'; }
-  if(u.demo){ acts.unshift(stageAct(u.demo,GE()?GE().parse(q):{},I.d3?'Показать в 3D':'Показать на эпюре и в 3D')); }
+  /* показ на чертеже — когда уместно: просили показать / как построить / пример (на «что такое» — без сцены) */
+  if(u.demo&&(I.show||I.d3||I.how||I.example||I.more||u.kind==='construct')){ acts.unshift(stageAct(u.demo,GE()?GE().parse(q):{},I.d3?'Показать в 3D':'Показать на эпюре и в 3D')); }
   if(u.html&&!(I.more||I.why||I.how)) acts.push({label:'Подробнее',do:{t:'ask',q:'подробнее'}});
   if(u.kind==='theory') acts.push({label:'Проверь меня',do:{t:'quiz',id:u.id}});
   return {t:t,d:d,via:u.kind==='learned'?'learned':u.kind,sources:srcOf(u),actions:acts,unit:u.id}; }
@@ -258,7 +259,31 @@ function fixWord(w){ if(w.length<5||VOC[w]||/\d/.test(w)) return w; if(FIX[w]!=n
   Object.keys(VOC).forEach(function(v){ if(Math.abs(v.length-w.length)>max||v.slice(0,3)!==w.slice(0,3)) return;   /* общее начало — иначе «поменять» станет «поднять» */ var d=lev(w,v,max); if(d<bd||d===bd&&VOC[v]>bf){ bd=d; best=v; bf=VOC[v]; } });
   FIX[w]=bd<=max?best:w; return FIX[w]; }
 function fixText(q){ units(); return String(q).replace(/[A-Za-zА-Яа-яЁё0-9-]+/g,function(t){ var l=t.toLowerCase().replace(/ё/g,'е'); if(ABBR[l]) return ABBR[l]; if(/[A-Z]/.test(t)&&t.length<=3) return t; var f=fixWord(l); return f===l?t:f; }); }
-function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var q0=q; q=fixText(q);
+/* ═══ поиск по смыслу (new/mm/smart.js): нормализация жаргона и опечаток, BM25, намерение, контекст страницы, порог уверенности ═══ */
+function sx(){ if(!SX&&window.MMSMART) SX=MMSMART.index(units()); return SX; }
+function smart(q,o){ var X=sx(); if(!X) return null; try{ return MMSMART.decide(X,q,{where:o&&o.where||g(function(){return location.hash;})||''}); }catch(e){ return null; } }
+var unitBy=function(id){ return units().filter(function(u){return u.id===id;})[0]; };
+/* один уточняющий вопрос и 2–3 кнопки-темы вместо простыни наугад */
+function clarify(sm,q,o){ var L=(sm&&sm.alts||[]).slice(0,3), dz=MMSMART.ctxDz(o&&o.where||g(function(){return location.hash;})||'');
+  if(L.length<2){ var gen=dz?['dz:'+dz,'dz:'+dz+':err','dz:'+dz+':def']:['lib:where-start','site:prep','site:variant']; L=gen.map(unitBy).filter(Boolean); }
+  return {t:'Уточни',d:'<p>'+(sm&&sm.alts&&sm.alts.length>=2?'Не уверен, что понял. Ты про что?':'О чём именно? Выбери тему — или назови объект: отрезок, плоскость, ДЗ №…')+'</p>',via:'clarify',conf:0.5,sources:[],
+    actions:L.map(function(u){ return {label:u.title.replace(/^(Начерт|Инж\. графика) · /,'').slice(0,60),do:{t:'unit',id:u.id,unit:u.id,q:q}}; }),btnUnits:L.map(function(u){return u.id;})}; }
+var OFFA={t:'Это не про курс',d:'<p>Я помогаю с начертательной геометрией, инженерной графикой и сайтом. Спроси о них — например, «как найти натуральную величину отрезка».</p>',via:'none',conf:1,sources:[],actions:[]};
+var CHEATA={t:'Готовый ответ не скажу',d:'<p>Ответ своего варианта ты получишь сам — я поведу по шагам: открой вариант («вариант 12 дз 5») и жми «Подсказка».</p>',via:'none',conf:1,sources:[],actions:[{label:'Как открыть свой вариант',do:{t:'unit',id:'site:variant',unit:'site:variant'}}]};
+/* коротко: 1–3 предложения; остальное — по кнопке «Подробнее» (полный ответ хранится здесь же, без нового поиска) */
+var LONG=300, SHORTV={theory:1,term:1,lib:1,learned:1,method:1,construct:1,followup:1,site:1};
+function brief(a,q){ if(!a||!a.d||!SHORTV[a.via]||!window.MMSMART) return a; var I=intents(String(q||'').toLowerCase());
+  if(I.more) return a; var txt=strip(a.d.replace(/<details[\s\S]*?<\/details>/g,' ')); if(txt.length<=LONG) return a;
+  var full=Object.assign({},a,{actions:(a.actions||[]).filter(function(x){return !(x.do&&x.do.t==='ask'&&x.do.q==='подробнее');})}), k='m'+(++MOREN);
+  MORE[k]=full; var ks=Object.keys(MORE); if(ks.length>40) delete MORE[ks[0]];
+  var ans=/<p><b>Ответ:<\/b>[\s\S]*?<\/p>/.exec(a.d), first=/<p>([\s\S]*?)<\/p>/.exec(a.d), base=ans?strip(ans[0]):strip(first&&strip(first[1]).length>=40?first[1]:a.d);
+  var d=ans?'<p><b>Ответ:</b> '+esc(MMSMART.brief(base.replace(/^Ответ:\s*/,''),220))+'</p>':'<p>'+(a.via==='term'?'<b>'+esc(a.t)+'.</b> ':'')+esc(MMSMART.brief(base.replace(new RegExp('^'+String(a.t||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\.\\s*'),''),240))+'</p>';
+  var acts=full.actions.filter(function(x){return x.pri;}).slice(0,1).concat([{label:'Подробнее',do:{t:'more',k:k}}]).concat(full.actions.filter(function(x){return !x.pri&&!(x.do&&x.do.t==='quiz');}).slice(0,1));
+  return Object.assign({},a,{d:d,actions:acts,full:k}); }
+function ask(q,o){ var a=ask0(q,o); return brief(a,q); }
+function ask0(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var q0=q; q=fixText(q); var SM0, SM=function(){ if(SM0===undefined) SM0=smart(q0,o); return SM0; };
+  /* смысл уверенно указал не на построение — сцена и построения не перехватывают («скольки проекциями задаётся точка» — теория) */
+  var SMother=function(geoId){ var s=SM(); return !!(s&&s.decision==='answer'&&s.top&&!/^geo:/.test(s.top.id)&&s.top.id!==geoId&&!(s.intent&&s.intent.deictic)); };
   /* 0. камера: открыто 3D — повернуть; нет — открыть построение прошлой темы и повернуть там */
   var OR=window.MMS?g(function(){return MMS.parse(q);}):null, objQ=OR&&OR.type&&(OR.name||OR.ref||OR.step||/^(plane|trace|intersection|section|surface|nv)$/.test(OR.type));
   var cc=objQ?null:camCmd(q);
@@ -280,12 +305,15 @@ function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; 
   /* 1а. объект на чертеже/в 3D этой страницы: «что за плоскость на этом шаге», «покажи плоскость Σ», «где линия пересечения» */
   if(objQ||OR&&OR.type&&(I.show||I.d3||I.define||I.why)){ var oa=objAnswer(OR,I,q,o); if(oa){ remember(oa,q); track('scene',{type:OR.type,via:oa.via}); return oa; }
     /* «эта плоскость», «на шаге 3» — а чертежа задачи на странице нет: честно сказать и предложить пример того же типа */
-    if((OR.ref||OR.step)&&window.MMS&&!(MMS.page().objects||[]).length&&!/^(point)$/.test(OR.type)){ var tc0=typeConstruct(OR,q,{},I);
+    if((OR.ref||OR.step)&&window.MMS&&!(MMS.page().objects||[]).length&&!/^(point)$/.test(OR.type)&&!(SMother()&&!/(покаж|показ|3d|3д)/.test(raw))){ var tc0=typeConstruct(OR,q,{},I);
       if(tc0) return {t:'Не вижу чертежа задачи',d:'<p>На этой странице нет разбора с шагами — не знаю, '+(OR.type==='plane'?'о какой плоскости':'о каком объекте')+' речь. Открой свой вариант («вариант 12 дз 5») и спроси у чертежа — покажу именно её. Или посмотри на примере.</p>',
         via:'scene',conf:0.9,sources:[{kind:'site',label:'контекст страницы'}],actions:[stageAct(tc0.id,{},'Показать на примере в 3D',tc0.step==='last'?null:tc0.step)],unit:'geo:'+tc0.id,objType:OR.type}; } }
   /* 2. построение по данным */
   if(G){ var P=G.parse(q), w=G.which(q), pts=Object.keys(P).filter(function(k){return /^[A-Z]$/.test(k);});
     var named=/(^|[^A-Za-z])[A-Z]{2,3}([^A-Za-z]|$)/.test(q)&&!/(^|\s)(что такое|что значит)/.test(raw);   /* «отрезок AB», «плоскость ABC» — про построение */
+    var noData=!pts.length&&P.phi==null&&!named&&!/(покаж|показ|нарису|построй|изобраз|начерти|3d|3д)/.test(raw);
+    if(w&&noData&&SM()&&SM().decision==='answer'&&SM().top&&/^geo:/.test(SM().top.id)&&SM().top.id!=='geo:'+w.id) w={id:SM().top.id.slice(4),sc:w.sc};
+    if(w&&noData&&(SMother('geo:'+w.id)||SM()&&SM().decision!=='answer'&&!(I.calc||I.how)&&w.sc<3)) w=null;
     if(w&&(pts.length||P.phi!=null||(I.show||I.d3)&&w.sc>=1||(I.calc||I.how||I.example||named)&&w.sc>=2)){ var a=constructAnswer(w.id,P,I,q); if(a){ a.params=P; remember(a,q); track('construct',{id:w.id,data:pts.length}); return a; } }
     /* тип построения — по объекту вопроса; «точка» — только когда спросили про точку (раньше «покажи плоскость» без букв давало точку) */
     if(!w&&pts.length&&(I.show||I.d3||I.calc)){ var tc=OR&&OR.type?typeConstruct(OR,q,P,I):null, id=tc?tc.id:pts.length>=5?'linePlane':pts.length===4?'twoLines':pts.length===3?'plane':pts.length===2?'segment':OR&&OR.type==='point'||!OR?'point':null, a2=id&&constructAnswer(id,P,I,q,tc&&tc.step); if(a2){ a2.params=P; if(OR&&OR.type) a2.objType=OR.type; remember(a2,q); return a2; } }
@@ -293,7 +321,7 @@ function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; 
     /* только явная просьба показать («покажи», «построй», «в 3D»): «что такое сечение на чертеже», «как задают плоскость» — к карте знаний */
     var showV=/(покаж|показ|нарису|построй|постро|изобраз|начерти|подсвет|3d|3д)/.test(raw)&&!(I.define&&!/(покаж|3d|3д)/.test(raw))&&!(I.how&&!/(покаж|3d|3д)/.test(raw));
     /* у 3D детали ИГ построения начерта не к месту — пусть ответит карта знаний (разрезы, сечения ИГ) */
-    if(OR&&OR.type&&!(window.MMS&&MMS.where3d()==='ig3d')&&(showV||OR.type==='nv'&&(I.how||I.calc)&&!I.define||OR.projecting&&OR.type==='plane'&&(I.why||I.define))&&!(w&&w.sc>=2&&!OR.projecting)){ var tc2=typeConstruct(OR,q,P,I), a3=tc2&&constructAnswer(tc2.id,P,I,q,tc2.step); if(a3){ a3.params=P; a3.objType=OR.type; if(OR.type==='plane'&&tc2.id==='plane'&&a3.auto) a3.auto.show='pl:ABC'; remember(a3,q); track('construct',{id:tc2.id,by:'type'}); return a3; } } }
+    if(OR&&OR.type&&!(window.MMS&&MMS.where3d()==='ig3d')&&!(!showV&&SMother())&&(showV||OR.type==='nv'&&(I.how||I.calc)&&!I.define||OR.projecting&&OR.type==='plane'&&(I.why||I.define))&&!(w&&w.sc>=2&&!OR.projecting)){ var tc2=typeConstruct(OR,q,P,I), a3=tc2&&constructAnswer(tc2.id,P,I,q,tc2.step); if(a3){ a3.params=P; a3.objType=OR.type; if(OR.type==='plane'&&tc2.id==='plane'&&a3.auto) a3.auto.show='pl:ABC'; remember(a3,q); track('construct',{id:tc2.id,by:'type'}); return a3; } } }
   /* 3. сравнение */
   if(I.compare){ var c=compare(raw); if(c) return c; }
   /* 4. методичка задания: «как решать дз 4», «ошибки дз 5» */
@@ -307,22 +335,29 @@ function ask(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; 
     if(lu){ if((I.d3||I.show)&&lu.demo) return {t:lu.title,d:'<p>Открываю построение — листай шаги, крути пространство пальцем, ползунок «Раскрыть» превращает 3D в эпюр.</p>',via:'followup',conf:0.8,sources:srcOf(lu),actions:[stageAct(lu.demo,last.params||{},'Открыть в 3D и на эпюре')],unit:lu.id,auto:{t:'stage',id:lu.demo,params:last.params||{}}};
       if(I.check) return quiz(lu.kind==='theory'?lu.id:randTheory());
       var fa=unitAnswer(lu,Object.assign({more:1},I),last.q); fa.conf=0.7; fa.via='followup'; return fa; } }
-  /* 6. карта знаний */
-  if(top&&top.conf>=0.3){ var u=top.u, ans=unitAnswer(u,I,q); ans.conf=top.conf;
-    /* заготовки и выученное — через фильтр честности (числа и подписи без опоры не пройдут) */
-    if((u.kind==='lib'||u.kind==='learned')&&BR()&&BR().vet){ var v=BR().vet({a:ans.d,sources:ans.sources}); if(!v.ok) return null; ans.verdict=v.verdict; }
-    if(top.conf<0.45&&S[1]) ans.alts=S.slice(1,3).filter(function(x){return x.conf>=0.25;}).map(function(x){return {label:x.u.title,do:{t:'ask',q:x.u.title}};});
-    remember(ans,q); track('answer',{unit:u.id,conf:Math.round(top.conf*100)}); return ans; }
-  /* 7. сомнение: близкие темы кнопками («Ты про это?») и старшая модель — вместо молчания */
-  var near=S.filter(function(x){return x.conf>=0.2;}).slice(0,3);
-  if(near.length&&cw.length) { track('suggest',{q:q.slice(0,80)}); return {t:'Ты про это?',d:'<p>Не уверен, что понял. Выбери тему — или спрошу старшую модель.</p>',via:'suggest',conf:near[0].conf,sources:[],
-    actions:near.map(function(x){return {label:x.u.title,do:{t:'ask',q:x.u.title}};}).concat(DEEP?[{label:'Спросить старшую модель',do:{t:'deep',q:q}}]:[])}; }
+  /* 6. карта знаний — поиск по смыслу и порог уверенности: уверен — ответ; не уверен — один уточняющий вопрос; не по курсу — честно */
+  var sm=SM();
+  if(sm){ if(sm.intent&&sm.intent.cheat){ track('cheat',{}); return CHEATA; }
+    /* «проверь меня», «погоняй по теории» — вопрос на самопроверку по теме (или случайной теории) */
+    if(I.check&&!(sm.decision==='answer'&&sm.top&&sm.top.kind!=='theory')) return quiz(sm.top&&sm.top.kind==='theory'?sm.top.id:randTheory());
+    if(sm.decision==='answer'&&sm.top){ var C=[sm.top].concat((sm.alts||[]).slice(1).filter(function(x){return x.kind!=='learned';})), ans=null;
+      for(var ci=0;ci<C.length&&!ans;ci++){ var u=C[ci]; ans=unitAnswer(u,I,q); if(!ans) continue;
+        /* выученное (ответы модели) — через фильтр честности ядра: числа и подписи без опоры не пройдут; не прошло — следующая тема */
+        if(u.kind==='learned'&&BR()&&BR().vet){ var v=BR().vet({a:ans.d,sources:ans.sources}); if(!v.ok){ ans=null; continue; } ans.verdict=v.verdict; } }
+      if(!ans) return null; ans.conf=Math.max(0.6,sm.conf||0);
+      remember(ans,q); track('answer',{unit:ans.unit,conf:Math.round(ans.conf*100)}); return ans; }
+    if(sm.decision==='clarify'){ track('suggest',{q:q.slice(0,80)}); return clarify(sm,q,o); }
+    if(sm.intent&&sm.intent.off){ track('off',{}); return OFFA; }
+    track('miss',{q:q.slice(0,80)}); return null; }
+  /* без smart.js — прежний путь */
+  if(top&&top.conf>=0.3){ var u0=top.u, ans0=unitAnswer(u0,I,q); ans0.conf=top.conf; remember(ans0,q); return ans0; }
   track('miss',{q:q.slice(0,80)}); return null; }
 
-/* ═══ старшая модель: /api/mm/ask (Claude Haiku) → фильтр честности ядра → запоминаем ═══ */
+/* ═══ старшая модель: /api/mm/ask (Yandex AI Studio; ProxyAPI — запасной) → фильтр честности ядра → запоминаем ═══ */
 var consentOk=function(){return LS.get('mm_cloud_ok',1)===1;};   /* по умолчанию — да (03.12), как в mm/dialog.js */
 /* контекст для модели: 4 ближайших знания карты (текст до 700 знаков) — сервер добавляет своё из server/lib/mm/kb.json */
-function context(q){ return search(q).slice(0,4).map(function(x){return {id:x.u.id,title:x.u.title,text:(x.u.short+' '+strip(x.u.html||'')).slice(0,700)};}); }
+function context(q){ var sm=smart(q,{}), seen={}, L=(sm&&sm.alts||[]).map(function(u){return {u:u};}).concat(search(q)).filter(function(x){ if(seen[x.u.id]) return false; seen[x.u.id]=1; return true; });
+  return L.slice(0,4).map(function(x){return {id:x.u.id,title:x.u.title,text:(x.u.short+' '+strip(x.u.html||'')).slice(0,700)};}); }
 /* поток ответа (text/event-stream): event: delta {t} — сверенные фразы по мере генерации; event: done {…} — итог как у JSON-ответа.
    Сервер без потока (старый JSON) тоже понимается. */
 function readSSE(r,onDelta){ var rd=r.body.getReader(), dec=new TextDecoder(), buf='', txt='', done=null;
@@ -338,8 +373,9 @@ function checkActs(L,P){ var ids={}; ((P&&P.objects)||[]).forEach(function(o){ i
     if(x.do==='highlight'||x.do==='focus') return !!ids[x.target]; if(x.do==='view') return x.target?!!ids[x.target]:/^(top|front|left|home|edge)$/.test(x.view||'');
     if(x.do==='step') return +x.k>=0&&(!P||P.n==null||+x.k<=P.n); return true; }).slice(0,4); }
 var DEEP_MS=25000;
-/* 08.12, решение владельца: старшая модель (Claude) выключена — вопросы за границу не уходят. Ответ «не нашёл» сразу; вернуть — DEEP=true */
-var DEEP=false;
+/* 08.12, решение владельца: вопросы за границу не уходят. 13.12: старшая модель — Yandex AI Studio (РФ), как у Мармелада-2: снова включена.
+   Выключить — DEEP=false (ответ «не нашёл» сразу) */
+var DEEP=true;
 function noDeep(q){ return {t:'Не нашёл в материалах',d:'<p>В разборах и теории сайта ответа на этот вопрос нет. Спроси иначе — например, назови задачу или шаг, — или передай вопрос автору: он ответит.</p>',via:'none',sources:[],actions:[{label:'Спросить автора',href:'#/ask',pri:true}]}; }
 function deep(q,o){ o=o||{}; if(!DEEP) return Promise.resolve(noDeep(q)); var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
   var PG=window.MMS?g(function(){return MMS.page();}):null, brief=PG&&window.MMS?g(function(){return MMS.brief(PG);}):null;
@@ -387,6 +423,8 @@ function run(d,cb){ if(!d) return; if(d.t==='scene'&&window.MMS){ MMS.show(d.id,
   if(d.t==='stage'&&window.STAGE){ STAGE.open(d.id,d.params||{},{step:d.step}); if(d.show) setTimeout(function(){ try{ STAGE.show(d.show,{edge:!!d.edge}); }catch(e){} },40); if(d.cam) setTimeout(function(){ STAGE.cmd(d.cam); },300); }
   else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,nar:!!d.nar,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='ask'&&cb) cb(ask(d.q)||null,d.q);
+  else if(d.t==='more'&&cb){ var mf=MORE[d.k]; cb(mf||ask('подробнее')||null,'подробнее'); }
+  else if(d.t==='unit'&&cb){ var uu=unitBy(d.id); if(uu){ var ua=unitAnswer(uu,intents(String(d.q||'').toLowerCase()),d.q||uu.title); if(ua){ remember(ua,uu.title); cb(brief(ua,d.q),uu.title); } } }
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
   else if(d.t==='grade'){ var p=window.MASTERY?MASTERY.observe(d.id,!!d.ok,{label:d.label,href:null}):null; if(cb){ var nx=quiz(randTheory(d.id)); nx.d='<p class="mm-ok">'+(d.ok?'Отлично':'Запомнил — вернусь к этому')+(p!=null?' · владение темой '+Math.round(p*100)+' %':'')+'.</p>'+nx.d; cb(nx,'проверь меня'); } }
   else if(d.t==='measure'&&window.MASTERY) MASTERY.test();
@@ -403,7 +441,7 @@ function bind(el,a,cb){ if(!el||!a) return; var L=(a.actions||[]).concat(a.alts|
   el.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ rate(a.id,b.dataset.r==='1'); var r=b.parentNode; r.textContent=b.dataset.r==='1'?'Спасибо — запомню.':'Понял — этот ответ не закрепится.';
     if(b.dataset.r==='0'){ LS.set('mm_learned',LS.get('mm_learned',[]).filter(function(x){return x.a!==strip(a.d);})); U=null; } }; }); }
 /* «не знаю» сам — предложение спросить старшую модель (согласие один раз) */
-function unknown(q){ if(!DEEP) return noDeep(q); return {t:'Сам не знаю',d:consentOk()?'<p>Спрошу старшую модель (Claude, без имени) и сверю ответ с ядром сайта.</p>':'<p>Могу спросить старшую модель (Claude Haiku): уйдёт только текст вопроса, без имени и данных о тебе. Ответ сверю с ядром сайта, а выученное запомню — в следующий раз отвечу сам.</p>',
+function unknown(q){ if(!DEEP) return noDeep(q); return {t:'Сам не знаю',d:consentOk()?'<p>Спрошу старшую модель (Яндекс, без имени) и сверю ответ с ядром сайта.</p>':'<p>Могу спросить старшую модель (Яндекс, серверы в РФ): уйдёт только текст вопроса, без имени и данных о тебе. Ответ сверю с ядром сайта, а выученное запомню — в следующий раз отвечу сам.</p>',
   via:'none',sources:[],actions:[{label:consentOk()?'Спросить':'Да, спросить',do:{t:'deep',q:q},pri:true},{label:'Спросить владельца',href:'#/ask'}]}; }
 
 /* ── сколько сценариев знает: объект × применимые намерения (честный счёт по загруженному) ── */
@@ -422,5 +460,5 @@ readyP=(function(){ var src=g(function(){return document.currentScript.src;})||l
   return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ if(!U) units(); }catch(e){} };   /* 07.12: не во время загрузки страницы — через 20 с, в простое; первый вопрос и так строит карту сам */
     setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:4000}); else warm(); },20000); }); })();
 
-window.MM={ready:readyP,ask:ask,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;FIX={};},_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
+window.MM={ready:readyP,ask:ask,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;SX=null;FIX={};},smart:smart,brief:brief,_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
 })();

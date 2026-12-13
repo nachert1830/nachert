@@ -79,6 +79,11 @@ async function site(){ const golden=JSON.parse(fs.readFileSync(path.join(ROOT,'t
     if(g.acc<0.95) B('эталон','точность '+Math.round(g.acc*100)+' %: '+g.miss.slice(0,5).map(x=>'«'+x.q+'» → '+x.got).join('; '));
     if(h.acc<0.68) B('слепой набор','точность упала ниже первого замера: '+Math.round(h.acc*100)+' %');
     if(g.honest<1||h.honest<1) B('честность','вопрос не про курс получил ответ');
+    /* наставник без модели на наборе tools/bench/mm/questions.json: поиск по смыслу подключён, тема@1 ≥ 80 %, ложная уверенность ≤ 5 %, ответы короче исходных */
+    if(!(await page.evaluate(()=>!!window.MMSMART&&!!MM.smart('что такое эпюр',{})))) B('поиск по смыслу','new/mm/smart.js не подключён — движок ответил бы прежним путём');
+    { const BM=require(path.join(ROOT,'tools','bench','mm','run.js')), set=JSON.parse(fs.readFileSync(BM.SET,'utf8')).items, r=BM.score(set,await BM.measure(page,set)), b0=JSON.parse(fs.readFileSync(path.join(ROOT,'tools','bench','mm','before.json'),'utf8'));
+      if(r.acc<80) B('замер наставника','тема@1 '+r.acc+' % < 80 %'); if(r.falseConf>5) B('замер наставника','ложная уверенность '+r.falseConf+' % > 5 %');
+      if(r.lenAnsAvg>=b0.lenAnsAvg) B('замер наставника','ответы не короче исходных: '+r.lenAnsAvg+' зн. (было '+b0.lenAnsAvg+')'); }
     /* сцена: все построения, все шаги */
     const st=await page.evaluate(()=>GEO.CAT.map(c=>{ const ok=STAGE.open(c.id); if(!ok) return c.id+': не открылось'; const n=STAGE.state().n; for(let k=1;k<=n;k++) STAGE.go(k);
       const paths=document.querySelectorAll('.stg-ep svg path').length, cv=document.querySelector('.stg-3d canvas'); STAGE.close(); return paths<2?c.id+': пустой эпюр':!cv?c.id+': нет 3D':null; }).filter(Boolean));
