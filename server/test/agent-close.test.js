@@ -80,9 +80,13 @@ test('(б) флаги по умолчанию живого маршрута — 
   assert.equal(cfgOf({AGENT_BREAKER:'off'}).safety.breaker,0); assert.equal(cfgOf({AGENT_NAV:'1'}).nav,true);
 });
 
+/* id ученика у сервера случайный (lib/crypto.id): у разных серверов сценария он был бы разным, а предложение «Предскажи» детерминировано
+   по ученику и шагу (features → offer.predict) — сравнение «бит-в-бит» было бы между разными учениками. Здесь id один во всех сценариях. */
+const CRY=require('../lib/crypto');
+async function enrollFixed(H){ const id0=CRY.id; CRY.id=p=>p==='u_'?'u_scenario00001':id0(p); try{ return await H.enroll(1, 3e6); } finally{ CRY.id=id0; } }
 /* сценарий одного студента: исходы (сервер проверяет число) в разные дни, затем ходы — ответы для сравнения */
 async function scenario(cfg){ const H=await E.serve({cfg:{agent:cfg}}); const out=[];
-  try{ const [s]=await H.enroll(1, 3e6); const t0=H.c.clock.t;
+  try{ const [s]=await enrollFixed(H); assert.equal(String(s.uid),'u_scenario00001'); const t0=H.c.clock.t;
     for(let d=0;d<3;d++){ H.c.clock.t=t0+d*DAY+HOUR;
       out.push((await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', seed:1001, v:ANS(1001), h:0, src:1}], at:{t:'perp', seed:1001, k:0, state:'closed'}})).data); }
     for(let i=0;i<3;i++){ const r=await turn(H,s,{text:'Что дальше? '+i}); assert.equal(r.status,200); out.push(r.data); }
@@ -111,7 +115,8 @@ test('(б) живой /turn: ui.engage (серия, итог) и ui.route (AGENT
 
 test('(б) вызов (boss) — в ответе /ev после честного успеха; без успеха или при выкл. флаге — ответ /ev прежний', async()=>{
   const H=await E.serve({cfg:{agent:cfgOf({AGENT_HOLD:'0'})}});
-  try{ const [s]=await H.enroll(1, 4e6); const t0=H.c.clock.t; let shown=0, plain=0;
+  /* расписание вызова — ГСЧ по (ученик, номер возможности): id ученика фиксирован, иначе при случайном id исход теста случаен */
+  try{ const [s]=await enrollFixed(H); const t0=H.c.clock.t; let shown=0, plain=0;
     /* раньше — другие темы (исходы из браузера: в модель ученика, не в награду); вызов — на давно встреченное */
     for(let d=0;d<8;d++){ H.c.clock.t=t0+d*DAY+HOUR; for(const id of ['tcone','lsurf']) await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:id, ok:d%3!==0, h:0, src:1}]}); }
     for(let d=10;d<16;d++){ H.c.clock.t=t0+d*DAY+HOUR;
