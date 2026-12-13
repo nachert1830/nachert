@@ -76,9 +76,11 @@ function create(D){ D=D||{};
     step:function(p,from){ return ev('ag_step',p,{from:from}); },
     pos:function(p,from,to,ms,att){ return ev('ag_pos',p,{from:from, to:to, ms:ms==null?undefined:Math.round(ms), att:att==null?undefined:(att?1:0)}); },
     rul:function(p,w){ return ev('ag_rul',p,{w:w}); },
+    /* вопрос студента (AGENT_ASK): только структура — источник (text | voice | btn), длина, тема кнопки уточнения; сам текст — в turn({text}), не в /ev */
+    ask:function(p,src,n,tp){ return ev('ag_ask',p,{src:src==='voice'||src==='btn'?src:'text', n:Number.isInteger(n)&&n>=1?Math.min(n,1500):undefined, tp:typeof tp==='string'?tp:undefined}); },
     /* где студент сейчас: следующий /ev несёт at, сервер отвечает ui (предложение в один из 4 моментов или тишина) */
     where:function(p){ if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)) return 0; at={t:p.t, seed:p.seed, k:p.k}; if(p.state) at.state=p.state; plan(); return 1; },
-    /* ход агента: {task:{id, seed, hard?}, k, mode, text?, act?, offer?, attempted?} → ответ сервера; ui — подписчикам */
+    /* ход агента: {task:{id, seed, hard?}, k, mode, text?, act?, offer?, topic?, attempted?} → ответ сервера; ui — подписчикам (topic — кнопка уточнения ui.choices) */
     turn:function(b){ return conf().then(function(c){ if(c.agent!==1) return null; return req('POST','/api/agent/turn',b).then(function(d){ if(d&&d.ui) emitUi(d.ui); return d; }); }); },
     onUi:function(cb){ if(typeof cb==='function') subs.push(cb); return function(){ subs=subs.filter(function(x){ return x!==cb; }); }; },
     consent:function(){ return conf().then(function(c){ return c.bridge?req('GET','/api/agent/consent'):null; }); },

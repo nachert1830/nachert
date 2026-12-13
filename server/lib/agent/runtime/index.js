@@ -5,6 +5,7 @@
    create({env, models:{reader, planner}, store? (учёт шагов и варианта, ledger.js; иначе — хранилище памяти опыта или политики), learner?, policy? (экземпляр слоя 3 или опции createPolicy), experience? {store, budget} (слой 5: правила и связь решения), now? (часы для связи решения и срока правил — те же, что у политики), maxRounds?, route? 'auto'|'model'|'template',
      features? (экземпляр features.create — признаки поведения: контекст и маски политики, приём «По памяти»; без него — прежнее поведение)})
      → {turn({task|C, k, mode, text, sid, canaries, act?, offer?}) → {text, trace, ui}}
+   noModel — без моделей (читатель — правила, ответ — шаблоны): ход из вопроса студента (ask/, флаг AGENT_ASK; модель — позже, T4).
    act — приём, нажатый студентом кнопкой (если допустим маской — выполняется он, решение с by 'student'); ui — ответ для шторки (ui/contract.reply).
    models.* — async(messages, tools?) → {content, tool_calls, usage, ms, rub}: Yandex AI Studio (models.yandex) или фейк (fake.js). */
 'use strict';
@@ -60,7 +61,7 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     if(!C||C.kind!=='topic'||!C.q.steps[k]) throw new Error('рантайм: нужна задача темы РК3 и номер шага');
     const F=X.facts(C,k), trace={calls:[],planner:[],rub:0};
     /* 1. карантин */
-    const rd=await R.read(inp.text,{model:models.reader&&((msgs)=>models.reader(msgs)),kcs:X.focusList(F)});
+    const rd=await R.read(inp.text,{model:!inp.noModel&&models.reader&&((msgs)=>models.reader(msgs)),kcs:X.focusList(F)});
     let rec=rd.record; trace.reader={valid:rd.valid,retried:rd.retried,fallback:rd.fallback,error:rd.error,ms:rd.ms,scrubbed:rd.scrubbed}; trace.rub+=rd.rub||0;
     /* 2. права: политика, не модель */
     const LD=await ledger.load(inp.sid,C,k), st0=LD.step;
@@ -105,7 +106,7 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     /* шаблон без модели, если свободная речь не нужна */
     /* вопрос по теории: ответ из узлов графа, выбранных читателем из закрытого списка (без модели, 0 ₽) */
     const th=TP.theory(d,rec,F,mode); if(th) trace.theory=th.nodes.map(n=>n.id);
-    const mut=pre.mutants_explain&&pre.mutants_explain.hits||[], useModel=!!models.planner&&(o.route==='model'||o.route!=='template'&&TP.needsModel(d,rec,mut,th));
+    const mut=pre.mutants_explain&&pre.mutants_explain.hits||[], useModel=!inp.noModel&&!!models.planner&&(o.route==='model'||o.route!=='template'&&TP.needsModel(d,rec,mut,th));
     if(!useModel) draft=th?th.text+(['attempt','predict','retrieval','spatial_warmup'].includes(d.action)?' Теперь попробуй шаг сам — пришли, что получилось.':''):TP.text(d,P,F,rec,mut,k);
     trace.route=useModel?'model':'template';
     /* инструменты — там, где они нужны (сверка, разбор ошибки, «почему» с выбором, найди ошибку); на вопрос по теории хватает выдержки — один раунд */

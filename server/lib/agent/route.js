@@ -32,12 +32,16 @@
        safety warn / triage — только со штампом чек-листа (safety.live); warn маскирует вызов; blackbox — вкл. вместе с агентом.
      GET /api/agent/cfg → {out, agent, bridge} — что включено для браузера (new/agent-wire.js); AGENT_OUT=1 — браузер шлёт исходы
        (по умолчанию выкл.: ничего не шлёт). Исход с o (объекты построения с листа) у 11 тем без числа сверяет rk3/check.js → prov kernel.
+     AGENT_ASK=1 — вопрос студента — вход мозга (ask/): /turn с text (не кнопка и не строка) → читатель вопроса (правила + умный поиск M1, tools/smart.js),
+       планировщик (объяснение / лестница / уточнение topic / показ hl, show / справка site / «не знаю» / отказ); ui.ask, ui.choices, ui.show, ui.site;
+       событие ag_ask в /ev (структура без текста). Модель не вызывается. Без флага — прежнее поведение (ag_ask отбрасывается).
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
 const lazy=f=>{ let m=null; return ()=>m||(m=f()); };
 const RT_=lazy(()=>require('./runtime')), KG_=lazy(()=>require('./kg')), LR_=lazy(()=>require('./learner')), M_=lazy(()=>require('./runtime/models')), T_=lazy(()=>require('../rk3/tutor'));
 const SF_=lazy(()=>require('./safety')), CO_=lazy(()=>require('./coach')), PE_=lazy(()=>require('./policy/engage'));
+const ASK_=lazy(()=>require('./ask')), SM_=lazy(()=>require('./tools/smart'));
 const PV_=lazy(()=>require('./privacy')), BR_=lazy(()=>require('./bridge')), UI_=lazy(()=>require('./ui/contract')), RC_=lazy(()=>require('./ui/recall')), FE_=lazy(()=>require('./features')), X_=lazy(()=>require('./runtime/excerpt'));
 
 const ON=/^(1|on|true|yes)$/i, OFF=/^(0|off|false|no)$/i, DAY=864e5;
@@ -46,7 +50,7 @@ function fromEnv(env){ env=env||{};
     featOff:String(env.AGENT_FEAT_OFF||'').split(',').map(s=>s.trim()).filter(Boolean), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
     perAll:+env.AGENT_TURNS_ALL||3000, evHour:+env.AGENT_EV_HOUR||1500,
-    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||''))};
+    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), ask:ON.test(String(env.AGENT_ASK||''))};
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -88,7 +92,9 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const rt=RT.create({env:Object.assign({AGENT_V2:'1'},env), models, learner, now, experience:{store}, policy:{store, now}, features, blackbox:deps.blackbox||undefined});
   /* ведение и вовлечение (coach/) — только если включена хоть одна механика или навигатор */
   const E=a.engage||{}, coach=a.nav||Object.keys(E).some(k=>E[k])?CO_().create({learner, kg:KG, store, norm:require('./coach/engage').createNorm({store, salt:a.salt})}):null;
-  return {rt, learner, features, coach}; }
+  /* вопрос студента — вход мозга (ask/, AGENT_ASK): читатель + умный поиск M1 + планировщик; лестница и сверка — тот же рантайм, без модели */
+  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt}):null;
+  return {rt, learner, features, coach, ask}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
 function stepOf(t,seed,k){ try{ const C=T_().taskOf({id:t, seed, k, mode:'try'}); if(!C||C.kind!=='topic'||!C.q.steps[k]) return null;
@@ -111,7 +117,7 @@ function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0)
   if(e&&e.ok!=null&&Number.isInteger(x.c)&&x.c>=1&&x.c<=3) e.conf=x.c;
   return e; }
 
-function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
+function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const ASKON=!!a.ask;
   const {fail,body,json,limit,now,log}=deps, EVH=a.evHour||1500; let inst=null;
   /* квота строк за час (не запросов): одна запись счётчика на запрос, сколько бы строк в нём ни было */
   async function quota(bucket,sid,n,max,win){ if(!(n>0)||!deps.store||typeof deps.store.incr!=='function') return; const t=now(), w=Math.floor(t/1000/win);
@@ -135,13 +141,24 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     await limit('agt',sid,a.perHour||30,3600); await limit('agtd',sid,a.perDay||120,86400); await limit('agta','all',a.perAll||3000,86400);
     const b=body(req)||{}, text0=typeof b.text==='string'?b.text.trim():'';
     /* без текста можно только нажатием кнопки приёма (act) или строки-предложения (offer): текстом хода станет подпись кнопки */
-    if((!text0&&b.act==null&&b.offer==null)||text0.length>1500) fail(400,'Нужен вопрос (до 1500 знаков).');
+    /* AGENT_ASK: кнопка уточнения — тема базы ядра (topic) без текста */
+    const topic=a.ask&&typeof b.topic==='string'&&SM_().has(b.topic)?b.topic:null;
+    if(a.ask&&b.topic!=null&&!topic) fail(400,'Нет такой темы.');
+    if((!text0&&b.act==null&&b.offer==null&&!topic)||text0.length>1500) fail(400,'Нужен вопрос (до 1500 знаков).');
     const tk=b.task&&typeof b.task==='object'?b.task:null, C=tk&&!tk.ticket&&!tk.rk2?T_().taskOf(tk):null;
     if(!C||C.kind!=='topic') fail(400,'Не нашёл задачу — обнови страницу.');
     const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k])) fail(400,'Нет такого шага.');
     const mode=b.mode==='watch'?'watch':'try';
     const U=UI_(), act=typeof b.act==='string'&&U.LABELS[b.act]?b.act:null;
     if(b.act!=null&&!act) fail(400,'Нет такого приёма.');
+    /* AGENT_ASK: свободный вопрос (не кнопка приёма и не строка-предложение) — через читатель вопроса и планировщик (ask/) */
+    if(a.ask&&(text0||topic)&&!act&&b.offer==null){ let o;
+      try{ o=await get().ask.turn({C,k,mode,text:text0,topic,sid,attempted:b.attempted===true}); }
+      catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
+      const q=o.trace.ask; await tday({ask:1, leaks:(o.trace.leaks||[]).length});
+      try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length})); }catch(e){}
+      let ui=o.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
+      return json(200,{text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui}); }
     const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
     let out; try{ out=await get().rt.turn({C,k,mode,text,sid,attempted:b.attempted===true,act}); }
@@ -175,7 +192,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     const t=now(), G=get(), L=G.learner, U=UI_(), steps=new Map(), rec=[]; let n=0;
     const at=(v)=>{ const key=v.t+':'+v.seed+':'+v.k; if(!steps.has(key)) steps.set(key,stepOf(v.t,v.seed,v.k)); return steps.get(key); };
     for(const [i,x] of ev.entries()){
-      if(x&&typeof x.e==='string'&&/^ag_/.test(x.e)){ const v=U.clean(x); if(!v) continue; const Q=at(v);
+      if(x&&typeof x.e==='string'&&/^ag_/.test(x.e)){ const v=x.e==='ag_ask'?(ASKON?ASK_().cleanEv(x):null):U.clean(x); if(!v) continue; const Q=at(v);
         try{ if(v.e==='ag_recall'){
             /* «По памяти»: сверяет сервер по задаче ядра; исход — в модель ученика (predict, sp → θ_spatial, rc — не в награду) */
             /* один ответ на один ход «По памяти»: последний ход агента на этом шаге — recall, и после него ответа ещё не было (перебор a/b/c не проходит) */

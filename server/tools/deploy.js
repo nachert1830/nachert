@@ -114,7 +114,9 @@ function packageFiles(){ const out=[];
   const walk=(dir,rel)=>{ for(const f of fs.readdirSync(dir).sort()){ const p=path.join(dir,f), r=rel?rel+'/'+f:f;
     if(/^(\.data|\.deploy|test|tests|tools|node_modules)$/.test(f)||/\.md$/.test(f)||f.startsWith('.')) continue;
     if(fs.statSync(p).isDirectory()) walk(p,r); else out.push([r,fs.readFileSync(p)]); } };
-  walk(path.join(ROOT,'server'),'server'); walk(path.join(ROOT,'lk'),'lk'); return out; }
+  walk(path.join(ROOT,'server'),'server'); walk(path.join(ROOT,'lk'),'lk');
+  /* умный поиск M1 — общий модуль сайта и агента (server/lib/agent/tools/smart.js → ../../../../new/mm/smart.js), не копия */
+  out.push(['new/mm/smart.js',fs.readFileSync(path.join(ROOT,'new/mm/smart.js'))]); return out; }
 
 /* YDB Document API — создание таблиц */
 async function docapi(endpoint,cred,op,body){ const b=JSON.stringify(body);
