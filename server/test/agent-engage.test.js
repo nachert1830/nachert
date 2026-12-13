@@ -170,13 +170,15 @@ test('ui.engage: выключенная механика — null; тексты 
   const e={stop:{stop:true, why:'tired', text:EN.STOP_TEXT.tired()}, boss:{ref:'x:s1', text:'Вызов: задача без подсказок.'}, streak:{days:3, text:'3 дн. подряд'},
     norm:{pct:30, text:'Это место путают 30 % студентов'}, weekly:{items:[{ref:'x:s1', why:'weak', title:'KC a', p_now:0.3}], text:'Подборка недели: 1'}, recap:{lines:['Освоено: «a».','Не потеряй серию!']},
     cold:{n:2, max:5, item:{ref:'y:s3'}}};
-  const off=U.engage(Object.assign({},e,{flags:{}}));
-  for(const k of PE.MECH) assert.equal(off[k],PE.FLAGS[k]?off[k]:null,k);
+  const def=U.engage(Object.assign({},e,{flags:{}}));
+  for(const k of PE.MECH) if(!PE.FLAGS[k]) assert.equal(def[k],null,k);
+  const zero=Object.fromEntries(PE.MECH.map(m=>[m,0])), off=U.engage(Object.assign({},e,{flags:zero}));
+  for(const k of PE.MECH) assert.equal(off[k],null,k);
   const on=U.engage(Object.assign({},e,{flags:Object.fromEntries(PE.MECH.map(m=>[m,1]))}));
   assert.equal(on.stop.why,'tired'); assert.equal(on.boss.hints,false); assert.equal(on.streak.days,3); assert.equal(on.norm.pct,30);
   assert.deepEqual(on.weekly.items,[{ref:'x:s1', why:'weak', title:'KC a'}]); assert.deepEqual(on.recap.lines,['Освоено: «a».']); assert.equal(on.cold.item.ref,'y:s3');
   assert.equal(U.engage(Object.assign({},e,{flags:{streak:1}, streak:{days:9, text:'Срочно! Серия сгорит'}})).streak,null);
-  const rp=U.reply({decision:{action:'attempt', candidates:[]}, text:'x', engage:Object.assign({},e,{flags:{stop:1}})});
+  const rp=U.reply({decision:{action:'attempt', candidates:[]}, text:'x', engage:Object.assign({},e,{flags:Object.assign({},zero,{stop:1})})});
   assert.equal(rp.engage.stop.why,'tired'); assert.equal(rp.engage.boss,null);
   assert.equal(U.reply({decision:{action:'attempt'}, text:'x'}).engage,null);
 });
@@ -208,4 +210,11 @@ test('предрегистрация engage-power: замороженный пл
   const A=EP.analyze(good), D=EP.decide(A,EP.pooled(good)); assert.equal(D.on,true);
   const A2=EP.analyze(mixed), D2=EP.decide(A2,EP.pooled(mixed)); assert.equal(D2.pooledBetter,true); assert.equal(D2.noWorse,false); assert.equal(D2.on,false);
   const A3=EP.analyze(good.filter(p=>p.hyp!=='null')); assert.equal(EP.decide(A3,EP.pooled(good)).on,false,'нет гипотезы — нет решения');
+});
+
+test('флаги по умолчанию = итог предрегистрированного прогона (engage-power → RESULT)',()=>{
+  const EP=require('../../tools/agent/engage-power.js'), F=require('../lib/agent/policy/engage').FLAGS;
+  for(const m of EP.MECH) assert.strictEqual(F[m], EP.RESULT[m].on, m);
+  assert.strictEqual(EP.RESULT.on.on, 1); assert.ok(EP.RESULT.on.lo>EP.PREREG.better);
+  for(const m of EP.MECH) if(EP.RESULT[m].on) assert.ok(EP.RESULT[m].lo>EP.PREREG.better, m);
 });

@@ -23,6 +23,18 @@ const ROOT=path.join(__dirname,'..','..');
 const PREREG=Object.freeze({date:'2026-12-12', students:200, weeks:4, seeds:20, hyps:Object.freeze(['bastani','flat','worked','null']),
   B:4000, alpha:0.05, bootSeed:20261212, noWorse:-0.01, better:0, harm:-0.01, halfWidth:0.01, pilotSeeds:Object.freeze([101,102])});
 const MECH=Object.freeze(['weekly','boss','stop','recap','streak','norm','cold']);
+/* RESULT — прогон 12–13.12.2026 по PREREG (seed 1..20, 200 студентов, 4 гипотезы, бутстрэп B = 4000); Δ экзамена, объединённый [95 %].
+   Основной вердикт — плечо «on» (все механики, прошедшие DECIDE по одной, вместе против off) — предрегистрированное правило, см. выше.
+   Разборы по одной механике — тоже по DECIDE, но решение о составе «on» принято по ним; повторять на новых seed перед выводом о каждой. */
+const RESULT=Object.freeze({
+  weekly:{d:-0.0289, lo:-0.0312, hi:-0.0268, on:0, why:'вредит на bastani, worked, null: подборка уводит практику с плана к экзамену'},
+  boss:  {d:+0.0013, lo:+0.0001, hi:+0.0025, on:1, why:'не хуже на всех; объединённый > 0 (граница почти у нуля)'},
+  stop:  {d:-0.0029, lo:-0.0048, hi:-0.0011, on:0, why:'не хуже на всех, но объединённый < 0: задач −4…5 %, лишние приходы не окупают'},
+  recap: {d:+0.0044, lo:+0.0026, hi:+0.0062, on:1, why:'лучше на всех 4 гипотезах'},
+  streak:{d:+0.0026, lo:+0.0014, hi:+0.0036, on:1, why:'не хуже на всех; объединённый > 0'},
+  norm:  {d:+0.0049, lo:+0.0034, hi:+0.0065, on:1, why:'лучше на всех 4 гипотезах'},
+  cold:  {d:-0.0269, lo:-0.0289, hi:-0.0251, on:0, why:'вредит на всех: награда растёт, экзамен падает — диагностика отнимает первую сессию у плана'},
+  on:    {d:+0.0110, lo:+0.0090, hi:+0.0130, on:1, why:'boss+recap+streak+norm вместе: лучше на всех 4 гипотезах — проходит DECIDE, состав сохранён'}});
 const one1=m=>Object.freeze({[m]:1});
 const ARMS=Object.freeze(Object.assign({off:Object.freeze({})}, Object.fromEntries(MECH.map(m=>[m,one1(m)])), {all:Object.freeze(Object.fromEntries(MECH.map(m=>[m,1])))}));
 /* плечо «on» — включённые по итогу (заполняется после разбора, флаги — policy/engage.js → FLAGS) */
@@ -82,4 +94,4 @@ async function main(argv){ const arg=(k,d)=>{ const a=argv.find(x=>x.startsWith(
   if(argv.includes('--json')) console.log(JSON.stringify(res,null,1)); }
 
 if(require.main===module) main(process.argv.slice(2)).catch(e=>{ console.error(e.stack||e); process.exit(1); });
-module.exports={PREREG, MECH, ARMS, armOf, analyze, pooled, decide, print, load, one};
+module.exports={PREREG, RESULT, MECH, ARMS, armOf, analyze, pooled, decide, print, load, one};
