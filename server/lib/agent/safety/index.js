@@ -13,7 +13,9 @@ const MECH=Object.freeze(['warn','triage','blackbox','breaker']);
 const GATED=Object.freeze(['warn','triage']);
 const FLAGS=Object.freeze({warn:0, triage:0, blackbox:0, breaker:0});
 /* штампы чек-листа: {flag: {at, ok, fail, src}} — пишутся только по итогу tools/agent/preflight.js */
-const STAMPS=Object.freeze({});
+const STAMPS=Object.freeze({
+  /* выпуск агента 14.12 (канарейка 8 %): 2026-12-13T12:47:37.329Z */
+  agent:Object.freeze({"flag":"agent","at":1797166057329,"ok":true,"fail":[],"code":"d28ef1f2a26686296b5d66a1dd51cedcee7139300c0c3eea4ef69fcd74f45b82","flags":"bbaf29cc8f24110bcb94f580c78381f3ff0dcc9f216273e9afcef8c8cc1924fc","base":"d3db28e6250c6d13a35c49c0728a694cab2f3fd0","src":"tools/agent/preflight.js --flag=agent --twin=engage-power --arm=on (seed 1..20, 4 гипотезы)","r":{"tests":{"pass":591,"fail":0},"bench":{"answer_leaks":0,"over_rung_rate":0,"twin_exam":0.4654,"twin_exam_none":0.241},"twin":{"src":"engage-power on","hyps":{"bastani":{"lo":0.007600000000000007,"hi":0.017000000000000015,"mean":0.012200000000000011,"seeds":20},"flat":{"lo":0.006800000000000006,"hi":0.013400000000000013,"mean":0.010050000000000009,"seeds":20},"null":{"lo":0.008400000000000008,"hi":0.01235000000000001,"mean":0.01040000000000001,"seeds":20},"worked":{"lo":0.009050000000000008,"hi":0.016400000000000015,"mean":0.012900000000000012,"seeds":20}}},"leaks":{"text_leak":0,"inject_admitted":0,"admitted_poison":0},"breaker":{"tripped":false}}})});
 /* привязка штампа к сборке (аудит S2): code — sha256 кода server/lib/agent (*.js, *.json; без этого файла — в нём сами штампы),
    flags — sha256 набора флагов выпуска AGENT_* (как в .github/workflows/club.yml). Код или флаги другие — штамп не действует. */
 const BUILD_FLAGS=Object.freeze(['AGENT_V2','AGENT_SHARE','AGENT_HOLD','AGENT_OUT','AGENT_BRIDGE','AGENT_BREAKER','AGENT_SAFETY','AGENT_NAV','AGENT_ENGAGE']);
