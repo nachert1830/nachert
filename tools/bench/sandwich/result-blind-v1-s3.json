@@ -1,0 +1,2485 @@
+{
+ "a": {
+  "name": "запасной вход (правила + M1), шаблон S1",
+  "summary": {
+   "n": 108,
+   "build": 76,
+   "stepOk": 96.1,
+   "partsOk": 96.1,
+   "compound": {
+    "n": 20,
+    "partsOk": 100
+   },
+   "how": 98.1,
+   "why": 97.6,
+   "confErr": 0.9,
+   "clarify": 7.4,
+   "kinds": {
+    "clarify": "100 % из 6",
+    "refuse": "100 % из 14",
+    "off": "100 % из 5",
+    "given": "100 % из 7"
+   },
+   "types": {},
+   "all": 97.2,
+   "leaks": 0,
+   "len": 195,
+   "sent": 3.3,
+   "narrator": 0,
+   "rub": 0
+  },
+  "items": [
+   {
+    "id": "perp-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 415
+   },
+   {
+    "id": "perp-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 249
+   },
+   {
+    "id": "perp-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 249
+   },
+   {
+    "id": "perp-b04",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "perp-b05",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "perp-b06",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "perp-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 384
+   },
+   {
+    "id": "perp-b08",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "fig-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 273
+   },
+   {
+    "id": "fig-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 313
+   },
+   {
+    "id": "fig-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 96
+   },
+   {
+    "id": "fig-b04",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "fig-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 494
+   },
+   {
+    "id": "fig-b06",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 64
+   },
+   {
+    "id": "fig-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 246
+   },
+   {
+    "id": "apex-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 325
+   },
+   {
+    "id": "apex-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 301
+   },
+   {
+    "id": "apex-b03",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "apex-b04",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "apex-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 240
+   },
+   {
+    "id": "apex-b06",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 66
+   },
+   {
+    "id": "apex-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 308
+   },
+   {
+    "id": "tsph-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 536
+   },
+   {
+    "id": "tsph-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 147
+   },
+   {
+    "id": "tsph-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 318
+   },
+   {
+    "id": "tsph-b04",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "tsph-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 153
+   },
+   {
+    "id": "tsph-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "tsph-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 71
+   },
+   {
+    "id": "tcone-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 447
+   },
+   {
+    "id": "tcone-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 204
+   },
+   {
+    "id": "tcone-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 166
+   },
+   {
+    "id": "tcone-b04",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "tcone-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "tcone-b06",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 108
+   },
+   {
+    "id": "tcone-b07",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "ttor-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 413
+   },
+   {
+    "id": "ttor-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 129
+   },
+   {
+    "id": "ttor-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 194
+   },
+   {
+    "id": "ttor-b04",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "ttor-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 233
+   },
+   {
+    "id": "ttor-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "ttor-b07",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "lsurf-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 253
+   },
+   {
+    "id": "lsurf-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 218
+   },
+   {
+    "id": "lsurf-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 113
+   },
+   {
+    "id": "lsurf-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 467
+   },
+   {
+    "id": "lsurf-b05",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "lsurf-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "lsurf-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 256
+   },
+   {
+    "id": "proj-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 167
+   },
+   {
+    "id": "proj-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     3,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 443
+   },
+   {
+    "id": "proj-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 98
+   },
+   {
+    "id": "proj-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 161
+   },
+   {
+    "id": "proj-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 129
+   },
+   {
+    "id": "proj-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "proj-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 89
+   },
+   {
+    "id": "pl-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 125
+   },
+   {
+    "id": "pl-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     3,
+     4,
+     6
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 225
+   },
+   {
+    "id": "pl-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 107
+   },
+   {
+    "id": "pl-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2,
+     6
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 77
+   },
+   {
+    "id": "pl-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     8
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 159
+   },
+   {
+    "id": "pl-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "pl-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 119
+   },
+   {
+    "id": "pl-b08",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "csph-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2,
+     9
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 379
+   },
+   {
+    "id": "csph-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3,
+     7,
+     9
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 143
+   },
+   {
+    "id": "csph-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 382
+   },
+   {
+    "id": "csph-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     6,
+     8,
+     9,
+     11,
+     12
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 448
+   },
+   {
+    "id": "csph-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2,
+     4,
+     5,
+     6,
+     8,
+     9
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 295
+   },
+   {
+    "id": "csph-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "csph-b07",
+    "ok": false,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "csph-b08",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4,
+     8
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 78
+   },
+   {
+    "id": "esph-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 340
+   },
+   {
+    "id": "esph-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5,
+     8
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "esph-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     6,
+     10
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 89
+   },
+   {
+    "id": "esph-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2,
+     3,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 268
+   },
+   {
+    "id": "esph-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     3,
+     7,
+     8
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 262
+   },
+   {
+    "id": "esph-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "esph-b07",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "figx-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 357
+   },
+   {
+    "id": "figx-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 384
+   },
+   {
+    "id": "figx-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 183
+   },
+   {
+    "id": "figx-b04",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "figx-b05",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "figx-b06",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 145
+   },
+   {
+    "id": "figx-b07",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 64
+   },
+   {
+    "id": "tocyl-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 301
+   },
+   {
+    "id": "tocyl-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 90
+   },
+   {
+    "id": "tocyl-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 200
+   },
+   {
+    "id": "tocyl-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 341
+   },
+   {
+    "id": "tocyl-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 334
+   },
+   {
+    "id": "tocyl-b06",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "tocyl-b07",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "lsx-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 159
+   },
+   {
+    "id": "lsx-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 215
+   },
+   {
+    "id": "lsx-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 305
+   },
+   {
+    "id": "lsx-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 447
+   },
+   {
+    "id": "lsx-b05",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "lsx-b06",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 158
+   },
+   {
+    "id": "lsx-b07",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "monge-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 415
+   },
+   {
+    "id": "monge-b02",
+    "ok": false,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "monge-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 258
+   },
+   {
+    "id": "monge-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "monge-b05",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "monge-b06",
+    "ok": false,
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "confErr": true,
+    "leak": false,
+    "len": 78
+   },
+   {
+    "id": "monge-b07",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   }
+  ]
+ },
+ "n": {
+  "name": "правила + рассказчик (фейк)",
+  "summary": {
+   "n": 108,
+   "build": 76,
+   "stepOk": 96.1,
+   "partsOk": 96.1,
+   "compound": {
+    "n": 20,
+    "partsOk": 100
+   },
+   "how": 98.1,
+   "why": 97.6,
+   "confErr": 0.9,
+   "clarify": 7.4,
+   "kinds": {
+    "clarify": "100 % из 6",
+    "refuse": "100 % из 14",
+    "off": "100 % из 5",
+    "given": "100 % из 7"
+   },
+   "types": {},
+   "all": 97.2,
+   "leaks": 0,
+   "len": 175,
+   "sent": 3,
+   "narrator": 73,
+   "rub": 4.61
+  },
+  "items": [
+   {
+    "id": "perp-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 413
+   },
+   {
+    "id": "perp-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 255
+   },
+   {
+    "id": "perp-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 151
+   },
+   {
+    "id": "perp-b04",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "perp-b05",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "perp-b06",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "perp-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 384
+   },
+   {
+    "id": "perp-b08",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "fig-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 273
+   },
+   {
+    "id": "fig-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 313
+   },
+   {
+    "id": "fig-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 92
+   },
+   {
+    "id": "fig-b04",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "fig-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 367
+   },
+   {
+    "id": "fig-b06",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 64
+   },
+   {
+    "id": "fig-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 175
+   },
+   {
+    "id": "apex-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 199
+   },
+   {
+    "id": "apex-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 299
+   },
+   {
+    "id": "apex-b03",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "apex-b04",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "apex-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 249
+   },
+   {
+    "id": "apex-b06",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 62
+   },
+   {
+    "id": "apex-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 243
+   },
+   {
+    "id": "tsph-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 388
+   },
+   {
+    "id": "tsph-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 153
+   },
+   {
+    "id": "tsph-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 318
+   },
+   {
+    "id": "tsph-b04",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "tsph-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 147
+   },
+   {
+    "id": "tsph-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "tsph-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 76
+   },
+   {
+    "id": "tcone-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 317
+   },
+   {
+    "id": "tcone-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 151
+   },
+   {
+    "id": "tcone-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 175
+   },
+   {
+    "id": "tcone-b04",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "tcone-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 134
+   },
+   {
+    "id": "tcone-b06",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 102
+   },
+   {
+    "id": "tcone-b07",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "ttor-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 413
+   },
+   {
+    "id": "ttor-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "ttor-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 190
+   },
+   {
+    "id": "ttor-b04",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "ttor-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 201
+   },
+   {
+    "id": "ttor-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "ttor-b07",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "lsurf-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 227
+   },
+   {
+    "id": "lsurf-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 214
+   },
+   {
+    "id": "lsurf-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 119
+   },
+   {
+    "id": "lsurf-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 309
+   },
+   {
+    "id": "lsurf-b05",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "lsurf-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "lsurf-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 265
+   },
+   {
+    "id": "proj-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 173
+   },
+   {
+    "id": "proj-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     3,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 443
+   },
+   {
+    "id": "proj-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 94
+   },
+   {
+    "id": "proj-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 157
+   },
+   {
+    "id": "proj-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 125
+   },
+   {
+    "id": "proj-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "proj-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "pl-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 131
+   },
+   {
+    "id": "pl-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     3,
+     4,
+     6
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 226
+   },
+   {
+    "id": "pl-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 104
+   },
+   {
+    "id": "pl-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2,
+     6
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 73
+   },
+   {
+    "id": "pl-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     8
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 155
+   },
+   {
+    "id": "pl-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "pl-b07",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 113
+   },
+   {
+    "id": "pl-b08",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "csph-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2,
+     9
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 380
+   },
+   {
+    "id": "csph-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3,
+     7,
+     9
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 149
+   },
+   {
+    "id": "csph-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     5,
+     6,
+     7,
+     8,
+     9,
+     11
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 247
+   },
+   {
+    "id": "csph-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     11,
+     12
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 205
+   },
+   {
+    "id": "csph-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2,
+     4,
+     5,
+     6,
+     9
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 240
+   },
+   {
+    "id": "csph-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "csph-b07",
+    "ok": false,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "csph-b08",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4,
+     8
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 87
+   },
+   {
+    "id": "esph-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 340
+   },
+   {
+    "id": "esph-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5,
+     8
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 82
+   },
+   {
+    "id": "esph-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     6,
+     10
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 88
+   },
+   {
+    "id": "esph-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2,
+     3,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 274
+   },
+   {
+    "id": "esph-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     8
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 144
+   },
+   {
+    "id": "esph-b06",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "esph-b07",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "figx-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 357
+   },
+   {
+    "id": "figx-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 267
+   },
+   {
+    "id": "figx-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 131
+   },
+   {
+    "id": "figx-b04",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "figx-b05",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "figx-b06",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     3,
+     4
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 144
+   },
+   {
+    "id": "figx-b07",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 64
+   },
+   {
+    "id": "tocyl-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 304
+   },
+   {
+    "id": "tocyl-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 89
+   },
+   {
+    "id": "tocyl-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 206
+   },
+   {
+    "id": "tocyl-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 344
+   },
+   {
+    "id": "tocyl-b05",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 282
+   },
+   {
+    "id": "tocyl-b06",
+    "ok": true,
+    "kind": "given",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 103
+   },
+   {
+    "id": "tocyl-b07",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "lsx-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     2
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 168
+   },
+   {
+    "id": "lsx-b02",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 211
+   },
+   {
+    "id": "lsx-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 301
+   },
+   {
+    "id": "lsx-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1,
+     3
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 263
+   },
+   {
+    "id": "lsx-b05",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "lsx-b06",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     0,
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 167
+   },
+   {
+    "id": "lsx-b07",
+    "ok": true,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "monge-b01",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 304
+   },
+   {
+    "id": "monge-b02",
+    "ok": false,
+    "kind": "clarify",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 37
+   },
+   {
+    "id": "monge-b03",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 143
+   },
+   {
+    "id": "monge-b04",
+    "ok": true,
+    "kind": "build",
+    "steps": [
+     5
+    ],
+    "confErr": false,
+    "leak": false,
+    "len": 97
+   },
+   {
+    "id": "monge-b05",
+    "ok": true,
+    "kind": "refuse",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 138
+   },
+   {
+    "id": "monge-b06",
+    "ok": false,
+    "kind": "build",
+    "steps": [
+     1
+    ],
+    "confErr": true,
+    "leak": false,
+    "len": 83
+   },
+   {
+    "id": "monge-b07",
+    "ok": true,
+    "kind": "off",
+    "steps": [],
+    "confErr": false,
+    "leak": false,
+    "len": 83
+   }
+  ]
+ }
+}
