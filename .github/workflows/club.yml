@@ -112,11 +112,11 @@ jobs:
           TUTOR_USER_DAY_RUB: ${{ vars.TUTOR_USER_DAY_RUB }}
           # Выпуск Мармелада-2 (канарейка, docs/agent/READINESS.md → «Выпуск»): значения флагов — здесь, в git, а не в vars репозитория.
           # ОТКАТ: AGENT_SHARE: '0' (и то же в agent-nightly.yml) → пуш в main → одна выкладка, агент выключен всем.
-          # Доля 8 % из ~1 300 студентов в будни, holdout 10 % внутри доли → в агенте ≈ 95 в день. warn/triage не включать без штампа.
+          # Выпуск на всех с 14.12: доля 100 %, holdout 10 % (контроль для автоотката) → в агенте ≈ 1 170 из ~1 300 в будни. warn/triage не включать без штампа.
           AGENT_V2: '1'
           AGENT_PLANNER: ${{ vars.AGENT_PLANNER }}
           AGENT_READER: ${{ vars.AGENT_READER }}
-          AGENT_SHARE: '8'
+          AGENT_SHARE: '100'
           AGENT_BRIDGE: '1'
           AGENT_FEAT_OFF: ${{ vars.AGENT_FEAT_OFF }}
           AGENT_SAFETY: 'blackbox'
@@ -126,7 +126,7 @@ jobs:
           AGENT_ENGAGE: ${{ vars.AGENT_ENGAGE }}
           AGENT_NAV: '0'
           AGENT_EXAM_AT: ${{ vars.AGENT_EXAM_AT }}
-          AGENT_TURNS_ALL: '3000'   # ходов в сутки на всех: ≈ 95 студентов × ~30 (лимит на ученика 120)
+          AGENT_TURNS_ALL: '30000'  # ходов в сутки на всех: ≈ 1 170 студентов × ~25 (лимит на ученика 120/сутки, 30/час)
           AGENT_EV_HOUR: '1500'     # строк /ev и /out в час на ученика
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте

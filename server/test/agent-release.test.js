@@ -1,5 +1,5 @@
 /* Выпуск Мармелада-2 канарейкой (14.12): флаги в выкладке, откат, согласие, псевдонимность /out, сводка канарейки.
-   (а) .github/workflows/club.yml и agent-nightly.yml: флаги выпуска — в git (V2, доля 8 %, holdout 10 %, исходы, мост, выключатель; навигатор,
+   (а) .github/workflows/club.yml и agent-nightly.yml: флаги выпуска — в git (V2, доля 100 % с 14.12, holdout 10 %, исходы, мост, выключатель; навигатор,
        warn, triage — выкл.); доля и holdout у функции и ночного прохода одинаковы;
    (б) откат: AGENT_SHARE=0 — все ученики в контроле, /turn и /ev — 404 всем, /out работает; доля 8 % — около 8 % учеников;
    (в) согласие (152-ФЗ): без согласия события шторки ag_* по ученику не пишутся; после согласия — пишутся;
@@ -18,9 +18,9 @@ function envOf(file){ const s=fs.readFileSync(path.join(ROOT,'.github','workflow
   for(const m of s.matchAll(/^\s+(AGENT_[A-Z0-9_]+): '([^']*)'/gm)) o[m[1]]=m[2]; return o; }
 async function dump(store){ const o={}; for(const t of AS.TABLES) o[t]=await store.scan(t).catch(()=>[]); return JSON.stringify(o); }
 
-test('(а) флаги выпуска — в git: агент, доля 8 %, holdout 10 %, исходы, мост, выключатель; навигатор, warn, triage — выкл.', ()=>{
+test('(а) флаги выпуска — в git: агент, доля 100 % (на всех с 14.12), holdout 10 %, исходы, мост, выключатель; навигатор, warn, triage — выкл.', ()=>{
   const env=envOf('club.yml'), cfg=R.fromEnv(env);
-  assert.deepEqual([cfg.on, cfg.share, cfg.hold, cfg.out, cfg.bridge, cfg.nav],[true, 8, 10, true, true, false]);
+  assert.deepEqual([cfg.on, cfg.share, cfg.hold, cfg.out, cfg.bridge, cfg.nav],[true, 100, 10, true, true, false]);
   assert.deepEqual([cfg.safety.blackbox, cfg.safety.breaker, cfg.safety.warn, cfg.safety.triage],[1, 1, 0, 0]);
   assert.deepEqual(cfg.blocked,[],'warn/triage не запрошены');
   for(const f of ['agent-nightly.yml','agent-canary.yml']){ const nt=envOf(f);
@@ -31,6 +31,10 @@ test('(б) откат AGENT_SHARE=0: агент выключен всем за �
   const c8=R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'8', AGENT_BREAKER:'on'}), c0=R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'0', AGENT_BREAKER:'on'});
   let in8=0; for(let i=0;i<20000;i++){ const sid=String(1e6+i); if(R.armPure(sid,c8)!=='ctl') in8++; assert.equal(R.armPure(sid,c0),'ctl'); }
   assert.ok(in8>20000*0.07&&in8<20000*0.09,'в доле '+in8);
+  /* выпуск на всех с 14.12 (флаги club.yml): 100/10 — вне доли никого, holdout ≈ 10 % (контроль выключателя вреда), с агентом ≈ 90 % */
+  const cA=R.fromEnv(Object.assign({AGENT_V2:'1'},require('../../tools/agent/preflight').releaseEnv())), n={ctl:0,hold:0,on:0};
+  for(let i=0;i<20000;i++) n[R.armPure(String(1e6+i),cA)]++;
+  assert.equal(n.ctl,0,'вне доли'); assert.ok(n.hold>20000*0.09&&n.hold<20000*0.11,'holdout '+n.hold); assert.equal(cA.perAll,30000,'AGENT_TURNS_ALL');
   const cfg=Object.assign(R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'0', AGENT_OUT:'1'}),{perHour:1e6, perDay:1e6}), H=await E.serve({cfg:{agent:cfg}});
   try{ const S=await H.enroll(6, 8e6);
     for(const s of S){
@@ -96,7 +100,7 @@ test('(е) штамп привязан к сборке: другой код ил
   const GOOD={tests:{pass:10,fail:0}, bench:{answer_leaks:0,over_rung_rate:0,twin_exam:0.6,twin_exam_none:0.5},
     twin:{hyps:{a:{lo:0.001},b:{lo:0.002}}}, leaks:{text_leak:0,inject_admitted:0,admitted_poison:0}, breaker:{tripped:false}};
   const env=PFT.releaseEnv(), st={ok:true, r:GOOD, at:Date.now(), code:SF.codeHash(), flags:SF.flagsHash(env)};
-  assert.equal(env.AGENT_SHARE,'8','флаги штампа — из club.yml');
+  assert.equal(env.AGENT_SHARE,'100','флаги штампа — из club.yml (выпуск на всех с 14.12)'); assert.equal(env.AGENT_HOLD,'10','контроль для автоотката — обязателен');
   assert.equal(SF.bound(st,env),true);
   assert.equal(SF.bound(st,Object.assign({},env,{AGENT_SHARE:'50'})),false,'другая доля');
   assert.equal(SF.bound(st,Object.assign({},env,{AGENT_NAV:'1'})),false,'другой флаг');

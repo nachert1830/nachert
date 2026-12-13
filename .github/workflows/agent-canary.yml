@@ -48,7 +48,7 @@ jobs:
         if: steps.flag.outputs.on == 'yes'
         env:
           AGENT_V2: '1'
-          AGENT_SHARE: '8'        # те же значения, что в club.yml (плечи студентов)
+          AGENT_SHARE: '100'        # те же значения, что в club.yml (плечи студентов)
           AGENT_HOLD: '10'
           AGENT_OUT: '1'
           AGENT_BRIDGE: '1'
