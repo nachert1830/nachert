@@ -27,7 +27,7 @@
 | Провод браузера | `new/agent-wire.js`, `server/lib/rk3/check.js` | `agent-wire.test.js`: строки исхода без текста, флаг выкл. — исходы и события не уходят, контроль → `/out`, агент → `/ev`, подделка «верно» → r = 0, построения 11 тем сверяет ядро |
 | Двойник класса | `sim/` | `agent-sim.test.js`; предрегистрированные прогоны — `tools/agent/*-power.js` |
 
-Всего в `server/test/agent-*.test.js` — 200 тестов; `cd server && npm test` — 573 из 573 (B22: +9 в `agent-close.test.js`).
+Всего в `server/test/agent-*.test.js` — 206 тестов; `cd server && npm test` — 579 из 579 (B22: +9 в `agent-close.test.js`; B23: +6 в `agent-wire.test.js`).
 
 ## Сквозная проверка (B21)
 
