@@ -33,9 +33,11 @@ jobs:
       - name: Замер
         env:
           PROXYAPI_KEY: ${{ secrets.PROXYAPI_KEY }}
+          IN_MODEL: ${{ github.event.inputs.model }}
+          IN_ONLY: ${{ github.event.inputs.only }}
         run: |
           test -n "$PROXYAPI_KEY" || { echo "::error::нет секрета PROXYAPI_KEY"; exit 1; }
-          M="${{ github.event.inputs.model }}"; O="${{ github.event.inputs.only }}"
+          M="$IN_MODEL"; O="$IN_ONLY"
           if [ -f .github/rk3-tutor-eval-run ]; then [ -z "$M" ] && M="$(sed -n 1p .github/rk3-tutor-eval-run | tr -d ' ')"; [ -z "$O" ] && O="$(sed -n 2p .github/rk3-tutor-eval-run | tr -d ' ')"; fi
           A="--json=rk3-tutor-eval.json --max-rub=40"; [ -n "$M" ] && A="$A --model=$M"; [ -n "$O" ] && A="$A --only=$O"
           node tools/rk3-tutor-eval.js $A

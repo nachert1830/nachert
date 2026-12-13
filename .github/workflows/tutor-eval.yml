@@ -40,11 +40,13 @@ jobs:
       - name: Замер
         env:
           PROXYAPI_KEY: ${{ secrets.PROXYAPI_KEY }}
+          IN_MODEL: ${{ github.event.inputs.model }}
+          IN_ONLY: ${{ github.event.inputs.only }}
         run: |
           test -n "$PROXYAPI_KEY" || { echo "::error::нет секрета PROXYAPI_KEY"; exit 1; }
-          A=""; ONLY="${{ github.event.inputs.only }}"; [ -z "$ONLY" ] && [ -f .github/tutor-eval-run ] && ONLY="$(head -1 .github/tutor-eval-run | tr -d ' ')"
+          A=""; ONLY="$IN_ONLY"; [ -z "$ONLY" ] && [ -f .github/tutor-eval-run ] && ONLY="$(head -1 .github/tutor-eval-run | tr -d ' ')"
           [ -n "$ONLY" ] && A="$A --only=$ONLY"
-          [ -n "${{ github.event.inputs.model }}" ] && A="$A --model=${{ github.event.inputs.model }}"
+          [ -n "$IN_MODEL" ] && A="$A --model=$IN_MODEL"
           node tools/tutor-eval.js $A --json=tutor-eval.json
       - uses: actions/upload-artifact@v4
         if: always()

@@ -38,7 +38,11 @@ jobs:
       - name: Замер
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: node lab/dz/digit-eval.js --models="${{ github.event.inputs.models || 'anthropic/claude-opus-5.5,anthropic/claude-sonnet-5.5,google/gemini-3.1-pro-preview' }}" ${{ github.event.inputs.sheet || '--n=9 --seed=12 --err=a_dir' }} --views="${{ github.event.inputs.views || '0' }}" --limit="${{ github.event.inputs.limit || '0.047' }}" --out=digit-eval.json
+          IN_MODELS: ${{ github.event.inputs.models || 'anthropic/claude-opus-5.5,anthropic/claude-sonnet-5.5,google/gemini-3.1-pro-preview' }}
+          IN_SHEET: ${{ github.event.inputs.sheet || '--n=9 --seed=12 --err=a_dir' }}
+          IN_VIEWS: ${{ github.event.inputs.views || '0' }}
+          IN_LIMIT: ${{ github.event.inputs.limit || '0.047' }}
+        run: node lab/dz/digit-eval.js --models="$IN_MODELS" $IN_SHEET --views="$IN_VIEWS" --limit="$IN_LIMIT" --out=digit-eval.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
