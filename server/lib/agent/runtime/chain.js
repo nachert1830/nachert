@@ -14,7 +14,7 @@
        ступени по возрастанию цены; от 100 % — ни одной модели (шаблоны / правила). Счёт — rub() из models.js, store.incr 'ratelimit'.
      Срок хода: AGENT_TURN_MS (12 с) на все вызовы хода; модель, упавшая в этом ходе, до конца хода не вызывается.
    Журнал хода (trace.ladder) — без текста студента: роль, какая ступень ответила, почему ушли с предыдущих, мс, ₽.
-   create({env, mk: имя → async(messages, tools, q) → {content, tool_calls, usage, ms, model, rub, finish}, store?, now?, wait?})
+   create({env, mk: имя → async(messages, tools, q) → {content, tool_calls, usage, ms, model, rub, finish}, store?, now? (часы выключателя и бюджета), clock? (мс хода, по умолчанию Date.now), wait?})
      → {enabled, names:{planner, reader}, turn(sid) → {planner, reader, log(), budget}, state(model), _reset()} */
 'use strict';
 const M=require('./models');
@@ -45,7 +45,7 @@ function russian(s){ const L=String(s||'').match(/\p{L}/gu)||[]; if(L.length<8) 
 function badOut(r,q){ const t=String(r&&r.content||'').trim(), calls=r&&r.tool_calls&&r.tool_calls.length;
   if(calls) return null; if(!t) return 'bad_out'; if(r.finish==='length') return 'bad_out'; if(q&&q.ru&&!russian(t)) return 'bad_out'; return null; }
 
-function create(o){ o=o||{}; const env=o.env||process.env, now=o.now||Date.now, store=o.store||null, wait=o.wait||(ms=>new Promise(r=>setTimeout(r,ms)));
+function create(o){ o=o||{}; const env=o.env||process.env, now=o.now||Date.now, clk=o.clock||Date.now, store=o.store||null, wait=o.wait||(ms=>new Promise(r=>setTimeout(r,ms)));
   const P={fails:num(env.AGENT_MODEL_FAILS,5), rate:0.3, win:5*60e3, minWin:10, open:num(env.AGENT_MODEL_OPEN_MS,120e3),
     ms:{planner:num(env.AGENT_PLANNER_MS,8000), reader:num(env.AGENT_READER_MS,4000)}, turnMs:num(env.AGENT_TURN_MS,12000), hops:num(env.AGENT_GUARD_HOPS,1),
     day:num(env.AGENT_RUB_DAY,300), user:num(env.AGENT_RUB_USER,5), soft:num(env.AGENT_RUB_SOFT,0.8), backoff:num(env.AGENT_RETRY_MS,150)};
@@ -81,31 +81,31 @@ function create(o){ o=o||{}; const env=o.env||process.env, now=o.now||Date.now, 
     try{ await store.incr('ratelimit',kDay(t),'n',u,{exp}); if(sid) await store.incr('ratelimit',kUser(sid,t),'n',u,{exp}); }catch(e){} }
 
   /* ---- ход ---- */
-  async function turn(sid){ await sync(); const t0=now(), S=await spent(sid), frac=Math.max(P.day>0?S.day/P.day:0,P.user>0?S.user/P.user:0);
+  async function turn(sid){ await sync(); const t0=clk(), S=await spent(sid), frac=Math.max(P.day>0?S.day/P.day:0,P.user>0?S.user/P.user:0);
     const mode=frac>=1?'off':frac>=P.soft?'cheap':'normal', dead=new Set(), log=[];
     const order=role=>{ const a=N[role].slice(); return mode==='cheap'?a.sort((x,y)=>price(x)-price(y)):a; };
     /* один вызов роли по лестнице: → ответ модели + {rung, model}; все ступени не смогли — исключение code 'exhausted' */
     async function call(role,msgs,tools,q){ q=q||{}; const L=order(role), rec={role,ok:null,rung:null,skip:[],ms:0,rub:0}; log.push(rec);
-      let soft=null, hops=0; const c0=now();
-      const fin=(r,i,m)=>{ rec.ok=m; rec.rung=i; rec.ms=now()-c0; return Object.assign({},r,{rung:i,chain_model:m}); };
+      let soft=null, hops=0; const c0=clk();
+      const fin=(r,i,m)=>{ rec.ok=m; rec.rung=i; rec.ms=clk()-c0; return Object.assign({},r,{rung:i,chain_model:m}); };
       if(mode==='off'){ rec.skip.push({m:'*',why:'budget'}); rec.ms=0; const e=new Error('бюджет моделей исчерпан'); e.code='exhausted'; e.why='budget'; throw e; }
       for(let i=0;i<L.length;i++){ const m=L[i];
         if(dead.has(m)){ rec.skip.push({m,why:'dead'}); continue; }
         if(!allow(m)){ rec.skip.push({m,why:'open'}); continue; }
-        let left=P.turnMs-(now()-t0); if(left<500){ rec.skip.push({m,why:'deadline'}); break; }
+        let left=P.turnMs-(clk()-t0); if(left<500){ rec.skip.push({m,why:'deadline'}); break; }
         let r=null, w=null;
-        for(let a=0;a<2;a++){ const lim=Math.min(P.ms[role]||8000,left), t1=now();
+        for(let a=0;a<2;a++){ const lim=Math.min(P.ms[role]||8000,left);
           try{ r=await race(fn(m)(msgs,tools,Object.assign({},q,{timeout:lim,check:undefined})),lim); w=null; }
           catch(e){ r=null; w=why(e); }
           if(r){ rec.rub+=+r.rub||0; await charge(sid,+r.rub||0); }
           if(!w||!RETRY.has(w)||a===1) break;
-          left=P.turnMs-(now()-t0); if(left<1000) break; await wait(w==='429'?2*P.backoff:P.backoff); }
+          left=P.turnMs-(clk()-t0); if(left<1000) break; await wait(w==='429'?2*P.backoff:P.backoff); }
         if(!w&&r){ w=badOut(r,q); if(!w&&typeof q.check==='function'){ try{ w=q.check(r)||null; }catch(e){ w='bad_out'; } } }
         if(!w){ result(m,true); return fin(r,i,m); }
         rec.skip.push({m,why:w}); if(HEALTH.has(w)){ result(m,false); dead.add(m); } else if(r) result(m,true);
         if(SOFT.has(w)){ if(!soft) soft={r,i,m}; if(++hops>P.hops) break; } }
       if(soft){ rec.soft=1; return fin(soft.r,soft.i,soft.m); }
-      rec.ms=now()-c0; const e=new Error('все ступени '+role+' не ответили'); e.code='exhausted'; e.why=(rec.skip[rec.skip.length-1]||{}).why||'none'; throw e; }
+      rec.ms=clk()-c0; const e=new Error('все ступени '+role+' не ответили'); e.code='exhausted'; e.why=(rec.skip[rec.skip.length-1]||{}).why||'none'; throw e; }
     const wrap=role=>{ const f=(msgs,tools,q)=>call(role,msgs,tools,q); f.model='chain:'+role; return f; };
     return {planner:wrap('planner'), reader:wrap('reader'), budget:{mode,day:+S.day.toFixed(2),user:+S.user.toFixed(2)},
       /* для журнала: ступень (0 — первая модель; -1 — ни одна, ответили шаблоны/правила), причины ухода, мс, ₽ */
