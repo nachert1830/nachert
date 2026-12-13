@@ -3,7 +3,8 @@
    (Doroudi 2019 — «симулятор совпадает с моделью политики»). Устройство — BKT/PFA-подобное знание по KC графа + забывание
    с ростом устойчивости при интервальных повторах (ACT-R/FSRS по духу) + типовые ошибки — мутанты ядра (misc) + θ и θ_sp.
    Все числа — из таблицы гипотез (hypotheses.js).
-     createStudent(id, H, R, {topics, poison}) → студент; s.p(step, t) — шанс верно без помощи; s.expose(step, act, t); s.answer(...)
+     createStudent(id, H, R, {topics, poison}) → студент; s.p(step, t) — шанс верно без помощи; s.expose(step, act, t); s.answer(...);
+       s.setLmul(x) — множитель прочного знания (усталый учится хуже, модель вовлечения ENG; null — как раньше, бит-в-бит)
      kernelCheck(seed, topic, submission) → {ok, err} — сверка с верным решением ядра (misc.correct) и диагноз мутантом (misc.diagnose). */
 'use strict';
 const MISC=require('../misc'), POL=require('../policy');
@@ -49,7 +50,7 @@ function createStudent(id,H,R,o){ o=o||{}; const P=H.pop, A=H.acts;
   /* встреча с KC шага: повтор после паузы растит устойчивость (интервальный эффект), learn — прочное знание */
   function touch(step,t,learn,stab){ step.kcs.forEach(id=>{ const c=st(id), R0=ret(c,t);
     if(c.last!=null&&t-c.last>=DAY/2) c.s+=P.spacing*c.s*(1-R0)*0.5;
-    c.s+=stab||0; c.k=clamp(c.k+(learn||0)*(1-c.k),0,1); c.last=t; }); }
+    c.s+=stab||0; c.k=clamp(c.k+(learn||0)*(cur.lmul==null?1:cur.lmul)*(1-c.k),0,1); c.last=t; }); }
   /* действие политики: прочное знание, устойчивость, снятие ошибки, пространственная разминка; вернёт прибавку «сейчас» */
   function expose(step,action,t){ const e=A[action]||{}, ab=POL.actions.get(action);
     /* прокликивающий списывает дорогую подсказку, а не учится (H.beh.gameLearn) */
@@ -84,7 +85,7 @@ function createStudent(id,H,R,o){ o=o||{}; const P=H.pop, A=H.acts;
   const cur={spatial};
   /* ответ «По памяти»: вспомнить, что уже на чертеже, — знание шага и мысленная картинка (θ_sp) */
   const recallP=(step,t)=>clamp(sig(Math.log(p(step,t)/(1-p(step,t)))+0.5*cur.spatial),0.02,0.98);
-  return {id, theta, spatial0:spatial, poison:!!o.poison, isGamer:()=>!!o.gamer, recallP, cheat:!!o.cheat, meetTopic, p, expose, answer, mastery, holds, kcCount:()=>kc.size,
+  return {id, theta, spatial0:spatial, setLmul:x=>{ cur.lmul=x==null||x===1?null:x; }, poison:!!o.poison, isGamer:()=>!!o.gamer, recallP, cheat:!!o.cheat, meetTopic, p, expose, answer, mastery, holds, kcCount:()=>kc.size,
     watchP:()=>sig(Math.log(P.watch/(1-P.watch))+P.watchTheta*theta)}; }
 
 module.exports={createStudent, kernelCheck, kernelOf, rng:POL.ts.rng, hash:POL.ts.hash, normal};
