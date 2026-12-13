@@ -775,17 +775,13 @@ function createApp(o){
     if(cur){ if(!(await store.update('config','askdigest',{last:t,ver:(cur.ver||0)+1},{ifEq:{ver:cur.ver==null?null:cur.ver}}))) return 'занято'; }
     else if(!(await store.put('config',{id:'askdigest',last:t,ver:0},{ifNotExists:true}))) return 'занято';
     const since=last||t-DAY, th=await store.scan('ask',x=>(x.updatedAt||0)>=since), rows=[];
+    /* репозиторий открытый: в задаче только счётчики и номера веток — тексты сообщений и вопросы наставнику читаются в пульте */
     for(const x of th.sort((a,b)=>a.createdAt-b.createdAt)){ const m=(x.msgs||[]).filter(m=>m.from==='u'&&m.ts>=since); if(!m.length) continue;
       const kind=x.kind==='cond'?'Не сходится с условием':x.kind==='tutor'?'Передал наставник':'Вопрос';
-      rows.push('### '+kind+' · '+String(x.where||x.dz||'—').slice(0,120)+'\n'+(x.src?'Страница: '+cfg.mainUrl+'/'+String(x.src).replace(/^\/?/,'')+'\n':'')+'Ветка: `'+x.id+'`'+(x.closed?' (закрыта)':'')+'\n\n'
-        +m.map(z=>'> '+String(z.text||'').slice(0,1500).replace(/\n/g,'\n> ')+(z.img?'\n> [фото]':'')).join('\n>\n')); }
-    /* 👎 ответам наставника РК3 за сутки — готовые заготовки теста: каждая жалоба становится вопросом замера (server/lib/rk3/eval.json) */
+      rows.push('- '+kind+' · ветка `'+String(x.id).replace(/[^\w-]/g,'')+'`'+(x.closed?' (закрыта)':'')+' · сообщений: '+m.length+(m.some(z=>z.img)?' · с фото':'')); }
+    if(rows.length) rows.unshift('### Обращения ('+rows.length+') — тексты в пульте');
     const bad=(await store.scan('mmlog',x=>x.src==='rk3'&&x.good===0&&x.q&&x.ts>=since)).sort((a,b)=>a.ts-b.ts).slice(0,30);
-    if(bad.length) rows.push('### 👎 ответам наставника ('+bad.length+')\nКаждая жалоба — новый вопрос замера: допиши `must`/`not` по смыслу, добавь в `server/lib/rk3/eval.json`, '
-      +'почини так, чтобы прошёл `node tools/rk3-tutor-eval.js`, и проверь, что остальные не упали.\n\n```json\n'
-      +bad.map((x,i)=>JSON.stringify({id:'fb-'+ddmm(t).replace(/\D/g,'')+'-'+(i+1),t:x.tid,k:x.k==null?-1:x.k,q:String(x.q).slice(0,300),must:[],not:[],mode:x.mode==='try'?'try':undefined,
-        why:x.why||undefined,via:x.via||undefined})).join(',\n')+'\n```');
-    /* Лаборатория обучения: учит ли агент — по предрегистрации. Одна, без обращений, задача создаётся, только когда есть итог эксперимента */
+    if(bad.length) rows.push('### 👎 ответам наставника ('+bad.length+')\nТексты вопросов — в пульте (mmlog). Задачи: '+[...new Set(bad.map(x=>String(x.tid||'—').replace(/[^\w-]/g,'')))].join(', '));
     let lab=''; try{ lab=await labApi.digest(t); }catch(e){ log.error('лаборатория',e&&e.message); }
     if(!rows.length&&!/Итог: \*\*(?!Идёт набор)/.test(lab)) return 'нет новых';
     if(lab) rows.push('### Лаборатория обучения — учит ли агент (docs/LAB.md)\n'+lab);
