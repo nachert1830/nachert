@@ -65,8 +65,11 @@ jobs:
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           EYES_OPTS: ${{ matrix.provider == 'yandex' && '{"reasoning_effort":"none"}' || '' }}
+          IN_SHEETS: ${{ github.event.inputs.sheets || '2' }}
+          IN_STRATEGY: ${{ github.event.inputs.strategy || 'own+full' }}
+          IN_ONLY: ${{ github.event.inputs.only }}
         run: |
-          S=${{ github.event.inputs.sheets || '2' }}; ST=${{ github.event.inputs.strategy || 'own+full' }}; ONLY="${{ github.event.inputs.only }}"
+          S="$IN_SHEETS"; ST="$IN_STRATEGY"; ONLY="$IN_ONLY"
           if [ -n "$ONLY" ] && ! printf ',%s,' "$ONLY" | grep -q ",${{ matrix.id }},"; then echo "не в списке only — пропускаю"; exit 0; fi
           case "${{ matrix.provider }}" in
             none) node lab/dz/eyes-eval.js --sheets=$S --dz2=0 --strategy=own --out=eyes-${{ matrix.id }}.json | grep -E '^(ИТОГО|  ЛОЖНО|OpenRouter|  ДЗ3)' ;;

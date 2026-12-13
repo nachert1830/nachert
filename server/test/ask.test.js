@@ -67,7 +67,7 @@ test('сводка обращений: раз в сутки одна задач�
   await c.call('POST','/api/ask',{text:'Шрифт на телефоне налезает на чертёж',src:'#/ng3/8'},{as:'a'});
   c.clock.t+=3600e3; await c.app.remind(); assert.equal(sent.length,0,'сутки не прошли');
   c.clock.t+=864e5; await c.app.remind(); assert.equal(sent.length,1,'сводка ушла');
-  const b=sent[0].body; assert.deepEqual(b.labels,['обращения']); assert.match(b.body,/Шрифт на телефоне налезает/); assert.match(b.body,/ng3\/8/);
+  const b=sent[0].body; assert.deepEqual(b.labels,['обращения']); assert.match(b.body,/Обращения \(1\)/); assert.doesNotMatch(b.body,/Шрифт на телефоне налезает|ng3\/8/,'репозиторий открытый — без текста');
   assert.doesNotMatch(b.body+b.title,/Аня|РК6-31Б/,'без имени и группы');
   c.clock.t+=864e5+1; await c.app.remind(); assert.equal(sent.length,1,'новых нет — повтора нет');
 });
