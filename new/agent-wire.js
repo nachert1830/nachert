@@ -82,6 +82,8 @@ function create(D){ D=D||{};
     where:function(p){ if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)) return 0; at={t:p.t, seed:p.seed, k:p.k}; if(p.state) at.state=p.state; plan(); return 1; },
     /* ход агента: {task:{id, seed, hard?}, k, mode, text?, act?, offer?, topic?, attempted?} → ответ сервера; ui — подписчикам (topic — кнопка уточнения ui.choices) */
     turn:function(b){ return conf().then(function(c){ if(c.agent!==1) return null; return req('POST','/api/agent/turn',b).then(function(d){ if(d&&d.ui) emitUi(d.ui); return d; }); }); },
+    /* 👍/👎 ответу модели (AGENT_ASK_MODEL; только если в ответе ui.ask.rate) — в кэш выученного агента */
+    rate:function(did,good){ return conf().then(function(c){ if(c.agent!==1||typeof did!=='string') return null; return req('POST','/api/agent/rate',{decision_id:did, good:good===true}); }); },
     onUi:function(cb){ if(typeof cb==='function') subs.push(cb); return function(){ subs=subs.filter(function(x){ return x!==cb; }); }; },
     consent:function(){ return conf().then(function(c){ return c.bridge?req('GET','/api/agent/consent'):null; }); },
     agree:function(ver,lid){ return conf().then(function(c){ return c.bridge?req('POST','/api/agent/consent',{ver:ver, scope:'behavior', lid:lid}):null; }); },

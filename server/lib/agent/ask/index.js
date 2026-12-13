@@ -9,7 +9,8 @@
        построение geo.js: show.demo) | site — действие сайта (справка, site.id) | unknown — честное «не знаю» (не по теме / нет опоры) |
        refuse — просьба готового ответа: отказ и путь по шагам.
      ответ → фильтр честности (tutor/honesty: только факты темы базы и открытых ступеней) → ladder.guard (ответ задачи, закрытые ступени выше
-       разрешённой) — на КАЖДОМ ответе, и на ответе рантайма тоже. Модель (LLM) здесь не вызывается (T4).
+       разрешённой) — на КАЖДОМ ответе, и на ответе рантайма тоже. Без AGENT_ASK_MODEL модель (LLM) здесь не вызывается;
+       с ним (T4, ask/model.js) объяснение формулирует модель рантайма только по фрагментам темы базы — без текста студента и ответа задачи.
    Текст студента не хранится и не пишется в журнал: в признаки (features/) — только событие ag_ask со структурой {i, do, tp, c}. */
 'use strict';
 const PII=require('../../pii');
@@ -131,7 +132,7 @@ function cleanEv(x){ if(!x||typeof x!=='object'||x.e!=='ag_ask') return null; co
   if(x.tp!=null){ if(!(typeof x.tp==='string'&&ID.test(x.tp)&&SM.has(x.tp))) return null; v.tp=x.tp; }
   return v; }
 
-/* create({rt, learner, features, store, now, salt}) → {turn({C, k, mode, text, topic, sid, attempted}) → {text, rung, action, decision_id, ui, trace}} */
+/* create({rt, learner, features, store, now, salt, model? (ask/model.js, AGENT_ASK_MODEL)}) → {turn({C, k, mode, text, topic, sid, attempted}) → {text, rung, action, decision_id, ui, trace}} */
 function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:o.store, now:o.now, salt:o.salt});
   async function ctxOf(sid,C,k,F){ let prev=-1, p=null, clarified=false;
     try{ prev=(await ledger.load(sid,C,k)).step.prev; if(prev==null) prev=-1; }catch(e){}
@@ -146,7 +147,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const rd=read(inp.text,{labels, topic:inp.topic}), rec=rd.record, cx=await ctxOf(sid,C,k,F);
     const pl=plan(rec,Object.assign({mode, attempted:!!inp.attempted},cx));
     const trace={ask:{intent:rec.intent, decision:rec.decision, conf:rec.conf, do:pl.do, why:pl.why, topic:rec.topic, scrubbed:rd.scrubbed, prev:cx.prev, p:cx.p}};
-    let text='', rung=Math.max(0,cx.prev), action='none', decision_id=null, ui=null, leaks=[];
+    let text='', rung=Math.max(0,cx.prev), action='none', decision_id=null, ui=null, leaks=[], src='kb', mkey=null;
     if(pl.do==='hint'||pl.do==='check'){
       /* лестница и сверка — рантайм (политика, маска, ledger, фильтры); без модели. В подсказку уходит подпись кнопки, а не реплика студента */
       const out=await o.rt.turn({C, k, mode, sid, attempted:!!inp.attempted, noModel:true,
@@ -156,7 +157,12 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       ui=Object.assign({},out.ui,{text, hl:UI.marks(text,labels)});
       trace.rt={action, rung, leaks:(out.trace.leaks||[]).length, used:out.trace.used}; }
     else { decision_id=did(); const u=pl.topic?SM.unit(pl.topic):null; let texts=null, btns=[];
-      if(pl.do==='explain'){ text=short(u.text); texts=[u.text]; }
+      if(pl.do==='explain'){ text=short(u.text); texts=[u.text];
+        /* T4 (AGENT_ASK_MODEL): формулировка моделью только по фрагментам темы; отброшено / ошибка / таймаут — детерминированный ответ выше */
+        if(o.model){ try{ const m=await o.model.answer({rec, unit:u, step:{t:C.q.type, k, of:C.q.steps.length, kc:(F.kcs||[]).map(n=>n.title)},
+            safe:x=>safe(x,C,k,rung,{texts:[u.text], labels})});
+          src=m.text?m.src:'kb'; if(m.text){ text=m.text; mkey=m.key; } trace.model={src, why:m.why||null, rub:m.rub||0}; }
+          catch(e){ trace.model={src:'kb', why:'ошибка: '+String(e&&e.message||e).slice(0,60)}; } } }
       else if(pl.do==='site'){ text=short(u.text); texts=[u.text]; }
       else if(pl.do==='show'){ text=pl.demo?T.demo(u.title):T.show; if(u&&u.text.trim()){ text+=' '+SM.sentences(SM.brief(u.text,200)).slice(0,2).join(' '); texts=[u.text, text]; } else texts=[text]; }
       else if(pl.do==='clarify') text=T.clarify;
@@ -164,13 +170,15 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       else text=pl.why==='не по курсу'?T.off:T.unknown;
       const s=safe(text,C,k,rung,{texts, labels}); text=s.text; leaks=s.leaks;
       if(!text){ text=T.unknown; pl.do='unknown'; }
-      text=SM.sentences(text).slice(0,3).join(' ').trim();
+      text=SM.sentences(text).map(x=>x.trim()).filter(Boolean).slice(0,3).join(' ');
       /* кнопки: следующая ступень лестницы и «Построю сам»; слабый навык — «Повторить основу» (модель ученика) */
       btns=[pl.next, 'attempt'].concat(pl.weak&&pl.do==='explain'?['prerequisite']:[]).map(btn).filter(Boolean);
       ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text, hl:pl.do==='show'?(pl.hl||[]):UI.marks(text,labels).concat(pl.hl||[]).filter((x,i,a)=>a.indexOf(x)===i)});
       ui.buttons=btns.slice(0,UI.MAX_BUTTONS); }
     const tu=rec.topic?SM.unit(rec.topic):null;
     ui.ask={intent:rec.intent, do:pl.do, conf:rec.conf, topic:tu?{id:tu.id, title:tu.title}:null};
+    /* T4: откуда ответ (kb — база без модели, model — модель по фрагментам, cache — выученное) и можно ли оценить 👍/👎 (rate) */
+    if(o.model){ ui.ask.src=src; ui.ask.rate=!!mkey; if(mkey){ try{ await o.model.link(decision_id,mkey); }catch(e){} } }
     ui.choices=pl.do==='clarify'?pl.choices.map(id=>{ const x=SM.unit(id); return {topic:id, label:x.title}; }):null;
     ui.show=pl.do==='show'&&pl.demo?{demo:pl.demo, topic:pl.topic}:null;
     ui.site=pl.do==='site'?{id:pl.topic}:null;

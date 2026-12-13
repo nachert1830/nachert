@@ -35,6 +35,9 @@
      AGENT_ASK=1 — вопрос студента — вход мозга (ask/): /turn с text (не кнопка и не строка) → читатель вопроса (правила + умный поиск M1, tools/smart.js),
        планировщик (объяснение / лестница / уточнение topic / показ hl, show / справка site / «не знаю» / отказ); ui.ask, ui.choices, ui.show, ui.site;
        событие ag_ask в /ev (структура без текста). Модель не вызывается. Без флага — прежнее поведение (ag_ask отбрасывается).
+     AGENT_ASK_MODEL=1 (вдобавок к AGENT_ASK; по умолчанию выкл.) — объяснение формулирует модель только по фрагментам темы базы (ask/model.js;
+       модели — разбор вопроса и фрагменты, без текста студента и ответа задачи); ui.ask.src kb|model|cache, ui.ask.rate;
+       POST /api/agent/rate {decision_id, good} → {ok} — 👍/👎 ответу модели (кэш выученного, один голос ученика). AGENT_ASK_TIMEOUT — мс (8000).
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
@@ -50,7 +53,8 @@ function fromEnv(env){ env=env||{};
     featOff:String(env.AGENT_FEAT_OFF||'').split(',').map(s=>s.trim()).filter(Boolean), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
     perAll:+env.AGENT_TURNS_ALL||3000, evHour:+env.AGENT_EV_HOUR||1500,
-    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), ask:ON.test(String(env.AGENT_ASK||''))};
+    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), ask:ON.test(String(env.AGENT_ASK||'')),
+    askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000};
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -93,8 +97,10 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   /* ведение и вовлечение (coach/) — только если включена хоть одна механика или навигатор */
   const E=a.engage||{}, coach=a.nav||Object.keys(E).some(k=>E[k])?CO_().create({learner, kg:KG, store, norm:require('./coach/engage').createNorm({store, salt:a.salt})}):null;
   /* вопрос студента — вход мозга (ask/, AGENT_ASK): читатель + умный поиск M1 + планировщик; лестница и сверка — тот же рантайм, без модели */
-  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt}):null;
-  return {rt, learner, features, coach, ask}; }
+  /* AGENT_ASK_MODEL (T4): объяснение формулирует модель рантайма (тот же доступ к Yandex AI Studio) только по фрагментам темы базы; кэш выученного — ag_ix */
+  const model=a.ask&&a.askModel?require('./ask/model').create({models, store, now, timeout:a.askTimeout}):null;
+  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model}):null;
+  return {rt, learner, features, coach, ask, model}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
 function stepOf(t,seed,k){ try{ const C=T_().taskOf({id:t, seed, k, mode:'try'}); if(!C||C.kind!=='topic'||!C.q.steps[k]) return null;
@@ -184,6 +190,13 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   async function bossAfter(sid,recorded){ const G=get(), E=a.engage||{}; if(!G.coach||!E.boss||!recorded.some(e=>e.prov==='kernel'&&e.ok===1&&!(e.assist|0))) return null;
     const t=now(); if(SA.warn){ const w=SF_().warn.score({ev:await G.learner.events(sid,null,null,{since:t-21*DAY}), now:t, exam_at:a.examAt||t+14*DAY}); if(w&&w.mask&&w.mask.boss) return null; }
     const b=await G.coach.boss(sid,{now:t}); return b&&b.ref?UI_().engage({flags:E, boss:b}):null; }
+
+  /* AGENT_ASK_MODEL: 👍/👎 ответу модели по decision_id (ui.ask.rate) — в кэш выученного; голос — псевдоним ученика, текста нет */
+  if(ASKON&&a.askModel) A['POST /api/agent/rate']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
+    await limit('agrt',sid,120,3600); const b=body(req)||{};
+    if(!/^[A-Za-z0-9|._-]{1,64}$/.test(String(b.decision_id||''))||typeof b.good!=='boolean') fail(400,'Нужны decision_id и good.');
+    const r=await get().model.rate(String(b.decision_id),b.good,require('./runtime/ledger').alias(sid,a.salt)); if(!r) fail(404,'Нет такого ответа.');
+    return json(200,{ok:true}); };
 
   A['POST /api/agent/ev']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
     await limit('agev',sid,240,3600);
