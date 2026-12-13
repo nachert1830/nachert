@@ -80,6 +80,12 @@ test('Pro: два уведомления одновременно продлев
   await c.call('POST','/api/pay/yookassa',{event:'refund.succeeded',object:{id:'rf-pro-00001'}},{as:'yk'});   /* повтор — не укорачивает второй раз */
   assert.equal((await c.call('GET','/api/pay/status',undefined,{as:'a'})).data.pro,null);
 });
+test('Pro: два разных платежа, подтверждённые одновременно, продлевают оба',async()=>{
+  const {c,Y}=await setup(), ids=[];
+  for(let i=0;i<2;i++){ const r=await c.call('POST','/api/pay/create',{plan:'month',email:'a@b.ru'},{as:'a'}); ids.push(r.data.id); Y.P[r.data.id].status='succeeded'; Y.P[r.data.id].paid=true; }
+  await Promise.all(ids.map(id=>c.call('POST','/api/pay/yookassa',{object:{id}},{as:'yk'})));
+  const s=(await c.call('GET','/api/pay/status',undefined,{as:'a'})).data.pro; assert.ok(s.until>=c.clock.t+62*DAY,'оба месяца засчитаны');
+});
 /* 04.12: «оплатил, а доступа нет» — владелец пишет боту /pays: застрявшие платежи перечитываются, выдаются, остальные объяснены */
 test('Бот /pays: старый (неделя) оплаченный платёж выдаётся, отменённый объяснён; не владельцу — нет',async()=>{
   const {c,Y}=await setup(); const say=async(id,text)=>(await c.hook({message:{from:{id,first_name:'X'},chat:{id},text}})).data;

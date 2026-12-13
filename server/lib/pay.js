@@ -49,8 +49,14 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
       await store.update('payments',pay.id,{codes:(codes||[]).length}); return true; }
     /* Pro: тоже сначала занять платёж — два уведомления подряд не продлят подписку дважды */
     if(!(await store.update('payments',pay.id,{status:'succeeded',paidAt:t},{ifEq:{status:'pending'}}))) return false;
-    const from=Math.max(t,u.pro&&u.pro.until||0), pro={plan:pay.plan,until:from+P.days*DAY,since:(u.pro&&u.pro.since)||t};
-    await store.update('users',u.id,{pro}); return true; }
+    try{ if(!(await proPatch(u.id,cur=>{ const from=Math.max(t,cur&&cur.until||0); return {plan:pay.plan,until:from+P.days*DAY,since:(cur&&cur.since)||t}; })))
+        throw new Error('pro: запись занята'); }
+    catch(e){ await store.update('payments',pay.id,{status:'pending',paidAt:null,grantErr:String(e&&e.message||e).slice(0,200)},{ifEq:{status:'succeeded'}}); throw e; }
+    return true; }
+  /* срок Pro меняется только через версию записи (proRev, ifEq): два платежа или платёж и возврат одновременно не затирают друг друга */
+  async function proPatch(uid,f){ for(let i=0;i<8;i++){ const u=await store.get('users',uid); if(!u) return null; const rev=u.proRev==null?null:u.proRev;
+      const r=await store.update('users',uid,{pro:f(u.pro||null),proRev:(rev||0)+1},{ifEq:{proRev:rev}}); if(r) return r; }
+    return null; }
 
   /* почему платёж не дал доступа — для владельца (бот /pays): те же проверки, что в settle, словами */
   function why(pay,yk){ const P=cfg().plans[pay.plan];
@@ -79,7 +85,7 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     const t=now(); if(!(await store.update('payments',pay.id,{status:'refunded',refundedAt:t,refundedRub:back},{ifEq:{status:'succeeded'}}))) return false;
     const P=cfg().plans[pay.plan], u=await store.get('users',pay.userId); if(!P||!u) return true;
     if(P.kind==='rk3'){ if(deps.rk3Refund) await deps.rk3Refund(u,pay); return true; }
-    if(u.pro&&u.pro.until){ const until=u.pro.until-P.days*DAY; await store.update('users',u.id,{pro:until>t?Object.assign({},u.pro,{until}):null}); }
+    if(u.pro&&u.pro.until) await proPatch(u.id,cur=>{ if(!cur||!cur.until) return cur; const until=cur.until-P.days*DAY; return until>t?Object.assign({},cur,{until}):null; });
     return true; }
 
   R['GET /api/pay/plans']=async req=>{ const kind=(req&&req.query&&req.query.kind)==='rk3'?'rk3':'pro';
