@@ -19,7 +19,7 @@
        только контекст, не маска и не награда;
      усталость: ≥ 40 мин видимого времени в текущей сессии (разрыв ≥ 30 мин — новая сессия) или 4 из 5 последних попыток сессии неверны при ≥ 20 мин. */
 'use strict';
-const EV=require('../learner/events'), T=require('../policy/ts'), {IX,t36}=require('../store');
+const EV=require('../learner/events'), T=require('../policy/ts'), {IX,t36,day}=require('../store');
 const crypto=require('crypto');
 const DAY=864e5, MIN=6e4, SEC=1e3;
 const DEF=Object.freeze({
@@ -175,7 +175,11 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('fe
     if(!await consent(sid)){ volPut(sid,item); return Object.assign({mem:1},item); }   /* без согласия — только память процесса */
     /* темп шага у всех: время до первой попытки на позиции (только видимая вкладка) */
     if(v.e==='ag_vis'&&v.why==='try'&&ro.ref){ const L=await store.query(IX,H(sid)); if(!L.some(u=>u.pos===pos&&u.e==='ag_vis'&&u.why==='try')) await paceAdd(ro.ref,v.ms/SEC); }
-    await store.put(IX,item); return item; }
+    await store.put(IX,item); await active(sid,t); return item; }
+  /* индекс активности 'lact|ДЕНЬ' и 'seen|' (как learner): ученик только со шторкой тоже попадает в ночную обрезку окна и срок хранения */
+  const SEEN=new Set();
+  async function active(sid,t){ const d=day(t), k=d+'|'+sid; if(SEEN.has(k)) return;
+    try{ await store.put(IX,{h:'lact|'+d, r:String(sid), t}); await store.put('ag_cfg',{id:'seen|'+sid, sid:String(sid), t}); SEEN.add(k); if(SEEN.size>5000) SEEN.clear(); }catch(e){} }
   /* отзыв согласия / забвение: все поведенческие записи ученика (события шторки, моста, ходы) — из хранилища и из памяти процесса */
   async function revoke(sid){ sid=String(sid); let n=0; for(const u of await store.query(IX,H(sid))){ await store.del(IX,{h:u.h,r:u.r}); n++; } VOL.delete(sid); return {deleted:n}; }
   const drop=sid=>{ VOL.delete(String(sid)); };

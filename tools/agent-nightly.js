@@ -29,9 +29,11 @@ async function night(o){ const store=o.store, now=o.now, name=o.name||'main';
 async function longMemory(o){ const store=o.store, now=o.now, LR=require('../server/lib/agent/learner'), PV=require('../server/lib/agent/privacy');
   const L=LR.create({store, now:()=>now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf, activity:false});
   const sids=new Set(); for(const d of AS.days(now-AS.DAY,now)) for(const x of await store.query(AS.IX,'lact|'+d)) sids.add(x.r);
-  let compacted=0; for(const sid of sids){ try{ const r=await L.compact(sid); if(r.wrote) compacted++; }catch(e){} }
+  /* события шторки старше окна признаков (features DEF.win.ttl, 30 суток) — удаляются у активных: иначе 'ui|ученик' копится годами и /api/agent/ev читает всю историю */
+  const FE=require('../server/lib/agent/features').create({store, now:()=>now});
+  let compacted=0, pruned=0; for(const sid of sids){ try{ const r=await L.compact(sid); if(r.wrote) compacted++; }catch(e){} try{ pruned+=await FE.prune(sid); }catch(e){} }
   const days=o.days!=null&&+o.days>0?+o.days:PV.DEF.days, r=await PV.retain(store,{now, days});
-  return {compacted, forgot:r.forgot, lact:r.lact}; }
+  return {compacted, pruned, forgot:r.forgot, lact:r.lact}; }
 
 function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('--')) continue; const k=a[i].slice(2), v=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true; o[k]=v; } return o; }
 
@@ -52,7 +54,7 @@ async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(s=>co
   catch(e){ if(/ResourceNotFound|not found|does not exist/i.test(String(e&&e.message))){ say('Таблиц агента ещё нет (создаст развёртывание) — пропуск.'); return {skipped:'tables'}; } throw e; }
   /* долгая память: снимки учеников, активных за прошлые сутки (индекс 'lact|ДЕНЬ'), и срок хранения (AGENT_RETAIN_DAYS, privacy/) */
   const ltm=await longMemory({store, now, days:env.AGENT_RETAIN_DAYS});
-  say('Долгая память: снимков '+ltm.compacted+', забыто по сроку хранения '+ltm.forgot+'.');
+  say('Долгая память: снимков '+ltm.compacted+', событий шторки старше окна удалено '+ltm.pruned+', забыто по сроку хранения '+ltm.forgot+'.');
   if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty', ltm}; }
   const BBon=require('../server/lib/agent/safety').live(env).flags.blackbox;   /* AGENT_SAFETY=blackbox — сводка инцидентов */
   const applied=await night({store, now, blackbox:!!BBon});

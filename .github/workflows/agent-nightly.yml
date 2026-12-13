@@ -47,4 +47,5 @@ jobs:
         if: steps.flag.outputs.on == 'yes'
         env:
           AGENT_RETAIN_DAYS: ${{ vars.AGENT_RETAIN_DAYS }}   # срок хранения данных ученика без активности (сутки); пусто — 3 года (privacy/)
+          AGENT_SAFETY: ${{ vars.AGENT_SAFETY }}   # blackbox — ночная сводка инцидентов (safety/); warn, triage — только со штампом чек-листа
         run: node tools/agent-nightly.js --live

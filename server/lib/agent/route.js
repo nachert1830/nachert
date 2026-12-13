@@ -13,6 +13,8 @@
        POST /api/agent/bridge {lid, bid, ev:[строки lab]} → {consent, n, dup, skip} — без согласия ничего не пишет.
      Согласие (scope behavior) — и для событий шторки: без него /api/agent/ev и ходы пишут поведение только в память процесса (features/).
      POST /api/agent/forget {confirm:true} → {ok, deleted} — право на забвение: всё, что агент хранит об ученике (privacy/).
+     AGENT_SHARE=10 — доля выпуска (% учеников, стабильный жребий по id; по умолчанию 100): вне доли /turn и /ev отвечают как неизвестный адрес;
+       забвение и согласие — всем.
      AGENT_FEAT_OFF=gaming,stuck,leave,fatigue,recall,cell — выключить части признаков (features/ → OFF) без выкладки кода.
      /api/agent/turn принимает ещё act (кнопка приёма), offer (момент строки, по которой открыли шторку); в ответе — ui (ui/contract.reply; full не отдаётся никогда). */
 'use strict';
@@ -25,7 +27,11 @@ const ON=/^(1|on|true|yes)$/i;
 function fromEnv(env){ env=env||{};
   return {on:ON.test(String(env.AGENT_V2||'')), bridge:ON.test(String(env.AGENT_BRIDGE||'')),
     featOff:String(env.AGENT_FEAT_OFF||'').split(',').map(s=>s.trim()).filter(Boolean), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
-    planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120}; }
+    planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
+    share:shareOf(env.AGENT_SHARE)}; }
+/* доля выпуска AGENT_SHARE (0–100 %, по умолчанию 100): стабильный жребий по ученику; кто в 10 %, тот и в 50 % */
+function shareOf(v){ if(v==null||String(v).trim()==='') return 100; const x=+String(v).replace('%',''); return Number.isFinite(x)?Math.max(0,Math.min(100,x)):0; }
+const inShare=(sid,share)=>share==null||share>=100||(share>0&&parseInt(require('crypto').createHash('sha256').update('share|'+sid).digest('hex').slice(0,8),16)/0x100000000*100<share);
 
 const SID=/^[A-Za-z0-9_.:\/#@-]{1,100}$/, EV_KINDS=['res','osr','pred','expl','gs'], SHORT=/^[A-Za-z0-9_.-]{1,40}$/;
 
@@ -60,7 +66,9 @@ function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0|
 function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
   const {fail,body,json,limit,now,log}=deps; let inst=null;
   const get=()=>inst||(inst=agent(deps));
-  A['POST /api/agent/turn']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
+  /* вне доли выпуска — как неизвестный адрес (тот же ответ, что без флага) */
+  const gate=sid=>{ if(!inShare(sid,a.share)) fail(404,'Нет такого запроса.'); };
+  A['POST /api/agent/turn']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); gate(sid);
     await limit('agt',sid,a.perHour||30,3600); await limit('agtd',sid,a.perDay||120,86400);
     const b=body(req)||{}, text0=typeof b.text==='string'?b.text.trim():'';
     /* без текста можно только нажатием кнопки приёма (act) или строки-предложения (offer): текстом хода станет подпись кнопки */
@@ -80,7 +88,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
     return json(200,{text:out.text, rung:d.rung, action:d.action, decision_id:d.decision_id, ui:out.ui}); };
 
-  A['POST /api/agent/ev']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
+  A['POST /api/agent/ev']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); gate(sid);
     await limit('agev',sid,240,3600);
     const b=body(req)||{}, ev=Array.isArray(b.ev)?b.ev.slice(0,50):null; if(!ev) fail(400,'Нет событий.');
     const t=now(), G=get(), L=G.learner, U=UI_(), steps=new Map(); let n=0;
@@ -131,4 +139,4 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
       return json(200,await call(()=>B().ingest(sid,{lid:b.lid, bid:b.bid, ev:b.ev}))); }; }
   return {agent:get}; }
 
-module.exports={fromEnv, register, evOf, agent};
+module.exports={fromEnv, register, evOf, agent, inShare, shareOf};
