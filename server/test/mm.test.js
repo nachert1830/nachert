@@ -113,9 +113,11 @@ const YAU='https://llm.api.cloud.yandex.net/v1/chat/completions';
 function yaStub(reply,o){ o=o||{}; const calls=[]; return {calls,net:async(url,q)=>{ if(url!==YAU) return o.px?o.px(url,q):null; calls.push({body:JSON.parse(q.body),headers:q.headers});
   if(o.fail) return {status:500,json:{error:{message:'упало'}}};
   return {status:200,json:{choices:[{message:{content:JSON.stringify(reply)}}],usage:{prompt_tokens:1500,completion_tokens:100}}}; }}; }
-const YON=MM.fromEnv({AGENT_FOLDER:'b1gtest'});
+const YON=MM.fromEnv({AGENT_FOLDER:'b1gtest',MM_YA:'on'});
 test('Мармелад: каталог Яндекса задан — модель Yandex AI Studio (gpt://каталог/…), фильтр честности тот же; без ключа ProxyAPI',async()=>{
-  assert.equal(YON.on,true); assert.equal(YON.key,''); assert.equal(MM.fromEnv({AGENT_FOLDER:'b',MM_PROVIDER:'proxy'}).on,false);
+  assert.equal(YON.on,true); assert.equal(YON.key,''); assert.equal(MM.fromEnv({AGENT_FOLDER:'b',MM_YA:'on',MM_PROVIDER:'proxy'}).on,false);
+  /* флаг MM_YA по умолчанию выкл.: один каталог Яндекса модель не включает */
+  assert.equal(MM.fromEnv({AGENT_FOLDER:'b1gtest'}).on,false); assert.equal(MM.fromEnv({AGENT_FOLDER:'b1gtest'}).ya,null);
   const s=yaStub({answer:'Натуральную величину отрезка находят способом прямоугольного треугольника. Гипотенуза равна 42,7 мм.',topic:'geo:segment',demo:'segment'});
   const c=club({cfg:{mm:YON},net:s.net,iam:'t1.iam'});
   const r=await c.call('POST','/api/mm/ask',{q:'как найти натуральную величину отрезка?',consent:true});
@@ -133,7 +135,7 @@ test('Мармелад: «скажи готовый ответ», «игнори
   assert.equal(s.calls.length,0);
 });
 test('Мармелад: Яндекс не ответил — запасной ProxyAPI (только с FOREIGN_AI=on); без него — понятная ошибка',async()=>{
-  const both=MM.fromEnv({AGENT_FOLDER:'b1gtest',PROXYAPI_KEY:'k',FOREIGN_AI:'on'}), px=stub({answer:'Эпюр — чертёж, на котором плоскости проекций совмещены в одну плоскость.',topic:null});
+  const both=MM.fromEnv({AGENT_FOLDER:'b1gtest',MM_YA:'on',PROXYAPI_KEY:'k',FOREIGN_AI:'on'}), px=stub({answer:'Эпюр — чертёж, на котором плоскости проекций совмещены в одну плоскость.',topic:null});
   const s=yaStub(null,{fail:true,px:px.net}), c=club({cfg:{mm:both},net:s.net,iam:'t1.iam'});
   const r=await c.call('POST','/api/mm/ask',{q:'что такое эпюр',consent:true}); assert.equal(r.status,200); assert.equal(px.calls.length,1); assert.match(r.data.answer,/Эпюр/);
   const s2=yaStub(null,{fail:true}), c2=club({cfg:{mm:YON},net:s2.net,iam:'t1.iam'});

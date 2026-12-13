@@ -12,19 +12,20 @@
      GET  /api/mm/learned — продвинутые ответы и «формулировка → тема» для маршрутизатора браузера (дистилляция).
      GET  /api/admin/mm   — владельцу: сколько спрашивали, доля кэша, цена, вердикты, что не знаем.
    Таблицы: mmcache (выученное), mmlog (журнал, 90 дней).
-   13.12: модель — Yandex AI Studio, тот же доступ, что у «Мармелада-2» (agent/runtime/models.js: каталог AGENT_FOLDER/EYES_FOLDER/YC_FOLDER_ID,
-   IAM-токен функции; модель MM_YA_MODEL, по умолчанию планировщик Мармелада-2). ProxyAPI — запасной (только с FOREIGN_AI=on).
-   Правила Мармелада-2: просьба выдать готовый ответ / сломать правила (agent/runtime/reader.js RX.manip) — отказ без модели;
+   13.12: модель — Yandex AI Studio, тот же доступ, что у «Мармелада-2» (агент: runtime/models.js через lib/agent/mm-ya.js; каталог AGENT_FOLDER/EYES_FOLDER/YC_FOLDER_ID,
+   IAM-токен функции; модель MM_YA_MODEL, по умолчанию планировщик Мармелада-2). Включается флагом MM_YA=on (по умолчанию выкл. —
+   как раньше, только ProxyAPI). ProxyAPI — запасной (только с FOREIGN_AI=on).
+   Правила Мармелада-2: просьба выдать готовый ответ / сломать правила (runtime/reader.js RX.manip, при MM_YA=on) — отказ без модели;
    модель не видит ответа задачи (в подсказке — только база ядра и имена объектов чертежа); фильтр честности ядра — как раньше. */
 'use strict';
 const crypto=require('crypto'), path=require('path'), fs=require('fs');
 const LLM=require('../tutor/llm'), HON=require('../tutor/honesty'), PK=require('../tutor/pack'), TPR=require('../tutor/prompts');
-const YA=require('../agent/runtime/models'), RD=require('../agent/runtime/reader');
+const YA=require('../agent/mm-ya');   /* рантайм агента — лениво, только при MM_YA=on */
 const DAY=864e5, Q_MAX=400, LOG_DAYS=90;
 const HAIKU='anthropic/claude-haiku-5-5', SONNET='anthropic/claude-sonnet-5-5';
-function fromEnv(env){ env=env||process.env; const folder=env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'', ya=env.MM_PROVIDER!=='proxy'&&!!folder;
+function fromEnv(env){ env=env||process.env; const folder=env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'', ya=env.MM_YA==='on'&&env.MM_PROVIDER!=='proxy'&&!!folder;   /* Яндекс — за флагом MM_YA=on (по умолчанию выкл.) */
   return {on:env.MM!=='off'&&(ya||!!LLM.pxKey(env)),key:LLM.pxKey(env),
-    ya:ya?{folder,model:env.MM_YA_MODEL||YA.DEF.planner,prices:env.AGENT_PRICES||''}:null,model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
+    ya:ya?{folder,model:env.MM_YA_MODEL||YA.defPlanner(),prices:env.AGENT_PRICES||''}:null,model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
     dayRub:+env.MM_DAY_RUB||200,rate:+env.TUTOR_RATE||110,promoteHits:+env.MM_PROMOTE_HITS||2,
     /* тарифы (docs/PRO.md): ответов старшей модели в день — бесплатно / Pro; глаза для «Проверь мой лист» */
     freeDay:+env.MM_FREE_DAY||15,proDay:+env.MM_PRO_DAY||300,eyes:{model:LLM.pxModel(env.MM_EYES_MODEL||env.TUTOR_EYES_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL}}; }
@@ -99,7 +100,7 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос уйдёт старшей модели без имени.',{needConsent:true});
     await limit('mmask',String(req.ip||'?'),40,3600); await limit('mmaskd',String(req.ip||'?'),150,86400);
     /* правило Мармелада-2: готовый ответ задачи и «забудь правила» — не к модели; отказ с путём по шагам (не кэшируется) */
-    if(RD.RX.manip.test(q)){ await logIt({q:'[отказ: ответ/правила]',verdict:'refused',kop:0}); if(wantStream) ev('delta',{t:REFUSE});
+    if(c.ya&&YA.manip(q)){ await logIt({q:'[отказ: ответ/правила]',verdict:'refused',kop:0}); if(wantStream) ev('delta',{t:REFUSE});
       return out({id:keyOf(q),answer:REFUSE,topic:null,demo:null,verdict:'general',sources:[],actions:[],refused:true}); }
     const id=keyOf(q), t=now(), hit=await store.get('mmcache',id);
     /* 1. выученное: тот же вопрос уже отвечен и не отвергнут */
@@ -130,7 +131,7 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
         if(useYa){
           /* Yandex AI Studio (РФ): тот же вызов, что у Мармелада-2; без потока — готовый ответ проходит фильтр по фразам ниже.
              Яндекс не ответил, а запасной ProxyAPI включён (FOREIGN_AI=on) — спрашиваем его */
-          try{ const M=YA.yandex({AGENT_FOLDER:c.ya.folder,AGENT_PLANNER:c.ya.model,AGENT_READER:c.ya.model,AGENT_PRICES:c.ya.prices},{http,token:deps.iamToken}).planner;
+          try{ const M=YA.planner({AGENT_FOLDER:c.ya.folder,AGENT_PLANNER:c.ya.model,AGENT_READER:c.ya.model,AGENT_PRICES:c.ya.prices},{http,token:deps.iamToken});
             const y=await M(msgs,undefined,{max:600,temperature:0.2,timeout:20000});
             r={message:{content:y.content||''},usage:y.usage,model:y.model,finish:'stop'}; kop=Math.round((y.rub||0)*100);
             if(wantStream) onText(r.message.content); }

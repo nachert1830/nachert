@@ -80,8 +80,10 @@ async function site(){ const golden=JSON.parse(fs.readFileSync(path.join(ROOT,'t
     if(h.acc<0.68) B('слепой набор','точность упала ниже первого замера: '+Math.round(h.acc*100)+' %');
     if(g.honest<1||h.honest<1) B('честность','вопрос не про курс получил ответ');
     /* наставник без модели на наборе tools/bench/mm/questions.json: поиск по смыслу подключён, тема@1 ≥ 80 %, ложная уверенность ≤ 5 %, ответы короче исходных */
-    if(!(await page.evaluate(()=>!!window.MMSMART&&!!MM.smart('что такое эпюр',{})))) B('поиск по смыслу','new/mm/smart.js не подключён — движок ответил бы прежним путём');
-    { const BM=require(path.join(ROOT,'tools','bench','mm','run.js')), set=JSON.parse(fs.readFileSync(BM.SET,'utf8')).items, r=BM.score(set,await BM.measure(page,set)), b0=JSON.parse(fs.readFileSync(path.join(ROOT,'tools','bench','mm','before.json'),'utf8'));
+    /* умный поиск за флагом (по умолчанию выкл.): без флага — прежний путь, с флагом — поиск по смыслу */
+    if(await page.evaluate(()=>{ self.MM_SMART=false; MM._reset(); return !!MM.smart('что такое эпюр',{}); })) B('поиск по смыслу','флаг выключен, а поиск по смыслу работает');
+    if(!(await page.evaluate(()=>{ self.MM_SMART=true; MM._reset(); return !!window.MMSMART&&!!MM.smart('что такое эпюр',{}); }))) B('поиск по смыслу','new/mm/smart.js не подключён — движок ответил бы прежним путём');
+    { const BM=require(path.join(ROOT,'tools','bench','mm','run.js')), set=JSON.parse(fs.readFileSync(BM.SET,'utf8')).items, r=BM.score(set,await BM.measure(page,set,true)), b0=JSON.parse(fs.readFileSync(path.join(ROOT,'tools','bench','mm','before.json'),'utf8'));
       if(r.acc<80) B('замер наставника','тема@1 '+r.acc+' % < 80 %'); if(r.falseConf>5) B('замер наставника','ложная уверенность '+r.falseConf+' % > 5 %');
       if(r.lenAnsAvg>=b0.lenAnsAvg) B('замер наставника','ответы не короче исходных: '+r.lenAnsAvg+' зн. (было '+b0.lenAnsAvg+')'); }
     /* сцена: все построения, все шаги */

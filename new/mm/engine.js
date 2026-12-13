@@ -183,7 +183,7 @@ function unitAnswer(u,I,q){ var acts=[], d='', t=u.title;
   else { d='<p>'+(u.kind==='term'?'<b>'+esc(u.title)+'.</b> ':'')+esc(u.short||strip(u.html).slice(0,400))+'</p>';
     if(u.html&&(I.more||I.why||I.how)&&u.kind!=='term') d='<div class="mm-full">'+u.html+'</div>'; }
   /* показ на чертеже — когда уместно: просили показать / как построить / пример (на «что такое» — без сцены) */
-  if(u.demo&&(I.show||I.d3||I.how||I.example||I.more||u.kind==='construct')){ acts.unshift(stageAct(u.demo,GE()?GE().parse(q):{},I.d3?'Показать в 3D':'Показать на эпюре и в 3D')); }
+  if(u.demo&&(!smartOn()||I.show||I.d3||I.how||I.example||I.more||u.kind==='construct')){ acts.unshift(stageAct(u.demo,GE()?GE().parse(q):{},I.d3?'Показать в 3D':'Показать на эпюре и в 3D')); }
   if(u.html&&!(I.more||I.why||I.how)) acts.push({label:'Подробнее',do:{t:'ask',q:'подробнее'}});
   if(u.kind==='theory') acts.push({label:'Проверь меня',do:{t:'quiz',id:u.id}});
   return {t:t,d:d,via:u.kind==='learned'?'learned':u.kind,sources:srcOf(u),actions:acts,unit:u.id}; }
@@ -260,7 +260,10 @@ function fixWord(w){ if(w.length<5||VOC[w]||/\d/.test(w)) return w; if(FIX[w]!=n
   FIX[w]=bd<=max?best:w; return FIX[w]; }
 function fixText(q){ units(); return String(q).replace(/[A-Za-zА-Яа-яЁё0-9-]+/g,function(t){ var l=t.toLowerCase().replace(/ё/g,'е'); if(ABBR[l]) return ABBR[l]; if(/[A-Z]/.test(t)&&t.length<=3) return t; var f=fixWord(l); return f===l?t:f; }); }
 /* ═══ поиск по смыслу (new/mm/smart.js): нормализация жаргона и опечаток, BM25, намерение, контекст страницы, порог уверенности ═══ */
-function sx(){ if(!SX&&window.MMSMART) SX=MMSMART.index(units()); return SX; }
+/* флаг умного поиска M1 (по умолчанию ВЫКЛ.): window.MM_SMART=true, localStorage mm_smart=1 или ?mm_smart=1 в адресе.
+   Выключен — прежний путь (поиск по словам, без «Подробнее», старшая модель выключена, DEEP=false) */
+function smartOn(){ try{ return self.MM_SMART===true||localStorage.getItem('mm_smart')==='1'||/[?&]mm_smart=1(&|$)/.test(location.search); }catch(e){ return self.MM_SMART===true; } }
+function sx(){ if(!smartOn()) return null; if(!SX&&window.MMSMART) SX=MMSMART.index(units()); return SX; }
 function smart(q,o){ var X=sx(); if(!X) return null; try{ return MMSMART.decide(X,q,{where:o&&o.where||g(function(){return location.hash;})||''}); }catch(e){ return null; } }
 var unitBy=function(id){ return units().filter(function(u){return u.id===id;})[0]; };
 /* один уточняющий вопрос и 2–3 кнопки-темы вместо простыни наугад */
@@ -272,7 +275,7 @@ var OFFA={t:'Это не про курс',d:'<p>Я помогаю с начер�
 var CHEATA={t:'Готовый ответ не скажу',d:'<p>Ответ своего варианта ты получишь сам — я поведу по шагам: открой вариант («вариант 12 дз 5») и жми «Подсказка».</p>',via:'none',conf:1,sources:[],actions:[{label:'Как открыть свой вариант',do:{t:'unit',id:'site:variant',unit:'site:variant'}}]};
 /* коротко: 1–3 предложения; остальное — по кнопке «Подробнее» (полный ответ хранится здесь же, без нового поиска) */
 var LONG=300, SHORTV={theory:1,term:1,lib:1,learned:1,method:1,construct:1,followup:1,site:1};
-function brief(a,q){ if(!a||!a.d||!SHORTV[a.via]||!window.MMSMART) return a; var I=intents(String(q||'').toLowerCase());
+function brief(a,q){ if(!a||!a.d||!SHORTV[a.via]||!window.MMSMART||!smartOn()) return a; var I=intents(String(q||'').toLowerCase());
   if(I.more) return a; var txt=strip(a.d.replace(/<details[\s\S]*?<\/details>/g,' ')); if(txt.length<=LONG) return a;
   var full=Object.assign({},a,{actions:(a.actions||[]).filter(function(x){return !(x.do&&x.do.t==='ask'&&x.do.q==='подробнее');})}), k='m'+(++MOREN);
   MORE[k]=full; var ks=Object.keys(MORE); if(ks.length>40) delete MORE[ks[0]];
@@ -349,8 +352,14 @@ function ask0(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null;
     if(sm.decision==='clarify'){ track('suggest',{q:q.slice(0,80)}); return clarify(sm,q,o); }
     if(sm.intent&&sm.intent.off){ track('off',{}); return OFFA; }
     track('miss',{q:q.slice(0,80)}); return null; }
-  /* без smart.js — прежний путь */
-  if(top&&top.conf>=0.3){ var u0=top.u, ans0=unitAnswer(u0,I,q); ans0.conf=top.conf; remember(ans0,q); return ans0; }
+  /* флаг выключен (или нет smart.js) — прежний путь без изменений */
+  if(top&&top.conf>=0.3){ var u0=top.u, ans0=unitAnswer(u0,I,q); ans0.conf=top.conf;
+    if((u0.kind==='lib'||u0.kind==='learned')&&BR()&&BR().vet){ var v0=BR().vet({a:ans0.d,sources:ans0.sources}); if(!v0.ok) return null; ans0.verdict=v0.verdict; }
+    if(top.conf<0.45&&S[1]) ans0.alts=S.slice(1,3).filter(function(x){return x.conf>=0.25;}).map(function(x){return {label:x.u.title,do:{t:'ask',q:x.u.title}};});
+    remember(ans0,q); track('answer',{unit:u0.id,conf:Math.round(top.conf*100)}); return ans0; }
+  var near=S.filter(function(x){return x.conf>=0.2;}).slice(0,3);
+  if(near.length&&cw.length) { track('suggest',{q:q.slice(0,80)}); return {t:'Ты про это?',d:'<p>Не уверен, что понял. Выбери тему — или спрошу старшую модель.</p>',via:'suggest',conf:near[0].conf,sources:[],
+    actions:near.map(function(x){return {label:x.u.title,do:{t:'ask',q:x.u.title}};}).concat(deepOn()?[{label:'Спросить старшую модель',do:{t:'deep',q:q}}]:[])}; }
   track('miss',{q:q.slice(0,80)}); return null; }
 
 /* ═══ старшая модель: /api/mm/ask (Yandex AI Studio; ProxyAPI — запасной) → фильтр честности ядра → запоминаем ═══ */
@@ -374,10 +383,11 @@ function checkActs(L,P){ var ids={}; ((P&&P.objects)||[]).forEach(function(o){ i
     if(x.do==='step') return +x.k>=0&&(!P||P.n==null||+x.k<=P.n); return true; }).slice(0,4); }
 var DEEP_MS=25000;
 /* 08.12, решение владельца: вопросы за границу не уходят. 13.12: старшая модель — Yandex AI Studio (РФ), как у Мармелада-2: снова включена.
-   Выключить — DEEP=false (ответ «не нашёл» сразу) */
-var DEEP=true;
+   Только вместе с умным поиском (флаг mm_smart, по умолчанию выкл.); выключен — ответ «не нашёл» сразу */
+var DEEP=false;
+function deepOn(){ return DEEP||smartOn(); }
 function noDeep(q){ return {t:'Не нашёл в материалах',d:'<p>В разборах и теории сайта ответа на этот вопрос нет. Спроси иначе — например, назови задачу или шаг, — или передай вопрос автору: он ответит.</p>',via:'none',sources:[],actions:[{label:'Спросить автора',href:'#/ask',pri:true}]}; }
-function deep(q,o){ o=o||{}; if(!DEEP) return Promise.resolve(noDeep(q)); var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
+function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
   var PG=window.MMS?g(function(){return MMS.page();}):null, brief=PG&&window.MMS?g(function(){return MMS.brief(PG);}):null;
   var body={q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true,stream:true,page:brief||undefined};
   /* вошедший студент — с токеном: сервер считает дневной лимит */
@@ -441,7 +451,7 @@ function bind(el,a,cb){ if(!el||!a) return; var L=(a.actions||[]).concat(a.alts|
   el.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ rate(a.id,b.dataset.r==='1'); var r=b.parentNode; r.textContent=b.dataset.r==='1'?'Спасибо — запомню.':'Понял — этот ответ не закрепится.';
     if(b.dataset.r==='0'){ LS.set('mm_learned',LS.get('mm_learned',[]).filter(function(x){return x.a!==strip(a.d);})); U=null; } }; }); }
 /* «не знаю» сам — предложение спросить старшую модель (согласие один раз) */
-function unknown(q){ if(!DEEP) return noDeep(q); return {t:'Сам не знаю',d:consentOk()?'<p>Спрошу старшую модель (Яндекс, без имени) и сверю ответ с ядром сайта.</p>':'<p>Могу спросить старшую модель (Яндекс, серверы в РФ): уйдёт только текст вопроса, без имени и данных о тебе. Ответ сверю с ядром сайта, а выученное запомню — в следующий раз отвечу сам.</p>',
+function unknown(q){ if(!deepOn()) return noDeep(q); return {t:'Сам не знаю',d:consentOk()?'<p>Спрошу старшую модель (Яндекс, без имени) и сверю ответ с ядром сайта.</p>':'<p>Могу спросить старшую модель (Яндекс, серверы в РФ): уйдёт только текст вопроса, без имени и данных о тебе. Ответ сверю с ядром сайта, а выученное запомню — в следующий раз отвечу сам.</p>',
   via:'none',sources:[],actions:[{label:consentOk()?'Спросить':'Да, спросить',do:{t:'deep',q:q},pri:true},{label:'Спросить владельца',href:'#/ask'}]}; }
 
 /* ── сколько сценариев знает: объект × применимые намерения (честный счёт по загруженному) ── */
