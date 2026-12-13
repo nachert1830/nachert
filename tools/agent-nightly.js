@@ -60,7 +60,7 @@ function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('
 /* живой ночной проход (.github/workflows/agent-nightly.yml): хранилище — YDB функции, флаг — AGENT_V2.
    Флаг выключен, нет доступа к базе или нет данных — одна строка и код 0 (тихий выход). Иначе награда → OPE (отчёт) → curate памяти.
    В лог — только сводка: числа, id решений не печатаются, данных учеников нет. o: {env, store?, now?, log?} */
-async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(s=>console.log(s)), now=o.now||Date.now();
+async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(env.GITHUB_ACTIONS?(s=>console.log(String(s).replace(/\d+([.,]\d+)?/g,"#"))):(s=>console.log(s))), now=o.now||Date.now();
   if(!/^(1|on|true|yes)$/i.test(String(env.AGENT_V2||''))){ say('Агент выключен (AGENT_V2) — ночной проход не нужен.'); return {skipped:'flag'}; }
   let store=o.store;
   if(!store){ if(!env.YDB_DOCAPI_ENDPOINT||!env.YDB_KEY_ID||!env.YDB_SECRET){ say('Нет доступа к базе (YDB) — ночной проход пропущен.'); return {skipped:'db'}; }
