@@ -29,6 +29,8 @@
        off — все выкл., список — ровно эти; в /turn — ui.engage (streak, recap раз в неделю, norm), вызов (boss) — в ответе /ev после
        честного успеха (во время подсказки маска вызова его запрещает). AGENT_NAV=1 — навигатор к РК (ui.route; двойник не подтвердил — выкл.).
        safety warn / triage — только со штампом чек-листа (safety.live); warn маскирует вызов; blackbox — вкл. вместе с агентом.
+     GET /api/agent/cfg → {out, arm, bridge} — что включено для браузера (new/agent-wire.js); AGENT_OUT=1 — браузер шлёт исходы
+       (по умолчанию выкл.: ничего не шлёт). Исход с o (объекты построения с листа) у 11 тем без числа сверяет rk3/check.js → prov kernel.
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
@@ -42,7 +44,7 @@ function fromEnv(env){ env=env||{};
   const c={on:ON.test(String(env.AGENT_V2||'')), bridge:ON.test(String(env.AGENT_BRIDGE||'')),
     featOff:String(env.AGENT_FEAT_OFF||'').split(',').map(s=>s.trim()).filter(Boolean), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
-    share:shareOf(env.AGENT_SHARE)};
+    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||''))};
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -61,9 +63,14 @@ function shareOf(v){ if(v==null||String(v).trim()==='') return 100; const x=+Str
 const inShare=(sid,share)=>share==null||share>=100||(share>0&&parseInt(require('crypto').createHash('sha256').update('share|'+sid).digest('hex').slice(0,8),16)/0x100000000*100<share);
 
 /* серверная проверка ответа: число v против ответа задачи ядра (тот же генератор, seed от клиента) → true | false; null — проверки нет */
-function verify(x){ if(!x||typeof x.v!=='number'||!Number.isFinite(x.v)||!/^[a-z0-9]{1,12}$/.test(String(x.t||''))) return null;
+function verify(x){ if(!x||!/^[a-z0-9]{1,12}$/.test(String(x.t||''))) return null;
+  const num=typeof x.v==='number'&&Number.isFinite(x.v), obj=!num&&x.o&&typeof x.o==='object'&&!Array.isArray(x.o);
+  if(!num&&!obj) return null;
   let C=null; try{ C=T_().taskOf({id:String(x.t), seed:x.seed, hard:x.hard===true}); }catch(e){ return null; }
-  if(!C||C.kind!=='topic'||!Number.isFinite(+C.q.ans)) return null;
+  if(!C||C.kind!=='topic') return null;
+  /* построение (11 тем без числа): объекты с листа против точной геометрии ядра (rk3/check.js); null — проверить нечем */
+  if(obj){ if(Number.isFinite(+C.q.ans)) return null; try{ return require('../rk3/check').build(C.q,x.o); }catch(e){ return null; } }
+  if(!Number.isFinite(+C.q.ans)) return null;
   const tol=Number.isFinite(+C.q.tol)&&+C.q.tol>0?+C.q.tol:2, ok=[+C.q.ans].concat((C.q.alt||[]).map(Number)).filter(Number.isFinite);
   return ok.some(a=>Math.abs(x.v-a)<=tol); }
 
@@ -192,6 +199,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     for(const [i,x] of ev.entries()){ if(!x||typeof x.e!=='string'||/^ag_/.test(x.e)) continue; const e=evOf(x,sid,t,i); if(!e) continue;
       try{ await L.record(e); n++; if(e.prov==='kernel') v++; if(arm==='on') await normRec(sid,e); }catch(err){} }
     return json(200,{ok:true, n, v}); };
+
+  /* что включено для браузера (new/agent-wire.js): out — слать ли исходы ядра (AGENT_OUT, по умолчанию 0: браузер ничего не шлёт);
+     arm — плечо ('on' — агент есть: исходы в /ev, события шторки; иначе исходы в /out). Без AGENT_V2 маршрута нет (404) — браузер молчит. */
+  A['GET /api/agent/cfg']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
+    return json(200,{out:a.out?1:0, arm:await armOf(sid), bridge:a.bridge?1:0}); };
 
   /* мост лаборатория → ученик (bridge/): только при AGENT_BRIDGE и только с согласия ученика; ошибки моста → 400 / 409 */
   /* право на забвение (152-ФЗ): ученик стирает всё, что агент хранит о нём (privacy/forget); статистика многих учеников — без sid */

@@ -118,6 +118,7 @@ jobs:
           AGENT_FEAT_OFF: ${{ vars.AGENT_FEAT_OFF }}
           AGENT_SAFETY: ${{ vars.AGENT_SAFETY }}
           AGENT_HOLD: ${{ vars.AGENT_HOLD }}
+          AGENT_OUT: ${{ vars.AGENT_OUT }}
           AGENT_BREAKER: ${{ vars.AGENT_BREAKER }}
           AGENT_ENGAGE: ${{ vars.AGENT_ENGAGE }}
           AGENT_NAV: ${{ vars.AGENT_NAV }}
