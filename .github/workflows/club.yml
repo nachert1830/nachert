@@ -128,10 +128,10 @@ jobs:
           AGENT_CHAIN: '0'          # лестница моделей (runtime/chain.js): вкл. — после хаос-теста и замера (docs/agent/TASK-ANTIFRAGILE.md)
           AGENT_PLANNER_CHAIN: ${{ vars.AGENT_PLANNER_CHAIN }}
           AGENT_READER_CHAIN: ${{ vars.AGENT_READER_CHAIN }}
-          AGENT_RUB_DAY: '300'      # ₽ в сутки на модели агента (при AGENT_CHAIN): от 80 % — дешёвые первыми, 100 % — шаблоны
+          AGENT_RUB_DAY: '700'      # потолок ₽ в сутки (МСК) на ВСЁ ИИ агента (ход, вопросы, рассказчик, понимальщик, Haiku): от 80 % — только дешёвые модели, от 100 % — без модели (runtime/rubcap.js); владелец: не больше 1000
           AGENT_RUB_USER: '5'       # ₽ в сутки на студента (при AGENT_CHAIN)
           AGENT_EXAM_AT: ${{ vars.AGENT_EXAM_AT }}
-          AGENT_TURNS_ALL: '30000'  # ходов в сутки на всех: ≈ 1 170 студентов × ~25 (лимит на ученика 120/сутки, 30/час)
+          AGENT_TURNS_ALL: '6000'   # второй предохранитель: ходов в сутки на всех (код не даст больше 6000); главный — AGENT_RUB_DAY
           AGENT_EV_HOUR: '1500'     # строк /ev и /out в час на ученика
           # Единый Мармелад (вопрос студента → агент; docs/agent/READINESS.md → «Единый Мармелад»): всё ВЫКЛЮЧЕНО.
           # Порядок включения — по одному флагу: AGENT_ASK → (живой замер с ключом Яндекса) AGENT_ASK_MODEL → AGENT_ASK_MEM. MM_YA — старшая модель старого чата.
@@ -149,7 +149,7 @@ jobs:
           # H (13.12, решение владельца): Claude Haiku 5.5 через ProxyAPI (секрет PROXYAPI_KEY) — первая ступень понимальщика и рассказчика сэндвича
           # (Haiku → Яндекс → правила / шаблон). Действует, только когда включены AGENT_ASK_SW=model / AGENT_ASK_NARR. Общий FOREIGN_AI не трогается.
           # AGENT_FOREIGN_CONSENT: '0' — согласия оформляет владелец; '1' — Haiku только для ученика с согласием моста.
-          AGENT_FOREIGN: '1'
+          AGENT_FOREIGN: '0'        # Haiku (за рубеж) — нет согласия владельца на передачу; цифры замера — docs/agent/READINESS.md
           AGENT_FOREIGN_CONSENT: '0'
           MM_YA: 'off'
         run: node server/tools/deploy.js --write-front

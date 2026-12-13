@@ -71,7 +71,9 @@ function fromEnv(env){ env=env||{};
   const c={on:ON.test(String(env.AGENT_V2||'')), bridge:ON.test(String(env.AGENT_BRIDGE||'')),
     featOff:String(env.AGENT_FEAT_OFF||'').split(',').map(s=>s.trim()).filter(Boolean), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
-    perAll:+env.AGENT_TURNS_ALL||3000, evHour:+env.AGENT_EV_HOUR||1500,
+    perAll:Math.min(+env.AGENT_TURNS_ALL||3000,6000), evHour:+env.AGENT_EV_HOUR||1500,
+    /* потолок ₽ в сутки (МСК) на всё ИИ агента (runtime/rubcap.js): от 80 % — самые дешёвые модели, от 100 % — без модели; AGENT_TURNS_ALL — второй предохранитель (≤ 6000) */
+    rubDay:+env.AGENT_RUB_DAY>0?+env.AGENT_RUB_DAY:700, cheapPlanner:env.AGENT_CHEAP_PLANNER||'qwen3.6-35b-a3b', cheapReader:env.AGENT_CHEAP_READER||'aliceai-llm-flash',
     share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), ask:ON.test(String(env.AGENT_ASK||'')),
     askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
     askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
@@ -123,23 +125,36 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const features=FE_().create({store, now, off:a.featOff, consent:sid=>BR_().consented(store,sid)});
   /* лестница: ступени — модели Яндекса по именам (models.mk); у заглушек (deps.models) — их mk, если есть */
   const chain=a.chain&&(deps.chain||(models.mk?require('./runtime/chain').create({env:a.chain, mk:models.mk, store, now}):null))||null;
-  const rt=RT.create({env:Object.assign({AGENT_V2:'1'},env), models, chain, learner, now, experience:{store}, policy:{store, now}, features, blackbox:deps.blackbox||undefined});
+  const mkRt=(ms,ch)=>RT.create({env:Object.assign({AGENT_V2:'1'},env), models:ms, chain:ch, learner, now, experience:{store}, policy:{store, now}, features, blackbox:deps.blackbox||undefined});
+  const rt=mkRt(models,chain);
   /* ведение и вовлечение (coach/) — только если включена хоть одна механика или навигатор */
   const E=a.engage||{}, coach=a.nav||Object.keys(E).some(k=>E[k])?CO_().create({learner, kg:KG, store, norm:require('./coach/engage').createNorm({store, salt:a.salt})}):null;
   /* вопрос студента — вход мозга (ask/, AGENT_ASK): читатель + умный поиск M1 + планировщик; лестница и сверка — тот же рантайм, без модели */
   /* AGENT_ASK_MODEL (T4): объяснение формулирует модель рантайма (тот же доступ к Yandex AI Studio) только по фрагментам темы базы; кэш выученного — ag_ix */
   const model=a.ask&&a.askModel?require('./ask/model').create({models, store, now, timeout:a.askTimeout}):null;
   /* AGENT_ASK_MEM (T5): персонализация по модели ученика; сигналы вопросов (структура, без текста) — только при согласии моста */
-  const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
   /* AGENT_ASK_SW (S1): сэндвич «как построить X и почему» — '1' ВХОД правилами + M1, 'model' — понимальщик на модели рантайма (reader), при ошибке — правила */
   /* AGENT_ASK_NARR (S2, вдобавок к AGENT_ASK_SW): ответ формулирует модель-рассказчик (planner рантайма) только по фактам СЕРЕДИНЫ; провал фильтров — шаблон */
   /* AGENT_FOREIGN (H): Haiku через ProxyAPI — первая ступень понимальщика и рассказчика; deps.foreign — фейк (тесты, замер), deps.pxHttp — фейковый ProxyAPI */
+  const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
   const fc=a.ask&&a.askSw&&a.foreign?(deps.foreign||require('./runtime/foreign').create(a.foreign,{http:deps.pxHttp})):null;
   const foreign=fc?{call:fc, timeout:a.foreign.timeout||6000, consent:a.foreign.consent?(sid=>BR_().consented(store,sid)):null}:null;
-  const sw=a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models, timeout:a.askTimeout, narr:a.askNarr?{models}:null, cache:a.askCache?{store, now}:null, foreign}):null;
+  const mkSw=(ms,fg,narr)=>a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models:ms, timeout:a.askTimeout, narr:narr?{models:ms}:null, cache:a.askCache?{store, now}:null, foreign:fg}):null;
+  const sw=mkSw(models,foreign,a.askNarr);
   /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
-  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model, mem, sw, memo:!!(sw&&a.askMemo)}):null;
-  return {rt, learner, features, coach, ask, model, mem, sw}; }
+  const mkAsk=(r,md,s)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo)}):null;
+  const ask=mkAsk(rt,model,sw);
+  /* потолок ₽ (rubcap): уровни 'cheap' и 'off' — свои рантайм/сэндвич/вопрос; ученик, признаки, ведение — общие. Строятся при первом обращении */
+  const T={normal:{rt, ask, model, sw}};
+  const tier=m=>{ if(T[m]) return T[m];
+    if(m==='cheap'){ /* самые дешёвые модели Яндекса на обе роли; без Haiku и без лестницы; у заглушек без mk — те же функции */
+      const ms=models.mk?{reader:models.mk(a.cheapReader||'aliceai-llm-flash'), planner:models.mk(a.cheapPlanner||'qwen3.6-35b-a3b'), mk:models.mk, cheap:true}:models;
+      const r=mkRt(ms,null), md=a.ask&&a.askModel?require('./ask/model').create({models:ms, store, now, timeout:a.askTimeout}):null, s=mkSw(ms,null,a.askNarr);
+      return T.cheap={rt:r, ask:mkAsk(r,md,s), model:md, sw:s}; }
+    /* 'off': ни одной модели — правила читателя, шаблоны ответа, правила ВХОДА сэндвича */
+    const r=mkRt({},null), s=a.ask&&a.askSw?require('./ask/sw').create({mode:'rules', models:{}, timeout:a.askTimeout, narr:null, cache:null, foreign:null}):null;
+    return T.off={rt:r, ask:mkAsk(r,null,s), model:null, sw:s}; };
+  return {rt, learner, features, coach, ask, model, mem, sw, tier}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
 function stepOf(t,seed,k){ try{ const C=T_().taskOf({id:t, seed, k, mode:'try'}); if(!C||C.kind!=='topic'||!C.q.steps[k]) return null;
@@ -173,6 +188,9 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     let k; try{ k=JSON.stringify([x.e,x.t,x.seed,x.hard,x.k,x.v,x.o,x.ok,x.h,x.sec,x.id,x.a]); }catch(e){ return false; } if(seen.has(k)) return false; seen.add(k); return true; }); };
   const SA=a.safety||{}; let bb=null; const BB=()=>SA.blackbox?bb||(bb=SF_().blackbox.create({store:deps.store, now, salt:a.salt})):null;
   const get=()=>inst||(inst=agent(Object.assign({},deps,{blackbox:BB()})));
+  /* потолок ₽ в сутки по Москве на всё ИИ агента (AGENT_RUB_DAY, по умолчанию 700) */
+  const CAP=require('./runtime/rubcap'), cap=CAP.create({store:deps.store, now, cap:a.rubDay||700});
+  const tierOf=async()=>{ let m='normal'; try{ m=await cap.mode(); }catch(e){} return {m, G:get().tier(m)}; };
   /* выключатель вреда: плечо ученика — 'ctl' (вне доли), 'hold' (holdout в доле или выключатель сработал), 'on' */
   let K=null, kAt=-Infinity; const brk=()=>K||(K=SF_().breaker.create({store:deps.store, now, blackbox:BB(), P:{hold:(a.hold==null?10:a.hold)/100}}));
   async function armOf(sid){ if(!inShare(sid,a.share)) return 'ctl'; if(!SA.breaker) return 'on';
@@ -205,11 +223,12 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(a.ask&&(text0||topic||pick)&&!act&&b.offer==null){ let o;
       /* T6: where — страница сайта (#/ng4 …): контекст ДЗ для умного поиска; только адрес вида #/…, без текста */
       const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
-      try{ o=await get().ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
+      const B=await tierOf();
+      try{ o=await B.G.ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
       catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
-      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who;
+      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA);
       /* S5: попадания / промахи кэша (только числа) и ₽ моделей сэндвича — в сводку канарейки; H: ответила ли Haiku (вход / выход), провалы ступени Haiku */
-      await tday(Object.assign({ask:1, leaks:(o.trace.leaks||[]).length},sc?{rub:+o.trace.sw.rub||0, nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{},
+      await tday(Object.assign({ask:1, rub:+rubA.toFixed(4), leaks:(o.trace.leaks||[]).length},B.m!=='normal'?{cap:B.m}:{},sc?{nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{},
         who?{hu:who.u==='haiku'?1:0, hn:who.n==='haiku'?1:0, hf:who.f.filter(x=>/^h:/.test(x)).length}:{}));
       try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify(Object.assign({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length},
         o.trace.sw&&o.trace.sw.who?{by:o.trace.sw.who}:{}))); }catch(e){}
@@ -217,14 +236,15 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       return json(200,{text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui}); }
     const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
-    let out; try{ out=await get().rt.turn({C,k,mode,text,sid,attempted:b.attempted===true,act}); }
+    const B=await tierOf();
+    let out; try{ out=await B.G.rt.turn(Object.assign({C,k,mode,text,sid,attempted:b.attempted===true,act},B.m==='off'?{noModel:true}:{})); }
     catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
-    const tr=out.trace, d=tr.decision;
+    const tr=out.trace, d=tr.decision; await cap.charge(+tr.rub||0);
     await tday(Object.assign({rub:+tr.rub||0, ms:tr.ms|0, leaks:(tr.leaks||[]).length, rej:tr.rejected?1:0, rd:tr.reader&&tr.reader.valid===false?1:0},
       /* лестница: какая ступень ответила по ролям и почему ушли с предыдущих (без модели — только номера и коды) */
-      tr.ladder?{lad:tr.ladder.map(l=>({role:l.role, rung:l.rung, skip:l.skip}))}:{}));
+      tr.ladder?{lad:tr.ladder.map(l=>({role:l.role, rung:l.rung, skip:l.skip}))}:{}, B.m!=='normal'?{cap:B.m}:{}));
     /* журнал: решение и маршрут — без реплики, без ответа, без аккаунта */
-    try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,lad:tr.ladder?tr.ladder.map(l=>l.role[0]+l.rung).join(','):undefined,budget:tr.budget||undefined,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
+    try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,lad:tr.ladder?tr.ladder.map(l=>l.role[0]+l.rung).join(','):undefined,budget:tr.budget||undefined,cap:B.m!=='normal'?B.m:undefined,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
     let ui=out.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
     return json(200,{text:out.text, rung:d.rung, action:d.action, decision_id:d.decision_id, ui}); };
 
