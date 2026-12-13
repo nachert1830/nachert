@@ -1,0 +1,55 @@
+name: Агент «Мармелад-2» — живой замер сэндвича (qwen против Haiku)
+# tools/bench/sandwich/live.js --haiku: наборы blind-v2 и set-dialog-v1 через сэндвич (понимальщик + рассказчик) на живых моделях —
+# плечо q: qwen3.6-35b-a3b (Яндекс); плечо h: Claude Haiku 5.5 через ProxyAPI первой ступенью; судья-модель — qwen3.6 (дешёвая).
+# Платный: запускается ТОЛЬКО пушем файла-триггера .github/agent-sandwich-live в claude/agent-release (или кнопкой).
+# Потолок ₽ — строка 1 файла-триггера (по умолчанию 280, жёсткий предел скрипта — общий на весь прогон). Ключи — только секреты Actions.
+# В лог — только сводка набора (вопросы замера синтетические, данных студентов нет); подробности — артефакт live-report-h.
+on:
+  push:
+    branches: ['claude/agent-release']
+    paths: ['.github/agent-sandwich-live']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agent-sandwich-live
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: IAM-токен Yandex Cloud (ключ аккаунта развёртывания)
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          test -n "$YC_SA_KEY" || { echo "::error::нет секрета YC_SA_KEY"; exit 1; }
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          T=$("$HOME/yc/bin/yc" iam create-token); echo "::add-mask::$T"
+          echo "AGENT_TOKEN=$T" >> "$GITHUB_ENV"; echo "AGENT_FOLDER=$YC_FOLDER_ID" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Живой замер (общий потолок ₽)
+        env:
+          PROXYAPI_KEY: ${{ secrets.PROXYAPI_KEY }}
+        run: |
+          test -n "$PROXYAPI_KEY" || echo "::warning::нет секрета PROXYAPI_KEY — плечо Haiku провалится на Яндекс"
+          M=280; if [ -f .github/agent-sandwich-live ]; then X="$(sed -n 1p .github/agent-sandwich-live | tr -dc '0-9')"; [ -n "$X" ] && M="$X"; fi
+          [ "$M" -gt 290 ] && M=290
+          node tools/bench/sandwich/live.js --haiku --max-rub=$M
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-report-h
+          path: |
+            tools/bench/sandwich/live-report-h.json
+            tools/bench/sandwich/out-h*.json
+          if-no-files-found: ignore
