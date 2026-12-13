@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-/* Мармелад-2: сводка канарейки за сутки (выпуск на долю AGENT_SHARE). Только читает базу — ничего не пишет и не меняет.
+/* Мармелад-2: сводка канарейки за сутки (выпуск на долю AGENT_SHARE). report() только читает; --live сохраняет сводку (save) — больше ничего не меняет.
      node tools/agent/canary-report.js --live [--hours=24] [--json]     — YDB функции (YDB_DOCAPI_ENDPOINT, YDB_KEY_ID, YDB_SECRET), флаги — из окружения
      node tools/agent/canary-report.js --store=FILE.json [--now=ISO]    — выгрузка хранилища (memoryStore); в git не класть
-   По расписанию — .github/workflows/agent-canary.yml (каждые 6 часов) и ночной проход (agent-nightly.yml): без владельца,
-   итог — в лог и в сводку прогона Actions (GITHUB_STEP_SUMMARY). В выводе только числа: ни id, ни псевдонимов, ни текста.
+   По расписанию — .github/workflows/agent-canary.yml (каждые 6 часов) и ночной проход (agent-nightly.yml): без владельца.
+   --live: сводка пишется в базу (ag_ix 'canary|latest' и 'canary|ДЕНЬ'), читает её админ — GET /api/admin/agent/canary; в лог Actions
+   (репозиторий открытый) — только «ok» или «тревога: <коды>» без чисел. Локально (--store) — полный текст. Ни id, ни псевдонимов, ни текста.
    Что считает за окно:
      студенты — активные (индекс 'lact|ДЕНЬ') по плечам: агент (on), holdout в доле (hold), контроль вне доли (ctl);
      исходы — строки журнала ученика за окно: всего, сверено ядром (prov kernel), по браузеру; у агента и у контроля (/out);
@@ -43,13 +44,19 @@ async function report(o){ const store=o.store, now=o.now||Date.now(), cfg=o.cfg|
   out.breaker=b?{tripped:!!b.tripped, why:b.why||null, at:b.at||null, n_on:b.on&&b.on.n||0, n_ctl:b.hold&&b.hold.n||0, d:b.on&&b.hold&&b.on.n&&b.hold.n?+(b.on.s/b.on.n-b.hold.s/b.hold.n).toFixed(4):null}:{tripped:false, n_on:0, n_ctl:0, d:null};
   /* тревоги */
   const lim=+(o.rubLimit||process.env.AGENT_CANARY_RUB||300), all=out.turns.n+out.turns.err;
-  if(all>=20&&out.turns.err/all>0.05) out.alerts.push('ошибок хода '+out.turns.err+' из '+all+' (> 5 %)');
-  if(out.turns.leaks>0||(inc.by.leak_blocked||0)>0) out.alerts.push('утечки, вырезанные guard: '+Math.max(out.turns.leaks,inc.by.leak_blocked||0)+' — разобрать: node tools/agent/incidents.js');
-  if(out.breaker.tripped||(inc.by.breaker_trip||0)>0) out.alerts.push('ВЫКЛЮЧАТЕЛЬ ВРЕДА СРАБОТАЛ: агент выключен всем ('+(out.breaker.why||'вред')+')');
-  if(out.turns.rub>lim) out.alerts.push('стоимость '+out.turns.rub+' ₽ > '+lim+' ₽ за окно');
-  if(cfg.on&&cfg.out&&sids.size===0) out.alerts.push('нет ни одного активного студента: исходы не доходят (тег agent-wire.js, AGENT_OUT, /api/agent/cfg)');
+  out.codes=[]; const al=(code,t)=>{ out.codes.push(code); out.alerts.push(t); };
+  if(all>=20&&out.turns.err/all>0.05) al('errors','ошибок хода '+out.turns.err+' из '+all+' (> 5 %)');
+  if(out.turns.leaks>0||(inc.by.leak_blocked||0)>0) al('leak','утечки, вырезанные guard: '+Math.max(out.turns.leaks,inc.by.leak_blocked||0)+' — разобрать: node tools/agent/incidents.js');
+  if(out.breaker.tripped||(inc.by.breaker_trip||0)>0) al('breaker','ВЫКЛЮЧАТЕЛЬ ВРЕДА СРАБОТАЛ: агент выключен всем ('+(out.breaker.why||'вред')+')');
+  if(out.turns.rub>lim) al('cost','стоимость '+out.turns.rub+' ₽ > '+lim+' ₽ за окно');
+  if(cfg.on&&cfg.out&&sids.size===0) al('no_students','нет ни одного активного студента: исходы не доходят (тег agent-wire.js, AGENT_OUT, /api/agent/cfg)');
   return out; }
 
+/* сохранить сводку: последняя — 'canary|latest' (GET /api/admin/agent/canary, только админу), и по дню — 'canary|ДЕНЬ' */
+async function save(store,r){ const AS=A('store'), at=r.to;
+  await store.put(AS.IX,{h:'canary', r:'latest', at, body:r}); await store.put(AS.IX,{h:'canary|'+AS.day(at), r:String(at), at, body:r}); }
+/* строка для открытого лога: без чисел — «ok» или коды тревог */
+const line=r=>r.codes&&r.codes.length?'тревога: '+r.codes.join(', '):'ok';
 function text(r){ const d=t=>new Date(t).toISOString().slice(0,16).replace('T',' '), f=r.flags, s=r.students, o=r.outcomes, t=r.turns, b=r.breaker;
   return ['Канарейка Мармелад-2: '+d(r.from)+' — '+d(r.to)+' UTC',
     'Флаги: агент '+(f.on?'вкл.':'ВЫКЛ.')+', доля '+f.share+' %, holdout '+f.hold+' %, исходы '+(f.out?'вкл.':'выкл.')+', мост '+(f.bridge?'вкл.':'выкл.')+', выключатель '+(f.breaker?'вкл.':'выкл.')+(f.blocked.length?', заблокировано без штампа: '+f.blocked.join(', '):''),
@@ -71,9 +78,12 @@ async function main(argv){ const arg=k=>{ const a=argv.find(x=>x.startsWith('--'
   else { console.error('нужен --live или --store=FILE.json'); return 2; }
   let r; try{ r=await report({store, now, cfg, hours:+arg('hours')||24}); }
   catch(e){ if(/ResourceNotFound|not found|does not exist/i.test(String(e&&e.message))){ console.log('Таблиц агента ещё нет — сводки нет.'); return 0; } throw e; }
-  const s=argv.includes('--json')?JSON.stringify(r,null,1):text(r); console.log(s);
-  if(env.GITHUB_STEP_SUMMARY) try{ fs.appendFileSync(env.GITHUB_STEP_SUMMARY,'```\n'+text(r)+'\n```\n'); }catch(e){}
-  if(r.alerts.length&&env.GITHUB_ACTIONS) console.log('::warning::Канарейка Мармелад-2: '+r.alerts.join('; '));
+  if(argv.includes('--live')){
+    /* живой запуск — в Actions открытого репозитория: лог видят все, поэтому чисел в нём нет; сводка — в базе, читает админ */
+    await save(store,r); console.log('Канарейка Мармелада-2: '+line(r)+' (сводка — GET /api/admin/agent/canary)');
+    if(r.codes.length&&env.GITHUB_ACTIONS) console.log('::warning::Канарейка Мармелада-2: '+line(r));
+    return 0; }
+  console.log(argv.includes('--json')?JSON.stringify(r,null,1):text(r));
   return 0; }
 if(require.main===module) main(process.argv.slice(2)).then(c=>process.exit(c||0)).catch(e=>{ console.error(e.stack||e); process.exit(1); });
-module.exports={report, text};
+module.exports={report, text, save, line};

@@ -553,6 +553,9 @@ function createApp(o){
       logins:lg.sort((a,b)=>b.ts-a.ts).slice(0,200).map(x=>({ts:x.ts,user:x.h==='anon'?null:x.h,method:x.method,ok:x.ok,reason:x.reason,ip:x.ip}))}); };
   /* живой пульт: кто сейчас в кабинете и где, лента действий, итоги дня, часы активности, где спотыкаются */
   const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
+  /* сводка канарейки Мармелада-2 (tools/agent/canary-report.js пишет в ag_ix 'canary|latest'): числа — только админу, лог Actions открытого репозитория — без чисел */
+  D['GET /api/admin/agent/canary']=async()=>{ let x=null; try{ x=await store.get('ag_ix',{h:'canary',r:'latest'}); }catch(e){}
+    if(!x||!x.body) fail(404,'Сводки канарейки ещё нет.'); return H.json(200,x.body); };
   D['GET /api/admin/live']=async()=>{ const t=now(), [us,acts]=await Promise.all([store.scan('users'),store.scan('activity',x=>x.ts>t-7*DAY)]);
     const U={}; us.forEach(u=>{ U[u.id]=u; }); const td=mskDay(t), today=acts.filter(a=>mskDay(a.ts)===td), tasks=today.filter(a=>a.type==='task');
     const online=us.filter(u=>u.live&&u.live.at>t-120e3&&!u.blocked).sort((a,b)=>b.live.at-a.live.at).map(u=>({id:u.id,name:u.name,group:u.group||'',view:u.live.view||'',at:u.live.at}));

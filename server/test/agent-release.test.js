@@ -105,3 +105,19 @@ test('(е) штамп привязан к сборке: другой код ил
   assert.equal(SF.bound(Object.assign({},st,{r:Object.assign({},GOOD,{tests:{pass:10,fail:1}})}),env),false,'gate пересчитывается');
   assert.equal(SF.codeHash(),SF.codeHash()); assert.match(SF.codeHash(),/^[0-9a-f]{64}$/);
 });
+
+test('(ж) сводка канарейки — в базу и админу (GET /api/admin/agent/canary); в открытый лог — только «ok» / коды тревог без чисел', async()=>{
+  const {club}=require('./helpers'), c=club();
+  assert.equal((await c.call('GET','/api/admin/agent/canary',undefined,{as:'owner'})).status>=401,true,'до входа — нет');
+  await c.owner();
+  assert.equal((await c.call('GET','/api/admin/agent/canary',undefined,{as:'owner'})).status,404,'сводки ещё нет');
+  const cfg=R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'8', AGENT_OUT:'1'}), now=c.clock.t;
+  const r=await CR.report({store:c.store, now, cfg}); await CR.save(c.store,r);
+  const g=await c.call('GET','/api/admin/agent/canary',undefined,{as:'owner'}); assert.equal(g.status,200); assert.deepEqual(g.data,JSON.parse(JSON.stringify(r)));
+  await c.login(2000077,'Студент',{who:'st'}); assert.ok((await c.call('GET','/api/admin/agent/canary',undefined,{as:'st'})).status>=401,'студенту — нет');
+  assert.equal(CR.line(r),'тревога: no_students'); assert.ok(!/\d/.test(CR.line(r)),'в строке лога нет чисел');
+  assert.equal(CR.line(Object.assign({},r,{codes:[]})),'ok');
+  /* живой запуск печатает только эту строку: проверка по исходнику (полный текст и сводка прогона — не в --live) */
+  const src=fs.readFileSync(path.join(ROOT,'tools','agent','canary-report.js'),'utf8'), live=src.slice(src.indexOf("if(argv.includes('--live')){\n    /*"));
+  assert.ok(!/GITHUB_STEP_SUMMARY/.test(src)); assert.ok(/return 0; }\n  console\.log\(argv\.includes\('--json'\)/.test(live),'полный текст — только не в --live');
+});
