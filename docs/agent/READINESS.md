@@ -26,7 +26,7 @@
 | Ведение и вовлечение | `coach/`, `policy/engage.js` | `agent-coach.test.js`, `agent-nav.test.js`, `agent-engage.test.js` |
 | Двойник класса | `sim/` | `agent-sim.test.js`; предрегистрированные прогоны — `tools/agent/*-power.js` |
 
-Всего в `server/test/agent-*.test.js` — 200 тестов; `cd server && npm test` — 572 из 572 (B22: +9 в `agent-close.test.js`).
+Всего в `server/test/agent-*.test.js` — 200 тестов; `cd server && npm test` — 573 из 573 (B22: +9 в `agent-close.test.js`).
 
 ## Сквозная проверка (B21)
 
