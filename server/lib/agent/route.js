@@ -77,10 +77,13 @@ function fromEnv(env){ env=env||{};
     share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), ask:ON.test(String(env.AGENT_ASK||'')),
     askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
     askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
-    askSw:ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_ASK_SW||'').trim())?'model':ON.test(String(env.AGENT_ASK_SW||''))?'rules':''):'',
+    askSw:ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_ASK_SW||'').trim())?'model':/^hybrid$/i.test(String(env.AGENT_ASK_SW||'').trim())?'hybrid':ON.test(String(env.AGENT_ASK_SW||''))?'rules':''):'',
     /* лестница моделей (runtime/chain.js): только её переменные; без AGENT_CHAIN — null, как раньше одна модель на роль */
     chain:ON.test(String(env.AGENT_CHAIN||''))?Object.fromEntries(Object.keys(env).filter(k=>/^AGENT_(CHAIN|PLANNER|READER|PLANNER_CHAIN|READER_CHAIN|PLANNER_MS|READER_MS|TURN_MS|RUB_DAY|RUB_USER|RUB_SOFT|MODEL_FAILS|MODEL_OPEN_MS|GUARD_HOPS|RETRY_MS|PRICES)$/.test(k)).map(k=>[k,String(env[k])])):null};
   c.askNarr=!!c.askSw&&ON.test(String(env.AGENT_ASK_NARR||''));
+  /* 'hybrid': понимальщик — модель Яндекса AGENT_UND_MODEL (qwen3.6) при неуверенных правилах (conf < AGENT_UND_CONF, 0.6); тень — доля AGENT_ASK_SHADOW (0.2) */
+  if(c.askSw==='hybrid'){ const sh=env.AGENT_ASK_SHADOW==null||env.AGENT_ASK_SHADOW===''?0.2:+env.AGENT_ASK_SHADOW; c.askShadow=sh>=0&&sh<=1?sh:0.2;
+    c.undModel=env.AGENT_UND_MODEL||'qwen3.6-35b-a3b'; c.undConf=+env.AGENT_UND_CONF>0&&+env.AGENT_UND_CONF<=1?+env.AGENT_UND_CONF:0.6; }
   c.askMemo=!!c.askSw&&ON.test(String(env.AGENT_ASK_MEMO||''));
   c.askCache=!!c.askSw&&ON.test(String(env.AGENT_ASK_CACHE||''));
   /* H: Haiku через ProxyAPI — свой флаг агента (FOREIGN_AI не смотрится); ключ — функцией, в JSON конфигурации не попадает */
@@ -139,8 +142,11 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
   const fc=a.ask&&a.askSw&&a.foreign?(deps.foreign||require('./runtime/foreign').create(a.foreign,{http:deps.pxHttp})):null;
   const foreign=fc?{call:fc, timeout:a.foreign.timeout||6000, consent:a.foreign.consent?(sid=>BR_().consented(store,sid)):null}:null;
-  const mkSw=(ms,fg,narr)=>a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models:ms, timeout:a.askTimeout, narr:narr?{models:ms}:null, cache:a.askCache?{store, now}:null, foreign:fg}):null;
-  const sw=mkSw(models,foreign,a.askNarr);
+  /* hybrid: понимальщик — своя модель (AGENT_UND_MODEL через mk), рассказчик — planner; sh — доля тени (на уровне cheap — 0: тень отключается первой) */
+  const undOf=ms=>a.askSw==='hybrid'&&ms.mk&&!ms.cheap?Object.assign({},ms,{reader:ms.mk(a.undModel||'qwen3.6-35b-a3b')}):ms;
+  const mkSw=(ms,fg,narr,sh)=>a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models:undOf(ms), timeout:a.askTimeout, narr:narr?{models:ms}:null, cache:a.askCache?{store, now}:null, foreign:fg,
+    und:{conf:a.undConf, shadow:sh||0, onShadow:deps.onShadow, rnd:deps.shadowRnd}}):null;
+  const sw=mkSw(models,foreign,a.askNarr,a.askShadow);
   /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
   const mkAsk=(r,md,s)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo)}):null;
   const ask=mkAsk(rt,model,sw);
@@ -149,7 +155,7 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const tier=m=>{ if(T[m]) return T[m];
     if(m==='cheap'){ /* самые дешёвые модели Яндекса на обе роли; без Haiku и без лестницы; у заглушек без mk — те же функции */
       const ms=models.mk?{reader:models.mk(a.cheapReader||'aliceai-llm-flash'), planner:models.mk(a.cheapPlanner||'qwen3.6-35b-a3b'), mk:models.mk, cheap:true}:models;
-      const r=mkRt(ms,null), md=a.ask&&a.askModel?require('./ask/model').create({models:ms, store, now, timeout:a.askTimeout}):null, s=mkSw(ms,null,a.askNarr);
+      const r=mkRt(ms,null), md=a.ask&&a.askModel?require('./ask/model').create({models:ms, store, now, timeout:a.askTimeout}):null, s=mkSw(ms,null,a.askNarr,0);
       return T.cheap={rt:r, ask:mkAsk(r,md,s), model:md, sw:s}; }
     /* 'off': ни одной модели — правила читателя, шаблоны ответа, правила ВХОДА сэндвича */
     const r=mkRt({},null), s=a.ask&&a.askSw?require('./ask/sw').create({mode:'rules', models:{}, timeout:a.askTimeout, narr:null, cache:null, foreign:null}):null;
@@ -187,7 +193,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   const uniq=ev=>{ const seen=new Set(); return ev.filter(x=>{ if(!x||typeof x!=='object'||typeof x.e!=='string'||/^ag_/.test(x.e)) return true;
     let k; try{ k=JSON.stringify([x.e,x.t,x.seed,x.hard,x.k,x.v,x.o,x.ok,x.h,x.sec,x.id,x.a]); }catch(e){ return false; } if(seen.has(k)) return false; seen.add(k); return true; }); };
   const SA=a.safety||{}; let bb=null; const BB=()=>SA.blackbox?bb||(bb=SF_().blackbox.create({store:deps.store, now, salt:a.salt})):null;
-  const get=()=>inst||(inst=agent(Object.assign({},deps,{blackbox:BB()})));
+  /* тень понимальщика (hybrid): ₽ — в общий потолок; в журнал и ag_ix (shd|ДЕНЬ) — только структура правил и модели, без текста и без ученика */
+  async function onShadow(z){ try{ await cap.charge(z.rub); const t=now(), same=!!(z.m&&z.m.intent===z.r.intent&&z.m.step===z.r.step&&z.m.parts.join()===z.r.parts.join());
+      const row={r:z.r, m:z.m, rub:+(+z.rub||0).toFixed(4), err:z.err||undefined, same}; (log.info||log.log).call(log,'agent.shadow '+JSON.stringify(row));
+      await deps.store.put('ag_ix',Object.assign({h:'shd|'+new Date(t).toISOString().slice(0,10).replace(/-/g,''), r:t.toString(36)+'.'+tinst+'.'+(++tseq), t},row)); }catch(e){} }
+  const get=()=>inst||(inst=agent(Object.assign({},deps,{blackbox:BB(), onShadow})));
   /* потолок ₽ в сутки по Москве на всё ИИ агента (AGENT_RUB_DAY, по умолчанию 700) */
   const CAP=require('./runtime/rubcap'), cap=CAP.create({store:deps.store, now, cap:a.rubDay||700});
   const tierOf=async()=>{ let m='normal'; try{ m=await cap.mode(); }catch(e){} return {m, G:get().tier(m)}; };

@@ -16,7 +16,12 @@ const F=require('./form'), O=require('./objects'), M=require('./middle'), S=requ
 /* create({mode: 'rules'|'model', models, timeout, narr? {models, model?}, narrator?, cache? {store, now, ttl?, max?},
      foreign? {call, timeout, consent?: async sid → bool} (H, AGENT_FOREIGN: Haiku — первая ступень обеих ролей)}) */
 function create(o){ o=o||{}; const CA=o.cache?require('./cache'):null, cache=CA?CA.create(o.cache):null;
-  const mdl=o.mode==='model'&&o.models?require('./model').create({models:o.models, timeout:o.timeout}):null;
+  /* 'hybrid' (13.12): ВХОД — сначала правила; правила не уверены (intent other, conf < und.conf, подпись не с чертежа) — понимальщик-модель Яндекса;
+     её провал — анкета правил. «Тень» (und.shadow — доля ходов, где правила уверены): модель разбирает тот же вопрос параллельно, ответ не
+     показывается; und.onShadow({r, m, rub, err}) получает только структуру (intent, parts, step, conf) у правил и у модели — без текста */
+  const HY=o.mode==='hybrid', U=o.und||{}, TH=U.conf>0&&U.conf<=1?+U.conf:0.6, SH=U.shadow>0&&U.shadow<=1?+U.shadow:0;
+  const rnd=typeof U.rnd==='function'?U.rnd:()=>require('crypto').randomBytes(2).readUInt16BE(0)/65536;   /* не Math.random: поток политики */
+  const mdl=(o.mode==='model'||HY)&&o.models&&o.models.reader?require('./model').create({models:o.models, timeout:o.timeout}):null;
   /* S2: рассказчик — narr {models, timeout, model} (AGENT_ASK_NARR) или narrator(facts) → текст (тесты); оба — через те же фильтры sw/narr.check */
   const narr=o.narr?require('./narr').create(Object.assign({timeout:o.timeout},o.narr)):typeof o.narrator==='function'?require('./narr').create({call:o.narrator, timeout:o.timeout}):null;
   /* H: ступень Haiku — тот же понимальщик (кэш промпта для постоянной части) и тот же рассказчик с теми же фильтрами, другая модель */
@@ -27,7 +32,15 @@ function create(o){ o=o||{}; const CA=o.cache?require('./cache'):null, cache=CA?
   const allowed=async sid=>{ if(!FG) return false; if(typeof FG.consent!=='function') return true; if(!sid) return false; try{ return !!(await FG.consent(sid)); }catch(e){ return false; } };
   const code=e=>String(e&&e.code||'error').slice(0,12), ncode=w=>{ const m=String(w||'').match(/Haiku: (\w+)/); return m?m[1]:String(w||'').split(':')[0].replace(/[\d.,]+/g,'').trim().replace(/\s+/g,'_').slice(0,16); };   /* код провала без чисел и слов ответа */
   /* understand(text, {C, k, sel}, {sid}?) → {form, src, why?, rub, by: haiku | yandex | rules | cache, f: [коды провалов ступеней]} */
+  const shape=g=>g?{intent:g.intent, parts:(g.parts||[]).slice(), step:g.step==null?null:g.step, conf:g.conf}:null;
+  function shadow(text,ctx,rf){ if(!(SH>0&&mdl&&typeof U.onShadow==='function')||rnd()>=SH) return;
+    Promise.resolve().then(()=>mdl.understand(text,ctx)).then(r=>({m:shape(r.form), rub:+r.rub||0, err:null}),e=>({m:null, rub:+(e&&e.rub)||0, err:code(e)}))
+      .then(z=>{ try{ U.onShadow(Object.assign({r:shape(rf)},z)); }catch(e){} }); }
   async function understand(text,ctx,x){ let why=null, rub=0; const f=[];
+    if(HY){ const rf=R.understand(text,ctx), weak=!mdl?false:rf.intent==='other'||!(rf.conf>=TH)||(rf.objs||[]).some(b=>b&&b.unk);
+      if(!weak){ shadow(text,ctx,rf); return {form:rf, src:'rules', why:null, rub:0, by:'rules', f}; }
+      try{ const r=await mdl.understand(text,ctx); return {form:r.form, src:'model', rub:r.rub, cache:null, by:'yandex', f}; }
+      catch(e){ f.push('y:'+code(e)); return {form:rf, src:'rules', why:String(e&&e.message||e).slice(0,60), rub:+(e&&e.rub)||0, by:'rules', f}; } }
     if(mdl){ /* S5: та же реплика в том же контексте — анкета из памяти процесса (ключ — HMAC с солью процесса; реплика с ПДн — мимо кэша) */
       const ck=cache?cache.form.key(text,ctx):null, hit=ck?cache.form.get(ck):null;
       if(hit){ cache.form.hit(); return {form:hit.form, src:'model', rub:0, cache:'hit', by:'cache', f}; }
@@ -71,6 +84,6 @@ function create(o){ o=o||{}; const CA=o.cache?require('./cache'):null, cache=CA?
     /* S5: в кэш — только текст рассказчика, который дошёл до студента целиком: guard и канарейки ничего не нашли, канареек в запросе не было */
     if(cs==='miss'&&nr&&nr.ok&&out===nr.text&&!leaks.length&&!(a.canaries&&a.canaries.length)) await cache.narr.put(ck.key,out);
     return {res, facts:f, text:out, leaks, src, sel, cache:cs, narr:nr?{ok:nr.ok, why:nr.why||null, rub:nr.rub||0, ms:nr.ms|0}:null, by, f:nf}; }
-  return {understand, picked, answer, mode:mdl?'model':'rules', narr:!!narr, cache, foreign:!!FG}; }
+  return {understand, picked, answer, mode:HY?'hybrid':mdl?'model':'rules', narr:!!narr, cache, foreign:!!FG}; }
 
 module.exports={create, F, O, M, S};

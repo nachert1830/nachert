@@ -112,9 +112,9 @@ test('(в) флаг AGENT_ASK: /cfg отдаёт ask:1 только при фл�
 test('(г) выкладка: флаги единого Мармелада в club.yml (вход правилами, без моделей) и проходят в функцию; без них агент — как раньше',()=>{
   const yml=fs.readFileSync(path.join(ROOT,'.github','workflows','club.yml'),'utf8'), env={};
   for(const m of yml.matchAll(/^\s+([A-Z][A-Z0-9_]+): '([^']*)'/gm)) env[m[1]]=m[2];
-  assert.equal(env.AGENT_ASK,'1','AGENT_ASK в club.yml — 1 (13.12, вход правилами)'); for(const k of ['AGENT_ASK_MODEL','AGENT_ASK_MEM']) assert.equal(env[k],'0',k+' в club.yml — 0');
+  assert.equal(env.AGENT_ASK,'1','AGENT_ASK в club.yml — 1 (13.12, вход — гибрид)'); for(const k of ['AGENT_ASK_MODEL','AGENT_ASK_MEM']) assert.equal(env[k],'0',k+' в club.yml — 0');
   assert.equal(env.MM_YA,'off','MM_YA в club.yml — off');
-  const cfg=R.fromEnv(env); assert.deepEqual([cfg.ask, cfg.askModel, cfg.askMem, cfg.askSw, cfg.askNarr, cfg.askMemo, cfg.askCache, !!cfg.foreign],[true, false, false, 'rules', false, true, true, false]);
+  const cfg=R.fromEnv(env); assert.deepEqual([cfg.ask, cfg.askModel, cfg.askMem, cfg.askSw, cfg.askNarr, cfg.askMemo, cfg.askCache, !!cfg.foreign],[true, false, false, 'hybrid', false, true, true, false]);
   const src=fs.readFileSync(path.join(ROOT,'server','tools','deploy.js'),'utf8'), keep=/const KEEP_VARS=\[([^\]]*)\]/.exec(src)[1];
   for(const k of ['AGENT_ASK','AGENT_ASK_MODEL','AGENT_ASK_MEM','AGENT_ASK_TIMEOUT','MM_YA']) assert.ok(keep.includes("'"+k+"'"),k+' в KEEP_VARS');
   /* перенаправление старого чата: список «вопрос — агенту» в engine.js и в замере один и тот же */

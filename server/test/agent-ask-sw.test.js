@@ -133,6 +133,6 @@ test('флаг: AGENT_ASK_SW по умолчанию выкл., только в�
   assert.equal(ROUTE.fromEnv({AGENT_ASK:'1'}).askSw,''); assert.equal(ROUTE.fromEnv({AGENT_ASK:'1', AGENT_ASK_SW:'0'}).askSw,'');
   assert.equal(ROUTE.fromEnv({AGENT_ASK:'1', AGENT_ASK_SW:'1'}).askSw,'rules'); assert.equal(ROUTE.fromEnv({AGENT_ASK:'1', AGENT_ASK_SW:'model'}).askSw,'model');
   assert.equal(ROUTE.fromEnv({AGENT_ASK_SW:'1'}).askSw,'');
-  const fs=require('fs'), path=require('path'); assert.match(fs.readFileSync(path.join(__dirname,'../../.github/workflows/club.yml'),'utf8'),/AGENT_ASK_SW: '1'/);
+  const fs=require('fs'), path=require('path'); assert.match(fs.readFileSync(path.join(__dirname,'../../.github/workflows/club.yml'),'utf8'),/AGENT_ASK_SW: 'hybrid'/);
   assert.match(fs.readFileSync(path.join(__dirname,'../tools/deploy.js'),'utf8'),/'AGENT_ASK_SW'/);
 });
