@@ -18,7 +18,7 @@ jobs:
       - name: Флаг
         id: flag
         env:
-          AGENT_V2: ${{ vars.AGENT_V2 }}
+          AGENT_V2: '1'
           YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
         run: |
           if echo "$AGENT_V2" | grep -qiE '^(1|on|true|yes)$' && [ -n "$YC_SA_KEY" ]; then echo "on=yes" >> "$GITHUB_OUTPUT"; else echo "Агент выключен (AGENT_V2) или нет YC_SA_KEY — ночной проход не нужен."; echo "on=no" >> "$GITHUB_OUTPUT"; fi
@@ -47,8 +47,19 @@ jobs:
         if: steps.flag.outputs.on == 'yes'
         env:
           AGENT_RETAIN_DAYS: ${{ vars.AGENT_RETAIN_DAYS }}   # срок хранения данных ученика без активности (сутки); пусто — 3 года (privacy/)
-          AGENT_SAFETY: ${{ vars.AGENT_SAFETY }}   # blackbox — ночная сводка инцидентов (safety/); warn, triage — только со штампом чек-листа
-          AGENT_SHARE: ${{ vars.AGENT_SHARE }}   # доля выпуска: плечо ученика для выключателя вреда (контроль — вне доли и holdout)
-          AGENT_HOLD: ${{ vars.AGENT_HOLD }}     # holdout в доле, % (пусто — 10)
-          AGENT_BREAKER: ${{ vars.AGENT_BREAKER }}   # off — выключатель вреда выкл.; пусто — вкл. вместе с агентом
+          AGENT_SAFETY: 'blackbox'   # blackbox — ночная сводка инцидентов (safety/); warn, triage — только со штампом чек-листа
+          AGENT_SHARE: '8'   # доля выпуска: плечо ученика для выключателя вреда (контроль — вне доли и holdout)
+          AGENT_HOLD: '10'     # holdout в доле, % (пусто — 10)
+          AGENT_BREAKER: 'on'   # off — выключатель вреда выкл.; пусто — вкл. вместе с агентом
         run: node tools/agent-nightly.js --live
+      - name: Сводка канарейки за сутки
+        if: steps.flag.outputs.on == 'yes'
+        env:
+          AGENT_V2: '1'
+          AGENT_SHARE: '8'
+          AGENT_HOLD: '10'
+          AGENT_OUT: '1'
+          AGENT_BRIDGE: '1'
+          AGENT_BREAKER: 'on'
+          AGENT_SAFETY: 'blackbox'
+        run: node tools/agent/canary-report.js --live --hours=24

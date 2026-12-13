@@ -117,6 +117,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
   let K=null, kAt=-Infinity; const brk=()=>K||(K=SF_().breaker.create({store:deps.store, now, blackbox:BB(), P:{hold:(a.hold==null?10:a.hold)/100}}));
   async function armOf(sid){ if(!inShare(sid,a.share)) return 'ctl'; if(!SA.breaker) return 'on';
     const t=now(); if(t-kAt>6e4){ await brk().on(ARM); kAt=t; } return brk().arm(ARM,sid); }
+  /* сводка ходов за день для tools/agent/canary-report.js: одна строка на ход — стоимость, время, утечки, ошибка; без ученика, текста и решения */
+  async function tday(x){ const t=now(); try{ await deps.store.put('ag_ix',Object.assign({h:'tday|'+new Date(t).toISOString().slice(0,10).replace(/-/g,''), r:t.toString(36)+'.'+Math.random().toString(36).slice(2,8), t},x)); }catch(e){} }
   /* вне доли выпуска и в контроле — как неизвестный адрес (тот же ответ, что без флага) */
   const gate=async sid=>{ if(await armOf(sid)!=='on') fail(404,'Нет такого запроса.'); };
   A['POST /api/agent/turn']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
@@ -133,8 +135,9 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
     let out; try{ out=await get().rt.turn({C,k,mode,text,sid,attempted:b.attempted===true,act}); }
-    catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
+    catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
     const tr=out.trace, d=tr.decision;
+    await tday({rub:+tr.rub||0, ms:tr.ms|0, leaks:(tr.leaks||[]).length, rej:tr.rejected?1:0, rd:tr.reader&&tr.reader.valid===false?1:0});
     /* журнал: решение и маршрут — без реплики, без ответа, без аккаунта */
     try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
     let ui=out.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }

@@ -110,18 +110,21 @@ jobs:
           TUTOR_TOOLS: ${{ vars.TUTOR_TOOLS }}
           TUTOR_DAY_RUB: ${{ vars.TUTOR_DAY_RUB }}
           TUTOR_USER_DAY_RUB: ${{ vars.TUTOR_USER_DAY_RUB }}
-          AGENT_V2: ${{ vars.AGENT_V2 }}
+          # Выпуск Мармелада-2 (канарейка, docs/agent/READINESS.md → «Выпуск»): значения флагов — здесь, в git, а не в vars репозитория.
+          # ОТКАТ: AGENT_SHARE: '0' (и то же в agent-nightly.yml) → пуш в main → одна выкладка, агент выключен всем.
+          # Доля 8 % из ~1 300 студентов в будни, holdout 10 % внутри доли → в агенте ≈ 95 в день. warn/triage не включать без штампа.
+          AGENT_V2: '1'
           AGENT_PLANNER: ${{ vars.AGENT_PLANNER }}
           AGENT_READER: ${{ vars.AGENT_READER }}
-          AGENT_SHARE: ${{ vars.AGENT_SHARE }}
-          AGENT_BRIDGE: ${{ vars.AGENT_BRIDGE }}
+          AGENT_SHARE: '8'
+          AGENT_BRIDGE: '1'
           AGENT_FEAT_OFF: ${{ vars.AGENT_FEAT_OFF }}
-          AGENT_SAFETY: ${{ vars.AGENT_SAFETY }}
-          AGENT_HOLD: ${{ vars.AGENT_HOLD }}
-          AGENT_OUT: ${{ vars.AGENT_OUT }}
-          AGENT_BREAKER: ${{ vars.AGENT_BREAKER }}
+          AGENT_SAFETY: 'blackbox'
+          AGENT_HOLD: '10'
+          AGENT_OUT: '1'
+          AGENT_BREAKER: 'on'
           AGENT_ENGAGE: ${{ vars.AGENT_ENGAGE }}
-          AGENT_NAV: ${{ vars.AGENT_NAV }}
+          AGENT_NAV: '0'
           AGENT_EXAM_AT: ${{ vars.AGENT_EXAM_AT }}
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте
