@@ -140,6 +140,8 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     if(trace.oracle_blocked) text=(text?text+' ':'')+'Сверок по этому шагу больше нет — пройди построение по шагам и сверь сам.';
     if(err) trace.err=err; if(hc) trace.hc=true;
     Object.assign(trace,{rejected,leaks:g.leaks,used,ms:Date.now()-t0,rub:+trace.rub.toFixed(4)});
+    /* чёрный ящик (safety/blackbox.js; только при o.blackbox): структурные инциденты хода — без текста и ПДн */
+    if(o.blackbox&&inp.sid){ try{ await o.blackbox.fromTrace(inp.sid,trace,{kc:F.kcs[0]&&F.kcs[0].id}); }catch(e){ trace.blackbox_error=String(e&&e.message||e).slice(0,120); } }
     /* «По памяти»: вопрос собирает сервер из задачи ядра, ответ сверяет он же (route.js → ag_recall); наружу — без ответа */
     /* подсветка: точки, названные в реплике, — только из подписей чертежа шагов 0..k */
     const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l) labels.push(String(x.l)); }));
