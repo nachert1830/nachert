@@ -87,7 +87,7 @@ test('приём исходов: lab-формат → ученик (prov browser
   assert.ok(!st.raw._dump().lab,'таблица lab не тронута');
 });
 
-test('награда: серверное ядро важнее браузерного; браузерный исход — с весом 0,5', async()=>{
+test('награда: серверное ядро важнее браузерного; браузерный исход — не награда (unverified, B22), прежний вес 0,5 — только явно', async()=>{
   const s=memoryStore(); let now=Date.UTC(2026,10,1); const {createPolicy}=require('../lib/agent/policy');
   const pol=createPolicy({store:s, now:()=>now}), REF='rk3:tsph:second', kc=KG.qmatrix(REF); assert.ok(kc.length);
   const d1=await pol.decide({kc:kc[0], mode:'coach', attempted:true, allowed_depth:1}), d2=await pol.decide({kc:kc[0], mode:'coach', attempted:true, allowed_depth:1});
@@ -97,11 +97,13 @@ test('награда: серверное ядро важнее браузерн�
   await J.record({sid:'b', ref:REF, kind:'attempt', ok:0, check_id:'b2', prov:'browser-kernel', t:now+2*DAY},{qmatrix:KG.qmatrix});
   await J.record({sid:'b', ref:REF, kind:'attempt', ok:1, check_id:'k2', t:now+3*DAY},{qmatrix:KG.qmatrix});
   now+=8*DAY; const out=await X.reward.run({store:s, policy:pol, now:()=>now, qmatrix:KG.qmatrix});
-  assert.equal(out.rewarded,2); assert.equal(out.browser,1);
+  assert.equal(out.rewarded,1); assert.ok(!out.browser); assert.equal(out.unverified,1);
   const a=await s.get('ag_dec',d1.decision_id), b=await s.get('ag_dec',d2.decision_id);
-  assert.equal(a.r,1); assert.equal(a.w,0.5); assert.equal(b.r,1,'серверный исход (верно) важнее браузерного (неверно)'); assert.equal(b.w,undefined);
-  assert.equal((await AS.ix.pending(s,0,now)).length,0,'индекс «ждёт» пуст после награды');
-  assert.equal((await AS.ix.rewarded(s,now-30*DAY,now)).filter(x=>x.sid).length,2,'журнал OPE с учеником');
+  assert.ok(a.r==null,'только браузерный исход — не награда'); assert.equal(b.r,1,'серверный исход (верно) важнее браузерного (неверно)'); assert.equal(b.w,undefined);
+  assert.equal((await AS.ix.rewarded(s,now-30*DAY,now)).filter(x=>x.sid).length,1,'журнал OPE с учеником');
+  /* прежний режим (двойник, старые прогоны): browserW > 0 — браузерный исход с весом */
+  const j=X.reward.judge(await s.get('ag_dec',d1.decision_id),await s.get(X.reward.LINK,d1.decision_id),await J.list('a'),{qmatrix:KG.qmatrix, browserW:0.5});
+  assert.equal(j.r,1); assert.equal(j.w,0.5);
 });
 
 test('ночной проход --live: выключен / нет данных — тихо; иначе награда → OPE → curate без сканов и без данных учеников в логе', async()=>{

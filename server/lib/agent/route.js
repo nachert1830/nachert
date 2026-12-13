@@ -16,59 +16,103 @@
      AGENT_SHARE=10 — доля выпуска (% учеников, стабильный жребий по id; по умолчанию 100): вне доли /turn и /ev отвечают как неизвестный адрес;
        забвение и согласие — всем.
      AGENT_FEAT_OFF=gaming,stuck,leave,fatigue,recall,cell — выключить части признаков (features/ → OFF) без выкладки кода.
-     /api/agent/turn принимает ещё act (кнопка приёма), offer (момент строки, по которой открыли шторку); в ответе — ui (ui/contract.reply; full не отдаётся никогда). */
+     /api/agent/turn принимает ещё act (кнопка приёма), offer (момент строки, по которой открыли шторку); в ответе — ui (ui/contract.reply; full не отдаётся никогда).
+     Серверная проверка ответа (B22): исход res/osr с числом v и seed (hard?) сверяет сервер по задаче ядра (|v − ans| ≤ tol) → prov kernel,
+       флаг ok от браузера тогда не читается; без v или у задачи без числового ответа (касательные плоскости РК3) — prov browser-kernel:
+       модель ученика учится с весом 0,5, в честную награду и в выключатель вреда такой исход не идёт (experience/reward.js → 'unverified').
+     POST /api/agent/out {ev:[res|osr|pred|expl|gs]} → {ok, n, v} — исходы ядра от ВСЕХ учеников (и вне доли, и holdout): контроль выключателя вреда;
+       агент не вызывается, ui нет; события шторки (ag_*) не принимаются.
+     Выключатель вреда (safety/breaker, по умолчанию вкл. вместе с агентом; AGENT_BREAKER=off — выкл.): контроль = вне AGENT_SHARE + holdout
+       AGENT_HOLD % (по умолчанию 10) внутри доли (им /turn и /ev — как неизвестный адрес). Ночной проход (tools/agent-nightly.js → breakerNight)
+       сравнивает честный исход on и контроля (Уэлч); при вреде — откат: доля агента 0 до сброса штампом чек-листа (safety/index.js → STAMPS.agent).
+     Вовлечение и ведение (B22): AGENT_ENGAGE — пусто: флаги policy/engage.js (boss, recap, streak, norm — вкл; weekly, stop, cold — выкл),
+       off — все выкл., список — ровно эти; в /turn — ui.engage (streak, recap раз в неделю, norm), вызов (boss) — в ответе /ev после
+       честного успеха (во время подсказки маска вызова его запрещает). AGENT_NAV=1 — навигатор к РК (ui.route; двойник не подтвердил — выкл.).
+       safety warn / triage — только со штампом чек-листа (safety.live); warn маскирует вызов; blackbox — вкл. вместе с агентом.
+     Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
 const lazy=f=>{ let m=null; return ()=>m||(m=f()); };
 const RT_=lazy(()=>require('./runtime')), KG_=lazy(()=>require('./kg')), LR_=lazy(()=>require('./learner')), M_=lazy(()=>require('./runtime/models')), T_=lazy(()=>require('../rk3/tutor'));
+const SF_=lazy(()=>require('./safety')), CO_=lazy(()=>require('./coach')), PE_=lazy(()=>require('./policy/engage'));
 const PV_=lazy(()=>require('./privacy')), BR_=lazy(()=>require('./bridge')), UI_=lazy(()=>require('./ui/contract')), RC_=lazy(()=>require('./ui/recall')), FE_=lazy(()=>require('./features')), X_=lazy(()=>require('./runtime/excerpt'));
 
-const ON=/^(1|on|true|yes)$/i;
+const ON=/^(1|on|true|yes)$/i, OFF=/^(0|off|false|no)$/i, DAY=864e5;
 function fromEnv(env){ env=env||{};
-  return {on:ON.test(String(env.AGENT_V2||'')), bridge:ON.test(String(env.AGENT_BRIDGE||'')),
+  const c={on:ON.test(String(env.AGENT_V2||'')), bridge:ON.test(String(env.AGENT_BRIDGE||'')),
     featOff:String(env.AGENT_FEAT_OFF||'').split(',').map(s=>s.trim()).filter(Boolean), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
-    share:shareOf(env.AGENT_SHARE)}; }
+    share:shareOf(env.AGENT_SHARE)};
+  if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
+  const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
+  return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
+    safety:Object.assign({},SL.flags,{blackbox:1, breaker:OFF.test(String(env.AGENT_BREAKER||''))?0:1}), blocked:SL.blocked,
+    hold:env.AGENT_HOLD==null||String(env.AGENT_HOLD).trim()===''?10:Math.max(0,Math.min(50,+env.AGENT_HOLD||0))}); }
+/* соль псевдонимов (ledger, privacy, blackbox): явная AGENT_HASH_SALT приоритетнее; иначе выводится из секрета YDB_SECRET (он есть у функции
+   и у ночного прохода — один и тот же псевдоним везде, забвение находит его); нет ни того, ни другого — undefined (соль по умолчанию в коде) */
+function saltOf(env){ env=env||{}; if(env.AGENT_HASH_SALT) return String(env.AGENT_HASH_SALT);
+  return env.YDB_SECRET?require('crypto').createHmac('sha256',String(env.YDB_SECRET)).update('agent-salt-v1').digest('hex'):undefined; }
+/* AGENT_ENGAGE: пусто — флаги по умолчанию (policy/engage.js → FLAGS, по двойнику B18); off — все выкл.; список — ровно эти */
+function engageOf(v){ const PE=PE_(), s=String(v==null?'':v).trim();
+  if(!s) return PE.flags(); if(OFF.test(s)) return PE.flags(Object.fromEntries(PE.MECH.map(k=>[k,0])));
+  const on=s.split(/[,\s]+/).filter(k=>PE.MECH.indexOf(k)>=0); return PE.flags(Object.fromEntries(PE.MECH.map(k=>[k,on.indexOf(k)>=0?1:0]))); }
 /* доля выпуска AGENT_SHARE (0–100 %, по умолчанию 100): стабильный жребий по ученику; кто в 10 %, тот и в 50 % */
 function shareOf(v){ if(v==null||String(v).trim()==='') return 100; const x=+String(v).replace('%',''); return Number.isFinite(x)?Math.max(0,Math.min(100,x)):0; }
 const inShare=(sid,share)=>share==null||share>=100||(share>0&&parseInt(require('crypto').createHash('sha256').update('share|'+sid).digest('hex').slice(0,8),16)/0x100000000*100<share);
+
+/* серверная проверка ответа: число v против ответа задачи ядра (тот же генератор, seed от клиента) → true | false; null — проверки нет */
+function verify(x){ if(!x||typeof x.v!=='number'||!Number.isFinite(x.v)||!/^[a-z0-9]{1,12}$/.test(String(x.t||''))) return null;
+  let C=null; try{ C=T_().taskOf({id:String(x.t), seed:x.seed, hard:x.hard===true}); }catch(e){ return null; }
+  if(!C||C.kind!=='topic'||!Number.isFinite(+C.q.ans)) return null;
+  const tol=Number.isFinite(+C.q.tol)&&+C.q.tol>0?+C.q.tol:2, ok=[+C.q.ans].concat((C.q.alt||[]).map(Number)).filter(Number.isFinite);
+  return ok.some(a=>Math.abs(x.v-a)<=tol); }
 
 const SID=/^[A-Za-z0-9_.:\/#@-]{1,100}$/, EV_KINDS=['res','osr','pred','expl','gs'], SHORT=/^[A-Za-z0-9_.-]{1,40}$/;
 
 /* один экземпляр рантайма на процесс функции: политика, ученик и память опыта — в общем хранилище */
 function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(), M=M_(), RT=RT_();
   const learner=LR.create({store, now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf});
-  const env={AGENT_FOLDER:a.folder, AGENT_PLANNER:a.planner, AGENT_READER:a.reader};
+  const env={AGENT_FOLDER:a.folder, AGENT_PLANNER:a.planner, AGENT_READER:a.reader}; if(a.salt) env.AGENT_HASH_SALT=a.salt;
   const models=deps.models||M.yandex(env,{token:deps.iamToken||(()=>'')});
   /* поведение (события шторки, признаки) — по ученику только при согласии моста (scope behavior); без него — память процесса */
   const features=FE_().create({store, now, off:a.featOff, consent:sid=>BR_().consented(store,sid)});
-  const rt=RT.create({env:Object.assign({AGENT_V2:'1'},env), models, learner, now, experience:{store}, policy:{store, now}, features});
-  return {rt, learner, features}; }
+  const rt=RT.create({env:Object.assign({AGENT_V2:'1'},env), models, learner, now, experience:{store}, policy:{store, now}, features, blackbox:deps.blackbox||undefined});
+  /* ведение и вовлечение (coach/) — только если включена хоть одна механика или навигатор */
+  const E=a.engage||{}, coach=a.nav||Object.keys(E).some(k=>E[k])?CO_().create({learner, kg:KG, store, norm:require('./coach/engage').createNorm({store, salt:a.salt})}):null;
+  return {rt, learner, features, coach}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
 function stepOf(t,seed,k){ try{ const C=T_().taskOf({id:t, seed, k, mode:'try'}); if(!C||C.kind!=='topic'||!C.q.steps[k]) return null;
   const F=X_().facts(C,k); return {C, ref:F.ref, kcs:F.kcs.map(n=>n.id)}; }catch(e){ return null; } }
 
 /* одна строка lab-формата → событие ученика (или null) */
-function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0||typeof x.ok!=='boolean') return null;
-  const row={e:x.e, ok:x.ok, ts:t, lid:'agent'};
+function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0) return null;
+  /* ответ с числом — сверяет сервер (ok браузера не читается); иначе — флаг браузера (prov browser-kernel) */
+  const sv=x.e==='res'||x.e==='osr'?verify(x):null;
+  if(sv==null&&typeof x.ok!=='boolean') return null;
+  const row={e:x.e, ok:sv==null?x.ok:sv, ts:t, lid:'agent'};
   if(x.e==='gs'){ if(!SHORT.test(String(x.sec||''))||!SHORT.test(String(x.id||''))) return null; row.sec=String(x.sec); row.id=String(x.id); }
   else { if(!/^[a-z0-9]{1,12}$/.test(String(x.t||''))) return null; row.t=String(x.t); row.id='0'; }
   if(x.k!=null){ if(!(Number.isInteger(x.k)&&x.k>=0&&x.k<=30)) return null; row.k=x.k; }
   if(x.e==='res'){ row.h=Number.isInteger(x.h)?Math.max(0,Math.min(3,x.h)):0; row.src=x.src===0?0:1; }
   if(x.e==='expl'&&x.a) row.a=1;
   if(x.e==='pred'||x.e==='expl'){ if(row.k==null) return null; }
-  const e=LR_().migrate.fromLab(row,{trust:'browser', sid, cid:'ag:'+t.toString(36)+'.'+seq+':'});
+  const e=LR_().migrate.fromLab(row,{trust:sv==null?'browser':'kernel', sid, cid:(sv==null?'ag:':'sv:')+t.toString(36)+'.'+seq+':'});
   /* уверенность до проверки (1 гадаю, 2 думаю, 3 уверен) — для калибровки и гиперкоррекции; только у исхода */
   if(e&&e.ok!=null&&Number.isInteger(x.c)&&x.c>=1&&x.c<=3) e.conf=x.c;
   return e; }
 
 function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
   const {fail,body,json,limit,now,log}=deps; let inst=null;
-  const get=()=>inst||(inst=agent(deps));
-  /* вне доли выпуска — как неизвестный адрес (тот же ответ, что без флага) */
-  const gate=sid=>{ if(!inShare(sid,a.share)) fail(404,'Нет такого запроса.'); };
-  A['POST /api/agent/turn']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); gate(sid);
+  const SA=a.safety||{}; let bb=null; const BB=()=>SA.blackbox?bb||(bb=SF_().blackbox.create({store:deps.store, now, salt:a.salt})):null;
+  const get=()=>inst||(inst=agent(Object.assign({},deps,{blackbox:BB()})));
+  /* выключатель вреда: плечо ученика — 'ctl' (вне доли), 'hold' (holdout в доле или выключатель сработал), 'on' */
+  let K=null, kAt=-Infinity; const brk=()=>K||(K=SF_().breaker.create({store:deps.store, now, blackbox:BB(), P:{hold:(a.hold==null?10:a.hold)/100}}));
+  async function armOf(sid){ if(!inShare(sid,a.share)) return 'ctl'; if(!SA.breaker) return 'on';
+    const t=now(); if(t-kAt>6e4){ await brk().on(ARM); kAt=t; } return brk().arm(ARM,sid); }
+  /* вне доли выпуска и в контроле — как неизвестный адрес (тот же ответ, что без флага) */
+  const gate=async sid=>{ if(await armOf(sid)!=='on') fail(404,'Нет такого запроса.'); };
+  A['POST /api/agent/turn']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
     await limit('agt',sid,a.perHour||30,3600); await limit('agtd',sid,a.perDay||120,86400);
     const b=body(req)||{}, text0=typeof b.text==='string'?b.text.trim():'';
     /* без текста можно только нажатием кнопки приёма (act) или строки-предложения (offer): текстом хода станет подпись кнопки */
@@ -86,12 +130,28 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     const tr=out.trace, d=tr.decision;
     /* журнал: решение и маршрут — без реплики, без ответа, без аккаунта */
     try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
-    return json(200,{text:out.text, rung:d.rung, action:d.action, decision_id:d.decision_id, ui:out.ui}); };
+    let ui=out.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
+    return json(200,{text:out.text, rung:d.rung, action:d.action, decision_id:d.decision_id, ui}); };
 
-  A['POST /api/agent/ev']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); gate(sid);
+  /* ui.engage (streak, recap раз в неделю, norm) и ui.route (навигатор, AGENT_NAV) — механики coach/ с флагами по умолчанию по двойнику */
+  async function extras(sid,C,k,ui){ const G=get(), co=G.coach, E=a.engage||{}, t=now(), U=UI_(), e={flags:E}; ui=Object.assign({},ui);
+    if(E.streak) e.streak=await co.streak(sid,{now:t});
+    if(E.recap){ const w=require('./coach/engage').isoWeek(t), h={h:'rcp|'+sid, r:'0'}, last=await deps.store.get('ag_ix',h);
+      if(!last||last.w!==w){ const r=await co.recap(sid,{from:t-7*DAY, to:t}); if(r.lines.length){ e.recap=r; await deps.store.put('ag_ix',Object.assign(h,{w, t})); } } }
+    if(E.norm){ const ref='rk3:'+C.id+':'+k, ev=(await G.learner.events(sid,null,null,{since:t-DAY})).filter(x=>x.prov==='kernel'&&x.err&&x.ok===0&&(x.ref===ref||x.ref==='rk3:'+C.id+':ans'));
+      const last=ev[ev.length-1]; if(last) e.norm=await co.norm.line({kc:last.kc, err:last.err}); }
+    ui.engage=U.engage(e);
+    if(a.nav){ const r=await co.route(sid,{exam_at:a.examAt&&a.examAt>t?a.examAt:t+14*DAY, now:t}); ui.route=U.route(r); }
+    return ui; }
+  /* вызов (boss) — после честного успеха, проверенного сервером; маска: не новичку, не при уходе/усталости; warn (со штампом) — тоже маска */
+  async function bossAfter(sid,recorded){ const G=get(), E=a.engage||{}; if(!G.coach||!E.boss||!recorded.some(e=>e.prov==='kernel'&&e.ok===1&&!(e.assist|0))) return null;
+    const t=now(); if(SA.warn){ const w=SF_().warn.score({ev:await G.learner.events(sid,null,null,{since:t-21*DAY}), now:t, exam_at:a.examAt||t+14*DAY}); if(w&&w.mask&&w.mask.boss) return null; }
+    const b=await G.coach.boss(sid,{now:t}); return b&&b.ref?UI_().engage({flags:E, boss:b}):null; }
+
+  A['POST /api/agent/ev']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
     await limit('agev',sid,240,3600);
     const b=body(req)||{}, ev=Array.isArray(b.ev)?b.ev.slice(0,50):null; if(!ev) fail(400,'Нет событий.');
-    const t=now(), G=get(), L=G.learner, U=UI_(), steps=new Map(); let n=0;
+    const t=now(), G=get(), L=G.learner, U=UI_(), steps=new Map(), rec=[]; let n=0;
     const at=(v)=>{ const key=v.t+':'+v.seed+':'+v.k; if(!steps.has(key)) steps.set(key,stepOf(v.t,v.seed,v.k)); return steps.get(key); };
     for(const [i,x] of ev.entries()){
       if(x&&typeof x.e==='string'&&/^ag_/.test(x.e)){ const v=U.clean(x); if(!v) continue; const Q=at(v);
@@ -107,22 +167,37 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
           n++; }catch(err){ /* вне контракта графа — пропуск */ }
         continue; }
       const e=evOf(x,sid,t,i); if(!e) continue;
-      try{ await L.record(e); n++; }catch(err){ /* событие вне контракта графа — пропуск */ } }
+      try{ await L.record(e); n++; rec.push(e); await normRec(sid,e); }catch(err){ /* событие вне контракта графа — пропуск */ } }
+    const eg=await bossAfter(sid,rec).catch(()=>null);
     /* где студент сейчас — выйти ли агенту с предложением (4 момента) или молчать */
     const a=b.at&&typeof b.at==='object'?U.clean({e:'ag_step', t:b.at.t, seed:b.at.seed, k:b.at.k, from:b.at.k}):null;
-    if(!a) return json(200,{ok:true, n});
+    const withEg=r=>eg?Object.assign(r,{ui:Object.assign({},r.ui||U.say(null),{engage:eg})}):r;
+    if(!a) return json(200,withEg({ok:true, n}));
     const Q=at(a), pos=a.t+':'+a.seed+':'+a.k;
-    if(!Q) return json(200,{ok:true, n, ui:U.say(null)});
+    if(!Q) return json(200,withEg({ok:true, n, ui:U.say(null)}));
     const {F,ui}=await G.features.of(sid,{pos, ref:Q.ref, kcs:Q.kcs},await L.events(sid,null,null,{since:t-FE_().DEF.win.ttl}));
     const of=FE_().offer(F,{sid, pos, ui, now:t, state:U.STATES.includes(b.at.state)?b.at.state:'closed'});
     if(of.mo) await G.features.record(sid,{e:'ag_offer',t:a.t,seed:a.seed,k:a.k,a:'show',mo:of.mo,src:'srv'},{ref:Q.ref, at:t});
-    return json(200,{ok:true, n, ui:U.say(of)}); };
+    return json(200,withEg({ok:true, n, ui:U.say(of)})); };
+
+  /* социальная норма: агрегаты по KC — только исходы, проверенные сервером */
+  async function normRec(sid,e){ const co=get().coach; if(!co||!(a.engage||{}).norm||e.prov!=='kernel'||e.ok==null) return;
+    try{ await co.norm.record(sid,{kc:e.kc||KG_().qmatrix(e.ref)||[], err:e.err, ok:e.ok}); }catch(err){} }
+
+  /* исходы ядра от всех учеников (контроль выключателя вреда): без агента, без ui, без событий шторки */
+  A['POST /api/agent/out']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
+    await limit('agout',sid,240,3600);
+    const b=body(req)||{}, ev=Array.isArray(b.ev)?b.ev.slice(0,50):null; if(!ev) fail(400,'Нет событий.');
+    const t=now(), L=get().learner, arm=await armOf(sid); let n=0, v=0;
+    for(const [i,x] of ev.entries()){ if(!x||typeof x.e!=='string'||/^ag_/.test(x.e)) continue; const e=evOf(x,sid,t,i); if(!e) continue;
+      try{ await L.record(e); n++; if(e.prov==='kernel') v++; if(arm==='on') await normRec(sid,e); }catch(err){} }
+    return json(200,{ok:true, n, v}); };
 
   /* мост лаборатория → ученик (bridge/): только при AGENT_BRIDGE и только с согласия ученика; ошибки моста → 400 / 409 */
   /* право на забвение (152-ФЗ): ученик стирает всё, что агент хранит о нём (privacy/forget); статистика многих учеников — без sid */
   A['POST /api/agent/forget']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await limit('agfg',sid,5,3600);
     const b=body(req)||{}; if(b.confirm!==true) fail(400,'Нужно подтверждение.');
-    const G=get(), r=await PV_().forget(deps.store,sid,{now:now(), learners:[G.learner], features:[G.features], salt:deps.env&&deps.env.AGENT_HASH_SALT});
+    const G=get(), r=await PV_().forget(deps.store,sid,{now:now(), learners:[G.learner], features:[G.features], salt:a.salt});
     try{ (log.info||log.log).call(log,'agent.forget '+JSON.stringify({deleted:r.deleted, stripped:r.stripped})); }catch(e){}
     return json(200,{ok:true, deleted:r.deleted}); };
   if(a.bridge){ let br=null; const B=()=>br||(br=BR_().create({store:deps.store, now, stepOf:(t,seed,k)=>stepOf(t,seed,k), onRevoke:sid=>get().features.drop(sid)}));
@@ -137,6 +212,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
       return json(200,Object.assign({ok:true},await call(()=>B().revoke(sid)))); };
     A['POST /api/agent/bridge']=async(req,S)=>{ const sid=who(S); await limit('agbr',sid,600,3600); const b=body(req)||{};
       return json(200,await call(()=>B().ingest(sid,{lid:b.lid, bid:b.bid, ev:b.ev}))); }; }
-  return {agent:get}; }
+  return {agent:get, armOf, breaker:brk}; }
 
-module.exports={fromEnv, register, evOf, agent, inShare, shareOf};
+/* плечо ученика без состояния процесса (ночной проход): 'ctl' — вне доли, 'hold' — holdout в доле, 'on' — с агентом */
+const ARM='agent';
+function armPure(sid,cfg){ cfg=cfg||{}; if(!inShare(sid,cfg.share)) return 'ctl'; if(!(cfg.safety&&cfg.safety.breaker)) return 'on';
+  return require('./safety/breaker').u01(ARM+'|'+sid)<(cfg.hold==null?10:cfg.hold)/100?'hold':'on'; }
+
+module.exports={fromEnv, register, evOf, agent, inShare, shareOf, saltOf, engageOf, verify, armPure, ARM};

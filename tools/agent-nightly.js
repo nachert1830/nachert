@@ -35,6 +35,25 @@ async function longMemory(o){ const store=o.store, now=o.now, LR=require('../ser
   const days=o.days!=null&&+o.days>0?+o.days:PV.DEF.days, r=await PV.retain(store,{now, days});
   return {compacted, pruned, forgot:r.forgot, lact:r.lact}; }
 
+/* выключатель вреда (B22; safety/breaker.js): за каждые прошедшие сутки (до 3 назад, отметка 'brkd|agent' — без повторного счёта) у активных
+   учеников честный исход дня (honestY) → плечо (route.armPure: контроль — вне AGENT_SHARE и holdout AGENT_HOLD) → observe; check → при вреде
+   выключатель срабатывает сам: доля агента 0 (route.js → armOf), инцидент breaker_trip в чёрном ящике. Включить снова — только штампом
+   чек-листа STAMPS.agent (safety/index.js; пишет tools/agent/preflight.js), новее срабатывания. o: {store, now, cfg (route.fromEnv), P?} */
+async function breakerNight(o){ const store=o.store, now=o.now, cfg=o.cfg||{}, R=require('../server/lib/agent/route'), SF=require('../server/lib/agent/safety');
+  if(!cfg.on||!cfg.safety||!cfg.safety.breaker) return {skipped:'off'};
+  const LR=require('../server/lib/agent/learner'), L=LR.create({store, now:()=>now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf, activity:false});
+  const BB=SF.blackbox.create({store, now:()=>now, salt:cfg.salt}), K=SF.breaker.create({store, now:()=>now, blackbox:BB, P:Object.assign({hold:(cfg.hold==null?10:cfg.hold)/100},o.P||{})});
+  const out={days:0, obs:{on:0, hold:0}, reset:false};
+  /* сброс — только штампом чек-листа (пересчёт gate внутри reset; штамп старше срабатывания — отказ) */
+  const st0=await K.check(R.ARM); if(st0.tripped&&SF.STAMPS.agent){ try{ await K.reset(R.ARM,SF.STAMPS.agent); out.reset=true; }catch(e){ out.reset_error=String(e.message).slice(0,160); } }
+  for(const d of AS.days(now-3*AS.DAY,now-AS.DAY)){ const from=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)), to=from+AS.DAY; if(to>now) continue;
+    if(!(await store.put(AS.IX,{h:'brkd|'+R.ARM, r:d, t:now},{ifNotExists:true}))) continue;
+    out.days++;
+    for(const x of await store.query(AS.IX,'lact|'+d)){ const sid=String(x.r), arm=R.armPure(sid,cfg)==='on'?'on':'hold';
+      const y=SF.breaker.honestY(await L.events(sid,null,null,{since:from-8*AS.DAY}),from,to,KG.qmatrix); if(y==null) continue;
+      await K.observe(R.ARM,arm,y); out.obs[arm]++; } }
+  return Object.assign(out,{state:await K.check(R.ARM)}); }
+
 function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('--')) continue; const k=a[i].slice(2), v=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true; o[k]=v; } return o; }
 
 /* живой ночной проход (.github/workflows/agent-nightly.yml): хранилище — YDB функции, флаг — AGENT_V2.
@@ -55,6 +74,8 @@ async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(s=>co
   /* долгая память: снимки учеников, активных за прошлые сутки (индекс 'lact|ДЕНЬ'), и срок хранения (AGENT_RETAIN_DAYS, privacy/) */
   const ltm=await longMemory({store, now, days:env.AGENT_RETAIN_DAYS});
   say('Долгая память: снимков '+ltm.compacted+', событий шторки старше окна удалено '+ltm.pruned+', забыто по сроку хранения '+ltm.forgot+'.');
+  const brk=await breakerNight({store, now, cfg:require('../server/lib/agent/route').fromEnv(env)});
+  if(!brk.skipped) say('Выключатель вреда: суток '+brk.days+', наблюдений агент '+brk.obs.on+' / контроль '+brk.obs.hold+'; '+(brk.state.tripped?'СРАБОТАЛ — агент выключен для всех ('+(brk.state.why||'вред')+'), включить — штампом чек-листа':'не сработал'+(brk.state.d!=null?' (Δ = '+brk.state.d+')':''))+(brk.reset?'; сброшен штампом':'')+'.');
   if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty', ltm}; }
   const BBon=require('../server/lib/agent/safety').live(env).flags.blackbox;   /* AGENT_SAFETY=blackbox — сводка инцидентов */
   const applied=await night({store, now, blackbox:!!BBon});
@@ -86,4 +107,4 @@ async function main(argv){ const A=args(argv); if(A.live){ await live({now:A.now
   process.stdout.write((A.json?JSON.stringify(r,null,1):RP.text(r))+'\n'); return 0; }
 
 if(require.main===module) main(process.argv.slice(2)).then(c=>process.exit(c||0),e=>{ console.error(e&&e.stack||e); process.exit(1); });
-module.exports={main, night, live, longMemory};
+module.exports={breakerNight, main, night, live, longMemory};

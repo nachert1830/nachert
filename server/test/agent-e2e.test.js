@@ -60,10 +60,13 @@ test('сквозной: шторка → ev/turn → признаки → уче
       assert.equal((await st.query('ag_ev',uid)).filter(e=>e.rc).length,1); }
     const dl=await st.get('ag_dlink',t1.data.decision_id); assert.equal(dl.sid,uid); assert.match(dl.ref,/^rk3:perp:/);
     /* честная награда: верно через час после хода — не считается (< 1 суток); первая самостоятельная попытка в окне [1; 7] суток — неверно → r = 0 */
-    const T0=H.c.clock.t; H.c.clock.t=T0+HOUR;
-    assert.equal((await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', k:2, ok:true, h:0, src:1}]})).status,200);
-    H.c.clock.t=T0+2*DAY; await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', k:2, ok:false, h:0, src:1}]});
-    H.c.clock.t=T0+3*DAY; await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', k:2, ok:true, h:0, src:1}]});
+    /* ответ — число v, сверяет сервер (B22); флаг ok браузера не читается: подделка «верно» при неверном числе → неверно */
+    const T0=H.c.clock.t, ANS=+C.q.ans; H.c.clock.t=T0+HOUR;
+    assert.equal((await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', seed:1001, k:2, v:ANS, h:0, src:1}]})).status,200);
+    H.c.clock.t=T0+2*DAY; await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', seed:1001, k:2, v:ANS+15, ok:true, h:0, src:1}]});
+    H.c.clock.t=T0+3*DAY; await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', seed:1001, k:2, v:ANS, h:0, src:1}]});
+    const sv=(await st.query('ag_ev',uid)).filter(e=>/^sv:/.test(String(e.check_id)));
+    assert.deepEqual(sv.map(e=>[e.prov,e.ok]),[['kernel',1],['kernel',0],['kernel',1]],'исходы с числом — проверка сервером, подделка «верно» не прошла');
     /* снимки модели ученика: ночная свёртка активных (longMemory) */
     const lm=await N.longMemory({store:st, now:H.c.clock.t}); assert.ok(lm.compacted>=1,'снимок записан'); assert.ok((await st.query('ag_snap',uid)).length>=1);
     const LRn=LR.create({store:st, now:()=>H.c.clock.t, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf, activity:false});
@@ -71,7 +74,7 @@ test('сквозной: шторка → ev/turn → признаки → уче
     /* до 7 суток решение ещё ждёт; после — награда по первой самостоятельной попытке */
     assert.equal((await N.night({store:st, now:T0+6*DAY})).reward.rewarded,0,'окно ещё открыто');
     H.c.clock.t=T0+8*DAY; const nt=await N.night({store:st, now:H.c.clock.t, blackbox:true}); assert.ok(nt.reward.rewarded>=1,JSON.stringify(nt.reward));
-    const d1r=await st.get('ag_dec',t1.data.decision_id); assert.equal(d1r.r,0,'успех через час не засчитан, первая попытка в окне — неверна'); assert.equal(d1r.w,0.5,'браузерный исход — с весом 0,5');
+    const d1r=await st.get('ag_dec',t1.data.decision_id); assert.equal(d1r.r,0,'успех через час не засчитан, первая попытка в окне — неверна'); assert.equal(d1r.w,undefined,'исход проверен сервером — полный вес');
     /* OPE по журналу наград: propensity из журнала политики */
     const rows=await AS.ix.rewarded(st,T0,H.c.clock.t+DAY); assert.ok(rows.length>=1&&rows.every(x=>x.p>0&&Number.isFinite(x.rw)));
     const ope=OPE.evaluate(rows.map(x=>({ctx:x.ctx, action:x.action, propensity:x.p, reward:x.rw, cands:x.cands})),a=>a===rows[0].action?1:0,{B:50, seed:1});

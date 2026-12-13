@@ -11,7 +11,11 @@
      await K.on(name) → bool                   — вмешательство разрешено (не сработал выключатель)
      await K.reset(name, stamp)                — снова включить только со штампом чек-листа {ok, at, r}: gate(r) пересчитывается здесь
                                                  (safety/preflight.js), штамп — новее срабатывания
-   По двойнику: pairs(d) — те же правила над парными Δ (seed), см. tools/agent/safety-power.js. */
+   По двойнику: pairs(d) — те же правила над парными Δ (seed), см. tools/agent/safety-power.js.
+   Живой маршрут (B22): плечо — route.js (armOf / armPure: вне AGENT_SHARE и holdout → контроль 'hold'), исход дня ученика —
+     honestY(events, from, to, qmatrix?) → y ∈ [0, 1] | null: доля верных среди первых за день самостоятельных попыток навыка (prov kernel —
+     ответ сверил сервер, без помощи и без подсказки за 12 ч), навык которого ученик уже встречал 1–7 суток назад (поздняя попытка — как
+     честная награда, но без решения агента: одинаково для обоих плеч). Ночной проход — tools/agent-nightly.js → breakerNight. */
 'use strict';
 const S=require('../store'), crypto=require('crypto'), PF=require('./preflight');
 const DEF=Object.freeze({hold:0.1, minN:200, z:1.645, harm:0});
@@ -47,4 +51,14 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('br
     const x=Object.assign(H(name),{on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}, tripped:false, reset:now()}); await store.put(S.IX,x); cache[name]=true; return x; }
   return {arm, observe, check, on, reset}; }
 
-module.exports={DEF, create, welch, pairs};
+const DAY=864e5, HOUR=36e5;
+function honestY(events,from,to,qm){ const EV=require('../learner/events'), kcOf=e=>{ const q=qm?qm(e.ref)||[]:[]; return q.length?q:(e.kc||[]); };
+  const ev=(events||[]).slice().sort((a,b)=>a.t-b.t), used=new Set(); let n=0, s=0;
+  for(const e of ev){ if(e.t<from||e.t>=to||!EV.measuredServer(e)||(e.assist|0)) continue;
+    if(ev.some(h=>h.ref===e.ref&&h.t<=e.t&&h.t>=e.t-12*HOUR&&(h.kind==='hint'||h.assist>0))) continue;
+    const K=kcOf(e); if(!K.length||K.every(k=>used.has(k))) continue;
+    if(!ev.some(x=>x.t>=e.t-7*DAY&&x.t<=e.t-DAY&&kcOf(x).some(k=>K.indexOf(k)>=0))) continue;
+    K.forEach(k=>used.add(k)); n++; s+=e.ok?1:0; }
+  return n?s/n:null; }
+
+module.exports={DEF, create, welch, pairs, u01, honestY};

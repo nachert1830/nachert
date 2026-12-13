@@ -117,6 +117,11 @@ jobs:
           AGENT_BRIDGE: ${{ vars.AGENT_BRIDGE }}
           AGENT_FEAT_OFF: ${{ vars.AGENT_FEAT_OFF }}
           AGENT_SAFETY: ${{ vars.AGENT_SAFETY }}
+          AGENT_HOLD: ${{ vars.AGENT_HOLD }}
+          AGENT_BREAKER: ${{ vars.AGENT_BREAKER }}
+          AGENT_ENGAGE: ${{ vars.AGENT_ENGAGE }}
+          AGENT_NAV: ${{ vars.AGENT_NAV }}
+          AGENT_EXAM_AT: ${{ vars.AGENT_EXAM_AT }}
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте
         if: steps.ready.outputs.ok == 'yes'

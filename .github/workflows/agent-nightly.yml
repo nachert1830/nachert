@@ -48,4 +48,7 @@ jobs:
         env:
           AGENT_RETAIN_DAYS: ${{ vars.AGENT_RETAIN_DAYS }}   # срок хранения данных ученика без активности (сутки); пусто — 3 года (privacy/)
           AGENT_SAFETY: ${{ vars.AGENT_SAFETY }}   # blackbox — ночная сводка инцидентов (safety/); warn, triage — только со штампом чек-листа
+          AGENT_SHARE: ${{ vars.AGENT_SHARE }}   # доля выпуска: плечо ученика для выключателя вреда (контроль — вне доли и holdout)
+          AGENT_HOLD: ${{ vars.AGENT_HOLD }}     # holdout в доле, % (пусто — 10)
+          AGENT_BREAKER: ${{ vars.AGENT_BREAKER }}   # off — выключатель вреда выкл.; пусто — вкл. вместе с агентом
         run: node tools/agent-nightly.js --live
