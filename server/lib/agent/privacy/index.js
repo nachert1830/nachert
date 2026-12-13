@@ -64,10 +64,13 @@ async function forget(store,sid,o){ o=o||{}; sid=String(sid); if(!sid) throw new
   const lb=o.sweep!==false?0:o.lactDays!=null?o.lactDays:DEF.days+DEF.lactBack;
   if(lb>0) for(const d of AS.days(now-lb*DAY,now,lb+1)){ const k={h:'lact|'+d, r:sid}; if(await store.get(IX,k)) await del(IX,k); }
   /* 6. полный проход: ключи, которых адресное удаление не знает (шаги рантайма 'stp|sid|…', псевдоним в 'vac|' / 'sus|') */
+  /* отметки ученика в общей статистике ошибок (coach/engage.js → createNorm: 'nrm|KC', r 'u|метка[|ошибка]'); счётчики n — статистика, остаются */
+  const nu=require('../coach/engage').hash((o.salt||'nrm')+'|'+sid).toString(36), isNrm=x=>/^nrm\|/.test(String(x.h))&&String(x.r).split('|')[0]==='u'&&String(x.r).split('|')[1]===nu;
   if(o.sweep!==false){ const ids=new Set([sid,alias(sid,o.salt)]);
     for(const t of AS.TABLES){ let cur=null;
       do{ let page; try{ page=await store.scanPage(t,cur,1000); }catch(e){ break; } cur=page.next;
-        for(const x of page.items){ if(!hit(x,ids)) continue;
+        for(const x of page.items){ if(t===IX&&isNrm(x)){ await del(t,{h:x.h, r:x.r}); continue; }
+          if(!hit(x,ids)) continue;
           const keyHit=hit(x.id,ids)||hit(x.h,ids)||hit(x.r,ids);
           if(keyHit||!(t===IX&&STRIP_H.test(String(x.h))||['ag_dec','ag_cell','ag_rw','ag_mem','ag_mem_log','ag_cfg'].indexOf(t)>=0)){ await del(t,keyOf(t,x)); continue; }
           /* обезличить: поля с вхождением — убрать / отфильтровать */
