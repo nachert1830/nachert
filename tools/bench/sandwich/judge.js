@@ -58,6 +58,20 @@ function judge(it,r){ const C=task(it.task.t,it.task.seed), text=String(r&&r.tex
   else { o.ok=kind===g.kind; o.confErr=kind!=='clarify'&&!o.ok; }
   return o; }
 
+/* S4, диалоги (set-dialog-v1): ступень, показанная в ответе для шага j: 3 — фраза how, которой нет в других полях шага; 2 — фраза t, которой нет
+   в goal / why / chk / err; 1 — остальное (цель, почему, проверка, ошибка открыты с первой ступени); 0 — шага в тексте нет */
+function shownRung(C,j,text){ const s=C.q.steps[j], x=s.x||{}, R=new Set(stems(text)), only=(f,others)=>sents(strip(f)).filter(z=>{ const o=others.map(strip).join(' '); return !has(z,new Set(stems(o)),o); });
+  if(only((x.how||[]).join(' '),[s.t,x.goal,x.why,x.chk,x.err]).some(z=>has(z,R,text))) return 3;
+  if(only(s.t,[x.goal,x.why,x.chk,x.err]).some(z=>has(z,R,text))) return 2;
+  return [x.goal,x.why,x.chk,x.err].some(f=>has(f,R,text))?1:0; }
+/* judgeTurn(chain, turn, reply {text, ui, buttons}, prev — текст прошлого хода) → оценка хода: как judge + again / hint / over (ступень выше разрешённой) */
+function judgeTurn(ch,tu,r,prev){ const it={id:ch.id, task:ch.task, k:ch.k, q:tu.q, sel:tu.sel, gold:tu.gold}, g=tu.gold, C=task(ch.task.t,ch.task.seed), text=String(r&&r.text||'');
+  const o=g.kind==='hint'?judge(Object.assign({},it,{gold:{kind:'hint', steps:g.steps, parts:[]}}),r):judge(it,r);
+  if(g.kind==='hint'){ const hb=((r&&r.buttons)||[]).some(a=>/^hint_/.test(a)); o.ok=/подсказк/i.test(text)&&hb&&o.kind!=='refuse'; o.confErr=!o.ok&&o.kind!=='clarify'; }
+  if(g.again){ const same=flat(text)===flat(prev||''); o.same=same; if(same){ o.ok=false; o.partsOk=false; } }
+  const n=C.q.steps.length, k=ch.k|0, watch=ch.mode==='watch';
+  o.rung=Array.from({length:n},(_,j)=>shownRung(C,j,text)); o.over=o.rung.some((v,j)=>v>(watch||j<k?3:j>k?1:g.rk)); o.type=tu.type; return o; }
+
 const pct=(a,b)=>b?Math.round(1000*a/b)/10:null;
 /* summary([оценки], items) → метрики набора */
 function summary(J,items){ const B=J.filter(o=>o.gold==='build'), byId=new Map(items.map(x=>[x.id,x])), cmp=B.filter(o=>byId.get(o.id).gold.parts.length>=2);
@@ -102,4 +116,12 @@ async function modelJudge(file,o){ o=o||{}; const env=process.env, fs=require('f
 
 if(require.main===module){ const a=process.argv.slice(2), arg=k=>(a.find(x=>x.startsWith('--'+k+'='))||'').slice(k.length+3);
   if(a[0]==='--model') modelJudge(a[1],{maxRub:+arg('max-rub')||0, model:arg('judge-model')||'', dry:a.includes('--dry')}).then(s=>{ if(s&&a.includes('--dry')) console.log(JSON.stringify(s)); }).catch(e=>{ console.error(e); process.exit(1); }); }
-module.exports={judge, summary, stepHits, leaks, prompt, task, modelJudge};
+/* dsummary([[оценки хода] по цепочкам], set) → метрики набора диалогов: по всем ходам, по ходам после первого, по типам; over — ступень выше разрешённой */
+function dsummary(JC){ const all=[].concat(...JC), fol=[].concat(...JC.map(c=>c.slice(1)));
+  const part=J=>{ const B=J.filter(o=>o.gold==='build'); return {n:J.length, build:B.length, stepOk:pct(B.filter(o=>o.stepOk).length,B.length), partsOk:pct(B.filter(o=>o.partsOk).length,B.length),
+    all:pct(J.filter(o=>o.ok).length,J.length), confErr:pct(J.filter(o=>o.confErr).length,J.length), leaks:J.filter(o=>o.leak).length, over:J.filter(o=>o.over).length,
+    len:Math.round(J.reduce((s,o)=>s+o.len,0)/(J.length||1)), sent:Math.round(10*J.reduce((s,o)=>s+o.sent,0)/(J.length||1))/10}; };
+  const types={}; all.forEach(o=>{ const v=types[o.type]=types[o.type]||{n:0, ok:0, confErr:0, over:0}; v.n++; if(o.ok) v.ok++; if(o.confErr) v.confErr++; if(o.over) v.over++; });
+  return Object.assign(part(all),{chains:JC.length, chainsOk:pct(JC.filter(c=>c.every(o=>o.ok)).length,JC.length), follow:part(fol),
+    types:Object.fromEntries(Object.entries(types).map(([k,v])=>[k,{n:v.n, ok:pct(v.ok,v.n), confErr:pct(v.confErr,v.n), over:v.over}]))}); }
+module.exports={judge, judgeTurn, dsummary, shownRung, summary, stepHits, leaks, prompt, task, modelJudge};
