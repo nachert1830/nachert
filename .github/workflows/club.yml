@@ -137,6 +137,8 @@ jobs:
           AGENT_ASK_SW: '0'
           # S2: ВЫХОД сэндвича — модель-рассказчик по фактам (вдобавок к AGENT_ASK_SW; включать после живого замера tools/bench/sandwich/live.js).
           AGENT_ASK_NARR: '0'
+          # S4: память диалога сэндвича («а почему?», «не понял», «а эта?» — про прошлый ход; только структура, TTL 15 мин; вдобавок к AGENT_ASK_SW).
+          AGENT_ASK_MEMO: '0'
           MM_YA: 'off'
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте

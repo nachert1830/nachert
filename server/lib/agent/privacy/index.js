@@ -2,7 +2,7 @@
      forget(store, sid, {now?, salt?, sweep? true, learners?, features?}) → {deleted, stripped, by:{таблица: n}}
        стирает всё, что агент хранит по ученику: журнал (ag_ev), снимки и счётчик поздних (ag_snap, ag_cfg 'late|'), отметку активности
        ('seen|', 'lact|ДЕНЬ'), связи решений (ag_dlink) и их индексы ('sid|'), события шторки и признаки ('ui|'), согласие и его журнал
-       ('cons|', 'consl|'), связи моста ('bsid|', 'blid|', 'bkey|', 'bpos|'), счётчик строк эпизодов ('epl|'), память вопросов ('amem|'), шаги рантайма ('stp|')
+       ('cons|', 'consl|'), связи моста ('bsid|', 'blid|', 'bkey|', 'bpos|'), счётчик строк эпизодов ('epl|'), память вопросов ('amem|'), шаги рантайма ('stp|'), память диалога ('dlg|' + псевдоним, ask/sw/memo.js)
        и псевдоним ученика в отметках варианта ('vac|', 'sus|' — sha256(соль|sid), runtime/ledger.js).
        Обезличивается (поле sid убирается, строка остаётся): индекс награды 'rew|ДЕНЬ' — решения политики и награда нужны OPE и памяти опыта
        как статистика многих учеников; сами решения (ag_dec), ячейки (ag_cell), заявки (ag_rw) и правила памяти опыта (ag_mem, ag_mem_log)
@@ -58,6 +58,8 @@ async function forget(store,sid,o){ o=o||{}; sid=String(sid); if(!sid) throw new
   for(const b of await store.query(IX,'bsid|'+sid)){ const L=await store.get(IX,{h:'blid|'+b.lid, r:'0'}); if(L&&String(L.sid)===sid) await del(IX,{h:'blid|'+b.lid, r:'0'}); }
   /* 4. все строки ag_ix с h = префикс|sid */
   for(const p of BY_SID) for(const x of await store.query(IX,p+'|'+sid)) await del(IX,{h:x.h, r:x.r});
+  /* память диалога сэндвича (ask/sw/memo.js, S4): 'dlg|' + псевдоним ученика */
+  for(const x of await store.query(IX,'dlg|'+alias(sid,o.salt))) await del(IX,{h:x.h, r:x.r});
   /* 5. индекс активности по дням */
   const now=o.now!=null?o.now:Date.now();
   /* полный проход ниже их и так найдёт; без него — по дням (у retain старые корзины уже разобраны: lactDays 0) */

@@ -8,6 +8,8 @@ const T={
   clarify:'Уточни, про что ты — выбери шаг ниже.',
   unk:'На этом чертеже такой подписи нет. Про какой шаг ты спрашиваешь?',
   noTry:'Чтобы найти ошибку, мне нужно видеть твою попытку: напиши, на каком шаге и что не сходится (какая точка куда легла) — или выбери шаг ниже.',
+  again:'Скажу по-другому.',
+  offer:l=>'Словами, похоже, не выходит — давай по лестнице: нажми «'+l+'» ниже, это следующая подсказка к шагу. Или попробуй шаг сам и пришли, что получилось.',
   cptUnk:'Такого понятия в моих материалах по курсу нет — не знаю и выдумывать не буду. Спроси про задачу, шаг или назови термин иначе.',
   given:l=>(l.length>1?l.join(', ')+' заданы условием':l[0]+' — задано условием')+': это не строят, оно уже на чертеже. Спроси, как построить то, что из него получают.'};
 /* понятие графа знаний: «Горизонталь — прямая, параллельная …» */
@@ -17,7 +19,7 @@ const dot=s=>{ s=String(s||'').trim(); return s&&!/[.!?…]$/.test(s)?s+'.':s; }
 function template(f){ if(f.do==='refuse') return T.refuse; if(f.do==='off') return T.off; if(f.do==='given') return T.given(f.given||[]);
   if(f.do==='clarify') return f.why==='нет такой подписи'?T.unk:f.why==='нет попытки'?T.noTry:T.clarify;
   if(f.do==='concept') return f.concept?cpt(f.concept):T.cptUnk;
-  const out=[];
+  const out=f.again?[T.again]:[];
   if(f.parts.indexOf('concept')>=0) out.push(f.concept?cpt(f.concept):T.cptUnk);
   for(const s of f.steps){ out.push(WHEN[s.when](s.j));
     for(const p of f.parts){

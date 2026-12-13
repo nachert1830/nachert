@@ -154,6 +154,8 @@ function cleanEv(x){ if(!x||typeof x!=='object'||x.e!=='ag_ask') return null; co
 
 /* create({rt, learner, features, store, now, salt, model? (ask/model.js, AGENT_ASK_MODEL), mem? (ask/memory.js, AGENT_ASK_MEM), sw? (ask/sw, AGENT_ASK_SW)}) → {turn({C, k, mode, text, topic, sid, attempted, sel?, pick?}) → {text, rung, action, decision_id, ui, trace}} */
 function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:o.store, now:o.now, salt:o.salt});
+  /* S4 (AGENT_ASK_MEMO): память диалога сэндвича — структура прошлого хода в ag_ix по псевдониму ученика (sw/memo.js) */
+  const MEMO=o.memo&&o.sw?require('./sw/memo'):null, memo=MEMO?MEMO.create({store:o.store, now, ledger}):null;
   async function ctxOf(sid,C,k,F){ let prev=-1, p=null, clarified=false, reminded=false;
     try{ prev=(await ledger.load(sid,C,k)).step.prev; if(prev==null) prev=-1; }catch(e){}
     const kc=F.kcs[0]&&F.kcs[0].id;
@@ -165,7 +167,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   async function turn(inp){ const C=inp.C, k=inp.k|0, mode=inp.mode==='watch'?'watch':'try', sid=inp.sid, F=X.facts(C,k);
     const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l&&labels.indexOf(String(x.l))<0) labels.push(String(x.l)); }));
     /* S1 (AGENT_ASK_SW): «как построить X и почему» — сэндвич (sw/): ВХОД → СЕРЕДИНА → текст из фактов; не про построение — дальше путь T3 */
-    if(o.sw&&!inp.topic&&(inp.text||inp.pick)){ const r=await swTurn(inp,C,k,mode,sid,F,labels); if(r) return r; }
+    if(o.sw&&!inp.topic&&(inp.text||inp.pick)){ const r=await swTurn(inp,C,k,mode,sid,F,labels); if(r) return r;
+      if(memo) await memo.put(sid,C,k,{j:null, do:'t3'}); }   /* S4: ход не про шаг — прошлого шага для «а почему?» больше нет */
     const rd=read(inp.text,{labels, topic:inp.topic, where:inp.where}), rec=rd.record, cx=await ctxOf(sid,C,k,F);
     /* T5 (AGENT_ASK_MEM): профиль ученика — коды и названия графа (слабый / освоенный KC, прошлая ошибка ядра, сигнал вопросов) */
     let me=null; if(o.mem&&sid){ try{ me=await o.mem.profile(sid,F,{topic:rec.topic}); }catch(e){ me=null; } }
@@ -224,16 +227,23 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* S1: сэндвич. Ответ — тот же {text, rung, action, decision_id, ui}; ui.ask.do: build | given | clarify (кнопки — шаги: ui.choices [{step, parts, label}])
      | refuse | unknown; ui.ask.sw — {src, parts, steps, rung, objs}. Открытая ступень текущего шага пишется в ledger (следующий вопрос — ступень выше). */
   const SWDO={build:'build', clarify:'clarify', given:'given', concept:'concept', refuse:'refuse', off:'unknown'};
-  async function swTurn(inp,C,k,mode,sid,F,labels){ let u;
+  async function swTurn(inp,C,k,mode,sid,F,labels){ let u, mem=null, mm={use:false};
+    /* S4: прошлый ход (структура) — вход анкеты: модели — только номер шага, части и ключи подписей; правила — sw/memo.apply */
+    if(memo&&!inp.pick) mem=await memo.get(sid,C,k);
     if(inp.pick){ const f=o.sw.picked(inp.pick,C); if(!f) return null; u={form:f, src:'pick'}; }
-    else u=await o.sw.understand(inp.text,{C, k, sel:inp.sel});
+    else u=await o.sw.understand(inp.text,Object.assign({C, k, sel:inp.sel},mem&&mem.j!=null?{memo:{j:mem.j, parts:mem.parts.slice(), objs:mem.objs.map(b=>b.l)}}:{}));
+    if(memo&&!inp.pick){ const a=MEMO.apply(u.form,mem,inp.text,{C, k, sel:inp.sel}); u=Object.assign({},u,{form:a.form}); mm=a.memo; }
     const form=u.form; if(form.intent==='other') return null;
     const cx=await ctxOf(sid,C,k,F);
-    const r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:{prev:cx.prev, p:cx.p, attempted:!!inp.attempted}, canaries:inp.canaries});
+    /* S4: второе «не понял» подряд — не пересказ, а кнопка подсказки по лестнице: ступень открывает политика (кнопка → рантайм), не текст */
+    if(mm.offer) return offerTurn(C,k,sid,F,form,mem,cx,u);
+    const r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:Object.assign({prev:cx.prev, p:cx.p, attempted:!!inp.attempted},mm.again?{again:true, hold:true}:{}), canaries:inp.canaries});
     if(r.res.do==='pass') return null;
     const f=r.facts, d=SWDO[f.do]||'unknown', decision_id=did(), st=f.steps&&f.steps[0];
     let rung=Math.max(0,cx.prev);
-    if(f.do==='build'&&st&&st.j===k&&st.rung>cx.prev&&sid&&o.store){ rung=st.rung;
+    if(memo) await memo.put(sid,C,k,{j:f.do==='build'&&st?st.j:null, parts:f.parts, sh:st?['what','goal','how','why','chk','err'].filter(p=>st[p]!=null&&f.parts.indexOf(p)>=0).concat(st.how&&st.rung<=1?['goal']:[]):[],
+      objs:form.objs.filter(b=>b.l&&!b.arg), tm:form.objs.map(b=>b.term).filter(Boolean), rung:st?st.rung:0, do:f.do, n:mm.again&&mem?mem.n+1:0});
+    if(f.do==='build'&&st&&st.j===k&&st.rung>cx.prev&&sid&&o.store&&!mm.again){ rung=st.rung;
       try{ const Lg=await ledger.load(sid,C,k); await ledger.commit(sid,C,k,Object.assign({},Lg.step,{prev:st.rung, hints:(Lg.step.hints|0)+1}),null,null); }catch(e){} }
     /* подсветка (S2): объекты, названные в ответе, затем объекты шага — только видимое на чертеже (шаги 0..k и условие), не больше 6 */
     const vis=require('./sw/objects').visible(C,k).map(x=>x.l).filter((x,i,a)=>a.indexOf(x)===i);
@@ -242,12 +252,23 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:r.text, hl});
     const next=LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))];
     ui.buttons=[next,'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS);
-    ui.ask={intent:form.intent, do:d, conf:form.conf, topic:null, sw:{src:u.src, say:r.src, parts:f.parts.slice(), steps:(f.steps||[]).map(s=>s.j), rung:st?st.rung:null, objs:form.objs.map(b=>b.l).filter(Boolean)}};
+    ui.ask={intent:form.intent, do:d, conf:form.conf, topic:null, sw:Object.assign({src:u.src, say:r.src, parts:f.parts.slice(), steps:(f.steps||[]).map(s=>s.j), rung:st?st.rung:null, objs:form.objs.map(b=>b.l).filter(Boolean)},memo?{memo:mm.use?(mm.again?'again':'prev'):null}:{})};
     ui.choices=f.do==='clarify'?f.choices.map(c=>({step:c.step, parts:c.parts, label:c.label})):null;
     ui.show=null; ui.site=null;
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:form.intent==='build'?'explain':form.intent, do:d, tp:null, c:Math.round(form.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
     return {text:r.text, rung, action:'none', decision_id, ui, trace:{ask:{intent:form.intent, decision:'sw', conf:form.conf, do:d, why:r.res.why, topic:null, scrubbed:false, prev:cx.prev, p:cx.p},
       sw:{form, src:u.src, why:u.why||null, res:r.res, facts:f, say:r.src, narr:r.narr||null}, leaks:r.leaks}}; }
+  /* S4: предложение подсказки (второе «не понял»): короткий текст без фактов шага + кнопки лестницы; ledger не двигается, память — n + 1 */
+  async function offerTurn(C,k,sid,F,form,mem,cx,u){ const next=LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))], decision_id=did();
+    const text=require('./sw/say').T.offer(UI.LABELS[next]), rung=Math.max(0,cx.prev);
+    await memo.put(sid,C,k,{j:mem.j, parts:mem.parts, sh:mem.sh, objs:mem.objs, tm:mem.tm, rung:mem.rung, do:'offer', n:mem.n+1});
+    const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text, hl:[]});
+    ui.buttons=[next,'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS);
+    ui.ask={intent:'build', do:'offer', conf:form.conf, topic:null, sw:{src:u.src, say:'tpl', parts:[], steps:[mem.j], rung:null, objs:[], memo:'offer'}};
+    ui.choices=null; ui.show=null; ui.site=null;
+    if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'explain', do:'offer', tp:null, c:Math.round(form.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
+    return {text, rung, action:'none', decision_id, ui, trace:{ask:{intent:'build', decision:'sw', conf:form.conf, do:'offer', why:'второе «не понял»', topic:null, scrubbed:false, prev:cx.prev, p:cx.p},
+      sw:{form, src:u.src, why:u.why||null, res:{do:'offer', why:'второе «не понял»'}, facts:null, say:'tpl', narr:null, memo:'offer'}, leaks:[]}}; }
   return {turn, ctxOf}; }
 
 module.exports={create, read, plan, validate, safe, cleanEv, INTENTS, DOS, SRC, T, RX_ANS, RX_LOST};

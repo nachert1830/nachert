@@ -95,12 +95,13 @@ function resolve(f,C,k,sel){ if(f.intent==='answer') return {do:'refuse', why:'�
 
 /* policy(j, {k, mode, prev, p, attempted}) → ступень 1..3 для шага j */
 function rungOf(j,cx){ const k=cx.k|0; if(j<k||cx.mode==='watch') return 3; if(j>k) return 1;
-  const prev=cx.prev==null?-1:cx.prev, p=cx.p==null?null:+cx.p; let r=Math.max(1,Math.min(3,prev+1));
+  const prev=cx.prev==null?-1:cx.prev, p=cx.p==null?null:+cx.p; let r=Math.max(1,Math.min(3,cx.hold?prev:prev+1));   /* S4: hold — «не понял»: ступень не растёт */
   if(cx.attempted||p!=null&&p<0.4) r=Math.max(r,2); return r; }
 
 /* facts(C, k, res, cx) → {do, of, k, steps:[{j, when, rung, what?, goal?, how?:[…], why?, chk?, err?}], parts, concept?} — тексты только из данных шага, по ступени */
 function facts(C,k,res,cx){ const n=C.q.steps.length, out={do:res.do, of:n, k, parts:res.parts||[], steps:[]}, mode=cx&&cx.mode||'try';
   if(res.do==='given') out.given=res.given;
+  if(cx&&cx.again) out.again=true;   /* S4: «не понял» — тот же шаг другими словами */
   if(res.do==='clarify'){ out.choices=res.choices; out.why=res.why; }
   if(res.do==='concept'||res.cpt!==undefined&&out.parts.indexOf('concept')>=0){ const c=res.cpt?CPTM.byId(res.cpt):null; out.concept=c?{id:c.id, title:c.title, text:L.strip(c.text)}:null; }
   if(res.do!=='build') return out;

@@ -48,6 +48,8 @@
         и pick {step, parts} (кнопка уточнения); ui.ask.do build|given|clarify|refuse|unknown, ui.ask.sw, ui.choices [{step, parts, label}].
      AGENT_ASK_NARR=1 (S2, вдобавок к AGENT_ASK_SW; по умолчанию выкл.) — ВЫХОД сэндвича: ответ формулирует модель-рассказчик (planner рантайма) только по
         фактам СЕРЕДИНЫ (без текста студента и ответа задачи); фильтры ask/sw/narr.js, провал — шаблон S1; ui.ask.sw.say tpl|narrator.
+     AGENT_ASK_MEMO=1 (S4, вдобавок к AGENT_ASK_SW; по умолчанию выкл.) — память диалога (ask/sw/memo.js): «а почему?», «не понял», «а эта?» — про прошлый ход;
+        в ag_ix 'dlg|псевдоним' только структура хода (шаг, части, подписи, ступень), TTL 15 мин, forget удаляет; ui.ask.do offer, ui.ask.sw.memo.
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
@@ -68,6 +70,7 @@ function fromEnv(env){ env=env||{};
     askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
     askSw:ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_ASK_SW||'').trim())?'model':ON.test(String(env.AGENT_ASK_SW||''))?'rules':''):''};
   c.askNarr=!!c.askSw&&ON.test(String(env.AGENT_ASK_NARR||''));
+  c.askMemo=!!c.askSw&&ON.test(String(env.AGENT_ASK_MEMO||''));
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -117,7 +120,8 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   /* AGENT_ASK_SW (S1): сэндвич «как построить X и почему» — '1' ВХОД правилами + M1, 'model' — понимальщик на модели рантайма (reader), при ошибке — правила */
   /* AGENT_ASK_NARR (S2, вдобавок к AGENT_ASK_SW): ответ формулирует модель-рассказчик (planner рантайма) только по фактам СЕРЕДИНЫ; провал фильтров — шаблон */
   const sw=a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models, timeout:a.askTimeout, narr:a.askNarr?{models}:null}):null;
-  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model, mem, sw}):null;
+  /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
+  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model, mem, sw, memo:!!(sw&&a.askMemo)}):null;
   return {rt, learner, features, coach, ask, model, mem}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
