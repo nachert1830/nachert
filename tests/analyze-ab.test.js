@@ -157,7 +157,7 @@ test('волна W1–W6: записи, своё семейство Холма �
     assert.match(x.decision,/нижняя граница разницы abandon[\s\S]*\+10 п\. п\./,id+': правило вреда'); assert.match(x.decision,/≥ 30/);
     assert.ok(AB.METRICS[x.primary]&&x.secondary.every(m=>AB.METRICS[m]),id+': все метрики определены'); assert.ok(LAB.METRICS[x.primary]);
     assert.equal(typeof AB.TRIGGER[id],'function'); assert.deepEqual(AB.EXPS.find(y=>y.id===id).guard,['abandon']); }
-  assert.deepEqual(ids.map(id=>LAB.byId(id).was),['off','on','off','off'],'«как до волны»: e6 — у всех; e5 (строку прятал CSS), e8, e9 — не было');
+  assert.deepEqual(ids.map(id=>LAB.byId(id).was),['off','off','off','off'],'после стопа: e6 выключен (срез 13.12: вред); e5 (строку прятал CSS), e8, e9 — не было');
   for(const e of ['stuck','gap','back','bank','aar']) assert.ok(LAB.EVENTS.indexOf(e)>=0,'событие '+e);
   assert.deepEqual(AB.FAMILY.map(f=>f.join('.')),['e2-socratic.fix','e2-socratic.next','e3-plan.d1','e4-predict.solo48'],'семейство H1–H3 прежнее');
   assert.deepEqual(AB.WAVE2.map(f=>f.join('.')),['e5-stuck.done2h','e6-gap.solo48','e8-back.solo48','e9-bank.clean72']);
@@ -184,13 +184,13 @@ test('LABC (new/lab.js): pick/on — lab_force_ всегда; вне окна, �
     vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname,'..','new','lab.js'),'utf8'),ctx); return ctx.self.LABC; }
   const ids=['e5-stuck','e6-gap','e8-back','e9-bank'], was=id=>LAB.byId(id).was, IN=Date.parse('2026-12-09T10:00:00Z');
   const C=load(); for(const id of ids){ assert.equal(C.pick(id),was(id),id+' вне окна (07.12)'); assert.equal(C.on(id),was(id)!==LAB.byId(id).control); }
-  assert.equal(C.on('e5-stuck'),false,'e5 до волны не был виден'); assert.equal(C.on('e6-gap'),true); assert.equal(C.on('e8-back'),false);
+  assert.equal(C.on('e5-stuck'),false,'e5 до волны не был виден'); assert.equal(C.on('e6-gap'),false); assert.equal(C.on('e8-back'),false);
   assert.equal(C.pick('e7-next'),'engine','e7-next (волна 2) до старта — как сайт сейчас: движок'); assert.equal(C.on('e10-aar'),false);
   assert.equal(C.on('нет-такого'),false); assert.equal(C.pick('нет-такого'),null);
-  assert.equal(load({},{now:Date.parse('2026-12-13T10:00:00Z')}).pick('e5-stuck'),'off','после стопа — как до волны'); assert.equal(load({},{now:Date.parse('2026-12-13T10:00:00Z')}).pick('e6-gap'),'on');
+  assert.equal(load({},{now:Date.parse('2026-12-13T10:00:00Z')}).pick('e5-stuck'),'off','после стопа — как до волны'); assert.equal(load({},{now:Date.parse('2026-12-13T10:00:00Z')}).pick('e6-gap'),'off','13.12: после среза e6 выключен у всех');
   for(const o of [{wd:true},{host:'localhost'},{win:{FLAGS:{owner:()=>true}}}]){ const Q=load({lab_id:'abcdefghij012345'},Object.assign({now:IN},o));
     for(const id of ids) assert.equal(Q.pick(id),was(id),id+' служебный заход '+JSON.stringify(Object.keys(o))); }
-  assert.equal(load({lab_id:'abcdefghij012345',lab_ok:'0'},{now:IN}).pick('e6-gap'),'on','отказ от статистики — как до волны');
+  assert.equal(load({lab_id:'abcdefghij012345',lab_ok:'0'},{now:IN}).pick('e6-gap'),'off','отказ от статистики — как до волны');
   const F=load({'lab_force_e5-stuck':'on','lab_force_e8-back':'on','lab_force_e7-next':'engine','lab_force_e9-bank':'чужое'},{wd:true,now:IN});
   assert.equal(F.on('e5-stuck'),true,'lab_force_ — всегда, даже для служебного захода'); assert.equal(F.on('e8-back'),true); assert.equal(F.pick('e7-next'),'engine','lab_force_ — ветвь записи волны 2');
   assert.equal(load({'lab_force_нет-такого':'on'},{now:IN}).pick('нет-такого'),null,'lab_force_ без записи — не принуждение'); assert.equal(F.on('e9-bank'),false,'чужое имя ветви — не принуждение');
@@ -199,7 +199,7 @@ test('LABC (new/lab.js): pick/on — lab_force_ всегда; вне окна, �
   assert.ok(k>150&&k<250,'в окне ветви ≈ поровну: '+k);
   assert.equal(C.arm('e2-socratic'),'plain','arm e1–e4 прежний');
 });
-test('LABC: ошибка внутри — «как до волны» (e5-stuck → выкл, e6-gap → вкл)', ()=>{
+test('LABC: ошибка внутри — «как до волны» (e5-stuck → выкл, e6-gap → выкл после среза 13.12)', ()=>{
   const fs=require('fs'), vm=require('vm'), now=Date.parse('2026-12-09T10:00:00Z');
   class D extends Date{ constructor(...a){ if(a.length) super(...a); else super(now); } static now(){ return now; } }
   const bad={getItem(){ throw new Error('нет доступа'); },setItem(){ throw new Error('нет доступа'); }};
@@ -207,7 +207,7 @@ test('LABC: ошибка внутри — «как до волны» (e5-stuck �
   const ctx={self:{LAB:L2},window:{},navigator:{},location:{protocol:'https:',hostname:'nachert1830.ru',hash:''},localStorage:bad,document:{addEventListener(){}},addEventListener(){},setInterval(){},setTimeout(){},
     crypto:{getRandomValues:a=>a},Date:D,Math,JSON,Array,Object,String,Uint8Array};
   vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname,'..','new','lab.js'),'utf8'),ctx); const C=ctx.self.LABC;
-  assert.equal(C.pick('e5-stuck'),'off'); assert.equal(C.on('e5-stuck'),false); assert.equal(C.on('e6-gap'),true); assert.equal(C.pick('e7-next'),'engine'); assert.equal(C.on('e10-aar'),false);
+  assert.equal(C.pick('e5-stuck'),'off'); assert.equal(C.on('e5-stuck'),false); assert.equal(C.on('e6-gap'),false); assert.equal(C.pick('e7-next'),'engine'); assert.equal(C.on('e10-aar'),false);
   assert.equal(C.stepPick('e12-explain','perp','a1',1),'off','ошибка внутри — ветвь шага «как сейчас»'); assert.equal(C.stepOn('e12-explain','perp','a1',1),false);
 });
 
