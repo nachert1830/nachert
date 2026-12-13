@@ -91,11 +91,16 @@ function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; const f=ART[cv.
   const loop=now=>{ raf=0; if(!cv.isConnected) return; if(now-last>=32&&now-busy>180&&(!window.LOWEND||document.readyState==='complete')){ last=now; frame((now-t0)/1000); }
     if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(loop); };
   size(); frame(RM?(cv.dataset.bnart==='heart'?6:5.5):0.01);
-  if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); frame(RM?6:(performance.now()-t0)/1000); }).observe(cv);
+  /* холст убрали со страницы — отписываемся (иначе каждый заход на главную копит слушатели и наблюдателей с замыканием на холст) */
+  let ro=null, io=null, vis=null; const m={cv,off:()=>{ live.delete(m); if(raf) cancelAnimationFrame(raf); raf=0; if(ro) ro.disconnect(); if(io) io.disconnect(); if(vis) document.removeEventListener('visibilitychange',vis); ro=io=vis=null; delete cv.dataset.on; }};
+  live.add(m);
+  if('ResizeObserver' in window){ ro=new ResizeObserver(()=>{ if(!cv.isConnected) return m.off(); size(); frame(RM?6:(performance.now()-t0)/1000); }); ro.observe(cv); }
   if(RM) return;
-  if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(loop); }).observe(cv); else { seen=true; raf=requestAnimationFrame(loop); }
-  document.addEventListener('visibilitychange',()=>{ if(seen&&!raf&&document.visibilityState==='visible') raf=requestAnimationFrame(loop); }); }
-const scan=()=>document.querySelectorAll('canvas[data-bnart]:not([data-on])').forEach(mount);
+  if('IntersectionObserver' in window){ io=new IntersectionObserver(es=>{ if(!cv.isConnected) return m.off(); seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(loop); }); io.observe(cv); } else { seen=true; raf=requestAnimationFrame(loop); }
+  vis=()=>{ if(!cv.isConnected) return m.off(); if(seen&&!raf&&document.visibilityState==='visible') raf=requestAnimationFrame(loop); };
+  document.addEventListener('visibilitychange',vis); }
+const live=new Set();
+const scan=()=>{ live.forEach(m=>{ if(!m.cv.isConnected) m.off(); }); document.querySelectorAll('canvas[data-bnart]:not([data-on])').forEach(mount); };
 let sq=0; new MutationObserver(()=>{ if(!sq) sq=requestAnimationFrame(()=>{ sq=0; scan(); }); }).observe(document.documentElement,{childList:true,subtree:true}); scan();
 
 /* ── режим поиска на телефоне ── */

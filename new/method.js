@@ -152,8 +152,8 @@ window.dzDeckCard=function(d){ const n=dzMyN(d), has=n&&DZR.has(d.id,n), pa=path
   /* дизайн 30.11.2026: прогресс подготовки — линией загрузки; есть подготовка — «Пройти подготовку», нет — просто «Открыть» */
   if(/^ig/.test(d.id)) return `<a class="go" href="${has?HDZ(d.id,n):HDZ(d.id)}">Открыть решение</a>`;   /* 03.12: у инжи — одна кнопка, сразу в решение */
   if(!pa) return `<a class="go" href="${HDZ(d.id)}">Открыть</a>`+(has?`<a class="go2" href="${HDZ(d.id,n)}" data-mklsol="${d.id}">Решение · вариант ${n}</a>`:'');
-  const pc=Math.round(pa.done/pa.n*100);
-  return `<a class="ddl" href="${HDZ(d.id)}" data-prepk="${d.id}" aria-label="Подготовка: ${pa.done} из ${pa.n}"><span class="ddl-t"><i style="width:${Math.max(pc,8)}%"></i><em>${pa.done} из ${pa.n}</em></span></a>`+
+  const pc=Math.round(pa.done/pa.n*100);   /* 0 из N — полоса пустая (ширина 0, без min-width из gem.css), подпись остаётся */
+  return `<a class="ddl" href="${HDZ(d.id)}" data-prepk="${d.id}" aria-label="Подготовка: ${pa.done} из ${pa.n}"><span class="ddl-t"><i style="${pa.done?`width:${Math.max(pc,8)}%`:'width:0;min-width:0'}"></i><em>${pa.done} из ${pa.n}</em></span></a>`+
     `<a class="go" href="${HDZ(d.id)}" data-prepk="${d.id}">${pa.done?(pa.done===pa.n?'Подготовка пройдена':'Продолжить подготовку'):'Пройти подготовку'}</a>`+
     (has?`<a class="go2" href="${HDZ(d.id,n)}" data-mklsol="${d.id}">Решение · вариант ${n}</a>`:''); };
 window.dzDeckGo=function(d){ return window.dzDeckCard(d); };

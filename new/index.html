@@ -7823,7 +7823,7 @@ function addTri(){ if(S.sel.length<3){ msg('Выбери три точки'); re
   if(!S.tris.find(t=>g.every(n=>t.includes(n)))) S.tris.push(g);
   [[0,1],[1,2],[2,0]].forEach(([i,j])=>{ if(!S.segs.find(s=>s.includes(g[i])&&s.includes(g[j]))) S.segs.push([g[i],g[j]]); }); S.pre=''; changed(); }
 function copyLink(){ const u=link(); const ok=()=>msg('Ссылка на сцену скопирована'); try{ history.replaceState(null,'',u); }catch(e){}
-  const fb=()=>{ const t=document.createElement('textarea'); t.value=u; t.style.cssText='position:fixed;opacity:0;top:0'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){ msg('Ссылка в адресной строке — скопируй её оттуда'); } t.remove(); };
+  const fb=()=>{ const t=document.createElement('textarea'); t.value=u; t.style.cssText='position:fixed;opacity:0;top:0'; document.body.appendChild(t); t.select(); let r=false; try{ r=document.execCommand('copy'); }catch(e){ r=false; } t.remove(); if(r) ok(); else msg('Ссылка в адресной строке — скопируй её оттуда'); };   /* execCommand вернул false — не скопировано */
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok,fb); else fb(); }
 function exportPNG(asBlob){
   EXP=true; let e,sp; try{ e=epure(); sp=space(); }finally{ EXP=false; }
@@ -31522,7 +31522,7 @@ return {open,corner};
 </script>
 
 <script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=19"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="ring.js?v=4"></script>
-<script src="method.js?v=10"></script><script src="student.js?v=4"></script><script src="pages.js?v=7"></script><script src="prepdz.js?v=6"></script>
+<script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=7"></script><script src="prepdz.js?v=6"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -31888,7 +31888,8 @@ FX.sheet=function(o){
 };
 FX.copy=function(text,okMsg){
   const ok=()=>FX.note(okMsg||'Ссылка скопирована — кидай в чат');
-  const fb=()=>{ try{ const t=document.createElement('textarea'); t.value=text; t.setAttribute('readonly',''); t.style.cssText='position:fixed;top:0;opacity:0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); ok(); }catch(e){ prompt('Скопируй ссылку',text); } };
+  const man=()=>{ try{ prompt('Скопируй ссылку',text); }catch(e){} };   /* буфер обмена недоступен — адрес выделен в окне, копируется вручную */
+  const fb=()=>{ let r=false; try{ const t=document.createElement('textarea'); t.value=text; t.setAttribute('readonly',''); t.style.cssText='position:fixed;top:0;opacity:0'; document.body.appendChild(t); t.select(); r=document.execCommand('copy'); t.remove(); }catch(e){ r=false; } if(r) ok(); else man(); };
   try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok,fb); else fb(); }catch(e){ fb(); }
 };
 FX.saveBlob=function(bl,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ a.remove(); URL.revokeObjectURL(a.href); },1500); };
@@ -39529,9 +39530,9 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="red.js?v=13" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
-<script src="dzdeck.js?v=11" defer></script>
+<script src="dzdeck.js?v=12" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<script src="blue.js?v=7" defer></script>
+<script src="blue.js?v=8" defer></script>
 <script src="boot.js?v=1" defer></script>
 </body>
 </html>
