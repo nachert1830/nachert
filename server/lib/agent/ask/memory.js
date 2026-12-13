@@ -22,14 +22,26 @@ const enabled=env=>/^(1|on|true|yes)$/i.test(String((env||process.env).AGENT_ASK
 const lc=s=>String(s||'').replace(/^./,c=>c.toLowerCase());
 const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim();
 /* первое предложение названия ошибки, не длиннее n знаков (по границе слова), без точки в конце; заготовки обозначений графа («…′») убираются */
-function brief(t,n){ n=n||120; let s=String(t||'').replace(/\S*…\S*/g,' ').replace(/\s+/g,' ').trim();
+/* T6: заготовка «…′» уходит вместе со знаком отношения при ней (⟂ ∥ ∩ ∈ =), висячий знак без обозначений с двух сторон — тоже;
+   обрезанное «…» название — до последней границы фразы */
+const OP='[⟂∥∩∈⊂=×]', LBL=/^(?=\S*[A-Za-zΑ-Ωα-ω0-9])[A-Za-zΑ-Ωα-ω0-9₀-₉′″‴']{1,8}[,.;:]?$/;
+function tidy(t){ let s=String(t||'');
+  const cut=/[^\s…]…\s*$/.test(s); if(cut){ s=s.replace(/\S*…\s*$/,''); const i=Math.max(s.lastIndexOf(','),s.lastIndexOf(';'),s.lastIndexOf(':'),s.lastIndexOf(' — '));
+    if(i>40) s=s.slice(0,i); }
+  s=s.replace(new RegExp('\\s*'+OP+'?\\s*\\S*…\\S*','g'),' ').replace(new RegExp('\\S*…\\S*\\s*'+OP+'?','g'),' ');
+  const w=s.split(/\s+/).filter(Boolean); s=w.filter((x,i)=>!(new RegExp('^'+OP+'$').test(x)&&!(LBL.test(w[i-1]||'')&&LBL.test(w[i+1]||'')))).join(' ');
+  return s.replace(/\s+([,.;:])/g,'$1').replace(/([,;:—])(\s*[,;:—])+/g,'$1').replace(/\s+/g,' ').trim(); }
+function brief(t,n){ n=n||120; let s=tidy(t);
   s=(s.split(/[.!?](?=\s+[А-ЯЁA-Z«]|\s*$)/)[0]||'').trim().replace(/^[\s,;:—–⟂-]+/,'').replace(/[.!?\s]+$/,'');
   if(s.length>n){ s=s.slice(0,n); const i=s.lastIndexOf(' '); if(i>40) s=s.slice(0,i); s=s.replace(/[\s,;:—–-]+$/,''); }
-  return s; }
+  return /…/.test(String(t||''))&&!whole(s)?'':s; }
+/* после вырезания заготовок фраза цела: ≥ 3 слов, нет висячих предлогов и союзов (иначе — общая строка без названия) */
+const FW='на|по|от|в|во|и|или|с|к|над|под|через|до|для|из|у|где|строго';
+const whole=s=>s.split(' ').length>=3&&!new RegExp('(^|\\s)('+FW+')(\\s+('+FW+')(\\s|$)|$)','i').test(s);
 
 /* строки персонализации (шаблоны; только названия графа). do — действие планировщика, intent — намерение */
 function lines(me,x){ x=x||{}; const L=[]; if(!me) return L;
-  if(me.past&&me.past.title&&(x.do==='explain'||x.intent==='lost')) L.push('В прошлый раз здесь ты ошибся: '+lc(me.past.title)+'.');
+  if(me.past&&(x.do==='explain'||x.intent==='lost')) L.push(me.past.title?'В прошлый раз здесь ты ошибся: '+lc(me.past.title)+'.':'В прошлый раз на этом шаге была ошибка — проверь его внимательнее.');
   if(x.do==='explain'){
     if(me.forgot&&me.focus&&me.base) L.push('«'+me.focus.title+'» ты уже проходил, но подзабыл — вспомни через «'+me.base.title+'»: это ты уже умеешь.');
     else if(me.base&&(me.focus||me.doubt>=1)) L.push('Опирайся на то, что ты уже умеешь: «'+me.base.title+'».'); }
@@ -91,4 +103,4 @@ function create(o){ o=o||{}; const store=o.store, learner=o.learner, kg=o.kg||re
 
   return {profile, lines, note, rate, revoke, dump, kcOf, consent}; }
 
-module.exports={create, enabled, brief, lines};
+module.exports={create, enabled, brief, lines, tidy};

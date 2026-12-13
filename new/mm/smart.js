@@ -234,7 +234,8 @@ function decide(X,q,ctx){ ctx=ctx||{}; var raw=low(q), nq=norm(q,X), I=intent(nq
   return fin('unknown','слабое совпадение'); }
 
 /* ── коротко: 1–3 предложения ── */
-function sentences(t){ return String(t||'').replace(/\s+/g,' ').trim().match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|$)/g)||[]; }
+/* точка без пробела после («ГОСТ 2.104», «т.е.») — не конец фразы; раньше начало такой фразы терялось (T6) */
+function sentences(t){ return String(t||'').replace(/\s+/g,' ').trim().match(/(?:[^.!?…]|[.!?…]+(?!\s|$|[.!?…]))+(?:[.!?…]+(?=\s|$)|$)/g)||[]; }
 function brief(t,max){ max=max||260; var S=sentences(t), out=''; for(var i=0;i<S.length&&i<3;i++){ var s=S[i].trim(); if(!s) continue; if(out&&(out+' '+s).length>max) break; out+=(out?' ':'')+s; }
   if(!out) out=String(t||'').trim(); if(out.length>max+60){ var c=out.slice(0,max); out=c.slice(0,c.lastIndexOf(' ')>40?c.lastIndexOf(' '):max).replace(/[,;:—–-]\s*$/,'')+'…'; }
   return out; }

@@ -40,10 +40,12 @@ function create(o){ o=o||{}; var D={turns:[],cur:null};
     emit(t);   /* «думаю» — сразу */
     /* 1. готовый ответ (кнопки шага у чертежа и т. п.) */
     if(x.answer){ finish(t,x.answer); return t; }
+    /* 3а (T6, AGENT_ASK): движок отдал вопрос по задаче наставнику-агенту (a.remote) — ждём его так же, как свой удалённый источник */
+    var a=null; if(!x.deep&&!x.remote){ try{ a=window.MM?MM.ask(q,{where:o.where||location.hash, remote:true}):null; }catch(e){ a=null; } if(a&&typeof a.remote==='function'){ x.remote=a.remote; a=null; } }
     /* 2. свой удалённый источник (наставник у чертежа) — с отменой */
     if(x.remote){ Promise.resolve().then(function(){ return x.remote(t.ctl?t.ctl.signal:null,t); }).then(function(a){ if(D.cur!==t) return; if(a&&a.next){ if(consent()) return D.ask(q,{deep:true,replace:true}); a=null; } finish(t,a||(window.MM?MM.unknown(q):null)); },function(){ if(D.cur===t) finish(t,{t:'Нет связи',d:'<p>Не получилось ответить — спроси ещё раз.</p>',via:'none',sources:[],actions:[]}); }); return t; }
     /* 3. локальный каскад — синхронно */
-    var a=null; if(!x.deep){ try{ a=window.MM?MM.ask(q,{where:o.where||location.hash}):null; }catch(e){ a=null; } if(!a&&o.fallback) try{ a=o.fallback(q); }catch(e){} }
+    if(!x.deep&&!a&&o.fallback) try{ a=o.fallback(q); }catch(e){}
     var local=null; if(a&&weak(a,q)&&consent()&&window.MM){ local=a; a=null; }
     if(a){ finish(t,a); return t; }
     /* 4. старшая модель — если студент уже разрешил (или нажал «Спросить»); иначе — предложение спросить */

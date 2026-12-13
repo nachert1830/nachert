@@ -36,7 +36,8 @@ var METHODS=[
 function methodsIn(t){ var out=[]; METHODS.forEach(function(m){ if(m[1].test(t)) out.push(m[0]); }); return out; }
 
 /* ── предложения ── */
-function sentences(text){ var out=[], re=/[^.!?\n]+(?:[.!?]+|\n|$)/g, m;
+/* точка между цифрами («ГОСТ 2.104», «0.5») — не конец фразы (T6: иначе хвост «104): …» терял опору и вырезался) */
+function sentences(text){ var out=[], re=/(?:[^.!?\n]|\.(?=\d))+(?:[.!?]+|\n|$)/g, m;
   while((m=re.exec(text))){ if(!m[0].trim()){ if(re.lastIndex===m.index) re.lastIndex++; continue; } out.push({s:m[0],a:m.index,b:m.index+m[0].length}); }
   return out; }
 

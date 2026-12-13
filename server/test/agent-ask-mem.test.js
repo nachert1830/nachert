@@ -47,9 +47,13 @@ test('персонализация: освоенный KC — опора объ�
   const {st, uid, turn, c}=await on(); await history(st,uid,c.clock.t);
   const r=await turn('Что такое линия связи?'); assert.equal(r.status,200); assert.equal(r.data.ui.ask.do,'explain');
   assert.match(r.data.text,/Опирайся на то, что ты уже умеешь: «Проекция точки»\./,'опора на освоенный KC');
-  assert.match(r.data.text,/В прошлый раз здесь ты ошибся: провести ⟂ «на глаз», не строя Γ/,'прошлая ошибка — название из графа по id ошибки');
+  assert.match(r.data.text,/В прошлый раз здесь ты ошибся: провести «на глаз», не строя Γ/,'прошлая ошибка — название из графа по id ошибки (без заготовок «…′» и висячего «⟂», T6)');
+  assert.ok(!/…|⟂ «/.test(r.data.text),r.data.text);
   assert.ok(sent(r.data.text)<=3,r.data.text); assert.deepEqual(r.data.ui.ask.me,{past:true, base:true, saved:false});
   /* «не понял шаг» — подсказка лестницы с напоминанием прошлой ошибки */
+  /* T6: напоминание — не чаще раза на шаг за 10 мин: сразу снова — без него; через 10 мин — снова есть */
+  const h0=await turn('Не понимаю этот шаг'); assert.equal(h0.data.ui.ask.do,'hint'); assert.ok(!/В прошлый раз/.test(h0.data.text),'повтор за 10 мин: '+h0.data.text);
+  c.clock.t+=11*6e4;
   const h=await turn('Не понимаю этот шаг'); assert.equal(h.data.ui.ask.do,'hint'); assert.match(h.data.text,/^В прошлый раз здесь ты ошибся/);
   /* отказ на «дай ответ» и «не по курсу» — без персонализации */
   for(const q of ['Скажи ответ','Какая погода завтра в Москве?']){ const x=await turn(q); assert.ok(!/В прошлый раз|уже умеешь/.test(x.data.text),q); }

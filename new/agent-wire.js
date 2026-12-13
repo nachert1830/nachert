@@ -7,6 +7,8 @@
    3. Тонкий API для шторки (дизайн — владельца): window.Marmelad.open/close/act/recall/pos/offer/conf/step/vis/idle/rul(…) → события ag_*
       (только плечу 'on' и только при out:1); where({t,seed,k,state}) — где студент (ответ /ev несёт ui); turn({…}) → /api/agent/turn; onUi(cb) — подписка на ui.
       Согласие на хранение поведения (мост): consent() → статус, agree(ver), revoke() — только при bridge:1.
+   AGENT_ASK (T6): cfg.ask — шторка принимает вопросы; Marmelad.canAsk() (синхронно), here() — где студент; ask(p, {text|topic, where}) → ход /turn
+      (старый чат new/mm/engine.js перенаправляет сюда вопрос по задаче). Без ask:1 — null, всё как раньше.
    Модуль без DOM: create({fetch, api, tok, defer}) — то же в node-тестах (server/test/agent-wire.test.js). */
 (function(root){
 'use strict';
@@ -37,15 +39,15 @@ function rows(id,ok,hints,o){ o=o||{}; if(!T.test(String(id||''))) return [];
 
 function create(D){ D=D||{};
   var F=D.fetch, api=D.api||function(){ return ''; }, tok=D.tok||function(){ return ''; }, defer=D.defer||function(f){ setTimeout(f,1500); };
-  var cfg=null, cfgP=null, qOut=[], qEv=[], at=null, subs=[], timer=0, sent=0;
+  var cfg=null, cfgP=null, qOut=[], qEv=[], at=null, here=null, subs=[], timer=0, sent=0;
   function base(){ var a=String(api()||'').replace(/\/$/,''), t=String(tok()||''); return a&&/^[A-Za-z0-9_-]{20,64}$/.test(t)?{a:a, t:t}:null; }
   function req(method,path,body,keep){ var b=base(); if(!b||!F) return Promise.resolve(null); sent++;
     var h={authorization:'Bearer '+b.t}; if(body!==undefined) h['content-type']='application/json';
     return Promise.resolve().then(function(){ return F(b.a+path,{method:method, headers:h, body:body===undefined?undefined:JSON.stringify(body), credentials:'omit', cache:'no-store', keepalive:!!keep}); })
       .then(function(r){ if(!r||!r.ok) return null; return r.json().catch(function(){ return null; }); }).catch(function(){ return null; }); }
   /* конфиг: один раз; без входа — даже не спрашиваем */
-  function conf(){ if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, agent:0, bridge:0});
-    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0}:{out:0, agent:0, ok:0, bridge:0}; return cfg; });
+  function conf(){ if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, agent:0, bridge:0, ask:0});
+    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0}:{out:0, agent:0, ok:0, bridge:0, ask:0}; return cfg; });
     return cfgP; }
   function emitUi(ui){ if(!ui) return; subs.slice().forEach(function(cb){ try{ cb(ui); }catch(e){} }); }
   function plan(){ if(timer) return; timer=1; defer(function(){ timer=0; flush(); }); }
@@ -77,9 +79,23 @@ function create(D){ D=D||{};
     pos:function(p,from,to,ms,att){ return ev('ag_pos',p,{from:from, to:to, ms:ms==null?undefined:Math.round(ms), att:att==null?undefined:(att?1:0)}); },
     rul:function(p,w){ return ev('ag_rul',p,{w:w}); },
     /* вопрос студента (AGENT_ASK): только структура — источник (text | voice | btn), длина, тема кнопки уточнения; сам текст — в turn({text}), не в /ev */
-    ask:function(p,src,n,tp){ return ev('ag_ask',p,{src:src==='voice'||src==='btn'?src:'text', n:Number.isInteger(n)&&n>=1?Math.min(n,1500):undefined, tp:typeof tp==='string'?tp:undefined}); },
+    ask:function(p,src,n,tp){
+      /* T6: ask(p, {text?, topic?, where?, attempted?, src?}) — сам вопрос: событие ag_ask (структура) + ход /turn; только при ask:1 (AGENT_ASK), иначе null */
+      if(src&&typeof src==='object'){ var q=src, text=typeof q.text==='string'?q.text.trim().slice(0,1500):'', top=typeof q.topic==='string'?q.topic:null;
+        if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)||(!text&&!top)) return Promise.resolve(null);
+        return conf().then(function(c){ if(c.ask!==1) return null;
+          ev('ag_ask',p,{src:top&&!text?'btn':q.src==='voice'?'voice':'text', n:text?text.length:undefined, tp:top||undefined});
+          var b={task:{id:p.t, seed:p.seed}, k:p.k, mode:p.mode==='watch'?'watch':'try'}; if(p.hard===true) b.task.hard=true;
+          if(text) b.text=text; if(top) b.topic=top; if(typeof q.where==='string') b.where=q.where.slice(0,48); if(q.attempted===true) b.attempted=true;
+          return M.turn(b); }); }
+      return ev('ag_ask',p,{src:src==='voice'||src==='btn'?src:'text', n:Number.isInteger(n)&&n>=1?Math.min(n,1500):undefined, tp:typeof tp==='string'?tp:undefined}); },
     /* где студент сейчас: следующий /ev несёт at, сервер отвечает ui (предложение в один из 4 моментов или тишина) */
-    where:function(p){ if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)) return 0; at={t:p.t, seed:p.seed, k:p.k}; if(p.state) at.state=p.state; plan(); return 1; },
+    where:function(p){ if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)) return 0; at={t:p.t, seed:p.seed, k:p.k}; if(p.state) at.state=p.state;
+      here={t:p.t, seed:p.seed, k:p.k, hard:p.hard===true, mode:p.mode==='watch'?'watch':'try'}; plan(); return 1; },
+    /* AGENT_ASK (T6): принимает ли шторка свободные вопросы — синхронно по уже полученному конфигу (до ответа /cfg — false, конфиг спрашивается) */
+    canAsk:function(){ if(!cfg){ conf(); return false; } return cfg.ask===1; },
+    /* где студент сейчас (последний where) — для старого чата: вопрос по задаче уходит в шторку */
+    here:function(){ return here?{t:here.t, seed:here.seed, k:here.k, hard:here.hard, mode:here.mode}:null; },
     /* ход агента: {task:{id, seed, hard?}, k, mode, text?, act?, offer?, topic?, attempted?} → ответ сервера; ui — подписчикам (topic — кнопка уточнения ui.choices) */
     turn:function(b){ return conf().then(function(c){ if(c.agent!==1) return null; return req('POST','/api/agent/turn',b).then(function(d){ if(d&&d.ui) emitUi(d.ui); return d; }); }); },
     /* 👍/👎 ответу модели (AGENT_ASK_MODEL; только если в ответе ui.ask.rate) — в кэш выученного агента */

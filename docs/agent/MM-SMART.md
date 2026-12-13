@@ -56,5 +56,5 @@ node tools/bench/mm/run.js [--set=blind] [--smart=0] [--miss] [--save=файл.j
 - Обернуть `decide` в инструмент агента (`server/lib/agent/tools/`), индекс строить один раз; читатель берёт только `decision/top.id/conf/alts`.
 - Ответ текущей задачи не выдавать: `intent.cheat` → отказ; `dz:*` — только метод и типичные ошибки, без чисел.
 - Синонимы глаголов и словарь сленга пополнять из журнала «не знаю» (без текстов студентов в git).
-- T4 сделано: ответ с моделью только по фрагментам темы — `server/lib/agent/ask/model.js`, флаг `AGENT_ASK_MODEL` (UI-CONTRACT, раздел 8).
+- T4 сделано: ответ с моделью только по фрагментам темы — `server/lib/agent/ask/model.js`, флаг `AGENT_ASK_MODEL` (UI-CONTRACT, раздел 8). T6: старый чат при `AGENT_ASK` отдаёт вопрос по задаче агенту; замер — `tools/bench/mm/agent.js`.
 - Живой замер модели (Яндекс, `MM_YA=on`) — сессия владельца; тесты сервера — на фейковой модели (`server/test/mm-ya.test.js`, `mm.test.js`).

@@ -38,7 +38,9 @@
      AGENT_ASK_MODEL=1 (вдобавок к AGENT_ASK; по умолчанию выкл.) — объяснение формулирует модель только по фрагментам темы базы (ask/model.js;
        модели — разбор вопроса и фрагменты, без текста студента и ответа задачи); ui.ask.src kb|model|cache, ui.ask.rate;
        POST /api/agent/rate {decision_id, good} → {ok} — 👍/👎 ответу модели (кэш выученного, один голос ученика). AGENT_ASK_TIMEOUT — мс (8000).
-      AGENT_ASK_MEM=1 (вдобавок к AGENT_ASK; по умолчанию выкл.) — память и персонализация (ask/memory.js): ответ опирается на освоенный KC и напоминает
+      AGENT_ASK (T6): GET /api/agent/cfg отдаёт ask:1 (плечу 'on') — шторка и старый чат (new/mm/engine.js → Marmelad.ask) шлют вопрос в /turn;
+       /turn принимает where (#/… — страница сайта, контекст ДЗ умного поиска).
+     AGENT_ASK_MEM=1 (вдобавок к AGENT_ASK; по умолчанию выкл.) — память и персонализация (ask/memory.js): ответ опирается на освоенный KC и напоминает
         прошлую ошибку ядра на шаге (коды и названия графа); вопрос и 👍/👎 пишут сигнал по KC (структура, без текста) только при согласии моста;
         отзыв согласия и forget его удаляют; ui.ask.me {past, base, saved}.
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
@@ -165,7 +167,9 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(b.act!=null&&!act) fail(400,'Нет такого приёма.');
     /* AGENT_ASK: свободный вопрос (не кнопка приёма и не строка-предложение) — через читатель вопроса и планировщик (ask/) */
     if(a.ask&&(text0||topic)&&!act&&b.offer==null){ let o;
-      try{ o=await get().ask.turn({C,k,mode,text:text0,topic,sid,attempted:b.attempted===true}); }
+      /* T6: where — страница сайта (#/ng4 …): контекст ДЗ для умного поиска; только адрес вида #/…, без текста */
+      const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
+      try{ o=await get().ask.turn({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true}); }
       catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
       const q=o.trace.ask; await tday({ask:1, leaks:(o.trace.leaks||[]).length});
       try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length})); }catch(e){}
@@ -257,7 +261,9 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
      arm — плечо ('on' — агент есть: исходы в /ev, события шторки; иначе исходы в /out). Без AGENT_V2 маршрута нет (404) — браузер молчит. */
   A['GET /api/agent/cfg']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
     /* плечо (on / hold / ctl) ученику не отдаётся — слепота сравнения: holdout и контроль для клиента неразличимы (agent: 0) */
-    return json(200,{out:a.out?1:0, agent:(await armOf(sid))==='on'?1:0, bridge:a.bridge?1:0}); };
+    /* T6: ask:1 — шторка принимает свободные вопросы (AGENT_ASK); только плечу 'on' (иначе ключа нет — плечо не различить) */
+    const on=(await armOf(sid))==='on';
+    return json(200,Object.assign({out:a.out?1:0, agent:on?1:0, bridge:a.bridge?1:0},a.ask&&on?{ask:1}:{})); };
 
   /* мост лаборатория → ученик (bridge/): только при AGENT_BRIDGE и только с согласия ученика; ошибки моста → 400 / 409 */
   /* право на забвение (152-ФЗ): ученик стирает всё, что агент хранит о нём (privacy/forget); статистика многих учеников — без sid */

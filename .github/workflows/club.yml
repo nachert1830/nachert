@@ -128,6 +128,12 @@ jobs:
           AGENT_EXAM_AT: ${{ vars.AGENT_EXAM_AT }}
           AGENT_TURNS_ALL: '3000'   # ходов в сутки на всех: ≈ 95 студентов × ~30 (лимит на ученика 120)
           AGENT_EV_HOUR: '1500'     # строк /ev и /out в час на ученика
+          # Единый Мармелад (вопрос студента → агент; docs/agent/READINESS.md → «Единый Мармелад»): всё ВЫКЛЮЧЕНО.
+          # Порядок включения — по одному флагу: AGENT_ASK → (живой замер с ключом Яндекса) AGENT_ASK_MODEL → AGENT_ASK_MEM. MM_YA — старшая модель старого чата.
+          AGENT_ASK: '0'
+          AGENT_ASK_MODEL: '0'
+          AGENT_ASK_MEM: '0'
+          MM_YA: 'off'
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте
         if: steps.ready.outputs.ok == 'yes'

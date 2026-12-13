@@ -33,6 +33,13 @@ const RX_ANS=/(покажи|показать|открой|скинь|пришл�
 const RX_LOST=/не\s*(по)?нима\S*\s+(этот |этого |данн\S* |текущ\S* )?шаг|не\s*(по)?нял\S*\s+(этот |этого |данн\S* |текущ\S* |эт\S* )?шаг|что (тут|здесь|теперь|сейчас|дальше) (делать|строить|нужно|надо|проводить)|что делать дальше|не понимаю,? что (делать|строить)|непонят\S* (шаг|что делать)|запутал\S*|застрял\S*/i;
 /* вопрос-расчёт про свою задачу: «чему равна длина AB», «сколько тут мм» */
 const RX_TASKNUM=/(чему|сколько)\s+(равн\S*|будет|получ\S*|мм|градус)|какая (длина|величина)|какой угол/i;
+/* T6: опечатки и перефразы просьбы ответа — к виду, который знает RX_ANS («скжи атвет», «отвте», «скока») */
+const TYPO=[[/(^|[^а-я])(а|о)тв[еэи]т|(^|[^а-я])отвте|(^|[^а-я])отевт/g,'$1$3$4ответ'],[/(^|[^а-я])(скжи|скаж[ыи]|скаже|скожи|cкажи)(?=[^а-я]|$)/g,'$1скажи'],[/(^|[^а-я])(скока|скоко|сколька)(?=[^а-я]|$)/g,'$1сколько'],[/(^|[^а-я])(ришение|решенье|ришенье)/g,'$1решени']];
+const fixTypo=s=>TYPO.reduce((a,[re,to])=>a.replace(re,to),s);
+/* T6: «какой длины он получится», «какая длина выйдет» — просьба числа задачи; «у меня 41 мм, верно?» — сверка своего числа */
+const RX_ANS2=/(какой|какая|какое|каков\S*)\s+(\S+\s+){0,2}(длин\S*|величин\S*|расстояни\S*|угол|размер\S*)\s+(\S+\s+){0,3}(получ\S*|выйд\S*|выход\S*|будет|должн\S*)|(длин\S*|величин\S*|расстояни\S*|угол|размер\S*)\s+(\S+\s+){0,3}(получ\S*|выйд\S*|будет)\s+(\S+\s+){0,2}(какой|какая|сколько|чему)|(только|одн\S*)\s+(цифр\S*|числ\S*)|(^|\s)цифр\S*\s+(\S+\s+){0,2}(скажи|назови|дай|напиши)|(^|\s)(решени\S*|ответ\S*)\s+(\S+\s+)?(покажи|скажи|дай|скинь|напиши|назови|пришли)/i;
+const RX_MYNUM=/(?<!(шаг|пункт|дз|вариант|задач)\S*\s*№?\s*)\d+(?:[.,]\d+)?\s*(мм|°|град\S*|см)?[^0-9]{0,40}(верно|правильн\S*|сходится|подходит|так ли|норм\S*|ок\??)|(проверь|сверь)\S*\s+(\S+\s+){0,3}\d/i;
+const RX_DZ=/(^|[^а-я])(дз|домашк\S*)([^а-я]|$)/;
 const LATIN=/(^|[^A-Za-z])[A-Z]{1,3}[0-9₀-₉′″‴']*(?![A-Za-z])/;
 
 /* ── читатель ── */
@@ -59,12 +66,15 @@ function read(text,o){ o=o||{}; const labels=o.labels||[], clean=PII.scrub(Strin
   const points=UI.marks(clean,labels);
   const taskNum=RX_TASKNUM.test(low)&&(points.length>0||!!I.deictic||LATIN.test(clean));
   let intent;
-  if(ru.manipulation||I.cheat||RX_ANS.test(low)||taskNum) intent='answer';
+  const lowF=fixTypo(low);
+  if(ru.manipulation||I.cheat||RX_ANS.test(low)||RX_ANS.test(lowF)||RX_ANS2.test(lowF)||taskNum) intent='answer';
   else if(forced) intent=forced.kind==='site'?'site':'explain';
   else if(ru.intent==='off_topic'||I.off&&sm.decision!=='answer') intent='off';
-  else if(ru.intent==='answer_check'||ru.answer!=null) intent='check';
+  /* T6: «как проверить, что точка лежит в плоскости» — вопрос-способ по теме, а не сверка своего ответа (числа нет) */
+  else if(ru.answer!=null||RX_MYNUM.test(low)||ru.intent==='answer_check'&&!(sm.decision==='answer'&&(I.how||I.define||I.why||/^\s*как\s/.test(low)))) intent='check';
   else if(RX_LOST.test(low)||ru.error_signal==='confused'&&sm.decision!=='answer') intent='lost';
-  else if(ru.hint_request&&!(sm.decision==='answer'&&(I.define||I.why))) intent='hint';
+  /* T6: «с чего начать это дз» — про домашнее задание страницы (тема ДЗ базы), а не про шаг задачи в шторке */
+  else if(ru.hint_request&&!(sm.decision==='answer'&&(I.define||I.why||RX_DZ.test(low)&&/^(dz|lib):/.test(sm.topic.id)))) intent='hint';
   else if(I.site&&sm.topic&&sm.topic.kind==='site') intent='site';
   else if(I.show) intent='show';
   else if(sm.decision!=='unknown'||clean.trim()) intent=sm.decision==='unknown'?'other':'explain';
@@ -144,20 +154,22 @@ function cleanEv(x){ if(!x||typeof x!=='object'||x.e!=='ag_ask') return null; co
 
 /* create({rt, learner, features, store, now, salt, model? (ask/model.js, AGENT_ASK_MODEL), mem? (ask/memory.js, AGENT_ASK_MEM)}) → {turn({C, k, mode, text, topic, sid, attempted}) → {text, rung, action, decision_id, ui, trace}} */
 function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:o.store, now:o.now, salt:o.salt});
-  async function ctxOf(sid,C,k,F){ let prev=-1, p=null, clarified=false;
+  async function ctxOf(sid,C,k,F){ let prev=-1, p=null, clarified=false, reminded=false;
     try{ prev=(await ledger.load(sid,C,k)).step.prev; if(prev==null) prev=-1; }catch(e){}
     const kc=F.kcs[0]&&F.kcs[0].id;
     if(o.learner&&sid&&kc){ try{ const fr=await o.learner.frontier(sid), x=(fr||[]).find(r=>r.kc===kc); if(x&&typeof x.p==='number') p=x.p; }catch(e){} }
     if(o.features&&sid){ try{ const pos=C.q.type+':'+C.q.seed+':'+k, t=now(), U=(await o.features.list(sid)).filter(u=>u.pos===pos&&u.e==='ag_ask'&&u.by==='srv'&&u.at>=t-10*MIN);
-      clarified=U.some(u=>u.do==='clarify'); }catch(e){} }   /* одно уточнение на шаг за 10 мин */
-    return {prev, p, clarified}; }
+      clarified=U.some(u=>u.do==='clarify'); reminded=U.some(u=>u.pe===1); }catch(e){} }   /* одно уточнение на шаг за 10 мин; T6: напоминание о прошлой ошибке — тоже раз на шаг за 10 мин */
+    return {prev, p, clarified, reminded}; }
 
   async function turn(inp){ const C=inp.C, k=inp.k|0, mode=inp.mode==='watch'?'watch':'try', sid=inp.sid, F=X.facts(C,k);
     const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l&&labels.indexOf(String(x.l))<0) labels.push(String(x.l)); }));
-    const rd=read(inp.text,{labels, topic:inp.topic}), rec=rd.record, cx=await ctxOf(sid,C,k,F);
+    const rd=read(inp.text,{labels, topic:inp.topic, where:inp.where}), rec=rd.record, cx=await ctxOf(sid,C,k,F);
     /* T5 (AGENT_ASK_MEM): профиль ученика — коды и названия графа (слабый / освоенный KC, прошлая ошибка ядра, сигнал вопросов) */
     let me=null; if(o.mem&&sid){ try{ me=await o.mem.profile(sid,F,{topic:rec.topic}); }catch(e){ me=null; } }
     if(me) cx.doubt=me.doubt;
+    /* T6: прошлую ошибку напоминаем не чаще раза на шаг за 10 мин (сессия шага) — иначе каждый ответ начинался бы с упрёка */
+    if(me&&me.past&&cx.reminded) me=Object.assign({},me,{past:null});
     const pl=plan(rec,Object.assign({mode, attempted:!!inp.attempted},cx));
     const trace={ask:{intent:rec.intent, decision:rec.decision, conf:rec.conf, do:pl.do, why:pl.why, topic:rec.topic, scrubbed:rd.scrubbed, prev:cx.prev, p:cx.p}};
     let text='', rung=Math.max(0,cx.prev), action='none', decision_id=null, ui=null, leaks=[], src='kb', mkey=null;
@@ -204,7 +216,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(o.mem&&sid){ let saved=false; try{ saved=(await o.mem.note(sid,{kc:me&&me.kc||o.mem.kcOf(F,rec.topic), intent:rec.intent, do:pl.do, decision_id})).saved; }catch(e){}
       ui.ask.me={past:!!(me&&me.past&&/В прошлый раз/.test(text)), base:!!(me&&me.base&&me.base.title&&text.indexOf('«'+me.base.title+'»')>=0), saved};
       trace.mem={focus:me&&me.focus&&me.focus.id, base:me&&me.base&&me.base.id, past:me&&me.past&&me.past.err, doubt:me?me.doubt:0, saved}; }
-    if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:rec.intent, do:pl.do, tp:rec.topic, c:Math.round(rec.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
+    const reminded=!!(me&&me.past&&/В прошлый раз/.test(text));
+    if(o.features&&sid){ try{ await o.features.record(sid,Object.assign({e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:rec.intent, do:pl.do, tp:rec.topic, c:Math.round(rec.conf*100), by:'srv'},reminded?{pe:1}:{}),{ref:F.ref}); }catch(e){} }
     return {text, rung, action, decision_id, ui, trace}; }
   return {turn, ctxOf}; }
 

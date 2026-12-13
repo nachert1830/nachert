@@ -283,7 +283,21 @@ function brief(a,q){ if(!a||!a.d||!SHORTV[a.via]||!window.MMSMART||!smartOn()) r
   var d=ans?'<p><b>Ответ:</b> '+esc(MMSMART.brief(base.replace(/^Ответ:\s*/,''),220))+'</p>':'<p>'+(a.via==='term'?'<b>'+esc(a.t)+'.</b> ':'')+esc(MMSMART.brief(base.replace(new RegExp('^'+String(a.t||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\.\\s*'),''),240))+'</p>';
   var acts=full.actions.filter(function(x){return x.pri;}).slice(0,1).concat([{label:'Подробнее',do:{t:'more',k:k}}]).concat(full.actions.filter(function(x){return !x.pri&&!(x.do&&x.do.t==='quiz');}).slice(0,1));
   return Object.assign({},a,{d:d,actions:acts,full:k}); }
-function ask(q,o){ var a=ask0(q,o); return brief(a,q); }
+function ask(q,o){ var a=ask0(q,o); return toAgent(q,o,a)||brief(a,q); }
+/* ═══ T6 (AGENT_ASK, по умолчанию выкл.): вопрос по задаче — в шторку Мармелада-2 (window.Marmelad.ask → /api/agent/turn) ═══
+   Только когда: сервер включил вопросы (Marmelad.canAsk() — cfg.ask:1), студент на шаге задачи (Marmelad.here()), вызывающий умеет ждать ответ
+   (o.remote — диалог MMD) и местный каскад не нашёл действия сайта (камера, переход, тренажёр, сцена, построение, сравнение — остаются здесь).
+   Ответ — {via:'agent', remote(signal) → Promise<ответ>}: текст агента только как текст (esc), кнопки уточнения — темы базы (do.t 'agentq').
+   Сервер не ответил — местный ответ (local), как раньше. Флаг выкл. — ничего не меняется. */
+var AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};
+function agentOn(o){ var M=window.Marmelad; try{ return !!(o&&o.remote&&M&&typeof M.canAsk==='function'&&typeof M.here==='function'&&M.canAsk()&&M.here()); }catch(e){ return false; } }
+function fromAgent(r){ var u=r&&r.ui, t=String(r&&r.text||u&&u.text||'').trim(); if(!t) return null;
+  var acts=((u&&u.choices)||[]).slice(0,3).map(function(x){ return {label:String(x.label||'').slice(0,60),do:{t:'agentq',topic:String(x.topic||''),q:String(x.label||'')}}; });
+  return {t:'Мармелад',d:'<p>'+esc(t)+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'наставник по шагу'}],actions:acts,ask:u&&u.ask||null,decision_id:r.decision_id||null}; }
+function agentTurn(x,local){ var M=window.Marmelad, p=M.here(); return Promise.resolve().then(function(){ return M.ask(p,x); }).then(function(r){ return fromAgent(r)||local||null; },function(){ return local||null; }); }
+function toAgent(q,o,a){ if(!agentOn(o)) return null; if(a&&!AGQ[a.via]) return null; q=String(q||'').trim(); if(q.length<2) return null;
+  var local=a?brief(a,q):null, where=String(o.where||g(function(){return location.hash;})||'');
+  return {t:'Мармелад',d:'',via:'agent',conf:1,sources:[],actions:[],local:local,remote:function(){ return agentTurn({text:q,where:/^#\//.test(where)?where:undefined},local); }}; }
 function ask0(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var q0=q; q=fixText(q); var SM0, SM=function(){ if(SM0===undefined) SM0=smart(q0,o); return SM0; };
   /* смысл уверенно указал не на построение — сцена и построения не перехватывают («скольки проекциями задаётся точка» — теория) */
   var SMother=function(geoId){ var s=SM(); return !!(s&&s.decision==='answer'&&s.top&&!/^geo:/.test(s.top.id)&&s.top.id!==geoId&&!(s.intent&&s.intent.deictic)); };
@@ -433,6 +447,7 @@ function run(d,cb){ if(!d) return; if(d.t==='scene'&&window.MMS){ MMS.show(d.id,
   if(d.t==='stage'&&window.STAGE){ STAGE.open(d.id,d.params||{},{step:d.step}); if(d.show) setTimeout(function(){ try{ STAGE.show(d.show,{edge:!!d.edge}); }catch(e){} },40); if(d.cam) setTimeout(function(){ STAGE.cmd(d.cam); },300); }
   else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,nar:!!d.nar,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='ask'&&cb) cb(ask(d.q)||null,d.q);
+  else if(d.t==='agentq'&&cb&&window.Marmelad&&Marmelad.here&&Marmelad.here()) agentTurn({topic:d.topic}).then(function(a){ if(a) cb(a,d.q); });
   else if(d.t==='more'&&cb){ var mf=MORE[d.k]; cb(mf||ask('подробнее')||null,'подробнее'); }
   else if(d.t==='unit'&&cb){ var uu=unitBy(d.id); if(uu){ var ua=unitAnswer(uu,intents(String(d.q||'').toLowerCase()),d.q||uu.title); if(ua){ remember(ua,uu.title); cb(brief(ua,d.q),uu.title); } } }
   else if(d.t==='quiz'&&cb) cb(quiz(d.id),'проверь меня');
