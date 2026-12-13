@@ -19,11 +19,13 @@ const DAY=864e5;
 const DEF=Object.freeze({
   gap:[3,5,8], drop:[0.10,0.20,0.35], err:[0.5,0.65,0.8], stuck:[1,2,3], exam:[14,7,3], minN:5, win:7, base:14,
   low:1, mid:5, high:7 });
-const opp=e=>EV.measured(e)&&!e.rc&&(e.kind==='attempt'||e.kind==='predict');
+/* только исходы, проверенные ядром на сервере (kernel, challenge): браузерную проверку клиент может подделать — и поднять тревогу ради «помощи» */
+const server=e=>e.prov==='kernel'||e.prov==='challenge';
+const opp=e=>EV.measured(e)&&server(e)&&!e.rc&&(e.kind==='attempt'||e.kind==='predict');
 const band=(x,th,up)=>{ let s=0; for(let i=0;i<th.length;i++) if(up?x>=th[i]:x<=th[i]) s=i+1; return s; };
 const rate=a=>a.length?a.filter(e=>e.ok).length/a.length:null;
 
-function score(x,P){ P=Object.assign({},DEF,P||{}); x=x||{}; const now=x.now==null?Date.now():+x.now, ev=(x.ev||[]).filter(e=>e.t<=now);
+function score(x,P){ P=Object.assign({},DEF,P||{}); x=x||{}; const now=x.now==null?Date.now():+x.now, ev=(x.ev||[]).filter(e=>e.t<=now&&(!EV.measured(e)||server(e)));
   const O=ev.filter(opp), parts={gap:0, drop:0, err:0, stuck:0, exam:0};
   const last=O.reduce((m,e)=>Math.max(m,e.t),-Infinity);
   if(isFinite(last)) parts.gap=band((now-last)/DAY,P.gap,true);

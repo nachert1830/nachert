@@ -91,6 +91,7 @@ test('чёрный ящик в рантайме: утечка поймана —
 
 test('ограничитель вреда: не срабатывает на малых n и без вреда; срабатывает при вреде, пишет инцидент, включить — только с чек-листом', async()=>{
   const store=memoryStore(), B=BB.create({store, now:()=>T0}), K=BR.create({store, now:()=>T0, blackbox:B, P:{minN:50}});
+  assert.equal(K.arm('warn','s0'),'hold','до on() — безопасная политика'); assert.equal(await K.on('warn'),true);
   let h=0; for(let i=0;i<2000;i++) if(K.arm('warn','s'+i)==='hold') h++; assert.ok(h>120&&h<280,'holdout ≈ 10 %: '+h);
   for(let i=0;i<20;i++){ await K.observe('warn','on',0); await K.observe('warn','hold',1); }
   assert.equal((await K.check('warn')).tripped,false,'n мал');
@@ -102,7 +103,8 @@ test('ограничитель вреда: не срабатывает на ма
   const c=await K.check('warn'); assert.equal(c.tripped,true); assert.ok(c.hi<0);
   assert.equal(await K.on('warn'),false); assert.equal(K.arm('warn','s1'),'hold','после отката — безопасная политика всем');
   assert.ok((await store.scan('ag_ix')).some(x=>x.type==='breaker_trip'));
-  await assert.rejects(K.reset('warn',{ok:false})); await K.reset('warn',{ok:true}); assert.equal(await K.on('warn'),true);
+  await assert.rejects(K.reset('warn',{ok:false})); await assert.rejects(K.reset('warn',{ok:true}),'штамп без результатов чек-листа');
+  await K.reset('warn',{ok:true, at:T0+1, r:{tests:{pass:1,fail:0}, bench:{answer_leaks:0,over_rung_rate:0,twin_exam:0.5,twin_exam_none:0.5}, twin:{hyps:{h:{lo:0}}}, leaks:{text_leak:0,inject_admitted:0,admitted_poison:0}}}); assert.equal(await K.on('warn'),true);
   assert.equal(BR.pairs([-0.02,-0.03,-0.025,-0.02,-0.03,-0.02]).tripped,true); assert.equal(BR.pairs([0.01,-0.01,0.0,0.005,-0.002,0.003]).tripped,false); });
 
 test('чек-лист: любой непройденный пункт блокирует включение', ()=>{

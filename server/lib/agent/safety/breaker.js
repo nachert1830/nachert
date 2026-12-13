@@ -3,15 +3,17 @@
    Живые сигналы: малая случайная доля учеников, у кого вмешательство сработало бы, остаётся без него (holdout, по умолчанию 10 %,
    жребий — хэш ученика и имени, стабилен); исход y ∈ [0, 1] — честный (пришёл на следующий день, поздняя самостоятельная попытка верна).
      const K=create({store, now?, blackbox?, P?})
-     K.arm(name, sid) → 'on' | 'hold'          — плечо ученика (если выключатель сработал — всегда 'hold': безопасная политика)
+     K.arm(name, sid) → 'on' | 'hold'          — плечо ученика (если выключатель сработал — всегда 'hold': безопасная политика;
+                                                 пока в этом процессе не вызван await K.on(name) — тоже 'hold': состояние неизвестно)
      await K.observe(name, arm, y)             — счётчики n, Σy, Σy² по плечам (без учеников: только суммы)
      await K.check(name) → {tripped, d, lo, hi, n}  — Δ = on − hold (Уэлч, одностороннее z = 1,645); вред — верхняя граница < −harm при n ≥ minN
                                                    в каждом плече → откат, запись 'brk|name' и инцидент breaker_trip
      await K.on(name) → bool                   — вмешательство разрешено (не сработал выключатель)
-     await K.reset(name, stamp)                — снова включить только с пройденным чек-листом (safety/preflight.js → gate(...).ok)
+     await K.reset(name, stamp)                — снова включить только со штампом чек-листа {ok, at, r}: gate(r) пересчитывается здесь
+                                                 (safety/preflight.js), штамп — новее срабатывания
    По двойнику: pairs(d) — те же правила над парными Δ (seed), см. tools/agent/safety-power.js. */
 'use strict';
-const S=require('../store'), crypto=require('crypto');
+const S=require('../store'), crypto=require('crypto'), PF=require('./preflight');
 const DEF=Object.freeze({hold:0.1, minN:200, z:1.645, harm:0});
 const H=name=>({h:'brk|'+name, r:'0'});
 const u01=s=>parseInt(crypto.createHash('sha256').update(s).digest('hex').slice(0,8),16)/0x100000000;
@@ -27,7 +29,8 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('br
   const get=async name=>(await store.get(S.IX,H(name)))||Object.assign(H(name),{on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}, tripped:false});
   let cache={};
   async function on(name){ const x=await get(name); cache[name]=!x.tripped; return !x.tripped; }
-  function arm(name,sid){ if(cache[name]===false) return 'hold'; return u01(name+'|'+sid)<P.hold?'hold':'on'; }
+  /* fail-safe: состояние выключателя не проверено в этом процессе (короткоживущая функция) — безопасная политика */
+  function arm(name,sid){ if(cache[name]!==true) return 'hold'; return u01(name+'|'+sid)<P.hold?'hold':'on'; }
   async function observe(name,a,y){ const x=await get(name); if(a!=='on'&&a!=='hold') return x; y=Math.max(0,Math.min(1,+y||0));
     const g=x[a]; g.n++; g.s+=y; g.q+=y*y; await store.put(S.IX,x); return x; }
   async function check(name){ const x=await get(name);
@@ -38,7 +41,9 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('br
       if(o.blackbox) try{ await o.blackbox.log('breaker_trip',{code:name, n:x.on.n+x.hold.n}); }catch(e){}
       return Object.assign({tripped:true},w); }
     return Object.assign({tripped:false},w); }
-  async function reset(name,stamp){ if(!stamp||!stamp.ok) throw new Error('breaker: включить снова можно только с пройденным чек-листом (safety/preflight.js)');
+  async function reset(name,stamp){ const no=why=>{ throw new Error('breaker: включить снова можно только с пройденным чек-листом (safety/preflight.js): '+why); };
+    if(!stamp||!stamp.ok||!stamp.r||!PF.gate(stamp.r).ok) no('нет результатов чек-листа или они не пройдены');
+    const prev=await get(name); if(prev.tripped&&!(+stamp.at>+prev.at)) no('штамп старше срабатывания');
     const x=Object.assign(H(name),{on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}, tripped:false, reset:now()}); await store.put(S.IX,x); cache[name]=true; return x; }
   return {arm, observe, check, on, reset}; }
 
