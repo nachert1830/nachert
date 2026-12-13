@@ -60,9 +60,13 @@ jobs:
         env:
           EYES_MODEL: 'gpt://{folder}/qwen3.6-35b-a3b/latest'
           EYES_OPTS: '{"reasoning_effort":"none"}'
-        run: node lab/dz/test-path.js --n=${{ github.event.inputs.n || '21' }} --eyes=env --only=phone --out=live-shots/new || true
+          IN_N: ${{ github.event.inputs.n || '21' }}
+        run: node lab/dz/test-path.js --n="$IN_N" --eyes=env --only=phone --out=live-shots/new || true
       - name: Путь студента на сайте
-        run: node lab/dz/test-live.js --n=${{ github.event.inputs.n || '21' }} --far=${{ github.event.inputs.far || '1' }} --out=live-shots
+        env:
+          IN_N: ${{ github.event.inputs.n || '21' }}
+          IN_FAR: ${{ github.event.inputs.far || '1' }}
+        run: node lab/dz/test-live.js --n="$IN_N" --far="$IN_FAR" --out=live-shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

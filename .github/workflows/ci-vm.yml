@@ -53,6 +53,7 @@ jobs:
         if: inputs.action == 'create'
         env:
           TOKEN: ${{ inputs.token }}
+          IN_RUNNERS: ${{ inputs.runners }}
         run: |
           [ -n "$TOKEN" ] || { echo "::error::Нужен токен регистрации раннера: Settings → Actions → Runners → New self-hosted runner (строка --token)"; exit 1; }
           # подсеть в зоне: своя (nachert-ci-net) или любая существующая; нет — создать
@@ -62,7 +63,7 @@ jobs:
             [ -n "$NET" ] && [ "$NET" != null ] || NET=$($YC vpc network create --name nachert-ci-net --format json | jq -r .id)
             SUB=$($YC vpc subnet create --name nachert-ci-$ZONE --zone "$ZONE" --network-id "$NET" --range 10.77.0.0/24 --format json | jq -r .id)
           fi
-          node tools/ci-vm/render.js "$TOKEN" "$GITHUB_REPOSITORY" "${{ inputs.runners }}" > "$RUNNER_TEMP/user-data.yaml"
+          node tools/ci-vm/render.js "$TOKEN" "$GITHUB_REPOSITORY" "$IN_RUNNERS" > "$RUNNER_TEMP/user-data.yaml"
           $YC compute instance create --name "$NAME" --zone "$ZONE" --platform "$PLATFORM" \
             --cores "$CORES" --memory "$MEMORY" --core-fraction 100 --preemptible \
             --create-boot-disk image-folder-id=standard-images,image-family=ubuntu-2404-lts,size=30,type=network-ssd \
