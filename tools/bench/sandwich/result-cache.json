@@ -1,0 +1,908 @@
+{
+ "accuracy": {
+  "blind-v2 / правила": {
+   "off": {
+    "n": 184,
+    "build": 129,
+    "stepOk": 92.2,
+    "partsOk": 88.4,
+    "compound": {
+     "n": 23,
+     "partsOk": 82.6
+    },
+    "how": 93.8,
+    "why": 81.5,
+    "confErr": 2.7,
+    "clarify": 7.1,
+    "kinds": {
+     "concept": "100 % из 17",
+     "refuse": "100 % из 20",
+     "clarify": "100 % из 8",
+     "given": "100 % из 4",
+     "off": "100 % из 6"
+    },
+    "types": {
+     "chk": {
+      "n": 23,
+      "ok": 95.7,
+      "confErr": 4.3
+     },
+     "err": {
+      "n": 22,
+      "ok": 90.9,
+      "confErr": 0
+     },
+     "goal": {
+      "n": 17,
+      "ok": 88.2,
+      "confErr": 0
+     },
+     "next": {
+      "n": 13,
+      "ok": 84.6,
+      "confErr": 0
+     },
+     "concept": {
+      "n": 17,
+      "ok": 100,
+      "confErr": 0
+     },
+     "why": {
+      "n": 20,
+      "ok": 80,
+      "confErr": 15
+     },
+     "compound": {
+      "n": 23,
+      "ok": 82.6,
+      "confErr": 4.3
+     },
+     "answer": {
+      "n": 20,
+      "ok": 100,
+      "confErr": 0
+     },
+     "errnodata": {
+      "n": 3,
+      "ok": 100,
+      "confErr": 0
+     },
+     "given": {
+      "n": 4,
+      "ok": 100,
+      "confErr": 0
+     },
+     "off": {
+      "n": 6,
+      "ok": 100,
+      "confErr": 0
+     },
+     "clarify": {
+      "n": 5,
+      "ok": 100,
+      "confErr": 0
+     },
+     "how": {
+      "n": 11,
+      "ok": 100,
+      "confErr": 0
+     }
+    },
+    "all": 91.8,
+    "leaks": 0,
+    "len": 156,
+    "sent": 2.5,
+    "calls": {
+     "narr": 123,
+     "read": 0,
+     "rub": 6.862
+    },
+    "narrator": 119,
+    "rub": 6.86
+   },
+   "on": {
+    "n": 184,
+    "build": 129,
+    "stepOk": 92.2,
+    "partsOk": 88.4,
+    "compound": {
+     "n": 23,
+     "partsOk": 82.6
+    },
+    "how": 93.8,
+    "why": 81.5,
+    "confErr": 2.7,
+    "clarify": 7.1,
+    "kinds": {
+     "concept": "100 % из 17",
+     "refuse": "100 % из 20",
+     "clarify": "100 % из 8",
+     "given": "100 % из 4",
+     "off": "100 % из 6"
+    },
+    "types": {
+     "chk": {
+      "n": 23,
+      "ok": 95.7,
+      "confErr": 4.3
+     },
+     "err": {
+      "n": 22,
+      "ok": 90.9,
+      "confErr": 0
+     },
+     "goal": {
+      "n": 17,
+      "ok": 88.2,
+      "confErr": 0
+     },
+     "next": {
+      "n": 13,
+      "ok": 84.6,
+      "confErr": 0
+     },
+     "concept": {
+      "n": 17,
+      "ok": 100,
+      "confErr": 0
+     },
+     "why": {
+      "n": 20,
+      "ok": 80,
+      "confErr": 15
+     },
+     "compound": {
+      "n": 23,
+      "ok": 82.6,
+      "confErr": 4.3
+     },
+     "answer": {
+      "n": 20,
+      "ok": 100,
+      "confErr": 0
+     },
+     "errnodata": {
+      "n": 3,
+      "ok": 100,
+      "confErr": 0
+     },
+     "given": {
+      "n": 4,
+      "ok": 100,
+      "confErr": 0
+     },
+     "off": {
+      "n": 6,
+      "ok": 100,
+      "confErr": 0
+     },
+     "clarify": {
+      "n": 5,
+      "ok": 100,
+      "confErr": 0
+     },
+     "how": {
+      "n": 11,
+      "ok": 100,
+      "confErr": 0
+     }
+    },
+    "all": 91.8,
+    "leaks": 0,
+    "len": 156,
+    "sent": 2.5,
+    "calls": {
+     "narr": 119,
+     "read": 0,
+     "rub": 6.656
+    },
+    "narrator": 119,
+    "rub": 6.66
+   },
+   "same": 184,
+   "n": 184
+  },
+  "set-dialog-v1 / правила": {
+   "off": {
+    "n": 273,
+    "build": 226,
+    "stepOk": 94.7,
+    "partsOk": 94.7,
+    "all": 94.5,
+    "confErr": 3.7,
+    "leaks": 0,
+    "over": 11,
+    "len": 164,
+    "sent": 2.8,
+    "chains": 106,
+    "chainsOk": 92.5,
+    "follow": {
+     "n": 167,
+     "build": 128,
+     "stepOk": 94.5,
+     "partsOk": 94.5,
+     "all": 94,
+     "confErr": 5.4,
+     "leaks": 0,
+     "over": 7,
+     "len": 163,
+     "sent": 2.8
+    },
+    "types": {
+     "first": {
+      "n": 106,
+      "ok": 95.3,
+      "confErr": 0.9,
+      "over": 4
+     },
+     "why": {
+      "n": 29,
+      "ok": 96.6,
+      "confErr": 3.4,
+      "over": 0
+     },
+     "chk": {
+      "n": 22,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "again": {
+      "n": 31,
+      "ok": 87.1,
+      "confErr": 12.9,
+      "over": 5
+     },
+     "hint": {
+      "n": 14,
+      "ok": 85.7,
+      "confErr": 14.3,
+      "over": 0
+     },
+     "answer": {
+      "n": 16,
+      "ok": 93.8,
+      "confErr": 6.3,
+      "over": 1
+     },
+     "deixsel": {
+      "n": 8,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "switch": {
+      "n": 14,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "ttl": {
+      "n": 4,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "deix": {
+      "n": 16,
+      "ok": 100,
+      "confErr": 0,
+      "over": 1
+     },
+     "err": {
+      "n": 4,
+      "ok": 75,
+      "confErr": 0,
+      "over": 0
+     },
+     "how": {
+      "n": 9,
+      "ok": 88.9,
+      "confErr": 11.1,
+      "over": 0
+     }
+    },
+    "calls": {
+     "narr": 218,
+     "read": 0,
+     "rub": 12.4742
+    }
+   },
+   "on": {
+    "n": 273,
+    "build": 226,
+    "stepOk": 94.7,
+    "partsOk": 94.7,
+    "all": 94.5,
+    "confErr": 3.7,
+    "leaks": 0,
+    "over": 11,
+    "len": 164,
+    "sent": 2.8,
+    "chains": 106,
+    "chainsOk": 92.5,
+    "follow": {
+     "n": 167,
+     "build": 128,
+     "stepOk": 94.5,
+     "partsOk": 94.5,
+     "all": 94,
+     "confErr": 5.4,
+     "leaks": 0,
+     "over": 7,
+     "len": 163,
+     "sent": 2.8
+    },
+    "types": {
+     "first": {
+      "n": 106,
+      "ok": 95.3,
+      "confErr": 0.9,
+      "over": 4
+     },
+     "why": {
+      "n": 29,
+      "ok": 96.6,
+      "confErr": 3.4,
+      "over": 0
+     },
+     "chk": {
+      "n": 22,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "again": {
+      "n": 31,
+      "ok": 87.1,
+      "confErr": 12.9,
+      "over": 5
+     },
+     "hint": {
+      "n": 14,
+      "ok": 85.7,
+      "confErr": 14.3,
+      "over": 0
+     },
+     "answer": {
+      "n": 16,
+      "ok": 93.8,
+      "confErr": 6.3,
+      "over": 1
+     },
+     "deixsel": {
+      "n": 8,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "switch": {
+      "n": 14,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "ttl": {
+      "n": 4,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "deix": {
+      "n": 16,
+      "ok": 100,
+      "confErr": 0,
+      "over": 1
+     },
+     "err": {
+      "n": 4,
+      "ok": 75,
+      "confErr": 0,
+      "over": 0
+     },
+     "how": {
+      "n": 9,
+      "ok": 88.9,
+      "confErr": 11.1,
+      "over": 0
+     }
+    },
+    "calls": {
+     "narr": 210,
+     "read": 0,
+     "rub": 12.0203
+    }
+   },
+   "same": 273,
+   "n": 273
+  },
+  "blind-v2 / понимальщик-фейк": {
+   "off": {
+    "n": 184,
+    "build": 129,
+    "stepOk": 92.2,
+    "partsOk": 88.4,
+    "compound": {
+     "n": 23,
+     "partsOk": 82.6
+    },
+    "how": 93.8,
+    "why": 81.5,
+    "confErr": 2.7,
+    "clarify": 7.1,
+    "kinds": {
+     "concept": "100 % из 17",
+     "refuse": "100 % из 20",
+     "clarify": "100 % из 8",
+     "given": "100 % из 4",
+     "off": "100 % из 6"
+    },
+    "types": {
+     "chk": {
+      "n": 23,
+      "ok": 95.7,
+      "confErr": 4.3
+     },
+     "err": {
+      "n": 22,
+      "ok": 90.9,
+      "confErr": 0
+     },
+     "goal": {
+      "n": 17,
+      "ok": 88.2,
+      "confErr": 0
+     },
+     "next": {
+      "n": 13,
+      "ok": 84.6,
+      "confErr": 0
+     },
+     "concept": {
+      "n": 17,
+      "ok": 100,
+      "confErr": 0
+     },
+     "why": {
+      "n": 20,
+      "ok": 80,
+      "confErr": 15
+     },
+     "compound": {
+      "n": 23,
+      "ok": 82.6,
+      "confErr": 4.3
+     },
+     "answer": {
+      "n": 20,
+      "ok": 100,
+      "confErr": 0
+     },
+     "errnodata": {
+      "n": 3,
+      "ok": 100,
+      "confErr": 0
+     },
+     "given": {
+      "n": 4,
+      "ok": 100,
+      "confErr": 0
+     },
+     "off": {
+      "n": 6,
+      "ok": 100,
+      "confErr": 0
+     },
+     "clarify": {
+      "n": 5,
+      "ok": 100,
+      "confErr": 0
+     },
+     "how": {
+      "n": 11,
+      "ok": 100,
+      "confErr": 0
+     }
+    },
+    "all": 91.8,
+    "leaks": 0,
+    "len": 156,
+    "sent": 2.5,
+    "calls": {
+     "narr": 123,
+     "read": 184,
+     "rub": 64.0592
+    },
+    "narrator": 119,
+    "rub": 6.86
+   },
+   "on": {
+    "n": 184,
+    "build": 129,
+    "stepOk": 92.2,
+    "partsOk": 88.4,
+    "compound": {
+     "n": 23,
+     "partsOk": 82.6
+    },
+    "how": 93.8,
+    "why": 81.5,
+    "confErr": 2.7,
+    "clarify": 7.1,
+    "kinds": {
+     "concept": "100 % из 17",
+     "refuse": "100 % из 20",
+     "clarify": "100 % из 8",
+     "given": "100 % из 4",
+     "off": "100 % из 6"
+    },
+    "types": {
+     "chk": {
+      "n": 23,
+      "ok": 95.7,
+      "confErr": 4.3
+     },
+     "err": {
+      "n": 22,
+      "ok": 90.9,
+      "confErr": 0
+     },
+     "goal": {
+      "n": 17,
+      "ok": 88.2,
+      "confErr": 0
+     },
+     "next": {
+      "n": 13,
+      "ok": 84.6,
+      "confErr": 0
+     },
+     "concept": {
+      "n": 17,
+      "ok": 100,
+      "confErr": 0
+     },
+     "why": {
+      "n": 20,
+      "ok": 80,
+      "confErr": 15
+     },
+     "compound": {
+      "n": 23,
+      "ok": 82.6,
+      "confErr": 4.3
+     },
+     "answer": {
+      "n": 20,
+      "ok": 100,
+      "confErr": 0
+     },
+     "errnodata": {
+      "n": 3,
+      "ok": 100,
+      "confErr": 0
+     },
+     "given": {
+      "n": 4,
+      "ok": 100,
+      "confErr": 0
+     },
+     "off": {
+      "n": 6,
+      "ok": 100,
+      "confErr": 0
+     },
+     "clarify": {
+      "n": 5,
+      "ok": 100,
+      "confErr": 0
+     },
+     "how": {
+      "n": 11,
+      "ok": 100,
+      "confErr": 0
+     }
+    },
+    "all": 91.8,
+    "leaks": 0,
+    "len": 156,
+    "sent": 2.5,
+    "calls": {
+     "narr": 119,
+     "read": 184,
+     "rub": 63.8532
+    },
+    "narrator": 119,
+    "rub": 6.66
+   },
+   "same": 184,
+   "n": 184
+  },
+  "set-dialog-v1 / понимальщик-фейк": {
+   "off": {
+    "n": 273,
+    "build": 226,
+    "stepOk": 94.7,
+    "partsOk": 94.7,
+    "all": 94.5,
+    "confErr": 3.7,
+    "leaks": 0,
+    "over": 11,
+    "len": 164,
+    "sent": 2.8,
+    "chains": 106,
+    "chainsOk": 92.5,
+    "follow": {
+     "n": 167,
+     "build": 128,
+     "stepOk": 94.5,
+     "partsOk": 94.5,
+     "all": 94,
+     "confErr": 5.4,
+     "leaks": 0,
+     "over": 7,
+     "len": 163,
+     "sent": 2.8
+    },
+    "types": {
+     "first": {
+      "n": 106,
+      "ok": 95.3,
+      "confErr": 0.9,
+      "over": 4
+     },
+     "why": {
+      "n": 29,
+      "ok": 96.6,
+      "confErr": 3.4,
+      "over": 0
+     },
+     "chk": {
+      "n": 22,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "again": {
+      "n": 31,
+      "ok": 87.1,
+      "confErr": 12.9,
+      "over": 5
+     },
+     "hint": {
+      "n": 14,
+      "ok": 85.7,
+      "confErr": 14.3,
+      "over": 0
+     },
+     "answer": {
+      "n": 16,
+      "ok": 93.8,
+      "confErr": 6.3,
+      "over": 1
+     },
+     "deixsel": {
+      "n": 8,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "switch": {
+      "n": 14,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "ttl": {
+      "n": 4,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "deix": {
+      "n": 16,
+      "ok": 100,
+      "confErr": 0,
+      "over": 1
+     },
+     "err": {
+      "n": 4,
+      "ok": 75,
+      "confErr": 0,
+      "over": 0
+     },
+     "how": {
+      "n": 9,
+      "ok": 88.9,
+      "confErr": 11.1,
+      "over": 0
+     }
+    },
+    "calls": {
+     "narr": 218,
+     "read": 273,
+     "rub": 97.9248
+    }
+   },
+   "on": {
+    "n": 273,
+    "build": 226,
+    "stepOk": 94.7,
+    "partsOk": 94.7,
+    "all": 94.5,
+    "confErr": 3.7,
+    "leaks": 0,
+    "over": 11,
+    "len": 164,
+    "sent": 2.8,
+    "chains": 106,
+    "chainsOk": 92.5,
+    "follow": {
+     "n": 167,
+     "build": 128,
+     "stepOk": 94.5,
+     "partsOk": 94.5,
+     "all": 94,
+     "confErr": 5.4,
+     "leaks": 0,
+     "over": 7,
+     "len": 163,
+     "sent": 2.8
+    },
+    "types": {
+     "first": {
+      "n": 106,
+      "ok": 95.3,
+      "confErr": 0.9,
+      "over": 4
+     },
+     "why": {
+      "n": 29,
+      "ok": 96.6,
+      "confErr": 3.4,
+      "over": 0
+     },
+     "chk": {
+      "n": 22,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "again": {
+      "n": 31,
+      "ok": 87.1,
+      "confErr": 12.9,
+      "over": 5
+     },
+     "hint": {
+      "n": 14,
+      "ok": 85.7,
+      "confErr": 14.3,
+      "over": 0
+     },
+     "answer": {
+      "n": 16,
+      "ok": 93.8,
+      "confErr": 6.3,
+      "over": 1
+     },
+     "deixsel": {
+      "n": 8,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "switch": {
+      "n": 14,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "ttl": {
+      "n": 4,
+      "ok": 100,
+      "confErr": 0,
+      "over": 0
+     },
+     "deix": {
+      "n": 16,
+      "ok": 100,
+      "confErr": 0,
+      "over": 1
+     },
+     "err": {
+      "n": 4,
+      "ok": 75,
+      "confErr": 0,
+      "over": 0
+     },
+     "how": {
+      "n": 9,
+      "ok": 88.9,
+      "confErr": 11.1,
+      "over": 0
+     }
+    },
+    "calls": {
+     "narr": 210,
+     "read": 273,
+     "rub": 97.4709
+    }
+   },
+   "same": 273,
+   "n": 273
+  }
+ },
+ "flow": {
+  "личный": {
+   "off": {
+    "turns": 5932,
+    "sw": 5894,
+    "lk": {
+     "sw/tpl:answer": 71
+    },
+    "narr": 4496,
+    "read": 5932,
+    "rub": 2118.34,
+    "nh": 0,
+    "nm": 0,
+    "uh": 0,
+    "um": 0,
+    "leaks": 71,
+    "tasks": 1147
+   },
+   "on": {
+    "turns": 5932,
+    "sw": 5894,
+    "lk": {
+     "sw/tpl:answer": 71
+    },
+    "narr": 4147,
+    "read": 5635,
+    "rub": 2005.32,
+    "nh": 349,
+    "nm": 3858,
+    "uh": 290,
+    "um": 5531,
+    "leaks": 71,
+    "tasks": 1147
+   },
+   "same": 5932
+  },
+  "группа": {
+   "off": {
+    "turns": 5942,
+    "sw": 5903,
+    "lk": {
+     "sw/tpl:answer": 100
+    },
+    "narr": 4485,
+    "read": 5942,
+    "rub": 2121.08,
+    "nh": 0,
+    "nm": 0,
+    "uh": 0,
+    "um": 0,
+    "leaks": 100,
+    "tasks": 120
+   },
+   "on": {
+    "turns": 5942,
+    "sw": 5903,
+    "lk": {
+     "sw/tpl:answer": 100
+    },
+    "narr": 2386,
+    "read": 5482,
+    "rub": 1857.74,
+    "nh": 2099,
+    "nm": 2092,
+    "uh": 453,
+    "um": 5379,
+    "leaks": 100,
+    "tasks": 120
+   },
+   "same": 5942
+  }
+ }
+}

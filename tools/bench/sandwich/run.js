@@ -20,6 +20,15 @@ const SWR=require(path.join(ROOT,'server/lib/agent/ask/sw/rules')), SWF=require(
 const ARGS=process.argv.slice(2), SETA=(ARGS.find(a=>a.startsWith('--set='))||'--set=v1').slice(6), SETN=SETA==='blind'?'blind-v1':SETA==='blind2'?'blind-v2':SETA==='dialog'?'dialog-v1':'v1';
 let SET=JSON.parse(fs.readFileSync(path.join(__dirname,'set-'+SETN+'.json'),'utf8'));
 
+/* S5: счётчики вызовов моделей и ₽ (runtime/models.rub по usage фейка); fake — понимальщик-фейк для AGENT_ASK_SW=model: правила ВХОДА,
+   поданные как ответ модели (JSON-анкета), чтобы мерить кэш понимальщика без живой модели */
+const MOD=require(path.join(ROOT,'server/lib/agent/runtime/models'));
+function counted(o){ const n={narr:0, read:0, rub:0}; let cur=null; const good=FK.narrator('good');
+  const planner=async(m,t,x)=>{ n.narr++; const r=await good(m,t,x); n.rub+=+r.rub||0; return r; };
+  const reader=async msgs=>{ n.read++; const content=JSON.stringify(Object.assign(SWR.understand(msgs[1].content,cur),{src:'model'})), usage={prompt_tokens:Math.ceil(JSON.stringify(msgs).length/3), completion_tokens:Math.ceil(content.length/3)};
+    const rub=MOD.rub('aliceai-llm-flash',usage); n.rub+=rub; return {content, usage, rub}; };
+  return {n, models:{reader:o&&o.fake?reader:FK.reader(), planner}, ctx:c=>{ cur=c; }}; }
+
 /* оракул: анкета из эталона (как её заполнил бы идеальный понимальщик) */
 let gold=null;
 function oracle(text,ctx){ const g=gold.gold, C=ctx.C, I=require(path.join(ROOT,'server/lib/agent/ask/sw/objects')).index(C);
@@ -37,8 +46,8 @@ function oracle(text,ctx){ const g=gold.gold, C=ctx.C, I=require(path.join(ROOT,
   return Object.assign(base,{intent:'build', objs:[{l:null, pr:null, term:null, kind:'any', deix:/эт|вот/.test(text.toLowerCase()), unk:!/эт|вот/.test(text.toLowerCase())}]}); }
 
 async function run(mode,opt){ opt=opt||{}; if(opt.set) SET=opt.set; const st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
-  const cfg={on:true, ask:true, askSw:mode==='a'||mode==='b'||mode==='n'?'rules':mode==='m'?'model':'', askNarr:mode==='n', askMemo:ARGS.includes('--memo'), askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6};
-  let models={reader:FK.reader(), planner:mode==='n'?FK.narrator('good'):FK.planner()};
+  const cfg={on:true, ask:true, askSw:mode==='a'||mode==='b'||mode==='n'?(opt.fake?'model':'rules'):mode==='m'?'model':'', askNarr:mode==='n', askMemo:ARGS.includes('--memo')||!!opt.memo, askCache:!!opt.cache, askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6};
+  const CN=counted(opt); let models={reader:CN.models.reader, planner:mode==='n'?CN.models.planner:FK.planner()};
   if(mode==='m'||mode==='n'&&opt.live) models=require(path.join(ROOT,'server/lib/agent/runtime/models')).yandex(process.env);
   let rub=0, stopped=false;
   const G=ROUTE.agent({store:st, now, cfg, models, iamToken:()=>process.env.AGENT_TOKEN||''});
@@ -46,28 +55,29 @@ async function run(mode,opt){ opt=opt||{}; if(opt.set) SET=opt.set; const st=mem
   const replies=[], J1=[];
   try{ let i=0;
     for(const it of SET.items){ if(opt.maxRub&&rub>=opt.maxRub){ stopped=true; break; } gold=it; clock.t+=31*6e4; const C=T.taskOf({id:it.task.t, seed:it.task.seed, k:it.k, mode:'try'});
-      let o; try{ o=await G.ask.turn({C, k:it.k, mode:it.mode, text:it.q, sid:'bench'+mode+(++i), sel:it.sel||undefined, attempted:false}); }
+      CN.ctx({C, k:it.k, sel:it.sel||undefined}); let o; try{ o=await G.ask.turn({C, k:it.k, mode:it.mode, text:it.q, sid:'bench'+mode+(++i), sel:it.sel||undefined, attempted:false}); }
       catch(e){ o={text:'', ui:{}, trace:{err:String(e.message||e)}}; }
       const sw_=o.trace&&o.trace.sw||{}; rub+=(sw_.narr&&sw_.narr.rub||0)+(o.trace&&o.trace.model&&o.trace.model.rub||0);
       const r={id:it.id, text:o.text, ui:{choices:o.ui&&o.ui.choices||null, ask:o.ui&&o.ui.ask||null, hl:o.ui&&o.ui.hl||[]}, say:sw_.say||null, narr:sw_.narr?sw_.narr.why:null};
       replies.push(r); J1.push(Object.assign(J.judge(it,r),{via:o.ui&&o.ui.ask&&o.ui.ask.do||'', form:o.trace&&o.trace.sw?{src:o.trace.sw.src, objs:o.trace.sw.form.objs.map(b=>b.l||b.term||(b.deix?'эта':b.unk?'?':'')), parts:o.trace.sw.form.parts, why:o.trace.sw.res.why}:null})); } }
   finally{ SWR.understand=orig; }
-  const sum=J.summary(J1,SET.items.slice(0,J1.length)); sum.narrator=replies.filter(r=>r.say==='narrator').length; sum.rub=Math.round(rub*100)/100; if(stopped) sum.stopped='потолок ₽';
+  const sum=J.summary(J1,SET.items.slice(0,J1.length)); sum.calls={narr:CN.n.narr, read:CN.n.read, rub:Math.round(CN.n.rub*1e4)/1e4}; sum.narrator=replies.filter(r=>r.say==='narrator').length; sum.rub=Math.round(rub*100)/100; if(stopped) sum.stopped='потолок ₽';
   return {replies, judged:J1, summary:sum}; }
 
 /* S4: цепочки ходов (set-dialog-v1): один ученик на цепочку, часы между ходами — gap минут; d — с памятью диалога (askMemo) */
 async function runDialog(mode,opt){ opt=opt||{}; const set=opt.set||SET, st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
-  const cfg={on:true, ask:true, askSw:'rules', askNarr:mode==='dn', askMemo:mode==='d'||mode==='dn', askTimeout:8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6};
-  const G=ROUTE.agent({store:st, now, cfg, models:{reader:FK.reader(), planner:mode==='dn'?FK.narrator('good'):FK.planner()}, iamToken:()=>''});
+  const cfg={on:true, ask:true, askSw:opt.fake?'model':'rules', askNarr:mode==='dn', askMemo:mode==='d'||mode==='dn', askCache:!!opt.cache, askTimeout:8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6};
+  const CN=counted(opt), G=ROUTE.agent({store:st, now, cfg, models:{reader:CN.models.reader, planner:mode==='dn'?CN.models.planner:FK.planner()}, iamToken:()=>''});
   const replies=[], JC=[]; let i=0;
   for(const ch of set.items){ const sid='dlg'+mode+(++i), J1=[]; let prev=''; clock.t+=60*6e4;
     for(const tu of ch.turns){ clock.t+=(tu.gap||1)*6e4; const C=T.taskOf({id:ch.task.t, seed:ch.task.seed, k:ch.k, mode:'try'}); let o;
-      try{ o=await G.ask.turn({C, k:ch.k, mode:ch.mode, text:tu.q, sid, sel:tu.sel||undefined, attempted:false}); }catch(e){ o={text:'', ui:{}, trace:{err:String(e.message||e)}}; }
+      CN.ctx({C, k:ch.k, sel:tu.sel||undefined}); try{ o=await G.ask.turn({C, k:ch.k, mode:ch.mode, text:tu.q, sid, sel:tu.sel||undefined, attempted:false}); }catch(e){ o={text:'', ui:{}, trace:{err:String(e.message||e)}}; }
       const r={id:ch.id, q:tu.q, text:o.text, buttons:((o.ui&&o.ui.buttons)||[]).map(b=>b.act), ui:{choices:o.ui&&o.ui.choices||null, ask:o.ui&&o.ui.ask||null}};
       const j=J.judgeTurn(ch,tu,r,prev); j.via=o.ui&&o.ui.ask&&o.ui.ask.do||''; j.why=o.trace&&o.trace.sw&&o.trace.sw.res&&o.trace.sw.res.why||null;
       replies.push(r); J1.push(j); prev=o.text||''; }
     JC.push(J1); }
-  return {replies, judged:JC, summary:J.dsummary(JC)}; }
+  const sum=J.dsummary(JC); sum.calls={narr:CN.n.narr, read:CN.n.read, rub:Math.round(CN.n.rub*1e4)/1e4};
+  return {replies, judged:JC, summary:sum}; }
 
 const NAME={a:'запасной вход (правила + M1), шаблон S1', b:'анкета-оракул (только СЕРЕДИНА)', c:'прежнее T6 (без сэндвича)', m:'понимальщик на модели', n:'правила + рассказчик (фейк)', nl:'правила + рассказчик (живая модель)', d:'S4: правила + память диалога, шаблон', dn:'S4: правила + память + рассказчик (фейк)'};
 if(require.main===module)(async()=>{ const args=ARGS, modes=args.filter(a=>/^[abcmn]$/.test(a)), out=args.includes('--out'), miss=(args.find(a=>a.startsWith('--miss='))||'').slice(7);
@@ -88,4 +98,4 @@ if(require.main===module)(async()=>{ const args=ARGS, modes=args.filter(a=>/^[ab
   if(out){ const RF=path.join(__dirname,'result-'+SETN+(ARGS.includes('--after')?'-s3':'')+'.json'), prev=fs.existsSync(RF)?JSON.parse(fs.readFileSync(RF,'utf8')):{};
     Object.keys(res).forEach(m=>{ prev[m]={name:NAME[m], summary:res[m].summary, items:res[m].judged.map(o=>({id:o.id, ok:o.ok, kind:o.kind, steps:o.steps, confErr:o.confErr, leak:o.leak, len:o.len}))}; });
     fs.writeFileSync(RF,JSON.stringify(prev,null,1)+'\n'); } })().catch(e=>{ console.error(e); process.exit(1); });
-module.exports={run, runDialog};
+module.exports={run, runDialog, counted};
