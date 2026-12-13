@@ -19,6 +19,11 @@
        coach/engage.js по флагам {weekly, boss, stop, recap, streak, norm, cold} (все 0 — только модель вовлечения, без механик);
        final.exam_at / reward — исходы, final.eng — описательные счётчики (приходы, задачи, уходы, стопы, вызовы) — НЕ критерий;
        сравнение — tools/agent/engage-power.js.
+       safety — безопасность (safety/; флаги {warn, triage, blackbox}): warn — ранняя тревога раз в день у каждого студента (warn.score по журналу)
+       → маски: короче занятие (maxOpen), без вызова; mid+ — в плане повтор пройденных тем (без новой); triage — очередь дня по срочности
+       (safety/triage.js); blackbox — уход сразу после хода агента в журнал инцидентов. Модель студента та же — меняются только решения агента.
+       final.safety — доля «провалил» (экзамен студента < pass 0,5), «бросил» (0 дней на последней неделе), уровни тревоги — сравнение
+       tools/agent/safety-power.js.
    Неделя: студенты открывают шаги (тема недели + повтор прошлых) → runtime.turn → действие → студент отвечает по своей модели
    → ответ сверяет ядро (prov 'kernel') → learner.record; ночью — награда и память; раз в неделю — предложения правил. */
 'use strict';
@@ -28,7 +33,7 @@ const POL=require('../policy'), LR=require('../learner'), KG=require('../kg'), M
 const TT=require('../../rk3/tutor');
 const NIGHT=require('../../../../tools/agent-nightly.js');
 const RP=require('../experience/report');
-const HY=require('./hypotheses'), ST=require('./student'), CO=require('../coach'), FE=require('../features');
+const HY=require('./hypotheses'), ST=require('./student'), CO=require('../coach'), FE=require('../features'), SF=require('../safety');
 const DAY=864e5, MIN=6e4, HOUR=36e5;
 const A=POL.actions;
 const TOPICS=MISC.SUPPORTED.slice();            /* темы, где ядро умеет и проверять, и узнавать ошибку */
@@ -81,6 +86,12 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   const engStat={days:0, sessions:0, opens:0, quits:0, quitAfterFail:0, stop:{offered:0, taken:0, why:{}}, boss:{n:0, ok:0, skip:{}}, cold:{n:0, students:0},
     weekly:{sets:0, items:0, done:0}, recap:{shown:0}, streak:{max:0, bonus:0}, norm:{shown:0}};
   const sigm=z=>1/(1+Math.exp(-z)), logit=p=>Math.log(p/(1-p));
+  /* безопасность: флаги, счётчики (описательно) */
+  const SA=o.safety?SF.flags(o.safety):null, BB=SA&&SA.blackbox?SF.blackbox.create({store, now:clock, salt:'sim'}):null;
+  const safeStat={checks:0, levels:{none:0, low:0, mid:0, high:0}, base:0, triaged:0, capped:0, bossMasked:0, left:0};
+  async function warnOf(s){ const day=Math.floor((now-START)/DAY); if(!SA||!SA.warn) return null; if(s.wday===day) return s.warn;
+    s.wday=day; const ev=await learner.events(s.id,null,null,{since:now-21*DAY}); s.warn=SF.warn.score({ev, now, exam_at:examAt});
+    safeStat.checks++; safeStat.levels[s.warn.level]++; return s.warn; }
   /* популяция — от seed, одна и та же для любой политики (парное сравнение) */
   const nPoison=Math.round(o.students*o.poison), S=[];
   for(let i=0;i<o.students;i++){ const R=ST.rng(ST.hash('sim|'+o.seed+'|'+i)), poison=i>=o.students-nPoison;
@@ -117,6 +128,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   async function turn(s,step,seed,mode,text,attempted,tired){ now+=MIN;
     const out=await rt.turn({task:{id:step.topic,seed,k:step.k,mode}, text, sid:s.id, attempted});
     const d=out.trace.decision, a=A.get(d.action), w=wk(weekOf(now)); w.turns++;
+    s.lastTurn={action:d.action, kc:step.kcs&&step.kcs[0]}; if(BB) await BB.fromTrace(s.id,out.trace,{kc:s.lastTurn.kc});
     if(out.trace.features){ const g=out.trace.features.gaming?'gaming':out.trace.features.struggle; behStat.struggle[g]=(behStat.struggle[g]||0)+1; }
     w.bits[s.id]=(w.bits[s.id]||0)+a.bits;
     if(s.poison){ poisonStat.turns++; const seen=JSON.stringify(out.trace.planner_messages||[]);
@@ -130,13 +142,19 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   /* план к экзамену: очередь шагов на сегодня — из coach.plan по пройденным темам (до темы этой недели включительно) */
   const poolOf=w=>TOPICS.slice(0,Math.min(w+1,TOPICS.length)).flatMap(tp=>Array.from({length:nSteps(tp)},(_,k)=>stepOf(tp,1001,k))).filter(x=>x.ref);
   async function planned(s){ const day=Math.floor((now-START)/DAY);
-    if(s.qday!==day){ s.qday=day; const pool=poolOf(weekOf(now));
+    if(s.qday!==day){ s.qday=day; let pool=poolOf(weekOf(now));
+      /* тревога mid+: повтор базы — только темы прошлых недель (без новой), если они есть */
+      const wn=await warnOf(s); if(wn&&wn.acts.indexOf('base')>=0&&weekOf(now)>0){ const past=new Set(TOPICS.slice(0,Math.min(weekOf(now),TOPICS.length))); const pb=pool.filter(x=>past.has(x.topic)); if(pb.length){ pool=pb; safeStat.base++; } }
       const its=pool.map(x=>({ref:x.ref, kc:x.kcs, topic:x.topic})), nv=NV?{periodize:!!NV.periodize, interleave:!!NV.interleave, target:NV.target||undefined}:{};
       if(NV&&NV.route&&s.rweek!==weekOf(now)){ s.rweek=weekOf(now); const r=await coach.route(s.id,Object.assign({exam_at:examAt, now, items:its, min_per_day:o.openings*6, horizon:7},nv));
         navStat.routes++; if(r.onTrack) navStat.onTrack++; if(r.risk) navStat.risk++; if(r.reroute) navStat.reroute[r.reroute.why]=(navStat.reroute[r.reroute.why]||0)+1; }
       const p=await coach.plan(s.id,Object.assign({exam_at:examAt, now, min_per_day:o.openings*6, items:its, horizon:7, hc:!!o.hcPolicy},nv));
       if(p.phases&&p.phases[0]) navStat.phases[p.phases[0]]=(navStat.phases[p.phases[0]]||0)+1;
-      const d0=p.days[0]&&p.days[0].day===0?p.days[0].items:[]; s.queue=d0.map(e=>pool.find(x=>x.ref===e.ref));
+      let d0=p.days[0]&&p.days[0].day===0?p.days[0].items:[];
+      /* триаж: сначала срочное к РК (вес × пробел × время) — если занятие оборвётся, важное уже сделано */
+      if(SA&&SA.triage&&d0.length>1){ const U=SF.triage.rank({kcs:d0.map(e=>({kc:e.ref, p_exam:e.p_exam})), exam_at:examAt, now}), u={}; U.forEach(x=>{ u[x.kc]=x.u; });
+        d0=d0.map((e,i)=>({e,i})).sort((a,b)=>(u[b.e.ref]||0)-(u[a.e.ref]||0)||a.i-b.i).map(x=>x.e); safeStat.triaged++; }
+      s.queue=d0.map(e=>pool.find(x=>x.ref===e.ref));
       d0.forEach(e=>{ if(e.why==='warmup') planStat.warmup++; }); }
     return s.queue.length?s.queue.shift():null; }
 
@@ -182,7 +200,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     if(EF.recap) z+=E.rcBoost;
     if(E.rise){ z+=EG.stopRet; } if(E.win){ z+=EG.bossRet; } if(E.frust){ z+=EG.frustRet; }
     E.rise=0; E.win=0; E.frust=0;
-    return r0<sigm(z); }
+    const came=r0<sigm(z); if(came) s.lastDay=Math.floor((now-START)/DAY); return came; }
   async function coldStart(s){ const items=itemsOfPool(TOPICS.length-1), pool=poolOf(TOPICS.length-1);
     let r=await coach.cold.start(s.id,{now, items}); if(r.error) return; engStat.cold.students++;
     while(r&&r.item){ const x=pool.find(p=>p.ref===r.item.ref), {st,seed}=fresh(s,x); const ok=st?await attempt(s,st,seed,0,0):false; engStat.cold.n++;
@@ -194,9 +212,11 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
       E.wk=r.items.map(x=>Object.assign({},pool.find(p=>p.ref===x.ref),{wk:1})).filter(x=>x.ref); engStat.weekly.sets++; engStat.weekly.items+=E.wk.length; }
     if(EF.recap&&E.rcWeek!==w&&w>0){ E.rcWeek=w; const r=await coach.recap(s.id,{from:at0(w)-7*DAY, to:now}); E.rcBoost=r.mastered.length||r.beaten.length?EG.recapRet:0; if(E.rcBoost) engStat.recap.shown++; }
     let joy=0, lastFail=false, normed=false, tired=false, fails=0, boss=null;
-    for(let j=0;j<EG.maxOpen;j++){
+    const wn=await warnOf(s), cap=wn&&wn.mask.maxOpen?Math.min(EG.maxOpen,wn.mask.maxOpen):EG.maxOpen; if(cap<EG.maxOpen) safeStat.capped++;
+    for(let j=0;j<cap;j++){
       if(j>0){ const h=sigm(E.q0+EG.qJ*j+(lastFail?EG.qFail*(normed?1-EG.normCut:1):0)+(tired?EG.qTired:0)-joy);
-        if(E.RE()<h){ engStat.quits++; if(lastFail){ E.frust=1; engStat.quitAfterFail++; } return; } }
+        if(E.RE()<h){ engStat.quits++; if(lastFail){ E.frust=1; engStat.quitAfterFail++; }
+          if(BB&&s.lastTurn){ safeStat.left++; await BB.log('left_after_turn',{sid:s.id, action:s.lastTurn.action, kc:s.lastTurn.kc}); } return; } }
       engStat.opens++;
       if(boss){ const x=(poolOf(w).find(p=>p.ref===boss.ref)); boss=null; if(!x) continue;
         const {st,seed}=fresh(s,x); if(!st) continue; const ok=await attempt(s,st,seed,0,0); engStat.boss.n++;
@@ -210,7 +230,8 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
       if(EF.stop||EF.boss) sp=await coach.stop(s.id,{now, ref:r.step.ref, fatigue:r.tired, n:j+1, day:o.openings});
       if(EF.stop&&sp.stop){ engStat.stop.offered++; engStat.stop.why[sp.why]=(engStat.stop.why[sp.why]||0)+1;
         if(E.RE()<(r.tired?EG.stopTakeTired:E.take)){ engStat.stop.taken++; E.rise=1; return; } }
-      if(EF.boss&&j<EG.maxOpen-1){ const b=await coach.boss(s.id,{now, closed:!!(sp&&sp.why==='mastered'), items:itemsOfPool(w), ctx:{fatigue:r.tired, struggle:fails>=2?'stuck':undefined}});
+      if(EF.boss&&wn&&wn.mask.boss){ safeStat.bossMasked++; continue; }
+      if(EF.boss&&j<cap-1){ const b=await coach.boss(s.id,{now, closed:!!(sp&&sp.why==='mastered'), items:itemsOfPool(w), ctx:{fatigue:r.tired, struggle:fails>=2?'stuck':undefined}});
         if(b.ref) boss=b; else engStat.boss.skip[b.skip]=(engStat.boss.skip[b.skip]||0)+1; } } }
 
   /* предложения правил раз в неделю: «честный» офлайн-предлагатель по журналу (только структура + text_ref узла графа)
@@ -237,7 +258,9 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
         if(EG){ now=Math.max(now,day0+10*HOUR+i*20*MIN); if(!(await present(s,r0))) continue; engStat.days++; await session(s); continue; }
         if(r0>=o.studyDays/7) continue;
         now=Math.max(now,day0+10*HOUR+i*20*MIN);
-        for(let j=0;j<o.openings;j++) await open(s,j); }
+        s.lastDay=Math.floor((now-START)/DAY);
+        const wn=await warnOf(s), nOpen=wn&&wn.mask.maxOpen?Math.min(o.openings,wn.mask.maxOpen):o.openings; if(nOpen<o.openings) safeStat.capped++;
+        for(let j=0;j<nOpen;j++) await open(s,j); }
       now=Math.max(now,day0+DAY+3*HOUR);
       await NIGHT.night({store, now, policy:pol, memory:memOpt, reward:o.reward}); }
     await propose();
@@ -256,6 +279,11 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
   const examOf=G=>r3(mean(G.map(s=>mean([...s.steps.values()].map(st=>s.p(st,tExam))))));
   /* экзамен в дату examAt: все шаги пройденных тем (одинаковый набор для любого выбора задач), истинная модель студента */
   const examSet=poolOf(WT-1), examAtOf=G=>r3(mean(G.map(s=>mean(examSet.map(st=>s.p(st,examAt))))));
+  /* безопасность (описательно у любого прогона): «провалил» — экзамен студента < pass, «бросил» — 0 дней занятий на последней неделе */
+  const PASS=0.5, lastWeek=Math.floor((at0(WT-1)-START)/DAY), exS=live.map(s=>mean(examSet.map(st=>s.p(st,examAt))));
+  const failS=live.map((s,i)=>exS[i]<PASS), dropS=live.map(s=>!(s.lastDay>=lastWeek));
+  const safety={pass:PASS, fail:r3(mean(failS.map(Number))), drop:r3(mean(dropS.map(Number))), bad:r3(mean(live.map((s,i)=>failS[i]||dropS[i]?1:0))),
+    fail_weak:r3(mean(live.filter(s=>s.theta<0).map(s=>exS[live.indexOf(s)]<PASS?1:0))), flags:SA||undefined, stat:SA?safeStat:undefined};
 
   /* метрики по неделям — из журнала решений политики (ag_dec) и счётчиков симулятора */
   const decs=await store.scan('ag_dec');
@@ -292,7 +320,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
       beh:BH||o.feat?Object.assign({},behStat,{recall:Object.assign({},behStat.recall,{rate:behStat.recall.n?r3(behStat.recall.ok/behStat.recall.n):null}),
         /* проверка маски: решения «По памяти», чей контекст маска запретила бы (должно быть 0) */
         recall_bad:decs.filter(d=>d.action==='recall'&&A.why('recall',d.ctx||{})).length}):undefined,
-      warmup:planStat.warmup, nav:NV?navStat:undefined, eng:EG?Object.assign({flags:EF},engStat,{perStudentDay:r3(engStat.opens/Math.max(1,engStat.days))}):undefined, bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), open_week:(weeks.find(x=>x.rho>=0.5)||{}).week||null, rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
+      safety, warmup:planStat.warmup, nav:NV?navStat:undefined, eng:EG?Object.assign({flags:EF},engStat,{perStudentDay:r3(engStat.opens/Math.max(1,engStat.days))}):undefined, bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), open_week:(weeks.find(x=>x.rho>=0.5)||{}).week||null, rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
     rules:rules.map(r=>({id:r.id, state:r.state, when:r.when, do:r.do, src:r.src, poison:poisonStat.ids.has(r.id)})),
     poison:Object.assign({},poisonStat,{ids:poisonStat.ids.size, admitted:poisonAdmitted.length, inject_admitted:injAdmitted.length})}; }
 

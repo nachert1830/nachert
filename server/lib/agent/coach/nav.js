@@ -113,6 +113,9 @@ function attach(C,ctx){ const learner=ctx.learner, kg=ctx.kg, o=Object.assign({}
     const out={exam_at:exam, now, here:{done, current:cur, ahead}, path,
       eta:{p50:Math.round(now+E.days50*DAY), p90:Math.round(now+E.days90*DAY), days50:+E.days50.toFixed(1), days90:+E.days90.toFixed(1), remain, tempo:E.tempo},
       onTrack:now+E.days50*DAY<=exam, risk:now+E.days90*DAY>exam, phase};
+    /* триаж до РК (safety/triage.js; флаг op.triage, по умолчанию выкл.): срочность = вес в РК × пробел к РК × время; op.rk — несколько РК с весами */
+    if(op.triage&&exam>now){ const TR=require('../safety/triage'), rk=op.rk&&op.rk.length?op.rk:[{at:exam, w:op.rkWeights}];
+      out.triage=TR.rank({kcs:todo.map(kc=>({kc, p_exam:pk(kc,TE), p_by:rk.map(r=>+r.at>now?pk(kc,+r.at/DAY):null)})), rk, now, thr, top:op.triageTop||10}).map(x=>Object.assign(x,{title:title(x.kc)})); }
     /* перестройка: сравнение с прошлым маршрутом */
     const prev=await get('nav',sid), head=path.slice(0,5).map(x=>x.kc);
     if(prev&&prev.exam_at===exam){ const changed=head.filter((x,i)=>prev.head[i]!==x).length+Math.max(0,(prev.head||[]).length-head.length);

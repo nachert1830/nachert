@@ -21,7 +21,9 @@ async function night(o){ const store=o.store, now=o.now, name=o.name||'main';
   const pol=o.policy||createPolicy({store, name, now:()=>now});
   const rw=await X.reward.run(Object.assign({},o.reward||{},{store, policy:pol, now:()=>now, qmatrix:KG.qmatrix, name}));
   const mem=X.createMemory(Object.assign({store, now:()=>now},o.memory||{})), cur=await mem.curate();
-  return {reward:rw, memory:cur.changes}; }
+  /* чёрный ящик (safety/blackbox.js; только при o.blackbox): сводка инцидентов за прошедшие сутки — разработчику, без текста и ПДн */
+  let incidents; if(o.blackbox){ const BB=require('../server/lib/agent/safety/blackbox'); incidents=await BB.create({store}).summary(now-864e5,now); }
+  return incidents?{reward:rw, memory:cur.changes, incidents}:{reward:rw, memory:cur.changes}; }
 
 /* снимки свёртки модели ученика для активных вчера и сегодня (дневная нагрузка — O(хвост)), затем срок хранения */
 async function longMemory(o){ const store=o.store, now=o.now, LR=require('../server/lib/agent/learner'), PV=require('../server/lib/agent/privacy');
@@ -52,7 +54,9 @@ async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(s=>co
   const ltm=await longMemory({store, now, days:env.AGENT_RETAIN_DAYS});
   say('Долгая память: снимков '+ltm.compacted+', забыто по сроку хранения '+ltm.forgot+'.');
   if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty', ltm}; }
-  const applied=await night({store, now});
+  const BBon=require('../server/lib/agent/safety').live(env).flags.blackbox;   /* AGENT_SAFETY=blackbox — сводка инцидентов */
+  const applied=await night({store, now, blackbox:!!BBon});
+  if(applied.incidents) say(require('../server/lib/agent/safety/blackbox').text(applied.incidents));
   const r=await RP.report({store, now}); r.applied=applied;
   const rw=applied.reward;
   say(RP.text(r));
