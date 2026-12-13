@@ -93,8 +93,8 @@ function apply(f,mem,text,ctx){ const C=ctx.C, k=ctx.k|0, t=low(text), none={for
     if(lx&&lx.top.length===1&&lx.top[0]!==mem.j&&lx.score>=3&&lx.score>=1.5*lx.second&&!(lx.sc[mem.j]>0)) return none;
     if(!cont&&(terms.length||kw.length)) return none;
     return mk({parts:fp, step:mem.j, kw:f.kw||[]},{use:true, why:'часть про шаг прошлого хода'}); }
-  /* памяти нет: голое «а почему?» / «а как проверить?» — про текущий шаг */
-  if(!terms.length&&!(f.kw||[]).length&&cont&&fp.every(p=>['why','chk','err','goal','how'].indexOf(p)>=0)) return mk({parts:fp, step:k},{use:true, why:'без памяти — текущий шаг'});
+  /* памяти нет: голое «а почему?» / «а как проверить?» — про текущий шаг; «где ошибка» без памяти — как в S3 (просим попытку, не выдумываем) */
+  if(!terms.length&&!(f.kw||[]).length&&cont&&fp.every(p=>['why','chk','goal','how'].indexOf(p)>=0)) return mk({parts:fp, step:k},{use:true, why:'без памяти — текущий шаг'});
   return none; }
 
 module.exports={create, apply, partsOf, TTL, RX_AGAIN};

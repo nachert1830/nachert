@@ -68,6 +68,7 @@ test('TTL 15 мин и другой шаг студента: памяти нет
   const C=task('perp',2,3), A=agent(true);
   await A.ask(C,3,'как построить точку 1','u8'); A.c.t+=16*6e4;
   const a=await A.ask(C,3,'а почему?','u8'); assert.deepEqual(a.ui.ask.sw.steps,[3]);
+  const e=await A.ask(C,3,'проверь, где я ошибся','u10'); assert.equal(e.ui.ask.do,'clarify','«где ошибка» без памяти — просим попытку, как в S3');
   await A.ask(C,3,'как построить точку 1','u9'); const C2=task('perp',2,2); const b=await A.ask(C2,2,'а почему?','u9'); assert.deepEqual(b.ui.ask.sw.steps,[2],'студент перешёл на другой шаг — память не та');
 });
 

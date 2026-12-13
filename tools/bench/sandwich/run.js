@@ -7,6 +7,7 @@
    диалога (AGENT_ASK_MEMO=1); режим a на этом наборе — S3 без памяти. Между ходами часы идут на gap минут (по умолчанию 1).
    Те же объекты, что у функции (route.agent: рантайм, ученик, ledger, ask), вызов ask.turn; у каждого вопроса свой ученик (ступени не копятся).
    node tools/bench/sandwich/run.js [a|b|c|m|n …] [--set=blind] [--live] [--max-rub=N] [--out] [--miss=a]
+     --memo — S4: с памятью диалога (AGENT_ASK_MEMO=1); на наборах из одиночных вопросов памяти нет — проверка, что ничего не сломано
      →  --out пишет result-<набор>.json и out-<режим>[-blind|-blind2].json (ответы для судьи-модели); --after — в result-<набор>-s3.json (замер после S3) */
 'use strict';
 const fs=require('fs'), path=require('path');
@@ -36,7 +37,7 @@ function oracle(text,ctx){ const g=gold.gold, C=ctx.C, I=require(path.join(ROOT,
   return Object.assign(base,{intent:'build', objs:[{l:null, pr:null, term:null, kind:'any', deix:/эт|вот/.test(text.toLowerCase()), unk:!/эт|вот/.test(text.toLowerCase())}]}); }
 
 async function run(mode,opt){ opt=opt||{}; if(opt.set) SET=opt.set; const st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
-  const cfg={on:true, ask:true, askSw:mode==='a'||mode==='b'||mode==='n'?'rules':mode==='m'?'model':'', askNarr:mode==='n', askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6};
+  const cfg={on:true, ask:true, askSw:mode==='a'||mode==='b'||mode==='n'?'rules':mode==='m'?'model':'', askNarr:mode==='n', askMemo:ARGS.includes('--memo'), askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6};
   let models={reader:FK.reader(), planner:mode==='n'?FK.narrator('good'):FK.planner()};
   if(mode==='m'||mode==='n'&&opt.live) models=require(path.join(ROOT,'server/lib/agent/runtime/models')).yandex(process.env);
   let rub=0, stopped=false;
