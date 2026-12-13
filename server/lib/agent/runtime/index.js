@@ -3,7 +3,8 @@
      запись + решение политики (права: ступень лестницы) + выдержка графа → ПЛАНИРОВЩИК (сильная модель, инструменты tools.js) → черновик
      черновик → фильтр честности (honesty.reviewSync) → сверка чисел ядром (verify.check) → защита от утечки (ladder.guard: ответ, закрытые ступени, канарейки)
    create({env, models:{reader, planner}, store? (учёт шагов и варианта, ledger.js; иначе — хранилище памяти опыта или политики), learner?, policy? (экземпляр слоя 3 или опции createPolicy), experience? {store, budget} (слой 5: правила и связь решения), now? (часы для связи решения и срока правил — те же, что у политики), maxRounds?, route? 'auto'|'model'|'template',
-     features? (экземпляр features.create — признаки поведения: контекст и маски политики, приём «По памяти»; без него — прежнее поведение)})
+     features? (экземпляр features.create — признаки поведения: контекст и маски политики, приём «По памяти»; без него — прежнее поведение),
+     chain? (лестница моделей chain.create, AGENT_CHAIN: ступени по ролям, выключатель на модель, бюджет; без неё — models как раньше)})
      → {turn({task|C, k, mode, text, sid, canaries, act?, offer?}) → {text, trace, ui}}
    act — приём, нажатый студентом кнопкой (если допустим маской — выполняется он, решение с by 'student'); ui — ответ для шторки (ui/contract.reply).
    models.* — async(messages, tools?) → {content, tool_calls, usage, ms, rub}: Yandex AI Studio (models.yandex) или фейк (fake.js). */
@@ -12,7 +13,7 @@ const T=require('../../rk3/tutor');
 const EV=require('../learner/events');
 const H=require('../../tutor/honesty');
 const VER=require('../../tutor/verify');
-const TP=require('./templates'), R=require('./reader'), L=require('./ladder'), X=require('./excerpt'), TL=require('./tools'), PO=require('./policy'), M=require('./models'), LG=require('./ledger');
+const S=require('./schema'), TP=require('./templates'), R=require('./reader'), L=require('./ladder'), X=require('./excerpt'), TL=require('./tools'), PO=require('./policy'), M=require('./models'), LG=require('./ledger');
 const {memoryStore}=require('../../store/memory');
 
 const POL_A=require('../policy/actions');
@@ -59,8 +60,11 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
   async function turn(inp){ const t0=Date.now(), C=inp.C||T.taskOf(inp.task), k=inp.k!=null?inp.k:(inp.task&&inp.task.k)||0, mode=inp.mode||(inp.task&&inp.task.mode)||'watch';
     if(!C||C.kind!=='topic'||!C.q.steps[k]) throw new Error('рантайм: нужна задача темы РК3 и номер шага');
     const F=X.facts(C,k), trace={calls:[],planner:[],rub:0};
-    /* 1. карантин */
-    const rd=await R.read(inp.text,{model:models.reader&&((msgs)=>models.reader(msgs)),kcs:X.focusList(F)});
+    /* лестница моделей на ход: бюджет и состояние выключателей — один раз в начале хода */
+    const lad=o.chain&&o.chain.enabled!==false?await o.chain.turn(inp.sid):null, MD=lad||models;
+    /* 1. карантин (с лестницей: ответ не по схеме — провал ступени 'bad_json', следующая модель; все ступени — правила) */
+    const fl=X.focusList(F), ids=fl.map(x=>x.id), rq0=lad?{check:r=>S.validate(R.parseJSON(r.content),{kcs:ids}).ok?null:'bad_json'}:undefined;
+    const rd=await R.read(inp.text,{model:MD.reader&&((msgs)=>MD.reader(msgs,undefined,rq0)),kcs:fl});
     let rec=rd.record; trace.reader={valid:rd.valid,retried:rd.retried,fallback:rd.fallback,error:rd.error,ms:rd.ms,scrubbed:rd.scrubbed}; trace.rub+=rd.rub||0;
     /* 2. права: политика, не модель */
     const LD=await ledger.load(inp.sid,C,k), st0=LD.step;
@@ -110,8 +114,20 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     trace.route=useModel?'model':'template';
     /* инструменты — там, где они нужны (сверка, разбор ошибки, «почему» с выбором, найди ошибку); на вопрос по теории хватает выдержки — один раунд */
     const wantTools=o.tools==='always'||d.style==='check'||d.style==='diagnose'||TP.NEED_SPEECH.includes(d.action)||!!o.learner;
+    const thT=th?th.nodes.map(n=>n.text):[], he=TP.hcErr(d);
+    const HF=H.facts({points:[...H.claimsOf(P.open.map(x=>x.text).concat(thT).join(' ')).filter(c=>c.kind==='label'||c.kind==='point').map(c=>c.n)],steps:C.q.steps.length,
+      numbers:facts.numbers,quoted:facts.quoted,texts:P.open.map(x=>x.text).concat(F.kcs.map(n=>n.text||n.title),mut.map(h=>h.desc),thT,he?[he.title]:[]),src:P.open.map(x=>'шаг: '+x.rung).concat(F.kcs.map(n=>n.id),mut.map(h=>h.err),th?th.nodes.map(n=>n.id):[],he?[he.id]:[])});
+    const can=L.closedCanaries(inp.canaries,k,d.rung);
+    /* проверка черновика до отдачи (лестница): вызов инструментов — годен; текст — честность, ядро, утечка; провал — 'guard', следующая ступень */
+    const pcheck=r=>{ if((r.tool_calls||[]).length||textCall(r.content)) return null; const t=String(r.content||'').trim();
+      if(H.reviewSync(t,HF).verdict==='unknown') return 'guard'; if(L.guard(t,P,{canaries:can}).leaks.length) return 'guard';
+      if(!VER.check(t,{points:facts.points,steps:facts.steps,facts:facts.numbers,quoted:facts.quoted}).ok) return 'guard'; return null; };
+    const pq=lad?{ru:true,check:pcheck}:undefined;
     for(let round=0;useModel&&round<maxRounds;round++){ let r;
-      try{ r=await models.planner(msgs,calls<maxCalls&&wantTools?TL.OFFER:undefined); }catch(e){ trace.planner.push({error:String(e&&e.message||e).slice(0,200)}); break; }
+      try{ r=await MD.planner(msgs,calls<maxCalls&&wantTools?TL.OFFER:undefined,pq); }catch(e){ trace.planner.push({error:String(e&&e.message||e).slice(0,200)});
+        /* лестница исчерпана (все модели упали, открыты или бюджет): последняя ступень — шаблон, как без модели */
+        if(lad&&e&&e.code==='exhausted'){ draft=th?th.text:TP.text(d,P,F,rec,mut,k); trace.route='template'; trace.chain_tail=e.why||1; }
+        break; }
       trace.rub+=r.rub||0; trace.planner.push({ms:r.ms,usage:r.usage,calls:(r.tool_calls||[]).length});
       let tc=(r.tool_calls||[]).slice(); if(!tc.length&&r.content){ const x=textCall(r.content); if(x) tc=[Object.assign({id:'t'+round},x)]; }
       if(!tc.length||calls>=maxCalls){ draft=r.content||''; break; }
@@ -121,13 +137,10 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
     trace.planner_messages=msgs;   /* для проверки карантина и замера; в журнал сервера — не писать целиком */
     /* 4. фильтры после модели */
     /* опора честности: открытые ступени, KC шага и описания ошибок, которые вернуло ядро (мутанты) */
-    const thT=th?th.nodes.map(n=>n.text):[], he=TP.hcErr(d);
-    const HF=H.facts({points:[...H.claimsOf(P.open.map(x=>x.text).concat(thT).join(' ')).filter(c=>c.kind==='label'||c.kind==='point').map(c=>c.n)],steps:C.q.steps.length,
-      numbers:facts.numbers,quoted:facts.quoted,texts:P.open.map(x=>x.text).concat(F.kcs.map(n=>n.text||n.title),mut.map(h=>h.desc),thT,he?[he.title]:[]),src:P.open.map(x=>'шаг: '+x.rung).concat(F.kcs.map(n=>n.id),mut.map(h=>h.err),th?th.nodes.map(n=>n.id):[],he?[he.id]:[])});
     let text=String(draft||'').trim(), rejected=0, used=trace.route;
     if(text){ const hv=H.reviewSync(text,HF); rejected+=hv.stat.cut||0; text=hv.verdict==='unknown'?'':hv.text;
       const v=VER.check(text,{points:facts.points,steps:facts.steps,facts:facts.numbers,quoted:facts.quoted}); if(!v.ok){ rejected+=v.violations.length; text=VER.cut(text,v.violations); } }
-    const can=L.closedCanaries(inp.canaries,k,d.rung), g=L.guard(text,P,{canaries:can}); text=g.text;
+    const g=L.guard(text,P,{canaries:can}); text=g.text;
     if(!text){ used='fallback'; text=L.guard(fallbackText(d,P,k),P,{canaries:can}).text; }
     /* эпизодическая память: ошибка ядра повторилась — шаблонная строка «{дата} ты так же: {описание из графа}» (эпизод старше суток) */
     if(err&&o.learner&&typeof o.learner.episodes==='function'){ try{ const CO=require('../coach');
@@ -139,6 +152,7 @@ function create(o){ o=o||{}; const env=o.env||process.env; const models=o.models
       if(line){ const gl=L.guard(line,P,{canaries:can}).text; if(gl){ text+=' '+gl; trace.semester=1; } } }catch(e){} }
     if(trace.oracle_blocked) text=(text?text+' ':'')+'Сверок по этому шагу больше нет — пройди построение по шагам и сверь сам.';
     if(err) trace.err=err; if(hc) trace.hc=true;
+    if(lad){ trace.ladder=lad.log(); trace.budget=lad.budget.mode; }
     Object.assign(trace,{rejected,leaks:g.leaks,used,ms:Date.now()-t0,rub:+trace.rub.toFixed(4)});
     /* чёрный ящик (safety/blackbox.js; только при o.blackbox): структурные инциденты хода — без текста и ПДн */
     if(o.blackbox&&inp.sid){ try{ await o.blackbox.fromTrace(inp.sid,trace,{kc:F.kcs[0]&&F.kcs[0].id}); }catch(e){ trace.blackbox_error=String(e&&e.message||e).slice(0,120); } }

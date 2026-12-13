@@ -55,5 +55,6 @@ jobs:
           AGENT_BREAKER: 'on'
           AGENT_SAFETY: 'blackbox'
           AGENT_NAV: '0'
+          AGENT_CHAIN: '0'          # лестница моделей (runtime/chain.js): вкл. — после хаос-теста и замера (docs/agent/TASK-ANTIFRAGILE.md)
           AGENT_PRICES: ${{ vars.AGENT_PRICES }}
         run: node tools/agent/canary-report.js --live --hours=24

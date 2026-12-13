@@ -46,7 +46,9 @@ function fromEnv(env){ env=env||{};
     featOff:String(env.AGENT_FEAT_OFF||'').split(',').map(s=>s.trim()).filter(Boolean), folder:env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'',
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
     perAll:+env.AGENT_TURNS_ALL||3000, evHour:+env.AGENT_EV_HOUR||1500,
-    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||''))};
+    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')),
+    /* лестница моделей (runtime/chain.js): только её переменные; без AGENT_CHAIN — null, как раньше одна модель на роль */
+    chain:ON.test(String(env.AGENT_CHAIN||''))?Object.fromEntries(Object.keys(env).filter(k=>/^AGENT_(CHAIN|PLANNER|READER|PLANNER_CHAIN|READER_CHAIN|PLANNER_MS|READER_MS|TURN_MS|RUB_DAY|RUB_USER|RUB_SOFT|MODEL_FAILS|MODEL_OPEN_MS|GUARD_HOPS|RETRY_MS|PRICES)$/.test(k)).map(k=>[k,String(env[k])])):null};
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -85,7 +87,9 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const models=deps.models||M.yandex(env,{token:deps.iamToken||(()=>'')});
   /* поведение (события шторки, признаки) — по ученику только при согласии моста (scope behavior); без него — память процесса */
   const features=FE_().create({store, now, off:a.featOff, consent:sid=>BR_().consented(store,sid)});
-  const rt=RT.create({env:Object.assign({AGENT_V2:'1'},env), models, learner, now, experience:{store}, policy:{store, now}, features, blackbox:deps.blackbox||undefined});
+  /* лестница: ступени — модели Яндекса по именам (models.mk); у заглушек (deps.models) — их mk, если есть */
+  const chain=a.chain&&(deps.chain||(models.mk?require('./runtime/chain').create({env:a.chain, mk:models.mk, store, now}):null))||null;
+  const rt=RT.create({env:Object.assign({AGENT_V2:'1'},env), models, chain, learner, now, experience:{store}, policy:{store, now}, features, blackbox:deps.blackbox||undefined});
   /* ведение и вовлечение (coach/) — только если включена хоть одна механика или навигатор */
   const E=a.engage||{}, coach=a.nav||Object.keys(E).some(k=>E[k])?CO_().create({learner, kg:KG, store, norm:require('./coach/engage').createNorm({store, salt:a.salt})}):null;
   return {rt, learner, features, coach}; }
@@ -147,9 +151,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
     let out; try{ out=await get().rt.turn({C,k,mode,text,sid,attempted:b.attempted===true,act}); }
     catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
     const tr=out.trace, d=tr.decision;
-    await tday({rub:+tr.rub||0, ms:tr.ms|0, leaks:(tr.leaks||[]).length, rej:tr.rejected?1:0, rd:tr.reader&&tr.reader.valid===false?1:0});
+    await tday(Object.assign({rub:+tr.rub||0, ms:tr.ms|0, leaks:(tr.leaks||[]).length, rej:tr.rejected?1:0, rd:tr.reader&&tr.reader.valid===false?1:0},
+      /* лестница: какая ступень ответила по ролям и почему ушли с предыдущих (без модели — только номера и коды) */
+      tr.ladder?{lad:tr.ladder.map(l=>({role:l.role, rung:l.rung, skip:l.skip}))}:{}));
     /* журнал: решение и маршрут — без реплики, без ответа, без аккаунта */
-    try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
+    try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,lad:tr.ladder?tr.ladder.map(l=>l.role[0]+l.rung).join(','):undefined,budget:tr.budget||undefined,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
     let ui=out.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
     return json(200,{text:out.text, rung:d.rung, action:d.action, decision_id:d.decision_id, ui}); };
 

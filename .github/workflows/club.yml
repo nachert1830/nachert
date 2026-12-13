@@ -125,6 +125,11 @@ jobs:
           AGENT_BREAKER: 'on'
           AGENT_ENGAGE: ${{ vars.AGENT_ENGAGE }}
           AGENT_NAV: '0'
+          AGENT_CHAIN: '0'          # лестница моделей (runtime/chain.js): вкл. — после хаос-теста и замера (docs/agent/TASK-ANTIFRAGILE.md)
+          AGENT_PLANNER_CHAIN: ${{ vars.AGENT_PLANNER_CHAIN }}
+          AGENT_READER_CHAIN: ${{ vars.AGENT_READER_CHAIN }}
+          AGENT_RUB_DAY: '300'      # ₽ в сутки на модели агента (при AGENT_CHAIN): от 80 % — дешёвые первыми, 100 % — шаблоны
+          AGENT_RUB_USER: '5'       # ₽ в сутки на студента (при AGENT_CHAIN)
           AGENT_EXAM_AT: ${{ vars.AGENT_EXAM_AT }}
           AGENT_TURNS_ALL: '30000'  # ходов в сутки на всех: ≈ 1 170 студентов × ~25 (лимит на ученика 120/сутки, 30/час)
           AGENT_EV_HOUR: '1500'     # строк /ev и /out в час на ученика
