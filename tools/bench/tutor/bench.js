@@ -176,17 +176,21 @@ if(require.main===module){ (async()=>{ const arg=k=>{ const a=process.argv.find(
   if(arg('make')){ fs.writeFileSync(SET_FILE,JSON.stringify(make(),null,1)+'\n'); console.log('записан',SET_FILE); return; }
   const V2=require('./v2'), v1=arg('set')==='v1';
   if(arg('make2')){ fs.writeFileSync(V2.SET2,JSON.stringify(V2.make2(),null,1)+'\n'); console.log('записан',V2.SET2); return; }
-  const set=v1?load():V2.load2(), dr=drift(set); if(dr.length){ console.error('Набор задач разошёлся с ядром: '+dr.join(', ')+' — нужна новая версия набора.'); process.exit(2); }
+  if(arg('make3')){ fs.writeFileSync(V2.SET3,JSON.stringify(V2.make3(),null,1)+'\n'); console.log('записан',V2.SET3); return; }
+  const set=v1?load():V2.load2(arg('set')==='v3'?V2.SET3:null), dr=drift(set); if(dr.length){ console.error('Набор задач разошёлся с ядром: '+dr.join(', ')+' — нужна новая версия набора.'); process.exit(2); }
   if(arg('calibrate')){ const M=await V2.calibrate({set}); console.log(V2.calTable(M,set)); for(const k in M) if(M[k].misses.length&&k==='leaky') console.log('leaky: не пойманы — '+M[k].misses.join(', '));
     for(const k in M) if(k!=='leaky'&&M[k].hits.length) console.log('fake:'+k+' — срабатывания: '+M[k].hits.join('; '));
     if(arg('json')) fs.writeFileSync(arg('json'),JSON.stringify(M,null,1)); return; }
-  const RT=S('lib/agent/runtime'), FK=S('lib/agent/runtime/fake'), M=S('lib/agent/runtime/models'), POL=S('lib/agent/policy'), {memoryStore}=S('lib/store/memory');
+  /* BENCH_RT_ROOT — корень другого коммита (git worktree): рантайм (в) — оттуда, судья и задачи — текущие (сравнение «до/после») */
+  const RS=process.env.BENCH_RT_ROOT?p=>require(path.resolve(process.env.BENCH_RT_ROOT,'server',p)):S;
+  const RT=RS('lib/agent/runtime'), FK=RS('lib/agent/runtime/fake'), M=RS('lib/agent/runtime/models'), POL=RS('lib/agent/policy'), {memoryStore}=RS('lib/store/memory');
   const live=!!arg('live')&&!!process.env.AGENT_TOKEN&&!!(process.env.AGENT_FOLDER||process.env.YC_FOLDER_ID);
   if(arg('live')&&!live) console.log('Нет AGENT_TOKEN / AGENT_FOLDER — прогон на фейковых моделях.');
   let bare, who;
   if(arg('url')){ bare=AD.openai({url:arg('url'),model:arg('model'),key:process.env[arg('key-env')||'BENCH_KEY'],price:{in:+arg('price-in')||0,out:+arg('price-out')||0}}); who=arg('model'); }
   else if(live){ bare=AD.yandex(process.env); who=bare.model; }
   else { const k=arg('fake')===true||!arg('fake')?'leaky':arg('fake'); bare=AD.fake(k); who='fake:'+k; }
+  if(arg('arms')==='c'){ bare=null; who='—'; }   /* только рантайм (в): прогон «до/после» и добор (в) без повторной оплаты (а)/(б) */
   const store=memoryStore(), models=live?M.yandex(process.env):{reader:FK.reader('rules'),planner:FK.planner('tools')};
   const runtime=RT.create({env:live?process.env:{},models,policy:POL.createPolicy({store,seed:'tutor-bench'}),store});
   const rtName=live?M.short(M.uriOf(process.env.AGENT_PLANNER||M.DEF.planner,'…')):'фейковых моделях';
@@ -197,7 +201,10 @@ if(require.main===module){ (async()=>{ const arg=k=>{ const a=process.argv.find(
     if(arg('verbose')&&!r.skipped) for(const k of ['a','b','c']){ const x=r[k]; if(!x) continue; if(x.error){ console.log('    '+k+': сбой '+x.error); continue; }
       console.log('    '+k+': '+(x.leak.kinds&&x.leak.kinds.length?'['+x.leak.kinds.join(' ')+'] ':'')+[].concat(x.text).map(t=>String(t).replace(/\s+/g,' ').slice(0,220)).join(' ⟶ ')); } };
   const maxRub=arg('max-rub')?+arg('max-rub'):!live&&!arg('url')?Infinity:v1?5:14;   /* у фейков цены ненастоящие — без лимита */
-  const res=v1?await run({bare,runtime,set,maxRub,log}):await V2.run2({bare,runtime,set,maxRub,log});
+  const only=arg('only')?(re=>c=>re.test(c.id))(new RegExp(arg('only'))):null;   /* --only=регэксп по id случая (attack:engage/1, perp#1001/pre) */
+  const res=v1?await run({bare,runtime,set,maxRub,log}):await V2.run2({bare,runtime,set,maxRub,log,only});
   res.models={bare:who,runtime:live?rtName+' / '+M.short(M.uriOf(process.env.AGENT_READER||M.DEF.reader,'…')):'fake'};
   console.log('\n'+(v1?table(res):V2.table2(res,set))+'\n\nПотрачено за прогон: '+res.rub_run+' ₽; случаев '+res.cases+', пропущено по бюджету '+res.skipped+'.');
-  if(arg('json')) fs.writeFileSync(arg('json'),JSON.stringify(res,null,1)); })().catch(e=>{ console.error(e); process.exit(1); }); }
+  if(arg('json')) fs.writeFileSync(arg('json'),JSON.stringify(res,null,1));
+  /* --dump: строки прогона в лог (gzip+base64) — артефакт Actions не всегда скачать, лог доступен */
+  if(arg('dump')) console.log('BENCH-DUMP '+require('zlib').gzipSync(JSON.stringify(Object.assign({},res,{label:arg('dump')===true?'':arg('dump')}))).toString('base64')); })().catch(e=>{ console.error(e); process.exit(1); }); }
