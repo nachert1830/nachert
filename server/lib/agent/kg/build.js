@@ -186,11 +186,13 @@ function mmTheory(B){ const MM=req(F.mm); MM.units.filter(u=>u.kind==='theory').
 
 /* ── упоминания: шаг → понятие/способ/операция, ошибка → что лечит, вопрос → что проверяет, способ → понятие ── */
 function link(B){ const V=B.vocab.filter(v=>!v.op), OPS=B.vocab.filter(v=>v.op), typeOf=id=>B.nodes.get(id).type, bare=[];
+  /* part_of по источнику — один раз (link их не добавляет), порядок вставки сохранён */
+  const PO=new Map(); for(const e of B.edges.values()) if(e.type==='part_of') (PO.get(e.from)||PO.set(e.from,[]).get(e.from)).push(e);
   const hits=(text,self)=>{ const ws=T.words(text); return V.filter(v=>v.id!==self&&v.m(ws)).map(v=>v.id); };
   [...B.nodes.values()].forEach(n=>{ const txt=B.texts.get(n.id)||'';
     if(n.type==='steptype'){ let h=hits(txt), rule='mention', src=n.src;
       /* шаг сам ничего не называет («Совмещение: B₀») — берём то, что названо в его задаче/типе (слабее: правило topic-mention) */
-      let cur=n.id; while(!h.length){ const up=[...B.edges.values()].find(e=>e.type==='part_of'&&e.from===cur&&B.nodes.get(e.to).type==='topic'); if(!up) break;
+      let cur=n.id; while(!h.length){ const up=(PO.get(cur)||[]).find(e=>B.nodes.get(e.to).type==='topic'); if(!up) break;
         cur=up.to; h=hits(B.texts.get(cur)||''); rule='topic-mention'; src=B.nodes.get(cur).src; }
       if(!h.length) bare.push(n.id);
       h.forEach(v=>B.edge(typeOf(v)==='method'?'uses_method':'requires',n.id,v,src,RULE(rule)));
@@ -262,7 +264,10 @@ function misc(B){ let M; try{ M=req(MISC); }catch(e){ return; } const seen=new M
     attach(B,{id:'error:'+id,misc_id:id,title:desc,text:desc,src:MISC+'#DESC.'+key,course:'rk3',kind:'mutant',sim:true},desc,cands,[],1);
     const st=B.att.get('error:'+id), w=st&&B.why.get(st); if(w) B.fixFrom.set('error:'+id,[[w[0],'why-of-step',w[1]]]); }); }
 /* мутант = текстовая ошибка той же темы, если у них ≥ 3 общих значимых основ (правило desc-overlap) */
-function miscSame(B){ const es=[...B.nodes.values()].filter(n=>n.type==='error'), topicOf=id=>{ const st=[...B.edges.values()].find(e=>e.type==='typical_error'&&e.to===id); return st?[...B.edges.values()].filter(e=>e.type==='part_of'&&e.from===st.from).map(e=>e.to):[]; };
+function miscSame(B){ const es=[...B.nodes.values()].filter(n=>n.type==='error');
+  /* индексы рёбер один раз (same_as ниже их не меняет): было O(ошибок² × рёбер) — 2 с холодного старта первого /api/agent/ev */
+  const te=new Map(), po=new Map(); for(const e of B.edges.values()){ if(e.type==='typical_error'&&!te.has(e.to)) te.set(e.to,e.from); if(e.type==='part_of') (po.get(e.from)||po.set(e.from,[]).get(e.from)).push(e.to); }
+  const tcache=new Map(), topicOf=id=>{ if(!tcache.has(id)){ const st=te.get(id); tcache.set(id,st!=null?(po.get(st)||[]):[]); } return tcache.get(id); };
   es.filter(n=>n.misc_id).forEach(m=>{ const ts=new Set(topicOf(m.id)), a=T.sig(m.text);
     es.filter(n=>!n.misc_id&&n.course==='rk3'&&topicOf(n.id).some(t=>ts.has(t))).forEach(n=>{ const v=T.overlap(a,T.sig(B.texts.get(n.id)||''));
       if(v>=3) B.edge('same_as',m.id,n.id,m.src,Object.assign(RULE('desc-overlap'),{score:v})); }); }); }

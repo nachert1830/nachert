@@ -158,9 +158,6 @@ const order=(a,b)=>a.t-b.t||(a.recorded_at||0)-(b.recorded_at||0);
 /* весь журнал → состояние (чистая) */
 function fold(events,opt){ opt=opt||{}; const P=params(opt.params), G=opt.graph||{}, S=blank(P);
   events.slice().sort(order).forEach(e=>step(S,e,P,G)); return S; }
-/* продолжить свёртку: S (из снимка) + события позже снимка; S меняется на месте */
-function foldOn(S,events,opt){ opt=opt||{}; const P=params(opt.params), G=opt.graph||{};
-  events.slice().sort(order).forEach(e=>step(S,e,P,G)); return S; }
 /* одно событие поверх состояния (чистая: S не меняется) */
 function update(S,e,opt){ opt=opt||{}; return step(JSON.parse(JSON.stringify(S)),e,params(opt.params),opt.graph||{}); }
 
@@ -192,12 +189,6 @@ function retentionOf(events,kc){ let last=null, n=0, ok=0;
     last=e.t; });
   return {kc,n,ok,rate:n?ok/n:null}; }
 
-/* эпизоды ошибок: только исходы, проверенные ядром (measured) с узнанной ошибкой; key — {kc} | {err} | строка (id ошибки или KC).
-   Текста студента здесь нет — только id ошибки, время и шаг. */
-function episodesOf(events,key){ const k=key&&typeof key==='object'?key:{any:String(key==null?'':key)};
-  return events.slice().sort(order).filter(e=>EV.measured(e)&&e.ok===0&&e.err&&(
-    k.err!=null?e.err===k.err:k.kc!=null?(e.kc||[]).indexOf(k.kc)>=0:(e.err===k.any||(e.kc||[]).indexOf(k.any)>=0)))
-    .map(e=>({err:e.err,t:e.t,ref:e.ref})); }
 
 /* ── модель поверх журнала ── */
 /* ответы функций графа — общие на процесс (ключ — сама функция: граф неизменен, пока функция та же) */
@@ -288,4 +279,4 @@ function create(o){ o=o||{};
     _cur:cur, _cache:C
   }; }
 
-module.exports={DEF,params,create,fold,foldOn,blank,update,view,step,pStep,pKC,frontierOf,diagnoseOf,retentionOf,episodesOf,actr,actrEx,fsrsAdd,fsrsR,DAY};
+module.exports={DEF,params,create,fold,blank,update,view,step,pStep,pKC,frontierOf,diagnoseOf,retentionOf,actr,actrEx,fsrsAdd,fsrsR,DAY};
