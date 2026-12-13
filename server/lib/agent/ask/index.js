@@ -237,7 +237,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const cx=await ctxOf(sid,C,k,F);
     /* S4: второе «не понял» подряд — не пересказ, а кнопка подсказки по лестнице: ступень открывает политика (кнопка → рантайм), не текст */
     if(mm.offer) return offerTurn(C,k,sid,F,form,mem,cx,u);
-    const r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:Object.assign({prev:cx.prev, p:cx.p, attempted:!!inp.attempted},mm.again?{again:true, hold:true}:{}), canaries:inp.canaries});
+    const r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:Object.assign({prev:cx.prev, p:cx.p, attempted:!!inp.attempted},mm.again?{again:true, hold:true}:{}), canaries:inp.canaries,
+      memo:mm.use?(mm.again?'again':'prev'):null});   /* S5: режим памяти — в ключ кэша рассказчика (again не кэшируется) */
     if(r.res.do==='pass') return null;
     const f=r.facts, d=SWDO[f.do]||'unknown', decision_id=did(), st=f.steps&&f.steps[0];
     let rung=Math.max(0,cx.prev);
@@ -257,7 +258,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     ui.show=null; ui.site=null;
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:form.intent==='build'?'explain':form.intent, do:d, tp:null, c:Math.round(form.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
     return {text:r.text, rung, action:'none', decision_id, ui, trace:{ask:{intent:form.intent, decision:'sw', conf:form.conf, do:d, why:r.res.why, topic:null, scrubbed:false, prev:cx.prev, p:cx.p},
-      sw:{form, src:u.src, why:u.why||null, res:r.res, facts:f, say:r.src, narr:r.narr||null}, leaks:r.leaks}}; }
+      sw:{form, src:u.src, why:u.why||null, res:r.res, facts:f, say:r.src, narr:r.narr||null, cache:{n:r.cache||null, u:u.cache||null}, rub:(u.rub||0)+(r.narr&&r.narr.rub||0)}, leaks:r.leaks}}; }
   /* S4: предложение подсказки (второе «не понял»): короткий текст без фактов шага + кнопки лестницы; ledger не двигается, память — n + 1 */
   async function offerTurn(C,k,sid,F,form,mem,cx,u){ const next=LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))], decision_id=did();
     const text=require('./sw/say').T.offer(UI.LABELS[next]), rung=Math.max(0,cx.prev);

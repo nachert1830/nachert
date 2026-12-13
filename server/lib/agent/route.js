@@ -50,6 +50,9 @@
         фактам СЕРЕДИНЫ (без текста студента и ответа задачи); фильтры ask/sw/narr.js, провал — шаблон S1; ui.ask.sw.say tpl|narrator.
      AGENT_ASK_MEMO=1 (S4, вдобавок к AGENT_ASK_SW; по умолчанию выкл.) — память диалога (ask/sw/memo.js): «а почему?», «не понял», «а эта?» — про прошлый ход;
         в ag_ix 'dlg|псевдоним' только структура хода (шаг, части, подписи, ступень), TTL 15 мин, forget удаляет; ui.ask.do offer, ui.ask.sw.memo.
+     AGENT_ASK_CACHE=1 (S5, вдобавок к AGENT_ASK_SW; по умолчанию выкл.) — кэш частых вопросов (ask/sw/cache.js): текст рассказчика по структуре СЕРЕДИНЫ
+        (ag_ix 'swc|' + хэш, TTL 7 дней, без текста студента и псевдонима), анкета понимальщика — в памяти процесса по HMAC с солью процесса;
+        из кэша — только после повторной проверки фильтрами хода; счётчики попаданий — в сводку канарейки (tday: nh, nm, uh, um).
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
@@ -71,6 +74,7 @@ function fromEnv(env){ env=env||{};
     askSw:ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_ASK_SW||'').trim())?'model':ON.test(String(env.AGENT_ASK_SW||''))?'rules':''):''};
   c.askNarr=!!c.askSw&&ON.test(String(env.AGENT_ASK_NARR||''));
   c.askMemo=!!c.askSw&&ON.test(String(env.AGENT_ASK_MEMO||''));
+  c.askCache=!!c.askSw&&ON.test(String(env.AGENT_ASK_CACHE||''));
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -119,10 +123,10 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
   /* AGENT_ASK_SW (S1): сэндвич «как построить X и почему» — '1' ВХОД правилами + M1, 'model' — понимальщик на модели рантайма (reader), при ошибке — правила */
   /* AGENT_ASK_NARR (S2, вдобавок к AGENT_ASK_SW): ответ формулирует модель-рассказчик (planner рантайма) только по фактам СЕРЕДИНЫ; провал фильтров — шаблон */
-  const sw=a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models, timeout:a.askTimeout, narr:a.askNarr?{models}:null}):null;
+  const sw=a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models, timeout:a.askTimeout, narr:a.askNarr?{models}:null, cache:a.askCache?{store, now}:null}):null;
   /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
   const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model, mem, sw, memo:!!(sw&&a.askMemo)}):null;
-  return {rt, learner, features, coach, ask, model, mem}; }
+  return {rt, learner, features, coach, ask, model, mem, sw}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
 function stepOf(t,seed,k){ try{ const C=T_().taskOf({id:t, seed, k, mode:'try'}); if(!C||C.kind!=='topic'||!C.q.steps[k]) return null;
@@ -190,7 +194,9 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
       try{ o=await get().ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
       catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
-      const q=o.trace.ask; await tday({ask:1, leaks:(o.trace.leaks||[]).length});
+      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache;
+      /* S5: попадания / промахи кэша (только числа) и ₽ моделей сэндвича — в сводку канарейки */
+      await tday(Object.assign({ask:1, leaks:(o.trace.leaks||[]).length},sc?{rub:+o.trace.sw.rub||0, nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{}));
       try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length})); }catch(e){}
       let ui=o.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
       return json(200,{text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui}); }

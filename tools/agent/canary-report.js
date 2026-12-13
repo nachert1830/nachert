@@ -25,7 +25,7 @@ async function report(o){ const store=o.store, now=o.now||Date.now(), cfg=o.cfg|
   const SF=A('safety'), env=o.env||process.env, sa=SF.STAMPS.agent;
   const out={from, to:now, stamp:sa?(SF.bound(sa,env)?'действует':'НЕ ДЕЙСТВУЕТ (другой код или флаги)'):'нет', flags:{on:!!cfg.on, share:cfg.share, hold:cfg.hold, out:!!cfg.out, bridge:!!cfg.bridge, nav:!!cfg.nav, breaker:!!(cfg.safety&&cfg.safety.breaker), blocked:cfg.blocked||[]},
     students:{on:0, hold:0, ctl:0, capped:false}, outcomes:{on:{n:0, kernel:0}, hold:{n:0, kernel:0}, ctl:{n:0, kernel:0}},
-    turns:{n:0, err:0, leaks:0, rejected:0, reader_bad:0, rub:0, ms_p50:null, ms_p95:null}, incidents:{n:0, by:{}}, breaker:null, alerts:[]};
+    turns:{n:0, err:0, leaks:0, rejected:0, reader_bad:0, rub:0, ms_p50:null, ms_p95:null}, cache:{nh:0, nm:0, uh:0, um:0}, incidents:{n:0, by:{}}, breaker:null, alerts:[]};
   /* студенты и исходы */
   const sids=new Map(); for(const d of AS.days(from,now)) for(const x of await store.query(AS.IX,'lact|'+d)) if(!(x.t<from)) sids.set(String(x.r),1);
   const L=LR.create({store, now:()=>now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf, activity:false});
@@ -35,7 +35,8 @@ async function report(o){ const store=o.store, now=o.now||Date.now(), cfg=o.cfg|
     for(const e of ev){ if(!(e.t>=from&&e.t<=now)||e.ok==null) continue; out.outcomes[g].n++; if(e.prov==='kernel') out.outcomes[g].kernel++; } }
   /* ходы */
   const ms=[]; for(const d of AS.days(from,now)) for(const x of await store.query(AS.IX,'tday|'+d)){ if(!(x.t>=from&&x.t<=now)) continue;
-    if(x.err){ out.turns.err++; continue; } out.turns.n++; out.turns.rub+=+x.rub||0; out.turns.leaks+=+x.leaks||0; out.turns.rejected+=+x.rej||0; out.turns.reader_bad+=+x.rd||0; if(x.ms>0) ms.push(+x.ms); }
+    if(x.err){ out.turns.err++; continue; } out.turns.n++; out.turns.rub+=+x.rub||0; out.turns.leaks+=+x.leaks||0; out.turns.rejected+=+x.rej||0; out.turns.reader_bad+=+x.rd||0; if(x.ms>0) ms.push(+x.ms);
+    ['nh','nm','uh','um'].forEach(f=>{ out.cache[f]+=+x[f]||0; }); }   /* S5: попадания / промахи кэша сэндвича (рассказчик, понимальщик) */
   out.turns.rub=+out.turns.rub.toFixed(2); out.turns.ms_p50=q(ms,0.5); out.turns.ms_p95=q(ms,0.95);
   /* чёрный ящик */
   const S=A('safety/blackbox').create({store, now:()=>now}), inc=await S.summary(from,now); out.incidents={n:inc.n, by:inc.by};
@@ -64,6 +65,8 @@ function text(r){ const d=t=>new Date(t).toISOString().slice(0,16).replace('T','
     'Студенты за окно: в агенте '+s.on+', holdout '+s.hold+', контроль '+s.ctl+(s.capped?' (обрезано)':''),
     'Исходы (сверено ядром): агент '+o.on.n+' ('+o.on.kernel+'), holdout '+o.hold.n+' ('+o.hold.kernel+'), контроль /out '+o.ctl.n+' ('+o.ctl.kernel+')',
     'Ходы: '+t.n+', ошибок '+t.err+', утечек вырезано '+t.leaks+', отказов ядра '+t.rejected+', сбоев читателя '+t.reader_bad+'; стоимость '+t.rub+' ₽; время p50 '+(t.ms_p50==null?'—':t.ms_p50+' мс')+', p95 '+(t.ms_p95==null?'—':t.ms_p95+' мс'),
+    /* S5: кэш сэндвича — только числа */
+    ...(r.cache&&(r.cache.nh+r.cache.nm+r.cache.uh+r.cache.um)?['Кэш сэндвича: рассказчик '+r.cache.nh+' из '+(r.cache.nh+r.cache.nm)+', понимальщик '+r.cache.uh+' из '+(r.cache.uh+r.cache.um)]:[]),
     'Инциденты: '+r.incidents.n+(r.incidents.n?' ('+Object.entries(r.incidents.by).map(([k,n])=>k+' '+n).join(', ')+')':''),
     'Выключатель: '+(b.tripped?'СРАБОТАЛ ('+(b.why||'вред')+')':'не сработал')+'; наблюдений агент '+b.n_on+' / контроль '+b.n_ctl+(b.d==null?'':', Δ = '+b.d)+' (порог — n ≥ 200 в каждом плече)',
     r.alerts.length?'ТРЕВОГИ:\n  '+r.alerts.join('\n  '):'Тревог нет.'].join('\n'); }
