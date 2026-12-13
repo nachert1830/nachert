@@ -22,6 +22,8 @@ const vkey=(C,k)=>[C.q.type,C.q.seed,k].join('|');
 
 function create(o){ o=Object.assign({},DEF,o||{}); const store=o.store; if(!store) throw new Error('ledger: store'); const now=o.now||Date.now;
   const keyS=(sid,C,k)=>({h:'stp|'+(sid||'-')+'|'+vkey(C,k), r:'0'}), keyV=(C,k)=>({h:'var|'+vkey(C,k), r:'0'});
+  /* сверки ответа задачи — на весь вариант, а не на шаг: ответ у задачи один (r 'g' — та же строка шага варианта, отдельный ключ) */
+  const keyGS=(sid,C)=>({h:'stp|'+(sid||'-')+'|'+vkey(C,'g'), r:'0'}), keyGV=C=>({h:'var|'+vkey(C,'g'), r:'0'});
   /* чтение → изменение → запись с проверкой версии (две сессии одного варианта не затирают друг друга) */
   async function cas(key,fn){ for(let i=0;i<5;i++){ const cur=await store.get(IX,key);
       if(!cur){ const nx=Object.assign({},key,fn({}),{v:1}); if(await store.put(IX,nx,{ifNotExists:true})) return nx; continue; }
@@ -29,7 +31,7 @@ function create(o){ o=Object.assign({},DEF,o||{}); const store=o.store; if(!stor
     throw new Error('ledger: конфликт записи'); }
 
   /* load → {step, variant, suspect} и отметка присутствия аккаунта */
-  async function load(sid,C,k){ const t=now(), [s,v]=await Promise.all([store.get(IX,keyS(sid,C,k)),store.get(IX,keyV(C,k))]);
+  async function load(sid,C,k){ const t=now(), [s,v,gs,gv]=await Promise.all([store.get(IX,keyS(sid,C,k)),store.get(IX,keyV(C,k)),store.get(IX,keyGS(sid,C)),store.get(IX,keyGV(C))]);
     let suspect={n:0, flag:false};
     if(sid){ const a=alias(sid,o.salt), h='vac|'+C.q.type+'|'+C.q.seed; await store.put(IX,{h, r:a, t});
       const act=(await store.query(IX,h)).filter(x=>x.t>=t-o.SUS_WINDOW);
@@ -37,8 +39,9 @@ function create(o){ o=Object.assign({},DEF,o||{}); const store=o.store; if(!stor
       if(suspect.flag){ const vh='v_'+alias(C.q.type+'|'+C.q.seed,o.salt).slice(2);
         /* одна запись на вариант за окно: ключ — начало окна */
         await store.put(IX,{h:'sus|'+day(t), r:t36(Math.floor(t/o.SUS_WINDOW)*o.SUS_WINDOW)+'|'+vh, variant:vh, n:act.length, accounts:suspect.accounts, t}); } }
-    const step=s?{prev:s.prev, hints:s.hints|0, bits:+s.bits||0, oracle:s.oracle|0, attempted:!!s.attempted, guesses:s.guesses||[]}:{prev:-1, hints:0, bits:0, oracle:0, guesses:[]};
-    const variant={units:(v&&v.units)||{}, bits:v?+v.bits||0:0, guesses:(v&&v.guesses)||[]};
+    const step=s?{prev:s.prev, hints:s.hints|0, bits:+s.bits||0, oracle:s.oracle|0, attempted:!!s.attempted}:{prev:-1, hints:0, bits:0, oracle:0};
+    step.guesses=(gs&&gs.guesses)||[];
+    const variant={units:(v&&v.units)||{}, bits:v?+v.bits||0:0, guesses:(gv&&gv.guesses)||[]};
     return {step, variant, suspect}; }
 
   /* сверка значения: можно ли ещё (личный и групповой лимит; повтор бесплатен) */
@@ -50,10 +53,11 @@ function create(o){ o=Object.assign({},DEF,o||{}); const store=o.store; if(!stor
 
   /* после хода: личный шаг (advance) и раскрытое варианту — действие с битами > 0 становится единицей варианта */
   async function commit(sid,C,k,next,act,g){ const add=x=>g!=null&&!x.includes(g)?x.concat([g]):x;
-    await cas(keyS(sid,C,k),cur=>({prev:next.prev, hints:next.hints, bits:next.bits, oracle:next.oracle, attempted:!!next.attempted, guesses:add(cur.guesses||[]), t:now()}));
-    const a=act&&act.bits>0?act:null; if(!a&&g==null) return;
+    await cas(keyS(sid,C,k),cur=>({prev:next.prev, hints:next.hints, bits:next.bits, oracle:next.oracle, attempted:!!next.attempted, t:now()}));
+    if(g!=null){ await cas(keyGS(sid,C),cur=>({guesses:add(cur.guesses||[]), t:now()})); await cas(keyGV(C),cur=>({guesses:add(cur.guesses||[]), t:now()})); }
+    const a=act&&act.bits>0?act:null; if(!a) return;
     await cas(keyV(C,k),cur=>{ const units=Object.assign({},cur.units||{}); if(a&&units[a.id]==null) units[a.id]=a.bits;
-      return {units, bits:Object.values(units).reduce((s,b)=>s+b,0), guesses:add(cur.guesses||[]), t:now()}; }); }
+      return {units, bits:Object.values(units).reduce((s,b)=>s+b,0), t:now()}; }); }
 
   /* журнал подозрений за окно [from; to] — для каскадного отката памяти (п. 3): псевдонимы, не id */
   async function suspects(from,to){ const out=new Set(); for(const x of await window(store,'sus',from,to)) (x.accounts||[]).forEach(a=>out.add(a)); return [...out]; }

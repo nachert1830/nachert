@@ -26,7 +26,7 @@ async function serve(o){ o=o||{};
   const models={reader:Object.assign(async(msgs,tools)=>{ reader.calls++; if(o.keep!==false) reader.texts.push(String(msgs[msgs.length-1].content)); return R0(msgs,tools); },{model:R0.model}),
     planner:Object.assign(async(msgs,tools)=>{ planner.calls++; const s=JSON.stringify(msgs); if(o.onPlanner) o.onPlanner(s); if(o.keep!==false) planner.msgs.push(s);
       return (o.leakEvery&&planner.calls%o.leakEvery===0?LEAK:P0)(msgs,tools); },{model:P0.model})};
-  const c=club({store:o.store, agentModels:models, cfg:Object.assign({openSignup:true, agent:{on:true, bridge:true, perHour:1e6, perDay:1e6}},o.cfg||{}), log:o.log});
+  const c=club({store:o.store, agentModels:models, cfg:Object.assign({openSignup:true, agent:{on:true, bridge:true, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6}},o.cfg||{}), log:o.log});
   const srv=http.createServer((q,r)=>{ const chunks=[]; q.on('data',d=>chunks.push(d)); q.on('end',async()=>{ try{
       const u=new URL(q.url,'http://x'), headers={}; for(let i=0;i<q.rawHeaders.length;i+=2) headers[q.rawHeaders[i]]=q.rawHeaders[i+1];
       const req=fromEvent({httpMethod:q.method, path:u.pathname, url:u.pathname+u.search, headers, queryStringParameters:Object.fromEntries(u.searchParams), body:Buffer.concat(chunks).toString('utf8'),

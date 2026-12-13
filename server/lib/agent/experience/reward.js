@@ -21,7 +21,7 @@
 'use strict';
 const EV=require('../learner/events'), {ix}=require('../store');
 const DAY=864e5, HOUR=36e5;
-const DEF=Object.freeze({minDelay:DAY, window:7*DAY, grace:2*DAY, lookback:14*DAY, browserW:0, hintGap:12*HOUR, mode:'superset', assisted:'ignore', missing:'skip', credit:'all', outcome:'first'});
+const DEF=Object.freeze({minDelay:DAY, window:7*DAY, grace:2*DAY, lookback:14*DAY, browserW:0, hintGap:12*HOUR, mode:'superset', assisted:'ignore', missing:'skip', credit:'all', outcome:'first', perSid:30});
 const LINK='ag_dlink', CLAIM='ag_rw';
 const ID=/^[A-Za-z0-9_.:\/#@|-]{1,160}$/;
 
@@ -79,6 +79,8 @@ async function run(o){ o=Object.assign({},DEF,o||{}); const store=o.store, pol=o
   const rows=(await ix.pending(store,now-o.window-o.grace-o.lookback,now-o.window)).filter(x=>x.ts+o.window<=now&&(!prefix||String(x.id).startsWith(prefix)));
   const decs=[]; for(const x of rows){ const d=await store.get('ag_dec',x.id); if(d&&d.r==null) decs.push(d); else await ix.unpend(store,x); }
   const out={scanned:decs.length, rewarded:0, r1:0, r0:0, skipped:{}, resumed:0, dup:0, final_skip:0, unverified:0};
+  /* perSid — сколько наград один ученик даёт политике за проход (остальные решения ждут следующего прохода): один аккаунт не перевешивает класс */
+  const per=new Map(), capped=sid=>o.perSid>0&&(per.get(sid)|0)>=o.perSid;
   const sk=w=>{ out.skipped[w]=(out.skipped[w]||0)+1; };
   /* ученик и правила — в журнал OPE (индекс 'rew|день'), чтобы память опыта не читала связь по каждому решению */
   const withSid=async(res,l)=>{ if(res&&res.ix&&l) try{ await store.update('ag_ix',res.ix,{sid:l.sid, rules:l.rules||[]}); }catch(e){} };
@@ -87,12 +89,14 @@ async function run(o){ o=Object.assign({},DEF,o||{}); const store=o.store, pol=o
     if(prev&&prev.state==='skipped'){ sk('final'); await ix.unpend(store,d); continue; }
     if(prev&&prev.state==='claimed'){ const res=await pol.reward(d.id,prev.r,{w:prev.w==null?1:prev.w}); if(res.ok){ out.resumed++; await withSid(res,await store.get(LINK,d.id)); await store.update(CLAIM,d.id,{state:'done',done:now}); } else out.dup++; continue; }
     const l=await store.get(LINK,d.id); if(!l){ sk('no_link'); if(now>d.ts+o.window+o.grace){ await store.put(CLAIM,{id:d.id, state:'skipped', why:'no_link', at:now},{ifNotExists:true}); await ix.unpend(store,d); out.final_skip++; } continue; }
+    if(capped(l.sid)){ sk('per_sid'); continue; }
     const j=judge(d,l,await eventsOf(l.sid),Object.assign({},o,{at:now, others:o.credit==='last'?await othersOf(l.sid):null}));
     if(j.skip){ sk(j.why); if(j.why==='unverified') out.unverified++; if(now>d.ts+o.window+o.grace){ await store.put(CLAIM,{id:d.id, state:'skipped', why:j.why, at:now},{ifNotExists:true}); await ix.unpend(store,d); out.final_skip++; } continue; }
     /* заявка: кто первым записал — тот и начисляет */
     if(!(await store.put(CLAIM,{id:d.id, state:'claimed', r:j.r, w:j.w, ev:j.ev, n:j.n, at:now},{ifNotExists:true}))){ out.dup++; continue; }
     const res=await pol.reward(d.id,j.r,{w:j.w}); if(j.w<1) out.browser=(out.browser||0)+1;
     if(!res.ok){ out.dup++; await store.update(CLAIM,d.id,{state:'done', note:res.why}); continue; }
+    per.set(l.sid,(per.get(l.sid)|0)+1);
     await withSid(res,l); await store.update(CLAIM,d.id,{state:'done', done:now}); out.rewarded++; out[j.r?'r1':'r0']++; }
   return out; }
 

@@ -27,6 +27,8 @@ jobs:
         with:
           node-version: 22
       - name: IAM-токен Yandex Cloud (ключ аккаунта развёртывания)
+        # платный (живой) замер — только запуском вручную или через API (workflow_dispatch); по пушу — фейковые модели, 0 ₽
+        if: github.event_name == 'workflow_dispatch'
         env:
           YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
           YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
