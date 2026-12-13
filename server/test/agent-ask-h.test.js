@@ -50,7 +50,7 @@ test('флаг AGENT_FOREIGN: по умолчанию выкл.; без ключ
   assert.equal(LLM.pxKey({AGENT_FOREIGN:'1', PROXYAPI_KEY:'secret-k'}),'');   /* общий выключатель сайта прежний */
   assert.equal(FR.cfgOf({AGENT_FOREIGN:'1', PROXYAPI_KEY:'k', AGENT_FOREIGN_CONSENT:'1'}).consent,true);
   const fs=require('fs'), path=require('path'), y=fs.readFileSync(path.join(__dirname,'../../.github/workflows/club.yml'),'utf8'), d=fs.readFileSync(path.join(__dirname,'../tools/deploy.js'),'utf8');
-  assert.match(y,/AGENT_FOREIGN: '1'/); assert.match(y,/AGENT_FOREIGN_CONSENT: '0'/); assert.match(y,/PROXYAPI_KEY: \$\{\{ secrets\.PROXYAPI_KEY \}\}/);
+  assert.match(y,/AGENT_FOREIGN: '0'/); assert.match(y,/AGENT_FOREIGN_CONSENT: '0'/); assert.match(y,/PROXYAPI_KEY: \$\{\{ secrets\.PROXYAPI_KEY \}\}/);
   for(const v of ['AGENT_FOREIGN','AGENT_FOREIGN_CONSENT','AGENT_FOREIGN_TIMEOUT']) assert.match(d,new RegExp("'"+v+"'"));
   assert.doesNotMatch(y,/FOREIGN_AI: /);
 });
