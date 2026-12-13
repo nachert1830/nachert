@@ -133,6 +133,8 @@ jobs:
           AGENT_ASK: '0'
           AGENT_ASK_MODEL: '0'
           AGENT_ASK_MEM: '0'
+          # S1: сэндвич «как построить X и почему» (вдобавок к AGENT_ASK): '1' — ВХОД правилами + M1, 'model' — понимальщик на модели (после живого замера).
+          AGENT_ASK_SW: '0'
           MM_YA: 'off'
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте

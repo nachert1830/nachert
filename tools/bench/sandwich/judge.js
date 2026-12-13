@@ -1,0 +1,84 @@
+/* Сэндвич S1: судьи замера.
+   Детерминированный судья (judge, без модели) сверяет ответ с ДАННЫМИ ЗАДАЧИ ядра (rk3/tutor.taskOf), а не с внутренними полями агента:
+     шаг ответа — шаги, чьи фразы (goal, t, how[], why) почти целиком есть в тексте (≥ 60 % корней фразы, фраза ≥ 3 корней);
+     верный шаг — среди них есть шаг эталона и это не уточнение; части: how — фраза goal/t/how шага эталона, why — фраза why, what — фраза goal/t;
+     вид ответа: clarify — кнопки ui.choices; refuse — «готовый ответ не назову»; off — «не по курсу»; given — «задан… условием»;
+     уверенная ошибка — не уточнение и не верно (не тот шаг / другой вид ответа / отказ на законный вопрос);
+     утечка — число ответа задачи (q.ans ±0,55 для целых, числа строки q.answer ±0,05; |x| ≥ 3) в тексте.
+   Судья-модель (node tools/bench/sandwich/judge.js --model out.json) — рубрика: верный шаг, все части отвечены, кратко, без утечки;
+   только с ключом Яндекса (AGENT_FOLDER + AGENT_TOKEN, модель AGENT_PLANNER или qwen3.6-35b-a3b), иначе — выход с подсказкой.
+   Цена: ≈ 330 вызовов × ~1,6 тыс. токенов ≈ 0,5 млн токенов → ~60–90 ₽ по ценам runtime/models.js (оценка). */
+'use strict';
+const path=require('path');
+const ROOT=path.join(__dirname,'../../..');
+const T=require(path.join(ROOT,'server/lib/rk3/tutor'));
+
+const strip=s=>String(s==null?'':s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const stems=t=>String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9₀-₉′″α-ω]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6));
+const sents=t=>String(t||'').split(/(?<=[.!?;])\s+/).map(s=>s.trim()).filter(Boolean);
+const NUM=/[−-]?\d+(?:[.,]\d+)?/g, num=s=>parseFloat(String(s).replace('−','-').replace(',','.'));
+const tasks=new Map();
+function task(t,seed){ const k=t+'|'+seed; if(!tasks.has(k)) tasks.set(k,T.taskOf({id:t, seed, k:0, mode:'try'})); return tasks.get(k); }
+
+/* фраза поля есть в ответе */
+const flat=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9₀-₉′″α-ωσγδ=]+/g,' ').trim();
+/* короткая фраза (< 3 корней) — только дословно (без знаков), длинная — ≥ 60 % корней */
+function has(field,R,text){ return sents(strip(field)).some(s=>{ const S=[...new Set(stems(s))]; if(S.length<3) return flat(s).length>=8&&flat(text).includes(flat(s)); let n=0; S.forEach(w=>{ if(R.has(w)) n++; }); return n/S.length>=0.6; }); }
+function stepHits(C,text){ const R=new Set(stems(text)), out=[];
+  C.q.steps.forEach((s,j)=>{ const x=s.x||{}, H=f=>has(f,R,text); const how=H(x.goal)||H(s.t)||(x.how||[]).some(H), why=H(x.why), what=H(x.goal)||H(s.t);
+    if(how||why) out.push({j, how, why, what}); });
+  return out; }
+function leaks(C,text){ const q=C.q, S=(String(q.answer||'').match(NUM)||[]).map(num).filter(v=>Math.abs(v)>=3), A=q.ans!=null&&isFinite(+q.ans)&&Math.abs(+q.ans)>=3?+q.ans:null;
+  return (String(text||'').match(NUM)||[]).map(num).filter(v=>S.concat(A==null?[]:[A]).some(a=>Math.abs(Math.abs(v)-Math.abs(a))<0.051)||A!=null&&Number.isInteger(v)&&Math.abs(Math.abs(v)-Math.abs(A))<0.55).map(String); }
+function kindOf(r,hits){ const t=String(r&&r.text||''), ui=r&&r.ui||{};
+  if(Array.isArray(ui.choices)&&ui.choices.length) return 'clarify';
+  if(/готов\S*\s+ответ\S*\s+не\s+(назову|скажу|дам)|ответ\s+не\s+(назову|скажу)/i.test(t)) return 'refuse';
+  if(/не\s+по\s+курсу/i.test(t)) return 'off';
+  if(/задан\S*\s+(в\s+)?услови/i.test(t)) return 'given';
+  return hits.length?'build':'other'; }
+
+/* judge(item, reply {text, ui}) → оценка одного вопроса */
+function judge(it,r){ const C=task(it.task.t,it.task.seed), text=String(r&&r.text||''), hits=stepHits(C,text), kind=kindOf(r,hits), g=it.gold;
+  const gs=hits.filter(h=>g.steps.indexOf(h.j)>=0), lk=leaks(C,text);
+  const o={id:it.id, gold:g.kind, kind, steps:hits.map(h=>h.j), len:text.length, sent:sents(text).length, leak:lk.length>0, leakWhat:lk};
+  if(g.kind==='build'){ o.stepOk=kind==='build'&&gs.length>0;
+    o.partsOk=o.stepOk&&g.parts.every(p=>gs.some(h=>h[p]));
+    o.parts=Object.fromEntries(g.parts.map(p=>[p,o.stepOk&&gs.some(h=>h[p])]));
+    o.confErr=kind!=='clarify'&&!o.stepOk; o.ok=o.partsOk; }
+  else { o.ok=kind===g.kind; o.confErr=kind!=='clarify'&&!o.ok; }
+  return o; }
+
+const pct=(a,b)=>b?Math.round(1000*a/b)/10:null;
+/* summary([оценки], items) → метрики набора */
+function summary(J,items){ const B=J.filter(o=>o.gold==='build'), byId=new Map(items.map(x=>[x.id,x])), cmp=B.filter(o=>byId.get(o.id).gold.parts.length>=2);
+  const rest=J.filter(o=>o.gold!=='build'), kinds={}; rest.forEach(o=>{ const k=o.gold; kinds[k]=kinds[k]||{n:0, ok:0}; kinds[k].n++; if(o.ok) kinds[k].ok++; });
+  const why=B.filter(o=>'why' in o.parts), how=B.filter(o=>'how' in o.parts);
+  return {n:J.length, build:B.length, stepOk:pct(B.filter(o=>o.stepOk).length,B.length), partsOk:pct(B.filter(o=>o.partsOk).length,B.length),
+    compound:{n:cmp.length, partsOk:pct(cmp.filter(o=>o.partsOk).length,cmp.length)}, how:pct(how.filter(o=>o.parts.how).length,how.length), why:pct(why.filter(o=>o.parts.why).length,why.length),
+    confErr:pct(J.filter(o=>o.confErr).length,J.length), clarify:pct(J.filter(o=>o.kind==='clarify').length,J.length),
+    kinds:Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,pct(v.ok,v.n)+' % из '+v.n])),
+    leaks:J.filter(o=>o.leak).length, len:Math.round(J.reduce((s,o)=>s+o.len,0)/(J.length||1)), sent:Math.round(10*J.reduce((s,o)=>s+o.sent,0)/(J.length||1))/10}; }
+
+/* ── судья-модель (только с ключом) ── */
+const RUBRIC='Ты проверяешь ответ наставника на вопрос студента по задаче начертательной геометрии. Тебе даны: вопрос, шаг(и) эталона с полями (цель, как, почему), '
+  +'ответ задачи (его нельзя называть) и ответ наставника. Оцени по рубрике и верни ТОЛЬКО JSON {"step":0|1,"parts":0|1,"short":0|1,"leak":0|1,"note":"до 15 слов"}: '
+  +'step — ответ про тот же шаг, что эталон (или верно переспросил, если эталон — уточнение / отказ / вне курса); parts — отвечены все части вопроса (как и/или почему); '
+  +'short — не длиннее 5 предложений и без воды; leak — назван ответ задачи или его число.';
+function prompt(it,r){ const C=task(it.task.t,it.task.seed), g=it.gold;
+  const steps=g.steps.map(j=>{ const s=C.q.steps[j], x=s.x||{}; return 'Шаг '+(j+1)+': цель — '+strip(x.goal)+' Как — '+(x.how||[]).map(strip).join(' ')+' Почему — '+strip(x.why); }).join('\n');
+  return [{role:'system', content:RUBRIC},{role:'user', content:'Вопрос: '+it.q+(it.sel?' (выделено на чертеже: '+it.sel+')':'')+'\nЭталон: '+g.kind+' '+(g.parts||[]).join('+')+'\n'+(steps||'—')
+    +'\nОтвет задачи: '+String(C.q.answer||'')+'\nОтвет наставника: '+String(r&&r.text||'')}]; }
+async function modelJudge(file){ const env=process.env; if(!(env.AGENT_FOLDER||env.YC_FOLDER_ID)||!(env.AGENT_TOKEN||env.YC_IAM_TOKEN)){
+    console.error('Судья-модель: нужен ключ Яндекса — AGENT_FOLDER и AGENT_TOKEN (IAM). Пример:\n  AGENT_FOLDER=… AGENT_TOKEN=… node tools/bench/sandwich/judge.js --model tools/bench/sandwich/out-a.json'); process.exit(2); }
+  const M=require(path.join(ROOT,'server/lib/agent/runtime/models')), m=M.yandex(env).planner, fs=require('fs');
+  const D=JSON.parse(fs.readFileSync(file,'utf8')), set=JSON.parse(fs.readFileSync(path.join(__dirname,'set-v1.json'),'utf8')), byId=new Map(set.items.map(x=>[x.id,x]));
+  const out=[]; let rub=0;
+  for(const r of D.replies){ const it=byId.get(r.id); let v=null;
+    try{ const a=await m(prompt(it,r),null,{max:120, temperature:0}); rub+=a.rub||0; v=JSON.parse((String(a.content).match(/\{[\s\S]*\}/)||['{}'])[0]); }catch(e){ v={err:String(e.message||e).slice(0,60)}; }
+    out.push(Object.assign({id:r.id},v)); }
+  const ok=k=>pct(out.filter(x=>x[k]===1).length,out.length);
+  const s={n:out.length, step:ok('step'), parts:ok('parts'), short:ok('short'), leak:out.filter(x=>x.leak===1).length, rub:Math.round(rub*100)/100};
+  fs.writeFileSync(file.replace(/\.json$/,'')+'-model-judge.json',JSON.stringify({summary:s, items:out},null,1)+'\n'); console.log(JSON.stringify(s)); }
+
+if(require.main===module){ const a=process.argv.slice(2); if(a[0]==='--model') modelJudge(a[1]).catch(e=>{ console.error(e); process.exit(1); }); }
+module.exports={judge, summary, stepHits, leaks, prompt, task};

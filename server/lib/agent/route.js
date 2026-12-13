@@ -43,6 +43,9 @@
      AGENT_ASK_MEM=1 (вдобавок к AGENT_ASK; по умолчанию выкл.) — память и персонализация (ask/memory.js): ответ опирается на освоенный KC и напоминает
         прошлую ошибку ядра на шаге (коды и названия графа); вопрос и 👍/👎 пишут сигнал по KC (структура, без текста) только при согласии моста;
         отзыв согласия и forget его удаляют; ui.ask.me {past, base, saved}.
+     AGENT_ASK_SW=1|model (S1, вдобавок к AGENT_ASK; по умолчанию выкл.) — сэндвич «как построить X и почему» (ask/sw/): ВХОД (анкета: правила + M1 |
+        понимальщик на модели, CaMeL) → СЕРЕДИНА (объект → шаг задачи, ступень, факты) → шаблон; /turn принимает sel (выделенный объект чертежа)
+        и pick {step, parts} (кнопка уточнения); ui.ask.do build|given|clarify|refuse|unknown, ui.ask.sw, ui.choices [{step, parts, label}].
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
@@ -60,7 +63,8 @@ function fromEnv(env){ env=env||{};
     perAll:+env.AGENT_TURNS_ALL||3000, evHour:+env.AGENT_EV_HOUR||1500,
     share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), ask:ON.test(String(env.AGENT_ASK||'')),
     askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
-    askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||''))};
+    askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
+    askSw:ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_ASK_SW||'').trim())?'model':ON.test(String(env.AGENT_ASK_SW||''))?'rules':''):''};
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -107,7 +111,9 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const model=a.ask&&a.askModel?require('./ask/model').create({models, store, now, timeout:a.askTimeout}):null;
   /* AGENT_ASK_MEM (T5): персонализация по модели ученика; сигналы вопросов (структура, без текста) — только при согласии моста */
   const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
-  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model, mem}):null;
+  /* AGENT_ASK_SW (S1): сэндвич «как построить X и почему» — '1' ВХОД правилами + M1, 'model' — понимальщик на модели рантайма (reader), при ошибке — правила */
+  const sw=a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models, timeout:a.askTimeout}):null;
+  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model, mem, sw}):null;
   return {rt, learner, features, coach, ask, model, mem}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
@@ -158,7 +164,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     /* AGENT_ASK: кнопка уточнения — тема базы ядра (topic) без текста */
     const topic=a.ask&&typeof b.topic==='string'&&SM_().has(b.topic)?b.topic:null;
     if(a.ask&&b.topic!=null&&!topic) fail(400,'Нет такой темы.');
-    if((!text0&&b.act==null&&b.offer==null&&!topic)||text0.length>1500) fail(400,'Нужен вопрос (до 1500 знаков).');
+    /* AGENT_ASK_SW: sel — подпись объекта, выделенного на чертеже («эта линия»); pick — кнопка уточнения сэндвича {step, parts} без текста */
+    const sw=a.ask&&a.askSw, sel=sw&&typeof b.sel==='string'&&b.sel.length<=12?b.sel:null;
+    const pick=sw&&b.pick&&typeof b.pick==='object'&&!Array.isArray(b.pick)&&Number.isInteger(b.pick.step)?{step:b.pick.step, parts:Array.isArray(b.pick.parts)?b.pick.parts.slice(0,3):[]}:null;
+    if(sw&&b.pick!=null&&!pick) fail(400,'Нет такого шага.');
+    if((!text0&&b.act==null&&b.offer==null&&!topic&&!pick)||text0.length>1500) fail(400,'Нужен вопрос (до 1500 знаков).');
     const tk=b.task&&typeof b.task==='object'?b.task:null, C=tk&&!tk.ticket&&!tk.rk2?T_().taskOf(tk):null;
     if(!C||C.kind!=='topic') fail(400,'Не нашёл задачу — обнови страницу.');
     const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k])) fail(400,'Нет такого шага.');
@@ -166,10 +176,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const U=UI_(), act=typeof b.act==='string'&&U.LABELS[b.act]?b.act:null;
     if(b.act!=null&&!act) fail(400,'Нет такого приёма.');
     /* AGENT_ASK: свободный вопрос (не кнопка приёма и не строка-предложение) — через читатель вопроса и планировщик (ask/) */
-    if(a.ask&&(text0||topic)&&!act&&b.offer==null){ let o;
+    if(pick&&!C.q.steps[pick.step]) fail(400,'Нет такого шага.');
+    if(a.ask&&(text0||topic||pick)&&!act&&b.offer==null){ let o;
       /* T6: where — страница сайта (#/ng4 …): контекст ДЗ для умного поиска; только адрес вида #/…, без текста */
       const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
-      try{ o=await get().ask.turn({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true}); }
+      try{ o=await get().ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
       catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
       const q=o.trace.ask; await tday({ask:1, leaks:(o.trace.leaks||[]).length});
       try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length})); }catch(e){}
