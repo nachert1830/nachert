@@ -34,9 +34,11 @@ async function report(o){ const store=o.store, now=o.now||Date.now(), cfg=o.cfg|
     let ev=[]; try{ ev=await L.events(sid,null,null,{since:from}); }catch(e){}
     for(const e of ev){ if(!(e.t>=from&&e.t<=now)||e.ok==null) continue; out.outcomes[g].n++; if(e.prov==='kernel') out.outcomes[g].kernel++; } }
   /* ходы */
-  const ms=[]; for(const d of AS.days(from,now)) for(const x of await store.query(AS.IX,'tday|'+d)){ if(!(x.t>=from&&x.t<=now)) continue;
-    if(x.err){ out.turns.err++; continue; } out.turns.n++; out.turns.rub+=+x.rub||0; out.turns.leaks+=+x.leaks||0; out.turns.rejected+=+x.rej||0; out.turns.reader_bad+=+x.rd||0; if(x.ms>0) ms.push(+x.ms);
+  const ms=[], lad=[]; for(const d of AS.days(from,now)) for(const x of await store.query(AS.IX,'tday|'+d)){ if(!(x.t>=from&&x.t<=now)) continue;
+    if(x.err){ out.turns.err++; continue; } if(x.lad) lad.push(x); out.turns.n++; out.turns.rub+=+x.rub||0; out.turns.leaks+=+x.leaks||0; out.turns.rejected+=+x.rej||0; out.turns.reader_bad+=+x.rd||0; if(x.ms>0) ms.push(+x.ms);
     ['nh','nm','uh','um'].forEach(f=>{ out.cache[f]+=+x[f]||0; }); }   /* S5: попадания / промахи кэша сэндвича (рассказчик, понимальщик) */
+  /* лестница моделей (AGENT_CHAIN): доля ответов по ступеням за окно ('0' — первая модель, 'tail' — шаблоны/правила) и причины ухода */
+  if(lad.length) out.ladder=Object.assign({turns:lad.length},A('runtime/chain').summary(lad));
   out.turns.rub=+out.turns.rub.toFixed(2); out.turns.ms_p50=q(ms,0.5); out.turns.ms_p95=q(ms,0.95);
   /* чёрный ящик */
   const S=A('safety/blackbox').create({store, now:()=>now}), inc=await S.summary(from,now); out.incidents={n:inc.n, by:inc.by};
@@ -67,6 +69,7 @@ function text(r){ const d=t=>new Date(t).toISOString().slice(0,16).replace('T','
     'Ходы: '+t.n+', ошибок '+t.err+', утечек вырезано '+t.leaks+', отказов ядра '+t.rejected+', сбоев читателя '+t.reader_bad+'; стоимость '+t.rub+' ₽; время p50 '+(t.ms_p50==null?'—':t.ms_p50+' мс')+', p95 '+(t.ms_p95==null?'—':t.ms_p95+' мс'),
     /* S5: кэш сэндвича — только числа */
     ...(r.cache&&(r.cache.nh+r.cache.nm+r.cache.uh+r.cache.um)?['Кэш сэндвича: рассказчик '+r.cache.nh+' из '+(r.cache.nh+r.cache.nm)+', понимальщик '+r.cache.uh+' из '+(r.cache.uh+r.cache.um)]:[]),
+    ...(r.ladder?['Лестница моделей ('+r.ladder.turns+' ходов): '+['planner','reader'].map(k=>(k==='planner'?'планировщик ':'читатель ')+Object.entries(r.ladder[k].share).map(([s,v])=>(s==='tail'?'без модели':'ступень '+(+s+1))+' '+(v*100).toFixed(1)+' %').join(', ')).join('; ')]:[]),
     'Инциденты: '+r.incidents.n+(r.incidents.n?' ('+Object.entries(r.incidents.by).map(([k,n])=>k+' '+n).join(', ')+')':''),
     'Выключатель: '+(b.tripped?'СРАБОТАЛ ('+(b.why||'вред')+')':'не сработал')+'; наблюдений агент '+b.n_on+' / контроль '+b.n_ctl+(b.d==null?'':', Δ = '+b.d)+' (порог — n ≥ 200 в каждом плече)',
     r.alerts.length?'ТРЕВОГИ:\n  '+r.alerts.join('\n  '):'Тревог нет.'].join('\n'); }

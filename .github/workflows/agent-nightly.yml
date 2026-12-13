@@ -48,22 +48,24 @@ jobs:
         env:
           AGENT_RETAIN_DAYS: ${{ vars.AGENT_RETAIN_DAYS }}   # срок хранения данных ученика без активности (сутки); пусто — 3 года (privacy/)
           AGENT_SAFETY: 'blackbox'   # blackbox — ночная сводка инцидентов (safety/); warn, triage — только со штампом чек-листа
-          AGENT_SHARE: '8'   # доля выпуска: плечо ученика для выключателя вреда (контроль — вне доли и holdout)
+          AGENT_SHARE: '100'   # доля выпуска: плечо ученика для выключателя вреда (контроль — вне доли и holdout)
           AGENT_HOLD: '10'     # holdout в доле, % (пусто — 10)
           AGENT_BREAKER: 'on'   # off — выключатель вреда выкл.; пусто — вкл. вместе с агентом
           AGENT_OUT: '1'        # флаги выпуска — те же, что в club.yml: штамп чек-листа привязан к их набору (safety → bound)
           AGENT_BRIDGE: '1'
           AGENT_NAV: '0'
+          AGENT_CHAIN: '0'          # лестница моделей (runtime/chain.js): вкл. — после хаос-теста и замера (docs/agent/TASK-ANTIFRAGILE.md)
         run: node tools/agent-nightly.js --live
       - name: Сводка канарейки за сутки
         if: steps.flag.outputs.on == 'yes'
         env:
           AGENT_V2: '1'
-          AGENT_SHARE: '8'
+          AGENT_SHARE: '100'
           AGENT_HOLD: '10'
           AGENT_OUT: '1'
           AGENT_BRIDGE: '1'
           AGENT_BREAKER: 'on'
           AGENT_SAFETY: 'blackbox'
           AGENT_NAV: '0'
+          AGENT_CHAIN: '0'          # лестница моделей (runtime/chain.js): вкл. — после хаос-теста и замера (docs/agent/TASK-ANTIFRAGILE.md)
         run: node tools/agent/canary-report.js --live --hours=24
