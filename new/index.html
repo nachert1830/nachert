@@ -30626,7 +30626,9 @@ function addRes(id,ok,hints,o){ o=o||{}; const s=getS(), st=tState(s,id), d=day(
   try{ if(prev&&d-prev>=7) TRACK('osr',{kind:'rk3-'+id,ok:ok&&!hints?1:0}); }catch(e){}
   /* Лаборатория обучения (lab.js, docs/LAB.md): исход «Решу сам» — сошлось ли и сколько подсказок; повтор темы через неделю */
   /* S4: W5 e9-bank (bank.js) — копилка неверных сверок, у всех, невидимо */ try{ if(window.BANK) BANK.res(id,ok,hints,o); }catch(e){}
-  try{ if(window.LABC){ const e={t:id,ok:ok?1:0,h:hints||0,x}; if(o.sd) e.sd=o.sd; /* S4 */ if(sec!=null) e.s=sec; if(src!=null) e.src=src; if(pp!=null){ e.pp=pp; e.rd=rd; } if(o.pk!=null) e.pk=o.pk?1:0; LABC.ev('res',e); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){} }
+  try{ if(window.LABC){ const e={t:id,ok:ok?1:0,h:hints||0,x}; if(o.sd) e.sd=o.sd; /* S4 */ if(sec!=null) e.s=sec; if(src!=null) e.src=src; if(pp!=null){ e.pp=pp; e.rd=rd; } if(o.pk!=null) e.pk=o.pk?1:0; LABC.ev('res',e); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){}
+  /* Мармелад-2 (new/agent-wire.js): тот же исход — серверу на сверку ядром (число v и seed); шлёт, только если сервер включил (AGENT_OUT) */
+  try{ if(window.AGW) AGW.res(id,ok,hints,Object.assign({},o,{osr:prev&&d-prev>=7?1:0})); }catch(e){} }
 /* первое предложение шага — что делаем (жирным), остальное — почему */
 function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-Z0-9«(Α-Ω])/); return m?[m[1],t.slice(m[0].length)]:[t,'']; }
 const stepP=t=>{ const [a,b]=lead(t); return `<p><b>${a}</b>${b?' '+b:''}</p>`; };
@@ -30805,7 +30807,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       upd(); }));
     const fin=ok=>{ CUR.self=ok;
       if(/* S4: повтор того же варианта — retry, не res */window.LABUI&&LABUI.onFin(CUR,id,ok,CUR.sq&&numAns(CUR.sq)?'num':'self',mark,()=>{ const p=pickOf(), T2=p&&p.id&&TOP(p.id); return T2?{id:T2.id,t:T2.t}:{id,t:T.t}; })) return;
-      addRes(id,ok,Object.keys(CUR.hint).length,{x:CUR.hard,sec:CUR.t0?(Date.now()-CUR.t0)/1000:0,src:CUR.sq&&numAns(CUR.sq)?1:0,pk:CUR.pk,sd:(CUR.seed>>>0).toString(36)}); mark('sol'); if(ok) mark('ok'); };
+      addRes(id,ok,Object.keys(CUR.hint).length,{x:CUR.hard,sec:CUR.t0?(Date.now()-CUR.t0)/1000:0,src:CUR.sq&&numAns(CUR.sq)?1:0,pk:CUR.pk,sd:(CUR.seed>>>0).toString(36),seed:CUR.seed>>>0,v:CUR.sq&&numAns(CUR.sq)&&typeof CUR.num==='number'?CUR.num:undefined}); mark('sol'); if(ok) mark('ok'); };
     const nf=v.querySelector('[data-snum]'); if(nf&&!BND.has(nf)){ BND.add(nf); nf.addEventListener('submit',e=>{ e.preventDefault(); const inp=nf.querySelector('input'), er=nf.querySelector('.rk3-err'), x=parseFloat(String(inp.value).replace(',','.').replace(/[^\d.]/g,''));
       if(!(x>0&&x<1000)){ er.textContent='Введи число в миллиметрах, например 34,5'; inp.focus(); return; }
       CUR.num=x; const ok=Math.abs(x-CUR.sq.ans)<=TOL+1e-9; fin(ok); try{ TRACK('rk3q',{id,q:'num',ok:ok?1:0}); FX.buzz(ok?[10,40,10]:20); }catch(_){} upd(); }); }
@@ -31521,7 +31523,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/engine.js?v=19"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="ring.js?v=4"></script>
+<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=22"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=1"></script><script src="ring.js?v=4"></script>
 <script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=7"></script><script src="prepdz.js?v=6"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════

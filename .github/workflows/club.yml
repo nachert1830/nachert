@@ -110,6 +110,50 @@ jobs:
           TUTOR_TOOLS: ${{ vars.TUTOR_TOOLS }}
           TUTOR_DAY_RUB: ${{ vars.TUTOR_DAY_RUB }}
           TUTOR_USER_DAY_RUB: ${{ vars.TUTOR_USER_DAY_RUB }}
+          # Выпуск Мармелада-2 (канарейка, docs/agent/READINESS.md → «Выпуск»): значения флагов — здесь, в git, а не в vars репозитория.
+          # ОТКАТ: AGENT_SHARE: '0' (и то же в agent-nightly.yml) → пуш в main → одна выкладка, агент выключен всем.
+          # Выпуск на всех с 14.12: доля 100 %, holdout 10 % (контроль для автоотката) → в агенте ≈ 1 170 из ~1 300 в будни. warn/triage не включать без штампа.
+          AGENT_V2: '1'
+          AGENT_PLANNER: ${{ vars.AGENT_PLANNER }}
+          AGENT_READER: ${{ vars.AGENT_READER }}
+          AGENT_SHARE: '100'
+          AGENT_BRIDGE: '1'
+          AGENT_FEAT_OFF: ${{ vars.AGENT_FEAT_OFF }}
+          AGENT_SAFETY: 'blackbox'
+          AGENT_HOLD: '10'
+          AGENT_OUT: '1'
+          AGENT_BREAKER: 'on'
+          AGENT_ENGAGE: ${{ vars.AGENT_ENGAGE }}
+          AGENT_NAV: '0'
+          AGENT_CHAIN: '1'          # лестница моделей Яндекса (runtime/chain.js): вкл. 13.12 — хаос-тест зелёный; без зарубежной модели
+          AGENT_PLANNER_CHAIN: ${{ vars.AGENT_PLANNER_CHAIN }}
+          AGENT_READER_CHAIN: ${{ vars.AGENT_READER_CHAIN }}
+          AGENT_RUB_DAY: '700'      # потолок ₽ в сутки (МСК) на ВСЁ ИИ агента (ход, вопросы, рассказчик, понимальщик, Haiku): от 80 % — только дешёвые модели, от 100 % — без модели (runtime/rubcap.js); владелец: не больше 1000
+          AGENT_RUB_USER: '5'       # ₽ в сутки на студента (при AGENT_CHAIN)
+          AGENT_EXAM_AT: ${{ vars.AGENT_EXAM_AT }}
+          AGENT_TURNS_ALL: '6000'   # второй предохранитель: ходов в сутки на всех (код не даст больше 6000); главный — AGENT_RUB_DAY
+          AGENT_EV_HOUR: '1500'     # строк /ev и /out в час на ученика
+          # Единый Мармелад (вопрос студента → агент; docs/agent/READINESS.md → «Живой замер сэндвича»). 13.12: ВХОД — гибрид: правила, при неуверенности —
+          # модель Яндекса; ВЫХОД — шаблон; память диалога и кэш — вкл. Правила: blind-v2 92,2 %, диалоги 94,7 % верного шага, 0 утечек; модель-понимальщик хуже (79 / 66 %).
+          # Порядок включения — по одному флагу: AGENT_ASK → (живой замер с ключом Яндекса) AGENT_ASK_MODEL → AGENT_ASK_MEM. MM_YA — старшая модель старого чата.
+          AGENT_ASK: '1'
+          AGENT_ASK_MODEL: '0'
+          AGENT_ASK_MEM: '0'
+          # S1: сэндвич «как построить X и почему» (вдобавок к AGENT_ASK): '1' — ВХОД правилами + M1, 'model' — понимальщик на модели (после живого замера).
+          AGENT_ASK_SW: 'hybrid'   # ВХОД: правила первыми; неуверенные правила — понимальщик qwen3.6 (Яндекс); провал — правила
+          AGENT_ASK_SHADOW: '0.2'  # тень: на 20 % уверенных ходов модель разбирает вопрос параллельно, ответ не показывается, в журнал — только структура; при 80 % потолка ₽ — выкл.
+          # S2: ВЫХОД сэндвича — модель-рассказчик по фактам (вдобавок к AGENT_ASK_SW; включать после живого замера tools/bench/sandwich/live.js).
+          AGENT_ASK_NARR: '0'
+          # S4: память диалога сэндвича («а почему?», «не понял», «а эта?» — про прошлый ход; только структура, TTL 15 мин; вдобавок к AGENT_ASK_SW).
+          AGENT_ASK_MEMO: '1'
+          # S5: кэш частых вопросов сэндвича (текст рассказчика по структуре СЕРЕДИНЫ, анкета понимальщика — в памяти процесса; вдобавок к AGENT_ASK_SW).
+          AGENT_ASK_CACHE: '1'
+          # H (13.12, решение владельца): Claude Haiku 5.5 через ProxyAPI (секрет PROXYAPI_KEY) — первая ступень понимальщика и рассказчика сэндвича
+          # (Haiku → Яндекс → правила / шаблон). Действует, только когда включены AGENT_ASK_SW=model / AGENT_ASK_NARR. Общий FOREIGN_AI не трогается.
+          # AGENT_FOREIGN_CONSENT: '0' — согласия оформляет владелец; '1' — Haiku только для ученика с согласием моста.
+          AGENT_FOREIGN: '0'        # Haiku (за рубеж) — нет согласия владельца на передачу; цифры замера — docs/agent/READINESS.md
+          AGENT_FOREIGN_CONSENT: '0'
+          MM_YA: 'off'
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте
         if: steps.ready.outputs.ok == 'yes'

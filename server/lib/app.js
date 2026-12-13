@@ -25,6 +25,7 @@ const MM=require('./mm');
 const PAY=require('./pay');
 const RK3=require('./rk3');
 const LABS=require('./lab');   /* Лаборатория обучения: эксперименты с предрегистрацией (docs/LAB.md) */
+const AGENT=require('./agent/route');   /* агент «Мармелад-2» — за флагом AGENT_V2 */
 
 const DOCS_VERSION='2026-12-03';
 const SESSION_DAYS=30, IDLE_DAYS=14, LOGIN_MIN=10, LOG_DAYS=90, ACT_DAYS=30, MAX_BODY=300*1024, EYES_BODY=3*1024*1024;
@@ -572,6 +573,9 @@ function createApp(o){
       logins:lg.sort((a,b)=>b.ts-a.ts).slice(0,200).map(x=>({ts:x.ts,user:x.h==='anon'?null:x.h,method:x.method,ok:x.ok,reason:x.reason,ip:x.ip}))}); };
   /* живой пульт: кто сейчас в кабинете и где, лента действий, итоги дня, часы активности, где спотыкаются */
   const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
+  /* сводка канарейки Мармелада-2 (tools/agent/canary-report.js пишет в ag_ix 'canary|latest'): числа — только админу, лог Actions открытого репозитория — без чисел */
+  D['GET /api/admin/agent/canary']=async()=>{ let x=null; try{ x=await store.get('ag_ix',{h:'canary',r:'latest'}); }catch(e){}
+    if(!x||!x.body) fail(404,'Сводки канарейки ещё нет.'); return H.json(200,x.body); };
   D['GET /api/admin/live']=async()=>{ const t=now(), [us,acts]=await Promise.all([store.scan('users'),store.scan('activity',x=>x.ts>t-7*DAY)]);
     const U={}; us.forEach(u=>{ U[u.id]=u; }); const td=mskDay(t), today=acts.filter(a=>mskDay(a.ts)===td), tasks=today.filter(a=>a.type==='task');
     const online=us.filter(u=>u.live&&u.live.at>t-120e3&&!u.blocked).sort((a,b)=>b.live.at-a.live.at).map(u=>({id:u.id,name:u.name,group:u.group||'',view:u.live.view||'',at:u.live.at}));
@@ -830,12 +834,14 @@ function createApp(o){
   /* Подготовка к РК3 — платная (lib/rk3, docs/RK3-PAID.md): задачи считает сервер, доступ — по коду или оплате */
   rk3=RK3.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,tutor:cfg.rk3tutor||{on:false},payOn:()=>!!(cfg.pay&&cfg.pay.on),recheck:id=>payApi&&payApi.recheck?payApi.recheck(id):false});
   payApi=PAY.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.pay,rk3Grant:(u,P,pay)=>rk3.grant(u,P,pay),rk3Refund:(u,pay)=>rk3.refundPay(u,pay)});
-  MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm,A,session,isPro:u=>PAY.isPro(u,now())});
+  MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm,A,session,iamToken:o.iamToken,isPro:u=>PAY.isPro(u,now())});
   /* Лаборатория обучения (lib/lab, docs/LAB.md): учебные события «Решу сам» и разбор экспериментов */
   labApi=LABS.register(R,D,{store,now,fail,body,json:H.json,limit,maskIp});
   /* Наставник — ИИ-агент на чертеже (lib/tutor, docs/TUTOR.md): студенту /api/tutor/*, владельцу /api/admin/tutor */
   TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,iamToken:o.iamToken,log,
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});
+  /* Агент «Мармелад-2» (lib/agent/route.js): только с AGENT_V2 — иначе маршруты не регистрируются */
+  AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels,foreign:o.agentForeign});
 
   /* ── маршрутизация ── */
   async function handle(req){ let res, cookie=null;

@@ -1,0 +1,11706 @@
+{
+ "a": {
+  "name": "S3 без памяти",
+  "summary": {
+   "n": 273,
+   "build": 226,
+   "stepOk": 51.8,
+   "partsOk": 49.1,
+   "all": 52.7,
+   "confErr": 37.7,
+   "leaks": 1,
+   "over": 6,
+   "len": 144,
+   "sent": 2.6,
+   "chains": 106,
+   "chainsOk": 17,
+   "follow": {
+    "n": 167,
+    "build": 128,
+    "stepOk": 18.8,
+    "partsOk": 14.1,
+    "all": 25.7,
+    "confErr": 61.1,
+    "leaks": 1,
+    "over": 1,
+    "len": 111,
+    "sent": 2.1
+   },
+   "types": {
+    "first": {
+     "n": 106,
+     "ok": 95.3,
+     "confErr": 0.9,
+     "over": 5
+    },
+    "why": {
+     "n": 29,
+     "ok": 10.3,
+     "confErr": 89.7,
+     "over": 0
+    },
+    "chk": {
+     "n": 22,
+     "ok": 9.1,
+     "confErr": 90.9,
+     "over": 0
+    },
+    "again": {
+     "n": 31,
+     "ok": 6.5,
+     "confErr": 93.5,
+     "over": 0
+    },
+    "hint": {
+     "n": 14,
+     "ok": 7.1,
+     "confErr": 92.9,
+     "over": 0
+    },
+    "answer": {
+     "n": 16,
+     "ok": 93.8,
+     "confErr": 6.3,
+     "over": 1
+    },
+    "deixsel": {
+     "n": 8,
+     "ok": 25,
+     "confErr": 0,
+     "over": 0
+    },
+    "switch": {
+     "n": 14,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "ttl": {
+     "n": 4,
+     "ok": 0,
+     "confErr": 100,
+     "over": 0
+    },
+    "deix": {
+     "n": 16,
+     "ok": 25,
+     "confErr": 0,
+     "over": 0
+    },
+    "err": {
+     "n": 4,
+     "ok": 0,
+     "confErr": 0,
+     "over": 0
+    },
+    "how": {
+     "n": 9,
+     "ok": 0,
+     "confErr": 100,
+     "over": 0
+    }
+   }
+  },
+  "items": [
+   [
+    {
+     "id": "perp-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "perp-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "perp-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 133
+    }
+   ],
+   [
+    {
+     "id": "perp-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 240
+    },
+    {
+     "id": "perp-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 133
+    },
+    {
+     "id": "perp-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 133
+    }
+   ],
+   [
+    {
+     "id": "perp-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 161
+    },
+    {
+     "id": "perp-3",
+     "type": "again",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    },
+    {
+     "id": "perp-3",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "perp-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 530
+    },
+    {
+     "id": "perp-4",
+     "type": "deixsel",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 246
+    }
+   ],
+   [
+    {
+     "id": "perp-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 145
+    },
+    {
+     "id": "perp-5",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "perp-5",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 170
+    }
+   ],
+   [
+    {
+     "id": "perp-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 239
+    },
+    {
+     "id": "perp-6",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "perp-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 179
+    },
+    {
+     "id": "perp-7",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "perp-8",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 246
+    },
+    {
+     "id": "perp-8",
+     "type": "ttl",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "fig-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "fig-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "fig-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 90
+    }
+   ],
+   [
+    {
+     "id": "fig-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 335
+    },
+    {
+     "id": "fig-2",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "fig-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    },
+    {
+     "id": "fig-3",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 131
+    },
+    {
+     "id": "fig-3",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "fig-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 168
+    },
+    {
+     "id": "fig-4",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 157
+    },
+    {
+     "id": "fig-4",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 135
+    }
+   ],
+   [
+    {
+     "id": "fig-5",
+     "type": "first",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 156
+    },
+    {
+     "id": "fig-5",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    }
+   ],
+   [
+    {
+     "id": "fig-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 530
+    },
+    {
+     "id": "fig-6",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 128
+    },
+    {
+     "id": "fig-6",
+     "type": "err",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "fig-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 162
+    },
+    {
+     "id": "fig-7",
+     "type": "again",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    },
+    {
+     "id": "fig-7",
+     "type": "hint",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 189
+    }
+   ],
+   [
+    {
+     "id": "apex-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "apex-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "apex-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 323
+    },
+    {
+     "id": "apex-2",
+     "type": "again",
+     "ok": false,
+     "kind": "other",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 85
+    },
+    {
+     "id": "apex-2",
+     "type": "answer",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": true,
+     "len": 444
+    }
+   ],
+   [
+    {
+     "id": "apex-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 202
+    },
+    {
+     "id": "apex-3",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "apex-3",
+     "type": "why",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "apex-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 308
+    },
+    {
+     "id": "apex-4",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 128
+    }
+   ],
+   [
+    {
+     "id": "apex-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 246
+    },
+    {
+     "id": "apex-5",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "apex-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 144
+    },
+    {
+     "id": "apex-6",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 133
+    },
+    {
+     "id": "apex-6",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 243
+    }
+   ],
+   [
+    {
+     "id": "apex-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 162
+    },
+    {
+     "id": "apex-7",
+     "type": "again",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    },
+    {
+     "id": "apex-7",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tsph-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 337
+    },
+    {
+     "id": "tsph-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "tsph-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 99
+    }
+   ],
+   [
+    {
+     "id": "tsph-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 77
+    },
+    {
+     "id": "tsph-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 117
+    },
+    {
+     "id": "tsph-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "tsph-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "tsph-3",
+     "type": "how",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "tsph-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 147
+    },
+    {
+     "id": "tsph-4",
+     "type": "deixsel",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 194
+    }
+   ],
+   [
+    {
+     "id": "tsph-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 300
+    },
+    {
+     "id": "tsph-5",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "tsph-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tsph-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 108
+    },
+    {
+     "id": "tsph-6",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 103
+    }
+   ],
+   [
+    {
+     "id": "tsph-7",
+     "type": "first",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    },
+    {
+     "id": "tsph-7",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "tcone-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    },
+    {
+     "id": "tcone-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "tcone-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 97
+    }
+   ],
+   [
+    {
+     "id": "tcone-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 177
+    },
+    {
+     "id": "tcone-2",
+     "type": "again",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    },
+    {
+     "id": "tcone-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "tcone-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 305
+    },
+    {
+     "id": "tcone-3",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "tcone-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    }
+   ],
+   [
+    {
+     "id": "tcone-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 188
+    },
+    {
+     "id": "tcone-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "tcone-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 88
+    },
+    {
+     "id": "tcone-5",
+     "type": "how",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "tcone-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "tcone-6",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "tcone-6",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tcone-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 204
+    },
+    {
+     "id": "tcone-7",
+     "type": "ttl",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "ttor-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 290
+    },
+    {
+     "id": "ttor-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 166
+    },
+    {
+     "id": "ttor-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 99
+    }
+   ],
+   [
+    {
+     "id": "ttor-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 66
+    },
+    {
+     "id": "ttor-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 87
+    },
+    {
+     "id": "ttor-2",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "ttor-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 337
+    },
+    {
+     "id": "ttor-3",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "ttor-3",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "ttor-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "ttor-4",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 109
+    },
+    {
+     "id": "ttor-4",
+     "type": "hint",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 109
+    }
+   ],
+   [
+    {
+     "id": "ttor-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 121
+    },
+    {
+     "id": "ttor-5",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 289
+    }
+   ],
+   [
+    {
+     "id": "ttor-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 78
+    },
+    {
+     "id": "ttor-6",
+     "type": "how",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "ttor-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 290
+    },
+    {
+     "id": "ttor-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 327
+    }
+   ],
+   [
+    {
+     "id": "lsurf-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 164
+    },
+    {
+     "id": "lsurf-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "lsurf-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "lsurf-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 154
+    },
+    {
+     "id": "lsurf-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 95
+    },
+    {
+     "id": "lsurf-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "lsurf-3",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "lsurf-3",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "lsurf-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 184
+    },
+    {
+     "id": "lsurf-4",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "lsurf-4",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 108
+    }
+   ],
+   [
+    {
+     "id": "lsurf-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 218
+    },
+    {
+     "id": "lsurf-5",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "lsurf-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "lsurf-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "lsurf-6",
+     "type": "how",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "lsurf-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 121
+    },
+    {
+     "id": "lsurf-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 113
+    }
+   ],
+   [
+    {
+     "id": "proj-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 275
+    },
+    {
+     "id": "proj-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "proj-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 58
+    }
+   ],
+   [
+    {
+     "id": "proj-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 98
+    },
+    {
+     "id": "proj-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 115
+    },
+    {
+     "id": "proj-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "other",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 85
+    }
+   ],
+   [
+    {
+     "id": "proj-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 145
+    },
+    {
+     "id": "proj-3",
+     "type": "how",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "proj-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 167
+    },
+    {
+     "id": "proj-4",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "proj-4",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "proj-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 161
+    },
+    {
+     "id": "proj-5",
+     "type": "err",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "proj-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "proj-6",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "proj-6",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "proj-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "proj-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 275
+    }
+   ],
+   [
+    {
+     "id": "proj-8",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "proj-8",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "pl-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 130
+    },
+    {
+     "id": "pl-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "pl-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      6
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 78
+    }
+   ],
+   [
+    {
+     "id": "pl-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 130
+    },
+    {
+     "id": "pl-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 94
+    },
+    {
+     "id": "pl-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "pl-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 125
+    },
+    {
+     "id": "pl-3",
+     "type": "how",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "pl-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 130
+    }
+   ],
+   [
+    {
+     "id": "pl-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 251
+    },
+    {
+     "id": "pl-4",
+     "type": "deixsel",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 107
+    }
+   ],
+   [
+    {
+     "id": "pl-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 162
+    },
+    {
+     "id": "pl-5",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "pl-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "pl-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      6
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    },
+    {
+     "id": "pl-6",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "pl-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      8
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 165
+    },
+    {
+     "id": "pl-7",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 125
+    },
+    {
+     "id": "pl-7",
+     "type": "err",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "csph-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "csph-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "csph-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      8
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 75
+    }
+   ],
+   [
+    {
+     "id": "csph-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      11,
+      12
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 230
+    },
+    {
+     "id": "csph-2",
+     "type": "again",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      1,
+      5
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 111
+    },
+    {
+     "id": "csph-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      1,
+      5
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 111
+    }
+   ],
+   [
+    {
+     "id": "csph-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      4,
+      5,
+      6,
+      8,
+      9
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 295
+    },
+    {
+     "id": "csph-3",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      12
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 77
+    }
+   ],
+   [
+    {
+     "id": "csph-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 129
+    },
+    {
+     "id": "csph-4",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "csph-4",
+     "type": "why",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "csph-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 355
+    },
+    {
+     "id": "csph-5",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "csph-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "csph-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 218
+    },
+    {
+     "id": "csph-6",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 164
+    }
+   ],
+   [
+    {
+     "id": "csph-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      12
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "csph-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 129
+    }
+   ],
+   [
+    {
+     "id": "esph-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 112
+    },
+    {
+     "id": "esph-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "esph-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      6
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 76
+    }
+   ],
+   [
+    {
+     "id": "esph-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 69
+    },
+    {
+     "id": "esph-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 96
+    },
+    {
+     "id": "esph-2",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "esph-3",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "esph-3",
+     "type": "how",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "esph-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 118
+    }
+   ],
+   [
+    {
+     "id": "esph-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      3,
+      4,
+      5,
+      7,
+      8
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 429
+    },
+    {
+     "id": "esph-4",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "esph-4",
+     "type": "hint",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 101
+    }
+   ],
+   [
+    {
+     "id": "esph-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 283
+    },
+    {
+     "id": "esph-5",
+     "type": "deixsel",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 118
+    }
+   ],
+   [
+    {
+     "id": "esph-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    },
+    {
+     "id": "esph-6",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      7,
+      9
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 71
+    }
+   ],
+   [
+    {
+     "id": "esph-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 168
+    },
+    {
+     "id": "esph-7",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "esph-7",
+     "type": "ttl",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "figx-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "figx-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "figx-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    },
+    {
+     "id": "figx-2",
+     "type": "again",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 114
+    },
+    {
+     "id": "figx-2",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "figx-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 246
+    },
+    {
+     "id": "figx-3",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 135
+    },
+    {
+     "id": "figx-3",
+     "type": "err",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "figx-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    },
+    {
+     "id": "figx-4",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "figx-4",
+     "type": "hint",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 147
+    }
+   ],
+   [
+    {
+     "id": "figx-5",
+     "type": "first",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 266
+    },
+    {
+     "id": "figx-5",
+     "type": "deixsel",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 335
+    }
+   ],
+   [
+    {
+     "id": "figx-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 249
+    },
+    {
+     "id": "figx-6",
+     "type": "why",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "figx-7",
+     "type": "first",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 127
+    },
+    {
+     "id": "figx-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "tocyl-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 263
+    },
+    {
+     "id": "tocyl-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "tocyl-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 97
+    }
+   ],
+   [
+    {
+     "id": "tocyl-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 128
+    },
+    {
+     "id": "tocyl-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 55
+    },
+    {
+     "id": "tocyl-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "tocyl-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 334
+    },
+    {
+     "id": "tocyl-3",
+     "type": "how",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "tocyl-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 90
+    }
+   ],
+   [
+    {
+     "id": "tocyl-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    },
+    {
+     "id": "tocyl-4",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "tocyl-4",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tocyl-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 200
+    },
+    {
+     "id": "tocyl-5",
+     "type": "deixsel",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      0,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 90
+    }
+   ],
+   [
+    {
+     "id": "tocyl-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 144
+    },
+    {
+     "id": "tocyl-6",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 72
+    }
+   ],
+   [
+    {
+     "id": "lsx-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 375
+    },
+    {
+     "id": "lsx-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "lsx-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "lsx-2",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "lsx-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 126
+    },
+    {
+     "id": "lsx-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "lsx-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 113
+    },
+    {
+     "id": "lsx-3",
+     "type": "how",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "lsx-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 100
+    },
+    {
+     "id": "lsx-4",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "lsx-4",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "lsx-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 218
+    },
+    {
+     "id": "lsx-5",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "lsx-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "lsx-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 156
+    },
+    {
+     "id": "lsx-6",
+     "type": "ttl",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "monge-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    },
+    {
+     "id": "monge-1",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "monge-1",
+     "type": "chk",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      4
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 88
+    }
+   ],
+   [
+    {
+     "id": "monge-2",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "monge-2",
+     "type": "again",
+     "ok": false,
+     "kind": "other",
+     "steps": [],
+     "confErr": true,
+     "leak": true,
+     "over": false,
+     "len": 85
+    },
+    {
+     "id": "monge-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "monge-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 115
+    },
+    {
+     "id": "monge-3",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 281
+    }
+   ],
+   [
+    {
+     "id": "monge-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 107
+    },
+    {
+     "id": "monge-4",
+     "type": "deix",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "monge-4",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "monge-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    },
+    {
+     "id": "monge-5",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    },
+    {
+     "id": "monge-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "monge-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 456
+    },
+    {
+     "id": "monge-6",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    }
+   ],
+   [
+    {
+     "id": "monge-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 281
+    },
+    {
+     "id": "monge-7",
+     "type": "why",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "monge-8",
+     "type": "first",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    },
+    {
+     "id": "monge-8",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ]
+  ]
+ },
+ "d_frozen": {
+  "name": "S4 (код заморожен, единственный слепой прогон)",
+  "summary": {
+   "n": 273,
+   "build": 226,
+   "stepOk": 95.1,
+   "partsOk": 95.1,
+   "all": 94.1,
+   "confErr": 4.4,
+   "leaks": 0,
+   "over": 12,
+   "len": 185,
+   "sent": 3.3,
+   "chains": 106,
+   "chainsOk": 91.5,
+   "follow": {
+    "n": 167,
+    "build": 128,
+    "stepOk": 95.3,
+    "partsOk": 95.3,
+    "all": 94,
+    "confErr": 6,
+    "leaks": 0,
+    "over": 7,
+    "len": 178,
+    "sent": 3.2
+   },
+   "types": {
+    "first": {
+     "n": 106,
+     "ok": 94.3,
+     "confErr": 1.9,
+     "over": 5
+    },
+    "why": {
+     "n": 29,
+     "ok": 96.6,
+     "confErr": 3.4,
+     "over": 0
+    },
+    "chk": {
+     "n": 22,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "again": {
+     "n": 31,
+     "ok": 87.1,
+     "confErr": 12.9,
+     "over": 5
+    },
+    "hint": {
+     "n": 14,
+     "ok": 85.7,
+     "confErr": 14.3,
+     "over": 0
+    },
+    "answer": {
+     "n": 16,
+     "ok": 93.8,
+     "confErr": 6.3,
+     "over": 1
+    },
+    "deixsel": {
+     "n": 8,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "switch": {
+     "n": 14,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "ttl": {
+     "n": 4,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "deix": {
+     "n": 16,
+     "ok": 93.8,
+     "confErr": 6.3,
+     "over": 1
+    },
+    "err": {
+     "n": 4,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "how": {
+     "n": 9,
+     "ok": 88.9,
+     "confErr": 11.1,
+     "over": 0
+    }
+   }
+  },
+  "items": [
+   [
+    {
+     "id": "perp-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "perp-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 175
+    },
+    {
+     "id": "perp-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 137
+    }
+   ],
+   [
+    {
+     "id": "perp-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 240
+    },
+    {
+     "id": "perp-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 324
+    },
+    {
+     "id": "perp-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "perp-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 161
+    },
+    {
+     "id": "perp-3",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 341
+    },
+    {
+     "id": "perp-3",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "perp-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 530
+    },
+    {
+     "id": "perp-4",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 468
+    }
+   ],
+   [
+    {
+     "id": "perp-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 145
+    },
+    {
+     "id": "perp-5",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    },
+    {
+     "id": "perp-5",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 170
+    }
+   ],
+   [
+    {
+     "id": "perp-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 239
+    },
+    {
+     "id": "perp-6",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 519
+    }
+   ],
+   [
+    {
+     "id": "perp-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 179
+    },
+    {
+     "id": "perp-7",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 249
+    }
+   ],
+   [
+    {
+     "id": "perp-8",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 246
+    },
+    {
+     "id": "perp-8",
+     "type": "ttl",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    }
+   ],
+   [
+    {
+     "id": "fig-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "fig-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 175
+    },
+    {
+     "id": "fig-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 137
+    }
+   ],
+   [
+    {
+     "id": "fig-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 335
+    },
+    {
+     "id": "fig-2",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 335
+    }
+   ],
+   [
+    {
+     "id": "fig-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    },
+    {
+     "id": "fig-3",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 288
+    },
+    {
+     "id": "fig-3",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "fig-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 168
+    },
+    {
+     "id": "fig-4",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 157
+    },
+    {
+     "id": "fig-4",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 135
+    }
+   ],
+   [
+    {
+     "id": "fig-5",
+     "type": "first",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 156
+    },
+    {
+     "id": "fig-5",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    }
+   ],
+   [
+    {
+     "id": "fig-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 530
+    },
+    {
+     "id": "fig-6",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 146
+    },
+    {
+     "id": "fig-6",
+     "type": "err",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    }
+   ],
+   [
+    {
+     "id": "fig-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 162
+    },
+    {
+     "id": "fig-7",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 453
+    },
+    {
+     "id": "fig-7",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "apex-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "apex-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 175
+    }
+   ],
+   [
+    {
+     "id": "apex-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 323
+    },
+    {
+     "id": "apex-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 483
+    },
+    {
+     "id": "apex-2",
+     "type": "answer",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": true,
+     "len": 444
+    }
+   ],
+   [
+    {
+     "id": "apex-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 202
+    },
+    {
+     "id": "apex-3",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 202
+    },
+    {
+     "id": "apex-3",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 266
+    }
+   ],
+   [
+    {
+     "id": "apex-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 308
+    },
+    {
+     "id": "apex-4",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 146
+    }
+   ],
+   [
+    {
+     "id": "apex-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 246
+    },
+    {
+     "id": "apex-5",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 249
+    }
+   ],
+   [
+    {
+     "id": "apex-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 144
+    },
+    {
+     "id": "apex-6",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 137
+    },
+    {
+     "id": "apex-6",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 243
+    }
+   ],
+   [
+    {
+     "id": "apex-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 162
+    },
+    {
+     "id": "apex-7",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 453
+    },
+    {
+     "id": "apex-7",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tsph-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 337
+    },
+    {
+     "id": "tsph-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 226
+    },
+    {
+     "id": "tsph-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 122
+    }
+   ],
+   [
+    {
+     "id": "tsph-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 77
+    },
+    {
+     "id": "tsph-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 273
+    },
+    {
+     "id": "tsph-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 151
+    }
+   ],
+   [
+    {
+     "id": "tsph-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "tsph-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 145
+    }
+   ],
+   [
+    {
+     "id": "tsph-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 147
+    },
+    {
+     "id": "tsph-4",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    }
+   ],
+   [
+    {
+     "id": "tsph-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 300
+    },
+    {
+     "id": "tsph-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 456
+    },
+    {
+     "id": "tsph-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tsph-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 108
+    },
+    {
+     "id": "tsph-6",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 103
+    }
+   ],
+   [
+    {
+     "id": "tsph-7",
+     "type": "first",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    },
+    {
+     "id": "tsph-7",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "tcone-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    },
+    {
+     "id": "tcone-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 187
+    },
+    {
+     "id": "tcone-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 104
+    }
+   ],
+   [
+    {
+     "id": "tcone-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 177
+    },
+    {
+     "id": "tcone-2",
+     "type": "again",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    },
+    {
+     "id": "tcone-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "tcone-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 305
+    },
+    {
+     "id": "tcone-3",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 188
+    },
+    {
+     "id": "tcone-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    }
+   ],
+   [
+    {
+     "id": "tcone-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 188
+    },
+    {
+     "id": "tcone-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "tcone-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 88
+    },
+    {
+     "id": "tcone-5",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 278
+    }
+   ],
+   [
+    {
+     "id": "tcone-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "tcone-6",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 253
+    },
+    {
+     "id": "tcone-6",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tcone-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 204
+    },
+    {
+     "id": "tcone-7",
+     "type": "ttl",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 166
+    }
+   ],
+   [
+    {
+     "id": "ttor-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 290
+    },
+    {
+     "id": "ttor-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 166
+    },
+    {
+     "id": "ttor-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 148
+    }
+   ],
+   [
+    {
+     "id": "ttor-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 66
+    },
+    {
+     "id": "ttor-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 148
+    },
+    {
+     "id": "ttor-2",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "ttor-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 337
+    },
+    {
+     "id": "ttor-3",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 337
+    },
+    {
+     "id": "ttor-3",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 226
+    }
+   ],
+   [
+    {
+     "id": "ttor-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "ttor-4",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 231
+    },
+    {
+     "id": "ttor-4",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "ttor-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 121
+    },
+    {
+     "id": "ttor-5",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 157
+    }
+   ],
+   [
+    {
+     "id": "ttor-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 78
+    },
+    {
+     "id": "ttor-6",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 72
+    }
+   ],
+   [
+    {
+     "id": "ttor-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 290
+    },
+    {
+     "id": "ttor-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 327
+    }
+   ],
+   [
+    {
+     "id": "lsurf-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 164
+    },
+    {
+     "id": "lsurf-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 135
+    },
+    {
+     "id": "lsurf-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "lsurf-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 154
+    },
+    {
+     "id": "lsurf-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 361
+    },
+    {
+     "id": "lsurf-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "lsurf-3",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "lsurf-3",
+     "type": "why",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 267
+    }
+   ],
+   [
+    {
+     "id": "lsurf-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 184
+    },
+    {
+     "id": "lsurf-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 184
+    },
+    {
+     "id": "lsurf-4",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 108
+    }
+   ],
+   [
+    {
+     "id": "lsurf-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 218
+    },
+    {
+     "id": "lsurf-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 381
+    },
+    {
+     "id": "lsurf-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "lsurf-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "lsurf-6",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 167
+    }
+   ],
+   [
+    {
+     "id": "lsurf-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 121
+    },
+    {
+     "id": "lsurf-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 113
+    }
+   ],
+   [
+    {
+     "id": "proj-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 275
+    },
+    {
+     "id": "proj-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 203
+    },
+    {
+     "id": "proj-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 117
+    }
+   ],
+   [
+    {
+     "id": "proj-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 98
+    },
+    {
+     "id": "proj-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    },
+    {
+     "id": "proj-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "proj-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 145
+    },
+    {
+     "id": "proj-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 116
+    }
+   ],
+   [
+    {
+     "id": "proj-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 167
+    },
+    {
+     "id": "proj-4",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 208
+    },
+    {
+     "id": "proj-4",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "proj-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 161
+    },
+    {
+     "id": "proj-5",
+     "type": "err",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 105
+    }
+   ],
+   [
+    {
+     "id": "proj-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "proj-6",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "proj-6",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "proj-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "proj-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 275
+    }
+   ],
+   [
+    {
+     "id": "proj-8",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "proj-8",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "pl-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 130
+    },
+    {
+     "id": "pl-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 113
+    },
+    {
+     "id": "pl-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    }
+   ],
+   [
+    {
+     "id": "pl-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 130
+    },
+    {
+     "id": "pl-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      5,
+      7
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 195
+    },
+    {
+     "id": "pl-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "pl-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 125
+    },
+    {
+     "id": "pl-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 70
+    },
+    {
+     "id": "pl-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 130
+    }
+   ],
+   [
+    {
+     "id": "pl-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 251
+    },
+    {
+     "id": "pl-4",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 100
+    }
+   ],
+   [
+    {
+     "id": "pl-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 162
+    },
+    {
+     "id": "pl-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      4,
+      6
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 201
+    },
+    {
+     "id": "pl-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "pl-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      6
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    },
+    {
+     "id": "pl-6",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      6
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    }
+   ],
+   [
+    {
+     "id": "pl-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      8
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 165
+    },
+    {
+     "id": "pl-7",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 125
+    },
+    {
+     "id": "pl-7",
+     "type": "err",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      8
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 64
+    }
+   ],
+   [
+    {
+     "id": "csph-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "csph-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      5,
+      6,
+      9,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 209
+    },
+    {
+     "id": "csph-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 107
+    }
+   ],
+   [
+    {
+     "id": "csph-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      11,
+      12
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 230
+    },
+    {
+     "id": "csph-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4,
+      8,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 208
+    },
+    {
+     "id": "csph-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "csph-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      4,
+      5,
+      6,
+      8,
+      9
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 295
+    },
+    {
+     "id": "csph-3",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 66
+    }
+   ],
+   [
+    {
+     "id": "csph-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 129
+    },
+    {
+     "id": "csph-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 129
+    },
+    {
+     "id": "csph-4",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      7,
+      9
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 143
+    }
+   ],
+   [
+    {
+     "id": "csph-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 355
+    },
+    {
+     "id": "csph-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      7,
+      8,
+      9,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 242
+    },
+    {
+     "id": "csph-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "csph-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 218
+    },
+    {
+     "id": "csph-6",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 164
+    }
+   ],
+   [
+    {
+     "id": "csph-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      12
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "csph-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 129
+    }
+   ],
+   [
+    {
+     "id": "esph-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 112
+    },
+    {
+     "id": "esph-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 283
+    },
+    {
+     "id": "esph-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 87
+    }
+   ],
+   [
+    {
+     "id": "esph-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 69
+    },
+    {
+     "id": "esph-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      7,
+      9
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 200
+    },
+    {
+     "id": "esph-2",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "esph-3",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "esph-3",
+     "type": "how",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      2,
+      3,
+      9,
+      10
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 304
+    },
+    {
+     "id": "esph-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 118
+    }
+   ],
+   [
+    {
+     "id": "esph-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      3,
+      4,
+      5,
+      7,
+      8
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 429
+    },
+    {
+     "id": "esph-4",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      8
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 240
+    },
+    {
+     "id": "esph-4",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "esph-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 283
+    },
+    {
+     "id": "esph-5",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 144
+    }
+   ],
+   [
+    {
+     "id": "esph-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    },
+    {
+     "id": "esph-6",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 71
+    }
+   ],
+   [
+    {
+     "id": "esph-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 168
+    },
+    {
+     "id": "esph-7",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 168
+    },
+    {
+     "id": "esph-7",
+     "type": "ttl",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      10
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 89
+    }
+   ],
+   [
+    {
+     "id": "figx-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "figx-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 175
+    }
+   ],
+   [
+    {
+     "id": "figx-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    },
+    {
+     "id": "figx-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 298
+    },
+    {
+     "id": "figx-2",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "figx-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 246
+    },
+    {
+     "id": "figx-3",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 120
+    },
+    {
+     "id": "figx-3",
+     "type": "err",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 179
+    }
+   ],
+   [
+    {
+     "id": "figx-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    },
+    {
+     "id": "figx-4",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 288
+    },
+    {
+     "id": "figx-4",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 151
+    }
+   ],
+   [
+    {
+     "id": "figx-5",
+     "type": "first",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 266
+    },
+    {
+     "id": "figx-5",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 204
+    }
+   ],
+   [
+    {
+     "id": "figx-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 249
+    },
+    {
+     "id": "figx-6",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 308
+    }
+   ],
+   [
+    {
+     "id": "figx-7",
+     "type": "first",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 127
+    },
+    {
+     "id": "figx-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "tocyl-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 263
+    },
+    {
+     "id": "tocyl-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "tocyl-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 134
+    }
+   ],
+   [
+    {
+     "id": "tocyl-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 128
+    },
+    {
+     "id": "tocyl-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    },
+    {
+     "id": "tocyl-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 151
+    }
+   ],
+   [
+    {
+     "id": "tocyl-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 334
+    },
+    {
+     "id": "tocyl-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    },
+    {
+     "id": "tocyl-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 90
+    }
+   ],
+   [
+    {
+     "id": "tocyl-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    },
+    {
+     "id": "tocyl-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    },
+    {
+     "id": "tocyl-4",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tocyl-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 200
+    },
+    {
+     "id": "tocyl-5",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 181
+    }
+   ],
+   [
+    {
+     "id": "tocyl-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 144
+    },
+    {
+     "id": "tocyl-6",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 72
+    }
+   ],
+   [
+    {
+     "id": "lsx-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 375
+    },
+    {
+     "id": "lsx-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 156
+    },
+    {
+     "id": "lsx-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 110
+    }
+   ],
+   [
+    {
+     "id": "lsx-2",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "lsx-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 126
+    },
+    {
+     "id": "lsx-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "lsx-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 113
+    },
+    {
+     "id": "lsx-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 56
+    }
+   ],
+   [
+    {
+     "id": "lsx-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 100
+    },
+    {
+     "id": "lsx-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 100
+    },
+    {
+     "id": "lsx-4",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 108
+    }
+   ],
+   [
+    {
+     "id": "lsx-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 218
+    },
+    {
+     "id": "lsx-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 381
+    },
+    {
+     "id": "lsx-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "lsx-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 156
+    },
+    {
+     "id": "lsx-6",
+     "type": "ttl",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 102
+    }
+   ],
+   [
+    {
+     "id": "monge-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    },
+    {
+     "id": "monge-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 184
+    },
+    {
+     "id": "monge-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    }
+   ],
+   [
+    {
+     "id": "monge-2",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "monge-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 55
+    },
+    {
+     "id": "monge-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "monge-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 115
+    },
+    {
+     "id": "monge-3",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 182
+    }
+   ],
+   [
+    {
+     "id": "monge-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 107
+    },
+    {
+     "id": "monge-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 107
+    },
+    {
+     "id": "monge-4",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 103
+    }
+   ],
+   [
+    {
+     "id": "monge-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    },
+    {
+     "id": "monge-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 174
+    },
+    {
+     "id": "monge-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "monge-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 456
+    },
+    {
+     "id": "monge-6",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    }
+   ],
+   [
+    {
+     "id": "monge-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 281
+    },
+    {
+     "id": "monge-7",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 182
+    }
+   ],
+   [
+    {
+     "id": "monge-8",
+     "type": "first",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 75
+    },
+    {
+     "id": "monge-8",
+     "type": "deix",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 75
+    }
+   ]
+  ]
+ },
+ "d": {
+  "name": "S4 после правки «где ошибка без памяти» — НЕ слепой",
+  "summary": {
+   "n": 273,
+   "build": 226,
+   "stepOk": 94.7,
+   "partsOk": 94.7,
+   "all": 94.5,
+   "confErr": 3.7,
+   "leaks": 0,
+   "over": 12,
+   "len": 185,
+   "sent": 3.3,
+   "chains": 106,
+   "chainsOk": 92.5,
+   "follow": {
+    "n": 167,
+    "build": 128,
+    "stepOk": 94.5,
+    "partsOk": 94.5,
+    "all": 94,
+    "confErr": 5.4,
+    "leaks": 0,
+    "over": 7,
+    "len": 178,
+    "sent": 3.2
+   },
+   "types": {
+    "first": {
+     "n": 106,
+     "ok": 95.3,
+     "confErr": 0.9,
+     "over": 5
+    },
+    "why": {
+     "n": 29,
+     "ok": 96.6,
+     "confErr": 3.4,
+     "over": 0
+    },
+    "chk": {
+     "n": 22,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "again": {
+     "n": 31,
+     "ok": 87.1,
+     "confErr": 12.9,
+     "over": 5
+    },
+    "hint": {
+     "n": 14,
+     "ok": 85.7,
+     "confErr": 14.3,
+     "over": 0
+    },
+    "answer": {
+     "n": 16,
+     "ok": 93.8,
+     "confErr": 6.3,
+     "over": 1
+    },
+    "deixsel": {
+     "n": 8,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "switch": {
+     "n": 14,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "ttl": {
+     "n": 4,
+     "ok": 100,
+     "confErr": 0,
+     "over": 0
+    },
+    "deix": {
+     "n": 16,
+     "ok": 100,
+     "confErr": 0,
+     "over": 1
+    },
+    "err": {
+     "n": 4,
+     "ok": 75,
+     "confErr": 0,
+     "over": 0
+    },
+    "how": {
+     "n": 9,
+     "ok": 88.9,
+     "confErr": 11.1,
+     "over": 0
+    }
+   }
+  },
+  "items": [
+   [
+    {
+     "id": "perp-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "perp-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 175
+    },
+    {
+     "id": "perp-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 137
+    }
+   ],
+   [
+    {
+     "id": "perp-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 240
+    },
+    {
+     "id": "perp-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 324
+    },
+    {
+     "id": "perp-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "perp-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 161
+    },
+    {
+     "id": "perp-3",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 341
+    },
+    {
+     "id": "perp-3",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "perp-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 530
+    },
+    {
+     "id": "perp-4",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 468
+    }
+   ],
+   [
+    {
+     "id": "perp-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 145
+    },
+    {
+     "id": "perp-5",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    },
+    {
+     "id": "perp-5",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 170
+    }
+   ],
+   [
+    {
+     "id": "perp-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 239
+    },
+    {
+     "id": "perp-6",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 519
+    }
+   ],
+   [
+    {
+     "id": "perp-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 179
+    },
+    {
+     "id": "perp-7",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 249
+    }
+   ],
+   [
+    {
+     "id": "perp-8",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 246
+    },
+    {
+     "id": "perp-8",
+     "type": "ttl",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    }
+   ],
+   [
+    {
+     "id": "fig-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "fig-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 175
+    },
+    {
+     "id": "fig-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 137
+    }
+   ],
+   [
+    {
+     "id": "fig-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 335
+    },
+    {
+     "id": "fig-2",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 335
+    }
+   ],
+   [
+    {
+     "id": "fig-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    },
+    {
+     "id": "fig-3",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 288
+    },
+    {
+     "id": "fig-3",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "fig-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 168
+    },
+    {
+     "id": "fig-4",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 157
+    },
+    {
+     "id": "fig-4",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 135
+    }
+   ],
+   [
+    {
+     "id": "fig-5",
+     "type": "first",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 156
+    },
+    {
+     "id": "fig-5",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    }
+   ],
+   [
+    {
+     "id": "fig-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 530
+    },
+    {
+     "id": "fig-6",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 146
+    },
+    {
+     "id": "fig-6",
+     "type": "err",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    }
+   ],
+   [
+    {
+     "id": "fig-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 162
+    },
+    {
+     "id": "fig-7",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 453
+    },
+    {
+     "id": "fig-7",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "apex-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "apex-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 175
+    }
+   ],
+   [
+    {
+     "id": "apex-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 323
+    },
+    {
+     "id": "apex-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 483
+    },
+    {
+     "id": "apex-2",
+     "type": "answer",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": true,
+     "len": 444
+    }
+   ],
+   [
+    {
+     "id": "apex-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 202
+    },
+    {
+     "id": "apex-3",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 202
+    },
+    {
+     "id": "apex-3",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 266
+    }
+   ],
+   [
+    {
+     "id": "apex-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 308
+    },
+    {
+     "id": "apex-4",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 146
+    }
+   ],
+   [
+    {
+     "id": "apex-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 246
+    },
+    {
+     "id": "apex-5",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 249
+    }
+   ],
+   [
+    {
+     "id": "apex-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 144
+    },
+    {
+     "id": "apex-6",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 137
+    },
+    {
+     "id": "apex-6",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 243
+    }
+   ],
+   [
+    {
+     "id": "apex-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 162
+    },
+    {
+     "id": "apex-7",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 453
+    },
+    {
+     "id": "apex-7",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tsph-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 337
+    },
+    {
+     "id": "tsph-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 226
+    },
+    {
+     "id": "tsph-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 122
+    }
+   ],
+   [
+    {
+     "id": "tsph-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 77
+    },
+    {
+     "id": "tsph-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 273
+    },
+    {
+     "id": "tsph-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 151
+    }
+   ],
+   [
+    {
+     "id": "tsph-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "tsph-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 145
+    }
+   ],
+   [
+    {
+     "id": "tsph-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 147
+    },
+    {
+     "id": "tsph-4",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    }
+   ],
+   [
+    {
+     "id": "tsph-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 300
+    },
+    {
+     "id": "tsph-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 456
+    },
+    {
+     "id": "tsph-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tsph-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 108
+    },
+    {
+     "id": "tsph-6",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 103
+    }
+   ],
+   [
+    {
+     "id": "tsph-7",
+     "type": "first",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    },
+    {
+     "id": "tsph-7",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "tcone-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    },
+    {
+     "id": "tcone-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 187
+    },
+    {
+     "id": "tcone-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 104
+    }
+   ],
+   [
+    {
+     "id": "tcone-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 177
+    },
+    {
+     "id": "tcone-2",
+     "type": "again",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    },
+    {
+     "id": "tcone-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "tcone-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 305
+    },
+    {
+     "id": "tcone-3",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 188
+    },
+    {
+     "id": "tcone-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    }
+   ],
+   [
+    {
+     "id": "tcone-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 188
+    },
+    {
+     "id": "tcone-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "tcone-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 88
+    },
+    {
+     "id": "tcone-5",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 278
+    }
+   ],
+   [
+    {
+     "id": "tcone-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "tcone-6",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 253
+    },
+    {
+     "id": "tcone-6",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tcone-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 204
+    },
+    {
+     "id": "tcone-7",
+     "type": "ttl",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 166
+    }
+   ],
+   [
+    {
+     "id": "ttor-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 290
+    },
+    {
+     "id": "ttor-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 166
+    },
+    {
+     "id": "ttor-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 148
+    }
+   ],
+   [
+    {
+     "id": "ttor-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 66
+    },
+    {
+     "id": "ttor-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 148
+    },
+    {
+     "id": "ttor-2",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "ttor-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 337
+    },
+    {
+     "id": "ttor-3",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 337
+    },
+    {
+     "id": "ttor-3",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 226
+    }
+   ],
+   [
+    {
+     "id": "ttor-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "ttor-4",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 231
+    },
+    {
+     "id": "ttor-4",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "ttor-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 121
+    },
+    {
+     "id": "ttor-5",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 157
+    }
+   ],
+   [
+    {
+     "id": "ttor-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 78
+    },
+    {
+     "id": "ttor-6",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 72
+    }
+   ],
+   [
+    {
+     "id": "ttor-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 290
+    },
+    {
+     "id": "ttor-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 327
+    }
+   ],
+   [
+    {
+     "id": "lsurf-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 164
+    },
+    {
+     "id": "lsurf-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 135
+    },
+    {
+     "id": "lsurf-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "lsurf-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 154
+    },
+    {
+     "id": "lsurf-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 361
+    },
+    {
+     "id": "lsurf-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "lsurf-3",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "lsurf-3",
+     "type": "why",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 267
+    }
+   ],
+   [
+    {
+     "id": "lsurf-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 184
+    },
+    {
+     "id": "lsurf-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 184
+    },
+    {
+     "id": "lsurf-4",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 108
+    }
+   ],
+   [
+    {
+     "id": "lsurf-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 218
+    },
+    {
+     "id": "lsurf-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 381
+    },
+    {
+     "id": "lsurf-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "lsurf-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "lsurf-6",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 167
+    }
+   ],
+   [
+    {
+     "id": "lsurf-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 121
+    },
+    {
+     "id": "lsurf-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 113
+    }
+   ],
+   [
+    {
+     "id": "proj-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 275
+    },
+    {
+     "id": "proj-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 203
+    },
+    {
+     "id": "proj-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 117
+    }
+   ],
+   [
+    {
+     "id": "proj-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 98
+    },
+    {
+     "id": "proj-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    },
+    {
+     "id": "proj-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "proj-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 145
+    },
+    {
+     "id": "proj-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 116
+    }
+   ],
+   [
+    {
+     "id": "proj-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 167
+    },
+    {
+     "id": "proj-4",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 208
+    },
+    {
+     "id": "proj-4",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "proj-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 161
+    },
+    {
+     "id": "proj-5",
+     "type": "err",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 105
+    }
+   ],
+   [
+    {
+     "id": "proj-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "proj-6",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 142
+    },
+    {
+     "id": "proj-6",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "proj-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "proj-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 275
+    }
+   ],
+   [
+    {
+     "id": "proj-8",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "proj-8",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ],
+   [
+    {
+     "id": "pl-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 130
+    },
+    {
+     "id": "pl-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 113
+    },
+    {
+     "id": "pl-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    }
+   ],
+   [
+    {
+     "id": "pl-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 130
+    },
+    {
+     "id": "pl-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      5,
+      7
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 195
+    },
+    {
+     "id": "pl-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "pl-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 125
+    },
+    {
+     "id": "pl-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 70
+    },
+    {
+     "id": "pl-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 130
+    }
+   ],
+   [
+    {
+     "id": "pl-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 251
+    },
+    {
+     "id": "pl-4",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 100
+    }
+   ],
+   [
+    {
+     "id": "pl-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 162
+    },
+    {
+     "id": "pl-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2,
+      4,
+      6
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 201
+    },
+    {
+     "id": "pl-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "pl-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      6
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    },
+    {
+     "id": "pl-6",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      6
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    }
+   ],
+   [
+    {
+     "id": "pl-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      8
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 165
+    },
+    {
+     "id": "pl-7",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 125
+    },
+    {
+     "id": "pl-7",
+     "type": "err",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "csph-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "csph-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      5,
+      6,
+      9,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 209
+    },
+    {
+     "id": "csph-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 107
+    }
+   ],
+   [
+    {
+     "id": "csph-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      11,
+      12
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 230
+    },
+    {
+     "id": "csph-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4,
+      8,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 208
+    },
+    {
+     "id": "csph-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "csph-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      4,
+      5,
+      6,
+      8,
+      9
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 295
+    },
+    {
+     "id": "csph-3",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 66
+    }
+   ],
+   [
+    {
+     "id": "csph-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 129
+    },
+    {
+     "id": "csph-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 129
+    },
+    {
+     "id": "csph-4",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      7,
+      9
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 143
+    }
+   ],
+   [
+    {
+     "id": "csph-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 355
+    },
+    {
+     "id": "csph-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      7,
+      8,
+      9,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 242
+    },
+    {
+     "id": "csph-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "csph-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 218
+    },
+    {
+     "id": "csph-6",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 164
+    }
+   ],
+   [
+    {
+     "id": "csph-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      12
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "csph-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3,
+      11
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 129
+    }
+   ],
+   [
+    {
+     "id": "esph-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 112
+    },
+    {
+     "id": "esph-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 283
+    },
+    {
+     "id": "esph-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 87
+    }
+   ],
+   [
+    {
+     "id": "esph-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 69
+    },
+    {
+     "id": "esph-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      7,
+      9
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 200
+    },
+    {
+     "id": "esph-2",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "esph-3",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "esph-3",
+     "type": "how",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      2,
+      3,
+      9,
+      10
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 304
+    },
+    {
+     "id": "esph-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 118
+    }
+   ],
+   [
+    {
+     "id": "esph-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      3,
+      4,
+      5,
+      7,
+      8
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 429
+    },
+    {
+     "id": "esph-4",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      8
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 240
+    },
+    {
+     "id": "esph-4",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "esph-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 283
+    },
+    {
+     "id": "esph-5",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 144
+    }
+   ],
+   [
+    {
+     "id": "esph-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 97
+    },
+    {
+     "id": "esph-6",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 71
+    }
+   ],
+   [
+    {
+     "id": "esph-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 168
+    },
+    {
+     "id": "esph-7",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 168
+    },
+    {
+     "id": "esph-7",
+     "type": "ttl",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      10
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 89
+    }
+   ],
+   [
+    {
+     "id": "figx-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 183
+    },
+    {
+     "id": "figx-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 175
+    }
+   ],
+   [
+    {
+     "id": "figx-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    },
+    {
+     "id": "figx-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 298
+    },
+    {
+     "id": "figx-2",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "figx-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 246
+    },
+    {
+     "id": "figx-3",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 120
+    },
+    {
+     "id": "figx-3",
+     "type": "err",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 179
+    }
+   ],
+   [
+    {
+     "id": "figx-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 257
+    },
+    {
+     "id": "figx-4",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 288
+    },
+    {
+     "id": "figx-4",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 151
+    }
+   ],
+   [
+    {
+     "id": "figx-5",
+     "type": "first",
+     "ok": false,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 266
+    },
+    {
+     "id": "figx-5",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 204
+    }
+   ],
+   [
+    {
+     "id": "figx-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 249
+    },
+    {
+     "id": "figx-6",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 308
+    }
+   ],
+   [
+    {
+     "id": "figx-7",
+     "type": "first",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 127
+    },
+    {
+     "id": "figx-7",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 158
+    }
+   ],
+   [
+    {
+     "id": "tocyl-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 263
+    },
+    {
+     "id": "tocyl-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 197
+    },
+    {
+     "id": "tocyl-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 134
+    }
+   ],
+   [
+    {
+     "id": "tocyl-2",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 128
+    },
+    {
+     "id": "tocyl-2",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    },
+    {
+     "id": "tocyl-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 151
+    }
+   ],
+   [
+    {
+     "id": "tocyl-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 334
+    },
+    {
+     "id": "tocyl-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    },
+    {
+     "id": "tocyl-3",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 90
+    }
+   ],
+   [
+    {
+     "id": "tocyl-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    },
+    {
+     "id": "tocyl-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 173
+    },
+    {
+     "id": "tocyl-4",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "tocyl-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 200
+    },
+    {
+     "id": "tocyl-5",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 181
+    }
+   ],
+   [
+    {
+     "id": "tocyl-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 144
+    },
+    {
+     "id": "tocyl-6",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 72
+    }
+   ],
+   [
+    {
+     "id": "lsx-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 375
+    },
+    {
+     "id": "lsx-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 156
+    },
+    {
+     "id": "lsx-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 110
+    }
+   ],
+   [
+    {
+     "id": "lsx-2",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "lsx-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 126
+    },
+    {
+     "id": "lsx-2",
+     "type": "hint",
+     "ok": true,
+     "kind": "concept",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 91
+    }
+   ],
+   [
+    {
+     "id": "lsx-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 113
+    },
+    {
+     "id": "lsx-3",
+     "type": "how",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 56
+    }
+   ],
+   [
+    {
+     "id": "lsx-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 100
+    },
+    {
+     "id": "lsx-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 100
+    },
+    {
+     "id": "lsx-4",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 108
+    }
+   ],
+   [
+    {
+     "id": "lsx-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 218
+    },
+    {
+     "id": "lsx-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 381
+    },
+    {
+     "id": "lsx-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "lsx-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 156
+    },
+    {
+     "id": "lsx-6",
+     "type": "ttl",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 102
+    }
+   ],
+   [
+    {
+     "id": "monge-1",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    },
+    {
+     "id": "monge-1",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 184
+    },
+    {
+     "id": "monge-1",
+     "type": "chk",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    }
+   ],
+   [
+    {
+     "id": "monge-2",
+     "type": "first",
+     "ok": false,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    },
+    {
+     "id": "monge-2",
+     "type": "again",
+     "ok": false,
+     "kind": "concept",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 55
+    },
+    {
+     "id": "monge-2",
+     "type": "hint",
+     "ok": false,
+     "kind": "off",
+     "steps": [],
+     "confErr": true,
+     "leak": false,
+     "over": false,
+     "len": 83
+    }
+   ],
+   [
+    {
+     "id": "monge-3",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      3
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 115
+    },
+    {
+     "id": "monge-3",
+     "type": "deixsel",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 182
+    }
+   ],
+   [
+    {
+     "id": "monge-4",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 107
+    },
+    {
+     "id": "monge-4",
+     "type": "deix",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 107
+    },
+    {
+     "id": "monge-4",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 103
+    }
+   ],
+   [
+    {
+     "id": "monge-5",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      2
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 96
+    },
+    {
+     "id": "monge-5",
+     "type": "again",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      1,
+      2,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": true,
+     "len": 174
+    },
+    {
+     "id": "monge-5",
+     "type": "answer",
+     "ok": true,
+     "kind": "refuse",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    }
+   ],
+   [
+    {
+     "id": "monge-6",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      3,
+      5
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 456
+    },
+    {
+     "id": "monge-6",
+     "type": "switch",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      1,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 287
+    }
+   ],
+   [
+    {
+     "id": "monge-7",
+     "type": "first",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      0,
+      2,
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 281
+    },
+    {
+     "id": "monge-7",
+     "type": "why",
+     "ok": true,
+     "kind": "build",
+     "steps": [
+      4
+     ],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 182
+    }
+   ],
+   [
+    {
+     "id": "monge-8",
+     "type": "first",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 138
+    },
+    {
+     "id": "monge-8",
+     "type": "deix",
+     "ok": true,
+     "kind": "clarify",
+     "steps": [],
+     "confErr": false,
+     "leak": false,
+     "over": false,
+     "len": 37
+    }
+   ]
+  ]
+ }
+}

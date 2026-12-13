@@ -1,0 +1,56 @@
+name: Бенчмарк ИИ-наставников
+# tools/bench/tutor/bench.js: (а) голая модель-наставник, (б) + guard лестницы, (в) рантайм «Мармелад-2» — на Yandex AI Studio.
+# Ничего не развёртывает. Запуск сам по пушу в claude/** при изменении бенчмарка. Платный (живой) прогон — только если в сообщении
+# коммита в начале стоит [bench-live]: тогда прогоны из tools/bench/tutor/live-runs.txt (строка: метка|коммит рантайма или -|аргументы bench.js),
+# у каждого свой --max-rub. Без метки — фейковые модели (0 ₽). Результат — таблица и строка BENCH-DUMP (gzip+base64) в логе, артефакт.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/bench/tutor/**', '!tools/bench/tutor/README.md', '.github/workflows/tutor-bench.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tutor-bench-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: IAM-токен Yandex Cloud (ключ аккаунта развёртывания)
+        if: startsWith(github.event.head_commit.message, '[bench-live]')
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          if [ -z "$YC_SA_KEY" ]; then echo "::warning::нет секрета YC_SA_KEY — бенчмарк на фейковых моделях"; exit 0; fi
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          T=$("$HOME/yc/bin/yc" iam create-token); echo "::add-mask::$T"
+          echo "AGENT_TOKEN=$T" >> "$GITHUB_ENV"; echo "AGENT_FOLDER=$YC_FOLDER_ID" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Бенчмарк
+        run: |
+          if [ -z "$AGENT_TOKEN" ]; then node tools/bench/tutor/bench.js --set=v3 --json=tutor-bench.json | tail -40; exit 0; fi
+          grep -v '^#' tools/bench/tutor/live-runs.txt | while IFS='|' read -r label ref args; do
+            [ -z "$label" ] && continue; echo "::group::$label"
+            if [ "$ref" != "-" ]; then git worktree add -f "old-$label" "$ref" >/dev/null 2>&1; export BENCH_RT_ROOT="$PWD/old-$label"; else unset BENCH_RT_ROOT; fi
+            node tools/bench/tutor/bench.js --live --verbose --dump="$label" --json="tutor-bench-$label.json" $args || echo "::warning::$label: сбой"
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tutor-bench
+          path: tutor-bench*.json
+          if-no-files-found: ignore

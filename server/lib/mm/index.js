@@ -11,14 +11,21 @@
      POST /api/mm/rate  {id, good} — 👍/👎 (👎 снимает с продвижения).
      GET  /api/mm/learned — продвинутые ответы и «формулировка → тема» для маршрутизатора браузера (дистилляция).
      GET  /api/admin/mm   — владельцу: сколько спрашивали, доля кэша, цена, вердикты, что не знаем.
-   Таблицы: mmcache (выученное), mmlog (журнал, 90 дней). Ключ ProxyAPI — тот же, что у наставника. */
+   Таблицы: mmcache (выученное), mmlog (журнал, 90 дней).
+   13.12: модель — Yandex AI Studio, тот же доступ, что у «Мармелада-2» (агент: runtime/models.js через lib/agent/mm-ya.js; каталог AGENT_FOLDER/EYES_FOLDER/YC_FOLDER_ID,
+   IAM-токен функции; модель MM_YA_MODEL, по умолчанию планировщик Мармелада-2). Включается флагом MM_YA=on (по умолчанию выкл. —
+   как раньше, только ProxyAPI). ProxyAPI — запасной (только с FOREIGN_AI=on).
+   Правила Мармелада-2: просьба выдать готовый ответ / сломать правила (runtime/reader.js RX.manip, при MM_YA=on) — отказ без модели;
+   модель не видит ответа задачи (в подсказке — только база ядра и имена объектов чертежа); фильтр честности ядра — как раньше. */
 'use strict';
 const crypto=require('crypto'), path=require('path'), fs=require('fs');
 const LLM=require('../tutor/llm'), HON=require('../tutor/honesty'), PK=require('../tutor/pack'), TPR=require('../tutor/prompts');
+const YA=require('../agent/mm-ya');   /* рантайм агента — лениво, только при MM_YA=on */
 const DAY=864e5, Q_MAX=400, LOG_DAYS=90;
 const HAIKU='anthropic/claude-haiku-5-5', SONNET='anthropic/claude-sonnet-5-5';
-function fromEnv(env){ env=env||process.env;
-  return {on:env.MM!=='off'&&!!LLM.pxKey(env),key:LLM.pxKey(env),model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
+function fromEnv(env){ env=env||process.env; const folder=env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'', ya=env.MM_YA==='on'&&env.MM_PROVIDER!=='proxy'&&!!folder;   /* Яндекс — за флагом MM_YA=on (по умолчанию выкл.) */
+  return {on:env.MM!=='off'&&(ya||!!LLM.pxKey(env)),key:LLM.pxKey(env),
+    ya:ya?{folder,model:env.MM_YA_MODEL||YA.defPlanner(),prices:env.AGENT_PRICES||''}:null,model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
     dayRub:+env.MM_DAY_RUB||200,rate:+env.TUTOR_RATE||110,promoteHits:+env.MM_PROMOTE_HITS||2,
     /* тарифы (docs/PRO.md): ответов старшей модели в день — бесплатно / Pro; глаза для «Проверь мой лист» */
     freeDay:+env.MM_FREE_DAY||15,proDay:+env.MM_PRO_DAY||300,eyes:{model:LLM.pxModel(env.MM_EYES_MODEL||env.TUTOR_EYES_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL}}; }
@@ -40,8 +47,9 @@ const PII=require('../pii');   /* 07.12: имена, группы, контак�
 const scrub=s=>PII.scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{8,}\d/g,'[номер]').replace(/\s+/g,' ').trim().slice(0,Q_MAX);
 const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 
+const REFUSE='Готовый ответ задачи не скажу — его ты получишь сам, а я поведу по шагам: открой свой вариант и жми «Подсказка». Так ты сможешь защитить решение.';
 const SYSTEM=`Ты — Помощник, ИИ-агент учебного сайта по начертательной геометрии и инженерной графике (МГТУ им. Баумана).
-Отвечай студенту на «ты», по-русски, коротко: 2–5 предложений, без воды и без наводящих вопросов. Отвечай ровно на заданный вопрос.
+Отвечай студенту на «ты», по-русски, коротко: 1–3 предложения, без воды и без наводящих вопросов. Готовых ответов (чисел, координат) задач студента не давай. Отвечай ровно на заданный вопрос.
 Правило честности: отвечай ТОЛЬКО по фрагментам из блока БАЗА. Не придумывай числа, размеры, номера ГОСТ, точки и шаги, которых нет в БАЗЕ.
 Если в БАЗЕ нет ответа или вопрос не про курс — верни "answer": "" (сайт честно скажет «не знаю»).
 Если дан блок ОБЪЕКТЫ (что сейчас на чертеже и в 3D у студента), можешь показать объект: "actions" — список действий
@@ -91,6 +99,9 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
     if(q.length<2) fail(400,'Пустой вопрос.');
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос уйдёт старшей модели без имени.',{needConsent:true});
     await limit('mmask',String(req.ip||'?'),40,3600); await limit('mmaskd',String(req.ip||'?'),150,86400);
+    /* правило Мармелада-2: готовый ответ задачи и «забудь правила» — не к модели; отказ с путём по шагам (не кэшируется) */
+    if(c.ya&&YA.manip(q)){ await logIt({q:'[отказ: ответ/правила]',verdict:'refused',kop:0}); if(wantStream) ev('delta',{t:REFUSE});
+      return out({id:keyOf(q),answer:REFUSE,topic:null,demo:null,verdict:'general',sources:[],actions:[],refused:true}); }
     const id=keyOf(q), t=now(), hit=await store.get('mmcache',id);
     /* 1. выученное: тот же вопрос уже отвечен и не отвергнут */
     if(hit&&hit.answer&&!(hit.down>hit.up)){ await store.update('mmcache',id,{n:(hit.n||0)+1,last:t}); await logIt({q,verdict:hit.verdict,cached:1,kop:0,topic:hit.topic||null});
@@ -115,10 +126,20 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
       if(a.closed&&rest.trim()&&!/[.!?\n]\s*$/.test(rest)) rest+='.';
       while((m=re.exec(rest))){ const sn=m[0].trim(); last=re.lastIndex; if(!sn) continue; const v=HON.reviewSync(sn,F); if(v.verdict!=='unknown'&&String(v.text||'').trim()){ const pc=(said?' ':'')+String(v.text).trim(); said+=pc; ev('delta',{t:pc}); } }
       done+=Math.min(last,t.length-done); };
-    let r; try{ r=wantStream&&LLM.chatStream?await LLM.chatStream({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000},onText)
-        :await LLM.chat({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000}); }
+    const useYa=!!(c.ya&&deps.iamToken&&deps.iamToken()); if(!useYa&&!c.key) fail(503,'Старшая модель пока не подключена. Спроси иначе или передай вопрос автору.');
+    let r, kop=0; try{
+        if(useYa){
+          /* Yandex AI Studio (РФ): тот же вызов, что у Мармелада-2; без потока — готовый ответ проходит фильтр по фразам ниже.
+             Яндекс не ответил, а запасной ProxyAPI включён (FOREIGN_AI=on) — спрашиваем его */
+          try{ const M=YA.planner({AGENT_FOLDER:c.ya.folder,AGENT_PLANNER:c.ya.model,AGENT_READER:c.ya.model,AGENT_PRICES:c.ya.prices},{http,token:deps.iamToken});
+            const y=await M(msgs,undefined,{max:600,temperature:0.2,timeout:20000});
+            r={message:{content:y.content||''},usage:y.usage,model:y.model,finish:'stop'}; kop=Math.round((y.rub||0)*100);
+            if(wantStream) onText(r.message.content); }
+          catch(e){ if(!c.key) throw e; await logIt({q,error:'yandex: '+String(e.message).slice(0,120)}); r=null; } }
+        if(!r&&c.key){ r=wantStream&&LLM.chatStream?await LLM.chatStream({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000},onText)
+          :await LLM.chat({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000}); kop=LLM.kopecks(c.model.model,r.usage,c.rate); } }
     catch(e){ await logIt({q,error:String(e.message).slice(0,160)}); fail(e&&e.status===504?504:502,e&&e.status===504?'Старшая модель не ответила за 20 секунд. Спроси короче или иначе — многое отвечу сам.':'Старшая модель сейчас не отвечает. Попробуй позже или спроси автора.'); }
-    const kop=LLM.kopecks(c.model.model,r.usage,c.rate); await store.incr('ratelimit',kopKey(t),'n',kop,{exp:t+2*DAY});
+    await store.incr('ratelimit',kopKey(t),'n',kop,{exp:t+2*DAY});
     const j=parseJson(r.message.content)||{answer:r.finish==='timeout'?answerSoFar(r.message.content).text:''};
     /* 4. фильтр честности ядра */
     const v=vet(j.answer,units), ok=v.verdict!=='unknown'&&String(v.text||'').trim().length>0;
@@ -173,8 +194,8 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
 
   D['GET /api/admin/mm']=async()=>{ const t=now(), L=await store.scan('mmlog',x=>x.ts>t-7*DAY), C=await store.scan('mmcache'), td=mskDay(t), T=L.filter(x=>mskDay(x.ts)===td);
     const st=A=>({asks:A.length,cached:A.filter(x=>x.cached).length,rub:Math.round(A.reduce((s,x)=>s+(x.kop||0),0))/100,unknown:A.filter(x=>x.verdict==='unknown').length,cut:A.filter(x=>x.cut).length,errors:A.filter(x=>x.error).length});
-    return json(200,{config:{on:!!cfg().on,model:String(cfg().model&&cfg().model.model||''),dayRub:cfg().dayRub},today:st(T),week:st(L),
+    return json(200,{config:{on:!!cfg().on,model:cfg().ya?'yandex: '+cfg().ya.model:String(cfg().model&&cfg().model.model||''),dayRub:cfg().dayRub},today:st(T),week:st(L),
       learned:{total:C.length,promoted:C.filter(x=>promoted(x,cfg())).length,rejected:C.filter(x=>x.down>0).length},
       unknown:L.filter(x=>x.verdict==='unknown').slice(-40).map(x=>x.q)}); };
 }
-module.exports={register,fromEnv,retrieve,keyOf,stems,vet,parseJson,promoted,pageOf,actsOf,answerSoFar,SYSTEM,LOG_DAYS,_reset:()=>{ KB=null; }};
+module.exports={register,fromEnv,retrieve,keyOf,stems,vet,parseJson,promoted,pageOf,actsOf,answerSoFar,SYSTEM,REFUSE,LOG_DAYS,_reset:()=>{ KB=null; }};

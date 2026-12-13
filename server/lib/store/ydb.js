@@ -50,7 +50,7 @@ function ydbStore(o){
       const j=await call('Scan',body);
       return {items:(j.Items||[]).map(unitem),next:j.LastEvaluatedKey?Buffer.from(JSON.stringify(j.LastEvaluatedKey)).toString('base64url'):null}; },
     async query(t,h,opt){ const out=[]; let start;
-      do{ const j=await call('Query',Object.assign({TableName:name(t),KeyConditionExpression:'h = :h',ExpressionAttributeValues:{':h':{S:h}},ScanIndexForward:!(opt&&opt.desc)},opt&&opt.limit?{Limit:opt.limit}:{},start?{ExclusiveStartKey:start}:{}));
+      do{ const j=await call('Query',Object.assign({TableName:name(t),KeyConditionExpression:'h = :h'+(opt&&opt.after!=null?' AND r > :a':''),ExpressionAttributeValues:Object.assign({':h':{S:h}},opt&&opt.after!=null?{':a':{S:String(opt.after)}}:{}),ScanIndexForward:!(opt&&opt.desc)},opt&&opt.limit?{Limit:opt.limit}:{},start?{ExclusiveStartKey:start}:{}));
         (j.Items||[]).forEach(m=>out.push(unitem(m))); start=opt&&opt.limit&&out.length>=opt.limit?null:j.LastEvaluatedKey; }while(start);
       return opt&&opt.limit?out.slice(0,opt.limit):out; },
     async incr(t,key,field,by,extra){ const names={'#n':field}, vals={':by':{N:String(by)}}, sets=[]; let i=0;

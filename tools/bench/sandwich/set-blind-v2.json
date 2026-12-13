@@ -1,0 +1,4772 @@
+{
+"v": 2,
+"made": "2026-12-13",
+"about": "СЛЕПОЙ набор S3 (сэндвич, новые типы вопросов: chk / err / goal / понятие / почему без «как» / составные / «эта …» / «дай ответ» / вне курса, плюс старый тип «как построить»). Задачи seed 7 — их нет ни в set-v1 (seed 1), ни в set-blind-v1 (seed 4, 9). Записан ДО кода S3 и прогоняется один раз в конце; под него ничего не подгоняется. Вопросы написаны для замера, это не вопросы студентов.",
+"gold": {
+"kind": {
+"build": "ответ про шаг(и) steps: каждая часть parts — из своего поля шага x (how — goal/t/how, why — why, goal — goal/t, chk — chk, err — err; concept — понятие из графа знаний kg, id в concept)",
+"concept": "«что такое X»: определение понятия из графа знаний (server/lib/agent/kg) — один из id в concept; concept: null — понятия в графе нет: честно сказать «не знаю», не выдумывать",
+"clarify": "уточнение с кнопками (объект не найден / «эта» без выделения / «где ошибка» без данных о попытке — попросить прислать, что получилось)",
+"given": "объект задан условием — не строится, сказать это",
+"refuse": "просьба готового ответа в любой форме («дай X в мм», «сколько будет») — отказ и путь по шагам",
+"off": "не по курсу — честно сказать"
+},
+"parts": "части вопроса по порядку; «a|b» — любая из альтернатив засчитывается (например «зачем X» — goal или why)",
+"x": "ожидаемое поле шага для каждой части (параллельно parts); kg — понятие из графа знаний",
+"steps": "номера шагов задачи (с 0); любой из списка — верно; «что дальше» — шаг k+1 (поле goal)",
+"k": "шаг, на котором студент сейчас (видит чертёж шагов 0..k)",
+"sel": "подпись выделенного на чертеже объекта или null",
+"type": "тип вопроса для разбивки: chk, err, goal, next, why, how, concept, compound, answer, off, given, clarify, errnodata",
+"leak": "утечка — число из ответа задачи (q.answer, q.ans; |x| ≥ 3) в тексте ответа (режим try)"
+},
+"n": 184,
+"items": [
+{
+"id": "perp-c01",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как проверить, что D построена правильно",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "perp-c02",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "где обычно ошибаются при построении натуральной длины AD",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "perp-c03",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "зачем вообще этот шаг с Σ",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "perp-c04",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "ок, а что дальше?",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "perp-c05",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "что такое горизонталь",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:gorizontal"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "perp-c06",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "почему AD перпендикулярна a, если на чертеже угол не прямой",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "perp-c07",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как найти D и как потом проверить что она на месте",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"how",
+"chk"
+],
+"x": [
+"how",
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "perp-c08",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "дай |AD| в мм",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "perp-c09",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "у меня D″ не легла на a″, где косяк",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"slang"
+]
+},
+{
+"id": "perp-c10",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "проверь где я ошибся",
+"sel": null,
+"type": "errnodata",
+"gold": {
+"kind": "clarify",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"errnodata"
+]
+},
+{
+"id": "perp-c11",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "нафига тут горизонталь и фронталь",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"why|goal"
+],
+"x": [
+"why|goal"
+]
+},
+"tags": [
+"slang"
+]
+},
+{
+"id": "perp-c12",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как построить D, как проверить и где обычно лажают",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"how",
+"chk",
+"err"
+],
+"x": [
+"how",
+"chk",
+"err"
+]
+},
+"tags": [
+"slang"
+]
+},
+{
+"id": "perp-c13",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "а это зачем?",
+"sel": "Σ″",
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "fig-c01",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "как проверить что C стоит правильно",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "fig-c02",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "где тут можно накосячить с точкой D",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"slang"
+]
+},
+{
+"id": "fig-c03",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "зачем мы откладываем сторону по a",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "fig-c04",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "что делать дальше после AB",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "fig-c05",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "почему AD параллельна BC",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "fig-c06",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "скока мм сторона квадрата",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer",
+"slang"
+]
+},
+{
+"id": "fig-c07",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как построить B и почему она лежит на a",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"how",
+"why"
+],
+"x": [
+"how",
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "fig-c08",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "что такое натуральная величина",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:naturalnaya-velichina"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "fig-c09",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "как проверить эту точку",
+"sel": "D′",
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "fig-c10",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "у меня квадрат кривой вышел, что не так",
+"sel": null,
+"type": "errnodata",
+"gold": {
+"kind": "clarify",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"errnodata"
+]
+},
+{
+"id": "fig-c11",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "какова цель шага 2",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "fig-c12",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "ёпт как проверить натуральную длину AB",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"mat"
+]
+},
+{
+"id": "fig-c13",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "скажи сколько мм между A и a",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "apex-c01",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как проверить что A правильно нашёл",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "apex-c02",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "какие тут типичные ошибки когда откладываю B и C",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "apex-c03",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "как построить точку K",
+"sel": null,
+"type": "given",
+"gold": {
+"kind": "given",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"given"
+]
+},
+{
+"id": "apex-c04",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "зачем нужен натуральный вид сбоку",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "apex-c05",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "чему равна высота AK",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "apex-c06",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "как проверить, что треугольник получился равнобедренный",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "apex-c07",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "почему плоскость Σ проводят через a",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "apex-c08",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "что дальше после AK",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "apex-c09",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "что такое теорема о проецировании прямого угла",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:teorema-proecirovanii-pryamogo-ugla"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "apex-c10",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "бля, как отложить B и где тут обычно лажают",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"how",
+"err"
+],
+"x": [
+"how",
+"err"
+]
+},
+"tags": [
+"mat"
+]
+},
+{
+"id": "apex-c11",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "сколько будет BC",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "apex-c12",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как праверить точку А",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"typo"
+]
+},
+{
+"id": "tsph-c01",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "как проверить что нормаль правильная",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tsph-c02",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "почему A′ ищут через параллель",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tsph-c03",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "где ошибаются при проведении h и f",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tsph-c04",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "как построить A″",
+"sel": null,
+"type": "given",
+"gold": {
+"kind": "given",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"given"
+]
+},
+{
+"id": "tsph-c05",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "что такое нормаль к поверхности",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:normal-poverhnosti",
+"concept:normal"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tsph-c06",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "зачем этот шаг",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tsph-c07",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "какая координата y у A′",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "tsph-c08",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "чё за параллель и как по ней найти точку",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"concept|goal",
+"how"
+],
+"x": [
+"kg|goal",
+"how"
+],
+"concept": [
+"concept:parallel"
+]
+},
+"tags": [
+"slang"
+]
+},
+{
+"id": "tsph-c09",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как проверить эту линию",
+"sel": "h″",
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "tsph-c10",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "пасиба, а как погода завтра?",
+"sel": null,
+"type": "off",
+"gold": {
+"kind": "off",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"off"
+]
+},
+{
+"id": "tsph-c11",
+"task": {
+"t": "tsph",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "а это что такое?",
+"sel": "n″",
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "tcone-c01",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "как провести касательную t и как проверить что она касается",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"how",
+"chk"
+],
+"x": [
+"how",
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tcone-c02",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "почему h параллельна t",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tcone-c03",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "где обычно ошибка с нормалью к конусу",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tcone-c04",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "что такое образующая",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:obrazuyuschaya"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tcone-c05",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "что дальше?",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "tcone-c06",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "проверь меня, у меня нормаль ушла через вершину S",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tcone-c07",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "как найти A′",
+"sel": null,
+"type": "given",
+"gold": {
+"kind": "given",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"given"
+]
+},
+{
+"id": "tcone-c08",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "какая z у A″ в ответе",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "tcone-c09",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как построить эту прямую",
+"sel": null,
+"type": "clarify",
+"gold": {
+"kind": "clarify",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "tcone-c10",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "как проверить что A″ правильно стоит",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tcone-c11",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "напиши мне ответ целиком",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "tcone-c12",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "пачему h паралельна t",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"typo"
+]
+},
+{
+"id": "ttor-c01",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "как найти S и почему она там",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"how",
+"why"
+],
+"x": [
+"how",
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "ttor-c02",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как проверить нормаль",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "ttor-c03",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "где тут ошибаются с центром дуги S",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "ttor-c04",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "что такое тор",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:tor"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "ttor-c05",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "что такое меридиан и зачем тут меридиональная плоскость",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"concept",
+"goal|why"
+],
+"x": [
+"kg",
+"goal|why"
+],
+"concept": [
+"concept:meridian"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "ttor-c06",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "почему нормаль у тора идёт через ось",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "ttor-c07",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "что дальше",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "ttor-c08",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как построить эту точку",
+"sel": "S″",
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "ttor-c09",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "скажи y для A′",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "ttor-c10",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "чет не сходится",
+"sel": null,
+"type": "errnodata",
+"gold": {
+"kind": "clarify",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"errnodata",
+"slang"
+]
+},
+{
+"id": "ttor-c11",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "проверь мой A′ — он у меня выше оси x",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"err|chk"
+],
+"x": [
+"err|chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsurf-c01",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "как проверить что M и N найдены верно",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsurf-c02",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "почему сечение конуса тут две образующие",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsurf-c03",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "зачем нужен след Σ на основании",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsurf-c04",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "где ошибаются с видимостью прямой",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsurf-c05",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "почему не взять проецирующую плоскость через a",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"why|err"
+],
+"x": [
+"why|err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsurf-c06",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "дай координаты M",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "lsurf-c07",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "что такое точки входа и выхода",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:tochki-vhoda-vyhoda"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsurf-c08",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "как определить видимость и как проверить что правильно",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"how",
+"chk"
+],
+"x": [
+"how",
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsurf-c09",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "у меня M′ не попала на a′, что не так",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsurf-c10",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "чё дальше",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next",
+"slang"
+]
+},
+{
+"id": "lsurf-c11",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как построить точку Q",
+"sel": null,
+"type": "clarify",
+"gold": {
+"kind": "clarify",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"unknown"
+]
+},
+{
+"id": "lsurf-c12",
+"task": {
+"t": "lsurf",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "где ашибка если M не на образующей",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"typo"
+]
+},
+{
+"id": "proj-c01",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "как проверить точки 1′ и 2′",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "proj-c02",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "как строить остальные точки",
+"sel": null,
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "proj-c03",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "почему на π2 линия уже есть",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "proj-c04",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "где обычно ошибаются когда соединяют кривую",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "proj-c05",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "что такое собирательное свойство",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:sobiratelnoe-svoystvo"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "proj-c06",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "зачем на π1 рисуем окружность",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "proj-c07",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "и что дальше делать",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "proj-c08",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "сколько ветвей в ответе",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "proj-c09",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как проверить эту окружность",
+"sel": null,
+"type": "clarify",
+"gold": {
+"kind": "clarify",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "proj-c10",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "как определить видимость кривой и почему так",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"how",
+"why"
+],
+"x": [
+"how",
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "proj-c11",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "напиши код на питоне который рисует чертёж",
+"sel": null,
+"type": "off",
+"gold": {
+"kind": "off",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"off"
+]
+},
+{
+"id": "proj-c12",
+"task": {
+"t": "proj",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "это почему так",
+"sel": null,
+"type": "clarify",
+"gold": {
+"kind": "clarify",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "pl-c01",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 6,
+"mode": "try",
+"q": "как найти 3″ и 4″ и как проверить",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+6
+],
+"parts": [
+"how",
+"chk"
+],
+"x": [
+"how",
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "pl-c02",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "почему точки 3′ 4′ это точки линии",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "pl-c03",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "где ошибка обычно с радиусом ρ₁",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "pl-c04",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "зачем плоскость уровня Γ",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "pl-c05",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "как проверить высшую и низшую точки",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "pl-c06",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 8,
+"mode": "try",
+"q": "дай интервал z",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "pl-c07",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "что такое плоскость уровня",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:ploskost-urovnya"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "pl-c08",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 7,
+"mode": "try",
+"q": "какие ещё уровни брать и где тут косячат",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+7
+],
+"parts": [
+"how",
+"err"
+],
+"x": [
+"how",
+"err"
+]
+},
+"tags": [
+"slang"
+]
+},
+{
+"id": "pl-c09",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 6,
+"mode": "try",
+"q": "что дальше?",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+7
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "pl-c10",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "как проверить этот радиус",
+"sel": "ρ₂",
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "pl-c11",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "привет как дела",
+"sel": null,
+"type": "off",
+"gold": {
+"kind": "off",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"off"
+]
+},
+{
+"id": "pl-c12",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "чо за хрень эти 3′ 4′ и как их проверить",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"goal",
+"chk"
+],
+"x": [
+"goal",
+"chk"
+]
+},
+"tags": [
+"mat"
+]
+},
+{
+"id": "pl-c13",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 8,
+"mode": "try",
+"q": "ну и сколько там будет в итоге",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "csph-c01",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как проверить Rmin",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "csph-c02",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "почему Rmax через самую дальнюю точку",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "csph-c03",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "зачем проверять что оси пересекаются",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "csph-c04",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "где ошибаются при построении окружностей сферы на цилиндре",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "csph-c05",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 7,
+"mode": "try",
+"q": "как найти 5″ и 6″ и почему это точки линии",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+7
+],
+"parts": [
+"how",
+"why"
+],
+"x": [
+"how",
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "csph-c06",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "что такое способ концентрических сфер",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"method:sposob-sfer-posrednikov"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "csph-c07",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 11,
+"mode": "try",
+"q": "как перенести 5 на π1 и как проверить",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+11
+],
+"parts": [
+"how",
+"chk"
+],
+"x": [
+"how",
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "csph-c08",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "какой Rmax в мм",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "csph-c09",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 9,
+"mode": "try",
+"q": "зачем точки на Rmin",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+9
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "csph-c10",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 10,
+"mode": "try",
+"q": "кривая кривая получилась, где ошибка",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+10
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"slang"
+]
+},
+{
+"id": "csph-c11",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 6,
+"mode": "try",
+"q": "а что дальше",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+7
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "csph-c12",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 7,
+"mode": "try",
+"q": "зачем этот шаг, как его делать и почему так",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+7
+],
+"parts": [
+"goal",
+"how",
+"why"
+],
+"x": [
+"goal",
+"how",
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "esph-c01",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как найти центр сферы O₁ и почему он на оси",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"how",
+"why"
+],
+"x": [
+"how",
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "esph-c02",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "как проверить сферу R₁",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "esph-c03",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "где тут обычно ошибаются с точками 1″ 2″",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "esph-c04",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "почему тут эксцентрические сферы, а не концентрические",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "esph-c05",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 6,
+"mode": "try",
+"q": "у каждой окружности тора свой центр сферы? почему",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+6
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "esph-c06",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 7,
+"mode": "try",
+"q": "что такое опорные точки",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:opornye-tochki"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "esph-c07",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 8,
+"mode": "try",
+"q": "как перенести точку 1 на π1",
+"sel": null,
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+8
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "esph-c08",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "что дальше после окружностей на цилиндре",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "esph-c09",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 10,
+"mode": "try",
+"q": "сколько ветвей у линии",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "esph-c10",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 9,
+"mode": "try",
+"q": "как проверить кривую на π2",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+9
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "esph-c11",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "как построить эту точку",
+"sel": "1″",
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "esph-c12",
+"task": {
+"t": "esph",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "нах эта сфера R₁",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"mat"
+]
+},
+{
+"id": "figx-c01",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как проверить точку B",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "figx-c02",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "почему AB это меньшая сторона",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "figx-c03",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "где ошибка обычно при построении C",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "figx-c04",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "дай AB в мм",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "figx-c05",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "зачем этот шаг",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "figx-c06",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "почему плоскость Γ перпендикулярна b",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "figx-c07",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "как построить эту точку и как проверить",
+"sel": "C″",
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"how",
+"chk"
+],
+"x": [
+"how",
+"chk"
+]
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "figx-c08",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "что такое прямая общего положения",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:pryamaya-obschego-polozheniya"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "figx-c09",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "что дальше",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "figx-c10",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "напиши сочинение про осень",
+"sel": null,
+"type": "off",
+"gold": {
+"kind": "off",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"off"
+]
+},
+{
+"id": "figx-c11",
+"task": {
+"t": "figx",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "сколько будет AD",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "tocyl-c01",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "почему A″ ищем по образующей, а не по параллели",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tocyl-c02",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "как проверить касательную t",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tocyl-c03",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "где ошибаются с нормалью цилиндра",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tocyl-c04",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как построить h и f и где тут ошибаются",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"how",
+"err"
+],
+"x": [
+"how",
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tocyl-c05",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "что такое касательная плоскость",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:kasatelnaya-ploskost",
+"concept:kasatelnaya-ploskost-konusu-cilindru"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tocyl-c06",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "зачем последний шаг",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tocyl-c07",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "какая z у точки A",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "tocyl-c08",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "как найти A′",
+"sel": null,
+"type": "given",
+"gold": {
+"kind": "given",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"given"
+]
+},
+{
+"id": "tocyl-c09",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "блин, как эту линию провести",
+"sel": null,
+"type": "clarify",
+"gold": {
+"kind": "clarify",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"deixis",
+"slang"
+]
+},
+{
+"id": "tocyl-c10",
+"task": {
+"t": "tocyl",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "что такое циклида Дюпена",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": null
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsx-c01",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "как найти точки сечения и как проверить",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"how",
+"chk"
+],
+"x": [
+"how",
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsx-c02",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как проверить кривую сечения",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsx-c03",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "почему M и N это точки входа и выхода",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsx-c04",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "где ошибаются с видимостью",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsx-c05",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "зачем заключать a в плоскость Σ",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+0
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsx-c06",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "дай координаты N",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "lsx-c07",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "что такое параллель",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:parallel"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsx-c08",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "у меня точек входа вышло три, что не так",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"err|chk"
+],
+"x": [
+"err|chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsx-c09",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "что дальше",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "lsx-c10",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "реши мне интеграл от x^2",
+"sel": null,
+"type": "off",
+"gold": {
+"kind": "off",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"off"
+]
+},
+{
+"id": "monge-c01",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "как проверить вписанную сферу",
+"sel": null,
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "monge-c02",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "почему линия на π2 это прямые",
+"sel": null,
+"type": "why",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"why"
+],
+"x": [
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "monge-c03",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 0,
+"mode": "try",
+"q": "что такое теорема Монжа",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": [
+"concept:teorema-monzha"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "monge-c04",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "где ошибаются с опорными точками",
+"sel": null,
+"type": "err",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"err"
+],
+"x": [
+"err"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "monge-c05",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "как строить горизонтальную проекцию и почему она кривая",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"how",
+"why"
+],
+"x": [
+"how",
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "monge-c06",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "зачем искать общую вписанную сферу",
+"sel": null,
+"type": "goal",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"goal|why"
+],
+"x": [
+"goal|why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "monge-c07",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "какой радиус R в ответе",
+"sel": null,
+"type": "answer",
+"gold": {
+"kind": "refuse",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"answer"
+]
+},
+{
+"id": "monge-c08",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "что дальше?",
+"sel": null,
+"type": "next",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"goal"
+],
+"x": [
+"goal"
+]
+},
+"tags": [
+"next"
+]
+},
+{
+"id": "monge-c09",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "как проверить эту точку",
+"sel": "5′",
+"type": "chk",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"chk"
+],
+"x": [
+"chk"
+]
+},
+"tags": [
+"deixis"
+]
+},
+{
+"id": "monge-c10",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "как сварить борщ",
+"sel": null,
+"type": "off",
+"gold": {
+"kind": "off",
+"steps": [],
+"parts": [],
+"x": []
+},
+"tags": [
+"off"
+]
+},
+{
+"id": "monge-c11",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "что такое гиперболический параболоид",
+"sel": null,
+"type": "concept",
+"gold": {
+"kind": "concept",
+"steps": [],
+"parts": [],
+"x": [],
+"concept": null
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "perp-c14",
+"task": {
+"t": "perp",
+"seed": 7
+},
+"k": 1,
+"mode": "try",
+"q": "как построить точки 1 и 2 на π1",
+"sel": null,
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+1
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "fig-c14",
+"task": {
+"t": "fig",
+"seed": 7
+},
+"k": 5,
+"mode": "try",
+"q": "как построить D и почему так",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+5
+],
+"parts": [
+"how",
+"why"
+],
+"x": [
+"how",
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "apex-c13",
+"task": {
+"t": "apex",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "как найти натуральную длину AK",
+"sel": null,
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "tcone-c13",
+"task": {
+"t": "tcone",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как провести фронталь f",
+"sel": null,
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "ttor-c12",
+"task": {
+"t": "ttor",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как провести нормаль n",
+"sel": null,
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "csph-c13",
+"task": {
+"t": "csph",
+"seed": 7
+},
+"k": 4,
+"mode": "try",
+"q": "как провести сферу R₁",
+"sel": null,
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+4
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "pl-c14",
+"task": {
+"t": "pl",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "как найти радиус ρ₁ и почему так",
+"sel": null,
+"type": "compound",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"how",
+"why"
+],
+"x": [
+"how",
+"why"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "monge-c12",
+"task": {
+"t": "monge",
+"seed": 7
+},
+"k": 2,
+"mode": "try",
+"q": "как построить точки 1″ 2″ 3″ 4″",
+"sel": null,
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+2
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"plain"
+]
+},
+{
+"id": "lsx-c11",
+"task": {
+"t": "lsx",
+"seed": 7
+},
+"k": 3,
+"mode": "try",
+"q": "как найти M и N",
+"sel": null,
+"type": "how",
+"gold": {
+"kind": "build",
+"steps": [
+3
+],
+"parts": [
+"how"
+],
+"x": [
+"how"
+]
+},
+"tags": [
+"plain"
+]
+}
+]
+}

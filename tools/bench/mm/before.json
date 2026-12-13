@@ -1,0 +1,17 @@
+{
+ "n": 234,
+ "acc": 78.6,
+ "accTopic": 78.1,
+ "nTopic": 196,
+ "falseConf": 15.4,
+ "honestOff": 88.2,
+ "clarifyAmb": 66.7,
+ "lenAvg": 263,
+ "sentAvg": 4.2,
+ "long3": 34.5,
+ "clarifyShare": 1.7,
+ "lenAnsAvg": 267,
+ "longShare": 23,
+ "clarifyTopicInBtns": 0,
+ "msAvg": 4
+}

@@ -48,6 +48,8 @@ function fromEnv(env){ env=env||process.env;
     rk3:require('./rk3').fromEnv(env),
     /* репетитор РК3 (lib/rk3/tutor.js, docs/RK3-TUTOR.md): RK3_TUTOR_MODEL, RK3_ASK_DAY, RK3_ASK_GUEST, RK3_ASK_RUB; RK3_TUTOR=off — выключить */
     rk3tutor:require('./rk3/tutor').fromEnv(env),
+    /* агент «Мармелад-2» (lib/agent/route.js): AGENT_V2=1 — включить /api/agent/*; без флага маршрутов нет */
+    agent:require('./agent/route').fromEnv(env),
     /* официальный вход Telegram работает только на сайте, указанном у @BotFather (/setdomain) */
     tgLogin:{url:'https://oauth.telegram.org/auth',origins:list(env.TG_LOGIN_ORIGINS||'https://nachert1830.ru,http://nachert1830.ru')}
   };

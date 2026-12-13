@@ -61,7 +61,8 @@ function socratic(CUR){ const q=CUR.sq, k=kStar(CUR), x=(q.steps[k]&&q.steps[k].
 /* вызов из fin(ok) в index.html (S4). true — это повтор того же варианта: res и журнал движка не пишутся */
 function onFin(CUR,id,ok,kind,mark,next){ const S=CUR.lab&&CUR.lab.seed===CUR.seed?CUR.lab:null, sd=sdOf(CUR.seed);
   if(S){ if(S.revealed) return true;
-    S.n++; ev('retry',{t:id,sd,ok:ok?1:0,n:Math.min(9,S.n)}); S.open=!ok; if(ok&&mark){ try{ mark('sol'); mark('ok'); }catch(_){} } return true; }
+    S.n++; ev('retry',{t:id,sd,ok:ok?1:0,n:Math.min(9,S.n)}); S.open=!ok;
+    try{ if(self.AGW) AGW.res(id,ok,Object.keys(CUR.hint||{}).length,{seed:CUR.seed>>>0,v:kind==='num'&&typeof CUR.num==='number'?CUR.num:undefined,x:CUR.hard,src:kind==='num'?1:0}); }catch(_){} if(ok&&mark){ try{ mark('sol'); mark('ok'); }catch(_){} } return true; }
   planNote(CUR,id,next);
   if(!ok){ const fb=arm(E2)==='socratic'?'socratic':'plain', s=fb==='socratic'?socratic(CUR):null;
     CUR.lab={seed:CUR.seed,open:true,n:0,fb,kind:kind==='num'?'num':'self',text:s?s.text:'',src:s?s.src:'none',k:s?s.k:-1};

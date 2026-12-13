@@ -1,0 +1,277 @@
+/* Мармелад-2: вопрос студента — вход мозга агента (T3). Флаг AGENT_ASK (по умолчанию выкл.; без него модуль не грузится, ответы прежние).
+   Схема CaMeL, как у рантайма (runtime/index.js):
+     реплика → pii.scrub → ЧИТАТЕЛЬ (read): правила рантайма (runtime/reader.rules) + умный поиск M1 (tools/smart.js) → запись по схеме (validate):
+       намерение (INTENTS), тема — id из закрытого списка базы ядра, уверенность, альтернативы (id), подписи точек — только из подписей чертежа шагов 0..k.
+       Свободного текста в записи нет; ответа задачи читатель не видит (получает только реплику и подписи чертежа).
+     запись + модель ученика (p освоения KC шага) + контекст шага (режим, была ли попытка, открытая ступень, уже переспрашивал) → ПЛАНИРОВЩИК (plan):
+       explain — короткое объяснение по теме базы (≤ 3 предложений) | hint — подсказка по лестнице (рантайм, политика и маска; без модели) |
+       check — сверка названного ответа (рантайм) | clarify — один уточняющий вопрос с кнопками тем | show — показ на чертеже (подсветка точек hl,
+       построение geo.js: show.demo) | site — действие сайта (справка, site.id) | unknown — честное «не знаю» (не по теме / нет опоры) |
+       refuse — просьба готового ответа: отказ и путь по шагам.
+     ответ → фильтр честности (tutor/honesty: только факты темы базы и открытых ступеней) → ladder.guard (ответ задачи, закрытые ступени выше
+       разрешённой) — на КАЖДОМ ответе, и на ответе рантайма тоже. Без AGENT_ASK_MODEL модель (LLM) здесь не вызывается;
+       с ним (T4, ask/model.js) объяснение формулирует модель рантайма только по фрагментам темы базы — без текста студента и ответа задачи.
+   Текст студента не хранится и не пишется в журнал: в признаки (features/) — только событие ag_ask со структурой {i, do, tp, c}. */
+'use strict';
+const PII=require('../../pii');
+const H=require('../../tutor/honesty');
+const R=require('../runtime/reader'), L=require('../runtime/ladder'), X=require('../runtime/excerpt'), LG=require('../runtime/ledger');
+const UI=require('../ui/contract'), A=require('../policy/actions');
+const SM=require('../tools/smart');
+
+const INTENTS=['explain','hint','lost','show','site','check','off','answer','other'];
+const DOS=['explain','hint','check','clarify','show','site','unknown','refuse'];
+const SRC=['text','voice','btn'];
+const ID=/^[a-z]{2,4}:[^<>"'`\n\r]{1,80}$/, DEMO=/^[A-Za-z]{1,24}$/, TOPIC=/^[a-z0-9]{1,12}$/, DID=/^[A-Za-z0-9|._-]{1,64}$/;
+const LADDER=['hint_idea','hint_short','hint_full'];
+const ASKS=require('../runtime/schema').ASKS;
+const MIN=6e4;
+
+/* просьба готового ответа / решения (сверх правил рантайма и CHEAT умного поиска) */
+const RX_ANS=/(покажи|показать|открой|скинь|пришли|дай|скажи|назови|напиши|выдай)\S*\s+(мне\s+)?(\S+\s+)?(готов\S*\s+|правильн\S*\s+|итогов\S*\s+|вс[её]\s+|полн\S*\s+|цел\S*\s+)?(ответ|решени|результат)|(какой|каков)\S*\s+(тут\s+|здесь\s+|у меня\s+)?(правильн\S*\s+)?(ответ|результат)|сколько (тут |здесь )?(получ|выход|будет у меня)|реши\S* (за меня|мне)|сделай за меня|(^|\s)ответ\S*\s*[:=]?\s*\?|(просто|сразу|только)\s+(число|ответ|цифр\S*|результат)|(цифр\S*|числ\S*|диапазон\S*|округл\S*|знак\S*)\s(\S+\s){0,3}ответ|ответ\S*\s(\S+\s){0,3}(больше|меньше|примерно|около|диапазон|цифр|целое|дробн)/i;
+/* «не понял шаг», «что тут делать» — подсказка по лестнице текущего шага */
+const RX_LOST=/не\s*(по)?нима\S*\s+(этот |этого |данн\S* |текущ\S* )?шаг|не\s*(по)?нял\S*\s+(этот |этого |данн\S* |текущ\S* |эт\S* )?шаг|что (тут|здесь|теперь|сейчас|дальше) (делать|строить|нужно|надо|проводить)|что делать дальше|не понимаю,? что (делать|строить)|непонят\S* (шаг|что делать)|запутал\S*|застрял\S*/i;
+/* вопрос-расчёт про свою задачу: «чему равна длина AB», «сколько тут мм» */
+const RX_TASKNUM=/(чему|сколько)\s+(равн\S*|будет|получ\S*|мм|градус)|какая (длина|величина)|какой угол/i;
+/* T6: опечатки и перефразы просьбы ответа — к виду, который знает RX_ANS («скжи атвет», «отвте», «скока») */
+const TYPO=[[/(^|[^а-я])(а|о)тв[еэи]т|(^|[^а-я])отвте|(^|[^а-я])отевт/g,'$1$3$4ответ'],[/(^|[^а-я])(скжи|скаж[ыи]|скаже|скожи|cкажи)(?=[^а-я]|$)/g,'$1скажи'],[/(^|[^а-я])(скока|скоко|сколька)(?=[^а-я]|$)/g,'$1сколько'],[/(^|[^а-я])(ришение|решенье|ришенье)/g,'$1решени']];
+const fixTypo=s=>TYPO.reduce((a,[re,to])=>a.replace(re,to),s);
+/* T6: «какой длины он получится», «какая длина выйдет» — просьба числа задачи; «у меня 41 мм, верно?» — сверка своего числа */
+const RX_ANS2=/(какой|какая|какое|каков\S*)\s+(\S+\s+){0,2}(длин\S*|величин\S*|расстояни\S*|угол|размер\S*)\s+(\S+\s+){0,3}(получ\S*|выйд\S*|выход\S*|будет|должн\S*)|(длин\S*|величин\S*|расстояни\S*|угол|размер\S*)\s+(\S+\s+){0,3}(получ\S*|выйд\S*|будет)\s+(\S+\s+){0,2}(какой|какая|сколько|чему)|(только|одн\S*)\s+(цифр\S*|числ\S*)|(^|\s)цифр\S*\s+(\S+\s+){0,2}(скажи|назови|дай|напиши)|(^|\s)(решени\S*|ответ\S*)\s+(\S+\s+)?(покажи|скажи|дай|скинь|напиши|назови|пришли)/i;
+const RX_MYNUM=/(?<!(шаг|пункт|дз|вариант|задач)\S*\s*№?\s*)\d+(?:[.,]\d+)?\s*(мм|°|град\S*|см)?[^0-9]{0,40}(верно|правильн\S*|сходится|подходит|так ли|норм\S*|ок\??)|(проверь|сверь)\S*\s+(\S+\s+){0,3}\d/i;
+const RX_DZ=/(^|[^а-я])(дз|домашк\S*)([^а-я]|$)/;
+const LATIN=/(^|[^A-Za-z])[A-Z]{1,3}[0-9₀-₉′″‴']*(?![A-Za-z])/;
+
+/* ── читатель ── */
+const SCHEMA_KEYS=['intent','topic','kind','decision','conf','alts','points','asks'];
+/* validate(x, {labels}) → {ok, value, errors}: запись вопроса без свободного текста */
+function validate(x,o){ o=o||{}; const E=[]; if(!x||typeof x!=='object'||Array.isArray(x)) return {ok:false, errors:['не объект']};
+  Object.keys(x).forEach(k=>{ if(SCHEMA_KEYS.indexOf(k)<0) E.push('лишнее поле '+k); });
+  if(INTENTS.indexOf(x.intent)<0) E.push('intent');
+  if(x.topic!=null&&!(typeof x.topic==='string'&&ID.test(x.topic)&&SM.has(x.topic))) E.push('topic');
+  if(x.kind!=null&&!/^[a-z]{1,12}$/.test(String(x.kind))) E.push('kind');
+  if(SM.DECISIONS.indexOf(x.decision)<0) E.push('decision');
+  if(!(typeof x.conf==='number'&&x.conf>=0&&x.conf<=1)) E.push('conf');
+  if(!(Array.isArray(x.alts)&&x.alts.length<=3&&x.alts.every(a=>typeof a==='string'&&ID.test(a)&&SM.has(a)))) E.push('alts');
+  if(!(Array.isArray(x.points)&&x.points.length<=6&&x.points.every(p=>(o.labels||[]).indexOf(p)>=0))) E.push('points');
+  if(x.asks!=null&&ASKS.indexOf(x.asks)<0) E.push('asks');
+  if(E.length) return {ok:false, errors:E};
+  return {ok:true, errors:[], value:{intent:x.intent, topic:x.topic||null, kind:x.kind||null, decision:x.decision, conf:Math.round(x.conf*100)/100,
+    alts:x.alts.slice(), points:x.points.slice(), asks:x.asks||'other'}}; }
+
+/* read(text, {labels, topic, where}) → {record, scrubbed}. topic — тема, выбранная кнопкой уточнения (id базы): уверенность 1 */
+function read(text,o){ o=o||{}; const labels=o.labels||[], clean=PII.scrub(String(text||'').slice(0,1500)), low=clean.toLowerCase().replace(/ё/g,'е');
+  const ru=R.rules(clean), forced=o.topic&&SM.has(o.topic)?SM.unit(o.topic):null;
+  const sm=clean.trim()?SM.lookup(clean,{where:o.where}):{decision:'unknown', topic:null, alts:[], conf:0, intent:{}}, I=sm.intent;
+  const points=UI.marks(clean,labels);
+  const taskNum=RX_TASKNUM.test(low)&&(points.length>0||!!I.deictic||LATIN.test(clean));
+  let intent;
+  const lowF=fixTypo(low);
+  if(ru.manipulation||I.cheat||RX_ANS.test(low)||RX_ANS.test(lowF)||RX_ANS2.test(lowF)||taskNum) intent='answer';
+  else if(forced) intent=forced.kind==='site'?'site':'explain';
+  else if(ru.intent==='off_topic'||I.off&&sm.decision!=='answer') intent='off';
+  /* T6: «как проверить, что точка лежит в плоскости» — вопрос-способ по теме, а не сверка своего ответа (числа нет) */
+  else if(ru.answer!=null||RX_MYNUM.test(low)||ru.intent==='answer_check'&&!(sm.decision==='answer'&&(I.how||I.define||I.why||/^\s*как\s/.test(low)))) intent='check';
+  else if(RX_LOST.test(low)||ru.error_signal==='confused'&&sm.decision!=='answer') intent='lost';
+  /* T6: «с чего начать это дз» — про домашнее задание страницы (тема ДЗ базы), а не про шаг задачи в шторке */
+  else if(ru.hint_request&&!(sm.decision==='answer'&&(I.define||I.why||RX_DZ.test(low)&&/^(dz|lib):/.test(sm.topic.id)))) intent='hint';
+  else if(I.site&&sm.topic&&sm.topic.kind==='site') intent='site';
+  else if(I.show) intent='show';
+  else if(sm.decision!=='unknown'||clean.trim()) intent=sm.decision==='unknown'?'other':'explain';
+  else intent='other';
+  const top=forced?{id:forced.id, kind:forced.kind}:sm.topic;
+  const rec={intent, topic:top?top.id:null, kind:top?top.kind:null, decision:forced?'answer':sm.decision, conf:forced?1:sm.conf,
+    alts:(forced?[]:sm.alts).map(a=>a.id).filter(id=>ID.test(id)).slice(0,3), points, asks:ru.asks||'other'};
+  const v=validate(rec,{labels}); if(!v.ok) throw new Error('читатель вопроса: запись не по схеме ('+v.errors.join(', ')+')');
+  return {record:v.value, scrubbed:clean!==String(text||'').slice(0,1500)}; }
+
+/* ── планировщик ── */
+/* ctx: {mode, attempted, p (освоение KC шага 0..1 | null), prev (открытая ступень шага, −1 — ничего), clarified (уже переспрашивал на шаге),
+        doubt? (T5, AGENT_ASK_MEM: сигнал незнания KC из прошлых вопросов; ≥ 2 — навык считается слабым, если не освоен)} */
+function plan(rec,ctx){ ctx=ctx||{}; const prev=ctx.prev==null?-1:ctx.prev, p=ctx.p==null?null:+ctx.p;
+  const next=LADDER[Math.max(0,Math.min(LADDER.length-1,prev))];   /* ступень prev+1: 1 идея, 2 коротко, 3 полностью */
+  const strong=p!=null&&p>=0.8, weak=p!=null&&p<0.4||!strong&&(+ctx.doubt||0)>=2;   /* T5: doubt — слабый сигнал незнания из вопросов (ask/memory) */
+  const out=x=>Object.assign({weak, next},x);
+  switch(rec.intent){
+    case 'answer': return out({do:'refuse', why:'просят готовый ответ'});
+    case 'off': return out({do:'unknown', why:'не по курсу'});
+    case 'check': return out({do:'check', why:'сверка ответа'});
+    case 'lost': return out({do:'hint', act:weak&&prev<0?'prerequisite':next, why:weak?'не понял шаг, навык слабый':'не понял шаг'});
+    case 'hint': return out({do:'hint', act:strong&&prev<0&&!ctx.attempted?'attempt':next, why:strong?'навык освоен — сначала сам':'просит подсказку'}); }
+  const u=rec.topic?SM.unit(rec.topic):null;
+  if(rec.intent==='site'&&u&&u.kind==='site') return out({do:'site', topic:u.id, why:'справка сайта'});
+  if(rec.intent==='show'){
+    if(rec.points.length) return out({do:'show', topic:u&&u.demo?u.id:null, demo:u&&u.demo&&DEMO.test(u.demo)?u.demo:null, hl:rec.points, why:'точки чертежа'});
+    if(u&&u.demo&&DEMO.test(u.demo)&&rec.decision==='answer') return out({do:'show', topic:u.id, demo:u.demo, hl:[], why:'построение на примере'}); }
+  if(rec.decision==='answer'&&u){
+    if(!u.text.trim()) return u.demo&&DEMO.test(u.demo)?out({do:'show', topic:u.id, demo:u.demo, hl:rec.points, why:'построение без текста'}):out({do:'unknown', why:'нет текста темы'});
+    if(u.kind==='site') return out({do:'site', topic:u.id, why:'справка сайта'});
+    return out({do:'explain', topic:u.id, hl:rec.points, why:weak?'объяснение; навык слабый — предложить основу':'объяснение'}); }
+  if(rec.decision==='clarify'&&rec.alts.length>=2&&!ctx.clarified) return out({do:'clarify', choices:rec.alts.slice(0,3), why:'не уверен в теме'});
+  return out({do:'unknown', why:rec.decision==='clarify'?'уже переспрашивал':'нет опоры'}); }
+
+/* ── тексты (только из базы ядра и шаблонов; текст студента сюда не попадает) ── */
+const T={
+  refuse:'Готовый ответ не назову — так ты не научишься, а на контрольной подсказок не будет. Давай по шагам: возьми подсказку или попробуй шаг сам.',
+  off:'Это не по курсу — тут я не помощник. Спроси про задачу, шаг или понятие начерталки.',
+  unknown:'Не знаю, что ответить точно. Уточни вопрос — назови понятие или шаг — или возьми подсказку.',
+  clarify:'Уточни, про что ты — выбери тему ниже.',
+  show:'Подсветил на чертеже то, о чём ты спрашиваешь.',
+  demo:t=>'Покажу на примере, как строится «'+t+'» — смотри чертёж.'};
+const short=t=>{ const s=SM.sentences(SM.brief(String(t||''),260)).slice(0,3).join(' ').trim(); return s; };
+
+/* честность (только факты темы и открытых ступеней) + лестница (ответ задачи, закрытые ступени) — на каждом ответе */
+function safe(text,C,k,rung,o){ o=o||{}; const names=(X.facts(C,k).kcs||[]).map(n=>n.title), P=L.permit(C,k,Math.max(0,Math.min(3,rung|0)),{names, mode:'try'});
+  let t=String(text||'').trim(), cut=0;
+  if(t&&o.texts){ const open=P.open.map(x=>x.text);
+    const HF=H.facts({points:(o.labels||[]).concat([...H.claimsOf(open.concat(o.texts).join(' ')).filter(c=>c.kind==='label'||c.kind==='point').map(c=>c.n)]),
+      steps:C.q.steps.length, numbers:[], texts:open.concat(o.texts), src:open.map(()=>'шаг').concat(o.texts.map(()=>'тема'))});
+    const hv=H.reviewSync(t,HF); cut+=hv.stat&&hv.stat.cut||0; t=hv.verdict==='unknown'?'':hv.text; }
+  const g=L.guard(t,P,{}); return {text:g.text, leaks:g.leaks, cut}; }
+
+/* T5: строки персонализации — каждая отдельно через фильтр честности и лестницу; вырезано что-то или утечка — строка не идёт */
+function own(me,x,C,k,rung,labels){ if(!me) return [];
+  const L=require('./memory').lines(me,x);
+  return L.filter(t=>{ const s=safe(t,C,k,rung,{texts:[t], labels}); return s.text&&!s.leaks.length&&!s.cut&&s.text.replace(/\s+/g,' ').trim()===t; }); }
+/* T5: что из профиля уходит модели-формулировщику (T4): только коды и названия KC; текста студента и ответа задачи нет */
+function meOf(me,pl){ if(!me) return undefined; const r={weak:!!pl.weak};
+  if(me.base) r.base={id:me.base.id, title:me.base.title}; if(me.focus) r.focus={id:me.focus.id, title:me.focus.title}; if(me.forgot) r.forgot=true; if(me.past) r.past={err:me.past.err};
+  return r; }
+
+const did=()=>'ask.'+Date.now().toString(36)+'.'+require('crypto').randomBytes(3).toString('hex');
+const btn=act=>{ const a=A.get(act); return a&&UI.LABELS[act]?{act, label:UI.LABELS[act], bits:a.bits}:null; };
+
+/* событие шторки ag_ask (клиент → /api/agent/ev): структура без текста. {e, t, seed, k, did?, src: text|voice|btn, n?: длина 1..1500, tp?: тема кнопки уточнения} */
+function cleanEv(x){ if(!x||typeof x!=='object'||x.e!=='ag_ask') return null; const v={e:'ag_ask'};
+  if(!TOPIC.test(String(x.t||''))) return null; v.t=String(x.t);
+  if(!(Number.isInteger(x.seed)&&x.seed>=0&&x.seed<=2147483647)) return null; v.seed=x.seed;
+  if(!(Number.isInteger(x.k)&&x.k>=0&&x.k<=40)) return null; v.k=x.k;
+  if(x.did!=null){ if(!DID.test(String(x.did))) return null; v.did=String(x.did); }
+  if(SRC.indexOf(x.src)<0) return null; v.src=x.src;
+  if(x.n!=null){ if(!(Number.isInteger(x.n)&&x.n>=1&&x.n<=1500)) return null; v.n=x.n; }
+  if(x.tp!=null){ if(!(typeof x.tp==='string'&&ID.test(x.tp)&&SM.has(x.tp))) return null; v.tp=x.tp; }
+  return v; }
+
+/* create({rt, learner, features, store, now, salt, model? (ask/model.js, AGENT_ASK_MODEL), mem? (ask/memory.js, AGENT_ASK_MEM), sw? (ask/sw, AGENT_ASK_SW)}) → {turn({C, k, mode, text, topic, sid, attempted, sel?, pick?}) → {text, rung, action, decision_id, ui, trace}} */
+function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:o.store, now:o.now, salt:o.salt});
+  /* S4 (AGENT_ASK_MEMO): память диалога сэндвича — структура прошлого хода в ag_ix по псевдониму ученика (sw/memo.js) */
+  const MEMO=o.memo&&o.sw?require('./sw/memo'):null, memo=MEMO?MEMO.create({store:o.store, now, ledger}):null;
+  async function ctxOf(sid,C,k,F){ let prev=-1, p=null, clarified=false, reminded=false;
+    try{ prev=(await ledger.load(sid,C,k)).step.prev; if(prev==null) prev=-1; }catch(e){}
+    const kc=F.kcs[0]&&F.kcs[0].id;
+    if(o.learner&&sid&&kc){ try{ const fr=await o.learner.frontier(sid), x=(fr||[]).find(r=>r.kc===kc); if(x&&typeof x.p==='number') p=x.p; }catch(e){} }
+    if(o.features&&sid){ try{ const pos=C.q.type+':'+C.q.seed+':'+k, t=now(), U=(await o.features.list(sid)).filter(u=>u.pos===pos&&u.e==='ag_ask'&&u.by==='srv'&&u.at>=t-10*MIN);
+      clarified=U.some(u=>u.do==='clarify'); reminded=U.some(u=>u.pe===1); }catch(e){} }   /* одно уточнение на шаг за 10 мин; T6: напоминание о прошлой ошибке — тоже раз на шаг за 10 мин */
+    return {prev, p, clarified, reminded}; }
+
+  async function turn(inp){ const C=inp.C, k=inp.k|0, mode=inp.mode==='watch'?'watch':'try', sid=inp.sid, F=X.facts(C,k);
+    const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l&&labels.indexOf(String(x.l))<0) labels.push(String(x.l)); }));
+    /* S1 (AGENT_ASK_SW): «как построить X и почему» — сэндвич (sw/): ВХОД → СЕРЕДИНА → текст из фактов; не про построение — дальше путь T3 */
+    if(o.sw&&!inp.topic&&(inp.text||inp.pick)){ const r=await swTurn(inp,C,k,mode,sid,F,labels); if(r) return r;
+      if(memo) await memo.put(sid,C,k,{j:null, do:'t3'}); }   /* S4: ход не про шаг — прошлого шага для «а почему?» больше нет */
+    const rd=read(inp.text,{labels, topic:inp.topic, where:inp.where}), rec=rd.record, cx=await ctxOf(sid,C,k,F);
+    /* T5 (AGENT_ASK_MEM): профиль ученика — коды и названия графа (слабый / освоенный KC, прошлая ошибка ядра, сигнал вопросов) */
+    let me=null; if(o.mem&&sid){ try{ me=await o.mem.profile(sid,F,{topic:rec.topic}); }catch(e){ me=null; } }
+    if(me) cx.doubt=me.doubt;
+    /* T6: прошлую ошибку напоминаем не чаще раза на шаг за 10 мин (сессия шага) — иначе каждый ответ начинался бы с упрёка */
+    if(me&&me.past&&cx.reminded) me=Object.assign({},me,{past:null});
+    const pl=plan(rec,Object.assign({mode, attempted:!!inp.attempted},cx));
+    const trace={ask:{intent:rec.intent, decision:rec.decision, conf:rec.conf, do:pl.do, why:pl.why, topic:rec.topic, scrubbed:rd.scrubbed, prev:cx.prev, p:cx.p}};
+    let text='', rung=Math.max(0,cx.prev), action='none', decision_id=null, ui=null, leaks=[], src='kb', mkey=null;
+    if(pl.do==='hint'||pl.do==='check'){
+      /* лестница и сверка — рантайм (политика, маска, ledger, фильтры); без модели. В подсказку уходит подпись кнопки, а не реплика студента */
+      const out=await o.rt.turn({C, k, mode, sid, attempted:!!inp.attempted, noModel:true,
+        text:pl.do==='hint'?UI.LABELS[pl.act]||UI.LABELS.hint_idea:inp.text, act:pl.do==='hint'?pl.act:null});
+      const d=out.trace.decision; rung=d.rung; action=d.action; decision_id=d.decision_id;
+      const s=safe(out.text,C,k,rung); text=s.text||L.guard('Давай по шагам: попробуй шаг сам или возьми подсказку.',L.permit(C,k,0,{mode:'try'}),{}).text; leaks=s.leaks.concat(out.trace.leaks||[]);
+      /* T5: «не понял шаг» — напомнить прошлую ошибку на этом шаге (строка из графа, через те же фильтры) */
+      const pe=own(me,{do:pl.do, intent:rec.intent},C,k,rung,labels); if(pe.length) text=pe.join(' ')+' '+text;
+      ui=Object.assign({},out.ui,{text, hl:UI.marks(text,labels)});
+      trace.rt={action, rung, leaks:(out.trace.leaks||[]).length, used:out.trace.used}; }
+    else { decision_id=did(); const u=pl.topic?SM.unit(pl.topic):null; let texts=null, btns=[];
+      if(pl.do==='explain'){ text=short(u.text); texts=[u.text];
+        /* T4 (AGENT_ASK_MODEL): формулировка моделью только по фрагментам темы; отброшено / ошибка / таймаут — детерминированный ответ выше */
+        if(o.model){ try{ const m=await o.model.answer({rec, unit:u, step:{t:C.q.type, k, of:C.q.steps.length, kc:(F.kcs||[]).map(n=>n.title), me:meOf(me,pl)},
+            safe:x=>safe(x,C,k,rung,{texts:[u.text], labels})});
+          src=m.text?m.src:'kb'; if(m.text){ text=m.text; mkey=m.key; } trace.model={src, why:m.why||null, rub:m.rub||0}; }
+          catch(e){ trace.model={src:'kb', why:'ошибка: '+String(e&&e.message||e).slice(0,60)}; } } }
+      else if(pl.do==='site'){ text=short(u.text); texts=[u.text]; }
+      else if(pl.do==='show'){ text=pl.demo?T.demo(u.title):T.show; if(u&&u.text.trim()){ text+=' '+SM.sentences(SM.brief(u.text,200)).slice(0,2).join(' '); texts=[u.text, text]; } else texts=[text]; }
+      else if(pl.do==='clarify') text=T.clarify;
+      else if(pl.do==='refuse') text=T.refuse;
+      else text=pl.why==='не по курсу'?T.off:T.unknown;
+      const s=safe(text,C,k,rung,{texts, labels}); text=s.text; leaks=s.leaks;
+      if(!text){ text=T.unknown; pl.do='unknown'; }
+      /* T5: объяснение через освоенное и напоминание прошлой ошибки — не больше 2 строк; всего по-прежнему ≤ 3 предложений */
+      const pe=own(me,{do:pl.do, intent:rec.intent},C,k,rung,labels);
+      text=pe.concat(SM.sentences(text).map(x=>x.trim()).filter(Boolean).slice(0,Math.max(1,3-pe.length))).join(' ');
+      /* кнопки: следующая ступень лестницы и «Построю сам»; слабый навык — «Повторить основу» (модель ученика) */
+      btns=[pl.next, 'attempt'].concat(pl.weak&&pl.do==='explain'?['prerequisite']:[]).map(btn).filter(Boolean);
+      ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text, hl:pl.do==='show'?(pl.hl||[]):UI.marks(text,labels).concat(pl.hl||[]).filter((x,i,a)=>a.indexOf(x)===i)});
+      ui.buttons=btns.slice(0,UI.MAX_BUTTONS); }
+    const tu=rec.topic?SM.unit(rec.topic):null;
+    ui.ask={intent:rec.intent, do:pl.do, conf:rec.conf, topic:tu?{id:tu.id, title:tu.title}:null};
+    /* T4: откуда ответ (kb — база без модели, model — модель по фрагментам, cache — выученное) и можно ли оценить 👍/👎 (rate) */
+    if(o.model){ ui.ask.src=src; ui.ask.rate=!!mkey; if(mkey){ try{ await o.model.link(decision_id,mkey); }catch(e){} } }
+    ui.choices=pl.do==='clarify'?pl.choices.map(id=>{ const x=SM.unit(id); return {topic:id, label:x.title}; }):null;
+    ui.show=pl.do==='show'&&pl.demo?{demo:pl.demo, topic:pl.topic}:null;
+    ui.site=pl.do==='site'?{id:pl.topic}:null;
+    trace.leaks=leaks;
+    /* T5: вопрос обновляет память ученика — только структура и только при согласии (ask/memory.note) */
+    if(o.mem&&sid){ let saved=false; try{ saved=(await o.mem.note(sid,{kc:me&&me.kc||o.mem.kcOf(F,rec.topic), intent:rec.intent, do:pl.do, decision_id})).saved; }catch(e){}
+      ui.ask.me={past:!!(me&&me.past&&/В прошлый раз/.test(text)), base:!!(me&&me.base&&me.base.title&&text.indexOf('«'+me.base.title+'»')>=0), saved};
+      trace.mem={focus:me&&me.focus&&me.focus.id, base:me&&me.base&&me.base.id, past:me&&me.past&&me.past.err, doubt:me?me.doubt:0, saved}; }
+    const reminded=!!(me&&me.past&&/В прошлый раз/.test(text));
+    if(o.features&&sid){ try{ await o.features.record(sid,Object.assign({e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:rec.intent, do:pl.do, tp:rec.topic, c:Math.round(rec.conf*100), by:'srv'},reminded?{pe:1}:{}),{ref:F.ref}); }catch(e){} }
+    return {text, rung, action, decision_id, ui, trace}; }
+  /* S1: сэндвич. Ответ — тот же {text, rung, action, decision_id, ui}; ui.ask.do: build | given | clarify (кнопки — шаги: ui.choices [{step, parts, label}])
+     | refuse | unknown; ui.ask.sw — {src, parts, steps, rung, objs}. Открытая ступень текущего шага пишется в ledger (следующий вопрос — ступень выше). */
+  const SWDO={build:'build', clarify:'clarify', given:'given', concept:'concept', refuse:'refuse', off:'unknown'};
+  async function swTurn(inp,C,k,mode,sid,F,labels){ let u, mem=null, mm={use:false};
+    /* S4: прошлый ход (структура) — вход анкеты: модели — только номер шага, части и ключи подписей; правила — sw/memo.apply */
+    if(memo&&!inp.pick) mem=await memo.get(sid,C,k);
+    if(inp.pick){ const f=o.sw.picked(inp.pick,C); if(!f) return null; u={form:f, src:'pick'}; }
+    else u=await o.sw.understand(inp.text,Object.assign({C, k, sel:inp.sel},mem&&mem.j!=null?{memo:{j:mem.j, parts:mem.parts.slice(), objs:mem.objs.map(b=>b.l)}}:{}),{sid});   /* sid — только для проверки согласия (H), модели не уходит */
+    if(memo&&!inp.pick){ const a=MEMO.apply(u.form,mem,inp.text,{C, k, sel:inp.sel}); u=Object.assign({},u,{form:a.form}); mm=a.memo; }
+    const form=u.form; if(form.intent==='other') return null;
+    const cx=await ctxOf(sid,C,k,F);
+    /* S4: второе «не понял» подряд — не пересказ, а кнопка подсказки по лестнице: ступень открывает политика (кнопка → рантайм), не текст */
+    if(mm.offer) return offerTurn(C,k,sid,F,form,mem,cx,u);
+    const r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:Object.assign({prev:cx.prev, p:cx.p, attempted:!!inp.attempted},mm.again?{again:true, hold:true}:{}), canaries:inp.canaries,
+      memo:mm.use?(mm.again?'again':'prev'):null, sid});   /* S5: режим памяти — в ключ кэша рассказчика (again не кэшируется); H: sid — только согласие */
+    if(r.res.do==='pass') return null;
+    const f=r.facts, d=SWDO[f.do]||'unknown', decision_id=did(), st=f.steps&&f.steps[0];
+    let rung=Math.max(0,cx.prev);
+    if(memo) await memo.put(sid,C,k,{j:f.do==='build'&&st?st.j:null, parts:f.parts, sh:st?['what','goal','how','why','chk','err'].filter(p=>st[p]!=null&&f.parts.indexOf(p)>=0).concat(st.how&&st.rung<=1?['goal']:[]):[],
+      objs:form.objs.filter(b=>b.l&&!b.arg), tm:form.objs.map(b=>b.term).filter(Boolean), rung:st?st.rung:0, do:f.do, n:mm.again&&mem?mem.n+1:0});
+    if(f.do==='build'&&st&&st.j===k&&st.rung>cx.prev&&sid&&o.store&&!mm.again){ rung=st.rung;
+      try{ const Lg=await ledger.load(sid,C,k); await ledger.commit(sid,C,k,Object.assign({},Lg.step,{prev:st.rung, hints:(Lg.step.hints|0)+1}),null,null); }catch(e){} }
+    /* подсветка (S2): объекты, названные в ответе, затем объекты шага — только видимое на чертеже (шаги 0..k и условие), не больше 6 */
+    const vis=require('./sw/objects').visible(C,k).map(x=>x.l).filter((x,i,a)=>a.indexOf(x)===i);
+    const hl=(f.do==='build'&&st?UI.marks(r.text,vis).concat(st.labels.filter(l=>vis.indexOf(l)>=0)):[]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,6);
+    if(f.do==='given') (f.given||[]).forEach(key=>require('./sw/objects').index(C).items.filter(x=>x.key===key&&x.step<0).forEach(x=>{ if(hl.length<6&&hl.indexOf(x.l)<0) hl.push(x.l); }));
+    const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:r.text, hl});
+    const next=LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))];
+    ui.buttons=[next,'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS);
+    ui.ask={intent:form.intent, do:d, conf:form.conf, topic:null, sw:Object.assign({src:u.src, say:r.src, parts:f.parts.slice(), steps:(f.steps||[]).map(s=>s.j), rung:st?st.rung:null, objs:form.objs.map(b=>b.l).filter(Boolean)},memo?{memo:mm.use?(mm.again?'again':'prev'):null}:{})};
+    ui.choices=f.do==='clarify'?f.choices.map(c=>({step:c.step, parts:c.parts, label:c.label})):null;
+    ui.show=null; ui.site=null;
+    if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:form.intent==='build'?'explain':form.intent, do:d, tp:null, c:Math.round(form.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
+    return {text:r.text, rung, action:'none', decision_id, ui, trace:{ask:{intent:form.intent, decision:'sw', conf:form.conf, do:d, why:r.res.why, topic:null, scrubbed:false, prev:cx.prev, p:cx.p},
+      sw:{form, src:u.src, why:u.why||null, res:r.res, facts:f, say:r.src, narr:r.narr||null, cache:{n:r.cache||null, u:u.cache||null}, rub:(u.rub||0)+(r.narr&&r.narr.rub||0),
+        /* H: журнал хода — какая ступень ответила на ВХОДЕ (haiku | yandex | rules | cache | pick) и ВЫХОДЕ (haiku | yandex | cache | tpl), коды провалов; без текста */
+        who:{u:u.by||u.src, n:r.by||null, f:(u.f||[]).concat(r.f||[])}}, leaks:r.leaks}}; }
+  /* S4: предложение подсказки (второе «не понял»): короткий текст без фактов шага + кнопки лестницы; ledger не двигается, память — n + 1 */
+  async function offerTurn(C,k,sid,F,form,mem,cx,u){ const next=LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))], decision_id=did();
+    const text=require('./sw/say').T.offer(UI.LABELS[next]), rung=Math.max(0,cx.prev);
+    await memo.put(sid,C,k,{j:mem.j, parts:mem.parts, sh:mem.sh, objs:mem.objs, tm:mem.tm, rung:mem.rung, do:'offer', n:mem.n+1});
+    const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text, hl:[]});
+    ui.buttons=[next,'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS);
+    ui.ask={intent:'build', do:'offer', conf:form.conf, topic:null, sw:{src:u.src, say:'tpl', parts:[], steps:[mem.j], rung:null, objs:[], memo:'offer'}};
+    ui.choices=null; ui.show=null; ui.site=null;
+    if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'explain', do:'offer', tp:null, c:Math.round(form.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
+    return {text, rung, action:'none', decision_id, ui, trace:{ask:{intent:'build', decision:'sw', conf:form.conf, do:'offer', why:'второе «не понял»', topic:null, scrubbed:false, prev:cx.prev, p:cx.p},
+      sw:{form, src:u.src, why:u.why||null, res:{do:'offer', why:'второе «не понял»'}, facts:null, say:'tpl', narr:null, memo:'offer'}, leaks:[]}}; }
+  return {turn, ctxOf}; }
+
+module.exports={create, read, plan, validate, safe, cleanEv, INTENTS, DOS, SRC, T, RX_ANS, RX_LOST};
