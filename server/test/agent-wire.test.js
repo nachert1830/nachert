@@ -42,14 +42,14 @@ const now=f=>f();   /* defer — сразу */
 
 test('(б) флаг выкл.: нет входа — ни одного запроса; 404 / out:0 — только вопрос конфига, исходы и события не уходят', async()=>{
   /* без входа (нет токена) */
-  let F=fake(()=>({status:200, data:{out:1, arm:'on'}})), w=W.create({fetch:F, api:()=>'https://api.x', tok:()=>'', defer:now});
+  let F=fake(()=>({status:200, data:{out:1, agent:1}})), w=W.create({fetch:F, api:()=>'https://api.x', tok:()=>'', defer:now});
   w.res('perp',true,0,{seed:1001, v:1}); w.M.open({t:'perp', seed:1001, k:0},'self'); await w.flush(); await w.M.turn({task:{id:'perp', seed:1001}, k:0, text:'?'});
   assert.equal(F.log.length,0,'без входа — ни одного запроса');
   /* без адреса API */
-  F=fake(()=>({status:200, data:{out:1, arm:'on'}})); w=W.create({fetch:F, api:()=>'', tok:()=>TOK, defer:now}); w.res('perp',true,0,{seed:1001, v:1}); await w.flush();
+  F=fake(()=>({status:200, data:{out:1, agent:1}})); w=W.create({fetch:F, api:()=>'', tok:()=>TOK, defer:now}); w.res('perp',true,0,{seed:1001, v:1}); await w.flush();
   assert.equal(F.log.length,0);
   /* AGENT_V2 выкл. — маршрута нет (404); AGENT_OUT выкл. — out:0 (плечо контроля) */
-  for(const rt of [()=>({status:404, data:{error:'Нет такого запроса.'}}), p=>p==='/api/agent/cfg'?{status:200, data:{out:0, arm:'ctl'}}:{status:500}]){
+  for(const rt of [()=>({status:404, data:{error:'Нет такого запроса.'}}), p=>p==='/api/agent/cfg'?{status:200, data:{out:0, agent:0}}:{status:500}]){
     F=fake(rt); w=W.create({fetch:F, api:()=>'https://api.x', tok:()=>TOK, defer:now});
     for(let i=0;i<5;i++) w.res('perp',i%2===0,0,{seed:1001+i, v:i});
     w.M.open({t:'perp', seed:1001, k:0},'self'); w.M.where({t:'perp', seed:1001, k:0}); await w.flush(); await w.flush();
@@ -59,11 +59,11 @@ test('(б) флаг выкл.: нет входа — ни одного запр�
 });
 
 test('(б) out:1: контроль — исходы в /out пачкой, события шторки не уходят; плечо on — всё в /ev вместе с at, ui подписчикам', async()=>{
-  let F=fake(p=>p==='/api/agent/cfg'?{status:200, data:{out:1, arm:'hold'}}:{status:200, data:{ok:true, n:1, v:1}}), w=W.create({fetch:F, api:()=>'https://api.x/', tok:()=>TOK, defer:()=>{}});
+  let F=fake(p=>p==='/api/agent/cfg'?{status:200, data:{out:1, agent:0}}:{status:200, data:{ok:true, n:1, v:1}}), w=W.create({fetch:F, api:()=>'https://api.x/', tok:()=>TOK, defer:()=>{}});
   w.res('perp',true,0,{seed:1001, v:ANS(1001)}); w.res('tsph',true,0,{seed:5}); w.M.open({t:'perp', seed:1001, k:0},'self'); await w.flush();
   assert.deepEqual(F.log.map(x=>x.m+' '+x.p),['GET /api/agent/cfg','POST /api/agent/out']);
   assert.equal(F.log[1].b.ev.length,2); assert.ok(F.log[1].b.ev.every(e=>!/^ag_/.test(e.e)),'контролю события шторки не шлём');
-  const seen=[]; F=fake(p=>p==='/api/agent/cfg'?{status:200, data:{out:1, arm:'on', bridge:0}}:{status:200, data:{ok:true, n:2, ui:{state:'half', offer:{mo:'error'}}}});
+  const seen=[]; F=fake(p=>p==='/api/agent/cfg'?{status:200, data:{out:1, agent:1, bridge:0}}:{status:200, data:{ok:true, n:2, ui:{state:'half', offer:{mo:'error'}}}});
   w=W.create({fetch:F, api:()=>'https://api.x', tok:()=>TOK, defer:()=>{}}); w.M.onUi(u=>seen.push(u));
   w.res('perp',false,1,{seed:1001, v:3}); w.M.act({t:'perp', seed:1001, k:1},'hint1','no'); w.M.where({t:'perp', seed:1001, k:1, state:'closed'}); await w.flush();
   assert.deepEqual(F.log.map(x=>x.m+' '+x.p),['GET /api/agent/cfg','POST /api/agent/ev'],'один исход — один раз, в /ev (не в /out)');

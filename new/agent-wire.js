@@ -2,7 +2,7 @@
    1. Исходы «Решу сам» (AGW.res из addRes, new/index.html): число v и seed варианта — сервер сверяет ответ ядром (prov kernel), флаг ok браузера
       тогда не читается; у построений — объекты с листа o (rk3/check.js). Без текста и ПДн: тема, шаг, число, подсказки, источник.
       Куда: плечо 'on' (агент есть) — /api/agent/ev; контроль (вне доли, holdout) — /api/agent/out. Один исход — один раз.
-   2. Только если сервер включил: GET /api/agent/cfg → {out:1}. Нет входа, нет связи, 404 (AGENT_V2 выкл.), out:0 — ни одного запроса больше.
+   2. Только если сервер включил: GET /api/agent/cfg → {out:1, agent:0|1} (плечо не отдаётся). Нет входа, нет связи, 404 (AGENT_V2 выкл.), out:0 — ни одного запроса больше.
       Конфиг спрашивается один раз на вкладку и только когда есть что слать.
    3. Тонкий API для шторки (дизайн — владельца): window.Marmelad.open/close/act/recall/pos/offer/conf/step/vis/idle/rul(…) → события ag_*
       (только плечу 'on' и только при out:1); where({t,seed,k,state}) — где студент (ответ /ev несёт ui); turn({…}) → /api/agent/turn; onUi(cb) — подписка на ui.
@@ -44,13 +44,13 @@ function create(D){ D=D||{};
     return Promise.resolve().then(function(){ return F(b.a+path,{method:method, headers:h, body:body===undefined?undefined:JSON.stringify(body), credentials:'omit', cache:'no-store', keepalive:!!keep}); })
       .then(function(r){ if(!r||!r.ok) return null; return r.json().catch(function(){ return null; }); }).catch(function(){ return null; }); }
   /* конфиг: один раз; без входа — даже не спрашиваем */
-  function conf(){ if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, arm:null});
-    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfg=d&&typeof d==='object'?{out:d.out===1?1:0, arm:typeof d.arm==='string'?d.arm:null, bridge:d.bridge===1?1:0}:{out:0, arm:null, bridge:0}; return cfg; });
+  function conf(){ if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, agent:0, bridge:0});
+    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0}:{out:0, agent:0, ok:0, bridge:0}; return cfg; });
     return cfgP; }
   function emitUi(ui){ if(!ui) return; subs.slice().forEach(function(cb){ try{ cb(ui); }catch(e){} }); }
   function plan(){ if(timer) return; timer=1; defer(function(){ timer=0; flush(); }); }
   function flush(keep){ return conf().then(function(c){
-      var on=c.arm==='on', out=c.out===1, P=[];
+      var on=c.agent===1, out=c.out===1, P=[];
       /* исходы: без out — выбросить (ничего не уходит); с out — плечу 'on' в /ev, остальным в /out */
       var oq=qOut, eq=on?qEv:[]; qOut=[]; qEv=[]; if(!out){ oq=[]; eq=[]; at=null; }   /* без out — ни исходов, ни событий шторки */
       if(on&&(oq.length||eq.length||at)){ var ev=oq.concat(eq);
@@ -79,12 +79,12 @@ function create(D){ D=D||{};
     /* где студент сейчас: следующий /ev несёт at, сервер отвечает ui (предложение в один из 4 моментов или тишина) */
     where:function(p){ if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)) return 0; at={t:p.t, seed:p.seed, k:p.k}; if(p.state) at.state=p.state; plan(); return 1; },
     /* ход агента: {task:{id, seed, hard?}, k, mode, text?, act?, offer?, attempted?} → ответ сервера; ui — подписчикам */
-    turn:function(b){ return conf().then(function(c){ if(c.arm!=='on') return null; return req('POST','/api/agent/turn',b).then(function(d){ if(d&&d.ui) emitUi(d.ui); return d; }); }); },
+    turn:function(b){ return conf().then(function(c){ if(c.agent!==1) return null; return req('POST','/api/agent/turn',b).then(function(d){ if(d&&d.ui) emitUi(d.ui); return d; }); }); },
     onUi:function(cb){ if(typeof cb==='function') subs.push(cb); return function(){ subs=subs.filter(function(x){ return x!==cb; }); }; },
     consent:function(){ return conf().then(function(c){ return c.bridge?req('GET','/api/agent/consent'):null; }); },
     agree:function(ver,lid){ return conf().then(function(c){ return c.bridge?req('POST','/api/agent/consent',{ver:ver, scope:'behavior', lid:lid}):null; }); },
     revoke:function(){ return conf().then(function(c){ return c.bridge?req('POST','/api/agent/consent/revoke',{}):null; }); },
-    forget:function(){ return conf().then(function(c){ return c.arm?req('POST','/api/agent/forget',{confirm:true}):null; }); }
+    forget:function(){ return conf().then(function(c){ return c.ok?req('POST','/api/agent/forget',{confirm:true}):null; }); }
   };
   return {res:res, flush:flush, conf:conf, M:M, stats:function(){ return {sent:sent, out:qOut.length, ev:qEv.length}; }}; }
 

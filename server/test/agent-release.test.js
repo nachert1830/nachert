@@ -36,7 +36,7 @@ test('(б) откат AGENT_SHARE=0: агент выключен всем за �
     for(const s of S){
       assert.equal((await H.http(s,'POST','/api/agent/turn',{task:{id:'perp', seed:1001}, k:0, text:'С чего начать?'})).status,404);
       assert.equal((await H.http(s,'POST','/api/agent/ev',{ev:[]})).status,404);
-      const c=await H.http(s,'GET','/api/agent/cfg'); assert.equal(c.data.arm,'ctl');
+      const c=await H.http(s,'GET','/api/agent/cfg'); assert.deepEqual(Object.keys(c.data).sort(),['agent','bridge','out'],'плечо не отдаётся'); assert.equal(c.data.agent,0);
       assert.equal((await H.http(s,'POST','/api/agent/out',{ev:[{e:'res', t:'perp', seed:1001, v:ANS(1001), ok:true, h:0, src:1}]})).data.n,1); }
     assert.equal(H.planner.calls+H.reader.calls,0,'модель не вызывалась');
   } finally{ await H.close(); }

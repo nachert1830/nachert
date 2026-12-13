@@ -126,6 +126,8 @@ jobs:
           AGENT_ENGAGE: ${{ vars.AGENT_ENGAGE }}
           AGENT_NAV: '0'
           AGENT_EXAM_AT: ${{ vars.AGENT_EXAM_AT }}
+          AGENT_TURNS_ALL: '3000'   # ходов в сутки на всех: ≈ 95 студентов × ~30 (лимит на ученика 120)
+          AGENT_EV_HOUR: '1500'     # строк /ev и /out в час на ученика
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте
         if: steps.ready.outputs.ok == 'yes'

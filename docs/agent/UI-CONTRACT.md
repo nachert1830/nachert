@@ -105,8 +105,8 @@
 `{h:[dx,dy], f:[dx,dz]}` (касательная плоскость), `{pts:[[x,y,z],…]}` (точки пересечения или точки линии пересечения, ≤ 60). Сверяет
 `server/lib/rk3/check.js` → `prov kernel`; флаг `ok` тогда не читается.
 
-**Что включено (B23).** `GET /api/agent/cfg` → `{out, arm, bridge}`: `out` — слать ли исходы и события шторки (`AGENT_OUT`, по умолчанию 0),
-`arm` — `on` (агент: всё в `/ev`) или `ctl`/`hold` (исходы в `/out`). Клиент — `new/agent-wire.js`, API для шторки — `window.Marmelad`
+**Что включено (B23).** `GET /api/agent/cfg` → `{out, agent, bridge}` (плечо on/hold/ctl не отдаётся — слепота сравнения): `out` — слать ли исходы и события шторки (`AGENT_OUT`, по умолчанию 0),
+`agent` — 1 (агент: всё в `/ev`) или 0 (контроль и holdout: исходы в `/out`). Клиент — `new/agent-wire.js`, API для шторки — `window.Marmelad`
 (см. READINESS, раздел B23).
 
 Только сервер пишет (клиент их прислать не может): `ag_turn` — ход агента (`act`, `by`: `policy` \| `student`, `manip`);

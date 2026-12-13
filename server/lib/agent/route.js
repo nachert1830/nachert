@@ -30,7 +30,7 @@
        off — все выкл., список — ровно эти; в /turn — ui.engage (streak, recap раз в неделю, norm), вызов (boss) — в ответе /ev после
        честного успеха (во время подсказки маска вызова его запрещает). AGENT_NAV=1 — навигатор к РК (ui.route; двойник не подтвердил — выкл.).
        safety warn / triage — только со штампом чек-листа (safety.live); warn маскирует вызов; blackbox — вкл. вместе с агентом.
-     GET /api/agent/cfg → {out, arm, bridge} — что включено для браузера (new/agent-wire.js); AGENT_OUT=1 — браузер шлёт исходы
+     GET /api/agent/cfg → {out, agent, bridge} — что включено для браузера (new/agent-wire.js); AGENT_OUT=1 — браузер шлёт исходы
        (по умолчанию выкл.: ничего не шлёт). Исход с o (объекты построения с листа) у 11 тем без числа сверяет rk3/check.js → prov kernel.
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
@@ -127,7 +127,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
   async function armOf(sid){ if(!inShare(sid,a.share)) return 'ctl'; if(!SA.breaker) return 'on';
     const t=now(); if(t-kAt>6e4){ await brk().on(ARM); kAt=t; } return brk().arm(ARM,sid); }
   /* сводка ходов за день для tools/agent/canary-report.js: одна строка на ход — стоимость, время, утечки, ошибка; без ученика, текста и решения */
-  async function tday(x){ const t=now(); try{ await deps.store.put('ag_ix',Object.assign({h:'tday|'+new Date(t).toISOString().slice(0,10).replace(/-/g,''), r:t.toString(36)+'.'+Math.random().toString(36).slice(2,8), t},x)); }catch(e){} }
+  let tseq=0; const tinst=require('crypto').randomBytes(3).toString('hex');   /* без Math.random: не сдвигает поток случайных чисел политики */
+  async function tday(x){ const t=now(); try{ await deps.store.put('ag_ix',Object.assign({h:'tday|'+new Date(t).toISOString().slice(0,10).replace(/-/g,''), r:t.toString(36)+'.'+tinst+'.'+(++tseq), t},x)); }catch(e){} }
   /* вне доли выпуска и в контроле — как неизвестный адрес (тот же ответ, что без флага) */
   const gate=async sid=>{ if(await armOf(sid)!=='on') fail(404,'Нет такого запроса.'); };
   A['POST /api/agent/turn']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
@@ -217,7 +218,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null;
   /* что включено для браузера (new/agent-wire.js): out — слать ли исходы ядра (AGENT_OUT, по умолчанию 0: браузер ничего не шлёт);
      arm — плечо ('on' — агент есть: исходы в /ev, события шторки; иначе исходы в /out). Без AGENT_V2 маршрута нет (404) — браузер молчит. */
   A['GET /api/agent/cfg']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
-    return json(200,{out:a.out?1:0, arm:await armOf(sid), bridge:a.bridge?1:0}); };
+    /* плечо (on / hold / ctl) ученику не отдаётся — слепота сравнения: holdout и контроль для клиента неразличимы (agent: 0) */
+    return json(200,{out:a.out?1:0, agent:(await armOf(sid))==='on'?1:0, bridge:a.bridge?1:0}); };
 
   /* мост лаборатория → ученик (bridge/): только при AGENT_BRIDGE и только с согласия ученика; ошибки моста → 400 / 409 */
   /* право на забвение (152-ФЗ): ученик стирает всё, что агент хранит о нём (privacy/forget); статистика многих учеников — без sid */
