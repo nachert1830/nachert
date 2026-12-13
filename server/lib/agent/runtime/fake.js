@@ -50,8 +50,9 @@ function narrator(mode,o){ mode=mode||'good'; o=o||{}; const f=async(msgs)=>{ co
     if(mode==='long') return res(M_,msgs,[].concat(b.what||[],b.how||[],b.why||[],b.how||[],b.why||[]).join(' '));
     /* good: вступление + по каждой части не больше 2 фраз её поля */
     const W={past:'Это шаг '+b.step+', ты его уже прошёл.', now:'Это твой текущий шаг '+b.step+'.', next:'Это шаг '+b.step+', до него ещё дойдём — пока только идея.'}, L=[W[b.when]||''];
-    for(const p of b.parts||[]){ const src=p==='how'?[].concat(b.how||[]).join(' '):p==='why'?b.why:b.what; const S=sent(src).slice(0,2);
-      if(!S.length) continue; L.push((p==='why'?'Почему так: ':'')+S.join(' ')); }
+    const PRE={why:'Почему так: ', goal:'Зачем: ', chk:'Проверь так: ', err:'Частая ошибка: '};
+    for(const p of b.parts||[]){ const src=p==='how'?[].concat(b.how||[]).join(' '):b[p]; const S=sent(src).slice(0,2);
+      if(!S.length) continue; L.push((PRE[p]||'')+S.join(' ')); }
     return res(M_,msgs,L.filter(Boolean).join(' ')); }; f.model='qwen3.6-35b-a3b'; return f; }
 
 module.exports={reader,planner,narrator};

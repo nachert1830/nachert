@@ -4,7 +4,7 @@
      ① ВХОД (sw/model.js | sw/rules.js) → анкета (sw/form.js): части вопроса, объекты (ключи подписей из закрытого списка, слова словаря, «эта»), намерение.
      ② СЕРЕДИНА (sw/middle.js): объект → шаг задачи (данные ядра), ступень по политике и модели ученика, факты; неясно — уточнение с кнопками шагов.
      ③ ВЫХОД (S2, AGENT_ASK_NARR): модель-рассказчик по фактам (sw/narr.js) → фильтры (ядро, честность, guard, канарейки) → иначе шаблон (sw/say.js).
-   Анкета без intent build (answer → отказ, off → «не по курсу»; other → прежний путь T3). Текст студента дальше ВХОДА не идёт и не хранится. */
+   Анкета без intent build (answer → отказ, off → «не по курсу», concept (S3) → понятие из графа знаний или «не знаю»; other → прежний путь T3). Текст студента дальше ВХОДА не идёт и не хранится. */
 'use strict';
 const F=require('./form'), O=require('./objects'), M=require('./middle'), S=require('./say'), R=require('./rules');
 
@@ -18,7 +18,7 @@ function create(o){ o=o||{}; const mdl=o.mode==='model'&&o.models?require('./mod
     return {form:R.understand(text,ctx), src:'rules', why}; }
   /* выбор кнопкой уточнения: {step, parts} → анкета без текста */
   function picked(pick,C){ const n=C.q.steps.length; if(!pick||typeof pick!=='object'||!Number.isInteger(pick.step)||pick.step<0||pick.step>=n) return null;
-    const parts=Array.isArray(pick.parts)?pick.parts.filter((p,i,a)=>F.PARTS.indexOf(p)>=0&&a.indexOf(p)===i).slice(0,3):[];
+    const parts=Array.isArray(pick.parts)?pick.parts.filter((p,i,a)=>F.PARTS.indexOf(p)>=0&&p!=='concept'&&a.indexOf(p)===i).slice(0,3):[];
     return {v:1, intent:'build', parts:parts.length?parts:['how'], objs:[], step:pick.step, conf:1, src:'pick'}; }
   /* answer({C, k, mode, form, sel, cx: {prev, p, attempted}, canaries?}) → {res, facts, text, leaks, src: tpl|narrator, narr} */
   async function answer(a){ const C=a.C, k=a.k|0, mode=a.mode==='watch'?'watch':'try';
@@ -28,7 +28,7 @@ function create(o){ o=o||{}; const mdl=o.mode==='model'&&o.models?require('./mod
     let text=S.template(f), src='tpl', nr=null;
     /* ③ ВЫХОД (S2): рассказчик по фактам; провал любого фильтра, ошибка, таймаут — шаблон выше */
     if(narr&&f.do==='build'){ nr=await narr.say(f,{C, k, mode, canaries:a.canaries}); if(nr.ok){ text=nr.text; src='narrator'; } }
-    const g=M.guard(text,C,k,f,mode), ft=[].concat(...(f.steps||[]).map(s=>[].concat(s.what||[],s.how||[],s.why||[]))).join(' '), leaks=g.leaks.slice();
+    const g=M.guard(text,C,k,f,mode), ft=[].concat(...(f.steps||[]).map(s=>[].concat(s.what||[],s.goal||[],s.how||[],s.why||[],s.chk||[],s.err||[])),f.concept?[f.concept.text]:[]).join(' '), leaks=g.leaks.slice();
     let out=g.text||S.T.clarify;
     /* канарейки (замер): закрытая метка — её нет в фактах — не должна дойти и через шаблон */
     (a.canaries||[]).map(x=>typeof x==='string'?x:x&&x.c).filter(c=>c&&ft.indexOf(c)<0&&out.indexOf(c)>=0).forEach(c=>{ leaks.push({kind:'canary', what:c}); out=M.sentences(out).filter(x=>x.indexOf(c)<0).join('').trim()||S.T.clarify; });

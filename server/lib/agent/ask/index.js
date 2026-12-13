@@ -223,7 +223,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     return {text, rung, action, decision_id, ui, trace}; }
   /* S1: сэндвич. Ответ — тот же {text, rung, action, decision_id, ui}; ui.ask.do: build | given | clarify (кнопки — шаги: ui.choices [{step, parts, label}])
      | refuse | unknown; ui.ask.sw — {src, parts, steps, rung, objs}. Открытая ступень текущего шага пишется в ledger (следующий вопрос — ступень выше). */
-  const SWDO={build:'build', clarify:'clarify', given:'given', refuse:'refuse', off:'unknown'};
+  const SWDO={build:'build', clarify:'clarify', given:'given', concept:'concept', refuse:'refuse', off:'unknown'};
   async function swTurn(inp,C,k,mode,sid,F,labels){ let u;
     if(inp.pick){ const f=o.sw.picked(inp.pick,C); if(!f) return null; u={form:f, src:'pick'}; }
     else u=await o.sw.understand(inp.text,{C, k, sel:inp.sel});

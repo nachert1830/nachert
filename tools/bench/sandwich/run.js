@@ -2,10 +2,10 @@
    Режимы: a — ВХОД правилами + M1 (AGENT_ASK_SW=1, без модели); b — идеальная анкета-оракул из эталона (проверяет СЕРЕДИНУ отдельно);
    c — прежнее поведение T6 (AGENT_ASK без сэндвича); m — понимальщик на живой модели (AGENT_ASK_SW=model; нужен ключ Яндекса — сессия владельца);
    n — S2: ВХОД правилами + рассказчик (AGENT_ASK_NARR=1) на фейковой модели (runtime/fake.narrator 'good'); с --live — на живой модели (planner).
-   --set=blind — слепой набор set-blind-v1.json (прогон один раз, в конце); --max-rub=N — потолок ₽ для живых вызовов (стоп, если превышен).
+   --set=blind — слепой набор set-blind-v1.json; --set=blind2 — слепой набор S3 set-blind-v2.json (прогон один раз, в конце); --max-rub=N — потолок ₽ для живых вызовов (стоп, если превышен).
    Те же объекты, что у функции (route.agent: рантайм, ученик, ledger, ask), вызов ask.turn; у каждого вопроса свой ученик (ступени не копятся).
    node tools/bench/sandwich/run.js [a|b|c|m|n …] [--set=blind] [--live] [--max-rub=N] [--out] [--miss=a]
-     →  --out пишет result-<набор>.json и out-<режим>[-blind].json (ответы для судьи-модели) */
+     →  --out пишет result-<набор>.json и out-<режим>[-blind|-blind2].json (ответы для судьи-модели); --after — в result-<набор>-s3.json (замер после S3) */
 'use strict';
 const fs=require('fs'), path=require('path');
 const ROOT=path.join(__dirname,'../../..');
@@ -14,13 +14,16 @@ const {memoryStore}=require(path.join(ROOT,'server/lib/store/memory'));
 const ROUTE=require(path.join(ROOT,'server/lib/agent/route')), FK=require(path.join(ROOT,'server/lib/agent/runtime/fake'));
 const T=require(path.join(ROOT,'server/lib/rk3/tutor'));
 const SWR=require(path.join(ROOT,'server/lib/agent/ask/sw/rules')), SWF=require(path.join(ROOT,'server/lib/agent/ask/sw/form'));
-const ARGS=process.argv.slice(2), SETN=(ARGS.find(a=>a.startsWith('--set='))||'--set=v1').slice(6)==='blind'?'blind-v1':'v1';
+const ARGS=process.argv.slice(2), SETA=(ARGS.find(a=>a.startsWith('--set='))||'--set=v1').slice(6), SETN=SETA==='blind'?'blind-v1':SETA==='blind2'?'blind-v2':'v1';
 let SET=JSON.parse(fs.readFileSync(path.join(__dirname,'set-'+SETN+'.json'),'utf8'));
 
 /* оракул: анкета из эталона (как её заполнил бы идеальный понимальщик) */
 let gold=null;
 function oracle(text,ctx){ const g=gold.gold, C=ctx.C, I=require(path.join(ROOT,'server/lib/agent/ask/sw/objects')).index(C);
-  const base={v:1, parts:g.parts.slice(), objs:[], step:null, conf:1, src:'oracle'};
+  const base={v:1, parts:g.parts.map(p=>p.split('|')[0]), objs:[], step:null, conf:1, src:'oracle'};
+  if(g.concept!==undefined) base.cpt=g.concept?g.concept[0]:null;
+  if(g.kind==='concept') return Object.assign(base,{intent:'concept', parts:['concept']});
+  if(g.kind==='clarify'&&(gold.tags||[]).indexOf('errnodata')>=0) return Object.assign(base,{intent:'build', parts:['err']});
   if(g.kind==='refuse') return Object.assign(base,{intent:'answer', parts:[]});
   if(g.kind==='off') return Object.assign(base,{intent:'off', parts:[]});
   if(g.kind==='build') return Object.assign(base,{intent:'build', step:g.steps[0], objs:gold.sel?[{l:null, pr:null, term:null, kind:'any', deix:true, unk:false}]:[]});
@@ -51,12 +54,12 @@ async function run(mode,opt){ opt=opt||{}; if(opt.set) SET=opt.set; const st=mem
 
 const NAME={a:'запасной вход (правила + M1), шаблон S1', b:'анкета-оракул (только СЕРЕДИНА)', c:'прежнее T6 (без сэндвича)', m:'понимальщик на модели', n:'правила + рассказчик (фейк)', nl:'правила + рассказчик (живая модель)'};
 if(require.main===module)(async()=>{ const args=ARGS, modes=args.filter(a=>/^[abcmn]$/.test(a)), out=args.includes('--out'), miss=(args.find(a=>a.startsWith('--miss='))||'').slice(7);
-  const live=args.includes('--live'), maxRub=+(args.find(a=>a.startsWith('--max-rub='))||'=0').split('=')[1]||0, sfx=SETN==='v1'?'':'-blind';
+  const live=args.includes('--live'), maxRub=+(args.find(a=>a.startsWith('--max-rub='))||'=0').split('=')[1]||0, sfx=SETN==='v1'?'':SETN==='blind-v1'?'-blind':'-blind2';
   const res={};
   for(const m0 of modes.length?modes:['a','b','c']){ const m=m0==='n'&&live?'nl':m0; const r=await run(m0,{live, maxRub}); res[m]=r; console.log(m+' '+NAME[m]+' ['+SETN+']: '+JSON.stringify(r.summary));
     if(out) fs.writeFileSync(path.join(__dirname,'out-'+m+sfx+'.json'),JSON.stringify({mode:m, set:SETN, replies:r.replies},null,1)+'\n');
     if(miss===m){ const byId=new Map(SET.items.map(x=>[x.id,x])); r.judged.filter(o=>!o.ok).forEach(o=>{ const it=byId.get(o.id); console.log(' ✗',o.id,it.gold.kind,JSON.stringify(it.gold.steps),it.gold.parts.join('+'),'→',o.kind,JSON.stringify(o.steps),o.via,JSON.stringify(o.form),'|',it.q,it.sel?'[sel '+it.sel+']':''); }); } }
-  if(out){ const RF=path.join(__dirname,'result-'+SETN+'.json'), prev=fs.existsSync(RF)?JSON.parse(fs.readFileSync(RF,'utf8')):{};
+  if(out){ const RF=path.join(__dirname,'result-'+SETN+(ARGS.includes('--after')?'-s3':'')+'.json'), prev=fs.existsSync(RF)?JSON.parse(fs.readFileSync(RF,'utf8')):{};
     Object.keys(res).forEach(m=>{ prev[m]={name:NAME[m], summary:res[m].summary, items:res[m].judged.map(o=>({id:o.id, ok:o.ok, kind:o.kind, steps:o.steps, confErr:o.confErr, leak:o.leak, len:o.len}))}; });
     fs.writeFileSync(RF,JSON.stringify(prev,null,1)+'\n'); } })().catch(e=>{ console.error(e); process.exit(1); });
 module.exports={run};

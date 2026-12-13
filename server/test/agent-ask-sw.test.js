@@ -43,7 +43,7 @@ test('запасной вход: составной, мат, опечатки, �
   assert.equal(und('скажи длину AD','perp',2).intent,'answer');
   assert.equal(und('какой y у точки A','tsph',1).intent,'answer');
   assert.equal(und('какая погода в москве завтра','perp',2).intent,'off');
-  assert.equal(und('что такое горизонталь','perp',2).intent,'other','понятие без объекта — путь T3');
+  { const f=und('что такое горизонталь','perp',2); assert.equal(f.intent,'concept','S3: понятие без объекта — граф знаний (в S1 был путь T3)'); assert.equal(f.cpt,'concept:gorizontal'); }
   assert.equal(und('у меня получилось 42, верно?','perp',2).intent,'other');
 });
 

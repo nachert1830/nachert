@@ -2,15 +2,15 @@
    получает остаток; потолок достигнут — этап останавливается, итог пишется по тому, что успели.
      AGENT_FOLDER=… AGENT_TOKEN=… node tools/bench/sandwich/live.js --max-rub=250
      node tools/bench/sandwich/live.js --dry          — оценка цены без ключа и без сети (токены ≈ знаки / 3, цены runtime/models.js)
-   Этапы (на set-v1 и слепом set-blind-v1): 1) шаблон S1 (без модели, 0 ₽); 2) рассказчик на живой модели (AGENT_ASK_NARR, planner);
+   Этапы (на set-v1, слепом set-blind-v1 и слепом S3 set-blind-v2): 1) шаблон S1 (без модели, 0 ₽); 2) рассказчик на живой модели (AGENT_ASK_NARR, planner);
    3) судья-модель по ответам шаблона и рассказчика. Итог — live-report.json рядом (в git не идёт: out-*.json и live-report.json в .gitignore). */
 'use strict';
 const fs=require('fs'), path=require('path');
 const R=require('./run'), J=require('./judge');
 const args=process.argv.slice(2), dry=args.includes('--dry'), maxRub=+(args.find(a=>a.startsWith('--max-rub='))||'=0').split('=')[1]||0;
 const jm=(args.find(a=>a.startsWith('--judge-model='))||'').slice(14);
-const SETS=['v1','blind-v1'], load=s=>JSON.parse(fs.readFileSync(path.join(__dirname,'set-'+s+'.json'),'utf8'));
-const file=(m,s)=>path.join(__dirname,'out-'+m+(s==='v1'?'':'-blind')+'.json');
+const SETS=['v1','blind-v1','blind-v2'], load=s=>JSON.parse(fs.readFileSync(path.join(__dirname,'set-'+s+'.json'),'utf8'));
+const file=(m,s)=>path.join(__dirname,'out-'+m+(s==='v1'?'':s==='blind-v1'?'-blind':'-blind2')+'.json');
 
 (async()=>{ if(!dry&&!maxRub){ console.error('Нужен потолок: --max-rub=N (₽), например --max-rub=250. Оценка цены: --dry'); process.exit(2); }
   if(!dry&&(!(process.env.AGENT_FOLDER||process.env.YC_FOLDER_ID)||!(process.env.AGENT_TOKEN||process.env.YC_IAM_TOKEN))){
