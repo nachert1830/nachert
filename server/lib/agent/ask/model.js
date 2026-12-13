@@ -28,8 +28,12 @@ const sha=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 function fragments(u){ return SM.sentences(String(u&&u.text||'')).map(s=>s.trim()).filter(Boolean).slice(0,6).map(s=>s.slice(0,300)); }
 
 /* запрос модели: структура + фрагменты. Текста студента и ответа задачи здесь нет по построению (аргументы — только запись читателя и тема базы) */
+/* T5 (AGENT_ASK_MEM): step.me — профиль ученика кодами и названиями графа: {weak, base?:{id,title} освоенный KC, focus?:{id,title} слабый KC,
+   forgot?, past?:{err} — id прошлой ошибки ядра}. Без me запрос тот же, что в T4 */
+const ME_NOTE='Поле me — что ученик уже умеет (base) и что у него слабо (focus, weak): объясняй проще и через base, но только словами фрагментов.';
 function messages(rec,u,step){ const q={intent:rec.intent, asks:rec.asks||'other', topic:{id:u.id, title:u.title}, step:{n:step.k+1, of:step.of, kc:(step.kc||[]).slice(0,3)}};
-  return [{role:'system',content:SYSTEM},{role:'user',content:'Разбор: '+JSON.stringify(q)+'\nФрагменты:\n'+fragments(u).map((f,i)=>'['+(i+1)+'] '+f).join('\n')}]; }
+  if(step.me) q.me=step.me;
+  return [{role:'system',content:SYSTEM},{role:'user',content:'Разбор: '+JSON.stringify(q)+(step.me?'\n'+ME_NOTE:'')+'\nФрагменты:\n'+fragments(u).map((f,i)=>'['+(i+1)+'] '+f).join('\n')}]; }
 
 /* проверка ответа модели по фрагментам (до фильтра честности): {ok, text, why} */
 function check(text,frags){ let t=String(text||'').replace(/\[\d+\]/g,'').replace(/\s+/g,' ').trim();
@@ -47,7 +51,8 @@ const promoted=x=>!!(x&&x.text&&!((x.down|0)>(x.up|0))&&((x.up|0)>0||(x.n|0)>=2)
 
 /* create({models, store, now, timeout}) → {answer({rec, unit, step, C, k, safe}) → {text, src: 'model'|'cache'|'kb', key, why}, rate, keyOf} */
 function create(o){ o=o||{}; const now=o.now||Date.now, store=o.store, timeout=o.timeout||8000;
-  const keyOf=(rec,u,step)=>sha(['v1',u.id,rec.intent,rec.asks||'other',step.t,step.k,sha(u.text).slice(0,8)].join('|')).slice(0,20);
+  /* T5: слабому ученику — своя запись кэша (формулировка проще); без me — ключ T4 */
+  const keyOf=(rec,u,step)=>sha(['v1',u.id,rec.intent,rec.asks||'other',step.t,step.k,sha(u.text).slice(0,8)].concat(step.me&&step.me.weak?['w']:[]).join('|')).slice(0,20);
   const row=key=>({h:'askm|'+key, r:'0'});
   async function get(key){ if(!store) return null; try{ return await store.get(IX,row(key)); }catch(e){ return null; } }
   async function put(x){ if(!store) return; try{ await store.put(IX,x); }catch(e){} }

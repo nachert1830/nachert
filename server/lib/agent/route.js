@@ -38,6 +38,9 @@
      AGENT_ASK_MODEL=1 (вдобавок к AGENT_ASK; по умолчанию выкл.) — объяснение формулирует модель только по фрагментам темы базы (ask/model.js;
        модели — разбор вопроса и фрагменты, без текста студента и ответа задачи); ui.ask.src kb|model|cache, ui.ask.rate;
        POST /api/agent/rate {decision_id, good} → {ok} — 👍/👎 ответу модели (кэш выученного, один голос ученика). AGENT_ASK_TIMEOUT — мс (8000).
+      AGENT_ASK_MEM=1 (вдобавок к AGENT_ASK; по умолчанию выкл.) — память и персонализация (ask/memory.js): ответ опирается на освоенный KC и напоминает
+        прошлую ошибку ядра на шаге (коды и названия графа); вопрос и 👍/👎 пишут сигнал по KC (структура, без текста) только при согласии моста;
+        отзыв согласия и forget его удаляют; ui.ask.me {past, base, saved}.
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
@@ -54,7 +57,8 @@ function fromEnv(env){ env=env||{};
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
     perAll:+env.AGENT_TURNS_ALL||3000, evHour:+env.AGENT_EV_HOUR||1500,
     share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), ask:ON.test(String(env.AGENT_ASK||'')),
-    askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000};
+    askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
+    askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||''))};
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
@@ -99,8 +103,10 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   /* вопрос студента — вход мозга (ask/, AGENT_ASK): читатель + умный поиск M1 + планировщик; лестница и сверка — тот же рантайм, без модели */
   /* AGENT_ASK_MODEL (T4): объяснение формулирует модель рантайма (тот же доступ к Yandex AI Studio) только по фрагментам темы базы; кэш выученного — ag_ix */
   const model=a.ask&&a.askModel?require('./ask/model').create({models, store, now, timeout:a.askTimeout}):null;
-  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model}):null;
-  return {rt, learner, features, coach, ask, model}; }
+  /* AGENT_ASK_MEM (T5): персонализация по модели ученика; сигналы вопросов (структура, без текста) — только при согласии моста */
+  const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
+  const ask=a.ask?ASK_().create({rt, learner, features, store, now, salt:a.salt, model, mem}):null;
+  return {rt, learner, features, coach, ask, model, mem}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
 function stepOf(t,seed,k){ try{ const C=T_().taskOf({id:t, seed, k, mode:'try'}); if(!C||C.kind!=='topic'||!C.q.steps[k]) return null;
@@ -196,6 +202,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     await limit('agrt',sid,120,3600); const b=body(req)||{};
     if(!/^[A-Za-z0-9|._-]{1,64}$/.test(String(b.decision_id||''))||typeof b.good!=='boolean') fail(400,'Нужны decision_id и good.');
     const r=await get().model.rate(String(b.decision_id),b.good,require('./runtime/ledger').alias(sid,a.salt)); if(!r) fail(404,'Нет такого ответа.');
+    /* T5: 👍/👎 — сигнал по KC в память ученика (только при согласии; ask/memory.rate) */
+    if(get().mem){ try{ await get().mem.rate(sid,String(b.decision_id),b.good); }catch(e){} }
     return json(200,{ok:true}); };
 
   A['POST /api/agent/ev']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
@@ -258,7 +266,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const G=get(), r=await PV_().forget(deps.store,sid,{now:now(), learners:[G.learner], features:[G.features], salt:a.salt});
     try{ (log.info||log.log).call(log,'agent.forget '+JSON.stringify({deleted:r.deleted, stripped:r.stripped})); }catch(e){}
     return json(200,{ok:true, deleted:r.deleted}); };
-  if(a.bridge){ let br=null; const B=()=>br||(br=BR_().create({store:deps.store, now, stepOf:(t,seed,k)=>stepOf(t,seed,k), onRevoke:sid=>get().features.drop(sid)}));
+  if(a.bridge){ let br=null; const B=()=>br||(br=BR_().create({store:deps.store, now, stepOf:(t,seed,k)=>stepOf(t,seed,k), onRevoke:async sid=>{ const G=get(); G.features.drop(sid); if(G.mem) await G.mem.revoke(sid); }}));
     const call=async f=>{ try{ return await f(); }catch(e){ if(!e||!e.code) throw e;
       fail(e.code==='lid_taken'?409:400,{consent_ver:'Текст согласия изменился — обнови страницу.', consent_scope:'Нет такого согласия.', no_consent:'Сначала согласие.',
         lid_taken:'Этот браузер уже связан с другим аккаунтом.', not_linked:'Браузер не связан с аккаунтом.', lid:'Нет id браузера.', bid:'Нет id пачки.', sid:'Нет id.'}[e.code]||'Ошибка моста.'); } };

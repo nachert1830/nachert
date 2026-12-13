@@ -2,7 +2,7 @@
      forget(store, sid, {now?, salt?, sweep? true, learners?, features?}) → {deleted, stripped, by:{таблица: n}}
        стирает всё, что агент хранит по ученику: журнал (ag_ev), снимки и счётчик поздних (ag_snap, ag_cfg 'late|'), отметку активности
        ('seen|', 'lact|ДЕНЬ'), связи решений (ag_dlink) и их индексы ('sid|'), события шторки и признаки ('ui|'), согласие и его журнал
-       ('cons|', 'consl|'), связи моста ('bsid|', 'blid|', 'bkey|', 'bpos|'), счётчик строк эпизодов ('epl|'), шаги рантайма ('stp|')
+       ('cons|', 'consl|'), связи моста ('bsid|', 'blid|', 'bkey|', 'bpos|'), счётчик строк эпизодов ('epl|'), память вопросов ('amem|'), шаги рантайма ('stp|')
        и псевдоним ученика в отметках варианта ('vac|', 'sus|' — sha256(соль|sid), runtime/ledger.js).
        Обезличивается (поле sid убирается, строка остаётся): индекс награды 'rew|ДЕНЬ' — решения политики и награда нужны OPE и памяти опыта
        как статистика многих учеников; сами решения (ag_dec), ячейки (ag_cell), заявки (ag_rw) и правила памяти опыта (ag_mem, ag_mem_log)
@@ -24,7 +24,7 @@ const DEF=Object.freeze({days:3*365, lactBack:30, salt:require('../runtime/ledge
 /* обезличиваются (поле убирается), а не удаляются: статистика многих учеников */
 const STRIP_H=/^(rew)\|/;
 /* ключи ag_ix по ученику: h = префикс + sid */
-const BY_SID=['sid','ui','cons','consl','bsid','bkey','bpos','epl','boss','cold','rcp'];
+const BY_SID=['sid','ui','cons','consl','bsid','bkey','bpos','epl','boss','cold','rcp','amem'];   /* amem — память вопросов (ask/memory.js, T5) */
 
 /* тот же псевдоним, что у учёта варианта (runtime/ledger.js; соль — AGENT_HASH_SALT) */
 const alias=(sid,salt)=>'a_'+crypto.createHash('sha256').update(String(salt||DEF.salt)+'|'+String(sid)).digest('hex').slice(0,12);

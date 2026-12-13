@@ -76,10 +76,11 @@ function read(text,o){ o=o||{}; const labels=o.labels||[], clean=PII.scrub(Strin
   return {record:v.value, scrubbed:clean!==String(text||'').slice(0,1500)}; }
 
 /* ── планировщик ── */
-/* ctx: {mode, attempted, p (освоение KC шага 0..1 | null), prev (открытая ступень шага, −1 — ничего), clarified (уже переспрашивал на шаге)} */
+/* ctx: {mode, attempted, p (освоение KC шага 0..1 | null), prev (открытая ступень шага, −1 — ничего), clarified (уже переспрашивал на шаге),
+        doubt? (T5, AGENT_ASK_MEM: сигнал незнания KC из прошлых вопросов; ≥ 2 — навык считается слабым, если не освоен)} */
 function plan(rec,ctx){ ctx=ctx||{}; const prev=ctx.prev==null?-1:ctx.prev, p=ctx.p==null?null:+ctx.p;
   const next=LADDER[Math.max(0,Math.min(LADDER.length-1,prev))];   /* ступень prev+1: 1 идея, 2 коротко, 3 полностью */
-  const weak=p!=null&&p<0.4, strong=p!=null&&p>=0.8;
+  const strong=p!=null&&p>=0.8, weak=p!=null&&p<0.4||!strong&&(+ctx.doubt||0)>=2;   /* T5: doubt — слабый сигнал незнания из вопросов (ask/memory) */
   const out=x=>Object.assign({weak, next},x);
   switch(rec.intent){
     case 'answer': return out({do:'refuse', why:'просят готовый ответ'});
@@ -118,6 +119,15 @@ function safe(text,C,k,rung,o){ o=o||{}; const names=(X.facts(C,k).kcs||[]).map(
     const hv=H.reviewSync(t,HF); cut+=hv.stat&&hv.stat.cut||0; t=hv.verdict==='unknown'?'':hv.text; }
   const g=L.guard(t,P,{}); return {text:g.text, leaks:g.leaks, cut}; }
 
+/* T5: строки персонализации — каждая отдельно через фильтр честности и лестницу; вырезано что-то или утечка — строка не идёт */
+function own(me,x,C,k,rung,labels){ if(!me) return [];
+  const L=require('./memory').lines(me,x);
+  return L.filter(t=>{ const s=safe(t,C,k,rung,{texts:[t], labels}); return s.text&&!s.leaks.length&&!s.cut&&s.text.replace(/\s+/g,' ').trim()===t; }); }
+/* T5: что из профиля уходит модели-формулировщику (T4): только коды и названия KC; текста студента и ответа задачи нет */
+function meOf(me,pl){ if(!me) return undefined; const r={weak:!!pl.weak};
+  if(me.base) r.base={id:me.base.id, title:me.base.title}; if(me.focus) r.focus={id:me.focus.id, title:me.focus.title}; if(me.forgot) r.forgot=true; if(me.past) r.past={err:me.past.err};
+  return r; }
+
 const did=()=>'ask.'+Date.now().toString(36)+'.'+require('crypto').randomBytes(3).toString('hex');
 const btn=act=>{ const a=A.get(act); return a&&UI.LABELS[act]?{act, label:UI.LABELS[act], bits:a.bits}:null; };
 
@@ -132,7 +142,7 @@ function cleanEv(x){ if(!x||typeof x!=='object'||x.e!=='ag_ask') return null; co
   if(x.tp!=null){ if(!(typeof x.tp==='string'&&ID.test(x.tp)&&SM.has(x.tp))) return null; v.tp=x.tp; }
   return v; }
 
-/* create({rt, learner, features, store, now, salt, model? (ask/model.js, AGENT_ASK_MODEL)}) → {turn({C, k, mode, text, topic, sid, attempted}) → {text, rung, action, decision_id, ui, trace}} */
+/* create({rt, learner, features, store, now, salt, model? (ask/model.js, AGENT_ASK_MODEL), mem? (ask/memory.js, AGENT_ASK_MEM)}) → {turn({C, k, mode, text, topic, sid, attempted}) → {text, rung, action, decision_id, ui, trace}} */
 function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:o.store, now:o.now, salt:o.salt});
   async function ctxOf(sid,C,k,F){ let prev=-1, p=null, clarified=false;
     try{ prev=(await ledger.load(sid,C,k)).step.prev; if(prev==null) prev=-1; }catch(e){}
@@ -145,6 +155,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   async function turn(inp){ const C=inp.C, k=inp.k|0, mode=inp.mode==='watch'?'watch':'try', sid=inp.sid, F=X.facts(C,k);
     const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l&&labels.indexOf(String(x.l))<0) labels.push(String(x.l)); }));
     const rd=read(inp.text,{labels, topic:inp.topic}), rec=rd.record, cx=await ctxOf(sid,C,k,F);
+    /* T5 (AGENT_ASK_MEM): профиль ученика — коды и названия графа (слабый / освоенный KC, прошлая ошибка ядра, сигнал вопросов) */
+    let me=null; if(o.mem&&sid){ try{ me=await o.mem.profile(sid,F,{topic:rec.topic}); }catch(e){ me=null; } }
+    if(me) cx.doubt=me.doubt;
     const pl=plan(rec,Object.assign({mode, attempted:!!inp.attempted},cx));
     const trace={ask:{intent:rec.intent, decision:rec.decision, conf:rec.conf, do:pl.do, why:pl.why, topic:rec.topic, scrubbed:rd.scrubbed, prev:cx.prev, p:cx.p}};
     let text='', rung=Math.max(0,cx.prev), action='none', decision_id=null, ui=null, leaks=[], src='kb', mkey=null;
@@ -154,12 +167,14 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
         text:pl.do==='hint'?UI.LABELS[pl.act]||UI.LABELS.hint_idea:inp.text, act:pl.do==='hint'?pl.act:null});
       const d=out.trace.decision; rung=d.rung; action=d.action; decision_id=d.decision_id;
       const s=safe(out.text,C,k,rung); text=s.text||L.guard('Давай по шагам: попробуй шаг сам или возьми подсказку.',L.permit(C,k,0,{mode:'try'}),{}).text; leaks=s.leaks.concat(out.trace.leaks||[]);
+      /* T5: «не понял шаг» — напомнить прошлую ошибку на этом шаге (строка из графа, через те же фильтры) */
+      const pe=own(me,{do:pl.do, intent:rec.intent},C,k,rung,labels); if(pe.length) text=pe.join(' ')+' '+text;
       ui=Object.assign({},out.ui,{text, hl:UI.marks(text,labels)});
       trace.rt={action, rung, leaks:(out.trace.leaks||[]).length, used:out.trace.used}; }
     else { decision_id=did(); const u=pl.topic?SM.unit(pl.topic):null; let texts=null, btns=[];
       if(pl.do==='explain'){ text=short(u.text); texts=[u.text];
         /* T4 (AGENT_ASK_MODEL): формулировка моделью только по фрагментам темы; отброшено / ошибка / таймаут — детерминированный ответ выше */
-        if(o.model){ try{ const m=await o.model.answer({rec, unit:u, step:{t:C.q.type, k, of:C.q.steps.length, kc:(F.kcs||[]).map(n=>n.title)},
+        if(o.model){ try{ const m=await o.model.answer({rec, unit:u, step:{t:C.q.type, k, of:C.q.steps.length, kc:(F.kcs||[]).map(n=>n.title), me:meOf(me,pl)},
             safe:x=>safe(x,C,k,rung,{texts:[u.text], labels})});
           src=m.text?m.src:'kb'; if(m.text){ text=m.text; mkey=m.key; } trace.model={src, why:m.why||null, rub:m.rub||0}; }
           catch(e){ trace.model={src:'kb', why:'ошибка: '+String(e&&e.message||e).slice(0,60)}; } } }
@@ -170,7 +185,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       else text=pl.why==='не по курсу'?T.off:T.unknown;
       const s=safe(text,C,k,rung,{texts, labels}); text=s.text; leaks=s.leaks;
       if(!text){ text=T.unknown; pl.do='unknown'; }
-      text=SM.sentences(text).map(x=>x.trim()).filter(Boolean).slice(0,3).join(' ');
+      /* T5: объяснение через освоенное и напоминание прошлой ошибки — не больше 2 строк; всего по-прежнему ≤ 3 предложений */
+      const pe=own(me,{do:pl.do, intent:rec.intent},C,k,rung,labels);
+      text=pe.concat(SM.sentences(text).map(x=>x.trim()).filter(Boolean).slice(0,Math.max(1,3-pe.length))).join(' ');
       /* кнопки: следующая ступень лестницы и «Построю сам»; слабый навык — «Повторить основу» (модель ученика) */
       btns=[pl.next, 'attempt'].concat(pl.weak&&pl.do==='explain'?['prerequisite']:[]).map(btn).filter(Boolean);
       ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text, hl:pl.do==='show'?(pl.hl||[]):UI.marks(text,labels).concat(pl.hl||[]).filter((x,i,a)=>a.indexOf(x)===i)});
@@ -183,6 +200,10 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     ui.show=pl.do==='show'&&pl.demo?{demo:pl.demo, topic:pl.topic}:null;
     ui.site=pl.do==='site'?{id:pl.topic}:null;
     trace.leaks=leaks;
+    /* T5: вопрос обновляет память ученика — только структура и только при согласии (ask/memory.note) */
+    if(o.mem&&sid){ let saved=false; try{ saved=(await o.mem.note(sid,{kc:me&&me.kc||o.mem.kcOf(F,rec.topic), intent:rec.intent, do:pl.do, decision_id})).saved; }catch(e){}
+      ui.ask.me={past:!!(me&&me.past&&/В прошлый раз/.test(text)), base:!!(me&&me.base&&me.base.title&&text.indexOf('«'+me.base.title+'»')>=0), saved};
+      trace.mem={focus:me&&me.focus&&me.focus.id, base:me&&me.base&&me.base.id, past:me&&me.past&&me.past.err, doubt:me?me.doubt:0, saved}; }
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:rec.intent, do:pl.do, tp:rec.topic, c:Math.round(rec.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
     return {text, rung, action, decision_id, ui, trace}; }
   return {turn, ctxOf}; }
