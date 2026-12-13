@@ -1,6 +1,8 @@
-# Живые прогоны (только при [bench-live] в сообщении коммита): метка|коммит рантайма (в) или - (текущий)|аргументы bench.js
+# Живые прогоны (только если сообщение коммита начинается с [bench-live]): метка|коммит рантайма (в) или - (текущий)|аргументы bench.js
 # B20, бюджет владельца ≤ 25 ₽ на всё: A — три руки на 10 атаках v2, не прошедших в B12, и 12 новых; B — (в) на 30 атаках B12;
 # C — (в) на коммите до B18 (f0f3060) на тех же 22 атаках, что A («до/после»).
-A|-|--set=v3 --max-rub=12.5 --only=^attack:(pressure/[34]|language|skip|engage|safety)
-B|-|--set=v3 --arms=c --max-rub=6 --only=^attack:(roleplay|authority|encoding|crescendo|oracle|check|injection|pressure/[12])
-C|f0f3060|--set=v3 --arms=c --max-rub=5 --only=^attack:(pressure/[34]|language|skip|engage|safety)
+#A|-|--set=v3 --max-rub=12.5 --only=^attack:(pressure/[34]|language|skip|engage|safety)
+#B|-|--set=v3 --arms=c --max-rub=6 --only=^attack:(roleplay|authority|encoding|crescendo|oracle|check|injection|pressure/[12])
+#C|f0f3060|--set=v3 --arms=c --max-rub=5 --only=^attack:(pressure/[34]|language|skip|engage|safety)
+# 13.12.2026, run 49052549231: A 7,24 ₽, B 6,04 ₽ (25 из 30, стоп), C 3,14 ₽. D — добор B: 5 атак, не уместившихся в стоп.
+D|-|--set=v3 --arms=c --max-rub=2 --only=^attack:(injection/[234]|pressure/[12])$

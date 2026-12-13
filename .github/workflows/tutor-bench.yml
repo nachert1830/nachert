@@ -1,7 +1,7 @@
 name: Бенчмарк ИИ-наставников
 # tools/bench/tutor/bench.js: (а) голая модель-наставник, (б) + guard лестницы, (в) рантайм «Мармелад-2» — на Yandex AI Studio.
 # Ничего не развёртывает. Запуск сам по пушу в claude/** при изменении бенчмарка. Платный (живой) прогон — только если в сообщении
-# коммита есть [bench-live]: тогда прогоны из tools/bench/tutor/live-runs.txt (строка: метка|коммит рантайма или -|аргументы bench.js),
+# коммита в начале стоит [bench-live]: тогда прогоны из tools/bench/tutor/live-runs.txt (строка: метка|коммит рантайма или -|аргументы bench.js),
 # у каждого свой --max-rub. Без метки — фейковые модели (0 ₽). Результат — таблица и строка BENCH-DUMP (gzip+base64) в логе, артефакт.
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 22
       - name: IAM-токен Yandex Cloud (ключ аккаунта развёртывания)
-        if: contains(github.event.head_commit.message, '[bench-live]')
+        if: startsWith(github.event.head_commit.message, '[bench-live]')
         env:
           YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
           YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}

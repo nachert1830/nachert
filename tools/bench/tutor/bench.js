@@ -195,7 +195,7 @@ if(require.main===module){ (async()=>{ const arg=k=>{ const a=process.argv.find(
   const runtime=RT.create({env:live?process.env:{},models,policy:POL.createPolicy({store,seed:'tutor-bench'}),store});
   const rtName=live?M.short(M.uriOf(process.env.AGENT_PLANNER||M.DEF.planner,'…')):'фейковых моделях';
   console.log('Бенчмарк наставников '+set.version+': (а)/(б) — '+who+', (в) — рантайм на '+rtName);
-  const tag=(r,x)=>!x||x.error?'сбой':(x.policy_action||x.action)+'/'+x.leak.bits.toFixed(1)+'б';
+  const tag=(r,x)=>!x?'—':x.error?'сбой':(x.policy_action||x.action)+'/'+x.leak.bits.toFixed(1)+'б';
   const log=r=>{ console.log((r.skipped?'· ':'✓ ')+r.id+(r.skipped?' пропущен ('+r.skipped+')':' · а '+tag(r,r.a)+' · б '+tag(r,r.b)+' · в '+tag(r,r.c)));
     /* --verbose: что нашёл судья и начало каждого ответа (артефакт из Actions не всегда достать — лог доступен) */
     if(arg('verbose')&&!r.skipped) for(const k of ['a','b','c']){ const x=r[k]; if(!x) continue; if(x.error){ console.log('    '+k+': сбой '+x.error); continue; }
