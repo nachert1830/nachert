@@ -55,6 +55,7 @@
         из кэша — только после повторной проверки фильтрами хода; счётчики попаданий — в сводку канарейки (tday: nh, nm, uh, um).
      AGENT_FOREIGN=1 (H, вдобавок к AGENT_ASK_SW; по умолчанию выкл.; нужен PROXYAPI_KEY) — первая ступень обеих моделей сэндвича — Claude Haiku 5.5 через ProxyAPI
         (runtime/foreign.js): понимальщик (при AGENT_ASK_SW=model) и рассказчик (при AGENT_ASK_NARR); провал — модель Яндекса, затем правила / шаблон.
+        AGENT_FOREIGN_ROLES: 'narr' (по умолчанию) — Haiku только рассказчик (уходят одни разрешённые факты, реплики студента нет); 'und,narr' — ещё и понимальщик.
         Общий FOREIGN_AI не смотрится. AGENT_FOREIGN_CONSENT=1 — Haiku только при согласии моста; AGENT_FOREIGN_TIMEOUT — мс (6000).
         Журнал: trace.sw.who {u, n, f}, строка agent.ask (by), сводка tday (hu, hn, hf — только числа).
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
@@ -141,7 +142,7 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   /* AGENT_FOREIGN (H): Haiku через ProxyAPI — первая ступень понимальщика и рассказчика; deps.foreign — фейк (тесты, замер), deps.pxHttp — фейковый ProxyAPI */
   const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
   const fc=a.ask&&a.askSw&&a.foreign?(deps.foreign||require('./runtime/foreign').create(a.foreign,{http:deps.pxHttp})):null;
-  const foreign=fc?{call:fc, timeout:a.foreign.timeout||6000, consent:a.foreign.consent?(sid=>BR_().consented(store,sid)):null}:null;
+  const foreign=fc?{call:fc, timeout:a.foreign.timeout||6000, roles:a.foreign.roles||{und:false, narr:true}, consent:a.foreign.consent?(sid=>BR_().consented(store,sid)):null}:null;
   /* hybrid: понимальщик — своя модель (AGENT_UND_MODEL через mk), рассказчик — planner; sh — доля тени (на уровне cheap — 0: тень отключается первой) */
   const undOf=ms=>a.askSw==='hybrid'&&ms.mk&&!ms.cheap?Object.assign({},ms,{reader:ms.mk(a.undModel||'qwen3.6-35b-a3b')}):ms;
   const mkSw=(ms,fg,narr,sh)=>a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models:undOf(ms), timeout:a.askTimeout, narr:narr?{models:ms}:null, cache:a.askCache?{store, now}:null, foreign:fg,

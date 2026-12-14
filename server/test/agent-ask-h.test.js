@@ -33,7 +33,7 @@ function agent(o){ o=o||{}; const st=o.st||memoryStore(), c={t:Date.parse('2026-
   const reader=async msgs=>{ n.read++; if(o.yaU==='garbage') return {content:'нет', rub:0.002}; return {content:JSON.stringify(Object.assign(RU.understand(msgs[1].content,ctxNow),{src:'model'})), rub:0.002}; };
   const nar=FK.narrator(o.yaN||'good'), planner=async(m,t,x)=>{ n.narr++; return nar(m,t,x); };
   let ctxNow=null;
-  const env=Object.assign({AGENT_ASK:'1', AGENT_ASK_SW:'model', AGENT_FOREIGN:'1', PROXYAPI_KEY:'test-key', AGENT_FOREIGN_TIMEOUT:'900'},o.env||{});
+  const env=Object.assign({AGENT_ASK:'1', AGENT_ASK_SW:'model', AGENT_FOREIGN:'1', AGENT_FOREIGN_ROLES:'und,narr', PROXYAPI_KEY:'test-key', AGENT_FOREIGN_TIMEOUT:'900'},o.env||{});
   const cfg={on:true, ask:true, askSw:'model', askNarr:o.narr!==false, askTimeout:2000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6, foreign:FR.cfgOf(env)};
   const G=ROUTE.agent({store:st, now:()=>c.t, cfg, models:{reader, planner}, pxHttp:P.http});
   const ask=(C,k,text,sid,x)=>{ c.t+=6e4; ctxNow={C, k, sel:x&&x.sel}; P.ctx(ctxNow); return G.ask.turn(Object.assign({C, k, mode:'try', text, sid:sid||'s1'},x||{})); };

@@ -46,8 +46,8 @@ function oracle(text,ctx){ const g=gold.gold, C=ctx.C, I=require(path.join(ROOT,
   return Object.assign(base,{intent:'build', objs:[{l:null, pr:null, term:null, kind:'any', deix:/эт|вот/.test(text.toLowerCase()), unk:!/эт|вот/.test(text.toLowerCase())}]}); }
 
 async function run(mode,opt){ opt=opt||{}; if(opt.set) SET=opt.set; const st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
-  const cfg={on:true, ask:true, askSw:mode==='a'||mode==='b'||mode==='n'?(opt.fake?'model':'rules'):mode==='m'?'model':'', askNarr:mode==='n', askMemo:ARGS.includes('--memo')||!!opt.memo, askCache:!!opt.cache, askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6,
-    foreign:opt.foreign?{timeout:opt.foreignTimeout||6000}:null};   /* H: opt.foreign — ступень Haiku (живой вызов runtime/foreign или фейк), opt.models — свои модели Яндекса */
+  const cfg={on:true, ask:true, askSw:opt.askSw||(mode==='a'||mode==='b'||mode==='n'?(opt.fake?'model':'rules'):mode==='m'?'model':''), askNarr:opt.askNarr!==undefined?!!opt.askNarr:mode==='n', askMemo:ARGS.includes('--memo')||!!opt.memo, askCache:!!opt.cache, askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6,
+    foreign:opt.foreign?{timeout:opt.foreignTimeout||6000, roles:opt.foreignRoles||{und:false, narr:true}}:null};   /* H: opt.foreign — ступень Haiku (живой вызов runtime/foreign или фейк), opt.models — свои модели Яндекса */
   const CN=counted(opt); let models={reader:CN.models.reader, planner:mode==='n'?CN.models.planner:FK.planner()};
   if(mode==='m'||mode==='n'&&opt.live) models=require(path.join(ROOT,'server/lib/agent/runtime/models')).yandex(process.env);
   if(opt.models) models=opt.models;
@@ -76,8 +76,8 @@ function hstat(){ const ms=[], who={u:{}, n:{}}, f={}; let rub=0, n=0;
 
 /* S4: цепочки ходов (set-dialog-v1): один ученик на цепочку, часы между ходами — gap минут; d — с памятью диалога (askMemo) */
 async function runDialog(mode,opt){ opt=opt||{}; const set=opt.set||SET, st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
-  const cfg={on:true, ask:true, askSw:opt.fake?'model':'rules', askNarr:mode==='dn', askMemo:mode==='d'||mode==='dn', askCache:!!opt.cache, askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6,
-    foreign:opt.foreign?{timeout:opt.foreignTimeout||6000}:null};
+  const cfg={on:true, ask:true, askSw:opt.askSw||(opt.fake?'model':'rules'), askNarr:opt.askNarr!==undefined?!!opt.askNarr:mode==='dn', askMemo:mode==='d'||mode==='dn', askCache:!!opt.cache, askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6,
+    foreign:opt.foreign?{timeout:opt.foreignTimeout||6000, roles:opt.foreignRoles||{und:false, narr:true}}:null};
   const CN=counted(opt), H=hstat(), G=ROUTE.agent({store:st, now, cfg, models:opt.models||{reader:CN.models.reader, planner:mode==='dn'?CN.models.planner:FK.planner()}, foreign:opt.foreign||undefined, iamToken:()=>process.env.AGENT_TOKEN||''});
   const replies=[], JC=[]; let i=0, stopped=false;
   for(const ch of set.items){ if(opt.maxRub&&opt.h&&H.rub>=opt.maxRub){ stopped=true; break; } const sid='dlg'+mode+(++i), J1=[]; let prev=''; clock.t+=60*6e4;
