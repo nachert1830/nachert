@@ -164,3 +164,24 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
 .rk3t-txt.typing .tw.on{opacity:1}
 .rk3t-txt.typing .tw.now{transition:none}
 .rk3t-m.pend .rk3t-txt.typing>:last-child::after{display:none}
+
+/* ── 14.12: вид по макету владельца — тихая шапка, приветствие по центру, поле-«пилюля» с круглой кнопкой ── */
+.rk3t-h{border-bottom:0;padding:14px 12px 8px 18px}
+.rk3t-ic{width:28px;height:28px;border-radius:0;background:none;color:var(--g-sky,#4FB4FF)}
+.rk3t-ht b{font-size:16px}
+.rk3t-ht small{font-weight:600}
+.rk3t-hb{color:var(--ink2,#33405e)}
+.rk3t-log:has(> .rk3t-hi){justify-content:center}
+.rk3t-hi{padding:0 12px;text-align:center}
+.rk3t-hello{margin:0;font:500 clamp(24px,2.4vw,30px)/1.25 var(--sans,system-ui);letter-spacing:-.01em;color:var(--ink,#0e1730)}
+.rk3t-hello span{background:var(--gem,linear-gradient(115deg,#4FB4FF,#4A6CF7));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rk3t-in{border-top:0}
+.rk3t-in{align-items:center;gap:8px;margin:0 14px calc(14px + env(safe-area-inset-bottom));padding:8px 8px 8px 22px;border-radius:999px;background:var(--surf2,#eef2f8)}
+.rk3t-in:focus-within{box-shadow:0 0 0 1px var(--g-blue,#4A6CF7)}
+.rk3t-in textarea,.rk3t-in textarea:focus{min-height:40px;padding:9px 0;border:0;border-radius:0;background:transparent;font-size:16px}
+.rk3t-in .mm-mic{border-radius:50%;background:transparent}
+.rk3t-send{width:54px;height:54px;border-radius:50%;background:var(--surf3,#e4e7f7);color:var(--ink2,#33405e)}
+.rk3t-send:hover{background:var(--gem-btn,#1e6fd9);color:#fff}
+:root[data-theme=dark] .rk3t{background:#111318}
+:root[data-theme=dark] .rk3t-in{background:#1f2229}
+:root[data-theme=dark] .rk3t-send{background:#30343e;color:#cfd3dd}
