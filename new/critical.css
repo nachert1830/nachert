@@ -136,6 +136,8 @@ html.nd-on,html.nd-on body{background:#f6f8fd}
 
 @property --rk3g{syntax:'<angle>';inherits:false;initial-value:0deg}
 
+@property --rk3t-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+
 
 
 
