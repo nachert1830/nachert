@@ -255,12 +255,8 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await chk('#/ng/rk3/p/perp',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax');
     const ts=document.querySelector('[data-smode="try"]'); if(!ts) return 'нет «Решу сам» на условии'; ts.click();
     if(!document.querySelector('.rk3-sol.try')) return '«Решу сам» — не в режиме «реши сам»';
-    /* критика 05.12: в «реши сам» есть данные, чтобы начертить задачу на листе 1 : 1 (координаты A и точек прямой a) */
-    { const d=document.querySelector('.rk3-sol.try .rk3-dat'); if(!d||!d.open||!d.offsetParent||d.querySelectorAll('tbody tr').length<3) return '«Реши сам»: нет (или не видно) координат для чертежа на листе';
-      /* 05.12: на телефоне таблица видна целиком, без прокрутки окна пояснения; данные — целые мм, неизвестное — «—» */
-      const box=d.closest('.rkp-solt'), rs=d.querySelectorAll('tbody tr'), last=rs[rs.length-1];
-      if(innerWidth<900&&box&&last.getBoundingClientRect().bottom>box.getBoundingClientRect().bottom+1) return '«Реши сам»: таблица данных обрезана окном пояснения';
-      if([...d.querySelectorAll('td')].some(td=>/\d,\d/.test(td.textContent))) return '«Реши сам»: дробные данные в таблице ('+[...d.querySelectorAll('td')].map(x=>x.textContent).join(' ')+')'; }
+    /* 14.12 (решение владельца): координат для перечерчивания нет нигде */
+    if(document.querySelector('.rkp-co,.rk3-dat')) return '«Реши сам»: остались координаты для перечерчивания';
     const hb=document.querySelector('[data-shint]'); if(!hb||!hb.offsetParent) return 'кнопка «Подсказка» не видна';
     const fig0=document.querySelector('.rk3-fig').innerHTML; const h=document.querySelector('[data-shint]'); if(!h) return 'нет подсказки'; h.click();
     if(!document.querySelector('.rk3-hint')) return 'подсказка не открылась';
@@ -268,42 +264,20 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const rv=document.querySelector('[data-sreveal]'); if(!rv) return 'нет «Сверить»'; rv.click(); if(document.querySelector('.rk3-fig').innerHTML===fig0) return '«Сверить» не показал построение';
     for(let i=0;i<N;i++){ const r=document.querySelector('[data-sreveal]'); if(r) r.click(); const b=document.querySelector('[data-sstep="1"]'); if(b) b.click(); }
     const r=document.querySelector('[data-sreveal]'); if(r) r.click();
-    /* 05.12 (аудит п. 9, 14): у задачи А — ответ числом с допуском ±1,5 мм; мимо допуска — «расхождения», шаг не засчитан; в допуске — засчитан */
-    const nf=document.querySelector('[data-snum]'); if(!nf) return 'нет поля ответа числом у задачи А';
-    if(RK3P._.TOL!==1.5||!/±1,5 мм/.test(nf.textContent)) return 'допуск не ±1,5 мм (решение автора 05.12)';
-    const ans=RK3P._.cur().sq.ans, inp=nf.querySelector('input'), go=v=>{ inp.value=v; nf.dispatchEvent(new Event('submit',{cancelable:true})); };
+    /* 14.12 (решение владельца): числового ответа нет — сверка листа по пунктам; «Есть расхождения» — шаг не засчитан */
+    if(document.querySelector('[data-snum]')) return 'осталось поле ответа числом';
+    const ck=document.querySelector('[data-schk]'); if(!ck) return 'нет сверки листа по пунктам';
     const rd=()=>{ const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'); return st.t&&st.t.perp||{}; };
-    go(String(Math.round((ans+RK3P._.TOL+0.6)*10)/10).replace('.',','));
-    { const t=rd(); if(t.ok) return 'ответ вне допуска засчитал шаг'; if(!t.r||t.r[t.r.length-1][1]!==0) return 'вне допуска не записано «не сошлось»: '+JSON.stringify(t.r); }
-    /* 07.12 (H1 e2-socratic, docs/PREREG-2026-12-07.md): после ошибки — карточка без ответа, «Попробовать ещё раз» и «Показать решение» */
-    const fc=document.querySelector('[data-labfail]'); if(!fc) return 'нет карточки ошибки (H1)';
-    if(!fc.querySelector('[data-labretry]')||!fc.querySelector('[data-labreveal]')) return 'в карточке ошибки нет «Ещё раз» / «Показать решение»';
-    if(fc.textContent.includes(String(Math.round(ans*10)/10).replace('.',','))) return 'карточка ошибки выдала ответ';
-    if(!LABC.sent.some(x=>x.e==='fail'&&x.t==='perp'&&x.kind==='num'&&x.sd)) return 'нет события fail с вариантом';
-    const n0=rd().r.length; fc.querySelector('[data-labretry]').click();
-    const nf2=document.querySelector('[data-snum]'); if(!nf2) return '«Попробовать ещё раз» не вернул поле ответа';
-    const inp2=nf2.querySelector('input'); inp2.value=String(Math.round((ans+5)*10)/10).replace('.',','); nf2.dispatchEvent(new Event('submit',{cancelable:true}));
-    if(rd().r.length!==n0) return 'повтор того же варианта записан в журнал движка (должен быть только retry)';
-    if(!LABC.sent.some(x=>x.e==='retry'&&x.t==='perp'&&x.ok===0&&x.n===1)) return 'нет события retry';
-    if(LABC.sent.filter(x=>x.e==='res'&&x.t==='perp').length!==1) return 'повтор ушёл как res';
-    const fc2=document.querySelector('[data-labfail]'); if(!fc2||!/Попытка 2/.test(fc2.textContent)) return 'после второй ошибки нет карточки «Попытка 2»';
-    fc2.querySelector('[data-labreveal]').click();
-    if(!LABC.sent.some(x=>x.e==='reveal'&&x.t==='perp')) return 'нет события reveal';
-    if(!document.querySelector('.rk3-qe.no')) return 'нет сообщения «Есть расхождения» после «Показать решение»';
-    return null; },'реши сам: мимо допуска');
-  await chk('#/ng/rk3/p/perp',()=>{ const C=RK3P._.cur(), n0=(JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}').t.perp.r||[]).length;
-    C.self=null; C.num=null; C.lab={seed:C.seed,open:false,n:1,fb:'plain',kind:'num'}; C.redraw&&C.redraw();
-    return new Promise(res=>setTimeout(()=>{ const nf=document.querySelector('[data-snum]'); if(!nf) return res('нет поля ответа');
-      const inp=nf.querySelector('input'); inp.value=String(Math.round((C.sq.ans+0.4)*10)/10).replace('.',','); nf.dispatchEvent(new Event('submit',{cancelable:true}));
-      const t=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}').t.perp;
-      if((t.r||[]).length!==n0) return res('верный повтор записан в журнал движка');
-      if(!LABC.sent.some(x=>x.e==='retry'&&x.t==='perp'&&x.ok===1&&x.n===2)) return res('нет retry ok=1');
-      res(t.ok?null:'верный повтор того же варианта не засчитал шаг'); },400)); },'реши сам: верный повтор того же варианта (H1)');
+    if(!ck.querySelector('[data-sself="1"]').disabled) return '«Всё сошлось» доступно, пока не отмечены все пункты';
+    ck.querySelector('[data-sself="0"]').click();
+    { const t=rd(); if(t.ok) return '«Есть расхождения» засчитал шаг'; if(!t.r||t.r[t.r.length-1][1]!==0) return 'не записано «не сошлось»: '+JSON.stringify(t.r); }
+    return null; },'реши сам: есть расхождения');
   await chk('#/ng/rk3/p/perp',()=>{ const C=RK3P._.cur(); C.self=null; C.num=null; C.lab=null; /* как первая сверка нового варианта (не повтор) */ const N=C.sq.steps.length; C.k=N-1; C.rev={}; for(let i=0;i<N;i++) C.rev[i]=true; C.redraw&&C.redraw();
-    return new Promise(res=>setTimeout(()=>{ const nf=document.querySelector('[data-snum]'); if(!nf) return res('нет поля ответа');
-      const inp=nf.querySelector('input'); inp.value=String(Math.round((C.sq.ans+0.4)*10)/10).replace('.',','); nf.dispatchEvent(new Event('submit',{cancelable:true}));
+    return new Promise(res=>setTimeout(()=>{ const ck=document.querySelector('[data-schk]'); if(!ck) return res('нет сверки листа по пунктам');
+      ck.querySelectorAll('[data-schki]').forEach(c=>{ c.checked=true; c.dispatchEvent(new Event('change')); });
+      const y=ck.querySelector('[data-sself="1"]'); if(y.disabled) return res('«Всё сошлось» не стало доступно'); y.click();
       const st=JSON.parse(localStorage.getItem('nch2_rk3p')||localStorage.getItem('rk3p')||'{}'), t=st.t&&st.t.perp||{};
-      res(t.ok&&t.r&&t.r[t.r.length-1][1]===1?null:'ответ в допуске не засчитал шаг: '+JSON.stringify(t)); },400)); },'реши сам: в допуске');
+      res(t.ok&&t.r&&t.r[t.r.length-1][1]===1?null:'«Всё сошлось» не засчитал шаг: '+JSON.stringify(t)); },400)); },'реши сам: всё сошлось');
   /* Лаборатория обучения (new/lab.js, docs/LAB.md): исходы «Решу сам» уходят событиями; ветвь nudge — тихое предложение первой подсказки
      на скрытом шаге после долгого бездействия, раз на шаг; «Подсказать» открывает ту же подсказку; ветвь wait — без предложения */
   await chk('#/ng/rk3/p/perp',()=>new Promise(res=>{ if(!window.LABC||!window.LAB) return res('нет lab.js / lk/lib/lab.js');
@@ -332,11 +306,9 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ document.querySelector('.rkp-fw[data-go]').click(); setTimeout(()=>{ if(!document.querySelector('[data-open]')) return res('билет не пришёл с сервера'); const n=document.querySelectorAll('.rkp-xq').length, ls=document.querySelectorAll('.rk3-ls').length;
       document.querySelector('[data-open]').click(); setTimeout(()=>{ const th=document.querySelectorAll('.rk3-th').length, svg=document.querySelectorAll('.rkp-xq svg.dwg').length;
         if(!(n===3&&ls===2&&th===2&&svg===3)) return res('задач '+n+', листов '+ls+', теорий '+th+', чертежей '+svg);
-        /* критика 05.12 (аудит п. 10): задача А — сверка числом (±1,5 мм), а не «Сошлось» на честное слово; Б и В — «Сошлось» */
-        const fa=document.querySelector('[data-q="А"] [data-xnumf]'); if(!fa) return res('у задачи А нет сверки числом');
-        if(document.querySelector('[data-q="А"] [data-self]')) return res('у задачи А осталась самооценка «Сошлось»');
-        fa.querySelector('input').value='0,5'; fa.querySelector('button').click();
-        setTimeout(()=>{ const r=document.querySelector('[data-q="А"] .rkp-selfr'); res(r&&/Не сошлось/.test(r.textContent)&&/по задаче/.test(r.textContent)?null:'неверное число А не дало «Не сошлось»: '+(r&&r.textContent)); },300); },300); },900); }),'пробный РК3');
+        /* 14.12 (решение владельца): числовой сверки нет — у задачи А, как у Б и В, самооценка */
+        if(document.querySelector('[data-xnumf],[data-xnum]')) return res('у задачи А осталась сверка числом');
+        res(document.querySelector('[data-q="А"] [data-self]')?null:'у задачи А нет самооценки'); },300); },900); }),'пробный РК3');
   /* 02.12: репетитор РК3 (new/rk3tutor.js) — строка под шагом, окно, ответ; сервер этой проверки без модели → ответ из разбора */
   await chk('#/ng/rk3/p/apex',()=>new Promise(res=>{ const b=document.querySelector('[data-sstep="1"]'); if(b) b.click();
     if(!document.querySelector('.rk3t-row [data-rk3t="hint"]')!==!document.querySelector('[data-sreveal]')) return res('«Решу сам»: у скрытого шага нет «Подсказки репетитора»');
