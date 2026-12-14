@@ -279,8 +279,7 @@ function render(){ if(!W) return; const C=ctx(); W.querySelector('[data-where]')
   const T=thread(C), log=W.querySelector('[data-log]'), gate=isDz(C)&&!lkHere()?dzGate(C):'';
   if(isDz(C)&&T&&!T.m.length){ const st=DZS[dzKey(C)]; if(st&&st.msgs&&st.msgs.length&&!T.srv){ T.srv=1; T.m=st.msgs.map(x=>x.from==='u'?{role:'me',t:x.text||'…',q:x.text}:{role:'ai',t:x.text,acts:dzActs(x.actions),lid:x.id,ver:x.verified,good:x.rate==null?undefined:x.rate,dz:1}); } }
   if(gate) log.innerHTML=gate;
-  else if(!T||!T.m.length){ log.innerHTML=`<div class="rk3t-hi">${hiHTML(C)}
-    ${isDz(C)||isSite(C)?'':'<p class="rk3t-cs">Отвечаю из разбора шага и теории курса. Чего там нет — передай вопрос автору.</p>'}</div>`; }
+  else if(!T||!T.m.length){ log.innerHTML=`<div class="rk3t-hi"><h2 class="rk3t-hello">Что разберём <span>сегодня?</span></h2></div>`; }   /* 14.12: пустой экран — одно приветствие по центру (макет владельца) */
   else log.innerHTML=T.m.map((m,i)=>msgHTML(m,i,C)).join('');
   W.querySelector('[data-form]').hidden=!!gate; W.querySelector('[data-chips]').hidden=!!gate;
   log.scrollTop=log.scrollHeight;
