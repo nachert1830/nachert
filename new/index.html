@@ -30592,6 +30592,9 @@ function hubView(v){ const P=progress(), s=getS(), pd=paid();
   return 'Подготовка к РК3 · Подготовка к РК'; }
 
 let CUR=null;
+/* Мармелад-2: последний «студент здесь» (agent-wire where); ушёл со страницы задачи — where(null) */
+const MMW={key:'',hash:''};
+window.addEventListener('hashchange',()=>{ if(MMW.key&&location.hash!==MMW.hash){ MMW.key=''; try{ window.Marmelad&&Marmelad.where(null); }catch(_){} } });
 /* ── повтор (02.12): st.w — день досмотренного разбора, st.r — [[день, сошлось 1/0, подсказок]] (последние 8; «реши сам» и
    пробный РК3). Пройденный шаг возвращается через 1–3–7–16–35 дней по числу чистых решений подряд; «не сошлось» — завтра.
    На повторе шаг открывается в режиме «реши сам» на новых данных (генератор даёт другую задачу того же типа). ── */
@@ -30793,6 +30796,9 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); camStep(CUR.k>k0); }
     const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
   const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */ try{ if(CUR.sq&&window.LABC&&LABC.step) LABC.step({t:id,sd:(CUR.seed>>>0).toString(36),k:CUR.k,n:N(),m:CUR.mode==='try'?'try':CUR.mode==='watch'?'watch':'',h:Object.keys(CUR.hint).length}); }catch(_){} /* поведение по шагам (lab.js → step) */
+    /* Мармелад-2 (agent-wire.js): «студент здесь» — тема, вариант, шаг (условие = шаг 0); только при смене, уход со страницы задачи — where(null) */
+    try{ if(CUR.sq&&window.Marmelad&&Marmelad.where){ const p={t:id,seed:CUR.seed>>>0,k:Math.max(0,CUR.k|0),hard:!!CUR.hard,mode:CUR.mode==='try'?'try':'watch'}, key=[p.t,p.seed,p.k,p.mode].join(':');
+      if(MMW.key!==key){ const sh=window.Shtorka&&Shtorka.state&&Shtorka.state(); p.state=sh&&sh.pos==='half'?'open':sh&&sh.pos==='full'?'full':sh&&sh.offer?'offer':'closed'; Marmelad.where(p); MMW.key=key; MMW.hash=location.hash; } } }catch(_){}
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
     v.querySelectorAll('[data-smode]').forEach(b=>on(b,()=>{ CUR.mode=b.dataset.smode; CUR.k=0; if(CUR.mode==='try') try{ window.LABC&&LABC.ev('start',{t:id,sd:(CUR.seed>>>0).toString(36)}); }catch(_){} try{ window.LABUI&&LABUI.open(CUR,id,CUR.mode); }catch(_){} /* S4 */ reach(); upd(); }));
     on(v.querySelector('[data-shint]'),()=>{ CUR.hint[CUR.k]=1; upd(); });
@@ -31523,7 +31529,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=22"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=1"></script><script src="ring.js?v=4"></script>
+<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=22"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=2"></script><script src="shtorka-text.js?v=1"></script><script src="shtorka.js?v=1"></script><script src="ring.js?v=4"></script>
 <script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=7"></script><script src="prepdz.js?v=6"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
