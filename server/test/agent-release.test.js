@@ -34,7 +34,7 @@ test('(б) откат AGENT_SHARE=0: агент выключен всем за �
   /* выпуск на всех с 14.12 (флаги club.yml): 100/10 — вне доли никого, holdout ≈ 10 % (контроль выключателя вреда), с агентом ≈ 90 % */
   const cA=R.fromEnv(Object.assign({AGENT_V2:'1'},require('../../tools/agent/preflight').releaseEnv())), n={ctl:0,hold:0,on:0};
   for(let i=0;i<20000;i++) n[R.armPure(String(1e6+i),cA)]++;
-  assert.equal(n.ctl,0,'вне доли'); assert.ok(n.hold>20000*0.09&&n.hold<20000*0.11,'holdout '+n.hold); assert.equal(cA.perAll,6000,'AGENT_TURNS_ALL'); assert.equal(cA.rubDay,700,'AGENT_RUB_DAY');
+  assert.equal(n.ctl,0,'вне доли'); assert.ok(n.hold>20000*0.09&&n.hold<20000*0.11,'holdout '+n.hold); assert.equal(cA.perAll,6000,'AGENT_TURNS_ALL'); assert.equal(cA.rubDay,150,'AGENT_RUB_DAY (14.12, решение владельца: 700 → 150)');
   const cfg=Object.assign(R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'0', AGENT_OUT:'1'}),{perHour:1e6, perDay:1e6}), H=await E.serve({cfg:{agent:cfg}});
   try{ const S=await H.enroll(6, 8e6);
     for(const s of S){
