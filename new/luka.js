@@ -263,7 +263,7 @@ function selfCheck(text){const c=OPEN.c, b=blocks(c.st), key=[...new Set(BR().kw
 function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf();
   if(r.act==='origins'){const ns=OPEN.api.newPoints();say(ns.length?'Какая точка? Нажми — расскажу, откуда она взялась. Можно и прямо на чертеже: коснись точки или её подписи.<div class="lk-q lk-or">'+ns.map(n=>'<button type="button" data-or="'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>':'На этом шаге новых подписанных точек нет. Коснись любой точки на чертеже — расскажу, откуда она.');track('answer',{rid:'origins',how,src:OPEN.c.src});return;}
   if(r.act==='selfx'){OPEN.selfx=true;say('Объясни своими словами одной фразой: что мы сделали на этом шаге и почему.',{selfx:true});return;}
-  if(r.act==='show')try{OPEN.api.show();}catch(e){}
+  if(r.act==='show'||r.act==='3d')try{OPEN.api.show();}catch(e){}   /* 14.12: «Покажи» — одна кнопка: подсветить на чертеже и открыть 3D */
   if(r.act==='3d'){const api=OPEN.api;setTimeout(()=>{try{api.open3d(r.o3||null);}catch(e){}},600);}
   if(r.act==='imagine'){say(r.a,{open3d:true,sources:r.sources});mood(pen,'think');track('answer',{rid:r.id,how,src:OPEN.c.src});return;}
   if(r.id==='check'&&r.a){OPEN.lastSrc=r.sources;say('<b>Проверь себя:</b> '+r.a+'<br>Сделай проверку на своём листе. Сходится?',{check:true,sources:r.sources});mood(pen,'listen');track('answer',{rid:r.id,how,src:OPEN.c.src});return;}

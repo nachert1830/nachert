@@ -30539,9 +30539,9 @@ function rk3Panel(){ document.querySelectorAll('body>.rk3-jw').forEach(x=>x.remo
     w.querySelector('.pl-fscrim').addEventListener('click',close);
     Promise.all([info().catch(()=>({})),access(true)]).then(([I,A])=>{ if(w.isConnected){ draw(I,A); rk3Btn(); } }); };
   document.body.appendChild(w); addEventListener('keydown',key); load(); try{ FX.buzz(8); TRACK('rk3_panel',{}); }catch(e){} }
-function hubView(v){ const P=progress(), s=getS(), pd=paid();
+function hubView(v){ const P=progress(), s=getS(), pd=paid()||(!ACC&&paidHint());   /* 14.12: пока сервер не ответил — как в прошлый раз (замки не мелькают у заплативших) */
   if(!ACC) access().then(()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); });
-  if(pd) loadTopics();
+  if(paid()) loadTopics();
   const L=P.per.map(x=>({t:x.T.t,h:HR('ng','rk3','p',x.T.id),ok:x.ok,lock:!pd&&!isOpen(x.T.id),inl:!pd&&isMem(x.T.id)&&!signed(),nw:isNew(x.T.id,x.st)})).concat([{t:'Пробный РК3',h:HR('ng','rk3','x'),ok:s.x.best>=3,lock:!pd,n:'⚑'}]);
   const N=L.length, done=L.filter(x=>x.ok).length, cur=L.findIndex(x=>!x.ok), pc=Math.round(done/N*100);
   /* повтор: пройденный шаг, срок которого пришёл, — раньше нового (самый просроченный первым) */
@@ -39512,11 +39512,11 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
 <script src="voice.js?v=7" defer></script>
 <script src="origin.js?v=2" defer></script>
-<script src="luka.js?v=26" defer></script>
+<script src="luka.js?v=27" defer></script>
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="tutorstar.js?v=1" defer></script>
-<script src="rk3tutor.js?v=22" defer></script>
+<script src="rk3tutor.js?v=23" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=6" defer></script>
 <script src="lab.js?v=6" defer></script>
