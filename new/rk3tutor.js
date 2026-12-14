@@ -96,7 +96,7 @@ function siteChips(C){ const a=[]; const g=window.GUIDE; let p=null; try{ p=g&&g
   if(g&&window.STUDENT) a.push([p&&p.kind==='rkx'?'Темы и ловушки':'Что дальше?',null,'gd:open']);
   if(window.STUDENT&&STUDENT.due&&(()=>{ try{ return STUDENT.due().length; }catch(e){ return 0; } })()) a.push(['Повторить карточки',null,'gd:review']);
   if(/^#\/ig[56]\//.test(location.hash||'')) a.push(['Защита точек','Научи защищать точки']);
-  a.push(['Дай задачу','Дай мне задачу потренироваться'],['Что мне повторить?','Что мне повторить?'],['Как здесь учат?','Как здесь учат?']);
+  a.push(['Что мне повторить?','Что мне повторить?'],['Как здесь учат?','Как здесь учат?']);
   return a; }
 /* строка под пояснением шага (RK3P.solHTML) */
 function rowHTML(C){ C=C||ctx(); if(!C||C.kind!=='topic') return '';
@@ -189,29 +189,26 @@ let W=null, FAB=null, BUSY=null;
 /* 08.12: одна общая звезда наставника (new/tutorstar.js, TSTAR); без неё — прежняя */
 const STAR=(px,c)=>{ try{ if(window.TSTAR) return TSTAR.html(px,c); }catch(e){} return '<svg viewBox="0 0 24 24" width="'+px+'" height="'+px+'" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.6 6.8 2.4-6.8 2.4L12 20.5l-2.2-6.6L3 11.5l6.8-2.4z"/></svg>'; };
 const ICON=STAR(22);
-function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='rk3t-fab'; FAB.setAttribute('aria-label','Наставник'); FAB.title='Наставник';
+function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='rk3t-fab'; FAB.setAttribute('aria-label','Мармелад'); FAB.title='Мармелад';
   FAB.innerHTML=ICON;   /* 03.12: одна звезда-логотип наставника на всём сайте — без подписи «Спросить» (решение автора) */ FAB.addEventListener('click',()=>{ if(W&&W.classList.contains('on')&&!W.classList.contains('min')) close(); else open(); }); document.body.appendChild(FAB); return FAB; }
-function panel(){ if(W) return W; W=document.createElement('section'); W.className='rk3t'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Наставник');
-  W.innerHTML=`<header class="rk3t-h"><span class="rk3t-ic">${ICON}</span><div class="rk3t-ht"><b>Наставник</b><small data-where></small></div>
+function panel(){ if(W) return W; W=document.createElement('section'); W.className='rk3t'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Мармелад');
+  W.innerHTML=`<header class="rk3t-h"><div class="rk3t-ht"><b class="rk3t-brand">Marmelad <span>2.0</span></b><small data-where hidden></small></div>
     <button type="button" class="rk3t-hb" data-new title="Новый разговор" aria-label="Новый разговор"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg></button>
-    <button type="button" class="rk3t-hb" data-min title="Свернуть" aria-label="Свернуть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <button type="button" class="rk3t-hb" data-x title="Закрыть" aria-label="Закрыть">×</button></header>
     <div class="rk3t-tabs" data-tabs hidden></div>
     <div class="rk3t-log" data-log aria-live="polite"></div>
     <div class="rk3t-chips" data-chips></div>
     <div class="rk3t-pv" data-pv hidden></div>
-    <form class="rk3t-in" data-form><textarea rows="1" maxlength="600" placeholder="Твой вопрос по задаче" aria-label="Вопрос наставнику"></textarea><button type="submit" class="rk3t-send" aria-label="Спросить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>`;
+    <form class="rk3t-in" data-form><textarea rows="1" maxlength="600" placeholder="Спроси меня" aria-label="Вопрос Мармеладу"></textarea><button type="submit" class="rk3t-send" aria-label="Спросить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>`;
   document.body.appendChild(W);
-  W.querySelector('[data-x]').onclick=close;
-  W.querySelector('[data-min]').onclick=()=>minimize(true);
-  W.querySelector('.rk3t-h').addEventListener('click',e=>{ if(W.classList.contains('min')&&!e.target.closest('[data-x]')) minimize(false); });
+  W.querySelector('[data-x]').onclick=e=>{ e.preventDefault(); e.stopPropagation(); close(); };   /* 14.12: крестик закрывает только чат, задача остаётся */
   W.querySelector('[data-new]').onclick=()=>{ const C=ctx(), k=keyOf(C); if(BUSY) BUSY.abort(); if(k){ delete TH[k]; save(); } render(); };
   const f=W.querySelector('[data-form]'), ta=f.querySelector('textarea');
   const fit=()=>{ ta.style.height='auto'; ta.style.height=Math.min(120,ta.scrollHeight)+'px'; };
-  ta.addEventListener('input',fit);
+  ta.addEventListener('input',()=>{ fit(); f.classList.toggle('has',!!ta.value.trim()); });
   ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true})); } });
-  f.addEventListener('submit',e=>{ e.preventDefault(); const v=ta.value.trim(); if(!v) return; ta.value=''; fit(); ask(v,{}); });
-  try{ if(window.VOICE&&VOICE.mic) VOICE.mic(f); }catch(e){}
+  f.addEventListener('submit',e=>{ e.preventDefault(); const v=ta.value.trim(); if(!v) return; ta.value=''; fit(); f.classList.remove('has'); ask(v,{}); });
+  /* 14.12: голосовой ввод убран, пока не работает */
   W.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; act(b); });
   W.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.stopPropagation(); close(); } });
   return W; }
@@ -226,9 +223,9 @@ function open(o){ o=o||{}; const C=ctx(); if(!C) return; if(o.L) L=o.L; else if(
   track('open',{kind:C.kind,id:C.id||'x',k:C.k}); }
 let FULLH=0;   /* во весь экран добавлена запись истории: «Назад» на телефоне закрывает окно, а не страницу */
 function close(nav){ if(!W) return; if(BUSY) BUSY.abort(); const full=W.classList.contains('full'); W.classList.remove('on','min','full'); document.documentElement.classList.remove('rk3t-open','rk3t-full');
-  if(full&&nav!==false){ if(FULLH&&history.state&&history.state.rk3tFull){ FULLH=0; history.back(); } else if(AIH()) location.hash='#/'; } FULLH=0; }
+  if(full&&nav!==false){ if(FULLH&&history.state&&history.state.rk3tFull){ FULLH=0; history.back(); } else if(AIH()) location.hash='#/'; } FULLH=0; }   /* назад — только своя запись истории; со страницы задачи не уходим */
 window.addEventListener('popstate',()=>{ if(FULLH&&W&&W.classList.contains('full')){ FULLH=0; close(false); } });
-function minimize(v){ if(!W) return; W.classList.toggle('min',!!v); document.documentElement.classList.toggle('rk3t-open',!v); }
+function minimize(v){ if(W&&v) close(false); }   /* 14.12: свёрнутой полоски больше нет — окно уступает место, закрываясь (звезда остаётся) */
 /* Мармелад открыл шаг, 3D или ушёл на другую страницу — окно уступает место (на телефоне сворачивается, на компьютере остаётся сбоку) */
 function away(){ if(!W||!W.classList.contains('on')) return; if(W.classList.contains('full')){ W.classList.remove('full'); document.documentElement.classList.remove('rk3t-full'); FULLH=0; } if(document.querySelector('.t3d')) park(); else if(!wide()) minimize(true); }
 /* ответ Мармелада в окно: {q — вопрос над ответом, pend — «думаю», live — текст по мере генерации, h — ответ с кнопками,
@@ -246,7 +243,7 @@ function lk(o){ const C=ctx(); if(!C) return; if(!W||!W.classList.contains('on')
   T.t=Date.now(); save(); render(); }
 function lkBind(){ if(!W) return; const C=ctx(), T=thread(C); if(!T) return;
   W.querySelectorAll('.rk3t-m.lkm').forEach(el=>{ const m=T.m[+el.dataset.i]; if(m&&m.bind&&!m.pend) try{ m.bind(el.querySelector('.lk-host')); }catch(e){ console.error(e); } });
-  const ta=W.querySelector('textarea'); if(ta) ta.placeholder=EXPECT?EXPECT.ph:(isSite(C)?'Спроси про шаг, задачу или теорию':'Спроси своими словами'); }
+  const ta=W.querySelector('textarea'); if(ta) ta.placeholder=EXPECT?EXPECT.ph:'Спроси меня'; }
 
 function msgHTML(m,i,C){ if(m.role==='me') return `<div class="rk3t-m me"><p>${esc(m.t)}</p></div>`;
   if(m.lk) return `<div class="rk3t-m ai loc lkm${m.pend?' pend':''}" data-i="${i}">${m.pend&&!m.hl?'<div class="rk3t-dots" aria-label="Думаю"><i></i><i></i><i></i></div>':`<div class="rk3t-txt lk-host">${m.pend?m.hl:m.bind?m.h:(m.hs||m.h)}</div>`}</div>`;

@@ -156,7 +156,7 @@ async function runTutor(browser){
     await ph.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}); await ph.click('.rk3t-fab'); await ph.waitForSelector('.rk3t-m.ai:not(.pend)',{timeout:8000});
     const geo=await ph.evaluate(()=>{ const b=document.querySelector('.rk3t').getBoundingClientRect(); return {sw:document.documentElement.scrollWidth,w:innerWidth,l:b.left,r:b.right,t:b.top}; });
     if(geo.sw>geo.w+1) B('телефон: без горизонтальной прокрутки',geo.sw+' > '+geo.w); if(geo.l<0||geo.r>geo.w+1||geo.t<0) B('телефон: окно помещается',JSON.stringify(geo));
-    await ph.click('.rk3t-m.ai [data-act="dz"]'); await ph.waitForFunction(()=>document.querySelector('.rk3t').classList.contains('min')&&IG4S.player&&IG4S.player.current()===5,null,{timeout:60000}).catch(()=>B('телефон: окно уступает место чертежу','нет'));
+    await ph.click('.rk3t-m.ai [data-act="dz"]'); await ph.waitForFunction(()=>!document.querySelector('.rk3t').classList.contains('on')&&IG4S.player&&IG4S.player.current()===5,null,{timeout:60000}).catch(()=>B('телефон: окно уступает место чертежу','нет'));
     if(errs.length) B('ошибки JS',errs.slice(0,3).join(' / '));
   } finally { for(const c of ctxs) await c.close().catch(()=>{}); apiSrv.close(); siteSrv.close(); }
   return bad; }

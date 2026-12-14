@@ -23,13 +23,14 @@ test.after(async()=>{ try{ await br.close(); }catch(e){} try{ srv.close(); }catc
 
 const box=sel=>E(s=>{ const e=document.querySelector(s); if(!e) return null; const r=e.getBoundingClientRect(); return {w:r.width,h:r.height}; },sel);
 
-test('иконка: одна звезда с градиентом в кнопке и в окне, старой звезды нет', async()=>{
+test('иконка: одна звезда с градиентом в кнопке, в шапке окна — надпись Marmelad 2.0 без значка, старой звезды нет', async()=>{
   await fresh('#/ig4/7');
   const b=await box('.rk3t-fab svg.tstar'); assert.ok(b&&b.w>0&&b.h>0,'в кнопке наставника нет звезды');
   assert.equal(await E(()=>document.querySelectorAll('symbol#tstar').length),1,'символ звезды один');
   assert.equal(await E(()=>document.querySelectorAll('linearGradient#tstar-g').length),1);
   await E(()=>document.querySelector('.rk3t-fab').click()); await page.waitForTimeout(500);
-  const w=await box('.rk3t-ic svg.tstar'); assert.ok(w&&w.w>0,'в шапке окна нет звезды');
+  assert.equal(await E(()=>document.querySelectorAll('.rk3t-ic').length),0,'значок в шапке окна убран (решение владельца 14.12)');
+  assert.match(await E(()=>document.querySelector('.rk3t-brand').textContent),/Marmelad 2\.0/);
   assert.equal(await E(()=>document.documentElement.innerHTML.includes('M12 2.5l2.2 6.6')),false,'осталась старая звезда');
   assert.deepEqual(errs,[]); });
 test('иконка: ДЗ начерта, размер кнопки не изменился, в кабинете (lk/tutor.js) та же звезда', async()=>{

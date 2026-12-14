@@ -165,23 +165,30 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
 .rk3t-txt.typing .tw.now{transition:none}
 .rk3t-m.pend .rk3t-txt.typing>:last-child::after{display:none}
 
-/* ── 14.12: вид по макету владельца — тихая шапка, приветствие по центру, поле-«пилюля» с круглой кнопкой ── */
-.rk3t-h{border-bottom:0;padding:14px 12px 8px 18px}
-.rk3t-ic{width:28px;height:28px;border-radius:0;background:none;color:var(--g-sky,#4FB4FF)}
-.rk3t-ht b{font-size:16px}
-.rk3t-ht small{font-weight:600}
-.rk3t-hb{color:var(--ink2,#33405e)}
+/* ── 14.12: Marmelad 2.0 — вид по макету владельца: чёрный фон, надпись шрифтом логотипа, приветствие по центру,
+   поле с переливающейся градиентной рамкой, кнопка «Отправить» синеет, когда что-то введено ── */
+.rk3t,:root[data-theme=dark] .rk3t{background:#000;color:#e8eaf0;--ink:#f2f4f8;--ink2:#c9cdd8;--mut:#8b91a3;--line:#23262e;--line2:#2c3039;--surf:#111318;--surf2:#16181e}
+.rk3t-h{border-bottom:0;padding:14px 10px 8px 20px}
+.rk3t-ht small{display:none}
+.rk3t-brand{font:800 21px/1 'Geologica',var(--disp,var(--sans,system-ui))!important;letter-spacing:-.03em;color:#fff}
+.rk3t-brand span{background:var(--gem,linear-gradient(115deg,#4FB4FF,#4A6CF7,#A66BF7));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rk3t-hb{color:#c9cdd8}
+.rk3t-hb:hover{background:#1a1d24;color:#fff}
 .rk3t-log:has(> .rk3t-hi){justify-content:center}
 .rk3t-hi{padding:0 12px;text-align:center}
-.rk3t-hello{margin:0;font:500 clamp(24px,2.4vw,30px)/1.25 var(--sans,system-ui);letter-spacing:-.01em;color:var(--ink,#0e1730)}
+.rk3t-hello{margin:0;font:500 clamp(24px,2.4vw,30px)/1.25 var(--sans,system-ui);letter-spacing:-.01em;color:#f2f4f8}
 .rk3t-hello span{background:var(--gem,linear-gradient(115deg,#4FB4FF,#4A6CF7));-webkit-background-clip:text;background-clip:text;color:transparent}
-.rk3t-in{border-top:0}
-.rk3t-in{align-items:center;gap:8px;margin:0 14px calc(14px + env(safe-area-inset-bottom));padding:8px 8px 8px 22px;border-radius:999px;background:var(--surf2,#eef2f8)}
-.rk3t-in:focus-within{box-shadow:0 0 0 1px var(--g-blue,#4A6CF7)}
-.rk3t-in textarea,.rk3t-in textarea:focus{min-height:40px;padding:9px 0;border:0;border-radius:0;background:transparent;font-size:16px}
-.rk3t-in .mm-mic{border-radius:50%;background:transparent}
-.rk3t-send{width:54px;height:54px;border-radius:50%;background:var(--surf3,#e4e7f7);color:var(--ink2,#33405e)}
-.rk3t-send:hover{background:var(--gem-btn,#1e6fd9);color:#fff}
-:root[data-theme=dark] .rk3t{background:#111318}
-:root[data-theme=dark] .rk3t-in{background:#1f2229}
-:root[data-theme=dark] .rk3t-send{background:#30343e;color:#cfd3dd}
+.rk3t-ch{background:#111318;border-color:#2c3039;color:#c9cdd8}
+.rk3t-a{background:#111318;border-color:#2c3039}
+@property --rk3t-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.rk3t-in{position:relative;align-items:center;gap:8px;margin:0 14px calc(14px + env(safe-area-inset-bottom));padding:7px 7px 7px 22px;border:0;border-radius:999px;background:#16181e}
+.rk3t-in::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--rk3t-a),#4FB4FF,#4A6CF7,#7C5CF6,#C084FC,#4FB4FF);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:rk3tGlow 4s linear infinite}
+@keyframes rk3tGlow{to{--rk3t-a:360deg}}
+@media (prefers-reduced-motion:reduce){.rk3t-in::before{animation:none}}
+.rk3t-in textarea,.rk3t-in textarea:focus{min-height:40px;padding:9px 0;border:0;border-radius:0;background:transparent;color:#f2f4f8;font-size:16px}
+.rk3t-in textarea::placeholder{color:#8b91a3}
+.rk3t-send{width:50px;height:50px;border-radius:50%;background:#2a2d35;color:#8b91a3;transition:background .15s,color .15s}
+.rk3t-in.has .rk3t-send,.rk3t-in:has(textarea:not(:placeholder-shown)) .rk3t-send{background:#2f6bff;color:#fff}
+.rk3t-in .mm-mic{display:none!important}
