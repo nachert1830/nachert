@@ -306,6 +306,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const sceneOf=acts=>{ try{ return SAP.validate(SAP.from.rk3(acts),SAP.registryRk3(C.q),SAP.capRk3(C,st)).seq; }catch(e){ return []; } };
     const withAsk3d=(acts)=>{ acts=(acts||[]).slice(); if(!r2&&ASK3D.test(q)&&!acts.some(a=>a.do==='3d')) acts.push(d3Of('',C,new Set(),st)); return acts.map(a=>a.do==='3d'&&!a.names?d3Of('',C,new Set(),st):a); };
     /* 1. типовой вопрос — из данных шага (0 ₽, мгновенно) */
+    st.ask=!!(paid&&c.on&&b.consent===true);   /* «Сначала твоя версия» — только когда версию прочтёт модель */
     const loc=RT.localAnswer(C,st,q,cls,hist);
     if(loc) return reply(loc.text,withAsk3d(loc.actions),loc.kind,{quiz:loc.quiz});
     /* запасной ответ — тоже из данных шага: модель выключена, бюджет исчерпан, сбой сети. Ошибку студент не видит */

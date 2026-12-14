@@ -190,8 +190,12 @@ function localAnswer0(C,st,q,cls,hist){ const c=cls.c, out=[];
     /* 07.12 (п. 2.4, «сначала твоя версия»): на первую просьбу о помощи по закрытому шагу — сперва вопрос «что бы ты сделал?»;
        кроме явной просьбы показать / «не знаю» / «подробно». Ответ студента идёт к модели как его версия (own) */
     const asked=(hist||[]).some(h=>/Сначала твоя версия/.test(h.a||'')), want=RX.show1.test(q);
-    if(!asked&&!hintsBefore&&c!=='deep'&&!want) return {text:'**Сначала твоя версия.** Что бы ты сделал на шаге '+(k+1)+'? Напиши одной фразой — проверю и подскажу, где поправить. Если идей нет — попроси подсказку ещё раз.',kind:'local',actions:[],lvl:0,ask:1};
-    const lvl=c==='deep'?3:Math.max(1,Math.min(3,1+hintsBefore-(asked?1:0)));
+    /* 14.12: спрашиваем версию, только если её прочтёт модель (st.ask): без модели (бесплатно, модель выключена, сбой) версию проверить
+       некому — встречный вопрос превращался в петлю «Сначала твоя версия» на каждое сообщение */
+    if(!asked&&!hintsBefore&&c!=='deep'&&!want&&st&&st.ask!==false) return {text:'**Сначала твоя версия.** Что бы ты сделал на шаге '+(k+1)+'? Напиши одной фразой — проверю и подскажу, где поправить. Если идей нет — попроси подсказку ещё раз.',kind:'local',actions:[],lvl:0,ask:1};
+    /* ступень — следующая за уже выданной (14.12: раньше считались только вопросы со словом «подсказка», и «ну и?» / «дальше» крутили ступень 1) */
+    const given=Math.max(0,...(hist||[]).map(h=>{ const m=/Подсказка (\d) из 3/.exec(h.a||''); return m?+m[1]:0; }));
+    const lvl=c==='deep'?3:Math.max(1,Math.min(3,given?given+1:1+hintsBefore-(asked?1:0)));
     if(lvl===1) return {text:'**Подсказка 1 из 3.** '+strip(x.goal)+'\nПодумай: какое построение отсюда следует? Попробуй — а если не выйдет, попроси ещё подсказку.',kind:'local',actions:[],lvl};
     if(lvl===2) return {text:'**Подсказка 2 из 3.** Начни так: '+strip((x.how||[])[0]||x.goal)+(x.why?'\n**Почему так.** '+first(x.why):''),kind:'local',actions:[],lvl};
     return {text:'**Подсказка 3 из 3 — шаг '+(k+1)+' целиком.**\n'+howList(x)+(x.chk?'\n**Проверь себя.** '+strip(x.chk):'')+'\nСверь со своим листом кнопкой «Сверить».',kind:'local',actions:[],lvl}; }
@@ -247,12 +251,15 @@ function local2(C,st,cls){ const T=C.T2, t=C.t, c=cls.c, N=C.q.steps.length, k=s
 function fallbackAnswer(C,st,q,hist,numsIn){ const cls=classify(q,hist), seq=[cls.c,'deep','hint','start'];
   const H=numsIn?hiddenOf(C,st,numsIn,[q].concat((hist||[]).map(h=>(h.q||'')+' '+(h.a||'')))):null, safe=a=>!H||!H.on||!vetHidden(a.text,H,numsIn).length;
   let part=null;
-  for(const c of seq){ const a=localAnswer(C,st,q,Object.assign({},cls,{c,step:c===cls.c?cls.step:null}),c===cls.c?hist:[]); if(!a||a.kind==='guard') continue; if(safe(a)) return a;
+  for(const c of seq){ const a=localAnswer(C,st,q,Object.assign({},cls,{c,step:c===cls.c?cls.step:null}),hist); if(!a||a.kind==='guard') continue; if(safe(a)) return a;
     /* выдаёт закрытое — оставить фразы без скрытых фактов (идея способа), если их хватает на ответ */
     if(!part&&C.kind!=='topic'){ const keep=String(a.text).split(/(?<=[.!?…])\s+|\n+/).filter(x=>x.trim()&&!vetHidden(x,H,numsIn).length&&!/^\*\*[^*]+\*\*$/.test(x.trim())).join(' ').trim();
       if(keep.length>=60&&/[.!?…]$/.test(keep)) part={text:keep,actions:[],kind:'local'}; } }
   if(part) return part;
   if(H&&H.on&&C.kind==='topic'){ const N=Math.max(0,st.k)+1;
+    /* 14.12: тут модели нет — свою версию студент проверит кнопкой «Сверить», а не встречным вопросом без ответа */
+    if(st.ask===false||(hist||[]).some(h=>/Сначала твоя версия/.test(h.a||'')))
+      return {text:'**Шаг '+N+'.** Свою версию сверь кнопкой «Сверить» — увидишь, где расходится с разбором. Застрял — нажми «Подсказка» под шагом: она открывает решение по ступеням, не сразу.',actions:[],kind:'local'};
     return {text:'**Сначала твоя версия.** Застрял — нажми «Подсказка» под шагом: она не выдаёт ответ сразу. Или опиши одной-двумя фразами, что бы ты сделал на шаге '+N+', — скажу, туда ли идёшь. С чего начнёшь?',actions:[],kind:'local',ask:1}; }
   if(C.kind==='rk2') return {text:'**Главное.** '+C.T2.idea,actions:[],kind:'local'};
   return {text:'Это разобрано в «Как начертить и почему» к шагу — открой его под чертежом. Спроси про конкретную точку или линию — отвечу точнее.',actions:[],kind:'local'}; }
