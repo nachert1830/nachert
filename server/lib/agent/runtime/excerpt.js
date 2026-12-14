@@ -22,7 +22,8 @@ function stepType(C,k){ const topic=C&&C.q&&C.q.type||C&&C.id; if(!topic) return
 const refOf=(C,k)=>{ const st=stepType(C,k); return st?'rk3:'+C.q.type+':'+st.slice('steptype:rk3/'.length):null; };
 
 /* facts(C,k) → структура для инструментов: kcs, prerequisites, errors, constraints */
-function facts(C,k){ const st=stepType(C,k), ref=refOf(C,k), kcs=ref?KG.qmatrix(ref):[];
+function facts(C,k){ if(C&&C.site) return siteFacts(C,k);
+  const st=stepType(C,k), ref=refOf(C,k), kcs=ref?KG.qmatrix(ref):[];
   const node=id=>KG.node(id)||{id,title:id};
   const pre=[...new Set(kcs.flatMap(id=>KG.prerequisites(id)))].filter(id=>!kcs.includes(id));
   const errs=st?KG.out(st,'typical_error').map(e=>node(e.to)):[];
@@ -31,6 +32,10 @@ function facts(C,k){ const st=stepType(C,k), ref=refOf(C,k), kcs=ref?KG.qmatrix(
   /* вопросы теории темы (узлы question графа: pre/why/chk из explain.js и kb) — читатель выбирает из них, о чём спросили; разбор ошибки (fin) — нет */
   const questions=topic?questionsOf(topic.id.slice('topic:rk3/'.length)):[];
   return {steptype:st,ref,topic,kcs:kcs.map(node),prerequisites:pre.map(node),errors:errs,constraints:cons,questions}; }
+/* задача сайта (sites.js): ref и KC шага — из пакета и графа; типов шагов, ограничений и вопросов теории РК3 тут нет */
+function siteFacts(C,k){ const S=require('../sites'), ref=S.stepRef(C.site.t,k), kcs=ref?KG.qmatrix(ref):[], node=id=>KG.node(id)||{id,title:id};
+  const pre=[...new Set(kcs.flatMap(id=>KG.prerequisites(id)))].filter(id=>!kcs.includes(id)), errs=ref?KG.errorsOf(ref).map(node):[];
+  return {steptype:null, ref, topic:{id:'topic:site/'+C.site.t, title:C.site.title, text:''}, kcs:kcs.map(node), prerequisites:pre.map(node), errors:errs, constraints:[], questions:[]}; }
 const qmemo=new Map();
 function questionsOf(t){ if(qmemo.has(t)) return qmemo.get(t); const pre='question:rk3/'+t+'/';
   const r=KG.graph().nodes.filter(n=>n.type==='question'&&n.id.startsWith(pre)&&!/\/fin$/.test(n.id)&&n.text).map(n=>({id:n.id,title:n.title,text:n.text}));

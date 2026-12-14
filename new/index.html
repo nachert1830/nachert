@@ -7049,7 +7049,7 @@ function mount(root,t,opt){
         mistakes=[].concat(T.mistakes||[],m.mistakes||[]).map(x=>typeof x==='string'?x:(x.t||x.d||'')).filter(Boolean); } }catch(e){}
       let idea='', plan=[]; try{ const L=opt.luka||{}; if(L.dz&&window.DZR){ const d=DZR.get(L.dz), m=d&&d.method||{}, ty=DZR.typeOf(L.dz,L.n)||{}, T=(m.types||{})[ty.code]||{};
         idea=[m.idea,T.idea].filter(Boolean).join(' '); plan=(T.plan||[]).map(x=>x.t).filter(Boolean); } }catch(e){}
-      return {k,steps:n,st,idea,plan,labels:[...new Set(add.map(i=>i.l).filter(Boolean).map(String))],newCount:add.length,nextT:k<n?((p.steps[k]||{}).t||''):'',first:((p.steps[0]||{}).t||''),
+      return {k,mode:S.mode,steps:n,st,idea,plan,labels:[...new Set(add.map(i=>i.l).filter(Boolean).map(String))],newCount:add.length,nextT:k<n?((p.steps[k]||{}).t||''):'',first:((p.steps[0]||{}).t||''),
         intro:p.intro||t.intro||'',mistakes,has3d:!!root.querySelector('.pl-paper [data-z="3d"]'),dz:(opt.luka||{}).dz,v:(opt.luka||{}).n,gstep:k?g+k:null,src:(opt.luka||{}).dz?(opt.luka.dz+':'+opt.luka.n+':'+(g+k)):('task:'+((opt.luka||{}).task||t.n)+':'+k)}; },
     /* объекты чертежа (точки, прямые, плоскости, следы, поверхности) с шагом появления — без открытия 3D (Помощник, new/mm/scene.js) */
     objects(){ try{ return window.TASK3D&&TASK3D.objectsOf&&TASK3D.has(part())?TASK3D.objectsOf(t,S.pi):[]; }catch(e){ return []; } },
@@ -7152,7 +7152,9 @@ function mount(root,t,opt){
     q('.pl-share').addEventListener('click',e=>shareNow(e.currentTarget));
     const nx=q('.pl-nextt'); if(nx) nx.addEventListener('click',()=>{ finClose(); if(opt.onDone) opt.onDone(S.mode); });
     q('.pl-sv a').addEventListener('click',finClose);
-    w.querySelectorAll('.pl-rate[data-v]').forEach(b=>b.addEventListener('click',()=>{ S.rated=+b.dataset.v; try{ opt.rep.rate(S.rated,{hints:Object.keys(S.hint).length}); FX.buzz(S.rated===2?'success':8); }catch(e){} const r=q('.pl-rep'); if(r) r.outerHTML=repHTML(); }));
+    w.querySelectorAll('.pl-rate[data-v]').forEach(b=>b.addEventListener('click',()=>{ S.rated=+b.dataset.v; try{ opt.rep.rate(S.rated,{hints:Object.keys(S.hint).length}); FX.buzz(S.rated===2?'success':8); }catch(e){}
+      /* Мармелад-2: самооценка задачи тетради — агенту как заявление студента (не проверка); только для задач, которые он ведёт (AGW.site) */
+      try{ const at=window.AGW&&AGW.site&&opt.luka?AGW.site(opt.luka):null; if(at) AGW.rate(at,S.rated,Object.keys(S.hint).length); }catch(e){} const r=q('.pl-rep'); if(r) r.outerHTML=repHTML(); }));
     const fb=nx||q('.pl-share'); if(fb) setTimeout(()=>{ try{ fb.focus({preventScroll:true}); }catch(e){} },650); }
   function doneView(){
     try{ if(window.FX) FX.buzz('success'); }catch(e){} setTimeout(()=>{ const b=document.querySelector('body>.pl-svw .pl-nextt'); if(b){ b.disabled=false; b.classList.remove('wait'); } },600);
@@ -31493,7 +31495,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=23"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=2"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=2"></script><script src="ring.js?v=7"></script>
+<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=23"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=3"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=2"></script><script src="ring.js?v=7"></script>
 <script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=7"></script><script src="prepdz.js?v=6"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -39495,7 +39497,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
 <script src="voice.js?v=8" defer></script>
 <script src="origin.js?v=2" defer></script>
-<script src="luka.js?v=30" defer></script>
+<script src="luka.js?v=31" defer></script>
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="tutorstar.js?v=1" defer></script>

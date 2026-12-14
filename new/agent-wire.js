@@ -37,6 +37,19 @@ function rows(id,ok,hints,o){ o=o||{}; if(!T.test(String(id||''))) return [];
   if(o.osr){ var s={e:'osr', t:r.t, ok:!!ok&&!h}; if(!h&&r.seed!=null){ s.seed=r.seed; if(r.hard) s.hard=true; if('v' in r) s.v=r.v; if(r.o) s.o=r.o; } out.push(s); }
   return out; }
 
+/* пошаговые решения сайта вне РК3 (server/lib/agent/sites.js): тетрадь НГ/ИГ — wng68, wig7; ДЗ — dng1v7, dig3v12; seed всегда 1.
+   Берутся только те, что покрыты пакетом наставника (диапазоны = sites.list()): остальные агент не ведёт — тишина, всё как раньше.
+   L — {dz, n} (вариант ДЗ) или {task} (задача тетради: номер НГ или 'ig'+номер) из new/luka.js (контекст плеера) → t или null. */
+var WB_NG=[68,89], WB_IG=[7,11], DZ_V=[1,30], DZ_NG=/^ng[1-5]$/, DZ_IG=/^ig[3-6]$/;
+function inR(n,r){ return /^\d{1,3}$/.test(String(n))&&+n>=r[0]&&+n<=r[1]; }
+function siteT(L){ if(!L||typeof L!=='object') return null;
+  if(L.dz){ var d=String(L.dz); return (DZ_NG.test(d)||DZ_IG.test(d))&&inR(L.n,DZ_V)?'d'+d+'v'+(+L.n):null; }
+  var m=/^(ig)?(\d{1,3})$/.exec(String(L.task==null?'':L.task)); if(!m) return null;
+  return m[1]?(inR(m[2],WB_IG)?'wig'+(+m[2]):null):(inR(m[2],WB_NG)?'wng'+(+m[2]):null); }
+/* итог «Решаю сам» в тетради (самооценка): r 2 — решил сам, 1 — с подсказкой, 0 — не смог → строки /ev (как wbr в лаборатории: ok — только «решил сам», подсказки — в h; src 0 — заявление студента, не проверка) */
+function rateRows(t,r,hints){ if(!T.test(String(t||''))||!(r===0||r===1||r===2)) return [];
+  return [{e:'res', t:String(t), ok:r===2, h:r===2?0:Math.max(1,Math.min(3,hints|0)), src:0}]; }
+
 function create(D){ D=D||{};
   var F=D.fetch, api=D.api||function(){ return ''; }, tok=D.tok||function(){ return ''; }, defer=D.defer||function(f){ setTimeout(f,1500); };
   var cfg=null, cfgP=null, qOut=[], qEv=[], at=null, here=null, subs=[], timer=0, sent=0;
@@ -109,13 +122,15 @@ function create(D){ D=D||{};
     revoke:function(){ return conf().then(function(c){ return c.bridge?req('POST','/api/agent/consent/revoke',{}):null; }); },
     forget:function(){ return conf().then(function(c){ return c.ok?req('POST','/api/agent/forget',{confirm:true}):null; }); }
   };
-  return {res:res, flush:flush, conf:conf, M:M, stats:function(){ return {sent:sent, out:qOut.length, ev:qEv.length}; }}; }
+  function pushRows(R){ R.forEach(function(r){ push(qOut,r); }); return R.length; }
+  return {res:res, push:pushRows, flush:flush, conf:conf, M:M, stats:function(){ return {sent:sent, out:qOut.length, ev:qEv.length}; }}; }
 
-if(typeof module!=='undefined'&&module.exports) module.exports={create:create, rows:rows, objOf:objOf, seedOf:seedOf};
+if(typeof module!=='undefined'&&module.exports) module.exports={create:create, rows:rows, objOf:objOf, seedOf:seedOf, siteT:siteT, rateRows:rateRows};
 if(root&&root.document){
   var W=create({fetch:root.fetch&&root.fetch.bind(root), api:function(){ return root.CLUB_API||''; },
     tok:function(){ try{ var v=root.localStorage.getItem('lk_tok'); try{ return JSON.parse(v)||v||''; }catch(_){ return v||''; } }catch(e){ return ''; } }});
-  root.AGW={res:W.res, flush:W.flush};
+  /* rate(t, r, hints): самооценка задачи сайта → очередь исходов (сервер пишет её как заявление студента, не как проверку) */
+  root.AGW={res:W.res, flush:W.flush, site:siteT, rate:function(t,r,h){ return W.push(rateRows(t,r,h)); }};
   root.Marmelad=W.M;
   /* уходит со страницы — дослать очередь (keepalive) */
   try{ root.addEventListener('pagehide',function(){ W.flush(true); }); }catch(e){}

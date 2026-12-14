@@ -12,7 +12,7 @@ const Q='По памяти: что из этого уже есть на черт
 function title(st){ const s=String(st&&st.t||'').replace(/\s+/g,' ').trim(); if(!s) return '';
   const m=s.split(/:\s|\s[—–]\s/)[0].trim(); return m.length>90?m.slice(0,89)+'…':m; }
 
-function question(C,k,o){ o=o||{}; const S=C&&C.q&&C.q.steps; if(!S||!(k>=1&&k<S.length)) return null;
+function question(C,k,o){ o=o||{}; const S=C&&C.q&&C.q.steps; if(!S||(C&&C.site)||!(k>=1&&k<S.length)) return null;
   const right=title(S[k-1]); if(!right) return null;
   const later=[]; for(let i=k+1;i<S.length;i++){ const x=title(S[i]); if(x&&x!==right&&later.indexOf(x)<0) later.push(x); }
   /* если впереди меньше двух построений — добираем текущим шагом (его на чертеже ещё нет: строим сейчас) */

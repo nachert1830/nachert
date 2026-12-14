@@ -61,7 +61,7 @@
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
 const lazy=f=>{ let m=null; return ()=>m||(m=f()); };
-const RT_=lazy(()=>require('./runtime')), KG_=lazy(()=>require('./kg')), LR_=lazy(()=>require('./learner')), M_=lazy(()=>require('./runtime/models')), T_=lazy(()=>require('../rk3/tutor'));
+const RT_=lazy(()=>require('./runtime')), KG_=lazy(()=>require('./kg')), LR_=lazy(()=>require('./learner')), M_=lazy(()=>require('./runtime/models')), T_=lazy(()=>require('../rk3/tutor')), ST_=lazy(()=>require('./sites'));
 const SF_=lazy(()=>require('./safety')), CO_=lazy(()=>require('./coach')), PE_=lazy(()=>require('./policy/engage'));
 const ASK_=lazy(()=>require('./ask')), SM_=lazy(()=>require('./tools/smart'));
 const PV_=lazy(()=>require('./privacy')), BR_=lazy(()=>require('./bridge')), UI_=lazy(()=>require('./ui/contract')), RC_=lazy(()=>require('./ui/recall')), FE_=lazy(()=>require('./features')), X_=lazy(()=>require('./runtime/excerpt'));
@@ -105,12 +105,17 @@ function engageOf(v){ const PE=PE_(), s=String(v==null?'':v).trim();
 function shareOf(v){ if(v==null||String(v).trim()==='') return 100; const x=+String(v).replace('%',''); return Number.isFinite(x)?Math.max(0,Math.min(100,x)):0; }
 const inShare=(sid,share)=>share==null||share>=100||(share>0&&parseInt(require('crypto').createHash('sha256').update('share|'+sid).digest('hex').slice(0,8),16)/0x100000000*100<share);
 
+/* задача по описанию браузера: пошаговое решение сайта (sites.js: тетрадь, ДЗ — t вида wng68, dng1v7) или тема РК3 (rk3/tutor) */
+const cTask=tk=>{ try{ return ST_().isSite(tk&&tk.id)?ST_().taskOf({id:String(tk.id)}):T_().taskOf(tk); }catch(e){ return null; } };
+/* шаг разрешён агенту: у задач сайта — только с KC в графе */
+const stepGood=(C,k)=>!!C&&C.kind==='topic'&&!!C.q.steps[k]&&(!C.site||ST_().stepOk(C.site.t,k));
+
 /* серверная проверка ответа: число v против ответа задачи ядра (тот же генератор, seed от клиента) → true | false; null — проверки нет */
 function verify(x){ if(!x||!/^[a-z0-9]{1,12}$/.test(String(x.t||''))) return null;
   const num=typeof x.v==='number'&&Number.isFinite(x.v), obj=!num&&x.o&&typeof x.o==='object'&&!Array.isArray(x.o);
   if(!num&&!obj) return null;
-  let C=null; try{ C=T_().taskOf({id:String(x.t), seed:x.seed, hard:x.hard===true}); }catch(e){ return null; }
-  if(!C||C.kind!=='topic') return null;
+  let C=null; try{ C=cTask({id:String(x.t), seed:x.seed, hard:x.hard===true}); }catch(e){ return null; }
+  if(!C||C.kind!=='topic'||C.site) return null;   /* у задач сайта числа ответа нет — сверки ядром нет */
   /* построение (11 тем без числа): объекты с листа против точной геометрии ядра (rk3/check.js); null — проверить нечем */
   if(obj){ if(Number.isFinite(+C.q.ans)) return null; try{ return require('../rk3/check').build(C.q,x.o); }catch(e){ return null; } }
   if(!Number.isFinite(+C.q.ans)) return null;
@@ -163,7 +168,7 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   return {rt, learner, features, coach, ask, model, mem, sw, tier}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
-function stepOf(t,seed,k){ try{ const C=T_().taskOf({id:t, seed, k, mode:'try'}); if(!C||C.kind!=='topic'||!C.q.steps[k]) return null;
+function stepOf(t,seed,k){ try{ const C=cTask({id:t, seed, k, mode:'try'}); if(!stepGood(C,k)) return null;
   const F=X_().facts(C,k); return {C, ref:F.ref, kcs:F.kcs.map(n=>n.id)}; }catch(e){ return null; } }
 
 /* одна строка lab-формата → событие ученика (или null) */
@@ -171,6 +176,7 @@ function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0)
   /* ответ с числом — сверяет сервер (ok браузера не читается); иначе — флаг браузера (prov browser-kernel) */
   const sv=x.e==='res'||x.e==='osr'?verify(x):null;
   if(sv==null&&typeof x.ok!=='boolean') return null;
+  if(ST_().isSite(x.t)&&!ST_().taskOf({id:String(x.t)})) return null;   /* задача сайта вне графа — события не пишем */
   const row={e:x.e, ok:sv==null?x.ok:sv, ts:t, lid:'agent'};
   if(x.e==='gs'){ if(!SHORT.test(String(x.sec||''))||!SHORT.test(String(x.id||''))) return null; row.sec=String(x.sec); row.id=String(x.id); }
   else { if(!/^[a-z0-9]{1,12}$/.test(String(x.t||''))) return null; row.t=String(x.t); row.id='0'; }
@@ -222,9 +228,9 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const pick=sw&&b.pick&&typeof b.pick==='object'&&!Array.isArray(b.pick)&&Number.isInteger(b.pick.step)?{step:b.pick.step, parts:Array.isArray(b.pick.parts)?b.pick.parts.slice(0,3):[]}:null;
     if(sw&&b.pick!=null&&!pick) fail(400,'Нет такого шага.');
     if((!text0&&b.act==null&&b.offer==null&&!topic&&!pick)||text0.length>1500) fail(400,'Нужен вопрос (до 1500 знаков).');
-    const tk=b.task&&typeof b.task==='object'?b.task:null, C=tk&&!tk.ticket&&!tk.rk2?T_().taskOf(tk):null;
+    const tk=b.task&&typeof b.task==='object'?b.task:null, C=tk&&!tk.ticket&&!tk.rk2?cTask(tk):null;
     if(!C||C.kind!=='topic') fail(400,'Не нашёл задачу — обнови страницу.');
-    const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k])) fail(400,'Нет такого шага.');
+    const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k]&&stepGood(C,k))) fail(400,'Нет такого шага.');
     const mode=b.mode==='watch'?'watch':'try';
     const U=UI_(), act=typeof b.act==='string'&&U.LABELS[b.act]?b.act:null;
     if(b.act!=null&&!act) fail(400,'Нет такого приёма.');
@@ -263,7 +269,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(E.streak) e.streak=await co.streak(sid,{now:t});
     if(E.recap){ const w=require('./coach/engage').isoWeek(t), h={h:'rcp|'+sid, r:'0'}, last=await deps.store.get('ag_ix',h);
       if(!last||last.w!==w){ const r=await co.recap(sid,{from:t-7*DAY, to:t}); if(r.lines.length){ e.recap=r; await deps.store.put('ag_ix',Object.assign(h,{w, t})); } } }
-    if(E.norm){ const ref='rk3:'+C.id+':'+k, ev=(await G.learner.events(sid,null,null,{since:t-DAY})).filter(x=>x.prov==='kernel'&&x.err&&x.ok===0&&(x.ref===ref||x.ref==='rk3:'+C.id+':ans'));
+    if(E.norm){ const ref=C.site?ST_().stepRef(C.site.t,k):'rk3:'+C.id+':'+k, ev=(await G.learner.events(sid,null,null,{since:t-DAY})).filter(x=>x.prov==='kernel'&&x.err&&x.ok===0&&(x.ref===ref||x.ref===(C.site?ST_().ansRef(C.site.t):'rk3:'+C.id+':ans')));
       const last=ev[ev.length-1]; if(last) e.norm=await co.norm.line({kc:last.kc, err:last.err}); }
     ui.engage=U.engage(e);
     if(a.nav){ const r=await co.route(sid,{exam_at:a.examAt&&a.examAt>t?a.examAt:t+14*DAY, now:t}); ui.route=U.route(r); }

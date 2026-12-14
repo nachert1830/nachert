@@ -11,6 +11,9 @@ const dzRef=(t,k)=>'dz:'+String(t).replace(':','.')+':'+(k==null?'ans':k);
 const solRef=(t,k)=>'site:'+String(t).replace(':','.')+':'+(k==null?'ans':k);
 const siteRef=(sec,id,k)=>'site:'+sec+'.'+String(id).replace(/:/g,'.')+':'+(k==null?'ans':k);
 const as=h=>Math.max(0,Math.min(3,h|0));
+/* тема РК3 или задача сайта (wng68, dng1v7 — server/lib/agent/sites.js): ref шага (k с 0 у сайта, с 1 у РК3 — как в браузере) или всей задачи */
+const SITE=/^(?:w(?:ng|ig)\d{1,3}|d(?:ng|ig)\d[v]\d{1,3})$/;
+const rkRef=(t,k)=>SITE.test(String(t))?require('../sites').refOf(String(t),k):'rk3:'+t+':'+(k==null?'ans':k);
 
 /* одна строка lab → событие или null. opt.trust: 'kernel' (по умолчанию) | 'browser' (prov browser-kernel — живой приём /api/agent/ev) | 'self' — считать ли сверку сайта проверкой ядра */
 function fromLab(row,opt){ opt=opt||{}; if(!row||!row.lid||!Number.isFinite(row.ts)) return null;
@@ -21,11 +24,11 @@ function fromLab(row,opt){ opt=opt||{}; if(!row||!row.lid||!Number.isFinite(row.
   const self=(ref,ok,o)=>out(ref,'attempt',Object.assign({prov:'self',claim:ok?1:0},o||{}));
   const x=row;
   switch(x.e){
-    case 'res': { const ref='rk3:'+x.t+':ans', h=as(x.h);
+    case 'res': { const ref=rkRef(x.t), h=as(x.h);
       return x.src===0?self(ref,x.ok,{assist:h}):checked(ref,'attempt',x.ok,{assist:h}); }
-    case 'osr': return checked('rk3:'+x.t+':ans','attempt',x.ok);
-    case 'pred': return checked('rk3:'+x.t+':'+x.k,'predict',x.ok);
-    case 'expl': return x.a?null:checked('rk3:'+x.t+':'+x.k,'explain',x.ok);
+    case 'osr': return checked(rkRef(x.t),'attempt',x.ok);
+    case 'pred': return checked(rkRef(x.t,x.k),'predict',x.ok);
+    case 'expl': return x.a?null:checked(rkRef(x.t,x.k),'explain',x.ok);
     case 'gs': return checked(siteRef(x.sec,x.id,x.k),'predict',x.ok);
     case 'dzq': return x.a==='pick'?checked(dzRef(x.t,x.k),'predict',x.ok):null;
     case 'dzt': return checked(dzRef(x.t,x.k),'attempt',x.ok);

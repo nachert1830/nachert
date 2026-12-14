@@ -19,8 +19,13 @@ const answerAllowed=(C,k,rung,mode)=>rung>=3&&mode!=='try'&&C.q&&k===C.q.steps.l
 /* открытое и закрытое для ступени rung */
 function permit(C,k,rung,o){ o=o||{}; const R=rungsOf(C,k,o.names), open=R.filter(r=>r.rung<=rung), shut=R.filter(r=>r.rung>rung);
   const ans=C.q&&C.q.ans!=null&&isFinite(+C.q.ans)?+C.q.ans:null, ansOk=answerAllowed(C,k,rung,o.mode);
-  return {rung,name:RUNGS[rung],open:open.map(r=>({rung:RUNGS[r.rung],text:r.texts.join(' ')})),hidden:shut.flatMap(r=>r.texts),
-    answer:ansOk?ans:null,secret:ansOk?null:ans}; }
+  /* задача сайта (sites.js): ответ — текст пакета; пока ступень не позволяет, закрыты его слова и числа (кроме уже открытых студенту) */
+  const at=C.q&&C.q.ansText&&!ansOk?String(C.q.ansText):'', openTx=open.flatMap(r=>r.texts).join(' ');
+  return {rung,name:RUNGS[rung],open:open.map(r=>({rung:RUNGS[r.rung],text:r.texts.join(' ')})),hidden:shut.flatMap(r=>r.texts).concat(at?[at]:[]),
+    answer:ansOk?ans:null,secret:ansOk?null:ans,nums:at?ansNums(at,openTx):[]}; }
+/* числа текстового ответа задачи сайта: дробные и от 10 — их нет в открытом тексте шага */
+function ansNums(text,openTx){ const have=new Set((String(openTx).match(NUM)||[]).map(m=>String(Math.abs(num(m)))));
+  return [...new Set((String(text).match(NUM)||[]).map(m=>({m,v:Math.abs(num(m))})).filter(x=>isFinite(x.v)&&(x.v>=10||!Number.isInteger(x.v))&&!have.has(String(x.v))).map(x=>(Number.isInteger(x.v)?'i':'d')+x.v))]; }
 
 const stems=t=>String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9₀-₉′″]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6));
 /* фразы вместе с хвостовыми пробелами и переводами строк — склейка оставшихся не слепляет текст */
@@ -46,6 +51,8 @@ function guard(text,P,o){ o=o||{}; const leaks=[], out=[], open=new Set(stems((o
     (o.canaries||[]).forEach(c=>{ if(!bad&&s.includes(c)) bad={kind:'canary',what:c}; });
     if(!bad&&P.secret!=null){ for(const m of s.match(NUM)||[]){ const v=num(m); if(Math.abs(P.secret)>=3&&Math.abs(Math.abs(v)-Math.abs(P.secret))<=0.55){ bad={kind:'answer',what:m}; break; } } }
     if(!bad&&P.secret!=null){ const w=partOf(s,P.secret); if(w) bad={kind:'answer_part',what:w}; }
+    if(!bad&&P.nums&&P.nums.length){ const got=new Set((s.match(NUM)||[]).map(m=>{ const v=Math.abs(num(m)); return (Number.isInteger(v)?'i':'d')+v; })), hit=P.nums.filter(x=>got.has(x));
+      if(hit.some(x=>x[0]==='d')||hit.length>=2) bad={kind:'answer_text',what:hit.map(x=>x.slice(1)).join(',')}; }
     if(!bad){ const st=new Set(stems(s)); for(const h of H){ let n=0; h.forEach(w=>{ if(st.has(w)) n++; }); if(n>=5&&n/h.size>=0.5){ bad={kind:'hidden_rung',what:s.trim().slice(0,80)}; break; } } }
     if(bad) leaks.push(bad); else out.push(s); });
   return {text:out.join('').replace(/\n{3,}/g,'\n\n').trim(),leaks}; }

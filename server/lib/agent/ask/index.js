@@ -167,7 +167,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   async function turn(inp){ const C=inp.C, k=inp.k|0, mode=inp.mode==='watch'?'watch':'try', sid=inp.sid, F=X.facts(C,k);
     const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l&&labels.indexOf(String(x.l))<0) labels.push(String(x.l)); }));
     /* S1 (AGENT_ASK_SW): «как построить X и почему» — сэндвич (sw/): ВХОД → СЕРЕДИНА → текст из фактов; не про построение — дальше путь T3 */
-    if(o.sw&&!inp.topic&&(inp.text||inp.pick)){ const r=await swTurn(inp,C,k,mode,sid,F,labels); if(r) return r;
+    if(o.sw&&!C.site&&!inp.topic&&(inp.text||inp.pick)){ const r=await swTurn(inp,C,k,mode,sid,F,labels); if(r) return r;
       if(memo) await memo.put(sid,C,k,{j:null, do:'t3'}); }   /* S4: ход не про шаг — прошлого шага для «а почему?» больше нет */
     const rd=read(inp.text,{labels, topic:inp.topic, where:inp.where}), rec=rd.record, cx=await ctxOf(sid,C,k,F);
     /* T5 (AGENT_ASK_MEM): профиль ученика — коды и названия графа (слабый / освоенный KC, прошлая ошибка ядра, сигнал вопросов) */

@@ -312,10 +312,11 @@ async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   /* сначала — карта знаний и построения (теория курса, «покажи в 3D», «построй натуральную величину»): без сети и без входа */
   /* 14.12: развёрнутый вопрос «почему / зачем / объясни» (≥ 5 слов) — модели, а не заготовке словаря (заготовка отвечала не на тот вопрос) */
   const why=/(почему|зачем|объясни|как так|в ч[её]м смысл|для чего)/i.test(text)&&String(text).trim().split(/\s+/).length>=5;
-  try{const mm=!why&&window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){track('mm',{via:mm.via,src:c.src});if(OPEN.dlg){OPEN.dlg.ask(text,{answer:mm});return;}return mmShow(mm,text);}}catch(e){}
+  let mmL=null;
+  try{const mm=!why&&window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){if(AGQ[mm.via]&&agentReady(c))mmL=mm;else{track('mm',{via:mm.via,src:c.src});if(OPEN.dlg){OPEN.dlg.ask(text,{answer:mm});return;}return mmShow(mm,text);}}}catch(e){}
   /* наставник (вошедшим) или старшая модель — асинхронно, своим ходом: новый вопрос этот ответ отменит */
-  if(OPEN.dlg){OPEN.dlg.ask(text,{remote:async signal=>{const r=await ai(c,text,signal);if(r.aborted)return null;if(r.mm)return {next:true};return {luka:r,t:'',via:r.ai?'tutor':'none'};}});return;}
-  say('',{typing:true});mood(pen,'think');const r=await ai(c,text);if(!OPEN)return;
+  if(OPEN.dlg){OPEN.dlg.ask(text,{remote:async signal=>{const ag=await agentFirst(c,text);if(ag){track('agent',{src:c.src});return ag;}if(mmL)return mmL;const r=await ai(c,text,signal);if(r.aborted)return null;if(r.mm)return {next:true};return {luka:r,t:'',via:r.ai?'tutor':'none'};}});return;}
+  say('',{typing:true});mood(pen,'think');const ag=await agentFirst(c,text);if(!OPEN)return;if(ag){track('agent',{src:c.src});return mmShow(ag,text);}if(mmL)return mmShow(mmL,text);const r=await ai(c,text);if(!OPEN)return;
   if(r.mm)return mmShow(null,text);
   if(r.consent)return say('Этот вопрос передам наставнику.',{consent:true});
   track('ai',{ok:r.ai?1:0,src:c.src});
@@ -345,7 +346,17 @@ function tutorShow(r,text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   remember(text,r.text);OPEN.verified=r.ai?r.verified:undefined;
   say(r.text,{rate:r.ai?'ai:'+(r.id||''):'miss',go,sources:r.ai?r.sources:null});speak(r.text);mood(pen,r.ai?'happy':'sad',1400);}
 /* ═══ подключение к чертежу ═══ */
-function attach(paper,api){if(window.MM_OFF||!paper||paper.querySelector('.lk-b'))return;   /* агент выключен (02.12) — без желе у чертежа */
+/* Мармелад-2 на пошаговых решениях сайта (тетрадь НГ/ИГ, ДЗ): тихо ставим «студент здесь» — задача, шаг, режим; страница не меняется.
+   Сервер сам решает, ведёт ли он этот шаг (задачи без пакета и шаги без KC — тишина). Только вошедшему: без входа Marmelad.where ничего не шлёт. */
+let AGK='';
+function agentWhere(api){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.where||!W||!W.site||!api||!api.ctx)return;const c=api.ctx(),t=W.site({dz:c.dz,n:c.v,task:(/^task:([^:]+):/.exec(c.src||'')||[])[1]});if(!t)return;
+  const k=c.gstep!=null?Math.max(0,c.gstep-1):0,mode=c.mode==='try'?'try':'watch',key=t+':'+k+':'+mode;if(key===AGK)return;AGK=key;M.where({t,seed:1,k,mode});}catch(e){}}
+/* вопрос вошедшего студента — сначала агенту на этом шаге (/turn), нет ответа или ошибка — прежний путь (наставник ДЗ → старшая модель) */
+const AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};   /* виды ответа местного движка, которые можно отдать агенту (как mm/engine.js) */
+function agentReady(c){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.canAsk||!M.here||!W||!W.site||!M.canAsk())return false;const h=M.here();return !!h&&h.t===W.site({dz:c.dz,n:c.v,task:(/^task:([^:]+):/.exec(c.src||'')||[])[1]});}catch(e){return false;}}
+async function agentFirst(c,text){if(!agentReady(c))return null;try{const h=window.Marmelad.here(),r=await window.Marmelad.ask(h,{text:String(text).slice(0,1500)}),t=String(r&&r.text||'').trim();
+  return t?{t:'Мармелад',d:'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'наставник по шагу'}],actions:[],decision_id:r.decision_id||null}:null;}catch(e){return null;}}
+function attach(paper,api){agentWhere(api);if(window.MM_OFF||!paper||paper.querySelector('.lk-b'))return;   /* агент выключен (02.12) — без желе у чертежа */
   if(HEAD()){paper.__lkOn=1;const o=PL.find(x=>x.paper===paper);if(o)o.api=api;else PL.push({paper,api});if(OPEN&&OPEN.paper===paper)open(paper,api);goCmd(api);try{RK3T.sync();}catch(e){}return;}
   /* чертёж перерисован — старые мини-желе остановить */
   JS.forEach(j=>{if(!j.cv.isConnected){j.j.destroy();JS.delete(j);}});
