@@ -398,7 +398,7 @@ function checkActs(L,P){ var ids={}; ((P&&P.objects)||[]).forEach(function(o){ i
 var DEEP_MS=25000;
 /* 08.12, решение владельца: вопросы за границу не уходят. 13.12: старшая модель — Yandex AI Studio (РФ), как у Мармелада-2: снова включена.
    Только вместе с умным поиском (флаг mm_smart, по умолчанию выкл.); выключен — ответ «не нашёл» сразу */
-var DEEP=false;
+var DEEP=true;   /* 14.12, решение владельца: старшая модель (Яндекс через рантайм Мармелада-2, сервер MM_YA=on) — вкл. и без умного поиска */
 function deepOn(){ return DEEP||smartOn(); }
 function noDeep(q){ return {t:'Не нашёл в материалах',d:'<p>В разборах и теории сайта ответа на этот вопрос нет. Спроси иначе — например, назови задачу или шаг, — или передай вопрос автору: он ответит.</p>',via:'none',sources:[],actions:[{label:'Спросить автора',href:'#/ask',pri:true}]}; }
 function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
