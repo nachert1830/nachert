@@ -57,7 +57,12 @@ test('готовность: 0 без решений, растёт с решен�
 
 test('ход: правила и расчёт',()=>{
   const nx=(s,o)=>E.next(s,Object.assign({today:D,exam:D+7},o||{}));
-  assert.deepEqual([nx({t:{}}).id,nx({t:{}}).mode],['perp','watch'],'новичок — шаг 1, разбор');
+  /* 14.12: самостоятельная работа — тему студент проходил на лекции и семинаре: новичку сразу «реши сам», тема — по пользе для билета,
+     но только с начатыми опорами (fig / apex / figx — после perp); прежнее «с нуля, сначала разбор» — opt.teach */
+  const n0=nx({t:{}}); assert.deepEqual([n0.id,n0.mode],['perp','try'],'новичок — шаг 1, сразу сам (совпадает со снимком страницы)');
+  const n1=nx({t:{perp:{r:[[D,1,0]],ok:D}}},{today:D+1}); assert.equal(n1.mode,'try'); assert.notEqual(n1.id,'perp','дальше — по пользе для билета, не обязательно по порядку');
+  const n2=nx({t:{tsph:{r:[[D,1,0]],ok:D}}},{today:D+1}); assert.ok(!['fig','apex','figx'].includes(n2.id),'без опоры perp — не фигура: '+n2.id);
+  assert.deepEqual([nx({t:{}},{teach:1}).id,nx({t:{}},{teach:1}).mode],['perp','watch'],'режим преподавателя — шаг 1, разбор');
   const w=nx({t:{perp:{w:D,sol:1}}}); assert.equal(w.id,'perp'); assert.equal(w.mode,'try','досмотрел — сразу сам');
   const re=nx({t:{perp:{r:[[D-2,1,0]],ok:D-2},fig:{w:D-1,r:[[D,0,0]]}}}); assert.equal(re.id,'fig'); assert.equal(re.mode,'try','не сошлось — ещё раз');
   const re3=nx({t:{perp:{r:[[D-2,1,0]],ok:D-2},fig:{w:D-1,r:[[D,0,0],[D,0,0],[D,0,0]]}}}); assert.notEqual(re3.id+re3.mode,'figtry','после трёх неудач подряд — не долбить тот же шаг');

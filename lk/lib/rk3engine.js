@@ -184,17 +184,26 @@ function next(s,opt){ opt=opt||{}; const today=opt.today, E=Math.max(today,opt.e
     return {kind:'exam',why:E-today<=1?'Завтра РК3 — пробный билет на время':'Все частые типы решены — проверь себя билетом на время'};
   /* расчёт: каждый кандидат — шаг × лёгкая/трудная, с встряской Томпсона */
   const r=rng(hash(today+':'+S.ev.length+':'+(opt.seed||'')));
-  let best=null; const all=[], firstNew=ids.find(id=>!seen(t[id])), U0=utility(S,E);
+  let best=null; const all=[], firstNew=ids.find(id=>!seen(t[id])), firstSeen=ids.some(id=>seen(t[id])), U0=utility(S,E);
+  /* опора не начата — тема ждёт (опора, закрытая студенту, не держит) */
+  const needPre=id=>(PRE[id]||[]).some(q=>ids.indexOf(q)>=0&&!seen(t[q]));
   /* связка «разбор → сразу реши сам»: разбор оставляет след, затем проигрывается решение */
   const bundle=(id,dz)=>{ const S2=clone(S,id,today,[{q:S.P.q.see}],0), g=gainOf(S2,id,0,today,E,dz,U0); return {gain:(g.after-U0)/(g.mins*(1+S.P.watch)),p:g.p}; };
   ids.forEach(id=>{ const st=t[id]||{};
     if(T[id].clean&&ids.length>1) return;   /* сегодня уже чисто решён — повтор не сегодня */
     if(T[id].fails>=3&&ids.length>1) return;   /* три неудачи за день — хватит на сегодня, завтра на свежую голову */
     const dz=P_noise(S,id)*gauss(r);
-    if(!seen(st)){   /* новый шаг — только первый не начатый по порядку курса (каждый следующий опирается на прошлые);
-                        разбор, потом «реши сам» — считаем как одну связку */
-      if(id!==firstNew) return;
-      const b=bundle(id,dz); all.push({id,mode:'watch',hard:0,gain:b.gain,p:b.p}); return; }
+    if(!seen(st)){
+      /* 14.12, решение владельца: сайт — самостоятельная работа студента; лекции и семинары ведёт кафедра, тему студент уже
+         проходил. Поэтому новая тема — сразу «реши сам» (разбор — помощь после неудачи, правило «слабое место» выше), и не строго
+         следующая по порядку курса, а любая, чьи опоры начаты: порядок выбирает расчёт (частота в билетах, рост готовности).
+         Прежнее поведение «преподаватель с нуля» (первая не начатая по порядку, сначала разбор) — opt.teach */
+      if(opt.teach){ if(id!==firstNew) return; const b=bundle(id,dz); all.push({id,mode:'watch',hard:0,gain:b.gain,p:b.p}); return; }
+      if(needPre(id)) return;
+      /* совсем новичок (ни одной начатой темы) — первая по порядку курса: на ней держатся три темы части А, и кнопка совпадает
+         со снимком страницы до загрузки движка («Начать: шаг 1»), без мелькания */
+      if(!firstSeen&&firstNew&&id!==firstNew) return;
+      const g=gainOf(S,id,0,today,E,dz,U0); all.push({id,mode:'try',hard:0,gain:g.gain,p:g.p,nw:1}); return; }
     [0,1].forEach(x=>{ const g=gainOf(S,id,x,today,E,dz,U0); all.push({id,mode:'try',hard:x,gain:g.gain,p:g.p}); });
     /* шанс низкий (тема провалена или почти забыта) — ещё раз разбор и сразу «реши сам» */
     const p0=pOf(S,id,today,0);
@@ -205,7 +214,7 @@ function next(s,opt){ opt=opt||{}; const today=opt.today, E=Math.max(today,opt.e
   const last=opt.last&&GROUP[opt.last];
   if(last&&GROUP[best.id]===last){ const alt=all.find(a=>GROUP[a.id]!==last&&a.gain>=best.gain*0.85); if(alt) best=alt; }
   const st=t[best.id]||{}, own=attempts(st,best.id).some(a=>a.ok);
-  const why=best.mode==='watch'?(seen(st)?'Тема плохо держится — ещё раз разбор, потом сам':'Новый тип задачи — сначала разбор'):own?'Повтор, чтобы к РК3 не забылось':'Этот тип ещё не решён сам';
+  const why=best.nw?'Тема из курса — сначала сам, подсказки и разбор под шагом':best.mode==='watch'?(seen(st)?'Тема плохо держится — ещё раз разбор, потом сам':'Новый тип задачи — сначала разбор'):own?'Повтор, чтобы к РК3 не забылось':'Этот тип ещё не решён сам';
   return {kind:'step',id:best.id,mode:best.mode,hard:best.hard,why,gain:best.gain,p:best.p,alts:all.slice(0,5).map(a=>a.id+'/'+a.mode+(a.hard?'+':'')+' '+Math.round(a.gain*1e4))}; }
 /* размах встряски: чем больше попыток шага, тем меньше */
 function P_noise(S,id){ return S.P.noise/Math.sqrt(1+S.n[id]); }

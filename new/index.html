@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <title>Начерт — начертательная геометрия по шагам</title>
-<meta name="description" content="Методический сервис по начертательной геометрии и инженерной графике: подготовка к ДЗ и РК уровнями, метод и типичные ошибки, разбор по шагам, тетрадь (89 задач) и 3D-модель с эпюром.">
+<meta name="description" content="Самостоятельная работа по начертательной геометрии и инженерной графике — между лекцией и семинаром: подготовка к ДЗ и РК уровнями, метод и типичные ошибки, разбор по шагам, тетрадь (89 задач) и 3D-модель с эпюром.">
 <script>/* 06.12: политика безопасности (CSP) ставится скриптом, а не тегом <meta http-equiv>: увидев такой тег, Chrome выключает
    предзагрузку и запрашивает ~90 скриптов страницы по одному (на Slow 4G — +10 с). Правила те же и действуют до первого
    внешнего ресурса: выше этого места в странице ничего не загружается. Проверка — tests/csp-preload.js */
@@ -5176,6 +5176,7 @@ header .subj a.on{background:var(--strap)!important;color:#fff!important}
 .rkp-sc{display:flex;justify-content:space-between;margin-top:5px;font-size:11.5px;color:var(--mut)}
 .rkp-sc .m{margin-left:auto;margin-right:2%}
 .rkp-sc span:last-child{margin-left:0}
+.rkp-why{margin:8px 0 0;font-size:14px;line-height:1.35;opacity:.85;text-align:center}
 .rkp-go{display:flex;justify-content:center;margin-top:14px;background:#fff!important;color:var(--acc)!important;box-shadow:0 4px 0 rgba(0,0,0,.25)!important}
 .rkp-path{list-style:none;margin:0 0 22px;padding:0;position:relative}
 .rkp-path::before{content:"";position:absolute;left:25px;top:24px;bottom:24px;width:4px;border-radius:4px;background:var(--line)}
@@ -30535,7 +30536,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paidSoft();   /* 14.12: п
     :`<div class="rkq-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${done}" aria-label="Пройдено ${done} из ${N} шагов">
      <div class="rkq-mt"><b>${done===N?'Все шаги пройдены':'Пройдено '+done+' из '+N+' шагов'}</b><span>${pc}%</span></div>
      <div class="rkq-bar"><i style="width:${pc}%"></i></div></div>`}
-    ${go>=0?`<a class="btn pri lg rkp-go" href="${L[go].h}" data-rk3pick=""${L[go].inl?' data-rk3in=""':''}>${pk.kind==='exam'?'Пробный РК3':(go<MAIN.length&&P.per[go].ok?'Повторить: шаг ':done?'Продолжить: шаг ':'Начать: шаг ')+(go+1)} →</a>`
+    ${go>=0?`<a class="btn pri lg rkp-go" href="${L[go].h}" data-rk3pick=""${L[go].inl?' data-rk3in=""':''}>${pk.kind==='exam'?'Пробный РК3':(go<MAIN.length&&P.per[go].ok?'Повторить: шаг ':done?'Продолжить: шаг ':'Начать: шаг ')+(go+1)} →</a>${/* S4: 14.12 — почему этот шаг (движок) */pk&&pk.why?`<p class="rkp-why">${String(pk.why).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</p>`:''}`
      :rv?`<a class="btn pri lg rkp-go" href="${L[rv.i].h}">Повторить: шаг ${rv.i+1} →</a>`:`<a class="btn pri lg rkp-go" href="${cur<0?L[N-1].h:L[cur].h}"${cur>=0&&L[cur].inl?' data-rk3in=""':''}>${cur<0?'Повторить: пробный РК3':done?'Продолжить: шаг '+(cur+1):'Начать: шаг 1'} →</a>`}
    </section>
    ${newNoteHTML()}
@@ -30794,9 +30795,11 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       try{ TRACK('rk3q',{id,q:'self',ok:ok?1:0}); }catch(_){} upd(); }));
     on(v.querySelector('[data-sfin]'),()=>{ mark('sol'); mark('d'); if(window.GEM&&GEM.unpin) GEM.unpin();
       /* 08.12: между шагами — окно снизу, как в подготовке к ДЗ (STEPDONE — new/prepdz.js); бесплатное кончилось — на оплату */
-      const buy=!paid()&&(!nxt||!isOpen(nxt.id)), nh=buy?HR('ng','rk3','buy'):nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x');
+      /* S4: 14.12 — самостоятельная работа: после разбора дальше ведёт движок (обычно «теперь сам» на той же теме), не порядок курса */
+      const pk=pickOf(), pg=pk&&(pk.kind==='exam'?{h:HR('ng','rk3','x'),l:'Пробный РК3'}:pk.id&&isOpen(pk.id)&&TOP(pk.id)?{h:HR('ng','rk3','p',pk.id),l:pk.id===id?'Теперь сам':'Дальше: '+TOP(pk.id).t}:null);
+      const buy=!pg&&!paid()&&(!nxt||!isOpen(nxt.id)), nh=pg?pg.h:buy?HR('ng','rk3','buy'):nxt?HR('ng','rk3','p',nxt.id):HR('ng','rk3','x');
       try{ if(window.STEPDONE){ const n=MAIN.findIndex(x=>x.id===id)+1;
-        STEPDONE.open({n,title:T.t,next:{href:nh,label:buy?'Открыть полную подготовку':nxt?'Следующий шаг':'Пробный РК3',sub:buy?'шаги '+(n+1)+'–'+MAIN.length+' и пробный РК3':''},back:{href:HR('ng','rk3'),label:'К шагам'},
+        STEPDONE.open({n,title:T.t,next:{href:nh,label:pg?pg.l:buy?'Открыть полную подготовку':nxt?'Следующий шаг':'Пробный РК3',sub:buy?'шаги '+(n+1)+'–'+MAIN.length+' и пробный РК3':''},back:{href:HR('ng','rk3'),label:'К шагам'},
           onRedo:()=>{ CUR=null; topicView(v,id); }}); return; } }catch(e){}
       location.hash=nh; });
     v.querySelectorAll('[data-snew]').forEach(b=>on(b,()=>{ fresh('try',0); paint(); const el=$('rk3Sol'); if(el) el.scrollIntoView({block:'start'}); }));
@@ -39360,6 +39363,7 @@ function viewMethod(v){
   v.innerHTML=`<div class="wrap page mt"><div class="ptop">${crumbHTML([['Как мы учим']])}</div>
     <h1>Как мы учим</h1>
     <p class="mt-lead">Начерт — методический сервис по начертательной геометрии и инженерной графике. Его задача — чтобы ты построил своё задание сам и понимал каждый шаг, а не переписал готовый лист.</p>
+    <p class="mt-lead">Лекции и семинары ведёт кафедра. Начерт отвечает за самостоятельную часть: материал — кафедры, а что решать сегодня, в каком порядке, когда повторить и где ошибка — подбирает сайт.</p>
     <h2>Путь к заданию</h2>
     <ol class="mt-st">
       ${step(1,'Подготовка уровнями','К каждому ДЗ и РК — навыки, из которых складывается решение. Уровень: условие → разбор по шагам на маленькой задаче → тест «где верно»: верный чертёж рядом с типичной ошибкой.','#/prep','Карта подготовки')}
@@ -39509,7 +39513,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
 <script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
-<script src="../lk/lib/rk3engine.js?v=2" defer></script>
+<script src="../lk/lib/rk3engine.js?v=3" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
 <script src="gem.js?v=5" defer></script>
