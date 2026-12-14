@@ -276,6 +276,8 @@ function answer(r,how){if(!OPEN||!r)return;OPEN.used.add(r.id);const pen=btnOf()
   track('honesty',{ok:v.ok?1:0,verdict:v.verdict,src:c.src});
   /* 02.12: ответ сразу — без паузы «печатает» (было 280–450 мс) */
   OPEN.verified=v.ok;OPEN.lastSrc=r.sources;OPEN.lastVet=v.ok&&v.F?v:null;
+  /* 14.12: свой вопрос, а заготовка не прошла фильтр честности — спросить старшую модель (askAi), а не «не знаю» */
+  if(!v.ok&&how==='text'&&OPEN.lastText){track('honesty_ai',{src:c.src});return askAi(OPEN.lastText);}
   if(v.ok)say(r.a,{rate:r.id,sources:r.sources});else say('Не знаю точно. '+ASK_HTML+'?',{rate:'miss'});
   speak(v.ok?r.a:'');mood(pen,v.ok?'happy':'sad',900);if(v.ok)mood(pen,'talk',900);}
 const speak=h=>{try{if(h&&window.VOICE&&VOICE.on&&VOICE.on())VOICE.speak(h);}catch(e){}};
@@ -325,9 +327,11 @@ async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
 /* ход диалога (new/mm/dialog.js) → облачко: «думаю», текст по мере генерации, готовый ответ под своим вопросом */
 function mmShow(x,qq){if(!OPEN||!window.MM)return;x=x||MM.unknown(qq||'');const cb=OPEN.dlg?OPEN.dlg.cb:mmShow;say('<b>'+esc(x.t)+'</b>'+MM.html(x),{sources:x.sources,rate:x.via==='none'?'miss':null,mm:{x,cb}});if(!OPEN)return;if(!OPEN.head)MM.bind(OPEN.el,x,cb);mood(btnOf(),x.via==='none'?'think':'happy',1200);if(x.auto)MM.run(x.auto,OPEN.dlg?OPEN.dlg.cb:mmShow);}
 function turn(t){if(!OPEN||!OPEN.dlg||OPEN.dlg.cur!==t)return;
-  if(t.state==='thinking'){OPEN.lastQ=t.q;say('',{typing:true});mood(btnOf(),'think');return;}
-  if(t.state==='streaming'){OPEN.lastQ=t.q;say('<b>Ответ</b><p>'+esc(t.text)+'</p>',{live:true});return;}
-  if(t.state!=='done')return;OPEN.lastQ=t.q;OPEN.lastText=t.q;
+  /* 14.12: вопрос хода показывается один раз — «думаю», поток и ответ дописывают тот же пузырь (раньше вопрос дублировался с «Прервано») */
+  const Q=()=>{if(!t.qShown){t.qShown=1;OPEN.lastQ=t.q;}else OPEN.lastQ='';};
+  if(t.state==='thinking'){Q();say('',{typing:true});mood(btnOf(),'think');return;}
+  if(t.state==='streaming'){Q();say('<b>Ответ</b><p>'+esc(t.text)+'</p>',{live:true});return;}
+  if(t.state!=='done')return;Q();OPEN.lastText=t.q;
   if(t.a&&t.a.consent){say('Этот вопрос передам наставнику.',{consent:true});return;}
   if(t.a&&t.a.luka)return tutorShow(t.a.luka,t.q);
   mmShow(t.a,t.q);}
