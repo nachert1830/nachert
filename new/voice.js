@@ -24,7 +24,7 @@ if(SS){ pick(); try{ SS.addEventListener('voiceschanged',pick); }catch(e){} }
 const on=()=>!!SS&&LS.get('mm_voice','0')==='1';
 function set(v){ LS.set('mm_voice',v?'1':'0'); if(!v) stop(); document.querySelectorAll('[data-voice]').forEach(b=>{ b.setAttribute('aria-pressed',String(!!v)); b.textContent=v?'🔊':'🔈'; }); }
 function stop(){ try{ SS&&SS.cancel(); }catch(e){} }
-function speak(text,force){ if(!SS||(!on()&&!force)) return false; const t=say(text); if(!t) return false; stop();
+function speak(text,force){ if(window.SND?.off()||!SS||(!on()&&!force)) return false; const t=say(text); if(!t) return false; stop();
   try{ const u=new SpeechSynthesisUtterance(t.slice(0,600)); u.lang='ru-RU'; if(VOICE_RU||pick()) u.voice=VOICE_RU; u.rate=1; u.pitch=1.04; SS.speak(u); return true; }catch(e){ return false; } }
 const toggleHTML=()=>SS?`<button type="button" class="mm-voice" data-voice aria-pressed="${on()}" aria-label="Наставник читает вслух" title="Читать ответы вслух">${on()?'🔊':'🔈'}</button>`:'';
 function bind(root){ (root||document).querySelectorAll('[data-voice]').forEach(b=>{ if(b.__v) return; b.__v=1; b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); const v=!on(); set(v); if(v) speak('Буду читать ответы вслух.',true); }); }); }

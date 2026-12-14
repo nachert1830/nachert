@@ -11,6 +11,7 @@ const off=()=>{ try{ return localStorage.getItem('nch_snd')==='0'; }catch(e){ re
 ['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,()=>{ gesture=performance.now(); },{capture:true,passive:true}));
 
 function chime(){
+  if(off()||window.SND?.off()) return;
   const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
   if(!ctx){ try{ ctx=new AC(); }catch(e){ return; } }
   if(ctx.state==='suspended') ctx.resume().catch(()=>{});
@@ -35,5 +36,7 @@ window.addEventListener('hashchange',()=>{ const a=fam(prev), b=fam(location.has
   if(!b||a===b||off()) return;
   const now=performance.now(); if(now-gesture>4000||now-lastT<1500) return; lastT=now;
   try{ chime(); }catch(e){} });
-window.BOOTSND={play:chime,fam};
+window.BOOTSND={play:chime,fam,stop(){
+  const old=ctx; ctx=null; if(old) old.close().catch(()=>{});
+}};
 })();

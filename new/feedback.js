@@ -3,10 +3,8 @@
 'use strict';
 function synth(kind,rate){
   const bell=kind==='open';
-  const step=kind==='step';
-  const data=new Float32Array(Math.ceil(rate*(bell ? 1.15 : step ? .125 : .033)));
+  const data=new Float32Array(Math.ceil(rate*(bell ? 1.15 : .158)));
   const tau=2*Math.PI;
-  let seed=72681;
   if(bell){
     // Slow consonant bloom. No metallic high partials.
     for(const [f,delay,amp,decay] of [
@@ -20,31 +18,28 @@ function synth(kind,rate){
         data[i]+=a*Math.sin(tau*f*(t-.0009*(1-Math.exp(-t/.038))));
       }
     }
-  }else if(step){
-    // A single damped pulse with a soft attack and a gentle pitch drop.
-    for(let i=0;i<data.length;i++){
-      const t=i/rate;
-      data[i]=(1-Math.exp(-t/.004))*(.064*Math.sin(tau*(233*t+1.55*(1-Math.exp(-t/.018))))*Math.exp(-t/.024)
-        +.015*Math.sin(tau*392*t)*Math.exp(-t/.014));
-    }
   }else{
+    // Rounded onset, stable pitch and a quiet fifth. No impact noise.
     for(let i=0;i<data.length;i++){
       const t=i/rate;
-      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      data[i]=(1-Math.exp(-t/.00025))*(
-        .096*Math.sin(tau*795*t)*Math.exp(-t/.0046)+
-        .068*Math.sin(tau*1640*t)*Math.exp(-t/.0027)+
-        .028*(seed/2147483648-1)*Math.exp(-t/.0015));
+      const env=(1-Math.exp(-t/.009))**2*Math.exp(-t/.031);
+      data[i]=env*(.064*Math.sin(tau*261.63*t)+.014*Math.sin(tau*392*t));
     }
   }
   const fade=Math.ceil(rate*(bell ? .055 : .004));
   for(let i=0;i<fade;i++) data[data.length-1-i]*=i/fade;
   return data;
 }
+const playing=new Set();
 let ctx,cache={},lastOpen=-Infinity,lastTick=-Infinity;
 function off(k){try{return localStorage.getItem(k)==='1';}catch(_){return false;}}
+function muted(){return window.SND ? window.SND.off() : off('snd_off');}
+function silence(){
+  for(const src of playing){try{src.stop();}catch(_){}}
+  playing.clear();
+}
 function unlock(){
-  if(document.hidden||off('snd_off')) return;
+  if(document.hidden||muted()) return;
   try{
     if(!ctx||ctx.state==='closed'){
       ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
@@ -54,7 +49,7 @@ function unlock(){
   }catch(_){}
 }
 function sound(kind,gain,pitch){
-  if(!ctx||off('snd_off')||ctx.state==='closed') return;
+  if(!ctx||muted()||ctx.state==='closed') return;
   try{
     if(!cache[kind]){
       const samples=synth(kind,ctx.sampleRate);
@@ -66,8 +61,8 @@ function sound(kind,gain,pitch){
     src.buffer=cache[kind]; src.playbackRate.value=pitch;
     volume.gain.value=gain;
     src.connect(volume); volume.connect(ctx.destination);
-    src.onended=()=>{src.disconnect();volume.disconnect();};
-    src.start();
+    src.onended=()=>{playing.delete(src);src.disconnect();volume.disconnect();};
+    src.start(); playing.add(src);
   }catch(_){}
 }
 function pulse(pattern){
@@ -83,19 +78,19 @@ function open(){
   lastOpen=now;
   unlock(); pulse('light'); sound('open',1,1);
 }
-function tick(index){
-  const now=performance.now(),dt=now-lastTick;
-  if(document.hidden||dt<46) return;
+function tick(){
+  const now=performance.now();
+  if(document.hidden||now-lastTick<46) return;
   lastTick=now;
   pulse('tick');
-  const speed=Math.min(1,85/dt);
-  sound('tick',.86-.36*speed,1+.055*speed+.012*(index%3-1));
 }
 let lastStep=-Infinity;
 function step(){
   const now=performance.now();
-  if(document.hidden||off('snd_off')||now-lastStep<85) return;
-  lastStep=now; unlock(); sound('step',1,1);
+  if(document.hidden||now-lastStep<85) return;
+  lastStep=now;
+  pulse('tick');
+  if(!muted()){ unlock(); sound('step',1,1); }
 }
-window.MarmaladeFX={unlock,open,tick,step};
+window.MarmaladeFX={open,tick,step,silence};
 })();
