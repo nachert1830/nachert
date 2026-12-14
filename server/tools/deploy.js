@@ -346,14 +346,20 @@ async function main(){
     say('  сейф: версий '+vs.length+', старых к уничтожению: '+n); }
   catch(e){ say('  сейф: старые версии не проверены — '+String(e.message||e).split('\n')[0]); }
 
+  /* 14.12: таймеры нашлись в статусе PAUSED (сверка платежей и бот стояли) — как со шлюзом: остановленный возобновить при выкладке */
+  const trigOn=name=>{ const t=get(['serverless','trigger','get','--name',name]); if(!t||!t.status||t.status==='ACTIVE') return;
+    say('  таймер '+name+' в статусе '+t.status+' — возобновляю'); yc(['serverless','trigger','resume','--name',name],{soft:true,json:false});
+    const n=get(['serverless','trigger','get','--name',name]); say('  теперь: '+((n&&n.status)||'?')); };
   step('Таймер напоминаний (каждые 15 минут)');
   if(!get(['serverless','trigger','get','--name',NAMES.trigger]))
     yc(['serverless','trigger','create','timer','--name',NAMES.trigger,'--cron-expression','0/15 * ? * * *','--invoke-function-id',fn.remind.id,'--invoke-function-service-account-id',sa.gw.id]);
+  else trigOn(NAMES.trigger);
   say('  готово');
   /* бот забирает обновления сам: серверы Telegram не достают до Yandex Cloud (вебхук «Connection timed out»), наш сервер до Telegram — достаёт */
   step('Таймер бота (раз в минуту: сервер сам забирает сообщения боту)');
   if(TG_PULL&&!TG_BRIDGE){ if(!get(['serverless','trigger','get','--name',NAMES.pull]))
       yc(['serverless','trigger','create','timer','--name',NAMES.pull,'--cron-expression','* * ? * * *','--payload','tgpull','--invoke-function-id',fn.remind.id,'--invoke-function-service-account-id',sa.gw.id]);
+    else trigOn(NAMES.pull);
     say('  готово'); }
   else { if(get(['serverless','trigger','get','--name',NAMES.pull])) yc(['serverless','trigger','delete','--name',NAMES.pull],{json:false}); say('  выключен (TG_PULL=off — вебхук)'); }
 
