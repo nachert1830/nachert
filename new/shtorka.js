@@ -41,7 +41,7 @@ function create(D){ var M=D.M, now=D.now||Date.now, change=D.change||function(){
     init:function(){ return Promise.resolve(M&&M.cfg?M.cfg():null).then(function(c){
         s.on=!!(c&&c.agent===1); s.ask=s.on&&c.ask===1; s.bridge=s.on&&c.bridge===1;
         if(s.on&&M.onUi) M.onUi(take); ch(); return s.on; },function(){ return false; }); },
-    open:function(src){ if(!s.on||s.pos!=='closed') return; var p=here(), off=s.offer;
+    open:function(src){ if(!s.on||s.pos!=='closed') return; root?.MarmaladeFX?.open(); var p=here(), off=s.offer;
       s.pos='half'; s.openedAt=now(); s.offer=null;
       if(p){ M.open(p,src==='offer'?'offer':'self'); M.pos(p,'closed','half'); }
       if(src==='offer'&&off&&p){ M.offer(p,'go',off.mo); run(M.turn(body(p,{offer:off.mo}))); }

@@ -218,7 +218,7 @@ let PHOTO=null;
 function pv(err){ if(!W) return; const b=W.querySelector('[data-pv]'); b.hidden=!PHOTO&&!err;
   b.innerHTML=err?'<span class="rk3t-err">'+esc(err)+'</span>':''; }
 function open(o){ o=o||{}; const C=ctx(); if(!C) return; if(o.L) L=o.L; else if(isTk(C)&&!L) L='А';
-  panel(); const was=W.classList.contains('on'); W.classList.add('on'); W.classList.remove('min'); if(o.full!=null||!was) W.classList.toggle('full',!!o.full); document.documentElement.classList.toggle('rk3t-full',W.classList.contains('full'));
+  panel(); const was=W.classList.contains('on'); if(!was) window.MarmaladeFX?.open(); W.classList.add('on'); W.classList.remove('min'); if(o.full!=null||!was) W.classList.toggle('full',!!o.full); document.documentElement.classList.toggle('rk3t-full',W.classList.contains('full'));
   if(W.classList.contains('full')&&!AIH()&&!FULLH){ try{ history.pushState({rk3tFull:1},'',location.href); FULLH=1; }catch(e){} } document.documentElement.classList.add('rk3t-open'); render();
   if(isDz(C)&&tok()&&!(DZS[dzKey(C)]&&DZS[dzKey(C)].ld)) dzLoad(C).then(()=>{ if(W&&W.classList.contains('on')&&!BUSY) render(); });
   if(!o.q&&wide()) setTimeout(()=>{ try{ W.querySelector('textarea').focus({preventScroll:true}); }catch(e){} },60);
@@ -293,7 +293,7 @@ function hiHTML(C){
    Одинаково для всех ветвей экспериментов. Сбой — без плашки, всё как раньше */
 function plusHTML(){ return '';   /* 08.12: модель выключена (решение владельца) — плашки «улучшенный наставник» нет */
   try{ const pd=!!(window.RK3P&&RK3P.paid&&RK3P.paid());
-  if(pd) return '<div class="rk3t-plus" role="note"><b>🎁 �Улучшенный наставник (бета) — подарок к РК3</b><ul><li>свои вопросы любыми словами — отвечает модель и сверяет числа с твоей задачей</li><li>наставник в пробном РК3 и на шагах 7–11</li><li>помнит, где тебе было трудно, и объясняет иначе</li><li>до 150 вопросов в день</li></ul><p>Если ответ показался неточным — нажми 👎, проверенные подсказки работают всегда.</p></div>';
+  if(pd) return '<div class="rk3t-plus" role="note"><b>🎁 �Улучшенный наставник (бета) — подарок к РК3</b><ul><li>свои вопросы любыми словами — отвечает модель и сверяет числа с твоей задачей</li><li>наставник в пробном РК3 и на шагах 7–11</li><li>помнит, где тебе было трудно, и объясняет иначе</li><li>до 150 вопросов в день</li></ul><p>Если ответ показался неточным — нажми 👎, проверенные подсказки работают всегда.</p></div>';
   return '<p class="rk3t-plus-f">Здесь — проверенные подсказки из разбора шага. Свои вопросы любыми словами разбирает улучшенный наставник — он в <a href="#/ng/rk3/buy">полной подготовке</a>.</p>'; }catch(e){ return ''; } }
 /* ДЗ: вход, согласие на модель, наставник выключен — вместо разговора карточка с одним действием */
 function dzGate(C){ const st=DZS[dzKey(C)];
