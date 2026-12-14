@@ -89,8 +89,8 @@ function chips0(C){ if(!C) return [];
   return a; }
 
 /* у чертежа — вопросы шага Мармелада (ответ сразу, из разбора), у ДЗ — ещё защита; [подпись, вопрос|null, особое] */
-const LKKEEP=['what','next','why','show','3d'];   /* 14.12: у чертежа — минимум: что делаем, почему так, покажи на чертеже, 3D (на условии — что дано и с чего начнём) */
-function lkChips(C){ let L=[]; try{ L=LUKA.chips(); }catch(e){} const seen={}; L=L.filter(x=>LKKEEP.includes(x.id)&&x.q!=='Что дальше?'&&!seen[x.q]&&(seen[x.q]=1)).sort((a,b)=>LKKEEP.indexOf(a.id)-LKKEEP.indexOf(b.id)); if(L.some(x=>x.id==='3d')) L=L.filter(x=>x.id!=='show');   /* 14.12: «Покажи на чертеже» и «Покажи в 3D» — одна кнопка «Покажи»: 3D сам подсвечивает точки шага */
+const LKKEEP=['explain','what','next','why','show','3d'];   /* 14.12: у чертежа — минимум: что делаем, почему так, покажи на чертеже, 3D (на условии — что дано и с чего начнём) */
+function lkChips(C){ let L=[]; try{ L=LUKA.chips(); }catch(e){} const seen={}; L=L.filter(x=>LKKEEP.includes(x.id)&&x.q!=='Что дальше?'&&!seen[x.q]&&(seen[x.q]=1)).sort((a,b)=>LKKEEP.indexOf(a.id)-LKKEEP.indexOf(b.id)); if(L.some(x=>x.id==='3d')) L=L.filter(x=>x.id!=='show'); if(L.some(x=>x.id==='explain')) L=L.filter(x=>x.id!=='what');   /* «Объясни шаг» и «Что делаем?» — одно и то же */   /* 14.12: «Покажи на чертеже» и «Покажи в 3D» — одна кнопка «Покажи»: 3D сам подсвечивает точки шага */
   const a=L.map(x=>[x.id==='3d'||x.id==='show'?'Покажи':x.q,null,'lk:'+x.id]);
   if(isDz(C)){ if(/^ig[56]$/.test(C.dz)) a.push(['Защита точек','Научи защищать точки']); a.push(['Готовлюсь к защите','Готовлюсь к защите этого ДЗ — задай мне вопрос и проверь ответ.']); }
   return a; }
