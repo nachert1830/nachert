@@ -100,6 +100,8 @@ function create(D){ D=D||{};
     turn:function(b){ return conf().then(function(c){ if(c.agent!==1) return null; return req('POST','/api/agent/turn',b).then(function(d){ if(d&&d.ui) emitUi(d.ui); return d; }); }); },
     /* 👍/👎 ответу модели (AGENT_ASK_MODEL; только если в ответе ui.ask.rate) — в кэш выученного агента */
     rate:function(did,good){ return conf().then(function(c){ if(c.agent!==1||typeof did!=='string') return null; return req('POST','/api/agent/rate',{decision_id:did, good:good===true}); }); },
+    /* шторка (new/shtorka.js): включён ли агент — {agent, ask, bridge}; без входа / 404 / out:0 — нули, запрос конфига тот же (один на вкладку) */
+    cfg:function(){ return conf().then(function(c){ return {agent:c.out===1&&c.agent===1?1:0, ask:c.out===1&&c.ask===1?1:0, bridge:c.out===1&&c.bridge===1?1:0}; }); },
     onUi:function(cb){ if(typeof cb==='function') subs.push(cb); return function(){ subs=subs.filter(function(x){ return x!==cb; }); }; },
     consent:function(){ return conf().then(function(c){ return c.bridge?req('GET','/api/agent/consent'):null; }); },
     agree:function(ver,lid){ return conf().then(function(c){ return c.bridge?req('POST','/api/agent/consent',{ver:ver, scope:'behavior', lid:lid}):null; }); },
