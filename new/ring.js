@@ -21,6 +21,8 @@ function mount(host,o){
     a.innerHTML='<span class="rg-f"><i class="rg-k"></i><b class="rg-n"></b><em class="rg-d" aria-hidden="true"></em></span><span class="rg-b" aria-hidden="true"></span>';
     ring.appendChild(a);pool.push({el:a,idx:null,f:a.firstChild,b:a.lastChild});}
 
+  var active=false;
+  function engage(){ active=true; window.MarmaladeFX?.unlock(); }
   var p=o.start||0, vel=0, target=null, raf=0, R=0, cw=0, drag=null, moved=false, lastFront=-1;
   function layout(){var w=stage.clientWidth;cw=Math.max(96,Math.min(190,w*0.29));
     var q=1/2/Math.tan(Math.PI/slots)*1.08;
@@ -43,7 +45,7 @@ function mount(host,o){
     var fi=mod(Math.round(p),n);
     if(fi!==lastFront){lastFront=fi;var it=items[fi];sec.textContent=it.sec||'';host.dataset.cur=fi;
       if(o.onFront) o.onFront(it,fi);
-      if(drag||vel) try{window.FX&&FX.buzz&&FX.buzz('tick');}catch(e){}}
+      if(active) window.MarmaladeFX?.tick(fi);}
   }
   /* копия /new/ (30.11): время кадра настоящее — на медленном телефоне кольцо не «тормозит»; инерция длиннее, пружина без рывка */
   var lastT=0;
@@ -54,14 +56,14 @@ function mount(host,o){
       else if(Math.abs(p-Math.round(p))>0.001) target=Math.round(p);
     }
     render();
-    if(drag||target!=null||Math.abs(vel)>0.02) raf=requestAnimationFrame(loop); else lastT=0;}
+    if(drag||target!=null||Math.abs(vel)>0.02) raf=requestAnimationFrame(loop); else {lastT=0;active=false;}}
   function kick(){if(!raf) raf=requestAnimationFrame(loop);}
-  function go(i,instant){var t=Math.round(p)+((mod(i-Math.round(p),n)+n/2)%n-n/2);   /* короче по кругу */
+  function go(i,instant){if(instant) active=false;var t=Math.round(p)+((mod(i-Math.round(p),n)+n/2)%n-n/2);   /* короче по кругу */
     t=Math.round(t);if(instant||RM){p=t;vel=0;target=null;render();return;}target=t;kick();}
-  function by(d){go(mod(Math.round(target!=null?target:p)+d,n));}
+  function by(d){engage();go(mod(Math.round(target!=null?target:p)+d,n));}
 
   /* палец и мышь */
-  stage.addEventListener('pointerdown',function(e){if(e.button>0) return;drag={x:e.clientX,y:e.clientY,p0:p,t:performance.now(),lx:e.clientX,lt:performance.now(),v:0,id:e.pointerId,on:false};moved=false;target=null;vel=0;});
+  stage.addEventListener('pointerdown',function(e){if(e.button>0) return;engage();drag={x:e.clientX,y:e.clientY,p0:p,t:performance.now(),lx:e.clientX,lt:performance.now(),v:0,id:e.pointerId,on:false};moved=false;target=null;vel=0;});
   stage.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id) return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.on){if(Math.abs(dx)<6&&Math.abs(dy)<6) return;if(Math.abs(dy)>Math.abs(dx)){drag=null;return;}drag.on=true;moved=true;try{stage.setPointerCapture(e.pointerId);}catch(_){}}
     var per=cw*0.8, now=performance.now();p=drag.p0-dx/per;
@@ -70,8 +72,8 @@ function mount(host,o){
   stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
   stage.addEventListener('click',function(e){var a=e.target.closest('.rg-c');if(moved){e.preventDefault();moved=false;return;}
     if(!a) return;var s=pool.find(function(x){return x.el===a;});if(!s) return;
-    if(Math.abs(s.idx-p)>0.5){e.preventDefault();target=s.idx;kick();}});
-  stage.addEventListener('wheel',function(e){var d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:(e.shiftKey?e.deltaY:0);if(!d) return;
+    if(Math.abs(s.idx-p)>0.5){engage();e.preventDefault();target=s.idx;kick();}});
+  stage.addEventListener('wheel',function(e){var d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:(e.shiftKey?e.deltaY:0);if(!d) return;engage();
     e.preventDefault();target=null;p+=d/(cw*0.9);clearTimeout(stage._w);stage._w=setTimeout(function(){target=Math.round(p);kick();},90);kick();},{passive:false});
   stage.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){e.preventDefault();by(1);}else if(e.key==='ArrowLeft'){e.preventDefault();by(-1);}
     else if(e.key==='Enter'){var f=pool.find(function(x){return x.el.classList.contains('front');});if(f){e.preventDefault();location.href=f.el.href;}}});
@@ -79,7 +81,7 @@ function mount(host,o){
   layout();
   /* 07.12: кольцо открывается сразу на своей карточке — без «докрутки» при каждом входе (выглядело как лаг) */
   p=o.start||0;render();
-  return {go:go,by:by,get cur(){return mod(Math.round(p),n);},destroy:function(){if(raf) cancelAnimationFrame(raf);if(ro) ro.disconnect();}};
+  return {go:go,by:by,get cur(){return mod(Math.round(p),n);},destroy:function(){clearTimeout(stage._w);if(raf) cancelAnimationFrame(raf);if(ro) ro.disconnect();}};
 }
 window.RING={mount:mount};
 })();
