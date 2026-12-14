@@ -8,10 +8,10 @@ function serve(){ return new Promise(res=>{ const s=http.createServer((q,r)=>{ l
   const p=path.join(ROOT,f); if(!p.startsWith(ROOT)||!fs.existsSync(p)||fs.statSync(p).isDirectory()){ r.writeHead(404); return r.end(); }
   r.writeHead(200,{'content-type':TYPES[path.extname(p)]||'application/octet-stream'}); fs.createReadStream(p).pipe(r); }).listen(0,'127.0.0.1',()=>res(s)); }); }
 /* стаб сервера агента: только /api/agent/*, остальное — как было */
-function stub(cfg){ window.CLUB_API='https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net'; localStorage.setItem('lk_tok',JSON.stringify('t'.repeat(32)));
+function stub(cfg){ const pass=cfg.pass; if(!pass){ window.CLUB_API='https://d5d8eabs4lpi7jqnu2ha.4kscn31j.apigw.yandexcloud.net'; localStorage.setItem('lk_tok',JSON.stringify('t'.repeat(32))); }
   localStorage.setItem('nch-preview-ok','1'); window.__AG=[]; const F=window.fetch.bind(window);
   window.fetch=function(u,o){ const s=String(typeof u==='string'?u:u&&u.url||''), m=/\/api\/agent\/(\w+)/.exec(s);
-    if(!m) return s.indexOf(window.CLUB_API)===0?Promise.resolve(new Response('{}',{status:404})):F(u,o);   /* прочий API сайта — «нет», в сеть не ходим */
+    if(!m) return !pass&&s.indexOf(window.CLUB_API)===0?Promise.resolve(new Response('{}',{status:404})):F(u,o);   /* прочий API сайта — «нет», в сеть не ходим */
     const b=o&&o.body?JSON.parse(o.body):null; window.__AG.push({p:m[1], b});
     const J=d=>Promise.resolve(new Response(JSON.stringify(d),{status:200, headers:{'content-type':'application/json'}}));
     if(m[1]==='cfg') return J(cfg);
@@ -59,6 +59,35 @@ async function run(){ const bad=[], B=m=>bad.push(m), srv=await serve(), base='h
     ({pg, errs}=await page({out:1, agent:1, ask:1},'#/dz'));
     if(!(await pg.evaluate(()=>document.getElementById('view')&&document.getElementById('view').children.length>0))) B('#/dz не открылась');
     errs.forEach(B); await pg.close();
+    /* 6. страница задачи РК3 (perp, бесплатна): колода сообщает шаг — here() не null; вопрос из шторки и из старого чата — в /turn; ушёл — here() null */
+    { const pg=await br.newPage({viewport:{width:375, height:740}}), errs=[];
+      pg.on('pageerror',e=>errs.push('JS: '+e.message)); pg.on('console',m=>{ if(m.type()==='error'&&!/Failed to load resource|net::ERR|Content Security Policy/.test(m.text())) errs.push('console: '+m.text()); });
+      await pg.addInitScript(()=>{ try{ localStorage.setItem('nch-preview-ok','1'); localStorage.setItem('lab_force_e4-predict','next'); if(navigator.serviceWorker) navigator.serviceWorker.register=()=>new Promise(()=>{}); }catch(e){} });
+      const S=await require('./rk3.js')._srv(pg,base);
+      await pg.goto(base+'new/'); await pg.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },S.token);
+      await pg.addInitScript(stub,{out:1, agent:1, ask:1, pass:1});
+      await pg.goto(base+'new/?t=1#/ng/rk3/p/perp'); await pg.waitForSelector('.sht-launch',{timeout:8000}).catch(()=>B('РК3: нет кнопки шторки'));
+      await pg.waitForFunction(()=>window.Marmelad&&Marmelad.here(),null,{timeout:8000}).catch(()=>{});
+      const h=await pg.evaluate(()=>Marmelad.here());
+      if(!h||h.t!=='perp'||!Number.isInteger(h.seed)||!Number.isInteger(h.k)) B('РК3: here() не знает шаг задачи: '+JSON.stringify(h));
+      await pg.waitForFunction(()=>window.__AG.some(x=>x.p==='ev'&&x.b&&x.b.at),null,{timeout:5000}).catch(()=>{});   /* /ev уходит с задержкой 1,5 с */
+      const at=await pg.evaluate(()=>window.__AG.filter(x=>x.p==='ev'&&x.b&&x.b.at).map(x=>x.b.at));
+      if(!at.length||at[0].t!=='perp'||at[0].state!=='closed') B('РК3: /ev без at (where не ушёл): '+JSON.stringify(at));
+      await pg.click('.sht-launch'); await pg.waitForSelector('.sht-panel:not([hidden]) .sht-input',{timeout:3000}).catch(()=>B('РК3: нет поля вопроса'));
+      await pg.fill('.sht-input','С чего начать?'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(800);
+      let tn=await pg.evaluate(()=>window.__AG.filter(x=>x.p==='turn').map(x=>x.b));
+      if(!tn.length||tn[0].text!=='С чего начать?'||tn[0].task.id!=='perp') B('РК3: вопрос из шторки не ушёл в /turn: '+JSON.stringify(tn));
+      await pg.keyboard.press('Escape');
+      /* старый чат: вопрос по задаче — в Marmelad.ask */
+      const old=await pg.evaluate(async()=>{ if(!window.MM) return 'нет MM'; try{ await (MM.ready&&MM.ready()); }catch(e){}
+        const a=MM.ask('Почему след плоскости горизонтален?',{remote:true, where:location.hash}); if(!a||a.via!=='agent'||typeof a.remote!=='function') return 'чат не отдал вопрос агенту: '+(a&&a.via);
+        const r=await a.remote(); return r&&r.via==='agent'?'':'ответ агента не пришёл в чат'; });
+      if(old) B('РК3, старый чат: '+old);
+      tn=await pg.evaluate(()=>window.__AG.filter(x=>x.p==='turn').map(x=>x.b));
+      if(tn.length<2||!/след/.test(tn[1].text||'')) B('РК3: вопрос старого чата не ушёл в /turn');
+      await pg.goto(base+'new/#/'); await pg.waitForTimeout(500);
+      if(await pg.evaluate(()=>Marmelad.here())) B('РК3: ушёл со страницы задачи — here() не сброшен');
+      errs.forEach(B); await pg.close(); }
   } finally { await br.close(); srv.close(); }
   return bad; }
 module.exports={run};
