@@ -22,7 +22,7 @@ function mount(host,o){
     ring.appendChild(a);pool.push({el:a,idx:null,f:a.firstChild,b:a.lastChild});}
 
   var active=false;
-  function engage(){ active=true; window.MarmaladeFX?.unlock(); }
+  function engage(){ active=true; }
   var p=o.start||0, vel=0, target=null, raf=0, R=0, cw=0, drag=null, moved=false, lastFront=-1;
   function layout(){var w=stage.clientWidth;cw=Math.max(96,Math.min(190,w*0.29));
     var q=1/2/Math.tan(Math.PI/slots)*1.08;
@@ -45,7 +45,7 @@ function mount(host,o){
     var fi=mod(Math.round(p),n);
     if(fi!==lastFront){lastFront=fi;var it=items[fi];sec.textContent=it.sec||'';host.dataset.cur=fi;
       if(o.onFront) o.onFront(it,fi);
-      if(active) window.MarmaladeFX?.tick(fi);}
+      if(active) window.MarmaladeFX?.tick();}
   }
   /* копия /new/ (30.11): время кадра настоящее — на медленном телефоне кольцо не «тормозит»; инерция длиннее, пружина без рывка */
   var lastT=0;

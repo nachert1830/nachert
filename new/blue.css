@@ -526,7 +526,7 @@ body.inplayer .mmg-b:not(.gbot-in):not(.mm-free){bottom:calc(var(--ctrlh,64px) +
 #hdr .hlogo:active{transform:scale(.95)!important}
 #hdr #theme{grid-column:1;grid-row:1;justify-self:start}
 #hdr #lkMe,#hdr .gcab{grid-column:3;grid-row:1;justify-self:end}
-#hdr .hright>*:not(#theme):not(#lkMe):not(.gcab):not(#rk3Hdr){display:none!important}
+#hdr .hright>*:not(#theme):not(#lkMe):not(.gcab):not(#rk3Hdr):not(#sndBtn){display:none!important}
 /* тема: круглая кнопка как у кабинета; один значок — луна в светлой, солнце в тёмной; смена — поворот и растворение */
 #hdr #theme.thm2{position:relative;display:grid!important;place-items:center;width:38px!important;min-width:38px;height:38px!important;padding:0!important;border-radius:50%!important;
   border:0!important;background:var(--surf)!important;box-shadow:inset 0 0 0 1.5px var(--line2)!important;color:var(--ink)!important;cursor:pointer;overflow:hidden;transform:none!important}
@@ -1124,6 +1124,7 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
 .bh .bn-cap svg{display:block;width:100%;height:100%}
 .bh .bn-monge{top:auto}
 /* кнопка звука — рядом с луной */
+#hdr .hright #sndBtn{display:grid!important;place-items:center}
 #hdr #sndBtn{grid-column:1;grid-row:1;justify-self:start;margin-left:46px}
 @media (max-width:440px){#hdr #sndBtn{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;display:grid;place-items:center;margin-left:44px}}
 @media (max-width:400px){#hdr #sndBtn{width:36px;height:36px;min-width:36px;min-height:36px;margin-left:41px}}
