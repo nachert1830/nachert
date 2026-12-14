@@ -112,6 +112,8 @@ async function ai(c,text,signal){const t=(()=>{try{return localStorage.getItem('
     const j=await r.json().catch(()=>({}));
     if(r.status===401)return {text:'Сессия закончилась — <a href="../lk/#/login">войди снова</a>.',login:true};
     if(j.needAiConsent)return {consent:true};
+    /* 14.12: наставник ДЗ не подключён или отдыхает (503) — вопрос уходит старшей модели чата (Яндекс через рантайм Мармелада-2, MM_YA) */
+    if(r.status===503&&window.MM)return {mm:true};
     if(!r.ok)return {text:esc(j.error||'Не получилось ответить.')+' '+ASK_HTML+'?',miss:true};
     /* сервер пропускает ответ через фильтр честности: verdict, sources */
     if(j.verdict==='unknown'||!String(j.reply||'').trim())return {text:'Не знаю точно. '+ASK_HTML+'?',miss:true};

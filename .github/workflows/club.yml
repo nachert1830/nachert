@@ -100,7 +100,7 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           MM_FREE_DAY: ${{ vars.MM_FREE_DAY }}
           MM_PRO_DAY: ${{ vars.MM_PRO_DAY }}
-          MM_DAY_RUB: ${{ vars.MM_DAY_RUB }}
+          MM_DAY_RUB: ${{ vars.MM_DAY_RUB || '150' }}   # потолок ₽ в сутки старшей модели чата
           LUKA_KEY_SHA256: ${{ vars.LUKA_KEY_SHA256 }}
           TUTOR_MODEL: ${{ vars.TUTOR_MODEL }}
           TUTOR_LIGHT_MODEL: ${{ vars.TUTOR_LIGHT_MODEL }}
@@ -153,7 +153,7 @@ jobs:
           # AGENT_FOREIGN_CONSENT: '0' — согласия оформляет владелец; '1' — Haiku только для ученика с согласием моста.
           AGENT_FOREIGN: '0'        # Haiku (за рубеж) — нет согласия владельца на передачу; цифры замера — docs/agent/READINESS.md
           AGENT_FOREIGN_CONSENT: '0'
-          MM_YA: 'off'
+          MM_YA: 'on'               # 14.12, решение владельца: старшая модель чата и звёздочки — Яндекс через рантайм Мармелада-2 (lib/agent/mm-ya.js)
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте
         if: steps.ready.outputs.ok == 'yes'

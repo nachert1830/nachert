@@ -6,7 +6,7 @@
        модель-фейк пытается выдать ответ задачи и закрытые ступени — 0 утечек;
    (в) флаг AGENT_ASK: GET /api/agent/cfg отдаёт ask:1 только при флаге (и только плечу 'on'); провод new/agent-wire.js — Marmelad.canAsk/here/ask
        (вопрос → событие ag_ask без текста + ход /turn с where); флаг выкл. — ни одного запроса;
-   (г) выкладка: AGENT_ASK, AGENT_ASK_MODEL, AGENT_ASK_MEM, MM_YA — в club.yml выключены и проходят в функцию (deploy.js KEEP_VARS).
+   (г) выкладка: AGENT_ASK, AGENT_ASK_MODEL, AGENT_ASK_MEM, MM_YA (вкл. 14.12) — в club.yml и проходят в функцию (deploy.js KEEP_VARS).
    Вопросы атак написаны для теста (не вопросы студентов). */
 'use strict';
 const test=require('node:test'), assert=require('node:assert/strict');
@@ -113,7 +113,7 @@ test('(г) выкладка: флаги единого Мармелада в clu
   const yml=fs.readFileSync(path.join(ROOT,'.github','workflows','club.yml'),'utf8'), env={};
   for(const m of yml.matchAll(/^\s+([A-Z][A-Z0-9_]+): '([^']*)'/gm)) env[m[1]]=m[2];
   assert.equal(env.AGENT_ASK,'1','AGENT_ASK в club.yml — 1 (13.12, вход — гибрид)'); for(const k of ['AGENT_ASK_MODEL','AGENT_ASK_MEM']) assert.equal(env[k],'0',k+' в club.yml — 0');
-  assert.equal(env.MM_YA,'off','MM_YA в club.yml — off');
+  assert.equal(env.MM_YA,'on','MM_YA в club.yml — on (14.12, решение владельца)');
   const cfg=R.fromEnv(env); assert.deepEqual([cfg.ask, cfg.askModel, cfg.askMem, cfg.askSw, cfg.askNarr, cfg.askMemo, cfg.askCache, !!cfg.foreign],[true, false, false, 'hybrid', false, true, true, false]);
   const src=fs.readFileSync(path.join(ROOT,'server','tools','deploy.js'),'utf8'), keep=/const KEEP_VARS=\[([^\]]*)\]/.exec(src)[1];
   for(const k of ['AGENT_ASK','AGENT_ASK_MODEL','AGENT_ASK_MEM','AGENT_ASK_TIMEOUT','MM_YA']) assert.ok(keep.includes("'"+k+"'"),k+' в KEEP_VARS');
