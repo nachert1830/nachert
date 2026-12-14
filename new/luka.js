@@ -310,7 +310,9 @@ async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   toServer({src:c.src,kind:'miss',q:text.slice(0,300),conf:Math.round((OPEN.lastConf||0)*100)});
   const inbox=LS.get('luka_inbox',[]);inbox.push({q:text.slice(0,300),src:c.src,k:c.k,t:Date.now()});LS.set('luka_inbox',inbox.slice(-100));
   /* сначала — карта знаний и построения (теория курса, «покажи в 3D», «построй натуральную величину»): без сети и без входа */
-  try{const mm=window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){track('mm',{via:mm.via,src:c.src});if(OPEN.dlg){OPEN.dlg.ask(text,{answer:mm});return;}return mmShow(mm,text);}}catch(e){}
+  /* 14.12: развёрнутый вопрос «почему / зачем / объясни» (≥ 5 слов) — модели, а не заготовке словаря (заготовка отвечала не на тот вопрос) */
+  const why=/(почему|зачем|объясни|как так|в ч[её]м смысл|для чего)/i.test(text)&&String(text).trim().split(/\s+/).length>=5;
+  try{const mm=!why&&window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){track('mm',{via:mm.via,src:c.src});if(OPEN.dlg){OPEN.dlg.ask(text,{answer:mm});return;}return mmShow(mm,text);}}catch(e){}
   /* наставник (вошедшим) или старшая модель — асинхронно, своим ходом: новый вопрос этот ответ отменит */
   if(OPEN.dlg){OPEN.dlg.ask(text,{remote:async signal=>{const r=await ai(c,text,signal);if(r.aborted)return null;if(r.mm)return {next:true};return {luka:r,t:'',via:r.ai?'tutor':'none'};}});return;}
   say('',{typing:true});mood(pen,'think');const r=await ai(c,text);if(!OPEN)return;
