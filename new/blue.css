@@ -1194,3 +1194,7 @@ section.rk3g{background:linear-gradient(135deg,#4aa3ff 0%,#2f8cff 55%,#1f6fe0 10
 @media (max-width:1079px){ #view .igb-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} }
 /* 08.12: портрет Монжа на широкой плашке (планшет, ноутбук, ПК) — по высоте плашки, голова под снежной шапкой видна, как на телефоне */
 @media (min-width:760px){ .bh .bn-monge{width:auto!important;height:92%;right:2%} }
+/* 14.12: на компьютере снежная шапка лежит ровно — по всей ширине плашки одной высоты, скруглённые края картинки уходят за край плашки */
+@media (min-width:900px){
+  .bh img.bn-cap{top:-14px;left:-9%;width:118%;height:52px;object-fit:fill}
+}
