@@ -225,7 +225,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const want=['figx','tocyl','lsx','monge'].filter(id=>RK3P.MAIN.some(T=>T.id===id)).length;   /* новые шаги, которые есть в плане */
     if(on&&nw.length!==want) return 'пометок «new» '+nw.length+' (нужно '+want+')';
     for(const x of nw){ const a=x.closest('a').getBoundingClientRect(), r=x.getBoundingClientRect(); if(r.left<a.left||r.right>a.right||r.top<a.top||r.bottom>a.bottom) return 'пометка «new» вылезает за строку'; }
-    if(on&&(!nn||nn.closest('.rkq-hero')||!nn.querySelector('[data-rk3nnx]'))) return 'сообщение о новых шагах: нет, внутри синего блока или без крестика';
+    if(nn) return 'осталась плашка «Добавили шаги» (убрана 14.12)';
     return n!==N?'шагов '+n+' (нужно '+(N-1)+' + пробный РК3)':document.querySelector('.rkq-steps li.lock')?'замки при доступе':extra?'лишние блоки на плане: '+extra:/билет/i.test(txt)?'на плане есть слово «билет»':null; },'план РК3');
   /* 05.12, скорость: встроенный снимок плана (мгновенный первый показ, tools/rk3-snap.js) — те же шаги, что у живого плана */
   await chk('#/ng/rk3',()=>{ const t=document.getElementById('rk3snap0'); if(!t) return 'нет встроенного снимка плана';
