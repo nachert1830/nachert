@@ -65,32 +65,77 @@ function sound(kind,gain,pitch){
     src.start(); playing.add(src);
   }catch(_){}
 }
-function pulse(pattern){
-  if(off('mm_haptic_off')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+// Motion preferences control animation. Tactile feedback has its own opt-out.
+function telegram(){
+  const app=window.Telegram?.WebApp;
+  if(!app?.HapticFeedback||!['ios','android','android_x'].includes(app.platform)) return null;
+  if(app.isVersionAtLeast&&!app.isVersionAtLeast('6.1')) return null;
+  return app.HapticFeedback;
+}
+function appleTouch(){
+  return !navigator.vibrate && !telegram() &&
+    (/iPhone|iPod|iPad/.test(navigator.userAgent||'') ||
+      (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+}
+let label=null, retryUntil=0;
+function pulse(kind,ms){
+  if(document.hidden||off('mm_haptic_off')) return false;
   try{
-    if(typeof FX!=='undefined'&&FX.buzz) FX.buzz(pattern);
-    else navigator.vibrate?.(pattern==='light'?10:6);
-  }catch(_){}
+    const h=telegram();
+    if(h){
+      if(kind==='selection') h.selectionChanged();
+      else h.impactOccurred(kind==='step'?'soft':'light');
+      return true;
+    }
+  }catch(_){} // A stale bridge must not prevent the browser fallback.
+  try{
+    if(typeof navigator.vibrate==='function'){
+      // Touch activation can arrive on pointerup, after the first drag frame.
+      const ok=navigator.vibrate(ms)!==false;
+      retryUntil=!ok&&kind==='selection' ? performance.now()+180 : 0;
+      return ok;
+    }
+    if(!appleTouch()) return false;
+    // Older iOS versions only. New WebKit may ignore programmatic switches.
+    if(!label){
+      const sw=document.createElement('input');
+      sw.type='checkbox';
+      if(!('switch' in sw)) return false;
+      sw.setAttribute('switch',''); sw.tabIndex=-1;
+      label=document.createElement('label');
+      label.setAttribute('aria-hidden','true');
+      label.style.cssText='position:fixed;left:-100px;top:0;opacity:0;pointer-events:none';
+      label.addEventListener('click',e=>e.stopPropagation());
+      label.appendChild(sw); document.body.appendChild(label);
+    }
+    label.click();
+    return true;
+  }catch(_){return false;}
+}
+function release(){
+  if(retryUntil>performance.now()) pulse('selection',16);
+  retryUntil=0;
 }
 function open(){
   const now=performance.now();
   if(document.hidden||navigator.userActivation?.hasBeenActive===false||now-lastOpen<650) return;
   lastOpen=now;
-  unlock(); pulse('light'); sound('open',1,1);
+  unlock(); pulse('light',16); sound('open',1,1);
 }
 function tick(){
   const now=performance.now();
-  if(document.hidden||now-lastTick<46) return;
+  const gap=now-lastTick;
+  if(document.hidden||gap<43) return;
   lastTick=now;
-  pulse('tick');
+  pulse('selection',gap<90?11:16);
 }
 let lastStep=-Infinity;
 function step(){
   const now=performance.now();
   if(document.hidden||now-lastStep<85) return;
   lastStep=now;
-  pulse('tick');
+  pulse('step',18);
   if(!muted()){ unlock(); sound('step',1,1); }
 }
-window.MarmaladeFX={open,tick,step,silence};
+window.MarmaladeFX={open,tick,step,silence,release,appleTouch};
 })();

@@ -7201,7 +7201,7 @@ function mount(root,t,opt){
       (g.length?g.map(x=>`<div class="hl-t"><b>${x.t}.</b> ${x.d}</div>`).join(''):`<div class="hl-t">Посмотри на чертёж: цветом и толщиной выделено то, что добавилось на этом шаге. Если непонятно, откуда оно взялось, вернись на шаг назад.</div>`)+
       `<div class="hl-b">${k>0?'<button type="button" class="btn ghost hl-back">← Шаг назад'+(prev?': '+prev:'')+'</button>':''}<button type="button" class="btn ghost hl-find">Найти объяснение</button></div></div>`;
   }
-  function go(k){ S.help=false; try{ if(window.FX&&k!==S.k) FX.buzz(8); }catch(e){} S.k=Math.max(0,Math.min(N(),k)); S.done=false; posSet(); render(); if(opt.onStep) opt.onStep(S); }
+  function go(k){ S.help=false; S.k=Math.max(0,Math.min(N(),k)); S.done=false; posSet(); render(); if(opt.onStep) opt.onStep(S); }
   function bind(){
     const grip=root.querySelector('.pl-grip');
     if(grip){ const side=root.querySelector('.pl-side'), paper=root.querySelector('.pl-paper'); let d=null;
@@ -30798,7 +30798,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
     CAM.step({draw:fw,frame:null /* 09.12, владелец: камера не двигается */}); }catch(_){} };
   const step=d=>{ if(!CUR.sq) return; if(/* S4: e4-predict */d>0&&window.LABUI&&LABUI.gate(CUR,id,CUR.k+1,upd)) return; const k0=CUR.k;
     if(d<0&&k0<0){ const pv=prevTopic(T); if(pv){ BACK=pv.id; if(window.GEM&&GEM.unpin) GEM.unpin(); location.hash=HR('ng','rk3','p',pv.id); } return; }
-    if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; reach(); try{ FX.buzz('tick'); }catch(_){} upd(); camStep(true); return; }
+    if(d>0&&CUR.mode==='try'&&k0>=0&&!CUR.rev[k0]){ CUR.rev[k0]=true; reach(); window.MarmaladeFX?.tick(); upd(); camStep(true); return; }
     if(d>0&&k0>=N()-1){ const b=v.querySelector('#rk3Sol [data-sfin]'); if(b) b.click(); return; }
     CUR.k=clamp(k0+d,-1,N()-1); if(CUR.k===k0) return; try{ SND.step(); }catch(_){} reach(); upd(); camStep(d>0&&(CUR.mode!=='try'||!!CUR.rev[CUR.k])); };
   /* репетитор (rk3tutor.js): «Открыть шаг N» — переход к шагу; в «реши сам» открытый так шаг считается сверенным */
@@ -31538,7 +31538,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=22"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=2"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=2"></script><script src="shtorka.js?v=2"></script><script src="ring.js?v=6"></script>
+<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=22"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=2"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=2"></script><script src="ring.js?v=7"></script>
 <script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=7"></script><script src="prepdz.js?v=6"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -33534,8 +33534,25 @@ function nbRing(v,o){
    ${o.more||''}`});
   NEXT=null;
   if(!window.RING) return;
-  const R=RING.mount($('nbRing'),{items,start,label:o.subj+' · тетрадь',onFront:(it)=>{ ST.set(key,it.n); try{ sessionStorage.setItem(key,it.n); }catch(e){} const c=$('nbCur'), b=$('nbOpen'); if(c) c.textContent=it.n; if(b){ b.href=it.href; b.firstChild.textContent=o.open+' '+it.n+' '; } }});
+  // A native number chooser on iPhone where inertial scroll haptics are OS-controlled.
+  let picker=null;
+  if(window.MarmaladeFX?.appleTouch?.()&&items.length){
+    const count=$('nbCur').parentNode;
+    picker=document.createElement('select');
+    picker.setAttribute('aria-label','Выбрать номер задания');
+    picker.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px';
+    count.style.position='relative';
+    count.style.padding='9px 0 9px 6px';
+    count.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" style="vertical-align:middle;margin-left:4px"><path d="M3 6l5 5 5-5" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round"/></svg>');
+    items.forEach((it,i)=>picker.add(new Option(it.aria||('№ '+it.n),String(i))));
+    picker.selectedIndex=start;
+    picker.onfocus=()=>count.style.outline='2px solid var(--acc,#2465dd)';
+    picker.onblur=()=>count.style.outline='';
+    count.appendChild(picker);
+  }
+  const R=RING.mount($('nbRing'),{items,start,label:o.subj+' · тетрадь',onFront:(it,i)=>{ if(picker) picker.selectedIndex=i; ST.set(key,it.n); try{ sessionStorage.setItem(key,it.n); }catch(e){} const c=$('nbCur'), b=$('nbOpen'); if(c) c.textContent=it.n; if(b){ b.href=it.href; b.firstChild.textContent=o.open+' '+it.n+' '; } }});
   const f=$('nbJump'), inp=$('nbNum');
+  if(picker) picker.onchange=()=>{ if(picker.selectedIndex<0) return; clearTimeout(inp._t); inp.value=''; R.go(picker.selectedIndex,true); };
   const jump=()=>{ const n=parseInt(inp.value,10); const i=items.findIndex(it=>it.n===n); if(i>=0&&R) R.go(i); else if(inp.value) { f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); } };
   inp.addEventListener('input',()=>{ clearTimeout(inp._t); inp._t=setTimeout(jump,350); });
   f.addEventListener('submit',e=>{ e.preventDefault(); const n=parseInt(inp.value,10), it=items.find(x=>x.n===n); if(it) nav(it.href); });
@@ -38168,8 +38185,8 @@ const EPX=(function(){
       const box=el.querySelector('[data-epx-ep]'); render(box,t,Math.min(k,n),k>n); sw(box);
       if(ro) ro.disconnect(); if(window.ResizeObserver){ ro=new ResizeObserver(()=>{ if(box.isConnected) render(box,t,Math.min(k,n),k>n); }); ro.observe(box); }
       const now=el.querySelector('.lx-v li.now'); if(now&&o.scroll!==false) try{ const s=now.closest('.epx-side'); if(s&&s.scrollHeight>s.clientHeight) s.scrollTop=now.offsetTop-s.offsetTop-40; }catch(e){} }
-    function go(d){ const n=get()[ti].steps.length; k=Math.max(0,Math.min(n+1,k+d)); paint(); if(o.onStep) o.onStep(k); }
-    el.addEventListener('click',e=>{ if(o.click&&o.click(e)){ paint(); return; } if(e.target.closest('[data-epx-done]')&&o.done){ o.done.go(); return; } const kd=e.target.closest('[data-epx-k]'); if(kd){ k=+kd.dataset.epxK; paint(); if(o.onStep) o.onStep(k); return; }
+    function go(d){ const n=get()[ti].steps.length, before=k; k=Math.max(0,Math.min(n+1,k+d)); if(k!==before) window.MarmaladeFX?.tick(); paint(); if(o.onStep) o.onStep(k); }
+    el.addEventListener('click',e=>{ if(o.click&&o.click(e)){ paint(); return; } if(e.target.closest('[data-epx-done]')&&o.done){ o.done.go(); return; } const kd=e.target.closest('[data-epx-k]'); if(kd){ if(k!==+kd.dataset.epxK) window.MarmaladeFX?.tick(); k=+kd.dataset.epxK; paint(); if(o.onStep) o.onStep(k); return; }
       { const ep=e.target.closest('[data-epx-ep]'); if(ep){ if(ep.dataset.swiped) return; if(k<=get()[ti].steps.length) go(1); return; } }
       const b=e.target.closest('[data-epx-go],[data-epx-t]'); if(!b) return;
       if(b.dataset.epxT!=null){ ti=+b.dataset.epxT; k=0; paint(); if(o.onTab) o.onTab(ti); return; }
