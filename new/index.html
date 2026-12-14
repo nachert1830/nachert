@@ -30547,8 +30547,11 @@ function hubView(v){ const P=progress(), s=getS(), pd=paidSoft();   /* 14.12: п
   const td=day(), rv=P.per.map((x,i)=>({i,d:dueDay(x.st)})).filter(x=>x.d!=null&&x.d<=td).sort((a,b)=>a.d-b.d)[0]||null;
   /* 06.12: движок (../lk/lib/rk3engine.js, docs/RK3-ENGINE.md) — готовность к дню РК3 и следующий ход; не загрузился — как раньше */
   if(!window.RK3E&&!hubView.wait){ hubView.wait=1; addEventListener('rk3e-ready',()=>{ if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)) hubView(v); },{once:true}); }
+  if(!window.RK3E&&v.dataset.snap==='1'&&!hubView.snapGo){ if(!hubView.snapT) hubView.snapT=setTimeout(()=>{ hubView.snapGo=1; if(v.isConnected&&/^#\/ng\/rk3\/?$/.test(location.hash)&&v.dataset.snap==='1') hubView(v); },2500); return 'Подготовка к РК3 · Подготовка к РК'; }   /* 14.12: снимок прошлого раза стоит, пока движок грузится (не больше 2,5 с) — план не перерисовывается дважды */
   const RD=readyOf(s), pk=pickOf(s), pi=pk&&pk.kind==='step'?MAIN.findIndex(T=>T.id===pk.id):pk&&pk.kind==='exam'?N-1:-1;
-  const go=pi>=0&&!L[pi].lock?pi:-1, gi=go>=0?go:rv?rv.i:cur<0?N-1:cur, rp=RD?RD.pct:pc;
+  const go=pi>=0&&!L[pi].lock?pi:-1, gi0=go>=0?go:rv?rv.i:cur<0?N-1:cur, rp=RD?RD.pct:pc;
+  /* 14.12: пока движок не загрузился — обводка на шаге, где была в прошлый раз (не прыгает с первого шага на текущий) */
+  let gi=gi0; try{ if(window.RK3E) localStorage.setItem('rk3_gi',accKey()+':'+gi0); else { const m=/^(.*):(\d+)$/.exec(localStorage.getItem('rk3_gi')||''); if(m&&m[1]===accKey()&&+m[2]<N) gi=+m[2]; } }catch(e){}
   const body=`
    ${RK2.tabsHTML(3)}
    <section class="rkp-hero rkq-hero">
