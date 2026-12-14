@@ -69,12 +69,12 @@ function guard(s,req,t){ const h=req&&req.headers||{}, sig=uaSig(h['user-agent']
   return Object.keys(set).length?{set}:null; }
 const ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   /* без 0/O и 1/I — не перепутать при наборе */
 const PRICES=env=>({1:+env.RK3_RUB_1||199,5:+env.RK3_RUB_5||499});   /* 10 мест сняты с продажи 03.12 */
-/* 08.12 — «Неделя открытых шагов перед РК3»: шаги 1–6 открыты любому вошедшему (механизм «шагов со входом») с 08.12 00:00 до 13.12 23:59 МСК.
+/* 08.12 — «Неделя открытых шагов перед РК3»: шаги 1–6 открыты любому вошедшему (механизм «шагов со входом») с 08.12 00:00 до 13.12 23:59 МСК (14.12: продлена владельцем до 20.12 23:59 МСК).
    Закрываются сами по часам сервера (без нового выпуска). Шаги 7–11, пробный РК3 и расширенный наставник — только с доступом.
    Переменные: RK3_WEEK=off — выключить, RK3_WEEK_FROM / RK3_WEEK_UNTIL — другие границы (ISO); владелец — «/rk3 week off|on» */
 const WEEK_STEPS=['perp','fig','apex','tsph','tcone','ttor'];
 function weekFromEnv(env){ if(env.RK3_WEEK==='off') return null; const f=Date.parse(env.RK3_WEEK_FROM||''), u=Date.parse(env.RK3_WEEK_UNTIL||'');
-  return {from:isFinite(f)?f:Date.parse('2026-12-07T21:00:00Z'),until:isFinite(u)?u:Date.parse('2026-12-13T21:00:00Z'),steps:WEEK_STEPS.slice()}; }
+  return {from:isFinite(f)?f:Date.parse('2026-12-07T21:00:00Z'),until:isFinite(u)?u:Date.parse('2026-12-20T21:00:00Z'),steps:WEEK_STEPS.slice()}; }
 /* подарок заплатившим (08.12): 3 одноразовых промокода для друзей на аккаунт с платным доступом (оплата или место по коду); по подарочному коду — без подарка */
 const GIFT_N=3;
 function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');

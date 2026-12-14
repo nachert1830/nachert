@@ -35,16 +35,16 @@ test('Неделя: шаги 1–6 — всем, и без входа; шаги 
   for(const id of WEEK) assert.equal((await task(c,id,'anon')).status,200,'без входа: '+id);
   assert.equal((await task(c,'csph','anon')).status,401);
   const i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data;
-  assert.deepEqual(i.free,WEEK); assert.deepEqual(i.member,WEEK); assert.equal(i.week.until,AT('2026-12-13T21:00:00Z')); assert.equal(i.giftN,3);
+  assert.deepEqual(i.free,WEEK); assert.deepEqual(i.member,WEEK); assert.equal(i.week.until,AT('2026-12-20T21:00:00Z')); assert.equal(i.giftN,3);
   /* с доступом — всё */
   await paid(c,2,'p'); for(const id of WEEK.concat(REST)) assert.equal((await task(c,id,'p')).status,200,id);
   assert.equal((await c.call('GET','/api/rk3/ticket?seed=3',undefined,{as:'p'})).status,200);
 });
 
 test('Неделя: закрывается сама по часам сервера после 13.12 23:59 МСК (без выпуска); до 08.12 — не началась',async()=>{
-  const {c}=await setup({},'2026-12-13T20:58:00Z'); await stud(c,1,'f');
+  const {c}=await setup({},'2026-12-20T20:58:00Z'); await stud(c,1,'f');
   assert.equal((await task(c,'ttor','f')).status,200,'13.12 23:58 МСК — ещё открыто');
-  c.clock.t=AT('2026-12-13T21:00:00Z');   /* 14.12 00:00 МСК: кэш настроек (минута) не держит неделю открытой */
+  c.clock.t=AT('2026-12-20T21:00:00Z');   /* 21.12 00:00 МСК: кэш настроек (минута) не держит неделю открытой */
   for(const id of WEEK.slice(1)) assert.equal((await task(c,id,'f')).status,402,id);
   assert.equal((await task(c,'perp','f')).status,200,'шаг 1 — как раньше'); assert.equal((await task(c,'perp','anon')).status,200);
   assert.equal((await task(c,'fig','anon')).status,401);
@@ -56,7 +56,7 @@ test('Неделя: закрывается сама по часам сервер
   const say=async text=>(await c.hook({message:{from:{id:1000001,first_name:'X'},chat:{id:1000001},text}})).data.text;
   c.clock.t=AT('2026-12-10T10:00:00Z'); assert.equal((await task(c,'fig','f')).status,200);
   assert.match(await say('/rk3 week off'),/выключена/); assert.equal((await task(c,'fig','f')).status,402);
-  assert.match(await say('/rk3 week on'),/13\.12 23:59/); assert.equal((await task(c,'fig','f')).status,200);
+  assert.match(await say('/rk3 week on'),/20\.12 23:59/); assert.equal((await task(c,'fig','f')).status,200);
 });
 
 test('Подарок: ровно 3 одноразовых промокода на платный аккаунт; повторный и параллельный заход новых не создаёт',async()=>{
