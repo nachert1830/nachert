@@ -17,7 +17,7 @@ async function main(){ fs.mkdirSync(OUT,{recursive:true});
       await page.evaluate(k=>{ document.getElementById('rk3CodeIn').value=k; document.querySelector('[data-rk3code] button').click(); },S.code); await page.waitForTimeout(1000);
       /* студент прошёл шаги 1–11 (st.ok — день), новые 12–14 не начаты */
       await page.evaluate(()=>{ const d=Math.floor(Date.now()/864e5), t={}; ['perp','fig','apex','tsph','tcone','ttor','lsurf','proj','pl','csph','esph'].forEach(id=>{ t[id]={ok:d,sol:1}; });
-        const v=JSON.stringify({t,x:{best:0,h:[]}}); localStorage.setItem('nch2_rk3p',v); localStorage.setItem('rk3p',v); localStorage.removeItem('rk3_snap3'); });
+        const v=JSON.stringify({t,x:{best:0,h:[]}}); localStorage.setItem('nch2_rk3p',v); localStorage.setItem('rk3p',v); localStorage.removeItem('rk3_snap3'); localStorage.removeItem('rk3_snap4'); });
       await page.goto(base+'new/#/ng/rk3'); await page.waitForTimeout(2500); await page.evaluate(()=>{ const c=document.querySelector('[data-ck="y"]'); if(c) c.click(); });
       await page.screenshot({path:path.join(OUT,dev+'-plan-top.png')});
       const nw=await page.$('.rkq-new'); if(nw){ await nw.scrollIntoViewIfNeeded(); await page.evaluate(()=>window.scrollBy(0,-160)); await page.waitForTimeout(300); await page.screenshot({path:path.join(OUT,dev+'-plan-new.png')}); }
