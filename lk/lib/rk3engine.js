@@ -216,6 +216,42 @@ function next(s,opt){ opt=opt||{}; const today=opt.today, E=Math.max(today,opt.e
   const st=t[best.id]||{}, own=attempts(st,best.id).some(a=>a.ok);
   const why=best.nw?'Тема из курса — сначала сам, подсказки и разбор под шагом':best.mode==='watch'?(seen(st)?'Тема плохо держится — ещё раз разбор, потом сам':'Новый тип задачи — сначала разбор'):own?'Повтор, чтобы к РК3 не забылось':'Этот тип ещё не решён сам';
   return {kind:'step',id:best.id,mode:best.mode,hard:best.hard,why,gain:best.gain,p:best.p,alts:all.slice(0,5).map(a=>a.id+'/'+a.mode+(a.hard?'+':'')+' '+Math.round(a.gain*1e4))}; }
+/* ── «Дверь»: план на сегодня и «почему» фактом ──
+   today(s,n,opt) — n ходов подряд: после каждого состояние «как будто решил» (чисто, сегодня) и next() снова; s не меняется.
+   Пробный РК3 заканчивает план. → [pick, …] (меньше n, если ходов нет) */
+function today(s,n,opt){ opt=opt||{}; const d=opt.today, out=[]; let cur=JSON.parse(JSON.stringify({t:(s&&s.t)||{},x:(s&&s.x)||{},lx:s&&s.lx}));
+  for(let i=0;i<(n|0);i++){ const pk=next(cur,Object.assign({},opt,{last:out.length?out[out.length-1].id:opt.last,seed:i?(opt.seed||'')+'d'+i:opt.seed}));
+    if(!pk) break; out.push(pk); if(pk.kind!=='step') break;
+    const st=cur.t[pk.id]||(cur.t[pk.id]={r:[]}); if(!Array.isArray(st.r)) st.r=[];
+    if(pk.mode==='watch') st.w=d;
+    st.r.push([d,1,0,pk.hard?1:0,null,GROUP[pk.id]==='A'?1:0]); }
+  return out; }
+/* дней назад → «вчера» / «N дн. назад» */
+const ago=(d,k)=>k<=0?'сегодня':k===1?'вчера':k+' '+(k%10===1&&k%100!==11?'день':(k%10>=2&&k%10<=4&&(k%100<12||k%100>14))?'дня':'дней')+' назад';
+const stepNo=id=>IDS.indexOf(id)+1;
+/* «почему этот шаг» фактом: самое весомое из — не сошлось недавно, пора повторить, частота в билетах, ещё не начат.
+   Только то, что видно в журнале и таблице билетов; нет факта — прежний why движка. */
+function whyText(pick,s,opt){ opt=opt||{}; if(!pick) return '';
+  if(pick.kind==='exam') return pick.why||'';
+  const id=pick.id, d=num(opt.today)?opt.today:Math.floor(Date.now()/DAY), st=((s&&s.t)||{})[id], A=attempts(st,id), F=[];
+  const last=A[A.length-1], P=GROUP[id], C=P&&COUNT[P].c[id];
+  if(last&&!last.ok) F.push(ago(d,d-last.d)+' не сошлось на шаге '+stepNo(id));
+  else if(last&&last.ok&&d-last.d>=1) F.push((last.h?'решал с подсказкой ':'решал ')+ago(d,d-last.d)+' — пора повторить');
+  if(C>0) F.push('в '+C+' из '+COUNT[P].n+' '+(opt.noun||'билетов'));
+  if(!seen(st)) F.push('ещё не начат');
+  const t=F.slice(0,2).join(' · '); return t?t.charAt(0).toUpperCase()+t.slice(1):(pick.why||''); }
+
+/* ── «Что я о тебе знаю»: по шагам — освоено / в процессе / дыра, срок забывания, типичные срывы (из журнала st.r) ──
+   → {steps:[{id,no,state:'ok'|'mid'|'gap'|'none',p,pE,fails,hints,tries,forget (через сколько дней p шанса упадёт ниже 0,6; null — уже ниже / нет данных)}],
+      ready:{pct,v,…}, any} */
+function know(s,opt){ opt=opt||{}; const d=opt.today, E=Math.max(d,opt.exam==null?d:opt.exam), S=student(s,opt), t=S.t;
+  const steps=IDS.map(id=>{ const st=t[id], A=attempts(st,id), own=A.some(a=>a.ok&&!a.h), p=pOf(S,id,d,0), pE=pOf(S,id,E,0);
+    const fails=A.filter(a=>!a.ok).length, hints=A.filter(a=>a.ok&&a.h).length, lastBad=A.length&&!A[A.length-1].ok;
+    const state=!seen(st)?'none':own&&p>=0.6?'ok':(lastBad||p<0.4)&&A.length?'gap':'mid';
+    let forget=null; if(own&&p>=0.6){ for(let k=1;k<=90;k++) if(pOf(S,id,d+k,0)<0.6){ forget=k; break; } if(forget==null) forget=90; }
+    return {id,no:stepNo(id),state,p:Math.round(p*100)/100,pE:Math.round(pE*100)/100,fails,hints,tries:A.length,forget}; });
+  return {steps,ready:readiness(s,{S,today:d,exam:E}),any:steps.some(x=>x.state!=='none')}; }
+
 /* размах встряски: чем больше попыток шага, тем меньше */
 function P_noise(S,id){ return S.P.noise/Math.sqrt(1+S.n[id]); }
 
@@ -323,5 +359,5 @@ function checkReport(r){ if(!r) return ''; const A=r.attempts, X=r.exam, L=['**�
   L.push('- РК3: отметили '+X.n+(X.n?'; прогноз '+pc1(X.pred)+', решено '+pc1(X.act)+', связь r = '+f2(X.cor&&X.cor.r)+' [95 % ДИ '+f2(X.cor&&X.cor.lo)+'; '+f2(X.cor&&X.cor.hi)+']':'')+' → **'+X.verdict+'**');
   return L.join('\n'); }
 
-return {CHECK,before,predict,examForecast,check,checkReport,auc,IDS,GROUP,PRE,FREQ,T9,DEF,utility,_gain:(S,id,x,today,E)=>gainOf(S,id,x,today,E,0),params,attempts,student,pOf,readiness,next,hardFor,level,fit,rows,loss,memory,weight};
+return {CHECK,before,predict,examForecast,check,checkReport,auc,IDS,GROUP,PRE,FREQ,T9,DEF,utility,_gain:(S,id,x,today,E)=>gainOf(S,id,x,today,E,0),params,attempts,student,pOf,readiness,next,today,whyText,know,hardFor,level,fit,rows,loss,memory,weight};
 });

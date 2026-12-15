@@ -233,7 +233,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     const a=T(d), b=T(document.getElementById('view')); return a&&a===b?null:'снимок плана устарел — запусти node tools/rk3-snap.js'; },'план: встроенный снимок');
   /* 05.12 (критика): плашка cookie не закрывает низ плана — последний шаг докручивается выше неё */
   await chk('#/ng/rk3',()=>new Promise(res=>{ if(!document.querySelector('.ckn')&&window.CONSENT) window.CONSENT.reset();
-    setTimeout(()=>{ const c=document.querySelector('.ckn'); if(!c) return res(null); scrollTo(0,1e6);
+    setTimeout(()=>{ const c=document.querySelector('.ckn'); if(!c) return res(null); { const d=document.querySelector('.dr-all'); if(d) d.open=true; } scrollTo(0,1e6);
       setTimeout(()=>{ const L=[...document.querySelectorAll('.rkq-steps li')].pop(); res(L&&L.getBoundingClientRect().bottom>c.getBoundingClientRect().top+1?'плашка cookie закрывает низ плана':null); },400); },300); }),'план: плашка cookie');
   /* 02.12: шаг — условие с вопросом-прогнозом → разбор («почему так?» на ключевом шаге) → «Главное», найди ошибку, без «Ответа» */
   await chk('#/ng/rk3/p/apex',()=>{ const N=+(document.querySelector('.gp-bar')||{}).getAttribute?.('aria-valuemax'); if(!N) return 'нет шагов';

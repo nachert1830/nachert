@@ -5814,7 +5814,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <!-- 03.12: стили нового оформления — в head, иначе до их загрузки была видна старая шапка и старая разметка (мигание) -->
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
-<link rel="stylesheet" href="night.css?v=5">
+<link rel="stylesheet" href="night.css?v=5"><link rel="stylesheet" href="door.css?v=1">
 <link rel="stylesheet" href="rk3tutor.css?v=12">
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
@@ -25520,6 +25520,7 @@ window.IGON=()=>true;   /* инженерная графика открыта д
 /* панель владельца: #/me */
 window.OWNER=(function(){
 function view(v,r){
+  if(r.tab==='know'&&window.DOOR){ const P=RK3P._, s=P.getS(); return DOOR.know(v,{s,o:P.eopt(s),page:pageHTML,title:id=>(RK3P.MAIN.find(T=>T.id===id)||{}).t||id}); }   /* «Что я о тебе знаю» (door.js) */
   if(r.tab&&r.tab!=='me'){ const ok=FLAGS.unlock(r.tab); setTimeout(()=>redir(ok?'#/me':'#/'),0); return ok?'Режим владельца':'Начерт'; }
   if(!FLAGS.owner()){ setTimeout(()=>redir('#/'),0); return 'Начерт'; }
   const sw=(k,o)=>`<label class="ow-sw"><span><b>${o.t}</b><small>${o.d}</small></span><input type="checkbox" data-flag="${k}"${FLAGS.on(k)?' checked':''}><i aria-hidden="true"></i></label>`;
@@ -25534,7 +25535,7 @@ function view(v,r){
    <section class="ow-box"><h2>Версии и что на проверке</h2><p class="ow-m">Пункты «на проверке» видны только тебе. Включи функцию выше — проверь — скажи «выкатываем».</p>${changesHTML(true)}</section>
    <section class="ow-box"><h2>Ссылки</h2><div class="ow-links">
      <a class="btn" href="https://metrika.yandex.ru/dashboard?id=113262916" target="_blank" rel="noopener">Яндекс Метрика</a>
-     <a class="btn" href="${H('ng','check','gym')}">Тренажёр</a><a class="btn" href="${H('epure')}">3D-модель</a></div></section>
+     <a class="btn" href="#/me/know">Что я о тебе знаю</a><a class="btn" href="${H('ng','check','gym')}">Тренажёр</a><a class="btn" href="${H('epure')}">3D-модель</a></div></section>
    <button class="btn ghost" id="owOff">Выйти из режима владельца</button>`});
   v.querySelectorAll('[data-flag]').forEach(i=>i.addEventListener('change',()=>{ FLAGS.toggle(i.dataset.flag,i.checked); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
   v.querySelector('#owOff').addEventListener('click',()=>{ FLAGS.lock(); nav('#/'); });
@@ -30554,6 +30555,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paidSoft();   /* 14.12: п
      ещё не известен, видит блюр без плашки — у купившего она не мелькнёт */
   v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'rkp-page rk3-page rkq',body});
   bindIn(v);
+  try{ if(window.DOOR&&window.RK3E) DOOR.hub(v,{s,o:eopt(s),title:id=>(MAIN.find(T=>T.id===id)||{}).t||id,lock:id=>{ const i=MAIN.findIndex(T=>T.id===id); return i>=0&&!!L[i].lock; },pick:p=>{ PICK=Object.assign({at:Date.now()},p); }}); }catch(e){}   /* «Дверь»: door.js */
   { const x=v.querySelector('[data-rk3nnx]'); if(x) x.addEventListener('click',()=>{ try{ localStorage.setItem('rk3_newnote','1'); }catch(_){} const n=v.querySelector('[data-rk3nn]'); if(n) n.remove(); }); }
   { const b=v.querySelector('[data-rk3pick]'); if(b&&pk) b.addEventListener('click',()=>{ PICK=Object.assign({at:Date.now()},pk); }); }
   /* снимок плана — для мгновенного показа при следующем входе (скрипт у #view); пока доступ неизвестен — не пишем */
@@ -30989,7 +30991,7 @@ function view(v,r){ const it=r.item;
 function curHref(){ try{ return RKS.current().n===3?HR('ng','rk3'):HR('ng','rk2'); }catch(e){ return HR('ng','rk2'); } }
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':MAIN.length+' шагов · пробный РК3'; }catch(e){ return ''; } }
 return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,readyPct,readyOf,pickOf,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,paidHint,loadTask,loadTicket,loadSet,link,tutorCtx,
-  _:{getS,setS,KEY,tDone,tSeen,PER,dueDay,addRes,lead,IV,cur:()=>CUR,TOL}};
+  _:{getS,setS,KEY,eopt,tDone,tSeen,PER,dueDay,addRes,lead,IV,cur:()=>CUR,TOL}};
 })();
 
 /* ═════════ «Сдашь РК2?» — пробный билет-игра по начерту и инже (#/rk) ═════════
@@ -39511,9 +39513,10 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="guess.js?v=1" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
+<script src="door.js?v=1" defer></script><!-- «Дверь»: лента «Твой следующий шаг» и «Что я о тебе знаю» (door.js) -->
 <script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
-<script src="../lk/lib/rk3engine.js?v=3" defer></script>
+<script src="../lk/lib/rk3engine.js?v=4" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
 <script src="gem.js?v=5" defer></script>
