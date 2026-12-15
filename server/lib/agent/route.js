@@ -217,7 +217,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   const touch=async(sid,x)=>{ try{ await issue(sid,x,false); }catch(e){} };
   const issuedOf=async(sid,x)=>{ if(!a.issue) return undefined; if(!x||(x.e!=='res'&&x.e!=='osr')||!issOk(x)) return undefined; try{ return !!(await deps.store.get('ratelimit',issId(sid,x.t,x.seed,x.hard===true))); }catch(e){ return undefined; } };
   /* идемпотентность: один cid ученика — одна запись журнала (ratelimit, TTL 14 суток); false — уже было */
-  const claimCid=async(sid,e)=>{ if(!e||!e.check_id||!deps.store) return true; try{ return await deps.store.put('ratelimit',{id:'agcid|'+sid+'|'+e.check_id, exp:now()+14*DAY},{ifNotExists:true}); }catch(err){ return true; } };
+  const claimCid=async(sid,e,x)=>{ if(!e||!e.check_id||!deps.store||!(x&&typeof x.q==='string'&&x.q)) return true;   /* без номера попытки q (старый браузер) повтор неотличим от новой попытки — не склеиваем */ try{ return await deps.store.put('ratelimit',{id:'agcid|'+sid+'|'+e.check_id, exp:now()+14*DAY},{ifNotExists:true}); }catch(err){ return true; } };
   const dropCid=async(sid,e)=>{ try{ await deps.store.del('ratelimit','agcid|'+sid+'|'+e.check_id); }catch(err){} };
   const SA=a.safety||{}; let bb=null; const BB=()=>SA.blackbox?bb||(bb=SF_().blackbox.create({store:deps.store, now, salt:a.salt})):null;
   /* тень понимальщика (hybrid): ₽ — в общий потолок; в журнал и ag_ix (shd|ДЕНЬ) — только структура правил и модели, без текста и без ученика */
@@ -334,7 +334,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
           else await G.features.record(sid,v,{ref:Q&&Q.ref, at:t});
           n++; }catch(err){ /* вне контракта графа — пропуск */ }
         continue; }
-      const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e)) continue;
+      const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e,x)) continue;
       try{ await L.record(e); n++; rec.push(e); await normRec(sid,e); }catch(err){ await dropCid(sid,e); /* событие вне контракта графа — пропуск */ } }
     const eg=await bossAfter(sid,rec).catch(()=>null);
     /* где студент сейчас — выйти ли агенту с предложением (4 момента) или молчать */
@@ -358,7 +358,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const b=body(req)||{}, ev=Array.isArray(b.ev)?uniq(b.ev.slice(0,50)):null; if(!ev) fail(400,'Нет событий.');
     await quota('agevn',sid,ev.length,EVH,3600);
     const t=now(), L=get().learner, arm=await armOf(sid); let n=0, v=0;
-    for(const [i,x] of ev.entries()){ if(!x||typeof x.e!=='string'||/^ag_/.test(x.e)) continue; const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e)) continue;
+    for(const [i,x] of ev.entries()){ if(!x||typeof x.e!=='string'||/^ag_/.test(x.e)) continue; const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e,x)) continue;
       try{ await L.record(e); n++; if(e.prov==='kernel') v++; if(arm==='on') await normRec(sid,e); }catch(err){ await dropCid(sid,e); } }
     return json(200,{ok:true, n, v}); };
 

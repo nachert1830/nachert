@@ -4,7 +4,7 @@ const test=require('node:test'), assert=require('node:assert/strict');
 const {serve}=require('./agent-e2e-harness');
 const T=require('../lib/rk3/tutor');
 const ANS=+T.taskOf({id:'perp', seed:1001, k:0, mode:'try'}).q.ans;
-const res=(o)=>Object.assign({e:'res', t:'perp', seed:1001, k:2, v:ANS, h:0, src:1},o||{});
+const res=(o)=>Object.assign({e:'res', t:'perp', seed:1001, k:2, v:ANS, h:0, src:1, q:'a1'},o||{});
 const evs=async(H,s)=>(await H.c.store.query('ag_ev',s.uid)).filter(e=>/^(sv|ag):/.test(String(e.check_id)));
 
 test('повтор того же исхода (другое серверное время) — одна запись, тот же cid',async()=>{

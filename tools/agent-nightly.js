@@ -42,17 +42,23 @@ async function longMemory(o){ const store=o.store, now=o.now, LR=require('../ser
 async function breakerNight(o){ const store=o.store, now=o.now, cfg=o.cfg||{}, R=require('../server/lib/agent/route'), SF=require('../server/lib/agent/safety');
   if(!cfg.on||!cfg.safety||!cfg.safety.breaker) return {skipped:'off'};
   const LR=require('../server/lib/agent/learner'), L=LR.create({store, now:()=>now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf, activity:false});
-  const BB=SF.blackbox.create({store, now:()=>now, salt:cfg.salt}), K=SF.breaker.create({store, now:()=>now, blackbox:BB, P:Object.assign({hold:(cfg.hold==null?10:cfg.hold)/100},o.P||{})});
+  const BB=SF.blackbox.create({store, now:()=>now, salt:cfg.salt}), K=SF.breaker.create({store, now:()=>now, blackbox:BB, P:Object.assign({hold:(cfg.hold==null?10:cfg.hold)/100, minN:60},o.P||{})});   /* minN — учеников в плече (было 200 ученико-дней) */
   const out={days:0, obs:{on:0, hold:0}, reset:false};
   /* сброс — только штампом чек-листа (пересчёт gate внутри reset; штамп старше срабатывания — отказ) */
   const st0=await K.check(R.ARM); if(st0.tripped&&SF.STAMPS.agent&&!SF.bound(SF.STAMPS.agent,o.env||process.env)) out.reset_error='штамп снят с другого кода или флагов — не действует';
   else if(st0.tripped&&SF.STAMPS.agent){ try{ await K.reset(R.ARM,SF.STAMPS.agent); out.reset=true; }catch(e){ out.reset_error=String(e.message).slice(0,160); } }
-  for(const d of AS.days(now-3*AS.DAY,now-AS.DAY)){ const from=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)), to=from+AS.DAY; if(to>now) continue;
-    if(!(await store.put(AS.IX,{h:'brkd|'+R.ARM, r:d, t:now},{ifNotExists:true}))) continue;
-    out.days++;
-    for(const x of await store.query(AS.IX,'lact|'+d)){ const sid=String(x.r), arm=R.armPure(sid,cfg)==='on'?'on':'hold';
-      const y=SF.breaker.honestY(await L.events(sid,null,null,{since:from-8*AS.DAY}),from,to,KG.qmatrix); if(y==null) continue;
-      await K.observe(R.ARM,arm,y); out.obs[arm]++; } }
+  /* 15.12 (аудит): единица анализа — УЧЕНИК, а не «ученик-день». Окно — последние 14 полных суток; у каждого активного ученика исходы дней (honestY) усредняются
+     в один исход ученика → плечо → суммы n / Σy / Σy² по ученикам заменяют счётчики (K.window). Раньше один ученик входил в Уэлча десятком зависимых строк и
+     интервал был слишком узким. Одна пересчётная проверка за ночь (метка brkw|ДЕНЬ), порог z — с поправкой на число ночных взглядов (breaker.zSeq) */
+  const day0=Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate()), WIN=14, tag=new Date(day0).toISOString().slice(0,10).replace(/-/g,'');
+  if(await store.put(AS.IX,{h:'brkd|'+R.ARM, r:'w'+tag, t:now},{ifNotExists:true})){
+    out.days=1; const days=AS.days(day0-WIN*AS.DAY,day0-AS.DAY).filter(d=>Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))+AS.DAY<=now), sids=new Set();
+    for(const d of days) for(const x of await store.query(AS.IX,'lact|'+d)) sids.add(String(x.r));
+    const acc={on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}}, w0=Date.UTC(+days[0].slice(0,4),+days[0].slice(4,6)-1,+days[0].slice(6,8));
+    for(const sid of sids){ const arm=R.armPure(sid,cfg)==='on'?'on':'hold', ev=await L.events(sid,null,null,{since:w0-8*AS.DAY}), ys=[];
+      for(const d of days){ const from=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)), y=SF.breaker.honestY(ev,from,from+AS.DAY,KG.qmatrix); if(y!=null) ys.push(y); }
+      if(!ys.length) continue; const m=ys.reduce((x,y)=>x+y,0)/ys.length; acc[arm].n++; acc[arm].s+=m; acc[arm].q+=m*m; out.obs[arm]++; }
+    if(out.obs.on||out.obs.hold) await K.window(R.ARM,acc.on,acc.hold); }
   return Object.assign(out,{state:await K.check(R.ARM)}); }
 
 function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('--')) continue; const k=a[i].slice(2), v=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true; o[k]=v; } return o; }

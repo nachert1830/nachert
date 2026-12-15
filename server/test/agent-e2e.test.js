@@ -64,7 +64,7 @@ test('сквозной: шторка → ev/turn → признаки → уче
     const T0=H.c.clock.t, ANS=+C.q.ans; H.c.clock.t=T0+HOUR;
     assert.equal((await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', seed:1001, k:2, v:ANS, h:0, src:1}]})).status,200);
     H.c.clock.t=T0+2*DAY; await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', seed:1001, k:2, v:ANS+15, ok:true, h:0, src:1}]});
-    H.c.clock.t=T0+3*DAY; await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', seed:1001, k:2, v:ANS, h:0, src:1, q:'n3'}]});   /* новая попытка — свой q (повтор без q склеивается) */
+    H.c.clock.t=T0+3*DAY; await H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'perp', seed:1001, k:2, v:ANS, h:0, src:1}]});
     const sv=(await st.query('ag_ev',uid)).filter(e=>/^sv:/.test(String(e.check_id)));
     assert.deepEqual(sv.map(e=>[e.prov,e.ok]),[['kernel',1],['kernel',0],['kernel',1]],'исходы с числом — проверка сервером, подделка «верно» не прошла');
     /* снимки модели ученика: ночная свёртка активных (longMemory) */

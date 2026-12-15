@@ -18,7 +18,21 @@
      честная награда, но без решения агента: одинаково для обоих плеч). Ночной проход — tools/agent-nightly.js → breakerNight. */
 'use strict';
 const S=require('../store'), crypto=require('crypto'), PF=require('./preflight');
-const DEF=Object.freeze({hold:0.1, minN:200, z:1.645, harm:0});
+/* alpha, looks — последовательные проверки: ночной проход смотрит на накопленные данные каждую ночь, и односторонний z = 1,645 при многих взглядах даёт ложное срабатывание
+   (при 30 ночах — почти наверняка). Поправка Бонферрони: на k-й взгляд порог α/max(looks, k) (по умолчанию α = 0,05 на 30 взглядов → z ≈ 2,94) */
+const DEF=Object.freeze({hold:0.1, minN:200, z:1.645, harm:0, alpha:0.05, looks:30});
+/* квантиль стандартного нормального (Acklam, ошибка < 1e-8 после одного шага Ньютона) */
+function normInv(p){ if(!(p>0&&p<1)) return p<=0?-Infinity:Infinity;
+  const a=[-3.969683028665376e1,2.209460984245205e2,-2.759285104469687e2,1.38357751867269e2,-3.066479806614716e1,2.506628277459239],
+    b=[-5.447609879822406e1,1.615858368580409e2,-1.556989798598866e2,6.680131188771972e1,-1.328068155288572e1],
+    c=[-7.784894002430293e-3,-3.223964580411365e-1,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+    d=[7.784695709041462e-3,3.224671290700398e-1,2.445134137142996,3.754408661907416];
+  let x; if(p<0.02425){ const q=Math.sqrt(-2*Math.log(p)); x=(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  else if(p>1-0.02425){ const q=Math.sqrt(-2*Math.log(1-p)); x=-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  else { const q=p-0.5, r=q*q; x=(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+  return x; }
+/* порог z на k-м взгляде (односторонний): Φ⁻¹(1 − α / max(looks, k)) */
+const zSeq=(P,k)=>normInv(1-(P.alpha||0.05)/Math.max(P.looks||30,k||1));
 const H=name=>({h:'brk|'+name, r:'0'});
 const u01=s=>parseInt(crypto.createHash('sha256').update(s).digest('hex').slice(0,8),16)/0x100000000;
 
@@ -42,10 +56,17 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('br
       if(!raw){ if(await store.put(S.IX,Object.assign({},x,{[a]:g,ver:1}),{ifNotExists:true})) return Object.assign(x,{[a]:g,ver:1}); continue; }
       const u=await store.update(S.IX,H(name),{[a]:g,ver:(raw.ver||0)+1},{ifEq:{ver:raw.ver==null?null:raw.ver}}); if(u) return u; }
     throw new Error('breaker: observe — не удалось записать за 30 попыток'); }
+  /* ночное окно (кластер — ученик): on/hold = {n (учеников), s, q (по средним исходам учеников)} ЗАМЕНЯЮТ счётчики; looks — число взглядов (для поправки) */
+  async function window(name,on,hold){ for(let i=0;i<30;i++){ if(i) await new Promise(r=>setTimeout(r,Math.random()*3*Math.min(i,10))); const raw=await store.get(S.IX,H(name));
+      if(raw&&raw.tripped) return raw; const x=raw||Object.assign(H(name),{tripped:false}), n=Object.assign({},x,{on,hold,looks:(x.looks||0)+1,ver:(x.ver||0)+1,cluster:1});
+      if(!raw){ if(await store.put(S.IX,n,{ifNotExists:true})) return n; continue; }
+      const u=await store.update(S.IX,H(name),{on,hold,looks:n.looks,ver:n.ver,cluster:1},{ifEq:{ver:raw.ver==null?null:raw.ver}}); if(u) return u; }
+    throw new Error('breaker: window — не удалось записать'); }
   async function check(name){ const x=await get(name);
     if(x.tripped) return {tripped:true, why:x.why, at:x.at};
     if(x.on.n<P.minN||x.hold.n<P.minN) return {tripped:false, n:[x.on.n,x.hold.n]};
-    const w=welch(x.on,x.hold,P);
+    /* счётчики из ночного окна по ученикам (window) — порог с поправкой на число взглядов; наблюдения по одному (observe) — как раньше */
+    const w=welch(x.on,x.hold,x.looks?Object.assign({},P,{z:zSeq(P,x.looks)}):P);
     if(w.hi< -P.harm){ Object.assign(x,{tripped:true, at:now(), why:'вред: Δ='+w.d+' [≤ '+w.hi+']', stat:w}); await store.put(S.IX,Object.assign({},x,{ver:(x.ver||0)+1})); cache[name]=false;
       if(o.blackbox) try{ await o.blackbox.log('breaker_trip',{code:name, n:x.on.n+x.hold.n}); }catch(e){}
       return Object.assign({tripped:true},w); }
@@ -54,7 +75,7 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('br
     if(!stamp||!stamp.ok||!stamp.r||!PF.gate(stamp.r).ok) no('нет результатов чек-листа или они не пройдены');
     const prev=await get(name); if(prev.tripped&&!(+stamp.at>+prev.at)) no('штамп старше срабатывания');
     const x=Object.assign(H(name),{on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}, tripped:false, reset:now()}); await store.put(S.IX,x); cache[name]=true; return x; }
-  return {arm, observe, check, on, reset}; }
+  return {arm, observe, window, check, on, reset}; }
 
 const DAY=864e5, HOUR=36e5;
 function honestY(events,from,to,qm){ const EV=require('../learner/events'), kcOf=e=>{ const q=qm?qm(e.ref)||[]:[]; return q.length?q:(e.kc||[]); };
@@ -66,4 +87,4 @@ function honestY(events,from,to,qm){ const EV=require('../learner/events'), kcOf
     K.forEach(k=>used.add(k)); n++; s+=e.ok?1:0; }
   return n?s/n:null; }
 
-module.exports={DEF, create, welch, pairs, u01, honestY};
+module.exports={DEF, create, welch, pairs, u01, honestY, normInv, zSeq};
