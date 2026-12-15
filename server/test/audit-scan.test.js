@@ -27,3 +27,18 @@ test('п.3: remind — скан users не чаще раза в 45 минут, �
   const st=spy(), c=club({store:st,cfg:{openSignup:true}}); await c.owner();
   const base0=st.n.users||0; for(let i=0;i<6;i++){ c.clock.t+=15*MIN; await c.app.remind(); }
   const used=(st.n.users||0)-base0; assert.ok(used<=3,'за 90 минут скан users не чаще 3 раз, было '+used); });
+
+test('п.9: /api/act — не больше 60 запросов в час и 10 событий за запрос',async()=>{
+  const st=memoryStore(null), c=club({store:st,cfg:{openSignup:true}}); await c.owner(); await c.login(3001,'Вера',{who:'v'});
+  const ev=Array.from({length:25},()=>({type:'task',d:{}}));
+  const types=require('../lib/app.js'); void types;
+  const before=(await st.scan('activity')).length; assert.equal((await c.call('POST','/api/act',{ev},{as:'v'})).status,200);
+  const n=(await st.scan('activity')).length-before; assert.ok(n<=10,'записано событий за запрос: '+n);
+  let last=200; for(let i=0;i<70&&last===200;i++) last=(await c.call('POST','/api/act',{ev:[],view:'cab'},{as:'v'})).status;
+  assert.equal(last,429,'61-й запрос за час отклонён'); });
+
+test('п.12: GET /api/config и POST /api/pay/yookassa ограничены по адресу',async()=>{
+  const Y=yk(), c=club({cfg:{openSignup:true,pay:PAY.fromEnv({YOOKASSA_SHOP_ID:'123',YOOKASSA_SECRET:'sk'})},net:Y.net});
+  let last=200; for(let i=0;i<200&&last===200;i++) last=(await c.call('GET','/api/config',undefined,{ip:'10.8.0.1'})).status; assert.equal(last,429,'/api/config');
+  assert.equal((await c.call('GET','/api/config',undefined,{ip:'10.9.0.2'})).status,200,'другой адрес не задет');
+  last=200; for(let i=0;i<400&&last===200;i++) last=(await c.call('POST','/api/pay/yookassa',{object:{id:'pay-0000000001'}},{ip:'10.8.0.3',as:'yk'})).status; assert.equal(last,429,'/api/pay/yookassa'); });

@@ -127,7 +127,7 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     return json(200,{id,status:st,plan:pay.plan,rub:pay.rub,codes:pay.codes||0}); };
 
   /* уведомление ЮKassa: телу не верим — перечитываем платёж из API; ответ всегда 200, чтобы ЮKassa не повторяла без конца */
-  R['POST /api/pay/yookassa']=async req=>{ const b=body(req)||{}, id=String(b.object&&b.object.id||'');
+  R['POST /api/pay/yookassa']=async req=>{ await limit('ykhook',String(req.ip||'?'),120,60); const b=body(req)||{}, id=String(b.object&&b.object.id||'');
     if(cfg().on&&/^refund\./.test(String(b.event||''))&&/^[\w-]{10,64}$/.test(id)){ try{ await refund(id); }catch(e){} return json(200,{ok:true}); }
     if(cfg().on&&/^[\w-]{10,64}$/.test(id)){ const pay=await store.get('payments',id); if(pay&&pay.status==='pending'){ try{ await settle(pay,await ykGet(id)); }catch(e){} } }
     return json(200,{ok:true}); };

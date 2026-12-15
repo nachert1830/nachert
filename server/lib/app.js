@@ -137,7 +137,7 @@ function createApp(o){
 
   /* ── обработчики ── */
   const R={};
-  R['GET /api/config']=async()=>{ const s=await settings(); return H.json(200,{botId:(cfg.botToken.split(':')[0])||null,botName:cfg.botName||null,
+  R['GET /api/config']=async(req)=>{ await limit('cfg',maskIp(req&&req.ip)||'?',120,60); const s=await settings(); return H.json(200,{botId:(cfg.botToken.split(':')[0])||null,botName:cfg.botName||null,
     frontUrl:cfg.frontUrl,telegram:!!(cfg.dev||cfg.tgLoginOn),openSignup:!!cfg.openSignup,yandex:!!cfg.yandex.clientId,email:!!(o.mail&&o.mail.enabled),devBot:!!cfg.dev,tgLogin:cfg.botToken&&cfg.tgLogin&&cfg.tgLogin.origins.length?cfg.tgLogin:null,mainUrl:cfg.mainUrl,week1:s.week1,docs:DOCS_VERSION,features:FEAT.FEATURES.map(f=>({id:f.id,t:f.t}))}); };
 
   R['GET /api/invite/check']=async(req)=>{ await limit('inv',maskIp(req.ip),30,600); const st=await inviteState(inviteHash(req.query.code)); return H.json(200,{valid:st.ok,why:st.ok?'':st.why}); };
@@ -560,7 +560,7 @@ function createApp(o){
   const actClean=d=>{ const o={}; if(!d||typeof d!=='object') return o; for(const k of Object.keys(d).slice(0,6)){ if(!/^[a-z]{1,8}$/.test(k)) continue; const v=d[k];
     if(typeof v==='number'&&isFinite(v)) o[k]=Math.round(v*100)/100; else if(typeof v==='string') o[k]=v.replace(/[\u0000-\u001f]/g,'').slice(0,40); else if(typeof v==='boolean') o[k]=v; } return o; };
   async function logAct(userId,type,d,t){ t=t||now(); await store.put('activity',{id:t.toString(36)+C.token(4),userId,ts:t,type,d:d||{}}); }
-  A['POST /api/act']=async(req,S)=>{ const b=body(req), t=now(), ev=Array.isArray(b.ev)?b.ev.slice(0,20):[];
+  A['POST /api/act']=async(req,S)=>{ await limit('act',S.user.id,60,3600); const b=body(req), t=now(), ev=Array.isArray(b.ev)?b.ev.slice(0,10):[];
     for(const e of ev){ if(!e||!ACT_TYPES.has(e.type)) continue; await logAct(S.user.id,e.type,actClean(e.d),Math.min(t,Math.max(t-DAY,+e.t||t))); }
     const v=VIEWS.test(String(b.view||''))?String(b.view||''):'', cur=S.user.live||{};
     if(!b.away&&(t-(cur.at||0)>30e3||cur.view!==v)) await store.update('users',S.user.id,{live:{at:t,view:v}});
