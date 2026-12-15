@@ -75,7 +75,7 @@ function fromEnv(env){ env=env||{};
     perAll:Math.min(+env.AGENT_TURNS_ALL||3000,6000), evHour:+env.AGENT_EV_HOUR||1500,
     /* потолок ₽ в сутки (МСК) на всё ИИ агента (runtime/rubcap.js): от 80 % — самые дешёвые модели, от 100 % — без модели; AGENT_TURNS_ALL — второй предохранитель (≤ 6000) */
     rubDay:+env.AGENT_RUB_DAY>0?+env.AGENT_RUB_DAY:700, cheapPlanner:env.AGENT_CHEAP_PLANNER||'qwen3.6-35b-a3b', cheapReader:env.AGENT_CHEAP_READER||'aliceai-llm-flash',
-    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), ask:ON.test(String(env.AGENT_ASK||'')),
+    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), issue:ON.test(String(env.AGENT_ISSUE||'')), errRub:env.AGENT_ERR_RUB!=null&&String(env.AGENT_ERR_RUB).trim()!==''&&+env.AGENT_ERR_RUB>=0?+env.AGENT_ERR_RUB:0.05, ask:ON.test(String(env.AGENT_ASK||'')),
     askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
     askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
     askSw:ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_ASK_SW||'').trim())?'model':/^hybrid$/i.test(String(env.AGENT_ASK_SW||'').trim())?'hybrid':ON.test(String(env.AGENT_ASK_SW||''))?'rules':''):'',
@@ -166,16 +166,21 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
     /* 'off': ни одной модели — правила читателя, шаблоны ответа, правила ВХОДА сэндвича */
     const r=mkRt({},null), s=a.ask&&a.askSw?require('./ask/sw').create({mode:'rules', models:{}, timeout:a.askTimeout, narr:null, cache:null, foreign:null}):null;
     return T.off={rt:r, ask:mkAsk(r,null,s), model:null, sw:s}; };
-  return {rt, learner, features, coach, ask, model, mem, sw, tier}; }
+  return {rt, learner, features, coach, ask, model, mem, sw, tier, chain}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
 function stepOf(t,seed,k){ try{ const C=cTask({id:t, seed, k, mode:'try'}); if(!stepGood(C,k)) return null;
   const F=X_().facts(C,k); return {C, ref:F.ref, kcs:F.kcs.map(n=>n.id)}; }catch(e){ return null; } }
 
 /* одна строка lab-формата → событие ученика (или null) */
-function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0) return null;
+/* cid исхода — хеш содержимого (ученик, вид, задача, вариант, шаг, ответ, q — необязательный номер попытки от браузера): без серверного времени,
+   повтор той же пачки (ретрай сети, двойная отправка) даёт тот же cid и не задваивается; новая попытка с тем же ответом — со своим q */
+function cidOf(x,sid){ let j; try{ j=JSON.stringify([sid,x.e,x.t,x.sec,x.id,x.seed,x.hard===true,x.k,x.v,x.o,x.ok===true,x.h,x.a===true,typeof x.q==='string'?x.q.slice(0,24):'']); }catch(e){ j=String(Math.random()); }
+  return require('crypto').createHash('sha256').update(j).digest('hex').slice(0,24); }
+/* opt.issued === false (строгий режим AGENT_ISSUE): вариант сервером не выдан — число не сверяется, исход только по флагу браузера */
+function evOf(x,sid,t,seq,opt){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0) return null;
   /* ответ с числом — сверяет сервер (ok браузера не читается); иначе — флаг браузера (prov browser-kernel) */
-  const sv=x.e==='res'||x.e==='osr'?verify(x):null;
+  const sv=(x.e==='res'||x.e==='osr')&&!(opt&&opt.issued===false)?verify(x):null;
   if(sv==null&&typeof x.ok!=='boolean') return null;
   if(ST_().isSite(x.t)&&!ST_().taskOf({id:String(x.t)})) return null;   /* задача сайта вне графа — события не пишем */
   const row={e:x.e, ok:sv==null?x.ok:sv, ts:t, lid:'agent'};
@@ -185,7 +190,7 @@ function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0)
   if(x.e==='res'){ row.h=Number.isInteger(x.h)?Math.max(0,Math.min(3,x.h)):0; row.src=x.src===0?0:1; }
   if(x.e==='expl'&&x.a) row.a=1;
   if(x.e==='pred'||x.e==='expl'){ if(row.k==null) return null; }
-  const e=LR_().migrate.fromLab(row,{trust:sv==null?'browser':'kernel', sid, cid:(sv==null?'ag:':'sv:')+t.toString(36)+'.'+seq+':'});
+  const e=LR_().migrate.fromLab(row,{trust:sv==null?'browser':'kernel', sid, cid:(sv==null?'ag:':'sv:')+cidOf(x,sid)+':'});
   /* уверенность до проверки (1 гадаю, 2 думаю, 3 уверен) — для калибровки и гиперкоррекции; только у исхода */
   if(e&&e.ok!=null&&Number.isInteger(x.c)&&x.c>=1&&x.c<=3) e.conf=x.c;
   return e; }
@@ -198,7 +203,22 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(c>max) fail(429,'Слишком много событий. Подождите немного.',{retry:Math.ceil(((w+1)*win*1000-t)/1000)}); }
   /* одинаковые строки исхода в одной пачке — одна строка */
   const uniq=ev=>{ const seen=new Set(); return ev.filter(x=>{ if(!x||typeof x!=='object'||typeof x.e!=='string'||/^ag_/.test(x.e)) return true;
-    let k; try{ k=JSON.stringify([x.e,x.t,x.seed,x.hard,x.k,x.v,x.o,x.ok,x.h,x.sec,x.id,x.a]); }catch(e){ return false; } if(seen.has(k)) return false; seen.add(k); return true; }); };
+    let k; try{ k=JSON.stringify([x.e,x.t,x.seed,x.hard,x.k,x.v,x.o,x.ok,x.h,x.sec,x.id,x.a,x.q]); }catch(e){ return false; } if(seen.has(k)) return false; seen.add(k); return true; }); };
+  /* выдача варианта (AGENT_ISSUE): сервер запоминает, какой вариант (t, seed, hard) он показал ученику и когда (ratelimit, TTL 2 суток); «проверено ядром» — только по выданному.
+     Выдают: браузер при показе задачи (POST /api/agent/iss), /turn и at в /ev. Не более 300 разных вариантов в сутки на ученика. */
+  const issId=(sid,t,seed,hard)=>'agiss|'+sid+'|'+t+'|'+seed+(hard?'h':'');
+  const issOk=x=>x&&/^[a-z0-9]{1,12}$/.test(String(x.t||''))&&Number.isInteger(x.seed)&&x.seed>=1&&x.seed<=99999;
+  async function issue(sid,x,strict){ if(!issOk(x)||!deps.store||typeof deps.store.incr!=='function') return null; const hard=x.hard===true, id=issId(sid,x.t,x.seed,hard), t=now();
+    const have=await deps.store.get('ratelimit',id); if(have) return have;
+    const n=await deps.store.incr('ratelimit','agissn|'+sid+'|'+CAP.dayMsk(t),'n',1,{exp:t+2*DAY});
+    if(n>300){ if(strict) fail(429,'Слишком много задач. Подождите немного.',{retry:600}); return null; }
+    const it={id, n:require('crypto').randomBytes(6).toString('hex'), at:t, exp:t+2*DAY}; await deps.store.put('ratelimit',it,{ifNotExists:true}); return it; }
+  const a_issue=true;
+  const touch=async(sid,x)=>{ try{ await issue(sid,x,false); }catch(e){} };
+  const issuedOf=async(sid,x)=>{ if(!a.issue) return undefined; if(!x||(x.e!=='res'&&x.e!=='osr')||!issOk(x)) return undefined; try{ return !!(await deps.store.get('ratelimit',issId(sid,x.t,x.seed,x.hard===true))); }catch(e){ return undefined; } };
+  /* идемпотентность: один cid ученика — одна запись журнала (ratelimit, TTL 14 суток); false — уже было */
+  const claimCid=async(sid,e,x)=>{ if(!e||!e.check_id||!deps.store||!(x&&typeof x.q==='string'&&x.q)) return true;   /* без номера попытки q (старый браузер) повтор неотличим от новой попытки — не склеиваем */ try{ return await deps.store.put('ratelimit',{id:'agcid|'+sid+'|'+e.check_id, exp:now()+14*DAY},{ifNotExists:true}); }catch(err){ return true; } };
+  const dropCid=async(sid,e)=>{ try{ await deps.store.del('ratelimit','agcid|'+sid+'|'+e.check_id); }catch(err){} };
   const SA=a.safety||{}; let bb=null; const BB=()=>SA.blackbox?bb||(bb=SF_().blackbox.create({store:deps.store, now, salt:a.salt})):null;
   /* тень понимальщика (hybrid): ₽ — в общий потолок; в журнал и ag_ix (shd|ДЕНЬ) — только структура правил и модели, без текста и без ученика */
   async function onShadow(z){ try{ await cap.charge(z.rub); const t=now(), same=!!(z.m&&z.m.intent===z.r.intent&&z.m.step===z.r.step&&z.m.parts.join()===z.r.parts.join());
@@ -207,7 +227,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   const get=()=>inst||(inst=agent(Object.assign({},deps,{blackbox:BB(), onShadow})));
   /* потолок ₽ в сутки по Москве на всё ИИ агента (AGENT_RUB_DAY, по умолчанию 700) */
   const CAP=require('./runtime/rubcap'), cap=CAP.create({store:deps.store, now, cap:a.rubDay||700});
-  const tierOf=async()=>{ let m='normal'; try{ m=await cap.mode(); }catch(e){} return {m, G:get().tier(m)}; };
+  /* уровень = худший из потолка ₽ (rubcap) и бюджета лестницы (AGENT_RUB_DAY / AGENT_RUB_USER, chain.acct): вопросы студента идут мимо ступеней, но не мимо этих правил */
+  const ORD={normal:0, cheap:1, off:2};
+  const tierOf=async sid=>{ let m='normal'; try{ m=await cap.mode(); }catch(e){}
+    const ch=get().chain; if(ch&&ch.acct&&sid){ try{ const c=await ch.acct.mode(sid); if(ORD[c]>ORD[m]) m=c; }catch(e){} }
+    return {m, G:get().tier(m)}; };
   /* выключатель вреда: плечо ученика — 'ctl' (вне доли), 'hold' (holdout в доле или выключатель сработал), 'on' */
   let K=null, kAt=-Infinity; const brk=()=>K||(K=SF_().breaker.create({store:deps.store, now, blackbox:BB(), P:{hold:(a.hold==null?10:a.hold)/100}}));
   async function armOf(sid){ if(!inShare(sid,a.share)) return 'ctl'; if(!SA.breaker) return 'on';
@@ -216,7 +240,12 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   let tseq=0; const tinst=require('crypto').randomBytes(3).toString('hex');   /* без Math.random: не сдвигает поток случайных чисел политики */
   async function tday(x){ const t=now(); try{ await deps.store.put('ag_ix',Object.assign({h:'tday|'+new Date(t).toISOString().slice(0,10).replace(/-/g,''), r:t.toString(36)+'.'+tinst+'.'+(++tseq), t},x)); }catch(e){} }
   /* вне доли выпуска и в контроле — как неизвестный адрес (тот же ответ, что без флага) */
+  /* ход упал: модель могла быть вызвана и оплачена, а трасса потеряна — в потолок ₽ и сводку дня идёт оценка (AGENT_ERR_RUB, по умолчанию 0,05 ₽) */
+  const failCost=async()=>{ const e=a.errRub>=0?a.errRub:0.05; try{ await cap.charge(e); }catch(x){} await tday({err:1, rub:+e.toFixed(4)}); };
   const gate=async sid=>{ if(await armOf(sid)!=='on') fail(404,'Нет такого запроса.'); };
+  A['POST /api/agent/iss']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
+    await limit('agiss',sid,600,3600); const b=body(req)||{}; if(!issOk(b)) fail(400,'Нужны t и seed.');
+    const it=await issue(sid,b,true); return json(200,{ok:true, at:it&&it.at||null}); };
   A['POST /api/agent/turn']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
     await limit('agt',sid,a.perHour||30,3600); await limit('agtd',sid,a.perDay||120,86400); await limit('agta','all',a.perAll||3000,86400);
     const b=body(req)||{}, text0=typeof b.text==='string'?b.text.trim():'';
@@ -232,7 +261,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const tk=b.task&&typeof b.task==='object'?b.task:null, C=tk&&!tk.ticket&&!tk.rk2?cTask(tk):null;
     if(!C||C.kind!=='topic') fail(400,'Не нашёл задачу — обнови страницу.');
     const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k]&&stepGood(C,k))) fail(400,'Нет такого шага.');
-    const mode=b.mode==='watch'?'watch':'try';
+    const mode=b.mode==='watch'?'watch':'try'; await touch(sid,{t:tk.id, seed:tk.seed, hard:tk.hard===true});
     const U=UI_(), act=typeof b.act==='string'&&U.LABELS[b.act]?b.act:null;
     if(b.act!=null&&!act) fail(400,'Нет такого приёма.');
     /* AGENT_ASK: свободный вопрос (не кнопка приёма и не строка-предложение) — через читатель вопроса и планировщик (ask/) */
@@ -240,10 +269,10 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(a.ask&&(text0||topic||pick)&&!act&&b.offer==null){ let o;
       /* T6: where — страница сайта (#/ng4 …): контекст ДЗ для умного поиска; только адрес вида #/…, без текста */
       const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
-      const B=await tierOf();
+      const B=await tierOf(sid);
       try{ o=await B.G.ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
-      catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
-      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA);
+      catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
+      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA); { const ch=get().chain; if(ch&&ch.acct) await ch.acct.charge(sid,rubA); }
       /* S5: попадания / промахи кэша (только числа) и ₽ моделей сэндвича — в сводку канарейки; H: ответила ли Haiku (вход / выход), провалы ступени Haiku */
       await tday(Object.assign({ask:1, rub:+rubA.toFixed(4), leaks:(o.trace.leaks||[]).length},B.m!=='normal'?{cap:B.m}:{},sc?{nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{},
         who?{hu:who.u==='haiku'?1:0, hn:who.n==='haiku'?1:0, hf:who.f.filter(x=>/^h:/.test(x)).length}:{}));
@@ -253,9 +282,9 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       return json(200,{text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui}); }
     const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
-    const B=await tierOf();
+    const B=await tierOf(sid);
     let out; try{ out=await B.G.rt.turn(Object.assign({C,k,mode,text,sid,attempted:b.attempted===true,act},B.m==='off'?{noModel:true}:{})); }
-    catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
+    catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
     const tr=out.trace, d=tr.decision; await cap.charge(+tr.rub||0);
     await tday(Object.assign({rub:+tr.rub||0, ms:tr.ms|0, leaks:(tr.leaks||[]).length, rej:tr.rejected?1:0, rd:tr.reader&&tr.reader.valid===false?1:0},
       /* лестница: какая ступень ответила по ролям и почему ушли с предыдущих (без модели — только номера и коды) */
@@ -294,6 +323,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const b=body(req)||{}, ev=Array.isArray(b.ev)?uniq(b.ev.slice(0,50)):null; if(!ev) fail(400,'Нет событий.');
     await quota('agevn',sid,ev.length,EVH,3600);
     const t=now(), G=get(), L=G.learner, U=UI_(), steps=new Map(), rec=[]; let n=0;
+    if(a_issue&&b.at&&typeof b.at==='object') await touch(sid,{t:b.at.t, seed:b.at.seed, hard:b.at.hard===true});
     const at=(v)=>{ const key=v.t+':'+v.seed+':'+v.k; if(!steps.has(key)) steps.set(key,stepOf(v.t,v.seed,v.k)); return steps.get(key); };
     for(const [i,x] of ev.entries()){
       if(x&&typeof x.e==='string'&&/^ag_/.test(x.e)){ const v=x.e==='ag_ask'?(ASKON?ASK_().cleanEv(x):null):U.clean(x); if(!v) continue; const Q=at(v);
@@ -308,8 +338,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
           else await G.features.record(sid,v,{ref:Q&&Q.ref, at:t});
           n++; }catch(err){ /* вне контракта графа — пропуск */ }
         continue; }
-      const e=evOf(x,sid,t,i); if(!e) continue;
-      try{ await L.record(e); n++; rec.push(e); await normRec(sid,e); }catch(err){ /* событие вне контракта графа — пропуск */ } }
+      const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e,x)) continue;
+      try{ await L.record(e); n++; rec.push(e); await normRec(sid,e); }catch(err){ await dropCid(sid,e); /* событие вне контракта графа — пропуск */ } }
     const eg=await bossAfter(sid,rec).catch(()=>null);
     /* где студент сейчас — выйти ли агенту с предложением (4 момента) или молчать */
     const a=b.at&&typeof b.at==='object'?U.clean({e:'ag_step', t:b.at.t, seed:b.at.seed, k:b.at.k, from:b.at.k}):null;
@@ -332,8 +362,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const b=body(req)||{}, ev=Array.isArray(b.ev)?uniq(b.ev.slice(0,50)):null; if(!ev) fail(400,'Нет событий.');
     await quota('agevn',sid,ev.length,EVH,3600);
     const t=now(), L=get().learner, arm=await armOf(sid); let n=0, v=0;
-    for(const [i,x] of ev.entries()){ if(!x||typeof x.e!=='string'||/^ag_/.test(x.e)) continue; const e=evOf(x,sid,t,i); if(!e) continue;
-      try{ await L.record(e); n++; if(e.prov==='kernel') v++; if(arm==='on') await normRec(sid,e); }catch(err){} }
+    for(const [i,x] of ev.entries()){ if(!x||typeof x.e!=='string'||/^ag_/.test(x.e)) continue; const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e,x)) continue;
+      try{ await L.record(e); n++; if(e.prov==='kernel') v++; if(arm==='on') await normRec(sid,e); }catch(err){ await dropCid(sid,e); } }
     return json(200,{ok:true, n, v}); };
 
   /* что включено для браузера (new/agent-wire.js): out — слать ли исходы ядра (AGENT_OUT, по умолчанию 0: браузер ничего не шлёт);

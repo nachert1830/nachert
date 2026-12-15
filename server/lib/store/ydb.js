@@ -17,12 +17,21 @@ function ydbStore(o){
   const cred={accessKeyId,secretAccessKey,region:'ru-central1',service:'dynamodb'};
   const name=t=>prefix+t;
   const keyOf=(t,key)=>COMPOSITE.has(t)?{h:{S:key.h},r:{S:key.r}}:{id:{S:String(key)}};
-  async function call(op,body){ const b=JSON.stringify(body);
-    const req={method:'POST',url:endpoint,headers:{'content-type':'application/x-amz-json-1.0','x-amz-target':'DynamoDB_20120810.'+op},body:b};
-    const s=sign(req,cred,now()); const r=await fetchImpl(endpoint,{method:'POST',headers:s.headers,body:b});
-    const txt=await r.text(); let j={}; try{ j=txt?JSON.parse(txt):{}; }catch(e){}
-    if(!r.ok){ const type=String(j.__type||'').split('#').pop(); const err=new Error('YDB '+op+': '+(type||r.status)+' '+(j.message||j.Message||'')); err.type=type; throw err; }
-    return j; }
+  /* таймаут запроса (AbortSignal, 5 с) и до двух повторов с джиттером: сетевой сбой / таймаут, 5xx, Throttling и Provisioned/RequestLimit.
+     4xx (ошибка запроса, ConditionalCheckFailed) не повторяется. UpdateItem (incr, update) после таймаута и 5xx не повторяется — запись могла примениться
+     (двойной счёт); повтор только при явном Throttling — тогда не применялась */
+  const tmo=o.timeoutMs||5000, sleep=o.sleep||(ms=>new Promise(r=>setTimeout(r,ms))), THR=/Throttl|ProvisionedThroughputExceeded|RequestLimitExceeded|SlowDown/;
+  async function call(op,body){ const b=JSON.stringify(body); let last;
+    for(let a=0;a<3;a++){
+      const req={method:'POST',url:endpoint,headers:{'content-type':'application/x-amz-json-1.0','x-amz-target':'DynamoDB_20120810.'+op},body:b};
+      const s=sign(req,cred,now()); let r, txt, j={}, type='', net=false;
+      try{ r=await fetchImpl(endpoint,{method:'POST',headers:s.headers,body:b,signal:AbortSignal.timeout(tmo)}); txt=await r.text(); try{ j=txt?JSON.parse(txt):{}; }catch(e){} }
+      catch(e){ net=true; last=new Error('YDB '+op+': '+(e&&e.name==='TimeoutError'?'таймаут':String(e&&e.message||e).slice(0,100))); last.type=e&&e.name==='TimeoutError'?'Timeout':'Network'; }
+      if(!net){ if(r.ok) return j; type=String(j.__type||'').split('#').pop(); last=new Error('YDB '+op+': '+(type||r.status)+' '+(j.message||j.Message||'')); last.type=type; }
+      const throttled=!net&&THR.test(type), server=!net&&r.status>=500, retry=throttled||((net||server)&&op!=='UpdateItem');
+      if(!retry||a===2) throw last;
+      await sleep(80*(a+1)+Math.floor(Math.random()*120)); }
+    throw last; }
   const condFailed=e=>e&&/ConditionalCheckFailed/.test(e.type||e.message);
   return {
     kind:'ydb',
@@ -34,7 +43,8 @@ function ydbStore(o){
       Object.keys(set).forEach(f=>{ const n='#f'+i, v=':v'+i; i++; names[n]=f; if(set[f]===undefined) rems.push(n); else { vals[v]=marshal(set[f]); sets.push(n+' = '+v); } });
       const conds=[COMPOSITE.has(t)?'attribute_exists(h)':'attribute_exists(id)'];
       Object.keys((opt&&opt.ifEq)||{}).forEach(f=>{ const n='#c'+i, v=':c'+i; i++; names[n]=f; const want=opt.ifEq[f];
-        if(want===null) conds.push('attribute_not_exists('+n+')'); else { vals[v]=marshal(want); conds.push(n+' = '+v); } });
+        if(want===null){ vals[v]={NULL:true}; conds.push('(attribute_not_exists('+n+') OR '+n+' = '+v+')'); } else {   /* null — поля нет или в нём NULL (запись put с null): иначе условие r:null на YDB не сработало бы */
+          vals[v]=marshal(want); conds.push(n+' = '+v); } });
       const body={TableName:name(t),Key:keyOf(t,key),UpdateExpression:[sets.length?'SET '+sets.join(', '):'',rems.length?'REMOVE '+rems.join(', '):''].join(' ').trim(),
         ConditionExpression:conds.join(' AND '),ExpressionAttributeNames:names,ReturnValues:'ALL_NEW'};
       if(Object.keys(vals).length) body.ExpressionAttributeValues=vals;

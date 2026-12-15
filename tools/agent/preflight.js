@@ -37,7 +37,9 @@ function twin(file,flag){ if(!file||!fs.existsSync(file)) return {r:null, br:nul
 
 /* флаги выпуска — как их получает функция: литералы AGENT_* в .github/workflows/club.yml (vars репозитория — пусто) */
 function releaseEnv(){ const y=fs.readFileSync(path.join(ROOT,'.github','workflows','club.yml'),'utf8'), o={};
-  for(const m of y.matchAll(/^\s+(AGENT_[A-Z0-9_]+): '([^']*)'/gm)) o[m[1]]=m[2]; return o; }
+  for(const m of y.matchAll(/^\s+(AGENT_[A-Z0-9_]+): '([^']*)'/gm)) o[m[1]]=m[2];
+  /* единый источник флагов выпуска — .github/agent-flags.env (его читают club.yml, agent-nightly.yml, agent-canary.yml) */
+  for(const l of fs.readFileSync(path.join(ROOT,'.github','agent-flags.env'),'utf8').split('\n')){ const m=/^\s*(AGENT_[A-Z0-9_]+)=([^#\s]*)/.exec(l); if(m) o[m[1]]=m[2]; } return o; }
 async function main(argv){ const arg=k=>{ const a=argv.find(x=>x.startsWith('--'+k+'=')); return a?a.slice(k.length+3):null; };
   const flag=arg('flag'); const S=require(A('safety'));
   if(S.GATED.indexOf(flag)<0&&flag!=='agent'){ console.error('--flag=: '+S.GATED.concat('agent').join('|')); return 2; }

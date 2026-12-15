@@ -72,7 +72,8 @@ function create(o){ o=o||{}; const env=o.env||process.env, now=o.now||Date.now, 
     if(x.state==='half'||x.fails>=P.fails||(x.win.length>=P.minWin&&bad/x.win.length>P.rate)){ x.state='open'; x.until=t+P.open; x.probe=false; x.fails=0; persist(m,x); } }
 
   /* ---- бюджет ---- */
-  const dayOf=t=>new Date(t).toISOString().slice(0,10).replace(/-/g,'');
+  /* сутки — по Москве, как у потолка ₽ (rubcap.js): раньше у лестницы сутки шли по UTC и счётчики сбрасывались в разное время (03:00 МСК против 00:00) */
+  const dayOf=t=>new Date(t+3*3600e3).toISOString().slice(0,10).replace(/-/g,'');
   const kDay=t=>'agrub|'+dayOf(t), kUser=(sid,t)=>'agrubu|'+sid+'|'+dayOf(t);
   async function spent(sid){ if(!store) return {day:0,user:0}; const t=now(); let a=null,b=null;
     try{ [a,b]=await Promise.all([store.get('ratelimit',kDay(t)),sid?store.get('ratelimit',kUser(sid,t)):null]); }catch(e){}
@@ -98,6 +99,8 @@ function create(o){ o=o||{}; const env=o.env||process.env, now=o.now||Date.now, 
           try{ r=await race(fn(m)(msgs,tools,Object.assign({},q,{timeout:lim,check:undefined})),lim); w=null; }
           catch(e){ r=null; w=why(e); }
           if(r){ rec.rub+=+r.rub||0; await charge(sid,+r.rub||0); }
+          /* таймаут / 5xx / сеть: ответа со счётом нет, но провайдер мог принять запрос — списываем оценку по входным токенам (≈ 3 знака на токен), чтобы трата не ушла мимо счётчика */
+          else if(w==='timeout'||w==='5xx'||w==='net'){ const est=M.rub(m,{prompt_tokens:Math.ceil(JSON.stringify(msgs).length/3),completion_tokens:0},env)||0; rec.rub+=est; await charge(sid,est); }
           if(!w||!RETRY.has(w)||a===1) break;
           left=P.turnMs-(clk()-t0); if(left<1000) break; await wait(w==='429'?2*P.backoff:P.backoff); }
         if(!w&&r){ w=badOut(r,q); if(!w&&typeof q.check==='function'){ try{ w=q.check(r)||null; }catch(e){ w='bad_out'; } } }
@@ -110,7 +113,9 @@ function create(o){ o=o||{}; const env=o.env||process.env, now=o.now||Date.now, 
     return {planner:wrap('planner'), reader:wrap('reader'), budget:{mode,day:+S.day.toFixed(2),user:+S.user.toFixed(2)},
       /* для журнала: ступень (0 — первая модель; -1 — ни одна, ответили шаблоны/правила), причины ухода, мс, ₽ */
       log:()=>log.map(x=>({role:x.role, rung:x.rung==null?-1:x.rung, model:x.ok?M.short(x.ok):null, skip:x.skip.map(s=>s.why), ms:x.ms, rub:+x.rub.toFixed(4), soft:x.soft||undefined}))}; }
-  return {enabled:on(env.AGENT_CHAIN), names:N, P, turn, state:m=>Object.assign({},st(m)), _reset:()=>{ B.clear(); synced=-Infinity; }}; }
+  /* учёт вне лестницы (вопросы студента: ask/*, их модели идут мимо ступеней): уровень по тем же правилам AGENT_RUB_DAY / AGENT_RUB_USER и списание в те же счётчики */
+  const acct={ async mode(sid){ const S=await spent(sid), frac=Math.max(P.day>0?S.day/P.day:0,P.user>0?S.user/P.user:0); return frac>=1?'off':frac>=P.soft?'cheap':'normal'; }, charge:(sid,rub)=>charge(sid,rub) };
+  return {enabled:on(env.AGENT_CHAIN), names:N, P, turn, acct, state:m=>Object.assign({},st(m)), _reset:()=>{ B.clear(); synced=-Infinity; }}; }
 
 /* таймаут ступени: модель не ответила за ms — исключение code 'timeout' (сам запрос к модели обрывает её таймаут q.timeout) */
 function race(p,ms){ let tm; return Promise.race([p,new Promise((_,rej)=>{ tm=setTimeout(()=>{ const e=new Error('ступень не ответила за '+ms+' мс'); e.code='timeout'; rej(e); },ms); })]).finally(()=>clearTimeout(tm)); }

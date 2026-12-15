@@ -75,7 +75,8 @@ function create(D){ D=D||{};
       return Promise.all(P); }); }
   function push(q,x){ q.push(x); if(q.length>MAXQ) q.splice(0,q.length-MAXQ); plan(); }
   /* исход из addRes */
-  function res(id,ok,hints,o){ var R=rows(id,ok,hints,o); if(!R.length) return 0; R.forEach(function(r){ push(qOut,r); }); return R.length; }
+  function res(id,ok,hints,o){ var R=rows(id,ok,hints,o); if(!R.length) return 0; var q=Date.now().toString(36)+Math.floor(Math.random()*1679616).toString(36);   /* q — номер попытки: ретрай той же пачки сервер склеивает, новая попытка с тем же ответом — отдельная */
+    R.forEach(function(r,i){ r.q=q+i; push(qOut,r); }); return R.length; }
   /* событие шторки: общие поля t, seed, k; did — к какому ходу */
   function ev(e,p,f){ p=p||{}; var x={e:e, t:p.t, seed:p.seed, k:p.k}; if(p.did) x.did=String(p.did); for(var k in f) if(f[k]!==undefined) x[k]=f[k];
     if(!T.test(String(x.t||''))||!Number.isInteger(x.seed)||!Number.isInteger(x.k)) return 0; push(qEv,x); return 1; }
@@ -105,7 +106,7 @@ function create(D){ D=D||{};
     /* где студент сейчас: следующий /ev несёт at, сервер отвечает ui (предложение в один из 4 моментов или тишина) */
     where:function(p){ if(p===null){ here=null; return 1; }   /* ушёл с задачи: шаг неизвестен, вопросы по задаче не уходят */
       if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)) return 0; at={t:p.t, seed:p.seed, k:p.k}; if(p.state) at.state=p.state;
-      here={t:p.t, seed:p.seed, k:p.k, hard:p.hard===true, mode:p.mode==='watch'?'watch':'try'}; plan(); return 1; },
+      here={t:p.t, seed:p.seed, k:p.k, hard:p.hard===true, mode:p.mode==='watch'?'watch':'try'}; issue(here); plan(); return 1; },
     /* AGENT_ASK (T6): принимает ли шторка свободные вопросы — синхронно по уже полученному конфигу (до ответа /cfg — false, конфиг спрашивается) */
     canAsk:function(){ if(!cfg){ conf(); return false; } return cfg.ask===1; },
     /* где студент сейчас (последний where) — для старого чата: вопрос по задаче уходит в шторку */
@@ -122,6 +123,9 @@ function create(D){ D=D||{};
     revoke:function(){ return conf().then(function(c){ return c.bridge?req('POST','/api/agent/consent/revoke',{}):null; }); },
     forget:function(){ return conf().then(function(c){ return c.ok?req('POST','/api/agent/forget',{confirm:true}):null; }); }
   };
+  /* выдача варианта: сервер запоминает (t, seed), которые студент увидел; «проверено ядром» — только по выданному (AGENT_ISSUE). Раз на вариант, без ответа */
+  var issued={};
+  function issue(h){ var key=h.t+'|'+h.seed+(h.hard?'h':''); if(issued[key]) return; issued[key]=1; conf().then(function(c){ if(c.out!==1) return; var b={t:h.t, seed:h.seed}; if(h.hard) b.hard=true; return req('POST','/api/agent/iss',b); }).catch(function(){}); }
   function pushRows(R){ R.forEach(function(r){ push(qOut,r); }); return R.length; }
   return {res:res, push:pushRows, flush:flush, conf:conf, M:M, stats:function(){ return {sent:sent, out:qOut.length, ev:qEv.length}; }}; }
 

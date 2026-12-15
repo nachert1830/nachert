@@ -112,6 +112,7 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     /* 06.12: ЮKassa отказала в чеке (сервис чеков для самозанятых закрыт с 29.12.2025) — чек покупателю не уйдёт сам:
        помечаем, владелец видит в /rk3 codes и выбивает чек в «Мой налог» на эту почту */
     await store.put('payments',Object.assign({id:j.id,userId:S.user.id,plan:P.id,rub:P.rub,email,status:'pending',ts:now()},noReceipt?{noReceipt:true}:{}));
+    { const t=now(), u=t+14*DAY; try{ if(!await store.update('config','paypend',{until:u})) await store.put('config',{id:'paypend',until:u,last:0},{ifNotExists:true}); }catch(e){} }   /* есть pending — сверка по таймеру включена */
     /* 12.12: метка «есть недавний платёж» — по ней заход на страницу перечитывает платежи; без неё — не читает таблицу payments целиком */
     try{ await store.update('users',S.user.id,{payAt:now()}); }catch(e){}
     return json(200,{id:j.id,url:j.confirmation.confirmation_url}); };
@@ -126,7 +127,7 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     return json(200,{id,status:st,plan:pay.plan,rub:pay.rub,codes:pay.codes||0}); };
 
   /* уведомление ЮKassa: телу не верим — перечитываем платёж из API; ответ всегда 200, чтобы ЮKassa не повторяла без конца */
-  R['POST /api/pay/yookassa']=async req=>{ const b=body(req)||{}, id=String(b.object&&b.object.id||'');
+  R['POST /api/pay/yookassa']=async req=>{ await limit('ykhook',String(req.ip||'?'),120,60); const b=body(req)||{}, id=String(b.object&&b.object.id||'');
     if(cfg().on&&/^refund\./.test(String(b.event||''))&&/^[\w-]{10,64}$/.test(id)){ try{ await refund(id); }catch(e){} return json(200,{ok:true}); }
     if(cfg().on&&/^[\w-]{10,64}$/.test(id)){ const pay=await store.get('payments',id); if(pay&&pay.status==='pending'){ try{ await settle(pay,await ykGet(id)); }catch(e){} } }
     return json(200,{ok:true}); };
@@ -143,8 +144,14 @@ function register(R,A,D,deps){ const {store,now,fail,body,json,limit,http}=deps,
     return json(200,{pro:isPro(u,t)?{plan:u.pro.plan,until:u.pro.until}:null,on:!!cfg().on}); };
 
   /* перепроверка: платежи последних двух недель (04.12: было двое суток — платёж, застрявший дольше, не выдавался никогда), по которым не пришло уведомление (таймер, lib/app.js → maintain) */
+  /* флаг config/paypend {until, last}: until — до какого момента возможны неподтверждённые платежи (создание платежа ставит ts+14 суток), last — последняя сверка.
+     Нет флага (база до 15.12) — одна полная сверка, дальше работает флаг. Раньше полный Scan payments шёл каждую минуту */
   async function sweep(){ if(!cfg().on) return 0; const t=now(); let n=0;
-    const L=(await store.scan('payments',x=>x.status==='pending'&&x.ts>t-14*DAY&&x.ts<t-60e3)).slice(0,60);
+    let f=null; try{ f=await store.get('config','paypend'); }catch(e){}
+    if(f){ if(!(f.until>t)) return 0; if(t-(f.last||0)<5*60e3) return 0; }
+    const all=await store.scan('payments',x=>x.status==='pending'&&x.ts>t-14*DAY), L=all.filter(x=>x.ts<t-60e3).slice(0,60);
+    const until=all.length?Math.max.apply(null,all.map(x=>x.ts))+14*DAY:0;
+    try{ if(f) await store.update('config','paypend',{until,last:t},{ifEq:{until:f.until==null?null:f.until}}); else await store.put('config',{id:'paypend',until,last:t},{ifNotExists:true}); }catch(e){}
     for(const p of L){ try{ if(await settle(p,await ykGet(p.id))) n++; }catch(e){} } return n; }
 
   D['GET /api/admin/pay']=async()=>{ const t=now(), L=await store.scan('payments',x=>x.ts>t-30*DAY), ok=L.filter(x=>x.status==='succeeded'), us=await store.scan('users',u=>isPro(u,t));

@@ -109,11 +109,9 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
       return out({id,answer:hit.answer,topic:hit.topic||null,demo:hit.demo||null,verdict:hit.verdict,sources:hit.sources||[],actions:[],cached:true}); }
     if(!c.on) fail(503,'Старшая модель пока не подключена. Спроси иначе или передай вопрос автору.');
     /* тариф: сколько ответов старшей модели в день (выученное выше — бесплатно всегда) */
-    { const W=await who(req), cap=W.pro?(c.proDay||300):(c.freeDay||15), dk='mmday:'+W.key+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
-      if(used>=cap) fail(402,W.pro?'На сегодня лимит ответов старшей модели исчерпан — продолжим завтра.':'Бесплатные ответы старшей модели на сегодня закончились ('+cap+'). В Помощник Pro — '+(c.proDay||300)+' в день и проверка листа по фото.',{pro:!W.pro,limit:cap});
-      await store.incr('ratelimit',dk,'n',1,{exp:t+2*DAY}); }
-    const spent=(await store.get('ratelimit',kopKey(t))||{}).n||0;
-    if(spent>=c.dayRub*100) fail(503,'Старшая модель отдыхает до завтра — сегодня было много вопросов. Спроси автора.',{budget:true});
+    /* квота дня: сначала занять место (атомарный incr), потом сверить с потолком — параллельные запросы не обходят лимит; при отказе место возвращается */
+    { const W=await who(req), cap=W.pro?(c.proDay||300):(c.freeDay||15), dk='mmday:'+W.key+':'+mskDay(t), used=(await store.incr('ratelimit',dk,'n',1,{exp:t+2*DAY}))-1;
+      if(used>=cap){ await store.incr('ratelimit',dk,'n',-1,{exp:t+2*DAY}).catch(()=>{}); fail(402,W.pro?'На сегодня лимит ответов старшей модели исчерпан — продолжим завтра.':'Бесплатные ответы старшей модели на сегодня закончились ('+cap+'). В Помощник Pro — '+(c.proDay||300)+' в день и проверка листа по фото.',{pro:!W.pro,limit:cap}); } }
     /* 2. база ядра: номера тем из браузера — только как подсказка, тексты — свои */
     const ids=(Array.isArray(b.ctx)?b.ctx:[]).map(x=>String(x&&x.id||'')).filter(x=>/^[\w:.\- ()а-яё]{1,80}$/i.test(x)).slice(0,6).concat(b.last?[String(b.last).slice(0,80)]:[]);
     const units=retrieve(q,ids,5), K=kb();
@@ -127,6 +125,12 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
       while((m=re.exec(rest))){ const sn=m[0].trim(); last=re.lastIndex; if(!sn) continue; const v=HON.reviewSync(sn,F); if(v.verdict!=='unknown'&&String(v.text||'').trim()){ const pc=(said?' ':'')+String(v.text).trim(); said+=pc; ev('delta',{t:pc}); } }
       done+=Math.min(last,t.length-done); };
     const useYa=!!(c.ya&&deps.iamToken&&deps.iamToken()); if(!useYa&&!c.key) fail(503,'Старшая модель пока не подключена. Спроси иначе или передай вопрос автору.');
+    /* потолок ₽ в сутки: резерв (оценка входа + максимум ответа) занимается ДО вызова модели атомарным incr; превысил — резерв возвращается, отказ.
+       После ответа счёт правится до фактической цены; ошибка/таймаут модели — остаётся оценка по входным токенам (не 0) */
+    const pm=useYa?'yandex':String(c.model&&c.model.model||''), inTok=Math.ceil(JSON.stringify(msgs).length/3), kopIn=Math.max(1,LLM.kopecks(pm,{prompt_tokens:inTok,completion_tokens:0},c.rate)),
+      kopRes=Math.max(kopIn,LLM.kopecks(pm,{prompt_tokens:inTok,completion_tokens:600},c.rate)), ex={exp:t+2*DAY};
+    if((await store.incr('ratelimit',kopKey(t),'n',kopRes,ex))-kopRes>=c.dayRub*100){   /* как раньше: открыт, пока набранное до этого запроса меньше потолка */ await store.incr('ratelimit',kopKey(t),'n',-kopRes,ex).catch(()=>{});
+      fail(503,'Старшая модель отдыхает до завтра — сегодня было много вопросов. Спроси автора.',{budget:true}); }
     let r, kop=0; try{
         if(useYa){
           /* Yandex AI Studio (РФ): тот же вызов, что у Мармелада-2; без потока — готовый ответ проходит фильтр по фразам ниже.
@@ -138,8 +142,8 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
           catch(e){ if(!c.key) throw e; await logIt({q,error:'yandex: '+String(e.message).slice(0,120)}); r=null; } }
         if(!r&&c.key){ r=wantStream&&LLM.chatStream?await LLM.chatStream({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000},onText)
           :await LLM.chat({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000}); kop=LLM.kopecks(c.model.model,r.usage,c.rate); } }
-    catch(e){ await logIt({q,error:String(e.message).slice(0,160)}); fail(e&&e.status===504?504:502,e&&e.status===504?'Старшая модель не ответила за 20 секунд. Спроси короче или иначе — многое отвечу сам.':'Старшая модель сейчас не отвечает. Попробуй позже или спроси автора.'); }
-    await store.incr('ratelimit',kopKey(t),'n',kop,{exp:t+2*DAY});
+    catch(e){ await store.incr('ratelimit',kopKey(t),'n',kopIn-kopRes,ex).catch(()=>{}); await logIt({q,error:String(e.message).slice(0,160),kop:kopIn}); fail(e&&e.status===504?504:502,e&&e.status===504?'Старшая модель не ответила за 20 секунд. Спроси короче или иначе — многое отвечу сам.':'Старшая модель сейчас не отвечает. Попробуй позже или спроси автора.'); }
+    await store.incr('ratelimit',kopKey(t),'n',kop-kopRes,ex);   /* резерв → фактическая цена */
     const j=parseJson(r.message.content)||{answer:r.finish==='timeout'?answerSoFar(r.message.content).text:''};
     /* 4. фильтр честности ядра */
     const v=vet(j.answer,units), ok=v.verdict!=='unknown'&&String(v.text||'').trim().length>0;

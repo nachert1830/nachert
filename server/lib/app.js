@@ -16,7 +16,7 @@ const H=require('./http');
 const FEAT=require('../../lk/lib/features.js');
 const SYNC=require('../../lk/lib/sync.js');
 const CAL=require('../../lk/lib/calendar.js');
-const REM=require('../../lk/lib/reminder.js');
+const REM=require('../../lk/lib/reminder.js'), IL=require('./idlist');
 const SRS=require('../../lk/lib/srs.js');
 const EYES=require('./eyes');
 const TUTOR=require('./tutor');
@@ -65,9 +65,13 @@ function createApp(o){
   async function logLogin(req,userId,method,ok,reason){ const t=now();
     try{ await store.put('loginlog',{h:userId||'anon',r:new Date(t).toISOString()+'#'+C.token(4),ts:t,method,ok,reason:reason||'',ip:maskIp(req.ip)}); }catch(e){ log.error('loginlog',e); } }
 
+  /* сессии пользователя: по списку в записи; у старой записи (списка нет) — Scan, как раньше */
+  const sessionsOf=async u=>(await IL.load(store,'sessions',u,'sessIds',x=>x.userId===u.id))||await store.scan('sessions',x=>x.userId===u.id);
   /* ── сессии ── */
   async function newSession(req,user){ const tok=C.token(32), csrf=C.token(24), t=now();
     await store.put('sessions',{id:C.sha256(tok),userId:user.id,csrf,createdAt:t,lastSeen:t,expiresAt:t+SESSION_DAYS*DAY,dev:RK3.devClass(req&&req.headers&&req.headers['user-agent']),ua:RK3.uaSig(req&&req.headers&&req.headers['user-agent']),dk:RK3.devKey(req&&req.headers)||undefined});
+    /* список сессий пользователя (users.sessIds) — logout-all, блокировка, выгрузка и trim РК3 идут по нему, а не полным Scan таблицы */
+    try{ await IL.add(store,user.id,'sessIds',C.sha256(tok),{cap:100,keep:id=>store.get('sessions',id).then(Boolean),legacy:async()=>(await store.scan('sessions',x=>x.userId===user.id)).map(x=>x.id)}); }catch(e){ log.error('sessIds',e&&e.message); }
     /* платная подготовка к РК3: у аккаунта с доступом — один телефон и один компьютер; новый вход закрывает прежнее устройство того же типа (lib/rk3) */
     if(rk3&&rk3.has(user,t)&&user.role!=='admin'){ try{ await rk3.trim(user.id,C.sha256(tok)); }catch(e){ log.error('rk3 trim',e&&e.message); } }
     return {tok,cookie:H.cookie(cookieName,tok,{secure:cfg.secure,maxAge:SESSION_DAYS*86400}),csrf}; }
@@ -133,7 +137,7 @@ function createApp(o){
 
   /* ── обработчики ── */
   const R={};
-  R['GET /api/config']=async()=>{ const s=await settings(); return H.json(200,{botId:(cfg.botToken.split(':')[0])||null,botName:cfg.botName||null,
+  R['GET /api/config']=async(req)=>{ await limit('cfg',maskIp(req&&req.ip)||'?',120,60); const s=await settings(); return H.json(200,{botId:(cfg.botToken.split(':')[0])||null,botName:cfg.botName||null,
     frontUrl:cfg.frontUrl,telegram:!!(cfg.dev||cfg.tgLoginOn),openSignup:!!cfg.openSignup,yandex:!!cfg.yandex.clientId,email:!!(o.mail&&o.mail.enabled),devBot:!!cfg.dev,tgLogin:cfg.botToken&&cfg.tgLogin&&cfg.tgLogin.origins.length?cfg.tgLogin:null,mainUrl:cfg.mainUrl,week1:s.week1,docs:DOCS_VERSION,features:FEAT.FEATURES.map(f=>({id:f.id,t:f.t}))}); };
 
   R['GET /api/invite/check']=async(req)=>{ await limit('inv',maskIp(req.ip),30,600); const st=await inviteState(inviteHash(req.query.code)); return H.json(200,{valid:st.ok,why:st.ok?'':st.why}); };
@@ -254,9 +258,11 @@ function createApp(o){
   R['POST /api/auth/email/start']=async(req)=>{ const b=body(req), e=normEmail(b.email);
     if(!mailer.enabled) fail(404,'Вход по почте пока не настроен.');
     if(!okEmail(e)) fail(400,'Проверьте адрес почты.');
-    await limit('emip',maskIp(req.ip),EMAIL_IP,600); await limit('emaddr',C.sha256(e).slice(0,24),5,3600);
+    /* лимиты — по паре IP + адрес (5 в час): чужой адрес с другого IP не заблокировать. Общий потолок на адрес (30 в час) — только от бомбардировки ящика */
+    const ipm=maskIp(req.ip); await limit('emip',ipm,EMAIL_IP,600); await limit('emaddr',C.sha256(ipm+'|'+e).slice(0,24),5,3600); await limit('emaddrall',C.sha256(e).slice(0,24),30,3600);
     const key=emKey(e), member=!!(await store.get('identities',key)), inv=member?null:inviteHash(b.invite);
-    if(!member){ const st=await inviteState(inv); if(!st.ok){ await logLogin(req,null,'email',false,'без приглашения: '+st.why); fail(403,b.invite?st.why:'Регистрация сейчас закрыта.',{needInvite:true}); } }
+    /* ответ одинаков для участника и чужого адреса (нельзя выяснить, кто в клубе): без действующего приглашения письмо не уходит, ответ — тот же. Приглашение проверяет /api/invite/check */
+    if(!member){ const st=await inviteState(inv); if(!st.ok){ await logLogin(req,null,'email',false,'без приглашения: '+st.why); return H.json(200,{ok:true,to:maskEmail(e),minutes:LOGIN_MIN}); } }
     const code=String(require('crypto').randomInt(0,1e6)).padStart(6,'0'), t=now();
     await store.put('botlogin',{id:emRec(e),kind:'emcode',code:C.sha256(code+':'+e),invite:inv,tries:0,exp:t+LOGIN_MIN*60e3,createdAt:t});
     const r=await mailer.send(Object.assign({to:e},LET.loginCode(code,LOGIN_MIN)));
@@ -354,7 +360,7 @@ function createApp(o){
     return H.json(200,{user:publicUser(S.user),csrf:S.s.csrf,flags:FEAT.effective(fl,S.user.role),week1:st.week1,reminders:Object.assign(REM.norm(S.user.reminders),{canWrite:S.user.reminders&&S.user.reminders.canWrite!==false&&!!S.user.tgId}),
       botName:cfg.botName||null,mainUrl:cfg.mainUrl,docs:DOCS_VERSION}); };
   A['POST /api/auth/logout']=async(req,S)=>{ await store.del('sessions',S.h); return {resp:H.json(200,{ok:true}),cookie:clearCookie()}; };
-  A['POST /api/auth/logout-all']=async(req,S)=>{ const all=await store.scan('sessions',x=>x.userId===S.user.id); for(const s of all) await store.del('sessions',s.id); return {resp:H.json(200,{ok:true,closed:all.length}),cookie:clearCookie()}; };
+  A['POST /api/auth/logout-all']=async(req,S)=>{ const all=await sessionsOf(S.user); for(const s of all) await store.del('sessions',s.id); try{ if(Array.isArray(S.user.sessIds)) await store.update('users',S.user.id,{sessIds:[]}); }catch(e){} return {resp:H.json(200,{ok:true,closed:all.length}),cookie:clearCookie()}; };
 
   A['GET /api/progress']=async(req,S)=>{ const p=await store.get('progress',S.user.id); return H.json(200,p?{data:p.data||{},mt:p.mt||{},rev:p.rev||0,updatedAt:p.updatedAt}:{data:{},mt:{},rev:0,empty:true}); };
   A['PUT /api/progress']=async(req,S)=>{ const fl=FEAT.effective(await flagsRaw(),S.user.role); if(!fl.sync) fail(403,'Синхронизация сейчас выключена.');
@@ -426,10 +432,10 @@ function createApp(o){
     return H.json(200,{user:publicUser(u),linked:tg?'telegram':'yandex'}); };
   A['GET /api/me/logins']=async(req,S)=>{ const l=await store.query('loginlog',S.user.id,{desc:true,limit:50}); return H.json(200,{logins:l.map(x=>({ts:x.ts,method:x.method,ok:x.ok,reason:x.reason,ip:x.ip}))}); };
 
-  A['GET /api/me/requests']=async(req,S)=>{ const l=await store.scan('feedback',x=>x.userId===S.user.id&&x.feature==='privacy');
+  A['GET /api/me/requests']=async(req,S)=>{ const l=(await IL.load(store,'feedback',S.user,'privIds',x=>x.userId===S.user.id&&x.feature==='privacy'))||await store.scan('feedback',x=>x.userId===S.user.id&&x.feature==='privacy');
     return H.json(200,{requests:l.sort((a,b)=>b.ts-a.ts).map(f=>({ts:f.ts,text:f.text,reply:f.reply||null,replyAt:f.replyAt||null}))}); };
   A['GET /api/me/export']=async(req,S)=>{ await limit('export',S.user.id,10,3600); const u=S.user;
-    const [ids,prog,ses,logs,fb]=await Promise.all([store.scan('identities',x=>x.userId===u.id),store.get('progress',u.id),store.scan('sessions',x=>x.userId===u.id),
+    const [ids,prog,ses,logs,fb]=await Promise.all([store.scan('identities',x=>x.userId===u.id),store.get('progress',u.id),sessionsOf(u),
       store.query('loginlog',u.id),store.scan('feedback',x=>x.userId===u.id)]), qs=await store.scan('ask',x=>x.userId===u.id);
     const out={exportedAt:new Date(now()).toISOString(),about:'Все данные, которые личный кабинет Начерта хранит о вас (nachert1830.ru).',
       user:{id:u.id,name:u.name,group:u.group||null,variant:u.variant||null,role:u.role,method:u.method,telegramId:u.tgId||null,createdAt:u.createdAt,lastLogin:u.lastLogin||null,consent:u.consent,reminders:u.reminders,blocked:!!u.blocked},
@@ -466,7 +472,8 @@ function createApp(o){
   A['POST /api/feedback']=async(req,S)=>{ const b=body(req); await limit('fb',S.user.id,20,3600);
     const feature=FEAT.ids.includes(b.feature)||b.feature==='privacy'?b.feature:'general', mood=['good','unclear','bad'].includes(b.mood)?b.mood:null, text=String(b.text||'').replace(/\u0000/g,'').trim().slice(0,2000);
     if(!text&&!mood) fail(400,'Напишите пару слов или выберите оценку.');
-    const t=now(); await store.put('feedback',{id:new Date(t).toISOString()+'#'+C.token(4),userId:S.user.id,name:S.user.name,feature,mood,text,ts:t,ver:String(b.ver||'').slice(0,20)});
+    const t=now(); const fid=new Date(t).toISOString()+'#'+C.token(4); await store.put('feedback',{id:fid,userId:S.user.id,name:S.user.name,feature,mood,text,ts:t,ver:String(b.ver||'').slice(0,20)});
+    if(feature==='privacy'){ try{ await IL.add(store,S.user.id,'privIds',fid,{cap:100,legacy:async()=>(await store.scan('feedback',x=>x.userId===S.user.id&&x.feature==='privacy')).map(x=>x.id)}); }catch(e){ log.error('privIds',e&&e.message); } }
     return H.json(200,{ok:true}); };
 
   /* ── вопросы автору: переписка внутри сайта (таблицы ask — ветки, askimg — фото) ──
@@ -555,7 +562,7 @@ function createApp(o){
   const actClean=d=>{ const o={}; if(!d||typeof d!=='object') return o; for(const k of Object.keys(d).slice(0,6)){ if(!/^[a-z]{1,8}$/.test(k)) continue; const v=d[k];
     if(typeof v==='number'&&isFinite(v)) o[k]=Math.round(v*100)/100; else if(typeof v==='string') o[k]=v.replace(/[\u0000-\u001f]/g,'').slice(0,40); else if(typeof v==='boolean') o[k]=v; } return o; };
   async function logAct(userId,type,d,t){ t=t||now(); await store.put('activity',{id:t.toString(36)+C.token(4),userId,ts:t,type,d:d||{}}); }
-  A['POST /api/act']=async(req,S)=>{ const b=body(req), t=now(), ev=Array.isArray(b.ev)?b.ev.slice(0,20):[];
+  A['POST /api/act']=async(req,S)=>{ await limit('act',S.user.id,60,3600); const b=body(req), t=now(), ev=Array.isArray(b.ev)?b.ev.slice(0,10):[];
     for(const e of ev){ if(!e||!ACT_TYPES.has(e.type)) continue; await logAct(S.user.id,e.type,actClean(e.d),Math.min(t,Math.max(t-DAY,+e.t||t))); }
     const v=VIEWS.test(String(b.view||''))?String(b.view||''):'', cur=S.user.live||{};
     if(!b.away&&(t-(cur.at||0)>30e3||cur.view!==v)) await store.update('users',S.user.id,{live:{at:t,view:v}});
@@ -612,7 +619,7 @@ function createApp(o){
     await store.update('users',u.id,{role:b.role}); return H.json(200,{ok:true}); };
   D['POST /api/admin/users/block']=async(req,S)=>{ const b=body(req); const u=await store.get('users',String(b.id||'')); if(!u) fail(404,'Нет участника.');
     if(u.id===S.user.id) fail(409,'Нельзя заблокировать себя.'); await store.update('users',u.id,{blocked:b.blocked===true});
-    if(b.blocked===true){ const all=await store.scan('sessions',x=>x.userId===u.id); for(const s of all) await store.del('sessions',s.id); }
+    if(b.blocked===true){ const all=await sessionsOf(u); for(const s of all) await store.del('sessions',s.id); }
     return H.json(200,{ok:true}); };
   /* ответ на обращение: виден участнику в кабинете */
   D['POST /api/admin/reply']=async(req)=>{ const b=body(req), text=String(b.text||'').replace(/\u0000/g,'').trim().slice(0,2000); if(!text) fail(400,'Пустой ответ.');
@@ -759,11 +766,15 @@ function createApp(o){
      (ensureBot, рассылка) и Штаба; когда они съедали 120 с функции, до перепроверки дело не доходило и оплаты не засчитывались. Теперь —
      первым делом в remind и в каждом минутном запуске бота (pullBot), отдельно от всего остального */
   async function sweepPay(){ try{ return payApi&&payApi.sweep?await payApi.sweep():0; }catch(e){ log.error('оплаты',e&&e.message); return -1; } }
+  async function remScanDue(t){ try{ const cur=await store.get('config','remscan'), last=cur&&cur.last||0; if(t-last<45*60e3&&t>=last) return false;
+      if(cur){ return !!(await store.update('config','remscan',{last:t,ver:(cur.ver||0)+1},{ifEq:{ver:cur.ver==null?null:cur.ver}})); }
+      return !!(await store.put('config',{id:'remscan',last:t,ver:1},{ifNotExists:true})); }catch(e){ return true; } }
   async function remind(at){ const t=at||now(), out={sent:0,skipped:{}};
     out.pay=await sweepPay();
     try{ out.bot=await ensureBot(); }catch(e){ log.error('бот',e&&e.message); }
     const fl=await flagsRaw(), st=await settings();
-    const users=await store.scan('users',u=>u.reminders&&u.reminders.enabled&&u.tgId&&!u.blocked);
+    /* 15.12: полный Scan users шёл каждые 15 минут. Окно отправки — 3 часа от выбранного времени (REM.decide), поэтому хватает скана раз в 45 минут (замок config/remscan) */
+    const users=await remScanDue(t)?await store.scan('users',u=>u.reminders&&u.reminders.enabled&&u.tgId&&!u.blocked):(out.skipped['скан раз в 45 мин']=1,[]);
     for(const u of users){ if(!FEAT.effective(fl,u.role).reminders){ out.skipped['функция выключена']=(out.skipped['функция выключена']||0)+1; continue; }
       const d=REM.decide(u.reminders,t); if(!d.send){ out.skipped[d.why]=(out.skipped[d.why]||0)+1; continue; }
       const p=await store.get('progress',u.id), data=(p&&p.data)||{}, J=k=>{ try{ return JSON.parse(data[k]||'null'); }catch(e){ return null; } };

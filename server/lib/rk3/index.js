@@ -163,7 +163,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
 
   /* у аккаунта с доступом — одна сессия на телефоне и одна на компьютере: остаются текущая и самые свежие; остальные помечены
      «вышли» (kickedAt) — их браузер увидит понятное сообщение, а не просто «нужно войти»; запись уберёт уборка через сутки */
-  async function trim(userId,keepHash){ const t=now(), L=(await store.scan('sessions',x=>x.userId===userId&&!x.kickedAt)).sort((a,b)=>(b.id===keepHash)-(a.id===keepHash)||(b.lastSeen||0)-(a.lastSeen||0));
+  async function trim(userId,keepHash){ const t=now(), U=await store.get('users',userId), L=((await require('../idlist').load(store,'sessions',U,'sessIds',x=>x.userId===userId))||await store.scan('sessions',x=>x.userId===userId)).filter(x=>!x.kickedAt).sort((a,b)=>(b.id===keepHash)-(a.id===keepHash)||(b.lastSeen||0)-(a.lastSeen||0));
     const seen={}; let n=0;
     for(const s of L){ const k=s.dev||'d'; if(!seen[k]){ seen[k]=1; continue; } await store.update('sessions',s.id,{kickedAt:t,expiresAt:Math.min(s.expiresAt||t+DAY,t+DAY)}); n++; }
     return n; }
