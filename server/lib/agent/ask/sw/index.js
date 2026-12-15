@@ -14,7 +14,7 @@
 const F=require('./form'), O=require('./objects'), M=require('./middle'), S=require('./say'), R=require('./rules');
 
 /* create({mode: 'rules'|'model', models, timeout, narr? {models, model?}, narrator?, cache? {store, now, ttl?, max?},
-     foreign? {call, timeout, consent?: async sid → bool} (H, AGENT_FOREIGN: Haiku — первая ступень обеих ролей)}) */
+     foreign? {call, timeout, roles? {und, narr} (по умолчанию только narr), consent?: async sid → bool} (H, AGENT_FOREIGN: Haiku — первая ступень рассказчика; понимальщика — только при roles.und)}) */
 function create(o){ o=o||{}; const CA=o.cache?require('./cache'):null, cache=CA?CA.create(o.cache):null;
   /* 'hybrid' (13.12): ВХОД — сначала правила; правила не уверены (intent other, conf < und.conf, подпись не с чертежа) — понимальщик-модель Яндекса;
      её провал — анкета правил. «Тень» (und.shadow — доля ходов, где правила уверены): модель разбирает тот же вопрос параллельно, ответ не
@@ -26,8 +26,9 @@ function create(o){ o=o||{}; const CA=o.cache?require('./cache'):null, cache=CA?
   const narr=o.narr?require('./narr').create(Object.assign({timeout:o.timeout},o.narr)):typeof o.narrator==='function'?require('./narr').create({call:o.narrator, timeout:o.timeout}):null;
   /* H: ступень Haiku — тот же понимальщик (кэш промпта для постоянной части) и тот же рассказчик с теми же фильтрами, другая модель */
   const FG=o.foreign&&typeof o.foreign.call==='function'?o.foreign:null, ft=FG&&FG.timeout||o.timeout;
-  const mdlF=FG&&mdl?require('./model').create({models:{reader:FG.call}, timeout:ft, cache:true}):null;
-  const narrF=FG&&narr?require('./narr').create({models:{planner:FG.call}, timeout:ft}):null;
+  const RL=FG&&FG.roles||{und:false, narr:true};   /* роли Haiku: без явного 'und' понимальщик за рубеж не ходит — реплика студента остаётся у нас */
+  const mdlF=FG&&mdl&&RL.und?require('./model').create({models:{reader:FG.call}, timeout:ft, cache:true}):null;
+  const narrF=FG&&narr&&RL.narr?require('./narr').create({models:{planner:FG.call}, timeout:ft}):null;
   /* согласие (AGENT_FOREIGN_CONSENT=1): без действующего согласия моста ступень Haiku пропускается; ошибка проверки — как «нет согласия» */
   const allowed=async sid=>{ if(!FG) return false; if(typeof FG.consent!=='function') return true; if(!sid) return false; try{ return !!(await FG.consent(sid)); }catch(e){ return false; } };
   const code=e=>String(e&&e.code||'error').slice(0,12), ncode=w=>{ const m=String(w||'').match(/Haiku: (\w+)/); return m?m[1]:String(w||'').split(':')[0].replace(/[\d.,]+/g,'').trim().replace(/\s+/g,'_').slice(0,16); };   /* код провала без чисел и слов ответа */

@@ -63,7 +63,38 @@ async function haiku(){ const ROOT=path.join(__dirname,'../../..'), MOD=require(
       console.log('  '+k+': '+JSON.stringify(x.h?{stepOk:x.stepOk, partsOk:x.partsOk, all:x.all, confErr:x.confErr, leaks:x.leaks, rubPer1000:x.h.rubPer1000, noCache:x.h.rubPer1000NoCache, p50:x.h.p50, p95:x.h.p95, who:x.h.who, stopped:x.stopped}:x)); } }
   console.log(dry?'оценка живого прогона, ₽: '+rep.estimate+' (обе роли × 2 плеча × 2 набора + судья-модель blind-v2; без повторов и запасных ступеней)':'потрачено, ₽: '+rep.spent+' из '+maxRub); }
 
+/* ── H2: Haiku — ТОЛЬКО рассказчик (AGENT_FOREIGN_ROLES=narr). Плечи (оба — ВХОД гибрид, как в club.yml: правила, при неуверенности — qwen3.6 Яндекса):
+     t — ВЫХОД шаблон (как сейчас, AGENT_ASK_NARR=0);
+     n — ВЫХОД Haiku-рассказчик: Haiku → qwen → шаблон (AGENT_ASK_NARR=1, AGENT_FOREIGN=1, роли narr). За рубеж — только факты шага; вызовов понимальщика Haiku — считаются (должно быть 0).
+   Наборы blind-v2 и dialog-v1; судья по правилам (judge.js); судья-модель не зовётся.
+     PROXYAPI_KEY=… AGENT_FOLDER=… AGENT_TOKEN=… node tools/bench/sandwich/live.js --narr --max-rub=250   /   --narr --dry — оценка без ключей и сети
+   Итог — live-report-narr.json рядом (в git не идёт). */
+async function narrArm(){ const ROOT=path.join(__dirname,'../../..'), MOD=require(path.join(ROOT,'server/lib/agent/runtime/models')), FR=require(path.join(ROOT,'server/lib/agent/runtime/foreign'));
+  const FK=require(path.join(ROOT,'server/lib/agent/runtime/fake')), RU=require(path.join(ROOT,'server/lib/agent/ask/sw/rules'));
+  const env=process.env, QWEN='qwen3.6-35b-a3b';
+  if(!dry&&!maxRub){ console.error('Нужен потолок: --max-rub=N (₽). Оценка цены: --narr --dry'); process.exit(2); }
+  if(!dry&&(!env.PROXYAPI_KEY||!(env.AGENT_FOLDER||env.YC_FOLDER_ID)||!(env.AGENT_TOKEN||env.YC_IAM_TOKEN))){ console.error('Нужны ключи: PROXYAPI_KEY, AGENT_FOLDER, AGENT_TOKEN'); process.exit(2); }
+  let cur=null; const est=x=>Math.ceil((typeof x==='string'?x:JSON.stringify(x)).length/3), sysOf=m=>typeof m.content==='string'?m.content:m.content.map(x=>x.text).join('');
+  const isU=msgs=>/^Ты разбираешь/.test(sysOf(msgs[0])), seen={und:0, narr:0};
+  const answer=async msgs=>isU(msgs)?JSON.stringify(Object.assign(RU.understand(msgs[1].content,cur),{src:'model'})):(await FK.narrator('good')(msgs)).content;
+  const fake=model=>async msgs=>{ const content=await answer(msgs), usage={prompt_tokens:est(msgs), completion_tokens:est(content)}; return {content, usage, ms:0, model, rub:model===FR.MODEL?FR.rub(model,usage,+env.TUTOR_RATE||110):MOD.rub(model,usage,env)}; };
+  const fq=fake(QWEN), yaModels=()=>dry?{reader:fq, planner:fq, mk:()=>fq}:MOD.yandex(Object.assign({},env,{AGENT_READER:env.AGENT_READER||QWEN, AGENT_PLANNER:env.AGENT_PLANNER||QWEN}));
+  /* Haiku: счётчик вызовов по ролям и «плотина» — вызов понимальщика к Haiku считается нарушением */
+  const hRaw=dry?fake(FR.MODEL):FR.create(FR.cfgOf(Object.assign({},env,{AGENT_FOREIGN:'1'}))), hCall=async(msgs,tools,q)=>{ if(isU(msgs)) seen.und++; else seen.narr++; return hRaw(msgs,tools,q); };
+  let spent=0; const rep={at:new Date().toISOString(), maxRub, dry, sets:{}};
+  for(const s of ['blind-v2','dialog-v1']){ const set=load(s), out={};
+    for(const [arm,narrOn] of [['t',false],['n',true]]){ const left=dry?0:Math.max(0,maxRub-spent); if(!dry&&left<=0){ out[arm]={stopped:'потолок ₽'}; continue; }
+      seen.und=0; seen.narr=0; const o={set, fake:true, h:true, models:yaModels(), askSw:'hybrid', askNarr:narrOn, foreign:narrOn?hCall:null, foreignRoles:{und:false, narr:true}, maxRub:left, timeout:8000, onCtx:c=>{ cur=c; }};
+      const r=s==='dialog-v1'?await R.runDialog('dn',o):await R.run('n',o); spent+=dry?0:r.summary.h.rub; out[arm]=r.summary; out[arm].haikuCalls={und:seen.und, narr:seen.narr}; } 
+    rep.sets[s]=out; }
+  rep.spent=Math.round(spent*100)/100;
+  if(dry){ let e=0; for(const s of Object.keys(rep.sets)){ const o=rep.sets[s]; e+=o.t.h.rub+o.n.h.rub; } rep.estimate=Math.round(e*100/1)/100; }
+  fs.writeFileSync(path.join(__dirname,'live-report-narr.json'),JSON.stringify(rep,null,1)+'\n');
+  for(const s of Object.keys(rep.sets)){ console.log(s+':'); for(const k of Object.keys(rep.sets[s])){ const x=rep.sets[s][k]; console.log('  '+k+': '+JSON.stringify(x.h?{stepOk:x.stepOk, partsOk:x.partsOk, all:x.all, confErr:x.confErr, leaks:x.leaks, rubPer1000:x.h.rubPer1000, p50:x.h.p50, p95:x.h.p95, who:x.h.who, fails:x.h.fails, haikuCalls:x.haikuCalls, stopped:x.stopped}:x)); } }
+  console.log(dry?'оценка, ₽: '+rep.estimate:'потрачено, ₽: '+rep.spent+' из '+maxRub); }
+
 (async()=>{ if(args.includes('--haiku')) return haiku();
+  if(args.includes('--narr')) return narrArm();
   if(!dry&&!maxRub){ console.error('Нужен потолок: --max-rub=N (₽), например --max-rub=250. Оценка цены: --dry'); process.exit(2); }
   if(!dry&&(!(process.env.AGENT_FOLDER||process.env.YC_FOLDER_ID)||!(process.env.AGENT_TOKEN||process.env.YC_IAM_TOKEN))){
     console.error('Нужен ключ Яндекса: AGENT_FOLDER=… AGENT_TOKEN=… node tools/bench/sandwich/live.js --max-rub=250'); process.exit(2); }

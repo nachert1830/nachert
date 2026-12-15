@@ -33,7 +33,7 @@ function agent(o){ o=o||{}; const st=o.st||memoryStore(), c={t:Date.parse('2026-
   const reader=async msgs=>{ n.read++; if(o.yaU==='garbage') return {content:'нет', rub:0.002}; return {content:JSON.stringify(Object.assign(RU.understand(msgs[1].content,ctxNow),{src:'model'})), rub:0.002}; };
   const nar=FK.narrator(o.yaN||'good'), planner=async(m,t,x)=>{ n.narr++; return nar(m,t,x); };
   let ctxNow=null;
-  const env=Object.assign({AGENT_ASK:'1', AGENT_ASK_SW:'model', AGENT_FOREIGN:'1', PROXYAPI_KEY:'test-key', AGENT_FOREIGN_TIMEOUT:'900'},o.env||{});
+  const env=Object.assign({AGENT_ASK:'1', AGENT_ASK_SW:'model', AGENT_FOREIGN:'1', AGENT_FOREIGN_ROLES:'und,narr', PROXYAPI_KEY:'test-key', AGENT_FOREIGN_TIMEOUT:'900'},o.env||{});
   const cfg={on:true, ask:true, askSw:'model', askNarr:o.narr!==false, askTimeout:2000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6, foreign:FR.cfgOf(env)};
   const G=ROUTE.agent({store:st, now:()=>c.t, cfg, models:{reader, planner}, pxHttp:P.http});
   const ask=(C,k,text,sid,x)=>{ c.t+=6e4; ctxNow={C, k, sel:x&&x.sel}; P.ctx(ctxNow); return G.ask.turn(Object.assign({C, k, mode:'try', text, sid:sid||'s1'},x||{})); };
@@ -132,9 +132,9 @@ test('₽ по фактическим токенам Haiku (кэш промпт�
   const C=task('perp',2,3), A=agent(), r=await A.ask(C,3,'как построить точку 1'); assert.ok(Math.abs(r.trace.sw.rub-2*one)<1e-9);
   /* сквозной ход через маршрут: строка tday с hu / hn, без текста */
   const E=require('./agent-e2e-harness'), P=proxy();
-  const call=FR.create(FR.cfgOf({AGENT_FOREIGN:'1', PROXYAPI_KEY:'test-key'}),{http:async(url,opt)=>{ const b=JSON.parse(opt.body); P.ctx({C:T.taskOf({id:'perp', seed:2, k:3, mode:'try'}), k:3}); return P.http(url,opt); }});
+  const call=FR.create(FR.cfgOf({AGENT_FOREIGN:'1', AGENT_FOREIGN_ROLES:'und,narr', PROXYAPI_KEY:'test-key'}),{http:async(url,opt)=>{ const b=JSON.parse(opt.body); P.ctx({C:T.taskOf({id:'perp', seed:2, k:3, mode:'try'}), k:3}); return P.http(url,opt); }});
   const H=await E.serve({keep:false, planner:FK.narrator('good'), foreign:call, cfg:{agent:{on:true, ask:true, askSw:'model', askNarr:true, askTimeout:2000, bridge:true, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6,
-    foreign:FR.cfgOf({AGENT_FOREIGN:'1', PROXYAPI_KEY:'test-key'})}}});
+    foreign:FR.cfgOf({AGENT_FOREIGN:'1', AGENT_FOREIGN_ROLES:'und,narr', PROXYAPI_KEY:'test-key'})}}});
   try{ const S=await H.enroll(1,7.3e6); const x=await H.http(S[0],'POST','/api/agent/turn',{task:{id:'perp', seed:2}, k:3, mode:'try', text:'как построить точку 1'}); assert.equal(x.status,200);
     const rows=(await H.c.store.scan('ag_ix')).filter(y=>/^tday\|/.test(y.h)&&y.ask); assert.equal(rows.length,1);
     assert.equal(rows[0].hu,1); assert.equal(rows[0].hn,1); assert.equal(rows[0].hf,0); assert.ok(rows[0].rub>0);

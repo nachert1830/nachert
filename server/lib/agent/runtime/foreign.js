@@ -2,6 +2,8 @@
    (рассказчик) сэндвича. Порядок каждой роли: Haiku → модель Яндекса (как раньше) → правила / шаблон; ответ есть всегда.
    Отдельный путь агента: общий выключатель FOREIGN_AI (tutor/llm.pxKey) НЕ смотрится и не меняется — остальные функции сайта прежние.
      AGENT_FOREIGN=1           — включить ступень Haiku (по умолчанию '0'; без ключа PROXYAPI_KEY — выкл.);
+     AGENT_FOREIGN_ROLES       — какие роли отдать Haiku: 'narr' (по умолчанию) — только рассказчик ВЫХОДА: ему уходят одни разрешённые факты, текста
+                                 студента нет; 'und,narr' — ещё и понимальщик ВХОДА (ему уходит реплика студента после pii.scrub — за рубеж, решение владельца);
      AGENT_FOREIGN_CONSENT=1   — ступень Haiku только для ученика с действующим согласием моста (bridge.consented); по умолчанию '0' —
                                  согласия оформляет владелец, проверки в коде нет;
      AGENT_FOREIGN_TIMEOUT     — мс на ступень Haiku вместе с повтором (по умолчанию 6000);
@@ -19,9 +21,13 @@ const ON=/^(1|on|true|yes)$/i, MODEL='anthropic/claude-haiku-5-5';
    temperature у Haiku 5.5 — только по умолчанию (иное значение — 400), поэтому поле из тела убирается */
 const EXTRA={thinking:{type:'disabled'}};
 
-/* cfgOf(env) → null | {model, consent, timeout, rate, key: () → ключ} (ключ — функцией: при сериализации конфигурации не попадает в JSON) */
+/* rolesOf(v) → {und, narr}: пусто / неизвестное → только рассказчик (безопасный выбор: реплика студента за рубеж не уходит) */
+function rolesOf(v){ const a=String(v==null?'':v).toLowerCase().split(/[\s,;+|]+/).filter(Boolean), r={und:a.indexOf('und')>=0, narr:a.indexOf('narr')>=0};
+  return r.und||r.narr?r:{und:false, narr:true}; }
+
+/* cfgOf(env) → null | {model, roles {und, narr}, consent, timeout, rate, key: () → ключ} (ключ — функцией: при сериализации конфигурации не попадает в JSON) */
 function cfgOf(env){ env=env||{}; const k=String(env.PROXYAPI_KEY||''); if(!ON.test(String(env.AGENT_FOREIGN||''))||!k) return null;
-  return {model:env.AGENT_FOREIGN_MODEL||MODEL, consent:ON.test(String(env.AGENT_FOREIGN_CONSENT||'')), timeout:Math.max(1000,+env.AGENT_FOREIGN_TIMEOUT||6000),
+  return {model:env.AGENT_FOREIGN_MODEL||MODEL, roles:rolesOf(env.AGENT_FOREIGN_ROLES), consent:ON.test(String(env.AGENT_FOREIGN_CONSENT||'')), timeout:Math.max(1000,+env.AGENT_FOREIGN_TIMEOUT||6000),
     rate:+env.TUTOR_RATE||110, key:()=>k}; }
 
 /* rub(model, usage, rate) — ₽ за вызов, без округления вверх (копейки на сотнях вызовов в день иначе завышают итог на десятки процентов) */
@@ -50,4 +56,4 @@ function create(cfg,o){ o=o||{}; const http0=o.http||((...a)=>fetch(...a)), slee
         await sleep(last==='http429'?400:150); } } };
   call.model=cfg&&cfg.model||MODEL; return call; }
 
-module.exports={cfgOf, create, rub, MODEL, EXTRA};
+module.exports={cfgOf, rolesOf, create, rub, MODEL, EXTRA};

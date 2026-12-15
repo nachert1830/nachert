@@ -9,6 +9,11 @@ on:
     branches: ['claude/agent-release']
     paths: ['.github/agent-sandwich-live']
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'narr — плечи «Haiku только рассказчик»; пусто — qwen против Haiku'
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -44,12 +49,15 @@ jobs:
           test -n "$PROXYAPI_KEY" || echo "::warning::нет секрета PROXYAPI_KEY — плечо Haiku провалится на Яндекс"
           M=280; if [ -f .github/agent-sandwich-live ]; then X="$(sed -n 1p .github/agent-sandwich-live | tr -dc '0-9')"; [ -n "$X" ] && M="$X"; fi
           [ "$M" -gt 290 ] && M=290
-          node tools/bench/sandwich/live.js --haiku --max-rub=$M
+          # строка 2 файла-триггера: narr — плечи «Haiku только рассказчик» (live.js --narr); пусто — прежний замер qwen против Haiku
+          MODE=""; if [ -f .github/agent-sandwich-live ]; then MODE="$(sed -n 2p .github/agent-sandwich-live | tr -dc 'a-z')"; fi
+          if [ "$MODE" = "narr" ] || [ "${{ inputs.mode }}" = "narr" ]; then node tools/bench/sandwich/live.js --narr --max-rub=$M; else node tools/bench/sandwich/live.js --haiku --max-rub=$M; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: live-report-h
           path: |
             tools/bench/sandwich/live-report-h.json
+            tools/bench/sandwich/live-report-narr.json
             tools/bench/sandwich/out-h*.json
           if-no-files-found: ignore
