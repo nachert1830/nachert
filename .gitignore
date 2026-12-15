@@ -6,3 +6,12 @@ tools/bench/sandwich/out-*.json
 tools/bench/sandwich/live-report.json
 tools/bench/sandwich/live-report-h.json
 tools/bench/sandwich/live-report-narr.json
+
+# KT / понимальщик: выходы и выгрузки студентов
+out/
+tools/agent/**/out/
+*.jsonl
+lab*.json
+ask*.json
+__pycache__/
+*.pyc
