@@ -163,3 +163,36 @@ test('rk3fit: итог подгонки — в config на всех; свежи�
   const c2=club(); c2.clock.t=Date.parse('2026-12-11T12:00:00Z'); let s2=0; const sc2=c2.store.scan.bind(c2.store); c2.store.scan=(t,f)=>{ if(t==='lab') s2++; return sc2(t,f); };
   r=await c2.call('GET','/api/lab/rk3fit'); assert.equal(r.status,200); assert.equal(s2,1,'итога нет — один Scan');
   const row=await c2.store.get('config','lab_rk3fit'); assert.ok(row&&row.body&&row.at===c2.clock.t,'итог записан для других экземпляров'); });
+
+/* ── «Дверь»: today / whyText / know ── */
+test('today: n ходов, без повторов шага, s не меняется, пробный РК3 заканчивает план',()=>{
+  const s={t:{perp:{r:[[D-3,1,0,0,null,1]]}},x:{best:0,h:[]}}, copy=JSON.stringify(s);
+  const T=E.today(s,3,{today:D,exam:D+7});
+  assert.equal(T.length,3); assert.equal(new Set(T.map(x=>x.id)).size,3,'три разных шага');
+  assert.ok(T.every(x=>x.kind==='step'&&typeof x.why==='string'));
+  assert.equal(JSON.stringify(s),copy,'входное состояние не тронуто');
+  assert.equal(T[0].id,E.next(s,{today:D,exam:D+7}).id,'первый ход — как у главной кнопки');
+  assert.deepEqual(E.today(s,0,{today:D}),[]); });
+
+test('whyText: факты — билеты, «вчера не сошлось», «пора повторить»',()=>{
+  const fig=E.whyText({kind:'step',id:'fig',why:'x'},{t:{}},{today:D});
+  assert.match(fig,/в 6 из 9 билетов/i); assert.match(fig,/ещё не начат/);
+  const bad=E.whyText({kind:'step',id:'tcone',why:'x'},{t:{tcone:{r:[[D-1,0,0]]}}},{today:D});
+  assert.match(bad,/^Вчера не сошлось на шаге 5/);
+  const old=E.whyText({kind:'step',id:'proj',why:'x'},{t:{proj:{r:[[D-5,1,0]]}}},{today:D});
+  assert.match(old,/ешал 5 дней назад — пора повторить/);
+  assert.equal(E.whyText({kind:'step',id:'monge',why:'свой'},{t:{monge:{r:[[D,1,0]]}}},{today:D}),'свой','нет факта — прежний why');
+  assert.equal(E.whyText(null,{}),''); });
+
+test('know: освоено / в процессе / дыра / не начат, забывание, готовность',()=>{
+  const s={t:{perp:{r:[[D-2,1,0],[D-1,1,0]]},tcone:{r:[[D-1,0,0]]},tsph:{r:[[D,1,1]]}},x:{best:0,h:[]}};
+  const K=E.know(s,{today:D,exam:D+7}), by=Object.fromEntries(K.steps.map(x=>[x.id,x]));
+  assert.equal(by.perp.state,'ok'); assert.ok(by.perp.forget>=1,'начнёт забывать через N дней');
+  assert.equal(by.tcone.state,'gap'); assert.equal(by.tcone.fails,1);
+  assert.equal(by.tsph.state,'mid'); assert.equal(by.tsph.hints,1);
+  assert.equal(by.monge.state,'none'); assert.equal(by.monge.forget,null);
+  assert.equal(K.steps.length,E.IDS.length); assert.ok(K.any);
+  assert.equal(E.know({t:{}},{today:D}).any,false); });
+
+test('whyText: подпись частоты настраивается (на плане слова «билет» нет)',()=>{
+  assert.match(E.whyText({kind:'step',id:'fig',why:'x'},{t:{}},{today:D,noun:'прошлых РК'}),/в 6 из 9 прошлых РК/i); });

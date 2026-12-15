@@ -350,6 +350,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const G=get(), r=await PV_().forget(deps.store,sid,{now:now(), learners:[G.learner], features:[G.features], salt:a.salt});
     try{ (log.info||log.log).call(log,'agent.forget '+JSON.stringify({deleted:r.deleted, stripped:r.stripped})); }catch(e){}
     return json(200,{ok:true, deleted:r.deleted}); };
+  require('./me').register(A,{get,armOf,fail,json,now,SID,KG:KG_()});   /* «Что я о тебе знаю» (me.js) */
   if(a.bridge){ let br=null; const B=()=>br||(br=BR_().create({store:deps.store, now, stepOf:(t,seed,k)=>stepOf(t,seed,k), onRevoke:async sid=>{ const G=get(); G.features.drop(sid); if(G.mem) await G.mem.revoke(sid); }}));
     const call=async f=>{ try{ return await f(); }catch(e){ if(!e||!e.code) throw e;
       fail(e.code==='lid_taken'?409:400,{consent_ver:'Текст согласия изменился — обнови страницу.', consent_scope:'Нет такого согласия.', no_consent:'Сначала согласие.',
