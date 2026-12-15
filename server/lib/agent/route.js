@@ -166,7 +166,7 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
     /* 'off': ни одной модели — правила читателя, шаблоны ответа, правила ВХОДА сэндвича */
     const r=mkRt({},null), s=a.ask&&a.askSw?require('./ask/sw').create({mode:'rules', models:{}, timeout:a.askTimeout, narr:null, cache:null, foreign:null}):null;
     return T.off={rt:r, ask:mkAsk(r,null,s), model:null, sw:s}; };
-  return {rt, learner, features, coach, ask, model, mem, sw, tier}; }
+  return {rt, learner, features, coach, ask, model, mem, sw, tier, chain}; }
 
 /* позиция шторки → задача ядра и шаг графа (или null) */
 function stepOf(t,seed,k){ try{ const C=cTask({id:t, seed, k, mode:'try'}); if(!stepGood(C,k)) return null;
@@ -227,7 +227,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   const get=()=>inst||(inst=agent(Object.assign({},deps,{blackbox:BB(), onShadow})));
   /* потолок ₽ в сутки по Москве на всё ИИ агента (AGENT_RUB_DAY, по умолчанию 700) */
   const CAP=require('./runtime/rubcap'), cap=CAP.create({store:deps.store, now, cap:a.rubDay||700});
-  const tierOf=async()=>{ let m='normal'; try{ m=await cap.mode(); }catch(e){} return {m, G:get().tier(m)}; };
+  /* уровень = худший из потолка ₽ (rubcap) и бюджета лестницы (AGENT_RUB_DAY / AGENT_RUB_USER, chain.acct): вопросы студента идут мимо ступеней, но не мимо этих правил */
+  const ORD={normal:0, cheap:1, off:2};
+  const tierOf=async sid=>{ let m='normal'; try{ m=await cap.mode(); }catch(e){}
+    const ch=get().chain; if(ch&&ch.acct&&sid){ try{ const c=await ch.acct.mode(sid); if(ORD[c]>ORD[m]) m=c; }catch(e){} }
+    return {m, G:get().tier(m)}; };
   /* выключатель вреда: плечо ученика — 'ctl' (вне доли), 'hold' (holdout в доле или выключатель сработал), 'on' */
   let K=null, kAt=-Infinity; const brk=()=>K||(K=SF_().breaker.create({store:deps.store, now, blackbox:BB(), P:{hold:(a.hold==null?10:a.hold)/100}}));
   async function armOf(sid){ if(!inShare(sid,a.share)) return 'ctl'; if(!SA.breaker) return 'on';
@@ -265,10 +269,10 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(a.ask&&(text0||topic||pick)&&!act&&b.offer==null){ let o;
       /* T6: where — страница сайта (#/ng4 …): контекст ДЗ для умного поиска; только адрес вида #/…, без текста */
       const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
-      const B=await tierOf();
+      const B=await tierOf(sid);
       try{ o=await B.G.ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
       catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
-      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA);
+      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA); { const ch=get().chain; if(ch&&ch.acct) await ch.acct.charge(sid,rubA); }
       /* S5: попадания / промахи кэша (только числа) и ₽ моделей сэндвича — в сводку канарейки; H: ответила ли Haiku (вход / выход), провалы ступени Haiku */
       await tday(Object.assign({ask:1, rub:+rubA.toFixed(4), leaks:(o.trace.leaks||[]).length},B.m!=='normal'?{cap:B.m}:{},sc?{nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{},
         who?{hu:who.u==='haiku'?1:0, hn:who.n==='haiku'?1:0, hf:who.f.filter(x=>/^h:/.test(x)).length}:{}));
@@ -278,7 +282,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       return json(200,{text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui}); }
     const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
-    const B=await tierOf();
+    const B=await tierOf(sid);
     let out; try{ out=await B.G.rt.turn(Object.assign({C,k,mode,text,sid,attempted:b.attempted===true,act},B.m==='off'?{noModel:true}:{})); }
     catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
     const tr=out.trace, d=tr.decision; await cap.charge(+tr.rub||0);
