@@ -35,13 +35,18 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('br
   async function on(name){ const x=await get(name); cache[name]=!x.tripped; return !x.tripped; }
   /* fail-safe: состояние выключателя не проверено в этом процессе (короткоживущая функция) — безопасная политика */
   function arm(name,sid){ if(cache[name]!==true) return 'hold'; return u01(name+'|'+sid)<P.hold?'hold':'on'; }
-  async function observe(name,a,y){ const x=await get(name); if(a!=='on'&&a!=='hold') return x; y=Math.max(0,Math.min(1,+y||0));
-    const g=x[a]; g.n++; g.s+=y; g.q+=y*y; await store.put(S.IX,x); return x; }
+  /* счётчики плеч — условное обновление по версии (ver): параллельные ночные/живые наблюдения не затирают друг друга; до 8 повторов */
+  async function observe(name,a,y){ if(a!=='on'&&a!=='hold') return get(name); y=Math.max(0,Math.min(1,+y||0)); let x;
+    for(let i=0;i<8;i++){ const raw=await store.get(S.IX,H(name)); x=raw||Object.assign(H(name),{on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}, tripped:false});
+      const g=Object.assign({},x[a]); g.n++; g.s+=y; g.q+=y*y;
+      if(!raw){ if(await store.put(S.IX,Object.assign({},x,{[a]:g,ver:1}),{ifNotExists:true})) return Object.assign(x,{[a]:g,ver:1}); continue; }
+      const u=await store.update(S.IX,H(name),{[a]:g,ver:(raw.ver||0)+1},{ifEq:{ver:raw.ver==null?null:raw.ver}}); if(u) return u; }
+    throw new Error('breaker: observe — не удалось записать за 8 попыток'); }
   async function check(name){ const x=await get(name);
     if(x.tripped) return {tripped:true, why:x.why, at:x.at};
     if(x.on.n<P.minN||x.hold.n<P.minN) return {tripped:false, n:[x.on.n,x.hold.n]};
     const w=welch(x.on,x.hold,P);
-    if(w.hi< -P.harm){ Object.assign(x,{tripped:true, at:now(), why:'вред: Δ='+w.d+' [≤ '+w.hi+']', stat:w}); await store.put(S.IX,x); cache[name]=false;
+    if(w.hi< -P.harm){ Object.assign(x,{tripped:true, at:now(), why:'вред: Δ='+w.d+' [≤ '+w.hi+']', stat:w}); await store.put(S.IX,Object.assign({},x,{ver:(x.ver||0)+1})); cache[name]=false;
       if(o.blackbox) try{ await o.blackbox.log('breaker_trip',{code:name, n:x.on.n+x.hold.n}); }catch(e){}
       return Object.assign({tripped:true},w); }
     return Object.assign({tripped:false},w); }
