@@ -86,6 +86,8 @@ function fromEnv(env){ env=env||{};
   if(c.askSw==='hybrid'){ const sh=env.AGENT_ASK_SHADOW==null||env.AGENT_ASK_SHADOW===''?0.2:+env.AGENT_ASK_SHADOW; c.askShadow=sh>=0&&sh<=1?sh:0.2;
     c.undModel=env.AGENT_UND_MODEL||'qwen3.6-35b-a3b'; c.undConf=+env.AGENT_UND_CONF>0&&+env.AGENT_UND_CONF<=1?+env.AGENT_UND_CONF:0.6; }
   c.askMemo=!!c.askSw&&ON.test(String(env.AGENT_ASK_MEMO||''));
+  /* AGENT_INTENT (intent/): намерения, диалог, анти-повтор, intent/reply_id/suggest в ответах. '1' — правила; 'model' — плюс модель Яндекса при неуверенных правилах (живой замер) */
+  c.intent=ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_INTENT||'').trim())?'model':ON.test(String(env.AGENT_INTENT||''))?'rules':''):'';
   c.askCache=!!c.askSw&&ON.test(String(env.AGENT_ASK_CACHE||''));
   /* H: Haiku через ProxyAPI — свой флаг агента (FOREIGN_AI не смотрится); ключ — функцией, в JSON конфигурации не попадает */
   c.foreign=c.askSw?require('./runtime/foreign').cfgOf(env):null;
@@ -154,8 +156,11 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
     und:{conf:a.undConf, shadow:sh||0, onShadow:deps.onShadow, rnd:deps.shadowRnd}}):null;
   const sw=mkSw(models,foreign,a.askNarr,a.askShadow);
   /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
-  const mkAsk=(r,md,s)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo)}):null;
-  const ask=mkAsk(rt,model,sw);
+  /* AGENT_INTENT: одна память диалога на процесс; модель Яндекса (reader) — только при 'model'; зарубежные модели сюда не ходят */
+  const mkIn=ms=>a.ask&&a.intent?(()=>{ const I=require('./intent'); return I.create({now, rnd:a.intentSeed!=null?I.seeded(a.intentSeed):undefined, model:a.intent==='model'&&ms&&ms.reader?I.E.fromReader(ms.reader,{timeout:a.askTimeout}):null}); })():null;
+  const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), intent:INX||(INX=mkIn(ms))}):null;
+  let INX=null;
+  const ask=mkAsk(rt,model,sw,models);
   /* потолок ₽ (rubcap): уровни 'cheap' и 'off' — свои рантайм/сэндвич/вопрос; ученик, признаки, ведение — общие. Строятся при первом обращении */
   const T={normal:{rt, ask, model, sw}};
   const tier=m=>{ if(T[m]) return T[m];
@@ -279,7 +284,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify(Object.assign({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length},
         o.trace.sw&&o.trace.sw.who?{by:o.trace.sw.who}:{}))); }catch(e){}
       let ui=o.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
-      return json(200,{text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui}); }
+      return json(200,Object.assign({text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui},o.reply_id?{intent:o.intent, reply_id:o.reply_id, suggest:o.suggest}:{})); }
     const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
     const B=await tierOf(sid);
@@ -293,6 +298,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     try{ (log.info||log.log).call(log,'agent.turn '+JSON.stringify({decision_id:d.decision_id,action:d.action,rung:d.rung,style:d.style,route:tr.route,used:tr.used,ms:tr.ms,rub:tr.rub,rejected:tr.rejected,leaks:(tr.leaks||[]).length,rules:(tr.rules||[]).length,reader:tr.reader&&tr.reader.valid,lad:tr.ladder?tr.ladder.map(l=>l.role[0]+l.rung).join(','):undefined,budget:tr.budget||undefined,cap:B.m!=='normal'?B.m:undefined,suspect:!!tr.suspect,accounts:tr.variant&&tr.variant.accounts,oracle_blocked:tr.oracle_blocked||undefined})); }catch(e){}
     let ui=out.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
     return json(200,{text:out.text, rung:d.rung, action:d.action, decision_id:d.decision_id, ui}); };
+
+  A['POST /api/agent/ask']=A['POST /api/agent/turn'];   /* то же имя, что ждёт интерфейс (Marmelad.ask): один обработчик */
 
   /* ui.engage (streak, recap раз в неделю, norm) и ui.route (навигатор, AGENT_NAV) — механики coach/ с флагами по умолчанию по двойнику */
   async function extras(sid,C,k,ui){ const G=get(), co=G.coach, E=a.engage||{}, t=now(), U=UI_(), e={flags:E}; ui=Object.assign({},ui);

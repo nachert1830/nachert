@@ -1,0 +1,167 @@
+{
+ "set": {
+  "single": 162,
+  "dialogs": 22,
+  "dialogTurns": 83
+ },
+ "rules": {
+  "acc": 98.8,
+  "per": {
+   "explain": "90.5 % из 21",
+   "why": "100 % из 16",
+   "hint": "100 % из 19",
+   "check": "100 % из 14",
+   "compare": "100 % из 12",
+   "where": "100 % из 11",
+   "define": "100 % из 11",
+   "confused": "100 % из 12",
+   "give": "100 % из 12",
+   "meta": "100 % из 11",
+   "off": "100 % из 11",
+   "greet": "100 % из 12"
+  },
+  "clarify": {
+   "amb": 12,
+   "ambAsked": 4,
+   "asked": 1,
+   "askedOk": 0,
+   "missedOk": 1
+  }
+ },
+ "ensembleStub": {
+  "acc": 98.8,
+  "calls": 7,
+  "stats": {
+   "size": 5,
+   "calls": 7,
+   "hits": 0,
+   "used": 4,
+   "fails": 2,
+   "vetoed": 1,
+   "rub": 0.05
+  }
+ },
+ "before": {
+  "dialog": {
+   "turns": 83,
+   "repeatShare": 21.7,
+   "consecutive": 19.3,
+   "followUps": 40,
+   "followChanged": 87.5,
+   "repeatedQ": 8,
+   "repeatedQChanged": 12.5
+  },
+  "spec": {
+   "all": {
+    "n": 78,
+    "answers": 69.2,
+    "concrete": 62.8
+   },
+   "by": {
+    "explain": {
+     "n": 16,
+     "ans": 75,
+     "conc": 75
+    },
+    "why": {
+     "n": 15,
+     "ans": 73.3,
+     "conc": 73.3
+    },
+    "hint": {
+     "n": 16,
+     "ans": 87.5,
+     "conc": 81.3
+    },
+    "compare": {
+     "n": 10,
+     "ans": 30,
+     "conc": 10
+    },
+    "where": {
+     "n": 11,
+     "ans": 63.6,
+     "conc": 54.5
+    },
+    "define": {
+     "n": 10,
+     "ans": 70,
+     "conc": 60
+    }
+   }
+  },
+  "direct": {
+   "n": 23,
+   "ok": 91.3
+  },
+  "clarify": {
+   "ambiguous": 12,
+   "askedOnAmbiguous": 16.7,
+   "clarifyOnClear": 20
+  }
+ },
+ "after": {
+  "dialog": {
+   "turns": 83,
+   "repeatShare": 0,
+   "consecutive": 0,
+   "followUps": 40,
+   "followChanged": 100,
+   "repeatedQ": 8,
+   "repeatedQChanged": 100
+  },
+  "spec": {
+   "all": {
+    "n": 78,
+    "answers": 83.3,
+    "concrete": 76.9
+   },
+   "by": {
+    "explain": {
+     "n": 16,
+     "ans": 75,
+     "conc": 75
+    },
+    "why": {
+     "n": 15,
+     "ans": 86.7,
+     "conc": 86.7
+    },
+    "hint": {
+     "n": 16,
+     "ans": 93.8,
+     "conc": 87.5
+    },
+    "compare": {
+     "n": 10,
+     "ans": 70,
+     "conc": 50
+    },
+    "where": {
+     "n": 11,
+     "ans": 100,
+     "conc": 90.9
+    },
+    "define": {
+     "n": 10,
+     "ans": 70,
+     "conc": 60
+    }
+   }
+  },
+  "direct": {
+   "n": 23,
+   "ok": 100
+  },
+  "clarify": {
+   "ambiguous": 12,
+   "askedOnAmbiguous": 33.3,
+   "clarifyOnClear": 8.7
+  },
+  "out": {
+   "single": 98.7,
+   "dialog": 86.7,
+   "fields": "162/162"
+  }
+ }
+}

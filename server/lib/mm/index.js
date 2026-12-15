@@ -26,6 +26,7 @@ const HAIKU='anthropic/claude-haiku-5-5', SONNET='anthropic/claude-sonnet-5-5';
 function fromEnv(env){ env=env||process.env; const folder=env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'', ya=env.MM_YA==='on'&&env.MM_PROVIDER!=='proxy'&&!!folder;   /* Яндекс — за флагом MM_YA=on (по умолчанию выкл.) */
   return {on:env.MM!=='off'&&(ya||!!LLM.pxKey(env)),key:LLM.pxKey(env),
     ya:ya?{folder,model:env.MM_YA_MODEL||YA.defPlanner(),prices:env.AGENT_PRICES||''}:null,model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
+    intent:/^(1|on|true|model)$/i.test(String(env.AGENT_INTENT||'')),
     dayRub:+env.MM_DAY_RUB||200,rate:+env.TUTOR_RATE||110,promoteHits:+env.MM_PROMOTE_HITS||2,
     /* тарифы (docs/PRO.md): ответов старшей модели в день — бесплатно / Pro; глаза для «Проверь мой лист» */
     freeDay:+env.MM_FREE_DAY||15,proDay:+env.MM_PRO_DAY||300,eyes:{model:LLM.pxModel(env.MM_EYES_MODEL||env.TUTOR_EYES_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL}}; }
@@ -95,7 +96,9 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
     /* поток (text/event-stream): event: delta {t} — сверенные фразы по мере генерации; event: done {…} — итог. Хост, умеющий отдавать ответ
        частями, передаёт req.sse(кусок) — тогда куски уходят сразу; иначе (функция за шлюзом) — одним телом, но в том же формате */
     const EV=[], ev=(e,d)=>{ const ch='event: '+e+'\ndata: '+JSON.stringify(d)+'\n\n'; EV.push(ch); try{ if(typeof req.sse==='function') req.sse(ch); }catch(_){} };
-    const out=o=>{ if(!wantStream) return json(200,o); ev('done',o); return {statusCode:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'},body:EV.join('')}; };
+    const IDX=cfg().intent?(deps.intent||(deps.intent=require('../agent/intent').create({now}))):null, sidOf=String(req.ip||'?');
+    const out=o=>{ if(IDX&&o&&typeof o==='object'){ try{ Object.assign(o,IDX.decorateSync('mm:'+sidOf,q,o.answer||'',{})); }catch(e){} }
+      if(!wantStream) return json(200,o); ev('done',o); return {statusCode:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'},body:EV.join('')}; };
     if(q.length<2) fail(400,'Пустой вопрос.');
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос уйдёт старшей модели без имени.',{needConsent:true});
     await limit('mmask',String(req.ip||'?'),40,3600); await limit('mmaskd',String(req.ip||'?'),150,86400);
