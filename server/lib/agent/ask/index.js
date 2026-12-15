@@ -164,7 +164,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       clarified=U.some(u=>u.do==='clarify'); reminded=U.some(u=>u.pe===1); }catch(e){} }   /* одно уточнение на шаг за 10 мин; T6: напоминание о прошлой ошибке — тоже раз на шаг за 10 мин */
     return {prev, p, clarified, reminded}; }
 
-  async function turn(inp){ const C=inp.C, k=inp.k|0, mode=inp.mode==='watch'?'watch':'try', sid=inp.sid, F=X.facts(C,k);
+  async function turn0(inp){ const C=inp.C, k=inp.k|0, mode=inp.mode==='watch'?'watch':'try', sid=inp.sid, F=X.facts(C,k);
     const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l&&labels.indexOf(String(x.l))<0) labels.push(String(x.l)); }));
     /* S1 (AGENT_ASK_SW): «как построить X и почему» — сэндвич (sw/): ВХОД → СЕРЕДИНА → текст из фактов; не про построение — дальше путь T3 */
     if(o.sw&&!C.site&&!inp.topic&&(inp.text||inp.pick)){ const r=await swTurn(inp,C,k,mode,sid,F,labels); if(r) return r;
@@ -224,6 +224,42 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const reminded=!!(me&&me.past&&/В прошлый раз/.test(text));
     if(o.features&&sid){ try{ await o.features.record(sid,Object.assign({e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:rec.intent, do:pl.do, tp:rec.topic, c:Math.round(rec.conf*100), by:'srv'},reminded?{pe:1}:{}),{ref:F.ref}); }catch(e){} }
     return {text, rung, action, decision_id, ui, trace}; }
+  /* AGENT_INTENT (intent/): понимание намерения и диалога вокруг прежнего пути. Прямые ответы (приветствие, «кто ты», вне курса, просьба ответа, растерянность,
+     уточнение) — без пайплайна шага; остальное — turn0, затем смена стратегии на «не понял / ещё раз / повтор» и анти-повтор. Всегда: intent, reply_id, suggest (≤ 3). */
+  const IN=o.intent||null;
+  function ictx(C,k){ const bare=l=>String(l).replace(/[′″‴']/g,''), labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l&&labels.indexOf(bare(x.l))<0) labels.push(bare(x.l)); }));
+    const st=C.q.steps[k]||{}, sl=(st.it||[]).map(x=>x&&x.l?bare(x.l):'').filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,4);
+    return {labels, k, steps:C.q.steps.length, TERMS:o.sw?require('./sw/form').TERMS:null, stepTitle:st.t||'', stepLabels:sl}; }
+  const KNN={where:1, hint:1, why:1, explain:1, define:1, compare:1};
+  const IMAP={build:'hint', concept:'explain', answer:'give', off:'off', explain:'explain', hint:'hint', lost:'confused', check:'check', show:'explain', site:'explain', other:'other'};
+  async function turn(inp){ if(!IN) return turn0(inp); const C=inp.C, k=inp.k|0, sid=inp.sid||'anon', text=String(inp.text||'');
+    const buttons=!text||inp.pick||inp.topic;
+    if(buttons){ const r=await turn0(inp), ai=r.ui&&r.ui.ask&&r.ui.ask.intent, fake={intent:IMAP[ai]||'other', fu:null, rep:false, strat:'plain', slots:{}, q:'', plan:{do:'delegate'}, cands:[]};
+      const f=IN.finish(sid,fake,{text:r.text, do:r.ui&&r.ui.ask&&r.ui.ask.do||''},ictx(C,k)); return Object.assign(r,{intent:f.intent, reply_id:f.reply_id, suggest:f.suggest}); }
+    const cx=ictx(C,k), u=await IN.understand(sid,text,cx), d=IN.direct(sid,u,cx,'early');
+    const mkDirect=d=>{ const decision_id=did(), f=IN.finish(sid,u,Object.assign({direct:true},d),cx), DO={refuse:'refuse', clarify:'clarify', direct:'unknown'}[d.do]||'unknown';
+      const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:f.text, hl:[]});
+      ui.buttons=d.do==='clarify'?[]:['hint_idea','attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+      ui.ask={intent:u.intent, do:DO, conf:u.conf, topic:null, ni:{by:u.by, strat:f.strat}};
+      return {text:f.text, rung:0, action:'none', decision_id, ui, intent:f.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:u.intent, decision:'intent', conf:u.conf, do:DO, why:'AGENT_INTENT: прямой ответ', topic:null, scrubbed:false, prev:-1, p:null}, ni:{by:u.by, f:u.f, strat:f.strat, plan:f.plan, rub:u.rub||0}, leaks:[]}}; };
+    if(d) return mkDirect(d);
+    { const cl=u.clarify&&!u.fu?IN.direct(sid,u,cx,'late'):null; if(cl&&cl.do==='clarify') return mkDirect(cl); }   /* расплывчатая реплика: один короткий вопрос с вариантами (suggest) */
+    let r=await turn0(inp), dd=r.ui&&r.ui.ask&&r.ui.ask.do||'', fb=false;
+    /* пустой ответ («выбери шаг ниже», «не знаю», «не по курсу» на законный вопрос) → ответ из фактов ТЕКУЩЕГО шага: объект и часть выбирает намерение, а не общая справка */
+    if(u.intent==='give'&&u.conf>=0.9&&(dd==='refuse'||dd==='clarify')){ const dl=IN.direct(sid,u,cx,'late'); if(dl&&dl.do==='refuse') return mkDirect(dl); }
+    const refusing=dd==='refuse'||dd==='unknown'||dd==='clarify'&&!(r.ui&&r.ui.choices);
+    if(refusing){ const dl=IN.direct(sid,u,cx,'late'); if(dl&&(dl.do==='refuse'&&dd==='refuse'||dl.do==='clarify'&&KNN[u.intent])) return mkDirect(dl); }
+    const KN={where:['goal'], hint:['how'], why:['why'], explain:['what','goal'], define:['what','goal'], compare:['goal','why']}, bad=dd==='clarify'||dd==='unknown'||dd==='refuse'||dd==='site'&&(u.intent==='hint'||u.intent==='where');
+    if(o.sw&&!C.site&&KN[u.intent]&&bad&&!(dd==='clarify'&&r.trace&&r.trace.sw)){ const n=C.q.steps.length, sl=u.slots||{}, j=u.intent==='where'?Math.min(n-1,k+1):sl.step!=null&&sl.step<n?sl.step:k;
+      try{ const x=await turn0(Object.assign({},inp,{text:'', pick:{step:j, parts:KN[u.intent]}})); if(x&&x.ui&&x.ui.ask&&x.ui.ask.do==='build'&&x.text){ const pre=IN.lead(sid,u.intent); x.text=(pre?pre+' ':'')+x.text; r=x; dd='build'; fb=true; } }catch(e){} }
+    /* C. персонализация (AGENT_ASK_MEM): строка из модели ученика — прошлая ошибка на этом шаге / слабый навык; та же проверка честности, что у T5 */
+    let base=String(r.text||'').replace(/^Скажу по-другому\.\s*/,'');
+    if(o.mem&&sid&&base&&{hint:1, why:1, explain:1, define:1, confused:1}[u.intent]&&!u.fu&&dd==='build'){ try{ const F=X.facts(C,k), me=await o.mem.profile(sid,F,{topic:null}), pe=me?own(me,{do:'build', intent:'lost'},C,k,Math.max(0,r.rung|0),cx.labels):[];
+      if(pe.length){ base=pe[0]+' '+base; r.ui&&(r.ui.ask=Object.assign({},r.ui.ask,{me:{past:true}})); } }catch(e){} }
+    const f=IN.finish(sid,u,{text:base, do:dd},cx);
+    r.text=f.text; if(r.ui){ r.ui.text=f.text; r.ui.ask=Object.assign({},r.ui.ask,{ni:{by:u.by, strat:f.strat, fu:u.fu||null, rep:!!u.rep, fb}}); }
+    r.trace=Object.assign({},r.trace,{ni:{by:u.by, f:u.f, strat:f.strat, plan:f.plan, rub:u.rub||0}});
+    return Object.assign(r,{intent:u.intent, reply_id:f.reply_id, suggest:f.suggest}); }
   /* S1: сэндвич. Ответ — тот же {text, rung, action, decision_id, ui}; ui.ask.do: build | given | clarify (кнопки — шаги: ui.choices [{step, parts, label}])
      | refuse | unknown; ui.ask.sw — {src, parts, steps, rung, objs}. Открытая ступень текущего шага пишется в ledger (следующий вопрос — ступень выше). */
   const SWDO={build:'build', clarify:'clarify', given:'given', concept:'concept', refuse:'refuse', off:'unknown'};
@@ -272,6 +308,6 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'explain', do:'offer', tp:null, c:Math.round(form.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
     return {text, rung, action:'none', decision_id, ui, trace:{ask:{intent:'build', decision:'sw', conf:form.conf, do:'offer', why:'второе «не понял»', topic:null, scrubbed:false, prev:cx.prev, p:cx.p},
       sw:{form, src:u.src, why:u.why||null, res:{do:'offer', why:'второе «не понял»'}, facts:null, say:'tpl', narr:null, memo:'offer'}, leaks:[]}}; }
-  return {turn, ctxOf}; }
+  return {turn, ctxOf, intent:IN}; }
 
 module.exports={create, read, plan, validate, safe, cleanEv, INTENTS, DOS, SRC, T, RX_ANS, RX_LOST};

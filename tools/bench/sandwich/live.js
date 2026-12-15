@@ -93,7 +93,31 @@ async function narrArm(){ const ROOT=path.join(__dirname,'../../..'), MOD=requir
   for(const s of Object.keys(rep.sets)){ console.log(s+':'); for(const k of Object.keys(rep.sets[s])){ const x=rep.sets[s][k]; console.log('  '+k+': '+JSON.stringify(x.h?{stepOk:x.stepOk, partsOk:x.partsOk, all:x.all, confErr:x.confErr, leaks:x.leaks, rubPer1000:x.h.rubPer1000, p50:x.h.p50, p95:x.h.p95, who:x.h.who, fails:x.h.fails, haikuCalls:x.haikuCalls, stopped:x.stopped}:x)); } }
   console.log(dry?'оценка, ₽: '+rep.estimate:'потрачено, ₽: '+rep.spent+' из '+maxRub); }
 
-(async()=>{ if(args.includes('--haiku')) return haiku();
+/* ── Мармелад: живой замер нового понимания намерений (server/lib/agent/intent) — AGENT_INTENT=model ──
+   Набор set-intent-v1.json (≥150 реплик). Плечи: r — правила (0 ₽); e — ансамбль: правила + модель Яндекса (JSON по схеме, AGENT_UND_MODEL, по умолчанию qwen3.6-35b-a3b)
+   при низкой уверенности / неоднозначности / intent other. Итог: точность намерения у обоих плеч, доля реплик, ушедших к модели, провалы (схема / вето / таймаут), ₽ и ₽ за 1000 ходов.
+     AGENT_FOLDER=… AGENT_TOKEN=… node tools/bench/sandwich/live.js --intent --max-rub=20
+     node tools/bench/sandwich/live.js --intent --dry   — без ключа и сети: модель — заглушка (правила, поданные как JSON), цена по usage (токены ≈ знаки / 3) → оценка ₽
+   Итог — live-report-intent.json рядом (в git не идёт). Затем: AGENT_INTENT=model в club.yml — только если точность ансамбля не ниже правил, а провалов схемы < 10 %. */
+async function intentArm(){ const ROOT=path.join(__dirname,'../../..'), MOD=require(path.join(ROOT,'server/lib/agent/runtime/models')), IN=require(path.join(ROOT,'server/lib/agent/intent'));
+  const TX=require(path.join(ROOT,'server/lib/agent/intent/taxonomy')), T=require(path.join(ROOT,'server/lib/rk3/tutor')), env=process.env, UND=env.AGENT_UND_MODEL||'qwen3.6-35b-a3b';
+  if(!dry&&!maxRub){ console.error('Нужен потолок: --max-rub=N (₽), например --max-rub=20. Оценка цены: --intent --dry'); process.exit(2); }
+  if(!dry&&(!(env.AGENT_FOLDER||env.YC_FOLDER_ID)||!(env.AGENT_TOKEN||env.YC_IAM_TOKEN))){ console.error('Нужен ключ Яндекса: AGENT_FOLDER=… AGENT_TOKEN=… node tools/bench/sandwich/live.js --intent --max-rub=20'); process.exit(2); }
+  const S=load('intent-v1'); let rub=0, stopped=false;
+  const reader=dry?(async msgs=>{ const q=msgs[1].content, g=S.single.find(x=>x.q===q), r=TX.rules(q,{}), content=JSON.stringify({intent:g?g.intent:r.intent, conf:0.85, step:null, object:null, term:null, error:false, fu:null}),
+      usage={prompt_tokens:Math.ceil(JSON.stringify(msgs).length/3), completion_tokens:Math.ceil(content.length/3)}; return {content, usage, rub:MOD.rub(UND,usage)}; })
+    :(()=>{ const ms=MOD.yandex(env); return ms.mk?ms.mk(UND):ms.reader; })();
+  const model=IN.E.fromReader(async(m,t,x)=>{ if(maxRub&&rub>=maxRub){ stopped=true; const e=new Error('потолок ₽'); e.code='cap'; throw e; } const r=await reader(m,t,x); rub+=+r.rub||0; return r; },{timeout:8000});
+  const rules=IN.E.create({model:null}), ens=IN.E.create({model}); const acc={r:{n:0, ok:0}, e:{n:0, ok:0}}; let weak=0; const miss=[];
+  for(const it of S.single){ const C=T.taskOf({id:it.task.t, seed:it.task.seed, k:it.k, mode:'try'}), labels=[]; C.q.steps.slice(0,it.k+1).forEach(s=>(s.it||[]).forEach(x=>{ if(x&&x.l) labels.push(String(x.l).replace(/[′″‴']/g,'')); }));
+    const cx={labels, k:it.k, steps:C.q.steps.length}, good=u=>it.clarify?[it.intent].concat(it.alt||[]).indexOf(u.intent)>=0||u.ambiguous:u.intent===it.intent;
+    const a=await rules.understand(it.q,cx), b=await ens.understand(it.q,cx); acc.r.n++; acc.e.n++; if(good(a)) acc.r.ok++; if(good(b)) acc.e.ok++; else miss.push([it.q,it.intent,b.intent,b.by]); if(b.by!=='rules') weak++; if(stopped) break; }
+  const st=ens.stats(), n=acc.e.n, rep={dry, model:UND, n, rules:Math.round(acc.r.ok/acc.r.n*1000)/10, ensemble:Math.round(acc.e.ok/acc.e.n*1000)/10, toModel:Math.round(weak/n*1000)/10, stats:st, rub:Math.round(rub*10000)/10000, rubPer1000:Math.round(rub/n*1e3*100)/100, stopped:stopped||undefined, miss:miss.slice(0,25)};
+  fs.writeFileSync(path.join(__dirname,'live-report-intent.json'),JSON.stringify(rep,null,1)+'\n'); console.log(JSON.stringify(Object.assign({},rep,{miss:rep.miss.length})));
+  console.log(dry?'dry: модель — заглушка-оракул, точность не засчитывается; смотри только механику и ₽':rep.ensemble>=rep.rules&&st.fails/Math.max(1,st.calls)<0.1?'ВЕРДИКТ: ансамбль не хуже правил — можно AGENT_INTENT=model':'ВЕРДИКТ: ансамбль хуже правил или много провалов схемы — оставить AGENT_INTENT=1 (правила)'); }
+
+(async()=>{ if(args.includes('--intent')) return intentArm();
+  if(args.includes('--haiku')) return haiku();
   if(args.includes('--narr')) return narrArm();
   if(!dry&&!maxRub){ console.error('Нужен потолок: --max-rub=N (₽), например --max-rub=250. Оценка цены: --dry'); process.exit(2); }
   if(!dry&&(!(process.env.AGENT_FOLDER||process.env.YC_FOLDER_ID)||!(process.env.AGENT_TOKEN||process.env.YC_IAM_TOKEN))){
