@@ -24,7 +24,9 @@ async function main(argv){
   const dir=path.resolve(out), quick=argv.includes('--quick'), scale=quick?'quick':'full', seeds=arg('seeds',null), jobsN=+arg('jobs',Math.max(1,Math.min(4,os.cpus().length)));
   const {sc,jobs}=D.jobs(scale,seeds?+seeds:null);
   fs.mkdirSync(path.join(dir,'runs'),{recursive:true});
-  const todo=jobs.filter(j=>!fs.existsSync(path.join(dir,'runs',j.id+'.json')));
+  /* готовым считается прогон с той же конфигурацией (иначе — пересчёт: размеры могли смениться) */
+  const same=j=>{ const f=path.join(dir,'runs',j.id+'.json'); if(!fs.existsSync(f)) return false; try{ return JSON.stringify(JSON.parse(fs.readFileSync(f,'utf8')).cfg)===JSON.stringify(j.cfg); }catch(e){ return false; } };
+  const todo=jobs.filter(j=>!same(j));
   const t0=Date.now(); let done=0;
   console.error('оценка: '+scale+', прогонов '+jobs.length+' (осталось '+todo.length+'), параллельно '+jobsN+', студентов '+sc.N+', недель '+sc.W+', seed '+sc.S);
   /* тяжёлые первыми — ровнее загрузка */
