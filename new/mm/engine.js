@@ -398,12 +398,14 @@ function checkActs(L,P){ var ids={}; ((P&&P.objects)||[]).forEach(function(o){ i
 var DEEP_MS=25000;
 /* 08.12, решение владельца: вопросы за границу не уходят. 13.12: старшая модель — Yandex AI Studio (РФ), как у Мармелада-2: снова включена.
    Только вместе с умным поиском (флаг mm_smart, по умолчанию выкл.); выключен — ответ «не нашёл» сразу */
-var DEEP=true;   /* 14.12, решение владельца: старшая модель (Яндекс через рантайм Мармелада-2, сервер MM_YA=on) — вкл. и без умного поиска */
+var DEEP=true, PREVX=null;   /* 14.12, решение владельца: старшая модель (Яндекс через рантайм Мармелада-2, сервер MM_YA=on) — вкл. и без умного поиска */
 function deepOn(){ return DEEP||smartOn(); }
 function noDeep(q){ return {t:'Не нашёл в материалах',d:'<p>В разборах и теории сайта ответа на этот вопрос нет. Спроси иначе — например, назови задачу или шаг, — или передай вопрос автору: он ответит.</p>',via:'none',sources:[],actions:[{label:'Спросить автора',href:'#/ask',pri:true}]}; }
 function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
   var PG=window.MMS?g(function(){return MMS.page();}):null, brief=PG&&window.MMS?g(function(){return MMS.brief(PG);}):null;
   var body={q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true,stream:true,page:brief||undefined};
+  /* 15.12: прошлый обмен со старшей моделью (15 мин) — «не понял», «а пример?» продолжают ту же тему */
+  if(PREVX&&Date.now()-PREVX.t<9e5) body.prev={q:PREVX.q,a:PREVX.a};
   /* вошедший студент — с токеном: сервер считает дневной лимит */
   var hd={'content-type':'application/json',accept:'text/event-stream, application/json'}; try{ var tk=localStorage.getItem('lk_tok'); try{ tk=JSON.parse(tk)||tk; }catch(_){} if(tk&&/^[A-Za-z0-9_-]{20,64}$/.test(tk)) hd.authorization='Bearer '+tk; }catch(e){}
   /* отмена: новый вопрос (o.signal) или таймаут — ожидание не виснет */
@@ -416,12 +418,13 @@ function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); va
     if(x.status===402||j.pro) return {t:'На сегодня ответов много',d:'<p>Подробные ответы модели на сегодня закончились — завтра снова. Разборы, тренажёр и 3D работают как обычно.</p>',via:'none',sources:[],actions:[{label:'🎯 Тренажёр',do:{t:'train'},pri:true},{label:'Спросить владельца',href:'#/ask'}]};
     if(!x.ok) return {t:'Не получилось спросить',d:'<p>'+esc(j.error||'Сервер не ответил.')+'</p>',via:'none',sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить владельца',href:'#/ask'}]};
     if(j.verdict==='unknown'||!j.answer) return {t:'Не знаю точно',d:'<p>Опоры в ядре не нашлось — не буду гадать. Передать вопрос владельцу?</p>',via:'cloud',sources:[],actions:[{label:'Спросить владельца',href:'#/ask'}],id:j.id};
+    PREVX={q:j.fu&&PREVX?PREVX.q:String(q).slice(0,300),a:String(j.answer).slice(0,700),t:Date.now()};
     var u=j.topic&&units().filter(function(x){return x.id===j.topic;})[0], acts=[];
     var demo=j.demo&&GE()&&GE()._B[j.demo]?j.demo:(u&&u.demo); if(demo) acts.push(stageAct(demo,GE()?GE().parse(q):{}));
     /* действия в 3D — ещё раз по списку объектов страницы (сервер уже проверил) */
     var ma=checkActs(j.actions,PG); if(ma.length) acts.unshift({label:'Показать в 3D',do:{t:'model',list:ma},pri:true});
     /* выучить здесь: ответ сверен ядром — в следующий раз без модели; тема — в маршрутизатор */
-    if(j.verdict==='verified'||j.verdict==='general'){ var L=LS.get('mm_learned',[]); L.push({id:'loc'+Date.now().toString(36),q:String(q).slice(0,200),a:j.answer,demo:demo||null,local:1,t:Date.now()}); LS.set('mm_learned',L.slice(-200));
+    if(!j.fu&&(j.verdict==='verified'||j.verdict==='general')){ var L=LS.get('mm_learned',[]); L.push({id:'loc'+Date.now().toString(36),q:String(q).slice(0,200),a:j.answer,demo:demo||null,local:1,t:Date.now()}); LS.set('mm_learned',L.slice(-200));
       if(j.topic){ var A=LS.get('mm_alias',[]); A.push({q:String(q).slice(0,200),to:j.topic}); LS.set('mm_alias',A.slice(-400)); } U=null; }
     track('cloud',{verdict:j.verdict,cached:!!j.cached,acts:ma.length});
     return {t:'Ответ',d:'<p>'+esc(j.answer).replace(/\n+/g,'</p><p>')+'</p>',via:j.cached?'learned':'cloud',verdict:j.verdict,id:j.id,
