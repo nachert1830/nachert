@@ -9939,11 +9939,12 @@ try{ const m=/[?&]pilot=([a-z0-9]{1,8})\b/i.exec(location.search); if(m) localSt
     /* 05.12 (критика): плашка не закрывает низ страницы (план РК3) — у страницы снизу отступ на её высоту, пока она видна */
     /* экран «на один экран» (стена РК3 и т. п.) не трогаем: отступ — только если страница и так длиннее окна */
     const R=document.documentElement, fit=()=>{ if(!d.isConnected) return; R.style.setProperty('--cknh',d.offsetHeight+'px');
-      R.classList.remove('ckn-on'); if(R.scrollHeight>innerHeight+2) R.classList.add('ckn-on'); };
+      const on=R.classList.contains('ckn-on'), V=document.getElementById('view'), pad=on&&V?parseFloat(getComputedStyle(V).paddingBottom)||0:0;
+      R.classList.toggle('ckn-on',R.scrollHeight-pad>innerHeight-d.offsetHeight-24); };   /* 15.12: без снятия класса (иначе страница на миг короче и прокрутка прыгает вверх); и когда низ уже под плашкой */
     const later=()=>requestAnimationFrame(()=>setTimeout(fit,250));
     d.addEventListener('click',e=>{ const b=e.target.closest('[data-ck]'); if(!b) return; window.CONSENT.set(b.dataset.ck); d.remove(); R.classList.remove('ckn-on'); R.style.removeProperty('--cknh');
       window.removeEventListener('hashchange',later); window.removeEventListener('resize',later); });
-    if(!d.isConnected) document.body.appendChild(d); later(); window.addEventListener('hashchange',later); window.addEventListener('resize',later); try{ new ResizeObserver(later).observe(d); }catch(e){}
+    if(!d.isConnected) document.body.appendChild(d); later(); window.addEventListener('hashchange',later); window.addEventListener('resize',later); try{ new ResizeObserver(later).observe(d); }catch(e){} try{ const V=document.getElementById('view'); if(V) new ResizeObserver(later).observe(V); }catch(e){}   /* 15.12: страница выросла (раскрыли «Все темы») — пересчитать отступ */
   }
   window.CONSENT={
     ok:()=>get()==='y',
