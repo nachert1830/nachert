@@ -35,13 +35,13 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('br
   async function on(name){ const x=await get(name); cache[name]=!x.tripped; return !x.tripped; }
   /* fail-safe: состояние выключателя не проверено в этом процессе (короткоживущая функция) — безопасная политика */
   function arm(name,sid){ if(cache[name]!==true) return 'hold'; return u01(name+'|'+sid)<P.hold?'hold':'on'; }
-  /* счётчики плеч — условное обновление по версии (ver): параллельные ночные/живые наблюдения не затирают друг друга; до 8 повторов */
+  /* счётчики плеч — условное обновление по версии (ver): параллельные ночные/живые наблюдения не затирают друг друга; до 30 повторов с джиттером */
   async function observe(name,a,y){ if(a!=='on'&&a!=='hold') return get(name); y=Math.max(0,Math.min(1,+y||0)); let x;
-    for(let i=0;i<8;i++){ const raw=await store.get(S.IX,H(name)); x=raw||Object.assign(H(name),{on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}, tripped:false});
+    for(let i=0;i<30;i++){ if(i) await new Promise(r=>setTimeout(r,Math.random()*3*Math.min(i,10))); const raw=await store.get(S.IX,H(name)); x=raw||Object.assign(H(name),{on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}, tripped:false});
       const g=Object.assign({},x[a]); g.n++; g.s+=y; g.q+=y*y;
       if(!raw){ if(await store.put(S.IX,Object.assign({},x,{[a]:g,ver:1}),{ifNotExists:true})) return Object.assign(x,{[a]:g,ver:1}); continue; }
       const u=await store.update(S.IX,H(name),{[a]:g,ver:(raw.ver||0)+1},{ifEq:{ver:raw.ver==null?null:raw.ver}}); if(u) return u; }
-    throw new Error('breaker: observe — не удалось записать за 8 попыток'); }
+    throw new Error('breaker: observe — не удалось записать за 30 попыток'); }
   async function check(name){ const x=await get(name);
     if(x.tripped) return {tripped:true, why:x.why, at:x.at};
     if(x.on.n<P.minN||x.hold.n<P.minN) return {tripped:false, n:[x.on.n,x.hold.n]};
