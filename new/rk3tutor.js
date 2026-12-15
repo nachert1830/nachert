@@ -340,7 +340,7 @@ function render(){ if(!W) return; const C=ctx(); setWhere(C);
   else { let lw=''; log.innerHTML=T.m.map((m,i)=>{ let sp=''; if(m.role==='me'&&m.w&&m.w!==lw){ lw=m.w; sp=`<div class="rk3t-sep"><span>${esc(m.w)}</span></div>`; } return sp+msgHTML(m,i,C); }).join(''); }
   W.querySelector('[data-form]').hidden=!!gate; W.querySelector('[data-chips]').hidden=!!gate;
   { const lm=log.lastElementChild, lr=lm&&lm.getBoundingClientRect(), br=log.getBoundingClientRect();   /* новый длинный ответ — с его начала, а не с конца */
-    if(lm&&lm.classList.contains('ai')&&!lm.classList.contains('pend')&&lr.height>br.height-24) log.scrollTop=lr.top-br.top+log.scrollTop-8; else log.scrollTop=log.scrollHeight; }
+    if(lm&&lm.classList.contains('ai')&&!lm.classList.contains('pend')&&lr.height>br.height-24) log.scrollTop=lr.top-br.top+log.scrollTop-20; else log.scrollTop=log.scrollHeight; }
   W.querySelector('[data-chips]').innerHTML=chips(C).map(([l,q],i)=>`<button type="button" class="rk3t-ch" data-act="chip" data-i="${i}">${esc(l)}</button>`).join(''); lkBind(); }
 function hiHTML(C){
   if(isSite(C)) return lkHere()?'<p><b>Спрашивай про этот шаг.</b></p><p>Отвечу сразу из разбора: что делаем, почему так, откуда каждая точка (коснись её на чертеже), как проверить себя; покажу на чертеже и в 3D. Чего нет в разборе — подскажу, как передать вопрос автору.</p>'

@@ -230,3 +230,24 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
 .rk3t-h{background:transparent}
 .rk3t-ht b,.rk3t-brand{color:#fff}
 .rk3t header.rk3t-h{background:transparent!important;background-image:none!important;box-shadow:none!important;border-bottom:0!important;position:static;backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ── 15.12 (десктоп): шапка сайта — на всю ширину; окно — под шапкой, колонки делят ширину без пустых полос ── */
+@media (min-width:900px){
+  html.rk3t-open body{padding-right:0!important}
+  html.rk3t-open:not(.rk3t-full) body>main,html.rk3t-open:not(.rk3t-full) body>footer{margin-right:calc(min(420px,36vw) + 40px);transition:margin-right .2s}
+  html.rk3t-open:not(.rk3t-full) .nav-bot{right:calc(min(420px,36vw) + 40px)}   /* нижняя панель — по центру левой колонки, не под окном */
+  html.rk3t-open:not(.rk3t-full) body:not(.inplayer) #view{padding-bottom:calc(var(--tabh,64px) + 24px)}
+  .rk3t:not(.full){top:calc(var(--hdrh,64px) + 20px);right:20px;bottom:20px;border-radius:20px}
+  .rk3t-h{padding:16px 16px 8px 24px}
+  .rk3t-log{padding:20px 24px 8px;scroll-padding-top:20px}
+  .rk3t-chips{padding:6px 24px}
+  .rk3t-in{margin:0 20px 20px}
+  .rk3t.full .rk3t-h{padding-left:0;padding-right:0;max-width:760px;margin:0 auto;width:100%;box-sizing:border-box}
+}
+/* первая строка ответа не уходит под заголовок: отступ сверху и мягкое затухание у края; тонкая полоса прокрутки */
+.rk3t-log{padding-top:20px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12px);mask-image:linear-gradient(to bottom,transparent 0,#000 12px);scrollbar-width:thin;scrollbar-color:#2c3039 transparent}
+.rk3t-log::-webkit-scrollbar{width:6px}
+.rk3t-log::-webkit-scrollbar-thumb{background:#2c3039;border-radius:6px}
+.rk3t-log::-webkit-scrollbar-thumb:hover{background:#3a3f4b}
+.rk3t-log::-webkit-scrollbar-track{background:transparent}
+.rk3t-chips{scroll-padding-left:24px}
