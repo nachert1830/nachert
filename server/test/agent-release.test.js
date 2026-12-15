@@ -15,7 +15,9 @@ const ROOT=path.join(__dirname,'..','..');
 const ANS=seed=>+T.taskOf({id:'perp', seed, k:0, mode:'try'}).q.ans;
 
 function envOf(file){ const s=fs.readFileSync(path.join(ROOT,'.github','workflows',file),'utf8'), o={};
-  for(const m of s.matchAll(/^\s+(AGENT_[A-Z0-9_]+): '([^']*)'/gm)) o[m[1]]=m[2]; return o; }
+  for(const m of s.matchAll(/^\s+(AGENT_[A-Z0-9_]+): '([^']*)'/gm)) o[m[1]]=m[2];
+  /* флаги выпуска — единый файл .github/agent-flags.env (шаг «Флаги выпуска» каждого workflow пишет их в $GITHUB_ENV) */
+  for(const l of fs.readFileSync(path.join(ROOT,'.github','agent-flags.env'),'utf8').split('\n')){ const m=/^\s*(AGENT_[A-Z0-9_]+)=([^#\s]*)/.exec(l); if(m) o[m[1]]=m[2]; } return o; }
 async function dump(store){ const o={}; for(const t of AS.TABLES) o[t]=await store.scan(t).catch(()=>[]); return JSON.stringify(o); }
 
 test('(а) флаги выпуска — в git: агент, доля 100 % (на всех с 14.12), holdout 10 %, исходы, мост, выключатель; навигатор, warn, triage — выкл.', ()=>{
