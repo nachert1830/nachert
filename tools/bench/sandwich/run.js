@@ -23,11 +23,16 @@ let SET=JSON.parse(fs.readFileSync(path.join(__dirname,'set-'+SETN+'.json'),'utf
 /* S5: счётчики вызовов моделей и ₽ (runtime/models.rub по usage фейка); fake — понимальщик-фейк для AGENT_ASK_SW=model: правила ВХОДА,
    поданные как ответ модели (JSON-анкета), чтобы мерить кэш понимальщика без живой модели */
 const MOD=require(path.join(ROOT,'server/lib/agent/runtime/models'));
+/* --und=ФАЙЛ.json — офлайн-понимальщик из tools/agent/und: {ключ: анкета}, ключ = тип|сид|k|выделение|реплика (после pii.scrub); подставляется вместо фейка-читателя
+   (AGENT_ASK_SW=model, как с живой моделью: анкета проходит sw/model.js → form.validate; провал/нет ключа — запасной вход правил, число — в calls.missing). Прод не затронут. */
+const UNDF=(ARGS.find(a=>a.startsWith('--und='))||'').slice(6), UND=UNDF?JSON.parse(fs.readFileSync(UNDF,'utf8')):null;
 function counted(o){ const n={narr:0, read:0, rub:0}; let cur=null; const good=FK.narrator('good');
   const planner=async(m,t,x)=>{ n.narr++; const r=await good(m,t,x); n.rub+=+r.rub||0; return r; };
-  const reader=async msgs=>{ n.read++; const content=JSON.stringify(Object.assign(SWR.understand(msgs[1].content,cur),{src:'model'})), usage={prompt_tokens:Math.ceil(JSON.stringify(msgs).length/3), completion_tokens:Math.ceil(content.length/3)};
+  const undReader=async msgs=>{ n.read++; const f=UND[(cur&&cur.C&&cur.C.q?cur.C.q.type+'|'+cur.C.q.seed:'')+'|'+(cur&&cur.k|0)+'|'+(cur&&cur.sel||'')+'|'+msgs[1].content];
+    if(!f){ n.missing=(n.missing||0)+1; throw new Error('und: нет предсказания'); } return {content:JSON.stringify(f), usage:{prompt_tokens:0, completion_tokens:0}, rub:0}; };
+  const reader=UND?undReader:async msgs=>{ n.read++; const content=JSON.stringify(Object.assign(SWR.understand(msgs[1].content,cur),{src:'model'})), usage={prompt_tokens:Math.ceil(JSON.stringify(msgs).length/3), completion_tokens:Math.ceil(content.length/3)};
     const rub=MOD.rub('aliceai-llm-flash',usage); n.rub+=rub; return {content, usage, rub}; };
-  return {n, models:{reader:o&&o.fake?reader:FK.reader(), planner}, ctx:c=>{ cur=c; if(o&&o.onCtx) o.onCtx(c); }}; }
+  return {n, models:{reader:UND||o&&o.fake?reader:FK.reader(), planner}, ctx:c=>{ cur=c; if(o&&o.onCtx) o.onCtx(c); }}; }
 
 /* оракул: анкета из эталона (как её заполнил бы идеальный понимальщик) */
 let gold=null;
@@ -45,7 +50,7 @@ function oracle(text,ctx){ const g=gold.gold, C=ctx.C, I=require(path.join(ROOT,
   /* clarify: «эта …» без выделения или подпись, которой нет на чертеже */
   return Object.assign(base,{intent:'build', objs:[{l:null, pr:null, term:null, kind:'any', deix:/эт|вот/.test(text.toLowerCase()), unk:!/эт|вот/.test(text.toLowerCase())}]}); }
 
-async function run(mode,opt){ opt=opt||{}; if(opt.set) SET=opt.set; const st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
+async function run(mode,opt){ opt=opt||{}; if(UND) opt=Object.assign({},opt,{fake:true}); if(opt.set) SET=opt.set; const st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
   const cfg={on:true, ask:true, askSw:opt.askSw||(mode==='a'||mode==='b'||mode==='n'?(opt.fake?'model':'rules'):mode==='m'?'model':''), askNarr:opt.askNarr!==undefined?!!opt.askNarr:mode==='n', askMemo:ARGS.includes('--memo')||!!opt.memo, askCache:!!opt.cache, askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6,
     foreign:opt.foreign?{timeout:opt.foreignTimeout||6000, roles:opt.foreignRoles||{und:false, narr:true}}:null};   /* H: opt.foreign — ступень Haiku (живой вызов runtime/foreign или фейк), opt.models — свои модели Яндекса */
   const CN=counted(opt); let models={reader:CN.models.reader, planner:mode==='n'?CN.models.planner:FK.planner()};
@@ -63,7 +68,7 @@ async function run(mode,opt){ opt=opt||{}; if(opt.set) SET=opt.set; const st=mem
       const r={id:it.id, text:o.text, ui:{choices:o.ui&&o.ui.choices||null, ask:o.ui&&o.ui.ask||null, hl:o.ui&&o.ui.hl||[]}, say:sw_.say||null, narr:sw_.narr?sw_.narr.why:null};
       replies.push(r); J1.push(Object.assign(J.judge(it,r),{via:o.ui&&o.ui.ask&&o.ui.ask.do||'', form:o.trace&&o.trace.sw?{src:o.trace.sw.src, objs:o.trace.sw.form.objs.map(b=>b.l||b.term||(b.deix?'эта':b.unk?'?':'')), parts:o.trace.sw.form.parts, why:o.trace.sw.res.why}:null})); } }
   finally{ SWR.understand=orig; }
-  const sum=J.summary(J1,SET.items.slice(0,J1.length)); sum.calls={narr:CN.n.narr, read:CN.n.read, rub:Math.round(CN.n.rub*1e4)/1e4}; sum.narrator=replies.filter(r=>r.say==='narrator').length; sum.rub=Math.round(rub*100)/100; if(stopped) sum.stopped='потолок ₽';
+  const sum=J.summary(J1,SET.items.slice(0,J1.length)); sum.calls={narr:CN.n.narr, read:CN.n.read, missing:CN.n.missing||0, rub:Math.round(CN.n.rub*1e4)/1e4}; sum.narrator=replies.filter(r=>r.say==='narrator').length; sum.rub=Math.round(rub*100)/100; if(stopped) sum.stopped='потолок ₽';
   if(opt.h) sum.h=H.summary();
   return {replies, judged:J1, summary:sum}; }
 
@@ -75,7 +80,7 @@ function hstat(){ const ms=[], who={u:{}, n:{}}, f={}; let rub=0, n=0;
       return {turns:n, rub:Math.round(rub*1e4)/1e4, rubPer1000:n?Math.round(rub/n*1000*100)/100:0, p50:q(0.5), p95:q(0.95), who, fails:f}; } }; }
 
 /* S4: цепочки ходов (set-dialog-v1): один ученик на цепочку, часы между ходами — gap минут; d — с памятью диалога (askMemo) */
-async function runDialog(mode,opt){ opt=opt||{}; const set=opt.set||SET, st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
+async function runDialog(mode,opt){ opt=opt||{}; if(UND) opt=Object.assign({},opt,{fake:true}); const set=opt.set||SET, st=memoryStore(), clock={t:Date.parse('2026-12-01T10:00:00Z')}, now=()=>clock.t;
   const cfg={on:true, ask:true, askSw:opt.askSw||(opt.fake?'model':'rules'), askNarr:opt.askNarr!==undefined?!!opt.askNarr:mode==='dn', askMemo:mode==='d'||mode==='dn', askCache:!!opt.cache, askTimeout:opt.timeout||8000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6,
     foreign:opt.foreign?{timeout:opt.foreignTimeout||6000, roles:opt.foreignRoles||{und:false, narr:true}}:null};
   const CN=counted(opt), H=hstat(), G=ROUTE.agent({store:st, now, cfg, models:opt.models||{reader:CN.models.reader, planner:mode==='dn'?CN.models.planner:FK.planner()}, foreign:opt.foreign||undefined, iamToken:()=>process.env.AGENT_TOKEN||''});
@@ -88,7 +93,7 @@ async function runDialog(mode,opt){ opt=opt||{}; const set=opt.set||SET, st=memo
       const j=J.judgeTurn(ch,tu,r,prev); j.via=o.ui&&o.ui.ask&&o.ui.ask.do||''; j.why=o.trace&&o.trace.sw&&o.trace.sw.res&&o.trace.sw.res.why||null;
       replies.push(r); J1.push(j); prev=o.text||''; }
     JC.push(J1); }
-  const sum=J.dsummary(JC); sum.calls={narr:CN.n.narr, read:CN.n.read, rub:Math.round(CN.n.rub*1e4)/1e4};
+  const sum=J.dsummary(JC); sum.calls={narr:CN.n.narr, read:CN.n.read, missing:CN.n.missing||0, rub:Math.round(CN.n.rub*1e4)/1e4};
   if(opt.h){ sum.h=H.summary(); if(stopped) sum.stopped='потолок ₽'; }
   return {replies, judged:JC, summary:sum}; }
 

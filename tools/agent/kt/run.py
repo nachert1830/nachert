@@ -104,7 +104,7 @@ for i, n in enumerate(plot_names):
         v = [np.nan if q is None else q for q in c[key]]; ax[j].plot(x, v, "o-", label=n, c=pal[i % len(pal)], lw=1.6, ms=4)
 for j, t in enumerate(("log-loss (меньше — лучше)", "AUC (больше — лучше)")):
     ax[j].set_xticks(x); ax[j].set_xticklabels(cold["buckets"]); ax[j].set_xlabel("число прошлых взаимодействий студента"); ax[j].set_title(t); ax[j].grid(alpha=.2)
-ax[0].legend(fontsize=7); fig.suptitle("Холодный старт: качество по длине истории"); fig.tight_layout(); fig.savefig(os.path.join(a.out, "kt-coldstart.png"), dpi=130); plt.close(fig)
+ax[0].set_ylim(0.55, 0.95); ax[0].text(0.01, 0.01, "шкала обрезана: learner_default_fsrs (log-loss > 1) вне графика", transform=ax[0].transAxes, fontsize=7, color="#666"); ax[0].legend(fontsize=7); fig.suptitle("Холодный старт: качество по длине истории"); fig.tight_layout(); fig.savefig(os.path.join(a.out, "kt-coldstart.png"), dpi=130); plt.close(fig)
 
 out = {"data": {"path": os.path.basename(a.data), "students": len(lids), "interactions": int(len(Y)), "base_rate": float(Y.mean()), "kcs": len({x["kc"] for l in lids for x in S[l]}),
                 "skipped_rows_by_event": skipped, "note": "оценённые события: res, gs, retry; студенты с <2 взаимодействиями исключены"},
