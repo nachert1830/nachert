@@ -193,7 +193,7 @@ function extras(o){return `${o.attempt?`<div class="lk-q"><button type="button" 
    ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
    ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить наставника (без имени)</label>`:''}`;}
 /* id ответа, намерение и «что дальше» от сервера (если вернул) — для оценки 👍/👎 и чипсов продолжения */
-function metaOf(x){if(!x)return null;const sg=Array.isArray(x.suggest)?x.suggest.map(v=>String(v&&v.q||v||'').slice(0,60)).filter(Boolean).slice(0,3):null;return {rid:x.reply_id||x.decision_id||null,intent:String(x.intent||'').slice(0,24),sug:sg&&sg.length?sg:null};}
+function metaOf(x){if(!x)return null;const sg=Array.isArray(x.suggest)?x.suggest.map(v=>String(v&&v.q||v||'').slice(0,60)).filter(Boolean).slice(0,3):null;return {rid:x.reply_id||x.decision_id||null,intent:String(x.intent||'').slice(0,24),strat:String(x.style||'').slice(0,10),sug:sg&&sg.length?sg:null};}
 function sayHead(html,o){if(o.greet)return;const q=OPEN.lastQ||'';OPEN.lastQ='';
   if(o.typing)return RK3T.lk({q,pend:1});
   if(o.live)return RK3T.lk({q,live:html});

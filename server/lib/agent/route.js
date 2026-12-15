@@ -87,6 +87,7 @@ function fromEnv(env){ env=env||{};
     c.undModel=env.AGENT_UND_MODEL||'qwen3.6-35b-a3b'; c.undConf=+env.AGENT_UND_CONF>0&&+env.AGENT_UND_CONF<=1?+env.AGENT_UND_CONF:0.6; }
   c.askMemo=!!c.askSw&&ON.test(String(env.AGENT_ASK_MEMO||''));
   /* AGENT_INTENT (intent/): намерения, диалог, анти-повтор, intent/reply_id/suggest в ответах. '1' — правила; 'model' — плюс модель Яндекса при неуверенных правилах (живой замер) */
+  c.learn=!/^(0|off|false|no)$/i.test(String(env.AGENT_LEARN||''));   /* петля обучения (learn/): подобранные параметры ученика и бандит стиля; AGENT_LEARN=off — выкл. */
   c.intent=ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_INTENT||'').trim())?'model':ON.test(String(env.AGENT_INTENT||''))?'rules':''):'';
   c.askCache=!!c.askSw&&ON.test(String(env.AGENT_ASK_CACHE||''));
   /* H: Haiku через ProxyAPI — свой флаг агента (FOREIGN_AI не смотрится); ключ — функцией, в JSON конфигурации не попадает */
@@ -129,7 +130,8 @@ const SID=/^[A-Za-z0-9_.:\/#@-]{1,100}$/, EV_KINDS=['res','osr','pred','expl','g
 
 /* один экземпляр рантайма на процесс функции: политика, ученик и память опыта — в общем хранилище */
 function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(), M=M_(), RT=RT_();
-  const learner=LR.create({store, now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf});
+  const learner=LR.create(Object.assign({store, now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf},deps.learnParams?{params:deps.learnParams}:{}));   /* learn/tune.js: принятые ночью параметры */
+  const styler=a.learn!==false&&a.ask&&a.intent?require('./learn/style').create({store, now}):null;
   const env={AGENT_FOLDER:a.folder, AGENT_PLANNER:a.planner, AGENT_READER:a.reader}; if(a.salt) env.AGENT_HASH_SALT=a.salt;
   const models=deps.models||M.yandex(env,{token:deps.iamToken||(()=>'')});
   /* поведение (события шторки, признаки) — по ученику только при согласии моста (scope behavior); без него — память процесса */
@@ -157,7 +159,7 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const sw=mkSw(models,foreign,a.askNarr,a.askShadow);
   /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
   /* AGENT_INTENT: одна память диалога на процесс; модель Яндекса (reader) — только при 'model'; зарубежные модели сюда не ходят */
-  const mkIn=ms=>a.ask&&a.intent?(()=>{ const I=require('./intent'); return I.create({now, rnd:a.intentSeed!=null?I.seeded(a.intentSeed):undefined, model:a.intent==='model'&&ms&&ms.reader?I.E.fromReader(ms.reader,{timeout:a.askTimeout}):null}); })():null;
+  const mkIn=ms=>a.ask&&a.intent?(()=>{ const I=require('./intent'); return I.create({styler, now, rnd:a.intentSeed!=null?I.seeded(a.intentSeed):undefined, model:a.intent==='model'&&ms&&ms.reader?I.E.fromReader(ms.reader,{timeout:a.askTimeout}):null}); })():null;
   const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), intent:INX||(INX=mkIn(ms))}):null;
   let INX=null;
   const ask=mkAsk(rt,model,sw,models);
@@ -229,7 +231,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   async function onShadow(z){ try{ await cap.charge(z.rub); const t=now(), same=!!(z.m&&z.m.intent===z.r.intent&&z.m.step===z.r.step&&z.m.parts.join()===z.r.parts.join());
       const row={r:z.r, m:z.m, rub:+(+z.rub||0).toFixed(4), err:z.err||undefined, same}; (log.info||log.log).call(log,'agent.shadow '+JSON.stringify(row));
       await deps.store.put('ag_ix',Object.assign({h:'shd|'+new Date(t).toISOString().slice(0,10).replace(/-/g,''), r:t.toString(36)+'.'+tinst+'.'+(++tseq), t},row)); }catch(e){} }
-  const get=()=>inst||(inst=agent(Object.assign({},deps,{blackbox:BB(), onShadow})));
+  /* learn/tune.js: принятые ночью параметры модели ученика; проверка не чаще раза в 10 мин, смена версии — новый экземпляр (отпечаток снимков меняется сам) */
+  let tuned=null, tunedV=0, instV=0, tunedAt=-Infinity;
+  const chkTuned=()=>{ const t=now(); if(a.learn===false||t-tunedAt<6e5) return; tunedAt=t;
+    require('./learn/tune').load(deps.store).then(x=>{ const v=x?x.v:0; tuned=x?x.params:null; tunedV=v; if(inst&&v!==instV) inst=null; }).catch(()=>{}); };
+  const get=()=>{ chkTuned(); if(!inst){ instV=tunedV; inst=agent(Object.assign({},deps,{blackbox:BB(), onShadow, learnParams:tuned})); } return inst; };
   /* потолок ₽ в сутки по Москве на всё ИИ агента (AGENT_RUB_DAY, по умолчанию 700) */
   const CAP=require('./runtime/rubcap'), cap=CAP.create({store:deps.store, now, cap:a.rubDay||700});
   /* уровень = худший из потолка ₽ (rubcap) и бюджета лестницы (AGENT_RUB_DAY / AGENT_RUB_USER, chain.acct): вопросы студента идут мимо ступеней, но не мимо этих правил */
@@ -275,6 +281,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       /* T6: where — страница сайта (#/ng4 …): контекст ДЗ для умного поиска; только адрес вида #/…, без текста */
       const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
       const B=await tierOf(sid);
+      if(B.G.styler) await B.G.styler.refresh().catch(()=>{});
       try{ o=await B.G.ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
       catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
       const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA); { const ch=get().chain; if(ch&&ch.acct) await ch.acct.charge(sid,rubA); }
@@ -284,7 +291,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify(Object.assign({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length},
         o.trace.sw&&o.trace.sw.who?{by:o.trace.sw.who}:{}))); }catch(e){}
       let ui=o.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
-      return json(200,Object.assign({text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui},o.reply_id?{intent:o.intent, reply_id:o.reply_id, suggest:o.suggest}:{})); }
+      if(B.G.styler&&o.style!=null&&o.reply_id) B.G.styler.attach(o.reply_id,o.decision_id);   /* связь стиля с решением агента: награда r — «решил следующий шаг без подсказки» */
+      return json(200,Object.assign({text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui},o.reply_id?Object.assign({intent:o.intent, reply_id:o.reply_id, suggest:o.suggest},o.style!=null?{style:o.style}:{}):{})); }
     const text=text0||(act?U.LABELS[act]:b.offer&&U.MOMENTS.includes(b.offer)?U.OFFER_TEXT[b.offer]:'');
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
     const B=await tierOf(sid);

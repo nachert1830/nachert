@@ -276,7 +276,7 @@ function lk(o){ const C=ctx(); if(!C) return; if(!W||!W.classList.contains('on')
   if(!m){ T.m.forEach(x=>{ delete x.bind; }); m={role:'ai',t:'',loc:1,lk:1,rq:lastText()}; T.m.push(m); LKM={T,m,i:T.m.length-1}; }
   if(o.pend){ m.pend=1; m.h=''; if(!WD||WD.m!==m) wdStart(m); }
   else if(o.live!=null){ m.pend=1; m.hl=o.live; if(!WD||WD.m!==m) wdStart(m); }
-  else { delete m.pend; delete m.hl; delete m.slow; delete m.fail; wdStop(); if(o.meta) m.meta=o.meta; m.ref=refOf(C); m.h=o.h||''; m.hs=o.hs!=null?o.hs:m.h; m.bind=o.bind||null; m.t=String(m.hs).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,1500); announce(m.t); }
+  else { delete m.pend; delete m.hl; delete m.slow; delete m.fail; wdStop(); if(o.meta){ m.meta=o.meta; aint(o.meta); } m.ref=refOf(C); m.h=o.h||''; m.hs=o.hs!=null?o.hs:m.h; m.bind=o.bind||null; m.t=String(m.hs).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,1500); announce(m.t); }
   EXPECT=o.expect?{ph:o.expect,f:o.onText||null}:null;
   T.t=Date.now(); save(); render(); }
 const lastText=()=>{ try{ const o=window.LUKA&&LUKA._open&&LUKA._open(); return o&&o.lastText?String(o.lastText).slice(0,600):''; }catch(e){ return ''; } };
@@ -441,7 +441,10 @@ function show(labels){ const C=ctx(); let root=null;
   setTimeout(()=>hit.forEach(t=>t.classList.remove('rk3t-hl')),6500); track('show',{n:hit.length}); }
 
 let DUP=null;
-function agq(C,q,o){ lab('agq',{t:refOf(C),i:'',n:String(q||'').length,ch:o.chip?1:0}); }
+/* петля обучения: agint — какое намерение и какая стратегия у ответа (reply_id), agsug — нажато продолжение-подсказка. Текста нет */
+let LASTI=null;
+function aint(me){ try{ const rid=me&&me.rid; if(!rid) return; LASTI={i:String(me.intent||'').slice(0,24),rid:String(rid).slice(0,64)}; lab('agint',{i:LASTI.i,rid:LASTI.rid,st:String(me.strat||'').slice(0,10),sg:(me.sug||[]).length}); }catch(_){} }
+function agq(C,q,o){ lab('agq',{t:refOf(C),i:'',n:String(q||'').length,ch:o.chip?1:0}); if(o.chip&&LASTI) lab('agsug',{i:LASTI.i,rid:LASTI.rid}); }
 function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.contains('on')) open({q:1}); C=ctx();
   { const n=Date.now(); if(DUP&&DUP.q===q&&n-DUP.t<900&&!o.retry) return; DUP={q,t:n}; }   /* двойной тап — один вопрос */
   fbFlush(); if(!EXPECT) agq(C,q,o);
