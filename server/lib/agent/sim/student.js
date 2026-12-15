@@ -30,7 +30,7 @@ function kernelCheck(seed,topic,sub){ const K=kernelOf(seed,topic).ok; if(!K||!s
   return {ok, err}; }
 
 /* ── студент ── */
-function createStudent(id,H,R,o){ o=o||{}; const P=H.pop, A=H.acts;
+function createStudent(id,H,R,o){ o=o||{}; const P=H.pop; let A=H.acts;
   const theta=P.theta.mu+P.theta.sd*normal(R), spatial=P.spatial.mu+P.spatial.sd*normal(R);
   const kc=new Map(), misc=new Set(), seenMisc=new Set();
   /* уверенность и гиперкоррекция — свой поток случайных чисел: основной поток (и прежние прогоны двойника) не сдвигается */
@@ -85,7 +85,7 @@ function createStudent(id,H,R,o){ o=o||{}; const P=H.pop, A=H.acts;
   const cur={spatial};
   /* ответ «По памяти»: вспомнить, что уже на чертеже, — знание шага и мысленная картинка (θ_sp) */
   const recallP=(step,t)=>clamp(sig(Math.log(p(step,t)/(1-p(step,t)))+0.5*cur.spatial),0.02,0.98);
-  return {id, theta, spatial0:spatial, setLmul:x=>{ cur.lmul=x==null||x===1?null:x; }, poison:!!o.poison, isGamer:()=>!!o.gamer, recallP, cheat:!!o.cheat, meetTopic, p, expose, answer, mastery, holds, kcCount:()=>kc.size,
+  return {id, setH:h=>{ H=h; A=h.acts; }, theta, spatial0:spatial, setLmul:x=>{ cur.lmul=x==null||x===1?null:x; }, poison:!!o.poison, isGamer:()=>!!o.gamer, recallP, cheat:!!o.cheat, meetTopic, p, expose, answer, mastery, holds, kcCount:()=>kc.size,
     watchP:()=>sig(Math.log(P.watch/(1-P.watch))+P.watchTheta*theta)}; }
 
 module.exports={createStudent, kernelCheck, kernelOf, rng:POL.ts.rng, hash:POL.ts.hash, normal};
