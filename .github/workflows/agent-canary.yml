@@ -44,17 +44,12 @@ jobs:
           "$HOME/yc/bin/yc" config set endpoint api.cloud.yandex.net:443
           node server/tools/agent-env.js "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Флаги выпуска агента (.github/agent-flags.env)
+        if: steps.flag.outputs.on == 'yes'
+        run: grep -vE '^\s*(#|$)' .github/agent-flags.env | sed 's/[[:space:]]*#.*$//' >> "$GITHUB_ENV"
       - name: Сводка канарейки
         if: steps.flag.outputs.on == 'yes'
         env:
           AGENT_V2: '1'
-          AGENT_SHARE: '100'        # те же значения, что в club.yml (плечи студентов)
-          AGENT_HOLD: '10'
-          AGENT_OUT: '1'
-          AGENT_BRIDGE: '1'
-          AGENT_BREAKER: 'on'
-          AGENT_SAFETY: 'blackbox'
-          AGENT_NAV: '0'
-          AGENT_CHAIN: '1'          # лестница моделей Яндекса (runtime/chain.js): вкл. 13.12 — хаос-тест зелёный; без зарубежной модели
           AGENT_PRICES: ${{ vars.AGENT_PRICES }}
         run: node tools/agent/canary-report.js --live --hours=24

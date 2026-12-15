@@ -49,6 +49,9 @@ jobs:
           "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
           "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
           "$HOME/yc/bin/yc" config set endpoint api.cloud.yandex.net:443
+      - name: Флаги выпуска агента (.github/agent-flags.env)
+        if: steps.ready.outputs.ok == 'yes'
+        run: grep -vE '^\s*(#|$)' .github/agent-flags.env | sed 's/[[:space:]]*#.*$//' >> "$GITHUB_ENV"
       - name: Развернуть
         if: steps.ready.outputs.ok == 'yes'
         env:
@@ -112,21 +115,12 @@ jobs:
           TUTOR_DAY_RUB: ${{ vars.TUTOR_DAY_RUB }}
           TUTOR_USER_DAY_RUB: ${{ vars.TUTOR_USER_DAY_RUB }}
           # Выпуск Мармелада-2 (канарейка, docs/agent/READINESS.md → «Выпуск»): значения флагов — здесь, в git, а не в vars репозитория.
-          # ОТКАТ: AGENT_SHARE: '0' (и то же в agent-nightly.yml) → пуш в main → одна выкладка, агент выключен всем.
-          # Выпуск на всех с 14.12: доля 100 %, holdout 10 % (контроль для автоотката) → в агенте ≈ 1 170 из ~1 300 в будни. warn/triage не включать без штампа.
+          # ОТКАТ: AGENT_SHARE=0 в .github/agent-flags.env (единый источник флагов выпуска для club / agent-nightly / agent-canary) → пуш в main → одна выкладка, агент выключен всем.
           AGENT_V2: '1'
           AGENT_PLANNER: ${{ vars.AGENT_PLANNER }}
           AGENT_READER: ${{ vars.AGENT_READER }}
-          AGENT_SHARE: '100'
-          AGENT_BRIDGE: '1'
           AGENT_FEAT_OFF: ${{ vars.AGENT_FEAT_OFF }}
-          AGENT_SAFETY: 'blackbox'
-          AGENT_HOLD: '10'
-          AGENT_OUT: '1'
-          AGENT_BREAKER: 'on'
           AGENT_ENGAGE: ${{ vars.AGENT_ENGAGE }}
-          AGENT_NAV: '0'
-          AGENT_CHAIN: '1'          # лестница моделей Яндекса (runtime/chain.js): вкл. 13.12 — хаос-тест зелёный; без зарубежной модели
           AGENT_PLANNER_CHAIN: ${{ vars.AGENT_PLANNER_CHAIN }}
           AGENT_READER_CHAIN: ${{ vars.AGENT_READER_CHAIN }}
           AGENT_RUB_DAY: '150'      # 14.12, решение владельца: 700 → 150 до сверки цен с консолью Яндекса. Потолок ₽ в сутки (МСК) на ВСЁ ИИ агента (ход, вопросы, рассказчик, понимальщик, Haiku): от 80 % — только дешёвые модели, от 100 % — без модели (runtime/rubcap.js); владелец: не больше 1000

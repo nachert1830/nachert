@@ -43,29 +43,16 @@ jobs:
           "$HOME/yc/bin/yc" config set endpoint api.cloud.yandex.net:443
           node server/tools/agent-env.js "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Флаги выпуска агента (.github/agent-flags.env)
+        if: steps.flag.outputs.on == 'yes'
+        run: grep -vE '^\s*(#|$)' .github/agent-flags.env | sed 's/[[:space:]]*#.*$//' >> "$GITHUB_ENV"
       - name: Ночной проход
         if: steps.flag.outputs.on == 'yes'
         env:
           AGENT_RETAIN_DAYS: ${{ vars.AGENT_RETAIN_DAYS }}   # срок хранения данных ученика без активности (сутки); пусто — 3 года (privacy/)
-          AGENT_SAFETY: 'blackbox'   # blackbox — ночная сводка инцидентов (safety/); warn, triage — только со штампом чек-листа
-          AGENT_SHARE: '100'   # доля выпуска: плечо ученика для выключателя вреда (контроль — вне доли и holdout)
-          AGENT_HOLD: '10'     # holdout в доле, % (пусто — 10)
-          AGENT_BREAKER: 'on'   # off — выключатель вреда выкл.; пусто — вкл. вместе с агентом
-          AGENT_OUT: '1'        # флаги выпуска — те же, что в club.yml: штамп чек-листа привязан к их набору (safety → bound)
-          AGENT_BRIDGE: '1'
-          AGENT_NAV: '0'
-          AGENT_CHAIN: '1'          # лестница моделей Яндекса (runtime/chain.js): вкл. 13.12 — хаос-тест зелёный; без зарубежной модели
         run: node tools/agent-nightly.js --live
       - name: Сводка канарейки за сутки
         if: steps.flag.outputs.on == 'yes'
         env:
           AGENT_V2: '1'
-          AGENT_SHARE: '100'
-          AGENT_HOLD: '10'
-          AGENT_OUT: '1'
-          AGENT_BRIDGE: '1'
-          AGENT_BREAKER: 'on'
-          AGENT_SAFETY: 'blackbox'
-          AGENT_NAV: '0'
-          AGENT_CHAIN: '1'          # лестница моделей Яндекса (runtime/chain.js): вкл. 13.12 — хаос-тест зелёный; без зарубежной модели
         run: node tools/agent/canary-report.js --live --hours=24
