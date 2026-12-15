@@ -16,7 +16,7 @@ def load(path):
             if e not in ("res", "gs", "retry") or r.get("ok") not in (0, 1) or "lid" not in r or "ts" not in r:
                 skipped[e or "?"] += 1; continue
             if e == "gs":
-                kc = r.get("sk") or "%s:%s:%s" % (r.get("sec"), r.get("id"), r.get("k"))
+                kc = r.get("sk") or "%s:%s:%s" % (r.get("sec"), r.get("id", r.get("tid")), r.get("k"))
                 h = 0
             else:
                 kc = r.get("t")

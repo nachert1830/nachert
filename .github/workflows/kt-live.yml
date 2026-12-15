@@ -1,0 +1,62 @@
+name: Агент — модель студента на реальных логах (только сводка)
+# Решение владельца 15.12: замер knowledge tracing (tools/agent/kt) на настоящей таблице lab.
+# Выгрузка живёт только во временном каталоге раннера и удаляется в конце; артефактов нет; в журнал — только сводные метрики (AUC, log-loss, Brier, ECE).
+# Запуск — пуш файла .github/kt-live в main (или кнопка; владельцу ничего делать не нужно). Платных вызовов нет.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/kt-live']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kt-live
+  cancel-in-progress: false
+jobs:
+  kt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Библиотеки (torch CPU, scikit-learn, scipy, matplotlib)
+        run: |
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q numpy scikit-learn scipy matplotlib
+      - name: Доступ к базе функции (yc, ключ аккаунта развёртывания)
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          test -n "$YC_SA_KEY" || { echo "::warning::нет YC_SA_KEY"; exit 1; }
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          "$HOME/yc/bin/yc" config set endpoint api.cloud.yandex.net:443
+          node server/tools/agent-env.js "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Выгрузка во временный каталог и замер
+        run: |
+          D="$RUNNER_TEMP/kt"; mkdir -p "$D"
+          node tools/agent/kt/export-live.js "$D/lab.jsonl"
+          python3 tools/agent/kt/run.py --data="$D/lab.jsonl" --out="$D/out" 2>&1 | grep -vE '^\s*$'
+          python3 - "$D/out/kt-result.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          def walk(o,p=''):
+              if isinstance(o,dict):
+                  for k,v in o.items(): walk(v,p+'.'+k if p else k)
+              elif isinstance(o,(int,float)) and not isinstance(o,bool): print('%s = %s'%(p,round(o,4)))
+              elif isinstance(o,list) and len(o)<=4 and all(isinstance(x,(int,float)) for x in o): print('%s = %s'%(p,[round(x,4) for x in o]))
+          walk(r)
+          PY
+      - name: Удалить выгрузку
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/kt"
