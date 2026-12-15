@@ -759,11 +759,15 @@ function createApp(o){
      (ensureBot, рассылка) и Штаба; когда они съедали 120 с функции, до перепроверки дело не доходило и оплаты не засчитывались. Теперь —
      первым делом в remind и в каждом минутном запуске бота (pullBot), отдельно от всего остального */
   async function sweepPay(){ try{ return payApi&&payApi.sweep?await payApi.sweep():0; }catch(e){ log.error('оплаты',e&&e.message); return -1; } }
+  async function remScanDue(t){ try{ const cur=await store.get('config','remscan'), last=cur&&cur.last||0; if(t-last<45*60e3&&t>=last) return false;
+      if(cur){ return !!(await store.update('config','remscan',{last:t,ver:(cur.ver||0)+1},{ifEq:{ver:cur.ver==null?null:cur.ver}})); }
+      return !!(await store.put('config',{id:'remscan',last:t,ver:1},{ifNotExists:true})); }catch(e){ return true; } }
   async function remind(at){ const t=at||now(), out={sent:0,skipped:{}};
     out.pay=await sweepPay();
     try{ out.bot=await ensureBot(); }catch(e){ log.error('бот',e&&e.message); }
     const fl=await flagsRaw(), st=await settings();
-    const users=await store.scan('users',u=>u.reminders&&u.reminders.enabled&&u.tgId&&!u.blocked);
+    /* 15.12: полный Scan users шёл каждые 15 минут. Окно отправки — 3 часа от выбранного времени (REM.decide), поэтому хватает скана раз в 45 минут (замок config/remscan) */
+    const users=await remScanDue(t)?await store.scan('users',u=>u.reminders&&u.reminders.enabled&&u.tgId&&!u.blocked):(out.skipped['скан раз в 45 мин']=1,[]);
     for(const u of users){ if(!FEAT.effective(fl,u.role).reminders){ out.skipped['функция выключена']=(out.skipped['функция выключена']||0)+1; continue; }
       const d=REM.decide(u.reminders,t); if(!d.send){ out.skipped[d.why]=(out.skipped[d.why]||0)+1; continue; }
       const p=await store.get('progress',u.id), data=(p&&p.data)||{}, J=k=>{ try{ return JSON.parse(data[k]||'null'); }catch(e){ return null; } };
