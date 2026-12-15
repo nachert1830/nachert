@@ -75,7 +75,7 @@ function fromEnv(env){ env=env||{};
     perAll:Math.min(+env.AGENT_TURNS_ALL||3000,6000), evHour:+env.AGENT_EV_HOUR||1500,
     /* потолок ₽ в сутки (МСК) на всё ИИ агента (runtime/rubcap.js): от 80 % — самые дешёвые модели, от 100 % — без модели; AGENT_TURNS_ALL — второй предохранитель (≤ 6000) */
     rubDay:+env.AGENT_RUB_DAY>0?+env.AGENT_RUB_DAY:700, cheapPlanner:env.AGENT_CHEAP_PLANNER||'qwen3.6-35b-a3b', cheapReader:env.AGENT_CHEAP_READER||'aliceai-llm-flash',
-    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), ask:ON.test(String(env.AGENT_ASK||'')),
+    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), issue:ON.test(String(env.AGENT_ISSUE||'')), ask:ON.test(String(env.AGENT_ASK||'')),
     askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
     askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
     askSw:ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_ASK_SW||'').trim())?'model':/^hybrid$/i.test(String(env.AGENT_ASK_SW||'').trim())?'hybrid':ON.test(String(env.AGENT_ASK_SW||''))?'rules':''):'',
@@ -173,9 +173,14 @@ function stepOf(t,seed,k){ try{ const C=cTask({id:t, seed, k, mode:'try'}); if(!
   const F=X_().facts(C,k); return {C, ref:F.ref, kcs:F.kcs.map(n=>n.id)}; }catch(e){ return null; } }
 
 /* одна строка lab-формата → событие ученика (или null) */
-function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0) return null;
+/* cid исхода — хеш содержимого (ученик, вид, задача, вариант, шаг, ответ, q — необязательный номер попытки от браузера): без серверного времени,
+   повтор той же пачки (ретрай сети, двойная отправка) даёт тот же cid и не задваивается; новая попытка с тем же ответом — со своим q */
+function cidOf(x,sid){ let j; try{ j=JSON.stringify([sid,x.e,x.t,x.sec,x.id,x.seed,x.hard===true,x.k,x.v,x.o,x.ok===true,x.h,x.a===true,typeof x.q==='string'?x.q.slice(0,24):'']); }catch(e){ j=String(Math.random()); }
+  return require('crypto').createHash('sha256').update(j).digest('hex').slice(0,24); }
+/* opt.issued === false (строгий режим AGENT_ISSUE): вариант сервером не выдан — число не сверяется, исход только по флагу браузера */
+function evOf(x,sid,t,seq,opt){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0) return null;
   /* ответ с числом — сверяет сервер (ok браузера не читается); иначе — флаг браузера (prov browser-kernel) */
-  const sv=x.e==='res'||x.e==='osr'?verify(x):null;
+  const sv=(x.e==='res'||x.e==='osr')&&!(opt&&opt.issued===false)?verify(x):null;
   if(sv==null&&typeof x.ok!=='boolean') return null;
   if(ST_().isSite(x.t)&&!ST_().taskOf({id:String(x.t)})) return null;   /* задача сайта вне графа — события не пишем */
   const row={e:x.e, ok:sv==null?x.ok:sv, ts:t, lid:'agent'};
@@ -185,7 +190,7 @@ function evOf(x,sid,t,seq){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e)<0)
   if(x.e==='res'){ row.h=Number.isInteger(x.h)?Math.max(0,Math.min(3,x.h)):0; row.src=x.src===0?0:1; }
   if(x.e==='expl'&&x.a) row.a=1;
   if(x.e==='pred'||x.e==='expl'){ if(row.k==null) return null; }
-  const e=LR_().migrate.fromLab(row,{trust:sv==null?'browser':'kernel', sid, cid:(sv==null?'ag:':'sv:')+t.toString(36)+'.'+seq+':'});
+  const e=LR_().migrate.fromLab(row,{trust:sv==null?'browser':'kernel', sid, cid:(sv==null?'ag:':'sv:')+cidOf(x,sid)+':'});
   /* уверенность до проверки (1 гадаю, 2 думаю, 3 уверен) — для калибровки и гиперкоррекции; только у исхода */
   if(e&&e.ok!=null&&Number.isInteger(x.c)&&x.c>=1&&x.c<=3) e.conf=x.c;
   return e; }
@@ -198,7 +203,22 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(c>max) fail(429,'Слишком много событий. Подождите немного.',{retry:Math.ceil(((w+1)*win*1000-t)/1000)}); }
   /* одинаковые строки исхода в одной пачке — одна строка */
   const uniq=ev=>{ const seen=new Set(); return ev.filter(x=>{ if(!x||typeof x!=='object'||typeof x.e!=='string'||/^ag_/.test(x.e)) return true;
-    let k; try{ k=JSON.stringify([x.e,x.t,x.seed,x.hard,x.k,x.v,x.o,x.ok,x.h,x.sec,x.id,x.a]); }catch(e){ return false; } if(seen.has(k)) return false; seen.add(k); return true; }); };
+    let k; try{ k=JSON.stringify([x.e,x.t,x.seed,x.hard,x.k,x.v,x.o,x.ok,x.h,x.sec,x.id,x.a,x.q]); }catch(e){ return false; } if(seen.has(k)) return false; seen.add(k); return true; }); };
+  /* выдача варианта (AGENT_ISSUE): сервер запоминает, какой вариант (t, seed, hard) он показал ученику и когда (ratelimit, TTL 2 суток); «проверено ядром» — только по выданному.
+     Выдают: браузер при показе задачи (POST /api/agent/iss), /turn и at в /ev. Не более 300 разных вариантов в сутки на ученика. */
+  const issId=(sid,t,seed,hard)=>'agiss|'+sid+'|'+t+'|'+seed+(hard?'h':'');
+  const issOk=x=>x&&/^[a-z0-9]{1,12}$/.test(String(x.t||''))&&Number.isInteger(x.seed)&&x.seed>=1&&x.seed<=99999;
+  async function issue(sid,x,strict){ if(!issOk(x)||!deps.store||typeof deps.store.incr!=='function') return null; const hard=x.hard===true, id=issId(sid,x.t,x.seed,hard), t=now();
+    const have=await deps.store.get('ratelimit',id); if(have) return have;
+    const n=await deps.store.incr('ratelimit','agissn|'+sid+'|'+CAP.dayMsk(t),'n',1,{exp:t+2*DAY});
+    if(n>300){ if(strict) fail(429,'Слишком много задач. Подождите немного.',{retry:600}); return null; }
+    const it={id, n:require('crypto').randomBytes(6).toString('hex'), at:t, exp:t+2*DAY}; await deps.store.put('ratelimit',it,{ifNotExists:true}); return it; }
+  const a_issue=true;
+  const touch=async(sid,x)=>{ try{ await issue(sid,x,false); }catch(e){} };
+  const issuedOf=async(sid,x)=>{ if(!a.issue) return undefined; if(!x||(x.e!=='res'&&x.e!=='osr')||!issOk(x)) return undefined; try{ return !!(await deps.store.get('ratelimit',issId(sid,x.t,x.seed,x.hard===true))); }catch(e){ return undefined; } };
+  /* идемпотентность: один cid ученика — одна запись журнала (ratelimit, TTL 14 суток); false — уже было */
+  const claimCid=async(sid,e)=>{ if(!e||!e.check_id||!deps.store) return true; try{ return await deps.store.put('ratelimit',{id:'agcid|'+sid+'|'+e.check_id, exp:now()+14*DAY},{ifNotExists:true}); }catch(err){ return true; } };
+  const dropCid=async(sid,e)=>{ try{ await deps.store.del('ratelimit','agcid|'+sid+'|'+e.check_id); }catch(err){} };
   const SA=a.safety||{}; let bb=null; const BB=()=>SA.blackbox?bb||(bb=SF_().blackbox.create({store:deps.store, now, salt:a.salt})):null;
   /* тень понимальщика (hybrid): ₽ — в общий потолок; в журнал и ag_ix (shd|ДЕНЬ) — только структура правил и модели, без текста и без ученика */
   async function onShadow(z){ try{ await cap.charge(z.rub); const t=now(), same=!!(z.m&&z.m.intent===z.r.intent&&z.m.step===z.r.step&&z.m.parts.join()===z.r.parts.join());
@@ -217,6 +237,9 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   async function tday(x){ const t=now(); try{ await deps.store.put('ag_ix',Object.assign({h:'tday|'+new Date(t).toISOString().slice(0,10).replace(/-/g,''), r:t.toString(36)+'.'+tinst+'.'+(++tseq), t},x)); }catch(e){} }
   /* вне доли выпуска и в контроле — как неизвестный адрес (тот же ответ, что без флага) */
   const gate=async sid=>{ if(await armOf(sid)!=='on') fail(404,'Нет такого запроса.'); };
+  A['POST /api/agent/iss']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
+    await limit('agiss',sid,600,3600); const b=body(req)||{}; if(!issOk(b)) fail(400,'Нужны t и seed.');
+    const it=await issue(sid,b,true); return json(200,{ok:true, at:it&&it.at||null}); };
   A['POST /api/agent/turn']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
     await limit('agt',sid,a.perHour||30,3600); await limit('agtd',sid,a.perDay||120,86400); await limit('agta','all',a.perAll||3000,86400);
     const b=body(req)||{}, text0=typeof b.text==='string'?b.text.trim():'';
@@ -232,7 +255,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const tk=b.task&&typeof b.task==='object'?b.task:null, C=tk&&!tk.ticket&&!tk.rk2?cTask(tk):null;
     if(!C||C.kind!=='topic') fail(400,'Не нашёл задачу — обнови страницу.');
     const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k]&&stepGood(C,k))) fail(400,'Нет такого шага.');
-    const mode=b.mode==='watch'?'watch':'try';
+    const mode=b.mode==='watch'?'watch':'try'; await touch(sid,{t:tk.id, seed:tk.seed, hard:tk.hard===true});
     const U=UI_(), act=typeof b.act==='string'&&U.LABELS[b.act]?b.act:null;
     if(b.act!=null&&!act) fail(400,'Нет такого приёма.');
     /* AGENT_ASK: свободный вопрос (не кнопка приёма и не строка-предложение) — через читатель вопроса и планировщик (ask/) */
@@ -294,6 +317,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const b=body(req)||{}, ev=Array.isArray(b.ev)?uniq(b.ev.slice(0,50)):null; if(!ev) fail(400,'Нет событий.');
     await quota('agevn',sid,ev.length,EVH,3600);
     const t=now(), G=get(), L=G.learner, U=UI_(), steps=new Map(), rec=[]; let n=0;
+    if(a_issue&&b.at&&typeof b.at==='object') await touch(sid,{t:b.at.t, seed:b.at.seed, hard:b.at.hard===true});
     const at=(v)=>{ const key=v.t+':'+v.seed+':'+v.k; if(!steps.has(key)) steps.set(key,stepOf(v.t,v.seed,v.k)); return steps.get(key); };
     for(const [i,x] of ev.entries()){
       if(x&&typeof x.e==='string'&&/^ag_/.test(x.e)){ const v=x.e==='ag_ask'?(ASKON?ASK_().cleanEv(x):null):U.clean(x); if(!v) continue; const Q=at(v);
@@ -308,8 +332,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
           else await G.features.record(sid,v,{ref:Q&&Q.ref, at:t});
           n++; }catch(err){ /* вне контракта графа — пропуск */ }
         continue; }
-      const e=evOf(x,sid,t,i); if(!e) continue;
-      try{ await L.record(e); n++; rec.push(e); await normRec(sid,e); }catch(err){ /* событие вне контракта графа — пропуск */ } }
+      const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e)) continue;
+      try{ await L.record(e); n++; rec.push(e); await normRec(sid,e); }catch(err){ await dropCid(sid,e); /* событие вне контракта графа — пропуск */ } }
     const eg=await bossAfter(sid,rec).catch(()=>null);
     /* где студент сейчас — выйти ли агенту с предложением (4 момента) или молчать */
     const a=b.at&&typeof b.at==='object'?U.clean({e:'ag_step', t:b.at.t, seed:b.at.seed, k:b.at.k, from:b.at.k}):null;
@@ -332,8 +356,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const b=body(req)||{}, ev=Array.isArray(b.ev)?uniq(b.ev.slice(0,50)):null; if(!ev) fail(400,'Нет событий.');
     await quota('agevn',sid,ev.length,EVH,3600);
     const t=now(), L=get().learner, arm=await armOf(sid); let n=0, v=0;
-    for(const [i,x] of ev.entries()){ if(!x||typeof x.e!=='string'||/^ag_/.test(x.e)) continue; const e=evOf(x,sid,t,i); if(!e) continue;
-      try{ await L.record(e); n++; if(e.prov==='kernel') v++; if(arm==='on') await normRec(sid,e); }catch(err){} }
+    for(const [i,x] of ev.entries()){ if(!x||typeof x.e!=='string'||/^ag_/.test(x.e)) continue; const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e)) continue;
+      try{ await L.record(e); n++; if(e.prov==='kernel') v++; if(arm==='on') await normRec(sid,e); }catch(err){ await dropCid(sid,e); } }
     return json(200,{ok:true, n, v}); };
 
   /* что включено для браузера (new/agent-wire.js): out — слать ли исходы ядра (AGENT_OUT, по умолчанию 0: браузер ничего не шлёт);

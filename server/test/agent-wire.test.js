@@ -66,8 +66,10 @@ test('(б) out:1: контроль — исходы в /out пачкой, соб
   const seen=[]; F=fake(p=>p==='/api/agent/cfg'?{status:200, data:{out:1, agent:1, bridge:0}}:{status:200, data:{ok:true, n:2, ui:{state:'half', offer:{mo:'error'}}}});
   w=W.create({fetch:F, api:()=>'https://api.x', tok:()=>TOK, defer:()=>{}}); w.M.onUi(u=>seen.push(u));
   w.res('perp',false,1,{seed:1001, v:3}); w.M.act({t:'perp', seed:1001, k:1},'hint1','no'); w.M.where({t:'perp', seed:1001, k:1, state:'closed'}); await w.flush();
-  assert.deepEqual(F.log.map(x=>x.m+' '+x.p),['GET /api/agent/cfg','POST /api/agent/ev'],'один исход — один раз, в /ev (не в /out)');
-  assert.deepEqual(F.log[1].b.at,{t:'perp', seed:1001, k:1, state:'closed'}); assert.deepEqual(F.log[1].b.ev.map(e=>e.e),['res','ag_act']);
+  await new Promise(r=>setTimeout(r,5));
+  assert.deepEqual(F.log.map(x=>x.m+' '+x.p).filter(x=>!/\/iss$/.test(x)),['GET /api/agent/cfg','POST /api/agent/ev'],'один исход — один раз, в /ev (не в /out)');
+  assert.ok(F.log.some(x=>/\/iss$/.test(x.p)&&x.b.t==='perp'&&x.b.seed===1001),'показ варианта выдан серверу');
+  const E=F.log.find(x=>/\/ev$/.test(x.p)); assert.deepEqual(E.b.at,{t:'perp', seed:1001, k:1, state:'closed'}); assert.deepEqual(E.b.ev.map(e=>e.e),['res','ag_act']);
   assert.equal(seen.length,1); assert.equal(seen[0].offer.mo,'error');
   assert.equal(await w.M.consent(),null,'мост выкл. — согласие не спрашиваем');
 });
