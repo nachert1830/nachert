@@ -293,7 +293,7 @@ var AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1
 function agentOn(o){ var M=window.Marmelad; try{ return !!(o&&o.remote&&M&&typeof M.canAsk==='function'&&typeof M.here==='function'&&M.canAsk()&&M.here()); }catch(e){ return false; } }
 function fromAgent(r){ var u=r&&r.ui, t=String(r&&r.text||u&&u.text||'').trim(); if(!t) return null;
   var acts=((u&&u.choices)||[]).slice(0,3).map(function(x){ return {label:String(x.label||'').slice(0,60),do:{t:'agentq',topic:String(x.topic||''),q:String(x.label||'')}}; });
-  return {t:'Мармелад',d:'<p>'+esc(t)+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'наставник по шагу'}],actions:acts,ask:u&&u.ask||null,decision_id:r.decision_id||null}; }
+  return {t:'Мармелад',d:'<p>'+esc(t)+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'наставник по шагу'}],actions:acts,ask:u&&u.ask||null,decision_id:r.decision_id||null,reply_id:r.reply_id||null,intent:r.intent||'',suggest:Array.isArray(r.suggest)?r.suggest.slice(0,3):null}; }
 function agentTurn(x,local){ var M=window.Marmelad, p=M.here(); return Promise.resolve().then(function(){ return M.ask(p,x); }).then(function(r){ return fromAgent(r)||local||null; },function(){ return local||null; }); }
 function toAgent(q,o,a){ if(!agentOn(o)) return null; if(a&&!AGQ[a.via]) return null; q=String(q||'').trim(); if(q.length<2) return null;
   var local=a?brief(a,q):null, where=String(o.where||g(function(){return location.hash;})||'');

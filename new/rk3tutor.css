@@ -169,7 +169,11 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
    поле с переливающейся градиентной рамкой, кнопка «Отправить» синеет, когда что-то введено ── */
 .rk3t,:root[data-theme=dark] .rk3t{background:#000;color:#e8eaf0;--ink:#f2f4f8;--ink2:#c9cdd8;--mut:#8b91a3;--line:#23262e;--line2:#2c3039;--surf:#111318;--surf2:#16181e}
 .rk3t-h{border-bottom:0;padding:14px 10px 8px 20px}
-.rk3t-ht small{display:none}
+.rk3t-ht{gap:2px}
+.rk3t-ht small{display:block}
+.rk3t-ht small[hidden]{display:none}
+.rk3t-ht [data-where]{font:600 13px/1.3 var(--sans,system-ui);color:#c9cdd8;margin-top:5px}
+.rk3t-sees{font:400 11.5px/1.3 var(--sans,system-ui)!important;color:#8b91a3!important}
 .rk3t-brand{font:800 21px/1 'Geologica',var(--disp,var(--sans,system-ui))!important;letter-spacing:-.03em;color:#fff}
 .rk3t-brand span{background:var(--gem,linear-gradient(115deg,#4FB4FF,#4A6CF7,#A66BF7));-webkit-background-clip:text;background-clip:text;color:transparent}
 .rk3t-hb{color:#c9cdd8}
@@ -194,3 +198,56 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
 .rk3t-in .mm-mic{display:none!important}
 /* 14.12: при печати номер пункта появляется вместе с его первым словом, а не раньше */
 .rk3t-txt.typing li:not(:has(.tw.on))::marker{color:transparent}
+
+/* ── 15.12: удобное окно — контекст в шапке, оценка ответа, «Повторить», разделитель шагов, телефон ── */
+.rk3t-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rk3t-sep{align-self:center;display:flex;align-items:center;gap:10px;width:100%;color:#8b91a3;font:500 11.5px/1.2 var(--sans,system-ui)}
+.rk3t-sep::before,.rk3t-sep::after{content:'';flex:1;height:1px;background:#23262e}
+.rk3t-sep span{max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk3t-rt{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:4px}
+.rk3t-rt .rk3t-f.ic{min-width:40px;min-height:36px;font-size:16px;border-radius:10px}
+.rk3t-rt .rk3t-f.ic:hover{background:#1a1d24}
+.rk3t-thx{font:500 12.5px/1.3 var(--sans,system-ui);color:#8b91a3}
+.rk3t-ch.sm{min-height:34px;padding:0 11px;font-size:12.5px}
+.rk3t-ch.sm:active,.rk3t-ch:active{transform:scale(.97)}
+.rk3t-a.big{min-height:42px;padding:0 20px;font-size:14px}
+.rk3t-dots span{white-space:nowrap}
+.rk3t-chips{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.rk3t-ch{scroll-snap-align:start}
+.rk3t-log{overscroll-behavior:contain;scroll-padding-bottom:12px}
+@media (max-width:899px){
+  .rk3t{overflow:hidden}
+  .rk3t-ch{min-height:42px;padding:0 15px;font-size:14px}
+  .rk3t-ch.sm{min-height:38px}
+  .rk3t-a{min-height:42px}
+  .rk3t-rt .rk3t-f.ic{min-width:44px;min-height:44px}
+  .rk3t-f{min-height:40px}
+  .rk3t-hb{width:44px;height:44px}
+  .rk3t-in{margin:0 10px calc(10px + env(safe-area-inset-bottom))}
+  .rk3t-in textarea{font-size:16px}   /* 16px — iOS не приближает страницу при фокусе */
+}
+
+.rk3t-h{background:transparent}
+.rk3t-ht b,.rk3t-brand{color:#fff}
+.rk3t header.rk3t-h{background:transparent!important;background-image:none!important;box-shadow:none!important;border-bottom:0!important;position:static;backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ── 15.12 (десктоп): шапка сайта — на всю ширину; окно — под шапкой, колонки делят ширину без пустых полос ── */
+@media (min-width:900px){
+  html.rk3t-open body{padding-right:0!important}
+  html.rk3t-open:not(.rk3t-full) body>main,html.rk3t-open:not(.rk3t-full) body>footer{margin-right:calc(min(420px,36vw) + 40px);transition:margin-right .2s}
+  html.rk3t-open:not(.rk3t-full) .nav-bot{right:calc(min(420px,36vw) + 40px)}   /* нижняя панель — по центру левой колонки, не под окном */
+  html.rk3t-open:not(.rk3t-full) body:not(.inplayer) #view{padding-bottom:calc(var(--tabh,64px) + 24px)}
+  .rk3t:not(.full){top:calc(var(--hdrh,64px) + 20px);right:20px;bottom:20px;border-radius:20px}
+  .rk3t-h{padding:16px 16px 8px 24px}
+  .rk3t-log{padding:20px 24px 8px;scroll-padding-top:20px}
+  .rk3t-chips{padding:6px 24px}
+  .rk3t-in{margin:0 20px 20px}
+  .rk3t.full .rk3t-h{padding-left:0;padding-right:0;max-width:760px;margin:0 auto;width:100%;box-sizing:border-box}
+}
+/* первая строка ответа не уходит под заголовок: отступ сверху и мягкое затухание у края; тонкая полоса прокрутки */
+.rk3t-log{padding-top:20px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12px);mask-image:linear-gradient(to bottom,transparent 0,#000 12px);scrollbar-width:thin;scrollbar-color:#2c3039 transparent}
+.rk3t-log::-webkit-scrollbar{width:6px}
+.rk3t-log::-webkit-scrollbar-thumb{background:#2c3039;border-radius:6px}
+.rk3t-log::-webkit-scrollbar-thumb:hover{background:#3a3f4b}
+.rk3t-log::-webkit-scrollbar-track{background:transparent}
+.rk3t-chips{scroll-padding-left:24px}

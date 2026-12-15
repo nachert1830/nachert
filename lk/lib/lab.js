@@ -560,6 +560,8 @@ const EVENTS=['start','res','osr','nudge','nudge_ok','nudge_no','nudge_off','rk3
      stuck {t, sd, k, sig, a} · gap {t, sd, k} · back {t, sd, k, a} · bank {n, a, t?} · aar {n, a, t?};
      a: show (или нет поля) — показ сайтом; go / no / off — нажатие студента («Разобрать», «Не сейчас», «Больше не показывать») */
   'stuck','gap','back','bank','aar',
+  /* 15.12: окно Мармелада — agq {t, i, n, ch} вопрос (без текста), agfb {t, i, rid, v, r} оценка ответа */
+  'agq','agfb',
   /* волна 2 (08.12; поля — server/lib/lab/index.js → clean; docs/lab/WAVE2-SPEC.md):
      rk3res {r, n, g, d} — W0: какие задачи РК3 решил (r — буквы a/b/v), группа без ФИО, дата РК3 группы;
      fade {t, sd, k, a} — F1 показ/начало «Примера с пропусками»; stp {t, sd, k, h, ks} — «Сверить» шага в «Решу сам» (сервер пишет sa — ветвь шага V5);

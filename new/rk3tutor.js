@@ -17,6 +17,10 @@ const tok=()=>{ try{ const v=localStorage.getItem('lk_tok'); try{ return JSON.pa
 const consent=()=>{ try{ const v=localStorage.getItem('mm_cloud_ok'); return v==null?true:JSON.parse(v)===1; }catch(e){ return true; } };
 const setConsent=()=>{ try{ localStorage.setItem('mm_cloud_ok','1'); }catch(e){} };
 const track=(ev,o)=>{ try{ window.TRACK&&TRACK('rk3t',Object.assign({ev},o||{})); }catch(e){} };
+/* 15.12: события лаборатории (agq — вопрос без текста, agfb — оценка ответа); ref — src чертежа/шага из luka.js */
+const lab=(e,o)=>{ try{ window.LABC&&LABC.ev&&LABC.ev(e,o); }catch(_){} };
+const uxd=()=>{ try{ return window.LUKA&&LUKA.here&&LUKA.here()&&LUKA.ux?LUKA.ux():null; }catch(e){ return null; } };
+const refOf=C=>{ const u=uxd(); if(u&&u.ref) return u.ref; return String((function(){ try{ return keyOf(C); }catch(e){ return ''; } })()||'').slice(0,60); };
 const TU=()=>window.TUTOR&&TUTOR.here?TUTOR:null;   /* ../lk/tutor.js: руки на чертеже ДЗ */
 const ctx0=()=>{ try{ const a=window.RK3P&&RK3P.tutorCtx?RK3P.tutorCtx():null; if(a) return a;
     const b=window.RKP&&RKP.tutorCtx?RKP.tutorCtx():null; if(b) return b;
@@ -45,6 +49,7 @@ const wide=()=>window.matchMedia&&matchMedia('(min-width:900px)').matches;
 /* ── разговоры: по задаче (тип + номер) и по задаче билета ── */
 const SK='rk3t';
 let TH=(()=>{ try{ return JSON.parse(sessionStorage.getItem(SK)||'{}')||{}; }catch(e){ return {}; } })();
+Object.keys(TH).forEach(k=>((TH[k]&&TH[k].m)||[]).forEach(m=>{ if(m&&m.pend){ delete m.pend; delete m.hl; if(!m.t&&!m.h&&!m.hs) m.fail=1; } }));   /* вкладку обновили посреди ответа — «Повторить», а не вечное «думаю» */
 const save=()=>{ try{ const keys=Object.keys(TH).sort((a,b)=>(TH[b].t||0)-(TH[a].t||0)).slice(0,6), o={}; keys.forEach(k=>o[k]=TH[k]); TH=o; sessionStorage.setItem(SK,JSON.stringify(o)); }catch(e){} };
 let L=null;   /* буква задачи билета, о которой разговор */
 function keyOf(C){ if(!C) return null; if(C.kind==='site') return 's:'+C.key; if(C.kind==='dz') return 'd:'+C.dz+':'+C.n; if(C.kind==='rk2') return 'r2:'+C.id+':'+C.j; if(C.kind==='rk2x') return 'r2x:'+C.seed+':'+(L||'А');
@@ -61,9 +66,13 @@ function whereText(C){ if(!C) return '';
   if(C.kind==='ticket'){ const q=tq(C); return 'Пробный билет · задача '+(L||'А')+(C.open?' · ответы открыты':' · решаешь сам'); }
   return C.title+' · '+(C.k<0?'условие':(C.mode==='try'&&!C.rev?'строишь сам · ':'')+'шаг '+(C.k+1)+' из '+C.N); }
 
+const whereLine=C=>{ const u=uxd(); if(isDz(C)){ const t=u&&u.line&&u.line.indexOf(' · ')>0?u.line.split(' · ').slice(1).join(' · '):''; return whereText(C)+(t?' — '+t:''); } return (u&&u.line)||whereText(C)||''; };
+function seesText(C){ if(!C) return ''; if(isSite(C)) return uxd()?'Вижу только этот шаг и его чертёж':''; if(isTk(C)) return 'Вижу только эту задачу'; return 'Вижу только этот шаг и его чертёж'; }
+function setWhere(C){ if(!W) return; const w=W.querySelector('[data-where]'), se=W.querySelector('[data-sees]'), t=whereLine(C), s2=seesText(C); w.textContent=t; w.hidden=!t; se.textContent=s2; se.hidden=!s2; }
+
 /* ── подсказки-кнопки по месту ── */
 function chips(C){ const lk=lkHere()&&(isSite(C)||isDz(C))?lkChips(C):null; if(lk) return lk; if(isSite(C)) return siteChips(C);
-  const a=chips0(C);
+  const a=chips0(C); const ct=contChips(C); if(ct.length) return ct.concat(a.slice(0,2));
   /* 3D — где модель есть и шаг уже открыт (в «Решу сам» до сверки — только то, что построено раньше) */
   /* 14.12: «Представь в пространстве» и «Покажи в 3D» — одна кнопка: есть модель — 3D, нет — словами */
   const sp=a.findIndex(x=>x&&x[0]==='Представь в пространстве'); if(sp>=0&&C&&C.d3) a.splice(sp,1);
@@ -90,7 +99,27 @@ function chips0(C){ if(!C) return [];
 
 /* у чертежа — вопросы шага Мармелада (ответ сразу, из разбора), у ДЗ — ещё защита; [подпись, вопрос|null, особое] */
 const LKKEEP=['explain','what','next','why','show','3d'];   /* 14.12: у чертежа — минимум: что делаем, почему так, покажи на чертеже, 3D (на условии — что дано и с чего начнём) */
-function lkChips(C){ let L=[]; try{ L=LUKA.chips(); }catch(e){} const seen={}; L=L.filter(x=>LKKEEP.includes(x.id)&&x.q!=='Что дальше?'&&!seen[x.q]&&(seen[x.q]=1)).sort((a,b)=>LKKEEP.indexOf(a.id)-LKKEEP.indexOf(b.id)); if(L.some(x=>x.id==='3d')) L=L.filter(x=>x.id!=='show'); if(L.some(x=>x.id==='explain')) L=L.filter(x=>x.id!=='what');   /* «Объясни шаг» и «Что делаем?» — одно и то же */   /* 14.12: «Покажи на чертеже» и «Покажи в 3D» — одна кнопка «Покажи»: 3D сам подсвечивает точки шага */
+/* 15.12: быстрые ответы под полем ввода — по шагу и по последнему ответу. Подписи — как у Мармелада: ответ ищется по ним (reply.q в luka.js) */
+const CH={hint:['Подсказка','С чего начать?'],why:['Почему так?','Почему так?'],check:['Проверь мой шаг','Как проверить себя?'],lost:['Я запутался','Я запутался. Объясни этот шаг проще, по одному действию.'],
+  more:['Ещё подсказку','Дай ещё одну подсказку, чуть конкретнее.'],show:['Покажи на чертеже','Покажи на чертеже'],next:['Что дальше?','Что дальше?'],d3:['Покажи в 3D','Покажи в 3D']};
+function contChips(C){ const T=thread(C); if(!T||!T.m.length) return []; const la=T.m[T.m.length-1]; if(!la||la.role!=='ai'||la.pend||la.fail||!la.t) return [];
+  const sg=la.meta&&la.meta.sug||la.sug; if(sg&&sg.length) return sg.slice(0,3).map(q=>[q,q]);   /* сервер сам подсказал продолжения */
+  const pv=T.m[T.m.length-2], s=String(pv&&(pv.q||pv.t)||'').toLowerCase().replace(/ё/g,'е'); let a;
+  if(/ещ[её] подсказ|подсказ|с чего начать/.test(s)) a=[CH.more,CH.why,CH.check];
+  else if(/почему|зачем/.test(s)) a=[CH.show,CH.check,CH.next];
+  else if(/провер/.test(s)) a=[CH.next,CH.hint,CH.why];
+  else if(/запутал|проще|не понял|иначе/.test(s)) a=[CH.hint,CH.show,CH.next];
+  else if(/покажи|3d|3д/.test(s)) a=[CH.why,CH.check,CH.next];
+  else a=[CH.why,CH.show,CH.next];
+  const seen=s; const drawable=lkHere()||C.kind==='topic'||C.kind==='rk2';
+  return a.filter(x=>(drawable||x!==CH.show)&&x[0].toLowerCase()!==seen).slice(0,3).concat(lkHere()?[CH.lost]:[]); }
+function lkChips(C){ const u=uxd(), cont=contChips(C); if(cont.length) return cont;
+  const a=u&&u.k===0?[['Что тут дано?','Что тут дано?'],['С чего начнём?','С чего начнём?']]:[CH.hint,CH.why,CH.check];
+  if(u&&u.term) a.push(['Что значит «'+u.term+'»?','Что значит '+u.term+'?']);
+  a.push(CH.lost);
+  if(isDz(C)){ if(/^ig[56]$/.test(C.dz)) a.push(['Защита точек','Научи защищать точки']); a.push(['Готовлюсь к защите','Готовлюсь к защите этого ДЗ — задай мне вопрос и проверь ответ.']); }
+  return a; }
+function lkChipsOld(C){ let L=[]; try{ L=LUKA.chips(); }catch(e){} const seen={}; L=L.filter(x=>LKKEEP.includes(x.id)&&x.q!=='Что дальше?'&&!seen[x.q]&&(seen[x.q]=1)).sort((a,b)=>LKKEEP.indexOf(a.id)-LKKEEP.indexOf(b.id)); if(L.some(x=>x.id==='3d')) L=L.filter(x=>x.id!=='show'); if(L.some(x=>x.id==='explain')) L=L.filter(x=>x.id!=='what');   /* «Объясни шаг» и «Что делаем?» — одно и то же */   /* 14.12: «Покажи на чертеже» и «Покажи в 3D» — одна кнопка «Покажи»: 3D сам подсвечивает точки шага */
   const a=L.map(x=>[x.id==='3d'||x.id==='show'?'Покажи':x.q,null,'lk:'+x.id]);
   if(isDz(C)){ if(/^ig[56]$/.test(C.dz)) a.push(['Защита точек','Научи защищать точки']); a.push(['Готовлюсь к защите','Готовлюсь к защите этого ДЗ — задай мне вопрос и проверь ответ.']); }
   return a; }
@@ -194,37 +223,44 @@ const ICON=STAR(22);
 function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='rk3t-fab'; FAB.setAttribute('aria-label','Мармелад'); FAB.title='Мармелад';
   FAB.innerHTML=ICON;   /* 03.12: одна звезда-логотип наставника на всём сайте — без подписи «Спросить» (решение автора) */ FAB.addEventListener('click',()=>{ if(W&&W.classList.contains('on')&&!W.classList.contains('min')) close(); else open(); }); document.body.appendChild(FAB); return FAB; }
 function panel(){ if(W) return W; W=document.createElement('section'); W.className='rk3t'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Мармелад');
-  W.innerHTML=`<header class="rk3t-h"><div class="rk3t-ht"><b class="rk3t-brand">Marmelad <span>2.0</span></b><small data-where hidden></small></div>
+  W.innerHTML=`<header class="rk3t-h"><div class="rk3t-ht"><b class="rk3t-brand">Marmelad <span>2.0</span></b><small data-where></small><small data-sees class="rk3t-sees"></small></div>
     <button type="button" class="rk3t-hb" data-new title="Новый разговор" aria-label="Новый разговор"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg></button>
     <button type="button" class="rk3t-hb" data-x title="Закрыть" aria-label="Закрыть">×</button></header>
     <div class="rk3t-tabs" data-tabs hidden></div>
-    <div class="rk3t-log" data-log aria-live="polite"></div>
+    <div class="rk3t-log" data-log role="log" aria-live="off" aria-label="Разговор"></div><div class="rk3t-sr" data-sr aria-live="polite" aria-atomic="true"></div>
     <div class="rk3t-chips" data-chips></div>
     <div class="rk3t-pv" data-pv hidden></div>
     <form class="rk3t-in" data-form><textarea rows="1" maxlength="600" placeholder="Спроси меня" aria-label="Вопрос Мармеладу"></textarea><button type="submit" class="rk3t-send" aria-label="Спросить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>`;
   document.body.appendChild(W);
   W.querySelector('[data-x]').onclick=e=>{ e.preventDefault(); e.stopPropagation(); close(); };   /* 14.12: крестик закрывает только чат, задача остаётся */
-  W.querySelector('[data-new]').onclick=()=>{ const C=ctx(), k=keyOf(C); if(BUSY) BUSY.abort(); if(k){ delete TH[k]; save(); } render(); };
+  W.querySelector('[data-new]').onclick=()=>{ const C=ctx(), k=keyOf(C); fbFlush(); wdStop(); try{ const o=window.LUKA&&LUKA._open&&LUKA._open(); o&&o.dlg&&o.dlg.abort(); }catch(e){} LKM=null; if(BUSY) BUSY.abort(); if(k){ delete TH[k]; save(); } render(); };
   const f=W.querySelector('[data-form]'), ta=f.querySelector('textarea');
   const fit=()=>{ ta.style.height='auto'; ta.style.height=Math.min(120,ta.scrollHeight)+'px'; };
   ta.addEventListener('input',()=>{ fit(); f.classList.toggle('has',!!ta.value.trim()); });
   ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true})); } });
-  f.addEventListener('submit',e=>{ e.preventDefault(); const v=ta.value.trim(); if(!v) return; ta.value=''; fit(); f.classList.remove('has'); ask(v,{}); });
+  f.addEventListener('submit',e=>{ e.preventDefault(); const v=ta.value.trim(); if(!v) return; const kb=document.activeElement===ta; ta.value=''; fit(); f.classList.remove('has'); ask(v,{}); if(kb&&!wide()){ try{ ta.focus({preventScroll:true}); }catch(_){} } });
   /* 14.12: голосовой ввод убран, пока не работает */
   W.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; act(b); });
   W.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.stopPropagation(); close(); } });
+  ta.addEventListener('focus',()=>{ setTimeout(()=>{ vvFit(); toEnd(); },250); });
+  try{ if(window.visualViewport){ visualViewport.addEventListener('resize',vvFit); visualViewport.addEventListener('scroll',vvFit); } }catch(_){}
   return W; }
+/* 15.12: телефон — экранная клавиатура сужает видимую область: окно ровно по ней, поле ввода и последний ответ остаются на виду */
+function vvFit(){ if(!W||!W.classList.contains('on')) return; const v=window.visualViewport;
+  if(!v||wide()||W.classList.contains('min')){ W.style.height=''; W.style.top=''; W.style.bottom=''; return; }
+  const kb=Math.round(innerHeight-v.height-v.offsetTop)>80; if(kb){ W.style.top=v.offsetTop+'px'; W.style.height=v.height+'px'; W.style.bottom='auto'; toEnd(); } else { W.style.height=''; W.style.top=''; W.style.bottom=''; } }
+function toEnd(){ try{ const l=W.querySelector('[data-log]'); l.scrollTop=l.scrollHeight; }catch(_){} }
 let PHOTO=null;
 function pv(err){ if(!W) return; const b=W.querySelector('[data-pv]'); b.hidden=!PHOTO&&!err;
   b.innerHTML=err?'<span class="rk3t-err">'+esc(err)+'</span>':''; }
 function open(o){ o=o||{}; const C=ctx(); if(!C) return; if(o.L) L=o.L; else if(isTk(C)&&!L) L='А';
   panel(); const was=W.classList.contains('on'); if(!was) window.MarmaladeFX?.open(); W.classList.add('on'); W.classList.remove('min'); if(o.full!=null||!was) W.classList.toggle('full',!!o.full); document.documentElement.classList.toggle('rk3t-full',W.classList.contains('full'));
-  if(W.classList.contains('full')&&!AIH()&&!FULLH){ try{ history.pushState({rk3tFull:1},'',location.href); FULLH=1; }catch(e){} } document.documentElement.classList.add('rk3t-open'); render();
+  if(W.classList.contains('full')&&!AIH()&&!FULLH){ try{ history.pushState({rk3tFull:1},'',location.href); FULLH=1; }catch(e){} } document.documentElement.classList.add('rk3t-open'); render(); vvFit();
   if(isDz(C)&&tok()&&!(DZS[dzKey(C)]&&DZS[dzKey(C)].ld)) dzLoad(C).then(()=>{ if(W&&W.classList.contains('on')&&!BUSY) render(); });
   if(!o.q&&wide()) setTimeout(()=>{ try{ W.querySelector('textarea').focus({preventScroll:true}); }catch(e){} },60);
   track('open',{kind:C.kind,id:C.id||'x',k:C.k}); }
 let FULLH=0;   /* во весь экран добавлена запись истории: «Назад» на телефоне закрывает окно, а не страницу */
-function close(nav){ if(!W) return; if(BUSY) BUSY.abort(); const full=W.classList.contains('full'); W.classList.remove('on','min','full'); document.documentElement.classList.remove('rk3t-open','rk3t-full');
+function close(nav){ if(!W) return; fbFlush(); if(BUSY) BUSY.abort(); const full=W.classList.contains('full'); W.classList.remove('on','min','full'); document.documentElement.classList.remove('rk3t-open','rk3t-full');
   if(full&&nav!==false){ if(FULLH&&history.state&&history.state.rk3tFull){ FULLH=0; history.back(); } else if(AIH()) location.hash='#/'; } FULLH=0; }   /* назад — только своя запись истории; со страницы задачи не уходим */
 window.addEventListener('popstate',()=>{ if(FULLH&&W&&W.classList.contains('full')){ FULLH=0; close(false); } });
 function minimize(v){ if(W&&v) close(false); }   /* 14.12: свёрнутой полоски больше нет — окно уступает место, закрываясь (звезда остаётся) */
@@ -235,20 +271,43 @@ function away(){ if(!W||!W.classList.contains('on')) return; if(W.classList.cont
 let LKM=null, EXPECT=null;
 function lk(o){ const C=ctx(); if(!C) return; if(!W||!W.classList.contains('on')) open({q:1}); const T=thread(C); if(!T) return;
   if(o.q){ const pm=LKM&&LKM.m; if(pm&&pm.pend){ delete pm.pend; delete pm.hl; pm.h=pm.hs='<p><i>Прервано — отвечаю на новый вопрос.</i></p>'; pm.t='Прервано'; }   /* новый вопрос — прошлый «Думаю…» не висит */
-    T.m.push({role:'me',t:o.q,q:o.q}); LKM=null; }
+    T.m.push({role:'me',t:o.q,q:o.q,w:whereLine(C)}); LKM=null; }
   let m=LKM&&LKM.T===T&&T.m[LKM.i]===LKM.m&&LKM.m.pend?LKM.m:null;
-  if(!m){ T.m.forEach(x=>{ delete x.bind; }); m={role:'ai',t:'',loc:1,lk:1}; T.m.push(m); LKM={T,m,i:T.m.length-1}; }
-  if(o.pend){ m.pend=1; m.h=''; }
-  else if(o.live!=null){ m.pend=1; m.hl=o.live; }
-  else { delete m.pend; delete m.hl; m.h=o.h||''; m.hs=o.hs!=null?o.hs:m.h; m.bind=o.bind||null; m.t=String(m.hs).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,1500); }
+  if(!m){ T.m.forEach(x=>{ delete x.bind; }); m={role:'ai',t:'',loc:1,lk:1,rq:lastText()}; T.m.push(m); LKM={T,m,i:T.m.length-1}; }
+  if(o.pend){ m.pend=1; m.h=''; if(!WD||WD.m!==m) wdStart(m); }
+  else if(o.live!=null){ m.pend=1; m.hl=o.live; if(!WD||WD.m!==m) wdStart(m); }
+  else { delete m.pend; delete m.hl; delete m.slow; delete m.fail; wdStop(); if(o.meta) m.meta=o.meta; m.ref=refOf(C); m.h=o.h||''; m.hs=o.hs!=null?o.hs:m.h; m.bind=o.bind||null; m.t=String(m.hs).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,1500); announce(m.t); }
   EXPECT=o.expect?{ph:o.expect,f:o.onText||null}:null;
   T.t=Date.now(); save(); render(); }
+const lastText=()=>{ try{ const o=window.LUKA&&LUKA._open&&LUKA._open(); return o&&o.lastText?String(o.lastText).slice(0,600):''; }catch(e){ return ''; } };
+/* ожидание ответа: через 6 с — «думаю над твоим шагом…», через 45 с — «Повторить» (окно не виснет, запрос прерывается, поздний ответ отбрасывается) */
+let WD=null;
+function wdStop(){ if(WD){ clearTimeout(WD.s); clearTimeout(WD.f); WD=null; } }
+function wdUpd(m){ if(!W) return; const T=thread(ctx()), i=T?T.m.indexOf(m):-1; if(i>=0) upd(i,m,true); }
+function wdStart(m){ wdStop(); WD={m,s:setTimeout(()=>{ if(m.pend&&!m.t&&!m.hl){ m.slow=1; wdUpd(m); } },6000),f:setTimeout(()=>{ if(m.pend) wdFail(m); },45000)}; }
+function wdFail(m){ wdStop(); m.fail=1; if(!m.lk) m.err='Ответ не пришёл — связь или сервер подвисли.';
+  try{ if(m.abortFn) m.abortFn(); else { const o=window.LUKA&&LUKA._open&&LUKA._open(); o&&o.dlg&&o.dlg.abort(); } }catch(e){}
+  if(m.lk){ delete m.pend; delete m.hl; delete m.slow; LKM=null; save(); wdUpd(m); } }
+const SRT=()=>W&&W.querySelector('[data-sr]'); let ANN='';
+function announce(t){ const e=SRT(); if(!e) return; t=String(t||'').slice(0,500); if(!t||t===ANN) return; ANN=t; e.textContent=''; setTimeout(()=>{ e.textContent=t; },60); }
+/* оценка ответа: 👍 уходит сразу, 👎 — после выбора причины (или через 20 с / при новом вопросе) */
+let FBP=null;
+const REAS=[['wrong','не то'],['unclear','непонятно'],['long','слишком длинно'],['simpler','дай подсказку проще'],['error','ошибка']];
+function fbSend(m,v,r){ const o={t:m.ref||refOf(ctx()),i:(m.meta&&m.meta.intent)||m.intent||'',v,r:r||''}; const rid=(m.meta&&m.meta.rid)||m.lid; if(rid) o.rid=String(rid).slice(0,64); lab('agfb',o); }
+function fbFlush(){ if(!FBP) return; clearTimeout(FBP.tm); const m=FBP.m; FBP=null; if(m.fb&&!m.fb.sent){ m.fb.sent=1; fbSend(m,-1,m.fb.r||''); save(); const T=thread(ctx()), i=T?T.m.indexOf(m):-1; if(i>=0) upd(i,m,true); } }
+function rateHTML(m,i){ const f=m.fb;
+  if(!f) return `<div class="rk3t-rt" role="group" aria-label="Оцени ответ"><button type="button" class="rk3t-f ic" data-act="good" data-i="${i}" aria-label="Помогло" title="Помогло">👍</button><button type="button" class="rk3t-f ic" data-act="bad" data-i="${i}" aria-label="Не помогло" title="Не помогло">👎</button></div>`;
+  if(f.v===1) return '<div class="rk3t-rt"><span class="rk3t-thx">👍 Спасибо!</span></div>';
+  if(!f.sent) return `<div class="rk3t-rt why" role="group" aria-label="Что не так?"><span class="rk3t-thx">Что не так?</span>${REAS.map(([r,l])=>`<button type="button" class="rk3t-ch sm" data-act="why" data-r="${r}" data-i="${i}">${l}</button>`).join('')}</div>`;
+  return '<div class="rk3t-rt"><span class="rk3t-thx">Спасибо, учту.</span></div>'; }
+const dotsHTML=m=>`<div class="rk3t-dots" aria-label="Думаю"><i></i><i></i><i></i><span>${esc(m.wt||(m.slow?'думаю над твоим шагом…':'печатает…'))}</span></div>`;
+const retryHTML=(m,i)=>(m.fail||m.err&&m.rq&&!m.links&&!m.loc)?`<div class="rk3t-acts"><button type="button" class="rk3t-a pri big" data-act="retry" data-i="${i}">Повторить</button></div>`:'';
 function lkBind(){ if(!W) return; const C=ctx(), T=thread(C); if(!T) return;
   W.querySelectorAll('.rk3t-m.lkm').forEach(el=>{ const m=T.m[+el.dataset.i]; if(m&&m.bind&&!m.pend) try{ m.bind(el.querySelector('.lk-host')); }catch(e){ console.error(e); } });
   const ta=W.querySelector('textarea'); if(ta) ta.placeholder=EXPECT?EXPECT.ph:'Спроси меня'; }
 
 function msgHTML(m,i,C){ if(m.role==='me') return `<div class="rk3t-m me"><p>${esc(m.t)}</p></div>`;
-  if(m.lk) return `<div class="rk3t-m ai loc lkm${m.pend?' pend':''}" data-i="${i}">${m.pend&&!m.hl?'<div class="rk3t-dots" aria-label="Думаю"><i></i><i></i><i></i></div>':`<div class="rk3t-txt lk-host">${m.pend?m.hl:m.bind?m.h:(m.hs||m.h)}</div>`}</div>`;
+  if(m.lk) return `<div class="rk3t-m ai loc lkm${m.pend?' pend':''}" data-i="${i}">${m.fail?'<p class="rk3t-err">Ответ не пришёл — связь или сервер подвисли.</p>'+retryHTML(m,i):m.pend&&!m.hl?dotsHTML(m):`<div class="rk3t-txt lk-host">${m.pend?m.hl:m.bind?m.h:(m.hs||m.h)}</div>`}${!m.pend&&!m.fail&&m.t?rateHTML(m,i):''}</div>`;
   const acts=[]; (m.acts||[]).forEach((a,j)=>{
     if(a.do==='dz'){ const x=a.a; if(x.t==='show') acts.push(`<button type="button" class="rk3t-a pri" data-act="dz" data-i="${i}" data-j="${j}">Шаг ${x.step} на чертеже${x.points&&x.points.length?' · '+esc(x.points.slice(0,5).join(', ')):''}</button>`);
       if(x.t==='3d') acts.push(`<button type="button" class="rk3t-a pri d3" data-act="dz" data-i="${i}" data-j="${j}">${CUBE}3D${x.step?' · шаг '+x.step:''}</button>`);
@@ -258,17 +317,16 @@ function msgHTML(m,i,C){ if(m.role==='me') return `<div class="rk3t-m me"><p>${e
     if(a.do==='3d'&&C&&C.d3) acts.push(`<button type="button" class="rk3t-a pri d3" data-act="d3" data-j="${esc(JSON.stringify(a))}">${CUBE}${esc(d3Label(a))}</button>`); });
   const done=!m.pend&&m.t;
   return `<div class="rk3t-m ai${m.pend?' pend':''}${m.loc?' loc':''}" data-i="${i}">
-    ${m.t?`<div class="rk3t-txt">${m.dz?stepLinks(md(m.t)):md(m.t)}</div>`:`<div class="rk3t-dots" aria-label="Думаю"><i></i><i></i><i></i>${m.wt?`<span>${esc(m.wt)}</span>`:''}</div>`}
+    ${m.t?`<div class="rk3t-txt">${m.dz?stepLinks(md(m.t)):md(m.t)}</div>`:m.pend?dotsHTML(m):''}
     ${m.ver&&!m.pend?'<p class="rk3t-ok" title="Каждое число и номер точки сверены с точным решением">✓ сверено с решением</p>':''}
     ${m.note&&!m.pend?`<p class="rk3t-note">${esc(m.note)}</p>`:''}
-    ${m.err?`<p class="rk3t-err">${esc(m.err)}</p>`:''}
+    ${m.err?`<p class="rk3t-err">${esc(m.err)}</p>`:''}${!m.pend?retryHTML(m,i):''}
 
     ${m.links?`<div class="rk3t-acts">${m.links.map(l=>`<a class="rk3t-a pri" href="${esc(l.href)}">${esc(l.l)}</a>`).join('')}</div>`:''}
     ${done&&acts.length?`<div class="rk3t-acts">${acts.join('')}</div>`:''}
-    ${done&&(!m.loc||m.lid)?`<div class="rk3t-fb"><button type="button" class="rk3t-f" data-act="more" data-i="${i}">Подробнее</button><button type="button" class="rk3t-f" data-act="simpler" data-i="${i}">Проще</button>
-      <button type="button" class="rk3t-f ic${m.good===1?' on':''}" data-act="good" data-i="${i}" aria-label="Понятно" title="Понятно">👍</button><button type="button" class="rk3t-f ic${m.good===0?' on':''}" data-act="bad" data-i="${i}" aria-label="Непонятно" title="Непонятно">👎</button></div>`:''}
+    ${done&&!m.fail?`<div class="rk3t-fb"><button type="button" class="rk3t-f" data-act="more" data-i="${i}">Подробнее</button><button type="button" class="rk3t-f" data-act="simpler" data-i="${i}">Проще</button></div>${rateHTML(m,i)}`:''}
   </div>`; }
-function render(){ if(!W) return; const C=ctx(); W.querySelector('[data-where]').textContent=whereText(C);
+function render(){ if(!W) return; const C=ctx(); setWhere(C);
   /* билет: вкладки задач А / Б / В */
   const tabs=W.querySelector('[data-tabs]');
   if(isTk(C)){ tabs.hidden=false; tabs.innerHTML=(C.qs||[]).map(q=>`<button type="button" class="${q.L===(L||'А')?'on':''}" data-act="tab" data-l="${q.L}">Задача ${q.L}</button>`).join(''); }
@@ -279,9 +337,10 @@ function render(){ if(!W) return; const C=ctx(); W.querySelector('[data-where]')
   if(isDz(C)&&T&&!T.m.length){ const st=DZS[dzKey(C)]; if(st&&st.msgs&&st.msgs.length&&!T.srv){ T.srv=1; T.m=st.msgs.map(x=>x.from==='u'?{role:'me',t:x.text||'…',q:x.text}:{role:'ai',t:x.text,acts:dzActs(x.actions),lid:x.id,ver:x.verified,good:x.rate==null?undefined:x.rate,dz:1}); } }
   if(gate) log.innerHTML=gate;
   else if(!T||!T.m.length){ log.innerHTML=`<div class="rk3t-hi"><h2 class="rk3t-hello">Что разберём <span>сегодня?</span></h2></div>`; }   /* 14.12: пустой экран — одно приветствие по центру (макет владельца) */
-  else log.innerHTML=T.m.map((m,i)=>msgHTML(m,i,C)).join('');
+  else { let lw=''; log.innerHTML=T.m.map((m,i)=>{ let sp=''; if(m.role==='me'&&m.w&&m.w!==lw){ lw=m.w; sp=`<div class="rk3t-sep"><span>${esc(m.w)}</span></div>`; } return sp+msgHTML(m,i,C); }).join(''); }
   W.querySelector('[data-form]').hidden=!!gate; W.querySelector('[data-chips]').hidden=!!gate;
-  log.scrollTop=log.scrollHeight;
+  { const lm=log.lastElementChild, lr=lm&&lm.getBoundingClientRect(), br=log.getBoundingClientRect();   /* новый длинный ответ — с его начала, а не с конца */
+    if(lm&&lm.classList.contains('ai')&&!lm.classList.contains('pend')&&lr.height>br.height-24) log.scrollTop=lr.top-br.top+log.scrollTop-20; else log.scrollTop=log.scrollHeight; }
   W.querySelector('[data-chips]').innerHTML=chips(C).map(([l,q],i)=>`<button type="button" class="rk3t-ch" data-act="chip" data-i="${i}">${esc(l)}</button>`).join(''); lkBind(); }
 function hiHTML(C){
   if(isSite(C)) return lkHere()?'<p><b>Спрашивай про этот шаг.</b></p><p>Отвечу сразу из разбора: что делаем, почему так, откуда каждая точка (коснись её на чертеже), как проверить себя; покажу на чертеже и в 3D. Чего нет в разборе — подскажу, как передать вопрос автору.</p>'
@@ -328,7 +387,7 @@ function act(b){ const C=ctx(), a=b.dataset.act, T=thread(C);
     if(c[2]&&c[2].indexOf('lk:')===0){ if(BUSY){ BUSY.abort(); BUSY=null; } EXPECT=null; try{ LUKA.pick(c[2].slice(3),c[0]); }catch(e){ console.error(e); } return; }
     if(c[2]==='gd:open'){ EXPECT=null; try{ GUIDE.open(c[0]); }catch(e){ console.error(e); } return; }
     if(c[2]==='gd:review'){ try{ GUIDE.review(); }catch(e){} return; }
-    if(!c[1]){ const ta=W.querySelector('textarea'); ta.value='Я думаю, что '; ta.focus(); return; } ask(c[1],{label:c[0]}); return; }
+    if(!c[1]){ const ta=W.querySelector('textarea'); ta.value='Я думаю, что '; ta.focus(); return; } ask(c[1],{label:c[0],chip:1}); return; }
   if(a==='tab'){ L=b.dataset.l; render(); return; }
   if(a==='login'){ try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(_){} location.href='../lk/#/login'; return; }
   if(a==='reload'&&isDz(C)){ delete DZS[dzKey(C)]; dzLoad(C).then(render); render(); return; }
@@ -341,10 +400,15 @@ function act(b){ const C=ctx(), a=b.dataset.act, T=thread(C);
   if(a==='show'){ show(b.dataset.l.split(' ')); if(!wide()) minimize(true); return; }
   if(a==='d3'){ let j=null; try{ j=JSON.parse(b.dataset.j); }catch(_){} if(d3(j)) park(); return; }
   const i=+b.dataset.i, m=T&&T.m[i]; if(!m) return;
-  if(a==='more'){ ask('Объясни подробнее, по шагам, что ты сейчас сказал.',{label:'Подробнее'}); return; }
-  if(a==='simpler'){ ask('Не понял. Объясни то же самое проще — через пространство, по одному действию.',{label:'Проще'}); return; }
-  if(a==='good'||a==='bad'){ m.good=a==='good'?1:0; save(); rate(m.lid,a==='good',m.dz); upd(i,m); track('rate',{good:m.good});
-    if(a==='bad') ask('Непонятно. Объясни иначе — другими словами и с другой стороны.',{label:'Объясни иначе'}); } }
+  if(a==='retry'){ const pv=T.m[i-1], q=m.rq||(pv&&pv.q); if(!q) return; const label=pv&&pv.role==='me'?pv.t:q; T.m.splice(pv&&pv.role==='me'?i-1:i,pv&&pv.role==='me'?2:1); save(); render(); ask(q,{label,chip:1,retry:1}); return; }   /* убираем неудавшуюся пару — повторный ответ не дублируется */
+  if(a==='more'){ ask('Объясни подробнее, по шагам, что ты сейчас сказал.',{label:'Подробнее',chip:1}); return; }
+  if(a==='simpler'){ ask('Не понял. Объясни то же самое проще — через пространство, по одному действию.',{label:'Проще',chip:1}); return; }
+  if(a==='good'||a==='bad'){ if(m.fb&&m.fb.sent) return; fbFlush(); m.good=a==='good'?1:0; track('rate',{good:m.good}); rate(m.lid,a==='good',m.dz);
+    if(a==='good'){ m.fb={v:1,sent:1}; fbSend(m,1,''); } else { m.fb={v:-1,r:''}; FBP={m,tm:setTimeout(fbFlush,20000)}; }
+    save(); upd(i,m,true); return; }
+  if(a==='why'){ if(!m.fb||m.fb.sent) return; const r=b.dataset.r; m.fb.r=r; fbFlush(); upd(i,m,true);
+    if(r==='simpler') ask('Дай подсказку проще: коротко, по одному действию, без сложных слов.',{label:'Подсказка проще',chip:1});
+    else if(r==='unclear') ask('Не понял. Объясни иначе — другими словами и с другой стороны.',{label:'Объясни иначе',chip:1}); } }
 
 /* 3D: открыть модель задачи с тем, что назвал наставник. Имена — точки, прямые, плоскости, поверхности (TASK3D сам знает, что есть что) */
 const CUBE='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg>';
@@ -376,7 +440,11 @@ function show(labels){ const C=ctx(); let root=null;
   const r=root.getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight) root.scrollIntoView({block:'center',behavior:'smooth'});
   setTimeout(()=>hit.forEach(t=>t.classList.remove('rk3t-hl')),6500); track('show',{n:hit.length}); }
 
+let DUP=null;
+function agq(C,q,o){ lab('agq',{t:refOf(C),i:'',n:String(q||'').length,ch:o.chip?1:0}); }
 function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.contains('on')) open({q:1}); C=ctx();
+  { const n=Date.now(); if(DUP&&DUP.q===q&&n-DUP.t<900&&!o.retry) return; DUP={q,t:n}; }   /* двойной тап — один вопрос */
+  fbFlush(); if(!EXPECT) agq(C,q,o);
   if(BUSY){ BUSY.abort(); BUSY=null; }
   /* ждём своей фразы (объясни сам, ответ на вопрос защиты) */
   if(EXPECT){ const e=EXPECT; EXPECT=null; if(e.f){ lk({q:o.label||q,pend:1}); try{ e.f(q); }catch(er){ console.error(er); } return; } if(lkHere()&&!(isDz(C)&&PHOTO)){ LUKA.input(q,o.label); return; } }
@@ -389,9 +457,9 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
   setConsent();   /* пользователь сам задал вопрос после предупреждения в окне */
   const T=thread(C); T.t=Date.now();
   const hist=[]; for(let j=0;j+1<T.m.length;j++){ const a=T.m[j], b=T.m[j+1]; if(a.role==='me'&&b.role==='ai'&&b.t&&!b.loc&&!b.err) hist.push({q:a.q||a.t,a:b.t.slice(0,1500)}); }
-  T.m.push({role:'me',t:o.label||q,q}); const m={role:'ai',t:'',pend:1}; T.m.push(m); const i=T.m.length-1; render();
-  const ctl=typeof AbortController==='function'?new AbortController():null; BUSY=ctl; const t0=Date.now();
-  const TY=typer(i,m), fin0=()=>{ delete m.pend; if(BUSY===ctl) BUSY=null; save(); upd(i,m); }, fin=()=>{ if(!m.t){ fin0(); return; } const g=m.t; TY.set(g); TY.done(()=>{ m.t=g; fin0(); }); };
+  T.m.push({role:'me',t:o.label||q,q,w:whereLine(C)}); const m={role:'ai',t:'',pend:1,rq:q,ref:refOf(C)}; T.m.push(m); const i=T.m.length-1; render();
+  const ctl=typeof AbortController==='function'?new AbortController():null; BUSY=ctl; const t0=Date.now(); m.abortFn=()=>{ try{ ctl&&ctl.abort(); }catch(e){} }; wdStart(m);
+  const TY=typer(i,m), fin0=()=>{ wdStop(); delete m.pend; delete m.slow; delete m.abortFn; if(BUSY===ctl) BUSY=null; save(); upd(i,m); announce(m.err||m.t); }, fin=()=>{ if(!m.t){ fin0(); return; } const g=m.t; TY.set(g); TY.done(()=>{ m.t=g; fin0(); }); };
   /* сбой модели, бюджет, выключатель — без слов «недоступен»: ответ из разбора этого шага, а нет его — подсказка, где смотреть */
   const fallback=why=>{ const t=local(q,C); if(t){ m.t=t; m.loc=1; } else if(why) m.err=why; else { m.t='Это разобрано в «Как начертить и почему» к шагу — открой его под чертежом. А если спросишь про конкретную точку или линию, отвечу точнее.'; m.loc=1; }
     /* без модели «покажи в 3D» всё равно открывает модель на этом шаге */
@@ -412,7 +480,7 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
     if(j.scene&&j.scene.length&&window.SAP&&SAP.run&&window.CAM) setTimeout(()=>SAP.run(j.scene.filter(a=>a.do!=='step'),{show,root:()=>document.querySelector('#rk3Sol .rk3-fig')}),200); else if(sh&&wide()) setTimeout(()=>show(sh.labels),200);
     /* просили показать в пространстве — модель открывается сама (окно наставника на телефоне сворачивается) */
     const a3=(m.acts||[]).find(a=>a.do==='3d'); if(!d3now&&a3&&(o.d3||ASK3D.test(q))&&C.d3) setTimeout(()=>{ if(d3(a3)) park(); },250); } },
-  e=>{ if(e&&e.name==='AbortError'){ if(!m.t) m.t='(остановлено)'; fin(); return; }
+  e=>{ if(e&&e.name==='AbortError'){ if(!m.t&&!m.fail) m.t='(остановлено)'; fin(); return; }
     const st=e&&e.status, d=e&&e.data||{};
     if(st===401){ const t=d.kicked?'':local(q,C); if(t){ m.t=t; m.loc=1; } m.err=d.kicked?e.message:t?'':'Этот шаг — в полной подготовке к РК3.'; m.links=d.kicked?[{l:'Войти',href:'../lk/#/login'}]:t?[]:[{l:'Открыть доступ',href:'#/ng/rk3/buy'}]; try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(_){} fin(); return; }
     if(st===402||(st===429&&d.pay)){ const t=local(q,C); m.t=t||''; m.loc=t?1:0; m.err=st===402?'Наставник по этому шагу — в полной подготовке к РК3.':e.message; m.links=[{l:'Открыть доступ',href:'#/ng/rk3/buy'}]; fin(); return; }
@@ -435,7 +503,7 @@ function askDz(C,q,o){ const st=DZS[dzKey(C)];
   if(!st||!st.ld){ dzLoad(C).then(()=>{ const s2=DZS[dzKey(C)]; if(s2&&s2.ld) askDz(C,q,o); else lk({q:o.label||q,h:dzGate(C)||'<p>Наставник не ответил. Спроси ещё раз.</p>'}); }); return; }
   { const g=dzGate(C); if(g){ lk({q:o.label||q,h:g,hs:g}); return; } }
   const T=thread(C); T.t=Date.now(); const photo=PHOTO; PHOTO=null; pv();
-  T.m.push({role:'me',t:(photo?'📷 ':'')+(o.label||q),q}); const m={role:'ai',t:'',pend:1,dz:1,wt:photo?'Смотрю твой лист и сверяю с решением…':'Думаю и сверяю с решением…'}; T.m.push(m); const i=T.m.length-1; render();
+  T.m.push({role:'me',t:(photo?'📷 ':'')+(o.label||q),q,w:whereLine(C)}); const m={role:'ai',t:'',pend:1,dz:1,rq:q,ref:refOf(C),wt:photo?'Смотрю твой лист и сверяю с решением…':'Думаю и сверяю с решением…'}; T.m.push(m); const i=T.m.length-1; render();
   const tk={}; BUSY={abort(){ tk.dead=1; if(!m.t) m.t='(остановлено)'; delete m.pend; BUSY=null; save(); upd(i,m); }}; const my=BUSY, t0=Date.now();
   const fin=()=>{ delete m.pend; delete m.wt; if(BUSY===my) BUSY=null; save(); upd(i,m); };
   track('ask',{kind:'dz',id:C.dz,k:C.step||0,chip:o.label?1:0,ph:photo?1:0});
@@ -462,7 +530,7 @@ function sync(){ const C=ctx(); if(AIH()&&C&&!(W&&W.classList.contains('on'))){ 
   /* первый показ шага мог случиться раньше, чем загрузился этот файл, — строка кнопок дописывается на место */
   if(C.kind==='topic'){ const sol=document.querySelector('#rk3Sol'), tx=sol&&sol.querySelector('.rkp-solt'); if(tx&&!sol.querySelector('.rk3t-row')) tx.insertAdjacentHTML('afterend',rowHTML(C)); }
   if(isTk(C)&&!(C.qs||[]).some(q=>q.L===L)) L='А';
-  if(W&&W.classList.contains('on')&&!BUSY) render(); else if(W&&W.classList.contains('on')) W.querySelector('[data-where]').textContent=whereText(C); }
+  if(W&&W.classList.contains('on')&&!BUSY) render(); else if(W&&W.classList.contains('on')) setWhere(C); }
 let PG0=pageKey();
 window.addEventListener('hashchange',()=>{ if(W&&W.classList.contains('full')&&!AIH()) close(false);   /* ушли с #/ai — окно во весь экран закрывается */
   const k=pageKey(); if(k!==PG0&&W&&W.classList.contains('min')&&!/^#\/(ng|ig)\/rk/.test(location.hash||'')){ const a=PG0.replace(/\/\d+$/,''), b=k.replace(/\/\d+$/,''); if(a!==b||!lkHere()) close(); } PG0=k; setTimeout(sync,60); });
