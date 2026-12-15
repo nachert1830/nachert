@@ -126,7 +126,7 @@ test('ночной проход --live: выключен / нет данных �
   assert.ok(!/s[1-6]\b|Дай подсказку/.test(txt),'в логе нет учеников и реплик');
   /* повтор — идемпотентно, снова без сканов */
   const r2=await N.live({env:ON, store:st, now:now+DAY, log}); assert.equal(r2.applied?r2.applied.reward.rewarded:0,0);
-  assert.deepStrictEqual(st.calls.scan,[],'полных сканов таблиц агента нет');
+  assert.deepStrictEqual(st.calls.scan.filter(t=>/^ag_/.test(t)),[],'полных сканов таблиц агента нет');
   assert.ok(st.calls.query.every(q=>/^ag_(ix|ev|mem_log) /.test(q)),'запросы — только по ключу');
 });
 

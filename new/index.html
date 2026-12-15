@@ -9824,7 +9824,7 @@ window.PANES.about={title:'О проекте',order:9,at:99,render(root){
   if(location.hash==='#/about/legal'||location.hash==='#/about/changes') setTimeout(()=>{ const el=document.getElementById(location.hash.slice(8)); if(el) el.scrollIntoView({block:'start'}); },60);
 }};
 /* Политика обработки персональных данных и согласие (152-ФЗ). Данные оператора — здесь и в CONTACT выше. */
-const SITE_URL='https://nachert1830.ru', DOC_DATE='8 декабря 2026 г.';
+const SITE_URL='https://nachert1830.ru', DOC_DATE='15 декабря 2026 г.';
 const mail=()=>CONTACT?`<a href="${CONTACT_HREF}">${escH(CONTACT)}</a>`:'e-mail оператора';
 const blk=(h,t)=>`<div><h4>${h}</h4>${t.replace(/<ul class="ab-ul">/g,'<ul class="ab-ul" style="margin:6px 0;font-size:14px;line-height:1.55;color:var(--ink2)">')}</div>`;
 /* GoatCounter считает без согласия (см. window.GC_CODE): что именно он получает и почему это не персональные данные */
@@ -25534,6 +25534,7 @@ function view(v,r){
      <button class="btn pri" id="owRun">Проверить все задачи</button><div id="owOut" class="ow-out"></div></section>
    <section class="ow-box"><h2>Счётчик просмотров</h2><div class="ow-kv" id="owViews"><div><span>Проверяю…</span><b></b></div></div><p class="ow-m">Число на сайте — по дням: бо́льшее из Метрики и GoatCounter согласившихся (одни и те же люди: Яндекс сбоит — выручает GoatCounter) плюс GoatCounter тех, кто не нажимал «Согласен» (их Метрика не видит). Двойного счёта нет; GoatCounter считает визит на страницу, а не каждое обновление, поэтому число не больше настоящего. Расчёт — .github/scripts/views.js, раз в 3 часа. Твои заходы в режиме владельца GoatCounter не считает.</p><button class="btn" id="owVwRe">Обновить</button></section>
    <section class="ow-box" id="owLab"></section><!-- S4: эксперименты (lab-ui.js) -->
+   <section class="ow-box" id="owIns"></section><!-- петля обучения: «Что делают студенты» (lab-ui.js → insights) -->
    <section class="ow-box"><h2>Версия</h2><div class="ow-kv" id="owVer"></div></section>
    <section class="ow-box"><h2>Версии и что на проверке</h2><p class="ow-m">Пункты «на проверке» видны только тебе. Включи функцию выше — проверь — скажи «выкатываем».</p>${changesHTML(true)}</section>
    <section class="ow-box"><h2>Ссылки</h2><div class="ow-links">
@@ -25543,6 +25544,7 @@ function view(v,r){
   v.querySelectorAll('[data-flag]').forEach(i=>i.addEventListener('change',()=>{ FLAGS.toggle(i.dataset.flag,i.checked); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
   v.querySelector('#owOff').addEventListener('click',()=>{ FLAGS.lock(); nav('#/'); });
   try{ window.LABUI&&LABUI.owner(v.querySelector('#owLab')); }catch(e){}   /* S4 */
+  try{ window.LABUI&&LABUI.insights(v.querySelector('#owIns')); }catch(e){}
   const vw=v.querySelector('#owViews'), vrun=()=>{ const ck=(()=>{ try{ return localStorage.getItem('nch2_ck'); }catch(e){ return null; } })(), row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
     vw.innerHTML=row('Твоё согласие на cookie',ck==='y'?'да — Метрика считает твои заходы':ck==='n'?'нет — тебя не считает никто':'не выбрано — Метрика не считает')+row('Метрика на этой странице',window.ym?'загружена':'не загружена')+row('Google Analytics',window.gtag?'загружен':'не загружен')+row('Ответ Метрики','…');
     const ymCell=vw.lastElementChild; window.VIEWS_PROBE&&VIEWS_PROBE().then(r=>{ ymCell.innerHTML='<span>Ответ Метрики</span><b>'+r+'</b>'; });
@@ -39509,9 +39511,9 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="rk3tutor.js?v=26" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=7" defer></script>
-<script src="lab.js?v=6" defer></script>
+<script src="lab.js?v=7" defer></script>
 <script src="b0.js?v=1" defer></script><!-- B0: замер на всём сайте (open / next / reveal / self) -->
-<script src="lab-ui.js?v=1" defer></script>
+<script src="lab-ui.js?v=2" defer></script>
 <script src="../lk/lib/priyom.js?v=1" defer></script>
 <script src="dzbets.js?v=2" defer></script>
 <script src="think.js?v=1" defer></script>

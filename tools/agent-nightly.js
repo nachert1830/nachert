@@ -83,7 +83,10 @@ async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(env.G
   say('Долгая память: снимков '+ltm.compacted+', событий шторки старше окна удалено '+ltm.pruned+', забыто по сроку хранения '+ltm.forgot+'.');
   const brk=await breakerNight({store, now, env, cfg:require('../server/lib/agent/route').fromEnv(env)});
   if(!brk.skipped) say('Выключатель вреда: суток '+brk.days+', наблюдений агент '+brk.obs.on+' / контроль '+brk.obs.hold+'; '+(brk.state.tripped?'СРАБОТАЛ — агент выключен для всех ('+(brk.state.why||'вред')+'), включить — штампом чек-листа':'не сработал'+(brk.state.d!=null?' (Δ = '+brk.state.d+')':''))+(brk.reset?'; сброшен штампом':'')+'.');
-  if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty', ltm}; }
+  /* петля обучения (server/lib/agent/learn): подбор параметров модели ученика на lab (80/20, ворота, версии), бандит стиля, майнинг в карантин; в журнал — только сводные числа */
+  let lrn=null; try{ const LN=require('../server/lib/agent/learn'); lrn=await LN.nightly({store, now, env, memory:X.createMemory({store, now:()=>now}), qmatrix:KG.qmatrix}); say(LN.text(lrn)); }
+  catch(e){ say('Петля обучения: ошибка — '+String(e&&e.message||e).slice(0,100)); }
+  if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty', ltm, learn:lrn}; }
   const BBon=require('../server/lib/agent/safety').live(env).flags.blackbox;   /* AGENT_SAFETY=blackbox — сводка инцидентов */
   const applied=await night({store, now, blackbox:!!BBon});
   if(applied.incidents) say(require('../server/lib/agent/safety/blackbox').text(applied.incidents));

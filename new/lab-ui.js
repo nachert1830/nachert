@@ -164,6 +164,11 @@ function privacyHTML(){ return `<div id="lab-privacy"><h4>Сравнение в�
  Каждому браузеру случайно достаётся один из двух вариантов — оба полные: решение всегда можно открыть. На сервер уходят только случайный номер браузера
  (не связан с кабинетом), вариант, тема, номер задачи, верно/неверно, число подсказок и раздел сайта — без имени, почты, IP и текста ответов. Хранится 400 дней.
  Отдельного согласия не спрашиваем: данные не позволяют узнать, кто вы. Можно отказаться — тогда вы видите обычный сайт, и ничего не отправляется.</p>
+ <h4>Как сайт учится на поведении (с 15 декабря 2026 г.)</h4><p>Чтобы подсказки и помощник становились лучше, сайт анонимно записывает, как проходят шаги РК3 и подготовки к ДЗ, и как студенты пользуются помощником. Это те же случайный номер браузера и тема, плюс:
+ сколько секунд прошло до первого касания шага и сколько вы на нём провели; в каком порядке открывали подсказки; сколько раз экран шага перерисовывался; чем кончился шаг (пошли дальше, открыли решение, нажали «Решу сам», ушли со страницы);
+ про помощника — к какому шагу относился вопрос, <b>длина вопроса в знаках</b> (сам текст вопроса в эти записи не попадает), намерение, которое помощник распознал, идентификатор ответа, нажатие продолжения-подсказки, оценка 👍/👎 и причина из готового списка («не то», «непонятно», «слишком длинно», «дай подсказку проще», «ошибка»).
+ Имени, почты, IP-адреса и текста ваших слов в этих записях нет. Они нужны для трёх вещей: подбирать параметры модели учебного процесса по всем студентам сразу, выбирать, каким стилем отвечать на каждый тип вопроса (коротко, по шагам, с аналогией, наводящим вопросом),
+ и находить темы, где ответы чаще всего не помогают. Владелец видит только сводки, где не меньше 5 студентов. Хранится 400 дней. Отказаться можно тем же переключателем ниже или кнопкой «Нет» в уведомлении о cookie — тогда эти записи не отправляются.</p>
  <label class="lab-sw"><input type="checkbox" data-labok${labOn()?' checked':''}> <span>Участвовать в сравнении подсказок</span></label></div>`; }
 document.addEventListener('change',e=>{ const i=e.target.closest&&e.target.closest('[data-labok]'); if(!i) return; ls.set('lab_ok',i.checked?'1':'0'); });
 
@@ -179,6 +184,21 @@ function ownerTable(R){ return R.exps.map(r=>{ const tr=r.arms.find(a=>a!==r.con
    +r.metrics.map(m=>{ const A=m.arms[r.control], Bm=m.arms[tr];
      return m.type==='bin'?`<tr><td><b>${m.metric}</b> <small>${esc(m.role)}</small></td><td>${A.k}/${A.n} = ${f1(A.p)}</td><td>${Bm.k}/${Bm.n} = ${f1(Bm.p)}</td><td>${m.diff?fpp(m.diff.d)+' ['+fpp(m.diff.lo)+'; '+fpp(m.diff.hi)+']':'—'}</td><td>${fp(m.p)}</td><td>${m.pHolm!=null?fp(m.pHolm):''}</td></tr>`
        :`<tr><td><b>${m.metric}</b> <small>${esc(m.role)}</small></td><td>n=${A.n}, ср. ${A.mean==null?'—':A.mean.toFixed(1)}</td><td>n=${Bm.n}, ср. ${Bm.mean==null?'—':Bm.mean.toFixed(1)}</td><td>${m.diff.d==null?'—':m.diff.d.toFixed(1)}</td><td>${fp(m.p)}</td><td></td></tr>`; }).join('')+'</table></div>'; }).join(''); }
+/* «Что делают студенты» (владельцу): GET /api/admin/insights — только агрегаты (server/lib/agent/learn) */
+function insights(el){ if(!el) return; css(); el.classList.add('lab-ow');
+  el.innerHTML='<h2>Что делают студенты</h2><p class="ow-m">Сводка по анонимным событиям (группы меньше 5 студентов скрыты). Модель и бандит стиля учатся на них каждую ночь.</p><div data-insout class="ow-m">Загружаю…</div><button type="button" class="btn" data-insre>Обновить</button>';
+  const out=el.querySelector('[data-insout]'), pc=v=>v==null?'—':String(v).replace('.',',')+' %', T=(h,rows)=>'<div style="overflow-x:auto"><table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+(rows.length?rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c==null?'—':c)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+h.length+'">Пока мало данных</td></tr>')+'</table></div>';
+  const run=()=>{ out.textContent='Загружаю…'; if(!API()){ out.textContent='Адрес сервера (CLUB_API) не задан.'; return; } const h={}, t=tok(); if(t&&/^[A-Za-z0-9_-]{20,64}$/.test(t)) h.authorization='Bearer '+t;
+    fetch(API()+'/api/admin/insights',{headers:h,credentials:'omit',cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(new Error(r.status===401||r.status===403?'нужен вход владельца':'ошибка '+r.status))).then(d=>{ const f=d.funnel||{}, L=d.learner||{}, n=d.night||{}, tn=n.tune||{}, cur=(L.versions||[]).find(v=>v.v===L.cur);
+      out.innerHTML='<p class="ow-m">За '+d.days+' сут.: студентов '+d.students+'; вопросов помощнику '+(d.ask&&d.ask.n||0)+' (из них по подсказкам-кнопкам '+pc(d.ask&&d.ask.chip_pct)+'); 👍 '+(d.fb&&d.fb.up||0)+' / 👎 '+(d.fb&&d.fb.down||0)+'</p>'
+       +'<h3 style="margin:10px 0 2px;font-size:15px">Воронка РК3</h3>'+T(['Открыли','Начали шаг','«Решу сам»','Решили','Решили без подсказок','Дошли до конца'],[[f.open,f.step,f.self,f.solved,f.solved_clean,f.fin]])
+       +'<h3 style="margin:10px 0 2px;font-size:15px">Где застревают</h3>'+T(['Тема','Шаг','Студентов','Ушли','Решение','Подсказок','Повторов','Сек. на шаге'],(d.stuck||[]).map(x=>[x.t,x.k,x.students,x.leave+' ('+pc(x.leave_pct)+')',x.give,x.hints,x.repeats,x.med_s]))
+       +'<h3 style="margin:10px 0 2px;font-size:15px">Намерения и оценки</h3>'+T(['Намерение','Студентов','Событий','👍','👎','Доля 👍'],(d.intents||[]).map(x=>[x.i,x.students,x.n,x.up,x.down,pc(x.up_pct)]))
+       +'<h3 style="margin:10px 0 2px;font-size:15px">Стили ответа</h3>'+T(['Намерение','Стиль','👍','👎','Доля 👍'],(d.styles||[]).map(x=>[x.i,x.style,x.up,x.down,pc(x.up_pct)]))
+       +T(['Бандит: намерение','Стиль','Наград','Побед, %'],(d.bandit||[]).map(x=>[x.i,x.style,x.n,pc(x.win_pct)]))
+       +'<h3 style="margin:10px 0 2px;font-size:15px">Модель ученика, принятые параметры</h3><p class="ow-m">'+(cur?'Версия '+cur.v+' ('+new Date(cur.at).toLocaleDateString('ru-RU')+'): log-loss '+cur.m.base_ll+' → '+cur.m.ll+', ECE '+cur.m.base_ece+' → '+cur.m.ece+' на отложенных ('+cur.m.val_n+' набл.)':'Работает на параметрах по умолчанию')+'. Последняя ночь: '+(tn.accepted?'приняты новые':'без изменений ('+esc(tn.why||'—')+')')+(tn.cand?'; кандидат log-loss '+tn.cand.ll+', ECE '+tn.cand.ece:'')+'.</p>'; })
+      .catch(e=>{ out.textContent='Не загрузилось: '+(e&&e.message||e); }); };
+  el.querySelector('[data-insre]').addEventListener('click',run); run(); }
 function owner(el){ if(!el) return; css(); el.classList.add('lab-ow');
   el.innerHTML=`<h2>Эксперименты</h2><p class="lab-warn">Срез — 14.12 (00:00 UTC). До этого решений не принимать: числа меняются, промежуточная значимость — шум (docs/PREREG-2026-12-07.md, раздел 5).</p>
    <p class="ow-m">H1 e2-socratic, H2 e3-plan, H3 e4-predict: доля по ветвям, 95 % ДИ, p (z / Фишер), p по Холму. Считается здесь из выгрузки, как <code>node tools/analyze-ab.js</code>.</p>
@@ -190,6 +210,6 @@ function owner(el){ if(!el) return; css(); el.classList.add('lab-ow');
       .catch(e=>{ out.textContent='Не загрузилось: '+(e&&e.message||e); }); };
   el.querySelector('[data-labowre]').addEventListener('click',run); run(); }
 
-self.LABUI={bind,onFin,failOn,failHTML,planHTML,gate,predOn,predHTML,open,end,privacyHTML,owner,
+self.LABUI={insights,bind,onFin,failOn,failHTML,planHTML,gate,predOn,predHTML,open,end,privacyHTML,owner,
   _:{socratic,kStar,leaks,options,ics,pgOf,planNote,planPick,mday,sdOf}};
 })();

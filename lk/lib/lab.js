@@ -562,6 +562,9 @@ const EVENTS=['start','res','osr','nudge','nudge_ok','nudge_no','nudge_off','rk3
   'stuck','gap','back','bank','aar',
   /* 15.12: окно Мармелада — agq {t, i, n, ch} вопрос (без текста), agfb {t, i, rid, v, r} оценка ответа */
   'agq','agfb',
+  /* 15.12 (петля обучения): agint {i, rid, st, sg} — намерение и стратегия ответа (reply_id), agsug {i, rid} — клик по подсказке-продолжению,
+     bhs {t, sd, k, n, m, tf, s, hq, rp, o} — сводка по шагу: время до первого действия, время на шаге, порядок подсказок, повторы, исход. Только структура, без текста */
+  'agint','agsug','bhs',
   /* волна 2 (08.12; поля — server/lib/lab/index.js → clean; docs/lab/WAVE2-SPEC.md):
      rk3res {r, n, g, d} — W0: какие задачи РК3 решил (r — буквы a/b/v), группа без ФИО, дата РК3 группы;
      fade {t, sd, k, a} — F1 показ/начало «Примера с пропусками»; stp {t, sd, k, h, ks} — «Сверить» шага в «Решу сам» (сервер пишет sa — ветвь шага V5);
@@ -594,6 +597,8 @@ const EVENTS=['start','res','osr','nudge','nudge_ok','nudge_no','nudge_off','rk3
   'gs'];
 /* события измерения (W0, V6–V7) принимаются и после стопа экспериментов — до MEASURE.until: РК3 у групп идёт до середины декабря */
 const MEASURE={until:'2026-12-20',ev:['rk3res','svy','use'],
+  /* петля обучения агента (15.12): принимаются всегда (без срока) — ночной проход учится на них; поля — server/lib/lab/index.js → clean */
+  learn:{from:'2026-12-15',ev:['agq','agfb','agint','agsug','bhs']},
   /* поведение по шагам (08.12): stp и fin пишутся с момента выпуска записи (from — не раньше; событий до выпуска нет) до until — у всех, и вне ветвей */
   beh:{from:'2026-12-08',ev:['stp','fin','dzt','open','next','self','reveal']}};   /* B0: у всех, с выпуска; reveal — и прежний H1 */   /* dzt — тест-пробы e16: отложенные приходят и после стопа 13.12 */
 /* функции сайта для use.f и svy.h (svy.h ещё 'none') */
@@ -626,7 +631,7 @@ function accArm(uid,id){ const x=byId(id); if(!x) return null; if(uid==null||uid
 const accAlias=uid=>('0000000'+fmix(hash('ah:'+String(uid))).toString(16)).slice(-8);
 /* событие измерения после стопа экспериментов — ещё принимается до MEASURE.until */
 /* gs (угадывание шага) — окно до 12.12 (край, решение владельца), с выпуска */
-const measuring=(e,t)=>e==='gs'?dayOf(t)>=MEASURE.beh.from&&dayOf(t)<='2026-12-12':dayOf(t)<=MEASURE.until&&(MEASURE.ev.indexOf(e)>=0&&EXPS.some(x=>dayOf(t)>=x.start)||MEASURE.beh.ev.indexOf(e)>=0&&dayOf(t)>=MEASURE.beh.from);
+const measuring=(e,t)=>MEASURE.learn.ev.indexOf(e)>=0?dayOf(t)>=MEASURE.learn.from:e==='gs'?dayOf(t)>=MEASURE.beh.from&&dayOf(t)<='2026-12-12':dayOf(t)<=MEASURE.until&&(MEASURE.ev.indexOf(e)>=0&&EXPS.some(x=>dayOf(t)>=x.start)||MEASURE.beh.ev.indexOf(e)>=0&&dayOf(t)>=MEASURE.beh.from);
 /* канонический вид замороженных полей — для отпечатка предрегистрации (сам sha256 считает сервер/проверка) */
 function frozen(x){ const o={}; FROZEN.forEach(k=>{ if(x[k]!==undefined) o[k]=x[k]; }); return JSON.stringify(o); }
 

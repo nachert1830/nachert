@@ -20,7 +20,7 @@ const rid=t=>'r'+crypto.createHash('sha1').update(D.nrm(t)).digest('hex').slice(
 const lcFirst=s=>/^[А-ЯЁ][а-яё]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
 
 function create(o){ o=o||{}; const now=o.now||Date.now, rnd=typeof o.rnd==='function'?o.rnd:()=>crypto.randomBytes(2).readUInt16BE(0)/65536;
-  const ens=E.create({model:o.model, now, threshold:o.threshold}), dlg=D.create({now, ttl:o.ttl});
+  const ens=E.create({model:o.model, now, threshold:o.threshold}), dlg=D.create({now, ttl:o.ttl}), sty=o.styler||null;   /* styler — бандит стиля (learn/style.js): без него ответы прежние */
   const used=(s,k)=>s.used[k]||[];
   const lab=c=>{ const L=(c&&c.stepLabels||[]).slice(0,4); return L.length?' ('+L.join(', ')+')':''; };
   const titleOf=c=>{ const t=String(c&&c.stepTitle||'').trim(); return t&&!/\d/.test(t)&&t.length<=80?' («'+lcFirst(t)+'»)':''; };
@@ -32,7 +32,10 @@ function create(o){ o=o||{}; const now=o.now||Date.now, rnd=typeof o.rnd==='func
     const GR={explain:'k',define:'k',compare:'k',why:'k',hint:'s',where:'s',check:'c',confused:'f'}, cross=u.cands.length>=2&&GR[u.cands[0].i]&&GR[u.cands[1].i]&&GR[u.cands[0].i]!==GR[u.cands[1].i];
     const clarify=!!(u.ambiguous&&cross&&!(l&&l.do==='clarify')&&!u.fu&&u.cands.length>=2);
     const pl=P.plan({intent:u.intent, strat:u.fu||rep?strat:'plain', slots:u.slots, clarify});
-    return Object.assign(u,{rep, strat:pl.strat, clarify, plan:pl, q:text}); }
+    /* петля обучения: повторный вопрос / «не понял» — неудача прошлого ответа; новый вопрос — бандит выбирает стиль (холдаут 10 % — без стиля) */
+    if(sty&&l&&l.rid&&(rep||u.fu==='dont_get'||u.fu==='again')) sty.repeat(l.rid);
+    let sg=null; if(sty&&!u.fu&&!rep&&!clarify&&pl.do==='delegate'){ try{ sg=sty.pick({intent:u.intent, key:String(sid)+'|'+s.turns.length+'|'+now()}); }catch(e){ sg=null; } }
+    return Object.assign(u,{rep, strat:pl.strat, clarify, plan:pl, q:text, sty:sg}); }
 
   /* ④ прямые ответы без пайплайна шага. stage 'early' — до прежнего пути (только то, что он не умеет: приветствие, «кто ты», явно вне курса, растерянность без вопроса);
      'late' — после него: просьба ответа (другой текст при том же отказе) и уточнение (когда прежний путь ничего не ответил) */
@@ -72,7 +75,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, rnd=typeof o.rnd==='func
 
   /* ④/⑤: готовый ответ (прямой или пайплайна) → {text, intent, reply_id, suggest, strat}; анти-повтор; запись хода */
   function finish(sid,u,base,ctx){ ctx=ctx||{}; const s=dlg.get(sid); let text=String(base.text||''), strat=u.strat, ids=(base.variants||[]).slice(), doo=base.do||'';
-    const shapable=!base.direct&&text&&NODIRECT.indexOf(doo)<0&&(u.fu||u.rep);
+    const stl=u.sty&&u.sty.style&&!u.fu&&!u.rep?u.sty:null, shapable=!base.direct&&text&&NODIRECT.indexOf(doo)<0&&(u.fu||u.rep||stl);
+    if(stl&&shapable) strat=stl.strat;
     if(shapable){ const sh=shape(text,strat,u,s,ctx); text=sh.text; ids=ids.concat(sh.ids); }
     /* предложение подсказки уже было — повторять его слово в слово нельзя: спросить, что именно непонятно, потом наводящий вопрос */
     if(doo==='offer'&&(u.fu||u.rep)&&dlg.seen(s,text)){ const rec=s.turns.slice(-3).map(x=>x.strat), nx=['ask','socratic','reword'].find(x=>rec.indexOf(x)<0)||'socratic'; strat=nx; const sh=shape(text,nx,u,s,ctx); text=sh.text; ids=ids.concat(sh.ids); }
@@ -83,8 +87,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, rnd=typeof o.rnd==='func
       if(NODIRECT.indexOf(doo)>=0||!orig) { text=V.pick('reword',used(s,'reword'),rnd).text+' '+text; break; }
       strat=next; const sh=shape(orig,strat,u,s,ctx); text=sh.text; ids=ids.concat(sh.ids); }
     const sug=base.chips&&base.chips.length?base.chips.slice(0,3):chips(u,strat,s,ctx), r=rid(text);
+    const usedSty=u.sty&&(u.sty.arm==='hold'||(stl&&shapable)&&strat===stl.strat)?u.sty:null; if(sty&&usedSty) sty.log(Object.assign({},usedSty,{rid:r}));
     dlg.record(sid,{intent:base.ik||u.intent, fu:u.fu, strat, rid:r, q:u.q, text, slots:u.slots, do:doo==='clarify'?'clarify':doo, suggest:sug, variants:ids});
-    return {text, intent:base.ik||u.intent, reply_id:r, suggest:sug, strat, plan:u.plan}; }
+    return Object.assign({text, intent:base.ik||u.intent, reply_id:r, suggest:sug, strat, plan:u.plan},usedSty?{style:usedSty.style||'', arm:usedSty.arm}:{}); }
 
   /* старый чат /api/mm/ask: ответ модели не трогаем — только поля интерфейса */
   async function decorate(sid,q,answer,ctx){ const u=await understand(sid,q,ctx), s=dlg.get(sid), text=String(answer||''), r=rid(text||q);

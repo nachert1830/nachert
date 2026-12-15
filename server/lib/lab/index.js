@@ -68,7 +68,23 @@ const B0SEC=/^(tasks|rk2|surf|check|dz|prep|ig|rk3)$/, B0ID=/^[a-z0-9_.:\/-]{1,4
 const exportRow=x=>{ const o=Object.assign({},x); if(o.tid==null&&o.id!=null&&String(o.id).indexOf('#')<0) o.tid=o.id; delete o.id; return o; };
 function cleanB0(e,x){ if(!B0SEC.test(x.sec)) return null; const id=String(x.id==null?'':x.id); if(!B0ID.test(id)) return null;
   const o={e,sec:x.sec,id}; if(e==='self') o.ok=x.ok?1:0; return o; }
+/* петля обучения агента (15.12; server/lib/agent/learn): события окна Мармелада и поведения на шагах — только структура, без текста вопроса и без ПД.
+   agq {t, i, n, ch} · agfb {t, i, rid, v 1|-1, r} · agint {i, rid, st, sg} · agsug {i, rid} · bhs {t, sd, k, n, m, tf, s, hq, rp, o} */
+const LV=require('../agent/learn/vocab'), ST=/^[a-z]{2,10}$/;
+function cleanLearn(e,x){ const o={e}; let refv=String(x.t==null?'':x.t), i=String(x.i==null?'':x.i);
+  if(e!=='bhs'){ if(!LV.REF.test(refv)) refv=''; if(LV.INTENTS.indexOf(i)<0) i=''; }   /* чужое — отбрасываем поле, не событие */
+  if(e==='bhs'){ const t=topS(x.t), sd=sdOf(x.sd), k=clamp(x.k,0,40), n=clamp(x.n,1,41); if(!t||!sd||k==null||x.k==null||n==null||x.n==null||k>=n||!MODES.test(x.m)) return null;
+    const hq=String(x.hq==null?'':x.hq), oc=String(x.o==null?'':x.o); if(!/^[0-3]{0,8}$/.test(hq)||!/^(adv|leave|give|self|done)$/.test(oc)) return null;
+    Object.assign(o,{t,sd,k,n,m:x.m,hq,o:oc,rp:clamp(x.rp,0,20)||0}); const tf=clamp(x.tf,0,STP_CAP), s=clamp(x.s,0,STP_CAP); if(x.tf!=null&&tf!=null) o.tf=tf; if(x.s!=null&&s!=null) o.s=s; return o; }
+  if(refv) o.t=refv; if(i) o.i=i;
+  if(e==='agq'){ const n=clamp(x.n,0,2000); if(n==null||x.n==null) return null; o.n=n; o.ch=x.ch?1:0; return o; }
+  const rid=String(x.rid==null?'':x.rid); if(rid&&!LV.RID.test(rid)) return null; if(rid) o.rid=rid;
+  if(e==='agfb'){ if(x.v!==1&&x.v!==-1) return null; o.v=x.v; const r=String(x.r==null?'':x.r); if(r&&LV.REASONS.indexOf(r)<0) return null; o.r=r; return o; }
+  if(e==='agint'){ const st=String(x.st==null?'':x.st); if(st&&!ST.test(st)) return null; if(st) o.st=st; o.sg=clamp(x.sg,0,3)||0; if(!rid) return null; return o; }
+  if(e==='agsug'){ if(!rid) return null; return o; }
+  return null; }
 function clean2(e,x){
+  if(e==='agq'||e==='agfb'||e==='agint'||e==='agsug'||e==='bhs') return cleanLearn(e,x);
   if(e==='open'||e==='next'||e==='self'||e==='reveal'&&x.sec!=null) return cleanB0(e,x);
   /* i2-guess: gs {sec, id, k, ok, ms, sk} — угадывание «Что строим дальше?»; k — угадываемый шаг, ms — до выбора (потолок 10 мин), sk — приём */
   if(e==='gs'){ if(!/^(tasks|rk2|surf|prep|ig|dz|check)$/.test(x.sec)) return null; const id=String(x.id==null?'':x.id), k=clamp(x.k,0,40); if(!B0ID.test(id)||k==null||x.k==null) return null;
@@ -157,6 +173,11 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
       const r=Object.assign({},x); if(r.id!=null){ r.tid=r.id; delete r.id; }
       await store.put('lab',Object.assign(r,{id:new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex')+(i++),lid,ts:t,arms})); }
     return json(200,{ok:true,arms}); };
+
+  /* сводка владельцу «Что делают студенты» (петля обучения, server/lib/agent/learn): только агрегаты — воронки РК3, где застревают, намерения и 👍/👎 по намерениям и стилям,
+     принятые ночью параметры ученика и их метрики; группы меньше 5 студентов скрыты. ?days= (1–90, по умолчанию 30) */
+  D['GET /api/admin/insights']=async req=>{ const q=req.query||{}, days=Math.max(1,Math.min(90,+q.days||30));
+    return json(200,await require('../agent/learn').insights({store, now:now(), days})); };
 
   /* движок РК3 учится на всех: параметры, подогнанные по анонимным «res» всех студентов (lk/lib/rk3engine.js → fit).
      Мало данных или подгонка не лучше стартовых — params: null, сайт работает на стартовых. Считается не чаще раза в 6 часов. */

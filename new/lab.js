@@ -31,7 +31,7 @@ function flush(){ timer=0; if(!Q.length) return; let ev=Q.splice(0,20);
   if(optOut()||quiet()||!API()) return; const t=Date.now(); if(!L.EXPS.some(x=>L.active(x,t))){ ev=L.measuring?ev.filter(x=>L.measuring(x.e,t)):[]; if(!ev.length) return; }
   try{ fetch(API()+'/api/lab/ev',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lid:lid(),ev}),keepalive:true,credentials:'omit'}).catch(()=>{}); }catch(e){}
   if(Q.length) timer=setTimeout(flush,3000); }
-function ev(e,o){ if(L.EVENTS.indexOf(e)<0) return; const x=Object.assign({e},o||{}); sent.push(x); if(sent.length>60) sent.shift(); Q.push(x); if(!timer) timer=setTimeout(flush,3000); }
+function ev(e,o){ if(L.EVENTS.indexOf(e)<0) return; if(e==='reveal'&&BH.on) BH.give=1; else if(e==='start'&&BH.on) BH.self=1; const x=Object.assign({e},o||{}); sent.push(x); if(sent.length>60) sent.shift(); Q.push(x); if(!timer) timer=setTimeout(flush,3000); }
 addEventListener('pagehide',flush); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flush(); });
 
 /* ── e1-nudge: тихое предложение первой подсказки ── */
@@ -88,12 +88,25 @@ function stepOn(id,t,sd,k){ try{ const x=L.byId(id); if(!x) return false; return
    Дошёл до последнего шага (k = n − 1) — ещё fin {t, sd, n, m}, раз на вариант и режим. Очередь и пачки — как у остальных событий (ev).
    LABC.onStep(f) — подписка (приёмы-ставки new/labbets.js): f(x, prev) после записи; LABC.cur() — последний шаг на экране. */
 const STP={last:null,fin:{}}, STL=[], CAP=900;
+/* ── поведение на шаге (петля обучения, 15.12; сервер: server/lib/agent/learn): одна сводка bhs на шаг — только числа, без текста ──
+   tf — секунд до первого касания, s — секунд на шаге, hq — порядок открытых подсказок (ступени 1–3), rp — сколько раз экран шага перерисовали (повторы),
+   o — исход: adv (пошёл дальше) | done (последний шаг) | give (открыл решение) | self («Решу сам») | leave (ушёл со страницы). Тот же отказ, что у всех событий (optOut). */
+const BH={on:false,key:'',at:0,first:null,hq:'',rp:0,h:0,give:0,self:0,x:null};
+['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,()=>{ if(BH.on&&BH.first==null) BH.first=Math.min(CAP,Math.round((Date.now()-BH.at)/1000)); },{passive:true,capture:true}));
+function bhEnd(o){ if(!BH.on) return; BH.on=false; const x=BH.x; if(!x) return;
+  const out=BH.give?'give':o==='leave'?'leave':BH.self?'self':(o==='adv'&&x.k===x.n-1?'done':o);
+  const e={t:x.t,sd:x.sd,k:x.k,n:x.n,m:x.m,hq:BH.hq,rp:BH.rp,o:out,s:Math.min(CAP,Math.round((Date.now()-BH.at)/1000))}; if(BH.first!=null) e.tf=BH.first; ev('bhs',e); }
+function bhBegin(x){ BH.on=true; BH.x=x; BH.at=Date.now(); BH.first=null; BH.hq=''; BH.rp=0; BH.h=x.h|0; BH.give=0; BH.self=0; }
+function bhHint(h){ h=h|0; if(h>BH.h&&BH.hq.length<8) BH.hq+=String(Math.min(3,h)); BH.h=h; }
+addEventListener('pagehide',()=>bhEnd('leave')); addEventListener('hashchange',()=>{ if(!/^#\/(ng\/rk3\/p\/|ng\/dz|ig)/.test(location.hash)) bhEnd('leave'); });
+
+
 function step(o){ try{ if(!o||o.k==null||o.k<0||!(o.n>0)||o.k>=o.n||!/^(watch|try|dz|sol)$/.test(o.m)) return false;
   const now=Date.now(), x={t:String(o.t),sd:String(o.sd),k:o.k|0,n:o.n|0,m:o.m,h:Math.max(0,o.h|0)}, p=STP.last;
   const same=p&&p.t===x.t&&p.sd===x.sd&&p.m===x.m;
-  if(same&&p.k===x.k){ p.h=x.h; return false; }
+  if(same&&p.k===x.k){ bhHint(x.h); BH.rp++; p.h=x.h; return false; }
   if(same) x.s=Math.min(CAP,Math.max(0,Math.round((now-p.at)/1000)));
-  ev('stp',x); const prev=p; STP.last=Object.assign({at:now,ctx:o.ctx||null},x);
+  bhEnd('adv'); ev('stp',x); bhBegin(x); const prev=p; STP.last=Object.assign({at:now,ctx:o.ctx||null},x);
   const fk=x.t+'|'+x.sd+'|'+x.m; if(x.k===x.n-1&&!STP.fin[fk]){ STP.fin[fk]=1; ev('fin',{t:x.t,sd:x.sd,n:x.n,m:x.m}); }
   STL.forEach(f=>{ try{ f(STP.last,prev); }catch(e){} }); return true; }catch(e){ return false; } }
 const onStep=f=>{ if(typeof f==='function') STL.push(f); };
