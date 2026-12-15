@@ -258,9 +258,11 @@ function createApp(o){
   R['POST /api/auth/email/start']=async(req)=>{ const b=body(req), e=normEmail(b.email);
     if(!mailer.enabled) fail(404,'Вход по почте пока не настроен.');
     if(!okEmail(e)) fail(400,'Проверьте адрес почты.');
-    await limit('emip',maskIp(req.ip),EMAIL_IP,600); await limit('emaddr',C.sha256(e).slice(0,24),5,3600);
+    /* лимиты — по паре IP + адрес (5 в час): чужой адрес с другого IP не заблокировать. Общий потолок на адрес (30 в час) — только от бомбардировки ящика */
+    const ipm=maskIp(req.ip); await limit('emip',ipm,EMAIL_IP,600); await limit('emaddr',C.sha256(ipm+'|'+e).slice(0,24),5,3600); await limit('emaddrall',C.sha256(e).slice(0,24),30,3600);
     const key=emKey(e), member=!!(await store.get('identities',key)), inv=member?null:inviteHash(b.invite);
-    if(!member){ const st=await inviteState(inv); if(!st.ok){ await logLogin(req,null,'email',false,'без приглашения: '+st.why); fail(403,b.invite?st.why:'Регистрация сейчас закрыта.',{needInvite:true}); } }
+    /* ответ одинаков для участника и чужого адреса (нельзя выяснить, кто в клубе): без действующего приглашения письмо не уходит, ответ — тот же. Приглашение проверяет /api/invite/check */
+    if(!member){ const st=await inviteState(inv); if(!st.ok){ await logLogin(req,null,'email',false,'без приглашения: '+st.why); return H.json(200,{ok:true,to:maskEmail(e),minutes:LOGIN_MIN}); } }
     const code=String(require('crypto').randomInt(0,1e6)).padStart(6,'0'), t=now();
     await store.put('botlogin',{id:emRec(e),kind:'emcode',code:C.sha256(code+':'+e),invite:inv,tries:0,exp:t+LOGIN_MIN*60e3,createdAt:t});
     const r=await mailer.send(Object.assign({to:e},LET.loginCode(code,LOGIN_MIN)));
