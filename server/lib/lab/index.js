@@ -24,7 +24,7 @@ const crypto=require('crypto');
 const LAB=require('../../../lk/lib/lab.js');
 const GEN=require('../rk3/gen');
 const ENG=require('../../../lk/lib/rk3engine.js');
-const DAY=864e5, KEEP_DAYS=400, BATCH=20, LIM_IP=3000, LIM_LID=600;
+const DAY=864e5, KEEP_DAYS=400, BATCH=20, LIM_IP=3000, LIM_LID=600, LIM_EV_LID=1500, LIM_EV_IP=20000;   /* LIM_EV_*: событий (не запросов) в час на lid и на сеть /24 */
 const VISIT_PG=['rk3','dz','ng','ig','home','x'];
 
 const clamp=(v,a,b)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.round(+v))):null;
@@ -141,6 +141,9 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
     if(!list.length) fail(400,'Нет событий.');
     /* 07.12: общежитие или вуз за одним NAT — 600 в час на IP мало; 3000 на IP и отдельно 600 в час на анонимный id браузера */
     await limit('lab',maskIp(req.ip)||'?',LIM_IP,3600); await limit('labid',lid,LIM_LID,3600);
+    /* 15.12: считаем события, а не запросы — пачка до 20 событий раньше стоила одну единицу лимита */
+    { const t0=now(), w=Math.floor(t0/3600e3), exp=(w+2)*3600e3, add=async(k,max)=>{ if(typeof store.incr!=='function') return; const c=await store.incr('ratelimit',k+':'+w,'n',list.length,{exp}); if(c>max) fail(429,'Слишком много событий. Подождите немного.',{retry:Math.ceil(((w+1)*3600e3-t0)/1000)}); };
+      await add('labevid:'+lid,LIM_EV_LID); await add('labevip:'+(maskIp(req.ip)||'?'),LIM_EV_IP); }
     const t=now(), arms=LAB.arms(lid,t);
     /* вне экспериментов события не храним: лаборатория — не слежка. Исключение (волна 2): события измерения W0, V6–V7 — до LAB.MEASURE.until */
     const keep=Object.keys(arms).length?list:list.filter(x=>LAB.measuring(x.e,t));
@@ -158,12 +161,18 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
   /* движок РК3 учится на всех: параметры, подогнанные по анонимным «res» всех студентов (lk/lib/rk3engine.js → fit).
      Мало данных или подгонка не лучше стартовых — params: null, сайт работает на стартовых. Считается не чаще раза в 6 часов. */
   let FIT=null;
+  /* замок подгонки (config/lab_rk3fit_lock, 2 мин): параллельные запросы при просроченном кэше не делают каждый свой полный Scan — считает один, остальные ждут итог */
+  async function fitLock(t,c){ try{ const L=await store.get('config','lab_rk3fit_lock'); if(L&&L.until>t) return false;
+      if(L) return !!(await store.update('config','lab_rk3fit_lock',{until:t+120e3,ver:(L.ver||0)+1},{ifEq:{ver:L.ver==null?null:L.ver}}));
+      return !!(await store.put('config',{id:'lab_rk3fit_lock',until:t+120e3,ver:1},{ifNotExists:true})); }catch(e){ return true; } }
+  async function waitFit(t){ for(let i=0;i<8;i++){ await new Promise(r=>setTimeout(r,i<3?50:200)); let c=null; try{ c=await store.get('config','lab_rk3fit'); }catch(e){} if(c&&c.body&&c.at>=t) return {at:c.at,body:c.body}; } return null; }
   R['GET /api/lab/rk3fit']=async()=>{ const t=now();
     /* 11.12: подгонка — полный Scan таблицы lab; кэш был только в памяти экземпляра функции, а их много и они короткоживущие —
        почти каждый заход студента (раз в сутки на браузер) читал всю таблицу, и расход рос вместе с таблицей. Теперь итог
        хранится в config (одна строка на всех): полный Scan — не чаще раза в 6 ч на весь сервер */
     if(!FIT||t-FIT.at>6*3600e3){ let c=null; try{ c=await store.get('config','lab_rk3fit'); }catch(e){}
       if(c&&c.body&&t-c.at<=6*3600e3) FIT={at:c.at,body:c.body};
+      else if(!await fitLock(t,c)){ if(FIT) return json(200,FIT.body,{'Cache-Control':'public, max-age=3600'}); const w=await waitFit(t); if(w) FIT=w; else return json(200,{v:1,at:t,params:null,n:0,students:0,why:'считается'},{'Cache-Control':'no-store'}); }
       else { let r; try{ r=ENG.fit((await load(t)).filter(x=>x.e==='res')); }catch(e){ r={params:null,why:'ошибка подгонки'}; }
         FIT={at:t,body:{v:1,at:t,params:r.params||null,n:r.n||0,students:r.students||0,why:r.why||''}};
         try{ await store.put('config',{id:'lab_rk3fit',at:t,body:FIT.body}); }catch(e){} } }
@@ -204,4 +213,4 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,maskIp}=deps;
       return live.map(x=>LAB.report(LAB.analyze(x,ev,t))).concat(r.attempts.n||r.exam.n?[ENG.checkReport(r)]:[]).join('\n\n'); },
     KEEP_DAYS }; }
 
-module.exports={register,clean,KEEP_DAYS,LIM_IP,LIM_LID};
+module.exports={register,clean,KEEP_DAYS,LIM_IP,LIM_LID,LIM_EV_LID,LIM_EV_IP};
