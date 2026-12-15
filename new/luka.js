@@ -192,12 +192,14 @@ function extras(o){return `${o.attempt?`<div class="lk-q"><button type="button" 
    ${o.go?`<button type="button" class="lk-go" data-go="1">Покажи на чертеже</button>`:''}
    ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
    ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить наставника (без имени)</label>`:''}`;}
+/* id ответа, намерение и «что дальше» от сервера (если вернул) — для оценки 👍/👎 и чипсов продолжения */
+function metaOf(x){if(!x)return null;const sg=Array.isArray(x.suggest)?x.suggest.map(v=>String(v&&v.q||v||'').slice(0,60)).filter(Boolean).slice(0,3):null;return {rid:x.reply_id||x.decision_id||null,intent:String(x.intent||'').slice(0,24),sug:sg&&sg.length?sg:null};}
 function sayHead(html,o){if(o.greet)return;const q=OPEN.lastQ||'';OPEN.lastQ='';
   if(o.typing)return RK3T.lk({q,pend:1});
   if(o.live)return RK3T.lk({q,live:html});
   if(strip(html)&&!o.check&&!o.attempt)remember(q||OPEN.lastText||'',html);
   const mm=o.mm||null;   /* подписи-источники под ответом убраны (решение автора, 01.12) */
-  RK3T.lk({q,h:html+extras(o),hs:html,expect:o.selfx?'Твоя фраза: что и почему':null,bind:el=>{if(!OPEN)return;OPEN.el=el;bindBubble();if(mm&&window.MM)MM.bind(el,mm.x,mm.cb);}});}
+  RK3T.lk({q,h:html+extras(o),hs:html,meta:metaOf(mm&&mm.x),expect:o.selfx?'Твоя фраза: что и почему':null,bind:el=>{if(!OPEN)return;OPEN.el=el;bindBubble();if(mm&&window.MM)MM.bind(el,mm.x,mm.cb);}});}
 /* вопрос из окна Наставника: своя фраза (объясни сам, попытка) или обычный вопрос */
 function input(text,label){const L=here();if(!L)return false;if(!OPEN||OPEN.paper!==L.paper)open(L.paper,L.api);if(!OPEN)return false;
   if(OPEN.selfx){const m=OPEN.selfx;OPEN.selfx=false;OPEN.lastQ=label||text;if(m==='attempt')attemptCheck(text);else selfCheck(text);return true;}
@@ -213,6 +215,9 @@ function chips(){const L=here();if(!L)return [];if(!OPEN||OPEN.paper!==L.paper)o
 function here(){for(let i=PL.length-1;i>=0;i--)if(!PL[i].paper.isConnected)PL.splice(i,1);if(!PL.length)return null;
   const vis=x=>{const r=x.paper.getBoundingClientRect();return r.height>0&&r.bottom>0&&r.top<innerHeight;};
   if(CUR&&CUR.paper.isConnected&&(vis(CUR)||!PL.some(vis)))return CUR;return PL.find(vis)||PL[PL.length-1];}
+/* 15.12: окно Мармелада — «Шаг 3 · название», термин шага для чипса, ref задачи/шага (тот же src, что в событиях) */
+function ux(){const L=here();if(!L)return null;try{const c=ctxOf(L.api),st=c.st||{},b=blocks(st);let term='';try{const g=BR().gloss(strip((st.t||'')+' '+b.what+' '+b.why),1);if(g&&g[0]&&g[0].t)term=String(g[0].t).replace(/\s*\(.*\)$/,'').trim();}catch(e){}
+  const t=String(st.t||'').replace(/[.\s]+$/,'');return {line:c.k?'Шаг '+c.k+(t?' · '+t:''):(c.dz||/^task:/.test(c.src||'')?'Условие задачи':''),place:placeLabel(c),term:term.length<=28?term:'',ref:String(c.src||'').slice(0,60),k:c.k,has3d:!!c.has3d};}catch(e){return null;}}
 function placeText(){const L=here();if(!L)return '';try{return placeLabel(ctxOf(L.api));}catch(e){return '';}}
 function bindBubble(){const {el}=OPEN;
   {const x=el.querySelector('.lk-x');if(x)x.onclick=()=>close();}
@@ -355,7 +360,7 @@ function agentWhere(api){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.wher
 const AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};   /* виды ответа местного движка, которые можно отдать агенту (как mm/engine.js) */
 function agentReady(c){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.canAsk||!M.here||!W||!W.site||!M.canAsk())return false;const h=M.here();return !!h&&h.t===W.site({dz:c.dz,n:c.v,task:(/^task:([^:]+):/.exec(c.src||'')||[])[1]});}catch(e){return false;}}
 async function agentFirst(c,text){if(!agentReady(c))return null;try{const h=window.Marmelad.here(),r=await window.Marmelad.ask(h,{text:String(text).slice(0,1500)}),t=String(r&&r.text||'').trim();
-  return t?{t:'Мармелад',d:'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'наставник по шагу'}],actions:[],decision_id:r.decision_id||null}:null;}catch(e){return null;}}
+  return t?{t:'Мармелад',d:'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'наставник по шагу'}],actions:[],decision_id:r.decision_id||null,reply_id:r.reply_id||null,intent:r.intent||'',suggest:Array.isArray(r.suggest)?r.suggest.slice(0,3):null}:null;}catch(e){return null;}}
 function attach(paper,api){agentWhere(api);if(window.MM_OFF||!paper||paper.querySelector('.lk-b'))return;   /* агент выключен (02.12) — без желе у чертежа */
   if(HEAD()){paper.__lkOn=1;const o=PL.find(x=>x.paper===paper);if(o)o.api=api;else PL.push({paper,api});if(OPEN&&OPEN.paper===paper)open(paper,api);goCmd(api);try{RK3T.sync();}catch(e){}return;}
   /* чертёж перерисован — старые мини-желе остановить */
@@ -371,7 +376,7 @@ function goCmd(api){
     setTimeout(()=>{try{if(gq.step)api.goGlobal(null,gq.step);if(gq.o3d)setTimeout(()=>{api.open3d(null);if(gq.nar)setTimeout(()=>{try{TASK3D.narrate(true);}catch(e){}},700);if(gq.pts&&gq.pts.length)setTimeout(()=>{try{TASK3D.highlight(gq.pts);TASK3D.view('home');}catch(e){}},700);},gq.step?450:0);   /* «Проверь мой лист» → точки замечаний в 3D */}catch(e){}},350);}}catch(e){}
   /* вход в разбор варианта ДЗ — один раз на вариант Мармелад сам предлагает сначала попробовать */
   /* сам не открываюсь: знания — только по запросу (кнопка «Объясни» у шага или касание желе) */}
-self.LUKA={attach,close,explain,origin,open:(p,a)=>open(p,a),ask:(t,l)=>ask(t,l),input,pick,chips,here,placeText,get head(){return HEAD();},_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};
+self.LUKA={ux,attach,close,explain,origin,open:(p,a)=>open(p,a),ask:(t,l)=>ask(t,l),input,pick,chips,here,placeText,get head(){return HEAD();},_match:(t,R,c)=>BR().match(t,R,c),_replies:replies,_command:command,_open:()=>OPEN};
 /* чертежи, отрисованные до загрузки этого файла */
 document.querySelectorAll('.pl-paper,.igb-pic').forEach(p=>{if(p.__lk)attach(p,p.__lk);});
 })();
