@@ -75,7 +75,7 @@ function fromEnv(env){ env=env||{};
     perAll:Math.min(+env.AGENT_TURNS_ALL||3000,6000), evHour:+env.AGENT_EV_HOUR||1500,
     /* потолок ₽ в сутки (МСК) на всё ИИ агента (runtime/rubcap.js): от 80 % — самые дешёвые модели, от 100 % — без модели; AGENT_TURNS_ALL — второй предохранитель (≤ 6000) */
     rubDay:+env.AGENT_RUB_DAY>0?+env.AGENT_RUB_DAY:700, cheapPlanner:env.AGENT_CHEAP_PLANNER||'qwen3.6-35b-a3b', cheapReader:env.AGENT_CHEAP_READER||'aliceai-llm-flash',
-    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), issue:ON.test(String(env.AGENT_ISSUE||'')), ask:ON.test(String(env.AGENT_ASK||'')),
+    share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), issue:ON.test(String(env.AGENT_ISSUE||'')), errRub:env.AGENT_ERR_RUB!=null&&String(env.AGENT_ERR_RUB).trim()!==''&&+env.AGENT_ERR_RUB>=0?+env.AGENT_ERR_RUB:0.05, ask:ON.test(String(env.AGENT_ASK||'')),
     askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
     askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
     askSw:ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_ASK_SW||'').trim())?'model':/^hybrid$/i.test(String(env.AGENT_ASK_SW||'').trim())?'hybrid':ON.test(String(env.AGENT_ASK_SW||''))?'rules':''):'',
@@ -236,6 +236,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   let tseq=0; const tinst=require('crypto').randomBytes(3).toString('hex');   /* без Math.random: не сдвигает поток случайных чисел политики */
   async function tday(x){ const t=now(); try{ await deps.store.put('ag_ix',Object.assign({h:'tday|'+new Date(t).toISOString().slice(0,10).replace(/-/g,''), r:t.toString(36)+'.'+tinst+'.'+(++tseq), t},x)); }catch(e){} }
   /* вне доли выпуска и в контроле — как неизвестный адрес (тот же ответ, что без флага) */
+  /* ход упал: модель могла быть вызвана и оплачена, а трасса потеряна — в потолок ₽ и сводку дня идёт оценка (AGENT_ERR_RUB, по умолчанию 0,05 ₽) */
+  const failCost=async()=>{ const e=a.errRub>=0?a.errRub:0.05; try{ await cap.charge(e); }catch(x){} await tday({err:1, rub:+e.toFixed(4)}); };
   const gate=async sid=>{ if(await armOf(sid)!=='on') fail(404,'Нет такого запроса.'); };
   A['POST /api/agent/iss']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.');
     await limit('agiss',sid,600,3600); const b=body(req)||{}; if(!issOk(b)) fail(400,'Нужны t и seed.');
@@ -265,7 +267,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
       const B=await tierOf();
       try{ o=await B.G.ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
-      catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
+      catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
       const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA);
       /* S5: попадания / промахи кэша (только числа) и ₽ моделей сэндвича — в сводку канарейки; H: ответила ли Haiku (вход / выход), провалы ступени Haiku */
       await tday(Object.assign({ask:1, rub:+rubA.toFixed(4), leaks:(o.trace.leaks||[]).length},B.m!=='normal'?{cap:B.m}:{},sc?{nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{},
@@ -278,7 +280,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
     const B=await tierOf();
     let out; try{ out=await B.G.rt.turn(Object.assign({C,k,mode,text,sid,attempted:b.attempted===true,act},B.m==='off'?{noModel:true}:{})); }
-    catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await tday({err:1}); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
+    catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
     const tr=out.trace, d=tr.decision; await cap.charge(+tr.rub||0);
     await tday(Object.assign({rub:+tr.rub||0, ms:tr.ms|0, leaks:(tr.leaks||[]).length, rej:tr.rejected?1:0, rd:tr.reader&&tr.reader.valid===false?1:0},
       /* лестница: какая ступень ответила по ролям и почему ушли с предыдущих (без модели — только номера и коды) */

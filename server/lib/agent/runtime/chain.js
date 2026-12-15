@@ -98,6 +98,8 @@ function create(o){ o=o||{}; const env=o.env||process.env, now=o.now||Date.now, 
           try{ r=await race(fn(m)(msgs,tools,Object.assign({},q,{timeout:lim,check:undefined})),lim); w=null; }
           catch(e){ r=null; w=why(e); }
           if(r){ rec.rub+=+r.rub||0; await charge(sid,+r.rub||0); }
+          /* таймаут / 5xx / сеть: ответа со счётом нет, но провайдер мог принять запрос — списываем оценку по входным токенам (≈ 3 знака на токен), чтобы трата не ушла мимо счётчика */
+          else if(w==='timeout'||w==='5xx'||w==='net'){ const est=M.rub(m,{prompt_tokens:Math.ceil(JSON.stringify(msgs).length/3),completion_tokens:0},env)||0; rec.rub+=est; await charge(sid,est); }
           if(!w||!RETRY.has(w)||a===1) break;
           left=P.turnMs-(clk()-t0); if(left<1000) break; await wait(w==='429'?2*P.backoff:P.backoff); }
         if(!w&&r){ w=badOut(r,q); if(!w&&typeof q.check==='function'){ try{ w=q.check(r)||null; }catch(e){ w='bad_out'; } } }
