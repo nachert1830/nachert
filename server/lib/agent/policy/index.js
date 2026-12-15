@@ -33,7 +33,7 @@ const slim=c=>{ const o={}; CTX_KEYS.forEach(k=>{ if(c[k]!==undefined) o[k]=c[k]
 function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw new Error('store');
   const o=Object.assign({},T.DEF,opt), name=opt.name||'main', seed=opt.seed==null?1:opt.seed, base=opt.baseline||baseline, now=opt.now||Date.now;
   const consId=name+'|cons';
-  const cons=async()=>(await store.get('ag_cfg',consId))||{id:consId, rho:o.rho0, n:0, sum:0, sq:0};
+  const cons=async()=>Object.assign({id:consId, rho:o.rho0, n:0, sum:0, sq:0},await store.get('ag_cfg',consId)||{});
   const cells=async(a,ctx)=>Promise.all(T.LEVELS.map((f,lv)=>store.get('ag_cell',name+'|'+T.cellId(a,lv,ctx))));
 
   async function decide(ctx){ ctx=ctx||{}; const ok=A.allowed(ctx), cs=await cons();
@@ -59,15 +59,20 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
   /* opt.w ∈ (0, 1] — вес исхода (браузерная проверка — 0,5): доля вклада в счётчики ячеек и в выигрыш ворот ρ */
   async function reward(decision_id,r,ro){ r=+r; if(!(r>=0&&r<=1)) throw new Error('r ∈ [0,1]'); const w=ro&&ro.w!=null?Math.max(0,Math.min(1,+ro.w)):1;
     const d=await store.get('ag_dec',decision_id); if(!d) return {ok:false, why:'нет решения'}; if(d.r!=null) return {ok:false, why:'уже есть'};
-    const rts=now(); await store.update('ag_dec',decision_id,w<1?{r, rts, w}:{r, rts});
+    /* награда принимается один раз: условное обновление (r ещё не записана) — гонка двух ответов не удвоит счётчики */
+    const rts=now(); if(!await store.update('ag_dec',decision_id,w<1?{r, rts, w}:{r, rts},{ifEq:{r:null}})) return {ok:false, why:'уже есть'};
     /* индексы: снять «ждёт», записать журнал для OPE (день награды) — без ученика; ученика добавит награда слоя 5 (reward.run) */
     const rk=ix.rewKey({id:d.id, rts}); await ix.unpend(store,d);
     if(d.by==='student') return {ok:true, student:true, ix:rk};   /* исход записан; политику и OPE выбор студента не учит */
     await ix.rew(store,Object.assign({},d,{r, rts}));
-    for(let lv=0;lv<T.LEVELS.length;lv++){ const cid=name+'|'+T.cellId(d.action,lv,d.ctx), c=(await store.get('ag_cell',cid))||{id:cid, s:0, f:0};
-      c.s+=w*r; c.f+=w*(1-r); await store.put('ag_cell',c); }
+    /* счётчики ячеек — атомарные incr (без get+put: параллельные награды не теряют друг друга) */
+    for(let lv=0;lv<T.LEVELS.length;lv++){ const cid=name+'|'+T.cellId(d.action,lv,d.ctx); await store.incr('ag_cell',cid,'s',w*r); await store.incr('ag_cell',cid,'f',w*(1-r)); }
     /* выигрыш TS над базовой: IPS — r·(TS−base)/p; DR — dm + (r − q̂)·(TS−base)/p (тот же центр, меньше дисперсия) */
-    const st=await cons(), g=w*(o.gain==='dr'&&d.dm!=null?d.dm+(r-d.qa)*(d.pts-d.pb)/d.p:r*(d.pts-d.pb)/d.p); st.n++; st.sum+=g; st.sq+=g*g; st.rho=T.nextRho(st,o); await store.put('ag_cfg',st);
+    const g=w*(o.gain==='dr'&&d.dm!=null?d.dm+(r-d.qa)*(d.pts-d.pb)/d.p:r*(d.pts-d.pb)/d.p);
+    await store.incr('ag_cfg',consId,'n',1); await store.incr('ag_cfg',consId,'sum',g); await store.incr('ag_cfg',consId,'sq',g*g);
+    /* ρ выводится из итогов; запись — CAS по n (итоги не менялись), при гонке — пересчёт по свежим итогам */
+    let st=null; for(let i=0;i<4;i++){ st=await cons(); const rho=T.nextRho(st,o); if(rho===st.rho) break;
+      if(await store.update('ag_cfg',consId,{rho},{ifEq:{n:st.n}})){ st.rho=rho; break; } }
     return {ok:true, rho:st.rho, lb:T.lowerBound(st,o.z), ix:rk}; }
 
   return {decide, reward, state:cons, opts:o}; }

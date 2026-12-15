@@ -34,7 +34,8 @@ function ydbStore(o){
       Object.keys(set).forEach(f=>{ const n='#f'+i, v=':v'+i; i++; names[n]=f; if(set[f]===undefined) rems.push(n); else { vals[v]=marshal(set[f]); sets.push(n+' = '+v); } });
       const conds=[COMPOSITE.has(t)?'attribute_exists(h)':'attribute_exists(id)'];
       Object.keys((opt&&opt.ifEq)||{}).forEach(f=>{ const n='#c'+i, v=':c'+i; i++; names[n]=f; const want=opt.ifEq[f];
-        if(want===null) conds.push('attribute_not_exists('+n+')'); else { vals[v]=marshal(want); conds.push(n+' = '+v); } });
+        if(want===null){ vals[v]={NULL:true}; conds.push('(attribute_not_exists('+n+') OR '+n+' = '+v+')'); } else {   /* null — поля нет или в нём NULL (запись put с null): иначе условие r:null на YDB не сработало бы */
+          vals[v]=marshal(want); conds.push(n+' = '+v); } });
       const body={TableName:name(t),Key:keyOf(t,key),UpdateExpression:[sets.length?'SET '+sets.join(', '):'',rems.length?'REMOVE '+rems.join(', '):''].join(' ').trim(),
         ConditionExpression:conds.join(' AND '),ExpressionAttributeNames:names,ReturnValues:'ALL_NEW'};
       if(Object.keys(vals).length) body.ExpressionAttributeValues=vals;
