@@ -45,3 +45,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .dr-ok{color:#5fd191}:root:not([data-theme=light]) .dr-mid{color:#f0c050}:root:not([data-theme=light]) .dr-gap{color:#ff9a7a}}
 .dr-back{margin:6px 0 24px}
 .rkp-hero a.dr-row,.rkp-hero a.dr-row b,.rkp-hero a.dr-row span,.rkp-hero a.dr-know{color:#fff!important}
+/* 15.12: «Что я о тебе знаю» — маленький значок информации в углу карточки «Твой следующий шаг» */
+.dr-info{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font:italic 600 13px/1 Georgia,serif;color:currentColor;opacity:.45;border:1.5px solid currentColor;text-decoration:none;z-index:2}
+.dr-info:hover,.dr-info:focus-visible{opacity:.85}

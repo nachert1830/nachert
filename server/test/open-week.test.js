@@ -117,3 +117,13 @@ test('Расширенный наставник: модель — у платн�
   const key='rk3kop:'+new Date(c.clock.t+3*3600e3).toISOString().slice(0,10); await c.store.put('ratelimit',{id:key,n:1e6,exp:c.clock.t+864e5});
   r=await ask('p',{consent:true,q:'а можно через другую точку?'}); assert.equal(r.status,200); assert.equal(r.data.src,'budget'); assert.equal(N.calls.length,2);
 });
+
+test('15.12: RK3_OPEN=on — вся подготовка к РК3 бесплатна всем, и без входа: все шаги, пробный билет, теория; info.open',async()=>{
+  const {c}=await setup({RK3_OPEN:'on'}); await stud(c,1,'f');
+  for(const id of WEEK.concat(REST)){ assert.equal((await task(c,id,'f')).status,200,'вошедший: '+id); assert.equal((await task(c,id,'anon')).status,200,'без входа: '+id); }
+  for(const p of ['/api/rk3/ticket?seed=3','/api/rk3/set?kind=all','/api/rk3/topics','/api/rk3/theory']){
+    assert.equal((await c.call('GET',p,undefined,{as:'f'})).status,200,p); assert.equal((await c.call('GET',p,undefined,{as:'anon'})).status,200,'без входа: '+p); }
+  const i=(await c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data;
+  assert.equal(i.open,true); assert.equal(i.free.length,15);
+  const off=await setup({}); assert.equal((await off.c.call('GET','/api/rk3/info',undefined,{as:'anon'})).data.open,false);
+});

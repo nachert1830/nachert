@@ -78,7 +78,7 @@ function weekFromEnv(env){ if(env.RK3_WEEK==='off') return null; const f=Date.pa
 /* подарок заплатившим (08.12): 3 одноразовых промокода для друзей на аккаунт с платным доступом (оплата или место по коду); по подарочному коду — без подарка */
 const GIFT_N=3;
 function fromEnv(env){ env=env||process.env; const u=Date.parse(env.RK3_UNTIL||'');
-  return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'@andrew18m').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300),member:memberList(env.RK3_MEMBER),soon:env.RK3_SOON==='on',week:weekFromEnv(env),gift:env.RK3_GIFT!=='off'}; }
+  return {prices:PRICES(env),until:isFinite(u)?u:0,contact:String(env.RK3_CONTACT||'@andrew18m').slice(0,200),payUrl:String(env.RK3_PAY_URL||'').slice(0,300),member:memberList(env.RK3_MEMBER),soon:env.RK3_SOON==='on',open:/^(1|on|true|yes)$/i.test(String(env.RK3_OPEN||'')),week:weekFromEnv(env),gift:env.RK3_GIFT!=='off'}; }
 /* конец семестра (по Москве): осенний — 10 февраля, весенний — 10 июля; доступ до него, если не задан RK3_UNTIL */
 /* критика 05.12: раньше покупка 11–31 июля давала срок «10 июля» — уже прошедший, доступ закрывался сразу. Теперь — ближайшая граница после t */
 function semesterEnd(t){ const y=new Date(t+3*3600e3).getUTCFullYear(), at=(Y,M)=>Date.UTC(Y,M,10,20,59,59);
@@ -146,8 +146,10 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   const weekOf=t=>{ const w=cfg().week; return w&&t>=w.from&&t<w.until?w:null; };
   async function week(){ try{ const w=weekOf(now()); if(!w) return null; await member0(); return MC&&MC.wk===false?null:w; }catch(e){ return null; } }
   /* 08.12 (решение автора): на неделе шаги 1–6 открыты всем посетителям, без входа */
-  async function freeNow(){ try{ const w=await week(); if(w) return FREE.concat(w.steps.filter(id=>!FREE.includes(id))); }catch(e){} return FREE; }
-  async function member(){ const v=await member0(); try{ const w=await week(); if(w) return v.concat(w.steps.filter(id=>!v.includes(id))); }catch(e){} return v; }
+  /* 15.12 (решение владельца): RK3_OPEN=on — подготовка к РК3 открыта всем бесплатно: все шаги, теория, пробный билет; оплата не нужна */
+  const OPEN=()=>!!cfg().open, ALL=()=>GEN.TOPICS.map(T=>T.id);
+  async function freeNow(){ if(OPEN()) return ALL(); try{ const w=await week(); if(w) return FREE.concat(w.steps.filter(id=>!FREE.includes(id))); }catch(e){} return FREE; }
+  async function member(){ if(OPEN()) return ALL(); const v=await member0(); try{ const w=await week(); if(w) return v.concat(w.steps.filter(id=>!v.includes(id))); }catch(e){} return v; }
   /* аудит п. 7: каждая смена настройки — в журнал (кто, когда, было, стало; последние 50 записей в той же записи config) */
   let WHO='бот';
   async function setOpt(k,v){ const r=(await store.get('config','rk3'))||{id:'rk3'}, was=r[k];
@@ -209,6 +211,8 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
       else if(!r.ips.includes(ip)&&r.ips.length<12) await store.update('rk3seen',id,{ips:r.ips.concat([ip])}); }catch(e){} }
   /* доступ: free — шаг открыт всем; mem — шаг со входом (открыт любому вошедшему); иначе — вошёл, есть доступ, не превышены лимиты */
   async function gate(req,free,mem){ const S=await who(req), ip=maskIp(req.ip)||'?'; if(S&&S.user.role==='admin') await adminFree();
+    if(OPEN()){ if(!S){ await limit('rk3free',ip,600,3600); return S; }   /* всё открыто: гостю — лимит по сети, вошедшему — обычные лимиты */
+      if(S.user.role!=='admin'){ await limit('rk3h',S.user.id,150,3600); await limit('rk3d',S.user.id,700,86400); } await seen(S.user,req); return S; }
     if(free&&!S){ await limit('rk3free',ip,240,3600); return S; }
     if(free&&!has(S.user)) mem=true;   /* вошедший без доступа на бесплатном шаге — лимиты бесплатного аккаунта */
     if(!S) fail(401,req.kicked?kickMsg(req.kicked):mem?'Войди — этот шаг откроется бесплатно.':'Войди, чтобы открыть подготовку к РК3.',{login:true,member:!!mem,kicked:!!req.kicked});
@@ -220,7 +224,7 @@ function register(R,A,D,deps){ const {store,now,fail,json,limit,session,maskIp}=
   const reply=o=>json(200,o,{'Cache-Control':'private, no-store'});
 
   R['GET /api/rk3/info']=async()=>{ const c=cfg(), p=deps.payOn&&deps.payOn(), o=await opts(), w=await week();
-    return json(200,Object.assign({free:await freeNow(),member:await member(),soon:o.soon,prices:c.prices,pay:!!p,contact:o.contact,sbp:o.payUrl,until:untilFrom(now()),topics:topicsPublic(),maxDev:MAX_DEV},
+    return json(200,Object.assign({free:await freeNow(),member:await member(),soon:o.soon,open:OPEN(),prices:c.prices,pay:!!p,contact:o.contact,sbp:o.payUrl,until:untilFrom(now()),topics:topicsPublic(),maxDev:MAX_DEV},
       w?{week:{until:w.until,steps:w.steps}}:{},c.gift!==false?{giftN:GIFT_N}:{}),{'Cache-Control':'no-store'}); };
 
   R['GET /api/rk3/task']=async req=>{ const q0=req.query||{}, id=String(q0.id||''), T=GEN.TOP(id); if(!T) fail(404,'Нет такого шага.');

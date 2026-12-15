@@ -83,6 +83,7 @@ jobs:
           RK3_RUB_5: ${{ vars.RK3_RUB_5 }}
           RK3_RUB_10: ${{ vars.RK3_RUB_10 }}
           RK3_UNTIL: ${{ vars.RK3_UNTIL }}
+          RK3_OPEN: 'on'            # 15.12, решение владельца: подготовка к РК3 бесплатна для всех (без входа и оплаты); off — вернуть платный доступ
           RK3_CONTACT: ${{ vars.RK3_CONTACT }}
           RK3_PAY_URL: ${{ vars.RK3_PAY_URL }}
           RK3_RETURN_URL: ${{ vars.RK3_RETURN_URL }}

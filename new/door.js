@@ -25,14 +25,9 @@ function hub(v,c){ if(!window.RK3E||!c) return;
   else { const k=document.createElement('div'); k.className='dr-k'; k.innerHTML='<span>Твой следующий шаг</span>'; go.parentNode.insertBefore(k,go); }
   let wt=''; try{ wt=RK3E.whyText(main,c.s,NN(c.o)); }catch(e){}
   if(wt){ if(why) why.textContent=wt; else { const p=document.createElement('p'); p.className='rkp-why'; p.textContent=wt; go.after(p); } }
-  /* ещё два хода на сегодня */
-  const more=pl.slice(1).filter(p=>p.kind==='step'&&!c.lock(p.id));
-  const box=document.createElement('div'); box.className='dr-more';
-  box.innerHTML=(more.length?'<p class="dr-h">Потом сегодня</p>'+more.map((p,i)=>{ let w=''; try{ w=RK3E.whyText(p,c.s,NN(c.o)); }catch(e){}
-      return '<a class="dr-row" href="'+STEP(p.id)+'" data-dr="'+i+'"><b>Шаг '+(RK3E.IDS.indexOf(p.id)+1)+' · '+esc(c.title(p.id))+'</b><span>'+esc(w)+'</span></a>'; }).join(''):'')
-    +'<a class="dr-know" href="'+KNOW+'">Что я о тебе знаю →</a>';
-  (why||go).after(box);
-  box.querySelectorAll('[data-dr]').forEach(a=>a.addEventListener('click',()=>{ try{ c.pick(more[+a.dataset.dr]); }catch(e){} }));
+  /* 15.12 (владелец): блока «Потом сегодня» нет; «Что я о тебе знаю» — маленький невзрачный значок ⓘ в углу карточки */
+  if(!hero.querySelector('.dr-info')){ const a=document.createElement('a'); a.className='dr-info'; a.href=KNOW; a.title='Что я о тебе знаю'; a.setAttribute('aria-label','Что я о тебе знаю');
+    a.textContent='i'; if(getComputedStyle(hero).position==='static') hero.style.position='relative'; hero.appendChild(a); }
   /* все темы — под «Все темы ▾» (один тап) */
   const ol=v.querySelector('.rkq-steps'); if(ol&&!ol.closest('.dr-all')){ const d=document.createElement('details'); d.className='dr-all';
     d.innerHTML='<summary>Все темы <i aria-hidden="true">▾</i></summary>'; ol.parentNode.insertBefore(d,ol); d.appendChild(ol); } }

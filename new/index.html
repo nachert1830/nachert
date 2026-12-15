@@ -5814,7 +5814,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <!-- 03.12: стили нового оформления — в head, иначе до их загрузки была видна старая шапка и старая разметка (мигание) -->
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
-<link rel="stylesheet" href="night.css?v=5"><link rel="stylesheet" href="door.css?v=1">
+<link rel="stylesheet" href="night.css?v=5"><link rel="stylesheet" href="door.css?v=2">
 <link rel="stylesheet" href="rk3tutor.css?v=12">
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
@@ -29971,7 +29971,9 @@ const QV=(x,q)=>typeof x==='function'?x(q):x;
 /* 14.12: до ответа сервера — как в прошлый раз (rk3_info), а без памяти (инкогнито) — по часам: в неделю открытых шагов (до 20.12 23:59 МСК) шаги 1–6 открыты сразу, без мелькания замков */
 const WEEK0=Date.now()<Date.parse('2026-12-20T21:00:00Z')?['perp','fig','apex','tsph','tcone','ttor']:['perp'];
 const INFO0=(()=>{ try{ const j=JSON.parse(localStorage.getItem('rk3_info')||'null'); return j&&Date.now()-j.t<6*3600e3&&Array.isArray(j.free)?j:null; }catch(e){ return null; } })();
-const FREE=INFO0?INFO0.free.slice(0,20):WEEK0.slice();   /* без входа: шаг 1 целиком (аудит п. 20); список уточняет сервер (/api/rk3/info → free) */
+/* 15.12 (решение владельца): сервер говорит open — подготовка к РК3 открыта всем бесплатно: без замков, без «купить», теория и пробный билет тоже */
+let OPENALL=!!(INFO0&&INFO0.open);
+const FREE=INFO0?INFO0.free.slice(0,40):WEEK0.slice();   /* без входа: шаг 1 целиком (аудит п. 20); список уточняет сервер (/api/rk3/info → free) */
 /* шаги со входом: открыты любому вошедшему (бесплатный аккаунт). Список присылает сервер (/api/rk3/info → member) —
    владелец меняет его командой бота «/rk3 open …»; здесь — значение по умолчанию до ответа сервера (шаг 1).
    SOON: пока онлайн-оплата не запущена, закрытые шаги — снежная карточка «Остальное будет скоро» вместо цен (/rk3 soon off — продажа) */
@@ -30011,11 +30013,11 @@ function access(force){ accFresh(); if(!force&&ACC) return Promise.resolve(ACC);
   if(!k) return Promise.resolve(ACC={guest:true,access:null,codes:[]});
   return api('/api/rk3/status').then(v=>{ if(accKey()!==k) return access(force); ACC=v; try{ if(v&&v.access) localStorage.setItem('rk3_paid',k); else localStorage.removeItem('rk3_paid'); }catch(_){} try{ sessionStorage.setItem(SSK,JSON.stringify({t:Date.now(),k,v})); }catch(e){} return v; })
     .catch(e=>{ ACC=e.status===401?{guest:true,access:null,codes:[]}:{access:null,codes:[],error:e.message}; return ACC; }); }   /* ACC задан всегда — экраны не перезапрашивают по кругу */
-const paid=()=>{ accFresh(); return !!(ACC&&ACC.access); };
+const paid=()=>{ if(OPENALL) return true; accFresh(); return !!(ACC&&ACC.access); };
 /* 08.12: подсказка для главной — в прошлый раз у этого аккаунта доступ был; замок не мелькает, пока сервер не ответил */
 const paidHint=()=>{ try{ const k=accKey(); return !!k&&localStorage.getItem('rk3_paid')===k; }catch(e){ return false; } };
 /* 14.12: пока сервер не ответил — как в прошлый раз: у заплативших экран сразу открыт, без «загрузки» и замков; ответ «нет» — перерисовать */
-const paidSoft=(redo)=>{ if(paid()) return true; if(ACC||!paidHint()) return false; if(redo) access().then(()=>{ if(!paid()) redo(); }); return true; };
+const paidSoft=(redo)=>{ if(paid()) return true; if(!INFO&&redo) info().then(()=>{ if(OPENALL) redo(); }).catch(()=>{}); if(ACC||!paidHint()) return false; if(redo) access().then(()=>{ if(!paid()) redo(); }); return true; };
 const isFree=id=>FREE.includes(id);
 const isMem=id=>MEMBER.includes(id)&&!isFree(id);
 const signed=()=>!!tok();
@@ -30031,7 +30033,7 @@ const leftTxt=()=>{ const n=paidLeft(); return n+' '+(n%10===1&&n%100!==11?'ша
 /* вход для шага со входом: после входа кабинет вернёт сюда (lk_ret) */
 function loginTo(how,ret){ try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(ret||location.hash||''))); }catch(e){} location.href='../lk/#/login'+(/^(tg|ya|mail)$/.test(how||'')?'/'+how:''); }
 let INFO=null;
-const info=()=>INFO?Promise.resolve(INFO):api('/api/rk3/info').then(j=>{ if(Array.isArray(j.free)) FREE.splice(0,FREE.length,...j.free.slice(0,20)); if(Array.isArray(j.member)) MEMBER=j.member.slice(0,20); if(typeof j.soon==='boolean') SOON=j.soon; try{ localStorage.setItem('rk3_info',JSON.stringify({t:Date.now(),free:FREE.slice(),member:MEMBER.slice(),soon:SOON})); }catch(_){} return INFO=j; }).catch(()=>({prices:{1:199,5:499},pay:false,contact:'',free:FREE,offline:true}));   /* критика 05.12: сбой не запоминаем — следующий экран спросит снова */
+const info=()=>INFO?Promise.resolve(INFO):api('/api/rk3/info').then(j=>{ if(Array.isArray(j.free)) FREE.splice(0,FREE.length,...j.free.slice(0,40)); if(Array.isArray(j.member)) MEMBER=j.member.slice(0,20); if(typeof j.soon==='boolean') SOON=j.soon; OPENALL=j.open===true; try{ localStorage.setItem('rk3_info',JSON.stringify({t:Date.now(),free:FREE.slice(),member:MEMBER.slice(),soon:SOON,open:OPENALL})); }catch(_){} return INFO=j; }).catch(()=>({prices:{1:199,5:499},pay:false,contact:'',free:FREE,offline:true}));   /* критика 05.12: сбой не запоминаем — следующий экран спросит снова */
 /* методика всех шагов для помощника (guide.js читает RK3P.TOPICS) — один раз, при доступе */
 let FULL=false;
 function loadTopics(){ if(FULL||!paid()) return; FULL=true; api('/api/rk3/topics').then(j=>(j.topics||[]).forEach(x=>{ const T=TOP(x.id); if(T) Object.assign(T,x); })).catch(()=>{ FULL=false; }); }
@@ -39515,7 +39517,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="guess.js?v=1" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
-<script src="door.js?v=1" defer></script><!-- «Дверь»: лента «Твой следующий шаг» и «Что я о тебе знаю» (door.js) -->
+<script src="door.js?v=2" defer></script><!-- «Дверь»: лента «Твой следующий шаг» и «Что я о тебе знаю» (door.js) -->
 <script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=4" defer></script>
