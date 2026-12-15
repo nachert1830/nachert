@@ -14,7 +14,9 @@ test('повтор того же исхода (другое серверное �
     assert.equal((await evs(H,s)).length,1,'повтор не задваивается');
     H.c.clock.t+=3600e3; await H.http(s,'POST','/api/agent/ev',{ev:[res({q:'a2'})]});
     assert.equal((await evs(H,s)).length,2,'новая попытка (свой q) — отдельная запись');
-    assert.ok((await evs(H,s)).every(e=>!/\d{9}/.test(e.check_id)),'в cid нет серверного времени'); }finally{ await H.close(); } });
+    /* cid — хеш (hex), в нём случайно бывают 9 цифр подряд: проверяем именно отсутствие серверных времён этого теста (мс, с, base36) */
+    const T=[H.c.clock.t, H.c.clock.t-3600e3, H.c.clock.t-7200e3].flatMap(x=>[String(x), String(Math.floor(x/1000)), x.toString(36)]);
+    assert.ok((await evs(H,s)).every(e=>T.every(v=>String(e.check_id).indexOf(v)<0)),'в cid нет серверного времени'); }finally{ await H.close(); } });
 
 test('строгий режим: kernel только для выданного seed',async()=>{
   const H=await serve({cfg:{agent:{on:true, out:true, issue:true, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6}}}); try{
