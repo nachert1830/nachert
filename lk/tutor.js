@@ -33,9 +33,10 @@ const igModel=(dz,n)=>{ try{ return DZR.get(dz).part(n); }catch(e){ return null;
 
 /* ── запросы ── */
 async function req(m,p,b){ const h={}; if(b) h['content-type']='application/json'; if(tok()) h.authorization='Bearer '+tok();
-  let r; try{ r=await fetch(API+p,{method:m,headers:h,body:b?JSON.stringify(b):undefined,cache:'no-store'}); }
-  catch(e){ const er=new Error('Нет связи с сервером. Проверь интернет и попробуй ещё раз.'); er.net=true; throw er; }
-  const j=await r.json().catch(()=>({}));
+  const ctl=typeof AbortController==='function'?new AbortController():null; let late=false; const tm=setTimeout(()=>{ late=true; if(ctl) ctl.abort(); },30000);   /* 30 с на запрос целиком */
+  let r, j; try{ r=await fetch(API+p,{method:m,headers:h,body:b?JSON.stringify(b):undefined,cache:'no-store',signal:ctl?ctl.signal:undefined}); j=await r.json().catch(()=>({})); }
+  catch(e){ const er=new Error(late?'Сервер не ответил, спроси ещё раз.':'Нет связи с сервером. Проверь интернет и попробуй ещё раз.'); er.net=true; er.timeout=late; throw er; }
+  finally{ clearTimeout(tm); }
   if(!r.ok){ if(r.status===401) LS.set('lk_tok',null); const e=new Error(j.error||('Ошибка '+r.status)); e.status=r.status; e.data=j; throw e; }
   return j; }
 

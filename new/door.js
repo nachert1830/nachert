@@ -35,11 +35,13 @@ function hub(v,c){ if(!window.RK3E||!c) return;
 /* ── (б) «Что я о тебе знаю» ── */
 const STATE={ok:['Освоено','ok'],mid:['В процессе','mid'],gap:['Дыра','gap'],none:['Не начато','none']};
 function serverHTML(j,title){ if(!j||j.agent!==1||!(j.kc||[]).length) return '';
-  const row=k=>'<li><b>'+esc(k.title)+'</b><span class="dr-p dr-'+k.state+'">'+Math.round(k.p*100)+' %</span>'+(k.due!=null&&k.state!=='gap'?'<em>'+(k.due<=0?'пора повторить':'повтор через '+days(k.due))+'</em>':'')+'</li>';
+  /* ответ сервера — не доверенный: state в class — только [a-z_-], числа — через +Number, текст — esc */
+  const cls=s=>String(s==null?'':s).replace(/[^a-z_-]/g,''), nn=v=>{ v=+v; return isFinite(v)?v:0; };
+  const row=k=>'<li><b>'+esc(k.title)+'</b><span class="dr-p dr-'+cls(k.state)+'">'+Math.round(nn(k.p)*100)+' %</span>'+(k.due!=null&&k.state!=='gap'?'<em>'+(nn(k.due)<=0?'пора повторить':'повтор через '+esc(days(nn(k.due))))+'</em>':'')+'</li>';
   const weak=j.kc.filter(k=>k.state!=='ok').slice(0,8), ok=j.kc.filter(k=>k.state==='ok').length;
   return '<section class="dr-box"><h2>Что ещё помнит Мармелад</h2><p class="dr-m">Сводка с сервера — только о тебе. Освоено понятий: <b>'+ok+'</b> из '+j.kc.length+' встреченных.</p>'
     +(weak.length?'<ul class="dr-ls">'+weak.map(row).join('')+'</ul>':'')
-    +((j.errors||[]).length?'<h3>Ошибки, которые повторяются</h3><ul class="dr-ls">'+j.errors.map(e=>'<li><b>'+esc(e.title)+'</b><em>'+e.n+' '+(e.n%10===1&&e.n%100!==11?'раз':'раза')+'</em></li>').join('')+'</ul>':'')+'</section>'; }
+    +((j.errors||[]).length?'<h3>Ошибки, которые повторяются</h3><ul class="dr-ls">'+j.errors.map(e=>'<li><b>'+esc(e.title)+'</b><em>'+nn(e.n)+' '+(nn(e.n)%10===1&&nn(e.n)%100!==11?'раз':'раза')+'</em></li>').join('')+'</ul>':'')+'</section>'; }
 
 function know(v,c){ const title=c.title;
   let K=null; if(window.RK3E){ try{ K=RK3E.know(c.s,c.o); }catch(e){} }

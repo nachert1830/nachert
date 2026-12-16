@@ -61,14 +61,17 @@ async function runTutor(browser){
     r.writeHead(200,{'Content-Type':TY[path.extname(p)]||'application/octet-stream'}); r.end(b); });
   API=await listen(apiSrv); SITE=await listen(siteSrv);
   const cfg={dev:true,origin:API,secure:false,botToken:'1:x',botName:'b',webhookSecret:'s',adminTg:['1000001'],mainUrl:SITE,week1:'',yandex:{clientId:'',secret:''},adminYa:[],fronts:[API,SITE],frontUrl:SITE+'/lk/',openSignup:true,
-    tutor:TUTOR.fromEnv({PROXYAPI_KEY:'px-test',TUTOR_CACHE:'off'})};
+    tutor:TUTOR.fromEnv({FOREIGN_AI:'on',PROXYAPI_KEY:'px-test',TUTOR_CACHE:'off'})   /* с 13.12 зарубежная модель включается только FOREIGN_AI=on (server/lib/tutor/llm.js pxKey) */};
   const app=createApp({cfg,store,log:{log(){},error(){}},bot:botClient({dev:true,outbox:[]}),fetch:fakeModel(mlog)});
   async function session(id,name){ const act=await app.onUpdate({message:{from:{id,first_name:name},chat:{id},text:'/start login'}}); const t=act.reply_markup.inline_keyboard[0][0].url.split('#/tg/')[1];
     const res=await app.handle({method:'POST',path:'/api/auth/bot/redeem',query:{},headers:{origin:SITE,'content-type':'application/json'},body:JSON.stringify({token:t,confirm:true,consent:{terms:true,pd:true}}),ip:'127.0.0.1',cookies:{}});
     return JSON.parse(res.body).session; }
   const ctxs=[], page=async(o,who)=>{ const c=await browser.newContext(Object.assign({bypassCSP:true},o));   /* waitForFunction в новых Playwright исполняет код через eval — CSP страницы его запрещает */ ctxs.push(c); await c.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
     /* окно согласия на статистику закрыто (пока оно открыто, кнопка наставника спрятана — проверяет tests/new-copy.js) */
-    await c.addInitScript(()=>{ try{ localStorage.setItem('nch2_ck','n'); localStorage.setItem('nch-preview-ok','1'); }catch(e){} }); const p=await c.newPage(); p.on('pageerror',e=>errs.push(who+': '+e.message)); return p; };
+    await c.addInitScript(()=>{ try{ localStorage.setItem('nch2_ck','n'); localStorage.setItem('nch-preview-ok','1'); }catch(e){}
+      /* с 14.12 на ДЗ окно ведёт Мармелад (LUKA, lkHere()) — заслонки dzGate с «Согласен — начать» там нет, согласие спрашивается галочкой в самом окне.
+         Этот тест проверяет собственное окно наставника (rk3tutor.js: dzGate, setConsent, действия на чертеже), поэтому агент у чертежа выключен (localStorage mm_off=1 → MM_OFF) */
+      localStorage.setItem('mm_off','1'); }); const p=await c.newPage(); p.on('pageerror',e=>errs.push(who+': '+e.message)); return p; };
   try{
     const st=await session(3003,'Аня');
     /* гость */
@@ -133,12 +136,13 @@ async function runTutor(browser){
       if(!/шаг 7/.test(String(lastAsk&&lastAsk.messages[0].content))) B('начерт: модель знает шаг студента','нет «шаг 7» в карточке');
       if(!/Начертательная геометрия, ДЗ №3/.test(String(lastAsk&&lastAsk.messages[0].content))) B('начерт: карточка варианта','нет');
       /* фото: эталон — черновик листа */
-      await ng.setInputFiles('[data-file]',path.join(ROOT,'og.jpg')); await ng.waitForSelector('[data-pv] img',{timeout:5000});
+      /* 06.12 (решение автора): проверки по фото в окне нет — поля [data-file] нет; блок выполняется, только если оно вернётся */
+      const hasPh=!!(await ng.$('[data-file]')); if(hasPh){ await ng.setInputFiles('[data-file]',path.join(ROOT,'og.jpg')); await ng.waitForSelector('[data-pv] img',{timeout:5000}); }
       const nEyes=mlog.filter(b=>Array.isArray(b.messages[1]&&b.messages[1].content)).length;
       await ng.fill('.rk3t textarea','начерт лист'); await ng.press('.rk3t textarea','Enter');
       await ng.waitForFunction(()=>document.querySelectorAll('.rk3t-m.ai:not(.pend)').length===4,null,{timeout:30000}).catch(()=>B('начерт: ответ по фото','нет'));
       const eyes=mlog.filter(b=>Array.isArray(b.messages[1]&&b.messages[1].content))[nEyes];
-      if(!eyes) B('начерт: фото ушло глазам','нет'); else { if(!/эпюре Монжа/.test(eyes.messages[0].content)) B('начерт: глаза — промпт эпюра','нет');
+      if(!hasPh){} else if(!eyes) B('начерт: фото ушло глазам','нет'); else { if(!/эпюре Монжа/.test(eyes.messages[0].content)) B('начерт: глаза — промпт эпюра','нет');
         const imgs=eyes.messages[1].content.filter(c=>c.type==='image_url').map(c=>c.image_url.url); if(imgs.length!==2||imgs[1].length<20000) B('начерт: эталон — черновик листа','нет или пустой'); } }
     /* ИГ №5: шаги по элементам детали — IGUI.player */
     { const ig=await page({viewport:{width:1280,height:860}},'ИГ №5'); await ig.goto(SITE+'/new/#/ig5/1'); await ig.evaluate(t=>localStorage.setItem('lk_tok',t),st); await ig.reload();

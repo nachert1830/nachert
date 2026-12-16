@@ -190,7 +190,7 @@ function readSSE(r,onDelta,onWait){ const rd=r.body.getReader(), dec=new TextDec
   const pump=()=>rd.read().then(x=>{ if(x.value){ buf+=dec.decode(x.value,{stream:true}); let i; while((i=buf.indexOf('\n\n'))>=0){ ev(buf.slice(0,i)); buf=buf.slice(i+2); } }
     if(x.done){ if(buf.trim()) ev(buf); return done||(txt?{answer:txt,actions:[],partial:true}:{error:'Ответ оборвался.'}); } return pump(); });
   return pump(); }
-function ask0(C,q,hist,signal,onDelta,onWait){ const a=API(); if(!a) return Promise.reject(Object.assign(new Error('Нет связи с сервером.'),{status:0}));
+function ask0(C,q,hist,outer,onDelta,onWait){ const a=API(); if(!a) return Promise.reject(Object.assign(new Error('Нет связи с сервером.'),{status:0}));
   const body={q,consent:true,stream:true,hist};
   if(C.kind==='ticket') body.ticket={seed:C.seed,L:L||'А',open:!!C.open};
   else if(C.kind==='rk2') Object.assign(body,{rk2:{id:C.id,j:C.j},k:C.k});
@@ -198,10 +198,17 @@ function ask0(C,q,hist,signal,onDelta,onWait){ const a=API(); if(!a) return Prom
   else Object.assign(body,{id:C.id,seed:C.seed,hard:!!C.hard,k:C.k,mode:C.mode,rev:!!C.rev});
   if(C.me) body.me=C.me;   /* профиль: номера пройденных шагов, ответы на вопросы шага, подсказки — тексты собирает сервер */
   const h={'content-type':'application/json',accept:'text/event-stream, application/json'}, t=tok(); if(t&&/^[A-Za-z0-9_-]{20,64}$/.test(t)) h.authorization='Bearer '+t;
-  return fetch(a+'/api/rk3/ask',{method:'POST',headers:h,body:JSON.stringify(body),credentials:'omit',cache:'no-store',signal}).then(r=>{ const ct=String(r.headers.get('content-type')||'');
-    if(r.ok&&/event-stream/.test(ct)&&r.body&&r.body.getReader) return readSSE(r,onDelta,onWait);
+  /* таймаут 30 с без байта/дельты (сброс на каждый delta/wait); по таймауту — status 0, как обрыв связи → fallback('') */
+  const ctl=typeof AbortController==='function'?new AbortController():null; let late=false, tm=0; const arm=()=>{ clearTimeout(tm); tm=setTimeout(()=>{ late=true; if(ctl) ctl.abort(); },30000); };
+  if(outer&&ctl){ if(outer.aborted) ctl.abort(); else outer.addEventListener('abort',()=>ctl.abort()); }
+  const signal=ctl?ctl.signal:outer; arm();
+  const onD=t=>{ arm(); if(onDelta) onDelta(t); }, onW=t=>{ arm(); if(onWait) onWait(t); };
+  const lateErr=()=>Object.assign(new Error('Сервер не ответил, спроси ещё раз.'),{status:0,timeout:true});
+  return fetch(a+'/api/rk3/ask',{method:'POST',headers:h,body:JSON.stringify(body),credentials:'omit',cache:'no-store',signal}).then(r=>{ arm(); const ct=String(r.headers.get('content-type')||'');
+    if(r.ok&&/event-stream/.test(ct)&&r.body&&r.body.getReader) return readSSE(r,onD,onW);
     return r.json().catch(()=>({})).then(j=>{ if(!r.ok) throw Object.assign(new Error(j.error||'Ошибка '+r.status),{status:r.status,data:j}); return j; }); },
-    e=>{ if(e&&e.name==='AbortError') throw e; throw Object.assign(new Error('Нет связи с сервером.'),{status:0}); }); }
+    e=>{ if(late) throw lateErr(); if(e&&e.name==='AbortError') throw e; throw Object.assign(new Error('Нет связи с сервером.'),{status:0}); })
+    .then(j=>{ clearTimeout(tm); return j; },e=>{ clearTimeout(tm); if(late&&!(e&&e.timeout)) throw lateErr(); throw e; }); }
 /* ДЗ: агент наставника (/api/tutor/*) — ответ целиком, с действиями на чертеже и пометкой «сверено» */
 const DZS={};   /* состояние наставника по варианту: {on, consent, ru, mode, msgs, err} */
 function dzKey(C){ return C.dz+':'+C.n; }
@@ -462,7 +469,7 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
   const hist=[]; for(let j=0;j+1<T.m.length;j++){ const a=T.m[j], b=T.m[j+1]; if(a.role==='me'&&b.role==='ai'&&b.t&&!b.loc&&!b.err) hist.push({q:a.q||a.t,a:b.t.slice(0,1500)}); }
   T.m.push({role:'me',t:o.label||q,q,w:whereLine(C)}); const m={role:'ai',t:'',pend:1,rq:q,ref:refOf(C)}; T.m.push(m); const i=T.m.length-1; render();
   const ctl=typeof AbortController==='function'?new AbortController():null; BUSY=ctl; const t0=Date.now(); m.abortFn=()=>{ try{ ctl&&ctl.abort(); }catch(e){} }; wdStart(m);
-  const TY=typer(i,m), fin0=()=>{ wdStop(); delete m.pend; delete m.slow; delete m.abortFn; if(BUSY===ctl) BUSY=null; save(); upd(i,m); announce(m.err||m.t); }, fin=()=>{ if(!m.t){ fin0(); return; } const g=m.t; TY.set(g); TY.done(()=>{ m.t=g; fin0(); }); };
+  const TY=typer(i,m), fin0=()=>{ wdStop(); delete m.pend; delete m.slow; delete m.abortFn; if(BUSY===ctl) BUSY=null; save(); { let same=true; try{ const C2=ctx(); same=!!C2&&keyOf(C2)===keyOf(C); }catch(e){} if(same) upd(i,m); else render(); }   /* задачу сменили во время ответа: журнал и заголовок — на текущую, а не на ту, где спросили */ announce(m.err||m.t); }, fin=()=>{ if(!m.t){ fin0(); return; } const g=m.t; TY.set(g); TY.done(()=>{ m.t=g; fin0(); }); };
   /* сбой модели, бюджет, выключатель — без слов «недоступен»: ответ из разбора этого шага, а нет его — подсказка, где смотреть */
   const fallback=why=>{ const t=local(q,C); if(t){ m.t=t; m.loc=1; } else if(why) m.err=why; else { m.t='Это разобрано в «Как начертить и почему» к шагу — открой его под чертежом. А если спросишь про конкретную точку или линию, отвечу точнее.'; m.loc=1; }
     /* без модели «покажи в 3D» всё равно открывает модель на этом шаге */
