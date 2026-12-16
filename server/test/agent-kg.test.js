@@ -83,9 +83,9 @@ test('путь от ошибки к понятиям; доля невыводи�
   const er=g.nodes.filter(n=>n.type==='error'), none=er.filter(n=>!K.path(n.id).length);
   assert.ok(K.path('error:rk3/plane.0/err').some(r=>r.id==='concept:teorema-proecirovanii-pryamogo-ugla'));
   for(const n of er) for(const r of K.path(n.id)) assert.ok(['concept','method'].includes(K.node(r.id).type));
-  assert.equal(er.length,274,'ошибок в графе (233 текстовых + 41 мутант misc)');
+  assert.equal(er.length,275,'ошибок в графе (234 текстовых + 41 мутант misc)');
   assert.equal(none.length,26,'ошибок без «лечения» (нет упоминания понятия ни в ошибке, ни в «почему так» шага; 12.12: 32 → 26 — в текст неверного варианта добавлен вопрос и верный ответ)');
-  assert.equal(g.dropped.filter(x=>x.id.startsWith('error:')).length,66,'ошибок без шага (короткие варианты вроде «2d», «Всё верно»)');
+  assert.equal(g.dropped.filter(x=>x.id.startsWith('error:')).length,65,'ошибок без шага (короткие варианты вроде «2d», «Всё верно»)');
 });
 
 test('API: node, out, in, prerequisites, stats', ()=>{

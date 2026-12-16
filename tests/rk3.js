@@ -244,7 +244,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
     if(!why) return 'нет «почему так?» на шагах разбора';
     const t=document.querySelector('.rkp-solt').innerText; if(/Ответ\./.test(t)) return 'на последнем шаге — «Ответ»';
     if(!document.querySelector('[data-qkey="fin"]')) return 'нет «найди ошибку» в конце';
-    return document.querySelector('.rk3-ans')&&/Главное/.test(document.querySelector('.rk3-ans').innerText)?null:'нет «Главного» на последнем шаге'; },'шаг «Вершина на другой прямой»');
+    return document.querySelector('.rk3-ans')&&/Главное/.test(document.querySelector('.rk3-ans').innerText)?null:'нет «Главного» на последнем шаге'; },'шаг «Построение вершины на заданной прямой»');
   /* «Решу сам» на условии: шаг скрыт до «Сверить», подсказка — действие шага, в конце «Сошлось?» → повтор */
   await chk('#/ng/rk3/p/perp',()=>{ const N=+document.querySelector('.gp-bar').getAttribute('aria-valuemax');
     const ts=document.querySelector('[data-smode="try"]'); if(!ts) return 'нет «Решу сам» на условии'; ts.click();
