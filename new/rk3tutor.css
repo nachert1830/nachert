@@ -269,4 +269,6 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
   html.rk3t-open:not(.rk3t-full) body .nav-bot .nv-grp{display:flex!important;flex-direction:column!important;gap:4px;width:100%;padding:0!important;border:0!important;box-shadow:none!important;background:none!important}
   html.rk3t-open:not(.rk3t-full) body .nav-bot a.nv{flex:none!important;width:40px!important;height:40px!important;min-width:0;padding:0!important;justify-content:center;border-radius:50%!important}
   html.rk3t-open:not(.rk3t-full) body .nav-bot a.nv .ns{display:none!important}
+  /* плашка cookie — слева от окна Мармелада, кнопки не перекрыты */
+  html.rk3t-open:not(.rk3t-full) .ckn{right:calc(var(--rk3tw) + 32px);left:68px}
 }
