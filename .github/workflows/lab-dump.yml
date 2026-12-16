@@ -1,0 +1,39 @@
+name: Лаборатория — зашифрованная выгрузка для разбора
+# По пушу этого файла или tools/lab/dump-*: таблица lab и журнал наставника РК3 → шифр открытым ключом tools/lab/dump-pub.pem → артефакт на 1 день.
+# Без закрытого ключа артефакт не читается; в лог — только число строк.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths: ['.github/workflows/lab-dump.yml','tools/lab/dump-db.js','tools/lab/dump-pub.pem']
+permissions:
+  contents: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Доступ к базе функции
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          umask 077; printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          "$HOME/yc/bin/yc" config set endpoint api.cloud.yandex.net:443
+          node server/tools/agent-env.js "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Выгрузка и шифр
+        run: node tools/lab/dump-db.js dump.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab-dump
+          path: dump.bin
+          retention-days: 1
