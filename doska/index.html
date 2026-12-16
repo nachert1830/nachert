@@ -1,0 +1,53 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Чертёжная доска · Начерт</title>
+<!-- страница не афишируется: в поиск не попадает, с сайта на неё нет ссылок -->
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f3f7fc">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/osifont-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="doska.css">
+</head><body>
+<canvas id="cv" aria-label="Лист для черчения"></canvas>
+
+<header class="top" id="top">
+  <a class="brand" href="/new/" title="На сайт"><span class="logo">Н</span><span class="bt">Доска</span></a>
+  <input class="sname" id="sname" value="Лист" aria-label="Название листа" spellcheck="false">
+  <span class="saved" id="saved"></span>
+  <div class="sp"></div>
+  <button class="ib" id="bUndo" title="Отменить (Ctrl+Z)" aria-label="Отменить"></button>
+  <button class="ib" id="bRedo" title="Вернуть (Ctrl+Shift+Z)" aria-label="Вернуть"></button>
+  <span class="sep"></span>
+  <button class="tb" id="bXYZ" title="Точка по координатам (Q)"><i></i><span>Точка xyz</span></button>
+  <button class="tb" id="bTasks" title="Задачи"><i></i><span>Задачи</span></button>
+  <button class="tb" id="bTaskPanel" title="Условие" hidden><i></i><span>Условие</span></button>
+  <button class="tb" id="bMenu" title="Лист, экспорт, настройки"><i></i><span>Лист</span></button>
+</header>
+
+<nav class="tools" id="tools" aria-label="Инструменты"></nav>
+<div class="ctx" id="ctx"></div>
+<div class="zoom" id="zoom">
+  <button class="ib" id="bZout" aria-label="Уменьшить">−</button>
+  <button class="zl" id="bFit" title="Показать всё (F)">100%</button>
+  <button class="ib" id="bZin" aria-label="Увеличить">+</button>
+</div>
+<div class="coord" id="coord"></div>
+<aside class="task" id="task" hidden></aside>
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fImg" accept="image/*" hidden>
+<input type="file" id="fJson" accept=".json,application/json" hidden>
+
+<script src="../kernel/dz.js"></script>
+<script src="../dz/ng/1/variants.js"></script>
+<script src="../dz/ng/2/variants.js"></script>
+<script src="../dz/ng/3/variants.js"></script>
+<script src="../dz/ng/5/variants.js"></script>
+<script src="geom.js"></script>
+<script src="tasks.js"></script>
+<script src="app.js"></script>
+</body></html>
