@@ -21,6 +21,8 @@
 'use strict';
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ссылка из данных/ответа — только своя (#…, /…, ../…) или https: — никаких javascript:, data:, //чужой */
+const safeHref=h=>/^(#|\/(?!\/)|\.\.?\/|https:\/\/)/.test(String(h==null?'':h).trim())?String(h).trim():'#';
 const BR=()=>window.BRAIN;
 /* 06.12: один агент — звезда Наставника (rk3tutor.js). Своей кнопки и своего окна у чертежа больше нет: всё, что Мармелад говорит, уходит
    в окно Наставника (RK3T.lk), а вопросы из него приходят сюда (LUKA.input). Без rk3tutor.js — старое облачко. */
@@ -107,8 +109,11 @@ async function ai(c,text,signal){const t=(()=>{try{return localStorage.getItem('
   if(!W&&window.MM)return {mm:true};
   if(!W||!API())return {text:'Не знаю точно — в шагах и словаре на это ответа нет. Записал вопрос. '+ASK_HTML+'?',miss:true};
   if(!t)return {mm:true};   /* без входа — движок сценариев и старшая модель через /api/mm/ask (new/mm/engine.js) */
+  /* таймаут 30 с (AbortController); внешний signal (пользователь нажал «стоп») пробрасывается */
+  const ctl=typeof AbortController==='function'?new AbortController():null; let late=false; const tm=setTimeout(()=>{late=true;if(ctl)ctl.abort();},30000);
+  if(signal&&ctl){if(signal.aborted)ctl.abort();else signal.addEventListener('abort',()=>ctl.abort());}
   try{const r=await fetch(API()+'/api/tutor/chat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},cache:'no-store',
-      body:JSON.stringify({dz:W.dz,n:W.n,text,step:W.step,mode:MODE()}),signal:signal||undefined});
+      body:JSON.stringify({dz:W.dz,n:W.n,text,step:W.step,mode:MODE()}),signal:ctl?ctl.signal:(signal||undefined)});
     const j=await r.json().catch(()=>({}));
     if(r.status===401)return {text:'Сессия закончилась — <a href="../lk/#/login">войди снова</a>.',login:true};
     if(j.needAiConsent)return {consent:true};
@@ -118,9 +123,11 @@ async function ai(c,text,signal){const t=(()=>{try{return localStorage.getItem('
     /* сервер пропускает ответ через фильтр честности: verdict, sources */
     if(j.verdict==='unknown'||!String(j.reply||'').trim())return {text:'Не знаю точно. '+ASK_HTML+'?',miss:true};
     return {text:esc(j.reply||'').replace(/\n/g,'<br>'),actions:j.actions||[],id:j.id,ai:true,verified:!!j.verified,sources:(j.sources||[]).map(x=>typeof x==='string'?{label:x}:x)};}
-  catch(e){if(signal&&signal.aborted)return {aborted:true};return {text:'Нет связи. Проверь интернет и спроси ещё раз.',miss:true};}}
+  catch(e){if(late)return {text:'Сервер не ответил, спроси ещё раз.',miss:true};if(signal&&signal.aborted)return {aborted:true};return {text:'Нет связи. Проверь интернет и спроси ещё раз.',miss:true};}
+  finally{clearTimeout(tm);}}
 async function consent(){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})();
-  try{await fetch(API()+'/api/me/profile',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({ai:true})});return true;}catch(e){return false;}}
+  const ctl=typeof AbortController==='function'?new AbortController():null, tm=setTimeout(()=>{if(ctl)ctl.abort();},15000);
+  try{const r=await fetch(API()+'/api/me/profile',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({ai:true}),signal:ctl?ctl.signal:undefined});return !!r.ok;}catch(e){return false;}finally{clearTimeout(tm);}}
 
 /* ═══ облачко ═══ */
 let OPEN=null;   /* {el, paper, api, c, R} — одно облачко на странице */
@@ -159,7 +166,7 @@ function tryFirst(paper,api){if(/[?&]warm=1/.test(location.search))return;   /* 
   const c=ctxOf(api);if(!c.dz||!c.v||c.k>1)return;const key=c.dz+':'+c.v, seen=LS.get('mm_tryoff',{});if(seen[key])return;seen[key]=Date.now();LS.set('mm_tryoff',seen);
   open(paper,api);if(!OPEN)return;OPEN.attempt=true;
   say('Прежде чем смотреть разбор — попробуй сам: скажи одной фразой, с чего начнёшь'+(c.first?' (первый шаг называется по-своему — не подглядывай)':'')+'. Или начерти первый шаг на листе.',{attempt:true});}
-const srcHTML=S=>S&&S.length?`<div class="lk-src"><span>${OPEN&&OPEN.verified===false?'источник:':'✓ сверено:'}</span>${S.slice(0,3).map(s=>s.step!=null?`<button type="button" data-gostep="${+s.step}">${esc(s.label)}</button>`:s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:'';
+const srcHTML=S=>S&&S.length?`<div class="lk-src"><span>${OPEN&&OPEN.verified===false?'источник:':'✓ сверено:'}</span>${S.slice(0,3).map(s=>s.step!=null?`<button type="button" data-gostep="${+s.step}">${esc(s.label)}</button>`:s.href?`<a href="${esc(safeHref(s.href))}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:'';
 function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;if(OPEN.head)return sayHead(html,o);const {el,R,used}=OPEN;{const pl=el.querySelector('.lk-pool');if(pl)OPEN.poolX=pl.scrollLeft;}
   /* лесенка в «Наставнике»: ступень видна, только когда взята предыдущая (намёк → почему → шаг → числа) */
   const coach=MODE()==='coach', has=id=>R.some(r=>r.id===id), lock=id=>{const i=LADDER.indexOf(id);if(!coach||i<1)return false;for(let j=i-1;j>=0;j--)if(has(LADDER[j]))return !used.has(LADDER[j]);return false;};

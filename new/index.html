@@ -31502,7 +31502,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=25"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=4"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=2"></script><script src="ring.js?v=7"></script>
+<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=26"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=4"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=2"></script><script src="ring.js?v=7"></script>
 <script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=7"></script><script src="prepdz.js?v=6"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -32474,8 +32474,7 @@ FX.loadViews=function(force){
 /* пока страница на экране — число обновляется само, раз в минуту; и сразу, когда к ней вернулись: приложение с рабочего стола
    и вкладка в фоне не перезагружаются, а таймеры в фоне браузер замораживает — без этого там стояло старое число */
 const viewsTick=()=>{ try{ if(document.visibilityState==='visible'&&document.querySelector('[data-views],[data-odo]')) FX.loadViews(true); }catch(e){} };
-setInterval(()=>{ try{ if(document.visibilityState==='visible'&&document.querySelector('[data-odo]')) FX.loadViews(true); }catch(e){} },20e3);
-setInterval(viewsTick,15e3);   /* копия: счётчик живой — раз в 15 с, пока страница на экране */
+setInterval(viewsTick,60e3);   /* один таймер — раз в минуту, пока страница на экране (раньше было два: 20 с и 15 с) */
 document.addEventListener('visibilitychange',viewsTick); window.addEventListener('pageshow',viewsTick); window.addEventListener('focus',viewsTick); window.addEventListener('online',viewsTick);
 
 /* ── «Задача №…» — самый частый сценарий: студент знает номер задачи из тетради ── */
@@ -39501,14 +39500,14 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/ask.js?v=6" defer></script>
 <!-- 03.12: один наставник на всём сайте. Окно — rk3tutor.js (РК3, РК2, ДЗ); ../lk/tutor.js без своего окна даёт ему руки на чертеже ДЗ
      (шаг плеера, подсветка точек, надписи, 3D) — docs/AGENT.md -->
-<script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=7" defer></script>
+<script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=8" defer></script>
 <script src="voice.js?v=8" defer></script>
 <script src="origin.js?v=2" defer></script>
-<script src="luka.js?v=32" defer></script>
+<script src="luka.js?v=33" defer></script>
 <script src="guide.js?v=15" defer></script>
 <!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="tutorstar.js?v=1" defer></script>
-<script src="rk3tutor.js?v=26" defer></script>
+<script src="rk3tutor.js?v=27" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=7" defer></script>
 <script src="lab.js?v=7" defer></script>
@@ -39520,7 +39519,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="guess.js?v=1" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
-<script src="door.js?v=2" defer></script><!-- «Дверь»: лента «Твой следующий шаг» и «Что я о тебе знаю» (door.js) -->
+<script src="door.js?v=3" defer></script><!-- «Дверь»: лента «Твой следующий шаг» и «Что я о тебе знаю» (door.js) -->
 <script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=4" defer></script>

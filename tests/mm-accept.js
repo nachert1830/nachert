@@ -98,9 +98,13 @@ const GEO_T={plane:'plane',nvTriangle:'nv',linePlane:'intersection',twoPlanes:'i
       setTimeout(()=>{ const st=TASK3D.state(); r({ok:st.open&&/edge:pl:Σ/.test(st.view)&&st.hl.includes('pl:Σ'),st:{open:st.open,view:st.view,hl:st.hl}}); },2000); }));
     res.push({ctx:'ДЗ 5, 3D',q:'почему плоскость Σ проецирующая → «посмотреть вдоль»',exp:'plane',act:'3d',got:shown.ok?'plane':'нет: '+JSON.stringify(shown),how:'3d'});
     /* два вопроса подряд — под каждым свой ответ (локальный каскад через модель диалога) */
-    const two=await page.evaluate(()=>{ const out=[]; const d=MMD.create({noAuto:true,render:t=>{ if(t.state==='done') out.push([t.q,t.a&&t.a.t,t.a&&t.a.unit]); }});
-      d.ask('покажи прямую AB'); d.ask('покажи плоскость Σ'); d.ask('а почему?'); d.ask('какая погода завтра'); return out; });
-    const okTwo=two.length===4&&/AB/.test(two[0][1])&&/Σ/.test(two[1][1])&&/Σ/.test(two[2][1]+two[2][2])&&!/Σ|AB/.test(String(two[3][1]));
+    let two=await page.evaluate(()=>{ const out=[]; const d=MMD.create({noAuto:true,render:t=>{ if(t.state==='done') out.push([t.q,t.a&&t.a.t,t.a&&t.a.unit]); }});
+      d.ask('покажи прямую AB'); d.ask('покажи плоскость Σ'); d.ask('а почему?'); const last=d.ask('какая погода завтра'); const st=last.state; d.abort(); return {out,st}; });
+    /* «погода» — вне курса: с 03.12 старшая модель включена по умолчанию (mm/dialog.js consent()), поэтому вопрос уходит в MM.deep
+       асинхронно и в синхронном срезе остаётся ходом «думаю» (а не готовым ответом). Устаревшим был прежний ожидаемый результат
+       «4 готовых ответа сразу». Проверяем главное: «погода» не получает ответ про AB/Σ (контекст не «залипает») и не смешивается с прошлым. */
+    const ans=two.out, okTwo=ans.length>=3&&/AB/.test(ans[0][1])&&/Σ/.test(ans[1][1])&&/Σ/.test(ans[2][1]+ans[2][2])&&(ans.length===3?/^(thinking|streaming)$/.test(two.st):!/Σ|AB/.test(String(ans[3][1])));
+    two=ans;
     res.push({ctx:'диалог',q:'4 вопроса подряд: AB → Σ → «а почему?» → погода',exp:'—',act:'—',got:okTwo?'—':'нет: '+JSON.stringify(two),how:'—'});
     if(page.errors.length) res.push({ctx:'JS',q:'ошибки страницы',exp:'0',act:'-',got:page.errors.join(' | ').slice(0,300),how:'-'});
   });
