@@ -251,3 +251,22 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
 .rk3t-log::-webkit-scrollbar-thumb:hover{background:#3a3f4b}
 .rk3t-log::-webkit-scrollbar-track{background:transparent}
 .rk3t-chips{scroll-padding-left:24px}
+
+/* 16.12, ноутбуки (≥900px, 1366–1920): окно Мармелада шире и крупнее, страница шага использует всю ширину слева от окна,
+   панель разделов (nav-bot) — вертикальной рейкой слева, а не плашкой поверх чертежа и чата */
+@media (min-width:900px){
+  html.rk3t-open{--rk3tw:clamp(440px,33vw,560px)}
+  html.rk3t-open:not(.rk3t-full) body>main,html.rk3t-open:not(.rk3t-full) body>footer{margin-right:calc(var(--rk3tw) + 32px);margin-left:56px}
+  .rk3t:not(.full){width:var(--rk3tw);right:16px}
+  .rk3t-txt{font-size:16px;line-height:1.55}
+  .rk3t-m.me{max-width:92%}
+  .rk3t-ch,.rk3t-a{font-size:14px}
+  html.rk3t-open:not(.rk3t-full) .rk3-page{max-width:none;padding-left:8px;padding-right:8px}
+  html.rk3t-open:not(.rk3t-full) .rk3-sol{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);column-gap:14px}
+  /* рейка разделов: иконки столбиком у левого края, подписи скрыты */
+  html.rk3t-open:not(.rk3t-full) body .nav-bot{left:6px!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;width:50px!important;height:auto!important;
+    flex-direction:column!important;justify-content:center;gap:8px;padding:5px!important;border-radius:25px!important}
+  html.rk3t-open:not(.rk3t-full) body .nav-bot .nv-grp{display:flex!important;flex-direction:column!important;gap:4px;width:100%;padding:0!important;border:0!important;box-shadow:none!important;background:none!important}
+  html.rk3t-open:not(.rk3t-full) body .nav-bot a.nv{flex:none!important;width:40px!important;height:40px!important;min-width:0;padding:0!important;justify-content:center;border-radius:50%!important}
+  html.rk3t-open:not(.rk3t-full) body .nav-bot a.nv .ns{display:none!important}
+}

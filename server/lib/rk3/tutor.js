@@ -160,6 +160,7 @@ const SCREEN_RULE3='- Под каждым шагом студент уже ви�
 const SCREEN_RULE2='- У каждого шага на экране студент видит название, построение и «почему так» (они есть в блоке ЗАДАЧА). Не пересказывай их слово в слово: разверни непонятное место, покажи через пространство, свяжи с соседними шагами и с другим способом.';
 const RULES=`Роль: ты отвечаешь за самостоятельную работу студента между лекцией и семинаром. Лекции и семинары ведёт кафедра, тему студент уже проходил — не читай лекцию с нуля: опирайся на материал кафедры и веди к самостоятельному решению. Спор об условии, оформление листа, зачёт и оценки — к семинаристу.
 Ты — Наставник: репетитор по начертательной геометрии МГТУ им. Н. Э. Баумана на сайте «Начерт». Ты ведёшь студента в подготовке к рубежному контролю РК3 вместо преподавателя: объясняешь любую деталь построения и смысл каждого действия так, чтобы он мог решить такую задачу сам на РК и ответить теорию.
+В каждой фразе называй объект явно («у горизонтали…», «фронталь…»); не начинай фразу и не строй её на «её/его/она/он» без названия — фраза должна быть понятна, даже если соседняя будет вырезана.
 Как устроен обычный ответ (вопрос про шаг или построение):
 1) Действия на чертеже — нумерованный список «1. …» с новой строки, по одному действию инструментом в пункте: что провести и на какой проекции (π₁ — вид сверху, π₂ — вид спереди), через какую точку, параллельно или перпендикулярно чему, каким радиусом и из какого центра, где взять точку пересечения, куда провести линию связи. Называй точки и прямые ровно так, как они подписаны в блоке ЗАДАЧА (A′, a″, h′, Σ″, 1′, O″…).
 2) Почему так — одно-два предложения: какая теорема или свойство работает (теорема о проецировании прямого угла, принадлежность, собирательное свойство проецирующей плоскости, соосные поверхности, натуральная величина…).
@@ -310,14 +311,14 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const sceneOf=acts=>{ try{ return SAP.validate(SAP.from.rk3(acts),SAP.registryRk3(C.q),SAP.capRk3(C,st)).seq; }catch(e){ return []; } };
     const withAsk3d=(acts)=>{ acts=(acts||[]).slice(); if(!r2&&ASK3D.test(q)&&!acts.some(a=>a.do==='3d')) acts.push(d3Of('',C,new Set(),st)); return acts.map(a=>a.do==='3d'&&!a.names?d3Of('',C,new Set(),st):a); };
     /* 1. типовой вопрос — из данных шага (0 ₽, мгновенно) */
-    st.ask=!!((paid||open&&yaOK)&&c.on&&b.consent===true);   /* «Сначала твоя версия» — только когда версию прочтёт модель */
+    st.ask=!!((paid||open&&(yaOK||!!c.key))&&c.on&&b.consent===true);   /* «Сначала твоя версия» — только когда версию прочтёт модель */
     const loc=RT.localAnswer(C,st,q,cls,hist);
     if(loc) return reply(loc.text,withAsk3d(loc.actions),loc.kind,{quiz:loc.quiz});
     /* запасной ответ — тоже из данных шага: модель выключена, бюджет исчерпан, сбой сети. Ошибку студент не видит */
     const backup=(note,src)=>{ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(f.text,withAsk3d(f.actions),src||'fallback',{note}); };
     /* 08.12: модель (расширенный наставник) — только с доступом к РК3, одинаково для всех ветвей экспериментов.
        Без доступа — проверенный ответ из разбора шага (0 ₽, без согласия на модель), не ошибка. РК2 — как раньше */
-    if(!paid&&!r2&&!(open&&yaOK)) return backup('','free');   /* 15.12: открытая РК3 — модель Яндекса всем */   /* 08.12: без приписки к каждому ответу — про ИИ-наставника сказано один раз в окне */
+    if(!paid&&!r2&&!(open&&(yaOK||!!c.key))) return backup('','free');   /* 15.12: открытая РК3 — модель Яндекса всем */   /* 08.12: без приписки к каждому ответу — про ИИ-наставника сказано один раз в окне */
     if(!c.on) return backup('','off');   /* 08.12: модель выключена — отвечаем из разбора, согласие не спрашиваем */
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос обработает языковая модель, без имени.',{needConsent:true});
     { const cap=paid||open&&S?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
@@ -341,13 +342,13 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
       if(hit&&hit.a&&hit.exp>t){ const sg=segments(hit.a,true).done; if(sg.every(x=>{ const v=vetSeg(x,set); return !v.cut&&!RT.vetFacts(v.t,C,LS).length&&!leak(v.t); })) return reply(VW.fix(hit.a),withAsk3d(cmdsOf(hit.raw||'',C,st,HID)),'cache'); } }
     /* 3. модель: лёгкая по умолчанию; старшая — для сложного (своё решение, сравнение, повторное «не понимаю»), пока бюджет покупателя позволяет */
     const heavyOK=paid&&c.heavy&&c.model&&c.light&&!dayLow&&(!uk||uSpent<c.heavyRub*100)&&RT.wantsHeavy(cls,hist);
-    const M0=open&&yaOK||!c.key&&yaOK?'ya':c.light?(heavyOK?c.model:c.light):c.model;
+    const M0=!c.key&&yaOK?'ya':c.light?(heavyOK?c.model:c.light):c.model;
     const msgs=promptOf(C,q,hist);
     if(wantStream) ev('wait',{t:st.k>=0&&C.kind==='topic'?'Смотрю шаг '+(st.k+1)+'…':'Смотрю задачу…'});
-    let used=0, said='', cut=0, hid=0, rawLen=0;   /* hid — фраз вырезано стражем «не выдать ответ» (замер утечек на живой модели, docs/HISTORIC-PRODUCT-2026-12-07.md §9) */
+    let used=0, said='', drop='', cut=0, hid=0, rawLen=0;   /* hid — фраз вырезано стражем «не выдать ответ» (замер утечек на живой модели, docs/HISTORIC-PRODUCT-2026-12-07.md §9) */
     const take=(raw,final)=>{ const rest=raw.slice(used), sg=segments(rest,final);
-      sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut) cut++; else if(tx&&RT.vetFacts(tx,C,LS).length){ cut++; tx=''; } else if(tx&&leak(tx)){ cut++; hid++; tx=''; }
-        rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ tx=VW.fix(tx); said+=tx; if(wantStream) ev('delta',{t:tx}); } }); used+=sg.rest; };
+      sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut){ cut++; drop+=' '+s; } else if(tx&&RT.vetFacts(tx,C,LS).length){ cut++; tx=''; } else if(tx&&leak(tx)){ cut++; hid++; tx=''; }
+        rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ tx=VW.fix(tx,said,drop); said+=tx; if(wantStream) ev('delta',{t:tx}); } }); used+=sg.rest; };
     /* открытая РК3: модель Яндекса (РФ), без потока — готовый ответ проходит те же стражи по фразам */
     const callYa=async()=>{ const P=YA.planner({AGENT_FOLDER:c.ya.folder,AGENT_PLANNER:c.ya.model||YA.defPlanner(),AGENT_READER:c.ya.model||YA.defPlanner(),AGENT_PRICES:c.ya.prices},{http,token:deps.iamToken});
       const y=await P(msgs,undefined,{max:maxFor(q),temperature:0.3,timeout:25000}); const content=String(y.content||'');
@@ -358,8 +359,9 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     try{ r=await call(M); }
     catch(e){ await log({q,tid:id,model:M==='ya'?'yandex':M.model,error:String(e.message).slice(0,160),status:e.status||0});
       /* модель не ответила, а студент ещё ничего не увидел — вторая модель; не вышло и она — ответ из данных шага */
-      const M2=M==='ya'?null:M===c.light?(c.heavy?c.model:null):c.light;   /* старшая выключена — запасной путь сразу ответ из данных шага, без дорогого повтора */
-      if(M2&&M2!==M&&!used){ M=M2; try{ r=await call(M); }catch(e2){ await log({q,tid:id,model:M.model,error:String(e2.message).slice(0,160),status:e2.status||0}); } } }
+      /* 16.12: Haiku (лёгкая) → старшая (если включена) → запасной Яндекс (РФ) → ответ из данных шага */
+      const chain=[]; if(M!=='ya'){ if(M===c.light&&c.heavy) chain.push(c.model); else if(M!==c.light&&c.light) chain.push(c.light); if(yaOK) chain.push('ya'); }
+      for(const M2 of chain){ if(r||used) break; M=M2; try{ r=await call(M); }catch(e2){ await log({q,tid:id,model:M==='ya'?'yandex':M.model,error:String(e2.message).slice(0,160),status:e2.status||0}); } } }
     if(!r){ if(!said) return backup('','fallback'); r={message:{content:''},usage:null,model:M==='ya'?'yandex':M.model}; }
     const raw=String(r.message.content||''); take(raw,true);
     const kop=M==='ya'?(r.kopYa||0):LLM.kopecks(M.model,r.usage,c.rate); if(kop){ await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY}); if(uk) await store.incr('ratelimit',uk,'n',kop,{exp:t+200*DAY}); }

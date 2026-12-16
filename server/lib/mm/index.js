@@ -26,6 +26,7 @@ const DAY=864e5, Q_MAX=400, LOG_DAYS=90;
 const HAIKU='anthropic/claude-haiku-5-5', SONNET='anthropic/claude-sonnet-5-5';
 function fromEnv(env){ env=env||process.env; const folder=env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'', ya=env.MM_YA==='on'&&env.MM_PROVIDER!=='proxy'&&!!folder;   /* Яндекс — за флагом MM_YA=on (по умолчанию выкл.) */
   return {on:env.MM!=='off'&&(ya||!!LLM.pxKey(env)),key:LLM.pxKey(env),
+    yaFirst:env.MM_PROVIDER==='ya',   /* 16.12: основная модель — Haiku (ProxyAPI), Яндекс — запасной; MM_PROVIDER=ya возвращает Яндекс первым */
     ya:ya?{folder,model:env.MM_YA_MODEL||YA.defPlanner(),prices:env.AGENT_PRICES||''}:null,model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
     intent:/^(1|on|true|model)$/i.test(String(env.AGENT_INTENT||'')),
     dayRub:+env.MM_DAY_RUB||200,rate:+env.TUTOR_RATE||110,promoteHits:+env.MM_PROMOTE_HITS||2,
@@ -52,6 +53,7 @@ const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 const REFUSE='Готовый ответ задачи не скажу — его ты получишь сам, а я поведу по шагам: открой свой вариант и жми «Подсказка». Так ты сможешь защитить решение.';
 const SYSTEM=`Ты — Помощник, ИИ-агент учебного сайта по начертательной геометрии и инженерной графике (МГТУ им. Баумана).
 Отвечай студенту на «ты», по-русски, по делу: 2–4 предложения, без воды и без наводящих вопросов. Конкретно, а не общими словами: назови признаки, как это выглядит на эпюре (какая проекция чему параллельна, где лежит), и короткий пример из БАЗЫ, если он там есть.
+В каждой фразе называй объект явно («у горизонтали…», «фронталь…»); не начинай фразу и не строй её на «её/его/она/он» без названия — фраза должна быть понятна, даже если соседняя будет вырезана.
 Если дан ПРЕДЫДУЩИЙ ОБМЕН, а реплика студента короткая («не понял», «а пример?», «почему?», «проще») — это продолжение той же темы: не начинай новую, выполни просьбу про ту же мысль и другими словами, чем в прошлом ответе. Готовых ответов (чисел, координат) задач студента не давай. Отвечай ровно на заданный вопрос.
 Правило честности: отвечай ТОЛЬКО по фрагментам из блока БАЗА. Не придумывай числа, размеры, номера ГОСТ, точки и шаги, которых нет в БАЗЕ.
 Если в БАЗЕ нет ответа или вопрос не про курс — верни "answer": "" (сайт честно скажет «не знаю»).
@@ -132,12 +134,12 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
     /* 3. модель (поток: фразы ответа проходят фильтр честности по одной и уходят сразу) */
     const msgs=[{role:'system',content:SYSTEM},{role:'user',content:prompt(q,units,K.cat||[],b.where,pg,FUQ?PREV:null,FUQ)}];
     const F=HON.facts({points:[],steps:0,texts:units.map(u=>u.title+'. '+u.text),src:units.map(u=>u.title),numbersFromTexts:true});
-    let done=0, said='';
+    let done=0, said='', drop='';
     const onText=raw=>{ const a=answerSoFar(raw), t=a.text; let rest=t.slice(done), re=/[^.!?\n]+[.!?\n]+(?=\s|$)/g, m, last=0;
       if(a.closed&&rest.trim()&&!/[.!?\n]\s*$/.test(rest)) rest+='.';
-      while((m=re.exec(rest))){ const sn=m[0].trim(); last=re.lastIndex; if(!sn) continue; const v=HON.reviewSync(sn,F); if(v.verdict!=='unknown'&&String(v.text||'').trim()){ const pc=(said?' ':'')+VW.fix(String(v.text).trim()); said+=pc; ev('delta',{t:pc}); } }
+      while((m=re.exec(rest))){ const sn=m[0].trim(); last=re.lastIndex; if(!sn) continue; const v=HON.reviewSync(sn,F); if(v.verdict!=='unknown'&&String(v.text||'').trim()){ const pc=(said?' ':'')+VW.fix(String(v.text).trim(),said,drop); said+=pc; ev('delta',{t:pc}); } else drop+=' '+sn; }
       done+=Math.min(last,t.length-done); };
-    const useYa=!!(c.ya&&deps.iamToken&&deps.iamToken()); if(!useYa&&!c.key) fail(503,'Старшая модель пока не подключена. Спроси иначе или передай вопрос автору.');
+    const yaOK=!!(c.ya&&deps.iamToken&&deps.iamToken()), useYa=yaOK&&(!c.key||!!c.yaFirst); if(!yaOK&&!c.key) fail(503,'Старшая модель пока не подключена. Спроси иначе или передай вопрос автору.');
     /* потолок ₽ в сутки: резерв (оценка входа + максимум ответа) занимается ДО вызова модели атомарным incr; превысил — резерв возвращается, отказ.
        После ответа счёт правится до фактической цены; ошибка/таймаут модели — остаётся оценка по входным токенам (не 0) */
     const pm=useYa?'yandex':String(c.model&&c.model.model||''), inTok=Math.ceil(JSON.stringify(msgs).length/3), kopIn=Math.max(1,LLM.kopecks(pm,{prompt_tokens:inTok,completion_tokens:0},c.rate)),
@@ -153,8 +155,13 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
             r={message:{content:y.content||''},usage:y.usage,model:y.model,finish:'stop'}; kop=Math.round((y.rub||0)*100);
             if(wantStream) onText(r.message.content); }
           catch(e){ if(!c.key) throw e; await logIt({q,error:'yandex: '+String(e.message).slice(0,120)}); r=null; } }
-        if(!r&&c.key){ r=wantStream&&LLM.chatStream?await LLM.chatStream({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000},onText)
-          :await LLM.chat({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000}); kop=LLM.kopecks(c.model.model,r.usage,c.rate); } }
+        if(!r&&c.key){ try{ r=wantStream&&LLM.chatStream?await LLM.chatStream({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000},onText)
+            :await LLM.chat({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000}); kop=LLM.kopecks(c.model.model,r.usage,c.rate); }
+          catch(e){ /* Haiku не ответил, студент ещё ничего не увидел — запасной Яндекс (РФ) */
+            if(!yaOK||said) throw e; await logIt({q,error:'haiku: '+String(e.message).slice(0,120)}); r=null;
+            const M=YA.planner({AGENT_FOLDER:c.ya.folder,AGENT_PLANNER:c.ya.model,AGENT_READER:c.ya.model,AGENT_PRICES:c.ya.prices},{http,token:deps.iamToken});
+            const y=await M(msgs,undefined,{max:600,temperature:0.2,timeout:20000});
+            r={message:{content:y.content||''},usage:y.usage,model:y.model,finish:'stop'}; kop=Math.round((y.rub||0)*100); if(wantStream) onText(r.message.content); } } }
     catch(e){ await store.incr('ratelimit',kopKey(t),'n',kopIn-kopRes,ex).catch(()=>{}); await logIt({q,error:String(e.message).slice(0,160),kop:kopIn}); fail(e&&e.status===504?504:502,e&&e.status===504?'Старшая модель не ответила за 20 секунд. Спроси короче или иначе — многое отвечу сам.':'Старшая модель сейчас не отвечает. Попробуй позже или спроси автора.'); }
     await store.incr('ratelimit',kopKey(t),'n',kop-kopRes,ex);   /* резерв → фактическая цена */
     const j=parseJson(r.message.content)||{answer:r.finish==='timeout'?answerSoFar(r.message.content).text:''};

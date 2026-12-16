@@ -22,8 +22,22 @@ function check(s){ let pred=null; for(const c of clauses(s)){ const ln=lineOf(c)
     if(WANT[ln][pred]!==vw) return {line:ln, want:WANT[ln][pred], got:vw, pred}; }
   return null; }
 const sents=t=>String(t||'').match(/[^.!?\n]+[.!?]*\s*|\n+/g)||[];
-function fix(text){ if(!text||!/горизонтал|фронтал/i.test(text)) return text; let used={}, out='';
-  for(const s of sents(text)){ const bad=check(s); if(!bad){ out+=s; continue; }
+
+/* «ЕЁ» БЕЗ НАЗВАНИЯ (16.12): фильтр честности вырезал фразу с подлежащим — осталось «её фронтальная проекция h″ …». Если в фразе «её/ее + слово» (или «Она/Он» в начале),
+   а названия линии нет ни в самой фразе, ни в оставшемся тексте до неё (prev), — подставляем объект: по меткам h′/h″ → «у горизонтали», f′/f″ → «у фронтали»;
+   меток нет — объект из выпавшей фразы (dropped), если он однозначен. Названия в фразе/в предыдущем тексте есть — не трогаем. */
+const NOUN={h:['горизонталь','горизонтали'],f:['фронталь','фронтали']};
+const MARK={h:/h\s?[′″'"]/i,f:/f\s?[′″'"]/i};
+const PRON_G=/(^|[\s,;:—(«])([Ее]ё|[Ее]е)(?=\s+[а-яё])/, PRON_N=/^(\s*)(Она|Он)(?=\s)/;
+function objOf(s,dropped){ const h=MARK.h.test(s), f=MARK.f.test(s); if(h!==f) return h?'h':'f'; if(h&&f) return null; return dropped?lineOf(String(dropped)):null; }
+function named(s,prev,dropped){ if(!PRON_G.test(s)&&!PRON_N.test(s)) return s;
+  const o=objOf(s,dropped); if(!o) return s; const rx=LINE.find(x=>x[0]===o)[1];
+  if(rx.test(s)||rx.test(String(prev||'').slice(-300))) return s;
+  if(PRON_N.test(s)) return s.replace(PRON_N,(m,sp)=>sp+NOUN[o][0].replace(/^./,c=>c.toUpperCase()));
+  return s.replace(PRON_G,(m,pre,pr)=>{ const cap=/^[ЕЁ]/.test(pr)&&(pre===''||/^\s*$/.test(pre)); return pre+(cap?'У ':'у ')+NOUN[o][1]; }); }
+
+function fix(text,prev,dropped){ if(!text) return text; if(!/горизонтал|фронтал/i.test(text)&&!/[hf]\s?[′″]/i.test(text)&&!(dropped&&/[Ее]ё?е?\s|(^|\s)(Она|Он)\s/.test(text))) return text; let used={}, out='';
+  for(const s0 of sents(text)){ const s=named(s0,String(prev||'')+out,dropped), bad=check(s); if(!bad){ out+=s; continue; }
     const r=RIGHT[bad.line]; if(!used[bad.line]&&out.indexOf(r)<0){ out+=r+(/\s$/.test(s)?s.match(/\s*$/)[0]:' '); used[bad.line]=1; } }
   return out.replace(/\s+$/,'')===''?text:out.replace(/[ \t]+$/,''); }
-module.exports={check, fix, RIGHT, FACTS:'Линии уровня: горизонталь h ∥ П1 — на виде спереди её проекция h″ ∥ оси x, на виде сверху h′ — натуральная величина; фронталь f ∥ П2 — на виде сверху f′ ∥ оси x, на виде спереди f″ — натуральная величина. Не путай виды.'};
+module.exports={check, fix, named, RIGHT, FACTS:'Линии уровня: горизонталь h ∥ П1 — на виде спереди её проекция h″ ∥ оси x, на виде сверху h′ — натуральная величина; фронталь f ∥ П2 — на виде сверху f′ ∥ оси x, на виде спереди f″ — натуральная величина. Не путай виды.'};

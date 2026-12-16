@@ -148,9 +148,10 @@ jobs:
           AGENT_ASK_CACHE: '1'
           # H (13.12, решение владельца): Claude Haiku 5.5 через ProxyAPI (секрет PROXYAPI_KEY) — первая ступень понимальщика и рассказчика сэндвича
           # (Haiku → Яндекс → правила / шаблон). Действует, только когда включены AGENT_ASK_SW=model / AGENT_ASK_NARR. Общий FOREIGN_AI не трогается.
-          # AGENT_FOREIGN_CONSENT: '0' — согласия оформляет владелец; '1' — Haiku только для ученика с согласием моста.
-          AGENT_FOREIGN: '0'        # Haiku (за рубеж) — нет согласия владельца на передачу; цифры замера — docs/agent/READINESS.md
-          AGENT_FOREIGN_CONSENT: '0'
+          # AGENT_FOREIGN_CONSENT: '1' — Haiku только для ученика с согласием моста.
+          AGENT_FOREIGN: '1'        # 16.12, решение владельца: Haiku разрешён (дешевле и лучше Яндекса); цифры замера — docs/agent/READINESS.md
+          AGENT_FOREIGN_CONSENT: '1'
+          FOREIGN_AI: 'on'          # 16.12, решение владельца: Haiku (ProxyAPI) — основная модель; Яндекс — запасной
           MM_YA: 'on'               # 14.12, решение владельца: старшая модель чата и звёздочки — Яндекс через рантайм Мармелада-2 (lib/agent/mm-ya.js)
         run: node server/tools/deploy.js --write-front
       - name: Адрес API — в страницу клуба на сайте
