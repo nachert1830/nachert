@@ -43,7 +43,7 @@ jobs:
           node server/tools/agent-env.js "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/yc-key.json"
       - name: Аудит петли обучения (агрегаты)
-        run: node tools/agent/learn-audit.js --retro=8
+        run: node tools/agent/learn-audit.js --retro=4
       - name: Кривая обучения моделей студента по объёму данных
         run: |
           D="$RUNNER_TEMP/kt"; mkdir -p "$D"

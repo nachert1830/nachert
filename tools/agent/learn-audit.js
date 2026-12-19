@@ -77,6 +77,19 @@ async function audit(store,o){ o=o||{}; const now=o.now||Date.now(), out={at:new
   out.memory_rules=Object.entries(ms).map(([k,n])=>{ const [state,origin]=k.split('|'); return {state, origin, n}; }).sort((a,b)=>a.state<b.state?-1:1);
   out.memory_rules_by_month=(()=>{ const m={}; mem.forEach(x=>{ if(!x.created) return; const k=dayOf(x.created).slice(0,7)+'|'+(x.state||'?'); m[k]=(m[k]||0)+1; }); return m; })();
 
+  /* журнал ученика Мармелада-2 (ag_ev: h = sid) и снимки — только счётчики */
+  const ev=await scanAll(store,'ag_ev'), ed={}; ev.forEach(x=>{ const t=+x.t||+String(x.r||'').split('#')[0]||0; const d=t?dayOf(t):'?', a=ed[d]||(ed[d]={n:0, sids:new Set(), kinds:{}}); a.n++; a.sids.add(String(x.h)); a.kinds[x.kind||x.k||'?']=(a.kinds[x.kind||x.k||'?']||0)+1; });
+  out.ag_ev={rows:ev.length, students:new Set(ev.map(x=>String(x.h))).size, by_day:Object.keys(ed).sort().map(d=>({day:d, n:ed[d].n, students:k5(ed[d].sids.size,ed[d].sids.size), kinds:ed[d].kinds}))};
+  try{ const sn=await scanAll(store,'ag_snap'); out.ag_snap={rows:sn.length}; }catch(e){ out.ag_snap={error:String(e.message).slice(0,80)}; }
+  out.canary=ix.filter(x=>String(x.h).startsWith('canary|')).map(x=>{ const b=x.body||{}; const pick=o=>o&&typeof o==='object'?JSON.parse(JSON.stringify(o,(k,v)=>typeof v==='string'&&v.length>40?undefined:v)):o; return {day:String(x.h).slice(7), students:pick(b.students), outcomes:pick(b.outcomes||b.out), turns:pick(b.turns), alarms:b.alarms}; });
+  /* журнал «Наставника» сайта (/api/rk3/ask → mmlog src rk3): именно с ним говорят студенты; только счётчики, текст вопроса не читается в вывод */
+  try{ const ml=await scanAll(store,'mmlog',x=>x&&x.src==='rk3'), md={};
+    ml.forEach(x=>{ const d=dayOf(+x.ts||0), a=md[d]||(md[d]={n:0, good:0, bad:0, out1:0, out0:0, x14:0, via:{}, d3:0}); a.n++; if(x.good===1) a.good++; else if(x.good===0) a.bad++; if(x.out===1) a.out1++; else if(x.out===0) a.out0++; if(x.x14) a.x14++; a.via[x.via||'?']=(a.via[x.via||'?']||0)+1; if(x.d3) a.d3++; });
+    out.mmlog_rk3_by_day=Object.keys(md).sort().map(d=>Object.assign({day:d},md[d]));
+    out.mmlog_rk3_by_week=[...new Set(ml.map(x=>weekOf(+x.ts||0)))].sort().map(w=>{ const g=ml.filter(x=>weekOf(+x.ts||0)===w), good=g.filter(x=>x.good===1).length, bad=g.filter(x=>x.good===0).length, o1=g.filter(x=>x.out===1).length, o0=g.filter(x=>x.out===0).length;
+      return {week:w, n:g.length, good, bad, good_share:good+bad?r4(good/(good+bad)):null, good_ci:wilson(good,good+bad).map(r4), out1:o1, out0:o0, out_rate:o1+o0?r4(o1/(o1+o0)):null}; }); }
+  catch(e){ out.mmlog_error=String(e.message).slice(0,80); }
+
   /* ── lab ── */
   const rows=o.rows||await scanAll(store,'lab',x=>x&&EV.has(x.e)&&Number.isFinite(x.ts));
   out.lab={rows:rows.length, by_e:{}}; rows.forEach(r=>{ out.lab.by_e[r.e]=(out.lab.by_e[r.e]||0)+1; });
