@@ -276,6 +276,8 @@ const maxFor=q=>DEEP.test(String(q||''))?1200:700;
 const E14C=['hint','how','why','goal','start','answer','deep'];
 const FREE_NOTE='Это проверенная подсказка из разбора шага. Свои вопросы любыми словами разбирает улучшенный наставник — он в полной подготовке к РК3.';
 function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskIp}=deps, cfg=()=>deps.cfg||{on:false}, FREE=deps.FREE||['perp'];
+  /* петля обучения (agent/learn/live.js): один экземпляр на процесс; без cfg.live (config.js; тесты без него, выключатель) — null, ответы бит-в-бит прежние */
+  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.rk3) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold})); };
   const scrub=s=>require('../pii').scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), t0=Date.now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
     const q=scrub(b.q).replace(/\s+/g,' ').slice(0,600);
@@ -296,15 +298,20 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const X14=LAB.byId('e14-first'), E14=X14&&LAB.active(X14,t)&&S&&S.user&&C.kind==='topic'&&st.mode==='try'&&E14C.indexOf(cls.c)>=0
       ?{x14:LAB.accArm(S.user.id,X14.id),ah:LAB.accAlias(S.user.id)}:{};
     const mk=paid||(r2||open)&&S?'rk3mem:'+S.user.id:null, memo=mk?await Promise.resolve(store.get('ratelimit',mk)).catch(()=>null):null;
+    /* бандит стиля: не трогаем ответы эксперимента e14-first (x14); show — показ с reply_id и стилем, null — как раньше */
+    const LVi=E14.x14?null:live(); let show=LVi?await LVi.begin({who,key:id+':'+st.k,cls:cls.c,q}):null;
+    const kref=C.kind==='topic'&&st.k>=0?'rk3:'+C.id+':'+(st.k+1):null, quiet=!!(show&&wantStream&&show.pick.arm==='bandit');   /* переоформляемый ответ — без потока: текст уходит целиком в done */
     const EV=[], ev=(e,d)=>{ const ch='event: '+e+'\ndata: '+JSON.stringify(d)+'\n\n'; EV.push(ch); try{ if(typeof req.sse==='function') req.sse(ch); }catch(_){} };
     /* память ученика: о чём спрашивал; «не понимаю» и неверный ответ на «проверь меня» — шаг, где было трудно (учитывается в следующих ответах) */
     const remember=async(o)=>{ if(!mk) return; try{ const ls=((memo&&memo.ls)||[]).concat([{id,k:st.k,q:q.slice(0,100)}]).slice(-12), bad=Object.assign({},memo&&memo.bad||{}), key=id+':'+st.k;
       if(cls.c==='simpler'||o&&o.quiz===0) bad[key]=Math.min(5,(bad[key]||0)+1); if(o&&o.quiz===1&&bad[key]) { bad[key]--; if(!bad[key]) delete bad[key]; }
       if(memo) await store.update('ratelimit',mk,{ls,bad,exp:t+60*DAY}); else await store.put('ratelimit',{id:mk,ls,bad,exp:t+60*DAY}); }catch(e){} };
     /* ответ без модели: сразу целиком (поток — одной порцией) */
-    const reply=async(text,actions,src,extra)=>{ extra=extra||{}; const answer=String(text||'').trim(); await remember(extra);
-      const lid=await log(Object.assign({q,tid:id,k:st.k,mode:st.mode,kop:extra.kop||0,model:extra.model||src,via:src,cls:cls.c,cut:extra.cut||0,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0},E14,extra.f14?{f14:1}:{}));
-      const res=Object.assign({answer,actions:actions||[],cut:extra.cut||0,lid,src,scene:sceneOf(actions)},extra.note?{note:extra.note}:{});
+    const reply=async(text,actions,src,extra)=>{ extra=extra||{}; let answer=String(text||'').trim(); await remember(extra);
+      if(show&&extra.quiz!=null) show=null; if(show) answer=LVi.apply(show,answer);   /* вопрос «проверь меня» не переоформляем */
+      const lid=await log(Object.assign({q,tid:id,k:st.k,mode:st.mode,kop:extra.kop||0,model:extra.model||src,via:src,cls:cls.c,cut:extra.cut||0,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0},E14,extra.f14?{f14:1}:{},show?{rid:show.rid,sty:show.pick.style||'-'}:{}));
+      const res=Object.assign({answer,actions:actions||[],cut:extra.cut||0,lid,src,scene:sceneOf(actions)},extra.note?{note:extra.note}:{},show?LVi.fields(show,kref):{});
+      if(show) await LVi.commit(show,{src:'rk3'});
       if(!wantStream) return json(200,res);
       ev('delta',{t:answer}); ev('done',res); return {statusCode:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'},body:EV.join('')}; };
     /* SAP v1: действия ответа → проверенная последовательность «покажи на чертеже» (только объекты открытых шагов, ≤ 12 действий) */
@@ -348,7 +355,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     let used=0, said='', drop='', cut=0, hid=0, rawLen=0;   /* hid — фраз вырезано стражем «не выдать ответ» (замер утечек на живой модели, docs/HISTORIC-PRODUCT-2026-12-07.md §9) */
     const take=(raw,final)=>{ const rest=raw.slice(used), sg=segments(rest,final);
       sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut){ cut++; drop+=' '+s; } else if(tx&&RT.vetFacts(tx,C,LS).length){ cut++; tx=''; } else if(tx&&leak(tx)){ cut++; hid++; tx=''; }
-        rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ tx=VW.fix(tx,said,drop); said+=tx; if(wantStream) ev('delta',{t:tx}); } }); used+=sg.rest; };
+        rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ tx=VW.fix(tx,said,drop); said+=tx; if(wantStream&&!quiet) ev('delta',{t:tx}); } }); used+=sg.rest; };
     /* открытая РК3: модель Яндекса (РФ), без потока — готовый ответ проходит те же стражи по фразам */
     const callYa=async()=>{ const P=YA.planner({AGENT_FOLDER:c.ya.folder,AGENT_PLANNER:c.ya.model||YA.defPlanner(),AGENT_READER:c.ya.model||YA.defPlanner(),AGENT_PRICES:c.ya.prices},{http,token:deps.iamToken});
       const y=await P(msgs,undefined,{max:maxFor(q),temperature:0.3,timeout:25000}); const content=String(y.content||'');
@@ -371,8 +378,10 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     actions=withAsk3d(actions);
     if(ck&&src==='model'&&!cut&&r.finish!=='timeout'&&answer.length>40){ try{ await store.put('ratelimit',{id:ck,a:answer,raw:(raw.match(CMD_RE)||[]).join('\n'),exp:t+30*DAY}); }catch(e){} }
     await remember();
-    const lid=await log(Object.assign({q,tid:id,k:st.k,mode:st.mode,kop,model:r.model||M.model,via:src,cls:cls.c,cut,hid:hid||undefined,hon:HID.on?1:undefined,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0,d3:actions.some(a=>a.do==='3d')?1:undefined},E14));
-    const res={answer,actions,cut,lid,src,scene:sceneOf(actions),partial:r.finish==='timeout'||undefined};
+    if(show) answer=LVi.apply(show,answer);   /* в кеш ушёл ответ без стиля */
+    const lid=await log(Object.assign({q,tid:id,k:st.k,mode:st.mode,kop,model:r.model||M.model,via:src,cls:cls.c,cut,hid:hid||undefined,hon:HID.on?1:undefined,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0,d3:actions.some(a=>a.do==='3d')?1:undefined},E14,show?{rid:show.rid,sty:show.pick.style||'-'}:{}));
+    const res=Object.assign({answer,actions,cut,lid,src,scene:sceneOf(actions),partial:r.finish==='timeout'||undefined},show?LVi.fields(show,kref):{});
+    if(show) await LVi.commit(show,{src:'rk3'});
     if(!wantStream) return json(200,res);
     ev('done',res); return {statusCode:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'},body:EV.join('')}; };
   async function log(o){ try{ const t=now(), id=new Date(t).toISOString()+'#'+crypto.randomBytes(3).toString('hex'); await store.put('mmlog',Object.assign({ts:t,src:'rk3'},o,{id})); return id;   /* id записи — последним: tid (задача) его не затирает */ }catch(e){ return null; } }
@@ -385,6 +394,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
   R['POST /api/rk3/ask/rate']=async req=>{ const b=body(req)||{}, id=String(b.lid||''); if(!/^\d{4}-[\d\-T:.Z]+#[a-f0-9]{6}$/.test(id)) fail(400,'Нет такого ответа.');
     await limit('rk3rate',maskIp(req.ip)||'?',120,3600); const x=await store.get('mmlog',id); if(!x||x.src!=='rk3') fail(404,'Нет такого ответа.');
     await store.update('mmlog',id,{good:b.good===true?1:0,why:String(b.why||'').slice(0,200)});
+    if(x.rid&&x.good==null){ const L0=live(); if(L0) await L0.rate(x.rid,b.good===true); }   /* петля обучения: первая оценка показа — награда бандиту стиля */
     /* 👎 — в память: в следующий раз по этому шагу репетитор объяснит иначе */
     if(x.mk&&/^rk3mem:/.test(x.mk)){ try{ const m=await store.get('ratelimit',x.mk); if(m){ const bad=Object.assign({},m.bad||{}), key=x.tid+':'+(x.k==null?-1:x.k);
       bad[key]=Math.max(0,(bad[key]||0)+(b.good===true?-1:1)); if(!bad[key]) delete bad[key]; await store.update('ratelimit',x.mk,{bad}); } }catch(e){} }

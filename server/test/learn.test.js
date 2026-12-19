@@ -100,6 +100,10 @@ test('ночной проход и сводка: только числа, фла
   assert.deepEqual(await L.nightly({store:st,now:T0,rows,env:{AGENT_LEARN:'off'}}),{skipped:'flag'});
   const r=await L.nightly({store:st,now:T0,rows,env:{}}); const txt=L.text(r); assert.match(txt,/Петля обучения/); assert.ok(!/lid|[a-z0-9]{16}/.test(txt));
   const I=await L.insights({store:st,now:T0,rows}); assert.ok(I.night&&I.night.tune); assert.equal(typeof I.funnel.open,'number');
+  /* история ночей копится (по строке на ночь), а не перезаписывается; в ней только числа */
+  await L.nightly({store:st,now:T0+864e5,rows,env:{}}); const H=await L.history(st,T0+864e5,7);
+  assert.equal(H.length,2); assert.equal(typeof H[0].tune.accepted,'boolean'); assert.ok(H[0].at<H[1].at); const hs=JSON.stringify(H); for(let i=0;i<50;i++) assert.ok(hs.indexOf(lidOf(i))<0);
+  assert.equal((await L.insights({store:st,now:T0+864e5,rows})).nights.length,2);
 });
 
 test('сводка: воронка, где застревают, 👍/👎 по намерениям и стилям; группы <5 скрыты', ()=>{
@@ -110,4 +114,19 @@ test('сводка: воронка, где застревают, 👍/👎 по 
   assert.equal(a.stuck.length,1,'тема fig из одного студента скрыта'); assert.equal(a.stuck[0].t,'perp'); assert.equal(a.stuck[0].leave,5); assert.equal(a.stuck[0].k,2);
   const w=a.intents.find(x=>x.i==='why'); assert.equal(w.up,5); assert.equal(w.down,2); assert.equal(a.styles[0].style,'steps'); assert.equal(a.reasons.length,0,'причина из 2 студентов скрыта (k<5)');
   assert.ok(!JSON.stringify(a).match(/[a-z0-9]{16}/),'lid не попадает в сводку');
+});
+
+test('ворота CV (19.12): каждый студент отложен один раз, бутстрэп-ДИ выигрыша по студентам; живой объём (~110 студентов, ~750 наблюдений) проходит порог; dry не пишет; holdout — прежний',async()=>{
+  const lids=[...Array(110).keys()].map(i=>'l'+i), F=TUNE.folds(lids,TUNE.DEF); assert.equal(F.length,5); assert.equal(F.flat().length,110); assert.equal(new Set(F.flat()).size,110);
+  assert.deepEqual(TUNE.folds(lids,TUNE.DEF),F,'фолды стабильны'); assert.ok(F.every(f=>f.length>=12));
+  /* ДИ задевает 0 — не принимаем, даже если средний выигрыш велик */
+  assert.equal(TUNE.decide({ll:0.7,ece:0.1},{ll:0.6,ece:0.05},{},[-0.01,0.2]).ok,false); assert.equal(TUNE.decide({ll:0.7,ece:0.1},{ll:0.6,ece:0.05},{},[0.02,0.2]).ok,true);
+  const lb=[...Array(40).keys()].map(i=>({s:7+(i%3),n:10})), lc=lb.map(x=>({s:x.s-1,n:10})), ci=TUNE.bootGain(lb,lc,500,'t'); assert.ok(ci[0]>0.09&&ci[1]<0.11,'ДИ '+ci);
+  const rows=synth(110,7).filter((r,i)=>i%2===0);   /* ~7 наблюдений на студента: как на живых данных */
+  const st=memoryStore(), dry=await TUNE.nightly({store:st,now:T0,rows,opt:{budget:60},dry:true});
+  assert.equal(dry.mode,'cv'); assert.equal(dry.val,110); assert.ok(dry.val_n>=150,'наблюдений вне фолда '+dry.val_n); assert.ok(Array.isArray(dry.ci)&&dry.ci[0]<=dry.ci[1]);
+  assert.equal(dry.accepted,true,'неподходящие стартовые параметры: подбор принимается — '+dry.why+' '+JSON.stringify(dry.ci)); assert.equal(await TUNE.load(st),null,'dry — без записи');
+  const wet=await TUNE.nightly({store:st,now:T0,rows,opt:{budget:60}}); assert.equal(wet.version,1); assert.equal((await TUNE.state(st)).versions[0].m.mode,'cv');
+  const again=await TUNE.nightly({store:st,now:T0+864e5,rows,opt:{budget:60}}); assert.equal(again.from,1); assert.ok(!again.accepted||again.ci[0]>0,'от чемпиона — только с ДИ > 0');
+  const ho=await TUNE.nightly({store:memoryStore(),now:T0,rows,opt:{mode:'holdout',budget:60}}); assert.equal(ho.mode,undefined); assert.ok(ho.val_n<dry.val_n);
 });

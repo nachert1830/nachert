@@ -53,7 +53,7 @@ test('планировщик: маска «не выдавать готовый 
 test('диалог: «не понял» подряд — каждый раз другая стратегия и другой текст, без повторов',async()=>{
   const I=IN.create({rnd:IN.seeded(1)}), base='Идея: проведи h через A. Потом найди вторую проекцию. Сверь с условием.', ctx=Object.assign({stepLabels:['h','A']},CX), seen=[], strats=[];
   for(const q of ['как построить D','не понял','не понял','не понял','ещё раз','другое']){ const u=await I.understand('s',q,ctx), d=I.direct('s',u,ctx), r=I.finish('s',u,d?Object.assign({direct:true},d):{text:base, do:'build'},ctx);
-    assert.ok(seen.indexOf(norm(r.text))<0,'повтор: '+r.text); seen.push(norm(r.text)); strats.push(r.strat); assert.ok(r.suggest.length>=1&&r.suggest.length<=3); assert.match(r.reply_id,/^r[0-9a-f]{10}$/); }
+    assert.ok(seen.indexOf(norm(r.text))<0,'повтор: '+r.text); seen.push(norm(r.text)); strats.push(r.strat); assert.ok(r.suggest.length>=1&&r.suggest.length<=3); assert.match(r.reply_id,/^r[0-9a-f]{10}\.[0-9a-f]{6}$/); }
   assert.equal(new Set(strats.slice(1,4)).size,3,'три разные стратегии на три «не понял»: '+strats);
   assert.ok(strats.indexOf('socratic')>=0||strats.indexOf('offer')>=0);
 });

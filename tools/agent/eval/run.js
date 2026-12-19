@@ -1,5 +1,5 @@
 /* Системная оценка агента «Мармелад-2» на цифровом двойнике (server/lib/agent/sim). Платных вызовов нет — всё офлайн, по seed воспроизводимо.
-     node tools/agent/eval/run.js --out=DIR [--quick] [--seeds=20] [--jobs=4] [--no-plots]
+     node tools/agent/eval/run.js --out=DIR [--quick] [--seeds=20] [--jobs=4] [--no-plots] [--groups=main,abl.nosafety,curve,poison]
    Прогоны кладёт в DIR/runs/*.json (повторный запуск досчитывает недостающие), затем analyze.js → DIR/results.json, DIR/report.md, plots.py → DIR/fig/*.png.
    В git — только код; DIR (out/) в .gitignore. Ни одного платного вызова: политика/читатель/планировщик — фейки двойника. */
 'use strict';
@@ -22,7 +22,9 @@ async function main(argv){
   const arg=(k,d)=>{ const a=argv.find(x=>x.startsWith('--'+k+'=')); return a?a.slice(k.length+3):d; };
   const out=arg('out',null); if(!out){ console.error('нужен --out=DIR'); process.exit(2); }
   const dir=path.resolve(out), quick=argv.includes('--quick'), scale=quick?'quick':'full', seeds=arg('seeds',null), jobsN=+arg('jobs',Math.max(1,Math.min(4,os.cpus().length)));
-  const {sc,jobs}=D.jobs(scale,seeds?+seeds:null);
+  const D0=D.jobs(scale,seeds?+seeds:null), sc=D0.sc, gsel=arg('groups',null);
+  /* --groups=main,abl.nosafety,curve,poison — только эти группы (или группа.плечо): быстрый прогон по нужным сравнениям */
+  const jobs=gsel?D0.jobs.filter(j=>gsel.split(',').some(g=>j.group===g||(j.group+'.'+j.arm)===g||(j.group+'.'+j.arm).startsWith(g+'.'))):D0.jobs;
   fs.mkdirSync(path.join(dir,'runs'),{recursive:true});
   /* готовым считается прогон с той же конфигурацией (иначе — пересчёт: размеры могли смениться) */
   const same=j=>{ const f=path.join(dir,'runs',j.id+'.json'); if(!fs.existsSync(f)) return false; try{ return JSON.stringify(JSON.parse(fs.readFileSync(f,'utf8')).cfg)===JSON.stringify(j.cfg); }catch(e){ return false; } };
