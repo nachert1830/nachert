@@ -25255,7 +25255,13 @@ const CHEAT=[
 window.GEN=(function(){
 const GEN_OK=[2,4,10,12,13,15,17,18,19,20,21,22,23,24,25,26,27,28,31,32,33,34,36,37,38,41,43,46,47,48,49,50,51,52,53,54,55,56,57,58,59,61,62,63,64,66,67,69,74,75,76,78,79,80,81,82,84,85,86];   /* допуск считают тесты (../tests/gen-check.js) */
 let SRC=null, BLK=null;
-function source(){ if(SRC!=null) return SRC; const cnt=x=>x.textContent.split('WB3.add(').length; const sc=[...document.scripts].filter(x=>!x.src).sort((a,b)=>cnt(b)-cnt(a))[0]; SRC=sc?sc.textContent:''; return SRC; }
+function source(){ if(SRC!=null) return SRC; const cnt=x=>x.textContent.split('WB3.add(').length; const sc=[...document.scripts].filter(x=>!x.src).sort((a,b)=>cnt(b)-cnt(a))[0]; const t=sc?sc.textContent:''; if(t.indexOf('WB3.add(')<0&&EXT==null) return ''; SRC=t.indexOf('WB3.add(')>=0?t:(EXT||''); return SRC; }
+/* 19.12: на опубликованном сайте блок задач тетради — не встроенный скрипт, а файл new/b/<хэш>.js (tools/site-build.js): встроенных с WB3.add нет,
+   и генератор молча отдавал исходную задачу вместо варианта. Текст берётся из вынесенного файла (тот же код без комментариев; из кэша) — до проверок */
+let EXT=null;
+function extSource(){ if(EXT!=null||[...document.scripts].some(x=>!x.src&&x.textContent.indexOf('WB3.add(')>=0)) return Promise.resolve();
+  const urls=[...document.scripts].map(x=>x.src).filter(u=>/\/b\/[0-9a-f]{8,}\.js(\?|$)/.test(u));
+  return Promise.all(urls.map(u=>fetch(u).then(r=>r.ok?r.text():'').catch(()=>''))).then(ts=>{ const n=x=>x.split('WB3.add(').length; EXT=ts.sort((a,b)=>n(b)-n(a))[0]||''; SRC=null; BLK=null; }); }
 /* ── разбор кода: границы операторов верхнего уровня (строки, шаблоны, комментарии, регулярные выражения) ── */
 const isId=c=>c!==undefined&&/[\w$\u0080-￿]/.test(c);
 const KW=/^(return|typeof|case|in|of|delete|void|throw|new|do|else|instanceof|yield|await)$/;
@@ -25306,7 +25312,9 @@ function perturb(src,seed,pin){ const f=warp(seed,pin); let n=0;
 const pinOf=tasks=>{ const p=new Set(); tasks.forEach(t=>String(t.q||'').replace(/<[^>]+>/g,' ').replace(/\d+(?:[.,]\d+)?/g,m=>{ p.add(parseFloat(m.replace(',','.'))); return m; })); return p; };
 /* ── выполнение блока с подменённым WB3: задачи собираются в список, в тетрадь не попадают ── */
 function run(src){
-  const cap=[]; window.__GEN_IN={add(t){ try{ WB3.ruDec&&WB3.ruDec(t); }catch(e){} try{ WB3.snap&&WB3.snap(t); }catch(e){} cap.push(t); return t; },get:n=>WB3.get(n),tasks:[]}; window.__GEN_ERR=null;
+  /* 19.12: later — блоки задач с 07.12 обёрнуты в WB3.later(function(){…}) (tools: «скорость»); без него каждый вариант падал
+     («WB3.later is not a function») и тренажёр «Новый вариант» молча показывал исходную задачу. Здесь группа исполняется сразу */
+  const cap=[]; window.__GEN_IN={add(t){ try{ WB3.ruDec&&WB3.ruDec(t); }catch(e){} try{ WB3.snap&&WB3.snap(t); }catch(e){} cap.push(t); return t; },later(f){ f(); },get:n=>WB3.get(n),tasks:[]}; window.__GEN_ERR=null;
   const el=document.createElement('script'); el.textContent='try{(function(WB3){\n'+src+'\n})(window.__GEN_IN);}catch(e){window.__GEN_ERR=String(e&&e.message||e);}';
   document.head.appendChild(el); el.remove(); const err=window.__GEN_ERR; window.__GEN_IN=null;
   if(err) throw new Error(err); return cap; }
@@ -25315,10 +25323,10 @@ let CHK=null;
 /* + трассировка происхождения (../tests/provenance.js) и сертификаты (../tests/certified): у задач с сертификатом
    вариант проверяется точно — два исполнения протокола, условие, решатель, видимость, число в ответе */
 const ready=()=>!!(window.GEOM_CHECK&&window.ORACLE_CHECK&&window.PROV_CHECK&&window.CERT&&CERT.certify&&CERT.list&&CERT.list.every(x=>CERT[x]));
-function checkers(){ if(ready()) return Promise.resolve(true); if(CHK) return CHK;
+function checkers(){ if(ready()) return extSource().then(()=>true); if(CHK) return CHK;
   const load=src=>new Promise((res,rej)=>{ if(src==='../tests/geometry.js'&&window.GEOM_CHECK||src==='../tests/oracle.js'&&window.ORACLE_CHECK) return res(); const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
   const C='../tests/certified/';
-  CHK=['../tests/geometry.js','../tests/oracle.js','../tests/provenance.js',C+'exact.js',C+'kernels.js',C+'certify.js',C+'list.js'].reduce((p,f)=>p.then(()=>load(f)),Promise.resolve())
+  CHK=['../tests/geometry.js','../tests/oracle.js','../tests/provenance.js',C+'exact.js',C+'kernels.js',C+'certify.js',C+'list.js'].reduce((p,f)=>p.then(()=>load(f)),extSource())
     .then(()=>CERT.list.reduce((p,f)=>p.then(()=>load(C+f+'.js')),Promise.resolve()))
     .then(()=>{ PROV_INSTRUMENT(); return ready(); },()=>{ CHK=null; return false; }); return CHK; }
 const key=o=>String(o.name).replace(/ · (шаг \d+|дано)$/,'')+'|'+o.rule;
@@ -32450,7 +32458,9 @@ function fetchViews(){
   return file.then(f=>{ const from=f.day&&f.day<today&&f.day>=yest?f.day:today;
     const ym=fetch('https://api-metrika.yandex.net/stat/v1/data?ids='+METRIKA_ID+'&metrics=ym:s:pageviews&dimensions=ym:s:date&date1='+from+'&date2='+today+'&accuracy=full',{credentials:'omit',cache:'no-store'})
       .then(r=>r.ok?r.json():Promise.reject()).then(j=>{ const o={}; (j.data||[]).forEach(row=>{ const n=Math.round(+row.metrics[0]); if(Number.isFinite(n)) o[row.dimensions[0].name]=n; }); return o; }).catch(()=>({}));
-    return Promise.all([f,ym,gc(window.GC_CODE),gc(window.GC_OK_CODE)]); }).then(([f,y,all,ok])=>{
+    /* 19.12: второй счётчик (GC_OK_CODE) спрашиваем, только если он уже есть в views.json (gc.ok): сайта jjjjok в GoatCounter нет —
+       запрос падал с ошибкой CORS в консоли у каждого посетителя, а без gc.ok его число всё равно не используется (okOn ниже) */
+    return Promise.all([f,ym,gc(window.GC_CODE),gc(f.gc&&f.gc.ok!=null?window.GC_OK_CODE:null)]); }).then(([f,y,all,ok])=>{
     let n=Math.round(+(f.pageviews||0));
     if(f.base&&f.day){ const v=x=>Math.max(x.ym||0,x.c||0)+(x.r||0), p=f.gc||{}, days={};
       const cell=d=>days[d]=days[d]||Object.assign({ym:null,c:0,r:0},(f.days||{})[d]);
