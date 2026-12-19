@@ -15,9 +15,9 @@ test('каждый стиль: все фразы исходного ответа
     const out=present(a,st,ctx,'s0123456789abcdef'), F=flat(out);
     for(const s of allSents(a)) assert.ok(F.includes(flat(s).replace(/^[-•–]\s+/,'').trim()),st+': потеряна фраза «'+s+'»\n'+out);
     assert.ok(out.length>=a.trim().length-4,st+': текст не короче исходного'); assert.doesNotMatch(out.replace(a,''),/\d{2,}/,'новых чисел нет'); } });
-test('подача: short — главная фраза + «Подробнее», steps — нумерация, analogy — + пример, socratic — + «Проверь себя»; неизвестный стиль и пусто — как есть',()=>{
+test('подача: short — главная фраза + «Пояснение», steps — нумерация, analogy — + пример, socratic — + «Проверь себя»; неизвестный стиль и пусто — как есть',()=>{
   const a=ANS[0];
-  const sh=present(a,'short',{},'x'); assert.match(sh,/^\*\*Через точку A проводим горизонталь h\.\*\*\n\nПодробнее:\nЕё фронтальная/);
+  const sh=present(a,'short',{},'x'); assert.match(sh,/^\*\*Через точку A проводим горизонталь h\.\*\*\n\nПояснение:\nЕё фронтальная/);
   const sp=present(a,'steps',{},'x'); assert.match(sp,/\n1\. Через точку A/); assert.match(sp,/\n5\. Разобрать подробнее\?$/);
   assert.equal(present(ANS[3],'steps',{},'x'),ANS[3],'уже список — без изменений');
   assert.match(present(a,'analogy',{example:'h₁ ∥ x.'},'x'),/\*\*Пример\.\*\* h₁ ∥ x\.$/); assert.match(present(a,'analogy',{labels:['A','B']},'x'),/найди A, B/);

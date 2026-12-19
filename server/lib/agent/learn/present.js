@@ -1,7 +1,7 @@
 /* Подача ответа живого наставника по стилю бандита (learn/live.js → apply). 19.12, релиз: БЕЗ ПОТЕРИ СОДЕРЖАНИЯ.
    Прежде apply звал intent/index.js → shape: short оставлял 1–2 фразы, socratic заменял ответ вопросом — у большинства ответов терялось содержание.
    Здесь стиль меняет только порядок и подачу; каждая фраза ответа модели остаётся в тексте дословно (тест server/test/learn-present.test.js):
-     short    — главная (первая) фраза жирным, остальное как было под «Подробнее:»;
+     short    — главная (первая) фраза жирным, остальное как было под «Пояснение:» (не «Подробнее» — так называется кнопка под ответом);
      steps    — те же фразы нумерованным списком (ответ уже со списком — без изменений);
      analogy  — тот же ответ + пример: ctx.example (если есть данные шага), иначе — «примерь на свой чертёж» с подписями открытого шага;
      socratic — тот же ответ + в конце «Проверь себя: …» (наводящий вопрос из intent/variants.js).
@@ -24,7 +24,7 @@ function present(text,style,ctx,seed){ const s=String(text==null?'':text); if(!s
     const head=S[0], restLine=first.slice(first.indexOf(head)+head.length).trim(), rest=[restLine].concat(lines.slice(i+1)).join('\n').replace(/^\s*\n/,'').trim();
     if(!rest) return s;
     const H=/\*\*/.test(head)?head:'**'+head+'**';
-    return H+'\n\nПодробнее:\n'+rest; }
+    return H+'\n\nПояснение:\n'+rest; }
   if(style==='steps'){ if(LIST.test(body)) return s; const S=allSents(body); if(S.length<2) return s;
     return pickOf(VV.steps,seed)+'\n'+S.map((x,i)=>(i+1)+'. '+x).join('\n'); }
   if(style==='analogy'){ const ex=String(ctx.example||'').trim(), L=labs(ctx);
