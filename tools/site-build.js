@@ -156,6 +156,47 @@ function deferCSS(file, critFile, outDir) {
   return { links: hrefs.length, crit: Buffer.byteLength(crit), full: Buffer.byteLength(min) };
 }
 
+/* 19.12, скорость первого захода: скрипты приложения (≈1,6 МБ gzip, ~110 файлов) запрашиваются ПОСЛЕ стилей, а не вместе с ними.
+   Раньше сканер предзагрузки видел все <script src> в <body> сразу и делил канал между ними и стилями: на Slow 4G стили (168 КБ)
+   шли 2 с вместо ~0,9 с, первая отрисовка снимка — 2,5 с, картинка первого экрана — 3,6 с. Теперь с места первого вынесенного
+   скрипта до </body> все скрипты (вместе с defer и маленькими встроенными — те выносятся в b/) заменяются одним загрузчиком:
+   он вставляет их с async=false — браузер выполняет такие скрипты строго в порядке вставки, как раньше. Загрузчик — встроенный
+   скрипт после стилей, поэтому выполняется, когда стили уже пришли; запросы — сразу, а если в окне есть недогруженные картинки снимка —
+   после них (из их onload, пока событие load окна ещё ждёт), но не позже 1,2 с.
+   Отличия от прежнего порядка: скрипты выполняются после DOMContentLoaded (код сайта проверяет readyState и ждёт load —
+   событие load по-прежнему ждёт эти скрипты, вставленные до него). Проверка — tests/csp-preload.js (экраны собранной страницы). */
+function lateScripts(file, outDir) {
+  let html = fs.readFileSync(file, 'utf8');
+  const dir = path.dirname(file), rel = path.relative(dir, outDir).split(path.sep).join('/');
+  const a = html.search(new RegExp('<script src="' + rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/[0-9a-f]{10}\\.js"></script>')), b = html.lastIndexOf('</body>');
+  if (a < 0 || b < a) return null;
+  const reg = html.slice(a, b), list = [];
+  if (reg.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '').trim()) return null;   // между скриптами есть разметка — не трогаем
+  let bad = false;
+  reg.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (m, at, code) => {
+    const src = (at.match(/\bsrc="([^"]+)"/) || [])[1], rest = at.replace(/\bsrc="[^"]+"/, '').replace(/\bdefer\b/, '').trim();
+    if (rest) bad = true;                              // type=module, async, nomodule и т. п. — порядок другой, не трогаем
+    if (src) { if (code.trim()) bad = true; list.push(src); return m; }
+    if (!code.trim()) return m;
+    let out = code; try { const mm = minifyJS(code); if (!sameJS(code, mm)) out = mm; } catch (e) { bad = true; }
+    const name = sha(out) + '.js'; fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, name), out);
+    list.push(rel + '/' + name); return m;
+  });
+  if (bad || !list.length) return null;
+  const loader = '<script>/* скрипты приложения — после стилей и первого кадра, в прежнем порядке (tools/site-build.js, lateScripts) */\n'
+    + '(function(){var L=' + JSON.stringify(list) + ',d=document,on=0;function go(){if(on)return;on=1;for(var i=0;i<L.length;i++){var s=d.createElement(\'script\');s.src=L[i];s.async=false;d.body.appendChild(s);}}'
+    /* картинки первого экрана снимка (#view, в пределах окна) — сначала: им нужно ~0,1–0,5 с канала; не дольше 1,2 с */
+    + 'function imgs(){try{var a=d.querySelectorAll(\'#view img\'),h=innerHeight;for(var i=0;i<a.length;i++){var r=a[i].getBoundingClientRect();if(!a[i].complete&&r.top<h&&r.bottom>0)return 1;}}catch(e){}return 0;}'
+    /* go() — прямо в обработчике load/error картинки: вставленный там скрипт ещё задерживает событие load окна
+       (код сайта вешает обработчики на load — регистрация service worker и др.) */
+    + 'function tick(){if(on)return;if(!imgs())return go();var a=d.querySelectorAll(\'#view img\');for(var i=0;i<a.length;i++)if(!a[i].complete){a[i].addEventListener(\'load\',tick);a[i].addEventListener(\'error\',tick);}}'
+    /* сразу, а не по rAF: без картинок в окне (не главная) событие load приходило раньше первого кадра — скрипты опаздывали к нему */
+    + 'tick();setTimeout(go,1200);})();</script>\n';
+  html = html.slice(0, a) + loader + html.slice(b);
+  fs.writeFileSync(file, html);
+  return { scripts: list.length };
+}
+
 /* корень: переадресация вместо старого сайта; мета-теги и значки — из старого корня */
 function rootRedirect(site) {
   const root = path.join(site, 'index.html'), old = fs.readFileSync(root, 'utf8');
@@ -182,6 +223,8 @@ function main() {
     + 'всё вместе в gzip ' + ((gz(path.join(site, 'new', 'index.html')) + files.reduce((a, f) => a + gz(f), 0)) >> 10) + ' КБ');
   if (!process.env.NO_CRITICAL) { const c = deferCSS(path.join(site, 'new', 'index.html'), path.join(site, 'new', 'critical.css'));
     console.log(c ? 'стили первого экрана: ' + (c.crit >> 10) + ' КБ в <head>; полные стили (' + c.links + ' файлов, ' + (c.full >> 10) + ' КБ) — одним файлом в <body>' : '::warning::нет new/critical.css — стили грузятся как раньше'); }
+  if (!process.env.NO_LATE) { const l = lateScripts(path.join(site, 'new', 'index.html'), path.join(site, 'new', 'b'));
+    console.log(l ? 'скрипты приложения: ' + l.scripts + ' — загрузчиком после стилей' : '::warning::скрипты приложения остались в разметке (lateScripts не применим)'); }
   const f = minifyFiles(site);
   console.log('остальные .js/.css: сжато файлов ' + f.n + ', ' + (f.before >> 10) + ' → ' + (f.after >> 10) + ' КБ');
   const q = rootRedirect(site);
@@ -189,4 +232,4 @@ function main() {
   if (process.env.STRICT && warns.length) process.exit(1);
 }
 if (require.main === module) main();
-module.exports = { minifyJS, sameJS, minifyCSS, sameCSS, splitPage, deferCSS, minifyFiles, rootRedirect };
+module.exports = { minifyJS, sameJS, minifyCSS, sameCSS, splitPage, deferCSS, lateScripts, minifyFiles, rootRedirect };

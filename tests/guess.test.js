@@ -12,6 +12,8 @@ function load(o){ o=o||{}; const sent=[], timers=[];
     setTimeout:(f,ms)=>{ timers.push([f,ms]); return 0; },
     document:{ createElement:()=>el({}), getElementById:()=>null, head:{appendChild(){}}, documentElement:{}, querySelector:()=>null },
     LABC:{ on:id=>!!(o.arm&&o.arm[id]==='on'), ev:(e,x)=>sent.push(Object.assign({e},x)) },
+    /* 19.12, откат i2-guess: вопрос — только при lab_force_i2-guess = on (проверка экрана); force:false — обычный студент ветви on */
+    localStorage:{ getItem:k=>o.force!==false&&o.arm&&k==='lab_force_i2-guess'&&o.arm['i2-guess']==='on'?'on':null },
     B0:{ where:()=>({sec:'tasks',id:'t7'}) } };
   sb.self=sb; sb.window=sb; vm.createContext(sb); vm.runInContext(SRC,sb); return {sb,G:sb.GUESS,sent,timers}; }
 const CAPS=['Проводим ось x. Она нужна, чтобы отсчитать высоту.','Через A — горизонталь h. Так находим точку 1.','Точка D на пересечении. Это основание перпендикуляра.','Ответ найден. Проверяем по условию.'];
@@ -36,14 +38,15 @@ test('подготовка к ДЗ: off / нет записи / РК3 / посл
   for(const o of [{},{arm:{'i2-guess':'off'}}]){ const T=load(o), c=mk(); assert.equal(T.G.prep(c),false); assert.equal(c.sb.kids.length,0); }
   const R=load({arm:ARM,hash:'#/ng/rk3/p/perp'}), r=mk(); assert.equal(R.G.prep(r),false);
   const L=load({arm:ARM}), l=mk(); l.i=3; l.last=true; assert.equal(L.G.prep(l),false,'последний шаг');
+  const F=load({arm:ARM,force:false}), f=mk(); assert.equal(F.G.prep(f),false,'откат 19.12: ветвь on без lab_force — обычная «Дальше»'); assert.equal(F.G.ROLLBACK,true);
   const T=load({arm:ARM}), c=mk(); assert.equal(T.G.prep(c),true); assert.ok(c.sb.classes.has('gs-qon')); const box=c.sb.kids[0].kids[0]; assert.match(box.innerHTML,/Что строим дальше\?/); assert.equal((box.innerHTML.match(/data-gso=/g)||[]).length,3); assert.ok(!/ропустить/.test(box.innerHTML),'без «пропустить»');
 });
-test('тап: верный/неверный подсвечены, событие gs {sec,id,k,ok,ms}, следующий шаг открывается через ~0,6 с; why — только после неверного у ветви on', ()=>{
+test('тап: верный/неверный подсвечены, событие gs {sec,id,k,ok,ms}, следующий шаг открывается через 0,4 с; why — только после неверного у ветви on', ()=>{
   for(const [w,bad,want] of [['on',true,0],['off',true,0],['on',false,0]]){
     const T=load({arm:{'i2-guess':'on','e20-why':w}}); let adv=0; const c={sb:el({}),caps:CAPS,i:0,k:'ng2',id:'s3',last:false,adv(){ adv++; },cur:{sd:'a'},pool:POOL}; T.G.prep(c);
     const box=c.sb.kids[0].kids[0], Q=T.G._.options(CAPS,1,'ng2:s3|a|0',POOL); click(box,bad?(Q.c+1)%3:Q.c);
     const g=T.sent.find(x=>x.e==='gs'); assert.deepEqual([g.sec,g.id,g.k,g.ok],['tasks','t7',1,bad?0:1]); assert.ok(g.ms>=0);
-    const t=T.timers.find(x=>x[1]===620); assert.ok(t,'открытие шага через 0,6 с'); t[0](); assert.equal(adv,1);
+    const t=T.timers.find(x=>x[1]===400); assert.ok(t,'открытие шага через 0,4 с'); t[0](); assert.equal(adv,1);
     T.G._.showWhy(); /* без DOM плеера строка не вставляется, но ожидание записано только в нужной ветви */
     click(box,0); assert.equal(T.sent.filter(x=>x.e==='gs').length,1,'второй тап игнорируется'); }
 });
@@ -51,4 +54,6 @@ test('подключение: index.html грузит guess.js и отдаёт �
   const R=f=>fs.readFileSync(path.join(__dirname,'..','new',f),'utf8');
   assert.match(R('index.html'),/<script src="guess\.js/); assert.match(R('index.html'),/root\.__gs=\{k,n/); assert.match(R('dzbets.js'),/GUESS\.prep/);
   const T=load({arm:ARM,hash:'#/ng/rk3/p/perp'}); T.G._.player(); assert.equal(T.sent.length,0);
+  /* 19.12: k события gs — номер открываемого шага в нумерации stp того же решения: плеер — экран gs.k + 1, подготовка к ДЗ — c.i + 1 */
+  const G=R('guess.js'); assert.match(G,/k:gs\.k\+1\}\)/); assert.match(G,/k:c\.i\+1\}\)/);
 });

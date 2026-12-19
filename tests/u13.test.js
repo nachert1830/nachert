@@ -5,11 +5,10 @@ const test=require('node:test'), assert=require('node:assert/strict'), crypto=re
 const LAB=require('../lk/lib/lab.js'), LOCK=require('../server/lib/lab/prereg.lock.json'), GA=require('../tools/lab/guess-ab.js');
 const IDS=['i2-guess','e18-think','e20-why'], asof=Date.parse('2026-12-16T00:00:00Z');
 const lidOf=i=>crypto.createHash('sha256').update('g'+i).digest('hex').replace(/[^a-z0-9]/g,'').slice(0,16);
-test('записи: старт 09.12, стоп 12.12, go — выпуск 08.12 (e20 — hold, пусто), по студенту, fmix, замок; i2 — 90/10; e19 — hold; ветви независимы', ()=>{
-  for(const id of IDS){ const x=LAB.byId(id); assert.equal(x.start,'2026-12-09'); assert.equal(x.stop,'2026-12-12'); assert.ok('go' in x); assert.equal(x.go,id==='e20-why'?null:'2026-12-08T17:32:00Z','go — выпуск 08.12 17:32 UTC (PREREG §8); e20 — hold, go пусто'); assert.equal(x.unit,id==='e20-why'?'step':undefined,'e20 — монета на каждую ошибку');
+test('записи: старт 09.12, стоп 12.12, go — выпуск 08.12 (e20 — пусто), по студенту, fmix, замок; i2 — 90/10; e19 — hold; ветви независимы', ()=>{
+  for(const id of IDS){ const x=LAB.byId(id); assert.equal(x.start,'2026-12-09'); assert.equal(x.stop,'2026-12-12'); const rel=id!=='e20-why'; assert.ok('go' in x&&(rel?x.go==='2026-12-08T17:32:00Z':!x.go),id+': go — выпуск 08.12 17:32 UTC (PREREG §8), у e20 (hold) пусто'); assert.equal(x.unit,id==='e20-why'?'step':undefined,'e20 — монета на каждую ошибку');
     assert.equal(x.hash,'fmix'); assert.equal(x.ext,'tools/lab/guess-ab.js'); assert.ok(x.forecast); assert.ok(LOCK[id]&&LOCK[id].locked<=x.start);
-    assert.equal(crypto.createHash('sha256').update(LAB.frozen(x)).digest('hex'),LOCK[id].sha); assert.equal(LAB.active(x,Date.parse('2026-12-10T10:00:00Z')),id!=='e20-why','10.12: i2 и e18 идут (go 08.12), e20 — hold');
-    assert.equal(LAB.active(x,Date.parse('2026-12-13T10:00:00Z')),false,'после stop — не идёт'); }
+    assert.equal(crypto.createHash('sha256').update(LAB.frozen(x)).digest('hex'),LOCK[id].sha); assert.equal(LAB.active(x,Date.parse('2026-12-10T10:00:00Z')),rel,rel?'выпущен — идёт в окне':'hold — не идёт'); assert.equal(LAB.active(x,Date.parse('2026-12-13T10:00:00Z')),false,'после стопа — не идёт'); }
   assert.deepEqual(LAB.byId('i2-guess').w,[1,9]); assert.ok(LAB.FROZEN.indexOf('w')>=0); assert.equal(LAB.byId('e19-explain').hold,'2026-12-08');
   assert.equal(LAB.byId('e18-think').primary,'gacc72'); assert.equal(LAB.byId('e20-why').primary,'gnext');
   let on=0, same=0, eon=0; const N=6000; for(let i=0;i<N;i++){ const l=lidOf(i), s20=LAB.stepArm(l,'e20-why','tasks',String(i%37),i%4); on+=LAB.arm(l,'i2-guess')==='on'?1:0;
