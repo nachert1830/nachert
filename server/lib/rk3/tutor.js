@@ -300,7 +300,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const mk=paid||(r2||open)&&S?'rk3mem:'+S.user.id:null, memo=mk?await Promise.resolve(store.get('ratelimit',mk)).catch(()=>null):null;
     /* бандит стиля: не трогаем ответы эксперимента e14-first (x14); show — показ с reply_id и стилем, null — как раньше */
     const LVi=E14.x14?null:live(); let show=LVi?await LVi.begin({who,key:id+':'+st.k,cls:cls.c,q}):null;
-    const kref=C.kind==='topic'&&st.k>=0?'rk3:'+C.id+':'+(st.k+1):null, quiet=!!(show&&wantStream&&show.pick.arm==='bandit');   /* переоформляемый ответ — без потока: текст уходит целиком в done */
+    const kref=C.kind==='topic'&&st.k>=0?'rk3:'+C.id+':'+(st.k+1):null;   /* поток: порции — ответ модели как есть, стиль подачи — только в done (клиент заменяет текст ответом из done; фразы те же) */
     const EV=[], ev=(e,d)=>{ const ch='event: '+e+'\ndata: '+JSON.stringify(d)+'\n\n'; EV.push(ch); try{ if(typeof req.sse==='function') req.sse(ch); }catch(_){} };
     /* память ученика: о чём спрашивал; «не понимаю» и неверный ответ на «проверь меня» — шаг, где было трудно (учитывается в следующих ответах) */
     const remember=async(o)=>{ if(!mk) return; try{ const ls=((memo&&memo.ls)||[]).concat([{id,k:st.k,q:q.slice(0,100)}]).slice(-12), bad=Object.assign({},memo&&memo.bad||{}), key=id+':'+st.k;
@@ -355,7 +355,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     let used=0, said='', drop='', cut=0, hid=0, rawLen=0;   /* hid — фраз вырезано стражем «не выдать ответ» (замер утечек на живой модели, docs/HISTORIC-PRODUCT-2026-12-07.md §9) */
     const take=(raw,final)=>{ const rest=raw.slice(used), sg=segments(rest,final);
       sg.done.forEach(s=>{ const v=vetSeg(s,set); let tx=v.t; if(v.cut){ cut++; drop+=' '+s; } else if(tx&&RT.vetFacts(tx,C,LS).length){ cut++; tx=''; } else if(tx&&leak(tx)){ cut++; hid++; tx=''; }
-        rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ tx=VW.fix(tx,said,drop); said+=tx; if(wantStream&&!quiet) ev('delta',{t:tx}); } }); used+=sg.rest; };
+        rawLen+=s.replace(CMD_RE,'').trim().length; if(tx){ tx=VW.fix(tx,said,drop); said+=tx; if(wantStream) ev('delta',{t:tx}); } }); used+=sg.rest; };
     /* открытая РК3: модель Яндекса (РФ), без потока — готовый ответ проходит те же стражи по фразам */
     const callYa=async()=>{ const P=YA.planner({AGENT_FOLDER:c.ya.folder,AGENT_PLANNER:c.ya.model||YA.defPlanner(),AGENT_READER:c.ya.model||YA.defPlanner(),AGENT_PRICES:c.ya.prices},{http,token:deps.iamToken});
       const y=await P(msgs,undefined,{max:maxFor(q),temperature:0.3,timeout:25000}); const content=String(y.content||'');

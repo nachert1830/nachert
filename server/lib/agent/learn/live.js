@@ -2,8 +2,9 @@
    До 19.12 бандит стиля (style.js) видел только /api/agent/turn, а им студенты не пользуются — 0 выборов. Здесь тот же бандит на реальных вопросах:
      begin()  — намерение по классу вопроса (rk3/tutor-route.classify → vocab.STYLABLE), выбор стиля Thompson sampling с холдаутом 10 %;
                 повторный вопрос / «объясни проще» на том же шаге за 15 мин — неудача прошлого показа (style.repeat);
-     apply()  — переоформление УЖЕ сверенного ответа одной из существующих стратегий intent/index.js → shape (simple / steps / example / socratic):
-                только подмножество его фраз и общие формулировки; холдаут и выключенный флаг — текст бит-в-бит прежний;
+     apply()  — подача УЖЕ сверенного ответа по стилю (learn/present.js): только порядок и оформление, каждая фраза ответа остаётся
+                (short — главная фраза + «Подробнее», steps — нумерация, analogy — + пример, socratic — + «Проверь себя: …»);
+                холдаут и выключенный флаг — текст бит-в-бит прежний. В потоке порции идут как есть, стиль — в итоговом done (клиент заменяет текст);
      commit() — журнал выбора ag_ix 'sty|ДЕНЬ' с propensity (без ученика и без текста), ключ — reply_id показа (уникален на каждый показ, не хеш текста:
                 одинаковые ответы иначе делили бы строку журнала и смещали IPS);
      rate()   — 👍/👎 из /api/rk3/ask/rate и /api/tutor/rate → в строку журнала (fb ±1).
@@ -27,7 +28,6 @@ const showId=()=>'s'+crypto.randomBytes(8).toString('hex');   /* vocab.RID: id �
 
 function create(o){ o=o||{}; const STY=require('./style'), store=o.store, now=o.now||Date.now, hold=o.hold!=null?o.hold:STY.DEF.hold;
   const sty=o.styler||STY.create({store, now, hold}), last=new Map();
-  let shaper=null; const SH=()=>shaper||(shaper=require('../intent').create({rnd:o.rnd}));
   const classify=(q,hist)=>{ try{ return require('../../rk3/tutor-route').classify(q,hist||[]).c; }catch(e){ return 'open'; } };
   /* → показ {rid, intent, pick, who, key} | null (не стилизуем: класс не тот). Неудача прошлого показа — здесь же */
   async function begin(x){ x=x||{}; const t=now(), c=x.cls||classify(x.q,x.hist), who=String(x.who||''), key=String(x.key||''), nq=norm(x.q);
@@ -37,9 +37,9 @@ function create(o){ o=o||{}; const STY=require('./style'), store=o.store, now=o.
     try{ await sty.refresh(); }catch(e){}
     const rid=showId(); let pick=null; try{ pick=sty.pick({intent, key:rid}); }catch(e){ pick=null; } if(!pick) return null;
     return {rid, intent, pick, who, key, q:nq}; }
-  /* переоформление сверенного ответа: только плечо bandit со стилем; ctx.labels — подписи открытого шага (необязательно) */
-  function apply(show,text,ctx){ if(!show||!show.pick||show.pick.arm!=='bandit'||!show.pick.strat) return text; const s=String(text||''); if(!s.trim()) return text;
-    try{ const r=SH().shape(s,show.pick.strat,{fu:null},{used:{}},{stepLabels:(ctx&&ctx.labels)||[]}); return r&&r.text?r.text:text; }catch(e){ return text; } }
+  /* подача сверенного ответа: только плечо bandit со стилем; без потери фраз (present.js); ctx.labels — подписи открытого шага, ctx.example — пример (необязательно) */
+  function apply(show,text,ctx){ if(!show||!show.pick||show.pick.arm!=='bandit'||!show.pick.style) return text; const s=String(text||''); if(!s.trim()) return text;
+    try{ const r=require('./present').present(s,show.pick.style,ctx||{},show.rid); return r&&String(r).trim()?r:text; }catch(e){ return text; } }
   /* журнал выбора (после того как ответ ушёл в журнал наставника); src — откуда ответ (model/cache/данные шага…) */
   async function commit(show,extra){ if(!show) return; const p=show.pick;
     try{ await sty.log({rid:show.rid, intent:show.intent, style:p.style, arm:p.arm, p:p.p},Object.assign({src:'live'},extra||{})); }catch(e){}

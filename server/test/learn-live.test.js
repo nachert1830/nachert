@@ -37,7 +37,7 @@ test('выключено: ответ /api/rk3/ask бит-в-бит прежни�
   const ml=await off.c.store.scan('mmlog',x=>x.src==='rk3'); assert.ok(ml.length&&ml.every(x=>x.rid==null&&x.sty==null));
 });
 
-test('включено: стиль выбирает бандит, reply_id уникален на показ, propensity в журнале; холдаут — текст модели как есть; переоформление — только фразы ответа',async()=>{
+test('включено: стиль выбирает бандит, reply_id уникален на показ, propensity в журнале; холдаут — текст модели как есть; подача — все фразы ответа на месте',async()=>{
   const {c}=await setup({rk3:true,dz:true,hold:0.10}); await paid(c,'a');
   const ids=new Set(), arms={hold:0,bandit:0}; const sents=REPLY.split(/(?<=[.!?…])\s+/);
   for(let i=0;i<24;i++){ c.clock.t+=20*6e4;   /* не «повтор» */
@@ -46,7 +46,7 @@ test('включено: стиль выбирает бандит, reply_id ун�
     assert.match(d.reply_id,/^s[0-9a-f]{16}$/); assert.ok(!ids.has(d.reply_id),'id показа уникален даже у одинаковых ответов'); ids.add(d.reply_id);
     assert.equal(d.intent,'why'); assert.equal(d.ref,'rk3:fig:2');
     if(d.style===''){ arms.hold++; if(d.src==='model'||d.src==='cache') assert.equal(d.answer,REPLY); }
-    else { arms.bandit++; assert.ok(['short','steps','analogy','socratic'].includes(d.style)); if(d.style!=='socratic'&&(d.src==='model'||d.src==='cache')) assert.ok(sents.some(s=>d.answer.includes(s.replace(/^[А-ЯЁ]/,m=>m.toLowerCase()).slice(1,30))),'ответ — из фраз модели: '+d.answer); }
+    else { arms.bandit++; assert.ok(['short','steps','analogy','socratic'].includes(d.style)); if(d.src==='model'||d.src==='cache') for(const s of sents) assert.ok(d.answer.includes(s.replace(/\*\*/g,'')),d.style+': фраза модели на месте: '+s+' / '+d.answer); }
     assert.doesNotMatch(d.answer,/\d{3,}/,'переоформление не добавляет чисел'); }
   assert.ok(ids.size>=20,'почти все «почему» — переоформляемые: '+ids.size); assert.ok(arms.bandit>arms.hold,'холдаут — меньшинство: '+JSON.stringify(arms));
   const rows=[]; for(let d=0;d<3;d++) rows.push(...await c.store.query(AS.IX,'sty|'+AS.day(c.clock.t-d*864e5)));
@@ -70,13 +70,14 @@ test('награды: 👍/👎 через /api/rk3/ask/rate — в строку
   assert.ok(out.rewarded>=2); const g=out.bandit.n+out.hold.n; assert.ok(g>=2);
 });
 
-test('поток: переоформляемый ответ (плечо bandit) — без порций delta, итог в done; холдаут — поток как раньше',async()=>{
+test('поток: порции delta — ответ модели как есть и на плече bandit; done — тот же ответ в стиле (все фразы на месте); холдаут — done = порции',async()=>{
   const {c}=await setup({rk3:true,dz:true,hold:0.10}); await paid(c,'a'); let seen={bandit:0,hold:0};
   for(let i=0;i<16&&(seen.bandit<1||seen.hold<1);i++){ c.clock.t+=20*6e4;
     const r=await c.call('POST','/api/rk3/ask',Object.assign(Q(['почему через A, а не через B?','зачем здесь фронталь','почему горизонталь, а не фронталь'][i%3]),{stream:true}),{as:'a'}); const raw=String(r.raw.body||'');
     const done=JSON.parse((/event: done\ndata: (.*)\n/.exec(raw)||[])[1]||'{}'); if(!done.reply_id) continue;
     const deltas=(raw.match(/event: delta/g)||[]).length, dl=[...raw.matchAll(/event: delta\ndata: (.*)\n/g)].map(m=>JSON.parse(m[1]).t).join('');
-    if(done.src==='model'){ if(done.style){ seen.bandit++; assert.equal(deltas,0); } else { seen.hold++; assert.ok(deltas>=1); } }
+    if(done.src==='model'){ assert.ok(deltas>=1,'порции идут'); assert.equal(dl.replace(/\s+/g,' ').trim(),REPLY);
+      if(done.style){ seen.bandit++; for(const s of REPLY.split(/(?<=[.!?…])\s+/)) assert.ok(done.answer.includes(s),'done: '+done.answer); } else { seen.hold++; assert.equal(done.answer,REPLY); } }
     else { assert.equal(dl,done.answer,'ответ из данных шага — одной порцией, уже переоформленный'); if(done.style) seen.bandit++; else seen.hold++; } }
   assert.ok(seen.bandit>=1,'плечо bandit встретилось: '+JSON.stringify(seen));
 });
