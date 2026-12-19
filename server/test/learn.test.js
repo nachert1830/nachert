@@ -100,6 +100,10 @@ test('ночной проход и сводка: только числа, фла
   assert.deepEqual(await L.nightly({store:st,now:T0,rows,env:{AGENT_LEARN:'off'}}),{skipped:'flag'});
   const r=await L.nightly({store:st,now:T0,rows,env:{}}); const txt=L.text(r); assert.match(txt,/Петля обучения/); assert.ok(!/lid|[a-z0-9]{16}/.test(txt));
   const I=await L.insights({store:st,now:T0,rows}); assert.ok(I.night&&I.night.tune); assert.equal(typeof I.funnel.open,'number');
+  /* история ночей копится (по строке на ночь), а не перезаписывается; в ней только числа */
+  await L.nightly({store:st,now:T0+864e5,rows,env:{}}); const H=await L.history(st,T0+864e5,7);
+  assert.equal(H.length,2); assert.equal(typeof H[0].tune.accepted,'boolean'); assert.ok(H[0].at<H[1].at); const hs=JSON.stringify(H); for(let i=0;i<50;i++) assert.ok(hs.indexOf(lidOf(i))<0);
+  assert.equal((await L.insights({store:st,now:T0+864e5,rows})).nights.length,2);
 });
 
 test('сводка: воронка, где застревают, 👍/👎 по намерениям и стилям; группы <5 скрыты', ()=>{
