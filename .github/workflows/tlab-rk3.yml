@@ -1,0 +1,45 @@
+name: Лаборатория — итог недели РК3 (только сводка)
+# Итог предрегистрированной недели РК3 (docs/PREREG-2026-12-07.md, срез 14.12): подтверждающий разбор по протоколу, разведочный анализ
+# «угадывание шага и досматривание», карта трудности. Выгрузка таблицы lab — только во временном каталоге раннера, удаляется в конце;
+# артефактов нет; в журнал — только сводные числа (группы < 5 студентов скрыты). Платных вызовов нет. Запуск — пуш в ветку claude/tlab-rk3.
+on:
+  push:
+    branches: [claude/tlab-rk3]
+    paths: ['.github/workflows/tlab-rk3.yml', 'tools/lab/rk3-final.js', 'tools/lab/rk3-export.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tlab-rk3
+  cancel-in-progress: true
+jobs:
+  rk3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Доступ к базе функции (yc, ключ аккаунта развёртывания)
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          test -n "$YC_SA_KEY" || { echo "::warning::нет YC_SA_KEY"; exit 1; }
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          "$HOME/yc/bin/yc" config set endpoint api.cloud.yandex.net:443
+          node server/tools/agent-env.js "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Выгрузка во временный каталог и разбор
+        run: |
+          D="$RUNNER_TEMP/rk3"; mkdir -p "$D"
+          node tools/lab/rk3-export.js "$D/lab.jsonl"
+          node tools/lab/rk3-final.js "$D/lab.jsonl" --B=2000
+      - name: Удалить выгрузку
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/rk3"
