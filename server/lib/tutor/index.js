@@ -38,6 +38,8 @@ const stepSrcOf=(dz,n)=>k=>'шаг '+k+' разбора '+dz+'/'+n;
 
 function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()=>deps.cfg||{on:false};
   const memId=(u,dz,n)=>u+':'+dz+':'+n;
+  /* петля обучения (agent/learn/live.js): без cfg.live.dz (config.js) — null, ответы прежние */
+  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.dz) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold})); };
   function where(b,q){ const src=Object.assign({},q||{},b||{}), dz=String(src.dz||'ig4'), n=parseInt(src.n,10);
     if(!P.dzList.includes(dz)) fail(400,'Наставник пока работает в ДЗ №1–5 по начерту и ДЗ №3–6 по ИГ.');
     const v=P.variant(dz,n); if(!v) fail(400,'Нет такого варианта.'); return {dz,n,v}; }
@@ -71,6 +73,7 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
   A['POST /api/tutor/rate']=async(req,S)=>{ const b=body(req), id=String(b.id||''), l=await store.get('tutorlog',id);
     if(!l||l.userId!==S.user.id) fail(404,'Нет такого ответа.'); const good=b.good===true?1:b.good===false?0:null;
     await store.update('tutorlog',id,{rate:good});
+    if(l.rid&&l.rate==null&&good!=null){ const L0=live(); if(L0) await L0.rate(l.rid,good===1); }   /* первая оценка показа — награда бандиту стиля */
     const mem=await store.get('tutor',memId(S.user.id,l.dz,l.n)); if(mem){ const m=(mem.msgs||[]).find(x=>x.id===id); if(m){ m.rate=good; await store.update('tutor',mem.id,{msgs:mem.msgs}); } }
     return json(200,{ok:true}); };
 
@@ -120,16 +123,19 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
       await store.put('tutorlog',{id:new Date(now()).toISOString()+'#'+require('crypto').randomBytes(3).toString('hex'),userId:uid,dz,n,ts:now(),ms:Date.now()-t0,error:String(e.message).slice(0,200),fallback:e.fallback||null,kop:turn.eyesKop});
       await spend(uid,turn.eyesKop); await spend('all',turn.eyesKop);
       fail(e.status===402?503:e.status===504?504:502,e.status===504?'Наставник не успел ответить — спроси ещё раз, покороче.':'Наставник сейчас не может ответить. Попробуй через минуту или спроси автора.'); }
+    /* бандит стиля: фото листа не переоформляем; холдаут — текст прежний */
+    const LVi=photo?null:live(), sh=LVi?await LVi.begin({who:'u:'+uid,key:dz+':'+n+':'+(step||0),q:text}):null; if(sh) res.text=LVi.apply(sh,res.text);
     const kop=res.kop+turn.eyesKop, t=now(), id=new Date(t).toISOString()+'#'+require('crypto').randomBytes(3).toString('hex');
     const show=turn.actions.find(a=>a.t==='show'); if(show) mem.last=show.step; else if(step) mem.last=step;
     const verified=res.verdict!=='unknown'&&!!(res.verify.first||res.verify.repaired&&!res.verify.cut);
     mem.msgs=(mem.msgs||[]).concat([{r:'u',t:text,ph:photo?1:0,ts:t},{r:'a',t:res.text,ts:t,act:turn.actions,id,v:verified?1:0}]).slice(-HIST);
     mem.turns=(mem.turns||0)+1; mem.kop=(mem.kop||0)+kop; mem.updatedAt=t;
     await store.put('tutor',mem); await spend(uid,kop); await spend('all',kop);
-    await store.put('tutorlog',{id,userId:uid,dz,n,ts:t,ms:Date.now()-t0,model:res.model,kop,rounds:res.rounds,tokens:res.tokens||null,tools:turn.tools,mode:mem.mode,photo:!!photo,ru:!!ru,
-      verify:res.verify,honesty:res.honesty||null,verdict:res.verdict||null,fallback:res.fallback||null,rate:null});
-    return json(200,{id,reply:res.text,actions:turn.actions,verdict:res.verdict,sources:res.sources||[],model:shortModel(res.model),mode:mem.mode,ladder:POL.ladder(mem,v.steps),
-      verified,rub:Math.round(kop)/100,left:Math.max(0,Math.round((c.userDayRub*100-mine-kop)/100))}); };
+    await store.put('tutorlog',Object.assign({id,userId:uid,dz,n,ts:t,ms:Date.now()-t0,model:res.model,kop,rounds:res.rounds,tokens:res.tokens||null,tools:turn.tools,mode:mem.mode,photo:!!photo,ru:!!ru,
+      verify:res.verify,honesty:res.honesty||null,verdict:res.verdict||null,fallback:res.fallback||null,rate:null},sh?{rid:sh.rid,sty:sh.pick.style||'-'}:{}));
+    if(sh) await LVi.commit(sh,{src:'dz'});
+    return json(200,Object.assign({id,reply:res.text,actions:turn.actions,verdict:res.verdict,sources:res.sources||[],model:shortModel(res.model),mode:mem.mode,ladder:POL.ladder(mem,v.steps),
+      verified,rub:Math.round(kop)/100,left:Math.max(0,Math.round((c.userDayRub*100-mine-kop)/100))},sh?LVi.fields(sh):{})); };
 
   /* ── владельцу: как работает наставник ── */
   D['GET /api/admin/tutor']=async()=>{ const t=now(), logs=await store.scan('tutorlog',x=>x.ts>t-7*DAY), us=await store.scan('users'), U={}; us.forEach(u=>{ U[u.id]=u; });

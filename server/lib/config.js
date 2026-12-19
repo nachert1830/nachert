@@ -48,6 +48,9 @@ function fromEnv(env){ env=env||process.env;
     rk3:require('./rk3').fromEnv(env),
     /* репетитор РК3 (lib/rk3/tutor.js, docs/RK3-TUTOR.md): RK3_TUTOR_MODEL, RK3_ASK_DAY, RK3_ASK_GUEST, RK3_ASK_RUB; RK3_TUTOR=off — выключить */
     rk3tutor:require('./rk3/tutor').fromEnv(env),
+    /* 19.12: петля обучения на живом наставнике (lib/agent/learn/live.js): бандит стиля ответа /api/rk3/ask и /api/tutor/chat.
+       По умолчанию вкл.; AGENT_LIVE_STYLE=off — выкл. (ответы бит-в-бит прежние), =rk3 — без ДЗ; AGENT_LEARN=off выключает и это */
+    live:require('./agent/learn/live').fromEnv(env),
     /* агент «Мармелад-2» (lib/agent/route.js): AGENT_V2=1 — включить /api/agent/*; без флага маршрутов нет */
     agent:require('./agent/route').fromEnv(env),
     /* официальный вход Telegram работает только на сайте, указанном у @BotFather (/setdomain) */
