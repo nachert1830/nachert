@@ -36,8 +36,9 @@ const legacy=rows.filter(r=>r._old);
 const tsOf=r=>typeof r.ts==='string'?Date.parse(r.ts):+r.ts;
 say('# Итог недели РК3 — сводка (только агрегаты)');
 say('строк:',rows.length,'· студентов:',new Set(rows.map(r=>r.lid)).size,'· строк B0/gs со старым ключом (выжившие после перезаписи):',legacy.length);
+let fixTs=0;
 { const fx=fresh.filter(r=>r.e==='gs'||r.e==='open'||r.e==='self'||r.e==='reveal'&&r.sec||r.e==='next'&&r.sec).map(tsOf).filter(Number.isFinite).sort((a,b)=>a-b);
-  say('первая строка B0/gs с новым ключом (исправление tid на сервере):',fx.length?new Date(fx[0]).toISOString():'нет');
+  fixTs=fx.length?fx[0]:0; say('первая строка B0/gs с новым ключом (исправление tid на сервере):',fx.length?new Date(fx[0]).toISOString():'нет');
   const gsF=fresh.filter(r=>r.e==='gs'), gsW=gsF.filter(r=>tsOf(r)<Date.parse('2026-12-13T00:00:00Z'));
   say('gs нового ключа: всего',gsF.length,'· в окне i2 (до 13.12 00:00Z):',gsW.length,'· студентов в окне:',new Set(gsW.map(r=>r.lid)).size); }
 { const ev={}; for(const r of rows){ ev[r.e]=(ev[r.e]||0)+1; } say('события:',Object.entries(ev).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(', ')); }
@@ -76,6 +77,8 @@ const inExp=(L,id)=>L.some(e=>e.arms&&e.arms[id]!=null);
 const TRY=x=>x.e==='start'||x.e==='res'||x.e==='chk'||x.e==='self'&&!x._old||x.e==='retry'||x.e==='stp'&&x.m==='try'||x.e==='rk3res';
 const SELFOK=x=>(x.e==='res'&&x.ok&&!x.h)||(x.e==='fin'&&x.m==='try')||(x.e==='self'&&x.ok&&!x._old)||(x.e==='chk'&&x.ok);
 const VIEW=x=>x.e==='stp'||x.e==='watch'||x.e==='open'&&!x._old||x.e==='fin';
+/* «та же задача заново» (другой sd того же t) отдельно от «другой задачи» */
+const viewKind=(after,t)=>after.some(x=>VIEW(x)&&x.t!==t&&!(x.e==='open'&&(x.sec+':'+x.tid)===t))?'other_task':'same_task';
 /* один сеанс решения: F — первый stp (t, sd, m) */
 function sess(L,F,asof){ if(F.ts+72*HOUR>asof) return null;
   const same=x=>x.t===F.t&&String(x.sd)===String(F.sd)&&x.m===F.m;
@@ -84,12 +87,16 @@ function sess(L,F,asof){ if(F.ts+72*HOUR>asof) return null;
   const kmax=S.reduce((a,x)=>Math.max(a,x.k),0), n=F.n||1, last=Math.max(S[S.length-1].ts,fz?fz.ts:0);
   const secs=S.map(x=>x.s).filter(v=>v!=null&&v>=0);
   const after=L.filter(x=>x.ts>last&&x.ts<=last+30*MIN&&!(x.e==='stp'&&same(x))&&!(x.e==='fin'&&same(x))&&x.e!=='bhs'&&!x._old);
-  const next=after.some(TRY)?'self_try':after.some(x=>VIEW(x))?'next_task':after.length?'other':'left';
+  const next=after.some(TRY)?'self_try':after.some(x=>VIEW(x))?viewKind(after,F.t):after.length?'other':'left';
   const back72=L.some(x=>x.e==='stp'&&x.t===F.t&&x.ts>last+30*MIN&&x.ts<=F.ts+72*HOUR);
   const self72=L.some(x=>SELFOK(x)&&x.ts>F.ts&&x.ts<=F.ts+72*HOUR);
   const try72=L.some(x=>TRY(x)&&x.ts>F.ts&&x.ts<=F.ts+72*HOUR);
-  return {fin:fz?1:0,depth:n>1?Math.min(1,kmax/(n-1)):1,steps:new Set(S.map(x=>x.k)).size,n,secMed:secs.length?secs.sort((a,b)=>a-b)[Math.floor(secs.length/2)]:null,
-    dur:(last-F.ts)/1000,next,nf_left:!fz&&next==='left'?1:0,nf_prod:!fz&&(next==='self_try'||next==='next_task')?1:0,back72:back72?1:0,self72:self72?1:0,try72:try72?1:0}; }
+  const ks=new Set(S.map(x=>x.k)), trans=[]; for(let j=0;j<Math.min(n-1,8);j++){ if(ks.has(j)) trans.push([j,ks.has(j+1)?1:0]); }
+  /* ушёл на экране вопроса i2, не ответив: последний шаг не финальный, после него нет gs этой задачи (только сеансы после исправления ключа) */
+  const lastStp=S[S.length-1], tid=String(F.t).split(':').slice(1).join(':');
+  const qLeft=fz||lastStp.k>=n-1?null:(L.some(x=>x.e==='gs'&&!x._old&&x.tid===tid&&x.ts>=lastStp.ts&&x.ts<=lastStp.ts+30*MIN)?0:1);
+  return {trans,qLeft,fin:fz?1:0,depth:n>1?Math.min(1,kmax/(n-1)):1,steps:new Set(S.map(x=>x.k)).size,n,secMed:secs.length?secs.sort((a,b)=>a-b)[Math.floor(secs.length/2)]:null,
+    dur:(last-F.ts)/1000,next,nf_left:!fz&&next==='left'?1:0,nf_prod:!fz&&(next==='self_try'||next==='other_task'||next==='same_task')?1:0,nf_other:!fz&&next==='other_task'?1:0,back72:back72?1:0,self72:self72?1:0,try72:try72?1:0}; }
 function binRow(name,v0,v1){ const n0=v0.length,n1=v1.length,k0=v0.reduce((s,v)=>s+v,0),k1=v1.reduce((s,v)=>s+v,0);
   if(n0<MINN||n1<MINN) return '| '+name+' | n<5 | n<5 | — | — |';
   const D=AB.stat.newcombe(k1,n1,k0,n0), P=AB.stat.pBin(k1,n1,k0,n0);
@@ -101,31 +108,38 @@ function numRow(name,v0,v1){ v0=v0.filter(v=>v!=null&&Number.isFinite(v)); v1=v1
 function compare(title,id,trig,asof,o){ o=o||{}; const X=LAB.byId(id), ctrl=X.control, tr=X.arms.find(a=>a!==ctrl), g={[ctrl]:[],[tr]:[]}, cnt={[ctrl]:0,[tr]:0}; let mis=0;
   const t0=X.go?Date.parse(X.go):Date.parse(X.start+'T00:00:00Z'), t1=Date.parse(X.stop+'T00:00:00Z')+DAY;
   for(const [lid,L] of byLid){ if(!inExp(L,id)) continue; if(o.filter&&!o.filter(L,lid)) continue; const a=armOk(lid,L,id); if(!a){ mis++; continue; } cnt[a]++;
-    const F=L.find(x=>trig(x)&&x.ts>=Math.max(t0,o.from||0)&&x.ts<t1); if(!F) continue; const s=sess(L,F,asof); if(s) g[a].push(s); }
+    const F=L.find(x=>trig(x)&&x.ts>=Math.max(t0,o.from||0)&&x.ts<t1); if(!F) continue; const s=sess(L,F,asof); if(s){ s.t0=F.ts; g[a].push(s); } }
   say('\n### '+title);
   say('студентов с ветвью:',ctrl,cnt[ctrl],'/',tr,cnt[tr],'· с первым сеансом (окно 72 ч закрыто):',ctrl,g[ctrl].length,'/',tr,g[tr].length,(mis?'· чужая ветвь: '+mis:''));
   say('| Исход (первый сеанс, ITT) | '+ctrl+' | '+tr+' | Разница '+tr+' − '+ctrl+' [95% ДИ] | p |'); say('|---|---|---|---|---|');
   const b=m=>binRow(m.t,g[ctrl].map(s=>s[m.k]),g[tr].map(s=>s[m.k])), nm=m=>numRow(m.t,g[ctrl].map(s=>s[m.k]),g[tr].map(s=>s[m.k]));
-  [['fin','дошёл до последнего шага за 2 ч'],['nf_left','не дошёл и ушёл (нет действий 30 мин)'],['nf_prod','не дошёл и сразу занялся делом (решал сам / другая задача)'],
+  [['fin','дошёл до последнего шага за 2 ч'],['nf_left','не дошёл и ушёл (нет действий 30 мин)'],['nf_prod','не дошёл и сразу занялся делом (решал сам / другая задача / та же заново)'],['nf_other','  из них: открыл ДРУГУЮ задачу'],
    ['back72','вернулся к той же задаче (30 мин–72 ч)'],['try72','пробовал решать сам за 72 ч'],['self72','решил сам верно за 72 ч']].forEach(([k,t])=>say(b({k,t})));
   [['depth','глубина: доля пройденных шагов'],['steps','шагов открыто'],['secMed','медиана секунд на шаге'],['dur','длительность сеанса, с']].forEach(([k,t])=>say(nm({k,t})));
-  for(const a of [ctrl,tr]){ const nf=g[a].filter(s=>!s.fin), c={self_try:0,next_task:0,other:0,left:0}; nf.forEach(s=>c[s.next]++);
+  { const H=a=>{ const by={}; g[a].forEach(s=>s.trans.forEach(([j,y])=>{ (by[j]=by[j]||[]).push(y); })); return by; }, h0=H(ctrl), h1=H(tr);
+    say('- переход к следующему шагу (доля): '+[0,1,2,3,4,5,6].map(j=>{ const a0=h0[j]||[], a1=h1[j]||[]; if(a0.length<MINN||a1.length<MINN) return 'k'+j+'→'+(j+1)+': n<5';
+      return 'k'+j+'→'+(j+1)+': '+ctrl+' '+f1(a0.reduce((x,y)=>x+y,0)/a0.length)+' (n='+a0.length+') / '+tr+' '+f1(a1.reduce((x,y)=>x+y,0)/a1.length)+' (n='+a1.length+')'; }).join('; ')); }
+  if(o.fixTs){ const q=a=>g[a].filter(s=>s.t0>=o.fixTs&&s.qLeft!=null); const Q1=q(tr), Q0=q(ctrl);
+    say('- сеансы после исправления ключа (gs виден), не дошли: '+tr+' '+Q1.length+', из них ушли с экрана вопроса, не ответив: '+(Q1.length<MINN?'n<5':Q1.filter(s=>s.qLeft).length+' ('+f1(Q1.filter(s=>s.qLeft).length/Q1.length)+')')+
+      ' [у '+ctrl+' вопроса нет; не дошли '+Q0.length+']'); }
+  for(const a of [ctrl,tr]){ const nf=g[a].filter(s=>!s.fin), c={self_try:0,other_task:0,same_task:0,other:0,left:0}; nf.forEach(s=>c[s.next]++);
     say('- '+a+': не дошли '+nf.length+' — дальше за 30 мин: '+(nf.length<MINN?'n<5':Object.entries(c).map(([k,v])=>k+' '+v+' ('+f1(v/nf.length)+')').join(', '))+' [условно на пост-рандомизационном исходе — описательно]'); }
   return g; }
 say('\n\n## B. РАЗВЕДОЧНЫЙ анализ (не предрегистрирован): угадывание шага и досматривание');
 const isW=x=>x.e==='stp'&&x.m==='watch', isSol=x=>x.e==='stp'&&(x.m==='sol'||x.m==='dz');
 const m2from=(()=>{ const s=rows.filter(r=>r.e==='stp'&&r.m!=null).map(tsOf).filter(Number.isFinite); return s.reduce((a,b)=>Math.min(a,b),Infinity)===Infinity?0:s.reduce((a,b)=>Math.min(a,b),Infinity); })();
 compare('e4-predict — РК3 «Смотрю»: «Что строим дальше?» перед шагами 2,4,6 (predict) vs «Дальше» (next)','e4-predict',isW,T16,{from:m2from});
-compare('i2-guess — решения вне РК3: «Что строим дальше?» на каждом шаге (on, 90%) vs «Дальше» (off, 10%)','i2-guess',isSol,T16);
+compare('i2-guess — решения вне РК3: «Что строим дальше?» на каждом шаге (on, 90%) vs «Дальше» (off, 10%)','i2-guess',isSol,T16,{fixTs});
+compare('i2-guess — только сеансы после исправления ключа 12.12 (видны gs и B0)','i2-guess',isSol,T16,{from:fixTs,fixTs});
 compare('e18-think — вне РК3: «Сначала подумай» перед решением (on) vs нет (off); все студенты i2','e18-think',isSol,T16);
 compare('e18-think — только среди i2 = on','e18-think',isSol,T16,{filter:(L,lid)=>LAB.arm(lid,'i2-guess')==='on'});
 
 /* Внутри ветви угадывания: угадал / не угадал → продолжил смотреть, дошёл до конца, что дальше (наблюдательно) */
 function within(title,units){ say('\n### '+title);
-  const bc=CL.boot(units.map(u=>({c:u.c,a:u.ok,y:u.cont})),{B,seed:1}), bf=CL.boot(units.map(u=>({c:u.c,a:u.ok,y:u.fin})),{B,seed:1});
+  const bc=CL.boot(units.filter(u=>!u.last).map(u=>({c:u.c,a:u.ok,y:u.cont})),{B,seed:1}), bf=CL.boot(units.map(u=>({c:u.c,a:u.ok,y:u.fin})),{B,seed:1});
   say('угадываний:',units.length,'· студентов:',new Set(units.map(u=>u.c)).size,'· верно:',f1(units.filter(u=>u.ok).length/(units.length||1)));
   if(bc.clusters<MINN){ say('n<5'); return; }
-  say('- P(продолжил к следующему шагу | неверно) = '+f1(bc.p0)+' (n='+bc.n0+'), | верно = '+f1(bc.p1)+' (n='+bc.n1+'); разница '+pp(bc.d)+' ['+pp(bc.lo)+'; '+pp(bc.hi)+'] p='+fp(bc.p)+' (кластерный бутстреп)');
+  say('- (открытый шаг не последний) P(продолжил к следующему шагу | неверно) = '+f1(bc.p0)+' (n='+bc.n0+'), | верно = '+f1(bc.p1)+' (n='+bc.n1+'); разница '+pp(bc.d)+' ['+pp(bc.lo)+'; '+pp(bc.hi)+'] p='+fp(bc.p)+' (кластерный бутстреп)');
   say('- P(дошёл до конца решения | неверно) = '+f1(bf.p0)+', | верно = '+f1(bf.p1)+'; разница '+pp(bf.d)+' ['+pp(bf.lo)+'; '+pp(bf.hi)+'] p='+fp(bf.p));
   const stop=units.filter(u=>!u.cont&&!u.last), by={0:{},1:{}}; stop.forEach(u=>{ by[u.ok][u.next]=(by[u.ok][u.next]||0)+1; });
   for(const ok of [1,0]){ const tot=Object.values(by[ok]).reduce((s,v)=>s+v,0);
@@ -133,11 +147,13 @@ function within(title,units){ say('\n### '+title);
   /* точность по ходу: порядковый номер угадывания у студента */
   const ord={}; const seen=new Map(); units.forEach(u=>{ const i=(seen.get(u.c)||0)+1; seen.set(u.c,i); const b=i===1?'1':i<=5?'2–5':i<=15?'6–15':'16+'; (ord[b]=ord[b]||[]).push(u); });
   say('- точность по порядку угадывания у студента: '+['1','2–5','6–15','16+'].map(b=>{ const U=ord[b]||[]; const st=new Set(U.map(u=>u.c)).size; return b+': '+(st<MINN?'n<5':f1(U.filter(u=>u.ok).length/U.length)+' ('+U.length+')'); }).join('; '));
+  { const bk=[[0,2000,'<2 с'],[2000,5000,'2–5 с'],[5000,10000,'5–10 с'],[10000,1e12,'≥10 с']], W=units.filter(u=>u.ms!=null);
+    if(W.length) say('- точность по времени на выбор: '+bk.map(([a,b,l])=>{ const U=W.filter(u=>u.ms>=a&&u.ms<b), st=new Set(U.map(u=>u.c)).size; return l+': '+(st<MINN?'n<5':f1(U.filter(u=>u.ok).length/U.length)+' ('+U.length+' угад., '+st+' студ.)'); }).join('; ')+' [случайно — 33%]'); }
   const ms=units.map(u=>u.ms).filter(v=>v!=null).sort((a,b)=>a-b); if(ms.length>=MINN) say('- время до выбора: медиана '+fn(ms[Math.floor(ms.length/2)]/1000)+' с; <3 с: '+f1(ms.filter(v=>v<3000).length/ms.length));
 }
 const miss={e4:0,i2:0};
-function nextAfter(L,ts,same){ const after=L.filter(x=>x.ts>ts&&x.ts<=ts+30*MIN&&!same(x)&&x.e!=='bhs'&&!x._old);
-  return after.some(TRY)?'self_try':after.some(VIEW)?'next_task':after.length?'other':'left'; }
+function nextAfter(L,ts,same,t){ const after=L.filter(x=>x.ts>ts&&x.ts<=ts+30*MIN&&!same(x)&&x.e!=='bhs'&&!x._old);
+  return after.some(TRY)?'self_try':after.some(VIEW)?viewKind(after,t):after.length?'other':'left'; }
 { const U=[];
   for(const [lid,L] of byLid){ if(armOk(lid,L,'e4-predict')!=='predict') continue;
     L.forEach(p=>{ if(p.e!=='pred'||p.ts>=T14) return; const same=x=>(x.e==='stp'||x.e==='fin'||x.e==='pred'||x.e==='pred_skip')&&x.t===p.t&&String(x.sd)===String(p.sd);
@@ -146,7 +162,7 @@ function nextAfter(L,ts,same){ const after=L.filter(x=>x.ts>ts&&x.ts<=ts+30*MIN&
       const cont=L.some(x=>x.e==='stp'&&x.m==='watch'&&x.t===p.t&&String(x.sd)===String(p.sd)&&x.k>R.k&&x.ts>R.ts&&x.ts<=R.ts+30*MIN)?1:0;
       const fin=L.some(x=>x.e==='fin'&&x.m==='watch'&&x.t===p.t&&String(x.sd)===String(p.sd)&&x.ts>=p.ts&&x.ts<=p.ts+2*HOUR)?1:0;
       const lastTs=L.filter(x=>same(x)&&x.ts>=R.ts&&x.ts<=R.ts+30*MIN).reduce((a,x)=>Math.max(a,x.ts),R.ts);
-      U.push({c:lid,ok:p.ok?1:0,cont,fin,last:R.k>=R.n-1,next:cont?null:nextAfter(L,lastTs,same)}); }); }
+      U.push({c:lid,ok:p.ok?1:0,cont,fin,last:R.k>=R.n-1,next:cont?null:nextAfter(L,lastTs,same,p.t)}); }); }
   within('Внутри e4 predict (РК3): угадал / не угадал (наблюдательно)',U); say('- pred без открытого шага за 2 мин (не вошли):',miss.e4); }
 { const U=[];
   for(const [lid,L] of byLid){ if(armOk(lid,L,'i2-guess')!=='on') continue;
@@ -157,7 +173,7 @@ function nextAfter(L,ts,same){ const after=L.filter(x=>x.ts>ts&&x.ts<=ts+30*MIN&
       const cont=L.some(x=>x.e==='stp'&&x.t===t&&String(x.sd)===String(R.sd)&&x.k>R.k&&x.ts>R.ts&&x.ts<=R.ts+30*MIN)?1:0;
       const fin=L.some(x=>x.e==='fin'&&x.t===t&&String(x.sd)===String(R.sd)&&x.ts>=g.ts&&x.ts<=g.ts+2*HOUR)?1:0;
       const lastTs=L.filter(x=>same(x)&&x.ts>=R.ts&&x.ts<=R.ts+30*MIN).reduce((a,x)=>Math.max(a,x.ts),R.ts);
-      U.push({c:lid,ok:g.ok?1:0,cont,fin,ms:g.ms,last:R.k>=R.n-1,next:cont?null:nextAfter(L,lastTs,same)}); }); }
+      U.push({c:lid,ok:g.ok?1:0,cont,fin,ms:g.ms,last:R.k>=R.n-1,next:cont?null:nextAfter(L,lastTs,same,t)}); }); }
   within('Внутри i2 on (вне РК3, только gs нового ключа): угадал / не угадал (наблюдательно)',U); say('- gs без открытого шага за 60 с (не вошли):',miss.i2); }
 
 /* ══ C. Карта трудности ══ */

@@ -55,7 +55,11 @@ function analyze(rows,o){ o=o||{}; const by=group(rows), asof=o.asof||rows.map(r
   const G=out.i2[0]; out.i2rollback=G.d!=null&&G.n0>=30&&G.d<=-0.10&&G.hi<0;
   if(o.guard) return out;
   out.e18=Object.assign({metric:'gacc72',family:'U1, m = 1'},CL.boot(u18,{B,seed:1})); out.e18.pHolm=out.e18.p;
+  /* 19.12: правило решения e18 — «меньше minN студентов с угадываниями в ветви — только описание, без вывода» (lk/lib/lab.js) */
+  { const st=a=>new Set(u18.filter(u=>u.a===a).map(u=>u.c)).size; out.e18.students={off:st(0),on:st(1)}; out.e18.few=Math.min(st(0),st(1))<(X18.minN||0); }
   out.e20=Object.assign({metric:'gnext',family:'e20, m = 1'},CL.boot(u20,{B,seed:1})); out.e20.pHolm=out.e20.p;
+  /* 19.12: e20-why на hold (строка «почему» не выводилась, WHY_UI=false в new/guess.js) — монеты считаются, но ветвь on ничего не видела: это A/A-проверка шума, не эффект */
+  out.e20.hold=!!X20.hold;
   out.e20same=CL.boot(u20.filter(u=>u.same),{B:Math.min(B,2000),seed:1});
   return out; }
 
@@ -70,7 +74,9 @@ function markdown(R){ const L=['# Угадывание шага как спос�
   L.push('','Откат на «Дальше»: **'+(R.i2rollback?'ДА — правило сработало':'нет')+'**','');
   for(const [k,t] of [['e18','e18-think U1 «Сначала подумай» — ГЛАВНОЕ'],['e20','e20-why «Почему не так» — ЗАПАСНОЕ']]){ const m=R[k]; if(!m) continue;
     L.push('## '+t,'','`'+m.metric+'`: off '+m.k0+'/'+m.n0+' = '+CL.pct(m.p0)+' · on '+m.k1+'/'+m.n1+' = '+CL.pct(m.p1)+' · разница '+CL.pp(m.d)+' ['+CL.pp(m.lo)+'; '+CL.pp(m.hi)+
-      '] · p = '+CL.fp(m.p)+' (семья '+m.family+'; кластерный бутстреп по '+m.clusters+' студентам)',''); }
+      '] · p = '+CL.fp(m.p)+' (семья '+m.family+'; кластерный бутстреп по '+m.clusters+' студентам)'+
+      (m.few?' — **мало данных**: студентов с угадываниями off '+m.students.off+' / on '+m.students.on+' < minN, только описание, без вывода':'')+
+      (m.hold?' — **hold: экран не включался, ветвь on ничего не видела — это A/A-проверка шума, не эффект**':''),''); }
   if(R.e20same) L.push('e20, только тот же приём: '+CL.pp(R.e20same.d)+' ['+CL.pp(R.e20same.lo)+'; '+CL.pp(R.e20same.hi)+'], проб '+(R.e20same.n0+R.e20same.n1));
   return L.join('\n'); }
 
