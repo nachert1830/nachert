@@ -52,11 +52,16 @@ test('консервативность (прежние ворота, ε-пол):
   assert.ok(dev0/200<=0.25); assert.ok(st.rho>=0.05);   /* рост ρ при настоящем выигрыше — тест ворот по умолчанию ниже */
 });
 
-test('консервативность: ρ не растёт, если TS не лучше базовой',async()=>{
-  const pol=createPolicy({store:memoryStore(), seed:6, mc:32}), R=T.rng(17), tru=Object.assign({},TRUE,{worked_example:0.9});
-  for(let i=0;i<2000;i++){ const d=await pol.decide(CTX); await pol.reward(d.decision_id,R()<tru[d.action]?1:0); }
-  const st=await pol.state(); console.log('# консерв. (базовая лучше): ρ =',st.rho.toFixed(3));
-  assert.ok(st.rho<=0.15);
+test('консервативность: без выигрыша TS ρ не выше ступени не-уступки (rhoNI), потеря к базовой — в пределах margin',async()=>{
+  const tru=Object.assign({},TRUE,{worked_example:0.9});
+  const run=async opt=>{ const pol=createPolicy(Object.assign({store:memoryStore(), seed:6, mc:32},opt)), R=T.rng(17); let s=0;
+    for(let i=0;i<2000;i++){ const d=await pol.decide(CTX), y=R()<tru[d.action]?1:0; s+=y; await pol.reward(d.decision_id,y); } return {st:await pol.state(), mean:s/2000}; };
+  const ag=await run({}), old=await run({margin:0}), base=await run({rho0:0, rhoMax:0, epsSafe:0});
+  console.log('# консерв. (базовая лучше): ρ =',ag.st.rho.toFixed(3),'(прежнее правило',old.st.rho.toFixed(3)+'); награда',ag.mean.toFixed(3),'прежнее',old.mean.toFixed(3),'базовая без пола',base.mean.toFixed(3));
+  assert.ok(ag.st.rho<=T.DEF.rhoNI+1e-9,'ρ '+ag.st.rho); assert.ok(old.st.rho<=0.15,'прежнее правило (margin=0) — как раньше');
+  /* граница не-уступки: ожидаемая потеря к прежней консервативной политике (тот же пол исследования epsSafe) ≤ margin·V(base) (≈ 0,045) + шум (~0,03).
+     Разрыв с чистой базовой (без пола) — цена пола исследования, он был и до 19.12 */
+  assert.ok(ag.mean>=old.mean-0.075,'потеря к прежнему правилу '+(old.mean-ag.mean).toFixed(3));
 });
 
 /* ворота ρ по умолчанию: DR-оценка выигрыша, пол исследования 0.06 в безопасных действиях, всегда-валидная граница, прогрев 200.

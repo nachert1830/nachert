@@ -16,7 +16,6 @@
 const crypto=require('crypto');
 const SAP=require('../../../lk/lib/sap.js');   /* «Покажи на чертеже» — единый формат и валидатор (07.12) */
 const GEN=require('./gen'), KB=require('./kb'), RT=require('./tutor-route'), LLM=require('../tutor/llm'), YA=require('../agent/mm-ya'), VW=require('../facts/views'), RK2=require('../rk2/pack.json');
-const LIVE=require('../agent/learn/live');
 const LAB=require('../../../lk/lib/lab.js');   /* волна 2, V4 e14-first: ветвь по аккаунту (LAB.accArm) */
 const DAY=864e5, SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-haiku-5-5';
 const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
@@ -278,7 +277,7 @@ const E14C=['hint','how','why','goal','start','answer','deep'];
 const FREE_NOTE='Это проверенная подсказка из разбора шага. Свои вопросы любыми словами разбирает улучшенный наставник — он в полной подготовке к РК3.';
 function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskIp}=deps, cfg=()=>deps.cfg||{on:false}, FREE=deps.FREE||['perp'];
   /* петля обучения (agent/learn/live.js): один экземпляр на процесс; без cfg.live (config.js; тесты без него, выключатель) — null, ответы бит-в-бит прежние */
-  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.rk3) return null; return LV0||(LV0=deps.live||LIVE.create({store,now,hold:lc.hold})); };
+  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.rk3) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold})); };
   const scrub=s=>require('../pii').scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), t0=Date.now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
     const q=scrub(b.q).replace(/\s+/g,' ').slice(0,600);

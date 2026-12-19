@@ -12,7 +12,7 @@
    Флаги: AGENT_LIVE_STYLE — '' / on (по умолчанию: РК3 и ДЗ), 'rk3' — только /api/rk3/ask, off — выкл. AGENT_LEARN=off выключает и это.
    AGENT_LIVE_HOLD — доля холдаута (0.05…0.5, по умолчанию 0.10). */
 'use strict';
-const crypto=require('crypto'), STY=require('./style'), V=require('./vocab');
+const crypto=require('crypto'), V=require('./vocab');   /* style.js (→ policy/ts) — лениво: config.js читает только fromEnv, холодный старт без агента прежний */
 const OFF=/^(0|off|false|no)$/i;
 /* класс вопроса наставника (rk3/tutor-route.classify) → намерение таксономии; остальное (свой ход решения, проверка, ответ, условие, квиз…) — без стиля */
 const CLS={why:'why', how:'hint', hint:'hint', start:'hint', next:'hint', term:'define', theory:'explain', goal:'explain', deep:'explain'};
@@ -25,7 +25,7 @@ function fromEnv(env){ env=env||process.env; const v=String(env.AGENT_LIVE_STYLE
 const norm=q=>String(q||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const showId=()=>'s'+crypto.randomBytes(8).toString('hex');   /* vocab.RID: id показа, 17 знаков */
 
-function create(o){ o=o||{}; const store=o.store, now=o.now||Date.now, hold=o.hold!=null?o.hold:STY.DEF.hold;
+function create(o){ o=o||{}; const STY=require('./style'), store=o.store, now=o.now||Date.now, hold=o.hold!=null?o.hold:STY.DEF.hold;
   const sty=o.styler||STY.create({store, now, hold}), last=new Map();
   let shaper=null; const SH=()=>shaper||(shaper=require('../intent').create({rnd:o.rnd}));
   const classify=(q,hist)=>{ try{ return require('../../rk3/tutor-route').classify(q,hist||[]).c; }catch(e){ return 'open'; } };
