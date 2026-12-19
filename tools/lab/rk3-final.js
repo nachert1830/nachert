@@ -81,7 +81,7 @@ function sess(L,F,asof){ if(F.ts+72*HOUR>asof) return null;
   const same=x=>x.t===F.t&&String(x.sd)===String(F.sd)&&x.m===F.m;
   const S=L.filter(x=>x.e==='stp'&&same(x)&&x.ts>=F.ts&&x.ts<=F.ts+2*HOUR);
   const fz=L.find(x=>x.e==='fin'&&same(x)&&x.ts>=F.ts&&x.ts<=F.ts+2*HOUR);
-  const kmax=Math.max(...S.map(x=>x.k)), n=F.n||1, last=Math.max(S[S.length-1].ts,fz?fz.ts:0);
+  const kmax=S.reduce((a,x)=>Math.max(a,x.k),0), n=F.n||1, last=Math.max(S[S.length-1].ts,fz?fz.ts:0);
   const secs=S.map(x=>x.s).filter(v=>v!=null&&v>=0);
   const after=L.filter(x=>x.ts>last&&x.ts<=last+30*MIN&&!(x.e==='stp'&&same(x))&&!(x.e==='fin'&&same(x))&&x.e!=='bhs'&&!x._old);
   const next=after.some(TRY)?'self_try':after.some(x=>VIEW(x))?'next_task':after.length?'other':'left';
@@ -114,7 +114,7 @@ function compare(title,id,trig,asof,o){ o=o||{}; const X=LAB.byId(id), ctrl=X.co
   return g; }
 say('\n\n## B. РАЗВЕДОЧНЫЙ анализ (не предрегистрирован): угадывание шага и досматривание');
 const isW=x=>x.e==='stp'&&x.m==='watch', isSol=x=>x.e==='stp'&&(x.m==='sol'||x.m==='dz');
-const m2from=(()=>{ const s=rows.filter(r=>r.e==='stp'&&r.m!=null).map(tsOf).filter(Number.isFinite); return s.length?Math.min(...s):0; })();
+const m2from=(()=>{ const s=rows.filter(r=>r.e==='stp'&&r.m!=null).map(tsOf).filter(Number.isFinite); return s.reduce((a,b)=>Math.min(a,b),Infinity)===Infinity?0:s.reduce((a,b)=>Math.min(a,b),Infinity); })();
 compare('e4-predict — РК3 «Смотрю»: «Что строим дальше?» перед шагами 2,4,6 (predict) vs «Дальше» (next)','e4-predict',isW,T16,{from:m2from});
 compare('i2-guess — решения вне РК3: «Что строим дальше?» на каждом шаге (on, 90%) vs «Дальше» (off, 10%)','i2-guess',isSol,T16);
 compare('e18-think — вне РК3: «Сначала подумай» перед решением (on) vs нет (off); все студенты i2','e18-think',isSol,T16);
@@ -145,7 +145,7 @@ function nextAfter(L,ts,same){ const after=L.filter(x=>x.ts>ts&&x.ts<=ts+30*MIN&
       const R=L.find(x=>x.e==='stp'&&x.m==='watch'&&x.t===p.t&&String(x.sd)===String(p.sd)&&x.ts>=p.ts-2e3&&x.ts<=p.ts+120e3); if(!R){ miss.e4++; return; }
       const cont=L.some(x=>x.e==='stp'&&x.m==='watch'&&x.t===p.t&&String(x.sd)===String(p.sd)&&x.k>R.k&&x.ts>R.ts&&x.ts<=R.ts+30*MIN)?1:0;
       const fin=L.some(x=>x.e==='fin'&&x.m==='watch'&&x.t===p.t&&String(x.sd)===String(p.sd)&&x.ts>=p.ts&&x.ts<=p.ts+2*HOUR)?1:0;
-      const lastTs=Math.max(R.ts,...L.filter(x=>same(x)&&x.ts>=R.ts&&x.ts<=R.ts+30*MIN).map(x=>x.ts));
+      const lastTs=L.filter(x=>same(x)&&x.ts>=R.ts&&x.ts<=R.ts+30*MIN).reduce((a,x)=>Math.max(a,x.ts),R.ts);
       U.push({c:lid,ok:p.ok?1:0,cont,fin,last:R.k>=R.n-1,next:cont?null:nextAfter(L,lastTs,same)}); }); }
   within('Внутри e4 predict (РК3): угадал / не угадал (наблюдательно)',U); say('- pred без открытого шага за 2 мин (не вошли):',miss.e4); }
 { const U=[];
@@ -156,7 +156,7 @@ function nextAfter(L,ts,same){ const after=L.filter(x=>x.ts>ts&&x.ts<=ts+30*MIN&
       const R=L.find(x=>x.e==='stp'&&x.t===t&&x.ts>=g.ts-2e3&&x.ts<=g.ts+60e3); if(!R){ miss.i2++; return; }
       const cont=L.some(x=>x.e==='stp'&&x.t===t&&String(x.sd)===String(R.sd)&&x.k>R.k&&x.ts>R.ts&&x.ts<=R.ts+30*MIN)?1:0;
       const fin=L.some(x=>x.e==='fin'&&x.t===t&&String(x.sd)===String(R.sd)&&x.ts>=g.ts&&x.ts<=g.ts+2*HOUR)?1:0;
-      const lastTs=Math.max(R.ts,...L.filter(x=>same(x)&&x.ts>=R.ts&&x.ts<=R.ts+30*MIN).map(x=>x.ts));
+      const lastTs=L.filter(x=>same(x)&&x.ts>=R.ts&&x.ts<=R.ts+30*MIN).reduce((a,x)=>Math.max(a,x.ts),R.ts);
       U.push({c:lid,ok:g.ok?1:0,cont,fin,ms:g.ms,last:R.k>=R.n-1,next:cont?null:nextAfter(L,lastTs,same)}); }); }
   within('Внутри i2 on (вне РК3, только gs нового ключа): угадал / не угадал (наблюдательно)',U); say('- gs без открытого шага за 60 с (не вошли):',miss.i2); }
 
