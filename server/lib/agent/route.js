@@ -74,7 +74,7 @@ function fromEnv(env){ env=env||{};
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
     perAll:Math.min(+env.AGENT_TURNS_ALL||3000,6000), evHour:+env.AGENT_EV_HOUR||1500,
     /* потолок ₽ в сутки (МСК) на всё ИИ агента (runtime/rubcap.js): от 80 % — самые дешёвые модели, от 100 % — без модели; AGENT_TURNS_ALL — второй предохранитель (≤ 6000) */
-    rubDay:+env.AGENT_RUB_DAY>0?+env.AGENT_RUB_DAY:700, cheapPlanner:env.AGENT_CHEAP_PLANNER||'qwen3.6-35b-a3b', cheapReader:env.AGENT_CHEAP_READER||'aliceai-llm-flash',
+    rubDay:+env.AGENT_RUB_DAY>0?+env.AGENT_RUB_DAY:require('./runtime/rubcap').RUB_DAY_DEF, cheapPlanner:env.AGENT_CHEAP_PLANNER||'qwen3.6-35b-a3b', cheapReader:env.AGENT_CHEAP_READER||'aliceai-llm-flash',
     share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), issue:ON.test(String(env.AGENT_ISSUE||'')), errRub:env.AGENT_ERR_RUB!=null&&String(env.AGENT_ERR_RUB).trim()!==''&&+env.AGENT_ERR_RUB>=0?+env.AGENT_ERR_RUB:0.05, ask:ON.test(String(env.AGENT_ASK||'')),
     askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
     askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
@@ -104,9 +104,13 @@ function fromEnv(env){ env=env||{};
     safety:Object.assign({},SL.flags,{blackbox:1, breaker:OFF.test(String(env.AGENT_BREAKER||''))?0:1}), blocked:SL.blocked,
     hold:env.AGENT_HOLD==null||String(env.AGENT_HOLD).trim()===''?10:Math.max(0,Math.min(50,+env.AGENT_HOLD||0))}); }
 /* соль псевдонимов (ledger, privacy, blackbox): явная AGENT_HASH_SALT приоритетнее; иначе выводится из секрета YDB_SECRET (он есть у функции
-   и у ночного прохода — один и тот же псевдоним везде, забвение находит его); нет ни того, ни другого — undefined (соль по умолчанию в коде) */
-function saltOf(env){ env=env||{}; if(env.AGENT_HASH_SALT) return String(env.AGENT_HASH_SALT);
-  return env.YDB_SECRET?require('crypto').createHmac('sha256',String(env.YDB_SECRET)).update('agent-salt-v1').digest('hex'):undefined; }
+   и у ночного прохода — один и тот же псевдоним везде, забвение находит его); нет ни того, ни другого — undefined (соль по умолчанию в коде).
+   При NODE_ENV=production без обеих — громкое предупреждение в журнал (не падаем: иначе ляжет прод), один раз на процесс. */
+let saltWarned=false;
+function saltOf(env,warn){ env=env||{}; if(env.AGENT_HASH_SALT) return String(env.AGENT_HASH_SALT);
+  if(env.YDB_SECRET) return require('crypto').createHmac('sha256',String(env.YDB_SECRET)).update('agent-salt-v1').digest('hex');
+  if(env.NODE_ENV==='production'&&!saltWarned){ saltWarned=true; (warn||console.error)('!!! ВНИМАНИЕ: AGENT_HASH_SALT и YDB_SECRET не заданы при NODE_ENV=production — псевдонимы агента считаются с фиксированной солью из кода (открытый репозиторий): их можно сопоставить. Задайте AGENT_HASH_SALT в секретах.'); }
+  return undefined; }
 /* AGENT_ENGAGE: пусто — флаги по умолчанию (policy/engage.js → FLAGS, по двойнику B18); off — все выкл.; список — ровно эти */
 function engageOf(v){ const PE=PE_(), s=String(v==null?'':v).trim();
   if(!s) return PE.flags(); if(OFF.test(s)) return PE.flags(Object.fromEntries(PE.MECH.map(k=>[k,0])));
@@ -244,7 +248,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   const chkTuned=()=>{ const t=now(); if(a.learn===false||t-tunedAt<6e5) return; tunedAt=t;
     require('./learn/tune').load(deps.store).then(x=>{ const v=x?x.v:0; tuned=x?x.params:null; tunedV=v; if(inst&&v!==instV) inst=null; }).catch(()=>{}); };
   const get=()=>{ chkTuned(); if(!inst){ instV=tunedV; inst=agent(Object.assign({},deps,{blackbox:BB(), onShadow, learnParams:tuned})); } return inst; };
-  /* потолок ₽ в сутки по Москве на всё ИИ агента (AGENT_RUB_DAY, по умолчанию 700) */
+  /* потолок ₽ в сутки по Москве на всё ИИ агента (AGENT_RUB_DAY, по умолчанию rubcap.RUB_DAY_DEF = 700) */
   const CAP=require('./runtime/rubcap'), cap=CAP.create({store:deps.store, now, cap:a.rubDay||700});
   /* уровень = худший из потолка ₽ (rubcap) и бюджета лестницы (AGENT_RUB_DAY / AGENT_RUB_USER, chain.acct): вопросы студента идут мимо ступеней, но не мимо этих правил */
   const ORD={normal:0, cheap:1, off:2};
