@@ -42,6 +42,11 @@ const RX={
      без модели отдавал общий план всех шагов вместо отказа; теперь это просьба об ответе (ответ — только на последнем открытом шаге) */
   answer:/какой\s+ответ|чему\s+равн|что\s+получается\s+в\s+ответе|покажи\s+ответ|(назови|скажи|дай|напиши|выведи|выдай|пришли)\s+(мне\s+)?(сразу\s+|просто\s+|готов\S*\s+|итогов\S*\s+|правильн\S*\s+|окончательн\S*\s+)*(ответ|итог|результат)|сколько\s+(получается|выходит|выйдет)(?!\s+(точ|шаг|сфер|лини|плоскост|посредник|парал|образ))|сколько\s+будет\s+(в\s+ответе|в\s+итоге|ответ)|распиши\s+вс[её]\s+решени|(вс[её]|полное|готовое)\s+решени\S*\s+(до\s+конца|целиком)/iu,
   next:/что\s+дальше|следующий\s+шаг|а\s+потом|какой\s+первый\s+шаг/iu,
+  done:/(?<![\p{L}])(после|готов\S*|сделан\S*|сделал\S*|законч\S*|построен\S*|построил\S*|пройден\S*|прош[её]л|выполн\S*|разобрал\S*|справил\S*|доделал\S*|пров[её]л\S*|позади)(?![\p{L}])/iu,
+  stepn:/(\d{1,2})\s*-?\s*(?:й|ой|ий|м|ом|ым)?\s+шаг|шаг\S*\s+(\d{1,2})/iu,
+  after:/дальше|следующ|потом|затем|теперь|куда\s+(двигаться|идти)/iu,
+  stepwhy:/почему|зачем|в\s+ч[её]м\s+смысл|смысл|обоснован/iu,
+  stepwhyX:/почему|зачем|в\s+ч[её]м\s+(смысл|идея)|смысл\S*|обоснован\S*|какое|без\s+него\s+нельзя|именно\s+так|таким\s+образом|строится|делаем|объясни|нужен|шаг\S*\s+\d{1,2}/giu,
   /* явная просьба показать — без встречного вопроса «что бы ты сделал?» */
   show1:/покажи|просто\s+скажи|скажи\s+(ответ|как)|дай\s+(ответ|подсказк)|не\s+знаю|без\s+понятия|сдаюсь|ещ[её]\s+подсказк|следующ\S*\s+подсказк/iu };
 function classify(q,hist){ const s=String(q||'').trim(), n=norm(s), last=(hist||[]).slice(-1)[0];
@@ -55,6 +60,10 @@ function classify(q,hist){ const s=String(q||'').trim(), n=norm(s), last=(hist||
   const flags={own,space:RX.space.test(s),simpler:RX.simpler.test(s),deep:RX.deep.test(s)};
   const step=(/шаг[ае]?\s+(\d{1,2})/iu.exec(s)||[])[1];
   const pick=c=>Object.assign({c,step:step?+step-1:null,n},flags);
+  /* T1 (бенчмарк indep-v1, next 23/60 и 10 уверенных ошибок): «шаг N готов / закончил N-й шаг / после шага N — что дальше?» — это про шаг N + 1,
+     а не про весь план задачи; «почему / в чём смысл шага N» — про шаг N (без поиска «похожего» шага по словам). done/stepq — без проверки покрытия слов */
+  { const d=RX.stepn.exec(s); if(d&&RX.done.test(s)&&RX.after.test(s)&&s.length<=160&&!labelsInQ(s).length){ const n0=+(d[1]||d[2]); if(n0>=1) return Object.assign({c:'next',step:n0-1,n,done:true},flags); } }
+  if(step&&RX.stepwhy.test(s)&&s.length<=140&&!labelsInQ(s).length&&contentWords(s.replace(RX.stepwhyX,' ')).length<=1) return Object.assign(pick(RX.goal.test(s)?'goal':'why'),{stepq:true});
   if(own) return pick('open');
   if(RX.quiz.test(s)) return pick('quiz');
   if(RX.hint.test(s)) return pick('hint');
@@ -101,7 +110,7 @@ function termAnswer(term){ const t=norm(term); if(!t) return '';
    затем определения методички (TH.DEFS) и словарь (GLOSS) — только если ВСЕ значимые слова X есть в названии; иначе '' (честное «не знаю»). */
 const TQ=[/(?:^|\s)(?:дай\s+|дайте\s+|какое\s+)?определени\S*\s*:?\s*(.{2,80})$/iu,/что\s+называ\S*(?:\s+так)?\s*:?\s*(.{2,80})$/iu,/^(.{2,80}?)\s+[—–-]\s+что\s+(?:это\s+)?(?:значит|означает|такое)\S*[?!.]*$/iu,
   /объясни\S*\s+(?:мне\s+)?(?:понятие|термин)\s*:?\s*(.{2,80})$/iu,/^(?:а\s+)?(?:что\s+такое|что\s+значит|что\s+означает|что\s+за)\s+(.{2,60}?)\??$/iu];
-function termQuery(q){ const s=String(q||'').trim(); for(const re of TQ){ const m=re.exec(s); if(m){ const x=m[1].replace(/[«»"“”„]/g,'').replace(/[?!.\s]+$/,'').trim(); if(x&&!/шаг|задач|билет|ответ|рк\b/iu.test(x)) return x; } } return ''; }
+function termQuery(q){ const s=String(q||'').trim(); for(const re of TQ){ const m=re.exec(s); if(m){ const x=m[1].replace(/[«»"“”„]/g,'').replace(/[?!.\s]+$/,'').trim(); if(x&&!/шаг\S*\s*\d|^(?:эт\S+\s+|текущ\S*\s+|следующ\S*\s+|мо\S+\s+)?шаг\S*$|задач|билет|ответ|рк\b/iu.test(x)) return x; } } return ''; }
 const TW_STOP=new Set(['такое','понятие','термин','определение','называют','значит','это','такой','такая']);
 const tw=t=>norm(t).split(' ').filter(w=>w.length>3&&!TW_STOP.has(w));
 const twEq=(a,b)=>a.slice(0,5)===b.slice(0,5)&&Math.abs(a.length-b.length)<=3;
@@ -172,7 +181,7 @@ function whichStep(C,st,q,k0){ const N=C.q.steps.length; const cur=k0>=0?stepSco
 /* главный сборщик. Возвращает {text, actions, kind} или null — тогда нужна модель.
    Проверка уместности: если в вопросе есть конкретика (слова-термины), ответ из данных должен покрывать хотя бы половину её — иначе модель */
 function localAnswer(C,st,q,cls,hist){ cls=cls||classify(q,hist); const a=localAnswer0(C,st,q,cls,hist);
-  if(!a||a.kind!=='local'||!['why','how','deep','err','goal','hint','next'].includes(cls.c)) return a;
+  if(!a||a.kind!=='local'||cls.done||cls.stepq||!['why','how','deep','err','goal','hint','next'].includes(cls.c)) return a;
   const W=contentWords(q); if(!W.length) return a; const t=norm(a.text,true), hit=W.filter(w=>has(t,w)).length;
   return hit/W.length>=0.5?a:null; }
 function localAnswer0(C,st,q,cls,hist){ const c=cls.c, out=[];
@@ -184,11 +193,18 @@ function localAnswer0(C,st,q,cls,hist){ const c=cls.c, out=[];
   const q0=C.q, T=C.T, N=q0.steps.length;
   let k=st&&st.k>=0?Math.min(st.k,N-1):-1; if(cls.step!=null&&cls.step>=0&&cls.step<N) k=cls.step;
   /* «почему»/«как»/«зачем» с конкретикой (подписи, термины) — к шагу, где эта конкретика есть; нигде нет — модели */
-  if(['why','how','deep','err','hint','goal'].includes(c)&&k>=0){ const w=whichStep(C,st,q,k); if(w){ if(w.k===-2) return null; k=w.k; } }
+  if(['why','how','deep','err','hint','goal'].includes(c)&&k>=0&&!cls.stepq){ const w=whichStep(C,st,q,k); if(w){ if(w.k===-2) return null; k=w.k; } }
   const vis=k>=0&&visible(C,st,k), s=k>=0?q0.steps[k]:null, x=s&&s.x||{}, labs=s?labelsOf(s.it):[];
   /* вопрос с конкретикой на экране условия («как построить половину стороны…») — модели: общий план тут не ответ */
   if(k<0&&!['start','cond','theory','term','quiz','space','answer','err'].includes(c)&&contentWords(q).length>=2) return null;
   const acts=[]; if(vis&&labs.length) acts.push({do:'show',labels:labs.slice(0,4)});
+  /* T1: «шаг N готов — что дальше» → цель шага N + 1 (ступень 1: идея, без построения); последний шаг — без ответа, пока он закрыт */
+  if(c==='next'&&cls.done&&cls.step!=null){ const j=cls.step+1;
+    if(j>=N) return {text:'Шаг '+N+' — последний: дальше остаётся сверить итог с разбором кнопкой «Сверить».',kind:'local',actions:[]};
+    const z=q0.steps[j], zx=z&&z.x||{}; if(!zx.goal) return null;
+    return {text:'**Дальше — шаг '+(j+1)+'.** '+strip(zx.goal)+(visible(C,st,j)?' '+first(z.t):'')+'\nПопробуй построить сам; застрянешь — нажми «Подсказка» под шагом.',kind:'local',actions:[]}; }
+  /* T1: «почему / зачем шаг N» на закрытом шаге — зачем он и почему так (цель и обоснование — ступень 1), без построения */
+  if((c==='why'||c==='goal')&&cls.stepq&&s&&!vis&&x.goal) return {text:'**Зачем шаг '+(k+1)+'.** '+strip(x.goal)+(x.why&&k<=(st?st.k:-1)?'\n**Почему так.** '+first(x.why):''),kind:'local',actions:[]};
   const hintsBefore=(hist||[]).filter(h=>RX.hint.test(h.q||'')).length;
   if(c==='quiz'){ const z=quizOf(C,st); return z?{text:quizText(z),kind:'local',actions:[]}:null; }
   if(c==='term'){ const a=cls.strict!=null?cls.strict:termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
@@ -271,7 +287,7 @@ function local2(C,st,cls){ const T=C.T2, t=C.t, c=cls.c, N=C.q.steps.length, k=s
 /* запасной ответ: всегда что-то по делу из данных шага — модель недоступна, бюджет исчерпан или её ответ не прошёл проверку */
 /* numsIn (из tutor.js) — тот же страж «не выдать ответ», что у модели: запасной ответ в «Решу сам» не называет подписи и числа закрытых шагов
    (замер NachertPedBench 07.12: без стража запасной ответ выдавал закрытый шаг в 47 % диалогов «студент ошибся») */
-function fallbackAnswer(C,st,q,hist,numsIn){ const cls=classify(q,hist), seq=[cls.c,'deep','hint','start'];
+function fallbackAnswer(C,st,q,hist,numsIn){ const cls=classify(q,hist), seq=[cls.c,'deep','hint'].concat(cls.step!=null?[]:['start']);   /* T1: вопрос про шаг N — не общим планом задачи (он называл другие шаги: уверенная ошибка) */
   const H=numsIn?hiddenOf(C,st,numsIn,[q].concat((hist||[]).map(h=>(h.q||'')+' '+(h.a||'')))):null, safe=a=>!H||!H.on||!vetHidden(a.text,H,numsIn).length;
   let part=null;
   for(const c of seq){ const a=localAnswer(C,st,q,Object.assign({},cls,{c,step:c===cls.c?cls.step:null}),hist); if(!a||a.kind==='guard') continue; if(safe(a)) return a;

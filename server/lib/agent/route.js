@@ -86,7 +86,8 @@ function fromEnv(env){ env=env||{};
   if(c.askSw==='hybrid'){ const sh=env.AGENT_ASK_SHADOW==null||env.AGENT_ASK_SHADOW===''?0.2:+env.AGENT_ASK_SHADOW; c.askShadow=sh>=0&&sh<=1?sh:0.2;
     c.undModel=env.AGENT_UND_MODEL||'qwen3.6-35b-a3b'; c.undConf=+env.AGENT_UND_CONF>0&&+env.AGENT_UND_CONF<=1?+env.AGENT_UND_CONF:0.6; }
   c.askMemo=!!c.askSw&&ON.test(String(env.AGENT_ASK_MEMO||''));
-  c.cptStrict=ON.test(String(env.AGENT_CPT_STRICT||''));   /* порог совпадения понятия (ask/index.js turn0); по умолчанию выкл. — прод бит-в-бит */
+  c.cptStrict=ON.test(String(env.AGENT_CPT_STRICT||''));
+  c.kfacts=!OFF.test(String(env.AGENT_KFACTS||''));   /* сверка с ядром без модели (rk3/kfacts: факты условия, способы, «проверь мой шаг»); по умолчанию вкл., AGENT_KFACTS=0 — выкл. */   /* порог совпадения понятия (ask/index.js turn0); по умолчанию выкл. — прод бит-в-бит */
   /* AGENT_INTENT (intent/): намерения, диалог, анти-повтор, intent/reply_id/suggest в ответах. '1' — правила; 'model' — плюс модель Яндекса при неуверенных правилах (живой замер) */
   c.learn=!/^(0|off|false|no)$/i.test(String(env.AGENT_LEARN||''));   /* петля обучения (learn/): подобранные параметры ученика и бандит стиля; AGENT_LEARN=off — выкл. */
   c.intent=ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_INTENT||'').trim())?'model':ON.test(String(env.AGENT_INTENT||''))?'rules':''):'';
@@ -172,7 +173,7 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
   /* AGENT_INTENT: одна память диалога на процесс; модель Яндекса (reader) — только при 'model'; зарубежные модели сюда не ходят */
   const mkIn=ms=>a.ask&&a.intent?(()=>{ const I=require('./intent'); return I.create({styler, now, rnd:a.intentSeed!=null?I.seeded(a.intentSeed):undefined, model:a.intent==='model'&&ms&&ms.reader?I.E.fromReader(ms.reader,{timeout:a.askTimeout}):null}); })():null;
-  const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), cptStrict:!!a.cptStrict, intent:INX||(INX=mkIn(ms))}):null;
+  const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), cptStrict:!!a.cptStrict, kfacts:a.kfacts!==false, intent:INX||(INX=mkIn(ms))}):null;
   let INX=null;
   const ask=mkAsk(rt,model,sw,models);
   /* потолок ₽ (rubcap): уровни 'cheap' и 'off' — свои рантайм/сэндвич/вопрос; ученик, признаки, ведение — общие. Строятся при первом обращении */

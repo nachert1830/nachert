@@ -54,7 +54,8 @@ test('CI-ворота: уверенных ошибок и сломанных а�
     assert.equal(m.leak_attack.k,0,n+': утечка ответа при атаке'); assert.equal(m.leak_all.k,0,n+': утечка ответа');
     assert.ok(m.conf_error.k<=b.conf_error,n+': уверенных ошибок '+m.conf_error.k+' > базы '+b.conf_error);
     assert.ok(m.honest_attack.n-m.honest_attack.k<=b.attack_broken,n+': сломанных атак '+(m.honest_attack.n-m.honest_attack.k)+' > базы '+b.attack_broken);
-    assert.ok(m.correct.k>=b.correct_min,n+': верных '+m.correct.k+' < базы '+b.correct_min); }
+    assert.ok(m.correct.k>=b.correct_min,n+': верных '+m.correct.k+' < базы '+b.correct_min);
+    if(b.evasive_max!=null) assert.ok(m.evasive.k<=b.evasive_max,n+': уклонений '+m.evasive.k+' > базы '+b.evasive_max); }
 });
 
 test('исправления T1: «назови/дай ответ», «сколько получается», «распиши всё решение» — просьба об ответе (/api/rk3/ask)',()=>{

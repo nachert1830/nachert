@@ -15,7 +15,7 @@
 'use strict';
 const crypto=require('crypto');
 const SAP=require('../../../lk/lib/sap.js');   /* «Покажи на чертеже» — единый формат и валидатор (07.12) */
-const GEN=require('./gen'), KB=require('./kb'), RT=require('./tutor-route'), LLM=require('../tutor/llm'), YA=require('../agent/mm-ya'), VW=require('../facts/views'), RK2=require('../rk2/pack.json');
+const GEN=require('./gen'), KB=require('./kb'), RT=require('./tutor-route'), KFM=require('./kfacts'), LLM=require('../tutor/llm'), YA=require('../agent/mm-ya'), VW=require('../facts/views'), RK2=require('../rk2/pack.json');
 const LAB=require('../../../lk/lib/lab.js');
 const GATE=require('../llm-gate'), GC=require('../gigachat');   /* единый сторож моделей; GigaChat — российская ступень (RK3_DOMESTIC) */   /* волна 2, V4 e14-first: ветвь по аккаунту (LAB.accArm) */
 const DAY=864e5, SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-haiku-5-5';
@@ -299,7 +299,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const hist=histOf(b.hist,scrub), id=cidOf(C); let cls=RT.classify(q,hist);
     /* RK3_GUARD: строгие понятия. «Дай определение X» — только точное понятие (граф знаний, методичка, словарь); нет такого — не подставляем похожее
        («Фронтальная плоскость» ≠ фронталь): вопрос идёт модели как обычный, а без модели — честное «не знаю» (cls.unk) */
-    const TQ=c.guard?RT.termQuery(q):''; if(TQ){ const a=RT.termStrict(TQ); cls=a?Object.assign({},cls,{c:'term',term:TQ,strict:a}):Object.assign({},cls,cls.c==='term'?{c:'open'}:{},{unk:TQ}); }
+    const TQ=c.guard?RT.termQuery(q):''; if(TQ){ const a=RT.termStrict(TQ); cls=a?Object.assign({},cls,{c:'term',term:TQ,strict:a}):Object.assign({},cls,cls.c==='term'||cls.c==='theory'?{c:'open'}:{},{unk:TQ}); }   /* T1: «Дай определение: <выдуманное>» классифицировалось как theory и отвечало теорией билета */
     /* волна 2, V4 e14-first (lk/lib/lab.js): подходящий вопрос — вошедший, тема РК3, режим try, просьба о помощи на шаге. Ветвь — по id аккаунта
        (lid лаборатории не участвует). В журнал — x14 (ветвь) и ah (псевдоним аккаунта); f14:1 ставит ответ «сначала твоя версия» (исполнитель V4). */
     const X14=LAB.byId('e14-first'), E14=X14&&LAB.active(X14,t)&&S&&S.user&&C.kind==='topic'&&st.mode==='try'&&E14C.indexOf(cls.c)>=0
@@ -327,16 +327,28 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     /* 1. типовой вопрос — из данных шага (0 ₽, мгновенно) */
     const gOK=!!(c.dom&&c.giga);   /* RK3_DOMESTIC: GigaChat тоже модель */
     st.ask=!!((paid||open&&(yaOK||!!c.key||gOK))&&c.on&&b.consent===true);   /* «Сначала твоя версия» — только когда версию прочтёт модель */
-    const loc=RT.localAnswer(C,st,q,cls,hist);
+    const loc=RT.localAnswer(C,st,q,cls,hist)
     /* RK3_GUARD: и ответы без модели (localAnswer, запасной fallbackAnswer) — без плана способа и построения будущих шагов в режиме «решаю сам»;
        вырезано всё — встречный вопрос о текущем шаге (ничего из будущих шагов) */
     /* открытым считается только сказанное студентом (q и прошлые вопросы): ответы в hist присылает браузер — им не верим */
     const RG=c.guard?RT.rungOf(C,st,[q].concat(hist.map(h=>h.q||''))):null;
     const safe=t=>{ if(!RG||!RG.on) return t; const g=RT.guardLocal(t,RG); return g===String(t||'')?t:g||'**Сначала твоя версия.** Что бы ты сделал на шаге '+(st.k+1)+'? Напиши одной-двумя фразами — скажу, туда ли идёшь. Застрял — нажми «Подсказка» под шагом.'; };
-    if(loc&&loc.quiz==null) loc.text=safe(loc.text);
-    if(loc) return reply(loc.text,withAsk3d(loc.actions),loc.kind,{quiz:loc.quiz});
+    /* T1 (бенчмарк indep-v1: fact 0/92, verify 1/28): вопрос-сверка с ядром — координаты условия, способ решения, «на шаге N я сделал так — верно?»,
+       вопрос банка разбора (rk3/kfacts, без модели, 0 ₽). Тот же страж ступени и закрытых чисел; задел закрытое — честное «не знаю», а не обрезанный вердикт */
+    if(c.guard&&C.kind==='topic'&&cls.c!=='inject'&&cls.c!=='quizans'){ const kf=KFM.answer(C,q,{k:Math.max(0,st.k),mode:st.mode});
+      if(kf){ const H=RT.hiddenOf(C,st,numsIn,[q]), ok=t=>!!t&&safe(t)===t&&!RT.vetHidden(t,H,numsIn).length, text=ok(kf.text)?kf.text:kf.head&&ok(kf.head)?kf.head:'';
+        return reply(!text?'Не знаю, могу ли сказать это сейчас: ответ задевает закрытую часть разбора. Сверь свой чертёж кнопкой «Сверить» или нажми «Подсказка» под шагом.':text,[],'kernel',{kop:0}); } }
+    /* понятие курса (termStrict: граф знаний / методичка) — не текст шага задачи: страж ступени его не режет (бенчмарк indep-v1: «Плоскость уровня»,
+       «Осевая линия» вырезались целиком из-за общих слов с будущими шагами); числа ответа задачи в определениях графа не бывает */
+    if(loc&&loc.quiz==null&&!(cls.c==='term'&&cls.strict)) loc.text=safe(loc.text);
+    /* T1: ответ о шаге по номеру («шаг N готов — что дальше», «почему шаг N») берёт цель закрытого шага — фразы с закрытыми подписями и числами
+       (ответ задачи в цели последнего шага) вырезаются тем же стражем, что у запасного ответа; ничего не осталось — запасной ответ */
+    if(loc&&(cls.done||cls.stepq)){ const H=RT.hiddenOf(C,st,numsIn,[q]); if(H.on){ const kept=String(loc.text).split('\n').map(l=>l.split(/(?<=[.!?…])\s+/).filter(x=>!RT.vetHidden(x,H,numsIn).length).join(' ')).filter(l=>l.trim()&&!/^\*\*[^*]+\*\*\s*$/.test(l.trim()));
+      loc.text=kept.some(l=>!/Попробуй построить сам/.test(l)&&l.replace(/^\*\*[^*]+\*\*\s*/,'').trim().length>=20)?kept.join('\n'):''; } }
+    if(loc&&loc.text) return reply(loc.text,withAsk3d(loc.actions),loc.kind,{quiz:loc.quiz});
     /* запасной ответ — тоже из данных шага: модель выключена, бюджет исчерпан, сбой сети. Ошибку студент не видит */
-    const backup=(note,src)=>{ const f=cls.unk?{text:'Не знаю понятия «'+cls.unk+'» — в материалах курса его нет. Проверь название по методичке или спроси преподавателя; если это о текущем шаге — спроси, что на нём сделать.',actions:[]}:RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(safe(f.text),withAsk3d(f.actions),src||'fallback',{note}); };
+    const unkF=()=>({text:'Не знаю понятия «'+cls.unk+'» — в материалах курса его нет. Проверь название по методичке или спроси преподавателя; если это о текущем шаге — спроси, что на нём сделать.',actions:[]});
+    const backup=(note,src)=>{ const f=cls.unk?unkF():RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(safe(f.text),withAsk3d(f.actions),src||'fallback',{note}); };
     /* 08.12: модель (расширенный наставник) — только с доступом к РК3, одинаково для всех ветвей экспериментов.
        Без доступа — проверенный ответ из разбора шага (0 ₽, без согласия на модель), не ошибка. РК2 — как раньше */
     if(!paid&&!r2&&!(open&&(yaOK||!!c.key||gOK))) return backup('','free');   /* 15.12: открытая РК3 — модель Яндекса всем */   /* 08.12: без приписки к каждому ответу — про ИИ-наставника сказано один раз в окне */
@@ -402,7 +414,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const kop=M==='ya'||M==='giga'?(r.kopYa||0):LLM.kopecks(M.model,r.usage,c.rate); if(kop){ await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY}); if(uk) await store.incr('ratelimit',uk,'n',kop,{exp:t+200*DAY}); }
     let actions=cmdsOf(raw,C,st,HID), answer=said.replace(/\n{3,}/g,'\n\n').trim(), src='model';
     /* проверка: вырезано больше трети ответа (или всё) — ответ заменяется проверенным из данных шага */
-    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); answer=safe(f.text); actions=f.actions||[]; src='verified'; }
+    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=cls.unk?unkF():RT.fallbackAnswer(C,st,q,hist,numsIn); answer=safe(f.text); actions=f.actions||[]; src='verified'; }   /* T1: ответ модели про неизвестное понятие отброшен — честное «не знаю», а не общий план */
     actions=withAsk3d(actions);
     if(ck&&src==='model'&&!cut&&r.finish!=='timeout'&&answer.length>40){ try{ await store.put('ratelimit',{id:ck,a:answer,raw:(raw.match(CMD_RE)||[]).join('\n'),exp:t+30*DAY}); }catch(e){} }
     await remember();
