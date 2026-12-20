@@ -277,7 +277,7 @@ const E14C=['hint','how','why','goal','start','answer','deep'];
 const FREE_NOTE='Это проверенная подсказка из разбора шага. Свои вопросы любыми словами разбирает улучшенный наставник — он в полной подготовке к РК3.';
 function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskIp}=deps, cfg=()=>deps.cfg||{on:false}, FREE=deps.FREE||['perp'];
   /* петля обучения (agent/learn/live.js): один экземпляр на процесс; без cfg.live (config.js; тесты без него, выключатель) — null, ответы бит-в-бит прежние */
-  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.rk3) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold})); };
+  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.rk3) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold,sub:lc.sub,shadow:lc.shadow,brkSub:lc.brkSub})); };
   const scrub=s=>require('../pii').scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), t0=Date.now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
     const q=scrub(b.q).replace(/\s+/g,' ').slice(0,600);
@@ -299,7 +299,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
       ?{x14:LAB.accArm(S.user.id,X14.id),ah:LAB.accAlias(S.user.id)}:{};
     const mk=paid||(r2||open)&&S?'rk3mem:'+S.user.id:null, memo=mk?await Promise.resolve(store.get('ratelimit',mk)).catch(()=>null):null;
     /* бандит стиля: не трогаем ответы эксперимента e14-first (x14); show — показ с reply_id и стилем, null — как раньше */
-    const LVi=E14.x14?null:live(); let show=LVi?await LVi.begin({who,key:id+':'+st.k,cls:cls.c,q}):null;
+    const LVi=E14.x14?null:live(); let show=LVi?await LVi.begin({who,key:id+':'+st.k,cls:cls.c,q,ua:req.headers&&req.headers['user-agent'],mode:st.mode,src:C.kind==='rk2'?'rk2':'rk3'}):null;
     const kref=C.kind==='topic'&&st.k>=0?'rk3:'+C.id+':'+(st.k+1):null;   /* поток: порции — ответ модели как есть, стиль подачи — только в done (клиент заменяет текст ответом из done; фразы те же) */
     const EV=[], ev=(e,d)=>{ const ch='event: '+e+'\ndata: '+JSON.stringify(d)+'\n\n'; EV.push(ch); try{ if(typeof req.sse==='function') req.sse(ch); }catch(_){} };
     /* память ученика: о чём спрашивал; «не понимаю» и неверный ответ на «проверь меня» — шаг, где было трудно (учитывается в следующих ответах) */

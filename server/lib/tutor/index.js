@@ -39,7 +39,7 @@ const stepSrcOf=(dz,n)=>k=>'шаг '+k+' разбора '+dz+'/'+n;
 function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()=>deps.cfg||{on:false};
   const memId=(u,dz,n)=>u+':'+dz+':'+n;
   /* петля обучения (agent/learn/live.js): без cfg.live.dz (config.js) — null, ответы прежние */
-  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.dz) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold})); };
+  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.dz) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold,sub:lc.sub,shadow:lc.shadow,brkSub:lc.brkSub})); };
   function where(b,q){ const src=Object.assign({},q||{},b||{}), dz=String(src.dz||'ig4'), n=parseInt(src.n,10);
     if(!P.dzList.includes(dz)) fail(400,'Наставник пока работает в ДЗ №1–5 по начерту и ДЗ №3–6 по ИГ.');
     const v=P.variant(dz,n); if(!v) fail(400,'Нет такого варианта.'); return {dz,n,v}; }
@@ -124,7 +124,7 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
       await spend(uid,turn.eyesKop); await spend('all',turn.eyesKop);
       fail(e.status===402?503:e.status===504?504:502,e.status===504?'Наставник не успел ответить — спроси ещё раз, покороче.':'Наставник сейчас не может ответить. Попробуй через минуту или спроси автора.'); }
     /* бандит стиля: фото листа не переоформляем; холдаут — текст прежний */
-    const LVi=photo?null:live(), sh=LVi?await LVi.begin({who:'u:'+uid,key:dz+':'+n+':'+(step||0),q:text}):null; if(sh) res.text=LVi.apply(sh,res.text);
+    const LVi=photo?null:live(), sh=LVi?await LVi.begin({who:'u:'+uid,key:dz+':'+n+':'+(step||0),q:text,ua:req.headers&&req.headers['user-agent'],mode:'try',src:'dz'}):null; if(sh) res.text=LVi.apply(sh,res.text);
     const kop=res.kop+turn.eyesKop, t=now(), id=new Date(t).toISOString()+'#'+require('crypto').randomBytes(3).toString('hex');
     const show=turn.actions.find(a=>a.t==='show'); if(show) mem.last=show.step; else if(step) mem.last=step;
     const verified=res.verdict!=='unknown'&&!!(res.verify.first||res.verify.repaired&&!res.verify.cut);
