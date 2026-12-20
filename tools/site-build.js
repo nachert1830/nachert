@@ -213,8 +213,21 @@ function rootRedirect(site) {
   return { before: Buffer.byteLength(old), after: Buffer.byteLength(page) };
 }
 
+/* 20.12: тренажёр (#/ng/check/gym, GEN.checkers) грузит в браузере проверки чертежей tests/geometry|oracle|provenance.js и
+   tests/certified/*.js, а витрина tests/ не копирует → «Тренажёр не загрузился» (404). Копируем их здесь, а не в site.yml:
+   токен выгрузки в открытый репозиторий не может менять workflow-файлы. Источник — tests/ рядом с запуском (корень репозитория). */
+function gymTests(site, root) {
+  const src = path.join(root, 'tests'); let n = 0;
+  if (path.resolve(site) === path.resolve(root) || !fs.existsSync(path.join(src, 'geometry.js'))) return 0;
+  const put = (from, to) => { if (!fs.existsSync(from)) return; fs.mkdirSync(path.dirname(to), { recursive: true }); if (!fs.existsSync(to)) { fs.copyFileSync(from, to); n++; } };
+  ['geometry.js', 'oracle.js', 'provenance.js'].forEach(f => put(path.join(src, f), path.join(site, 'tests', f)));
+  const cd = path.join(src, 'certified');
+  if (fs.existsSync(cd)) fs.readdirSync(cd).filter(f => f.endsWith('.js')).forEach(f => put(path.join(cd, f), path.join(site, 'tests', 'certified', f)));
+  return n;
+}
 function main() {
   const site = path.resolve(process.argv[2] || '_site'); const warns = [];
+  const g = gymTests(site, process.cwd()); if (g) console.log('проверки тренажёра: скопировано файлов ' + g);
   const warn = m => { warns.push(m); console.log('::warning::' + m); };
   const r = splitPage(path.join(site, 'new', 'index.html'), path.join(site, 'new', 'b'), warn);
   const gz = f => zlib.gzipSync(fs.readFileSync(f)).length;
@@ -232,4 +245,4 @@ function main() {
   if (process.env.STRICT && warns.length) process.exit(1);
 }
 if (require.main === module) main();
-module.exports = { minifyJS, sameJS, minifyCSS, sameCSS, splitPage, deferCSS, lateScripts, minifyFiles, rootRedirect };
+module.exports = { gymTests, minifyJS, sameJS, minifyCSS, sameCSS, splitPage, deferCSS, lateScripts, minifyFiles, rootRedirect };
