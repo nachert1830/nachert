@@ -217,7 +217,7 @@ function dzLoad(C){ const k=dzKey(C), T=TU(); if(DZS[k]&&DZS[k].ld) return Promi
 const dzActs=a=>(a||[]).filter(x=>x&&/^(show|3d|ask)$/.test(x.t)).map(x=>({do:'dz',a:x}));
 function dzAsk(C,q,photo){ const T=TU(); if(!T) return Promise.reject(Object.assign(new Error('Наставник по ДЗ не загрузился — обнови страницу.'),{status:0}));
   const st=DZS[dzKey(C)]||{}; const go=ref=>T.req('POST','/api/tutor/chat',{dz:C.dz,n:C.n,text:q,step:C.step||null,mode:st.mode||undefined,photo:photo||undefined,ref:ref||undefined});
-  return (photo?T.reference(C.n,C.dz).catch(()=>''):Promise.resolve('')).then(go).then(r=>{ if(r.mode) st.mode=r.mode; return {answer:r.reply,actions:dzActs(r.actions),lid:r.id,ver:!!r.verified}; }); }
+  return (photo?T.reference(C.n,C.dz).catch(()=>''):Promise.resolve('')).then(go).then(r=>{ if(r.mode) st.mode=r.mode; return {answer:r.reply,actions:dzActs(r.actions),lid:r.id,ver:!!r.verified,reply_id:r.reply_id,intent:r.intent,style:r.style}; }); }
 function dzAct(a,auto){ const T=TU(); if(!T||!a) return; Promise.resolve(T.act(a)).catch(()=>{}); if(a.t==='3d') park(); else if(a.t==='show'&&!wide()) minimize(true); track('dzact',{t:a.t,auto:auto?1:0}); }
 function rate(lid,good,dz){ if(dz){ const T=TU(); if(T&&lid) T.req('POST','/api/tutor/rate',{id:lid,good}).catch(()=>{}); return; }
   const a=API(); if(!a||!lid) return; fetch(a+'/api/rk3/ask/rate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lid,good}),credentials:'omit'}).catch(()=>{}); }
@@ -300,7 +300,7 @@ function announce(t){ const e=SRT(); if(!e) return; t=String(t||'').slice(0,500)
 /* оценка ответа: 👍 уходит сразу, 👎 — после выбора причины (или через 20 с / при новом вопросе) */
 let FBP=null;
 const REAS=[['wrong','не то'],['unclear','непонятно'],['long','слишком длинно'],['simpler','дай подсказку проще'],['error','ошибка']];
-function fbSend(m,v,r){ const o={t:m.ref||refOf(ctx()),i:(m.meta&&m.meta.intent)||m.intent||'',v,r:r||''}; const rid=(m.meta&&m.meta.rid)||m.lid; if(rid) o.rid=String(rid).slice(0,64); lab('agfb',o); }
+function fbSend(m,v,r){ const o={t:m.kref||m.ref||refOf(ctx()),i:(m.meta&&m.meta.intent)||m.intent||'',v,r:r||''}; const rid=String((m.meta&&m.meta.rid)||m.lid||'').slice(0,64); if(/^[A-Za-z0-9_.:-]{1,64}$/.test(rid)) o.rid=rid; lab('agfb',o); }   /* id журнала с «#» сервер лаборатории не примет — тогда оценка уходит без rid, а не теряется целиком */
 function fbFlush(){ if(!FBP) return; clearTimeout(FBP.tm); const m=FBP.m; FBP=null; if(m.fb&&!m.fb.sent){ m.fb.sent=1; fbSend(m,-1,m.fb.r||''); save(); const T=thread(ctx()), i=T?T.m.indexOf(m):-1; if(i>=0) upd(i,m,true); } }
 function rateHTML(m,i){ const f=m.fb;
   if(!f) return `<div class="rk3t-rt" role="group" aria-label="Оцени ответ"><button type="button" class="rk3t-f ic" data-act="good" data-i="${i}" aria-label="Помогло" title="Помогло">👍</button><button type="button" class="rk3t-f ic" data-act="bad" data-i="${i}" aria-label="Не помогло" title="Не помогло">👎</button></div>`;
@@ -450,7 +450,10 @@ function show(labels){ const C=ctx(); let root=null;
 let DUP=null;
 /* петля обучения: agint — какое намерение и какая стратегия у ответа (reply_id), agsug — нажато продолжение-подсказка. Текста нет */
 let LASTI=null;
-function aint(me){ try{ const rid=me&&me.rid; if(!rid) return; LASTI={i:String(me.intent||'').slice(0,24),rid:String(rid).slice(0,64)}; lab('agint',{i:LASTI.i,rid:LASTI.rid,st:String(me.strat||'').slice(0,10),sg:(me.sug||[]).length}); }catch(_){} }
+function aint(me){ try{ const rid=me&&me.rid; if(!rid) return; LASTI={i:String(me.intent||'').slice(0,24),rid:String(rid).slice(0,64)}; const o={i:LASTI.i,rid:LASTI.rid,st:String(me.strat||'').slice(0,10),sg:(me.sug||[]).length}; if(me.t) o.t=String(me.t).slice(0,60); lab('agint',o); }catch(_){} }
+/* 19.12: петля обучения на живом наставнике — сервер (/api/rk3/ask, /api/tutor/chat) выбрал стиль ответа и прислал reply_id показа:
+   agint с ним (исход — первая сверка шага после ответа), 👍/👎 — agfb с тем же reply_id; ref — шаг 'rk3:<тема>:<номер>' (майнинг по темам) */
+function liveMeta(m,j){ if(!j||!j.reply_id) return; m.meta={rid:String(j.reply_id).slice(0,64),intent:j.intent||''}; if(j.ref) m.kref=String(j.ref).slice(0,60); aint({rid:m.meta.rid,intent:m.meta.intent,strat:j.style||'',t:m.kref||''}); }
 function agq(C,q,o){ lab('agq',{t:refOf(C),i:'',n:String(q||'').length,ch:o.chip?1:0}); if(o.chip&&LASTI) lab('agsug',{i:LASTI.i,rid:LASTI.rid}); }
 function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.contains('on')) open({q:1}); C=ctx();
   { const n=Date.now(); if(DUP&&DUP.q===q&&n-DUP.t<900&&!o.retry) return; DUP={q,t:n}; }   /* двойной тап — один вопрос */
@@ -478,7 +481,7 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
   track('ask',{kind:C.kind,id:C.id||'x',k:C.k,chip:o.label?1:0});
   ask0(C,q,hist.slice(-6),ctl?ctl.signal:undefined,txt=>{ delete m.wt; TY.set(txt); },w=>{ m.wt=w; upd(i,m); }).then(j=>{ delete m.wt;
     if(j.error&&!j.answer){ fallback(j.error); return; }
-    m.t=j.answer||m.t; m.acts=j.actions||[]; m.lid=j.lid||null; if(j.note) m.note=j.note; if(j.src&&j.src!=='model'&&j.src!=='cache') m.loc=1;   /* ответ из данных шага (сервер, без модели) — как ответ из разбора, но с 👍/👎 */   /* лимит дня и т. п. — ответ всё равно есть, из разбора шага; пометка мелко */
+    m.t=j.answer||m.t; m.acts=j.actions||[]; m.lid=j.lid||null; liveMeta(m,j); if(j.note) m.note=j.note; if(j.src&&j.src!=='model'&&j.src!=='cache') m.loc=1;   /* ответ из данных шага (сервер, без модели) — как ответ из разбора, но с 👍/👎 */   /* лимит дня и т. п. — ответ всё равно есть, из разбора шага; пометка мелко */
     if(!m.t){ m.t='Не нашёл точного ответа. Спроси иначе — например, про конкретную точку или линию на чертеже.'; }
     if(j.partial) m.t+='\n\n_(ответ оборвался — спроси «продолжи»)_'.replace(/_/g,'');
     if(C.d3&&ASK3D.test(q)&&!(m.acts||[]).some(x=>x&&x.do==='3d')) m.acts=(m.acts||[]).concat([{do:'3d'}]);   /* 08.12: ответ без модели (гость) — «покажи в 3D» всё равно открывает модель */
@@ -517,7 +520,7 @@ function askDz(C,q,o){ const st=DZS[dzKey(C)];
   const tk={}; BUSY={abort(){ tk.dead=1; if(!m.t) m.t='(остановлено)'; delete m.pend; BUSY=null; save(); upd(i,m); }}; const my=BUSY, t0=Date.now();
   const fin=()=>{ delete m.pend; delete m.wt; if(BUSY===my) BUSY=null; save(); upd(i,m); };
   track('ask',{kind:'dz',id:C.dz,k:C.step||0,chip:o.label?1:0,ph:photo?1:0});
-  dzAsk(C,q,photo).then(j=>{ if(tk.dead) return; m.t=j.answer||'Не нашёл точного ответа. Спроси иначе — про конкретный шаг или точку.'; m.acts=j.actions; m.lid=j.lid; m.ver=j.ver; fin(); track('ans',{ms:Date.now()-t0});
+  dzAsk(C,q,photo).then(j=>{ if(tk.dead) return; m.t=j.answer||'Не нашёл точного ответа. Спроси иначе — про конкретный шаг или точку.'; m.acts=j.actions; m.lid=j.lid; m.ver=j.ver; liveMeta(m,j); fin(); track('ans',{ms:Date.now()-t0});
       /* что агент сделал инструментами (открыть шаг, подсветить, 3D) — выполняется по порядку, как он решил */
       const run=j.actions.filter(a=>a.a.t!=='ask'); setTimeout(async()=>{ for(const a of run){ await Promise.resolve(TU()&&TU().act(a.a)).catch(()=>{}); }
         if(run.some(a=>a.a.t==='3d')) park(); else if(run.length&&!wide()) minimize(true); },200); },

@@ -118,12 +118,12 @@ async function run() {
       if (await page.locator('.pl-ask >> visible=true').count()) B(dev.name + ': кнопки «Объясни» на экране нет', 'видна');
       await page.evaluate(T1);
       { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await __T.w8(300); document.querySelector('.pl-main').click(); await __T.w8(300);
-          await __T.open(); const q = __T.chips().length, ex = await __T.chip(/^Объясни шаг/);
+          await __T.open(); const q = __T.chips().length, ex = await __T.chip(/^(Объясни шаг|Почему так)/);
           const term = await __T.ask('что такое линия связи'); await __T.ask('перейди на шаг 5', 600);
           const r = { q, ex: ex.slice(0, 80), term: /Линия связи/.test(term), step: (document.querySelector('.pl-mt') || {}).textContent || '', src: !!document.querySelector('.rk3t .lk-src') };
           __T.close(); return r; });
         if (r.q < 2) B(dev.name + ': Наставник у чертежа — вопросы по шагу кнопками', JSON.stringify(r));
-        if (r.ex.length < 30) B(dev.name + ': «Объясни шаг» — ответ по шагу в окне', JSON.stringify(r));
+        if (r.ex.length < 30) B(dev.name + ': «Объясни шаг» / «Почему так?» — ответ по шагу в окне', JSON.stringify(r));
         if (!r.term) B(dev.name + ': «что такое линия связи» из словаря', JSON.stringify(r));
         if (r.src) B(dev.name + ': без подписей-источников под ответом', 'есть .lk-src');
         if (!/Шаг 5 из/.test(r.step)) B(dev.name + ': «перейди на шаг 5»', r.step); }
@@ -134,7 +134,7 @@ async function run() {
       /* 05.12: на каждом разборе по шагам; окно открыто — следующий шаг объясняется сам; на компьютере окно — панелью справа */
       await check('#/ng/tasks/12', '.rk3t-fab', 'Наставник на задаче 12 тетради'); await page.evaluate(T1);
       { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await __T.w8(300); document.querySelector('.pl-main').click(); await __T.w8(300);
-          await __T.open(); const say = await __T.chip(/^Объясни шаг/); document.querySelector('.pl-main').click(); await __T.w8(700); const say2 = __T.last();
+          await __T.open(); const say = await __T.chip(/^(Объясни шаг|Почему так)/); document.querySelector('.pl-main').click(); await __T.w8(700); const say2 = __T.last();
           const rc = document.querySelector('.rk3t').getBoundingClientRect(); __T.close();
           return { say: say.slice(0, 60), ok: say.length > 40 && !/Не знаю/.test(say), follow: say2 !== say && say2.length > 20, left: Math.round(rc.left), vw: innerWidth }; });
         if (!r.ok) B(dev.name + ': Наставник объясняет шаг тетради', JSON.stringify(r));

@@ -1,0 +1,54 @@
+name: Агент — аудит петли обучения (только сводка)
+# Учится ли Мармелад-2 со временем: версии параметров ученика, бандит стиля (холдаут, IPS/SNIPS), правила памяти, использование, качество модели ученика по неделям
+# (tools/agent/learn-audit.js) + кривая обучения моделей студента по объёму данных (tools/agent/kt/curve.py).
+# Выгрузка lab — только во временном каталоге раннера, удаляется в конце; артефактов нет; в журнал — только агрегаты (группы < 5 студентов скрыты). Платных вызовов нет.
+on:
+  push:
+    branches: [claude/tlab-learn]
+    paths: ['tools/agent/learn-audit.js', 'tools/agent/kt/curve.py', '.github/workflows/agent-learn-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agent-learn-audit
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Библиотеки (torch CPU, scikit-learn)
+        run: |
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q numpy scikit-learn scipy
+      - name: Доступ к базе функции (yc, ключ аккаунта развёртывания)
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          test -n "$YC_SA_KEY" || { echo "::warning::нет YC_SA_KEY"; exit 1; }
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          "$HOME/yc/bin/yc" config set endpoint api.cloud.yandex.net:443
+          node server/tools/agent-env.js "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Аудит петли обучения (агрегаты)
+        run: node tools/agent/learn-audit.js --retro=4
+      - name: Кривая обучения моделей студента по объёму данных
+        run: |
+          D="$RUNNER_TEMP/kt"; mkdir -p "$D"
+          node tools/agent/kt/export-live.js "$D/lab.jsonl"
+          python3 tools/agent/kt/curve.py --data="$D/lab.jsonl" --fracs=0.1,0.25,0.5,1 --reps=2 2>&1 | grep -E '^CURVE|Error|error' | grep -vE '^\s*$'
+      - name: Удалить выгрузку
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/kt"

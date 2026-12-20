@@ -86,7 +86,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, rnd=typeof o.rnd==='func
       if(base.direct&&base.regen){ const r=base.regen(ids); text=r.text; ids=ids.concat(r.variants); continue; }
       if(NODIRECT.indexOf(doo)>=0||!orig) { text=V.pick('reword',used(s,'reword'),rnd).text+' '+text; break; }
       strat=next; const sh=shape(orig,strat,u,s,ctx); text=sh.text; ids=ids.concat(sh.ids); }
-    const sug=base.chips&&base.chips.length?base.chips.slice(0,3):chips(u,strat,s,ctx), r=rid(text);
+    /* reply_id — id ПОКАЗА: хеш текста + случайный хвост. Только хеш (до 19.12) склеивал одинаковые ответы в одну строку журнала стиля и смещал IPS */
+    const sug=base.chips&&base.chips.length?base.chips.slice(0,3):chips(u,strat,s,ctx), r=rid(text)+'.'+crypto.randomBytes(3).toString('hex');
     const usedSty=u.sty&&(u.sty.arm==='hold'||(stl&&shapable)&&strat===stl.strat)?u.sty:null; if(sty&&usedSty) sty.log(Object.assign({},usedSty,{rid:r}));
     dlg.record(sid,{intent:base.ik||u.intent, fu:u.fu, strat, rid:r, q:u.q, text, slots:u.slots, do:doo==='clarify'?'clarify':doo, suggest:sug, variants:ids});
     return Object.assign({text, intent:base.ik||u.intent, reply_id:r, suggest:sug, strat, plan:u.plan},usedSty?{style:usedSty.style||'', arm:usedSty.arm}:{}); }

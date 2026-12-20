@@ -28,6 +28,9 @@ async function run() {
   /* 07.12: стили первого экрана и полные — одним файлом в <head> (как при публикации) */
   const dc = require('../tools/site-build.js').deferCSS(T, path.join(ROOT, 'new', 'critical.css'), TB);
   if (!dc) B('сборка витрины: стили первого экрана не встроены (нет new/critical.css?)');
+  /* 19.12: скрипты приложения — загрузчиком после стилей (lateScripts), в прежнем порядке */
+  const ls = require('../tools/site-build.js').lateScripts(T, TB);
+  if (!ls || ls.scripts < 100) B('сборка витрины: скрипты приложения не переведены на загрузчик', ls ? ls.scripts + ' скриптов' : 'lateScripts не применим');
   warns.forEach(w => B('сборка витрины', w));
   if (st.moved < 4) B('сборка витрины: вынесено блоков ' + st.moved + ' (ждали ≥ 4)');
   /* 07.12: адреса url() в вынесенных стилях ведут на существующие файлы (раньше шрифты искались в new/fonts/ и не загружались) */
@@ -69,6 +72,10 @@ async function run() {
       if (!ta.trim()) B('собранная копия ' + r, 'исходная страница пустая');
       if (ta !== tb) B('собранная копия ' + r, 'текст экрана отличается от исходной');
       if (b.errs.length > a.errs.length) B('собранная копия ' + r, 'ошибки JS: ' + b.errs.slice(0, 2).join(' | '));
+      /* событие load ждёт скрипты приложения: на него повешены регистрация service worker и счётчики */
+      const late = await b.page.evaluate(() => { const L = performance.getEntriesByType('navigation')[0].loadEventStart;
+        return performance.getEntriesByType('resource').filter(x => x.initiatorType === 'script' && x.responseEnd > L).map(x => x.name.split('/').pop()); });
+      if (late.length) B('собранная копия ' + r, 'скрипты пришли после события load: ' + late.slice(0, 3).join(', '));
       await a.ctx.close(); await b.ctx.close();
     }
   } finally { await br.close(); srv.close(); fs.rmSync(T, { force: true }); fs.rmSync(TB, { recursive: true, force: true }); }

@@ -5,10 +5,10 @@ const test=require('node:test'), assert=require('node:assert/strict'), crypto=re
 const LAB=require('../lk/lib/lab.js'), LOCK=require('../server/lib/lab/prereg.lock.json'), GA=require('../tools/lab/guess-ab.js');
 const IDS=['i2-guess','e18-think','e20-why'], asof=Date.parse('2026-12-16T00:00:00Z');
 const lidOf=i=>crypto.createHash('sha256').update('g'+i).digest('hex').replace(/[^a-z0-9]/g,'').slice(0,16);
-test('записи: старт 09.12, стоп 12.12, go пусто, по студенту, fmix, замок; i2 — 90/10; e19 — hold; ветви независимы', ()=>{
-  for(const id of IDS){ const x=LAB.byId(id); assert.equal(x.start,'2026-12-09'); assert.equal(x.stop,'2026-12-12'); assert.ok('go' in x&&!x.go); assert.equal(x.unit,id==='e20-why'?'step':undefined,'e20 — монета на каждую ошибку');
+test('записи: старт 09.12, стоп 12.12, go — выпуск 08.12 (e20 — пусто), по студенту, fmix, замок; i2 — 90/10; e19 — hold; ветви независимы', ()=>{
+  for(const id of IDS){ const x=LAB.byId(id); assert.equal(x.start,'2026-12-09'); assert.equal(x.stop,'2026-12-12'); const rel=id!=='e20-why'; assert.ok('go' in x&&(rel?x.go==='2026-12-08T17:32:00Z':!x.go),id+': go — выпуск 08.12 17:32 UTC (PREREG §8), у e20 (hold) пусто'); assert.equal(x.unit,id==='e20-why'?'step':undefined,'e20 — монета на каждую ошибку');
     assert.equal(x.hash,'fmix'); assert.equal(x.ext,'tools/lab/guess-ab.js'); assert.ok(x.forecast); assert.ok(LOCK[id]&&LOCK[id].locked<=x.start);
-    assert.equal(crypto.createHash('sha256').update(LAB.frozen(x)).digest('hex'),LOCK[id].sha); assert.equal(LAB.active(x,Date.parse('2026-12-10T10:00:00Z')),false,'до go — не идёт'); }
+    assert.equal(crypto.createHash('sha256').update(LAB.frozen(x)).digest('hex'),LOCK[id].sha); assert.equal(LAB.active(x,Date.parse('2026-12-10T10:00:00Z')),rel,rel?'выпущен — идёт в окне':'hold — не идёт'); assert.equal(LAB.active(x,Date.parse('2026-12-13T10:00:00Z')),false,'после стопа — не идёт'); }
   assert.deepEqual(LAB.byId('i2-guess').w,[1,9]); assert.ok(LAB.FROZEN.indexOf('w')>=0); assert.equal(LAB.byId('e19-explain').hold,'2026-12-08');
   assert.equal(LAB.byId('e18-think').primary,'gacc72'); assert.equal(LAB.byId('e20-why').primary,'gnext');
   let on=0, same=0, eon=0; const N=6000; for(let i=0;i<N;i++){ const l=lidOf(i), s20=LAB.stepArm(l,'e20-why','tasks',String(i%37),i%4); on+=LAB.arm(l,'i2-guess')==='on'?1:0;
@@ -36,4 +36,13 @@ test('сервер: gs и stp/fin с m = sol принимаются; окно gs
   /* сервер пишет ветвь ошибки e20 (sa) — только у неверного угадывания и только пока e20 идёт */
   assert.ok(require('fs').readFileSync(require('path').join(__dirname,'..','server','lib','lab','index.js'),'utf8').includes("x.e==='gs'&&!x.ok&&on20) x.sa=LAB.stepArm(lid,X20.id,x.sec,x.id,x.k)"));
   assert.ok(LAB.measuring('gs',Date.parse('2026-12-12T20:00:00Z'))); assert.ok(!LAB.measuring('gs',Date.parse('2026-12-13T01:00:00Z')),'после 12.12 — нет');
+});
+
+test('19.12: e20 на hold — разбор помечает сравнение как A/A; e18 ниже minN — «мало данных», без вывода', ()=>{
+  const R=GA.analyze(GA.synth({students:300,seed:5}),{asof,B:200});
+  assert.equal(R.e20.hold,!!LAB.byId('e20-why').hold); assert.ok(LAB.byId('e20-why').hold,'e20 — hold с 08.12');
+  assert.match(GA.markdown(R),/A\/A/);
+  assert.ok(R.e18.students.off<LAB.byId('e18-think').minN&&R.e18.few===true,'300 студентов: в ветви e18 < 150 с угадываниями');
+  assert.match(GA.markdown(R),/мало данных/);
+  const Big=GA.analyze(GA.synth({students:900,seed:1}),{asof,B:200}); assert.equal(Big.e18.few,Math.min(Big.e18.students.off,Big.e18.students.on)<150);
 });

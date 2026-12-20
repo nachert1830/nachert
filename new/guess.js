@@ -7,12 +7,22 @@
    Не трогает: РК3 (#/ng/rk3, #/ig/rk3), экран «Дано» (там U1 «Сначала подумай»), последний шаг («К ответу →»). Не работает там, где шаги листает другой экран
    (РК2, тетрадь ИГ): см. итог. События: LABC.ev('gs', {sec, id, k, ok, ms}) — раздел и задача по B0.where, k — открытый шаг (с 0), ok — угадал, ms — время до выбора.
    e20-why «Почему не так» (ветвь LABC.pick('e20-why') === 'on'): после НЕВЕРНОГО угадывания под открывшимся шагом одна тихая строка — вторая часть подписи шага
-   (после первого предложения); без нажатий. Событие LABC.ev('why', {sec, id, k}). У ветви off — только подсветка верного. */
+   (после первого предложения); без нажатий. Событие LABC.ev('why', {sec, id, k}). У ветви off — только подсветка верного.
+   19.12 — ОТКАТ по правилу вреда i2-guess (decision в lk/lib/lab.js, «откат на „Дальше“ для всех»; PREREG §8): вопрос больше не показывается
+   никому — во всех решениях обычная «Дальше →». Запись i2-guess не меняется (замороженные поля, prereg.lock.json); шаги решения (stp) пишутся
+   как раньше. Показ для проверки экрана — только localStorage lab_force_i2-guess = on (тесты, снимки), не по ветви студента.
+   19.12, k: в событии gs k — номер ОТКРЫВАЕМОГО шага в той же нумерации, что у stp того же решения (раньше в плеере gs.k = stp.k − 1,
+   в подготовке к ДЗ gs.k = stp.k). Плеер: stp.k — номер экрана (0 — «Дано», шаг j — экран j), поэтому k = gs.k + 1; подготовка к ДЗ — c.i + 1.
+   Разбор tools/lab/guess-ab.js сравнивает k только внутри одного раздела (x.k > w.k) — сдвиг на 1 у плеера на это не влияет. */
 (function(){
 'use strict';
 const G='i2-guess', W='e20-why';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const on=id=>{ try{ return !!(window.LABC&&LABC.on&&LABC.on(id)===true); }catch(e){ return false; } };
+/* откат 19.12: «Угадай шаг» — только принудительно (lab_force_i2-guess = on), ветвь студента больше не включает */
+const ROLLBACK=true;
+const forced=id=>{ try{ return localStorage.getItem('lab_force_'+id)==='on'; }catch(e){ return false; } };
+const shown=()=>on(G)&&(!ROLLBACK||forced(G));
 const ev=(e,o)=>{ try{ if(window.LABC&&LABC.ev) LABC.ev(e,o); }catch(x){} };
 const H=()=>String(location.hash||'');
 const rk3=()=>/^#\/(ng|ig)\/rk3/.test(H());
@@ -56,39 +66,46 @@ function css(){ try{ if(document.getElementById('gsCss')) return; const s=docume
 const skOf=(cap,id,k)=>{ try{ return window.PRIYOM?PRIYOM.label(plain(cap),id,k):''; }catch(e){ return ''; } };
 let pendingWhy=null;   /* {why, k, id, sec} — показать после открытия шага */
 /* сам вопрос: host — куда класть, go() — открыть следующий шаг, k — индекс открываемого шага, caps — подписи, seed — зерно */
-function ask(host,caps,target,seed,go,extra){ const Q=options(caps,target,seed,extra&&extra.pool); if(!Q) return false; css(); try{ if(window.GUESS) GUESS._.last=Q; }catch(e){}
+function ask(host,caps,target,seed,go,extra){ const kEv=extra&&extra.k!=null?extra.k:target; const Q=options(caps,target,seed,extra&&extra.pool); if(!Q) return false; css(); try{ if(window.GUESS) GUESS._.last=Q; }catch(e){}
   const w=where(), t0=Date.now(); let done=0; const box=document.createElement('div'); box.className='gs-q'; box.setAttribute('data-gs','1'); box.setAttribute('role','group'); box.setAttribute('aria-label','Что строим дальше?');
   box.innerHTML='<p class="gs-h">Что строим дальше?</p><div class="gs-o">'+Q.o.map((t,i)=>'<button type="button" data-gso="'+i+'"><b>'+'АБВ'[i]+'.</b>'+esc(t)+'</button>').join('')+'</div>'+((extra&&extra.html)||'');
   host.appendChild(box);
   box.addEventListener('click',e=>{ const b=e.target.closest('[data-gso]'); if(!b||done) return; done=1; const i=+b.dataset.gso, ok=i===Q.c?1:0;
     box.querySelectorAll('[data-gso]').forEach((x,n)=>{ x.disabled=true; if(n===Q.c) x.classList.add('right'); else if(n===i) x.classList.add('soft'); });
-    ev('gs',{sec:w.sec,id:w.id,k:target,ok,ms:Date.now()-t0,sk:skOf(caps[target],w.id,target)});
-    if(!ok&&whyOn(w,target)){ const parts=plain(caps[target]).split(/\s[—–]\s/), why=parts.length>1?parts.slice(1).join(' — ').trim():''; if(why) pendingWhy={why,k:target,id:w.id,sec:w.sec}; }
-    setTimeout(()=>{ try{ go(); }catch(x){} },620); });
+    ev('gs',{sec:w.sec,id:w.id,k:kEv,ok,ms:Date.now()-t0,sk:skOf(caps[target],w.id,target)});
+    if(!ok&&whyOn(w,target)){ const parts=plain(caps[target]).split(/\s[—–]\s/), why=parts.length>1?parts.slice(1).join(' — ').trim():''; if(why) pendingWhy={why,k:kEv,id:w.id,sec:w.sec}; }
+    /* 19.12: 620 → 400 мс — подсветка верного видна, а тап не «повисает» (у недосмотревших — повторные открытия того же решения) */
+    setTimeout(()=>{ try{ go(); }catch(x){} },400); });
   return box; }
 /* квартира 1: общий плеер .pl (корень — root.__gs: {k, n, caps}) */
 const SD={};   /* номер открытия решения: на адрес — свой, пока страница не сменилась */
 /* шаги решения пишутся в ОБЕИХ ветвях i2 (BETS-SPEC §9): «дошёл до конца» считается по ним */
 function rec(gs){ try{ if(rk3()||!window.LABC||!LABC.step||!window.LAB||!LAB.byId||!LAB.byId(G)||(LABC.pick&&LABC.pick(G)==null)) return; const w=where(), key=H(); const sd=SD[key]||(SD[key]=Math.floor(Math.random()*0x7fffffff).toString(36));
   LABC.step({t:w.sec+':'+w.id,sd,k:gs.k,n:gs.n+1,m:'sol'}); }catch(e){} }
-function player(){ if(rk3()) return; const pl=document.querySelector('.pl'); if(!pl) return; const root=pl.parentNode, gs=root&&root.__gs; if(!gs) return; rec(gs); if(!on(G)) return;
+function player(){ if(rk3()) return; const pl=document.querySelector('.pl'); if(!pl) return; const root=pl.parentNode, gs=root&&root.__gs; if(!gs) return; rec(gs); if(!shown()) return;
   const main=pl.querySelector('.pl-main.pl-next'), ctrl=pl.querySelector('.pl-ctrl'); if(!main||!ctrl||pl.querySelector('[data-gs]')) return;
   if(!/^\s*Дальше/.test(main.textContent||'')||gs.k<1||gs.k>=gs.n) return;   /* не «Начать» (там U1) и не «К ответу» */
   const seed=H()+'|'+(gs.pi||0)+'|'+gs.k, host=document.createElement('div'), card=pl.querySelector('.pl-side .pl-scroll'); host.className='gs-in'; (card||ctrl).appendChild(host); try{ pl.querySelector('.pl-side').classList.add('gs-tall'); }catch(e){}   /* вопрос — внутри карточки шага, под текстом */
-  const box=ask(host,gs.caps,gs.k,seed,()=>{ host.remove(); main.classList.remove('gs-hid'); try{ pl.querySelector('.pl-side').classList.remove('gs-tall'); }catch(e){} main.click(); },{whys:gs.whys,pool:otherTasks(gs.caps)});
-  if(!box){ host.remove(); try{ pl.querySelector('.pl-side').classList.remove('gs-tall'); }catch(e){} return; } main.classList.add('gs-hid'); try{ const sc=host.closest('.pl-scroll'); if(sc) setTimeout(()=>{ sc.scrollTop=0; },0); }catch(e){} }
+  /* 19.12: шаг открывает ТЕКУЩАЯ кнопка плеера — если плеер за время подсветки перерисовался, сохранённая main уже вне документа и click() по ней
+     ничего не открывал: варианты заблокированы, «Дальше» скрыта — студент застревал и открывал решение заново */
+  const box=ask(host,gs.caps,gs.k,seed,()=>{ host.remove(); main.classList.remove('gs-hid'); try{ pl.querySelector('.pl-side').classList.remove('gs-tall'); }catch(e){}
+      const m=main.isConnected?main:document.querySelector('.pl .pl-main.pl-next'); if(m){ m.classList.remove('gs-hid'); m.click(); } },{whys:gs.whys,pool:otherTasks(gs.caps),k:gs.k+1});
+  if(!box){ host.remove(); try{ pl.querySelector('.pl-side').classList.remove('gs-tall'); }catch(e){} return; } main.classList.add('gs-hid');
+  /* 19.12: было sc.scrollTop = 0 — при длинной подписи (телефон, карточка 318 px) вопрос оказывался ниже видимой части карточки, а «Дальше» скрыта:
+     на экране не было ни одной кнопки вперёд. Теперь карточка прокручивается так, чтобы вопрос был виден целиком (начало подписи — выше, если не влезает) */
+  try{ const sc=host.closest('.pl-scroll'); if(sc) setTimeout(()=>{ const r=host.getBoundingClientRect(), c=sc.getBoundingClientRect(); if(r.bottom>c.bottom) sc.scrollTop+=Math.min(r.bottom-c.bottom+8,Math.max(0,r.top-c.top)); else sc.scrollTop=0; },0); }catch(e){} }
 /* квартира 2: подготовка к ДЗ — из new/dzbets.js; c = {sb, caps, i, N, last, adv, id, k} */
-function prep(c){ try{ if(!c||!c.sb||!c.caps) return false; c.sb.classList.remove('gs-qon'); if(rk3()||!on(G)||c.last||c.i+1>=c.caps.length) return false; css();
+function prep(c){ try{ if(!c||!c.sb||!c.caps) return false; c.sb.classList.remove('gs-qon'); if(rk3()||!shown()||c.last||c.i+1>=c.caps.length) return false; css();
   const w=where(), seed=c.k+':'+c.id+'|'+(c.cur&&c.cur.sd||'')+'|'+c.i, holder=document.createElement('div'); c.sb.innerHTML=''; c.sb.classList.add('gs-qon'); c.sb.appendChild(holder);
   const back='<div class="gs-r" style="margin-top:6px"><button type="button" data-sstep="-1"'+(c.i?'':' disabled')+' style="height:36px;padding:0 10px;border:0;background:transparent;color:var(--mut,#667);font:600 14px var(--sans,system-ui)">← Назад</button></div>';
-  const box=ask(holder,c.caps,c.i+1,seed,()=>{ c.adv&&c.adv(); },{html:back,pool:c.pool||[]});
+  const box=ask(holder,c.caps,c.i+1,seed,()=>{ c.adv&&c.adv(); },{html:back,pool:c.pool||[],k:c.i+1});
   if(!box){ holder.remove(); c.sb.classList.remove('gs-qon'); return false; } return true; }catch(e){ return false; } }
 function showWhy(){ try{ if(!pendingWhy) return; const cap=document.querySelector('.pl-card, .pdz-step .rkp-solt p:last-child'), pw=pendingWhy; if(!cap||document.querySelector('.gs-why')) return;
   const stepNo=document.querySelector('.pdz-st')?(+(/Шаг (\d+)/.exec(document.querySelector('.pdz-st').textContent)||[])[1]-1):-1;
-  const pl=document.querySelector('.pl'); const gsk=pl&&pl.parentNode&&pl.parentNode.__gs?pl.parentNode.__gs.k:null; const cur=gsk!=null?gsk-1:stepNo;   /* ключ шага: плеер — k−1, ДЗ — номер на экране */
+  const pl=document.querySelector('.pl'); const gsk=pl&&pl.parentNode&&pl.parentNode.__gs?pl.parentNode.__gs.k:null; const cur=gsk!=null?gsk:stepNo;   /* ключ шага (19.12 — одна нумерация с stp): плеер — номер экрана, ДЗ — номер на экране с 0 */
   if(cur!==pw.k) return; css(); const p=document.createElement('p'); p.className='gs-why'; p.textContent=pw.why; if(cap.classList.contains('pl-card')) cap.appendChild(p); else cap.parentNode.insertBefore(p,cap.nextSibling); pendingWhy=null; ev('why',{sec:pw.sec,id:pw.id,k:pw.k}); }catch(e){} }
 let raf=0; function sched(){ if(raf) return; raf=requestAnimationFrame(()=>{ raf=0; try{ player(); showWhy(); }catch(e){} }); }
 try{ new MutationObserver(sched).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
 addEventListener('hashchange',()=>{ pendingWhy=null; for(const k in SD) delete SD[k]; });
-window.GUESS={prep,options,lead,first,_:{options,lead,first,plain,shorten,player,showWhy,ask,setWhy:v=>{ pendingWhy=v; },hs}};
+window.GUESS={prep,options,lead,first,ROLLBACK,_:{options,lead,first,plain,shorten,player,showWhy,ask,setWhy:v=>{ pendingWhy=v; },hs}};
 })();

@@ -33,7 +33,7 @@ const slim=c=>{ const o={}; CTX_KEYS.forEach(k=>{ if(c[k]!==undefined) o[k]=c[k]
 function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw new Error('store');
   const o=Object.assign({},T.DEF,opt), name=opt.name||'main', seed=opt.seed==null?1:opt.seed, base=opt.baseline||baseline, now=opt.now||Date.now;
   const consId=name+'|cons';
-  const cons=async()=>Object.assign({id:consId, rho:o.rho0, n:0, sum:0, sq:0},await store.get('ag_cfg',consId)||{});
+  const cons=async()=>Object.assign({id:consId, rho:o.rho0, n:0, sum:0, sq:0, sb:0, sbq:0},await store.get('ag_cfg',consId)||{});
   const cells=async(a,ctx)=>Promise.all(T.LEVELS.map((f,lv)=>store.get('ag_cell',name+'|'+T.cellId(a,lv,ctx))));
 
   async function decide(ctx){ ctx=ctx||{}; const ok=A.allowed(ctx), cs=await cons();
@@ -52,6 +52,8 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
     const gr=ok.reduce((x,y)=>post[y].mean>post[x].mean?y:x), tg=o.target==='greedy'?Object.fromEntries(ok.map(a=>[a,a===gr?1:0])):ts;
     const dm=ok.reduce((s,a)=>s+(tg[a]-b[a])*post[a].mean,0);
     const dec={id, ts:now(), ctx:slim(ctx), action, p:m.p[action], pts:tg[action], pb:b[action], dm, qa:post[action].mean, rho:cs.rho, cands:candidates, r:null};
+    /* граница не-уступки (ts.js → nextRho) — про то, что смесь действительно разыгрывает (сам Thompson), а не про цель ворот превосходства */
+    if(o.margin>0&&tg!==ts){ dec.pt2=ts[action]; dec.dm2=ok.reduce((s,a)=>s+(ts[a]-b[a])*post[a].mean,0); }
     if(forced) dec.by='student';   /* выбор студента: не выбор политики — ни апостериоры, ни ворота ρ его не учат (propensity не та) */
     await store.put('ag_dec',dec); await ix.pend(store,dec);   /* индекс «ждёт награды» по дню: ночной проход читает окно, а не всю таблицу */
     return {decision_id:id, action, propensity:m.p[action], candidates, why:forced?'выбор студента: '+forced+'; '+why:why, by:forced?'student':'policy'}; }
@@ -70,6 +72,9 @@ function createPolicy(opt){ opt=opt||{}; const store=opt.store; if(!store) throw
     /* выигрыш TS над базовой: IPS — r·(TS−base)/p; DR — dm + (r − q̂)·(TS−base)/p (тот же центр, меньше дисперсия) */
     const g=w*(o.gain==='dr'&&d.dm!=null?d.dm+(r-d.qa)*(d.pts-d.pb)/d.p:r*(d.pts-d.pb)/d.p);
     await store.incr('ag_cfg',consId,'n',1); await store.incr('ag_cfg',consId,'sum',g); await store.incr('ag_cfg',consId,'sq',g*g);
+    /* выигрыш самого Thompson (то, что смесь разыгрывает) над базовой — для границы не-уступки; ценность базовой (IPS) — для её порога (ts.js → rhoCap) */
+    if(d.pt2!=null){ const g2=w*(o.gain==='dr'&&d.dm2!=null?d.dm2+(r-d.qa)*(d.pt2-d.pb)/d.p:r*(d.pt2-d.pb)/d.p); await store.incr('ag_cfg',consId,'sum2',g2); await store.incr('ag_cfg',consId,'sq2',g2*g2); await store.incr('ag_cfg',consId,'n2',1); }
+    if(d.pb!=null&&d.p>0){ const vb=w*r*d.pb/d.p; await store.incr('ag_cfg',consId,'sb',vb); await store.incr('ag_cfg',consId,'sbq',vb*vb); }
     /* ρ выводится из итогов; запись — CAS по n (итоги не менялись), при гонке — пересчёт по свежим итогам */
     let st=null; for(let i=0;i<4;i++){ st=await cons(); const rho=T.nextRho(st,o); if(rho===st.rho) break;
       if(await store.update('ag_cfg',consId,{rho},{ifEq:{n:st.n}})){ st.rho=rho; break; } }

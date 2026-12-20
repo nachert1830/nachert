@@ -843,13 +843,13 @@ function createApp(o){
   /* Мармелад — старшая модель с фильтром честности ядра и самообучение (lib/mm, docs/MARMALADE.md) */
   /* Мармелад Pro (lib/pay, docs/PRO.md): подписка ЮKassa; доступ — только по проверенному платежу */
   /* Подготовка к РК3 — платная (lib/rk3, docs/RK3-PAID.md): задачи считает сервер, доступ — по коду или оплате */
-  rk3=RK3.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,tutor:cfg.rk3tutor||{on:false},iamToken:o.iamToken,payOn:()=>!!(cfg.pay&&cfg.pay.on),recheck:id=>payApi&&payApi.recheck?payApi.recheck(id):false});
+  rk3=RK3.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,session,maskIp,logAct,cfg:cfg.rk3,tutor:cfg.rk3tutor||{on:false},liveCfg:cfg.live||null,iamToken:o.iamToken,payOn:()=>!!(cfg.pay&&cfg.pay.on),recheck:id=>payApi&&payApi.recheck?payApi.recheck(id):false});
   payApi=PAY.register(R,A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.pay,rk3Grant:(u,P,pay)=>rk3.grant(u,P,pay),rk3Refund:(u,pay)=>rk3.refundPay(u,pay)});
   MM.register(R,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.mm,A,session,iamToken:o.iamToken,isPro:u=>PAY.isPro(u,now())});
   /* Лаборатория обучения (lib/lab, docs/LAB.md): учебные события «Решу сам» и разбор экспериментов */
   labApi=LABS.register(R,D,{store,now,fail,body,json:H.json,limit,maskIp});
   /* Наставник — ИИ-агент на чертеже (lib/tutor, docs/TUTOR.md): студенту /api/tutor/*, владельцу /api/admin/tutor */
-  TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,iamToken:o.iamToken,log,
+  TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,liveCfg:cfg.live||null,iamToken:o.iamToken,log,
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});
   /* Агент «Мармелад-2» (lib/agent/route.js): только с AGENT_V2 — иначе маршруты не регистрируются */
   AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels,foreign:o.agentForeign});

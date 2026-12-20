@@ -30,16 +30,20 @@ function create(o){ o=o||{}; const store=o.store, now=o.now||Date.now, P=Object.
     return false; }
   const attach=(rid,dec)=>dec?patch(rid,{dec:String(dec).slice(0,64)}):false;
   const repeat=rid=>patch(rid,{rep:1});
+  /* живой наставник (learn/live.js): 👍/👎 через /api/rk3/ask/rate и /api/tutor/rate — прямо в строку журнала (fb ±1), без lab */
+  const rate=(rid,v)=>v===1||v===-1?patch(rid,{fb:v}):false;
 
-  /* ночью: награды по журналу → апостериоры. fb — Map rid → v (±1) из lab; решения — ag_dec.r. Возвращает сводку (числа). */
-  async function learn(fb){ const t=now(), out={rows:0, rewarded:0, bandit:{n:0,r:0}, hold:{n:0,r:0}, expired:0};
+  /* ночью: награды по журналу → апостериоры. fb — Map rid → v (±1) из lab (иначе x.fb строки — оценка через сервер наставника);
+     outs — Map rid → 0|1: первая сверка шага студентом за 30 мин после ответа (learn/index.js → outcomes, по lab); решения — ag_dec.r. Возвращает сводку (числа). */
+  async function learn(fb,outs){ fb=fb||new Map(); outs=outs||new Map(); const t=now(), out={rows:0, rewarded:0, bandit:{n:0,r:0}, hold:{n:0,r:0}, expired:0};
     const c=(await store.get('ag_cfg',CFG))||{id:CFG,cells:{},n:0}; c.cells=c.cells||{};
     for(const d of AS.days(t-P.maxAge,t)){ for(const x of await store.query(AS.IX,'sty|'+d)){ if(x.done) continue; out.rows++;
-      let r=null; const v=fb.get(String(x.r));
+      let r=null; const v=fb.has(String(x.r))?fb.get(String(x.r)):x.fb===1||x.fb===-1?x.fb:undefined, oc=outs.get(String(x.r));
       if(v===1) r=1; else if(v===-1||x.rep) r=0;
+      else if(oc===0||oc===1) r=oc;
       else if(x.dec){ try{ const dd=await store.get('ag_dec',x.dec); if(dd&&dd.r!=null) r=dd.r>=0.5?1:0; }catch(e){} }
       if(r==null){ if(t-x.t>P.maxAge-864e5){ await store.put(AS.IX,Object.assign({},x,{done:1,rw:null})); out.expired++; } continue; }
-      if(t-x.t<P.settle&&v==null&&!x.rep&&r===0) continue;   /* неудачу по ненаписанной награде не засчитываем рано */
+      if(t-x.t<P.settle&&v==null&&!x.rep&&oc==null&&r===0) continue;   /* неудачу по ненаписанной награде не засчитываем рано */
       const g=x.sa==='hold'?out.hold:out.bandit; g.n++; g.r+=r;
       if(x.sa==='bandit'&&x.st){ const k=x.i+'|'+x.st, a=c.cells[k]||(c.cells[k]={s:0,f:0}); if(r) a.s++; else a.f++; }
       await store.put(AS.IX,Object.assign({},x,{done:1,rw:r})); out.rewarded++; } }
@@ -47,5 +51,5 @@ function create(o){ o=o||{}; const store=o.store, now=o.now||Date.now, P=Object.
   /* сводка для владельца: ячейки (по намерению и стилю) и контроль */
   async function report(){ await refresh(true); const rows=[]; Object.keys(cells).sort().forEach(k=>{ const [i,s]=k.split('|'), c=cells[k], n=c.s+c.f; rows.push({i, style:s, n, win_pct:n?Math.round(1000*c.s/n)/10:null, mean:+((1+c.s)/(2+n)).toFixed(3)}); });
     return rows; }
-  return {pick, log, attach, repeat, learn, refresh, report, P, cells:()=>cells}; }
+  return {pick, log, attach, repeat, rate, learn, refresh, report, P, cells:()=>cells}; }
 module.exports={create, DEF, CFG};
