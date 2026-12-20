@@ -10,9 +10,9 @@
 <!-- Панель преподавателя (server/lib/teacher): только агрегаты по группе, ячейки < 5 студентов скрыты. Ссылок на страницу в навигации нет:
      преподаватель получает адрес от админа, студент — ссылку с кодом группы (…/lk/teacher/#join/КОД). Без флага TEACHER_PANEL сервер отвечает 404 — страница так и пишет. -->
 <style>
-:root{--paper:#08090f;--surf:#12141d;--surf2:#1b1e2b;--ink:#f4f6fb;--ink2:#c4cadb;--mut:#8b93a9;--line:#252a3a;--acc:#2f6bff;--blue:#7fa9ff;--red:#ff5d6c;--green:#34d399;--amber:#ffb020;
+:root{--paper:#08090f;--surf:#12141d;--surf2:#1b1e2b;--ink:#f4f6fb;--ink2:#c4cadb;--mut:#8b93a9;--line:#252a3a;--acc:#2f6bff;--blue:#7fa9ff;--red:#ff5d6c;--green:#34d399;--amber:#ffb020;--warn:#ffb020;
   --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--paper:#f2f3f8;--surf:#fff;--surf2:#f0f2f7;--ink:#0b0d14;--ink2:#323849;--mut:#646c83;--line:#e2e5ee;--acc:#2457ff;--blue:#1f53f0;--red:#d11a3a;--green:#0d9461;--amber:#b36b00;color-scheme:light}}
+@media (prefers-color-scheme:light){:root{--paper:#f2f3f8;--surf:#fff;--surf2:#f0f2f7;--ink:#0b0d14;--ink2:#323849;--mut:#646c83;--line:#e2e5ee;--acc:#2457ff;--blue:#1f53f0;--red:#d11a3a;--green:#0d9461;--amber:#b36b00;--warn:#8a5200;color-scheme:light}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
 .wrap{max-width:860px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 80px}
@@ -20,7 +20,7 @@ a{color:var(--blue)} h1{font-size:26px;line-height:1.2;margin:10px 0 6px} h2{fon
 .lead,.mut{color:var(--mut)} .lead{margin:0 0 14px}
 .card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:600 15px var(--sans);cursor:pointer}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff} .btn:disabled{opacity:.5;cursor:default} .btn.warn{border-color:var(--amber);color:var(--amber)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff} .btn:disabled{opacity:.5;cursor:default} .btn.warn{border-color:var(--warn);color:var(--warn)}   /* --warn: контраст ≥ 4,5 в светлой теме (axe, tools/a11y) */
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input[type=text],input[type=number],input[type=datetime-local],select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px var(--sans);max-width:100%}
 label.cons{display:flex;gap:10px;align-items:flex-start;margin:12px 0} label.cons input{width:22px;height:22px;flex:none;margin-top:2px}
@@ -97,7 +97,7 @@ function myGroup(){ if(!tok()) return needLogin();
   }).catch(fail); }
 
 /* ── преподаватель ── */
-var ME=null, CUR=null, DAYS=56;
+var ME=null, CUR=null, WEEK='';
 function teacher(){ if(!tok()) return needLogin();
   req('GET','/api/teacher/me').then(function(m){ ME=m;
     if(!m.teacher) return myGroup();
@@ -125,12 +125,14 @@ function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('
       if(!confirm('Выключить подсказки ИИ для группы на '+m+' мин?')) return; req('POST','/api/teacher/ctrl',{gid:CUR,from:from||undefined,minutes:m}).then(teacher).catch(fail); };
     if(offB) offB.onclick=function(){ req('POST','/api/teacher/ctrl',{gid:CUR,off:true}).then(teacher).catch(fail); }; } }
 function loadPanel(){ var el=document.getElementById('panel'); el.innerHTML='<p class="mut">Считаю…</p>';
-  req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&days='+DAYS).then(function(p){ el.innerHTML=render(p); bindPanel(); }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
-function render(p){ var h='<div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="mut">Период <select id="days">'
-    +[14,28,56,120].map(function(d){ return '<option value="'+d+'"'+(d===p.days?' selected':'')+'>'+d+' дней</option>'; }).join('')+'</select></label></div>'
+  req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK)).then(function(p){ el.innerHTML=render(p); bindPanel(); }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
+function render(p){ var h='<div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="mut">Неделя <select id="days">'
+    +(p.avail||[]).map(function(w){ return '<option value="'+esc(w)+'"'+(w===p.week?' selected':'')+'>с '+esc(w.slice(8,10)+'.'+w.slice(5,7)+'.'+w.slice(0,4))+'</option>'; }).join('')+'</select></label></div>'
     +'<button class="btn" id="csv">Скачать CSV</button></div>';
-  h+='<div class="kpis" style="margin-top:10px"><div class="kpi"><b>'+p.members+'</b><span>вступили с согласием</span></div><div class="kpi"><b>'+C(p.active)+'</b><span>активны за период</span></div>'
+  h+='<div class="kpis" style="margin-top:10px"><div class="kpi"><b>'+p.members+'</b><span>вступили с согласием</span></div><div class="kpi"><b>'+C(p.active)+'</b><span>активны за неделю</span></div>'
     +'<div class="kpi"><b>'+C(p.ai.asks)+'</b><span>вопросов ИИ</span></div><div class="kpi"><b>'+C(p.ai.giveShare,pct)+'</b><span>просьб «дай ответ»</span></div></div>';
+  h+='<p class="mut">Показываются только завершённые недели (пн–вс, МСК) и только студенты, вступившие до конца недели.'
+    +(p.changed?' <b>Состав группы изменился после первого показа этой недели — числа недели скрыты, чтобы по разнице нельзя было узнать данные вышедшего.</b>':'')+'</p>';
   h+='<h2>Карта трудности</h2>';
   if(!p.topics.length) h+='<p class="mut">Пока нет данных по темам.</p>';
   h+='<div class="topics">'+p.topics.map(function(t){ return '<div class="topic"><h3>'+esc(t.topic)+'</h3><div class="tm">'
@@ -144,8 +146,8 @@ function render(p){ var h='<div class="row" style="justify-content:space-between
   h+='<h2>По неделям</h2>'+(p.weeks.length?'<div class="tbl"><table><thead><tr><th>Неделя с</th><th>Активны</th><th>Сверок</th><th>Верных</th><th>Вопросов ИИ</th></tr></thead><tbody>'
     +p.weeks.map(function(w){ return '<tr><td>'+esc(w.week)+'</td><td>'+C(w.active)+'</td><td>'+C(w.checks)+'</td><td>'+C(w.correct,pct)+'</td><td>'+C(w.aiAsks)+'</td></tr>'; }).join('')+'</tbody></table></div>':'<p class="mut">Пока нет данных.</p>');
   return h; }
-function bindPanel(){ var d=document.getElementById('days'); d.onchange=function(){ DAYS=+d.value; loadPanel(); };
-  document.getElementById('csv').onclick=function(){ req('GET','/api/teacher/export?gid='+encodeURIComponent(CUR)+'&days='+DAYS,null,true).then(function(b){
+function bindPanel(){ var d=document.getElementById('days'); d.onchange=function(){ WEEK=d.value; loadPanel(); };
+  document.getElementById('csv').onclick=function(){ req('GET','/api/teacher/export?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK),null,true).then(function(b){
     var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='group-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }).catch(fail); }; }
 
 function route(){ var h=location.hash, m=/^#join\/([A-Za-z0-9]{8})$/.exec(h);

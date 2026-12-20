@@ -859,12 +859,14 @@ function createApp(o){
   /* Агент «Мармелад-2» (lib/agent/route.js): только с AGENT_V2 — иначе маршруты не регистрируются */
   AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels,foreign:o.agentForeign});
   /* Панель преподавателя (lib/teacher): без TEACHER_PANEL маршрутов нет. Режим РК (TEACHER_CTRL): студенту группы, где идёт контрольная,
-     наставник на /api/rk3/ask и /api/tutor/chat вежливо отказывает; гость (без входа) группы не имеет — ему не мешаем */
+     все ИИ-маршруты (TEACH.AI_ROUTES: наставники РК3 и ДЗ, Мармелад, агент, зрение) вежливо отказывают;
+     гость (без входа) группы не имеет — ему не мешаем (остаточный риск в docs/agent/RISKS.md) */
   const teach=TEACH.register(R,A,D,{store,now,fail,body,json:H.json,limit,cfg:cfg.teacher||{}});
   if(teach&&teach.ctrlOn){
     const stop=b=>H.json(403,{error:teach.ctrlMsg(b),ctrl:true,until:b.to});
-    const rk=R['POST /api/rk3/ask']; if(rk) R['POST /api/rk3/ask']=async req=>{ const S=await session(req).catch(()=>null), b=S&&await teach.blocked(S.user.id); return b?stop(b):rk(req); };
-    const tc=A['POST /api/tutor/chat']; if(tc) A['POST /api/tutor/chat']=async(req,S)=>{ const b=await teach.blocked(S.user.id); return b?stop(b):tc(req,S); };
+    for(const key of TEACH.AI_ROUTES){
+      const r=R[key]; if(r) R[key]=async req=>{ const S=await session(req).catch(()=>null), b=S&&await teach.blocked(S.user.id); return b?stop(b):r(req); };
+      const a=A[key]; if(a) A[key]=async(req,S)=>{ const b=await teach.blocked(S.user.id); return b?stop(b):a(req,S); }; }
   }
 
   /* ── маршрутизация ── */

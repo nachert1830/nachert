@@ -2,11 +2,15 @@
    режим РК (подсказки ИИ выключены на время контрольной). Всё — за флагами; без TEACHER_PANEL маршрутов нет (404, как раньше).
    Флаги (переменные функции):
      TEACHER_PANEL=1 — роль teacher, коды групп, /api/teacher/*, /api/group/*, /api/admin/teacher/*;
-     TEACHER_CTRL=1  — (только вместе с TEACHER_PANEL) режим РК: /api/teacher/ctrl и отказ на /api/rk3/ask и /api/tutor/chat.
+     TEACHER_CTRL=1  — (только вместе с TEACHER_PANEL) режим РК: /api/teacher/ctrl и отказ на всех ИИ-маршрутах AI_ROUTES (обёртка в lib/app.js).
    Приватность:
      • студент вступает по коду только с явным согласием (версия текста CONSENT_VER); без записи о согласии в агрегаты не входит;
      • выйти можно в любой момент — запись о членстве удаляется, агрегаты считаются заново только по текущим участникам;
      • преподаватель видит только агрегаты; любая ячейка, где меньше K (5) разных студентов, скрыта — «мало данных»;
+     • защита от разностной атаки: срез — только завершённая календарная неделя (пн–вс МСК), произвольного окна нет;
+       когорта недели — участники, вступившие до её конца, и только события после привязки lid (вступил позже — прошлые недели не меняются);
+       если после первого показа недели из её когорты кто-то вышел, неделя скрыта навсегда («состав группы изменился»);
+       число вступивших меньше K показывается как «<5»;
        имён, lid, почты, текстов вопросов и сырых событий в ответах и CSV нет;
      • каждый просмотр панели, выгрузка CSV и включение/выключение режима РК пишутся в журнал (видит админ) — 152-ФЗ, EU AI Act ст. 12.
    Хранение — существующая таблица ag_ix (h, r), новых таблиц и шагов развёртывания нет:
@@ -17,11 +21,12 @@
      'tgm|ГРУППА'  r ID       — участник с согласием {uid, lids, at, cv}
      'tmu|ID'      r '0'      — группа студента (одна)
      'tlog|ДЕНЬ'   r время|сл — журнал доступа {ts, who, role, gid, what, a}
+     'tgs|ГРУППА'  r НЕДЕЛЯ   — размер когорты недели при первом показе {n, at} (без id: только число)
    Источник агрегатов — таблица lab (анонимные события «Решу сам», шаги, окно Мармелада): res/osr/dzt (сверки), stp/fin (шаги),
    agint (класс вопроса к ИИ и стратегия ответа: st=refuse — ИИ не дал готовый ответ). lid студента приходит при вступлении. */
 'use strict';
 const crypto=require('crypto');
-const IX='ag_ix', DAY=864e5, K=5, CONSENT_VER='2026-12-20', MAX_LIDS=8, CTRL_MAX_MIN=360;
+const IX='ag_ix', DAY=864e5, WEEK=7*DAY, WEEKS=8, BACK=17, K=5, CONSENT_VER='2026-12-20', MAX_LIDS=8, CTRL_MAX_MIN=360;
 const on=v=>/^(1|on|true|yes)$/i.test(String(v==null?'':v).trim());
 function fromEnv(env){ env=env||{}; const panel=on(env.TEACHER_PANEL); return {panel, ctrl:panel&&on(env.TEACHER_CTRL), k:K}; }
 
@@ -46,12 +51,24 @@ const mskDate=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 /* понедельник недели (МСК) */
 function weekOf(t){ const d=new Date(t+3*3600e3), wd=(d.getUTCDay()+6)%7; return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-wd)).toISOString().slice(0,10); }
 
+/* ── недели: границы фиксированы (понедельник 00:00 МСК), показываются только завершённые ── */
+const weekStart=w=>Date.parse(w+'T00:00:00Z')-3*3600e3;
+function doneWeeks(now,n){ const out=[]; let s=weekStart(weekOf(now)); for(let i=0;i<n;i++){ s-=WEEK; out.push(weekOf(s)); } return out; }   /* от новой к старой */
+const joinT=m=>+(m&&(m.jt||m.at))||0;
+const cohortOf=(members,w)=>members.filter(m=>joinT(m)<weekStart(w)+WEEK).length;
+const less=(n,k)=>n<k?'<'+k:n;
+
 /* ── агрегаты: чистая функция, без хранилища ──
-   rows — строки lab; members — [{uid, lids}]; opt {k, now, days}. Ячейка: {n, v} при n ≥ k, иначе {hidden:true, why:'мало данных'} */
+   rows — строки lab; members — [{uid, lids, lt, jt|at}]; opt {k, now, week, rec}. week — понедельник завершённой недели (иначе последняя завершённая);
+   rec — {неделя: размер когорты при первом показе}. Ячейка: {n, v} при n ≥ k, иначе {hidden:true, why:'мало данных'} */
 const GIVE=new Set(['give','answer']);
-function aggregate(rows,members,opt){ opt=opt||{}; const k=opt.k||K, now=opt.now||Date.now(), days=opt.days||56, from=now-days*DAY;
-  const L2U=new Map(); members.forEach(m=>(m.lids||[]).forEach(l=>{ if(okLid(l)) L2U.set(l,m.uid); }));
-  const R=(rows||[]).filter(r=>r&&L2U.has(r.lid)&&r.ts>=from&&r.ts<=now).map(r=>Object.assign({},r,{u:L2U.get(r.lid)}));
+function aggregate(rows,members,opt){ opt=opt||{}; const k=opt.k||K, now=opt.now||Date.now(), rec=opt.rec||{}, avail=doneWeeks(now,BACK);
+  const week=avail.indexOf(opt.week)>=0?opt.week:avail[0];
+  const L2U=new Map(), AT=new Map(); members.forEach(m=>(m.lids||[]).forEach(l=>{ if(okLid(l)){ L2U.set(l,m.uid); AT.set(l,+(m.lt&&m.lt[l])||joinT(m)); } }));
+  const changed=w=>rec[w]!=null&&rec[w]>cohortOf(members,w), CH={hidden:true,why:'состав группы изменился'};
+  const inW=(r,w)=>r.ts>=weekStart(w)&&r.ts<weekStart(w)+WEEK;
+  const ALL=(rows||[]).filter(r=>r&&L2U.has(r.lid)&&r.ts>=AT.get(r.lid)&&r.ts<weekStart(avail[0])+WEEK).map(r=>Object.assign({},r,{u:L2U.get(r.lid)}));
+  const chW=changed(week), R=chW?[]:ALL.filter(r=>inW(r,week));
   const cell=(set,v)=>set.size>=k?{n:set.size,v}:{hidden:true,why:'мало данных'};
   const r2=x=>Math.round(x*100)/100, share=(a,b)=>b?r2(a/b):0;
   const active=new Set(R.map(r=>r.u));
@@ -83,16 +100,19 @@ function aggregate(rows,members,opt){ opt=opt||{}; const k=opt.k||K, now=opt.now
     refused:gU.size>=k?{n:gU.size,v:ref.length}:{hidden:true,why:'мало данных'},
     refusedShare:gU.size>=k?{n:gU.size,v:share(ref.length,G.length)}:{hidden:true,why:'мало данных'}};
   /* недели */
-  const W={}; R.forEach(r=>{ const w=weekOf(r.ts), x=W[w]||(W[w]={u:new Set(),chk:0,ok:0,q:0}); x.u.add(r.u);
+  const shown=new Set(avail.slice(0,WEEKS)), W={};
+  ALL.forEach(r=>{ const w=weekOf(r.ts); if(!shown.has(w)) return; const x=W[w]||(W[w]={u:new Set(),chk:0,ok:0,q:0}); x.u.add(r.u);
     if(r.e==='res'||r.e==='osr'||r.e==='dzt'){ x.chk++; if(r.ok===1) x.ok++; } if(r.e==='agint') x.q++; });
-  const weeks=Object.keys(W).sort().map(w=>{ const x=W[w], vis=x.u.size>=k;
+  const weeks=Object.keys(W).sort().map(w=>{ const x=W[w], vis=x.u.size>=k; if(changed(w)) return {week:w, changed:true, active:CH, checks:CH, correct:CH, aiAsks:CH};
     return {week:w, active:cell(x.u,x.u.size), checks:vis?{n:x.u.size,v:x.chk}:{hidden:true,why:'мало данных'},
       correct:vis?{n:x.u.size,v:share(x.ok,x.chk)}:{hidden:true,why:'мало данных'}, aiAsks:vis?{n:x.u.size,v:x.q}:{hidden:true,why:'мало данных'}}; });
-  return {k, days, from, to:now, members:members.length, active:cell(active,active.size), topics, ai:{classes, ...give}, weeks}; }
+  return {k, week, from:weekStart(week), to:weekStart(week)+WEEK, avail, members:less(members.length,k), cohort:less(cohortOf(members,week),k),
+    changed:chW, active:chW?CH:cell(active,active.size), topics, ai:{classes, ...give}, weeks}; }
 
 /* CSV: те же ячейки; скрытая — «мало данных». Только агрегаты: тема/класс/неделя, метрика, значение, студентов в ячейке */
 function toCsv(A){ const out=[['раздел','ключ','метрика','значение','студентов']];
   const add=(sec,key,met,c)=>out.push([sec,key,met,c&&!c.hidden?c.v:'мало данных',c&&!c.hidden?c.n:'']);
+  add('период',A.week,'неделя (пн–вс МСК)',{v:A.week,n:''}); add('группа','','вступили с согласием',{v:A.members,n:''});
   add('группа','','активных студентов',A.active);
   A.topics.forEach(t=>{ add('тема',t.topic,'студентов',t.students); add('тема',t.topic,'сверок',t.checks); add('тема',t.topic,'доля верных сверок',t.correct);
     add('тема',t.topic,'подсказок в среднем',t.hints); add('тема',t.topic,'доля брошенных решений',t.dropShare); add('тема',t.topic,'чаще бросают на шаге',t.dropStep);
@@ -121,9 +141,10 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
   async function myGroup(S,gid){ if(!okGid(gid)) fail(403,'Это не ваша группа.'); const g=await get('tg|'+gid);
     if(!g||!(g.owner===S.user.id||S.user.role==='admin')) fail(403,'Это не ваша группа.');
     if(!(await isTeacher(S.user))) fail(403,'Только для преподавателя.'); return g; }
+  const ltOf=(m,keep,t)=>{ const o={}; keep.forEach(l=>{ o[l]=+(m&&m.lt&&m.lt[l])||(m&&(m.lids||[]).indexOf(l)>=0?joinT(m):t); }); return o; };
   const members=async gid=>(await query('tgm|'+gid)).filter(m=>m&&m.cv===CONSENT_VER&&m.at);
   const ctrlNow=(g,t)=>!!(cfg.ctrl&&g&&g.ctrl&&g.ctrl.from<=t&&t<g.ctrl.to);
-  const pubGroup=async(g,t)=>({gid:g.gid, name:g.name, code:g.code, createdAt:g.createdAt, members:(await members(g.gid)).length,
+  const pubGroup=async(g,t)=>({gid:g.gid, name:g.name, code:g.code, createdAt:g.createdAt, members:less((await members(g.gid)).length,k),
     ctrl:cfg.ctrl?(g.ctrl&&g.ctrl.to>t?{from:g.ctrl.from,to:g.ctrl.to,active:ctrlNow(g,t)}:null):undefined});
   async function leave(uid){ const cur=await get('tmu|'+uid); if(cur){ await del('tgm|'+cur.gid,uid); await del('tmu|'+uid); } return cur; }
 
@@ -139,13 +160,14 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
     const t=now(), prev=await get('tmu|'+S.user.id); if(prev&&prev.gid!==g.gid) await leave(S.user.id);
     const old=prev&&prev.gid===g.gid?await get('tgm|'+g.gid,S.user.id):null, lids=((old&&old.lids)||[]).slice();
     if(okLid(b.lid)&&lids.indexOf(b.lid)<0) lids.push(b.lid);
-    await put({h:'tgm|'+g.gid, r:S.user.id, uid:S.user.id, lids:lids.slice(-MAX_LIDS), at:t, cv:CONSENT_VER});
+    const keep=lids.slice(-MAX_LIDS), lt=ltOf(old,keep,t);   /* jt — первое вступление; lt — когда привязан каждый lid: прошлое не дописывается */
+    await put({h:'tgm|'+g.gid, r:S.user.id, uid:S.user.id, lids:keep, lt, jt:(old&&joinT(old))||t, at:t, cv:CONSENT_VER});
     await put({h:'tmu|'+S.user.id, r:'0', gid:g.gid, at:t});
     return json(200,{ok:true, group:{name:g.name, since:t}}); };
   A['POST /api/group/lid']=async(req,S)=>{ const b=body(req); await limit('grpl',S.user.id,30,3600); if(!okLid(b.lid)) fail(400,'Нет id.');
     const cur=await get('tmu|'+S.user.id); if(!cur) return json(200,{ok:true,group:null});
     const m=await get('tgm|'+cur.gid,S.user.id); if(!m) return json(200,{ok:true,group:null});
-    if((m.lids||[]).indexOf(b.lid)<0) await put(Object.assign({},m,{lids:(m.lids||[]).concat([b.lid]).slice(-MAX_LIDS)}));
+    if((m.lids||[]).indexOf(b.lid)<0){ const keep=(m.lids||[]).concat([b.lid]).slice(-MAX_LIDS); await put(Object.assign({},m,{lids:keep, lt:ltOf(m,keep,now())})); }
     return json(200,{ok:true}); };
   A['GET /api/group/me']=async(req,S)=>{ const cur=await get('tmu|'+S.user.id), g=cur&&await get('tg|'+cur.gid), t=now();
     return json(200,{group:g?{name:g.name, since:cur.at, ctrl:ctrlNow(g,t)?{to:g.ctrl.to}:null}:null, sees:SEES, notSees:NOT_SEES, leave:LEAVE, cv:CONSENT_VER}); };
@@ -158,15 +180,19 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
   A['POST /api/teacher/groups']=async(req,S)=>{ const b=body(req); if(!(await isTeacher(S.user))) fail(403,'Только для преподавателя.');
     await limit('tgrp',S.user.id,20,86400); const g=await mkGroup(S.user.id,b.name,S.user.id); await audit(S,g.gid,'group_create');
     return json(200,{ok:true, group:await pubGroup(g,now())}); };
-  const daysOf=q=>Math.max(7,Math.min(120,parseInt((q||{}).days,10)||56));
-  async function data(g,days){ const t=now(), ms=await members(g.gid), lids=new Set(); ms.forEach(m=>(m.lids||[]).forEach(l=>lids.add(l)));
-    const rows=lids.size?await store.scan('lab',x=>lids.has(x.lid)&&x.ts>=t-days*DAY):[];
-    return aggregate(rows,ms,{k,now:t,days}); }
-  A['GET /api/teacher/panel']=async(req,S)=>{ const q=req.query||{}, g=await myGroup(S,String(q.gid||'')), days=daysOf(q); await limit('tpan',S.user.id,120,3600);
-    await audit(S,g.gid,'panel',{days}); const A0=await data(g,days);
+  const weekQ=q=>{ const w=String((q||{}).week||''); return /^\d{4}-\d{2}-\d{2}$/.test(w)?w:''; };
+  /* данные недели: когорта и записи о первом показе (только размер когорты) для выбранной недели и ряда недель */
+  async function data(g,want){ const t=now(), ms=await members(g.gid), avail=doneWeeks(t,BACK), w=avail.indexOf(want)>=0?want:avail[0];
+    const ws=[...new Set([w].concat(avail.slice(0,WEEKS)))], rec={};
+    for(const x of ws){ const r=await get('tgs|'+g.gid,x); if(r&&r.n!=null) rec[x]=+r.n; else await put({h:'tgs|'+g.gid, r:x, n:cohortOf(ms,x), at:t}); }
+    const from=Math.min.apply(null,ws.map(weekStart)), lids=new Set(); ms.forEach(m=>(m.lids||[]).forEach(l=>lids.add(l)));
+    const rows=lids.size?await store.scan('lab',x=>lids.has(x.lid)&&x.ts>=from):[];
+    return aggregate(rows,ms,{k,now:t,week:w,rec}); }
+  A['GET /api/teacher/panel']=async(req,S)=>{ const q=req.query||{}, g=await myGroup(S,String(q.gid||'')), week=weekQ(q); await limit('tpan',S.user.id,120,3600);
+    await audit(S,g.gid,'panel',{week}); const A0=await data(g,week);
     return json(200,Object.assign({group:{gid:g.gid,name:g.name}},A0)); };
-  A['GET /api/teacher/export']=async(req,S)=>{ const q=req.query||{}, g=await myGroup(S,String(q.gid||'')), days=daysOf(q); await limit('tcsv',S.user.id,30,3600);
-    await audit(S,g.gid,'csv',{days}); const csv=toCsv(await data(g,days));
+  A['GET /api/teacher/export']=async(req,S)=>{ const q=req.query||{}, g=await myGroup(S,String(q.gid||'')), week=weekQ(q); await limit('tcsv',S.user.id,30,3600);
+    await audit(S,g.gid,'csv',{week}); const csv=toCsv(await data(g,week));
     return {statusCode:200, headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="group-'+mskDate(now())+'.csv"','Cache-Control':'no-store'}, body:csv}; };
   if(cfg.ctrl) A['POST /api/teacher/ctrl']=async(req,S)=>{ const b=body(req), g=await myGroup(S,String(b.gid||'')), t=now(); await limit('tctl',S.user.id,30,3600);
     if(b.off===true){ await audit(S,g.gid,'ctrl_off',{was:g.ctrl?{from:g.ctrl.from,to:g.ctrl.to}:null}); await put(Object.assign({},g,{ctrl:null})); return json(200,{ok:true,ctrl:null}); }
@@ -197,4 +223,7 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
 /* удаление аккаунта: членство в группе (без флага — ничего не найдётся) */
 async function forget(store,uid){ try{ const cur=await store.get(IX,{h:'tmu|'+uid,r:'0'}); if(cur){ await store.del(IX,{h:'tgm|'+cur.gid,r:uid}); await store.del(IX,{h:'tmu|'+uid,r:'0'}); } }catch(e){} }
 
-module.exports={fromEnv, register, aggregate, toCsv, forget, SEES, NOT_SEES, CONSENT_VER, K};
+/* ИИ-маршруты, закрытые режимом РК для студента группы в окне контрольной (сверено с реестром маршрутов lib/app.js; тест — teacher.test.js) */
+const AI_ROUTES=['POST /api/rk3/ask','POST /api/mm/ask','POST /api/mm/sheet','POST /api/tutor/chat','POST /api/agent/turn','POST /api/agent/ask','POST /api/eyes'];
+
+module.exports={fromEnv, register, aggregate, toCsv, forget, weekOf, weekStart, doneWeeks, AI_ROUTES, SEES, NOT_SEES, CONSENT_VER, K};
