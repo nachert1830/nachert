@@ -7,9 +7,9 @@
 <!-- build -->
 | сборка | значение |
 |---|---|
-| коммит, из которого собрана карточка | `f180dad4ad7513e0f66d8a77195b88eeca96e43e` |
+| коммит, из которого собрана карточка | `21255eb47b80d1838eb5e3ecb72e57227d6e4a6d` |
 | дата сборки | 2026-12-20 |
-| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `02f494281e1dab77` |
+| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `b6d5791904ba96a2` |
 | версия в `server/package.json` | не задана |
 <!-- /build -->
 
@@ -154,7 +154,7 @@
 |---|---|---|---|---|
 | `AGENT_ERR_RUB` | 0.05 | не задан | ₽ за ход, засчитываемые при ошибке модели | `server/lib/agent/route.js:78` |
 | `AGENT_EV_HOUR` | 1500 | 1500 (`.github/workflows/club.yml:149`) | строк /ev и /out в час на ученика | `server/lib/agent/route.js:75` |
-| `AGENT_RUB_DAY` | 700 (route.js), 300 (chain.js) | 150 (`.github/workflows/club.yml:145`) | потолок ₽ в сутки на всех; два разных значения по умолчанию в двух местах | `server/lib/agent/route.js:77` |
+| `AGENT_RUB_DAY` | 700 (rubcap.RUB_DAY_DEF) | 150 (`.github/workflows/club.yml:145`) | потолок ₽ в сутки на всех; одно значение по умолчанию для route.js и chain.js | `server/lib/agent/route.js:77` |
 | `AGENT_RUB_SOFT` | 0.8 | не задан | доля бюджета, после которой — дешёвые модели | `server/lib/agent/runtime/chain.js:51` |
 | `AGENT_RUB_USER` | 5 | 5 (`.github/workflows/club.yml:146`) | ₽ в сутки на ученика (при AGENT_CHAIN) | `server/lib/agent/runtime/chain.js:51` |
 | `AGENT_TURNS_ALL` | 3000 (не больше 6000) | 6000 (`.github/workflows/club.yml:148`) | ходов в сутки на всех | `server/lib/agent/route.js:75` |
@@ -169,8 +169,8 @@
 | `AGENT_BREAKER_SUB` | пусто (только тревога) | не задан | rollback — откат стиля для подгруппы с вредом | `server/lib/agent/learn/fair.js:55` |
 | `AGENT_BRIDGE` | выкл | 1 (`.github/agent-flags.env:9`) | мост: согласие студента (scope behavior), отзыв, перенос событий | `server/lib/agent/route.js:72` |
 | `AGENT_SAFETY` | пусто | blackbox (`.github/agent-flags.env:11`) | механики warn/triage/blackbox/breaker; warn и triage — только при штампе чек-листа | `server/lib/agent/safety/index.js:21` |
-| `TEACHER_CTRL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:137`) | режим РК: преподаватель выключает подсказки ИИ группе на время (вместе с TEACHER_PANEL) | `server/lib/teacher/index.js:26` |
-| `TEACHER_PANEL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:136`) | панель преподавателя: роль teacher, группы по коду, агрегаты k ≥ 5 | `server/lib/teacher/index.js:26` |
+| `TEACHER_CTRL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:137`) | режим РК: преподаватель выключает подсказки ИИ группе на время (вместе с TEACHER_PANEL) | `server/lib/teacher/index.js:31` |
+| `TEACHER_PANEL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:136`) | панель преподавателя: роль teacher, группы по коду, агрегаты k ≥ 5 | `server/lib/teacher/index.js:31` |
 
 **обучение политики**
 
@@ -186,7 +186,7 @@
 
 | флаг | по умолчанию | прод | что делает | где читается |
 |---|---|---|---|---|
-| `AGENT_HASH_SALT` | HMAC от YDB_SECRET | не задан | секрет: соль псевдонимов учеников | `server/lib/agent/route.js:108` |
+| `AGENT_HASH_SALT` | HMAC от YDB_SECRET | не задан | секрет: соль псевдонимов учеников | `server/lib/agent/route.js:110` |
 | `AGENT_RETAIN_DAYS` | 1095 (3 года) | var (пусто) (`.github/workflows/agent-nightly.yml:52`) | срок хранения данных ученика без активности, сутки | `tools/agent-nightly.js:96` |
 
 **честность наставника РК3**
@@ -244,17 +244,18 @@
 | события ученика `ag_ev` | attempt, hint, view, predict, explain, finderr — `server/lib/agent/learner/events.js:20` | текст реплик | без активности 1095 сут. (`AGENT_RETAIN_DAYS`), затем забвение целиком — `server/lib/agent/privacy/index.js:23`, `tools/agent-nightly.js:96` |
 | признаки поведения (шторка `ui\|`) | события шторки | — | 30 сут. у активных — `server/lib/agent/features/index.js:26` |
 | чёрный ящик `inc\|ДЕНЬ` | left_after_turn, leak_blocked, oracle_probe, variant_farm, kernel_refuted, complaint, breaker_trip, preflight_block — `server/lib/agent/safety/blackbox.js:17` | текст реплик и ответов, ПДн (псевдоним с солью) | в коде не задан |
-| журнал панели `tlog\|ДЕНЬ` | group_create, panel, csv, ctrl_off, ctrl_on, teacher_role — `server/lib/teacher/index.js:113` | — (пишутся id и имя преподавателя) | в коде не задан |
+| журнал панели `tlog\|ДЕНЬ` | group_create, panel, csv, ctrl_off, ctrl_on, teacher_role — `server/lib/teacher/index.js:133` | — (пишутся id и имя преподавателя) | в коде не задан |
 | согласие моста `cons\|`, `consl\|` | согласие и отзыв, версия текста `b1-2026-12-12` | — | удаляется по забвению — `server/lib/agent/privacy/index.js:5` |
 
 Право на забвение: `POST /api/agent/forget` стирает всё, что агент хранит об ученике; решения политики и награда обезличиваются — `server/lib/agent/privacy/index.js:3`.
-Соль псевдонимов по умолчанию — HMAC от `YDB_SECRET`, иначе фиксированная `nachert-agent` — `server/lib/agent/route.js:108`.
+Соль псевдонимов по умолчанию — HMAC от `YDB_SECRET`, иначе фиксированная `nachert-agent` — `server/lib/agent/route.js:110`; при `NODE_ENV=production` без обеих — громкое предупреждение в журнал (функция не падает) — `server/lib/agent/route.js:112`. На проде `NODE_ENV` в `.github/workflows/club.yml` не задан — предупреждение там не сработает; прод получает `YDB_SECRET`.
 
 ## 8. Надзор человека
 
 - Панель преподавателя (`TEACHER_PANEL=1`): агрегаты группы, ячейка с < 5 студентами скрыта; имён, почты, текстов вопросов и сырых событий нет — `server/lib/teacher/index.js:9`.
+- Защита от разностной атаки: срез — только завершённая календарная неделя (пн–вс МСК), когорта недели — вступившие до её конца, события lid — только после его привязки; выход участника после первого показа недели скрывает неделю целиком; число вступивших < 5 — «<5» — `server/lib/teacher/index.js:10`. Шум не добавляется.
 - Студент входит в группу только с согласием (версия `2026-12-20`) и может выйти в любой момент — `server/lib/teacher/index.js:7`.
-- Режим РК (`TEACHER_CTRL=1`): преподаватель выключает подсказки на 10–360 мин; отказ на `/api/rk3/ask` и `/api/tutor/chat` — `server/lib/app.js:866`. Маршруты агента `/api/agent/*` и Мармелада режим РК не перекрывает.
+- Режим РК (`TEACHER_CTRL=1`): преподаватель выключает подсказки на 10–360 мин; студенту группы отказ на всех ИИ-маршрутах: `/api/rk3/ask`, `/api/mm/ask`, `/api/mm/sheet`, `/api/tutor/chat`, `/api/agent/turn`, `/api/agent/ask`, `/api/eyes` — `server/lib/teacher/index.js:227`, обёртка — `server/lib/app.js:867`. Гость (без входа) группы не имеет — ему режим РК не мешает.
 - Выключатели: `AGENT_SHARE=0` — агент выключен для всех (`.github/agent-flags.env:4`); `AGENT_V2` без значения — маршрутов нет; `FOREIGN_AI` ≠ `on` — без зарубежных моделей; `RK3_GUARD=0` — прежний наставник РК3.
 - Автоматический откат: выключатель вреда сам ставит долю агента 0 при вреде; включить снова — только штампом чек-листа — `server/lib/agent/route.js:28`.
 - Откат кода: `git revert` и пуш в `main` → выкладка `club.yml`.
@@ -271,12 +272,11 @@
 
 Проверяемые по коду:
 
-- Панель не защищена от разностной атаки: k-порог считается на каждый запрос, шум не добавляется; сравнение выгрузок до и после выхода одного студента может раскрыть его вклад — `server/lib/teacher/index.js:55`.
-- Режим РК не выключает агента `/api/agent/*` и Мармелада — `server/lib/app.js:867`.
-- Два разных значения `AGENT_RUB_DAY` по умолчанию (700 и 300) — `server/lib/agent/route.js:77`, `server/lib/agent/runtime/chain.js:51`.
+- Панель: шума нет; разности между разными неделями (разные события) и порядок выхода участников (неделя скрыта — значит, кто-то вышел) панель не прячет; при 9-м устройстве студента самый старый lid вытесняется (MAX_LIDS) и прошлые недели меняются — `server/lib/teacher/index.js:29`.
+- Режим РК не действует на гостя (без входа: группу не определить) — `server/lib/app.js:863`.
 - Согласие моста не описывает трансграничную передачу — `docs/agent/LLM-GATE.md:134`.
 - Механики `warn`/`triage` выключены: на двойнике «не вредит» не доказано — `docs/agent/SAFETY.md:31`.
-- Доступность интерфейса (a11y) — не измерено.
+- Доступность (a11y, axe-core 4.10.2, wcag2a, wcag2aa, wcag21a, wcag21aa; 5 страниц × светлая/тёмная тема, 2026-12-20): до правок — critical 0, serious 4, moderate 0, minor 0 (правил; узлов 6); после — critical 0, serious 0, moderate 0, minor 0 (правил; узлов 0) — `tools/a11y/result.json`, скрипт `tools/a11y/run.js`. Автоматический axe ловит лишь часть нарушений WCAG; проверки с экранным чтецом, клавиатурой и на телефоне не было.
 - Возраст пользователей не проверяется; поведения для несовершеннолетних в коде нет — не измерено.
 
 ## 10. Где искать по требованиям
@@ -303,6 +303,6 @@
 - честность и утечки при атаках на настоящих моделях
 - разрыв и выгода по подгруппам на живых данных (в git не хранятся)
 - срок хранения журнала панели и чёрного ящика (в коде не задан)
-- доступность интерфейса (a11y)
+- доступность с экранным чтецом, клавиатурой и на телефоне (axe — только автоматическая часть)
 - доля несовершеннолетних пользователей и их защита
 - формальная оценка соответствия EU AI Act / UNESCO / Кодексу этики ИИ РФ (не проводилась)
