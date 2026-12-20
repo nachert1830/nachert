@@ -26,6 +26,7 @@ const PAY=require('./pay');
 const RK3=require('./rk3');
 const LABS=require('./lab');   /* Лаборатория обучения: эксперименты с предрегистрацией (docs/LAB.md) */
 const AGENT=require('./agent/route');   /* агент «Мармелад-2» — за флагом AGENT_V2 */
+const TEACH=require('./teacher');   /* панель преподавателя — за флагами TEACHER_PANEL / TEACHER_CTRL */
 
 const DOCS_VERSION='2026-12-03';
 const SESSION_DAYS=30, IDLE_DAYS=14, LOGIN_MIN=10, LOG_DAYS=90, ACT_DAYS=30, MAX_BODY=300*1024, EYES_BODY=3*1024*1024;
@@ -656,6 +657,7 @@ function createApp(o){
     const ac=await store.scan('activity',x=>x.userId===id); for(const x of ac) await store.del('activity',x.id);
     const qs=await store.scan('ask',x=>x.userId===id); for(const q of qs){ for(const m of q.msgs||[]) if(m.img) await store.del('askimg',m.img); await store.del('ask',q.id); } if(qs.length) await askTouch();
     await TUTOR.removeOf(store,id);
+    await TEACH.forget(store,id);   /* членство в группе преподавателя (lib/teacher) */
     const seen=await store.scan('rk3seen',x=>x.userId===id); for(const x of seen) await store.del('rk3seen',x.id);
     /* Наставник РК: память и журнал вопросов; в кодах на места — имя заменяется; оплаты остаются для учёта дохода, но без почты и без связи с человеком */
     try{ await store.del('ratelimit','rk3mem:'+id); }catch(e){}
@@ -853,6 +855,14 @@ function createApp(o){
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});
   /* Агент «Мармелад-2» (lib/agent/route.js): только с AGENT_V2 — иначе маршруты не регистрируются */
   AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels,foreign:o.agentForeign});
+  /* Панель преподавателя (lib/teacher): без TEACHER_PANEL маршрутов нет. Режим РК (TEACHER_CTRL): студенту группы, где идёт контрольная,
+     наставник на /api/rk3/ask и /api/tutor/chat вежливо отказывает; гость (без входа) группы не имеет — ему не мешаем */
+  const teach=TEACH.register(R,A,D,{store,now,fail,body,json:H.json,limit,cfg:cfg.teacher||{}});
+  if(teach&&teach.ctrlOn){
+    const stop=b=>H.json(403,{error:teach.ctrlMsg(b),ctrl:true,until:b.to});
+    const rk=R['POST /api/rk3/ask']; if(rk) R['POST /api/rk3/ask']=async req=>{ const S=await session(req).catch(()=>null), b=S&&await teach.blocked(S.user.id); return b?stop(b):rk(req); };
+    const tc=A['POST /api/tutor/chat']; if(tc) A['POST /api/tutor/chat']=async(req,S)=>{ const b=await teach.blocked(S.user.id); return b?stop(b):tc(req,S); };
+  }
 
   /* ── маршрутизация ── */
   async function handle(req){ let res, cookie=null;

@@ -117,6 +117,10 @@ jobs:
           TUTOR_USER_DAY_RUB: ${{ vars.TUTOR_USER_DAY_RUB }}
           # Выпуск Мармелада-2 (канарейка, docs/agent/READINESS.md → «Выпуск»): значения флагов — здесь, в git, а не в vars репозитория.
           # ОТКАТ: AGENT_SHARE=0 в .github/agent-flags.env (единый источник флагов выпуска для club / agent-nightly / agent-canary) → пуш в main → одна выкладка, агент выключен всем.
+          # Панель преподавателя (server/lib/teacher): по умолчанию выкл. Включить — vars репозитория TEACHER_PANEL=1 (и TEACHER_CTRL=1 для режима РК);
+          # откат — убрать vars или поставить 0 (пустое значение здесь становится '0', прежнее значение функции не подхватывается)
+          TEACHER_PANEL: ${{ vars.TEACHER_PANEL || '0' }}
+          TEACHER_CTRL: ${{ vars.TEACHER_CTRL || '0' }}
           AGENT_V2: '1'
           AGENT_PLANNER: ${{ vars.AGENT_PLANNER }}
           AGENT_READER: ${{ vars.AGENT_READER }}
