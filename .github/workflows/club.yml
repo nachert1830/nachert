@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - name: Проверки (сервер и логика клуба)
         run: node --test --test-concurrency=1 server/test/*.test.js lk/tests/lib.test.js
+      - name: Карточка системы актуальна (docs/agent/SYSTEM-CARD.md из кода; без сети)
+        run: node tools/card/make.js --check
       - name: Секреты на месте?
         id: ready
         env:
