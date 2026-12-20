@@ -19,13 +19,14 @@
    модель не видит ответа задачи (в подсказке — только база ядра и имена объектов чертежа); фильтр честности ядра — как раньше. */
 'use strict';
 const crypto=require('crypto'), path=require('path'), fs=require('fs');
+const GATE=require('../llm-gate');   /* единый сторож моделей: ProxyAPI — только внутри GATE.within(true) */
 const LLM=require('../tutor/llm'), HON=require('../tutor/honesty'), PK=require('../tutor/pack'), TPR=require('../tutor/prompts');
 const YA=require('../agent/mm-ya'), VW=require('../facts/views');
 let ITX=null; const IT=()=>ITX||(ITX=require('../agent/intent/taxonomy'));   /* рантайм агента — лениво, только при MM_YA=on */
 const DAY=864e5, Q_MAX=400, LOG_DAYS=90;
 const HAIKU='anthropic/claude-haiku-5-5', SONNET='anthropic/claude-sonnet-5-5';
 function fromEnv(env){ env=env||process.env; const folder=env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'', ya=env.MM_YA==='on'&&env.MM_PROVIDER!=='proxy'&&!!folder;   /* Яндекс — за флагом MM_YA=on (по умолчанию выкл.) */
-  return {on:env.MM!=='off'&&(ya||!!LLM.pxKey(env)),key:LLM.pxKey(env),
+  return {on:env.MM!=='off'&&(ya||!!LLM.pxKey(env)),key:LLM.pxKey(env),gate:GATE.envOf(env),
     yaFirst:env.MM_PROVIDER==='ya',   /* 16.12: основная модель — Haiku (ProxyAPI), Яндекс — запасной; MM_PROVIDER=ya возвращает Яндекс первым */
     ya:ya?{folder,model:env.MM_YA_MODEL||YA.defPlanner(),prices:env.AGENT_PRICES||''}:null,model:{model:LLM.pxModel(env.MM_MODEL||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},
     intent:/^(1|on|true|model)$/i.test(String(env.AGENT_INTENT||'')),
@@ -139,7 +140,9 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
       if(a.closed&&rest.trim()&&!/[.!?\n]\s*$/.test(rest)) rest+='.';
       while((m=re.exec(rest))){ const sn=m[0].trim(); last=re.lastIndex; if(!sn) continue; const v=HON.reviewSync(sn,F); if(v.verdict!=='unknown'&&String(v.text||'').trim()){ const pc=(said?' ':'')+VW.fix(String(v.text).trim(),said,drop); said+=pc; ev('delta',{t:pc}); } else drop+=' '+sn; }
       done+=Math.min(last,t.length-done); };
-    const yaOK=!!(c.ya&&deps.iamToken&&deps.iamToken()), useYa=yaOK&&(!c.key||!!c.yaFirst); if(!yaOK&&!c.key) fail(503,'Старшая модель пока не подключена. Спроси иначе или передай вопрос автору.');
+    /* единый сторож (lib/llm-gate.js): ProxyAPI — при FOREIGN_AI=on и согласии (b.consent), при LLM_BRIDGE_CONSENT=1 — ещё и согласии моста */
+    const fS=GATE.bridgeNeeded(c.gate)?(await who(req)).S:null, fOK=!!c.key&&GATE.foreignAllowed({env:c.gate||{FOREIGN_AI:'on'},path:'mm',consent:{path:b.consent===true,bridge:!!fS&&await GATE.bridge(store,fS.user.id)}}), pxk=fOK?c.key:'';
+    const yaOK=!!(c.ya&&deps.iamToken&&deps.iamToken()), useYa=yaOK&&(!pxk||!!c.yaFirst); if(!yaOK&&!pxk) fail(503,'Старшая модель пока не подключена. Спроси иначе или передай вопрос автору.');
     /* потолок ₽ в сутки: резерв (оценка входа + максимум ответа) занимается ДО вызова модели атомарным incr; превысил — резерв возвращается, отказ.
        После ответа счёт правится до фактической цены; ошибка/таймаут модели — остаётся оценка по входным токенам (не 0) */
     const pm=useYa?'yandex':String(c.model&&c.model.model||''), inTok=Math.ceil(JSON.stringify(msgs).length/3), kopIn=Math.max(1,LLM.kopecks(pm,{prompt_tokens:inTok,completion_tokens:0},c.rate)),
@@ -154,9 +157,9 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
             const y=await M(msgs,undefined,{max:600,temperature:0.2,timeout:20000});
             r={message:{content:y.content||''},usage:y.usage,model:y.model,finish:'stop'}; kop=Math.round((y.rub||0)*100);
             if(wantStream) onText(r.message.content); }
-          catch(e){ if(!c.key) throw e; await logIt({q,error:'yandex: '+String(e.message).slice(0,120)}); r=null; } }
-        if(!r&&c.key){ try{ r=wantStream&&LLM.chatStream?await LLM.chatStream({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000},onText)
-            :await LLM.chat({http,key:c.key},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000}); kop=LLM.kopecks(c.model.model,r.usage,c.rate); }
+          catch(e){ if(!pxk) throw e; await logIt({q,error:'yandex: '+String(e.message).slice(0,120)}); r=null; } }
+        if(!r&&pxk){ try{ r=await GATE.within(fOK,()=>wantStream&&LLM.chatStream?LLM.chatStream({http,key:pxk},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000},onText)
+            :LLM.chat({http,key:pxk},c.model,{messages:msgs,max:600,temperature:0.2,timeout:20000})); kop=LLM.kopecks(c.model.model,r.usage,c.rate); }
           catch(e){ /* Haiku не ответил, студент ещё ничего не увидел — запасной Яндекс (РФ) */
             if(!yaOK||said) throw e; await logIt({q,error:'haiku: '+String(e.message).slice(0,120)}); r=null;
             const M=YA.planner({AGENT_FOLDER:c.ya.folder,AGENT_PLANNER:c.ya.model,AGENT_READER:c.ya.model,AGENT_PRICES:c.ya.prices},{http,token:deps.iamToken});
@@ -206,7 +209,8 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
     if(!pro&&S.user.sheetTrial) fail(402,'Пробная проверка листа уже использована. В Помощник Pro — проверка листа без ограничений.',{pro:true});
     await limit('mmsheet',S.user.id,pro?30:3,86400);
     const spent=(await store.get('ratelimit','mmkop:all:'+mskDay(t))||{}).n||0; if(spent>=c.dayRub*100) fail(503,'Проверка отдыхает до завтра — сегодня было много листов.');
-    let r; try{ r=await LLM.chat({http,key:c.key},c.eyes,{messages:[{role:'system',content:PK.isNg(dz)?TPR.EYES_NG:TPR.EYES},{role:'user',content:[{type:'text',text:'Вариант '+n+'.'},{type:'image_url',image_url:{url:photo}},{type:'image_url',image_url:{url:ref}}]}],max:2500,temperature:0,timeout:40000}); }
+    const sOK=!!c.key&&GATE.foreignAllowed({env:c.gate||{FOREIGN_AI:'on'},path:'mm',consent:{path:true,bridge:GATE.bridgeNeeded(c.gate)&&await GATE.bridge(store,S.user.id)}});
+    let r; try{ r=await GATE.within(sOK,()=>LLM.chat({http,key:c.key},c.eyes,{messages:[{role:'system',content:PK.isNg(dz)?TPR.EYES_NG:TPR.EYES},{role:'user',content:[{type:'text',text:'Вариант '+n+'.'},{type:'image_url',image_url:{url:photo}},{type:'image_url',image_url:{url:ref}}]}],max:2500,temperature:0,timeout:40000})); }
     catch(e){ fail(502,'Модель зрения сейчас не отвечает. Попробуй через минуту.'); }
     const kop=LLM.kopecks(c.eyes.model,r.usage,c.rate); await store.incr('ratelimit','mmkop:all:'+mskDay(t),'n',kop,{exp:t+2*DAY});
     const j=parseJson(r.message.content)||{readable:false,findings:[]}, reg=new Set([...PK.registry(dz,n).keys()].map(String));

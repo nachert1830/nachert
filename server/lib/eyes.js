@@ -15,6 +15,7 @@
                    отправить фото; Qwen в Yandex — запасной и без согласия (askAny)
    Фото никуда не сохраняется: только запрос к модели. */
 'use strict';
+const GATE=require('./llm-gate');   /* единый выход к моделям: зарубежный адрес — только внутри GATE.within(true) */
 const DEF_URL='https://llm.api.cloud.yandex.net/v1/chat/completions', DEF_MODEL='gpt://{folder}/qwen2.5-vl-32b-instruct', PX_URL='https://api.proxyapi.ru/v1/chat/completions';
 /* OpenRouter — только для замеров в lab/dz (ключ OPENROUTER_API_KEY); кабинет ходит к зарубежным моделям через ProxyAPI */
 const OR_URL='https://openrouter.ai/api/v1/chat/completions';
@@ -79,6 +80,7 @@ function eyesFromEnv(env){ env=env||process.env; const folder=env.EYES_FOLDER||e
   const lm=env.EYES_LAYOUT_MODEL===undefined?LAYOUT_MODEL:env.EYES_LAYOUT_MODEL;
   cfg.layout=env.EYES!=='off'&&lm&&bk&&lm!=='off'&&!env.EYES_DIGIT_NESTED?eyesFromEnv({EYES_URL:PX_URL,EYES_MODEL:lm,PROXYAPI_KEY:bk,FOREIGN_AI:'on',EYES_BEST_MODEL:'off',EYES_DIGIT_NESTED:'1'}):null;
   cfg.layout=cfg.layout&&cfg.layout.on?cfg.layout:null; cfg.on=cfg.on||!!cfg.layout;
+  cfg.gate=GATE.envOf(env);
   cfg.bestFor=env.EYES_BEST_FOR==='admin'?'admin':'all'; cfg.bestDefault=env.EYES_BEST_DEFAULT==='1';
   return cfg; }
 /* OpenRouter: модели с рассуждением (Gemini 3, GPT-5) — коротко, иначе ответ через минуту; usage.cost — цена запроса */
@@ -98,7 +100,7 @@ function lastJson(t){ t=String(t||''); for(let b=t.lastIndexOf('}');b>0;b=t.last
   return ''; }
 
 /* ask(cfg, {image: 'data:image/jpeg;base64,…', w, h, dz, n}, {fetch, token}) → {text, model} */
-async function ask(cfg,q,o){ o=o||{}; const http=o.fetch||((...a)=>fetch(...a));
+async function ask(cfg,q,o){ o=o||{}; const http=GATE.http(o.fetch,{domestic:cfg.foreign===false?[GATE.hostOf(cfg.url)]:[]});
   const key=cfg.key||(o.token&&o.token()||''); if(!key) throw Object.assign(new Error('Проверка по фото не настроена: нет ключа модели.'),{status:503});
   const headers={'content-type':'application/json',authorization:(cfg.key?cfg.auth:'Bearer')+' '+key};
   if(cfg.yandex&&cfg.folder) headers['x-folder-id']=cfg.folder;
@@ -122,7 +124,8 @@ async function ask(cfg,q,o){ o=o||{}; const http=o.fetch||((...a)=>fetch(...a));
 
 /* askAny(cfg, q, o): лучшая модель (cfg.best), если q.consent (фото можно отправить за рубеж) и она есть; сбой — запасная
    (cfg, Qwen в Yandex). 35 с + 22 с — в пределах 60 с функции. Без согласия зарубежная модель не спрашивается никогда → {text, model, info, fallback?} */
-async function askAny(cfg,q,o){ o=o||{}; const main=cfg.best&&q.consent?cfg.best:null, spare=cfg.foreign?null:cfg;
+function askAny(cfg,q,o){ return GATE.within(!!(q&&q.consent),()=>askAny0(cfg,q,o)); }
+async function askAny0(cfg,q,o){ o=o||{}; const main=cfg.best&&q.consent?cfg.best:null, spare=cfg.foreign?null:cfg;
   if(main){ try{ return await ask(main,q,Object.assign({},o,{timeout:o.mainTimeout||35000})); }
     catch(e){ if(!spare||!spare.on||!(spare.key||o.token)) throw e; const r=await ask(spare,q,Object.assign({},o,{timeout:22000})); return Object.assign(r,{fallback:main.model+': '+e.message}); } }
   if(cfg.foreign&&!q.consent) throw Object.assign(new Error('Модель зрения — зарубежная: нужно согласие на отправку фото.'),{status:403});
@@ -130,17 +133,20 @@ async function askAny(cfg,q,o){ o=o||{}; const main=cfg.best&&q.consent?cfg.best
 
 /* askDigit(cfg, {image, w, h, n, part, consent}) — оцифровка чертежа моделью (cfg.digit). Только с согласием: модель
    зарубежная. part — часть, которую выбрал студент (1–4): тогда только этот чертёж → {text, model, info} */
-async function askDigit(cfg,q,o){ o=o||{}; if(!cfg.digit) throw Object.assign(new Error('Оцифровка моделью не подключена.'),{status:503});
+function askDigit(cfg,q,o){ return GATE.within(!!(q&&q.consent),()=>askDigit0(cfg,q,o)); }
+async function askDigit0(cfg,q,o){ o=o||{}; if(!cfg.digit) throw Object.assign(new Error('Оцифровка моделью не подключена.'),{status:503});
   if(!q.consent) throw Object.assign(new Error('Оцифровка — зарубежной моделью: нужно согласие на отправку фото.'),{status:403});
   const text='Размер фото: '+q.w+' × '+q.h+' px.'+(q.n?' Вариант '+q.n+'.':'')+(q.part?' Нужна только часть '+q.part+': выпиши один этот чертёж (D '+q.part+').':'');
   return ask(cfg.digit,{image:q.image,w:q.w,h:q.h,system:DIGIT_PROMPT,text,opts:{max_tokens:6000}},Object.assign({},o,{timeout:o.timeout||55000})); }
 
 /* askLayout(cfg, {image, w, h, consent}) — раскладка листа (шаг 1 конвейера): JSON {rot, drawings:[{box, part}]} в px присланного кадра → {text, model, info} */
-async function askLayout(cfg,q,o){ o=o||{}; if(!cfg.layout) throw Object.assign(new Error('Раскладка листа не подключена.'),{status:503});
+function askLayout(cfg,q,o){ return GATE.within(!!(q&&q.consent),()=>askLayout0(cfg,q,o)); }
+async function askLayout0(cfg,q,o){ o=o||{}; if(!cfg.layout) throw Object.assign(new Error('Раскладка листа не подключена.'),{status:503});
   if(!q.consent) throw Object.assign(new Error('Раскладка — зарубежной моделью: нужно согласие на отправку фото.'),{status:403});
   return ask(cfg.layout,{image:q.image,w:q.w,h:q.h,system:SP.LAYOUT_PROMPT,text:'Размер фото: '+q.w+' × '+q.h+' px.',opts:{max_tokens:2000}},Object.assign({},o,{timeout:o.timeout||40000})); }
 /* askCrop(cfg, {image, w, h, consent}) — оцифровка одного чертежа (шаг 3): строки P/S/T в px присланного кадра → {text, model, info} */
-async function askCrop(cfg,q,o){ o=o||{}; if(!cfg.digit) throw Object.assign(new Error('Оцифровка моделью не подключена.'),{status:503});
+function askCrop(cfg,q,o){ return GATE.within(!!(q&&q.consent),()=>askCrop0(cfg,q,o)); }
+async function askCrop0(cfg,q,o){ o=o||{}; if(!cfg.digit) throw Object.assign(new Error('Оцифровка моделью не подключена.'),{status:503});
   if(!q.consent) throw Object.assign(new Error('Оцифровка — зарубежной моделью: нужно согласие на отправку фото.'),{status:403});
   /* q.maxTokens — лимит ответа: у Opus 5.5 рассуждение не выключается и идёт в тот же лимит, ему нужно больше */
   return ask(cfg.digit,{image:q.image,w:q.w,h:q.h,system:SP.DIGIT_PROMPT,text:'Размер фото: '+q.w+' × '+q.h+' px.',opts:{max_tokens:q.maxTokens||3000}},Object.assign({},o,{timeout:o.timeout||55000})); }

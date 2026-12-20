@@ -11,6 +11,7 @@
      только при AGENT_ASK_SW=model, Haiku-рассказчик — только при AGENT_ASK_NARR. Журнал хода (who) — какая ступень ответила и коды провалов, без текста.
    Анкета без intent build (answer → отказ, off → «не по курсу», concept (S3) → понятие из графа знаний или «не знаю»; other → прежний путь T3). Текст студента дальше ВХОДА не идёт и не хранится. */
 'use strict';
+const GATE=require('../../../llm-gate');   /* единый сторож моделей: Haiku — только внутри GATE.within(true) и при согласии моста */
 const F=require('./form'), O=require('./objects'), M=require('./middle'), S=require('./say'), R=require('./rules');
 
 /* create({mode: 'rules'|'model', models, timeout, narr? {models, model?}, narrator?, cache? {store, now, ttl?, max?},
@@ -29,8 +30,13 @@ function create(o){ o=o||{}; const CA=o.cache?require('./cache'):null, cache=CA?
   const RL=FG&&FG.roles||{und:false, narr:true};   /* роли Haiku: без явного 'und' понимальщик за рубеж не ходит — реплика студента остаётся у нас */
   const mdlF=FG&&mdl&&RL.und?require('./model').create({models:{reader:FG.call}, timeout:ft, cache:true}):null;
   const narrF=FG&&narr&&RL.narr?require('./narr').create({models:{planner:FG.call}, timeout:ft}):null;
-  /* согласие (AGENT_FOREIGN_CONSENT=1): без действующего согласия моста ступень Haiku пропускается; ошибка проверки — как «нет согласия» */
-  const allowed=async sid=>{ if(!FG) return false; if(typeof FG.consent!=='function') return true; if(!sid) return false; try{ return !!(await FG.consent(sid)); }catch(e){ return false; } };
+  /* согласие: без действующего согласия моста ступень Haiku пропускается всегда (единый сторож lib/llm-gate.js; раньше — только при
+     AGENT_FOREIGN_CONSENT=1); нет функции проверки или ошибка проверки — как «нет согласия». Вызов Haiku — внутри GATE.within(true): иначе выход закрыт */
+  const allowed=async sid=>{ if(!FG||typeof FG.consent!=='function'||!sid) return false; try{ return GATE.foreignAllowed({env:{AGENT_FOREIGN:'1'},path:'agent',consent:{bridge:!!(await FG.consent(sid))}}); }catch(e){ return false; } };
+  /* LLM_DOMESTIC (o.domestic): порядок Яндекс → GigaChat (o.giga — вызов runtime/gigachat) → Haiku (если разрешён) → правила / шаблон; без флага — прежний */
+  const DOM=!!o.domestic, GG=typeof o.giga==='function'?o.giga:null;
+  const mdlG=DOM&&GG&&mdl?require('./model').create({models:{reader:GG}, timeout:o.timeout}):null;
+  const narrG=DOM&&GG&&narr?require('./narr').create({models:{planner:GG}, timeout:o.timeout}):null;
   const code=e=>String(e&&e.code||'error').slice(0,12), ncode=w=>{ const m=String(w||'').match(/Haiku: (\w+)/); return m?m[1]:String(w||'').split(':')[0].replace(/[\d.,]+/g,'').trim().replace(/\s+/g,'_').slice(0,16); };   /* код провала без чисел и слов ответа */
   /* understand(text, {C, k, sel}, {sid}?) → {form, src, why?, rub, by: haiku | yandex | rules | cache, f: [коды провалов ступеней]} */
   const shape=g=>g?{intent:g.intent, parts:(g.parts||[]).slice(), step:g.step==null?null:g.step, conf:g.conf}:null;
@@ -41,17 +47,21 @@ function create(o){ o=o||{}; const CA=o.cache?require('./cache'):null, cache=CA?
     if(HY){ const rf=R.understand(text,ctx), weak=!mdl?false:rf.intent==='other'||!(rf.conf>=TH)||(rf.objs||[]).some(b=>b&&b.unk);
       if(!weak){ shadow(text,ctx,rf); return {form:rf, src:'rules', why:null, rub:0, by:'rules', f}; }
       try{ const r=await mdl.understand(text,ctx); return {form:r.form, src:'model', rub:r.rub, cache:null, by:'yandex', f}; }
-      catch(e){ f.push('y:'+code(e)); return {form:rf, src:'rules', why:String(e&&e.message||e).slice(0,60), rub:+(e&&e.rub)||0, by:'rules', f}; } }
+      catch(e){ f.push('y:'+code(e)); let w=String(e&&e.message||e).slice(0,60), rb=+(e&&e.rub)||0;
+        if(mdlG){ try{ const r=await mdlG.understand(text,ctx); return {form:r.form, src:'model', rub:rb+r.rub, cache:null, by:'gigachat', f}; }
+          catch(e2){ f.push('g:'+code(e2)); rb+=+(e2&&e2.rub)||0; w=String(e2&&e2.message||e2).slice(0,60); } }
+        return {form:rf, src:'rules', why:w, rub:rb, by:'rules', f}; } }
     if(mdl){ /* S5: та же реплика в том же контексте — анкета из памяти процесса (ключ — HMAC с солью процесса; реплика с ПДн — мимо кэша) */
       const ck=cache?cache.form.key(text,ctx):null, hit=ck?cache.form.get(ck):null;
       if(hit){ cache.form.hit(); return {form:hit.form, src:'model', rub:0, cache:'hit', by:'cache', f}; }
       if(ck) cache.form.miss();
-      /* H: ① Haiku (реплика — после pii.scrub в sw/model.prompt) */
-      if(mdlF){ if(await allowed(x&&x.sid)){ try{ const r=await mdlF.understand(text,ctx); if(ck) cache.form.put(ck,r.form); return {form:r.form, src:'model', rub:r.rub, cache:ck?'miss':null, by:'haiku', f}; }
-        catch(e){ rub+=+(e&&e.rub)||0; f.push('h:'+code(e)); } } else f.push('h:consent'); }
-      /* ② модель Яндекса */
-      try{ const r=await mdl.understand(text,ctx); if(ck) cache.form.put(ck,r.form); return {form:r.form, src:'model', rub:rub+r.rub, cache:ck?'miss':null, by:'yandex', f}; }
-      catch(e){ rub+=+(e&&e.rub)||0; f.push('y:'+code(e)); why=String(e&&e.message||e).slice(0,60); } }
+      const stage=async(m,tag,by,gate)=>{ try{ const r=gate?await GATE.within(true,()=>m.understand(text,ctx)):await m.understand(text,ctx); if(ck) cache.form.put(ck,r.form); return {form:r.form, src:'model', rub:rub+r.rub, cache:ck?'miss':null, by, f}; }
+        catch(e){ rub+=+(e&&e.rub)||0; f.push(tag+':'+code(e)); if(!gate) why=String(e&&e.message||e).slice(0,60); return null; } };
+      /* H: Haiku (реплика — после pii.scrub в sw/model.prompt) — только при согласии моста */
+      const hk=async()=>{ if(!mdlF) return null; if(!(await allowed(x&&x.sid))){ f.push('h:consent'); return null; } return stage(mdlF,'h','haiku',true); };
+      /* без LLM_DOMESTIC: ① Haiku ② Яндекс; с ним: ① Яндекс ② GigaChat ③ Haiku */
+      const seq=DOM?[()=>stage(mdl,'y','yandex'),()=>mdlG?stage(mdlG,'g','gigachat'):null,hk]:[hk,()=>stage(mdl,'y','yandex')];
+      for(const st of seq){ const r=await st(); if(r) return r; } }
     /* ③ правила + M1 */
     return {form:R.understand(text,ctx), src:'rules', why, rub, by:'rules', f}; }
   /* выбор кнопкой уточнения: {step, parts} → анкета без текста */
@@ -73,8 +83,10 @@ function create(o){ o=o||{}; const CA=o.cache?require('./cache'):null, cache=CA?
         else if(ck){ cache.narr.miss(); cs='miss'; } }
       /* H: ① Haiku → ② модель Яндекса; оба — те же факты (brief) и те же фильтры narr.check; ₽ и время — за обе попытки */
       if(cs!=='hit'){ let rub=0, ms=0; const nctx={C, k, mode, canaries:a.canaries};
-        if(narrF){ if(await allowed(a.sid)){ nr=await narrF.say(f,nctx); rub+=nr.rub||0; ms+=nr.ms|0; if(nr.ok) by='haiku'; else nf.push('h:'+ncode(nr.why)); } else nf.push('h:consent'); }
-        if(!by){ nr=await narr.say(f,nctx); rub+=nr.rub||0; ms+=nr.ms|0; if(nr.ok) by='yandex'; else nf.push('y:'+ncode(nr.why)); }
+        const say=async(n,tag,name,gate)=>{ nr=gate?await GATE.within(true,()=>n.say(f,nctx)):await n.say(f,nctx); rub+=nr.rub||0; ms+=nr.ms|0; if(nr.ok) by=name; else nf.push(tag+':'+ncode(nr.why)); };
+        const hk=async()=>{ if(!narrF||by) return; if(await allowed(a.sid)) await say(narrF,'h','haiku',true); else nf.push('h:consent'); };
+        if(!DOM){ await hk(); if(!by) await say(narr,'y','yandex'); }
+        else { await say(narr,'y','yandex'); if(!by&&narrG) await say(narrG,'g','gigachat'); if(!by) await hk(); }
         nr=Object.assign({},nr,{rub, ms});
         if(nr.ok){ text=nr.text; src='narrator'; } } }
     if(!by) by='tpl';
@@ -85,6 +97,6 @@ function create(o){ o=o||{}; const CA=o.cache?require('./cache'):null, cache=CA?
     /* S5: в кэш — только текст рассказчика, который дошёл до студента целиком: guard и канарейки ничего не нашли, канареек в запросе не было */
     if(cs==='miss'&&nr&&nr.ok&&out===nr.text&&!leaks.length&&!(a.canaries&&a.canaries.length)) await cache.narr.put(ck.key,out);
     return {res, facts:f, text:out, leaks, src, sel, cache:cs, narr:nr?{ok:nr.ok, why:nr.why||null, rub:nr.rub||0, ms:nr.ms|0}:null, by, f:nf}; }
-  return {understand, picked, answer, mode:HY?'hybrid':mdl?'model':'rules', narr:!!narr, cache, foreign:!!FG}; }
+  return {understand, picked, answer, mode:HY?'hybrid':mdl?'model':'rules', narr:!!narr, cache, foreign:!!FG, giga:!!(mdlG||narrG)}; }
 
 module.exports={create, F, O, M, S};

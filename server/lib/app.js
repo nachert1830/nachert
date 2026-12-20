@@ -18,7 +18,7 @@ const SYNC=require('../../lk/lib/sync.js');
 const CAL=require('../../lk/lib/calendar.js');
 const REM=require('../../lk/lib/reminder.js'), IL=require('./idlist');
 const SRS=require('../../lk/lib/srs.js');
-const EYES=require('./eyes');
+const EYES=require('./eyes'), GATE=require('./llm-gate');
 const TUTOR=require('./tutor');
 const LUKA=require('./luka');
 const MM=require('./mm');
@@ -461,7 +461,8 @@ function createApp(o){
     /* зарубежная модель (Claude через ProxyAPI) — только с отметкой студента (b.consent: лист его, фото можно отправить за рубеж —
        трансграничная передача, ст. 12 152-ФЗ) или владельцу; без отметки — российская модель (Yandex), а режимы, которым нужна
        зарубежная, отвечают 403 с объяснением. Регистрация открыта всем — «кабинет для одного владельца» больше не так */
-    const consent=admin||b.consent===true;
+    /* единый сторож (lib/llm-gate.js): при LLM_BRIDGE_CONSENT=1 — ещё и действующее согласие моста; без согласия запрос за рубеж не уходит */
+    const consent=(admin||b.consent===true)&&(!GATE.bridgeNeeded(ec.gate)||await GATE.bridge(store,S.user.id));
     /* mode: 'digit' — оцифровка чертежа целиком (Sonnet): точки, отрезки, записанные ответы; part — часть, которую выбрал студент */
     const part=[1,2,3,4].includes(+b.part)?+b.part:null;
     /* mode: 'layout' — раскладка листа (где чертежи), 'crop' — оцифровка одного чертежа (кадр уже вырезан браузером): конвейер листа, lab/beta */
