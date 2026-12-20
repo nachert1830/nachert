@@ -54,11 +54,23 @@ async function breakerNight(o){ const store=o.store, now=o.now, cfg=o.cfg||{}, R
   if(await store.put(AS.IX,{h:'brkd|'+R.ARM, r:'w'+tag, t:now},{ifNotExists:true})){
     out.days=1; const days=AS.days(day0-WIN*AS.DAY,day0-AS.DAY).filter(d=>Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))+AS.DAY<=now), sids=new Set();
     for(const d of days) for(const x of await store.query(AS.IX,'lact|'+d)) sids.add(String(x.r));
-    const acc={on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}}, w0=Date.UTC(+days[0].slice(0,4),+days[0].slice(4,6)-1,+days[0].slice(6,8));
+    const acc={on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}}, sub=[], w0=Date.UTC(+days[0].slice(0,4),+days[0].slice(4,6)-1,+days[0].slice(6,8));
     for(const sid of sids){ const arm=R.armPure(sid,cfg)==='on'?'on':'hold', ev=await L.events(sid,null,null,{since:w0-8*AS.DAY}), ys=[];
       for(const d of days){ const from=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)), y=SF.breaker.honestY(ev,from,from+AS.DAY,KG.qmatrix); if(y!=null) ys.push(y); }
-      if(!ys.length) continue; const m=ys.reduce((x,y)=>x+y,0)/ys.length; acc[arm].n++; acc[arm].s+=m; acc[arm].q+=m*m; out.obs[arm]++; }
-    if(out.obs.on||out.obs.hold) await K.window(R.ARM,acc.on,acc.hold); }
+      if(!ys.length) continue; const m=ys.reduce((x,y)=>x+y,0)/ys.length; acc[arm].n++; acc[arm].s+=m; acc[arm].q+=m*m; out.obs[arm]++;
+      /* уровень ученика: первые 20 самостоятельных серверных сверок; исход — средний по дням после выжигания */
+      const EVm=require('../server/lib/agent/learner/events'), first=ev.filter(e=>EVm.measuredServer(e)&&!(e.assist|0)).sort((a,b)=>a.t-b.t).slice(0,20);
+      if(first.length>=5){ const until=first[first.length-1].t, ya=[]; for(const d of days){ const from=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)); if(from<=until) continue;
+          const y=SF.breaker.honestY(ev,from,from+AS.DAY,KG.qmatrix); if(y!=null) ya.push(y); }
+        if(ya.length) sub.push({arm, acc:first.reduce((s,e)=>s+(e.ok?1:0),0)/first.length, y:ya.reduce((x,y)=>x+y,0)/ya.length}); } }
+    if(out.obs.on||out.obs.hold) await K.window(R.ARM,acc.on,acc.hold);
+    /* 20.12, подгруппы (EU AI Act ст. 10, 15): терциль начального уровня — доля верных среди первых 20 серверных самостоятельных сверок ученика (≥ 5);
+       исходы дней ДО конца этого выжигания в подгрупповую оценку не идут (группа не знает исхода). Тревога — breaker.subgroups (n ≥ 100 учеников,
+       Бонферрони по подгруппам); откат — только AGENT_BREAKER_SUB=rollback: агент выключается целиком (уровень на запросе неизвестен) */
+    if(sub.length){ const accs=sub.map(x=>x.acc).sort((a,b)=>a-b), q=f=>{ const i=(accs.length-1)*f, lo=Math.floor(i); return accs[lo]+(accs[Math.min(accs.length-1,lo+1)]-accs[lo])*(i-lo); }, q1=q(1/3), q2=q(2/3), grp={};
+      for(const x of sub){ const k='lv:'+(x.acc<=q1?'low':x.acc<=q2?'mid':'high'), g=grp[k]||(grp[k]={on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}}); g[x.arm].n++; g[x.arm].s+=x.y; g[x.arm].q+=x.y*x.y; }
+      const sg=SF.breaker.subgroups(grp,o.subP); out.sub={tested:sg.tested, alarms:sg.alarms.map(a=>({key:a.key, d:a.d, hi:a.hi, n:a.n}))};
+      if(sg.alarms.length&&/^rollback$/i.test(String((o.env||process.env).AGENT_BREAKER_SUB||'').trim())){ await K.tripSub(R.ARM,'вред в подгруппе '+sg.alarms.map(a=>a.key+' Δ='+a.d).join(', ')); out.sub.rollback=true; } } }
   return Object.assign(out,{state:await K.check(R.ARM)}); }
 
 function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('--')) continue; const k=a[i].slice(2), v=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true; o[k]=v; } return o; }
@@ -68,6 +80,8 @@ function args(a){ const o={}; for(let i=0;i<a.length;i++){ if(!a[i].startsWith('
    В лог — только сводка: числа, id решений не печатаются, данных учеников нет. o: {env, store?, now?, log?} */
 async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(env.GITHUB_ACTIONS?(s=>console.log(String(s).replace(/\d+([.,]\d+)?/g,"#"))):(s=>console.log(s))), now=o.now||Date.now();
   if(!/^(1|on|true|yes)$/i.test(String(env.AGENT_V2||''))){ say('Агент выключен (AGENT_V2) — ночной проход не нужен.'); return {skipped:'flag'}; }
+  /* sayRaw — сводки подгрупп: числа уже агрегированы, малые группы (< 5 студентов) скрыты в самом тексте (ope/groups.publicText) */
+  const sayRaw=o.log||(s=>console.log(s));
   let store=o.store;
   if(!store){ if(!env.YDB_DOCAPI_ENDPOINT||!env.YDB_KEY_ID||!env.YDB_SECRET){ say('Нет доступа к базе (YDB) — ночной проход пропущен.'); return {skipped:'db'}; }
     store=require('../server/lib/store/ydb').ydbStore({endpoint:env.YDB_DOCAPI_ENDPOINT, accessKeyId:env.YDB_KEY_ID, secretAccessKey:env.YDB_SECRET, prefix:env.YDB_TABLE_PREFIX||'club_'}); }
@@ -82,10 +96,14 @@ async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(env.G
   const ltm=await longMemory({store, now, days:env.AGENT_RETAIN_DAYS});
   say('Долгая память: снимков '+ltm.compacted+', событий шторки старше окна удалено '+ltm.pruned+', забыто по сроку хранения '+ltm.forgot+'.');
   const brk=await breakerNight({store, now, env, cfg:require('../server/lib/agent/route').fromEnv(env)});
+  if(!brk.skipped&&brk.sub) sayRaw('Выключатель по подгруппам: проверено '+brk.sub.tested+', '+(brk.sub.alarms.length?'ТРЕВОГА ('+brk.sub.alarms.map(a=>a.key).join(', ')+')'+(brk.sub.rollback?' — агент выключен':' — только тревога'):'ok')+'.');
   if(!brk.skipped) say('Выключатель вреда: суток '+brk.days+', наблюдений агент '+brk.obs.on+' / контроль '+brk.obs.hold+'; '+(brk.state.tripped?'СРАБОТАЛ — агент выключен для всех ('+(brk.state.why||'вред')+'), включить — штампом чек-листа':'не сработал'+(brk.state.d!=null?' (Δ = '+brk.state.d+')':''))+(brk.reset?'; сброшен штампом':'')+'.');
   /* петля обучения (server/lib/agent/learn): подбор параметров модели ученика на lab (80/20, ворота, версии), бандит стиля, майнинг в карантин; в журнал — только сводные числа */
-  let lrn=null; try{ const LN=require('../server/lib/agent/learn'); lrn=await LN.nightly({store, now, env, memory:X.createMemory({store, now:()=>now}), qmatrix:KG.qmatrix}); say(LN.text(lrn)); }
+  let lrn=null, labRows=null; try{ const LN=require('../server/lib/agent/learn'); labRows=await LN.loadRows(store,now); lrn=await LN.nightly({store, now, env, rows:labRows, memory:X.createMemory({store, now:()=>now}), qmatrix:KG.qmatrix}); say(LN.text(lrn)); }
   catch(e){ say('Петля обучения: ошибка — '+String(e&&e.message||e).slice(0,100)); }
+  /* подгруппы и тень (learn/fair.js): бандит стиля по уровню / устройству / теме, тень политики, тревога по подгруппам; в журнал — ok/тревога и агрегаты без малых групп */
+  let fair=null; try{ const FR=require('../server/lib/agent/learn/fair'), LN=require('../server/lib/agent/learn'); fair=await FR.night({store, now, env, rows:labRows||await LN.loadRows(store,now)}); sayRaw(FR.text(fair)); }
+  catch(e){ say('Подгруппы: ошибка — '+String(e&&e.message||e).slice(0,100)); }
   if(!pend.length&&!rew.length&&!rules){ say('Данных агента нет — ночной проход пропущен.'); return {skipped:'empty', ltm, learn:lrn}; }
   const BBon=require('../server/lib/agent/safety').live(env).flags.blackbox;   /* AGENT_SAFETY=blackbox — сводка инцидентов */
   const applied=await night({store, now, blackbox:!!BBon});

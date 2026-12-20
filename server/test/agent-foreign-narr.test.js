@@ -26,7 +26,7 @@ function agent(P,roles,memo){ const c={t:Date.parse('2026-12-01T10:00:00Z')}; le
   const reader=async msgs=>{ nRead++; return {content:JSON.stringify(Object.assign(RU.understand(msgs[1].content,ctx),{src:'model'})), rub:0}; };
   const mk=()=>reader, env={AGENT_FOREIGN:'1', PROXYAPI_KEY:'test-key', AGENT_FOREIGN_TIMEOUT:'2000'}; if(roles!==undefined) env.AGENT_FOREIGN_ROLES=roles;
   const cfg={on:true, ask:true, askSw:'hybrid', askNarr:true, askMemo:!!memo, askUndModel:'x', undConf:0.6, askTimeout:2000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6, foreign:FR.cfgOf(env)};
-  const G=ROUTE.agent({store:memoryStore(), now:()=>c.t, cfg, models:{reader, planner:FK.narrator('good'), mk}, pxHttp:P.http});
+  const G=ROUTE.agent({store:memoryStore(), now:()=>c.t, cfg, models:{reader, planner:FK.narrator('good'), mk}, pxHttp:P.http, foreignConsent:async()=>true});   /* пломба — о данных в запросе; согласие моста здесь дано всем (проверка согласия — agent-ask-h, llm-gate) */
   return {G, tick:m=>{ c.t+=m*6e4; }, ctx:x=>{ ctx=x; }, get nRead(){ return nRead; }}; }
 
 /* проверка одного тела запроса к зарубежной модели */

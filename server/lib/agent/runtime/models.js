@@ -36,4 +36,8 @@ function yandex(env,o){ env=env||process.env; o=o||{}; const folder=env.AGENT_FO
   /* mk(имя) — вызов одной модели: им собирает ступени лестница (chain.js, AGENT_CHAIN) */
   return {reader:mk(env.AGENT_READER||DEF.reader),planner:mk(env.AGENT_PLANNER||DEF.planner),folder,mk}; }
 
-module.exports={yandex,rub,prices,uriOf,short,PRICE,DEF};
+/* gigachat(env, {http}) → null | вызов GigaChat (Сбер, РФ) с тем же интерфейсом, что reader / planner Яндекса (runtime/gigachat.js);
+   без ключа GIGACHAT_AUTH_KEY (или пары GIGACHAT_CLIENT_ID + GIGACHAT_CLIENT_SECRET) — null: ступень тихо выключена */
+function gigachat(env,o){ const G=require('./gigachat'), c=G.cfgOf(env||process.env); return c?G.create(c,o):null; }
+
+module.exports={yandex,gigachat,rub,prices,uriOf,short,PRICE,DEF};

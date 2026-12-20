@@ -2,6 +2,7 @@
    российская модель — Yandex AI Studio (тот же формат, IAM-токен функции, без инструментов).
    Цена — по usage ответа: $ за млн токенов (прайс Anthropic) × курс ProxyAPI (TUTOR_RATE, по умолчанию 110 ₽). */
 'use strict';
+const GATE=require('../llm-gate');   /* единый выход к моделям: зарубежный адрес — только внутри GATE.within(true) */
 const PX_URL='https://api.proxyapi.ru/v1/chat/completions', YA_URL='https://llm.api.cloud.yandex.net/v1/chat/completions';
 const PRICES={'anthropic/claude-sonnet-5-5':{in:2,out:10,cache:0.10},'anthropic/claude-haiku-5-5':{in:0.10,out:0.50,cache:0.01},
   'anthropic/claude-opus-5-5':{in:4,out:20,cache:0.20}};
@@ -24,7 +25,7 @@ function kopecks(model,usage,rate){ if(!usage) return 0; if(usage.cost_rub!=null
 
 /* chat(o, m, q): o={http, key, token()}; m={url, model, yandex, folder}; q={messages, tools, max, timeout, temperature}
    → {message:{content, tool_calls}, usage, ms, finish} */
-async function chat(o,m,q){ const http=o.http||((...a)=>fetch(...a)), yandex=!!m.yandex;
+async function chat(o,m,q){ const http=GATE.http(o.http), yandex=!!m.yandex;
   const key=yandex?(o.token&&o.token()):o.key; if(!key) throw new ModelError('Модель не настроена: нет ключа.',503);
   const cache=!!q.cache&&!yandex&&!NO_CACHE&&/^anthropic\//.test(m.model||'');
   const body={model:yandex?m.model:pxModel(m.model),messages:cache?cacheParts(q.messages,q.cacheSplit||0):q.messages,temperature:q.temperature==null?0.3:q.temperature};
@@ -37,7 +38,7 @@ async function chat(o,m,q){ const http=o.http||((...a)=>fetch(...a)), yandex=!!m
   const headers={'content-type':'application/json',authorization:'Bearer '+key}; if(yandex&&m.folder) headers['x-folder-id']=m.folder;
   const t0=Date.now(); let r;
   try{ r=await http(m.url||(yandex?YA_URL:PX_URL),{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(Math.max(3000,q.timeout||25000))}); }
-  catch(e){ throw new ModelError('Модель не ответила вовремя'+(e&&e.name==='TimeoutError'?'':': '+String(e&&e.message||e).slice(0,120)),504); }
+  catch(e){ if(e&&e.code==='foreign_blocked') throw new ModelError(e.message,451); throw new ModelError('Модель не ответила вовремя'+(e&&e.name==='TimeoutError'?'':': '+String(e&&e.message||e).slice(0,120)),504); }
   const t=await r.text(); let j=null; try{ j=JSON.parse(t); }catch(e){}
   if(!r.ok&&cache&&r.status===400){ NO_CACHE=true; return chat(o,m,Object.assign({},q,{cache:false})); }
   if(!r.ok){ const why=j&&(j.error?j.error.message||j.error:j.detail||j.message);
@@ -51,7 +52,7 @@ async function chat(o,m,q){ const http=o.http||((...a)=>fetch(...a)), yandex=!!m
    вызывается по мере генерации. Сервер без потока (обычный JSON) тоже понимается — один кусок. Таймаут обрывает ожидание:
    если что-то уже пришло — возвращается то, что есть (finish: 'timeout'), иначе ошибка 504.
    usage в потоке может не прийти — тогда токены оцениваются по длине (≈ 3 символа на токен), чтобы бюджет дня считался. */
-async function chatStream(o,m,q,onText){ const http=o.http||((...a)=>fetch(...a)), key=o.key; if(!key) throw new ModelError('Модель не настроена: нет ключа.',503);
+async function chatStream(o,m,q,onText){ const http=GATE.http(o.http), key=o.key; if(!key) throw new ModelError('Модель не настроена: нет ключа.',503);
   const cache=!!q.cache&&!NO_CACHE&&/^anthropic\//.test(m.model||'');
   const body={model:pxModel(m.model),messages:cache?cacheParts(q.messages,q.cacheSplit||0):q.messages,temperature:q.temperature==null?0.3:q.temperature,max_completion_tokens:q.max||1200,stream:true};
   if(q.effort) body.reasoning_effort=q.effort; if(q.extra) Object.assign(body,q.extra);
@@ -70,7 +71,7 @@ async function chatStream(o,m,q,onText){ const http=o.http||((...a)=>fetch(...a)
       for(;;){ const x=await rd.read(); if(x.done) break; buf+=dec.decode(x.value,{stream:true}); let i; while((i=buf.indexOf('\n'))>=0){ line(buf.slice(0,i)); buf=buf.slice(i+1); } } if(buf) line(buf); }
     else { const t=await r.text(); if(/^\s*data:/m.test(t)&&!/^\s*\{/.test(t)) t.split('\n').forEach(line);
       else { let j=null; try{ j=JSON.parse(t); }catch(e){} const c=j&&j.choices&&j.choices[0]||{}, raw=c.message&&c.message.content; piece(typeof raw==='string'?raw:Array.isArray(raw)?raw.map(p=>p&&p.text||'').join(''):''); usage=j&&j.usage||null; finish=c.finish_reason||null; } } }
-  catch(e){ if(e instanceof ModelError) throw e; if(ctl.signal.aborted){ late=true; if(!acc) throw new ModelError('Модель не ответила вовремя',504); finish='timeout'; }
+  catch(e){ if(e instanceof ModelError) throw e; if(e&&e.code==='foreign_blocked') throw new ModelError(e.message,451); if(ctl.signal.aborted){ late=true; if(!acc) throw new ModelError('Модель не ответила вовремя',504); finish='timeout'; }
     else throw new ModelError('Модель не ответила: '+String(e&&e.message||e).slice(0,120),504); }
   finally{ clearTimeout(tm); }
   const content=acc.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();

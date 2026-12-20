@@ -18,7 +18,7 @@ const SYNC=require('../../lk/lib/sync.js');
 const CAL=require('../../lk/lib/calendar.js');
 const REM=require('../../lk/lib/reminder.js'), IL=require('./idlist');
 const SRS=require('../../lk/lib/srs.js');
-const EYES=require('./eyes');
+const EYES=require('./eyes'), GATE=require('./llm-gate');
 const TUTOR=require('./tutor');
 const LUKA=require('./luka');
 const MM=require('./mm');
@@ -462,7 +462,8 @@ function createApp(o){
     /* зарубежная модель (Claude через ProxyAPI) — только с отметкой студента (b.consent: лист его, фото можно отправить за рубеж —
        трансграничная передача, ст. 12 152-ФЗ) или владельцу; без отметки — российская модель (Yandex), а режимы, которым нужна
        зарубежная, отвечают 403 с объяснением. Регистрация открыта всем — «кабинет для одного владельца» больше не так */
-    const consent=admin||b.consent===true;
+    /* единый сторож (lib/llm-gate.js): при LLM_BRIDGE_CONSENT=1 — ещё и действующее согласие моста; без согласия запрос за рубеж не уходит */
+    const consent=(admin||b.consent===true)&&(!GATE.bridgeNeeded(ec.gate)||await GATE.bridge(store,S.user.id));
     /* mode: 'digit' — оцифровка чертежа целиком (Sonnet): точки, отрезки, записанные ответы; part — часть, которую выбрал студент */
     const part=[1,2,3,4].includes(+b.part)?+b.part:null;
     /* mode: 'layout' — раскладка листа (где чертежи), 'crop' — оцифровка одного чертежа (кадр уже вырезан браузером): конвейер листа, lab/beta */
@@ -583,7 +584,9 @@ function createApp(o){
   const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
   /* сводка канарейки Мармелада-2 (tools/agent/canary-report.js пишет в ag_ix 'canary|latest'): числа — только админу, лог Actions открытого репозитория — без чисел */
   D['GET /api/admin/agent/canary']=async()=>{ let x=null; try{ x=await store.get('ag_ix',{h:'canary',r:'latest'}); }catch(e){}
-    if(!x||!x.body) fail(404,'Сводки канарейки ещё нет.'); return H.json(200,x.body); };
+    /* + подгруппы и тень (agent/learn/fair.js, ночной проход): бандит стиля по уровню / устройству / теме с ДИ, разрыв слабые − сильные, тревоги, OPE тени — только админу */
+    const fair=await require('./agent/learn/fair').last(store);
+    if((!x||!x.body)&&!fair) fail(404,'Сводки канарейки ещё нет.'); return H.json(200,fair?Object.assign({},x&&x.body||{},{fair}):x.body); };
   D['GET /api/admin/live']=async()=>{ const t=now(), [us,acts]=await Promise.all([store.scan('users'),store.scan('activity',x=>x.ts>t-7*DAY)]);
     const U={}; us.forEach(u=>{ U[u.id]=u; }); const td=mskDay(t), today=acts.filter(a=>mskDay(a.ts)===td), tasks=today.filter(a=>a.type==='task');
     const online=us.filter(u=>u.live&&u.live.at>t-120e3&&!u.blocked).sort((a,b)=>b.live.at-a.live.at).map(u=>({id:u.id,name:u.name,group:u.group||'',view:u.live.view||'',at:u.live.at}));

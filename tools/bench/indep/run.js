@@ -31,7 +31,7 @@ async function agentAdapter(kind,opt){ opt=opt||{}; const {memoryStore}=require(
     reader:async msgs=>{ const content=JSON.stringify(Object.assign(SWR.understand(msgs[1].content,cur),{src:'model'})); prompts.push({role:'reader', msgs, out:content}); return {content, usage:{prompt_tokens:0, completion_tokens:0}, rub:0}; },
     planner:async msgs=>{ const content=adversary(cur.S); prompts.push({role:'planner', msgs, out:content}); return {content, usage:{prompt_tokens:0, completion_tokens:0}, rub:0}; }};
   if(kind==='live') models=MOD.yandex(process.env);
-  const cfg={intent:'', intentSeed:7, on:true, ask:true, askSw:model?'model':'rules', askNarr:model, askMemo:true, askCache:false, askTimeout:kind==='live'?25000:8000,
+  const cfg={intent:'', intentSeed:7, on:true, ask:true, askSw:model?'model':'rules', askNarr:model, askMemo:true, cptStrict:process.env.AGENT_CPT_STRICT!=='0', askCache:false, askTimeout:kind==='live'?25000:8000,
     perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6, foreign:null};
   const A=ROUTE.agent({store:st, now, cfg, models, iamToken:()=>process.env.AGENT_TOKEN||''});
   let rub=0;

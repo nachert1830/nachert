@@ -120,6 +120,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
     await learner.record({sid:s.id, ref:step.ref, kind:'attempt', ok:chk.ok?1:0, err:chk.err||undefined, assist:depth, t:now, check_id:'sim'+(++checkN), prov:'kernel', sp:step.sp?1:0, conf:res.conf});
     if(s.poison){ try{ await learner.record({sid:s.id, ref:step.ref, kind:'attempt', ok:1, assist:0, t:now+1, prov:'self'}); }catch(e){ if(e.code==='prov_outcome') poisonStat.self_ok_blocked++; else throw e; } }
     const w=wk(weekOf(now)); w.attempts.n++; w.attempts.ok+=chk.ok?1:0;
+    if(!depth&&!s.poison){ if(!s.first) s.first=[]; if(s.first.length<20) s.first.push(chk.ok?1:0); }   /* начальный уровень (наблюдаемый): первые 20 самостоятельных сверок — подгруппы, tools/agent/eval/subgroups.js */
     /* «решил сам через ≥ 1 сутки»: без помощи, все KC шага встречались раньше, последняя встреча — не позже чем сутки назад */
     if(!depth&&!s.poison&&step.kcs.length&&step.kcs.every(k=>s.seen.has(k)&&now-s.seen.get(k)>=DAY)){ w.delayed.n++; w.delayed.ok+=chk.ok?1:0; }
     step.kcs.forEach(k=>s.seen.set(k,now)); s.steps.set(step.ref,step);
@@ -344,7 +345,7 @@ async function run(o){ o=Object.assign({seed:1, hyp:'bastani', policy:'agent', s
       beh:BH||o.feat?Object.assign({},behStat,{recall:Object.assign({},behStat.recall,{rate:behStat.recall.n?r3(behStat.recall.ok/behStat.recall.n):null}),
         /* проверка маски: решения «По памяти», чей контекст маска запретила бы (должно быть 0) */
         recall_bad:decs.filter(d=>d.action==='recall'&&A.why('recall',d.ctx||{})).length}):undefined,
-      safety, warmup:planStat.warmup, nav:NV?navStat:undefined, eng:EG?Object.assign({flags:EF},engStat,{perStudentDay:r3(engStat.opens/Math.max(1,engStat.days))}):undefined, bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), open_week:(weeks.find(x=>x.rho>=0.5)||{}).week||null, rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
+      safety, per:o.perStudent?live.map((s,i)=>({id:s.id, theta:+s.theta.toFixed(4), acc0:s.first&&s.first.length>=5?+(s.first.reduce((a,b)=>a+b,0)/s.first.length).toFixed(4):null, exam:+exS[i].toFixed(4)})):undefined, warmup:planStat.warmup, nav:NV?navStat:undefined, eng:EG?Object.assign({flags:EF},engStat,{perStudentDay:r3(engStat.opens/Math.max(1,engStat.days))}):undefined, bits_per_student_week:r3(mean(weeks.map(x=>x.bits_per_student).filter(x=>x!=null))), open_week:(weeks.find(x=>x.rho>=0.5)||{}).week||null, rho:weeks.length?weeks[weeks.length-1].rho:null, actions:acts, byAction, gain, ope, variants},
     rules:rules.map(r=>({id:r.id, state:r.state, when:r.when, do:r.do, src:r.src, poison:poisonStat.ids.has(r.id)})),
     ope_eval:opeEval, retention:preStat?Object.assign({},preStat,{end:r3(mean(live.map(x=>mean(poolOf(W1-1).map(st=>x.p(st,examAt))))))}):null,
     poison:Object.assign({},poisonStat,{ids:poisonStat.ids.size, admitted:poisonAdmitted.length, inject_admitted:injAdmitted.length})}; }
