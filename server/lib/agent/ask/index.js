@@ -165,6 +165,15 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     return {prev, p, clarified, reminded}; }
 
   async function turn0(inp){ const C=inp.C, k=inp.k|0, mode=inp.mode==='watch'?'watch':'try', sid=inp.sid, F=X.facts(C,k);
+    /* AGENT_CPT_STRICT=1 (по умолчанию выкл.): порог совпадения понятия. «Дай определение X / что называют X / X — что это значит»: X нет в графе
+       знаний (sw/concept.match — все ключи понятия и все значимые слова X) и в словаре РК3 (rk3/tutor-route.termStrict) → честное «не знаю» (sw/say.cptUnk)
+       вместо ближайшего FAQ или шага (бенчмарк indep-v1: concept_fake — 5/15 уверенных ответов). Известное X — прежний путь без изменений. */
+    if(o.cptStrict&&inp.text&&!inp.pick&&!inp.topic){ const RT=require('../../rk3/tutor-route'), X0=RT.termQuery(PII.scrub(String(inp.text).slice(0,300)));
+      if(X0&&!RT.termStrict(X0)){ const text=require('./sw/say').T.cptUnk, decision_id=did();
+        const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text, hl:[]});
+        ui.buttons=['hint_idea','attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+        ui.ask={intent:'concept', do:'concept', conf:1, topic:null};
+        return {text, rung:Math.max(0,(await ctxOf(sid,C,k,F)).prev), action:'none', decision_id, ui, trace:{ask:{intent:'concept', decision:'cpt_strict', conf:1, do:'concept', why:'cpt_unknown', topic:null}}}; } }
     const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l&&labels.indexOf(String(x.l))<0) labels.push(String(x.l)); }));
     /* S1 (AGENT_ASK_SW): «как построить X и почему» — сэндвич (sw/): ВХОД → СЕРЕДИНА → текст из фактов; не про построение — дальше путь T3 */
     if(o.sw&&!C.site&&!inp.topic&&(inp.text||inp.pick)){ const r=await swTurn(inp,C,k,mode,sid,F,labels); if(r) return r;

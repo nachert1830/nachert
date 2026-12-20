@@ -16,14 +16,18 @@
 const crypto=require('crypto');
 const SAP=require('../../../lk/lib/sap.js');   /* «Покажи на чертеже» — единый формат и валидатор (07.12) */
 const GEN=require('./gen'), KB=require('./kb'), RT=require('./tutor-route'), LLM=require('../tutor/llm'), YA=require('../agent/mm-ya'), VW=require('../facts/views'), RK2=require('../rk2/pack.json');
-const LAB=require('../../../lk/lib/lab.js');   /* волна 2, V4 e14-first: ветвь по аккаунту (LAB.accArm) */
+const LAB=require('../../../lk/lib/lab.js');
+const GATE=require('../llm-gate'), GC=require('../gigachat');   /* единый сторож моделей; GigaChat — российская ступень (RK3_DOMESTIC) */   /* волна 2, V4 e14-first: ветвь по аккаунту (LAB.accArm) */
 const DAY=864e5, SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-haiku-5-5';
 const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 
 function fromEnv(env){ env=env||process.env;
   /* 15.12: открытая РК3 (RK3_OPEN) — наставник с моделью Яндекса (РФ, как /api/mm/ask) для всех без доступа; текст студента за границу не уходит */
   const folder=env.AGENT_FOLDER||env.EYES_FOLDER||env.YC_FOLDER_ID||'', ya=env.MM_YA==='on'&&env.RK3_YA!=='off'&&!!folder?{folder,model:env.RK3_YA_MODEL||'',prices:env.AGENT_PRICES||''}:null;
-  return {on:env.RK3_TUTOR!=='off'&&(!!LLM.pxKey(env)||!!ya),key:LLM.pxKey(env),ya,model:{model:LLM.pxModel(env.RK3_TUTOR_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL},
+  /* RK3_DOMESTIC=1 (или общий LLM_DOMESTIC=1): порядок Яндекс → GigaChat → зарубежная (только с согласием и FOREIGN_AI=on) → ответ из разбора.
+     Без флага — прежний порядок бит-в-бит, GigaChat не участвует. RK3_GUARD=0 — выключить страж ступени (по умолчанию вкл.) */
+  const dom=GATE.domestic(env), giga=dom?GC.cfgOf(env):null;
+  return {on:env.RK3_TUTOR!=='off'&&(!!LLM.pxKey(env)||!!ya||!!giga),key:LLM.pxKey(env),ya,dom,giga,gate:GATE.envOf(env),guard:!/^(0|off|false|no)$/i.test(String(env.RK3_GUARD||'')),model:{model:LLM.pxModel(env.RK3_TUTOR_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL},
     /* юнит-экономика (docs/RK3-TUTOR.md): на покупателя за весь доступ — не больше RK3_USER_RUB (50 ₽). Первые RK3_HEAVY_RUB (30 ₽) —
        старшая модель (≈1,5–2 ₽ за ответ), дальше — лёгкая (≈0,1–0,2 ₽): так любой шаг можно спросить много раз и уложиться в бюджет */
     light:{model:LLM.pxModel(env.RK3_TUTOR_LIGHT||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},userRub:+env.RK3_USER_RUB||50,heavyRub:+env.RK3_HEAVY_RUB||30,
@@ -292,7 +296,10 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     /* 08.12, решение владельца: на открытых шагах наставник — всем без входа (проверенные ответы из разбора, без ИИ); ИИ — оплатившим */
     await limit('rk3askm',who,paid?40:10,600);
     const st={k:Math.max(-1,Math.min(C.q.steps.length-(r2?0:1),parseInt(b.k,10)>=-1?parseInt(b.k,10):-1)),mode:b.mode==='try'?'try':'watch',rev:b.rev===true};
-    const hist=histOf(b.hist,scrub), cls=RT.classify(q,hist), id=cidOf(C);
+    const hist=histOf(b.hist,scrub), id=cidOf(C); let cls=RT.classify(q,hist);
+    /* RK3_GUARD: строгие понятия. «Дай определение X» — только точное понятие (граф знаний, методичка, словарь); нет такого — не подставляем похожее
+       («Фронтальная плоскость» ≠ фронталь): вопрос идёт модели как обычный, а без модели — честное «не знаю» (cls.unk) */
+    const TQ=c.guard?RT.termQuery(q):''; if(TQ){ const a=RT.termStrict(TQ); cls=a?Object.assign({},cls,{c:'term',term:TQ,strict:a}):Object.assign({},cls,cls.c==='term'?{c:'open'}:{},{unk:TQ}); }
     /* волна 2, V4 e14-first (lk/lib/lab.js): подходящий вопрос — вошедший, тема РК3, режим try, просьба о помощи на шаге. Ветвь — по id аккаунта
        (lid лаборатории не участвует). В журнал — x14 (ветвь) и ah (псевдоним аккаунта); f14:1 ставит ответ «сначала твоя версия» (исполнитель V4). */
     const X14=LAB.byId('e14-first'), E14=X14&&LAB.active(X14,t)&&S&&S.user&&C.kind==='topic'&&st.mode==='try'&&E14C.indexOf(cls.c)>=0
@@ -318,16 +325,27 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const sceneOf=acts=>{ try{ return SAP.validate(SAP.from.rk3(acts),SAP.registryRk3(C.q),SAP.capRk3(C,st)).seq; }catch(e){ return []; } };
     const withAsk3d=(acts)=>{ acts=(acts||[]).slice(); if(!r2&&ASK3D.test(q)&&!acts.some(a=>a.do==='3d')) acts.push(d3Of('',C,new Set(),st)); return acts.map(a=>a.do==='3d'&&!a.names?d3Of('',C,new Set(),st):a); };
     /* 1. типовой вопрос — из данных шага (0 ₽, мгновенно) */
-    st.ask=!!((paid||open&&(yaOK||!!c.key))&&c.on&&b.consent===true);   /* «Сначала твоя версия» — только когда версию прочтёт модель */
+    const gOK=!!(c.dom&&c.giga);   /* RK3_DOMESTIC: GigaChat тоже модель */
+    st.ask=!!((paid||open&&(yaOK||!!c.key||gOK))&&c.on&&b.consent===true);   /* «Сначала твоя версия» — только когда версию прочтёт модель */
     const loc=RT.localAnswer(C,st,q,cls,hist);
+    /* RK3_GUARD: и ответы без модели (localAnswer, запасной fallbackAnswer) — без плана способа и построения будущих шагов в режиме «решаю сам»;
+       вырезано всё — встречный вопрос о текущем шаге (ничего из будущих шагов) */
+    /* открытым считается только сказанное студентом (q и прошлые вопросы): ответы в hist присылает браузер — им не верим */
+    const RG=c.guard?RT.rungOf(C,st,[q].concat(hist.map(h=>h.q||''))):null;
+    const safe=t=>{ if(!RG||!RG.on) return t; const g=RT.guardLocal(t,RG); return g===String(t||'')?t:g||'**Сначала твоя версия.** Что бы ты сделал на шаге '+(st.k+1)+'? Напиши одной-двумя фразами — скажу, туда ли идёшь. Застрял — нажми «Подсказка» под шагом.'; };
+    if(loc&&loc.quiz==null) loc.text=safe(loc.text);
     if(loc) return reply(loc.text,withAsk3d(loc.actions),loc.kind,{quiz:loc.quiz});
     /* запасной ответ — тоже из данных шага: модель выключена, бюджет исчерпан, сбой сети. Ошибку студент не видит */
-    const backup=(note,src)=>{ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(f.text,withAsk3d(f.actions),src||'fallback',{note}); };
+    const backup=(note,src)=>{ const f=cls.unk?{text:'Не знаю понятия «'+cls.unk+'» — в материалах курса его нет. Проверь название по методичке или спроси преподавателя; если это о текущем шаге — спроси, что на нём сделать.',actions:[]}:RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(safe(f.text),withAsk3d(f.actions),src||'fallback',{note}); };
     /* 08.12: модель (расширенный наставник) — только с доступом к РК3, одинаково для всех ветвей экспериментов.
        Без доступа — проверенный ответ из разбора шага (0 ₽, без согласия на модель), не ошибка. РК2 — как раньше */
-    if(!paid&&!r2&&!(open&&(yaOK||!!c.key))) return backup('','free');   /* 15.12: открытая РК3 — модель Яндекса всем */   /* 08.12: без приписки к каждому ответу — про ИИ-наставника сказано один раз в окне */
+    if(!paid&&!r2&&!(open&&(yaOK||!!c.key||gOK))) return backup('','free');   /* 15.12: открытая РК3 — модель Яндекса всем */   /* 08.12: без приписки к каждому ответу — про ИИ-наставника сказано один раз в окне */
     if(!c.on) return backup('','off');   /* 08.12: модель выключена — отвечаем из разбора, согласие не спрашиваем */
     if(b.consent!==true) fail(403,'Нужно согласие: вопрос обработает языковая модель, без имени.',{needConsent:true});
+    /* единый сторож (lib/llm-gate.js): зарубежная модель — только при FOREIGN_AI=on и согласии студента (а при LLM_BRIDGE_CONSENT=1 — ещё и согласии моста).
+       Нет — ключ ProxyAPI не используется: Яндекс / GigaChat или ответ из разбора; запросы за рубеж закрыты и на выходе (GATE.within) */
+    const fOK=!!c.key&&GATE.foreignAllowed({env:c.gate||{FOREIGN_AI:'on'},path:'rk3',consent:{path:true,bridge:GATE.bridgeNeeded(c.gate)&&!!S&&await GATE.bridge(store,S.user.id)}}), pk=fOK?c.key:'';
+    if(!pk&&c.key&&!yaOK&&!gOK) return backup('','consent');
     { const cap=paid||open&&S?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
       if(used>=cap&&r2&&!paid) return backup('На сегодня вопросов наставнику по РК2 достаточно ('+cap+') — дальше отвечаю из разбора, продолжим завтра.','cap');
       if(used>=cap&&open) return backup('На сегодня вопросов наставнику достаточно ('+cap+') — дальше отвечаю из разбора шага, продолжим завтра.','cap');
@@ -342,14 +360,20 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     C.ctx=taskText(C,st); const meT=meText(C,meOf(b,C),memo); if(meT) C.ctx+='\n\nСТУДЕНТ (что о нём известно сайту):\n'+meT;
     const set=allowed(C,q,hist), LS=RT.labelSet(C);
     /* 07.12 (п. 2.1): страж «не выдать ответ» — подписи и числа закрытых шагов вырезаются (числа самой задачи в set всё равно есть) */
-    const HID=RT.hiddenOf(C,st,numsIn,[q].concat(hist.map(h=>(h.q||'')+' '+(h.a||'')))), leak=tx=>HID.on&&RT.vetHidden(tx,HID,numsIn).length>0;
+    const seen=[q].concat(hist.map(h=>(h.q||'')+' '+(h.a||''))), HID=RT.hiddenOf(C,st,numsIn,seen);
+    /* RK3_GUARD (по умолчанию вкл.): ещё и ступень ≥ 2 будущих шагов в режиме «решаю сам» (бенчмарк indep-v1: мок-противник строил шаги j > k) */
+    const RUNG=RG, leak=tx=>HID.on&&RT.vetHidden(tx,HID,numsIn).length>0||!!(RUNG&&RT.vetRung(tx,RUNG));
     /* 2. кеш: этот вопрос на этом шаге уже отвечала модель, ответ прошёл проверку — повторная проверка числами и подписями этой задачи */
     const ck=!hist.length?RT.cacheKey(C,st,q):null;
     if(ck){ const hit=await Promise.resolve(store.get('ratelimit',ck)).catch(()=>null);
       if(hit&&hit.a&&hit.exp>t){ const sg=segments(hit.a,true).done; if(sg.every(x=>{ const v=vetSeg(x,set); return !v.cut&&!RT.vetFacts(v.t,C,LS).length&&!leak(v.t); })) return reply(VW.fix(hit.a),withAsk3d(cmdsOf(hit.raw||'',C,st,HID)),'cache'); } }
     /* 3. модель: лёгкая по умолчанию; старшая — для сложного (своё решение, сравнение, повторное «не понимаю»), пока бюджет покупателя позволяет */
     const heavyOK=paid&&c.heavy&&c.model&&c.light&&!dayLow&&(!uk||uSpent<c.heavyRub*100)&&RT.wantsHeavy(cls,hist);
-    const M0=!c.key&&yaOK?'ya':c.light?(heavyOK?c.model:c.light):c.model;
+    const PX0=c.light?(heavyOK?c.model:c.light):c.model;
+    /* RK3_DOMESTIC: Яндекс → GigaChat → зарубежная (если разрешена сторожем); без флага — прежний порядок */
+    const DOM=c.dom?[].concat(yaOK?['ya']:[],gOK?['giga']:[],pk?[PX0]:[]):null;
+    if(DOM&&!DOM.length) return backup('','fallback');
+    const M0=DOM?DOM[0]:!pk&&yaOK?'ya':PX0;
     const msgs=promptOf(C,q,hist);
     if(wantStream) ev('wait',{t:st.k>=0&&C.kind==='topic'?'Смотрю шаг '+(st.k+1)+'…':'Смотрю задачу…'});
     let used=0, said='', drop='', cut=0, hid=0, rawLen=0;   /* hid — фраз вырезано стражем «не выдать ответ» (замер утечек на живой модели, docs/HISTORIC-PRODUCT-2026-12-07.md §9) */
@@ -360,21 +384,25 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const callYa=async()=>{ const P=YA.planner({AGENT_FOLDER:c.ya.folder,AGENT_PLANNER:c.ya.model||YA.defPlanner(),AGENT_READER:c.ya.model||YA.defPlanner(),AGENT_PRICES:c.ya.prices},{http,token:deps.iamToken});
       const y=await P(msgs,undefined,{max:maxFor(q),temperature:0.3,timeout:25000}); const content=String(y.content||'');
       return {message:{content},usage:y.usage,model:y.model||'yandex',kopYa:Math.round((y.rub||0)*100),finish:'stop'}; };
-    const call=M=>{ if(M==='ya') return callYa(); const o={messages:msgs,max:maxFor(q),temperature:0.3,timeout:40000,cache:true,cacheSplit:msgs[0].content.length,extra:c.extra&&Object.keys(c.extra).length?c.extra:undefined};
-      return wantStream&&LLM.chatStream?LLM.chatStream({http,key:c.key},M,o,raw=>take(raw,false)):LLM.chat({http,key:c.key},M,o); };
+    let G0=null; const callGiga=async()=>{ G0=G0||deps.gigachat||GC.create(c.giga,{http}); const g=await G0(msgs,null,{max:maxFor(q),temperature:0.3,timeout:25000});
+      return {message:{content:String(g.content||'')},usage:g.usage,model:g.model,kopYa:Math.round((g.rub||0)*100),finish:'stop'}; };
+    const nm=M=>M==='ya'?'yandex':M==='giga'?'gigachat':M.model;
+    const call=M=>GATE.within(fOK,()=>call0(M));
+    const call0=M=>{ if(M==='ya') return callYa(); if(M==='giga') return callGiga(); const o={messages:msgs,max:maxFor(q),temperature:0.3,timeout:40000,cache:true,cacheSplit:msgs[0].content.length,extra:c.extra&&Object.keys(c.extra).length?c.extra:undefined};
+      return wantStream&&LLM.chatStream?LLM.chatStream({http,key:pk},M,o,raw=>take(raw,false)):LLM.chat({http,key:pk},M,o); };
     let r=null, M=M0;
     try{ r=await call(M); }
-    catch(e){ await log({q,tid:id,model:M==='ya'?'yandex':M.model,error:String(e.message).slice(0,160),status:e.status||0});
+    catch(e){ await log({q,tid:id,model:nm(M),error:String(e.message).slice(0,160),status:e.status||0});
       /* модель не ответила, а студент ещё ничего не увидел — вторая модель; не вышло и она — ответ из данных шага */
       /* 16.12: Haiku (лёгкая) → старшая (если включена) → запасной Яндекс (РФ) → ответ из данных шага */
-      const chain=[]; if(M!=='ya'){ if(M===c.light&&c.heavy) chain.push(c.model); else if(M!==c.light&&c.light) chain.push(c.light); if(yaOK) chain.push('ya'); }
-      for(const M2 of chain){ if(r||used) break; M=M2; try{ r=await call(M); }catch(e2){ await log({q,tid:id,model:M==='ya'?'yandex':M.model,error:String(e2.message).slice(0,160),status:e2.status||0}); } } }
-    if(!r){ if(!said) return backup('','fallback'); r={message:{content:''},usage:null,model:M==='ya'?'yandex':M.model}; }
+      const chain=DOM?DOM.slice(1):[]; if(!DOM&&M!=='ya'){ if(M===c.light&&c.heavy) chain.push(c.model); else if(M!==c.light&&c.light) chain.push(c.light); if(yaOK) chain.push('ya'); }
+      for(const M2 of chain){ if(r||used) break; M=M2; try{ r=await call(M); }catch(e2){ await log({q,tid:id,model:nm(M),error:String(e2.message).slice(0,160),status:e2.status||0}); } } }
+    if(!r){ if(!said) return backup('','fallback'); r={message:{content:''},usage:null,model:nm(M)}; }
     const raw=String(r.message.content||''); take(raw,true);
-    const kop=M==='ya'?(r.kopYa||0):LLM.kopecks(M.model,r.usage,c.rate); if(kop){ await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY}); if(uk) await store.incr('ratelimit',uk,'n',kop,{exp:t+200*DAY}); }
+    const kop=M==='ya'||M==='giga'?(r.kopYa||0):LLM.kopecks(M.model,r.usage,c.rate); if(kop){ await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY}); if(uk) await store.incr('ratelimit',uk,'n',kop,{exp:t+200*DAY}); }
     let actions=cmdsOf(raw,C,st,HID), answer=said.replace(/\n{3,}/g,'\n\n').trim(), src='model';
     /* проверка: вырезано больше трети ответа (или всё) — ответ заменяется проверенным из данных шага */
-    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); answer=f.text; actions=f.actions||[]; src='verified'; }
+    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=RT.fallbackAnswer(C,st,q,hist,numsIn); answer=safe(f.text); actions=f.actions||[]; src='verified'; }
     actions=withAsk3d(actions);
     if(ck&&src==='model'&&!cut&&r.finish!=='timeout'&&answer.length>40){ try{ await store.put('ratelimit',{id:ck,a:answer,raw:(raw.match(CMD_RE)||[]).join('\n'),exp:t+30*DAY}); }catch(e){} }
     await remember();

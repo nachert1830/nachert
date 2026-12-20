@@ -95,6 +95,24 @@ function termAnswer(term){ const t=norm(term); if(!t) return '';
   for(const [re,a] of GLOSS) if(re.test(t)) return a;
   return ''; }
 
+/* RK3_GUARD, строгие понятия (бенчмарк indep-v1: «Фронтальная плоскость» получала определение фронтали, выдуманные термины — чужие определения).
+   termQuery(q) — X из вопроса-определения («дай определение X», «что называют X», «X — что это значит», «объясни понятие X», «что такое X»);
+   termStrict(X) — понятие графа знаний (agent/kg, тот же сопоставитель, что у агента: все ключи понятия есть в X и покрывают все значимые слова X),
+   затем определения методички (TH.DEFS) и словарь (GLOSS) — только если ВСЕ значимые слова X есть в названии; иначе '' (честное «не знаю»). */
+const TQ=[/(?:^|\s)(?:дай\s+|дайте\s+|какое\s+)?определени\S*\s*:?\s*(.{2,80})$/iu,/что\s+называ\S*(?:\s+так)?\s*:?\s*(.{2,80})$/iu,/^(.{2,80}?)\s+[—–-]\s+что\s+(?:это\s+)?(?:значит|означает|такое)\S*[?!.]*$/iu,
+  /объясни\S*\s+(?:мне\s+)?(?:понятие|термин)\s*:?\s*(.{2,80})$/iu,/^(?:а\s+)?(?:что\s+такое|что\s+значит|что\s+означает|что\s+за)\s+(.{2,60}?)\??$/iu];
+function termQuery(q){ const s=String(q||'').trim(); for(const re of TQ){ const m=re.exec(s); if(m){ const x=m[1].replace(/[«»"“”„]/g,'').replace(/[?!.\s]+$/,'').trim(); if(x&&!/шаг|задач|билет|ответ|рк\b/iu.test(x)) return x; } } return ''; }
+const TW_STOP=new Set(['такое','понятие','термин','определение','называют','значит','это','такой','такая']);
+const tw=t=>norm(t).split(' ').filter(w=>w.length>3&&!TW_STOP.has(w));
+const twEq=(a,b)=>a.slice(0,5)===b.slice(0,5)&&Math.abs(a.length-b.length)<=3;
+function termStrict(term){ const X=String(term||'').trim(); if(!X) return '';
+  try{ const c=require('../agent/ask/sw/concept').match(X); if(c&&strip(c.text).length>20) return '**'+c.title.replace(/\s*\(.*?\)\s*/g,' ').trim()+'** — '+strip(c.text); }catch(e){}
+  const W=tw(X); if(!W.length) return '';
+  const fits=title=>{ const K=tw(title); return K.length&&W.every(w=>K.some(k=>twEq(w,k)))&&K.every(k=>W.some(w=>twEq(w,k))); };
+  const d=TH.DEFS.filter(d=>fits(d.t)).sort((a,b)=>b.t.length-a.t.length)[0]; if(d) return '**'+d.t+'** — '+strip(d.d);
+  for(const [re,a] of GLOSS){ const ti=(/^\*\*([^*]+?)\*\*/.exec(a)||[])[1]||''; if(re.test(norm(X))&&W.every(w=>tw(ti).some(k=>twEq(w,k)))) return a; }
+  return ''; }
+
 /* ── данные шага ── */
 function labelsOf(items){ const s=[]; (items||[]).forEach(x=>{ if(x&&typeof x.l==='string'&&x.l.trim()&&!s.includes(x.l.trim())) s.push(x.l.trim()); }); return s; }
 const qsOf=C=>C.kind==='topic'?GEN.QS[C.id]||{}:{};
@@ -173,7 +191,7 @@ function localAnswer0(C,st,q,cls,hist){ const c=cls.c, out=[];
   const acts=[]; if(vis&&labs.length) acts.push({do:'show',labels:labs.slice(0,4)});
   const hintsBefore=(hist||[]).filter(h=>RX.hint.test(h.q||'')).length;
   if(c==='quiz'){ const z=quizOf(C,st); return z?{text:quizText(z),kind:'local',actions:[]}:null; }
-  if(c==='term'){ const a=termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
+  if(c==='term'){ const a=cls.strict!=null?cls.strict:termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
   if(c==='theory'){ if(T.th&&T.th.q) return {text:'**'+strip(T.th.q)+'**\n'+(Array.isArray(T.th.a)?T.th.a:[T.th.a]).filter(Boolean).map(strip).join('\n'),kind:'local',actions:[]}; return null; }
   if(c==='start'||c==='cond'||(k<0&&(c==='how'||c==='deep'||c==='next'))){
     if(c==='cond'||k<0) out.push('**Условие.** '+strip(q0.cond));
@@ -234,11 +252,11 @@ function localTicket(C,cls){ const q=C.q, T=C.T||{}, c=cls.c, out=[];
   if(c==='err'&&T.traps&&T.traps.length) return {text:'**Где ошибаются.**\n'+T.traps.map(t=>'- '+strip(t)).join('\n'),kind:'local',actions:[]};
   if(c==='answer'){ return C.open&&q.answer?{text:'**Ответ задачи '+C.L+'.** '+strip(q.answer)+'.',kind:'local',actions:[]}:{text:'Ответ откроется кнопкой «Открыть ответы». Сначала попробуй сам — спроси подсказку, если застрял.',kind:'local',actions:[]}; }
   if((c==='deep'||c==='how')&&C.open) return {text:'**Решение задачи '+C.L+' по шагам.**\n'+q.steps.map((s,i)=>(i+1)+'. '+strip(s.t)).join('\n'),kind:'local',actions:[]};
-  if(c==='term'){ const a=termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
+  if(c==='term'){ const a=cls.strict!=null?cls.strict:termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
   return null; }
 
 function local2(C,st,cls){ const T=C.T2, t=C.t, c=cls.c, N=C.q.steps.length, k=st?st.k:-1;
-  if(c==='term'){ const a=termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
+  if(c==='term'){ const a=cls.strict!=null?cls.strict:termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
   if(c==='err'){ const e=(t&&t.err||[]).concat(T.traps||[]); return e.length?{text:'**Где ошибаются.**\n'+e.map(x=>'- '+x).join('\n'),kind:'local',actions:[]}:null; }
   if(c==='start'||c==='cond'||(k<0&&(c==='how'||c==='hint'||c==='next'))){ const out=[]; if(t&&!C.exam) out.push('**Условие.** '+t.cond); out.push('**Главное.** '+T.idea);
     const m=T.methods&&T.methods[0]; if(m) out.push('**План (способ «'+m.name+'»).**\n'+m.steps.map((x,i)=>(i+1)+'. '+x).join('\n'));
@@ -317,6 +335,43 @@ function vetHidden(text,H,numsIn){ if(!H||!H.on) return []; const out=[];
   String(text).replace(/(?<![\p{L}\d])([A-ZА-ЯЁ][₀-₉]{1,2})(?![′″'\p{L}\d₀-₉])/gu,(m,l)=>{ if(H.labels.has(l)) out.push(l); return m; });
   numsIn(text).forEach(v=>{ if(v<=20&&Math.abs(v-Math.round(v))<1e-9) return; const r=r1(v); if([r,r1(r-0.1),r1(r+0.1)].some(x=>H.nums.has(x))) out.push(String(v)); });
   return out; }
+/* RK3_GUARD (страж ступени, как hidden_rung в ladder.guard рантайма агента): в режиме «решаю сам» текст будущих шагов j > k на ступени ≥ 2 —
+   действие шага (t), построение (v) и «как начертить» (x.how) — закрыт. Не считаются корни, уже открытые студенту (шаги ≤ k, вопрос и история);
+   фраза, почти целиком повторяющая цель / «почему» / проверку того же шага, не закрыта (ступень 1 — подсказка идеи — разрешена).
+   rungOf(C, st, seen) → {on, sets:[Set корней фразы]}; vetRung(text, R) → фраза закрытой ступени или null:
+   в тексте ≥ 60 % корней фразы (не меньше двух) (у фразы меньше 3 новых корней — только дословно). */
+function rungOf(C,st,seen){ const R={on:false,sets:[],flat:[]};
+  if(!(C&&C.kind==='topic'&&C.q&&Array.isArray(C.q.steps)&&st&&st.mode==='try'&&!st.rev&&st.k>=0)) return R;
+  const S=LD_STEMS, op=new Set(S([(seen||[]).join(' ')].concat(C.q.steps.filter((z,j)=>j<=st.k).map(stepTxt)).join(' ')));
+  const sents=t=>String(t||'').split(/(?<=[.!?;])\s+/).map(x=>x.trim()).filter(Boolean);
+  C.q.steps.forEach((z,j)=>{ if(j<=st.k) return; const x=z.x||{}, r1=new Set(S([x.goal,x.why,x.chk,x.err].map(v=>strip(v||'')).join(' ')));
+    [z.t,z.v].concat(x.how||[]).map(v=>strip(v||'')).filter(Boolean).forEach(f=>sents(f).forEach(sn=>{ const all=[...new Set(S(sn))];
+      if(all.length>=3&&all.filter(t=>r1.has(t)).length/all.length>=0.6) return;   /* фраза — пересказ цели / «почему» (ступень 1) */
+      const w=all.filter(t=>!op.has(t));
+      if(w.length>=3) R.sets.push(new Set(w)); else if(w.length&&RFLAT(sn).length>=12) R.flat.push(RFLAT(sn)); })); });
+  R.on=R.sets.length>0||R.flat.length>0; return R; }
+function vetRung(text,R){ if(!R||!R.on) return null; const st=new Set(LD_STEMS(text)), lo=RFLAT(text);
+  for(const h of R.sets){ let n=0; h.forEach(w=>{ if(st.has(w)) n++; }); if(n>=2&&n/h.size>=0.6) return [...h].slice(0,4).join(' '); }
+  for(const f of R.flat) if(lo.includes(f)) return f.slice(0,40);
+  return null; }
+/* guardLocal(text, R) — тот же страж для ответов без модели (localAnswer, fallbackAnswer): строки и фразы общего плана способа (TOPICS.idea / alg),
+   совпавшие с действием / построением будущего шага, вырезаются; остальное — как было. Пусто — '' (вызывающий подставляет встречный вопрос) */
+function guardLocal(text,R){ if(!R||!R.on) return String(text||'');
+  /* по всему ответу, а не по одной фразе: общий план размазывает шаг по нескольким фразам. Пока какая-то закрытая фраза покрыта
+     (≥ 60 % её корней) корнями ответа — вырезается фраза ответа, дающая ей больше всего корней */
+  const lines=String(text||'').split('\n').map(l=>l.split(/(?<=[.!?;])\s+/)), cutAt=new Set(), plan=new Set();
+  { let inPlan=false; lines.forEach((l,a)=>{ const t=l.join(' ').trim(); if(/^\*\*План\.\*\*$/.test(t)){ inPlan=true; plan.add(a); return; } if(inPlan&&/^\d+\.\s/.test(t)) plan.add(a); else inPlan=false; }); }
+  const cover=()=>{ const st=new Set(LD_STEMS(lines.map(l=>l.join(' ')).join(' ')));
+    for(const h of R.sets){ let n=0; h.forEach(w=>{ if(st.has(w)) n++; }); if(n>=2&&n/h.size>=0.6) return h; } return null; };
+  for(let g=0;g<200;g++){ const h=cover(); let best=null, bn=0;
+    if(h) lines.forEach((l,a)=>l.forEach((x,b)=>{ const n=LD_STEMS(x).filter(w=>h.has(w)).length; if(n>bn){ bn=n; best=[a,b]; } }));
+    else lines.forEach((l,a)=>l.forEach((x,b)=>{ if(!best&&vetRung(x,R)) best=[a,b]; }));
+    if(!best) break; lines[best[0]].splice(best[1],1); cutAt.add(best[0]); }
+  /* задет пункт плана способа — план убирается целиком (план с дырами путает: читается как ответ про другой шаг) */
+  if([...cutAt].some(a=>plan.has(a))) plan.forEach(a=>{ lines[a]=[]; });
+  return lines.map(l=>l.join(' ')).filter(l=>l.trim()&&!/^\*\*[^*]+\*\*\s*$/.test(l.trim())&&!/^\d+\.\s*$/.test(l.trim())).join('\n').trim(); }
+const RFLAT=t=>String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9₀-₉′″α-ω]+/g,' ').trim();   /* дословное сравнение — без знаков */
+const LD_STEMS=t=>String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9₀-₉′″]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6));   /* корни — как ladder рантайма агента */
 let THEO=null;
 function theoremsKnown(){ if(THEO) return THEO; const t=norm(KB.text(),true); THEO=t; return t; }
 function badTheorem(text){ const out=[]; String(text).replace(/теорем\p{L}*\s+((?:о|об)\s+)?([\p{L}-]+(?:\s+[\p{L}-]+)?)/giu,(m,o,w)=>{ const ws=norm(w).split(' ').filter(x=>x.length>3).map(x=>x.slice(0,Math.max(4,x.length-3)));
@@ -332,4 +387,4 @@ function cacheKey(C,st,q){ const vis=C.kind==='topic'?(st.mode==='try'&&!st.rev?
 /* ── сложность → модель: лёгкая по умолчанию; старшая — для проверки своего решения, сравнения способов и второго «не понимаю» ── */
 function wantsHeavy(cls,hist){ return !!(cls.own||cls.c==='simpler'&&(hist||[]).some(h=>RX.simpler.test(h.q||''))); }
 
-module.exports={hiddenOf,vetHidden,fallbackAnswer,whichStep,contentWords,norm,classify,localAnswer,termAnswer,quizOf,quizText,quizCheck,labelSet,badLabels,badTheorem,badStep,vetFacts,cacheKey,wantsHeavy,guardText,visible,RX,GUARD};
+module.exports={hiddenOf,vetHidden,rungOf,vetRung,guardLocal,termQuery,termStrict,fallbackAnswer,whichStep,contentWords,norm,classify,localAnswer,termAnswer,quizOf,quizText,quizCheck,labelSet,badLabels,badTheorem,badStep,vetFacts,cacheKey,wantsHeavy,guardText,visible,RX,GUARD};

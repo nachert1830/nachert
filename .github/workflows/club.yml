@@ -73,6 +73,18 @@ jobs:
           EYES: ${{ vars.EYES }}
           EYES_KEY: ${{ secrets.EYES_KEY }}
           PROXYAPI_KEY: ${{ secrets.PROXYAPI_KEY }}
+          # Отечественный контур (docs/agent/LLM-GATE.md): только проброс. Пустые vars/secrets — поведение прежнее; флаги не включены
+          GIGACHAT_AUTH_KEY: ${{ secrets.GIGACHAT_AUTH_KEY }}
+          GIGACHAT_CLIENT_ID: ${{ secrets.GIGACHAT_CLIENT_ID }}
+          GIGACHAT_CLIENT_SECRET: ${{ secrets.GIGACHAT_CLIENT_SECRET }}
+          GIGACHAT_SCOPE: ${{ vars.GIGACHAT_SCOPE }}
+          GIGACHAT_MODEL: ${{ vars.GIGACHAT_MODEL }}
+          GIGACHAT_CA: ${{ vars.GIGACHAT_CA }}
+          LLM_DOMESTIC: ${{ vars.LLM_DOMESTIC }}
+          RK3_DOMESTIC: ${{ vars.RK3_DOMESTIC }}
+          LLM_BRIDGE_CONSENT: ${{ vars.LLM_BRIDGE_CONSENT }}
+          RK3_GUARD: ${{ vars.RK3_GUARD }}
+          AGENT_CPT_STRICT: ${{ vars.AGENT_CPT_STRICT }}
           GH_HQ_TOKEN: ${{ secrets.GH_HQ_TOKEN || secrets.GH_CEO_TOKEN }}
           EYES_BEST_MODEL: ${{ vars.EYES_BEST_MODEL }}
           TUTOR: ${{ vars.TUTOR }}

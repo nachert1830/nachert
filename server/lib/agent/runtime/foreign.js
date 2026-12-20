@@ -49,7 +49,7 @@ function create(cfg,o){ o=o||{}; const http0=o.http||((...a)=>fetch(...a)), slee
         const T=LLM.tokens(r.usage);
         return {content:r.message.content, tool_calls:r.message.tool_calls, usage:r.usage, ms:Date.now()-t0, model:cfg.model, rub:rub(cfg.model,r.usage,cfg.rate), tries, cached:T.cached}; }
       catch(e){ const up=e&&e.upstream|0;
-        last=up===429?'http429':up>=500?'http5xx':up===402||e.status===402?'http402':up>=400?'http4xx':net?'net':'timeout';
+        last=e&&e.status===451?'consent':up===429?'http429':up>=500?'http5xx':up===402||e.status===402?'http402':up>=400?'http4xx':net?'net':'timeout';
         /* один повтор: 429 / 5xx / сеть, и только если осталось время на ответ */
         const again=tries<2&&(last==='http429'||last==='http5xx'||last==='net')&&budget-(Date.now()-t0)>=Math.min(1500,budget/3);
         if(!again){ const x=new Error('Haiku: '+last); x.code=last; x.rub=0; x.tries=tries; throw x; }
