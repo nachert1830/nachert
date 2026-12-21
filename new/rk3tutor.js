@@ -549,6 +549,6 @@ window.addEventListener('hashchange',()=>{ if(W&&W.classList.contains('full')&&!
   const k=pageKey(); if(k!==PG0&&W&&W.classList.contains('min')&&!/^#\/(ng|ig)\/rk/.test(location.hash||'')){ const a=PG0.replace(/\/\d+$/,''), b=k.replace(/\/\d+$/,''); if(a!==b||!lkHere()) close(); } PG0=k; setTimeout(sync,60); });
 document.addEventListener('click',e=>{ if(!/^#\/ng\/rk2\/x/.test(location.hash||'')||W&&W.contains(e.target)) return; setTimeout(sync,80); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&W&&W.classList.contains('on')) close(); });
-window.RK3T={one:true,lk,away,sync,open,close,ask,rowHTML,show,_:{md,local,chips,whereText,segments:null}};
+window.RK3T={one:true,lk,away,sync,open,close,ask,rowHTML,show,ctx,_:{md,local,chips,whereText,segments:null}};   /* ctx — askteach.js: что прикрепить к вопросу преподавателю */
 setTimeout(sync,300);
 })();

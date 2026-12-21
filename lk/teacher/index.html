@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#08090f">
 <title>Группа и панель преподавателя</title>
 <link rel="icon" href="../../icon-192.png">
-<!-- Панель преподавателя (server/lib/teacher): только агрегаты по группе, ячейки < 5 студентов скрыты. Ссылок на страницу в навигации нет:
+<!-- Панель преподавателя (server/lib/teacher): агрегаты по группе (ячейки < 5 студентов скрыты), поимённый вид — только студенты
+     с отдельным согласием, сообщения студент ↔ преподаватель и объявления группе. Ссылок на страницу в навигации нет:
      преподаватель получает адрес от админа, студент — ссылку с кодом группы (…/lk/teacher/#join/КОД). Без флага TEACHER_PANEL сервер отвечает 404 — страница так и пишет. -->
 <style>
 :root{--paper:#08090f;--surf:#12141d;--surf2:#1b1e2b;--ink:#f4f6fb;--ink2:#c4cadb;--mut:#8b93a9;--line:#252a3a;--acc:#2f6bff;--blue:#7fa9ff;--red:#ff5d6c;--green:#34d399;--amber:#ffb020;--warn:#ffb020;
@@ -40,6 +41,34 @@ ul{padding-left:20px;margin:6px 0} li{margin:4px 0}
 .err{color:var(--red)} .ok{color:var(--green)} .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;background:var(--surf2)}
 .pill.on{background:var(--amber);color:#000}
 [hidden]{display:none!important}
+.tabs{display:flex;gap:6px;margin:14px 0 4px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--ink2);font:600 15px var(--sans);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.badge{display:inline-block;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font:700 12px/20px var(--sans);text-align:center}
+.flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin:8px 0}
+.flt label{display:inline-flex;gap:6px;align-items:center;min-height:44px} .flt input[type=checkbox]{width:20px;height:20px}
+.flt input[type=number]{width:64px;min-height:36px} .flt input[type=search]{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px var(--sans);flex:1;min-width:160px}
+table.ros{font-size:13px} table.ros th,table.ros td{vertical-align:top;border-bottom:1px solid var(--line)}
+table.ros th:first-child,table.ros td:first-child{position:sticky;left:0;background:var(--paper);z-index:1;box-shadow:1px 0 0 var(--line)}
+table.ros td small{display:block;color:var(--mut);font-size:12px;line-height:1.3}
+.lnk{background:none;border:0;padding:6px 0;min-height:36px;color:var(--blue);font:600 14px var(--sans);cursor:pointer;text-align:left}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surf2);color:var(--mut)}
+.chip.work{background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--warn)} .chip.done{background:color-mix(in srgb,var(--blue) 20%,transparent);color:var(--blue)}
+.chip.ok{background:color-mix(in srgb,var(--green) 22%,transparent);color:var(--green)}
+.flag{color:var(--red);font-weight:600}
+.works{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wk{background:var(--surf2);border-radius:12px;padding:8px 10px;font-size:14px} .wk b{display:block} .wk small{color:var(--mut);display:block}
+.curve svg{width:100%;height:auto;display:block} .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)} .lg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+ol.tl{list-style:none;padding:0;margin:0} ol.tl li{display:grid;grid-template-columns:48px 1fr;gap:4px 10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+ol.tl time{color:var(--mut);font-variant-numeric:tabular-nums} ol.tl .w{font-weight:600;margin-right:6px} .tld{margin:12px 0 2px;font-weight:700;font-size:14px;color:var(--ink2)}
+.thr{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.msg{max-width:86%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word;font-size:15px}
+.msg small{display:block;font-size:12px;opacity:.75} .msg.me{align-self:flex-end;background:var(--acc);color:#fff} .msg.they{align-self:flex-start;background:var(--surf2)}
+.att{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:12px}
+.ann{border-left:3px solid var(--amber);padding:6px 10px;margin:8px 0;white-space:pre-wrap;word-break:break-word} .ann.new{background:color-mix(in srgb,var(--amber) 12%,transparent);border-radius:0 10px 10px 0}
+textarea{width:100%;min-height:90px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px/1.45 var(--sans);resize:vertical}
+.thl{display:grid;gap:6px} .thl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px var(--sans);cursor:pointer}
+.thl small{color:var(--mut);display:block;font-size:12px}
 </style>
 </head>
 <body>
@@ -68,70 +97,117 @@ function C(c,fmt){ return !c||c.hidden?'<span class="hid">мало данных<
 var pct=function(v){ return Math.round(v*100)+'%'; };
 function when(t){ try{ return new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 
+/* ── подписи ── */
+function WL(w){ var m=/^dz:(ng|ig)(\d)$/.exec(w||''); if(m) return 'ДЗ '+(m[1]==='ng'?'НГ':'ИГ')+'-'+m[2]; return w==='rk2'?'РК2':w==='rk3'?'РК3':'вне задачи'; }
+var STL={none:'не начато',work:'в работе',done:'сдано',ok:'сверено'};
+function ago(t,now){ if(!t) return '—'; var d=Math.floor(((now||Date.now())-t)/864e5); return d<=0?'сегодня':d===1?'вчера':d+' дн. назад'; }
+function hm(t){ try{ return new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function dayL(t){ try{ return new Date(t).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'}); }catch(e){ return ''; } }
+function ctxL(c){ if(!c) return ''; var t=c.title||(c.dz?WL('dz:'+c.dz)+(c.n?' · вариант '+c.n:''):'');
+  if(c.step&&!/шаг/.test(t)) t+=' · шаг '+c.step+(c.of?' из '+c.of:''); return t; }
+function msgHTML(m,mine){ return '<div class="msg '+(mine?'me':'they')+'"><small>'+esc(mine?'Вы':'')+(mine?' · ':'')+esc(when(m.ts))+'</small>'+esc(m.text)
+  +(m.ctx?'<span class="att">📎 '+esc(ctxL(m.ctx))+'</span>':'')+'</div>'; }
+
 /* ── студент: экран согласия ── */
 function join(code){ if(!tok()) return needLogin();
   req('GET','/api/group/preview?code='+encodeURIComponent(code)).then(function(p){
     view('<h1>Вступить в группу «'+esc(p.name)+'»</h1>'+(p.teacher?'<p class="lead">Преподаватель: '+esc(p.teacher)+'</p>':'')
       +'<div class="card"><h3>Что увидит преподаватель</h3><ul>'+p.sees.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'
-      +'<h3>Чего преподаватель НЕ увидит</h3><ul>'+p.notSees.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'
-      +'<p class="mut">'+esc(p.leave)+' Во время контрольной преподаватель может выключить подсказки ИИ для группы.</p>'
-      +'<label class="cons"><input type="checkbox" id="cons"><span>Понимаю, что видит преподаватель, и согласен(на) войти в группу</span></label>'
-      +'<button class="btn pri" id="go" disabled>Вступить</button> <span id="msg"></span></div>');
-    var cb=document.getElementById('cons'), go=document.getElementById('go');
+      +'<h3>Чего преподаватель НЕ увидит (если не отметишь поимённый вид ниже)</h3><ul>'+p.notSees.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'
+      +'<p class="mut">'+esc(p.leave)+' Во время контрольной преподаватель может выключить подсказки ИИ и сообщения для группы.</p>'
+      +'<label class="cons"><input type="checkbox" id="cons"><span>Понимаю, что видит преподаватель, и согласен(на) войти в группу</span></label></div>'
+      +(p.namedSees?'<div class="card"><h3>Поимённый вид — по желанию</h3><p class="mut">Отдельное согласие. Если отметишь, преподаватель увидит поимённо:</p><ul>'
+        +p.namedSees.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul><p class="mut">Не увидит: '+esc(p.namedNot.join('; '))+'. '+esc(p.namedOff)+'</p>'
+        +'<label class="cons"><input type="checkbox" id="nmd"><span>Разрешаю преподавателю видеть мой прогресс поимённо</span></label>'
+        +'<p class="mut">'+esc(p.msgNote)+'</p></div>':'')
+      +'<button class="btn pri" id="go" disabled>Вступить</button> <span id="msg"></span>');
+    var cb=document.getElementById('cons'), nm=document.getElementById('nmd'), go=document.getElementById('go');
     cb.onchange=function(){ go.disabled=!cb.checked; };
-    go.onclick=function(){ go.disabled=true; var lid=ls('lab_id'); req('POST','/api/group/join',{code:code,consent:cb.checked===true,cv:p.cv,lid:/^[a-z0-9]{16}$/.test(lid||'')?lid:undefined})
+    go.onclick=function(){ go.disabled=true; var lid=ls('lab_id'), named=!!(nm&&nm.checked);
+      req('POST','/api/group/join',{code:code,consent:cb.checked===true,cv:p.cv,named:named,nv:named?p.nv:undefined,lid:/^[a-z0-9]{16}$/.test(lid||'')?lid:undefined})
       .then(function(){ if(location.hash==='#group') route(); else location.hash='#group'; }).catch(function(e){ go.disabled=false; document.getElementById('msg').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
   }).catch(fail); }
+
+/* ── студент: моя группа, поимённый вид, сообщения ── */
 function myGroup(){ if(!tok()) return needLogin();
   req('GET','/api/group/me').then(function(m){ var lid=ls('lab_id');
     if(m.group&&/^[a-z0-9]{16}$/.test(lid||'')) req('POST','/api/group/lid',{lid:lid}).catch(function(){});
     if(!m.group){ view('<h1>Вы не в группе</h1><p class="lead">Чтобы вступить, откройте ссылку с кодом от преподавателя или введите код.</p><div class="row"><input type="text" id="code" placeholder="Код группы" maxlength="8" autocapitalize="characters"><button class="btn pri" id="go">Дальше</button></div>');
       document.getElementById('go').onclick=function(){ var c=document.getElementById('code').value.toUpperCase().replace(/[^A-Z0-9]/g,''); if(c.length===8){ location.hash='#join/'+c; } }; return; }
+    var nm=m.group.named;
     view('<h1>Группа «'+esc(m.group.name)+'»</h1><p class="lead">Вы в группе с '+esc(when(m.group.since))+'.</p>'
-      +(m.group.ctrl?'<p><span class="pill on">Идёт контрольная</span> подсказки ИИ выключены до '+esc(when(m.group.ctrl.to))+'</p>':'')
-      +'<div class="card"><h3>Что видит преподаватель</h3><ul>'+m.sees.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'
-      +'<h3>Чего не видит</h3><ul>'+m.notSees.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul></div>'
+      +(m.group.ctrl?'<p><span class="pill on">Идёт контрольная</span> подсказки ИИ и сообщения преподавателю выключены до '+esc(when(m.group.ctrl.to))+'</p>':'')
+      +'<div class="card" id="msgs"><h2 style="margin-top:0">Сообщения'+(m.group.unread?' <span class="badge">'+m.group.unread+'</span>':'')+'</h2><div id="mbox"><p class="mut">Загрузка…</p></div></div>'
+      +'<div class="card"><h3>Поимённый вид</h3><p>'+(nm?'<span class="pill on">Включён</span> с '+esc(when(nm.at)):'<span class="pill">Выключен</span> — преподаватель видит вас только в общих числах группы.')+'</p>'
+      +'<p class="mut">С галочкой преподаватель видит поимённо:</p><ul>'+(m.namedSees||[]).map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'
+      +'<p class="mut">Не видит: '+esc((m.namedNot||[]).join('; '))+'. '+esc(m.namedOff||'')+'</p>'
+      +'<label class="cons"><input type="checkbox" id="nmd"'+(nm?' checked':'')+'><span>Преподаватель видит мой прогресс поимённо</span></label><span id="nmsg"></span></div>'
+      +'<div class="card"><h3>Что видит преподаватель в общих числах</h3><ul>'+m.sees.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'
+      +'<h3>Чего не видит (без поимённого вида)</h3><ul>'+m.notSees.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul></div>'
       +'<button class="btn warn" id="leave">Выйти из группы</button>');
-    document.getElementById('leave').onclick=function(){ if(!confirm('Выйти из группы? Ваши данные перестанут входить в числа группы.')) return;
+    var cb=document.getElementById('nmd'); cb.onchange=function(){ var on=cb.checked;
+      if(!on&&!confirm('Снять поимённый вид? Преподаватель сразу перестанет видеть ваш прогресс поимённо.')){ cb.checked=true; return; }
+      cb.disabled=true; req('POST','/api/group/named',{on:on,nv:on?m.nv:undefined}).then(myGroup).catch(function(e){ cb.disabled=false; cb.checked=!on; document.getElementById('nmsg').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
+    document.getElementById('leave').onclick=function(){ if(!confirm('Выйти из группы? Ваши данные перестанут входить в числа группы, переписка с преподавателем удалится.')) return;
       req('POST','/api/group/leave',{}).then(myGroup).catch(fail); };
+    stuBox();
   }).catch(fail); }
+function stuBox(){ var el=document.getElementById('mbox'); if(!el) return;
+  req('GET','/api/group/msgs').then(function(d){
+    var h=(d.ann||[]).slice().reverse().map(function(a){ return '<div class="ann'+(a.unread?' new':'')+'"><small class="mut">Объявление · '+esc(when(a.ts))+(a.unread?' · новое':'')+'</small><br>'+esc(a.text)+'</div>'; }).join('');
+    h+='<div class="thr">'+((d.msgs||[]).length?d.msgs.map(function(x){ return msgHTML(x,x.from==='s'); }).join(''):'<p class="mut">Переписки пока нет. Спросить преподавателя можно и из окна Мармелада — кнопка «Преподавателю» прикрепит задачу и шаг.</p>')+'</div>';
+    if(d.ctrl) h+='<p class="err">Идёт контрольная: писать преподавателю можно будет после '+esc(when(d.ctrl.to))+'.</p>';
+    else h+='<textarea id="mtext" maxlength="'+(d.max||1000)+'" placeholder="Сообщение преподавателю'+(d.group&&d.group.teacher?' ('+esc(d.group.teacher)+')':'')+'" aria-label="Сообщение преподавателю"></textarea>'
+      +'<div class="row" style="margin-top:8px"><button class="btn pri" id="msend" disabled>Отправить</button><span class="mut" style="font-size:13px">'+(d.left<5?'Можно ещё '+d.left+' до ответа':'')+'</span><span id="mres"></span></div>';
+    h+='<p class="mut" style="font-size:13px">'+esc(d.note||'')+'</p>';
+    el.innerHTML=h; var ta=document.getElementById('mtext'), go=document.getElementById('msend'); if(!ta) return;
+    ta.oninput=function(){ go.disabled=!ta.value.trim(); };
+    go.onclick=function(){ go.disabled=true; req('POST','/api/group/msg',{text:ta.value}).then(stuBox).catch(function(e){ go.disabled=false; document.getElementById('mres').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
+  }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
 
 /* ── преподаватель ── */
-var ME=null, CUR=null, WEEK='';
+var ME=null, CUR=null, WEEK='', TAB='sum', RO=null, FL={stuck:false,days:3,hints:false,idle:false,q:''};
 function teacher(){ if(!tok()) return needLogin();
   req('GET','/api/teacher/me').then(function(m){ ME=m;
     if(!m.teacher) return myGroup();
     var gs=m.groups||[]; if(!CUR||!gs.some(function(g){ return g.gid===CUR; })) CUR=gs.length?gs[gs.length-1].gid:null;
-    view('<h1>Панель преподавателя</h1><p class="lead">Только сводные числа по группе. Ячейка, где меньше '+m.k+' студентов, скрыта: «мало данных». Каждый просмотр записывается в журнал доступа.</p>'
-      +'<div class="card"><div class="row">'+(gs.length?'<select id="gsel" aria-label="Группа">'+gs.map(function(g){ return '<option value="'+esc(g.gid)+'"'+(g.gid===CUR?' selected':'')+'>'+esc(g.name)+'</option>'; }).join('')+'</select>':'<span class="mut">Групп пока нет.</span>')
+    view('<h1>Панель преподавателя</h1><p class="lead">Сводка — только числа по группе (ячейка, где меньше '+m.k+' студентов, скрыта). Поимённо — только студенты, которые сами это разрешили. Каждый просмотр и сообщение записываются в журнал доступа.</p>'
+      +'<div class="card"><div class="row">'+(gs.length?'<select id="gsel" aria-label="Группа">'+gs.map(function(g){ return '<option value="'+esc(g.gid)+'"'+(g.gid===CUR?' selected':'')+'>'+esc(g.name)+(g.unread?' ('+g.unread+')':'')+'</option>'; }).join('')+'</select>':'<span class="mut">Групп пока нет.</span>')
       +'<input type="text" id="gname" placeholder="Новая группа, напр. ИУ7-11Б" maxlength="60"><button class="btn" id="gnew">Создать код</button></div></div>'
-      +'<div id="ginfo"></div><div id="panel"></div>');
+      +'<div id="ginfo"></div><div class="tabs" role="tablist" id="tabs"></div><div id="panel"></div>');
     document.getElementById('gnew').onclick=function(){ var n=document.getElementById('gname').value.trim(); if(!n) return;
       req('POST','/api/teacher/groups',{name:n}).then(function(r){ CUR=r.group.gid; teacher(); }).catch(fail); };
-    var sel=document.getElementById('gsel'); if(sel) sel.onchange=function(){ CUR=sel.value; groupInfo(); loadPanel(); };
-    if(CUR){ groupInfo(); loadPanel(); }
+    var sel=document.getElementById('gsel'); if(sel) sel.onchange=function(){ CUR=sel.value; RO=null; groupInfo(); tabs(); show(); };
+    if(CUR){ groupInfo(); tabs(); show(); }
   }).catch(fail); }
 function grp(){ return ((ME&&ME.groups)||[]).filter(function(g){ return g.gid===CUR; })[0]; }
+function tabs(){ var g=grp(), el=document.getElementById('tabs'); if(!el||!g) return;
+  var T=[['sum','Сводка'],['names','Студенты'+(g.named?' · '+g.named:'')],['msgs','Сообщения'+(g.unread?' <span class="badge" aria-label="новых: '+g.unread+'">'+g.unread+'</span>':'')]];
+  el.innerHTML=T.map(function(t){ return '<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(TAB===t[0])+'">'+t[1]+'</button>'; }).join('');
+  el.onclick=function(e){ var b=e.target.closest('[data-tab]'); if(!b) return; TAB=b.getAttribute('data-tab'); tabs(); show(); }; }
+function show(){ if(TAB==='names') return loadRoster(); if(TAB==='msgs') return loadInbox(); loadPanel(); }
+function refreshMe(){ req('GET','/api/teacher/me').then(function(m){ ME=m; tabs(); }).catch(function(){}); }
 function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('#')[0]+'#join/'+g.code, c=g.ctrl;
   var h='<div class="card"><div class="row" style="justify-content:space-between"><div><div class="mut">Код группы</div><div class="code">'+esc(g.code)+'</div></div>'
-    +'<div><div class="mut">Вступили с согласием</div><b>'+g.members+'</b></div></div>'
+    +'<div><div class="mut">Вступили с согласием</div><b>'+g.members+'</b></div><div><div class="mut">Поимённо</div><b>'+(g.named||0)+'</b></div></div>'
     +'<p class="mut" style="word-break:break-all">Ссылка для студентов: <a href="'+esc(link)+'">'+esc(link)+'</a></p>';
-  if(ME.ctrl){ h+='<h3>Режим РК — подсказки ИИ выключены на время контрольной</h3>'
+  if(ME.ctrl){ h+='<h3>Режим РК — подсказки ИИ и сообщения выключены на время контрольной</h3>'
     +(c?'<p><span class="pill'+(c.active?' on':'')+'">'+(c.active?'Идёт':'Запланирован')+'</span> '+esc(when(c.from))+' — '+esc(when(c.to))+' <button class="btn" id="coff">Выключить</button></p>':'')
     +'<div class="row"><label class="mut">Начало <input type="datetime-local" id="cfrom"></label><label class="mut">Минут <input type="number" id="cmin" value="90" min="10" max="360" style="width:90px"></label><button class="btn warn" id="con">Включить</button></div>'; }
   h+='</div>'; document.getElementById('ginfo').innerHTML=h;
   if(ME.ctrl){ var on=document.getElementById('con'), offB=document.getElementById('coff');
     on.onclick=function(){ var f=document.getElementById('cfrom').value, from=f?new Date(f).getTime():0, m=+document.getElementById('cmin').value;
-      if(!confirm('Выключить подсказки ИИ для группы на '+m+' мин?')) return; req('POST','/api/teacher/ctrl',{gid:CUR,from:from||undefined,minutes:m}).then(teacher).catch(fail); };
+      if(!confirm('Выключить подсказки ИИ и сообщения для группы на '+m+' мин?')) return; req('POST','/api/teacher/ctrl',{gid:CUR,from:from||undefined,minutes:m}).then(teacher).catch(fail); };
     if(offB) offB.onclick=function(){ req('POST','/api/teacher/ctrl',{gid:CUR,off:true}).then(teacher).catch(fail); }; } }
-function loadPanel(){ var el=document.getElementById('panel'); el.innerHTML='<p class="mut">Считаю…</p>';
+function P(){ return document.getElementById('panel'); }
+function loadPanel(){ var el=P(); el.innerHTML='<p class="mut">Считаю…</p>';
   req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK)).then(function(p){ el.innerHTML=render(p); bindPanel(); }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
 function render(p){ var h='<div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="mut">Неделя <select id="days">'
     +(p.avail||[]).map(function(w){ return '<option value="'+esc(w)+'"'+(w===p.week?' selected':'')+'>с '+esc(w.slice(8,10)+'.'+w.slice(5,7)+'.'+w.slice(0,4))+'</option>'; }).join('')+'</select></label></div>'
     +'<button class="btn" id="csv">Скачать CSV</button></div>';
   h+='<div class="kpis" style="margin-top:10px"><div class="kpi"><b>'+p.members+'</b><span>вступили с согласием</span></div><div class="kpi"><b>'+C(p.active)+'</b><span>активны за неделю</span></div>'
     +'<div class="kpi"><b>'+C(p.ai.asks)+'</b><span>вопросов ИИ</span></div><div class="kpi"><b>'+C(p.ai.giveShare,pct)+'</b><span>просьб «дай ответ»</span></div></div>';
-  h+='<p class="mut">Показываются только завершённые недели (пн–вс, МСК) и только студенты, вступившие до конца недели.'
+  h+='<p class="mut">Показываются только завершённые недели (пн–вс, МСК) и только студенты, вступившие до конца недели. Ячейка скрыта и тогда, когда в ней меньше 5 студентов без поимённого вида: иначе их можно было бы вычислить, вычтя поимённых.'
     +(p.changed?' <b>Состав группы изменился после первого показа этой недели — числа недели скрыты, чтобы по разнице нельзя было узнать данные вышедшего.</b>':'')+'</p>';
   h+='<h2>Карта трудности</h2>';
   if(!p.topics.length) h+='<p class="mut">Пока нет данных по темам.</p>';
@@ -150,8 +226,110 @@ function bindPanel(){ var d=document.getElementById('days'); d.onchange=function
   document.getElementById('csv').onclick=function(){ req('GET','/api/teacher/export?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK),null,true).then(function(b){
     var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='group-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }).catch(fail); }; }
 
+/* ── поимённо: таблица группы ── */
+function loadRoster(){ var el=P(); el.innerHTML='<p class="mut">Загрузка…</p>';
+  req('GET','/api/teacher/roster?gid='+encodeURIComponent(CUR)).then(function(p){ RO=p; drawRoster(); }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
+function pass(s){ if(FL.q&&String(s.name).toLowerCase().indexOf(FL.q.toLowerCase())<0) return false;
+  if(FL.stuck&&!(s.stuckDays>FL.days)) return false; if(FL.hints&&!s.manyHints) return false; if(FL.idle&&!(s.idleDays==null||s.idleDays>=7)) return false; return true; }
+function drawRoster(){ var p=RO, el=P(); if(!p) return;
+  el.innerHTML='<p class="mut" style="margin-top:10px">Здесь только студенты, которые сами разрешили поимённый вид: <b>'+p.named+'</b>. Остальные ('+esc(p.others)+') — только в сводке. Тексты вопросов Мармеладу не показываются.</p>'
+    +'<div class="flt"><label><input type="checkbox" id="fS"'+(FL.stuck?' checked':'')+'> Застряли больше</label><input type="number" id="fD" min="1" max="60" value="'+FL.days+'" aria-label="дней"> дн.'
+    +'<label><input type="checkbox" id="fH"'+(FL.hints?' checked':'')+'> Много подсказок (≥ '+p.manyHints+')</label>'
+    +'<label><input type="checkbox" id="fI"'+(FL.idle?' checked':'')+'> Не заходили неделю</label>'
+    +'<input type="search" id="fQ" placeholder="Поиск по имени" value="'+esc(FL.q)+'" aria-label="Поиск по имени"></div><div id="rtab"></div>';
+  var upd=function(){ FL.stuck=document.getElementById('fS').checked; FL.days=Math.max(1,+document.getElementById('fD').value||3); FL.hints=document.getElementById('fH').checked;
+    FL.idle=document.getElementById('fI').checked; FL.q=document.getElementById('fQ').value.trim(); rosterTable(); };
+  ['fS','fD','fH','fI'].forEach(function(id){ document.getElementById(id).onchange=upd; }); document.getElementById('fQ').oninput=upd;
+  rosterTable(); }
+function rosterTable(){ var p=RO, el=document.getElementById('rtab'), list=p.students.filter(pass);
+  if(!p.students.length){ el.innerHTML='<p class="mut">Пока никто не разрешил поимённый вид. Студент включает его галочкой при вступлении или на странице группы.</p>'; return; }
+  if(!list.length){ el.innerHTML='<p class="mut">Под фильтры никто не подходит.</p>'; return; }
+  var cols=p.cols, h='<div class="tbl"><table class="ros"><thead><tr><th>Студент</th>'+cols.map(function(w){ return '<th>'+esc(WL(w))+'</th>'; }).join('')+'<th>Подсказок</th><th>«Дай ответ»</th><th>Был</th></tr></thead><tbody>';
+  h+=list.map(function(s){ return '<tr><td><button class="lnk" data-uid="'+esc(s.uid)+'">'+esc(s.name)+'</button>'
+      +(s.stuckDays>FL.days?'<small class="flag">застрял '+s.stuckDays+' дн.</small>':'')+'</td>'
+    +cols.map(function(w){ var c=s.works[w]; if(!c) return '<td><span class="chip">не начато</span></td>';
+      return '<td><span class="chip '+c.st+'">'+STL[c.st]+'</span>'+(c.step?'<small>шаг '+c.step.k+(c.step.n?' из '+c.step.n:'')+'</small>':'')
+        +(c.hints||c.give?'<small>подск. '+c.hints+(c.give?' · отв. '+c.give:'')+'</small>':'')+'<small>'+esc(ago(c.last,p.now))+'</small></td>'; }).join('')
+    +'<td'+(s.manyHints?' class="flag"':'')+'>'+s.hints+'</td><td>'+s.give+'</td><td'+(s.idleDays==null||s.idleDays>=7?' class="flag"':'')+'>'+esc(ago(s.last,p.now))+'</td></tr>'; }).join('');
+  el.innerHTML=h+'</tbody></table></div>';
+  el.onclick=function(e){ var b=e.target.closest('[data-uid]'); if(b) openCard(b.getAttribute('data-uid')); }; }
+
+/* ── карточка студента ── */
+var MODE={watch:'смотрит разбор',try:'решает сам',dz:'подготовка к ДЗ',sol:'разбор'};
+function okL(x,a,b){ return x.ok?a:b; }
+function evText(x){ switch(x.e){
+  case 'start': return 'начал «Решу сам»';
+  case 'stp': return 'шаг '+x.k+(x.n?' из '+x.n:'')+(x.m&&MODE[x.m]?' · '+MODE[x.m]:'')+(x.h?' · подсказок открыто: '+x.h:'');
+  case 'fin': return 'дошёл до конца разбора'+(x.n?' ('+x.n+' шагов)':'');
+  case 'res': return 'сверка: '+okL(x,'сошлось','не сошлось')+(x.h?' · подсказок '+x.h:'');
+  case 'osr': return 'повтор через неделю: '+okL(x,'сошлось без подсказок','не сошлось');
+  case 'retry': return 'повторная сверка: '+okL(x,'сошлось','не сошлось');
+  case 'fail': return 'ошибка'+(x.k!=null&&x.k>=0?' на шаге '+(x.k+1):'');
+  case 'dzs': return 'открыл вариант'+(x.n?' '+x.n:'');
+  case 'dzchk': return 'сверка листа: '+okL(x,'верно','есть расхождения');
+  case 'dzt': return 'проверочный шаг: '+okL(x,'верно','неверно');
+  case 'rk3res': return 'итог РК3: решено '+(x.r?x.r.length:0)+' из 3';
+  case 'agint': return 'Мармелад: «'+(CLS[x.i]||x.i)+'»'+(x.give?(x.st==='refuse'?' — готовый ответ не дал, повёл по шагам':' — просил готовый ответ'):'')
+    +(x.out?' → следующая сверка: '+(x.out==='ok'?'сошлось':'не сошлось'):'');
+  case 'stuck': return 'долго на шаге '+(x.k||'');
+  case 'self': return 'самопроверка: '+okL(x,'уверен','не уверен');
+  case 'open': return 'открыл задачу';
+  case 'wbs': return 'тетрадь: задача'+(x.n?' '+x.n:'');
+  case 'wbr': return 'тетрадь: отметил результат';
+  default: return x.e; } }
+function curveSVG(c){ if(!c||c.length<2) return '<p class="mut">Пока мало дней для кривой.</p>';
+  var W=600, H=170, L=28, B=22, n=c.length, mx=Math.max(1,c[n-1].started), ma=Math.max(1,Math.max.apply(null,c.map(function(p){ return p.act; })));
+  var X=function(i){ return L+(W-L-6)*i/(n-1); }, Y=function(v){ return 8+(H-B-8)*(1-v/mx); };
+  var line=function(k,col){ return '<polyline fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" points="'+c.map(function(p,i){ return X(i).toFixed(1)+','+Y(p[k]).toFixed(1); }).join(' ')+'"/>'; };
+  var bw=Math.max(1,(W-L-6)/n-1), bars=c.map(function(p,i){ if(!p.act) return ''; var h=(H-B-8)*0.35*p.act/ma; return '<rect x="'+(X(i)-bw/2).toFixed(1)+'" y="'+(H-B-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="var(--line)"/>'; }).join('');
+  var lab='<text x="'+L+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)">'+esc(c[0].d.slice(8,10)+'.'+c[0].d.slice(5,7))+'</text><text x="'+(W-6)+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+esc(c[n-1].d.slice(8,10)+'.'+c[n-1].d.slice(5,7))+'</text>'
+    +'<text x="'+(L-6)+'" y="'+(Y(mx)+4)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+mx+'</text><text x="'+(L-6)+'" y="'+(Y(0)+4)+'" font-size="11" fill="var(--mut)" text-anchor="end">0</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Кривая прогресса: начато '+c[n-1].started+', сдано '+c[n-1].done+', сверено '+c[n-1].ok+'"><line x1="'+L+'" x2="'+(W-6)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="var(--line)"/>'+bars+line('started','var(--mut)')+line('done','var(--blue)')+line('ok','var(--green)')+lab+'</svg>'
+    +'<div class="lg"><span><i style="background:var(--mut)"></i>начато работ</span><span><i style="background:var(--blue)"></i>сдано</span><span><i style="background:var(--green)"></i>сверено</span><span><i style="background:var(--line);height:8px"></i>действий за день</span></div>'; }
+function openCard(uid){ var el=P(); el.innerHTML='<p class="mut">Загрузка…</p>';
+  req('GET','/api/teacher/student?gid='+encodeURIComponent(CUR)+'&uid='+encodeURIComponent(uid)).then(function(d){
+    var s=d.student, ws=Object.keys(d.works||{}).sort(), h='<div class="row" style="margin-top:10px"><button class="btn" id="cback">‹ Все студенты</button><button class="btn pri" id="cmsg">Написать</button></div>'
+      +'<h2>'+esc(s.name)+'</h2><p class="mut">В группе с '+esc(when(s.since))+' · поимённый вид разрешён '+esc(when(s.namedAt))+'. Тексты вопросов Мармеладу не показываются — только классы и исходы.</p>';
+    h+='<div class="works">'+(ws.length?ws.map(function(w){ var c=d.works[w]; return '<div class="wk"><b>'+esc(WL(w))+'</b><span class="chip '+c.st+'">'+STL[c.st]+'</span>'
+      +(c.step?'<small>шаг '+c.step.k+(c.step.n?' из '+c.step.n:'')+(c.step.t&&d.titles[c.step.t]?' · '+esc(d.titles[c.step.t]):'')+'</small>':'')
+      +'<small>сверок '+c.checks+(c.checks?', верных '+c.okn:'')+'</small><small>подсказок '+c.hints+(c.give?' · «дай ответ» '+c.give:'')+'</small><small>'+esc(ago(c.last,d.now))+'</small></div>'; }).join(''):'<p class="mut">Пока нет работы по ДЗ и РК.</p>')+'</div>';
+    h+='<h3>Кривая прогресса</h3><div class="curve">'+curveSVG(d.curve)+'</div>';
+    h+='<h3>Лента работы</h3>'; var last='';
+    if(!d.timeline.length) h+='<p class="mut">Событий пока нет.</p>';
+    else { h+='<ol class="tl">'; d.timeline.forEach(function(x){ var dl=dayL(x.ts); if(dl!==last){ h+='</ol><div class="tld">'+esc(dl)+'</div><ol class="tl">'; last=dl; }
+      h+='<li><time>'+esc(hm(x.ts))+'</time><span><span class="w">'+esc(WL(x.w))+(x.t&&d.titles[x.t]?' · '+esc(d.titles[x.t]):'')+'</span>'+esc(evText(x))+'</span></li>'; }); h+='</ol>'; }
+    el.innerHTML=h; document.getElementById('cback').onclick=function(){ drawRoster(); }; document.getElementById('cmsg').onclick=function(){ TAB='msgs'; tabs(); openThread(uid); };
+    try{ el.scrollIntoView({block:'start'}); }catch(_){}
+  }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p><button class="btn" id="cback">‹ Назад</button>'; document.getElementById('cback').onclick=function(){ loadRoster(); }; }); }
+
+/* ── сообщения и объявления ── */
+function loadInbox(){ var el=P(); el.innerHTML='<p class="mut">Загрузка…</p>';
+  req('GET','/api/teacher/inbox?gid='+encodeURIComponent(CUR)).then(function(d){
+    var h='<div class="card"><h3>Объявление всей группе</h3><textarea id="atext" maxlength="2000" placeholder="Например: РК3 в пятницу, ауд. 501. Повторите построение натуральной величины." aria-label="Текст объявления"></textarea>'
+      +'<div class="row" style="margin-top:8px"><button class="btn pri" id="asend" disabled>Отправить всей группе</button><span id="ares"></span></div>'
+      +((d.ann||[]).length?'<details style="margin-top:8px"><summary class="mut">Прошлые объявления ('+d.ann.length+')</summary>'+d.ann.map(function(a){ return '<div class="ann"><small class="mut">'+esc(when(a.ts))+'</small><br>'+esc(a.text)+'</div>'; }).join('')+'</details>':'')+'</div>';
+    h+='<h2>Переписка</h2>'+(d.threads.length?'<div class="thl">'+d.threads.map(function(t){ return '<button data-th="'+esc(t.uid)+'"><span><b>'+esc(t.name)+'</b><small>'+(t.named?'поимённый вид':'написал(а) сам(а)')+' · '+(t.lastFrom==='s'?'студент':'вы')+' · '+esc(when(t.last))+'</small></span>'
+      +(t.unread?'<span class="badge">'+t.unread+'</span>':'')+'</button>'; }).join('')+'</div>':'<p class="mut">Сообщений пока нет. Студенты пишут из окна Мармелада («Преподавателю») или со страницы группы.</p>')
+      +'<p class="mut" style="font-size:13px">Написать первым можно студенту с поимённым видом — кнопка «Написать» в его карточке. Каждое сообщение и просмотр переписки записываются в журнал доступа (без текста).</p>';
+    el.innerHTML=h; var ta=document.getElementById('atext'), go=document.getElementById('asend');
+    ta.oninput=function(){ go.disabled=!ta.value.trim(); };
+    go.onclick=function(){ if(!confirm('Отправить объявление всем студентам группы?')) return; go.disabled=true;
+      req('POST','/api/teacher/announce',{gid:CUR,text:ta.value}).then(loadInbox).catch(function(e){ go.disabled=false; document.getElementById('ares').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
+    el.querySelector('.thl')&&(el.querySelector('.thl').onclick=function(e){ var b=e.target.closest('[data-th]'); if(b) openThread(b.getAttribute('data-th')); });
+  }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
+function openThread(uid){ var el=P(); el.innerHTML='<p class="mut">Загрузка…</p>';
+  req('GET','/api/teacher/thread?gid='+encodeURIComponent(CUR)+'&uid='+encodeURIComponent(uid)).then(function(d){ refreshMe();
+    el.innerHTML='<div class="row" style="margin-top:10px"><button class="btn" id="tback">‹ Все сообщения</button>'+(d.student.named?'<button class="btn" id="tcard">Карточка студента</button>':'')+'</div>'
+      +'<h2>'+esc(d.student.name)+'</h2>'+(d.student.named?'':'<p class="mut">Студент не включал поимённый вид: вы видите только то, что он сам написал.</p>')
+      +'<div class="thr">'+(d.msgs.length?d.msgs.map(function(m){ return msgHTML(m,m.from==='t'); }).join(''):'<p class="mut">Сообщений пока нет.</p>')+'</div>'
+      +'<textarea id="rtext" maxlength="1000" placeholder="Ответ студенту" aria-label="Ответ студенту"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" id="rsend" disabled>Ответить</button><span id="rres"></span></div>';
+    document.getElementById('tback').onclick=loadInbox; var tc=document.getElementById('tcard'); if(tc) tc.onclick=function(){ TAB='names'; tabs(); openCard(uid); };
+    var ta=document.getElementById('rtext'), go=document.getElementById('rsend'); ta.oninput=function(){ go.disabled=!ta.value.trim(); };
+    go.onclick=function(){ go.disabled=true; req('POST','/api/teacher/msg',{gid:CUR,uid:uid,text:ta.value}).then(function(){ openThread(uid); }).catch(function(e){ go.disabled=false; document.getElementById('rres').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
+  }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p><button class="btn" id="tback">‹ Назад</button>'; document.getElementById('tback').onclick=loadInbox; }); }
+
 function route(){ var h=location.hash, m=/^#join\/([A-Za-z0-9]{8})$/.exec(h);
-  if(m) return join(m[1].toUpperCase()); if(h==='#group') return myGroup(); return teacher(); }
+  if(m) return join(m[1].toUpperCase()); if(h==='#group'||h==='#msgs') return myGroup(); return teacher(); }
 window.addEventListener('hashchange',route); route();
 })();
 </script>

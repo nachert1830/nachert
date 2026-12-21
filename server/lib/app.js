@@ -445,7 +445,7 @@ function createApp(o){
       sessions:ses.map(s=>({createdAt:s.createdAt,lastSeen:s.lastSeen,expiresAt:s.expiresAt,current:s.id===S.h})),
       loginLog:logs.map(x=>({ts:x.ts,method:x.method,ok:x.ok,reason:x.reason,ip:x.ip})),feedback:fb.map(f=>({ts:f.ts,feature:f.feature,mood:f.mood,text:f.text,reply:f.reply||null})),
       questions:qs.map(q=>({createdAt:q.createdAt,src:q.src,messages:q.msgs.map(m=>({from:m.from==='a'?'поддержка':'вы',text:m.text,photo:!!m.img,ts:m.ts}))})),
-      tutor:await TUTOR.exportOf(store,u.id)};
+      tutor:await TUTOR.exportOf(store,u.id), ...(cfg.teacher&&cfg.teacher.panel?{teacherGroup:await TEACH.exportOf(store,u.id)}:{})};
     return H.json(200,out,{'Content-Disposition':'attachment; filename="nachert-club-my-data.json"'}); };
 
   A['POST /api/me/delete']=async(req,S)=>{ const b=body(req); if(b.confirm!=='УДАЛИТЬ') fail(400,'Подтвердите удаление словом УДАЛИТЬ.');
