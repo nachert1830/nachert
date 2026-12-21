@@ -47,6 +47,72 @@ async function run() {
         if (r.snap) B(dev.name + ': снимок главной исчезает после отрисовки', 'data-snap=' + r.snap);
         if (dev.name === 'телефон' && !early) B(dev.name + ': снимок главной виден до запуска кода', 'нет');
         await c1.close(); }
+      /* 21.12, проба «реши сам» (new/probe.js, метрики «учит ли»): вход есть, сервер — подставной (CLUB_API → /fakeapi на локальном сервере;
+         наружу — ни одного запроса: всё не с локального сервера обрывается). Карточка в окне Мармелада: условие новой задачи,
+         «Решить» → шаг РК3 в «Решу сам» с вариантом сервера, без подсказок (вопрос Мармеладу не уходит), исход с seed — в /api/agent/*;
+         в режиме РК преподавателя карточки нет. Снимки — PROBE_SHOTS=папка. */
+      for (const rk of [false, true]) {
+        const RKL = require('../server/lib/rk3'), GEN = require('../server/lib/rk3/gen'), FAKE = base + '/fakeapi', SEED = 1234, sent = [];
+        const task = (id, sd) => { const q = GEN.make(id, sd || SEED, false), T = GEN.TOP(id); return { T: JSON.parse(JSON.stringify(Object.assign({}, T, { x: !!T.x }))), Q: RKL.qsFor(id, q), q: RKL.ser(q), ans: q.ans }; };
+        const cp = await br.newContext(dev.o), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+        await cp.route(() => true, async r => { const u = new URL(r.request().url()), m = r.request().method();
+          if (u.origin !== base) return r.abort();
+          if (!u.pathname.startsWith('/fakeapi/')) { if (u.pathname === '/lk/config.js') return r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.CLUB_API='" + FAKE + "';" }); return r.fallback(); }
+          u.pathname = u.pathname.slice(8);
+          if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+          const j = (st, b) => r.fulfill({ status: st, contentType: 'application/json', headers: H, body: JSON.stringify(b) });
+          if (u.pathname === '/api/agent/cfg') return j(200, { out: 1, agent: 1, bridge: 0, xfer: { t: 'perp', seed: SEED, text: 'Новая задача того же типа, что ты уже решал. Без подсказок — так видно, чему ты научился.' } });
+          if (u.pathname === '/api/rk3/task') { const d = task(u.searchParams.get('id'), +u.searchParams.get('seed')); delete d.ans; return j(200, d); }
+          if (u.pathname === '/api/group/me') return j(200, { group: rk ? { name: 'Группа', ctrl: { to: Date.now() + 36e5 }, named: null, unread: 0 } : null });
+          if (/^\/api\/(agent\/(ev|out|iss)|rk3\/ask|agent\/(turn|ask)|marmelad)/.test(u.pathname)) { sent.push({ path: u.pathname, body: r.request().postData() || '' }); return j(200, { ok: true, n: 0 }); }
+          return j(404, { error: 'нет' }); });   /* не 401: на 401 сайт выходит из аккаунта */
+        await cp.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1'); localStorage.setItem('nch_consent', '1'); localStorage.setItem('lk_tok', JSON.stringify('t'.repeat(32))); localStorage.setItem('mm_cloud_ok', '1'); } catch (e) {} });
+        const pp = await cp.newPage(), perr = [], shot = async n => { if (process.env.PROBE_SHOTS) { fs.mkdirSync(process.env.PROBE_SHOTS, { recursive: true }); await pp.screenshot({ path: path.join(process.env.PROBE_SHOTS, (dev.name === 'телефон' ? 'phone' : 'laptop') + '-' + n + '.png') }); } };
+        pp.on('pageerror', e => perr.push(e.message));
+        const P = 'проба «реши сам»' + (rk ? ' (режим РК)' : '') + ': ';
+        await pp.goto(base + '/new/#/ng/rk3/p/fig', { waitUntil: 'load' }); await pp.waitForTimeout(2000);
+        await pp.evaluate(() => window.RK3T && RK3T.open({})); await pp.waitForTimeout(1500);
+        const card = pp.locator('[data-probe-card]');
+        if (rk) { if (await card.count()) B(dev.name + ': ' + P + 'карточки нет', 'карточка видна во время контрольной'); await shot('rk'); }
+        else {
+          if (!(await card.isVisible().catch(() => false))) B(dev.name + ': ' + P + 'карточка в окне Мармелада', 'не видно');
+          else {
+            const tx = await card.innerText(); if (!/Реши сам/.test(tx) || !/Решить/.test(tx)) B(dev.name + ': ' + P + 'текст карточки', tx.slice(0, 200));
+            if (!(await pp.locator('[data-probe-card] .rk3t-pr-c').count()) || /Составляю/.test(tx)) B(dev.name + ': ' + P + 'условие новой задачи', 'нет условия');
+            const ov = await pp.evaluate(() => { const c = document.querySelector('[data-probe-card]'), w = document.querySelector('.rk3t'), a = c.getBoundingClientRect(), b = w.getBoundingClientRect(); return a.left < b.left - 1 || a.right > b.right + 1 || document.documentElement.scrollWidth > innerWidth + 1; });
+            if (ov) B(dev.name + ': ' + P + 'карточка в пределах окна, без горизонтальной прокрутки', 'вылезает');
+            await shot('1-offer');
+            await pp.locator('[data-probe-card] [data-probe="go"]').click(); await pp.waitForTimeout(2000);
+            const cx = await pp.evaluate(() => { const c = window.RK3P && RK3P.tutorCtx(); return { h: location.hash, probe: !!(c && c.probe), seed: c && c.seed }; });
+            if (cx.h !== '#/ng/rk3/p/perp' || !cx.probe || cx.seed !== SEED) B(dev.name + ': ' + P + '«Решить» открывает вариант сервера в «Решу сам»', JSON.stringify(cx));
+            /* решаем: «Начать», вопросы-прогнозы, «Сверить» по шагам — без подсказок; в конце число с листа */
+            const ans = task('perp').ans; let hintSeen = false;
+            for (let i = 0; i < 40; i++) {
+              if (await pp.locator('#view [data-shint] >> visible=true').count()) hintSeen = true;
+              const nf = pp.locator('#view [data-snum] >> visible=true');
+              if (await nf.count()) { await nf.locator('input').fill(String(ans).replace('.', ',')); await nf.locator('button[type=submit], button').first().click(); await pp.waitForTimeout(800); break; }
+              const qa = pp.locator('#view [data-qkey] [data-qa] >> visible=true'); if (await qa.count()) { await qa.first().click(); await pp.waitForTimeout(250); continue; }
+              const go = pp.locator('#view [data-sstep="1"] >> visible=true'); if (await go.count()) { await go.first().click(); await pp.waitForTimeout(250); continue; }
+              break; }
+            if (hintSeen) B(dev.name + ': ' + P + 'без подсказок', 'кнопка «Подсказка» видна');
+            await pp.evaluate(() => window.AGW && AGW.flush()); await pp.waitForTimeout(1200);
+            const res = sent.filter(x => /agent\/(ev|out)/.test(x.path)).map(x => { try { return JSON.parse(x.body).ev || []; } catch (e) { return []; } }).flat().filter(x => x.e === 'res' && x.t === 'perp');
+            if (!res.some(x => x.seed === SEED && x.h === 0 && typeof x.v === 'number')) B(dev.name + ': ' + P + 'исход с вариантом и числом — на сверку ядром', JSON.stringify(res).slice(0, 200));
+            await pp.evaluate(() => window.RK3T && RK3T.open({})); await pp.waitForTimeout(800);
+            const before = sent.length; await pp.evaluate(() => window.RK3T && RK3T.ask('Подскажи, с чего начать?', {})); await pp.waitForTimeout(800);
+            const dm = await pp.evaluate(() => { const c = document.querySelector('[data-probe-card]'); return c ? c.dataset.m : ''; });
+            if (dm !== 'done') B(dev.name + ': ' + P + 'после сверки — «засчитано»', dm || 'карточки нет');
+            await shot('3-done');
+            /* пока проба не сверена: вопрос Мармеладу не уходит на сервер */
+            await pp.evaluate(s => { const p = window.RK3P; p.probe({ t: 'perp', seed: s + 1 }); }, SEED); await pp.waitForTimeout(1500);
+            const b2 = sent.length; await pp.evaluate(() => { RK3T.open({}); RK3T.ask('Дай подсказку', {}); }); await pp.waitForTimeout(1000);
+            if (sent.slice(b2).some(x => /ask|turn|marmelad/.test(x.path))) B(dev.name + ': ' + P + 'во время пробы Мармелад не подсказывает', 'вопрос ушёл на сервер');
+            const lt = await pp.evaluate(() => { const l = document.querySelector('.rk3t [data-log]'); return l ? l.innerText : ''; });
+            if (!/проба «реши сам»/.test(lt)) B(dev.name + ': ' + P + 'Мармелад объясняет, что это проба', lt.slice(-200));
+            await shot('2-solving'); void before;
+          } }
+        if (perr.length) B(dev.name + ': ' + P + 'без ошибок JS', perr.slice(0, 3).join(' | '));
+        await cp.close(); }
       const ctx = await br.newContext(dev.o);
       await ctx.route(u => !u.href.startsWith(base), r => /apigw\.yandexcloud\.net/.test(r.request().url())
         ? r.fulfill({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"error":"нужен вход"}' }) : r.abort());

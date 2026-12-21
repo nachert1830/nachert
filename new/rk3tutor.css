@@ -272,3 +272,18 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
   /* плашка cookie — слева от окна Мармелада, кнопки не перекрыты */
   html.rk3t-open:not(.rk3t-full) .ckn{right:calc(var(--rk3tw) + 32px);left:68px}
 }
+/* проба «реши сам» (probe.js): карточка над разговором; не растягивает окно — условие сворачивается в 4 строки */
+.rk3t-pr{flex:none;margin:8px 12px 0;padding:10px 12px;border-radius:14px;border:1px solid var(--line2,#d0d8e6);background:var(--surf2,#f4f7fc);color:var(--ink,#1d2740);font:14px/1.4 var(--sans,system-ui)}
+.rk3t-pr p{margin:0 0 6px}
+.rk3t-pr .rk3t-pr-t{font-weight:700;font-size:15px}
+.rk3t-pr .rk3t-pr-k{font-weight:600;color:var(--ink2,#33405e)}
+.rk3t-pr .rk3t-pr-c{display:-webkit-box;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink2,#33405e);font-size:13px}
+.rk3t-pr .rk3t-pr-w{opacity:.7}
+.rk3t-pr-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rk3t-pr-b button{min-height:40px;padding:0 16px;border-radius:10px;font:600 14px var(--sans,system-ui);cursor:pointer}
+.rk3t-pr-go{border:0;background:var(--acc,#1e6fd9);color:#fff}
+.rk3t-pr-b button:focus-visible{outline:2px solid var(--acc,#1e6fd9);outline-offset:2px}
+.rk3t-pr-no{border:1px solid var(--line2,#d0d8e6);background:var(--surf,#fff);color:var(--ink2,#33405e)}
+.rk3t-pr[data-m="solving"]{background:var(--surf,#fff);border-style:dashed}
+.rk3t.min .rk3t-pr{display:none}
+@media (max-width:420px){.rk3t-pr{margin:6px 8px 0}.rk3t-pr-b button{flex:1}}

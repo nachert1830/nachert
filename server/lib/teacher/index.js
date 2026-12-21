@@ -229,7 +229,10 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
     for(const x of ws){ const r=await get('tgs|'+g.gid,x); if(r&&r.n!=null) rec[x]=+r.n; else await put({h:'tgs|'+g.gid, r:x, n:cohortOf(ms,x), at:t}); }
     const from=Math.min.apply(null,ws.map(weekStart)), lids=new Set(); ms.forEach(m=>(m.lids||[]).forEach(l=>lids.add(l)));
     const rows=lids.size?await store.scan('lab',x=>lids.has(x.lid)&&x.ts>=from):[];
-    return aggregate(rows,ms,{k,now:t,week:w,rec,named:new Set(ms.filter(named).map(m=>m.uid))}); }
+    const A=aggregate(rows,ms,{k,now:t,week:w,rec,named:new Set(ms.filter(named).map(m=>m.uid))});
+    /* «Учит ли Мармелад» (agent/effect, ночной проход): блок недели ≤ выбранной, только агрегаты; ячейки < K и вычитание поимённых скрыты при расчёте */
+    try{ const eff=await require('../agent/effect/night').groupBlock(store,g.gid,ms,avail.slice(avail.indexOf(w))); if(eff) A.effect=eff; }catch(e){}
+    return A; }
   A['GET /api/teacher/panel']=async(req,S)=>{ const q=req.query||{}, g=await myGroup(S,String(q.gid||'')), week=weekQ(q); await limit('tpan',S.user.id,120,3600);
     await audit(S,g.gid,'panel',{week}); const A0=await data(g,week);
     return json(200,Object.assign({group:{gid:g.gid,name:g.name}},A0)); };
@@ -348,4 +351,4 @@ async function exportOf(store,uid){ try{ const cur=await store.get(IX,{h:'tmu|'+
 /* ИИ-маршруты, закрытые режимом РК для студента группы в окне контрольной (сверено с реестром маршрутов lib/app.js; тест — teacher.test.js) */
 const AI_ROUTES=['POST /api/marmelad','POST /api/rk3/ask','POST /api/mm/ask','POST /api/mm/sheet','POST /api/tutor/chat','POST /api/agent/turn','POST /api/agent/ask','POST /api/eyes'];
 
-module.exports={fromEnv, register, aggregate, toCsv, forget, exportOf, weekOf, weekStart, doneWeeks, AI_ROUTES, SEES, NOT_SEES, NAMED_SEES, NAMED_VER, CONSENT_VER, K};
+module.exports={fromEnv, register, aggregate, toCsv, forget, exportOf, weekOf, weekStart, doneWeeks, named, joinT, cohortOf, AI_ROUTES, SEES, NOT_SEES, NAMED_SEES, NAMED_VER, CONSENT_VER, K};

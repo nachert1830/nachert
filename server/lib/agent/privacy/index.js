@@ -24,7 +24,7 @@ const DEF=Object.freeze({days:3*365, lactBack:30, salt:require('../runtime/ledge
 /* обезличиваются (поле убирается), а не удаляются: статистика многих учеников */
 const STRIP_H=/^(rew)\|/;
 /* ключи ag_ix по ученику: h = префикс + sid */
-const BY_SID=['sid','ui','cons','consl','bsid','bkey','bpos','epl','boss','cold','rcp','amem'];   /* amem — память вопросов (ask/memory.js, T5) */
+const BY_SID=['sid','ui','cons','consl','bsid','bkey','bpos','epl','boss','cold','rcp','amem','efw','xfr','efk'];   /* amem — память вопросов (ask/memory.js, T5); efw, xfr, efk — метрики эффекта (effect/probe.js) */
 
 /* тот же псевдоним, что у учёта варианта (runtime/ledger.js; соль — AGENT_HASH_SALT) */
 const alias=(sid,salt)=>'a_'+crypto.createHash('sha256').update(String(salt||DEF.salt)+'|'+String(sid)).digest('hex').slice(0,12);

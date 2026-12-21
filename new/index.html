@@ -5815,7 +5815,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
 <link rel="stylesheet" href="night.css?v=6"><link rel="stylesheet" href="door.css?v=2">
-<link rel="stylesheet" href="rk3tutor.css?v=19">
+<link rel="stylesheet" href="rk3tutor.css?v=20">
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
@@ -30647,9 +30647,11 @@ function qHTML(key,Q,q){ const o=QV(Q.o,q), a=CUR.ans[key], ord=qOrder(key,o.len
    Б и В — сверка построения по пунктам: «сошлось» можно нажать, только отметив все пункты. Шаг засчитывается только при «сошлось» */
 const TOL=1.5;
 const numAns=q=>false;   /* 14.12: числовых ответов нет нигде — только самопроверка «сошлось / не сошлось» (решение владельца); было: число в мм с допуском */
+/* 21.12: исключение — проба «реши сам» (new/probe.js): число с листа, его сверяет ядро на сервере (иначе исход — самоотчёт и в метрики не идёт) */
+const numP=q=>numAns(q)||!!(CUR&&CUR.probe&&q&&q.ask&&Number.isFinite(+q.ans));
 const fmt1=v=>String(Math.round(v*10)/10).replace('.',',');
 function selfHTML(q){
-  if(numAns(q)) return `<form class="rk3-q rk3-num" data-snum><p class="rk3-qq">${esc(q.ask)} — сколько получилось на твоём листе?</p>
+  if(numP(q)) return `<form class="rk3-q rk3-num" data-snum><p class="rk3-qq">${esc(q.ask)} — сколько получилось на твоём листе?</p>
     <p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="мм" maxlength="8"><button type="submit" class="btn pri">Проверить</button></p>
     <p class="rk3-num-t">Измерь линейкой натуральную величину. Допуск ±${fmt1(TOL)} мм.</p><p class="rk3-err" role="alert"></p></form>`;
   const L=q.steps.map(x=>lead(x.t)[0]);
@@ -30666,7 +30668,7 @@ function solHTML(id){ const q=CUR.sq, k=CUR.k, N=q.steps.length, T=TOP(id), nx=n
   if(k<0){ txt=(tr?'<p><b>Реши на листе сам.</b> Начерти по данным ниже в натуральную величину (1 : 1), на каждом шаге построй, потом сверь.</p>'+dat:'')+(Q.pre?qHTML('pre',Q.pre,q):''); hasQ=!!Q.pre&&CUR.ans.pre==null; }
   else if(!rev){ const xs=q.steps[k].x, hl=CUR.hint[k]||0;
     /* подсказка в две ступени: 1 — зачем шаг (без построения), 2 — как начертить по действиям; готовый чертёж — только «Сверить» */
-    txt=`<p><b>Шаг ${k+1} из ${N}.</b> Построй на листе, потом сверь.</p>`+dat+(hl?`<p class="rk3-hint">Подсказка: ${xs&&xs.goal?esc(xs.goal):lead(q.steps[k].t)[0]}</p>`:`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint>Подсказка</button></p>`)
+    txt=`<p><b>Шаг ${k+1} из ${N}.</b> Построй на листе, потом сверь.</p>`+dat+(CUR.probe?`<p class="rk3-hb rk3-probe">Проба «реши сам» — без подсказок.</p>`:hl?`<p class="rk3-hint">Подсказка: ${xs&&xs.goal?esc(xs.goal):lead(q.steps[k].t)[0]}</p>`:`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint>Подсказка</button></p>`)
       +(hl>=2&&xs&&xs.how?`<ol class="rk3-xh rk3-hint">${xs.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>`:hl===1&&xs&&xs.how?`<p class="rk3-hb"><button type="button" class="rkp-ansb" data-shint2>Как начертить?</button></p>`:''); }
   else { const wq=!tr&&Q.why&&QV(Q.why.k,q)===k;
     if(wq&&CUR.ans.why==null){ txt=qHTML('why',Q.why,q); hasQ=true; }
@@ -30729,7 +30731,8 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   { const s0=getS(), t0=tState(s0,id); if(!t0.h){ t0.h=1; setS(s0); } }   /* «Как решать» — у помощника: шаг засчитан при входе */
   /* новая задача — с сервера: пока идёт запрос, на месте чертежа «Составляю задачу…» */
   /* трудность: выбрал движок (кнопка) или «на грани умения» по движку; без движка — как раньше, наугад */
-  const fresh=(mode,k,pk)=>{ const seed=newSeed(), hard=mode==='try'&&(pk?!!pk.hard:hardOf(id)); Object.assign(CUR,{seed,hard,pk:pk||CUR.pk&&mode==='try'?1:0,sq:null,Q:null,err:null,mode,k,ans:{},ord:{},rev:{},hint:{},self:null,t0:Date.now()});
+  /* проба «реши сам» (new/probe.js → RK3P.probe): вариант задал сервер (seed), обычной трудности, без подсказок */
+  const fresh=(mode,k,pk)=>{ const pr=!!(pk&&pk.probe&&mode==='try'), seed=pr?pk.seed:newSeed(), hard=!pr&&mode==='try'&&(pk?!!pk.hard:hardOf(id)); Object.assign(CUR,{seed,hard,probe:pr?1:0,pk:pk||CUR.pk&&mode==='try'?1:0,sq:null,Q:null,err:null,mode,k,ans:{},ord:{},rev:{},hint:{},self:null,t0:Date.now()});
     if(mode==='try') try{ window.LABC&&LABC.ev('start',{t:id,sd:(seed>>>0).toString(36)}); }catch(_){}
     try{ window.LABUI&&LABUI.open(CUR,id,mode); }catch(_){}   /* S4: «Смотрю» открыт — watch */
     loadTask(id,seed,hard).then(d=>{ if(!CUR||CUR.id!==id||CUR.seed!==seed) return; CUR.sq=d.q; CUR.Q=d.Q; },e=>{ if(!CUR||CUR.id!==id||CUR.seed!==seed) return;
@@ -30802,8 +30805,9 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
       try{ TRACK('rk3q',{id,q:key,ok:a===0?1:0}); const st=tState(getS(),id), prev=lastDay(st); if(key==='pre'&&tDone(st)&&prev&&day()-prev>=7) TRACK('osr',{kind:'rk3pre-'+id,ok:a===0?1:0}); }catch(_){}
       upd(); }));
     const fin=ok=>{ CUR.self=ok;
-      if(/* S4: повтор того же варианта — retry, не res */window.LABUI&&LABUI.onFin(CUR,id,ok,CUR.sq&&numAns(CUR.sq)?'num':'self',mark,()=>{ const p=pickOf(), T2=p&&p.id&&TOP(p.id); return T2?{id:T2.id,t:T2.t}:{id,t:T.t}; })) return;
-      addRes(id,ok,Object.keys(CUR.hint).length,{x:CUR.hard,sec:CUR.t0?(Date.now()-CUR.t0)/1000:0,src:CUR.sq&&numAns(CUR.sq)?1:0,pk:CUR.pk,sd:(CUR.seed>>>0).toString(36),seed:CUR.seed>>>0,v:CUR.sq&&numAns(CUR.sq)&&typeof CUR.num==='number'?CUR.num:undefined}); mark('sol'); if(ok) mark('ok'); };
+      if(/* S4: повтор того же варианта — retry, не res; проба — всегда res */!CUR.probe&&window.LABUI&&LABUI.onFin(CUR,id,ok,CUR.sq&&numP(CUR.sq)?'num':'self',mark,()=>{ const p=pickOf(), T2=p&&p.id&&TOP(p.id); return T2?{id:T2.id,t:T2.t}:{id,t:T.t}; })) return;
+      addRes(id,ok,Object.keys(CUR.hint).length,{x:CUR.hard,sec:CUR.t0?(Date.now()-CUR.t0)/1000:0,src:CUR.sq&&numP(CUR.sq)?1:0,pk:CUR.pk,sd:(CUR.seed>>>0).toString(36),seed:CUR.seed>>>0,v:CUR.sq&&numP(CUR.sq)&&typeof CUR.num==='number'?CUR.num:undefined}); mark('sol'); if(ok) mark('ok');
+      if(CUR.probe) try{ window.PROBE&&PROBE.done({t:id, seed:CUR.seed>>>0, ok}); }catch(_){} };
     const nf=v.querySelector('[data-snum]'); if(nf&&!BND.has(nf)){ BND.add(nf); nf.addEventListener('submit',e=>{ e.preventDefault(); const inp=nf.querySelector('input'), er=nf.querySelector('.rk3-err'), x=parseFloat(String(inp.value).replace(',','.').replace(/[^\d.]/g,''));
       if(!(x>0&&x<1000)){ er.textContent='Введи число в миллиметрах, например 34,5'; inp.focus(); return; }
       CUR.num=x; const ok=Math.abs(x-CUR.sq.ans)<=TOL+1e-9; fin(ok); try{ TRACK('rk3q',{id,q:'num',ok:ok?1:0}); FX.buzz(ok?[10,40,10]:20); }catch(_){} upd(); }); }
@@ -30984,7 +30988,7 @@ function tutorCtx(){ const h=location.hash||'';
     d3:(L,o)=>{ const q=EX.qs.find(x=>x.L===L); return q?open3d(q,EX.t1?(o&&o.k!=null?o.k:q.steps.length):0,Object.assign({by:'tutor'},o||{},EX.t1?{}:{cap:0})):false; }}:null;
   if(!CUR||!CUR.sq||h!==HR('ng','rk3','p',CUR.id)) return null;
   const T=TOP(CUR.id), k=CUR.k==null?-1:CUR.k;
-  return {kind:'topic',id:CUR.id,seed:CUR.seed,hard:!!CUR.hard,k,mode:CUR.mode==='try'?'try':'watch',rev:k>=0&&(CUR.mode!=='try'||!!CUR.rev[k]),N:CUR.sq.steps.length,
+  return {kind:'topic',id:CUR.id,seed:CUR.seed,hard:!!CUR.hard,probe:!!CUR.probe,k,mode:CUR.mode==='try'?'try':'watch',rev:k>=0&&(CUR.mode!=='try'||!!CUR.rev[k]),N:CUR.sq.steps.length,
     title:T.t,num:NUM(T),cond:CUR.sq.cond,step:k>=0?CUR.sq.steps[k].t:null,x:k>=0?CUR.sq.steps[k].x||null:null,T,Q:CUR.Q||{},free:isOpen(CUR.id),go:CUR.go||null,ans:CUR.ans||{},hint:CUR.hint||{},me:meOf(),
     d3:has3d(CUR.sq)?o=>{ const kk=CUR.k, rv=CUR.mode!=='try'||kk<0||!!CUR.rev[kk]; const k3=o&&o.k!=null?o.k:kk<0?0:rv?kk+1:kk;
       /* «Решу сам» до сверки — не дальше уже открытого */
@@ -31002,10 +31006,17 @@ function view(v,r){ const it=r.item;
   if(it==='r') return rulesView(v);
   if(it){ redir(HR('ng','rk3')); return ''; }
   return hubView(v); }
+/* проба «реши сам» (new/probe.js): тема и вариант от сервера → страница шага в «Решу сам» с этим вариантом, без подсказок.
+   false — темы нет или она закрыта (нет доступа): карточка остаётся как была */
+function probe(p){ if(!p||!TOP(p.t)||!isOpen(p.t)||!(Number.isInteger(p.seed)&&p.seed>=1)) return false;
+  if(CUR&&CUR.id===p.t){ if(CUR.probe&&CUR.seed===p.seed) return true; CUR=null; } delete CURS[p.t];
+  PICK={kind:'step', id:p.t, mode:'try', seed:p.seed, probe:1, at:Date.now()}; const h=HR('ng','rk3','p',p.t);
+  if(location.hash===h){ const v=document.getElementById('view'); if(v) topicView(v,p.t); return true; }   /* тот же адрес — роутер не перерисует сам */
+  if(typeof nav==='function') nav(h); else location.hash=h; return true; }
 /* текущий РК: после недели РК2 «РК» в меню ведёт на РК3 */
 function curHref(){ try{ return RKS.current().n===3?HR('ng','rk3'):HR('ng','rk2'); }catch(e){ return HR('ng','rk2'); } }
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':MAIN.length+' шагов · пробный РК3'; }catch(e){ return ''; } }
-return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,readyPct,readyOf,pickOf,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,paidHint,loadTask,loadTicket,loadSet,link,tutorCtx,
+return {open3d,has3d,TOPICS,MAIN,EXTRA,GR,FREE,progress,readyPct,readyOf,pickOf,plan,prnItem,prnTicket,figHTML,figItems,view,hubView,topicView,examView,buyView,curHref,mini,QS,access,paid,paidHint,loadTask,loadTicket,loadSet,link,tutorCtx,probe,
   _:{getS,setS,KEY,eopt,tDone,tSeen,PER,dueDay,addRes,lead,IV,cur:()=>CUR,TOL}};
 })();
 
@@ -39517,8 +39528,8 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="guide.js?v=16" defer></script>
 <!-- 03.12: Мармелад — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="tutorstar.js?v=2" defer></script>
-<script src="rk3tutor.js?v=29" defer></script>
-<script src="askteach.js?v=1" defer></script><!-- «Спросить преподавателя» в окне Мармелада (группа преподавателя, TEACHER_PANEL) -->
+<script src="rk3tutor.js?v=30" defer></script>
+<script src="askteach.js?v=2" defer></script><script src="probe.js?v=1" defer></script><!-- проба «реши сам» в окне Мармелада (метрики «учит ли», AGENT_TRANSFER) --><!-- «Спросить преподавателя» в окне Мармелада (группа преподавателя, TEACHER_PANEL) -->
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=7" defer></script>
 <script src="lab.js?v=7" defer></script>

@@ -7,9 +7,9 @@
 <!-- build -->
 | сборка | значение |
 |---|---|
-| коммит, из которого собрана карточка | `3e0e88395bda4bdbf53c047a2ff157acadce1322` |
+| коммит, из которого собрана карточка | `895648b137c9b012d490a3263eef550cba44d713` |
 | дата сборки | 2026-12-21 |
-| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `dd1c14f5074fcc22` |
+| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `c32919898f6c4b2b` |
 | версия в `server/package.json` | не задана |
 <!-- /build -->
 
@@ -88,15 +88,15 @@
 
 | флаг | по умолчанию | прод | что делает | где читается |
 |---|---|---|---|---|
-| `AGENT_ENGAGE` | набор policy/engage.js | var (пусто) (`.github/workflows/club.yml:142`) | механики вовлечения; off — все выкл., список — ровно эти | `server/lib/agent/route.js:104` |
-| `AGENT_EXAM_AT` | пусто | var (пусто) (`.github/workflows/club.yml:147`) | дата экзамена для планирования повторения | `server/lib/agent/route.js:103` |
-| `AGENT_FEAT_OFF` | пусто | var (пусто) (`.github/workflows/club.yml:141`) | список частей признаков поведения, которые выключить | `server/lib/agent/route.js:73` |
-| `AGENT_HOLD` | 10 | 10 (`.github/agent-flags.env:7`) | % контроля внутри доли (без агента) для выключателя вреда; 0–50 | `server/lib/agent/route.js:106` |
-| `AGENT_ISSUE` | выкл | не задан | строгая выдача варианта задачи сервером | `server/lib/agent/route.js:78` |
-| `AGENT_NAV` | выкл | 0 (`.github/agent-flags.env:12`) | навигатор к РК | `server/lib/agent/route.js:104` |
-| `AGENT_OUT` | выкл | 1 (`.github/agent-flags.env:8`) | браузер шлёт исходы сверок всех учеников (контроль выключателя) | `server/lib/agent/route.js:78` |
-| `AGENT_SHARE` | 100 | 100 (`.github/agent-flags.env:6`) | доля учеников (%) со стабильным жребием по id; 0 — агент выключен для всех | `server/lib/agent/route.js:78` |
-| `AGENT_V2` | выкл | 1 (`.github/workflows/club.yml:138`) | маршруты /api/agent/*; без флага маршрутов нет | `server/lib/agent/route.js:72` |
+| `AGENT_ENGAGE` | набор policy/engage.js | var (пусто) (`.github/workflows/club.yml:142`) | механики вовлечения; off — все выкл., список — ровно эти | `server/lib/agent/route.js:105` |
+| `AGENT_EXAM_AT` | пусто | var (пусто) (`.github/workflows/club.yml:147`) | дата экзамена для планирования повторения | `server/lib/agent/route.js:104` |
+| `AGENT_FEAT_OFF` | пусто | var (пусто) (`.github/workflows/club.yml:141`) | список частей признаков поведения, которые выключить | `server/lib/agent/route.js:74` |
+| `AGENT_HOLD` | 10 | 10 (`.github/agent-flags.env:7`) | % контроля внутри доли (без агента) для выключателя вреда; 0–50 | `server/lib/agent/route.js:107` |
+| `AGENT_ISSUE` | выкл | не задан | строгая выдача варианта задачи сервером | `server/lib/agent/route.js:79` |
+| `AGENT_NAV` | выкл | 0 (`.github/agent-flags.env:12`) | навигатор к РК | `server/lib/agent/route.js:105` |
+| `AGENT_OUT` | выкл | 1 (`.github/agent-flags.env:8`) | браузер шлёт исходы сверок всех учеников (контроль выключателя) | `server/lib/agent/route.js:79` |
+| `AGENT_SHARE` | 100 | 100 (`.github/agent-flags.env:6`) | доля учеников (%) со стабильным жребием по id; 0 — агент выключен для всех | `server/lib/agent/route.js:79` |
+| `AGENT_V2` | выкл | 1 (`.github/workflows/club.yml:138`) | маршруты /api/agent/*; без флага маршрутов нет | `server/lib/agent/route.js:73` |
 | `MARMELAD_AGENT` | вкл | не задан | ступень «агент без модели» в лестнице РК3 единого входа /api/marmelad (lib/marmelad-rules.js): kfacts → разбор → агент → модель; 0 — выкл. | `server/lib/marmelad-rules.js:23` |
 
 **вопрос студента**
@@ -104,28 +104,28 @@
 | флаг | по умолчанию | прод | что делает | где читается |
 |---|---|---|---|---|
 | `AGENT_ASK` | выкл | 1 (`.github/workflows/club.yml:153`) | вопрос студента — вход агента (правила, без модели) | `server/lib/agent/ask/memory.js:21` |
-| `AGENT_ASK_CACHE` | выкл | 1 (`.github/workflows/club.yml:166`) | кэш частых вопросов сэндвича | `server/lib/agent/route.js:94` |
+| `AGENT_ASK_CACHE` | выкл | 1 (`.github/workflows/club.yml:166`) | кэш частых вопросов сэндвича | `server/lib/agent/route.js:95` |
 | `AGENT_ASK_MEM` | выкл | 0 (`.github/workflows/club.yml:155`) | память вопросов (вдобавок к AGENT_ASK) | `server/lib/agent/ask/memory.js:21` |
-| `AGENT_ASK_MEMO` | выкл | 1 (`.github/workflows/club.yml:162`) | память диалога сэндвича (структура, без текста) | `server/lib/agent/route.js:88` |
+| `AGENT_ASK_MEMO` | выкл | 1 (`.github/workflows/club.yml:162`) | память диалога сэндвича (структура, без текста) | `server/lib/agent/route.js:89` |
 | `AGENT_ASK_MODEL` | выкл | 0 (`.github/workflows/club.yml:154`) | объяснение формулирует модель по фрагментам базы (вдобавок к AGENT_ASK) | `server/lib/agent/ask/model.js:24` |
-| `AGENT_ASK_NARR` | выкл | 0 (`.github/workflows/club.yml:160`) | модель-рассказчик ВЫХОДА по разрешённым фактам | `server/lib/agent/route.js:84` |
-| `AGENT_ASK_SHADOW` | 0.2 | 0 (`.github/workflows/club.yml:158`) | доля теневых вызовов понимальщика при hybrid (ответ студенту не меняет) | `server/lib/agent/route.js:86` |
-| `AGENT_ASK_SW` | выкл | hybrid (`.github/workflows/club.yml:157`) | «сэндвич»: 1 — правила, model — понимальщик-модель, hybrid — модель при неуверенных правилах | `server/lib/agent/route.js:81` |
-| `AGENT_ASK_TIMEOUT` | 8000 | не задан | мс на ответ модели в /ask | `server/lib/agent/route.js:79` |
-| `AGENT_CPT_STRICT` | выкл | var (пусто) (`.github/workflows/club.yml:89`) | понятие: известное — определение из графа знаний, неизвестное — «не знаю» вместо ближайшего ответа | `server/lib/agent/route.js:89` |
+| `AGENT_ASK_NARR` | выкл | 0 (`.github/workflows/club.yml:160`) | модель-рассказчик ВЫХОДА по разрешённым фактам | `server/lib/agent/route.js:85` |
+| `AGENT_ASK_SHADOW` | 0.2 | 0 (`.github/workflows/club.yml:158`) | доля теневых вызовов понимальщика при hybrid (ответ студенту не меняет) | `server/lib/agent/route.js:87` |
+| `AGENT_ASK_SW` | выкл | hybrid (`.github/workflows/club.yml:157`) | «сэндвич»: 1 — правила, model — понимальщик-модель, hybrid — модель при неуверенных правилах | `server/lib/agent/route.js:82` |
+| `AGENT_ASK_TIMEOUT` | 8000 | не задан | мс на ответ модели в /ask | `server/lib/agent/route.js:80` |
+| `AGENT_CPT_STRICT` | выкл | var (пусто) (`.github/workflows/club.yml:89`) | понятие: известное — определение из графа знаний, неизвестное — «не знаю» вместо ближайшего ответа | `server/lib/agent/route.js:90` |
 | `AGENT_INTENT` | выкл | 1 (`.github/workflows/club.yml:164`) | намерения и диалог: 1 — правила, model — плюс модель Яндекса | `server/lib/agent/ask/index.js:273` |
-| `AGENT_KFACTS` | вкл | не задан | сверка с ядром без модели: координаты условия, способ решения, «на шаге N я сделал так — верно?» | `server/lib/agent/route.js:90` |
-| `AGENT_UND_CONF` | 0.6 | не задан | порог уверенности правил, ниже — понимальщик | `server/lib/agent/route.js:87` |
-| `AGENT_UND_MODEL` | qwen3.6-35b-a3b | не задан | модель понимальщика (Яндекс) при hybrid | `server/lib/agent/route.js:87` |
+| `AGENT_KFACTS` | вкл | не задан | сверка с ядром без модели: координаты условия, способ решения, «на шаге N я сделал так — верно?» | `server/lib/agent/route.js:91` |
+| `AGENT_UND_CONF` | 0.6 | не задан | порог уверенности правил, ниже — понимальщик | `server/lib/agent/route.js:88` |
+| `AGENT_UND_MODEL` | qwen3.6-35b-a3b | не задан | модель понимальщика (Яндекс) при hybrid | `server/lib/agent/route.js:88` |
 
 **модели и выход к ним**
 
 | флаг | по умолчанию | прод | что делает | где читается |
 |---|---|---|---|---|
-| `AGENT_CHAIN` | выкл | 1 (`.github/agent-flags.env:14`) | лестница моделей Яндекса с выключателем на модель и бюджетом | `server/lib/agent/route.js:83` |
-| `AGENT_CHEAP_PLANNER` | qwen3.6-35b-a3b | не задан | дешёвая модель планировщика | `server/lib/agent/route.js:77` |
-| `AGENT_CHEAP_READER` | aliceai-llm-flash | не задан | дешёвая модель читателя | `server/lib/agent/route.js:77` |
-| `AGENT_FOLDER` | YC_FOLDER_ID | не задан | каталог Yandex Cloud для моделей | `server/lib/agent/route.js:73` |
+| `AGENT_CHAIN` | выкл | 1 (`.github/agent-flags.env:14`) | лестница моделей Яндекса с выключателем на модель и бюджетом | `server/lib/agent/route.js:84` |
+| `AGENT_CHEAP_PLANNER` | qwen3.6-35b-a3b | не задан | дешёвая модель планировщика | `server/lib/agent/route.js:78` |
+| `AGENT_CHEAP_READER` | aliceai-llm-flash | не задан | дешёвая модель читателя | `server/lib/agent/route.js:78` |
+| `AGENT_FOLDER` | YC_FOLDER_ID | не задан | каталог Yandex Cloud для моделей | `server/lib/agent/route.js:74` |
 | `AGENT_FOREIGN` | выкл | 1 (`.github/workflows/club.yml:170`) | ступень зарубежной модели (Haiku через ProxyAPI) в сэндвиче | `server/lib/agent/ask/sw/index.js:35` |
 | `AGENT_FOREIGN_CONSENT` | выкл | 1 (`.github/workflows/club.yml:171`) | зарубежная модель только при действующем согласии моста | `server/lib/agent/runtime/foreign.js:30` |
 | `AGENT_FOREIGN_MODEL` | anthropic/claude-haiku-5-5 | не задан | имя зарубежной модели у ProxyAPI | `server/lib/agent/runtime/foreign.js:30` |
@@ -134,17 +134,17 @@
 | `AGENT_GUARD_HOPS` | 1 | не задан | повторов после отказа стража | `server/lib/agent/runtime/chain.js:50` |
 | `AGENT_MODEL_FAILS` | 5 | не задан | сбоев подряд до выключения модели в лестнице | `server/lib/agent/runtime/chain.js:49` |
 | `AGENT_MODEL_OPEN_MS` | 120000 | не задан | мс, на сколько модель выключается | `server/lib/agent/runtime/chain.js:49` |
-| `AGENT_PLANNER` | qwen3.6-35b-a3b | var (пусто) (`.github/workflows/club.yml:139`) | модель планировщика (первая ступень лестницы) | `server/lib/agent/route.js:74` |
-| `AGENT_PLANNER_CHAIN` | runtime/chain.js DEF | var (пусто) (`.github/workflows/club.yml:143`) | лестница моделей планировщика через запятую | `server/lib/agent/route.js:83` |
+| `AGENT_PLANNER` | qwen3.6-35b-a3b | var (пусто) (`.github/workflows/club.yml:139`) | модель планировщика (первая ступень лестницы) | `server/lib/agent/route.js:75` |
+| `AGENT_PLANNER_CHAIN` | runtime/chain.js DEF | var (пусто) (`.github/workflows/club.yml:143`) | лестница моделей планировщика через запятую | `server/lib/agent/route.js:84` |
 | `AGENT_PLANNER_MS` | 8000 | не задан | мс на планировщика | `server/lib/agent/runtime/chain.js:50` |
 | `AGENT_PRICES` | прайс в коде | не задан | JSON цен моделей для учёта ₽ | `server/lib/agent/runtime/models.js:21` |
-| `AGENT_READER` | aliceai-llm-flash | var (пусто) (`.github/workflows/club.yml:140`) | модель читателя (первая ступень лестницы) | `server/lib/agent/route.js:74` |
-| `AGENT_READER_CHAIN` | runtime/chain.js DEF | var (пусто) (`.github/workflows/club.yml:144`) | лестница моделей читателя через запятую | `server/lib/agent/route.js:83` |
+| `AGENT_READER` | aliceai-llm-flash | var (пусто) (`.github/workflows/club.yml:140`) | модель читателя (первая ступень лестницы) | `server/lib/agent/route.js:75` |
+| `AGENT_READER_CHAIN` | runtime/chain.js DEF | var (пусто) (`.github/workflows/club.yml:144`) | лестница моделей читателя через запятую | `server/lib/agent/route.js:84` |
 | `AGENT_READER_MS` | 4000 | не задан | мс на читателя | `server/lib/agent/runtime/chain.js:50` |
 | `AGENT_RETRY_MS` | 150 | не задан | мс паузы перед повтором | `server/lib/agent/runtime/chain.js:51` |
 | `AGENT_TOKEN` | YC_IAM_TOKEN | не задан | секрет: токен моделей Яндекса | `server/lib/agent/runtime/models.js:29` |
 | `AGENT_TURN_MS` | 12000 | не задан | мс на весь ход | `server/lib/agent/runtime/chain.js:50` |
-| `FOREIGN_AI` | выкл (≠ on) | on (`.github/workflows/club.yml:172`) | общий выключатель зарубежных моделей (РК3, кабинет, Мармелад, сканер; агент при LLM_DOMESTIC) | `server/lib/agent/route.js:100` |
+| `FOREIGN_AI` | выкл (≠ on) | on (`.github/workflows/club.yml:172`) | общий выключатель зарубежных моделей (РК3, кабинет, Мармелад, сканер; агент при LLM_DOMESTIC) | `server/lib/agent/route.js:101` |
 | `GIGACHAT_AUTH_KEY` | пусто (GigaChat выкл.) | секрет (`.github/workflows/club.yml:79`) | секрет: ключ авторизации GigaChat | `server/lib/gigachat.js:24` |
 | `GIGACHAT_CA` | пусто | var (пусто) (`.github/workflows/club.yml:84`) | корневой сертификат НУЦ Минцифры | `server/lib/gigachat.js:29` |
 | `GIGACHAT_CLIENT_ID` | пусто | секрет (`.github/workflows/club.yml:80`) | секрет: вместо GIGACHAT_AUTH_KEY | `server/lib/gigachat.js:25` |
@@ -163,23 +163,25 @@
 
 | флаг | по умолчанию | прод | что делает | где читается |
 |---|---|---|---|---|
-| `AGENT_ERR_RUB` | 0.05 | не задан | ₽ за ход, засчитываемые при ошибке модели | `server/lib/agent/route.js:78` |
-| `AGENT_EV_HOUR` | 1500 | 1500 (`.github/workflows/club.yml:149`) | строк /ev и /out в час на ученика | `server/lib/agent/route.js:75` |
-| `AGENT_RUB_DAY` | 700 (rubcap.RUB_DAY_DEF) | 150 (`.github/workflows/club.yml:145`) | потолок ₽ в сутки на всех; одно значение по умолчанию для route.js и chain.js | `server/lib/agent/route.js:77` |
+| `AGENT_ERR_RUB` | 0.05 | не задан | ₽ за ход, засчитываемые при ошибке модели | `server/lib/agent/route.js:79` |
+| `AGENT_EV_HOUR` | 1500 | 1500 (`.github/workflows/club.yml:149`) | строк /ev и /out в час на ученика | `server/lib/agent/route.js:76` |
+| `AGENT_RUB_DAY` | 700 (rubcap.RUB_DAY_DEF) | 150 (`.github/workflows/club.yml:145`) | потолок ₽ в сутки на всех; одно значение по умолчанию для route.js и chain.js | `server/lib/agent/route.js:78` |
 | `AGENT_RUB_SOFT` | 0.8 | не задан | доля бюджета, после которой — дешёвые модели | `server/lib/agent/runtime/chain.js:51` |
 | `AGENT_RUB_USER` | 5 | 5 (`.github/workflows/club.yml:146`) | ₽ в сутки на ученика (при AGENT_CHAIN) | `server/lib/agent/runtime/chain.js:51` |
-| `AGENT_TURNS_ALL` | 3000 (не больше 6000) | 6000 (`.github/workflows/club.yml:148`) | ходов в сутки на всех | `server/lib/agent/route.js:75` |
-| `AGENT_TURNS_DAY` | 120 | не задан | ходов в сутки на ученика | `server/lib/agent/route.js:74` |
-| `AGENT_TURNS_HOUR` | 30 | не задан | ходов в час на ученика | `server/lib/agent/route.js:74` |
+| `AGENT_TURNS_ALL` | 3000 (не больше 6000) | 6000 (`.github/workflows/club.yml:148`) | ходов в сутки на всех | `server/lib/agent/route.js:76` |
+| `AGENT_TURNS_DAY` | 120 | не задан | ходов в сутки на ученика | `server/lib/agent/route.js:75` |
+| `AGENT_TURNS_HOUR` | 30 | не задан | ходов в час на ученика | `server/lib/agent/route.js:75` |
 
 **надзор и безопасность**
 
 | флаг | по умолчанию | прод | что делает | где читается |
 |---|---|---|---|---|
-| `AGENT_BREAKER` | вкл | on (`.github/agent-flags.env:10`) | выключатель вреда; off — выкл. | `server/lib/agent/route.js:105` |
+| `AGENT_BREAKER` | вкл | on (`.github/agent-flags.env:10`) | выключатель вреда; off — выкл. | `server/lib/agent/route.js:106` |
 | `AGENT_BREAKER_SUB` | пусто (только тревога) | не задан | rollback — откат стиля для подгруппы с вредом | `server/lib/agent/learn/fair.js:55` |
-| `AGENT_BRIDGE` | выкл | 1 (`.github/agent-flags.env:9`) | мост: согласие студента (scope behavior), отзыв, перенос событий | `server/lib/agent/route.js:72` |
+| `AGENT_BRIDGE` | выкл | 1 (`.github/agent-flags.env:9`) | мост: согласие студента (scope behavior), отзыв, перенос событий | `server/lib/agent/route.js:73` |
 | `AGENT_SAFETY` | пусто | blackbox (`.github/agent-flags.env:11`) | механики warn/triage/blackbox/breaker; warn и triage — только при штампе чек-листа | `server/lib/agent/safety/index.js:21` |
+| `AGENT_TASK_RCT` | выкл | не задан | РКИ по задаче: часть типов задач без Мармелада по стабильному жребию (1 — 30 %, или доля ≤ 0,5); итог — верность на РК | `server/lib/agent/effect/probe.js:56` |
+| `AGENT_TRANSFER` | выкл | не задан | проба «реши сам» раз в неделю (перенос и удержание без подсказок, одинаково всем плечам) — метрики эффекта | `server/lib/agent/effect/probe.js:57` |
 | `TEACHER_CTRL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:137`) | режим РК: преподаватель выключает подсказки ИИ группе на время (вместе с TEACHER_PANEL) | `server/lib/teacher/index.js:43` |
 | `TEACHER_PANEL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:136`) | панель преподавателя: роль teacher, группы по коду, агрегаты k ≥ 5 | `server/lib/teacher/index.js:43` |
 
@@ -197,7 +199,7 @@
 
 | флаг | по умолчанию | прод | что делает | где читается |
 |---|---|---|---|---|
-| `AGENT_HASH_SALT` | HMAC от YDB_SECRET | не задан | секрет: соль псевдонимов учеников | `server/lib/agent/route.js:111` |
+| `AGENT_HASH_SALT` | HMAC от YDB_SECRET | не задан | секрет: соль псевдонимов учеников | `server/lib/agent/route.js:114` |
 | `AGENT_RETAIN_DAYS` | 1095 (3 года) | var (пусто) (`.github/workflows/agent-nightly.yml:52`) | срок хранения данных ученика без активности, сутки | `tools/agent-nightly.js:96` |
 
 **честность наставника РК3**
@@ -263,16 +265,16 @@
 | согласие моста `cons\|`, `consl\|` | согласие и отзыв, версия текста `b1-2026-12-12` | — | удаляется по забвению — `server/lib/agent/privacy/index.js:5` |
 
 Право на забвение: `POST /api/agent/forget` стирает всё, что агент хранит об ученике; решения политики и награда обезличиваются — `server/lib/agent/privacy/index.js:3`.
-Соль псевдонимов по умолчанию — HMAC от `YDB_SECRET`, иначе фиксированная `nachert-agent` — `server/lib/agent/route.js:111`; при `NODE_ENV=production` без обеих — громкое предупреждение в журнал (функция не падает) — `server/lib/agent/route.js:113`. На проде `NODE_ENV` в `.github/workflows/club.yml` не задан — предупреждение там не сработает; прод получает `YDB_SECRET`.
+Соль псевдонимов по умолчанию — HMAC от `YDB_SECRET`, иначе фиксированная `nachert-agent` — `server/lib/agent/route.js:114`; при `NODE_ENV=production` без обеих — громкое предупреждение в журнал (функция не падает) — `server/lib/agent/route.js:116`. На проде `NODE_ENV` в `.github/workflows/club.yml` не задан — предупреждение там не сработает; прод получает `YDB_SECRET`.
 
 ## 8. Надзор человека
 
 - Панель преподавателя (`TEACHER_PANEL=1`): агрегаты группы, ячейка с < 5 студентами скрыта; имён, почты, текстов вопросов и сырых событий нет — `server/lib/teacher/index.js:9`.
 - Защита от разностной атаки: срез — только завершённая календарная неделя (пн–вс МСК), когорта недели — вступившие до её конца, события lid — только после его привязки; выход участника после первого показа недели скрывает неделю целиком; число вступивших < 5 — «<5» — `server/lib/teacher/index.js:10`. Шум не добавляется.
-- Поимённый вид группы — только студенты с отдельным согласием (версия `2026-12-21`), снятие галочки действует сразу — `server/lib/teacher/index.js:249`; в агрегатах ячейка скрыта, если в ней меньше 5 студентов без поимённого согласия (вычитание поимённых не выдаёт остальных) — `server/lib/teacher/index.js:87`. Каждый поимённый просмотр — в журнале.
-- Сообщения студент ↔ преподаватель и объявления группе: только своя группа, лимиты от спама, в режиме РК писать нельзя (вместе с ИИ) — `server/lib/teacher/index.js:293`.
+- Поимённый вид группы — только студенты с отдельным согласием (версия `2026-12-21`), снятие галочки действует сразу — `server/lib/teacher/index.js:252`; в агрегатах ячейка скрыта, если в ней меньше 5 студентов без поимённого согласия (вычитание поимённых не выдаёт остальных) — `server/lib/teacher/index.js:87`. Каждый поимённый просмотр — в журнале.
+- Сообщения студент ↔ преподаватель и объявления группе: только своя группа, лимиты от спама, в режиме РК писать нельзя (вместе с ИИ) — `server/lib/teacher/index.js:296`.
 - Студент входит в группу только с согласием (версия `2026-12-20`) и может выйти в любой момент — `server/lib/teacher/index.js:7`.
-- Режим РК (`TEACHER_CTRL=1`): преподаватель выключает подсказки на 10–360 мин; студенту группы отказ на всех ИИ-маршрутах: `/api/marmelad`, `/api/rk3/ask`, `/api/mm/ask`, `/api/mm/sheet`, `/api/tutor/chat`, `/api/agent/turn`, `/api/agent/ask`, `/api/eyes` — `server/lib/teacher/index.js:349`, обёртка — `server/lib/app.js:873`. Гость (без входа) группы не имеет — ему режим РК не мешает.
+- Режим РК (`TEACHER_CTRL=1`): преподаватель выключает подсказки на 10–360 мин; студенту группы отказ на всех ИИ-маршрутах: `/api/marmelad`, `/api/rk3/ask`, `/api/mm/ask`, `/api/mm/sheet`, `/api/tutor/chat`, `/api/agent/turn`, `/api/agent/ask`, `/api/eyes` — `server/lib/teacher/index.js:352`, обёртка — `server/lib/app.js:878`. Гость (без входа) группы не имеет — ему режим РК не мешает.
 - Выключатели: `AGENT_SHARE=0` — агент выключен для всех (`.github/agent-flags.env:4`); `AGENT_V2` без значения — маршрутов нет; `FOREIGN_AI` ≠ `on` — без зарубежных моделей; `RK3_GUARD=0` — прежний наставник РК3; `MARMELAD_AGENT=0` — лестница РК3 без ступени агента.
 - Автоматический откат: выключатель вреда сам ставит долю агента 0 при вреде; включить снова — только штампом чек-листа — `server/lib/agent/route.js:28`.
 - Откат кода: `git revert` и пуш в `main` → выкладка `club.yml`.
@@ -290,7 +292,7 @@
 Проверяемые по коду:
 
 - Панель: шума нет; разности между разными неделями (разные события) и порядок выхода участников (неделя скрыта — значит, кто-то вышел) панель не прячет; при 9-м устройстве студента самый старый lid вытесняется (MAX_LIDS) и прошлые недели меняются — `server/lib/teacher/index.js:40`.
-- Режим РК не действует на гостя (без входа: группу не определить) — `server/lib/app.js:869`.
+- Режим РК не действует на гостя (без входа: группу не определить) — `server/lib/app.js:873`.
 - Согласие моста не описывает трансграничную передачу — `docs/agent/LLM-GATE.md:134`.
 - Механики `warn`/`triage` выключены: на двойнике «не вредит» не доказано — `docs/agent/SAFETY.md:31`.
 - Доступность (a11y, axe-core 4.10.2, wcag2a, wcag2aa, wcag21a, wcag21aa; 5 страниц × светлая/тёмная тема, 2026-12-20): до правок — critical 0, serious 4, moderate 0, minor 0 (правил; узлов 6); после — critical 0, serious 0, moderate 0, minor 0 (правил; узлов 0) — `tools/a11y/result.json`, скрипт `tools/a11y/run.js`. Автоматический axe ловит лишь часть нарушений WCAG; проверки с экранным чтецом, клавиатурой и на телефоне не было.

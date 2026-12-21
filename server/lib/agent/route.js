@@ -65,6 +65,7 @@ const lazy=f=>{ let m=null; return ()=>m||(m=f()); };
 const RT_=lazy(()=>require('./runtime')), KG_=lazy(()=>require('./kg')), LR_=lazy(()=>require('./learner')), M_=lazy(()=>require('./runtime/models')), T_=lazy(()=>require('../rk3/tutor')), ST_=lazy(()=>require('./sites'));
 const SF_=lazy(()=>require('./safety')), CO_=lazy(()=>require('./coach')), PE_=lazy(()=>require('./policy/engage'));
 const ASK_=lazy(()=>require('./ask')), SM_=lazy(()=>require('./tools/smart'));
+const EF_=lazy(()=>require('./effect/probe')), EFI_=lazy(()=>require('./effect'));   /* метрики эффекта: пробы «реши сам», недельные счётчики, РКИ по задаче */
 const PV_=lazy(()=>require('./privacy')), BR_=lazy(()=>require('./bridge')), UI_=lazy(()=>require('./ui/contract')), RC_=lazy(()=>require('./ui/recall')), FE_=lazy(()=>require('./features')), X_=lazy(()=>require('./runtime/excerpt'));
 
 const ON=/^(1|on|true|yes)$/i, OFF=/^(0|off|false|no)$/i, DAY=864e5;
@@ -103,7 +104,9 @@ function fromEnv(env){ env=env||{};
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
     safety:Object.assign({},SL.flags,{blackbox:1, breaker:OFF.test(String(env.AGENT_BREAKER||''))?0:1}), blocked:SL.blocked,
-    hold:env.AGENT_HOLD==null||String(env.AGENT_HOLD).trim()===''?10:Math.max(0,Math.min(50,+env.AGENT_HOLD||0))}); }
+    hold:env.AGENT_HOLD==null||String(env.AGENT_HOLD).trim()===''?10:Math.max(0,Math.min(50,+env.AGENT_HOLD||0)),
+    /* метрики эффекта (effect/): AGENT_TRANSFER — проба «реши сам» раз в неделю; AGENT_TASK_RCT — часть типов задач без Мармелада (по умолчанию оба выкл.) */
+    effect:EF_().fromEnv(env)}); }
 /* соль псевдонимов (ledger, privacy, blackbox): явная AGENT_HASH_SALT приоритетнее; иначе выводится из секрета YDB_SECRET (он есть у функции
    и у ночного прохода — один и тот же псевдоним везде, забвение находит его); нет ни того, ни другого — undefined (соль по умолчанию в коде).
    При NODE_ENV=production без обеих — громкое предупреждение в журнал (не падаем: иначе ляжет прод), один раз на процесс. */
@@ -217,6 +220,11 @@ function evOf(x,sid,t,seq,opt){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e
 
 function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const ASKON=!!a.ask;
   const {fail,body,json,limit,now,log}=deps, EVH=a.evHour||1500; let inst=null;
+  const EFF=a.effect||{}, inRk=async sid=>{ if(typeof deps.rk!=='function') return false; try{ return !!(await deps.rk(sid)); }catch(e){ return false; } }, rkNow=async sid=>!!EFF.taskRct&&await inRk(sid);
+  /* метрики эффекта после приёма исходов: проба «реши сам» закрывается первой сверкой её варианта; в режиме РК — исход в 'efk|' (РКИ по задаче); устройство недели */
+  async function effAfter(req,sid,pairs){ const t=now(); try{ await EF_().mark(deps.store,sid,t,{ua:req&&req.headers&&req.headers['user-agent']});
+      if(EFF.transfer&&pairs.length) await EF_().outcome(deps.store,sid,pairs,t);
+      if(pairs.length&&await rkNow(sid)) await EF_().rk(deps.store,sid,pairs.map(p=>p.e),t); }catch(e){} }
   /* квота строк за час (не запросов): одна запись счётчика на запрос, сколько бы строк в нём ни было */
   async function quota(bucket,sid,n,max,win){ if(!(n>0)||!deps.store||typeof deps.store.incr!=='function') return; const t=now(), w=Math.floor(t/1000/win);
     const c=await deps.store.incr('ratelimit',bucket+':'+sid+':'+w,'n',n,{exp:(w+1)*win*1000});
@@ -285,6 +293,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const tk=b.task&&typeof b.task==='object'?b.task:null, C=tk&&!tk.ticket&&!tk.rk2?cTask(tk):null;
     if(!C||C.kind!=='topic') fail(400,'Не нашёл задачу — обнови страницу.');
     const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k]&&stepGood(C,k))) fail(400,'Нет такого шага.');
+    /* РКИ по задаче (AGENT_TASK_RCT): тип задачи по стабильному жребию (ученик, тип) — без Мармелада; режим РК преподавателя закрывает ход раньше (обёртка lib/app.js) */
+    if(EFF.taskRct&&EFI_().taskArm(sid,EFI_().taskTypeOfId(tk.id),EFF.taskRct)==='off') return json(200,{text:EF_().REST, rung:null, action:'rest', decision_id:null, ui:{rest:1}});
     const mode=b.mode==='watch'?'watch':'try'; await touch(sid,{t:tk.id, seed:tk.seed, hard:tk.hard===true});
     const U=UI_(), act=typeof b.act==='string'&&U.LABELS[b.act]?b.act:null;
     if(b.act!=null&&!act) fail(400,'Нет такого приёма.');
@@ -297,7 +307,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       if(B.G.styler) await B.G.styler.refresh().catch(()=>{});
       try{ o=await B.G.ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
       catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Мармелад сейчас недоступен, попробуй ещё раз.'); }
-      const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA); { const ch=get().chain; if(ch&&ch.acct) await ch.acct.charge(sid,rubA); }
+      const q=o.trace.ask; if(text0) await EF_().mark(deps.store,sid,now(),{ask:true, give:!!(q&&q.intent==='give'), ua:req.headers&&req.headers['user-agent']}).catch(()=>{});
+      const sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA); { const ch=get().chain; if(ch&&ch.acct) await ch.acct.charge(sid,rubA); }
       /* S5: попадания / промахи кэша (только числа) и ₽ моделей сэндвича — в сводку канарейки; H: ответила ли Haiku (вход / выход), провалы ступени Haiku */
       await tday(Object.assign({ask:1, rub:+rubA.toFixed(4), leaks:(o.trace.leaks||[]).length},B.m!=='normal'?{cap:B.m}:{},sc?{nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{},
         who?{hu:who.u==='haiku'?1:0, hn:who.n==='haiku'?1:0, hf:who.f.filter(x=>/^h:/.test(x)).length}:{}));
@@ -350,7 +361,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     await limit('agev',sid,240,3600);
     const b=body(req)||{}, ev=Array.isArray(b.ev)?uniq(b.ev.slice(0,50)):null; if(!ev) fail(400,'Нет событий.');
     await quota('agevn',sid,ev.length,EVH,3600);
-    const t=now(), G=get(), L=G.learner, U=UI_(), steps=new Map(), rec=[]; let n=0;
+    const t=now(), G=get(), L=G.learner, U=UI_(), steps=new Map(), rec=[], pairs=[]; let n=0;
     if(a_issue&&b.at&&typeof b.at==='object') await touch(sid,{t:b.at.t, seed:b.at.seed, hard:b.at.hard===true});
     const at=(v)=>{ const key=v.t+':'+v.seed+':'+v.k; if(!steps.has(key)) steps.set(key,stepOf(v.t,v.seed,v.k)); return steps.get(key); };
     for(const [i,x] of ev.entries()){
@@ -367,7 +378,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
           n++; }catch(err){ /* вне контракта графа — пропуск */ }
         continue; }
       const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e,x)) continue;
-      try{ await L.record(e); n++; rec.push(e); await normRec(sid,e); }catch(err){ await dropCid(sid,e); /* событие вне контракта графа — пропуск */ } }
+      try{ await L.record(e); n++; rec.push(e); pairs.push({x,e}); await normRec(sid,e); }catch(err){ await dropCid(sid,e); /* событие вне контракта графа — пропуск */ } }
+    await effAfter(req,sid,pairs);
     const eg=await bossAfter(sid,rec).catch(()=>null);
     /* где студент сейчас — выйти ли агенту с предложением (4 момента) или молчать */
     const a=b.at&&typeof b.at==='object'?U.clean({e:'ag_step', t:b.at.t, seed:b.at.seed, k:b.at.k, from:b.at.k}):null;
@@ -389,9 +401,10 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     await limit('agout',sid,240,3600);
     const b=body(req)||{}, ev=Array.isArray(b.ev)?uniq(b.ev.slice(0,50)):null; if(!ev) fail(400,'Нет событий.');
     await quota('agevn',sid,ev.length,EVH,3600);
-    const t=now(), L=get().learner, arm=await armOf(sid); let n=0, v=0;
+    const t=now(), L=get().learner, arm=await armOf(sid), pairs=[]; let n=0, v=0;
     for(const [i,x] of ev.entries()){ if(!x||typeof x.e!=='string'||/^ag_/.test(x.e)) continue; const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e,x)) continue;
-      try{ await L.record(e); n++; if(e.prov==='kernel') v++; if(arm==='on') await normRec(sid,e); }catch(err){ await dropCid(sid,e); } }
+      try{ await L.record(e); n++; if(e.prov==='kernel') v++; pairs.push({x,e}); if(arm==='on') await normRec(sid,e); }catch(err){ await dropCid(sid,e); } }
+    await effAfter(req,sid,pairs);
     return json(200,{ok:true, n, v}); };
 
   /* что включено для браузера (new/agent-wire.js): out — слать ли исходы ядра (AGENT_OUT, по умолчанию 0: браузер ничего не шлёт);
@@ -400,7 +413,10 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     /* плечо (on / hold / ctl) ученику не отдаётся — слепота сравнения: holdout и контроль для клиента неразличимы (agent: 0) */
     /* T6: ask:1 — шторка принимает свободные вопросы (AGENT_ASK); только плечу 'on' (иначе ключа нет — плечо не различить) */
     const on=(await armOf(sid))==='on';
-    return json(200,Object.assign({out:a.out?1:0, agent:on?1:0, bridge:a.bridge?1:0},a.ask&&on?{ask:1}:{})); };
+    /* AGENT_TRANSFER: проба «реши сам» раз в неделю — ОДИНАКОВО всем плечам (иначе плечо различимо); вариант выдаётся сервером (сверка ядром) */
+    let xfer=null; if(EFF.transfer&&!await inRk(sid)){ try{   /* режим РК преподавателя — пробу не предлагаем */ const t=now(), p=await EF_().offer(deps.store,sid,{now:t, events:()=>get().learner.events(sid,null,null,{since:t-40*DAY})});
+        if(p){ await touch(sid,{t:p.t, seed:p.seed}); xfer={t:p.t, seed:p.seed, text:EF_().TEXT}; } }catch(e){} }
+    return json(200,Object.assign({out:a.out?1:0, agent:on?1:0, bridge:a.bridge?1:0},a.ask&&on?{ask:1}:{},xfer?{xfer}:{})); };
 
   /* мост лаборатория → ученик (bridge/): только при AGENT_BRIDGE и только с согласия ученика; ошибки моста → 400 / 409 */
   /* право на забвение (152-ФЗ): ученик стирает всё, что агент хранит о нём (privacy/forget); статистика многих учеников — без sid */

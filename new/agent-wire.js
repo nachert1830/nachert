@@ -7,6 +7,7 @@
    3. Тонкий API для шторки (дизайн — владельца): window.Marmelad.open/close/act/recall/pos/offer/conf/step/vis/idle/rul(…) → события ag_*
       (только плечу 'on' и только при out:1); where({t,seed,k,state}) — где студент (ответ /ev несёт ui); turn({…}) → /api/agent/turn; onUi(cb) — подписка на ui.
       Согласие на хранение поведения (мост): consent() → статус, agree(ver), revoke() — только при bridge:1.
+   AGENT_TRANSFER: cfg.xfer — проба «реши сам» раз в неделю (одинаково всем плечам); Marmelad.probe() → {t, seed, text} | null.
    AGENT_ASK (T6): cfg.ask — шторка принимает вопросы; Marmelad.canAsk() (синхронно), here() — где студент; ask(p, {text|topic, where}) → ход /turn
       (старый чат new/mm/engine.js перенаправляет сюда вопрос по задаче). Без ask:1 — null, всё как раньше.
    Модуль без DOM: create({fetch, api, tok, defer}) — то же в node-тестах (server/test/agent-wire.test.js). */
@@ -14,6 +15,8 @@
 'use strict';
 var KINDS={res:1, osr:1}, T=/^[a-z0-9]{1,12}$/, MAXQ=200;
 function num(x){ return typeof x==='number'&&isFinite(x); }
+/* проба «реши сам» (AGENT_TRANSFER, server/lib/agent/effect/probe.js): {t, seed, text} — одинаково всем плечам; вёрстка карточки — владельца */
+function xferOf(x){ return x&&typeof x==='object'&&T.test(String(x.t||''))&&Number.isInteger(x.seed)&&x.seed>=1&&x.seed<=99999?{t:String(x.t), seed:x.seed, text:typeof x.text==='string'?x.text.slice(0,300):''}:null; }
 function seedOf(o){ var s=o&&o.seed; if(typeof s==='string'&&/^[0-9a-z]+$/.test(s)) s=parseInt(s,36); return Number.isInteger(s)&&s>=1&&s<=99999?s:null; }
 /* объекты построения: только числа (нормаль, направления следов, точки) — ничего лишнего не уходит */
 function objOf(o){ if(!o||typeof o!=='object') return null; var r={}, n=0, ok=function(a,d){ return Array.isArray(a)&&a.length===d&&a.every(num); };
@@ -60,7 +63,7 @@ function create(D){ D=D||{};
       .then(function(r){ if(!r||!r.ok) return null; return r.json().catch(function(){ return null; }); }).catch(function(){ return null; }); }
   /* конфиг: один раз; без входа — даже не спрашиваем */
   function conf(){ if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, agent:0, bridge:0, ask:0});
-    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0}:{out:0, agent:0, ok:0, bridge:0, ask:0}; return cfg; });
+    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0, xfer:xferOf(d.xfer)}:{out:0, agent:0, ok:0, bridge:0, ask:0, xfer:null}; return cfg; });
     return cfgP; }
   function emitUi(ui){ if(!ui) return; subs.slice().forEach(function(cb){ try{ cb(ui); }catch(e){} }); }
   function plan(){ if(timer) return; timer=1; defer(function(){ timer=0; flush(); }); }
@@ -108,6 +111,7 @@ function create(D){ D=D||{};
       if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)) return 0; at={t:p.t, seed:p.seed, k:p.k}; if(p.state) at.state=p.state;
       here={t:p.t, seed:p.seed, k:p.k, hard:p.hard===true, mode:p.mode==='watch'?'watch':'try'}; issue(here); plan(); return 1; },
     /* AGENT_ASK (T6): принимает ли шторка свободные вопросы — синхронно по уже полученному конфигу (до ответа /cfg — false, конфиг спрашивается) */
+    probe:function(){ return conf().then(function(c){ return c.xfer?{t:c.xfer.t, seed:c.xfer.seed, text:c.xfer.text}:null; }); },   /* проба «реши сам» недели или null; исход уходит обычным res с этим seed */
     canAsk:function(){ if(!cfg){ conf(); return false; } return cfg.ask===1; },
     /* где студент сейчас (последний where) — для старого чата: вопрос по задаче уходит в шторку */
     here:function(){ return here?{t:here.t, seed:here.seed, k:here.k, hard:here.hard, mode:here.mode}:null; },
