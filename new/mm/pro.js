@@ -18,7 +18,7 @@ var FEAT=[['🧠','Старшая модель без оглядки','300 от�
   ['🎯','Тренажёр на слабые места','Бесконечные задачи ровно на то, где ты проседаешь, с разбором в 3D. Есть и бесплатно — в Pro без ограничений.'],
   ['🎥','Всё, что бесплатно, — тоже здесь','Разборы, 3D с режиссёром, теория, построения по своим данным остаются бесплатными для всех.']];
 function view(v,r){ var paid=/^#\/pro\/paid/.test(location.hash);
-  v.innerHTML='<section class="pro-pg"><div class="pro-hero"><canvas class="pro-j" aria-hidden="true"></canvas><div><h1>Наставник Pro</h1><p>Наставник, который отвечает на вопросы по курсу, ведёт по варианту ДЗ и тренирует слабые места. Числа в ответах сверяются с ядром сайта, но ИИ может ошибаться.</p></div></div>'+
+  v.innerHTML='<section class="pro-pg"><div class="pro-hero"><canvas class="pro-j" aria-hidden="true"></canvas><div><h1>Мармелад Pro</h1><p>Мармелад, который отвечает на вопросы по курсу, ведёт по варианту ДЗ и тренирует слабые места. Числа в ответах сверяются с ядром сайта, но ИИ может ошибаться.</p></div></div>'+
     '<div class="pro-st" aria-live="polite">'+(paid?'Проверяю оплату…':'')+'</div>'+
     '<ul class="pro-f">'+FEAT.map(function(f){return '<li><i aria-hidden="true">'+f[0]+'</i><b>'+esc(f[1])+'</b><span>'+esc(f[2])+'</span></li>';}).join('')+'</ul>'+
     '<div class="pro-plans"><p>Загружаю тарифы…</p></div>'+
@@ -28,7 +28,7 @@ function view(v,r){ var paid=/^#\/pro\/paid/.test(location.hash);
   var showStatus=function(s){ if(s&&s.pro){ st.innerHTML='<div class="pro-on">✓ Pro активен до <b>'+new Date(s.pro.until).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})+'</b>. Спасибо!</div>'; }
     else if(paid) st.innerHTML='<div class="pro-wait">Оплата ещё не подтверждена. Если ты только что оплатил — обнови страницу через минуту.</div>'; };
   status(paid).then(function(s){ showStatus(s); if(paid&&!(s&&s.pro)){ var k=0, t=setInterval(function(){ status(true).then(function(x){ if(x&&x.pro||++k>8){ clearInterval(t); showStatus(x); } }); },4000); } });
-  var DEF={on:false,plans:[{id:'month',title:'Наставник Pro · месяц',rub:299,days:31},{id:'semester',title:'Наставник Pro · семестр',rub:990,days:150}]};
+  var DEF={on:false,plans:[{id:'month',title:'Мармелад Pro · месяц',rub:299,days:31},{id:'semester',title:'Мармелад Pro · семестр',rub:990,days:150}]};
   var plans=function(j){
     box.innerHTML=(j.plans||[]).map(function(p,i){ var per=Math.round(p.rub/(p.days/30)); return '<div class="pro-plan'+(i===1?' best':'')+'">'+(i===1?'<span class="pro-tag">выгоднее</span>':'')+'<b>'+esc(p.title.replace(/^(Мармелад|Помощник|Наставник) Pro · /,''))+'</b><div class="pro-price">'+p.rub+' ₽</div><small>'+(p.days>40?'≈ '+per+' ₽ в месяц, '+p.days+' дней':p.days+' дней')+'</small><button type="button" data-plan="'+esc(p.id)+'" class="pri">Оформить</button></div>'; }).join('')+
       (j.on?'':'<p class="pro-wait">Оплата подключается — скоро можно будет оформить.</p>')+
@@ -40,7 +40,7 @@ function view(v,r){ var paid=/^#\/pro\/paid/.test(location.hash);
         .catch(function(ex){ btn.disabled=false; if(ex.status===401) return login(); err.textContent=ex.message; }); }; };
   /* тарифы с сервера; нет связи — цены по умолчанию, оплата недоступна */
   fetch(API()+'/api/pay/plans',{credentials:'omit'}).then(function(r){return r.json();}).then(function(j){ plans(j&&j.plans&&j.plans.length?j:DEF); }).catch(function(){ plans(DEF); });
-  return 'Наставник Pro'; }
+  return 'Мармелад Pro'; }
 
 window.PRO={view:view,status:status,isPro:isPro,login:login};
 })();

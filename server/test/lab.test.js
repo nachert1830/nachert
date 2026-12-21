@@ -98,7 +98,7 @@ test('сводка «обращения»: 👎 наставнику — заг�
   await c.app.remind(); assert.equal(sent.length,0,'ничего нового — задачи нет');
   await c.store.put('mmlog',{id:'2026-12-07T12:30:00.000Z#abcdef',ts:c.clock.t+1,src:'rk3',q:'Почему на шаге 2 горизонталь, а не фронталь?',tid:'perp',k:1,mode:'try',via:'model',good:0,why:'не понял'});
   c.clock.t+=864e5+5; await c.app.remind(); assert.equal(sent.length,1);
-  const b=sent[0].body; assert.match(b,/👎 ответам наставника \(1\)/); assert.match(b,/Задачи: perp/); assert.doesNotMatch(b,/Почему на шаге 2/,'репозиторий открытый — без текста вопроса');
+  const b=sent[0].body; assert.match(b,/👎 ответам Мармелада \(1\)/); assert.match(b,/Задачи: perp/); assert.doesNotMatch(b,/Почему на шаге 2/,'репозиторий открытый — без текста вопроса');
   assert.match(b,/Лаборатория обучения/); assert.match(b,/Идёт набор/);
   /* набор закончен — итог эксперимента сам приходит задачей, даже если обращений нет */
   for(const e of cohort(1200,a=>a==='nudge'?0.75:0.5,()=>0.9,13)) await c.store.put('lab',Object.assign({id:'L'+Math.random()},e,{ts:c.clock.t-1000}));

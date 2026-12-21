@@ -32,10 +32,10 @@ function fromEnv(env){ env=env||{}; const panel=on(env.TEACHER_PANEL); return {p
 
 /* что видит преподаватель — тот же текст на экране согласия и в API */
 const SEES=['карта трудности по темам и шагам: доля верных сверок, среднее число подсказок, на каком шаге бросают',
-  'какие классы вопросов задают ИИ-наставнику (без текста вопросов) и как часто просят готовый ответ',
+  'какие классы вопросов задают Мармеладу (без текста вопросов) и как часто просят готовый ответ',
   'динамику группы по неделям',
   'только числа по группе: любая ячейка, где меньше 5 студентов, скрыта'];
-const NOT_SEES=['твоё имя, почту, Telegram и любые данные о тебе лично','тексты твоих вопросов и ответы наставника','отдельные события и попытки'];
+const NOT_SEES=['твоё имя, почту, Telegram и любые данные о тебе лично','тексты твоих вопросов и ответы Мармелада','отдельные события и попытки'];
 const LEAVE='Выйти из группы можно в любой момент — тогда твои данные перестанут входить в числа группы.';
 
 const day=t=>new Date(Math.max(0,+t||0)).toISOString().slice(0,10).replace(/-/g,'');
@@ -217,13 +217,13 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
   /* режим РК: есть ли запрет подсказок у группы студента сейчас */
   async function blocked(uid){ if(!cfg.ctrl||!uid) return null; const cur=await get('tmu|'+uid); if(!cur) return null;
     const g=await get('tg|'+cur.gid), t=now(); return ctrlNow(g,t)?{to:g.ctrl.to}:null; }
-  const ctrlMsg=b=>'Сейчас у твоей группы контрольная: преподаватель на это время выключил подсказки ИИ. Наставник снова будет рядом после '+mskHM(b.to)+' (МСК). Удачи — ты справишься!';
+  const ctrlMsg=b=>'Сейчас у твоей группы контрольная: преподаватель на это время выключил подсказки ИИ. Мармелад снова будет рядом после '+mskHM(b.to)+' (МСК). Удачи — ты справишься!';
   return {blocked, ctrlMsg, ctrlOn:!!cfg.ctrl, forget:leave}; }
 
 /* удаление аккаунта: членство в группе (без флага — ничего не найдётся) */
 async function forget(store,uid){ try{ const cur=await store.get(IX,{h:'tmu|'+uid,r:'0'}); if(cur){ await store.del(IX,{h:'tgm|'+cur.gid,r:uid}); await store.del(IX,{h:'tmu|'+uid,r:'0'}); } }catch(e){} }
 
 /* ИИ-маршруты, закрытые режимом РК для студента группы в окне контрольной (сверено с реестром маршрутов lib/app.js; тест — teacher.test.js) */
-const AI_ROUTES=['POST /api/rk3/ask','POST /api/mm/ask','POST /api/mm/sheet','POST /api/tutor/chat','POST /api/agent/turn','POST /api/agent/ask','POST /api/eyes'];
+const AI_ROUTES=['POST /api/marmelad','POST /api/rk3/ask','POST /api/mm/ask','POST /api/mm/sheet','POST /api/tutor/chat','POST /api/agent/turn','POST /api/agent/ask','POST /api/eyes'];
 
 module.exports={fromEnv, register, aggregate, toCsv, forget, weekOf, weekStart, doneWeeks, AI_ROUTES, SEES, NOT_SEES, CONSENT_VER, K};

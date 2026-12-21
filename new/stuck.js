@@ -21,7 +21,7 @@ function detect(log,now){ const L=(log||[]).filter(x=>now-x.t<=10*MIN);
   return null; }
 const TXT={errors:'Две ошибки подряд — это данные, не приговор. Разберём вместе, на каком шаге разошлось?',
   back:k=>'Возвращаешься к шагу '+k+'? Покажу, откуда там точки.',
-  gaming:'Подсказки подождут: как думаешь, зачем этот шаг? Скажи наставнику одной фразой — так запомнится лучше.'};
+  gaming:'Подсказки подождут: как думаешь, зачем этот шаг? Скажи Мармеладу одной фразой — так запомнится лучше.'};
 let log=[], last=0, prev=null, shownAt=+(ls.get('stuck_at')||0);
 function css(){ if(document.getElementById('stuckCss')) return; const s=document.createElement('style'); s.id='stuckCss';
   s.textContent='.rkp-solt .stk-line,.stk-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;padding:9px 12px;border-radius:12px;border:1px dashed var(--line,#ccc);color:var(--ink,#222);font:500 13.5px/1.35 var(--sans,system-ui)}'
@@ -33,7 +33,7 @@ function css(){ if(document.getElementById('stuckCss')) return; const s=document
 function offer(S,C){ const sol=document.getElementById('rk3Sol'), at=sol&&sol.querySelector('.rkp-solt'); if(!at||sol.querySelector('.stk-line')) return false;
   css(); const p=document.createElement('p'); p.className='stk-line'; p.setAttribute('role','status'); p.dataset.sig=S.sig;
   const t=typeof TXT[S.sig]==='function'?TXT[S.sig](S.k+1):TXT[S.sig];
-  p.innerHTML='<span><b>Наставник:</b> '+t+'</span><button type="button" data-st="ok">'+(S.sig==='gaming'?'Ответить':S.sig==='back'?'Показать':'Разобрать')+'</button><button type="button" class="x" data-st="no">Не сейчас</button><button type="button" class="x" data-st="off">Больше не предлагать</button>';
+  p.innerHTML='<span><b>Мармелад:</b> '+t+'</span><button type="button" data-st="ok">'+(S.sig==='gaming'?'Ответить':S.sig==='back'?'Показать':'Разобрать')+'</button><button type="button" class="x" data-st="no">Не сейчас</button><button type="button" class="x" data-st="off">Больше не предлагать</button>';
   /* внутрь окна пояснения (вне окна раскладка не меняется: соседом .rkp-solt строка перестраивала сетку на компьютере и сжимала чертёж на телефоне).
      Компьютер — сразу под текстом шага (абзац с <b>). Узкий экран (окно пояснения ~110 px) — перед абзацем шага: видны строка с кнопками
      и первая строка шага под ней (под длинным абзацем строка закрывала весь текст шага). */

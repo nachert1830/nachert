@@ -62,12 +62,15 @@ async function run() {
       if (await page.locator('#ns-gate').isVisible().catch(() => false)) B(dev.name + ': занавеска', 'видна после кода');
       await check('#/dz', '#nd-stage', 'экран «ДЗ» колодой');
       await check('#/ig4/7', 'svg', 'ИГ ДЗ №4, вариант 7');
-      if (await page.locator('.rk3t-fab >> visible=true').count()) B(dev.name + ': наставник при окне согласия на статистику', 'кнопка видна и закрывает «Согласен»');
+      if (await page.locator('.rk3t-fab >> visible=true').count()) B(dev.name + ': Мармелад при окне согласия на статистику', 'кнопка видна и закрывает «Согласен»');
       await check('#/ng2/17', 'svg', 'начерт ДЗ №2, вариант 17');
       await page.evaluate(() => { const b = document.querySelector('.ckn [data-ck="n"]'); if (b) b.click(); });
       /* 03.12: один Наставник (new/rk3tutor.js, docs/AGENT.md) — кнопка «Спросить» на варианте ДЗ, когда окно согласия закрыто; старого окна lk/tutor.js нет */
-      await check('#/ig4/7', '.rk3t-fab', 'ИГ ДЗ №4: кнопка «Спросить» наставника (окно согласия закрыто)');
-      if (await page.locator('.tu-fab >> visible=true').count()) B(dev.name + ': одно окно наставника', 'видно старое окно lk/tutor.js');
+      await check('#/ig4/7', '.rk3t-fab', 'ИГ ДЗ №4: кнопка «Спросить» Мармелада (окно согласия закрыто)');
+      if (await page.locator('.tu-fab >> visible=true').count()) B(dev.name + ': одно окно Мармелада', 'видно старое окно lk/tutor.js');
+      /* 21.12: один Мармелад — у шторки агента своей кнопки и панели нет (new/shtorka.js → drawOne), на странице одна кнопка .rk3t-fab */
+      if (await page.locator('.sht-launch >> visible=true, .sht-panel >> visible=true').count()) B(dev.name + ': одна кнопка Мармелада', 'видна кнопка или панель шторки');
+      if ((await page.locator('.rk3t-fab >> visible=true').count()) > 1) B(dev.name + ': одна кнопка Мармелада', 'кнопок .rk3t-fab больше одной');
       /* страница задания (new/method.js): путь навыков узлами и решение своего варианта в конце пути; текста методички нет —
          объяснения у Мармелада по запросу (new/guide.js) */
       await page.evaluate(() => { localStorage.removeItem('nch_mk'); dzSetVar(13); });
@@ -83,9 +86,9 @@ async function run() {
         if (r.sol !== '#/ng4/13') B(dev.name + ': решение — свой вариант', r.sol);
         if (r.old) B(dev.name + ': на странице задания нет глав методички', r.old);
         if (r.words > 120) B(dev.name + ': страница задания — без длинного текста', r.words + ' слов');
-        if (r.bubble) B(dev.name + ': Наставник сам не открывается', 'облачко открыто без запроса'); }
+        if (r.bubble) B(dev.name + ': Мармелад сам не открывается', 'облачко открыто без запроса'); }
       /* 07.12: звезда Наставника только у самих чертежей — на странице задания её нет; отдельного Мармелада (.mmg-b) нет */
-      if (await page.locator('.mmg-b, .lk-b, .rk3t-fab >> visible=true').count()) B(dev.name + ': на странице задания нет звезды Наставника', 'видна звезда или вторая кнопка');
+      if (await page.locator('.mmg-b, .lk-b, .rk3t-fab >> visible=true').count()) B(dev.name + ': на странице задания нет звезды Мармелада', 'видна звезда или вторая кнопка');
       /* без варианта: поле «Твой вариант» (02.12 — вместо красной кнопки); номер запоминается */
       await page.evaluate(() => dzSetVar(0)); await check('#/ng5', '.dzp-prep', 'страница ДЗ №5 без варианта');
       await page.evaluate(() => { const f = document.querySelector('.dzp-vin'); f.querySelector('input').value = '12'; f.requestSubmit(); });
@@ -112,9 +115,9 @@ async function run() {
         async chip(re) { const b = __T.chips().find(x => re.test(x.textContent)); if (b) { b.click(); await __T.w8(900); } return __T.last(); },
         async ask(t, ms) { await __T.open(); const W = document.querySelector('.rk3t'); W.querySelector('textarea').value = t; W.querySelector('[data-form]').requestSubmit(); await __T.w8(ms || 900); return __T.last(); },
         close() { const x = document.querySelector('.rk3t.on [data-x]'); if (x) x.click(); } }; };
-      await check('#/ng4/13', '.rk3t-fab', 'Наставник на ДЗ №4');
+      await check('#/ng4/13', '.rk3t-fab', 'Мармелад на ДЗ №4');
       if (await page.locator('.lk-b, .mmg-b').count()) B(dev.name + ': одна звезда — у чертежа нет второй кнопки', 'есть .lk-b/.mmg-b');
-      if (await page.locator('.rk3t.on, .lk-w').count()) B(dev.name + ': Наставник у чертежа сам не открывается', 'окно без запроса');
+      if (await page.locator('.rk3t.on, .lk-w').count()) B(dev.name + ': Мармелад у чертежа сам не открывается', 'окно без запроса');
       if (await page.locator('.pl-ask >> visible=true').count()) B(dev.name + ': кнопки «Объясни» на экране нет', 'видна');
       await page.evaluate(T1);
       { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await __T.w8(300); document.querySelector('.pl-main').click(); await __T.w8(300);
@@ -122,24 +125,24 @@ async function run() {
           const term = await __T.ask('что такое линия связи'); await __T.ask('перейди на шаг 5', 600);
           const r = { q, ex: ex.slice(0, 80), term: /Линия связи/.test(term), step: (document.querySelector('.pl-mt') || {}).textContent || '', src: !!document.querySelector('.rk3t .lk-src') };
           __T.close(); return r; });
-        if (r.q < 2) B(dev.name + ': Наставник у чертежа — вопросы по шагу кнопками', JSON.stringify(r));
+        if (r.q < 2) B(dev.name + ': Мармелад у чертежа — вопросы по шагу кнопками', JSON.stringify(r));
         if (r.ex.length < 30) B(dev.name + ': «Объясни шаг» / «Почему так?» — ответ по шагу в окне', JSON.stringify(r));
         if (!r.term) B(dev.name + ': «что такое линия связи» из словаря', JSON.stringify(r));
         if (r.src) B(dev.name + ': без подписей-источников под ответом', 'есть .lk-src');
         if (!/Шаг 5 из/.test(r.step)) B(dev.name + ': «перейди на шаг 5»', r.step); }
-      await check('#/ng/tasks/70', '.rk3t-fab', 'Наставник на задаче 70 тетради');
+      await check('#/ng/tasks/70', '.rk3t-fab', 'Мармелад на задаче 70 тетради');
       await page.goto(base + '/new/#/ig/wb/7', { waitUntil: 'load' }); await page.waitForTimeout(800); await page.click('#igShow').catch(() => {});
-      if (!(await page.waitForFunction(() => document.querySelector('#igBuild svg') && LUKA.here(), null, { timeout: 90000 }).then(() => true).catch(() => false))) B(dev.name + ': Наставник видит чертёж задания 7 тетради ИГ', 'LUKA.here() пусто');
+      if (!(await page.waitForFunction(() => document.querySelector('#igBuild svg') && LUKA.here(), null, { timeout: 90000 }).then(() => true).catch(() => false))) B(dev.name + ': Мармелад видит чертёж задания 7 тетради ИГ', 'LUKA.here() пусто');
       if (await page.locator('.igx-tabs [data-t="sheet"] >> visible=true').count()) B(dev.name + ': ИГ по шагам — без вкладки «Лист»', 'видна');
       /* 05.12: на каждом разборе по шагам; окно открыто — следующий шаг объясняется сам; на компьютере окно — панелью справа */
-      await check('#/ng/tasks/12', '.rk3t-fab', 'Наставник на задаче 12 тетради'); await page.evaluate(T1);
+      await check('#/ng/tasks/12', '.rk3t-fab', 'Мармелад на задаче 12 тетради'); await page.evaluate(T1);
       { const r = await page.evaluate(async () => { document.querySelector('.pl-main').click(); await __T.w8(300); document.querySelector('.pl-main').click(); await __T.w8(300);
           await __T.open(); const say = await __T.chip(/^(Объясни шаг|Почему так)/); document.querySelector('.pl-main').click(); await __T.w8(700); const say2 = __T.last();
           const rc = document.querySelector('.rk3t').getBoundingClientRect(); __T.close();
           return { say: say.slice(0, 60), ok: say.length > 40 && !/Не знаю/.test(say), follow: say2 !== say && say2.length > 20, left: Math.round(rc.left), vw: innerWidth }; });
-        if (!r.ok) B(dev.name + ': Наставник объясняет шаг тетради', JSON.stringify(r));
+        if (!r.ok) B(dev.name + ': Мармелад объясняет шаг тетради', JSON.stringify(r));
         /* «Наставник открыт — объясняет следующий шаг» сам: поведение убрано 07.12 (окно не говорит без вопроса) — проверка снята 08.12 */
-        if (r.vw >= 900 && r.left < r.vw / 2) B(dev.name + ': на компьютере Наставник — панелью справа', JSON.stringify(r)); }
+        if (r.vw >= 900 && r.left < r.vw / 2) B(dev.name + ': на компьютере Мармелад — панелью справа', JSON.stringify(r)); }
       /* 05.12: откуда точка (new/origin.js) — вопрос словами и касание подписи на чертеже; ответ — в окне Наставника */
       await check('#/ng/tasks/72', '.pl-paper svg', 'задача 72 тетради'); await page.evaluate(T1);
       { const r = await page.evaluate(async () => { const t = WB3.tasks.find(x => x.n === 72), p = PLAYER.partsOf(t)[0], e = window.ORIGIN && ORIGIN.explain(p, '7′', { q: t.q });
@@ -195,7 +198,7 @@ async function run() {
         if (!r.v.includes('#/ng4/13')) B(dev.name + ': главная — «дз 4 вариант 13» в поиске', JSON.stringify(r));
         if (!r.t.includes('#/ng/tasks/47')) B(dev.name + ': главная — «задача 47» в поиске', JSON.stringify(r));
         if (r.say) B(dev.name + ': главная — без отдельной карточки ответа (один агент)', 'видна #agSay');
-        if (!r.full || !/Горизонталь/.test(r.ans)) B(dev.name + ': главная — вопрос по Enter в окне Наставника', JSON.stringify(r)); }
+        if (!r.full || !/Горизонталь/.test(r.ans)) B(dev.name + ': главная — вопрос по Enter в окне Мармелада', JSON.stringify(r)); }
       /* тетради — кольцо с крупными номерами; ДЗ — без прицела */
       await check('#/ng/tasks', '.rg-c.front', 'тетрадь начерта — кольцо');
       if ((await page.locator('#nbOpen').getAttribute('href').catch(() => '')) !== await page.locator('.rg-c.front').getAttribute('href').catch(() => '-')) B(dev.name + ': кольцо — «Открыть» ведёт на переднюю карточку', '');

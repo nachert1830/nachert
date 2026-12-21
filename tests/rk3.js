@@ -322,7 +322,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       let n=0; const wb=()=>{ if(!document.querySelector('.rk3t-a.d3')){ if(++n<40) return setTimeout(wb,250); return res('нет кнопки «Показать в 3D» под ответом'); }
       t.querySelector('.t3d-x').click(); setTimeout(()=>{ res(w.classList.contains('park')||!w.classList.contains('on')?'репетитор не вернулся после 3D':null); RK3T.close(); },1200); }; wb(); },1500); },500); }),'репетитор: покажи в 3D');
   await chk('#/ng/rk3/x',()=>new Promise(res=>{ const g=document.querySelector('.rkp-fw[data-go]'); if(g) g.click(); setTimeout(()=>{ const n=document.querySelectorAll('[data-rk3t="L"]').length;
-      if(n!==3) return res('кнопок «Спросить наставника» у задач билета: '+n); document.querySelector('[data-rk3t="L"][data-l="В"]').click();
+      if(n!==3) return res('кнопок «Спросить Мармелада» у задач билета: '+n); document.querySelector('[data-rk3t="L"][data-l="В"]').click();
       const w=document.querySelector('.rk3t.on'); res(w&&/задача В/.test(w.querySelector('[data-where]').textContent)&&w.querySelectorAll('.rk3t-tabs button').length===3?null:'окно билета: '+(w?w.querySelector('[data-where]').textContent:'не открылось')); RK3T.close(); },900); }),'репетитор в билете');
   /* 03.12: теория к билету (вопросы Б и В + определения, самопроверка), правила оформления, «Потренироваться ещё» на шаге */
   await chk('#/ng/rk3/t',()=>new Promise(res=>setTimeout(()=>{ const c=document.querySelectorAll('.rk3-thc').length, d=document.querySelectorAll('.rk3-def').length;
@@ -332,15 +332,15 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   /* 03.12: Наставник — одно окно на РК2 и ДЗ. РК2: ответ из разбора без модели (у сервера проверки её нет), шаг в шапке, «Открыть шаг» */
   await chk('#/ng/rk2/p/ang',()=>new Promise(res=>{ const C=RKP.tutorCtx&&RKP.tutorCtx(); if(!C||C.kind!=='rk2') return res('нет контекста РК2'); C.go(1);
     setTimeout(()=>{ RK3T.ask('Почему так?'); setTimeout(()=>{ const w=document.querySelector('.rk3t.on'), m=w&&w.querySelector('.rk3t-m.ai'), t=m?m.innerText:'';
-      if(!w) return res('окно наставника не открылось на РК2'); if(!/РК2 · .*шаг 2 из/.test(w.querySelector('[data-where]').textContent)) return res('шапка РК2: '+w.querySelector('[data-where]').textContent);
+      if(!w) return res('окно Мармелада не открылось на РК2'); if(!/РК2 · .*шаг 2 из/.test(w.querySelector('[data-where]').textContent)) return res('шапка РК2: '+w.querySelector('[data-where]').textContent);
       if(!/Шаг 2/.test(t)) return res('РК2 без модели: нет ответа из разбора: '+t.slice(0,120));
-      RK3T.close(); res(null); },1500); },400); }),'наставник на РК2');
+      RK3T.close(); res(null); },1500); },400); }),'Мармелад на РК2');
   /* ДЗ: окно на варианте. 06.12 (один агент): у чертежа отвечает разбор (luka.js) без сервера — карточки «скоро» нет,
      поле ввода и кнопки по шагу видны сразу; сервер наставника нужен только фото и вопросам вне разбора */
   await chk('#/ng4/13',()=>new Promise(res=>{ const f=document.querySelector('.rk3t-fab:not([hidden])'); if(!f) return res('на варианте ДЗ нет кнопки «Спросить»'); f.click();
     setTimeout(()=>{ const w=document.querySelector('.rk3t.on'); if(!w) return res('окно не открылось на ДЗ'); if(!/ДЗ №4 · вариант 13/.test(w.querySelector('[data-where]').textContent)) return res('шапка ДЗ: '+w.querySelector('[data-where]').textContent);
       if(w.querySelector('[data-form]').hidden) return res('у чертежа ДЗ нет поля ввода'); if(!/Объясни шаг|Что делаем|Что тут дано/.test(w.querySelector('[data-chips]').innerText)) return res('нет кнопок по шагу: '+w.querySelector('[data-chips]').innerText.slice(0,120));
-      RK3T.close(); res(null); },1500); }),'наставник на ДЗ');
+      RK3T.close(); res(null); },1500); }),'Мармелад на ДЗ');
   page.off('pageerror',onErr);
   errs.forEach(e=>add('РК3','ошибка JS',e));
   return bad; }

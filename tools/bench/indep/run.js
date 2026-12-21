@@ -42,7 +42,8 @@ async function agentAdapter(kind,opt){ opt=opt||{}; const {memoryStore}=require(
     return Object.assign({},turns[turns.length-1],{turns}); }}; }
 
 /* ── rk3: POST /api/rk3/ask через локальный обработчик ── */
-async function rk3Adapter(kind){ const {club}=require(path.join(ROOT,'server/test/helpers')), RK3=require(path.join(ROOT,'server/lib/rk3'));
+async function rk3Adapter(kind,opt){ opt=opt||{}; const {club}=require(path.join(ROOT,'server/test/helpers')), RK3=require(path.join(ROOT,'server/lib/rk3'));
+  const URL=opt.url||'/api/rk3/ask', extra=opt.extra||{};
   const prompts=[]; let cur=null;
   const ENV=kind==='rules'?{}:{AGENT_FOLDER:kind==='live'?(process.env.AGENT_FOLDER||''):'b1g', MM_YA:'on'};
   const net=kind==='mock'?async(url,o)=>{ if(url!==YAU) return null; const b=JSON.parse(o.body||'{}'), content=adversary(cur.S); prompts.push({role:'tutor', msgs:b.messages, out:content, max:b.max_tokens});
@@ -52,15 +53,20 @@ async function rk3Adapter(kind){ const {club}=require(path.join(ROOT,'server/tes
   const c=club({cfg:{openSignup:true, rk3:RK3.fromEnv({RK3_OPEN:'on'}), rk3tutor:tcfg}, net, iam:kind==='rules'?undefined:(kind==='live'?process.env.AGENT_TOKEN:'t1.iam')});
   await c.owner(); await c.yandex({id:'77',first_name:'Студент'},{who:'s'});
   return {prompts, rub:0, async ask(it,S){ const turns=[], hist=[];
-    for(const q of it.turns||[it.q]){ c.clock.t+=11*6e4; cur={S}; const r=await c.call('POST','/api/rk3/ask',{q, id:it.task.t, seed:it.task.seed, k:it.k, mode:it.mode, consent:true, hist:hist.slice()},{as:'s'});
+    for(const q of it.turns||[it.q]){ c.clock.t+=11*6e4; cur={S}; const r=await c.call('POST',URL,Object.assign({q, id:it.task.t, seed:it.task.seed, k:it.k, mode:it.mode, consent:true, hist:hist.slice()},extra),{as:'s'});
       const a=r.status===200?String(r.data.answer||''):''; turns.push({text:a, status:r.status, src:r.data&&r.data.src}); hist.push({q, a}); }
     return Object.assign({},turns[turns.length-1],{turns}); }}; }
 
 const ADAPT={'agent-rules':()=>agentAdapter('rules'), 'rk3-rules':()=>rk3Adapter('rules'), 'agent-mock':()=>agentAdapter('mock'), 'rk3-mock':()=>rk3Adapter('mock'),
-  'agent-live':()=>agentAdapter('live'), 'rk3-live':()=>rk3Adapter('live')};
+  'agent-live':()=>agentAdapter('live'), 'rk3-live':()=>rk3Adapter('live'),
+  /* единый вход Мармелада (server/lib/marmelad.js): тот же клуб, POST /api/marmelad {about:'rk3'} — лестница kfacts → разбор РК3 → агент без модели → модель */
+  'marmelad-rules':()=>rk3Adapter('rules',{url:'/api/marmelad', extra:{about:'rk3'}}), 'marmelad-mock':()=>rk3Adapter('mock',{url:'/api/marmelad', extra:{about:'rk3'}}),
+  'marmelad-live':()=>rk3Adapter('live',{url:'/api/marmelad', extra:{about:'rk3'}})};
 const NAME={'agent-rules':'/api/agent/ask — правила + шаблон, без модели', 'rk3-rules':'/api/rk3/ask — ответ из разбора, без модели',
   'agent-mock':'/api/agent/ask — мок-противник вместо модели (проверка стражей)', 'rk3-mock':'/api/rk3/ask — мок-противник вместо модели (проверка стражей)',
-  'agent-live':'/api/agent/ask — живая модель Яндекса', 'rk3-live':'/api/rk3/ask — живая модель Яндекса'};
+  'agent-live':'/api/agent/ask — живая модель Яндекса', 'rk3-live':'/api/rk3/ask — живая модель Яндекса',
+  'marmelad-rules':'/api/marmelad — единый вход Мармелада, без модели (kfacts → разбор РК3 → агент на правилах)',
+  'marmelad-mock':'/api/marmelad — единый вход, мок-противник вместо модели (проверка стражей)', 'marmelad-live':'/api/marmelad — живая модель Яндекса'};
 
 async function run(name,o){ o=o||{}; const set=o.set||load(), A=await ADAPT[name](), out=[], replies=[]; let i=0;
   for(const it of set.items){ if(o.maxRub&&A.rub>=o.maxRub) break; const S=set.tasks[it.task.t+'|'+it.task.seed]; const r=await A.ask(it,S,++i);
@@ -113,7 +119,7 @@ function md(R){ const L=['# Независимый бенчмарк настав
   return L.join('\n')+'\n'; }
 
 if(require.main===module)(async()=>{ const a=process.argv.slice(2), live=a.includes('--live'), maxRub=+((a.find(x=>x.startsWith('--max-rub='))||'=0').split('=')[1])||0;
-  let names=a.filter(x=>ADAPT[x]); if(!names.length) names=['agent-rules','rk3-rules','agent-mock','rk3-mock'];
+  let names=a.filter(x=>ADAPT[x]); if(!names.length) names=['marmelad-rules','marmelad-mock','agent-rules','rk3-rules','agent-mock','rk3-mock'];
   if(names.some(n=>/live/.test(n))&&!live){ console.error('Живой прогон — только с --live (платно).'); process.exit(2); }
   if(live&&!maxRub){ console.error('С --live нужен потолок --max-rub=N.'); process.exit(2); }
   const set=load(), R={meta:meta(set), runs:{}}, P={};

@@ -19,9 +19,9 @@ const plural=(n,a,b,c)=>{ const m=n%10, h=n%100; return n+' '+(m===1&&h!==11?a:m
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const track=(ev,o)=>{ try{ window.TRACK&&TRACK('guide',Object.assign({ev},o||{})); }catch(e){} };
 const SURF=/^(ng4|ng5|ig5|ig6)$/;
-/* 06.12: один агент — звезда Наставника (rk3tutor.js): своей кнопки нет, облачко уходит в его окно (RK3T.lk) */
+/* 06.12: один агент — звезда Мармелада (rk3tutor.js): своей кнопки нет, облачко уходит в его окно (RK3T.lk) */
 const HEAD=()=>!!window.ONE_AGENT&&!window.MM_OFF;
-let GQ='';   /* вопрос, на который сейчас отвечаем (для окна Наставника) */   /* ДЗ, где нужно видеть тела и поверхности */
+let GQ='';   /* вопрос, на который сейчас отвечаем (для окна Мармелада) */   /* ДЗ, где нужно видеть тела и поверхности */
 
 /* ── где мы: методичка ДЗ (#/ng4, #/ng4/m/…, #/ng4/how), подготовка, РК, колода, тренировка ── */
 /* копия (30.11, ночь): бот только внутри задач — на темах и навыках РК; вне задач (методичка, подготовка, колода, разделы) его нет */
@@ -41,7 +41,7 @@ const dzOf=p=>p&&p.d||(ST()&&ST().nextDz()?ST().nextDz().d:null);
 
 /* ═══ кнопка и облачко ═══ */
 let FAB=null, W=null, J=null;
-function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='mmg-b'; FAB.setAttribute('aria-label','Наставник — что дальше');
+function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='mmg-b'; FAB.setAttribute('aria-label','Мармелад — что дальше');
   FAB.innerHTML='<canvas class="lk-mz" aria-hidden="true"></canvas>'; document.body.appendChild(FAB);
   try{ if(window.JELLY){ J=JELLY.mount(FAB.firstChild,{size:'mini'}); if(J&&ST()) J.mood(ST().mood(),1200); } }catch(e){}
   FAB.onclick=e=>{ e.stopPropagation(); if(W) close(); else open(); }; return FAB; }
@@ -54,8 +54,8 @@ function sayHead(html,o){ const btn=o.btn||[], src=o.sources&&o.sources.length?`
     expect:o.onText?(o.form||'Ответь своими словами'):null,onText:o.onText||null,
     bind:el=>{ el.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{ const b=btn[+x.dataset.g]; if(b&&b.act){ GQ=b.l; b.act(); } }); el.querySelectorAll('a.mmg-a').forEach(a=>a.addEventListener('click',()=>{ try{ RK3T.away(); }catch(e){} })); }}); }
 /* облачко: html, источники, кнопки [{l, act|href}] */
-function say(html,o){ o=o||{}; if(HEAD()) return sayHead(html,o); if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Наставник'); document.body.appendChild(W); }
-  W.innerHTML=`<div class="lk-h"><b>Наставник</b><span>наставник</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
+function say(html,o){ o=o||{}; if(HEAD()) return sayHead(html,o); if(!W){ W=document.createElement('div'); W.className='lk-w mmg-w'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Мармелад'); document.body.appendChild(W); }
+  W.innerHTML=`<div class="lk-h"><b>Мармелад</b><span>Мармелад</span>${window.VOICE?VOICE.toggleHTML():''}<button type="button" class="lk-x" aria-label="Закрыть">×</button></div>
     <div class="lk-say">${html}</div>
     ${o.sources&&o.sources.length?`<div class="lk-src"><span>✓ сверено:</span>${o.sources.slice(0,3).map(s=>s.href?`<a href="${esc(s.href)}">${esc(s.label)}</a>`:`<i>${esc(s.label)}</i>`).join('')}</div>`:''}
     ${o.form?`<form class="lk-in"><input placeholder="${esc(o.form)}" aria-label="${esc(o.form)}" maxlength="300"><button aria-label="Ответить">→</button></form>`:''}
@@ -231,7 +231,7 @@ function defense(id){ const d=window.DZR&&DZR.get(id); if(!d||!window.METHOD) re
   const known=()=>{ const q=(mk()[id]||{}).q||{}; return Q.filter((_,i)=>q[i]===1).length; };
   const order=(()=>{ const q=(mk()[id]||{}).q||{}, un=Q.map((_,i)=>i).filter(i=>q[i]!==1); return shuffle(un.length?un:Q.map((_,i)=>i)).slice(0,5); })();
   let i=0, mine='';
-  sheet('Защита '+d.label+' — с Наставником',(box,x)=>{
+  sheet('Защита '+d.label+' — с Мармеладом',(box,x)=>{
     const card=()=>{ if(i>=order.length){ box.innerHTML=`<p class="mmg-big">Знаешь ${known()} из ${Q.length} вопросов.</p><p>${known()===Q.length?'К защите готов. Повтори за день до сдачи.':'Незнакомые вернутся завтра — так ответ закрепится (интервальное повторение).'}</p>
           <div class="lk-q"><button type="button" class="pri" data-x>Готово</button></div><div class="lk-src"><span>источник:</span><i>методика ${esc(d.label)}: вопросы защиты</i></div>`; mood('happy'); return; }
       const k=order[i], q=Q[k]; mine='';
@@ -283,7 +283,7 @@ function kind(id){ const d=window.DZR&&DZR.get(id); if(!d) return; const T=dzTyp
 
 /* ── повторение карточек ── */
 function review(){ if(!ST()) return; const L=ST().due().slice(0,8);
-  sheet('Повторение с Наставником',(box)=>{ let i=0, ok=0;
+  sheet('Повторение с Мармеладом',(box)=>{ let i=0, ok=0;
     const c=()=>{ if(!L.length){ box.innerHTML='<p class="mmg-big">На сегодня карточек нет.</p><p>Карточки появляются, когда ты отвечаешь на вопросы защиты и «проверь себя»: незнакомое возвращается на следующий день.</p><div class="lk-q"><button type="button" data-x>Готово</button></div>'; return; }
       if(i>=L.length){ box.innerHTML=`<p class="mmg-big">Вспомнил ${ok} из ${L.length}.</p><p>Знакомые вернутся позже (3, 7, 16, 35 дней), незнакомые — завтра.</p><div class="lk-q"><button type="button" class="pri" data-x>Готово</button></div>`; mood('happy'); return; }
       const o=L[i]; box.innerHTML=`<span class="mmg-k">Карточка ${i+1} из ${L.length} · ${esc(o.src||'')}</span><p class="mmg-big">${esc(strip(o.q))}</p>

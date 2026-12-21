@@ -1,4 +1,4 @@
-/* Провод Мармелада-2 (механика без вёрстки): браузер → сервер агента (server/lib/agent/route.js, docs/agent/UI-CONTRACT.md).
+/* Провод Мармелада (механика без вёрстки): браузер → сервер агента (server/lib/agent/route.js, docs/agent/UI-CONTRACT.md).
    1. Исходы «Решу сам» (AGW.res из addRes, new/index.html): число v и seed варианта — сервер сверяет ответ ядром (prov kernel), флаг ok браузера
       тогда не читается; у построений — объекты с листа o (rk3/check.js). Без текста и ПДн: тема, шаг, число, подсказки, источник.
       Куда: плечо 'on' (агент есть) — /api/agent/ev; контроль (вне доли, holdout) — /api/agent/out. Один исход — один раз.
@@ -38,7 +38,7 @@ function rows(id,ok,hints,o){ o=o||{}; if(!T.test(String(id||''))) return [];
   return out; }
 
 /* пошаговые решения сайта вне РК3 (server/lib/agent/sites.js): тетрадь НГ/ИГ — wng68, wig7; ДЗ — dng1v7, dig3v12; seed всегда 1.
-   Берутся только те, что покрыты пакетом наставника (диапазоны = sites.list()): остальные агент не ведёт — тишина, всё как раньше.
+   Берутся только те, что покрыты пакетом Мармелада (диапазоны = sites.list()): остальные агент не ведёт — тишина, всё как раньше.
    L — {dz, n} (вариант ДЗ) или {task} (задача тетради: номер НГ или 'ig'+номер) из new/luka.js (контекст плеера) → t или null. */
 var WB_NG=[68,89], WB_IG=[7,11], DZ_V=[1,30], DZ_NG=/^ng[1-5]$/, DZ_IG=/^ig[3-6]$/;
 function inR(n,r){ return /^\d{1,3}$/.test(String(n))&&+n>=r[0]&&+n<=r[1]; }
@@ -112,9 +112,9 @@ function create(D){ D=D||{};
     /* где студент сейчас (последний where) — для старого чата: вопрос по задаче уходит в шторку */
     here:function(){ return here?{t:here.t, seed:here.seed, k:here.k, hard:here.hard, mode:here.mode}:null; },
     /* ход агента: {task:{id, seed, hard?}, k, mode, text?, act?, offer?, topic?, attempted?} → ответ сервера; ui — подписчикам (topic — кнопка уточнения ui.choices) */
-    turn:function(b){ return conf().then(function(c){ if(c.agent!==1) return null; return req('POST','/api/agent/turn',b).then(function(d){ if(d&&d.ui) emitUi(d.ui); return d; }); }); },
+    turn:function(b){ return conf().then(function(c){ if(c.agent!==1) return null; return req('POST','/api/marmelad',Object.assign({about:'agent'},b)).then(function(d){ if(d&&d.ui) emitUi(d.ui); return d; }); }); },
     /* 👍/👎 ответу модели (AGENT_ASK_MODEL; только если в ответе ui.ask.rate) — в кэш выученного агента */
-    rate:function(did,good){ return conf().then(function(c){ if(c.agent!==1||typeof did!=='string') return null; return req('POST','/api/agent/rate',{decision_id:did, good:good===true}); }); },
+    rate:function(did,good){ return conf().then(function(c){ if(c.agent!==1||typeof did!=='string') return null; return req('POST','/api/marmelad/rate',{about:'agent', decision_id:did, good:good===true}); }); },
     /* шторка (new/shtorka.js): включён ли агент — {agent, ask, bridge}; без входа / 404 / out:0 — нули, запрос конфига тот же (один на вкладку) */
     cfg:function(){ return conf().then(function(c){ return {agent:c.out===1&&c.agent===1?1:0, ask:c.out===1&&c.ask===1?1:0, bridge:c.out===1&&c.bridge===1?1:0}; }); },
     onUi:function(cb){ if(typeof cb==='function') subs.push(cb); return function(){ subs=subs.filter(function(x){ return x!==cb; }); }; },

@@ -63,7 +63,7 @@ async function run() {
           const how = !!document.querySelector('.lk-w [data-how]'); if (how) document.querySelector('.lk-w [data-how]').click(); await new Promise(f => setTimeout(f, 200));
           const marked = document.querySelectorAll('.lk-w .hns-ok, .lk-w .hns-gen').length;
           const q1 = [...document.querySelectorAll('.lk-w .lk-q button')].map(x => x.dataset.q); return { q0, q1, how, marked }; });
-        if (r.q0.includes('what') || r.q0.includes('nums')) B(N + ': 5. в «Наставнике» шаг или числа видны до намёка', r.q0.join(','));
+        if (r.q0.includes('what') || r.q0.includes('nums')) B(N + ': 5. в «Мармеладе» шаг или числа видны до намёка', r.q0.join(','));
         /* копия (01.12): под ответом ничего нет — «Как сверено?» убран по решению автора (фильтр честности работает как прежде) */
         if (r.how) B(N + ': 5. под ответом — лишняя «Как сверено?»', JSON.stringify(r)); }
       /* 5а. голос (new/voice.js): 🔊 в шапке облачка включает чтение, обозначения читаются словами */

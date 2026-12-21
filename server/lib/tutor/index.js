@@ -41,7 +41,7 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
   /* петля обучения (agent/learn/live.js): без cfg.live.dz (config.js) — null, ответы прежние */
   let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.dz) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold,sub:lc.sub,shadow:lc.shadow,brkSub:lc.brkSub})); };
   function where(b,q){ const src=Object.assign({},q||{},b||{}), dz=String(src.dz||'ig4'), n=parseInt(src.n,10);
-    if(!P.dzList.includes(dz)) fail(400,'Наставник пока работает в ДЗ №1–5 по начерту и ДЗ №3–6 по ИГ.');
+    if(!P.dzList.includes(dz)) fail(400,'Мармелад пока работает в ДЗ №1–5 по начерту и ДЗ №3–6 по ИГ.');
     const v=P.variant(dz,n); if(!v) fail(400,'Нет такого варианта.'); return {dz,n,v}; }
   async function loadMem(S,dz,n){ const id=memId(S.user.id,dz,n), m=await store.get('tutor',id);
     return m||{id,userId:S.user.id,dz,n,msgs:[],asks:{},open:{},mistakes:{},notes:[],mode:cfg().modeDefault||'coach',photo:false,turns:0,kop:0,createdAt:now()}; }
@@ -78,7 +78,7 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
     return json(200,{ok:true}); };
 
   /* ── реплика ── */
-  A['POST /api/tutor/chat']=async(req,S)=>{ const c=cfg(); if(!c.on) fail(503,'Наставник пока не подключён.');
+  A['POST /api/tutor/chat']=async(req,S)=>{ const c=cfg(); if(!c.on) fail(503,'Мармелад пока не подключён.');
     const b=body(req,BODY_MAX), {dz,n,v}=where(b), text=cleanText(b.text), uid=S.user.id, t0=Date.now();
     const photo=b.photo?String(b.photo):'', ref=b.ref?String(b.ref):'';
     if(photo&&(photo.length>IMG_MAX||!IMG_RE.test(photo))) fail(400,'Фото не подошло: нужен снимок JPEG до 1,2 МБ (сайт сжимает сам).');
@@ -87,12 +87,12 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
     /* согласие на зарубежную модель; без него — российская модель (без инструментов и без фото) */
     /* единый сторож (lib/llm-gate.js): FOREIGN_AI=on (ключ), отметка ai и — при LLM_BRIDGE_CONSENT=1 — согласие моста */
     const GATE=require('../llm-gate'), foreign=consentAi(S)&&!!c.key&&GATE.foreignAllowed({env:c.gate||{FOREIGN_AI:'on'},path:'tutor',consent:{path:true,bridge:GATE.bridgeNeeded(c.gate)&&await GATE.bridge(store,uid)}}), ru=!foreign&&c.ru?c.ru:null;
-    if(!foreign&&!ru) fail(403,'Наставник работает на зарубежной модели (Claude). Чтобы начать, отметь согласие на отправку текста вопроса и фото листа — без имени и других данных о тебе.',{needAiConsent:true});
+    if(!foreign&&!ru) fail(403,'Мармелад работает на зарубежной модели (Claude). Чтобы начать, отметь согласие на отправку текста вопроса и фото листа — без имени и других данных о тебе.',{needAiConsent:true});
     if(photo&&!foreign) fail(403,'Фото листа смотрит зарубежная модель — нужна отметка согласия.',{needAiConsent:true});
     await limit('tutor',uid,30,3600); await limit('tutord',uid,120,86400); if(photo) await limit('tutorph',uid,12,86400);
     const [mine,all]=await Promise.all([spent(uid),spent('all')]);
-    if(mine>=c.userDayRub*100) fail(429,'На сегодня лимит наставника исчерпан — продолжим завтра. Если срочно — спроси автора.',{budget:true});
-    if(all>=c.dayRub*100) fail(503,'Наставник отдыхает до завтра: сегодня с ним занималось много студентов. Если срочно — спроси автора.',{budget:true});
+    if(mine>=c.userDayRub*100) fail(429,'На сегодня лимит Мармелада исчерпан — продолжим завтра. Если срочно — спроси автора.',{budget:true});
+    if(all>=c.dayRub*100) fail(503,'Мармелад отдыхает до завтра: сегодня с ним занималось много студентов. Если срочно — спроси автора.',{budget:true});
     const mem=await loadMem(S,dz,n); if(POL.MODES.includes(b.mode)) mem.mode=b.mode;
     const step=Math.max(0,Math.min(v.steps.length,parseInt(b.step,10)||0))||null;
     if(photo) mem.photo=true;   /* фото — попытка: лесенка открывает на ступень больше */
@@ -104,7 +104,7 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
         const r=await LLM.chat(llm,c.eyes,{messages:[{role:'system',content:P.isNg(dz)?PR.EYES_NG:PR.EYES},{role:'user',content:[{type:'text',text:'Вариант '+n+'.'+(focus?' Особенно: '+focus:'')},
           {type:'image_url',image_url:{url:photo}},{type:'image_url',image_url:{url:ref}}]}],max:4000,temperature:0,timeout:Math.min(30000,left-3000)});
         turn.eyesKop+=LLM.kopecks(c.eyes.model,r.usage,c.rate); const j=parseJson(r.message.content); if(!j) throw new Error('глаза ответили не по формату'); return j; }:null,
-      askAuthor:deps.askCreate?s=>deps.askCreate(S.user,{text:'Вопрос от наставника ('+P.courseLabel(dz)+', вариант '+n+(step?', шаг '+step:'')+'):\n'+s,src:'#/'+dz+'/'+n,where:P.courseLabel(dz)+' · вариант '+n}):null};
+      askAuthor:deps.askCreate?s=>deps.askCreate(S.user,{text:'Вопрос от Мармелада ('+P.courseLabel(dz)+', вариант '+n+(step?', шаг '+step:'')+'):\n'+s,src:'#/'+dz+'/'+n,where:P.courseLabel(dz)+' · вариант '+n}):null};
     /* без инструментов (российская модель): открытое по текущему шагу — прямо в карточку */
     let inline=''; const bare=!!ru||c.tools===false;   /* «без рук»: российская модель или TUTOR_TOOLS=off */
     if(bare){ const k=step||mem.last||1; POL.ask(mem,turn,k); const d=POL.allowed(mem,k), o=P.stepAt(dz,n,k,POL.depthName(d)); POL.open(mem,k,d); turn.facts.push(...T.factsOfStep(o));
@@ -120,10 +120,10 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
     let HF=null; const hctx=()=>HF||(HF=Object.assign(HON.facts(placeFacts(dz,n,v,{numbers:before.concat(turn.facts),quoted,points:[...R.keys()]})),{stepSrc:stepSrcOf(dz,n)}));
     const cheap=all>=0.8*c.dayRub*100, models=ru?[ru]:cheap?[c.light]:[c.main,c.light];
     let res; try{ res=await GATE.within(foreign,()=>A_.run({models,llm,messages,tools:!bare,ctx,vctx,hctx:()=>{ HF=null; return hctx(); },deadline:t0+DEADLINE,rate:c.rate,cache:!!c.cache,cacheSplit:PR.SYSTEM.length})); }
-    catch(e){ if(!(e instanceof LLM.ModelError)) throw e; deps.log&&deps.log.error&&deps.log.error('наставник',e.message,e.fallback||'');
+    catch(e){ if(!(e instanceof LLM.ModelError)) throw e; deps.log&&deps.log.error&&deps.log.error('Мармелад',e.message,e.fallback||'');
       await store.put('tutorlog',{id:new Date(now()).toISOString()+'#'+require('crypto').randomBytes(3).toString('hex'),userId:uid,dz,n,ts:now(),ms:Date.now()-t0,error:String(e.message).slice(0,200),fallback:e.fallback||null,kop:turn.eyesKop});
       await spend(uid,turn.eyesKop); await spend('all',turn.eyesKop);
-      fail(e.status===402?503:e.status===504?504:502,e.status===504?'Наставник не успел ответить — спроси ещё раз, покороче.':'Наставник сейчас не может ответить. Попробуй через минуту или спроси автора.'); }
+      fail(e.status===402?503:e.status===504?504:502,e.status===504?'Мармелад не успел ответить — спроси ещё раз, покороче.':'Мармелад сейчас не может ответить. Попробуй через минуту или спроси автора.'); }
     /* бандит стиля: фото листа не переоформляем; холдаут — текст прежний */
     const LVi=photo?null:live(), sh=LVi?await LVi.begin({who:'u:'+uid,key:dz+':'+n+':'+(step||0),q:text,ua:req.headers&&req.headers['user-agent'],mode:'try',src:'dz'}):null; if(sh) res.text=LVi.apply(sh,res.text);
     const kop=res.kop+turn.eyesKop, t=now(), id=new Date(t).toISOString()+'#'+require('crypto').randomBytes(3).toString('hex');
@@ -154,7 +154,7 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
 
 /* выгрузка и удаление своих данных */
 async function exportOf(store,uid){ const [mems,logs]=await Promise.all([store.scan('tutor',x=>x.userId===uid),store.scan('tutorlog',x=>x.userId===uid)]);
-  return {conversations:mems.map(m=>({dz:m.dz,variant:m.n,mode:m.mode,turns:m.turns,notes:m.notes||[],messages:(m.msgs||[]).map(x=>({from:x.r==='u'?'вы':'наставник',text:x.t,photo:!!x.ph,ts:x.ts}))})),
+  return {conversations:mems.map(m=>({dz:m.dz,variant:m.n,mode:m.mode,turns:m.turns,notes:m.notes||[],messages:(m.msgs||[]).map(x=>({from:x.r==='u'?'вы':'Мармелад',text:x.t,photo:!!x.ph,ts:x.ts}))})),
     calls:logs.map(l=>({ts:l.ts,dz:l.dz,variant:l.n,model:l.model||null,rub:Math.round(l.kop||0)/100,rate:l.rate==null?null:l.rate}))}; }
 async function removeOf(store,uid){ for(const t of ['tutor','tutorlog']){ const all=await store.scan(t,x=>x.userId===uid); for(const x of all) await store.del(t,x.id); } }
 

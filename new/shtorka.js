@@ -1,9 +1,10 @@
-/* Шторка Мармелада-2 — каркас без дизайна (вид — new/shtorka.css, тексты — new/shtorka-text.js; заметка — docs/agent/SHTORKA.md).
+/* Шторка Мармелада — каркас без дизайна (вид — new/shtorka.css, тексты — new/shtorka-text.js; заметка — docs/agent/SHTORKA.md).
    Говорит с сервером только через window.Marmelad (new/agent-wire.js, контракт docs/agent/UI-CONTRACT.md).
    Появляется, только если сервер включил агента (Marmelad.cfg(): agent:1 — плечо 'on'); иначе страница не меняется.
    Поле вопроса — только при ask:1; без него — предложения и кнопки агента (onUi). Серверный текст — только textContent.
    Камеры, микрофона, чтения клавиатуры нет. Согласие — галочка, снятая по умолчанию, только при bridge:1.
-   Логика (create) отделена от DOM: проверяется в node — server/test/shtorka.test.js. */
+   Логика (create) отделена от DOM: проверяется в node — server/test/shtorka.test.js.
+   21.12: один Мармелад — при window.ONE_AGENT шторка не рисует свою кнопку и панель: всё уходит в окно new/rk3tutor.js (drawOne). */
 (function(root){
 'use strict';
 var POS={closed:1, half:1, full:1};
@@ -70,9 +71,39 @@ function t(k){ return typeof T[k]==='string'?T[k]:''; }
 function el(tag,cls,txt){ var e=d.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
 function btn(cls,txt,fn){ var b=el('button',cls,txt); b.type='button'; b.addEventListener('click',fn); return b; }
 var R=null, back=null, W={};
-function start(){ if(!root.Marmelad) return;
-  var C=create({M:root.Marmelad, change:function(s){ draw(s); }});
-  C.init().then(function(on){ if(!on) return; R=C; build(); draw(C.state()); }); }
+/* один Мармелад на странице (window.ONE_AGENT и окно new/rk3tutor.js — RK3T.lk): своей кнопки и панели у шторки нет.
+   Предложение агента — свечение звезды Мармелада (TUTORGLOW), реплики и кнопки приёмов — в общем окне; логика (create) та же. */
+function oneOk(){ return !!(root.ONE_AGENT&&root.RK3T&&root.RK3T.one&&typeof root.RK3T.lk==='function'); }
+function start(){ if(!root.Marmelad) return; var one=oneOk();
+  var C=create({M:root.Marmelad, change:function(s){ if(one) drawOne(s); else draw(s); }});
+  C.init().then(function(on){ if(!on) return; R=C; if(!one) build(); if(one) drawOne(C.state()); else draw(C.state()); }); }
+function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+var ONE={off:null, busy:false, err:false, obs:null};
+function oneHTML(m,s){ var h='<p>'+esc(m.text)+'</p>', b=[];
+  if(m.recall){ h+='<p><b>'+esc(t('recallTitle'))+'.</b> '+esc(m.recall.q)+'</p>'; m.recall.options.forEach(function(o){ b.push('<button type="button" class="rk3t-a" data-sht-pick="'+esc(o.id)+'">'+esc(o.text)+'</button>'); }); }
+  if(m.choices.length){ h+='<p>'+esc(t('clarify'))+'</p>'; m.choices.forEach(function(c){ b.push('<button type="button" class="rk3t-a" data-sht-topic="'+esc(c.topic)+'">'+esc(c.label)+'</button>'); }); }
+  m.buttons.forEach(function(x){ b.push('<button type="button" class="rk3t-a" data-sht-act="'+esc(x.act)+'">'+esc(x.label)+'</button>'); });
+  if(m.rate){ b.push('<button type="button" class="rk3t-a" data-sht-rate="1">'+esc(t('rateUp'))+'</button>'); b.push('<button type="button" class="rk3t-a" data-sht-rate="0">'+esc(t('rateDown'))+'</button>'); }
+  if(b.length) h+='<div class="rk3t-acts">'+b.join('')+'</div>';
+  if(s.bridge&&s.consent&&!s.consent.on) h+='<label class="rk3t-cons"><input type="checkbox" data-sht-cons> '+esc(t('consentLabel'))+'</label>';
+  return h; }
+function oneBind(el){ function on(sel,f){ el.querySelectorAll(sel).forEach(function(b){ b.addEventListener('click',function(){ f(b); }); }); }
+  on('[data-sht-act]',function(b){ R.act(b.getAttribute('data-sht-act')); }); on('[data-sht-topic]',function(b){ R.topic(b.getAttribute('data-sht-topic')); });
+  on('[data-sht-pick]',function(b){ R.pick(b.getAttribute('data-sht-pick')); }); on('[data-sht-rate]',function(b){ R.rate(b.getAttribute('data-sht-rate')==='1'); });
+  var cb=el.querySelector('[data-sht-cons]'); if(cb) cb.addEventListener('change',function(){ R.agree(cb.checked); }); }
+/* окно Мармелада закрыли — шторка тоже закрыта (позиция и время открытия — в события агента, как у своей панели) */
+function oneWatch(s){ if(s.pos==='closed'||ONE.obs) return; var w=d.querySelector('section.rk3t'); if(!w||!root.MutationObserver) return;
+  ONE.obs=new MutationObserver(function(){ if(!w.classList.contains('on')&&R&&R.state().pos!=='closed'){ R.close('x'); } if(!R||R.state().pos==='closed'){ ONE.obs.disconnect(); ONE.obs=null; } });
+  ONE.obs.observe(w,{attributes:true, attributeFilter:['class']}); }
+function drawOne(s){ var K=root.RK3T;
+  try{
+    if(s.offer&&s.pos==='closed'&&ONE.off!==s.offer){ ONE.off=s.offer; var o=s.offer;
+      if(root.TUTORGLOW&&TUTORGLOW.glow) TUTORGLOW.glow({id:'sht:'+String(o.mo||''), text:o.text, go:t('offerGo'), no:t('offerNo'), onGo:function(){ R.open('offer'); }, onNo:function(){ R.dismiss(); }}); }
+    if(s.busy&&!ONE.busy) K.lk({pend:1}); ONE.busy=s.busy;
+    s.log.forEach(function(m){ if(m.who!=='ag'||m.one) return; m.one=1; K.lk({h:oneHTML(m,s), hs:'<p>'+esc(m.text)+'</p>', bind:oneBind}); });
+    if(s.err&&!s.busy&&!ONE.err) K.lk({h:'<p>'+esc(t('failed'))+'</p>'}); ONE.err=s.err&&!s.busy;
+    oneWatch(s);
+  }catch(e){} }
 function build(){
   var css=el('link'); css.rel='stylesheet'; css.href='shtorka.css?v=1'; d.head.appendChild(css);
   var box=el('div','sht'); box.setAttribute('data-sht','');

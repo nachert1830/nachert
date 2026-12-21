@@ -1,9 +1,9 @@
-/* ═══════════ Звезда наставника и мягкое свечение его кнопки (08.12, решение автора: всё новое — через наставника) ═══════════
-   1) TSTAR — ОДНА иконка наставника на всём сайте: четырёхлучевая звезда с вогнутыми сторонами и плавным градиентом
+/* ═══════════ Звезда Мармелада и мягкое свечение его кнопки (08.12, решение автора: всё новое — через Мармелада) ═══════════
+   1) TSTAR — ОДНА иконка Мармелада на всём сайте: четырёхлучевая звезда с вогнутыми сторонами и плавным градиентом
       бирюза → синий акцент сайта → коралл → янтарь. Один <symbol id="tstar"> с градиентом #tstar-g на странице,
       везде <use>: TSTAR.html(px, класс) → готовый <svg>. Не копия логотипа Gemini: другая палитра, наклон 14°, мягче вогнутость.
-   2) TUTORGLOW — общий механизм для приёмов волны 2. Существующая кнопка наставника мягко загорается (1–2 пульса в цветах
-      звезды, дальше тихий ореол), по нажатию в окне наставника появляется реплика с ответами-кнопками.
+   2) TUTORGLOW — общий механизм для приёмов волны 2. Существующая кнопка Мармелада мягко загорается (1–2 пульса в цветах
+      звезды, дальше тихий ореол), по нажатию в окне Мармелада появляется реплика с ответами-кнопками.
       Новых элементов на странице нет, раскладка не сдвигается. События сам НЕ шлёт — их шлют приёмы через onGo/onNo/onShow.
         TUTORGLOW.glow({id, text, onGo, onNo, onShow, onExpire, go, no, ttl}) → true (загорится или в очереди) | false
         TUTORGLOW.can()  → можно ли загореться прямо сейчас;  TUTORGLOW.why() → причина отказа ('' — можно)
@@ -27,7 +27,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 /* ── стили: звезда и свечение (один раз) ── */
 const CSS=`
 .tstar{display:inline-block;flex:none;vertical-align:middle;overflow:visible}
-/* кнопка наставника — спокойный светлый круг: цветная звезда читается на нём в обеих темах */
+/* кнопка Мармелада — спокойный светлый круг: цветная звезда читается на нём в обеих темах */
 .rk3t-fab,.rk3t-ask{background:var(--surf,#fff)!important;color:var(--ink,#0e1730)!important;border:1px solid var(--line2,#c2d1e3)!important;animation:none!important;box-shadow:0 10px 24px -12px rgba(15,40,90,.45)}
 .rk3t-fab svg,.rk3t-ask svg{filter:none!important}
 .rk3t-ic{background:var(--surf2,#f3f7fc)!important;border:1px solid var(--line,#dbe4ef)}
@@ -55,7 +55,7 @@ const day=()=>{ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+
 const seenGet=()=>{ try{ const o=JSON.parse(localStorage.getItem(SEEN)||'{}')||{}, t=day(), r={}; Object.keys(o).forEach(k=>{ if(o[k]===t) r[k]=t; }); return r; }catch(e){ return {}; } };
 const seenSet=id=>{ try{ const o=seenGet(); o[id]=day(); localStorage.setItem(SEEN,JSON.stringify(o)); }catch(e){} };
 const shown=el=>{ try{ if(!el||!el.isConnected) return false; const r=el.getBoundingClientRect(), s=getComputedStyle(el); return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&!el.hidden; }catch(e){ return false; } };
-/* кнопка наставника на текущем экране: угловая звезда → кнопка в строке под шагом → звезда у задачи билета */
+/* кнопка Мармелада на текущем экране: угловая звезда → кнопка в строке под шагом → звезда у задачи билета */
 function target(){ try{ const f=document.querySelector('.rk3t-fab'); if(shown(f)) return f;
   const c=[].find.call(document.querySelectorAll('.rk3t-row .rk3t-c.pri'),shown); if(c) return c;
   return [].find.call(document.querySelectorAll('.rk3t-ask'),shown)||null; }catch(e){ return null; } }
@@ -86,7 +86,7 @@ function light(o){ try{ const el=target(); if(!el) return false; css(); seenSet(
   if(o.onShow) try{ o.onShow(); }catch(e){}
   return true; }catch(e){ return false; } }
 
-/* нажатие на светящуюся кнопку: окно наставника с репликой и ответами-кнопками (тот же компонент, что ответы Мармелада — RK3T.lk) */
+/* нажатие на светящуюся кнопку: окно Мармелада с репликой и ответами-кнопками (тот же компонент, что ответы Мармелада — RK3T.lk) */
 function say(c){ try{ const o=c.o, R=window.RK3T; stop(c,'click'); if(!R||!R.lk) return; let ans=0;
   const btns=(dis,pick)=>'<div class="tg-q lk-q"><button type="button" class="pri" data-tg="go"'+(dis?' disabled':'')+'>'+esc(o.go)+'</button><button type="button" data-tg="no"'+(dis?' disabled':'')+'>'+esc(o.no)+'</button></div>';
   const body='<p>'+esc(o.text)+'</p>';

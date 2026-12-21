@@ -33,7 +33,7 @@ const strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' ')).replace
 
 /* ── флаги ── */
 const FLAG_SRC=['server/lib','tools/agent-nightly.js'];
-const FLAG_RE=/\b(AGENT_[A-Z0-9_]*[A-Z0-9]|LLM_[A-Z0-9_]*[A-Z0-9]|TEACHER_[A-Z0-9_]*[A-Z0-9]|GIGACHAT_[A-Z0-9_]*[A-Z0-9]|FOREIGN_AI|RK3_GUARD|RK3_DOMESTIC)\b/g;
+const FLAG_RE=/\b(AGENT_[A-Z0-9_]*[A-Z0-9]|LLM_[A-Z0-9_]*[A-Z0-9]|TEACHER_[A-Z0-9_]*[A-Z0-9]|GIGACHAT_[A-Z0-9_]*[A-Z0-9]|FOREIGN_AI|RK3_GUARD|RK3_DOMESTIC|MARMELAD_AGENT)\b/g;
 /* scanFlags(extra?) → Map имя → 'файл:строка' (первое появление в коде без комментариев); extra — [{file, text}] для проверки теста */
 function scanFlags(extra){ const {F,NOT_FLAGS}=require('./flags'), m=new Map();
   const src=jsFiles(FLAG_SRC).map(f=>({file:f, text:rd(f)})).concat(extra||[]);
@@ -98,12 +98,18 @@ function build(o){ o=o||{}; const NM=[];   /* «не измерено» — со
     '- Не выдаёт ответ задачи раньше времени: ответ — только на ступени 3, в режиме «смотрю» и на последнем шаге — '+at('server/lib/agent/runtime/ladder.js','Ответ задачи — только на ступени 3')+'.',
     '- Не ставит оценки и не решает за студента: среди маршрутов агента и панели (перечень ниже, извлечён из кода) нет записи оценок или зачёта; панель отдаёт только агрегаты.',
     '- Не заменяет преподавателя: преподаватель может выключить подсказки ИИ группе на время контрольной (режим РК) — '+at('server/lib/teacher/index.js','TEACHER_CTRL=1  —')+'.','');
-  const routes=new Set(); for(const f of ['server/lib/agent/route.js','server/lib/teacher/index.js','server/lib/agent/bridge/index.js']) for(const m of rd(f).matchAll(/\[['"]((?:GET|POST|PUT|DELETE) \/api\/[a-z0-9\/_:-]+)['"]\]/g)) routes.add(m[1]+' — `'+f+'`');
+  /* один персонаж и один вход (21.12): студент видит одного Мармелада и ходит только в POST /api/marmelad */
+  p('**Один вход: Мармелад**','',
+    '- Студент видит одного персонажа — Мармелада: одна кнопка и одно окно на странице (окно `new/rk3tutor.js`; шторка агента и облачко у чертежа говорят в нём) — '+at('new/shtorka.js','function oneOk()')+'.',
+    '- Один вход на сервере `POST /api/marmelad` — маршрутизатор по месту вопроса (`about`: РК3/РК2, ДЗ, лист, шторка, свободный вопрос и кабинет) — '+at('server/lib/marmelad.js',"R['POST /api/marmelad']=ask;")+'; прежние входы — обёртки над теми же ступенями — '+at('server/lib/marmelad.js','прежние входы — обёртки')+'.',
+    '- Лестница ответа по задаче РК3: сверка с ядром (kfacts) → разбор РК3 → агент без модели (`MARMELAD_AGENT`; перед моделью — только сверка с ядром и понятие графа) → модель; модели нет или её ответ вырезан стражем — агент по названному шагу вместо запасного ответа — '+at('server/lib/rk3/tutor.js','Мармелад, ступень «агент без модели»')+', ступень — '+at('server/lib/marmelad-rules.js','answer({C, k, mode, q, who, strict})')+'.',
+    '- Одна память диалога: окно ведёт одну историю `hist`, маршрутизатор раскладывает её по ступеням — '+at('server/lib/marmelad.js','function shape(')+'.','');
+  const routes=new Set(); for(const f of ['server/lib/marmelad.js','server/lib/agent/route.js','server/lib/teacher/index.js','server/lib/agent/bridge/index.js']) for(const m of rd(f).matchAll(/\[['"]((?:GET|POST|PUT|DELETE) \/api\/[a-z0-9\/_:-]+)['"]\]/g)) routes.add(m[1]+' — `'+f+'`');
   p('Маршруты (из кода): '+[...routes].sort().map(r=>'`'+r.replace(' — ','` — ')).join('; ')+'.','');
 
   /* 2. компоненты и потоки данных */
   p('## 2. Компоненты и потоки данных','','Заголовки файлов приводятся как есть; какие модули подключены к живым маршрутам — `server/lib/agent/route.js`.','','| компонент | назначение (первая строка заголовка файла) |','|---|---|');
-  for(const f of ['server/lib/agent/kg/index.js','server/lib/agent/learner/index.js','server/lib/agent/policy/index.js','server/lib/agent/runtime/index.js',
+  for(const f of ['server/lib/marmelad.js','server/lib/marmelad-rules.js','server/lib/agent/kg/index.js','server/lib/agent/learner/index.js','server/lib/agent/policy/index.js','server/lib/agent/runtime/index.js',
     'server/lib/agent/ope/index.js','server/lib/agent/ope/groups.js','server/lib/agent/learn/index.js','server/lib/agent/learn/fair.js','server/lib/agent/sim/index.js',
     'server/lib/agent/safety/breaker.js','server/lib/agent/safety/blackbox.js','server/lib/agent/privacy/index.js','server/lib/agent/bridge/index.js',
     'server/lib/llm-gate.js','server/lib/pii.js','server/lib/teacher/index.js','tools/agent-nightly.js']) p('| `'+f+'` | '+firstLine(f)+' |');
@@ -121,7 +127,7 @@ function build(o){ o=o||{}; const NM=[];   /* «не измерено» — со
   NM.push('полнота обезличивания `pii.scrub` на реальных репликах студентов');
 
   /* 3. флаги */
-  p('## 3. Флаги','','Список найден в коде автоматически ('+FLAG_SRC.map(x=>'`'+x+'`').join(', ')+'; имена `AGENT_*`, `LLM_*`, `TEACHER_*`, `GIGACHAT_*`, `FOREIGN_AI`, `RK3_GUARD`, `RK3_DOMESTIC`); описания — `tools/card/flags.js`. '+
+  p('## 3. Флаги','','Список найден в коде автоматически ('+FLAG_SRC.map(x=>'`'+x+'`').join(', ')+'; имена `AGENT_*`, `LLM_*`, `TEACHER_*`, `GIGACHAT_*`, `FOREIGN_AI`, `RK3_GUARD`, `RK3_DOMESTIC`, `MARMELAD_AGENT`); описания — `tools/card/flags.js`. '+
     'Флаг в коде без описания — `server/test/card.test.js` падает. «Прод» — значение в `club.yml` / `agent-nightly.yml` / `.github/agent-flags.env` (vars и secrets репозитория в git не видны).','');
   for(const g of GROUPS){ const ks=Object.keys(F).filter(k=>F[k][0]===g).sort(); if(!ks.length) continue;
     p('**'+(GL[g]||g)+'**','','| флаг | по умолчанию | прод | что делает | где читается |','|---|---|---|---|---|');
@@ -183,13 +189,13 @@ function build(o){ o=o||{}; const NM=[];   /* «не измерено» — со
     '- Защита от разностной атаки: срез — только завершённая календарная неделя (пн–вс МСК), когорта недели — вступившие до её конца, события lid — только после его привязки; выход участника после первого показа недели скрывает неделю целиком; число вступивших < '+T.K+' — «<'+T.K+'» — '+at('server/lib/teacher/index.js','защита от разностной атаки')+'. Шум не добавляется.',
     '- Студент входит в группу только с согласием (версия `'+T.CONSENT_VER+'`) и может выйти в любой момент — '+at('server/lib/teacher/index.js','студент вступает по коду только с явным согласием')+'.',
     '- Режим РК (`TEACHER_CTRL=1`): преподаватель выключает подсказки на 10–360 мин; студенту группы отказ на всех ИИ-маршрутах: '+T.AI_ROUTES.map(r=>'`'+r.split(' ')[1]+'`').join(', ')+' — '+at('server/lib/teacher/index.js','const AI_ROUTES=')+', обёртка — '+at('server/lib/app.js','for(const key of TEACH.AI_ROUTES)')+'. Гость (без входа) группы не имеет — ему режим РК не мешает.',
-    '- Выключатели: `AGENT_SHARE=0` — агент выключен для всех ('+at('.github/agent-flags.env','ОТКАТ: AGENT_SHARE=0')+'); `AGENT_V2` без значения — маршрутов нет; `FOREIGN_AI` ≠ `on` — без зарубежных моделей; `RK3_GUARD=0` — прежний наставник РК3.',
+    '- Выключатели: `AGENT_SHARE=0` — агент выключен для всех ('+at('.github/agent-flags.env','ОТКАТ: AGENT_SHARE=0')+'); `AGENT_V2` без значения — маршрутов нет; `FOREIGN_AI` ≠ `on` — без зарубежных моделей; `RK3_GUARD=0` — прежний наставник РК3; `MARMELAD_AGENT=0` — лестница РК3 без ступени агента.',
     '- Автоматический откат: выключатель вреда сам ставит долю агента 0 при вреде; включить снова — только штампом чек-листа — '+at('server/lib/agent/route.js','при вреде — откат: доля агента 0')+'.',
     '- Откат кода: `git revert` и пуш в `main` → выкладка `club.yml`.','');
 
   /* 9. ограничения */
   absent(/laplace|noise|шум|Math\.random/i,['server/lib/teacher'],'в панели нет шума (разностная приватность)');
-  if(!['POST /api/agent/turn','POST /api/mm/ask','POST /api/rk3/ask','POST /api/tutor/chat'].every(r=>T.AI_ROUTES.includes(r))||!rd('server/lib/app.js').includes('for(const key of TEACH.AI_ROUTES)')) throw new Error('карточка: охват режима РК изменился — поправь разделы 8 и 9');
+  if(!['POST /api/marmelad','POST /api/agent/turn','POST /api/mm/ask','POST /api/rk3/ask','POST /api/tutor/chat'].every(r=>T.AI_ROUTES.includes(r))||!rd('server/lib/app.js').includes('for(const key of TEACH.AI_ROUTES)')) throw new Error('карточка: охват режима РК изменился — поправь разделы 8 и 9');
   p('## 9. Известные ограничения','','Из отчётов модулей в `docs/agent`:','');
   for(const f of fs.readdirSync(path.join(ROOT,'docs/agent')).filter(x=>x.endsWith('.md')&&!/^(SYSTEM-CARD|RISKS|OVERSIGHT)\.md$/.test(x)).sort()){ const Ls=rd('docs/agent/'+f).split('\n'); let on=false;
     Ls.forEach((l,i)=>{ if(/^#+ /.test(l)) on=/Ограничени/.test(l);
