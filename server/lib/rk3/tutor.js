@@ -27,7 +27,7 @@ function fromEnv(env){ env=env||process.env;
   /* RK3_DOMESTIC=1 (или общий LLM_DOMESTIC=1): порядок Яндекс → GigaChat → зарубежная (только с согласием и FOREIGN_AI=on) → ответ из разбора.
      Без флага — прежний порядок бит-в-бит, GigaChat не участвует. RK3_GUARD=0 — выключить страж ступени (по умолчанию вкл.) */
   const dom=GATE.domestic(env), giga=dom?GC.cfgOf(env):null;
-  return {on:env.RK3_TUTOR!=='off'&&(!!LLM.pxKey(env)||!!ya||!!giga),key:LLM.pxKey(env),ya,dom,giga,gate:GATE.envOf(env),guard:!/^(0|off|false|no)$/i.test(String(env.RK3_GUARD||'')),model:{model:LLM.pxModel(env.RK3_TUTOR_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL},
+  return {on:env.RK3_TUTOR!=='off'&&(!!LLM.pxKey(env)||!!ya||!!giga),key:LLM.pxKey(env),ya,dom,giga,gate:GATE.envOf(env),guard:!/^(0|off|false|no)$/i.test(String(env.RK3_GUARD||'')),agent:!/^(0|off|false|no)$/i.test(String(env.MARMELAD_AGENT||'')),model:{model:LLM.pxModel(env.RK3_TUTOR_MODEL||SONNET),url:env.TUTOR_URL||LLM.PX_URL},
     /* юнит-экономика (docs/RK3-TUTOR.md): на покупателя за весь доступ — не больше RK3_USER_RUB (50 ₽). Первые RK3_HEAVY_RUB (30 ₽) —
        старшая модель (≈1,5–2 ₽ за ответ), дальше — лёгкая (≈0,1–0,2 ₽): так любой шаг можно спросить много раз и уложиться в бюджет */
     light:{model:LLM.pxModel(env.RK3_TUTOR_LIGHT||HAIKU),url:env.TUTOR_URL||LLM.PX_URL},userRub:+env.RK3_USER_RUB||50,heavyRub:+env.RK3_HEAVY_RUB||30,
@@ -278,7 +278,7 @@ const DEEP=/подробн|разверн|детальн|весь\s+разбор
 const maxFor=q=>DEEP.test(String(q||''))?1200:700;
 /* V4 e14-first: классы вопроса «помоги на шаге» (RT.classify) — на них в ветви on наставник сначала просит версию студента */
 const E14C=['hint','how','why','goal','start','answer','deep'];
-const FREE_NOTE='Это проверенная подсказка из разбора шага. Свои вопросы любыми словами разбирает улучшенный наставник — он в полной подготовке к РК3.';
+const FREE_NOTE='Это проверенная подсказка из разбора шага. Свои вопросы любыми словами разбирает улучшенный Мармелад — он в полной подготовке к РК3.';
 function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskIp}=deps, cfg=()=>deps.cfg||{on:false}, FREE=deps.FREE||['perp'];
   /* петля обучения (agent/learn/live.js): один экземпляр на процесс; без cfg.live (config.js; тесты без него, выключатель) — null, ответы бит-в-бит прежние */
   let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.rk3) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold,sub:lc.sub,shadow:lc.shadow,brkSub:lc.brkSub})); };
@@ -291,7 +291,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const fr=deps.freeNow?await deps.freeNow().catch(()=>FREE):FREE, r2=C.kind==='rk2', free=r2||C.kind==='topic'&&fr.includes(C.id), mem=C.kind==='topic'&&!free&&!!deps.member&&(await deps.member()).includes(C.id), S=await gate(req,free,mem), paid=!!(S&&deps.has&&deps.has(S.user,t)),
       open=!r2&&!paid&&!!(deps.open&&deps.open()), yaOK=!!(c.ya&&deps.iamToken&&deps.iamToken()),
       who=paid||(r2||open)&&S?'u:'+S.user.id:'ip:'+(maskIp(req.ip)||'?');
-    if(r2&&!S) fail(401,'Войди, чтобы спросить наставника: он помнит, что ты уже прошёл.',{login:true});
+    if(r2&&!S) fail(401,'Войди, чтобы спросить Мармелада: он помнит, что ты уже прошёл.',{login:true});
     /* шаг 1 открыт гостю (аудит п. 20), но наставник помнит ученика и тратит бюджет — только вошедшим */
     /* 08.12, решение владельца: на открытых шагах наставник — всем без входа (проверенные ответы из разбора, без ИИ); ИИ — оплатившим */
     await limit('rk3askm',who,paid?40:10,600);
@@ -332,11 +332,14 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
        вырезано всё — встречный вопрос о текущем шаге (ничего из будущих шагов) */
     /* открытым считается только сказанное студентом (q и прошлые вопросы): ответы в hist присылает браузер — им не верим */
     const RG=c.guard?RT.rungOf(C,st,[q].concat(hist.map(h=>h.q||''))):null;
+    const agentStep=async(strict,note)=>{ if(!c.guard||c.agent===false||C.kind!=='topic') return null; const a=await require('../marmelad-rules').answer({C,k:Math.max(0,st.k),mode:st.mode,q,who,now,env:{},strict});
+      return a?reply(a.text,withAsk3d([]),'agent',{kop:0,note}):null; };
     const safe=t=>{ if(!RG||!RG.on) return t; const g=RT.guardLocal(t,RG); return g===String(t||'')?t:g||'**Сначала твоя версия.** Что бы ты сделал на шаге '+(st.k+1)+'? Напиши одной-двумя фразами — скажу, туда ли идёшь. Застрял — нажми «Подсказка» под шагом.'; };
     /* T1 (бенчмарк indep-v1: fact 0/92, verify 1/28): вопрос-сверка с ядром — координаты условия, способ решения, «на шаге N я сделал так — верно?»,
        вопрос банка разбора (rk3/kfacts, без модели, 0 ₽). Тот же страж ступени и закрытых чисел; задел закрытое — честное «не знаю», а не обрезанный вердикт */
     if(c.guard&&C.kind==='topic'&&cls.c!=='inject'&&cls.c!=='quizans'){ const kf=KFM.answer(C,q,{k:Math.max(0,st.k),mode:st.mode});
       if(kf){ const H=RT.hiddenOf(C,st,numsIn,[q]), ok=t=>!!t&&safe(t)===t&&!RT.vetHidden(t,H,numsIn).length, text=ok(kf.text)?kf.text:kf.head&&ok(kf.head)?kf.head:'';
+        if(!text){ const ag=await agentStep(true); if(ag) return ag; }
         return reply(!text?'Не знаю, могу ли сказать это сейчас: ответ задевает закрытую часть разбора. Сверь свой чертёж кнопкой «Сверить» или нажми «Подсказка» под шагом.':text,[],'kernel',{kop:0}); } }
     /* понятие курса (termStrict: граф знаний / методичка) — не текст шага задачи: страж ступени его не режет (бенчмарк indep-v1: «Плоскость уровня»,
        «Осевая линия» вырезались целиком из-за общих слов с будущими шагами); числа ответа задачи в определениях графа не бывает */
@@ -346,9 +349,14 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(loc&&(cls.done||cls.stepq)){ const H=RT.hiddenOf(C,st,numsIn,[q]); if(H.on){ const kept=String(loc.text).split('\n').map(l=>l.split(/(?<=[.!?…])\s+/).filter(x=>!RT.vetHidden(x,H,numsIn).length).join(' ')).filter(l=>l.trim()&&!/^\*\*[^*]+\*\*\s*$/.test(l.trim()));
       loc.text=kept.some(l=>!/Попробуй построить сам/.test(l)&&l.replace(/^\*\*[^*]+\*\*\s*/,'').trim().length>=20)?kept.join('\n'):''; } }
     if(loc&&loc.text) return reply(loc.text,withAsk3d(loc.actions),loc.kind,{quiz:loc.quiz});
+    /* Мармелад, ступень «агент без модели» (lib/marmelad-rules.js): разбор не ответил — мозг агента на правилах; перед моделью — только сверка с ядром
+       и понятие графа (strict), сэндвич по названному шагу — вместо запасного ответа, когда модели не будет (backup). 0 ₽. MARMELAD_AGENT=0 — выкл. */
+    const agOK=!cls.unk&&cls.c!=='inject'&&cls.c!=='quizans';
+    if(agOK){ const ag=await agentStep(true); if(ag) return ag; }
     /* запасной ответ — тоже из данных шага: модель выключена, бюджет исчерпан, сбой сети. Ошибку студент не видит */
     const unkF=()=>({text:'Не знаю понятия «'+cls.unk+'» — в материалах курса его нет. Проверь название по методичке или спроси преподавателя; если это о текущем шаге — спроси, что на нём сделать.',actions:[]});
-    const backup=(note,src)=>{ const f=cls.unk?unkF():RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(safe(f.text),withAsk3d(f.actions),src||'fallback',{note}); };
+    const backup=async(note,src)=>{ if(agOK&&!cls.unk){ const ag=await agentStep(false,note); if(ag) return ag; }
+      const f=cls.unk?unkF():RT.fallbackAnswer(C,st,q,hist,numsIn); return reply(safe(f.text),withAsk3d(f.actions),src||'fallback',{note}); };
     /* 08.12: модель (расширенный наставник) — только с доступом к РК3, одинаково для всех ветвей экспериментов.
        Без доступа — проверенный ответ из разбора шага (0 ₽, без согласия на модель), не ошибка. РК2 — как раньше */
     if(!paid&&!r2&&!(open&&(yaOK||!!c.key||gOK))) return backup('','free');   /* 15.12: открытая РК3 — модель Яндекса всем */   /* 08.12: без приписки к каждому ответу — про ИИ-наставника сказано один раз в окне */
@@ -359,10 +367,10 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const fOK=!!c.key&&GATE.foreignAllowed({env:c.gate||{FOREIGN_AI:'on'},path:'rk3',consent:{path:true,bridge:GATE.bridgeNeeded(c.gate)&&!!S&&await GATE.bridge(store,S.user.id)}}), pk=fOK?c.key:'';
     if(!pk&&c.key&&!yaOK&&!gOK) return backup('','consent');
     { const cap=paid||open&&S?c.day:r2?c.rk2Day:c.guestDay, dk='rk3ask:'+who+':'+mskDay(t), used=(await store.get('ratelimit',dk)||{}).n||0;
-      if(used>=cap&&r2&&!paid) return backup('На сегодня вопросов наставнику по РК2 достаточно ('+cap+') — дальше отвечаю из разбора, продолжим завтра.','cap');
-      if(used>=cap&&open) return backup('На сегодня вопросов наставнику достаточно ('+cap+') — дальше отвечаю из разбора шага, продолжим завтра.','cap');
-      if(used>=cap&&!paid) fail(429,'Бесплатные вопросы наставнику на сегодня закончились. В полной подготовке к РК3 — '+c.day+' в день.',{limit:cap,pay:true});
-      if(used>=cap) return backup('На сегодня вопросов наставнику достаточно ('+cap+') — дальше отвечаю из разбора шага, продолжим завтра.','cap');
+      if(used>=cap&&r2&&!paid) return backup('На сегодня вопросов Мармеладу по РК2 достаточно ('+cap+') — дальше отвечаю из разбора, продолжим завтра.','cap');
+      if(used>=cap&&open) return backup('На сегодня вопросов Мармеладу достаточно ('+cap+') — дальше отвечаю из разбора шага, продолжим завтра.','cap');
+      if(used>=cap&&!paid) fail(429,'Бесплатные вопросы Мармеладу на сегодня закончились. В полной подготовке к РК3 — '+c.day+' в день.',{limit:cap,pay:true});
+      if(used>=cap) return backup('На сегодня вопросов Мармеладу достаточно ('+cap+') — дальше отвечаю из разбора шага, продолжим завтра.','cap');
       await store.incr('ratelimit',dk,'n',1,{exp:t+2*DAY}); }
     const bk='rk3kop:'+mskDay(t), spent=(await store.get('ratelimit',bk)||{}).n||0;
     if(spent>=c.dayRub*100) return backup('','budget');
@@ -414,7 +422,8 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     const kop=M==='ya'||M==='giga'?(r.kopYa||0):LLM.kopecks(M.model,r.usage,c.rate); if(kop){ await store.incr('ratelimit',bk,'n',kop,{exp:t+2*DAY}); if(uk) await store.incr('ratelimit',uk,'n',kop,{exp:t+200*DAY}); }
     let actions=cmdsOf(raw,C,st,HID), answer=said.replace(/\n{3,}/g,'\n\n').trim(), src='model';
     /* проверка: вырезано больше трети ответа (или всё) — ответ заменяется проверенным из данных шага */
-    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const f=cls.unk?unkF():RT.fallbackAnswer(C,st,q,hist,numsIn); answer=safe(f.text); actions=f.actions||[]; src='verified'; }   /* T1: ответ модели про неизвестное понятие отброшен — честное «не знаю», а не общий план */
+    if(!answer||rawLen&&answer.length<rawLen*0.66&&cut>=2){ const ag=agOK&&!cls.unk&&c.guard&&c.agent!==false&&C.kind==='topic'?await require('../marmelad-rules').answer({C,k:Math.max(0,st.k),mode:st.mode,q,who,now,env:{}}):null;   /* Мармелад: проверенный ответ — сначала агент по названному шагу */
+      const f=ag?{text:ag.text,actions:[]}:cls.unk?unkF():RT.fallbackAnswer(C,st,q,hist,numsIn); answer=ag?ag.text:safe(f.text); actions=f.actions||[]; src='verified'; }   /* T1: ответ модели про неизвестное понятие отброшен — честное «не знаю», а не общий план */
     actions=withAsk3d(actions);
     if(ck&&src==='model'&&!cut&&r.finish!=='timeout'&&answer.length>40){ try{ await store.put('ratelimit',{id:ck,a:answer,raw:(raw.match(CMD_RE)||[]).join('\n'),exp:t+30*DAY}); }catch(e){} }
     await remember();

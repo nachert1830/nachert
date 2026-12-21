@@ -6,7 +6,7 @@
         (что такое · как построить · почему · покажи · в 3D · ошибки · пример · проверь себя · подробнее);
      4. Выученное — ответы старшей модели, прошедшие фильтр честности и продвинутые сервером (/api/mm/learned, mm/learned.json),
         и выученные в этом браузере (localStorage mm_learned) — отвечаются без сети;
-     5. Старшая модель — MM.deep(): сервер /api/mm/ask (Yandex AI Studio, как у Мармелада-2) с контекстом из карты знаний, фильтр честности ядра; ответ
+     5. Старшая модель — MM.deep(): сервер /api/mm/ask (Yandex AI Studio, как у Мармелада) с контекстом из карты знаний, фильтр честности ядра; ответ
         запоминается (шаг 4) — в следующий раз без модели.
    Диалог: «а почему?», «покажи в 3D», «подробнее», «пример» без объекта — про прошлую тему (sessionStorage mm_ctx).
    MM.ask(текст, {where}) → ответ {t, d, sources, actions, via, conf, unit} | null; MM.deep(текст) → Promise<ответ>;
@@ -51,19 +51,19 @@ var SITE=[
   {id:'rk',q:'Как готовиться к рубежному контролю?',a:'Раздел РК: для каждого РК — шаги, пример по шагам и задачи. Суть, ловушки и план — спроси меня на странице РК.',kw:['рк','рубежн','контрольн','рк1','рк2','рк3','подготовиться к рк','к рк'],href:'#/ng/rk2'},
   {id:'theoryig',q:'Где теория по инженерной графике?',a:'Теорию спрашивай у меня словами — «что такое разрез», «как обозначать резьбу». Список тем ИГ тоже есть отдельной страницей.',kw:['теори','иг','госта','ескд','стандарт'],href:'#/ig/theory'},
   {id:'ask',q:'Как задать вопрос владельцу?',a:'«Спросить владельца» — вопрос с местом, где ты застрял, уходит Андрею. Если я не знаю ответа, сам предложу передать вопрос.',kw:['автор','владел','спросить автор','спросить владел','препод','человек','написать'],href:'#/ask'},
-  {id:'lk',q:'Зачем входить в кабинет?',a:'Вход нужен для синхронизации прогресса между устройствами, для наставника по варианту ДЗ и «Спросить владельца». Сайт работает и без входа: прогресс хранится в браузере.',kw:['кабинет','войти','вход','регистрац','аккаунт','логин'],href:'../lk/'},
+  {id:'lk',q:'Зачем входить в кабинет?',a:'Вход нужен для синхронизации прогресса между устройствами, для Мармелада по варианту ДЗ и «Спросить владельца». Сайт работает и без входа: прогресс хранится в браузере.',kw:['кабинет','войти','вход','регистрац','аккаунт','логин'],href:'../lk/'},
   {id:'save',q:'Как перенести прогресс на другое устройство?',a:'Войди в кабинет — прогресс синхронизируется. Без входа: «Тренировка дня» → «Сохранить в файл», на другом устройстве — «Загрузить из файла».',kw:['перенест','сохранит','прогресс','другое устройств','телефон','файл'],href:null},
   {id:'offline',q:'Работает ли сайт без интернета?',a:'Да: страница «Показ без сети» одной кнопкой сохраняет нужные экраны в кэш. Чертежи считаются в браузере — сеть нужна только кабинету.',kw:['без интернет','офлайн','без сети','offline','wi-fi'],href:'#/offline'},
   {id:'install',q:'Как поставить сайт как приложение?',a:'Страница «Установить»: на iPhone — «Поделиться» → «На экран Домой», на Android — «Установить приложение» в меню браузера.',kw:['установ','приложени','иконк','на экран','ярлык'],href:'#/install'},
-  {id:'voice',q:'Можно ли говорить с Наставником голосом?',a:'Да: 🔊 в моём облачке читает ответы вслух, 🎤 — вопрос голосом. По умолчанию выключено.',kw:['голос','вслух','микрофон','озвуч','говорить'],href:null},
+  {id:'voice',q:'Можно ли говорить с Мармеладом голосом?',a:'Да: 🔊 в моём облачке читает ответы вслух, 🎤 — вопрос голосом. По умолчанию выключено.',kw:['голос','вслух','микрофон','озвуч','говорить'],href:null},
   {id:'theme',q:'Как включить светлую или тёмную тему?',a:'Переключатель темы — в меню сайта. Выбор запоминается.',kw:['тема','темн','светл','ночн','цвет сайта'],href:null},
-  {id:'honesty',q:'Можно ли верить ответам Наставника?',a:'Каждое число, точка и шаг в моём ответе сверяются с решением ядра сайта; не сошлось — фраза вырезается, опоры нет — честно говорю «не знаю». Под ответом — источник. Как это устроено — на странице «Как сверяется ответ».',kw:['верить','правильн ли','честн','источник','сверен','ошибается'],href:'#/honesty'},
+  {id:'honesty',q:'Можно ли верить ответам Мармелада?',a:'Каждое число, точка и шаг в моём ответе сверяются с решением ядра сайта; не сошлось — фраза вырезается, опоры нет — честно говорю «не знаю». Под ответом — источник. Как это устроено — на странице «Как сверяется ответ».',kw:['верить','правильн ли','честн','источник','сверен','ошибается'],href:'#/honesty'},
   {id:'method',q:'Как здесь учат?',a:'Путь к заданию: подготовка по навыкам → метод → свой вариант → самопроверка → защита. Подсказки лесенкой: намёк → почему → шаг. Подробно — «Как мы учим».',kw:['как учат','методик','как устроен','учиться'],href:'#/method'},
   {id:'teach',q:'Я преподаватель — что здесь для меня?',a:'Страница «Преподавателю»: как сайт ведёт студента и что видно в журнале.',kw:['преподавател','учител','кафедр'],href:'#/teach'},
   {id:'epure',q:'Где 3D-модель с эпюром?',a:'Страница «3D-модель»: точка, прямая, плоскость в пространстве и их эпюр рядом. А любое построение по своим данным покажу я: «построй точку A(20;30;40)».',kw:['эпюр','модель','3d модель','пространств'],href:'#/epure'},
   {id:'surf',q:'Как образуются поверхности?',a:'«Поверхности»: образующая движется по направляющим и «заметает» поверхность; там же — проекции и точка на поверхности.',kw:['образ поверхност','поверхност','образующ','направляющ'],href:'#/ng/surf'},
   {id:'about',q:'Кто сделал сайт?',a:'Авторский учебный проект Андрея Матханова, бесплатный. Условия задач и теория — по изданиям МГТУ им. Н. Э. Баумана.',kw:['автор сайт','кто сделал','о проекте','создател','чей сайт'],href:'#/about'},
-  {id:'who',q:'Кто ты, Наставник?',a:'Я Наставник — один помощник сайта: объясняю теорию, любое построение показываю на эпюре и в 3D по шагам, веду по ДЗ. Почти всё отвечаю сам; если не знаю — спрашиваю старшую модель, сверяю ответ с ядром и запоминаю.',kw:['кто ты','ты кто','что умеешь','мармелад','что ты можешь','помощник','агент'],href:null}];
+  {id:'who',q:'Кто ты, Мармелад?',a:'Я Мармелад — один помощник сайта: объясняю теорию, любое построение показываю на эпюре и в 3D по шагам, веду по ДЗ. Почти всё отвечаю сам; если не знаю — спрашиваю старшую модель, сверяю ответ с ядром и запоминаю.',kw:['кто ты','ты кто','что умеешь','мармелад','что ты можешь','помощник','агент'],href:null}];
 
 /* ═══ карта знаний ═══ */
 var U=null, SX=null, MORE={}, MOREN=0, VOC={}, IDF={}, LEARN={items:[],alias:[]}, readyP=null;
@@ -284,7 +284,7 @@ function brief(a,q){ if(!a||!a.d||!SHORTV[a.via]||!window.MMSMART||!smartOn()) r
   var acts=full.actions.filter(function(x){return x.pri;}).slice(0,1).concat([{label:'Подробнее',do:{t:'more',k:k}}]).concat(full.actions.filter(function(x){return !x.pri&&!(x.do&&x.do.t==='quiz');}).slice(0,1));
   return Object.assign({},a,{d:d,actions:acts,full:k}); }
 function ask(q,o){ var a=ask0(q,o); return toAgent(q,o,a)||brief(a,q); }
-/* ═══ T6 (AGENT_ASK, по умолчанию выкл.): вопрос по задаче — в шторку Мармелада-2 (window.Marmelad.ask → /api/agent/turn) ═══
+/* ═══ T6 (AGENT_ASK, по умолчанию выкл.): вопрос по задаче — в шторку Мармелада (window.Marmelad.ask → /api/agent/turn) ═══
    Только когда: сервер включил вопросы (Marmelad.canAsk() — cfg.ask:1), студент на шаге задачи (Marmelad.here()), вызывающий умеет ждать ответ
    (o.remote — диалог MMD) и местный каскад не нашёл действия сайта (камера, переход, тренажёр, сцена, построение, сравнение — остаются здесь).
    Ответ — {via:'agent', remote(signal) → Promise<ответ>}: текст агента только как текст (esc), кнопки уточнения — темы базы (do.t 'agentq').
@@ -293,7 +293,7 @@ var AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1
 function agentOn(o){ var M=window.Marmelad; try{ return !!(o&&o.remote&&M&&typeof M.canAsk==='function'&&typeof M.here==='function'&&M.canAsk()&&M.here()); }catch(e){ return false; } }
 function fromAgent(r){ var u=r&&r.ui, t=String(r&&r.text||u&&u.text||'').trim(); if(!t) return null;
   var acts=((u&&u.choices)||[]).slice(0,3).map(function(x){ return {label:String(x.label||'').slice(0,60),do:{t:'agentq',topic:String(x.topic||''),q:String(x.label||'')}}; });
-  return {t:'Мармелад',d:'<p>'+esc(t)+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'наставник по шагу'}],actions:acts,ask:u&&u.ask||null,decision_id:r.decision_id||null,reply_id:r.reply_id||null,intent:r.intent||'',suggest:Array.isArray(r.suggest)?r.suggest.slice(0,3):null}; }
+  return {t:'Мармелад',d:'<p>'+esc(t)+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'Мармелад по шагу'}],actions:acts,ask:u&&u.ask||null,decision_id:r.decision_id||null,reply_id:r.reply_id||null,intent:r.intent||'',suggest:Array.isArray(r.suggest)?r.suggest.slice(0,3):null}; }
 function agentTurn(x,local){ var M=window.Marmelad, p=M.here(); return Promise.resolve().then(function(){ return M.ask(p,x); }).then(function(r){ return fromAgent(r)||local||null; },function(){ return local||null; }); }
 function toAgent(q,o,a){ if(!agentOn(o)) return null; if(a&&!AGQ[a.via]) return null; q=String(q||'').trim(); if(q.length<2) return null;
   var local=a?brief(a,q):null, where=String(o.where||g(function(){return location.hash;})||'');
@@ -309,7 +309,7 @@ function ask0(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null;
   /* продукт: тренажёр; платной подписки нет (07.12) */
   /* 03.12: проверка листа по фото убрана совсем (new/mm/pro.js — SHEETCHK не подключается) */
   if(/(тренаж|потренир|дай (мне )?задач|порешать|задачк\S* на|натаскай|подготовь меня к рк)/.test(raw)) return {t:'Тренажёр',d:'<p>Задачи ровно на твои слабые места: ядро сайта считает ответ, ошибёшься — разберу в 3D.</p>',via:'site',conf:1,sources:[{kind:'site',label:'задачи ядра сайта'}],actions:[{label:'🎯 Начать',do:{t:'train'},pri:true}],auto:{t:'train'}};
-  if(/(^| )(pro|про версия|подписк|премиум|тариф|сколько стоит мармелад|купить)( |$)/.test(raw)) return {t:'Всё бесплатно',d:'<p>Платной подписки нет: наставник, тренажёр, разборы и 3D — бесплатно для всех.</p>',via:'site',conf:1,sources:[{kind:'site',label:'сайт'}],actions:[{label:'🎯 Тренажёр',do:{t:'train'},pri:true}]};
+  if(/(^| )(pro|про версия|подписк|премиум|тариф|сколько стоит мармелад|купить)( |$)/.test(raw)) return {t:'Всё бесплатно',d:'<p>Платной подписки нет: Мармелад, тренажёр, разборы и 3D — бесплатно для всех.</p>',via:'site',conf:1,sources:[{kind:'site',label:'сайт'}],actions:[{label:'🎯 Тренажёр',do:{t:'train'},pri:true}]};
   /* модель знаний: «что мне повторить», «мои слабые места», «замер» */
   if(window.MASTERY&&/(замер|провер\S* (мо[её] )?пространств|тест (на )?чтени\S* эпюр|измер\S* (мой )?прогресс|насколько я вырос)/.test(raw)) return {t:'Замер: чтение эпюра',d:'<p>8 задач по картинкам эпюров — ответы посчитаны ядром сайта. Пройди сейчас и после подготовки: я покажу прирост.</p>',via:'site',conf:1,sources:[{kind:'site',label:'NachertBench'}],actions:[{label:'Начать замер',do:{t:'measure'},pri:true}],auto:{t:'measure'}};
   if(window.MASTERY&&/(что (мне )?повторить|слаб\S* мест|что я (не )?знаю|мо[йи] прогресс|план на сегодня|что подтянуть)/.test(raw)){ var rp=MASTERY.report();
@@ -396,14 +396,14 @@ function checkActs(L,P){ var ids={}; ((P&&P.objects)||[]).forEach(function(o){ i
     if(x.do==='highlight'||x.do==='focus') return !!ids[x.target]; if(x.do==='view') return x.target?!!ids[x.target]:/^(top|front|left|home|edge)$/.test(x.view||'');
     if(x.do==='step') return +x.k>=0&&(!P||P.n==null||+x.k<=P.n); return true; }).slice(0,4); }
 var DEEP_MS=25000;
-/* 08.12, решение владельца: вопросы за границу не уходят. 13.12: старшая модель — Yandex AI Studio (РФ), как у Мармелада-2: снова включена.
+/* 08.12, решение владельца: вопросы за границу не уходят. 13.12: старшая модель — Yandex AI Studio (РФ), как у Мармелада: снова включена.
    Только вместе с умным поиском (флаг mm_smart, по умолчанию выкл.); выключен — ответ «не нашёл» сразу */
-var DEEP=true, PREVX=null;   /* 14.12, решение владельца: старшая модель (Яндекс через рантайм Мармелада-2, сервер MM_YA=on) — вкл. и без умного поиска */
+var DEEP=true, PREVX=null;   /* 14.12, решение владельца: старшая модель (Яндекс через рантайм Мармелада, сервер MM_YA=on) — вкл. и без умного поиска */
 function deepOn(){ return DEEP||smartOn(); }
 function noDeep(q){ return {t:'Не нашёл в материалах',d:'<p>В разборах и теории сайта ответа на этот вопрос нет. Спроси иначе — например, назови задачу или шаг, — или передай вопрос автору: он ответит.</p>',via:'none',sources:[],actions:[{label:'Спросить автора',href:'#/ask',pri:true}]}; }
 function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
   var PG=window.MMS?g(function(){return MMS.page();}):null, brief=PG&&window.MMS?g(function(){return MMS.brief(PG);}):null;
-  var body={q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true,stream:true,page:brief||undefined};
+  var body={about:'free',q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true,stream:true,page:brief||undefined};
   /* 15.12: прошлый обмен со старшей моделью (15 мин) — «не понял», «а пример?» продолжают ту же тему */
   if(PREVX&&Date.now()-PREVX.t<9e5) body.prev={q:PREVX.q,a:PREVX.a};
   /* вошедший студент — с токеном: сервер считает дневной лимит */
@@ -412,7 +412,7 @@ function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); va
   var ctl=typeof AbortController==='function'?new AbortController():null, outer=o.signal, late=false;
   if(ctl&&outer){ if(outer.aborted) ctl.abort(); else outer.addEventListener('abort',function(){ ctl.abort(); }); }
   var lim=o.timeout||self.MM_DEEP_MS||DEEP_MS, tm=setTimeout(function(){ late=true; if(ctl) ctl.abort(); },lim);
-  return fetch(a+'/api/mm/ask',{method:'POST',headers:hd,body:JSON.stringify(body),credentials:'omit',signal:ctl?ctl.signal:undefined}).then(function(r){ var ct=String(r.headers&&r.headers.get&&r.headers.get('content-type')||'');
+  return fetch(a+'/api/marmelad',{method:'POST',headers:hd,body:JSON.stringify(body),credentials:'omit',signal:ctl?ctl.signal:undefined}).then(function(r){ var ct=String(r.headers&&r.headers.get&&r.headers.get('content-type')||'');
       if(/event-stream/.test(ct)&&r.body&&r.body.getReader) return readSSE(r,o.onDelta).then(function(j){ return {ok:r.ok&&!j.error,status:j.error?(j.status||502):r.status,j:j}; });
       return r.json().then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); }).then(function(x){ clearTimeout(tm); var j=x.j||{};
     if(x.status===402||j.pro) return {t:'На сегодня ответов много',d:'<p>Подробные ответы модели на сегодня закончились — завтра снова. Разборы, тренажёр и 3D работают как обычно.</p>',via:'none',sources:[],actions:[{label:'🎯 Тренажёр',do:{t:'train'},pri:true},{label:'Спросить владельца',href:'#/ask'}]};
@@ -432,7 +432,7 @@ function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); va
     .catch(function(e){ clearTimeout(tm); if(outer&&outer.aborted) return {t:'',d:'',via:'none',aborted:true,sources:[],actions:[]};
       if(late) return {t:'Старшая модель не успела',d:'<p>Ответа нет '+Math.max(1,Math.round(lim/1000))+' с — я перестал ждать. Спроси короче или иначе: многое отвечу сам, без модели.</p>',via:'none',timeout:true,sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить владельца',href:'#/ask'}]};
       return {t:'Нет связи',d:'<p>Не дозвался сервера. Спроси иначе — многое отвечу без сети.</p>',via:'none',sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}}]}; }); }
-function rate(id,good){ var a=API(); if(!a||!id) return; try{ fetch(a+'/api/mm/rate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:id,good:!!good}),credentials:'omit',keepalive:true}).catch(function(){}); }catch(e){} }
+function rate(id,good){ var a=API(); if(!a||!id) return; try{ fetch(a+'/api/marmelad/rate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({about:'free',id:id,good:!!good}),credentials:'omit',keepalive:true}).catch(function(){}); }catch(e){} }
 
 /* ── выполнить действие кнопки ответа ── */
 /* шаг задачи: сцена построения, 3D разбора или сам чертёж (номер шага — в пределах пункта задачи) */

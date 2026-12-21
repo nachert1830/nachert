@@ -13,7 +13,7 @@ test('Бот: меню, помощь, доступ к РК3, вопрос авт
   let m=await msg(c,5005,'/menu'); assert.equal(m.method,'sendMessage');
   const b=btns(m); assert.ok(b.some(x=>x.url==='https://nachert1830.ru/new/'),'сайт'); assert.ok(b.some(x=>/#\/ask$/.test(x.url||'')),'спросить автора');
   assert.ok(b.some(x=>/#\/ng\/rk3\/buy$/.test(x.url||'')),'без доступа — открыть доступ'); assert.ok(b.some(x=>x.callback_data==='pause'));
-  m=await msg(c,5005,'/help'); assert.match(m.text,/\/rk3/); assert.match(m.text,/Наставник/);
+  m=await msg(c,5005,'/help'); assert.match(m.text,/\/rk3/); assert.match(m.text,/Мармелад/);
   m=await msg(c,5005,'/rk3'); assert.match(m.text,/шаг 1 открыт бесплатно/);
   m=await msg(c,5005,'/ask'); assert.ok(btns(m).some(x=>/#\/ask$/.test(x.url)));
   /* пауза кнопкой — в меню появляется «Включить»; «Включить» снимает паузу */
@@ -21,7 +21,7 @@ test('Бот: меню, помощь, доступ к РК3, вопрос авт
   m=await msg(c,5005,'/menu'); assert.ok(btns(m).some(x=>x.callback_data==='resume'));
   r=await c.hook({callback_query:{id:'q2',data:'resume',from:{id:5005}}}); assert.match(r.data.text,/включены/);
   /* непонятное в личке — меню с объяснением; неизвестная команда — тоже; в группе — ничего */
-  m=await msg(c,5005,'помоги с задачей 3'); assert.match(m.text,/Наставник на сайте/); assert.ok(btns(m).length>=4);
+  m=await msg(c,5005,'помоги с задачей 3'); assert.match(m.text,/Мармелад на сайте/); assert.ok(btns(m).length>=4);
   m=await msg(c,5005,'/foo'); assert.match(m.text,/Такой команды нет/);
   r=await c.hook({message:{message_id:2,from:{id:5005,first_name:'Тест'},chat:{id:-100,type:'group'},text:'привет'}}); assert.deepEqual(r.data,{ok:true});
   /* незнакомый человек — меню без кнопки паузы и подсказка про /start */

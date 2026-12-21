@@ -5737,7 +5737,7 @@ button.dr-go{background:var(--surf2,var(--surf));border:1px solid var(--line);co
 <script>/* фиксация разбора (gem.js грузится позже): вызовы до загрузки ждут в очереди */window.gemPin=function(el,o){ if(window.GEM&&GEM.pin) GEM.pin(el,o); else (window.GEMQ=window.GEMQ||[]).push([el,o]); };</script>
 <script>/* ИИ-агент (помощник у чертежа и в углу, чат #/ai). 02.12 (вечер) был выключен, 02.12 (ночь) включён снова — по умолчанию есть.
    Выключатель остался: адрес с ?mm=0 прячет агента (запоминается, localStorage mm_off = '1'), ?mm=1 — возвращает. */
-window.ONE_AGENT=1;   /* 06.12: один агент — звезда Наставника (rk3tutor.js); Мармелад (luka.js, guide.js) отвечает в его окне */
+window.ONE_AGENT=1;   /* 06.12: один агент — звезда Мармелада (rk3tutor.js); Мармелад (luka.js, guide.js) отвечает в его окне */
 window.MM_OFF=(function(){ try{ if(/[?&]mm=0(&|$)/.test(location.search)) localStorage.setItem('mm_off','1'); if(/[?&]mm=1(&|$)/.test(location.search)) localStorage.removeItem('mm_off');
   return localStorage.getItem('mm_off')==='1'; }catch(e){ return false; } })();
 if(window.MM_OFF) document.documentElement.classList.add('mm-off');</script>
@@ -5814,14 +5814,14 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <!-- 03.12: стили нового оформления — в head, иначе до их загрузки была видна старая шапка и старая разметка (мигание) -->
 <link rel="stylesheet" href="luka.css?v=4">
 <link rel="stylesheet" href="mm/stage.css?v=5">
-<link rel="stylesheet" href="night.css?v=5"><link rel="stylesheet" href="door.css?v=2">
-<link rel="stylesheet" href="rk3tutor.css?v=18">
+<link rel="stylesheet" href="night.css?v=6"><link rel="stylesheet" href="door.css?v=2">
+<link rel="stylesheet" href="rk3tutor.css?v=19">
 <link rel="stylesheet" href="shell.css?v=4">
 <link rel="stylesheet" href="design.css?v=13">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=59">
-<link rel="stylesheet" href="loader.css?v=5"><script src="pii.js?v=1"></script><script src="loader.js?v=3"></script>
+<link rel="stylesheet" href="loader.css?v=5"><script src="pii.js?v=2"></script><script src="loader.js?v=4"></script>
 <link rel="stylesheet" href="rk3sale.css?v=12">
 </head>
 <body>
@@ -7071,7 +7071,7 @@ function mount(root,t,opt){
       let k=+step||0; for(let i=0;i<parts.length;i++){ const L=(parts[i].steps||[]).length; if(k<=L){ S.pi=i; go(k); return; } k-=L; } } };
   function render(){
     /* Помощник был открыт у этого чертежа — после перехода на другой шаг он остаётся и объясняет новый шаг */
-    /* смена шага: наставник сам не открывается (07.12) — только по звезде, «Объясни», касанию точки или вопросу */
+    /* смена шага: Мармелад сам не открывается (07.12) — только по звезде, «Объясни», касанию точки или вопросу */
     try{ window.LUKA&&LUKA.close(); }catch(e){}
     const y=window.scrollY, ae=document.activeElement; let fk=null;
     if(ae&&root.contains(ae)){
@@ -7153,7 +7153,7 @@ function mount(root,t,opt){
     const nx=q('.pl-nextt'); if(nx) nx.addEventListener('click',()=>{ finClose(); if(opt.onDone) opt.onDone(S.mode); });
     q('.pl-sv a').addEventListener('click',finClose);
     w.querySelectorAll('.pl-rate[data-v]').forEach(b=>b.addEventListener('click',()=>{ S.rated=+b.dataset.v; try{ opt.rep.rate(S.rated,{hints:Object.keys(S.hint).length}); FX.buzz(S.rated===2?'success':8); }catch(e){}
-      /* Мармелад-2: самооценка задачи тетради — агенту как заявление студента (не проверка); только для задач, которые он ведёт (AGW.site) */
+      /* Мармелад: самооценка задачи тетради — агенту как заявление студента (не проверка); только для задач, которые он ведёт (AGW.site) */
       try{ const at=window.AGW&&AGW.site&&opt.luka?AGW.site(opt.luka):null; if(at) AGW.rate(at,S.rated,Object.keys(S.hint).length); }catch(e){} const r=q('.pl-rep'); if(r) r.outerHTML=repHTML(); }));
     const fb=nx||q('.pl-share'); if(fb) setTimeout(()=>{ try{ fb.focus({preventScroll:true}); }catch(e){} },650); }
   function doneView(){
@@ -9814,7 +9814,7 @@ window.PANES.about={title:'О проекте',order:9,at:99,render(root){
     <div><h4>Что взято из учебных изданий</h4><p>Условия задач рабочей тетради, формулировки домашних заданий и вопросов рубежного контроля, теория и методика — по учебным изданиям МГТУ (список ниже). Они приводятся в учебных целях со ссылкой на источник (ст. 1274 ГК РФ).</p></div>
     <div><h4>Что сделано для сайта</h4><p>Решения, пошаговые построения, чертежи, пояснения, интерактивные модели, оформление и программный код подготовлены для этого сайта. Разборы домашних заданий показывают метод построения.</p></div>
     <div><h4>Правообладателям</h4><p>Если вы считаете, что какой-то материал размещён неправомерно, напишите${CONTACT?` — <a href="${CONTACT_HREF}">${escH(CONTACT)}</a>`:' в поддержку'}: материал будет исправлен или удалён.</p></div>
-    <div><h4>Данные и cookie</h4><p>Без входа прогресс, тема и история поиска хранятся только в вашем браузере (localStorage). Вход по желанию: тогда прогресс синхронизируется между устройствами и хранится в Yandex Cloud в России, а оплата, вопросы в поддержку и Наставнику и защита платного доступа описаны в <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных</a>. Мармелад и наставник отвечают из материалов сайта — разборов и теории; вопросы обрабатываются на сервере сайта в России и за рубеж не передаются. Оплату принимает ЮKassa, данные карты сайт не получает. Яндекс Метрика (обезличенная статистика посещений) подключается только после вашего согласия в уведомлении о cookie: она применяет cookie и получает данные о просмотрах страниц, устройстве и браузере. Без согласия сайт не загружает сторонних скриптов; шрифты и все материалы загружаются с этого же сайта.${window.GC_CODE?' Просмотры страниц и обезличенные учебные действия (разбор открыт, пройден, ответ верный или нет) без cookie считает GoatCounter: IP-адрес он не сохраняет, посетителя не узнаёт; если нажать «Нет», не считает и он.':''} <a href="#/about/legal" data-ckreset>Изменить решение о cookie</a>.</p></div>
+    <div><h4>Данные и cookie</h4><p>Без входа прогресс, тема и история поиска хранятся только в вашем браузере (localStorage). Вход по желанию: тогда прогресс синхронизируется между устройствами и хранится в Yandex Cloud в России, а оплата, вопросы в поддержку и Мармеладу и защита платного доступа описаны в <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных</a>. Мармелад и Мармелад отвечают из материалов сайта — разборов и теории; вопросы обрабатываются на сервере сайта в России и за рубеж не передаются. Оплату принимает ЮKassa, данные карты сайт не получает. Яндекс Метрика (обезличенная статистика посещений) подключается только после вашего согласия в уведомлении о cookie: она применяет cookie и получает данные о просмотрах страниц, устройстве и браузере. Без согласия сайт не загружает сторонних скриптов; шрифты и все материалы загружаются с этого же сайта.${window.GC_CODE?' Просмотры страниц и обезличенные учебные действия (разбор открыт, пройден, ответ верный или нет) без cookie считает GoatCounter: IP-адрес он не сохраняет, посетителя не узнаёт; если нажать «Нет», не считает и он.':''} <a href="#/about/legal" data-ckreset>Изменить решение о cookie</a>.</p></div>
     <div><h4>Персональные данные</h4><p><a href="#/privacy">Политика обработки персональных данных</a> · <a href="#/consent">Согласие на обработку персональных данных</a>. Отозвать согласие можно в любой момент — ссылкой «Изменить решение о cookie»${CONTACT?` или письмом на <a href="${CONTACT_HREF}">${escH(CONTACT)}</a>`:''}.</p></div>
     <div><h4>Ответственность и проверка</h4><p>Материалы — учебные и предоставляются как есть: они объясняют метод и показывают ход построения. При каждом обновлении сайта чертежи проверяются автоматически, а надёжность самой проверки измеряется подсадкой ошибок; что и как проверяется — в <a href="../check/" target="_blank" rel="noopener">описании проверки</a>. Стопроцентной гарантии отсутствия ошибок не даёт ни одна проверка, поэтому решающее слово — за построением на твоём листе и за требованиями преподавателя. Работу, которую сдаёт студент, он выполняет самостоятельно и отвечает за неё сам. Нашёл расхождение — напиши в поддержку.</p></div>
    </div>
@@ -9840,7 +9840,7 @@ window.PANES.privacy={title:'Политика обработки персона�
    ${blk('3. Цель',`<p>Обезличенная статистика посещаемости и использования учебных режимов: сколько людей заходит, какие страницы и режимы полезны, доходят ли до ответа, где интерфейс неудобен. Статистика нужна только для улучшения сайта. Посетителей не идентифицируют, рекламу не показывают.</p>`)}
    ${blk('4. Правовое основание',`<p>Ваше согласие на обработку персональных данных (п. 1 ч. 1 ст. 6 152-ФЗ). Текст согласия — <a href="#/consent">на отдельной странице</a>. Без согласия Яндекс Метрика не загружается и данные не собираются.${window.GC_CODE?' Для отметок GoatCounter (п. 2) согласие не требуется — это обезличенные сведения; отказаться от них можно кнопкой «Нет» в уведомлении о cookie.':''}</p>`)}
    ${blk('5. Кому передаются данные',`<p>ООО «Яндекс» (сервис Яндекс Метрика) — он собирает и хранит статистику по поручению оператора. Данные хранятся на серверах в Российской Федерации.${window.GA_ID?' Google Analytics (Google LLC, США) — собирает статистику по поручению оператора; данные передаются на серверы Google за пределами Российской Федерации (трансграничная передача).':' Трансграничная передача не осуществляется.'}${window.GC_CODE?' Сервис GoatCounter (серверы за пределами Российской Федерации) получает только обезличенные отметки о просмотрах из п. 2; IP-адрес он не сохраняет.':''} Другим лицам статистика не передаётся; про вопросы помощнику — п. 6.</p>`)}
-   ${blk('6. Без входа и с входом',`<p>Без входа сайт не запрашивает имя, e-mail или телефон. Прогресс, тема оформления и история поиска хранятся в вашем браузере (localStorage). Вход по желанию: что тогда хранится (имя, группа, прогресс, оплаты, вопросы в поддержку) — в <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных кабинета</a>.</p><p><b>Вопросы помощнику.</b> Вопросы Мармеладу и наставнику РК3 принимает сервер сайта (Yandex Cloud, Россия). Если ответа нет в разборах и теории сайта, текст вопроса — без имени, почты и других данных о вас — обрабатывает модель Claude Haiku (Anthropic) через сервис ProxyAPI; серверы модели находятся за рубежом (трансграничная передача, с 16.12.2026). Запасная модель, если Claude не ответил, — Яндекс (серверы в РФ). Сервер хранит вопрос и ответ в журнале 90 дней. IP-адрес используется только для ограничения числа запросов и хранится не дольше двух суток.</p>`)}
+   ${blk('6. Без входа и с входом',`<p>Без входа сайт не запрашивает имя, e-mail или телефон. Прогресс, тема оформления и история поиска хранятся в вашем браузере (localStorage). Вход по желанию: что тогда хранится (имя, группа, прогресс, оплаты, вопросы в поддержку) — в <a href="../lk/legal/privacy.html" target="_blank" rel="noopener">описании обработки данных кабинета</a>.</p><p><b>Вопросы помощнику.</b> Вопросы Мармеладу и Мармеладу РК3 принимает сервер сайта (Yandex Cloud, Россия). Если ответа нет в разборах и теории сайта, текст вопроса — без имени, почты и других данных о вас — обрабатывает модель Claude Haiku (Anthropic) через сервис ProxyAPI; серверы модели находятся за рубежом (трансграничная передача, с 16.12.2026). Запасная модель, если Claude не ответил, — Яндекс (серверы в РФ). Сервер хранит вопрос и ответ в журнале 90 дней. IP-адрес используется только для ограничения числа запросов и хранится не дольше двух суток.</p>`)}
    ${blk('7. Срок обработки',`<p>До отзыва согласия. После отзыва Яндекс Метрика на сайте больше не загружается, а по запросу оператор прекращает обработку уже собранных данных.</p>`)}
    ${blk('8. Ваши права',`<p>По ст. 14 152-ФЗ вы вправе:</p><ul class="ab-ul"><li>узнать, какие ваши данные обрабатываются, с какой целью и кому передаются;</li><li>потребовать уточнить, заблокировать или прекратить обработку данных;</li><li>отозвать согласие — ссылкой <a href="#/about/legal" data-ckreset>«Изменить решение о cookie»</a> на сайте${CONTACT?' или письмом на '+mail():''}.</li></ul><p>Ответ на обращение — в течение 10 рабочих дней.</p>`)}
    ${blk('9. Защита данных',`<p>Статистика передаётся из браузера напрямую в Яндекс Метрику по защищённому протоколу HTTPS; данные кабинета и вопросы помощнику — на сервер сайта, тоже по HTTPS. До вашего согласия сайт не загружает сторонних скриптов и не ставит cookie; шрифты и материалы загружаются с этого же сайта. Без согласия внешние запросы такие: ${window.GC_CODE?'обезличенная отметка о просмотре в GoatCounter (п. 2; после «Нет» не отправляется) и ':''}получение общего числа просмотров сайта из открытой статистики Яндекс Метрики${window.GC_CODE?' и GoatCounter':''} — без cookie и без данных о ваших действиях на сайте.</p>`)}
@@ -26559,7 +26559,7 @@ function open(t,pi,k){
     const step=now=>{ const u=Math.max(0,Math.min(1,(now-t0)/400)), e=ease(u); S.V={yaw:lerp(A.yaw,Ty,e),pit:lerp(A.pit,T.pit,e),zoom:lerp(A.zoom,T.zoom,e),px:lerp(A.px,T.px,e),py:lerp(A.py,T.py,e)}; draw(now); if(u<1) S.anim=requestAnimationFrame(step); };
     S.anim=requestAnimationFrame(step); };
   el.querySelectorAll('.t3d-views button').forEach(b=>b.addEventListener('click',()=>{ animTo(views[b.dataset.v](),b.dataset.v); try{ FX.buzz&&FX.buzz(6); }catch(e){} }));
-  /* ── управление камерой снаружи — Мармелад и наставник (new/luka.js, инструмент show_3d): вид, подсветка, приближение, облёт.
+  /* ── управление камерой снаружи — Мармелад и Мармелад (new/luka.js, инструмент show_3d): вид, подсветка, приближение, облёт.
      view('front'|'top'|'left'|'home'|'axis'|'line'|{along:['A','B']}|{yaw,pit,zoom}) — плавный переход; axis — вдоль оси поверхности
      (главная ось сетки тела: собственный вектор ковариации вершин, чьё значение дальше всех от двух других — ось тела вращения);
      line — вдоль прямой AB (прямая видна точкой, плоскость через неё — линией). highlight([имена]) — кольцо и подпись в 3D;
@@ -29743,7 +29743,7 @@ function topicView(v,id,ex){ const T=TOP(id); if(!T){ redir(HR('ng','rk2')); ret
     v.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{ CUR.tab=b.dataset.tab; draw(); }));
     if(STG[CUR.stg][0]==='sol'){ const el=v.querySelector('#rkpEpx'); if(el&&typeof RK9!=='undefined'&&RK9.byId(id)){ CUR.epk=CUR.epk||0; const L_=RK9.all(id), want=ex==='pi2'&&L_.length>1?1:null; if(want!=null&&CUR.ept==null){ CUR.ept=want; CUR.epk=0; }
       const fin=()=>{ mark('sol'); mark('d'); stepDone(); };
-      const t3=()=>{ try{ window.RK3T&&RK3T.sync(); }catch(_){} };   /* наставник (rk3tutor.js) видит шаг, на котором студент */
+      const t3=()=>{ try{ window.RK3T&&RK3T.sync(); }catch(_){} };   /* Мармелад (rk3tutor.js) видит шаг, на котором студент */
       const pl=EPX.player(el,L_,{lite:true,k0:CUR.epk,done:{t:nxt?'Следующая тема →':'Пробный РК2 →',go:fin},onStep:k=>{ CUR.epk=k; if(k>L_[0].steps.length) mark('sol'); t3(); },onTab:j=>{ CUR.ept=j; CUR.epk=0; t3(); },
         pre:()=>preHTML(T),fin:()=>`<div class="lx-fin"><p class="rk3-ans"><b>Главное.</b> ${T.idea.replace(/<[^>]+>/g,'')}</p></div>`,
         click:e=>{ const b=e.target.closest('[data-qkey="pre"] [data-qa]'); if(!b) return false; if(CUR.qa==null){ CUR.qa=+b.dataset.qa; try{ FX.buzz(8); TRACK('rk2q',{id,q:'pre',ok:CUR.qa===0?1:0}); }catch(_){} } return true; }});
@@ -29912,7 +29912,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 
 /* строка для главной */
 function mini(){ try{ const P=progress(); return P.val?'пройдено '+P.val+' %':'9 тем · пробный РК2'; }catch(e){ return ''; } }
-/* контекст для наставника (rk3tutor.js): тема и задача с разбором (сервер берёт их из своего пакета по номеру — tools/rk2-pack.js),
+/* контекст для Мармелада (rk3tutor.js): тема и задача с разбором (сервер берёт их из своего пакета по номеру — tools/rk2-pack.js),
    шаг плеера (−1 — условие, N — ответ); в пробном РК2 — задачи билета по темам. Профиль — только номера тем */
 function tutorCtx(){ const h=location.hash||'', s=getS(), done=TOPICS.filter(T=>tDone(tState(s,T.id))).map(T=>T.id), me={done,best:s.x.best||0};
   if(/^#\/ng\/rk2\/x\/?$/.test(h)) return EX&&EX.qs?{kind:'rk2x',seed:EX.seed,open:!!EX.t1,me,qs:EX.qs.map(q=>({L:q.L,id:q.type,title:(TOP(q.type)||{}).t||'',cond:String(q.q||'')+'. Способ: '+(q.mtext||''),ans:EX.t1?q.ans+' '+(q.u||''):null}))}:null;
@@ -30087,9 +30087,9 @@ function weekHTML(){ try{ const w=WK(); if(!w) return '';
 function cmpHTML(I){ try{ I=I||INFO||{}; const w=WK(), op=openIds().map(id=>TOP(id)).filter(T=>T&&!T.x).map(NUM), n=op.length;
   const rest=MAIN.filter(T=>!openIds().includes(T.id)).map(T=>T.id);
   const freeT=w?`Бесплатно, до ${wkTo(w)}`:'Бесплатно', freeL=(n>1?'шаги ':'шаг ')+(nums(openIds())||'1');
-  const P=[rest.length?'всё это + '+(rest.length>1?'шаги ':'шаг ')+nums(rest):'всё это','пробный РК3 с билетами','улучшенный наставник','3 промокода друзьям'].concat(I.until?[`доступ до ${dateRu(I.until)}`]:[]);
+  const P=[rest.length?'всё это + '+(rest.length>1?'шаги ':'шаг ')+nums(rest):'всё это','пробный РК3 с билетами','улучшенный Мармелад','3 промокода друзьям'].concat(I.until?[`доступ до ${dateRu(I.until)}`]:[]);
   return `<div class="rk3c" role="table" aria-label="Что бесплатно и что с оплатой">
-    <div class="rk3c-col" role="row"><b role="columnheader">${esc(freeT)}</b><ul role="cell"><li>${esc(freeL)}</li><li>проверенные подсказки наставника</li></ul></div>
+    <div class="rk3c-col" role="row"><b role="columnheader">${esc(freeT)}</b><ul role="cell"><li>${esc(freeL)}</li><li>проверенные подсказки Мармелада</li></ul></div>
     <div class="rk3c-col pro" role="row"><b role="columnheader">С оплатой</b><ul role="cell">${P.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`; }catch(e){ return ''; } }
 /* подарок: 3 промокода друзьям — яркая плашка на РК3 и в кабинете; свернуть можно, коды остаются в «Мои промокоды» */
 const GIFT_URL=k=>'https://nachert1830.ru/new/#/ng/rk3/buy/'+encodeURIComponent(k);
@@ -30098,7 +30098,7 @@ function giftRows(L){ return L.map(c=>`<li class="rk3g-cd${c.used?' used':''}"><
 /* 08.12: подарок — три «чека» (по одному на промокод), листаются вбок; под каждым — «Скопировать» и «Поделиться» (картинка чека + ссылка) */
 const RCP_ITEMS=[
   [['Перпендикуляр к прямой','0 ₽'],['Касательная к тору','0 ₽'],['Линии связи, строго ⟂','0 ₽'],['Сферы-посредники','0 ₽'],['Пробный РК3','0 ₽'],['Спокойствие перед РК','∞']],
-  [['Построение плоских фигур','0 ₽'],['Тор (да, тот самый)','0 ₽'],['Натуральная величина','1 : 1'],['Видимость по конкурирующим','0 ₽'],['Наставник в 2 ночи','0 ₽'],['Лишняя проекция','—']],
+  [['Построение плоских фигур','0 ₽'],['Тор (да, тот самый)','0 ₽'],['Натуральная величина','1 : 1'],['Видимость по конкурирующим','0 ₽'],['Мармелад в 2 ночи','0 ₽'],['Лишняя проекция','—']],
   [['Вершина на заданной прямой','0 ₽'],['Плоскости уровня','0 ₽'],['Конус и цилиндр','0 ₽'],['Эксцентрические секущие сферы','0 ₽'],['Ось x₁₂ без изгибов','0 ₽'],['Нервы','сэкономлено']]];
 const RCP_HI='data:image/png;base64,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';   /* надпись маркером владельца — одна на всех чеках */
 function rcpSVG(c,i){ const W=300,H=560, X=e=>String(e).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -30171,7 +30171,7 @@ const RUB=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
 function rkLeft(){ try{ const i=RKS.info(3); if(i.past) return null; const c=RKS.count(i); return {hot:i.left<=14,t:c.word?c.b+' '+c.s:c.b+' '+c.s.replace(/ до недели РК3| до .*/,'')+' до РК3'}; }catch(e){ return null; } }
 const CHK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
 const INC=[[SHG(MAIN.length)+' с разбором','что строим, как начертить и почему'],['Пробный РК3','три задачи на двух листах, ответы для сверки'],
-  ['Наставник на всех шагах','отвечает на вопросы по разбору шага'],['Новые задачи','свежие данные для самопроверки']];
+  ['Мармелад на всех шагах','отвечает на вопросы по разбору шага'],['Новые задачи','свежие данные для самопроверки']];
 /* 05.12, решение автора: почта при оплате обязательна — чек самозанятого (422-ФЗ) уходит на неё; запоминаем в этом браузере */
 const MAILK='rk3_mail', okMail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const MAILF=()=>{ let v=''; try{ v=localStorage.getItem(MAILK)||''; }catch(e){}
@@ -30181,9 +30181,9 @@ function plansHTML(I){ try{ const P=(I&&I.prices)||{1:199}, n=openIds().length;
   const li=L=>L.map(x=>`<li>${CHK}<span>${esc(x)}</span></li>`).join('');
   return `<div class="rk3pl" role="group" aria-label="Что бесплатно и что в полной подготовке">
     <div class="rk3pl-c"><b>Бесплатно</b><p class="rk3pl-p">0 ₽</p><span class="rk3pl-now">Сейчас у тебя</span>
-      <ul>${li([(n>1?'Шаги '+nums(openIds()):'Шаг 1')+' с разбором','Теория к билету','Наставник на открытых шагах'])}</ul></div>
+      <ul>${li([(n>1?'Шаги '+nums(openIds()):'Шаг 1')+' с разбором','Теория к билету','Мармелад на открытых шагах'])}</ul></div>
     <div class="rk3pl-c pro"><b>Полная подготовка</b><p class="rk3pl-p">${RUB(P[1])}</p><span class="rk3pl-now">до конца семестра</span>
-      <ul>${li(['Все '+SHG(MAIN.length),'Пробный РК3 с билетами','Наставник на всех шагах','Новые задачи для самопроверки'])}</ul></div></div>`; }catch(e){ return ''; } }
+      <ul>${li(['Все '+SHG(MAIN.length),'Пробный РК3 с билетами','Мармелад на всех шагах','Новые задачи для самопроверки'])}</ul></div></div>`; }catch(e){ return ''; } }
 function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, cheap=P[5]<5*P[1], sel=o.plan||'rk3_5';
   const plan=(id,k)=>{ const on=id===sel;
     return `<button type="button" class="rk3-tar${on?' on':''}" role="radio" aria-checked="${on}" data-rk3plan="${id}" data-rub="${P[k]}">
@@ -30194,7 +30194,7 @@ function saleHTML(I,A,o){ const P=I.prices||{1:199,5:499}, guest=!A||A.guest, ch
   return `<section class="rk3-sale" id="rk3Pay">
    <div class="rk3-hero">
     <h1>Подготовка и пробный РК3</h1>
-    <p class="rk3-hero-s">${SHG(MAIN.length)} · пробный билет · наставник</p>
+    <p class="rk3-hero-s">${SHG(MAIN.length)} · пробный билет · Мармелад</p>
    </div>
    ${plansHTML(I)}
    <div class="rk3-tars" role="radiogroup" aria-label="Тариф">${plan('rk3_5',5)}${plan('rk3_1',1)}</div>
@@ -30216,7 +30216,7 @@ function buyHTML(I,A,o){ o=o||{}; const P=I.prices||{}, per=k=>Math.round((P[k]|
   const card=k=>`<div class="rk3-tf"><b>${k+' '+PROMO(k)}</b><div class="rk3-price">${P[k]} ₽</div><small>${k===1?'одному одногруппнику':k+' одногруппникам'}</small>
      ${I.pay?`<button type="button" class="btn pri" data-rk3buy="rk3_${k}">Оплатить ${P[k]} ₽</button>`:''}</div>`;
   return `<section class="rk3-pay" id="rk3Pay">
-    ${o.paid?`<div class="rk3-ok"><span class="rk3-ok-i" aria-hidden="true">${CHK}</span><b>Готово! Подготовка открыта</b><small>Все ${SHG(MAIN.length)}, пробный РК3 и наставник — уже твои.</small></div>`:`<div class="rk3-on">✓ Подготовка к РК3 открыта. Удачи на РК3!</div>`}
+    ${o.paid?`<div class="rk3-ok"><span class="rk3-ok-i" aria-hidden="true">${CHK}</span><b>Готово! Подготовка открыта</b><small>Все ${SHG(MAIN.length)}, пробный РК3 и Мармелад — уже твои.</small></div>`:`<div class="rk3-on">✓ Подготовка к РК3 открыта. Удачи на РК3!</div>`}
     <a class="rk3-cta" href="${HR('ng','rk3')}"><span>${o.paid?'Начать подготовку →':'К подготовке →'}</span></a>
     ${codesHTML(A)}
     ${I.pay?`<h2 class="sp-h2">Промокоды одногруппникам</h2>${MAILF()}<div class="rk3-tfs">${card(1)}${card(5)}</div>
@@ -30582,7 +30582,7 @@ function hubView(v){ const P=progress(), s=getS(), pd=paidSoft();   /* 14.12: п
   return 'Подготовка к РК3 · Подготовка к РК'; }
 
 let CUR=null;
-/* Мармелад-2: последний «студент здесь» (agent-wire where); ушёл со страницы задачи — where(null) */
+/* Мармелад: последний «студент здесь» (agent-wire where); ушёл со страницы задачи — where(null) */
 const MMW={key:'',hash:''};
 window.addEventListener('hashchange',()=>{ if(MMW.key&&location.hash!==MMW.hash){ MMW.key=''; try{ window.Marmelad&&Marmelad.where(null); }catch(_){} } });
 /* ── повтор (02.12): st.w — день досмотренного разбора, st.r — [[день, сошлось 1/0, подсказок]] (последние 8; «реши сам» и
@@ -30620,7 +30620,7 @@ function addRes(id,ok,hints,o){ o=o||{}; const s=getS(), st=tState(s,id), d=day(
   /* Лаборатория обучения (lab.js, docs/LAB.md): исход «Решу сам» — сошлось ли и сколько подсказок; повтор темы через неделю */
   /* S4: W5 e9-bank (bank.js) — копилка неверных сверок, у всех, невидимо */ try{ if(window.BANK) BANK.res(id,ok,hints,o); }catch(e){}
   try{ if(window.LABC){ const e={t:id,ok:ok?1:0,h:hints||0,x}; if(o.sd) e.sd=o.sd; /* S4 */ if(sec!=null) e.s=sec; if(src!=null) e.src=src; if(pp!=null){ e.pp=pp; e.rd=rd; } if(o.pk!=null) e.pk=o.pk?1:0; LABC.ev('res',e); if(prev&&d-prev>=7) LABC.ev('osr',{t:id,ok:ok&&!hints?1:0}); } }catch(e){}
-  /* Мармелад-2 (new/agent-wire.js): тот же исход — серверу на сверку ядром (число v и seed); шлёт, только если сервер включил (AGENT_OUT) */
+  /* Мармелад (new/agent-wire.js): тот же исход — серверу на сверку ядром (число v и seed); шлёт, только если сервер включил (AGENT_OUT) */
   try{ if(window.AGW) AGW.res(id,ok,hints,Object.assign({},o,{osr:prev&&d-prev>=7?1:0})); }catch(e){} }
 /* первое предложение шага — что делаем (жирным), остальное — почему */
 function lead(t){ t=String(t); const m=t.match(/^([\s\S]+?[.!?])\s+(?=[А-ЯЁA-Z0-9«(Α-Ω])/); return m?[m[1],t.slice(m[0].length)]:[t,'']; }
@@ -30786,7 +30786,7 @@ function topicView(v,id){ const T=TOP(id); if(!T){ redir(HR('ng','rk3')); return
   CUR.go=k=>{ if(!CUR.sq||!v.isConnected) return; const k0=CUR.k; CUR.k=clamp(k,-1,N()-1); if(CUR.mode==='try') for(let i=0;i<=CUR.k;i++) CUR.rev[i]=true; if(CUR.k!==k0||CUR.mode==='try'){ reach(); upd(); camStep(CUR.k>k0); }
     const el=v.querySelector('#rk3Sol .rk3-fig'); if(el){ const r=el.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.6) el.scrollIntoView({block:'start',behavior:'smooth'}); } };
   const bind=()=>{ if(window.LABUI) LABUI.bind(v,CUR,upd,id); if(window.GAPUI) GAPUI.bind(v,CUR,upd); /* S4 */ try{ if(CUR.sq&&window.LABC&&LABC.step) LABC.step({t:id,sd:(CUR.seed>>>0).toString(36),k:CUR.k,n:N(),m:CUR.mode==='try'?'try':CUR.mode==='watch'?'watch':'',h:Object.keys(CUR.hint).length}); }catch(_){} /* поведение по шагам (lab.js → step) */
-    /* Мармелад-2 (agent-wire.js): «студент здесь» — тема, вариант, шаг (условие = шаг 0); только при смене, уход со страницы задачи — where(null) */
+    /* Мармелад (agent-wire.js): «студент здесь» — тема, вариант, шаг (условие = шаг 0); только при смене, уход со страницы задачи — where(null) */
     try{ if(CUR.sq&&window.Marmelad&&Marmelad.where){ const p={t:id,seed:CUR.seed>>>0,k:Math.max(0,CUR.k|0),hard:!!CUR.hard,mode:CUR.mode==='try'?'try':'watch'}, key=[p.t,p.seed,p.k,p.mode].join(':');
       if(MMW.key!==key){ const sh=window.Shtorka&&Shtorka.state&&Shtorka.state(); p.state=sh&&sh.pos==='half'?'open':sh&&sh.pos==='full'?'full':sh&&sh.offer?'offer':'closed'; Marmelad.where(p); MMW.key=key; MMW.hash=location.hash; } } }catch(_){}
     v.querySelectorAll('[data-sstep]').forEach(b=>on(b,()=>step(+b.dataset.sstep)));
@@ -30923,7 +30923,7 @@ function examView(v){
     const thAll=EX.qs.reduce((z,q)=>z+(q.th&&q.th.k?q.th.k.length:0),0), thGot=EX.qs.reduce((z,q)=>z+(q.res&&q.res.th?q.res.th.filter(Boolean).length:0),0);
     const card=q=>`<section class="rkp-xq" data-q="${q.L}"><div class="rkp-task${q.res&&q.res.self!=null?(q.res.self?' ok':' no'):''}">
        <div class="rkp-tq"><span class="rkp-tl">Задача ${q.L}</span>${q.th?`<p class="rk3-tq"><b>Теория.</b> ${q.th.q}</p>`:''}<p>${q.cond}</p></div>
-       ${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}" aria-label="Наставник: задача ${q.L}" title="Спросить наставника">${window.TSTAR?TSTAR.html(20):''}</button>`:''}
+       ${window.RK3T?`<button type="button" class="rk3t-ask" data-rk3t="L" data-l="${q.L}" aria-label="Мармелад: задача ${q.L}" title="Спросить Мармелада">${window.TSTAR?TSTAR.html(20):''}</button>`:''}
        ${q.L==='В'&&!open?'<p class="rkp-fine">Чертёж тот же, что у задачи Б.</p>':`<div class="sheet rkp-fig rk3-fig">${figHTML(q,open?'sol':'given')}</div>`}${q.L==='Б'||q.L==='А'?coordsHTML(q):''}
        ${open?`<div class="rkp-res${q.res.self==null?'':q.res.self?' ok':' no'}" role="status"><p class="rkp-how2">Красным — решение. ${q.answer}.</p>${thHTML(q.th,false)}${thChk(q)}
          ${q.res.self==null?(numAns(q)?`<form class="rk3-num rk3-xnumf" data-xnumf><p class="rk3-num-in"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${esc(q.ask)}, мм" placeholder="${esc(q.ask)}, мм" maxlength="8"><button type="submit" class="btn pri">Сверить</button></p><p class="rk3-num-t">Число с твоего листа, допуск ±${TOL} мм.</p><p class="rk3-err" role="alert"></p></form>`
@@ -31510,8 +31510,8 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=7"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=27"></script><script src="mm/dialog.js?v=2"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=2"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=4"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=2"></script><script src="ring.js?v=7"></script>
-<script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=7"></script><script src="prepdz.js?v=6"></script>
+<script src="honesty.js?v=4"></script><script src="brain.js?v=7"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=8"></script><script src="mm/scene.js?v=1"></script><script src="mm/smart.js?v=2"></script><script src="mm/engine.js?v=28"></script><script src="mm/dialog.js?v=3"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=3"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=5"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=3"></script><script src="ring.js?v=7"></script>
+<script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=8"></script><script src="prepdz.js?v=6"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -31553,10 +31553,10 @@ const NAVS=[
   {id:'nb',name:'Тетрадь',short:'Тетрадь',h:'#/ng/tasks'},
   {id:'hw',name:'ДЗ',short:'ДЗ',h:'#/dz'},
   {id:'rk',name:'РК',short:'РК',get h(){ return window.RK3P&&RK3P.curHref?RK3P.curHref():'#/ng/rk2'; }},
-  {id:'ask',name:'Наставник',short:'Наставник',h:'#/'},
+  {id:'ask',name:'Мармелад',short:'Мармелад',h:'#/'},
   {id:'ep',name:'3D-модель',short:'3D',h:'#/epure',hide:true},
   {id:'ig',name:'Инж. графика',short:'ИГ',h:'#/ig',soon:true}];
-const NAV_IG=[{id:'ilr',ic:'lr',name:'Учиться',short:'Учиться',h:'#/ig/learn'},{id:'ihw',ic:'hw',name:'ДЗ',short:'ДЗ',h:'#/dz'},{id:'iwb',ic:'nb',name:'Тетрадь',short:'Тетрадь',h:'#/ig/wb'},{id:'iask',ic:'ask',name:'Наставник',short:'Наставник',h:'#/'}];
+const NAV_IG=[{id:'ilr',ic:'lr',name:'Учиться',short:'Учиться',h:'#/ig/learn'},{id:'ihw',ic:'hw',name:'ДЗ',short:'ДЗ',h:'#/dz'},{id:'iwb',ic:'nb',name:'Тетрадь',short:'Тетрадь',h:'#/ig/wb'},{id:'iask',ic:'ask',name:'Мармелад',short:'Мармелад',h:'#/'}];
 const subjOf=r=>r&&r.s==='dz'?(r.tab?(/^ig/.test(r.tab)&&IGON()?'ig':'ng'):(NAVSUBJ||'ng')):(r&&(r.s==='ig'||r.s==='part'))&&IGON()?'ig':'ng'; let NAVSUBJ=null;
 function navKey(r){ if(r.s==='ig'||r.s==='part'){ if(!IGON()) return 'ig'; return {hw2:'hw',dz:'hw',wb:'nb',rk3:'rk'}[r.tab]||(r.s==='part'?'hw':''); }
   if(r.s==='ng') return r.tab?{tasks:'nb',check:'rk',rk2:'rk',rk3:'rk',hw:'hw',var:'hw',dz:'hw',path:'th',cheat:'th',learn:'th',day:'th'}[r.tab]||'nb':'nghome';
@@ -32938,7 +32938,7 @@ function viewHome(v){
     api.input.addEventListener('input',quick);
     const addMic=()=>{ try{ if(window.VOICE&&api.input.isConnected) VOICE.mic(form,{submit:false}); }catch(e){} };
     if(window.VOICE) addMic(); else window.addEventListener('load',addMic,{once:true});
-    const ag=null;   /* 06.12: один агент — строка главной только ищет; вопрос (Enter, «Спросить») уходит в окно Наставника (AIF → RK3T), своих ответов-карточек у главной нет */
+    const ag=null;   /* 06.12: один агент — строка главной только ищет; вопрос (Enter, «Спросить») уходит в окно Мармелада (AIF → RK3T), своих ответов-карточек у главной нет */
     v.querySelectorAll('[data-hq]').forEach(b=>b.addEventListener('click',()=>{ api.run(b.dataset.hq); quick(); if(ag) ag.react(); api.focus(); }));
     const kq=POP?SEARCH.keep():''; if(kq){ api.run(kq); quick(); if(ag) ag.react(); }
     if(typed.trim()){ api.run(typed); quick(); if(ag) ag.react(); } if(typedFocus) api.focus(); }
@@ -35183,7 +35183,7 @@ function buildSteps(model){ const FT=IG3.features(model), out=[['given','Дан�
 /* точки вида сверху, которые достраиваем по главному виду (шаг topk): крайние по x */
 function topPtsOf(segs){ const P0=[]; segs.forEach(q=>P0.push(q.a3,q.b3)); if(!P0.length) return []; const xs=[...new Set(P0.map(p=>Math.round(p[0]*10)/10))].sort((a,c)=>a-c), X=[xs[0],xs[xs.length-1]].filter((v,i,a)=>a.indexOf(v)===i);
   return X.map(x=>P0.filter(p=>Math.abs(p[0]-x)<0.06).sort((a,c)=>a[1]-c[1])[0]); }
-/* для наставника (lk/tutor.js, tools/tutor-pack.js): шаги построения без вёрстки — как в плеере buildBlock, точки пронумерованы
+/* для Мармелада (lk/tutor.js, tools/tutor-pack.js): шаги построения без вёрстки — как в плеере buildBlock, точки пронумерованы
    так же, как на чертеже шагов (1″, 1′, 1‴ — по порядку feat/topk). IGUI.tutor(model, nv) → [{k, id, title, short, points:[{n,x,y,z}]}] */
 function tutorSteps(model,nv){ const hw=nv&&window.IGS, r1=v=>Math.round(v*10)/10;
   const ST=hw?buildSteps(model).flatMap(s=>s[0]==='sec'?IGS.secSteps(nv).map(q=>['secp',q.t,q.d,q.st]):[s]):buildSteps(model); let n=0;
@@ -35271,7 +35271,7 @@ function stepsSVG(model,st,steps){
   return `<svg class="igs-sheet igs-steps" viewBox="0 0 ${PW} ${f(PH)}" role="img" aria-label="Построение по шагам: ${st[1]}"><rect x="2" y="2" width="${PW-4}" height="${f(PH-4)}" fill="#fff" stroke="#111" stroke-width="1"/>${o}</svg>`;
 }
 /* Мармелад на ИГ ДЗ №4 (копия): у ДЗ №4 свой плеер шагов (IG4S, общий файл dz/ig/4/steps.js — не трогаем). Облачко ставится на рисунок шага
-   и возвращается после каждой перерисовки; шаг, точки и их номера — из IG4S.player (то же, что знает наставник: IG4S.tutor). */
+   и возвращается после каждой перерисовки; шаг, точки и их номера — из IG4S.player (то же, что знает Мармелад: IG4S.tutor). */
 function ig4Luka(host,o){ const pic=host.querySelector('#igbPic'); if(!pic||!window.LUKA) return; let T=null;
   const P=()=>window.IG4S&&IG4S.player, st=()=>{ try{ if(!T&&P()) T=P().steps(); }catch(e){} return T&&T.steps||[]; };
   const api={ ctx(){ const k=P()?P().current():1, S=st(), x=S[k-1]||{}, pts=x.points||[];
@@ -35323,7 +35323,7 @@ function buildBlock(host,model,o){
     else { lastSvg=svg; pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>'; }
     /* 07.12: агент сам не открывается при листании — только по «Объясни», касанию чертежа или вопросу */
     if(lukaApi){ pic.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pic,lukaApi); }catch(e){ console.error(e); } } };
-  /* Лука (new/luka.js): шаг ИГ — заголовок и пояснение, точки шага — номера 1″, 1′, 1‴ (как у наставника: tutorSteps) */
+  /* Лука (new/luka.js): шаг ИГ — заголовок и пояснение, точки шага — номера 1″, 1′, 1‴ (как у Мармелада: tutorSteps) */
   let TS=null; const tsAt=kk=>{ try{ if(!TS) TS=tutorSteps(model,nv); }catch(e){ TS=[]; } return (TS[kk-1]||{}).points||[]; };
   const lukaApi=o.luka?{
     ctx(){ const st=ST[k-1]||[], pts=tsAt(k); let mistakes=[];
@@ -35345,7 +35345,7 @@ function buildBlock(host,model,o){
   { const ab=host.querySelector('.igb-askw .pl-ask'); if(ab) ab.addEventListener('click',e=>{ e.stopPropagation(); try{ if(window.LUKA&&lukaApi) LUKA.explain(pic,lukaApi); }catch(err){ console.error(err); } }); }
   host.querySelector('#igbPrev').addEventListener('click',()=>{ k=Math.max(1,k-1); show(); });
   host.querySelector('#igbNext').addEventListener('click',()=>{ k=Math.min(N,k+1); show(); });
-  /* для наставника: открыть шаг, текущий шаг, подсветить подписи точек n″, n′, n‴ */
+  /* для Мармелада: открыть шаг, текущий шаг, подсветить подписи точек n″, n′, n‴ */
   const hlNums=new Set(), hlPaint=()=>{ const s=pic.querySelector('svg'); if(!s) return; s.querySelectorAll('text').forEach(t=>{ const m=/^(\d{1,3})[″′‴]$/.exec(String(t.textContent||'').trim()); t.classList.toggle('tu-hl',!!m&&hlNums.has(+m[1])); }); };
   new MutationObserver(()=>{ if(hlNums.size) hlPaint(); }).observe(pic,{childList:true});
   PLAYER_IG={model,host,go:kk=>{ hlNums.clear(); k=Math.max(1,Math.min(N,Math.round(+kk)||1)); show(); },current:()=>k,steps:()=>N,highlight:nums=>{ hlNums.clear(); (nums||[]).forEach(x=>hlNums.add(+x)); hlPaint(); }};
@@ -35562,7 +35562,7 @@ function partPage(v,o){
     M=mountViewer(st,n,{state:{cut:1},onTouch:()=>{ const h=$(v,'.igx-hint'); if(h) h.style.opacity=0; }});
     if(!M){ st.insertAdjacentHTML('afterbegin','<div class="igx-nogl">Не удалось запустить 3D на этом устройстве.</div>'); return; }
     $(v,'#igMcap').textContent=CAP.cut;
-    /* камера снаружи — Мармелад и наставник (new/luka.js): «вид сверху», «слева», «спереди», «покрути» */
+    /* камера снаружи — Мармелад и Мармелад (new/luka.js): «вид сверху», «слева», «спереди», «покрути» */
     { const VW={home:{yaw:-0.62,pit:0.42,zoom:1},front:{yaw:0,pit:1e-4,zoom:1},left:{yaw:Math.PI/2,pit:1e-4,zoom:1},top:{yaw:0,pit:Math.PI/2-1e-3,zoom:1}}, MM=M;
       window.IG3D={ready:()=>!!(MM&&MM.cv&&MM.cv.isConnected),
         view(nm){ const T=typeof nm==='object'?nm:VW[nm]; if(!T||!MM.cv.isConnected) return false; MM.to(T,700); IG3D._v=typeof nm==='string'?nm:'custom'; return true; },
@@ -39508,36 +39508,36 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <!-- прогресс в аккаунте: тот же модуль, что у кабинета; мини-кабинет копии — #/cab (gem.js включает синхронизацию после входа) -->
 <script src="../lk/store.js?v=8" defer></script>
 <script src="../lk/ask.js?v=6" defer></script>
-<!-- 03.12: один наставник на всём сайте. Окно — rk3tutor.js (РК3, РК2, ДЗ); ../lk/tutor.js без своего окна даёт ему руки на чертеже ДЗ
+<!-- 03.12: один Мармелад на всём сайте. Окно — rk3tutor.js (РК3, РК2, ДЗ); ../lk/tutor.js без своего окна даёт ему руки на чертеже ДЗ
      (шаг плеера, подсветка точек, надписи, 3D) — docs/AGENT.md -->
-<script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=8" defer></script>
-<script src="voice.js?v=8" defer></script>
+<script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=9" defer></script>
+<script src="voice.js?v=9" defer></script>
 <script src="origin.js?v=2" defer></script>
-<script src="luka.js?v=33" defer></script>
-<script src="guide.js?v=15" defer></script>
-<!-- 03.12: Наставник — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
-<script src="tutorstar.js?v=1" defer></script>
-<script src="rk3tutor.js?v=27" defer></script>
+<script src="luka.js?v=34" defer></script>
+<script src="guide.js?v=16" defer></script>
+<!-- 03.12: Мармелад — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
+<script src="tutorstar.js?v=2" defer></script>
+<script src="rk3tutor.js?v=28" defer></script>
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=7" defer></script>
 <script src="lab.js?v=7" defer></script>
 <script src="b0.js?v=1" defer></script><!-- B0: замер на всём сайте (open / next / reveal / self) -->
-<script src="lab-ui.js?v=3" defer></script>
+<script src="lab-ui.js?v=4" defer></script>
 <script src="../lk/lib/priyom.js?v=1" defer></script>
-<script src="dzbets.js?v=2" defer></script>
+<script src="dzbets.js?v=3" defer></script>
 <script src="think.js?v=1" defer></script>
 <script src="guess.js?v=2" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
 <script src="door.js?v=3" defer></script><!-- «Дверь»: лента «Твой следующий шаг» и «Что я о тебе знаю» (door.js) -->
-<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=2" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
+<script src="../lk/lib/sap.js?v=1" defer></script><script src="sap.js?v=1" defer></script><script src="../lk/lib/gap.js?v=1" defer></script><script src="gap.js?v=2" defer></script><script src="stuck.js?v=3" defer></script><!-- S4: «Покажи на чертеже» (SAP v1) --><!-- S4: экраны экспериментов недели РК3 (docs/PREREG-2026-12-07.md) -->
 <!-- 06.12: движок подготовки к РК3 — готовность к дню РК3 и следующий ход главной кнопки (docs/RK3-ENGINE.md) -->
 <script src="../lk/lib/rk3engine.js?v=4" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
 <script src="gem.js?v=5" defer></script>
 <script src="shell.js?v=6" defer></script>
-<script src="red.js?v=13" defer></script>
+<script src="red.js?v=14" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=12" defer></script>

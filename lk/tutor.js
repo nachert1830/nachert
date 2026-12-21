@@ -1,12 +1,12 @@
-/* ═══ Наставник — ИИ-агент на чертеже (docs/TUTOR.md) ═══
+/* ═══ Мармелад — ИИ-агент на чертеже (docs/TUTOR.md) ═══
    Окно на странице варианта ДЗ: ИГ №3, №4, №5, №6 (#/ig4/<n>; прежний адрес #/ig/dz/4/<n> переадресуется) и начерт №1–5 (#/ng2/<n>, #/ng3/<n>/b…).
-   Разговор с наставником; его ответы управляют чертежом — открывают нужный шаг плеера решения и подсвечивают точки
+   Разговор с Мармеладом; его ответы управляют чертежом — открывают нужный шаг плеера решения и подсвечивают точки
    (ИГ — IG4S.player; начерт — плеер разбора сайта PLR: подзадача и шаг по id «p2s3», подписи точек на чертеже).
    Фото листа (📷) уходит вместе с эталоном: ИГ — вид решения со всеми номерами точек (IG4S.svg), начерт — черновик листа
-   (SHEET.ng, построения в цвете) → JPEG; глаза наставника сравнивают их.
+   (SHEET.ng, построения в цвете) → JPEG; глаза Мармелада сравнивают их.
    Сервер — API кабинета (window.CLUB_API): /api/tutor/*, сессия lk_tok. Без адреса API окно не показывается.
    Для тестов: window.TUTOR — {open(), close(), send(text), act(action), state()}.
-   03.12: в копии /new/ своё окно не показывает (self.TUTOR_HEADLESS) — разговор ведёт общее окно наставника new/rk3tutor.js,
+   03.12: в копии /new/ своё окно не показывает (self.TUTOR_HEADLESS) — разговор ведёт общее окно Мармелада new/rk3tutor.js,
    а этот файл даёт ему руки на чертеже ДЗ: here() — где студент, step() — шаг плеера, act(a) — показать шаг/точки/надписи, 3D,
    reference() — эталон для фото, shrink(file) — сжать фото листа. */
 (function(){
@@ -68,7 +68,7 @@ async function reference(n,dz){ dz=dz||'ig4'; if(!window.DZR) return ''; let s, 
     return cv.toDataURL('image/jpeg',.8); }
   finally{ URL.revokeObjectURL(url); } }
 
-/* ── чертёж: открыть плеер шагов варианта n и выполнить действие наставника ── */
+/* ── чертёж: открыть плеер шагов варианта n и выполнить действие Мармелада ── */
 async function player(n,dz){ dz=dz||'ig4'; const ok=()=>{ const P=igP(dz); return P&&P.model&&(dz==='ig4'?+P.model.n===n:P.model===igModel(dz,n))&&$('#igbPic')&&document.contains($('#igbPic'))?P:null; };
   if(ok()) return ok();
   const show=$('#igShow'); if(show&&show.offsetParent!==null) show.click();
@@ -196,13 +196,13 @@ document.head.appendChild(css);
 
 /* ── окно ── */
 const S={open:false,busy:false,w:null,st:null,photo:null,err:''};
-const fab=document.createElement('button'); fab.className='tu-fab'; fab.type='button'; fab.hidden=true; fab.innerHTML='<i>'+(window.TSTAR?TSTAR.html(24):'Н')+'</i>Наставник'; fab.setAttribute('aria-label','Открыть наставника');
-const box=document.createElement('section'); box.className='tu'; box.hidden=true; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Наставник');
-box.innerHTML=`<div class="tu-h"><div><b>Наставник</b><small data-sub></small></div><span class="sp"></span><button class="tu-ib" data-menu title="Начать заново" aria-label="Начать заново">↺</button><button class="tu-ib" data-close aria-label="Закрыть">✕</button></div>
-<div class="tu-mode" role="tablist" aria-label="Режим"><button data-mode="coach" role="tab" title="Подсказки по шагам: сначала наводка, потом идея, потом решение">Наставник</button><button data-mode="explain" role="tab" title="Объясняет решение полностью — если уже пробовал сам или готовишься к защите">Разбор</button></div>
+const fab=document.createElement('button'); fab.className='tu-fab'; fab.type='button'; fab.hidden=true; fab.innerHTML='<i>'+(window.TSTAR?TSTAR.html(24):'Н')+'</i>Мармелад'; fab.setAttribute('aria-label','Открыть Мармелада');
+const box=document.createElement('section'); box.className='tu'; box.hidden=true; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Мармелад');
+box.innerHTML=`<div class="tu-h"><div><b>Мармелад</b><small data-sub></small></div><span class="sp"></span><button class="tu-ib" data-menu title="Начать заново" aria-label="Начать заново">↺</button><button class="tu-ib" data-close aria-label="Закрыть">✕</button></div>
+<div class="tu-mode" role="tablist" aria-label="Режим"><button data-mode="coach" role="tab" title="Подсказки по шагам: сначала наводка, потом идея, потом решение">Подсказки</button><button data-mode="explain" role="tab" title="Объясняет решение полностью — если уже пробовал сам или готовишься к защите">Разбор</button></div>
 <div class="tu-b" data-body aria-live="polite"></div>
-<div class="tu-f" data-foot><div class="tu-pv" data-pv hidden></div><div class="tu-row"><label class="tu-att" title="Фото листа — наставник сравнит с решением">📷<input type="file" accept="image/*" data-file></label><textarea rows="1" data-in placeholder="Спроси про свой вариант…" aria-label="Вопрос наставнику"></textarea><button class="tu-send" data-send aria-label="Отправить">↑</button></div>
-<div class="tu-foot">Наставник проверяет каждое число по точному решению. Фото не хранится.</div></div>`;
+<div class="tu-f" data-foot><div class="tu-pv" data-pv hidden></div><div class="tu-row"><label class="tu-att" title="Фото листа — Мармелад сравнит с решением">📷<input type="file" accept="image/*" data-file></label><textarea rows="1" data-in placeholder="Спроси про свой вариант…" aria-label="Вопрос Мармеладу"></textarea><button class="tu-send" data-send aria-label="Отправить">↑</button></div>
+<div class="tu-foot">Мармелад проверяет каждое число по точному решению. Фото не хранится.</div></div>`;
 let mounted=false; const mount=()=>{ if(mounted||self.TUTOR_HEADLESS) return; mounted=true; document.body.appendChild(fab); document.body.appendChild(box); route(); };
 const body=$('[data-body]',box), inp=$('[data-in]',box), pv=$('[data-pv]',box);
 
@@ -214,11 +214,11 @@ const SUG_NG=['С чего начать?','Не понимаю текущий ш
 function render(){ const w=S.w, st=S.st; $('[data-sub]',box).textContent=w?(DZN[w.dz]||'')+' · вариант '+w.n:'';
   box.querySelectorAll('[data-mode]').forEach(b=>{ const on=st&&st.mode===b.dataset.mode; b.classList.toggle('on',!!on); b.setAttribute('aria-selected',String(!!on)); });
   $('[data-foot]',box).hidden=!(st&&st.ready); $('.tu-mode',box).hidden=!(st&&st.ready);
-  if(!tok()){ body.innerHTML='<div class="tu-gate"><b>Войди, и начнём</b><p>Наставник помнит, где ты застрял, и ведёт по шагам твоего варианта. Вход — тот же, что в личном кабинете.</p><a class="tu-btn" href="/lk/#/login" data-login>Войти</a></div>'; return; }
+  if(!tok()){ body.innerHTML='<div class="tu-gate"><b>Войди, и начнём</b><p>Мармелад помнит, где ты застрял, и ведёт по шагам твоего варианта. Вход — тот же, что в личном кабинете.</p><a class="tu-btn" href="/lk/#/login" data-login>Войти</a></div>'; return; }
   if(!st){ body.innerHTML='<div class="tu-wait"><i></i>Открываю…</div>'; return; }
-  if(!st.on){ body.innerHTML='<div class="tu-gate"><b>Наставник скоро появится</b><p>Пока его не подключили. Можно задать вопрос — ответим.</p><a class="tu-btn" href="#/ask">Задать вопрос</a></div>'; return; }
-  if(!st.consent&&!st.ru){ body.innerHTML=`<div class="tu-gate"><b>Наставник работает на модели Claude</b><p>Это зарубежная модель (Anthropic, через ProxyAPI). Ей уходит только текст твоего вопроса, номер варианта и, если ты сам пришлёшь, фото листа. Имя, почта, группа и другие данные о тебе — не уходят. Фото не хранится.</p><button class="tu-btn" data-consent>Согласен, начать</button></div>`; return; }
-  let h=''; if(!st.msgs.length) h+=`<div class="tu-hi"><b>Привет! Я твой наставник по ${esc(String(DZN[w.dz]||'ДЗ').replace(/^.* · /,''))}.</b><p>Спроси, где застрял, — открою нужный шаг на чертеже и подсвечу точки. В режиме «Наставник» сначала подсказываю, решение — когда попробуешь сам. Пришли фото листа 📷 — найду, где ошибка.</p></div><div class="tu-sug">${(isNg(w)?SUG_NG:w.dz==='ig4'?SUG:SUG_IG).map(s=>'<button class="tu-chip" data-sug>'+esc(s)+'</button>').join('')}</div>`;
+  if(!st.on){ body.innerHTML='<div class="tu-gate"><b>Мармелад скоро появится</b><p>Пока его не подключили. Можно задать вопрос — ответим.</p><a class="tu-btn" href="#/ask">Задать вопрос</a></div>'; return; }
+  if(!st.consent&&!st.ru){ body.innerHTML=`<div class="tu-gate"><b>Мармелад работает на модели Claude</b><p>Это зарубежная модель (Anthropic, через ProxyAPI). Ей уходит только текст твоего вопроса, номер варианта и, если ты сам пришлёшь, фото листа. Имя, почта, группа и другие данные о тебе — не уходят. Фото не хранится.</p><button class="tu-btn" data-consent>Согласен, начать</button></div>`; return; }
+  let h=''; if(!st.msgs.length) h+=`<div class="tu-hi"><b>Привет! Я Мармелад — помогу по ${esc(String(DZN[w.dz]||'ДЗ').replace(/^.* · /,''))}.</b><p>Спроси, где застрял, — открою нужный шаг на чертеже и подсвечу точки. В режиме «Подсказки» сначала подсказываю, решение — когда попробуешь сам. Пришли фото листа 📷 — найду, где ошибка.</p></div><div class="tu-sug">${(isNg(w)?SUG_NG:w.dz==='ig4'?SUG:SUG_IG).map(s=>'<button class="tu-chip" data-sug>'+esc(s)+'</button>').join('')}</div>`;
   st.msgs.forEach((m,i)=>{ if(m.from==='u') h+=`<div class="tu-m u"><div class="tu-bb">${m.photo?'📷 ':''}${esc(m.text||'Фото листа')}</div></div>`;
     else { const acts=(m.actions||[]).map((a,j)=>a.t==='show'?`<button class="tu-chip" data-act="${i}:${j}">Шаг ${esc(a.step)} на чертеже${a.points&&a.points.length?' · точки '+esc(a.points.join(', ')):''} ↗</button>`:a.t==='3d'?`<button class="tu-chip" data-act="${i}:${j}">3D-модель ↗</button>`:a.t==='ask'?`<a class="tu-chip" href="#/ask/${esc(a.id)}">Мой вопрос ↗</a>`:'').join('');
       h+=`<div class="tu-m t"><div class="tu-bb">${rich(m.text)}</div><div class="tu-x">${acts}${m.verified?'<span class="tu-ok" title="Все числа и номера сверены с точным решением">✓ сверено</span>':''}${m.id?`<button class="tu-r${m.rate===1?' on':''}" data-rate="${esc(m.id)}:1" aria-label="Полезно">👍</button><button class="tu-r${m.rate===0?' on':''}" data-rate="${esc(m.id)}:0" aria-label="Не помогло">👎</button>`:''}</div></div>`; } });
@@ -243,7 +243,7 @@ async function send(text){ const w=here(); if(!w||S.busy||!S.st||!S.st.ready) re
   const P=igP(w.dz), step=isNg(w)?ngStep(w):P&&P.model&&(w.dz==='ig4'?+P.model.n===w.n:P.model===igModel(w.dz,w.n))?P.current():null, photo=S.photo;
   S.busy=true; S.busyPhoto=!!photo; S.err=''; S.st.msgs.push({from:'u',text,photo:!!photo}); inp.value=''; S.photo=null; render();
   try{ let ref=''; if(photo){ try{ ref=await reference(w.n,w.dz); }catch(e){ ref=''; } }
-    const r=await req('POST','/api/tutor/chat',{dz:w.dz,n:w.n,text,step,mode:S.st.mode,photo:photo||undefined,ref:ref||undefined});
+    const r=await req('POST','/api/marmelad',{about:'dz',dz:w.dz,n:w.n,text,step,mode:S.st.mode,photo:photo||undefined,ref:ref||undefined});
     S.st.msgs.push({from:'t',text:r.reply,actions:r.actions||[],id:r.id,verified:r.verified,rate:null}); S.st.mode=r.mode||S.st.mode;
     S.busy=false; render(); for(const a of r.actions||[]) await act(a); }
   catch(e){ S.busy=false; S.err=e.message; if(e.data&&e.data.needAiConsent){ S.st.consent=false; S.st.ready=false; }
@@ -260,12 +260,12 @@ box.addEventListener('click',async e=>{ const t=e.target.closest('button,a'); if
   if(t.matches('[data-consent]')){ t.disabled=true; try{ await req('POST','/api/me/profile',{ai:true}); S.st.consent=true; S.st.ready=true; }catch(er){ S.err=er.message; } return render(); }
   if(t.matches('[data-mode]')){ if(!S.st||S.st.mode===t.dataset.mode) return; S.st.mode=t.dataset.mode; render();
     try{ await req('POST','/api/tutor/mode',{dz:S.w.dz,n:S.w.n,mode:t.dataset.mode}); }catch(er){ S.err=er.message; render(); } return; }
-  if(t.matches('[data-menu]')){ if(!S.st||!S.st.msgs.length||!confirm('Начать разговор по этому варианту заново? Наставник забудет, что вы обсуждали.')) return;
+  if(t.matches('[data-menu]')){ if(!S.st||!S.st.msgs.length||!confirm('Начать разговор по этому варианту заново? Мармелад забудет, что вы обсуждали.')) return;
     try{ await req('POST','/api/tutor/reset',{dz:S.w.dz,n:S.w.n}); S.st.msgs=[]; }catch(er){ S.err=er.message; } return render(); }
   if(t.matches('[data-act]')){ const [i,j]=t.dataset.act.split(':').map(Number), m=S.st.msgs[i]; return act(m&&m.actions[j]); }
   if(t.matches('[data-step]')){ e.preventDefault(); return act({t:'show',step:+t.dataset.step,points:[]}); }
   if(t.matches('[data-rate]')){ const [id,g]=[t.dataset.rate.slice(0,-2),t.dataset.rate.slice(-1)], m=S.st.msgs.find(x=>x.id===id); if(m) m.rate=+g; render();
-    try{ await req('POST','/api/tutor/rate',{id,good:g==='1'}); }catch(er){} } });
+    try{ await req('POST','/api/marmelad/rate',{about:'dz',id,good:g==='1'}); }catch(er){} } });
 inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); send(); } });
 inp.addEventListener('input',()=>{ inp.style.height='auto'; inp.style.height=Math.min(inp.scrollHeight,innerHeight*.3)+'px'; });
 $('[data-file]',box).addEventListener('change',async e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return;

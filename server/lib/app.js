@@ -690,10 +690,10 @@ function createApp(o){
     '• /ask — задать вопрос автору (ответ придёт сюда и в кабинет)\n'+
     '• /login — ссылка для входа на сайт\n'+
     '• /pause, /resume, /stop — напоминания о дедлайнах\n\n'+
-    'На сайте у каждой задачи есть Наставник: кнопка «Спросить» — он разберёт твой шаг, покажет на чертеже и в 3D.';
+    'На сайте у каждой задачи есть Мармелад: кнопка «Спросить» — он разберёт твой шаг, покажет на чертеже и в 3D.';
   function rk3Status(user){ const t=now(), a=user&&user.rk3;
-    if(a&&a.until>t) return botMenu(user,'🎯 Подготовка к РК3 открыта до '+ddmm(a.until)+'.\nВсе шаги, пробные билеты и Наставник — на сайте. Аккаунт работает на одном телефоне и одном компьютере.');
-    return botMenu(user,'🎯 Подготовка к РК3: шаг 1 открыт бесплатно, даже без входа.\nОстальные шаги, пробные билеты и Наставник — с доступом: оплата по СБП на сайте или промокод от старосты (вводится там же).'); }
+    if(a&&a.until>t) return botMenu(user,'🎯 Подготовка к РК3 открыта до '+ddmm(a.until)+'.\nВсе шаги, пробные билеты и Мармелад — на сайте. Аккаунт работает на одном телефоне и одном компьютере.');
+    return botMenu(user,'🎯 Подготовка к РК3: шаг 1 открыт бесплатно, даже без входа.\nОстальные шаги, пробные билеты и Мармелад — с доступом: оплата по СБП на сайте или промокод от старосты (вводится там же).'); }
 
   /* ── бот: /start, /pause, /resume, /stop и кнопка «Пауза» ── */
   /* ответ на обновление возвращается действием {method, …} — Telegram выполнит его сам, из ответа на вебхук */
@@ -724,7 +724,7 @@ function createApp(o){
     if(text==='/pays'&&user.role==='admin'&&payApi&&payApi.audit) return say(from.id,await payApi.audit(parts[1]));
     if(text==='/stop'){ await setR({enabled:false}); return say(from.id,'Напоминания выключены. Включить снова — в личном кабинете, раздел «Профиль».'); }
     if(!priv||!msg||!msg.text) return null;
-    const m=botMenu(user,/^\//.test(text)?'Такой команды нет. Вот что есть:':'Я бот-навигатор и на вопросы по задачам здесь не отвечаю — это делает Наставник на сайте (кнопка «Спросить» у задачи) или автор (/ask).');
+    const m=botMenu(user,/^\//.test(text)?'Такой команды нет. Вот что есть:':'Я бот-навигатор и на вопросы по задачам здесь не отвечаю — это делает Мармелад на сайте (кнопка «Спросить» у задачи) или автор (/ask).');
     return say(from.id,m.text,{reply_markup:m.reply_markup}); }
 
   /* ── напоминания: запускается таймером каждые 15 минут ── */
@@ -820,11 +820,11 @@ function createApp(o){
     const since=last||t-DAY, th=await store.scan('ask',x=>(x.updatedAt||0)>=since), rows=[];
     /* репозиторий открытый: в задаче только счётчики и номера веток — тексты сообщений и вопросы наставнику читаются в пульте */
     for(const x of th.sort((a,b)=>a.createdAt-b.createdAt)){ const m=(x.msgs||[]).filter(m=>m.from==='u'&&m.ts>=since); if(!m.length) continue;
-      const kind=x.kind==='cond'?'Не сходится с условием':x.kind==='tutor'?'Передал наставник':'Вопрос';
+      const kind=x.kind==='cond'?'Не сходится с условием':x.kind==='tutor'?'Передал Мармелад':'Вопрос';
       rows.push('- '+kind+' · ветка `'+String(x.id).replace(/[^\w-]/g,'')+'`'+(x.closed?' (закрыта)':'')+' · сообщений: '+m.length+(m.some(z=>z.img)?' · с фото':'')); }
     if(rows.length) rows.unshift('### Обращения ('+rows.length+') — тексты в пульте');
     const bad=(await store.scan('mmlog',x=>x.src==='rk3'&&x.good===0&&x.q&&x.ts>=since)).sort((a,b)=>a.ts-b.ts).slice(0,30);
-    if(bad.length) rows.push('### 👎 ответам наставника ('+bad.length+')\nТексты вопросов — в пульте (mmlog). Задачи: '+[...new Set(bad.map(x=>String(x.tid||'—').replace(/[^\w-]/g,'')))].join(', '));
+    if(bad.length) rows.push('### 👎 ответам Мармелада ('+bad.length+')\nТексты вопросов — в пульте (mmlog). Задачи: '+[...new Set(bad.map(x=>String(x.tid||'—').replace(/[^\w-]/g,'')))].join(', '));
     let lab=''; try{ lab=await labApi.digest(t); }catch(e){ log.error('лаборатория',e&&e.message); }
     if(!rows.length&&!/Итог: \*\*(?!Идёт набор)/.test(lab)) return 'нет новых';
     if(lab) rows.push('### Лаборатория обучения — учит ли агент (docs/LAB.md)\n'+lab);
@@ -858,6 +858,12 @@ function createApp(o){
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});
   /* Агент «Мармелад-2» (lib/agent/route.js): только с AGENT_V2 — иначе маршруты не регистрируются */
   AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels,foreign:o.agentForeign});
+  /* Мармелад — один вход студента POST /api/marmelad (lib/marmelad.js): маршрутизатор по месту вопроса (РК3/РК2 → ДЗ → лист → шторка → свободный);
+     прежние входы (/api/rk3/ask, /api/tutor/chat, /api/mm/ask, /api/mm/sheet, /api/agent/turn|ask и их /rate) — обёртки над теми же ступенями */
+  const authed=async req=>{ const S=await session(req); if(!S) fail(401,req.kicked&&rk3?rk3.kickMsg(req.kicked):'Нужно войти.',{login:true,kicked:!!req.kicked});
+    if(!S.bearer&&!C.safeEqual(req.headers['x-csrf-token']||'',S.s.csrf)) fail(403,'Сессия устарела: обновите страницу.',{csrf:true});
+    await limit('api',S.user.id,300,300); return S; };
+  require('./marmelad').register(R,A,{body,fail,authed});
   /* Панель преподавателя (lib/teacher): без TEACHER_PANEL маршрутов нет. Режим РК (TEACHER_CTRL): студенту группы, где идёт контрольная,
      все ИИ-маршруты (TEACH.AI_ROUTES: наставники РК3 и ДЗ, Мармелад, агент, зрение) вежливо отказывают;
      гость (без входа) группы не имеет — ему не мешаем (остаточный риск в docs/agent/RISKS.md) */

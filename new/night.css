@@ -46,7 +46,7 @@ body.t3d-open .mmg-b,body.plfull .mmg-b{display:none}
 .mm-hi .mm-x{position:absolute;right:6px;top:4px;border:0;background:none;color:var(--ink,#0f1a2b);opacity:.5;font:400 22px/1 system-ui;cursor:pointer;padding:4px}
 
 /* ── «объясни сам» / «проверь себя» у чертежа (luka.js) ── */
-/* ДИЗАЙН: переключатель «Наставник / Разбор» в шапке облачка — сейчас мелкие таблетки */
+/* ДИЗАЙН: переключатель «Подсказки / Разбор» в шапке облачка — сейчас мелкие таблетки */
 .lk-chk{display:flex;flex-direction:column;gap:6px}
 .lk-mode{display:flex;gap:4px;margin-left:8px}
 .lk-mode button{border:0;border-radius:9px;padding:3px 7px;background:var(--surf2,#eef0f5);color:var(--mut,#5d6577);font:700 11px var(--sans,system-ui);cursor:pointer}

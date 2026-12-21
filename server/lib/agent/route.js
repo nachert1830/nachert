@@ -296,7 +296,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       const B=await tierOf(sid);
       if(B.G.styler) await B.G.styler.refresh().catch(()=>{});
       try{ o=await B.G.ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true},sw?{sel,pick}:{})); }
-      catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
+      catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Мармелад сейчас недоступен, попробуй ещё раз.'); }
       const q=o.trace.ask, sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA); { const ch=get().chain; if(ch&&ch.acct) await ch.acct.charge(sid,rubA); }
       /* S5: попадания / промахи кэша (только числа) и ₽ моделей сэндвича — в сводку канарейки; H: ответила ли Haiku (вход / выход), провалы ступени Haiku */
       await tday(Object.assign({ask:1, rub:+rubA.toFixed(4), leaks:(o.trace.leaks||[]).length},B.m!=='normal'?{cap:B.m}:{},sc?{nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{},
@@ -310,7 +310,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(!text) fail(400,'Нужен вопрос (до 1500 знаков).');
     const B=await tierOf(sid);
     let out; try{ out=await B.G.rt.turn(Object.assign({C,k,mode,text,sid,attempted:b.attempted===true,act},B.m==='off'?{noModel:true}:{})); }
-    catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Наставник сейчас недоступен, попробуй ещё раз.'); }
+    catch(e){ log.error('agent.turn',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Мармелад сейчас недоступен, попробуй ещё раз.'); }
     const tr=out.trace, d=tr.decision; await cap.charge(+tr.rub||0);
     await tday(Object.assign({rub:+tr.rub||0, ms:tr.ms|0, leaks:(tr.leaks||[]).length, rej:tr.rejected?1:0, rd:tr.reader&&tr.reader.valid===false?1:0},
       /* лестница: какая ступень ответила по ролям и почему ушли с предыдущих (без модели — только номера и коды) */

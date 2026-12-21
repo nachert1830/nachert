@@ -90,7 +90,7 @@ test('(в) флаг AGENT_ASK: /cfg отдаёт ask:1 только при фл�
   try{ const [s]=await H0.enroll(1,7.3e6), c=await H0.http(s,'GET','/api/agent/cfg'); assert.deepEqual(Object.keys(c.data).sort(),['agent','bridge','out'],'плечо не различить'); } finally{ await H0.close(); }
   /* провод (без DOM): фейковый fetch */
   const run=async(ask)=>{ const log=[], F=async(url,o)=>{ const p=url.replace(/^https?:\/\/[^/]+/,''); log.push({p, b:o.body?JSON.parse(o.body):null});
-      const data=p==='/api/agent/cfg'?Object.assign({out:1, agent:1, bridge:0},ask?{ask:1}:{}):p==='/api/agent/turn'?{text:'ок', ui:{ask:{do:'explain'}}}:{ok:true, n:1};
+      const data=p==='/api/agent/cfg'?Object.assign({out:1, agent:1, bridge:0},ask?{ask:1}:{}):p==='/api/marmelad'?{text:'ок', ui:{ask:{do:'explain'}}}:{ok:true, n:1};
       return {ok:true, status:200, json:async()=>data}; };
     const w=W.create({fetch:F, api:()=>'https://api.test', tok:()=>'t'.repeat(32), defer:()=>{}});
     assert.equal(w.M.canAsk(),false,'до конфига — false'); await w.conf(); const P={t:'perp', seed:1001, k:2};
@@ -99,14 +99,15 @@ test('(в) флаг AGENT_ASK: /cfg отдаёт ask:1 только при фл�
     const old=w.M.ask(P,'text',10); await w.flush(); return {log, r, r2, can:w.M.canAsk(), old}; };
   const on=await run(true), off=await run(false);
   assert.equal(on.can,true); assert.equal(on.r.text,'ок');
-  const turns=on.log.filter(x=>x.p==='/api/agent/turn').map(x=>x.b);
-  assert.deepEqual(turns[0],{task:{id:'perp', seed:1001}, k:2, mode:'watch', text:'Что такое горизонталь?', where:'#/ng1'});
-  assert.deepEqual(turns[1],{task:{id:'perp', seed:1001}, k:2, mode:'try', topic:'gl:Фронталь'});
+  /* 21.12: фронт ходит только в единый вход Мармелада (server/lib/marmelad.js) — about:'agent' */
+  const turns=on.log.filter(x=>x.p==='/api/marmelad').map(x=>x.b);
+  assert.deepEqual(turns[0],{about:'agent', task:{id:'perp', seed:1001}, k:2, mode:'watch', text:'Что такое горизонталь?', where:'#/ng1'});
+  assert.deepEqual(turns[1],{about:'agent', task:{id:'perp', seed:1001}, k:2, mode:'try', topic:'gl:Фронталь'});
   const ev=on.log.filter(x=>x.p==='/api/agent/ev').flatMap(x=>x.b.ev).filter(e=>e.e==='ag_ask');
   assert.deepEqual(ev.map(e=>[e.src,e.n,e.tp]),[['text',22,undefined],['btn',undefined,'gl:Фронталь'],['text',10,undefined]]);
   assert.ok(!JSON.stringify(on.log.filter(x=>x.p==='/api/agent/ev')).includes('горизонталь'),'текст вопроса не уходит в /ev');
   assert.equal(on.old,1,'старая форма ask(p, src, n) — событие, как раньше');
-  assert.equal(off.can,false); assert.equal(off.r,null); assert.equal(off.r2,null); assert.equal(off.log.filter(x=>x.p==='/api/agent/turn').length,0,'флаг выкл. — ни одного хода');
+  assert.equal(off.can,false); assert.equal(off.r,null); assert.equal(off.r2,null); assert.equal(off.log.filter(x=>x.p==='/api/marmelad'||x.p==='/api/agent/turn').length,0,'флаг выкл. — ни одного хода');
 });
 
 test('(г) выкладка: флаги единого Мармелада в club.yml (вход правилами, без моделей) и проходят в функцию; без них агент — как раньше',()=>{

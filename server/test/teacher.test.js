@@ -98,7 +98,9 @@ test('TEACHER_CTRL: подсказка блокируется только в с
   const r=await c.call('POST','/api/teacher/ctrl',{gid:ga.gid,from:start,minutes:90},{as:'ta'}); assert.equal(r.status,200,JSON.stringify(r.data)); assert.equal(r.data.ctrl.active,false);
   assert.equal((await chat('st1')).status,200,'до начала окна — работает');
   c.clock.t=start+60e3;
-  for(const res of [await ask('st1'),await chat('st1')]){ assert.equal(res.status,403); assert.equal(res.data.ctrl,true); assert.match(res.data.error,/контрольная/); }
+  /* единый вход Мармелада (lib/marmelad.js) — тот же режим РК, что у прежних входов (AI_ROUTES) */
+  const mm=(w,b)=>c.call('POST','/api/marmelad',b,{as:w});
+  for(const res of [await ask('st1'),await chat('st1'),await mm('st1',{about:'dz',dz:'ig4',n:7,text:'почему горизонталь?'}),await mm('st1',{about:'rk2',kind:'rk2',id:'fig',seed:5,k:1,q:'почему?',consent:true})]){ assert.equal(res.status,403); assert.equal(res.data.ctrl,true); assert.match(res.data.error,/контрольная/); }
   for(const w of ['st2','st3']){ assert.notEqual((await ask(w)).data.ctrl,true,w+': чужая группа / без группы'); assert.equal((await chat(w)).status,200,w+': наставник ДЗ отвечает'); }
   assert.notEqual((await c.call('POST','/api/rk3/ask',{kind:'rk2',id:'fig',seed:5,k:1,q:'почему?'},{as:'guest'})).data.ctrl,true,'гость — без группы');
   assert.equal((await c.call('GET','/api/group/me',undefined,{as:'st1'})).data.group.ctrl.to,start+90*60e3);
