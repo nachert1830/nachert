@@ -7,7 +7,7 @@
 <!-- build -->
 | сборка | значение |
 |---|---|
-| коммит, из которого собрана карточка | `9d4d1ad21aa3503c662a349adfa2718a3bf32d18` |
+| коммит, из которого собрана карточка | `3e0e88395bda4bdbf53c047a2ff157acadce1322` |
 | дата сборки | 2026-12-21 |
 | версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `dd1c14f5074fcc22` |
 | версия в `server/package.json` | не задана |
@@ -37,7 +37,7 @@
 - Лестница ответа по задаче РК3: сверка с ядром (kfacts) → разбор РК3 → агент без модели (`MARMELAD_AGENT`; перед моделью — только сверка с ядром и понятие графа) → модель; модели нет или её ответ вырезан стражем — агент по названному шагу вместо запасного ответа — `server/lib/rk3/tutor.js:352`, ступень — `server/lib/marmelad-rules.js:6`.
 - Одна память диалога: окно ведёт одну историю `hist`, маршрутизатор раскладывает её по ступеням — `server/lib/marmelad.js:35`.
 
-Маршруты (из кода): `GET /api/admin/teacher/log` — `server/lib/teacher/index.js`; `GET /api/agent/cfg` — `server/lib/agent/route.js`; `GET /api/agent/consent` — `server/lib/agent/route.js`; `GET /api/group/me` — `server/lib/teacher/index.js`; `GET /api/group/preview` — `server/lib/teacher/index.js`; `GET /api/teacher/export` — `server/lib/teacher/index.js`; `GET /api/teacher/me` — `server/lib/teacher/index.js`; `GET /api/teacher/panel` — `server/lib/teacher/index.js`; `POST /api/admin/teacher/groups` — `server/lib/teacher/index.js`; `POST /api/admin/teacher/role` — `server/lib/teacher/index.js`; `POST /api/agent/ask` — `server/lib/agent/route.js`; `POST /api/agent/bridge` — `server/lib/agent/route.js`; `POST /api/agent/consent` — `server/lib/agent/route.js`; `POST /api/agent/consent/revoke` — `server/lib/agent/route.js`; `POST /api/agent/ev` — `server/lib/agent/route.js`; `POST /api/agent/forget` — `server/lib/agent/route.js`; `POST /api/agent/iss` — `server/lib/agent/route.js`; `POST /api/agent/out` — `server/lib/agent/route.js`; `POST /api/agent/rate` — `server/lib/agent/route.js`; `POST /api/agent/turn` — `server/lib/agent/route.js`; `POST /api/group/join` — `server/lib/teacher/index.js`; `POST /api/group/leave` — `server/lib/teacher/index.js`; `POST /api/group/lid` — `server/lib/teacher/index.js`; `POST /api/marmelad` — `server/lib/marmelad.js`; `POST /api/marmelad/rate` — `server/lib/marmelad.js`; `POST /api/teacher/ctrl` — `server/lib/teacher/index.js`; `POST /api/teacher/groups` — `server/lib/teacher/index.js`.
+Маршруты (из кода): `GET /api/admin/teacher/log` — `server/lib/teacher/index.js`; `GET /api/agent/cfg` — `server/lib/agent/route.js`; `GET /api/agent/consent` — `server/lib/agent/route.js`; `GET /api/group/me` — `server/lib/teacher/index.js`; `GET /api/group/msgs` — `server/lib/teacher/index.js`; `GET /api/group/preview` — `server/lib/teacher/index.js`; `GET /api/teacher/export` — `server/lib/teacher/index.js`; `GET /api/teacher/inbox` — `server/lib/teacher/index.js`; `GET /api/teacher/me` — `server/lib/teacher/index.js`; `GET /api/teacher/panel` — `server/lib/teacher/index.js`; `GET /api/teacher/roster` — `server/lib/teacher/index.js`; `GET /api/teacher/student` — `server/lib/teacher/index.js`; `GET /api/teacher/thread` — `server/lib/teacher/index.js`; `POST /api/admin/teacher/groups` — `server/lib/teacher/index.js`; `POST /api/admin/teacher/role` — `server/lib/teacher/index.js`; `POST /api/agent/ask` — `server/lib/agent/route.js`; `POST /api/agent/bridge` — `server/lib/agent/route.js`; `POST /api/agent/consent` — `server/lib/agent/route.js`; `POST /api/agent/consent/revoke` — `server/lib/agent/route.js`; `POST /api/agent/ev` — `server/lib/agent/route.js`; `POST /api/agent/forget` — `server/lib/agent/route.js`; `POST /api/agent/iss` — `server/lib/agent/route.js`; `POST /api/agent/out` — `server/lib/agent/route.js`; `POST /api/agent/rate` — `server/lib/agent/route.js`; `POST /api/agent/turn` — `server/lib/agent/route.js`; `POST /api/group/join` — `server/lib/teacher/index.js`; `POST /api/group/leave` — `server/lib/teacher/index.js`; `POST /api/group/lid` — `server/lib/teacher/index.js`; `POST /api/group/msg` — `server/lib/teacher/index.js`; `POST /api/group/named` — `server/lib/teacher/index.js`; `POST /api/marmelad` — `server/lib/marmelad.js`; `POST /api/marmelad/rate` — `server/lib/marmelad.js`; `POST /api/teacher/announce` — `server/lib/teacher/index.js`; `POST /api/teacher/ctrl` — `server/lib/teacher/index.js`; `POST /api/teacher/groups` — `server/lib/teacher/index.js`; `POST /api/teacher/msg` — `server/lib/teacher/index.js`.
 
 ## 2. Компоненты и потоки данных
 
@@ -180,8 +180,8 @@
 | `AGENT_BREAKER_SUB` | пусто (только тревога) | не задан | rollback — откат стиля для подгруппы с вредом | `server/lib/agent/learn/fair.js:55` |
 | `AGENT_BRIDGE` | выкл | 1 (`.github/agent-flags.env:9`) | мост: согласие студента (scope behavior), отзыв, перенос событий | `server/lib/agent/route.js:72` |
 | `AGENT_SAFETY` | пусто | blackbox (`.github/agent-flags.env:11`) | механики warn/triage/blackbox/breaker; warn и triage — только при штампе чек-листа | `server/lib/agent/safety/index.js:21` |
-| `TEACHER_CTRL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:137`) | режим РК: преподаватель выключает подсказки ИИ группе на время (вместе с TEACHER_PANEL) | `server/lib/teacher/index.js:31` |
-| `TEACHER_PANEL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:136`) | панель преподавателя: роль teacher, группы по коду, агрегаты k ≥ 5 | `server/lib/teacher/index.js:31` |
+| `TEACHER_CTRL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:137`) | режим РК: преподаватель выключает подсказки ИИ группе на время (вместе с TEACHER_PANEL) | `server/lib/teacher/index.js:43` |
+| `TEACHER_PANEL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:136`) | панель преподавателя: роль teacher, группы по коду, агрегаты k ≥ 5 | `server/lib/teacher/index.js:43` |
 
 **обучение политики**
 
@@ -259,7 +259,7 @@
 | события ученика `ag_ev` | attempt, hint, view, predict, explain, finderr — `server/lib/agent/learner/events.js:20` | текст реплик | без активности 1095 сут. (`AGENT_RETAIN_DAYS`), затем забвение целиком — `server/lib/agent/privacy/index.js:23`, `tools/agent-nightly.js:96` |
 | признаки поведения (шторка `ui\|`) | события шторки | — | 30 сут. у активных — `server/lib/agent/features/index.js:26` |
 | чёрный ящик `inc\|ДЕНЬ` | left_after_turn, leak_blocked, oracle_probe, variant_farm, kernel_refuted, complaint, breaker_trip, preflight_block — `server/lib/agent/safety/blackbox.js:17` | текст реплик и ответов, ПДн (псевдоним с солью) | в коде не задан |
-| журнал панели `tlog\|ДЕНЬ` | group_create, panel, csv, ctrl_off, ctrl_on, teacher_role — `server/lib/teacher/index.js:133` | — (пишутся id и имя преподавателя) | в коде не задан |
+| журнал панели `tlog\|ДЕНЬ` | group_create, panel, csv, ctrl_off, ctrl_on, roster, student, msg_s, inbox, thread, msg_t, announce, teacher_role — `server/lib/teacher/index.js:170` | текст сообщений (пишутся id и имя преподавателя, у студента — только id) | в коде не задан |
 | согласие моста `cons\|`, `consl\|` | согласие и отзыв, версия текста `b1-2026-12-12` | — | удаляется по забвению — `server/lib/agent/privacy/index.js:5` |
 
 Право на забвение: `POST /api/agent/forget` стирает всё, что агент хранит об ученике; решения политики и награда обезличиваются — `server/lib/agent/privacy/index.js:3`.
@@ -269,8 +269,10 @@
 
 - Панель преподавателя (`TEACHER_PANEL=1`): агрегаты группы, ячейка с < 5 студентами скрыта; имён, почты, текстов вопросов и сырых событий нет — `server/lib/teacher/index.js:9`.
 - Защита от разностной атаки: срез — только завершённая календарная неделя (пн–вс МСК), когорта недели — вступившие до её конца, события lid — только после его привязки; выход участника после первого показа недели скрывает неделю целиком; число вступивших < 5 — «<5» — `server/lib/teacher/index.js:10`. Шум не добавляется.
+- Поимённый вид группы — только студенты с отдельным согласием (версия `2026-12-21`), снятие галочки действует сразу — `server/lib/teacher/index.js:249`; в агрегатах ячейка скрыта, если в ней меньше 5 студентов без поимённого согласия (вычитание поимённых не выдаёт остальных) — `server/lib/teacher/index.js:87`. Каждый поимённый просмотр — в журнале.
+- Сообщения студент ↔ преподаватель и объявления группе: только своя группа, лимиты от спама, в режиме РК писать нельзя (вместе с ИИ) — `server/lib/teacher/index.js:293`.
 - Студент входит в группу только с согласием (версия `2026-12-20`) и может выйти в любой момент — `server/lib/teacher/index.js:7`.
-- Режим РК (`TEACHER_CTRL=1`): преподаватель выключает подсказки на 10–360 мин; студенту группы отказ на всех ИИ-маршрутах: `/api/marmelad`, `/api/rk3/ask`, `/api/mm/ask`, `/api/mm/sheet`, `/api/tutor/chat`, `/api/agent/turn`, `/api/agent/ask`, `/api/eyes` — `server/lib/teacher/index.js:227`, обёртка — `server/lib/app.js:873`. Гость (без входа) группы не имеет — ему режим РК не мешает.
+- Режим РК (`TEACHER_CTRL=1`): преподаватель выключает подсказки на 10–360 мин; студенту группы отказ на всех ИИ-маршрутах: `/api/marmelad`, `/api/rk3/ask`, `/api/mm/ask`, `/api/mm/sheet`, `/api/tutor/chat`, `/api/agent/turn`, `/api/agent/ask`, `/api/eyes` — `server/lib/teacher/index.js:349`, обёртка — `server/lib/app.js:873`. Гость (без входа) группы не имеет — ему режим РК не мешает.
 - Выключатели: `AGENT_SHARE=0` — агент выключен для всех (`.github/agent-flags.env:4`); `AGENT_V2` без значения — маршрутов нет; `FOREIGN_AI` ≠ `on` — без зарубежных моделей; `RK3_GUARD=0` — прежний наставник РК3; `MARMELAD_AGENT=0` — лестница РК3 без ступени агента.
 - Автоматический откат: выключатель вреда сам ставит долю агента 0 при вреде; включить снова — только штампом чек-листа — `server/lib/agent/route.js:28`.
 - Откат кода: `git revert` и пуш в `main` → выкладка `club.yml`.
@@ -287,7 +289,7 @@
 
 Проверяемые по коду:
 
-- Панель: шума нет; разности между разными неделями (разные события) и порядок выхода участников (неделя скрыта — значит, кто-то вышел) панель не прячет; при 9-м устройстве студента самый старый lid вытесняется (MAX_LIDS) и прошлые недели меняются — `server/lib/teacher/index.js:29`.
+- Панель: шума нет; разности между разными неделями (разные события) и порядок выхода участников (неделя скрыта — значит, кто-то вышел) панель не прячет; при 9-м устройстве студента самый старый lid вытесняется (MAX_LIDS) и прошлые недели меняются — `server/lib/teacher/index.js:40`.
 - Режим РК не действует на гостя (без входа: группу не определить) — `server/lib/app.js:869`.
 - Согласие моста не описывает трансграничную передачу — `docs/agent/LLM-GATE.md:134`.
 - Механики `warn`/`triage` выключены: на двойнике «не вредит» не доказано — `docs/agent/SAFETY.md:31`.

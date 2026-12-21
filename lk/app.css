@@ -575,3 +575,6 @@ details.past[open] summary::before{content:"▾ "}
 .help .hi{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f5a524;color:#fff;font-weight:900}
 .help div{flex:1;min-width:0}.help b{display:block;font-size:15px}.help small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 .help .btn{flex:0 0 auto}
+/* значок сообщений преподавателя (groupmsg.js) */
+#tchMsg .badge,#tchBox .badge{display:inline-block;min-width:20px;height:20px;border-radius:10px;padding:0 6px;background:var(--red-b);color:#fff;font:800 12px/20px var(--sans);text-align:center}
+#tchMsg{text-decoration:none;gap:6px}
