@@ -220,7 +220,7 @@ function evOf(x,sid,t,seq,opt){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e
 
 function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const ASKON=!!a.ask;
   const {fail,body,json,limit,now,log}=deps, EVH=a.evHour||1500; let inst=null;
-  const EFF=a.effect||{}, rkNow=async sid=>{ if(!EFF.taskRct||typeof deps.rk!=='function') return false; try{ return !!(await deps.rk(sid)); }catch(e){ return false; } };
+  const EFF=a.effect||{}, inRk=async sid=>{ if(typeof deps.rk!=='function') return false; try{ return !!(await deps.rk(sid)); }catch(e){ return false; } }, rkNow=async sid=>!!EFF.taskRct&&await inRk(sid);
   /* метрики эффекта после приёма исходов: проба «реши сам» закрывается первой сверкой её варианта; в режиме РК — исход в 'efk|' (РКИ по задаче); устройство недели */
   async function effAfter(req,sid,pairs){ const t=now(); try{ await EF_().mark(deps.store,sid,t,{ua:req&&req.headers&&req.headers['user-agent']});
       if(EFF.transfer&&pairs.length) await EF_().outcome(deps.store,sid,pairs,t);
@@ -414,7 +414,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     /* T6: ask:1 — шторка принимает свободные вопросы (AGENT_ASK); только плечу 'on' (иначе ключа нет — плечо не различить) */
     const on=(await armOf(sid))==='on';
     /* AGENT_TRANSFER: проба «реши сам» раз в неделю — ОДИНАКОВО всем плечам (иначе плечо различимо); вариант выдаётся сервером (сверка ядром) */
-    let xfer=null; if(EFF.transfer){ try{ const t=now(), p=await EF_().offer(deps.store,sid,{now:t, events:()=>get().learner.events(sid,null,null,{since:t-40*DAY})});
+    let xfer=null; if(EFF.transfer&&!await inRk(sid)){ try{   /* режим РК преподавателя — пробу не предлагаем */ const t=now(), p=await EF_().offer(deps.store,sid,{now:t, events:()=>get().learner.events(sid,null,null,{since:t-40*DAY})});
         if(p){ await touch(sid,{t:p.t, seed:p.seed}); xfer={t:p.t, seed:p.seed, text:EF_().TEXT}; } }catch(e){} }
     return json(200,Object.assign({out:a.out?1:0, agent:on?1:0, bridge:a.bridge?1:0},a.ask&&on?{ask:1}:{},xfer?{xfer}:{})); };
 

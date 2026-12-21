@@ -130,7 +130,7 @@ function siteChips(C){ const a=[]; const g=window.GUIDE; let p=null; try{ p=g&&g
   if(!a.some(x=>x[2]==='gd:review')) a.push(['Что мне повторить?','Что мне повторить?']);
   return a; }
 /* строка под пояснением шага (RK3P.solHTML) */
-function rowHTML(C){ C=C||ctx(); if(!C||C.kind!=='topic') return '';
+function rowHTML(C){ C=C||ctx(); if(!C||C.kind!=='topic'||C.probe) return '';   /* проба «реши сам» — без кнопок Мармелада на странице */
   const b=(k,l,pri)=>`<button type="button" class="rk3t-c${pri?' pri':''}" data-rk3t="${k}">${l}</button>`;
   const ic=STAR(15);
   if(C.k<0) return `<div class="rk3t-row">${b('start',ic+'С чего начать?',1)}${b('cond','Что дано?')}${b('open','Свой вопрос…')}</div>`;
@@ -331,7 +331,7 @@ function msgHTML(m,i,C){ if(m.role==='me') return `<div class="rk3t-m me"><p>${e
 
     ${m.links?`<div class="rk3t-acts">${m.links.map(l=>`<a class="rk3t-a pri" href="${esc(l.href)}">${esc(l.l)}</a>`).join('')}</div>`:''}
     ${done&&acts.length?`<div class="rk3t-acts">${acts.join('')}</div>`:''}
-    ${done&&!m.fail?`<div class="rk3t-fb"><button type="button" class="rk3t-f" data-act="more" data-i="${i}">Подробнее</button><button type="button" class="rk3t-f" data-act="simpler" data-i="${i}">Проще</button></div>${rateHTML(m,i)}`:''}
+    ${done&&!m.fail&&!m.probe?`<div class="rk3t-fb"><button type="button" class="rk3t-f" data-act="more" data-i="${i}">Подробнее</button><button type="button" class="rk3t-f" data-act="simpler" data-i="${i}">Проще</button></div>${rateHTML(m,i)}`:''}
   </div>`; }
 function render(){ if(!W) return; const C=ctx(); setWhere(C);
   /* билет: вкладки задач А / Б / В */
@@ -348,7 +348,8 @@ function render(){ if(!W) return; const C=ctx(); setWhere(C);
   W.querySelector('[data-form]').hidden=!!gate; W.querySelector('[data-chips]').hidden=!!gate;
   { const lm=log.lastElementChild, lr=lm&&lm.getBoundingClientRect(), br=log.getBoundingClientRect();   /* новый длинный ответ — с его начала, а не с конца */
     if(lm&&lm.classList.contains('ai')&&!lm.classList.contains('pend')&&lr.height>br.height-24) log.scrollTop=lr.top-br.top+log.scrollTop-20; else log.scrollTop=log.scrollHeight; }
-  W.querySelector('[data-chips]').innerHTML=chips(C).map(([l,q],i)=>`<button type="button" class="rk3t-ch" data-act="chip" data-i="${i}">${esc(l)}</button>`).join(''); lkBind(); }
+  W.querySelector('[data-chips]').innerHTML=(C&&C.probe?[]:chips(C)).map(([l,q],i)=>`<button type="button" class="rk3t-ch" data-act="chip" data-i="${i}">${esc(l)}</button>`).join(''); lkBind();
+  try{ window.PROBE&&PROBE.paint(W,C); }catch(e){} }   /* проба «реши сам» (probe.js): карточка над разговором */
 function hiHTML(C){
   if(isSite(C)) return lkHere()?'<p><b>Спрашивай про этот шаг.</b></p><p>Отвечу сразу из разбора: что делаем, почему так, откуда каждая точка (коснись её на чертеже), как проверить себя; покажу на чертеже и в 3D. Чего нет в разборе — подскажу, как передать вопрос автору.</p>'
     :'<p><b>Чем помочь?</b></p><p>Открою задачу или вариант ДЗ, построю в 3D и на эпюре («построй натуральную величину AB»), объясню теорию, проведу защиту и подскажу, что повторить. Чего нет в материалах — подскажу, как передать вопрос автору.</p>';
@@ -457,6 +458,8 @@ function liveMeta(m,j){ if(!j||!j.reply_id) return; m.meta={rid:String(j.reply_i
 function agq(C,q,o){ lab('agq',{t:refOf(C),i:'',n:String(q||'').length,ch:o.chip?1:0}); if(o.chip&&LASTI) lab('agsug',{i:LASTI.i,rid:LASTI.rid}); }
 function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.contains('on')) open({q:1}); C=ctx();
   { const n=Date.now(); if(DUP&&DUP.q===q&&n-DUP.t<900&&!o.retry) return; DUP={q,t:n}; }   /* двойной тап — один вопрос */
+  /* проба «реши сам» (probe.js): пока решает — без подсказок; сервер тоже не узнает о вопросе */
+  if(C&&C.probe){ const T=thread(C); if(T){ T.m.push({role:'me',t:o.label||q},{role:'ai',probe:1,t:'Это проба «реши сам» — сейчас без подсказок, так видно, чему ты уже научился. Сверь ответ, и я разберу с тобой всё, что захочешь.'}); save(); render(); } return; }
   fbFlush(); if(!EXPECT) agq(C,q,o);
   if(BUSY){ BUSY.abort(); BUSY=null; }
   /* ждём своей фразы (объясни сам, ответ на вопрос защиты) */

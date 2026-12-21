@@ -52,7 +52,7 @@ function ensure(){ const w=document.querySelector('section.rk3t'); if(!w) return
 function paint(){ if(!BTN) return; const on=!!(G&&!G.ctrl); BTN.hidden=!on; if(!on&&W&&W.classList.contains('tq')) hide();
   const n=G&&G.unread||0; let i=BTN.querySelector('i'); if(n){ if(!i){ i=document.createElement('i'); BTN.appendChild(i); } i.textContent=n>9?'9+':String(n); BTN.setAttribute('aria-label','Спросить преподавателя, новых сообщений: '+n); }
   else if(i){ i.remove(); BTN.setAttribute('aria-label','Спросить преподавателя'); } }
-function refresh(force){ ensure(); load(force).then(()=>{ ensure(); paint(); }); }
+function refresh(force){ ensure(); load(force).then(()=>{ ensure(); paint(); try{ window.PROBE&&PROBE.repaint(); }catch(e){} }); }   /* режим РК узнан — карточка пробы прячется */
 
 const CTXL=c=>c?esc(c.title||(c.dz?'ДЗ '+c.dz+(c.n?' · вариант '+c.n:''):''))+(c.step&&!/шаг/.test(c.title||'')?' · шаг '+c.step+(c.of?' из '+c.of:''):''):'';
 function show(){ if(!W) return; W.classList.add('tq'); ATT=attach(); BOX.innerHTML='<p class="mut">Загрузка…</p>';
@@ -86,6 +86,6 @@ function watch(w){ if(WO) return; WO=new MutationObserver(()=>{ const on=w.class
   WO.observe(w,{attributes:true,attributeFilter:['class']}); if(w.classList.contains('on')){ seen=true; refresh(false); } }
 function start(){ if(!document.body) return setTimeout(start,100); const w=document.querySelector('section.rk3t'); if(w) return watch(w);
   const bo=new MutationObserver(()=>{ const x=document.querySelector('section.rk3t'); if(x){ bo.disconnect(); watch(x); } }); bo.observe(document.body,{childList:true}); }
-window.ASKTEACH={refresh:()=>refresh(true)};
+window.ASKTEACH={refresh:()=>refresh(true), ctrl:()=>!!(G&&G.ctrl)};   /* ctrl — идёт контрольная (probe.js не мешает) */
 start();
 })();

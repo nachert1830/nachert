@@ -11,7 +11,7 @@ const E=require('./index');
 const DAY=864e5, IX='ag_ix';
 const weekKey=t=>{ const d=new Date(t), wd=(d.getUTCDay()+6)%7; return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-wd)).toISOString().slice(0,10); };
 const devOf=ua=>{ const s=String(ua||''); return !s?null:/Mobi|Android|iPhone|iPad|iPod|Opera Mini|IEMobile|Tablet/i.test(s)?'m':'d'; };
-const TEXT='Реши сам: новая задача того же типа, что ты уже решал. Без подсказок — так видно, чему ты научился.';
+const TEXT='Новая задача того же типа, что ты уже решал. Без подсказок — так видно, чему ты научился.';   /* заголовок «Реши сам» — у карточки (new/probe.js) */
 
 /* недельный счётчик вопросов и устройства. x: {ask?: bool, give?: bool, ua?} */
 const DVS=new Set();   /* устройство недели уже записано (в процессе): /ev и /out без лишнего чтения базы */
@@ -23,8 +23,10 @@ async function mark(store,sid,now,x){ x=x||{}; const k={h:'efw|'+sid, r:weekKey(
   if(dv==='m') o.dm=(o.dm|0)+1; else if(dv==='d') o.dd=(o.dd|0)+1;
   try{ await store.put(IX,o); }catch(e){} }
 
-/* какую пробу предложить по журналу (чистая функция) → {kind, t, seed} | null */
-function pick(events,now,sid){ const O=E.opps(events||[]).filter(x=>/^rk3:[a-z0-9]{1,12}:ans$/.test(x.st)), by=new Map();
+/* сверить ядром можно только тему с числом ответа (rk3/tutor: q.ans; на странице РК3 проба спрашивает число с листа) */
+const NUM=new Map(); function numeric(t){ if(!NUM.has(t)){ let ok=false; try{ ok=Number.isFinite(+require('../../rk3/tutor').taskOf({id:t, seed:1001, k:0, mode:'try'}).q.ans); }catch(e){} NUM.set(t,ok); } return NUM.get(t); }
+/* какую пробу предложить по журналу → {kind, t, seed} | null */
+function pick(events,now,sid){ const O=E.opps(events||[]).filter(x=>/^rk3:[a-z0-9]{1,12}:ans$/.test(x.st)&&numeric(x.st.split(':')[1])), by=new Map();
   for(const x of O){ const t=x.st.split(':')[1], c=by.get(t)||{n:0, last:0, recent:0}; c.n++; c.last=Math.max(c.last,x.tl); if(now-x.t<=14*DAY) c.recent++; by.set(t,c); }
   const age=c=>(now-c.last)/DAY, P=E.PLAN.ret, seed=t=>1+Math.floor(require('../safety/breaker').u01('xfr|'+sid+'|'+t+'|'+weekKey(now))*99999);
   for(const kind of ['r28','r14']){ const [a,b]=P[kind]; const c=[...by.entries()].filter(([,c])=>c.n>=2&&age(c)>=a&&age(c)<=b).sort((x,y)=>y[1].n-x[1].n||(x[0]<y[0]?-1:1))[0];
@@ -58,4 +60,4 @@ function fromEnv(env){ env=env||{}; const v=String(env.AGENT_TASK_RCT==null?'':e
   const p=ON.test(v)?E.PLAN.rctP:(+v>0&&+v<=0.5?+v:0); return {transfer:ON.test(String(env.AGENT_TRANSFER||'').trim()), taskRct:p}; }
 const REST='В этой задаче Мармелад отдыхает — реши сам. Так мы честно проверяем, чему ты уже научился; в следующих задачах он снова рядом.';
 
-module.exports={weekKey, devOf, mark, pick, offer, outcome, rk, load, fromEnv, TEXT, REST};
+module.exports={weekKey, devOf, mark, pick, numeric, offer, outcome, rk, load, fromEnv, TEXT, REST};

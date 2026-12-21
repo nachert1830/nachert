@@ -111,6 +111,7 @@ test('(е2) недельные просьбы ответа, проба удер�
   const w=(await store.query('ag_ix','efw|7'))[0]; assert.deepEqual([w.n,w.give,w.dm],[2,1,1],'устройство за неделю — один раз');
   const ev=[at('7','rk3:fig:ans',t-30*DAY,1,0,1),at('7','rk3:fig:ans',t-29*DAY,1,0,2),at('7','rk3:perp:ans',t-3*DAY,1,0,3),at('7','rk3:perp:ans',t-2*DAY,1,0,4)];
   assert.equal(PR.pick(ev,t,'7').kind,'r28','удержание раньше переноса'); assert.equal(PR.pick(ev.slice(2),t,'7').kind,'xfer'); assert.equal(PR.pick(ev.slice(0,1),t,'7'),null);
+  assert.equal(PR.pick([at('7','rk3:tsph:ans',t-3*DAY,1,0,7),at('7','rk3:tsph:ans',t-2*DAY,1,0,8)],t,'7'),null,'тема без числа ответа — ядру сверять нечего, пробы нет');
   const p=await PR.offer(store,'7',{now:t, events:async()=>ev}); assert.equal(p.t,'fig');
   assert.equal(await PR.outcome(store,'7',[{x:{t:'fig', seed:p.seed}, e:at('7','rk3:fig:ans',t,1,1,9)}],t+MIN),1); assert.equal((await store.query('ag_ix','xfr|7'))[0].sp,1,'подсказка до ответа — проба испорчена');
   assert.equal(await PR.rk(store,'7',[at('7','dz:ng1.4:ans',t,1,0,5),{sid:'7', ref:'x', kind:'hint', t, prov:'kernel'}],t),1);
@@ -154,4 +155,15 @@ test('(ж) ночной проход → агрегаты; админ-отчёт
   const g=await c.call('GET','/api/admin/effect',undefined,{as:'owner'}); assert.equal(g.status,200); assert.equal(g.data.n.on,r2.n.on); assert.ok(g.data.plan&&g.data.decision);
   await c.login(2000078,'Студент',{who:'st'}); assert.ok((await c.call('GET','/api/admin/effect',undefined,{as:'st'})).status>=401,'студенту — нет');
   assert.match(N.text(r2),/Эффект \(учит ли\)/);
+});
+
+test('(е3) режим РК преподавателя: проба «реши сам» не предлагается', async()=>{
+  const store=memoryStore(), now=Date.parse('2026-11-10T10:00:00Z'), A={}, sid='4242';
+  const L=LR.create({store, now:()=>now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf});
+  for(const [j,d] of [3,2].entries()) await L.record(at(sid,'rk3:perp:ans',now-d*DAY,1,0,'r'+j));
+  let rk=true; const cfg=R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'100', AGENT_HOLD:'0', AGENT_BREAKER:'off', AGENT_TRANSFER:'1'});
+  R.register({},A,{store, now:()=>now, cfg, fail:(s,m)=>{ throw Object.assign(new Error(String(m)),{status:s}); }, body:q=>q.body, json:(status,data)=>({status,data}), limit:async()=>{}, log:{info(){}, error(){}}, models:{reader:require('../lib/agent/runtime/fake').reader(), planner:require('../lib/agent/runtime/fake').planner()}, rk:async()=>rk?{to:now+36e5}:null});
+  const get=async()=>(await A['GET /api/agent/cfg']({headers:{}},{user:{id:sid}})).data;
+  assert.equal((await get()).xfer,undefined,'идёт контрольная — пробы нет');
+  rk=false; const c=await get(); assert.equal(c.xfer&&c.xfer.t,'perp','после контрольной — есть');
 });
