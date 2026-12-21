@@ -587,6 +587,9 @@ function createApp(o){
     /* + подгруппы и тень (agent/learn/fair.js, ночной проход): бандит стиля по уровню / устройству / теме с ДИ, разрыв слабые − сильные, тревоги, OPE тени — только админу */
     const fair=await require('./agent/learn/fair').last(store);
     if((!x||!x.body)&&!fair) fail(404,'Сводки канарейки ещё нет.'); return H.json(200,fair?Object.assign({},x&&x.body||{},{fair}):x.body); };
+  /* учит ли Мармелад (agent/effect, ночной проход): агент против контроля по подгруппам, 95 % ДИ и число учеников, сверка плана анализа — только админу */
+  D['GET /api/admin/effect']=async()=>{ let x=null; try{ x=await store.get('ag_cfg','eff|last'); }catch(e){}
+    if(!x||!x.body) fail(404,'Отчёта об эффекте ещё нет (считает ночной проход).'); return H.json(200,x.body); };
   D['GET /api/admin/live']=async()=>{ const t=now(), [us,acts]=await Promise.all([store.scan('users'),store.scan('activity',x=>x.ts>t-7*DAY)]);
     const U={}; us.forEach(u=>{ U[u.id]=u; }); const td=mskDay(t), today=acts.filter(a=>mskDay(a.ts)===td), tasks=today.filter(a=>a.type==='task');
     const online=us.filter(u=>u.live&&u.live.at>t-120e3&&!u.blocked).sort((a,b)=>b.live.at-a.live.at).map(u=>({id:u.id,name:u.name,group:u.group||'',view:u.live.view||'',at:u.live.at}));
@@ -857,7 +860,8 @@ function createApp(o){
   TUTOR.register(A,D,{store,now,http,fail,body,json:H.json,limit,cfg:cfg.tutor,liveCfg:cfg.live||null,iamToken:o.iamToken,log,
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});
   /* Агент «Мармелад-2» (lib/agent/route.js): только с AGENT_V2 — иначе маршруты не регистрируются */
-  AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels,foreign:o.agentForeign});
+  const effHooks={};   /* метрики эффекта: режим РК группы студента (lib/teacher → blocked) — для исходов РКИ по задаче; панель регистрируется ниже */
+  AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels,foreign:o.agentForeign,rk:uid=>effHooks.rk?effHooks.rk(uid):null});
   /* Мармелад — один вход студента POST /api/marmelad (lib/marmelad.js): маршрутизатор по месту вопроса (РК3/РК2 → ДЗ → лист → шторка → свободный);
      прежние входы (/api/rk3/ask, /api/tutor/chat, /api/mm/ask, /api/mm/sheet, /api/agent/turn|ask и их /rate) — обёртки над теми же ступенями */
   const authed=async req=>{ const S=await session(req); if(!S) fail(401,req.kicked&&rk3?rk3.kickMsg(req.kicked):'Нужно войти.',{login:true,kicked:!!req.kicked});
@@ -868,6 +872,7 @@ function createApp(o){
      все ИИ-маршруты (TEACH.AI_ROUTES: наставники РК3 и ДЗ, Мармелад, агент, зрение) вежливо отказывают;
      гость (без входа) группы не имеет — ему не мешаем (остаточный риск в docs/agent/RISKS.md) */
   const teach=TEACH.register(R,A,D,{store,now,fail,body,json:H.json,limit,cfg:cfg.teacher||{}});
+  if(teach) effHooks.rk=teach.blocked;
   if(teach&&teach.ctrlOn){
     const stop=b=>H.json(403,{error:teach.ctrlMsg(b),ctrl:true,until:b.to});
     for(const key of TEACH.AI_ROUTES){

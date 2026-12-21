@@ -98,6 +98,10 @@ async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(env.G
   const brk=await breakerNight({store, now, env, cfg:require('../server/lib/agent/route').fromEnv(env)});
   if(!brk.skipped&&brk.sub) sayRaw('Выключатель по подгруппам: проверено '+brk.sub.tested+', '+(brk.sub.alarms.length?'ТРЕВОГА ('+brk.sub.alarms.map(a=>a.key).join(', ')+')'+(brk.sub.rollback?' — агент выключен':' — только тревога'):'ok')+'.');
   if(!brk.skipped) say('Выключатель вреда: суток '+brk.days+', наблюдений агент '+brk.obs.on+' / контроль '+brk.obs.hold+'; '+(brk.state.tripped?'СРАБОТАЛ — агент выключен для всех ('+(brk.state.why||'вред')+'), включить — штампом чек-листа':'не сработал'+(brk.state.d!=null?' (Δ = '+brk.state.d+')':''))+(brk.reset?'; сброшен штампом':'')+'.');
+  /* учит ли Мармелад (server/lib/agent/effect): кривые обучения, затухание подсказок, перенос, удержание, просьбы ответа, РКИ по задаче —
+     агент против контроля по подгруппам; в базу — только агрегаты (админ, блоки групп преподавателя); в журнал — состояние, числа скрыты */
+  try{ const EF=require('../server/lib/agent/effect/night'); say(EF.text(await EF.night({store, now, cfg:require('../server/lib/agent/route').fromEnv(env)}))); }
+  catch(e){ say('Эффект: ошибка — '+String(e&&e.message||e).slice(0,100)); }
   /* петля обучения (server/lib/agent/learn): подбор параметров модели ученика на lab (80/20, ворота, версии), бандит стиля, майнинг в карантин; в журнал — только сводные числа */
   let lrn=null, labRows=null; try{ const LN=require('../server/lib/agent/learn'); labRows=await LN.loadRows(store,now); lrn=await LN.nightly({store, now, env, rows:labRows, memory:X.createMemory({store, now:()=>now}), qmatrix:KG.qmatrix}); say(LN.text(lrn)); }
   catch(e){ say('Петля обучения: ошибка — '+String(e&&e.message||e).slice(0,100)); }

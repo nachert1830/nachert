@@ -221,6 +221,21 @@ function render(p){ var h='<div class="row" style="justify-content:space-between
     +'<div><span>ИИ не дал ответ:</span> '+C(p.ai.refused)+'</div><div><span>Доля отказов:</span> '+C(p.ai.refusedShare,pct)+'</div></div></div>';
   h+='<h2>По неделям</h2>'+(p.weeks.length?'<div class="tbl"><table><thead><tr><th>Неделя с</th><th>Активны</th><th>Сверок</th><th>Верных</th><th>Вопросов ИИ</th></tr></thead><tbody>'
     +p.weeks.map(function(w){ return '<tr><td>'+esc(w.week)+'</td><td>'+C(w.active)+'</td><td>'+C(w.checks)+'</td><td>'+C(w.correct,pct)+'</td><td>'+C(w.aiAsks)+'</td></tr>'; }).join('')+'</tbody></table></div>':'<p class="mut">Пока нет данных.</p>');
+  h+=effect(p.effect);
+  return h; }
+/* «Учит ли Мармелад» (ночной проход, server/lib/agent/effect): только агрегаты группы, 95 % ДИ и число студентов; ячейки < 5 скрыты */
+var EFM=[['lc','Ошибок на 3-м и дальше подходе к типу шага',1],['hint','Ступень подсказки на задачу (поздние подходы)',0],['fade','Насколько затухают подсказки',0],
+  ['xfer','Верно в «реши сам» без подсказок',1],['r14','Верно через 2 недели',1],['r28','Верно через 4 недели',1],['give','Просьб «дай ответ»',1],['giveTrend','Изменение просьб «дай ответ»',1]];
+function effect(e){ var h='<h2>Учит ли Мармелад</h2>';
+  if(!e) return h+'<p class="mut">Пока не посчитано: блок появляется после ночного расчёта за завершённую неделю.</p>';
+  if(e.hidden) return h+'<p class="mut">'+esc(e.why||'Скрыто')+' — числа этой недели скрыты.</p>';
+  var pc=function(x){ return Math.round(x*100)+'%'; }, num=function(x){ return (Math.round(x*100)/100).toString().replace('.',','); };
+  var cell=function(c,f){ if(!c||c.hidden) return '<span class="hid">мало данных</span>'; if(!c.n) return '—'; return esc(f(c.m))+(c.lo!=null?' <span class="mut">['+esc(f(c.lo))+'; '+esc(f(c.hi))+']</span>':'')+' <span class="mut">n='+c.n+'</span>'; };
+  h+='<p class="mut">Неделя с '+esc(e.week)+'. Сравнение студентов с Мармеладом и контрольной части (без него, по жребию). В скобках — 95 % доверительный интервал, n — число студентов. Это описание группы, не вывод: вывод делается по всем студентам по заранее зафиксированному плану.</p>';
+  h+='<div class="tbl"><table><thead><tr><th>Метрика</th><th>С Мармеладом</th><th>Без</th><th>Разница</th></tr></thead><tbody>'
+    +EFM.map(function(x){ var c=(e.all||{})[x[0]]; if(!c) return ''; var f=x[2]?pc:num, d=c.d;
+      return '<tr><td>'+esc(x[1])+'</td><td>'+cell(c.on,f)+'</td><td>'+cell(c.ctl,f)+'</td><td>'+(d?esc(f(d.d))+' <span class="mut">['+esc(f(d.lo))+'; '+esc(f(d.hi))+']</span>':'—')+'</td></tr>'; }).join('')
+    +'</tbody></table></div>';
   return h; }
 function bindPanel(){ var d=document.getElementById('days'); d.onchange=function(){ WEEK=d.value; loadPanel(); };
   document.getElementById('csv').onclick=function(){ req('GET','/api/teacher/export?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK),null,true).then(function(b){
