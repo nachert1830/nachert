@@ -74,7 +74,7 @@ function fromEnv(env){ env=env||{};
     planner:env.AGENT_PLANNER||'', reader:env.AGENT_READER||'', perHour:+env.AGENT_TURNS_HOUR||30, perDay:+env.AGENT_TURNS_DAY||120,
     perAll:Math.min(+env.AGENT_TURNS_ALL||3000,6000), evHour:+env.AGENT_EV_HOUR||1500,
     /* потолок ₽ в сутки (МСК) на всё ИИ агента (runtime/rubcap.js): от 80 % — самые дешёвые модели, от 100 % — без модели; AGENT_TURNS_ALL — второй предохранитель (≤ 6000) */
-    rubDay:+env.AGENT_RUB_DAY>0?+env.AGENT_RUB_DAY:700, cheapPlanner:env.AGENT_CHEAP_PLANNER||'qwen3.6-35b-a3b', cheapReader:env.AGENT_CHEAP_READER||'aliceai-llm-flash',
+    rubDay:+env.AGENT_RUB_DAY>0?+env.AGENT_RUB_DAY:require('./runtime/rubcap').RUB_DAY_DEF, cheapPlanner:env.AGENT_CHEAP_PLANNER||'qwen3.6-35b-a3b', cheapReader:env.AGENT_CHEAP_READER||'aliceai-llm-flash',
     share:shareOf(env.AGENT_SHARE), out:ON.test(String(env.AGENT_OUT||'')), issue:ON.test(String(env.AGENT_ISSUE||'')), errRub:env.AGENT_ERR_RUB!=null&&String(env.AGENT_ERR_RUB).trim()!==''&&+env.AGENT_ERR_RUB>=0?+env.AGENT_ERR_RUB:0.05, ask:ON.test(String(env.AGENT_ASK||'')),
     askModel:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MODEL||'')), askTimeout:+env.AGENT_ASK_TIMEOUT||8000,
     askMem:ON.test(String(env.AGENT_ASK||''))&&ON.test(String(env.AGENT_ASK_MEM||'')),
@@ -86,21 +86,32 @@ function fromEnv(env){ env=env||{};
   if(c.askSw==='hybrid'){ const sh=env.AGENT_ASK_SHADOW==null||env.AGENT_ASK_SHADOW===''?0.2:+env.AGENT_ASK_SHADOW; c.askShadow=sh>=0&&sh<=1?sh:0.2;
     c.undModel=env.AGENT_UND_MODEL||'qwen3.6-35b-a3b'; c.undConf=+env.AGENT_UND_CONF>0&&+env.AGENT_UND_CONF<=1?+env.AGENT_UND_CONF:0.6; }
   c.askMemo=!!c.askSw&&ON.test(String(env.AGENT_ASK_MEMO||''));
+  c.cptStrict=ON.test(String(env.AGENT_CPT_STRICT||''));
+  c.kfacts=!OFF.test(String(env.AGENT_KFACTS||''));   /* сверка с ядром без модели (rk3/kfacts: факты условия, способы, «проверь мой шаг»); по умолчанию вкл., AGENT_KFACTS=0 — выкл. */   /* порог совпадения понятия (ask/index.js turn0); по умолчанию выкл. — прод бит-в-бит */
   /* AGENT_INTENT (intent/): намерения, диалог, анти-повтор, intent/reply_id/suggest в ответах. '1' — правила; 'model' — плюс модель Яндекса при неуверенных правилах (живой замер) */
   c.learn=!/^(0|off|false|no)$/i.test(String(env.AGENT_LEARN||''));   /* петля обучения (learn/): подобранные параметры ученика и бандит стиля; AGENT_LEARN=off — выкл. */
   c.intent=ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_INTENT||'').trim())?'model':ON.test(String(env.AGENT_INTENT||''))?'rules':''):'';
   c.askCache=!!c.askSw&&ON.test(String(env.AGENT_ASK_CACHE||''));
   /* H: Haiku через ProxyAPI — свой флаг агента (FOREIGN_AI не смотрится); ключ — функцией, в JSON конфигурации не попадает */
   c.foreign=c.askSw?require('./runtime/foreign').cfgOf(env):null;
+  /* LLM_DOMESTIC=1: порядок сэндвича Яндекс → GigaChat (runtime/gigachat, без ключа — выкл.) → Haiku → правила / шаблон; Haiku — только при FOREIGN_AI=on
+     (единый сторож lib/llm-gate.js). Без флага — прежний порядок, GigaChat не участвует */
+  c.domestic=!!c.askSw&&require('../llm-gate').domestic(env);
+  if(c.domestic&&env.FOREIGN_AI!=='on') c.foreign=null;
+  c.giga=c.domestic?require('./runtime/gigachat').cfgOf(env):null;
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
   return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
     safety:Object.assign({},SL.flags,{blackbox:1, breaker:OFF.test(String(env.AGENT_BREAKER||''))?0:1}), blocked:SL.blocked,
     hold:env.AGENT_HOLD==null||String(env.AGENT_HOLD).trim()===''?10:Math.max(0,Math.min(50,+env.AGENT_HOLD||0))}); }
 /* соль псевдонимов (ledger, privacy, blackbox): явная AGENT_HASH_SALT приоритетнее; иначе выводится из секрета YDB_SECRET (он есть у функции
-   и у ночного прохода — один и тот же псевдоним везде, забвение находит его); нет ни того, ни другого — undefined (соль по умолчанию в коде) */
-function saltOf(env){ env=env||{}; if(env.AGENT_HASH_SALT) return String(env.AGENT_HASH_SALT);
-  return env.YDB_SECRET?require('crypto').createHmac('sha256',String(env.YDB_SECRET)).update('agent-salt-v1').digest('hex'):undefined; }
+   и у ночного прохода — один и тот же псевдоним везде, забвение находит его); нет ни того, ни другого — undefined (соль по умолчанию в коде).
+   При NODE_ENV=production без обеих — громкое предупреждение в журнал (не падаем: иначе ляжет прод), один раз на процесс. */
+let saltWarned=false;
+function saltOf(env,warn){ env=env||{}; if(env.AGENT_HASH_SALT) return String(env.AGENT_HASH_SALT);
+  if(env.YDB_SECRET) return require('crypto').createHmac('sha256',String(env.YDB_SECRET)).update('agent-salt-v1').digest('hex');
+  if(env.NODE_ENV==='production'&&!saltWarned){ saltWarned=true; (warn||console.error)('!!! ВНИМАНИЕ: AGENT_HASH_SALT и YDB_SECRET не заданы при NODE_ENV=production — псевдонимы агента считаются с фиксированной солью из кода (открытый репозиторий): их можно сопоставить. Задайте AGENT_HASH_SALT в секретах.'); }
+  return undefined; }
 /* AGENT_ENGAGE: пусто — флаги по умолчанию (policy/engage.js → FLAGS, по двойнику B18); off — все выкл.; список — ровно эти */
 function engageOf(v){ const PE=PE_(), s=String(v==null?'':v).trim();
   if(!s) return PE.flags(); if(OFF.test(s)) return PE.flags(Object.fromEntries(PE.MECH.map(k=>[k,0])));
@@ -151,16 +162,18 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   /* AGENT_FOREIGN (H): Haiku через ProxyAPI — первая ступень понимальщика и рассказчика; deps.foreign — фейк (тесты, замер), deps.pxHttp — фейковый ProxyAPI */
   const mem=a.ask&&a.askMem?require('./ask/memory').create({store, learner, kg:KG, now, consent:sid=>BR_().consented(store,sid)}):null;
   const fc=a.ask&&a.askSw&&a.foreign?(deps.foreign||require('./runtime/foreign').create(a.foreign,{http:deps.pxHttp})):null;
-  const foreign=fc?{call:fc, timeout:a.foreign.timeout||6000, roles:a.foreign.roles||{und:false, narr:true}, consent:a.foreign.consent?(sid=>BR_().consented(store,sid)):null}:null;
+  /* согласие моста проверяется всегда (единый сторож lib/llm-gate.js); AGENT_FOREIGN_CONSENT больше ничего не выключает */
+  const foreign=fc?{call:fc, timeout:a.foreign.timeout||6000, roles:a.foreign.roles||{und:false, narr:true}, consent:deps.foreignConsent||(sid=>BR_().consented(store,sid))}:null;
+  const giga=a.ask&&a.askSw&&a.domestic&&a.giga?(deps.gigachat||require('./runtime/gigachat').create(a.giga,{http:deps.gigaHttp})):null;
   /* hybrid: понимальщик — своя модель (AGENT_UND_MODEL через mk), рассказчик — planner; sh — доля тени (на уровне cheap — 0: тень отключается первой) */
   const undOf=ms=>a.askSw==='hybrid'&&ms.mk&&!ms.cheap?Object.assign({},ms,{reader:ms.mk(a.undModel||'qwen3.6-35b-a3b')}):ms;
-  const mkSw=(ms,fg,narr,sh)=>a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models:undOf(ms), timeout:a.askTimeout, narr:narr?{models:ms}:null, cache:a.askCache?{store, now}:null, foreign:fg,
+  const mkSw=(ms,fg,narr,sh)=>a.ask&&a.askSw?require('./ask/sw').create({mode:a.askSw, models:undOf(ms), timeout:a.askTimeout, narr:narr?{models:ms}:null, cache:a.askCache?{store, now}:null, foreign:fg, domestic:!!a.domestic, giga,
     und:{conf:a.undConf, shadow:sh||0, onShadow:deps.onShadow, rnd:deps.shadowRnd}}):null;
   const sw=mkSw(models,foreign,a.askNarr,a.askShadow);
   /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
   /* AGENT_INTENT: одна память диалога на процесс; модель Яндекса (reader) — только при 'model'; зарубежные модели сюда не ходят */
   const mkIn=ms=>a.ask&&a.intent?(()=>{ const I=require('./intent'); return I.create({styler, now, rnd:a.intentSeed!=null?I.seeded(a.intentSeed):undefined, model:a.intent==='model'&&ms&&ms.reader?I.E.fromReader(ms.reader,{timeout:a.askTimeout}):null}); })():null;
-  const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), intent:INX||(INX=mkIn(ms))}):null;
+  const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), cptStrict:!!a.cptStrict, kfacts:a.kfacts!==false, intent:INX||(INX=mkIn(ms))}):null;
   let INX=null;
   const ask=mkAsk(rt,model,sw,models);
   /* потолок ₽ (rubcap): уровни 'cheap' и 'off' — свои рантайм/сэндвич/вопрос; ученик, признаки, ведение — общие. Строятся при первом обращении */
@@ -236,7 +249,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
   const chkTuned=()=>{ const t=now(); if(a.learn===false||t-tunedAt<6e5) return; tunedAt=t;
     require('./learn/tune').load(deps.store).then(x=>{ const v=x?x.v:0; tuned=x?x.params:null; tunedV=v; if(inst&&v!==instV) inst=null; }).catch(()=>{}); };
   const get=()=>{ chkTuned(); if(!inst){ instV=tunedV; inst=agent(Object.assign({},deps,{blackbox:BB(), onShadow, learnParams:tuned})); } return inst; };
-  /* потолок ₽ в сутки по Москве на всё ИИ агента (AGENT_RUB_DAY, по умолчанию 700) */
+  /* потолок ₽ в сутки по Москве на всё ИИ агента (AGENT_RUB_DAY, по умолчанию rubcap.RUB_DAY_DEF = 700) */
   const CAP=require('./runtime/rubcap'), cap=CAP.create({store:deps.store, now, cap:a.rubDay||700});
   /* уровень = худший из потолка ₽ (rubcap) и бюджета лестницы (AGENT_RUB_DAY / AGENT_RUB_USER, chain.acct): вопросы студента идут мимо ступеней, но не мимо этих правил */
   const ORD={normal:0, cheap:1, off:2};

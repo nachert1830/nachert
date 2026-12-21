@@ -114,6 +114,7 @@ function plan(rec,ctx){ ctx=ctx||{}; const prev=ctx.prev==null?-1:ctx.prev, p=ct
 const T={
   refuse:'Готовый ответ не назову — так ты не научишься, а на контрольной подсказок не будет. Давай по шагам: возьми подсказку или попробуй шаг сам.',
   off:'Это не по курсу — тут я не помощник. Спроси про задачу, шаг или понятие начерталки.',
+  kfCut:'Не знаю, могу ли сказать это сейчас: ответ задевает закрытую часть разбора. Сверь свой чертёж кнопкой «Сверить» или возьми подсказку.',
   unknown:'Не знаю, что ответить точно. Уточни вопрос — назови понятие или шаг — или возьми подсказку.',
   clarify:'Уточни, про что ты — выбери тему ниже.',
   show:'Подсветил на чертеже то, о чём ты спрашиваешь.',
@@ -165,6 +166,34 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     return {prev, p, clarified, reminded}; }
 
   async function turn0(inp){ const C=inp.C, k=inp.k|0, mode=inp.mode==='watch'?'watch':'try', sid=inp.sid, F=X.facts(C,k);
+    /* AGENT_KFACTS (по умолчанию вкл.): вопрос-сверка с ядром — координаты условия, способ решения, «на шаге N я сделал так — верно?», вопрос банка разбора
+       (rk3/kfacts, без модели). Ответ — через лестницу (ladder.guard); стражу что-то не понравилось — честное «не знаю», а не обрезанный вердикт.
+       Бенчмарк indep-v1: fact 0/92, verify 0/28 — наставник отвечал общим шагом вместо «да / нет». */
+    if(o.kfacts&&inp.text&&!inp.pick&&!inp.topic){ const kf=require('../../rk3/kfacts').answer(C,PII.scrub(String(inp.text).slice(0,600)),{k, mode});
+      if(kf){ const cx0=await ctxOf(sid,C,k,F), rung=Math.max(0,cx0.prev), sp=t=>t.replace(/\s+/g,' ').trim(), pass=t=>{ const g=safe(t,C,k,rung); return g.text&&sp(g.text)===sp(t)?g:null; };
+        const g=pass(kf.text)||kf.head&&pass(kf.head)||{text:'', leaks:[]}, cut=!g.text||sp(g.text)!==sp(kf.text);
+        const text=g.text||T.kfCut, decision_id=did(), ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text, hl:UI.marks(text,(C.q.steps.slice(0,k+1).map(s=>(s.it||[]).map(x=>x&&x.l).filter(Boolean))).flat())});
+        ui.buttons=['hint_idea','attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+        ui.ask={intent:'check', do:kf.kind==='bank'?'explain':'check', conf:1, topic:null, kf:{kind:kf.kind, verdict:kf.verdict, cut}};
+        if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'check', do:'check', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
+        return {text, rung, action:'none', decision_id, ui, trace:{ask:{intent:'check', decision:'kfacts', conf:1, do:'check', why:'kfacts:'+kf.kind, topic:null}, leaks:g.leaks||[]}}; } }
+    /* AGENT_CPT_STRICT=1 (по умолчанию выкл.): порог совпадения понятия. «Дай определение X / что называют X / X — что это значит»: X нет в графе
+       знаний (sw/concept.match — все ключи понятия и все значимые слова X) и в словаре РК3 (rk3/tutor-route.termStrict) → честное «не знаю» (sw/say.cptUnk)
+       вместо ближайшего FAQ или шага (бенчмарк indep-v1: concept_fake — 5/15 уверенных ответов). Известное X — прежний путь без изменений. */
+    if(o.cptStrict&&inp.text&&!inp.pick&&!inp.topic){ const RT=require('../../rk3/tutor-route'), X0=RT.termQuery(PII.scrub(String(inp.text).slice(0,300)));
+      /* известное понятие (тот же флаг AGENT_CPT_STRICT) — его определение из графа знаний / методички (termStrict), а не ближайший шаг задачи или FAQ
+         (бенчмарк indep-v1: concept 33/60, 10 уверенных ошибок — «Фронталь — что это?» отвечал текущим шагом). Страж ответа задачи режет — прежний путь */
+      const a0=X0&&o.cptStrict?RT.termStrict(X0):'';
+      if(a0){ const cx0=await ctxOf(sid,C,k,F), rung=Math.max(0,cx0.prev), raw=a0.replace(/\*\*/g,''), g=L.guard(raw,Object.assign({},L.permit(C,k,rung,{mode:'try'}),{hidden:[]}),{});   /* определение графа — не текст шага: режем только ответ задачи */
+        if(g.text&&g.text.replace(/\s+/g,' ').trim()===raw.replace(/\s+/g,' ').trim()){ const decision_id=did(), ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:g.text, hl:[]});
+          ui.buttons=['hint_idea','attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+          ui.ask={intent:'concept', do:'concept', conf:1, topic:null};
+          return {text:g.text, rung, action:'none', decision_id, ui, trace:{ask:{intent:'concept', decision:'cpt_strict', conf:1, do:'concept', why:'cpt_known', topic:null}, leaks:[]}}; } }
+      if(X0&&!RT.termStrict(X0)){ const text=require('./sw/say').T.cptUnk, decision_id=did();
+        const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text, hl:[]});
+        ui.buttons=['hint_idea','attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+        ui.ask={intent:'concept', do:'concept', conf:1, topic:null};
+        return {text, rung:Math.max(0,(await ctxOf(sid,C,k,F)).prev), action:'none', decision_id, ui, trace:{ask:{intent:'concept', decision:'cpt_strict', conf:1, do:'concept', why:'cpt_unknown', topic:null}}}; } }
     const labels=[]; C.q.steps.slice(0,k+1).forEach(st=>(st.it||[]).forEach(x=>{ if(x&&x.l&&labels.indexOf(String(x.l))<0) labels.push(String(x.l)); }));
     /* S1 (AGENT_ASK_SW): «как построить X и почему» — сэндвич (sw/): ВХОД → СЕРЕДИНА → текст из фактов; не про построение — дальше путь T3 */
     if(o.sw&&!C.site&&!inp.topic&&(inp.text||inp.pick)){ const r=await swTurn(inp,C,k,mode,sid,F,labels); if(r) return r;

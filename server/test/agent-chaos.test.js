@@ -55,7 +55,7 @@ test('все модели молчат → ответ из шаблонов в �
 });
 
 test('бюджет исчерпан → шаблоны, ни одного вызова модели', async()=>{
-  const store=memoryStore(), day=new Date(Date.now()+3*3600e3).toISOString().slice(0,10).replace(/-/g,'');   /* сутки лестницы — по Москве (аудит п.17) */ await store.incr('ratelimit','agrub|'+day,'n',301*1e4,{});
+  const store=memoryStore(), day=new Date(Date.now()+3*3600e3).toISOString().slice(0,10).replace(/-/g,'');   /* сутки лестницы — по Москве (аудит п.17) */ await store.incr('ratelimit','agrub|'+day,'n',(require('../lib/agent/runtime/rubcap').RUB_DAY_DEF+1)*1e4,{});   /* больше потолка по умолчанию */
   const {rt,calls}=rig({},{},{store}); const out=await rt.turn({task:TASK,text:'объясни шаг',sid:'u1'});
   assert.deepStrictEqual(calls,{}); assert.strictEqual(out.trace.budget,'off'); assert.strictEqual(out.trace.route,'template'); assert.ok(out.text.length>0);
 });

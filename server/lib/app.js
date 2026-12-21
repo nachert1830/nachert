@@ -18,7 +18,7 @@ const SYNC=require('../../lk/lib/sync.js');
 const CAL=require('../../lk/lib/calendar.js');
 const REM=require('../../lk/lib/reminder.js'), IL=require('./idlist');
 const SRS=require('../../lk/lib/srs.js');
-const EYES=require('./eyes');
+const EYES=require('./eyes'), GATE=require('./llm-gate');
 const TUTOR=require('./tutor');
 const LUKA=require('./luka');
 const MM=require('./mm');
@@ -26,6 +26,7 @@ const PAY=require('./pay');
 const RK3=require('./rk3');
 const LABS=require('./lab');   /* Лаборатория обучения: эксперименты с предрегистрацией (docs/LAB.md) */
 const AGENT=require('./agent/route');   /* агент «Мармелад-2» — за флагом AGENT_V2 */
+const TEACH=require('./teacher');   /* панель преподавателя — за флагами TEACHER_PANEL / TEACHER_CTRL */
 
 const DOCS_VERSION='2026-12-03';
 const SESSION_DAYS=30, IDLE_DAYS=14, LOGIN_MIN=10, LOG_DAYS=90, ACT_DAYS=30, MAX_BODY=300*1024, EYES_BODY=3*1024*1024;
@@ -461,7 +462,8 @@ function createApp(o){
     /* зарубежная модель (Claude через ProxyAPI) — только с отметкой студента (b.consent: лист его, фото можно отправить за рубеж —
        трансграничная передача, ст. 12 152-ФЗ) или владельцу; без отметки — российская модель (Yandex), а режимы, которым нужна
        зарубежная, отвечают 403 с объяснением. Регистрация открыта всем — «кабинет для одного владельца» больше не так */
-    const consent=admin||b.consent===true;
+    /* единый сторож (lib/llm-gate.js): при LLM_BRIDGE_CONSENT=1 — ещё и действующее согласие моста; без согласия запрос за рубеж не уходит */
+    const consent=(admin||b.consent===true)&&(!GATE.bridgeNeeded(ec.gate)||await GATE.bridge(store,S.user.id));
     /* mode: 'digit' — оцифровка чертежа целиком (Sonnet): точки, отрезки, записанные ответы; part — часть, которую выбрал студент */
     const part=[1,2,3,4].includes(+b.part)?+b.part:null;
     /* mode: 'layout' — раскладка листа (где чертежи), 'crop' — оцифровка одного чертежа (кадр уже вырезан браузером): конвейер листа, lab/beta */
@@ -582,7 +584,9 @@ function createApp(o){
   const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
   /* сводка канарейки Мармелада-2 (tools/agent/canary-report.js пишет в ag_ix 'canary|latest'): числа — только админу, лог Actions открытого репозитория — без чисел */
   D['GET /api/admin/agent/canary']=async()=>{ let x=null; try{ x=await store.get('ag_ix',{h:'canary',r:'latest'}); }catch(e){}
-    if(!x||!x.body) fail(404,'Сводки канарейки ещё нет.'); return H.json(200,x.body); };
+    /* + подгруппы и тень (agent/learn/fair.js, ночной проход): бандит стиля по уровню / устройству / теме с ДИ, разрыв слабые − сильные, тревоги, OPE тени — только админу */
+    const fair=await require('./agent/learn/fair').last(store);
+    if((!x||!x.body)&&!fair) fail(404,'Сводки канарейки ещё нет.'); return H.json(200,fair?Object.assign({},x&&x.body||{},{fair}):x.body); };
   D['GET /api/admin/live']=async()=>{ const t=now(), [us,acts]=await Promise.all([store.scan('users'),store.scan('activity',x=>x.ts>t-7*DAY)]);
     const U={}; us.forEach(u=>{ U[u.id]=u; }); const td=mskDay(t), today=acts.filter(a=>mskDay(a.ts)===td), tasks=today.filter(a=>a.type==='task');
     const online=us.filter(u=>u.live&&u.live.at>t-120e3&&!u.blocked).sort((a,b)=>b.live.at-a.live.at).map(u=>({id:u.id,name:u.name,group:u.group||'',view:u.live.view||'',at:u.live.at}));
@@ -656,6 +660,7 @@ function createApp(o){
     const ac=await store.scan('activity',x=>x.userId===id); for(const x of ac) await store.del('activity',x.id);
     const qs=await store.scan('ask',x=>x.userId===id); for(const q of qs){ for(const m of q.msgs||[]) if(m.img) await store.del('askimg',m.img); await store.del('ask',q.id); } if(qs.length) await askTouch();
     await TUTOR.removeOf(store,id);
+    await TEACH.forget(store,id);   /* членство в группе преподавателя (lib/teacher) */
     const seen=await store.scan('rk3seen',x=>x.userId===id); for(const x of seen) await store.del('rk3seen',x.id);
     /* Наставник РК: память и журнал вопросов; в кодах на места — имя заменяется; оплаты остаются для учёта дохода, но без почты и без связи с человеком */
     try{ await store.del('ratelimit','rk3mem:'+id); }catch(e){}
@@ -853,6 +858,16 @@ function createApp(o){
     askCreate:async(u,q)=>(await askNew(u,Object.assign({kind:'tutor'},q))).id});
   /* Агент «Мармелад-2» (lib/agent/route.js): только с AGENT_V2 — иначе маршруты не регистрируются */
   AGENT.register(R,A,{store,now,fail,body,json:H.json,limit,log,cfg:cfg.agent,iamToken:o.iamToken,models:o.agentModels,foreign:o.agentForeign});
+  /* Панель преподавателя (lib/teacher): без TEACHER_PANEL маршрутов нет. Режим РК (TEACHER_CTRL): студенту группы, где идёт контрольная,
+     все ИИ-маршруты (TEACH.AI_ROUTES: наставники РК3 и ДЗ, Мармелад, агент, зрение) вежливо отказывают;
+     гость (без входа) группы не имеет — ему не мешаем (остаточный риск в docs/agent/RISKS.md) */
+  const teach=TEACH.register(R,A,D,{store,now,fail,body,json:H.json,limit,cfg:cfg.teacher||{}});
+  if(teach&&teach.ctrlOn){
+    const stop=b=>H.json(403,{error:teach.ctrlMsg(b),ctrl:true,until:b.to});
+    for(const key of TEACH.AI_ROUTES){
+      const r=R[key]; if(r) R[key]=async req=>{ const S=await session(req).catch(()=>null), b=S&&await teach.blocked(S.user.id); return b?stop(b):r(req); };
+      const a=A[key]; if(a) A[key]=async(req,S)=>{ const b=await teach.blocked(S.user.id); return b?stop(b):a(req,S); }; }
+  }
 
   /* ── маршрутизация ── */
   async function handle(req){ let res, cookie=null;

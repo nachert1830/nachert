@@ -1,0 +1,75 @@
+{
+ "date": "2026-12-20",
+ "axe": "4.10.2",
+ "rules": "wcag2a, wcag2aa, wcag21a, wcag21aa",
+ "pages": [
+  "РК3 (подготовка и наставник)",
+  "главная",
+  "кабинет (без входа)",
+  "панель преподавателя: панель",
+  "панель преподавателя: согласие студента"
+ ],
+ "schemes": [
+  "светлая",
+  "тёмная"
+ ],
+ "before": {
+  "by": {
+   "critical": 0,
+   "serious": 4,
+   "moderate": 0,
+   "minor": 0
+  },
+  "nodes": 6,
+  "violations": [
+   {
+    "page": "главная · светлая",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "sample": [
+     ".bh-share"
+    ]
+   },
+   {
+    "page": "панель преподавателя: панель · светлая",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "sample": [
+     "#con"
+    ]
+   },
+   {
+    "page": "главная · тёмная",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "sample": [
+     ".bh-share"
+    ]
+   },
+   {
+    "page": "кабинет (без входа) · тёмная",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 3,
+    "sample": [
+     "#obNext",
+     "#topLogin",
+     "#chG > span"
+    ]
+   }
+  ]
+ },
+ "after": {
+  "by": {
+   "critical": 0,
+   "serious": 0,
+   "moderate": 0,
+   "minor": 0
+  },
+  "nodes": 0,
+  "violations": []
+ }
+}

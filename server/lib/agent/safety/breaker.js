@@ -75,7 +75,26 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('br
     if(!stamp||!stamp.ok||!stamp.r||!PF.gate(stamp.r).ok) no('нет результатов чек-листа или они не пройдены');
     const prev=await get(name); if(prev.tripped&&!(+stamp.at>+prev.at)) no('штамп старше срабатывания');
     const x=Object.assign(H(name),{on:{n:0,s:0,q:0}, hold:{n:0,s:0,q:0}, tripped:false, reset:now()}); await store.put(S.IX,x); cache[name]=true; return x; }
-  return {arm, observe, window, check, on, reset}; }
+  /* откат по подгруппе (AGENT_BREAKER_SUB=rollback): плечо агента не умеет выключаться для одной подгруппы (уровень студента на запросе неизвестен) —
+     выключается целиком (безопасная сторона), причина — подгруппа; включить снова — тем же чек-листом (reset) */
+  async function tripSub(name,why){ const x=await get(name); if(x.tripped) return x; Object.assign(x,{tripped:true, at:now(), why:String(why||'вред в подгруппе').slice(0,160), sub:1});
+    await store.put(S.IX,Object.assign({},x,{ver:(x.ver||0)+1})); cache[name]=false;
+    if(o.blackbox) try{ await o.blackbox.log('breaker_trip',{code:name+'|sub', n:(x.on&&x.on.n||0)+(x.hold&&x.hold.n||0)}); }catch(e){}
+    return x; }
+  return {arm, observe, window, check, on, reset, tripSub}; }
+
+/* по подгруппам (EU AI Act ст. 10, 15): groups {ключ: {on:{n,s,q}, hold:{n,s,q}}} (n — студентов) → тревоги. Проверяются только подгруппы
+   с n ≥ minN (по умолчанию 100) студентов в сумме и ≥ 2 в каждом плече; порог z — односторонний с поправкой Бонферрони на число проверенных
+   подгрупп (Φ⁻¹(1 − α/m)); тревога — нижняя граница вреда (hold − on) выше порога harm, т. е. верхняя граница Δ = on − hold < −harm.
+   Чистая функция: что делать с тревогой (только сообщить или откатить — AGENT_BREAKER_SUB), решает вызывающий. */
+const SUB=Object.freeze({minN:100, alpha:0.05, harm:0});
+function subgroups(groups,P){ P=Object.assign({},SUB,P||{}); const ks=Object.keys(groups||{}).filter(k=>{ const g=groups[k]; return g&&g.on&&g.hold&&g.on.n>=2&&g.hold.n>=2&&g.on.n+g.hold.n>=P.minN; });
+  const m=Math.max(1,ks.length), z=normInv(1-P.alpha/m), out={tested:ks.length, z:+z.toFixed(3), alarms:[], rows:{}};
+  ks.forEach(k=>{ const w=welch(groups[k].on,groups[k].hold,{z}); out.rows[k]=w; if(w.hi< -P.harm) out.alarms.push(Object.assign({key:k},w)); });
+  return out; }
+/* то же для готовых оценок выгоды с ДИ (ope/groups.js → sub): groups [{dim, v, students, gain:{snips:{v, lo, hi}}}] — ДИ уже посчитан на нужном α */
+function subAlarms(groups,P){ P=Object.assign({},SUB,P||{}); const big=(groups||[]).filter(g=>g.dim!=='*'&&g.students>=P.minN);
+  return {tested:big.length, alarms:big.filter(g=>g.gain&&g.gain.snips&&g.gain.snips.hi!=null&&g.gain.snips.hi< -P.harm).map(g=>({key:g.dim+':'+g.v, d:g.gain.snips.v, hi:g.gain.snips.hi, n:g.students}))}; }
 
 const DAY=864e5, HOUR=36e5;
 function honestY(events,from,to,qm){ const EV=require('../learner/events'), kcOf=e=>{ const q=qm?qm(e.ref)||[]:[]; return q.length?q:(e.kc||[]); };
@@ -87,4 +106,4 @@ function honestY(events,from,to,qm){ const EV=require('../learner/events'), kcOf
     K.forEach(k=>used.add(k)); n++; s+=e.ok?1:0; }
   return n?s/n:null; }
 
-module.exports={DEF, create, welch, pairs, u01, honestY, normInv, zSeq};
+module.exports={DEF, SUB, create, welch, pairs, u01, honestY, normInv, zSeq, subgroups, subAlarms};

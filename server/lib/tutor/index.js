@@ -9,7 +9,7 @@ const SONNET='anthropic/claude-sonnet-5-5', HAIKU='anthropic/claude-haiku-5-5';
 function fromEnv(env){ env=env||process.env; const key=LLM.pxKey(env), folder=env.YC_FOLDER_ID||env.EYES_FOLDER||'';
   const ru=env.TUTOR_RU_MODEL?{yandex:true,url:env.TUTOR_RU_URL||LLM.YA_URL,model:env.TUTOR_RU_MODEL.replace('{folder}',folder),folder}:null;
   const m=(v,d)=>({model:LLM.pxModel(v||d),url:env.TUTOR_URL||LLM.PX_URL});
-  return {on:env.TUTOR!=='off'&&!!(key||ru),key,main:m(env.TUTOR_MODEL,SONNET),light:m(env.TUTOR_LIGHT_MODEL,HAIKU),eyes:m(env.TUTOR_EYES_MODEL,SONNET),ru,
+  return {on:env.TUTOR!=='off'&&!!(key||ru),key,gate:require('../llm-gate').envOf(env),main:m(env.TUTOR_MODEL,SONNET),light:m(env.TUTOR_LIGHT_MODEL,HAIKU),eyes:m(env.TUTOR_EYES_MODEL,SONNET),ru,
     modeDefault:env.TUTOR_MODE_DEFAULT==='explain'?'explain':'coach',tools:env.TUTOR_TOOLS!=='off',cache:env.TUTOR_CACHE!=='off',dayRub:+env.TUTOR_DAY_RUB||1500,userDayRub:+env.TUTOR_USER_DAY_RUB||40,rate:+env.TUTOR_RATE||110}; }
 
 const TEXT_MAX=2000, HIST=24, CTX_HIST=12, IMG_MAX=1600*1024, BODY_MAX=3.6*1024*1024, DEADLINE=45000, DAY=864e5;
@@ -39,7 +39,7 @@ const stepSrcOf=(dz,n)=>k=>'шаг '+k+' разбора '+dz+'/'+n;
 function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()=>deps.cfg||{on:false};
   const memId=(u,dz,n)=>u+':'+dz+':'+n;
   /* петля обучения (agent/learn/live.js): без cfg.live.dz (config.js) — null, ответы прежние */
-  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.dz) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold})); };
+  let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.dz) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold,sub:lc.sub,shadow:lc.shadow,brkSub:lc.brkSub})); };
   function where(b,q){ const src=Object.assign({},q||{},b||{}), dz=String(src.dz||'ig4'), n=parseInt(src.n,10);
     if(!P.dzList.includes(dz)) fail(400,'Наставник пока работает в ДЗ №1–5 по начерту и ДЗ №3–6 по ИГ.');
     const v=P.variant(dz,n); if(!v) fail(400,'Нет такого варианта.'); return {dz,n,v}; }
@@ -85,7 +85,8 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
     if(ref&&(ref.length>IMG_MAX||!IMG_RE.test(ref))) fail(400,'Эталон не подошёл.');
     if(!text&&!photo) fail(400,'Напиши вопрос или пришли фото листа.');
     /* согласие на зарубежную модель; без него — российская модель (без инструментов и без фото) */
-    const foreign=consentAi(S)&&!!c.key, ru=!foreign&&c.ru?c.ru:null;
+    /* единый сторож (lib/llm-gate.js): FOREIGN_AI=on (ключ), отметка ai и — при LLM_BRIDGE_CONSENT=1 — согласие моста */
+    const GATE=require('../llm-gate'), foreign=consentAi(S)&&!!c.key&&GATE.foreignAllowed({env:c.gate||{FOREIGN_AI:'on'},path:'tutor',consent:{path:true,bridge:GATE.bridgeNeeded(c.gate)&&await GATE.bridge(store,uid)}}), ru=!foreign&&c.ru?c.ru:null;
     if(!foreign&&!ru) fail(403,'Наставник работает на зарубежной модели (Claude). Чтобы начать, отметь согласие на отправку текста вопроса и фото листа — без имени и других данных о тебе.',{needAiConsent:true});
     if(photo&&!foreign) fail(403,'Фото листа смотрит зарубежная модель — нужна отметка согласия.',{needAiConsent:true});
     await limit('tutor',uid,30,3600); await limit('tutord',uid,120,86400); if(photo) await limit('tutorph',uid,12,86400);
@@ -118,13 +119,13 @@ function register(A,D,deps){ const {store,now,fail,body,json,limit}=deps, cfg=()
     /* факты места для фильтра честности: реестр точек, шаги, открытые числа, тексты шагов и методики (опора общих фраз) */
     let HF=null; const hctx=()=>HF||(HF=Object.assign(HON.facts(placeFacts(dz,n,v,{numbers:before.concat(turn.facts),quoted,points:[...R.keys()]})),{stepSrc:stepSrcOf(dz,n)}));
     const cheap=all>=0.8*c.dayRub*100, models=ru?[ru]:cheap?[c.light]:[c.main,c.light];
-    let res; try{ res=await A_.run({models,llm,messages,tools:!bare,ctx,vctx,hctx:()=>{ HF=null; return hctx(); },deadline:t0+DEADLINE,rate:c.rate,cache:!!c.cache,cacheSplit:PR.SYSTEM.length}); }
+    let res; try{ res=await GATE.within(foreign,()=>A_.run({models,llm,messages,tools:!bare,ctx,vctx,hctx:()=>{ HF=null; return hctx(); },deadline:t0+DEADLINE,rate:c.rate,cache:!!c.cache,cacheSplit:PR.SYSTEM.length})); }
     catch(e){ if(!(e instanceof LLM.ModelError)) throw e; deps.log&&deps.log.error&&deps.log.error('наставник',e.message,e.fallback||'');
       await store.put('tutorlog',{id:new Date(now()).toISOString()+'#'+require('crypto').randomBytes(3).toString('hex'),userId:uid,dz,n,ts:now(),ms:Date.now()-t0,error:String(e.message).slice(0,200),fallback:e.fallback||null,kop:turn.eyesKop});
       await spend(uid,turn.eyesKop); await spend('all',turn.eyesKop);
       fail(e.status===402?503:e.status===504?504:502,e.status===504?'Наставник не успел ответить — спроси ещё раз, покороче.':'Наставник сейчас не может ответить. Попробуй через минуту или спроси автора.'); }
     /* бандит стиля: фото листа не переоформляем; холдаут — текст прежний */
-    const LVi=photo?null:live(), sh=LVi?await LVi.begin({who:'u:'+uid,key:dz+':'+n+':'+(step||0),q:text}):null; if(sh) res.text=LVi.apply(sh,res.text);
+    const LVi=photo?null:live(), sh=LVi?await LVi.begin({who:'u:'+uid,key:dz+':'+n+':'+(step||0),q:text,ua:req.headers&&req.headers['user-agent'],mode:'try',src:'dz'}):null; if(sh) res.text=LVi.apply(sh,res.text);
     const kop=res.kop+turn.eyesKop, t=now(), id=new Date(t).toISOString()+'#'+require('crypto').randomBytes(3).toString('hex');
     const show=turn.actions.find(a=>a.t==='show'); if(show) mem.last=show.step; else if(step) mem.last=step;
     const verified=res.verdict!=='unknown'&&!!(res.verify.first||res.verify.repaired&&!res.verify.cut);

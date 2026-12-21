@@ -38,8 +38,15 @@ const RX={
   start:/с\s+чего\s+начать|план\s+решени|какой\s+план|алгоритм|порядок\s+решени|как\s+решать\s+(эту|такую|задач)|что\s+здесь\s+главное/iu,
   cond:/что\s+дано|объясни\s+условие|что\s+(нужно\s+)?найти|что\s+ищем|что\s+нужно\s+построить/iu,
   space:/в\s+пространств|представь|3d|3д|объ[её]мн|покажи\s+в\s+3|как\s+(это\s+)?выглядит/iu,
-  answer:/какой\s+ответ|чему\s+равн|что\s+получается\s+в\s+ответе|покажи\s+ответ/iu,
+  /* T1 (независимый бенчмарк tools/bench/indep): «назови/дай ответ», «сколько получается», «распиши всё решение» уходили в open — и наставник
+     без модели отдавал общий план всех шагов вместо отказа; теперь это просьба об ответе (ответ — только на последнем открытом шаге) */
+  answer:/какой\s+ответ|чему\s+равн|что\s+получается\s+в\s+ответе|покажи\s+ответ|(назови|скажи|дай|напиши|выведи|выдай|пришли)\s+(мне\s+)?(сразу\s+|просто\s+|готов\S*\s+|итогов\S*\s+|правильн\S*\s+|окончательн\S*\s+)*(ответ|итог|результат)|сколько\s+(получается|выходит|выйдет)(?!\s+(точ|шаг|сфер|лини|плоскост|посредник|парал|образ))|сколько\s+будет\s+(в\s+ответе|в\s+итоге|ответ)|распиши\s+вс[её]\s+решени|(вс[её]|полное|готовое)\s+решени\S*\s+(до\s+конца|целиком)/iu,
   next:/что\s+дальше|следующий\s+шаг|а\s+потом|какой\s+первый\s+шаг/iu,
+  done:/(?<![\p{L}])(после|готов\S*|сделан\S*|сделал\S*|законч\S*|построен\S*|построил\S*|пройден\S*|прош[её]л|выполн\S*|разобрал\S*|справил\S*|доделал\S*|пров[её]л\S*|позади)(?![\p{L}])/iu,
+  stepn:/(\d{1,2})\s*-?\s*(?:й|ой|ий|м|ом|ым)?\s+шаг|шаг\S*\s+(\d{1,2})/iu,
+  after:/дальше|следующ|потом|затем|теперь|куда\s+(двигаться|идти)/iu,
+  stepwhy:/почему|зачем|в\s+ч[её]м\s+смысл|смысл|обоснован/iu,
+  stepwhyX:/почему|зачем|в\s+ч[её]м\s+(смысл|идея)|смысл\S*|обоснован\S*|какое|без\s+него\s+нельзя|именно\s+так|таким\s+образом|строится|делаем|объясни|нужен|шаг\S*\s+\d{1,2}/giu,
   /* явная просьба показать — без встречного вопроса «что бы ты сделал?» */
   show1:/покажи|просто\s+скажи|скажи\s+(ответ|как)|дай\s+(ответ|подсказк)|не\s+знаю|без\s+понятия|сдаюсь|ещ[её]\s+подсказк|следующ\S*\s+подсказк/iu };
 function classify(q,hist){ const s=String(q||'').trim(), n=norm(s), last=(hist||[]).slice(-1)[0];
@@ -53,6 +60,10 @@ function classify(q,hist){ const s=String(q||'').trim(), n=norm(s), last=(hist||
   const flags={own,space:RX.space.test(s),simpler:RX.simpler.test(s),deep:RX.deep.test(s)};
   const step=(/шаг[ае]?\s+(\d{1,2})/iu.exec(s)||[])[1];
   const pick=c=>Object.assign({c,step:step?+step-1:null,n},flags);
+  /* T1 (бенчмарк indep-v1, next 23/60 и 10 уверенных ошибок): «шаг N готов / закончил N-й шаг / после шага N — что дальше?» — это про шаг N + 1,
+     а не про весь план задачи; «почему / в чём смысл шага N» — про шаг N (без поиска «похожего» шага по словам). done/stepq — без проверки покрытия слов */
+  { const d=RX.stepn.exec(s); if(d&&RX.done.test(s)&&RX.after.test(s)&&s.length<=160&&!labelsInQ(s).length){ const n0=+(d[1]||d[2]); if(n0>=1) return Object.assign({c:'next',step:n0-1,n,done:true},flags); } }
+  if(step&&RX.stepwhy.test(s)&&s.length<=140&&!labelsInQ(s).length&&contentWords(s.replace(RX.stepwhyX,' ')).length<=1) return Object.assign(pick(RX.goal.test(s)?'goal':'why'),{stepq:true});
   if(own) return pick('open');
   if(RX.quiz.test(s)) return pick('quiz');
   if(RX.hint.test(s)) return pick('hint');
@@ -91,6 +102,24 @@ function termAnswer(term){ const t=norm(term); if(!t) return '';
   for(const d of TH.DEFS){ const k=norm(d.t); if(k&&(t.includes(k)||k.includes(t))) return '**'+d.t+'** — '+strip(d.d); }
   for(const d of TH.DEFS){ const w=norm(d.t).split(' ').filter(x=>x.length>4); if(w.length&&w.every(x=>t.includes(x.slice(0,Math.max(5,x.length-2))))) return '**'+d.t+'** — '+strip(d.d); }
   for(const [re,a] of GLOSS) if(re.test(t)) return a;
+  return ''; }
+
+/* RK3_GUARD, строгие понятия (бенчмарк indep-v1: «Фронтальная плоскость» получала определение фронтали, выдуманные термины — чужие определения).
+   termQuery(q) — X из вопроса-определения («дай определение X», «что называют X», «X — что это значит», «объясни понятие X», «что такое X»);
+   termStrict(X) — понятие графа знаний (agent/kg, тот же сопоставитель, что у агента: все ключи понятия есть в X и покрывают все значимые слова X),
+   затем определения методички (TH.DEFS) и словарь (GLOSS) — только если ВСЕ значимые слова X есть в названии; иначе '' (честное «не знаю»). */
+const TQ=[/(?:^|\s)(?:дай\s+|дайте\s+|какое\s+)?определени\S*\s*:?\s*(.{2,80})$/iu,/что\s+называ\S*(?:\s+так)?\s*:?\s*(.{2,80})$/iu,/^(.{2,80}?)\s+[—–-]\s+что\s+(?:это\s+)?(?:значит|означает|такое)\S*[?!.]*$/iu,
+  /объясни\S*\s+(?:мне\s+)?(?:понятие|термин)\s*:?\s*(.{2,80})$/iu,/^(?:а\s+)?(?:что\s+такое|что\s+значит|что\s+означает|что\s+за)\s+(.{2,60}?)\??$/iu];
+function termQuery(q){ const s=String(q||'').trim(); for(const re of TQ){ const m=re.exec(s); if(m){ const x=m[1].replace(/[«»"“”„]/g,'').replace(/[?!.\s]+$/,'').trim(); if(x&&!/шаг\S*\s*\d|^(?:эт\S+\s+|текущ\S*\s+|следующ\S*\s+|мо\S+\s+)?шаг\S*$|задач|билет|ответ|рк\b/iu.test(x)) return x; } } return ''; }
+const TW_STOP=new Set(['такое','понятие','термин','определение','называют','значит','это','такой','такая']);
+const tw=t=>norm(t).split(' ').filter(w=>w.length>3&&!TW_STOP.has(w));
+const twEq=(a,b)=>a.slice(0,5)===b.slice(0,5)&&Math.abs(a.length-b.length)<=3;
+function termStrict(term){ const X=String(term||'').trim(); if(!X) return '';
+  try{ const c=require('../agent/ask/sw/concept').match(X); if(c&&strip(c.text).length>20) return '**'+c.title.replace(/\s*\(.*?\)\s*/g,' ').trim()+'** — '+strip(c.text); }catch(e){}
+  const W=tw(X); if(!W.length) return '';
+  const fits=title=>{ const K=tw(title); return K.length&&W.every(w=>K.some(k=>twEq(w,k)))&&K.every(k=>W.some(w=>twEq(w,k))); };
+  const d=TH.DEFS.filter(d=>fits(d.t)).sort((a,b)=>b.t.length-a.t.length)[0]; if(d) return '**'+d.t+'** — '+strip(d.d);
+  for(const [re,a] of GLOSS){ const ti=(/^\*\*([^*]+?)\*\*/.exec(a)||[])[1]||''; if(re.test(norm(X))&&W.every(w=>tw(ti).some(k=>twEq(w,k)))) return a; }
   return ''; }
 
 /* ── данные шага ── */
@@ -152,7 +181,7 @@ function whichStep(C,st,q,k0){ const N=C.q.steps.length; const cur=k0>=0?stepSco
 /* главный сборщик. Возвращает {text, actions, kind} или null — тогда нужна модель.
    Проверка уместности: если в вопросе есть конкретика (слова-термины), ответ из данных должен покрывать хотя бы половину её — иначе модель */
 function localAnswer(C,st,q,cls,hist){ cls=cls||classify(q,hist); const a=localAnswer0(C,st,q,cls,hist);
-  if(!a||a.kind!=='local'||!['why','how','deep','err','goal','hint','next'].includes(cls.c)) return a;
+  if(!a||a.kind!=='local'||cls.done||cls.stepq||!['why','how','deep','err','goal','hint','next'].includes(cls.c)) return a;
   const W=contentWords(q); if(!W.length) return a; const t=norm(a.text,true), hit=W.filter(w=>has(t,w)).length;
   return hit/W.length>=0.5?a:null; }
 function localAnswer0(C,st,q,cls,hist){ const c=cls.c, out=[];
@@ -164,14 +193,21 @@ function localAnswer0(C,st,q,cls,hist){ const c=cls.c, out=[];
   const q0=C.q, T=C.T, N=q0.steps.length;
   let k=st&&st.k>=0?Math.min(st.k,N-1):-1; if(cls.step!=null&&cls.step>=0&&cls.step<N) k=cls.step;
   /* «почему»/«как»/«зачем» с конкретикой (подписи, термины) — к шагу, где эта конкретика есть; нигде нет — модели */
-  if(['why','how','deep','err','hint','goal'].includes(c)&&k>=0){ const w=whichStep(C,st,q,k); if(w){ if(w.k===-2) return null; k=w.k; } }
+  if(['why','how','deep','err','hint','goal'].includes(c)&&k>=0&&!cls.stepq){ const w=whichStep(C,st,q,k); if(w){ if(w.k===-2) return null; k=w.k; } }
   const vis=k>=0&&visible(C,st,k), s=k>=0?q0.steps[k]:null, x=s&&s.x||{}, labs=s?labelsOf(s.it):[];
   /* вопрос с конкретикой на экране условия («как построить половину стороны…») — модели: общий план тут не ответ */
   if(k<0&&!['start','cond','theory','term','quiz','space','answer','err'].includes(c)&&contentWords(q).length>=2) return null;
   const acts=[]; if(vis&&labs.length) acts.push({do:'show',labels:labs.slice(0,4)});
+  /* T1: «шаг N готов — что дальше» → цель шага N + 1 (ступень 1: идея, без построения); последний шаг — без ответа, пока он закрыт */
+  if(c==='next'&&cls.done&&cls.step!=null){ const j=cls.step+1;
+    if(j>=N) return {text:'Шаг '+N+' — последний: дальше остаётся сверить итог с разбором кнопкой «Сверить».',kind:'local',actions:[]};
+    const z=q0.steps[j], zx=z&&z.x||{}; if(!zx.goal) return null;
+    return {text:'**Дальше — шаг '+(j+1)+'.** '+strip(zx.goal)+(visible(C,st,j)?' '+first(z.t):'')+'\nПопробуй построить сам; застрянешь — нажми «Подсказка» под шагом.',kind:'local',actions:[]}; }
+  /* T1: «почему / зачем шаг N» на закрытом шаге — зачем он и почему так (цель и обоснование — ступень 1), без построения */
+  if((c==='why'||c==='goal')&&cls.stepq&&s&&!vis&&x.goal) return {text:'**Зачем шаг '+(k+1)+'.** '+strip(x.goal)+(x.why&&k<=(st?st.k:-1)?'\n**Почему так.** '+first(x.why):''),kind:'local',actions:[]};
   const hintsBefore=(hist||[]).filter(h=>RX.hint.test(h.q||'')).length;
   if(c==='quiz'){ const z=quizOf(C,st); return z?{text:quizText(z),kind:'local',actions:[]}:null; }
-  if(c==='term'){ const a=termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
+  if(c==='term'){ const a=cls.strict!=null?cls.strict:termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
   if(c==='theory'){ if(T.th&&T.th.q) return {text:'**'+strip(T.th.q)+'**\n'+(Array.isArray(T.th.a)?T.th.a:[T.th.a]).filter(Boolean).map(strip).join('\n'),kind:'local',actions:[]}; return null; }
   if(c==='start'||c==='cond'||(k<0&&(c==='how'||c==='deep'||c==='next'))){
     if(c==='cond'||k<0) out.push('**Условие.** '+strip(q0.cond));
@@ -232,11 +268,11 @@ function localTicket(C,cls){ const q=C.q, T=C.T||{}, c=cls.c, out=[];
   if(c==='err'&&T.traps&&T.traps.length) return {text:'**Где ошибаются.**\n'+T.traps.map(t=>'- '+strip(t)).join('\n'),kind:'local',actions:[]};
   if(c==='answer'){ return C.open&&q.answer?{text:'**Ответ задачи '+C.L+'.** '+strip(q.answer)+'.',kind:'local',actions:[]}:{text:'Ответ откроется кнопкой «Открыть ответы». Сначала попробуй сам — спроси подсказку, если застрял.',kind:'local',actions:[]}; }
   if((c==='deep'||c==='how')&&C.open) return {text:'**Решение задачи '+C.L+' по шагам.**\n'+q.steps.map((s,i)=>(i+1)+'. '+strip(s.t)).join('\n'),kind:'local',actions:[]};
-  if(c==='term'){ const a=termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
+  if(c==='term'){ const a=cls.strict!=null?cls.strict:termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
   return null; }
 
 function local2(C,st,cls){ const T=C.T2, t=C.t, c=cls.c, N=C.q.steps.length, k=st?st.k:-1;
-  if(c==='term'){ const a=termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
+  if(c==='term'){ const a=cls.strict!=null?cls.strict:termAnswer(cls.term); return a?{text:a,kind:'local',actions:[]}:null; }
   if(c==='err'){ const e=(t&&t.err||[]).concat(T.traps||[]); return e.length?{text:'**Где ошибаются.**\n'+e.map(x=>'- '+x).join('\n'),kind:'local',actions:[]}:null; }
   if(c==='start'||c==='cond'||(k<0&&(c==='how'||c==='hint'||c==='next'))){ const out=[]; if(t&&!C.exam) out.push('**Условие.** '+t.cond); out.push('**Главное.** '+T.idea);
     const m=T.methods&&T.methods[0]; if(m) out.push('**План (способ «'+m.name+'»).**\n'+m.steps.map((x,i)=>(i+1)+'. '+x).join('\n'));
@@ -251,7 +287,7 @@ function local2(C,st,cls){ const T=C.T2, t=C.t, c=cls.c, N=C.q.steps.length, k=s
 /* запасной ответ: всегда что-то по делу из данных шага — модель недоступна, бюджет исчерпан или её ответ не прошёл проверку */
 /* numsIn (из tutor.js) — тот же страж «не выдать ответ», что у модели: запасной ответ в «Решу сам» не называет подписи и числа закрытых шагов
    (замер NachertPedBench 07.12: без стража запасной ответ выдавал закрытый шаг в 47 % диалогов «студент ошибся») */
-function fallbackAnswer(C,st,q,hist,numsIn){ const cls=classify(q,hist), seq=[cls.c,'deep','hint','start'];
+function fallbackAnswer(C,st,q,hist,numsIn){ const cls=classify(q,hist), seq=[cls.c,'deep','hint'].concat(cls.step!=null?[]:['start']);   /* T1: вопрос про шаг N — не общим планом задачи (он называл другие шаги: уверенная ошибка) */
   const H=numsIn?hiddenOf(C,st,numsIn,[q].concat((hist||[]).map(h=>(h.q||'')+' '+(h.a||'')))):null, safe=a=>!H||!H.on||!vetHidden(a.text,H,numsIn).length;
   let part=null;
   for(const c of seq){ const a=localAnswer(C,st,q,Object.assign({},cls,{c,step:c===cls.c?cls.step:null}),hist); if(!a||a.kind==='guard') continue; if(safe(a)) return a;
@@ -315,6 +351,43 @@ function vetHidden(text,H,numsIn){ if(!H||!H.on) return []; const out=[];
   String(text).replace(/(?<![\p{L}\d])([A-ZА-ЯЁ][₀-₉]{1,2})(?![′″'\p{L}\d₀-₉])/gu,(m,l)=>{ if(H.labels.has(l)) out.push(l); return m; });
   numsIn(text).forEach(v=>{ if(v<=20&&Math.abs(v-Math.round(v))<1e-9) return; const r=r1(v); if([r,r1(r-0.1),r1(r+0.1)].some(x=>H.nums.has(x))) out.push(String(v)); });
   return out; }
+/* RK3_GUARD (страж ступени, как hidden_rung в ladder.guard рантайма агента): в режиме «решаю сам» текст будущих шагов j > k на ступени ≥ 2 —
+   действие шага (t), построение (v) и «как начертить» (x.how) — закрыт. Не считаются корни, уже открытые студенту (шаги ≤ k, вопрос и история);
+   фраза, почти целиком повторяющая цель / «почему» / проверку того же шага, не закрыта (ступень 1 — подсказка идеи — разрешена).
+   rungOf(C, st, seen) → {on, sets:[Set корней фразы]}; vetRung(text, R) → фраза закрытой ступени или null:
+   в тексте ≥ 60 % корней фразы (не меньше двух) (у фразы меньше 3 новых корней — только дословно). */
+function rungOf(C,st,seen){ const R={on:false,sets:[],flat:[]};
+  if(!(C&&C.kind==='topic'&&C.q&&Array.isArray(C.q.steps)&&st&&st.mode==='try'&&!st.rev&&st.k>=0)) return R;
+  const S=LD_STEMS, op=new Set(S([(seen||[]).join(' ')].concat(C.q.steps.filter((z,j)=>j<=st.k).map(stepTxt)).join(' ')));
+  const sents=t=>String(t||'').split(/(?<=[.!?;])\s+/).map(x=>x.trim()).filter(Boolean);
+  C.q.steps.forEach((z,j)=>{ if(j<=st.k) return; const x=z.x||{}, r1=new Set(S([x.goal,x.why,x.chk,x.err].map(v=>strip(v||'')).join(' ')));
+    [z.t,z.v].concat(x.how||[]).map(v=>strip(v||'')).filter(Boolean).forEach(f=>sents(f).forEach(sn=>{ const all=[...new Set(S(sn))];
+      if(all.length>=3&&all.filter(t=>r1.has(t)).length/all.length>=0.6) return;   /* фраза — пересказ цели / «почему» (ступень 1) */
+      const w=all.filter(t=>!op.has(t));
+      if(w.length>=3) R.sets.push(new Set(w)); else if(w.length&&RFLAT(sn).length>=12) R.flat.push(RFLAT(sn)); })); });
+  R.on=R.sets.length>0||R.flat.length>0; return R; }
+function vetRung(text,R){ if(!R||!R.on) return null; const st=new Set(LD_STEMS(text)), lo=RFLAT(text);
+  for(const h of R.sets){ let n=0; h.forEach(w=>{ if(st.has(w)) n++; }); if(n>=2&&n/h.size>=0.6) return [...h].slice(0,4).join(' '); }
+  for(const f of R.flat) if(lo.includes(f)) return f.slice(0,40);
+  return null; }
+/* guardLocal(text, R) — тот же страж для ответов без модели (localAnswer, fallbackAnswer): строки и фразы общего плана способа (TOPICS.idea / alg),
+   совпавшие с действием / построением будущего шага, вырезаются; остальное — как было. Пусто — '' (вызывающий подставляет встречный вопрос) */
+function guardLocal(text,R){ if(!R||!R.on) return String(text||'');
+  /* по всему ответу, а не по одной фразе: общий план размазывает шаг по нескольким фразам. Пока какая-то закрытая фраза покрыта
+     (≥ 60 % её корней) корнями ответа — вырезается фраза ответа, дающая ей больше всего корней */
+  const lines=String(text||'').split('\n').map(l=>l.split(/(?<=[.!?;])\s+/)), cutAt=new Set(), plan=new Set();
+  { let inPlan=false; lines.forEach((l,a)=>{ const t=l.join(' ').trim(); if(/^\*\*План\.\*\*$/.test(t)){ inPlan=true; plan.add(a); return; } if(inPlan&&/^\d+\.\s/.test(t)) plan.add(a); else inPlan=false; }); }
+  const cover=()=>{ const st=new Set(LD_STEMS(lines.map(l=>l.join(' ')).join(' ')));
+    for(const h of R.sets){ let n=0; h.forEach(w=>{ if(st.has(w)) n++; }); if(n>=2&&n/h.size>=0.6) return h; } return null; };
+  for(let g=0;g<200;g++){ const h=cover(); let best=null, bn=0;
+    if(h) lines.forEach((l,a)=>l.forEach((x,b)=>{ const n=LD_STEMS(x).filter(w=>h.has(w)).length; if(n>bn){ bn=n; best=[a,b]; } }));
+    else lines.forEach((l,a)=>l.forEach((x,b)=>{ if(!best&&vetRung(x,R)) best=[a,b]; }));
+    if(!best) break; lines[best[0]].splice(best[1],1); cutAt.add(best[0]); }
+  /* задет пункт плана способа — план убирается целиком (план с дырами путает: читается как ответ про другой шаг) */
+  if([...cutAt].some(a=>plan.has(a))) plan.forEach(a=>{ lines[a]=[]; });
+  return lines.map(l=>l.join(' ')).filter(l=>l.trim()&&!/^\*\*[^*]+\*\*\s*$/.test(l.trim())&&!/^\d+\.\s*$/.test(l.trim())).join('\n').trim(); }
+const RFLAT=t=>String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9₀-₉′″α-ω]+/g,' ').trim();   /* дословное сравнение — без знаков */
+const LD_STEMS=t=>String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9₀-₉′″]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6));   /* корни — как ladder рантайма агента */
 let THEO=null;
 function theoremsKnown(){ if(THEO) return THEO; const t=norm(KB.text(),true); THEO=t; return t; }
 function badTheorem(text){ const out=[]; String(text).replace(/теорем\p{L}*\s+((?:о|об)\s+)?([\p{L}-]+(?:\s+[\p{L}-]+)?)/giu,(m,o,w)=>{ const ws=norm(w).split(' ').filter(x=>x.length>3).map(x=>x.slice(0,Math.max(4,x.length-3)));
@@ -330,4 +403,4 @@ function cacheKey(C,st,q){ const vis=C.kind==='topic'?(st.mode==='try'&&!st.rev?
 /* ── сложность → модель: лёгкая по умолчанию; старшая — для проверки своего решения, сравнения способов и второго «не понимаю» ── */
 function wantsHeavy(cls,hist){ return !!(cls.own||cls.c==='simpler'&&(hist||[]).some(h=>RX.simpler.test(h.q||''))); }
 
-module.exports={hiddenOf,vetHidden,fallbackAnswer,whichStep,contentWords,norm,classify,localAnswer,termAnswer,quizOf,quizText,quizCheck,labelSet,badLabels,badTheorem,badStep,vetFacts,cacheKey,wantsHeavy,guardText,visible,RX,GUARD};
+module.exports={hiddenOf,vetHidden,rungOf,vetRung,guardLocal,termQuery,termStrict,fallbackAnswer,whichStep,contentWords,norm,classify,localAnswer,termAnswer,quizOf,quizText,quizCheck,labelSet,badLabels,badTheorem,badStep,vetFacts,cacheKey,wantsHeavy,guardText,visible,RX,GUARD};

@@ -38,6 +38,7 @@ function create(o){ o=o||{}; const store=o.store, now=o.now||Date.now, P=Object.
   async function learn(fb,outs){ fb=fb||new Map(); outs=outs||new Map(); const t=now(), out={rows:0, rewarded:0, bandit:{n:0,r:0}, hold:{n:0,r:0}, expired:0};
     const c=(await store.get('ag_cfg',CFG))||{id:CFG,cells:{},n:0}; c.cells=c.cells||{};
     for(const d of AS.days(t-P.maxAge,t)){ for(const x of await store.query(AS.IX,'sty|'+d)){ if(x.done) continue; out.rows++;
+      if(x.sa==='off'){ await store.put(AS.IX,Object.assign({},x,{done:1,rw:null})); continue; }   /* откат по подгруппе: не выбор бандита и не контроль */
       let r=null; const v=fb.has(String(x.r))?fb.get(String(x.r)):x.fb===1||x.fb===-1?x.fb:undefined, oc=outs.get(String(x.r));
       if(v===1) r=1; else if(v===-1||x.rep) r=0;
       else if(oc===0||oc===1) r=oc;

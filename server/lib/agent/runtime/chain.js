@@ -10,7 +10,7 @@
      Проверка ответа (q.check у вызова, без второй модели): вызывающий возвращает причину ('bad_json' | 'bad_out' | 'guard') или null.
        Пустой, обрезанный (finish = length) или не по-русски (если q.ru) — 'bad_out' здесь же. 'guard' — мягкий провал: не больше
        AGENT_GUARD_HOPS (1) переходов; если ниже никто не ответил — отдаётся первый такой черновик (фильтры после модели его режут, как раньше).
-     Бюджет: AGENT_RUB_DAY (300 ₽/сутки на всех), AGENT_RUB_USER (5 ₽/сутки на студента). От 80 % (AGENT_RUB_SOFT) любого из двух —
+     Бюджет: AGENT_RUB_DAY (700 ₽/сутки на всех — rubcap.RUB_DAY_DEF, одно значение с route.js), AGENT_RUB_USER (5 ₽/сутки на студента). От 80 % (AGENT_RUB_SOFT) любого из двух —
        ступени по возрастанию цены; от 100 % — ни одной модели (шаблоны / правила). Счёт — rub() из models.js, store.incr 'ratelimit'.
      Срок хода: AGENT_TURN_MS (12 с) на все вызовы хода; модель, упавшая в этом ходе, до конца хода не вызывается.
    Журнал хода (trace.ladder) — без текста студента: роль, какая ступень ответила, почему ушли с предыдущих, мс, ₽.
@@ -48,7 +48,7 @@ function badOut(r,q){ const t=String(r&&r.content||'').trim(), calls=r&&r.tool_c
 function create(o){ o=o||{}; const env=o.env||process.env, now=o.now||Date.now, clk=o.clock||Date.now, store=o.store||null, wait=o.wait||(ms=>new Promise(r=>setTimeout(r,ms)));
   const P={fails:num(env.AGENT_MODEL_FAILS,5), rate:0.3, win:5*60e3, minWin:10, open:num(env.AGENT_MODEL_OPEN_MS,120e3),
     ms:{planner:num(env.AGENT_PLANNER_MS,8000), reader:num(env.AGENT_READER_MS,4000)}, turnMs:num(env.AGENT_TURN_MS,12000), hops:num(env.AGENT_GUARD_HOPS,1),
-    day:num(env.AGENT_RUB_DAY,300), user:num(env.AGENT_RUB_USER,5), soft:num(env.AGENT_RUB_SOFT,0.8), backoff:num(env.AGENT_RETRY_MS,150)};
+    day:num(env.AGENT_RUB_DAY,require('./rubcap').RUB_DAY_DEF), user:num(env.AGENT_RUB_USER,5), soft:num(env.AGENT_RUB_SOFT,0.8), backoff:num(env.AGENT_RETRY_MS,150)};
   const N={planner:names(env,'planner'), reader:names(env,'reader')};
   const fns={}; const fn=name=>fns[name]||(fns[name]=o.mk(name));
   const price=n=>{ const p=M.prices(env)[M.short(n)]||{in:1,out:1}; return p.in+p.out; };

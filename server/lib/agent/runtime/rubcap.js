@@ -26,4 +26,7 @@ function create(o){ o=o||{}; const store=o.store, now=o.now||Date.now;
 /* ₽ ответа: ход рантайма (trace.rub) или вопрос (trace.rub + T4 trace.model.rub + сэндвич trace.sw.rub, включая Haiku) */
 function rubOf(tr){ tr=tr||{}; return (+tr.rub||0)+(tr.model&&+tr.model.rub||0)+(tr.sw&&+tr.sw.rub||0); }
 
-module.exports={create, rubOf, dayMsk, endMsk};
+/* единое значение AGENT_RUB_DAY по умолчанию — для потолка (route.js) и бюджета лестницы (chain.js); прод задаёт своё в club.yml */
+const RUB_DAY_DEF=700;
+
+module.exports={create, rubOf, dayMsk, endMsk, RUB_DAY_DEF};

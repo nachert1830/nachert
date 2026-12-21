@@ -40,3 +40,14 @@ test('по HTTP: normal — настроенные модели; от 80 % — �
     assert.strictEqual(called.length,0,'off: ни одной модели'); assert.strictEqual(H.planner.calls+H.reader.calls,n0);
   } finally { await H.close(); }
 });
+
+test('AGENT_RUB_DAY по умолчанию одно и то же в route.js и chain.js; соль без секретов на проде — предупреждение, не падение', ()=>{
+  const RC=require('../lib/agent/runtime/rubcap'), CH=require('../lib/agent/runtime/chain');
+  assert.strictEqual(ROUTE.fromEnv({}).rubDay,RC.RUB_DAY_DEF);
+  const src=require('fs').readFileSync(require('path').join(__dirname,'../lib/agent/runtime/chain.js'),'utf8');
+  assert.match(src,/day:num\(env\.AGENT_RUB_DAY,require\('\.\/rubcap'\)\.RUB_DAY_DEF\)/);
+  const log=[]; assert.strictEqual(ROUTE.saltOf({},m=>log.push(m)),undefined); assert.strictEqual(log.length,0,'вне прода молчит');
+  assert.strictEqual(ROUTE.saltOf({NODE_ENV:'production'},m=>log.push(m)),undefined); assert.match(log[0]||'',/ВНИМАНИЕ.*AGENT_HASH_SALT/);
+  assert.strictEqual(typeof ROUTE.saltOf({NODE_ENV:'production',YDB_SECRET:'x'}),'string');
+  assert.ok(CH);
+});

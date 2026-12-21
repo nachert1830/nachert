@@ -36,7 +36,9 @@ function agent(o){ o=o||{}; const st=o.st||memoryStore(), c={t:Date.parse('2026-
   const env=Object.assign({AGENT_ASK:'1', AGENT_ASK_SW:'model', AGENT_FOREIGN:'1', AGENT_FOREIGN_ROLES:'und,narr', PROXYAPI_KEY:'test-key', AGENT_FOREIGN_TIMEOUT:'900'},o.env||{});
   const cfg={on:true, ask:true, askSw:'model', askNarr:o.narr!==false, askTimeout:2000, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6, foreign:FR.cfgOf(env)};
   const G=ROUTE.agent({store:st, now:()=>c.t, cfg, models:{reader, planner}, pxHttp:P.http});
-  const ask=(C,k,text,sid,x)=>{ c.t+=6e4; ctxNow={C, k, sel:x&&x.sel}; P.ctx(ctxNow); return G.ask.turn(Object.assign({C, k, mode:'try', text, sid:sid||'s1'},x||{})); };
+  /* единый сторож (lib/llm-gate.js): Haiku — только при согласии моста; ученик s1 по умолчанию согласился (запись моста с текущей версией текста) */
+  let seeded=!!o.noConsent; const BR=require('../lib/agent/bridge'), seed=async()=>{ if(seeded) return; seeded=true; await st.put('ag_ix',{h:'cons|s1', r:'0', sid:'s1', ver:BR.CONSENT.ver, at:c.t, scope:BR.CONSENT.scope}); };
+  const ask=async(C,k,text,sid,x)=>{ await seed(); c.t+=6e4; ctxNow={C, k, sel:x&&x.sel}; P.ctx(ctxNow); return G.ask.turn(Object.assign({C, k, mode:'try', text, sid:sid||'s1'},x||{})); };
   return {G, st, n, P, ask}; }
 
 test('флаг AGENT_FOREIGN: по умолчанию выкл.; без ключа выкл.; FOREIGN_AI не смотрится и не включается; ключа нет в JSON конфигурации; club.yml и KEEP_VARS',()=>{
@@ -135,7 +137,9 @@ test('₽ по фактическим токенам Haiku (кэш промпт�
   const call=FR.create(FR.cfgOf({AGENT_FOREIGN:'1', AGENT_FOREIGN_ROLES:'und,narr', PROXYAPI_KEY:'test-key'}),{http:async(url,opt)=>{ const b=JSON.parse(opt.body); P.ctx({C:T.taskOf({id:'perp', seed:2, k:3, mode:'try'}), k:3}); return P.http(url,opt); }});
   const H=await E.serve({keep:false, planner:FK.narrator('good'), foreign:call, cfg:{agent:{on:true, ask:true, askSw:'model', askNarr:true, askTimeout:2000, bridge:true, perHour:1e6, perDay:1e6, perAll:1e6, evHour:1e6,
     foreign:FR.cfgOf({AGENT_FOREIGN:'1', AGENT_FOREIGN_ROLES:'und,narr', PROXYAPI_KEY:'test-key'})}}});
-  try{ const S=await H.enroll(1,7.3e6); const x=await H.http(S[0],'POST','/api/agent/turn',{task:{id:'perp', seed:2}, k:3, mode:'try', text:'как построить точку 1'}); assert.equal(x.status,200);
+  try{ const S=await H.enroll(1,7.3e6), BR=require('../lib/agent/bridge');
+    assert.equal((await H.http(S[0],'POST','/api/agent/consent',{ver:BR.CONSENT.ver, scope:BR.CONSENT.scope})).status,200);   /* сторож: Haiku — только с согласием моста */
+    const x=await H.http(S[0],'POST','/api/agent/turn',{task:{id:'perp', seed:2}, k:3, mode:'try', text:'как построить точку 1'}); assert.equal(x.status,200);
     const rows=(await H.c.store.scan('ag_ix')).filter(y=>/^tday\|/.test(y.h)&&y.ask); assert.equal(rows.length,1);
     assert.equal(rows[0].hu,1); assert.equal(rows[0].hn,1); assert.equal(rows[0].hf,0); assert.ok(rows[0].rub>0);
     assert.doesNotMatch(JSON.stringify(rows[0]),/точку|построить/); }
