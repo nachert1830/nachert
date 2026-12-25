@@ -57,15 +57,15 @@ function rateRows(t,r,hints){ if(!T.test(String(t||''))||!(r===0||r===1||r===2))
 
 function create(D){ D=D||{};
   var F=D.fetch, api=D.api||function(){ return ''; }, tok=D.tok||function(){ return ''; }, defer=D.defer||function(f){ setTimeout(f,1500); };
-  var cfg=null, cfgP=null, qOut=[], qEv=[], at=null, here=null, subs=[], timer=0, sent=0;
+  var cfg=null, cfgP=null, qOut=[], qEv=[], at=null, here=null, subs=[], timer=0, sent=0, down=0, cfgAt=0;
   function base(){ var a=String(api()||'').replace(/\/$/,''), t=String(tok()||''); return a&&/^[A-Za-z0-9_-]{20,64}$/.test(t)?{a:a, t:t}:null; }
   function req(method,path,body,keep){ var b=base(); if(!b||!F) return Promise.resolve(null); sent++;
     var h={authorization:'Bearer '+b.t}; if(body!==undefined) h['content-type']='application/json';
     return Promise.resolve().then(function(){ return F(b.a+path,{method:method, headers:h, body:body===undefined?undefined:JSON.stringify(body), credentials:'omit', cache:'no-store', keepalive:!!keep}); })
-      .then(function(r){ if(!r||!r.ok) return null; return r.json().catch(function(){ return null; }); }).catch(function(){ return null; }); }
-  /* конфиг: один раз; без входа — даже не спрашиваем */
-  function conf(){ if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, agent:0, bridge:0, ask:0});
-    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0, xfer:xferOf(d.xfer), help:d.help===1&&d.agent===1&&d.out===1?1:0, hush:num(d.hush)?d.hush:0}:{out:0, agent:0, ok:0, bridge:0, ask:0, xfer:null, help:0, hush:0}; return cfg; });
+      .then(function(r){ down=!r||r.status>=500?1:0; if(!r||!r.ok) return null; return r.json().catch(function(){ return null; }); }).catch(function(){ down=1; return null; }); }
+  /* конфиг: один раз; без входа — даже не спрашиваем. Сервер не ответил (холодный старт, метро) — спросим ещё, но не чаще раза в минуту */
+  function conf(){ if(cfg&&cfg.ok===0&&Date.now()-cfgAt>6e4) cfg=cfgP=null; if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, agent:0, bridge:0, ask:0});
+    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfgAt=Date.now(); cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0, xfer:xferOf(d.xfer), help:d.help===1&&d.agent===1&&d.out===1?1:0, hush:num(d.hush)?d.hush:0}:{out:0, agent:0, ok:0, bridge:0, ask:0, xfer:null, help:0, hush:0}; return cfg; });
     return cfgP; }
   /* помощь у шага (agent-help.js): где студент, исход, предложение сервера; включена — предложение показывает она одна */
   function toHelp(type,x){ if(D.help) conf().then(function(c){ if(c.help===1) D.help(type,x,c); }); }
@@ -129,6 +129,7 @@ function create(D){ D=D||{};
     cfg:function(){ return conf().then(function(c){ return {agent:c.out===1&&c.agent===1?1:0, ask:c.out===1&&c.ask===1?1:0, bridge:c.out===1&&c.bridge===1?1:0}; }); },
     /* помощь у шага и память (AGENT_HELP): ответ сервера или null (выключено, нет связи) */
     help:function(b){ return conf().then(function(c){ return c.help===1?req('POST','/api/agent/help',b):null; }); },
+    up:function(){ return !down; },   /* последний запрос дошёл: без связи помощь не предлагаем */
     today:function(){ return conf().then(function(c){ return c.help===1?req('GET','/api/agent/today'):null; }); },
     onUi:function(cb){ if(typeof cb==='function') subs.push(cb); return function(){ subs=subs.filter(function(x){ return x!==cb; }); }; },
     consent:function(){ return conf().then(function(c){ return c.bridge?req('GET','/api/agent/consent'):null; }); },

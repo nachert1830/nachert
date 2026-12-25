@@ -49,6 +49,8 @@ async function stand(o){ o=o||{};
       if(X.page.url()==='about:blank') await X.page.goto(W.base+'new/#/'); await X.page.evaluate(t=>{ localStorage.setItem('lk_tok',t); sessionStorage.clear(); },H.token); return H.token; },
     async open(hash){ await X.page.goto(W.base+'new/?t='+Math.random().toString(36).slice(2,7)+hash); await X.page.waitForFunction(()=>window.Marmelad&&window.RK3P,null,{timeout:30000}); },
     async tick(ms){ c.clock.t+=ms; await X.ctx.clock.runFor(ms); },
+    /* быстрая перемотка: каждый отложенный вызов — не больше раза (tick прогоняет и каждый кадр) */
+    async jump(ms){ c.clock.t+=ms; await X.ctx.clock.fastForward(ms); await X.ctx.clock.runFor(100); c.clock.t+=100; },
     async days(n){ c.clock.t+=n*DAY; await X.ctx.clock.fastForward(n*DAY); },
     /* новый браузер того же студента (без localStorage) */
     async fresh(){ await X.ctx.close(); X=await context(); return X.page; },
