@@ -8,8 +8,10 @@
      под этим адресом не меняется;
    · модули пульта, кабинета и голограммы (/me/, /lk/, /hands/ кроме vendor) и остальные страницы — как раньше: сначала сеть
      (иначе старые и новые файлы смешиваются), без сети — копия.
+   · 25.12: список ниже — для несобранного сайта; на витрине сборка (tools/site-build.js, swList) ставит вместо отдельных ядер то, что страница
+     действительно подключает: связки и поздние части new/b/<хэш>. Поэтому после первого же захода без сети открываются все разделы.
    Новая версия этого файла (C) стирает старый кэш целиком: страница и её файлы никогда не берутся из разных выпусков кэша. */
-const C='nachert-v174';
+const C='nachert-v175';
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(C).then(c=>c.addAll(['./new/','./manifest.webmanifest','./icon-192.png','./apple-touch-icon.png','./kernel/dz.js','./kernel/prep.js','./prep/engine.js','./prep/x.js','./prep/x-b.js','./prep/t.js','./prep/base.js','./prep/sm.js','./prep/more.js','./prep/rest.js','./prep/space.js','./prep/plans.js','./prep/world.js','./dz/ng/lib.js','./dz/ng/1/variants.js','./dz/ng/1/method.js','./dz/ng/1/solver.js','./dz/ng/2/variants.js','./dz/ng/2/method.js','./dz/ng/2/solver.js','./dz/ng/3/variants.js','./dz/ng/3/method.js','./dz/ng/3/solver.js','./dz/ng/4/variants.js','./dz/ng/4/method.js','./dz/ng/4/surf.js','./dz/ng/4/solver.js','./dz/ng/5/variants.js','./dz/ng/5/method.js','./dz/ng/5/solver-cone.js','./dz/ng/5/solver.js','./dz/ig/2/variants.js','./dz/ig/3/variants.js','./dz/ig/3/method.js','./dz/ig/3/models.js','./dz/ig/4/variants.js','./dz/ig/4/method.js','./dz/ig/4/models.js','./dz/ig/4/steps.js','./dz/ig/5/variants.js','./dz/ig/5/method.js','./dz/ig/5/models.js','./dz/ig/8/variants.js','./dz/ig/8/method.js','./dz/ig/8/models.js','./kernel/sheet.js','./dz/deck.css','./dz/deck.js'])).then(()=>self.skipWaiting())); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 const put=(r,res)=>{ if(res&&res.ok&&res.type==='basic'){ const cp=res.clone(); caches.open(C).then(c=>c.put(r,cp)).catch(()=>{}); } return res; };

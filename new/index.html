@@ -5821,7 +5821,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=59">
-<link rel="stylesheet" href="loader.css?v=5"><script src="pii.js?v=2"></script><script src="loader.js?v=4"></script>
+<link rel="stylesheet" href="loader.css?v=6"><script src="pii.js?v=2"></script><script src="loader.js?v=4"></script>
 <link rel="stylesheet" href="rk3sale.css?v=12">
 </head>
 <body>
@@ -31664,7 +31664,7 @@ function parseHash(h){
   const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach','offline','cab','pro'].includes(p[0])?p[0]:'home';
   return {s,tab:p[1]||null,item:p[2]||null,sub:p[3]||null,extra:p[4]||null};
 }
-function nav(h){ if(location.hash!==h){ try{ location.hash=h; }catch(e){} } route(); }
+function nav(h){ if(location.hash!==h){ try{ location.hash=h; }catch(e){} if(window.__lz&&!__lz.ok()) return; } route(); }   /* __lz (сборка, поздние части): код раздела ещё в пути — страницу отрисует hashchange, когда он придёт */
 /* переадресация с несуществующего адреса: заменяем запись истории, чтобы «Назад» не возвращал на битый адрес */
 function redir(h){ try{ history.replaceState(null,'',h); }catch(e){ try{ location.replace(h); }catch(e2){} } REDIR=true; route(); REDIR=false; }
 function route(){
@@ -32712,10 +32712,10 @@ const SXART=(function(){
     CUR.forEach(cu=>{ let seg=[]; const flush=()=>{ if(seg.length>1){ ctx.lineCap='round'; ctx.beginPath(); seg.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p)); ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.lineWidth=6*lw; ctx.stroke(); ctx.strokeStyle='#e0202e'; ctx.lineWidth=3.4*lw; ctx.stroke(); } seg=[]; };
       cu.forEach(o=>{ if(vis(o.nc)>-.2&&vis(o.ny)>-.05) seg.push(pr(rot(o.p))); else flush(); }); flush(); }); }
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, TH0=.18;
-  function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false; const t0=performance.now();
+  function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false,t0=performance.now();
     const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
     const th=t=>TH0+.42*Math.sin(2*Math.PI*((t-t0)/1000)/T);   /* покачивается ±24°: обе кривые всё время на виду */
-    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,th(t)); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,th(t)); } if(window.STILL&&STILL.hold(p=>{ t0+=p; if(seen&&!raf) raf=requestAnimationFrame(draw); })) return; if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,TH0);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,th(performance.now())); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
@@ -32766,7 +32766,7 @@ const IG5ART=(function(){
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false,t0=performance.now();
     const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); cv._d=d; cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
-    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); } if(window.STILL&&STILL.hold(p=>{ t0+=p; if(seen&&!raf) raf=requestAnimationFrame(draw); })) return; if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,-.5);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,-.5+2*Math.PI*((performance.now()-t0)/1000)/T); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
@@ -39547,14 +39547,15 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/lib/rk3engine.js?v=4" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
-<script src="gem.js?v=5" defer></script>
+<script src="gem.js?v=6" defer></script>
 <script src="shell.js?v=6" defer></script>
 <script src="red.js?v=14" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=12" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<script src="blue.js?v=8" defer></script>
+<script src="blue.js?v=9" defer></script>
 <script src="boot.js?v=2" defer></script>
+<script src="still.js?v=1" defer></script><!-- покой: украшения замирают, когда студент ничего не делает -->
 </body>
 </html>
