@@ -90,6 +90,7 @@ OPE по журналу наград считает оценку. Окно по�
 | `AGENT_HOLD` | 10 (в выпуске с 25.12 — 0, решение владельца: агент у каждого; автооткат по вреду без контроля не считается) | holdout внутри доли, %: без агента, контроль выключателя вместе с учениками вне доли | `agent-close.test.js` |
 | `AGENT_ENGAGE` | пусто = по двойнику | механики вовлечения в живом ответе: пусто — `boss, recap, streak, norm`; `off` — все выкл.; список — ровно эти | `agent-close.test.js` |
 | `AGENT_NAV`, `AGENT_EXAM_AT` | выкл. / +14 сут | навигатор к РК (`ui.route`) и дата РК | `agent-close.test.js`; двойник не подтвердил — выкл. |
+| `AGENT_HELP` | выкл. (в выпуске — 1) | помощь в точке затруднения и память студента (`help.js`, `new/agent-help.js`), без модели; откат — `AGENT_HELP=0` | путь в браузере на стенде `server/test/agent-stand.js` |
 | `AGENT_HASH_SALT` | из секрета | соль псевдонимов; пусто — HMAC-SHA256(`YDB_SECRET`, `agent-salt-v1`) | `agent-close.test.js` |
 | `AGENT_BRIDGE` | выкл. | согласие и мост лаборатория → ученик (`/api/agent/consent`, `/bridge`) | `agent-bridge.test.js`, сквозной тест |
 | `AGENT_FEAT_OFF` | пусто | выключить части признаков (`gaming, stuck, leave, fatigue, recall, cell`) без выкладки | `agent-ui.test.js` |
