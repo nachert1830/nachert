@@ -107,11 +107,17 @@ function buildUnits(){ var L=[];
   VOC={}; var addW=function(t){ String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).forEach(function(w){ if(w.length>=4) VOC[w]=(VOC[w]||0)+1; }); };
   L.forEach(function(u){ addW(u.title); addW((u.kw||[]).join(' ')); addW(u.short); addW(strip(u.html||'')); });
   (GE()?GE().CAT:[]).forEach(function(c){ addW(c.kw.join(' ')); }); Object.keys(INT).forEach(function(k){ addW(INT[k].join(' ')); }); SITE.forEach(function(x){ addW(x.kw.join(' ')); });
-  U=L; SX=null; return L; }
+  U=L; SX=null; KS=null; return L; }
 function units(){ return U||buildUnits(); }
-/* совпадение корней: точное или по началу (морфология: «проекци» ~ «проекций») */
-function hit(w,arr){ for(var i=0;i<arr.length;i++){ var a=arr[i]; if(a===w) return 1; if(w.length>=5&&a.length>=5&&(a.indexOf(w.slice(0,5))===0)) return 0.7; } return 0; }
-function search(q,kind){ var qs=stemsOf(q).filter(function(w){return !/^(как|что|где|покаж|построй|найд|объясн|почему|зачем)/.test(w);}); if(!qs.length) return [];
+/* язык реплик (new/mm/talk.js): обычные слова, совпавшие с терминами по корню («нормально», «прямо», «точно», «короче»), и мат в поиск не идут */
+var TK=function(){ return window.MMTALK||null; };
+var cl=function(q){ var T=TK(); return T?T.clean(q):String(q||''); };
+/* совпадение корней: точное или по началу (морфология: «проекци» ~ «проекций»); расходятся больше чем на конец — это разные слова («расстроен» ≠ «расстояние») */
+function near(w,a){ if(w.length<5||a.length<5) return false; var n=Math.min(w.length,a.length), i=0; while(i<n&&w[i]===a[i]) i++; return i>=5&&i>=n-1; }
+function hit(w,arr){ for(var i=0;i<arr.length;i++){ var a=arr[i]; if(a===w) return 1; if(near(w,a)) return 0.7; } return 0; }
+/* знает ли курс слово: корень есть в названиях и ключах тем (не в текстах) */
+var KS=null; function known(w){ units(); if(!KS){ KS={}; U.forEach(function(u){ if(u.kind==='learned') return; u.ks.forEach(function(k){ KS[k]=1; }); }); KS._=Object.keys(KS); } var t=stemsOf(w)[0]; return !!t&&(!!KS[t]||hit(t,KS._)>0); }
+function search(q,kind){ q=cl(q); var qs=stemsOf(q).filter(function(w){return !/^(как|что|где|покаж|построй|найд|объясн|почему|зачем)/.test(w);}); if(!qs.length) return [];
   var raw=' '+String(q).toLowerCase().replace(/ё/g,'е')+' ', nav=/(^|\s)(где|куда|как открыть|как попасть|как включить|как сохранить)(\s|$)/.test(raw);
   var tot=qs.reduce(function(s,w){return s+(IDF[w]||Math.log(1+(IDF._n||100)));},0), qg=tri(qs.join(' '));
   return units().filter(function(u){return !kind||u.kind===kind;}).map(function(u){ var s=0; qs.forEach(function(w){ var idf=IDF[w]||Math.log(1+(IDF._n||100)), k=hit(w,u.ks), t=k?0:hit(w,u.ts); s+=idf*(k*3+t*0.8); });
@@ -243,7 +249,7 @@ function cam3d(c){ if(!c) return false; var g=function(f){try{return f();}catch(
   if(window.IG3D&&g(function(){return IG3D.ready();})){ if(c==='orbit') return g(function(){return IG3D.tour();}); if(typeof c==='string') return g(function(){return IG3D.view(c);}); }
   return false; }
 var CTX=function(){return SS.get('mm_ctx',null);};
-function remember(ans,q){ if(ans&&ans.unit) SS.set('mm_ctx',{unit:ans.unit,q:q,t:Date.now(),params:ans.params||null}); }
+function remember(ans,q){ if(ans&&ans.unit){ var c=CTX()||{}, keep=c.unit===ans.unit; SS.set('mm_ctx',{unit:ans.unit,q:q,t:Date.now(),params:ans.params||null,a:c.a||'',used:keep?c.used||[]:[],hist:c.hist||[],cloud:0}); } }
 /* ── главный вход ── */
 /* ── опечатки и сокращения: «пряммой» → «прямой», «растояние» → «расстояние», «вар» → «вариант».
    Слово, которого нет в словаре курса, заменяется ближайшим словарным (расстояние Левенштейна ≤ 1, для длинных ≤ 2);
@@ -252,7 +258,7 @@ var ABBR={'вар':'вариант','варик':'вариант','домашк�
 function lev(a,b,max){ if(Math.abs(a.length-b.length)>max) return max+1; var p=[],i,j; for(j=0;j<=b.length;j++) p[j]=j;
   for(i=1;i<=a.length;i++){ var c=[i], m=i; for(j=1;j<=b.length;j++){ c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(c[j]<m) m=c[j]; } if(m>max) return max+1; p=c; } return p[b.length]; }
 var FIX={};
-function fixWord(w){ if(w.length<5||VOC[w]||/\d/.test(w)) return w; if(FIX[w]!=null) return FIX[w];
+function fixWord(w){ if(w.length<5||VOC[w]||/\d/.test(w)||TK()&&TK().isDecoy(w)) return w; if(FIX[w]!=null) return FIX[w];
   var max=w.length>=10?2:1, best=w, bd=max+1, bf=0;
   /* сначала — схлопнуть удвоенные буквы («пряммой») */
   var col=w.replace(/(.)\1+/g,'$1'); if(VOC[col]){ FIX[w]=col; return col; }
@@ -283,7 +289,50 @@ function brief(a,q){ if(!a||!a.d||!SHORTV[a.via]||!window.MMSMART||!smartOn()) r
   var d=ans?'<p><b>Ответ:</b> '+esc(MMSMART.brief(base.replace(/^Ответ:\s*/,''),220))+'</p>':'<p>'+(a.via==='term'?'<b>'+esc(a.t)+'.</b> ':'')+esc(MMSMART.brief(base.replace(new RegExp('^'+String(a.t||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\.\\s*'),''),240))+'</p>';
   var acts=full.actions.filter(function(x){return x.pri;}).slice(0,1).concat([{label:'Подробнее',do:{t:'more',k:k}}]).concat(full.actions.filter(function(x){return !x.pri&&!(x.do&&x.do.t==='quiz');}).slice(0,1));
   return Object.assign({},a,{d:d,actions:acts,full:k}); }
-function ask(q,o){ var a=ask0(q,o); return toAgent(q,o,a)||brief(a,q); }
+function ask(q,o){ return converse(q,o||{}); }
+/* ═══ РАЗГОВОР (new/mm/talk.js) ═══
+   Реплика о самом ответе («объясни нормально», «проще», «а почему», «ты не ответил», мат) — про прошлый ответ, а не поиск по словам.
+   Каждая следующая попытка — другим способом: проще → пример → по шагам → наводящий вопрос. Способы кончились или прошлый ответ дала
+   модель — null: вопрос с прошлым обменом уходит серверу (MM.deep). Тот же ответ второй раз подряд не показывается никогда.
+   Память — sessionStorage mm_ctx {unit, q, a — что студент видел последним, used — какими способами уже объясняли, hist — 4 хода, cloud}. */
+var FRESH=30*60e3, SAMEOK={cam:1,route:1,quiz:1,scene:1};
+var live=function(){ var c=CTX(); return c&&Date.now()-c.t<FRESH?c:null; };
+var plain=function(a){ return strip(String(a&&a.d||'').replace(/<details[\s\S]*?<\/details>/g,' ')); };
+function note(a,q){ if(!a) return a; var c=CTX()||{}, tx=plain(a).slice(0,700), h=(c.hist||[]).concat(tx?[{q:String(q).slice(0,300),a:tx}]:[]).slice(-4);
+  var used=(c.used||[]).slice(); if(a.way&&used.indexOf(a.way)<0) used.push(a.way);
+  SS.set('mm_ctx',{unit:a.unit!==undefined?a.unit:c.unit||null,q:a.via==='talk'?c.q||q:q,t:Date.now(),params:a.params||(a.unit===c.unit?c.params:null)||null,a:tx,used:used,hist:h,cloud:a.via==='cloud'||a.cloud?1:0}); return a; }
+/* страница с шагом задачи: опора для «почему так?» есть на сервере (stepOf) */
+function pageStep(o){ if(/^((ng|ig)\d:\d{1,2}:\d{1,2}|task:(ig)?\d{1,3}:\d{1,2})$/.test(String(o&&o.where||''))) return true; var P=window.MMS?g(function(){ return MMS.page(); }):null; return !!(P&&(P.g!=null||P.step!=null)&&(P.dz&&P.v||P.tid)); }
+/* нет темы — один короткий вопрос с вариантами */
+function which(R,o){ var dz=/#\/(ng|ig)(\d)(?!\d)/.exec(String(o&&o.where||g(function(){return location.hash;})||'')), d=dz?dz[1]+dz[2]:'';
+  var L=d&&unitBy('dz:'+d)?[['Суть этого задания','dz:'+d],['Частые ошибки','dz:'+d+':err'],['Вопросы защиты','dz:'+d+':def']]:[['С чего вообще начать','lib:where-start'],['Не понимаю эпюр','gl:Эпюр (комплексный чертёж)'],['Длина отрезка','geo:segment']];
+  return {t:'Про что именно?',d:'<p>'+(R&&R.angry?'Разберёмся спокойно. ':'')+'Назови тему или шаг — или выбери:</p>',via:'talk',way:'which',clarify:true,conf:0.9,sources:[],unit:null,actions:L.filter(function(x){return unitBy(x[1]);}).map(function(x){ return {label:x[0],do:{t:'unit',id:x[1],unit:x[1],q:x[0]}}; })}; }
+var LEAD={angry:['Согласен, объяснил плохо. Скажу иначе.','Опять не помогло — зайду с другой стороны.','Понял, так не заходит. Разберём по кусочкам.','Давай найдём, где застряло.'],
+  simple:'Проще:',example:'На примере:',steps:'По шагам:',ask:'Проверим, где застряло.'};
+function render(way,u,last,R){ var acts=[], d='', G=GE();
+  /* построение годится примером, только если оно про эту тему (по названию), а не про слово из определения */
+  var dm=u.kind==='construct'?u.demo:G&&G.which(u.title)&&G.which(u.title).sc>=2?u.demo:null;
+  if(way==='example'&&dm&&G){ var c=G.build(dm,{}); if(!c) return null; acts=[stageAct(dm,last.params||{},'Показать в 3D и на эпюре')]; d='<p>Смотри на готовом построении «'+esc(c.title)+'»: '+esc(c.given||'')+'.</p><p>'+esc(c.answer.text)+'</p>'; }
+  else if(way==='steps'){ var S=u.steps&&u.steps.length?u.steps.map(function(s){ return strip(s.t); }):dm&&G?(G.build(dm,{})||{steps:[]}).steps.map(function(s){ return s.t; }):null; if(!S||S.length<2) return null;
+    d='<ol class="mm-steps">'+S.slice(0,7).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol>'; if(dm) acts=[stageAct(dm,last.params||{},'Пройти шаги в 3D')]; }
+  else if(way==='more'||way==='why'&&u.kind==='theory'){ if(!u.html) return null; d='<div class="mm-full">'+u.html+'</div>'; }
+  else if(way==='short'){ var f=(String(u.short||'').match(/^.*?[.!?](?=\s|$)/)||[''])[0]; if(!f||f.length>=strip(last.a).length*0.8) return null; d='<p>'+esc(f)+'</p>'; }
+  else return null;
+  return {t:u.title,d:d,via:'talk',way:way,conf:0.8,sources:srcOf(u),actions:acts,unit:u.id,params:last.params||null}; }
+function other(act,R,last){ var T=TK(), u=last&&last.unit&&unitBy(last.unit); if(!u||last.cloud) return null;
+  var L=T.ways(act,last.used||[]); for(var i=0;i<L.length;i++){ var a=render(L[i],u,last,R); if(a&&!T.same(plain(a),last.a||'')) {
+    var n=(last.used||[]).length, ld=R&&R.angry?LEAD.angry[Math.min(n,3)]:LEAD[L[i]]||''; if(ld) a.d='<p>'+esc(ld)+'</p>'+a.d; return a; } } return null; }
+function converse(q,o){ q=String(q||'').trim(); var T=TK(); if(!T){ var a0=ask0(q,o); return toAgent(q,o,a0)||brief(a0,q); }
+  var R=T.read(q,{known:known}), last=live(), a=null;
+  if(R.act&&!R.subj.length&&(q.length>=2||/^\?+$/.test(q))){
+    if(R.act==='ack') a={t:'Отлично',d:'<p>Хорошо. Захочешь закрепить — проверю тебя парой вопросов.</p>',via:'talk',conf:0.9,sources:[],actions:[{label:'Проверь меня',do:{t:'quiz',id:last&&/^th:/.test(last.unit||'')?last.unit:randTheory()}}],unit:last?last.unit:null};
+    else { if(last) a=other(R.act,R,last); if(!a&&!last&&!pageStep(o)) a=which(R,o); }
+    track('talk',{act:R.act,way:a&&a.way||'',angry:R.angry?1:0});
+    if(!a) return toAgent(q,o,null); }
+  else { a=ask0(q,o); var b=a&&brief(a,q);
+    if(b&&last&&last.a&&!SAMEOK[a.via]&&T.same(plain(b),last.a)){ track('repeat',{unit:a.unit||''}); a=other('other',R,last); if(!a) return toAgent(q,o,null); } }
+  var ag=toAgent(q,o,a); if(ag) return ag;
+  return note(brief(a,q),q); }
 /* ═══ T6 (AGENT_ASK, по умолчанию выкл.): вопрос по задаче — в шторку Мармелада (window.Marmelad.ask → /api/agent/turn) ═══
    Только когда: сервер включил вопросы (Marmelad.canAsk() — cfg.ask:1), студент на шаге задачи (Marmelad.here()), вызывающий умеет ждать ответ
    (o.remote — диалог MMD) и местный каскад не нашёл действия сайта (камера, переход, тренажёр, сцена, построение, сравнение — остаются здесь).
@@ -298,7 +347,7 @@ function agentTurn(x,local){ var M=window.Marmelad, p=M.here(); return Promise.r
 function toAgent(q,o,a){ if(!agentOn(o)) return null; if(a&&!AGQ[a.via]) return null; q=String(q||'').trim(); if(q.length<2) return null;
   var local=a?brief(a,q):null, where=String(o.where||g(function(){return location.hash;})||'');
   return {t:'Мармелад',d:'',via:'agent',conf:1,sources:[],actions:[],local:local,remote:function(){ return agentTurn({text:q,where:/^#\//.test(where)?where:undefined},local); }}; }
-function ask0(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; var q0=q; q=fixText(q); var SM0, SM=function(){ if(SM0===undefined) SM0=smart(q0,o); return SM0; };
+function ask0(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null; q=cl(q); if(q.length<2) return null; var q0=q; q=fixText(q); var SM0, SM=function(){ if(SM0===undefined) SM0=smart(q0,o); return SM0; };
   /* смысл уверенно указал не на построение — сцена и построения не перехватывают («скольки проекциями задаётся точка» — теория) */
   var SMother=function(geoId){ var s=SM(); return !!(s&&s.decision==='answer'&&s.top&&!/^geo:/.test(s.top.id)&&s.top.id!==geoId&&!(s.intent&&s.intent.deictic)); };
   /* 0. камера: открыто 3D — повернуть; нет — открыть построение прошлой темы и повернуть там */
@@ -396,6 +445,8 @@ function checkActs(L,P){ var ids={}; ((P&&P.objects)||[]).forEach(function(o){ i
     if(x.do==='highlight'||x.do==='focus') return !!ids[x.target]; if(x.do==='view') return x.target?!!ids[x.target]:/^(top|front|left|home|edge)$/.test(x.view||'');
     if(x.do==='step') return +x.k>=0&&(!P||P.n==null||+x.k<=P.n); return true; }).slice(0,4); }
 var DEEP_MS=25000;
+/* ответ модели — тоже ход разговора: тема прежняя, если это продолжение; способ, которым объяснила, — в used */
+function noteCloud(q,j,a){ var c=live(), fu=j.fu&&c; if(!TK()) return a; a.cloud=1; note(Object.assign({},a,{unit:fu?c.unit:a.unit,via:'cloud',way:j.way||null}),fu?c.q:q); return a; }
 /* 08.12, решение владельца: вопросы за границу не уходят. 13.12: старшая модель — Yandex AI Studio (РФ), как у Мармелада: снова включена.
    Только вместе с умным поиском (флаг mm_smart, по умолчанию выкл.); выключен — ответ «не нашёл» сразу */
 var DEEP=true, PREVX=null;   /* 14.12, решение владельца: старшая модель (Яндекс через рантайм Мармелада, сервер MM_YA=on) — вкл. и без умного поиска */
@@ -405,7 +456,9 @@ function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); va
   var PG=window.MMS?g(function(){return MMS.page();}):null, brief=PG&&window.MMS?g(function(){return MMS.brief(PG);}):null;
   var body={about:'free',q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true,stream:true,page:brief||undefined};
   /* 15.12: прошлый обмен со старшей моделью (15 мин) — «не понял», «а пример?» продолжают ту же тему */
-  if(PREVX&&Date.now()-PREVX.t<9e5) body.prev={q:PREVX.q,a:PREVX.a};
+  /* прошлый обмен — и местный ответ тоже: «не понял» после определения из словаря продолжает его */
+  var TC=live(), THQ=TC&&TC.hist||[]; if(THQ.length){ body.hist=THQ.slice(-4); body.prev={q:TC.q||THQ[THQ.length-1].q,a:THQ[THQ.length-1].a}; if(TC.used&&TC.used.length) body.used=TC.used.slice(0,8); }
+  else if(PREVX&&Date.now()-PREVX.t<9e5) body.prev={q:PREVX.q,a:PREVX.a};
   /* вошедший студент — с токеном: сервер считает дневной лимит */
   var hd={'content-type':'application/json',accept:'text/event-stream, application/json'}; try{ var tk=localStorage.getItem('lk_tok'); try{ tk=JSON.parse(tk)||tk; }catch(_){} if(tk&&/^[A-Za-z0-9_-]{20,64}$/.test(tk)) hd.authorization='Bearer '+tk; }catch(e){}
   /* отмена: новый вопрос (o.signal) или таймаут — ожидание не виснет */
@@ -427,8 +480,8 @@ function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); va
     if(!j.fu&&!j.step&&(j.verdict==='verified'||j.verdict==='general')){ var L=LS.get('mm_learned',[]); L.push({id:'loc'+Date.now().toString(36),q:String(q).slice(0,200),a:j.answer,demo:demo||null,local:1,t:Date.now()}); LS.set('mm_learned',L.slice(-200));
       if(j.topic){ var A=LS.get('mm_alias',[]); A.push({q:String(q).slice(0,200),to:j.topic}); LS.set('mm_alias',A.slice(-400)); } U=null; }
     track('cloud',{verdict:j.verdict,cached:!!j.cached,acts:ma.length});
-    return {t:'Ответ',d:'<p>'+esc(j.answer).replace(/\n+/g,'</p><p>')+'</p>',via:j.cached?'learned':'cloud',verdict:j.verdict,id:j.id,
-      sources:(j.sources||[]).map(function(s){return {kind:'kb',label:s};}).concat([{kind:'model',label:j.cached?'выучено (сверено ядром)':'старшая модель, сверено ядром'}]),actions:acts,unit:j.topic||null,auto:ma.length?{t:'model',list:ma}:undefined}; })
+    return noteCloud(q,j,{t:'Ответ',d:'<p>'+esc(j.answer).replace(/\n+/g,'</p><p>')+'</p>',via:j.cached?'learned':'cloud',verdict:j.verdict,id:j.id,
+      sources:(j.sources||[]).map(function(s){return {kind:'kb',label:s};}).concat([{kind:'model',label:j.cached?'выучено (сверено ядром)':'старшая модель, сверено ядром'}]),actions:acts,unit:j.topic||null,auto:ma.length?{t:'model',list:ma}:undefined}); })
     .catch(function(e){ clearTimeout(tm); if(outer&&outer.aborted) return {t:'',d:'',via:'none',aborted:true,sources:[],actions:[]};
       if(late) return {t:'Старшая модель не успела',d:'<p>Ответа нет '+Math.max(1,Math.round(lim/1000))+' с — я перестал ждать. Спроси короче или иначе: многое отвечу сам, без модели.</p>',via:'none',timeout:true,sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить владельца',href:'#/ask'}]};
       return {t:'Нет связи',d:'<p>Не дозвался сервера. Спроси иначе — многое отвечу без сети.</p>',via:'none',sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}}]}; }); }
@@ -464,7 +517,7 @@ function run(d,cb){ if(!d) return; if(d.t==='scene'&&window.MMS){ MMS.show(d.id,
 function safeHref(h){ h=String(h==null?'':h).trim(); return /^(#|\/(?!\/)|\.\.?\/|https:\/\/)/.test(h)?h:'#'; }
 function html(a){ if(!a) return ''; return (a.d||'')+((a.actions||[]).concat(a.alts||[]).length?'<div class="mm-act mm-do">'+(a.actions||[]).concat(a.alts||[]).map(function(x,i){ return x.href&&!x.do?'<a href="'+esc(safeHref(x.href))+'"'+(x.pri?' class="pri"':'')+'>'+esc(x.label)+'</a>':'<button type="button" data-mm="'+i+'"'+(x.hover?' data-hover="'+esc(x.hover)+'"':'')+(x.pri?' class="pri"':'')+'>'+esc(x.label)+'</button>'; }).join('')+'</div>':'')+
   (a.id&&(a.via==='cloud'||a.via==='learned')?'<span class="mm-rate">Помог ответ? <button type="button" data-r="1" aria-label="Помог">👍</button><button type="button" data-r="0" aria-label="Не помог">👎</button></span>':'')+
-  '<span class="mm-via">'+esc(({route:'действие сайта',construct:'точный расчёт ядра',theory:'теория курса',term:'словарь',method:'методика ДЗ',lib:'заготовка',learned:'выучено, сверено ядром',site:'справка сайта',cloud:'старшая модель, сверено ядром',scene:'объект чертежа',followup:'продолжаю тему',compare:'сравнение',quiz:'проверка',suggest:'уточняю',cam:'управляю 3D'})[a.via]||'')+'</span>'; }
+  '<span class="mm-via">'+esc(({route:'действие сайта',construct:'точный расчёт ядра',theory:'теория курса',term:'словарь',method:'методика ДЗ',lib:'заготовка',learned:'выучено, сверено ядром',site:'справка сайта',cloud:'старшая модель, сверено ядром',scene:'объект чертежа',followup:'продолжаю тему',talk:'продолжаю тему',compare:'сравнение',quiz:'проверка',suggest:'уточняю',cam:'управляю 3D'})[a.via]||'')+'</span>'; }
 function bind(el,a,cb){ if(!el||!a) return; var L=(a.actions||[]).concat(a.alts||[]); el.querySelectorAll('[data-mm]').forEach(function(b){ b.onclick=function(e){ e.preventDefault(); run((L[+b.dataset.mm]||{}).do,cb); };
     /* «Ты про эту плоскость?» — кандидат подсвечивается в 3D при наведении / фокусе */
     var hv=b.getAttribute('data-hover'); if(hv&&window.MMS){ var on=function(){ MMS.hover(hv,true); }, off=function(){ MMS.hover(hv,false); }; b.addEventListener('mouseenter',on); b.addEventListener('focus',on); b.addEventListener('mouseleave',off); b.addEventListener('blur',off); } });
@@ -490,5 +543,5 @@ readyP=(function(){ var src=g(function(){return document.currentScript.src;})||l
   return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ if(!U) units(); }catch(e){} };   /* 07.12: не во время загрузки страницы — через 20 с, в простое; первый вопрос и так строит карту сам */
     setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:4000}); else warm(); },20000); }); })();
 
-window.MM={ready:readyP,ask:ask,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;SX=null;FIX={};},smart:smart,brief:brief,_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
+window.MM={ready:readyP,ask:ask,known:known,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;SX=null;FIX={};},smart:smart,brief:brief,_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
 })();

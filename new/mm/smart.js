@@ -12,6 +12,9 @@
 (function(root){
 'use strict';
 var low=function(s){ return String(s==null?'':s).toLowerCase().replace(/ё/g,'е'); };
+/* язык реплик (new/mm/talk.js): слова-обманки и мат в поиск не идут — «объясни нормально» не про нормаль */
+var TALK=root.MMTALK||null; if(!TALK&&typeof require==='function') try{ TALK=require('./talk.js'); }catch(e){}
+var cl=function(q){ return TALK?TALK.clean(q):q; };
 
 /* ── жаргон и синонимы: [образец, замена] — применяются к нижнему регистру до разбиения на слова ── */
 var SYN=[
@@ -105,7 +108,7 @@ function dl(a,b,max){ if(Math.abs(a.length-b.length)>max) return max+1; var d=[]
    «конкурирущие» → «конкурирующие», но «понять» не станет «поднять» */
 /* начало слова для сравнения: безударные гласные путают чаще всего («пасредник», «гаризонталь») — а=о, е=и */
 var vow=function(t){ return t.replace(/о/g,'а').replace(/[еи]/g,'и'); };
-function fixWord(w,X){ var V=X.V, cache=X.cache; if(w.length<4||V[w]||STOP[w]||/\d/.test(w)) return w; if(cache[w]!=null) return cache[w];
+function fixWord(w,X){ var V=X.V, cache=X.cache; if(w.length<4||V[w]||STOP[w]||/\d/.test(w)||TALK&&TALK.isDecoy(w)) return w; if(cache[w]!=null) return cache[w];
   var st=stem(w); if(X.idf[st]!=null){ cache[w]=w; return w; }
   for(var sw in STOP){ if(sw.length>=6&&sw[0]===w[0]&&dl(w,sw,1)<=1){ cache[w]=sw; return sw; } }
   /* короткое слово (4 буквы): одна правка и общее начало из 3 букв («слет» → «след») */
@@ -121,7 +124,7 @@ function layout(q,X){ var t=low(q); if(/[а-я]/.test(t)||!/[a-z]{3,}/.test(t)||
   if(!X) return r; var W=stems(r), ok=W.filter(function(w){ return X.idf[w]!=null||STOP[w]; }).length, all=words(r).filter(function(w){ return STOP[w]||X.idf[stem(w)]!=null; }).length;
   return all*2>=words(r).length||ok*2>=W.length&&W.length?r:q; }
 function syn(s){ s=' '+s+' '; for(var i=0;i<SYN.length;i++) s=s.replace(SYN[i][0],SYN[i][1]); return s; }
-function norm(q,X){ q=layout(q,X); var s=syn(low(q).replace(/[«»"“”„()?!,.;:]+/g,' ').replace(/\s+/g,' '));
+function norm(q,X){ q=cl(layout(q,X)); var s=syn(low(q).replace(/[«»"“”„()?!,.;:]+/g,' ').replace(/\s+/g,' '));
   if(X&&X.V){ var ch=0, W=words(s).map(function(w){ var f=fixWord(w,X); if(f!==w) ch=1; return f; }); s=W.join(' ');
     /* второй проход жаргона — только если исправили опечатку («натуралная величена» → «натуральная величина») */
     if(ch) s=syn(s); }
