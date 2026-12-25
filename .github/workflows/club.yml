@@ -26,6 +26,8 @@ jobs:
         run: node --test --test-concurrency=1 server/test/*.test.js lk/tests/lib.test.js
       - name: Карточка системы актуальна (docs/agent/SYSTEM-CARD.md из кода; без сети)
         run: node tools/card/make.js --check
+      - name: Пакет функции — вошедший студент обходит все маршруты (без сети и моделей; 5xx — выкладки не будет)
+        run: node server/tools/smoke.js --package
       - name: Секреты на месте?
         id: ready
         env:
@@ -55,6 +57,7 @@ jobs:
         if: steps.ready.outputs.ok == 'yes'
         run: grep -vE '^\s*(#|$)' .github/agent-flags.env | sed 's/[[:space:]]*#.*$//' >> "$GITHUB_ENV"
       - name: Развернуть
+        id: deploy
         if: steps.ready.outputs.ok == 'yes'
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
@@ -186,6 +189,10 @@ jobs:
             git rebase --abort 2>/dev/null || true; sleep $((i*3))
           done
           echo "::error::Не удалось записать адрес API в main после 4 попыток"; exit 1
+      # Бесплатно: только GET без входа, модель не вызывается; в логе — адреса и коды. Сбой → до 4 попыток → красный прогон.
+      - name: Боевые адреса отвечают (кабинет и агент)
+        if: always() && steps.deploy.outcome == 'success'
+        run: node server/tools/smoke.js --live
       - name: Сайт nachert1830.ru — DNS, сертификат, страница клуба (для диагностики)
         if: always()
         continue-on-error: true

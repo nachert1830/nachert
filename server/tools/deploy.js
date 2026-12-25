@@ -117,7 +117,9 @@ function packageFiles(){ const out=[];
     if(fs.statSync(p).isDirectory()) walk(p,r); else out.push([r,fs.readFileSync(p)]); } };
   walk(path.join(ROOT,'server'),'server'); walk(path.join(ROOT,'lk'),'lk');
   /* умный поиск M1 — общий модуль сайта и агента (server/lib/agent/tools/smart.js → ../../../../new/mm/smart.js), не копия */
-  out.push(['new/mm/smart.js',fs.readFileSync(path.join(ROOT,'new/mm/smart.js'))]); return out; }
+  out.push(['new/mm/smart.js',fs.readFileSync(path.join(ROOT,'new/mm/smart.js'))]);
+  /* язык реплик Мармелада — тоже общий файл (server/lib/mm/index.js → ../../../new/mm/talk.js) */
+  out.push(['new/mm/talk.js',fs.readFileSync(path.join(ROOT,'new/mm/talk.js'))]); return out; }
 
 /* YDB Document API — создание таблиц */
 async function docapi(endpoint,cred,op,body){ const b=JSON.stringify(body);

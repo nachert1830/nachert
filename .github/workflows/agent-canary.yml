@@ -1,7 +1,8 @@
 name: Агент «Мармелад-2» — сводка канарейки
 # Каждые 6 часов (и в ночном проходе): tools/agent/canary-report.js --live — студенты в агенте и в контроле, исходы /out, ходы, ошибки,
 # утечки, выключатель вреда, стоимость за сутки → в базу (GET /api/admin/agent/canary, только админу). В лог — только «ok» или коды тревог, без чисел.
-# Без AGENT_V2 или без ключа — тихий выход. Ручных шагов нет; Actions в открытом репозитории бесплатны.
+# Потом ворота (server/tools/canary-gate.js): студенты на сайте есть, а в агенте ноль; ошибки; выключатель; нет доступа к базе — прогон КРАСНЫЙ.
+# Без ключа — красный; без AGENT_V2 — тихий выход. Ручных шагов нет; Actions в открытом репозитории бесплатны.
 on:
   schedule:
     - cron: '41 */6 * * *'   # 00:41, 06:41, 12:41, 18:41 UTC — первая сводка через ~40 мин после выпуска
@@ -22,7 +23,9 @@ jobs:
           AGENT_V2: '1'
           YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
         run: |
-          if echo "$AGENT_V2" | grep -qiE '^(1|on|true|yes)$' && [ -n "$YC_SA_KEY" ]; then echo "on=yes" >> "$GITHUB_OUTPUT"; else echo "Агент выключен (AGENT_V2) или нет YC_SA_KEY — ночной проход не нужен."; echo "on=no" >> "$GITHUB_OUTPUT"; fi
+          if ! echo "$AGENT_V2" | grep -qiE '^(1|on|true|yes)$'; then echo "Агент выключен (AGENT_V2) — сводка не нужна."; echo "on=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$YC_SA_KEY" ]; then echo "::error::ТРЕВОГА, канарейка Мармелада-2: нет секрета YC_SA_KEY — агент без присмотра"; exit 1; fi
+          echo "on=yes" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.flag.outputs.on == 'yes'
       - uses: actions/setup-node@v4
@@ -36,7 +39,7 @@ jobs:
           YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
         run: |
           for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
-          test -x "$HOME/yc/bin/yc" || { echo "::warning::Не скачалась программа yc — пропуск, завтра снова"; exit 0; }
+          test -x "$HOME/yc/bin/yc" || { echo "::error::Не скачалась программа yc за 3 попытки — сводки нет"; exit 1; }
           printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
           "$HOME/yc/bin/yc" config profile create ci >/dev/null
           "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
@@ -53,3 +56,8 @@ jobs:
           AGENT_V2: '1'
           AGENT_PRICES: ${{ vars.AGENT_PRICES }}
         run: node tools/agent/canary-report.js --live --hours=24
+      - name: Ворота — тревога красит прогон
+        if: always() && steps.flag.outputs.on == 'yes'
+        env:
+          AGENT_V2: '1'
+        run: node server/tools/canary-gate.js --hours=24
