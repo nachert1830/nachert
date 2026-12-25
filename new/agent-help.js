@@ -4,14 +4,14 @@
       на шаге РК3 встаёт на место ряда кнопок Мармелада, в ДЗ и тетради — первой строкой пояснения. Закрыл — запомнили (здесь и на сервере).
    2. Карточка в пояснении шага: наводящий вопрос → идея → подробно; после расхождения — «где разошлось» делением пополам. Ответа не даёт.
    3. «Похожее сам»: тот же шаг на другом варианте, потом «Сошлось?» — итог в модель ученика.
-   4. Память на странице РК3: что получается, что повторить сегодня — одна кнопка.
+   4. Память на странице РК3 и на странице каждого ДЗ: что получается, что повторить сегодня — одна кнопка.
    Постоянных таймеров и анимаций нет: пауза — один отложенный вызов, наблюдатель за страницей живёт, только пока что-то показано. */
 (function(){
 'use strict';
 var MIN=6e4, DAY=864e5, PAUSE=3*MIN, BACK=8e3, GAP=3*MIN, DAYMAX=8, WAIT=6e3, LS='agh', LK='agh_like';
 var OFFER={error:['Не сошлось? Найдём, на каком шаге.','Найти'], pause:['Помочь с этим шагом?','Подскажи'], back:['Этот шаг не даётся? Разберём по частям.','Разобрать'],
-  hint:['Подсказки мало? Разберём шаг по частям.','Разобрать'], stuck:['Здесь уже не раз не сходилось. Зайдём иначе.','Разобрать'], like:['Закрепим: похожий шаг сам, 3 минуты.','Начать'], due:['','Повторить']};
-var P=null, U=null, C={}, MO=null, visits={}, tPause=0, tBack=0, last=Date.now(), stepAt=0, hidAt=0, hidMs=0, helped=0, busy=0, seq=0, hubD=null;
+  hint:['Подсказки мало? Разберём шаг по частям.','Разобрать'], stuck:['Здесь уже не раз не сходилось. Зайдём иначе.','Разобрать'], like:['Закрепим похожим шагом?','Начать'], due:['','Повторить']};
+var P=null, U=null, C={}, MO=null, visits={}, tPause=0, tBack=0, last=Date.now(), stepAt=0, hidAt=0, hidMs=0, helped=0, busy=0, hubD=null;
 var M=function(){ return window.Marmelad; };
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function get(k,st){ try{ return JSON.parse((st||localStorage).getItem(k)||'null'); }catch(e){ return null; } }
@@ -61,6 +61,7 @@ function card(u){ var L=place(), row=apart(L), a=u.parts||[], sm=L&&L.page!=='ig
 function quiet(){ var m=mem(), c=rk(); if(Math.max(m.off||0,C.hush||0)>Date.now()) return true; if(document.documentElement.classList.contains('rk3t-open')) return true;
   try{ if(window.ASKTEACH&&ASKTEACH.ctrl&&ASKTEACH.ctrl()) return true; }catch(e){} return !!(c&&c.probe); }
 function may(mo){ if(!P||(U&&(U.card||U.like||mo!=='error'))||quiet()||(M().up&&!M().up())) return null; var m=mem(), key=[P.t,P.seed,P.k,mo].join(':');
+  if(mo==='like') key='like:'+P.t+':'+P.seed;   /* одно на задачу */
   return m.seen[key]||m.n>=DAYMAX||(mo!=='error'&&mo!=='like'&&Date.now()-(m.last||0)<GAP)||!place()?null:{m:m, key:key}; }
 function offer(mo,x){ var g=may(mo); if(!g) return; var m=g.m, now=Date.now();
   m.seen[g.key]=1; m.n++; m.last=now; put(LS,m); show(Object.assign({mo:mo, at:P, text:OFFER[mo][0], btns:[['go',OFFER[mo][1]]]},x||{})); tell('show',mo); }
@@ -74,13 +75,14 @@ function ignored(){ var m=mem(); m.ig=(m.ig||0)+1; if(m.ig>=3){ m.ig=0; m.off=Da
 function agreed(){ var m=mem(); m.ig=0; m.no=[]; m.off=0; put(LS,m); if(C.hush){ C.hush=0; M().help({a:'hush', days:0}); } }
 
 /* ── лестница: вопрос → идея → подробно ── */
-function hint(k,r,err){ var at=P; if(!at||busy) return; busy=1; if(U&&U.card) draw(); helped=1;
+function hint(k,r,err){ var at=P; if(!at||busy) return; busy=1; if(U&&U.card) draw(); helped=1; helpK=k;
   ask({t:at.t, seed:at.seed, hard:at.hard, k:k, a:'hint', rung:r, err:err?1:0}).then(function(d){ busy=0; if(P!==at&&!(P&&P.t===at.t&&P.seed===at.seed)) return;
     if(!d||!d.ok){ show({card:1, k:k, head:'Нет связи', parts:(U&&U.parts)||[], err:'Подсказка не пришла. Чертёж и шаги работают без неё.', btns:[['r'+r,'Ещё раз','pri']], fail:err}); return; }
     var parts=r>1&&U&&U.card&&U.k===k&&U.parts?U.parts.slice():[], done=over();
     parts.push({cap:d.rung===2?'Идея':d.rung===3?'Подробно':'', text:d.text, q:d.rung===1, how:d.how, chk:d.chk}); if(d.err) parts.push({cap:'Частая ошибка здесь', text:d.err});
     if(d.rung>1) try{ M().act(at,d.rung===2?'hint_idea':'hint_full','go'); }catch(e){}
-    var b=[]; if(!d.last) b.push(['r'+(d.rung+1),d.rung===1?'Дай идею':'Подробно']); b.push(done&&d.title!=='Дано'?['like','Похожее сам','pri']:['ok',done?'Понятно':'Понятно, строю','pri']);
+    var b=[], early=done&&d.rung===1&&!d.last;   /* только вопрос — главное «Дай идею»; «Похожее сам» главное, когда шаг уже разобран */
+    if(!d.last) b.push(['r'+(d.rung+1),d.rung===1?'Дай идею':'Подробно',early?'pri':'']); b.push(done&&d.like?['like','Похожее сам',early?'':'pri']:['ok',done?'Понятно':'Понятно, строю',early?'':'pri']);
     show({card:1, k:k, head:'Шаг '+(k+1)+' · '+d.title, parts:parts, btns:b, fail:err, top:r===1?1:0}); if(r>1) down(); }); }
 function down(){ var c=q('.agh-c'), L=place(); if(!c||!L||!L.text) return; var a=c.querySelectorAll('.agh-k'), e=a[a.length-1]; if(e){ var i=a.length; while(i--&&/Проверь/.test(a[i].textContent)) e=a[i-1]||e; L.text.scrollTop+=e.getBoundingClientRect().top-L.text.getBoundingClientRect().top-8; } }
 /* задача уже сверена или это разбор: можно звать на похожую, ничего не потеряется */
@@ -101,6 +103,12 @@ function walkPick(ok){ var x=W.s[W.mid]; if(ok) W.lo=W.mid+1; else W.hi=W.mid; w
 function like(){ var at=P, k=U&&U.k!=null?U.k:at.k; if(busy) return; busy=1; draw(); ask({t:at.t, seed:at.seed, hard:at.hard, k:k, a:'like'}).then(function(d){ busy=0;
     if(!d||!d.like){ show({card:1, k:k, head:d?'Похожей задачи нет':'Нет связи', parts:[{text:d?'Для этого шага похожего варианта не нашлось. Закрой чертёж и повтори шаг на листе по памяти.':'Похожая задача не открылась. Попробуй чуть позже.'}], btns:[['ok','Хорошо','pri']]}); return; }
     start(d.like,'like'); }); }
+/* предложить закрепление: сначала находим похожую задачу, потом зовём */
+function near(ks){ var at=P; if(!ks.length||!may('like')) return; ask({t:at.t, seed:at.seed, hard:at.hard, k:ks[0], a:'like'}).then(function(d){ if(!d||!P||P.t!==at.t||P.seed!==at.seed) return; if(d.like) offer('like',{go:d.like}); else near(ks.slice(1)); }); }
+/* конец разбора задачи сайта: закрепляем шаг, где понадобилась помощь, иначе — где студент стоял дольше всего (не меньше 20 с) */
+function finished(){ var c=null; try{ c=!rk()&&api().ctx(); }catch(e){} if(!c||!(c.steps>1)||c.k<c.steps) return; 
+  var ks=Object.keys(dwell).filter(function(k){ return dwell[k]>=2e4; }).sort(function(a,b){ return dwell[b]-dwell[a]; }).map(Number); if(helpK>=0) ks.unshift(helpK); near(ks.slice(0,3)); }   /* на вводных шагах строить нечего — берём следующий по времени */
+var dwell={}, helpK=-1;
 function start(x,w){ var o={t:x.t, seed:x.seed, k:x.k, title:x.title, hash:x.hash||'', w:w, back:location.hash, at:Date.now()}; put(LK,o,sessionStorage); U=null; show(null);
   if(o.hash){ location.hash=o.hash; return; }
   if(!(window.RK3P&&RK3P.probe&&RK3P.probe({t:o.t, seed:o.seed}))){ put(LK,null,sessionStorage); location.hash='#/ng/rk3/p/'+o.t; } }
@@ -122,21 +130,22 @@ function likeBack(){ var o=U.like; show(null); if(o.back&&o.back!==location.hash
 function due(){ var m=mem(), at=P; if(m.due===day()||quiet()||U) return; m.due=day(); put(LS,m);
   M().today().then(function(d){ if(!d||!d.due||!P||P!==at||U||d.due.t===at.t) return; offer('due',{text:'Пора повторить: '+low(d.due.title)+', 3 минуты.', go:d.due}); }); }
 
-/* ── память на странице РК3 ── */
-function hub(){ hubD=null; M().today().then(function(d){ if(!d||!d.ok||!/^#\/ng\/rk3$/.test(location.hash)) return; hubD=d; hubDraw(); if(!MO&&window.MutationObserver){ MO=new MutationObserver(sync); MO.observe(q('#view')||document.body,{childList:true,subtree:true}); } }); }
-function hubDraw(){ if(!/^#\/ng\/rk3$/.test(location.hash)){ hubD=null; if(!U&&MO){ MO.disconnect(); MO=null; } return; } var h=q('#view .rkq-hero'); if(!h||q('.agh-m')) return;
+/* ── память: страница РК3 — обо всём, страница ДЗ — об этом ДЗ ── */
+function hubAt(){ var h=location.hash, m=/^#\/((?:ng|ig)\d)$/.exec(h); return m?{d:m[1], sel:'#view .dzp-sec:last-of-type'}:h==='#/ng/rk3'?{d:'', sel:'#view .rkq-hero'}:null; }
+function hub(){ var a=hubAt(); hubD=null; if(!a) return; M().today(a.d).then(function(d){ var b=hubAt(); if(!d||!d.ok||!b||b.d!==a.d) return; d.d=a.d; hubD=d; hubDraw(); if(!MO&&window.MutationObserver){ MO=new MutationObserver(sync); MO.observe(q('#view')||document.body,{childList:true,subtree:true}); } }); }
+function hubDraw(){ var a=hubAt(); if(!a||a.d!==hubD.d){ hubD=null; if(!U&&MO){ MO.disconnect(); MO=null; } return; } var h=q(a.sel); if(!h||q('.agh-m')) return;
   var d=hubD, x=d.due||d.first, e=document.createElement('section'), t='', s=''; e.className='agh agh-m'; e.setAttribute('aria-label','Мармелад помнит');
-  if(!d.n){ t='Пока я тебя не знаю'; s='<p>Построй один шаг — и я начну запоминать, что получается и что пора повторить.</p>'; }
+  if(!d.n){ if(!x) return; t='Начни с одного шага'; s='<p class="agh-q">'+esc(x.title)+'</p><p>Построй сам и сверь. Дальше напомню, что и когда повторить.</p>'; }
   else { t=d.due?'Сегодня повторить':'Сегодня повторять нечего';
     s=(d.due?'<p class="agh-q">'+esc(d.due.title)+'</p>':d.soon?'<p>Следующее — '+inDays(d.soon.days)+(d.good.length===1&&d.good[0]===d.soon.title?'':': '+esc(low(d.soon.title)))+'.</p>':'')+(d.good.length?'<p class="agh-g">Получается: '+esc(d.good.map(function(g,i){ return i?low(g):g; }).join(', '))+'</p>':''); }
-  e.innerHTML='<div class="agh-h">'+star(18)+'<b>'+t+'</b></div>'+s+(x?'<div class="agh-f">'+btn('due',d.due?'Повторить один шаг · 3 минуты':'Начать с одного шага · 3 минуты','pri')+'</div>':''); h.insertAdjacentElement('afterend',e); }
+  e.innerHTML='<div class="agh-h">'+star(18)+'<b>'+t+'</b></div>'+s+(x?'<div class="agh-f">'+btn('due',d.due?'Повторить один шаг · 3 минуты':'Построить · 3 минуты','pri')+'</div>':''); h.insertAdjacentElement('afterend',e); }
 
 /* ── нажатия ── */
 document.addEventListener('click',function(e){ var b=e.target&&e.target.closest?e.target.closest('[data-agh]'):null;
   if(!b){ hintClick(e); return; } e.preventDefault(); e.stopPropagation(); if(busy) return; var a=b.dataset.agh, u=U;
   if(a==='due'){ start(hubD.due||hubD.first,'due'); return; } if(!u) return;
   if(a==='no'){ if(u.like) put(LK,null,sessionStorage); if(u.mo){ refuse(); tell('no',u.mo); } W=null; show(null); return; }
-  if(a==='go'){ agreed(); tell('go',u.mo); if(u.mo==='due') start(u.go,'due'); else if(u.mo==='like') like(); else if(u.mo==='error') walk(u.w); else hint(P.k,1); return; }
+  if(a==='go'){ agreed(); tell('go',u.mo); if(u.mo==='due') start(u.go,'due'); else if(u.mo==='like') start(u.go,'like'); else if(u.mo==='error') walk(u.w); else hint(P.k,1); return; }
   if(a==='w1'||a==='w0'){ walkPick(a==='w1'); return; } if(a==='l1'||a==='l0'){ likePick(a==='l1'); return; }
   if(a==='back') likeBack(); else if(a==='ok') show(null); else if(a==='like') like(); else if(/^r[123]$/.test(a)) hint(u.k,+a.slice(1),u.fail); },true);
 /* подсказка страницы во второй раз на том же шаге */
@@ -150,14 +159,15 @@ document.addEventListener('visibilitychange',function(){ if(document.hidden){ hi
 function where(p){ clearTimeout(tBack); var o=P, same=o&&p&&o.t===p.t&&o.seed===p.seed;
   if(!p){ P=null; clearTimeout(tPause); W=null; if(U) show(null); return; }
   if(same&&o.k!==p.k) try{ M().vis(o,Math.max(0,Date.now()-stepAt-hidMs),'leave'); M().step(p,o.k); }catch(e){}
-  P=p; stepAt=last=Date.now(); hidMs=0;
-  if(!same){ visits={}; fin=0; helped=0; W=null; if(U&&!U.like) show(null); }
+  var t0=stepAt+hidMs; P=p; stepAt=last=Date.now(); hidMs=0;
+  if(same&&o.k!==p.k) dwell[o.k]=(dwell[o.k]||0)+Math.max(0,Date.now()-t0);
+  if(!same){ visits={}; dwell={}; helpK=-1; fin=0; helped=0; W=null; if(U&&!U.like) show(null); }
   if(likeOn()){ if(U.ph===1) likeTick(); return; }
   if(U&&!U.like&&!(nav!=null||(U.card&&U.k===p.k))){ if(U.mo&&o.k!==p.k) ignored(); if(!W&&!(same&&o.k===p.k)) show(null); }
   var back=same&&p.k<o.k; visits[p.k]=(visits[p.k]||0)+1; arm(PAUSE);
   if(back&&visits[p.k]>=2&&nav==null) tBack=setTimeout(function(){ if(P===p&&!document.hidden) offer('back'); },BACK);
-  if(!same) due(); }
-function outcome(r){ if(!P||r.t!==P.t) return; fin=1; if(U&&U.like) return; if(!r.ok) wrong(); else if(helped) setTimeout(function(){ offer('like'); },0); }
+  if(!same) due(); else if(o.k<p.k) finished(); }
+function outcome(r){ if(!P||r.t!==P.t) return; fin=1; if(U&&U.like) return; if(!r.ok) wrong(); else if(helped) near([helpK>=0?helpK:P.k]); }
 
 window.AGH={on:function(type,x,c){ C=c||C; if(type==='where') where(x); else if(type==='res') outcome(x); else if(type==='offer'){ if(x&&x.mo==='stuck') offer('stuck'); } else if(type==='hub') hub(); },
   _:{mem:mem, ui:function(){ return U; }, PAUSE:PAUSE, BACK:BACK, GAP:GAP}};

@@ -42,6 +42,13 @@ test('память: пусто — честный первый шаг; ошиб�
     const ok=await ck(a,{seed:t1.due.seed,k:2,w:'due',res:[{k:2,ok:true}]}); assert.equal(ok.n,1); const t2=await today(a); assert.ok(!t2.due||t2.due.k!==2,'повторено — больше не просит');
     await H.close(); const t=H.c.clock.t; H=await up({},store); H.c.clock.t=t; const t3=await today(a); assert.equal(t3.n,t2.n,'память переживает перезапуск'); }finally{ await H.close(); } });
 
+test('память об одном ДЗ: только его шаги; пусто — шаг, который можно построить', async()=>{
+  const H=await up(); try{ const [s]=await H.enroll(1), day=d=>H.http(s,'GET','/api/agent/today'+(d?'?d='+d:'')); 
+    for(const d of ['ng1','ng2','ng3','ng4','ng5','ig3','ig4','ig5','ig6']){ const r=(await day(d)).data; assert.equal(r.n,0); assert.ok(r.first&&r.first.t.startsWith('d'+d+'v')&&/^#\//.test(r.first.hash),d); assert.doesNotMatch(r.first.title,/^(Дано|Анализ|Идея|Смотрим|Размеры|Готовый)/,d+': строить нечего'); }
+    const f=(await day('ng1')).data.first; assert.equal((await H.http(s,'POST','/api/agent/help',{t:f.t,seed:1,k:f.k,a:'check',w:'due',res:[{k:f.k,ok:false}]})).data.n,1);
+    assert.ok((await day('ng1')).data.n>0); assert.equal((await day('ng2')).data.n,0); assert.ok((await day()).data.n>0); H.c.clock.t+=4*DAY; const u=(await day('ng1')).data.due; assert.ok(u&&u.title===f.title&&u.t!==f.t,'тот же шаг на другом варианте');
+    assert.equal((await day('zz')).status,400); }finally{ await H.close(); } });
+
 test('самосверка темы без числа попадает в память; после подсказок успех весит меньше; награду предложений не трогает', async()=>{
   const H=await up(); try{ const [a,b]=await H.enroll(2), res=(s,seed)=>H.http(s,'POST','/api/agent/ev',{ev:[{e:'res', t:'tcone', seed, ok:true, h:0, src:0, q:'q'+seed}], at:{t:'tcone', seed, k:0}});
     assert.equal((await res(a,5)).status,200); const m=(await H.http(a,'GET','/api/agent/today')).data; assert.ok(m.n>0,'11 тем из 15 сверяет сам студент — память не должна оставаться пустой');
