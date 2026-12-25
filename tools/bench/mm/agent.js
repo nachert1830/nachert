@@ -29,7 +29,7 @@ async function measure(items,o){ o=o||{}; const H=o.H||await E.serve({keep:false
 
 /* перенаправление старого чата (new/mm/engine.js, AGQ): вопрос уходит агенту, если местный каскад ответил не действием сайта
    (тема / заготовка / уточнение / «не знаю»); камера, переход, тренажёр, сцена, построение, сравнение — остаются в чате */
-const AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};
+const AGQ={talk:1,theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};
 const routed=c=>!c.via||!!AGQ[c.via]||c.kind==='unknown';
 const combine=(chat,agent)=>chat.map((c,i)=>routed(c)?agent[i]:c);
 

@@ -38,7 +38,7 @@ function aboutOf(b){ const a=String(b&&b.about||'').toLowerCase(); if(ABOUT.incl
    Ответ совпал с прошлым — ещё одна попытка другим способом, иначе честный вопрос; того же текста подряд нет. */
 const RKASK=['не понял','почему так?','что делать на этом шаге?','где тут ошибаются?'];
 const STUCK='Так я уже объяснял — повторять не буду. Напиши, на каком месте теряется мысль: какая точка, линия или слово непонятны? Начнём с него.', STUCK2='Давай по одному: назови точку или линию этого шага, про которую не понятно, откуда она взялась.';
-const meta=q=>{ const r=readQ(q); return r.act&&!r.subj.length&&r.act!=='ack'?r:null; };
+const meta=q=>{ const r=readQ(q); return r.act&&!r.subj.length&&r.act!=='ack'&&(!r.soft||r.bare)?r:null; };
 const tail=h=>{ let n=0; for(let i=h.length-1;i>=0&&meta(h[i].q);i--) n++; return n; };
 function rkTalk(o){ const h=o.hist||[], m=meta(o.q); if(!m||!/^(dont_get|simpler|other)$/.test(m.act)) return o; return Object.assign({},o,{raw:o.q,q:RKASK[o.mode==='watch'?tail(h)%RKASK.length:0]}); }
 /* run(тело, запрос) → ответ ступени; порция потока, равная прошлому ответу, студенту не уходит */

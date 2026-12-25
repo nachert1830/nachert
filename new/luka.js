@@ -305,7 +305,7 @@ function originAsk(q){if(!OPEN||!OPEN.api.origin)return false;let r=null;try{r=O
   say(html,{rate:'origin'});mood(btnOf(),'happy',900);remember('откуда '+q,html);return true;}
 function origin(paper,api,q){if(HEAD())try{RK3T.open();}catch(e){}if(!OPEN||OPEN.paper!==paper)open(paper,api);if(!OPEN)return;OPEN.lastQ='Откуда точка '+q+'?';originAsk(q);}
 /* реплика о прошлом ответе («проще», «не понял», «а почему», мат) и запрет повтора — new/mm/engine.js, stepTalk; true — ответ уже показан */
-function talk(text,c,best){try{const a=window.MM&&MM.stepTalk&&MM.stepTalk(text,{c,b:blocks(c.st),hidden:!!document.querySelector('.pl-reveal'),recent:BR().recent(),shown:[...OPEN.used],best});if(!a)return false;
+function talk(text,c,best){try{const a=window.MM&&MM.stepTalk&&MM.stepTalk(text,{c,b:blocks(c.st),hidden:!!document.querySelector('.pl-reveal'),recent:BR().recent(),shown:[...OPEN.used],agentA:OPEN.agA,best});if(!a)return false;
   if(a.deep)askAi(text,true);else if(a.pick==='explain'){explain(OPEN.paper,OPEN.api);OPEN&&OPEN.used.add('explain');}else if(a.pick){const r=OPEN.R.find(x=>x.id===a.pick);if(!r)return false;answer(r,'text');}else if(OPEN.dlg)OPEN.dlg.ask(text,{answer:a});else mmShow(a,text);return true;}catch(e){console.error(e);return false;}}
 function ask(text,label){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=label||text;const c=OPEN.c;
   /* команда — сразу действие */
@@ -371,6 +371,7 @@ function agentWhere(api){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.wher
 const AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};   /* виды ответа местного движка, которые можно отдать агенту (как mm/engine.js) */
 function agentReady(c){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.canAsk||!M.here||!W||!W.site||!M.canAsk())return false;const h=M.here();return !!h&&h.t===W.site({dz:c.dz,n:c.v,task:(/^task:([^:]+):/.exec(c.src||'')||[])[1]});}catch(e){return false;}}
 async function agentFirst(c,text){if(!agentReady(c))return null;try{const h=window.Marmelad.here(),r=await window.Marmelad.ask(h,{text:String(text).slice(0,1500)}),t=String(r&&r.text||'').trim();
+  if(t&&OPEN){if(OPEN.agA&&window.MMTALK&&MMTALK.same(t,OPEN.agA))return null;OPEN.agA=t;}   /* агент повторил прежний ответ — отвечаем иначе */
   return t?{t:'Мармелад',d:'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'Мармелад по шагу'}],actions:[],decision_id:r.decision_id||null,reply_id:r.reply_id||null,intent:r.intent||'',suggest:Array.isArray(r.suggest)?r.suggest.slice(0,3):null}:null;}catch(e){return null;}}
 function attach(paper,api){agentWhere(api);if(window.MM_OFF||!paper||paper.querySelector('.lk-b'))return;   /* агент выключен (02.12) — без желе у чертежа */
   if(HEAD()){paper.__lkOn=1;const o=PL.find(x=>x.paper===paper);if(o)o.api=api;else PL.push({paper,api});if(OPEN&&OPEN.paper===paper)open(paper,api);goCmd(api);try{RK3T.sync();}catch(e){}return;}

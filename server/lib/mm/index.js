@@ -166,8 +166,8 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
       return out({id:keyOf(q),answer:REFUSE,topic:null,demo:null,verdict:'general',sources:[],actions:[],refused:true}); }
     /* продолжение («не понял», «а пример?») с прошлым обменом — тема прошлого вопроса, без общего кэша */
     /* реплика о самом ответе — по правилам языка (TK.read); тема — из истории; used — способы, которыми уже объясняли */
-    const RD=readQ(q), META=!!RD.act&&!RD.subj.length&&RD.act!=='ack', H=histOf(b), PREV=prevOf(b.prev)||H[H.length-1]||null;
-    const ST=DEFQ.test(q)?null:stepOf(pg,b.where);   /* ответ про шаг в общий кэш не идёт и из него не берётся: «почему так?» на другом шаге — другой вопрос */
+    const RD=readQ(q), H=histOf(b), PREV=prevOf(b.prev)||H[H.length-1]||null;
+    const ST=DEFQ.test(q)?null:stepOf(pg,b.where), META=!!RD.act&&!RD.subj.length&&RD.act!=='ack'&&(!RD.soft||RD.bare||!!PREV);   /* ответ про шаг в общий кэш не идёт и из него не берётся: «почему так?» на другом шаге — другой вопрос */
     const FUQ=PREV||ST?(META?FU_OF[RD.act]:PREV&&!RD.subj.length?(IT().followup(q)||(q.split(/\s+/).length<=3&&/^(а |и |ну |но )?(это|так|пример|почему|зачем|как|подробн|ещ|проще|понятн|не пон)/i.test(q)?'more':null)):null):null;
     const USED=(Array.isArray(b.used)?b.used:[]).filter(x=>WAYS.has(x)).slice(0,8), REF=!!PREV&&!FUQ&&!DEFQ.test(q)&&q.split(/\s+/).length<=14&&ANA.test(' '+RD.q+' ');
     const topic0=PREV?topicOf(H,PREV):'', qq=(FUQ||REF)&&topic0?topic0+' '+q:q;

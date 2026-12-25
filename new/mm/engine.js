@@ -340,7 +340,7 @@ function other(act,R,last,o){ var T=TK(), D=!(o&&o.local)&&canDeep(), u=last&&la
   var used=last.used||[], L=[], more1={example:1,why:1,more:1}[act]&&used.indexOf(act)>=0; if(more1&&D) return null;   /* ещё один пример — новый, от модели */
   T.ways(act,used).forEach(function(w){ if(w==='ask'&&act!=='next'&&used.indexOf('why')<0&&L.indexOf('why')<0) L.push('why'); L.push(w); }); ['where','author'].forEach(function(w){ if(used.indexOf(w)<0) L.push(w); });
   for(var i=0;i<L.length;i++){ if(L[i]==='author'&&D) return null; var a=render(L[i],u,last,R,o); if(a&&!T.same(plain(a),last.a||'')) {
-    var n=used.length, ld=/^(where|author)$/.test(L[i])?'':R&&R.angry?LEAD.angry[Math.min(n,3)]:LEAD[L[i]]||''; if(ld) a.d=para(ld)+a.d; return a; }
+    var n=used.length, ld=/^(where|author)$/.test(L[i])?'':R&&R.angry?LEAD.angry[Math.min(n,3)]:LEAD[L[i]]||''; if(more1&&!(R&&R.angry)) ld={example:'Второго примера под рукой нет — зайду иначе.',why:'Причину уже назвал — покажу с другой стороны.',more:'Подробнее уже рассказал — проверим, что держится.'}[act]; if(ld) a.d=para(ld)+a.d; return a; }
     if(!a&&L[i]==='why'&&act==='why'&&D) return null; }
   return null; }
 /* «ты не ответил» без сервера: признать промах и дать темы рядом с исходным вопросом */
@@ -355,16 +355,19 @@ function reply(q,R,last){ var E=last&&last.expect; if(!E) return null; var u=las
   return {t:u?u.title:'Сверим',d:para(give?'Ничего страшного, вот ответ:':'Сверь со своим:')+para(E.a)+(give?'':para('Совпало — идём дальше. Нет — напиши, в каком слове разошлось.')),via:'talk',way:'checked',conf:0.9,sources:u?srcOf(u):[],unit:last.unit,params:last.params||null,actions:[]}; }
 function converse(q,o){ q=String(q||'').trim(); var T=TK(); if(!T){ var a0=ask0(q,o); return toAgent(q,o,a0)||brief(a0,q); }
   var R=T.read(q,{known:known}), last=live(), a=reply(q,R,last);
+  /* «чёт мутно», «я поплыл» — реплика, только если это не команда и не вопрос, на который есть ответ */
+  var s0=null; if(!a&&R.soft){ s0=ask0(q,o); if(s0&&((s0.conf||0)>=0.45||/^(cam|route|scene)$/.test(s0.via))||!last&&!pageStep(o)&&!R.bare) R.act=null; }
   if(a) track('talk',{act:'reply',way:a.way});
   else if(R.act&&!R.subj.length){
     if(R.act==='ack') a={t:'Отлично',d:para('Хорошо. Захочешь закрепить — проверю тебя парой вопросов.'),via:'talk',conf:0.9,sources:[],actions:[{label:'Проверь меня',do:{t:'quiz',id:last&&/^th:/.test(last.unit||'')?last.unit:randTheory()}}],unit:last?last.unit:null};
-    else { if(last) a=other(R.act,R,last,o); if(!a&&!(last&&last.unit)&&!pageStep(o)&&!(last&&last.a&&!/which/.test((last.used||[]).join())&&canDeep())) a=which(R,o,last); }
+    else { if(last&&/^scene:/.test(last.unit||'')){ a=ask0(q,o); if(a&&T.same(plain(a),last.a||'')) a=null; }   /* объект чертежа: «а почему?» — про него */
+      if(!a&&last) a=other(R.act,R,last,o); if(!a&&!(last&&last.unit)&&!pageStep(o)&&!(last&&last.a&&!/which/.test((last.used||[]).join())&&canDeep())) a=which(R,o,last); }
     track('talk',{act:R.act,way:a&&a.way||'',angry:R.angry?1:0});
     if(!a) return toAgent(q,o,null); }
-  else { a=ask0(q,o); var b=a&&brief(a,q);
+  else { a=R.soft?s0:ask0(q,o); var b=a&&brief(a,q);
     /* «объясни эпюр проще», «приведи пример следа» — сразу нужным способом */
     var w0=a&&a.via==='term'&&a.unit&&{simpler:'simple',example:'example'}[R.act], a2=w0&&render(w0,unitBy(a.unit),{used:[]},R,o); if(a2){ a=a2; a.conf=Math.max(a.conf,0.8); b=a; }
-    if(b&&last&&last.a&&!SAMEOK[a.via]&&T.same(plain(b),last.a)){ track('repeat',{unit:a.unit||''}); a=other('other',R,last,o); if(!a) return toAgent(q,o,null); } }
+    if(b&&last&&last.a&&!SAMEOK[a.via]&&T.same(plain(b),last.a)){ track('repeat',{unit:a.unit||''}); var a3=other('other',R,last,o); if(!a3) return toAgent(q,o,null)||(canDeep()?null:note(which(R,o,last),q)); a=a3; } }
   var ag=toAgent(q,o,a); if(ag) return ag;
   return note(brief(a,q),q); }
 /* ── у чертежа: реплика о шаге на экране (вызывает new/luka.js) ──
@@ -379,7 +382,7 @@ function stepAsk(R){ var s=R.q, L=R.subj.filter(function(w){ return !STEPW.test(
   if(/(^|\s)что\s.{0,24}(дела|стро|происход|наход|нарис|получ)|что .{0,16}(шаг|чертеж|рисун|экран)|(объясн|поясн|разбер|расскаж|разжуй)\S*\s.{0,16}(шаг|чертеж|рисун)|не поня\S*.{0,12}шаг|суть шага|как (это )?(дела|сдела|постр|стро)/.test(s)) return 'what'; return null; }
 function stepTalk(q,S){ var T=TK(), c=S&&S.c; if(!T||!c) return null; q=String(q||'').trim(); var R=T.read(q,{known:known}), solo=c.mode==='try'&&S.hidden!==false, rec=(S.recent||[]).slice(-1)[0], M=live();
   if(rec&&Date.now()-rec.t>FRESH) rec=null;
-  var ra=rec?strip(rec.a):'', sa=stepAsk(R), talk=R.act&&!R.subj.length||!!sa, again=S.best&&(ra&&T.same(strip(S.best.a).slice(0,240),ra)||solo&&/^(what|why|nums|show|about|check)$/.test(S.best.id));
+  var ra=rec?strip(rec.a):'', sa=stepAsk(R), s0=R.soft&&!(S.best)?ask0(q,{where:c.src}):null, talk=R.act&&!R.subj.length&&!(s0&&((s0.conf||0)>=0.45||/^(cam|route|scene)$/.test(s0.via)))||!!sa, again=S.best&&(ra&&T.same(strip(S.best.a).slice(0,240),ra)||solo&&/^(what|why|nums|show|about|check)$/.test(S.best.id));
   if(S.best&&!again) return null; if(!talk&&!again&&!(M&&M.expect)) return null;
   if(M&&M.step&&M.expect){ var rp=reply(q,R,M); if(rp){ rp.t=c.k?'Шаг '+c.k:'Условие'; rp.step=1; return note(rp,q); } }
   /* последним был ответ о термине или теории, а не о шаге */
@@ -388,6 +391,7 @@ function stepTalk(q,S){ var T=TK(), c=S&&S.c; if(!T||!c) return null; q=String(q
   if(!mm&&!sa&&talk&&!again&&rec){ var gu=units().filter(function(v){ var t=v.title.replace(/\s*\([^()]*\)\s*$/,''); return /^gl:/.test(v.id)&&ra.toLowerCase().indexOf(t.toLowerCase()+'.')===0||ra.toLowerCase().indexOf(v.title.toLowerCase()+'.')===0; })[0]; if(gu){ note({unit:gu.id,d:esc(ra),via:'term',fresh:1},rec.q); mm=true; } }
   if(mm&&!again){ var ma=MM.ask(q,{where:c.src}); return ma||(talk?{deep:1}:null); }
   if(!talk&&!again) return null;
+  if(S.agentA&&!again&&T.same(strip(S.agentA).slice(0,240),ra)) return {deep:1};   /* последним отвечал агент — реплика ему: он помнит свой ответ */
   var st=SS.get('mm_step',null), key=c.src+(solo?':s':''); if(!st||st.key!==key||Date.now()-st.t>FRESH) st={key:key,used:[]};
   if(R.act==='ack'&&!again) return solo?null:{pick:'next'}; if(R.act==='next'&&!sa&&!again) return {pick:'next'};
   if(sa==='what'&&!solo&&!again&&!R.angry&&st.used.indexOf('steps')<0&&(S.shown||[]).indexOf('explain')<0){ st.used.push('steps','why'); st.t=Date.now(); SS.set('mm_step',st); return {pick:'explain'}; }
@@ -397,8 +401,8 @@ function stepTalk(q,S){ var T=TK(), c=S&&S.c; if(!T||!c) return null; q=String(q
   /* опорное слово шага: из названия, иначе из намёка, действия и «почему»; самые общие слова — последними */
   var GEN=/^(Проекция точки|Линия связи|Сечение|Точка|Прямая|Плоскость|Эпюр|Ось x|Цилиндр|Конус|Сфера|Пирамида|Призма|(Горизонтальная|Фронтальная|Профильная) плоскость)$/i, terms=[title,cl0(b.hint),cl0(b.what),cl0(b.why)].reduce(function(L,t){ return L.concat(t&&BR()&&BR().gloss?BR().gloss(t,3):[]); },[]).map(function(x){ return {t:x.t.replace(/\s*\([^()]*\)\s*$/,''),x:WY('gl:'+x.t)}; }).filter(function(x){ return x.x; });
   var term=terms.filter(function(x){ return !GEN.test(x.t); })[0]||terms[0];
-  var idea=safe(sent(b.hint||(solo?'':sent(b.what)[0])||'')), sh=S.shown||[], used=st.used.slice(); if(!solo){ if(sh.indexOf('hint')>=0&&b.hint) used.push('simple'); if(sh.indexOf('why')>=0||sh.indexOf('explain')>=0) used.push('why'); }
-  var W={ simple:function(){ return idea.length?(solo?'':'<p>Сейчас одно: «'+esc(title.replace(/[.»]+$/,''))+'».</p>')+para(idea.join(' ')):solo&&title?para('Мысль шага: '+title+'. Посмотри, что для этого уже есть на чертеже, — и пробуй.'):null; },
+  var idea=safe(sent(b.hint||(solo?'':sent(b.what)[0])||'')), sh=S.shown||[], used=st.used.slice(); if(!solo){ if(sh.indexOf('hint')>=0&&sh.indexOf('explain')<0&&b.hint) used.push('simple'); if(sh.indexOf('why')>=0||sh.indexOf('explain')>=0) used.push('why'); }
+  var W={ simple:function(){ return idea.length?(solo?'':'<p>Сейчас одно действие: '+esc(title.replace(/\.+$/,''))+'.</p>')+para(idea.join(' ')):solo&&title?para('Мысль шага: '+title+'. Посмотри, что для этого уже есть на чертеже, — и пробуй.'):null; },
     example:function(){ return term&&term.x.e?para('Опора шага — «'+term.t+'». '+term.x.e):null; },
     steps:function(){ var L=solo?[]:sent(b.what); return L.length>1?'<ol class="mm-steps">'+L.slice(0,7).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol>':null; },
     why:function(){ var L=solo?[]:sent(b.why); return L.length?para(L.join(' ')):null; },
@@ -408,28 +412,30 @@ function stepTalk(q,S){ var T=TK(), c=S&&S.c; if(!T||!c) return null; q=String(q
     where:function(){ return para('Давай найдём, где застряло: какое слово или линия на этом шаге непонятны? Напиши — например, «'+(term?term.t.toLowerCase():'линия связи')+'».'); } };
   var ORD={simple:['simple','example','steps','why','ask','where'],why:['why','simple','example','ask','where'],steps:['steps','simple','example','why','ask','where'],example:['example','simple','steps','ask','where'],short:['short','simple','ask','where'],more:['why','steps','example','ask','where'],wrong:['check','why','example','ask','where']};
   if(R.act==='noans'&&!again&&canDeep()) return {deep:1};
-  var L=ORD[sa==='why'?'why':{why:'why',steps:'steps',example:'example',short:'short',more:'more',wrong:'wrong'}[talk?R.act:'']||'simple'], n=st.used.length;
+  var L=ORD[sa==='why'?'why':{why:'why',steps:'steps',example:'example',short:'short',more:'more',wrong:'wrong'}[talk?R.act:'']||'simple'], n=st.n||0;
   /* «почему» без записанного «почему» шага — это к модели: она видит шаг */
   if(talk&&(R.act==='why'||sa==='why')&&!solo&&(!W.why()||used.indexOf('why')>=0)&&canDeep()) return {deep:1};
   for(var i=0;i<L.length;i++){ if(used.indexOf(L[i])>=0) continue; if(L[i]==='where'&&canDeep()&&!solo) break; var d=W[L[i]](); if(!d||T.same(strip(d.replace(/<details[\s\S]*?<\/details>/g,' ')).slice(0,240),ra)||again&&T.same(d,S.best.a)) continue;
-    var ld=L[i]==='where'?'':R.angry?LEAD.angry[Math.min(n,3)]:LEAD[{check:'proof'}[L[i]]||L[i]]||''; st.used.push(L[i]); st.t=Date.now(); SS.set('mm_step',st); track('talk',{act:R.act||'again',way:L[i],step:1,angry:R.angry?1:0});
+    var ld=L[i]==='where'?'':R.angry?LEAD.angry[Math.min(n,3)]:LEAD[{check:'proof'}[L[i]]||L[i]]||''; st.used.push(L[i]); st.n=n+1; st.t=Date.now(); SS.set('mm_step',st); track('talk',{act:R.act||'again',way:L[i],step:1,angry:R.angry?1:0});
     var a={t:c.k?'Шаг '+c.k:'Условие',d:(ld?para(ld):'')+d,via:'talk',way:L[i],conf:0.9,sources:[{kind:'step',label:'шаг '+c.k,step:c.gstep||c.k}],actions:[],unit:null,step:1};
     if(L[i]==='ask') a.expect={q:term.x.q,a:term.x.a}; if(L[i]==='steps'&&c.newCount) a.actions=[{label:'Показать на чертеже',do:{t:'pick',id:'show',label:'Покажи на чертеже'}}];
     note(Object.assign({fresh:1},a),q); return a; }
   /* всё сказано: дальше — модель (она видит шаг) или, без сети, человек; круг начинается заново */
-  st.used=[]; st.t=Date.now(); SS.set('mm_step',st); if(canDeep()) return {deep:1};
-  return note({t:c.k?'Шаг '+c.k:'Условие',d:para('Разными словами я этот шаг уже объяснил. Напиши автору, что именно не сходится, — он ответит. Или открой шаг в 3D и посмотри, откуда берётся каждая линия.'),via:'talk',way:'author',fresh:1,conf:0.9,sources:[],actions:[AUTHOR],unit:null,step:1},q); }
+  st.used=[]; st.n=0; st.t=Date.now(); SS.set('mm_step',st); if(canDeep()) return {deep:1};
+  return note({t:c.k?'Шаг '+c.k:'Условие',d:para('Разными словами я этот шаг уже объяснил. Напиши автору, что именно не сходится, — он ответит.'+(solo?'':' Или открой шаг в 3D и посмотри, откуда берётся каждая линия.')),via:'talk',way:'author',fresh:1,conf:0.9,sources:[],actions:[AUTHOR],unit:null,step:1},q); }
 /* ═══ T6 (AGENT_ASK, по умолчанию выкл.): вопрос по задаче — в шторку Мармелада (window.Marmelad.ask → /api/agent/turn) ═══
    Только когда: сервер включил вопросы (Marmelad.canAsk() — cfg.ask:1), студент на шаге задачи (Marmelad.here()), вызывающий умеет ждать ответ
    (o.remote — диалог MMD) и местный каскад не нашёл действия сайта (камера, переход, тренажёр, сцена, построение, сравнение — остаются здесь).
    Ответ — {via:'agent', remote(signal) → Promise<ответ>}: текст агента только как текст (esc), кнопки уточнения — темы базы (do.t 'agentq').
    Сервер не ответил — местный ответ (local), как раньше. Флаг выкл. — ничего не меняется. */
-var AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};
+var AGQ={talk:1,theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};
 function agentOn(o){ var M=window.Marmelad; try{ return !!(o&&o.remote&&M&&typeof M.canAsk==='function'&&typeof M.here==='function'&&M.canAsk()&&M.here()); }catch(e){ return false; } }
 function fromAgent(r){ var u=r&&r.ui, t=String(r&&r.text||u&&u.text||'').trim(); if(!t) return null;
   var acts=((u&&u.choices)||[]).slice(0,3).map(function(x){ return {label:String(x.label||'').slice(0,60),do:{t:'agentq',topic:String(x.topic||''),q:String(x.label||'')}}; });
   return {t:'Мармелад',d:'<p>'+esc(t)+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'Мармелад по шагу'}],actions:acts,ask:u&&u.ask||null,decision_id:r.decision_id||null,reply_id:r.reply_id||null,intent:r.intent||'',suggest:Array.isArray(r.suggest)?r.suggest.slice(0,3):null}; }
-function agentTurn(x,local){ var M=window.Marmelad, p=M.here(); return Promise.resolve().then(function(){ return M.ask(p,x); }).then(function(r){ return fromAgent(r)||local||null; },function(){ return local||null; }); }
+function agentTurn(x,local){ var M=window.Marmelad, p=M.here(); return Promise.resolve().then(function(){ return M.ask(p,x); }).then(function(r){ return fromAgent(r); },function(){ return null; }).then(function(a){
+  /* ответ агента — тоже ход разговора; прежними словами второй раз подряд — тогда свой, другим способом */
+  var T=TK(), l=live(), q=x.text||x.topic||''; if(!T) return a||local||null; if(a&&l&&l.a&&T.same(plain(a),l.a)&&(local||x.text)){ a=null; if(!local){ if(canDeep()) return {next:true}; local=which(T.read(q,{known:known}),{},l); } } if(a) note(Object.assign({},a,{unit:null,cloud:1,fresh:1}),q); else if(local) note(local,q); return a||local||null; }); }
 function toAgent(q,o,a){ if(!agentOn(o)) return null; if(a&&!AGQ[a.via]) return null; q=String(q||'').trim(); if(q.length<2) return null;
   var local=a?brief(a,q):null, where=String(o.where||g(function(){return location.hash;})||'');
   return {t:'Мармелад',d:'',via:'agent',conf:1,sources:[],actions:[],local:local,remote:function(){ return agentTurn({text:q,where:/^#\//.test(where)?where:undefined},local); }}; }
