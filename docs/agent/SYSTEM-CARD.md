@@ -7,9 +7,9 @@
 <!-- build -->
 | сборка | значение |
 |---|---|
-| коммит, из которого собрана карточка | `895648b137c9b012d490a3263eef550cba44d713` |
-| дата сборки | 2026-12-21 |
-| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `c32919898f6c4b2b` |
+| коммит, из которого собрана карточка | `0232603b52a155665caa72f3a87f315a73ffcf83` |
+| дата сборки | 2026-12-25 |
+| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `7df5dc9985975720` |
 | версия в `server/package.json` | не задана |
 <!-- /build -->
 
@@ -91,7 +91,7 @@
 | `AGENT_ENGAGE` | набор policy/engage.js | var (пусто) (`.github/workflows/club.yml:142`) | механики вовлечения; off — все выкл., список — ровно эти | `server/lib/agent/route.js:105` |
 | `AGENT_EXAM_AT` | пусто | var (пусто) (`.github/workflows/club.yml:147`) | дата экзамена для планирования повторения | `server/lib/agent/route.js:104` |
 | `AGENT_FEAT_OFF` | пусто | var (пусто) (`.github/workflows/club.yml:141`) | список частей признаков поведения, которые выключить | `server/lib/agent/route.js:74` |
-| `AGENT_HOLD` | 10 | 10 (`.github/agent-flags.env:7`) | % контроля внутри доли (без агента) для выключателя вреда; 0–50 | `server/lib/agent/route.js:107` |
+| `AGENT_HOLD` | 10 | 0 (`.github/agent-flags.env:7`) | % контроля внутри доли (без агента) для выключателя вреда; 0–50 | `server/lib/agent/route.js:107` |
 | `AGENT_ISSUE` | выкл | не задан | строгая выдача варианта задачи сервером | `server/lib/agent/route.js:79` |
 | `AGENT_NAV` | выкл | 0 (`.github/agent-flags.env:12`) | навигатор к РК | `server/lib/agent/route.js:105` |
 | `AGENT_OUT` | выкл | 1 (`.github/agent-flags.env:8`) | браузер шлёт исходы сверок всех учеников (контроль выключателя) | `server/lib/agent/route.js:79` |
@@ -180,8 +180,8 @@
 | `AGENT_BREAKER_SUB` | пусто (только тревога) | не задан | rollback — откат стиля для подгруппы с вредом | `server/lib/agent/learn/fair.js:55` |
 | `AGENT_BRIDGE` | выкл | 1 (`.github/agent-flags.env:9`) | мост: согласие студента (scope behavior), отзыв, перенос событий | `server/lib/agent/route.js:73` |
 | `AGENT_SAFETY` | пусто | blackbox (`.github/agent-flags.env:11`) | механики warn/triage/blackbox/breaker; warn и triage — только при штампе чек-листа | `server/lib/agent/safety/index.js:21` |
-| `AGENT_TASK_RCT` | выкл | не задан | РКИ по задаче: часть типов задач без Мармелада по стабильному жребию (1 — 30 %, или доля ≤ 0,5); итог — верность на РК | `server/lib/agent/effect/probe.js:56` |
-| `AGENT_TRANSFER` | выкл | не задан | проба «реши сам» раз в неделю (перенос и удержание без подсказок, одинаково всем плечам) — метрики эффекта | `server/lib/agent/effect/probe.js:57` |
+| `AGENT_TASK_RCT` | выкл | не задан | РКИ по задаче: часть типов задач без Мармелада по стабильному жребию (1 — 30 %, или доля ≤ 0,5); итог — верность на РК | `server/lib/agent/effect/probe.js:59` |
+| `AGENT_TRANSFER` | выкл | не задан | проба «реши сам» раз в неделю (перенос и удержание без подсказок, одинаково всем плечам) — метрики эффекта | `server/lib/agent/effect/probe.js:60` |
 | `TEACHER_CTRL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:137`) | режим РК: преподаватель выключает подсказки ИИ группе на время (вместе с TEACHER_PANEL) | `server/lib/teacher/index.js:43` |
 | `TEACHER_PANEL` | выкл | var (пусто → 0) (`.github/workflows/club.yml:136`) | панель преподавателя: роль teacher, группы по коду, агрегаты k ≥ 5 | `server/lib/teacher/index.js:43` |
 

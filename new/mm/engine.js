@@ -424,7 +424,7 @@ function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); va
     /* действия в 3D — ещё раз по списку объектов страницы (сервер уже проверил) */
     var ma=checkActs(j.actions,PG); if(ma.length) acts.unshift({label:'Показать в 3D',do:{t:'model',list:ma},pri:true});
     /* выучить здесь: ответ сверен ядром — в следующий раз без модели; тема — в маршрутизатор */
-    if(!j.fu&&(j.verdict==='verified'||j.verdict==='general')){ var L=LS.get('mm_learned',[]); L.push({id:'loc'+Date.now().toString(36),q:String(q).slice(0,200),a:j.answer,demo:demo||null,local:1,t:Date.now()}); LS.set('mm_learned',L.slice(-200));
+    if(!j.fu&&!j.step&&(j.verdict==='verified'||j.verdict==='general')){ var L=LS.get('mm_learned',[]); L.push({id:'loc'+Date.now().toString(36),q:String(q).slice(0,200),a:j.answer,demo:demo||null,local:1,t:Date.now()}); LS.set('mm_learned',L.slice(-200));
       if(j.topic){ var A=LS.get('mm_alias',[]); A.push({q:String(q).slice(0,200),to:j.topic}); LS.set('mm_alias',A.slice(-400)); } U=null; }
     track('cloud',{verdict:j.verdict,cached:!!j.cached,acts:ma.length});
     return {t:'Ответ',d:'<p>'+esc(j.answer).replace(/\n+/g,'</p><p>')+'</p>',via:j.cached?'learned':'cloud',verdict:j.verdict,id:j.id,

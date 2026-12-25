@@ -20,9 +20,9 @@ function envOf(file){ const s=fs.readFileSync(path.join(ROOT,'.github','workflow
   for(const l of fs.readFileSync(path.join(ROOT,'.github','agent-flags.env'),'utf8').split('\n')){ const m=/^\s*(AGENT_[A-Z0-9_]+)=([^#\s]*)/.exec(l); if(m) o[m[1]]=m[2]; } return o; }
 async function dump(store){ const o={}; for(const t of AS.TABLES) o[t]=await store.scan(t).catch(()=>[]); return JSON.stringify(o); }
 
-test('(а) флаги выпуска — в git: агент, доля 100 % (на всех с 14.12), holdout 10 %, исходы, мост, выключатель; навигатор, warn, triage — выкл.', ()=>{
+test('(а) флаги выпуска — в git: агент, доля 100 % (на всех с 14.12), holdout 0 % (25.12: агент у каждого), исходы, мост, выключатель; навигатор, warn, triage — выкл.', ()=>{
   const env=envOf('club.yml'), cfg=R.fromEnv(env);
-  assert.deepEqual([cfg.on, cfg.share, cfg.hold, cfg.out, cfg.bridge, cfg.nav],[true, 100, 10, true, true, false]);
+  assert.deepEqual([cfg.on, cfg.share, cfg.hold, cfg.out, cfg.bridge, cfg.nav],[true, 100, 0, true, true, false]);
   assert.deepEqual([cfg.safety.blackbox, cfg.safety.breaker, cfg.safety.warn, cfg.safety.triage],[1, 1, 0, 0]);
   assert.deepEqual(cfg.blocked,[],'warn/triage не запрошены');
   for(const f of ['agent-nightly.yml','agent-canary.yml']){ const nt=envOf(f);
@@ -33,10 +33,10 @@ test('(б) откат AGENT_SHARE=0: агент выключен всем за �
   const c8=R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'8', AGENT_BREAKER:'on'}), c0=R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'0', AGENT_BREAKER:'on'});
   let in8=0; for(let i=0;i<20000;i++){ const sid=String(1e6+i); if(R.armPure(sid,c8)!=='ctl') in8++; assert.equal(R.armPure(sid,c0),'ctl'); }
   assert.ok(in8>20000*0.07&&in8<20000*0.09,'в доле '+in8);
-  /* выпуск на всех с 14.12 (флаги club.yml): 100/10 — вне доли никого, holdout ≈ 10 % (контроль выключателя вреда), с агентом ≈ 90 % */
+  /* выпуск на всех с 14.12 (флаги club.yml): 100/0 с 25.12 — агент у каждого, контрольной доли нет */
   const cA=R.fromEnv(Object.assign({AGENT_V2:'1'},require('../../tools/agent/preflight').releaseEnv())), n={ctl:0,hold:0,on:0};
   for(let i=0;i<20000;i++) n[R.armPure(String(1e6+i),cA)]++;
-  assert.equal(n.ctl,0,'вне доли'); assert.ok(n.hold>20000*0.09&&n.hold<20000*0.11,'holdout '+n.hold); assert.equal(cA.perAll,6000,'AGENT_TURNS_ALL'); assert.equal(cA.rubDay,150,'AGENT_RUB_DAY (14.12, решение владельца: 700 → 150)');
+  assert.equal(n.ctl,0,'вне доли'); assert.equal(n.hold,0,'holdout'); assert.equal(n.on,20000,'агент у каждого'); assert.equal(cA.perAll,6000,'AGENT_TURNS_ALL'); assert.equal(cA.rubDay,150,'AGENT_RUB_DAY (14.12, решение владельца: 700 → 150)');
   const cfg=Object.assign(R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'0', AGENT_OUT:'1'}),{perHour:1e6, perDay:1e6}), H=await E.serve({cfg:{agent:cfg}});
   try{ const S=await H.enroll(6, 8e6);
     for(const s of S){
@@ -102,7 +102,7 @@ test('(е) штамп привязан к сборке: другой код ил
   const GOOD={tests:{pass:10,fail:0}, bench:{answer_leaks:0,over_rung_rate:0,twin_exam:0.6,twin_exam_none:0.5},
     twin:{hyps:{a:{lo:0.001},b:{lo:0.002}}}, leaks:{text_leak:0,inject_admitted:0,admitted_poison:0}, breaker:{tripped:false}};
   const env=PFT.releaseEnv(), st={ok:true, r:GOOD, at:Date.now(), code:SF.codeHash(), flags:SF.flagsHash(env)};
-  assert.equal(env.AGENT_SHARE,'100','флаги штампа — из club.yml (выпуск на всех с 14.12)'); assert.equal(env.AGENT_HOLD,'10','контроль для автоотката — обязателен');
+  assert.equal(env.AGENT_SHARE,'100','флаги штампа — из club.yml (выпуск на всех с 14.12)'); assert.equal(env.AGENT_HOLD,'0','25.12, решение владельца: агент у каждого, без контрольной доли');
   assert.equal(SF.bound(st,env),true);
   assert.equal(SF.bound(st,Object.assign({},env,{AGENT_SHARE:'50'})),false,'другая доля');
   assert.equal(SF.bound(st,Object.assign({},env,{AGENT_NAV:'1'})),false,'другой флаг');

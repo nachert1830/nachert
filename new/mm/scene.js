@@ -29,11 +29,11 @@ function page(){ var P={src:null,objects:[],step:null,n:null,task:null,dz:null,v
   if(st){ P.src='stage'; P.step=st.step; P.n=st.n; P.task=st.title||st.id; P.objects=g(function(){return STAGE.objects();})||[]; return P; }
   if(window.TASK3D&&g(function(){return TASK3D.isOpen();})){ var s3=g(function(){return TASK3D.state();})||{}, inf=g(function(){return TASK3D.info();})||{}; P.src='task3d'; P.step=s3.k; P.n=s3.n; P.task=inf.title||null; P.objects=g(function(){return TASK3D.objects();})||[]; }
   var api=playerApi(), c=api&&g(function(){return api.ctx();});
-  if(c){ P.dz=c.dz||null; P.v=c.v||null; if(!P.src){ P.src='player'; P.step=c.k; P.n=c.steps; P.objects=g(function(){return api.objects?api.objects():[];})||[]; P.task=(g(function(){return api.task();})||{}).title||null; } P.api=api; }
+  if(c){ P.dz=c.dz||null; P.v=c.v||null; P.g=c.gstep!=null?c.gstep:null; P.solo=c.mode==='try'; var tm=/^task:((?:ig)?\d+):/.exec(c.src||''); P.tid=tm?tm[1]:null; if(!P.src){ P.src='player'; P.step=c.k; P.n=c.steps; P.objects=g(function(){return api.objects?api.objects():[];})||[]; P.task=(g(function(){return api.task();})||{}).title||null; } P.api=api; }
   if(!P.src&&window.IG3D&&g(function(){return IG3D.ready();})&&IG3D.objects){ P.src='ig3d'; P.objects=g(function(){return IG3D.objects();})||[]; }
   return P; }
 /* коротко для старшей модели: задача, шаг и объекты (без геометрии) */
-function brief(P){ P=P||page(); return {src:P.src,task:P.task?String(P.task).slice(0,80):null,dz:P.dz,v:P.v,step:P.step,n:P.n,
+function brief(P){ P=P||page(); return {src:P.src,task:P.task?String(P.task).slice(0,80):null,dz:P.dz,v:P.v,step:P.step,n:P.n,g:P.g,tid:P.tid,solo:P.solo||undefined,
   objects:(P.objects||[]).filter(function(o){return o.type!=='point'||(P.objects.length<40);}).slice(0,60).map(function(o){return {id:o.id,type:o.type,name:o.name,step:o.step,kind:o.kind||null};})}; }
 
 /* ── 2. какой объект просят ── */
