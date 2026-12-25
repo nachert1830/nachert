@@ -290,49 +290,135 @@ function brief(a,q){ if(!a||!a.d||!SHORTV[a.via]||!window.MMSMART||!smartOn()) r
   var acts=full.actions.filter(function(x){return x.pri;}).slice(0,1).concat([{label:'Подробнее',do:{t:'more',k:k}}]).concat(full.actions.filter(function(x){return !x.pri&&!(x.do&&x.do.t==='quiz');}).slice(0,1));
   return Object.assign({},a,{d:d,actions:acts,full:k}); }
 function ask(q,o){ return converse(q,o||{}); }
-/* ═══ РАЗГОВОР (new/mm/talk.js) ═══
+/* ═══ РАЗГОВОР (new/mm/talk.js, другие слова — new/mm/ways.js) ═══
    Реплика о самом ответе («объясни нормально», «проще», «а почему», «ты не ответил», мат) — про прошлый ответ, а не поиск по словам.
-   Каждая следующая попытка — другим способом: проще → пример → по шагам → наводящий вопрос. Способы кончились или прошлый ответ дала
-   модель — null: вопрос с прошлым обменом уходит серверу (MM.deep). Тот же ответ второй раз подряд не показывается никогда.
-   Память — sessionStorage mm_ctx {unit, q, a — что студент видел последним, used — какими способами уже объясняли, hist — 4 хода, cloud}. */
+   Каждая следующая попытка — другим способом: проще → пример → по шагам → наводящий вопрос → «где теряется мысль». Способы кончились или
+   прошлый ответ дала модель — null: вопрос с прошлым обменом уходит серверу (MM.deep); без сервера — всё здесь.
+   Тот же ответ второй раз подряд не показывается никогда.
+   Память — sessionStorage mm_ctx {unit, q, a — что студент видел последним, used — какими способами уже объясняли, hist — 4 хода, cloud,
+   expect — наводящий вопрос, на который ждём ответ}. */
 var FRESH=30*60e3, SAMEOK={cam:1,route:1,quiz:1,scene:1};
 var live=function(){ var c=CTX(); return c&&Date.now()-c.t<FRESH?c:null; };
 var plain=function(a){ return strip(String(a&&a.d||'').replace(/<details[\s\S]*?<\/details>/g,' ')); };
+var WY=function(id){ return window.MMWAYS&&id?MMWAYS.of(id):null; }, para=function(t){ return '<p>'+esc(t)+'</p>'; };
+/* старшая модель сейчас доступна: адрес сервера есть, сеть есть */
+function canDeep(){ return deepOn()&&/^https?:/.test(API()||'')&&navigator.onLine!==false; }
 function note(a,q){ if(!a) return a; var c=CTX()||{}, tx=plain(a).slice(0,700), h=(c.hist||[]).concat(tx?[{q:String(q).slice(0,300),a:tx}]:[]).slice(-4);
-  var used=(c.used||[]).slice(); if(a.way&&used.indexOf(a.way)<0) used.push(a.way);
-  SS.set('mm_ctx',{unit:a.unit!==undefined?a.unit:c.unit||null,q:a.via==='talk'?c.q||q:q,t:Date.now(),params:a.params||(a.unit===c.unit?c.params:null)||null,a:tx,used:used,hist:h,cloud:a.via==='cloud'||a.cloud?1:0}); return a; }
+  var used=a.fresh?[]:(c.used||[]).slice(); (a.ways||[]).concat(a.way||[]).forEach(function(w){ if(used.indexOf(w)<0) used.push(w); });
+  SS.set('mm_ctx',{unit:a.unit!==undefined?a.unit:c.unit||null,q:a.via==='talk'?c.q||q:q,t:Date.now(),params:a.params||(a.unit===c.unit?c.params:null)||null,a:tx,used:used,hist:h,cloud:a.via==='cloud'||a.cloud?1:0,expect:a.expect||null,step:a.step?1:0}); return a; }
 /* страница с шагом задачи: опора для «почему так?» есть на сервере (stepOf) */
 function pageStep(o){ if(/^((ng|ig)\d:\d{1,2}:\d{1,2}|task:(ig)?\d{1,3}:\d{1,2})$/.test(String(o&&o.where||''))) return true; var P=window.MMS?g(function(){ return MMS.page(); }):null; return !!(P&&(P.g!=null||P.step!=null)&&(P.dz&&P.v||P.tid)); }
-/* нет темы — один короткий вопрос с вариантами */
-function which(R,o){ var dz=/#\/(ng|ig)(\d)(?!\d)/.exec(String(o&&o.where||g(function(){return location.hash;})||'')), d=dz?dz[1]+dz[2]:'';
-  var L=d&&unitBy('dz:'+d)?[['Суть этого задания','dz:'+d],['Частые ошибки','dz:'+d+':err'],['Вопросы защиты','dz:'+d+':def']]:[['С чего вообще начать','lib:where-start'],['Не понимаю эпюр','gl:Эпюр (комплексный чертёж)'],['Длина отрезка','geo:segment']];
-  return {t:'Про что именно?',d:'<p>'+(R&&R.angry?'Разберёмся спокойно. ':'')+'Назови тему или шаг — или выбери:</p>',via:'talk',way:'which',clarify:true,conf:0.9,sources:[],unit:null,actions:L.filter(function(x){return unitBy(x[1]);}).map(function(x){ return {label:x[0],do:{t:'unit',id:x[1],unit:x[1],q:x[0]}}; })}; }
-var LEAD={angry:['Согласен, объяснил плохо. Скажу иначе.','Опять не помогло — зайду с другой стороны.','Понял, так не заходит. Разберём по кусочкам.','Давай найдём, где застряло.'],
-  simple:'Проще:',example:'На примере:',steps:'По шагам:',ask:'Проверим, где застряло.'};
-function render(way,u,last,R){ var acts=[], d='', G=GE();
+var unitBtn=function(label,id){ return {label:label,do:{t:'unit',id:id,unit:id,q:label}}; }, AUTHOR={label:'Спросить автора',href:'#/ask'};
+/* нет темы — один короткий вопрос с вариантами; второй раз подряд — другими словами */
+function which(R,o,last){ var dz=/#\/(ng|ig)(\d)(?!\d)/.exec(String(o&&o.where||g(function(){return location.hash;})||'')), d=dz?dz[1]+dz[2]:'', n=(last&&last.used||[]).indexOf('which')>=0?1:0;
+  var L=d&&unitBy('dz:'+d)?[['Суть этого задания','dz:'+d],['Частые ошибки','dz:'+d+':err'],['Вопросы защиты','dz:'+d+':def']]:n?[['Что такое эпюр','gl:Эпюр (комплексный чертёж)'],['След плоскости','gl:След плоскости'],['Сечение','gl:Сечение']]:[['С чего вообще начать','lib:where-start'],['Не понимаю эпюр','gl:Эпюр (комплексный чертёж)'],['Длина отрезка','geo:segment']];
+  return {t:n?'Нужно одно слово':'Про что именно?',d:para((R&&R.angry?'Разберёмся спокойно. ':'')+(n?'Напиши, на чём застрял: термин («очерк», «след»), номер ДЗ или шаг. По одному слову уже найду, что объяснить.':'Назови тему или шаг — или выбери:')),via:'talk',way:n?'which2':'which',fresh:n?1:0,clarify:true,conf:0.9,sources:[],unit:null,
+    actions:L.filter(function(x){return unitBy(x[1]);}).map(function(x){ return unitBtn(x[0],x[1]); }).concat(n?[AUTHOR]:[])}; }
+var LEAD={angry:['Согласен, объяснил плохо. Скажу иначе.','Опять не помогло — зайду с другой стороны.','Понял, так не заходит. Попробую ещё иначе.','Принято: объяснение не сработало.'],
+  simple:'Проще:',example:'На примере:',steps:'По шагам:',why:'Почему так:',ask:'Проверим, где застряло.',next:'Дальше — проверь, что мысль держится.',proof:'Проверил ещё раз.'};
+/* другой способ сказать то же: null — этим способом про тему сказать нечего */
+function render(way,u,last,R,o){ var acts=[], d='', G=GE(), X=WY(u.id)||{}, used=last.used||[], ex={}, act=R&&R.act;
   /* построение годится примером, только если оно про эту тему (по названию), а не про слово из определения */
-  var dm=u.kind==='construct'?u.demo:G&&G.which(u.title)&&G.which(u.title).sc>=2?u.demo:null;
-  if(way==='example'&&dm&&G){ var c=G.build(dm,{}); if(!c) return null; acts=[stageAct(dm,last.params||{},'Показать в 3D и на эпюре')]; d='<p>Смотри на готовом построении «'+esc(c.title)+'»: '+esc(c.given||'')+'.</p><p>'+esc(c.answer.text)+'</p>'; }
-  else if(way==='steps'){ var S=u.steps&&u.steps.length?u.steps.map(function(s){ return strip(s.t); }):dm&&G?(G.build(dm,{})||{steps:[]}).steps.map(function(s){ return s.t; }):null; if(!S||S.length<2) return null;
+  var dm=u.kind==='construct'?u.demo:G&&G.which(u.title)&&G.which(u.title).sc>=2?u.demo:null, gs=function(){ return u.steps&&u.steps.length?u.steps.map(function(s){ return strip(s.t); }):dm&&G?(G.build(dm,{})||{steps:[]}).steps.map(function(s){ return s.t; }):[]; };
+  if(way==='simple'){ if(!X.s) return null; d=para(X.s); }
+  else if(way==='example'){ if(X.e) d=para(X.e); else { var c=dm&&G&&G.build(dm,{}); if(!c) return null; d=para('Смотри на готовом построении «'+c.title+'»: '+(c.given||'')+'.')+para(c.answer.text); } if(dm&&G) acts=[stageAct(dm,last.params||{},'Показать в 3D и на эпюре')]; }
+  else if(way==='steps'){ var S=gs(); if(S.length<2){ if(act!=='steps'||!X.s) return null; S=['Что это. '+X.s,X.e?'Как увидеть. '+X.e:'',X.w?'Зачем. '+X.w:''].filter(Boolean); if(S.length<2) return null; }
     d='<ol class="mm-steps">'+S.slice(0,7).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol>'; if(dm) acts=[stageAct(dm,last.params||{},'Пройти шаги в 3D')]; }
-  else if(way==='more'||way==='why'&&u.kind==='theory'){ if(!u.html) return null; d='<div class="mm-full">'+u.html+'</div>'; }
-  else if(way==='short'){ var f=(String(u.short||'').match(/^.*?[.!?](?=\s|$)/)||[''])[0]; if(!f||f.length>=strip(last.a).length*0.8) return null; d='<p>'+esc(f)+'</p>'; }
+  else if(way==='why'){ if(X.w) d=para(X.w); else if(u.kind==='theory'&&u.html) d='<div class="mm-full">'+u.html+'</div>'; else return null; }
+  else if(way==='more'){ if(u.kind==='theory'&&u.html) d='<div class="mm-full">'+u.html+'</div>'; else { var M=[['why',X.w],['example',X.e]].filter(function(m){ return m[1]&&used.indexOf(m[0])<0; }); if(!M.length) return null; d=M.map(function(m){ return para(m[1]); }).join(''); ex.ways=M.map(function(m){ return m[0]; }); } }
+  else if(way==='short'){ var f=(String(u.short||'').match(/^.*?[.!?](?=\s|$)/)||[''])[0], lim=strip(last.a).length*0.8; if(!f||f.length>=lim) f=(String(X.s||'').match(/^.*?[.!?](?=\s|$)/)||[''])[0]; if(!f||f.length>=lim) return null; d=para(f); }
+  else if(way==='ask'||way==='next'){ if(!X.q) return null; d=para(X.q)+'<details class="mm-ans"><summary>Показать ответ</summary>'+para(X.a)+'</details>'; ex.expect={q:X.q,a:X.a}; ex.ways=['ask','next']; }
+  else if(way==='proof'){ var la=String(last.a||'').toLowerCase(), pf=[(String(u.short||'').match(/^.*?[.!?](?=\s|$)/)||[''])[0],X.s,X.w].filter(function(x){ return x&&la.indexOf(x.toLowerCase().slice(0,40))<0; })[0]; if(!pf) return null; d=para('По материалам курса так: '+pf)+para('Если у тебя выходит иначе, напиши, что именно не сходится, — найдём, где ошибка.'); }
+  else if(way==='where'){ var tx=stemsOf(String(u.short||'')+' '+strip(u.html||'')), L=units().filter(function(v){ if(!/^gl:/.test(v.id)||v.id===u.id) return false; var t=stemsOf(v.title.replace(/\s*\([^()]*\)\s*$/,'')); return t.length&&t.every(function(w){ return tx.indexOf(w)>=0; }); }).slice(0,3);
+    d=para('Давай найдём место, где теряется мысль. '+(L.length?'Какое слово здесь непонятно?':'Напиши фразу, на которой перестаёт быть понятно.')); acts=L.map(function(v){ return unitBtn(v.title.replace(/\s*\([^()]*\)\s*$/,''),v.id); }).concat([AUTHOR]); ex.clarify=true; }
+  else if(way==='author'){ d=para('Разными словами я это уже объяснил, и не помогло — значит, нужен человек. Напиши автору, что именно не сходится: он ответит. Или начнём с самого простого ещё раз.'); acts=[AUTHOR]; ex.fresh=1; ex.clarify=true; }
   else return null;
-  return {t:u.title,d:d,via:'talk',way:way,conf:0.8,sources:srcOf(u),actions:acts,unit:u.id,params:last.params||null}; }
-function other(act,R,last){ var T=TK(), u=last&&last.unit&&unitBy(last.unit); if(!u||last.cloud) return null;
-  var L=T.ways(act,last.used||[]); for(var i=0;i<L.length;i++){ var a=render(L[i],u,last,R); if(a&&!T.same(plain(a),last.a||'')) {
-    var n=(last.used||[]).length, ld=R&&R.angry?LEAD.angry[Math.min(n,3)]:LEAD[L[i]]||''; if(ld) a.d='<p>'+esc(ld)+'</p>'+a.d; return a; } } return null; }
+  return Object.assign({t:u.title,d:d,via:'talk',way:way,conf:0.8,sources:srcOf(u),actions:acts,unit:u.id,params:last.params||null},ex); }
+/* следующая попытка по лесенке; серверу (null) — если прошлый ответ его, нужен смысл самой реплики или местные способы кончились */
+function other(act,R,last,o){ var T=TK(), D=!(o&&o.local)&&canDeep(), u=last&&last.unit&&unitBy(last.unit); if(!u||last.cloud&&D||act==='noans'&&D) return null;
+  if(act==='noans') return miss(last,R)||other('other',R,last,o);
+  var used=last.used||[], L=[], more1={example:1,why:1,more:1}[act]&&used.indexOf(act)>=0; if(more1&&D) return null;   /* ещё один пример — новый, от модели */
+  T.ways(act,used).forEach(function(w){ if(w==='ask'&&act!=='next'&&used.indexOf('why')<0&&L.indexOf('why')<0) L.push('why'); L.push(w); }); ['where','author'].forEach(function(w){ if(used.indexOf(w)<0) L.push(w); });
+  for(var i=0;i<L.length;i++){ if(L[i]==='author'&&D) return null; var a=render(L[i],u,last,R,o); if(a&&!T.same(plain(a),last.a||'')) {
+    var n=used.length, ld=/^(where|author)$/.test(L[i])?'':R&&R.angry?LEAD.angry[Math.min(n,3)]:LEAD[L[i]]||''; if(ld) a.d=para(ld)+a.d; return a; }
+    if(!a&&L[i]==='why'&&act==='why'&&D) return null; }
+  return null; }
+/* «ты не ответил» без сервера: признать промах и дать темы рядом с исходным вопросом */
+function nearBtns(q,not){ return search(q).filter(function(x){ return x.conf>=0.12&&x.u.id!==not&&x.u.kind!=='learned'; }).slice(0,3).map(function(x){ return unitBtn(x.u.title.replace(/^(Начерт|Инж\. графика) · /,'').slice(0,60),x.u.id); }); }
+function miss(last,R){ var L=nearBtns(last.q||'',last.unit); if(!L.length||(last.used||[]).indexOf('noans')>=0) return null;
+  return {t:'Промахнулся',d:para((R&&R.angry?'Да, ответил не на то. ':'Похоже, ответил не на то. ')+'Ты спрашивал: «'+String(last.q||'').slice(0,120)+'». Ближе всего вот это — выбери или скажи другими словами:'),via:'talk',way:'noans',clarify:true,conf:0.8,sources:[],unit:last.unit,actions:L}; }
+/* ответ студента на наводящий вопрос: сам не оцениваю (ядро такое не сверяет) — показываю, с чем сверить */
+var QST=/(^|\s)(что|как|где|куда|откуда|какой|какая|какие|какое|сколько|почему|зачем|покажи|открой|построй|найди|посчитай|объясни|расскажи)(?=\s|$)|\?/i;
+function reply(q,R,last){ var E=last&&last.expect; if(!E) return null; var u=last.unit&&unitBy(last.unit), give=R.act==='dont_get'&&!R.subj.length;
+  if(!give){ if(R.act&&R.act!=='why'||QST.test(q)&&!/^(потому|чтобы|так как)/i.test(q)) return null; var A=stemsOf(E.a+' '+E.q), W=stemsOf(q), hit=W.filter(function(w){ return A.indexOf(w)>=0; }).length;
+    if(W.length>16||!(hit||/^(потому|наверн|думаю|кажется|чтобы|так как|да|нет|никак|никуда|обе|оба|одн|дв)/i.test(q.trim()))) return null; }
+  return {t:u?u.title:'Сверим',d:para(give?'Ничего страшного, вот ответ:':'Сверь со своим:')+para(E.a)+(give?'':para('Совпало — идём дальше. Нет — напиши, в каком слове разошлось.')),via:'talk',way:'checked',conf:0.9,sources:u?srcOf(u):[],unit:last.unit,params:last.params||null,actions:[]}; }
 function converse(q,o){ q=String(q||'').trim(); var T=TK(); if(!T){ var a0=ask0(q,o); return toAgent(q,o,a0)||brief(a0,q); }
-  var R=T.read(q,{known:known}), last=live(), a=null;
-  if(R.act&&!R.subj.length&&(q.length>=2||/^\?+$/.test(q))){
-    if(R.act==='ack') a={t:'Отлично',d:'<p>Хорошо. Захочешь закрепить — проверю тебя парой вопросов.</p>',via:'talk',conf:0.9,sources:[],actions:[{label:'Проверь меня',do:{t:'quiz',id:last&&/^th:/.test(last.unit||'')?last.unit:randTheory()}}],unit:last?last.unit:null};
-    else { if(last) a=other(R.act,R,last); if(!a&&!last&&!pageStep(o)) a=which(R,o); }
+  var R=T.read(q,{known:known}), last=live(), a=reply(q,R,last);
+  if(a) track('talk',{act:'reply',way:a.way});
+  else if(R.act&&!R.subj.length){
+    if(R.act==='ack') a={t:'Отлично',d:para('Хорошо. Захочешь закрепить — проверю тебя парой вопросов.'),via:'talk',conf:0.9,sources:[],actions:[{label:'Проверь меня',do:{t:'quiz',id:last&&/^th:/.test(last.unit||'')?last.unit:randTheory()}}],unit:last?last.unit:null};
+    else { if(last) a=other(R.act,R,last,o); if(!a&&!(last&&last.unit)&&!pageStep(o)&&!(last&&last.a&&!/which/.test((last.used||[]).join())&&canDeep())) a=which(R,o,last); }
     track('talk',{act:R.act,way:a&&a.way||'',angry:R.angry?1:0});
     if(!a) return toAgent(q,o,null); }
   else { a=ask0(q,o); var b=a&&brief(a,q);
-    if(b&&last&&last.a&&!SAMEOK[a.via]&&T.same(plain(b),last.a)){ track('repeat',{unit:a.unit||''}); a=other('other',R,last); if(!a) return toAgent(q,o,null); } }
+    /* «объясни эпюр проще», «приведи пример следа» — сразу нужным способом */
+    var w0=a&&a.via==='term'&&a.unit&&{simpler:'simple',example:'example'}[R.act], a2=w0&&render(w0,unitBy(a.unit),{used:[]},R,o); if(a2){ a=a2; a.conf=Math.max(a.conf,0.8); b=a; }
+    if(b&&last&&last.a&&!SAMEOK[a.via]&&T.same(plain(b),last.a)){ track('repeat',{unit:a.unit||''}); a=other('other',R,last,o); if(!a) return toAgent(q,o,null); } }
   var ag=toAgent(q,o,a); if(ag) return ag;
   return note(brief(a,q),q); }
+/* ── у чертежа: реплика о шаге на экране (вызывает new/luka.js) ──
+   S={c — шаг плеера, b — его части {what, why, hint, nums, check}, hidden — шаг ещё закрыт («Решаю сам»), recent — прошлые обмены вкладки, shown — что из шага уже открыто,
+   best — готовый ответ, который собираются показать: второй раз подряд он не показывается}.
+   Прошлый ответ был про термин — разговор продолжает термин; иначе речь о шаге: мысль шага → сравнение → по действиям → почему → наводящий вопрос.
+   «Решаю сам» — только мысль шага и вопрос: ни действий, ни чисел. → null (обычный путь) | {deep:1} — модели | {pick:id} — готовый ответ шага | ответ */
+/* вопрос о самом шаге без предмета: «что делаем на этом шаге», «объясни шаг», «хз что делать», «зачем это» */
+var STEPW=/^(шаг\S*|дела(ем|ть|ешь|ют|ется|л[аи]?)|сдела\S*|(по)?стро(им|ить|ят|ится|или|ил|или)|нарис\S*|происход\S*|чертеж\S*|рисун\S*|картин\S*|этап\S*|текущ\S*|данн(ый|ом)|находим|получ\S*|экран\S*|нужн\S*|задач\S*)$/;
+function stepAsk(R){ var s=R.q, L=R.subj.filter(function(w){ return !STEPW.test(w); }); if(L.length) return null;
+  if(/(зачем|почему|для чего|нахуя|нафига|нахрена|смысл)/.test(s)&&/(шаг|дела|стро|это|так|нужн)/.test(s)) return 'why';
+  if(/(^|\s)что\s.{0,24}(дела|стро|происход|наход|нарис|получ)|что .{0,16}(шаг|чертеж|рисун|экран)|(объясн|поясн|разбер|расскаж|разжуй)\S*\s.{0,16}(шаг|чертеж|рисун)|не поня\S*.{0,12}шаг|суть шага|как (это )?(дела|сдела|постр|стро)/.test(s)) return 'what'; return null; }
+function stepTalk(q,S){ var T=TK(), c=S&&S.c; if(!T||!c) return null; q=String(q||'').trim(); var R=T.read(q,{known:known}), solo=c.mode==='try'&&S.hidden!==false, rec=(S.recent||[]).slice(-1)[0], M=live();
+  if(rec&&Date.now()-rec.t>FRESH) rec=null;
+  var ra=rec?strip(rec.a):'', sa=stepAsk(R), talk=R.act&&!R.subj.length||!!sa, again=S.best&&(ra&&T.same(strip(S.best.a).slice(0,240),ra)||solo&&/^(what|why|nums|show|about|check)$/.test(S.best.id));
+  if(S.best&&!again) return null; if(!talk&&!again&&!(M&&M.expect)) return null;
+  if(M&&M.step&&M.expect){ var rp=reply(q,R,M); if(rp){ rp.t=c.k?'Шаг '+c.k:'Условие'; rp.step=1; return note(rp,q); } }
+  /* последним был ответ о термине или теории, а не о шаге */
+  var mm=!sa&&M&&M.a&&!M.step&&(!rec||T.same(ra.replace(new RegExp('^'+String((unitBy(M.unit)||{}).title||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),''),M.a.slice(0,240))||M.t>=rec.t-1500&&M.t<=rec.t+1500);
+  /* термин шага показали кнопкой или из словаря плеера — дальше говорим о нём */
+  if(!mm&&!sa&&talk&&!again&&rec){ var gu=units().filter(function(v){ var t=v.title.replace(/\s*\([^()]*\)\s*$/,''); return /^gl:/.test(v.id)&&ra.toLowerCase().indexOf(t.toLowerCase()+'.')===0||ra.toLowerCase().indexOf(v.title.toLowerCase()+'.')===0; })[0]; if(gu){ note({unit:gu.id,d:esc(ra),via:'term',fresh:1},rec.q); mm=true; } }
+  if(mm&&!again){ var ma=MM.ask(q,{where:c.src}); return ma||(talk?{deep:1}:null); }
+  if(!talk&&!again) return null;
+  var st=SS.get('mm_step',null), key=c.src+(solo?':s':''); if(!st||st.key!==key||Date.now()-st.t>FRESH) st={key:key,used:[]};
+  if(R.act==='ack'&&!again) return solo?null:{pick:'next'}; if(R.act==='next'&&!sa&&!again) return {pick:'next'};
+  if(sa==='what'&&!solo&&!again&&!R.angry&&st.used.indexOf('steps')<0&&(S.shown||[]).indexOf('explain')<0){ st.used.push('steps','why'); st.t=Date.now(); SS.set('mm_step',st); return {pick:'explain'}; }
+  var b=S.b||{}, title=String(c.st&&c.st.t||''), cl0=function(h){ return strip(String(h||'').replace(/<br\s*\/?>/g,' ')); }, sent=function(t){ return (cl0(t).match(/[^.!?;]+(?:[.!?;]+(?=\s|$)|$)/g)||[]).map(function(x){return x.trim();}).filter(Boolean); };
+  /* в «Решаю сам» — фразы без чисел и координат */
+  var safe=function(L){ return solo?L.filter(function(x){ return !/\d+[.,]?\d*\s*(мм|°)|[=≈]\s*[−-]?\d|\([^()]*\d[^()]*;[^()]*\)/.test(x); }):L; };
+  /* опорное слово шага: из названия, иначе из намёка, действия и «почему»; самые общие слова — последними */
+  var GEN=/^(Проекция точки|Линия связи|Сечение|Точка|Прямая|Плоскость|Эпюр|Ось x|Цилиндр|Конус|Сфера|Пирамида|Призма|(Горизонтальная|Фронтальная|Профильная) плоскость)$/i, terms=[title,cl0(b.hint),cl0(b.what),cl0(b.why)].reduce(function(L,t){ return L.concat(t&&BR()&&BR().gloss?BR().gloss(t,3):[]); },[]).map(function(x){ return {t:x.t.replace(/\s*\([^()]*\)\s*$/,''),x:WY('gl:'+x.t)}; }).filter(function(x){ return x.x; });
+  var term=terms.filter(function(x){ return !GEN.test(x.t); })[0]||terms[0];
+  var idea=safe(sent(b.hint||(solo?'':sent(b.what)[0])||'')), sh=S.shown||[], used=st.used.slice(); if(!solo){ if(sh.indexOf('hint')>=0&&b.hint) used.push('simple'); if(sh.indexOf('why')>=0||sh.indexOf('explain')>=0) used.push('why'); }
+  var W={ simple:function(){ return idea.length?(solo?'':'<p>Сейчас одно: «'+esc(title.replace(/[.»]+$/,''))+'».</p>')+para(idea.join(' ')):solo&&title?para('Мысль шага: '+title+'. Посмотри, что для этого уже есть на чертеже, — и пробуй.'):null; },
+    example:function(){ return term&&term.x.e?para('Опора шага — «'+term.t+'». '+term.x.e):null; },
+    steps:function(){ var L=solo?[]:sent(b.what); return L.length>1?'<ol class="mm-steps">'+L.slice(0,7).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol>':null; },
+    why:function(){ var L=solo?[]:sent(b.why); return L.length?para(L.join(' ')):null; },
+    check:function(){ return !solo&&b.check?para('Сверим так: '+cl0(b.check))+para('Что именно не сходится у тебя — напиши, найдём место.'):null; },
+    short:function(){ var L=solo?idea:sent(b.what); return L.length?para(L[0]):null; },
+    ask:function(){ return term?para(term.x.q)+'<details class="mm-ans"><summary>Показать ответ</summary>'+para(term.x.a)+'</details>':null; },
+    where:function(){ return para('Давай найдём, где застряло: какое слово или линия на этом шаге непонятны? Напиши — например, «'+(term?term.t.toLowerCase():'линия связи')+'».'); } };
+  var ORD={simple:['simple','example','steps','why','ask','where'],why:['why','simple','example','ask','where'],steps:['steps','simple','example','why','ask','where'],example:['example','simple','steps','ask','where'],short:['short','simple','ask','where'],more:['why','steps','example','ask','where'],wrong:['check','why','example','ask','where']};
+  if(R.act==='noans'&&!again&&canDeep()) return {deep:1};
+  var L=ORD[sa==='why'?'why':{why:'why',steps:'steps',example:'example',short:'short',more:'more',wrong:'wrong'}[talk?R.act:'']||'simple'], n=st.used.length;
+  /* «почему» без записанного «почему» шага — это к модели: она видит шаг */
+  if(talk&&(R.act==='why'||sa==='why')&&!solo&&(!W.why()||used.indexOf('why')>=0)&&canDeep()) return {deep:1};
+  for(var i=0;i<L.length;i++){ if(used.indexOf(L[i])>=0) continue; if(L[i]==='where'&&canDeep()&&!solo) break; var d=W[L[i]](); if(!d||T.same(strip(d.replace(/<details[\s\S]*?<\/details>/g,' ')).slice(0,240),ra)||again&&T.same(d,S.best.a)) continue;
+    var ld=L[i]==='where'?'':R.angry?LEAD.angry[Math.min(n,3)]:LEAD[{check:'proof'}[L[i]]||L[i]]||''; st.used.push(L[i]); st.t=Date.now(); SS.set('mm_step',st); track('talk',{act:R.act||'again',way:L[i],step:1,angry:R.angry?1:0});
+    var a={t:c.k?'Шаг '+c.k:'Условие',d:(ld?para(ld):'')+d,via:'talk',way:L[i],conf:0.9,sources:[{kind:'step',label:'шаг '+c.k,step:c.gstep||c.k}],actions:[],unit:null,step:1};
+    if(L[i]==='ask') a.expect={q:term.x.q,a:term.x.a}; if(L[i]==='steps'&&c.newCount) a.actions=[{label:'Показать на чертеже',do:{t:'pick',id:'show',label:'Покажи на чертеже'}}];
+    note(Object.assign({fresh:1},a),q); return a; }
+  /* всё сказано: дальше — модель (она видит шаг) или, без сети, человек; круг начинается заново */
+  st.used=[]; st.t=Date.now(); SS.set('mm_step',st); if(canDeep()) return {deep:1};
+  return note({t:c.k?'Шаг '+c.k:'Условие',d:para('Разными словами я этот шаг уже объяснил. Напиши автору, что именно не сходится, — он ответит. Или открой шаг в 3D и посмотри, откуда берётся каждая линия.'),via:'talk',way:'author',fresh:1,conf:0.9,sources:[],actions:[AUTHOR],unit:null,step:1},q); }
 /* ═══ T6 (AGENT_ASK, по умолчанию выкл.): вопрос по задаче — в шторку Мармелада (window.Marmelad.ask → /api/agent/turn) ═══
    Только когда: сервер включил вопросы (Marmelad.canAsk() — cfg.ask:1), студент на шаге задачи (Marmelad.here()), вызывающий умеет ждать ответ
    (o.remote — диалог MMD) и местный каскад не нашёл действия сайта (камера, переход, тренажёр, сцена, построение, сравнение — остаются здесь).
@@ -452,7 +538,17 @@ function noteCloud(q,j,a){ var c=live(), fu=j.fu&&c; if(!TK()) return a; a.cloud
 var DEEP=true, PREVX=null;   /* 14.12, решение владельца: старшая модель (Яндекс через рантайм Мармелада, сервер MM_YA=on) — вкл. и без умного поиска */
 function deepOn(){ return DEEP||smartOn(); }
 function noDeep(q){ return {t:'Не нашёл в материалах',d:'<p>В разборах и теории сайта ответа на этот вопрос нет. Спроси иначе — например, назови задачу или шаг, — или передай вопрос автору: он ответит.</p>',via:'none',sources:[],actions:[{label:'Спросить автора',href:'#/ask',pri:true}]}; }
-function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
+/* сервер не ответил или честно сказал «не знаю»: реплику об ответе закрываем своими словами (лесенка), вопрос — ближайшими темами и подсказкой шага;
+   один и тот же отказ два раза подряд не показываем */
+var MISSD=['Точной опоры не нашёл — гадать не буду.','И на это точного ответа у меня нет: опоры в материалах курса не нашлось. Назови объект или шаг — «след плоскости», «ДЗ 3, шаг 4» — так найду быстрее.'];
+function softMiss(q,a,nr){ var T=TK(); if(!a||a.aborted||a.via!=='none'&&!a.miss||!T) return a; var R=T.read(q,{known:known}), last=live(), talk=R.act&&!R.subj.length;
+  if(talk&&R.act!=='ack'&&last&&last.unit){ var l=other(R.act,R,last,{local:true}); if(l) return note(l,q); }
+  var c=CTX()||{}, n=c.miss||0, near=(nr&&nr.length?nr.map(function(u){ return unitBy(u.id); }).filter(Boolean).map(function(u){ return unitBtn(u.title.replace(/^(Начерт|Инж\. графика) · /,'').slice(0,60),u.id); }):talk?[]:nearBtns(q,null)).slice(0,3);
+  if(a.miss) a.d=para(MISSD[n%2])+(near.length?para('Рядом по теме:'):''); else if(a.d===c.missd) a.d=para('Всё ещё не получается. Пока спроси о термине или шаге — на это отвечу и без сервера.');
+  var PG=window.MMS&&g(function(){ return MMS.page(); }), st=PG&&PG.step>=1&&window.LUKA&&g(function(){ return LUKA.here(); })?(function(h){ var l=(h?'Подсказка к шагу ':'Объясни шаг ')+PG.step; return [{label:l,do:{t:'pick',id:h?'hint':'explain',label:l}}]; })(g(function(){ return LUKA.chips().some(function(x){ return x.id==='hint'; }); })):[];
+  a.actions=st.concat(near).concat(a.actions||[]).slice(0,5); c.miss=n+1; c.missd=a.d; c.t=c.t||Date.now(); SS.set('mm_ctx',c); return a; }
+function deep(q,o){ var nr=null; return deep0(q,o,function(j){ nr=j&&j.near; }).then(function(a){ return softMiss(q,a,nr); }); }
+function deep0(q,o,onJ){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
   var PG=window.MMS?g(function(){return MMS.page();}):null, brief=PG&&window.MMS?g(function(){return MMS.brief(PG);}):null;
   var body={about:'free',q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true,stream:true,page:brief||undefined};
   /* 15.12: прошлый обмен со старшей моделью (15 мин) — «не понял», «а пример?» продолжают ту же тему */
@@ -467,10 +563,10 @@ function deep(q,o){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); va
   var lim=o.timeout||self.MM_DEEP_MS||DEEP_MS, tm=setTimeout(function(){ late=true; if(ctl) ctl.abort(); },lim);
   return fetch(a+'/api/marmelad',{method:'POST',headers:hd,body:JSON.stringify(body),credentials:'omit',signal:ctl?ctl.signal:undefined}).then(function(r){ var ct=String(r.headers&&r.headers.get&&r.headers.get('content-type')||'');
       if(/event-stream/.test(ct)&&r.body&&r.body.getReader) return readSSE(r,o.onDelta).then(function(j){ return {ok:r.ok&&!j.error,status:j.error?(j.status||502):r.status,j:j}; });
-      return r.json().then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); }).then(function(x){ clearTimeout(tm); var j=x.j||{};
+      return r.json().then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); }).then(function(x){ clearTimeout(tm); var j=x.j||{}; if(onJ) onJ(j);
     if(x.status===402||j.pro) return {t:'На сегодня ответов много',d:'<p>Подробные ответы модели на сегодня закончились — завтра снова. Разборы, тренажёр и 3D работают как обычно.</p>',via:'none',sources:[],actions:[{label:'🎯 Тренажёр',do:{t:'train'},pri:true},{label:'Спросить владельца',href:'#/ask'}]};
     if(!x.ok) return {t:'Не получилось спросить',d:'<p>'+esc(j.error||'Сервер не ответил.')+'</p>',via:'none',sources:[],actions:[{label:'Спросить ещё раз',do:{t:'deep',q:q}},{label:'Спросить владельца',href:'#/ask'}]};
-    if(j.verdict==='unknown'||!j.answer) return {t:'Не знаю точно',d:'<p>Опоры в ядре не нашлось — не буду гадать. Передать вопрос владельцу?</p>',via:'cloud',sources:[],actions:[{label:'Спросить владельца',href:'#/ask'}],id:j.id};
+    if(j.verdict==='unknown'||!j.answer) return {t:'Не знаю точно',d:'<p>Опоры в ядре не нашлось — не буду гадать. Передать вопрос владельцу?</p>',via:'cloud',miss:1,sources:[],actions:[{label:'Спросить владельца',href:'#/ask'}],id:j.id};
     PREVX={q:j.fu&&PREVX?PREVX.q:String(q).slice(0,300),a:String(j.answer).slice(0,700),t:Date.now()};
     var u=j.topic&&units().filter(function(x){return x.id===j.topic;})[0], acts=[];
     var demo=j.demo&&GE()&&GE()._B[j.demo]?j.demo:(u&&u.demo); if(demo) acts.push(stageAct(demo,GE()?GE().parse(q):{}));
@@ -500,6 +596,7 @@ function runAct(x){ if(!x) return; var M=window.MMS;
 function run(d,cb){ if(!d) return; if(d.t==='scene'&&window.MMS){ MMS.show(d.id,{edge:!!d.edge}); return; }
   if(d.t==='model'){ (d.list||[]).forEach(function(x,i){ setTimeout(function(){ runAct(x); },i*650); }); return; }
   if(d.t==='step'){ goStep(d.k); return; }
+  if(d.t==='pick'){ if(window.LUKA&&LUKA.pick) LUKA.pick(d.id,d.label); return; }
   if(d.t==='stage'&&window.STAGE){ STAGE.open(d.id,d.params||{},{step:d.step}); if(d.show) setTimeout(function(){ try{ STAGE.show(d.show,{edge:!!d.edge}); }catch(e){} },40); if(d.cam) setTimeout(function(){ STAGE.cmd(d.cam); },300); }
   else if(d.t==='go'){ SS.set('mm_go',{h:String(d.href||'').replace(/^.*#/,'#'),step:d.step||null,o3d:!!d.o3d,nar:!!d.nar,t:Date.now()}); location.hash=String(d.href||'').replace(/^.*#/,'#'); }
   else if(d.t==='ask'&&cb) cb(ask(d.q)||null,d.q);
@@ -543,5 +640,5 @@ readyP=(function(){ var src=g(function(){return document.currentScript.src;})||l
   return Promise.all(jobs).then(function(){ U=null; var warm=function(){ try{ if(!U) units(); }catch(e){} };   /* 07.12: не во время загрузки страницы — через 20 с, в простое; первый вопрос и так строит карту сам */
     setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:4000}); else warm(); },20000); }); })();
 
-window.MM={ready:readyP,ask:ask,known:known,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;SX=null;FIX={};},smart:smart,brief:brief,_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
+window.MM={ready:readyP,ask:ask,stepTalk:stepTalk,known:known,deep:deep,checkActs:checkActs,runAct:runAct,goStep:goStep,objAnswer:objAnswer,rate:rate,run:run,html:html,bind:bind,unknown:unknown,quiz:quiz,search:search,units:units,coverage:coverage,intents:intents,context:context,SITE:SITE,_reset:function(){U=null;SX=null;FIX={};},smart:smart,brief:brief,_ng:function(v){ if(v!=null) NG=!!v; return NG; },fix:fixText,camCmd:camCmd,cam3d:cam3d};
 })();

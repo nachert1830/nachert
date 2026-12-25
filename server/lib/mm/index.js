@@ -40,8 +40,10 @@ function fromEnv(env){ env=env||process.env; const folder=env.AGENT_FOLDER||env.
 let KB=null;
 function kb(){ if(KB) return KB; let j={units:[],cat:[]}; try{ j=JSON.parse(fs.readFileSync(path.join(__dirname,'kb.json'),'utf8')); }catch(e){}
   const df={}; j.units.forEach(u=>{ u.st=new Set(stems(u.title+' '+(u.kw||[]).join(' '))); u.tt=new Set(stems(u.text)); new Set([...u.st,...u.tt]).forEach(w=>{ df[w]=(df[w]||0)+1; }); });
-  j.idf=w=>Math.log(1+j.units.length/((df[w]||0)+0.5)); j.byId=new Map(j.units.map(u=>[u.id,u])); j.catIds=new Set((j.cat||[]).map(c=>c.id)); KB=j; return KB; }
+  j.idf=w=>Math.log(1+j.units.length/((df[w]||0)+0.5)); j.byId=new Map(j.units.map(u=>[u.id,u])); j.catIds=new Set((j.cat||[]).map(c=>c.id)); j.words=new Set(); j.units.forEach(u=>u.st.forEach(w=>j.words.add(w))); KB=j; return KB; }
 const stems=t=>String(t||'').toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9π]+/).filter(w=>w.length>=3||/^(дз|рк|иг|нг|3d)$/.test(w)).map(w=>w.length>6?w.slice(0,6):w);
+/* слово курса? — чтобы «я третий час сижу, не понял» не стало вопросом о часе (TK.read) */
+const known=w=>{ const s=stems(w)[0]; return !!s&&!STOPQ.has(s)&&kb().words.has(s); }, readQ=q=>TK.read(q,{known});
 const STOPQ=new Set(['как','что','это','где','почем','зачем','такое','такой','какой','какая','мне','можно','нужно','есть','для','или','при','про']);
 /* слова-обманки («объясни нормально», «прямо», «точно») и мат темы не выбирают */
 function retrieve(q,ids,max){ const K=kb(), qs=[...new Set(stems(TK.clean(q)))].filter(w=>!STOPQ.has(w)); const sc=K.units.map(u=>{ let s=0; qs.forEach(w=>{ if(u.st.has(w)) s+=3*K.idf(w); else if(u.tt.has(w)) s+=K.idf(w); }); return {u,s}; });
@@ -56,9 +58,16 @@ const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 
 const REFUSE='Готовый ответ задачи не скажу — его ты получишь сам, а я поведу по шагам: открой свой вариант и жми «Подсказка». Так ты сможешь защитить решение.';
 const WHICH='Про что именно? Назови тему, номер задачи или шаг — объясню на нём.';
+/* реплика «объясни иначе», а модель молчит, повторяется или без опоры: та же мысль готовыми словами (new/mm/ways.js) — следующим способом лесенки */
+const WY=require('../../../new/mm/ways.js');
+const FIELD={simple:'s',example:'e',why:'w',ask:'q'};
+function otherWords(topic,act,used,last){ const X=topic&&WY.of(topic); if(!X) return null; const L=TK.ways(act||'other',used||[]); if(!L.includes('why')) L.splice(Math.max(0,L.indexOf('ask')),0,'why');
+  for(const w of L.concat(['simple','example','why','ask'])){ const t=X[FIELD[w]]; if(t&&!TK.same(t,last||'')&&String(last||'').indexOf(t)<0) return {way:w,text:t}; } return null; }
+/* опора для «проще», «пример», «почему»: рядом с фрагментом базы — те же мысли простыми словами (модель пересказывает, а не выдумывает сравнение) */
+const withWays=u=>{ const X=WY.of(u.id); return X?Object.assign({},u,{text:String(u.text).slice(0,800)+'\nПроще: '+X.s+(X.e?'\nПример: '+X.e:'')+(X.w?'\nПочему: '+X.w:'')}):u; };
 const STUCK='Так я уже объяснял — повторять не буду. Скажи, на каком месте теряется мысль: какая точка, линия или слово непонятны? Начнём с него.';
 const SYSTEM=`Ты — Помощник, ИИ-агент учебного сайта по начертательной геометрии и инженерной графике (МГТУ им. Баумана).
-Отвечай студенту на «ты», по-русски, по делу: 2–4 предложения, без воды и без наводящих вопросов. Конкретно, а не общими словами: назови признаки, как это выглядит на эпюре (какая проекция чему параллельна, где лежит), и короткий пример из БАЗЫ, если он там есть.
+Отвечай студенту на «ты», по-русски, по делу: 2–4 предложения, без воды и без наводящих вопросов (вопрос — только если его прямо просит строка СЕЙЧАС НУЖНО). Конкретно, а не общими словами: назови признаки, как это выглядит на эпюре (какая проекция чему параллельна, где лежит), и короткий пример из БАЗЫ, если он там есть.
 В каждой фразе называй объект явно («у горизонтали…», «фронталь…»); не начинай фразу и не строй её на «её/его/она/он» без названия — фраза должна быть понятна, даже если соседняя будет вырезана.
 Если дан ПРЕДЫДУЩИЙ ОБМЕН, а реплика студента короткая («не понял», «а пример?», «почему?», «проще») — это продолжение той же темы: не начинай новую, выполни просьбу про ту же мысль и другими словами, чем в прошлом ответе. Готовых ответов (чисел, координат) задач студента не давай. Отвечай ровно на заданный вопрос.
 Правило честности: отвечай ТОЛЬКО по фрагментам из блока БАЗА. Не придумывай числа, размеры, номера ГОСТ, точки и шаги, которых нет в БАЗЕ.
@@ -87,7 +96,7 @@ const FU_OF={simpler:'simpler',dont_get:'dont_get',other:'again',example:'exampl
 const WAYS=new Set(Object.keys(WAY_ASK));
 /* история из браузера: последние ходы [{q, a}]; тема — последний вопрос со своим предметом, а не «не понял» */
 function histOf(b){ const L=(Array.isArray(b.hist)?b.hist:[]).slice(-4).map(prevOf).filter(Boolean), p=prevOf(b.prev); if(!L.length&&p) L.push(p); return L; }
-function topicOf(H,p){ for(let i=H.length-1;i>=0;i--){ const r=TK.read(H[i].q); if(!r.act||r.subj.length) return H[i].q; } return p?p.q:H.length?H[H.length-1].q:''; }
+function topicOf(H,p){ for(let i=H.length-1;i>=0;i--){ const r=readQ(H[i].q); if(!r.act||r.subj.length) return H[i].q; } return p?p.q:H.length?H[H.length-1].q:''; }
 /* «почему она параллельна?» — предмет есть, но «она» — из прошлого ответа */
 const ANA=/(^|\s)(он|она|оно|они|его|ее|их|ней|нем|него|нее|них|ей|ему|этот|эта|эти|этой|этом|эту|этого|тогда|такой|такая|такое)(?=\s|$|[?!.,])/;
 const prevOf=p=>{ if(!p||typeof p!=='object') return null; const q=String(p.q||'').replace(/\s+/g,' ').trim().slice(0,300), a=String(p.a||'').replace(/\s+/g,' ').trim().slice(0,700); return q.length>=2&&a.length>=2?{q,a}:null; };
@@ -157,7 +166,7 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
       return out({id:keyOf(q),answer:REFUSE,topic:null,demo:null,verdict:'general',sources:[],actions:[],refused:true}); }
     /* продолжение («не понял», «а пример?») с прошлым обменом — тема прошлого вопроса, без общего кэша */
     /* реплика о самом ответе — по правилам языка (TK.read); тема — из истории; used — способы, которыми уже объясняли */
-    const RD=TK.read(q), META=!!RD.act&&!RD.subj.length&&RD.act!=='ack', H=histOf(b), PREV=prevOf(b.prev)||H[H.length-1]||null;
+    const RD=readQ(q), META=!!RD.act&&!RD.subj.length&&RD.act!=='ack', H=histOf(b), PREV=prevOf(b.prev)||H[H.length-1]||null;
     const ST=DEFQ.test(q)?null:stepOf(pg,b.where);   /* ответ про шаг в общий кэш не идёт и из него не берётся: «почему так?» на другом шаге — другой вопрос */
     const FUQ=PREV||ST?(META?FU_OF[RD.act]:PREV&&!RD.subj.length?(IT().followup(q)||(q.split(/\s+/).length<=3&&/^(а |и |ну |но )?(это|так|пример|почему|зачем|как|подробн|ещ|проще|понятн|не пон)/i.test(q)?'more':null)):null):null;
     const USED=(Array.isArray(b.used)?b.used:[]).filter(x=>WAYS.has(x)).slice(0,8), REF=!!PREV&&!FUQ&&!DEFQ.test(q)&&q.split(/\s+/).length<=14&&ANA.test(' '+RD.q+' ');
@@ -180,8 +189,10 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
       if(used>=cap){ await store.incr('ratelimit',dk,'n',-1,{exp:t+2*DAY}).catch(()=>{}); fail(402,W.pro?'На сегодня лимит ответов старшей модели исчерпан — продолжим завтра.':'Бесплатные ответы старшей модели на сегодня закончились ('+cap+'). В Помощник Pro — '+(c.proDay||300)+' в день и проверка листа по фото.',{pro:!W.pro,limit:cap}); } }
     /* 2. база ядра: номера тем из браузера — только как подсказка, тексты — свои */
     const ids=(Array.isArray(b.ctx)?b.ctx:[]).map(x=>String(x&&x.id||'')).filter(x=>/^[\w:.\- ()а-яё]{1,80}$/i.test(x)).slice(0,6).concat(b.last?[String(b.last).slice(0,80)]:[]);
-    const K=kb(), units=(ST?ST.units:[]).concat(retrieve(qq,ids,ST?3:5));
-    if(!units.length){ await logIt({q,verdict:'unknown',kop:0,why:'нет опоры'}); return out({id,answer:'',verdict:'unknown',sources:[],actions:[]}); }
+    const K=kb(), units=(ST?ST.units:[]).concat(retrieve(qq,ids,ST?3:5).map((u,i)=>(FUQ||AGAIN)&&i<2?withWays(u):u));
+    /* «не знаю» — не тупик: рядом ближайшие темы курса (браузер покажет кнопками) */
+    const near=retrieve(qq,[],3).filter(u=>/^(gl|th|geo|lib):/.test(u.id)).map(u=>({id:u.id,title:String(u.title).slice(0,80)}));
+    if(!units.length){ await logIt({q,verdict:'unknown',kop:0,why:'нет опоры'}); return out({id,answer:'',verdict:'unknown',sources:[],actions:[],near}); }
     /* 3. модель (поток: фразы ответа проходят фильтр честности по одной и уходят сразу) */
     const msgs=[{role:'system',content:SYSTEM},{role:'user',content:prompt(q,units,K.cat||[],b.where,pg,FUQ||REF||AGAIN?PREV:null,FUQ||(AGAIN?'again':null),way,RD.angry)}];
     const F=HON.facts({points:[],steps:0,texts:units.map(u=>u.title+'. '+u.text),src:units.map(u=>u.title),numbersFromTexts:true});
@@ -225,7 +236,11 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
     const res={id,answer:ok?VW.fix(v.text):'',topic,demo,verdict:ok?v.verdict:'unknown',sources,actions:ok?actsOf(j.actions,pg):[]};
     if(r.finish==='timeout') res.partial=true;
     /* никогда не повторять подряд тот же ответ: модель выдала прежний — вместо него уточняющий вопрос */
-    if(ok&&PREV&&TK.same(res.answer,PREV.a)){ res.answer=STUCK; res.verdict='general'; res.sources=[]; res.actions=[]; res.repeat=true; way='ask'; }
+    const REP=ok&&!!PREV&&TK.same(res.answer,PREV.a);
+    if(REP||!ok&&(FUQ||AGAIN)){ const T0=ST&&!b.last?null:[String(b.last||''),topic,(units.find(u=>WY.of(u.id))||{}).id].find(x=>x&&K.byId.has(x)&&WY.of(x)), W=otherWords(T0,RD.act,USED,PREV&&PREV.a);
+      const idea=!W&&ST?String(ST.units[0].text||'').split('\n')[0]:'', tx=W?W.text:idea&&!(PREV&&TK.same(idea,PREV.a))?idea:PREV&&TK.same(STUCK,PREV.a)?WHICH:STUCK;
+      res.answer=VW.fix(tx); res.verdict='general'; res.actions=[]; res.sources=W?[K.byId.get(T0).title]:[]; res.topic=W?T0:null; if(REP) res.repeat=true; way=W?W.way:'ask'; }
+    else if(!ok) res.near=near;
     if(way) res.way=way;
     if(FUQ||AGAIN) res.fu=FUQ||'again'; if(ST) res.step=ST.k;
     /* 5. кандидат в выученное (действия зависят от страницы — в кэш не идут; оборванный ответ не запоминается) */
@@ -281,4 +296,4 @@ function register(R,D,deps){ const {store,now,fail,body,json,limit,http}=deps, c
       step:{asks:L.filter(x=>x.step).length,unknown:L.filter(x=>x.step&&x.verdict==='unknown').length},
       unknown:L.filter(x=>x.verdict==='unknown').slice(-40).map(x=>x.q)}); };
 }
-module.exports={WHICH,STUCK,histOf,topicOf,register,fromEnv,retrieve,stepOf,keyOf,stems,vet,parseJson,promoted,pageOf,actsOf,answerSoFar,SYSTEM,REFUSE,LOG_DAYS,_reset:()=>{ KB=null; }};
+module.exports={WHICH,STUCK,otherWords,readQ,histOf,topicOf,register,fromEnv,retrieve,stepOf,keyOf,stems,vet,parseJson,promoted,pageOf,actsOf,answerSoFar,SYSTEM,REFUSE,LOG_DAYS,_reset:()=>{ KB=null; }};

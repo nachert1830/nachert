@@ -15,6 +15,7 @@
    Совместимость: прежние POST /api/rk3/ask, /api/tutor/chat, /api/mm/ask, /api/mm/sheet, /api/agent/turn, /api/agent/ask (и их /rate) остаются —
      обёртки над тем же маршрутизатором с заранее известным about: старые вкладки и кэш браузера не ломаются. */
 'use strict';
+const TK=require('../../new/mm/talk.js'), {readQ}=require('./mm');
 const ABOUT=['rk3','rk2','dz','sheet','agent','free','lk'];
 const SRV={rk3:'POST /api/rk3/ask', rk2:'POST /api/rk3/ask', free:'POST /api/mm/ask', lk:'POST /api/mm/ask',
   dz:'POST /api/tutor/chat', sheet:'POST /api/mm/sheet', agent:'POST /api/agent/turn'};
@@ -31,6 +32,23 @@ function aboutOf(b){ const a=String(b&&b.about||'').toLowerCase(); if(ABOUT.incl
   if(b.ticket||b.id!=null&&b.seed!=null) return 'rk3';
   if(b.dz!=null&&b.n!=null) return b.photo&&!b.text?'sheet':'dz';
   return 'free'; }
+/* ═══ разговор в ступенях РК3/РК2 (язык реплик — new/mm/talk.js) ═══
+   «Объясни нормально», «бля не вкурил» — реплика о прошлом ответе: ступень получает просьбу, которую понимает, каждый раз следующую:
+   проще → почему так → что делать → где ошибаются («решаю сам» — «не понял»: своя лестница подсказок ступени); слова студента — в raw, для журнала.
+   Ответ совпал с прошлым — ещё одна попытка другим способом, иначе честный вопрос; того же текста подряд нет. */
+const RKASK=['не понял','почему так?','что делать на этом шаге?','где тут ошибаются?'];
+const STUCK='Так я уже объяснял — повторять не буду. Напиши, на каком месте теряется мысль: какая точка, линия или слово непонятны? Начнём с него.', STUCK2='Давай по одному: назови точку или линию этого шага, про которую не понятно, откуда она взялась.';
+const meta=q=>{ const r=readQ(q); return r.act&&!r.subj.length&&r.act!=='ack'?r:null; };
+const tail=h=>{ let n=0; for(let i=h.length-1;i>=0&&meta(h[i].q);i--) n++; return n; };
+function rkTalk(o){ const h=o.hist||[], m=meta(o.q); if(!m||!/^(dont_get|simpler|other)$/.test(m.act)) return o; return Object.assign({},o,{raw:o.q,q:RKASK[o.mode==='watch'?tail(h)%RKASK.length:0]}); }
+/* run(тело, запрос) → ответ ступени; порция потока, равная прошлому ответу, студенту не уходит */
+async function noRepeat(o,req,run){ const last=(o.hist||[]).slice(-1)[0], live=typeof req.sse==='function'; if(!last||!last.a||!o.q) return run(o,req);
+  const part=r=>{ try{ const t=String(r&&r.body||''); if(/^event:/m.test(t)){ const d=t.split('\n\n').map(x=>/^event: done\ndata: ([\s\S]*)$/.exec(x)).filter(Boolean).pop(); return d?JSON.parse(d[1]):null; } return JSON.parse(t); }catch(e){ return null; } };
+  const held=()=>{ let st=0; const Q=Object.assign({},req); if(live) Q.sse=ch=>{ if(!st){ const m=/^event: (delta|done)\ndata: ([\s\S]*?)\n\n$/.exec(ch); if(m){ let t=''; try{ const j=JSON.parse(m[2]); t=j.t||j.answer||''; }catch(e){} st=TK.same(t,last.a)?2:1; } } if(st!==2) req.sse(ch); }; return Q; };
+  const r=await run(o,held()), j=part(r); if(!j||!j.answer||!TK.same(j.answer,last.a)) return r;
+  const n=tail(o.hist||[]); for(let i=1;i<=2;i++){ let r2=null; try{ r2=await run(Object.assign({},o,{raw:o.raw||o.q,q:RKASK[(n+i)%RKASK.length]}),held()); }catch(e){ break; } const j2=part(r2); if(j2&&j2.answer&&!TK.same(j2.answer,last.a)) return r2; }
+  const z=Object.assign({},j,{answer:TK.same(STUCK,last.a)?STUCK2:STUCK,actions:[],repeat:true}); if(!/^event:/m.test(String(r.body||''))) return Object.assign({},r,{body:JSON.stringify(z)});
+  const ev=[['delta',{t:z.answer}],['done',z]].map(x=>'event: '+x[0]+'\ndata: '+JSON.stringify(x[1])+'\n\n'); if(live) ev.forEach(x=>req.sse(x)); return Object.assign({},r,{body:ev.join('')}); }
 /* одна память диалога: hist [{q, a}] → формат ступени (РК3 — hist как есть, свободный вопрос — prev) */
 function shape(b,about){ const o=Object.assign({},b); delete o.about;
   const h=Array.isArray(b.hist)?b.hist.filter(x=>x&&typeof x==='object'&&x.q&&x.a).slice(-4).map(x=>({q:String(x.q).slice(0,600), a:String(x.a).slice(0,900)})):[];
@@ -49,7 +67,7 @@ function register(R,A,deps){ const {body,fail,authed}=deps;
   const withBody=(req,b)=>Object.assign({},req,{body:JSON.stringify(b)});
   /* единый вход: about → ступень; тело приводится к формату ступени (одна память диалога) */
   async function ask(req){ const b=body(req,BODY_MAX)||{}, about=aboutOf(b), key=SRV[about];
-    const r=await call(inner[key],withBody(req,shape(b,about)));
+    const o=shape(b,about), rk=about==='rk3'||about==='rk2', run=(x,q)=>call(inner[key],withBody(q,x)), r=rk?await noRepeat(rkTalk(o),req,run):await run(o,req);
     if(r&&typeof r==='object'&&r.statusCode) r.headers=Object.assign({},r.headers||{},{'X-Marmelad':about});
     return r; }
   async function rateIt(req){ const b=body(req)||{}, about=ABOUT.includes(String(b.about))?String(b.about):b.decision_id?'agent':b.lid?'rk3':'free', key=RATE[about];
@@ -61,4 +79,4 @@ function register(R,A,deps){ const {body,fail,authed}=deps;
   for(const k of Object.keys(OLD)){ const h=inner[k]; if(!h.r&&!h.a) continue; delete A[k]; R[k]=req=>call(h,req); }
   for(const k of Object.keys(OLD_RATE)){ const h=rate[k]; if(!h.r&&!h.a) continue; delete A[k]; R[k]=req=>call(h,req); }
   return {aboutOf, shape}; }
-module.exports={register, aboutOf, shape, ABOUT, SRV, OLD};
+module.exports={register, aboutOf, shape, rkTalk, noRepeat, ABOUT, SRV, OLD};
