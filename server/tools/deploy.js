@@ -112,7 +112,8 @@ function zip(files){ const parts=[], cdir=[]; let off=0;
 /* пакет функции: server/ и club/ без тестов, инструментов, документации и локальной базы */
 function packageFiles(){ const out=[];
   const walk=(dir,rel)=>{ for(const f of fs.readdirSync(dir).sort()){ const p=path.join(dir,f), r=rel?rel+'/'+f:f;
-    if(/^(\.data|\.deploy|test|tests|tools|node_modules)$/.test(f)||/\.md$/.test(f)||f.startsWith('.')) continue;
+    /* test, tests, tools — только в корне server/ и lk/: глубже это код (server/lib/agent/tools — без него агент в облаке падал с 500) */
+    if(f==='node_modules'||/\.md$/.test(f)||f.startsWith('.')||(!rel.includes('/')&&/^(test|tests|tools)$/.test(f))) continue;
     if(fs.statSync(p).isDirectory()) walk(p,r); else out.push([r,fs.readFileSync(p)]); } };
   walk(path.join(ROOT,'server'),'server'); walk(path.join(ROOT,'lk'),'lk');
   /* умный поиск M1 — общий модуль сайта и агента (server/lib/agent/tools/smart.js → ../../../../new/mm/smart.js), не копия */
