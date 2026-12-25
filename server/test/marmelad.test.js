@@ -13,7 +13,7 @@ test('место вопроса: явное about или по полям пре�
   assert.equal(a({q:'что такое горизонталь',ctx:[{id:'h'}]}),'free','ctx-массив свободного вопроса — не место');
   const h=[{q:'1',a:'a1'},{q:'2',a:'a2'}];
   assert.deepEqual(MMD.shape({about:'free',q:'а почему?',hist:h},'free').prev,{q:'2',a:'a2'},'свободный вопрос: prev — последний ход');
-  assert.equal(MMD.shape({about:'free',q:'x',hist:h},'free').hist,undefined);
+  assert.deepEqual(MMD.shape({about:'free',q:'x',hist:h},'free').hist,h,'свободный вопрос: история целиком — тема разговора бывает раньше последнего хода');
   assert.deepEqual(MMD.shape({about:'rk3',q:'x',hist:h.concat([{q:'3'}])},'rk3').hist,h,'РК3: hist без неполных ходов');
   assert.equal(MMD.shape({about:'dz',text:'x',hist:h},'dz').hist,undefined); assert.equal(MMD.shape({about:'dz'},'dz').about,undefined);
   assert.ok(TEACH.AI_ROUTES.includes('POST /api/marmelad'),'режим РК покрывает единый вход');

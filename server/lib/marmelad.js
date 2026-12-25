@@ -7,7 +7,7 @@
      about 'agent'  — шторка у задачи {task, k, mode, text | act | offer | topic | pick} — агент (lib/agent/route, AGENT_V2; без флага — 404, как раньше)
      about 'free' | 'lk' — свободный вопрос с любой страницы и из кабинета {q, where, page, ctx:[{id}], hist, consent, stream} — lib/mm (модель с фильтром честности)
    Одна память диалога: окно Мармелада ведёт одну историю hist [{q, a}] (последние 4 хода) и шлёт её с каждым вопросом, в каком бы месте он ни был;
-     маршрутизатор раскладывает её по ступеням (РК3 — hist, свободный вопрос — prev = последний ход); у ДЗ и шторки своя серверная память хода.
+     маршрутизатор раскладывает её по ступеням (РК3 — hist, свободный вопрос — hist и prev = последний ход); у ДЗ и шторки своя серверная память хода.
    Одни стражи: режим РК (lib/teacher, AI_ROUTES — и этот вход, и прежние), «не выдать ответ» (ступени РК3: guardLocal / vetHidden / vetRung;
      агент: ladder.guard; модель: фильтр честности), лимиты и согласие — у ступени. Метрики: бандит стиля (agent/learn/live.js), журнал наставника,
      выключатель вреда и журнал исходов (/api/agent/ev, /api/agent/out) считаются в тех же ступенях — маршрутизатор их не трогает.
@@ -34,7 +34,7 @@ function aboutOf(b){ const a=String(b&&b.about||'').toLowerCase(); if(ABOUT.incl
 /* одна память диалога: hist [{q, a}] → формат ступени (РК3 — hist как есть, свободный вопрос — prev) */
 function shape(b,about){ const o=Object.assign({},b); delete o.about;
   const h=Array.isArray(b.hist)?b.hist.filter(x=>x&&typeof x==='object'&&x.q&&x.a).slice(-4).map(x=>({q:String(x.q).slice(0,600), a:String(x.a).slice(0,900)})):[];
-  if(about==='free'||about==='lk'){ if(!o.prev&&h.length) o.prev=h[h.length-1]; if(!o.q&&typeof o.text==='string') o.q=o.text; delete o.hist; }
+  if(about==='free'||about==='lk'){ if(!o.prev&&h.length) o.prev=h[h.length-1]; if(!o.q&&typeof o.text==='string') o.q=o.text; if(h.length) o.hist=h; else delete o.hist; }   /* история целиком: тема разговора — не всегда последний ход */
   else if(about==='rk3'||about==='rk2'){ o.hist=h; if(!o.q&&typeof o.text==='string') o.q=o.text; }
   else delete o.hist;
   return o; }

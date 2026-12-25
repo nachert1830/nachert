@@ -14,7 +14,7 @@ const Q1='жбщ фывап первый вопрос', Q2='жбщ фывап в
 function stubNet(){
   self.CLUB_API='https://api.test'; localStorage.setItem('mm_cloud_ok','1'); window.__calls=[];
   const real=window.fetch.bind(window);
-  window.fetch=(url,o)=>{ if(!/\/api\/mm\/ask$/.test(String(url))) return real(url,o);
+  window.fetch=(url,o)=>{ if(!/\/api\/(mm\/ask|marmelad)$/.test(String(url))) return real(url,o);   /* единый вход — /api/marmelad */
     const b=JSON.parse(o.body), call={q:b.q,page:b.page,aborted:false,t:performance.now()}; window.__calls.push(call);
     const plan=(window.__plan||{})[b.q]||{ms:200,text:'ответ'};
     return new Promise((res,rej)=>{ const sig=o.signal; if(sig) sig.addEventListener('abort',()=>{ call.aborted=true; rej(new DOMException('aborted','AbortError')); });

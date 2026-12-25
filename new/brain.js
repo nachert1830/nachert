@@ -49,7 +49,8 @@ function libFor(src){src=src||'*';var ty;return (LIB.replies||[]).filter(functio
   if(r.type){if(ty===undefined) ty=typeAt(src);return ty===r.type;}return true;});}
 function strip(h){return String(h||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();}
 function kwOf(s){return norm(strip(s)).stems;}
-function gloss(text,max){try{return window.GLOSS?GLOSS.find(text,max||1):[];}catch(e){return [];}}
+/* слова-обманки («объясни нормально» — не про нормаль) в словарь не идут: new/mm/talk.js */
+function gloss(text,max){try{return window.GLOSS?GLOSS.find(window.MMTALK&&String(text).length<400?MMTALK.clean(text):text,max||1):[];}catch(e){return [];}}
 /* ответ из словаря и из заготовки — в общем виде ответа (источник обязателен) */
 function fromGloss(g){return {id:'term:'+g.t,q:'Что такое «'+g.t.replace(/\s*\(.*\)$/,'')+'»?',a:'<b>'+esc(g.t)+'.</b> '+g.d,intent:'term',kw:[],
   sources:[{kind:'gloss',label:'словарь: '+g.t.replace(/\s*\(.*\)$/,'')}]};}
