@@ -73,6 +73,9 @@ function serve(){ return new Promise(res=>{ const srv=http.createServer((q,r)=>{
     if(!QUICK){ const m=await DR.runDzMutations(dpage,{per:12}), t=m.by['всего']||{n:0,geo:0,all:0};
       M.dzMut=m; info.push('ДЗ, мутации кода: 3D-проверка ловит '+t.geo+' из '+t.n+', с ДЗ-оракулом, «Евклидом» и арифметикой — '+t.all+' из '+t.n);
       if(t.n&&t.all/t.n<0.85) fail.push('Проверка ДЗ ослабла: мутации кода ДЗ ловятся в '+Math.round(100*t.all/t.n)+'% случаев'); }
+    /* снимки первого шага вариантов (dz/ng/snap — быстрый показ) = живая страница: по одному на чертёж-тип */
+    const SN=await require('../dz/ng/make-snap.js').run({check:true,jobs:2,only:['ng1/9','ng2/5','ng2/15','ng2/25','ng3/9','ng4/3','ng4/9','ng4/13','ng4/18','ng4/21','ng4/28','ng5/9','ng5/15','ng5/25']});
+    info.push('Снимки вариантов ДЗ: сверено '+SN.n); SN.diff.forEach(x=>fail.push('Снимок варианта ДЗ · '+x+' (node dz/ng/make-snap.js)'));
     await dpage.close(); }
 
   /* 3б″. все варианты заданий (dz/): решатели строят разбор каждого, и он проходит те же проверки, что примеры */
