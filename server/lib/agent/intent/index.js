@@ -57,6 +57,12 @@ function create(o){ o=o||{}; const now=o.now||Date.now, rnd=typeof o.rnd==='func
   function shape(text,strat,u,s,ctx){ const S=sents(text), ids=[]; if(!S.length) return {text, ids};
     const pk=(kind,vars)=>{ const p=V.pick(kind,used(s,kind).concat(ids),rnd,vars); ids.push(p.id); return p.text; };
     let out=text;
+    /* стиль бандита (не просьба «проще / иначе»): меняется подача, содержание ответа — целиком; встречный вопрос — только после ответа, а не вместо него */
+    if(!u.fu&&!u.rep){ const T=text.replace(/^Это текущий шаг \d+\.\s*/,'').replace(/^Идея:\s*/,'').replace(/(^|[.!?] )Как: /,'$1').replace(/(^|[.!?] )Почему: /,'$1Почему так: ');
+      if(strat==='steps'&&S.length>=2) out=pk('steps')+' '+sents(T).map((x,i)=>(ORD[i]&&i<3?ORD[i]+' ':'')+(i<3?lcFirst(x):x)).join(' ');
+      else if(strat==='socratic') out=T+' '+pk('giveq').replace(/^С чего начнём.*$/,'Скажи, что уже получилось, — и я проверю ход.');
+      else if(strat==='simple') out=pk('simple')+' '+T; else out=T;
+      return {text:out.trim(), ids}; }
     if(strat==='simple'){ const n=S[0].length<50&&S.length>1?2:1; out=pk('simple')+' '+S.slice(0,n).join(' '); }
     else if(strat==='steps'){ if(S.length>=2) out=pk('steps')+' '+S.slice(0,4).map((x,i)=>ORD[i]+' '+lcFirst(x)).join(' ');
       else { const sc=V.V.stepsScaf; out=pk('steps')+' Сначала: '+lcFirst(V.fill(sc[0],{labels:lab(ctx)}))+' Потом: '+lcFirst(S[0])+' В конце: '+lcFirst(sc[2]); } }
@@ -102,6 +108,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, rnd=typeof o.rnd==='func
     const sug=chips(u,'plain',s,ctx); dlg.record(sid,{intent:u.intent, fu:u.fu, strat:'plain', rid:id, q, text:text||q, slots:u.slots, do:'mm', suggest:sug}); return {intent:u.intent, reply_id:id, suggest:sug}; }
   /* вводная к ответу из фактов шага: честно сказать, что общей справки нет (explain/define/compare) */
   function lead(sid,intent){ if(intent!=='explain'&&intent!=='define'&&intent!=='compare') return ''; const s=dlg.get(sid), k=intent==='compare'?'leadCompare':'leadKnow'; return V.pick(k,used(s,k),rnd).text; }
-  return {understand, direct, finish, decorate, decorateSync, lead, shape, chips, ens, dlg, stats:()=>ens.stats()}; }
+  /* живая речь (ask/live): «не понял» — неудача прошлого ответа; тот же сигнал бандиту стиля, что и в understand */
+  const miss=sid=>{ const l=dlg.last(dlg.get(sid)); if(sty&&l&&l.rid) sty.repeat(l.rid); };
+  return {understand, direct, finish, miss, decorate, decorateSync, lead, shape, chips, ens, dlg, stats:()=>ens.stats()}; }
 const seeded=x=>{ let a=(+x>>>0)||1; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; };
 module.exports={seeded, create, CHIP, OPT, POOL, rid, E, T, V, D, P};

@@ -29,19 +29,24 @@ const FILL=/(^|[^а-я])(а|и|ну|ок|окей|ага|так|тут|здес�
 function bare(t){ let s=' '+t+' '; [R.RX_WHY,R.RX_HOW,R.RX_CHK,R.RX_ERR,R.RX_GOAL,RX_AGAIN].forEach(re=>{ s=s.replace(new RegExp(re.source,'g'),' '); });
   s=s.replace(FILL,' ').replace(FILL,' '); return s.replace(/[^а-яa-z0-9]+/g,' ').trim().split(' ').filter(w=>w.length>=3).length===0; }
 
+/* живая речь (ask/live): что было в прошлом ответе — вид, часть, шаг, подпись, понятия, способы объяснения; только коды и подпись объекта */
+const LV_A=['step','re','next','where','value','check','need','give','off','concept','ack','old'], LV_W=['simple','life','order','trap','brief','more'];
+function lvOf(x){ return {a:LV_A.indexOf(x.a)>=0?x.a:'old', p:F.PARTS.indexOf(x.p)>=0||x.p==='any'?x.p:null, j:Number.isInteger(x.j)&&x.j>=0&&x.j<60?x.j:null, l:/^[A-Za-zΣΓℓ0-9₀-₉′″‴]{1,8}$/.test(String(x.l||''))?String(x.l):null,
+  c:(Array.isArray(x.c)?x.c:[]).filter(c=>/^[a-z]+:[a-z0-9-]{1,60}$/.test(c)).slice(0,2), w:(Array.isArray(x.w)?x.w:[]).filter(w=>LV_W.indexOf(w)>=0).slice(-5)}; }
+
 /* create({store, ledger, now}) → {get(sid, C, k), put(sid, C, k, rec), drop(sid)} */
 function create(o){ o=o||{}; const store=o.store, now=o.now||Date.now, ledger=o.ledger, IX=require('../../store').IX;
   const key=sid=>({h:'dlg|'+ledger.alias(sid), r:'0'});
   async function get(sid,C,k){ if(!sid||!store) return null; let x=null; try{ x=await store.get(IX,key(sid)); }catch(e){ return null; }
     if(!x||!(x.t>=now()-TTL)||x.tk!==C.q.type+'|'+C.q.seed||(x.k|0)!==(k|0)) return null;
-    return {j:Number.isInteger(x.j)?x.j:null, parts:Array.isArray(x.parts)?x.parts:[], sh:Array.isArray(x.sh)?x.sh:[], objs:Array.isArray(x.objs)?x.objs:[], tm:Array.isArray(x.tm)?x.tm:[], rung:x.rung|0, do:x.do||null, n:x.n|0, t:x.t}; }
+    return {j:Number.isInteger(x.j)?x.j:null, parts:Array.isArray(x.parts)?x.parts:[], sh:Array.isArray(x.sh)?x.sh:[], objs:Array.isArray(x.objs)?x.objs:[], tm:Array.isArray(x.tm)?x.tm:[], rung:x.rung|0, do:x.do||null, n:x.n|0, t:x.t, lv:x.lv&&typeof x.lv==='object'?x.lv:null}; }
   /* rec — только структура: числа, id частей и подписи из закрытого списка задачи */
   async function put(sid,C,k,rec){ if(!sid||!store) return; const keys=O.index(C).keys;
     const row=Object.assign(key(sid),{tk:C.q.type+'|'+C.q.seed, k:k|0, j:Number.isInteger(rec.j)?rec.j:null,
       parts:(rec.parts||[]).filter(p=>F.PARTS.indexOf(p)>=0).slice(0,4), sh:(rec.sh||[]).filter(p=>F.PARTS.indexOf(p)>=0).slice(0,6),
       objs:(rec.objs||[]).filter(b=>b&&keys.indexOf(b.l)>=0).slice(0,4).map(b=>({l:b.l, kind:F.KINDS.indexOf(b.kind)>=0?b.kind:'any'})),
       tm:(rec.tm||[]).filter(id=>F.TERM_IDS.indexOf(id)>=0).slice(0,4),
-      rung:Math.max(0,Math.min(3,rec.rung|0)), do:String(rec.do||'').slice(0,10), n:Math.max(0,Math.min(9,rec.n|0)), t:now()});
+      rung:Math.max(0,Math.min(3,rec.rung|0)), do:String(rec.do||'').slice(0,10), n:Math.max(0,Math.min(9,rec.n|0)), t:now()}, rec.lv?{lv:lvOf(rec.lv)}:{});
     try{ await store.put(IX,row); }catch(e){} }
   async function drop(sid){ if(!sid||!store) return; try{ await store.del(IX,key(sid)); }catch(e){} }
   return {get, put, drop, key}; }
