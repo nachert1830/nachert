@@ -10,6 +10,8 @@
    AGENT_TRANSFER: cfg.xfer — проба «реши сам» раз в неделю (одинаково всем плечам); Marmelad.probe() → {t, seed, text} | null.
    AGENT_ASK (T6): cfg.ask — шторка принимает вопросы; Marmelad.canAsk() (синхронно), here() — где студент; ask(p, {text|topic, where}) → ход /turn
       (старый чат new/mm/engine.js перенаправляет сюда вопрос по задаче). Без ask:1 — null, всё как раньше.
+   AGENT_HELP: cfg.help — помощь в точке затруднения и память (new/agent-help.js + .css): файл грузится только тогда, когда студент на задаче или на
+      странице РК3 и сервер включил help; Marmelad.help(b) → /api/agent/help, today() → /api/agent/today. Предложения сервера идут ему, а не шторке.
    Модуль без DOM: create({fetch, api, tok, defer}) — то же в node-тестах (server/test/agent-wire.test.js). */
 (function(root){
 'use strict';
@@ -63,9 +65,11 @@ function create(D){ D=D||{};
       .then(function(r){ if(!r||!r.ok) return null; return r.json().catch(function(){ return null; }); }).catch(function(){ return null; }); }
   /* конфиг: один раз; без входа — даже не спрашиваем */
   function conf(){ if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, agent:0, bridge:0, ask:0});
-    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0, xfer:xferOf(d.xfer)}:{out:0, agent:0, ok:0, bridge:0, ask:0, xfer:null}; return cfg; });
+    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0, xfer:xferOf(d.xfer), help:d.help===1&&d.agent===1&&d.out===1?1:0, hush:num(d.hush)?d.hush:0}:{out:0, agent:0, ok:0, bridge:0, ask:0, xfer:null, help:0, hush:0}; return cfg; });
     return cfgP; }
-  function emitUi(ui){ if(!ui) return; subs.slice().forEach(function(cb){ try{ cb(ui); }catch(e){} }); }
+  /* помощь у шага (agent-help.js): где студент, исход, предложение сервера; включена — предложение показывает она одна */
+  function toHelp(type,x){ if(D.help) conf().then(function(c){ if(c.help===1) D.help(type,x,c); }); }
+  function emitUi(ui){ if(!ui) return; if(ui.state==='offer'&&D.help&&cfg&&cfg.help===1){ D.help('offer',ui.offer,cfg); return; } subs.slice().forEach(function(cb){ try{ cb(ui); }catch(e){} }); }
   function plan(){ if(timer) return; timer=1; defer(function(){ timer=0; flush(); }); }
   function flush(keep){ return conf().then(function(c){
       var on=c.agent===1, out=c.out===1, P=[];
@@ -79,7 +83,9 @@ function create(D){ D=D||{};
   function push(q,x){ q.push(x); if(q.length>MAXQ) q.splice(0,q.length-MAXQ); plan(); }
   /* исход из addRes */
   function res(id,ok,hints,o){ var R=rows(id,ok,hints,o); if(!R.length) return 0; var q=Date.now().toString(36)+Math.floor(Math.random()*1679616).toString(36);   /* q — номер попытки: ретрай той же пачки сервер склеивает, новая попытка с тем же ответом — отдельная */
-    R.forEach(function(r,i){ r.q=q+i; push(qOut,r); }); return R.length; }
+    /* не сошлось: вместе с исходом говорим, где студент, — иначе сервер не может предложить помощь (раньше at был пуст) */
+    if(!ok&&here&&here.t===R[0].t) at={t:here.t, seed:here.seed, k:here.k};
+    R.forEach(function(r,i){ r.q=q+i; push(qOut,r); }); toHelp('res',{t:R[0].t, seed:R[0].seed, ok:!!ok}); return R.length; }
   /* событие шторки: общие поля t, seed, k; did — к какому ходу */
   function ev(e,p,f){ p=p||{}; var x={e:e, t:p.t, seed:p.seed, k:p.k}; if(p.did) x.did=String(p.did); for(var k in f) if(f[k]!==undefined) x[k]=f[k];
     if(!T.test(String(x.t||''))||!Number.isInteger(x.seed)||!Number.isInteger(x.k)) return 0; push(qEv,x); return 1; }
@@ -107,9 +113,9 @@ function create(D){ D=D||{};
           return M.turn(b); }); }
       return ev('ag_ask',p,{src:src==='voice'||src==='btn'?src:'text', n:Number.isInteger(n)&&n>=1?Math.min(n,1500):undefined, tp:typeof tp==='string'?tp:undefined}); },
     /* где студент сейчас: следующий /ev несёт at, сервер отвечает ui (предложение в один из 4 моментов или тишина) */
-    where:function(p){ if(p===null){ here=null; return 1; }   /* ушёл с задачи: шаг неизвестен, вопросы по задаче не уходят */
-      if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)) return 0; at={t:p.t, seed:p.seed, k:p.k}; if(p.state) at.state=p.state;
-      here={t:p.t, seed:p.seed, k:p.k, hard:p.hard===true, mode:p.mode==='watch'?'watch':'try'}; issue(here); plan(); return 1; },
+    where:function(p){ if(p===null){ here=null; toHelp('where',null); return 1; }   /* ушёл с задачи: шаг неизвестен, вопросы по задаче не уходят */
+      if(!p||!T.test(String(p.t||''))||!Number.isInteger(p.seed)||!Number.isInteger(p.k)) return 0; at={t:p.t, seed:p.seed, k:p.k}; if(p.state&&p.state!=='offer') at.state=p.state;   /* непоказанное предложение прошлого шага — не «шторка открыта»: иначе агент молчал до перезагрузки */
+      here={t:p.t, seed:p.seed, k:p.k, hard:p.hard===true, mode:p.mode==='watch'?'watch':'try'}; issue(here); plan(); toHelp('where',M.here()); return 1; },
     /* AGENT_ASK (T6): принимает ли шторка свободные вопросы — синхронно по уже полученному конфигу (до ответа /cfg — false, конфиг спрашивается) */
     probe:function(){ return conf().then(function(c){ return c.xfer?{t:c.xfer.t, seed:c.xfer.seed, text:c.xfer.text}:null; }); },   /* проба «реши сам» недели или null; исход уходит обычным res с этим seed */
     canAsk:function(){ if(!cfg){ conf(); return false; } return cfg.ask===1; },
@@ -121,6 +127,9 @@ function create(D){ D=D||{};
     rate:function(did,good){ return conf().then(function(c){ if(c.agent!==1||typeof did!=='string') return null; return req('POST','/api/marmelad/rate',{about:'agent', decision_id:did, good:good===true}); }); },
     /* шторка (new/shtorka.js): включён ли агент — {agent, ask, bridge}; без входа / 404 / out:0 — нули, запрос конфига тот же (один на вкладку) */
     cfg:function(){ return conf().then(function(c){ return {agent:c.out===1&&c.agent===1?1:0, ask:c.out===1&&c.ask===1?1:0, bridge:c.out===1&&c.bridge===1?1:0}; }); },
+    /* помощь у шага и память (AGENT_HELP): ответ сервера или null (выключено, нет связи) */
+    help:function(b){ return conf().then(function(c){ return c.help===1?req('POST','/api/agent/help',b):null; }); },
+    today:function(){ return conf().then(function(c){ return c.help===1?req('GET','/api/agent/today'):null; }); },
     onUi:function(cb){ if(typeof cb==='function') subs.push(cb); return function(){ subs=subs.filter(function(x){ return x!==cb; }); }; },
     consent:function(){ return conf().then(function(c){ return c.bridge?req('GET','/api/agent/consent'):null; }); },
     agree:function(ver,lid){ return conf().then(function(c){ return c.bridge?req('POST','/api/agent/consent',{ver:ver, scope:'behavior', lid:lid}):null; }); },
@@ -131,15 +140,23 @@ function create(D){ D=D||{};
   var issued={};
   function issue(h){ var key=h.t+'|'+h.seed+(h.hard?'h':''); if(issued[key]) return; issued[key]=1; conf().then(function(c){ if(c.out!==1) return; var b={t:h.t, seed:h.seed}; if(h.hard) b.hard=true; return req('POST','/api/agent/iss',b); }).catch(function(){}); }
   function pushRows(R){ R.forEach(function(r){ push(qOut,r); }); return R.length; }
-  return {res:res, push:pushRows, flush:flush, conf:conf, M:M, stats:function(){ return {sent:sent, out:qOut.length, ev:qEv.length}; }}; }
+  return {logged:function(){ return !!base(); }, res:res, push:pushRows, flush:flush, conf:conf, M:M, stats:function(){ return {sent:sent, out:qOut.length, ev:qEv.length}; }}; }
 
 if(typeof module!=='undefined'&&module.exports) module.exports={create:create, rows:rows, objOf:objOf, seedOf:seedOf, siteT:siteT, rateRows:rateRows};
 if(root&&root.document){
-  var W=create({fetch:root.fetch&&root.fetch.bind(root), api:function(){ return root.CLUB_API||''; },
+  /* файл помощи: один раз и только по делу — первая задача или страница РК3 вошедшего при включённом help */
+  var HV=1, HQ=null, help=function(type,x,c){ if(root.AGH) return root.AGH.on(type,x,c); if(HQ){ HQ.push([type,x,c]); return; } HQ=[[type,x,c]];
+    var d=root.document, l=d.createElement('link'), s=d.createElement('script'); l.rel='stylesheet'; l.href='agent-help.css?v='+HV; s.src='agent-help.js?v='+HV; s.async=true;
+    s.onload=function(){ var q=HQ||[]; HQ=[]; if(root.AGH) q.forEach(function(a){ root.AGH.on(a[0],a[1],a[2]); }); }; s.onerror=function(){ HQ=null; };
+    d.head.appendChild(l); d.head.appendChild(s); };
+  var W=create({help:help, fetch:root.fetch&&root.fetch.bind(root), api:function(){ return root.CLUB_API||''; },
     tok:function(){ try{ var v=root.localStorage.getItem('lk_tok'); try{ return JSON.parse(v)||v||''; }catch(_){ return v||''; } }catch(e){ return ''; } }});
   /* rate(t, r, hints): самооценка задачи сайта → очередь исходов (сервер пишет её как заявление студента, не как проверку) */
   root.AGW={res:W.res, flush:W.flush, site:siteT, rate:function(t,r,h){ return W.push(rateRows(t,r,h)); }};
   root.Marmelad=W.M;
+  /* страница РК3: «что получается, что повторить сегодня» */
+  var hub=function(){ if(/^#\/ng\/rk3$/.test(root.location.hash||'')&&W.logged()) W.conf().then(function(c){ if(c.help===1) help('hub',null,c); }); };
+  try{ root.addEventListener('hashchange',hub); if(root.document.readyState==='complete') hub(); else root.addEventListener('load',hub); }catch(e){}
   /* уходит со страницы — дослать очередь (keepalive) */
   try{ root.addEventListener('pagehide',function(){ W.flush(true); }); }catch(e){}
 }

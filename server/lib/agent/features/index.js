@@ -37,7 +37,8 @@ const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const r3=x=>x==null?null:Math.round(x*1000)/1000;
 
 /* исходы ядра, которые считаются возможностью: попытки и прогнозы (без ответов «По памяти») */
-const opp=e=>EV.measured(e)&&!e.rc&&(e.kind==='attempt'||e.kind==='predict');
+/* самопроверка по чертежу (help.js, check_id 'hp:') — тоже попытка: rc у неё только для того, чтобы не попасть в награду */
+const opp=e=>EV.measured(e)&&(!e.rc||/^hp:/.test(e.check_id||''))&&(e.kind==='attempt'||e.kind==='predict');
 const onKC=(e,cur)=>cur.kcs&&cur.kcs.length?(e.kc||[]).some(k=>cur.kcs.indexOf(k)>=0):e.ref===cur.ref;
 
 /* Beck & Gong: возможности по KC шага с последнего «3 верных подряд»; та же ошибка — с последнего верного */
@@ -107,7 +108,8 @@ function compute(x,P){ P=params(P); const now=x.now, cur=x.cur||{}, ttl=now-P.wi
   const kcE=ev.filter(e=>opp(e)&&onKC(e,cur)), before=kcE.filter(e=>e.t<s0);
   const turns=ui.filter(u=>u.e==='ag_turn'&&u.pos===cur.pos).sort((a,b)=>a.at-b.at), lastTurn=turns[turns.length-1]||null;
   const lastTry=Math.max(-1,...ev.filter(e=>opp(e)&&e.ref===cur.ref).map(e=>e.t),...ui.filter(u=>u.e==='ag_vis'&&u.why==='try'&&u.pos===cur.pos).map(u=>u.at));
-  const lastE=ev.filter(e=>opp(e)&&e.ref===cur.ref).sort((a,b)=>b.t-a.t)[0]||null;
+  /* cur.ans — ref ответа всей задачи: на последнем шаге сверяют её, а не шаг */
+  const lastE=ev.filter(e=>opp(e)&&(e.ref===cur.ref||(cur.ans&&e.ref===cur.ans))).sort((a,b)=>b.t-a.t)[0]||null;
   const F={feat:1, at:now,
     stuck:st, leaving:lv, struggle:lv.on?'leaving':st.on?'stuck':'progress',
     pace:vis?{sec:r3(vis/SEC), z:r3(Math.log(Math.max(1,vis)/SEC)-med)}:null,
@@ -141,6 +143,7 @@ function offer(F,o,P){ P=params(P); o=o||{}; const now=o.now!=null?o.now:F.at, u
   if(F.struggle==='stuck') return {mo:'stuck'};
   if(F.error.on&&!F.gaming.on) return {mo:'error'};
   if(low) return {mo:null, why:'низкий отклик'};
+  if(o.help) return {mo:null, why:'нет затруднения'};   /* AGENT_HELP: сам — только в точке затруднения, «предскажи» не предлагаем */
   const fresh=!F.error.err&&F.vis_ms<P.offer.predictMs&&!F.fatigue.on&&!ui.some(u=>u.pos===pos&&(u.e==='ag_turn'||(u.e==='ag_vis'&&u.why==='try')));
   if(fresh&&(T.hash('pr|'+(o.sid||'')+'|'+pos)%1000)/1000<P.offer.predict) return {mo:'predict'};
   return {mo:null, why:'нет повода'}; }
