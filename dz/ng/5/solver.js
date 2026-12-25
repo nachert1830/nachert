@@ -20,7 +20,11 @@ const r1=x=>Math.round(x*10)/10, fmt=x=>String(r1(x)).replace('.',',').replace('
 const where=t=>t<-1e-9?'за точкой A, на продолжении AB':t>1+1e-9?'за точкой B, на продолжении AB':'между A и B';
 
 /* видимость прямой AB по лучу к наблюдателю: inside(p) — точка внутри тела */
-function pieces(A,B,inside,dir){ const d=sub(B,A), vis=t=>{ const p=add(A,mul(d,t)); if(inside(p)) return false; for(let s=0.3;s<320;s+=0.3) if(inside(add(p,mul(dir,s)))) return false; return true; };
+/* lim — габарит тела с запасом [xmin, xmax, ymin, ymax, zmin, zmax]: луч вне габарита внутрь тела не попадает — дальше не считаем */
+function pieces(A,B,inside,dir,lim){ const d=sub(B,A), up=dir[2]>0, k=up?2:1, dk=dir[k];
+  const vis=t=>{ const q=add(A,mul(d,t)); if(inside(q)) return false;
+    if(q[0]<lim[0]||q[0]>lim[1]||(up?q[1]<lim[2]||q[1]>lim[3]:q[2]<lim[4]||q[2]>lim[5])) return true;
+    const q0=q[k]; for(let s=0.3;s<320;s+=0.3){ const c=q[k]=q0+dk*s; if(up?c>lim[5]:c<lim[2]) return true; if(inside(q)) return false; } return true; };
   const N=1200, res=[]; let t0=0, v0=vis(0);
   for(let i=1;i<=N;i++){ const t=i/N, v=vis(t); if(v!==v0){ let a=(i-1)/N,b=t; for(let k=0;k<30;k++){ const m=(a+b)/2; if(vis(m)===v0) a=m; else b=m; } res.push({t0,t1:(a+b)/2,vis:v0}); t0=(a+b)/2; v0=v; } }
   res.push({t0,t1:1,vis:v0}); return res; }
@@ -36,6 +40,7 @@ function cylinder(n,D,src){
   const d=sub(B,A), P=s=>add(A,mul(d,s));
   const g=s=>{ const p=P(s), t=(p[2]-O1[2])/Hc, c=C(t); return Math.hypot(p[0]-c[0],p[1]-c[1])-R; };
   const inside=p=>{ const t=(p[2]-O1[2])/Hc; if(t<=1e-6||t>=1-1e-6) return false; const c=C(t); return Math.hypot(p[0]-c[0],p[1]-c[1])<R-1e-6; };
+  const LIM=[0,1].flatMap(k=>[Math.min(O1[k],O2[k])-R-1,Math.max(O1[k],O2[k])+R+1]).concat(O1[2]-1,O2[2]+1);
   const ss=roots(s=>{ const p=P(s); return p[2]<O1[2]-1e-9||p[2]>O2[2]+1e-9?NaN:g(s); },-1,2,4000).filter(s=>{ const z=P(s)[2]; return z>=O1[2]-1e-9&&z<=O2[2]+1e-9; });
   if(ss.length<2) return {why:'прямая не пересекает цилиндр в двух точках'};
   const Ks=ss.slice(0,2).map(P);
@@ -69,7 +74,7 @@ function cylinder(n,D,src){
   const cylGiven=[ seg(bot,bot2,'main'), seg(top,top2,'main'), seg(bot,top,'main'), seg(bot2,top2,'main'), ln(F(O1),F(O2),'axis',null,null,10,10),
     circ(H(O2),rr,'main'), ...botArcs, seg(sil[0][0],sil[0][1],'main'), seg(sil[1][0],sil[1][1],'main'), ln(H(O1),H(O2),'axis',null,null,10,10) ];
   const given=[ axis(), ...cylGiven, ...point('A',A), ...point('B',B), ...seg3(A,B,'ghost') ];
-  const pc=view=>pieces(A,B,inside,view==='F'?[0,-1,0]:[0,0,1]).map(p=>{ const a=P(p.t0), b=P(p.t1); return (view==='F'?seg(F(a),F(b),p.vis?'main':'hid'):seg(H(a),H(b),p.vis?'main':'hid')); });
+  const pc=view=>pieces(A,B,inside,view==='F'?[0,-1,0]:[0,0,1],LIM).map(p=>{ const a=P(p.t0), b=P(p.t1); return (view==='F'?seg(F(a),F(b),p.vis?'main':'hid'):seg(H(a),H(b),p.vis?'main':'hid')); });
   const finalA=[...pc('F'),...pc('H')];
   const [K1,K2]=Ks.slice().sort((p,q)=>dot(sub(p,A),d)-dot(sub(q,A),d));
   const partA={ l:'а) точки пересечения', q:'Построить проекции точек пересечения прямой AB с цилиндром и определить видимость прямой.', given,
@@ -157,6 +162,7 @@ function ogive(n,D,src){
   const d=sub(B,A), P=s=>add(A,mul(d,s)), rh=p=>Math.hypot(p[0]-O[0],p[1]-O[1]);
   const f=s=>{ const p=P(s); if(p[2]<-1e-9) return NaN; return (rh(p)+a)**2+p[2]**2-R*R; };
   const inside=p=>p[2]>1e-6&&p[2]<Zt&&rh(p)<rOf(p[2])-1e-6;
+  const LIM=[O[0]-rOf(0)-1,O[0]+rOf(0)+1,O[1]-rOf(0)-1,O[1]+rOf(0)+1,-1,Zt+1];   /* шире всего тело у основания */
   const ss=roots(s=>{ const p=P(s); if(p[2]<0) return NaN; return f(s); },-1,2,6000);
   if(ss.length<2) return {why:'прямая не пересекает поверхность в двух точках'};
   const Ks=ss.slice(0,2).map(P), [K1,K2]=Ks;
@@ -181,7 +187,7 @@ function ogive(n,D,src){
   const ogGiven=[ arcF(1), arcF(-1), seg(F([O[0]-(R-a),0,0]),F([O[0]+(R-a),0,0]),'main'), ln(F(O),F([O[0],O[1],Zt]),'axis',null,null,10,10),
     circ(H(O),(R-a)*S,'main'), ln(H([O[0]-(R-a),O[1],0]),H([O[0]+(R-a),O[1],0]),'axis',null,null,8,8), ln(H([O[0],O[1]-(R-a),0]),H([O[0],O[1]+(R-a),0]),'axis',null,null,8,8) ];
   const given=[ axis(), ...ogGiven, ...point('A',A), ...point('B',B), ...seg3(A,B,'ghost') ];
-  const pc=view=>pieces(A,B,inside,view==='F'?[0,-1,0]:[0,0,1]).map(p=>{ const x=P(p.t0), y=P(p.t1); return (view==='F'?seg(F(x),F(y),p.vis?'main':'hid'):seg(H(x),H(y),p.vis?'main':'hid')); });
+  const pc=view=>pieces(A,B,inside,view==='F'?[0,-1,0]:[0,0,1],LIM).map(p=>{ const x=P(p.t0), y=P(p.t1); return (view==='F'?seg(F(x),F(y),p.vis?'main':'hid'):seg(H(x),H(y),p.vis?'main':'hid')); });
   const finalA=[...pc('F'),...pc('H')];
   const parItems=sh.flatMap((z,i)=>{ const o=secAt(z), r=o[3], q=o[2]; return [ ln(F([O[0]-r,O[1],z]),F([O[0]+r,O[1],z]),'aux',null,null,0,0), circ(H([O[0],O[1],0]),r*S,'aux'),
     pt(F(q),(2*i+1)+'″≡'+(2*i+2)+'″','n','aux'), conn(F(q),H(o[0])), conn(H(o[0]),H(o[1])), pt(H(o[0]),(2*i+1)+'′','w','aux'), pt(H(o[1]),(2*i+2)+'′','w','aux') ]; });

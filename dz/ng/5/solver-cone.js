@@ -27,8 +27,11 @@ HW.calcOf[5] = function(VAR_){
   const Kc=Pq.map(isect);
   /* видимость */
   const inside=p=>{ const z=p[2]; if(z<=Oc[2]+1e-6||z>=S0[2]-1e-6) return false; return Math.hypot(p[0]-S0[0],p[1]-S0[1])<rAt(z)-1e-6; };
+  /* луч к наблюдателю: вверх (dir = z) или к зрителю (dir = y). Дальше габарита конуса внутри него уже ничего нет — не считаем */
   const visAt=(t,dir)=>{ const p=v3.add(A,v3.mul(d,t)); if(inside(p)) return false;
-    for(let s=0.3;s<320;s+=0.3){ if(inside(v3.add(p,v3.mul(dir,s)))) return false; } return true; };
+    const up=dir[2]>0, q=[p[0],p[1],p[2]], k=up?2:1, q0=p[k], end=up?S0[2]:S0[1]+R+1;
+    if(Math.abs(p[0]-S0[0])>R+1||(up?Math.abs(p[1]-S0[1])>R+1:p[2]<=Oc[2]||p[2]>=S0[2])) return true;
+    for(let s=0.3;s<320;s+=0.3){ q[k]=q0+s; if(q[k]>end) return true; if(inside(q)) return false; } return true; };
   const pieces=dir=>{ const N=1500, res=[]; let t0=0, v0=visAt(0,dir);
     for(let i=1;i<=N;i++){ const t=i/N, v=visAt(t,dir); if(v!==v0){ let a=(i-1)/N,b=t; for(let k=0;k<26;k++){ const m=(a+b)/2; if(visAt(m,dir)===v0) a=m; else b=m; }
         res.push({t0,t1:(a+b)/2,vis:v0}); t0=(a+b)/2; v0=v; } }
