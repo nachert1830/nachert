@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 var MIN=6e4, DAY=864e5, PAUSE=3*MIN, BACK=8e3, GAP=3*MIN, DAYMAX=8, WAIT=6e3, LS='agh', LK='agh_like';
-var OFFER={error:['Не сошлось? Найдём, на каком шаге.','Найти'], pause:['Нужна помощь с этим шагом?','Подскажи'], back:['Этот шаг не даётся? Разберём по частям.','Разобрать'],
+var OFFER={error:['Не сошлось? Найдём, на каком шаге.','Найти'], pause:['Помочь с этим шагом?','Подскажи'], back:['Этот шаг не даётся? Разберём по частям.','Разобрать'],
   hint:['Подсказки мало? Разберём шаг по частям.','Разобрать'], stuck:['Здесь уже не раз не сходилось. Зайдём иначе.','Разобрать'], like:['Закрепим: похожий шаг сам, 3 минуты.','Начать'], due:['','Повторить']};
 var P=null, U=null, C={}, MO=null, visits={}, tPause=0, tBack=0, last=Date.now(), stepAt=0, hidAt=0, hidMs=0, helped=0, busy=0, seq=0, hubD=null;
 var M=function(){ return window.Marmelad; };
@@ -50,7 +50,7 @@ function btn(a,t,c){ return '<button type="button" class="agh-b'+(c?' '+c:'')+'"
 var X='<button type="button" class="agh-x" data-agh="no" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 function strip(u){ return star(15)+'<span class="agh-t">'+esc(u.text)+'</span>'+(u.btns||[]).map(function(b,i){ return btn(b[0],esc(b[1]),i?'':'pri'); }).join('')+(u.nox?'':X); }
 function foot(u){ return (u.btns||[]).map(function(x){ return btn(x[0],esc(x[1]),x[2]); }).join(''); }
-function card(u){ var L=place(), row=apart(L), a=u.parts||[], sm=L&&L.page==='pl'&&narrow()&&!u.err&&a[0]&&!a[0].cap;   /* низкая панель ДЗ на телефоне: вопрос — сразу в заголовке, номер шага и так виден над чертежом */
+function card(u){ var L=place(), row=apart(L), a=u.parts||[], sm=L&&L.page!=='ig'&&narrow()&&!u.err&&!u.walk&&!u.fail&&a[0]&&a[0].q;   /* на телефоне панель пояснения низкая: вопрос — сразу в заголовке, номер шага страница и так показывает */
   var h='<div class="agh-h">'+star(16)+'<b>'+esc(sm?a[0].text:u.head||'')+'</b>'+X+'</div>'; if(sm) a=a.slice(1);
   if(u.err) h+='<p class="agh-e">'+esc(u.err)+'</p>';
   a.forEach(function(p){ if(p.cap) h+='<p class="agh-k">'+esc(p.cap)+'</p>'; if(p.text) h+='<p'+(p.q?' class="agh-q"':'')+'>'+esc(p.text)+'</p>';
@@ -60,9 +60,10 @@ function card(u){ var L=place(), row=apart(L), a=u.parts||[], sm=L&&L.page==='pl
 /* ── предложение: одно, легко закрыть, не чаще разумного ── */
 function quiet(){ var m=mem(), c=rk(); if(Math.max(m.off||0,C.hush||0)>Date.now()) return true; if(document.documentElement.classList.contains('rk3t-open')) return true;
   try{ if(window.ASKTEACH&&ASKTEACH.ctrl&&ASKTEACH.ctrl()) return true; }catch(e){} return !!(c&&c.probe); }
-function offer(mo,x){ if(!P||(U&&(U.card||U.like||mo!=='error'))||quiet()) return; var m=mem(), key=[P.t,P.seed,P.k,mo].join(':'), now=Date.now();
-  if(m.seen[key]||m.n>=DAYMAX||(mo!=='error'&&mo!=='like'&&now-(m.last||0)<GAP)) return; if(!place()) return;
-  m.seen[key]=1; m.n++; m.last=now; put(LS,m); show(Object.assign({mo:mo, at:P, text:OFFER[mo][0], btns:[['go',OFFER[mo][1]]]},x||{})); tell('show',mo); }
+function may(mo){ if(!P||(U&&(U.card||U.like||mo!=='error'))||quiet()||(M().up&&!M().up())) return null; var m=mem(), key=[P.t,P.seed,P.k,mo].join(':');
+  return m.seen[key]||m.n>=DAYMAX||(mo!=='error'&&mo!=='like'&&Date.now()-(m.last||0)<GAP)||!place()?null:{m:m, key:key}; }
+function offer(mo,x){ var g=may(mo); if(!g) return; var m=g.m, now=Date.now();
+  m.seen[g.key]=1; m.n++; m.last=now; put(LS,m); show(Object.assign({mo:mo, at:P, text:OFFER[mo][0], btns:[['go',OFFER[mo][1]]]},x||{})); tell('show',mo); }
 /* серверу — структура показа (хранится только при согласии студента); моменты контракта: error | stuck */
 function tell(a,mo){ try{ if(P&&mo!=='like'&&mo!=='due') M().offer(P,a,mo==='error'?'error':'stuck'); }catch(e){} }
 /* закрыл: пауза 10 мин; второй раз за сутки — до завтра; четвёртый за неделю — на неделю. Долгий отказ помнит и сервер: на другом устройстве тоже тихо */
@@ -80,15 +81,16 @@ function hint(k,r,err){ var at=P; if(!at||busy) return; busy=1; if(U&&U.card) dr
     parts.push({cap:d.rung===2?'Идея':d.rung===3?'Подробно':'', text:d.text, q:d.rung===1, how:d.how, chk:d.chk}); if(d.err) parts.push({cap:'Частая ошибка здесь', text:d.err});
     if(d.rung>1) try{ M().act(at,d.rung===2?'hint_idea':'hint_full','go'); }catch(e){}
     var b=[]; if(!d.last) b.push(['r'+(d.rung+1),d.rung===1?'Дай идею':'Подробно']); b.push(done&&d.title!=='Дано'?['like','Похожее сам','pri']:['ok',done?'Понятно':'Понятно, строю','pri']);
-    show({card:1, k:k, head:'Шаг '+(k+1)+' · '+d.title, parts:parts, btns:b, top:r===1?1:0}); if(r>1) down(); }); }
+    show({card:1, k:k, head:'Шаг '+(k+1)+' · '+d.title, parts:parts, btns:b, fail:err, top:r===1?1:0}); if(r>1) down(); }); }
 function down(){ var c=q('.agh-c'), L=place(); if(!c||!L||!L.text) return; var a=c.querySelectorAll('.agh-k'), e=a[a.length-1]; if(e){ var i=a.length; while(i--&&/Проверь/.test(a[i].textContent)) e=a[i-1]||e; L.text.scrollTop+=e.getBoundingClientRect().top-L.text.getBoundingClientRect().top-8; } }
 /* задача уже сверена или это разбор: можно звать на похожую, ничего не потеряется */
 var fin=0;
 function over(){ var c=rk(); return fin?true:c?c.mode!=='try'||(c.rev&&c.k>=c.N-1):true; }
 
 /* ── где разошлось: шаги идут друг за другом — делим пополам ── */
-function walk(){ var at=P; if(busy) return; busy=1; ask({t:at.t, seed:at.seed, hard:at.hard, k:at.k, a:'walk'}).then(function(d){ busy=0; if(!P||P.t!==at.t||P.seed!==at.seed) return;
-    if(!d||!d.steps||d.steps.length<2){ hint(at.k,1,1); return; } W={at:at, s:d.steps, lo:0, hi:d.steps.length-1}; walkShow(); }); }
+/* список сверки берём до предложения: предложили — значит, разбор уже здесь и нажатие отвечает сразу; связи нет — молчим */
+function wrong(){ var at=P; if(!may('error')) return; ask({t:at.t, seed:at.seed, hard:at.hard, k:at.k, a:'walk'}).then(function(d){ if(d&&d.ok&&P&&P.t===at.t&&P.seed===at.seed) offer('error',{w:d.steps||[]}); }); }
+function walk(s){ var at=P; if(!s||s.length<2){ hint(at.k,1,1); return; } W={at:at, s:s, lo:0, hi:s.length-1}; walkShow(); }
 var W=null;
 function walkShow(){ if(W.lo>=W.hi){ var s=W.s[W.lo], at=W.at; W.res=W.s.slice(0,W.lo).map(function(x){ return {k:x.k, ok:true}; }).concat({k:s.k, ok:false});   /* построение идёт по порядку: до места расхождения всё сошлось */
     ask({t:at.t, seed:at.seed, hard:at.hard, k:s.k, a:'check', w:'walk', res:W.res}); W=null; U=null; go(s.k); hint(s.k,1,1); return; }
@@ -104,7 +106,8 @@ function start(x,w){ var o={t:x.t, seed:x.seed, k:x.k, title:x.title, hash:x.has
   if(!(window.RK3P&&RK3P.probe&&RK3P.probe({t:o.t, seed:o.seed}))){ put(LK,null,sessionStorage); location.hash='#/ng/rk3/p/'+o.t; } }
 /* пришли на похожий вариант: ставим на нужный шаг, сам шаг закрыт */
 function likeOn(){ var o=get(LK,sessionStorage); if(!o||!P||o.t!==P.t||o.seed!==P.seed||Date.now()-o.at>36e5) return false; if(U&&U.like) return true;
-  U={like:o, ph:0}; setTimeout(function(){ if(!P||P.t!==o.t) return; if(o.k>0){ if(o.hash) go(o.k-1); else { go(o.k-1); var b=q('#rk3Sol [data-sstep="1"]'); if(b) b.click(); } } else if(o.hash) try{ api().goGlobal('',0); }catch(e){}
+  U={like:o, ph:0}; setTimeout(function(){ if(!P||P.t!==o.t) return; var b, c=rk(); if(o.hash){ if(o.k>0) go(o.k-1); else try{ api().goGlobal('',0); }catch(e){} }
+    else { if(o.k>0) go(o.k-1); if(o.k>0||(c&&c.k<0)){ b=q('#rk3Sol [data-sstep="1"]'); if(b) b.click(); } }   /* «Начать» и «Дальше» — за студента: он сразу на нужном шаге, шаг закрыт */
     show({like:o, ph:1, text:'Похожий шаг: '+low(o.title)+'. Построй и сверь.', btns:[]}); },60); return true; }
 function low(s){ s=String(s||''); return /^[А-ЯЁ][а-яё]/.test(s)?s.charAt(0).toLowerCase()+s.slice(1):s; }
 function likeTick(){ var o=U.like, c=rk(); if(U.ph!==1) return; var open=o.hash?gstep()>=o.k+1:c&&(c.k>o.k||(c.k===o.k&&c.rev)); if(open) show({like:o, ph:2, text:'Сошлось с твоим построением?', btns:[['l1','Да'],['l0','Нет']], nox:1}); }
@@ -125,7 +128,7 @@ function hubDraw(){ if(!/^#\/ng\/rk3$/.test(location.hash)){ hubD=null; if(!U&&M
   var d=hubD, x=d.due||d.first, e=document.createElement('section'), t='', s=''; e.className='agh agh-m'; e.setAttribute('aria-label','Мармелад помнит');
   if(!d.n){ t='Пока я тебя не знаю'; s='<p>Построй один шаг — и я начну запоминать, что получается и что пора повторить.</p>'; }
   else { t=d.due?'Сегодня повторить':'Сегодня повторять нечего';
-    s=(d.due?'<p class="agh-q">'+esc(d.due.title)+'</p>':d.soon?'<p>Следующее — '+inDays(d.soon.days)+': '+esc(low(d.soon.title))+'.</p>':'')+(d.good.length?'<p class="agh-g">Получается: '+esc(d.good.map(function(g,i){ return i?low(g):g; }).join(', '))+'</p>':''); }
+    s=(d.due?'<p class="agh-q">'+esc(d.due.title)+'</p>':d.soon?'<p>Следующее — '+inDays(d.soon.days)+(d.good.length===1&&d.good[0]===d.soon.title?'':': '+esc(low(d.soon.title)))+'.</p>':'')+(d.good.length?'<p class="agh-g">Получается: '+esc(d.good.map(function(g,i){ return i?low(g):g; }).join(', '))+'</p>':''); }
   e.innerHTML='<div class="agh-h">'+star(18)+'<b>'+t+'</b></div>'+s+(x?'<div class="agh-f">'+btn('due',d.due?'Повторить один шаг · 3 минуты':'Начать с одного шага · 3 минуты','pri')+'</div>':''); h.insertAdjacentElement('afterend',e); }
 
 /* ── нажатия ── */
@@ -133,7 +136,7 @@ document.addEventListener('click',function(e){ var b=e.target&&e.target.closest?
   if(!b){ hintClick(e); return; } e.preventDefault(); e.stopPropagation(); if(busy) return; var a=b.dataset.agh, u=U;
   if(a==='due'){ start(hubD.due||hubD.first,'due'); return; } if(!u) return;
   if(a==='no'){ if(u.like) put(LK,null,sessionStorage); if(u.mo){ refuse(); tell('no',u.mo); } W=null; show(null); return; }
-  if(a==='go'){ agreed(); tell('go',u.mo); if(u.mo==='due') start(u.go,'due'); else if(u.mo==='like') like(); else if(u.mo==='error') walk(); else hint(P.k,1); return; }
+  if(a==='go'){ agreed(); tell('go',u.mo); if(u.mo==='due') start(u.go,'due'); else if(u.mo==='like') like(); else if(u.mo==='error') walk(u.w); else hint(P.k,1); return; }
   if(a==='w1'||a==='w0'){ walkPick(a==='w1'); return; } if(a==='l1'||a==='l0'){ likePick(a==='l1'); return; }
   if(a==='back') likeBack(); else if(a==='ok') show(null); else if(a==='like') like(); else if(/^r[123]$/.test(a)) hint(u.k,+a.slice(1),u.fail); },true);
 /* подсказка страницы во второй раз на том же шаге */
@@ -154,7 +157,7 @@ function where(p){ clearTimeout(tBack); var o=P, same=o&&p&&o.t===p.t&&o.seed===
   var back=same&&p.k<o.k; visits[p.k]=(visits[p.k]||0)+1; arm(PAUSE);
   if(back&&visits[p.k]>=2&&nav==null) tBack=setTimeout(function(){ if(P===p&&!document.hidden) offer('back'); },BACK);
   if(!same) due(); }
-function outcome(r){ if(!P||r.t!==P.t) return; fin=1; if(U&&U.like) return; if(!r.ok) setTimeout(function(){ offer('error'); },0); else if(helped) setTimeout(function(){ offer('like'); },0); }
+function outcome(r){ if(!P||r.t!==P.t) return; fin=1; if(U&&U.like) return; if(!r.ok) wrong(); else if(helped) setTimeout(function(){ offer('like'); },0); }
 
 window.AGH={on:function(type,x,c){ C=c||C; if(type==='where') where(x); else if(type==='res') outcome(x); else if(type==='offer'){ if(x&&x.mo==='stuck') offer('stuck'); } else if(type==='hub') hub(); },
   _:{mem:mem, ui:function(){ return U; }, PAUSE:PAUSE, BACK:BACK, GAP:GAP}};
