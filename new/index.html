@@ -16,6 +16,11 @@ window.LOWEND=(function(){try{var n=navigator,c=n.connection||{};return !!(c.sav
 <!-- 07.12: шрифты первого экрана (русские буквы: текст и заголовки) — сразу, параллельно со стилями, а не после их разбора -->
 <link rel="preload" href="../fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* 25.12, скорость (DZSNAP): открыт вариант ДЗ по начерту (#/ng4/9) на телефоне — готовый первый экран варианта (dz/ng/snap, снимает
+   dz/ng/make-snap.js) запрашивается сразу, вместе со стилями. Не нужен, если разбор откроется с сохранённого шага или в другом оформлении чертежей */
+(function(){try{var h=location.hash,m=/^#\/(ng[1-5])\/(\d+)$/.exec(h);if(!m||innerWidth>=900||!window.fetch||/[?&]ds=/.test(location.search)||!/^a?$/.test(localStorage.getItem('nch_ds')||''))return;
+var p=null;try{p=(JSON.parse(localStorage.getItem('plpos')||'{}')||{})[h];}catch(e){}if(p&&(p.k>0||p.pi>0))return;
+window.DZSNAP={h:h,p:fetch('../dz/ng/snap/'+m[1]+'-'+m[2]+'.html').then(function(r){return r.ok?r.text():'';}).catch(function(){return '';})};}catch(e){}})();</script>
 <script>/* тема до первой отрисовки, чтобы не было вспышки светлой */try{var t=JSON.parse(localStorage.getItem('nch2_theme'));if(t!=='light'&&t!=='dark')t='dark';   /* копия /new/: тёмная тема — основная */document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>/* 05.12: ключ устройства (критика п. 18) — случайный, хранится в этом браузере; ко всем запросам к API кабинета — заголовок x-dev-key.
  Сессия с доступом к РК3 привязана к нему, а не к User-Agent: «версия для ПК» больше не выкидывает */
@@ -5846,6 +5851,10 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <div id="liveBar" hidden></div>
 
 <main id="view" tabindex="-1"></main>
+<script>/* DZSNAP: снимок варианта ДЗ — в #view, если приложение ещё не нарисовало страницу само; касание «Начать» до загрузки кода запоминается */
+(function(){var D=window.DZSNAP,v=document.getElementById('view');if(!D||!v)return;D.p.then(function(t){try{
+if(t.indexOf('dzPl')<0||v.children.length||location.hash!==D.h)return;v.innerHTML=t;v.dataset.snap='dz';document.body.classList.add('inplayer');
+v.addEventListener('click',function(e){if(v.dataset.snap==='dz'&&e.target.closest&&e.target.closest('.pl-next'))D.tap=1;});}catch(e){}});})();</script>
 <!-- 05.12, скорость (критика п. 5): план РК3 рисуется сразу, пока докачивается остальная страница (≈ 1,1 МБ сжатого кода ниже).
      Снимок — последний план этого браузера (localStorage rk3_snap, пишет hubView) или встроенный гостевой (tools/rk3-snap.js;
      tests/rk3.js сверяет его с живым планом). Ссылки снимка — обычные адреса: касание до загрузки откроет нужный шаг, как только
@@ -8700,8 +8709,8 @@ return {has,html,bind,SPEC,ans3};
 <script src="../dz/ng/3/solver.js"></script>
 <script src="../dz/ng/4/variants.js"></script>
 <script src="../dz/ng/4/method.js"></script>
-<script src="../dz/ng/4/surf.js"></script>
-<script src="../dz/ng/4/solver.js"></script>
+<script src="../dz/ng/4/surf.js?v=2"></script>
+<script src="../dz/ng/4/solver.js?v=2"></script>
 <script src="../dz/ng/5/variants.js"></script>
 <script src="../dz/ng/5/method.js"></script>
 <script src="../dz/ng/5/solver-cone.js"></script>
@@ -26158,7 +26167,10 @@ function objectsOf(part,tt){ if(!part) return []; if(OBJ.has(part)) return OBJ.g
       :'Прямая '+o.name+(o.kind?' — '+o.kind:'')+'. '+when+why; });
   OBJ.set(part,out); return out; }
 const pubObj=o=>({id:o.id,type:o.type,name:o.name,step:o.step,kind:typeof o.kind==='object'?o.kind.code:o.kind||null,plane:o.plane||null,text:o.text});
-function has(part){ if(part&&typeof part.surf3==='function') return true; try{ const all=PLAYER.scene(part,(part.steps||[]).length).items, m=model(all); return Object.keys(m.pts).length>=2||m.segs.length>=2; }catch(e){ return false; } }
+function has(part){ if(part&&typeof part.surf3==='function') return true; try{ const all=PLAYER.scene(part,(part.steps||[]).length).items, none=all.filter(i=>!i||i.t!=='mesh3');
+  /* 25.12, скорость: вопрос только «есть ли 3D» — сетки тел (mesh3) для него не строим; чаще всего хватает подписанных точек */
+  if(Object.keys(model(none.filter(i=>i&&i.t==='pt'),none).pts).length>=2) return true;
+  const m=model(none); return Object.keys(m.pts).length>=2||m.segs.length>=2; }catch(e){ return false; } }
 /* ── окно ──
    Управление: один палец/мышь — вращать (с инерцией); два пальца — зум и сдвиг; колесо — зум к курсору;
    двойное касание — исходный вид. Кнопки «Объём / Спереди / Сверху» плавно поворачивают модель:
@@ -31670,7 +31682,7 @@ function redir(h){ try{ history.replaceState(null,'',h); }catch(e){ try{ locatio
 function route(){
   const h=location.hash||'#/';
   if(h===CURH) return;
-  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!(vv.dataset.snap==='home'?/^#\/?$/:/^#\/ng\/rk3\/?$/).test(h)){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана, снимок главной — только для главной */
+  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!(vv.dataset.snap==='home'?/^#\/?$/:vv.dataset.snap==='dz'?/^#\/ng[1-5]\/\d+$/:/^#\/ng\/rk3\/?$/).test(h)){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана, снимок главной — только для главной */
   if(CURH!=null) SCR[CURH]=window.scrollY;
   const prev=CURH; CURH=h;
   const r=parseHash(h), pop=POP;
@@ -33422,6 +33434,8 @@ function dzVariant(v,d,n,extra){
   const miss=html=>{ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+' · вариант '+n)+html}); return d.label+' · вариант '+n; };
   if(!d.V||!d.V[n]) return miss(`<div class="box warn">Нет варианта ${n}. <a href="${HDZ()}">Впиши свой вариант</a></div>`);
   if(!DZR.has(d.id,n)) return miss(`<div class="box warn"><h4>${vesc(d.label)}, вариант ${n}</h4>Решатель для типа «${vesc(t.name)}» ещё в работе. Пока — <a href="${HDZ(d.id,'how')}#m-${t.code}">как решать этот тип</a>${d.examples&&d.examples[t.code]?` и <a href="${HDZ(d.id,'ex',t.code)}">пример по шагам</a>`:''}.</div>`);
+  if(!dzLater.go&&(v.dataset.snap==='dz'||(d.ready&&!d.ready(n)))) return dzLater(v,d,n,mode);
+  delete v.dataset.snap;
   let res; try{ res=DZR.solve(d.id,n); }catch(e){ console.error(e); res={why:String(e&&e.message||e)}; }
   if(!res||!res.task) return miss('<div class="box warn">Вариант не решился: '+vesc(res&&res.why||'')+'</div>');
   const meta=DZR.meta(d.id,n), parts=res.task.parts||[res.task], pi=pl>0&&pl<parts.length?pl:0, mine=dzMyN(d)===n;
@@ -33455,6 +33469,21 @@ function dzVariant(v,d,n,extra){
   dzPillsScroll(v);
   setLast({s:d.course,kind:'dz',id:d.id+'/'+n,href:base,label:meta.title+' · вариант '+n,sub:dzCourse(d.course)+' · ДЗ'});
   return meta.title+' · вариант '+n+(mode==='steps'?'':mode==='final'?' · чистовик':' · черновик'); }
+
+/* 25.12, скорость: тяжёлый расчёт (у ДЗ №4 на телефоне — больше секунды) не держит страницу: сразу — шапка варианта (или готовый
+   снимок первого шага, data-snap="dz"), расчёт — порциями до 30 мс (d.solveGen), затем отдельной задачей — обычная отрисовка.
+   Уже посчитанный вариант открывается сразу. Ушли со страницы — расчёт бросаем */
+function dzLater(v,d,n,mode){ const id=dzLater.id=(dzLater.id||0)+1, h=CURH, title=DZR.meta(d.id,n).title+' · вариант '+n, live=()=>dzLater.id===id&&CURH===h&&v.isConnected;
+  if(mode==='steps') document.body.classList.add('inplayer');
+  if(v.dataset.snap!=='dz') v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzx dzx-varp'+(mode==='steps'?' taskwrap dzx-clean':''),body:dzTop(d,dzVarTitle(d,n))+(window.LDR?LDR.html('Строим чертёж'):'')});
+  const g=d.solveGen&&d.ready&&!d.ready(n)?d.solveGen(n):null;
+  const draw=()=>{ if(!live()) return; dzLater.go=true; try{ render(CUR); }finally{ dzLater.go=false; }
+    /* «Начать» нажали ещё на снимке */
+    const D=window.DZSNAP; if(D&&D.tap&&D.h===h){ D.tap=0; const b=v.querySelector('#dzPl .pl-next'); if(b) setTimeout(()=>b.click(),0); } };
+  /* есть ли у разбора 3D (кнопка на чертеже) — тоже отдельной порцией, ответ запоминается (H3D) */
+  const has=()=>{ if(!live()) return; try{ if(mode==='steps') has3D(DZR.solve(d.id,n).task); }catch(e){} setTimeout(draw,0); };
+  const tick=()=>{ if(!live()) return; const t=performance.now(); let r; try{ do r=g.next(); while(!r.done&&performance.now()-t<30); }catch(e){ console.error(e); return draw(); } setTimeout(r.done?has:tick,0); };
+  setTimeout(g?tick:has,0); return title+(mode==='steps'?'':mode==='final'?' · чистовик':mode==='draft'?' · черновик':''); }
 
 /* ИГ: деталь варианта — тот же разбор, что у заданий тетради (partPage): данные виды, 3D, построение по шагам, лист */
 function dzPart(v,d,n,extra){ let m=null; try{ m=d.part(n); }catch(e){ console.error(e); }
