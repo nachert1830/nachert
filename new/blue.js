@@ -85,10 +85,11 @@ const ART={heart,hsph:sphere};
 /* пока страницу листают или ведут пальцем — кадры не рисуем: прокрутка на слабом телефоне не дёргается */
 let busy=0; const mark=()=>{ busy=performance.now(); }; ['scroll','touchmove','wheel'].forEach(e=>addEventListener(e,mark,{passive:true,capture:true}));
 function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; const f=ART[cv.dataset.bnart]; if(!f) return;
-  const ctx=cv.getContext('2d'); let raf=0, seen=false, last=0; const t0=performance.now()-(cv.dataset.bnart==='hsph'?2600:0);
+  const ctx=cv.getContext('2d'); let raf=0, seen=false, last=0, t0=performance.now()-(cv.dataset.bnart==='hsph'?2600:0);
   const size=()=>{ const r=cv.getBoundingClientRect(), d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); cv.width=Math.max(10,Math.round(r.width*d)); cv.height=Math.max(10,Math.round(r.height*d)); };
   const frame=T=>{ const d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); ctx.clearRect(0,0,cv.width,cv.height); f(ctx,cv.width,cv.height,T,d); };
   const loop=now=>{ raf=0; if(!cv.isConnected) return; if(now-last>=32&&now-busy>180&&(!window.LOWEND||document.readyState==='complete')){ last=now; frame((now-t0)/1000); }
+    if(window.STILL&&STILL.hold(p=>{ t0+=p; if(vis) vis(); })) return;   /* покой (still.js): кадр замирает и продолжается с него же */
     if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(loop); };
   size(); frame(RM?(cv.dataset.bnart==='heart'?6:5.5):0.01);
   /* холст убрали со страницы — отписываемся (иначе каждый заход на главную копит слушатели и наблюдателей с замыканием на холст) */
@@ -96,7 +97,7 @@ function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; const f=ART[cv.
   live.add(m);
   if('ResizeObserver' in window){ ro=new ResizeObserver(()=>{ if(!cv.isConnected) return m.off(); size(); frame(RM?6:(performance.now()-t0)/1000); }); ro.observe(cv); }
   if(RM) return;
-  if('IntersectionObserver' in window){ io=new IntersectionObserver(es=>{ if(!cv.isConnected) return m.off(); seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(loop); }); io.observe(cv); } else { seen=true; raf=requestAnimationFrame(loop); }
+  if('IntersectionObserver' in window){ io=new IntersectionObserver(es=>{ if(!cv.isConnected) return m.off(); seen=es[0].isIntersecting; if(seen&&!raf&&!(window.STILL&&STILL.on)) raf=requestAnimationFrame(loop); }); io.observe(cv); } else { seen=true; raf=requestAnimationFrame(loop); }
   vis=()=>{ if(!cv.isConnected) return m.off(); if(seen&&!raf&&document.visibilityState==='visible') raf=requestAnimationFrame(loop); };
   document.addEventListener('visibilitychange',vis); }
 const live=new Set();

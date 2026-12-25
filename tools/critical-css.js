@@ -66,7 +66,8 @@ async function generate() {
     const trees = sheets.map(u => parse(fs.readFileSync(path.join(site, decodeURIComponent(new URL(u).pathname)), 'utf8')));
     const sels = []; trees.forEach(t => each(t, r => { if (r.kind === 'rule') { r.id = sels.length; sels.push(r.sel); } }));
     const hit = new Array(sels.length).fill(false);
-    for (const dev of VIEWS) for (const url of STATES) for (const theme of ['dark', 'light']) {
+    const todo = []; for (const dev of VIEWS) for (const url of STATES) for (const theme of ['dark', 'light']) todo.push([dev, url, theme]);
+    const one = async ([dev, url, theme]) => {
       const ctx = await br.newContext(dev);
       /* скрипты страницы не отвечают: остаётся то, что видно до запуска кода */
       await ctx.route(u => !u.href.startsWith(base) || /\.js(\?|$)/.test(u.href), r => { if (!r.request().url().startsWith(base)) return r.abort(); });
@@ -86,7 +87,8 @@ async function generate() {
       }, sels);
       r.forEach((b, k) => { if (b) hit[k] = true; });
       await ctx.close();
-    }
+    };
+    await Promise.all([0, 1, 2].map(async () => { while (todo.length) await one(todo.shift()); }));   /* состояния независимы — по три сразу */
     /* текст: выбранные правила и их обёртки, @font-face/@property целиком, упомянутые @keyframes */
     const used = new Set(), emit = (tree, url) => tree.map(r => {
       if (r.kind === 'rule') { if (!hit[r.id]) return ''; (r.text.match(/animation(-name)?\s*:[^;}]*/g) || []).forEach(a => a.split(/[\s,:]+/).forEach(w => used.add(w))); return rebase(r.text, url, pageUrl); }

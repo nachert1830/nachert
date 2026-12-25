@@ -6,6 +6,9 @@
    3. Сборка витрины (tools/site-build.js) на временной копии new/index.html: все блоки сжаты с проверкой токенов, стили первого
       экрана (new/critical.css) встроены и свежие, адреса url() в вынесенных стилях ведут на файлы,
       экраны собранной страницы показывают то же, что исходной, без ошибок JS.
+   4. Лёгкий первый заход (25.12): на главной до события load — не больше 45 запросов, поздние части (tools/site-build.js, packScripts)
+      не запрошены и не понадобились (ловушки не сработали), потом догрузились сами и выполнились все;
+      без действий студента украшения замирают (new/still.js) и оживают при первом движении.
    node tests/csp-preload.js */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..');
@@ -46,7 +49,7 @@ async function run() {
   const open = async (url, slow) => {
     const ctx = await br.newContext({ viewport: { width: 1280, height: 800 } });
     await ctx.addInitScript(() => { try { localStorage.setItem('nch-preview-ok', '1'); localStorage.setItem('nch_consent', '1');
-      let s = 1; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; } catch (e) {} });
+      window.__lzhit = []; window.__lzdbg = n => window.__lzhit.push(n); let s = 1; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; } catch (e) {} });
     await ctx.route(u => !u.href.startsWith(base), r => r.abort());
     const page = await ctx.newPage(), errs = [], req = []; page.on('pageerror', e => errs.push(e.message));
     if (slow) { const c = await ctx.newCDPSession(page); await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 2e7, uploadThroughput: 2e7 });
@@ -65,19 +68,32 @@ async function run() {
         await new Promise(r => setTimeout(r, 400)); return viol.join(','); });
       if (!/connect-src/.test(v) || !/script-src/.test(v)) B('CSP не действует', 'нарушения: ' + (v || 'нет'));
       await ctx.close(); }
-    for (const r of ROUTES) {
-      const a = await open(base + '/new/' + r), b = await open(base + '/new/_build_t.html' + r);
+    /* адреса независимы — по два сразу; исходная и собранная страницы одного адреса — тоже вместе */
+    const todo = ROUTES.slice(), one = async r => {
+      const [a, b] = await Promise.all([open(base + '/new/' + r), open(base + '/new/_build_t.html' + r)]);
+      if (r === '#/') await b.page.waitForFunction(() => window.__lz && !__lz.left(), null, { timeout: 15000 }).catch(() => B('главная', 'поздние части не выполнились в простое'));
       const txt = p => p.evaluate(() => ['view', 'nd'].map(id => (document.getElementById(id) || {}).innerText || '').join('\n').replace(/\d+/g, '#'));
       const [ta, tb] = [await txt(a.page), await txt(b.page)];
       if (!ta.trim()) B('собранная копия ' + r, 'исходная страница пустая');
       if (ta !== tb) B('собранная копия ' + r, 'текст экрана отличается от исходной');
       if (b.errs.length > a.errs.length) B('собранная копия ' + r, 'ошибки JS: ' + b.errs.slice(0, 2).join(' | '));
       /* событие load ждёт скрипты приложения: на него повешены регистрация service worker и счётчики */
-      const late = await b.page.evaluate(() => { const L = performance.getEntriesByType('navigation')[0].loadEventStart;
-        return performance.getEntriesByType('resource').filter(x => x.initiatorType === 'script' && x.responseEnd > L).map(x => x.name.split('/').pop()); });
+      const parts = r === '#/' && ls ? ls.late.map(u => u.split('/').pop()) : [];
+      const late = await b.page.evaluate(parts => { const L = performance.getEntriesByType('navigation')[0].loadEventStart;
+        return performance.getEntriesByType('resource').filter(x => x.initiatorType === 'script' && x.responseEnd > L).map(x => x.name.split('/').pop()).filter(n => !parts.includes(n)); }, parts);
+      if (r === '#/') { const h = await b.page.evaluate(parts => { const L = performance.getEntriesByType('navigation')[0].loadEventStart, R = performance.getEntriesByType('resource').filter(x => x.startTime < L);
+          return { n: R.length + 1, early: R.filter(x => parts.includes(x.name.split('/').pop())).length, hit: window.__lzhit }; }, parts);
+        if (h.n > 45) B('главная', 'запросов до события load ' + h.n + ' (не больше 45)');
+        if (h.early || h.hit.length) B('главная', 'поздние части понадобились до простоя: ' + (h.hit.join(', ') || h.early + ' файлов') + ' — этому модулю место в основных связках (LATE_* в tools/site-build.js)'); }
       if (late.length) B('собранная копия ' + r, 'скрипты пришли после события load: ' + late.slice(0, 3).join(', '));
+      if (r === '#/') { /* покой (new/still.js): через 4 с без действий украшения замирают, при движении мыши продолжаются */
+        const run = () => b.page.evaluate(() => document.getAnimations().filter(x => x.playState === 'running' && x.animationName && x.effect.getTiming().iterations === Infinity).map(x => x.animationName));
+        if (!(await b.page.waitForFunction(() => window.STILL && STILL.on, null, { timeout: 9000 }).then(() => true).catch(() => false))) B('покой', 'не наступил');
+        await b.page.waitForTimeout(300); const n0 = await run(); if (n0.length) B('покой', 'не замерли: ' + n0.join(', '));
+        await b.page.mouse.move(300, 300); await b.page.waitForTimeout(300); if (!(await run()).length) B('покой', 'украшения не ожили после движения мыши'); }
       await a.ctx.close(); await b.ctx.close();
-    }
+    };
+    await Promise.all([0, 1].map(async () => { while (todo.length) await one(todo.shift()); }));
   } finally { await br.close(); srv.close(); fs.rmSync(T, { force: true }); fs.rmSync(TB, { recursive: true, force: true }); }
   return bad;
 }

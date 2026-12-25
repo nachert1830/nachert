@@ -39,10 +39,10 @@ const GEMSPIN=(function(){
     ctx.strokeStyle=front?'rgba(255,255,255,.95)':'rgba(255,255,255,.35)'; ctx.lineWidth=1.8*d; ctx.stroke();
     const Tp=P(n); ctx.fillStyle=front?'#FFD54A':'rgba(255,213,74,.45)'; ctx.beginPath(); ctx.arc(Tp[0],Tp[1],4.2*d,0,2*Math.PI); ctx.fill();
     if(front){ ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1.4*d; ctx.stroke(); } }
-  function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0, seen=false; const t0=performance.now();
+  function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0, seen=false, t0=performance.now();
     const size=()=>{ const r=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=Math.max(10,Math.round(r.width*d)); cv.height=Math.max(10,Math.round(r.height*d)); };
     const ang=t=>.6+2*Math.PI*((t-t0)/1000)/T;
-    const draw=t=>{ raf=0; if(!cv.isConnected) return; frame(cv,ang(t)); if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    const draw=t=>{ raf=0; if(!cv.isConnected) return; frame(cv,ang(t)); if(window.STILL&&STILL.hold(p=>{ t0+=p; if(seen&&!raf) raf=requestAnimationFrame(draw); })) return; if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,.6);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,ang(performance.now())); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
