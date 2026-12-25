@@ -58,11 +58,13 @@
         AGENT_FOREIGN_ROLES: 'narr' (по умолчанию) — Haiku только рассказчик (уходят одни разрешённые факты, реплики студента нет); 'und,narr' — ещё и понимальщик.
         Общий FOREIGN_AI не смотрится. AGENT_FOREIGN_CONSENT=1 — Haiku только при согласии моста; AGENT_FOREIGN_TIMEOUT — мс (6000).
         Журнал: trace.sw.who {u, n, f}, строка agent.ask (by), сводка tday (hu, hn, hf — только числа).
+     AGENT_HELP=1 (по умолчанию выкл.) — помощь в точке затруднения и память студента (help.js): POST /api/agent/help, GET /api/agent/today,
+       /cfg → help:1; сам агент предлагает помощь, а не «предскажи»; самопроверка по чертежу попадает в модель ученика (вес ½, не в награду).
      Соль псевдонимов: AGENT_HASH_SALT, иначе HMAC-SHA256(YDB_SECRET, 'agent-salt-v1') — тот же секрет есть у функции и у ночного прохода. */
 'use strict';
 /* модули агента грузятся только при включённом флаге: без него холодный старт функции тот же */
 const lazy=f=>{ let m=null; return ()=>m||(m=f()); };
-const RT_=lazy(()=>require('./runtime')), KG_=lazy(()=>require('./kg')), LR_=lazy(()=>require('./learner')), M_=lazy(()=>require('./runtime/models')), T_=lazy(()=>require('../rk3/tutor')), ST_=lazy(()=>require('./sites'));
+const RT_=lazy(()=>require('./runtime')), KG_=lazy(()=>require('./kg')), LR_=lazy(()=>require('./learner')), M_=lazy(()=>require('./runtime/models')), T_=lazy(()=>require('../rk3/tutor')), ST_=lazy(()=>require('./sites')), HP_=lazy(()=>require('./help'));
 const SF_=lazy(()=>require('./safety')), CO_=lazy(()=>require('./coach')), PE_=lazy(()=>require('./policy/engage'));
 const ASK_=lazy(()=>require('./ask')), SM_=lazy(()=>require('./tools/smart'));
 const EF_=lazy(()=>require('./effect/probe')), EFI_=lazy(()=>require('./effect'));   /* метрики эффекта: пробы «реши сам», недельные счётчики, РКИ по задаче */
@@ -102,7 +104,7 @@ function fromEnv(env){ env=env||{};
   c.giga=c.domestic?require('./runtime/gigachat').cfgOf(env):null;
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
-  return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), examAt:isFinite(ex)?ex:null,
+  return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), help:ON.test(String(env.AGENT_HELP||'')), examAt:isFinite(ex)?ex:null,
     safety:Object.assign({},SL.flags,{blackbox:1, breaker:OFF.test(String(env.AGENT_BREAKER||''))?0:1}), blocked:SL.blocked,
     hold:env.AGENT_HOLD==null||String(env.AGENT_HOLD).trim()===''?10:Math.max(0,Math.min(50,+env.AGENT_HOLD||0)),
     /* метрики эффекта (effect/): AGENT_TRANSFER — проба «реши сам» раз в неделю; AGENT_TASK_RCT — часть типов задач без Мармелада (по умолчанию оба выкл.) */
@@ -218,7 +220,7 @@ function evOf(x,sid,t,seq,opt){ if(!x||typeof x!=='object'||EV_KINDS.indexOf(x.e
   if(e&&e.ok!=null&&Number.isInteger(x.c)&&x.c>=1&&x.c<=3) e.conf=x.c;
   return e; }
 
-function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const ASKON=!!a.ask;
+function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const ASKON=!!a.ask, cfgHelp=!!a.help;
   const {fail,body,json,limit,now,log}=deps, EVH=a.evHour||1500; let inst=null;
   const EFF=a.effect||{}, inRk=async sid=>{ if(typeof deps.rk!=='function') return false; try{ return !!(await deps.rk(sid)); }catch(e){ return false; } }, rkNow=async sid=>!!EFF.taskRct&&await inRk(sid);
   /* метрики эффекта после приёма исходов: проба «реши сам» закрывается первой сверкой её варианта; в режиме РК — исход в 'efk|' (РКИ по задаче); устройство недели */
@@ -357,6 +359,11 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(get().mem){ try{ await get().mem.rate(sid,String(b.decision_id),b.good); }catch(e){} }
     return json(200,{ok:true}); };
 
+  /* AGENT_HELP: помощь в точке затруднения и память студента (help.js); исход после подсказки — с её глубиной */
+  const HP=cfgHelp?HP_().register(A,{get,gate,fail,body,json,limit,now,SID,store:deps.store,touch}):null;
+  const withHelp=async(sid,x)=>{ const r=await HP.helped(sid,x); return r>(Number.isInteger(x&&x.h)?x.h:0)?Object.assign({},x,{h:r}):x; };
+  const ansOf=C=>C.site?ST_().ansRef(C.site.t):'rk3:'+C.id+':ans';
+
   A['POST /api/agent/ev']=async(req,S)=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); await gate(sid);
     await limit('agev',sid,240,3600);
     const b=body(req)||{}, ev=Array.isArray(b.ev)?uniq(b.ev.slice(0,50)):null; if(!ev) fail(400,'Нет событий.');
@@ -377,7 +384,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
           else await G.features.record(sid,v,{ref:Q&&Q.ref, at:t});
           n++; }catch(err){ /* вне контракта графа — пропуск */ }
         continue; }
-      const e=evOf(x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e,x)) continue;
+      let e=evOf(HP?await withHelp(sid,x):x,sid,t,i,{issued:await issuedOf(sid,x)}); if(!e) continue; if(!await claimCid(sid,e,x)) continue;
+      if(HP) e=HP_().selfOk(e,cidOf(x,sid));
       try{ await L.record(e); n++; rec.push(e); pairs.push({x,e}); await normRec(sid,e); }catch(err){ await dropCid(sid,e); /* событие вне контракта графа — пропуск */ } }
     await effAfter(req,sid,pairs);
     const eg=await bossAfter(sid,rec).catch(()=>null);
@@ -387,8 +395,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if(!a) return json(200,withEg({ok:true, n}));
     const Q=at(a), pos=a.t+':'+a.seed+':'+a.k;
     if(!Q) return json(200,withEg({ok:true, n, ui:U.say(null)}));
-    const {F,ui}=await G.features.of(sid,{pos, ref:Q.ref, kcs:Q.kcs},await L.events(sid,null,null,{since:t-FE_().DEF.win.ttl}));
-    const of=FE_().offer(F,{sid, pos, ui, now:t, state:U.STATES.includes(b.at.state)?b.at.state:'closed'});
+    const {F,ui}=await G.features.of(sid,{pos, ref:Q.ref, kcs:Q.kcs, ans:a.k===Q.C.q.steps.length-1?ansOf(Q.C):null},await L.events(sid,null,null,{since:t-FE_().DEF.win.ttl}));
+    const of=FE_().offer(F,{sid, pos, ui, now:t, state:U.STATES.includes(b.at.state)?b.at.state:'closed', help:!!HP});
     if(of.mo) await G.features.record(sid,{e:'ag_offer',t:a.t,seed:a.seed,k:a.k,a:'show',mo:of.mo,src:'srv'},{ref:Q.ref, at:t});
     return json(200,withEg({ok:true, n, ui:U.say(of)})); };
 
@@ -416,7 +424,8 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     /* AGENT_TRANSFER: проба «реши сам» раз в неделю — ОДИНАКОВО всем плечам (иначе плечо различимо); вариант выдаётся сервером (сверка ядром) */
     let xfer=null; if(EFF.transfer&&!await inRk(sid)){ try{   /* режим РК преподавателя — пробу не предлагаем */ const t=now(), p=await EF_().offer(deps.store,sid,{now:t, events:()=>get().learner.events(sid,null,null,{since:t-40*DAY})});
         if(p){ await touch(sid,{t:p.t, seed:p.seed}); xfer={t:p.t, seed:p.seed, text:EF_().TEXT}; } }catch(e){} }
-    return json(200,Object.assign({out:a.out?1:0, agent:on?1:0, bridge:a.bridge?1:0},a.ask&&on?{ask:1}:{},xfer?{xfer}:{})); };
+    const hush=HP&&on?await HP.hush(sid):0;
+    return json(200,Object.assign({out:a.out?1:0, agent:on?1:0, bridge:a.bridge?1:0},a.ask&&on?{ask:1}:{},HP&&on?{help:1}:{},hush?{hush}:{},xfer?{xfer}:{})); };
 
   /* мост лаборатория → ученик (bridge/): только при AGENT_BRIDGE и только с согласия ученика; ошибки моста → 400 / 409 */
   /* право на забвение (152-ФЗ): ученик стирает всё, что агент хранит о нём (privacy/forget); статистика многих учеников — без sid */

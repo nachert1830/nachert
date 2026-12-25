@@ -12,7 +12,7 @@ test('club.yml: тесты по одному файлу, lk/** в paths, нет 
   assert.doesNotMatch(y,/Автозапуск по пушу отключён/); });
 test('pages.yml: комментарий не утверждает, что автозапуска нет',()=>{ const y=W('pages.yml'); assert.doesNotMatch(y,/только ручной запуск: в закрытом репозитории Actions не стартуют/); assert.match(y,/site\.yml|pull\.yml/); });
 
-const KEYS=['AGENT_SHARE','AGENT_HOLD','AGENT_OUT','AGENT_CHAIN','AGENT_BRIDGE','AGENT_BREAKER','AGENT_SAFETY','AGENT_NAV'];
+const KEYS=['AGENT_SHARE','AGENT_HOLD','AGENT_OUT','AGENT_CHAIN','AGENT_BRIDGE','AGENT_BREAKER','AGENT_SAFETY','AGENT_NAV','AGENT_HELP'];
 test('флаги выпуска агента — один файл .github/agent-flags.env; в club / nightly / canary они не заданы заново и файл подключён шагом',()=>{
   const F=Object.fromEntries(fs.readFileSync(path.join(GH,'agent-flags.env'),'utf8').split('\n').map(l=>l.replace(/#.*/,'').trim()).filter(Boolean).map(l=>{ const i=l.indexOf('='); return [l.slice(0,i),l.slice(i+1)]; }));
   for(const k of KEYS) assert.ok(k in F,'в agent-flags.env нет '+k);
