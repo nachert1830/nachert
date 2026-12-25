@@ -31682,7 +31682,7 @@ function redir(h){ try{ history.replaceState(null,'',h); }catch(e){ try{ locatio
 function route(){
   const h=location.hash||'#/';
   if(h===CURH) return;
-  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!(vv.dataset.snap==='home'?/^#\/?$/:vv.dataset.snap==='dz'?/^#\/ng[1-5]\/\d+$/:/^#\/ng\/rk3\/?$/).test(h)){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана, снимок главной — только для главной */
+  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!(vv.dataset.snap==='dz'?window.DZSNAP&&DZSNAP.h===h:(vv.dataset.snap==='home'?/^#\/?$/:/^#\/ng\/rk3\/?$/).test(h))){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана, снимок главной — только для главной */
   if(CURH!=null) SCR[CURH]=window.scrollY;
   const prev=CURH; CURH=h;
   const r=parseHash(h), pop=POP;
