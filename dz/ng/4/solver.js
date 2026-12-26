@@ -186,7 +186,14 @@ function* solve4G(code,D){
     const res=p=>Math.max(...[a,b].map(id=>Math.min(...B[id].patches.map(pc=>Math.abs(pc.f(p))))));
     for(const l of m.lines){ const P=l.pts, n=P.length; yield;
       P.forEach(p=>{ const r=res(p); if(r>0.05) cert.push('точка линии '+B[a].nom+' ∩ '+B[b].nom+' не на поверхностях ('+r.toFixed(3)+' мм)'); });
-      const add1=(p,why)=>{ const o=chars.find(c=>dist(c.p,p)<4); if(o){ if(!o.whys.includes(why)) o.whys.push(why); return; } chars.push({p,why,whys:[why]}); };
+      /* вершина ломаной ≠ крайняя точка линии: дотягиваем её по обеим поверхностям (Ньютон + золотое сечение между соседними вершинами) */
+      const pcOf=(id,p)=>B[id].patches.reduce((x,q)=>Math.abs(q.f(p))<Math.abs(x.f(p))?q:x);
+      const onto=p=>{ let q=p; for(let k=0;k<8;k++){ const u=pcOf(a,q), w=pcOf(b,q), fu=u.f(q), fw=w.f(q); if(Math.abs(fu)+Math.abs(fw)<1e-9) break; const gu=Q.grad(u.f,q), gw=Q.grad(w.f,q), uu=dot(gu,gu), uw=dot(gu,gw), ww=dot(gw,gw), d=uu*ww-uw*uw; if(!(d>1e-9*uu*ww)) return null;
+          const x=(fu*ww-fw*uw)/d, y=(fw*uu-fu*uw)/d; q=q.map((c,i)=>c-x*gu[i]-y*gw[i]); } return q; };
+      const best=(i,val)=>{ const c=P[i], at=j=>l.closed?P[(j+n)%n]:P[j], A=at(i-1), C=at(i+1); if(!A||!C) return c; const pt=t=>onto(t<0?Q.lerp(c,A,-t):Q.lerp(c,C,t)), v=t=>{ const q=pt(t); return q?val(q):Infinity; };
+        let x=-1, y=1; for(let k=0;k<40;k++){ const m1=x+(y-x)*0.382, m2=x+(y-x)*0.618; if(v(m1)<=v(m2)) y=m2; else x=m1; } const q=pt((x+y)/2);
+        return q&&val(q)<val(c)&&dist(q,c)<=Math.max(dist(A,c),dist(C,c))+0.5&&q[2]>=-1e-6&&res(q)<0.01?q:c; };
+      const add1=(p,why)=>{ const o=chars.find(c=>dist(c.p,p)<4); if(o){ if(!o.whys.includes(why)) o.whys.push(why); if(/^(top|bot)$/.test(why)&&!o.whys.some(w=>w==='end'||/^edge/.test(w))) o.p=p; return; } chars.push({p,why,whys:[why]}); };
       if(!l.closed){ add1(P[0],'end'); add1(P[n-1],'end'); }
       [a,b].forEach(id=>['F','H'].forEach(v=>{ const pcs=B[id].patches; if(pcs.every(pc=>pc.plane)) return;
         const pc=p=>pcs.reduce((x,q)=>Math.abs(q.f(p))<Math.abs(x.f(p))?q:x);
@@ -196,7 +203,7 @@ function* solve4G(code,D){
         for(let i=1;i<n;i++) if(Math.abs(s[i])>1e-7&&Math.abs(s[i-1])>1e-7&&(s[i]<0)!==(s[i-1]<0)){ let lo=0,hi=1; const A=P[i-1], Bp=P[i], g=t=>sg(Q.lerp(A,Bp,t));
           const g0=s[i-1]; for(let k=0;k<30;k++){ const mid=(lo+hi)/2, gm=g(mid); if(isNaN(gm)) break; if((gm<0)===(g0<0)) lo=mid; else hi=mid; } add1(Q.lerp(A,Bp,(lo+hi)/2),'sil'+v+id); } }));
       let hi=0, lo=0; P.forEach((p,i)=>{ if(p[2]>P[hi][2]) hi=i; if(p[2]<P[lo][2]) lo=i; });
-      add1(P[hi],'top'); add1(P[lo],'bot');
+      add1(best(hi,p=>-p[2]),'top'); add1(best(lo,p=>p[2]),'bot');
       /* переход линии с грани на грань (ребро тела); плавный стык (раструб → цилиндр) ребром не считаем */
       [a,b].forEach(id=>{ const pcs=B[id].patches; if(pcs.length<2) return; const near=p=>{ let k=0; pcs.forEach((q,j)=>{ if(Math.abs(q.f(p))<Math.abs(pcs[k].f(p))) k=j; }); return k; };
         const ix=P.map(near);
@@ -205,7 +212,7 @@ function* solve4G(code,D){
           if(Math.abs(dot(n1,n2))<0.996) add1(q,'edge'+id); } });
       /* крайние посредники: наименьшее и наибольшее значение параметра семейства внутри линии */
       if(fk==='y'||fk==='sph'){ const T=P.map(fam.t); let mn=0,mx=0; T.forEach((t,i)=>{ if(t<T[mn]) mn=i; if(t>T[mx]) mx=i; });
-        [[mn,'fmin'],[mx,'fmax']].forEach(([i,w])=>{ if(l.closed||(i>0&&i<n-1)) add1(P[i],w+fk); }); } }
+        [[mn,'fmin',1],[mx,'fmax',-1]].forEach(([i,w,g])=>{ if(l.closed||(i>0&&i<n-1)) add1(best(i,p=>g*fam.t(p)),w+fk); }); } }
     lines.push({a,b,fk,fam,m,chars}); }
   return {G,sc,lines,cert,xs,inner,apart}; }
 

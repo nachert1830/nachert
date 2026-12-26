@@ -82,7 +82,8 @@ test('(е) живые маршруты: проба «реши сам» всем 
   const H0=require('./agent-e2e-harness'), T=require('../lib/rk3/tutor'), ANS=(id,seed)=>+T.taskOf({id, seed, k:0, mode:'try'}).q.ans;
   const store=memoryStore(), cfg=Object.assign(R.fromEnv({AGENT_V2:'1', AGENT_SHARE:'100', AGENT_HOLD:'50', AGENT_OUT:'1', AGENT_BREAKER:'on', AGENT_TRANSFER:'1', AGENT_TASK_RCT:'0.5'}),{perHour:1e6, perDay:1e6});
   const H=await H0.serve({store, cfg:{agent:cfg}});
-  try{ const S=await H.enroll(8, 8.3e6), now=H.c.clock.t, L=LR.create({store, now:()=>now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf});
+  try{ let S=await H.enroll(8, 8.3e6); for(let i=1;i<8&&new Set(S.map(x=>R.armPure(String(x.uid),cfg))).size<2;i++) S=S.concat(await H.enroll(4, 8.3e6+i*100));   /* uid случайный: 8 подряд в одном плече — 1 раз на 128, это сорвало выкладку 26.12 */
+    const now=H.c.clock.t, L=LR.create({store, now:()=>now, qmatrix:KG.qmatrix, prerequisites:KG.kcPrerequisites, kcs:KG.kcs(), errorsOf:KG.errorsOf});
     for(const s of S) for(const [j,d] of [3,2].entries()) await L.record(at(String(s.uid),'rk3:perp:ans',now-d*DAY,1,0,'h'+j));
     const arms=new Set();
     for(const s of S){ const sid=String(s.uid), c=await H.http(s,'GET','/api/agent/cfg'); arms.add(R.armPure(sid,cfg));
