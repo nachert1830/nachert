@@ -188,12 +188,92 @@ function stuBox(){ var el=document.getElementById('mbox'); if(!el) return;
     go.onclick=function(){ go.disabled=true; req('POST','/api/group/msg',{text:ta.value}).then(stuBox).catch(function(e){ go.disabled=false; document.getElementById('mres').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
   }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
 
+function ownSetting(g){
+  return '<label class="cons" style="min-height:44px"><input type="checkbox" id="own"'+(g.own===false?'':' checked')+'><span><b>Сначала сам</b><br><span class="mut">Студенты группы строят ДЗ по шагам, готовый лист открывается после решения. Это порядок работы. Без входа сайт по-прежнему открыт всем, поэтому защитить доступ к листу так нельзя.</span></span></label>'
+    +'<span id="ownStatus" role="status"></span>';
+}
+function bindOwn(g){
+  var own=document.getElementById('own'), status=document.getElementById('ownStatus');
+  own.onchange=async function(){
+    own.disabled=true;
+    var finish=document.getElementById('finish');
+    if(finish) finish.disabled=true;
+    status.textContent='Сохраняем…';
+    try{
+      var r=await req('POST','/api/teacher/own',{gid:g.gid,on:own.checked});
+      g.own=r.own;
+      status.textContent='Сохранено';
+    }catch(e){
+      status.textContent='Не удалось подтвердить изменение. Проверьте настройку после обновления страницы.';
+    }
+    own.checked=g.own!==false;
+    own.disabled=false;
+    if(finish) finish.disabled=false;
+  };
+}
+
+function firstGroup(){
+  view('<h1>Первая группа</h1>'
+    +'<form class="card" id="create"><h2>1. Создайте группу</h2>'
+    +'<div class="row"><label>Название группы<br><input type="text" id="gname" placeholder="Например, ИУ7-11Б" maxlength="60" required></label>'
+    +'<button class="btn pri" id="gnew">Создать группу</button></div><p id="result" role="status"></p></form>'
+    +'<section class="card"><h2>2. Получите код</h2><p id="codeNote" class="mut">Код появится здесь после создания группы.</p><div id="setup"></div></section>'
+    +'<section class="card"><h2>3. Пригласите студентов</h2><p id="inviteNote" class="mut">Подготовим текст с кодом и ссылкой для чата группы.</p>'
+    +'<div id="invite" hidden><label>Что сказать студентам<textarea id="letter" rows="7" readonly></textarea></label>'
+    +'<div class="row"><button class="btn pri" id="copy">Скопировать</button><button class="btn" id="finish">Открыть группу</button></div>'
+    +'<p id="copyStatus" role="status"></p></div></section>'
+    +'<aside class="card"><h2>Что вы увидите и чего не увидите</h2>'
+    +'<h3>В сводке по группе</h3><ul><li>Доля верных сверок, среднее число подсказок и шаг, на котором студенты останавливаются, по каждой теме.</li>'
+    +'<li>Виды вопросов Мармеладу и частота просьб о готовом ответе.</li><li>Как меняются результаты группы по неделям.</li></ul>'
+    +'<p>В сводке только общие числа. Если в ячейке меньше пяти студентов, она скрыта.</p>'
+    +'<h3>Чего в сводке нет</h3><p>Имён, почты, Telegram и других личных данных, отдельных событий и попыток, текстов вопросов и ответов Мармелада.</p>'
+    +'<p>Имя и личный прогресс доступны отдельно с согласия студента. Если студент сам напишет вам, вы увидите его имя и сообщение даже без такого согласия.</p></aside>');
+  var byId=function(id){ return document.getElementById(id); };
+  var form=byId('create'), name=byId('gname'), submit=byId('gnew'), result=byId('result');
+  form.onsubmit=async function(event){
+    event.preventDefault();
+    if(submit.disabled) return;
+    if(!name.value.trim()){ result.textContent='Укажите название группы.'; name.focus(); return; }
+    name.disabled=submit.disabled=true;
+    result.textContent='Создаём группу…';
+    var g;
+    try{
+      g=(await req('POST','/api/teacher/groups',{name:name.value.trim()})).group;
+    }catch(e){
+      name.disabled=submit.disabled=false;
+      result.textContent=e.status?e.message:'Нет подтверждения. Обновите страницу и проверьте, появилась ли группа.';
+      return;
+    }
+    if(!form.isConnected) return;
+    CUR=g.gid; TAB='sum';
+    result.textContent='Группа создана.';
+    submit.hidden=true;
+    byId('codeNote').hidden=true;
+    byId('setup').innerHTML='<div class="code" tabindex="-1" id="createdCode">'+esc(g.code)+'</div>'+ownSetting(g);
+    bindOwn(g);
+    byId('inviteNote').hidden=true;
+    byId('invite').hidden=false;
+    var letter=byId('letter'), status=byId('copyStatus');
+    // В приглашение не переносим параметры страницы преподавателя.
+    var link=location.origin+location.pathname+'#join/'+g.code;
+    letter.value='Присоединяйся к группе «'+g.name+'». Открой ссылку и войди в кабинет.\n'+link+'\nКод группы — '+g.code+'. Прочитай, какие данные видит преподаватель, и подтверди вступление, если согласен. Поимённый просмотр можно разрешить отдельно, по желанию.';
+    byId('copy').onclick=async function(){
+      try{ await navigator.clipboard.writeText(letter.value); status.textContent='Текст скопирован.'; }
+      catch(e){ letter.focus(); letter.select(); status.textContent='Текст выделен. Скопируйте его через меню устройства.'; }
+    };
+    byId('finish').onclick=function(){ teacher(); };
+    byId('createdCode').focus();
+  };
+}
+
 /* ── преподаватель ── */
 var ME=null, CUR=null, WEEK='', TAB='sum', RO=null, FL={stuck:false,days:3,hints:false,idle:false,q:''};
 function teacher(){ if(!tok()) return needLogin();
   req('GET','/api/teacher/me').then(function(m){ ME=m;
     if(!m.teacher) return myGroup();
-    var gs=m.groups||[]; if(!CUR||!gs.some(function(g){ return g.gid===CUR; })) CUR=gs.length?gs[gs.length-1].gid:null;
+    var gs=m.groups||[];
+    if(!gs.length) return firstGroup();
+    if(!CUR||!gs.some(function(g){ return g.gid===CUR; })) CUR=gs[gs.length-1].gid;
     view('<h1>Панель преподавателя</h1><p class="lead">Сводка — только числа по группе (ячейка, где меньше '+m.k+' студентов, скрыта). Поимённо — только студенты, которые сами это разрешили. Каждый просмотр и сообщение записываются в журнал доступа.</p>'
       +'<div class="card"><div class="row">'+(gs.length?'<select id="gsel" aria-label="Группа">'+gs.map(function(g){ return '<option value="'+esc(g.gid)+'"'+(g.gid===CUR?' selected':'')+'>'+esc(g.name)+(g.unread?' ('+g.unread+')':'')+'</option>'; }).join('')+'</select>':'<span class="mut">Групп пока нет.</span>')
       +'<input type="text" id="gname" placeholder="Новая группа, напр. ИУ7-11Б" maxlength="60"><button class="btn" id="gnew">Создать код</button></div></div>'
@@ -218,9 +298,9 @@ function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('
   if(ME.ctrl){ h+='<h3>Режим РК — подсказки ИИ и сообщения выключены на время контрольной</h3>'
     +(c?'<p><span class="pill'+(c.active?' on':'')+'">'+(c.active?'Идёт':'Запланирован')+'</span> '+esc(when(c.from))+' — '+esc(when(c.to))+' <button class="btn" id="coff">Выключить</button></p>':'')
     +'<div class="row"><label class="mut">Начало <input type="datetime-local" id="cfrom"></label><label class="mut">Минут <input type="number" id="cmin" value="90" min="10" max="360" style="width:90px"></label><button class="btn warn" id="con">Включить</button></div>'; }
-  h+='<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;min-height:44px"><input type="checkbox" id="own" style="width:20px;height:20px;flex:none;margin-top:2px"'+(g.own===false?'':' checked')+'><span><b>Сначала сам</b><br><span class="mut">Студенты группы строят ДЗ по шагам, готовый лист открывается после решения. Это порядок работы, а не защита: без входа сайт открыт всем.</span></span></label>';
-  h+='</div>'; document.getElementById('ginfo').innerHTML=h;
-  var own=document.getElementById('own'); own.onchange=function(){ own.disabled=true; req('POST','/api/teacher/own',{gid:CUR,on:own.checked}).then(teacher).catch(fail); };
+  h+=ownSetting(g)+'</div>';
+  document.getElementById('ginfo').innerHTML=h;
+  bindOwn(g);
   if(ME.ctrl){ var on=document.getElementById('con'), offB=document.getElementById('coff');
     on.onclick=function(){ var f=document.getElementById('cfrom').value, from=f?new Date(f).getTime():0, m=+document.getElementById('cmin').value;
       if(!confirm('Выключить подсказки ИИ и сообщения для группы на '+m+' мин?')) return; req('POST','/api/teacher/ctrl',{gid:CUR,from:from||undefined,minutes:m}).then(teacher).catch(fail); };
