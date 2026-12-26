@@ -1,0 +1,96 @@
+/* Живая речь: «проверь меня». Сверяем сказанное с тем, что известно точно: отношения и принадлежность — по координатам чертежа ядра или точек пакета шага, иначе по записи шага;
+   координаты и числа — с условием и расчётом; действие словами — с текстом шага и типичными ошибками. Вердикт — в первой фразе; чего проверить нечем — честно говорим и просим прислать.
+   verdict(claim, cx) → {v: true | false | null, text, used, j?, why} ; число ответа студенту не называем никогда. */
+'use strict';
+const F=require('./facts'), P=require('./parse');
+const {low,num,NUM}=F, uniq=a=>a.filter((x,i)=>a.indexOf(x)===i), bare=l=>l.replace(/[′″‴]/g,''), prj=l=>/″/.test(l)?2:/′/.test(l)?1:/‴/.test(l)?3:0;
+const memo=new Map();
+/* геометрия: подписи отрезков и точек; ДЗ — точки условия и шагов ≤ k по координатам */
+function geom(C,k){ const key=C.q.type+'|'+C.q.seed+'|'+(C.q.kind||'')+'|'+k; if(memo.has(key)) return memo.get(key); const pts=new Map(), segs=new Map(); let unit=1;
+  if(!C.site){ unit=3.2; [].concat(C.q.given||[],...C.q.steps.slice(0,k+1).map(s=>s.it||[])).forEach(x=>{ if(!x||!x.l) return; if(x.t==='pt'&&!x.nodot&&x.at&&!pts.has(x.l)) pts.set(x.l,x.at); if(x.t==='seg'&&!segs.has(x.l)) segs.set(x.l,[x.a,x.b]); }); }
+  else { const put=(n,x,y,z)=>{ const N=String(n); pts.set(N+'′',[x,-y]); pts.set(N+'″',[x,z]); pts.set(N+'‴',[y,z]); };
+    for(const m of String(C.q.cond).matchAll(/([A-Z][₀-₉]?)\(([−-]?\d+(?:,\d+)?); ([−-]?\d+(?:,\d+)?); ([−-]?\d+(?:,\d+)?)\)/g)) put(m[1],num(m[2]),num(m[3]),num(m[4]));
+    try{ const PK=require('../../../tutor/pack'); for(let j=0;j<=k;j++) ((PK.stepAt(C.site.d,C.site.n,j+1,'full')||{}).points||[]).forEach(p=>{ if(p.x!=null&&p.y!=null&&p.z!=null&&!pts.has(p.n+'′')) put(p.n,p.x,p.y,p.z); }); }catch(e){} }
+  const G={pts, segs, unit, exact:!C.site}; if(memo.size>300) memo.clear(); memo.set(key,G); return G; }
+/* отрезок по подписи: a″ — линия чертежа; A′B′ — по двум точкам */
+function segOf(G,l){ if(G.segs.has(l)) return G.segs.get(l); const m=/^([A-Z][₀-₉]?[′″‴])([A-Z][₀-₉]?[′″‴])$/.exec(l); if(m&&G.pts.has(m[1])&&G.pts.has(m[2])) return [G.pts.get(m[1]),G.pts.get(m[2])]; return null; }
+/* отношения, записанные в тексте шагов: «h″ ∥ x», «A′K′ ⟂ M′N′» */
+const T='(?:(?:[A-Z][₀-₉]*[′″‴₄₅]?){1,3}|[a-zℓ][₀-₉]*[αβγ]?[′″]?[αβγ]?|x₁₄|x₄₅)', RX=new RegExp('(?<![A-Za-zА-Яа-я0-9₀-₉′″‴∩])('+T+')\\s*(⟂|∥)\\s*(?:оси\\s+)?('+T+')(?![A-Za-z0-9₀-₉′″‴])','g');
+function written(C,FX,k){ const out=[]; for(let j=k;j>=0;j--){ const s=C.q.steps[j], x=s.x||{}, tx=[s.t,x.goal,x.why,x.chk].concat(x.how||[]).map(F.strip).join(' . '); let m; RX.lastIndex=0; while((m=RX.exec(tx))) out.push({a:m[1], rel:m[2], b:m[3], j}); } return out; }
+const nm=l=>l.replace(/ₓ/g,'x').replace(/[αβγ]/g,'');
+const say=(X,rel,Y)=>X+(rel==='⟂'?' перпендикулярна ':' параллельна ')+(Y==='x'?'оси x':Y);
+
+function relation(c,cx){ const {C,k,FX}=cx, G=geom(C,k); let {X,rel,Y}=c;
+  const cand=[X,Y]; /* штрихи забыли: «h перпендикулярно a» — ищем запись с теми же буквами */
+  const W=written(C,FX,k), eq=(a,b)=>nm(a)===nm(b)||!prj(b)&&bare(nm(a))===bare(nm(b));
+  const sx=l=>l==='x'?[[0,0],[1,0]]:segOf(G,l), a=sx(X), b=sx(Y);
+  const rec=W.find(r=>eq(r.a,X)&&eq(r.b,Y)||eq(r.a,Y)&&eq(r.b,X));
+  let truth=null, by=null;
+  if(a&&b&&(X==='x'||Y==='x'||prj(X)===prj(Y))){ const u=[a[1][0]-a[0][0],a[1][1]-a[0][1]], v=[b[1][0]-b[0][0],b[1][1]-b[0][1]], n=Math.hypot(...u)*Math.hypot(...v); if(n>0){ const cs=Math.abs((u[0]*v[0]+u[1]*v[1])/n), sn=Math.sqrt(Math.max(0,1-cs*cs)), e=G.exact?0.004:0.03; truth=cs<e?'⟂':sn<e?'∥':'—'; by='geom'; } }
+  if((!truth||truth==='—'&&!G.exact)&&rec){ truth=rec.rel; by='text'; }
+  if(!truth) return null;
+  const st=FX.steps[k], j=rec?rec.j:k, sj=FX.steps[j], b1=[bare(X),bare(Y)], touch=s=>{ const L=(s.match(/[A-Za-zℓ][₀-₉]*[′″₄₅]?/g)||[]); return [X,Y].filter(l=>l!=='x').every(l=>s.indexOf(l)>=0)||[X,Y].some(l=>l!=='x'&&L.indexOf(l)>=0); };
+  const reason=uniq(sj.why.concat(sj.goal,sj.chk)).filter(touch).concat(sj.why)[0], chk=sj.chk.find(touch)||sj.chk[0];
+  if(truth===rel) return {v:true, j, text:'Да, верно: '+say(X,rel,Y)+'.'+(reason?' '+reason:'')+' Можно идти дальше по шагу.', used:[reason].filter(Boolean), why:'отношение: '+by};
+  const open=rec&&(j<k||sj.why.concat(sj.goal,sj.chk).some(s=>s.indexOf(rec.a)>=0&&s.indexOf(rec.rel)>=0));   /* верное отношение уже сказано открытым текстом шага */
+  return {v:false, j, text:'Нет, неверно: '+X+' не '+(rel==='⟂'?'перпендикулярна':'параллельна')+' '+(Y==='x'?'оси x':Y)+'.'+(open&&truth!=='—'?' Должно быть '+(truth==='⟂'?'перпендикулярно':'параллельно')+'.':'')+(reason?' '+reason:'')+(chk&&chk!==reason?' Проверь: '+chk[0].toLowerCase()+chk.slice(1):' Перепроверь угольником и поправь эту линию.'), used:[reason,chk].filter(Boolean), why:'отношение: '+by}; }
+
+function onLine(c,cx){ const {C,k,FX}=cx, G=geom(C,k), st=FX.steps[k]; let P1=c.P, R=[];
+  for(const q of c.Q){ let p=P1; if(!prj(p)&&prj(q)) p=p+q.slice(-1); const pt=G.pts.get(p), sg=segOf(G,q); if(!pt||!sg||prj(p)!==prj(q)) { R.push(null); continue; }
+    const u=[sg[1][0]-sg[0][0],sg[1][1]-sg[0][1]], w=[pt[0]-sg[0][0],pt[1]-sg[0][1]], d=Math.abs(u[0]*w[1]-u[1]*w[0])/Math.hypot(...u)/G.unit; R.push(d<(G.exact?0.3:0.6)?true:d>1.5?false:null); }
+  const W=F.strip([C.q.steps[k].t].concat((C.q.steps[k].x||{}).how||[]).join(' ')), tx=c.Q.map(q=>{ const e=P1.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), f=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); return new RegExp('(?<![A-Z₀-₉])'+e+'\\s*(∈|на|—\\s*на|лежит на)\\s+'+f+'(?![A-Za-z′″₀-₉])').test(W)?true:null; });
+  R=R.map((r,i)=>r===null?tx[i]:r); if(R.every(r=>r===null)) return null;
+  const bad=c.Q.find((q,i)=>R[i]===false), about=uniq(st.chk.concat(st.why,st.goal)).filter(s=>s.indexOf(P1)>=0||s.indexOf(bare(P1))>=0)[0]||st.chk[0]||st.goal[0];
+  if(bad) return {v:false, j:k, text:'Нет, неверно: '+P1+' не лежит на '+bad+'.'+(about?' '+about:'')+' Проверь линию связи этой точки и перенеси её.', used:[about].filter(Boolean), why:'принадлежность'};
+  if(R.every(r=>r===true)) return {v:true, j:k, text:'Да, верно: '+P1+' лежит на '+c.Q.join(' и ')+'.'+(about?' '+about:''), used:[about].filter(Boolean), why:'принадлежность'};
+  return null; }
+
+function coord(c,cx){ const {C,k,FX}=cx; let v=null, given=true, t=0.06;
+  if(!C.site){ v=(C.q.coords||{})[c.p]||null; if(!v){ given=false; const m=new RegExp('(?<![A-Z])'+c.p+'\\(([−-]?\\d+(?:,\\d+)?); ([−-]?\\d+(?:,\\d+)?); ([−-]?\\d+(?:,\\d+)?)\\)').exec(String(C.q.answer||'')); if(m) v=[1,2,3].map(i=>num(m[i])); t=2; } }
+  else { const m=new RegExp('(?<![A-Z])'+c.p+'\\(([−-]?\\d+(?:,\\d+)?); ([−-]?\\d+(?:,\\d+)?); ([−-]?\\d+(?:,\\d+)?)\\)').exec(C.q.cond); if(m) v=[1,2,3].map(i=>num(m[i])); else { given=false; t=1.5; const G=geom(C,k), a=G.pts.get(c.p+'′'), b=G.pts.get(c.p+'″'); if(a&&b) v=[a[0],-a[1],b[1]]; } }
+  if(!v) return null; const ax=['x','y','z'], bad=ax.filter((a,i)=>Math.abs(v[i]-c.v[i])>t);
+  if(!bad.length) return {v:true, j:k, text:given?'Да, верно: у точки '+c.p+' в условии именно такие координаты. Откладывай их и строй дальше.':'Да, верно: координаты '+c.p+' сходятся с расчётом.', used:[], why:'координаты'};
+  return {v:false, j:k, text:given?'Нет, неверно: у точки '+c.p+' в условии другая координата '+bad.join(' и ')+'. Сверь с карточкой задачи и переставь точку.':'Нет, не сходится координата '+bad.join(' и ')+' точки '+c.p+'. '+(FX.steps[k].chk[0]||'Перепроверь построение этого шага.'), used:FX.steps[k].chk.slice(0,1), why:'координаты'}; }
+
+function number(c,cx){ const {C,k,FX}=cx, st=FX.steps[k], v=Math.abs(c.v), near=(a,t)=>Math.abs(Math.abs(a)-v)<=t; let ok=false, sure=false;
+  if(!C.site&&C.q.ans!=null&&isFinite(+C.q.ans)){ sure=true; ok=[+C.q.ans].concat((C.q.alt||[]).map(Number)).filter(isFinite).some(a=>near(a,Math.min(2,Math.max(0.5,+C.q.tol||2)))); }
+  const nums=j=>{ const s=C.q.steps[j], x=s.x||{}; return ([s.t].concat(x.how||[]).map(F.strip).join(' ').match(NUM)||[]).map(num); };
+  if(!ok) for(let j=0;j<=k;j++) if(nums(j).some(a=>Math.abs(a)>=5&&near(a,0.6))){ ok=true; break; }
+  if(!ok&&C.site) ok=(String(C.q.ansText||'').match(NUM)||[]).map(num).some(a=>Math.abs(a)>=5&&near(a,0.6));
+  const chk=st.chk[0]||st.goal[0];
+  if(ok) return {v:true, j:k, text:'Да, верно, число сходится с расчётом. Для уверенности: '+chk[0].toLowerCase()+chk.slice(1), used:[chk], why:'число'};
+  if(!sure) return {v:null, j:k, text:'По одному числу не скажу наверняка: в расчёте этого шага такого нет. Напиши, что именно ты мерил и на какой проекции, — тогда сверю. А пока проверь: '+chk[0].toLowerCase()+chk.slice(1), used:[chk], why:'число: нечем сверить'};
+  const e=st.err[0]; return {v:false, j:k, text:'Нет, не сходится с расчётом. '+(e?'Частая причина на этом шаге: '+e[0].toLowerCase()+e.slice(1):'')+' Проверь: '+chk[0].toLowerCase()+chk.slice(1), used:[e,chk].filter(Boolean), why:'число'}; }
+
+/* действие словами: чей текст ближе — ошибка шага или сам шаг */
+const STOP=/^(правил|верно|нормал|можно|пойдет|сойдет|сделал|взял|взяла|просто|провел|постро|начерт|отложи|снял|сняла|нужно|надо|тогда|потом|этот|этой|здесь|сейчас|беру|своем|чертеж|точно|вроде|начал)/;
+const ANT=[[/(?<!наи)меньш/,/(?<!наи)больш/],[/внутрен/,/внешн|наружн/],[/выше/,/ниже/],[/слева|левы|левую/,/справа|правы[йм]|правую/],[/ломан/,/плавн/],[/горизонтал/,/фронтал/],[/параллельн/,/перпендикул|⟂/],[/δz/,/δy/],[/π₁/,/π₂/],[/спереди|перед/,/сзади|задн/],[/касает|касател/,/пересека/]];
+const cue=/(а не|без|просто|прямо по|прямо на|сразу|новый|новую|меньш|ломан|на глаз|примерно|любой|любую|забил|не стал|не провел|не дел|искаж|вместо)/;
+function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([123])(?=\s|[,.?!]|$)/g,(m,a,d)=>a+'π'+'₁₂₃'[d-1]).replace(/дельта\s*([xyz])/g,'δ$1'), D=uniq(F.words(t)).filter(w=>!STOP.test(w)), full=uniq(F.words(t)); if(D.length<2) return null;
+  const DF=new Map(); FX.steps.forEach(s=>uniq(F.words(s.goal.concat(s.why,s.short,s.err,s.chk,s.how).join(' '))).forEach(w=>DF.set(w,(DF.get(w)||0)+1)));
+  const wt=w=>DF.has(w)?Math.log(1+FX.n/DF.get(w))+0.3:0, tot=D.reduce((a,w)=>a+(wt(w)||0.7),0);
+  const cov=s=>{ const S=new Set(F.words(s)); return D.reduce((a,w)=>a+(S.has(w)?wt(w)||0.7:0),0)/tot; };
+  const wrong=[], right=[]; const J=[k]; for(let j=k-1;j>=0;j--) J.push(j);
+  J.forEach(j=>{ const s=FX.steps[j], p=j===k?0:-0.08; s.err.forEach(e=>wrong.push({s:cov(e)+p, t:e, j})); s.goal.concat(s.why,s.chk,s.short,s.how).forEach(e=>right.push({s:cov(e)+p, t:e, j})); });
+  /* сказано наоборот: «меньшую» там, где в шаге «большая»; «Δy» вместо «Δz»; не та проекция */
+  const all=[]; J.forEach(j=>{ const s=FX.steps[j]; s.goal.concat(s.why,s.chk).forEach(e=>all.push({e, j, open:true})); s.short.concat(s.how).forEach(e=>all.push({e, j})); }); for(let j=k+1;j<FX.n;j++) FX.steps[j].goal.forEach(e=>all.push({e, j:k, open:true}));
+  for(const [a,b] of ANT) for(const [x,y] of [[a,b],[b,a]]){ if(!x.test(t)||y.test(t)) continue; const R=D.filter(w=>!x.test(w)); if(!R.length) continue; for(const z of all){ const e=low(z.e); if(!y.test(e)||x.test(e)) continue; const S=new Set(F.words(z.e)), c=R.reduce((q,w)=>q+(S.has(w)?wt(w)||0.7:0),0)/R.reduce((q,w)=>q+(wt(w)||0.7),0); if(R.filter(w=>S.has(w)).length>=1&&c>=0.5) wrong.push({s:0.35+0.5*c, t:null, j:z.j, ok:z.open?z.e:null}); } }
+  /* ошибка следующих шагов — тоже предупреждение: студент забежал вперёд */
+  for(let j=k+1;j<FX.n;j++) FX.steps[j].err.forEach(e=>wrong.push({s:cov(e)-0.05, t:e, j:k}));
+  (FX.mis||[]).forEach(e=>wrong.push({s:cov(e), t:F.tidy(e), j:k}));
+  /* банк вопросов РК3: верный и неверные варианты — для открытых шагов */
+  if(!C.site){ try{ const G=require('../../../rk3/tutor'), Q=(require('../../../rk3/gen').QS||{})[C.id]||{}, V=x=>typeof x==='function'?x(C.q):x; ['why','fin'].forEach(n=>{ const q=Q[n]; if(!q) return; const at=n==='fin'?FX.n-1:q.k!=null?V(q.k):k; if(at>k) return; const o=(V(q.o)||[]).map(F.strip), qq=F.strip(V(q.q)); if(/ошиб|неверн/i.test(qq)) return; o.slice(1).forEach(e=>wrong.push({s:cov(e)-0.05, t:null, j:k})); right.push({s:cov(o[0])-0.05, t:null, j:k}); }); }catch(e){} }
+  const top=a=>a.sort((x,y)=>y.s-x.s)[0]||{s:0}, w=top(wrong), r=top(right), neg=cue.test(t), st=FX.steps[k];
+  const ws=w.s+(neg?0.12:0), rs=r.s;
+  if(ws>=0.4&&ws>rs+0.02&&(neg||w.s>=0.5)){ const jj=w.j==null?k:w.j, S=FX.steps[jj], e=w.t||(w.ok?null:S.err[0]), ok=w.ok||S.chk[0]||S.goal[0];
+    return {v:false, j:jj, text:'Нет, так неверно'+(e?': это типичная ошибка. '+e:'.')+(ok?(w.ok?' Правильно так: ':' Проверь: ')+ok[0].toLowerCase()+ok.slice(1):''), used:[e,ok].filter(Boolean), why:'слова: ошибка '+ws.toFixed(2)+'/'+rs.toFixed(2)}; }
+  if(rs>=0.5&&rs>=ws+0.12&&!neg){ const S=FX.steps[r.j==null?k:r.j], y=r.t&&S.goal.concat(S.why,S.chk).indexOf(r.t)>=0?r.t:S.why[0]||S.goal[0]; return {v:true, j:r.j, text:'Да, верно, так и делают. '+y+(S.chk[0]&&S.chk[0]!==y?' Проверь себя: '+S.chk[0][0].toLowerCase()+S.chk[0].slice(1):''), used:[y,S.chk[0]].filter(Boolean), why:'слова: верно '+rs.toFixed(2)+'/'+ws.toFixed(2)}; }
+  return null; }
+
+/* нечем проверить: прямо сказать, что прислать, и дать проверку шага */
+function need(cx,first){ const {FX,k}=cx, st=FX.steps[k], O=require('./say').objs(st), chk=st.chk[0]||st.why[0]||st.goal[0];
+  return {v:null, j:k, text:(first?'По словам этого не проверить — чертежа я не вижу. ':'Чертежа я не вижу, поэтому напиши, что получилось: ')+(first?'Напиши точнее: ':'')+(O.length?'куда легли '+O.slice(0,3).join(', ')+' и что чему параллельно или перпендикулярно.':'какие линии провёл и что с чем совпало.')+(chk?' А сам проверь так: '+chk[0].toLowerCase()+chk.slice(1):''), used:[chk].filter(Boolean), why:'нечем проверить'}; }
+
+function verdict(c,cx){ let r=null; if(c.kind==='rel') r=relation(c,cx); else if(c.kind==='on') r=onLine(c,cx); else if(c.kind==='coord') r=coord(c,cx); else if(c.kind==='num') r=number(c,cx);
+  if(!r&&(c.kind==='words'||cx.text)) r=words({text:c.text||cx.text},cx); return r||need(cx,true); }
+module.exports={verdict, need, relation, onLine, coord, number, words, geom};

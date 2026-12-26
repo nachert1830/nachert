@@ -261,19 +261,46 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     return {labels, k, steps:C.q.steps.length, TERMS:o.sw?require('./sw/form').TERMS:null, stepTitle:st.t||'', stepLabels:sl}; }
   const KNN={where:1, hint:1, why:1, explain:1, define:1, compare:1};
   const IMAP={build:'hint', concept:'explain', answer:'give', off:'off', explain:'explain', hint:'hint', lost:'confused', check:'check', show:'explain', site:'explain', other:'other'};
+  /* живая речь (live/): короткие и разговорные реплики — по данным текущего шага, «проверь меня», «не понял», понятия, вне курса; РК3 и ДЗ. AGENT_LIVE=0 — выкл. */
+  const LV=IN&&o.live!==false&&process.env.AGENT_LIVE!=='0'?require('./live').create({now}):null;
+  const LV_DO={off:'unknown', give:'refuse', check:'check', need:'check', concept:'concept'};
+  async function liveMem(inp){ return memo?memo.get(inp.sid,inp.C,inp.k|0):null; }
+  async function liveTurn(inp,d,mem,hard){ const C=inp.C, k=inp.k|0, sid=inp.sid, F=X.facts(C,k), cx=await ctxOf(sid,C,k,F);
+    const a=LV.answer(inp,d,{mem, prev:cx.prev, p:cx.p, attempted:!!inp.attempted, hint:UI.LABELS[LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))]]},hard); if(!a||!a.text) return null;
+    const icx=ictx(C,k), u={intent:d.act==='give'?'give':d.act==='off'?'off':d.act==='check'||d.act==='need'?'check':d.act==='concept'?'define':d.act==='next'||d.act==='where'?'where':d.act==='re'?'confused':LV.PART_I[a.part]||'hint', fu:null, rep:false, strat:a.way||'plain', slots:{}, q:String(inp.text||''), plan:null, cands:[]};
+    if(d.act==='re'&&IN.miss) IN.miss(sid||'anon');
+    const decision_id=did(), DO=LV_DO[a.act]||(a.do==='given'?'given':'build'), f=IN.finish(sid||'anon',u,{direct:true, text:a.text, do:DO, regen:()=>({text:a.text, variants:[]})},icx);
+    let rung=Math.max(0,cx.prev); LV.keep(String(sid||'anon'),LV.F.of(C).key+'|'+k,f.text);
+    /* открытая ступень текущего шага — в ledger: следующее «как» скажет больше; «объясни иначе» ступень не двигает */
+    if(a.act==='step'&&a.j===k&&a.rung>cx.prev&&sid&&o.store||a.how&&a.j===k&&a.rung>cx.prev&&sid&&o.store){ rung=a.how?a.rung:Math.max(1,cx.prev); if(rung>cx.prev) try{ const Lg=await ledger.load(sid,C,k); await ledger.commit(sid,C,k,Object.assign({},Lg.step,{prev:rung, hints:(Lg.step.hints|0)+1}),null,null); }catch(e){} }
+    if(memo&&sid) await memo.put(sid,C,k,{j:a.j, parts:a.part&&a.part!=='any'?[a.part]:['goal'], sh:a.part&&a.part!=='any'?[a.part]:['goal'], objs:[], tm:[], rung:a.rung|0, do:DO, n:0, lv:a.lv});
+    const FX=LV.F.of(C), vis=!C.site?require('./sw/objects').visible(C,k).map(x=>x.l).filter((x,i,z)=>z.indexOf(x)===i):[], hl=UI.marks(f.text,vis).concat(DO==='build'&&a.j<=k?FX.steps[a.j].objs.filter(l=>vis.indexOf(l)>=0):[]).filter((x,i,z)=>z.indexOf(x)===i).slice(0,6);
+    const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:f.text, hl}), next=LADDER[Math.max(0,Math.min(LADDER.length-1,rung))];
+    ui.buttons=[next,'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+    ui.ask={intent:a.act==='concept'?'concept':a.act==='give'?'answer':a.act==='off'?'off':DO==='check'?'check':'build', do:DO, conf:0.9, topic:null, live:{act:a.act, part:a.part||null, step:a.j, way:a.way||null, v:a.v===undefined?null:a.v}};
+    const FI={give:'answer', off:'off', check:'check', need:'check', re:'lost'}[a.act]||'explain', FD=DO==='build'||DO==='given'||DO==='concept'?'explain':DO;
+    if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:FI, do:FD, tp:null, c:90, by:'srv'},{ref:F.ref}); }catch(e){} }
+    return {text:f.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest,
+      trace:{ask:{intent:ui.ask.intent, decision:'live', conf:0.9, do:DO, why:'live:'+a.act+(a.part?'/'+a.part:'')+(a.why?' '+a.why:''), topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, live:{act:a.act, part:a.part, j:a.j, way:a.way||null}, leaks:a.leaks||[]}}; }
+
   async function turn(inp){ if(!IN) return turn0(inp); const C=inp.C, k=inp.k|0, sid=inp.sid||'anon', text=String(inp.text||'');
     const buttons=!text||inp.pick||inp.topic;
     if(buttons){ const r=await turn0(inp), ai=r.ui&&r.ui.ask&&r.ui.ask.intent, fake={intent:IMAP[ai]||'other', fu:null, rep:false, strat:'plain', slots:{}, q:'', plan:{do:'delegate'}, cands:[]};
       const f=IN.finish(sid,fake,{text:r.text, do:r.ui&&r.ui.ask&&r.ui.ask.do||''},ictx(C,k)); return Object.assign(r,{intent:f.intent, reply_id:f.reply_id, suggest:f.suggest}); }
+    /* живая речь — первой; не её вопрос (есть свой предмет, которого нет в шаге) — прежний путь, а если он не ответил — снова про шаг */
+    let ld=null, lm=null; if(LV){ try{ const tx=PII.scrub(text.slice(0,600)); lm=await liveMem(inp); ld=LV.understand(tx,C,k,lm); if(ld.act==='pass') ld=null; else { const r=await liveTurn(inp,ld,lm,false); if(r) return r; } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; ld=null; } }
+    const viaLive=async()=>{ try{ return await liveTurn(inp,ld,lm,true); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return null; } };
     const cx=ictx(C,k), u=await IN.understand(sid,text,cx), d=IN.direct(sid,u,cx,'early');
     const mkDirect=d=>{ const decision_id=did(), f=IN.finish(sid,u,Object.assign({direct:true},d),cx), DO={refuse:'refuse', clarify:'clarify', direct:'unknown'}[d.do]||'unknown';
       const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:f.text, hl:[]});
       ui.buttons=d.do==='clarify'?[]:['hint_idea','attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
       ui.ask={intent:u.intent, do:DO, conf:u.conf, topic:null, ni:{by:u.by, strat:f.strat}};
       return {text:f.text, rung:0, action:'none', decision_id, ui, intent:f.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:u.intent, decision:'intent', conf:u.conf, do:DO, why:'AGENT_INTENT: прямой ответ', topic:null, scrubbed:false, prev:-1, p:null}, ni:{by:u.by, f:u.f, strat:f.strat, plan:f.plan, rub:u.rub||0}, leaks:[]}}; };
-    if(d) return mkDirect(d);
-    { const cl=u.clarify&&!u.fu?IN.direct(sid,u,cx,'late'):null; if(cl&&cl.do==='clarify') return mkDirect(cl); }   /* расплывчатая реплика: один короткий вопрос с вариантами (suggest) */
-    let r=await turn0(inp), dd=r.ui&&r.ui.ask&&r.ui.ask.do||'', fb=false;
+    if(d&&(!ld||['greet','meta','off'].indexOf(u.intent)>=0)) return mkDirect(d);
+    if(!ld){ const cl=u.clarify&&!u.fu?IN.direct(sid,u,cx,'late'):null; if(cl&&cl.do==='clarify') return mkDirect(cl); }   /* расплывчатая реплика: один короткий вопрос с вариантами (suggest) */
+    let r=await turn0(inp);
+    if(ld){ if(LV.weak(r,ld)){ const x=await viaLive(); if(x) return x; } }
+    let dd=r.ui&&r.ui.ask&&r.ui.ask.do||'', fb=false;
     /* пустой ответ («выбери шаг ниже», «не знаю», «не по курсу» на законный вопрос) → ответ из фактов ТЕКУЩЕГО шага: объект и часть выбирает намерение, а не общая справка */
     if(u.intent==='give'&&u.conf>=0.9&&(dd==='refuse'||dd==='clarify')){ const dl=IN.direct(sid,u,cx,'late'); if(dl&&dl.do==='refuse') return mkDirect(dl); }
     const refusing=dd==='refuse'||dd==='unknown'||dd==='clarify'&&!(r.ui&&r.ui.choices);
