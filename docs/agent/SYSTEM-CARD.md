@@ -7,9 +7,9 @@
 <!-- build -->
 | сборка | значение |
 |---|---|
-| коммит, из которого собрана карточка | `a9bfc15a3e0dd4fc3c7c44f13cd9b1ecdf87807c` |
-| дата сборки | 2026-12-25 |
-| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `954cfce02060377c` |
+| коммит, из которого собрана карточка | `79b7c67900494767a0f758b7c073ae0494a2d05c` |
+| дата сборки | 2026-12-26 |
+| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `3d690ab8895b40e8` |
 | версия в `server/package.json` | не задана |
 <!-- /build -->
 
@@ -33,9 +33,9 @@
 **Один вход: Мармелад**
 
 - Студент видит одного персонажа — Мармелада: одна кнопка и одно окно на странице (окно `new/rk3tutor.js`; шторка агента и облачко у чертежа говорят в нём) — `new/shtorka.js:76`.
-- Один вход на сервере `POST /api/marmelad` — маршрутизатор по месту вопроса (`about`: РК3/РК2, ДЗ, лист, шторка, свободный вопрос и кабинет) — `server/lib/marmelad.js:57`; прежние входы — обёртки над теми же ступенями — `server/lib/marmelad.js:59`.
+- Один вход на сервере `POST /api/marmelad` — маршрутизатор по месту вопроса (`about`: РК3/РК2, ДЗ, лист, шторка, свободный вопрос и кабинет) — `server/lib/marmelad.js:75`; прежние входы — обёртки над теми же ступенями — `server/lib/marmelad.js:77`.
 - Лестница ответа по задаче РК3: сверка с ядром (kfacts) → разбор РК3 → агент без модели (`MARMELAD_AGENT`; перед моделью — только сверка с ядром и понятие графа) → модель; модели нет или её ответ вырезан стражем — агент по названному шагу вместо запасного ответа — `server/lib/rk3/tutor.js:352`, ступень — `server/lib/marmelad-rules.js:6`.
-- Одна память диалога: окно ведёт одну историю `hist`, маршрутизатор раскладывает её по ступеням — `server/lib/marmelad.js:35`.
+- Одна память диалога: окно ведёт одну историю `hist`, маршрутизатор раскладывает её по ступеням — `server/lib/marmelad.js:53`.
 
 Маршруты (из кода): `GET /api/admin/teacher/log` — `server/lib/teacher/index.js`; `GET /api/agent/cfg` — `server/lib/agent/route.js`; `GET /api/agent/consent` — `server/lib/agent/route.js`; `GET /api/group/me` — `server/lib/teacher/index.js`; `GET /api/group/msgs` — `server/lib/teacher/index.js`; `GET /api/group/preview` — `server/lib/teacher/index.js`; `GET /api/teacher/export` — `server/lib/teacher/index.js`; `GET /api/teacher/inbox` — `server/lib/teacher/index.js`; `GET /api/teacher/me` — `server/lib/teacher/index.js`; `GET /api/teacher/panel` — `server/lib/teacher/index.js`; `GET /api/teacher/roster` — `server/lib/teacher/index.js`; `GET /api/teacher/student` — `server/lib/teacher/index.js`; `GET /api/teacher/thread` — `server/lib/teacher/index.js`; `POST /api/admin/teacher/groups` — `server/lib/teacher/index.js`; `POST /api/admin/teacher/role` — `server/lib/teacher/index.js`; `POST /api/agent/ask` — `server/lib/agent/route.js`; `POST /api/agent/bridge` — `server/lib/agent/route.js`; `POST /api/agent/consent` — `server/lib/agent/route.js`; `POST /api/agent/consent/revoke` — `server/lib/agent/route.js`; `POST /api/agent/ev` — `server/lib/agent/route.js`; `POST /api/agent/forget` — `server/lib/agent/route.js`; `POST /api/agent/iss` — `server/lib/agent/route.js`; `POST /api/agent/out` — `server/lib/agent/route.js`; `POST /api/agent/rate` — `server/lib/agent/route.js`; `POST /api/agent/turn` — `server/lib/agent/route.js`; `POST /api/group/join` — `server/lib/teacher/index.js`; `POST /api/group/leave` — `server/lib/teacher/index.js`; `POST /api/group/lid` — `server/lib/teacher/index.js`; `POST /api/group/msg` — `server/lib/teacher/index.js`; `POST /api/group/named` — `server/lib/teacher/index.js`; `POST /api/marmelad` — `server/lib/marmelad.js`; `POST /api/marmelad/rate` — `server/lib/marmelad.js`; `POST /api/teacher/announce` — `server/lib/teacher/index.js`; `POST /api/teacher/ctrl` — `server/lib/teacher/index.js`; `POST /api/teacher/groups` — `server/lib/teacher/index.js`; `POST /api/teacher/msg` — `server/lib/teacher/index.js`.
 
@@ -94,6 +94,8 @@
 | `AGENT_HELP` | выкл | 1 (`.github/agent-flags.env:14`) | помощь в точке затруднения (предложение у шага, подсказки ступенями, «похожее сам») и «сегодня повторить»; без модели; 0 — откат | `server/lib/agent/route.js:107` |
 | `AGENT_HOLD` | 10 | 0 (`.github/agent-flags.env:7`) | % контроля внутри доли (без агента) для выключателя вреда; 0–50 | `server/lib/agent/route.js:109` |
 | `AGENT_ISSUE` | выкл | не задан | строгая выдача варианта задачи сервером | `server/lib/agent/route.js:81` |
+| `AGENT_LIVE` | вкл | 1 (`.github/agent-flags.env:18`) | живая речь: короткие и разговорные реплики — по данным текущего шага (ask/live); работает вместе с AGENT_INTENT; 0 — откат | `server/lib/agent/ask/index.js:265` |
+| `AGENT_LIVE_DEBUG` | выкл | не задан | только для тестов: ошибка слоя «живая речь» не глотается | `server/lib/agent/ask/index.js:291` |
 | `AGENT_NAV` | выкл | 0 (`.github/agent-flags.env:12`) | навигатор к РК | `server/lib/agent/route.js:107` |
 | `AGENT_OUT` | выкл | 1 (`.github/agent-flags.env:8`) | браузер шлёт исходы сверок всех учеников (контроль выключателя) | `server/lib/agent/route.js:81` |
 | `AGENT_SHARE` | 100 | 100 (`.github/agent-flags.env:6`) | доля учеников (%) со стабильным жребием по id; 0 — агент выключен для всех | `server/lib/agent/route.js:81` |
@@ -114,7 +116,7 @@
 | `AGENT_ASK_SW` | выкл | hybrid (`.github/workflows/club.yml:160`) | «сэндвич»: 1 — правила, model — понимальщик-модель, hybrid — модель при неуверенных правилах | `server/lib/agent/route.js:84` |
 | `AGENT_ASK_TIMEOUT` | 8000 | не задан | мс на ответ модели в /ask | `server/lib/agent/route.js:82` |
 | `AGENT_CPT_STRICT` | выкл | var (пусто) (`.github/workflows/club.yml:92`) | понятие: известное — определение из графа знаний, неизвестное — «не знаю» вместо ближайшего ответа | `server/lib/agent/route.js:92` |
-| `AGENT_INTENT` | выкл | 1 (`.github/workflows/club.yml:167`) | намерения и диалог: 1 — правила, model — плюс модель Яндекса | `server/lib/agent/ask/index.js:273` |
+| `AGENT_INTENT` | выкл | 1 (`.github/workflows/club.yml:167`) | намерения и диалог: 1 — правила, model — плюс модель Яндекса | `server/lib/agent/ask/index.js:298` |
 | `AGENT_KFACTS` | вкл | не задан | сверка с ядром без модели: координаты условия, способ решения, «на шаге N я сделал так — верно?» | `server/lib/agent/route.js:93` |
 | `AGENT_UND_CONF` | 0.6 | не задан | порог уверенности правил, ниже — понимальщик | `server/lib/agent/route.js:90` |
 | `AGENT_UND_MODEL` | qwen3.6-35b-a3b | не задан | модель понимальщика (Яндекс) при hybrid | `server/lib/agent/route.js:90` |

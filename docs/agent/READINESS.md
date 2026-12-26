@@ -91,6 +91,7 @@ OPE по журналу наград считает оценку. Окно по�
 | `AGENT_ENGAGE` | пусто = по двойнику | механики вовлечения в живом ответе: пусто — `boss, recap, streak, norm`; `off` — все выкл.; список — ровно эти | `agent-close.test.js` |
 | `AGENT_NAV`, `AGENT_EXAM_AT` | выкл. / +14 сут | навигатор к РК (`ui.route`) и дата РК | `agent-close.test.js`; двойник не подтвердил — выкл. |
 | `AGENT_HELP` | выкл., на бою 1 | помощь у шага и память студента: `POST /api/agent/help`, `GET /api/agent/today`, `cfg.help`; модель не вызывается | `agent-help.test.js`, путь в браузере — `node server/test/agent-path-pw.js`. Польза для оценок не измерена. Откат — `AGENT_HELP=0`. |
+| `AGENT_LIVE` | вкл. вместе с `AGENT_INTENT` | живая речь: реплика без уточнений относится к текущему шагу (`ask/live`), без модели; откат — `AGENT_LIVE=0` | `agent-ask-live.test.js` |
 | `AGENT_HASH_SALT` | из секрета | соль псевдонимов; пусто — HMAC-SHA256(`YDB_SECRET`, `agent-salt-v1`) | `agent-close.test.js` |
 | `AGENT_BRIDGE` | выкл. | согласие и мост лаборатория → ученик (`/api/agent/consent`, `/bridge`) | `agent-bridge.test.js`, сквозной тест |
 | `AGENT_FEAT_OFF` | пусто | выключить части признаков (`gaming, stuck, leave, fatigue, recall, cell`) без выкладки | `agent-ui.test.js` |
