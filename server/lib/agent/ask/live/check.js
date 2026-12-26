@@ -30,7 +30,9 @@ function relation(c,cx){ const {C,k,FX}=cx, G=geom(C,k); let {X,rel,Y}=c;
   if((!truth||truth==='—'&&!G.exact)&&rec){ truth=rec.rel; by='text'; }
   if(!truth) return null;
   const st=FX.steps[k], j=rec?rec.j:k, sj=FX.steps[j], b1=[bare(X),bare(Y)], touch=s=>{ const L=(s.match(/[A-Za-zℓ][₀-₉]*[′″₄₅]?/g)||[]); return [X,Y].filter(l=>l!=='x').every(l=>s.indexOf(l)>=0)||[X,Y].some(l=>l!=='x'&&L.indexOf(l)>=0); };
-  const reason=uniq(sj.why.concat(sj.goal,sj.chk)).filter(touch).concat(sj.why)[0], chk=sj.chk.find(touch)||sj.chk[0];
+  const reason=uniq(sj.why.concat(sj.goal,rel==='—'?[]:sj.chk)).filter(touch)[0]||'', chk=sj.chk.find(touch)||sj.chk[0];
+  /* «h″ вышла наклонной»: у линии, параллельной или перпендикулярной оси, это ошибка; наклонная на деле — верно */
+  if(rel==='—'){ if(truth==='—'&&by!=='geom') return null; const ok=truth==='—'; return {v:ok, j, text:ok?'Да, верно: '+X+' здесь наклонная.'+(reason?' '+reason:''):'Нет, неверно: '+X+' не должна быть наклонной, она '+(truth==='⟂'?'перпендикулярна':'параллельна')+' оси x.'+(reason?' '+reason:''), used:[reason].filter(Boolean), why:'отношение: '+by}; }
   if(truth===rel) return {v:true, j, text:'Да, верно: '+say(X,rel,Y)+'.'+(reason?' '+reason:'')+' Можно идти дальше по шагу.', used:[reason].filter(Boolean), why:'отношение: '+by};
   const open=rec&&(j<k||sj.why.concat(sj.goal,sj.chk).some(s=>s.indexOf(rec.a)>=0&&s.indexOf(rec.rel)>=0));   /* верное отношение уже сказано открытым текстом шага */
   return {v:false, j, text:'Нет, неверно: '+X+' не '+(rel==='⟂'?'перпендикулярна':'параллельна')+' '+(Y==='x'?'оси x':Y)+'.'+(open&&truth!=='—'?' Должно быть '+(truth==='⟂'?'перпендикулярно':'параллельно')+'.':'')+(reason?' '+reason:'')+(chk&&chk!==reason?' Проверь: '+lcf(chk):' Перепроверь угольником и поправь эту линию.'), used:[reason,chk].filter(Boolean), why:'отношение: '+by}; }
@@ -76,7 +78,9 @@ function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([1
   J.forEach(j=>{ const s=FX.steps[j], p=j===k?0:-0.08; s.err.forEach(e=>wrong.push({s:cov(e)+p, t:e, j})); s.goal.concat(s.why,s.chk,s.short,s.how).forEach(e=>right.push({s:cov(e)+p, t:e, j})); });
   /* сказано наоборот: «меньшую» там, где в шаге «большая»; «Δy» вместо «Δz»; не та проекция */
   const all=[]; J.forEach(j=>{ const s=FX.steps[j]; s.goal.concat(s.why,s.chk).forEach(e=>all.push({e, j, open:true})); s.short.concat(s.how).forEach(e=>all.push({e, j})); }); for(let j=k+1;j<FX.n;j++) FX.steps[j].goal.forEach(e=>all.push({e, j:k, open:true}));
-  for(const [a,b] of ANT) for(const [x,y] of [[a,b],[b,a]]){ if(!x.test(t)||y.test(t)) continue; const R=D.filter(w=>!x.test(w)); if(!R.length) continue; for(const z of all){ const e=low(z.e); if(!y.test(e)||x.test(e)) continue; const S=new Set(F.words(z.e)), c=R.reduce((q,w)=>q+(S.has(w)?wt(w)||0.7:0),0)/R.reduce((q,w)=>q+(wt(w)||0.7),0); if(R.filter(w=>S.has(w)).length>=1&&c>=0.5) wrong.push({s:0.35+0.5*c, t:null, j:z.j, ok:z.open?z.e:null}); } }
+  for(const [a,b] of ANT) for(const [x,y] of [[a,b],[b,a]]){ if(!x.test(t)||y.test(t)) continue; const R=D.filter(w=>!x.test(w)); if(!R.length) continue;
+    /* сказано так же, как в самом шаге, — не «наоборот» */
+    const covT=e=>{ const S=new Set(F.words(e)); return R.reduce((q,w)=>q+(S.has(w)?wt(w)||0.7:0),0)/R.reduce((q,w)=>q+(wt(w)||0.7),0); }; if(all.some(z=>x.test(low(z.e))&&covT(z.e)>=0.5)) continue; for(const z of all){ const e=low(z.e); if(!y.test(e)||x.test(e)) continue; const S=new Set(F.words(z.e)), c=R.reduce((q,w)=>q+(S.has(w)?wt(w)||0.7:0),0)/R.reduce((q,w)=>q+(wt(w)||0.7),0); if(R.filter(w=>S.has(w)).length>=1&&c>=0.5) wrong.push({s:0.35+0.5*c, t:null, j:z.j, ok:z.open?z.e:null}); } }
   /* ошибка следующих шагов — тоже предупреждение: студент забежал вперёд */
   for(let j=k+1;j<FX.n;j++) FX.steps[j].err.forEach(e=>wrong.push({s:cov(e)-0.05, t:e, j:k}));
   (FX.mis||[]).forEach(e=>wrong.push({s:cov(e), t:F.tidy(e), j:k}));

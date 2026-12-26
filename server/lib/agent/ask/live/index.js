@@ -5,13 +5,14 @@
    Вопрос со своим предметом, которого нет в шаге, уходит прежним путём (справка, сэндвич); weak() решает, что его ответ не о том, и тогда отвечает шаг.
    Каждый ответ проходит стражей лестницы (sw/middle.guard): ответа задачи и закрытых ступеней в нём нет. Моделей здесь нет. */
 'use strict';
-const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), M=require('../sw/middle'), CPTM=require('../sw/concept'), RULES=require('../sw/rules');
+const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
 const dash=c=>{ const t=String(c.text||'').trim(); return c.title.replace(/\s*\(.*\)$/,'')+' — '+F.dot(S.lc(t)); };
-const short=t=>{ const s=S.lc(first(t)).replace(/[.!?…]+$/,''); if(s.length<=90) return s; const c=s.slice(0,90).split(/[,:;—(]/); return (c.length>1&&c[0].length>=20?c[0]:s.slice(0,90).replace(/\s+\S*$/,'')).trim(); };
+const short=t=>{ const s=S.lc(first(t)).replace(/[.!?…]+$/,'').replace(/^(.{16,}?):\s.*$/,'$1'); if(s.length<=90) return s; const c=s.slice(0,90).split(/[,:;—(]/); return (c.length>1&&c[0].length>=20?c[0]:s.slice(0,90).replace(/\s+\S*$/,'')).trim(); };
 const ADJ=/н(ая|ый|ое|ые|ой|ую|ого|ому|ым|ом|ых|ыми)$/;   /* «горизонтальная проекция» — не «горизонталь» */
 const OFF=['Это не по курсу — тут я не помощник.','С этим не помогу: не по курсу.','Не по курсу, увы — я только про начерталку.'];
+const HUH=['Не понял вопрос, а гадать не буду — спроси другими словами.','Не уверен, что понял. Скажи чуть подробнее, о чём ты.'];
 const NOANS=['Готовый ответ не назову — на контрольной его никто не подскажет.','Ответ не скажу, но дойти до него помогу.','Готовый ответ не дам: он нужен тебе в голове, а не на экране.'];
 const PART_I={why:'why', goal:'why', how:'hint', what:'explain', chk:'hint', err:'hint', any:'hint', value:'hint'};
 
@@ -22,6 +23,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
   const ownOf=(()=>{ const m=new Map(); return (C,FX)=>{ if(m.has(FX.key)) return m.get(FX.key); const s=new Set(); FX.steps.forEach(st=>F.low([st.title].concat(st.goal,st.why,st.chk,st.err,st.short,st.how).join(' ')).split(/[^а-я]+/).forEach(w=>{ if(w.length>=4) s.add(w.slice(0,6)); }));
     if(m.size>200) m.clear(); m.set(FX.key,s); return s; }; })();
 
+  /* подпись встречается в тексте шага */
+  const inStep=(st,l)=>{ const b=P.bare(l).replace(/[^A-Za-z₀-₉ΣΓℓ0-9]/g,''); return !!b&&new RegExp('(?<![A-Za-z₀-₉])'+b+'(?![a-z₀-₉])').test(st.goal.concat(st.why,st.short,st.how,st.chk,st.err).join(' ')); };
   /* где строится объект с подписью l: шаг j | −1 (дан условием) | null (нет такого) */
   function whereL(C,FX,l,k){ const b=P.bare(l); if(!C.site){ const O=require('../sw/objects'), key=require('../sw/form').keyOf(l), r=key.key?O.stepsOf(C,key.key,key.pr):null; if(r&&r.known){ if(r.steps.indexOf(k)>=0) return k; const st=r.steps.filter(j=>j<k); if(st.length) return st[0]; if(r.given) return -1; if(r.steps.length) return r.steps[0]; } }
     if(FX.steps[k].objs.some(x=>x===l||P.bare(x)===b)) return k;
@@ -38,7 +41,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
   const lastOf=mem=>{ if(!mem) return null; if(mem.lv) return mem.lv; if(mem.j==null) return null; const P0=(mem.parts||[]).filter(p=>p!=='what'), O0=(mem.objs||[]).map(b=>b.l).filter(Boolean); return {a:'step', p:P0[0]||null, j:mem.j, l:O0.length===1?O0[0]:null, c:[], w:[], old:true}; };
   /* РК3: в реплике назван объект (подпись, термин) или он выбран на чертеже — точнее отвечает сэндвич: его анкета знает, на каком шаге что строится */
   function named(inp,d){ const C=inp.C; if(C.site||!/^(step|value|next|re)$/.test(d.act)||d.named||d.badStep) return false; if(inp.sel&&/(^|\s)(это|этот|эта|эту|эти|этой|она|он|ее|его|вот)(\s|$)/.test(d.q)) return true;
-    try{ const f=RULES.understand(d.src,{C, k:inp.k|0, sel:inp.sel}); if(!f||f.intent==='other') return false; const O1=F.of(C).steps[inp.k|0].objs, N1=f.objs.filter(b=>b.l&&!b.deix); if(N1.length) return !(d.labels.length&&N1.length===1&&!(d.also&&d.also.length)&&d.labels.some(l=>O1.indexOf(l)>=0));   /* подпись текущего шага — отвечаем по нему сами */
+    try{ const f=RULES.understand(d.src,{C, k:inp.k|0, sel:inp.sel}); if(!f||f.intent==='other') return false; const O1=F.of(C).steps[inp.k|0].objs, N1=f.objs.filter(b=>b.l&&!b.deix); if(N1.length) return !(d.labels.length&&N1.length===1&&!(d.also&&d.also.length)&&d.labels.some(l=>O1.indexOf(l)>=0||/^(why|goal|chk|err|any)$/.test(d.part||'any')&&inStep(F.of(C).steps[inp.k|0],l)));   /* подпись текущего шага — отвечаем по нему сами */
       /* только термин («касательная», «опорные точки»): если он есть на текущем шаге — речь о нём */
       if(!f.objs.some(b=>b.term)) return false; const k=inp.k|0, z=locate(F.of(C),k,d.own&&d.own.length?d.own:d.subj||[]); return !(z.cur>0); }catch(e){ return false; } }
   function understand(text,C,k,mem){ const FX=F.of(C); return P.read(text,{C, k, n:FX.n, last:lastOf(mem), own:ownOf(C,FX), cpt:CPTM}); }
@@ -71,21 +74,26 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
 
     if(d.act==='pass'||!hard&&named(inp,d)) return null;
     if(d.norm&&!hard){ const st=FX.steps[k], own=F.low([st.title].concat(st.short).join(' ')), hit=d.q.split(' ').filter(w=>w.length>=5&&/(штрих|формат|рамк|штамп|надпис|толщин|шрифт|масштаб|стрелк)/.test(w)).some(w=>own.indexOf(w.slice(0,5))>=0); const t=hit&&d.act==='step'?null:norm(d), g=t&&pass(t,[t],k,1); if(g&&fresh(g.text)) return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'off'})}); }
-    if(d.act==='off'){ const st=FX.steps[k], t=S.pickOne(OFF,seed)+' Вернёмся к задаче — сейчас шаг '+(st.title?S.quote(st.title).replace(/^\s*—\s*/,''):'«'+short(st.goal[0])+'»')+'.'; return mk({text:t},{act:'off', do:'unknown', lv:lvOf({a:'off'})}); }
-    if(d.act==='give'){ if(d.numb&&!hard&&named(inp,Object.assign({},d,{act:'value'}))) return null; const g=FX.steps[k].goal, r=pass(calm+S.pickOne(NOANS,seed)+' Сейчас важно вот что: '+S.lc(S.take(g,2,330).join(' ')),g,k,1); return mk(r||{text:NOANS[0]+' Давай по шагам: попробуй этот шаг сам или возьми подсказку.'},{act:'give', do:'refuse', lv:lvOf({a:'give', p:'any'})}); }
+    const back='Вернёмся к задаче — сейчас шаг '+(FX.steps[k].title?S.quote(FX.steps[k].title).replace(/^\s*—\s*/,''):'«'+short(FX.steps[k].goal[0])+'»')+'.';
+    if(d.act==='off') return mk({text:(d.org?'Это не по курсу: про сроки, баллы и пары лучше спросить у преподавателя.':S.pickOne(OFF,seed))+' '+back},{act:'off', do:'unknown', lv:lvOf({a:'off'})});
+    /* опоры нет: ни части, ни хода, ни слов задачи — честно сказать, а не читать лекцию */
+    if(d.act==='huh') return mk({text:S.pickOne(HUH,seed)+' '+back+' Могу объяснить, зачем он, как его построить или как проверить.'},{act:'huh', do:'unknown', lv:lvOf({a:'off'})});
+    if(d.act==='give'){ if(d.numb&&!hard&&named(inp,Object.assign({},d,{act:'value'}))) return null; const g=FX.steps[k].goal, r=pass(calm+S.pickOne(NOANS,seed)+' '+S.take(g,2,330).join(' '),g,k,1); return mk(r||{text:NOANS[0]+' Давай по шагам: попробуй этот шаг сам или возьми подсказку.'},{act:'give', do:'refuse', lv:lvOf({a:'give', p:'any'})}); }
     if(d.act==='where'){ const r=pass('Ты на шаге '+(k+1)+' из '+FX.n+S.quote(FX.steps[k].title)+'. '+S.take(FX.steps[k].goal,1,300).join(' '),FX.steps[k].goal,k,1); return mk(r,{act:'where', part:'what', lv:lvOf({p:'what'})}); }
-    if(d.act==='ack'){ const n=FX.steps[k]; const t=S.pickOne(['Отлично! ','Хорошо! ','Супер! '],seed)+(n.chk.length?'Проверь себя: '+S.lc(n.chk[0])+' Сошлось — иди дальше.':'Попробуй сделать шаг сам, а я рядом.'); const r=pass(t,n.chk,k,1); return mk(r||{text:'Отлично! Попробуй сделать шаг сам, а я рядом.'},{act:'ack', part:'chk', lv:lvOf({p:'chk'})}); }
+    if(d.act==='ack'){ const n=FX.steps[k]; const t=S.pickOne(['Отлично! ','Хорошо! ','Супер! '],seed)+(n.chk.length?'Проверь себя и иди дальше: '+S.lc(n.chk[0]):'Попробуй сделать шаг сам, а я рядом.'); const r=pass(t,n.chk,k,1); return mk(r||{text:'Отлично! Попробуй сделать шаг сам, а я рядом.'},{act:'ack', part:'chk', lv:lvOf({p:'chk'})}); }
     if(d.act==='next'){ if(k>=FX.n-1){ const c=FX.steps[k].chk, r=pass('Это последний шаг. Проверь себя: '+S.lc(c[0]||FX.steps[k].goal[0])+' Сошлось — задача готова, обводи.',c.concat(FX.steps[k].goal),k,1); return mk(r,{act:'next', part:'chk', lv:lvOf({p:'chk'})}); }
-      const nx=FX.steps[k+1], G=nx.goal.filter(s=>!/\d+(?:,\d+)?\s*(мм|°)|\d,\d/.test(s)), g=G.length?G:[F.dot(nx.title||'следующее построение')], r=pass('Дальше — шаг '+(k+2)+S.quote(nx.title)+'. '+S.take(g,2,360).join(' ')+' Сначала закончи и проверь текущий шаг.',g,k+1,1); return mk(r,{act:'next', part:'goal', j:k+1, lv:lvOf({p:'goal', j:k+1})}); }
+      const nx=FX.steps[k+1], G=nx.goal.filter(s=>!/\d+(?:,\d+)?\s*(мм|°)|\d,\d/.test(s)), g=G.length?G:[F.dot(nx.title||'следующее построение')], r=pass('Дальше шаг '+(k+2)+S.quote(nx.title)+'. '+S.take(g,2,360).join(' ')+' Сначала закончи и проверь текущий шаг.',g,k+1,1); return mk(r,{act:'next', part:'goal', j:k+1, lv:lvOf({p:'goal', j:k+1})}); }
     if(d.act==='value'){ const rung=rungAt(k,true), r=S.value(FX,k,Math.max(1,rung),{seed}), g=pass(calm+r.text,r.used,k,rung); if(g&&fresh(g.text)) return mk(g,{part:'value', lv:lvOf({p:'how'})}); return againAns(k,'other','how',lv&&lv.w||[]); }
     if(d.act==='need'||d.act==='check'){ const cc={C, k, FX, text:d.t}, r=d.act==='need'?K.need(cc,false):K.verdict(d.claim,cc), g=pass(calm+r.text,r.used,r.j==null?k:r.j,1);
       return mk(g||{text:r.v===true?'Да, верно.':r.v===false?'Нет, неверно — перепроверь построение этого шага.':'Напиши, что куда легло: какие линии провёл и что с чем совпало, — тогда сверю.'},{act:r.v==null?'need':'check', part:'chk', do:'check', v:r.v, j:r.j==null?k:r.j, why:r.why, lv:lvOf({a:r.v==null?'need':'check', p:'why', j:r.j==null?k:r.j})}); }
-    if(d.act==='concept'){ const Cs=(d.cpts||[]).map(CPTM.byId).filter(Boolean); if(!Cs.length){ if(!hard&&d.fake) return null; return unknownCpt(); }
+    if(d.act==='concept'){ const Cs=(d.cpts||[]).map(CPTM.byId).filter(Boolean); if(!Cs.length){ if(!hard&&d.fake) return null; return unknownCpt(d.fake); }
       const two=Cs.length>1, tx=Cs.map(c=>two?dash({title:c.title, text:F.sents(c.text).slice(0,2).join(' ')}):dash({title:c.title, text:F.sents(c.text).slice(0,3).join(' ')})), ks=String(Cs[0].key||'').split(/\s+/).filter(x=>x.length>=4), inS=!two&&ks.length?FX.steps[k].goal.concat(FX.steps[k].why).find(s=>s.length<=220&&ks.every(x=>F.low(s).split(/[^а-яa-z0-9]+/).some(w=>w.indexOf(x)===0&&(!ADJ.test(w)||ADJ.test(F.low(Cs[0].title).split(' ').find(y=>y.indexOf(x)===0)||''))))):null;
-      const raw=tx.join(' ')+(inS?' На твоём шаге: '+S.lc(inS):''), g=pass(raw,Cs.map(c=>c.title+' '+c.text).concat(inS||[]),k,1); if(!g) return null;
+      const raw=tx.join(' ')+(d.miss?' Второго слова в моём словаре нет — сравнить не возьмусь.':'')+(inS?' '+inS:''), g=pass(raw,Cs.map(c=>c.title+' '+c.text).concat(inS||[]),k,1); if(!g) return null;
       const x={act:'concept', do:'concept', lv:lvOf({a:'concept', c:Cs.map(c=>c.id).slice(0,2)})}; return fresh(g.text)?mk(g,x):cptAgain(Cs[0]); }
-    function unknownCpt(){ const g=pass('Такого понятия в моих материалах по курсу нет — не знаю и выдумывать не буду. Если оно из лекции, пришли, как его там объясняют, — свяжу с задачей.',[],k,1); return mk(g,{act:'concept', do:'concept', fake:true, lv:lvOf({a:'off'})}); }
-    function cptAgain(c){ const ST=F.sents(c.text), st={title:c.title, short:[c.text], goal:[c.title]}; const V=['Давай проще: '+S.lifeOf(st,c.title+' '+c.text)+'. '+c.title.replace(/\s*\(.*\)$/,'')+' — '+S.lc(ST[0]),'Ещё проще. '+dash({title:c.title, text:ST[0]})+(ST[1]?' '+ST[1]:'')+' Найди её на своём чертеже и проверь это свойство.'];
+    /* понятия нет в словаре, но слово есть в самой задаче («раструб») — фраза задачи; иначе честное «не знаю» */
+    function unknownCpt(x){ const W=CPTM.toks(x||'').filter(w=>w.length>=4).map(CPTM.stem); let hitS=null, hj=k; if(W.length) for(let i=0;i<=k&&!hitS;i++){ const j=k-i, st=FX.steps[j]; hitS=st.goal.concat(st.why,st.short).find(s=>s.length<=260&&W.every(w=>F.low(s).indexOf(w)>=0)); if(hitS) hj=j; } if(!hitS&&W.length) hitS=F.sents(F.strip(C.q.cond)).find(s=>s.length<=260&&W.every(w=>F.low(s).indexOf(w)>=0))||null;
+      const g=pass(hitS?'Отдельного определения у меня нет, не знаю точной формулировки. В этой задаче о нём сказано так. '+hitS:'Такого понятия в моих материалах по курсу нет — не знаю и выдумывать не буду. '+back,hitS?[hitS]:[],hj,1); return mk(g,{act:'concept', do:'concept', fake:true, lv:lvOf({a:'off'})}); }
+    function cptAgain(c){ const ST=F.sents(c.text), st={title:c.title, short:[c.text], goal:[c.title]}; const V=['Давай проще. '+F.cap(S.lifeOf(st,c.title))+'. '+c.title.replace(/\s*\(.*\)$/,'')+' — '+S.lc(ST[0]),dash({title:c.title, text:ST[0]})+(ST[1]?' '+ST[1]:'')+' Найди её на своём чертеже и проверь это свойство.'];
       for(const t of V){ const g=pass(t,[c.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'concept', c:[c.id]})}); } return null; }
     if(d.act==='re'){ if(lv&&lv.a==='concept'&&lv.c&&lv.c.length){ const c=CPTM.byId(lv.c[0]), r=c&&cptAgain(c); if(r) return r; }
       const j=near!=null&&(lv.a==='step'||lv.a==='re'||lv.a==='next')?near:k; return againAns(j,d.kind==='wrong'?'wrong':d.kind,d.part||lv&&lv.p||null,lv&&lv.w||[]); }
@@ -95,11 +103,11 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
     const LB=d.labels.filter(x=>/^(?:[A-ZΣΓℓa-z][₀-₉]*[′″‴]?|\d{1,2}[′″]|(?:[A-Z][₀-₉]*[′″‴]?){2,3})$/.test(x)&&!/^[xyz]$/.test(x));
     if(LB.length&&!d.named){ const w=whereL(C,FX,LB[0],k); if(!C.site&&d.own&&d.own.length&&!hard) return null;
       if(w===-1&&/^(what|any|how)$/.test(part)&&!hard){ const st=FX.steps[k], us=st.goal.concat(st.why).find(s=>s.indexOf(LB[0])>=0||s.indexOf(P.bare(LB[0]))>=0), g=pass(LB[0]+' задано условием — строить не нужно, оно уже есть на чертеже.'+(us?' На этом шаге: '+S.lc(us):' '+S.take(st.goal,1,300).join(' ')),st.goal.concat(st.why),k,1); if(g&&fresh(g.text)) return mk(g,{act:'step', part:'what', do:'given', lv:lvOf({a:'step', p:'what', l:LB[0]})}); }
-      if(w!=null&&w>=0) j=w; l=LB[0]; if(part==='any') part='what'; }
+      if(w!=null&&w>=0) j=w!==k&&(w>k||/^(why|goal|chk|err|any|what)$/.test(part))&&inStep(FX.steps[k],LB[0])?k:w; l=LB[0]; if(part==='any') part='what'; }
     else if(!d.named){ if(near!=null&&lv.a!=='off'&&(cont||lv.a==='next')&&!here&&(d.bareq||!d.own.length)){ j=near; if(lv.l&&/(^|\s)(она|он|оно|ее|его)(\s|$)/.test(d.q)) l=lv.l; if(part==='any'&&lv.p&&lv.a==='step') part=lv.p; }
       else if(d.own&&d.own.length&&hard){ const z=locate(FX,k,d.own); if(!deic&&z.j<k&&z.s>=0.75) j=z.j; }
-      else if(d.own&&d.own.length){ const z=locate(FX,k,d.own); if(!C.site&&!(deic&&z.cur!==0&&z.j===k)) return null; if(z.j===k||z.cur>0.25||deic&&z.cur>0) j=k; else if(z.s>=0.6&&d.own.length>=2||z.s>=0.9) j=z.j; else if(z.s<0.34||!deic) return null; } }
-    if(d.badStep){ const g=pass('В этой задаче '+FX.n+' '+(FX.n%10===1&&FX.n!==11?'шаг':FX.n%10>=2&&FX.n%10<=4&&!(FX.n>=12&&FX.n<=14)?'шага':'шагов')+', шага '+d.badStep+' нет. Ты на шаге '+(k+1)+S.quote(FX.steps[k].title)+'. '+S.take(FX.steps[k].goal,1,300).join(' '),FX.steps[k].goal,k,1); return mk(g,{act:'where', lv:lvOf({p:'any'})}); }
+      else if(d.own&&d.own.length){ const z=locate(FX,k,d.own); if(!C.site&&!(deic&&z.cur!==0&&z.j===k)) return null; if(z.j===k||z.cur>0.25||deic&&z.cur>0) j=k; else if(z.j<=k&&(z.s>=0.6&&d.own.length>=2||z.s>=0.9)) j=z.j; else if(z.j>k) return null; else if(z.s<0.34||!deic) return null; } }
+    if(d.badStep){ const g=pass('В этой задаче '+FX.n+' '+(FX.n%10===1&&FX.n!==11?'шаг':FX.n%10>=2&&FX.n%10<=4&&!(FX.n>=12&&FX.n<=14)?'шага':'шагов')+', шага '+d.badStep+' нет. Сейчас шаг '+(k+1)+S.quote(FX.steps[k].title)+'. '+S.take(FX.steps[k].goal,1,300).join(' '),FX.steps[k].goal,k,1); return mk(g,{act:'where', lv:lvOf({p:'any'})}); }
     return stepAns(j,part,l); }
 
   /* прежний путь не ответил или ответил не о том: справка без слов вопроса, уточнение, «не знаю», «не по курсу» на вопрос по курсу */

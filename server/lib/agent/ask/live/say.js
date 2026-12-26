@@ -28,7 +28,7 @@ const LIFE=[
  [/лини\S*\s+связи|проекци/,'это как тень от лампы сверху и сбоку: у одной точки две тени, и они всегда на одной линии связи'],
  [/./,'это как собирать по инструкции: каждая деталь держится на том, что уже стоит']];
 /* сначала — по главной фразе и названию, потом по остальному тексту шага */
-const lifeOf=(st,main)=>{ for(const t of [main,st.title,st.goal.join(' '),st.short.join(' '),'?']){ const x=t&&LIFE.find(y=>y[0].test(low(t))&&(y!==LIFE[LIFE.length-1]||t==='?')); if(x) return x[1]; } return LIFE[LIFE.length-1][1]; };
+const lifeOf=(st,main,seen)=>{ const was=y=>!!seen&&seen.indexOf(low(y[1]).slice(0,40))>=0; for(const t of [main,st.title,st.goal.join(' '),st.short.join(' '),'?']){ const x=t&&LIFE.find(y=>!was(y)&&y[0].test(low(t))&&(y!==LIFE[LIFE.length-1]||t==='?')); if(x) return x[1]; } return LIFE[LIFE.length-1][1]; };
 
 /* ── помощники ── */
 const uniq=a=>a.filter((x,i)=>x&&a.indexOf(x)===i);
@@ -39,25 +39,28 @@ const quote=t=>t?' — «'+t.replace(/[«»]/g,'')+'»':'';
 const objs=st=>uniq(st.objs.filter(l=>/^(?:[A-Zℓa-z][₀-₉]*[′″‴]?|\d{1,2}[′″]|[ΣΓ][′″]?)$/.test(l))).slice(0,4);
 const near=(st,l)=>{ if(!l) return []; const b=x=>x.replace(/[′″‴]/g,''), has=s=>(s.match(F.RX_LAB)||[]).concat(s.match(/(?<![A-Za-z₀-₉])[A-Za-zΣΓ][₀-₉]?[′″]?(?![A-Za-z₀-₉])/g)||[]).some(x=>x===l||b(x)===b(l)); return st.goal.concat(st.why).filter(has); };
 const pickOne=(a,seed)=>a[Math.abs(seed)%a.length];
+/* повтор мысли: фраза, чьи слова уже прозвучали, не нужна (первая фраза остаётся всегда) */
+const st6=t=>[...new Set(low(t).split(/[^а-яa-z0-9₀-₉′″]+/).filter(w=>w.length>=4).map(w=>w.slice(0,6)))];
+function tight(S,lim){ const seen=new Set(), out=[]; S.forEach(s=>{ const X=st6(s), n=X.filter(w=>seen.has(w)).length; if(out.length&&X.length>=3&&n/X.length>=(lim||0.72)) return; X.forEach(w=>seen.add(w)); out.push(s); }); return out; }
 const CALM=['Понимаю, бесит — разберёмся спокойно.','Шаг правда неприятный, но короткий.','Злиться нормально, давай по-простому.'];
 const TRY=['Попробуй сам; не выйдет — спроси ещё раз, скажу подробнее.','Начни с этого, а если застрянешь — спроси ещё раз, распишу подробнее.'];
 
 /* шаг j: часть part; rung — ступень для «как»; o: {k, n, l — объект, seed, head} */
 function step(FX,j,part,rung,o){ const st=FX.steps[j], k=o.k, S=[], used=[], add=(a)=>{ a.forEach(s=>{ if(s&&S.indexOf(s)<0){ S.push(s); used.push(s); } }); };
-  const head=j<k?'Шаг '+(j+1)+quote(st.title)+', он уже пройден.':j>k?'Шаг '+(j+1)+quote(st.title)+' — до него ещё дойдём, пока только идея.':'';
+  const head=j<k?'Это было на шаге '+(j+1)+quote(st.title)+'.':j>k?'Это будет на шаге '+(j+1)+quote(st.title)+'.':'';
   const about=near(st,o.l), G=st.goal, W=st.why.filter(s=>G.indexOf(s)<0), long=j<k;
   if(head) S.push(head);
-  if(o.l&&j<=k&&part!=='how'){ S.push(o.l+' — это '+(j===k?'то, что ты строишь на этом шаге'+quote(st.title):'из шага '+(j+1))+'.'); if(head) S.splice(S.indexOf(head),1); }
-  if(part==='why'){ const w=st.why.length?st.why:G; add(take(uniq(about.filter(s=>w.indexOf(s)>=0).concat(w)),3,430)); if(S.length<2+(head?1:0)) add(take(G,1,250)); if(o.else&&st.err.length){ S.push('Иначе ошибёшься: '+lc(st.err[0])); used.push(st.err[0]); } }
+  if(o.l&&j<=k&&part!=='how'){ S.push(o.l+(j===k?' ты строишь на этом шаге.':' построили на шаге '+(j+1)+'.')); if(head) S.splice(S.indexOf(head),1); }
+  if(part==='why'){ const w=st.why.length?st.why:G; add(take(uniq(about.filter(s=>w.indexOf(s)>=0).concat(w)),3,430)); if(S.length<2+(head?1:0)) add(take(G,1,250)); if(o.else&&st.err.length){ S.push('Иначе выйдет типичная ошибка — '+lc(st.err[0])); used.push(st.err[0]); } }
   else if(part==='goal'){ add(take(G,2,380)); if(W.length) add(take(W,1,250)); else if(o.next&&j===k) S.push('Без этого не сделать следующий шаг'+(FX.steps[j+1]&&FX.steps[j+1].title?quote(FX.steps[j+1].title):'')+'.'); }
-  else if(part==='what'){ if(j===k&&!o.l) S.push('Сейчас шаг '+(k+1)+' из '+FX.n+quote(st.title)+'.'); add(take(uniq(about.concat(G)),2,400)); const O=objs(st); if(O.length&&!o.l&&j<=k) S.push('На чертеже должно появиться: '+O.join(', ')+'.'); }
+  else if(part==='what'){ if(j===k&&!o.l&&st.title&&st6(st.title).some(w=>st6(G.slice(0,2).join(' ')).indexOf(w)<0)) S.push('Сейчас — «'+st.title.replace(/[«»]/g,'')+'».'); add(take(uniq(about.concat(G)),2,400)); const O=objs(st); if(O.length&&!o.l&&j<=k) S.push('На чертеже '+(O.length>1?'появятся ':'появится ')+O.join(', ')+'.'); }
   else if(part==='how'){ if(rung>=3||long){ add(take(st.short,2,330)); if(st.how.length) add(take(st.how.filter(h=>!/^[A-Z][₀-₉]?\(/.test(h)),3,330)); }
     else if(rung===2){ add(take(st.short,3,430)); if(W.length||st.short!==G) add(take(W.length?W:G,1,220)); }
-    else { add(take(uniq(about.concat(G)),3,430)); const O=objs(st); if(O.length) S.push('Получить надо: '+O.join(', ')+'.'); S.push(pickOne(TRY,o.seed)); } }
-  else if(part==='chk'){ add(take(st.chk.length?st.chk:st.why,2,380)); S.push('Не сходится — вернись к построению этого шага и напиши мне, что куда легло.'); }
-  else if(part==='err'){ if(st.err.length) add(take(st.err,2,330)); else if(FX.mis&&FX.mis.length&&!st.chk.length) add([dot(FX.mis[0])]); if(st.err.length){ if(st.chk.length){ S.push('Чтобы не попасться, проверь: '+lc(st.chk[0])); used.push(st.chk[0]); } } else if(st.chk.length){ S.push('Чаще всего тут пропускают проверку.'); add(take(st.chk,2,330)); } }
-  else { if(j===k) S.push('Ты на шаге '+(k+1)+' из '+FX.n+quote(st.title)+'.'); add(take(G,2,380)); if(W.length) add(take(W,1,200)); if(j===k&&S.length<=3) S.push('Спроси «как», «почему» или «как проверить» — расскажу подробнее.'); }
-  return {text:S.join(' '), used}; }
+    else { add(take(uniq(about.concat(G)),3,430)); const O=objs(st); if(O.length) S.push('В итоге на чертеже '+(O.length>1?'появятся ':'появится ')+O.join(', ')+'.'); S.push(pickOne(TRY,o.seed)); } }
+  else if(part==='chk'){ add(take(st.chk.length?st.chk:st.why,2,380)); S.push('Не сходится — напиши, что куда легло, найдём ошибку.'); }
+  else if(part==='err'){ if(st.err.length) add(take(st.err,2,330)); else if(FX.mis&&FX.mis.length&&!st.chk.length) add([dot(FX.mis[0])]); if(st.err.length){ if(st.chk.length){ S.push('Поймать её легко: '+lc(st.chk[0])); used.push(st.chk[0]); } } else if(st.chk.length){ S.push('Чаще всего тут пропускают проверку.'); add(take(st.chk,2,330)); } }
+  else { add(take(G,2,380)); if(W.length) add(take(W,1,200)); if(j===k&&S.length<=3) S.push('Скажи, если расписать построение или проверку.'); }
+  return {text:tight(S,part==='how'?0.88:0).join(' '), used}; }
 
 /* «чему равно / сколько откладывать»: готового числа нет, есть путь к нему */
 const RX_MEAS=/(измер|снима|сними|отклад|отлож|расстоян|радиус|разност|длин|угол|угл|размер|катет|гипотенуз|высот|глубин|циркул|натуральн|координат)/i;
@@ -80,12 +83,12 @@ function again(FX,j,way,prev,rung,o){ const st=FX.steps[j], G=st.goal, W=st.why.
   /* сначала то, чего студент ещё не читал: «не понял» — это про прошлый ответ */
   const seenT=(o.seen||[]).map(low).join(' | '), was=s=>seenT.indexOf(low(s).replace(/[.!?]+$/,'').slice(0,60))>=0, ok=s=>s.length<=200&&s.length>=35;
   const main=core.find(s=>ok(s)&&!was(s))||other.find(s=>ok(s)&&!was(s))||core.find(ok)||core.find(s=>s.length<=200)||core[0];
-  if(way==='simple'){ if(!o.calm) S.push('Давай проще.'); put([main]); put(take(uniq(other.concat(core)).filter(s=>s!==main&&s.length<=200&&!was(s)),1,220)); S.push('На пальцах — '+lifeOf(st,main)+'.'); }
-  else if(way==='life'){ S.push('Представь: '+lifeOf(st,main).replace(/^это как /,'')+'.'); S.push('На чертеже то же самое:'); put(take(uniq([other[0],main]),2,330)); S[1]=S[1]+' '+lc(S.splice(2,1)[0]); }
-  else if(way==='order'){ const A=prev!=='why'&&rung>=3&&st.how.length?st.how.filter(h=>!/^[A-Z][₀-₉]?\(/.test(h)):prev==='why'?uniq(st.why.concat(G)):rung>=2?st.short:uniq(G.concat(W)); const T=take(A,3,400), P=['Сначала главное: ','Дальше: ','И ещё: ']; S.push('Разложу по порядку.'); T.forEach((s,i)=>{ S.push(P[i]+lc(s)); used.push(s); }); if(st.chk.length&&T.length<3){ S.push('В конце проверь: '+lc(st.chk[0])); used.push(st.chk[0]); } }
-  else if(way==='trap'){ S.push('Зайду с другой стороны — от того, на чём здесь спотыкаются.'); put(take(st.err.length?st.err:st.chk,1,300)); S.push('А как правильно: '+lc(main)); used.push(main); if(st.err.length&&st.chk.length){ S.push('Проверка: '+lc(st.chk[0])); used.push(st.chk[0]); } }
-  else if(way==='brief'){ S.push('Коротко:'); put([main]); S[0]=S[0]+' '+lc(S.pop()); }
-  else { S.push('Подробнее.'); put(take(uniq(core.concat(other)),3,430)); if(st.chk.length){ S.push('Проверить себя так: '+lc(st.chk[0])); used.push(st.chk[0]); } }
-  return {text:S.join(' '), used, way}; }
+  if(way==='simple'){ if(!o.calm) S.push('Давай проще.'); put([main]); put(take(uniq(other.concat(core)).filter(s=>s!==main&&s.length<=200&&!was(s)),1,220)); S.push(F.cap(lifeOf(st,main,seenT))+'.'); }
+  else if(way==='life'){ S.push(F.cap(lifeOf(st,main,seenT))+'.'); S.push('Здесь так же.'); put(take(uniq([other[0],main]),2,330)); }
+  else if(way==='order'){ const A=prev!=='why'&&rung>=3&&st.how.length?st.how.filter(h=>!/^[A-Z][₀-₉]?\(/.test(h)):prev==='why'?uniq(st.why.concat(G)):rung>=2?st.short:uniq(G.concat(W)); const T=take(A,3,400), T2=tight(T,0.8); S.push('Давай по порядку.'); T2.forEach((s,i)=>{ S.push(T2.length>1?(i+1)+') '+s:s); used.push(s); }); if(st.chk.length&&T2.length<3){ S.push('В конце проверь себя: '+lc(st.chk[0])); used.push(st.chk[0]); } }
+  else if(way==='trap'){ if(st.err.length){ S.push('Вот на чём тут спотыкаются: '+lc(st.err[0])); used.push(st.err[0]); } else S.push('Зайдём с другой стороны.'); put([main]); if(st.err.length&&st.chk.length){ S.push('Проверь себя: '+lc(st.chk[0])); used.push(st.chk[0]); } }
+  else if(way==='brief'){ put([main]); }
+  else { put(take(uniq(core.concat(other)),3,430)); if(st.chk.length){ S.push('Проверь себя: '+lc(st.chk[0])); used.push(st.chk[0]); } }
+  return {text:(way==='order'?S:tight(S,0.8)).join(' '), used, way}; }
 
 module.exports={step, value, again, wayOrder, lifeOf, CALM, WAYS, take, uniq, lc, quote, objs, pickOne};
