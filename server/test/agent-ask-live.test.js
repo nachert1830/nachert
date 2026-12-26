@@ -48,6 +48,24 @@ test('ступени: каждый следующий «как» — подро�
   const MEMO=require('../lib/agent/ask/sw/memo'), st=memoryStore(), m=MEMO.create({store:st, now:()=>1e12, ledger:{alias:x=>x}}); await m.put('s1',C,1,{j:1, parts:['why'], sh:['why'], objs:[], tm:[], rung:1, do:'build', n:0, lv:{a:'step', p:'why', j:1, l:'я живу по адресу', c:['текст студента'], w:['simple','чужое']}});
   const x=await m.get('s1',C,1); assert.deepEqual(x.lv,{a:'step', p:'why', j:1, l:null, c:[], w:['simple']}); });
 
+test('понятия нестрого: опечатки, порядок слов, сравнение; выдуманного нет; «шаг» — не «шаг резьбы»',()=>{ const TM=require('../lib/agent/ask/live/terms'), C=rk('csph',4636), rd=q=>P.read(q,{C, k:3, n:13, last:null, own:new Set(), cpt:TM});
+  for(const [x,t] of [['эпюор','Эпюр'],['меридеан','Меридиан'],['канкурирующие точки','Конкурирующие точки'],['натуралка','Натуральная величина'],['проецирующая прямая','Проецирующая прямая'],['линия наибольшего ската','Линия наибольшего наклона'],['ось проекций','Ось проекций']]) assert.ok(String((TM.find(x)||{}).title).startsWith(t),x);
+  for(const x of ['тельце бернулли','квазиконус','гиперболический параболоид','шаг','линия','теорема пифагора']) assert.equal(TM.find(x),null,x);
+  for(const q of ['линия связи что такое','что есть фронталь','определение меридиана','очерк это что','как понять проецирующая плоскость']) assert.equal((rd(q).cpts||[]).length,1,q); assert.equal(rd('чем отличается сечение от разреза').cpts.length,2); assert.equal(rd('о чем этот шаг').act,'step');
+  /* определения DEFS выписаны из вопросов теории базы: вопрос есть, ключевое слово названия в нём есть */
+  const KB=require('../lib/mm/kb.json').units; TM.DEFS.forEach(d=>{ const u=KB.find(x=>x.id===d.src); assert.ok(u,d.id); assert.ok(TM.toks(d.title).concat(...d.alt.map(TM.toks)).some(w=>low(u.title+' '+u.text).indexOf(TM.stem(w).slice(0,6))>=0),d.id); }); });
+
+test('быт, оргвопросы, математика — «не по курсу» и назад; непонятное — честно «не понял»; банк реплик различает виды',()=>{ const TM=require('../lib/agent/ask/live/terms'), B=require('../lib/agent/ask/live/bank'), C=rk('csph',4636), rd=q=>P.read(q,{C, k:3, n:13, last:null, own:new Set(), cpt:TM});
+  for(const q of ['когда дедлайн по дз','сколько баллов за это дз','сколько будет 15*8','реши x^2=4','как варить рис','кто такой наполеон','какой фильм глянуть']) assert.ok(/^(off|huh)$/.test(rd(q).act),q+' → '+rd(q).act);
+  for(const [q,a] of [['какие тут подводные камни','err'],['на чем основано','why'],['дай алгоритм','how'],['какая от этого польза','goal'],['суть в чём','what'],['какой признак что верно','chk']]) assert.equal(rd(q).part,a,q);
+  for(const [q,a] of [['чекни меня','need'],['закончил, что теперь','next'],['ещё раз и помедленнее','re'],['реши плиз','give'],['ясненько','ack']]) assert.equal(rd(q).act,a,q); assert.equal(rd('завтра экзамен, как это построить').part,'how');
+  for(const c in B.B) for(const q of B.B[c]) assert.ok(B.classify(q).s>0.99,q); });
+
+test('диалог на живых мелочах: «нормально» — не «нормаль», «а у нас она где», «чё за бета», совпадение точек, «а если не так»',async()=>{ const ask=agent(), D3=G.taskOf('dng3v2',1), D2=G.taskOf('dng2v8',1), FG=rk('fig',2087);
+  const [a,,c]=await ask(D3,5,['объясни нормально','что такое ось проекций','а у нас она где']); assert.doesNotMatch(a.text,/касательной плоскости/); assert.match(c.text,/ось|оси/); assert.notEqual(c.ui.ask.live.act,'huh');
+  const [b,p]=await ask(D2,5,['а чё за бета','это точно параллельно?']); assert.match(b.text,/β/); assert.doesNotMatch(p.text,/^Параллель —/);
+  const [e,x]=await ask(FG,2,["M'' и 1'' совпали, верно?",'а если не так сделать']); assert.match(e.text,/^Нет, неверно/); assert.ok(says(x.text,F.of(FG).steps[2].err)); const [w]=await ask(FG,2,['кто придумал начерталку']); assert.match(w.text,/не по курсу/i); });
+
 test('«сколько тут миллиметров» — не «не по курсу»; подпись в начале фразы не меняет регистр',async()=>{ const ask=agent();
   for(const [t,C] of TASKS){ const FX=F.of(C), L=new Set(); FX.steps.forEach(st=>st.objs.forEach(l=>L.add(l))); for(let k=0;k<FX.n;k++) for(const q of ['а сколько тут миллиметров','проверь меня','как себя проверить']){ const [r]=await ask(C,k,[q]); assert.doesNotMatch(r.text,/не по курсу/i,t+' '+q);
       for(const m of r.text.matchAll(/(?:^|[.:!?]\s+)([A-Za-z][₀-₉]*[′″])/g)){ const l=m[1], o=(l[0]===l[0].toUpperCase()?l[0].toLowerCase():l[0].toUpperCase())+l.slice(1), raw=JSON.stringify([C.q.cond,C.q.steps]).replace(/<[^>]+>/g,''); assert.ok(raw.indexOf(l)>=0||raw.indexOf(o)<0,t+' шаг '+(k+1)+': '+l+' вместо '+o); } } } });

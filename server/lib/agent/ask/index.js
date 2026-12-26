@@ -263,11 +263,11 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   const IMAP={build:'hint', concept:'explain', answer:'give', off:'off', explain:'explain', hint:'hint', lost:'confused', check:'check', show:'explain', site:'explain', other:'other'};
   /* живая речь (live/): короткие и разговорные реплики — по данным текущего шага, «проверь меня», «не понял», понятия, вне курса; РК3 и ДЗ. AGENT_LIVE=0 — выкл. */
   const LV=IN&&o.live!==false&&process.env.AGENT_LIVE!=='0'?require('./live').create({now}):null;
-  const LV_DO={off:'unknown', give:'refuse', check:'check', need:'check', concept:'concept'};
+  const LV_DO={off:'unknown', huh:'unknown', give:'refuse', check:'check', need:'check', concept:'concept'};
   async function liveMem(inp){ return memo?memo.get(inp.sid,inp.C,inp.k|0):null; }
   async function liveTurn(inp,d,mem,hard){ const C=inp.C, k=inp.k|0, sid=inp.sid, F=X.facts(C,k), cx=await ctxOf(sid,C,k,F);
     const a=LV.answer(inp,d,{mem, prev:cx.prev, p:cx.p, attempted:!!inp.attempted, hint:UI.LABELS[LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))]]},hard); if(!a||!a.text) return null;
-    const icx=ictx(C,k), u={intent:d.act==='give'?'give':d.act==='off'?'off':d.act==='check'||d.act==='need'?'check':d.act==='concept'?'define':d.act==='next'||d.act==='where'?'where':d.act==='re'?'confused':LV.PART_I[a.part]||'hint', fu:null, rep:false, strat:a.way||'plain', slots:{}, q:String(inp.text||''), plan:null, cands:[]};
+    const icx=ictx(C,k), u={intent:d.act==='give'?'give':d.act==='off'||d.act==='huh'?'off':d.act==='check'||d.act==='need'?'check':d.act==='concept'?'define':d.act==='next'||d.act==='where'?'where':d.act==='re'?'confused':LV.PART_I[a.part]||'hint', fu:null, rep:false, strat:a.way||'plain', slots:{}, q:String(inp.text||''), plan:null, cands:[]};
     if(d.act==='re'&&IN.miss) IN.miss(sid||'anon');
     const decision_id=did(), DO=LV_DO[a.act]||(a.do==='given'?'given':'build'), f=IN.finish(sid||'anon',u,{direct:true, text:a.text, do:DO, regen:()=>({text:a.text, variants:[]})},icx);
     let rung=Math.max(0,cx.prev); LV.keep(String(sid||'anon'),LV.F.of(C).key+'|'+k,f.text);
@@ -313,6 +313,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(o.mem&&sid&&base&&{hint:1, why:1, explain:1, define:1, confused:1}[u.intent]&&!u.fu&&dd==='build'){ try{ const F=X.facts(C,k), me=await o.mem.profile(sid,F,{topic:null}), pe=me?own(me,{do:'build', intent:'lost'},C,k,Math.max(0,r.rung|0),cx.labels):[];
       if(pe.length){ base=pe[0]+' '+base; r.ui&&(r.ui.ask=Object.assign({},r.ui.ask,{me:{past:true}})); } }catch(e){} }
     const f=IN.finish(sid,u,{text:base, do:dd},cx);
+    if(ld&&f.text) f.text=LV.polish(f.text);
     r.text=f.text; if(r.ui){ r.ui.text=f.text; r.ui.ask=Object.assign({},r.ui.ask,{ni:{by:u.by, strat:f.strat, fu:u.fu||null, rep:!!u.rep, fb, style:f.style!=null?f.style:undefined}}); }
     r.trace=Object.assign({},r.trace,{ni:{by:u.by, f:u.f, strat:f.strat, plan:f.plan, rub:u.rub||0}});
     return Object.assign(r,{intent:u.intent, reply_id:f.reply_id, suggest:f.suggest},f.style!=null?{style:f.style}:{}); }

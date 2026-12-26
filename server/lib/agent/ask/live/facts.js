@@ -26,7 +26,9 @@ function of(C){ const key=C.q.type+'|'+C.q.seed+'|'+(C.q.kind||''); if(memo.has(
 function secretsOf(C){ if(!C.site) return M.secrets(C); const have=new Set((String(C.q.cond).match(NUM)||[]).map(m=>Math.abs(num(m))));
   return [...new Set((String(C.q.ansText||'').match(NUM)||[]).map(m=>Math.abs(num(m))))].filter(v=>isFinite(v)&&!have.has(v)&&(v>=10||!Number.isInteger(v))); }
 function cleaner(C){ const S=secretsOf(C), hot=s=>(String(s).match(NUM)||[]).map(num).some(v=>S.some(a=>Math.abs(Math.abs(v)-Math.abs(a))<0.051||!C.site&&Math.abs(a)>=3&&Number.isInteger(v)&&Math.abs(Math.abs(v)-Math.abs(a))<0.55));
-  return {hot, clean:t=>sents(t).flatMap(cut).filter(s=>!hot(s))}; }
+  return {hot, clean:t=>sents(t).flatMap(cut).filter(s=>!hot(s)&&!EMPTY.test(s))}; }
+/* фразы без содержания: «Мы её уже построили.» */
+const EMPTY=/^Вспомни\s+теорему|^(Мы\s+)?(её|ее|его|их|она|он|они|это)?\s*(мы\s+)?уже\s+(построил\S*|построен\S*|найден\S*|есть)[.!]?$|^Мы\s+(её|ее|его|их)\s+уже\s+\S+[.!]?$/i;
 /* длинное перечисление через «;» — отдельными фразами */
 const cut=s=>s.length>230&&/;\s/.test(s)&&!/\([^)]*;[^)]*\)/.test(s)?s.split(/;\s+/).map(x=>x.trim()).filter(Boolean):[s];
 
