@@ -218,7 +218,9 @@ function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('
   if(ME.ctrl){ h+='<h3>Режим РК — подсказки ИИ и сообщения выключены на время контрольной</h3>'
     +(c?'<p><span class="pill'+(c.active?' on':'')+'">'+(c.active?'Идёт':'Запланирован')+'</span> '+esc(when(c.from))+' — '+esc(when(c.to))+' <button class="btn" id="coff">Выключить</button></p>':'')
     +'<div class="row"><label class="mut">Начало <input type="datetime-local" id="cfrom"></label><label class="mut">Минут <input type="number" id="cmin" value="90" min="10" max="360" style="width:90px"></label><button class="btn warn" id="con">Включить</button></div>'; }
+  h+='<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;min-height:44px"><input type="checkbox" id="own" style="width:20px;height:20px;flex:none;margin-top:2px"'+(g.own===false?'':' checked')+'><span><b>Сначала сам</b><br><span class="mut">Студенты группы строят ДЗ по шагам, готовый лист открывается после решения. Это порядок работы, а не защита: без входа сайт открыт всем.</span></span></label>';
   h+='</div>'; document.getElementById('ginfo').innerHTML=h;
+  var own=document.getElementById('own'); own.onchange=function(){ own.disabled=true; req('POST','/api/teacher/own',{gid:CUR,on:own.checked}).then(teacher).catch(fail); };
   if(ME.ctrl){ var on=document.getElementById('con'), offB=document.getElementById('coff');
     on.onclick=function(){ var f=document.getElementById('cfrom').value, from=f?new Date(f).getTime():0, m=+document.getElementById('cmin').value;
       if(!confirm('Выключить подсказки ИИ и сообщения для группы на '+m+' мин?')) return; req('POST','/api/teacher/ctrl',{gid:CUR,from:from||undefined,minutes:m}).then(teacher).catch(fail); };

@@ -139,7 +139,7 @@ function addGroup(name,initial=false){
 function info(g){
   const c=g.ctrl;
   return {...groupOf(g),code:g.code,createdAt:g.createdAt,members:count(g.students.length),
-    ctrl:c&&c.to>Date.now()?{...c,active:c.from<=Date.now()}:null};
+    ctrl:c&&c.to>Date.now()?{...c,active:c.from<=Date.now()}:null,own:g.own!==false};
 }
 function send(s,from,text,ctx=null,ts=Date.now()){
   const msg={id:'m'+s.msgs.length,ts,from,text:text.trim(),ctx};
@@ -173,6 +173,7 @@ async function req(method,path,b={},raw){
       return {teacher:true,k:5,ctrl:true,groups:groups.map(x=>({...info(x),
         unread:x.students.reduce((n,u)=>n+u.unread,0),named:x.students.filter(u=>u.namedAt).length}))};
     case 'POST /api/teacher/groups': return {ok:true,group:info(addGroup(b.name))};
+    case 'POST /api/teacher/own': g.own=!!b.on; return {ok:true,own:g.own};
     case 'POST /api/teacher/ctrl': {
       const from=Math.max(t-60000,b.from||t);
       if(!b.off&&!(b.minutes>=10&&b.minutes<=360)) throw Error('Длительность — от 10 до 360 минут.');

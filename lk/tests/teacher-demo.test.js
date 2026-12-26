@@ -117,6 +117,8 @@ test('Ответы всех маршрутов страницы совпадаю
   await compare('GET','/api/teacher/student?gid='+gid+'&uid=s1');
   await compare('POST','/api/teacher/ctrl',{gid,minutes:90});
   await compare('POST','/api/teacher/ctrl',{gid,off:true});
+  await compare('POST','/api/teacher/own',{gid,on:false});
+  await compare('POST','/api/teacher/own',{gid,on:true});
   await compare('POST','/api/teacher/announce',{gid,text:'Объявление'});
   await compare('GET','/api/teacher/inbox?gid='+gid);
   await compare('GET','/api/teacher/thread?gid='+gid+'&uid=s1');
