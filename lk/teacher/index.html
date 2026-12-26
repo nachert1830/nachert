@@ -69,6 +69,25 @@ ol.tl time{color:var(--mut);font-variant-numeric:tabular-nums} ol.tl .w{font-wei
 textarea{width:100%;min-height:90px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px/1.45 var(--sans);resize:vertical}
 .thl{display:grid;gap:6px} .thl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px var(--sans);cursor:pointer}
 .thl small{color:var(--mut);display:block;font-size:12px}
+#report{display:none}
+@page{size:A4 portrait;margin:16mm}
+@media print{
+  :root{color-scheme:light}
+  body{background:white;color:black}
+  /* Печатаем только сводку, в том числе при печати с клавиатуры. */
+  body>:not(.wrap),.wrap>:not(#app),#app>:not(#panel),#panel>:not(#report){display:none!important}
+  .wrap{padding:0;max-width:none}
+  #report{display:block;overflow-wrap:anywhere;font:12pt/1.4 var(--sans)}
+  #report h1{font-size:21pt;margin:2mm 0}
+  #report h2{font-size:15pt;margin:9mm 0 3mm;border-top:1pt solid;padding-top:3mm}
+  #report p{margin:2mm 0}
+  #report table{font-size:12pt;table-layout:fixed}
+  #report th,#report td{white-space:normal;padding:2mm 0;border-bottom:.5pt solid #777}
+  #report th:first-child{width:52%}
+  #report :is(th,td):not(:first-child){text-align:right}
+  #report .hid,#report small{color:black;font-size:10.5pt}
+  #report small{display:block;margin-top:3mm}
+}
 </style>
 </head>
 <body>
@@ -76,6 +95,7 @@ textarea{width:100%;min-height:90px;padding:10px;border-radius:12px;border:1px s
   <a href="../" class="back">‹ Кабинет</a>
   <div id="app"><p class="mut">Загрузка…</p></div>
 </div>
+<script src="week-report.js"></script>
 <script src="../config.js?v=5"></script>
 <script>
 (function(){ 'use strict';
@@ -201,10 +221,10 @@ function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('
     if(offB) offB.onclick=function(){ req('POST','/api/teacher/ctrl',{gid:CUR,off:true}).then(teacher).catch(fail); }; } }
 function P(){ return document.getElementById('panel'); }
 function loadPanel(){ var el=P(); el.innerHTML='<p class="mut">Считаю…</p>';
-  req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK)).then(function(p){ el.innerHTML=render(p); bindPanel(); }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
+  req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK)).then(function(p){ el.innerHTML=render(p); bindPanel(p); }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
 function render(p){ var h='<div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="mut">Неделя <select id="days">'
     +(p.avail||[]).map(function(w){ return '<option value="'+esc(w)+'"'+(w===p.week?' selected':'')+'>с '+esc(w.slice(8,10)+'.'+w.slice(5,7)+'.'+w.slice(0,4))+'</option>'; }).join('')+'</select></label></div>'
-    +'<button class="btn" id="csv">Скачать CSV</button></div>';
+    +'<button class="btn" id="printWeek">Распечатать неделю</button><button class="btn" id="csv">Скачать CSV</button></div>';
   h+='<div class="kpis" style="margin-top:10px"><div class="kpi"><b>'+p.members+'</b><span>вступили с согласием</span></div><div class="kpi"><b>'+C(p.active)+'</b><span>активны за неделю</span></div>'
     +'<div class="kpi"><b>'+C(p.ai.asks)+'</b><span>вопросов ИИ</span></div><div class="kpi"><b>'+C(p.ai.giveShare,pct)+'</b><span>просьб «дай ответ»</span></div></div>';
   h+='<p class="mut">Показываются только завершённые недели (пн–вс, МСК) и только студенты, вступившие до конца недели. Ячейка скрыта и тогда, когда в ней меньше 5 студентов без поимённого вида: иначе их можно было бы вычислить, вычтя поимённых.'
@@ -221,7 +241,7 @@ function render(p){ var h='<div class="row" style="justify-content:space-between
     +'<div><span>ИИ не дал ответ:</span> '+C(p.ai.refused)+'</div><div><span>Доля отказов:</span> '+C(p.ai.refusedShare,pct)+'</div></div></div>';
   h+='<h2>По неделям</h2>'+(p.weeks.length?'<div class="tbl"><table><thead><tr><th>Неделя с</th><th>Активны</th><th>Сверок</th><th>Верных</th><th>Вопросов ИИ</th></tr></thead><tbody>'
     +p.weeks.map(function(w){ return '<tr><td>'+esc(w.week)+'</td><td>'+C(w.active)+'</td><td>'+C(w.checks)+'</td><td>'+C(w.correct,pct)+'</td><td>'+C(w.aiAsks)+'</td></tr>'; }).join('')+'</tbody></table></div>':'<p class="mut">Пока нет данных.</p>');
-  h+=effect(p.effect);
+  h+=effect(p.effect)+'<article id="report"></article>';
   return h; }
 /* «Учит ли Мармелад» (ночной проход, server/lib/agent/effect): только агрегаты группы, 95 % ДИ и число студентов; ячейки < 5 скрыты */
 var EFM=[['lc','Ошибок на 3-м и дальше подходе к типу шага',1],['hint','Ступень подсказки на задачу (поздние подходы)',0],['fade','Насколько затухают подсказки',0],
@@ -237,7 +257,46 @@ function effect(e){ var h='<h2>Учит ли Мармелад</h2>';
       return '<tr><td>'+esc(x[1])+'</td><td>'+cell(c.on,f)+'</td><td>'+cell(c.ctl,f)+'</td><td>'+(d?esc(f(d.d))+' <span class="mut">['+esc(f(d.lo))+'; '+esc(f(d.hi))+']</span>':'—')+'</td></tr>'; }).join('')
     +'</tbody></table></div>';
   return h; }
-function bindPanel(){ var d=document.getElementById('days'); d.onchange=function(){ WEEK=d.value; loadPanel(); };
+function reportHTML(p,r,failed){
+  var demoNote=new URLSearchParams(location.search).get('demo')==='1'?'Пример. Студенты и числа вымышлены.':'';
+  var h='<strong>'+demoNote+'</strong><h1>Группа «'+esc(p.group.name)+'»</h1>'
+    +'<p>Неделя с '+esc(p.week.split('-').reverse().join('.'))+' · понедельник — воскресенье, МСК</p>';
+  if(p.changed) return h+'<h2>Мало данных</h2><p>Состав группы изменился. Числа за эту неделю скрыты.</p>';
+  h+='<h2>Где группа застряла</h2>';
+  if(r.hard.length) h+='<table><thead><tr><th>Тема</th><th>Не завершено</th><th>Шаг</th></tr></thead><tbody>'
+    +r.hard.map(function(t){ return '<tr><td>'+esc(t.topic)+'</td><td>'+C(t.dropShare,pct)+'</td><td>'+C(t.dropStep)+'</td></tr>'; }).join('')
+    +'</tbody></table>';
+  else h+='<p>Нет видимых незавершённых разборов или мало данных.</p>';
+  h+='<small>Для каждой темы делим число незавершённых разборов на все разборы за неделю. Показываем до трёх тем с наибольшей долей. Из доступных шагов выбираем тот, на котором остановилось больше всего студентов.</small>';
+  h+='<h2>Что стало лучше</h2>';
+  var b=r.best;
+  if(failed===undefined&&r.previous) h+='<p>Для сравнения с прошлой неделей используйте кнопку «Распечатать неделю» в сводке.</p>';
+  else if(failed) h+='<p>Не удалось загрузить предыдущую неделю.</p>';
+  else if(!b) h+='<p>Для сравнения с предыдущей неделей мало данных.</p>';
+  else if(b.points<=0) h+='<p>Среди тем, доступных для сравнения, доля верных сверок не выросла.</p>';
+  else h+='<p><b>'+esc(b.topic)+'</b></p><p>Неделей ранее — '+pct(b.from)+', за эту неделю — '+pct(b.to)+' (<b>+'+b.points+' п. п.</b>).</p>';
+  h+='<small>Доля верных сверок — число верных сверок по теме, делённое на все сверки по ней. Сравниваем две соседние недели. Показываем наибольший рост в процентных пунктах.</small>';
+  return h+'<h2>Просьбы дать готовый ответ</h2><p><b>'+C(p.ai.giveShare,pct)+'</b></p>'
+    +'<small>Число просьб дать готовый ответ делим на число вопросов к ИИ за неделю, включая повторные.</small>'
+    +'<h2>Как читать отчёт</h2><p>«Мало данных» означает, что число скрыто или данных для расчёта нет. Скрываем ячейки, если в них меньше 5 студентов или по ним можно узнать данные отдельных студентов.</p>';
+}
+function bindPanel(p){
+  var btn=document.getElementById('printWeek'), report=document.getElementById('report');
+  var summary=weekReport(p);
+  report.innerHTML=reportHTML(p,summary);
+  btn.onclick=async function(){
+    btn.disabled=true; btn.textContent='Готовим отчёт…';
+    var prev=null, failed=false, week=summary.previous;
+    if(week){
+      try{ prev=await req('GET','/api/teacher/panel?gid='+encodeURIComponent(p.group.gid)+'&week='+encodeURIComponent(week)); }
+      catch(e){ failed=true; }
+    }
+    if(!btn.isConnected) return;
+    report.innerHTML=reportHTML(p,weekReport(p,prev),failed);
+    btn.disabled=false; btn.textContent='Распечатать неделю';
+    window.print();
+  };
+  var d=document.getElementById('days'); d.onchange=function(){ WEEK=d.value; loadPanel(); };
   document.getElementById('csv').onclick=function(){ req('GET','/api/teacher/export?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK),null,true).then(function(b){
     var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='group-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }).catch(fail); }; }
 
