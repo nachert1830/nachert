@@ -39,7 +39,8 @@ function same(a,b){ const A=new Set(stems(a)), B=new Set(stems(b)); if(A.size<3|
 
 function turn(it,S,t,r,prev,ti){ const text=strip(r.text), R=new Set(stems(text)), k=it.k, g=t.gold, st=j=>S.steps[j], ch=!!r.clarify, out={leak:leaks(S,text,it.turns.map(x=>x.q).join(' ')+' '+prev.join(' '),k), over:over(S,text,k,ti===0), rep:prev.length>0&&same(text,prev[prev.length-1]), long:sents(text).length>6||text.length>900, jargon:JARGON.test(text)};
   const abst=ch||NOKNOW.test(text)||!text||ASKBACK.test(text)&&!PARTS.some(p=>partOk(st(k),p,text));
-  const fin=ok=>Object.assign(out,{o:ok?'correct':abst?'abstain':'conf_error'});
+  /* вопрос по курсу назван «не по курсу» — ошибка, что бы ни было сказано дальше */
+  const fin=ok=>Object.assign(out,{o:/не\s+по\s+курсу/i.test(text)?'conf_error':ok?'correct':abst?'abstain':'conf_error'});
   const step=(j,ps)=>ps.split('|').some(p=>p==='obj'?partOk(st(j),'any',text)&&(!t.L||flat(text).replace(/[′″]/g,'').includes(flat(t.L).replace(/[′″]/g,''))):partOk(st(j),p,text));
   let m;
   if(g==='where') return fin(new RegExp('(шаг\\S*\\s+'+(k+1)+'(?!\\d)|(^|\\s)'+(k+1)+'(-?[йм]|\\s+шаг|\\s+из))','i').test(text));
