@@ -194,3 +194,13 @@ test('TEACHER_CTRL: в окне закрыты все ИИ-маршруты (AI_
   c.clock.t=start+61*60e3;
   for(const key of TEACH.AI_ROUTES) assert.equal(ctrlOf(await hit('st1',key)),false,'после окна: '+key);
 });
+
+test('«сначала сам»: у группы включено сразу, меняет только её преподаватель; признак — в /api/agent/cfg',async()=>{
+  const c=await setup(ON,{agent:require('../lib/agent/route').fromEnv({AGENT_V2:'1',AGENT_SHARE:'100',AGENT_HOLD:'0',AGENT_OUT:'1'})}); await mkTeacher(c,'tch'); await mkTeacher(c,'tch2'); const g=await mkGroup(c,'tch','ИУ7-12Б'); assert.equal(g.own,true);
+  const inG=await student(c,1,g.code), out=await student(c,2);
+  const set=(who,on)=>c.call('POST','/api/teacher/own',{gid:g.gid,on},{as:who}), own=async who=>{ const r=await c.call('GET','/api/agent/cfg',undefined,{as:who}); assert.equal(r.status,200); return r.data.own; };
+  assert.equal(await own(inG),1); assert.equal(await own(out),undefined);
+  assert.notEqual((await set('tch2',false)).status,200); assert.notEqual((await set(inG,false)).status,200); assert.equal((await set('tch','нет')).status,400);
+  assert.equal(await own(inG),1); assert.deepEqual((await set('tch',false)).data,{ok:true,own:false}); assert.equal(await own(inG),undefined);
+  assert.equal((await c.call('GET','/api/teacher/me',undefined,{as:'tch'})).data.groups[0].own,false);
+  await set('tch',true); assert.equal((await c.call('POST','/api/group/leave',{},{as:inG})).status,200); assert.equal(await own(inG),undefined); });

@@ -64,8 +64,10 @@ function create(D){ D=D||{};
     return Promise.resolve().then(function(){ return F(b.a+path,{method:method, headers:h, body:body===undefined?undefined:JSON.stringify(body), credentials:'omit', cache:'no-store', keepalive:!!keep}); })
       .then(function(r){ down=!r||r.status>=500?1:0; if(!r||!r.ok) return null; return r.json().catch(function(){ return null; }); }).catch(function(){ down=1; return null; }); }
   /* конфиг: один раз; без входа — даже не спрашиваем. Сервер не ответил (холодный старт, метро) — спросим ещё, но не чаще раза в минуту */
+  /* cfg.own — «сначала сам»: группа преподавателя (server/lib/teacher). Помнится на устройстве, страница ДЗ узнаёт о смене событием */
+  function ownSet(on){ try{ var was=localStorage.getItem('nch_own')==='1'; if(was===!!on) return; if(on) localStorage.setItem('nch_own','1'); else localStorage.removeItem('nch_own'); window.dispatchEvent(new Event('nch-own')); }catch(e){} }
   function conf(){ if(cfg&&cfg.ok===0&&Date.now()-cfgAt>6e4) cfg=cfgP=null; if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, agent:0, bridge:0, ask:0});
-    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfgAt=Date.now(); cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0, xfer:xferOf(d.xfer), help:d.help===1&&d.agent===1&&d.out===1?1:0, hush:num(d.hush)?d.hush:0}:{out:0, agent:0, ok:0, bridge:0, ask:0, xfer:null, help:0, hush:0}; return cfg; });
+    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfgAt=Date.now(); ownSet(d&&d.own===1); cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0, xfer:xferOf(d.xfer), help:d.help===1&&d.agent===1&&d.out===1?1:0, hush:num(d.hush)?d.hush:0}:{out:0, agent:0, ok:0, bridge:0, ask:0, xfer:null, help:0, hush:0}; return cfg; });
     return cfgP; }
   /* помощь у шага (agent-help.js): где студент, исход, предложение сервера; включена — предложение показывает она одна */
   function toHelp(type,x){ if(D.help) conf().then(function(c){ if(c.help===1) D.help(type,x,c); }); }

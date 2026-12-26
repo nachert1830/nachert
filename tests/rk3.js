@@ -26,8 +26,8 @@ function fakeYk(){ const P={}, YK='https://api.yookassa.ru/v3'; let n=0;
   return {P,net:async(url,o)=>{ if(url===YK+'/payments'&&o.method==='POST'){ const b=JSON.parse(o.body), id='pay-ui-'+String(++n).padStart(6,'0'); P[id]={id,status:'pending',paid:false,amount:b.amount,metadata:b.metadata,body:b};
       return {status:200,json:{id,status:'pending',confirmation:{type:'redirect',confirmation_url:'https://yoomoney.ru/checkout/'+id}}}; }
     if(url.startsWith(YK+'/payments/')){ const x=P[url.split('/').pop()]; return x?{status:200,json:x}:{status:404,json:{}}; } return null; }}; }
-async function rk3Server(page,siteUrl){ const {club}=require('../server/test/helpers'), RK3S=require('../server/lib/rk3'), PAY=require('../server/lib/pay');
-  const Y=fakeYk(), site=siteUrl.replace(/\/$/,''), c=club({cfg:{openSignup:true,rk3:RK3S.fromEnv({}),pay:PAY.fromEnv({YOOKASSA_SHOP_ID:'1',YOOKASSA_SECRET:'s'}),fronts:['http://localhost:8787',site]},net:Y.net});
+async function rk3Server(page,siteUrl,env){ const {club}=require('../server/test/helpers'), RK3S=require('../server/lib/rk3'), PAY=require('../server/lib/pay');
+  const Y=fakeYk(), site=siteUrl.replace(/\/$/,''), c=club({cfg:{openSignup:true,rk3:RK3S.fromEnv(env||{}),pay:PAY.fromEnv({YOOKASSA_SHOP_ID:'1',YOOKASSA_SECRET:'s'}),fronts:['http://localhost:8787',site]},net:Y.net});
   await c.owner(); const code=(await c.call('POST','/api/admin/rk3/codes',{seats:5},{as:'owner'})).data.codes[0].code;
   /* сессии создаются с User-Agent этого браузера — как при настоящем входе (сессия с доступом к РК3 привязана к браузеру, аудит п. 2) */
   const UA=await page.evaluate(()=>navigator.userAgent);

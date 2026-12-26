@@ -14,7 +14,7 @@
        имён, lid, почты, текстов вопросов и сырых событий в ответах и CSV нет;
      • каждый просмотр панели, выгрузка CSV и включение/выключение режима РК пишутся в журнал (видит админ) — 152-ФЗ, EU AI Act ст. 12.
    Хранение — существующая таблица ag_ix (h, r), новых таблиц и шагов развёртывания нет:
-     'tg|ГРУППА'   r '0'      — группа {gid, name, owner, code, createdAt, createdBy, ctrl:{from,to,by,at}|null}
+     'tg|ГРУППА'   r '0'      — группа {gid, name, owner, code, createdAt, createdBy, ctrl:{from,to,by,at}|null, own — «сначала сам» (нет поля — да)}
      'tgc|КОД'     r '0'      — код → группа
      'tgt|ПРЕП'    r ГРУППА   — группы преподавателя
      'trole|ID'    r '0'      — роль teacher (выдаёт админ)
@@ -181,7 +181,7 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
   const ltOf=(m,keep,t)=>{ const o={}; keep.forEach(l=>{ o[l]=+(m&&m.lt&&m.lt[l])||(m&&(m.lids||[]).indexOf(l)>=0?joinT(m):t); }); return o; };
   const members=async gid=>(await query('tgm|'+gid)).filter(m=>m&&m.cv===CONSENT_VER&&m.at);
   const ctrlNow=(g,t)=>!!(cfg.ctrl&&g&&g.ctrl&&g.ctrl.from<=t&&t<g.ctrl.to);
-  const pubGroup=async(g,t)=>({gid:g.gid, name:g.name, code:g.code, createdAt:g.createdAt, members:less((await members(g.gid)).length,k),
+  const pubGroup=async(g,t)=>({gid:g.gid, name:g.name, code:g.code, createdAt:g.createdAt, members:less((await members(g.gid)).length,k), own:g.own!==false,
     ctrl:cfg.ctrl?(g.ctrl&&g.ctrl.to>t?{from:g.ctrl.from,to:g.ctrl.to,active:ctrlNow(g,t)}:null):undefined});
   async function leave(uid){ const cur=await get('tmu|'+uid); if(cur){ await dropThread(store,cur.gid,uid); await del('tgm|'+cur.gid,uid); await del('tmu|'+uid); } return cur; }
 
@@ -239,6 +239,9 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
   A['GET /api/teacher/export']=async(req,S)=>{ const q=req.query||{}, g=await myGroup(S,String(q.gid||'')), week=weekQ(q); await limit('tcsv',S.user.id,30,3600);
     await audit(S,g.gid,'csv',{week}); const csv=toCsv(await data(g,week));
     return {statusCode:200, headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="group-'+mskDate(now())+'.csv"','Cache-Control':'no-store'}, body:csv}; };
+  A['POST /api/teacher/own']=async(req,S)=>{ const b=body(req), g=await myGroup(S,String(b.gid||'')); await limit('town',S.user.id,30,3600);
+    if(typeof b.on!=='boolean') fail(400,'Нужно on: true или false.'); await audit(S,g.gid,b.on?'own_on':'own_off'); const cur=await get('tg|'+g.gid); await put(Object.assign({},cur||g,{own:b.on}));
+    return json(200,{ok:true,own:b.on}); };
   if(cfg.ctrl) A['POST /api/teacher/ctrl']=async(req,S)=>{ const b=body(req), g=await myGroup(S,String(b.gid||'')), t=now(); await limit('tctl',S.user.id,30,3600);
     if(b.off===true){ await audit(S,g.gid,'ctrl_off',{was:g.ctrl?{from:g.ctrl.from,to:g.ctrl.to}:null}); await put(Object.assign({},g,{ctrl:null})); return json(200,{ok:true,ctrl:null}); }
     const from=Number.isFinite(+b.from)&&+b.from>0?Math.max(t-60e3,+b.from):t, min=parseInt(b.minutes,10);
@@ -338,7 +341,9 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
   async function blocked(uid){ if(!cfg.ctrl||!uid) return null; const cur=await get('tmu|'+uid); if(!cur) return null;
     const g=await get('tg|'+cur.gid), t=now(); return ctrlNow(g,t)?{to:g.ctrl.to}:null; }
   const ctrlMsg=b=>'Сейчас у твоей группы контрольная: преподаватель на это время выключил подсказки ИИ. Мармелад снова будет рядом после '+mskHM(b.to)+' (МСК). Удачи — ты справишься!';
-  return {blocked, ctrlMsg, ctrlOn:!!cfg.ctrl, forget:leave}; }
+  /* «сначала сам»: студент группы строит ДЗ по шагам сам, чистовик — после (new/index.html, dzPage). По умолчанию включено */
+  async function own(uid){ const cur=uid&&await get('tmu|'+uid), g=cur&&await get('tg|'+cur.gid); return !!(g&&g.own!==false); }
+  return {blocked, own, ctrlMsg, ctrlOn:!!cfg.ctrl, forget:leave}; }
 
 /* удаление аккаунта: членство в группе (без флага — ничего не найдётся) */
 async function forget(store,uid){ try{ const cur=await store.get(IX,{h:'tmu|'+uid,r:'0'}); if(cur){ await dropThread(store,cur.gid,uid); await store.del(IX,{h:'tgm|'+cur.gid,r:uid}); await store.del(IX,{h:'tmu|'+uid,r:'0'}); } }catch(e){} }

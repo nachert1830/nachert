@@ -873,6 +873,9 @@ function createApp(o){
      гость (без входа) группы не имеет — ему не мешаем (остаточный риск в docs/agent/RISKS.md) */
   const teach=TEACH.register(R,A,D,{store,now,fail,body,json:H.json,limit,cfg:cfg.teacher||{}});
   if(teach) effHooks.rk=teach.blocked;
+  /* «сначала сам» (группа преподавателя): признак уходит в ответе /api/agent/cfg — лишних запросов со страницы нет */
+  if(teach&&A['GET /api/agent/cfg']){ const cfg0=A['GET /api/agent/cfg']; A['GET /api/agent/cfg']=async(req,S)=>{ const r=await cfg0(req,S);
+    try{ if(r.statusCode===200&&await teach.own(S.user.id)) return H.json(200,Object.assign(JSON.parse(r.body),{own:1})); }catch(e){} return r; }; }
   if(teach&&teach.ctrlOn){
     const stop=b=>H.json(403,{error:teach.ctrlMsg(b),ctrl:true,until:b.to});
     for(const key of TEACH.AI_ROUTES){

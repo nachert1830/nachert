@@ -1,0 +1,25 @@
+name: Границы задачи
+# PR строителя и проверяющего (docs/tasks) — только свои файлы: tools/tasks/guard.js. Правила берутся из main, а не из самого PR.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+jobs:
+  guard:
+    if: ${{ !startsWith(github.head_ref, 'claude/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Свои ли файлы
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE:tools/tasks/guard.js" > "$RUNNER_TEMP/guard.js"
+          node "$RUNNER_TEMP/guard.js" "$BASE"

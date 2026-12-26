@@ -8,7 +8,8 @@ async function grab(){ const srv=await new Promise(res=>{ const s=http.createSer
     if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){ r.writeHead(404); return r.end(); } r.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'application/octet-stream'}); r.end(fs.readFileSync(p)); }).listen(0,'127.0.0.1',()=>res(s)); });
   const base='http://127.0.0.1:'+srv.address().port+'/', {chromium}=require('playwright'), br=await chromium.launch(), page=await br.newPage({viewport:{width:390,height:844}});
   try{ await page.addInitScript(()=>{ try{ localStorage.setItem('nch-preview-ok','1'); localStorage.removeItem('rk3_snap'); if(navigator.serviceWorker) navigator.serviceWorker.register=()=>new Promise(()=>{}); }catch(e){} });
-    await require(path.join(ROOT,'tests','rk3.js'))._srv(page,base); await page.goto(base+'new/#/ng/rk3'); await page.waitForTimeout(2500);
+    await require(path.join(ROOT,'tests','rk3.js'))._srv(page,base,{RK3_OPEN:'on'});   /* на сайте подготовка открыта всем (15.12) — снимок без «купить» */
+    await page.goto(base+'new/#/ng/rk3'); await page.waitForTimeout(2500);
     return await page.evaluate(()=>{ const v=document.getElementById('view'); return v.dataset.snap?'':v.innerHTML; }); }
   finally{ await br.close(); srv.close(); } }
 const clean=h=>h.replace(/ style="height:[^"]*"/g,'').replace(/\n\s+/g,'\n');
