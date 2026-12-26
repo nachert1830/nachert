@@ -18,7 +18,8 @@ async function run([D,part]){ const H=await stand({device:D}), bad=[], ok=[]; le
       const top=document.elementFromPoint(x,y); if(!top) continue; if(!mine&&top.closest('.agh')&&!b.contains(top)) out.push('закрыта кнопка страницы: '+(b.innerText||b.className).slice(0,30));
       if(mine){ const sc=b.closest('.pl-scroll,.rkp-solt'), s=sc&&sc.getBoundingClientRect(); if(s&&(y>s.bottom||y<s.top)) continue; if(!top.closest('.agh')) out.push('закрыта кнопка помощи «'+b.innerText+'»: '+(top.className||top.tagName)); } }
     if(document.documentElement.scrollWidth>innerWidth+1) out.push('горизонтальная прокрутка'); return out; });
-  const look=async n=>{ const s=await ui(); texts.push(s); const c=await clear(); t(!c.length,n+': '+(c[0]||'ничего не закрыто')); if(shots) await H.page.screenshot({path:path.join(shots,D+part+'-'+String(++no).padStart(2,'0')+'-'+n+'.png')}); return s; };
+  const look=async n=>{ const s=await ui(); texts.push(s); let c=await clear(); for(let i=0;i<5&&c.length;i++){ await w(200); c=await clear(); }   /* окно могло ещё появляться: перекрытие считается, если держится секунду */
+    t(!c.length,n+': '+(c[0]||'ничего не закрыто')); if(shots) await H.page.screenshot({path:path.join(shots,D+part+'-'+String(++no).padStart(2,'0')+'-'+n+'.png')}); return s; };
   const press=async s=>{ await H.page.click(s,{timeout:4000}); await w(200); await H.tick(400); await w(120); };
   const until=async(re,n)=>{ for(let i=0;i<20;i++){ if(re.test(await ui())) return t(true,n); await w(100); if(i%5===4) await H.tick(300); } return t(false,n+' — на экране: «'+(await ui()).slice(0,160)+'»'); };
   const here=()=>H.page.evaluate(()=>Marmelad.here()), here0=async()=>{ const h=await here(); if(h) tasks.add(h.t+':'+h.seed); return h; }, tasks=new Set();
