@@ -16,6 +16,11 @@ window.LOWEND=(function(){try{var n=navigator,c=n.connection||{};return !!(c.sav
 <!-- 07.12: шрифты первого экрана (русские буквы: текст и заголовки) — сразу, параллельно со стилями, а не после их разбора -->
 <link rel="preload" href="../fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/geologica-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* 25.12, скорость (DZSNAP): открыт вариант ДЗ по начерту (#/ng4/9) на телефоне — готовый первый экран варианта (dz/ng/snap, снимает
+   dz/ng/make-snap.js) запрашивается сразу, вместе со стилями. Не нужен, если разбор откроется с сохранённого шага или в другом оформлении чертежей */
+(function(){try{var h=location.hash,m=/^#\/(ng[1-5])\/(\d+)$/.exec(h);if(!m||innerWidth>=900||!window.fetch||/[?&]ds=/.test(location.search)||!/^a?$/.test(localStorage.getItem('nch_ds')||''))return;
+var p=null;try{p=(JSON.parse(localStorage.getItem('plpos')||'{}')||{})[h];}catch(e){}if(p&&(p.k>0||p.pi>0))return;
+window.DZSNAP={h:h,p:fetch('../dz/ng/snap/'+m[1]+'-'+m[2]+'.html').then(function(r){return r.ok?r.text():'';}).catch(function(){return '';})};}catch(e){}})();</script>
 <script>/* тема до первой отрисовки, чтобы не было вспышки светлой */try{var t=JSON.parse(localStorage.getItem('nch2_theme'));if(t!=='light'&&t!=='dark')t='dark';   /* копия /new/: тёмная тема — основная */document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>/* 05.12: ключ устройства (критика п. 18) — случайный, хранится в этом браузере; ко всем запросам к API кабинета — заголовок x-dev-key.
  Сессия с доступом к РК3 привязана к нему, а не к User-Agent: «версия для ПК» больше не выкидывает */
@@ -5821,7 +5826,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=59">
-<link rel="stylesheet" href="loader.css?v=5"><script src="pii.js?v=2"></script><script src="loader.js?v=4"></script>
+<link rel="stylesheet" href="loader.css?v=6"><script src="pii.js?v=2"></script><script src="loader.js?v=4"></script>
 <link rel="stylesheet" href="rk3sale.css?v=12">
 </head>
 <body>
@@ -5846,6 +5851,10 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <div id="liveBar" hidden></div>
 
 <main id="view" tabindex="-1"></main>
+<script>/* DZSNAP: снимок варианта ДЗ — в #view, если приложение ещё не нарисовало страницу само; касание «Начать» до загрузки кода запоминается */
+(function(){var D=window.DZSNAP,v=document.getElementById('view');if(!D||!v)return;D.p.then(function(t){try{
+if(t.indexOf('dzPl')<0||v.children.length||location.hash!==D.h)return;v.innerHTML=t;v.dataset.snap='dz';document.body.classList.add('inplayer');
+v.addEventListener('click',function(e){if(v.dataset.snap==='dz'&&e.target.closest&&e.target.closest('.pl-next'))D.tap=1;});}catch(e){}});})();</script>
 <!-- 05.12, скорость (критика п. 5): план РК3 рисуется сразу, пока докачивается остальная страница (≈ 1,1 МБ сжатого кода ниже).
      Снимок — последний план этого браузера (localStorage rk3_snap, пишет hubView) или встроенный гостевой (tools/rk3-snap.js;
      tests/rk3.js сверяет его с живым планом). Ссылки снимка — обычные адреса: касание до загрузки откроет нужный шаг, как только
@@ -8700,8 +8709,8 @@ return {has,html,bind,SPEC,ans3};
 <script src="../dz/ng/3/solver.js"></script>
 <script src="../dz/ng/4/variants.js"></script>
 <script src="../dz/ng/4/method.js"></script>
-<script src="../dz/ng/4/surf.js"></script>
-<script src="../dz/ng/4/solver.js"></script>
+<script src="../dz/ng/4/surf.js?v=2"></script>
+<script src="../dz/ng/4/solver.js?v=2"></script>
 <script src="../dz/ng/5/variants.js"></script>
 <script src="../dz/ng/5/method.js"></script>
 <script src="../dz/ng/5/solver-cone.js"></script>
@@ -26158,7 +26167,10 @@ function objectsOf(part,tt){ if(!part) return []; if(OBJ.has(part)) return OBJ.g
       :'Прямая '+o.name+(o.kind?' — '+o.kind:'')+'. '+when+why; });
   OBJ.set(part,out); return out; }
 const pubObj=o=>({id:o.id,type:o.type,name:o.name,step:o.step,kind:typeof o.kind==='object'?o.kind.code:o.kind||null,plane:o.plane||null,text:o.text});
-function has(part){ if(part&&typeof part.surf3==='function') return true; try{ const all=PLAYER.scene(part,(part.steps||[]).length).items, m=model(all); return Object.keys(m.pts).length>=2||m.segs.length>=2; }catch(e){ return false; } }
+function has(part){ if(part&&typeof part.surf3==='function') return true; try{ const all=PLAYER.scene(part,(part.steps||[]).length).items, none=all.filter(i=>!i||i.t!=='mesh3');
+  /* 25.12, скорость: вопрос только «есть ли 3D» — сетки тел (mesh3) для него не строим; чаще всего хватает подписанных точек */
+  if(Object.keys(model(none.filter(i=>i&&i.t==='pt'),none).pts).length>=2) return true;
+  const m=model(none); return Object.keys(m.pts).length>=2||m.segs.length>=2; }catch(e){ return false; } }
 /* ── окно ──
    Управление: один палец/мышь — вращать (с инерцией); два пальца — зум и сдвиг; колесо — зум к курсору;
    двойное касание — исходный вид. Кнопки «Объём / Спереди / Сверху» плавно поворачивают модель:
@@ -31521,7 +31533,7 @@ return {open,corner};
 
 </script>
 
-<script src="honesty.js?v=4"></script><script src="mm/talk.js?v=1"></script><script src="brain.js?v=8"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=8"></script><script src="mm/scene.js?v=2"></script><script src="mm/smart.js?v=3"></script><script src="mm/engine.js?v=30"></script><script src="mm/dialog.js?v=3"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=3"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=5"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=3"></script><script src="ring.js?v=7"></script>
+<script src="honesty.js?v=4"></script><script src="mm/talk.js?v=3"></script><script src="mm/ways.js?v=1"></script><script src="brain.js?v=8"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=8"></script><script src="mm/scene.js?v=2"></script><script src="mm/smart.js?v=3"></script><script src="mm/engine.js?v=33"></script><script src="mm/dialog.js?v=3"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=3"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=7"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=3"></script><script src="ring.js?v=7"></script>
 <script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=8"></script><script src="prepdz.js?v=6"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
@@ -31664,13 +31676,13 @@ function parseHash(h){
   const s=['ng','ig','kg','epure','part','about','author','privacy','consent','topic','me','dz','rk','live','ask','prep','method','honesty','teach','offline','cab','pro'].includes(p[0])?p[0]:'home';
   return {s,tab:p[1]||null,item:p[2]||null,sub:p[3]||null,extra:p[4]||null};
 }
-function nav(h){ if(location.hash!==h){ try{ location.hash=h; }catch(e){} } route(); }
+function nav(h){ if(location.hash!==h){ try{ location.hash=h; }catch(e){} if(window.__lz&&!__lz.ok()) return; } route(); }   /* __lz (сборка, поздние части): код раздела ещё в пути — страницу отрисует hashchange, когда он придёт */
 /* переадресация с несуществующего адреса: заменяем запись истории, чтобы «Назад» не возвращал на битый адрес */
 function redir(h){ try{ history.replaceState(null,'',h); }catch(e){ try{ location.replace(h); }catch(e2){} } REDIR=true; route(); REDIR=false; }
 function route(){
   const h=location.hash||'#/';
   if(h===CURH) return;
-  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!(vv.dataset.snap==='home'?/^#\/?$/:/^#\/ng\/rk3\/?$/).test(h)){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана, снимок главной — только для главной */
+  { const vv=document.getElementById('view'); if(vv&&vv.dataset.snap&&!(vv.dataset.snap==='dz'?window.DZSNAP&&DZSNAP.h===h:(vv.dataset.snap==='home'?/^#\/?$/:/^#\/ng\/rk3\/?$/).test(h))){ delete vv.dataset.snap; vv.innerHTML=''; } }   /* снимок плана РК3 — только для плана, снимок главной — только для главной */
   if(CURH!=null) SCR[CURH]=window.scrollY;
   const prev=CURH; CURH=h;
   const r=parseHash(h), pop=POP;
@@ -32712,10 +32724,10 @@ const SXART=(function(){
     CUR.forEach(cu=>{ let seg=[]; const flush=()=>{ if(seg.length>1){ ctx.lineCap='round'; ctx.beginPath(); seg.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p)); ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.lineWidth=6*lw; ctx.stroke(); ctx.strokeStyle='#e0202e'; ctx.lineWidth=3.4*lw; ctx.stroke(); } seg=[]; };
       cu.forEach(o=>{ if(vis(o.nc)>-.2&&vis(o.ny)>-.05) seg.push(pr(rot(o.p))); else flush(); }); flush(); }); }
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, TH0=.18;
-  function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false; const t0=performance.now();
+  function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false,t0=performance.now();
     const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
     const th=t=>TH0+.42*Math.sin(2*Math.PI*((t-t0)/1000)/T);   /* покачивается ±24°: обе кривые всё время на виду */
-    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,th(t)); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,th(t)); } if(window.STILL&&STILL.hold(p=>{ t0+=p; if(seen&&!raf) raf=requestAnimationFrame(draw); })) return; if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,TH0);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,th(performance.now())); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
@@ -32766,7 +32778,7 @@ const IG5ART=(function(){
   const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function mount(cv){ if(cv.dataset.on) return; cv.dataset.on='1'; let raf=0,seen=false,t0=performance.now();
     const size=()=>{ const b=cv.getBoundingClientRect(), d=Math.min(window.LOWEND?1:1.5,devicePixelRatio||1); cv._d=d; cv.width=Math.max(10,Math.round(b.width*d)); cv.height=Math.max(10,Math.round(b.height*d)); };
-    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); } if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
+    let last=-1e9; const draw=t=>{ raf=0; if(!cv.isConnected) return; if(HCFRAME(t,last)){ last=t; frame(cv,-.5+2*Math.PI*((t-t0)/1000)/T); } if(window.STILL&&STILL.hold(p=>{ t0+=p; if(seen&&!raf) raf=requestAnimationFrame(draw); })) return; if(seen&&!RM&&document.visibilityState==='visible') raf=requestAnimationFrame(draw); };
     size(); frame(cv,-.5);
     if('ResizeObserver' in window) new ResizeObserver(()=>{ size(); if(!raf) frame(cv,-.5+2*Math.PI*((performance.now()-t0)/1000)/T); }).observe(cv);
     if('IntersectionObserver' in window) new IntersectionObserver(es=>{ seen=es[0].isIntersecting; if(seen&&!raf) raf=requestAnimationFrame(draw); }).observe(cv); else { seen=true; raf=requestAnimationFrame(draw); }
@@ -33422,6 +33434,8 @@ function dzVariant(v,d,n,extra){
   const miss=html=>{ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+' · вариант '+n)+html}); return d.label+' · вариант '+n; };
   if(!d.V||!d.V[n]) return miss(`<div class="box warn">Нет варианта ${n}. <a href="${HDZ()}">Впиши свой вариант</a></div>`);
   if(!DZR.has(d.id,n)) return miss(`<div class="box warn"><h4>${vesc(d.label)}, вариант ${n}</h4>Решатель для типа «${vesc(t.name)}» ещё в работе. Пока — <a href="${HDZ(d.id,'how')}#m-${t.code}">как решать этот тип</a>${d.examples&&d.examples[t.code]?` и <a href="${HDZ(d.id,'ex',t.code)}">пример по шагам</a>`:''}.</div>`);
+  if(!dzLater.go&&(v.dataset.snap==='dz'||(d.ready&&!d.ready(n)))) return dzLater(v,d,n,mode);
+  delete v.dataset.snap;
   let res; try{ res=DZR.solve(d.id,n); }catch(e){ console.error(e); res={why:String(e&&e.message||e)}; }
   if(!res||!res.task) return miss('<div class="box warn">Вариант не решился: '+vesc(res&&res.why||'')+'</div>');
   const meta=DZR.meta(d.id,n), parts=res.task.parts||[res.task], pi=pl>0&&pl<parts.length?pl:0, mine=dzMyN(d)===n;
@@ -33455,6 +33469,21 @@ function dzVariant(v,d,n,extra){
   dzPillsScroll(v);
   setLast({s:d.course,kind:'dz',id:d.id+'/'+n,href:base,label:meta.title+' · вариант '+n,sub:dzCourse(d.course)+' · ДЗ'});
   return meta.title+' · вариант '+n+(mode==='steps'?'':mode==='final'?' · чистовик':' · черновик'); }
+
+/* 25.12, скорость: тяжёлый расчёт (у ДЗ №4 на телефоне — больше секунды) не держит страницу: сразу — шапка варианта (или готовый
+   снимок первого шага, data-snap="dz"), расчёт — порциями до 30 мс (d.solveGen), затем отдельной задачей — обычная отрисовка.
+   Уже посчитанный вариант открывается сразу. Ушли со страницы — расчёт бросаем */
+function dzLater(v,d,n,mode){ const id=dzLater.id=(dzLater.id||0)+1, h=CURH, title=DZR.meta(d.id,n).title+' · вариант '+n, live=()=>dzLater.id===id&&CURH===h&&v.isConnected;
+  if(mode==='steps') document.body.classList.add('inplayer');
+  if(v.dataset.snap!=='dz') v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzx dzx-varp'+(mode==='steps'?' taskwrap dzx-clean':''),body:dzTop(d,dzVarTitle(d,n))+(window.LDR?LDR.html('Строим чертёж'):'')});
+  const g=d.solveGen&&d.ready&&!d.ready(n)?d.solveGen(n):null;
+  const draw=()=>{ if(!live()) return; dzLater.go=true; try{ render(CUR); }finally{ dzLater.go=false; }
+    /* «Начать» нажали ещё на снимке */
+    const D=window.DZSNAP; if(D&&D.tap&&D.h===h){ D.tap=0; const b=v.querySelector('#dzPl .pl-next'); if(b) setTimeout(()=>b.click(),0); } };
+  /* есть ли у разбора 3D (кнопка на чертеже) — тоже отдельной порцией, ответ запоминается (H3D) */
+  const has=()=>{ if(!live()) return; try{ if(mode==='steps') has3D(DZR.solve(d.id,n).task); }catch(e){} setTimeout(draw,0); };
+  const tick=()=>{ if(!live()) return; const t=performance.now(); let r; try{ do r=g.next(); while(!r.done&&performance.now()-t<30); }catch(e){ console.error(e); return draw(); } setTimeout(r.done?has:tick,0); };
+  setTimeout(g?tick:has,0); return title+(mode==='steps'?'':mode==='final'?' · чистовик':mode==='draft'?' · черновик':''); }
 
 /* ИГ: деталь варианта — тот же разбор, что у заданий тетради (partPage): данные виды, 3D, построение по шагам, лист */
 function dzPart(v,d,n,extra){ let m=null; try{ m=d.part(n); }catch(e){ console.error(e); }
@@ -39524,7 +39553,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script>self.TUTOR_HEADLESS=true;</script><script src="../lk/tutor.js?v=9" defer></script>
 <script src="voice.js?v=9" defer></script>
 <script src="origin.js?v=2" defer></script>
-<script src="luka.js?v=34" defer></script>
+<script src="luka.js?v=36" defer></script>
 <script src="guide.js?v=16" defer></script>
 <!-- 03.12: Мармелад — один ИИ-агент: РК3, РК2 и ДЗ (rk3tutor.*, server/lib/rk3/tutor.js, server/lib/tutor/, docs/AGENT.md) -->
 <script src="tutorstar.js?v=2" defer></script>
@@ -39547,14 +39576,15 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/lib/rk3engine.js?v=4" defer></script>
 <script src="panel.js?v=4" defer></script>
 <script src="prepcards.js?v=8" defer></script>
-<script src="gem.js?v=5" defer></script>
+<script src="gem.js?v=6" defer></script>
 <script src="shell.js?v=6" defer></script>
 <script src="red.js?v=14" defer></script>
 <script src="learn.js?v=3" defer></script>
 <!-- Экран «ДЗ» (#/dz): колода карточек — своя копия (new/dzdeck.*), основной сайт — ../dz/deck.* -->
 <script src="dzdeck.js?v=12" defer></script>
 <!-- 01.12 (вечер): слой «Синий» — палитра, главная, агент, загрузка, РК (подключается последним) -->
-<script src="blue.js?v=8" defer></script>
+<script src="blue.js?v=9" defer></script>
 <script src="boot.js?v=2" defer></script>
+<script src="still.js?v=1" defer></script><!-- покой: украшения замирают, когда студент ничего не делает -->
 </body>
 </html>

@@ -48,6 +48,7 @@
 /* смена страницы дольше 300 мс: не полоска, а тот же эпюр маленьким значком под шапкой */
 #rlOver{inset:auto!important;left:50%!important;top:calc(var(--hdrh,52px) + 14px)!important;transform:translateX(-50%);width:auto!important;height:auto!important;display:block!important;padding:8px 14px 8px 10px;border-radius:99px;background:var(--surf,#fff)!important;box-shadow:0 10px 30px -12px rgba(8,11,18,.45),0 0 0 1px var(--line,#e3e7f1)!important;opacity:0;transition:opacity .18s!important}
 #rlOver.on{opacity:1}
+#rlOver:not(.on) *{animation-play-state:paused!important}   /* невидимая заставка кадров не тратит */
 #rlOver .rl-load{display:flex!important;align-items:center;gap:8px;height:auto!important;width:auto!important;font:600 13px var(--sans,system-ui);color:var(--ink2,#3a4566)}
 #rlOver .bl-spin{display:none!important}
 #rlOver .ldr-svg{width:44px}

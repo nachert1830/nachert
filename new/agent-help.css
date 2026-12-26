@@ -1,0 +1,53 @@
+/* Помощь у шага и память (agent-help.js): те же поверхности, скругления и кнопки, что у строки Мармелада (rk3tutor.css). Анимаций нет */
+.agh{font:400 14px/1.45 var(--sans,system-ui);color:var(--ink,#0e1730);box-sizing:border-box}
+.agh p,.agh ol{margin:0}
+.agh .tstar{flex:none}
+.agh-s{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 4px 0 11px;border-radius:999px;background:var(--blue-s,#e6efff);flex:none;min-width:0}
+.agh-t{flex:1;min-width:0;font:600 13px/1.2 var(--sans,system-ui)}
+.agh-b{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line2,#d0d8e6);background:var(--surf,#fff);color:var(--ink,#0e1730);font:600 14px/1.15 var(--sans,system-ui);cursor:pointer}
+.agh-b.pri{background:var(--acc,#1e6fd9);border-color:transparent;color:var(--on-acc,#fff)}
+.agh-s .agh-b{min-height:26px;padding:0 11px;border-radius:999px;font-size:12.5px}
+/* палец попадает и чуть мимо: зона нажатия больше видимой кнопки */
+.agh-s .agh-b::before,.agh-x::before{content:"";position:absolute;inset:-8px -3px}
+.agh-x{position:relative;flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:999px;background:none;color:var(--ink2,#33405e);cursor:pointer}
+.agh-b:focus-visible,.agh-x:focus-visible{outline:2px solid var(--acc,#1e6fd9);outline-offset:2px}
+/* полоска стоит на месте ряда кнопок Мармелада: чертёж и кнопки не сдвигаются */
+.agh-s+.rk3t-row{display:none}
+/* кнопки карточки — той же строкой */
+.agh-a{padding:0;background:none;gap:6px}
+.agh-a .agh-b{flex:1 1 0;min-height:34px;min-width:0;font-size:13px;white-space:nowrap}
+.agh-a.wait{opacity:.55;pointer-events:none}
+.agh-pl.agh-s,.agh-ig.agh-s{margin:0 0 8px}
+/* карточка открыта — в пояснении только она; текст шага вернётся, когда её закроют */
+.rkp-solt>.agh-c~*,.pl-scroll>.agh-c~*,.agh-c.agh-ig~#igbD{display:none!important}
+.agh-c{padding:2px 2px 8px}
+.agh-c.agh-ig{margin:8px 0;padding:12px;border:1px solid var(--line,#dbe4ef);border-radius:16px;background:var(--surf,#fff)}
+.agh-h{display:flex;align-items:center;gap:7px;min-height:28px}
+.agh-h b{flex:1;min-width:0;font:700 14px/1.25 var(--sans,system-ui)}
+.agh-c p,.agh-c ol{margin-top:6px}
+.agh-c li{margin-top:4px}
+.agh-c ol{padding-left:20px}
+.agh-q{font-weight:600}
+.agh .agh-k{margin-top:10px;font:700 12px/1.2 var(--sans,system-ui);color:var(--blue,#1a66cc)}
+.agh-e{color:var(--ink2,#33405e)}
+.agh-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.agh-f .agh-b{flex:1 1 auto}
+.agh-f.wait{opacity:.55;pointer-events:none}
+.agh-m{margin:0 0 18px;padding:14px 16px 16px;border:1px solid var(--line,#dbe4ef);border-radius:20px;background:var(--surf,#fff)}
+.agh-m .agh-h b{font-size:16px}
+.agh-m p{margin-top:4px;font-size:15px}
+.agh-m .agh-g{color:var(--ink2,#33405e);font-size:14px}
+@media (min-width:900px){
+  .agh-f .agh-b{flex:0 0 auto}
+}
+@media (max-width:899px){
+  /* звезда в углу закрыла бы кнопки карточки: пока помощь у шага — это она и есть */
+  html.agh-on .rk3t-fab{display:none}
+  .agh-c .agh-f{margin-top:8px}
+  .agh-c .agh-b{min-height:36px}
+  .agh-s{min-height:30px;padding-left:9px}
+  .agh-a{padding:0}
+  .agh-a .agh-b{min-height:32px}
+  .agh-t{font-size:12.5px}
+  .agh-m .agh-b{min-height:48px}
+}

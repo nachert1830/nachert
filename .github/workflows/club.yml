@@ -6,7 +6,7 @@ name: Личный кабинет — развёртывание в Yandex Cloud
 on:
   push:
     branches: [main]
-    paths: ['server/**', '!server/ceo/**', '!server/scan/**', 'lk/**', '!lk/hq/**', '.github/workflows/club.yml', '.github/agent-flags.env']
+    paths: ['server/**', '!server/ceo/**', '!server/scan/**', 'new/mm/smart.js', 'new/mm/talk.js', 'new/mm/ways.js', 'lk/**', '!lk/hq/**', '.github/workflows/club.yml', '.github/agent-flags.env']
   workflow_dispatch:
 permissions:
   contents: write

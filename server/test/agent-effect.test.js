@@ -94,7 +94,8 @@ test('(е) живые маршруты: проба «реши сам» всем 
       assert.equal((await H.http(s,'GET','/api/agent/cfg')).data.xfer,undefined,'решённая проба больше не предлагается'); }
     assert.ok(arms.has('on')&&arms.has('hold'),'в выборке оба плеча: '+[...arms]);
     /* РКИ по задаче: тип «без Мармелада» — вежливый отказ без модели; режим РК преподавателя закрывает ход раньше (обёртка lib/app.js) */
-    const on=S.find(s=>R.armPure(String(s.uid),cfg)==='on'), sid=String(on.uid), ids=['perp','fig','apex','figx','tsph','tcone'];
+    const ids=['perp','fig','apex','figx','tsph','tcone'], both=u=>new Set(ids.map(id=>E.taskArm(u,'rk3:'+id,0.5))).size===2;   /* uid случайный: у 3 % все шесть задач в одном плече */
+    const on=S.find(s=>R.armPure(String(s.uid),cfg)==='on'&&both(String(s.uid))), sid=String(on.uid);
     const offId=ids.find(id=>E.taskArm(sid,'rk3:'+id,0.5)==='off'), onId=ids.find(id=>E.taskArm(sid,'rk3:'+id,0.5)==='on');
     const calls=H.planner.calls+H.reader.calls, r=await H.http(on,'POST','/api/agent/turn',{task:{id:offId, seed:1001}, k:0, text:'С чего начать?'});
     assert.equal(r.status,200); assert.equal(r.data.action,'rest'); assert.equal(H.planner.calls+H.reader.calls,calls,'модель не вызывалась');

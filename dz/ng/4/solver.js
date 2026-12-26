@@ -7,23 +7,23 @@
    от оси x (размер 100 на чертеже-типе). */
 (function(){
 const {F,H,S,seg,pt,conn,poly,ln,circ,axis,STEP,fmt,table,point}=NGLIB;
-const Q=NG4S, {add,sub,mul,dot,cross,len,unit,dist}=Q;
+const Q=NG4S, {add,sub,mul,dot,cross,len,unit,dist,hy2,hy3}=Q;
 const D2R=Math.PI/180, Y0=100;
 const DU=[-1,0,0], DW=[0,1,0], DZ=[0,0,1];
 
 /* ── тела чертежей-типов. M(u, w, z): u — вправо по листу, w — к зрителю, z — вверх; xs — абсцисса главного центра ── */
 function bodiesOf(code,D,xs){
-  const M=(u,w,z)=>[xs-u,Y0+w,z], uw=p=>[xs-p[0],p[1]-Y0], O=[];
+  const M=(u,w,z)=>[xs-u,Y0+w,z], O=[];
   const disc=(c,e1,e2,r)=>Q.disc(c,e1,e2,r);
   const ring=(c,e1,e2,r,a0,a1,n)=>{ const o=[]; a0=a0||0; a1=a1==null?2*Math.PI:a1; n=n||96; for(let i=0;i<=n;i++){ const a=a0+(a1-a0)*i/n; o.push(add(c,add(mul(e1,r*Math.cos(a)),mul(e2,r*Math.sin(a))))); } return o; };
   const line=(a,b,n)=>{ const o=[]; n=n||40; for(let i=0;i<=n;i++) o.push(Q.lerp(a,b,i/n)); return o; };
   const vaxis=(u,w,z0,z1,r)=>[ {v:'F',p:[M(u,w,z0),M(u,w,z1)]}, {v:'H',p:[M(u-r,w,0),M(u+r,w,0)]}, {v:'H',p:[M(u,w-r,0),M(u,w+r,0)]} ];
   const yaxis=(u,z,w0,w1,r)=>[ {v:'F',p:[M(u-r,0,z),M(u+r,0,z)]}, {v:'F',p:[M(u,0,z-r),M(u,0,z+r)]}, {v:'H',p:[M(u,w0,z),M(u,w1,z)]} ];
   /* вертикальное тело вращения: ρ(z) */
-  const inRev=(c,prof,z0,z1)=>p=>{ if(p[2]<z0-1e-9||p[2]>z1) return false; const [u,w]=uw(p); return Math.hypot(u-c[0],w-c[1])<prof(p[2]); };
+  const inRev=(c,prof,z0,z1)=>p=>{ if(p[2]<z0-1e-9||p[2]>z1) return false; const u=xs-p[0], w=p[1]-Y0; return hy2(u-c[0],w-c[1])<prof(p[2]); };
   if(code==='4a1'){ const {Dk,Hk,Xk,Xc,Zc}=D, za=110-Hk, rk=z=>Dk/2*(z-za)/Hk;
     const T={id:'T',nom:'полутор',gen:'полутора',ins:'полутор',secz:'кривым четвёртого порядка',secy:'двум концентрическим окружностям',
-      inside:p=>{ if(p[2]<0) return false; const [u,w]=uw(p); return Math.hypot(Math.hypot(u,p[2])-60,w)<40; },
+      inside:p=>{ if(p[2]<0) return false; const u=xs-p[0], w=p[1]-Y0; return hy2(hy2(u,p[2])-60,w)<40; },
       patches:[Q.torus(M(0,0,0),DW,60,40,[0,Math.PI],null,DU)],
       edges:[{only:'H',pts:ring(M(60,0,0),DU,DW,40)},{only:'H',pts:ring(M(-60,0,0),DU,DW,40)}],
       axes:[{v:'F',p:ring(M(0,0,0),DU,DZ,60,0,Math.PI,60)},{v:'F',p:[M(0,0,-6),M(0,0,108)]},{v:'H',p:[M(0,-48,0),M(0,48,0)]},{v:'H',p:[M(-60,-48,0),M(-60,48,0)]},{v:'H',p:[M(60,-48,0),M(60,48,0)]}]};
@@ -33,7 +33,7 @@ function bodiesOf(code,D,xs){
       edges:[{pts:ring(M(-Xk,0,110),DU,DW,Dk/2)},{only:'H',pts:ring(M(-Xk,0,0),DU,DW,rk(0))}],
       axes:vaxis(-Xk,0,za-4,115,Dk/2+4), apex:M(-Xk,0,za)};
     const C={id:'C',nom:'полуцилиндр',gen:'полуцилиндра',ins:'полуцилиндр',secz:'двум образующим',secy:'полуокружности, совпадающей с его проекцией на π₂',proj:'F',
-      inside:p=>{ const [u,w]=uw(p); return Math.abs(w)<55&&p[2]>Zc&&Math.hypot(u-Xc,p[2]-Zc)<40; },
+      inside:p=>{ const u=xs-p[0], w=p[1]-Y0; return Math.abs(w)<55&&p[2]>Zc&&hy2(u-Xc,p[2]-Zc)<40; },
       patches:[Q.cylinder(M(Xc,-55,Zc),DW,40,0,110,[0,Math.PI],DU)].concat(Zc>0?[Q.plane(M(Xc,0,Zc),DU,DW,[-40,40],[-55,55])]:[]).concat([-55,55].map(w=>Q.plane(M(Xc,w,Zc),DU,DZ,[-40,40],[0,40]))),
       edges:[-55,55].map(w=>({pts:ring(M(Xc,w,Zc),DU,DZ,40,0,Math.PI,60)})).concat([-55,55].map(w=>({only:Zc>0?'FH':'H',pts:line(M(Xc-40,w,Zc),M(Xc+40,w,Zc))})),[-40,40].map(d=>({only:Zc>0?'FH':'H',pts:line(M(Xc+d,-55,Zc),M(Xc+d,55,Zc))}))),
       axes:yaxis(Xc,Zc,-60,60,44)};
@@ -41,7 +41,7 @@ function bodiesOf(code,D,xs){
       ecc:{T:{c:M(0,0,0)},K:{u:-Xk}},M,size:{u:[-Xk-Dk/2,Math.max(100,Xc+40)],z:110}}; }
   if(code==='4a2'){ const {Dk,dk,Xk,Yk,Xc,Yc}=D, rk=z=>Dk/2+(dk-Dk)/2*z/100, rf=Math.sqrt(80*80-60*60), sa=Math.asin(60/80);
     const Sph={id:'S',nom:'полусфера',gen:'полусферы',ins:'полусферу',secz:'окружности',secy:'окружности',
-      inside:p=>{ const [u,w]=uw(p); return p[2]>=0&&Math.abs(w)<60&&Math.hypot(u,w,p[2])<80; },
+      inside:p=>{ const u=xs-p[0], w=p[1]-Y0; return p[2]>=0&&Math.abs(w)<60&&hy3(u,w,p[2])<80; },
       sph:{c:M(0,0,0),R:80}, patches:[Q.sphere(M(0,0,0),80), ...[-60,60].map(w=>Q.plane(M(0,w,0),DU,DZ,[-80,80],[0,80]))],
       edges:[{only:'H',pts:ring(M(0,0,0),DU,DW,80,-sa,sa,40)},{only:'H',pts:ring(M(0,0,0),DU,DW,80,Math.PI-sa,Math.PI+sa,40)},
         ...[-60,60].map(w=>({pts:ring(M(0,w,0),DU,DZ,rf,0,Math.PI,72)})), ...[-60,60].map(w=>({only:'H',pts:line(M(-rf,w,0),M(rf,w,0))}))],
@@ -73,8 +73,8 @@ function bodiesOf(code,D,xs){
     const inTri=(u,z)=>z>0&&z<u*tb&&z<(55-u)*ta;
     const top=M(ua,0,za);
     const P={id:'P',nom:'призма',gen:'призмы',ins:'призму',secz:'двум прямым',secy:'треугольнику',proj:'F',
-      inside:p=>{ const [u,w]=uw(p); return Math.abs(w)<80&&inTri(u,p[2]); },
-      patches:[Q.plane(M(0,-80,0),DW,unit(sub(top,M(0,0,0))),[0,160],[0,Math.hypot(ua,za)]), Q.plane(M(55,-80,0),DW,unit(sub(top,M(55,0,0))),[0,160],[0,Math.hypot(55-ua,za)]),
+      inside:p=>{ const u=xs-p[0], w=p[1]-Y0; return Math.abs(w)<80&&inTri(u,p[2]); },
+      patches:[Q.plane(M(0,-80,0),DW,unit(sub(top,M(0,0,0))),[0,160],[0,hy2(ua,za)]), Q.plane(M(55,-80,0),DW,unit(sub(top,M(55,0,0))),[0,160],[0,hy2(55-ua,za)]),
         ...[-80,80].map(w=>Q.plane(M(0,w,0),DU,DZ,[0,55],[0,za]))],
       edges:[{pts:line(M(ua,-80,za),M(ua,80,za))},{only:'H',pts:line(M(0,-80,0),M(0,80,0))},{only:'H',pts:line(M(55,-80,0),M(55,80,0))},
         ...[-80,80].flatMap(w=>[{pts:line(M(0,w,0),M(ua,w,za))},{pts:line(M(55,w,0),M(ua,w,za))},{only:'H',pts:line(M(0,w,0),M(55,w,0))}])],
@@ -84,35 +84,35 @@ function bodiesOf(code,D,xs){
   if(code==='4b1'){ const {Dp,Xp,Yp,Xt,Yt}=D, rp=Dp/2, s3=Math.sqrt(3)/2;
     const V=[[-Xp,Yp+rp],[-Xp-rp*s3,Yp-rp/2],[-Xp+rp*s3,Yp-rp/2]], fm=Math.acos(20/60);
     const Sph={id:'S',nom:'полусфера',gen:'полусферы',ins:'полусферу',secz:'окружности',secy:'окружности',
-      inside:p=>{ const [u,w]=uw(p); return p[2]>=0&&Math.hypot(u,w,p[2])<75; },
+      inside:p=>{ const u=xs-p[0], w=p[1]-Y0; return p[2]>=0&&hy3(u,w,p[2])<75; },
       sph:{c:M(0,0,0),R:75}, patches:[Q.sphere(M(0,0,0),75)], edges:[{only:'H',pts:ring(M(0,0,0),DU,DW,75)}],
       axes:[{v:'F',p:[M(0,0,-6),M(0,0,83)]},{v:'H',p:[M(0,-83,0),M(0,83,0)]},{v:'H',p:[M(-83,0,0),M(83,0,0)]}]};
     const side=(a,b)=>{ const A=M(a[0],a[1],0), Bv=M(b[0],b[1],0); return Q.plane(A,unit(sub(Bv,A)),DZ,[0,dist(A,Bv)],[0,95]); };
     const inTri=(u,w)=>{ for(let i=0;i<3;i++){ const a=V[i], b=V[(i+1)%3], c=V[(i+2)%3], cr=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]); if(cr(a,b,[u,w])*cr(a,b,c)<=0) return false; } return true; };
     const P={id:'P',nom:'призма',gen:'призмы',ins:'призму',secz:'треугольнику, совпадающему с её проекцией на π₁',secy:'двум вертикальным прямым',proj:'H',
-      inside:p=>{ if(p[2]<0||p[2]>95) return false; const [u,w]=uw(p); return inTri(u,w); },
+      inside:p=>{ if(p[2]<0||p[2]>95) return false; const u=xs-p[0], w=p[1]-Y0; return inTri(u,w); },
       patches:[side(V[0],V[1]),side(V[1],V[2]),side(V[2],V[0]), Q.plane(M(-Xp,Yp,95),DU,DW,[-rp,rp],[-rp,rp])],
       edges:V.flatMap((a,i)=>{ const b=V[(i+1)%3]; return [{pts:line(M(a[0],a[1],0),M(a[0],a[1],95))},{pts:line(M(a[0],a[1],95),M(b[0],b[1],95))},{only:'H',pts:line(M(a[0],a[1],0),M(b[0],b[1],0))}]; }),
       axes:[{v:'F',p:[M(-Xp,Yp,-6),M(-Xp,Yp,103)]},{v:'H',p:[M(-Xp-rp-6,Yp,0),M(-Xp+rp+6,Yp,0)]},{v:'H',p:[M(-Xp,Yp-rp-6,0),M(-Xp,Yp+rp+6,0)]}], tri:V};
     const L={id:'L',nom:'тор',gen:'тора',ins:'тор',secz:'кривой',secy:'окружности',
-      inside:p=>{ const [u,w]=uw(p), h=w-Yt; return Math.hypot(Math.hypot(u-Xt,p[2]-45)+20,h)<60; },
+      inside:p=>{ const u=xs-p[0], w=p[1]-Y0, h=w-Yt; return hy2(hy2(u-Xt,p[2]-45)+20,h)<60; },
       patches:[Q.torus(M(Xt,Yt,45),DW,-20,60,null,[-fm,fm],DU)], edges:[],
       axes:yaxis(Xt,45,Yt-64,Yt+64,48)};
     return {bodies:[Sph,P,L],pairs:[['S','P','z'],['S','L','y'],['P','L','y']],M,size:{u:[Math.min(-75,-Xp-rp),Math.max(75,Xt+40)],z:95}}; }
   if(code==='4b2'){ const {Dt,Rt,Xt,Dc,Xc,Zc}=D, a=Rt-Dt/2, bm=Math.asin(40/Rt), re=Math.sqrt(Rt*Rt-1600)-a, ct=1/Math.tan(60*D2R);
     const Bt={id:'B',nom:'тор',gen:'тора',ins:'тор',secz:'кривой (строят по параллелям тора)',secy:'кривой',
-      inside:p=>{ const [u,w]=uw(p), h=u+Xt; if(Math.abs(h)>=40) return false; return Math.hypot(Math.hypot(w,p[2]-50)+a,h)<Rt; },
+      inside:p=>{ const u=xs-p[0], w=p[1]-Y0, h=u+Xt; if(Math.abs(h)>=40) return false; return hy2(hy2(w,p[2]-50)+a,h)<Rt; },
       patches:[Q.torus(M(-Xt,0,50),DU,-a,Rt,null,[-bm,bm],DW), ...[-40,40].map(h=>disc(M(-Xt+h,0,50),DW,DZ,re))],
       edges:[-40,40].map(h=>({pts:ring(M(-Xt+h,0,50),DW,DZ,re)})),
       axes:[{v:'F',p:[M(-Xt-48,0,50),M(-Xt+48,0,50)]},{v:'F',p:[M(-Xt,0,50-Dt/2-8),M(-Xt,0,50+Dt/2+8)]},{v:'H',p:[M(-Xt-48,0,0),M(-Xt+48,0,0)]},{v:'H',p:[M(-Xt,-Dt/2-8,0),M(-Xt,Dt/2+8,0)]}]};
     const ck=z=>[z*ct,0], rk=z=>60-z/4;
     const K={id:'K',nom:'наклонный конус',gen:'конуса',ins:'конус',secz:'окружности',secy:'кривой',
-      inside:p=>{ if(p[2]<0||p[2]>120) return false; const [u,w]=uw(p), c=ck(p[2]); return Math.hypot(u-c[0],w-c[1])<rk(p[2]); },
+      inside:p=>{ if(p[2]<0||p[2]>120) return false; const u=xs-p[0], w=p[1]-Y0, c=ck(p[2]); return hy2(u-c[0],w-c[1])<rk(p[2]); },
       patches:[Q.oblique([xs,Y0],[-ct,0],60,30,0,120), disc(M(120*ct,0,120),DU,DW,30)],
       edges:[{pts:ring(M(120*ct,0,120),DU,DW,30)},{only:'H',pts:ring(M(0,0,0),DU,DW,60)}],
       axes:[{v:'F',p:[M(-6*ct,0,-6),M(128*ct,0,128)]},{v:'H',p:[M(-68,0,0),M(128*ct+38,0,0)]},{v:'H',p:[M(0,-68,0),M(0,68,0)]},{v:'H',p:[M(120*ct,-38,0),M(120*ct,38,0)]}]};
     const C={id:'C',nom:'цилиндр',gen:'цилиндра',ins:'цилиндр',secz:'двум образующим',secy:'окружности, совпадающей с его проекцией на π₂',proj:'F',
-      inside:p=>{ const [u,w]=uw(p); return Math.abs(w)<65&&Math.hypot(u-Xc,p[2]-Zc)<Dc/2; },
+      inside:p=>{ const u=xs-p[0], w=p[1]-Y0; return Math.abs(w)<65&&hy2(u-Xc,p[2]-Zc)<Dc/2; },
       patches:[Q.cylinder(M(Xc,-65,Zc),DW,Dc/2,0,130,null,DU), ...[-65,65].map(w=>disc(M(Xc,w,Zc),DU,DZ,Dc/2))],
       edges:[-65,65].map(w=>({pts:ring(M(Xc,w,Zc),DU,DZ,Dc/2)})),
       axes:yaxis(Xc,Zc,-72,72,Dc/2+8)};
@@ -122,7 +122,7 @@ function bodiesOf(code,D,xs){
     const e2=unit(cross(DW,d));
     const R={id:'R',nom:'раструб',gen:'раструба',ins:'раструб',secz:'окружности',secy:'кривой',
       inside:inRev([0,0],prof,0,120),
-      patches:[Q.revolve(M(0,0,0),DZ,b=>[100-80*Math.cos(b),zc-80*Math.sin(b)],[0,ps0],(rho,h)=>80-Math.hypot(rho-100,h-zc)), Q.cylinder(M(0,0,zc),DZ,20,0,120-zc), disc(M(0,0,120),DU,DW,20)],
+      patches:[Q.revolve(M(0,0,0),DZ,b=>[100-80*Math.cos(b),zc-80*Math.sin(b)],[0,ps0],(rho,h)=>80-hy2(rho-100,h-zc)), Q.cylinder(M(0,0,zc),DZ,20,0,120-zc), disc(M(0,0,120),DU,DW,20)],
       edges:[{pts:ring(M(0,0,120),DU,DW,20)},{only:'H',pts:ring(M(0,0,0),DU,DW,75)}],
       axes:vaxis(0,0,-5,125,81)};
     const N={id:'N',nom:'наклонный цилиндр',gen:'наклонного цилиндра',ins:'наклонный цилиндр',secz:'эллипсу',secy:'кривой',
@@ -131,7 +131,7 @@ function bodiesOf(code,D,xs){
       edges:[{pts:ring(E,DW,e2,25)}],
       axes:[{v:'F',p:[O0,add(E,mul(d,10))]},{v:'H',p:[O0,add(E,mul(d,10))]}]};
     const C={id:'C',nom:'цилиндр',gen:'цилиндра',ins:'цилиндр',secz:'двум образующим',secy:'окружности, совпадающей с его проекцией на π₂',proj:'F',
-      inside:p=>{ const [u,w]=uw(p); return Math.abs(w)<70&&Math.hypot(u+Xc,p[2]-Zc)<30; },
+      inside:p=>{ const u=xs-p[0], w=p[1]-Y0; return Math.abs(w)<70&&hy2(u+Xc,p[2]-Zc)<30; },
       patches:[Q.cylinder(M(-Xc,-70,Zc),DW,30,0,140,null,DU), ...[-70,70].map(w=>disc(M(-Xc,w,Zc),DU,DZ,30))],
       edges:[-70,70].map(w=>({pts:ring(M(-Xc,w,Zc),DU,DZ,30)})),
       axes:yaxis(-Xc,Zc,-74,74,36)};
@@ -170,7 +170,9 @@ function family(kind,G,sc){ const box=sc.box(), xl=box[3]+5, xr=box[0]-5;
   throw new Error('нет посредника '+kind); }
 
 /* ── решение варианта ── */
-function solve4(code,D){
+/* solve4G, taskG — те же расчёты порциями (yield между кусками): страница считает их, не замораживая телефон (solveGen ниже) */
+const solve4=(code,D)=>Q.run(solve4G(code,D));
+function* solve4G(code,D){
   let G=bodiesOf(code,D,0); const sz=G.size, xs=sz.u[1]+18;
   G=bodiesOf(code,D,xs);
   const sc=Q.scene(G.bodies), B=sc.B;
@@ -178,11 +180,11 @@ function solve4(code,D){
   /* характерные точки линии: концы, точки на очерках (смена видимости), высшая и низшая */
   const DIRS={F:[0,1,0],H:[0,0,1]};
   const inner=[], apart=[];
-  G.pairs.forEach(([a,b,fk])=>{ const m=sc.meet(a,b); if(!m.lines.length){ (sc.meet(a,b,true).lines.length?inner:apart).push([a,b]); return; }
+  for(const [a,b,fk] of G.pairs){ const m=yield* sc.meetG(a,b); if(!m.lines.length){ ((yield* sc.meetG(a,b,true)).lines.length?inner:apart).push([a,b]); continue; } yield;
     if(m.check&&m.dev>0.35) cert.push('линия '+B[a].nom+' ∩ '+B[b].nom+': два независимых построения расходятся на '+m.dev.toFixed(2)+' мм');
     const fam=family(fk,G,sc), chars=[];
     const res=p=>Math.max(...[a,b].map(id=>Math.min(...B[id].patches.map(pc=>Math.abs(pc.f(p))))));
-    m.lines.forEach((l,li)=>{ const P=l.pts, n=P.length;
+    for(const l of m.lines){ const P=l.pts, n=P.length; yield;
       P.forEach(p=>{ const r=res(p); if(r>0.05) cert.push('точка линии '+B[a].nom+' ∩ '+B[b].nom+' не на поверхностях ('+r.toFixed(3)+' мм)'); });
       const add1=(p,why)=>{ const o=chars.find(c=>dist(c.p,p)<4); if(o){ if(!o.whys.includes(why)) o.whys.push(why); return; } chars.push({p,why,whys:[why]}); };
       if(!l.closed){ add1(P[0],'end'); add1(P[n-1],'end'); }
@@ -203,8 +205,8 @@ function solve4(code,D){
           if(Math.abs(dot(n1,n2))<0.996) add1(q,'edge'+id); } });
       /* крайние посредники: наименьшее и наибольшее значение параметра семейства внутри линии */
       if(fk==='y'||fk==='sph'){ const T=P.map(fam.t); let mn=0,mx=0; T.forEach((t,i)=>{ if(t<T[mn]) mn=i; if(t>T[mx]) mx=i; });
-        [[mn,'fmin'],[mx,'fmax']].forEach(([i,w])=>{ if(l.closed||(i>0&&i<n-1)) add1(P[i],w+fk); }); } });
-    lines.push({a,b,fk,fam,m,chars}); });
+        [[mn,'fmin'],[mx,'fmax']].forEach(([i,w])=>{ if(l.closed||(i>0&&i<n-1)) add1(P[i],w+fk); }); } }
+    lines.push({a,b,fk,fam,m,chars}); }
   return {G,sc,lines,cert,xs,inner,apart}; }
 
 /* ── разбор: шаги, чертёж ── */
@@ -218,15 +220,15 @@ const tint=(items,c)=>items.map(it=>it?Object.assign(it,{col:c}):it);
 function symF(b,box){ let n=0; for(let i=0;i<400;i++){ const r=k=>{ const x=Math.sin(i*12.9898+k*78.233)*43758.5453; return x-Math.floor(x); };
   const p=[box[0]+(box[3]-box[0])*r(1),box[1]+(box[4]-box[1])*r(2),box[2]+(box[5]-box[2])*r(3)], q=[p[0],2*Y0-p[1],p[2]];
   if(b.inside(p)!==b.inside(q)) n++; } return n<=2; }
-function taskOf(code,D,n,label){
-  const R=solve4(code,D), {G,sc,lines}=R, B=sc.B, box=sc.box();
+function* taskG(code,D,n,label){
+  const R=yield* solve4G(code,D), {G,sc,lines}=R, B=sc.B, box=sc.box();
   const pf=(pts,k)=>poly(pts.map(F),k), ph=(pts,k)=>poly(pts.map(H),k);
   const visPoly=(pts,v,kv,kh)=>sc.visRuns(pts,v).map(r=>poly(r.pts.map(v==='F'?F:H),r.vis?kv:kh));
   /* дано: оси тел, полные очерки (бледно), ось x */
   const ghost=[], axes=[];
-  G.bodies.forEach(b=>{ const s1=Q.scene([b]);
-    ['F','H'].forEach(v=>s1.outline(b.id,v,true).forEach(p=>{ if(v==='F'&&p.every(q=>q[2]<0.01)) return; ghost.push(poly(p.map(v==='F'?F:H),'ghost')); }));
-    (b.axes||[]).forEach(a=>axes.push(poly(a.p.map(a.v==='F'?F:H),'axis'))); });
+  for(const b of G.bodies){ const s1=Q.scene([b]);
+    for(const v of ['F','H']) (yield* s1.outlineG(b.id,v,true)).forEach(p=>{ if(v==='F'&&p.every(q=>q[2]<0.01)) return; ghost.push(poly(p.map(v==='F'?F:H),'ghost')); });
+    (b.axes||[]).forEach(a=>axes.push(poly(a.p.map(a.v==='F'?F:H),'axis'))); }
   /* тела в 3D — лениво: сетка строится, только когда открыли окно «В пространстве»; линии пересечения — у первого тела пары */
   const solid=G.bodies.map((b,i)=>{ let c=null; return ()=>c||(c=solidOf(sc,b,[].concat(...lines.filter(L=>L.a===b.id).map(L=>L.m.lines.map(l=>l.pts)))));});
   const given=[axis(), ...G.bodies.map((b,i)=>({t:'mesh3',solid:solid[i],col:BODYCOL[i]})), ...ghost, ...axes];
@@ -257,18 +259,19 @@ function taskOf(code,D,n,label){
     step:`Тела: ${bl}. Посредники: ${pairTxt}.${extra}`,
     full:TYPE_TXT[code](D)},[]));
   const bx=sc.box(), symAll=G.bodies.map(b=>symF(b,[bx[0]-5,bx[1]-5,bx[2]-5,bx[3]+5,bx[4]+5,bx[5]+5]));
-  lines.forEach(L=>{ const A=B[L.a], Bb=B[L.b], fam=L.fam, nm=A.nom+' ∩ '+Bb.nom;
+  for(const L of lines){ yield; const A=B[L.a], Bb=B[L.b], fam=L.fam, nm=A.nom+' ∩ '+Bb.nom;
     const charItems=[], charTxt=[];
     /* точки в общей плоскости симметрии (фронтальной, через вершины / оси обоих тел) находят этой плоскостью: она режет
        оба тела по очеркам на π₂, точка — пересечение очерков. Так строят высшую и низшую точки */
     const iA=G.bodies.findIndex(b=>b.id===L.a), iB=G.bodies.findIndex(b=>b.id===L.b);
     const symOK=fam.kind!=='y'&&symAll[iA]&&symAll[iB], vt=A.apex&&Bb.apex?'через вершины обоих конусов':A.apex||Bb.apex?'через вершину конуса и ось второго тела':'через оси обоих тел';
-    let phiDone=false, ci=0;
+    let phiDone=false, ci=0; const phi={};
+    if(symOK&&L.chars.some(c=>Math.abs(c.p[1]-Y0)<0.6)){ const g=p=>p[1]-Y0; for(const id of [L.a,L.b]) phi[id]=yield* sc.sectionG(id,g); }
     L.chars.sort((p,q)=>q.p[2]-p.p[2]).forEach(c=>{ num++; c.n=num;
       if(symOK&&Math.abs(c.p[1]-Y0)<0.6){ const col=MCOL[0];
-        if(!phiDone){ phiDone=true; const g=p=>p[1]-Y0;
+        if(!phiDone){ phiDone=true;
           charItems.push(...tint([ln(H([bx[3]+5,Y0,0]),H([bx[0]-5,Y0,0]),'aux','Φ′','ne',0,0)],col));
-          [L.a,L.b].forEach(id=>sc.section(id,g).forEach(pp=>charItems.push(...tint([poly(pp.map(F),'aux')],col)))); }
+          [L.a,L.b].forEach(id=>phi[id].forEach(pp=>charItems.push(...tint([poly(pp.map(F),'aux')],col)))); }
         charItems.push(...tint([conn(F(c.p),H(c.p))],col));
         charTxt.push(`${num} ${co(c.p)} — ${whyOf(c,L)}; посредник: фронтальная плоскость Φ ${vt} (их общая плоскость симметрии) — режет оба тела по очеркам на π₂, точка — пересечение очерков${(n=>n?'. Внимание: '+n:'')(nearOut(c,num))}`); return; }
       const aux=fam.through(c.p), col=MCOL[(++ci)%MCOL.length];
@@ -290,29 +293,30 @@ function taskOf(code,D,n,label){
     const pick=[]; for(let k=1;k<=11;k++){ const t=t0+(t1-t0)*k/12; if(fam.ok&&!fam.ok(fam.at(t))) continue; pick.push({t,d:Math.min(...ct.map(x=>Math.abs(x-t)))}); }
     const sel=pick.sort((p,q)=>q.d-p.d).slice(0,3).sort((p,q)=>p.t-q.t);
     const midItems=[], midTxt=[];
-    sel.forEach((s,k)=>{ const aux=fam.at(s.t), g=fam.g(aux), lab=fam.kind==='z'||fam.kind==='y'||fam.kind==='pa'?'Σ'+SUB(++sig):null;
+    for(const [k,s] of sel.entries()){ yield; const aux=fam.at(s.t), g=fam.g(aux), lab=fam.kind==='z'||fam.kind==='y'||fam.kind==='pa'?'Σ'+SUB(++sig):null;
       const got=[]; L.m.lines.forEach(l=>{ const P=l.pts; for(let i=1;i<P.length;i++){ const ga=g(P[i-1]), gb=g(P[i]); if((ga<0)!==(gb<0)){ let lo=0,hi=1; for(let it=0;it<30;it++){ const mm=(lo+hi)/2; if((g(Q.lerp(P[i-1],P[i],mm))<0)===(ga<0)) lo=mm; else hi=mm; } got.push(Q.lerp(P[i-1],P[i],(lo+hi)/2)); } } });
       const col=MCOL[(k+1)%MCOL.length];
       midItems.push(...tint(fam.draw(aux,lab,got),col));
-      [L.a,L.b].forEach(id=>sc.section(id,g).forEach(p=>midItems.push(...tint([poly(p.map(fam.view==='F'?F:H),'aux')],col))));
+      for(const id of [L.a,L.b]) (yield* sc.sectionG(id,g)).forEach(p=>midItems.push(...tint([poly(p.map(fam.view==='F'?F:H),'aux')],col)));
       got.forEach(p=>midItems.push(...tint([conn(F(p),H(p)), pt(F(p),'','ne','res',{r:2.2}), pt(H(p),'','ne','res',{r:2.2})],col)));
-      midTxt.push(`${lab||'Посредник '+(k+1)} (${fam.txt(aux)}): ${got.length} ${got.length===1?'точка':got.length<5?'точки':'точек'}${got.length?' — '+got.map(co).join(', '):''}`); });
+      midTxt.push(`${lab||'Посредник '+(k+1)} (${fam.txt(aux)}): ${got.length} ${got.length===1?'точка':got.length<5?'точки':'точек'}${got.length?' — '+got.map(co).join(', '):''}`); }
     steps.push(STEP('Линия «'+nm+'»: промежуточные точки',{check:'Сечения обоих тел построены одним и тем же посредником; точки — только там, где сечения пересекаются.',
       hint:'Между опорными точками кривую не провести — нужны ещё точки. Возьми посредники между ними.',
       principle:`Тот же способ: посредник режет ${A.ins} по ${fam.kind==='z'?A.secz:fam.kind==='y'?A.secy:'окружностям'}, ${Bb.ins} — по ${fam.kind==='z'?Bb.secz:fam.kind==='y'?Bb.secy:'окружностям'}${fam.kind==='pa'?' (плоскость через вершину режет конус по образующим, грань призмы ⟂ π₂ — по прямой ⟂ π₂)':''}. Сечения строим там, где они видны без искажения (${fam.view==='F'?'на π₂':'на π₁'}), точки переносим на другую проекцию по линиям связи.`,
       step:'Строим три посредника между опорными точками, сечения тел и их общие точки.',
       full:midTxt.join('<br>')},midItems));
     const crv=[], ntot=L.m.lines.length, zs=[].concat(...L.m.lines.map(l=>l.pts.map(p=>p[2])));
-    L.m.lines.forEach(l=>{ crv.push(...visPoly(l.pts,'F','res','resd'), ...visPoly(l.pts,'H','res','resd')); });
+    for(const l of L.m.lines){ yield; const f=visPoly(l.pts,'F','res','resd'); yield; crv.push(...f, ...visPoly(l.pts,'H','res','resd')); }
     const vf=L.m.lines.some(l=>sc.visRuns(l.pts,'F').some(r=>!r.vis)), vh=L.m.lines.some(l=>sc.visRuns(l.pts,'H').some(r=>!r.vis));
     steps.push(STEP('Линия «'+nm+'»: соединяем и определяем видимость',{check:'Кривая плавная, проходит через все точки по порядку; видимые участки — сплошной, невидимые — штриховой.',
       hint:'В каком порядке соединять точки? И какая часть линии видна — та, что на видимых частях обеих поверхностей.',
       principle:'Точки соединяем в порядке, в каком они идут по поверхности (по параллелям, образующим). Участок линии видим, если он лежит на видимой части обеих поверхностей; видимость меняется в точках на очерках.',
       step:`Проводим ${ntot>1?ntot+' ветви линии':'линию'} плавно через опорные и промежуточные точки. ${vf?'На π₂ часть линии невидима — штрихом.':'На π₂ линия видима.'} ${vh?'На π₁ часть линии невидима — штрихом.':'На π₁ линия видима.'}`,
-      full:`Линия ${L.m.lines.every(l=>l.closed)?'замкнутая':'разомкнутая'}${ntot>1?' (ветвей: '+ntot+')':''}; высота от ${fmt(Math.min(...zs))} до ${fmt(Math.max(...zs))} мм. Опорные точки: ${L.chars.map(c=>c.n).join(', ')}.`},crv)); });
+      full:`Линия ${L.m.lines.every(l=>l.closed)?'замкнутая':'разомкнутая'}${ntot>1?' (ветвей: '+ntot+')':''}; высота от ${fmt(Math.min(...zs))} до ${fmt(Math.max(...zs))} мм. Опорные точки: ${L.chars.map(c=>c.n).join(', ')}.`},crv)); }
   /* очерки с учётом видимости */
   const outl=[], ground=[];
-  G.bodies.forEach(b=>['F','H'].forEach(v=>sc.outline(b.id,v).forEach(p=>{ if(v==='F'&&p.every(q=>q[2]<0.01)) return; if(v==='H'&&p.every(q=>q[2]<0.01)) ground.push(p); outl.push(...visPoly(p,v,'main','hid')); })));
+  for(const b of G.bodies) for(const v of ['F','H']) for(const p of yield* sc.outlineG(b.id,v)){ if(v==='F'&&p.every(q=>q[2]<0.01)) continue; if(v==='H'&&p.every(q=>q[2]<0.01)) ground.push(p); yield; outl.push(...visPoly(p,v,'main','hid')); }
+  sc.free();
   /* основание на π₂ — по следам тел на π₁ */
   const iv=ground.map(p=>[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0]))]).sort((a,b)=>a[0]-b[0]), mg=[];
   iv.forEach(x=>{ const l=mg[mg.length-1]; if(l&&x[0]<=l[1]+0.5) l[1]=Math.max(l[1],x[1]); else mg.push(x.slice()); });
@@ -402,13 +406,16 @@ const TYPE_TXT={
 
 /* ── реестр ── */
 const EX={'4a1':3,'4a2':7,'4a3':13,'4b1':18,'4b2':21,'4b3':28}, CACHE={};
-function solveN(n){ if(CACHE[n]) return CACHE[n]; const d=DZR.get('ng4'), t=DZR.typeOf('ng4',n), D=d.V[n];
-  const r=taskOf(t.code,D,n,d.label+' · вариант '+n); try{ WB3.ruDec(r.task); }catch(e){}
+const solveN=n=>CACHE[n]||Q.run(solveG(n));
+function* solveG(n){ if(CACHE[n]) return CACHE[n]; const d=DZR.get('ng4'), t=DZR.typeOf('ng4',n), D=d.V[n];
+  const r=yield* taskG(t.code,D,n,d.label+' · вариант '+n); yield; if(CACHE[n]) return CACHE[n]; try{ WB3.ruDec(r.task); }catch(e){}
   const L=r.R.lines, answers={lines:L.map(x=>({pair:r.R.G.bodies.find(b=>b.id===x.a).nom+' ∩ '+r.R.G.bodies.find(b=>b.id===x.b).nom,branches:x.m.lines.length,closed:x.m.lines.map(l=>l.closed),
     chars:x.chars.map(c=>({n:c.n,p:c.p.map(v=>Math.round(v*10)/10),why:c.why})),dev:x.m.dev}))};
   return CACHE[n]={task:r.task,answers,cert:r.R.cert}; }
 DZR.def('ng4',{
   examples:Object.fromEntries(Object.entries(EX).map(([k,n])=>[k,()=>{ const r=solveN(n), t=Object.assign({},r.task); t.n='ДЗ №4 · пример (вариант '+n+')'; return t; }])),
   solve(n){ const r=solveN(n); return {task:r.task,answers:r.answers,cert:r.cert}; },
+  /* расчёт порциями для страницы варианта; готов ли ответ сразу. После него solve(n) берёт готовое */
+  solveGen:solveG, ready:n=>!!CACHE[n],
   _solve4:solve4 });
 })();

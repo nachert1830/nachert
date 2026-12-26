@@ -184,8 +184,9 @@ const dataTable=(D,names)=>table(['','x','y','z'],names.map(n=>[n,...D[n]]));
 
 /* разбор варианта программой примера: HW.calcOf[key] (числа) → HW.taskOf[key] (шаги и чертёж) на данных D.
    Пример сайта при этом не меняется (HW.calc[key] восстанавливается). */
-function onVariant(key,n,D,src,d){ const old=HW.calc[key]; let calc,task;
-  try{ calc=HW.calc[key]=HW.calcOf[key](D); task=HW.taskOf[key](); } finally{ HW.calc[key]=old; }
+/* 25.12, скорость: прежнее свойство возвращаем как было — чтение значения запускало расчёт примера ДЗ, который здесь не нужен */
+function onVariant(key,n,D,src,d){ const old=Object.getOwnPropertyDescriptor(HW.calc,key); let calc,task;
+  try{ calc=HW.calc[key]=HW.calcOf[key](D); task=HW.taskOf[key](); } finally{ if(old) Object.defineProperty(HW.calc,key,old); else delete HW.calc[key]; }
   try{ WB3.ruDec(task); WB3.snap(task); }catch(e){}
   task.n=d.label+' · вариант '+n; task.q='<b>'+task.n+'.</b> '+src.text(n);
   task.intro='Данные — из таблицы задания, вариант '+n+'. Каждое число на чертеже и в тексте посчитано по этим данным; ответ проверен условием задачи.';
