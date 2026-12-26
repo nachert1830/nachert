@@ -5,7 +5,7 @@
    Вопрос со своим предметом, которого нет в шаге, уходит прежним путём (справка, сэндвич); weak() решает, что его ответ не о том, и тогда отвечает шаг.
    Каждый ответ проходит стражей лестницы (sw/middle.guard): ответа задачи и закрытых ступеней в нём нет. Моделей здесь нет. */
 'use strict';
-const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
+const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
 const dash=c=>{ const t=String(c.text||'').trim(); return c.title.replace(/\s*\(.*\)$/,'')+' — '+F.dot(S.lc(t)); };
@@ -76,6 +76,10 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
       for(const w of ways){ const r=S.again(FX,j,w,part,rung,{k, seed, calm:!!calm, seen:prevT}), g=pass(calm+r.text+(used.length&&!d.angry&&kind!=='short'?more:''),r.used,j,rung); if(!g) continue; const y=mk(g,{act:'re', part, j, rung, way:w, lv:lvOf({a:'re', p:part||null, j, w:used.concat(w).slice(-5)})}); if(fresh(g.text)) return y; last=last||y; }
       return last; };
 
+    /* вопрос или утверждение по сути метода — прямой ответ, а не пересказ шага (ways.js) */
+    if(!/^(give|value|off|where|ack|next|need)$/.test(d.act)&&!(d.claim&&d.claim.kind==='coord')){ const y=WAYS.find(d.src||d.t||d.q,C), g=y&&pass(calm+y.text,[y.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:y.v==null?'step':'check', part:y.v==null?'why':'chk', do:y.v==null?'build':'check', v:y.v, lv:lvOf({a:'step', p:'why', way:1})});
+      /* тот же вопрос второй раз или «это из-за неё?» сразу после такого ответа — не «не понял», а то же самое короче */
+      const pv=prevT[prevT.length-1]||'', t0=y?y.text:d.act==='huh'&&lv&&lv.way?pv:'', sh=F.sents(t0).filter(x=>!/^(Да, верно|Нет, неверно|Всё о том же)/.test(x)).slice(0,1).join(' '), g2=sh&&pass('Всё о том же: '+S.lc(sh)+' Если застрял на другом — напиши, на чём именно.',[sh],k,1); if(g2&&fresh(g2.text)) return mk(g2,{act:'step', part:'why', lv:lvOf({a:'step', p:'why', way:1})}); }
     if(d.act==='pass'||!hard&&named(inp,d)) return null;
     if(d.norm&&!hard){ const st=FX.steps[k], own=F.low([st.title].concat(st.short).join(' ')), hit=d.q.split(' ').filter(w=>w.length>=5&&/(штрих|формат|рамк|штамп|надпис|толщин|шрифт|масштаб|стрелк)/.test(w)).some(w=>own.indexOf(w.slice(0,5))>=0); const t=hit&&d.act==='step'?null:norm(d), g=t&&pass(t,[t],k,1); if(g&&fresh(g.text)) return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'off'})}); }
     const back='Вернёмся к задаче — сейчас шаг '+(FX.steps[k].title?S.quote(FX.steps[k].title).replace(/^\s*—\s*/,''):'«'+short(FX.steps[k].goal[0])+'»')+'.';
