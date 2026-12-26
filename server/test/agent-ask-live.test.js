@@ -48,6 +48,10 @@ test('ступени: каждый следующий «как» — подро�
   const MEMO=require('../lib/agent/ask/sw/memo'), st=memoryStore(), m=MEMO.create({store:st, now:()=>1e12, ledger:{alias:x=>x}}); await m.put('s1',C,1,{j:1, parts:['why'], sh:['why'], objs:[], tm:[], rung:1, do:'build', n:0, lv:{a:'step', p:'why', j:1, l:'я живу по адресу', c:['текст студента'], w:['simple','чужое']}});
   const x=await m.get('s1',C,1); assert.deepEqual(x.lv,{a:'step', p:'why', j:1, l:null, c:[], w:['simple']}); });
 
+test('«сколько тут миллиметров» — не «не по курсу»; подпись в начале фразы не меняет регистр',async()=>{ const ask=agent();
+  for(const [t,C] of TASKS){ const FX=F.of(C), L=new Set(); FX.steps.forEach(st=>st.objs.forEach(l=>L.add(l))); for(let k=0;k<FX.n;k++) for(const q of ['а сколько тут миллиметров','проверь меня','как себя проверить']){ const [r]=await ask(C,k,[q]); assert.doesNotMatch(r.text,/не по курсу/i,t+' '+q);
+      for(const m of r.text.matchAll(/(?:^|[.:!?]\s+)([A-Za-z][₀-₉]*[′″])/g)){ const l=m[1], o=(l[0]===l[0].toUpperCase()?l[0].toLowerCase():l[0].toUpperCase())+l.slice(1), raw=JSON.stringify([C.q.cond,C.q.steps]).replace(/<[^>]+>/g,''); assert.ok(raw.indexOf(l)>=0||raw.indexOf(o)<0,t+' шаг '+(k+1)+': '+l+' вместо '+o); } } } });
+
 test('набор живых реплик tools/bench/speech: наборы заморожены; рабочая часть ≥ 92 %, отложенная ≥ 85 %, уверенных ошибок ≤ 5 %, утечек 0',async()=>{ const fs=require('fs'), fz=JSON.parse(fs.readFileSync(path.join(ROOT,'tools/bench/speech/frozen.json'),'utf8')), was=process.env.AGENT_LIVE; delete process.env.AGENT_LIVE;
   try{ for(const [p,min] of [['work',92],['held',85]]){ assert.equal(G.sha(fs.readFileSync(G.FILE(p))),fz[p].sha256); const s=J.summary((await RUN.run(p)).judged).all; assert.ok(s.ok>=min,p+' '+JSON.stringify(s)); assert.ok(s.err<=5,p+' '+JSON.stringify(s)); assert.equal(s.leak,0); assert.equal(s.over,0); } }
   finally{ if(was!==undefined) process.env.AGENT_LIVE=was; } });

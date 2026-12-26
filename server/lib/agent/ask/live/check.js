@@ -33,7 +33,7 @@ function relation(c,cx){ const {C,k,FX}=cx, G=geom(C,k); let {X,rel,Y}=c;
   const reason=uniq(sj.why.concat(sj.goal,sj.chk)).filter(touch).concat(sj.why)[0], chk=sj.chk.find(touch)||sj.chk[0];
   if(truth===rel) return {v:true, j, text:'Да, верно: '+say(X,rel,Y)+'.'+(reason?' '+reason:'')+' Можно идти дальше по шагу.', used:[reason].filter(Boolean), why:'отношение: '+by};
   const open=rec&&(j<k||sj.why.concat(sj.goal,sj.chk).some(s=>s.indexOf(rec.a)>=0&&s.indexOf(rec.rel)>=0));   /* верное отношение уже сказано открытым текстом шага */
-  return {v:false, j, text:'Нет, неверно: '+X+' не '+(rel==='⟂'?'перпендикулярна':'параллельна')+' '+(Y==='x'?'оси x':Y)+'.'+(open&&truth!=='—'?' Должно быть '+(truth==='⟂'?'перпендикулярно':'параллельно')+'.':'')+(reason?' '+reason:'')+(chk&&chk!==reason?' Проверь: '+chk[0].toLowerCase()+chk.slice(1):' Перепроверь угольником и поправь эту линию.'), used:[reason,chk].filter(Boolean), why:'отношение: '+by}; }
+  return {v:false, j, text:'Нет, неверно: '+X+' не '+(rel==='⟂'?'перпендикулярна':'параллельна')+' '+(Y==='x'?'оси x':Y)+'.'+(open&&truth!=='—'?' Должно быть '+(truth==='⟂'?'перпендикулярно':'параллельно')+'.':'')+(reason?' '+reason:'')+(chk&&chk!==reason?' Проверь: '+lcf(chk):' Перепроверь угольником и поправь эту линию.'), used:[reason,chk].filter(Boolean), why:'отношение: '+by}; }
 
 function onLine(c,cx){ const {C,k,FX}=cx, G=geom(C,k), st=FX.steps[k]; let P1=c.P, R=[];
   for(const q of c.Q){ let p=P1; if(!prj(p)&&prj(q)) p=p+q.slice(-1); const pt=G.pts.get(p), sg=segOf(G,q); if(!pt||!sg||prj(p)!==prj(q)) { R.push(null); continue; }
@@ -58,13 +58,15 @@ function number(c,cx){ const {C,k,FX}=cx, st=FX.steps[k], v=Math.abs(c.v), near=
   if(!ok) for(let j=0;j<=k;j++) if(nums(j).some(a=>Math.abs(a)>=5&&near(a,0.6))){ ok=true; break; }
   if(!ok&&C.site) ok=(String(C.q.ansText||'').match(NUM)||[]).map(num).some(a=>Math.abs(a)>=5&&near(a,0.6));
   const chk=st.chk[0]||st.goal[0];
-  if(ok) return {v:true, j:k, text:'Да, верно, число сходится с расчётом. Для уверенности: '+chk[0].toLowerCase()+chk.slice(1), used:[chk], why:'число'};
-  if(!sure) return {v:null, j:k, text:'По одному числу не скажу наверняка: в расчёте этого шага такого нет. Напиши, что именно ты мерил и на какой проекции, — тогда сверю. А пока проверь: '+chk[0].toLowerCase()+chk.slice(1), used:[chk], why:'число: нечем сверить'};
-  const e=st.err[0]; return {v:false, j:k, text:'Нет, не сходится с расчётом. '+(e?'Частая причина на этом шаге: '+e[0].toLowerCase()+e.slice(1):'')+' Проверь: '+chk[0].toLowerCase()+chk.slice(1), used:[e,chk].filter(Boolean), why:'число'}; }
+  if(ok) return {v:true, j:k, text:'Да, верно, число сходится с расчётом. Для уверенности: '+lcf(chk), used:[chk], why:'число'};
+  if(!sure) return {v:null, j:k, text:'По одному числу не скажу наверняка: в расчёте этого шага такого нет. Напиши, что именно ты мерил и на какой проекции, — тогда сверю. А пока проверь: '+lcf(chk), used:[chk], why:'число: нечем сверить'};
+  const e=st.err[0]; return {v:false, j:k, text:'Нет, не сходится с расчётом. '+(e?'Частая причина на этом шаге: '+lcf(e):'')+' Проверь: '+lcf(chk), used:[e,chk].filter(Boolean), why:'число'}; }
 
 /* действие словами: чей текст ближе — ошибка шага или сам шаг */
 const STOP=/^(правил|верно|нормал|можно|пойдет|сойдет|сделал|взял|взяла|просто|провел|постро|начерт|отложи|снял|сняла|нужно|надо|тогда|потом|этот|этой|здесь|сейчас|беру|своем|чертеж|точно|вроде|начал)/;
 const ANT=[[/(?<!наи)меньш/,/(?<!наи)больш/],[/внутрен/,/внешн|наружн/],[/выше/,/ниже/],[/слева|левы|левую/,/справа|правы[йм]|правую/],[/ломан/,/плавн/],[/горизонтал/,/фронтал/],[/параллельн/,/перпендикул|⟂/],[/δz/,/δy/],[/π₁/,/π₂/],[/спереди|перед/,/сзади|задн/],[/касает|касател/,/пересека/]];
+/* с маленькой буквы — только русское слово: подпись «S′», «K′» не трогаем */
+const lcf=s=>/^[А-ЯЁ][а-яё]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
 const cue=/(а не|без|просто|прямо по|прямо на|сразу|новый|новую|меньш|ломан|на глаз|примерно|любой|любую|забил|не стал|не провел|не дел|искаж|вместо)/;
 function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([123])(?=\s|[,.?!]|$)/g,(m,a,d)=>a+'π'+'₁₂₃'[d-1]).replace(/дельта\s*([xyz])/g,'δ$1'), D=uniq(F.words(t)).filter(w=>!STOP.test(w)), full=uniq(F.words(t)); if(D.length<2) return null;
   const DF=new Map(); FX.steps.forEach(s=>uniq(F.words(s.goal.concat(s.why,s.short,s.err,s.chk,s.how).join(' '))).forEach(w=>DF.set(w,(DF.get(w)||0)+1)));
@@ -83,13 +85,13 @@ function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([1
   const top=a=>a.sort((x,y)=>y.s-x.s)[0]||{s:0}, w=top(wrong), r=top(right), neg=cue.test(t), st=FX.steps[k];
   const ws=w.s+(neg?0.12:0), rs=r.s;
   if(ws>=0.4&&ws>rs+0.02&&(neg||w.s>=0.5)){ const jj=w.j==null?k:w.j, S=FX.steps[jj], e=w.t||(w.ok?null:S.err[0]), ok=w.ok||S.chk[0]||S.goal[0];
-    return {v:false, j:jj, text:'Нет, так неверно'+(e?': это типичная ошибка. '+e:'.')+(ok?(w.ok?' Правильно так: ':' Проверь: ')+ok[0].toLowerCase()+ok.slice(1):''), used:[e,ok].filter(Boolean), why:'слова: ошибка '+ws.toFixed(2)+'/'+rs.toFixed(2)}; }
+    return {v:false, j:jj, text:'Нет, так неверно'+(e?': это типичная ошибка. '+e:'.')+(ok?(w.ok?' Правильно так: ':' Проверь: ')+lcf(ok):''), used:[e,ok].filter(Boolean), why:'слова: ошибка '+ws.toFixed(2)+'/'+rs.toFixed(2)}; }
   if(rs>=0.5&&rs>=ws+0.12&&!neg){ const S=FX.steps[r.j==null?k:r.j], y=r.t&&S.goal.concat(S.why,S.chk).indexOf(r.t)>=0?r.t:S.why[0]||S.goal[0]; return {v:true, j:r.j, text:'Да, верно, так и делают. '+y+(S.chk[0]&&S.chk[0]!==y?' Проверь себя: '+S.chk[0][0].toLowerCase()+S.chk[0].slice(1):''), used:[y,S.chk[0]].filter(Boolean), why:'слова: верно '+rs.toFixed(2)+'/'+ws.toFixed(2)}; }
   return null; }
 
 /* нечем проверить: прямо сказать, что прислать, и дать проверку шага */
 function need(cx,first){ const {FX,k}=cx, st=FX.steps[k], O=require('./say').objs(st), chk=st.chk[0]||st.why[0]||st.goal[0];
-  return {v:null, j:k, text:(first?'По словам этого не проверить — чертежа я не вижу. ':'Чертежа я не вижу, поэтому напиши, что получилось: ')+(first?'Напиши точнее: ':'')+(O.length?'куда легли '+O.slice(0,3).join(', ')+' и что чему параллельно или перпендикулярно.':'какие линии провёл и что с чем совпало.')+(chk?' А сам проверь так: '+chk[0].toLowerCase()+chk.slice(1):''), used:[chk].filter(Boolean), why:'нечем проверить'}; }
+  return {v:null, j:k, text:(first?'По словам этого не проверить — чертежа я не вижу. ':'Чертежа я не вижу, поэтому напиши, что получилось: ')+(first?'Напиши точнее: ':'')+(O.length?'куда легли '+O.slice(0,3).join(', ')+' и что чему параллельно или перпендикулярно.':'какие линии провёл и что с чем совпало.')+(chk?' А сам проверь так: '+lcf(chk):''), used:[chk].filter(Boolean), why:'нечем проверить'}; }
 
 function verdict(c,cx){ let r=null; if(c.kind==='rel') r=relation(c,cx); else if(c.kind==='on') r=onLine(c,cx); else if(c.kind==='coord') r=coord(c,cx); else if(c.kind==='num') r=number(c,cx);
   if(!r&&(c.kind==='words'||cx.text)) r=words({text:c.text||cx.text},cx); return r||need(cx,true); }
