@@ -284,7 +284,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
   let LV0=null; const live=()=>{ const lc=deps.liveCfg; if(!lc||!lc.rk3) return null; return LV0||(LV0=deps.live||require('../agent/learn/live').create({store,now,hold:lc.hold,sub:lc.sub,shadow:lc.shadow,brkSub:lc.brkSub})); };
   const scrub=s=>require('../pii').scrub(String(s||'')).replace(/\u0000/g,'').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[почта]').replace(/\+?\d[\d\s()-]{9,}\d/g,'[номер]').trim();
   R['POST /api/rk3/ask']=async req=>{ const c=cfg(), b=body(req,64*1024)||{}, t=now(), t0=Date.now(), wantStream=b.stream===true||/event-stream/.test(String(req.headers&&req.headers.accept||''));
-    const q=scrub(b.q).replace(/\s+/g,' ').slice(0,600);
+    const q=scrub(b.q).replace(/\s+/g,' ').slice(0,600), q0=b.raw?scrub(b.raw).replace(/\s+/g,' ').slice(0,600):q;   /* q0 — слова студента для журнала, если маршрутизатор уточнил реплику (lib/marmelad.js, rkTalk) */
     if(q.length<2) fail(400,'Пустой вопрос.');
     const C=taskOf(b); if(!C) fail(400,'Не нашёл задачу — обнови страницу.');
     /* РК2 — всем вошедшим (свой дневной лимит RK2_ASK_DAY); РК3 — шаг 1 всем вошедшим, остальное с доступом */
@@ -316,7 +316,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     /* ответ без модели: сразу целиком (поток — одной порцией) */
     const reply=async(text,actions,src,extra)=>{ extra=extra||{}; let answer=String(text||'').trim(); await remember(extra);
       if(show&&extra.quiz!=null) show=null; if(show) answer=LVi.apply(show,answer);   /* вопрос «проверь меня» не переоформляем */
-      const lid=await log(Object.assign({q,tid:id,k:st.k,mode:st.mode,kop:extra.kop||0,model:extra.model||src,via:src,cls:cls.c,cut:extra.cut||0,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0},E14,extra.f14?{f14:1}:{},show?{rid:show.rid,sty:show.pick.style||'-'}:{}));
+      const lid=await log(Object.assign({q:q0,tid:id,k:st.k,mode:st.mode,kop:extra.kop||0,model:extra.model||src,via:src,cls:cls.c,cut:extra.cut||0,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0},E14,extra.f14?{f14:1}:{},show?{rid:show.rid,sty:show.pick.style||'-'}:{}));
       const res=Object.assign({answer,actions:actions||[],cut:extra.cut||0,lid,src,scene:sceneOf(actions)},extra.note?{note:extra.note}:{},show?LVi.fields(show,kref):{});
       if(show) await LVi.commit(show,{src:'rk3'});
       if(!wantStream) return json(200,res);
@@ -428,7 +428,7 @@ function register(R,deps){ const {store,now,fail,body,json,limit,http,gate,maskI
     if(ck&&src==='model'&&!cut&&r.finish!=='timeout'&&answer.length>40){ try{ await store.put('ratelimit',{id:ck,a:answer,raw:(raw.match(CMD_RE)||[]).join('\n'),exp:t+30*DAY}); }catch(e){} }
     await remember();
     if(show) answer=LVi.apply(show,answer);   /* в кеш ушёл ответ без стиля */
-    const lid=await log(Object.assign({q,tid:id,k:st.k,mode:st.mode,kop,model:r.model||M.model,via:src,cls:cls.c,cut,hid:hid||undefined,hon:HID.on?1:undefined,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0,d3:actions.some(a=>a.do==='3d')?1:undefined},E14,show?{rid:show.rid,sty:show.pick.style||'-'}:{}));
+    const lid=await log(Object.assign({q:q0,tid:id,k:st.k,mode:st.mode,kop,model:r.model||M.model,via:src,cls:cls.c,cut,hid:hid||undefined,hon:HID.on?1:undefined,len:answer.length,paid:paid?1:0,mk:mk||undefined,ms:Date.now()-t0,d3:actions.some(a=>a.do==='3d')?1:undefined},E14,show?{rid:show.rid,sty:show.pick.style||'-'}:{}));
     const res=Object.assign({answer,actions,cut,lid,src,scene:sceneOf(actions),partial:r.finish==='timeout'||undefined},show?LVi.fields(show,kref):{});
     if(show) await LVi.commit(show,{src:'rk3'});
     if(!wantStream) return json(200,res);

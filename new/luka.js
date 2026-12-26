@@ -304,6 +304,9 @@ function originAsk(q){if(!OPEN||!OPEN.api.origin)return false;let r=null;try{r=O
   const html=r.list.map(x=>x.html+((x.step>r.k||r.goAny&&x.step!==r.k)?' <button type="button" class="lk-orgo" data-orgo="'+(r.off+x.step)+'" data-q="'+esc(x.name)+'">Перейти на шаг '+x.step+' →</button>':'')).join('<hr class="lk-orhr">');
   say(html,{rate:'origin'});mood(btnOf(),'happy',900);remember('откуда '+q,html);return true;}
 function origin(paper,api,q){if(HEAD())try{RK3T.open();}catch(e){}if(!OPEN||OPEN.paper!==paper)open(paper,api);if(!OPEN)return;OPEN.lastQ='Откуда точка '+q+'?';originAsk(q);}
+/* реплика о прошлом ответе («проще», «не понял», «а почему», мат) и запрет повтора — new/mm/engine.js, stepTalk; true — ответ уже показан */
+function talk(text,c,best){try{const a=window.MM&&MM.stepTalk&&MM.stepTalk(text,{c,b:blocks(c.st),hidden:!!document.querySelector('.pl-reveal'),recent:BR().recent(),shown:[...OPEN.used],agentA:OPEN.agA,best});if(!a)return false;
+  if(a.deep)askAi(text,true);else if(a.pick==='explain'){explain(OPEN.paper,OPEN.api);OPEN&&OPEN.used.add('explain');}else if(a.pick){const r=OPEN.R.find(x=>x.id===a.pick);if(!r)return false;answer(r,'text');}else if(OPEN.dlg)OPEN.dlg.ask(text,{answer:a});else mmShow(a,text);return true;}catch(e){console.error(e);return false;}}
 function ask(text,label){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=label||text;const c=OPEN.c;
   /* команда — сразу действие */
   const cmd=command(text,c);
@@ -313,19 +316,20 @@ function ask(text,label){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e
     setTimeout(()=>{try{if(window.TASK3D&&TASK3D.isOpen&&TASK3D.isOpen()){const o=cmd.o;if(o.view)TASK3D.view(o.view);if(o.points&&o.points.length)TASK3D.highlight(o.points);if(o.focus)setTimeout(()=>TASK3D.focus(o.focus),560);if(o.tour)TASK3D.tour();}
       else if(window.IG3D&&IG3D.ready()&&c.dz&&/^ig/.test(c.dz)){if(cmd.o.view)IG3D.view(cmd.o.view);if(cmd.o.tour)IG3D.tour();}else api.open3d(cmd.o);}catch(e){console.error(e);}},500);return;}
   if(cmd&&cmd.act==='3d'){const r=OPEN.R.find(x=>x.id==='3d');if(r){OPEN.used.add('3d');const api=OPEN.api;say('Открываю 3D этого шага — покрути пальцем.',{sources:r.sources});setTimeout(()=>{try{api.open3d({points:c.labels});}catch(e){}},500);return;}}
+  if(!cmd&&talk(text,c))return;
   const m=BR().match(text,OPEN.R,c);OPEN.lastConf=m.conf;
   track('ask',{conf:Math.round(m.conf*100),rid:m.best&&m.best.id||'',src:c.src});
-  if(m.best&&m.conf>=BR().HI)return answer(m.best,'text');
+  if(m.best&&m.conf>=BR().HI)return talk(text,c,m.best)||answer(m.best,'text');
   if(m.alts.length&&m.conf>=BR().MID){mood(btnOf(),'think');return say('Я понял не до конца.',{sugg:m.alts});}
   askAi(text);}
-async function askAi(text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
+async function askAi(text,told){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   toServer({src:c.src,kind:'miss',q:text.slice(0,300),conf:Math.round((OPEN.lastConf||0)*100)});
   const inbox=LS.get('luka_inbox',[]);inbox.push({q:text.slice(0,300),src:c.src,k:c.k,t:Date.now()});LS.set('luka_inbox',inbox.slice(-100));
   /* сначала — карта знаний и построения (теория курса, «покажи в 3D», «построй натуральную величину»): без сети и без входа */
   /* 14.12: развёрнутый вопрос «почему / зачем / объясни» (≥ 5 слов) — модели, а не заготовке словаря (заготовка отвечала не на тот вопрос) */
   const why=/(почему|зачем|объясни|как так|в ч[её]м смысл|для чего)/i.test(text)&&String(text).trim().split(/\s+/).length>=5;
   let mmL=null;
-  try{const mm=!why&&window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){if(AGQ[mm.via]&&agentReady(c))mmL=mm;else{track('mm',{via:mm.via,src:c.src});if(OPEN.dlg){OPEN.dlg.ask(text,{answer:mm});return;}return mmShow(mm,text);}}}catch(e){}
+  try{const mm=!why&&!told&&window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){if(AGQ[mm.via]&&agentReady(c))mmL=mm;else{track('mm',{via:mm.via,src:c.src});if(OPEN.dlg){OPEN.dlg.ask(text,{answer:mm});return;}return mmShow(mm,text);}}}catch(e){}
   /* Мармелад (вошедшим) или старшая модель — асинхронно, своим ходом: новый вопрос этот ответ отменит */
   if(OPEN.dlg){OPEN.dlg.ask(text,{remote:async signal=>{const ag=await agentFirst(c,text);if(ag){track('agent',{src:c.src});return ag;}if(mmL)return mmL;const r=await ai(c,text,signal);if(r.aborted)return null;if(r.mm)return {next:true};return {luka:r,t:'',via:r.ai?'tutor':'none'};}});return;}
   say('',{typing:true});mood(pen,'think');const ag=await agentFirst(c,text);if(!OPEN)return;if(ag){track('agent',{src:c.src});return mmShow(ag,text);}if(mmL)return mmShow(mmL,text);const r=await ai(c,text);if(!OPEN)return;
@@ -367,6 +371,7 @@ function agentWhere(api){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.wher
 const AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};   /* виды ответа местного движка, которые можно отдать агенту (как mm/engine.js) */
 function agentReady(c){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.canAsk||!M.here||!W||!W.site||!M.canAsk())return false;const h=M.here();return !!h&&h.t===W.site({dz:c.dz,n:c.v,task:(/^task:([^:]+):/.exec(c.src||'')||[])[1]});}catch(e){return false;}}
 async function agentFirst(c,text){if(!agentReady(c))return null;try{const h=window.Marmelad.here(),r=await window.Marmelad.ask(h,{text:String(text).slice(0,1500)}),t=String(r&&r.text||'').trim();
+  if(t&&OPEN){if(OPEN.agA&&window.MMTALK&&MMTALK.same(t,OPEN.agA))return null;OPEN.agA=t;}   /* агент повторил прежний ответ — отвечаем иначе */
   return t?{t:'Мармелад',d:'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'Мармелад по шагу'}],actions:[],decision_id:r.decision_id||null,reply_id:r.reply_id||null,intent:r.intent||'',suggest:Array.isArray(r.suggest)?r.suggest.slice(0,3):null}:null;}catch(e){return null;}}
 function attach(paper,api){agentWhere(api);if(window.MM_OFF||!paper||paper.querySelector('.lk-b'))return;   /* агент выключен (02.12) — без желе у чертежа */
   if(HEAD()){paper.__lkOn=1;const o=PL.find(x=>x.paper===paper);if(o)o.api=api;else PL.push({paper,api});if(OPEN&&OPEN.paper===paper)open(paper,api);goCmd(api);try{RK3T.sync();}catch(e){}return;}
