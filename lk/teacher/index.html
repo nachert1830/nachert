@@ -11,9 +11,9 @@
      с отдельным согласием, сообщения студент ↔ преподаватель и объявления группе. Ссылок на страницу в навигации нет:
      преподаватель получает адрес от админа, студент — ссылку с кодом группы (…/lk/teacher/#join/КОД). Без флага TEACHER_PANEL сервер отвечает 404 — страница так и пишет. -->
 <style>
-:root{--paper:#08090f;--surf:#12141d;--surf2:#1b1e2b;--ink:#f4f6fb;--ink2:#c4cadb;--mut:#8b93a9;--line:#252a3a;--acc:#2f6bff;--blue:#7fa9ff;--red:#ff5d6c;--green:#34d399;--amber:#ffb020;--warn:#ffb020;
+:root{--paper:#08090f;--surf:#12141d;--surf2:#1b1e2b;--ink:#f4f6fb;--ink2:#c4cadb;--mut:#aab3c9;--line:#252a3a;--acc:#2356d8;--blue:#7fa9ff;--red:#ff5d6c;--green:#34d399;--amber:#ffb020;--warn:#ffb020;
   --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--paper:#f2f3f8;--surf:#fff;--surf2:#f0f2f7;--ink:#0b0d14;--ink2:#323849;--mut:#646c83;--line:#e2e5ee;--acc:#2457ff;--blue:#1f53f0;--red:#d11a3a;--green:#0d9461;--amber:#b36b00;--warn:#8a5200;color-scheme:light}}
+@media (prefers-color-scheme:light){:root{--paper:#f2f3f8;--surf:#fff;--surf2:#f0f2f7;--ink:#0b0d14;--ink2:#323849;--mut:#525970;--line:#e2e5ee;--acc:#2457ff;--blue:#1f53f0;--red:#d11a3a;--green:#006341;--amber:#ffbe4d;--warn:#734300;color-scheme:light}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
 .wrap{max-width:860px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 80px}
@@ -21,7 +21,7 @@ a{color:var(--blue)} h1{font-size:26px;line-height:1.2;margin:10px 0 6px} h2{fon
 .lead,.mut{color:var(--mut)} .lead{margin:0 0 14px}
 .card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:600 15px var(--sans);cursor:pointer}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff} .btn:disabled{opacity:.5;cursor:default} .btn.warn{border-color:var(--warn);color:var(--warn)}   /* --warn: контраст ≥ 4,5 в светлой теме (axe, tools/a11y) */
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff} .btn:disabled{background:var(--surf2);color:var(--mut);border-style:dashed;cursor:default} .btn.warn{border-color:var(--warn);color:var(--warn)}   /* --warn: контраст ≥ 4,5 в светлой теме (axe, tools/a11y) */
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input[type=text],input[type=number],input[type=datetime-local],select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px var(--sans);max-width:100%}
 label.cons{display:flex;gap:10px;align-items:flex-start;margin:12px 0} label.cons input{width:22px;height:22px;flex:none;margin-top:2px}
@@ -44,16 +44,16 @@ ul{padding-left:20px;margin:6px 0} li{margin:4px 0}
 .tabs{display:flex;gap:6px;margin:14px 0 4px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tab{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--ink2);font:600 15px var(--sans);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-.badge{display:inline-block;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font:700 12px/20px var(--sans);text-align:center}
+.badge{display:inline-block;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#b91438;color:#fff;font:700 12px/20px var(--sans);text-align:center}
 .flt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin:8px 0}
 .flt label{display:inline-flex;gap:6px;align-items:center;min-height:44px} .flt input[type=checkbox]{width:20px;height:20px}
-.flt input[type=number]{width:64px;min-height:36px} .flt input[type=search]{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px var(--sans);flex:1;min-width:160px}
+.flt input[type=number]{width:72px;min-height:44px} .flt input[type=search]{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px var(--sans);flex:1;min-width:160px}
 table.ros{font-size:13px} table.ros th,table.ros td{vertical-align:top;border-bottom:1px solid var(--line)}
 table.ros th:first-child,table.ros td:first-child{position:sticky;left:0;background:var(--paper);z-index:1;box-shadow:1px 0 0 var(--line)}
 table.ros td small{display:block;color:var(--mut);font-size:12px;line-height:1.3}
-.lnk{background:none;border:0;padding:6px 0;min-height:36px;color:var(--blue);font:600 14px var(--sans);cursor:pointer;text-align:left}
+.lnk{background:none;border:0;padding:6px 0;min-width:44px;min-height:44px;color:var(--blue);font:600 14px var(--sans);cursor:pointer;text-align:left}
 .chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surf2);color:var(--mut)}
-.chip.work{background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--warn)} .chip.done{background:color-mix(in srgb,var(--blue) 20%,transparent);color:var(--blue)}
+.chip.work{background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--warn)} .chip.done{background:var(--surf2);color:var(--blue)}
 .chip.ok{background:color-mix(in srgb,var(--green) 22%,transparent);color:var(--green)}
 .flag{color:var(--red);font-weight:600}
 .works{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -63,12 +63,47 @@ ol.tl{list-style:none;padding:0;margin:0} ol.tl li{display:grid;grid-template-co
 ol.tl time{color:var(--mut);font-variant-numeric:tabular-nums} ol.tl .w{font-weight:600;margin-right:6px} .tld{margin:12px 0 2px;font-weight:700;font-size:14px;color:var(--ink2)}
 .thr{display:flex;flex-direction:column;gap:8px;margin:8px 0}
 .msg{max-width:86%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word;font-size:15px}
-.msg small{display:block;font-size:12px;opacity:.75} .msg.me{align-self:flex-end;background:var(--acc);color:#fff} .msg.they{align-self:flex-start;background:var(--surf2)}
+.msg small{display:block;font-size:12px;opacity:1} .msg.me{align-self:flex-end;background:var(--acc);color:#fff} .msg.they{align-self:flex-start;background:var(--surf2)}
 .att{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:12px}
 .ann{border-left:3px solid var(--amber);padding:6px 10px;margin:8px 0;white-space:pre-wrap;word-break:break-word} .ann.new{background:color-mix(in srgb,var(--amber) 12%,transparent);border-radius:0 10px 10px 0}
 textarea{width:100%;min-height:90px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px/1.45 var(--sans);resize:vertical}
 .thl{display:grid;gap:6px} .thl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px var(--sans);cursor:pointer}
 .thl small{color:var(--mut);display:block;font-size:12px}
+@media screen{
+  html{scroll-padding-top:5rem}
+  ::placeholder{color:var(--mut);opacity:1}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .wrap{overflow-wrap:anywhere}
+  .row>*,.flt>*,.thl span,.tabs>*,.topics>*{min-width:0;max-width:100%}
+  .tabs{flex-wrap:wrap;overflow:visible}
+  .tab{justify-content:center;white-space:normal}
+  summary,.cons{min-height:44px}
+  .tbl{padding:5px}
+  #panel:focus-visible{border-radius:6px}
+  .msg.me .att{background:#143eaa}
+  .msg.they .att,.ann.new{background:var(--surf2)}
+}
+@media screen and (max-width:640px){
+  .tabs{display:grid;grid-template-columns:1fr 1fr}
+  .tab{padding:8px 4px}
+  .tab:last-child{grid-column:1/-1}
+  #gname,#gsel,.flt input[type=search]{width:100%;flex-basis:100%}
+  .tbl{padding:0;overflow:visible}
+  .tbl :is(table,tbody,tr,td){display:block;white-space:normal}
+  .tbl thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .tbl tr{background:var(--surf);padding:6px 12px;border:1px solid var(--line);border-radius:14px;margin:10px 0}
+  .tbl td{padding:8px 0;text-align:right}
+  .tbl td::before{content:attr(data-title);float:left;max-width:46%;color:var(--mut);text-align:left;font-weight:600}
+  .tbl td::after{content:"";display:block;clear:both}
+  .tbl td:first-child,table.ros td:first-child{position:static;background:none;box-shadow:none;font-size:16px;font-weight:600}
+  table.ros td:first-child{text-align:left}
+  table.ros td:first-child::before{display:none}
+  .tbl tr td:last-child{border:0}
+  .ros .lnk{font-size:16px;width:100%}
+  .ros td:not(:first-child) small{margin-left:48%}
+  table.ros td small.flag{color:var(--red)}
+  .bar{grid-template-columns:minmax(0,1fr) minmax(20px,1fr) auto}
+}
 #report{display:none}
 @page{size:A4 portrait;margin:16mm}
 @media print{
@@ -93,7 +128,7 @@ textarea{width:100%;min-height:90px;padding:10px;border-radius:12px;border:1px s
 <body>
 <div class="wrap">
   <a href="../" class="back">‹ Кабинет</a>
-  <div id="app"><p class="mut">Загрузка…</p></div>
+  <div id="app"><p class="mut" role="status">Загрузка…</p></div>
 </div>
 <script src="week-report.js"></script>
 <script src="../config.js?v=5"></script>
@@ -113,7 +148,12 @@ function req(m,p,b,raw){
 function view(h){ $app.innerHTML=h; }
 function needLogin(){ view('<h1>Нужно войти</h1><p class="lead">Войдите в кабинет и вернитесь по этой же ссылке.</p><a class="btn pri" href="../#/login">Войти</a>'); }
 function off(){ view('<h1>Панель пока не включена</h1><p class="lead">Эта возможность ещё не открыта. Если вам дали ссылку, напишите автору курса.</p>'); }
-function fail(e){ if(e&&e.status===401) return needLogin(); if(e&&e.status===404&&/Нет такого запроса/.test(e.message)) return off(); view('<p class="err">'+esc(e&&e.message||'Ошибка')+'</p>'); }
+// Повторяем чтение, чтобы не отправить сообщение или команду дважды.
+function retry(el,e,read){
+  el.innerHTML='<p role="alert" class="err">'+esc(e&&e.status?e.message:'Не удалось загрузить данные. Проверьте соединение.')+'</p><button class="btn">Повторить</button>';
+  el.querySelector('button').onclick=function(){ el.innerHTML='<p class="mut" role="status">Загрузка…</p>'; read(); };
+}
+function fail(e){ if(e&&e.status===401) return needLogin(); if(e&&e.status===404&&/Нет такого запроса/.test(e.message)) return off(); retry($app,e,route); }
 if(!demo&&!API){ view('<p class="err">Кабинет не подключён к серверу.</p>'); return; }
 var CLS={explain:'объясни',why:'почему',hint:'подсказка',check:'проверь меня',compare:'сравни',where:'где я',define:'определение',confused:'запутался',give:'дай ответ',answer:'дай ответ',meta:'о наставнике',off:'не по теме',greet:'приветствие',other:'другое',lost:'потерялся',show:'покажи',site:'о сайте'};
 function C(c,fmt){ return !c||c.hidden?'<span class="hid">мало данных</span>':esc(fmt?fmt(c.v):c.v); }
@@ -155,12 +195,12 @@ function join(code){ if(!tok()) return needLogin();
 function myGroup(){ if(!tok()) return needLogin();
   req('GET','/api/group/me').then(function(m){ var lid=ls('lab_id');
     if(m.group&&/^[a-z0-9]{16}$/.test(lid||'')) req('POST','/api/group/lid',{lid:lid}).catch(function(){});
-    if(!m.group){ view('<h1>Вы не в группе</h1><p class="lead">Чтобы вступить, откройте ссылку с кодом от преподавателя или введите код.</p><div class="row"><input type="text" id="code" placeholder="Код группы" maxlength="8" autocapitalize="characters"><button class="btn pri" id="go">Дальше</button></div>');
+    if(!m.group){ view('<h1>Вы не в группе</h1><p class="lead">Чтобы вступить, откройте ссылку с кодом от преподавателя или введите код.</p><div class="row"><input type="text" id="code" aria-label="Код группы" placeholder="Код группы" maxlength="8" autocapitalize="characters"><button class="btn pri" id="go">Дальше</button></div>');
       document.getElementById('go').onclick=function(){ var c=document.getElementById('code').value.toUpperCase().replace(/[^A-Z0-9]/g,''); if(c.length===8){ location.hash='#join/'+c; } }; return; }
     var nm=m.group.named;
     view('<h1>Группа «'+esc(m.group.name)+'»</h1><p class="lead">Вы в группе с '+esc(when(m.group.since))+'.</p>'
       +(m.group.ctrl?'<p><span class="pill on">Идёт контрольная</span> подсказки ИИ и сообщения преподавателю выключены до '+esc(when(m.group.ctrl.to))+'</p>':'')
-      +'<div class="card" id="msgs"><h2 style="margin-top:0">Сообщения'+(m.group.unread?' <span class="badge">'+m.group.unread+'</span>':'')+'</h2><div id="mbox"><p class="mut">Загрузка…</p></div></div>'
+      +'<div class="card" id="msgs"><h2 style="margin-top:0">Сообщения'+(m.group.unread?' <span class="badge">'+m.group.unread+'</span>':'')+'</h2><div id="mbox"><p class="mut" role="status">Загрузка…</p></div></div>'
       +'<div class="card"><h3>Поимённый вид</h3><p>'+(nm?'<span class="pill on">Включён</span> с '+esc(when(nm.at)):'<span class="pill">Выключен</span> — преподаватель видит вас только в общих числах группы.')+'</p>'
       +'<p class="mut">С галочкой преподаватель видит поимённо:</p><ul>'+(m.namedSees||[]).map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'
       +'<p class="mut">Не видит: '+esc((m.namedNot||[]).join('; '))+'. '+esc(m.namedOff||'')+'</p>'
@@ -186,7 +226,7 @@ function stuBox(){ var el=document.getElementById('mbox'); if(!el) return;
     el.innerHTML=h; var ta=document.getElementById('mtext'), go=document.getElementById('msend'); if(!ta) return;
     ta.oninput=function(){ go.disabled=!ta.value.trim(); };
     go.onclick=function(){ go.disabled=true; req('POST','/api/group/msg',{text:ta.value}).then(stuBox).catch(function(e){ go.disabled=false; document.getElementById('mres').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
-  }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
+  }).catch(function(e){ retry(el,e,stuBox); }); }
 
 /* ── преподаватель ── */
 var ME=null, CUR=null, WEEK='', TAB='sum', RO=null, FL={stuck:false,days:3,hints:false,idle:false,q:''};
@@ -196,8 +236,8 @@ function teacher(){ if(!tok()) return needLogin();
     var gs=m.groups||[]; if(!CUR||!gs.some(function(g){ return g.gid===CUR; })) CUR=gs.length?gs[gs.length-1].gid:null;
     view('<h1>Панель преподавателя</h1><p class="lead">Сводка — только числа по группе (ячейка, где меньше '+m.k+' студентов, скрыта). Поимённо — только студенты, которые сами это разрешили. Каждый просмотр и сообщение записываются в журнал доступа.</p>'
       +'<div class="card"><div class="row">'+(gs.length?'<select id="gsel" aria-label="Группа">'+gs.map(function(g){ return '<option value="'+esc(g.gid)+'"'+(g.gid===CUR?' selected':'')+'>'+esc(g.name)+(g.unread?' ('+g.unread+')':'')+'</option>'; }).join('')+'</select>':'<span class="mut">Групп пока нет.</span>')
-      +'<input type="text" id="gname" placeholder="Новая группа, напр. ИУ7-11Б" maxlength="60"><button class="btn" id="gnew">Создать код</button></div></div>'
-      +'<div id="ginfo"></div><div class="tabs" role="tablist" id="tabs"></div><div id="panel"></div>');
+      +'<input type="text" id="gname" aria-label="Название новой группы" placeholder="Новая группа, напр. ИУ7-11Б" maxlength="60"><button class="btn" id="gnew">Создать код</button></div></div>'
+      +'<div id="ginfo"></div><div class="tabs" role="tablist" aria-label="Раздел группы" id="tabs"></div><div role="tabpanel" id="panel" tabindex="0"></div>');
     document.getElementById('gnew').onclick=function(){ var n=document.getElementById('gname').value.trim(); if(!n) return;
       req('POST','/api/teacher/groups',{name:n}).then(function(r){ CUR=r.group.gid; teacher(); }).catch(fail); };
     var sel=document.getElementById('gsel'); if(sel) sel.onchange=function(){ CUR=sel.value; RO=null; groupInfo(); tabs(); show(); };
@@ -206,10 +246,20 @@ function teacher(){ if(!tok()) return needLogin();
 function grp(){ return ((ME&&ME.groups)||[]).filter(function(g){ return g.gid===CUR; })[0]; }
 function tabs(){ var g=grp(), el=document.getElementById('tabs'); if(!el||!g) return;
   var T=[['sum','Сводка'],['names','Студенты'+(g.named?' · '+g.named:'')],['msgs','Сообщения'+(g.unread?' <span class="badge" aria-label="новых: '+g.unread+'">'+g.unread+'</span>':'')]];
-  el.innerHTML=T.map(function(t){ return '<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(TAB===t[0])+'">'+t[1]+'</button>'; }).join('');
+  var focused=el.contains(document.activeElement);
+  P().setAttribute('aria-labelledby','tab-'+TAB);
+  el.innerHTML=T.map(function(t){ return '<button class="tab" role="tab" aria-controls="panel" id="tab-'+t[0]+'" tabindex="'+(TAB===t[0]?0:-1)+'" data-tab="'+t[0]+'" aria-selected="'+(TAB===t[0])+'">'+t[1]+'</button>'; }).join('');
+  if(focused) el.querySelector('[aria-selected=true]').focus();
+  el.onkeydown=function(e){
+    if(e.altKey||e.metaKey||e.ctrlKey) return;
+    var i=T.findIndex(function(t){ return t[0]===TAB; });
+    var next={ArrowLeft:(i+T.length-1)%T.length,ArrowRight:(i+1)%T.length,Home:0,End:T.length-1}[e.key];
+    if(next===undefined) return;
+    e.preventDefault(); el.children[next].click();
+  };
   el.onclick=function(e){ var b=e.target.closest('[data-tab]'); if(!b) return; TAB=b.getAttribute('data-tab'); tabs(); show(); }; }
 function show(){ if(TAB==='names') return loadRoster(); if(TAB==='msgs') return loadInbox(); loadPanel(); }
-function refreshMe(){ req('GET','/api/teacher/me').then(function(m){ ME=m; tabs(); }).catch(function(){}); }
+function refreshMe(){ var el=P(); req('GET','/api/teacher/me').then(function(m){ if(!el.isConnected) return; ME=m; tabs(); }).catch(function(){}); }
 function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('#')[0]+'#join/'+g.code, c=g.ctrl;
   var story=demo&&window.teacherDemo.summary(CUR);
   var h=(story?'<p class="card">'+esc(story)+'</p>':'')+'<div class="card"><div class="row" style="justify-content:space-between"><div><div class="mut">Код группы</div><div class="code">'+esc(g.code)+'</div></div>'
@@ -226,8 +276,15 @@ function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('
       if(!confirm('Выключить подсказки ИИ и сообщения для группы на '+m+' мин?')) return; req('POST','/api/teacher/ctrl',{gid:CUR,from:from||undefined,minutes:m}).then(teacher).catch(fail); };
     if(offB) offB.onclick=function(){ req('POST','/api/teacher/ctrl',{gid:CUR,off:true}).then(teacher).catch(fail); }; } }
 function P(){ return document.getElementById('panel'); }
-function loadPanel(){ var el=P(); el.innerHTML='<p class="mut">Считаю…</p>';
-  req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK)).then(function(p){ el.innerHTML=render(p); bindPanel(p); }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
+// При быстром переключении вкладок старый ответ не должен заменить новый.
+function loading(){
+  var old=P(), el=old.cloneNode(false);
+  el.innerHTML='<p class="mut" role="status">Загрузка…</p>';
+  old.replaceWith(el);
+  return el;
+}
+function loadPanel(restoreWeek){ var el=loading();
+  req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK)).then(function(p){ if(!el.isConnected) return; el.innerHTML=render(p); bindPanel(p); if(restoreWeek) document.getElementById('days').focus(); }).catch(function(e){ retry(el,e,loadPanel); }); }
 function render(p){ var h='<div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="mut">Неделя <select id="days">'
     +(p.avail||[]).map(function(w){ return '<option value="'+esc(w)+'"'+(w===p.week?' selected':'')+'>с '+esc(w.slice(8,10)+'.'+w.slice(5,7)+'.'+w.slice(0,4))+'</option>'; }).join('')+'</select></label></div>'
     +'<button class="btn" id="printWeek">Распечатать неделю</button><button class="btn" id="csv">Скачать CSV</button></div>';
@@ -245,7 +302,7 @@ function render(p){ var h='<div class="row" style="justify-content:space-between
   h+=cl.length?cl.map(function(c){ return '<div class="bar"><span>'+esc(CLS[c.cls]||c.cls)+'</span>'+(c.hidden?'<span class="hid">мало данных</span><span></span>':'<i style="width:'+Math.max(1,Math.round(c.v*100))+'%"></i><b>'+pct(c.v)+'</b>')+'</div>'; }).join(''):'<p class="mut">Пока нет вопросов.</p>';
   h+='<div class="card"><h3>«Дай готовый ответ»</h3><div class="tm"><div><span>Просьб:</span> '+C(p.ai.giveAsks)+'</div><div><span>Доля от вопросов:</span> '+C(p.ai.giveShare,pct)+'</div>'
     +'<div><span>ИИ не дал ответ:</span> '+C(p.ai.refused)+'</div><div><span>Доля отказов:</span> '+C(p.ai.refusedShare,pct)+'</div></div></div>';
-  h+='<h2>По неделям</h2>'+(p.weeks.length?'<div class="tbl"><table><thead><tr><th>Неделя с</th><th>Активны</th><th>Сверок</th><th>Верных</th><th>Вопросов ИИ</th></tr></thead><tbody>'
+  h+='<h2>По неделям</h2>'+(p.weeks.length?'<div class="tbl" tabindex="0"><table><thead><tr><th>Неделя с</th><th>Активны</th><th>Сверок</th><th>Верных</th><th>Вопросов ИИ</th></tr></thead><tbody>'
     +p.weeks.map(function(w){ return '<tr><td>'+esc(w.week)+'</td><td>'+C(w.active)+'</td><td>'+C(w.checks)+'</td><td>'+C(w.correct,pct)+'</td><td>'+C(w.aiAsks)+'</td></tr>'; }).join('')+'</tbody></table></div>':'<p class="mut">Пока нет данных.</p>');
   h+=effect(p.effect)+'<article id="report"></article>';
   return h; }
@@ -258,7 +315,7 @@ function effect(e){ var h='<h2>Учит ли Мармелад</h2>';
   var pc=function(x){ return Math.round(x*100)+'%'; }, num=function(x){ return (Math.round(x*100)/100).toString().replace('.',','); };
   var cell=function(c,f){ if(!c||c.hidden) return '<span class="hid">мало данных</span>'; if(!c.n) return '—'; return esc(f(c.m))+(c.lo!=null?' <span class="mut">['+esc(f(c.lo))+'; '+esc(f(c.hi))+']</span>':'')+' <span class="mut">n='+c.n+'</span>'; };
   h+='<p class="mut">Неделя с '+esc(e.week)+'. Сравнение студентов с Мармеладом и контрольной части (без него, по жребию). В скобках — 95 % доверительный интервал, n — число студентов. Это описание группы, не вывод: вывод делается по всем студентам по заранее зафиксированному плану.</p>';
-  h+='<div class="tbl"><table><thead><tr><th>Метрика</th><th>С Мармеладом</th><th>Без</th><th>Разница</th></tr></thead><tbody>'
+  h+='<div class="tbl" tabindex="0"><table><thead><tr><th>Метрика</th><th>С Мармеладом</th><th>Без</th><th>Разница</th></tr></thead><tbody>'
     +EFM.map(function(x){ var c=(e.all||{})[x[0]]; if(!c) return ''; var f=x[2]?pc:num, d=c.d;
       return '<tr><td>'+esc(x[1])+'</td><td>'+cell(c.on,f)+'</td><td>'+cell(c.ctl,f)+'</td><td>'+(d?esc(f(d.d))+' <span class="mut">['+esc(f(d.lo))+'; '+esc(f(d.hi))+']</span>':'—')+'</td></tr>'; }).join('')
     +'</tbody></table></div>';
@@ -286,7 +343,15 @@ function reportHTML(p,r,failed){
     +'<small>Число просьб дать готовый ответ делим на число вопросов к ИИ за неделю, включая повторные.</small>'
     +'<h2>Как читать отчёт</h2><p>«Мало данных» означает, что число скрыто или данных для расчёта нет. Скрываем ячейки, если в них меньше 5 студентов или по ним можно узнать данные отдельных студентов.</p>';
 }
+// На телефоне у каждой ячейки остаётся подпись её столбца.
+function labelTables(root){
+  root.querySelectorAll('.tbl table').forEach(function(table){
+    var labels=Array.from(table.tHead.rows[0].cells,function(c){ return c.textContent; });
+    table.querySelectorAll('tbody td').forEach(function(c){ c.dataset.title=labels[c.cellIndex]; });
+  });
+}
 function bindPanel(p){
+  labelTables(P());
   var btn=document.getElementById('printWeek'), report=document.getElementById('report');
   var summary=weekReport(p);
   report.innerHTML=reportHTML(p,summary);
@@ -302,13 +367,13 @@ function bindPanel(p){
     btn.disabled=false; btn.textContent='Распечатать неделю';
     window.print();
   };
-  var d=document.getElementById('days'); d.onchange=function(){ WEEK=d.value; loadPanel(); };
+  var d=document.getElementById('days'); d.onchange=function(){ WEEK=d.value; loadPanel(true); };
   document.getElementById('csv').onclick=function(){ req('GET','/api/teacher/export?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK),null,true).then(function(b){
     var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='group-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }).catch(fail); }; }
 
 /* ── поимённо: таблица группы ── */
-function loadRoster(){ var el=P(); el.innerHTML='<p class="mut">Загрузка…</p>';
-  req('GET','/api/teacher/roster?gid='+encodeURIComponent(CUR)).then(function(p){ RO=p; drawRoster(); }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
+function loadRoster(){ var el=loading();
+  req('GET','/api/teacher/roster?gid='+encodeURIComponent(CUR)).then(function(p){ if(!el.isConnected) return; RO=p; drawRoster(); }).catch(function(e){ retry(el,e,loadRoster); }); }
 function pass(s){ if(FL.q&&String(s.name).toLowerCase().indexOf(FL.q.toLowerCase())<0) return false;
   if(FL.stuck&&!(s.stuckDays>FL.days)) return false; if(FL.hints&&!s.manyHints) return false; if(FL.idle&&!(s.idleDays==null||s.idleDays>=7)) return false; return true; }
 function drawRoster(){ var p=RO, el=P(); if(!p) return;
@@ -322,16 +387,16 @@ function drawRoster(){ var p=RO, el=P(); if(!p) return;
   ['fS','fD','fH','fI'].forEach(function(id){ document.getElementById(id).onchange=upd; }); document.getElementById('fQ').oninput=upd;
   rosterTable(); }
 function rosterTable(){ var p=RO, el=document.getElementById('rtab'), list=p.students.filter(pass);
-  if(!p.students.length){ el.innerHTML='<p class="mut">Пока никто не разрешил поимённый вид. Студент включает его галочкой при вступлении или на странице группы.</p>'; return; }
+  if(!p.students.length){ el.innerHTML='<p class="mut">'+(grp().members===0?'В группе пока никого.':'В поимённом списке пока никого.')+' Студент включает его галочкой при вступлении или на странице группы.</p>'; return; }
   if(!list.length){ el.innerHTML='<p class="mut">Под фильтры никто не подходит.</p>'; return; }
-  var cols=p.cols, h='<div class="tbl"><table class="ros"><thead><tr><th>Студент</th>'+cols.map(function(w){ return '<th>'+esc(WL(w))+'</th>'; }).join('')+'<th>Подсказок</th><th>«Дай ответ»</th><th>Был</th></tr></thead><tbody>';
+  var cols=p.cols, h='<div class="tbl" tabindex="0"><table class="ros"><thead><tr><th>Студент</th>'+cols.map(function(w){ return '<th>'+esc(WL(w))+'</th>'; }).join('')+'<th>Подсказок</th><th>«Дай ответ»</th><th>Был</th></tr></thead><tbody>';
   h+=list.map(function(s){ return '<tr><td><button class="lnk" data-uid="'+esc(s.uid)+'">'+esc(s.name)+'</button>'
       +(s.stuckDays>FL.days?'<small class="flag">застрял '+s.stuckDays+' дн.</small>':'')+'</td>'
     +cols.map(function(w){ var c=s.works[w]; if(!c) return '<td><span class="chip">не начато</span></td>';
       return '<td><span class="chip '+c.st+'">'+STL[c.st]+'</span>'+(c.step?'<small>шаг '+c.step.k+(c.step.n?' из '+c.step.n:'')+'</small>':'')
         +(c.hints||c.give?'<small>подск. '+c.hints+(c.give?' · отв. '+c.give:'')+'</small>':'')+'<small>'+esc(ago(c.last,p.now))+'</small></td>'; }).join('')
     +'<td'+(s.manyHints?' class="flag"':'')+'>'+s.hints+'</td><td>'+s.give+'</td><td'+(s.idleDays==null||s.idleDays>=7?' class="flag"':'')+'>'+esc(ago(s.last,p.now))+'</td></tr>'; }).join('');
-  el.innerHTML=h+'</tbody></table></div>';
+  el.innerHTML=h+'</tbody></table></div>'; labelTables(el);
   el.onclick=function(e){ var b=e.target.closest('[data-uid]'); if(b) openCard(b.getAttribute('data-uid')); }; }
 
 /* ── карточка студента ── */
@@ -366,8 +431,8 @@ function curveSVG(c){ if(!c||c.length<2) return '<p class="mut">Пока мал�
     +'<text x="'+(L-6)+'" y="'+(Y(mx)+4)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+mx+'</text><text x="'+(L-6)+'" y="'+(Y(0)+4)+'" font-size="11" fill="var(--mut)" text-anchor="end">0</text>';
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Кривая прогресса: начато '+c[n-1].started+', сдано '+c[n-1].done+', сверено '+c[n-1].ok+'"><line x1="'+L+'" x2="'+(W-6)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="var(--line)"/>'+bars+line('started','var(--mut)')+line('done','var(--blue)')+line('ok','var(--green)')+lab+'</svg>'
     +'<div class="lg"><span><i style="background:var(--mut)"></i>начато работ</span><span><i style="background:var(--blue)"></i>сдано</span><span><i style="background:var(--green)"></i>сверено</span><span><i style="background:var(--line);height:8px"></i>действий за день</span></div>'; }
-function openCard(uid){ var el=P(); el.innerHTML='<p class="mut">Загрузка…</p>';
-  req('GET','/api/teacher/student?gid='+encodeURIComponent(CUR)+'&uid='+encodeURIComponent(uid)).then(function(d){
+function openCard(uid){ var el=loading();
+  req('GET','/api/teacher/student?gid='+encodeURIComponent(CUR)+'&uid='+encodeURIComponent(uid)).then(function(d){ if(!el.isConnected) return;
     var s=d.student, ws=Object.keys(d.works||{}).sort(), h='<div class="row" style="margin-top:10px"><button class="btn" id="cback">‹ Все студенты</button><button class="btn pri" id="cmsg">Написать</button></div>'
       +'<h2>'+esc(s.name)+'</h2><p class="mut">В группе с '+esc(when(s.since))+' · поимённый вид разрешён '+esc(when(s.namedAt))+'. Тексты вопросов Мармеладу не показываются — только классы и исходы.</p>';
     h+='<div class="works">'+(ws.length?ws.map(function(w){ var c=d.works[w]; return '<div class="wk"><b>'+esc(WL(w))+'</b><span class="chip '+c.st+'">'+STL[c.st]+'</span>'
@@ -378,13 +443,18 @@ function openCard(uid){ var el=P(); el.innerHTML='<p class="mut">Загрузк�
     if(!d.timeline.length) h+='<p class="mut">Событий пока нет.</p>';
     else { h+='<ol class="tl">'; d.timeline.forEach(function(x){ var dl=dayL(x.ts); if(dl!==last){ h+='</ol><div class="tld">'+esc(dl)+'</div><ol class="tl">'; last=dl; }
       h+='<li><time>'+esc(hm(x.ts))+'</time><span><span class="w">'+esc(WL(x.w))+(x.t&&d.titles[x.t]?' · '+esc(d.titles[x.t]):'')+'</span>'+esc(evText(x))+'</span></li>'; }); h+='</ol>'; }
-    el.innerHTML=h; document.getElementById('cback').onclick=function(){ drawRoster(); }; document.getElementById('cmsg').onclick=function(){ TAB='msgs'; tabs(); openThread(uid); };
-    try{ el.scrollIntoView({block:'start'}); }catch(_){}
-  }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p><button class="btn" id="cback">‹ Назад</button>'; document.getElementById('cback').onclick=function(){ loadRoster(); }; }); }
+    el.innerHTML=h; document.getElementById('cback').focus();
+    document.getElementById('cback').onclick=function(){
+      drawRoster();
+      var opener=Array.from(P().querySelectorAll('[data-uid]')).find(function(b){ return b.dataset.uid===uid; });
+      (opener||document.getElementById('fQ')).focus();
+    };
+    document.getElementById('cmsg').onclick=function(){ TAB='msgs'; tabs(); openThread(uid); };
+  }).catch(function(e){ retry(el,e,function(){ openCard(uid); }); }); }
 
 /* ── сообщения и объявления ── */
-function loadInbox(){ var el=P(); el.innerHTML='<p class="mut">Загрузка…</p>';
-  req('GET','/api/teacher/inbox?gid='+encodeURIComponent(CUR)).then(function(d){
+function loadInbox(returnTo){ var el=loading();
+  req('GET','/api/teacher/inbox?gid='+encodeURIComponent(CUR)).then(function(d){ if(!el.isConnected) return;
     var h='<div class="card"><h3>Объявление всей группе</h3><textarea id="atext" maxlength="2000" placeholder="Например: РК3 в пятницу, ауд. 501. Повторите построение натуральной величины." aria-label="Текст объявления"></textarea>'
       +'<div class="row" style="margin-top:8px"><button class="btn pri" id="asend" disabled>Отправить всей группе</button><span id="ares"></span></div>'
       +((d.ann||[]).length?'<details style="margin-top:8px"><summary class="mut">Прошлые объявления ('+d.ann.length+')</summary>'+d.ann.map(function(a){ return '<div class="ann"><small class="mut">'+esc(when(a.ts))+'</small><br>'+esc(a.text)+'</div>'; }).join('')+'</details>':'')+'</div>';
@@ -395,18 +465,20 @@ function loadInbox(){ var el=P(); el.innerHTML='<p class="mut">Загрузка�
     ta.oninput=function(){ go.disabled=!ta.value.trim(); };
     go.onclick=function(){ if(!confirm('Отправить объявление всем студентам группы?')) return; go.disabled=true;
       req('POST','/api/teacher/announce',{gid:CUR,text:ta.value}).then(loadInbox).catch(function(e){ go.disabled=false; document.getElementById('ares').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
+    var opener=Array.from(el.querySelectorAll('[data-th]')).find(function(b){ return b.dataset.th===returnTo; });
+    if(opener) opener.focus();
     el.querySelector('.thl')&&(el.querySelector('.thl').onclick=function(e){ var b=e.target.closest('[data-th]'); if(b) openThread(b.getAttribute('data-th')); });
-  }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p>'; }); }
-function openThread(uid){ var el=P(); el.innerHTML='<p class="mut">Загрузка…</p>';
-  req('GET','/api/teacher/thread?gid='+encodeURIComponent(CUR)+'&uid='+encodeURIComponent(uid)).then(function(d){ refreshMe();
+  }).catch(function(e){ retry(el,e,loadInbox); }); }
+function openThread(uid){ var el=loading();
+  req('GET','/api/teacher/thread?gid='+encodeURIComponent(CUR)+'&uid='+encodeURIComponent(uid)).then(function(d){ if(!el.isConnected) return; refreshMe();
     el.innerHTML='<div class="row" style="margin-top:10px"><button class="btn" id="tback">‹ Все сообщения</button>'+(d.student.named?'<button class="btn" id="tcard">Карточка студента</button>':'')+'</div>'
       +'<h2>'+esc(d.student.name)+'</h2>'+(d.student.named?'':'<p class="mut">Студент не включал поимённый вид: вы видите только то, что он сам написал.</p>')
       +'<div class="thr">'+(d.msgs.length?d.msgs.map(function(m){ return msgHTML(m,m.from==='t'); }).join(''):'<p class="mut">Сообщений пока нет.</p>')+'</div>'
       +'<textarea id="rtext" maxlength="1000" placeholder="Ответ студенту" aria-label="Ответ студенту"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" id="rsend" disabled>Ответить</button><span id="rres"></span></div>';
-    document.getElementById('tback').onclick=loadInbox; var tc=document.getElementById('tcard'); if(tc) tc.onclick=function(){ TAB='names'; tabs(); openCard(uid); };
+    document.getElementById('tback').focus(); document.getElementById('tback').onclick=function(){ loadInbox(uid); }; var tc=document.getElementById('tcard'); if(tc) tc.onclick=function(){ TAB='names'; tabs(); openCard(uid); };
     var ta=document.getElementById('rtext'), go=document.getElementById('rsend'); ta.oninput=function(){ go.disabled=!ta.value.trim(); };
     go.onclick=function(){ go.disabled=true; req('POST','/api/teacher/msg',{gid:CUR,uid:uid,text:ta.value}).then(function(){ openThread(uid); }).catch(function(e){ go.disabled=false; document.getElementById('rres').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
-  }).catch(function(e){ el.innerHTML='<p class="err">'+esc(e.message)+'</p><button class="btn" id="tback">‹ Назад</button>'; document.getElementById('tback').onclick=loadInbox; }); }
+  }).catch(function(e){ retry(el,e,function(){ openThread(uid); }); }); }
 
 function route(){ var h=location.hash, m=/^#join\/([A-Za-z0-9]{8})$/.exec(h);
   if(m) return join(m[1].toUpperCase()); if(h==='#group'||h==='#msgs') return myGroup(); return teacher(); }
@@ -420,7 +492,7 @@ if(demo){
   var script=document.createElement('script');
   script.src='demo.js';
   script.onload=start;
-  script.onerror=function(){ fail(new Error('Не удалось загрузить пример. Обновите страницу.')); };
+  script.onerror=function(){ retry($app,null,function(){ location.reload(); }); };
   document.head.appendChild(script);
 }else start();
 })();
