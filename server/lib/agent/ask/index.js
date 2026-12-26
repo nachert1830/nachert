@@ -277,13 +277,19 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const FX=LV.F.of(C), vis=!C.site?require('./sw/objects').visible(C,k).map(x=>x.l).filter((x,i,z)=>z.indexOf(x)===i):[], hl=UI.marks(f.text,vis).concat(DO==='build'&&a.j<=k?FX.steps[a.j].objs.filter(l=>vis.indexOf(l)>=0):[]).filter((x,i,z)=>z.indexOf(x)===i).slice(0,6);
     const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:f.text, hl}), next=LADDER[Math.max(0,Math.min(LADDER.length-1,rung))];
     ui.buttons=[next,'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
-    ui.ask={intent:a.act==='concept'?'concept':a.act==='give'?'answer':a.act==='off'?'off':DO==='check'?'check':'build', do:DO, conf:0.9, topic:null, live:{act:a.act, part:a.part||null, step:a.j, way:a.way||null, v:a.v===undefined?null:a.v}};
+    ui.ask={intent:a.act==='concept'?'concept':a.act==='give'?'answer':a.act==='off'?'off':DO==='check'?'check':'build', do:DO, conf:0.9, topic:null, live:{act:a.act, part:a.part||null, step:a.j, way:a.way||null, v:a.v===undefined?null:a.v, fact:a.fact?1:0}};
     const FI={give:'answer', off:'off', check:'check', need:'check', re:'lost'}[a.act]||'explain', FD=DO==='build'||DO==='given'||DO==='concept'?'explain':DO;
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:FI, do:FD, tp:null, c:90, by:'srv'},{ref:F.ref}); }catch(e){} }
     return {text:f.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest,
       trace:{ask:{intent:ui.ask.intent, decision:'live', conf:0.9, do:DO, why:'live:'+a.act+(a.part?'/'+a.part:'')+(a.why?' '+a.why:''), topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, live:{act:a.act, part:a.part, j:a.j, way:a.way||null}, leaks:a.leaks||[]}}; }
 
-  async function turn(inp){ if(!IN) return turn0(inp); const C=inp.C, k=inp.k|0, sid=inp.sid||'anon', text=String(inp.text||'');
+  /* живая модель там, где правила ответили не о том (live/mind.js, AGENT_MIND); её провал — ответ правил без изменений */
+  async function turn(inp){ const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
+    if(!typed) return r; try{ const text=PII.scrub(typed.slice(0,600)); if(!o.mind.wants(text,r)) return r;
+      const m=await o.mind.say({text, C:inp.C, k:inp.k|0, mode:inp.mode, rung:Math.max(0,r.rung|0), prev:was, draft:r.text}); r.trace=Object.assign({},r.trace,{mind:{ok:!!m.ok, kind:m.kind||null, why:m.why||null, rub:m.rub||0, ms:m.ms|0}});
+      if(!m.ok) return r; const DO={refuse:'refuse', off:'unknown', yes:'check', no:'check', cant:'check'}[m.kind]||'build'; r.text=m.text; if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:DO, mind:m.kind}); } LV.keep(sid,key,m.text); return r;
+    }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  async function turn1(inp){ if(!IN) return turn0(inp); const C=inp.C, k=inp.k|0, sid=inp.sid||'anon', text=String(inp.text||'');
     const buttons=!text||inp.pick||inp.topic;
     if(buttons){ const r=await turn0(inp), ai=r.ui&&r.ui.ask&&r.ui.ask.intent, fake={intent:IMAP[ai]||'other', fu:null, rep:false, strat:'plain', slots:{}, q:'', plan:{do:'delegate'}, cands:[]};
       const f=IN.finish(sid,fake,{text:r.text, do:r.ui&&r.ui.ask&&r.ui.ask.do||''},ictx(C,k)); return Object.assign(r,{intent:f.intent, reply_id:f.reply_id, suggest:f.suggest}); }

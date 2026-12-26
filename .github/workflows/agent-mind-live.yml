@@ -1,0 +1,52 @@
+name: Агент — живой замер ответов модели (AGENT_MIND)
+# tools/bench/mind/live.js: вопросы проверки → настоящий обработчик агента → модели Яндекса. ПЛАТНЫЙ: только пушем файла-триггера .github/agent-mind-live
+# в рабочую ветку claude/** (или кнопкой) и только с разрешения владельца. Строка триггера: «модель набор(open|blind|both) потолок_₽»; больше 40 ₽ за строку и 60 ₽ за прогон нельзя.
+# Слепой набор лежит в отдельной ветке: берётся на время прогона, в лог идут только числа. Данных студентов здесь нет.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/agent-mind-live']
+permissions:
+  contents: read
+concurrency:
+  group: agent-mind-live
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Слепой набор (только на время прогона)
+        run: git fetch --depth=1 origin claude/a3-guard && git checkout FETCH_HEAD -- tools/bench/live-style
+      - name: IAM-токен Yandex Cloud (ключ аккаунта развёртывания)
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID || 'b1gm1vb5prlop8thuobf' }}
+        run: |
+          test -n "$YC_SA_KEY" || { echo "::error::нет секрета YC_SA_KEY"; exit 1; }
+          for i in 1 2 3; do timeout 120 bash -c 'curl -sSL --max-time 100 https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n >/dev/null' && break; sleep 5; done
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config profile create ci >/dev/null
+          "$HOME/yc/bin/yc" config set service-account-key "$RUNNER_TEMP/yc-key.json"
+          "$HOME/yc/bin/yc" config set folder-id "$YC_FOLDER_ID"
+          T=$("$HOME/yc/bin/yc" iam create-token); echo "::add-mask::$T"
+          echo "AGENT_TOKEN=$T" >> "$GITHUB_ENV"; echo "AGENT_FOLDER=$YC_FOLDER_ID" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/yc-key.json"
+      - name: Замер
+        run: |
+          mkdir -p mind-out; SUM=0
+          while read -r M S R; do
+            [ -z "$M" ] && continue; R=$(printf '%s' "$R" | tr -dc '0-9'); [ -z "$R" ] && R=5; [ "$R" -gt 40 ] && R=40; SUM=$((SUM+R)); [ "$SUM" -gt 60 ] && { echo "::warning::потолок прогона 60 ₽"; break; }
+            M=$(printf '%s' "$M" | tr -dc 'a-z0-9.-'); S=$(printf '%s' "$S" | tr -dc 'a-z')
+            node tools/bench/mind/live.js --model="$M" --set="$S" --max-rub="$R" --json="mind-out/$M.json" </dev/null
+          done < .github/agent-mind-live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mind-live
+          path: mind-out
+          if-no-files-found: ignore

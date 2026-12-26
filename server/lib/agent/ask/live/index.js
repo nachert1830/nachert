@@ -77,9 +77,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
       return last; };
 
     /* вопрос или утверждение по сути метода — прямой ответ, а не пересказ шага (ways.js) */
-    if(!/^(give|value|off|where|ack|next|need)$/.test(d.act)&&!(d.claim&&d.claim.kind==='coord')){ const y=WAYS.find(d.src||d.t||d.q,C), g=y&&pass(calm+y.text,[y.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:y.v==null?'step':'check', part:y.v==null?'why':'chk', do:y.v==null?'build':'check', v:y.v, lv:lvOf({a:'step', p:'why', way:1})});
+    if(!/^(give|value|off|where|ack|next|need)$/.test(d.act)&&!(d.claim&&d.claim.kind==='coord')){ const y=WAYS.find(d.src||d.t||d.q,C), g=y&&pass(calm+y.text,[y.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:y.v==null?'step':'check', part:y.v==null?'why':'chk', do:y.v==null?'build':'check', v:y.v, fact:1, lv:lvOf({a:'step', p:'why', way:1})});
       /* тот же вопрос второй раз или «это из-за неё?» сразу после такого ответа — не «не понял», а то же самое короче */
-      const pv=prevT[prevT.length-1]||'', t0=y?y.text:d.act==='huh'&&lv&&lv.way?pv:'', sh=F.sents(t0).filter(x=>!/^(Да, верно|Нет, неверно|Всё о том же)/.test(x)).slice(0,1).join(' '), g2=sh&&pass('Всё о том же: '+S.lc(sh)+' Если застрял на другом — напиши, на чём именно.',[sh],k,1); if(g2&&fresh(g2.text)) return mk(g2,{act:'step', part:'why', lv:lvOf({a:'step', p:'why', way:1})}); }
+      const pv=prevT[prevT.length-1]||'', t0=y?y.text:d.act==='huh'&&lv&&lv.way?pv:'', sh=F.sents(t0).filter(x=>!/^(Да, верно|Нет, неверно|Всё о том же)/.test(x)).slice(0,1).join(' '), g2=sh&&pass('Всё о том же: '+S.lc(sh)+' Если застрял на другом — напиши, на чём именно.',[sh],k,1); if(g2&&fresh(g2.text)) return mk(g2,{act:'step', part:'why', fact:1, lv:lvOf({a:'step', p:'why', way:1})}); }
     if(d.act==='pass'||!hard&&named(inp,d)) return null;
     if(d.norm&&!hard){ const st=FX.steps[k], own=F.low([st.title].concat(st.short).join(' ')), hit=d.q.split(' ').filter(w=>w.length>=5&&/(штрих|формат|рамк|штамп|надпис|толщин|шрифт|масштаб|стрелк)/.test(w)).some(w=>own.indexOf(w.slice(0,5))>=0); const t=hit&&d.act==='step'?null:norm(d), g=t&&pass(t,[t],k,1); if(g&&fresh(g.text)) return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'off'})}); }
     const back='Вернёмся к задаче — сейчас шаг '+(FX.steps[k].title?S.quote(FX.steps[k].title).replace(/^\s*—\s*/,''):'«'+short(FX.steps[k].goal[0])+'»')+'.';
@@ -130,5 +130,5 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
     const W=[...new Set((d.own||[]).filter(w=>w.length>=4).map(w=>w.slice(0,5)))]; if(!W.length) return true; const T=F.low(t+' '+(a.topic&&a.topic.title||'')); return W.filter(w=>T.indexOf(w)>=0).length/W.length<0.6; }
   /* ответ прежнего пути — без служебных меток «Это текущий шаг 2. Коротко: … Как: …» */
   const polish=t=>String(t||'').replace(/(^|[.!?]\s+)Это текущий шаг \d+\.\s*/g,'$1').replace(/Это шаг (\d+) — он уже пройден\.\s*/g,'Это было на шаге $1. ').replace(/(^|[.!?]\s+)(Коротко|Идея|Как|Проще говоря):\s+(\S)/g,(m,a,b,c)=>a+F.cap(c)).replace(/(^|[.!?]\s+)Почему:\s+(\S)/g,(m,a,c)=>a+F.cap(c)).trim();
-  return {polish, understand, answer, weak, keep, PART_I, F, P, S, K}; }
+  return {polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
 module.exports={create};

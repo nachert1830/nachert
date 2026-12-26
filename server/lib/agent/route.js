@@ -94,6 +94,8 @@ function fromEnv(env){ env=env||{};
   /* AGENT_INTENT (intent/): намерения, диалог, анти-повтор, intent/reply_id/suggest в ответах. '1' — правила; 'model' — плюс модель Яндекса при неуверенных правилах (живой замер) */
   c.learn=!/^(0|off|false|no)$/i.test(String(env.AGENT_LEARN||''));   /* петля обучения (learn/): подобранные параметры ученика и бандит стиля; AGENT_LEARN=off — выкл. */
   c.intent=ON.test(String(env.AGENT_ASK||''))?(/^model$/i.test(String(env.AGENT_INTENT||'').trim())?'model':ON.test(String(env.AGENT_INTENT||''))?'rules':''):'';
+  /* AGENT_MIND: живая модель там, где правила живой речи не уверены (ask/live/mind.js); '1' — planner, имя модели — она; пусто или 0 — выкл. */
+  { const m=String(env.AGENT_MIND||'').trim(); c.askMind=!c.intent||!m||/^(0|off|false|no)$/i.test(m)?'':ON.test(m)?'planner':m; }
   c.askCache=!!c.askSw&&ON.test(String(env.AGENT_ASK_CACHE||''));
   /* H: Haiku через ProxyAPI — свой флаг агента (FOREIGN_AI не смотрится); ключ — функцией, в JSON конфигурации не попадает */
   c.foreign=c.askSw?require('./runtime/foreign').cfgOf(env):null;
@@ -178,7 +180,9 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   /* AGENT_ASK_MEMO (S4, вдобавок к AGENT_ASK_SW): память диалога — контекст прошлого хода (структура, TTL 15 мин) во ВХОД сэндвича */
   /* AGENT_INTENT: одна память диалога на процесс; модель Яндекса (reader) — только при 'model'; зарубежные модели сюда не ходят */
   const mkIn=ms=>a.ask&&a.intent?(()=>{ const I=require('./intent'); return I.create({styler, now, rnd:a.intentSeed!=null?I.seeded(a.intentSeed):undefined, model:a.intent==='model'&&ms&&ms.reader?I.E.fromReader(ms.reader,{timeout:a.askTimeout}):null}); })():null;
-  const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), cptStrict:!!a.cptStrict, kfacts:a.kfacts!==false, intent:INX||(INX=mkIn(ms))}):null;
+  /* только на обычном уровне трат: на 'cheap' и 'off' ms не передаётся — отвечают правила */
+  const mkMind=ms=>{ if(!a.askMind||!ms) return null; const call=a.askMind==='planner'?ms.planner:ms.mk?ms.mk(a.askMind):null; return call?require('./ask/live/mind').create({call, timeout:a.askTimeout}):null; };
+  const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), cptStrict:!!a.cptStrict, kfacts:a.kfacts!==false, intent:INX||(INX=mkIn(ms)), mind:mkMind(ms)}):null;
   let INX=null;
   const ask=mkAsk(rt,model,sw,models);
   /* потолок ₽ (rubcap): уровни 'cheap' и 'off' — свои рантайм/сэндвич/вопрос; ученик, признаки, ведение — общие. Строятся при первом обращении */
