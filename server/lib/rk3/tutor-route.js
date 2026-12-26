@@ -180,7 +180,11 @@ function whichStep(C,st,q,k0){ const N=C.q.steps.length; const cur=k0>=0?stepSco
 
 /* главный сборщик. Возвращает {text, actions, kind} или null — тогда нужна модель.
    Проверка уместности: если в вопросе есть конкретика (слова-термины), ответ из данных должен покрывать хотя бы половину её — иначе модель */
-function localAnswer(C,st,q,cls,hist){ cls=cls||classify(q,hist); const a=localAnswer0(C,st,q,cls,hist);
+/* «D 65 20 39 верно?», «проверь мою точку» — сверка точки со своего чертежа, без модели и без правильных чисел (agent/ask/live/coords.js) */
+function pointAnswer(C,st,q){ if(C.kind!=='topic'||C.exam||!C.q) return null; const CO=require('../agent/ask/live/coords'), X={q:C.q, id:C.id}, c=CO.read(q), t=norm(q); let r=null;
+  if(c&&!/(почему|зачем|откуда|как |построить)/.test(t)) r=CO.check(c,X); else if(!c&&/(провер|свер)\S* (мо\S+ )?(точк|координат)/.test(t)){ const s=CO.howTo(X,st&&st.k>=0?st.k:0); if(s) r={text:s}; }
+  return r?{text:r.text,kind:'local',actions:[]}:null; }
+function localAnswer(C,st,q,cls,hist){ const pt=pointAnswer(C,st,q); if(pt) return pt; cls=cls||classify(q,hist); const a=localAnswer0(C,st,q,cls,hist);
   if(!a||a.kind!=='local'||cls.done||cls.stepq||!['why','how','deep','err','goal','hint','next'].includes(cls.c)) return a;
   const W=contentWords(q); if(!W.length) return a; const t=norm(a.text,true), hit=W.filter(w=>has(t,w)).length;
   return hit/W.length>=0.5?a:null; }

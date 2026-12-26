@@ -100,7 +100,7 @@ function drawOne(s){ var K=root.RK3T;
     if(s.offer&&s.pos==='closed'&&ONE.off!==s.offer){ ONE.off=s.offer; var o=s.offer;
       if(root.TUTORGLOW&&TUTORGLOW.glow) TUTORGLOW.glow({id:'sht:'+String(o.mo||''), text:o.text, go:t('offerGo'), no:t('offerNo'), onGo:function(){ R.open('offer'); }, onNo:function(){ R.dismiss(); }}); }
     if(s.busy&&!ONE.busy) K.lk({pend:1}); ONE.busy=s.busy;
-    s.log.forEach(function(m){ if(m.who!=='ag'||m.one) return; m.one=1; K.lk({h:oneHTML(m,s), hs:'<p>'+esc(m.text)+'</p>', bind:oneBind}); });
+    s.log.forEach(function(m){ if(m.who!=='ag'||m.one) return; m.one=1; K.lk({h:oneHTML(m,s), hs:'<p>'+esc(m.text)+'</p>', bind:oneBind}); ONE.last=m.text; root.AG_SHOWN=m.text; });   /* ответ уже в окне: тот, кто спрашивал (luka.js), второй раз его не печатает */
     if(s.err&&!s.busy&&!ONE.err) K.lk({h:'<p>'+esc(t('failed'))+'</p>'}); ONE.err=s.err&&!s.busy;
     oneWatch(s);
   }catch(e){} }

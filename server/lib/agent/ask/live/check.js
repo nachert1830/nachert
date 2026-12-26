@@ -2,6 +2,7 @@
    координаты и числа — с условием и расчётом; действие словами — с текстом шага и типичными ошибками. Вердикт — в первой фразе; чего проверить нечем — честно говорим и просим прислать.
    verdict(claim, cx) → {v: true | false | null, text, used, j?, why} ; число ответа студенту не называем никогда. */
 'use strict';
+const CO=require('./coords');
 const F=require('./facts'), P=require('./parse');
 const {low,num,NUM}=F, uniq=a=>a.filter((x,i)=>a.indexOf(x)===i), bare=l=>l.replace(/[′″‴]/g,''), prj=l=>/″/.test(l)?2:/′/.test(l)?1:/‴/.test(l)?3:0;
 const memo=new Map();
@@ -47,12 +48,9 @@ function onLine(c,cx){ const {C,k,FX}=cx, G=geom(C,k), st=FX.steps[k]; let P1=c.
   if(R.every(r=>r===true)) return {v:true, j:k, text:'Да, верно: '+P1+' лежит на '+c.Q.join(' и ')+'.'+(about?' '+about:''), used:[about].filter(Boolean), why:'принадлежность'};
   return null; }
 
-function coord(c,cx){ const {C,k,FX}=cx; let v=null, given=true, t=0.06;
-  if(!C.site){ v=(C.q.coords||{})[c.p]||null; if(!v){ given=false; const m=new RegExp('(?<![A-Z])'+c.p+'\\(([−-]?\\d+(?:,\\d+)?); ([−-]?\\d+(?:,\\d+)?); ([−-]?\\d+(?:,\\d+)?)\\)').exec(String(C.q.answer||'')); if(m) v=[1,2,3].map(i=>num(m[i])); t=2; } }
-  else { const m=new RegExp('(?<![A-Z])'+c.p+'\\(([−-]?\\d+(?:,\\d+)?); ([−-]?\\d+(?:,\\d+)?); ([−-]?\\d+(?:,\\d+)?)\\)').exec(C.q.cond); if(m) v=[1,2,3].map(i=>num(m[i])); else { given=false; t=1.5; const G=geom(C,k), a=G.pts.get(c.p+'′'), b=G.pts.get(c.p+'″'); if(a&&b) v=[a[0],-a[1],b[1]]; } }
-  if(!v) return null; const ax=['x','y','z'], bad=ax.filter((a,i)=>Math.abs(v[i]-c.v[i])>t);
-  if(!bad.length) return {v:true, j:k, text:given?'Да, верно: у точки '+c.p+' в условии именно такие координаты. Откладывай их и строй дальше.':'Да, верно: координаты '+c.p+' сходятся с расчётом.', used:[], why:'координаты'};
-  return {v:false, j:k, text:given?'Нет, неверно: у точки '+c.p+' в условии другая координата '+bad.join(' и ')+'. Сверь с карточкой задачи и переставь точку.':'Нет, не сходится координата '+bad.join(' и ')+' точки '+c.p+'. '+(FX.steps[k].chk[0]||'Перепроверь построение этого шага.'), used:FX.steps[k].chk.slice(0,1), why:'координаты'}; }
+/* координаты точки со своего чертежа — coords.js */
+function coord(c,cx){ const {C,k,FX}=cx, r=CO.check(c,C); if(!r) return null; const tip=r.v===false&&!r.given&&c.p&&FX.steps[k].chk.find(s=>new RegExp('(?<![A-Z])'+c.p+'(?![₀-₉])').test(s))||'';
+  return {v:r.v, j:k, text:r.text+(tip?' '+tip:''), used:tip?[tip]:[], why:'координаты'}; }
 
 function number(c,cx){ const {C,k,FX}=cx, st=FX.steps[k], v=Math.abs(c.v), near=(a,t)=>Math.abs(Math.abs(a)-v)<=t; let ok=false, sure=false;
   if(!C.site&&C.q.ans!=null&&isFinite(+C.q.ans)){ sure=true; ok=[+C.q.ans].concat((C.q.alt||[]).map(Number)).filter(isFinite).some(a=>near(a,Math.min(2,Math.max(0.5,+C.q.tol||2)))); }
@@ -93,13 +91,16 @@ function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([1
   if(rs>=0.5&&rs>=ws+0.12&&!neg){ const S=FX.steps[r.j==null?k:r.j], y=r.t&&S.goal.concat(S.why,S.chk).indexOf(r.t)>=0?r.t:S.why[0]||S.goal[0]; return {v:true, j:r.j, text:'Да, верно, так и делают. '+y+(S.chk[0]&&S.chk[0]!==y?' Проверь себя: '+S.chk[0][0].toLowerCase()+S.chk[0].slice(1):''), used:[y,S.chk[0]].filter(Boolean), why:'слова: верно '+rs.toFixed(2)+'/'+ws.toFixed(2)}; }
   return null; }
 
+/* «проверь мою точку» без координат: что снять линейкой и как прислать */
+function point(cx,p){ const t=CO.howTo(cx.C,cx.k,p); return t?{v:null, j:cx.k, text:t, used:[], why:'как прислать точку'}:null; }
+
 /* нечем проверить: прямо сказать, что прислать, и дать проверку шага */
-function need(cx,first){ const {FX,k}=cx, st=FX.steps[k], O=require('./say').objs(st), chk=st.chk[0]||st.why[0]||st.goal[0];
-  return {v:null, j:k, text:(first?'По словам этого не проверить — чертежа я не вижу. ':'Чертежа я не вижу, поэтому напиши, что получилось: ')+(first?'Напиши точнее: ':'')+(O.length?'куда легли '+O.slice(0,3).join(', ')+' и что чему параллельно или перпендикулярно.':'какие линии провёл и что с чем совпало.')+(chk?' Проверь себя: '+lcf(chk):''), used:[chk].filter(Boolean), why:'нечем проверить'}; }
+function need(cx,first){ const {FX,k}=cx, st=FX.steps[k], O=require('./say').objs(st), chk=st.chk[0]||st.why[0]||st.goal[0], pt=CO.ask(cx.C,k), inv=pt?' Или сними линейкой x, y, z точки '+pt+' и пришли, например «'+pt+' 40 25 60», — скажу, сошлось ли.':'';
+  return {v:null, j:k, text:(first?'По словам этого не проверить — чертежа я не вижу. ':'Чертежа я не вижу, поэтому напиши, что получилось: ')+(first?'Напиши точнее: ':'')+(O.length?'куда легли '+O.slice(0,3).join(', ')+' и что чему параллельно или перпендикулярно.':'какие линии провёл и что с чем совпало.')+inv+(chk?' Проверь себя: '+lcf(chk):''), used:[chk].filter(Boolean), why:'нечем проверить'}; }
 
 /* «B₄ и C₄ совпали»: расстояние между точками чертежа */
 function coincide(c,cx){ const G=geom(cx.C,cx.k), a=G.pts.get(c.X), b=G.pts.get(c.Y); if(!a||!b||prj(c.X)!==prj(c.Y)) return null; const d=Math.hypot(a[0]-b[0],a[1]-b[1])/G.unit; if(d>0.6&&d<1.5) return null;
   const is=d<=0.6, ok=is!==!!c.no, st=cx.FX.steps[cx.k], about=uniq(st.chk.concat(st.why,st.goal)).find(s=>s.indexOf(c.X)>=0&&s.indexOf(c.Y)>=0)||''; return {v:ok, j:cx.k, text:(ok?'Да, верно: ':'Нет, неверно: ')+c.X+' и '+c.Y+(is?' совпадают.':' — разные точки, они не совпадают.')+(about?' '+about:''), used:[about].filter(Boolean), why:'совпадение'}; }
 function verdict(c,cx){ let r=null; if(c.kind==='eq') r=coincide(c,cx); else if(c.kind==='rel') r=relation(c,cx); else if(c.kind==='on') r=onLine(c,cx); else if(c.kind==='coord') r=coord(c,cx); else if(c.kind==='num') r=number(c,cx);
   if(!r&&(c.kind==='words'||cx.text)) r=words({text:c.text||cx.text},cx); return r||need(cx,true); }
-module.exports={verdict, need, relation, onLine, coord, number, words, geom};
+module.exports={verdict, need, point, relation, onLine, coord, number, words, geom};

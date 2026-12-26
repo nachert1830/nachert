@@ -308,6 +308,12 @@ function origin(paper,api,q){if(HEAD())try{RK3T.open();}catch(e){}if(!OPEN||OPEN
 function talk(text,c,best){try{const a=window.MM&&MM.stepTalk&&MM.stepTalk(text,{c,b:blocks(c.st),hidden:!!document.querySelector('.pl-reveal'),recent:BR().recent(),shown:[...OPEN.used],agentA:OPEN.agA,best});if(!a)return false;
   if(a.deep)askAi(text,true);else if(a.pick==='explain'){explain(OPEN.paper,OPEN.api);OPEN&&OPEN.used.add('explain');}else if(a.pick){const r=OPEN.R.find(x=>x.id===a.pick);if(!r)return false;answer(r,'text');}else if(OPEN.dlg)OPEN.dlg.ask(text,{answer:a});else mmShow(a,text);return true;}catch(e){console.error(e);return false;}}
 function ask(text,label){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=label||text;const c=OPEN.c;
+  /* «K₁ 105 71 86» — точка со своего чертежа: сверяет агент (ask/live/coords.js), а не карточка точки; без входа — прежний путь */
+  if(ptQ(text)&&agentReady(c))return askAi(text,'pt');
+  askLocal(text,c);}
+const PT3=/(^|[^A-Za-zА-Яа-яЁё0-9])[A-Za-zА-Яа-я]\s?[₀-₉\d]?['′″]?\s*[=:(—–-]?\s*([а-яё]{2,12}\s+){0,2}\(?\s*[−-]?\d{1,3}([.,]\d+)?\s*[;,\s]\s*[−-]?\d{1,3}([.,]\d+)?\s*[;,\s]\s*[−-]?\d{1,3}/;
+function ptQ(t){t=String(t||'');return !/постро|покаж|3d|3д|поставь|измени|задай/i.test(t)&&(PT3.test(t)||/[xх]\s*=\s*\d.*[yzу]\s*=\s*\d/i.test(t)||/(провер|свер)\S*\s+(мо\S+\s+)?(точк|координат)/i.test(t));}
+function askLocal(text,c){
   /* команда — сразу действие */
   const cmd=command(text,c);
   {const pq=cmd?null:pointQ(text);if(pq&&originAsk(pq))return;}
@@ -323,8 +329,8 @@ function ask(text,label){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e
   if(m.alts.length&&m.conf>=BR().MID){mood(btnOf(),'think');return say('Я понял не до конца.',{sugg:m.alts});}
   askAi(text);}
 async function askAi(text,told){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
-  toServer({src:c.src,kind:'miss',q:text.slice(0,300),conf:Math.round((OPEN.lastConf||0)*100)});
-  const inbox=LS.get('luka_inbox',[]);inbox.push({q:text.slice(0,300),src:c.src,k:c.k,t:Date.now()});LS.set('luka_inbox',inbox.slice(-100));
+  if(told!=='pt')toServer({src:c.src,kind:'miss',q:text.slice(0,300),conf:Math.round((OPEN.lastConf||0)*100)});
+  const inbox=LS.get('luka_inbox',[]);if(told!=='pt')inbox.push({q:text.slice(0,300),src:c.src,k:c.k,t:Date.now()});LS.set('luka_inbox',inbox.slice(-100));
   /* сначала — карта знаний и построения (теория курса, «покажи в 3D», «построй натуральную величину»): без сети и без входа */
   /* 14.12: развёрнутый вопрос «почему / зачем / объясни» (≥ 5 слов) — модели, а не заготовке словаря (заготовка отвечала не на тот вопрос) */
   const why=/(почему|зачем|объясни|как так|в ч[её]м смысл|для чего)/i.test(text)&&String(text).trim().split(/\s+/).length>=5;
@@ -332,7 +338,7 @@ async function askAi(text,told){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   try{const mm=!why&&!told&&window.MM&&MM.ask(text,{where:c.src});if(mm&&(mm.conf||0)>=0.45){if(AGQ[mm.via]&&agentReady(c))mmL=mm;else{track('mm',{via:mm.via,src:c.src});if(OPEN.dlg){OPEN.dlg.ask(text,{answer:mm});return;}return mmShow(mm,text);}}}catch(e){}
   /* Мармелад (вошедшим) или старшая модель — асинхронно, своим ходом: новый вопрос этот ответ отменит */
   if(OPEN.dlg){OPEN.dlg.ask(text,{remote:async signal=>{const ag=await agentFirst(c,text);if(ag){track('agent',{src:c.src});return ag;}if(mmL)return mmL;const r=await ai(c,text,signal);if(r.aborted)return null;if(r.mm)return {next:true};return {luka:r,t:'',via:r.ai?'tutor':'none'};}});return;}
-  say('',{typing:true});mood(pen,'think');const ag=await agentFirst(c,text);if(!OPEN)return;if(ag){track('agent',{src:c.src});return mmShow(ag,text);}if(mmL)return mmShow(mmL,text);const r=await ai(c,text);if(!OPEN)return;
+  say('',{typing:true});mood(pen,'think');const ag=await agentFirst(c,text);if(!OPEN)return;if(ag){track('agent',{src:c.src});return agShown(ag)?undefined:mmShow(ag,text);}if(mmL)return mmShow(mmL,text);const r=await ai(c,text);if(!OPEN)return;
   if(r.mm)return mmShow(null,text);
   if(r.consent)return say('Этот вопрос передам Мармеладу.',{consent:true});
   track('ai',{ok:r.ai?1:0,src:c.src});
@@ -352,6 +358,7 @@ function turn(t){if(!OPEN||!OPEN.dlg||OPEN.dlg.cur!==t)return;
   if(t.state==='streaming'){Q();say('<b>Ответ</b><p>'+esc(t.text)+'</p>',{live:true});return;}
   if(t.state!=='done')return;Q();OPEN.lastText=t.q;
   if(t.a&&t.a.consent){say('Этот вопрос передам Мармеладу.',{consent:true});return;}
+  if(agShown(t.a)){mood(btnOf(),'happy',1200);return;}
   if(t.a&&t.a.luka)return tutorShow(t.a.luka,t.q);
   mmShow(t.a,t.q);}
 function tutorShow(r,text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
@@ -367,12 +374,14 @@ function tutorShow(r,text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
 let AGK='';
 function agentWhere(api){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.where||!W||!W.site||!api||!api.ctx)return;const c=api.ctx(),t=W.site({dz:c.dz,n:c.v,task:(/^task:([^:]+):/.exec(c.src||'')||[])[1]});if(!t)return;
   const k=c.gstep!=null?Math.max(0,c.gstep-1):0,mode=c.mode==='try'?'try':'watch',key=t+':'+k+':'+mode;if(key===AGK)return;AGK=key;M.where({t,seed:1,k,mode});}catch(e){}}
+/* ответ агента уже показал в этом же окне подписчик ui (shtorka.js, с кнопками хода) — второй пузырь с тем же текстом не нужен (было задвоение у всех вошедших) */
+function agShown(a){return !!(a&&a.via==='agent'&&a.raw&&window.AG_SHOWN===a.raw);}
 /* вопрос вошедшего студента — сначала агенту на этом шаге (/turn), нет ответа или ошибка — прежний путь (Мармелад ДЗ → старшая модель) */
 const AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};   /* виды ответа местного движка, которые можно отдать агенту (как mm/engine.js) */
 function agentReady(c){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.canAsk||!M.here||!W||!W.site||!M.canAsk())return false;const h=M.here();return !!h&&h.t===W.site({dz:c.dz,n:c.v,task:(/^task:([^:]+):/.exec(c.src||'')||[])[1]});}catch(e){return false;}}
-async function agentFirst(c,text){if(!agentReady(c))return null;try{const h=window.Marmelad.here(),r=await window.Marmelad.ask(h,{text:String(text).slice(0,1500)}),t=String(r&&r.text||'').trim();
+async function agentFirst(c,text){if(!agentReady(c))return null;try{const h=window.Marmelad.here(),r=await window.Marmelad.ask(h,{text:(window.AG_SHOWN=null,String(text).slice(0,1500))}),t=String(r&&r.text||'').trim();
   if(t&&OPEN){if(OPEN.agA&&window.MMTALK&&MMTALK.same(t,OPEN.agA))return null;OPEN.agA=t;}   /* агент повторил прежний ответ — отвечаем иначе */
-  return t?{t:'Мармелад',d:'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'Мармелад по шагу'}],actions:[],decision_id:r.decision_id||null,reply_id:r.reply_id||null,intent:r.intent||'',suggest:Array.isArray(r.suggest)?r.suggest.slice(0,3):null}:null;}catch(e){return null;}}
+  return t?{raw:t,t:'Мармелад',d:'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>',via:'agent',conf:1,sources:[{kind:'site',label:'Мармелад по шагу'}],actions:[],decision_id:r.decision_id||null,reply_id:r.reply_id||null,intent:r.intent||'',suggest:Array.isArray(r.suggest)?r.suggest.slice(0,3):null}:null;}catch(e){return null;}}
 function attach(paper,api){agentWhere(api);if(window.MM_OFF||!paper||paper.querySelector('.lk-b'))return;   /* агент выключен (02.12) — без желе у чертежа */
   if(HEAD()){paper.__lkOn=1;const o=PL.find(x=>x.paper===paper);if(o)o.api=api;else PL.push({paper,api});if(OPEN&&OPEN.paper===paper)open(paper,api);goCmd(api);try{RK3T.sync();}catch(e){}return;}
   /* чертёж перерисован — старые мини-желе остановить */
