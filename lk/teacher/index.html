@@ -80,10 +80,13 @@ textarea{width:100%;min-height:90px;padding:10px;border-radius:12px;border:1px s
 <script>
 (function(){ 'use strict';
 var API=String(self.CLUB_API||'').replace(/\/$/,''), $app=document.getElementById('app');
-function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-function tok(){ return ls('lk_tok')||''; }
+var demo=new URLSearchParams(location.search).get('demo')==='1';
+function ls(k){ if(demo) return null; try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function tok(){ return demo?'demo':ls('lk_tok')||''; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function req(m,p,b,raw){ var h={}; if(b) h['content-type']='application/json'; if(tok()) h.authorization='Bearer '+tok();
+function req(m,p,b,raw){
+  if(demo) return window.teacherDemo(m,p,b,raw);
+  var h={}; if(b) h['content-type']='application/json'; if(tok()) h.authorization='Bearer '+tok();
   return fetch(API+p,{method:m,headers:h,body:b?JSON.stringify(b):undefined,cache:'no-store'}).then(function(r){
     if(raw&&r.ok) return r.blob();
     return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e=new Error(j.error||('Ошибка '+r.status)); e.status=r.status; e.data=j; throw e; } return j; }); }); }
@@ -91,7 +94,7 @@ function view(h){ $app.innerHTML=h; }
 function needLogin(){ view('<h1>Нужно войти</h1><p class="lead">Войдите в кабинет и вернитесь по этой же ссылке.</p><a class="btn pri" href="../#/login">Войти</a>'); }
 function off(){ view('<h1>Панель пока не включена</h1><p class="lead">Эта возможность ещё не открыта. Если вам дали ссылку, напишите автору курса.</p>'); }
 function fail(e){ if(e&&e.status===401) return needLogin(); if(e&&e.status===404&&/Нет такого запроса/.test(e.message)) return off(); view('<p class="err">'+esc(e&&e.message||'Ошибка')+'</p>'); }
-if(!API){ view('<p class="err">Кабинет не подключён к серверу.</p>'); return; }
+if(!demo&&!API){ view('<p class="err">Кабинет не подключён к серверу.</p>'); return; }
 var CLS={explain:'объясни',why:'почему',hint:'подсказка',check:'проверь меня',compare:'сравни',where:'где я',define:'определение',confused:'запутался',give:'дай ответ',answer:'дай ответ',meta:'о наставнике',off:'не по теме',greet:'приветствие',other:'другое',lost:'потерялся',show:'покажи',site:'о сайте'};
 function C(c,fmt){ return !c||c.hidden?'<span class="hid">мало данных</span>':esc(fmt?fmt(c.v):c.v); }
 var pct=function(v){ return Math.round(v*100)+'%'; };
@@ -188,7 +191,8 @@ function tabs(){ var g=grp(), el=document.getElementById('tabs'); if(!el||!g) re
 function show(){ if(TAB==='names') return loadRoster(); if(TAB==='msgs') return loadInbox(); loadPanel(); }
 function refreshMe(){ req('GET','/api/teacher/me').then(function(m){ ME=m; tabs(); }).catch(function(){}); }
 function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('#')[0]+'#join/'+g.code, c=g.ctrl;
-  var h='<div class="card"><div class="row" style="justify-content:space-between"><div><div class="mut">Код группы</div><div class="code">'+esc(g.code)+'</div></div>'
+  var story=demo&&window.teacherDemo.summary(CUR);
+  var h=(story?'<p class="card">'+esc(story)+'</p>':'')+'<div class="card"><div class="row" style="justify-content:space-between"><div><div class="mut">Код группы</div><div class="code">'+esc(g.code)+'</div></div>'
     +'<div><div class="mut">Вступили с согласием</div><b>'+g.members+'</b></div><div><div class="mut">Поимённо</div><b>'+(g.named||0)+'</b></div></div>'
     +'<p class="mut" style="word-break:break-all">Ссылка для студентов: <a href="'+esc(link)+'">'+esc(link)+'</a></p>';
   if(ME.ctrl){ h+='<h3>Режим РК — подсказки ИИ и сообщения выключены на время контрольной</h3>'
@@ -345,7 +349,19 @@ function openThread(uid){ var el=P(); el.innerHTML='<p class="mut">Загруз�
 
 function route(){ var h=location.hash, m=/^#join\/([A-Za-z0-9]{8})$/.exec(h);
   if(m) return join(m[1].toUpperCase()); if(h==='#group'||h==='#msgs') return myGroup(); return teacher(); }
-window.addEventListener('hashchange',route); route();
+function start(){ window.addEventListener('hashchange',route); route(); }
+if(demo){
+  var note=document.createElement('div');
+  note.id='demo-note';
+  note.style.cssText='position:sticky;top:0;z-index:2;text-align:center;padding:8px;background:var(--amber);color:black;font-weight:600;font-size:14px';
+  note.textContent='Пример. Студенты и числа вымышлены';
+  document.body.prepend(note);
+  var script=document.createElement('script');
+  script.src='demo.js';
+  script.onload=start;
+  script.onerror=function(){ fail(new Error('Не удалось загрузить пример. Обновите страницу.')); };
+  document.head.appendChild(script);
+}else start();
 })();
 </script>
 </body>
