@@ -61,6 +61,11 @@ test('быт, оргвопросы, математика — «не по кур�
   for(const [q,a] of [['чекни меня','need'],['закончил, что теперь','next'],['ещё раз и помедленнее','re'],['реши плиз','give'],['ясненько','ack']]) assert.equal(rd(q).act,a,q); assert.equal(rd('завтра экзамен, как это построить').part,'how');
   for(const c in B.B) for(const q of B.B[c]) assert.ok(B.classify(q).s>0.99,q); });
 
+test('диалог на живых мелочах: «нормально» — не «нормаль», «а у нас она где», «чё за бета», совпадение точек, «а если не так»',async()=>{ const ask=agent(), D3=G.taskOf('dng3v2',1), D2=G.taskOf('dng2v8',1), FG=rk('fig',2087);
+  const [a,,c]=await ask(D3,5,['объясни нормально','что такое ось проекций','а у нас она где']); assert.doesNotMatch(a.text,/касательной плоскости/); assert.match(c.text,/ось|оси/); assert.notEqual(c.ui.ask.live.act,'huh');
+  const [b,p]=await ask(D2,5,['а чё за бета','это точно параллельно?']); assert.match(b.text,/β/); assert.doesNotMatch(p.text,/^Параллель —/);
+  const [e,x]=await ask(FG,2,["M'' и 1'' совпали, верно?",'а если не так сделать']); assert.match(e.text,/^Нет, неверно/); assert.ok(says(x.text,F.of(FG).steps[2].err)); const [w]=await ask(FG,2,['кто придумал начерталку']); assert.match(w.text,/не по курсу/i); });
+
 test('«сколько тут миллиметров» — не «не по курсу»; подпись в начале фразы не меняет регистр',async()=>{ const ask=agent();
   for(const [t,C] of TASKS){ const FX=F.of(C), L=new Set(); FX.steps.forEach(st=>st.objs.forEach(l=>L.add(l))); for(let k=0;k<FX.n;k++) for(const q of ['а сколько тут миллиметров','проверь меня','как себя проверить']){ const [r]=await ask(C,k,[q]); assert.doesNotMatch(r.text,/не по курсу/i,t+' '+q);
       for(const m of r.text.matchAll(/(?:^|[.:!?]\s+)([A-Za-z][₀-₉]*[′″])/g)){ const l=m[1], o=(l[0]===l[0].toUpperCase()?l[0].toLowerCase():l[0].toUpperCase())+l.slice(1), raw=JSON.stringify([C.q.cond,C.q.steps]).replace(/<[^>]+>/g,''); assert.ok(raw.indexOf(l)>=0||raw.indexOf(o)<0,t+' шаг '+(k+1)+': '+l+' вместо '+o); } } } });

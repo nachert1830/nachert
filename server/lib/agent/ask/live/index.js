@@ -27,6 +27,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
   const inStep=(st,l)=>{ const b=P.bare(l).replace(/[^A-Za-z₀-₉ΣΓℓ0-9]/g,''); return !!b&&new RegExp('(?<![A-Za-z₀-₉])'+b+'(?![a-z₀-₉])').test(st.goal.concat(st.why,st.short,st.how,st.chk,st.err).join(' ')); };
   /* где строится объект с подписью l: шаг j | −1 (дан условием) | null (нет такого) */
   function whereL(C,FX,l,k){ const b=P.bare(l); if(!C.site){ const O=require('../sw/objects'), key=require('../sw/form').keyOf(l), r=key.key?O.stepsOf(C,key.key,key.pr):null; if(r&&r.known){ if(r.steps.indexOf(k)>=0) return k; const st=r.steps.filter(j=>j<k); if(st.length) return st[0]; if(r.given) return -1; if(r.steps.length) return r.steps[0]; } }
+    if(/^\d+$/.test(l)){ const re=new RegExp('(?<![\\d.,₀-₉])'+l+'[₁₂]?[′″]|точк\\S*\\s+(?:\\d+, )*'+l+'(?![\\d,.])'), T=st=>[st.title].concat(st.goal,st.short,st.how).join(' '); if(re.test(T(FX.steps[k]))) return k; const j=FX.steps.findIndex(st=>re.test(T(st))); return j<0?null:j; }
     if(FX.steps[k].objs.some(x=>x===l||P.bare(x)===b)) return k;
     for(let j=0;j<FX.n;j++) if(FX.steps[j].objs.some(x=>x===l||P.bare(x)===b&&(!/[′″‴]/.test(l)||!/[′″‴]/.test(x)))) return j;
     if(new RegExp('(?<![A-Za-z])'+b.replace(/[^A-Za-z₀-₉ΣΓℓ]/g,'')+'(?![a-z₀-₉])').test(C.q.cond)) return -1; return null; }
@@ -86,13 +87,18 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
     if(d.act==='value'){ const rung=rungAt(k,true), r=S.value(FX,k,Math.max(1,rung),{seed}), g=pass(calm+r.text,r.used,k,rung); if(g&&fresh(g.text)) return mk(g,{part:'value', lv:lvOf({p:'how'})}); return againAns(k,'other','how',lv&&lv.w||[]); }
     if(d.act==='need'||d.act==='check'){ const cc={C, k, FX, text:d.t}, r=d.act==='need'?K.need(cc,false):K.verdict(d.claim,cc), g=pass(calm+r.text,r.used,r.j==null?k:r.j,1);
       return mk(g||{text:r.v===true?'Да, верно.':r.v===false?'Нет, неверно — перепроверь построение этого шага.':'Напиши, что куда легло: какие линии провёл и что с чем совпало, — тогда сверю.'},{act:r.v==null?'need':'check', part:'chk', do:'check', v:r.v, j:r.j==null?k:r.j, why:r.why, lv:lvOf({a:r.v==null?'need':'check', p:'why', j:r.j==null?k:r.j})}); }
-    if(d.act==='concept'){ const Cs=(d.cpts||[]).map(CPTM.byId).filter(Boolean); if(!Cs.length){ if(!hard&&d.fake) return null; return unknownCpt(d.fake); }
+    if(d.act==='concept'){ const Cs=(d.cpts||[]).map(CPTM.byId).filter(Boolean); if(!Cs.length){ if(!hard&&d.fake) return null; return d.sym?symbol(d.sym):unknownCpt(d.fake); }
+      if(d.here){ const c=Cs[0], K1=CPTM.toks(c.title).map(CPTM.stem).filter(w=>w.length>=3); let s0=null, hj=k; for(let i=0;i<=k&&!s0;i++){ const st=FX.steps[k-i]; s0=st.goal.concat(st.why,st.short,st.how,st.chk).find(s=>s.length<=260&&K1.length&&F.low(s).split(/[^а-я]+/).some(w=>w.indexOf(K1[0])===0&&!ADJ.test(w))); if(s0) hj=k-i; }
+        const g=pass(s0?(hj<k?'Это было на шаге '+(hj+1)+'. ':'')+s0:'На этом шаге отдельно не названо, поэтому точное место не скажу — чертежа я не вижу. '+first(c.text),[s0||c.text],hj,s0?rungAt(hj,true):1); if(g) return mk(g,{act:'concept', do:'concept', j:hj, lv:lvOf({a:'concept', c:[c.id]})}); }
       const two=Cs.length>1, tx=Cs.map(c=>two?dash({title:c.title, text:F.sents(c.text).slice(0,2).join(' ')}):dash({title:c.title, text:F.sents(c.text).slice(0,3).join(' ')})), ks=String(Cs[0].key||'').split(/\s+/).filter(x=>x.length>=4), inS=!two&&ks.length?FX.steps[k].goal.concat(FX.steps[k].why).find(s=>s.length<=220&&ks.every(x=>F.low(s).split(/[^а-яa-z0-9]+/).some(w=>w.indexOf(x)===0&&(!ADJ.test(w)||ADJ.test(F.low(Cs[0].title).split(' ').find(y=>y.indexOf(x)===0)||''))))):null;
       const raw=tx.join(' ')+(d.miss?' Второго слова в моём словаре нет — сравнить не возьмусь.':'')+(inS?' '+inS:''), g=pass(raw,Cs.map(c=>c.title+' '+c.text).concat(inS||[]),k,1); if(!g) return null;
       const x={act:'concept', do:'concept', lv:lvOf({a:'concept', c:Cs.map(c=>c.id).slice(0,2)})}; return fresh(g.text)?mk(g,x):cptAgain(Cs[0]); }
     /* понятия нет в словаре, но слово есть в самой задаче («раструб») — фраза задачи; иначе честное «не знаю» */
     function unknownCpt(x){ const W=CPTM.toks(x||'').filter(w=>w.length>=4).map(CPTM.stem); let hitS=null, hj=k; if(W.length) for(let i=0;i<=k&&!hitS;i++){ const j=k-i, st=FX.steps[j]; hitS=st.goal.concat(st.why,st.short).find(s=>s.length<=260&&W.every(w=>F.low(s).indexOf(w)>=0)); if(hitS) hj=j; } if(!hitS&&W.length) hitS=F.sents(F.strip(C.q.cond)).find(s=>s.length<=260&&W.every(w=>F.low(s).indexOf(w)>=0))||null;
       const g=pass(hitS?'Отдельного определения у меня нет, не знаю точной формулировки. В этой задаче о нём сказано так. '+hitS:'Такого понятия в моих материалах по курсу нет — не знаю и выдумывать не буду. '+back,hitS?[hitS]:[],hj,1); return mk(g,{act:'concept', do:'concept', fake:true, lv:lvOf({a:'off'})}); }
+    /* «чё за бета»: греческая буква — объект задачи; фраза шага или условия с ней */
+    function symbol(y){ let hitS=null, hj=k; for(let i=0;i<=k&&!hitS;i++){ const st=FX.steps[k-i]; hitS=st.goal.concat(st.why,st.short).find(s=>s.length<=260&&s.indexOf(y)>=0); if(hitS) hj=k-i; } if(!hitS) hitS=F.sents(F.strip(C.q.cond)).find(s=>s.length<=300&&s.indexOf(y)>=0)||null;
+      const g=pass(hitS?y+' — обозначение из этой задачи. '+hitS:'На твоём шаге '+y+' ещё не встречалась — не знаю, где ты её увидел. '+back,hitS?[hitS]:[],hj,1); return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'off'})}); }
     function cptAgain(c){ const ST=F.sents(c.text), st={title:c.title, short:[c.text], goal:[c.title]}; const V=['Давай проще. '+F.cap(S.lifeOf(st,c.title))+'. '+c.title.replace(/\s*\(.*\)$/,'')+' — '+S.lc(ST[0]),dash({title:c.title, text:ST[0]})+(ST[1]?' '+ST[1]:'')+' Найди её на своём чертеже и проверь это свойство.'];
       for(const t of V){ const g=pass(t,[c.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'concept', c:[c.id]})}); } return null; }
     if(d.act==='re'){ if(lv&&lv.a==='concept'&&lv.c&&lv.c.length){ const c=CPTM.byId(lv.c[0]), r=c&&cptAgain(c); if(r) return r; }
@@ -100,13 +106,13 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
 
     /* вопрос о шаге: объект, шаг прошлого ответа или текущий */
     let j=d.j, part=d.part||'any', l=null; const cont=/^(а|и|ну а|но|там|тогда)(\s|$)|(^|\s)(она|он|оно|ее|его|их|там|такое|из-за чего)(\s|$)/.test(d.q), here=/(этот шаг|этом шаге|на шаге|текущ|сейчас|тут|здесь|вернемся|этого шага)/.test(d.q), deic=here||/(^|\s)(это|этот|эта|эту|этой|этом|этого|эти|так)(\s|$)/.test(d.q);
-    const LB=d.labels.filter(x=>/^(?:[A-ZΣΓℓa-z][₀-₉]*[′″‴]?|\d{1,2}[′″]|(?:[A-Z][₀-₉]*[′″‴]?){2,3})$/.test(x)&&!/^[xyz]$/.test(x));
+    const LB=d.labels.filter(x=>/^(?:\d{1,2}$|[A-ZΣΓℓa-z][₀-₉]*[′″‴]?|\d{1,2}[′″]|(?:[A-Z][₀-₉]*[′″‴]?){2,3})$/.test(x)&&!/^[xyz]$/.test(x));
     if(LB.length&&!d.named){ const w=whereL(C,FX,LB[0],k); if(!C.site&&d.own&&d.own.length&&!hard) return null;
       if(w===-1&&/^(what|any|how)$/.test(part)&&!hard){ const st=FX.steps[k], us=st.goal.concat(st.why).find(s=>s.indexOf(LB[0])>=0||s.indexOf(P.bare(LB[0]))>=0), g=pass(LB[0]+' задано условием — строить не нужно, оно уже есть на чертеже.'+(us?' На этом шаге: '+S.lc(us):' '+S.take(st.goal,1,300).join(' ')),st.goal.concat(st.why),k,1); if(g&&fresh(g.text)) return mk(g,{act:'step', part:'what', do:'given', lv:lvOf({a:'step', p:'what', l:LB[0]})}); }
       if(w!=null&&w>=0) j=w!==k&&(w>k||/^(why|goal|chk|err|any|what)$/.test(part))&&inStep(FX.steps[k],LB[0])?k:w; l=LB[0]; if(part==='any') part='what'; }
     else if(!d.named){ if(near!=null&&lv.a!=='off'&&(cont||lv.a==='next')&&!here&&(d.bareq||!d.own.length)){ j=near; if(lv.l&&/(^|\s)(она|он|оно|ее|его)(\s|$)/.test(d.q)) l=lv.l; if(part==='any'&&lv.p&&lv.a==='step') part=lv.p; }
       else if(d.own&&d.own.length&&hard){ const z=locate(FX,k,d.own); if(!deic&&z.j<k&&z.s>=0.75) j=z.j; }
-      else if(d.own&&d.own.length){ const z=locate(FX,k,d.own); if(!C.site&&!(deic&&z.cur!==0&&z.j===k)) return null; if(z.j===k||z.cur>0.25||deic&&z.cur>0) j=k; else if(z.j<=k&&(z.s>=0.6&&d.own.length>=2||z.s>=0.9)) j=z.j; else if(z.j>k) return null; else if(z.s<0.34||!deic) return null; } }
+      else if(d.own&&d.own.length){ const z=locate(FX,k,d.own); if(!C.site&&!(deic&&z.cur!==0&&z.j===k)) return null; if(z.j===k||z.cur>0.25||deic&&z.cur>0) j=k; else if(z.j<=k&&d.own.some(w=>P.STUDY.test(w))&&(z.s>=0.6&&d.own.length>=2||z.s>=0.9)) j=z.j; else if(z.j<k&&!C.site) return null; else if(z.j<k) j=k; else if(z.j>k){ const tt=F.low(FX.steps[z.j].title); if(!(z.s>=0.9&&!z.cur&&d.own.some(w=>P.STUDY.test(w)&&tt.indexOf(F.low(w).slice(0,6))>=0))) return null; j=z.j; }   /* будущий шаг — только если предмет вопроса назван в его заголовке */ else if(z.s<0.34||!deic) return null; } }
     if(d.badStep){ const g=pass('В этой задаче '+FX.n+' '+(FX.n%10===1&&FX.n!==11?'шаг':FX.n%10>=2&&FX.n%10<=4&&!(FX.n>=12&&FX.n<=14)?'шага':'шагов')+', шага '+d.badStep+' нет. Сейчас шаг '+(k+1)+S.quote(FX.steps[k].title)+'. '+S.take(FX.steps[k].goal,1,300).join(' '),FX.steps[k].goal,k,1); return mk(g,{act:'where', lv:lvOf({p:'any'})}); }
     return stepAns(j,part,l); }
 
@@ -115,5 +121,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
     if(a.do==='build'||a.do==='given'||a.do==='concept'||a.do==='check') return false;
     if(a.do==='refuse') return d.act!=='give'&&d.act!=='value'; if(a.do==='unknown'||a.do==='clarify'||a.do==='hint'||a.do==='offer') return true;
     const W=[...new Set((d.own||[]).filter(w=>w.length>=4).map(w=>w.slice(0,5)))]; if(!W.length) return true; const T=F.low(t+' '+(a.topic&&a.topic.title||'')); return W.filter(w=>T.indexOf(w)>=0).length/W.length<0.6; }
-  return {understand, answer, weak, keep, PART_I, F, P, S, K}; }
+  /* ответ прежнего пути — без служебных меток «Это текущий шаг 2. Коротко: … Как: …» */
+  const polish=t=>String(t||'').replace(/(^|[.!?]\s+)Это текущий шаг \d+\.\s*/g,'$1').replace(/Это шаг (\d+) — он уже пройден\.\s*/g,'Это было на шаге $1. ').replace(/(^|[.!?]\s+)(Коротко|Идея|Как|Проще говоря):\s+(\S)/g,(m,a,b,c)=>a+F.cap(c)).replace(/(^|[.!?]\s+)Почему:\s+(\S)/g,(m,a,c)=>a+F.cap(c)).trim();
+  return {polish, understand, answer, weak, keep, PART_I, F, P, S, K}; }
 module.exports={create};

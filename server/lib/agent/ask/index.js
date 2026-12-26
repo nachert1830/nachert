@@ -313,6 +313,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(o.mem&&sid&&base&&{hint:1, why:1, explain:1, define:1, confused:1}[u.intent]&&!u.fu&&dd==='build'){ try{ const F=X.facts(C,k), me=await o.mem.profile(sid,F,{topic:null}), pe=me?own(me,{do:'build', intent:'lost'},C,k,Math.max(0,r.rung|0),cx.labels):[];
       if(pe.length){ base=pe[0]+' '+base; r.ui&&(r.ui.ask=Object.assign({},r.ui.ask,{me:{past:true}})); } }catch(e){} }
     const f=IN.finish(sid,u,{text:base, do:dd},cx);
+    if(ld&&f.text) f.text=LV.polish(f.text);
     r.text=f.text; if(r.ui){ r.ui.text=f.text; r.ui.ask=Object.assign({},r.ui.ask,{ni:{by:u.by, strat:f.strat, fu:u.fu||null, rep:!!u.rep, fb, style:f.style!=null?f.style:undefined}}); }
     r.trace=Object.assign({},r.trace,{ni:{by:u.by, f:u.f, strat:f.strat, plan:f.plan, rub:u.rub||0}});
     return Object.assign(r,{intent:u.intent, reply_id:f.reply_id, suggest:f.suggest},f.style!=null?{style:f.style}:{}); }

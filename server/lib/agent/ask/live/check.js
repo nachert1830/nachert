@@ -95,8 +95,11 @@ function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([1
 
 /* нечем проверить: прямо сказать, что прислать, и дать проверку шага */
 function need(cx,first){ const {FX,k}=cx, st=FX.steps[k], O=require('./say').objs(st), chk=st.chk[0]||st.why[0]||st.goal[0];
-  return {v:null, j:k, text:(first?'По словам этого не проверить — чертежа я не вижу. ':'Чертежа я не вижу, поэтому напиши, что получилось: ')+(first?'Напиши точнее: ':'')+(O.length?'куда легли '+O.slice(0,3).join(', ')+' и что чему параллельно или перпендикулярно.':'какие линии провёл и что с чем совпало.')+(chk?' А сам проверь так: '+lcf(chk):''), used:[chk].filter(Boolean), why:'нечем проверить'}; }
+  return {v:null, j:k, text:(first?'По словам этого не проверить — чертежа я не вижу. ':'Чертежа я не вижу, поэтому напиши, что получилось: ')+(first?'Напиши точнее: ':'')+(O.length?'куда легли '+O.slice(0,3).join(', ')+' и что чему параллельно или перпендикулярно.':'какие линии провёл и что с чем совпало.')+(chk?' Проверь себя: '+lcf(chk):''), used:[chk].filter(Boolean), why:'нечем проверить'}; }
 
-function verdict(c,cx){ let r=null; if(c.kind==='rel') r=relation(c,cx); else if(c.kind==='on') r=onLine(c,cx); else if(c.kind==='coord') r=coord(c,cx); else if(c.kind==='num') r=number(c,cx);
+/* «B₄ и C₄ совпали»: расстояние между точками чертежа */
+function coincide(c,cx){ const G=geom(cx.C,cx.k), a=G.pts.get(c.X), b=G.pts.get(c.Y); if(!a||!b||prj(c.X)!==prj(c.Y)) return null; const d=Math.hypot(a[0]-b[0],a[1]-b[1])/G.unit; if(d>0.6&&d<1.5) return null;
+  const is=d<=0.6, ok=is!==!!c.no, st=cx.FX.steps[cx.k], about=uniq(st.chk.concat(st.why,st.goal)).find(s=>s.indexOf(c.X)>=0&&s.indexOf(c.Y)>=0)||''; return {v:ok, j:cx.k, text:(ok?'Да, верно: ':'Нет, неверно: ')+c.X+' и '+c.Y+(is?' совпадают.':' — разные точки, они не совпадают.')+(about?' '+about:''), used:[about].filter(Boolean), why:'совпадение'}; }
+function verdict(c,cx){ let r=null; if(c.kind==='eq') r=coincide(c,cx); else if(c.kind==='rel') r=relation(c,cx); else if(c.kind==='on') r=onLine(c,cx); else if(c.kind==='coord') r=coord(c,cx); else if(c.kind==='num') r=number(c,cx);
   if(!r&&(c.kind==='words'||cx.text)) r=words({text:c.text||cx.text},cx); return r||need(cx,true); }
 module.exports={verdict, need, relation, onLine, coord, number, words, geom};

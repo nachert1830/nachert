@@ -24,13 +24,15 @@ const D=[
  ['koordinaty','th:5','Координаты точки','Расстояния до плоскостей проекций: x — до π₃, y — до π₂, z — до π₁.',['координата']],
  ['ortogonal','th:1','Ортогональное проецирование','Проецирование лучами, перпендикулярными плоскости проекций. Точка пересечения луча с плоскостью и есть проекция точки.',['прямоугольное проецирование','проецирование','проецирующий луч']]
 ].map(([id,src,title,text,alt])=>({id:'live:'+id, src, title, text, alt}));
-const STOP=/^(это|этот|эта|эти|такое|такая|такой|вообще|чертеж\S*|начерт\S*|геометри\S*|начертательн\S*|к|на|в|во|у|и|с|со|для|от|по|о|об|про|понятие|термин|слово|что|как|чо|че|чё|эт|значит|тип|типа|там|тут|мне|объясни)$/;
+const STOP=/^(нормальн(о|ым|ый|ая|ое|ыми|ого)|это|этот|эта|эти|такое|такая|такой|вообще|чертеж\S*|начерт\S*|геометри\S*|начертательн\S*|к|на|в|во|у|и|с|со|для|от|по|о|об|про|понятие|термин|слово|что|как|чо|че|чё|эт|значит|тип|типа|там|тут|мне|объясни)$/;
 /* окончания прилагательных и существительных: сравниваем основы */
 const stem=w=>w.length<=4?w:w.replace(/(иями|ями|ами|ого|его|ому|ему|ыми|ими|ая|яя|ое|ее|ые|ие|ый|ий|ой|ей|ую|юю|ых|их|ым|им|ом|ем|ах|ях|ов|ев|ию|ия|ии|ью|а|я|о|е|ы|и|у|ю|ь)$/,'');
 function dist(a,b,mx){ if(Math.abs(a.length-b.length)>mx) return mx+1; let p=[...Array(b.length+1).keys()], pp=null; for(let i=1;i<=a.length;i++){ const c=[i]; let m=i; for(let j=1;j<=b.length;j++){ let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(pp&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,pp[j-2]+1); c[j]=v; if(v<m) m=v; } if(m>mx) return mx+1; pp=p; p=c; } return p[b.length]; }
 /* то, как слышится: безударные гласные и глухие согласные */
 const snd=w=>w.replace(/[оа]/g,'а').replace(/[еияэ]/g,'и').replace(/тс|тьс|дс/g,'ц').replace(/з(?=[кптсф]|$)/g,'с').replace(/д(?=[кптсф]|$)/g,'т').replace(/б(?=[кптсф]|$)/g,'п').replace(/ь|ъ/g,'').replace(/(.)\1+/g,'$1');
 const SAME=[[/^натурал(к\S*)?$/,'натуральн'],[/^нв$/,'натуральн'],[/^аксонометри\S*$/,'аксонометрическая'],[/^перп\S*$/,'перпендикуляр']];
+const GREEK={альфа:'α',бета:'β',гамма:'Γ',сигма:'Σ',дельта:'δ',тау:'τ',фи:'φ'};
+const greek=x=>{ const m=/(^|\s)(альфа|бета|гамма|сигма|дельта|тау|фи)(\s|$)/.exec(low(x)); return m?GREEK[m[2]]:null; };
 const toks=s=>low(s).replace(/\([^)]*\)/g,' ').replace(/ё/g,'е').replace(/[^а-яa-zπ₁₂₃0-9]+/g,' ').trim().split(' ').filter(w=>w&&!STOP.test(w));
 function hit(x,t){ const a=stem(x), b=stem(t); if(a===b) return 1; if(a.length>=5&&b.startsWith(a)&&b.length-a.length<=2||b.length>=5&&a.startsWith(b)&&a.length-b.length<=2) return 0.97; if(Math.min(a.length,b.length)<4) return 0; if(Math.min(x.length,t.length)===4&&Math.max(x.length,t.length)===5&&x.slice(0,3)===t.slice(0,3)&&dist(x,t,1)<=1) return 0.85; if(snd(a)===snd(b)) return 0.95; const mx=Math.min(a.length,b.length)>=8?2:Math.min(a.length,b.length)>=5?1:0; return mx&&a[0]===b[0]&&dist(snd(a),snd(b),mx)<=mx?0.85:0; }
 let IX=null;
@@ -43,4 +45,4 @@ function find(x){ const raw=low(x).replace(/фронтально\s*-?\s*прое
   if(best&&best.v>=0.72) return {id:best.c.id, title:best.c.title, text:best.c.text, sure:best.v>=0.9};
   return strict&&!gen?Object.assign({sure:true},strict):null; }
 const byId=id=>{ const d=D.find(c=>c.id===id); return d||CPTM.byId(id); };
-module.exports={find, byId, match:find, DEFS:D, hit, toks, stem, snd, dist};
+module.exports={greek, find, byId, match:find, DEFS:D, hit, toks, stem, snd, dist};

@@ -28,7 +28,7 @@ function secretsOf(C){ if(!C.site) return M.secrets(C); const have=new Set((Stri
 function cleaner(C){ const S=secretsOf(C), hot=s=>(String(s).match(NUM)||[]).map(num).some(v=>S.some(a=>Math.abs(Math.abs(v)-Math.abs(a))<0.051||!C.site&&Math.abs(a)>=3&&Number.isInteger(v)&&Math.abs(Math.abs(v)-Math.abs(a))<0.55));
   return {hot, clean:t=>sents(t).flatMap(cut).filter(s=>!hot(s)&&!EMPTY.test(s))}; }
 /* фразы без содержания: «Мы её уже построили.» */
-const EMPTY=/^(Мы\s+)?(её|ее|его|их|она|он|они|это)?\s*(мы\s+)?уже\s+(построил\S*|построен\S*|найден\S*|есть)[.!]?$|^Мы\s+(её|ее|его|их)\s+уже\s+\S+[.!]?$/i;
+const EMPTY=/^Вспомни\s+теорему|^(Мы\s+)?(её|ее|его|их|она|он|они|это)?\s*(мы\s+)?уже\s+(построил\S*|построен\S*|найден\S*|есть)[.!]?$|^Мы\s+(её|ее|его|их)\s+уже\s+\S+[.!]?$/i;
 /* длинное перечисление через «;» — отдельными фразами */
 const cut=s=>s.length>230&&/;\s/.test(s)&&!/\([^)]*;[^)]*\)/.test(s)?s.split(/;\s+/).map(x=>x.trim()).filter(Boolean):[s];
 

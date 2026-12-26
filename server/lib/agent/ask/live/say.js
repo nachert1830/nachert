@@ -58,7 +58,7 @@ function step(FX,j,part,rung,o){ const st=FX.steps[j], k=o.k, S=[], used=[], add
     else if(rung===2){ add(take(st.short,3,430)); if(W.length||st.short!==G) add(take(W.length?W:G,1,220)); }
     else { add(take(uniq(about.concat(G)),3,430)); const O=objs(st); if(O.length) S.push('В итоге на чертеже '+(O.length>1?'появятся ':'появится ')+O.join(', ')+'.'); S.push(pickOne(TRY,o.seed)); } }
   else if(part==='chk'){ add(take(st.chk.length?st.chk:st.why,2,380)); S.push('Не сходится — напиши, что куда легло, найдём ошибку.'); }
-  else if(part==='err'){ if(st.err.length) add(take(st.err,2,330)); else if(FX.mis&&FX.mis.length&&!st.chk.length) add([dot(FX.mis[0])]); if(st.err.length){ if(st.chk.length){ S.push('Поймать её легко: '+lc(st.chk[0])); used.push(st.chk[0]); } } else if(st.chk.length){ S.push('Чаще всего тут пропускают проверку.'); add(take(st.chk,2,330)); } }
+  else if(part==='err'){ if(st.err.length) add(take(st.err,2,330)); else if(FX.mis&&FX.mis.length&&!st.chk.length) add([dot(FX.mis[0])]); if(st.err.length){ if(st.chk.length){ S.push('Поймать её легко: '+lc(st.chk[0])); used.push(st.chk[0]); } } else if(st.chk.length){ S.push('Частых ошибок именно по этому шагу у меня не записано, но проверить себя можно.'); add(take(st.chk,2,330)); } }
   else { add(take(G,2,380)); if(W.length) add(take(W,1,200)); if(j===k&&S.length<=3) S.push('Скажи, если расписать построение или проверку.'); }
   return {text:tight(S,part==='how'?0.88:0).join(' '), used}; }
 
