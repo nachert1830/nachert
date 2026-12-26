@@ -7,9 +7,9 @@
 <!-- build -->
 | сборка | значение |
 |---|---|
-| коммит, из которого собрана карточка | `77f6b3b3280ca7dd95d3241f62153378ac315a13` |
+| коммит, из которого собрана карточка | `a9bfc15a3e0dd4fc3c7c44f13cd9b1ecdf87807c` |
 | дата сборки | 2026-12-25 |
-| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `8a60d465e55cd87c` |
+| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `954cfce02060377c` |
 | версия в `server/package.json` | не задана |
 <!-- /build -->
 
@@ -91,7 +91,7 @@
 | `AGENT_ENGAGE` | набор policy/engage.js | var (пусто) (`.github/workflows/club.yml:145`) | механики вовлечения; off — все выкл., список — ровно эти | `server/lib/agent/route.js:107` |
 | `AGENT_EXAM_AT` | пусто | var (пусто) (`.github/workflows/club.yml:150`) | дата экзамена для планирования повторения | `server/lib/agent/route.js:106` |
 | `AGENT_FEAT_OFF` | пусто | var (пусто) (`.github/workflows/club.yml:144`) | список частей признаков поведения, которые выключить | `server/lib/agent/route.js:76` |
-| `AGENT_HELP` | выкл | 1 (`.github/agent-flags.env:14`) | помощь у шага и память студента, без модели | `server/lib/agent/route.js:107` |
+| `AGENT_HELP` | выкл | 1 (`.github/agent-flags.env:14`) | помощь в точке затруднения (предложение у шага, подсказки ступенями, «похожее сам») и «сегодня повторить»; без модели; 0 — откат | `server/lib/agent/route.js:107` |
 | `AGENT_HOLD` | 10 | 0 (`.github/agent-flags.env:7`) | % контроля внутри доли (без агента) для выключателя вреда; 0–50 | `server/lib/agent/route.js:109` |
 | `AGENT_ISSUE` | выкл | не задан | строгая выдача варианта задачи сервером | `server/lib/agent/route.js:81` |
 | `AGENT_NAV` | выкл | 0 (`.github/agent-flags.env:12`) | навигатор к РК | `server/lib/agent/route.js:107` |

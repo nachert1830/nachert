@@ -339,11 +339,11 @@ scope `behavior`); без согласия они живут в памяти п�
 
 | `a` | ещё | ответ |
 |---|---|---|
-| `hint` | `rung` 1–3, `err:1` | `{k, title, rung, of, last, text, how?, chk?, err?}` |
+| `hint` | `rung` 1–3, `err:1` | `{k, title, rung, of, last, text, how?, chk?, err?, like}`; `like:1` — есть похожий шаг |
 | `walk` | — | `{steps:[{k, title, chk}]}` — что сверить на каждом шаге |
 | `like` | — | `{like:{t, seed, k, title, hash?}}` или `null` — тот же шаг, другой вариант |
 | `check` | `w`: `walk`, `like`, `due`; `res:[{k, ok}]` | `{n, days, title}` — записано итогов и когда повторить |
 | `hush` | `days` 0–7 | `{hush}` |
 
-`GET /api/agent/today` → `{n, good:[название], due:{t, seed, k, title, hash?}|null, more, soon:{title, days}|null, first?, hush}`; `n=0` — данных нет, показывается `first`.
+`GET /api/agent/today[?d=ng1]` (`d` — одно ДЗ) → `{n, good:[название], due:{t, seed, k, title, hash?}|null, more, soon:{title, days}|null, first?, hush}`; `n=0` — данных нет, показывается `first`.
 При `help:1` предложение (`ui.state:'offer'`) показывает только `new/agent-help.js`; подписчики `Marmelad.onUi` его не получают.

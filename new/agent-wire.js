@@ -130,7 +130,7 @@ function create(D){ D=D||{};
     /* помощь у шага и память (AGENT_HELP): ответ сервера или null (выключено, нет связи) */
     help:function(b){ return conf().then(function(c){ return c.help===1?req('POST','/api/agent/help',b):null; }); },
     up:function(){ return !down; },   /* последний запрос дошёл: без связи помощь не предлагаем */
-    today:function(){ return conf().then(function(c){ return c.help===1?req('GET','/api/agent/today'):null; }); },
+    today:function(d){ return conf().then(function(c){ return c.help===1?req('GET','/api/agent/today'+(d?'?d='+d:'')):null; }); }   /* d — одно ДЗ: ng1, ig3 */,
     onUi:function(cb){ if(typeof cb==='function') subs.push(cb); return function(){ subs=subs.filter(function(x){ return x!==cb; }); }; },
     consent:function(){ return conf().then(function(c){ return c.bridge?req('GET','/api/agent/consent'):null; }); },
     agree:function(ver,lid){ return conf().then(function(c){ return c.bridge?req('POST','/api/agent/consent',{ver:ver, scope:'behavior', lid:lid}):null; }); },
@@ -146,7 +146,7 @@ function create(D){ D=D||{};
 if(typeof module!=='undefined'&&module.exports) module.exports={create:create, rows:rows, objOf:objOf, seedOf:seedOf, siteT:siteT, rateRows:rateRows};
 if(root&&root.document){
   /* файл помощи: один раз и только по делу — первая задача или страница РК3 вошедшего при включённом help */
-  var HV=1, HQ=null, help=function(type,x,c){ if(root.AGH) return root.AGH.on(type,x,c); if(HQ){ HQ.push([type,x,c]); return; } HQ=[[type,x,c]];
+  var HV=2, HQ=null, help=function(type,x,c){ if(root.AGH) return root.AGH.on(type,x,c); if(HQ){ HQ.push([type,x,c]); return; } HQ=[[type,x,c]];
     var d=root.document, l=d.createElement('link'), s=d.createElement('script'); l.rel='stylesheet'; l.href='agent-help.css?v='+HV; s.src='agent-help.js?v='+HV; s.async=true;
     s.onload=function(){ var q=HQ||[]; HQ=[]; if(root.AGH) q.forEach(function(a){ root.AGH.on(a[0],a[1],a[2]); }); }; s.onerror=function(){ HQ=null; };
     d.head.appendChild(l); d.head.appendChild(s); };
@@ -155,8 +155,8 @@ if(root&&root.document){
   /* rate(t, r, hints): самооценка задачи сайта → очередь исходов (сервер пишет её как заявление студента, не как проверку) */
   root.AGW={res:W.res, flush:W.flush, site:siteT, rate:function(t,r,h){ return W.push(rateRows(t,r,h)); }};
   root.Marmelad=W.M;
-  /* страница РК3: «что получается, что повторить сегодня» */
-  var hub=function(){ if(/^#\/ng\/rk3$/.test(root.location.hash||'')&&W.logged()) W.conf().then(function(c){ if(c.help===1) help('hub',null,c); }); };
+  /* страница РК3 и страница одного ДЗ: «что получается, что повторить сегодня» */
+  var hub=function(){ if(/^#\/(ng\/rk3|(ng|ig)\d)$/.test(root.location.hash||'')&&W.logged()) W.conf().then(function(c){ if(c.help===1) help('hub',null,c); }); };
   try{ root.addEventListener('hashchange',hub); if(root.document.readyState==='complete') hub(); else root.addEventListener('load',hub); }catch(e){}
   /* уходит со страницы — дослать очередь (keepalive) */
   try{ root.addEventListener('pagehide',function(){ W.flush(true); }); }catch(e){}

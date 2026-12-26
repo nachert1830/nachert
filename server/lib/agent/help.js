@@ -186,7 +186,9 @@ const cOf=(t,seed,hard)=>{ try{ return ST.isSite(t)?ST.taskOf({id:t}):taskC({id:
 const jac=(a,b)=>{ const B=new Set(b), n=a.filter(x=>B.has(x)).length; return n/((a.length+b.length-n)||1); };
 /* адрес задачи сайта */
 function hashOf(t){ const p=ST.parse(t); return !p?null:p.kind==='dz'?'#/'+p.d+'/'+p.n:p.d==='wb-ng'?'#/ng/tasks/'+p.n:'#/ig/wb/'+p.n; }
-function like(C,k,salt){ const kc=kcsAt(C,k); if(!kc.length) return null;
+/* шаги решений сайта, где строить нечего: «построй сам» на них не зовёт */
+const NODO=/^(Дано|Анализ|Идея|Смотрим|Готовый лист|Размеры|Обводка|Доказательство|Стираем|Возвращаем)/;
+function like(C,k,salt){ const kc=kcsAt(C,k); if(!kc.length||(C.site&&NODO.test(C.q.steps[k].title||''))) return null;
   if(C.site){ const p=ST.parse(C.site.t), tl=C.q.steps[k].title; let best=null;
     if(p.kind==='dz') for(let i=1;i<30;i++){ const n=(+p.n+i-1)%30+1, t='d'+p.d+'v'+n, D=ST.taskOf({id:t}); if(!D) continue;
       const j=D.q.steps.findIndex((s,m)=>s.title===tl&&ST.stepOk(t,m)); if(j>=0) return {t, seed:1, k:j, title:titleOf(D,j), hash:hashOf(t)}; }
@@ -204,9 +206,10 @@ function parseRef(ref,salt){ const m=/^rk3:([a-z0-9]{1,12}):(.+)$/.exec(ref);
 const topicTitle=C=>C.site?C.site.title:((require('../rk3/gen').TOPICS.find(t=>t.id===C.id)||{}).t||'');
 /* сводка дня по модели ученика. «Повторить» — шаг, который студент уже строил: срок подошёл, когда шанс вспомнить его понятия (FSRS) в среднем
    ниже 90 %; впереди — где не вышло, затем самое слабое. «Получается» — построенное без подсказок. Названия — шагов, а не узлов графа */
-function today(S,view,now,salt){ const fs=require('./learner/model').fsrsR, D=now/DAY, kc=view.kc, n=Object.keys(kc).filter(id=>kc[id].n>0).length, avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
-  const seen=Object.entries(S.lm||{}).filter(([r])=>/^(rk3|dz|wb):/.test(r)).map(([ref,m])=>{ const all=KG.qmatrix(ref).filter(id=>S.kc[id]&&S.kc[id].fs), L0=all.filter(id=>!DULL.test(id)), ids=L0.length?L0:all; if(!ids.length) return null;
+function today(S,view,now,salt,d){ const fs=require('./learner/model').fsrsR, D=now/DAY, kc=view.kc, avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const seen=Object.entries(S.lm||{}).filter(([r])=>d?r.startsWith('dz:'+d+'.'):/^(rk3|dz|wb):/.test(r)).map(([ref,m])=>{ const all=KG.qmatrix(ref).filter(id=>S.kc[id]&&S.kc[id].fs), L0=all.filter(id=>!DULL.test(id)), ids=L0.length?L0:all; if(!ids.length) return null;
       const st=avg(ids.map(id=>S.kc[id].fs.s)); return {ref, m, step:!/:ans$/.test(ref), R:avg(ids.map(id=>fs(S.kc[id].fs,D))), p:avg(ids.map(id=>kc[id].p)), at:Math.max(...ids.map(id=>S.kc[id].fs.last))*DAY+st*DAY}; }).filter(Boolean);
+  const n=d?seen.length:Object.keys(kc).filter(id=>kc[id].n>0).length;   /* d — память об одном ДЗ: только его шаги */
   const name=x=>{ const q=parseRef(x.ref,salt); return q?(q.k==null?topicTitle(q.C):titleOf(q.C,q.k)):null; };
   const steps=seen.filter(x=>x.step), pool=steps.length?steps:seen, byNeed=(a,b)=>(a.m.ok|0)-(b.m.ok|0)||a.p-b.p||b.m.t-a.m.t, dueL=pool.filter(x=>x.R<0.9).sort(byNeed); let due=null;
   for(const x of dueL.slice(0,8)){ const q=parseRef(x.ref,salt); if(!q) continue; const {C}=q, k=q.k==null?C.q.steps.findIndex((_,i)=>kcsAt(C,i).length>0):q.k; if(k<0) continue;
@@ -214,7 +217,9 @@ function today(S,view,now,salt){ const fs=require('./learner/model').fsrsR, D=no
   const good=[...new Set(seen.filter(x=>x.m.ok&&!(x.m.assist|0)).sort((a,b)=>(a.step?1:0)-(b.step?1:0)||b.m.t-a.m.t).map(name).filter(t=>t&&!(due&&due.title===t)))].slice(0,2);
   const next=pool.filter(x=>x.R>=0.9).sort((a,b)=>a.at-b.at)[0], sn=next&&name(next);
   return {n, good, due, more:Math.max(0,dueL.length-1), soon:sn?{title:sn, days:Math.max(1,Math.ceil((next.at-now)/DAY))}:null}; }
-Object.assign(module.exports,{like,parseRef,today,hashOf,cOf});
+/* честный первый шаг ДЗ: шаг-построение на случайном варианте */
+function firstOf(d,salt){ for(let i=0;i<6;i++){ const t='d'+d+'v'+(1+T.hash([salt,d,i].join('|'))%30), C=cOf(t,1); if(!C) continue; const k=C.q.steps.findIndex((_,m)=>like(C,m,salt)); if(k>=0) return {t, seed:1, k, title:titleOf(C,k), hash:hashOf(t)}; } return null; }
+Object.assign(module.exports,{like,parseRef,today,hashOf,cOf,firstOf});
 
 /* ── сервер ── */
 const hid=(sid,t,seed)=>'aghlp|'+sid+'|'+t+'|'+seed;
@@ -238,7 +243,7 @@ function register(A,ctx){ const {get,gate,fail,body,json,limit,now,SID,store,tou
     const k=Math.min(b.k,C.q.steps.length-1), ok=!C.site||ST.stepOk(t,k); if(!ok) fail(404,'На этом шаге подсказать нечего.');
     if(a==='hint'){ const r=Number.isInteger(b.rung)?Math.max(1,Math.min(OF,b.rung)):1, o=hint(C,k,r,b.err===1); await H.mark(sid,t,b.seed,o.rung);
       if(o.rung>=2) await get().learner.record({sid, ref:refAt(C,k), kind:'hint', t:now(), prov:'self', assist:o.rung}).catch(()=>{});   /* след «видел разбор» — не чаще раза в день на KC (learner/model) */
-      return json(200,Object.assign({ok:true, k, title:titleOf(C,k)},o)); }
+      return json(200,Object.assign({ok:true, k, title:titleOf(C,k), like:like(C,k,sid)?1:0},o)); }
     if(a==='walk') return json(200,{ok:true, steps:C.site?[]:walk(C)});
     if(a==='like'){ const q=like(C,k,sid+'|'+new Date(now()).toISOString().slice(0,13)); if(q) await touch(sid,{t:q.t, seed:q.seed}); return json(200,{ok:true, like:q}); }
     if(a==='check'){ const w=['walk','like','due'].includes(b.w)?b.w:null, res=Array.isArray(b.res)?b.res.slice(0,20):null; if(!w||!res) fail(400,'Нужны w и res.');
@@ -251,9 +256,10 @@ function register(A,ctx){ const {get,gate,fail,body,json,limit,now,SID,store,tou
       const v=(await get().learner.state(sid)).kc, ds=[...kcs].filter(q=>!DULL.test(q)&&v[q]&&v[q].stab>0).map(q=>v[q].last+v[q].stab*DAY-n0);
       return json(200,{ok:true, n, days:ds.length?Math.max(1,Math.round(Math.min(...ds)/DAY)):null, title:titleOf(C,bad!=null?bad:k)}); }
     fail(400,'Нет такого действия.'); };
-  A['GET /api/agent/today']=async(req,S)=>{ const sid=sidOf(S); await gate(sid); await limit('agtd',sid,120,3600); const n0=now(), LR=get().learner, day=Math.floor(n0/DAY);
-    const sn=await LR.snapshot(sid), o=today(sn.S,await LR.state(sid),n0,sid+'|'+day); if(o.due&&!o.due.hash) await touch(sid,{t:o.due.t, seed:o.due.seed});
-    if(!o.n){ const seed=1+T.hash(sid+'|first|'+day)%99999, C=cOf('perp',seed); if(C){ o.first={t:'perp', seed, k:0, title:titleOf(C,0)}; await touch(sid,{t:'perp', seed}); } }
+  A['GET /api/agent/today']=async(req,S)=>{ const sid=sidOf(S); await gate(sid); await limit('agtd',sid,120,3600); const n0=now(), LR=get().learner, day=Math.floor(n0/DAY), d=String((req.query||{}).d||''); if(d&&!/^(ng|ig)\d$/.test(d)) fail(400,'Нет такого ДЗ.');
+    const sn=await LR.snapshot(sid), o=today(sn.S,await LR.state(sid),n0,sid+'|'+day,d); if(o.due&&!o.due.hash) await touch(sid,{t:o.due.t, seed:o.due.seed});
+    if(!o.n&&d){ const f=firstOf(d,sid+'|'+day); if(f) o.first=f; }
+    else if(!o.n){ const seed=1+T.hash(sid+'|first|'+day)%99999, C=cOf('perp',seed); if(C){ o.first={t:'perp', seed, k:0, title:titleOf(C,0)}; await touch(sid,{t:'perp', seed}); } }
     o.hush=await H.hush(sid); return json(200,Object.assign({ok:true},o)); };
   return H; }
 Object.assign(module.exports,{create,register,selfOk});
