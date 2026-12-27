@@ -42,7 +42,7 @@ jobs:
           while read -r M S R; do
             [ -z "$M" ] && continue; R=$(printf '%s' "$R" | tr -dc '0-9'); [ -z "$R" ] && R=5; [ "$R" -gt 40 ] && R=40; SUM=$((SUM+R)); [ "$SUM" -gt 60 ] && { echo "::warning::потолок прогона 60 ₽"; break; }
             M=$(printf '%s' "$M" | tr -dc 'a-z0-9.-'); S=$(printf '%s' "$S" | tr -dc 'a-z')
-            node tools/bench/mind/live.js --model="$M" --set="$S" --max-rub="$R" --json="mind-out/$M.json" </dev/null
+            node tools/bench/mind/live.js --model="$M" --set="$S" --max-rub="$R" --json="mind-out/$M.json" --show </dev/null
           done < .github/agent-mind-live
       - uses: actions/upload-artifact@v4
         if: always()
