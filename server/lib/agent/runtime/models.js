@@ -14,7 +14,7 @@ const PRICE={'gpt-oss-120b':{in:0.30,out:0.30},'gpt-oss-20b':{in:0.10,out:0.10},
    у остальных 6,9–13,4 с и дороже; утечек 0 у всех. Читатель — Alice AI Flash (дешёвая, без инструментов) */
 const DEF={planner:'qwen3.6-35b-a3b',reader:'aliceai-llm-flash'};
 /* размышление — низкое/выключено, где модель это принимает: иначе задержка и токены растут в разы */
-const EXTRA={'gpt-oss-120b':{reasoning_effort:'low'},'gpt-oss-20b':{reasoning_effort:'low'},'qwen3.6-35b-a3b':{reasoning_effort:'none'}};
+const EXTRA={'gpt-oss-120b':{reasoning_effort:'low'},'gpt-oss-20b':{reasoning_effort:'low'},'qwen3.6-35b-a3b':{reasoning_effort:'none'},'glm-5.4':{reasoning_effort:'none'}};
 const short=uri=>String(uri||'').replace(/^gpt:\/\/[^/]*\//,'').replace(/\/(latest|rc|deprecated)$/,'');
 const uriOf=(name,folder)=>/^gpt:\/\//.test(name)?name.replace('{folder}',folder):/^[a-z0-9][a-z0-9.-]*$/i.test(name)?'gpt://'+folder+'/'+name+'/latest':'';
 
