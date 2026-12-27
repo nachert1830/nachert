@@ -14,11 +14,12 @@ const stem=w=>/^[a-z]/.test(w)?w.replace(/[′″]/g,''):w.slice(0,5);
 /* доля слов вопроса, которые есть в ответе */
 function covered(q,a){ const W=own(q); if(!W.length) return 1; const T=low(a).split(/[^а-яa-z0-9₀-₉]+/), S=new Set(T.map(stem)); return W.filter(w=>S.has(stem(w))).length/W.length; }
 
-const COVER=+process.env.AGENT_MIND_COVER||0.5;   /* доля слов вопроса в ответе правил, ниже которой ответ считается «не о том» */
+const COVER=0.5;   /* доля слов вопроса в ответе правил, ниже которой ответ считается «не о том» */
 function wants(text,r){ const ui=r&&r.ui||{}, a=ui.ask||{}, L=a.live||{}, W=own(text), n=String(text).trim().split(/\s+/).length;
   if(!r||!r.text||n<3||!W.length||String(text).length>400) return false;
   if(a.do==='refuse'||a.do==='given'||L.fact||a.intent==='site') return false;
-  if(/^(give|off|where|ack|next)$/.test(L.act||'')||/^(greet|meta|give)$/.test(r.intent||'')) return false;
+  if(/^(give|off|where|ack|next)$/.test(L.act||'')||/^(greet|meta|give|off)$/.test(r.intent||'')&&L.act!=='huh') return false;   /* «не по курсу» правила узнают надёжнее модели (слепой замер 27.12) */
+  if(L.act==='concept'&&!/^(Такого понятия|Отдельного определения)/.test(r.text)) return false;   /* определение из словаря курса — точнее */
   if(L.act==='check'&&L.v!=null) return false;                       /* вердикт по координатам или записи шага точнее модели */
   if(L.act==='need') return W.length>=2;                             /* правила не смогли проверить сказанное словами */
   if(L.act==='huh'||a.do==='unknown'||a.do==='clarify') return true;
@@ -62,7 +63,8 @@ function check(raw,B,C,k,mode){ const x=parse(raw); if(!x) return {ok:false, why
   return {ok:true, kind, v:kind==='yes'?true:kind==='no'?false:null, text:t}; }
 
 function create(o){ o=o||{}; const timeout=o.timeout||7000;
-  async function say(a){ const t0=Date.now(), out=(x,r)=>Object.assign({rub:+(r&&r.rub)||0, ms:Date.now()-t0},x); if(!o.call) return out({ok:false, why:'нет модели'}); let r=null, to;
+  /* cap — свой дневной потолок ₽ (AGENT_MIND_RUB) внутри общего AGENT_RUB_DAY: кончился — отвечают правила */
+  async function say(a){ const t0=Date.now(), out=(x,r)=>{ const rub=+(r&&r.rub)||0; if(rub&&o.cap) Promise.resolve(o.cap.charge(rub)).catch(()=>{}); return Object.assign({rub, ms:Date.now()-t0},x); }; if(!o.call) return out({ok:false, why:'нет модели'}); if(o.cap&&await o.cap.mode()==='off') return out({ok:false, why:'потолок ₽'}); let r=null, to;
     const B=brief(a.C,a.k,a);
     try{ r=await Promise.race([o.call(prompt(B,a.text),undefined,{max:o.max||900, temperature:0.1, timeout}), new Promise((_,rej)=>{ to=setTimeout(()=>rej(new Error('таймаут')),timeout); })]); }
     catch(e){ return out({ok:false, why:'ошибка: '+String(e&&e.message||e).slice(0,80)}); } finally{ clearTimeout(to); }

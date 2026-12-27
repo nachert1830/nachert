@@ -8,6 +8,10 @@ test('Обычные реплики, отказ, вердикт и факт ме
   for(const q of ['почему так','не понял','что дальше','чё за фигня тут вообще происходит']) assert.equal(MD.wants(q,r('Высота — перпендикуляр.',{live:{act:'step'}})),false,q);
   assert.equal(MD.wants('дай координаты точки B и C',r('Готовый ответ не назову.',{do:'refuse'})),false); assert.equal(MD.wants('дуга из точки K верно',r('Нет.',{do:'check',live:{act:'check',v:false}})),false); assert.equal(MD.wants('засечка на дуге из точки K',r('Из A₀.',{live:{act:'step',fact:1}})),false);
   assert.equal(MD.wants('откуда берется радиус дуги для диагонали',r('Горизонталь параллельна плоскости.',{live:{act:'step'}})),true); });
+test('«Не по курсу» и определение из словаря остаются за правилами; дневной потолок ₽ выключает модель',async()=>{ const r=(text,ask,intent)=>({text,intent,ui:{ask:Object.assign({do:'build'},ask)}});
+  assert.equal(MD.wants('какая плоскость у стола в икее',r('Это не по курсу.',{do:'unknown'},'off')),false); assert.equal(MD.wants('диагональ и сторона это одно',r('Диагональ — отрезок.',{do:'concept',live:{act:'concept'}},'define')),false);
+  let spent=0, n=0; const cap={mode:async()=>spent>=1?'off':'normal', charge:async x=>{ spent+=x; }}, m=MD.create({cap,call:async()=>{ n++; return {content:J('answer','Дугу проводят из совмещённой точки, там длины истинные.'),rub:0.6}; }}), a={text:'как провести дугу',C,k:4,rung:0};
+  await m.say(a); await m.say(a); const z=await m.say(a); assert.equal(n,2); assert.equal(z.ok,false); assert.match(z.why,/потолок/); });
 test('Фильтр: не JSON, чужие числа и точки, неверная перпендикулярность, не по-русски — нет; хороший ответ — да',()=>{
   assert.ok(ck('answer','Диагональ соединяет несоседние вершины, например A и C, а боковая сторона — соседние.').ok); assert.ok(ck('answer','Точка D лежит на прямой, параллельной MN, угол с осью ровно 90°.').ok);
   assert.equal(MD.check('просто текст',B,C,4,'try').ok,false); assert.match(ck('answer','Отложи от точки K ровно 47,3 мм вдоль прямой MN и получишь вершину.').why,/число/); assert.match(ck('answer','Проведи линию через точку W и получишь нужную вершину фигуры.').why,/подпись/);

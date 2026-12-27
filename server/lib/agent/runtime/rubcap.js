@@ -12,7 +12,7 @@ const endMsk=t=>(Math.floor((t+MSK)/DAYMS)+1)*DAYMS-MSK;
 
 /* create({store, now, cap?, soft?}) → {mode(), charge(rub), spent()} */
 function create(o){ o=o||{}; const store=o.store, now=o.now||Date.now;
-  const cap=o.cap>0?+o.cap:700, soft=o.soft>0&&o.soft<1?+o.soft:0.8, key=t=>'agrubm|'+dayMsk(t);
+  const cap=o.cap>0?+o.cap:700, soft=o.soft>0&&o.soft<1?+o.soft:0.8, key=t=>(o.key||'agrubm')+'|'+dayMsk(t);
   let memo={at:-Infinity, v:0};   /* чтение счётчика — не чаще раза в 5 с на процесс (свои траты добавляются сразу) */
   async function spent(){ const t=now(); if(t-memo.at<5e3&&memo.d===dayMsk(t)) return memo.v; let r=null;
     if(store&&typeof store.get==='function'){ try{ r=await store.get('ratelimit',key(t)); }catch(e){ return memo.d===dayMsk(t)?memo.v:0; } }
