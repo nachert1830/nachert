@@ -309,10 +309,13 @@ function talk(text,c,best){try{const a=window.MM&&MM.stepTalk&&MM.stepTalk(text,
   if(a.deep)askAi(text,true);else if(a.pick==='explain'){explain(OPEN.paper,OPEN.api);OPEN&&OPEN.used.add('explain');}else if(a.pick){const r=OPEN.R.find(x=>x.id===a.pick);if(!r)return false;answer(r,'text');}else if(OPEN.dlg)OPEN.dlg.ask(text,{answer:a});else mmShow(a,text);return true;}catch(e){console.error(e);return false;}}
 function ask(text,label){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=label||text;const c=OPEN.c;
   /* «K₁ 105 71 86» — точка со своего чертежа: сверяет агент (ask/live/coords.js), а не карточка точки; без входа — прежний путь */
-  if(ptQ(text)&&agentReady(c))return askAi(text,'pt');
+  /* «B взял посередине двух засечек, пойдёт?» — студент проверяет своё действие: отвечает агент, а не карточка точки */
+  if((ptQ(text)||didQ(text))&&agentReady(c))return askAi(text,'pt');
   askLocal(text,c);}
 const PT3=/(^|[^A-Za-zА-Яа-яЁё0-9])[A-Za-zА-Яа-я]\s?[₀-₉\d]?['′″]?\s*[=:(—–-]?\s*([а-яё]{2,12}\s+){0,2}\(?\s*[−-]?\d{1,3}([.,]\d+)?\s*[;,\s]\s*[−-]?\d{1,3}([.,]\d+)?\s*[;,\s]\s*[−-]?\d{1,3}/;
 function ptQ(t){t=String(t||'');return !/постро|покаж|3d|3д|поставь|измени|задай/i.test(t)&&(PT3.test(t)||/[xх]\s*=\s*\d.*[yzу]\s*=\s*\d/i.test(t)||/(провер|свер)\S*\s+(мо\S+\s+)?(точк|координат)/i.test(t));}
+const DID=/(^|[^а-яё])(взял|пров[её]л|построил|отложил|начертил|нарисовал|опустил|засек|засёк|отметил|соединил|пов[её]рнул|пов[её]л|измерил|померил|продлил|сделал)[аи]?(?![а-яё])/i, OKQ=/(^|[^а-яё])(пойд[её]т|сойд[её]т|верно|правильно|норм|нормально|прав|права|можно так|так можно|подойд[её]т)\s*[?.!)]*\s*$/i;
+function didQ(t){t=String(t||'').trim();return !/^(а\s+)?(откуда|как|почему|зачем|что|где|когда|кто|покаж|открой|построй)/i.test(t)&&(OKQ.test(t)&&t.split(/\s+/).length>=3||DID.test(t)&&/\?/.test(t));}
 function askLocal(text,c){
   /* команда — сразу действие */
   const cmd=command(text,c);
