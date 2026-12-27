@@ -1,0 +1,16 @@
+/* Живая модель в живой речи (ask/live/mind.js, AGENT_MIND): когда зовётся, что проверяется, что при провале остаётся ответ правил. */
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict');
+const MD=require('../lib/agent/ask/live/mind'), S=require('../lib/agent/sites'), W=require('../lib/agent/ask/live/ways'), RT=require('../lib/agent/route'), CAP=require('../lib/agent/runtime/rubcap');
+const C=S.taskOf({id:'dng1v26'}), B=MD.brief(C,4,{rung:1,text:'диагональ'}), J=(kind,text)=>JSON.stringify({kind,text}), ck=(k,t)=>MD.check(J(k,t),B,C,4,'try');
+test('Флаг: по умолчанию выключен; имя модели — она',()=>{ const e={AGENT_V2:'1',AGENT_ASK:'1',AGENT_INTENT:'1'}; assert.equal(RT.fromEnv(e).askMind,''); assert.equal(RT.fromEnv(Object.assign({AGENT_MIND:'0'},e)).askMind,''); assert.equal(RT.fromEnv(Object.assign({AGENT_MIND:'glm-5.4'},e)).askMind,'glm-5.4'); assert.equal(CAP.rubOf({rub:1,mind:{rub:0.5}}),1.5); });
+test('Обычные реплики, отказ, вердикт и факт метода модель не зовут; вопрос по предмету мимо ответа — зовёт',()=>{ const r=(text,ask,intent)=>({text,intent,ui:{ask:Object.assign({do:'build'},ask)}});
+  for(const q of ['почему так','не понял','что дальше','чё за фигня тут вообще происходит']) assert.equal(MD.wants(q,r('Высота — перпендикуляр.',{live:{act:'step'}})),false,q);
+  assert.equal(MD.wants('дай координаты точки B и C',r('Готовый ответ не назову.',{do:'refuse'})),false); assert.equal(MD.wants('дуга из точки K верно',r('Нет.',{do:'check',live:{act:'check',v:false}})),false); assert.equal(MD.wants('засечка на дуге из точки K',r('Из A₀.',{live:{act:'step',fact:1}})),false);
+  assert.equal(MD.wants('откуда берется радиус дуги для диагонали',r('Горизонталь параллельна плоскости.',{live:{act:'step'}})),true); });
+test('Фильтр: не JSON, чужие числа и точки, неверная перпендикулярность, не по-русски — нет; хороший ответ — да',()=>{
+  assert.ok(ck('answer','Диагональ соединяет несоседние вершины, например A и C, а боковая сторона — соседние.').ok); assert.ok(ck('answer','Точка D лежит на прямой, параллельной MN, угол с осью ровно 90°.').ok);
+  assert.equal(MD.check('просто текст',B,C,4,'try').ok,false); assert.match(ck('answer','Отложи от точки K ровно 47,3 мм вдоль прямой MN и получишь вершину.').why,/число/); assert.match(ck('answer','Проведи линию через точку W и получишь нужную вершину фигуры.').why,/подпись/);
+  assert.match(ck('answer','Запомни главное: A″K″ ∥ M″N″, поэтому длины видны без искажения.').why,/отношение/); assert.equal(ck('answer','You should draw the line through the point carefully please').ok,false); assert.match(ck('no','Дугу проводят из совмещённой точки.').text,/^Нет/); });
+test('Фактам верим: заметки метода есть у ДЗ 1, ДЗ 3 и без чисел ответа; сбой модели не бросает',async()=>{ for(const id of ['dng1v1','dng1v12','dng1v24','dng3v5']){ const c=S.taskOf({id}); assert.ok(W.notes(c).length>=5,id); assert.ok(MD.brief(c,2,{rung:0}).method.length>=5,id); }
+  const bad=await MD.create({call:async()=>{ throw new Error('сеть'); }}).say({text:'как провести дугу',C,k:4,rung:0}); assert.equal(bad.ok,false); const ok=await MD.create({call:async()=>({content:J('answer','Дугу проводят из совмещённой точки, там длины истинные.'),rub:0.7})}).say({text:'как провести дугу',C,k:4,rung:0}); assert.ok(ok.ok&&ok.rub===0.7); });

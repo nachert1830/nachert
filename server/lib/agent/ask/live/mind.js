@@ -55,9 +55,9 @@ function check(raw,B,C,k,mode){ const x=parse(raw); if(!x) return {ok:false, why
   const cyr=(t.match(/[а-яё]/gi)||[]).length, lat=(t.match(/[a-z]/gi)||[]).length; if(cyr<10||cyr<0.7*(cyr+lat)) return bad('не по-русски'); if(/[\u3040-\u9fff\u0600-\u06ff]/.test(t)) return bad('не по-русски');
   const src=JSON.stringify([B.cond,B.now,B.past,B.next,B.terms,B.method]), have=new Set((src.match(NUM)||[]).map(z=>Math.abs(num(z)))); [0,1,2,3,4,30,45,60,90,180].forEach(v=>have.add(v));
   const n=(t.match(NUM)||[]).map(z=>Math.abs(num(z))).find(v=>!have.has(v)); if(n!=null) return bad('число не из фактов: '+n);
-  const L=new Set((src.match(LAB)||[]).map(bare)); const l=(t.match(LAB)||[]).map(bare).find(z=>!L.has(z)); if(l) return bad('подпись не из фактов: '+l);
+  const L=new Set((src.match(/[A-Z]/g)||[]));   /* «ABCD» в условии — это и A, и D */ const l=(t.match(LAB)||[]).map(bare).find(z=>!L.has(z)); if(l) return bad('подпись не из фактов: '+l);
   const cx={C, k, FX:F.of(C), text:''}; REL.lastIndex=0; for(const m of t.matchAll(REL)){ if(/(^|\s)не\s*$/.test(t.slice(Math.max(0,m.index-4),m.index))) continue; let r=null; try{ r=K.relation({X:m[1], rel:m[2]||(/^перп/.test(m[3])?'⟂':'∥'), Y:m[4]},cx); }catch(e){} if(r&&r.v===false&&kind!=='no') return bad('отношение неверно: '+m[0]); }
-  const st=F.of(C).steps[k], g=M.guard(t,C,k,{steps:[{j:k, when:'now', rung:3, why:[src]}], concept:null},mode==='watch'?'watch':'try'); if(g.leaks.length||g.text.replace(/\s+/g,'')!==t.replace(/\s+/g,'')) return bad('страж'); if(st&&F.of(C).hot(t)) return bad('число ответа');
+  const st=F.of(C).steps[k], g=M.guard(t,C,k,{steps:[{j:k, when:'now', rung:3, why:[src]}], concept:null},mode==='watch'?'watch':'try'); if(g.leaks.length||g.text.replace(/\s+/g,'')!==t.replace(/\s+/g,'')) return bad('страж'); if(st&&F.of(C).hot(t.replace(/(?<!\d)(90|180)\s?(°|градус\S*)/g,''))) return bad('число ответа');
   if(kind==='yes'&&!/^(да|верно|правильно|всё так|все так)/i.test(t)) t='Да, верно. '+t; if(kind==='no'&&!/^(нет|неверно|неправильно)/i.test(t)) t='Нет, неверно. '+t;
   return {ok:true, kind, v:kind==='yes'?true:kind==='no'?false:null, text:t}; }
 
