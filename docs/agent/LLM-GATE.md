@@ -14,6 +14,7 @@
 | сеть наставника | `lib/tutor/llm.js` (`chat`, `chatStream`) | `GATE.http(o.http)` |
 | Мармелад (`/api/mm/ask`, `/api/mm/sheet`) | `lib/mm/index.js` | `GATE.within(fOK/sOK, …)` |
 | агент: ВХОД и рассказчик сэндвича | `lib/agent/ask/sw/index.js` | `GATE.within(true, …)` только после согласия |
+| агент: живая модель (`AGENT_MIND=haiku`) | `lib/agent/ask/live/mind.js` | `GATE.within(true, …)` только при согласии студента в профиле (`user.consent.ai`) — правило пути `tutor`: уходит реплика после `pii.scrub` и факты шага |
 | агент: GigaChat | `lib/gigachat.js` | `GATE.http(base)` |
 | зрение (сканер) | `lib/eyes.js` (`askAny`, `askDigit`, `askLayout`, `askCrop`) | `GATE.within(q.consent, …)` |
 

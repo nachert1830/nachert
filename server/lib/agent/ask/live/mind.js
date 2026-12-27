@@ -3,10 +3,12 @@
      wants(text, r)            → нужна ли модель (r — готовый ответ правил)
      brief(C, k, o)            → разрешённые факты: условие, шаги 1…k (построение — по открытой ступени), название следующего; чисел ответа задачи здесь нет (facts.js их вырезал)
      check(raw, B, C, k, mode) → {ok, kind, v, text, why}: язык, длина, числа и подписи — только из фактов, ∥ и ⟂ — по координатам чертежа (check.relation), страж лестницы, утечка ответа
-     create({call, timeout})   → {say({text, C, k, mode, rung, prev, draft}) → {ok, text, kind, v, why, rub, ms}} — не бросает
+     create({call, timeout, cap, allow, lost}) → {say({text, C, k, mode, rung, prev, draft, sid, aiOk}) → {ok, text, kind, v, why, rub, ms}} — не бросает
+   allow(a) → bool — для зарубежной модели (AGENT_MIND=haiku): согласие студента; вызов — только внутри GATE.within(true) (lib/llm-gate.js); без согласия — ответ правил.
+   lost — ₽, которые записать в потолок, если модель не успела: ответ потерян, но поставщик мог его посчитать.
    Модели уходит реплика без личных данных (PII.scrub — на входе) и факты курса; кто студент, она не знает. */
 'use strict';
-const F=require('./facts'), P=require('./parse'), K=require('./check'), M=require('../sw/middle'), CPT=require('./terms');
+const F=require('./facts'), P=require('./parse'), K=require('./check'), M=require('../sw/middle'), CPT=require('./terms'), GATE=require('../../../llm-gate');
 const {low,num,NUM}=F;
 const STOP=/^(это|этот|этой|такой|такое|какой|какая|какие|какую|вообще|просто|можно|нужно|надо|почему|зачем|теперь|сейчас|тогда|потом|дальше|правильно|верно|нормально|норм|объясни|скажи|покажи|помоги|понял|поняла|понимаю|блин|короче|пожалуйста|плиз|если|чтобы|только|опять|снова|делать|сделать|сделал|сделала|хочу|могу|шаг|шага|шаге|задач[аеуи]|ответ\S*|меня|тебя|типа|значит|слушай|бл[яе]\S*|хуй\S*|хер\S*|нах\S*|пизд\S*|еб\S*)$/;
 const own=t=>[...new Set(low(t).split(/[^а-яa-z0-9₀-₉′″]+/).filter(w=>(w.length>=4||/^[a-z]{1,3}[₀-₉]?[′″]?$/.test(w))&&!STOP.test(w)))];
@@ -64,10 +66,12 @@ function check(raw,B,C,k,mode){ const x=parse(raw); if(!x) return {ok:false, why
 
 function create(o){ o=o||{}; const timeout=o.timeout||7000;
   /* cap — свой дневной потолок ₽ (AGENT_MIND_RUB) внутри общего AGENT_RUB_DAY: кончился — отвечают правила */
-  async function say(a){ const t0=Date.now(), out=(x,r)=>{ const rub=+(r&&r.rub)||0; if(rub&&o.cap) Promise.resolve(o.cap.charge(rub)).catch(()=>{}); return Object.assign({rub, ms:Date.now()-t0},x); }; if(!o.call) return out({ok:false, why:'нет модели'}); if(o.cap&&await o.cap.mode()==='off') return out({ok:false, why:'потолок ₽'}); let r=null, to;
+  async function say(a){ const t0=Date.now(), out=async(x,r)=>{ const rub=+(r&&r.rub)||0; if(rub&&o.cap) try{ await o.cap.charge(rub); }catch(e){} return Object.assign({rub, ms:Date.now()-t0},x); }; if(!o.call) return out({ok:false, why:'нет модели'}); if(o.cap&&await o.cap.mode()==='off') return out({ok:false, why:'потолок ₽'});
+    if(o.allow){ let y=false; try{ y=(await o.allow(a))===true; }catch(e){} if(!y) return out({ok:false, why:'нет согласия'}); } let r=null, to;
+    const go=()=>o.call(prompt(B,a.text),undefined,{max:o.max||900, temperature:0.1, timeout});
     const B=brief(a.C,a.k,a);
-    try{ r=await Promise.race([o.call(prompt(B,a.text),undefined,{max:o.max||900, temperature:0.1, timeout}), new Promise((_,rej)=>{ to=setTimeout(()=>rej(new Error('таймаут')),timeout); })]); }
-    catch(e){ return out({ok:false, why:'ошибка: '+String(e&&e.message||e).slice(0,80)}); } finally{ clearTimeout(to); }
+    try{ r=await Promise.race([o.allow?GATE.within(true,go):go(), new Promise((_,rej)=>{ to=setTimeout(()=>rej(new Error('таймаут')),timeout); })]); }
+    catch(e){ const m=String(e&&e.message||e); return out({ok:false, why:'ошибка: '+m.slice(0,80)},{rub:/таймаут|timeout|вовремя/i.test(m)?o.lost:0}); } finally{ clearTimeout(to); }
     try{ return out(check(r&&r.content,B,a.C,a.k,a.mode),r); }catch(e){ return out({ok:false, why:'проверка: '+String(e.message).slice(0,60)},r); } }
   return {say, wants}; }
 module.exports={create, wants, covered, brief, prompt, check, parse, SYS};
