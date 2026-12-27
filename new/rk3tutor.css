@@ -287,3 +287,11 @@ html.rk3t-full .nav-bot,html.rk3t-full .ckn{display:none!important}
 .rk3t-pr[data-m="solving"]{background:var(--surf,#fff);border-style:dashed}
 .rk3t.min .rk3t-pr{display:none}
 @media (max-width:420px){.rk3t-pr{margin:6px 8px 0}.rk3t-pr-b button{flex:1}}
+
+/* 27.12: звезда меньше (48), её можно перетащить (rk3tutor.js, fabMove). Пока студент её не двигал, текст шага на телефоне её обтекает:
+   у пояснения справа отступ, под звездой ничего нет. Передвинул — отступ убирается, всё место тексту */
+.rk3t-fab{width:48px;height:48px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:left .18s ease,top .18s ease}
+.rk3t-fab svg{width:24px;height:24px;pointer-events:none}
+.rk3t-fab.drag{transition:none;transform:scale(1.1);cursor:grabbing}
+@media (max-width:899px){html.rk3t-star:not(.rk3t-open) body.inplayer .pl-card{padding-right:46px!important}}
+@media (prefers-reduced-motion:reduce){.rk3t-fab{transition:none}}

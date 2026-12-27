@@ -232,7 +232,25 @@ let W=null, FAB=null, BUSY=null;
 const STAR=(px,c)=>{ try{ if(window.TSTAR) return TSTAR.html(px,c); }catch(e){} return '<svg viewBox="0 0 24 24" width="'+px+'" height="'+px+'" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.6 6.8 2.4-6.8 2.4L12 20.5l-2.2-6.6L3 11.5l6.8-2.4z"/></svg>'; };
 const ICON=STAR(22);
 function fab(){ if(FAB) return FAB; FAB=document.createElement('button'); FAB.type='button'; FAB.className='rk3t-fab'; FAB.setAttribute('aria-label','Мармелад'); FAB.title='Мармелад';
-  FAB.innerHTML=ICON;   /* 03.12: одна звезда-логотип Мармелада на всём сайте — без подписи «Спросить» (решение автора) */ FAB.addEventListener('click',()=>{ if(W&&W.classList.contains('on')&&!W.classList.contains('min')) close(); else open(); }); document.body.appendChild(FAB); return FAB; }
+  FAB.innerHTML=ICON;   /* 03.12: одна звезда-логотип Мармелада на всём сайте — без подписи «Спросить» (решение автора) */ FAB.addEventListener('click',e=>{ if(DRAG){ DRAG=0; e.preventDefault(); return; } if(W&&W.classList.contains('on')&&!W.classList.contains('min')) close(); else open(); }); document.body.appendChild(FAB); fabMove(); return FAB; }
+/* 27.12: звезду можно перетащить пальцем (или стрелками с клавиатуры) — прилипает к ближнему краю, место помнится в этом браузере.
+   p={r:1|0 — правый край, y:0…1 — доля высоты между шапкой и нижней панелью}; нет записи — прежнее место из CSS */
+let DRAG=0; const FK='rk3t_fab', root=document.documentElement;
+function fabRange(){ const h=FAB.offsetHeight||48, hd=document.getElementById('hdr'), top=Math.max(8,Math.min(120,hd?hd.getBoundingClientRect().bottom:0)+8);
+  const bar=[...document.querySelectorAll('.nav-bot,.pl-ctrl')].map(e=>e.getBoundingClientRect()).filter(r=>r.height>0&&r.height<120&&r.bottom>=innerHeight-4&&r.top>innerHeight/2).reduce((a,r)=>Math.min(a,r.top),innerHeight);
+  return [top,Math.max(top,bar-h-10)]; }
+function fabGet(){ try{ const p=JSON.parse(localStorage.getItem(FK)||'null'); return p&&p.y>=0&&p.y<=1?p:null; }catch(e){ return null; } }
+function fabSet(l,t){ const s=FAB.style; s.setProperty('left',Math.round(l)+'px'); s.setProperty('top',Math.round(t)+'px'); s.setProperty('right','auto'); s.setProperty('bottom','auto','important'); }
+function fabPlace(){ if(!FAB||FAB.hidden||FAB.classList.contains('drag')) return; const p=fabGet(); root.classList.toggle('rk3t-star',!p); if(!p) return;
+  const [a,b]=fabRange(), w=FAB.offsetWidth||48; fabSet(p.r?root.clientWidth-w-10:10,a+(b-a)*p.y); }
+function fabSave(l,t){ const [a,b]=fabRange(), w=FAB.offsetWidth; try{ localStorage.setItem(FK,JSON.stringify({r:l+w/2>root.clientWidth/2?1:0,y:+(b>a?Math.max(0,Math.min(1,(t-a)/(b-a))):1).toFixed(3)})); }catch(e){} fabPlace(); }
+function fabMove(){ let s=null; const end=e=>{ if(!s) return; const m=s.m; s=null; FAB.classList.remove('drag'); if(!m) return; const r=FAB.getBoundingClientRect(); fabSave(r.left,r.top); if(e.type==='pointerup'){ DRAG=1; setTimeout(()=>{ DRAG=0; },80); } };
+  FAB.addEventListener('pointerdown',e=>{ if(e.button) return; const r=FAB.getBoundingClientRect(); s={x:e.clientX,y:e.clientY,l:r.left,t:r.top,m:0}; try{ FAB.setPointerCapture(e.pointerId); }catch(_){} });
+  FAB.addEventListener('pointermove',e=>{ if(!s) return; const dx=e.clientX-s.x, dy=e.clientY-s.y; if(!s.m&&Math.hypot(dx,dy)<8) return; s.m=1; FAB.classList.add('drag'); const [a,b]=fabRange();
+    fabSet(Math.max(6,Math.min(root.clientWidth-FAB.offsetWidth-6,s.l+dx)),Math.max(a,Math.min(b,s.t+dy))); });
+  FAB.addEventListener('pointerup',end); FAB.addEventListener('pointercancel',end); FAB.addEventListener('dragstart',e=>e.preventDefault());
+  FAB.addEventListener('keydown',e=>{ const d={ArrowUp:[0,-32],ArrowDown:[0,32],ArrowLeft:[-innerWidth,0],ArrowRight:[innerWidth,0]}[e.key]; if(!d) return; e.preventDefault(); const r=FAB.getBoundingClientRect(); fabSave(r.left+d[0],r.top+d[1]); });
+  window.addEventListener('resize',()=>fabPlace()); }
 function panel(){ if(W) return W; W=document.createElement('section'); W.className='rk3t'; W.setAttribute('role','dialog'); W.setAttribute('aria-label','Мармелад');
   W.innerHTML=`<header class="rk3t-h"><div class="rk3t-ht"><b class="rk3t-brand">Мармелад</b><small data-where></small><small data-sees class="rk3t-sees"></small></div>
     <button type="button" class="rk3t-hb" data-new title="Новый разговор" aria-label="Новый разговор"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg></button>
@@ -545,7 +563,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   if(k==='L'){ open({L:b.dataset.l}); return; }
   const c=chips(C)[ROWQ[k]]; if(c&&c[1]) ask(c[1],{label:c[0]}); else open(); },true);
 function sync(){ const C=ctx(); if(AIH()&&C&&!(W&&W.classList.contains('on'))){ open({full:1}); return; }
-  if(fabHere(C)){ fab(); FAB.hidden=false; FAB.classList.toggle('row',C.kind==='topic'); } else if(FAB) FAB.hidden=true;
+  if(fabHere(C)){ fab(); FAB.hidden=false; FAB.classList.toggle('row',C.kind==='topic'); fabPlace(); } else if(FAB){ FAB.hidden=true; root.classList.remove('rk3t-star'); }
   if(!C){ if(W&&W.classList.contains('on')) close(); return; }
   /* первый показ шага мог случиться раньше, чем загрузился этот файл, — строка кнопок дописывается на место */
   if(C.kind==='topic'){ const sol=document.querySelector('#rk3Sol'), tx=sol&&sol.querySelector('.rkp-solt'); if(tx&&!sol.querySelector('.rk3t-row')) tx.insertAdjacentHTML('afterend',rowHTML(C)); }

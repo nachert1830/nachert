@@ -73,12 +73,16 @@ function btn(cls,txt,fn){ var b=el('button',cls,txt); b.type='button'; b.addEven
 var R=null, back=null, W={};
 /* один Мармелад на странице (window.ONE_AGENT и окно new/rk3tutor.js — RK3T.lk): своей кнопки и панели у шторки нет.
    Предложение агента — свечение звезды Мармелада (TUTORGLOW), реплики и кнопки приёмов — в общем окне; логика (create) та же. */
-function oneOk(){ return !!(root.ONE_AGENT&&root.RK3T&&root.RK3T.one&&typeof root.RK3T.lk==='function'); }
-function start(){ if(!root.Marmelad) return; var one=oneOk();
+/* ловушка поздних частей (tools/site-build.js, lateLoader): само обращение к RK3T догрузило бы их раньше простоя — сначала смотрим, не ловушка ли это */
+function oneOk(){ var x=Object.getOwnPropertyDescriptor(root,'RK3T'); if(!x||x.get) return false; return !!(root.ONE_AGENT&&root.RK3T&&root.RK3T.one&&typeof root.RK3T.lk==='function'); }
+/* 27.12: какой вид — решает только ONE_AGENT. При входе через главную части страницы догружаются по очереди, и окно (rk3tutor.js) появляется
+   позже шторки: раньше она в этот миг рисовала свою голую панель и кнопку до конца визита. Теперь ждёт окно. */
+function oneWait(){ if(ONE.wait) return; ONE.wait=setTimeout(function(){ ONE.wait=0; if(R) drawOne(R.state()); },300); }
+function start(){ if(!root.Marmelad) return; var one=!!root.ONE_AGENT;
   var C=create({M:root.Marmelad, change:function(s){ if(one) drawOne(s); else draw(s); }});
   C.init().then(function(on){ if(!on) return; R=C; if(!one) build(); if(one) drawOne(C.state()); else draw(C.state()); }); }
 function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-var ONE={off:null, busy:false, err:false, obs:null};
+var ONE={off:null, busy:false, err:false, obs:null, wait:0};
 function oneHTML(m,s){ var h='<p>'+esc(m.text)+'</p>', b=[];
   if(m.recall){ h+='<p><b>'+esc(t('recallTitle'))+'.</b> '+esc(m.recall.q)+'</p>'; m.recall.options.forEach(function(o){ b.push('<button type="button" class="rk3t-a" data-sht-pick="'+esc(o.id)+'">'+esc(o.text)+'</button>'); }); }
   if(m.choices.length){ h+='<p>'+esc(t('clarify'))+'</p>'; m.choices.forEach(function(c){ b.push('<button type="button" class="rk3t-a" data-sht-topic="'+esc(c.topic)+'">'+esc(c.label)+'</button>'); }); }
@@ -95,7 +99,7 @@ function oneBind(el){ function on(sel,f){ el.querySelectorAll(sel).forEach(funct
 function oneWatch(s){ if(s.pos==='closed'||ONE.obs) return; var w=d.querySelector('section.rk3t'); if(!w||!root.MutationObserver) return;
   ONE.obs=new MutationObserver(function(){ if(!w.classList.contains('on')&&R&&R.state().pos!=='closed'){ R.close('x'); } if(!R||R.state().pos==='closed'){ ONE.obs.disconnect(); ONE.obs=null; } });
   ONE.obs.observe(w,{attributes:true, attributeFilter:['class']}); }
-function drawOne(s){ var K=root.RK3T;
+function drawOne(s){ if(!oneOk()){ oneWait(); return; } var K=root.RK3T;
   try{
     if(s.offer&&s.pos==='closed'&&ONE.off!==s.offer){ ONE.off=s.offer; var o=s.offer;
       if(root.TUTORGLOW&&TUTORGLOW.glow) TUTORGLOW.glow({id:'sht:'+String(o.mo||''), text:o.text, go:t('offerGo'), no:t('offerNo'), onGo:function(){ R.open('offer'); }, onNo:function(){ R.dismiss(); }}); }

@@ -34,8 +34,8 @@ test('иконка: одна звезда с градиентом в кнопк�
   assert.equal(await E(()=>document.documentElement.innerHTML.includes('M12 2.5l2.2 6.6')),false,'осталась старая звезда');
   assert.deepEqual(errs,[]); });
 test('иконка: ДЗ начерта, размер кнопки не изменился, в кабинете (lk/tutor.js) та же звезда', async()=>{
-  await fresh('#/ng4/13'); const b=await box('.rk3t-fab'); assert.deepEqual([Math.round(b.w),Math.round(b.h)],[56,56]);
-  const s=await box('.rk3t-fab svg.tstar'); assert.deepEqual([Math.round(s.w),Math.round(s.h)],[26,26]);
+  await fresh('#/ng4/13'); const b=await box('.rk3t-fab'); assert.deepEqual([Math.round(b.w),Math.round(b.h)],[48,48]);
+  const s=await box('.rk3t-fab svg.tstar'); assert.deepEqual([Math.round(s.w),Math.round(s.h)],[24,24]);
   assert.match(fs.readFileSync(path.join(ROOT,'lk','tutor.js'),'utf8'),/TSTAR\.html/); });
 test('иконка: строка под шагом РК3 и кнопка у задачи билета — звезда видна', async()=>{
   /* кнопки РК3 живут только с сервером подготовки — берём ту же страницу, что проверяет tests/rk3.js */
