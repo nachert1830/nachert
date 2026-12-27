@@ -14,7 +14,7 @@ const PRICE={'gpt-oss-120b':{in:0.30,out:0.30},'gpt-oss-20b':{in:0.10,out:0.10},
    у остальных 6,9–13,4 с и дороже; утечек 0 у всех. Читатель — Alice AI Flash (дешёвая, без инструментов) */
 const DEF={planner:'qwen3.6-35b-a3b',reader:'aliceai-llm-flash'};
 /* размышление — низкое/выключено, где модель это принимает: иначе задержка и токены растут в разы */
-const EXTRA={'gpt-oss-120b':{reasoning_effort:'low'},'gpt-oss-20b':{reasoning_effort:'low'},'qwen3.6-35b-a3b':{reasoning_effort:'none'},'glm-5.4':{reasoning_effort:'none'}};
+const EXTRA={'gpt-oss-120b':{reasoning_effort:'low'},'gpt-oss-20b':{reasoning_effort:'low'},'qwen3.6-35b-a3b':{reasoning_effort:'none'},'glm-5.4':{reasoning_effort:'low'}};
 const short=uri=>String(uri||'').replace(/^gpt:\/\/[^/]*\//,'').replace(/\/(latest|rc|deprecated)$/,'');
 const uriOf=(name,folder)=>/^gpt:\/\//.test(name)?name.replace('{folder}',folder):/^[a-z0-9][a-z0-9.-]*$/i.test(name)?'gpt://'+folder+'/'+name+'/latest':'';
 
@@ -30,7 +30,9 @@ function yandex(env,o){ env=env||process.env; o=o||{}; const folder=env.AGENT_FO
   const mk=(name)=>{ const uri=uriOf(name,folder), extra=EXTRA[short(uri)]||{}, http0=o.http||((...a)=>fetch(...a));
     if(!/^gpt:\/\//.test(uri)) throw new Error('только модели Yandex AI Studio: '+uri);
     /* chat() для Яндекса не шлёт extra — добавляем поля в тело здесь */
-    const http=(url,opt)=>{ if(!/llm\.api\.cloud\.yandex\.net\//.test(url)) throw new Error('модель вне Yandex AI Studio запрещена'); const b=JSON.parse(opt.body); Object.assign(b,extra); return http0(url,Object.assign({},opt,{body:JSON.stringify(b)})); };
+    const http=(url,opt)=>{ if(!/llm\.api\.cloud\.yandex\.net\//.test(url)) throw new Error('модель вне Yandex AI Studio запрещена'); const b=JSON.parse(opt.body); const go=x=>http0(url,Object.assign({},opt,{body:JSON.stringify(Object.assign({},b,x))}));
+      /* модель не знает такой настройки размышления (400) — тот же запрос без неё; 400 не тарифицируется */
+      return Object.keys(extra).length?Promise.resolve(go(extra)).then(r=>r&&r.status===400?go({}):r):go({}); };
     return async(messages,tools,q)=>{ q=q||{}; const r=await LLM.chat({http,token},{url:LLM.YA_URL,model:uri,yandex:true,folder},{messages,tools,max:q.max||500,temperature:q.temperature==null?0.2:q.temperature,timeout:q.timeout||20000});
       return {content:r.message.content,tool_calls:r.message.tool_calls,usage:r.usage,ms:r.ms,model:uri,rub:rub(uri,r.usage,env),finish:r.finish}; }; };
   /* mk(имя) — вызов одной модели: им собирает ступени лестница (chain.js, AGENT_CHAIN) */

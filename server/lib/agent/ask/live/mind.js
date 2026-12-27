@@ -64,7 +64,7 @@ function check(raw,B,C,k,mode){ const x=parse(raw); if(!x) return {ok:false, why
 function create(o){ o=o||{}; const timeout=o.timeout||7000;
   async function say(a){ const t0=Date.now(), out=(x,r)=>Object.assign({rub:+(r&&r.rub)||0, ms:Date.now()-t0},x); if(!o.call) return out({ok:false, why:'нет модели'}); let r=null, to;
     const B=brief(a.C,a.k,a);
-    try{ r=await Promise.race([o.call(prompt(B,a.text),undefined,{max:o.max||700, temperature:0.1, timeout}), new Promise((_,rej)=>{ to=setTimeout(()=>rej(new Error('таймаут')),timeout); })]); }
+    try{ r=await Promise.race([o.call(prompt(B,a.text),undefined,{max:o.max||900, temperature:0.1, timeout}), new Promise((_,rej)=>{ to=setTimeout(()=>rej(new Error('таймаут')),timeout); })]); }
     catch(e){ return out({ok:false, why:'ошибка: '+String(e&&e.message||e).slice(0,80)}); } finally{ clearTimeout(to); }
     try{ return out(check(r&&r.content,B,a.C,a.k,a.mode),r); }catch(e){ return out({ok:false, why:'проверка: '+String(e.message).slice(0,60)},r); } }
   return {say, wants}; }
