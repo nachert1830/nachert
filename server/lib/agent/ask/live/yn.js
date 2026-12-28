@@ -146,19 +146,59 @@ const FILL=new Set(('взял взяла взяли выбрал выбрала 
   'точки точка точку точках друг другу другом между собой обеим обеими одной одна один относительно свое самая самый сам сама само также еще плоскости плоскость плоскостей плоскостью плоскостях поверхность поверхности поверхностью поверхностей тела тело вращении повороте поворота совмещении замене '+
   'здесь тогда понимаю понял поняла считаю наверное наверно видимо похоже блин пожалуйста подскажи подскажите скажите таки получилось получились вышло вышли чертеж выше ниже величину величина длину длина мм конца чертежу сечения сечение').split(' '));
 
+/* ── ДЗ 1, 2, 3, 5 и инженерная графика: те же тройки, словарь шире. Действует только на этих заданиях (yn-facts.NEWDZ), остальные читаются как прежде ── */
+const XLEX=[
+  ['§sg','sg_[a-z0-9]+'],['§pt','pt_[a-z][0-9]( _v[12])?'],
+  /* предметы черчения */
+  ['§hidl','невидим\\S+ ((контур\\S*|лини\\S*) )?(отверсти\\S* )?(лини\\S*|контур\\S*|ребр\\S*|ребер|част(ь|и|ей|ями)|участ\\S+)'],
+  ['§visl','видим\\S+ (лини\\S*|контур\\S*|ребр\\S*|ребер|част(ь|и|ей|ями)|участ\\S+)'],
+  ['§halfv','(на )?половин\\S+ вида(?! и )'],['¢halfsec','половин\\S+ вида и половин\\S+ разреза|половин\\S+ вида и разреза|наполовину'],['¢fullsec','полн\\S+ разрез\\S*'],
+  ['§asym','несимметричн\\S+ (детал\\S+|изображени\\S+)'],['§sym','симметричн\\S+ (детал\\S+|изображени\\S+)'],
+  ['§frsec','(на )?фронтальн\\S+ разрез\\S*'],['§prosec','(на )?профильн\\S+ разрез\\S*'],['§asec','(горизонтальн\\S+ )?(для )?разрез\\S* а а'],
+  ['§hatch','штриховк\\S*|штрихую\\S*|штрихуют|штрихуем|заштрихов\\S+'],['§dim','размер(ы|а|ов)?'],
+  ['¢deg45','(под )?(углом )?45( градус\\S*)?'],['¢degother','(под )?(углом )?(15|30|60|75)( градус\\S*)?'],
+  ['¢dashdot','штрих ?пунктирн\\S+( лини\\S+)?'],
+  ['¢rmfront','передн\\S+ (часть|половин\\S+)'],['¢rmback','задн\\S+ (часть|половин\\S+)'],['¢rmleft','лев\\S+ (часть|половин\\S+)'],['¢rmright','прав\\S+ (часть|половин\\S+)'],
+  /* где стоит изображение и откуда берут */
+  ['¢atT','на (место|месте) вид\\S+ сверху'],['¢atL','на (место|месте) вид\\S+ слева'],['¢atM','на (место|месте) (главного вида|фасада|вида спереди)'],
+  ['¢atright','справа от (главного( вида)?|фасада)'],['¢atleft','слева от (главного( вида)?|фасада)'],
+  ['¢below','под (главным( видом)?|фасадом|видом (сверху|спереди))'],['¢above','над (главным( видом)?|фасадом|видом (сверху|спереди))'],
+  ['¢samehigh','на (одной|той же) высоте( с (главн\\S+( вид\\S+)?|фасадом))?'],
+  ['¢eqdepth','(равн\\S+ )?глубин\\S+ вида сверху'],['¢eqwidth','(равн\\S+ )?ширин\\S+ главного( вида)?'],
+  ['~w','на вид\\S+ слева'],['¢from3','(с|со) вид\\S+ слева'],
+  ['§vleft','вид\\S* слева'],['§vtop','(?<!(?<![а-я])(на|с|со|из|к|от|по) )вид(а|у|ом|е)? сверху'],
+  ['¢fromaxis','от (своей )?оси( симметрии)?( вида слева)?'],['¢fromedge','от (\\S+ )?(края|кромки|очерка|контура)( вида( слева)?)?'],
+  ['¢lchor','горизонтальн\\S+ лини\\S+( связи)?'],['¢lcvert','вертикальн\\S+ лини\\S+( связи)?'],
+  /* начертательная */
+  ['§rang','(?<!под )прям(ой|ого) уг(ол|ла|ле)(?! (с|к|между))'],['¢skat','лини\\S+ (наибольшего )?(ската|наклона)'],['¢half','середин\\S+'],
+  ['¢eq','равн(ы|а|о|ый|ая|ые)(?![а-я])'],['¢square','квадрат\\S*'],['¢pgram','паралл?ел+ограмм?\\S*|паралелограм\\S*'],
+  ['§mu','(плоскост\\S+ )?мю'],['§rotplane','плоскост\\S+ вращения'],['¶5','(на )?(нов\\S+ )?pi5'],
+  ['¢drawn','проводят|проводим|провожу|проводить'],
+];
+const XCOMPILED=XLEX.map(([id,s])=>[id,new RegExp('(?<![a-zа-я0-9_])(?:'+s+')(?![a-zа-я0-9_])','g')]).concat(COMPILED);
+const XFILL=new Set(('основной основная основные основными обвожу обвел обвела обводят обвести провожу проведу рисую черчу начерчу строю убираем убираю убирает убирают убрана убран мысленно отрезаем разрезаю режу вращаю переношу переносим берем беру снимаю откладываю ставлю ставят '+
+  'фигуру фигура участок участки каждый каждая все заданную заданная заданной мм часть деталь детали разность для прямо у новом виду треугольником отрезком этом проекциях мне').split(' ').filter(w=>w!=='треугольником'&&w!=='отрезком'&&w!=='все'));
+/* A′K′ читается базовой записью; с цифрами (A₄B₄, K₁K₂, A₀) — собираем здесь; μ — словом */
+const dzText=src=>String(src||'').replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/μ/g,' мю ')
+  /* «M″N″» и «A′K′» — отрезок на этой проекции, а не две точки */
+  .replace(/(?<![A-Za-z])([A-Z][0-9]?)([″′"'])([A-Z][0-9]?)\2/g,'$1$3$2')
+  .replace(/(?<![A-Za-z])((?:[A-Z][0-9]?){2,4})(?![A-Za-z0-9])/g,(m,a)=>/[0-9]/.test(a)?' sg_'+a.toLowerCase()+' ':a)
+  .replace(/(?<![A-Za-z_])([A-Z])([0-9])(?![A-Za-z0-9])/g,(m,a,n)=>' pt_'+a.toLowerCase()+n+' ');
+
 /* реплика → тройка {ent, rel, val, amb, view, neg, flags} | null */
-function parse(src){ let s=prep(src); const ent=[], vals=[], amb=[], flags={}; let view=null, views=new Set(), neg=0;
-  for(const [id,re] of COMPILED) s=s.replace(re,m=>{ const kind=id[0], v=id.slice(1), w=m.trim(); if(/_v1$/.test(w)&&w!=='_v1') views.add(1); if(/_v2$/.test(w)&&w!=='_v2') views.add(2);
+function parse(src,x){ let s=prep(x?dzText(src):src); const ent=[], vals=[], amb=[], flags={}; let view=null, views=new Set(), neg=0;
+  for(const [id,re] of x?XCOMPILED:COMPILED) s=s.replace(re,m=>{ const kind=id[0], v=id.slice(1), w=m.trim(); if(/_v1$/.test(w)&&w!=='_v1') views.add(1); if(/_v2$/.test(w)&&w!=='_v2') views.add(2);
     if(kind==='~'){ if(v==='neg') neg++; else flags[v]=true; }
     else if(kind==='¶') views.add(+v);
     else if(kind==='¤') vals.push(v);
     else if(kind==='¢') vals.push(v);
     else if(kind==='≈') amb.push({v, w});
     else if(v==='seg2'||v==='L') ent.push(w);
+    else if(v==='sg') ent.push(w.slice(3));
     else if(v==='pt') ent.push(/pt_/.test(w)?w.split(' ')[0]:'pts');
     else ent.push(v);
     return ' '; }).replace(/\s+/g,' ');
-  const rest=s.split(' ').filter(w=>w&&!FILL.has(w));
+  const rest=s.split(' ').filter(w=>w&&!FILL.has(w)&&!(x&&XFILL.has(w)));
   if(rest.length||flags.q||views.size>1) return null;
   view=views.size?[...views][0]:null;
   return {ent:[...new Set(ent)], vals:[...new Set(vals)], amb, view, neg, flags, src:prep(src)}; }
@@ -183,6 +223,10 @@ function claim(r,u){ let e=r.ent.slice(), v=r.val.slice(); const has=x=>e.includ
   if(v.includes('perp')||v.includes('par')){ if(u.view!=null&&e.length===1&&!has('x')&&/ (горизонтальной|фронтальной|фасадной) /.test(u.src)) return null; }
   v=v.map(x=>x==='hor'?'par1':x==='front'?'par2':x==='vert'?'perp1':x);
   if(v.includes('proj')&&v.length>1) v=v.filter(x=>x!=='proj');
+  /* «проводят штриховой» — значение здесь «штриховой»; «катет Δz с фасада» — одно и то же дважды */
+  /* «штриховые не проводят» — это про само проведение: понятно только про половину вида */
+  if(v.length>1&&v.includes('drawn')){ if(u.neg&&v.includes('hidden')&&!e.includes('halfv')) return null; v=v.filter(x=>x!=='drawn'); }
+  if(v.length===2&&v.includes('dz')&&v.includes('from2')) v=['dz']; if(v.length===2&&v.includes('dy')&&v.includes('from1')) v=['dy'];
   if(v.length>1&&v.some(x=>x==='along'||x==='onept')) v=v.filter(x=>x!=='tangent'&&x!=='on');
   if(v.includes('insc')&&v.length>1) v=v.filter(x=>x!=='one'&&x!=='on');
   if(v.includes('rtri')&&v.includes('true')) v=v.filter(x=>x!=='true');
@@ -247,7 +291,9 @@ const HEDGE=/(?<![а-яё])не\s+(значит|получается|выход�
 /* судья: → {v, fact, text} | null. ctx — что за задача (yn-facts.of) */
 function judge(src,C,k){ const facts=FACTS.of(C,k); if(!facts||!facts.length) return null;
   src=String(src||'').replace(TAG,' '); if(HEDGE.test(src)) return null;
-  const u=parse(src); if(!u||u.neg>1||u.flags.or) return null;
+  const x=!!(C.site&&FACTS.NEWDZ[C.site.d]);
+  if(x&&/(?<![а-яё])нельзя(?![а-яё])/i.test(src)) return null;
+  const u=parse(src,x); if(!u||u.neg>1||u.flags.or) return null;
   /* «ещё точки», «отрезок» — просьба или обрывок, а не утверждение: без предмета нужна связка («это отрезок») или творительный («отрезком») */
   if(!u.ent.length&&!u.vals.length&&u.view==null&&!/ (это|эта|этот|будет|будут|получ\S+|выйдет|выходит|верно|правда|да|взял\S*|беру|режу|провел\S*|начертил\S*|нарисовал\S*|сделал\S*) /.test(u.src)&&!u.amb.some(a=>/(ом|ем|ой|ью|ми)( |$)/.test(a.w))) return null;
   let found=null;
@@ -258,14 +304,18 @@ function judge(src,C,k){ const facts=FACTS.of(C,k); if(!facts||!facts.length) re
     /* «посредники тут плоскости?» — вид посредника */
     if(!val.length&&sameSet(ent,['med','plane'])){ val=['flat']; ent=['med']; }
     if(!r.val.length&&u.amb.some(a=>a.v==='csph'||a.v==='esph')) continue;
-    const c=claim({ent,val},u); if(!c) continue;
+    /* «с главного вида вертикальными линиями связи» — два утверждения: верно, только если верны оба */
+    let two=null; if(x&&val.length===2&&val.some(v=>/^lc/.test(v))&&val.some(v=>/^from/.test(v))){ const q=val.map(v=>{ const c=claim({ent,val:[v]},u); return c&&lookup(c,u,facts); }); if(u.neg||q.some(y=>!y||y.clash)) continue; two=q.find(y=>!y.v)||q[0]; }
+    const c=two?{ent,val:val[0]}:claim({ent,val},u); if(!c) continue;
     /* «режу горизонтальными», «сферы с одним центром», «обвёл по лекалу» — предмет ясен из самого значения */
-    let x=lookup(c,u,facts); const by=!x&&!c.ent.length&&(/^(ph|pf|csph|esph)$/.test(c.val)?'med':/^(curve|ruler)$/.test(c.val)?'pts':null); if(by) x=lookup({ent:[by],val:c.val},u,facts);
-    if(!x&&c.ent.length===1&&c.ent[0]==='plane') x=lookup({ent:['med'],val:c.val},u,facts)||null; if(!x) continue; if(x.clash) return null;
-    if((u.flags.only&&!x.fact.only)||(u.flags.alw&&!x.fact.all)||(u.flags.both&&!x.fact.both)) return null;
-    if(found&&found.v!==x.v) return null; found=found||x; }
+    let z=two||lookup(c,u,facts); const by=!z&&!c.ent.length&&(/^(ph|pf|csph|esph)$/.test(c.val)?'med':/^(curve|ruler)$/.test(c.val)?'pts':null); if(by) z=lookup({ent:[by],val:c.val},u,facts);
+    if(!z&&c.ent.length===1&&c.ent[0]==='plane') z=lookup({ent:['med'],val:c.val},u,facts)||null; if(!z) continue; if(z.clash) return null;
+    if((u.flags.only&&!z.fact.only)||(u.flags.alw&&!z.fact.all)||(u.flags.both&&!z.fact.both)) return null;
+    if(found&&found.v!==z.v) return null; found=found||z; }
   if(!found) return null;
   const v=u.neg?!found.v:found.v;
+  /* «а можно иначе?» — другой законный способ не отвергаем */
+  if(x&&!v&&/(?<![а-яё])(можно|иначе|по[- ]другому)(?![а-яё])/i.test(src)) return null;
   /* «не должны пересекаться» — требование, а не описание: факт «они не пересекаются» его не подтверждает */
   if(v&&u.neg&&MODAL.test(src)) return null;
   return {v, fact:found.fact, text:(v?'Да, верно. ':'Нет, неверно. ')+found.fact.t}; }
