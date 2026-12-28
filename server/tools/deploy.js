@@ -119,7 +119,9 @@ function packageFiles(){ const out=[];
   /* умный поиск M1 — общий модуль сайта и агента (server/lib/agent/tools/smart.js → ../../../../new/mm/smart.js), не копия */
   out.push(['new/mm/smart.js',fs.readFileSync(path.join(ROOT,'new/mm/smart.js'))]);
   /* язык реплик Мармелада и «другими словами» — тоже общие файлы (server/lib/mm/index.js → ../../../new/mm/) */
-  ['new/mm/talk.js','new/mm/ways.js'].forEach(f=>out.push([f,fs.readFileSync(path.join(ROOT,f))])); return out; }
+  ['new/mm/talk.js','new/mm/ways.js'].forEach(f=>out.push([f,fs.readFileSync(path.join(ROOT,f))]));
+  /* уравнения тел ДЗ 4 и поверхностей ДЗ 5 — агент проверяет по ним свою точку студента (server/lib/agent/ask/live/surfaces.js) */
+  ['dz/ng/4/surf.js','dz/ng/4/solver.js','dz/ng/4/variants.js','dz/ng/5/variants.js'].forEach(f=>out.push([f,fs.readFileSync(path.join(ROOT,f))])); return out; }
 
 /* YDB Document API — создание таблиц */
 async function docapi(endpoint,cred,op,body){ const b=JSON.stringify(body);

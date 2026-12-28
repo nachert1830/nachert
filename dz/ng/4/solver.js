@@ -424,5 +424,5 @@ DZR.def('ng4',{
   solve(n){ const r=solveN(n); return {task:r.task,answers:r.answers,cert:r.cert}; },
   /* расчёт порциями для страницы варианта; готов ли ответ сразу. После него solve(n) берёт готовое */
   solveGen:solveG, ready:n=>!!CACHE[n],
-  _solve4:solve4 });
+  _solve4:solve4, _bodies:bodiesOf });   /* _bodies — уравнения тел для агента (server/lib/agent/ask/live/surfaces.js) */
 })();

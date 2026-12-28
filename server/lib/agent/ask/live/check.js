@@ -2,7 +2,7 @@
    координаты и числа — с условием и расчётом; действие словами — с текстом шага и типичными ошибками. Вердикт — в первой фразе; чего проверить нечем — честно говорим и просим прислать.
    verdict(claim, cx) → {v: true | false | null, text, used, j?, why} ; число ответа студенту не называем никогда. */
 'use strict';
-const CO=require('./coords'), MEAN=require('./mean');
+const CO=require('./coords'), PT=require('./pts'), MEAN=require('./mean');
 const F=require('./facts'), P=require('./parse');
 const {low,num,NUM}=F, uniq=a=>a.filter((x,i)=>a.indexOf(x)===i), bare=l=>l.replace(/[′″‴]/g,''), prj=l=>/″/.test(l)?2:/′/.test(l)?1:/‴/.test(l)?3:0;
 const memo=new Map();
@@ -68,8 +68,8 @@ function onLine(c,cx){ const {C,k,FX}=cx, G=geom(C,k), st=FX.steps[k]; let P1=c.
   return null; }
 
 /* координаты точки со своего чертежа — coords.js */
-function coord(c,cx){ const {C,k,FX}=cx, r=CO.check(c,C); if(!r) return null; const tip=r.v===false&&!r.given&&c.p&&FX.steps[k].chk.find(s=>new RegExp('(?<![A-Z])'+c.p+'(?![₀-₉])').test(s))||'';
-  return {v:r.v, j:k, text:r.text+(tip?' '+tip:''), used:tip?[tip]:[], why:'координаты'}; }
+function coord(c,cx){ const {C,k,FX}=cx, r=c.pts||C.site&&C.site.d==='wb-ng'?PT.check(c,C,k):CO.check(c,C,k); if(!r) return null; const tip=r.v===false&&!r.given&&!c.pts&&c.p&&FX.steps[k].chk.find(s=>new RegExp('(?<![A-Z])'+c.p+'(?![₀-₉])').test(s))||'';
+  return {v:r.v, j:k, text:r.text+(tip?' '+tip:''), used:tip?[tip]:[], why:'координаты', own:!!c.pts}; }
 
 function number(c,cx){ const {C,k,FX}=cx, st=FX.steps[k], v=Math.abs(c.v), near=(a,t)=>Math.abs(Math.abs(a)-v)<=t; let ok=false, sure=false;
   if(!C.site&&C.q.ans!=null&&isFinite(+C.q.ans)){ sure=true; ok=[+C.q.ans].concat((C.q.alt||[]).map(Number)).filter(isFinite).some(a=>near(a,Math.min(2,Math.max(0.5,+C.q.tol||2)))); }

@@ -3,6 +3,7 @@
    read(src, labels) → {kind:'coord', p, v:[x|null, y|null, z|null]} | null — любая запись: «S(29; 121; 101)», «к1 105 71 86», «S x=40 y=90 z=70».
    truth(C) → Map(подпись → [[x,y,z], …]) — условие, все шаги, ответ. check(claim, C) → {v:true|false|null, text, given}. */
 'use strict';
+const CAUSE=require('./causes'), SURF=require('./surfaces');
 const LAT={'а':'A','в':'B','с':'C','е':'E','н':'H','к':'K','м':'M','о':'O','р':'P','т':'T','х':'X','д':'D','ф':'F'}, SUB='₀₁₂₃₄₅₆₇₈₉';
 const num=s=>+String(s).replace(/[−–]/,'-').replace(',','.'), N='[−-]?\\d{1,3}(?:[.,]\\d{1,2})?(?!\\d)', SEP='\\s*(?:;|,(?=\\s)|\\s)\\s*';
 const lab=(c,d)=>{ const l=c.toLowerCase(), L=LAT[l]||(/[a-z]/.test(l)?l.toUpperCase():null); return L?L+(d?(/\d/.test(d)?SUB[+d]:d):''):null; };
@@ -29,26 +30,42 @@ function truth(C){ const q=C.q, key=q.type+'|'+q.seed+'|'+(q.kind||'')+'|'+(C.si
   if(C.site) try{ const PK=require('../../../tutor/pack'); for(let j=1;j<=q.steps.length;j++) ((PK.stepAt(C.site.d,C.site.n,j,'full')||{}).points||[]).forEach(p=>{ if(p.x!=null&&p.y!=null&&p.z!=null&&/^[A-Z][₀-₉]?$/.test(String(p.n))) put(String(p.n),[+p.x,+p.y,+p.z]); }); }catch(e){}
   T.given=given; if(memo.size>200) memo.clear(); memo.set(key,T); return T; }
 
-const AXN=['x','y','z'], WHERE={x:'x — одна на обоих видах, вдоль оси', y:'y меряют на π₁ — от оси x до горизонтальной проекции', z:'z меряют на π₂ — от оси x до фронтальной проекции'}, TOL=2;
+const {AXN,WHERE}=CAUSE, TOL=2;
+/* с какого шага (с 0) точка появляется в пакете ДЗ: точки будущих шагов не проверяем */
+const firstMemo=new Map();
+function firstOf(C){ if(!C.site) return new Map(); const key=C.site.d+'.'+C.site.n; let M=firstMemo.get(key); if(M) return M; M=new Map();
+  try{ const PK=require('../../../tutor/pack'); for(let j=0;j<C.q.steps.length;j++) ((PK.stepAt(C.site.d,C.site.n,j+1,'full')||{}).points||[]).forEach(p=>{ if(!M.has(String(p.n))) M.set(String(p.n),j); }); }catch(e){}
+  if(firstMemo.size>200) firstMemo.clear(); firstMemo.set(key,M); return M; }
+const notYet=(C,k,n)=>k!=null&&!truth(C).given.has(n)&&firstOf(C).has(n)&&firstOf(C).get(n)>k;
+const LATER=n=>'Точку '+n+' строим дальше — до этого шага ещё не дошли. Сейчас её не проверяю: вернись к ней на том шаге.';
+/* ДЗ 5: прямая и поверхность — лежит ли на них точка */
+function onBoth(C,v){ if(!C.site||C.site.d!=='ng5'||v.some(x=>x==null)) return null; const G=SURF.ng5(+C.site.n); if(!G) return null; const l=G.onLine(v), s=G.onSurf(v);
+  return {ok:l&&s, text:l&&s?'и на прямой AB, и на поверхности '+G.name:l?'на прямой AB, но на поверхность '+G.name+' не попала':s?'на поверхности '+G.name+', но не на прямой AB':'ни на прямой AB, ни на поверхности '+G.name}; }
 /* где верных положений несколько: ДЗ 1 (B, C, D по обе стороны), ДЗ 2 (второе решение по другую сторону) */
 const many=(C,p)=>!!C.site&&(/1$/.test(String(C.site.d))&&/^[BCD]/.test(p)||/2$/.test(String(C.site.d))&&/^[SBCDN]/.test(p));
-function check(c,C){ const T=truth(C), have=c.v.map((x,i)=>x!=null?i:-1).filter(i=>i>=0), bad=(p,t)=>have.filter(i=>Math.abs(p[i]-c.v[i])>t), names=I=>I.map(i=>AXN[i]).join(', ').replace(/, (?=[^,]*$)/,' и ');
+function check(c,C,k){ const T=truth(C), open=n=>!notYet(C,k,n), have=c.v.map((x,i)=>x!=null?i:-1).filter(i=>i>=0), bad=(p,t)=>have.filter(i=>Math.abs(p[i]-c.v[i])>t), names=I=>I.map(i=>AXN[i]).join(', ').replace(/, (?=[^,]*$)/,' и ');
   const miss=[0,1,2].filter(i=>c.v[i]==null), rest=miss.length?' '+names(miss)+' ты не назвал'+' — пришли, сверю и её.':'';
-  if(!c.p){ for(const [k,A] of T) if(A.some(p=>!bad(p,TOL).length)) return {v:true, given:false, text:'Да, сошлось: такая точка есть'+(k?' — у меня это '+k:' на линии')+'.'}; return null; }
+  if(!c.p){ for(const [n,A] of T) if(open(n)&&A.some(p=>!bad(p,TOL).length)) return {v:true, given:false, text:'Да, сошлось: такая точка есть'+(n?' — у меня это '+n:' на линии')+'.'}; return null; }
+  if(notYet(C,k,c.p)) return {v:null, given:false, later:true, text:LATER(c.p)};
   const base=c.p.replace(/[₀-₉]/g,''), own=T.get(c.p)||[], kin=/[₁₂]/.test(c.p)||!own.length?[...T].filter(([k])=>k&&k.replace(/[₀-₉]/g,'')===base&&k!==c.p&&/^[A-Z][₁₂]?$/.test(k)).flatMap(([,A])=>A):[], giv=T.given.has(c.p), t=giv?0.6:TOL;
-  if(!own.length&&!kin.length){ const L=[...T.keys()].filter(k=>k&&!T.given.has(k)&&/^[A-Z][₁₂]?$/.test(k)).slice(0,6); return L.length?{v:null, given:false, text:'Точку '+c.p+' сверить не могу: её координат в моём расчёте нет. Могу сверить '+L.join(', ')+' — пришли x, y, z любой из них.'}:null; }
+  if(!own.length&&!kin.length){ const L=[...T.keys()].filter(n=>n&&open(n)&&!T.given.has(n)&&/^[A-Z][₁₂]?$/.test(n)).slice(0,6); return L.length?{v:null, given:false, text:'Точку '+c.p+' сверить не могу: её координат в моём расчёте нет. Могу сверить '+L.join(', ')+' — пришли x, y, z любой из них.'}:null; }
   if(own.some(p=>!bad(p,t).length)||kin.some(p=>!bad(p,TOL).length)) return {v:true, given:giv, text:(giv?'Да, верно: у точки '+c.p+' в условии именно такие координаты. Откладывай их и строй дальше.':'Да, верно: '+(miss.length?names(have):'все три координаты')+' точки '+c.p+' сходятся с расчётом.')+rest};
   const near=(own.length?own:kin).slice().sort((a,b)=>have.reduce((s,i)=>s+Math.abs(a[i]-c.v[i])-Math.abs(b[i]-c.v[i]),0))[0], B=bad(near,t), d=Math.max(...B.map(i=>Math.abs(near[i]-c.v[i])));
   if(giv) return {v:false, given:true, text:'Нет, неверно: у точки '+c.p+' в условии другая координата '+names(B)+'. Сверь с карточкой задачи и переставь точку.'};
-  const sw=[[1,2],[0,1],[0,2]].find(([i,j])=>c.v[i]!=null&&c.v[j]!=null&&Math.abs(near[i]-near[j])>2*TOL&&Math.abs(near[i]-c.v[j])<=TOL&&Math.abs(near[j]-c.v[i])<=TOL&&B.every(b=>b===i||b===j));
-  if(sw) return {v:false, given:false, text:'Нет: похоже, ты поменял местами '+AXN[sw[0]]+' и '+AXN[sw[1]]+' точки '+c.p+'. '+WHERE[AXN[sw[0]]]+'; '+WHERE[AXN[sw[1]]]+'.'};
-  const other=[...T].find(([k,A])=>k&&k!==c.p&&A.some(p=>have.length===3&&!bad(p,TOL).length)); if(other) return {v:false, given:false, text:'Такая точка в задаче есть, но у меня она названа '+other[0]+', а не '+c.p+'. Если ты просто обозначил наоборот — построение верное.'};
+  /* ДЗ 5: точку пересечения проверяем и по самим прямой и поверхности */
+  const S=/^K/.test(c.p)?onBoth(C,c.v):null;
+  if(S&&S.ok) return {v:true, given:false, text:'Да, верно: эта точка лежит '+S.text+' — это точка пересечения.'};
+  const on=S?' По условию: твоя точка '+(S.text.startsWith('ни')?'не лежит '+S.text:'лежит '+S.text)+'.':'';
+  const refs=[...T.given].flatMap(n=>T.get(n)||[]), nearby=[...T].filter(([n])=>n&&n!==c.p&&!T.given.has(n)&&open(n)).flatMap(([,A])=>A);
+  const why=CAUSE.find(c.v,near,{tol:TOL, refs, near:nearby});
+  if(why&&/^swap/.test(why.key)){ const [i,j]=[+why.key[4],+why.key[5]]; return {v:false, given:false, text:'Нет: похоже, ты поменял местами '+AXN[i]+' и '+AXN[j]+' точки '+c.p+'. '+WHERE[AXN[i]]+'; '+WHERE[AXN[j]]+'.'+on}; }
+  const other=[...T].find(([n,A])=>n&&n!==c.p&&open(n)&&A.some(p=>have.length===3&&!bad(p,TOL).length)); if(other) return {v:false, given:false, text:'Такая точка в задаче есть, но у меня она названа '+other[0]+', а не '+c.p+'. Если ты просто обозначил наоборот — построение верное.'};
   if(many(C,c.p)) return {v:null, given:false, text:'С моим вариантом не сходится '+names(B)+' точки '+c.p+'. Но у этой задачи несколько верных положений: если ты откладывал в другую сторону, это может быть не ошибка. Проверь размеры из условия на натуральной величине — сойдутся, значит верно.'};
   const good=have.filter(i=>!B.includes(i));
-  return {v:false, given:false, text:'Нет, не сходится '+names(B)+' точки '+c.p+(good.length?', а '+names(good)+(good.length>1?' верны':' верна'):'')+'. '+(d<=5?'Расхождение маленькое — похоже на неточность: перемерь и проверь, что линия проведена точно. ':'Это не неточность, а ошибка в построении. ')+B.slice(0,2).map(i=>WHERE[AXN[i]]).join('; ')+'.'}; }
+  return {v:false, given:false, text:'Нет, не сходится '+names(B)+' точки '+c.p+(good.length?', а '+names(good)+(good.length>1?' верны':' верна'):'')+'. '+(why?why.text[0].toUpperCase()+why.text.slice(1)+'. ':d<=5?'Расхождение маленькое — похоже на неточность: перемерь и проверь, что линия проведена точно. ':'Это не неточность, а ошибка в построении. ')+B.slice(0,2).map(i=>WHERE[AXN[i]]).join('; ')+'.'+on}; }
 /* какую точку предложить прислать: строится на этом шаге (или раньше), не дана условием */
 function ask(C,k){ const T=truth(C), names=[...T.keys()].filter(n=>n&&!T.given.has(n)&&/^[A-Z][₁₂]?$/.test(n)); if(!names.length) return null; let best=null;
   for(let j=k;j>=0&&!best;j--){ const s=(C.q.steps||[])[j]||{}, x=s.x||{}, t=[s.t,x.goal].concat(x.how||[]).map(strip).join(' '); best=names.find(n=>new RegExp('(?<![A-Z])'+n+'(?![₀-₉])').test(t))||null; } return best; }
 /* «проверь мою точку» без координат: что снять линейкой и как прислать */
 function howTo(C,k,p){ const n=p&&truth(C).has(p)?p:ask(C,k); return n?'Давай сверим. Сними линейкой со своего чертежа точку '+n+': x — вдоль оси, на обоих видах одна; y — на π₁, от оси x до '+n+'′; z — на π₂, от оси x до '+n+'″. Пришли три числа, например «'+n+' 40 25 60», — скажу, что сошлось, а что нет. Другую точку — так же.':null; }
-module.exports={read, truth, check, ask, howTo, TOL};
+module.exports={read, truth, check, ask, howTo, TOL, firstOf, notYet, LATER, many};

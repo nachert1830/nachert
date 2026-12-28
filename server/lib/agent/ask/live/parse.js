@@ -3,7 +3,7 @@
    read(text, cx) → {act, part, j, obj, cpt, claim, …}; act:
      step (часть part шага j) | re (тот же шаг иначе: kind) | next | where | value | check (claim) | need (нечего проверять) | give | off | concept | ack | pass (не наш вопрос) */
 'use strict';
-const CO=require('./coords');
+const CO=require('./coords'), PT=require('./pts');
 const BANK=require('./bank'), TK=require('../../../../../new/mm/talk');
 const F=require('./facts'), {low}=F;
 
@@ -104,6 +104,7 @@ function rules(raw,cx){ const src=labelize(String(raw||'').slice(0,600)).replace
   if(!L0.length&&/(^|\s)(она|он|оно|они|это)\s+(всегда|обязательно|точно)(\s|$)/.test(q)) return set({act:'step', part:'why', bareq:true, own:[]});
   if(!L0.length&&/(точно|разве|правда|всегда|обязательно)\s+(\S+\s+)?(параллельн|перпендикулярн|совпад|пересека|равны)/.test(q)) return set({act:'step', part:'why', bareq:true, own:[]});
   /* 1. проверка сказанного: есть утверждение (отношение, принадлежность, число, координаты, действие) и вопрос «верно?» */
+  const many=PT.read(src,cx.C); if(many) return set({act:'check', claim:many});
   const co=CO.read(src,L0); if(co&&(yn0(s,q)||last&&last.a==='need'||co.p&&!/(почему|зачем|откуда|(^|\s)как(\s|$)|что такое|построить)/.test(q))) return set({act:'check', claim:co});
   if(/(провер|свер|чекни|глянь)\S*\s+(\S+\s+)?(мо\S+\s+)?точк|(провер|свер)\S*\s+(мо\S+\s+)?координат/.test(q)&&!/(как|почему|зачем)\s/.test(q)) return set({act:'need', pt:L0.map(l=>l.replace(/[′″]/g,'')).find(l=>/^[A-Z][₀-₉]?$/.test(l))||true});
   const claim=claimOf(src,s,L0), yn=V_YN.test(s)||/это (ошибка|ошибочно|плохо|неправильно|неверно|косяк)|ошибся|проверь|чекни|зацени|сверь|верно ли|правильно ли|верно или|правильно или|глянь|должн[аоы]\s/.test(q), last1=last&&last.a==='need';
