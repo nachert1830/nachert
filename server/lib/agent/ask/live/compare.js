@@ -25,12 +25,15 @@ function term(x){ const o=OWN.find(y=>y[0].test(x)); if(o) return {id:o[1], titl
   return {id:c.id, title:c.title.replace(/\s*\(.*\)$/,''), def:S.lc(F.sents(c.text)[0]||'').replace(/(горизонтальной|фронтальной) плоскости проекций/g,(m,a)=>m+(a[0]==='г'?' π₁':' π₂')).replace(/[.]+$/,'')}; }
 function answer(src){ const q=String(src||'').toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9 -]+/g,' ').replace(/\s+/g,' ').trim(); if(q.length>140) return null;
   /* «объясни аффинное соответствие» — просьба о понятии, а не о шаге; одно слово («объясни видимость») может быть и про шаг — тогда не наше */
-  const e=/^(?:а |ну )?(?:объясни|расскажи|поясни|растолкуй)(?: мне)?(?: что такое| про)? (\S+(?: \S+){1,3})$/.exec(q), E=e&&term(e[1]); if(E&&e[1].split(' ').length===E.title.replace(/\s*\([^)]*\)/g,'').split(/[ -]/).length) return {text:E.title+' — '+E.def+'.'};
+  const e=/^(?:а |ну )?(?:объясни|расскажи|поясни|растолкуй)(?: мне)?(?: что такое| про)? (\S+(?: \S+){1,3})$/.exec(q), E=e&&term(e[1]); if(E&&E.def&&e[1].split(' ').length===E.title.replace(/\s*\([^)]*\)/g,'').split(/[ -]/).length) return {text:E.title+' — '+E.def+'.'};
   let m=null; for(const re of RX){ m=re.exec(q); if(m) break; } if(!m) return null;
   let a=clean(m[1]), b=clean(m[2]); if(/^эксцентрическ/.test(a)&&/^обычн/.test(b)) b='концентрических'; const tail=b.split(' ').slice(-1)[0];
   let A=term(a), B=term(b); if(!A&&a.split(' ').length===1&&b.split(' ').length>1) A=term(a+' '+tail);
   /* «от проецирующей» после «плоскость уровня» — то же существительное */
   const noun=A&&/(плоскост\S*|прям(ая|ой|ую)|лини\S*)/.exec(a); if(!B&&noun&&b.split(' ').length===1) B=term(b+' '+noun[0].replace(/ост(и|ью)$/,'ость'));
+  /* пустое определение не выводим никогда: такое понятие всё равно что неизвестное */
+  if(A&&B&&!A.def&&!B.def) return {text:'Определений для «'+a+'» и «'+b+'» в моих материалах нет — сравнивать не буду, чтобы не выдумать.'};
+  if(A&&!A.def) A=null; if(B&&!B.def) B=null;
   if(!A&&!B) return null;
   if(!A||!B) return {text:'Про «'+(A?b:a)+'» в моём словаре курса ничего нет — сравнивать не буду, чтобы не выдумать. А '+S.lc((A||B).title)+' — это '+(A||B).def+'.'};
   if(A.id===B.id) return {text:'Это одно и то же: '+S.lc(A.title)+' — '+A.def+'.'};

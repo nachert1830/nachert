@@ -292,11 +292,22 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     ui.ask={intent:DO, do:DO, conf:1, topic:null, quiz:got.kind};
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:got.kind==='verdict'?'check':'explain', do:DO==='check'?'check':'explain', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
     return {text:got.text, rung:Math.max(0,cx.prev), action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:DO, decision:'quiz', conf:1, do:DO, why:'quiz:'+got.kind, topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, quiz:got.kind, leaks:[]}}; }
+  /* вопрос по предмету, а не про шаг (live/subject.js): карточка или честное «этого нет». Ступень лестницы и прошлый шаг не двигаем; прочее — null */
+  async function subjectTurn(inp){ const C=inp.C, k=inp.k|0, sid=inp.sid, got=require('./live/subject').answer(PII.scrub(String(inp.text).slice(0,300)),C,k); if(!got) return null;
+    const F=X.facts(C,k), cx=await ctxOf(sid,C,k,F), rung=Math.max(0,cx.prev), g=L.guard(got.text,Object.assign({},L.permit(C,k,rung,{mode:'try'}),{hidden:[]}),{});   /* карточка — не текст шага: режем только ответ задачи */
+    if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return null;
+    const decision_id=did(), DO=got.id==='none'?'unknown':'concept', u={intent:'define', fu:null, rep:false, strat:'plain', slots:{}, q:String(inp.text), plan:null, cands:[]}, f=IN.finish(sid||'anon',u,{direct:true, text:g.text, do:DO, regen:()=>({text:g.text, variants:[]})},ictx(C,k));
+    const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:f.text, hl:[]});
+    ui.buttons=[LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))],'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+    ui.ask={intent:'concept', do:DO, conf:1, topic:null, subject:got.id};
+    LV.keep(String(sid||'anon'),LV.F.of(C).key+'|'+k,f.text); if(memo&&sid) await memo.put(sid,C,k,{j:null, do:'t3'});
+    if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'explain', do:DO==='unknown'?'unknown':'explain', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
+    return {text:f.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'concept', decision:'subject', conf:1, do:DO, why:'subject:'+got.id, topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, subject:got.id, leaks:[]}}; }
   /* «проверь меня» без чертежа просит написать, что начерчено, — добавить, что можно и опрос */
   function invite(inp,r){ if(!/(проверь|чекни|сверь)\s+меня/i.test(String(inp.text))||!/напиши/i.test(r.text)||!LV.quiz.has(inp.C,inp.k|0,inp.mode==='watch'?'watch':'try')) return;
     r.text+=' Или напиши «погоняй меня» — задам вопрос по этому шагу.'; if(r.ui) r.ui.text=r.text; }
   /* живая модель там, где правила ответили не о том (live/mind.js, AGENT_MIND); её провал — ответ правил без изменений */
-  async function turn(inp){ if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp); if(q) return q; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
+  async function turn(inp){ if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp)||await subjectTurn(inp); if(q) return q; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
     if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); invite(inp,r); if(done) return r; }
     if(!typed) return r; try{ const text=PII.scrub(typed.slice(0,600)); if(!o.mind.wants(text,r)) return r;

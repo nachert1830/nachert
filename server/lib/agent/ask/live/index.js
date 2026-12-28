@@ -148,7 +148,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     if(d.act==='value'){ const rung=rungAt(k,true), r=S.value(FX,k,Math.max(1,rung),{seed}), g=pass(calm+r.text,r.used,k,rung); if(g&&fresh(g.text)) return mk(g,{part:'value', lv:lvOf({p:'how'})}); return againAns(k,'other','how',lv&&lv.w||[]); }
     if(d.act==='need'||d.act==='check'){ const cc={C, k, FX, text:d.t}, r=d.act==='need'?d.pt&&K.point(cc,d.pt===true?null:d.pt)||K.need(cc,false):K.verdict(d.claim,cc), g=r.own?{text:calm+r.text,leaks:[]}:pass(calm+r.text,r.used,r.j==null?k:r.j,1);   /* r.own — проверка точек с номерами: чисел расчёта в тексте нет, страж спутал бы номер точки с числом ответа */
       return mk(g||{text:r.v===true?'Да, верно.':r.v===false?'Нет, неверно — перепроверь построение этого шага.':'Напиши, что куда легло: какие линии провёл и что с чем совпало, — тогда сверю.'},{act:r.v==null?'need':'check', part:'chk', do:'check', v:r.v, j:r.j==null?k:r.j, why:r.why, lv:lvOf({a:r.v==null?'need':'check', p:'why', j:r.j==null?k:r.j})}); }
-    if(d.act==='concept'){ const Cs=(d.cpts||[]).map(CPTM.byId).filter(Boolean); if(!Cs.length){ if(!hard&&d.fake) return null; return d.sym?symbol(d.sym):unknownCpt(d.fake); }
+    if(d.act==='concept'){ const Cs=(d.cpts||[]).map(CPTM.byId).filter(c=>c&&String(c.text||'').trim()); if(!Cs.length){ if(!hard&&d.fake) return null; return d.sym?symbol(d.sym):unknownCpt(d.fake); }
       if(d.here){ const c=Cs[0], K1=CPTM.toks(c.title).map(CPTM.stem).filter(w=>w.length>=3); let s0=null, hj=k; for(let i=0;i<=k&&!s0;i++){ const st=FX.steps[k-i]; s0=st.goal.concat(st.why,st.short,st.how,st.chk).find(s=>s.length<=260&&K1.length&&F.low(s).split(/[^а-я]+/).some(w=>w.indexOf(K1[0])===0&&!ADJ.test(w))); if(s0) hj=k-i; }
         const g=pass(s0?(hj<k?'Это было на шаге '+(hj+1)+'. ':'')+s0:'На этом шаге отдельно не названо, поэтому точное место не скажу — чертежа я не вижу. '+first(c.text),[s0||c.text],hj,s0?rungAt(hj,true):1); if(g) return mk(g,{act:'concept', do:'concept', j:hj, lv:lvOf({a:'concept', c:[c.id]})}); }
       const two=Cs.length>1, tx=Cs.map(c=>two?dash({title:c.title, text:F.sents(c.text).slice(0,2).join(' ')}):dash({title:c.title, text:F.sents(c.text).slice(0,3).join(' ')})), ks=String(Cs[0].key||'').split(/\s+/).filter(x=>x.length>=4), inS=!two&&ks.length?FX.steps[k].goal.concat(FX.steps[k].why).find(s=>s.length<=220&&ks.every(x=>F.low(s).split(/[^а-яa-z0-9]+/).some(w=>w.indexOf(x)===0&&(!ADJ.test(w)||ADJ.test(F.low(Cs[0].title).split(' ').find(y=>y.indexOf(x)===0)||''))))):null;
@@ -256,7 +256,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     const W=CMP.asked(text);
     if(W){ const T=W.map(x=>CMP.term(x)), lines=[].concat(st.goal,st.why,st.chk,st.how,st.short).filter(s=>s.length>=25&&s.length<=260);
       const at=lines.find(s=>W.every(x=>has(s,x)))||lines.find(s=>W.some(x=>has(s,x)))||null, miss=!W.every(x=>has(r.text,x));
-      if(miss&&T.every(Boolean)){ const d=t=>t.title+' — '+t.def.replace(/[.]+$/,'')+'.', body=T.length===2&&T[0].id!==T[1].id?d(T[0])+' '+d(T[1]):d(T[0]);
+      if(miss&&T.every(t=>t&&t.def)){ const d=t=>t.title+' — '+t.def.replace(/[.]+$/,'')+'.', body=T.length===2&&T[0].id!==T[1].id?d(T[0])+' '+d(T[1]):d(T[0]);
         return out(body+(at?' На этом шаге: '+S.lc(at):' На этом шаге: '+S.lc(S.take(st.goal,1,260).join(' '))),[at||st.goal[0]].concat(T.map(t=>t.def))); }
       if(miss&&W.length===1&&at) return out('На этом шаге о нём сказано так. '+at,[at]);
       return null; }
