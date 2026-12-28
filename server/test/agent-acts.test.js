@@ -61,6 +61,31 @@ test('ДЗ 4: посредники, круги, концы и видимость
     R.sc.free(); }
   assert.ok(circles>=45,'кругов проверено '+circles); });
 
+test('ДЗ 2: по всем вариантам и шагам свои ответы, имена с этого шага, чисел ответа нет',()=>common('ng2'));
+
+test('ДЗ 2: раствор циркуля, середина, построения и видимость — по координатам решателя',()=>{ const sub=(a,b)=>a.map((x,i)=>x-b[i]), len=a=>Math.hypot(...a), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const SUB='₀₁₂₃₄₅₆₇₈₉'; let pairs=0, levels=0, radii=0;
+  for(const n of V){ const C=task('ng2',n), v=PK.variant('ng2',n), P=new Map(), id='ng2 в.'+n;
+    for(const m of String(v.task).matchAll(/([A-Z])\((\d+(?:,\d+)?); (\d+(?:,\d+)?); (\d+(?:,\d+)?)\)/g)) P.set(m[1],m.slice(2,5).map(x=>+x.replace(',','.')));
+    v.steps.forEach(s=>s.points.forEach(p=>{ if(p.x!=null&&!P.has(String(p.n))) P.set(String(p.n),[p.x,p.y,p.z]); }));
+    const G=x=>{ const p=P.get(x); assert.ok(p,id+': нет точки '+x); return p; }, ab=()=>len(sub(G('A'),G('B')));
+    /* конкурирующие точки 5–8 в пакете без координат — берём с чертежа решателя: F = [−x, −z]·S, H = [−x, y]·S */
+    { const w=SITE(), sc=vm.runInContext('NGLIB.S',w), at={}; const t=w.DZR.solve('ng2',n).task; t.steps.forEach(s=>s.add.forEach(it=>{ if(it&&it.t==='pt'&&it.l) String(it.l).split('≡').forEach(l=>{ if(/^\d[′″]$/.test(l)) at[l]=it.at; }); }));
+      for(const l of Object.keys(at)) if(l.endsWith('′')){ const k=l.slice(0,-1), h=at[l], f=at[k+'″']; if(f) P.set(k,[-h[0]/sc,h[1]/sc,-f[1]/sc]); } }
+    C.q.steps.forEach((_,k)=>{ const K=A.card(C,k), M=K.meta, at=id+' шаг '+(k+1);
+      if(K.kind==='segment'){ assert.ok(Math.abs(len(sub(G(M.end),G('A')))-M.len)<0.3,at+' длина'); assert.ok(K.compass.includes('Центр — '+M.center)&&K.compass.includes(M.len+' мм'),at); radii++; }
+      if(K.kind==='onRay'){ assert.ok(Math.abs(len(sub(G('D'),G('A')))-ab())<0.3,at+' AD = AB'); const u=sub(G('D'),G('A')), w=sub(G('K'),G('A')); assert.ok(len(cross(u,w))/len(w)<0.3,at+' D на AK'); assert.ok(K.compass.includes('раствор — A'+M.view+'B₀'),at); radii++; }
+      if(K.kind==='cubeEdge'){ assert.ok(Math.abs(len(sub(G('A₁'),G('A')))-ab())<0.3,at+' AA₁ = AB'); for(const s of ['B','D']) assert.ok(Math.abs(dot(sub(G('A₁'),G('A')),sub(G(s),G('A'))))/ab()<0.4,at+' AA₁ ⟂ грани'); radii++; }
+      if(K.kind==='middle') assert.ok(len(sub(G('K'),G('B').map((x,i)=>(x+G('C')[i])/2)))<0.2,at);
+      if(K.kind==='level'){ for(const [kind,axis] of [['h',2],['f',1]]){ const m=M[kind], p=G(m.n), [a,b]=[G(m.side[0]),G(m.side[1])]; assert.ok(Math.abs(p[axis]-G(m.through)[axis])<0.2,at+' '+kind+': одна координата'); assert.ok(len(cross(sub(p,a),sub(b,a)))/len(sub(b,a))<0.3,at+' '+m.n+' на стороне'); levels++; } }
+      if(K.kind==='normal'){ const d=sub(G(v.steps[k+1].points.map(p=>String(p.n)).pop()),G('A')); for(const s of ['B','C']) assert.ok(Math.abs(dot(d,sub(G(s),G('A'))))/len(d)/len(sub(G(s),G('A')))<0.01,at+' n ⟂ α'); }
+      if(K.kind==='meet'){ const p=G(M.V), e=G('E'), f=G('F'); assert.ok(len(cross(sub(p,e),sub(f,e)))/len(sub(f,e))<0.3,at+' на EF'); }
+      /* кто кого закрывает: у точки на верхнем ребре больше y (на π₂) или z (на π₁), а проекции пары совпадают */
+      if(K.kind==='visibility') for(const r of M.pairs){ const top=r.a.edge===r.over?r.a:r.b, low=top===r.a?r.b:r.a, i=r.on==='π₂'?1:2, j=r.on==='π₂'?2:1, p=G(top.n), q=G(low.n);
+        assert.equal(top.edge,r.over,at); assert.ok(p[i]>q[i],at+' видимость '+r.over); assert.ok(Math.abs(p[0]-q[0])<0.3&&Math.abs(p[j]-q[j])<0.3,at+' проекции совпадают');
+        for(const x of [top,low]){ const [a,b]=x.edge.match(new RegExp('[A-Z]['+SUB+']?','g')).map(G), pt=G(x.n); assert.ok(len(cross(sub(pt,a),sub(b,a)))/len(sub(b,a))<0.4,at+' '+x.n+' на '+x.edge); } pairs++; } }); }
+  assert.ok(pairs>=55&&levels>=60&&radii>=40,[pairs,levels,radii].join(' ')); });
+
 test('ДЗ 4: невнятный и чужой вопрос не перехватывает',()=>{ const C=task('ng4',8);
   for(const q of ['почему горизонталь а не фронталь','что такое тор','какая погода','дай ответ','как это построить','что дальше','а это что за линия','сколько ветвей в ответе','как соединить точку 9 с точкой 40','мне не нравится']) assert.equal(A.find(q,C,1),null,q);
   assert.equal(A.card(task('ng1',1),1),null); assert.equal(A.find('куда ставить циркуль',task('ng3',1),1),null); });

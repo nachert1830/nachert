@@ -4,10 +4,10 @@
    find(src, C, k) → {intent, v, text} | null (вопрос не распознан уверенно — отвечает прежний путь). card(C, k) — вся карта шага. Моделей нет. */
 'use strict';
 const PK=require('../../../tutor/pack');
-const DZ={ng4:require('./acts4')};
+const DZ={ng4:require('./acts4'), ng2:require('./acts2')};
 
 const SUB='₀₁₂₃₄₅₆₇₈₉';
-const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[₀-₉]/g,c=>SUB.indexOf(c)).replace(/π₁|π1|п1(?![0-9])/g,' план ').replace(/π₂|π2|п2(?![0-9])/g,' фасад ').replace(/[′″‴'"]/g,'').replace(/[^а-яa-z0-9∩]+/g,' ').trim();
+const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[₀-₉]/g,c=>SUB.indexOf(c)).replace(/ℓ/g,'l').replace(/π₁|π1|п1(?![0-9])/g,' план ').replace(/π₂|π2|п2(?![0-9])/g,' фасад ').replace(/[′″‴'"]/g,'').replace(/[^а-яa-z0-9∩]+/g,' ').trim();
 
 /* шаг варианта: пакет + то, что уже названо на этом и прошлых шагах */
 function ctx(C,k){ if(!C||!C.site) return null; const {d,n}=C.site, v=DZ[d]&&PK.variant(d,n), st=v&&v.steps[k]; return st?{d,n,k,v,st,steps:v.steps,type:v.type,task:String(v.task||'')}:null; }
