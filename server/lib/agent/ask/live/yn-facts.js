@@ -339,6 +339,7 @@ function acts(out,C,k){ const st=require('./facts').of(C).steps[k]; if(!st) retu
 
 /* ═══ ДЗ 1, 2, 3, 5 и инженерная графика 3–6: тексты шагов пакета (lib/tutor/pack) ЭТОГО варианта; буквы, катет и проекция берутся из них же.
    Факт появляется с того шага, где он записан; «сейчас» — записанное на текущем шаге. Геометрия перепроверяется по координатам в test/agent-dzyn.test.js ═══ */
+const CUTV=/(^| )(пере|рас)?(рез|реж|сеч|секу)/;
 const LINE=/лини|штрих|сплошн|пунктир|контур|обв[оеё]|черч/i;
 const textOf=s=>[s.title,s.idea,s.short,s.more].join(' \n ');
 const low=s=>s.toLowerCase().replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c));
@@ -360,19 +361,24 @@ function legFact(a,c,obj,views){ const z=c==='z', T=z?'Треугольник с
 function legs(W,list,k){ const seen=list.map(x=>({j:x.j, c:(/второй катет[^.;]*?Δ([yz])|Δ([yz])[^.;]{0,40}второй катет/.exec(x.s.short)||[]).slice(1).find(Boolean)})).filter(x=>x.c); if(!seen.length) return;
   const cur=seen.find(x=>x.j===k), same=seen.every(x=>x.c===seen[0].c);
   for(const x of seen) legFact(W(x.j),x.c,[],x.c==='z'?'1':'2');
-  const g=cur||(same?seen[seen.length-1]:null); if(g) legFact(W(g.j),g.c,[],'-'); }
+  const g=cur||(same?seen[seen.length-1]:null); if(g) legFact(W(g.j),g.c,[],'-');
+  if(cur) W(k)('*',cur.c==='z'?'dz !dy':'dy !dz','-',cur.c==='z'?'Второй катет — разность высот (Δz), её берут с фасада.':'Второй катет — разность глубин (Δy), её берут с плана.'); }
 const AN={ng1(W,vs,k){ const S=vs.steps, m=/MN — (горизонталь|фронталь)/.exec(S[0].short); if(!m) return; const H=m[1]==='горизонталь', P=H?1:2, Q=H?2:1;
     let a=W(0); const lv=`MN — ${m[1]}: прямая уровня, параллельна ${PI[P]}. На ${PI[P]} она в натуральную величину и там виден прямой угол с ней, на ${PI[Q]} идёт вдоль оси x.`;
     a('mn',H?'par1 !par2 !perp1 !perp2':'par2 !par1 !perp1 !perp2','-',lv); a('mn pi'+P,'par !perp','-',lv);
     a('mn x','par !perp',String(Q),lv); a('mn x','!par',String(P),lv); a('mn','true !distort',String(P),lv); a('mn','distort !true',String(Q),lv);
+    a('rang mn','visible true !distort',String(P),lv); a('rang mn','!visible !true distort',String(Q),lv);
     if(k<1) return; a=W(1); const r=`MN — ${m[1]}, поэтому прямой угол с ней без искажения виден на ${PI[P]}: там и строят перпендикуляр из A. На ${PI[Q]} угол искажён.`;
     const R='ak mn|height mn|ak mn height|perpline mn|perpline ak mn'; a(R,'perp !par',P+' -',r); a(R,'!perp',String(Q),r);
+    if(k===1){ a('*','perp',String(P),r); a('*','!perp',String(Q),r); }
     const G='rang|rang mn|rang ak mn|rang mn height'; a(G,'true visible !distort',String(P),r); a(G,'distort !true !visible',String(Q),r);
     a('pt_k mn','on','* 1 2 -',`K — основание перпендикуляра: она лежит на MN, её проекции — на проекциях MN.`); a('ak pt_a|height pt_a|perpline pt_a','on','-',r);
     if(k<2) return; a=W(2); const d='AK — отрезок общего положения: обе его проекции искажены, настоящую длину даёт гипотенуза прямоугольного треугольника.';
     a('ak|height|ak height','distort !true','1 2',d);
     const L1=H?'z':'y', L2=H?'y':'z', obj=['ak','height','ak height']; if(k<7){ legFact(W(2),L1,obj,P+' -'); }
     else { legFact(W(2),L1,obj,String(P)); legFact(W(7),L2,obj,String(Q)); if(k===7) legFact(W(7),L2,obj,'-'); if(k===10) legFact(W(10),L2,[],'-'); }
+    if(k===2||k===7){ const c=(k===2)===H?'z':'y'; W(k)('*',c==='z'?'dz !dy':'dy !dz','-',c==='z'?'Второй катет — разность высот (Δz), её берут с фасада.':'Второй катет — разность глубин (Δy), её берут с плана.');
+      const p=k===2?P:Q, o=p===1?2:1, w=`Угол высоты с ${PI[p]} виден только в треугольнике, построенном на ${PI[p]}: там катетом служит проекция высоты.`; a=W(k); a('*','tri rtri',String(p),w); a('*','!tri !rtri',String(o),w); }
     if(k<3) return; a=W(3); const c=`Плоскость фигуры вращают вокруг MN до положения, параллельного ${PI[P]}: A идёт по окружности в плоскости, перпендикулярной MN, и встаёт в A₀ на расстоянии настоящей высоты от K.`;
     a('ka0 mn|pt_a0 mn|a0k mn','perp !par','- '+P,c); a('path|path pt_a','circle arc !seg','-',c); a('path|path pt_a','seg line !circle',String(P),c); a('path mn|path pt_a mn','perp !par','- '+P,c);
     a('ka0|pt_a0|pt_a0 pt_k|height pt_k|ka0 height|pt_a0 height','ontrue !onproj','- 1 2',c);
@@ -381,7 +387,7 @@ const AN={ng1(W,vs,k){ const S=vs.steps, m=/MN — (горизонталь|фр�
     a('a0bc|a0b0c0|fig|tri','true !distort',String(P),f);
     a('pt_b mn|pt_c mn|pt_b pt_c mn','on keep','* 1 2 -','Вершины B и C лежат на MN — оси вращения, при совмещении они не двигались.');
     if(k<8) return; a=W(8); a('ak|height','skat','-',`AK перпендикулярна MN, прямой уровня плоскости фигуры, — это линия наибольшего ската к ${PI[P]}.`);
-    if(k<9) return; a=W(9); const u=H?'f':'h', pt=H?'pt_m':'pt_n'; (H?levelF:levelH)(a,u); a(`${u} ${pt}`,'on','* 1 2 -',`${H?'Фронталь проводят через M':'Горизонталь проводят через N'}.`);
+    if(k<9) return; a=W(9); const u=H?'f':'h', PT=(/(?:горизонталь h|фронталь f) через ([A-Z])/.exec(textOf(S[9]))||[])[1], pt=PT?'pt_'+low(PT):null; (H?levelF:levelH)(a,u); if(pt) a(`${u} ${pt}`,'on','* 1 2 -',`${H?'Фронталь':'Горизонталь'} проводят через ${PT}.`);
     if(k<10) return; a=W(10); const s=`Прямой угол с ${H?'фронталью':'горизонталью'} виден на ${PI[Q]} без искажения: там и проводят KQ.`;
     a(`kq ${u}|qk ${u}`,'perp !par',Q+' -',s); a(`kq ${u}|qk ${u}`,'!perp',String(P),s); },
 
@@ -403,11 +409,12 @@ const AN={ng1(W,vs,k){ const S=vs.steps, m=/MN — (горизонталь|фр�
     const mu=seen.find(x=>/^Плоскость μ ⟂ (BC|AK)/.test(x.s.title)); if(mu){ const L=/μ ⟂ (BC|AK)/.exec(mu.s.title)[1], l=low(L), alone=first<0||k<first; a=W(mu.j);
       const t=`Плоскость μ перпендикулярна ${L}: на плане её горизонталь под прямым углом к ${L[0]}′${L[1]}′, на фасаде фронталь — к ${L[0]}″${L[1]}″.`;
       a(`mu ${l}`,'perp !par','-',t); for(const [u,v,w] of [['h',1,2],['f',2,1]]){ const key=`${u} mu ${l}`+(alone?`|${u} ${l}`:''); a(key,'perp !par',v+' -',t); a(key,'!perp',String(w),t); }
+      { const q=L==='BC'?'pt_k':'pt_a', Q=q.slice(3).toUpperCase(); if(alone&&new RegExp('через '+Q).test(textOf(mu.s))) a(`h ${q}|f ${q}`,'on','* 1 2 -',`Горизонталь и фронталь плоскости μ проводят через ${Q}.`); }
       a(L==='BC'?'mu pt_k':'mu pt_a','on','-',`Плоскость μ проводят через ${L==='BC'?'K':'A'}.`); }
     if(at(/^Вершина A = EF/)&&K) W(k)('ab ac','eq one','-','A лежит в плоскости μ, перпендикулярной BC через его середину, поэтому AB = AC.');
     const V=at(/^Вершина D на AK/); if(V){ a=W(V.j); a('pt_d ak','on','* 1 2 -','D по условию лежит на AK.'); a('ab ad|ab ak','perp !par','-','AB и AD — стороны грани куба, AD лежит на AK: они перпендикулярны.'); a('ad ab','eq one','-','AD = AB — ребро куба.'); }
     const C=at(/^Вершина C: грань/); if(C){ a=W(C.j); const t='ABCD — грань куба, квадрат: на каждой проекции противоположные стороны остаются параллельными, проекция — параллелограмм.';
-      a('bc ad|cd ab|ab cd|ad bc','par !perp','* 1 2 -',t); a('abcd|fig|face|abcd face|fig face','pgram','1 2',t); a('abcd|fig|face|abcd face|fig face','square rect pgram','-',t); }
+      a('bc ad|cd ab|ab cd|ad bc','par !perp','* 1 2 -',t); a('abcd|fig|face|abcd face|fig face','pgram !square','1 2',t); a('abcd|fig|face|abcd face|fig face','square rect pgram','-',t); }
     const R=at(/^Ребро AA₁/); if(R){ a=W(R.j); a('aa1 abcd|aa1 face|aa1 fig|aa1 alpha|aa1 base|sedge face','perp !par','-','Ребро AA₁ перпендикулярно грани ABCD и равно ребру куба.'); }
     if(at(/^(Второе основание|Верхняя грань)/)){ a=W(k); const t='Боковые рёбра параллельны и равны, основания тоже: параллельные отрезки остаются параллельными на обеих проекциях.';
       a('aa1 bb1|bb1 cc1|sedge|aa1 cc1','par !perp','* 1 2 -',t); a('a1b1 ab|a1b1c1 abc|a1b1c1d1 abcd|a1c1 ac','par !perp','* 1 2 -',t); } },
@@ -421,24 +428,24 @@ const AN={ng1(W,vs,k){ const S=vs.steps, m=/MN — (горизонталь|фр�
       a(`x14 h|x14 ${hl}`,'perp !par','1 -',t); a(`pi4 h|pi4 ${hl}`,'perp !par','-',t); a('pi4','perp1 !par1','-',t); }
     const b=at(/^Основание ABC превращается/); if(b){ a=W(b.j); const t='Горизонталь перпендикулярна π₄, поэтому основание ABC проецируется на π₄ в отрезок прямой.';
       a('base|abc|base abc|fig|a4b4c4','seg line !tri !point','4',t); a('h|'+hl,'point !seg','4',t); }
-    if(part==='а)'&&seen.some(x=>x.j>=2)){ a=W(Math.min(k,3)); a('height|height pts|height pt_s|height base abc','from2 !from1','4 -','Высоты точек (расстояния до π₁) для вида π₄ берут с фасада — от точки до оси x.'); }
+    if(/^а\)/.test(part)&&seen.some(x=>x.j>=2)){ a=W(Math.min(k,3)); a('height|height pts|height pt_s|height base abc','from2 !from1','4 -','Высоты точек (расстояния до π₁) для вида π₄ берут с фасада — от точки до оси x.'); }
     const H=at(/^Высота — расстояние/); if(H){ a=W(H.j); const t='На π₄ основание — отрезок, и высота — перпендикуляр из S₄ к нему, в натуральную величину.';
       a('height base|height a4b4c4|perpline a4b4c4|perpline base','perp !par','4 -',t); a('height','true !distort','4',t); }
     const i=at(/^Идея: сделать ребро AB точкой/); if(i){ a=W(i.j); const t='Ребро AB общее у граней: первую новую плоскость берут параллельно ему, ось x₁₄ — параллельно A′B′.';
       a('x14 ab','par !perp','1 -',t); a('pi4 ab','par !perp','-',t); }
     const v=at(/^Вид на π₄: AB/); if(v){ a=W(v.j); const t='Ребро AB параллельно π₄, поэтому на π₄ оно в натуральную величину.'; a('ab|a4b4|rib ab','true !distort','4',t); }
     const x2=at(/^Вторая ось x₄₅/); if(x2){ a=W(x2.j); const t='Вторую ось проводят перпендикулярно A₄B₄: π₅ перпендикулярна ребру AB.'; a('x45 a4b4|x45 ab','perp !par','4 -',t); a('pi5 ab|pi5 a4b4','perp !par','-',t); }
-    const p=at(/^Вид на π₅: ребро/); if(p){ a=W(p.j); const t='Ребро AB перпендикулярно π₅: там оно точка, а грани ABC и SAB — отрезки.'; a('ab|rib ab|rib','point !seg !line','5',t); a('abc|face|face abc|base abc|face sg_sab','seg line !tri !point','5',t); }
+    const p=at(/^Вид на π₅: ребро/); if(p){ a=W(p.j); const t='Ребро AB перпендикулярно π₅: там оно точка, а грани ABC и SAB — отрезки.'; a('ab|rib ab|rib','point !seg !line',k-p.j<2?'5 -':'5',t); a('abc|face|face abc|base abc|face sg_sab','seg line !tri !point','5',t); }
     const ax=at(/^Ось вращения — горизонталь h = /); if(ax){ a=W(ax.j); const t=`Вращают вокруг горизонтали ${h}: точки оси стоят на месте, остальные идут по окружностям в плоскостях, перпендикулярных h.`;
       a('raxis','par1 !par2 !perp1 !perp2','-',t); for(const q of hl) a(`pt_${q}`,'keep !change','- 1 2',t); a('h|'+hl,'keep !change','- 1 2',t); }
     const c=at(/^Центр и радиус вращения точки/); if(c){ const P=(/точки ([A-Z])/.exec(c.s.title)||[])[1], q='pt_'+low(P); a=W(c.j);
       const t=`Точка ${P} идёт по окружности в плоскости, перпендикулярной h; на плане след этой плоскости — прямая, перпендикулярная ${h[0]}′${h[1]}′.`;
-      a(`path|path ${q}`,'circle arc !seg','-',t); a(`path|path ${q}`,'seg line !circle','1',t); a(`path h|path ${q} h|path ${hl}|path raxis|rotplane h|rotplane raxis`,'perp !par','- 1',t); a(`trace h|trace ${hl}|trace raxis`,'perp !par','1',t);
+      a(`path|path ${q}|${q}`,'circle arc !seg','-',t); a(`path|path ${q}`,'seg line !circle','1',t); a(`path h|path ${q} h|path ${hl}|path raxis|rotplane h|rotplane raxis`,'perp !par','- 1',t); a(`trace h|trace ${hl}|trace raxis`,'perp !par','1',t);
       a(`${q}|path ${q}`,'change !keep','-',t); }
     const np=at(/^Новое положение/); if(np){ const P=(/положение ([A-Z])/.exec(np.s.title)||[])[1]; a=W(np.j); const q='pt_'+low(P)+'1'; a(`${q} h|${q} ${hl}`,'on','2 -',`После поворота плоскость основания горизонтальна: ${P}₁ — на высоте оси, ${P}₁″ лежит на h″.`); }
     const iv=at(/^Истинный вид/); if(iv){ a=W(iv.j); const t='После поворота основание лежит в горизонтальной плоскости через h: на плане оно в натуральную величину, на фасаде — отрезок.';
       const keys='abc|base|base abc|fig|a1bc1|a1b1c1|ab1c1|a1b1c'; a(keys,'true !distort','1',t); a(keys,'distort !true','2',t); a(keys,'seg line !tri','2',t); a(keys,'tri !seg','1',t); }
-    if(part==='г)'){ const f=at(/^Идея: угол через/); if(f){ a=W(f.j); if(/фронталь f = /.test(textOf(f.s))) levelF(a,'f'); a('f pt_a','on','* 1 2 -','Фронталь проведена через вершину A.'); }
+    if(/^г\)/.test(part)){ const f=at(/^Идея: угол через/); if(f){ a=W(f.j); if(/фронталь f = /.test(textOf(f.s))) levelF(a,'f'); const fp=/фронталь f = ([A-Z])([A-Z])/.exec(textOf(f.s)); if(fp) for(const c of [fp[1],fp[2]]) a(`f pt_${low(c)}`,'on','* 1 2 -',`Фронталь f = ${fp[1]}${fp[2]} проходит через ${c}.`); }
       const n=at(/^Перпендикуляр n из S/); if(n){ a=W(n.j); normalTo(a,'n perpline','h','f'); a('n base|n abc|n alpha|perpline base','perp !par','-','n — перпендикуляр из S к основанию.'); a('n pt_s|perpline pt_s','on','* 1 2 -','Перпендикуляр проводят из вершины S.'); }
       const h1=at(/^Ось вращения — горизонталь h₁/); if(h1){ a=W(h1.j); levelH(a,'h1'); a('h1 pt_a|h1 pt_t','on','* 1 2 -','h₁ = AT: горизонталь плоскости угла через точки A и T.'); a('pt_t n','on','* 1 2 -','T лежит на перпендикуляре n.'); }
       const r=at(/^Вращаем S вокруг/); if(r){ a=W(r.j); const t='S идёт по окружности в плоскости, перпендикулярной h₁; на плане её след — прямая, перпендикулярная h₁′.';
@@ -448,9 +455,10 @@ const AN={ng1(W,vs,k){ const S=vs.steps, m=/MN — (горизонталь|фр�
     const cone=/через вершину/.test(S[0].title), cyl=/параллельно образующим/.test(S[0].title), rev=/посредник γ ⊃ AB/.test(S[0].title);
     if(cone){ a=W(0); const t='Плоскость Σ берут через вершину S и прямую AB: такая плоскость режет конус по образующим — по прямым.';
       a('sigma|pvertex|sigma cone|pvertex cone|sec sigma|sec sigma cone|sec pvertex','lines line !circle !ellipse !hyp !parab !curve','-',t); a('sigma pt_s|pvertex pt_s|plane pt_s|sigma vertex|plane vertex','on','-',t);
+      if(k<6) a('cone|sec cone','lines line !circle !ellipse !hyp !parab !curve','-',t,{need:CUTV});
       if(/SE — горизонталь/.test(S[0].short)) levelH(a,'se'); a('pt_e ab','on','* 1 2 -','Точку E берут на AB на уровне вершины S.'); }
     if(cyl){ a=W(0); const t='Через AB проводят плоскость параллельно образующим: прямую l — параллельно оси цилиндра, и такая плоскость режет цилиндр по прямым.';
-      a('l yaxis|l gen|sigma gen|sigma yaxis','par !perp','- 1 2',t); a('sigma|sigma cyl|sec sigma|sec sigma cyl','lines line !circle !ellipse !curve','-',t); }
+      a('l yaxis|l gen|sigma gen|sigma yaxis','par !perp','- 1 2',t); a('sigma|sigma cyl|sec sigma|sec sigma cyl','lines line !circle !ellipse !curve','-',t); if(k<6) a('cyl|sec cyl','lines line !circle !ellipse !curve','-',t,{need:CUTV}); }
     const tr=at(/^След плоскости Σ/); if(tr&&cone) W(tr.j)('trace se|trace sigma se|trace pvertex se','par !perp','1 -','След Σ на основании параллелен SE: SE — горизонталь плоскости Σ.');
     if(at(/^Образующие/)) { a=W(k); a('pt_p base|pt_q base|pt_p trace|pt_q trace|pt_p pt_q base','on','* 1 2 -','P и Q — там, где след Σ пересекает окружность основания.');
       if(cone) a('sp sigma|sq sigma|sp sq sigma|sp pt_s|sq pt_s','on','-','Обе образующие проходят через вершину S и лежат в Σ.');
@@ -461,7 +469,7 @@ const AN={ng1(W,vs,k){ const S=vs.steps, m=/MN — (горизонталь|фр�
     const tt=at(/^Касательная t к основанию/)||at(/^Касательная t₁ к параллели/); if(tt){ const n=rev?'t1':'t'; a=W(tt.j); const t=`Касательная ${rev?'t₁ к параллели':'t к окружности основания'} перпендикулярна радиусу в точке касания и горизонтальна: прямой угол виден на плане, а на фасаде она идёт вдоль оси x.`;
       const keys=`${n} rad|tline rad|tline ${n} rad|${n} circ|tline circ`; a(keys,'perp !par','1 -',t); a(keys,'!perp','2',t);
       a(n,'par1 !par2 !perp1','-',t); a(`${n} x|tline x|tline ${n} x`,'par !perp','2',t); a(`${n} x|tline x|tline ${n} x`,'!par','1',t); }
-    const fr=at(/^Фронталь касательной/); if(fr){ a=W(fr.j); levelF(a,'f'); }
+    const fr=at(/^Фронталь касательной/); if(fr){ a=W(fr.j); levelF(a,'f'); const m=/([A-Z])′([A-Z])′ ∥ x/.exec(fr.s.short); if(m) levelF(a,low(m[1]+m[2])); }
     const nm=at(/^Нормаль n в точке/); if(nm){ a=W(nm.j); normalTo(a,'n perpline','t tline h','f'); a('n ptan|n tplane|n plane|n alpha','perp !par','-','Нормаль перпендикулярна касательной плоскости.');
       const pk=/в точке K₁/.test(nm.s.title)?'pt_k1':/в точке K₂/.test(nm.s.title)?'pt_k2':'pt_k'; a(`n ${pk}|n pt_k|perpline ${pk}|perpline pt_k`,'on','* 1 2 -','Нормаль проводят через точку касания.');
       if(cone&&/вдоль S′T′/.test(nm.s.short)) a('n st|n sg_st|n rad','par !perp','1','n′ и S′T′ оба перпендикулярны t′, поэтому на плане нормаль идёт вдоль радиуса.'); }
@@ -484,7 +492,7 @@ function ig(W,vs,k){ const S=vs.steps, seen=S.slice(0,k+1).map((s,j)=>({s,j})), 
     a('height|height pts|height pt|height vleft','from2 !from1 !from3','- 3',t); a('height|height pts|height pt|height vleft|pts height','lchor !lcvert','- 3',t); }
   if((x=has(/глубин\S+[^.]*с вида сверху|глубины откладываем от неё так же, как на виде сверху|глубину берём на виде сверху/i))){ a=W(x.j); const t='Глубины берут с вида сверху (расстояние от горизонтальной оси) и откладывают от оси симметрии вида слева.';
     if(!AA){ a('depth|depth pts|depth pt|depth vleft',aaSeen?'from1 !from2':'from1 !from2 !from3','- 3',t); } a('depth|depth pts|depth pt|depth vleft','fromaxis !fromedge','- 3',t); }
-  if(AA&&/глубины — с вида слева|глубина — с вида слева/.test(textOf(now))){ a=W(k); a('depth asec|depth asec pts','from3 !from2 !from1','- 1','Для разреза А–А глубины берут с вида слева, на той же высоте.'); }
+  if(AA&&/глубины — с вида слева|глубина — с вида слева/.test(textOf(now))){ a=W(k); a('depth asec|depth asec pts|depth|depth pts|depth pt','from3 !from2 !from1','- 1','Для разреза А–А глубины берут с вида слева, на той же высоте.'); }
   if((x=has(/[Шш]ирины (переносим|— с главного вида)/))){ a=W(x.j); const t='Ширины на виде сверху берут с главного вида вертикальными линиями связи.';
     a('width|width vtop','from2 !from1 !from3','1',t); a('width|width vtop','from2 !from3','-',t); a('width|width pts|width pt|width vtop','lcvert !lchor','- 1',t); }
   if((x=has(/ось симметрии вида слева/i))){ a=W(x.j); a('axis|axis vleft','dashdot !hidden !visible','- 1 2','Оси симметрии проводят штрихпунктирной линией.',{need:LINE}); }
@@ -501,6 +509,10 @@ function ig(W,vs,k){ const S=vs.steps, seen=S.slice(0,k+1).map((s,j)=>({s,j})), 
   if((x=has(/левую часть мысленно убираем/))) W(x.j)('prosec','rmleft !rmfront !rmright !rmback','- 3','На профильном разрезе мысленно убирают левую часть детали.');
   if((x=seen.find(z=>/^Разрез А–А/.test(z.s.title)&&/горизонтальн|на месте вида сверху/i.test(textOf(z.s))))){ a=W(x.j); const t='Разрез А–А — горизонтальный: секущая плоскость параллельна π₁, разрез ставят на место вида сверху.';
     a('asec','par1 !par2 !perp1','-',t); a('asec','atT !atL !atM !below !above','- 1',t); }
+  if(sect){ const T=now.title, p=/^Разрез А–А/.test(T)&&/горизонтальн|на месте вида сверху/i.test(textOf(now))?1:/^Фронтальный разрез/.test(T)?2:/^Профильный разрез/.test(T)?3:0;
+    if(p){ a=W(k); const nm=[,'горизонтальная','фронтальная','профильная'][p], t=`Секущая плоскость этого разреза — ${nm}.`; a('secpl|secpl cutsec|secpl sec',[1,2,3].map(q=>(q===p?'':'!')+'par'+q).join(' '),'-',t);
+      const pl=[,'сверху','','слева'][p]; a('cutsec',[1,2,3].map(q=>(q===p?'':'!')+[,'atT','atM','atL'][q]).join(' '),'-',`Этот разрез ставят на место ${p===2?'главного вида':'вида '+pl}.`); }
+    if(/половина вида и половина (профильного )?разреза|половина вида, справа — половина разреза/.test(now.short)) W(k)('*','halfsec !fullsec','-','Симметричное изображение — половина вида и половина разреза, граница по оси.'); }
   if((x=seen.find(z=>/Размеры/.test(z.s.title)&&/каждый один раз/.test(z.s.short)))) W(x.j)('dim','n1 !n2','-','Каждый размер ставят один раз — на том виде, где он виден лучше.'); }
 
 const NEWDZ={ng1:1,ng2:1,ng3:1,ng5:1,ig3:1,ig4:1,ig5:1,ig6:1};

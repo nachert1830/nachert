@@ -54,7 +54,7 @@ const LEX=[
   ['¢axint','(в )?(точк\\S+ )?пересечени\\S+ осей'],
   ['§inside','между точками входа и выхода|между (точками )?pt_m и pt_n|внутри( тела| конуса| сферы| поверхности)?'],
   ['§part','(закрыт\\S+|скрыт\\S+) участ\\S+( очерк\\S+)?|участ\\S+ (очерк\\S+ )?(закрыт|скрыт)\\S+'],
-  ['¢dz','разност\\S+ высот( концов)?|дельта ?z|δz'],['¢dy','разност\\S+ глубин|дельта ?y|δy'],['§leg','(второй )?катет\\S*'],
+  ['¢dz','разн(ост|иц)\\S+ высот( концов)?|дельта ?z|δz'],['¢dy','разн(ост|иц)\\S+ глубин|дельта ?y|δy'],['§leg','(второй )?катет\\S*'],
   ['¢along','вдоль (всей )?(одной )?образующ\\S+|по (всей|одной) образующей'],['¢onept','в (одной|единственной) точке'],
   ['¢insc','(есть )?(общая )?вписан\\S+( в обе( поверхности)?)?|описан\\S* около одной( сферы)?'],
   ['¢coincide','совпада\\S+'],['¢half','пополам'],
@@ -170,14 +170,19 @@ const XLEX=[
   ['¢fromaxis','от (своей )?оси( симметрии)?( вида слева)?'],['¢fromedge','от (\\S+ )?(края|кромки|очерка|контура)( вида( слева)?)?'],
   ['¢lchor','горизонтальн\\S+ лини\\S+( связи)?'],['¢lcvert','вертикальн\\S+ лини\\S+( связи)?'],
   /* начертательная */
-  ['§rang','(?<!под )прям(ой|ого) уг(ол|ла|ле)(?! (с|к|между))'],['¢skat','лини\\S+ (наибольшего )?(ската|наклона)'],['¢half','середин\\S+'],
+  ['§rang','(?<!под )прям(ой|ого) уг(ол|ла|ле)(?! (с|к|между) )|(?<!под )прям(ой|ого) уг(ол|ла|ле)(?= (с|к|между) .*(вид[енн]|искаж|настоящ|натуральн))'],['¢skat','лини\\S+ (наибольшего )?(ската|наклона)'],['¢half','середин\\S+'],
   ['¢eq','равн(ы|а|о|ый|ая|ые)(?![а-я])'],['¢square','квадрат\\S*'],['¢pgram','паралл?ел+ограмм?\\S*|паралелограм\\S*'],
   ['§mu','(плоскост\\S+ )?мю'],['§rotplane','плоскост\\S+ вращения'],['¶5','(на )?(нов\\S+ )?pi5'],
   ['¢drawn','проводят|проводим|провожу|проводить'],
 ];
-const XCOMPILED=XLEX.map(([id,s])=>[id,new RegExp('(?<![a-zа-я0-9_])(?:'+s+')(?![a-zа-я0-9_])','g')]).concat(COMPILED);
+const comp=L=>L.map(([id,s])=>[id,new RegExp('(?<![a-zа-я0-9_])(?:'+s+')(?![a-zа-я0-9_])','g')]);
+const XCOMPILED=comp(XLEX.concat([['¢change','(тоже )?(поворачива|враща|крут)\\S+ся'],['§x','(?<=(параллельн\\S*|вдоль|перпендикулярн\\S*) )оси']])).concat(COMPILED);
+/* только инженерная графика: «плоскость разреза», «разрез» текущего шага, отверстие с прилагательным, полость */
+const IGCOMPILED=comp(XLEX.filter(e=>e[0]==='§asec'||e[0]==='§frsec'||e[0]==='§prosec').map(e=>[e[0],'(?<!плоскост\\S+ )(?:'+e[1]+')'])
+  .concat([['§secpl','(секущ\\S+ )?плоскост\\S+ (этого )?(разреза|сечения)( а а)?|секущ\\S+ плоскост\\S+'],['¢par3','профильн(ая|ую|ой)'],
+    ['§hole','((сквозн|квадратн|прямоугольн|треугольн|кругл|цилиндрич|призматич|центральн)\\S+ )+(отверсти|дырк|дырок|выемк|паз|вырез|окн)\\S*|((сферическ|шаров|внутренн)\\S+ )?полост\\S+']])).concat(comp(XLEX),comp([['§cutsec','(этот |сам )?разрез(а|у|ом)?']]),COMPILED);
 const XFILL=new Set(('основной основная основные основными обвожу обвел обвела обводят обвести провожу проведу рисую черчу начерчу строю убираем убираю убирает убирают убрана убран мысленно отрезаем разрезаю режу вращаю переношу переносим берем беру снимаю откладываю ставлю ставят '+
-  'фигуру фигура участок участки каждый каждая все заданную заданная заданной мм часть деталь детали разность для прямо у новом виду треугольником отрезком этом проекциях мне').split(' ').filter(w=>w!=='треугольником'&&w!=='отрезком'&&w!=='все'));
+  'фигуру фигура участок участки каждый каждая все заданную заданная заданной мм часть деталь детали разность для прямо у новом виду треугольником отрезком этом проекциях мне опустил опустила опускаю опустить сразу начертил начертила поставил поставила тоже').split(' ').filter(w=>w!=='треугольником'&&w!=='отрезком'&&w!=='все'));
 /* A′K′ читается базовой записью; с цифрами (A₄B₄, K₁K₂, A₀) — собираем здесь; μ — словом */
 const dzText=src=>String(src||'').replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/μ/g,' мю ')
   /* «M″N″» и «A′K′» — отрезок на этой проекции, а не две точки */
@@ -187,7 +192,7 @@ const dzText=src=>String(src||'').replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆
 
 /* реплика → тройка {ent, rel, val, amb, view, neg, flags} | null */
 function parse(src,x){ let s=prep(x?dzText(src):src); const ent=[], vals=[], amb=[], flags={}; let view=null, views=new Set(), neg=0;
-  for(const [id,re] of x?XCOMPILED:COMPILED) s=s.replace(re,m=>{ const kind=id[0], v=id.slice(1), w=m.trim(); if(/_v1$/.test(w)&&w!=='_v1') views.add(1); if(/_v2$/.test(w)&&w!=='_v2') views.add(2);
+  for(const [id,re] of x==='ig'?IGCOMPILED:x?XCOMPILED:COMPILED) s=s.replace(re,m=>{ const kind=id[0], v=id.slice(1), w=m.trim(); if(/_v1$/.test(w)&&w!=='_v1') views.add(1); if(/_v2$/.test(w)&&w!=='_v2') views.add(2);
     if(kind==='~'){ if(v==='neg') neg++; else flags[v]=true; }
     else if(kind==='¶') views.add(+v);
     else if(kind==='¤') vals.push(v);
@@ -264,7 +269,7 @@ function claim(r,u){ let e=r.ent.slice(), v=r.val.slice(); const has=x=>e.includ
 
 /* значения, исключающие друг друга */
 const EXCL=[['circle','ellipse','hyp','parab','seg','point','rect','spiral'],['line','circle','ellipse','hyp','parab','point','spiral','rect'],['lines','circle','ellipse','hyp','parab','point','spiral','rect'],['lines','curve'],
-  ['perp','par'],['perp1','par1'],['perp2','par2'],['perp1','perp2'],['int','skew'],['keep','change'],['ph','pf','sph'],['ph','pf','csph','esph'],['ph','perp1'],['true','distort'],['visible','hidden'],['ready','build'],['one','own'],['ruled','revol'],['curve','ruler','seg'],['n1','n2'],['par','int','skew'],['dz','dy'],['along','onept'],['par','incl'],['perp','incl'],['flat','sph','csph','esph'],['near','far'],['axout','topt'],['from1','from2'],['ontrue','onproj'],['fromsph','fromcylc'],['fromsph','fromtor'],['tri','circle','ellipse','lines','hyp','parab','point'],['coincide','skew'],['rtri','rect']];
+  ['perp','par'],['perp1','par1'],['perp2','par2'],['perp1','perp2'],['int','skew'],['keep','change'],['ph','pf','sph'],['ph','pf','csph','esph'],['ph','perp1'],['true','distort'],['visible','hidden'],['ready','build'],['one','own'],['ruled','revol'],['curve','ruler','seg'],['n1','n2'],['par1','par2','par3'],['par','int','skew'],['dz','dy'],['along','onept'],['par','incl'],['perp','incl'],['flat','sph','csph','esph'],['near','far'],['axout','topt'],['from1','from2'],['ontrue','onproj'],['fromsph','fromcylc'],['fromsph','fromtor'],['tri','circle','ellipse','lines','hyp','parab','point'],['coincide','skew'],['rtri','rect']];
 const excl=(a,b)=>a!==b&&EXCL.some(g=>g.includes(a)&&g.includes(b));
 /* «сферы» без уточнения — значение sph */
 const VALIAS={sphere:'sph'};
@@ -284,6 +289,14 @@ function lookup(c,u,facts){ const view=u.view;
     if(r===null) continue; if(res!==null&&res!==r) return {clash:true}; res=r; fact=fact||f; if(c.ent.length&&f.now) fact=f; }
   return res===null?null:{v:res, fact}; }
 
+/* прилагательное отверстия ↔ заголовок шага */
+const NAMED=[[/ квадратн/,/квадратн/i],[/ прямоугольн/,/прямоугольн/i],[/ треугольн/,/треугольн/i],[/ (кругл|цилиндрич)\S+ /,/Ø|цилиндр|кругл/i],[/ полост/,/полост/i],[/ выемк/,/выемк/i],[/ паз/,/паз/i],[/ вырез/,/вырез/i],[/ сквозн/,/сквозн|Ø/i]];
+/* ДЗ: «h плоскости α ∥ x» — плоскость для линии уровня не важна; «h и f проходят через K» — каждая по отдельности, вердикт общий */
+function retry(c,u,facts){ const e=c.ent;
+  if(/^(par|perp)$/.test(c.val)&&e.includes('x')&&e.length>2){ const w=e.filter(q=>!/^(alpha|beta|mu)$/.test(q)); if(w.length===2) return lookup({ent:w,val:c.val},u,facts); }
+  if(e.length===3&&/^(on|par|perp)$/.test(c.val)&&/ и /.test(u.src)){ const last=/^pt_|^x$/, tail=e.filter(q=>last.test(q)), head=e.filter(q=>!last.test(q)); if(tail.length===1){ const z=head.map(h=>lookup({ent:[h,tail[0]],val:c.val},u,facts)); if(z.every(y=>y&&!y.clash&&y.v===z[0].v)) return z[0]; } }
+  return null; }
+
 /* переспрос на конце («…, не так ли?», «…, нет?») — не отрицание: срезаем. «А не получается, что…» — ни да ни нет */
 const TAG=/[\s,;—–-]*не\s+(так|правда)\s+ли(?![а-яё])[\s,]*|[\s,;—–-]*(?<![а-яё])не\s+так(?=[\s?.!]*$)|\s*[,;—–-]\s*(да\s+не|не|нет)(?=[\s?.!]*$)/gi;
 const HEDGE=/(?<![а-яё])не\s+(значит|получается|выходит)(?![а-яё])/i, MODAL=/(?<![а-яё])(должн|обязан|обязательно|нужно|надо)/i;
@@ -291,11 +304,13 @@ const HEDGE=/(?<![а-яё])не\s+(значит|получается|выход�
 /* судья: → {v, fact, text} | null. ctx — что за задача (yn-facts.of) */
 function judge(src,C,k){ const facts=FACTS.of(C,k); if(!facts||!facts.length) return null;
   src=String(src||'').replace(TAG,' '); if(HEDGE.test(src)) return null;
-  const x=!!(C.site&&FACTS.NEWDZ[C.site.d]);
+  const x=C.site&&FACTS.NEWDZ[C.site.d]?C.site.d.slice(0,2):false;
   if(x&&/(?<![а-яё])нельзя(?![а-яё])/i.test(src)) return null;
   const u=parse(src,x); if(!u||u.neg>1||u.flags.or) return null;
   /* «ещё точки», «отрезок» — просьба или обрывок, а не утверждение: без предмета нужна связка («это отрезок») или творительный («отрезком») */
   if(!u.ent.length&&!u.vals.length&&u.view==null&&!/ (это|эта|этот|будет|будут|получ\S+|выйдет|выходит|верно|правда|да|взял\S*|беру|режу|провел\S*|начертил\S*|нарисовал\S*|сделал\S*) /.test(u.src)&&!u.amb.some(a=>/(ом|ем|ой|ью|ми)( |$)/.test(a.w))) return null;
+  /* «квадратное отверстие штриховой» — отвечаем только на шаге этого отверстия */
+  if(x==='ig'&&u.ent.includes('hole')&&NAMED.some(([w,t])=>w.test(u.src)&&!t.test(C.q.steps[k].title||''))) return null;
   let found=null;
   for(const r of readings(u)){ let val=r.val, ent=r.ent;
     /* «посредники — сферы»: тело в роли посредника — это значение */
@@ -303,12 +318,15 @@ function judge(src,C,k){ const facts=FACTS.of(C,k); if(!facts||!facts.length) re
     else if(val.length===0&&ent.includes('sphere')&&ent.includes('med')){ val=['sph']; ent=ent.filter(x=>x!=='sphere'); }
     /* «посредники тут плоскости?» — вид посредника */
     if(!val.length&&sameSet(ent,['med','plane'])){ val=['flat']; ent=['med']; }
+    if(x&&!val.length&&ent.length===2&&/^pt_/.test(ent.find(q=>/^pt_/.test(q))||'')&&/ на [a-z]{2} /.test(u.src)&&ent.some(q=>/^[a-z]{2}$/.test(q))) val=['on'];   /* «D на AK» */
+    if(x&&!val.length&&u.view!=null&&ent.includes('rang')) val=['true'];   /* «прямой угол сделал на плане» */
     if(!r.val.length&&u.amb.some(a=>a.v==='csph'||a.v==='esph')) continue;
     /* «с главного вида вертикальными линиями связи» — два утверждения: верно, только если верны оба */
     let two=null; if(x&&val.length===2&&val.some(v=>/^lc/.test(v))&&val.some(v=>/^from/.test(v))){ const q=val.map(v=>{ const c=claim({ent,val:[v]},u); return c&&lookup(c,u,facts); }); if(u.neg||q.some(y=>!y||y.clash)) continue; two=q.find(y=>!y.v)||q[0]; }
     const c=two?{ent,val:val[0]}:claim({ent,val},u); if(!c) continue;
+    if(x&&u.view==null&&/^(eq|one|true|square)$/.test(c.val)&&/(?<![а-яё])(на|в) (чертеж|проекци)/i.test(src)) continue;   /* равенство в пространстве не значит равенства проекций */
     /* «режу горизонтальными», «сферы с одним центром», «обвёл по лекалу» — предмет ясен из самого значения */
-    let z=two||lookup(c,u,facts); const by=!z&&!c.ent.length&&(/^(ph|pf|csph|esph)$/.test(c.val)?'med':/^(curve|ruler)$/.test(c.val)?'pts':null); if(by) z=lookup({ent:[by],val:c.val},u,facts);
+    let z=two||lookup(c,u,facts)||(x&&retry(c,u,facts)); const by=!z&&!c.ent.length&&(/^(ph|pf|csph|esph)$/.test(c.val)?'med':/^(curve|ruler)$/.test(c.val)?'pts':null); if(by) z=lookup({ent:[by],val:c.val},u,facts);
     if(!z&&c.ent.length===1&&c.ent[0]==='plane') z=lookup({ent:['med'],val:c.val},u,facts)||null; if(!z) continue; if(z.clash) return null;
     if((u.flags.only&&!z.fact.only)||(u.flags.alw&&!z.fact.all)||(u.flags.both&&!z.fact.both)) return null;
     if(found&&found.v!==z.v) return null; found=found||z; }
@@ -325,7 +343,8 @@ function loose(src){ let s=prep(src); const ent=[], amb=[]; let view=null;
   const bare=ent.length===0; for(const a of amb) if(AS_ENT[a]) ent.push(AS_ENT[a]); const E=[...new Set(ent.filter(x=>x!=='gbody'&&x!=='num'))]; return {bare, ent:E.length>1?E.filter(x=>x!=='path'):E, view}; }
 /* факты шага о предмете (все его слова есть в записи) на этой проекции */
 function about(ent,view,C,k){ if(!ent.length) return []; const L=(FACTS.of(C,k)||[]).filter(f=>!f.sub&&f.yes.length&&(view==null||f.views.includes(view))&&f.keys.some(key=>ent.every(x=>key.includes(x))));
-  return L.reverse().sort((a,b)=>(b.now?1:0)-(a.now?1:0)||(view==null?0:a.views.length-b.views.length)); }   /* поздние записи — про более поздний шаг */
+  const dull=f=>f.yes.includes('distort')?1:0;   /* «куда идёт» важнее, чем «длина искажена» */
+  return L.reverse().sort((a,b)=>dull(a)-dull(b)||(b.now?1:0)-(a.now?1:0)||(view==null?0:a.views.length-b.views.length)); }   /* поздние записи — про более поздний шаг */
 /* подлежащее реплики её же словами: «какие посредники брать?» → «посредники» */
 function words(src){ const out=[]; for(const w of String(src||'').split(/[^A-Za-zА-Яа-яЁё0-9₀-₉′″]+/)){ if(!w) continue; const u=loose(' '+w+' '); if(u.ent.length&&!/^(как|что|где|чем|по)$/i.test(w)) out.push(w); } return out.join(' '); }
 module.exports={words, loose, about, judge, parse, prep, readings, claim, excl, EXCL, FILL};
