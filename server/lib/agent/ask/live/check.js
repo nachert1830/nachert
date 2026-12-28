@@ -21,7 +21,17 @@ function written(C,FX,k){ const out=[]; for(let j=k;j>=0;j--){ const s=C.q.steps
 const nm=l=>l.replace(/ₓ/g,'x').replace(/[αβγ]/g,'');
 const say=(X,rel,Y)=>X+(rel==='⟂'?' перпендикулярна ':' параллельна ')+(Y==='x'?'оси x':Y);
 
+/* прямые уровня: на названной проекции решает она. ⟂ у горизонтали виден только на π₁, у фронтали — на π₂; вдоль оси x горизонталь идёт на π₂, фронталь — на π₁ */
+const LEVEL={h:{see:1, ax:2}, f:{see:2, ax:1}}, MARK=['','′','″'];
+function level(X,rel,Y){ for(const [a,b] of [[X,Y],[Y,X]]){ const L=LEVEL[bare(a)], p=prj(a); if(!L||!p||LEVEL[bare(b)]||rel==='—') continue;
+    if(b==='x'){ const ok=rel==='∥'&&p===L.ax; return {v:ok, text:(ok?'Да, верно: ':'Нет, неверно: ')+bare(a)+MARK[L.ax]+' параллельна оси x, а на другой проекции она наклонная.'}; }
+    if(rel==='⟂'&&p!==L.see&&(!prj(b)||prj(b)===p)) return {v:false, text:'Нет, неверно: на этой проекции прямой угол с '+(bare(a)==='h'?'горизонталью':'фронталью')+' искажён. Он виден на π'+(L.see===1?'₁':'₂')+': там '+say(bare(a)+MARK[L.see],'⟂',bare(b)+MARK[L.see])+'.'}; }
+  return null; }
 function relation(c,cx){ const {C,k,FX}=cx, G=geom(C,k); let {X,rel,Y}=c;
+  /* «f сверху», «h на фасаде» — проекция названа словами, а не штрихом */
+  const where=MEAN.parse(String(c.text||cx.text||'')).proj, mark=l=>where&&l!=='x'&&!prj(l)?l+MARK[where==='π₁'?1:2]:l;
+  X=mark(X); Y=mark(Y);
+  const lv=level(X,rel,Y); if(lv) return {v:lv.v, j:k, text:lv.text, used:[], why:'отношение: прямая уровня'};
   const cand=[X,Y]; /* штрихи забыли: «h перпендикулярно a» — ищем запись с теми же буквами */
   const W=written(C,FX,k), eq=(a,b)=>nm(a)===nm(b)||!prj(b)&&bare(nm(a))===bare(nm(b));
   const sx=l=>l==='x'?[[0,0],[1,0]]:segOf(G,l), a=sx(X), b=sx(Y);

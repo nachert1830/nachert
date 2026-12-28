@@ -3,7 +3,7 @@
    Общее для всех тем: что за вопрос → в каких фразах ответ → по каким словам их выбрать. «Да / нет» — только когда это доказывает фраза шага
    (отношение «h′ ⟂ n′» или правило RULES с опорной фразой). Будущие шаги не читаются; прошлый — только когда предмет есть лишь там. Моделей нет. */
 'use strict';
-const MEAN=require('./mean'), F=require('./facts'), S=require('./say');
+const MEAN=require('./mean'), F=require('./facts'), S=require('./say'), CL=require('./claims3');
 
 /* ── фразы шага ── */
 const NUM=[[/\s*(?:[=≈]\s*[\d]+(?:,\d+)?(?:·[A-Z]{2})?)+\s*(?:мм|°)?/g,''],[/\s*(?:на расстоянии\s+)?\d+(?:,\d+)?(?:–\d+)?\s*(?:мм|°)(?![а-яё])/g,''],[/\s*\((?:[zdyx]|z\s*)?\)/g,''],[/\s+([,.;:])/g,'$1']];
@@ -111,7 +111,7 @@ function reply(src,C,k,o){ if(C.site||!C.q.steps||!C.q.steps[k]||!C.q.steps[k].x
   /* подпись, которой на этом и прошлых шагах нет, — не наш вопрос (будущие шаги не раскрываем) */
   const known=new Set(); K.steps.forEach(s=>s.L.forEach(l=>l.w.forEach(w=>known.add(w)))); const about=[...W].filter(w=>known.has(w));
   const yn=(u.yn||/,[^,]{3,30}\?\s*$/.test(src))&&!/(^| )(или)( |$)/.test(q), qr=MEAN.norm(String(src).replace(/Δ/g,' дельта '));
-  if(yn&&!u.neg){ const c=relJudge(src,K)||(/(^| )(только|всегда|везде|любой|любую)( |$)/.test(q)?null:ruleJudge(qr,K)); if(c) return {intent:'claim', v:c.v, text:(c.v?'Да, верно. ':'Нет, неверно. ')+c.t}; }
+  if(yn&&!u.neg){ const p=CL.judge(u,qr,K), c=relJudge(src,K)||p&&{v:p.v, t:explain(p.line,K)}||(/(^| )(только|всегда|везде|любой|любую)( |$)/.test(q)?null:ruleJudge(qr,K)); if(c) return {intent:'claim', v:c.v, text:(c.v?'Да, верно. ':'Нет, неверно. ')+c.t}; }
   /* вопрос на «да / нет», который фразы шага не решают, — не наш: его сверит check.js */
   if(yn) return null;
   const sure=type&&/^(check|start|compass|connect)$/.test(type);
