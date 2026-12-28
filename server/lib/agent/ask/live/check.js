@@ -98,19 +98,25 @@ function agrees(said,r,k){ const a=low(said), e=low(r.t||''); if(r.j!=null&&r.j!
   if(REL.l.test(a)&&REL.p.test(e)&&!REL.p.test(a)&&!/паралл/.test(a)) return false;
   if(/сплошн/.test(a)&&/штрих/.test(e)&&!/(видим|снаружи|вне)/.test(a)) return false;
   return (String(said).match(LBL)||[]).every(l=>r.t.indexOf(l)>=0||r.t.indexOf(bare(l))>=0); }
+/* похожая фраза «ошибка» — ещё не та же ошибка: «Δy вместо Δz» — ошибся тот, кто взял Δy; «не под прямым углом» — кто сказал «не»; «всю одним типом» — кто сказал «всю» */
+function sameSlip(e,t){ const E=low(e).replace(/[δ]\s*([xyz])/g,'δ$1'), m=/(\S+) вместо (\S+)/.exec(E);
+  if(m){ const x=m[1].replace(/[^а-яa-z0-9δ]/g,'').slice(0,6), y=m[2].replace(/[^а-яa-z0-9δ]/g,'').slice(0,6); if(x&&y&&t.includes(y)&&!t.includes(x)) return false; }
+  if(/не под прям/.test(E)&&/прям\S* угл/.test(t)&&!/(^| )не /.test(t)) return false;
+  for(const q of [/(^| )(всю|все|всё|весь|целиком|одним|одну|один|одной)(?![а-я])/,/(^| )только(?![а-я])/,/на глаз/]) if(q.test(E)&&!q.test(t)) return false;
+  return true; }
 function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([123])(?=\s|[,.?!]|$)/g,(m,a,d)=>a+'π'+'₁₂₃'[d-1]).replace(/дельта\s*([xyz])/g,'δ$1'), D=uniq(F.words(t)).filter(w=>!STOP.test(w)), full=uniq(F.words(t)); if(D.length<2) return null;
   const DF=new Map(); FX.steps.forEach(s=>uniq(F.words(s.goal.concat(s.why,s.short,s.err,s.chk,s.how).join(' '))).forEach(w=>DF.set(w,(DF.get(w)||0)+1)));
   const wt=w=>DF.has(w)?Math.log(1+FX.n/DF.get(w))+0.3:0, tot=D.reduce((a,w)=>a+(wt(w)||0.7),0);
   const cov=s=>{ const S=new Set(F.words(s)); return D.reduce((a,w)=>a+(S.has(w)?wt(w)||0.7:0),0)/tot; };
   const wrong=[], right=[]; const J=[k]; for(let j=k-1;j>=0;j--) J.push(j);
-  J.forEach(j=>{ const s=FX.steps[j], p=j===k?0:-0.08; s.err.forEach(e=>wrong.push({s:cov(e)+p, t:e, j})); s.goal.concat(s.why,s.chk,s.short,s.how).forEach(e=>right.push({s:cov(e)+p, t:e, j})); });
+  J.forEach(j=>{ const s=FX.steps[j], p=j===k?0:-0.08; s.err.forEach(e=>{ if(sameSlip(e,t)) wrong.push({s:cov(e)+p, t:e, j}); }); s.goal.concat(s.why,s.chk,s.short,s.how).forEach(e=>right.push({s:cov(e)+p, t:e, j})); });
   /* сказано наоборот: «меньшую» там, где в шаге «большая»; «Δy» вместо «Δz»; не та проекция */
   const all=[]; J.forEach(j=>{ const s=FX.steps[j]; s.goal.concat(s.why,s.chk).forEach(e=>all.push({e, j, open:true})); s.short.concat(s.how).forEach(e=>all.push({e, j})); }); for(let j=k+1;j<FX.n;j++) FX.steps[j].goal.forEach(e=>all.push({e, j:k, open:true}));
   for(const [a,b] of ANT) for(const [x,y] of [[a,b],[b,a]]){ if(!x.test(t)||y.test(t)) continue; const R=D.filter(w=>!x.test(w)); if(!R.length) continue;
     /* сказано так же, как в самом шаге, — не «наоборот» */
     const covT=e=>{ const S=new Set(F.words(e)); return R.reduce((q,w)=>q+(S.has(w)?wt(w)||0.7:0),0)/R.reduce((q,w)=>q+(wt(w)||0.7),0); }; if(all.some(z=>x.test(low(z.e))&&covT(z.e)>=0.5)) continue; for(const z of all){ const e=low(z.e); if(!y.test(e)||x.test(e)) continue; const S=new Set(F.words(z.e)), c=R.reduce((q,w)=>q+(S.has(w)?wt(w)||0.7:0),0)/R.reduce((q,w)=>q+(wt(w)||0.7),0); if(R.filter(w=>S.has(w)).length>=1&&c>=0.5) wrong.push({s:0.35+0.5*c, t:null, j:z.j, ok:z.open?z.e:null}); } }
   /* ошибка следующих шагов — тоже предупреждение: студент забежал вперёд */
-  for(let j=k+1;j<FX.n;j++) FX.steps[j].err.forEach(e=>wrong.push({s:cov(e)-0.05, t:e, j:k}));
+  for(let j=k+1;j<FX.n;j++) FX.steps[j].err.forEach(e=>{ if(sameSlip(e,t)) wrong.push({s:cov(e)-0.05, t:e, j:k}); });
   (FX.mis||[]).forEach(e=>wrong.push({s:cov(e), t:F.tidy(e), j:k}));
   /* банк вопросов РК3: верный и неверные варианты — для открытых шагов */
   if(!C.site){ try{ const G=require('../../../rk3/tutor'), Q=(require('../../../rk3/gen').QS||{})[C.id]||{}, V=x=>typeof x==='function'?x(C.q):x; ['why','fin'].forEach(n=>{ const q=Q[n]; if(!q) return; const at=n==='fin'?FX.n-1:q.k!=null?V(q.k):k; if(at>k) return; const o=(V(q.o)||[]).map(F.strip), qq=F.strip(V(q.q)); if(/ошиб|неверн/i.test(qq)) return; o.slice(1).forEach(e=>wrong.push({s:cov(e)-0.05, t:null, j:k})); right.push({s:cov(o[0])-0.05, t:null, j:k}); }); }catch(e){} }
@@ -118,7 +124,9 @@ function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([1
   const ws=w.s+(neg?0.12:0), rs=r.s;
   if(ws>=0.4&&ws>rs+0.02&&(neg||w.s>=0.5)){ const jj=w.j==null?k:w.j, S=FX.steps[jj], e=w.t||(w.ok?null:S.err[0]), ok=w.ok||S.chk[0]||S.goal[0];
     return {v:false, j:jj, text:'Нет, так неверно'+(e?': это типичная ошибка. '+e:'.')+(ok?(w.ok?' Правильно так: ':' Проверь: ')+lcf(ok):''), used:[e,ok].filter(Boolean), why:'слова: ошибка '+ws.toFixed(2)+'/'+rs.toFixed(2)}; }
-  if(rs>=0.5&&rs>=ws+0.12&&!neg&&agrees(c.text,r,k)){ const S=FX.steps[r.j==null?k:r.j], y=r.t&&S.goal.concat(S.why,S.chk).indexOf(r.t)>=0?r.t:S.why[0]||S.goal[0]; return {v:true, j:r.j, text:'Да, верно, так и делают. '+y+(S.chk[0]&&S.chk[0]!==y?' Проверь себя: '+S.chk[0][0].toLowerCase()+S.chk[0].slice(1):''), used:[y,S.chk[0]].filter(Boolean), why:'слова: верно '+rs.toFixed(2)+'/'+ws.toFixed(2)}; }
+  /* «взял циркуль», «отрезок сделал покороче» — одно знакомое слово или незнакомая мера: подтверждать нечего */
+  const known=D.filter(w=>DF.has(w)), odd=/(^| )(по)(короче|длиннее|больше|меньше|выше|ниже|толще|тоньше|ближе|дальше)(?![а-я])/.test(t);
+  if(!odd&&known.length>=2&&rs>=0.5&&rs>=ws+0.12&&!neg&&agrees(c.text,r,k)){ const S=FX.steps[r.j==null?k:r.j], y=r.t&&S.goal.concat(S.why,S.chk).indexOf(r.t)>=0?r.t:S.why[0]||S.goal[0]; return {v:true, j:r.j, text:'Да, верно, так и делают. '+y+(S.chk[0]&&S.chk[0]!==y?' Проверь себя: '+S.chk[0][0].toLowerCase()+S.chk[0].slice(1):''), used:[y,S.chk[0]].filter(Boolean), why:'слова: верно '+rs.toFixed(2)+'/'+ws.toFixed(2)}; }
   return null; }
 
 /* «проверь мою точку» без координат: что снять линейкой и как прислать */

@@ -227,6 +227,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
   /* судья по фактам шагов (yn.js) поверх ответа любого пути: у ответа нет вердикта — даём свой; вердикт совпал — ответ не меняем; спорят — «да» и «нет» не говорим → новый текст | null */
   function yn(inp,r){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), y=YN.judge(String(inp.text||'').slice(0,300),C,k); if(!y) return null;
     const said=/^(Да|Нет)(?![а-яё])/i.exec(r.text); if(said&&(said[1].toLowerCase()==='да')===y.v&&(!y.fact.key||y.fact.key.test(r.text))) return null;
+    /* слова похожи на фразу шага (check.words) — догадка; записанный факт её сильнее */
+    if(said&&/^(Да, верно, так и делают|Нет, так неверно)/.test(r.text)&&(said[1].toLowerCase()==='да')!==y.v) return {text:ownLetters(y.text,C), v:y.v};
     const agree=said&&(said[1].toLowerCase()==='да')===y.v; if(agree) return {text:ownLetters(y.text,C), v:y.v};
     const t=said?'Прямо «да» или «нет» здесь не скажу — сверь с самим шагом. '+S.take(FX.steps[k].goal,1,300).join(' '):y.text;
     const g=M.guard(t,C,k,{steps:[{j:k, when:'now', rung:1, why:[y.fact.t,FX.steps[k].goal[0]]}], concept:null},inp.mode==='watch'?'watch':'try'); if(!g.text) return null;
@@ -278,7 +280,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     /* «как найти …?», а в ответе одна короткая фраза без действия — добавить следующую фразу цели */
     if(/^(а )?как /.test(q)&&r.text.length<60){ const s=sents.find(s=>/(находят|находим|строят|строим|берут|проводят)/.test(F.low(s))&&r.text.indexOf(s)<0); if(s) return out(r.text+' '+s,[s]); }
     /* объяснять заново — только когда вместо причины стоит предупреждение или обрубок: готовое объяснение шага не меняем */
-    if(/(^| )(почему|зачем)(?![а-я])/.test(q)&&(/^(Про это на шаге есть предупреждение|Так делать не надо)/.test(r.text)||r.text.length<60)) return pick(s=>WHY.test(s),WHY);
+    if(/(^| )(почему|зачем)(?![а-я])/.test(q)&&(/^(Про это на шаге есть предупреждение|Так делать не надо)/.test(r.text))) return pick(s=>WHY.test(s),WHY);
     if(a.live&&a.live.fact&&r.text.length>=80) return null;
     if(/(как(ую|ой) из двух|а втор(ую|ой) (почему|куда)|какую (точку )?(брать|выбрать))/.test(q)) return pick(s=>/(бери|берут|выбира)\S* /.test(s)&&/ближн|дальн|видим|вид[нд]/.test(s),/ближн|дальн/);
     const n=/сколько ([а-я]{4,})/.exec(q); if(n) return pick(s=>s.indexOf(n[1].slice(0,4))>=0&&/(^| )(одн|две|два|три|четыре|\d)/.test(s),/(^| )(две|два|три|четыре)( |$)/);

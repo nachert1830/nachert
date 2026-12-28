@@ -25,6 +25,7 @@ const LEX=[
   ['¢over','больше (чем )?(до )?((самой )?дальн\\S+( точк\\S+)?|rmax)'],
   /* пометки */
   ['~q','почему|зачем|как|где|куда|откуда|сколько|скока|какой|какая|какое|какую|какие|каким|какими|каком|чему|чем|кто|когда|если|что (такое|делать|это за)|чо'],
+  ['¢onept','только в (одной )?точке( pt_[a-z])?'],
   ['~or','или|либо'],['~only','только|лишь|исключительно'],['~alw','всегда|везде|любая|любой|любую|каждая|каждую'],['~both','обе|оба|обоих|обеих'],
   /* действие студента: докуда и откуда берут размер, на чём откладывают, чем переносят — те же значения, что и у фактов шага */
   ['~w','(от|с) оси симметрии|(на )?вид\\S* слева|слева|с центром [a-z]( _v1)?|(на|в) одном расстоянии'],
@@ -39,7 +40,7 @@ const LEX=[
   ['¢bylc','по (вертикальн\\S+ )?лини\\S+ связи|лини(ей|ями) связи'],
   ['¢ready','не (строил\\S*|строю|строим) (ее )?по точкам'],
   ['¤perp','прям(ой|ым) уг\\S+( (поставил\\S*|сделал\\S*|стоит))? между'],
-  ['§side','сторон(а|е|у|ой|ы|ам|ами)( [a-z]{2}(?![a-z]))?'],['§depth','глубин(а|у|ы|ой|ам|е)?'],['§width','ширин(а|у|ы|ой|е)?'],
+  ['§hole','(сквозн\\S+ )?(отверсти|дырк|дырок|выемк|паз)\\S*'],['§side','сторон(а|е|у|ой|ы|ам|ами)( [a-z]{2}(?![a-z]))?'],['§depth','глубин(а|у|ы|ой|ам|е)?'],['§width','ширин(а|у|ы|ой|е)?'],
   /* составные обороты, где внутри есть «не» */
   ['¢ready','(уже )?(не (надо|нужно) (ее )?(строить|искать|чертить)|(строить|искать|чертить) (ее )?не (надо|нужно|придется))'],
   ['¢keep','не (меняется|изменяется|двигается|смещается)|(остается|остаются) (той же|прежней|такой же|на месте|прежним|тем же)|сохраняется|неизменн\\S+'],
@@ -76,11 +77,11 @@ const LEX=[
   ['≈esph','эксцентрическ\\S+( (сфер|шар)\\S*)?|(сфер\\S*|шар\\S*) с (переменным|разными) центр\\S+'],
   ['≈ph','горизонтальн\\S+ (секущ\\S+ )?'+PL+'( уровня)?|(секущ\\S+ )?'+PL+' уровня горизонтальн\\S+|горизонтальн\\S+ (сечени|срез)\\S*|горизонтальн(ыми|ой)(?= *$)'],
   ['≈pf','(фронтальн|фасадн)\\S+ (секущ\\S+ )?'+PL+'( уровня)?|(фронтальн|фасадн)\\S+ (сечени|срез)\\S*|лыс(ка|ки|ку|ке|кой|ками|ок)'],
-  ['§pvertex','(секущ\\S+ )?'+PL+' (проходящ\\S+ )?через вершину( конуса)?|(секущ\\S+ )?'+PL+' вершины'],
+  ['§pvertex','(сечени\\S+|срез\\S*) (проходящ\\S+ )?через вершину( конуса)?|(секущ\\S+ )?'+PL+' (проходящ\\S+ )?через вершину( конуса)?|(секущ\\S+ )?'+PL+' вершины'],
   /* отношения */
   ['¤perp',PERP+'|'+PERP.replace('п[еи]рп','перп')+'|под прям(ым|ыми) уг\\S+|под (углом )?90( градус\\S*)?|90 градусов|поперек|прям(ой|ым) уг\\S+ (с|к)'],
   ['¤par',PAR+'(?!ы[йм] перенос)\\S*|вдоль|в (одном|ту же) (направлении|сторону) с'],
-  ['¤on','леж(ит|ат|ащ\\S+) (в плоскости|на|во|в)|принадлеж\\S+|находят?ся (в плоскости|на|в)|проход(ит|ят) (через|сквозь)|ид(ет|ут) (через|к)|через|на(?= оси i[12])|на(?= ((одной )?лини\\S+ связи|(оси|осях) (тора|конуса|цилиндра|шара|сферы))(?![а-я]))'],
+  ['¤on','леж(ит|ат|ащ\\S+) (в плоскости|на|во|в)|принадлеж\\S+|находят?ся (в плоскости|на|в)|проход(ит|ят) (через|сквозь)|ид(ет|ут) (через|к)|через|на(?= оси i[12])|на(?= (прямой )?[ab](?![a-zа-я0-9_]))|на(?= ((одной )?лини\\S+ связи|(оси|осях) (тора|конуса|цилиндра|шара|сферы))(?![а-я]))'],
   ['¢incl','(наклонен\\S*|под наклоном|наклонно)( к)?'],
   ['¢tangent','каса(ется|ются|тельно)(?![а-я])'],
   ['¢int','пересека\\S+|встреча\\S+'],
@@ -100,9 +101,9 @@ const LEX=[
   ['≈line','прям(ая|ой|ую|ые|ых) лини\\S+|прям(ая|ой|ую|ые|ых)'],
   /* значения: свойства */
   ['¢ready','уже (\\S+ )?(есть|дана|дан|даны|готов\\S*|имеется|задана|построена|нарисована|получилась|известна)|готов\\S*|уже (есть|дана|дан|готов\\S*|имеется|задана)|имеется|задана|дана'],
-  ['¢build','(надо|нужно|придется) (ее )?(строить|чертить|искать)|(строим|строить) (ее )?по точкам|еще (строить|не готова)'],
+  ['¢build','(надо|нужно|придется) (ее )?(строить|чертить|искать)|(строим|строить) (ее )?по точкам|(?<=(?<![а-я])стро(ю|им|ил|ила|ить) (\\S+ ){0,4})по точкам|еще (строить|не готова)'],
   ['¢visible','видим(ая|ой|ую|а|о|ы)(?![а-я])|сплошн\\S+( лини\\S+)?|видн(а|о|ы)|виден|видна'],
-  ['¢vert','вертикальн(а|ая|ой|о|ый|ую|ы|ые)(?![а-я])|отвесн\\S+'],
+  ['¢vert','вертикальн(а|ая|ой|о|ый|ую|ы|ые|ым|ыми)(?![а-я])|отвесн\\S+'],
   ['≈hor','горизонтальн(а|ая|ой|о|ый|ую|ы|ые|ым|ыми)(?![а-я])'],
   ['≈horw','по горизонтали|горизонтал(ь|и|ью|ей|ям|ями)'],
   ['≈front','фронтал(ь|и|ью|ей|ями)|фронтальн(а|ая|ой|ую|ы|ые|ый|ым|ыми)(?![а-я])'],
@@ -209,13 +210,16 @@ function claim(r,u){ let e=r.ent.slice(), v=r.val.slice(); const has=x=>e.includ
   if(v.length!==1) return null;
   /* «посредник фронтальный» — вид посредника, а не положение прямой */
   if(has('med')&&(v[0]==='par1'||v[0]==='par2')&&!e.some(x=>/^pi/.test(x))) v=[v[0]==='par1'?'ph':'pf'];
+  /* «для полусферы и тора взял горизонтальную» — вид посредника для пары тел */
+  if((v[0]==='par1'||v[0]==='par2')&&e.length>1&&e.every(x=>/^(cone|icone|cyl|icyl|torus|sphere|prism|flare)$/.test(x))) v=[v[0]==='par1'?'ph':'pf'];
+  if(has('vertex')&&e.some(x=>/^pt_/.test(x))) drop('vertex');
   /* «плоскость (h, f)» — это плоскость, заданная h и f, а не сами прямые */
   if(has('plane')&&has('h')&&has('f')){ drop('plane','h','f'); e.push('hf'); }
   if(e.length>1) e=e.filter(x=>x!=='gbody');
   return {ent:e, val:v[0]}; }
 
 /* значения, исключающие друг друга */
-const EXCL=[['circle','ellipse','hyp','parab','seg','point','rect','spiral'],['line','circle','ellipse','hyp','parab','point','spiral','rect'],['lines','circle','ellipse','hyp','parab','point','spiral','rect','curve'],
+const EXCL=[['circle','ellipse','hyp','parab','seg','point','rect','spiral'],['line','circle','ellipse','hyp','parab','point','spiral','rect'],['lines','circle','ellipse','hyp','parab','point','spiral','rect'],['lines','curve'],
   ['perp','par'],['perp1','par1'],['perp2','par2'],['perp1','perp2'],['int','skew'],['keep','change'],['ph','pf','sph'],['ph','pf','csph','esph'],['ph','perp1'],['true','distort'],['visible','hidden'],['ready','build'],['one','own'],['ruled','revol'],['curve','ruler','seg'],['n1','n2'],['par','int','skew'],['dz','dy'],['along','onept'],['par','incl'],['perp','incl'],['flat','sph','csph','esph'],['near','far'],['axout','topt'],['from1','from2'],['ontrue','onproj'],['fromsph','fromcylc'],['fromsph','fromtor'],['tri','circle','ellipse','lines','hyp','parab','point'],['coincide','skew'],['rtri','rect']];
 const excl=(a,b)=>a!==b&&EXCL.some(g=>g.includes(a)&&g.includes(b));
 /* «сферы» без уточнения — значение sph */
@@ -226,10 +230,13 @@ const sameSet=(a,b)=>a.length===b.length&&b.every(x=>a.includes(x));
 function matches(ent,f){ if(!ent.length) return f.focus; if(f.sub) return ent.every(x=>f.sub.includes(x)||/^(pt_[a-z]|num|[a-wyz][0-9]|[a-z]{2})$/.test(x)); return f.keys.some(k=>sameSet(ent,k)); }
 function lookup(c,u,facts){ const view=u.view;
   const vis=f=>view==null?f.views.includes('-'):f.views.includes(String(view))||f.views.includes('*');
+  facts=facts.filter(f=>!f.need||f.need.test(u.src));   /* факт о типе линии отвечает только на вопрос о линии */
   let L=facts.filter(f=>vis(f)&&matches(c.ent,f));
   if(!L.length&&c.ent.length){ const e=c.ent.filter(x=>!WRAP.includes(x)); if(e.length&&e.length<c.ent.length) L=facts.filter(f=>vis(f)&&matches(e,f)); }
   let res=null, fact=null;
   for(const f of L){ let r=null; if(f.yes.includes(c.val)) r=true; else if(f.no.includes(c.val)||f.yes.some(y=>excl(y,c.val))) r=false;
+    /* «а вертикальной можно?» — спросили о замене: «нет» только если она прямо названа неверной */
+    if(r===false&&/ (можно|годится|подойдет|подходит|пойдет|сойдет) /.test(u.src)&&/^perp|^par/.test(c.val)&&!f.no.includes(c.val)) r=null;
     if(r===null) continue; if(res!==null&&res!==r) return {clash:true}; res=r; fact=fact||f; if(c.ent.length&&f.now) fact=f; }
   return res===null?null:{v:res, fact}; }
 
@@ -242,7 +249,7 @@ function judge(src,C,k){ const facts=FACTS.of(C,k); if(!facts||!facts.length) re
   src=String(src||'').replace(TAG,' '); if(HEDGE.test(src)) return null;
   const u=parse(src); if(!u||u.neg>1||u.flags.or) return null;
   /* «ещё точки», «отрезок» — просьба или обрывок, а не утверждение: без предмета нужна связка («это отрезок») или творительный («отрезком») */
-  if(!u.ent.length&&!u.vals.length&&u.view==null&&!/ (это|эта|этот|будет|будут|получ\S+|выйдет|выходит|верно|правда|да) /.test(u.src)&&!u.amb.some(a=>/(ом|ем|ой|ью|ми)( |$)/.test(a.w))) return null;
+  if(!u.ent.length&&!u.vals.length&&u.view==null&&!/ (это|эта|этот|будет|будут|получ\S+|выйдет|выходит|верно|правда|да|взял\S*|беру|режу|провел\S*|начертил\S*|нарисовал\S*|сделал\S*) /.test(u.src)&&!u.amb.some(a=>/(ом|ем|ой|ью|ми)( |$)/.test(a.w))) return null;
   let found=null;
   for(const r of readings(u)){ let val=r.val, ent=r.ent;
     /* «посредники — сферы»: тело в роли посредника — это значение */
@@ -252,7 +259,9 @@ function judge(src,C,k){ const facts=FACTS.of(C,k); if(!facts||!facts.length) re
     if(!val.length&&sameSet(ent,['med','plane'])){ val=['flat']; ent=['med']; }
     if(!r.val.length&&u.amb.some(a=>a.v==='csph'||a.v==='esph')) continue;
     const c=claim({ent,val},u); if(!c) continue;
-    const x=lookup(c,u,facts); if(!x) continue; if(x.clash) return null;
+    /* «режу горизонтальными», «сферы с одним центром», «обвёл по лекалу» — предмет ясен из самого значения */
+    let x=lookup(c,u,facts); const by=!x&&!c.ent.length&&(/^(ph|pf|csph|esph)$/.test(c.val)?'med':/^(curve|ruler)$/.test(c.val)?'pts':null); if(by) x=lookup({ent:[by],val:c.val},u,facts);
+    if(!x&&c.ent.length===1&&c.ent[0]==='plane') x=lookup({ent:['med'],val:c.val},u,facts)||null; if(!x) continue; if(x.clash) return null;
     if((u.flags.only&&!x.fact.only)||(u.flags.alw&&!x.fact.all)||(u.flags.both&&!x.fact.both)) return null;
     if(found&&found.v!==x.v) return null; found=found||x; }
   if(!found) return null;
