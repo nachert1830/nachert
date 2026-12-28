@@ -9,7 +9,7 @@
 const primes=t=>String(t||'').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+(?:(?:два|двойной|дважды|2)\s+штрих(?:а|ов)?|штрих\s+штрих)(?![а-яё])/gi,'$1″').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+штрих(?![а-яё])/gi,'$1′');
 const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), ACTS=require('./acts'), CMP=require('./compare'), SITE=require('./site'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
-const CLAIM=require('./wbclaim'), DZF=require('./dzfacts'), FW=require('./follow'), ELEM=require('./elem'), WBP=require('./wbproj'), YN=require('./yn');
+const CLAIM=require('./wbclaim'), DZF=require('./dzfacts'), FW=require('./follow'), ELEM=require('./elem'), WBP=require('./wbproj'), YN=require('./yn'), POINT=require('./point');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
 const dash=c=>{ const t=String(c.text||'').trim(); return c.title.replace(/\s*\(.*\)$/,'')+' — '+F.dot(S.lc(t)); };
 const short=t=>{ const s=S.lc(first(t)).replace(/[.!?…]+$/,'').replace(/^(.{16,}?):\s.*$/,'$1'); if(s.length<=90) return s; const c=s.slice(0,90).split(/[,:;—(]/); return (c.length>1&&c[0].length>=20?c[0]:s.slice(0,90).replace(/\s+\S*$/,'')).trim(); };
@@ -230,6 +230,14 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     const t=said?'Прямо «да» или «нет» здесь не скажу — сверь с самим шагом. '+S.take(FX.steps[k].goal,1,300).join(' '):y.text;
     const g=M.guard(t,C,k,{steps:[{j:k, when:'now', rung:1, why:[y.fact.t,FX.steps[k].goal[0]]}], concept:null},inp.mode==='watch'?'watch':'try'); if(!g.text) return null;
     keep(String(inp.sid||'anon'),FX.key+'|'+k,g.text); return {text:ownLetters(g.text,C), v:said?null:y.v}; }
+  /* ответ по делу (point.js) поверх ответа любого пути: тот не о вопросе, а на шаге есть фраза о нём → новый текст | null */
+  function point(inp,r){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), text=String(inp.text||'').slice(0,300), a=r.ui&&r.ui.ask||{}, L0=a.live||{};
+    if(/^(give|off|where|ack|next|value)$/.test(L0.act||'')||/^(answer|off)$/.test(a.intent||'')||/^(refuse|given)$/.test(a.do||'')||/^(greet|meta)$/.test(r.intent||'')) return null;
+    const d=understand(text,C,k,null), h=hist.get(String(inp.sid||'anon'),FX.key+'|'+k), again=!!(h&&h.L.length>1);   /* talk уже записал эту реплику: больше одной — разговор идёт */
+    if(again&&FW.isFollow(text)||/^(re|give|off|where|ack|next)$/.test(d.act)||d.named||d.badStep||d.claim&&d.claim.kind==='coord') return null;
+    const y=POINT.find(text,FX,k,{text:r.text, fact:!!L0.fact, concept:a.do==='concept'||L0.act==='concept', step:L0.step, again}); if(!y) return null;
+    const g=M.guard(y.text,C,k,{steps:[{j:y.j, when:y.j<k?'past':'now', rung:Math.max(1,r.rung|0), why:y.used}], concept:null},inp.mode==='watch'?'watch':'try'); if(!g.text||g.text.replace(/\s+/g,'').length<y.text.replace(/\s+/g,'').length*0.9) return null;
+    keep(String(inp.sid||'anon'),FX.key+'|'+k,g.text); return {text:ownLetters(g.text,C), j:y.j}; }
   const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k)||!!judged(text,C,k);
-  return {sure, yn, talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
+  return {sure, yn, point, clean:POINT.clean, talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
 module.exports={create};
