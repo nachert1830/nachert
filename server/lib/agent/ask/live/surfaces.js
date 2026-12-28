@@ -13,6 +13,10 @@ function ng4Kit(){ if(kit!==null) return kit; kit=false; try{ const src=f=>fs.re
 const DIRS=[]; for(const x of [-1,0,1]) for(const y of [-1,0,1]) for(const z of [-1,0,1]) if(x||y||z){ const l=Math.hypot(x,y,z); DIRS.push([x/l,y/l,z/l]); }
 /* до границы тела не дальше tol: вокруг точки есть и «внутри», и «снаружи» */
 function probe(B,p,tol){ let inn=!!B.inside(p), out=!inn; for(const r of [tol/2,tol]) for(const d of DIRS){ const q=[p[0]+d[0]*r,p[1]+d[1]*r,p[2]+d[2]*r]; if(B.inside(q)) inn=true; else out=true; if(inn&&out) return 'on'; } return inn?'in':'out'; }
+/* поверхности в этом месте и правда пересекаются: рядом есть и «в первом, но не во втором», и «во втором, но не в первом».
+   Общая плоскость основания или касание этого не дают — там «лежит на обеих» ещё не значит «на линии» */
+const FINE=[]; for(let i=0;i<60;i++){ const z=1-2*(i+0.5)/60, r=Math.sqrt(1-z*z), a=i*2.399963; FINE.push([r*Math.cos(a),r*Math.sin(a),z]); }
+function crossed(A,B,p){ let ab=false, ba=false; for(const r of [TOL*0.6,TOL*1.3]) for(const d of FINE){ const q=[p[0]+d[0]*r,p[1]+d[1]*r,p[2]+d[2]*r], a=!!A.inside(q), b=!!B.inside(q); if(a&&!b) ab=true; if(b&&!a) ba=true; if(ab&&ba) return true; } return false; }
 const memo=new Map();
 /* ДЗ 4, вариант n → {bodies:{название:тело+ok}, pairs:[{a, b, k — первый шаг пары}], center} */
 function ng4(n){ if(memo.has(n)) return memo.get(n); let out=null; const K=ng4Kit(), v=PK.pack('ng4').variants[n];
@@ -27,7 +31,7 @@ function ng4(n){ if(memo.has(n)) return memo.get(n); let out=null; const K=ng4Ki
 /* где точка относительно пары: {a, b: лежит ли на поверхности, deep: утонула в третьем теле} или null — уравнения не проверены */
 function onPair(G,pair,p){ const A=G.bodies[pair.a], B=G.bodies[pair.b]; if(!A.ok||!B.ok) return null;
   const a=probe(A,p,TOL)==='on', b=probe(B,p,TOL)==='on';
-  return {a, b, A, B, deep:a&&b&&Object.values(G.bodies).some(C=>C!==A&&C!==B&&probe(C,p,TOL)==='in')}; }
+  return {a, b, A, B, cross:a&&b&&crossed(A,B,p), deep:a&&b&&Object.values(G.bodies).some(C=>C!==A&&C!==B&&probe(C,p,TOL)==='in')}; }
 /* ДЗ 5: прямая AB из условия и поверхность типа варианта (вместе с основаниями) */
 let v5=null;
 const seg=(a,b,p)=>{ const u=[0,1,2].map(i=>b[i]-a[i]), w=[0,1,2].map(i=>p[i]-a[i]), L=u.reduce((s,x)=>s+x*x,0), t=w.reduce((s,x,i)=>s+x*u[i],0)/L; return Math.hypot(...w.map((x,i)=>x-t*u[i])); };
