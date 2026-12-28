@@ -331,8 +331,22 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* «проверь меня» без чертежа просит написать, что начерчено, — добавить, что можно и опрос */
   function invite(inp,r){ if(!/(проверь|чекни|сверь)\s+меня/i.test(String(inp.text))||!/напиши/i.test(r.text)||!LV.quiz.has(inp.C,inp.k|0,inp.mode==='watch'?'watch':'try')) return;
     r.text+=' Или напиши «погоняй меня» — задам вопрос по этому шагу.'; if(r.ui) r.ui.text=r.text; }
+  /* вопрос о ходе работы (live/coach.js): план, что сделано, что получится, с чего начать, главное, защита, РК, запомнить, проще, спасибо. Ступень лестницы не двигаем; прочее — null */
+  const coached=new Map();
+  async function coachTurn(inp){ const C=inp.C, k=inp.k|0, sid=inp.sid, key=String(sid||'anon')+'|'+(C.site?C.site.t:C.q.type+'.'+C.q.seed)+'|'+k;
+    const got=require('./live/coach').match(PII.scrub(String(inp.text).slice(0,300)),C,k,{last:coached.get(key)}); if(!got||got.bare&&!coached.has(key)&&LV.lastText(String(sid||'anon'),LV.F.of(C).key+'|'+k).length){ coached.delete(key); return null; }   /* голое «а проще» — о прошлом ответе */
+    const F=X.facts(C,k), cx=await ctxOf(sid,C,k,F), rung=Math.max(0,cx.prev), g=L.guard(got.text,Object.assign({},L.permit(C,k,rung,{mode:'try'}),{hidden:[]}),{});   /* план и названия шагов — не подсказка: режем только ответ задачи */
+    if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return null;
+    if(coached.size>2000) coached.clear(); coached.set(key,got.kind);
+    const decision_id=did(), DO='build', u={intent:'explain', fu:null, rep:false, strat:'plain', slots:{}, q:String(inp.text), plan:null, cands:[]}, f=IN.finish(sid||'anon',u,{direct:true, text:got.text, do:DO, regen:()=>({text:got.text, variants:[]})},ictx(C,k));
+    const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:got.text, hl:UI.marks(got.text,ictx(C,k).labels)});
+    ui.buttons=[LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))],'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+    ui.ask={intent:'concept', do:DO, conf:1, topic:null, coach:got.kind};
+    LV.keep(String(sid||'anon'),LV.F.of(C).key+'|'+k,got.text); if(memo&&sid) await memo.put(sid,C,k,{j:null, do:'t3'});
+    if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'explain', do:'explain', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
+    return {text:got.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'concept', decision:'coach', conf:1, do:DO, why:'coach:'+got.kind, topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, coach:got.kind, leaks:[]}}; }
   /* живая модель там, где правила ответили не о том (live/mind.js, AGENT_MIND); её провал — ответ правил без изменений */
-  async function turn(inp){ let sym=null, wi=null; if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp)||await subjectTurn(inp); if(q) return q; sym=symptomOf(inp); wi=require('./live/whatif').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); }catch(e){ sym=null; wi=null; if(process.env.AGENT_LIVE_DEBUG) throw e; } }
+  async function turn(inp){ let sym=null, wi=null; if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await coachTurn(inp)||await quizTurn(inp)||await subjectTurn(inp); if(q) return q; sym=symptomOf(inp); wi=require('./live/whatif').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); }catch(e){ sym=null; wi=null; if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
     if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(retold(inp,r)) return r; if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); invite(inp,r);
       if(sym){ const said=!/^Прямо «да» или «нет»/.test(r.text)&&(done&&r.trace.yn!=null||/^(Да|Нет)(?![а-яё])/.test(r.text)), clash=sym.v==='ok'&&/^Нет(?![а-яё])/.test(r.text)||(sym.v==='err'||sym.v==='dep')&&/^Да(?![а-яё])/.test(r.text); /* спорим с «да/нет» только на жалобу о своём листе: «плоскость режет по эллипсу?» — вопрос по факту, его не трогаем */
