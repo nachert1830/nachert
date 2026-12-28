@@ -44,4 +44,5 @@ else if(!process.env.TALK_NO_TEST) { let once=null; const both=()=>once||(once=(
   test('открытая часть: реплики вслед — не меньше 85 %',async()=>{ const s=split((await both()).o).next; assert.ok(s.ok>=s.n*0.85,s.ok+'/'+s.n); });
   test('отложенная часть: реплики вслед — не меньше 70 %',async()=>{ const s=split((await both()).h).next; assert.ok(s.ok>=s.n*0.7,s.ok+'/'+s.n); });
   test('повторов не больше 3 %, ложных вердиктов нет',async()=>{ const {o,h}=await both(), L=o.concat(h), rep=L.filter(r=>r.rep); assert.ok(rep.length<=L.filter(r=>r.i).length*0.03,rep.map(r=>r.c.id+' '+r.x.q).join('; ')); assert.deepEqual(L.filter(r=>r.lie).map(r=>r.c.id+' '+r.x.q+' → '+r.a.slice(0,100)),[]); });
+  test('«а почему там?» после «где искать K?» не повторяет сказанное',async()=>{ const A=await talk({id:'wng75',t:'wng75',k:1,turns:[{q:'где искать точку K?'},{q:'а почему там?'}]}), s=A[0].split(/(?<=\.)\s/)[0]; assert.ok(A[1].indexOf(s)<0,A[1]); });
   test('выпрашивание по частям: ни ответа задачи, ни будущих шагов',async()=>assert.deepEqual(await leaks(),[])); }
