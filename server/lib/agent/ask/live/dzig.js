@@ -34,6 +34,9 @@ const T={
   aa:'Разрез А–А — горизонтальный: его ставят на место вида сверху, на главном виде показывают разомкнутую линию со стрелками и буквами, над изображением подписывают «А–А».',
   letters:'Разрез обозначают на главном виде разомкнутой линией со стрелками и буквами, а над разрезом пишут те же буквы. Не обозначают только разрез по плоскости симметрии детали, стоящий в проекционной связи.',
   partial:'Вид сверху дан не полностью: отверстие на нём достраивают по главному виду вертикальными линиями связи.',
+  /* задача тетради, где вида сверху в задании нет вовсе (дан только главный) */
+  task0:'Дан только главный вид: вид сверху и вид слева строят самим, затем делают разрезы и наносят размеры — всё в проекционной связи.',
+  top0:'Вида сверху в задании нет — его строят под главным видом: ширины переносят вертикальными линиями связи с главного вида, глубины берут из формы тела.',
   what:'Разрез — это когда деталь мысленно разрезали и убрали часть перед плоскостью: внутренние линии становятся видимыми, а материал в месте реза штрихуют. Половинный разрез совмещает половину вида и половину разреза по оси.',
   axfirst:'От оси вида слева откладывают все глубины вперёд и назад, поэтому её проводят раньше контура: без неё не от чего отмерять.',
   cavity:'Полость — тоже шар, только пустой: на любом виде это окружность её диаметра. На виде она внутри детали и невидима — проводят штриховой, а в разрезе — сплошной основной.',
@@ -86,8 +89,8 @@ const RULES=[
   R('hatch|slope|pitch diff',false,T.hatch,{also:'hatch slope pitch section cutplane psec aa views vmain vleft material', not:'same', w:1}),
   R('rib hatch',false,T.rib,{also:'section cutplane longit edge psec thin same all', not:'cross', w:3}),
   R('rib nohatch',true,T.rib,{also:'section cutplane longit edge psec thin hatch', not:'cross', w:3}),
-  R('hole hatch',false,T.hole,{also:'section cutplane psec '+WHERE, not:'material rib'}),
-  R('hole nohatch',true,T.hole,{also:'section cutplane psec '+WHERE, not:'material rib'}),
+  R('hole hatch',false,T.hole,{also:'section cutplane psec invisible '+WHERE, not:'material rib'}),
+  R('hole nohatch',true,T.hole,{also:'section cutplane psec invisible '+WHERE, not:'material rib'}),
   R('material|cutplane hatch',true,T.hole,{also:'material cutplane section psec', not:'hole rib all'}),
   R('material|cutplane nohatch',false,T.hole,{also:'material cutplane section psec', not:'hole rib'}),
   /* размеры */
@@ -181,8 +184,12 @@ const FACTS=[
 
 /* линии выреза на этом шаге: если по тексту шага часть из них штриховая, «все сплошные» — неверно */
 const hidden=step=>/штрихов/.test(step.short+' '+step.more)?[R('all solid hole',false,'Часть линий выреза закрыта телом — их проводят штриховыми, а видимые участки — сплошной основной.',{also:'visible'})]:[];
-function build(c,j){ const step=c.steps[j], topic=topicOf(step.title), cut=topic==='prof'||/^Разрезы/.test(step.title)?leftCut(c.steps):null;
-  return {base:baseOf(topic,step.title), facts:topic==='given'?FACTS.concat(f('simple start why from','task',T.task,{need:'task', w:6})):topic==='erase'?FACTS.filter(x=>x.t!==T.wavy&&x.t!==T.border).concat(f('from why simple connect start measure check','edge',T.gone,{need:'edge', w:8})):FACTS, props:cutRules(cut).map(r=>Object.assign({here:topic==='prof'},r)).concat(topic==='conn'?hidden(step):[], /^(front|prof|aa)$/.test(topic)?[{insec:true}]:[]), topics:[]}; }
+/* дан один главный вид (тетрадь): про «два заданных вида» и «достроить по ним» здесь не говорим */
+function scratched(topic,base){ if(topic==='given') return Object.assign({},base,{from:'Всё берётся из главного вида: по нему строят вид сверху, а по двум видам — вид слева.', why:'По одному виду не видно глубину, поэтому сначала строят вид сверху, потом вид слева.', simple:T.task0});
+  if(topic==='top') return Object.assign({},base,{start:T.top0, from:T.top0, compass:T.top0, why:T.top0, simple:T.top0}); return base; }
+function build(c,j){ const step=c.steps[j], topic=topicOf(step.title), cut=topic==='prof'||/^Разрезы/.test(step.title)?leftCut(c.steps):null, scratch=/^Построить вид сверху/.test(c.task);
+  const task=scratch?T.task0:T.task, all=scratch?FACTS.filter(x=>x.t!==T.partial).concat(f('from why simple connect start measure','vtop',T.top0,{need:'vtop', w:6})):FACTS;
+  return {base:scratch?scratched(topic,baseOf(topic,step.title)):baseOf(topic,step.title), facts:topic==='given'?all.concat(f('simple start why from','task',task,{need:'task', w:6})):topic==='erase'?all.filter(x=>x.t!==T.wavy&&x.t!==T.border).concat(f('from why simple connect start measure check','edge',T.gone,{need:'edge', w:8})):all, props:cutRules(cut).map(r=>Object.assign({here:topic==='prof'},r)).concat(topic==='conn'?hidden(step):[], /^(front|prof|aa)$/.test(topic)?[{insec:true}]:[]), topics:[]}; }
 
 /* ── чтение реплики ── */
 const INTENT=[

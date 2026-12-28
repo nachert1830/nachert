@@ -1,4 +1,4 @@
-/* Карта действий шага (ДЗ 1–6): на конкретный вопрос о шаге — конкретный ответ, а не пересказ текста шага.
+/* Карта действий шага (ДЗ 1–6 и рабочая тетрадь): на конкретный вопрос о шаге — конкретный ответ, а не пересказ текста шага.
    Восемь вопросов: циркуль, что соединять, с чего начать, откуда точка, почему, «проще», как проверить, «я сделал так, верно?».
    Всё о варианте — из пакета шагов (server/lib/tutor): тела, посредники, точки шага. Координат, длин и углов ответа здесь нет, только числа условия.
    find(src, C, k) → {intent, v, text} | null (вопрос не распознан уверенно — отвечает прежний путь). card(C, k) — вся карта шага. Моделей нет. */
@@ -6,8 +6,13 @@
 const PK=require('../../../tutor/pack');
 const DZ={ng1:require('./acts1'), ng2:require('./acts2'), ng3:require('./acts3'), ng4:require('./acts4'), ng5:require('./acts5')};
 /* инженерная графика: одна карта на ДЗ 3–6 */
-const IG=require('./dzig'); ['ig3','ig4','ig5','ig6'].forEach(d=>DZ[d]=IG);
-const QA=require('./qa'), MEAN=require('./mean'), RK3=require('./rk3');
+const IG=require('./dzig'); ['ig3','ig4','ig5','ig6','wb-ig'].forEach(d=>DZ[d]=IG);
+/* рабочая тетрадь: инженерная графика (wig7…11) — та же карта, что у ДЗ; начерт (wng68…89) — своя, по темам шагов */
+DZ['wb-ng']=require('./wbng');
+const QA=require('./qa'), MEAN=require('./mean'), RK3=require('./rk3'), TERMS=require('./terms');
+/* тетрадь: отношение названной подписи («t′ перпендикулярна оси x») проверяют координаты (check.js), «что такое след плоскости» отвечает словарь курса */
+const PRIMED=/(^|[^A-Za-zА-Яа-я])[A-Za-z][₀-₉0-9]*[αβγ]?[′″']/, REL=/перпенд|паралл|прям\S+ угл|⟂|∥|совпад/i, DEFQ=/что такое|что это|это что|это какие|что значит/i;
+const notCard=src=>PRIMED.test(src)&&REL.test(src)||DEFQ.test(src)&&!!TERMS.find(String(src).replace(DEFQ,' ').replace(/(^|\s)(а|вообще|вобще|такое|это)(?=\s|$|\?)/gi,' ').replace(/[?!.]/g,' ').trim());
 
 const SUB='₀₁₂₃₄₅₆₇₈₉';
 const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[₀-₉]/g,c=>SUB.indexOf(c)).replace(/ℓ/g,'l').replace(/γ/g,' гамма ').replace(/ₜ/g,'t').replace(/π₁|π1|п1(?![0-9])/g,' план ').replace(/π₂|π2|п2(?![0-9])/g,' фасад ').replace(/[′″‴'"]/g,'').replace(/[^а-яa-z0-9∩]+/g,' ').trim();
@@ -54,6 +59,7 @@ function find(src,C,k){ const K=card(C,k); if(!K) return null; let i=intent(src)
 /* живой вопрос о шаге: факт под намерение и предмет (mean.js) → прежние восемь вопросов (find) → уточнение с вариантами. Шаг назван номером — не сюда. */
 function reply(src,C,k,o){ const hf=require('./check').hf(src); if(hf) return {intent:'claim', v:false, text:hf};
   if(C&&!C.site) return RK3.reply(src,C,k,o); const K=card(C,k); if(!K) return null; const q=MEAN.norm(src);
+  if(C.site.kind==='wb'&&notCard(src)) return null;
   if(/(^| )(шаг\S* \d|\d+( \S+)? шаг|прошл\S+ шаг\S*|следующ\S+ шаг\S*|предыдущ\S+ шаг\S*|на (прошлом|следующем|предыдущем))/.test(q)) return null;
   /* просьба сделать за него — не вопрос */
   if(/(^| )(построй|сделай|начерти|нарисуй|реши|ответ|за меня|готов\S+ чертеж|координат\S*)( |$)/.test(q)) return null;
