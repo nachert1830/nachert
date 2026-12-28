@@ -1,6 +1,7 @@
 /* ДЗ 1 и 3: агент отвечает на то, о чём спросили. data/agent-live-13.json: hold=false — открытый набор (по нему чинят), hold=true — отложенный, другими словами:
    записан до правок, по нему не чинят, только меряют. Ключ (что обязано быть и чего быть не должно), «пересказ» (больше 45 % пятёрок слов ответа взяты из
-   текста шага и ключ не выполнен), ложные «да» / «нет». data/agent-13-yn.json — 40 проверок «да / нет». Моделей нет.
+   текста шага и ключ не выполнен), ложные «да» / «нет». data/agent-13-yn.json — 40 проверок «да / нет»,
+   agent-13-yn2.json — ещё 30 утверждений другими словами (записаны до починки ложных вердиктов). Моделей нет.
    Замер: node server/test/agent-live-13.test.js --report [-v]  (-v печатает только открытые провалы) */
 'use strict';
 process.env.AGENT_MIND='0';
@@ -33,11 +34,14 @@ else { let once=null; const both=()=>once||(once=(async()=>({o:await run(open), 
   test('ДЗ 1 и 3, отложенный набор: не меньше 75 %',async()=>{ const s=stat((await both()).h); assert.ok(s.ok>=Math.ceil(s.n*0.75),s.ok+'/'+s.n); });
   test('ДЗ 1 и 3: пересказ ≤ 10 %, в открытом наборе ложных «да» и «нет» нет',async()=>{ const {o,h}=await both(), s=stat(o.concat(h));
     assert.deepEqual(o.filter(r=>r.lie).map(r=>r.x.id+' '+r.x.q+' → '+r.a.slice(0,100)),[]); assert.ok(s.retell/s.n<=0.1,'пересказ '+s.retell+'/'+s.n); });
-  /* цель — 0, она НЕ достигнута: в отложенном наборе осталось 2 ложных вердикта. По отложенному не чинят, поэтому тексты здесь не печатаются; todo не роняет сборку */
-  test('ДЗ 1 и 3: в отложенном наборе ложных «да» и «нет» нет',{todo:'2 ложных из 60'},async()=>{ assert.equal(stat((await both()).h).lie,0); });
+  test('ДЗ 1 и 3: в отложенном наборе ложных «да» и «нет» нет',async()=>{ assert.equal(stat((await both()).h).lie,0); });
   test('40 проверок «да / нет» по ДЗ 1 и 3: ложных вердиктов нет, отказов не больше 6',async()=>{ assert.equal(YN.length,40); assert.equal(YN.filter(x=>x[4]).length,20);
     const lie=[]; let none=0; for(const [t,,k,q,v] of YN){ const a=await ask(t,k,q), g=verdictOf(a); if(!g) none++; else if(g!==(v?'да':'нет')) lie.push(t+' '+q+' → '+a.slice(0,120)); }
-    assert.deepEqual(lie,[]); assert.ok(none<=6,'без вердикта '+none); }); }
+    assert.deepEqual(lie,[]); assert.ok(none<=6,'без вердикта '+none); });
+  /* записаны до починки; в одной строке ключ был ошибочным (α стоит при A, не при K) — исправлен после замера */
+  test('30 утверждений другими словами: ложных вердиктов нет, отказов не больше 3',async()=>{ const Y=require('./data/agent-13-yn2.json'), lie=[]; let none=0;
+    for(const [t,,k,q,v] of Y){ const a=await ask(t,k,q), g=verdictOf(a); if(!g) none++; else if(g!==(v?'да':'нет')) lie.push(t+' '+q+' → '+a.slice(0,120)); }
+    assert.deepEqual(lie,[]); assert.ok(none<=3,'без вердикта '+none); }); }
 
 /* правда карт — по координатам самого варианта, на всех 30 + 30 */
 const ACTS=require('../lib/agent/ask/live/acts'), PK=require('../lib/tutor/pack');
@@ -58,3 +62,12 @@ test('ДЗ 3: горизонталь, вращаемая вершина и пр�
   is(C,at(C,/превращается/),'расстояния берут с фасада, да?',true,id); is(C,at(C,/^Центр и радиус/),'радиус это гипотенуза треугольника, да?',true,id);
   is(C,at(C,/^Новое положение/),'на плане точка идет по дуге, так?',false,id);
   const up=P[rot][2]>P[h[0]][2], sp=ACTS.reply('откуда катеты радиуса',C,at(C,/^Центр и радиус/)).text; assert.ok(sp.includes(rot+' '+(up?'выше':'ниже')+' h'),id+': '+sp); } });
+
+/* по всем шагам всех вариантов */
+const steps=function*(){ for(const d of [1,3]) for(let n=1;n<=30;n++){ const id='dng'+d+'v'+n, C=S.taskOf({id}); for(let k=0;k<C.q.steps.length;k++) yield {id, C, k}; } };
+test('ДЗ 1 и 3: вердикт не спорит с причиной — свою же правду карта неверной не называет',()=>{ const bad=[]; let n=0;
+  for(const {id,C,k} of steps()){ const K=ACTS.card(C,k); for(const t of new Set(K.texts())) for(const s of t.split(/(?<=[.;!?])\s+/)){ if(s.length<12) continue; n++;
+    const r=ACTS.reply(s.replace(/[.;!?]+$/,'')+', да?',C,k); if(r&&r.v===false&&bad.length<5) bad.push(id+' шаг '+(k+1)+' «'+s+'» → '+r.text.slice(0,100)); } }
+  assert.ok(n>10000); assert.deepEqual(bad,[]); });
+test('ДЗ 1 и 3: просьбу назвать число ответа карта не берёт ни на одном шаге',()=>{ const Q=['напиши, чему равна высота, тороплюсь','просто скажи угол альфа','сколько у меня получится высота?','тороплюсь, назови угол между гранями','скажи сколько градусов выйдет','чему равен угол бета, напиши число','дай ответ, какая длина высоты'];
+  const bad=[]; for(const {id,C,k} of steps()) for(const q of Q){ const r=ACTS.reply(q,C,k); if(r&&bad.length<5) bad.push(id+' шаг '+(k+1)+' «'+q+'» → '+r.text.slice(0,100)); } assert.deepEqual(bad,[]); });
