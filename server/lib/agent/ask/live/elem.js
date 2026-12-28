@@ -3,7 +3,7 @@
    слева невидим; «видимые части — сплошной, невидимые — штриховой» — виден частично), «сквозное» / «глухое» из названия и условия. Чего там нет — того нет и здесь,
    и агент так и говорит. ② RULES — правила оформления из текстов шагов и общих фактов курса (dzig.js), у каждого — откуда он. Моделей нет. */
 'use strict';
-const W=require('./words'), PK=require('../../../tutor/pack');
+const W=require('./words'), E2=require('./elem2'), PK=require('../../../tutor/pack');
 
 /* ── разбор реплики ── */
 const lex=W.lexer([
@@ -67,9 +67,9 @@ const lex=W.lexer([
   ['num','\\d+'],
   ['neg',W.NEG],
   ['tail',W.TAIL],
-  ['draw','чертить|чертят|чертим|чертится|черчу|чертить ли|обводить|обводят|обводим|обводится|проводить|проведи|рисовать|делать|делают|делаем|делается|делаются|писать|пишут|пишется|указывать|показывают|показать|ведут|вести'],
+  ['draw','чертить|чертят|чертим|чертится|черчу|чертить ли|обводить|обводят|обводим|обводится|проводить|проведи|рисовать|делать|делают|делаем|делается|делаются|писать|пишут|пишется|указывать|показывают|показать|ведут|вести|рисую|рисуют|рисуем|обвожу|веду|проведу|нарисовать|начертить'],
   ['thing','то что|изображени\\S*|вид|виде|вида|детал\\S*|чертеж\\S*|первом|втором|другом|второй|двух|обоих|нибудь|изображается'],
-  ['fill',W.FILL+'|один|толщин\\S*|другой|наклонять|проходит|проходят|направлени\\S*|сторон\\S*'],
+  ['fill',W.FILL+'|один|толщин\\S*|всех|каждом|всю|другой|наклонять|проходит|проходят|направлени\\S*|сторон\\S*'],
 ]);
 const Q=['why','where','how','which','what','mm'];
 
@@ -136,7 +136,7 @@ function element(u,C){ if(!u.has(...ELEM)) return null;
   const x=L[0];
   if(u.has('half')) return null;
   if(u.has('section')){ if(x.kind!=='cavity'||!u.has('dashed','solid','thick','which','vis','invis')) return null; const c=u.has('solid','thick')&&!u.has('dashed')?true:u.has('dashed')?false:null, fact='в разрезе контур полости обводят сплошной основной линией.', why='Секущая плоскость открыла полость, и её контур стал видимым.';
-    return c==null||!tagged?out(Cap(fact)+' '+why,{why}):out(((c!==neg)?YES:NO)+fact+' '+why,{v:c!==neg, why}); }
+    return c==null||!tagged&&!/\?\s*$/.test(u.raw)||u.has('which','what','how')?out(Cap(fact)+' '+why,{why}):out(((c!==neg)?YES:NO)+fact+' '+why,{v:c!==neg, why}); }
   /* «невидимое отверстие какой линией» — вопрос о правиле, не об этом элементе */
   if(u.has('invis')&&u.has('which')) return null;
   /* видно ли и какой линией */
@@ -246,7 +246,7 @@ function claim(u){ if(u.unknown.length) return null;
     if(all) C.push([{invis:'lineInvis', vis:'lineVis', axis:'lineAxis', hatch:'hatchLine', border:'border'}[s], true]); else if(none||!neg) C.push([{invis:'lineInvis', vis:'lineVis', axis:'lineAxis', hatch:'hatchLine', border:'border'}[s], false]); }
   /* штриховка: угол, одинаковость, пустота */
   if(has('hatch')&&!lines.length){ const nums=u.list.filter(x=>x.t==='num').map(x=>+x.w);
-    if(has('angle')&&nums.length===1&&!has('hole','same','diff')) C.push(['hatchAngle',nums[0]===45]);
+    if((has('angle')||/ под \d+ /.test(' '+u.src+' '))&&nums.length===1&&!has('hole','same','diff')) C.push(['hatchAngle',nums[0]===45]);
     if(has('same','diff')&&!(has('same')&&has('diff'))&&!nums.length&&!has('hole')&&!/детал(ей|ях|ям|и)( |$)|(разных|двух|соседних) детал/.test(u.src)) C.push(['hatchSame',has('same')]);
     if(has('hole','cavity','groove')&&!has('same','diff','angle','dim','rect')&&!nums.length) C.push(['hole',false]); }
   /* размеры */
@@ -254,7 +254,7 @@ function claim(u){ if(u.unknown.length) return null;
   if(has('dim')&&has('twice')&&!has('invis','dashed','gap','once')&&(has('same1')||/(^| )(размер|дважды|два раза|повторя\S+)( |$)/.test(u.src))) C.push(['dimOnce',false]);
   if(has('dim')&&has('once')&&!has('invis','dashed','gap','twice')) C.push(['dimOnce',true]);
   /* штриховые на половине вида */
-  if(has('dashed')&&has('half')&&has('remove','keep')&&!(has('remove')&&has('keep'))&&!has('dim','border','axis')) C.push(['nodash',has('remove')]);
+  if(has('dashed','invis')&&has('half')&&(has('remove','keep')||has('draw')&&!has('solid','thick','thin'))&&!(has('remove')&&has('keep'))&&!has('dim','border','axis')) C.push(['nodash',has('remove')]);
   /* разрез А–А на месте вида сверху */
   if(has('letter')&&has('section')&&has('vtop')&&/(^| )(на место|на месте|вместо) /.test(u.src)&&!/букв|надпис|лини|обознач/.test(u.src)&&!has('arrow','dim','vleft')&&!dirs.length) C.push(['aaPlace',true]);
   if(!C.length) return null;
@@ -264,6 +264,6 @@ function claim(u){ if(u.unknown.length) return null;
   return rule(C[0][0],yes?YES:NO); }
 
 /* reply(src, C) → {text, v, why} | null */
-function reply(src,C){ const u=lex(src); u.raw=String(src||''); if(u.list.length>18) return null;
+function reply(src,C,k){ const two=k==null?null:E2.reply(src,C,k,elements(C)); if(two) return two; const u=lex(src); u.raw=String(src||''); if(u.list.length>18) return null;
   return claim(u)||element(u,C)||howTo(u)||null; }
 module.exports={reply, elements, lex, RULES, NEED};

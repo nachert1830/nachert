@@ -19,7 +19,7 @@ const HUH=['Не понял вопрос, а гадать не буду — сп
 const NOANS=['Готовый ответ не назову — на контрольной его никто не подскажет.','Ответ не скажу, но дойти до него помогу.','Готовый ответ не дам: он нужен тебе в голове, а не на экране.'];
 /* вариант с горизонталью BD, а общая формулировка шага называет её AD: в ответ чужие буквы не идут (тексты шагов не трогаем) */
 /* «какое тут ребро …?» — не да/нет: вердикт перед ответом на такой вопрос был бы ложным */
-const noVerdict=(text,q)=>/^\s*(а\s+|и\s+)?как(ой|ая|ое|ие|ую|им)(?![а-яё])/i.test(q)&&!/(^|[\s,])(да|так|верно|правильно|правда)\s*\?*\s*$/i.test(q)?String(text).replace(/^(Да, верно|Нет, неверно)\.\s*/,''):text;
+const noVerdict=(text,q)=>/(^\s*(а\s+|и\s+)?как(ой|ая|ое|ие|ую|им)|(^|\s)(какого|каком|какому|сколько|почему|зачем|откуда|куда|где))(?![а-яё])/i.test(q)&&!/(^|[\s,])(да|так|верно|правильно|правда)\s*\?*\s*$/i.test(q)?String(text).replace(/^(Да, верно|Нет, неверно)\.\s*/,''):text;
 function ownLetters(text,C){ let t=String(text||''); for(const st of (C&&C.q&&C.q.steps)||[]){ const m=/(?:горизонтал|фронтал)\S*\s+(h|f)\s*=\s*([A-Z]{2})(?![A-Z₀-₉])/i.exec(st.t||''); if(!m||m[2]==='AD'||m[2][1]!=='D') continue;
     t=t.replace(/(?<![A-Z])A([′″])D[′″]/g,m[1]+'$1').replace(/(?<![A-Z])AD(?![A-Z₀-₉′″])/g,m[1]); } return t; }
 const PART_I={why:'why', goal:'why', how:'hint', what:'explain', chk:'hint', err:'hint', any:'hint', value:'hint'};
@@ -33,7 +33,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     const q=require('./words').norm(text);
     let r=null;
     if(prev&&prev.why&&WHYQ.test(q)&&q.trim().split(' ').every(w=>WHYW.test(w))) r={text:prev.why, why:prev.why, v:null, fig:prev.fig};
-    if(!r){ r=ig?ELEM.reply(text,C):WBP.reply(text,C,k,prev);
+    if(!r){ r=ig?ELEM.reply(text,C,k):WBP.reply(text,C,k,prev);
       /* прежняя карта шага уже отвечает на это (тот же вердикт; та же суть первой фразой) — её ответ не меняем; вердикты спорят — вердикта нет */
       const old=r&&ACTS.reply(primes(text),C,k);
       if(r&&old&&old.text){ if(r.v!=null&&old.v!=null&&old.v!==r.v) r={text:'Прямо «да» или «нет» здесь не скажу — проверь так. '+r.text.replace(/^(Да, верно|Нет, неверно): /,'').replace(/^./,c=>c.toUpperCase()), why:r.why, v:null};
