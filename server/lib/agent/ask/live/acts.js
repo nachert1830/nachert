@@ -1,0 +1,47 @@
+/* Карта действий шага (ДЗ 4, 2, 5): на конкретный вопрос о шаге — конкретный ответ, а не пересказ текста шага.
+   Восемь вопросов: циркуль, что соединять, с чего начать, откуда точка, почему, «проще», как проверить, «я сделал так, верно?».
+   Всё о варианте — из пакета шагов (server/lib/tutor): тела, посредники, точки шага. Координат, длин и углов ответа здесь нет, только числа условия.
+   find(src, C, k) → {intent, v, text} | null (вопрос не распознан уверенно — отвечает прежний путь). card(C, k) — вся карта шага. Моделей нет. */
+'use strict';
+const PK=require('../../../tutor/pack');
+const DZ={ng4:require('./acts4')};
+
+const SUB='₀₁₂₃₄₅₆₇₈₉';
+const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[₀-₉]/g,c=>SUB.indexOf(c)).replace(/π₁|π1|п1(?![0-9])/g,' план ').replace(/π₂|π2|п2(?![0-9])/g,' фасад ').replace(/[′″‴'"]/g,'').replace(/[^а-яa-z0-9∩]+/g,' ').trim();
+
+/* шаг варианта: пакет + то, что уже названо на этом и прошлых шагах */
+function ctx(C,k){ if(!C||!C.site) return null; const {d,n}=C.site, v=DZ[d]&&PK.variant(d,n), st=v&&v.steps[k]; return st?{d,n,k,v,st,steps:v.steps,type:v.type,task:String(v.task||'')}:null; }
+const memo=new Map();
+function card(C,k){ const c=ctx(C,k); if(!c) return null; const key=c.d+'.'+c.n+':'+k; if(memo.has(key)) return memo.get(key); const r=DZ[c.d](c); if(memo.size>600) memo.clear(); memo.set(key,r); return r; }
+
+/* ── какой вопрос задан ── */
+const FILL=new Set(('а и но же вот ну то это этот эта эти тут здесь сейчас на этом шаге шаг шага так именно не иначе по другому другим способом делаем делать делают делается строим строить надо нужно нужен мы я мне он она ее его они вообще все всего блин пожалуйста объясни объясните расскажи скажи можешь '+
+  'почему зачем чего какой стати проще попроще простыми словами человечески пальцах чайников чайника понимаю понял поняла понятно непонятно ничего совсем чуть как-то').split(' '));
+const bareQ=q=>q.split(' ').every(w=>FILL.has(w));
+const CLAIM=/(^| )(верно|правильно|можно ли|можно|я|у меня|достаточно|у всех|нужно ли|надо ли|да|так|так ведь|правда)( |$)/, ASKW=/^(а |и |ну |но )?(как|что|где|куда|откуда|почему|зачем|чем|какой|какую|какие|в каком|на какой|с чего|с какой|объясни|скажи|расскажи|подскажи)( |$)/;
+function intent(src){ const q=low(src); if(q.length<4||q.length>140) return null;
+  if(/(как (мне )?(себя )?провер|как это проверить|чем (себя )?проверить|проверить себя|самопроверк|как (мне )?(понять|узнать|убедиться) что (все )?(верно|правильно|не ошиб|получил))/.test(q)) return 'check';
+  const why=/(^| )(почему|зачем)( |$)|с какой стати/.test(q);
+  if(why) return bareQ(q)?'why':null;
+  if(/(^| )(проще|попроще|на пальцах|для чайник\S*|по человечески|простыми словами)( |$)|(^| )(не понимаю|не понял\S*|непонятно)( |$)/.test(q)) return bareQ(q)?'simple':null;
+  if(/циркул|(^| )(раствор\S*|ножк\S+ циркул)|(^| )(где|куда|какой|чему|откуда)( \S+){0,3} (центр\S*|радиус\S*)( |$)/.test(q)) return 'compass';
+  if(/(соедин|соеденя)|в каком порядке|(^| )(что с чем|какие точки (тут |здесь )?(связ|веду|вести))/.test(q)&&!/(^| )(не )?понима/.test(q)) return 'connect';
+  if(/(с чего|с какой точки)( \S+){0,2} (начать|начинать|начинаю)|с чего начать|первым делом|как (тут |здесь )?начать|что (тут |здесь )?(делать )?(сначала|вначале|первым)|(первое|первый) (действие|шаг руками)|что сначала/.test(q)) return 'start';
+  if(/(откуда)( \S+){0,3} (точк\S*|взял\S*|взять|берет\S*|берут\S*|появил\S*)|где (мне |ее |их )?(\S+ )?(искать|взять|брать|найти)|на какой проекции|на каком виде|куда (ее |их |потом )?(переносить|перенести|нести)/.test(q)) return 'from';
+  return isClaim(q)?'claim':null; }
+const isClaim=q=>CLAIM.test(q)&&!ASKW.test(q);
+
+/* утверждение о шаге: первое подходящее правило; «не …» переворачивает смысл — тогда берём только правило, которое само о «не» */
+function claimOf(src,K){ const q=low(src); for(const c of K.claims||[]){ const m=c.re.exec(q); if(!m) continue; if(!c.neg&&/(^| )(не|нельзя)( |$)/.test(q)) continue; return c; } return null; }
+
+const LAB=/(?<![A-Za-zА-Яа-я0-9₀-₉])(?:[A-Z][₀-₉0-9ₜ]?|\d{1,2}(?=[′″]))/g, NUMPT=/точк\S*\s+(\d{1,2})(?!\d)/g;
+const norm=l=>l.replace(/\d/g,d=>SUB[d]);
+function labels(src){ const s=String(src||''), out=(s.match(LAB)||[]).map(x=>/^\d+$/.test(x)?x:x[0]+norm(x.slice(1))); let m; NUMPT.lastIndex=0; while((m=NUMPT.exec(s))) out.push(m[1]); return [...new Set(out)]; }
+
+/* утверждение, для которого у шага есть правило, — проверяем его, даже если в нём слова про соединение или центр */
+function find(src,C,k){ const K=card(C,k); if(!K) return null; let i=intent(src); const q=low(src); if(i!=='check'&&i!=='why'&&i!=='simple'&&q.length<=140&&isClaim(q)&&claimOf(src,K)) i='claim'; if(!i) return null;
+  const L=labels(src); if(i!=='claim'&&L.some(l=>!K.known.has(l))) return null;
+  if(i==='claim'){ const c=claimOf(src,K); if(!c) return null; return {intent:i, v:c.v, text:(c.v?'Да, верно. ':'Нет, неверно. ')+c.text}; }
+  const t=i==='from'&&L.length&&K.point&&K.point(L[0])||K[i]; return t?{intent:i, v:null, text:t}:null; }
+
+module.exports={find, card, intent, claimOf, labels, low};

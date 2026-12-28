@@ -5,7 +5,7 @@
    Вопрос со своим предметом, которого нет в шаге, уходит прежним путём (справка, сэндвич); weak() решает, что его ответ не о том, и тогда отвечает шаг.
    Каждый ответ проходит стражей лестницы (sw/middle.guard): ответа задачи и закрытых ступеней в нём нет. Моделей здесь нет. */
 'use strict';
-const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
+const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), ACTS=require('./acts'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
 const dash=c=>{ const t=String(c.text||'').trim(); return c.title.replace(/\s*\(.*\)$/,'')+' — '+F.dot(S.lc(t)); };
@@ -75,6 +75,11 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
       if(deeper&&rung>=3){ const c=FX.steps[j].chk, g=pass('Это уже всё построение шага. Напиши, на каком месте застрял, — разберу только его.'+(c.length?' А что уже готово, проверь так: '+S.lc(c[0]):''),c,j,rung); if(g&&fresh(g.text)) return mk(g,{act:'re', part:'how', j, rung, way:'more', lv:lvOf({a:'re', p:'how', j, w:used})}); }
       for(const w of ways){ const r=S.again(FX,j,w,part,rung,{k, seed, calm:!!calm, seen:prevT}), g=pass(calm+r.text+(used.length&&!d.angry&&kind!=='short'?more:''),r.used,j,rung); if(!g) continue; const y=mk(g,{act:'re', part, j, rung, way:w, lv:lvOf({a:'re', p:part||null, j, w:used.concat(w).slice(-5)})}); if(fresh(g.text)) return y; last=last||y; }
       return last; };
+
+    /* конкретный вопрос о действии на текущем шаге («куда циркуль», «что соединять», «почему так», «проще», «я сделал так, верно?») — ответ из карты шага (acts.js), а не пересказ */
+    if(!hard&&!d.badStep&&(d.j==null||d.j===k)&&!d.norm&&!/^(give|off|where|ack|next|need|concept)$/.test(d.act)&&!(d.claim&&d.claim.kind==='coord')&&!(near!=null&&near!==k&&d.bareq)){
+      const y=ACTS.find(d.src||d.t||d.q,C,k), g=y&&pass(calm+y.text,[y.text],k,1), part=y&&(y.intent==='why'||y.intent==='simple'?'why':y.intent==='check'||y.intent==='claim'?'chk':'how');
+      if(g&&fresh(g.text)) return mk(g,{act:y.intent==='claim'?'check':'step', part, do:y.intent==='claim'?'check':'build', v:y.v, fact:1, lv:lvOf({a:'step', p:part, way:1})}); }
 
     /* вопрос или утверждение по сути метода — прямой ответ, а не пересказ шага (ways.js) */
     if(!/^(give|value|off|where|ack|next|need)$/.test(d.act)&&!(d.claim&&d.claim.kind==='coord')){ const y=WAYS.find(d.src||d.t||d.q,C), g=y&&pass(calm+y.text,[y.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:y.v==null?'step':'check', part:y.v==null?'why':'chk', do:y.v==null?'build':'check', v:y.v, fact:1, lv:lvOf({a:'step', p:'why', way:1})});
