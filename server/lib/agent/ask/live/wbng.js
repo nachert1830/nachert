@@ -4,7 +4,7 @@
    Правда — только записанное в шагах самой задачи и общие теоремы курса. Факт и правило «да / нет» действуют, лишь когда их тема уже есть в тексте
    пройденных шагов этой части задачи (флаг when): чего там нет, о том вердикта нет и наперёд не рассказываем. Чисел ответа здесь нет. Моделей нет. */
 'use strict';
-const MEAN=require('./mean'), D=require('./dz13');
+const MEAN=require('./mean'), D=require('./dz13'), CLAIM=require('./wbclaim'), FX=require('./wbfacts');
 
 /* ── темы шагов ── по названию; у шага их может быть несколько */
 const TOPIC=[
@@ -235,14 +235,14 @@ const RULES=[].concat(
   [ R('sphere inclined ellipse',true,'Наклонная плоскость режет шар по окружности, но на плане она видна эллипсом.',{when:/проецируется в эллипс|даёт эллипс/, view:'π₁', also:'hplane circle'}),
     R('cone base ellipse',true,'Основание наклонного конуса на плане проецируется эллипсом.',{when:/основание — окружность в плоскости ⟂|эллипса?, в который проецируется основание|на π₁ это эллипс/, view:'π₁', also:'circle'}),
     R('cone base circle',false,'Ось конуса наклонена, поэтому основание на плане проецируется эллипсом, а не кругом.',{when:/эллипса?, в который проецируется основание|на π₁ это эллипс/, view:'π₁'}),
-    R('cone|curve|line ellipse',true,'Эта линия на плане — эллипс: сечение конуса плоскостью.',{when:/эллипсом a′/, view:'π₁'}),
+    R('curve|line ellipse',true,'Эта линия на плане — эллипс: сечение конуса плоскостью.',{when:/эллипсом a′/, re:/(^| )(a|линия)( |$)/, skip:/(^| )b( |$)|конус|основани/, view:'π₁'}),
     R('cyl circle',true,'Боковая поверхность вертикального цилиндра на плане — окружность.',{when:/поверхность( цилиндра)? ⟂ π₁ проецируется на π₁ в окружность/, view:'π₁', also:'projecting point', not:'section'}),
     R('cyl ellipse',false,'Боковая поверхность вертикального цилиндра на плане — окружность.',{when:/поверхность( цилиндра)? ⟂ π₁ проецируется на π₁ в окружность/, view:'π₁', also:'projecting', not:'section'}),
     R('cyl circle|arc section',true,'По цилиндрической части сечение на плане идёт дугой окружности.',{when:/это дуга окружности/, view:'π₁', also:'face'}),
     R('parallel|sphere circle',true,'Горизонтальная параллель на плане — окружность.',{when:/На π₁ проводим окружность радиуса r₁/, view:'π₁', also:'sphere parallel point', not:'section ellipse inclined'}),
     R('sphere circle',true,'Проекции сферы — окружности.',{when:/Проекции сферы — окружности/, also:'equal radius outline'}),
     R('sphere ellipse',false,'Проекции сферы — окружности, эллипсом шар не изображают.',{when:/Проекции сферы — окружности/, also:'outline', not:'section inclined'}),
-    R('gen hl|fl',true,'Образующие этого коноида — фронтали.',{when:/образующие — фронтали/, need2:'fl', also:'conoid par', not:'hl'}),
+    R('gen hl|fl',true,'Образующие этого коноида — фронтали.',{when:/образующие — фронтали/, need2:'fl', also:'conoid par', not:'hl', skip:/параллельн|перпендикуляр|∥|⟂/}),
     R('gen hl',false,'Образующие этого коноида — фронтали, а не горизонтали.',{when:/образующие — фронтали/, also:'conoid', not:'fl'}),
     R('throat min',true,'Горло — наименьшая параллель.',{when:/Горло — наименьшая|наименьший из радиусов/, also:'parallel circle radius revsurf', not:'max'}),
     R('throat max',false,'Горло — наоборот, наименьшая параллель.',{when:/наименьший из радиусов/, also:'parallel circle radius', not:'min'}),
@@ -349,20 +349,60 @@ const LAB=/(?<![A-Za-zА-Яа-я0-9₀-₉])[A-Z][₀-₉0-9]?/g;
 const LINES=/[A-Za-zℓ][₀-₉0-9]*[′″'].*(перпенд|паралл|прям\S+ угл|вдоль|⟂|∥).*[A-Za-zℓ][₀-₉0-9]*[′″']/i;
 
 const text=s=>s.title+' '+s.short+' '+s.more;
+/* «почему / как / куда / зачем»: сначала предложение самого шага с названным предметом и нужным отношением, заготовка темы — потом */
+const SYN=[[/^(крут|крути|вращ|поверн|повор|поворач)/,'вращ'],[/^(обратн|возвращ|вернут|вернем|назад)/,'назад'],[/^(смещ|перемещ|движ|двиг|переезж|переход)/,'движ'],
+  [/^(шар|сфер)/,'сфер'],[/^(рассек|разрез|реже|режем|режут|резат|сечь|секущ|посредник)/,'секущ'],[/^(четверт|пи4)/,'пи4'],[/^(постро|строи|строя|строим|провест|проведе|провод|начерт)/,'стро'],[/^(касат|касае|касан)/,'каса']];
+const STOP=/^(почему|зачем|отчего|куда|откуда|где|как|какой|какая|какие|каким|что|чего|чем|чтобы|для|это|этот|эта|эту|эти|этой|этом|тут|здесь|мне|нам|нужн\S*|надо|можно|будет|быть|так|такой|или|при|над|под|без|через|когда|если|потом|затем|теперь|вообще|именно|только|уже|еще|все|она|они|оно|его|ее|их|нее|него|понадоб\S*|годя\S*|выход\S*|получа\S*|получи\S*|оказ\S*|взя\S*|брат\S*|берем|берут|делат\S*|дела\S*|сделат\S*|находи\S*|найти)$/;
+const SUB={'₀':0,'₁':1,'₂':2,'₃':3,'₄':4,'₅':5,'₆':6,'₇':7,'₈':8,'₉':9};
+const stems=s=>{ const out=new Set(); String(s).toLowerCase().replace(/ё/g,'е').replace(/π\s?([₀-₉])/g,(m,d)=>' пи'+SUB[d]+' ').split(/[^а-яa-z0-9]+/).forEach(w=>{ if(w.length<3||STOP.test(w)) return;
+  const x=SYN.find(y=>y[0].test(w)); out.add(x?x[1]:w.length>5?w.slice(0,5):w.length>3?w.slice(0,4):w); }); return out; };
+const WHQ=[['why',/(^|\s)(почему|зачем|отчего|для чего|с чего вдруг)(\s|$|\?|,)/i],['how',/(^|\s)(как|каким образом|куда|откуда|где|чем|из чего)(\s|$|\?|,)/i]];
+const MARK={why:/поэтому|потому|значит|так как|ведь|чтобы|тогда|следовательно|собира|если .+ то| — |: /i,
+  how:/провод|стро[ия]|бер[её]|отклад|опуск|поворач|перенос|переносим|находи|отмеч|соедин|измер|продолж|ид[её]м|заменя|впис|вводим|получаем|линии? связи|задает|задаё|задают|складыва|движ|пересека|реж[еу]|по окружности|путь|из [A-Zabfhg]/i};
+const STRONG=/поэтому|потому|значит|так как|ведь|чтобы|следовательно|собира|(^| )[Ее]сли /;
+function parts(steps,start,k){ const out=[]; for(let j=start;j<=k;j++){ const st=steps[j], title=stems(st.title);
+  for(const [src,idea] of [[st.short,false],[st.more,false],[st.idea,true]]){ let prev=null; for(const t0 of String(src||'').split(/(?<=[.!?])\s+(?=[А-ЯA-Z])/)){
+    const t=t0.replace(/\s*\((вопрос|вопросы|задача)[^)]*\)/g,'').trim(); if(t.length<25||t.length>300||/^(Точки шага|Проверь себя)/.test(t)||/≈|\d+([,.]\d+)?\s?(мм|°)|=\s?[1-9]/.test(t)) continue;
+    out.push({t, idea, title, first:t0===String(st.short).split(/(?<=[.!?])\s+(?=[А-ЯA-Z])/)[0], S:stems(t), C:MEAN.wbread(t).C, L:labelsOf(t), now:j===k, prev}); prev=t; } } }
+  const df=new Map(); out.forEach(x=>x.S.forEach(w=>df.set(w,(df.get(w)||0)+1)));
+  return {out, title:stems(steps[k].title), tl:labelsOf(steps[k].title), idf:w=>Math.log(1+out.length/(df.get(w)||out.length))}; }
+function fromStep(src,u,P,named){ const wh=WHQ.find(x=>x[1].test(src)); if(!wh) return null;
+  const kind=wh[0], q=stems(src); let best=null, sc=0;
+  /* вопрос повторяет заголовок открытого шага (его точки, его предмет) — отвечает сам этот шаг */
+  const focus=[...q].filter(w=>P.title.has(w)).length+named.filter(l=>P.tl.includes(l)).length*2>=2;
+  for(const x of P.out){ if(focus&&!x.now) continue; const hit=[...q].filter(w=>x.S.has(w)), head=[...q].filter(w=>!x.S.has(w)&&x.title.has(w)), lab=named.filter(l=>x.L.includes(l));
+    if(!hit.length&&!(kind==='how'&&focus&&(lab.length||head.length))) continue;
+    const word=hit.reduce((n,w)=>n+P.idf(w),0), mark=MARK[kind].test(x.t)||kind==='why'&&x.idea;
+    if(!focus&&hit.length+lab.length+head.length<2||!mark) continue;
+    const s=word+head.reduce((n,w)=>n+P.idf(w)*0.5,0)+lab.length*(focus?0.3:1.5)+[...u.C].filter(a=>x.C.has(a)).length*0.6+(x.now?1:0)-x.S.size*0.03
+      +(kind==='why'&&/(^| )[Чч]тобы /.test(x.t)&&/зачем|для чего/i.test(src)?1.5:0)-(/^(Его|Её|Ее|Их|Там|Они|Она|Он|Тогда) /.test(x.t)?1.5:0)
+      +(kind==='why'?(x.idea?1:0)+(STRONG.test(x.t)?0.8:0):0)
+      +(kind==='how'?(x.first?0.5:0)+Math.min(2,(x.t.match(new RegExp(MARK.how.source,'gi'))||[]).length)*0.5-(x.idea?0.5:0):0);
+    if(s>sc){ sc=s; best=x; } }
+  if(!best||!focus&&sc<CUT) return null;
+  /* «…пересекает её в M″» без предыдущей фразы непонятно */
+  const two=best.prev&&/(^| )(её|ее|его|их|Его|Её|Ее|Их|Они|Она|Он)( |[,.:]|$)/.test(best.t)&&best.prev.length+best.t.length<300;
+  return {t:two?best.prev+' '+best.t:best.t}; }
+const CUT=4.5;
 function card(c){ const k=c.k, start=partStart(c.steps,k), upto=c.steps.slice(start,k+1).map(text).join(' '), tp=topicsOf(c.steps[k].title), main=ORDER.find(t=>tp.includes(t))||'given';
   const base=BASE[main];
   const here=text(c.steps[k]), facts=FACTS.filter(x=>!x.when||x.when.test(upto)).map(x=>Object.assign({now:!!x.when&&x.when.test(here)},x));
   const rules=RULES.filter(r=>!r.when||r.when.test(upto));
   const said=[]; for(let j=start;j<=k;j++) for(const s of sentences(c.steps[j])) said.push({t:s, C:MEAN.wbread(s).C, L:labelsOf(s), now:j===k});
   const known=new Set((String(c.task).match(LAB)||[]).map(digits)); c.steps.slice(0,k+1).forEach(s=>{ (text(s).match(LAB)||[]).forEach(p=>known.add(digits(p))); s.points.forEach(p=>known.add(digits(String(p.n)))); });
+  const n=+String(c.n), known1=FX.of(n,start,k), fact=src=>CLAIM.verdict(src,known1);
+  const body=parts(c.steps,start,k);
   function own(src){ const u=read(src); if(u.q.length<3||u.q.length>170||foreign(u)||number(u.q)) return null;
     if(LINES.test(src)) return null;
     const say=(intent,v,t)=>({intent, v, text:v==null?t:(v?'Да, верно. ':'Нет, неверно. ')+t});
-    if(u.yn){ const r=verdict(u,rules,upto); if(r) return say('claim',r.v,r.t); }
+    if(u.yn){ /* факт шага и правило темы спорят — вердикта нет */
+      const r=verdict(u,rules,upto), f=fact(src);
+      if(f&&(!r||r.v===f.v)) return say('claim',f.v,f.fact.t); if(r&&!f) return say('claim',r.v,r.t); }
     const I=u.I[0], map={check:'check', why:'why', start:'start', compass:'compass', connect:'connect', from:'from', simple:'simple'};
     const named=labelsOf(src);
     /* «не понял», «объясни нормально» без названного предмета — весь шаг другими словами прежним путём */
     if(/(^| )(не понял\S*|не понимаю|объясни\S*|непонятно)( |$)/.test(u.q)&&!named.length&&![...u.C].some(a=>weight(a)>2)) return null;
+    if(!u.yn&&!(String(src).match(LAB)||[]).some(l=>!known.has(digits(l)))){ const f=fromStep(src,u,body,named); if(f) return say(I||'why',null,f.t); }
     if(!u.C.size&&!(named.length&&I)){ /* без названного предмета — только «что соединять»: «почему так», «с чего начать» отвечает весь шаг прежним путём */
       return (I==='connect'||I==='compass')&&bare(u.q)?say(I,null,base[I]):null; }
     if((String(src).match(LAB)||[]).some(l=>!known.has(digits(l)))) return null;
