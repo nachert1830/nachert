@@ -376,8 +376,10 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* деталь ДЗ 3–6 (live/part.js): вопрос об элементе варианта — линия, видимость, разрез, размер, точки, «вышло не так», порядок, переход. Паспорт снят с модели; нет в нём — null */
   /* прежний ответ не трогаем: вердикт («да / нет», «это ошибка», «так бывает»), сверка, рассказ, вопрос по предмету, отказ в готовом ответе.
      Заменяем только общую фразу и честное «не записано»; про вид линии таблица особых случаев «бывает и так и так» уступает паспорту */
-  function keeps(r,got){ const a=r.ui&&r.ui.ask||{}, t=String(r.text||'');
+  function keeps(r,got){ const a=r.ui&&r.ui.ask||{}, t=String(r.text||''); if(got.force&&a.do!=='refuse'&&!a.quiz&&!a.premise&&a.retell==null&&!/^(Да|Нет)(?![а-яё])/.test(t)) return false;
     if(a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.retell!=null||a.yn!=null||r.trace&&(r.trace.retell||r.trace.yn!=null||r.trace.quiz||r.trace.mind)) return true;
+    /* прежний ответ уже назвал сам элемент («Это пирамидальное отверстие», «вырез K — треугольник») — он точнее */
+    if(/^Это (?!ошибка|было|будет)\S+|^На главном виде вырез K — |^На любом виде полость не видно/.test(t)) return true;
     if(/не записано|не уверен|не знаю, что ответить/.test(t)) return false;
     if(got.kind==='line'&&(a.odd||a.symptom)) return false;
     return !!(a.odd||a.symptom)||/^(Да|Нет|Это ошибка|Ошибка|Так бывает|Бывает|Прямо «да»|Можно|Нельзя)(?![а-яё])/.test(t); }
