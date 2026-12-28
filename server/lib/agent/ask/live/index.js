@@ -9,6 +9,7 @@
 const primes=t=>String(t||'').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+(?:(?:два|двойной|дважды|2)\s+штрих(?:а|ов)?|штрих\s+штрих)(?![а-яё])/gi,'$1″').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+штрих(?![а-яё])/gi,'$1′');
 const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), ACTS=require('./acts'), CMP=require('./compare'), SITE=require('./site'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
+const CLAIM=require('./wbclaim'), DZF=require('./dzfacts');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
 const dash=c=>{ const t=String(c.text||'').trim(); return c.title.replace(/\s*\(.*\)$/,'')+' — '+F.dot(S.lc(t)); };
 const short=t=>{ const s=S.lc(first(t)).replace(/[.!?…]+$/,'').replace(/^(.{16,}?):\s.*$/,'$1'); if(s.length<=90) return s; const c=s.slice(0,90).split(/[,:;—(]/); return (c.length>1&&c[0].length>=20?c[0]:s.slice(0,90).replace(/\s+\S*$/,'')).trim(); };
@@ -60,8 +61,17 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
   function norm(d){ const SM=require('../../tools/smart'); let r=null; try{ r=SM.lookup(d.q,{}); }catch(e){} const t=r&&r.topic; if(!t||r.decision==='unknown'||r.conf<0.6||!/^(gl|th|faq|norm):/.test(t.id)) return null; const u=SM.unit(t.id); if(!u||!u.text) return null;
     const W=d.q.split(' ').filter(w=>w.length>=4).map(w=>w.slice(0,5)), T=F.low(u.title+' '+u.text); if(!W.some(w=>T.indexOf(w)>=0)) return null; return u.title+'. '+S.take(F.sents(u.text),3,420).join(' '); }
 
+  /* ДЗ 1–5 начертательной: второй судья утверждений (wbclaim.js по фактам dzfacts.js) → {v, fact} | null */
+  function judged(text,C,k){ if(!C.site||C.site.kind==='wb') return null; const X=DZF.of(C,k); return X?CLAIM.verdictDz(primes(text),X.facts,X.alias):null; }
+  /* прежние правила отвечают первыми; судья — где вердикта не было; оба ответили и спорят — вердикта нет */
+  function answer(inp,d,cx,hard){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), r=answer0(inp,d,cx,hard), w=d.badStep?null:judged(d.src||d.t||d.q,C,k); if(!w) return r;
+    const said=r&&/^(Да|Нет)(?![а-яё])/i.exec(r.text); if(said&&(said[1].toLowerCase()==='да')===w.v) return r;
+    const t=said?'Прямо «да» или «нет» здесь не скажу — сверь с самим шагом. '+S.take(FX.steps[k].goal,1,300).join(' '):(w.v?'Да, верно. ':'Нет, неверно. ')+w.fact.t;
+    const g=M.guard(t,C,k,{steps:[{j:k, when:'now', rung:1, why:[said?FX.steps[k].goal[0]:w.fact.t]}], concept:null},inp.mode==='watch'?'watch':'try'); if(!g.text) return r;
+    return {act:said?'step':'check', part:'chk', j:k, do:said?'build':'check', v:said?null:w.v, fact:1, text:g.text, leaks:g.leaks||[], lv:{a:'step', p:'chk', j:k, l:null, c:null, w:[], way:1}}; }
+
   /* answer → {text, act, part, j, rung?, do, lv, regen} | null (не наш вопрос — прежний путь) ; hard — прежний путь не ответил: отвечаем про шаг в любом случае */
-  function answer(inp,d,cx,hard){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), mode=inp.mode==='watch'?'watch':'try', mem=cx.mem, lv=lastOf(mem), sid=String(inp.sid||'anon'), key=FX.key+'|'+k, prevT=lastText(sid,key), seed=prevT.length+k+(cx.prev|0);
+  function answer0(inp,d,cx,hard){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), mode=inp.mode==='watch'?'watch':'try', mem=cx.mem, lv=lastOf(mem), sid=String(inp.sid||'anon'), key=FX.key+'|'+k, prevT=lastText(sid,key), seed=prevT.length+k+(cx.prev|0);
     const rungAt=(j,hold)=>M.rungOf(j,{k, mode, prev:cx.prev, p:cx.p, attempted:cx.attempted, hold});
     const near=lv&&lv.j!=null&&lv.j<FX.n?lv.j:null, calm=d.angry?S.pickOne(S.CALM,seed)+' ':'';
     /* страж: ступень шага j; открытое нами — не утечка */
@@ -151,6 +161,6 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
     const W=[...new Set((d.own||[]).filter(w=>w.length>=4).map(w=>w.slice(0,5)))]; if(!W.length) return true; const T=F.low(t+' '+(a.topic&&a.topic.title||'')); return W.filter(w=>T.indexOf(w)>=0).length/W.length<0.6; }
   /* ответ прежнего пути — без служебных меток «Это текущий шаг 2. Коротко: … Как: …» */
   const polish=t=>String(t||'').replace(/(^|[.!?]\s+)Это текущий шаг \d+\.\s*/g,'$1').replace(/Это шаг (\d+) — он уже пройден\.\s*/g,'Это было на шаге $1. ').replace(/(^|[.!?]\s+)(Коротко|Идея|Как|Проще говоря):\s+(\S)/g,(m,a,b,c)=>a+F.cap(c)).replace(/(^|[.!?]\s+)Почему:\s+(\S)/g,(m,a,c)=>a+F.cap(c)).trim();
-  const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k);
+  const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k)||!!judged(text,C,k);
   return {knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
 module.exports={create};
