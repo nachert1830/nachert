@@ -339,7 +339,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
         if(!said||clash&&/получ|вышл|вышел|выход|вылез|вылаз|выскоч|ушл|уш[её]л|уехал|улет|у меня|оказал|ошиб|так и (надо|должно)|(^|[^а-яё])не($|[^а-яё])/i.test(inp.text)) try{ const a=await sym.answer(); if(a) return a; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
       /* вердикт по фактам не трогаем; кроме случая, когда «а можно / а если …» принят за утверждение и получил «нет», а таблица знает, что так можно */
       /* прежнее «да / нет» того же смысла оставляем как есть */
-      if(wi&&(!(done&&r.trace.yn!=null)||/^Нет(?![а-яё])/.test(r.text)&&wi.permit)&&!(!wi.instead&&(wi.v==='no'&&/^Нет(?![а-яё])/.test(r.text)||wi.v==='yes'&&/^Да(?![а-яё])/.test(r.text)))) try{ const a=await whatifTurn(inp,wi); if(a) return a; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; }
+      if(wi&&(!(done&&r.trace.yn!=null)&&!(/^Да(?![а-яё])/.test(r.text)&&wi.v==='no')||/^Нет(?![а-яё])/.test(r.text)&&wi.permit)&&!(!wi.instead&&(wi.v==='no'&&/^Нет(?![а-яё])/.test(r.text)||wi.v==='yes'&&/^Да(?![а-яё])/.test(r.text)))) try{ const a=await whatifTurn(inp,wi); if(a) return a; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; }
       if(done) return r; }
     if(!typed) return r; try{ const text=PII.scrub(typed.slice(0,600)); if(!o.mind.wants(text,r)) return r;
       const m=await o.mind.say({text, C:inp.C, k:inp.k|0, mode:inp.mode, rung:Math.max(0,r.rung|0), prev:was, draft:r.text, sid:inp.sid, aiOk:inp.aiOk===true}); r.trace=Object.assign({},r.trace,{mind:{ok:!!m.ok, kind:m.kind||null, why:m.why||null, rub:m.rub||0, ms:m.ms|0}});
