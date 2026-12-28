@@ -35,6 +35,9 @@ const T={
   letters:'Разрез обозначают на главном виде разомкнутой линией со стрелками и буквами, а над разрезом пишут те же буквы. Не обозначают только разрез по плоскости симметрии детали, стоящий в проекционной связи.',
   partial:'Вид сверху дан не полностью: отверстие на нём достраивают по главному виду вертикальными линиями связи.',
   what:'Разрез — это когда деталь мысленно разрезали и убрали часть перед плоскостью: внутренние линии становятся видимыми, а материал в месте реза штрихуют. Половинный разрез совмещает половину вида и половину разреза по оси.',
+  axfirst:'От оси вида слева откладывают все глубины вперёд и назад, поэтому её проводят раньше контура: без неё не от чего отмерять.',
+  cavity:'Полость — тоже шар, только пустой: на любом виде это окружность её диаметра. На виде она внутри детали и невидима — проводят штриховой, а в разрезе — сплошной основной.',
+  gone:'Стирают участки рёбер тела внутри выреза: материала там больше нет. Ребро обрывается там, где его пересекла плоскость выреза.',
   why:'Разрез нужен, чтобы показать внутреннюю форму сплошными линиями: по одним штриховым чертёж читается плохо.',
   task:'По главному виду и виду сверху нужно достроить вид слева, сделать разрезы и нанести размеры — всё в проекционной связи.',
   check:'Проверь связи: высоты на виде слева совпадают с главным видом, расстояния от оси — с видом сверху; штриховка одна на всех разрезах, каждый размер стоит один раз.',
@@ -167,18 +170,19 @@ const FACTS=[
   f('why simple connect','rib',T.rib,{w:8}),
   f('measure connect why simple check from start','size once twice',T.once,{need:'size', w:2}), f('measure from why simple connect','dimline contour mm10',T.dimgap,{need:'dimline', w:4}),
   f('connect why simple measure','axis dashdot',T.axis,{need:'axis', not:'depth'}), f('connect why simple measure from','ellipse lekalo curve',T.ellipse,{w:4}),
-  f('from why simple connect measure','sphere circle',T.sphere,{need:'sphere', w:1}),
+  f('from why simple connect measure','sphere circle',T.sphere,{need:'sphere', not:'hole', w:1}), f('from why simple connect measure start','sphere hole',T.cavity,{need:'sphere hole', w:5}),
+  f('why','axis',T.axfirst,{need:'axis', not:'dashdot solid dashed border halfview halfsec half edge section psec hole', w:5}),
   f('from measure connect why simple start','aa',T.aa,{w:6}),
   f('connect why simple measure check from','letters arrows',T.letters,{need:'letters|arrows', w:4}),
   f('from measure connect simple why','section axis side right',T.half,{need:'section axis', w:4}),
   f('simple why from','partial',T.partial,{w:8}),
-  f('why simple','section',T.why), f('simple connect','section half halfview halfsec',T.what,{need:'section'}),
+  f('why','section',T.why), f('simple connect','section half halfview halfsec',T.what,{need:'section'}),
 ];
 
 /* линии выреза на этом шаге: если по тексту шага часть из них штриховая, «все сплошные» — неверно */
 const hidden=step=>/штрихов/.test(step.short+' '+step.more)?[R('all solid hole',false,'Часть линий выреза закрыта телом — их проводят штриховыми, а видимые участки — сплошной основной.',{also:'visible'})]:[];
 function build(c,j){ const step=c.steps[j], topic=topicOf(step.title), cut=topic==='prof'||/^Разрезы/.test(step.title)?leftCut(c.steps):null;
-  return {base:baseOf(topic,step.title), facts:topic==='given'?FACTS.concat(f('simple start why from','task',T.task,{need:'task', w:6})):FACTS, props:cutRules(cut).map(r=>Object.assign({here:topic==='prof'},r)).concat(topic==='conn'?hidden(step):[], /^(front|prof|aa)$/.test(topic)?[{insec:true}]:[]), topics:[]}; }
+  return {base:baseOf(topic,step.title), facts:topic==='given'?FACTS.concat(f('simple start why from','task',T.task,{need:'task', w:6})):topic==='erase'?FACTS.filter(x=>x.t!==T.wavy&&x.t!==T.border).concat(f('from why simple connect start measure check','edge',T.gone,{need:'edge', w:8})):FACTS, props:cutRules(cut).map(r=>Object.assign({here:topic==='prof'},r)).concat(topic==='conn'?hidden(step):[], /^(front|prof|aa)$/.test(topic)?[{insec:true}]:[]), topics:[]}; }
 
 /* ── чтение реплики ── */
 const INTENT=[
