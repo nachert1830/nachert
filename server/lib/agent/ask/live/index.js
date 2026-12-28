@@ -170,6 +170,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     /* отказ, «вне курса», «дальше», «другими словами», понятие сами меняют фразу: заменяем только дословный повтор */
     /* «кто ты», «что такое фронталь» и «а фронталь» после определения — не про прошлый ответ */
     if(/^(greet|meta)$/.test(main.intent||'')||!FW.repeats(main.text,before)&&(d.act==='concept'||live.act==='concept')&&(prev.cpt||/что так|что значит|что это|это что|определени/.test(q))) return null;
+    const nm=FW.named(text,L); if(nm&&!verdict){ const p=primes(nm), r=ACTS.reply(p,C,k), w=r&&r.v!=null?{v:r.v, t:r.text}:(j=>j&&{v:j.v, t:(j.v?'Да, верно. ':'Нет, неверно. ')+j.fact.t})(judged(p,C,k)); const g=w&&pass(w.t,[w.t]); if(g) return {text:g, kind:'sum'}; }
     const own=/^(re|give|off|where|ack|next)$/.test(d.act)&&kind==='what'||/^(give|off|where)$/.test(d.act)||kind==='what'&&/^(chk|how|err)$/.test(d.part||'')&&!/^(а|и) /.test(q)||/^(refuse|unknown)$/.test(ask.do||'')&&live.act!=null&&/^(give|off)$/.test(live.act), rep=blind||FW.repeats(main.text,before,own?1:0.6);
     const fallback=follow&&/^Без этого не сделать следующий шаг[^.]*\.$/.test(main.text.trim())||/Не понял вопрос|Не уверен, что понял|Уточни, о чём|такого понятия|нажми «|выбери шаг/i.test(main.text)||(ask.do==='unknown'||ask.do==='clarify')&&!own;
     /* вперёд по шагам разговором не водим */
@@ -181,6 +182,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     if(/^(give|value)$/.test(d.act)&&!(follow&&/^(why|from|whatif|view|view2|count)$/.test(kind))||ask.do==='refuse'){ if(!rep) return null; const a=FW.answer({text,hist:L,C,k,FX,rung,pass,kind:'next'});
       return a?{text:pick(['Готовый ответ не назову: он получается построением на чертеже. ','Готовый ответ не скажу — число выйдет на твоём чертеже. ','Готовый ответ не назову, зато скажу, на что опереться. '],before)+a.text.replace(/^Дальше на этом же шаге\. /,''), used:a.used}:ask4(); }
     if(own&&!rep) return null;
+    /* «а если …?» — не «верно ли»: объяснение верное, а «да / нет» перед ним лишнее */
+    if(verdict&&kind==='whatif'&&!rep){ const t=main.text.replace(/^(Да, верно|Нет, неверно)\.\s*/,''); if(t.length>40&&!FW.repeats(t,before,0.5)) return {text:t, kind}; }
     /* прошлый ответ был про другой шаг («что было на шаге 3» → «а почему?») — его ведёт прежний путь */
     if(!rep&&!fallback&&(prev.j!=null&&prev.j!==k||live.step!=null&&live.step!==k)) return null;
     /* повтор: сначала то из прежнего ответа, чего ещё не говорили */
@@ -189,6 +192,10 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     if(!follow){ if(!rep) return null; const a=FW.answer({text,hist:L,C,k,FX,rung,pass,kind,part:d.part}); return a||ask4(); }
     /* доказанный «да / нет» на вопрос-проверку и ответ «где ошибаются» на «а если не так» остаются */
     if(!rep&&!fallback&&(verdict&&/^(what|sum|count)$/.test(kind)||kind==='whatif'&&live.part==='err'||kind==='what'&&/^(chk|err)$/.test(d.part||'')&&live.part===d.part||kind==='why'&&live.part==='why'&&!prev.alt&&!FW.terms(text).length&&!/(^| )именно (им|ей|она|он|они)( |$)/.test(q)&&!/следующий шаг/.test(main.text)&&FX.steps[k].why.some(w=>{ const h=F.low(w).slice(0,60); return F.low(main.text).indexOf(h)>=0&&!before.some(b=>F.low(b).indexOf(h)>=0); })||/теорем|как называ/.test(q)&&!/теорем/i.test(before.join(' '))||d.act==='next'&&!/^(а|ну а|и)( |$)/.test(q))) return null;
+    /* в реплике назван свой предмет («а глубина?», «а b чем станет?») и прежний ответ о нём, не повтор и не общая фраза — он и остаётся */
+    /* билеты РК3: у них свои ответы на «почему» и «а если» — меняем только повтор и отказ */
+    if(!C.site&&!rep&&!fallback) return null;
+    if(!rep&&!fallback&&!verdict&&FW.about(text,main.text,kind)) return null;
     const a=FW.answer({text,hist:L,C,k,FX,rung,pass,kind, main:rep||fallback||verdict&&/^(whatif|why|view|view2|from)$/.test(kind)?null:{t:main.text, fact:live.fact}});
     if(a) return a.main?null:a; return rep||fallback?ask4():null; }
   const pick=(A,before)=>A.find(t=>!FW.repeats(t,before,0.4)&&!before.some(b=>b.indexOf(t.trim())===0))||A[before.length%A.length];

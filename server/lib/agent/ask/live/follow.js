@@ -64,9 +64,11 @@ const FORM={circle:'окружность', lines:'прямой отрезок', 
 const TABLE=[['конус','Таблица сечений конуса: через вершину — по двум образующим, поперёк оси — по окружности, наклонно через все образующие — по эллипсу, параллельно одной образующей — по параболе, ещё круче — по гиперболе.'],
   ['цилиндр','Таблица сечений цилиндра: вдоль оси — по двум образующим, поперёк оси — по окружности, наклонно — по эллипсу.'],
   ['сфер','Таблица сечений сферы: любая плоскость режет её по окружности, а на наклонной к ней проекции эта окружность видна эллипсом.']];
+/* описание ошибки — не совет: без пометки «строят там, где искажена» читается как указание */
+const errs=L=>{ const t=(L||[]).join(' ').trim(); return !t?[]:[/ошибк|ошибаю|спотык/i.test(t)?t:'Частая ошибка — '+(/^[А-ЯЁ]([а-яё]|\s+[а-яё])/.test(t)?t[0].toLowerCase()+t.slice(1):t)]; };
 function units(C,k,FX,rung,next){ const out=[], seen=new Set(), add=(t,src,w,j,whole)=>{ t=String(t||'').replace(/(^|[.!]\s+)[^.!?]*\?\s*/g,'$1'); for(const s of (whole&&String(t||'').length<=330?[F.sents(String(t||'')).map(x=>x.trim()).filter(x=>!/\?$/.test(x)).join(' ')].filter(x=>x.length>=20):sents(t))){ const id=words(s).join(' '); if(seen.has(id)||COORD.test(s)||/\?\s*$/.test(s)) continue; seen.add(id); out.push({t:F.dot(s), src, w, j:j==null?k:j}); } };
   const st=FX.steps[k];
-  st.why.forEach(s=>add(s,'why',1)); st.goal.forEach(s=>add(s,'goal',0.9)); st.chk.forEach(s=>add(s,'chk',0.6)); st.err.forEach(s=>add(s,'err',0.7)); st.short.forEach(s=>add(s,'short',0.7));
+  st.why.forEach(s=>add(s,'why',1)); st.goal.forEach(s=>add(s,'goal',0.9)); st.chk.forEach(s=>add(s,'chk',0.6)); errs(st.err).forEach(s=>add(s,'err',0.7,null,true)); st.short.forEach(s=>add(s,'short',0.7));
   if(rung>=3) st.how.forEach(s=>add(s,'how',0.6));
   let K=null; try{ K=ACTS.card(C,k); }catch(e){}
   if(K){ for(const f of ['why','from','connect','start','compass','check','simple']) if(typeof K[f]==='string') add(K[f],f,f==='why'?1.1:f==='simple'?0.5:0.85,null,true);
@@ -75,7 +77,7 @@ function units(C,k,FX,rung,next){ const out=[], seen=new Set(), add=(t,src,w,j,w
     if(K.texts) Object.values(K.texts).forEach(t=>add(typeof t==='string'?t:t&&t.t,'texts',0.95,null,true)); }
   let X=null; try{ X=DZF.of(C,k); }catch(e){}
   if(X) X.facts.forEach(f=>add(f.t,'dzf',1));
-  for(let j=k-1;j>=0&&j>=k-3;j--){ const p=FX.steps[j]; p.why.forEach(s=>add(s,'past',0.45,j)); p.goal.forEach(s=>add(s,'past',0.4,j)); p.err.forEach(s=>add(s,'past',0.35,j)); }
+  for(let j=k-1;j>=0&&j>=k-3;j--){ const p=FX.steps[j]; p.why.forEach(s=>add(s,'past',0.45,j)); p.goal.forEach(s=>add(s,'past',0.4,j)); errs(p.err).forEach(s=>add(s,'past',0.35,j,true)); }
   if(next&&FX.steps[k+1]) FX.steps[k+1].goal.forEach(s=>{ if(!/\d+(?:,\d+)?\s*(мм|°)|\d,\d/.test(s)) add(s,'ahead',0.9,k+1); });   /* то же, что ответ на «что дальше» */
   const all=F.low([FX.steps[k].title].concat(FX.steps[k].goal,FX.steps[k].why,out.filter(u=>u.src!=='past').map(u=>u.t)).join(' '));
   TABLE.forEach(([w,t])=>{ if(all.indexOf(w)>=0) out.push({t, src:'table', w:0.4, j:k}); });
@@ -114,10 +116,18 @@ function focusOf(text,hist,kind){ const m=new Map(), put=(W,x)=>W.forEach(w=>m.s
 /* проекция, о которой шла речь: из прошлых вопросов, потом из прошлого ответа */
 function lastView(hist){ for(let i=hist.length-1;i>=0;i--){ if(hist[i].view) return hist[i].view; } const a=hist.length?views(F.sents(hist[hist.length-1].a)[0]||''):[]; return a[0]||null; }
 
+/* предмет, о котором шёл вопрос, — чтобы понять «то есть он перпендикулярен плану?» */
+const SUBJ=[[/посредник/,'посредник'],[/нов\S+ ос[ьи]|ось x ?1/,'новая ось'],[/нов\S+ плоскост/,'новая плоскость'],[/касательн\S+ плоскост/,'касательная плоскость'],[/касательн/,'касательная'],[/нормал|(^| )n( |$)/,'нормаль'],[/горизонтал(ь|и|ью)( |$)/,'горизонталь'],[/фронтал(ь|и|ью)( |$)/,'фронталь'],[/образующ/,'образующая'],[/(^| )(гамм\S*)( |$)/,'гамма'],[/(^| )(мю)( |$)/,'плоскость мю'],[/(^| )mn( |$)/,'mn'],[/высот\S* ak|(^| )ak( |$)/,'ak']];
+const subjOf=t=>{ const q=norm(t), L=SUBJ.filter(x=>x[0].test(q)); return L.length?L[0][1]:null; };
+/* «то есть он …?», «значит она …?», «а он …?» → та же реплика с названным предметом | null */
+function named(text,hist){ const prev=hist[hist.length-1]; if(!prev||!prev.subj||subjOf(text)||!/\?\s*$/.test(text)&&!/^\s*(то есть|тоесть|значит|получается)/i.test(text)) return null;
+  const t=String(text).replace(/^\s*((а|и|ну|то есть|тоесть|значит|получается|выходит)\s+)+/i,''); if(/(^|\s)(почему|зачем|как|где|куда|откуда|какой|какая|какие|чем|что|сколько|если|или)(?![а-яё])/i.test(t)) return null;
+  const m=/(^|\s)(он|она|оно)(?=\s|$)/i.exec(t); return m?t.replace(m[0],m[1]+prev.subj):null; }
+
 /* что сохранить о реплике: только слова, которые есть в фактах шага, и проекция */
 function remember(C,k,FX,text,answer,prev){ const U=units(C,k,FX,3), vocab=new Set(); U.forEach(u=>terms(u.t).forEach(w=>vocab.add(w))); FX.steps[k].title&&terms(FX.steps[k].title).forEach(w=>vocab.add(w));
   const q=terms(text).filter(w=>vocab.has(w)||/^[a-z]/.test(w)), v=views(text), follow=isFollow(text);
-  return {kind:follow&&prev&&/(^| )тогда( |$)/.test(norm(text))&&prev.kind==='whatif'?'whatif':kindOf(text), q, view:v.length===1?v[0]:follow&&prev?(view2(norm(text))?OTHER[prev.view]||null:prev.view):null, f:follow&&prev?[...new Set(prev.q.concat(prev.f||[]))].slice(0,12):[], a:answer}; }
+  return {subj:subjOf(text)||(follow&&prev?prev.subj:null), kind:follow&&prev&&/(^| )тогда( |$)/.test(norm(text))&&prev.kind==='whatif'?'whatif':kindOf(text), q, view:v.length===1?v[0]:follow&&prev?(view2(norm(text))?OTHER[prev.view]||null:prev.view):null, f:follow&&prev?[...new Set(prev.q.concat(prev.f||[]))].slice(0,12):[], a:answer}; }
 
 const PRE={ whatif:'', view:'', view2:'', confirm:'', sum:'' };
 /* answer → {text, used} | null. o: {text, hist, C, k, FX, rung, pass(text, used) → текст после стража | null, main: ответ прежнего пути} */
@@ -138,13 +148,14 @@ function answer(o){ const {text,hist,C,k,FX,rung,pass}=o, before=hist.map(h=>h.a
   if(/^(why|chk|err)$/.test(o.part||'')) R.forEach(r=>{ if(r.u.src===o.part&&r.u.j===k) r.s+=2; }); R.sort((a,b)=>b.s-a.s);
   const out=[], used=[]; let len=0; const top=R[0].s;
   for(const r of R){ if(out.length>=(kind==='confirm'?1:2)) break; if(out.length&&(r.s<top*0.65||len+r.u.t.length>380)) continue;
+    if(out.length&&/^Частая ошибка/.test(r.u.t)&&/^Частая ошибка/.test(out[0])) continue;
     if(out.length&&repeats(r.u.t,out,0.45)) continue; if(out.length){ const a=new Set(terms(out[0])); const n=[...r.terms].filter(w=>a.has(w)).length; if(r.terms.size&&n/r.terms.size>0.7) continue; }
     const g=pass(r.u.t,[r.u.t],r.u.j); if(!g) continue; out.push(g); used.push(r.u.t); len+=g.length; }
   if(!out.length) return null;
   let head='';
   if(kind==='confirm'){ const p=F.low(prev.a); head=/^да(?![а-я])/.test(p)?'Да, точно. ':/^нет(?![а-я])/.test(p)?'Нет, так не выйдет — это точно. ':'Точно. '; }
   else if(kind==='whatif'){ const known=used.some(t=>CONSEQ.test(t)||/крив|нельзя|ошиб|по эллипс/i.test(t));
-    head=known?'Вот что меняется при другом варианте. ':'Что именно выйдет при другом варианте, у меня отдельно не записано. Правило шага такое. '; }
+    head=known?'':'Про такой вариант у меня отдельно не записано, а правило здесь такое. '; }
   else if(kind==='next') head='Дальше на этом же шаге. ';
   else if(kind==='view2'||kind==='view') head=out.some(s=>views(s).indexOf(view)>=0||kind==='view2'&&/проекц|линии связи/i.test(s))?'':'Про '+(view==='фасад'?'фасад':'план')+' отдельно здесь не записано; вот что есть по шагу. ';
   return {text:head+out.join(' '), used, kind, score:top, hit:R[0].hit}; }
@@ -158,4 +169,7 @@ const stuck=before=>LAST.find(t=>!repeats(t,before))||LAST[before.length%LAST.le
 
 /* «то есть параллельно горизонтали?» — о чём речь, в реплике не сказано: вердикт по ней одной не выносим */
 const elliptic=text=>/^((а|и|ну|то есть|тоесть|значит|получается|так|тогда|тоже) )*(параллельн|перпендикуляр|под|вдоль|одинаков|так же|тоже|на |в |из |с |по |от |к )/.test(norm(text));
-module.exports={store, answer, elliptic, remember, isFollow, kindOf, repeats, terms, views, stuck};
+/* ответ говорит о том, что названо в реплике: все её предметные слова есть в первых двух фразах */
+function about(text,ans,kind){ if(!/^(what|from)$/.test(kind)||/^Давай (по порядку|проще)/.test(ans)) return false; const own=terms(text).filter(w=>!/^(план|фасад)/.test(w)); if(!own.length) return false;
+  const T=new Set(terms(F.sents(ans).slice(0,2).join(' '))); return own.every(w=>expand([w]).some(x=>T.has(x))); }
+module.exports={about, named, store, answer, elliptic, remember, isFollow, kindOf, repeats, terms, views, stuck};
