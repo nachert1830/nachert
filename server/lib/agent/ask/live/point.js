@@ -8,7 +8,12 @@ const F=require('./facts'), {low,dot}=F;
 /* ── вид вопроса: порядок важен («как проверить, если…» — проверка) ── */
 const KINDS=[
   ['check',/провер|чекн|чекать|убедит|как (мне )?понять,? что|как понять что/],
-  ['alt',/(^| )(а )?(можно|нельзя|льзя)( ли)?( |$|\?)|почему (бы )?не /],
+  /* размер и сторона: «какой длины», «какой раствор», «в какую сторону», «какую из двух брать» */
+  ['size',/как(ой|ая|ое|ую|им) (?:\S+ )?(длин|радиус|раствор|высот|размер|величин|шаг )|(^| )сколько( |$)|какой длины/],
+  ['dir',/в как(ую|ом) (сторон|направлен)|(^| )куда (смотрит|направ|идет|вести)|как(ую|ой|ие) (из (двух|них) )?(брать|взять|выбрать|точку брать)/],
+  /* «почему не …», «почему нельзя …» — о причине запрета, а не «можно ли» */
+  ['why',/почему (бы )?(не|нельзя)( |$)/],
+  ['alt',/(^| )(а )?(можно|нельзя|льзя)( ли)?( |$|\?)/],
   ['alt',/обязательно|(надо|нужно) ли|(надо|нужно)\s*\?|потом обратно/],
   ['effect',/(^| )если( |$)|что будет|чё будет|чо будет|что тогда/],
   ['why',/почему|зачем|нафиг|нахрен|накой|для чего|с какой стати|отчего/],
@@ -23,24 +28,31 @@ const kindOf=q=>{ const x=KINDS.find(k=>k[1].test(q)); return x?x[0]:null; };
 /* ── слова: студент и шаг называют одно по-разному ── */
 const SYN=[[/^(дырк|дыр$|отверст)/,'отверстие'],[/^(круг$|окружност)/,'окружность'],[/^(пунктир|штрихов)/,'пунктир'],[/^(план[еау]?$|сверху|π₁$|п1$)/,'план'],[/^(фасад|спереди|главн|π₂$|п2$)/,'фасад'],
   [/^(перпендикуляр|⟂|90)/,'перпендикуляр'],[/^(параллел[ье]н|∥|паралел)/,'параллельно'],[/^(паралел|параллел)/,'параллель'],[/^(угольник)/,'угольник'],[/^(циркул)/,'циркуль'],[/^(искаж|короче)/,'искажение'],
-  [/^(пересек|встреч)/,'пересечение'],[/^(соедин|соеден)/,'соединить'],[/^(видим|видн|невидим)/,'видимость'],[/^(высот)/,'высота'],[/^(глубин)/,'глубина'],[/^(радиус)/,'радиус'],[/^(отклад|отлож)/,'отложить']];
+  [/^(пересек|встреч)/,'пересечение'],[/^(соедин|соеден)/,'соединить'],[/^(видим|видн|невидим)/,'видимость'],[/^(высот)/,'высота'],[/^(длин)/,'длина'],[/^(глубин)/,'глубина'],[/^(радиус)/,'радиус'],[/^(отклад|отлож)/,'отложить']];
 const STOP=new Set(('что это как так там тут здесь его она они оно или при без над под про уже еще все вот тогда потом дальше надо нужно можно нельзя будет если чтобы почему зачем откуда куда где какой какая какую какие чего чем кто кому мне меня мой моя тоже также только именно вообще вобще ваще просто очень значит точно блин ладно есть нет даже разве ведь же бы ли то а и но ну на по из от до за во со к в с о у эта этот эти эту тот та те то '+
   'сделать делать построить строить провести взять брать находить найти получить получается получится понять знать объясни скажи расскажи подскажи проверить проверь проверка чекнуть чек норм нормально правильно верно нарисовал начертить ставить поставить шаг шаге тама щас сейчас почему-то нафига нахрена какой-то такой такое').split(' '));
+/* «дельта z» и Δz, «общего положения» и «искажён» — одно и то же */
+const same=t=>low(t).replace(/(дельта|δ)\s*([xyz])(?![a-z])/g,' дельта$2 ').replace(/общего положения/g,'искажен');
 const SUB='₀₁₂₃₄₅₆₇₈₉';
-const toks=t=>{ const out=[]; for(let w of low(t).replace(/[«»"'`]/g,'').split(/[^a-zа-я0-9₀-₉′″‴π⟂∥α-ω]+/)){ if(!w) continue;
+const toks=t=>{ const out=[]; for(let w of same(t).replace(/[«»"'`]/g,'').split(/[^a-zа-я0-9₀-₉′″‴π⟂∥α-ω]+/)){ if(!w) continue;
     if(/^[a-zα-ω][0-9₀-₉]?[′″‴]?([a-zα-ω][0-9₀-₉]?[′″‴]?)*$/.test(w)){ out.push('#'+w.replace(/[′″‴]/g,'').replace(/\d/g,d=>SUB[d])); continue; }
     const s=SYN.find(x=>x[0].test(w)); if(s){ out.push(s[1]); continue; }
     if(w.length<2||STOP.has(w)||/^\d$/.test(w)) continue; out.push(w.length<=4?w.slice(0,Math.max(3,w.length-1)):w.slice(0,5)); }
   return [...new Set(out)]; };
 
-const PARTS=['goal','why','chk','err','how'];
-function sentences(st){ const seen=new Set(), out=[]; for(const p of PARTS) (st[p]||[]).forEach((s,i)=>{ if(seen.has(s)){ return; } seen.add(s); if(s.length<12||s.length>330||/\?\s*$/.test(s)) return; out.push({s, p, i, T:toks(s)}); }); return out; }
+const PARTS=['goal','why','chk','err','how','say'];
+/* текст шага, который студент видит на листе (t): фразы без результатов — ни миллиметров, ни градусов, ни «= число», ни готового вывода о видимости и посредниках */
+const NUM=/\d[\d,. ]*(мм|°)|[=≈<>]\s*[-−]?\d|\(\s*[-−]?\d|\d,\d/;
+const plain=t=>String(t||'').split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z])|Запись:.*$/).map(x=>(x||'').trim()).filter(x=>x&&!NUM.test(x)&&!(/видн[аыо]|видим[аыо]|закрыва|^Посредники:/i.test(x)&&!/проверя/.test(x)));
+function sentences(st){ const seen=new Set(), out=[]; for(const p of PARTS) (st[p]||[]).forEach((s,i)=>{ if(seen.has(s)){ return; } seen.add(s); if(p==='how'&&NUM.test(s)) return; if(s.length<12||s.length>330||/\?\s*$/.test(s)) return; out.push({s, p, i, T:toks(s)}); }); return out; }
 /* что в самой фразе говорит, что она отвечает на этот вид вопроса */
 const prior=(kind,c)=>{ const s=low(c.s);
   if(kind==='check') return c.p==='chk'?3:0;
   if(kind==='effect') return (c.p==='err'?1.2:c.p==='chk'?0.6:0)+(/(^| )если |иначе|потер|перепровер|ошиб|не сохран|не лежит|не пересека|самопересек/.test(s)?1:0);
   if(kind==='alt') return (c.p==='err'?1.4:0)+(/(^| )не |нельзя|вместо|только/.test(s)?0.6:0);
   if(kind==='why') return /поэтому|потому|значит|чтобы|так как|:| — /.test(s)?(c.p==='why'||c.p==='goal'?0.9:0.5):0;
+  if(kind==='size') return /длин|радиус|раствор|любую|любой|произвольн/.test(s)?1:0;
+  if(kind==='dir') return /в сторону|со стороны|наружу|внутрь|вверх|вниз|влево|вправо|передн|задн|ближе|по любую/.test(s)?1.2:0;
   if(kind==='tool') return /циркул|угольник|линейк|лекал|засечк|лини\S+ связи|карандаш/.test(s)?1.2:0;
   if(kind==='order') return /сначала|начина|первым|в порядке|по порядку|проведи|соедини/.test(s)?0.8:0;
   return /(^| )(из|от|с|по|на) /.test(s)?0.3:0; };
@@ -56,19 +68,26 @@ const has=(t,s)=>low(t).indexOf(low(s).replace(/[.!?…]+$/,'').slice(0,50))>=0;
 /* cur = {text, fact, concept, step} — готовый ответ */
 function find(question,FX,k,cur){ const q=low(question).trim(), kind=kindOf(q); if(!kind||DEF.test(q)||REASK.test(q)||kind!=='check'&&MINE.test(q)||!cur||!cur.text) return null;
   if(/^(да|нет)(?![а-я])|^прямо «да»/i.test(cur.text)) return null;
+  if(/^Уточни/.test(cur.text)) cur=Object.assign({},cur,{fact:false});   /* переспрос — ещё не ответ */
   const st=FX.steps[k]; if(!st) return null; const W=toks(q), list=sentences(st), t=cur.text, C=toks(t), cm=W.filter(w=>C.indexOf(w)>=0).length-(cur.step!=null&&cur.step!==k?1:0);
   const say=(x,j)=>{ const c=x.c, lead=j!==k?'Это было на шаге '+(j+1)+'. ':LEAD[c.p]||''; let tx=lead+(lead&&lead.slice(-2)===': '?F.cap(c.s):c.s); const used=[c.s];
     const nx=(FX.steps[j][c.p]||[])[c.i+1]; if(nx&&c.p!=='how'&&tx.length+nx.length<330&&(kind==='check'||c.p==='err'||/^(Брать|Это|Он|Она|Они|Тогда|Поэтому|Значит|Так |Если)/.test(nx))){ tx+=' '+nx; used.push(nx); }
     return {text:dot(tx), used, j}; };
 
   /* «как проверить» — проверка этого шага, что бы ни назвали */
-  if(kind==='check'){ const chk=list.filter(c=>c.p==='chk'); if(!chk.length||chk.some(c=>has(t,c.s))) return null; const best=rank(W,kind,chk)[0];
+  if(kind==='check'){ let chk=list.filter(c=>c.p==='chk'); if(!chk.length) chk=list.filter(c=>/проверяем|проверяй|лучом/.test(low(c.s))); if(!chk.length||chk.some(c=>has(t,c.s))) return null; const best=rank(W,kind,chk)[0];
     return cur.fact&&cm>best.m+1?null:say(best,k); }
 
-  const R=rank(W,kind,kind==='tool'?list.filter(c=>TOOL.test(c.s)):list), best=R[0];
+  /* «почему не линейкой», «почему нельзя просто померить» — вопрос об искажении */
+  if(kind==='why'&&/(^| )(не|нельзя)( |$)/.test(q)&&/линейк|помер|замер|измер|на чертеже|на проекции|отлож/.test(q)&&!W.includes('искажение')){ W.push('искажение'); if(C.includes('искажение')) return null; }
+  const NEED={tool:TOOL, dir:/сторон|наружу|внутрь|вверх|вниз|влево|вправо|передн|задн|ближе/i, size:/длин|радиус|раствор|высот|любую|любой|произвольн/i}[kind];
+  const R=rank(W,kind,NEED?list.filter(c=>NEED.test(c.s)):list), best=R[0];
+  /* размер и сторону на шаге называет одна фраза, а в ответе её нет — говорим её */
+  if((kind==='size'||kind==='dir')&&best&&best.sc>=0.9&&!(kind==='size'&&cur.fact&&cm>0)){ const noun=(/длин|радиус|раствор|высот/.exec(q)||[])[0]; if(kind==='size'&&noun&&noun!=='раствор'?new RegExp(noun).test(low(best.c.s))&&!new RegExp(noun).test(low(t)):kind==='dir'&&!NEED.test(t)) return say(best,k); }
   if(best&&best.m>=1&&!has(t,best.c.s)){
+    const need=(kind==='from'||kind==='why')&&!cur.fact&&cm===0&&W.length<=3?1:cur.fact?2:1; if(kind==='why'&&best.c.p==='say'&&!/поэтому|потому|значит|чтобы|так как|:| — /.test(low(best.c.s))) return null;
     const warn=(kind==='effect'||kind==='alt')&&best.c.p==='err'&&best.m>=cm;
-    if(cur.concept||warn||best.m>=cm+(cur.fact?2:1)) return say(best,k); }
+    if(cur.concept||warn||best.m>=cm+need) return say(best,k); }
   if(best&&has(t,best.c.s)) return null;
   /* в этом шаге таких слов нет, а в пройденном есть почти все — предмет оттуда */
   if(!cur.fact&&cm<1&&(!best||!best.m)) for(let j=k-1;j>=0;j--){ const p=rank(W,kind,sentences(FX.steps[j]))[0]; if(p&&p.m>=2&&p.m>=W.length*0.6) return say(p,j); }
@@ -83,4 +102,4 @@ const STACK=new RegExp('(^|[.!?]\\s+)('+INTRO+'[:.])(\\s*(?:'+INTRO+'):)+\\s*','
 const LEAD2=/(^|[.!?]\s+)((?:Если совсем просто|Проще говоря|Коротко и по-человечески|Без лишних слов):)\s*[А-ЯЁ][^.:!?]{0,80}(?:на (?:этом|тво[её]м) шаге|по текущему шагу)[^.:!?]{0,30}:\s*/g;
 const clean=t=>String(t||'').replace(/(^|[.!?:]\s+)Это текущий шаг \d+\.\s*/g,'$1').replace(STACK,'$1$2 ').replace(LEAD2,'$1$2 ').replace(LABEL,(m,a,b)=>a+F.cap(b)).trim();
 
-module.exports={find, clean, kindOf, toks};
+module.exports={find, clean, plain, kindOf, toks};

@@ -235,7 +235,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     if(/^(give|off|where|ack|next|value)$/.test(L0.act||'')||/^(answer|off)$/.test(a.intent||'')||/^(refuse|given)$/.test(a.do||'')||/^(greet|meta)$/.test(r.intent||'')) return null;
     const d=understand(text,C,k,null), h=hist.get(String(inp.sid||'anon'),FX.key+'|'+k), again=!!(h&&h.L.length>1);   /* talk уже записал эту реплику: больше одной — разговор идёт */
     if(again&&FW.isFollow(text)||/^(re|give|off|where|ack|next)$/.test(d.act)||d.named||d.badStep||d.claim&&d.claim.kind==='coord') return null;
-    const y=POINT.find(text,FX,k,{text:r.text, fact:!!L0.fact, concept:a.do==='concept'||L0.act==='concept', step:L0.step, again}); if(!y) return null;
+    const Z=C.q.steps&&C.q.steps[k]||{}, FS=Z.t?Object.assign({},FX,{steps:FX.steps.map((x,j)=>j===k?Object.assign({},x,{say:POINT.plain(Z.t)}):x)}):FX;
+    const y=POINT.find(text,FS,k,{text:r.text, fact:!!L0.fact, concept:a.do==='concept'||L0.act==='concept', step:L0.step, again}); if(!y) return null;
     const g=M.guard(y.text,C,k,{steps:[{j:y.j, when:y.j<k?'past':'now', rung:Math.max(1,r.rung|0), why:y.used}], concept:null},inp.mode==='watch'?'watch':'try'); if(!g.text||g.text.replace(/\s+/g,'').length<y.text.replace(/\s+/g,'').length*0.9) return null;
     keep(String(inp.sid||'anon'),FX.key+'|'+k,g.text); return {text:ownLetters(g.text,C), j:y.j}; }
   const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k)||!!judged(text,C,k);
