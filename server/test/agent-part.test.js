@@ -17,7 +17,7 @@ let once=null; const run=()=>once||(once=(async()=>{ const app=club({cfg:{openSi
 const show=x=>x.t+' ш'+x.k+' '+x.q+' → '+x.a.slice(0,120);
 const taskOf=t=>S.isSite(t)?S.taskOf({id:t}):require('../lib/rk3/tutor').taskOf({id:t,seed:1});
 
-test('набор: 200 вопросов по 8 классов, половина отложена; 70+ ловушек',()=>{ assert.equal(D.set.length,200); assert.ok(D.set.filter(x=>x[6]).length>=90); assert.ok(D.traps.length>=75); });
+test('набор: 200 вопросов по 8 классов, половина отложена; 80 ловушек',()=>{ assert.equal(D.set.length,200); assert.ok(D.set.filter(x=>x[6]).length>=90); assert.ok(D.traps.length>=80); });
 test('паспорт снят со всех 120 вариантов и совпадает с шагами пакета',()=>{ assert.equal(Object.keys(DATA).length,120);
   for(const d of ['ig3','ig4','ig5','ig6']) for(let n=1;n<=30;n++){ const C=S.taskOf({id:'d'+d+'v'+n}), steps=PK.pack(d).variants[n].steps;
     steps.forEach((st,k)=>{ const X=P.context(C,k); assert.ok(X,d+'v'+n+' ш'+(k+1)); const m=/^(feat|topk)-/.test(st.id);
