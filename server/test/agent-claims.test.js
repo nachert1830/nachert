@@ -19,3 +19,5 @@ async function ask(d,n,k,text){ app=app||club({cfg:{openSignup:true, agent:FL}, 
 test('На неверное построение «да» не говорит',async()=>{ for(const [d,n,k,q] of NO){ const a=await ask(d,n,k,q); assert.ok(!/^Да/.test(a),q+' → '+a.slice(0,120)); } });
 test('На верное построение отвечает «да»',async()=>{ for(const [d,n,k,q] of YES){ const a=await ask(d,n,k,q); assert.match(a,/^Да, верно/,q+' → '+a.slice(0,120)); } });
 test('Куб, шаг 9: агент отвечает, а не «Нет такого шага»',async()=>{ for(let n=21;n<=30;n++) assert.ok((await ask('2',n,8,'что тут делать')).length>20,'в.'+n); });
+test('Жалоба с открытым вопросом — не утверждение: «Да / Нет, неверно» не говорит',async()=>{ for(const [d,n,k,q] of [['4',8,3,'у меня вся линия какая-то ломаная, что не так с видимостью'],['4',17,3,'у меня линия кривая, как видимость понять'],['2',5,2,'у меня n′ куда-то не туда ушла, к чему его строить'],['5',2,7,'у меня касательная криво вышла, как её вести']]){
+  const a=await ask(d,n,k,q); assert.ok(!/^(Да|Нет)[,.]/.test(a),q+' → '+a.slice(0,140)); } });
