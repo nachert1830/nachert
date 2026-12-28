@@ -291,7 +291,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(!m.ok) return r; const DO={refuse:'refuse', off:'unknown', yes:'check', no:'check', cant:'check'}[m.kind]||'build'; r.text=m.text; if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:DO, mind:m.kind}); } LV.keep(sid,key,m.text); return r;
     }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* разговор: реплика вслед и запрет повтора (live/follow.js) — поверх ответа любого пути */
-  function converse(inp,r){ try{ const C=inp.C, k=inp.k|0, a=LV.talk(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,600))}),r); if(process.env.TALKLOG&&a) console.log('TALK',inp.text,'['+(a.kind||'alt')+']',r.ui&&r.ui.ask&&r.ui.ask.do,r.intent,'\n  main:',r.text.slice(0,120),'\n  new:',a.text.slice(0,120)); const t=LV.ownLetters(LV.noVerdict(a?a.text:r.text,String(inp.text)),C); if(t===r.text) return;
+  function converse(inp,r){ try{ const C=inp.C, k=inp.k|0, a=LV.talk(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,600))}),r); const t=LV.ownLetters(LV.noVerdict(a?a.text:r.text,String(inp.text)),C); if(t===r.text) return;
       r.text=t; if(a){ const vis=ictx(C,k).labels; LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,t); r.trace=Object.assign({},r.trace,{talk:a.kind||'alt'});
         if(r.ui){ r.ui.ask=Object.assign({},r.ui.ask,{do:'build', talk:a.kind||'alt'}); r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(t,vis); } }
       if(r.ui) r.ui.text=t; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
