@@ -59,7 +59,8 @@ function find(src,C,k){ const K=card(C,k); if(!K) return null; let i=intent(src)
 /* живой вопрос о шаге: факт под намерение и предмет (mean.js) → прежние восемь вопросов (find) → уточнение с вариантами. Шаг назван номером — не сюда. */
 function reply(src,C,k,o){ const hf=require('./check').hf(src); if(hf) return {intent:'claim', v:false, text:hf};
   if(C&&!C.site) return RK3.reply(src,C,k,o); const K=card(C,k); if(!K) return null; const q=MEAN.norm(src);
-  if(C.site.kind==='wb'&&notCard(src)) return null;
+  /* одна подпись со штрихом и отношение («новая ось параллельна a′?») — вердикт по фактам шага; факта нет — прежний путь по координатам */
+  if(C.site.kind==='wb'&&notCard(src)){ const r=!DEFQ.test(src)&&K.own?K.own(src):null; return r&&r.v!=null?r:null; }
   if(/(^| )(шаг\S* \d|\d+( \S+)? шаг|прошл\S+ шаг\S*|следующ\S+ шаг\S*|предыдущ\S+ шаг\S*|на (прошлом|следующем|предыдущем))/.test(q)) return null;
   /* просьба сделать за него — не вопрос */
   if(/(^| )(построй|сделай|начерти|нарисуй|реши|ответ|за меня|готов\S+ чертеж|координат\S*)( |$)/.test(q)) return null;

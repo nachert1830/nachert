@@ -409,7 +409,10 @@ function card(c){ const k=c.k, start=partStart(c.steps,k), upto=c.steps.slice(st
     const x=pickFact(u,facts), y=pickSentence(u,said,named);
     /* записанный факт темы — прежде предложения из шага; предложение берём, когда оно отвечает заметно точнее */
     const best=x&&(!y||x.s+(I==='why'?8:4)>=y.s)?x:y&&y.s>=5?y:x;
-    if(best) return say(I||'why',null,best.t);
+    /* «почему / как / куда»: слабое совпадение и заготовка темы хуже прежнего пути, который отвечает словами самого шага */
+    const wq=!u.yn&&WHQ.some(z=>z[1].test(src));
+    if(best&&!(wq&&best.s<6)) return say(I||'why',null,best.t);
+    if(wq) return null;
     if(I&&[...u.C].some(a=>a!=='idea')) return say(map[I],null,base[map[I]]);
     if(u.C.has('idea')) return say(I||'start',null,base[map[I]||'start']);
     return null; }

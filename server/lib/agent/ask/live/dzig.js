@@ -58,6 +58,7 @@ const RULES=[
   R('width vleft vtop',true,T.depth,{also:'axis size views hole'}),
   R('width vleft vmain',false,T.depth,{also:'axis size hole'}),
   R('width vtop vmain',true,T.wtop,{also:'hole size', not:'vleft depth'}),
+  Object.assign(R('depth axis',true,T.depth,{also:'vleft vtop size'}),{re:/(^| )от (этой |своей )?(ос[иь]|осев\S+)( |$)(?!x|y|z|х|у)/}),
   R('height vmain',true,T.height,{also:'vleft hole size', not:'vtop width depth'}),
   R('height vtop',false,T.height,{also:'vleft hole size', not:'vmain depth'}),
   R('height vmain depth vtop',true,T.point,{also:'vleft axis'}),
@@ -211,6 +212,7 @@ function read(src){ const u=MEAN.igread(src), q=u.q, p=MEAN.parse(src);
 /* «да / нет»: правило подходит, если названы все его понятия и ничего сверх разрешённого; самые подробные должны быть согласны */
 function verdict(u,props,k){ if(u.neg) return null; let best=[], top=0; const insec=props.some(p=>p.insec&&p.j===k);
   for(const r of RULES.concat(props.filter(p=>p.all))){ if(r.view&&insec) continue; /* на шаге разреза «невидимое — штриховой» уже не правило: разрез его открыл */
+    if(r.re&&!r.re.test(u.q)) continue;
     if(r.left&&!(r.here&&r.j===k)&&!u.C.has('vleft')&&!u.C.has('psec')) continue;
     if(!r.all.every(g=>g.some(x=>u.C.has(x)))||r.not.some(x=>u.C.has(x))) continue;
     const may=new Set(r.all.flat().concat(r.also, SOFT)); if([...u.C].some(x=>!may.has(x))) continue;

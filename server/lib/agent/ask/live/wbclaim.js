@@ -59,6 +59,7 @@ const LEX=[
   ['§f0','f0|фронтальн\\S+ след\\S*( плоскости)?( (альфа|a(?![a-z])))?|след(ом|а|у|е)? f0'],
   ['§rotaxis','(ось|оси|осью) вращени\\S+'],
   ['§torusaxis','(ось|оси|осью) тора'],['§coneaxis','(ось|оси|осью) конуса'],['§cylaxis','(ось|оси|осью) цилиндра'],
+  ['¤about','(вокруг|относительно)'],
   ['§ph','горизонтальн\\S+ (секущ\\S+ )?(плоскост\\S+|сечени\\S+|срез\\S*)'],
   ['§pf','фронтальн\\S+ (секущ\\S+ )?(плоскост\\S+|сечени\\S+|срез\\S*)|лыск\\S+'],
   ['§ptan','касательн\\S+ плоскост\\S+'],
@@ -76,7 +77,7 @@ const LEX=[
   ['§cone','конус(а|у|ом|е|ы|ов)?'],['§sphere','(шар|сфер)(а|у|ом|е|ы|ой|ов)?'],['§cyl','цилиндр\\S*'],['§torus','тор(а|у|ом|е)?'],
   ['§conoid','коноид\\S*'],['§helicoid','геликоид\\S*'],['§hyperb','гиперболоид\\S*'],['§ellipsoid','эллипсоид\\S*'],['§prism','призм\\S+'],['§rhombus','ромб\\S*'],
   ['§edge','(ребро|ребра|ребру|ребром|ребер)'],['§face','гран(ь|и|ью|ей)'],['§base','основани\\S+'],['§diag','диагонал\\S+'],
-  ['§path','путь|траектори\\S+|(вращается|крутится|движется|поворачивается)'],
+  ['§path','путь|траектори\\S+|(вращается|крутится|движется|поворачивается|едет|бежит|перемещается)'],
   ['§mutual','друг (другу|другом|с другом)|между собой'],['§throat','горл\\S+'],['§equator','экватор\\S*'],['§outline','очерк\\S*|контур\\S*'],['§height','высот\\S+'],
   ['§center','центр\\S*'],['§vertex','вершин\\S+'],
   ['§line','прям(ая|ой|ую)'],['§axis','ось|оси|осью'],['§plane',PL],['§trace','след\\S*'],
@@ -89,6 +90,7 @@ const COMPILED=LEX.map(([id,s])=>[id,re(s)]);
 /* пустые слова: смысла утверждения не меняют */
 const FILL=new Set(('а и но же вот ну то это эта этот эти тут здесь сейчас у меня мой моя мне я он она оно они его ее их свой свою нас все всего весь вся на в во по к ко с со из за при для от да норм нормально ок окей верно правильно так ведь правда ага пойдет сойдет ли '+
   'будет будут получается получаются получилась получилось получится выходит вышла вышел выходят идет идут проходит веду ведет ведем провожу провел проведу проводим строю строим черчу делаю ставлю ставим ставить беру рисую поставить должна должен должно должны надо нужно всегда именно тоже кажется думаю проверь смотри значит оказывается '+
+  'станет становится стала стал станут режу режем рассекаю рассекаем кручу крутим крутить вращаем вращать поворачиваем горизонтальными '+
   'при вращении повороте выреза касания сечения перпендикуляром '+
   'прямой прямо проекция проекции проекцию проекций виде вида вид видна виден видно видны выглядит выглядят изображается проецируется вырождается дает дают режет режут разрезает сечет кривая кривой кривую линия линией линии линию секущая секущей плоскостью друг другу между собой свои одна один две два нее него чем конусе шаре').split(' '));
 
@@ -124,16 +126,27 @@ const same=(a,b)=>a.length===b.length&&b.every(k=>a.some(x=>fits(x,k)))&&a.every
 
 /* утверждение → {v, fact} | null. facts — записи [предметы, вид, значение, проекция, текст] пройденных шагов */
 const EXCL={rel:['perp','par'], cross:['int','skew'], keep:['keep','change']};
-const kindOf=r=>EXCL.cross.includes(r)?'cross':EXCL.keep.includes(r)?'keep':EXCL.rel.includes(r)?'rel':r==='on'?'on':null;
+const kindOf=r=>EXCL.cross.includes(r)?'cross':EXCL.keep.includes(r)?'keep':EXCL.rel.includes(r)?'rel':r==='on'?'on':r==='about'?'about':null;
 function claims(u){ const e=core(u.ent), out=[];
   if(u.shape.length===1&&!u.rel.filter(r=>r!=='on'&&r!=='int').length){
     /* «плоскость через вершину дает две прямые»: фигура — значение */
     out.push({keys:e, kind:'shape', val:u.shape[0]}); }
-  else if(!u.shape.length&&u.rel.length===1){ const k=kindOf(u.rel[0]); if(k&&(k==='keep'||e.length>1)) out.push({keys:e, kind:k, val:u.rel[0]}); }
+  else if(!u.shape.length&&u.rel.length===1){ const k=kindOf(u.rel[0]); if(k&&(k==='keep'||k==='about'||k==='cross'||e.length>1)) out.push({keys:e, kind:k, val:u.rel[0]}); }
   return out; }
+/* поверхность не названа («горизонтальная плоскость даёт окружность?», «оси скрещиваются?»): судят факты открытого шага, если о другом там речи нет */
+const HOST=['cone','sphere','cyl','torus','ellipsoid','helicoid','conoid','hyperb','prism'], AX=/^(torusaxis|coneaxis|cylaxis|axis|i)$/;
+function short(c,u,facts){ const keys=c.keys.length===2&&c.keys.includes('path')&&c.keys.some(x=>/^p_|^pt$/.test(x))?c.keys.filter(x=>x==='path'):c.keys;
+  const now=facts.filter(f=>f.now&&f.kind===c.kind&&(u.view==null?!f.view||f.view==='*':f.view===u.view||f.view==='*'));
+  if(c.kind==='cross'&&keys.length===1&&keys[0]==='axis') return now.filter(f=>f.keys.length===2&&f.keys.every(k=>k.split('|').every(x=>AX.test(x))));
+  if(c.kind!=='shape'||keys.length!==1) return [];
+  const own=now.filter(f=>f.keys.length<=2&&f.keys.some(k=>fits(keys[0],k))&&f.keys.every(k=>fits(keys[0],k)||HOST.includes(k)));
+  return new Set(own.map(f=>f.val)).size===1?own:[]; }
 function verdict(src,facts){ const u=parse(src); if(!u) return null;
   for(const c of claims(u)){ if(!c.keys.length) continue;
-    const L=facts.filter(f=>f.kind===c.kind&&same(c.keys,f.keys)&&(u.view==null?!f.view||f.view==='*':f.view===u.view||f.view==='*')); if(!L.length) continue;
+    /* ось вращения одна: названа другая линия — «нет» */
+    if(c.kind==='about'){ const A=facts.filter(f=>f.kind==='about'&&f.now), k=c.keys.filter(x=>x!=='path'&&x!=='pt'&&x!=='rotaxis'); if(A.length!==1||k.length!==1||!/^(h|f|n|x|axis|torusaxis|coneaxis|i)$/.test(k[0])) continue;
+      const ok=fits(k[0],A[0].keys[0]); if(!ok&&!/^(h|f)$/.test(k[0])) continue; return {v:ok, fact:A[0]}; }
+    let L=facts.filter(f=>f.kind===c.kind&&same(c.keys,f.keys)&&(u.view==null?!f.view||f.view==='*':f.view===u.view||f.view==='*')); if(!L.length) L=short(c,u,facts); if(!L.length) continue;
     /* проекция не названа — годятся только пространственные факты: то, что верно на одной проекции, о самих предметах не говорит */
     const res=L.map(f=>f.val.split('|').includes(c.val)); if(res.some(x=>x!==res[0])){ if(!res.some(x=>x)) continue; return {v:true, fact:L[res.indexOf(true)]}; }
     if(!res[0]&&c.kind==='on') continue;
