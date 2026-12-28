@@ -1,10 +1,10 @@
-/* Карта действий шага (ДЗ 4, 2, 5): на конкретный вопрос о шаге — конкретный ответ, а не пересказ текста шага.
+/* Карта действий шага (ДЗ 1–5): на конкретный вопрос о шаге — конкретный ответ, а не пересказ текста шага.
    Восемь вопросов: циркуль, что соединять, с чего начать, откуда точка, почему, «проще», как проверить, «я сделал так, верно?».
    Всё о варианте — из пакета шагов (server/lib/tutor): тела, посредники, точки шага. Координат, длин и углов ответа здесь нет, только числа условия.
    find(src, C, k) → {intent, v, text} | null (вопрос не распознан уверенно — отвечает прежний путь). card(C, k) — вся карта шага. Моделей нет. */
 'use strict';
 const PK=require('../../../tutor/pack');
-const DZ={ng4:require('./acts4'), ng2:require('./acts2'), ng5:require('./acts5')};
+const DZ={ng1:require('./acts1'), ng2:require('./acts2'), ng3:require('./acts3'), ng4:require('./acts4'), ng5:require('./acts5')};
 const QA=require('./qa'), MEAN=require('./mean'), RK3=require('./rk3');
 
 const SUB='₀₁₂₃₄₅₆₇₈₉';
@@ -13,7 +13,7 @@ const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[₀-₉]/
 /* шаг варианта: пакет + то, что уже названо на этом и прошлых шагах */
 function ctx(C,k){ if(!C||!C.site) return null; const {d,n}=C.site, v=DZ[d]&&PK.variant(d,n), st=v&&v.steps[k]; return st?{d,n,k,v,st,steps:v.steps,type:v.type,task:String(v.task||'')}:null; }
 const memo=new Map();
-function card(C,k){ const c=ctx(C,k); if(!c) return null; const key=c.d+'.'+c.n+':'+k; if(memo.has(key)) return memo.get(key); const r=DZ[c.d](c); if(r) r.qa=QA[c.d](c,r)||{}; if(memo.size>600) memo.clear(); memo.set(key,r); return r; }
+function card(C,k){ const c=ctx(C,k); if(!c) return null; const key=c.d+'.'+c.n+':'+k; if(memo.has(key)) return memo.get(key); const r=DZ[c.d](c); if(r&&!r.qa) r.qa=QA[c.d](c,r)||{}; if(memo.size>600) memo.clear(); memo.set(key,r); return r; }
 
 /* ── какой вопрос задан ── */
 const FILL=new Set(('а и но же вот ну то это этот эта эти тут здесь сейчас на этом шаге шаг шага так именно не иначе по другому другим способом делаем делать делают делается строим строить надо нужно нужен мы я мне он она ее его они вообще все всего блин пожалуйста объясни объясните расскажи скажи можешь '+
@@ -56,6 +56,8 @@ function reply(src,C,k,o){ const hf=require('./check').hf(src); if(hf) return {i
   /* просьба сделать за него — не вопрос */
   if(/(^| )(построй|сделай|начерти|нарисуй|реши|ответ|за меня|готов\S+ чертеж|координат\S*)( |$)/.test(q)) return null;
   if(/[A-Za-zℓ][₀-₉]*[αβγ]?[′″].*(перпенд|паралл|прям\S+ угл|вдоль|⟂|∥).*[A-Za-zℓ][₀-₉]*[αβγ]?[′″]/i.test(src)) return null;
+  /* ДЗ 1 и 3: предмет, свойство и проекцию разбирает сама карта (dz13.js); отношения по подписям со штрихами (выше) — по-прежнему по координатам, check.js */
+  if(K.own) return K.own(src);
   const old=find(src,C,k); if(old&&(old.intent==='check'||old.intent==='claim')) return old;
   const bare=old&&!MEAN.parse(src).subj.length; if(bare) return old;
   /* общий вопрос о шаге («что тут делать», «ничего не понял», с эмоцией) ни предмета, ни проекции, ни формы не называет — это не наше: отвечает весь шаг прежним путём */

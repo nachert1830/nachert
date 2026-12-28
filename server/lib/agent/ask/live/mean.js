@@ -66,6 +66,50 @@ function yesNo(q,src){ if(choice(q)) return false; q=q.replace(/где угод�
 const SHAPE=[['circle',/(^| )(круг\S*|окружност\S*|кольц\S*)( |$)/],['lines',/по (двум )?(прямым|образующим)|(^| )(прям(ыми|ые)|отрез(ок|ком|ки|ками))( |$)/],['tri',/треугольник/],['ellipse',/эллипс/]];
 const shapeOf=q=>{ const f=SHAPE.filter(x=>x[1].test(q)); return f.length===1?f[0][0]:null; };
 
+
+/* ── понятия ДЗ 1 и 3 (преобразование чертежа): предмет и свойство в реплике. Подписи без штрихов (norm), проекция по штрихам — отдельно (projs) ── */
+const CONCEPT={
+  leg:/катет|катетин|втор\S* сторон\S* треугольник/, tri:/треугольник/, hyp:/гипотенуз/,
+  rad:/радиус|раствор|(^| )r[0-9]?( |$)/, cen:/центр|(^| )ножк\S+/, compass:/циркул|раствор|ножк|засеч/,
+  axis:/(^| )ос(ь|и|ью|ей)( |$)|(^| )x(14|45)( |$)/, ax1:/(^| )x14( |$)|перв\S+ (нов\S+ )?ось|нов\S+ ось/, ax2:/(^| )x45( |$)|втор\S+ (нов\S+ )?ось/,
+  edge:/ребр|(^| )(ab|a4b4|a b)( |$)/, base:/основани|(^| )(abc|a4 b4 c4|a4b4c4)( |$)/, faces:/гран(ь|и|ью|ями)/,
+  alt:/(^| )высот(а|у|ой|ы)( |$)|(^| )ak( |$)/,
+  dz:/δz|дельта z|(разност|разниц)\S* (по )?(высот|z)|по z( |$)|(^| )z( |$)|разност\S+ аппликат|высот(?= |$)|высот\S* точ/,
+  dy:/δy|дельта y|(разност|разниц)\S* (по )?(глубин|y)|по y( |$)|(^| )y( |$)|игрек|глубин/,
+  nat:/натуральн|настоящ|истинн|без искаж|не искаж/, distort:/искаж|сплющ/,
+  perp:/перпендикуляр|поперек|под прямым|⟂|(^| )90( градус\S*)?( |$)|прям\S+ угол/, par:/параллел|вдоль|∥/,
+  seg:/отрезок|отрезком|в линию|(^| )(одну |одной )?прям(ую|ой|ая)(?! уг)( |$)|чертой/, point:/(^| )(точкой|точку)( |$)|уже точка|это точка|станет точк|стал\S* точк/,
+  arc:/дуг|окружност|по кругу/, straight:/по прямой/, stay:/на месте|не двига|не двину|неподвиж|не сдвиг|не меня|не перемещ/,
+  move:/(^| )(сдвига|сдвину|двига|перемеща|сдвинет|смеща)\S*/,
+  mn:/(^| )(mn|m n|м n|мн|м и н|m и n|м и n)( |$)/, hor:/горизонтал(?!ьн)\S*|(^| )h1?( |$)/, fro:/фронтал(?!ьн)\S*|(^| )f( |$)/,
+  norm:/нормал(ь|и|ью|ей|ям|ями|ях)?( |$)|(^| )n( |$)/, slope:/скат|(^| )kq( |$)/,
+  angA:/альфа/, angB:/бета/, psi:/(^| )(пси|psi|ψ)( |$)/, phi:/(^| )(фи|φ|phi)( |$)|искомый угол/, dih:/двугран|угол между гран/, angle:/(^| )угол|(^| )угл(а|ом|у|ы)( |$)/,
+  dist:/расстояни|отклад|отлож|мерить|меряю|снимать|снимаю|переношу|перенос/, move1:/перенес|перенос/,
+  vert:/вершин/, conn:/линии связи|линией связи|линия связи|по связи/, plane:/плоскост/,
+  d30:/(^| )30( |$)/, d45:/(^| )45( |$)/, d60:/(^| )60( |$)/, n180:/(^| )180( |$)/,
+  a0:/(^| )a0( |$)/, k:/(^| )(k0?|k1)( |$)/, bc:/(^| )(b|c|bc|b и c|b и с|с1|c1)( |$)/, dpt:/(^| )d0?( |$)/, side:/сторон|боков|диагонал/,
+  shorter:/короче|меньше|ближе/, longer:/длиннее|больше|дальше/,
+  oldx:/(от|до) (стар\S+ )?(оси )?(x|х)( |$)|стар\S+ оси/, from14:/(от|до) (оси |новой оси )?x14|от новой оси|до новой оси/,
+  mid:/середин/, same:/совпа|слив|слит|совмест(ят|ил)/, sought:/искомый|это и есть ответ/, n90:/(^| )90( |$)/, s1:/(^| )s1( |$)/, o:/(^| )o[123]?( |$)/,
+  ptA:/(^| )a( |$)/, newpt:/(^| )[abc]1( |$)/, xaxis:/(^| )(ос[ьи]|осью) (x|х)( |$)/,
+  p4:/пи4|(^| )[abcs]4( |$)/, p5:/пи5|(^| )[abcs]5( |$)/,
+};
+/* какие проекции названы: словами («план», «фасад») или штрихами подписи (a′ → π₁, a″ → π₂) */
+function projs(src){ const s=String(src||''), q=norm(s), out=new Set();
+  if(/(^| )план(а|е|у|ом)?( |$)/.test(q)) out.add('π₁'); if(/(^| )фасад(а|е|у|ом)?( |$)/.test(q)) out.add('π₂');
+  if(/[A-Za-z][₀-₉0-9]?(′|'|\s?штрих(?!ов))(?!′|')/.test(s)) out.add('π₁'); if(/[A-Za-z][₀-₉0-9]?(″|"|\s?два штриха)/.test(s)) out.add('π₂'); return out; }
+function concepts(src){ const s=String(src||'').replace(/π₄|π4|п4(?![0-9])/g,' пи4 ').replace(/π₅|π5|п5(?![0-9])/g,' пи5 '), q=norm(s).replace(/δ/g,'δ'), raw=s.toLowerCase();
+  const C=new Set(); for(const [k,re] of Object.entries(CONCEPT)) if(re.test(q)) C.add(k);
+  if(/δ\s?z|Δ\s?z/i.test(s)) C.add('dz'); if(/δ\s?y|Δ\s?y/i.test(s)) C.add('dy'); if(/⟂/.test(s)) C.add('perp'); if(/∥/.test(s)) C.add('par');
+  if(/α/.test(s)) C.add('angA'); if(/β/.test(s)) C.add('angB'); if(/ψ/.test(s)) C.add('psi'); if(/φ/.test(s)) C.add('phi');
+  /* длина проекции: a′k′, a″k″, o₁′b′ как значение */
+  if(/длин|расстояни|отклад|отлож|беру|берем|равен|раствор|катет|радиус|это отрезок|отрезок/.test(raw)&&/[a-zа-я][₀-₉0-9]?\s?(′|″|'|")\s?[a-z][₀-₉0-9]?\s?(′|″|'|")|[a-z][₀-₉0-9]?[a-z]\s?штрих/i.test(raw)) C.add('plen');
+  if(C.has('stay')) C.delete('move');
+  if(C.has('xaxis')&&!/x14|x45/.test(q)) C.delete('axis');   /* «ось x» — координатная, не ось замены */
+  /* «катет — это ak», «длина ak» — длина проекции названа парой букв */
+  if(/(длин\S*|проекци\S+) [a-z][0-9]?[a-z]( |$)/.test(q)&&!C.has('nat')||(C.has('leg')||C.has('hyp')||C.has('rad'))&&/(это|равен|равна|беру|берем|идет) (длина )?(ak|ab|o1?b|kq)( |$)/.test(q)) C.add('plen');
+  return C; }
+
 function parse(src){ const q=norm(src), intents=[]; for(const [i,re] of INTENT) if(re.test(q)&&intents.indexOf(i)<0) intents.push(i);
   return {q, intents, subj:subjects(q), proj:projOf(q), yn:yesNo(q,src), neg:/(^| )(не|нельзя)( |$)/.test(q), shape:shapeOf(q), src:String(src||'')}; }
 
@@ -131,4 +175,4 @@ function clarify(src,K){ const u=parse(src), Q=K.qa||{}; if(!Q.topics||Q.topics.
   const known=new Set((Q.facts||[]).flatMap(x=>x.s.flat()).concat(Q.topics.flatMap(t=>t[1]))); if(!u.subj.some(s=>known.has(s))) return null;
   const list=Q.topics.map(t=>t[0]); return {intent:'clarify', v:null, text:'Уточни, о чём именно вопрос: '+list.slice(0,-1).join(', ')+' или '+list[list.length-1]+'?'}; }
 
-module.exports={judge, covers, choice, norm, parse, answer, clarify, subjects, other};
+module.exports={concepts, projs, CONCEPT, judge, covers, choice, norm, parse, answer, clarify, subjects, other};
