@@ -43,6 +43,10 @@ else { let once=null; const both=()=>once||(once=(async()=>({o:await run(open), 
     for(const [t,,k,q,v] of Y){ const a=await ask(t,k,q), g=verdictOf(a); if(!g) none++; else if(g!==(v?'да':'нет')) lie.push(t+' '+q+' → '+a.slice(0,120)); }
     assert.deepEqual(lie,[]); assert.ok(none<=3,'без вердикта '+none); }); }
 
+test('опечатки не уводят на чужой шаг, просьба числа высоты «h» — не факт карты',()=>{ const A=require('../lib/agent/ask/live/acts'), C=S.taskOf({id:'dng3v12'}), k=C.q.steps.findIndex(s=>/^Высота — расстояние от S/.test(s.title)); assert.ok(k>=0);
+  for(const q of ['растояние от S₄ чем мерять','чем измереть расстаяние от S₄']) assert.match(A.reply(q,C,k).text,/S₄/,q);
+  for(const q of ['чему равна h?','сколько у меня h','скажи чему равна h пирамиды, спешу']) assert.equal(A.reply(q,C,k),null,q); });
+
 /* правда карт — по координатам самого варианта, на всех 30 + 30 */
 const ACTS=require('../lib/agent/ask/live/acts'), PK=require('../lib/tutor/pack');
 const pts=t=>{ const P={}; for(const m of String(t).matchAll(/([A-Z])\((\d+(?:,\d+)?); (\d+(?:,\d+)?); (\d+(?:,\d+)?)\)/g)) P[m[1]]=m.slice(2,5).map(x=>+x.replace(',','.')); return P; };
