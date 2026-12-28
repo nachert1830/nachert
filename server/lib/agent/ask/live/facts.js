@@ -20,7 +20,7 @@ const words=t=>[...new Set(low(t).split(/[^a-zа-я0-9₀-₉′″‴α-ω]+/).
 
 const memo=new Map();
 function of(C){ const key=C.q.type+'|'+C.q.seed+'|'+(C.q.kind||''); if(memo.has(key)) return memo.get(key);
-  const F=C.site?site(C):kernel(C); F.n=F.steps.length; F.key=key; if(memo.size>400) memo.clear(); memo.set(key,F); return F; }
+  const F=C.site?site(C):kernel(C); F.n=F.steps.length; F.cond=String(C.q.cond||'').replace(/<[^>]+>/g,''); F.key=key; if(memo.size>400) memo.clear(); memo.set(key,F); return F; }
 
 /* числа ответа: РК3 — q.ans и строка ответа; ДЗ — числа текста ответа, которых нет в условии */
 function secretsOf(C){ if(!C.site) return M.secrets(C); const have=new Set((String(C.q.cond).match(NUM)||[]).map(m=>Math.abs(num(m))));

@@ -26,6 +26,8 @@ function fix(C,k,q,text){ if(!isDz3(C)) return null; const p=phase(C,k); if(!p) 
   if(!ABOUT.test(s)||ELSE.test(s)&&!/x\s?14|х\s?14/.test(s)) return null;
   const told=Q1.test(s)&&/^(Да|Верно)(?![а-яё])/.test(t);
   if(!told&&!A1.test(t)) return null;
+  /* вращение: «на прямой ⟂ h′, на расстоянии радиуса» — это верно и к замене не относится */
+  if(!told&&!/x₁₄|π₄|A₄|нов\S+ (ос|вид|плоскост)/.test(t)&&/радиус|центр|вращ|поворот|дуг/.test(t)) return null;
   if(/(?<![а-яё])(это|было) (на|про) шаг\S* 2|^На шагах 2–5|^Это про шаги 2–5/i.test(t)) return null;
   const head='Это про шаги 2–5 (высота): там x₁₄ ⟂ h′ и основание на π₄ — отрезок.';
   if(HEIGHT.test(q)&&!told) return 'На шагах 2–5 (высота): '+t.replace(/\s*Это ещё шаг \d+ — вернись к нему\./,'').replace(/^(Да, верно|Нет, неверно)[.:]\s*/,'');

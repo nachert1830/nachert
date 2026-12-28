@@ -46,11 +46,20 @@ const CALM=['Понимаю, бесит — разберёмся спокойн�
 const TRY=['Попробуй сам; не выйдет — спроси ещё раз, скажу подробнее.','Начни с этого, а если застрянешь — спроси ещё раз, распишу подробнее.'];
 
 /* шаг j: часть part; rung — ступень для «как»; o: {k, n, l — объект, seed, head} */
+/* «X ты строишь на этом шаге» — только если X правда названа в шаге и не дана условием */
+const bare=l=>String(l||'').replace(/[′″‴₀-₉]/g,'');
+function mine(FX,st,l){ const b=bare(l), all=[st.title].concat(st.goal,st.why,st.short,st.how,st.objs).join(' ');
+  if(!/^[A-Z]{1,2}$/.test(b)) return true;
+  if(!new RegExp('(?<![A-Za-z])[A-Z₀-₉′″]{0,4}'+[...b].join('[₀-₉′″]*')+'(?![a-z])').test(all)) return false;
+  /* точка уже встречалась раньше, а в названии шага её нет — строили не здесь */
+  const one=new RegExp('(?<![A-Za-z])'+b+'(?![A-Za-z₀-₉])');
+  if(l===b&&!one.test(st.title||'')&&FX.steps.slice(0,FX.steps.indexOf(st)).some(p=>one.test([p.title].concat(p.goal,p.short,p.how).join(' ')))) return false;
+  return !(l===b&&[...b].every(c=>new RegExp('(?<![A-Za-z])'+c+'\\s?\\(|(?:[Тт]очк[аеиу]|[Тт]очек) '+c+'(?![A-Za-z₀-₉])').test(FX.cond||''))); }
 function step(FX,j,part,rung,o){ const st=FX.steps[j], k=o.k, S=[], used=[], add=(a)=>{ a.forEach(s=>{ if(s&&S.indexOf(s)<0){ S.push(s); used.push(s); } }); };
   const head=j<k?'Это было на шаге '+(j+1)+quote(st.title)+'.':j>k?'Это будет на шаге '+(j+1)+quote(st.title)+'.':'';
   const about=near(st,o.l), G=st.goal, W=st.why.filter(s=>G.indexOf(s)<0), long=j<k;
   if(head) S.push(head);
-  if(o.l&&j<=k&&part!=='how'){ S.push(o.l+(j===k?' ты строишь на этом шаге.':' построили на шаге '+(j+1)+'.')); if(head) S.splice(S.indexOf(head),1); }
+  if(o.l&&j<=k&&part!=='how'&&mine(FX,st,o.l)){ S.push(o.l+(j===k?' ты строишь на этом шаге.':' построили на шаге '+(j+1)+'.')); if(head) S.splice(S.indexOf(head),1); }
   if(part==='why'){ const w=st.why.length?st.why:G; add(take(uniq(about.filter(s=>w.indexOf(s)>=0).concat(w)),3,430)); if(S.length<2+(head?1:0)) add(take(G,1,250)); if(o.else&&st.err.length){ S.push('Иначе выйдет типичная ошибка — '+lc(st.err[0])); used.push(st.err[0]); } }
   else if(part==='goal'){ add(take(G,2,380)); if(W.length) add(take(W,1,250)); else if(o.next&&j===k) S.push('Без этого не сделать следующий шаг'+(FX.steps[j+1]&&FX.steps[j+1].title?quote(FX.steps[j+1].title):'')+'.'); }
   else if(part==='what'){ if(j===k&&!o.l&&st.title&&st6(st.title).some(w=>st6(G.slice(0,2).join(' ')).indexOf(w)<0)) S.push('Сейчас — «'+st.title.replace(/[«»]/g,'')+'».'); add(take(uniq(about.concat(G)),2,400)); const O=objs(st); if(O.length&&!o.l&&j<=k) S.push('На чертеже '+(O.length>1?'появятся ':'появится ')+O.join(', ')+'.'); }

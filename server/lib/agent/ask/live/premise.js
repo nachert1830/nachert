@@ -9,7 +9,7 @@ const PK=require('../../../tutor/pack');
 const strip=s=>String(s==null?'':s).replace(/<[^>]+>/g,' ').replace(/\*\*/g,'');
 /* «проверь себя», «второе решение», «искали бы через β» — не предметы этого чертежа */
 const real=s=>strip(s).split(/(?<=[.!?])\s+|\n+/).filter(x=>!/^\s*Проверь себя|Второе решение|(?<![а-яё])бы(?![а-яё])/i.test(x)).join(' ');
-const famOf=C=>{ if(C.site){ const m=/^ng([1-5])$/.exec(C.site.d); return m&&C.site.kind==='dz'?'dng'+m[1]:null; } return C.q&&C.q.type?'rk3':null; };
+const famOf=C=>{ if(C.site){ const m=/^ng([1-5])$/.exec(C.site.d); return C.site.kind!=='dz'?null:m?'dng'+m[1]:/^ig\d/.test(C.site.d)?'dig':null; } return C.q&&C.q.type?'rk3':null; };
 const memo=new Map();
 function task(C){ const fam=famOf(C); if(!fam) return null; const key=C.site?C.site.d+'.'+C.site.n:C.q.type+'.'+C.q.seed; if(memo.has(key)) return memo.get(key);
   const cond=strip(C.q.cond), parts=[cond];
@@ -23,6 +23,8 @@ function task(C){ const fam=famOf(C); if(!fam) return null; const key=C.site?C.s
   if(fam==='dng4'){ const m=/Тела:\s*([^.]+)\./.exec(T.Z); T.bodies=m?m[1].trim():null; }
   /* ДЗ 3, вариант 25: горизонталь — само ребро AB, точки D нет (в общем тексте пакета она всё же названа) */
   T.noD=fam==='dng3'&&/h = AB/.test(strip(C.q.steps[0].t));
+  /* ДЗ 1, треугольник: D бывает только в общих словах пакета */
+  if(fam==='dng1'&&/^(равносторонний )?треугольник/.test(T.fig||'')) T.noD=true;
   if(memo.size>300) memo.clear(); memo.set(key,T); return T; }
 
 /* ── реплика ── */
@@ -45,14 +47,19 @@ const CYR={'А':'A','В':'B','С':'C','Е':'E','К':'K','М':'M','Н':'N','Р':'
 const hasLetter=(T,l)=>!(l==='D'&&T.noD)&&new RegExp('(?<![a-z])[A-Z₀-₉′″]{0,4}'+l+'(?![a-z])').test(T.Z);
 /* «вершина S», «точка D», «прямая EF» → названные буквы */
 function named(src){ const out=[]; const re=/(вершин|точк|точек|прям(?:ая|ой|ую)|отрез(?:ок|ка))[а-яё]*\s+(?:с\s+)?([A-ZА-ЯЁa-z]{1,2})(?![A-Za-zА-Яа-яЁё0-9₀-₉′″'])/gi; let m;
+  /* «где S?», «зачем MN» — заглавные латинские буквы без слова «точка» */
+  const solo=/(?:^|[\s,])(?:где|зачем|откуда|найти|строить|построить|провести|взять)(?:\s+(?:тут|здесь|эта|этот))?\s+([A-Z]{1,2})(?=\s*(?:[?.!,]|$))/g;
+  while((m=solo.exec(src))) out.push({kind:m[1].length===2?'отре':'точк', l:m[1]});
   while((m=re.exec(src))){ let w=m[2]; const cyr=/[А-ЯЁа-яё]/.test(w); if(cyr){ if(!/^[АВСЕКМНРТХД]{1,2}$/.test(w)&&!(w.length===1&&CYR[w]&&w===w.toUpperCase())) continue; w=[...w].map(c=>CYR[c]||c).join(''); }
     if(/^прям|^отрез/.test(low(m[1]))&&!(w.length===2&&w===w.toUpperCase())) continue;
     if(w.length===2&&w!==w.toUpperCase()) continue; out.push({kind:low(m[1]).slice(0,4), l:w.toUpperCase()}); }
+  const what=/^\s*([A-Z]) (?:это|эта|этот) (?:что|где|откуда)|(?:что (?:это )?за|что за точка) ([A-Z])(?![A-Za-z0-9])/.exec(src); if(what) out.push({kind:'точк', l:what[1]||what[2]});
   return out; }
 
 /* ── что вместо: по семействам ── */
 const FIG=T=>'У тебя '+T.fig+' на прямой MN ('+T.level+').';
 function have(T){ const f=T.fam;
+  if(f==='dig') return 'Здесь три вида детали: точки обозначены цифрами (1, 2, 3…), буквами — вырезы и отверстия.';
   if(f==='dng1') return T.fig?FIG(T):'';
   if(f==='dng2') return T.body==='pyr'?'У тебя пирамида SABC: вершину S находят на прямой EF (шаг 6).':T.body==='prism'?'У тебя прямая призма ABCA₁B₁C₁: вершину A находят на прямой EF (шаг 5).':'У тебя куб ABCDA₁B₁C₁D₁: вершину B находят на прямой EF (шаг 3).';
   if(f==='dng3') return 'У тебя пирамида SABC: замены плоскостей проекций и вращение.';
@@ -61,6 +68,7 @@ function have(T){ const f=T.fam;
   const c=T.cond.replace(/\s+/g,' ').split(/(?<=\.)\s/)[0].replace(/\s*Данные.*$/,''); return c&&c.length<=170?'По условию: '+c.charAt(0).toLowerCase()+c.slice(1):''; }
 /* частный ответ для пары «чего нет × задача»; null — общий have() */
 function hint(T,id){ const f=T.fam, b=T.body;
+  if(T.noD&&id==='letter:D'&&f==='dng1') return 'У тебя треугольник ABC: вершин три — A, а B и C лежат на MN.';
   if(T.noD&&id==='letter:D') return 'В твоём варианте горизонталь h — само ребро AB (шаг 1), отдельную точку D строить не нужно.';
   if(f==='dng2'){
     if(id==='plane:β'&&b!=='pyr') return b==='prism'?'Здесь μ ⟂ BC — плоскость через середину BC, по ней находят A = EF ∩ μ (шаги 3–5).':'Здесь μ ⟂ AK — плоскость через A, по ней находят B = EF ∩ μ (шаги 2–3).';
@@ -105,6 +113,8 @@ function greek(T,q,src){ for(const [L,[sym,name]] of Object.entries(GREEK)){ con
     if(!any) return [plane&&!angle?'plane:'+L:'sym:'+L,(angle?'Угла ':plane?'Плоскости ':'Обозначения ')+L]; }
   return null; }
 function angle(T,q){ const m=/(?:угол|угла|углом|под|лучи?|луч(?:ей|ами)?)(?: под)?(?: углом)?(?: в)? (30|45|60|120)(?![0-9])(?! ?(мм|см))|(?<![0-9])(30|45|60|120) ?(?:°|градус)/.exec(q); if(!m) return null; const n=m[1]||m[3];
+  /* «веду под 45?» при угле 60° в задаче — это да/нет, верный угол назовёт другой модуль */
+  if(/(?<![а-я])(веду|провожу|откладываю|строю|черчу)(?![а-я])/.test(q)||T.fam==='dng1'&&/равностор/.test(T.fig||'')) return null;
   if(new RegExp('(?<![0-9,])'+n+' ?(°|градус)|под (углом )?'+n+'(?![0-9])|[α-ω] ?= ?'+n+'(?![0-9,])').test(T.low)) return null; return ['угол:'+n,'Угла '+n+'°']; }
 function size(T,q){ const m=/(?<![0-9,])(\d{2,3}) ?мм(?![а-я])/.exec(q); if(!m||!/откуда|почему|зачем|где (взять|брать)/.test(q)) return null;
   /* координаты точек — не размеры: «B(80; 0; 75)» не делает 80 мм размером задачи */
@@ -125,13 +135,16 @@ function twice(T,q,k){ if(T.fam!=='dng2'||T.body==='pyr'||!/решени\S* (д�
   if(h<0||k>=h) return null; const P=T.body==='prism'?'A = EF ∩ μ':'B = EF ∩ μ';
   return {text:'Двух решений на этом шаге нет: '+P+' — одна точка. Два появляются на шаге '+(h+1)+': высоту от основания можно отложить по нормали в обе стороны.', miss:'два решения', have:P}; }
 
-function match(text,C,k){ const src=String(text||''); if(src.length<6||src.length>200||!C||!C.q) return null; const T=task(C); if(!T) return null;
+function match(text,C,k){ const src=String(text||''); if(src.trim().length<5||src.length>200||!C||!C.q) return null; const T=task(C); if(!T) return null;
   const q=low(src).replace(/\s+/g,' ').trim(); if(!ASK.test(q)||SKIP.some(re=>re.test(q))) return null;
   const two=twice(T,q,k|0); if(two) return two;
-  let hit=vertex(T,q,src)||axis(T,q)||greek(T,q,src)||angle(T,q)||size(T,q);
+  const dig=T.fam==='dig';
+  let hit=vertex(T,q,src)||dig&&null||!dig&&(axis(T,q)||greek(T,q,src)||angle(T,q)||size(T,q))||null;
   /* «как найти …» без «тут / у меня / в задаче» — вопрос о приёме вообще, тело в нём не посылка */
   const general=(/^(а |и |ну )?как /.test(q)||/(?<![а-я])вообще(?![а-я])/.test(q))&&!/(?<![а-я])(тут|здесь|у меня|у нас|мо[йяеи]\S*|в задаче|эт\S+)(?![а-я])/.test(q);
-  if(!hit&&!general) for(const [id,re,has,miss] of OBJ){ const m=new RegExp('(?<![а-я])(?:'+re.source+')').exec(q); if(!m||has(T)) continue;
+  /* «как построить параллелограмм» целиком — уже про эту задачу */
+  const whole=/^(а |и |ну )?как (построить|начертить|нарисовать|найти|строить) (мне )?[а-я]+\??$/.test(q)&&T.fam!=='rk3';
+  if(!hit&&!dig&&(!general||whole)) for(const [id,re,has,miss] of OBJ){ const m=new RegExp('(?<![а-я])(?:'+re.source+')').exec(q); if(!m||has(T)) continue;
       /* «не конус», «а не пирамида» — студент это и сам говорит */
       if(/(?<![а-я])не (\S+ )?$/.test(q.slice(0,m.index))) return null; hit=[id,miss]; break; }
   if(!hit) return null;
