@@ -124,30 +124,39 @@ function report(src,acts){ if(!acts||!acts.length) return null;
   if(!parts.length) return null; const used=parts.map(p=>acts.find(a=>a.re.test(p))); return used.every(Boolean)?{v:true, t:used[used.length-1].t}:null; }
 
 /* card(k): steps[j] = {base: восемь ответов, facts, props}; own(src) — ответ на реплику по шагам 0..k */
-function card(c,build){ const steps=[]; for(let j=0;j<=c.k;j++){ const s=build(j); if(!s) return null; steps.push(s); }
+/* что в разборе зависит от предмета курса: чтение реплики, вердикт, просьба числа, «свои» слова. ДЗ 1 и 3 — значения ниже; инженерная графика (dzig.js) даёт свои */
+const NG={ read, number:asksNumber, bare:own13,
+  foreign:u=>false,                                  /* реплика не к карте (просьба чертежа и т. п.) */
+  named:u=>[...u.C].some(a=>!['P1','P2','dist','move1','ptA'].includes(a)),
+  barely:['compass','connect','start'],
+  define:false,                                      /* отвечать ли на «что такое / что значит …» без подписи: в начерте это словарь понятий */              /* намерения, на которые отвечаем и без названного предмета */
+  verdict(u,props,k,known){ const mine=props.map(p=>Object.assign({},p,{now:p.j===k})); return judge(u,mine.filter(p=>p.now),known) || judge(u,mine,known); },
+  known:[] };
+function card(c,build,opt){ const E=Object.assign({},NG,opt); const steps=[]; for(let j=0;j<=c.k;j++){ const s=build(j); if(!s) return null; steps.push(s); }
   const cur=steps[c.k], facts=[], props=[], verts=[];
   steps.forEach((s,j)=>{ (s.vertex||[]).forEach(x=>verts.push(Object.assign({j},x))); });
   steps.forEach((s,j)=>{ (s.facts||[]).forEach(x=>facts.push(Object.assign({j},x))); (s.props||[]).forEach(x=>props.push(Object.assign({j},x))); });
   const base=cur.base, known=new Set(String(c.task).match(/(?<![A-Za-zА-Яа-я0-9₀-₉])[A-Z][₀-₉]?/g)||[]);
+  E.known.forEach(x=>known.add(x));
   c.steps.slice(0,c.k+1).forEach(s=>{ (s.title.match(/[A-Z][₀-₉]?/g)||[]).forEach(p=>known.add(p)); s.points.forEach(p=>known.add(String(p.n))); });
   /* отрезки, названные на этом шаге: «перпендикулярна a′b′» там, где речь о другой прямой, не подтверждаем */
   const said=MEAN.norm(c.steps[c.k].title+' '+c.steps[c.k].short), known0=new Set(['mn'].concat(said.match(/(?:[a-z][0-9]?){2,4}/g)||[], cur.segs||[]));
-  function own(src){ const u=read(src); if(u.q.length<3||u.q.length>170) return null;
+  function own(src){ const u=E.read(src); if(u.q.length<3||u.q.length>170||E.foreign(u)) return null;
     /* «A′A₄ параллельна x₁₄», «B′O₁′ параллельно h′» — отношение названных линий: его проверяют координаты и запись шага (check.js) */
     if(LINES.test(src)||ON.test(src)) return null;   /* принадлежность «K′ лежит на M′N′» — тоже по координатам */
     /* «чё за B″» — про букву; «как её построить» — про объект прошлой реплики: то и другое знает прежний путь */
     if(/(что за|это что|что это) [a-z][0-9]?$|^[a-z][0-9]? это что$/.test(u.q)) return null;
     if(/(^| )(он|она|оно|ее|его|их)( |$)/.test(u.q)&&![...u.C].some(a=>!['P1','P2'].includes(a))) return null;
     const say=(intent,v,text)=>({intent, v, text:v==null?text:(v?'Да, верно. ':'Нет, неверно. ')+text});
-    if(asksNumber(u.q)) return null;
+    if(E.number(u.q)) return null;
     if(u.yn){ const at=atVertex(u,verts,c.k); if(at) return say('claim',at.v,at.t); }
-    if(u.yn){ const mine=props.map(p=>Object.assign({},p,{now:p.j===c.k})), r=judge(u,mine.filter(p=>p.now),known0) || judge(u,mine,known0); if(r) return say('claim',r.v,r.t); }
+    if(u.yn){ const r=E.verdict(u,props,c.k,known0); if(r) return say('claim',r.v,r.t); }
     /* ни одного понятия задачи и есть чужие слова — не наш вопрос */
-    const named=[...u.C].some(a=>!['P1','P2','dist','move1','ptA'].includes(a));
-    if(!named&&!own13(u.q)) return null;
+    const named=E.named(u);
+    if(!named&&!E.bare(u.q)) return null;
     /* голое «почему так», «не понял», «как проверить» — отвечает весь шаг прежним путём; «что такое …» без подписи — словарь понятий */
-    if(!named&&!['compass','connect','start'].includes(u.I[0])) return null;
-    if(/что такое|что значит/.test(u.q)&&!/[a-z]/.test(u.q)) return null;
+    if(!named&&!E.barely.includes(u.I[0])) return null;
+    if(!E.define&&/что такое|что значит/.test(u.q)&&!/[a-z]/.test(u.q)) return null;
     /* названа подпись, которой на пройденных шагах ещё нет или которой нет в задаче: о ней расскажет прежний путь */
     if((String(src).match(LAB)||[]).some(l=>!known.has(l))) return null;
     const x=pick(u,facts,c.k);
@@ -159,4 +168,4 @@ function card(c,build){ const steps=[]; for(let j=0;j<=c.k;j++){ const s=build(j
     return null; }
   const rep=src=>{ const r=report(src,cur.acts); return r&&{intent:'claim', v:r.v, text:'Да, верно. '+r.t}; };
   return Object.assign({kind:'dz13', known, circ:[], claims:cur.claims||[], own, report:rep, texts:()=>[].concat(Object.values(base), ...steps.map(x=>(x.facts||[]).concat(x.props||[], x.vertex||[]).map(y=>y.t))), qa:{topics:cur.topics||[], facts:[]}},base); }
-module.exports={f, pr, card, judge, read};
+module.exports={f, pr, card, judge, read, pick, BARE, asksNumber};
