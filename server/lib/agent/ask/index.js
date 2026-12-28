@@ -372,7 +372,21 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* ДЗ 3 (live/phase.js): ответ про высоту (x₁₄ ⟂ h′) на шагах других задач заменяется ответом с учётом шага */
   function phased(inp,r){ if(inp.pick||inp.topic||!inp.text||!r||!r.text) return r; const C=inp.C, k=inp.k|0, t=require('./live/phase').fix(C,k,PII.scrub(String(inp.text).slice(0,300)),r.text); if(!t) return r;
     r.text=t; if(r.ui){ r.ui.text=t; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(t,ictx(C,k).labels); } r.trace=Object.assign({},r.trace,{phase:1}); if(LV) LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,t); return r; }
-  async function turn(inp){ return phased(inp,await turn2(inp)); }
+  async function turn(inp){ const r=phased(inp,await turn2(inp)); return LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text?parted(inp,r):r; }
+  /* деталь ДЗ 3–6 (live/part.js): вопрос об элементе варианта — линия, видимость, разрез, размер, точки, «вышло не так», порядок, переход. Паспорт снят с модели; нет в нём — null */
+  /* прежний ответ не трогаем: вердикт («да / нет», «это ошибка», «так бывает»), сверка, рассказ, вопрос по предмету, отказ в готовом ответе.
+     Заменяем только общую фразу и честное «не записано»; про вид линии таблица особых случаев «бывает и так и так» уступает паспорту */
+  function keeps(r,got){ const a=r.ui&&r.ui.ask||{}, t=String(r.text||'');
+    if(a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.retell!=null||a.yn!=null||r.trace&&(r.trace.retell||r.trace.yn!=null||r.trace.quiz||r.trace.mind)) return true;
+    if(/не записано|не уверен|не знаю, что ответить/.test(t)) return false;
+    if(got.kind==='line'&&(a.odd||a.symptom)) return false;
+    return !!(a.odd||a.symptom)||/^(Да|Нет|Это ошибка|Ошибка|Так бывает|Бывает|Прямо «да»|Можно|Нельзя)(?![а-яё])/.test(t); }
+  function parted(inp,r){ try{ const C=inp.C, k=inp.k|0, text=PII.scrub(String(inp.text).slice(0,300)); if(LV.K.hf(text)) return r; const got=require('./live/part').match(text,C,k); if(!got||keeps(r,got)) return r;
+      const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{});   /* числа только из названий и текста шага; ответ задачи режем */
+      if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
+      r.text=got.text; r.trace=Object.assign({},r.trace,{part:got.kind}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
+      if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', part:got.kind}); } return r; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   async function turn2(inp){ let sym=null, wi=null, od=null; if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp)||await premiseTurn(inp)||await coachTurn(inp)||await subjectTurn(inp); if(q) return q; sym=symptomOf(inp); od=oddOf(inp); wi=require('./live/whatif').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); if(od){ if(!od.strong&&(sym||wi)) od=null; else sym=wi=null; } }catch(e){ sym=null; wi=null; od=null; if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
     if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(retold(inp,r)) return r; if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); invite(inp,r);
