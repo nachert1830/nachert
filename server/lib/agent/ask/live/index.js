@@ -179,7 +179,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
 
   /* разговор (follow.js): реплика вслед понимается через прошлые, сказанное второй раз не выдаётся. Без предыстории ответ прежний. → новый текст | null */
   function talk(inp,main){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), sid=String(inp.sid||'anon'), key=FX.key+'|'+k, text=String(inp.text||''), x=hist.get(sid,key), L=x?x.L:[];
-    const note=(a,alt)=>{ const st=main.ui&&main.ui.ask&&main.ui.ask.live; hist.put(sid,key,Object.assign(FW.remember(C,k,FX,text,a,L[L.length-1]),YN.loose(text),{words:YN.words(text),j:st&&Number.isInteger(st.step)?st.step:null, alt:!!alt, cpt:!!(main.ui&&main.ui.ask&&(main.ui.ask.do==='concept'||st&&st.act==='concept'))})); };
+    const note=(a,alt)=>{ const st=main.ui&&main.ui.ask&&main.ui.ask.live; hist.put(sid,key,Object.assign(FW.remember(C,k,FX,text,a,L[L.length-1]),YN.loose(text,C),{words:YN.words(text,C),j:st&&Number.isInteger(st.step)?st.step:null, alt:!!alt, cpt:!!(main.ui&&main.ui.ask&&(main.ui.ask.do==='concept'||st&&st.act==='concept'))})); };
     if(!L.length){ note(main.text); return null; }
     let out=null; try{ out=reply(inp,main,{C,FX,k,text,L}); }finally{ note(out&&out.text||main.text,!!out); } return out; }
   function reply(inp,main,x){ const {C,FX,k,text,L}=x, before=L.map(h=>h.a), mode=inp.mode==='watch'?'watch':'try', rung=Math.max(1,main.rung|0), d=understand(text,C,k,null), q=F.low(text), prev=L[L.length-1];
@@ -267,7 +267,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     if(follow&&gap&&cur.view){ const f=YN.about(prev.ent&&prev.ent.length?prev.ent:['inter'],cur.view,C,k).find(f=>fresh(f.t)); if(f) return out(f.t,[f.t]); }
     if(follow&&cur.bare&&prev.ent&&prev.ent.length){
       const rest=text.replace(/^\s*((а|и|ну|но|так|если|тогда)(\s+|(?=[,?]))[,]?\s*)+/i,'').replace(/\?+\s*$/,'');
-      if(cur.view){ const f=YN.about(prev.ent,cur.view,C,k).find(f=>fresh(f.t)); if(f&&!has(r.text,f.t.slice(0,40))&&prev.view!==cur.view) return out(f.t,[f.t]); }
+      if(cur.view){ const f=YN.about(prev.ent,cur.view,C,k).find(f=>fresh(f.t)); const told=(cur.view==2?/″|π₂|фасад/:cur.view==1?/′|π₁|план/:/(?!)/).test(r.text)&&!FW.repeats(r.text,before,0.4)&&!/^(Давай|Это (было|будет)|Дальше)/.test(r.text);
+        if(f&&!told&&!has(r.text,f.t.slice(0,40))&&prev.view!==cur.view) return out(f.t,[f.t]); }
       const y=cur.view?null:rest&&YN.judge(prev.words+' '+rest+'?',C,k); if(y&&fresh(y.fact.t)&&r.text.indexOf(y.fact.t)<0) return out((y.v?'Да, так можно. ':'Так не выйдет. ')+y.fact.t,[y.fact.t]); }
     /* ③ «по чему режется шар?», «как движется A на плане?» — факт шага о названном предмете */
     if(!(a.live&&a.live.fact&&r.text.length>=80&&/окружност|прям|эллипс|гипербол|параболл?|образующ/i.test(r.text)&&/реж/.test(F.low(text)))&&/(по чему|какой линией|чем) (\S+ )?реж|как (\S+ )?(движется|двигается|идет|едет)/.test(F.low(text))&&cur.ent.length){
@@ -287,12 +288,51 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     /* «что дает плоскость гамма?» — фраза шага с этим обозначением */
     const g=/что (дает|даст) (.+?)\??$/.exec(q.replace(/ё/g,'е')); if(g&&!has(r.text,g[2])) return pick(s=>has(s,g[2]),/(?!)/);
     return null; }
+  /* реплика вслед по фактам шага: предмет — из прошлых реплик, утверждение или вопрос — из этой. «То есть с фасада?» → судим «катет с фасада»; «проще» → факт о предмете
+     прошлого вопроса; «а почему не X?» → факт, который это запрещает; «а видимое?» → факт о названном. → {text, v?, rule} | null */
+  const CLAIM_LEAD=/^\s*((а|и|ну|ага|ок|ладно|понял|поняла|ясно|так|стоп|погоди)[\s,.]+)*(то есть|тоесть|т\.?\s?е\.?|значит|получается|выходит|типа)[\s,]+/i, LEAD_ANY=/^\s*((а|и|ну|но|ага|ок|окей|ладно|понял|поняла|ясно|так|тогда|хорошо)(?![а-яё])[\s,.]*)+/i;
+  const PRON_=/(?<![а-яё])(это|этот|эта|эти|он|она|оно|они|его|ее|её|их|у (него|нее|неё|них)|тут|там|я|мы|беру|берем|берём|буду|надо|нужно|просто|всегда)(?![а-яё])/i, PRON=new RegExp(PRON_.source,'gi');
+  const QWORD=/(?<![а-яё])(почему|зачем|как|какой|какая|какое|какие|какую|где|куда|откуда|чем|что|кто|сколько|когда|если)(?![а-яё])/i, CAUSE=/(потому|поэтому|чтобы|значит|иначе|так как|только|без искажени|искаж|не даст|нельзя|короче)/i;
+  function carry(inp,r){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), text=String(inp.text||'').slice(0,300), a=r.ui&&r.ui.ask||{}, sid=String(inp.sid||'anon'), h=hist.get(sid,FX.key+'|'+k), L=h?h.L:[];
+    if(L.length<2||/^(give|off|where|value|next)$/.test(a.live&&a.live.act||'')||/^(refuse|given)$/.test(a.do||'')||/^(greet|meta)$/.test(r.intent||'')) return null;
+    if(/^Это (было|будет) на шаге/.test(r.text)&&!CLAIM_LEAD.test(text)) return null;   /* речь ушла на другой шаг */
+    const past=L.slice(0,-1).reverse(), subj=past.filter(x=>x.ent&&x.ent.length&&x.words).slice(0,2), before=past.map(x=>x.a), q=F.low(text), cur=YN.loose(text,C); if(!subj.length) return null;
+    const out=(t,used,rule,v)=>{ const g=M.guard(t,C,k,{steps:[{j:k, when:'now', rung:Math.max(1,r.rung|0), why:used}], concept:null},inp.mode==='watch'?'watch':'try'); if(!g.text||g.text.replace(/\s+/g,'').length<t.replace(/\s+/g,'').length*0.9) return null;
+      keep(sid,FX.key+'|'+k,g.text); L[L.length-1].a=g.text; return {text:ownLetters(g.text,C), rule, v}; };
+    const fresh=f=>!before.some(b=>b.indexOf(f.t)>=0), V=v=>v==1?' на плане':v==2?' на фасаде':'', viewOf=x=>YN.VIEWN[x&&x.view]||null;
+    /* проекция — из последней реплики, где она названа */
+    const seen=past.map(viewOf).find(Boolean)||null;
+    const judgeOn=rest=>{ for(const p of subj) for(const w of cur.view||!seen?['']:viewOf(past[0])?[V(seen)]:[V(seen),'']){ const y=YN.judge(p.words+w+' '+rest+'?',C,k); if(y) return y; } return null; };
+    /* ① «то есть …?», «она настоящая?» — утверждение о прошлом предмете */
+    const lead=CLAIM_LEAD.test(text), body=text.replace(CLAIM_LEAD,'').replace(LEAD_ANY,'').replace(/[?!.\s]+$/,'');
+    if(!QWORD.test(body)&&(lead||!/(?<![а-яё])(можно|нельзя|годится|подойд[её]т)(?![а-яё])/i.test(body)&&/\?\s*$/.test(text)&&(PRON_.test(body)||body.split(/\s+/).length>1))){ if(/^(Да|Нет)(?![а-яё])/.test(r.text)) return null;
+      const rest=body.replace(PRON,' ').replace(/\s+/g,' ').trim().replace(/^(ко?)\s+(?=[a-zа-я])/i,'перпендикулярно $1 '), y=rest&&(cur.bare?null:YN.judge(rest+'?',C,k))||rest&&judgeOn(rest); return y?out((y.v?'Да, верно. ':'Нет, неверно. ')+y.fact.t,[y.fact.t],'claim',y.v):lead||PRON_.test(body)?null:next(); }
+    return next();
+    function next(){
+    if(r.trace&&r.trace.live&&r.trace.live.sure||/^(Да|Нет)(?![а-яё])/.test(r.text)) return null;
+    /* ② «а почему не X?» — факт, по которому X не годится */
+    const no=/(?:почему|зачем|чего)\s+(?:тогда\s+|именно\s+)?не(?:льзя)?\s+(.+?)[?!.\s]*$/i.exec(text);
+    /* причина в готовом ответе уже есть, и он не повтор — дальше его не переписываем */
+    const good=()=>(CAUSE.test(r.text)||/ (надо|нужно|нужна|нужен) |⇒/.test(r.text))&&!FW.repeats(r.text,before,0.4), keepIt=()=>({text:r.text, rule:'keep'});
+    if(no){ if(good()) return keepIt(); const y=judgeOn(no[1]); return y&&!y.v&&(!CAUSE.test(r.text)||FW.repeats(r.text,before,0.4))&&r.text.indexOf(y.fact.t)<0?out(y.fact.t,[y.fact.t],'why-not'):null; }
+    /* ⑤ «почему так?», «зачем?», «что это даёт?» — а в ответе причины нет: факт о предмете с причиной, иначе фраза шага «чтобы, поэтому, иначе» */
+    if(/(?<![а-яё])(почему|зачем|что (это|он|она) да[её]т)(?![а-яё])/.test(text.toLowerCase())&&(cur.bare&&!body.replace(PRON,' ').replace(/(?<![а-яё])(почему|зачем|что|да[её]т|так|именно|вообще|же)(?![а-яё])/gi,' ').trim()||/что/.test(q))){ if(good()) return keepIt(); if(CAUSE.test(r.text)) return null; const st=FX.steps[k];
+      const f=subj.map(p=>YN.about(p.ent,null,C,k).find(f=>f.now&&!f.need&&fresh(f)&&CAUSE.test(f.t))).find(Boolean); if(f&&r.text.indexOf(f.t)<0) return out(f.t,[f.t],'why');
+      const s=[].concat(st.why,st.goal).flatMap(t=>F.sents(t)).map(t=>t.trim()).find(t=>t.length>=25&&t.length<=260&&CAUSE.test(t)&&!/\?$|\d+(,\d+)?\s*(мм|°)|\d,\d/.test(t)&&fresh({t})); return s?out(s,[s],'why'):null; }
+    /* ③ «проще», «не понял», «ещё раз» — факт о предмете прошлого вопроса, а не весь шаг заново */
+    if(/(^| )(не (понял\S*|понимаю|понятно|догнал\S*|дошло|ясно)|непонятно|проще|еще раз|другими словами)( |$|[,.?!])/.test(q)&&cur.bare){ if(past[0].cpt) return null; const f=YN.about(subj[0].ent,seen,C,k).find(f=>!f.need&&fresh(f)); return f&&r.text.indexOf(f.t)<0?out('Проще. '+f.t,[f.t],'simpler'):null; }
+    /* ④ «а видимое?», «а высоту?» — вопрос прошлой реплики о другом предмете: факт о нём, если прежний ответ его не назвал */
+    if(LEAD_ANY.test(text)&&!QWORD.test(body)&&!cur.bare&&body.split(/\s+/).length<=3){ const was=YN.about(subj[0].ent,null,C,k).flatMap(f=>f.yes), kin=f=>f.yes.some(v=>was.some(w=>v===w||YN.excl(v,w)));   /* факт того же рода, что в прошлом вопросе, и именно о названном */
+      const f=YN.about(cur.ent,cur.view,C,k).find(f=>fresh(f)&&kin(f)&&f.keys.some(K=>K.every(w=>cur.ent.includes(w)))); if(!f||r.text.indexOf(f.t)>=0) return null;
+      const stem=F.low(body).split(/[^а-яa-z0-9]+/).filter(w=>w.length>=4).map(w=>w.slice(0,5)), T=' '+F.low(r.text.slice(0,130)).replace(/[^а-яa-z0-9]+/g,' '); if(stem.length?stem.every(w=>T.indexOf(' '+w)>=0):cur.ent.every(e=>T.indexOf(e.replace(/^pt_/,''))>=0)) return null;
+      return out(f.t,[f.t],'other'); }
+    return null; } }
   /* нить разговора (live/dialog.js) поверх ответа любого пути → новый текст | null. Прямой ответ и вердикт не переписываем (locked), отказ и «вне курса» — тоже (off) */
   function thread(inp,r){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), a=r.ui&&r.ui.ask||{}, L0=a.live||{}, mode=inp.mode==='watch'?'watch':'try';
-    const off=/^(give|off|where|value|next)$/.test(L0.act||'')||/^(refuse|given)$/.test(a.do||'')||/^(greet|meta)$/.test(r.intent||''), locked=!!(r.trace&&r.trace.live&&r.trace.live.sure)||!!(r.trace&&r.trace.yn!=null)||a.do==='concept'||L0.act==='concept';
+    const off=/^(give|off|where|value|next)$/.test(L0.act||'')||/^(refuse|given)$/.test(a.do||'')||/^(greet|meta)$/.test(r.intent||''), locked=!!(r.trace&&(r.trace.carry||r.trace.live&&r.trace.live.sure))||!!(r.trace&&r.trace.yn!=null)||a.do==='concept'||L0.act==='concept';
     const guard=(t,used)=>{ const g=M.guard(t,C,k,{steps:[{j:k, when:'now', rung:Math.max(1,r.rung|0), why:used}], concept:null},mode); return g.text&&g.text.replace(/\s+/g,'').length>=t.replace(/\s+/g,'').length*0.9?g.text:null; };
     const other=Number.isInteger(L0.step)&&L0.step!==k||/^Это (было|будет) на шаге/.test(r.text)&&L0.act==='step';
     const out=dlg.turn(inp,r,{C,FX,k,guard,off,locked,other}); if(!out) return null; keep(String(inp.sid||'anon'),FX.key+'|'+k,out.text); return {text:ownLetters(out.text,C), rule:out.rule}; }
   const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k)||!!judged(text,C,k);
-  return {sure, yn, thread, fill, point, clean:POINT.clean, talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
+  return {sure, yn, thread, carry, fill, point, clean:POINT.clean, talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
 module.exports={create};

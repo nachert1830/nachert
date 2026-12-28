@@ -23,6 +23,7 @@ const FOLLOW=/^ ?(а|и|ну|но|тогда|значит|то есть|тоес
 /* ответ-отписка: пересказ шага вместо ответа на реплику */
 const RETELL=/^(Давай по порядку|Давай проще|Коротко и по-человечески|Это (было|будет) на шаге|Всё о том же|Про такой вариант|Не понял вопрос|Не уверен, что понял|Уточни,|Фигура сечения зависит|Вернёмся к задаче|Давай по шагам)/;
 const CAUSE=/потому|чтобы|поэтому|значит|иначе|так как|без искажени|только|не даст|не дойд|—/i;
+const REASON=/потому|чтобы|поэтому|значит|иначе|так как|без искажени/i;
 const CONSEQ=/иначе|если|не получ|не выйдет|ошиб|нельзя|искаж|короче|разъехал|не даст|скрещива/i;
 const NUM=/\d+(,\d+)?\s*(мм|°)|\d,\d|\(\d+[;,]/;
 const ASKBACK=['Что из этого у тебя уже есть на чертеже?','Попробуй сам: какую линию тут проведёшь первой?','Найди это у себя на чертеже — на какой проекции удобнее смотреть?','Скажи своими словами, что тут от чего зависит?','Покажи, на каком месте сейчас застрял?'];
@@ -75,7 +76,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, M=new Map();
       if(!out.length) return null; const t=(head+out.join(' ')+(tail?' '+tail:'')).replace(/\s+/g,' ').trim(); return FW.repeats(t,[prev],0.6)?null:{text:t, rule}; };
     const askback=()=>ASKBACK.find(t=>!S.said.some(b=>b.indexOf(t)>=0))||ASKBACK[S.n%ASKBACK.length];
 
-    if(locked||/подробн/.test(q)) return null;   /* «подробнее» ведут ступени лестницы */
+    if(locked||/подробн|теорем|как называ/.test(q)) return null;   /* «подробнее» ведут ступени лестницы */
     /* ② «проще», «ещё раз»: о том же, что прошлый ответ, другими фразами — факт, причина, наводящий вопрос */
     if(simpler&&!back){ if(!(rep||retell)&&now>=0.5) return null;
       const L=best(U,Object.assign({},base,{prevW:2.2})).filter(c=>c.a+c.b+c.c>0); if(!L.length) return null;
@@ -98,7 +99,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, M=new Map();
     /* ⑥ повтор или пересказ вместо ответа на реплику вслед */
     /* ответ начинается с уже сказанной фразы — то же, что повтор */
     const echo=F.sents(r.text)[0]||'', stale=echo.length>=40&&S.said.some(b=>b.indexOf(echo)>=0);
-    if(rep||retell||stale){ const c=L.filter(c=>c.a+c.b+c.c>0.3); return pack(c,'','',rep?'repeat':stale?'echo':'retell'); }
+    if(rep||retell||stale){ let c=L.filter(c=>c.a+c.b+c.c>0.3); if(stale&&!rep&&!retell&&WHY.test(q)){ c=c.filter(y=>REASON.test(y.u.t)); if(!c.length) return null; } return pack(c,'','',rep?'repeat':stale?'echo':'retell'); }
     /* ⑦ «он», «она», «а это как» (не «почему»: причина часто сказана другими словами) — ответ потерял предмет прошлой реплики */
     if(DEIXIS.test(q)&&!WHY.test(q)&&!own.length&&now<0.15&&top.b+top.c>0.8) return pack(L.filter(c=>c.b+c.c>0.6),'','','lost');
     return null; }
