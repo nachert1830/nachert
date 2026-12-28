@@ -9,8 +9,8 @@ const not=/(^| )(не|нет|без|нельзя|мимо)( |$)/;
 const out=(v,l)=>l?{v, line:l}:null;
 
 /* ── форма сечения на названной проекции: окружность или отрезок — по тому, куда смотрит ось ── */
-const CIRC=/(^| )(круг\S*|окружност\S*|кольц\S*)( |$)/, SEG=/(^| )(отрез(ок|ком|ка|ки|ками|ку)|палоч\S*|прямой|прямая|прямую|прямыми|прямые|черточ\S*|полоск\S*)( |$)/;
-function shape(u,q,K){ const c=CIRC.test(q), s=SEG.test(q); if(!u.proj||c===s||/очерк|основани|эллипс\S* или|радиус|центр|соедин/.test(q)) return null;
+const CIRC=/(^| )(круг\S*|кружк\S*|кружоч\S*|окружност\S*|кольц\S*)( |$)/, SEG=/(^| )(отрез(ок|ком|ка|ки|ками|ку)|палоч\S*|прямой|прямая|прямую|прямыми|прямые|черточ\S*|полоск\S*)( |$)/;
+function shape(u,q,K){ const said=q.replace(/(^| )а не( \S+){1,3}/,''), c=CIRC.test(said), s=SEG.test(said);   /* «кольцо, а не отрезок» — утверждают кольцо */ if(!u.proj||c===s||/очерк|основани|эллипс\S* или|радиус|центр|соедин/.test(q)) return null;
   if(/эллипс/.test(q)){ const l=find(K,/эллипсы видны кривыми/); return l&&s&&u.proj==='π₁'?out(false,l):null; }
   if(!(has(u,'parallel','cut','sphere','plane','cyl','cone','torus')||c||/лини\S* пересечени/.test(q))) return null;
   if(/лини\S* пересечени|(^| )лини(я|ю|и)( |$)/.test(q)){ const l=find(K,/проецируется на π₂ отрезком|двумя прямыми/); return l&&u.proj==='π₂'&&!c?out(true,l):null; }
@@ -20,7 +20,7 @@ function shape(u,q,K){ const c=CIRC.test(q), s=SEG.test(q); if(!u.proj||c===s||/
 
 /* ── нормаль: через что идёт ── */
 const TARGET=[[/центр\S* (основани\S*|c( |$))/,/центр основания|через центр C/],[/вершин|через s( |$)/,/вершин/],[/(^| )(ос[ьи]|осью)( |$)/,/ос[ьи](?![а-я])|через ось/],[/радиус/,/радиус/],[/центр|через o( |$)/,/центр\S* O|через центр(?! основания)|по радиусу/]];
-function normal(u,q,K){ if(!has(u,'n')||!/прохо|идет|идти|пересе|смотр|направл|через|по радиус|мимо|по оси|веду|проводим/.test(q)) return null; const t=TARGET.find(x=>x[0].test(q)); if(!t) return null;
+function normal(u,q,K){ if(!has(u,'n')||!/прохо|встрет|идет|идти|пересе|смотр|направл|через|по радиус|мимо|по оси|веду|проводим/.test(q)) return null; const t=TARGET.find(x=>x[0].test(q)); if(!t) return null;
   const about=/[Нн]ормал|(^|[^A-Za-z])n[′″]?(?![A-Za-z])/, pick=err=>{ for(let j=K.steps.length-1;j>=0;j--){ const L=K.steps[j].L; if(!L.some(x=>about.test(x.t))) continue; const l=L.find(x=>(x.src==='err')===err&&t[1].test(x.t)&&(about.test(x.t)||!err&&(x.src==='how'||x.src==='chk'))); if(l) return l; } return null; };
   const yes=pick(false), no=pick(true), flip=/(^| )(не|мимо)( |$)/.test(q); if(no&&(!yes||/вершин|основани/.test(q))) return out(flip,no); if(yes&&!no) return out(!flip,yes); return null; }
 
@@ -30,7 +30,7 @@ function planes(u,q,K){ if(not.test(q)||!/плоскост|реж|резать|�
   const l=find(K,HPL); return l?out(h,l):null; }
 
 /* ── центр сфер: общий или свой ── */
-function centers(u,q,K){ if(!has(u,'sphere')||not.test(q)) return null; const one=/(^| )(один|одна|одной|общий|общего|одинаковый|тот же)( |$)/.test(q), own=/(^| )(свой|свои|разн\S*|у каждой)( |$)/.test(q); if(one===own||!/центр|точк/.test(q)) return null;
+function centers(u,q,K){ if(!has(u,'sphere')||not.test(q)) return null; const one=/(^| )(один|одна|одной|общий|общим|общему|общем|общего|одинаковый|тот же)( |$)/.test(q), own=/(^| )(свой|свои|разн\S*|у каждой)( |$)/.test(q); if(one===own||!/центр|точк/.test(q)) return null;
   const c=find(K,/переменный центр|центр сферы на i₂ свой/), s=!c&&find(K,/Центр у всех сфер один|любая сфера из O/); return c?out(own,c):s?out(one,s):null; }
 
 /* ── чем соединяют найденные точки: лекалом или по линейке ── */

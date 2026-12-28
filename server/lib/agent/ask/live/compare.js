@@ -15,6 +15,8 @@ const clean=s=>String(s||'').replace(/^(а|и|ну|скажи|слушай|в ч
 function term(x){ const o=OWN.find(y=>y[0].test(x)); if(o) return {id:o[1], title:o[1], def:o[2]}; const c=T.find(x); if(!c||c.sure===false) return null;
   return {id:c.id, title:c.title.replace(/\s*\(.*\)$/,''), def:S.lc(F.sents(c.text)[0]||'').replace(/(горизонтальной|фронтальной) плоскости проекций/g,(m,a)=>m+(a[0]==='г'?' π₁':' π₂')).replace(/[.]+$/,'')}; }
 function answer(src){ const q=String(src||'').toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9 -]+/g,' ').replace(/\s+/g,' ').trim(); if(q.length>140) return null;
+  /* «объясни аффинное соответствие» — просьба о понятии, а не о шаге; одно слово («объясни видимость») может быть и про шаг — тогда не наше */
+  const e=/^(?:а |ну )?(?:объясни|расскажи|поясни|растолкуй)(?: мне)?(?: что такое| про)? (\S+(?: \S+){1,3})$/.exec(q), E=e&&term(e[1]); if(E&&e[1].split(' ').length===E.title.replace(/\s*\([^)]*\)/g,'').split(/[ -]/).length) return {text:E.title+' — '+E.def+'.'};
   let m=null; for(const re of RX){ m=re.exec(q); if(m) break; } if(!m) return null;
   let a=clean(m[1]), b=clean(m[2]); const tail=b.split(' ').slice(-1)[0];
   let A=term(a), B=term(b); if(!A&&a.split(' ').length===1&&b.split(' ').length>1) A=term(a+' '+tail);

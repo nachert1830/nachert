@@ -81,7 +81,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, rnd=typeof o.rnd==='func
 
   /* ④/⑤: готовый ответ (прямой или пайплайна) → {text, intent, reply_id, suggest, strat}; анти-повтор; запись хода */
   function finish(sid,u,base,ctx){ ctx=ctx||{}; const s=dlg.get(sid); let text=String(base.text||''), strat=u.strat, ids=(base.variants||[]).slice(), doo=base.do||'';
-    const stl=u.sty&&u.sty.style&&!u.fu&&!u.rep?u.sty:null, shapable=!base.direct&&text&&NODIRECT.indexOf(doo)<0&&(u.fu||u.rep||stl);
+    const stl=u.sty&&u.sty.style&&!u.fu&&!u.rep?u.sty:null, shapable=!base.direct&&text&&!/^(Такого понятия|Отдельного определения)/.test(text)&&NODIRECT.indexOf(doo)<0&&(u.fu||u.rep||stl);
     if(stl&&shapable) strat=stl.strat;
     if(shapable){ const sh=shape(text,strat,u,s,ctx); text=sh.text; ids=ids.concat(sh.ids); }
     /* предложение подсказки уже было — повторять его слово в слово нельзя: спросить, что именно непонятно, потом наводящий вопрос */

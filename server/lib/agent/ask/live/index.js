@@ -91,7 +91,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
       return g&&fresh(g.text)?mk(g,{act:y.intent==='claim'?'check':'step', part, do:y.intent==='claim'?'check':'build', v:y.v, fact:1, lv:lvOf({a:'step', p:part, way:1})}):null; };
     /* понятие, «дальше», «вне курса», сверка — у них свои ветки; у сверки карта берёт только доказанный вердикт */
     if(!C.site&&!d.badStep&&!/^(off|concept|next|need|ack|where)$/.test(d.act)){ const y=ACTS.reply(d.src||d.t||d.q,C,k,{strict:!!(d.claim||d.act==='check')});
-      const x=y&&(y.v===false||!d.claim&&(y.v===true||d.act!=='check'))&&card(y); if(x) return x; }
+      /* «да» карты уступает сверке ядра, когда ядро само может решить утверждение */
+      const core=y&&y.v===true&&d.claim?K.verdict(d.claim,{C,k,FX,text:d.t}):null;
+      const x=y&&(y.v===false||y.v===true&&(!core||core.v==null)||!d.claim&&d.act!=='check')&&card(y); if(x) return x; }
     if(mine&&C.site){ const x=card(ACTS.reply(d.src||d.t||d.q,C,k)); if(x) return x; }
     /* вопрос или утверждение по сути метода — прямой ответ, а не пересказ шага (ways.js) */
     if(!/^(give|value|off|where|ack|next|need)$/.test(d.act)&&!(d.claim&&d.claim.kind==='coord')){ const y=WAYS.find(d.src||d.t||d.q,C), g=y&&pass(calm+y.text,[y.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:y.v==null?'step':'check', part:y.v==null?'why':'chk', do:y.v==null?'build':'check', v:y.v, fact:1, lv:lvOf({a:'step', p:'why', way:1})});
