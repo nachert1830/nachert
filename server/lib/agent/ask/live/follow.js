@@ -172,4 +172,4 @@ const elliptic=text=>/^((а|и|ну|то есть|тоесть|значит|по
 /* ответ говорит о том, что названо в реплике: все её предметные слова есть в первых двух фразах */
 function about(text,ans,kind){ if(!/^(what|from)$/.test(kind)||/^Давай (по порядку|проще)/.test(ans)) return false; const own=terms(text).filter(w=>!/^(план|фасад)/.test(w)); if(!own.length) return false;
   const T=new Set(terms(F.sents(ans).slice(0,2).join(' '))); return own.every(w=>expand([w]).some(x=>T.has(x))); }
-module.exports={about, named, store, answer, elliptic, remember, isFollow, kindOf, repeats, terms, views, stuck};
+module.exports={units, about, named, store, answer, elliptic, remember, isFollow, kindOf, repeats, terms, views, stuck};

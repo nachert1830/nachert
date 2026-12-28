@@ -9,7 +9,7 @@
 const primes=t=>String(t||'').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+(?:(?:два|двойной|дважды|2)\s+штрих(?:а|ов)?|штрих\s+штрих)(?![а-яё])/gi,'$1″').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+штрих(?![а-яё])/gi,'$1′');
 const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), ACTS=require('./acts'), CMP=require('./compare'), SITE=require('./site'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
-const CLAIM=require('./wbclaim'), DZF=require('./dzfacts'), FW=require('./follow'), ELEM=require('./elem'), WBP=require('./wbproj'), YN=require('./yn'), POINT=require('./point');
+const CLAIM=require('./wbclaim'), DZF=require('./dzfacts'), FW=require('./follow'), ELEM=require('./elem'), WBP=require('./wbproj'), YN=require('./yn'), POINT=require('./point'), DIALOG=require('./dialog');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
 const dash=c=>{ const t=String(c.text||'').trim(); return c.title.replace(/\s*\(.*\)$/,'')+' — '+F.dot(S.lc(t)); };
 const short=t=>{ const s=S.lc(first(t)).replace(/[.!?…]+$/,'').replace(/^(.{16,}?):\s.*$/,'$1'); if(s.length<=90) return s; const c=s.slice(0,90).split(/[,:;—(]/); return (c.length>1&&c[0].length>=20?c[0]:s.slice(0,90).replace(/\s+\S*$/,'')).trim(); };
@@ -25,7 +25,7 @@ function ownLetters(text,C){ let t=String(text||''); for(const st of (C&&C.q&&C.
 const PART_I={why:'why', goal:'why', how:'hint', what:'explain', chk:'hint', err:'hint', any:'hint', value:'hint'};
 
 /* create({now}) → {read, answer(inp, d, cx), weak, note}: cx — {mem, prev, p, attempted, labels} */
-function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.store(now);   /* последние тексты НАШИХ ответов ученику — для «не повторять подряд»; реплик студента здесь нет */
+function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.store(now), dlg=DIALOG.create({now});   /* последние тексты НАШИХ ответов ученику — для «не повторять подряд»; реплик студента здесь нет */
   /* прямой ответ по таблицам (elem.js — инж. графика, wbproj.js — тетрадь) → {text, v, why} | null. Прошлый такой ответ помним, чтобы «а почему?» вслед было о нём же */
   const told=new Map(), WHYQ=/^ ?(а |и |ну |но )?(почему|зачем|отчего|а чего)( |$)/, WHYW=/^(а|и|ну|но|почему|зачем|отчего|чего|так|же|именно|это|тут|там|не|нет|надо|нужно|их|его|ее|убирают|пунктиром|пунктир|штриховой|штриховыми|сплошной|сплошная|сплошными|основной|жирной|тонкой|волнистой|штрихпунктирной|окружность|окружностью|эллипс|точка|прямая|отрезок)$/;
   function sure(inp){ const C=inp.C; if(!C.site) return null; const d=C.site.d, ig=/^(ig[3-6]|wb-ig)$/.test(d); if(!ig&&d!=='wb-ng') return null;
@@ -287,6 +287,12 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     /* «что дает плоскость гамма?» — фраза шага с этим обозначением */
     const g=/что (дает|даст) (.+?)\??$/.exec(q.replace(/ё/g,'е')); if(g&&!has(r.text,g[2])) return pick(s=>has(s,g[2]),/(?!)/);
     return null; }
+  /* нить разговора (live/dialog.js) поверх ответа любого пути → новый текст | null. Прямой ответ и вердикт не переписываем (locked), отказ и «вне курса» — тоже (off) */
+  function thread(inp,r){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), a=r.ui&&r.ui.ask||{}, L0=a.live||{}, mode=inp.mode==='watch'?'watch':'try';
+    const off=/^(give|off|where|value|next)$/.test(L0.act||'')||/^(refuse|given)$/.test(a.do||'')||/^(greet|meta)$/.test(r.intent||''), locked=!!(r.trace&&r.trace.live&&r.trace.live.sure)||!!(r.trace&&r.trace.yn!=null)||a.do==='concept'||L0.act==='concept';
+    const guard=(t,used)=>{ const g=M.guard(t,C,k,{steps:[{j:k, when:'now', rung:Math.max(1,r.rung|0), why:used}], concept:null},mode); return g.text&&g.text.replace(/\s+/g,'').length>=t.replace(/\s+/g,'').length*0.9?g.text:null; };
+    const other=Number.isInteger(L0.step)&&L0.step!==k||/^Это (было|будет) на шаге/.test(r.text)&&L0.act==='step';
+    const out=dlg.turn(inp,r,{C,FX,k,guard,off,locked,other}); if(!out) return null; keep(String(inp.sid||'anon'),FX.key+'|'+k,out.text); return {text:ownLetters(out.text,C), rule:out.rule}; }
   const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k)||!!judged(text,C,k);
-  return {sure, yn, fill, point, clean:POINT.clean, talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
+  return {sure, yn, thread, fill, point, clean:POINT.clean, talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
 module.exports={create};

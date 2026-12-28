@@ -285,7 +285,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
 
   /* живая модель там, где правила ответили не о том (live/mind.js, AGENT_MIND); её провал — ответ правил без изменений */
   async function turn(inp){ const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
-    if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); if(judged(inp,r)) return r; pointed(inp,r); filled(inp,r); }
+    if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(!done){ pointed(inp,r); filled(inp,r); } threaded(inp,r); if(done) return r; }
     if(!typed) return r; try{ const text=PII.scrub(typed.slice(0,600)); if(!o.mind.wants(text,r)) return r;
       const m=await o.mind.say({text, C:inp.C, k:inp.k|0, mode:inp.mode, rung:Math.max(0,r.rung|0), prev:was, draft:r.text, sid:inp.sid, aiOk:inp.aiOk===true}); r.trace=Object.assign({},r.trace,{mind:{ok:!!m.ok, kind:m.kind||null, why:m.why||null, rub:m.rub||0, ms:m.ms|0}});
       if(!m.ok) return r; const DO={refuse:'refuse', off:'unknown', yes:'check', no:'check', cant:'check'}[m.kind]||'build'; r.text=m.text; if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:DO, mind:m.kind}); } LV.keep(sid,key,m.text); return r;
@@ -308,6 +308,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       r.text=t; if(a){ const vis=ictx(C,k).labels; LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,t); r.trace=Object.assign({},r.trace,{talk:a.kind||'alt'});
         if(r.ui){ r.ui.ask=Object.assign({},r.ui.ask,{do:'build', talk:a.kind||'alt'}); r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(t,vis); } }
       if(r.ui) r.ui.text=t; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
+  /* нить разговора (live/dialog.js): «проще», «то есть…», возврат к предмету, потерянный предмет */
+  function threaded(inp,r){ try{ const got=LV.thread(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,600))}),r); if(!got) return; r.text=got.text; r.trace=Object.assign({},r.trace,{dialog:got.rule});
+      if(r.ui){ r.ui.text=got.text; r.ui.hl=UI.marks(got.text,ictx(inp.C,inp.k|0).labels); r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.ask=Object.assign({},r.ui.ask,{do:'build', dialog:got.rule}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
   async function turn1(inp){ if(!IN) return turn0(inp); const C=inp.C, k=inp.k|0, sid=inp.sid||'anon', text=String(inp.text||'');
     const buttons=!text||inp.pick||inp.topic;
     if(buttons){ const r=await turn0(inp), ai=r.ui&&r.ui.ask&&r.ui.ask.intent, fake={intent:IMAP[ai]||'other', fu:null, rep:false, strat:'plain', slots:{}, q:'', plan:{do:'delegate'}, cands:[]};
