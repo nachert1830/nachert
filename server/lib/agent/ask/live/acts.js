@@ -5,7 +5,7 @@
 'use strict';
 const PK=require('../../../tutor/pack');
 const DZ={ng4:require('./acts4'), ng2:require('./acts2'), ng5:require('./acts5')};
-const QA=require('./qa'), MEAN=require('./mean');
+const QA=require('./qa'), MEAN=require('./mean'), RK3=require('./rk3');
 
 const SUB='₀₁₂₃₄₅₆₇₈₉';
 const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[₀-₉]/g,c=>SUB.indexOf(c)).replace(/ℓ/g,'l').replace(/γ/g,' гамма ').replace(/ₜ/g,'t').replace(/π₁|π1|п1(?![0-9])/g,' план ').replace(/π₂|π2|п2(?![0-9])/g,' фасад ').replace(/[′″‴'"]/g,'').replace(/[^а-яa-z0-9∩]+/g,' ').trim();
@@ -50,7 +50,7 @@ function find(src,C,k){ const K=card(C,k); if(!K) return null; let i=intent(src)
   const t=i==='from'&&L.length&&K.point&&K.point(L[0])||K[i]; return t?{intent:i, v:null, text:t}:null; }
 
 /* живой вопрос о шаге: факт под намерение и предмет (mean.js) → прежние восемь вопросов (find) → уточнение с вариантами. Шаг назван номером — не сюда. */
-function reply(src,C,k){ const K=card(C,k); if(!K) return null; const q=MEAN.norm(src);
+function reply(src,C,k){ if(C&&!C.site) return RK3.reply(src,C,k); const K=card(C,k); if(!K) return null; const q=MEAN.norm(src);
   if(/(^| )(шаг\S* \d|\d+( \S+)? шаг|прошл\S+ шаг\S*|следующ\S+ шаг\S*|предыдущ\S+ шаг\S*|на (прошлом|следующем|предыдущем))/.test(q)) return null;
   /* просьба сделать за него — не вопрос */
   if(/(^| )(построй|сделай|начерти|нарисуй|реши|ответ|за меня|готов\S+ чертеж|координат\S*)( |$)/.test(q)) return null;

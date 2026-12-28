@@ -7,7 +7,7 @@
 'use strict';
 /* «n штрих», «A два штриха» → n′, A″: без этого утверждение про одну проекцию проверялось как про прямые в пространстве */
 const primes=t=>String(t||'').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+(?:(?:два|двойной|дважды|2)\s+штрих(?:а|ов)?|штрих\s+штрих)(?![а-яё])/gi,'$1″').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+штрих(?![а-яё])/gi,'$1′');
-const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), ACTS=require('./acts'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
+const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), ACTS=require('./acts'), CMP=require('./compare'), SITE=require('./site'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
 const dash=c=>{ const t=String(c.text||'').trim(); return c.title.replace(/\s*\(.*\)$/,'')+' — '+F.dot(S.lc(t)); };
@@ -83,10 +83,14 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
       return last; };
 
     /* конкретный вопрос о действии на текущем шаге («куда циркуль», «что соединять», «почему так», «проще», «я сделал так, верно?») — ответ из карты шага (acts.js), а не пересказ */
+    /* сравнение двух понятий; РК3 — вопрос о шаге из самой задачи, раньше угадывания хода (rk3.js сам отсеивает просьбы, понятия и чужие темы) */
+    const cmp=CMP.answer(d.src||d.t||d.q); if(cmp){ const g=pass(cmp.text,[cmp.text],k,1); if(g) return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'off'})}); }
+    const org=SITE.answer(d.src||d.t||d.q); if(org){ const g=pass(org.text,[org.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'off'})}); }
     const mine=!d.badStep&&!/^(give|off|where|ack|next)$/.test(d.act)&&!(d.claim&&d.claim.kind==='coord')&&!(near!=null&&near!==k&&d.bareq);
     const card=(y)=>{ const g=y&&pass(calm+y.text,[y.text],k,1), part=y&&(y.intent==='why'||y.intent==='explain'||y.intent==='simple'?'why':y.intent==='check'||y.intent==='claim'?'chk':'how');
       return g&&fresh(g.text)?mk(g,{act:y.intent==='claim'?'check':'step', part, do:y.intent==='claim'?'check':'build', v:y.v, fact:1, lv:lvOf({a:'step', p:part, way:1})}):null; };
-    if(mine){ const x=card(ACTS.reply(d.src||d.t||d.q,C,k)); if(x) return x; }
+    if(!C.site&&!d.badStep){ const x=card(ACTS.reply(d.src||d.t||d.q,C,k)); if(x) return x; }
+    if(mine&&C.site){ const x=card(ACTS.reply(d.src||d.t||d.q,C,k)); if(x) return x; }
     /* вопрос или утверждение по сути метода — прямой ответ, а не пересказ шага (ways.js) */
     if(!/^(give|value|off|where|ack|next|need)$/.test(d.act)&&!(d.claim&&d.claim.kind==='coord')){ const y=WAYS.find(d.src||d.t||d.q,C), g=y&&pass(calm+y.text,[y.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:y.v==null?'step':'check', part:y.v==null?'why':'chk', do:y.v==null?'build':'check', v:y.v, fact:1, lv:lvOf({a:'step', p:'why', way:1})});
       /* тот же вопрос второй раз или «это из-за неё?» сразу после такого ответа — не «не понял», а то же самое короче */
@@ -142,6 +146,6 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
     const W=[...new Set((d.own||[]).filter(w=>w.length>=4).map(w=>w.slice(0,5)))]; if(!W.length) return true; const T=F.low(t+' '+(a.topic&&a.topic.title||'')); return W.filter(w=>T.indexOf(w)>=0).length/W.length<0.6; }
   /* ответ прежнего пути — без служебных меток «Это текущий шаг 2. Коротко: … Как: …» */
   const polish=t=>String(t||'').replace(/(^|[.!?]\s+)Это текущий шаг \d+\.\s*/g,'$1').replace(/Это шаг (\d+) — он уже пройден\.\s*/g,'Это было на шаге $1. ').replace(/(^|[.!?]\s+)(Коротко|Идея|Как|Проще говоря):\s+(\S)/g,(m,a,b,c)=>a+F.cap(c)).replace(/(^|[.!?]\s+)Почему:\s+(\S)/g,(m,a,c)=>a+F.cap(c)).trim();
-  const knows=(text,C,k)=>!!ACTS.reply(primes(text),C,k);
+  const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k);
   return {knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
 module.exports={create};
