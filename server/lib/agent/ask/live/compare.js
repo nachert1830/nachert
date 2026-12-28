@@ -13,7 +13,7 @@ const RX=[/чем (?:же )?(.+?) отлича\S+ от (.+)/,/чем (?:же )?�
   /(.+?) это (?:то же самое|тоже самое|то же|тоже) что (?:и )?(.+)/,/(.+?) и (.+?) (?:это )?(?:одно и то же|то же самое)/];
 const clean=s=>String(s||'').replace(/^(а|и|ну|скажи|слушай|в чем|объясни) /,'').replace(/ (вообще|то|же|тут|а|по сути)$/,'').trim();
 function term(x){ const o=OWN.find(y=>y[0].test(x)); if(o) return {id:o[1], title:o[1], def:o[2]}; const c=T.find(x); if(!c||c.sure===false) return null;
-  return {id:c.id, title:c.title.replace(/\s*\(.*\)$/,''), def:S.lc(F.sents(c.text)[0]||'').replace(/горизонтальной плоскости проекций/g,'плоскости π₁').replace(/фронтальной плоскости проекций/g,'плоскости π₂').replace(/\s*\([^()]*\)/g,'').replace(/[.]+$/,'')}; }
+  return {id:c.id, title:c.title.replace(/\s*\(.*\)$/,''), def:S.lc(F.sents(c.text)[0]||'').replace(/(горизонтальной|фронтальной) плоскости проекций/g,(m,a)=>m+(a[0]==='г'?' π₁':' π₂')).replace(/[.]+$/,'')}; }
 function answer(src){ const q=String(src||'').toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9 -]+/g,' ').replace(/\s+/g,' ').trim(); if(q.length>140) return null;
   let m=null; for(const re of RX){ m=re.exec(q); if(m) break; } if(!m) return null;
   let a=clean(m[1]), b=clean(m[2]); const tail=b.split(' ').slice(-1)[0];
