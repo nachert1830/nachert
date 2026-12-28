@@ -9,7 +9,7 @@
 const primes=t=>String(t||'').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+(?:(?:два|двойной|дважды|2)\s+штрих(?:а|ов)?|штрих\s+штрих)(?![а-яё])/gi,'$1″').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+штрих(?![а-яё])/gi,'$1′');
 const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), ACTS=require('./acts'), CMP=require('./compare'), SITE=require('./site'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
-const CLAIM=require('./wbclaim'), DZF=require('./dzfacts');
+const CLAIM=require('./wbclaim'), DZF=require('./dzfacts'), FW=require('./follow');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
 const dash=c=>{ const t=String(c.text||'').trim(); return c.title.replace(/\s*\(.*\)$/,'')+' — '+F.dot(S.lc(t)); };
 const short=t=>{ const s=S.lc(first(t)).replace(/[.!?…]+$/,'').replace(/^(.{16,}?):\s.*$/,'$1'); if(s.length<=90) return s; const c=s.slice(0,90).split(/[,:;—(]/); return (c.length>1&&c[0].length>=20?c[0]:s.slice(0,90).replace(/\s+\S*$/,'')).trim(); };
@@ -17,10 +17,15 @@ const ADJ=/н(ая|ый|ое|ые|ой|ую|ого|ому|ым|ом|ых|ыми)
 const OFF=['Это не по курсу — тут я не помощник.','С этим не помогу: не по курсу.','Не по курсу, увы — я только про начерталку.'];
 const HUH=['Не понял вопрос, а гадать не буду — спроси другими словами.','Не уверен, что понял. Скажи чуть подробнее, о чём ты.'];
 const NOANS=['Готовый ответ не назову — на контрольной его никто не подскажет.','Ответ не скажу, но дойти до него помогу.','Готовый ответ не дам: он нужен тебе в голове, а не на экране.'];
+/* вариант с горизонталью BD, а общая формулировка шага называет её AD: в ответ чужие буквы не идут (тексты шагов не трогаем) */
+/* «какое тут ребро …?» — не да/нет: вердикт перед ответом на такой вопрос был бы ложным */
+const noVerdict=(text,q)=>/^\s*(а\s+|и\s+)?как(ой|ая|ое|ие|ую|им)(?![а-яё])/i.test(q)&&!/(^|[\s,])(да|так|верно|правильно|правда)\s*\?*\s*$/i.test(q)?String(text).replace(/^(Да, верно|Нет, неверно)\.\s*/,''):text;
+function ownLetters(text,C){ let t=String(text||''); for(const st of (C&&C.q&&C.q.steps)||[]){ const m=/(?:горизонтал|фронтал)\S*\s+(h|f)\s*=\s*([A-Z]{2})(?![A-Z₀-₉])/i.exec(st.t||''); if(!m||m[2]==='AD'||m[2][1]!=='D') continue;
+    t=t.replace(/(?<![A-Z])A([′″])D[′″]/g,m[1]+'$1').replace(/(?<![A-Z])AD(?![A-Z₀-₉′″])/g,m[1]); } return t; }
 const PART_I={why:'why', goal:'why', how:'hint', what:'explain', chk:'hint', err:'hint', any:'hint', value:'hint'};
 
 /* create({now}) → {read, answer(inp, d, cx), weak, note}: cx — {mem, prev, p, attempted, labels} */
-function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* последние тексты НАШИХ ответов ученику — для «не повторять подряд»; реплик студента здесь нет */
+function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.store(now);   /* последние тексты НАШИХ ответов ученику — для «не повторять подряд»; реплик студента здесь нет */
   const lastText=(sid,key)=>{ const x=said.get(sid); return x&&x.key===key&&now()-x.t<TTL?x.L:[]; };
   function keep(sid,key,text){ const L0=lastText(sid,key); if(said.size>4000) said.delete(said.keys().next().value); said.set(sid,{key, t:now(), L:L0.concat(text).slice(-3)}); }
   const ownOf=(()=>{ const m=new Map(); return (C,FX)=>{ if(m.has(FX.key)) return m.get(FX.key); const s=new Set(); FX.steps.forEach(st=>F.low([st.title].concat(st.goal,st.why,st.chk,st.err,st.short,st.how).join(' ')).split(/[^а-я]+/).forEach(w=>{ if(w.length>=4) s.add(w.slice(0,6)); }));
@@ -154,6 +159,39 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
     if(d.badStep){ const g=pass('В этой задаче '+FX.n+' '+(FX.n%10===1&&FX.n!==11?'шаг':FX.n%10>=2&&FX.n%10<=4&&!(FX.n>=12&&FX.n<=14)?'шага':'шагов')+', шага '+d.badStep+' нет. Сейчас шаг '+(k+1)+S.quote(FX.steps[k].title)+'. '+S.take(FX.steps[k].goal,1,300).join(' '),FX.steps[k].goal,k,1); return mk(g,{act:'where', lv:lvOf({p:'any'})}); }
     return stepAns(j,part,l); }
 
+  /* разговор (follow.js): реплика вслед понимается через прошлые, сказанное второй раз не выдаётся. Без предыстории ответ прежний. → новый текст | null */
+  function talk(inp,main){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), sid=String(inp.sid||'anon'), key=FX.key+'|'+k, text=String(inp.text||''), x=hist.get(sid,key), L=x?x.L:[];
+    const note=(a,alt)=>{ const st=main.ui&&main.ui.ask&&main.ui.ask.live; hist.put(sid,key,Object.assign(FW.remember(C,k,FX,text,a,L[L.length-1]),{j:st&&Number.isInteger(st.step)?st.step:null, alt:!!alt, cpt:!!(main.ui&&main.ui.ask&&(main.ui.ask.do==='concept'||st&&st.act==='concept'))})); };
+    if(!L.length){ note(main.text); return null; }
+    let out=null; try{ out=reply(inp,main,{C,FX,k,text,L}); }finally{ note(out&&out.text||main.text,!!out); } return out; }
+  function reply(inp,main,x){ const {C,FX,k,text,L}=x, before=L.map(h=>h.a), mode=inp.mode==='watch'?'watch':'try', rung=Math.max(1,main.rung|0), d=understand(text,C,k,null), q=F.low(text), prev=L[L.length-1];
+    const pass=(t,used,j)=>{ const g=M.guard(t,C,k,{steps:[{j:j==null?k:j, when:j<k?'past':'now', rung, why:used}], concept:null},mode); return g.text&&g.text.replace(/\s+/g,'').length>=t.replace(/\s+/g,'').length*0.7?g.text:null; };
+    const follow=FW.isFollow(text), kind=FW.kindOf(text), ask=main.ui&&main.ui.ask||{}, live=ask.live||{}, blind=follow&&/^(Да|Нет)(?![а-яё])/.test(main.text)&&FW.elliptic(text), verdict=!blind&&/^(Да|Нет)(?![а-яё])/.test(main.text);
+    /* отказ, «вне курса», «дальше», «другими словами», понятие сами меняют фразу: заменяем только дословный повтор */
+    /* «кто ты», «что такое фронталь» и «а фронталь» после определения — не про прошлый ответ */
+    if(/^(greet|meta)$/.test(main.intent||'')||!FW.repeats(main.text,before)&&(d.act==='concept'||live.act==='concept')&&(prev.cpt||/что так|что значит|что это|это что|определени/.test(q))) return null;
+    const own=/^(re|give|off|where|ack|next)$/.test(d.act)&&kind==='what'||/^(give|off|where)$/.test(d.act)||kind==='what'&&/^(chk|how|err)$/.test(d.part||'')&&!/^(а|и) /.test(q)||/^(refuse|unknown)$/.test(ask.do||'')&&live.act!=null&&/^(give|off)$/.test(live.act), rep=blind||FW.repeats(main.text,before,own?1:0.6);
+    const fallback=follow&&/^Без этого не сделать следующий шаг[^.]*\.$/.test(main.text.trim())||/Не понял вопрос|Не уверен, что понял|Уточни, о чём|такого понятия|нажми «|выбери шаг/i.test(main.text)||(ask.do==='unknown'||ask.do==='clarify')&&!own;
+    /* вперёд по шагам разговором не водим */
+    const num=/(\d{1,2})\s*-?\S{0,3} шаг|шаг\S* (\d{1,2})/.exec(q), far=/последн\S* шаг|что (будет )?на следующ|в конце (задачи|всего)/.test(q)||num&&+(num[1]||num[2])>k+1;
+    if(far&&(follow||/а потом/.test(q))) return {text:pick(['Вперёд не забегаю: сначала доделай этот шаг. ','Дальше расскажу, когда дойдёшь: пока этот шаг. ','Следующие шаги открываются по порядку. '],before)+S.take(FX.steps[k].goal,1,300).join(' ')};
+    const ask4=()=>({text:FW.stuck(before)});
+    if(!follow&&/^(спасибо|спс|понял|понятно|ясно|ок|окей|ага)(?![а-я])/.test(q)) return null;
+    /* просьба ответа и числа — отказ прежний, но не теми же словами */
+    if(/^(give|value)$/.test(d.act)&&!(follow&&/^(why|from|whatif|view|view2|count)$/.test(kind))||ask.do==='refuse'){ if(!rep) return null; const a=FW.answer({text,hist:L,C,k,FX,rung,pass,kind:'next'});
+      return a?{text:pick(['Готовый ответ не назову: он получается построением на чертеже. ','Готовый ответ не скажу — число выйдет на твоём чертеже. ','Готовый ответ не назову, зато скажу, на что опереться. '],before)+a.text.replace(/^Дальше на этом же шаге\. /,''), used:a.used}:ask4(); }
+    if(own&&!rep) return null;
+    /* прошлый ответ был про другой шаг («что было на шаге 3» → «а почему?») — его ведёт прежний путь */
+    if(!rep&&!fallback&&(prev.j!=null&&prev.j!==k||live.step!=null&&live.step!==k)) return null;
+    /* повтор: сначала то из прежнего ответа, чего ещё не говорили */
+    const rest=rep&&!blind?main.text.split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z0-9])|\s+(?=\d\)\s)/).map(s=>s.replace(/^\s*\d\)\s*/,'').trim()).filter(s=>s.length>=25&&!/^(Давай по порядку|Без этого не сделать|Скажи, если|Не сходится|Попробуй)/.test(s)&&!before.some(b=>F.low(b).indexOf(F.low(s).replace(/^давай по порядку\.\s*|[.!?]+$/g,'').slice(0,70))>=0)&&!FW.repeats(s,before,0.5)).join(' '):'';
+    if(rest.length>=40&&(!follow||/^(what|which|why)$/.test(kind))) return {text:rest};
+    if(!follow){ if(!rep) return null; const a=FW.answer({text,hist:L,C,k,FX,rung,pass,kind,part:d.part}); return a||ask4(); }
+    /* доказанный «да / нет» на вопрос-проверку и ответ «где ошибаются» на «а если не так» остаются */
+    if(!rep&&!fallback&&(verdict&&/^(what|sum|count)$/.test(kind)||kind==='whatif'&&live.part==='err'||kind==='what'&&/^(chk|err)$/.test(d.part||'')&&live.part===d.part||kind==='why'&&live.part==='why'&&!prev.alt&&!FW.terms(text).length&&!/(^| )именно (им|ей|она|он|они)( |$)/.test(q)&&!/следующий шаг/.test(main.text)&&FX.steps[k].why.some(w=>F.low(main.text).indexOf(F.low(w).slice(0,60))>=0)||/теорем|как называ/.test(q)&&!/теорем/i.test(before.join(' '))||d.act==='next'&&!/^(а|ну а|и)( |$)/.test(q))) return null;
+    const a=FW.answer({text,hist:L,C,k,FX,rung,pass,kind, main:rep||fallback||verdict&&/^(whatif|why|view|view2|from)$/.test(kind)?null:{t:main.text, fact:live.fact}});
+    if(a) return a.main?null:a; return rep||fallback?ask4():null; }
+  const pick=(A,before)=>A.find(t=>!FW.repeats(t,before,0.4)&&!before.some(b=>b.indexOf(t.trim())===0))||A[before.length%A.length];
   /* прежний путь не ответил или ответил не о том: справка без слов вопроса, уточнение, «не знаю», «не по курсу» на вопрос по курсу */
   function weak(r,d){ const a=r&&r.ui&&r.ui.ask||{}, t=String(r&&r.text||''); if(!t) return true;
     if(a.do==='build'||a.do==='given'||a.do==='concept'||a.do==='check') return false;
@@ -162,5 +200,5 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
   /* ответ прежнего пути — без служебных меток «Это текущий шаг 2. Коротко: … Как: …» */
   const polish=t=>String(t||'').replace(/(^|[.!?]\s+)Это текущий шаг \d+\.\s*/g,'$1').replace(/Это шаг (\d+) — он уже пройден\.\s*/g,'Это было на шаге $1. ').replace(/(^|[.!?]\s+)(Коротко|Идея|Как|Проще говоря):\s+(\S)/g,(m,a,b,c)=>a+F.cap(c)).replace(/(^|[.!?]\s+)Почему:\s+(\S)/g,(m,a,c)=>a+F.cap(c)).trim();
   const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k)||!!judged(text,C,k);
-  return {knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
+  return {talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
 module.exports={create};

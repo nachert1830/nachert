@@ -39,7 +39,7 @@ if(require.main===module&&process.argv.includes('--report')) (async()=>{ const o
   console.log('утечки',(await leaks()).length);
   if(process.argv.includes('-v')) for(const r of o) if(!r.ok) console.log(r.c.id,r.c.t,'k'+(r.x.k!=null?r.x.k:r.c.k),'#'+r.i,r.x.q,r.lie?'[ЛОЖЬ]':'',r.rep?'[ПОВТОР]':'',r.bad.length?'[нельзя '+r.bad+']':'','['+r.miss.join(' & ')+']','\n   →',r.a.slice(0,220));
   process.exit(0); })();
-else { let once=null; const both=()=>once||(once=(async()=>({o:await run(talks.filter(c=>!c.hold)), h:await run(talks.filter(c=>c.hold))}))());
+else if(!process.env.TALK_NO_TEST) { let once=null; const both=()=>once||(once=(async()=>({o:await run(talks.filter(c=>!c.hold)), h:await run(talks.filter(c=>c.hold))}))());
   test('набор: 60 разговоров по 3–5 реплик, по 10 на каждое ДЗ, половина отложена',()=>{ assert.equal(talks.length,60); assert.equal(talks.filter(c=>c.hold).length,30); assert.equal(leaky.length,5); for(const d of ['d1','d2','d3','d4','d5','ig']) assert.equal(talks.filter(c=>group(c)===d).length,10,d); talks.forEach(c=>assert.ok(c.turns.length>=3&&c.turns.length<=5,c.id)); });
   test('открытая часть: реплики вслед — не меньше 85 %',async()=>{ const s=split((await both()).o).next; assert.ok(s.ok>=s.n*0.85,s.ok+'/'+s.n); });
   test('отложенная часть: реплики вслед — не меньше 70 %',async()=>{ const s=split((await both()).h).next; assert.ok(s.ok>=s.n*0.7,s.ok+'/'+s.n); });
