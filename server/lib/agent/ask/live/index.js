@@ -5,6 +5,8 @@
    Вопрос со своим предметом, которого нет в шаге, уходит прежним путём (справка, сэндвич); weak() решает, что его ответ не о том, и тогда отвечает шаг.
    Каждый ответ проходит стражей лестницы (sw/middle.guard): ответа задачи и закрытых ступеней в нём нет. Моделей здесь нет. */
 'use strict';
+/* «n штрих», «A два штриха» → n′, A″: без этого утверждение про одну проекцию проверялось как про прямые в пространстве */
+const primes=t=>String(t||'').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+(?:(?:два|двойной|дважды|2)\s+штрих(?:а|ов)?|штрих\s+штрих)(?![а-яё])/gi,'$1″').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+штрих(?![а-яё])/gi,'$1′');
 const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), ACTS=require('./acts'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
@@ -48,7 +50,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
     try{ const f=RULES.understand(d.src,{C, k:inp.k|0, sel:inp.sel}); if(!f||f.intent==='other') return false; const O1=F.of(C).steps[inp.k|0].objs, N1=f.objs.filter(b=>b.l&&!b.deix); if(N1.length) return !(d.labels.length&&N1.length===1&&!(d.also&&d.also.length)&&d.labels.some(l=>O1.indexOf(l)>=0||/^(why|goal|chk|err|any)$/.test(d.part||'any')&&inStep(F.of(C).steps[inp.k|0],l)));   /* подпись текущего шага — отвечаем по нему сами */
       /* только термин («касательная», «опорные точки»): если он есть на текущем шаге — речь о нём */
       if(!f.objs.some(b=>b.term)) return false; const k=inp.k|0, z=locate(F.of(C),k,d.own&&d.own.length?d.own:d.subj||[]); return !(z.cur>0); }catch(e){ return false; } }
-  function understand(text,C,k,mem){ const FX=F.of(C); return P.read(text,{C, k, n:FX.n, last:lastOf(mem), own:ownOf(C,FX), cpt:CPTM}); }
+  function understand(text,C,k,mem){ const FX=F.of(C); return P.read(primes(text),{C, k, n:FX.n, last:lastOf(mem), own:ownOf(C,FX), cpt:CPTM}); }
 
   /* норма оформления — статья словаря курса (умный поиск по базе ядра), фразы с ответом на вопрос первыми */
   function norm(d){ const SM=require('../../tools/smart'); let r=null; try{ r=SM.lookup(d.q,{}); }catch(e){} const t=r&&r.topic; if(!t||r.decision==='unknown'||r.conf<0.6||!/^(gl|th|faq|norm):/.test(t.id)) return null; const u=SM.unit(t.id); if(!u||!u.text) return null;

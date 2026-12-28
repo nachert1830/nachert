@@ -32,7 +32,7 @@ function intent(src){ const q=low(src); if(q.length<4||q.length>140) return null
 const isClaim=(q,src)=>!ASKW.test(q)&&!ASKEND.test(q)&&q.split(' ').length>=3&&(CLAIM.test(q)||/\?\s*$/.test(String(src||'').trim()));
 
 /* утверждение о шаге: подходящее правило; «не …» переворачивает смысл — тогда берём только правило, которое само о «не»; подошли и верное, и неверное — не гадаем */
-function claimOf(src,K){ const q=low(src), no=/(^| )(не|нельзя)( |$)/.test(q), hit=(K.claims||[]).filter(c=>c.re.test(q)&&(c.neg||!no)); return hit.length&&hit.every(c=>c.v===hit[0].v)?hit[0]:null; }
+function claimOf(src,K){ const q=low(src), no=/(^| )(не|нельзя)( |$)/.test(q), hit=(K.claims||[]).filter(c=>c.re.test(q)&&(c.neg||!no)&&!(c.not&&c.not.test(q))); return hit.length&&hit.every(c=>c.v===hit[0].v)?hit[0]:null; }
 
 const LAB=/(?<![A-Za-zА-Яа-я0-9₀-₉])(?:[A-Z][₀-₉0-9ₜ]?|\d{1,2}(?=[′″]))/g, NUMPT=/точк\S*\s+(\d{1,2})(?!\d)/g;
 const norm=l=>l.replace(/\d/g,d=>SUB[d]);
@@ -41,6 +41,8 @@ function labels(src){ const s=String(src||''), out=(s.match(LAB)||[]).map(x=>/^\
 /* утверждение, для которого у шага есть правило, — проверяем его, даже если в нём слова про соединение или центр */
 function find(src,C,k){ const K=card(C,k); if(!K) return null; let i=intent(src); const q=low(src); if(i!=='check'&&i!=='why'&&i!=='simple'&&q.length<=140&&isClaim(q,src)&&claimOf(src,K)) i='claim'; if(!i) return null;
   const L=labels(src); if(i!=='claim'&&L.some(l=>!K.known.has(l))) return null;
+  /* «n′ ⟂ f′» — отношение двух подписей на одной проекции: его проверяют координаты и запись шага (check.js), а не слова */
+  if(i==='claim'&&/[A-Za-zℓ][₀-₉]*[αβγ]?[′″].*(перпенд|паралл|прям\S+ угл|вдоль|⟂|∥).*[A-Za-zℓ][₀-₉]*[αβγ]?[′″]/i.test(src)) return null;
   if(i==='claim'){ const c=claimOf(src,K); if(!c) return null; return {intent:i, v:c.v, text:(c.v?'Да, верно. ':'Нет, неверно. ')+c.text}; }
   const t=i==='from'&&L.length&&K.point&&K.point(L[0])||K[i]; return t?{intent:i, v:null, text:t}:null; }
 

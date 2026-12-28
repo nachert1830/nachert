@@ -29,6 +29,9 @@ function relation(c,cx){ const {C,k,FX}=cx, G=geom(C,k); let {X,rel,Y}=c;
   let truth=null, by=null;
   if(a&&b&&(X==='x'||Y==='x'||prj(X)===prj(Y))){ const u=[a[1][0]-a[0][0],a[1][1]-a[0][1]], v=[b[1][0]-b[0][0],b[1][1]-b[0][1]], n=Math.hypot(...u)*Math.hypot(...v); if(n>0){ const cs=Math.abs((u[0]*v[0]+u[1]*v[1])/n), sn=Math.sqrt(Math.max(0,1-cs*cs)), e=G.exact?0.004:0.03; truth=cs<e?'⟂':sn<e?'∥':'—'; by='geom'; } }
   if((!truth||truth==='—'&&!G.exact)&&rec){ truth=rec.rel; by='text'; }
+  /* прямой угол записан на другой проекции: n″ ⟂ f″ есть, а сказано n′ ⟂ f′ — на этой он искажён */
+  if(!truth&&rel==='⟂'&&prj(X)&&prj(X)===prj(Y)&&prj(X)<3){ const same=(a,b)=>bare(nm(a))===bare(nm(b)), o=W.find(r=>r.rel==='⟂'&&prj(r.a)===3-prj(X)&&prj(r.b)===3-prj(X)&&(same(r.a,X)&&same(r.b,Y)||same(r.a,Y)&&same(r.b,X)));
+    if(o) return {v:false, j:o.j, text:'Нет, неверно: на этой проекции прямой угол искажён. Он виден на '+(prj(X)===1?'π₂':'π₁')+': там '+say(o.a,'⟂',o.b)+'.', used:[], why:'отношение: другая проекция'}; }
   if(!truth) return null;
   const st=FX.steps[k], j=rec?rec.j:k, sj=FX.steps[j], b1=[bare(X),bare(Y)], touch=s=>{ const L=(s.match(/[A-Za-zℓ][₀-₉]*[′″₄₅]?/g)||[]); return [X,Y].filter(l=>l!=='x').every(l=>s.indexOf(l)>=0)||[X,Y].some(l=>l!=='x'&&L.indexOf(l)>=0); };
   const reason=uniq(sj.why.concat(sj.goal,rel==='—'?[]:sj.chk)).filter(touch)[0]||'', chk=sj.chk.find(touch)||sj.chk[0];
@@ -68,6 +71,14 @@ const ANT=[[/(?<!наи)меньш/,/(?<!наи)больш/],[/внутрен/,/
 /* с маленькой буквы — только русское слово: подпись «S′», «K′» не трогаем */
 const lcf=s=>/^[А-ЯЁ][а-яё]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
 const cue=/(а не|без|просто|прямо по|прямо на|сразу|новый|новую|меньш|ломан|на глаз|примерно|любой|любую|забил|не стал|не провел|не дел|искаж|вместо)/;
+/* «Да» по совпадению слов — только если смысл не расходится: нет отрицания, фраза-опора — этого же шага, в ней есть все названные подписи,
+   то же отношение (⟂ / ∥) и та же линия (сплошная / штриховая). Иначе ответ — «по словам не проверить»: зря похвалить хуже, чем переспросить. */
+const REL={p:/перпенд|под прям\S+ угл|⟂/, l:/паралл|вдоль|∥/, x:/пересеч|∩/}, LBL=/(?<![A-Za-zА-Яа-я0-9₀-₉])[A-Za-zℓ][₀-₉]*[′″]/g;
+function agrees(said,r,k){ const a=low(said), e=low(r.t||''); if(r.j!=null&&r.j!==k) return false; if(/(^|[^а-я])не(т)?(?![а-я])/.test(a)) return false; if(!r.t) return true;
+  if(REL.p.test(a)&&!REL.p.test(e)||REL.l.test(a)&&!REL.l.test(e)) return false;
+  if(REL.l.test(a)&&REL.p.test(e)&&!REL.p.test(a)&&!/паралл/.test(a)) return false;
+  if(/сплошн/.test(a)&&/штрих/.test(e)&&!/(видим|снаружи|вне)/.test(a)) return false;
+  return (String(said).match(LBL)||[]).every(l=>r.t.indexOf(l)>=0||r.t.indexOf(bare(l))>=0); }
 function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([123])(?=\s|[,.?!]|$)/g,(m,a,d)=>a+'π'+'₁₂₃'[d-1]).replace(/дельта\s*([xyz])/g,'δ$1'), D=uniq(F.words(t)).filter(w=>!STOP.test(w)), full=uniq(F.words(t)); if(D.length<2) return null;
   const DF=new Map(); FX.steps.forEach(s=>uniq(F.words(s.goal.concat(s.why,s.short,s.err,s.chk,s.how).join(' '))).forEach(w=>DF.set(w,(DF.get(w)||0)+1)));
   const wt=w=>DF.has(w)?Math.log(1+FX.n/DF.get(w))+0.3:0, tot=D.reduce((a,w)=>a+(wt(w)||0.7),0);
@@ -88,7 +99,7 @@ function words(c,cx){ const {C,k,FX}=cx, t=low(c.text).replace(/(^|\s)п[ -]?([1
   const ws=w.s+(neg?0.12:0), rs=r.s;
   if(ws>=0.4&&ws>rs+0.02&&(neg||w.s>=0.5)){ const jj=w.j==null?k:w.j, S=FX.steps[jj], e=w.t||(w.ok?null:S.err[0]), ok=w.ok||S.chk[0]||S.goal[0];
     return {v:false, j:jj, text:'Нет, так неверно'+(e?': это типичная ошибка. '+e:'.')+(ok?(w.ok?' Правильно так: ':' Проверь: ')+lcf(ok):''), used:[e,ok].filter(Boolean), why:'слова: ошибка '+ws.toFixed(2)+'/'+rs.toFixed(2)}; }
-  if(rs>=0.5&&rs>=ws+0.12&&!neg){ const S=FX.steps[r.j==null?k:r.j], y=r.t&&S.goal.concat(S.why,S.chk).indexOf(r.t)>=0?r.t:S.why[0]||S.goal[0]; return {v:true, j:r.j, text:'Да, верно, так и делают. '+y+(S.chk[0]&&S.chk[0]!==y?' Проверь себя: '+S.chk[0][0].toLowerCase()+S.chk[0].slice(1):''), used:[y,S.chk[0]].filter(Boolean), why:'слова: верно '+rs.toFixed(2)+'/'+ws.toFixed(2)}; }
+  if(rs>=0.5&&rs>=ws+0.12&&!neg&&agrees(c.text,r,k)){ const S=FX.steps[r.j==null?k:r.j], y=r.t&&S.goal.concat(S.why,S.chk).indexOf(r.t)>=0?r.t:S.why[0]||S.goal[0]; return {v:true, j:r.j, text:'Да, верно, так и делают. '+y+(S.chk[0]&&S.chk[0]!==y?' Проверь себя: '+S.chk[0][0].toLowerCase()+S.chk[0].slice(1):''), used:[y,S.chk[0]].filter(Boolean), why:'слова: верно '+rs.toFixed(2)+'/'+ws.toFixed(2)}; }
   return null; }
 
 /* «проверь мою точку» без координат: что снять линейкой и как прислать */

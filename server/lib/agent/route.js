@@ -302,7 +302,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     if((!text0&&b.act==null&&b.offer==null&&!topic&&!pick)||text0.length>1500) fail(400,'Нужен вопрос (до 1500 знаков).');
     const tk=b.task&&typeof b.task==='object'?b.task:null, C=tk&&!tk.ticket&&!tk.rk2?cTask(tk):null;
     if(!C||C.kind!=='topic') fail(400,'Не нашёл задачу — обнови страницу.');
-    const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k]&&stepGood(C,k))) fail(400,'Нет такого шага.');
+    const k=b.k==null?0:b.k; if(!(Number.isInteger(k)&&k>=0&&C.q.steps[k]&&(ASKON||stepGood(C,k)))) fail(400,'Нет такого шага.');   /* вопрос по шагу без KC (ДЗ 2, куб, шаг 9) — отвечаем; события KC для него не пишутся */
     /* РКИ по задаче (AGENT_TASK_RCT): тип задачи по стабильному жребию (ученик, тип) — без Мармелада; режим РК преподавателя закрывает ход раньше (обёртка lib/app.js) */
     if(EFF.taskRct&&EFI_().taskArm(sid,EFI_().taskTypeOfId(tk.id),EFF.taskRct)==='off') return json(200,{text:EF_().REST, rung:null, action:'rest', decision_id:null, ui:{rest:1}});
     const mode=b.mode==='watch'?'watch':'try'; await touch(sid,{t:tk.id, seed:tk.seed, hard:tk.hard===true});
