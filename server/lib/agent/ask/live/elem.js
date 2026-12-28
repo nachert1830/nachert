@@ -227,6 +227,8 @@ function claim(u){ if(u.unknown.length) return null;
   if(u.has('why','where','how','which','what')) return null;
   const has=(...a)=>u.has(...a), neg=u.n('neg'); if(neg>1) return null;
   if(!has('tail')&&!/\?\s*$/.test(u.raw)) return null;
+  /* правило штриховки записано про разрезы ОДНОЙ детали: про разные детали вердикта нет */
+  if(has('hatch')&&/(разных|двух|соседних) детал/.test(u.src)) return out('Это правило у меня записано только для разрезов одной детали: на них штриховка одинаковая. Про разные детали сказать «да» или «нет» не могу.',{why:'В задании деталь одна.'});
   const C=[];   /* все распознанные утверждения: [правило, верно ли] */
   const lines=['dashed','solid','thick','thin','wavy','dashdot'].filter(t=>has(t));
   /* расположение видов */
