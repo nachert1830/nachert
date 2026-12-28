@@ -20,7 +20,7 @@ test('Фактам верим: заметки метода есть у ДЗ 1, �
   const bad=await MD.create({call:async()=>{ throw new Error('сеть'); }}).say({text:'как провести дугу',C,k:4,rung:0}); assert.equal(bad.ok,false); const ok=await MD.create({call:async()=>({content:J('answer','Дугу проводят из совмещённой точки, там длины истинные.'),rub:0.7})}).say({text:'как провести дугу',C,k:4,rung:0}); assert.ok(ok.ok&&ok.rub===0.7); });
 /* ── AGENT_MIND=haiku: Claude Haiku через ProxyAPI ── */
 const {memoryStore}=require('../lib/store/memory'), LLM=require('../lib/tutor/llm'), {club}=require('./helpers');
-const HENV={AGENT_V2:'1',AGENT_ASK:'1',AGENT_ASK_SW:'hybrid',AGENT_ASK_MEMO:'1',AGENT_INTENT:'1',AGENT_MIND:'haiku',AGENT_MIND_RUB:'50',AGENT_FOREIGN:'1',FOREIGN_AI:'on',PROXYAPI_KEY:'k-test'};
+const HENV={AGENT_V2:'1',AGENT_ASK:'1',AGENT_ASK_SW:'hybrid',AGENT_ASK_MEMO:'1',AGENT_INTENT:'1',AGENT_MIND:'haiku',AGENT_MIND_RUB:'50',AGENT_HOLD:'0',AGENT_FOREIGN:'1',FOREIGN_AI:'on',PROXYAPI_KEY:'k-test'};
 const GOOD='Дугу проводят из совмещённой точки: там длины истинные, поэтому радиус переносится без искажения.', Q='откуда берется радиус дуги для диагонали';
 function haiku(env,cost){ const log=[], no=async()=>{ throw new Error('Яндекс не должен вызываться'); };
   const pxHttp=async(url,opt)=>{ log.push({url,raw:opt.body,body:JSON.parse(opt.body)}); const j={choices:[{message:{content:J('answer',GOOD)},finish_reason:'stop'}],usage:{prompt_tokens:2000,completion_tokens:90,cost_rub:cost||0.05}}; return {ok:true,status:200,headers:{get:()=>'application/json'},text:async()=>JSON.stringify(j),json:async()=>j}; };
