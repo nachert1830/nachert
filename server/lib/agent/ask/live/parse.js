@@ -243,7 +243,7 @@ function claimOf(src,s,L){ let m;
   if(m) return {kind:'coord', p:m[1], v:[m[2],m[3],m[4]].map(F.num)};
   const low0=low(src), rel=R_PERP.exec(low0)||R_PAR.exec(low0), ox=/ос(и|ь|ью)\s*[xх×](?![а-яa-z])|(⟂|⊥|∥)\s*[xх](?![₀-₉а-яa-z])|ос(и|ь)\s+икс/.test(low0);
   const Q=L.filter(l=>!/^[xyz]$/.test(l)&&!(ox&&l==='x'));
-  if(rel){ const kind=R_PERP.test(low0)&&(!R_PAR.test(low0)||low0.search(R_PERP)<low0.search(R_PAR))?'⟂':'∥'; if(Q.length>=2) return {kind:'rel', X:Q[0], rel:kind, Y:Q[1]}; if(Q.length===1&&ox) return {kind:'rel', X:Q[0], rel:kind, Y:'x'}; }
+  if(rel){ const kind=R_PERP.test(low0)&&(!R_PAR.test(low0)||low0.search(R_PERP)<low0.search(R_PAR))?'⟂':'∥'; /* «плоскость (h, f) ⟂ a» — о плоскости, а не о паре h и f */ if(Q.length>2&&/плоскост\S*\s*\(?\s*[hf]\s*(,|и)?\s*[hf]/i.test(low0)) return null; if(Q.length>=2) return {kind:'rel', X:Q[0], rel:kind, Y:Q[1]}; if(Q.length===1&&ox) return {kind:'rel', X:Q[0], rel:kind, Y:'x'}; }
   /* «h″ наклонная», «f′ горизонтальна», «n′ вертикально» — против оси x; одна подпись линии */
   if(Q.length===1&&/^(?:[a-zℓ][₀-₉]*|[A-Z][₀-₉]*[′″]?[A-Z][₀-₉]*)[′″]?$/.test(Q[0])&&/[′″]/.test(Q[0])){ if(/(наклон(н|ом|ил)|под (каким-то |небольшим )?углом(?! \d)|косо|кривоват|не параллельн\S* ос)/.test(low0)) return {kind:'rel', X:Q[0], rel:'—', Y:'x'}; if(/горизонтальн(ая|о|а|ой)(?![а-я])(?!\s+(проекц|плоск|след))/.test(low0)) return {kind:'rel', X:Q[0], rel:'∥', Y:'x'}; if(/вертикальн(ая|о|а|ой)(?![а-я])/.test(low0)) return {kind:'rel', X:Q[0], rel:'⟂', Y:'x'}; }
   if(Q.length>=2&&/(совпа|≡|в одной точке|слил)/.test(low0)&&Q.slice(0,2).every(l=>/^(?:[A-Z]|\d+)[₀-₉]*[′″]?$/.test(l))) return {kind:'eq', X:Q[0], Y:Q[1], no:/не совпа/.test(low0)};

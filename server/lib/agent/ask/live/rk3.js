@@ -115,6 +115,7 @@ function reply(src,C,k,o){ if(C.site||!C.q.steps||!C.q.steps[k]||!C.q.steps[k].x
   /* подпись, которой на этом и прошлых шагах нет, — не наш вопрос (будущие шаги не раскрываем) */
   const known=new Set(); K.steps.forEach(s=>s.L.forEach(l=>l.w.forEach(w=>known.add(w)))); const about=[...W].filter(w=>known.has(w));
   const yn=(u.yn||/,[^,]{3,30}\?\s*$/.test(src))&&!/(^| )(или)( |$)/.test(q), qr=MEAN.norm(String(src).replace(/Δ/g,' дельта '));
+  { const w=CL.role(qr,K); if(w&&!/(^| )(почему|зачем|какой|где|как это)( |$)/.test(q)) return {intent:'claim', v:w.v, text:(w.v?'Да, верно. ':'Нет, неверно. ')+'В прямоугольном треугольнике построения катеты — проекция отрезка и разность высот его концов (Δz), а сам отрезок в натуральную длину — гипотенуза.'}; }
   if(yn&&!u.neg){ const p=CL.judge(u,qr,K), c=relJudge(src,K)||p&&{v:p.v, t:explain(p.line,K)}||(/(^| )(только|всегда|везде|любой|любую)( |$)/.test(q)?null:ruleJudge(qr,K)); if(c) return {intent:'claim', v:c.v, text:(c.v?'Да, верно. ':'Нет, неверно. ')+c.t}; }
   /* вопрос на «да / нет», который фразы шага не решают, — не наш: его сверит check.js */
   if(yn) return null;

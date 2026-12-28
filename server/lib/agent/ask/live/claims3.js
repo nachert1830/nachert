@@ -62,4 +62,10 @@ function transfer(u,q,K){ if(not.test(q)||!/перенос|переносим|п
 
 const ALL=[ready,shape,normal,planes,centers,connect,length,visible,transfer];
 function judge(u,q,K){ const r=ALL.map(f=>f(u,q,K)).filter(Boolean); return r.length&&r.every(x=>x.v===r[0].v)?r[0]:null; }
-module.exports={judge};
+/* ── прямоугольный треугольник: кто катет, кто гипотенуза. Роли заданы самим построением: проекция и Δz — катеты, отрезок — гипотенуза ── */
+const ROLE_WORD=/^(это|же|тут|здесь|и|а|есть|как|раз|значит|то|получается|ведь|да|нет|не|так|является|будет|самой|самого|сама|сам|второй|вторая|первый|один|из|катет\S*|гипотенуз\S*|дельта|z|δz|разност\S*|высот|концов|проекци\S*|горизонтальная|горизонтальной|горизонтальную|отрез\S*|натуральн\S*|настоящ\S*|истинн\S*|длин\S*|величин\S*|треугольник\S*|в|на|плане|a[a-z]|верно|правильно)$/;
+function role(q,K){ const leg=/(^| )катет/.test(q), hyp=/(^| )гипотенуз/.test(q); if(leg===hyp||q.split(' ').some(w=>w&&!ROLE_WORD.test(w))) return null;
+  const who=[/дельта z|δz|разност\S* высот/.test(q)&&'leg', /проекци|на плане/.test(q)&&'leg', !/проекци|на плане|разност|дельта|δz/.test(q)&&/натуральн|настоящ|истинн|(^| )отрез|(^| )a[a-z]( |$)/.test(q)&&'hyp'].filter(Boolean); if(who.length!==1) return null;
+  const l=find(K,/прямоугольн\S* треугольник/); if(!l) return null; const ok=(who[0]==='leg')===leg; return {v:/(^| )(не|нет)( |$)/.test(q)?!ok:ok, line:l}; }
+
+module.exports={judge, role};

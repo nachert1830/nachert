@@ -12,7 +12,7 @@ function add(out,keys,vals,views,t,o){ const focus=keys[0]==='*', K=(focus?keys.
 const RK3=[
   /* explain.plane[0]: «Γ задаём горизонталью h и фронталью f; h″ ∥ x, h′ ⟂ l′; f′ ∥ x, f″ ⟂ l″» */
   [/перпендикулярные ([ab]), лежат в одной плоскости/,(a,m,now)=>{ const L=m[1], S=now?'*':'';
-    a(S+'gamma '+L,'perp','-',`Плоскость Γ перпендикулярна прямой ${L}: она задана горизонталью и фронталью, перпендикулярными ей.`);
+    a(S+'gamma '+L+'|hf '+L,'perp','-',`Плоскость Γ перпендикулярна прямой ${L}: она задана горизонталью и фронталью, перпендикулярными ей.`);
     a('h x','par','2',`На фасаде h″ идёт параллельно оси x: h — горизонталь.`); a('f x','par','1',`На плане f′ идёт параллельно оси x: f — фронталь.`);
     a('h','par1','-',`h — горизонталь, она параллельна π₁.`); a('f','par2','-',`f — фронталь, она параллельна π₂.`);
     a('h '+L,'perp','1',`На плане h′ перпендикулярна ${L}′: прямой угол с горизонталью виден там без искажения.`); a('h '+L,'!perp','2',`Прямой угол с горизонталью виден на плане (h′ ⟂ ${L}′), а на фасаде h″ идёт вдоль оси x.`);
@@ -26,7 +26,7 @@ const RK3=[
     a('pt_'+R+' '+L,'on','-',`Точка ${m[1]} лежит на прямой ${L} и в плоскости Γ.`); a('a'+R+' '+L,'perp','-',`A${m[1]} перпендикулярна ${L}: точка ${m[1]} лежит в плоскости Γ, а Γ перпендикулярна ${L}.`); }],
   /* explain.plane[3]: «натуральную длину даёт прямоугольный треугольник на π₁: катет — проекция, второй — Δz» */
   [/отрезок общего положения/,(a,m,now)=>{ const S=now?'*':'', T='Натуральную длину находят прямоугольным треугольником на плане: один катет — проекция отрезка, второй — разность высот концов (Δz).';
-    a(S+'ad|ak|am|ab|ao','rtri','- 1',T); a(S+'ad|ak|am|ab|ao','!rtri','2',T); a(S+'leg|leg ad|leg ak|leg am|leg ab|leg ao','dz !dy','- 1',T); }],
+    a(S+'ad|ak|am|ab|ao','rtri','- 1',T); a(S+'ad|ak|am|ab|ao','!rtri','2',T); a('ad|ak|am|ab|ao','distort !true','1 2','Это отрезок общего положения: обе его проекции короче самого отрезка.'); a(S+'leg|leg ad|leg ak|leg am|leg ab|leg ao','dz !dy','- 1',T); }],
   /* explain.figEnd: sqD/rhomb/sq — «диагонали делятся точкой пересечения пополам»; ромб — диагонали перпендикулярны (layOff.rule) */
   [/диагонали (ромба|квадрата) делятся|Ромб: диагонали/,(a,m,now,x)=>{ a('diag|diag rhomb','half','-','Диагонали пересекаются и делятся пополам.');
     a('diag|diag rhomb','perp !par','-','Диагонали перпендикулярны и делятся пополам.'); }],
@@ -56,14 +56,14 @@ const RK3=[
     a('pt_a circ|pt_a cyl|pt_a circ cyl','on','- 1','Все точки цилиндра на плане лежат на его окружности.'); }],
   /* explain.norm.sph: нормаль идёт по радиусу через O; касательная плоскость ⟂ радиусу */
   [/Нормаль к сфере (строится сразу|проходит через центр)/,(a,m,now)=>{ const T='Нормаль к сфере идёт по радиусу, то есть проходит через центр O.';
-    a((now?'*':'')+'n center|n pt_o|n center pt_o|n center sphere|n pt_o sphere|n center pt_o sphere','on','- 1 2',T); a('n tplane','perp','-','Нормаль перпендикулярна касательной плоскости.'); }],
+    a((now?'*':'')+'n center|n pt_o|n center pt_o|n center sphere|n pt_o sphere|n center pt_o sphere','on','- 1 2',T); a('n tplane|n hf','perp','-','Нормаль перпендикулярна касательной плоскости.'); a('tplane rad|tplane sphere rad','perp','-','Касательная плоскость к сфере перпендикулярна радиусу, проведённому в точку касания: нормаль идёт по этому радиусу.'); }],
   /* explain.norm.tor1/torY1/lem1, tor2/lem2: нормаль n = SA идёт через центр S образующей окружности и пересекает ось тора */
   [/Нормаль n = SA|Нормаль тора проходит через центр S/,a=>{ a('n taxis|n axis|n taxis torus','on int','-','Нормаль тора лежит в меридиане и проходит через ось тора.');
     a('n pt_s|n pt_s center','on','- 1 2','Нормаль проходит через центр S образующей окружности: n = SA.'); }],
   /* explain.norm.cone1: образующая SA до основания, t′ ⟂ O′B′, t″ на основании; плоскость касается вдоль образующей */
   [/касательную плоскость двумя прямыми[\s\S]*образующей SA/,(a,m,now)=>{ a('tline rad|t rad','perp','1','На плане касательная t′ перпендикулярна радиусу: это касательная к окружности основания.');
     a('tline base|t base','on','2 -','Касательная t лежит в плоскости основания, t″ — на проекции основания.');
-    a('tplane|tplane cone|plane cone'+(now?'':''),'along !onept','-','Плоскость касается конуса вдоль всей образующей SA, а не в одной точке.',{only:true}); }],
+    a('tplane|tplane cone|plane cone|plane'+(now?'':''),'along !onept','-','Плоскость касается конуса вдоль всей образующей SA, а не в одной точке.',{only:true}); }],
   /* explain.norm.cone2: h ∥ t, h″ ∥ x, f′ ∥ x */
   [/горизонталь h и фронталь f плоскости \(SA, t\)|h ∥ t: h′ ∥ t′/,a=>{ a('h t|h tline','par','- 1','h параллельна t: все горизонтали одной плоскости параллельны, а t — горизонталь.');
     a('h x','par','2','На фасаде h″ параллельна оси x.'); a('f x','par','1','На плане f′ параллельна оси x.'); a('h','par1','-','h — горизонталь.'); a('f','par2','-','f — фронталь.'); }],
@@ -89,6 +89,7 @@ const RK3=[
   [/Заключаем a во фронтально-проецирующую плоскость Σ/,(a,m,now)=>{ const S=now?'*':'';
     a(S+'sigma|med|sigma med','perp2 !perp1','-','Σ — фронтально-проецирующая плоскость через a: на фасаде она совпадает с a″.');
     a(S+'sec|sec a|sec sphere','coincide','2','Σ перпендикулярна π₂, поэтому на фасаде сечение совпадает с a″.'); }],
+  [/режет сферу по параллели|через каждую — горизонтальная плоскость; она режет сферу/,a=>{ a('plane sphere|ph sphere|sec sphere|sigma sphere|med sphere|sec plane sphere','circle !ellipse !seg','-','Любая плоскость режет сферу по окружности: эллипсом она бывает только на проекции, когда плоскость к ней наклонена.'); }],
   /* explain.lsurf[2]: «горизонтальная проекция сечения (у сферы это эллипс)» */
   [/у сферы это эллипс/,(a,m,now)=>{ a((now?'*':'')+'sec|sec sphere','ellipse','1','На плане сечение сферы этой плоскостью — эллипс.'); }],
   /* explain.vis: «между точками входа и выхода прямая внутри тела — штрих» */
@@ -123,7 +124,7 @@ const RK3=[
   /* explain.pl[0]: посредники — горизонтальные плоскости уровня, режут обе поверхности по параллелям; оси ⟂ π₁ */
   [/Посредники — горизонтальные плоскости уровня|горизонтальная плоскость режет обе по окружностям/,(a,m,now)=>{ const S=now?'*':'';
     a(S+'med|med plane','ph !pf !sph','-','Посредники здесь — горизонтальные плоскости: оси обеих поверхностей вертикальны, и такая плоскость режет каждую по окружностям.');
-    a('sec|sec sphere|sec torus|ph sphere|ph torus|med sphere|med torus|ph','circle','-','Горизонтальная плоскость режет эти поверхности по окружностям-параллелям.');
+    a('sec|sec sphere|sec torus|ph sphere|ph torus|med sphere|med torus|gamma sphere|gamma torus|ph','circle','-','Горизонтальная плоскость режет эти поверхности по окружностям-параллелям.');
     a('saxis|taxis|axis|saxis taxis|taxis sphere|saxis torus','perp1','-','Оси обеих поверхностей перпендикулярны π₁.',{both:true}); }],
   /* explain.pl[2], gen: «плоскость уровня на π₂ вырождается в горизонтальную прямую» */
   [/на π₂ она вырождается в горизонтальную прямую|На π₂ проведи горизонтальную прямую Γ|общие точки двух параллелей/,(a,m,now)=>{ a((now?'*':'')+'ph|med|gamma|plane|med gamma|ph gamma','seg line','2','Плоскость уровня на фасаде вырождается в горизонтальную прямую.'); }],
@@ -135,18 +136,20 @@ const RK3=[
     a('axis|yaxis saxis|yaxis sphere|saxis cyl|saxis cone|caxis sphere|yaxis caxis|yaxis cone|caxis cyl|taxis sphere|saxis torus|axis sphere cyl|axis cone cyl','int','-','Оси поверхностей пересекаются — поэтому и подходят сферы с одним центром.',{both:true});
     a('axis|saxis|yaxis|caxis|saxis sphere|yaxis cyl|caxis cone','par2','-','Обе оси параллельны π₂.',{both:true}); }],
   /* explain.csph[2..]: центр у всех сфер один */
-  [/Rmin — большая из двух вписанных|Центр у всех сфер один|сферы R₁ с центром O|все сферы — с центром O|Промежуточная сфера R₁/,a=>{ a('center|center sphere|center med|sphere|med|med sphere|center med sphere','one !own','-','Центр у всех сфер один — точка O, где пересекаются оси; меняется только радиус.'); }],
+  [/Rmin — большая из двух вписанных|Центр у всех сфер один|сферы R₁ с центром O|все сферы — с центром O|Промежуточная сфера R₁/,a=>{ a('sphere|med|med sphere','csph !esph','-','Сферы здесь концентрические: центр у всех один — точка O.'); a('center|center sphere|center med|sphere|med|med sphere|center med sphere','one !own','-','Центр у всех сфер один — точка O, где пересекаются оси; меняется только радиус.'); }],
   /* explain.csph[5..6]: «окружности на π₂ — отрезки ⟂ оси» */
   [/Окружности, по которым сфера R₁ пересекает (цилиндр|конус|тор|наклонный цилиндр)\.|соосные поверхности вращения пересекаются/,(a,m,now)=>{ const b=/цилиндр/.test(m[1]||m.input.slice(0,200))?'cyl':/конус/.test(m[1]||'')?'cone':'torus', ax=b==='cyl'?'yaxis':b==='cone'?'caxis':'taxis', S=now?'*':'';
     a(S+'circ|sec|circ sec|circ sec '+b+'|circ '+b+'|sec '+b,'seg !circle','2','Плоскость осей параллельна π₂, поэтому эти окружности на фасаде видны отрезками, перпендикулярными оси.');
     a(S+'segs '+ax+'|segs axis|segs '+ax+' '+b+'|segs axis '+b,'perp !par','- 2','Отрезки перпендикулярны оси: это окружности, по которым сфера режет соосную поверхность.'); }],
   /* explain.esph[0..1]: ось тора ⟂ π₂, образующая окружность на π₂ — отрезок; центр сферы каждый раз свой */
-  [/семейство окружностей|Выбираем одну окружность|Центр сферы O₁ —|Центр каждый раз свой|у каждой свой центр|переменным центром/,(a,m,now)=>{
+  [/семейство окружностей|Выбираем одну окружность|Центр сферы O₁ —|Центр каждый раз свой|у каждой свой центр|переменным центром/,(a,m,now,x,cond)=>{
     a('taxis|axis|taxis torus','perp2 !par2','-','Ось тора перпендикулярна π₂.'); a('gen|gen torus|circ torus|circ gen|circ gen torus','seg !circle','2','Образующая окружность тора лежит в плоскости через ось, поэтому на фасаде она — отрезок.');
+    a('sphere|med|med sphere','esph !csph','-','Сферы здесь эксцентрические: центр у каждой свой.');
+    a('center taxis|center sphere taxis','!on','-','Центр сферы лежит на оси второй поверхности, а не на оси тора.'); { const two=/конус/.test(cond)?'caxis':/цилиндр/.test(cond)?'yaxis':null; if(two) a(`center ${two}|center sphere ${two}`,'on','-','Центр сферы O₁ — на оси второй поверхности: там эту ось пересекает перпендикуляр к отрезку.'); }
     a('center|center sphere|center med|sphere|med|med sphere|center med sphere','own !one','-','Центр у каждой сферы свой: он перемещается по оси второй поверхности, поэтому способ и называют переменным центром.'); }],
 
   /* gen monge: вписанная общая сфера → линия распадается на два эллипса; на π₂ — два отрезка */
-  [/сфера с центром O этого радиуса вписана в обе поверхности|главное условие теоремы Монжа/,(a,m,now)=>{ a((now?'*':'')+'sphere|sphere cone cyl|sphere cyl|sphere cone','insc','-','Цилиндр и конус описаны около одной сферы — значит, работает теорема Монжа.'); }],
+  [/сфера с центром O этого радиуса вписана в обе поверхности|главное условие теоремы Монжа/,(a,m,now)=>{ a((now?'*':'')+'sphere|sphere cone cyl|sphere cyl|sphere cone','insc','-','Цилиндр и конус описаны около одной сферы — значит, работает теорема Монжа.',{both:true}); }],
   [/Линия пересечения на π₂ — два отрезка|Строим фронтальную проекцию линии — двумя прямыми/,(a,m,now)=>{ a((now?'*':'')+'inter|inter gbody','seg !curve !circle !ellipse','2','На фасаде линия — два отрезка: по теореме Монжа она распалась на два эллипса, а их плоскости перпендикулярны π₂.');
     a('ellipses|ellipses inter','seg','2','Плоскости эллипсов перпендикулярны π₂, поэтому на фасаде это отрезки.'); }],
   [/это два эллипса/,(a,m,now)=>{ a((now?'*':'')+'inter|ellipses|inter ellipses','ellipse !seg','1','На плане это два эллипса: там они не вырождаются.'); }],
@@ -162,6 +165,9 @@ const CUT=s=>/по (двум концентрическим )?окружност
 function dz4(out,vs,k){ const V=vs.steps, meds=(/Посредники: ([^.]*)\./.exec(V[0].short)||[])[1]||''; if(!meds) return;
   const pairs=[]; for(const part of meds.split(';')){ const m=/^\s*(.+?) ∩ (.+?) — (.+?)\s*$/.exec(part); if(!m) continue; const a=bodyOf(m[1]), b=bodyOf(m[2]); if(!a||!b) continue;
     const med=/фронтальн/.test(m[3])?'pf':/горизонтальн/.test(m[3])?'ph':/эксцентрическ/.test(m[3])?'esph':/сфера с центром/.test(m[3])?'csph':null; if(med) pairs.push({a,b,med,name:m[1]+' ∩ '+m[2], say:m[3], at:V.findIndex(s=>s.title.includes('«'+m[1]+' ∩ '+m[2]+'»'))}); }
+  for(const p of pairs) if(p.a!==p.b) add(out,p.a+' '+p.b,'int !skew','-',`Эти тела пересекаются: пара «${p.name}» есть в списке, для неё и берут посредник.`);
+  /* «Не пересекаются: …» — из того же шага анализа */
+  for(const part of ((/Не пересекаются: ([^.]*)\./.exec(V[0].short)||[])[1]||'').split(';')){ const x=part.split(/ и /); if(x.length!==2) continue; const a=bodyOf(x[0]), b=bodyOf(x[1]); if(a&&b&&a!==b&&!pairs.some(p=>p.a===a&&p.b===b||p.a===b&&p.b===a)) add(out,a+' '+b,'skew !int','-',`По условию эти два тела не пересекаются: ${part.trim()}. Линию между ними не ищут.`); }
   const open=pairs.filter(p=>p.at>=0&&p.at<=k), cur=open.find(p=>V[k].title.includes('«'+p.name+'»'))||null, a=(...x)=>add(out,...x);
   const med=(p,keys,now)=>{ const no={ph:'!pf !sph !csph !esph', pf:'!ph !sph !csph !esph', csph:'!ph !pf !esph !own', esph:'!ph !pf !csph'}[p.med], yes={ph:'ph', pf:'pf', csph:'csph sph', esph:'esph sph'}[p.med];
     add(out,(now?'*':'')+keys,yes+' '+no,'-',`Посредник для пары «${p.name}» — ${p.say}.`); };
@@ -301,6 +307,6 @@ function of(C,k){ const s=C&&C.site; if(s&&!SITE[s.d]) return null; const key=(s
   const out=[];
   if(s){ if(s.d==='wb-ng') wb(out,+s.n,k); else { const vs=require('../../../tutor/pack').variant(s.d,s.n); if(vs&&vs.steps[k]) dz4(out,vs,k); } }
   else for(let j=0;j<=k&&j<C.q.steps.length;j++){ const st=C.q.steps[j], x=st.x||{}, input=[x.goal,st.t,x.why].filter(Boolean).join(' \n ');
-    for(const [re,fn] of RK3){ const m=re.exec(input); if(!m) continue; fn((keys,vals,views,t,o)=>{ const now=j===k; add(out,!now&&keys[0]==='*'?keys.slice(1):keys,vals,views,t,o); out[out.length-1].now=now; },m,j===k,x); } }
+    for(const [re,fn] of RK3){ const m=re.exec(input); if(!m) continue; fn((keys,vals,views,t,o)=>{ const now=j===k; add(out,!now&&keys[0]==='*'?keys.slice(1):keys,vals,views,t,o); out[out.length-1].now=now; },m,j===k,x,String(C.q.cond||'').toLowerCase()); } }
   if(memo.size>600) memo.clear(); memo.set(key,out); return out; }
 module.exports={of, add};

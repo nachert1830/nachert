@@ -29,11 +29,11 @@ function level(X,rel,Y){ for(const [a,b] of [[X,Y],[Y,X]]){ const L=LEVEL[bare(a
   return null; }
 /* горизонталь и фронталь одной плоскости друг другу не перпендикулярны и не параллельны (в общем случае): прямой угол с каждой образует нормаль */
 const HFTEXT='Нет, неверно: горизонталь h и фронталь f лежат в одной плоскости и пересекаются, но прямого угла между ними в общем случае нет. Под прямым углом к ним идёт нормаль: n′ ⟂ h′ на π₁ и n″ ⟂ f″ на π₂.';
-function hf(text){ const t=low(text), u=MEAN.parse(String(text||'')), S=u.subj; if(/нормал|перпендикуляр(?!н)/.test(t)||!/перпендикулярн|⟂|прям\S* угл|90|параллельн|∥/.test(t)||/(^| )(не|нет|нельзя|почему|зачем|как|какой|что|где|когда)( |$)/.test(u.q)||S.some(x=>!/^(@?h|@?f|n|angle)$/.test(x))) return null;
+function hf(text){ const t=low(text), u=MEAN.parse(String(text||'')), S=u.subj; if(/нормал|плоскост|перпендикуляр(?!н)/.test(t)||!/перпендикулярн|⟂|прям\S* угл|90|параллельн|∥/.test(t)||/(^| )(не|нет|нельзя|почему|зачем|как|какой|что|где|когда)( |$)/.test(u.q)||S.some(x=>!/^(@?h|@?f|n|angle)$/.test(x))) return null;
   const L=(String(text).match(/(?<![A-Za-zА-Яа-яёЁ₀-₉])[A-Za-z][A-Za-z₀-₉α-ω]*[′″']*/g)||[]).map(l=>l.replace(/[′″'₀-₉α-ω]/g,'')); if(L.some(l=>l!=='h'&&l!=='f')) return null;
   const h=/горизонтал(ь|и|ью)(?![а-яё])/.test(t)||L.indexOf('h')>=0, f=/фронтал(ь|и|ью)(?![а-яё])/.test(t)||L.indexOf('f')>=0; return h&&f?HFTEXT:null; }
 function relation(c,cx){ const {C,k,FX}=cx, G=geom(C,k); let {X,rel,Y}=c;
-  { const z=[bare(nm(X)),bare(nm(Y))].map(l=>l.replace(/[α-ω]/g,'')).sort().join(''); if(z==='fh') return {v:false, j:k, text:HFTEXT, used:[], why:'отношение: h и f'}; }
+  { const z=[bare(nm(X)),bare(nm(Y))].map(l=>l.replace(/[α-ω]/g,'')).sort().join(''); if(z==='fh'&&!/плоскост/i.test(String(c.text||''))) return {v:false, j:k, text:HFTEXT, used:[], why:'отношение: h и f'}; }
   /* «f сверху», «h на фасаде» — проекция названа словами, а не штрихом */
   const where=MEAN.parse(String(c.text||cx.text||'')).proj, mark=l=>where&&l!=='x'&&!prj(l)?l+MARK[where==='π₁'?1:2]:l;
   X=mark(X); Y=mark(Y);
