@@ -334,5 +334,6 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
     const other=Number.isInteger(L0.step)&&L0.step!==k||/^Это (было|будет) на шаге/.test(r.text)&&L0.act==='step';
     const out=dlg.turn(inp,r,{C,FX,k,guard,off,locked,other}); if(!out) return null; keep(String(inp.sid||'anon'),FX.key+'|'+k,out.text); return {text:ownLetters(out.text,C), rule:out.rule}; }
   const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k)||!!judged(text,C,k);
-  return {sure, yn, thread, carry, fill, point, clean:POINT.clean, talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
+  const quiz=require('./quiz').create({now});
+  return {quiz, sure, yn, thread, carry, fill, point, clean:POINT.clean, talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
 module.exports={create};

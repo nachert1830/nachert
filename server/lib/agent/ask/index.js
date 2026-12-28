@@ -283,9 +283,22 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     return {text:f.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest,
       trace:{ask:{intent:ui.ask.intent, decision:'live', conf:0.9, do:DO, why:'live:'+a.act+(a.part?'/'+a.part:'')+(a.why?' '+a.why:''), topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, live:{act:a.act, part:a.part, j:a.j, way:a.way||null}, leaks:a.leaks||[]}}; }
 
+  /* опрос по просьбе студента (live/quiz.js): «погоняй меня» → вопрос по фактам шага, следующая реплика судится как ответ. Прочее — обычным путём (null) */
+  async function quizTurn(inp){ const C=inp.C, k=inp.k|0, sid=inp.sid, got=LV.quiz.turn(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,300))})); if(!got) return null;
+    const F=X.facts(C,k), cx=await ctxOf(sid,C,k,F), DO=got.kind==='verdict'?'check':'build', decision_id=did();
+    const u={intent:got.kind==='verdict'?'check':'other', fu:null, rep:false, strat:'plain', slots:{}, q:String(inp.text), plan:null, cands:[]}, f=IN.finish(sid||'anon',u,{direct:true, text:got.text, do:DO, regen:()=>({text:got.text, variants:[]})},ictx(C,k));
+    const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:got.text, hl:UI.marks(got.text,ictx(C,k).labels)});
+    ui.buttons=[LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))],'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+    ui.ask={intent:DO, do:DO, conf:1, topic:null, quiz:got.kind};
+    if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:got.kind==='verdict'?'check':'explain', do:DO==='check'?'check':'explain', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
+    return {text:got.text, rung:Math.max(0,cx.prev), action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:DO, decision:'quiz', conf:1, do:DO, why:'quiz:'+got.kind, topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, quiz:got.kind, leaks:[]}}; }
+  /* «проверь меня» без чертежа просит написать, что начерчено, — добавить, что можно и опрос */
+  function invite(inp,r){ if(!/(проверь|чекни|сверь)\s+меня/i.test(String(inp.text))||!/напиши/i.test(r.text)||!LV.quiz.has(inp.C,inp.k|0,inp.mode==='watch'?'watch':'try')) return;
+    r.text+=' Или напиши «погоняй меня» — задам вопрос по этому шагу.'; if(r.ui) r.ui.text=r.text; }
   /* живая модель там, где правила ответили не о том (live/mind.js, AGENT_MIND); её провал — ответ правил без изменений */
-  async function turn(inp){ const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
-    if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); if(done) return r; }
+  async function turn(inp){ if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp); if(q) return q; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
+    const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
+    if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); invite(inp,r); if(done) return r; }
     if(!typed) return r; try{ const text=PII.scrub(typed.slice(0,600)); if(!o.mind.wants(text,r)) return r;
       const m=await o.mind.say({text, C:inp.C, k:inp.k|0, mode:inp.mode, rung:Math.max(0,r.rung|0), prev:was, draft:r.text, sid:inp.sid, aiOk:inp.aiOk===true}); r.trace=Object.assign({},r.trace,{mind:{ok:!!m.ok, kind:m.kind||null, why:m.why||null, rub:m.rub||0, ms:m.ms|0}});
       if(!m.ok) return r; const DO={refuse:'refuse', off:'unknown', yes:'check', no:'check', cant:'check'}[m.kind]||'build'; r.text=m.text; if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:DO, mind:m.kind}); } LV.keep(sid,key,m.text); return r;
