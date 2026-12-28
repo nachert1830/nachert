@@ -35,7 +35,7 @@ function centers(u,q,K){ if(!has(u,'sphere')||not.test(q)) return null; const on
 
 /* ── чем соединяют найденные точки: лекалом или по линейке ── */
 function connect(u,q,K){ if(not.test(q)||!/соедин|лини|кривую|обвод|точки/.test(q)) return null; const straight=/отрезк|линейк|ломан|прямыми|прямой лини|угольником соедин/.test(q), smooth=/плавн|лекал/.test(q), arc=/дуг(ой|ами)|окружностью/.test(q); if(!straight&&!smooth&&!arc) return null;
-  const L=K.steps[K.k].L, two=L.find(l=>l.src!=='err'&&/двумя прямыми|два отрезка|проецируется на π₂ отрезком/.test(l.t));
+  const L=K.steps[K.k].L, two=L.find(l=>l.src!=='err'&&/(проекци|проецир)[^.]*(двумя прямыми|два отрезка|отрезком)/.test(l.t));   /* «задаём плоскость двумя прямыми» — не о том, чем соединять точки */
   if(two&&u.proj!=='π₁'){ const best=L.find(l=>/отрезком/.test(l.t))||two; return out(straight&&!smooth&&!arc,best); }
   const l=find(K,/плавн(ой|ыми|о) крив|[Сс]оедини\S* плавно|плавной кривой/); return l?out(smooth&&!straight&&!arc,l):null; }
 

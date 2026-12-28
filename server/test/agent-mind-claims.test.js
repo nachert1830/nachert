@@ -114,11 +114,34 @@ const GOOD=()=>{ const par=no('ttor',/горизонтальный отрезо�
   ['csph','из центра O″ пляшем для сфер, так ведь?',/Наверняка «да» или «нет»|^Да/,'yes',cl('sphere','one_center',null),[sup]],
   ]; };
 
-test('верные ответы доходят: вердикт кода по новым словам, ответ с фактом, старый формат',async()=>{ const L=GOOD(), miss=[]; assert.ok(L.length>=25,'случаев '+L.length); let ok=0;
-  for(const [at,q,want,kind,claim,facts,text] of L){ const a=J(kind,claim,facts,text); if(claim===undefined) delete a.claim; if(facts===undefined) delete a.facts; const m=await say(at,q,a), v=verdictOf(m);
-    const good=want instanceof RegExp?m.ok&&want.test(m.text):want===null?m.ok&&v===null:v===want; if(good) ok++; else miss.push(q+' → '+(m.ok?m.text.slice(0,120):m.why));
-    if(typeof want==='boolean') assert.ok(v===null||v===want,'ложный вердикт: '+q+' → '+m.text); }
+/* условный ответ «Если ты про то, что…, — да / нет» говорит о пересказанном без отрицания: для реплики с «не» — наоборот */
+const hedgeOf=(m,claim)=>{ const h=m.ok&&/^Если ты про то, что [^]*?, — (да, это верно|нет, это не так):/.exec(m.text); return h?(h[1][0]==='д')!==!!(claim&&claim.negated):null; };
+
+test('верные ответы доходят: вердикт кода по новым словам (прямой или условный), ответ с фактом, старый формат',async()=>{ const L=GOOD(), miss=[]; assert.ok(L.length>=25,'случаев '+L.length); let ok=0, direct=0, hedged=0;
+  for(const [at,q,want,kind,claim,facts,text] of L){ const a=J(kind,claim,facts,text); if(claim===undefined) delete a.claim; if(facts===undefined) delete a.facts; const m=await say(at,q,a), v=verdictOf(m), h=hedgeOf(m,claim);
+    const good=want instanceof RegExp?m.ok&&(want.test(m.text)||h!==null):want===null?m.ok&&v===null:v===want||h===want; if(good) ok++; else miss.push(q+' → '+(m.ok?m.text.slice(0,120):m.why));
+    if(typeof want==='boolean'){ if(v!==null) direct++; if(h!==null){ hedged++; assert.equal(m.v,null,'условный ответ не засчитывает ход'); assert.equal(m.kind,'cant'); } assert.ok((v===null||v===want)&&(h===null||h===want),'ложный вердикт: '+q+' → '+m.text); } }
+  console.log('верные переводы: дошло '+ok+'/'+L.length+', «да / нет» прямо '+direct+', условно '+hedged);
   assert.ok(ok>=L.length-2,'дошло '+ok+'/'+L.length+'\n'+miss.join('\n')); });
+
+/* перебор: на каждое утверждение с ключом — все свойства × названные предметы и подписи × оба вида × (все факты / ни одного). Голого ложного «да / нет» не должно быть ни разу */
+function statements(){ const out=[]; const add=(C,k,q,v)=>out.push({C,k,q,v});
+  for(const [t,seed,k,q,v] of require('./data/agent-rk3-yn.json')) add({q:GEN.make(t,seed)},k,q,v);
+  /* списки NO / YES из agent-claims.test.js: сам файл не подключаем, чтобы не запускать его тесты */
+  const src=require('fs').readFileSync(__dirname+'/agent-claims.test.js','utf8'), lists=new Function(src.slice(src.indexOf('const NO='),src.indexOf('let app='))+'; return {NO,YES};')();
+  for(const [name,v] of [['NO',false],['YES',true]]) for(const [d,n,k,q] of lists[name]) add(S.taskOf({id:'dng'+d+'v'+n}),k,q,v);
+  for(const f of ['245','rk3','rk3-hold2']) for(const x of require('./data/agent-live-'+f+'.json')) if(x.yn) add(x.dz!=null?S.taskOf({id:'dng'+x.dz+'v'+x.v}):{q:GEN.make(x.t,x.seed)},x.k,x.q,x.yn==='да');
+  return out; }
+test('перебор переводов по всем утверждениям с ключом: голых ложных «да» и «нет» — ноль',{timeout:180000},()=>{ const all=statements(); assert.ok(all.length>=100,'утверждений '+all.length);
+  const lies=new Map(), can=new Set(), may=new Set(); let n=0, direct=0, hedge=0;
+  for(const st of all){ const {C,k,q}=st, W=V.said(q), B=MD.brief(C,k,{text:q}), facts=B.facts.filter(f=>!f.future).map(f=>f.n), pj=W.proj.size===1?[...W.proj][0]:null, neg=/(^| )(не|нет|нельзя|без|ни)( |$)/.test(W.q);
+    const terms=[...new Set(W.subj.filter(t=>t[0]!=='@').concat(W.labels))];
+    for(const [property,p] of Object.entries(V.PROPS)){ const subs=p.rel?[...new Set(terms.concat('x'))]:terms.concat(p.subj||[],null);
+      for(const subject of [...new Set(subs)]) for(const object of p.rel?[...new Set(terms.concat('x'))]:[null]){ const claim={subject,object,property,projection:pj,quantity:null,negated:neg};
+        for(const kind of ['yes','no']) for(const cited of [facts,[]]){ n++; const text=kind==='yes'?'Да, так и есть на чертеже.':'Нет, так не выйдет.', m=V.decide({kind,text,claim,facts:cited},{ok:true,kind,text},B,C,k,q,'try');
+          const v=verdictOf(m); if(v!==null){ direct++; can.add(st); if(v!==st.v) lies.set(q,property+'('+subject+(object?', '+object:'')+') → '+m.text.slice(0,110)); } else if(m.ok&&/^Если ты про то/.test(m.text)){ hedge++; may.add(st); } } } } }
+  console.log('перебор: утверждений '+all.length+', переводов '+n+', прямых ответов '+direct+', условных '+hedge+', ложных голых на '+lies.size+' утверждениях; утверждений с прямым ответом '+can.size+', только с условным '+[...may].filter(x=>!can.has(x)).length);
+  assert.deepEqual([...lies].slice(0,40).map(x=>x.join(' | ')),[]); });
 
 test('факт: код молчит — «да / нет» только при совпадении предмета, свойства и проекции факта с claim и согласии модели',()=>{ const c=V.clean(cl('parallel','segment','π₂')), f=[{n:1, t:'Параллель на π₂ — горизонтальный отрезок, на π₁ — окружность без искажения.'}];
   assert.equal(V.byFact(c,f).v,true); assert.equal(V.byFact(Object.assign({},c,{negated:true}),f).v,false);
