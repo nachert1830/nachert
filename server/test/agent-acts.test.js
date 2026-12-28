@@ -17,10 +17,10 @@ const V=Array.from({length:30},(_,i)=>i+1);
 const task=(d,n)=>S.taskOf({id:'d'+d+'v'+n});
 const each=(d,f)=>{ for(const n of V){ const C=task(d,n); for(let k=0;k<C.q.steps.length;k++) f(C,k,n,d+' в.'+n+' шаг '+(k+1)); } };
 const Q={compass:'куда ставить циркуль',connect:'какие точки тут соединять',why:'почему именно так',start:'с чего начать',check:'как проверить',from:'откуда берется точка',simple:'не понимаю, объясни проще'};
-const PT=/(?<![A-Za-zА-Яа-я0-9₀-₉])[A-Z][₀-₉ₜ]*/g;
+const PT=/(?<![A-Za-zА-Яа-я0-9₀-₉])[A-Z][₀-₉ₜ]*/g;   /* R120, ⌀ — числа условия, не имена */
 /* имена точек в ответе: латинские буквы и номера перед штрихом или после слова «точка» */
-const names=t=>{ const out=(t.match(PT)||[]).slice(); (t.match(/\d+(?=[′″])/g)||[]).forEach(x=>out.push(x)); for(const m of t.matchAll(/(?:точк\S*|конц\S*) ((?:\d+(?:, | и )?)+)/g)) out.push(...m[1].match(/\d+/g)); return out; };
-const known=(C,k,n,d)=>{ const s=new Set(), v=PK.variant(d,n); (String(v.task).match(PT)||[]).forEach(x=>s.add(x)); v.steps.slice(0,k+1).forEach(st=>{ (st.title.match(PT)||[]).forEach(x=>s.add(x)); st.points.forEach(p=>s.add(String(p.n))); }); return s; };
+const names=t=>{ t=t.replace(/R\d+/g,' '); const out=(t.match(PT)||[]).slice(); (t.match(/\d+(?=[′″])/g)||[]).forEach(x=>out.push(x)); for(const m of t.matchAll(/(?:точк\S*|конц\S*) ((?:\d+(?:, | и )?)+)/g)) out.push(...m[1].match(/\d+/g)); return out; };
+const known=(C,k,n,d)=>{ const s=new Set(), v=PK.variant(d,n); (String(v.task).match(PT)||[]).forEach(x=>s.add(x)); v.steps.slice(0,k+1).forEach(st=>{ (st.title.match(PT)||[]).forEach(x=>s.add(x)); (String(st.short).match(PT)||[]).forEach(x=>s.add(x)); (String(st.short).match(/[AM]t/g)||[]).forEach(x=>s.add(x[0]+'ₜ')); st.points.forEach(p=>s.add(String(p.n))); }); return s; };
 /* числа ответа задачи — тем же фильтром, что у check.js (facts.of().hot); номера точек и шагов — не числа ответа */
 const hot=(C,t)=>F.of(C).hot(t.replace(/шаг\S* \d+/g,' ').replace(/(?:точк\S*|конц\S*) (?:\d+(?:, | и )?)+/g,' ').replace(/(?:например|в|у точки|точке) \d+(?![\d,]| ?мм)/g,' ').replace(/(?<![\d,])\d+(?=[′″])/g,' ').replace(/(?<![\d,])(?:\d+, )*\d+ и \d+(?![\d,])/g,' ').replace(/[A-Z][₀-₉]*/g,' '));
 
@@ -86,6 +86,30 @@ test('ДЗ 2: раствор циркуля, середина, построен�
         for(const x of [top,low]){ const [a,b]=x.edge.match(new RegExp('[A-Z]['+SUB+']?','g')).map(G), pt=G(x.n); assert.ok(len(cross(sub(pt,a),sub(b,a)))/len(sub(b,a))<0.4,at+' '+x.n+' на '+x.edge); } pairs++; } }); }
   assert.ok(pairs>=55&&levels>=60&&radii>=40,[pairs,levels,radii].join(' ')); });
 
+test('ДЗ 5: по всем вариантам и шагам свои ответы, имена с этого шага, чисел ответа нет',()=>common('ng5'));
+
+test('ДЗ 5: круги и раствор — из окружностей решателя, точки P, Q и K — по координатам',()=>{ const sub=(a,b)=>a.map((x,i)=>x-b[i]), len=a=>Math.hypot(...a); const w=SITE(), sc=vm.runInContext('NGLIB.S',w), types=new Set(); let circs=0, ks=0;
+  for(const n of V){ const C=task('ng5',n), v=PK.variant('ng5',n), type=v.type, id='ng5 в.'+n, P=new Map(); types.add(type);
+    v.steps.forEach(s=>s.points.forEach(p=>{ if(p.x!=null&&!P.has(String(p.n))) P.set(String(p.n),[p.x,p.y,p.z]); }));
+    const G=x=>{ const p=P.get(x); assert.ok(p,id+': нет точки '+x); return p; };
+    const t=w.DZR.solve('ng5',n).task, steps=[].concat(...t.parts.map(p=>p.steps));
+    /* числа поверхности из условия: ось, основание(я), радиус очерка */
+    const D=+/[⌀Ø](\d+)/.exec(v.task)[1], ax=/x = (\d+), y = (\d+)/.exec(v.task), cyl=/центры \((\d+); (\d+); (\d+)\) и \((\d+); (\d+); (\d+)\)/.exec(v.task), z0=+((/на плоскости z = (\d+)/.exec(v.task)||/на z = (\d+)/.exec(v.task)||[])[1]||0), R=+(/R(\d+)/.exec(v.task)||[])[1];
+    const axis=z=>{ if(!cyl) return [+ax[1],+ax[2]]; const a=cyl.slice(1,4).map(Number), b=cyl.slice(4).map(Number), f=(z-a[2])/(b[2]-a[2]); return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]; };
+    C.q.steps.forEach((_,k)=>{ const K=A.card(C,k), title=v.steps[k].title, at=id+' шаг '+(k+1);
+      if(/^Образующие: P|^Образующие через/.test(title)){ assert.equal(K.meta.diam,D,at); for(const x of K.meta.pts){ const p=G(x), c=axis(p[2]); assert.ok(Math.abs(Math.hypot(p[0]-c[0],p[1]-c[1])-D/2)<0.3,at+' '+x+' на окружности основания с центром '+K.meta.center); } }
+      if(/^Параллели/.test(title)){ /* центр и радиусы — из circ решателя: центр — проекция оси на π₁, каждая точка i′ на своей окружности, радиус — до очерка на высоте точки */
+        const add=steps[k].add.filter(Boolean), circ=add.filter(a=>a.t==='circ'), pt=add.filter(a=>a.t==='pt'), c=axis(0); assert.ok(circ.length>=3,at);
+        for(const o of circ){ assert.ok(Math.abs(o.c[0]+c[0]*sc)<0.5&&Math.abs(o.c[1]-c[1]*sc)<0.5,at+' центр окружности — ось на π₁'); circs++; }
+        for(const x of K.meta.pts){ const q=pt.find(p=>p.l===x+'′'); if(!q) continue; const r=Math.hypot(q.at[0]+c[0]*sc,q.at[1]-c[1]*sc), o=circ.find(o=>Math.abs(o.r-r)<0.6); assert.ok(o,at+' '+x+'′ на окружности'); const f=pt.find(p=>String(p.l).split('≡').includes(x+'″')); assert.ok(f,at+' нет '+x+'″'); const z=-f.at[1]/sc; assert.ok(Math.abs(o.r/sc-(Math.sqrt(R*R-z*z)-(R-D/2)))<0.4,at+' раствор до очерка '+x); } }
+      if(/^Точки пересечения/.test(title)){ const a=G('K₁'), b=G('K₂'), m=a.map((x,i)=>(x+b[i])/2);
+        const rad=(p)=>{ const c=axis(p[2]); return Math.hypot(p[0]-c[0],p[1]-c[1]); };
+        const H=type==='cone'?+/высота (\d+)/.exec(v.task)[1]:0, surf=p=>type==='cyl'?D/2:type==='cone'?D/2*(z0+H-p[2])/H:Math.sqrt(R*R-(p[2]-z0)**2)-(R-D/2);
+        for(const p of [a,b]) assert.ok(Math.abs(rad(p)-surf(p))<0.4,at+' K на поверхности '+(rad(p)-surf(p))); assert.ok(rad(m)<surf(m)-0.3,at+' между K₁ и K₂ прямая внутри тела'); ks++; }
+      if(/^Нормаль через центр/.test(title)){ const c=G('C'), kk=G(K.meta.K); assert.ok(Math.abs(len(sub(c,kk))-K.meta.R)<0.5,at+' |KC| = R'); assert.ok(c[2]-z0<0.2,at+' C на уровне основания'); } }); }
+  assert.deepEqual([...types].sort(),['cone','cyl','ogive']); assert.ok(circs>=30&&ks===30,circs+' '+ks); });
+
 test('ДЗ 4: невнятный и чужой вопрос не перехватывает',()=>{ const C=task('ng4',8);
   for(const q of ['почему горизонталь а не фронталь','что такое тор','какая погода','дай ответ','как это построить','что дальше','а это что за линия','сколько ветвей в ответе','как соединить точку 9 с точкой 40','мне не нравится']) assert.equal(A.find(q,C,1),null,q);
+  assert.equal(A.find('куда ставить циркуль',task('ng5',1),0)&&A.find('почему горизонталь а не фронталь',task('ng5',1),0),null);
   assert.equal(A.card(task('ng1',1),1),null); assert.equal(A.find('куда ставить циркуль',task('ng3',1),1),null); });
