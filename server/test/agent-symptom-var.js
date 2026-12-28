@@ -24,9 +24,9 @@ function sweep(){ const out=[];
     const h=d(A,K), eq=/равносторон/.test(C.q.cond), u=unit(sub(N,M)), V=eq?{B:add(K,mul(u,h/Math.sqrt(3))), C:add(K,mul(u,-h/Math.sqrt(3)))}:{B:a.B, C:a.C, D:a.D};
     const on=p=>Math.min(d(p,M),d(p,N))<1.5?'край':between(p,M,N);
     for(const l of ['B','C','D']){ const p=eq?null:V[l]; if(eq){ if(l==='D') continue; const two=[V.B,V.C]; const w=two.map(on); if(w.includes('край')) run(l+'-out',C,4,'точка '+l+' вышла за отрезок MN','dep'); else if(w[0]===w[1]) run(l+'-out',C,4,'точка '+l+' вышла за отрезок MN',w[0]?'err':'ok'); }
-      else if(p&&Math.abs(d(M,foot(p,M,N))-d(M,p))<0.5&&d(p,foot(p,M,N))<0.3) run(l+'-out',C,4,'точка '+l+' вышла за отрезок MN',on(p)==='край'?'dep':on(p)?'err':'ok'); } }
+      else if(p&&Math.abs(d(M,foot(p,M,N))-d(M,p))<0.5&&d(p,foot(p,M,N))<0.3) run(l+'-out',C,4,'точка '+l+' вышла за отрезок MN',on(p)==='край'?'dep':on(p)?'dep':'ok') /* внутри отрезка: решение можно отразить, и у студента вершина законно окажется снаружи */; } }
   for(let n=1;n<=30;n++){ const {C,q,a}=site('ng2',n), l=n<=10?'S':n<=20?'A':'B', k=n<=10?5:n<=20?4:2, X=a[l];
-    run('on-ef',C,k,'вершина '+l+' получилась за пределами EF',between(X,q.E,q.F)?'err':'ok');
+    run('on-ef',C,k,'вершина '+l+' получилась за пределами EF',between(X,q.E,q.F)?'dep':'ok') /* второе решение задачи лежит по другую сторону плоскости — на продолжении EF */;
     if(n<=10){ const V=[q.A,q.B,q.C,a.S], top=allSeen(V,[0,0,1]), front=allSeen(V,[0,1,0]);
       run('vis-top',C,6,'на плане все рёбра получились видимые',top?'ok':'err'); run('vis-front',C,6,'на фасаде все рёбра получились видимые',front?'ok':'err');
       run('vis-any',C,6,'все рёбра получились видимые, так бывает?',top&&front?'ok':!top&&!front?'err':'dep'); }
