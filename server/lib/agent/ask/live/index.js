@@ -84,6 +84,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map();   /* п�
 
     /* конкретный вопрос о действии на текущем шаге («куда циркуль», «что соединять», «почему так», «проще», «я сделал так, верно?») — ответ из карты шага (acts.js), а не пересказ */
     /* сравнение двух понятий; РК3 — вопрос о шаге из самой задачи, раньше угадывания хода (rk3.js сам отсеивает просьбы, понятия и чужие темы) */
+    const hf=!d.badStep&&K.hf(d.src||d.t||d.q); if(hf){ const g=pass(calm+hf,[hf],k,1); if(g) return mk(g,{act:'check', part:'chk', do:'check', v:false, fact:1, lv:lvOf({a:'step', p:'chk', way:1})}); }
     const cmp=CMP.answer(d.src||d.t||d.q); if(cmp){ const g=pass(cmp.text,[cmp.text],k,1); if(g) return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'off'})}); }
     const org=SITE.answer(d.src||d.t||d.q); if(org){ const g=pass(org.text,[org.text],k,1); if(g&&fresh(g.text)) return mk(g,{act:'concept', do:'concept', lv:lvOf({a:'off'})}); }
     const mine=!d.badStep&&!/^(give|off|where|ack|next)$/.test(d.act)&&!(d.claim&&d.claim.kind==='coord')&&!(near!=null&&near!==k&&d.bareq);

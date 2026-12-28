@@ -53,7 +53,7 @@ const PROPS={
   near_point:P('point','берут ближнюю точку',/ближн|ближе/,/ближн/,/дальн/,/ближн|ближе|дальн/i,{uses:['point','parallel']}),
   far_point:P('point','берут дальнюю точку',/дальн/,/дальн/,/ближн|ближе/,/ближн|ближе|дальн/i,{uses:['point','parallel']}),
   along_generatrix:P('along','идут по образующей',/по образующ/,/по образующ/,/параллел|окружност/,/образующ/i,{uses:['gen','parallel','curve','point','line']}),
-  along_parallel:P('along','идут по параллели (окружности)',/по параллел/,/по параллел/,/образующ/,/параллел/i,{uses:['gen','parallel','curve','point','line']}),
+  along_parallel:P('along','идут по параллели (окружности)',/по параллел/,/по параллел/,/образующ|параллельно/,/параллел[ьи](?![а-яё])|окружност/i,{uses:['gen','parallel','curve','point','line']}),
   perpendicular:rel('⟂','перпендикулярна',PERP,/параллел|∥|вдоль/),
   parallel:rel('∥','параллельна',PARA,/перпендикуляр|⟂|прям\S* угл|под прямым|90/),
 };
@@ -79,6 +79,8 @@ function groups(q0){ const G=new Set(), add=(g,y)=>{ if(y) G.add(g); }, q=unline
 /* предметы, которые нельзя молча потерять: назван студентом — должен быть в claim или разобран самим свойством */
 const THINGS=BODY.concat('h','f','n','mu','beta','alpha','gamma','sigma','posr','plane','line','point','parallel','cut','curve','tang','gen','outline','axis','edge','side','trace','support','mid');
 const LABEL=/^(x|[a-z][₀-₉]?[′″]?|[A-Z][₀-₉]?[′″]?(?:[A-Z][₀-₉]?[′″]?)?)$/;
+const POINT=/^[A-Z][₀-₉]?[′″]?$/;
+const DAT={h:'горизонтали h', f:'фронтали f', n:'нормали n', x:'оси x'};
 
 /* неизвестное значение = нет значения */
 function clean(c){ c=c&&typeof c==='object'&&!Array.isArray(c)?c:{}; const str=v=>typeof v==='string'?v.trim():'', own=(o,v)=>Object.prototype.hasOwnProperty.call(o,v);
@@ -104,7 +106,8 @@ function faithful(c,S,C,k){ const p=PROPS[c.property]; if(!p||c.subject&&c.subje
   const bodies=S.subj.filter(s=>BODY.indexOf(s)>=0); if(p.shape&&bodies.length&&bodies.indexOf(c.subject)<0) return false;
   /* тело, которого в задаче нет, — чужое */
   if(BODY.indexOf(c.subject)>=0){ const FX=F.of(C), have=MEAN.parse([C.q.cond].concat(...FX.steps.slice(0,k+1).map(s=>[s.title||''].concat(s.goal,s.why,s.how,s.chk))).join(' . ')).subj; if(have.indexOf(c.subject)<0) return false; }
-  if(p.rel){ if(!c.subject||!c.object||!LABEL.test(c.subject)||!LABEL.test(c.object)) return false; const bare=l=>l.replace(/[′″]/g,'').toLowerCase(), mine=S.labels.filter(l=>l!=='x'), L=[c.subject,c.object].filter(l=>l!=='x');
+  if(p.rel){ if(!c.subject||!c.object||!LABEL.test(c.subject)||!LABEL.test(c.object)) return false; if(POINT.test(c.subject)||POINT.test(c.object)) return false; if((c.subject==='x'||c.object==='x')&&!c.projection) return false;   /* в пространстве и на чертеже ответ про ось x разный */
+      /* ∥ и ⟂ — о прямых: у точки направления нет */ const bare=l=>l.replace(/[′″]/g,'').toLowerCase(), mine=S.labels.filter(l=>l!=='x'), L=[c.subject,c.object].filter(l=>l!=='x');
     /* названы буквы — все они должны быть в утверждении, и штрихи те же */
     if(mine.some(l=>!L.some(z=>bare(z).indexOf(bare(l))>=0))) return false; if(L.some(z=>/[′″]/.test(z)&&!(S.proj.has(/″/.test(z)?'π₂':'π₁')))) return false; }
   return true; }
@@ -129,7 +132,7 @@ function stance(c,S){ const p=PROPS[c.property], G=groups(S.q); if(G.size>1||G.s
   return 'direct'; }
 /* условный ответ: пересказ собирает код из claim — фраза верна, даже если перевод ошибся, и студент видит, что поняли не то. y — правда о самом утверждении, без отрицания */
 function hedged(c,y){ const p=PROPS[c.property], mark=l=>c.projection&&l!=='x'&&!/[′″]/.test(l)&&!SUBJ[l]?l+(c.projection==='π₁'?'′':'″'):l, word=l=>l==='x'?'оси x':SUBJ[l]||mark(l);
-  const what=p.rel?`${at(c.projection)}${word(c.subject)} ${p.word} ${p.word==='перпендикулярна'?word(c.object):c.object==='x'?'оси x':word(c.object)}`:p.para(SUBJ[c.subject]||'',c.projection);
+  const what=p.rel?`${at(c.projection)}${c.subject==='x'?'ось x':word(c.subject)} ${p.word} ${DAT[c.object]||word(c.object)}`:p.para(SUBJ[c.subject]||'',c.projection);
   return `Если ты про то, что ${what}, — ${y.v?'да, это верно':'нет, это не так'}: ${S_lc(strip(y.text))}`; }
 
 /* ① проверки правил по полям; разные ответы разных проверок — не знаем */
@@ -143,10 +146,11 @@ function byCode(c,C,k){ const p=PROPS[c.property], out=[]; /* причина —
   else for(const pj of p.every&&!c.projection?[null,'π₁','π₂']:[c.projection]){ const phrase=p.say(SUBJ[c.subject]||'',pj);
     try{ const y=ACTS.reply(at(p.every?pj:null)+phrase+', да?',C,k,{strict:true}); if(y&&y.intent==='claim') add(y); }catch(e){}
     if(!C.site&&C.q.steps[k]&&C.q.steps[k].x) try{ const u={subj:p.subj?[p.subj[0]]:c.subject?[c.subject]:[], proj:pj}, r=CL.judge(u,MEAN.norm(phrase),RK.card(C,k)); if(r) add({v:r.v, text:r.line.t}); }catch(e){} }
+  if(c.property==='direct'&&out.some(r=>r.v===true)) return null;   /* верно лишь там, где отрезок виден без искажения, — «да» без оговорки сбивает */
   if(!out.length||out.some(r=>r.v!==out[0].v)) return null; return made(out[0].v,out[0].text,c.negated); }
 
 /* ② названный моделью факт: в одной части фразы и предмет, и свойство; проекция та же */
-function byFact(c,facts){ const p=PROPS[c.property]; if(c.quantity||!c.subject||p.shape&&BODY.concat('plane','parallel','cut','curve').indexOf(c.subject)<0) return null;
+function byFact(c,facts){ const p=PROPS[c.property]; if(c.property==='direct'||c.quantity||!c.subject||p.shape&&BODY.concat('plane','parallel','cut','curve').indexOf(c.subject)<0) return null;
   const projs=q=>[/(^| )план(а|е|у|ом)?( |$)/.test(q)&&'π₁', /(^| )фасад(а|е|у|ом)?( |$)/.test(q)&&'π₂'].filter(Boolean);
   const has=(cl,term)=>{ if(SUBJ[term]) return MEAN.subjects(MEAN.norm(cl)).indexOf(term)>=0; return new RegExp('(?<![A-Za-z])'+term+(/[′″]$/.test(term)?'':'(?![a-z])')).test(cl); };
   for(const f of facts){ if(f.err||f.term||f.cond) continue; const whole=projs(MEAN.norm(f.t));

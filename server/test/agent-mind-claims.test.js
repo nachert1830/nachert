@@ -170,3 +170,11 @@ test('без согласия студента модель не зовётся;
 test('wants: непроверенное «да / нет» и пересказ шага — к модели; вердикт, уверенный факт и «не по курсу» — нет',()=>{ const r=(text,live,x)=>Object.assign({text, intent:'hint', ui:{ask:{do:'build', live}}},x), long='Через A″ проведи горизонтальную прямую до очерка — это параллель, на ней и стоит точка.';
   assert.equal(MD.wants('нормаль тычется в центр конуса, да?',r(long,{act:'step',fact:1})),true); assert.equal(MD.wants('нормаль тычется в центр конуса, да?',r('Нет, неверно. '+long,{act:'check',v:false,fact:1})),false);
   assert.equal(MD.wants('откуда радиус у этой сферы',r(long,{act:'step',fact:1})),true); assert.equal(MD.wants('где параллель на фасаде',r(long,{act:'step',fact:1})),false); assert.equal(MD.wants('сколько баллов дают за эту сферу',r(long,{act:'step'})),false); });
+
+test('условный ответ: у точки нет направления, падежи на месте, «линейкой с проекции» без «да»',async()=>{ const bad=[];
+  for(const [id,ks] of [['ttor',[0,2,3]],['tsph',[1,2]],['perp',[0,3]],['fig',[4,5]]]) for(const k of ks){ const C=task(id,7).q?task(id,7):null; if(!C.q.steps[k]) continue; const L=['h','f','n','x','A','B','AB','a'];
+    for(const property of ['perpendicular','parallel','direct','along_parallel']) for(const subject of property==='direct'||property==='along_parallel'?[null]:L) for(const object of subject?L:[null]) for(const kind of ['yes','no']){
+      const m=await MD.create({call:async()=>({content:JSON.stringify({kind,text:'Посмотри на чертёж внимательно.',claim:{subject,object,property,projection:null,quantity:null,negated:false},facts:[1,2,3]}),rub:0})}).say({text:'вот эта штука тут так идёт, верно?',C,k,mode:'try',rung:0});
+      const t=m.ok&&/^Если ты про/.test(m.text)?m.text:''; if(!t) continue;
+      if(/про то, что ([A-Z][′″]? |[^—]*(перпендикулярна|параллельна) ([A-Z][′″]?,|(горизонталь|фронталь|нормаль) ))|про то, что оси x|линейкой, — да|окружности\), — да[^]*параллельно оси/.test(t)) bad.push(t.slice(0,140)); } }
+  assert.deepEqual([...new Set(bad)],[]); });

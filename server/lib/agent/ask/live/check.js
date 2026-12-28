@@ -27,7 +27,13 @@ function level(X,rel,Y){ for(const [a,b] of [[X,Y],[Y,X]]){ const L=LEVEL[bare(a
     if(b==='x'){ const ok=rel==='∥'&&p===L.ax; return {v:ok, text:(ok?'Да, верно: ':'Нет, неверно: ')+bare(a)+MARK[L.ax]+' параллельна оси x, а на другой проекции она наклонная.'}; }
     if(rel==='⟂'&&p!==L.see&&(!prj(b)||prj(b)===p)) return {v:false, text:'Нет, неверно: на этой проекции прямой угол с '+(bare(a)==='h'?'горизонталью':'фронталью')+' искажён. Он виден на π'+(L.see===1?'₁':'₂')+': там '+say(bare(a)+MARK[L.see],'⟂',bare(b)+MARK[L.see])+'.'}; }
   return null; }
+/* горизонталь и фронталь одной плоскости друг другу не перпендикулярны и не параллельны (в общем случае): прямой угол с каждой образует нормаль */
+const HFTEXT='Нет, неверно: горизонталь h и фронталь f лежат в одной плоскости и пересекаются, но прямого угла между ними в общем случае нет. Под прямым углом к ним идёт нормаль: n′ ⟂ h′ на π₁ и n″ ⟂ f″ на π₂.';
+function hf(text){ const t=low(text), u=MEAN.parse(String(text||'')), S=u.subj; if(/нормал|перпендикуляр(?!н)/.test(t)||!/перпендикулярн|⟂|прям\S* угл|90|параллельн|∥/.test(t)||/(^| )(не|нет|нельзя|почему|зачем|как|какой|что|где|когда)( |$)/.test(u.q)||S.some(x=>!/^(@?h|@?f|n|angle)$/.test(x))) return null;
+  const L=(String(text).match(/(?<![A-Za-zА-Яа-яёЁ₀-₉])[A-Za-z][A-Za-z₀-₉α-ω]*[′″']*/g)||[]).map(l=>l.replace(/[′″'₀-₉α-ω]/g,'')); if(L.some(l=>l!=='h'&&l!=='f')) return null;
+  const h=/горизонтал(ь|и|ью)(?![а-яё])/.test(t)||L.indexOf('h')>=0, f=/фронтал(ь|и|ью)(?![а-яё])/.test(t)||L.indexOf('f')>=0; return h&&f?HFTEXT:null; }
 function relation(c,cx){ const {C,k,FX}=cx, G=geom(C,k); let {X,rel,Y}=c;
+  { const z=[bare(nm(X)),bare(nm(Y))].map(l=>l.replace(/[α-ω]/g,'')).sort().join(''); if(z==='fh') return {v:false, j:k, text:HFTEXT, used:[], why:'отношение: h и f'}; }
   /* «f сверху», «h на фасаде» — проекция названа словами, а не штрихом */
   const where=MEAN.parse(String(c.text||cx.text||'')).proj, mark=l=>where&&l!=='x'&&!prj(l)?l+MARK[where==='π₁'?1:2]:l;
   X=mark(X); Y=mark(Y);
@@ -127,4 +133,4 @@ function coincide(c,cx){ const G=geom(cx.C,cx.k), a=G.pts.get(c.X), b=G.pts.get(
   const is=d<=0.6, ok=is!==!!c.no, st=cx.FX.steps[cx.k], about=uniq(st.chk.concat(st.why,st.goal)).find(s=>s.indexOf(c.X)>=0&&s.indexOf(c.Y)>=0)||''; return {v:ok, j:cx.k, text:(ok?'Да, верно: ':'Нет, неверно: ')+c.X+' и '+c.Y+(is?' совпадают.':' — разные точки, они не совпадают.')+(about?' '+about:''), used:[about].filter(Boolean), why:'совпадение'}; }
 function verdict(c,cx){ let r=null; if(c.kind==='eq') r=coincide(c,cx); else if(c.kind==='rel') r=relation(c,cx); else if(c.kind==='on') r=onLine(c,cx); else if(c.kind==='coord') r=coord(c,cx); else if(c.kind==='num') r=number(c,cx);
   if(!r&&(c.kind==='words'||cx.text)) r=words({text:c.text||cx.text},cx); return r||need(cx,true); }
-module.exports={verdict, need, point, relation, onLine, coord, number, words, geom};
+module.exports={hf, verdict, need, point, relation, onLine, coord, number, words, geom};
