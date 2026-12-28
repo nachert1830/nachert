@@ -300,13 +300,45 @@ function wb(out,n,k){ const mine=[], V=(require('../../../tutor/pack').variant('
     add(mine,keys.map(q=>q.join(' ')).join('|'),val,f[3]==null?'-':String(f[3]),f[4]); }
   for(const m of mine){ m.now=true; out.push(m); } }
 
+/* ═══ действия студента («взял», «отложил», «провёл», «снял с…») — для всех задач, по тексту самого шага: что там названо верным и что ошибкой.
+   [признак в тексте шага, предметы, значения, фраза «как правильно», слово, без которого прежний ответ не о том] ═══ */
+const ACT=[
+  [/до очерка|до его очерка/,'rad parallel torus sphere cyl cone gbody axis taxis saxis yaxis caxis','axout !topt','Радиус параллели берут от оси до очерка, а не до самой точки.',/очерк/i],
+  [/сняв радиус ρ с π₁|ρ с плана|радиус\S* (сними|снимают|берут) (на|с) π₁/,'rad parallel cone','from1 !from2','Радиус параллели снимают с плана (π₁): там параллель видна окружностью без искажения.',/π₁|план/i],
+  [/не от оси сферы, а от центра цилиндра|радиус не от оси сферы/,'rad parallel sphere','fromsph !fromcylc','Радиус параллели сферы берут от оси сферы, а не от центра цилиндра.',/сфер/i],
+  [/от оси другой поверхности/,'rad parallel torus','fromtor !fromsph !fromcylc','Радиус параллели каждой поверхности берут от её собственной оси до очерка: у тора — от оси тора.',/своей|собственн|очерк/i],
+  [/по лини(и|ям) связи|линиями связи/,'pts pt opor midpt lc','bylc','Точки переносят с проекции на проекцию по линиям связи.',/связи/i],
+  [/(отклад|отлож)[\s\S]*(натуральн\S+ величин|гипотенуз|главной проекции)|(натуральн\S+ величин|гипотенуз|главной проекции)[\s\S]*(отклад|отлож)/,'ak ad am ab an seg segs n','ontrue !onproj','Заданную или настоящую длину откладывают только на натуральной величине отрезка: проекция искажена.',/натуральн|искаж|гипотенуз/i],
+  [/на π₁ недостающая координата — z|второй катет Δy вместо Δz/,'leg ak ad am ab height','dz !dy','Для треугольника на плане второй катет — разность высот концов (Δz), её берут с фасада.',/Δz|высот/i],
+  [/прямоугольн\S+ треугольник/,'ak ad am ab an seg segs height leg','rtri','Натуральную длину находят прямоугольным треугольником: один катет — проекция отрезка, второй — разность недостающей координаты его концов.',/треугольник/i],
+  [/на глаз/,'perp h f n a ad am ak tline pts inter parallel','!byeye','«На глаз» здесь нельзя: линию проводят только по построению из этого шага.',/глаз|искаж|построени/i],
+  [/высоты — общие с главным|высоты с главного|высота — как на главном/,'height pts pt','from2 !from1','Высоты на вид слева переносят с главного вида.',/главн/i],
+  [/глубины откладываем от неё так же, как на виде сверху|ширины с вида сверху|глубине вида сверху|глубина на виде сверху/,'depth width','from1 !from2','Глубины (ширину вида слева) берут с вида сверху и откладывают от оси симметрии.',/сверху/i],
+  [/высота z от оси|высота \S+ над π₁ \(её z\), взятая с фронтальной/,'height pt','from2 !from1','Высоту точки над π₁ (её z) берут с фронтальной проекции.',/фронтальн|фасад|π₂/i],
+  [/[Оо]сь x₁₄ перпендикулярна горизонтальной проекции|x₁₄ ⟂ A′D′/,'x14 ad h','perp !par','Ось x₁₄ проводят перпендикулярно горизонтальной проекции горизонтали.',/перпендикуляр|⟂/i],
+  [/а не к сторонам треугольника/,'=n side','!perp','Перпендикуляр проводят к проекциям горизонтали и фронтали (n′ ⟂ h′, n″ ⟂ f″), а не к сторонам треугольника.',/горизонтал|h′/i],
+  [/сферы больше Rmax/,'sphere med pts','!over','Сферы больше Rmax не берут: дальше самой дальней опорной точки точек линии нет.',/Rmax|дальн/i],
+  [/на оси i₂|на i₂″/,'center sphere med axis i2','on','Центр сферы-посредника берут на оси i₂ — оси второй поверхности.',/i₂/],
+  [/нормаль через вершину S/,'n vertex cone','!on','Нормаль конуса через вершину не идёт: она перпендикулярна горизонтали и фронтали касательной плоскости.',/h|перпендикуляр/i],
+  [/[Кк]асательная к окружности перпендикулярна радиусу/,'tline rad circ h','perp !par','Касательная к окружности перпендикулярна радиусу, проведённому в точку касания.',/перпендикуляр|⟂/i],
+];
+/* вращение вокруг оси ⟂ π₁: на плане точка идёт по окружности, на фасаде — по прямой ∥ x */
+const TURN=/горизонтальная проекция точки движется по окружности[\s\S]*фронтальная — по прямой/;
+function acts(out,C,k){ const st=require('./facts').of(C).steps[k]; if(!st) return; const T=[st.title].concat(st.goal,st.why,st.err,st.chk,st.how,st.short).join(' ');
+  const push=(sub,vals,views,t,key)=>{ const V=vals.split(' '); const own=sub[0]==='='; out.push({keys:own?[sub.slice(1).split(' ')]:[], sub:own?null:sub.split(' '), focus:false, yes:V.filter(v=>v[0]!=='!'), no:V.filter(v=>v[0]==='!').map(v=>v.slice(1)), views, t, key, now:true}); };
+  for(const [re,sub,vals,t,key] of ACT) if(re.test(T)) push(sub,vals,'-124',t,key);
+  if(TURN.test(T)){ push('path pt','circle arc !seg !line','1','На плане точка при вращении идёт по окружности с центром на проекции оси.',/окружност/i);
+    push('path pt','seg line par !circle !arc','2','На фасаде точка при вращении идёт по прямой, параллельной оси x, а не по окружности.',/прям|оси x/i); } }
+
 const SITE={'wb-ng':1, ng4:1};
 const memo=new Map();
 /* факты задачи к шагу k → [] | null */
-function of(C,k){ const s=C&&C.site; if(s&&!SITE[s.d]) return null; const key=(s?s.d+'.'+s.n:C.q.type+'.'+C.q.seed+'.'+(C.q.kind||''))+':'+k; if(memo.has(key)) return memo.get(key);
+function of(C,k){ const s=C&&C.site; const key=(s?s.d+'.'+s.n:C.q.type+'.'+C.q.seed+'.'+(C.q.kind||''))+':'+k; if(memo.has(key)) return memo.get(key);
   const out=[];
-  if(s){ if(s.d==='wb-ng') wb(out,+s.n,k); else { const vs=require('../../../tutor/pack').variant(s.d,s.n); if(vs&&vs.steps[k]) dz4(out,vs,k); } }
+  if(s&&!SITE[s.d]){}
+  else if(s){ if(s.d==='wb-ng') wb(out,+s.n,k); else { const vs=require('../../../tutor/pack').variant(s.d,s.n); if(vs&&vs.steps[k]) dz4(out,vs,k); } }
   else for(let j=0;j<=k&&j<C.q.steps.length;j++){ const st=C.q.steps[j], x=st.x||{}, input=[x.goal,st.t,x.why].filter(Boolean).join(' \n ');
     for(const [re,fn] of RK3){ const m=re.exec(input); if(!m) continue; fn((keys,vals,views,t,o)=>{ const now=j===k; add(out,!now&&keys[0]==='*'?keys.slice(1):keys,vals,views,t,o); out[out.length-1].now=now; },m,j===k,x,String(C.q.cond||'').toLowerCase()); } }
+  try{ acts(out,C,k); }catch(e){}
   if(memo.size>600) memo.clear(); memo.set(key,out); return out; }
 module.exports={of, add};

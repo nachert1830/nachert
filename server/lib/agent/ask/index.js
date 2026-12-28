@@ -285,7 +285,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
 
   /* живая модель там, где правила ответили не о том (live/mind.js, AGENT_MIND); её провал — ответ правил без изменений */
   async function turn(inp){ const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
-    if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); if(judged(inp,r)) return r; pointed(inp,r); }
+    if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); if(judged(inp,r)) return r; pointed(inp,r); filled(inp,r); }
     if(!typed) return r; try{ const text=PII.scrub(typed.slice(0,600)); if(!o.mind.wants(text,r)) return r;
       const m=await o.mind.say({text, C:inp.C, k:inp.k|0, mode:inp.mode, rung:Math.max(0,r.rung|0), prev:was, draft:r.text, sid:inp.sid, aiOk:inp.aiOk===true}); r.trace=Object.assign({},r.trace,{mind:{ok:!!m.ok, kind:m.kind||null, why:m.why||null, rub:m.rub||0, ms:m.ms|0}});
       if(!m.ok) return r; const DO={refuse:'refuse', off:'unknown', yes:'check', no:'check', cant:'check'}[m.kind]||'build'; r.text=m.text; if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:DO, mind:m.kind}); } LV.keep(sid,key,m.text); return r;
@@ -299,6 +299,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   function pointed(inp,r){ try{ const got=r.trace&&r.trace.live&&r.trace.live.sure?null:LV.point(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,600))}),r), t=LV.clean(got?got.text:r.text); if(t===r.text) return; r.text=t;
       if(r.ui){ r.ui.text=t; if(got){ r.ui.hl=UI.marks(t,ictx(inp.C,inp.k|0).labels); r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.ask=Object.assign({},r.ui.ask,{do:'build', point:1}); } }
       if(got) r.trace=Object.assign({},r.trace,{point:got.j}); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
+  /* понятия «X и Y» и вторая реплика о прошлом предмете (live/index.fill) */
+  function filled(inp,r){ try{ if(r.trace&&r.trace.live&&r.trace.live.sure) return; const got=LV.fill(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,600))}),r); if(!got) return; r.text=got.text;
+      if(r.ui){ r.ui.text=got.text; r.ui.hl=UI.marks(got.text,ictx(inp.C,inp.k|0).labels); r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.ask=Object.assign({},r.ui.ask,{do:'build', fill:1}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
   /* разговор: реплика вслед и запрет повтора (live/follow.js) — поверх ответа любого пути */
   function converse(inp,r){ try{ const C=inp.C, k=inp.k|0, a=LV.talk(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,600))}),r); if(r.trace&&r.trace.live&&r.trace.live.sure) return;   /* прямой ответ разговором не переписываем */
       const t=LV.ownLetters(LV.noVerdict(a?a.text:r.text,String(inp.text)),C); if(t===r.text) return;
