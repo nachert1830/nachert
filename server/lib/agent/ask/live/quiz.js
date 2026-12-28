@@ -58,18 +58,18 @@ const WHERE={1:'на плане', 2:'на фасаде', 4:'на виде π₄'
 const W=(re)=>new RegExp('(?<![а-яa-z0-9])(?:'+re+')');
 const RX={
   perp:W('перп\\S*|пирп\\S*|перед?пенд\\S*|⟂|прям\\S+ угл\\S*|под прямым|90|ортогонал\\S*'), par:W('пара?л+[еи]?л?\\S*|∥|вдоль|\\|\\|'),
-  circle:W('окружн\\S*|акружн\\S*|круг\\S*|кружо\\S*|кружк\\S*'), ellipse:W('эл+ипс\\S*|элепс\\S*|элипс\\S*|овал\\S*'), seg:W('отрез\\S*|палк\\S*|палочк\\S*|прямой линией|прямая( линия)?(?![а-я])'),
+  circle:W('окружн\\S*|акружн\\S*|круг\\S*|кружо\\S*|кружк\\S*'), ellipse:W('эл+ипс\\S*|элепс\\S*|элипс\\S*|овал\\S*'), seg:W('отрез\\S*|палк\\S*|палочк\\S*|черточк\\S*|прямой линией|прямая( линия)?(?![а-я])'),
   point:W('точк\\S*'), lines:W('прям(ым|ые|ыми|ой|ая|ую)(?![а-я])|по прям\\S+|двум образующ\\S*|образующ\\S*'), hyp:W('гипербол\\S*'), parab:W('парабол\\S*'), rtri:W('(прямоугольн\\S+ )?треуг\\S*'),
   rect:W('прямоугольник\\S*'), curve:W('лекал\\S*|плавн\\S*|крив\\S*'), ruler:W('линейк\\S*|ломан\\S*'),
-  from1:W('(с )?план\\S*|сверху|вида? сверху|π1|пи ?1|горизонтальн\\S*'), from2:W('фасад\\S*|спереди|(с )?главн\\S*|π2|пи ?2|фронтальн\\S*'), from3:W('слева|вида? слева|профильн\\S*'),
+  from1:W('(с )?план\\S*|сверху|вида? сверху|π1|пи? ?1|горизонтальн\\S*'), from2:W('фасад\\S*|спереди|(с )?главн\\S*|π2|пи? ?2|фронтальн\\S*'), from3:W('слева|вида? слева|профильн\\S*'),
   dz:W('высот\\S*|(δ|дельта ?|d ?)(z|зет\\S*)|зет\\S*|z(?![a-z])'), dy:W('глубин\\S*|(δ|дельта ?|d ?)(y|игрек\\S*|у(?![а-я]))|игрек\\S*|y(?![a-z])'),
   hidden:W('штрихов\\S*|штрихом|штрихами|штрихи|штрих(?!\\S)|пунктир\\S*|невидим\\S*|прерывист\\S*'), visible:W('сплошн\\S*|основн\\S*|жирн\\S*|толст\\S*|видим\\S*'), dashdot:W('штрих ?-? ?пункт\\S*|осев\\S*'),
-  ph:W('горизонтальн\\S*|горизонтал\\S*'), pf:W('фронтальн\\S*|фасадн\\S*|фронтал\\S*'), csph:W('концентр\\S*|(с )?(одним|общим) центр\\S*'), esph:W('экс?центр\\S*|переменн\\S*|разн\\S+ центр\\S*'),
+  ph:W('паралл?ельн\\S* π1|горизонтальн\\S*|горизонтал\\S*'), pf:W('паралл?ельн\\S* π2|фронтальн\\S*|фасадн\\S*|фронтал\\S*'), csph:W('концентр\\S*|(с )?(одним|общим) центр\\S*'), esph:W('экс?центр\\S*|переменн\\S*|разн\\S+ центр\\S*'),
   one:W('один|одна|общ(ий|ая|ее|ие)|одинаков\\S*|тот же|единый'), own:W('(у )?кажд\\S+|свой|свои|разн\\S*'),
-  true:W('натур\\S*|натуралк\\S*|без искаж\\S*|настоящ\\S*|истинн\\S*|не искаж\\S*'), distort:W('(?<!без )(?<!не )искаж\\S*|коро(че|тк)\\S*|не (в )?натур\\S*'),
+  true:W('(в )?нв|один к одному|1 к 1|(в )?реальн\\S*|натур\\S*|натуралк\\S*|без искаж\\S*|настоящ\\S*|истинн\\S*|не искаж\\S*'), distort:W('(?<!без )(?<!не )искаж\\S*|коро(че|тк)\\S*|не (в )?натур\\S*'),
   ready:W('уже (есть|дана|готов\\S*)|готов\\S*|есть|дана|не (надо|нужно) строить'), build:W('строят|строить|строим|еще нет|нет еще|по точкам'),
   int:W('пересек\\S*|персек\\S*|пересика\\S*'), skew:W('скрещ\\S*|не пересек\\S*'), 
-  axout:W('(до )?очерк\\S*|до края'), topt:W('(до )?(самой )?точк\\S*'), ontrue:W('натур\\S*|натуралк\\S*|гипотенуз\\S*|настоящ\\S*'), onproj:W('(на )?проекц\\S*'),
+  axout:W('(до )?очерк\\S*|до края'), topt:W('(до )?(самой )?точк\\S*'), ontrue:W('нв|натур\\S*|натуралк\\S*|гипотенуз\\S*|настоящ\\S*'), onproj:W('(на )?проекц\\S*'),
   halfsec:W('половин\\S*|наполовину|пополам'), fullsec:W('полн\\S*|целиком|весь разрез'), deg45:W('45|сорок пять'), degother:W('60|30|шестьдесят|тридцать'),
   atright:W('справа'), below:W('снизу|под (ним|главн\\S*)|внизу'), atT:W('сверху'), atL:W('слева'), atM:W('главн\\S*|фасад\\S*|спереди'),
   rmfront:W('передн\\S*'), rmleft:W('лев\\S*'), bylc:W('(по )?лини\\S+ связи|связ(и|ью|ями)'), byeye:W('на ?глаз\\S*'), eqdepth:W('глубин\\S*'), eqwidth:W('ширин\\S*'),
@@ -128,7 +128,7 @@ function candidates(f,all,C){ const out=[], view=viewOf(f), where=view?WHERE[vie
   if(Y.includes('from3')){ if(keys.some(k=>k[0]==='depth')&&wrong(f,all,['depth'],view,'from1')) choice('from3',"from3",'from1','Откуда берут глубины для разреза А–А: с вида слева или с вида сверху?',['глубины для разреза А–А берут с вида слева','глубины для разреза А–А берут с вида сверху'],HINT.from,['с вида слева','с вида сверху'],()=>null); return out; }
   /* посредники */
   const med=keys.find(k=>k[0]==='med'&&(k.length===1||k.join(' ')==='med plane'||k.length===3&&ONE[k[1]]&&ONE[k[2]]));
-  if(med){ const pair=med.length===3?' для пары «'+ONE[med[1]].nom+' и '+ONE[med[2]].nom+'»':'';
+  if(med){ const named2=/для пары «(.+?) ∩ (.+?)»/.exec(f.t), pair=named2?' для пары «'+named2[1]+' и '+named2[2]+'»':med.length===3?' для пары «'+ONE[med[1]].nom+' и '+ONE[med[2]].nom+'»':'';
     if(Y.includes('ph')||Y.includes('pf')){ const v=Y.includes('ph')?'ph':'pf', r=v==='ph'?'pf':'ph', s={ph:'горизонтальные', pf:'фронтальные'};
       if(wrong(f,all,med,view,r)) choice('med.'+v+'.'+med.join('_'),v,r,'Какие плоскости-посредники берут'+(pair||' здесь')+': горизонтальные или фронтальные?',['посредники'+(pair||' здесь')+' — '+s[v]+' плоскости','посредники'+(pair||' здесь')+' — '+s[r]+' плоскости'],HINT.med,[s[v],s[r]],x=>'посредники '+s[x]+' плоскости'); return out; }
     if(Y.includes('csph')||Y.includes('esph')){ const v=Y.includes('csph')?'csph':'esph', r=v==='csph'?'esph':'csph', s={csph:'концентрические', esph:'эксцентрические'};
@@ -169,7 +169,7 @@ function candidates(f,all,C){ const out=[], view=viewOf(f), where=view?WHERE[vie
   const shape=['circle','ellipse','lines','hyp','parab','point','rect','seg'].find(x=>Y.includes(x));
   if(shape){ const ck=keys.find(k=>CUTTER[k.join(' ')]), v=shape;
     /* само сечение (без проекции): по какой линии; отрезок тут не вариант */
-    if(ck&&BY[v]&&!view){ const [who,what,gen]=CUTTER[ck.join(' ')], r=(RIVAL[v]||[]).find(r=>r!=='seg'&&BY[r]&&wrong(f,all,ck,view,r));
+    if(ck&&BY[v]&&!view){ const [who0,what,gen]=CUTTER[ck.join(' ')], who=/^Сфера-посредник/.test(f.t)?'сфера-посредник':who0, r=(RIVAL[v]||[]).find(r=>r!=='seg'&&BY[r]&&wrong(f,all,ck,view,r));
       if(r){ const q=who?'По какой линии '+who+' режет '+what+': '+BY[v]+' или '+BY[r]+'?':'Какой линией получается сечение '+gen+' на этом шаге: '+INS[v]+' или '+INS[r]+'?';
         choice('cut.'+ck.join('_'),v,r,q,who?[who+' режет '+what+' '+BY[v],who+' режет '+what+' '+BY[r]]:['сечение '+gen+' получается '+INS[v],'сечение '+gen+' получается '+INS[r]],HINT.cut,who?[BY[v],BY[r]]:[INS[v],INS[r]],()=>null); } return out; }
     const k=keys.find(k=>single(k)&&!/^(pf)$/.test(k.join(' '))&&!(k.join(' ')==='sec'&&!view));
@@ -231,14 +231,14 @@ function guarded(t,C,k,used,mode){ const g=M.guard(t,C,k,{steps:[{j:k, when:'now
 /* судья не должен спорить с записью: верное значение он не отвергает, неверное не подтверждает */
 function agrees(c,C,k){ if(!c.choice||!c.words) return true; for(const o of c.choice.opts){ const w=c.words(o.v); if(!w) continue; const y=YN.judge((c.view?WHERE[c.view]+' ':'')+w+'?',C,k); if(y&&y.v!==o.ok) return false; } return true; }
 function list(C,k,mode){ const s=C.site, key=(s?s.d+'.'+s.n:C.q.type+'.'+C.q.seed+'.'+(C.q.kind||''))+':'+k+':'+(mode||'try'); if(memo.has(key)) return memo.get(key);
-  const all=(FACTS.of(C,k)||[]), T=text0(C,k), seen=new Set(), sigs=new Set(), L=[];
+  const all=(FACTS.of(C,k)||[]), T=text0(C,k), seen=new Set(), sigs=new Set(), asked=new Set(), L=[], text=c=>(c.choice||c.open||c.what||c.pt||c.yesq).q;
   /* подписи вопроса есть в тексте этой задачи: чужих букв не называем */
   const own=q=>{ const A=new Set((T.replace(/[₀-₉′″‴]/g,'').match(/[A-Z]/g))||[]); return ((q.replace(/А–А/g,'').match(/[A-Z]/g))||[]).every(c=>A.has(c)); };
   for(const now of [true,false]) for(const f of all.filter(f=>!!f.now===now)){
     if(seen.has(f.t)) continue;
-    const C0=candidates(f,all,C).filter(c=>!sigs.has(c.sig)&&own((c.choice&&c.choice.q||c.open&&c.open.q||c.what&&c.what.q||c.pt&&c.pt.q||c.yesq&&c.yesq.q)+' '+(c.yn||[]).join(' '))&&agrees(c,C,k));
+    const C0=candidates(f,all,C).filter(c=>!sigs.has(c.sig)&&!asked.has(text(c))&&own(text(c)+' '+(c.yn||[]).join(' '))&&agrees(c,C,k));
     if(!C0.length||!guarded(f.t,C,k,[f.t],mode)) continue;
-    const c=C0[L.length%C0.length]; seen.add(f.t); C0.forEach(x=>sigs.add(x.sig)); L.push(Object.assign(c,{now})); }
+    const c=C0[L.length%C0.length]; seen.add(f.t); asked.add(text(c)); C0.forEach(x=>sigs.add(x.sig)); L.push(Object.assign(c,{now})); }
   if(memo.size>400) memo.clear(); memo.set(key,L); return L; }
 
 /* вопрос из кандидата: style 0 — «или», 1 — «верно ли» (truth — верное ли утверждение) */
@@ -246,15 +246,21 @@ function ask(c,style,truth){ if(c.choice){ if(style&&c.yn) return {c, type:'yn',
   if(c.yesq) return {c, type:'yesq', truth:c.yesq.truth, q:c.yesq.q}; if(c.what) return {c, type:'what', q:c.what.q}; if(c.pt) return {c, type:'pt', q:c.pt.q}; return {c, type:'open', q:c.open.q}; }
 
 /* ── разбор ответа ── */
-const norm=s=>' '+String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[₀-₉]/g,d=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(d)).replace(/[^a-zа-я0-9δπ⟂∥|′″?]+/g,' ').replace(/\s+/g,' ').trim()+' ';
+const norm=s=>' '+String(s||'').replace(/^\s*\+\s*$/,'да').replace(/^\s*[-−–]\s*$/,'нет').toLowerCase().replace(/ё/g,'е').replace(/[₀-₉]/g,d=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(d)).replace(/[^a-zа-я0-9α-ω⟂∥|′″?]+/g,' ').replace(/\s+/g,' ').trim()+' ';
 const START=/(?<![а-я])(по(го|га)ня(й|йте)( меня)?|(по)?(на)?спраш(ивай|ай|ивайте)( меня)?|поспроси( меня)?|(с|з)адай(те)? (мне )?(еще )?(какой ?(нибудь|то) )?(вопрос|вапрос|вопросик|вопросы)|(по)?задавай(те)? (мне )?вопрос\S*|спроси(те)? (меня|что ?нибудь|чтонибудь|по (этому )?шагу)|спрашивай(те)?( меня)?$|опроси(те)?( меня)?|устрой (мне )?(опрос|экзамен|тест|допрос)|про(э|е)кзаменуй|(про)?тестируй меня|проверь (мои )?знани\S*|давай (квиз|опрос|вопросы|вопрос по)|хочу (опрос|вопросы по)|экзаменуй меня|вопрос мне по шагу)|^ (ну |давай )*(еще|следующий|другой) (вопрос|вопросик)( по шагу| по этому шагу)?( пожалуйста| давай)? $/;
+const START2=/(?<![а-я])((можешь|можете|можно|давай|хочу|будешь|умеешь|можем|прошу) (ты )?(чтобы? ты )?(меня )?(еще )?(поспрашива\S*|погоня\S*|опрос\S*|опрашива\S*|потренир\S*|протестир\S*|проэкзамен\S*|поэкзамен\S*)|(потренируй|натаскай|поэкзаменуй|попытай|погоняешь|поспрашиваешь)( меня)?|давай (ка )?(тест(ик)?|викторин\S*|зачет|экзамен|квиз)|(с|з)адай(те)? (мне )?(какую ?(нибудь|то) )?задач\S*|спроси (у меня|по теме)|провер(ь|ить) (знаю|понял\S*|понимаю|усвоил\S*) ли я(?=( (этот |эту |все |весь )?(шаг|тему|материал)\S*)? $))(?![а-я])|(?<![а-я])(хочу (проверить себя|провериться)|поспрошай( меня)?|(проведи|сделай|организуй)( мне| со мной)? (опрос|тест\S*|экзамен|зачет|викторин\S*)|(опрос|тест|экзамен|зачет) (мне )?(устрой|проведи|сделай|давай)|(с|з)адай(те)? (мне )?(\S+ )?(вопрос\S*|вапрос\S*)|поигра\S+ в вопросы|провер\S* (меня )?вопрос(ами|иками)|проверь (как|насколько) я (понял\S*|усвоил\S*|знаю)( (эту |этот )?(тему|шаг|материал))? $)(?![а-я])|^ (квиз|викторин\S*|опрос|тест|тестик|вопросы( по (этому )?шагу)?( давай)?) $/;
+/* просьба прекратить или сам вопрос студента — не просьба об опросе */
+const NOSTART=/(?<![а-я])((?<!спроси )у меня|можно (мне )?(задать|спросить)|я (хочу )?(задам|спрошу|задать|спросить)|не (надо|задавай|спрашивай|хочу|гоняй|нужно)|хватит|перестань|прекрати)(?![а-я])/;
 const MORE=/^ (а |ну |ок |окей |да |хорошо |теперь )*(давай )?(еще|ище|следующ\S*|дальше|другой|другое|новый|next)( давай)?( вопрос\S*| вопросик| один| раз| дальше| что ?нибудь)* (давай |пожалуйста |плиз )?$|^ (а |ну )?(давай|погнали|го|поехали)( еще| дальше| следующий)? $/;
-const QUIT=/^ (ну |а |все |всё |ладно |ок )*(хватит|стоп|достаточно|надоело|не хочу( больше)?|отстань|закончим|заканчивай|не надо( больше)?( вопросов)?)( спасибо| вопросов| опрос\S*)* $/;
+const QUIT=/^ (ну |а |все |всё |ладно |ок )*(хватит|перестань|прекрати|стоп|достаточно|надоело|не хочу( больше)?|отстань|закончим|заканчивай|не надо( больше)?( вопросов)?)( спасибо| вопросов| опрос\S*| меня| спрашивать| гонять)* $/;
 const DUNNO=/^ (я |ну |а |эм |хм |блин |вообще |честно |если честно )*(не знаю|незнаю|хз|без понятия|понятия не имею|сдаюсь|сдаюс|не помню|затрудняюсь|подскажи\S*|подсказк\S*|дай подсказку|намекни|помоги|не могу( ответить)?|не уверен\S*)( если честно| что то| чето| блин| пожалуйста| плиз| \?)* $/;
-const AGAIN=/^ (а |что |чего |чо |не )*(понял\S* вопрос|повтори\S*( вопрос)?|какой вопрос|что ты спросил\S*|еще раз вопрос) $|^ (что|чего|а|чо) \?? ?$/;
+const AGAIN=/^ (а |что |чего |чо |не )*(пон(ял|има)\S* (вопрос\S*|о чем вопрос)|повтори\S*( вопрос)?|какой вопрос|что ты спросил\S*|еще раз вопрос) $|^ (что|чего|а|чо) \?? ?$/;
 const CHAT=/^ (спасибо|спс|понял\S*|понятно|ясно|ок|окей|ладно|привет|здравствуй\S*|круто|класс|ого)( спасибо| большое)* $/;
 const QW=/(?<![а-я])(почему|почиму|зачем|отчего|что такое|что значит|что это|как (это |тут |мне )?(понять|построить|сделать|найти|провести|начертить|узнать|проверить|определить|это)|а как|объясни\S*|расскажи\S*|не понимаю|в чем|чем отличается|покажи)(?![а-я])/;
-const YES=/^ (ну |да ну |думаю |наверное |наверно |по моему |вроде |кажется |скорее всего )*(да(?! нет)|ага|угу|верно|точно|конечно|правда|так и есть|вроде да|именно|правильно|yes|ес)(?![а-я])/, NO=/^ (ну |думаю |наверное |наверно |по моему |вроде |кажется |скорее всего )*(нет|не|неа|не а|неверно|неправда|не так|no|нит)(?![а-я])/;
+const HEDGE='(?:ну |да ну |думаю |наверное |наверно |по моему |вроде |кажется |скорее всего |это |точно |конечно |однозначно )*';
+const YES=new RegExp('^ '+HEDGE+'(да|ага|угу|верно|точно|конечно|правда|так и есть|именно|правильно|yes|ес)(?![а-я])'), NO=new RegExp('^ '+HEDGE+'(нет|не|неа|не а|неверно|неправда|не так|ложь|наоборот|no|нит)(?![а-я])');
+/* «да» и «нет» вместе («да нет», «нет, верно», «не совсем») — не ответ; «точно нет» — «нет» */
+const yes=q=>YES.test(q)&&!/ (нет|не|неа|неверно|неправда|ложь)(?![а-я])/.test(q), no=q=>NO.test(q)&&!/ (да|ага|угу|совсем|всегда|знаю|уверен\S*)(?![а-я])/.test(q)&&!/^ (нет|неа)(?= ).*(?<! не) (верно|правда|правильно|так)(?![а-я])/.test(q);
 /* какие значения из списка названы: длинное слово перекрывает короткое («штрихпунктирной» — не «штриховой») */
 function named(q,values){ let s=q; const hit=[]; const order=values.slice().sort((a,b)=>(b==='dashdot'?1:0)-(a==='dashdot'?1:0)||(b==='skew'?1:0)-(a==='skew'?1:0)||(b==='distort'?1:0)-(a==='distort'?1:0));
   for(const v of order){ const re=RX[v.replace(/^(par|perp)[123]$/,'$1')]; if(!re) continue; const g=new RegExp(re.source,'g'); if(!g.test(s)) continue; hit.push(v); s=s.replace(new RegExp(re.source,'g'),' ◊ '); } return hit; }
@@ -263,23 +269,26 @@ function unneg(q){ const m=/ не .+? а (.+)$/.exec(q); return m?' '+m[1]:q; }
 /* просьба о другом («проверь меня», «как дальше», «покажи», «я провёл…») — не ответ на вопрос */
 const ELSE=/(?<![а-я])(проверь\S*|чекни|сверь|глянь|посмотри|покажи|скажи|дай|реши\S*|помоги мне (построить|сделать)|что (дальше|делать|мне)|я (правильно|верно|провел|провела|построил|построила|начертил|начертила|сделал|сделала|нарисовал|нарисовала))(?![а-я])/;
 /* → true | false | null */
-function judge(a,reply,C,k){ const c=a.c; let q=unneg(norm(reply)); const neg=/ не /.test(q.replace(/ не (а|знаю) /g,' ').replace(/ не (мен|измен|пересек|искаж|натур|в натур|надо строить|нужно строить)/g,' ~$1'));
+function judge(a,reply,C,k){ const c=a.c; let q=unneg(norm(reply)); /* «перпендикулярно, а не параллельно» — отвергнутый вариант убираем */
+  if(a.type==='choice'&&/ не /.test(q)&&named(q,c.choice.opts.map(x=>x.v)).length===2){ const m=q.replace(/ (?:а |и )?не (?!искаж|натур|в натур)(?:по |с |со |под |на )?\S+/,' '); if(named(m,c.choice.opts.map(x=>x.v)).length===1&&!/ (не|нет) /.test(m)) q=m; }
+  const neg=/ не /.test(q.replace(/ не (а|знаю) /g,' ').replace(/ не (мен|измен|пересек|искаж|натур|в натур|надо строить|нужно строить)/g,' ~$1'));
   if(a.type==='choice'){ const o=c.choice.opts, hit=named(q,o.map(x=>x.v)); if(hit.length===1&&!neg) return o.find(x=>x.v===hit[0]).ok;
     /* «да» на «A или B?» — не ответ; «первое / второе» — ответ по порядку в вопросе */
+    if(!hit.length&&/^Пересекаются ли /.test(c.choice.q)){ const y=yes(q), n=no(q); if(y!==n&&q.trim().split(' ').length<=4) return o.find(x=>x.v===(y?'int':'skew')).ok; }
     if(!hit.length&&!neg){ const say=o.map(x=>x.say.toLowerCase()), Q=c.choice.q.toLowerCase(), first=Q.indexOf(say[0])<Q.indexOf(say[1]); if(/^ (перв\S+|1) (вариант )?$/.test(q)) return first; if(/^ (втор\S+|2) (вариант )?$/.test(q)) return !first; }
     return null; }
-  if(a.type==='yn'){ const o=c.choice.opts, said=o[a.truth?0:1].v, hit=named(q,o.map(x=>x.v)), y=YES.test(q), n=NO.test(q);
+  if(a.type==='yn'){ const o=c.choice.opts, said=o[a.truth?0:1].v, hit=named(q,o.map(x=>x.v)), y=yes(q), n=no(q);
     if(hit.length===1&&!neg){ const right=o.find(x=>x.v===hit[0]).ok; if(y&&hit[0]!==said||n&&hit[0]===said) return null; return right; }
     if(hit.length) return null; if(y===n) return null;
     if(q.trim().split(' ').length>4) return null; return y===a.truth; }
-  if(a.type==='yesq'){ if(q.trim().split(' ').length>5) return null; const still=/ (не (мен|измен)|остает|остают|сохраня|постоян|на месте)/.test(q); if(still) return YES.test(q)?null:a.truth===false; const y=YES.test(q)||/ (меняется|изменяется) /.test(q), n=NO.test(q); return y===n?null:y===a.truth; }
+  if(a.type==='yesq'){ if(q.trim().split(' ').length>5) return null; const still=/ (не (мен|измен)|остает|остают|сохраня|постоян|на месте)/.test(q); if(still) return yes(q)?null:a.truth===false; const y=yes(q)||/ (меняется|изменяется) /.test(q), n=no(q); return y===n?null:y===a.truth; }
   if(a.type==='open'){ const o=c.open, hit=named(q,o.ok.concat(o.bad)); if(neg||hit.length!==1) return null; return o.ok.includes(hit[0]); }
   if(a.type==='pt'){ const P=(q.replace(/ (через|точку|точка|точки|это|наверное|думаю) /g,' ').trim().match(/^[abcdefkmnstabc]$/i)||[])[0]; if(!P||neg) return null; return c.pt.ok.includes(P)?true:null; }
   if(a.type==='what'){ const w=c.what, hit=[...new Set(w.ok.concat(w.bad))].filter(t=>mentions(q,t)); if(neg||!hit.length) return null; if(hit.every(t=>w.ok.includes(t))) return true; if(hit.every(t=>w.bad.includes(t))) return false; return null; }
   return null; }
 /* предмет назван в ответе: буквами («h», «к AB») или словом («горизонтали», «к оси») */
-const WORDS={h:'горизонтал\\S*|h', h1:'горизонтал\\S*|h1', f:'фронтал\\S*|f', x:'оси x|ось x|икс\\S*|x|оси', x14:'x14|оси|ось', x45:'x45|оси|ось', n:'n', t:'t|касательн\\S*', t1:'t1|касательн\\S*', alpha:'альф\\S*|α', beta:'бет\\S*|β', mu:'мю|μ', gamma:'гамм\\S*|γ', sigma:'сигм\\S*|σ', base:'основани\\S*',
-  rad:'радиус\\S*', yaxis:'оси цилиндра|ось цилиндра', caxis:'оси конуса|ось конуса', taxis:'оси тора|ось тора', gen:'образующ\\S*', face:'гран\\S*', abcd:'abcd|гран\\S*', aa1:'aa1|ребр\\S*' };
+const WORDS={h:'горизонтал\\S*|h', h1:'горизонтал\\S*|h1', f:'фронтал\\S*|f', x:'оси x|ось x|икс\\S*|x|оси', x14:'x14|оси|ось', x45:'x45|оси|ось', n:'n|нормал\\S*', t:'t|касательн\\S*', t1:'t1|касательн\\S*', alpha:'альф\\S*|α', beta:'бет\\S*|β', mu:'мю|μ', gamma:'гамм\\S*|γ', sigma:'сигм\\S*|σ', base:'основани\\S*|окружност\\S*', trace:'trace|след\\S*', perpline:'perpline|перпендикуляр\\S*|нормал\\S*', plane:'plane|плоскост\\S*', pvertex:'pvertex|плоскост\\S*',
+  rad:'радиус\\S*', yaxis:'оси цилиндра|ось цилиндра|^ ос[ьи] $', caxis:'оси конуса|ось конуса|^ ос[ьи] $', taxis:'оси тора|ось тора|^ ос[ьи] $', gen:'образующ\\S*', face:'гран\\S*', abcd:'abcd|гран\\S*', aa1:'aa1|ребр\\S*' };
 function mentions(q,t){ let w=WORDS[t]; if(!w){ const m=/^pt_([a-z])([0-9]?)$/.exec(t); w=m?m[1]+m[2]:/^([a-z][0-9]?){2,4}$/.test(t)?t+'|'+(t.length===2?t[1]+t[0]:t):t; } return new RegExp('(?<![a-zа-я0-9])(?:'+w+')(?![a-zа-я0-9])').test(q); }
 
 /* ── разговор ── */
@@ -301,7 +310,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, mem=new Map();
   /* → {text, kind, v?} | null (реплика не про опрос — обычный ответ) */
   function turn(inp){ const C=inp.C; if(!C||!C.q||!C.q.steps) return null; const FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), sid=String(inp.sid||'anon'), key=keyOf(C,k), mode=inp.mode==='watch'?'watch':'try';
     const raw=String(inp.text||'').slice(0,300), q=norm(raw), S=get(sid,key), words=q.trim().split(' ').length;
-    const start=START.test(q)&&!/(?<![а-я])(у меня|можно (мне )?(задать|спросить)|я (хочу )?(задам|спрошу|задать|спросить)|не (надо|задавай|спрашивай))(?![а-я])/.test(q);
+    const start=(START.test(q)||words<=10&&START2.test(q))&&!NOSTART.test(q);
     if(start){ const s=S||{key, used:new Set(), n:0, m:0, off:[...key].reduce((a,c)=>a+c.charCodeAt(0),0)%2, cur:null}; const r=next(s,C,k,mode,s.n?'Следующий вопрос. ':'Давай. '); put(sid,s); return r; }
     if(!S) return null;
     if(QUIT.test(q)){ mem.delete(sid); return {text:'Хорошо, опрос окончен. Возвращаемся к построению; захочешь ещё — напиши «погоняй меня».', kind:'quit'}; }
@@ -313,7 +322,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, mem=new Map();
     if(QW.test(q)||ELSE.test(q)) return null;
     let v=judge(a,raw,C,k);
     /* сказано вопросом из многих слов («а фронталь это что?») — это вопрос, а не ответ */
-    if(/\? $/.test(q)&&(words>4||v===null)) return null;
+    if(/\? $/.test(q)&&(words>4||v===null&&(words>4||/(?<![а-я])(что|где|куда|откуда|как\S*|кто|сколько|когда|можно|нужно|надо|кон\S*)(?![а-я])/.test(q)))) return null;
     if(words>8) return null;
     if(v!==null){ S.cur=null; put(sid,S); return {text:(v?'Да, верно. ':'Нет, неверно. ')+expl(a)+TAIL, kind:'verdict', v}; }
     if(words>5) return null;
