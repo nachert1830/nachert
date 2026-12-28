@@ -32,16 +32,15 @@ function intent(src){ const q=low(src); if(q.length<4||q.length>140) return null
   return isClaim(q,src)?'claim':null; }
 const isClaim=(q,src)=>!ASKW.test(q)&&!ASKEND.test(q)&&q.split(' ').length>=3&&(CLAIM.test(q)||/\?\s*$/.test(String(src||'').trim()));
 
-/* утверждение о шаге: подходящее правило; «не …» переворачивает смысл — тогда берём только правило, которое само о «не»; подошли и верное, и неверное — не гадаем */
-function claimOf(src,K){ const q=low(src), no=/(^| )(не|нельзя)( |$)/.test(q), hit=(K.claims||[]).filter(c=>c.re.test(q)&&!MEAN.other(MEAN.norm(src),c.say)&&(c.neg||!no)&&!(c.not&&c.not.test(q))); return hit.length&&hit.every(c=>c.v===hit[0].v)?hit[0]:null; }
+/* утверждение о шаге судит mean.judge: таблица сечений, правила шага, правила карты */
+const claimOf=(src,K)=>MEAN.judge(src,K);
 
 const LAB=/(?<![A-Za-zА-Яа-я0-9₀-₉])(?:[A-Z][₀-₉0-9ₜ]?|\d{1,2}(?=[′″]))/g, NUMPT=/точк\S*\s+(\d{1,2})(?!\d)/g;
 const norm=l=>l.replace(/\d/g,d=>SUB[d]);
 function labels(src){ const s=String(src||''), out=(s.match(LAB)||[]).map(x=>/^\d+$/.test(x)?x:x[0]+norm(x.slice(1))); let m; NUMPT.lastIndex=0; while((m=NUMPT.exec(s))) out.push(m[1]); return [...new Set(out)]; }
 
 /* утверждение, для которого у шага есть правило, — проверяем его, даже если в нём слова про соединение или центр */
-function find(src,C,k){ const K=card(C,k); if(!K) return null; let i=intent(src); const q=low(src); if(i!=='check'&&i!=='why'&&i!=='simple'&&q.length<=140&&isClaim(q,src)&&claimOf(src,K)) i='claim'; if(!i) return null;
-  if(i==='claim'&&MEAN.choice(MEAN.norm(src))) return null;
+function find(src,C,k){ const K=card(C,k); if(!K) return null; let i=intent(src); const q=low(src); if(i!=='check'&&i!=='why'&&i!=='simple'&&q.length<=140&&isClaim(q,src)&&MEAN.judge(src,K)) i='claim'; if(!i) return null;
   const L=labels(src); if(i!=='claim'&&L.some(l=>!K.known.has(l))) return null;
   /* «n′ ⟂ f′» — отношение двух подписей на одной проекции: его проверяют координаты и запись шага (check.js), а не слова */
   if(i==='claim'&&/[A-Za-zℓ][₀-₉]*[αβγ]?[′″].*(перпенд|паралл|прям\S+ угл|вдоль|⟂|∥).*[A-Za-zℓ][₀-₉]*[αβγ]?[′″]/i.test(src)) return null;
@@ -56,7 +55,9 @@ function reply(src,C,k){ const K=card(C,k); if(!K) return null; const q=MEAN.nor
   if(/[A-Za-zℓ][₀-₉]*[αβγ]?[′″].*(перпенд|паралл|прям\S+ угл|вдоль|⟂|∥).*[A-Za-zℓ][₀-₉]*[αβγ]?[′″]/i.test(src)) return null;
   const old=find(src,C,k); if(old&&(old.intent==='check'||old.intent==='claim')) return old;
   const bare=old&&!MEAN.parse(src).subj.length; if(bare) return old;
-  const a=MEAN.answer(src,K)||old; if(!a) return null;
+  /* общий вопрос о шаге («что тут делать», «ничего не понял», с эмоцией) ни предмета, ни проекции, ни формы не называет — это не наше: отвечает весь шаг прежним путём */
+  const u=MEAN.parse(src), mine=u.subj.length||u.proj||u.shape;
+  const a=(mine?MEAN.answer(src,K):null)||old; if(!a) return null;
   /* «сделал так, верно?» — только вердикт: факт без «да / нет» тут не ответ, пусть сверяет check.js */
   if(a.v==null&&/(^| )(верно|правильно)$|(^| )(я )?\S+(ал|ял|ил|ел|ала|яла|ила|ела)( |$).*(^| )(да|так|норм|ок)$/.test(q)) return null;
   return a; }

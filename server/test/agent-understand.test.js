@@ -4,7 +4,7 @@
 process.env.AGENT_MIND='0';
 const test=require('node:test'), assert=require('node:assert/strict');
 const {club}=require('./helpers');
-const RT=require('../lib/agent/route'), PF=require('../../tools/agent/preflight'), S=require('../lib/agent/sites');
+const RT=require('../lib/agent/route'), A=require('../lib/agent/ask/live/acts'), PF=require('../../tools/agent/preflight'), S=require('../lib/agent/sites');
 const SET=require('./data/agent-live-245.json');
 const FL=Object.assign(RT.fromEnv(Object.assign({},PF.releaseEnv(),{AGENT_FOLDER:'x', YDB_SECRET:'exam', AGENT_MIND:'0'})),{perHour:1e6, perDay:1e6, perAll:1e6, intentSeed:7}), off=async()=>{ throw new Error('модель выключена'); };
 const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е');
@@ -24,3 +24,12 @@ if(process.argv.includes('--report')) run().then(out=>{ for(const [n,L] of [['о
 else test('свой набор: пересказ ≤ 10 %, ключ на hold ≥ 85 %, ложных «да» и «нет» нет',async()=>{ const out=await run(), all=stat(out), hold=stat(out.filter(r=>r.x.hold));
   const bad=out.filter(r=>r.lie).map(r=>r.x.id+' '+r.x.q+' → '+r.a.slice(0,100)); assert.equal(all.lie,0,bad.join('\n'));
   assert.ok(all.retell/all.n<=0.1,'пересказ '+all.retell+'/'+all.n); assert.ok(hold.ok/hold.n>=0.85,'hold '+hold.ok+'/'+hold.n); });
+
+/* Общий вопрос о шаге («что тут делать», «ничего не понял», с эмоцией): предмет не назван — объясняется сам шаг, а не частность и без уточнений */
+const GENERAL=['что тут делать','что здесь надо сделать то','ничего не понял','вообще не понимаю что происходит','блин да что за шаг такой','зачем этот шаг','а это всё зачем','с чего тут начать то','объясни этот шаг','объясни нормально я туплю','как это делать','чё за фигня, не получается','я застрял','помоги с этим шагом','что от меня хотят','и чё дальше тут','не врубаюсь вообще','разжуй этот шаг','почему так сложно','как тут строить','что за построение на этом шаге','я запутался совсем','капец, ни черта не ясно','ну и как это чертить','расскажи что тут происходит','что мы тут ищем','зачем мы это делаем','да ёлки палки опять не сходится ничего','поясни ещё раз по-человечески','ваще не догоняю этот этап'];
+const whole=(x,a)=>{ const st=S.taskOf({id:'dng'+x.dz+'v'+x.v}).q.steps[x.k], c=A.card({site:{d:'ng'+x.dz,n:x.v}},x.k)||{}, X=st.x||{}, w=words(a), G=[]; for(let i=0;i+4<=w.length;i++) G.push(w.slice(i,i+4).join(' '));
+  const T=words([st.t,st.title].concat(X.goal,X.how,X.why,X.simple,X.check,['start','why','simple','from','check','compass','connect'].map(k=>c[k])).join(' . ')).join(' '); return G.some(g=>T.includes(g)); };
+if(!process.argv.includes('--report')) test('30 общих вопросов по ДЗ 2/4/5: ответ объясняет сам шаг',async()=>{ assert.equal(GENERAL.length,30); const V=[[2,1],[2,11],[2,23],[4,1],[4,13],[4,26],[5,3],[5,18],[5,24]], bad=[];
+  for(let i=0;i<GENERAL.length;i++){ const [dz,v]=V[i%V.length], n=S.taskOf({id:'dng'+dz+'v'+v}).q.steps.length, x={id:'g'+i,dz,v,k:(i*3+1)%n,q:GENERAL[i]}, a=await ask(x);
+    if(/^(Уточни|Да[,.]|Нет[,.]|Это было на шаге)/.test(a)||!whole(x,a)) bad.push(dz+' в.'+v+' шаг '+(x.k+1)+' «'+x.q+'» → '+a.slice(0,140)); }
+  assert.deepEqual(bad,[]); });

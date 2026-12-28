@@ -2,7 +2,7 @@
    координаты и числа — с условием и расчётом; действие словами — с текстом шага и типичными ошибками. Вердикт — в первой фразе; чего проверить нечем — честно говорим и просим прислать.
    verdict(claim, cx) → {v: true | false | null, text, used, j?, why} ; число ответа студенту не называем никогда. */
 'use strict';
-const CO=require('./coords');
+const CO=require('./coords'), MEAN=require('./mean');
 const F=require('./facts'), P=require('./parse');
 const {low,num,NUM}=F, uniq=a=>a.filter((x,i)=>a.indexOf(x)===i), bare=l=>l.replace(/[′″‴]/g,''), prj=l=>/″/.test(l)?2:/′/.test(l)?1:/‴/.test(l)?3:0;
 const memo=new Map();
@@ -61,6 +61,8 @@ function number(c,cx){ const {C,k,FX}=cx, st=FX.steps[k], v=Math.abs(c.v), near=
   if(!ok) for(let j=0;j<=k;j++) if(nums(j).some(a=>Math.abs(a)>=5&&near(a,0.6))){ ok=true; break; }
   if(!ok&&C.site) ok=(String(C.q.ansText||'').match(NUM)||[]).map(num).some(a=>Math.abs(a)>=5&&near(a,0.6));
   const chk=st.chk[0]||st.goal[0];
+  /* длины и углы на проекции искажены: «на чертеже ровно столько» числом расчёта не подтверждаем */
+  if(ok&&/чертеж|проекц|(^|\s)на\s+(план|фасад|π)/.test(low(c.text||cx.text))) return {v:null, j:k, text:'По числу на проекции «да» не скажу: длины и углы там искажаются. Сверь построением: '+lcf(chk), used:[chk], why:'число'};
   if(ok) return {v:true, j:k, text:'Да, верно, число сходится с расчётом. Для уверенности: '+lcf(chk), used:[chk], why:'число'};
   if(!sure) return {v:null, j:k, text:'По одному числу не скажу наверняка: в расчёте этого шага такого нет. Напиши, что именно ты мерил и на какой проекции, — тогда сверю. А пока проверь: '+lcf(chk), used:[chk], why:'число: нечем сверить'};
   const e=st.err[0]; return {v:false, j:k, text:'Нет, не сходится с расчётом. '+(e?'Частая причина на этом шаге: '+lcf(e):'')+' Проверь: '+lcf(chk), used:[e,chk].filter(Boolean), why:'число'}; }
@@ -74,7 +76,8 @@ const cue=/(а не|без|просто|прямо по|прямо на|сраз
 /* «Да» по совпадению слов — только если смысл не расходится: нет отрицания, фраза-опора — этого же шага, в ней есть все названные подписи,
    то же отношение (⟂ / ∥) и та же линия (сплошная / штриховая). Иначе ответ — «по словам не проверить»: зря похвалить хуже, чем переспросить. */
 const REL={p:/перпенд|под прям\S+ угл|⟂/, l:/паралл|вдоль|∥/, x:/пересеч|∩/}, LBL=/(?<![A-Za-zА-Яа-я0-9₀-₉])[A-Za-zℓ][₀-₉]*[′″]/g;
-function agrees(said,r,k){ const a=low(said), e=low(r.t||''); if(r.j!=null&&r.j!==k) return false; if(/(^|[^а-я])не(т)?(?![а-я])/.test(a)) return false; if(!r.t) return true;
+function agrees(said,r,k){ const a=low(said), e=low(r.t||''); if(r.j!=null&&r.j!==k) return false; if(r.t&&!MEAN.covers(said,r.t)) return false;
+  const pr=MEAN.parse(said).proj; if(pr&&r.t&&MEAN.parse(r.t).proj!==pr) return false; if(/(^|[^а-я])не(т)?(?![а-я])/.test(a)) return false; if(!r.t) return true;
   if(REL.p.test(a)&&!REL.p.test(e)||REL.l.test(a)&&!REL.l.test(e)) return false;
   if(REL.l.test(a)&&REL.p.test(e)&&!REL.p.test(a)&&!/паралл/.test(a)) return false;
   if(/сплошн/.test(a)&&/штрих/.test(e)&&!/(видим|снаружи|вне)/.test(a)) return false;
