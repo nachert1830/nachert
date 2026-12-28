@@ -294,7 +294,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(buttons){ const r=await turn0(inp), ai=r.ui&&r.ui.ask&&r.ui.ask.intent, fake={intent:IMAP[ai]||'other', fu:null, rep:false, strat:'plain', slots:{}, q:'', plan:{do:'delegate'}, cands:[]};
       const f=IN.finish(sid,fake,{text:r.text, do:r.ui&&r.ui.ask&&r.ui.ask.do||''},ictx(C,k)); return Object.assign(r,{intent:f.intent, reply_id:f.reply_id, suggest:f.suggest}); }
     /* живая речь — первой; не её вопрос (есть свой предмет, которого нет в шаге) — прежний путь, а если он не ответил — снова про шаг */
-    let ld=null, lm=null; if(LV){ try{ const tx=PII.scrub(text.slice(0,600)); lm=await liveMem(inp); ld=LV.understand(tx,C,k,lm); if(ld.act==='pass') ld=null; else { const r=await liveTurn(inp,ld,lm,false); if(r) return r; } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; ld=null; } }
+    let ld=null, lm=null; if(LV){ try{ const tx=PII.scrub(text.slice(0,600)); lm=await liveMem(inp); ld=LV.understand(tx,C,k,lm); if(ld.act==='pass'&&!LV.knows(tx,C,k)) ld=null; else { const r=await liveTurn(inp,ld,lm,false); if(r) return r; } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; ld=null; } }
     const viaLive=async()=>{ try{ return await liveTurn(inp,ld,lm,true); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return null; } };
     const cx=ictx(C,k), u=await IN.understand(sid,text,cx), d=IN.direct(sid,u,cx,'early');
     const mkDirect=d=>{ const decision_id=did(), f=IN.finish(sid,u,Object.assign({direct:true},d),cx), DO={refuse:'refuse', clarify:'clarify', direct:'unknown'}[d.do]||'unknown';
