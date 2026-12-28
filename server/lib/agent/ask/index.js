@@ -372,7 +372,24 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* ДЗ 3 (live/phase.js): ответ про высоту (x₁₄ ⟂ h′) на шагах других задач заменяется ответом с учётом шага */
   function phased(inp,r){ if(inp.pick||inp.topic||!inp.text||!r||!r.text) return r; const C=inp.C, k=inp.k|0, t=require('./live/phase').fix(C,k,PII.scrub(String(inp.text).slice(0,300)),r.text); if(!t) return r;
     r.text=t; if(r.ui){ r.ui.text=t; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(t,ictx(C,k).labels); } r.trace=Object.assign({},r.trace,{phase:1}); if(LV) LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,t); return r; }
-  async function turn(inp){ const r=phased(inp,await turn2(inp)); return LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text?parted(inp,r):r; }
+  /* разговор на несколько реплик (live/talk.js): реплика вслед — по предмету прошлой реплики и ответа. Без прошлого слой только запоминает */
+  const TALK=require('./live/talk'), talked=TALK.store();
+  async function turn(inp){ if(!LV||inp.pick||inp.topic||!inp.text) return phased(inp,await turn2(inp));
+    const C=inp.C, k=inp.k|0, sid=String(inp.sid||'anon'), key=LV.F.of(C).key+'|'+k, mem=inp.sid?talked.get(sid,key):null;
+    if(mem){ const t=TALK.lead(inp.text); if(t!==inp.text) inp=Object.assign({},inp,{text:t}); }
+    let r=phased(inp,await turn2(inp)); if(r&&r.text) r=parted(inp,r);
+    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(inp.sid) talked.put(sid,key,text,r.text,topic); }
+    return r; }
+  /* отказ в готовом, опрос, сверка, рассказ и ложная посылка сильнее разговора */
+  function spoken(inp,r,mem,text,key){ const a=r.ui&&r.ui.ask||{}, e=TALK.edge(inp.C,TALK.norm(text));
+    if(e){ r.text=e; r.trace=Object.assign({},r.trace,{talk2:'edge'}); LV.keep(String(inp.sid||'anon'),key,e); if(r.ui){ r.ui.text=e; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:'check', talk:'edge', yn:true}); } return null; }
+    if(!mem||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.retell!=null||LV.K.hf(text)) return null;
+    const C=inp.C, k=inp.k|0, got=TALK.answer({text, C, k, mem}); if(!got){ fresh(inp,r,mem,text,key); return null; }
+    const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text.replace(/\s+/g,' ').trim()) return null;
+    if(mem.L.some(x=>x.a===got.text)){ fresh(inp,r,mem,text,key); return got.topic; }   /* то же слово в слово не повторяем */
+    r.text=got.text; r.trace=Object.assign({},r.trace,{talk2:got.topic||1}); LV.keep(String(inp.sid||'anon'),key,got.text);
+    if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', talk:got.topic||'t'}); }
+    return got.topic; }
   /* деталь ДЗ 3–6 (live/part.js): вопрос об элементе варианта — линия, видимость, разрез, размер, точки, «вышло не так», порядок, переход. Паспорт снят с модели; нет в нём — null */
   /* прежний ответ не трогаем: вердикт («да / нет», «это ошибка», «так бывает»), сверка, рассказ, вопрос по предмету, отказ в готовом ответе.
      Заменяем только общую фразу и честное «не записано»; про вид линии таблица особых случаев «бывает и так и так» уступает паспорту */
@@ -389,6 +406,10 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       r.text=got.text; r.trace=Object.assign({},r.trace,{part:got.kind}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', part:got.kind}); } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  /* вопрос вслед, а ответ уже звучал в последних четырёх: честно сказать, что другого не записано, и спросить, где застрял. Вердикт «да / нет» оставляем */
+  function fresh(inp,r,mem,text,key){ const a=r.ui&&r.ui.ask||{}, said=mem.L.map(x=>x.a); if(a.yn!=null||r.trace&&r.trace.live&&r.trace.live.act==='re'||/^(Да|Нет)(?![а-яё])/.test(r.text)||!TALK.isFollowQ(TALK.norm(text))||/провер|повтор|еще раз|напомни|проще|не понял|непонят/.test(TALK.norm(text))) return;   /* просит то же самое — повторить можно */
+    const FW=require('./live/follow'); if(!FW.repeats(r.text,said,0.6)) return; const t=FW.stuck(said); r.text=t; r.trace=Object.assign({},r.trace,{talk2:'stuck'}); LV.keep(String(inp.sid||'anon'),key,t);
+    if(r.ui){ r.ui.text=t; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=[]; } }
   async function turn2(inp){ let sym=null, wi=null, od=null; if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp)||await premiseTurn(inp)||await coachTurn(inp)||await subjectTurn(inp); if(q) return q; sym=symptomOf(inp); od=oddOf(inp); wi=require('./live/whatif').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); if(od){ if(!od.strong&&(sym||wi)) od=null; else sym=wi=null; } }catch(e){ sym=null; wi=null; od=null; if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
     if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(retold(inp,r)) return r; if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); invite(inp,r);
