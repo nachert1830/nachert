@@ -347,7 +347,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* рассказ о своих действиях (live/retell.js): каждое действие сверяется отдельно. Одиночный готовый «да / нет» не трогаем */
   function retold(inp,r){ try{ const C=inp.C, k=inp.k|0, got=require('./live/retell').match(PII.scrub(String(inp.text).slice(0,600)),C,k); if(!got) return false;
-      if(got.n<2&&(got.v===null||/^(Да|Нет)(?![а-яё])/.test(r.text))) return false; const DO=got.v===null?'build':'check';
+      const was=/^Да(?![а-яё])/.test(r.text)?true:/^Нет(?![а-яё])/.test(r.text)?false:null;
+      if(got.soft?was!==false:got.n<2&&(got.v===null&&!(got.over&&was===false)||got.v===was)) return false; /* спор с прежним «да / нет» — за правилом шага: оно опознало каждое слово */ const DO=got.v===null?'build':'check';
       r.text=got.text; r.trace=Object.assign({},r.trace,{retell:got.parts}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:DO, intent:DO, retell:got.v}); } return true; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return false; } }
