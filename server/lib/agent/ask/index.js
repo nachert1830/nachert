@@ -380,7 +380,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(mem){ const t=TALK.lead(inp.text); if(t!==inp.text) inp=Object.assign({},inp,{text:t});
       /* реплика без предмета («а с фасада ее брать?») — подставляем предмет прошлой реплики (live/recall.js); свой ответ у talk.js — он точнее */
       try{ if(!TALK.answer({text:PII.scrub(String(inp.text).slice(0,300)), C, k, mem})){ const w=require('./live/recall').resolve(inp.text,mem); if(w) inp=Object.assign({},inp,{text:w}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
-    let r=phased(inp,await turn2(inp)); if(r&&r.text) r=parted(inp,r);
+    let r=phased(inp,await turn2(inp)); if(r&&r.text) r=passport(inp,parted(inp,r),mem);
     if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(inp.sid) talked.put(sid,key,text,r.text,topic); }
     return r; }
   /* отказ в готовом, опрос, сверка, рассказ и ложная посылка сильнее разговора */
@@ -408,6 +408,25 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{part:got.kind}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', part:got.kind}); } return r; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  /* задача тетради wng68–89 (live/wb.js): вопрос о шаге — форма линии, размер, способ, точки, посредник, видимость, проверка — из паспорта задачи.
+     Прежний вердикт, сверку, рассказ, вопрос по предмету и отказ в готовом не трогаем; отказ на «сколько решений / точек» снимаем. «Не записано» в паспорте
+     заменяет только общую фразу */
+  function passport(inp,r,mem){ try{ const C=inp.C, k=inp.k|0; if(!C.site) return r; const text=PII.scrub(String(inp.text).slice(0,300)); if(LV.K.hf(text)) return r;
+      const W=require('./live/wb'), got=W.match(text,C,k); if(!got||W.claim(text)) return r;
+      if(!W.generic(String(r.text||''),C)) return r; if(W.covers(r.text,got.text)) return r;
+      if(mem&&mem.L.some(x=>x.a===got.text)) return r;   /* это уже сказано — не повторяем */
+      const a=r.ui&&r.ui.ask||{}, was=String(r.text||''), no=a.do==='refuse'||a.intent==='answer';
+      /* «да / нет» по фактам сильнее, кроме ответа не о том: спросили про видимость, а вердикт про другое */
+      const stray=got.kind==='v'&&!/видн|видим|штрих|невидим/i.test(was);
+      if(a.quiz||a.premise||a.fact||a.retell!=null||r.trace&&(r.trace.retell||r.trace.quiz||r.trace.mind)||!stray&&(a.yn!=null||r.trace&&r.trace.yn!=null)) return r;
+      if(no&&!(got.num&&/решени|корн|(сколько|число)[^.]*точ|точ[^.]*сколько/.test(TALK.norm(text)))) return r;
+      if(got.weak&&!/Скажи, если расписать|Найди на чертеже|у меня не записано|не уверен|не знаю|Это было на шаге/.test(was)) return r;
+      const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
+      /* прежний ответ просил назвать правило для каждой точки — эту просьбу оставляем вслед за самой проверкой */
+      const said=got.kind==='c'&&/из какого правила получилась/.test(was)&&got.text.length<280?got.text+' И про каждую точку скажи, из какого правила она получилась.':got.text;
+      r.text=said; r.trace=Object.assign({},r.trace,{wb:got.kind}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,said);
+      if(r.ui){ r.ui.text=said; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(said,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:no?'build':a.intent, wb:got.kind}); } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* вопрос вслед, а ответ уже звучал в последних четырёх: честно сказать, что другого не записано, и спросить, где застрял. Вердикт «да / нет» оставляем */
   function fresh(inp,r,mem,text,key){ const a=r.ui&&r.ui.ask||{}, said=mem.L.map(x=>x.a); if(a.yn!=null||r.trace&&r.trace.live&&r.trace.live.act==='re'||/^(Да|Нет)(?![а-яё])/.test(r.text)||!TALK.isFollowQ(TALK.norm(text))||/почему|провер|повтор|еще раз|напомни|проще|не понял|непонят/.test(TALK.norm(text))) return;   /* просит то же самое — повторить можно */
