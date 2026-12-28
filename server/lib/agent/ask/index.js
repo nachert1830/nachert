@@ -334,7 +334,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* живая модель там, где правила ответили не о том (live/mind.js, AGENT_MIND); её провал — ответ правил без изменений */
   async function turn(inp){ let sym=null, wi=null; if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp)||await subjectTurn(inp); if(q) return q; sym=symptomOf(inp); wi=require('./live/whatif').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); }catch(e){ sym=null; wi=null; if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
-    if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); invite(inp,r);
+    if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(retold(inp,r)) return r; if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); invite(inp,r);
       if(sym){ const said=!/^Прямо «да» или «нет»/.test(r.text)&&(done&&r.trace.yn!=null||/^(Да|Нет)(?![а-яё])/.test(r.text)), clash=sym.v==='ok'&&/^Нет(?![а-яё])/.test(r.text)||(sym.v==='err'||sym.v==='dep')&&/^Да(?![а-яё])/.test(r.text); /* спорим с «да/нет» только на жалобу о своём листе: «плоскость режет по эллипсу?» — вопрос по факту, его не трогаем */
         if(!said||clash&&/получ|вышл|вышел|выход|вылез|вылаз|выскоч|ушл|уш[её]л|уехал|улет|у меня|оказал|ошиб|так и (надо|должно)|(^|[^а-яё])не($|[^а-яё])/i.test(inp.text)) try{ const a=await sym.answer(); if(a) return a; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
       /* вердикт по фактам не трогаем; кроме случая, когда «а можно / а если …» принят за утверждение и получил «нет», а таблица знает, что так можно */
@@ -345,6 +345,12 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       const m=await o.mind.say({text, C:inp.C, k:inp.k|0, mode:inp.mode, rung:Math.max(0,r.rung|0), prev:was, draft:r.text, sid:inp.sid, aiOk:inp.aiOk===true}); r.trace=Object.assign({},r.trace,{mind:{ok:!!m.ok, kind:m.kind||null, why:m.why||null, rub:m.rub||0, ms:m.ms|0}});
       if(!m.ok) return r; const DO={refuse:'refuse', off:'unknown', yes:'check', no:'check', cant:'check'}[m.kind]||'build'; r.text=m.text; if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:DO, mind:m.kind}); } LV.keep(sid,key,m.text); return r;
     }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  /* рассказ о своих действиях (live/retell.js): каждое действие сверяется отдельно. Одиночный готовый «да / нет» не трогаем */
+  function retold(inp,r){ try{ const C=inp.C, k=inp.k|0, got=require('./live/retell').match(PII.scrub(String(inp.text).slice(0,600)),C,k); if(!got) return false;
+      if(got.n<2&&(got.v===null||/^(Да|Нет)(?![а-яё])/.test(r.text))) return false; const DO=got.v===null?'build':'check';
+      r.text=got.text; r.trace=Object.assign({},r.trace,{retell:got.parts}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
+      if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:DO, intent:DO, retell:got.v}); } return true; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return false; } }
   /* «да / нет» по фактам шагов (live/yn.js): вердикт по записанному факту модель уже не переписывает */
   function judged(inp,r){ try{ const got=LV.yn(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,600))}),r); if(!got) return false; const C=inp.C, DO=got.v===null?'build':'check';
       r.text=got.text; r.trace=Object.assign({},r.trace,{yn:got.v});
