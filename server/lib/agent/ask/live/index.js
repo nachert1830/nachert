@@ -9,7 +9,7 @@
 const primes=t=>String(t||'').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+(?:(?:два|двойной|дважды|2)\s+штрих(?:а|ов)?|штрих\s+штрих)(?![а-яё])/gi,'$1″').replace(/(?<![A-Za-zА-Яа-яЁё])([A-Za-z][0-9₀-₉]?)[\s-]+штрих(?![а-яё])/gi,'$1′');
 const F=require('./facts'), P=require('./parse'), S=require('./say'), K=require('./check'), WAYS=require('./ways'), ACTS=require('./acts'), CMP=require('./compare'), SITE=require('./site'), M=require('../sw/middle'), CPTM=require('./terms'), RULES=require('../sw/rules');
 const TK=require('../../../../../new/mm/talk'), L=require('../../runtime/ladder');
-const CLAIM=require('./wbclaim'), DZF=require('./dzfacts'), FW=require('./follow');
+const CLAIM=require('./wbclaim'), DZF=require('./dzfacts'), FW=require('./follow'), ELEM=require('./elem'), WBP=require('./wbproj');
 const TTL=15*6e4, first=t=>F.sents(t)[0]||'';
 const dash=c=>{ const t=String(c.text||'').trim(); return c.title.replace(/\s*\(.*\)$/,'')+' — '+F.dot(S.lc(t)); };
 const short=t=>{ const s=S.lc(first(t)).replace(/[.!?…]+$/,'').replace(/^(.{16,}?):\s.*$/,'$1'); if(s.length<=90) return s; const c=s.slice(0,90).split(/[,:;—(]/); return (c.length>1&&c[0].length>=20?c[0]:s.slice(0,90).replace(/\s+\S*$/,'')).trim(); };
@@ -26,6 +26,22 @@ const PART_I={why:'why', goal:'why', how:'hint', what:'explain', chk:'hint', err
 
 /* create({now}) → {read, answer(inp, d, cx), weak, note}: cx — {mem, prev, p, attempted, labels} */
 function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.store(now);   /* последние тексты НАШИХ ответов ученику — для «не повторять подряд»; реплик студента здесь нет */
+  /* прямой ответ по таблицам (elem.js — инж. графика, wbproj.js — тетрадь) → {text, v, why} | null. Прошлый такой ответ помним, чтобы «а почему?» вслед было о нём же */
+  const told=new Map(), WHYQ=/^ ?(а |и |ну |но )?(почему|зачем|отчего|а чего)( |$)/, WHYW=/^(а|и|ну|но|почему|зачем|отчего|чего|так|же|именно|это|тут|там|не|нет|надо|нужно|их|его|ее|убирают|пунктиром|пунктир|штриховой|штриховыми|сплошной|сплошная|сплошными|основной|жирной|тонкой|волнистой|штрихпунктирной|окружность|окружностью|эллипс|точка|прямая|отрезок)$/;
+  function sure(inp){ const C=inp.C; if(!C.site) return null; const d=C.site.d, ig=/^(ig[3-6]|wb-ig)$/.test(d); if(!ig&&d!=='wb-ng') return null;
+    const key=String(inp.sid||'anon')+'|'+d+'.'+C.site.n, k=Math.max(0,Math.min(C.q.steps.length-1,inp.k|0)), x=told.get(key), prev=x&&x.k===k&&now()-x.t<TTL?x.r:null, text=String(inp.text||'').slice(0,300);
+    const q=require('./words').norm(text);
+    let r=null;
+    if(prev&&prev.why&&WHYQ.test(q)&&q.trim().split(' ').every(w=>WHYW.test(w))) r={text:prev.why, why:prev.why, v:null, fig:prev.fig};
+    if(!r){ r=ig?ELEM.reply(text,C):WBP.reply(text,C,k,prev);
+      /* прежняя карта шага уже отвечает на это (тот же вердикт; та же суть первой фразой) — её ответ не меняем; вердикты спорят — вердикта нет */
+      const old=r&&ACTS.reply(primes(text),C,k);
+      if(r&&old&&old.text){ if(r.v!=null&&old.v!=null&&old.v!==r.v) r={text:'Прямо «да» или «нет» здесь не скажу — проверь так. '+r.text.replace(/^(Да, верно|Нет, неверно): /,'').replace(/^./,c=>c.toUpperCase()), why:r.why, v:null};
+        else if(r.v!=null&&old.v===r.v){ told.set(key,{r, k, t:now()}); return null; }
+        else if(r.v==null&&r.key&&(r.need||ELEM.NEED[r.key])&&(r.need||ELEM.NEED[r.key]).test(first(old.text).toLowerCase())){ told.set(key,{r, k, t:now()}); return null; } } }
+    if(told.size>4000) told.delete(told.keys().next().value);
+    if(r) told.set(key,{r, k, t:now()}); else told.delete(key);
+    return r; }
   const lastText=(sid,key)=>{ const x=said.get(sid); return x&&x.key===key&&now()-x.t<TTL?x.L:[]; };
   function keep(sid,key,text){ const L0=lastText(sid,key); if(said.size>4000) said.delete(said.keys().next().value); said.set(sid,{key, t:now(), L:L0.concat(text).slice(-3)}); }
   const ownOf=(()=>{ const m=new Map(); return (C,FX)=>{ if(m.has(FX.key)) return m.get(FX.key); const s=new Set(); FX.steps.forEach(st=>F.low([st.title].concat(st.goal,st.why,st.chk,st.err,st.short,st.how).join(' ')).split(/[^а-я]+/).forEach(w=>{ if(w.length>=4) s.add(w.slice(0,6)); }));
@@ -69,7 +85,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
   /* ДЗ 1–5 начертательной: второй судья утверждений (wbclaim.js по фактам dzfacts.js) → {v, fact} | null */
   function judged(text,C,k){ if(!C.site||C.site.kind==='wb') return null; const X=DZF.of(C,k); return X?CLAIM.verdictDz(primes(text),X.facts,X.alias):null; }
   /* прежние правила отвечают первыми; судья — где вердикта не было; оба ответили и спорят — вердикта нет */
-  function answer(inp,d,cx,hard){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0)), r=answer0(inp,d,cx,hard), w=d.badStep?null:judged(d.src||d.t||d.q,C,k); if(!w) return r;
+  function answer(inp,d,cx,hard){ const C=inp.C, FX=F.of(C), k=Math.max(0,Math.min(FX.n-1,inp.k|0));
+    if(d.sure){ const s=d.sure, chk=s.v!=null; return {act:chk?'check':'step', part:chk?'chk':'why', j:k, do:chk?'check':'build', v:s.v, fact:1, text:s.text, leaks:[], lv:{a:'step', p:chk?'chk':'why', j:k, l:null, c:null, w:[], way:1}}; }
+    const r=answer0(inp,d,cx,hard), w=d.badStep?null:judged(d.src||d.t||d.q,C,k); if(!w) return r;
     const said=r&&/^(Да|Нет)(?![а-яё])/i.exec(r.text); if(said&&(said[1].toLowerCase()==='да')===w.v) return r;
     const t=said?'Прямо «да» или «нет» здесь не скажу — сверь с самим шагом. '+S.take(FX.steps[k].goal,1,300).join(' '):(w.v?'Да, верно. ':'Нет, неверно. ')+w.fact.t;
     const g=M.guard(t,C,k,{steps:[{j:k, when:'now', rung:1, why:[said?FX.steps[k].goal[0]:w.fact.t]}], concept:null},inp.mode==='watch'?'watch':'try'); if(!g.text) return r;
@@ -207,5 +225,5 @@ function create(o){ o=o||{}; const now=o.now||Date.now, said=new Map(), hist=FW.
   /* ответ прежнего пути — без служебных меток «Это текущий шаг 2. Коротко: … Как: …» */
   const polish=t=>String(t||'').replace(/(^|[.!?]\s+)Это текущий шаг \d+\.\s*/g,'$1').replace(/Это шаг (\d+) — он уже пройден\.\s*/g,'Это было на шаге $1. ').replace(/(^|[.!?]\s+)(Коротко|Идея|Как|Проще говоря):\s+(\S)/g,(m,a,b,c)=>a+F.cap(c)).replace(/(^|[.!?]\s+)Почему:\s+(\S)/g,(m,a,c)=>a+F.cap(c)).trim();
   const knows=(text,C,k)=>!!CMP.answer(text)||!!SITE.answer(text)||!!ACTS.reply(primes(text),C,k)||!!judged(text,C,k);
-  return {talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
+  return {sure, talk, ownLetters, noVerdict, knows, polish, understand, answer, weak, keep, lastText, PART_I, F, P, S, K}; }
 module.exports={create};

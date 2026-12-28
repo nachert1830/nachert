@@ -291,7 +291,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(!m.ok) return r; const DO={refuse:'refuse', off:'unknown', yes:'check', no:'check', cant:'check'}[m.kind]||'build'; r.text=m.text; if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:DO, mind:m.kind}); } LV.keep(sid,key,m.text); return r;
     }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* разговор: реплика вслед и запрет повтора (live/follow.js) — поверх ответа любого пути */
-  function converse(inp,r){ try{ const C=inp.C, k=inp.k|0, a=LV.talk(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,600))}),r); const t=LV.ownLetters(LV.noVerdict(a?a.text:r.text,String(inp.text)),C); if(t===r.text) return;
+  function converse(inp,r){ try{ const C=inp.C, k=inp.k|0, a=LV.talk(Object.assign({},inp,{text:PII.scrub(String(inp.text).slice(0,600))}),r); if(r.trace&&r.trace.live&&r.trace.live.sure) return;   /* прямой ответ разговором не переписываем */
+      const t=LV.ownLetters(LV.noVerdict(a?a.text:r.text,String(inp.text)),C); if(t===r.text) return;
       r.text=t; if(a){ const vis=ictx(C,k).labels; LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,t); r.trace=Object.assign({},r.trace,{talk:a.kind||'alt'});
         if(r.ui){ r.ui.ask=Object.assign({},r.ui.ask,{do:'build', talk:a.kind||'alt'}); r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(t,vis); } }
       if(r.ui) r.ui.text=t; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
@@ -299,6 +300,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const buttons=!text||inp.pick||inp.topic;
     if(buttons){ const r=await turn0(inp), ai=r.ui&&r.ui.ask&&r.ui.ask.intent, fake={intent:IMAP[ai]||'other', fu:null, rep:false, strat:'plain', slots:{}, q:'', plan:{do:'delegate'}, cands:[]};
       const f=IN.finish(sid,fake,{text:r.text, do:r.ui&&r.ui.ask&&r.ui.ask.do||''},ictx(C,k)); return Object.assign(r,{intent:f.intent, reply_id:f.reply_id, suggest:f.suggest}); }
+    /* прямой ответ по таблицам варианта и правил (live/elem.js, live/wbproj.js) — раньше пересказа шага */
+    if(LV){ try{ const got=LV.sure(Object.assign({},inp,{text:PII.scrub(text.slice(0,600))})); if(got){ const r=await liveTurn(inp,{act:'step', sure:got, angry:false},null,false); if(r){ r.trace.live.sure=1; return r; } } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     /* живая речь — первой; не её вопрос (есть свой предмет, которого нет в шаге) — прежний путь, а если он не ответил — снова про шаг */
     let ld=null, lm=null; if(LV){ try{ const tx=PII.scrub(text.slice(0,600)); lm=await liveMem(inp); ld=LV.understand(tx,C,k,lm); if(ld.act==='pass'&&!LV.knows(tx,C,k)) ld=null; else { const r=await liveTurn(inp,ld,lm,false); if(r) return r; } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; ld=null; } }
     const viaLive=async()=>{ try{ return await liveTurn(inp,ld,lm,true); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return null; } };
