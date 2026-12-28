@@ -337,6 +337,8 @@ function match(text,C,k){ const raw=String(text||''); if(!C||!C.q||!C.q.steps[k]
   for(const x of J) if(x.v==='unk'&&parts.length>1&&[...x.fr.tags].some(t=>/^(to:|seg:|h$|f$|n$|t$|x14$|x45$|vl$|hatchv$|hid$|vis$|horp$|frp$|sphere$)/.test(t))){ const y=YN.judge(x.p,C,k); if(y){ x.v=y.v?'ok':'bad'; if(!y.v){ x.why='по шагу это не так'; x.fix=y.fact.t.replace(/[.\s]+$/,''); } } }
   /* «…, получил две окружности» — а другой посредник окружностей на обоих телах не даёт */
   if(/(?<![а-я])(?:две|2|обе) окружност/i.test(src)) for(const x of J) if(x.v==='alt'){ x.v='bad'; x.why='двух окружностей такая плоскость здесь не даст'; x.fix=x.alt; }
+  /* ДЗ 3: «S₄… высоту взял с фасада» на шагах π₅ — это про π₄, где так и делают: правилом π₅ не судим */
+  if(C.site&&C.site.d==='ng3'&&/x\s?14|x₁₄|[a-z][₄4](?![0-9])|π\s?[4₄]|пи\s?4/i.test(raw)&&!/x\s?45|x₄₅|[a-z][₅5](?![0-9])|π\s?[5₅]|пи\s?5/i.test(raw)) for(const x of J) if(x.v==='bad'&&/^на π₅/.test(x.why||'')) x.v='unk';
   const ok=J.filter(x=>x.v==='ok'), bad=J.filter(x=>x.v==='bad'), later=J.filter(x=>x.v==='later'), unk=J.filter(x=>x.v==='unk'), alt=J.filter(x=>x.v==='alt');
   if(!ok.length&&!bad.length&&!later.length&&!alt.length){ if(J.every(x=>x.v==='skip'&&x.fr.tags.size)) return {v:null, soft:true, n:J.length, parts:J.map(x=>x.v), text:'По словам ошибки не вижу, но и подтвердить не могу: сказано, что построено, а не как. Проверь так: '+checkOf(C,k)}; return null; }
   /* n — действий с содержанием: «…, пойдёт?» — не второе действие */
