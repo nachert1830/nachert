@@ -359,16 +359,17 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     return {text:got.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'concept', decision:'coach', conf:1, do:DO, why:'coach:'+got.kind, topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, coach:got.kind, leaks:[]}}; }
   /* живая модель там, где правила ответили не о том (live/mind.js, AGENT_MIND); её провал — ответ правил без изменений */
   /* ложная посылка (live/premise.js): спрошен предмет, которого в этой задаче нет нигде, — сказать это первой фразой, а не отвечать о другом */
-  async function premiseTurn(inp){ const C=inp.C, k=inp.k|0, sid=inp.sid, text=PII.scrub(String(inp.text).slice(0,300)), got=require('./live/premise').match(text,C,k); if(!got||LV.K.hf(text)) return null;
+  async function factTurn(inp){ return premiseTurn(inp,()=>{ const x=require('./live/plainfact').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); return x&&{text:x.text, fact:x.id}; }); }
+  async function premiseTurn(inp,src){ const C=inp.C, k=inp.k|0, sid=inp.sid, text=PII.scrub(String(inp.text).slice(0,300)), got=src?src():require('./live/premise').match(text,C,k); if(!got||LV.K.hf(text)) return null;
     const F=X.facts(C,k), cx=await ctxOf(sid,C,k,F), rung=Math.max(0,cx.prev), g=L.guard(got.text,Object.assign({},L.permit(C,k,rung,{mode:'try'}),{hidden:[]}),{});
     if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return null;
     const decision_id=did(), DO='check', u={intent:'check', fu:null, rep:false, strat:'plain', slots:{}, q:String(inp.text), plan:null, cands:[]}, f=IN.finish(sid||'anon',u,{direct:true, text:got.text, regen:()=>({text:got.text, variants:[]})},ictx(C,k));
     const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:got.text, hl:UI.marks(got.text,ictx(C,k).labels)});
     ui.buttons=[LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))],'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
-    ui.ask={intent:'check', do:DO, conf:1, topic:null, premise:got.miss};
+    ui.ask={intent:'check', do:DO, conf:1, topic:null}; if(got.fact) ui.ask.fact=got.fact; else ui.ask.premise=got.miss;
     LV.keep(String(sid||'anon'),LV.F.of(C).key+'|'+k,got.text); if(memo&&sid) await memo.put(sid,C,k,{j:null, do:'t3'});
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'check', do:'check', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
-    return {text:got.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'check', decision:'premise', conf:1, do:DO, why:'premise:'+got.miss, topic:null}, leaks:[]}}; }
+    return {text:got.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'check', decision:got.fact?'fact':'premise', conf:1, do:DO, why:(got.fact?'fact:'+got.fact:'premise:'+got.miss), topic:null}, leaks:[]}}; }
   /* ДЗ 3 (live/phase.js): ответ про высоту (x₁₄ ⟂ h′) на шагах других задач заменяется ответом с учётом шага */
   function phased(inp,r){ if(inp.pick||inp.topic||!inp.text||!r||!r.text) return r; const C=inp.C, k=inp.k|0, t=require('./live/phase').fix(C,k,PII.scrub(String(inp.text).slice(0,300)),r.text); if(!t) return r;
     r.text=t; if(r.ui){ r.ui.text=t; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(t,ictx(C,k).labels); } r.trace=Object.assign({},r.trace,{phase:1}); if(LV) LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,t); return r; }
@@ -376,14 +377,16 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   const TALK=require('./live/talk'), talked=TALK.store();
   async function turn(inp){ if(!LV||inp.pick||inp.topic||!inp.text) return phased(inp,await turn2(inp));
     const C=inp.C, k=inp.k|0, sid=String(inp.sid||'anon'), key=LV.F.of(C).key+'|'+k, mem=inp.sid?talked.get(sid,key):null;
-    if(mem){ const t=TALK.lead(inp.text); if(t!==inp.text) inp=Object.assign({},inp,{text:t}); }
+    if(mem){ const t=TALK.lead(inp.text); if(t!==inp.text) inp=Object.assign({},inp,{text:t});
+      /* реплика без предмета («а с фасада ее брать?») — подставляем предмет прошлой реплики (live/recall.js); свой ответ у talk.js — он точнее */
+      try{ if(!TALK.answer({text:PII.scrub(String(inp.text).slice(0,300)), C, k, mem})){ const w=require('./live/recall').resolve(inp.text,mem); if(w) inp=Object.assign({},inp,{text:w}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     let r=phased(inp,await turn2(inp)); if(r&&r.text) r=parted(inp,r);
     if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(inp.sid) talked.put(sid,key,text,r.text,topic); }
     return r; }
   /* отказ в готовом, опрос, сверка, рассказ и ложная посылка сильнее разговора */
   function spoken(inp,r,mem,text,key){ const a=r.ui&&r.ui.ask||{}, e=TALK.edge(inp.C,TALK.norm(text));
     if(e){ r.text=e; r.trace=Object.assign({},r.trace,{talk2:'edge'}); LV.keep(String(inp.sid||'anon'),key,e); if(r.ui){ r.ui.text=e; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:'check', talk:'edge', yn:true}); } return null; }
-    if(!mem||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.retell!=null||LV.K.hf(text)) return null;
+    if(!mem||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.fact||a.retell!=null||LV.K.hf(text)) return null;
     const C=inp.C, k=inp.k|0, got=TALK.answer({text, C, k, mem}); if(!got){ fresh(inp,r,mem,text,key); return null; }
     const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text.replace(/\s+/g,' ').trim()) return null;
     if(mem.L.some(x=>x.a===got.text)){ fresh(inp,r,mem,text,key); return got.topic; }   /* то же слово в слово не повторяем */
@@ -394,7 +397,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* прежний ответ не трогаем: вердикт («да / нет», «это ошибка», «так бывает»), сверка, рассказ, вопрос по предмету, отказ в готовом ответе.
      Заменяем только общую фразу и честное «не записано»; про вид линии таблица особых случаев «бывает и так и так» уступает паспорту */
   function keeps(r,got){ const a=r.ui&&r.ui.ask||{}, t=String(r.text||''); if(got.force&&a.do!=='refuse'&&!a.quiz&&!a.premise&&a.retell==null&&!/^(Да|Нет)(?![а-яё])/.test(t)) return false;
-    if(a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.retell!=null||a.yn!=null||r.trace&&(r.trace.retell||r.trace.yn!=null||r.trace.quiz||r.trace.mind)) return true;
+    if(a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.fact||a.retell!=null||a.yn!=null||r.trace&&(r.trace.retell||r.trace.yn!=null||r.trace.quiz||r.trace.mind)) return true;
     /* прежний ответ уже назвал сам элемент («Это пирамидальное отверстие», «вырез K — треугольник») — он точнее */
     if(/^Это (?!ошибка|было|будет)\S+|^На главном виде вырез K — |^На любом виде полость не видно/.test(t)) return true;
     if(/не записано|не уверен|не знаю, что ответить/.test(t)) return false;
@@ -407,10 +410,10 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', part:got.kind}); } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* вопрос вслед, а ответ уже звучал в последних четырёх: честно сказать, что другого не записано, и спросить, где застрял. Вердикт «да / нет» оставляем */
-  function fresh(inp,r,mem,text,key){ const a=r.ui&&r.ui.ask||{}, said=mem.L.map(x=>x.a); if(a.yn!=null||r.trace&&r.trace.live&&r.trace.live.act==='re'||/^(Да|Нет)(?![а-яё])/.test(r.text)||!TALK.isFollowQ(TALK.norm(text))||/провер|повтор|еще раз|напомни|проще|не понял|непонят/.test(TALK.norm(text))) return;   /* просит то же самое — повторить можно */
-    const FW=require('./live/follow'); if(!FW.repeats(r.text,said,0.6)) return; const t=FW.stuck(said); r.text=t; r.trace=Object.assign({},r.trace,{talk2:'stuck'}); LV.keep(String(inp.sid||'anon'),key,t);
+  function fresh(inp,r,mem,text,key){ const a=r.ui&&r.ui.ask||{}, said=mem.L.map(x=>x.a); if(a.yn!=null||r.trace&&r.trace.live&&r.trace.live.act==='re'||/^(Да|Нет)(?![а-яё])/.test(r.text)||!TALK.isFollowQ(TALK.norm(text))||/почему|провер|повтор|еще раз|напомни|проще|не понял|непонят/.test(TALK.norm(text))) return;   /* просит то же самое — повторить можно */
+    const FW=require('./live/follow'); if(!FW.repeats(r.text,said,0.8)||require('./live/recall').own(text)) return;   /* назвал предмет сам («а длину как отложить?») — ответ по делу лучше отговорки */ const t=FW.stuck(said); r.text=t; r.trace=Object.assign({},r.trace,{talk2:'stuck'}); LV.keep(String(inp.sid||'anon'),key,t);
     if(r.ui){ r.ui.text=t; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=[]; } }
-  async function turn2(inp){ let sym=null, wi=null, od=null; if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp)||await premiseTurn(inp)||await coachTurn(inp)||await subjectTurn(inp); if(q) return q; sym=symptomOf(inp); od=oddOf(inp); wi=require('./live/whatif').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); if(od){ if(!od.strong&&(sym||wi)) od=null; else sym=wi=null; } }catch(e){ sym=null; wi=null; od=null; if(process.env.AGENT_LIVE_DEBUG) throw e; } }
+  async function turn2(inp){ let sym=null, wi=null, od=null; if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp)||await premiseTurn(inp)||await factTurn(inp)||await coachTurn(inp)||await subjectTurn(inp); if(q) return q; sym=symptomOf(inp); od=oddOf(inp); wi=require('./live/whatif').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); if(od){ if(!od.strong&&(sym||wi)) od=null; else sym=wi=null; } }catch(e){ sym=null; wi=null; od=null; if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
     if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(retold(inp,r)) return r; if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); invite(inp,r);
       if(sym){ const said=!/^Прямо «да» или «нет»/.test(r.text)&&(done&&r.trace.yn!=null||/^(Да|Нет)(?![а-яё])/.test(r.text)), clash=sym.v==='ok'&&/^Нет(?![а-яё])/.test(r.text)||(sym.v==='err'||sym.v==='dep')&&/^Да(?![а-яё])/.test(r.text); /* спорим с «да/нет» только на жалобу о своём листе: «плоскость режет по эллипсу?» — вопрос по факту, его не трогаем */
