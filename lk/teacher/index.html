@@ -28,6 +28,8 @@ label.cons{display:flex;gap:10px;align-items:flex-start;margin:12px 0} label.con
 ul{padding-left:20px;margin:6px 0} li{margin:4px 0}
 .code{font:700 22px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em}
 .hid{color:var(--mut);font-style:italic;font-size:14px}
+.sem h3{margin-top:0} .sem p{margin:6px 0} .sem a{display:inline-flex;align-items:center;min-height:44px}
+.wk-t table{table-layout:fixed;font-size:13px} .wk-t th,.wk-t td{padding:6px 2px;text-align:right;white-space:normal} .wk-t :is(th,td):first-child{text-align:left}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .kpi{background:var(--surf2);border-radius:12px;padding:10px} .kpi b{display:block;font-size:22px} .kpi span{color:var(--mut);font-size:13px}
 .topics{display:grid;gap:8px}
@@ -147,17 +149,26 @@ function req(m,p,b,raw){
     if(raw&&r.ok) return r.blob();
     return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e=new Error(j.error||('Ошибка '+r.status)); e.status=r.status; e.data=j; throw e; } return j; }); }); }
 function view(h){ $app.innerHTML=h; }
-function needLogin(){ view('<h1>Нужно войти</h1><p class="lead">Войдите в кабинет и вернитесь по этой же ссылке.</p><a class="btn pri" href="../#/login">Войти</a>'); }
-function off(){ view('<h1>Панель пока не включена</h1><p class="lead">Эта возможность ещё не открыта. Если вам дали ссылку, напишите автору курса.</p>'); }
+function needLogin(old){
+  if(old&&!demo){ try{ localStorage.removeItem('lk_tok'); }catch(e){} }
+  view('<h1>'+(old?'Вход устарел':'Нужно войти')+'</h1><p class="lead">'+(old?'Войдите в кабинет ещё раз':'Войдите в кабинет')+' и вернитесь по этой же ссылке.</p><div class="row"><a class="btn pri" href="../#/login">Войти</a><button class="btn" id="again">Я вошёл — проверить</button></div>');
+  document.getElementById('again').onclick=function(){ location.reload(); }; }
+function off(){ view('<h1>Панель пока не включена</h1><p class="lead">Эта возможность ещё не открыта. Если вам дали ссылку, напишите автору курса.</p><div class="row"><a class="btn pri" href="../">В кабинет</a><button class="btn" id="again">Проверить ещё раз</button></div>');
+  document.getElementById('again').onclick=function(){ view('<p class="mut" role="status">Загрузка…</p>'); route(); }; }
+function errText(e){ return e&&e.status?e.message:'Нет связи с сервером. Проверьте интернет и нажмите ещё раз.'; }
+// Ошибка кнопки: пишем рядом с ней, экран не заменяем.
+function oops(id,e){ if(e&&e.status===401) return needLogin(true); var el=document.getElementById(id); if(el) el.innerHTML='<span class="err" role="alert">'+esc(errText(e))+'</span>'; }
 // Повторяем чтение, чтобы не отправить сообщение или команду дважды.
 function retry(el,e,read){
   el.innerHTML='<p role="alert" class="err">'+esc(e&&e.status?e.message:'Не удалось загрузить данные. Проверьте соединение.')+'</p><button class="btn">Повторить</button>';
   el.querySelector('button').onclick=function(){ el.innerHTML='<p class="mut" role="status">Загрузка…</p>'; read(); };
 }
-function fail(e){ if(e&&e.status===401) return needLogin(); if(e&&e.status===404&&/Нет такого запроса/.test(e.message)) return off(); retry($app,e,route); }
+function fail(e){ if(e&&e.status===401) return needLogin(true); if(e&&e.status===404&&/Нет такого запроса/.test(e.message)) return off(); retry($app,e,route); }
 if(!demo&&!API){ view('<p class="err">Кабинет не подключён к серверу.</p>'); return; }
 var CLS={explain:'объясни',why:'почему',hint:'подсказка',check:'проверь меня',compare:'сравни',where:'где я',define:'определение',confused:'запутался',give:'дай ответ',answer:'дай ответ',meta:'о наставнике',off:'не по теме',greet:'приветствие',other:'другое',lost:'потерялся',show:'покажи',site:'о сайте'};
-function C(c,fmt){ return !c||c.hidden?'<span class="hid">мало данных</span>':esc(fmt?fmt(c.v):c.v); }
+function C(c,fmt){ return !c||c.hidden?'<span class="hid">мало данных</span>':esc(fmt?fmt(c.v):String(c.v).replace('.',',')); }
+function dm(d){ return String(d).slice(8,10)+'.'+String(d).slice(5,7); }
+function msk(t){ return new Date(t).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).replace(' в ',', ')+', МСК'; }
 var pct=function(v){ return Math.round(v*100)+'%'; };
 function when(t){ try{ return new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 
@@ -190,14 +201,19 @@ function join(code){ if(!tok()) return needLogin();
     go.onclick=function(){ go.disabled=true; var lid=ls('lab_id'), named=!!(nm&&nm.checked);
       req('POST','/api/group/join',{code:code,consent:cb.checked===true,cv:p.cv,named:named,nv:named?p.nv:undefined,lid:/^[a-z0-9]{16}$/.test(lid||'')?lid:undefined})
       .then(function(){ if(location.hash==='#group') route(); else location.hash='#group'; }).catch(function(e){ go.disabled=false; document.getElementById('msg').innerHTML='<span class="err">'+esc(e.message)+'</span>'; }); };
-  }).catch(fail); }
+  }).catch(function(e){ if(!e||e.status!==404||!/Код группы/.test(e.message)) return fail(e);
+    view('<h1>Код не подошёл</h1><p class="lead">'+esc(e.message)+'</p>'+codeForm()); bindCode(); }); }
+function codeForm(){ return '<div class="row"><input type="text" id="code" aria-label="Код группы" placeholder="Код из 8 знаков" maxlength="8" autocapitalize="characters"><button class="btn pri" id="go">Дальше</button></div><p id="codeMsg" role="status"></p>'; }
+function bindCode(){ document.getElementById('go').onclick=function(){ var c=document.getElementById('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length!==8){ document.getElementById('codeMsg').textContent='В коде 8 букв и цифр. Проверьте, всё ли введено.'; return; }
+  if(location.hash==='#join/'+c) route(); else location.hash='#join/'+c; }; }
 
 /* ── студент: моя группа, поимённый вид, сообщения ── */
 function myGroup(){ if(!tok()) return needLogin();
   req('GET','/api/group/me').then(function(m){ var lid=ls('lab_id');
     if(m.group&&/^[a-z0-9]{16}$/.test(lid||'')) req('POST','/api/group/lid',{lid:lid}).catch(function(){});
-    if(!m.group){ view('<h1>Вы не в группе</h1><p class="lead">Чтобы вступить, откройте ссылку с кодом от преподавателя или введите код.</p><div class="row"><input type="text" id="code" aria-label="Код группы" placeholder="Код группы" maxlength="8" autocapitalize="characters"><button class="btn pri" id="go">Дальше</button></div>');
-      document.getElementById('go').onclick=function(){ var c=document.getElementById('code').value.toUpperCase().replace(/[^A-Z0-9]/g,''); if(c.length===8){ location.hash='#join/'+c; } }; return; }
+    if(!m.group){ view('<h1>Вы не в группе</h1><p class="lead">Чтобы вступить, откройте ссылку с кодом от преподавателя или введите код.</p>'+codeForm()
+      +'<p class="mut">Вы преподаватель и ждали панель? Значит, вход выполнен другим аккаунтом или доступ ещё не выдан: напишите автору курса.</p>'); bindCode(); return; }
     var nm=m.group.named;
     view('<h1>Группа «'+esc(m.group.name)+'»</h1><p class="lead">Вы в группе с '+esc(when(m.group.since))+'.</p>'
       +(m.group.ctrl?'<p><span class="pill on">Идёт контрольная</span> подсказки ИИ и сообщения преподавателю выключены до '+esc(when(m.group.ctrl.to))+'</p>':'')
@@ -295,16 +311,18 @@ function firstGroup(){
     byId('inviteNote').hidden=true;
     byId('invite').hidden=false;
     var letter=byId('letter'), status=byId('copyStatus');
-    // В приглашение не переносим параметры страницы преподавателя.
-    var link=location.origin+location.pathname+'#join/'+g.code;
-    letter.value='Присоединяйся к группе «'+g.name+'». Открой ссылку и войди в кабинет.\n'+link+'\nКод группы — '+g.code+'. Прочитай, какие данные видит преподаватель, и подтверди вступление, если согласен. Поимённый просмотр можно разрешить отдельно, по желанию.';
-    byId('copy').onclick=async function(){
-      try{ await navigator.clipboard.writeText(letter.value); status.textContent='Текст скопирован.'; }
-      catch(e){ letter.focus(); letter.select(); status.textContent='Текст выделен. Скопируйте его через меню устройства.'; }
-    };
+    letter.value=inviteText(g);
+    byId('copy').onclick=function(){ copyText(letter,status); };
     byId('finish').onclick=function(){ teacher(); };
     byId('createdCode').focus();
   };
+}
+
+// В приглашение не переносим параметры страницы преподавателя.
+function inviteText(g){ return 'Присоединяйся к группе «'+g.name+'». Открой ссылку и войди в кабинет.\n'+location.origin+location.pathname+'#join/'+g.code+'\nКод группы — '+g.code+'. Прочитай, какие данные видит преподаватель, и подтверди вступление, если согласен. Поимённый просмотр можно разрешить отдельно, по желанию.'; }
+async function copyText(area,status){
+  try{ await navigator.clipboard.writeText(area.value); status.textContent='Текст скопирован.'; }
+  catch(e){ area.hidden=false; area.focus(); area.select(); status.textContent='Текст выделен. Скопируйте его через меню устройства.'; }
 }
 
 /* ── преподаватель ── */
@@ -317,10 +335,11 @@ function teacher(){ if(!tok()) return needLogin();
     if(!CUR||!gs.some(function(g){ return g.gid===CUR; })) CUR=gs[gs.length-1].gid;
     view('<h1>Панель преподавателя</h1><p class="lead">Сводка — только числа по группе (ячейка, где меньше '+m.k+' студентов, скрыта). Поимённо — только студенты, которые сами это разрешили. Каждый просмотр и сообщение записываются в журнал доступа.</p>'
       +'<div class="card"><div class="row">'+(gs.length?'<select id="gsel" aria-label="Группа">'+gs.map(function(g){ return '<option value="'+esc(g.gid)+'"'+(g.gid===CUR?' selected':'')+'>'+esc(g.name)+(g.unread?' ('+g.unread+')':'')+'</option>'; }).join('')+'</select>':'<span class="mut">Групп пока нет.</span>')
-      +'<input type="text" id="gname" aria-label="Название новой группы" placeholder="Новая группа, напр. ИУ7-11Б" maxlength="60"><button class="btn" id="gnew">Создать код</button></div></div>'
+      +'<input type="text" id="gname" aria-label="Название новой группы" placeholder="Новая группа, напр. ИУ7-11Б" maxlength="60"><button class="btn" id="gnew">Создать код</button></div><div id="gmsg" role="status"></div></div>'
       +'<div id="ginfo"></div><div class="tabs" role="tablist" aria-label="Раздел группы" id="tabs"></div><div role="tabpanel" id="panel" tabindex="0"></div>');
-    document.getElementById('gnew').onclick=function(){ var n=document.getElementById('gname').value.trim(); if(!n) return;
-      req('POST','/api/teacher/groups',{name:n}).then(function(r){ CUR=r.group.gid; teacher(); }).catch(fail); };
+    document.getElementById('gnew').onclick=function(){ var n=document.getElementById('gname').value.trim();
+      if(!n){ document.getElementById('gmsg').textContent='Укажите название группы.'; return; }
+      req('POST','/api/teacher/groups',{name:n}).then(function(r){ CUR=r.group.gid; teacher(); }).catch(function(e){ oops('gmsg',e); }); };
     var sel=document.getElementById('gsel'); if(sel) sel.onchange=function(){ CUR=sel.value; RO=null; groupInfo(); tabs(); show(); };
     if(CUR){ groupInfo(); tabs(); show(); }
   }).catch(fail); }
@@ -345,17 +364,25 @@ function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('
   var story=demo&&window.teacherDemo.summary(CUR);
   var h=(story?'<p class="card">'+esc(story)+'</p>':'')+'<div class="card"><div class="row" style="justify-content:space-between"><div><div class="mut">Код группы</div><div class="code">'+esc(g.code)+'</div></div>'
     +'<div><div class="mut">Вступили с согласием</div><b>'+g.members+'</b></div><div><div class="mut">Поимённо</div><b>'+(g.named||0)+'</b></div></div>'
-    +'<p class="mut" style="word-break:break-all">Ссылка для студентов: <a href="'+esc(link)+'">'+esc(link)+'</a></p>';
+    +'<p class="mut" style="word-break:break-all">Ссылка для студентов: <a href="'+esc(link)+'">'+esc(link)+'</a></p>'
+    +'<div class="row"><button class="btn" id="icopy">Скопировать приглашение</button><span id="istatus" role="status"></span></div><textarea id="iletter" rows="6" readonly hidden aria-label="Текст приглашения"></textarea>';
   if(ME.ctrl){ h+='<h3>Режим РК — подсказки ИИ и сообщения выключены на время контрольной</h3>'
-    +(c?'<p><span class="pill'+(c.active?' on':'')+'">'+(c.active?'Идёт':'Запланирован')+'</span> '+esc(when(c.from))+' — '+esc(when(c.to))+' <button class="btn" id="coff">Выключить</button></p>':'')
-    +'<div class="row"><label class="mut">Начало <input type="datetime-local" id="cfrom"></label><label class="mut">Минут <input type="number" id="cmin" value="90" min="10" max="360" style="width:90px"></label><button class="btn warn" id="con">Включить</button></div>'; }
+    +(c?'<p><span class="pill'+(c.active?' on':'')+'">'+(c.active?'Идёт':'Запланирован')+'</span> '+esc(msk(c.from))+' — '+esc(msk(c.to))+' <button class="btn" id="coff">Выключить</button></p>':'')
+    +'<div class="row"><label class="mut">Начало <input type="datetime-local" id="cfrom"></label><label class="mut">Минут <input type="number" id="cmin" value="90" min="10" max="360" style="width:90px"></label><button class="btn warn" id="con">Включить</button></div><p class="mut" id="cwhen"></p><div id="cmsg-rk" role="status"></div>'; }
   h+=ownSetting(g)+'</div>';
   document.getElementById('ginfo').innerHTML=h;
   bindOwn(g);
-  if(ME.ctrl){ var on=document.getElementById('con'), offB=document.getElementById('coff');
-    on.onclick=function(){ var f=document.getElementById('cfrom').value, from=f?new Date(f).getTime():0, m=+document.getElementById('cmin').value;
-      if(!confirm('Выключить подсказки ИИ и сообщения для группы на '+m+' мин?')) return; req('POST','/api/teacher/ctrl',{gid:CUR,from:from||undefined,minutes:m}).then(teacher).catch(fail); };
-    if(offB) offB.onclick=function(){ req('POST','/api/teacher/ctrl',{gid:CUR,off:true}).then(teacher).catch(fail); }; } }
+  var area=document.getElementById('iletter'); area.value=inviteText(g);
+  document.getElementById('icopy').onclick=function(){ copyText(area,document.getElementById('istatus')); };
+  if(ME.ctrl){ var on=document.getElementById('con'), offB=document.getElementById('coff'), cf=document.getElementById('cfrom'), cm=document.getElementById('cmin');
+    var start=function(){ return cf.value?new Date(cf.value).getTime():0; };
+    var preview=function(){ var f=start(); document.getElementById('cwhen').textContent=f?'Начало: '+msk(f):'Начало не выбрано — режим включится сразу после подтверждения.'; };
+    cf.oninput=cf.onchange=preview; preview();
+    on.onclick=function(){ var from=start(), m=+cm.value;
+      if(!(m>=10&&m<=360)){ oops('cmsg-rk',{status:400,message:'Длительность — от 10 до 360 минут.'}); return; }
+      if(!confirm('Выключить подсказки ИИ и сообщения всей группе «'+g.name+'»?\nНачало: '+(from?msk(from):'сейчас, '+msk(Date.now()))+'\nДлительность: '+m+' мин.')) return;
+      req('POST','/api/teacher/ctrl',{gid:CUR,from:from||undefined,minutes:m}).then(teacher).catch(function(e){ oops('cmsg-rk',e); }); };
+    if(offB) offB.onclick=function(){ req('POST','/api/teacher/ctrl',{gid:CUR,off:true}).then(teacher).catch(function(e){ oops('cmsg-rk',e); }); }; } }
 function P(){ return document.getElementById('panel'); }
 // При быстром переключении вкладок старый ответ не должен заменить новый.
 function loading(){
@@ -367,32 +394,58 @@ function loading(){
 function loadPanel(restoreWeek){ var el=loading();
   req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK)).then(function(p){ if(!el.isConnected) return; el.innerHTML=render(p); bindPanel(p); if(restoreWeek) document.getElementById('days').focus(); }).catch(function(e){ retry(el,e,loadPanel); }); }
 function render(p){ var h='<div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="mut">Неделя <select id="days">'
-    +(p.avail||[]).map(function(w){ return '<option value="'+esc(w)+'"'+(w===p.week?' selected':'')+'>с '+esc(w.slice(8,10)+'.'+w.slice(5,7)+'.'+w.slice(0,4))+'</option>'; }).join('')+'</select></label></div>'
-    +'<button class="btn" id="printWeek">Распечатать неделю</button><button class="btn" id="csv">Скачать CSV</button></div>';
+    +weeksSince(p).map(function(w){ return '<option value="'+esc(w)+'"'+(w===p.week?' selected':'')+'>с '+esc(w.slice(8,10)+'.'+w.slice(5,7)+'.'+w.slice(0,4))+'</option>'; }).join('')+'</select></label></div>'
+    +'<button class="btn" id="printWeek">Распечатать неделю</button><button class="btn" id="csv">Скачать CSV</button></div><div id="csvmsg" role="status"></div>';
+  h+=wait(p);
   h+='<div class="kpis" style="margin-top:10px"><div class="kpi"><b>'+p.members+'</b><span>вступили с согласием</span></div><div class="kpi"><b>'+C(p.active)+'</b><span>активны за неделю</span></div>'
     +'<div class="kpi"><b>'+C(p.ai.asks)+'</b><span>вопросов ИИ</span></div><div class="kpi"><b>'+C(p.ai.giveShare,pct)+'</b><span>просьб «дай ответ»</span></div></div>';
   h+='<p class="mut">Показываются только завершённые недели (пн–вс, МСК) и только студенты, вступившие до конца недели. Ячейка скрыта и тогда, когда в ней меньше 5 студентов без поимённого вида: иначе их можно было бы вычислить, вычтя поимённых.'
     +(p.changed?' <b>Состав группы изменился после первого показа этой недели — числа недели скрыты, чтобы по разнице нельзя было узнать данные вышедшего.</b>':'')+'</p>';
+  if(!p.changed) h+=seminarHTML(p.seminar||[]);
   h+='<h2>Карта трудности</h2>';
   if(!p.topics.length) h+='<p class="mut">Пока нет данных по темам.</p>';
-  h+='<div class="topics">'+p.topics.map(function(t){ return '<div class="topic"><h3>'+esc(t.topic)+'</h3><div class="tm">'
-    +'<div><span>Студентов:</span> '+C(t.students)+'</div><div><span>Верных сверок:</span> '+C(t.correct,pct)+'</div>'
-    +'<div><span>Сверок:</span> '+C(t.checks)+'</div><div><span>Подсказок в среднем:</span> '+C(t.hints)+'</div>'
-    +'<div><span>Бросили решение:</span> '+C(t.dropShare,pct)+'</div><div><span>Чаще бросают на шаге:</span> '+C(t.dropStep)+'</div></div></div>'; }).join('')+'</div>';
+  h+='<div class="topics">'+p.topics.map(topicHTML).join('')+'</div>';
   var cl=p.ai.classes||[]; h+='<h2>Какие вопросы задают ИИ</h2><p class="mut">Классы вопросов, без текста. Доля — от всех вопросов группы.</p>';
-  h+=cl.length?cl.map(function(c){ return '<div class="bar"><span>'+esc(CLS[c.cls]||c.cls)+'</span>'+(c.hidden?'<span class="hid">мало данных</span><span></span>':'<i style="width:'+Math.max(1,Math.round(c.v*100))+'%"></i><b>'+pct(c.v)+'</b>')+'</div>'; }).join(''):'<p class="mut">Пока нет вопросов.</p>';
+  h+=cl.length?cl.map(function(c){ return '<div class="bar"><span>'+esc(CLS[c.cls]||c.cls)+'</span>'+(c.hidden?'<span class="hid">мало данных</span><span></span>':c.v==null?'<span class="mut">спрашивали, человек</span><b>'+c.n+'</b>':'<i style="width:'+Math.max(1,Math.round(c.v*100))+'%"></i><b>'+pct(c.v)+'</b>')+'</div>'; }).join(''):'<p class="mut">Пока нет вопросов.</p>';
   h+='<div class="card"><h3>«Дай готовый ответ»</h3><div class="tm"><div><span>Просьб:</span> '+C(p.ai.giveAsks)+'</div><div><span>Доля от вопросов:</span> '+C(p.ai.giveShare,pct)+'</div>'
     +'<div><span>ИИ не дал ответ:</span> '+C(p.ai.refused)+'</div><div><span>Доля отказов:</span> '+C(p.ai.refusedShare,pct)+'</div></div></div>';
-  h+='<h2>По неделям</h2>'+(p.weeks.length?'<div class="tbl" tabindex="0"><table><thead><tr><th>Неделя с</th><th>Активны</th><th>Сверок</th><th>Верных</th><th>Вопросов ИИ</th></tr></thead><tbody>'
-    +p.weeks.map(function(w){ return '<tr><td>'+esc(w.week)+'</td><td>'+C(w.active)+'</td><td>'+C(w.checks)+'</td><td>'+C(w.correct,pct)+'</td><td>'+C(w.aiAsks)+'</td></tr>'; }).join('')+'</tbody></table></div>':'<p class="mut">Пока нет данных.</p>');
+  h+='<h2>По неделям</h2>'+(p.weeks.length?weeksHTML(p.weeks):'<p class="mut">Пока нет данных.</p>');
   h+=effect(p.effect)+'<article id="report"></article>';
   return h; }
+// Недели до создания группы пусты — в списке их нет (выбранная остаётся).
+function weeksSince(p){ var g=grp(), c=g&&g.createdAt||0; return (p.avail||[]).filter(function(w,i){ return !i||w===p.week||Date.parse(w+'T00:00:00Z')-3*3600e3+7*864e5>c; }); }
+/* первая неделя: объясняем, почему чисел нет и когда они появятся */
+function wait(p){ var g=grp(), t=[];
+  if(g&&g.createdAt>=p.to){ var d=new Date(g.createdAt+3*3600e3), next=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+7-(d.getUTCDay()+6)%7));
+    t.push('Группа создана после этой недели. Сводка считается по целым неделям: первые числа появятся в понедельник '+dm(next.toISOString())+'.'); }
+  if(p.members==='<5') t.push('В группе пока меньше 5 человек. Числа открываются с пяти — отправьте студентам приглашение (кнопка выше).');
+  else if(g&&g.named&&+p.members>g.named&&+p.members-g.named<5) t.push('Поимённый вид разрешили: '+g.named+'. В общих числах нужно хотя бы 5 студентов без него, иначе поимённых можно вычесть и узнать остальных. Пригласите ещё студентов; разрешившие видны во вкладке «Студенты».');
+  else if(!p.changed&&p.cohort==='<5'&&!(g&&g.createdAt>=p.to)) t.push('В эту неделю в группе было меньше 5 человек, поэтому числа скрыты.');
+  return t.length?'<div class="card"><h3>Что дальше</h3>'+t.map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+'</div>':''; }
+function stepText(s){ return s.step?'на шаге '+s.step+(s.stepName?' — «'+s.stepName+'»':''):'на условии («Дано»)'; }
+function seminarHTML(list){ var h='<h2>Что разобрать на семинаре</h2>';
+  if(!list.length) return h+'<p class="mut">Пока нечего предложить: мало данных. Тема появится, когда хотя бы 5 студентов остановятся на одном и том же шаге.</p>';
+  return h+list.map(function(s){ return '<section class="card sem"><h3>'+esc(s.title)+'</h3>'
+    +'<p>Не доведено до конца: <b>'+C(s.share,pct)+'</b> начатых разборов. Чаще всего останавливаются '+esc(stepText(s))+'.</p>'
+    +(s.note?'<p class="mut">Название шага: '+esc(s.note.replace(/^название /,''))+'.</p>':'')
+    +(s.goal?'<p><span class="mut">Что делают на этом шаге:</span> '+esc(s.goal)+'</p>':'')
+    +(s.check?'<p><span class="mut">Проверь себя:</span> '+esc(s.check)+'</p>':'')
+    +(s.link?'<a href="../../new/'+esc(s.link)+'" target="_blank" rel="noopener">Открыть тему на сайте</a>':'')+'</section>'; }).join(''); }
+function topicHTML(t){ var h='<div class="topic"><h3>'+esc(t.title||t.topic)+'</h3>';
+  if([t.students,t.correct,t.checks,t.hints,t.dropShare,t.dropStep].every(function(c){ return !c||c.hidden; })) return h+'<span class="hid">мало данных</span></div>';
+  return h+'<div class="tm"><div><span>Студентов:</span> '+C(t.students)+'</div><div><span>Верных сверок:</span> '+C(t.correct,pct)+'</div>'
+    +'<div><span>Сверок:</span> '+C(t.checks)+'</div><div><span>Подсказок в среднем:</span> '+C(t.hints)+'</div>'
+    +'<div><span>Бросили решение:</span> '+C(t.dropShare,pct)+'</div><div><span>Чаще бросают на шаге:</span> '+C(t.dropStep,function(v){ return v||'«Дано»'; })+'</div></div></div>'; }
+function weeksHTML(list){ var cell=function(c,f){ return !c||c.hidden?'<span class="hid" aria-label="мало данных">—</span>':C(c,f); };
+  return '<div class="wk-t"><table><thead><tr><th>Неделя с</th><th>Актив&shy;ны</th><th>Сверок</th><th>Верных</th><th>Вопро&shy;сов ИИ</th></tr></thead><tbody>'
+    +list.map(function(w){ return '<tr><td>'+esc(dm(w.week))+'</td>'+(w.changed?'<td colspan="4" class="hid">состав группы изменился</td>':'<td>'+cell(w.active)+'</td><td>'+cell(w.checks)+'</td><td>'+cell(w.correct,pct)+'</td><td>'+cell(w.aiAsks)+'</td>')+'</tr>'; }).join('')
+    +'</tbody></table></div><p class="mut" style="font-size:13px">— мало данных. Сверки и доля верных — по темам, открытым в эту неделю.</p>'; }
 /* «Учит ли Мармелад» (ночной проход, server/lib/agent/effect): только агрегаты группы, 95 % ДИ и число студентов; ячейки < 5 скрыты */
 var EFM=[['lc','Ошибок на 3-м и дальше подходе к типу шага',1],['hint','Ступень подсказки на задачу (поздние подходы)',0],['fade','Насколько затухают подсказки',0],
   ['xfer','Верно в «реши сам» без подсказок',1],['r14','Верно через 2 недели',1],['r28','Верно через 4 недели',1],['give','Просьб «дай ответ»',1],['giveTrend','Изменение просьб «дай ответ»',1]];
 function effect(e){ var h='<h2>Учит ли Мармелад</h2>';
-  if(!e) return h+'<p class="mut">Пока не посчитано: блок появляется после ночного расчёта за завершённую неделю.</p>';
-  if(e.hidden) return h+'<p class="mut">'+esc(e.why||'Скрыто')+' — числа этой недели скрыты.</p>';
+  if(!e) return '';
+  if(e.hidden) return '<p class="mut">Сравнение с Мармеладом за эту неделю скрыто: '+esc(e.why||'мало данных')+'.</p>';
   var pc=function(x){ return Math.round(x*100)+'%'; }, num=function(x){ return (Math.round(x*100)/100).toString().replace('.',','); };
   var cell=function(c,f){ if(!c||c.hidden) return '<span class="hid">мало данных</span>'; if(!c.n) return '—'; return esc(f(c.m))+(c.lo!=null?' <span class="mut">['+esc(f(c.lo))+'; '+esc(f(c.hi))+']</span>':'')+' <span class="mut">n='+c.n+'</span>'; };
   h+='<p class="mut">Неделя с '+esc(e.week)+'. Сравнение студентов с Мармеладом и контрольной части (без него, по жребию). В скобках — 95 % доверительный интервал, n — число студентов. Это описание группы, не вывод: вывод делается по всем студентам по заранее зафиксированному плану.</p>';
@@ -406,19 +459,22 @@ function reportHTML(p,r,failed){
   var h='<strong>'+demoNote+'</strong><h1>Группа «'+esc(p.group.name)+'»</h1>'
     +'<p>Неделя с '+esc(p.week.split('-').reverse().join('.'))+' · понедельник — воскресенье, МСК</p>';
   if(p.changed) return h+'<h2>Мало данных</h2><p>Состав группы изменился. Числа за эту неделю скрыты.</p>';
+  var title=function(k){ var t=p.topics.filter(function(x){ return x.topic===k; })[0]; return t&&t.title||k; };
   h+='<h2>Где группа застряла</h2>';
   if(r.hard.length) h+='<table><thead><tr><th>Тема</th><th>Не завершено</th><th>Шаг</th></tr></thead><tbody>'
-    +r.hard.map(function(t){ return '<tr><td>'+esc(t.topic)+'</td><td>'+C(t.dropShare,pct)+'</td><td>'+C(t.dropStep)+'</td></tr>'; }).join('')
+    +r.hard.map(function(t){ return '<tr><td>'+esc(title(t.topic))+'</td><td>'+C(t.dropShare,pct)+'</td><td>'+C(t.dropStep,function(v){ return v||'«Дано»'; })+'</td></tr>'; }).join('')
     +'</tbody></table>';
   else h+='<p>Нет видимых незавершённых разборов или мало данных.</p>';
   h+='<small>Для каждой темы делим число незавершённых разборов на все разборы за неделю. Показываем до трёх тем с наибольшей долей. Из доступных шагов выбираем тот, на котором остановилось больше всего студентов.</small>';
+  var sem=p.seminar||[];
+  if(sem.length) h+='<h2>Что разобрать на семинаре</h2>'+sem.map(function(s){ return '<p><b>'+esc(s.title)+'</b>: останавливаются '+esc(stepText(s))+'.'+(s.check?' Проверка: '+esc(s.check):'')+'</p>'; }).join('');
   h+='<h2>Что стало лучше</h2>';
   var b=r.best;
   if(failed===undefined&&r.previous) h+='<p>Для сравнения с прошлой неделей используйте кнопку «Распечатать неделю» в сводке.</p>';
   else if(failed) h+='<p>Не удалось загрузить предыдущую неделю.</p>';
   else if(!b) h+='<p>Для сравнения с предыдущей неделей мало данных.</p>';
   else if(b.points<=0) h+='<p>Среди тем, доступных для сравнения, доля верных сверок не выросла.</p>';
-  else h+='<p><b>'+esc(b.topic)+'</b></p><p>Неделей ранее — '+pct(b.from)+', за эту неделю — '+pct(b.to)+' (<b>+'+b.points+' п. п.</b>).</p>';
+  else h+='<p><b>'+esc(title(b.topic))+'</b></p><p>Неделей ранее — '+pct(b.from)+', за эту неделю — '+pct(b.to)+' (<b>+'+b.points+' п. п.</b>).</p>';
   h+='<small>Доля верных сверок — число верных сверок по теме, делённое на все сверки по ней. Сравниваем две соседние недели. Показываем наибольший рост в процентных пунктах.</small>';
   return h+'<h2>Просьбы дать готовый ответ</h2><p><b>'+C(p.ai.giveShare,pct)+'</b></p>'
     +'<small>Число просьб дать готовый ответ делим на число вопросов к ИИ за неделю, включая повторные.</small>'
@@ -450,7 +506,7 @@ function bindPanel(p){
   };
   var d=document.getElementById('days'); d.onchange=function(){ WEEK=d.value; loadPanel(true); };
   document.getElementById('csv').onclick=function(){ req('GET','/api/teacher/export?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK),null,true).then(function(b){
-    var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='group-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }).catch(fail); }; }
+    var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='group-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }).catch(function(e){ oops('csvmsg',e); }); }; }
 
 /* ── поимённо: таблица группы ── */
 function loadRoster(){ var el=loading();
@@ -485,7 +541,7 @@ var MODE={watch:'смотрит разбор',try:'решает сам',dz:'по
 function okL(x,a,b){ return x.ok?a:b; }
 function evText(x){ switch(x.e){
   case 'start': return 'начал «Решу сам»';
-  case 'stp': return 'шаг '+x.k+(x.n?' из '+x.n:'')+(x.m&&MODE[x.m]?' · '+MODE[x.m]:'')+(x.h?' · подсказок открыто: '+x.h:'');
+  case 'stp': return (x.k?'шаг '+x.k+(x.n?' из '+x.n:''):'условие («Дано»)')+(x.m&&MODE[x.m]?' · '+MODE[x.m]:'')+(x.h?' · подсказок открыто: '+x.h:'');
   case 'fin': return 'дошёл до конца разбора'+(x.n?' ('+x.n+' шагов)':'');
   case 'res': return 'сверка: '+okL(x,'сошлось','не сошлось')+(x.h?' · подсказок '+x.h:'');
   case 'osr': return 'повтор через неделю: '+okL(x,'сошлось без подсказок','не сошлось');

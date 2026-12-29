@@ -36,7 +36,7 @@
    agint (класс вопроса к ИИ и стратегия ответа: st=refuse — ИИ не дал готовый ответ). lid студента приходит при вступлении. */
 'use strict';
 const crypto=require('crypto');
-const NAMED=require('./named');
+const NAMED=require('./named'), NM_=require('./names');
 const IX='ag_ix', DAY=864e5, WEEK=7*DAY, WEEKS=8, BACK=17, K=5, CONSENT_VER='2026-12-20', MAX_LIDS=8, CTRL_MAX_MIN=360;
 const NAMED_VER='2026-12-21', MSG_MAX=1000, ANN_MAX=2000, MSG_STREAK=5;   /* подряд без ответа преподавателя — не больше MSG_STREAK сообщений */
 const on=v=>/^(1|on|true|yes)$/i.test(String(v==null?'':v).trim());
@@ -90,22 +90,25 @@ function aggregate(rows,members,opt){ opt=opt||{}; const k=opt.k||K, now=opt.now
   const changed=w=>rec[w]!=null&&rec[w]>cohortOf(members,w), CH={hidden:true,why:'состав группы изменился'};
   const inW=(r,w)=>r.ts>=weekStart(w)&&r.ts<weekStart(w)+WEEK;
   const ALL=(rows||[]).filter(r=>r&&L2U.has(r.lid)&&r.ts>=AT.get(r.lid)&&r.ts<weekStart(avail[0])+WEEK).map(r=>Object.assign({},r,{u:L2U.get(r.lid)}));
+  const topicOf=r=>r.t!=null?NM_.keyOf(String(r.t)):'';
   const chW=changed(week), R=chW?[]:ALL.filter(r=>inW(r,week));
   const cell=(set,v)=>enough(set)?{n:set.size,v}:{hidden:true,why:'мало данных'};
   const r2=x=>Math.round(x*100)/100, share=(a,b)=>b?r2(a/b):0;
   const active=new Set(R.map(r=>r.u));
   /* темы: сверки (res, osr, dzt — ok, у res ещё h), шаги (stp/fin с m) */
   const T={}; const tp=t=>T[t]||(T[t]={stu:new Set(),chk:new Set(),ok:0,n:0,hS:new Set(),h:0,hn:0,runs:new Map()});
-  R.forEach(r=>{ const t=r.t!=null?String(r.t):''; if(!t) return;
+  R.forEach(r=>{ const t=topicOf(r); if(!t) return;
     if(r.e==='res'||r.e==='osr'||r.e==='dzt'){ const x=tp(t); x.stu.add(r.u); x.chk.add(r.u); x.n++; if(r.ok===1) x.ok++;
       if(r.e==='res'&&r.h!=null){ x.hS.add(r.u); x.h+=+r.h||0; x.hn++; } }
     else if((r.e==='stp'||r.e==='fin')&&r.m&&r.sd!=null){ const x=tp(t); x.stu.add(r.u); const key=r.u+'\u0000'+r.sd;
       const run=x.runs.get(key)||{u:r.u,k:-1,n:0,fin:false}; if(r.e==='fin') run.fin=true; else { run.k=Math.max(run.k,+r.k||0); run.n=Math.max(run.n,+r.n||0); } x.runs.set(key,run); } });
   const topics=Object.keys(T).sort().map(t=>{ const x=T[t], runs=[...x.runs.values()], started=new Set(runs.map(r=>r.u)), drops=runs.filter(r=>!r.fin&&r.k>=0);
     const dropU=new Set(drops.map(r=>r.u)), byStep={}; drops.forEach(r=>{ (byStep[r.k]=byStep[r.k]||new Set()).add(r.u); });
-    const steps=Object.keys(byStep).map(Number).sort((a,b)=>a-b).map(s=>Object.assign({step:s+1},cell(byStep[s],byStep[s].size)));
-    const vis=steps.filter(s=>!s.hidden).sort((a,b)=>b.n-a.n)[0];
-    return {topic:t, students:cell(x.stu,x.stu.size),
+    /* номер шага — как на сайте: в пошаговом решении (раздел:задача) он уже такой, в остальных счёт с нуля; скрытые шаги не перечисляются */
+    const no=s=>NM_.isSol(t)?s:s+1;
+    const steps=Object.keys(byStep).map(Number).sort((a,b)=>a-b).filter(s=>enough(byStep[s])).map(s=>Object.assign({step:no(s)},cell(byStep[s],byStep[s].size)));
+    const vis=steps.slice().sort((a,b)=>b.n-a.n)[0];
+    return {topic:t, title:NM_.topic(t).title, students:cell(x.stu,x.stu.size),
       correct:cell(x.chk,share(x.ok,x.n)), checks:cell(x.chk,x.n),
       hints:cell(x.hS,x.hn?r2(x.h/x.hn):0),
       dropShare:cell(started,share(runs.filter(r=>!r.fin).length,runs.length)),
@@ -114,31 +117,38 @@ function aggregate(rows,members,opt){ opt=opt||{}; const k=opt.k||K, now=opt.now
   /* вопросы к ИИ: класс (намерение) по agint; «дай ответ» — give/answer, отклонено — стратегия refuse */
   const Q=R.filter(r=>r.e==='agint'&&r.i), qAll=new Set(Q.map(r=>r.u)), byI={};
   Q.forEach(r=>{ const b=byI[r.i]||(byI[r.i]={u:new Set(),n:0}); b.u.add(r.u); b.n++; });
-  const classes=Object.keys(byI).sort((a,b)=>byI[b].n-byI[a].n).map(i=>Object.assign({cls:i},cell(byI[i].u,share(byI[i].n,Q.length)),enough(byI[i].u)&&enough(qAll)?{asks:byI[i].n}:{}));
   const G=Q.filter(r=>GIVE.has(r.i)), gU=new Set(G.map(r=>r.u)), ref=G.filter(r=>r.st==='refuse');
-  const give={asks:enough(qAll)?cell(qAll,Q.length):{hidden:true,why:'мало данных'},
-    giveShare:enough(qAll)&&enough(gU)?{n:gU.size,v:share(G.length,Q.length)}:{hidden:true,why:'мало данных'},
-    giveAsks:enough(gU)?{n:gU.size,v:G.length}:{hidden:true,why:'мало данных'},
-    refused:enough(gU)?{n:gU.size,v:ref.length}:{hidden:true,why:'мало данных'},
-    refusedShare:enough(gU)?{n:gU.size,v:share(ref.length,G.length)}:{hidden:true,why:'мало данных'}};
-  /* недели */
+  /* порог — для каждого набора студентов, о котором говорит ответ */
+  const safe=set=>!set.size||enough(set), rest=list=>new Set([].concat(...list.map(i=>[...byI[i].u])));
+  const gOk=enough(gU)&&(!enough(qAll)||safe(new Set(Q.filter(r=>!GIVE.has(r.i)).map(r=>r.u))));
+  const open=i=>enough(qAll)&&enough(byI[i].u), partial=!safe(rest(Object.keys(byI).filter(i=>!open(i))));
+  const none={hidden:true,why:'мало данных'};
+  const classes=Object.keys(byI).sort((a,b)=>byI[b].n-byI[a].n).map(i=>Object.assign({cls:i},
+    !open(i)?none:partial?{n:byI[i].u.size}:{n:byI[i].u.size,v:share(byI[i].n,Q.length),asks:byI[i].n}));
+  const give={asks:enough(qAll)?cell(qAll,Q.length):none,
+    giveShare:enough(qAll)&&gOk?{n:gU.size,v:share(G.length,Q.length)}:none,
+    giveAsks:gOk?{n:gU.size,v:G.length}:none,
+    refused:gOk?{n:gU.size,v:ref.length}:none,
+    refusedShare:gOk?{n:gU.size,v:share(ref.length,G.length)}:none};
+  /* недели. Сверки и доля верных за неделю — по темам, открытым в этой неделе; вопросы — когда порог проходят спрашивавшие */
   const shown=new Set(avail.slice(0,WEEKS)), W={};
-  ALL.forEach(r=>{ const w=weekOf(r.ts); if(!shown.has(w)) return; const x=W[w]||(W[w]={u:new Set(),chk:0,ok:0,q:0}); x.u.add(r.u);
-    if(r.e==='res'||r.e==='osr'||r.e==='dzt'){ x.chk++; if(r.ok===1) x.ok++; } if(r.e==='agint') x.q++; });
+  ALL.forEach(r=>{ const w=weekOf(r.ts); if(!shown.has(w)) return; const x=W[w]||(W[w]={u:new Set(),T:{},chk:new Set(),qU:new Set(),q:0}); x.u.add(r.u);
+    if(r.e==='res'||r.e==='osr'||r.e==='dzt'){ x.chk.add(r.u); const t=topicOf(r); if(t){ const y=x.T[t]||(x.T[t]={u:new Set(),n:0,ok:0}); y.u.add(r.u); y.n++; if(r.ok===1) y.ok++; } }
+    if(r.e==='agint'){ x.q++; x.qU.add(r.u); } });
   const weeks=Object.keys(W).sort().map(w=>{ const x=W[w], vis=enough(x.u); if(changed(w)) return {week:w, changed:true, active:CH, checks:CH, correct:CH, aiAsks:CH};
-    return {week:w, active:cell(x.u,x.u.size), checks:vis?{n:x.u.size,v:x.chk}:{hidden:true,why:'мало данных'},
-      correct:vis?{n:x.u.size,v:share(x.ok,x.chk)}:{hidden:true,why:'мало данных'}, aiAsks:vis?{n:x.u.size,v:x.q}:{hidden:true,why:'мало данных'}}; });
+    const open=Object.values(x.T).filter(y=>enough(y.u)), n=open.reduce((a,y)=>a+y.n,0), ok=open.reduce((a,y)=>a+y.ok,0), chk=vis&&(open.length>0||!x.chk.size), q=vis&&safe(x.qU);
+    return {week:w, active:cell(x.u,x.u.size), checks:chk?{n:x.u.size,v:n}:none, correct:chk?{n:x.u.size,v:share(ok,n)}:none, aiAsks:q?{n:x.u.size,v:x.q}:none}; });
   return {k, week, from:weekStart(week), to:weekStart(week)+WEEK, avail, members:less(members.length,k), cohort:less(cohortOf(members,week),k),
-    changed:chW, active:chW?CH:cell(active,active.size), topics, ai:{classes, ...give}, weeks}; }
+    changed:chW, active:chW?CH:cell(active,active.size), topics, seminar:NM_.seminar(topics), ai:{classes, ...give}, weeks}; }
 
 /* CSV: те же ячейки; скрытая — «мало данных». Только агрегаты: тема/класс/неделя, метрика, значение, студентов в ячейке */
 function toCsv(A){ const out=[['раздел','ключ','метрика','значение','студентов']];
-  const add=(sec,key,met,c)=>out.push([sec,key,met,c&&!c.hidden?c.v:'мало данных',c&&!c.hidden?c.n:'']);
+  const add=(sec,key,met,c)=>out.push([sec,key,met,c&&!c.hidden?(c.v==null?'доля скрыта':c.v):'мало данных',c&&!c.hidden?c.n:'']);
   add('период',A.week,'неделя (пн–вс МСК)',{v:A.week,n:''}); add('группа','','вступили с согласием',{v:A.members,n:''});
   add('группа','','активных студентов',A.active);
-  A.topics.forEach(t=>{ add('тема',t.topic,'студентов',t.students); add('тема',t.topic,'сверок',t.checks); add('тема',t.topic,'доля верных сверок',t.correct);
-    add('тема',t.topic,'подсказок в среднем',t.hints); add('тема',t.topic,'доля брошенных решений',t.dropShare); add('тема',t.topic,'чаще бросают на шаге',t.dropStep);
-    t.dropSteps.forEach(s=>add('шаг',t.topic+' / шаг '+s.step,'бросили на шаге',s)); });
+  A.topics.forEach(t=>{ const name=t.title||t.topic; add('тема',name,'студентов',t.students); add('тема',name,'сверок',t.checks); add('тема',name,'доля верных сверок',t.correct);
+    add('тема',name,'подсказок в среднем',t.hints); add('тема',name,'доля брошенных решений',t.dropShare); add('тема',name,'чаще бросают на шаге',t.dropStep);
+    t.dropSteps.forEach(s=>add('шаг',name+' / шаг '+s.step,'бросили на шаге',s)); });
   A.ai.classes.forEach(c=>add('вопросы ИИ',c.cls,'доля вопросов',c));
   add('вопросы ИИ','всего','вопросов',A.ai.asks); add('вопросы ИИ','дай ответ','доля просьб готового ответа',A.ai.giveShare);
   add('вопросы ИИ','дай ответ','просьб готового ответа',A.ai.giveAsks); add('вопросы ИИ','дай ответ','ИИ отклонил',A.ai.refused); add('вопросы ИИ','дай ответ','доля отклонённых',A.ai.refusedShare);

@@ -35,11 +35,11 @@ function cellOf(rows){ const c={st:'none', first:0, last:0, step:null, hints:0, 
     if(DONE.has(r.e)&&RANK[c.st]<2) c.st='done';
     if(CHECK.has(r.e)){ c.checks++; if(r.ok===1){ c.okn++; c.st='ok'; } }
     if(r.e==='agint'){ c.hints++; if(GIVE.has(r.i)) c.give++; }
-    if((r.e==='stp'||r.e==='fin')&&r.sd!=null){ const key=String(r.t||'')+'|'+r.sd, x=runs.get(key)||{k:-1,n:0,fin:false,last:0,t:r.t};
+    if((r.e==='stp'||r.e==='fin')&&r.sd!=null){ const key=String(r.t||'')+'|'+r.sd, x=runs.get(key)||{k:-1,n:0,fin:false,last:0,t:r.t,sol:r.m==='sol'};
       if(r.e==='fin') x.fin=true; else { x.k=Math.max(x.k,+r.k||0); if(r.n) x.n=Math.max(x.n,+r.n||0); } x.last=Math.max(x.last,r.ts); runs.set(key,x); } });
   const open=[...runs.values()].filter(x=>!x.fin&&x.k>=0).sort((a,b)=>b.last-a.last)[0];
   const lastRun=[...runs.values()].sort((a,b)=>b.last-a.last)[0];
-  if(open&&lastRun===open&&c.st!=='ok') c.step={k:open.k+1, n:open.n||null, since:open.last, t:rkTopic(open)||undefined};
+  if(open&&lastRun===open&&c.st!=='ok') c.step={k:open.sol?open.k:open.k+1, n:(open.sol?open.n-1:open.n)||null, since:open.last, t:rkTopic(open)||undefined};
   return c; }
 
 /* таблица: rows — строки lab (уже только своих lid и после привязки); students — [{uid, name, lids, lt, since}] */
@@ -65,7 +65,8 @@ function card(rows,student,opt){ opt=opt||{}; const now=opt.now||Date.now();
   /* исход ответа Мармелада: первая сверка той же работы в течение суток после ответа */
   const tl=[]; R.forEach((r,i)=>{ if(!TL.has(r.e)) return; const w=workOf(r), x={ts:r.ts, e:r.e, w:w||''};
     const tp=rkTopic(r); if(tp) x.t=tp;
-    if(r.k!=null) x.k=+r.k+((r.e==='stp'||r.e==='stuck')?1:0); if(r.n!=null) x.n=+r.n; if(r.ok!=null) x.ok=r.ok?1:0; if(r.m) x.m=r.m; if(r.h!=null) x.h=+r.h;
+    const sol=r.m==='sol';   /* в пошаговом решении k — уже номер на сайте, n — на один больше */
+    if(r.k!=null) x.k=+r.k+((r.e==='stp'||r.e==='stuck')&&!sol?1:0); if(r.n!=null) x.n=+r.n-(sol?1:0); if(r.ok!=null) x.ok=r.ok?1:0; if(r.m) x.m=r.m; if(r.h!=null) x.h=+r.h;
     if(r.e==='dzs'||r.e==='dzchk'||r.e==='wbs'||r.e==='wbr') x.n=r.n!=null?+r.n:undefined;
     if(r.e==='rk3res'&&r.r!=null) x.r=String(r.r);
     if(r.e==='agint'){ x.i=r.i||'other'; if(r.st) x.st=r.st; x.give=GIVE.has(r.i)?1:0;
