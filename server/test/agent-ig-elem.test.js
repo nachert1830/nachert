@@ -25,3 +25,23 @@ if(require.main===module&&process.argv.includes('--report')) (async()=>{ const v
   if(v) for(const r of o.concat(t)) if(!r.ok) console.log(r.x.id,r.x.t,'ш'+(r.x.k+1),r.x.q,'→',r.R.text.slice(0,220),r.miss.length?'[нет '+r.miss.join(' & ')+']':'[лишнее '+r.bad.join()+']',r.R.ask.igel||'');
   if(process.argv.includes('--hold')){ console.log('отложенная',JSON.stringify(stat(await run(part(true,false))))); console.log('ловушки (отложенные)',JSON.stringify(stat(await run(part(true,true))))); }
   process.exit(0); })();
+else if(require.main===module||process.env.NODE_TEST_CONTEXT){
+  const I=require('../lib/agent/ask/live/igel');
+  const tasks=[]; for(const d of ['ig3','ig4','ig5','ig6']) for(let v=1;v<=30;v++) tasks.push([d+'v'+v,S.taskOf({id:'d'+d+'v'+v})]);
+  const Q=['что это за элемент','это насквозь','где он на виде слева','где он на виде сверху','какой ширины','почему он штриховой','как выглядит деталь','что здесь штриховать','какие линии пропадут','почему две дуги'];
+  test('все 120 вариантов: без дыр и чисел с чертежа; наружный элемент не назван пустотой внутри',()=>{ let n=0; const bad=[];
+    for(const [id,C] of tasks) C.q.steps.forEach((s,k)=>{ const X=I.ctx(C,k); for(const q of Q){ const g=I.match(q,C,k); if(!g) continue; n++;
+        if(/undefined|NaN|null|\[object|  |«»|\d\s*мм|≈|\.\./.test(g.text)) bad.push(id+' ш'+(k+1)+' '+g.text);
+        if(g.id.startsWith('el.')&&X.cur&&X.cur.F.kind==='add'&&/пустота|внутри детали/.test(g.text)&&/^(что|почему|где)/.test(q)&&X.E.filter(e=>/параллелепипед/i.test(e.name)).length<2) bad.push(id+' ш'+(k+1)+' наружный → '+g.text); } });
+    assert.ok(n>5000,String(n)); assert.deepEqual(bad.slice(0,5),[]); });
+  test('«насквозь» — только когда оба конца по паспорту модели выходят наружу',()=>{ let n=0; const bad=[];
+    for(const [id,C] of tasks) C.q.steps.forEach((_,k)=>{ const g=I.match('это насквозь',C,k); if(!g) return; const X=I.ctx(C,k); if(!X.cur) return; n++;
+      const ax=/насквозь (слева|спереди|сверху)/.exec(g.text); if(ax){ const a={слева:'x', спереди:'y', сверху:'z'}[ax[1]]; if(!X.cur.F.ends.every(e=>e[a]&&e[a][0]==='out'&&e[a][1]==='out')) bad.push(id+' '+g.text); } });
+    assert.ok(n>200,String(n)); assert.deepEqual(bad.slice(0,5),[]); });
+  test('«построил … что дальше» — следующее действие без подтверждения',()=>{ let n=0; const G=require('../lib/rk3/gen'), all=tasks.concat('perp fig tsph tcone proj pl csph monge'.split(' ').map(t=>[t,{q:G.make(t,1)}]));
+    for(const [id,C] of all) C.q.steps.forEach((_,k)=>{ const g=I.next('я это построил что теперь',C,k); if(!g) return; n++; assert.doesNotMatch(g.text,/^Да(?![а-я])|[Вв]ерно|[Мм]олодец|[Оо]тлично/,id+' ш'+(k+1)); });
+    assert.ok(n>800,String(n)); });
+  test('через сервер: вопросы из рабочей получают ответ по элементу, на ловушках слой молчит',async()=>{
+    const L=await run(part(false,false).filter((_,i)=>i%3===0)); assert.deepEqual(L.filter(r=>!r.ok).map(r=>r.x.id),[]);
+    const T=await run(part(false,true)); assert.deepEqual(T.filter(r=>!r.ok).map(r=>r.x.id),[]); });
+}

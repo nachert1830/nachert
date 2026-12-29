@@ -166,7 +166,7 @@ const PL={F:'фронтального разреза', L:'профильного
 /* пустоты, которые эта плоскость вскрывает; null — по паспорту не понять */
 function cutSubs(X,c){ const L=X.E.length?X.E:X.P.feats.map((f,i)=>({i, name:f.name, F:f})); const s=L.filter(e=>e.F.kind==='sub'&&e.F.cut[c]===true); return s.length?uniq(s.map(said)):null; }
 const solidify=a=>a.length>3?a.slice(0,3).concat('других пустот'):a;
-function section(t,X){ const kind=/штрихов(ать|ую|уем|ка|ки|ку)|штрихуют|штрихуется|штрихуй|заштрихов/.test(t)&&/что|где|чего/.test(t)&&!/штрихов(ые|ой|ую) лин/.test(t)?'hatch'
+function section(t,X){ const kind=/(^| )(что|чего)( \S+){0,3} (штрихов(ать|ать|уют|уем)|штрихуют|штрихуется|штрихуй|заштрихов)|(что|где) (тут |здесь )?штриховать( тут| здесь)?$/.test(t)&&!/(^| )вид(?!\S)/.test(t)?'hatch'
     :/(какие|что за) (штриховые )?лини\S*( \S+){0,3} (появ|станут|будут видн)|какие лини\S* появ|что (видно|будет видно|открывается) (в|на) разрезе|лини\S* станут (видим|сплошн)/.test(t)?'appear'
     :/(какие|что за) (штриховые )?лини\S*( \S+){0,3} (пропад|убрать|убирать|убираются|убираем|стереть|исчезн)|какие штриховые убрать|какие лини\S*( \S+){0,3} убрать/.test(t)?'gone'
     :/где (тут |здесь )?фигур\S* сечени|где фигура/.test(t)?'figure':null;
@@ -245,7 +245,7 @@ function match(text,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return null; c
   if(th&&!/(^| )(где|почему|какой|как) /.test(q)){ const x=thruText(e,X); if(!x) return null; const yes=/^насквозь/.test(x), sent=Name(e)+' — '+x+'.';
     return {id:'el.thru', text:(yes?'Да: ':'Нет: ')+low(sent)}; }
   const dim=/(^| )(какой|какая|какие|какую)( \S+)? (ширин|высот|глубин)|откуда (\S+ )?(взять|брать|снять|снимать|берется|берут)|глубин\S* откуда|откуда глубин/.test(q);
-  if(dim){ if(/ширин/.test(q)){ if(view==='T') return {id:'el.wt', text:'Ширины на виде сверху берут с главного вида вертикальными линиями связи.'}; return {id:'el.width', text:widthL(e,X)}; }
+  if(dim){ if(/ширин/.test(q)){ if(view==='T'||view==='F'||!view&&/^Вид сверху/.test(X.head)) return {id:'el.wt', text:'Ширины на виде сверху берут с главного вида вертикальными линиями связи.'}; if(!view&&!X.cur) return null; return {id:'el.width', text:widthL(e,X)}; }
     if(/высот/.test(q)) { const h=where(e,box(X),'z',heightOf); return {id:'el.height', text:'Высоту '+(PLURAL(e)?'этих элементов':'элемента «'+said(e)+'»')+' бери с главного вида горизонтальными линиями связи'+(h?': он — '+two(h):'')+'.'}; }
     if(/глубин/.test(q)){ if(/какой|какая/.test(q)){ const d=where(e,box(X),'y',depthOf); const h=d?' На виде слева он — '+two(d)+'.':''; const o=thruText(e,X); return {id:'el.depthq', text:'Глубину снимают на виде сверху от горизонтальной оси.'+(o&&/^насквозь спереди/.test(o)?' '+Name(e)+' идёт '+o+' — на всю глубину.':h)}; }
       return {id:'el.depth', text:'Глубину снимают на виде сверху: расстояние от горизонтальной оси до кромок элемента «'+said(e)+'», и откладывают от оси вида слева — передние точки вправо, задние влево.'}; } }
@@ -257,7 +257,7 @@ function match(text,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return null; c
   const whereQ=asksWhere&&(view||/(он|она|оно|они|эти|эт\S+)( |$)/.test(q))||/(^| )(где|куда) (он|она|оно|они|эт\S+)/.test(q);
   if(whereQ&&!/почему|зачем/.test(q)){ const a=view==='F'?whereF(e,X):view==='T'?whereT(e,X):whereL(e,X); return a?{id:'el.where', text:a}:null; }
   /* видимость и «почему штриховой» */
-  if((hid||sees)&&(view==='L'||!view)){ const v=vis(e,'L'); if(!v) return null; const why=/почему|зачем/.test(q);
+  if((hid||sees)&&(view==='L'||!view)&&!/лини|тоже|да$/.test(q)&&(named||/(^| )(он|она|оно|они|этот|это)( |$)/.test(q))){ const v=vis(e,'L'); if(!v) return null; const why=/почему|зачем/.test(q); if(why&&v!=='hid'&&hid) return null;   /* спрашивают «почему штриховой», а по модели он не штриховой — не спорим наугад */
     const tail=v==='hid'&&e.F.kind==='sub'?' Это пустота внутри детали.':''; return {id:'el.vis', text:(why?'Потому что на':'На')+' виде слева линии ('+said(e)+') '+VIS[v]+'.'+tail}; }
   /* форма */
   if(/(каким|какой|какая) (он|она|оно|они)( (будет|выйдет|выглядит))?( на виде)?( слева| сбоку)?$|какой формы|какой она формы|каким оно будет|как (он|она|оно) выглядит/.test(q)){ const s=shapeL(e,X); if(!s) return null; const v=vis(e,'L');
