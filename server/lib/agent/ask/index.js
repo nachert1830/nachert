@@ -499,8 +499,22 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       /* реплика без предмета («а с фасада ее брать?») — подставляем предмет прошлой реплики (live/recall.js); свой ответ у talk.js — он точнее */
       try{ if(!TALK.answer({text:PII.scrub(String(inp.text).slice(0,300)), C, k, mem})){ const w=require('./live/recall').resolve(inp.text,mem); if(w) inp=Object.assign({},inp,{text:w}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     let r=phased(inp,await turn2(inp)); if(r&&r.text) r=passport(inp,parted(inp,r),mem);
-    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
+    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=worded(asked,clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again),mem); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
     return r; }
+  /* первый вопрос бытовыми словами (live/words.plain → live/first.js): вторая попытка по переведённой фразе, когда прежний ответ не отвечает на вид вопроса.
+     Отказ, опрос, сверка, жалоба, рассказ и ложная посылка сильнее; продолжения разговора — прежним слоям */
+  const FIRST=require('./live/first'), WORDS=require('./live/words');
+  function worded(inp,r,mem){ try{if(mem||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
+      if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.mistake||a.retell!=null||a.yn!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind||r.trace.yn!=null)||RX_ANS.test(text)||RX_ANS2.test(text)||/\d/.test(text)) return r;
+      /* перебиваем только «не понял» и общий пересказ шага: паспорта, прицельные слои и вердикты «да / нет» — прежние */
+      const T=r.trace||{}, general=(a.do==='unknown'||a.do==='clarify'&&!a.symptom||!['hw','part','igq','wb','f2','talk2','clar','carry','talk','picked'].some(x=>T[x]!=null)&&!['odd','subject','whatif','fact','symptom','pts','talk','carry','fill'].some(x=>a[x]!=null)&&(!a.live||['step','re','value','huh','off'].includes(a.live.act)))&&!/^(Да|Нет)(?![а-яё])/.test(r.text)||/^(Не бери весь шаг|Давай проще)/.test(r.text);
+      if(!general||/(норм|да|верно|правильно|так ведь|так)\s*\?+\s*$/i.test(text)) return r;
+      const q=WORDS.plain(text,C,k); if(!q) return r; const got=FIRST.answer(q,C,k,r.text); if(!got) return r;
+      const lead=FIRST.cut(r.text)[0]||''; if(got.ok&&got.ok.test(lead)) return r;
+      if(!passed(C,k,Math.max(0,r.rung|0))(got.text)) return r;
+      r.text=got.text; r.trace=Object.assign({},r.trace,{first:got.id}); const key=LV.F.of(C).key+'|'+k; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);
+      if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', first:got.id}); } return r; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* короткое продолжение по шагу ДЗ и РК3 (live/follow2.js, follow3.js): прежний ответ, который уже прямо это говорит, не трогаем; отказ, опрос, жалоба и поиск ошибки сильнее */
   /* прошлый ответ пересказывал другой шаг («что было на шаге 3» → «а почему?») — слой текущего шага молчит */
   function recalled(mem,k){ const m=/^Это \S+ на шаге (\d+)/.exec(String(mem.L[mem.L.length-1].a||'')); return !!m&&+m[1]!==k+1; }
