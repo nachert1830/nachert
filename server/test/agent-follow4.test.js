@@ -56,4 +56,13 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
   test('разговоры: рабочая ≥ 95 %, отложенная ≥ 82 %, неверных нет; на ловушках слой молчит',async()=>{ const s=stat(await run(part(false,false))), h=stat(await run(part(true,false))), tr=(await run(part(false,true))).concat(await run(part(true,true)));
     assert.ok(s.верно>=Math.floor(s.разговоров*0.95),'рабочая '+s.верно+'/'+s.разговоров); assert.ok(h.верно>=Math.floor(h.разговоров*0.82),'отложенная '+h.верно+'/'+h.разговоров); assert.equal(s.неверных,0); assert.equal(h.неверных,0);
     assert.deepEqual(tr.filter(r=>r.R.slice(1).some(x=>/^f4\./.test(x.ask.f2||''))).map(r=>r.x.id),[]); });
+  test('узкие продолжения: предмет — из разговора, а не из одного упоминания в ответе; факты — своего варианта',()=>{ const F=require('../lib/agent/ask/live/follow4'), S=require('../lib/agent/sites'), bad=[]; let n=0;
+    const say=(C,k,q,pq,pa)=>{ const g=F.match(q,C,k,{L:[{q:pq,a:pa}]}); return g?g.text:''; };
+    for(const d of [3,4,5,6]) for(let v=1;v<=30;v++){ const C=S.taskOf({id:'dig'+d+'v'+v,seed:1}); if(!C) continue; C.q.steps.forEach((st,k)=>{ const role=F.roleOf(C,k), X=F.facts(C,k), id='dig'+d+'v'+v+' ш'+(k+1), ok=(x,w)=>{ n++; if(!x) bad.push(id+' '+w); };
+        if(role==='join4'||role==='erase') ok(!/невидим|унёс/.test(say(C,k,'почему кривая а не прямая','чем соединять','Видимое — сплошной, невидимое — штриховой.')),'штрих вместо кривой');
+        if(role==='join4'){ ok(/^По линейке/.test(say(C,k,'чем вести','кривая или прямая','На виде слева — прямые отрезки.')),'линейка'); ok(!/лекал/.test(say(C,k,'чем вести','кривая или прямая','Прямые отрезки. Кривых и эллипсов тут нет.')),'лекало'); }
+        const c={front:'F',prof:'L',hsec:'H',hcut:'H',hplace:'H'}[role]; if(c&&X.sp[c]&&X.sp[c]!=='view') ok(({F:/^Спереди/,L:/^Слева/,H:/^Сверху/})[c].test(say(C,k,'куда смотрим','какой это разрез','разрез')),'взгляд');
+        if(/шар/i.test(say(C,k,'центр где','дуга на шаре','дуга'))) ok(C.q.steps.some(x=>/Шар/.test(x.title)),'шара в детали нет');
+        if(role==='axis'||role==='axis4') ok(/^Нельзя/.test(say(C,k,'без нее никак?','зачем эта ось','от неё откладывают глубины')),'без оси'); }); }
+    assert.ok(n>300,String(n)); assert.deepEqual(bad.slice(0,8),[]); });
 }
