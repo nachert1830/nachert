@@ -594,6 +594,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       const format=/в ответ/i.test(text);
       if(LV.K.hf(text)||a.do==='refuse'&&!format||a.intent==='answer'&&!format||a.quiz||a.mistake||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
       const got=require('./live/selfcheck').match(text,C,k,r.text,mem&&(mem.L[mem.L.length-1]||{}).a); if(!got||r.text===got.text||mem&&mem.L.some(x=>x.a===got.text)) return r;
+      /* готовое «да / нет» по фактам остаётся; голое «как проверить», на которое уже ответили проверкой самого шага, — тоже */
+      if(a.yn!=null||r.trace&&r.trace.yn!=null) return r;
+      if(got.bare&&(LV.F.of(C).steps[k].chk||[]).some(x=>x&&r.text.includes(x))) return r;
       /* паспорт ДЗ, разговор вдогонку, деталь, «какой именно», «а если» уже ответили об этом по своему варианту — их ответ точнее */
       const T=r.trace||{}, own=['hw','f2','part','igq','which','other'].some(x=>T[x]!=null);
       if(own&&(got.kind==='alt'&&/^(Потому что|Тогда|Да|Нет|Можно|Нельзя|Не обязательно)(?![а-яё])/.test(r.text)||got.kind==='draw'&&T.which!=null||got.kind==='vis'&&/видим|штрих|закрыва/i.test(r.text)&&!/часть линии невидима/.test(r.text))) return r;
