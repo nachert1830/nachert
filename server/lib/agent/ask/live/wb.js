@@ -3,7 +3,7 @@
    Паспорт (wb-data.json) выведен из условия и текстов шагов пакета wb-ng; чего в разборе нет — того в паспорте нет. Моделей нет.
    Запись шага: [вид, о чём (слова вопроса), ответ] или [f|v, о чём, «p1=…;p2=…», ответ].
      f — форма (L прямая/отрезок, C окружность, E эллипс, K кривая по точкам, H гипербола, P парабола, S спираль); v — видимость (1 видно, 0 нет, 2 частично);
-     q — свой вопрос («о чём» — целая фраза); w почему, r размер, n сколько, a можно ли иначе, m посредник, x где, t что это, h как, u правило,
+     q — свой вопрос («о чём» — целая фраза; четвёртым полем 1 — только на этом шаге, не для соседних); w почему, r размер, n сколько, a можно ли иначе, m посредник, x где, t что это, h как, u правило,
      c проверка, e ошибка, o направление нормали, y «вышло так — нормально?».
    g — записи на всю задачу, p — где начинается пункт: [номер шага, буква, что за поверхность]. */
 'use strict';
@@ -56,7 +56,7 @@ function part(T,k){ const P=T.p||[]; let i=-1; P.forEach((x,j)=>{ if(x[0]-1<=k) 
 /* 4 — новая плоскость или развёртка: там фигура своя («на π₄ это окружность») */
 const PLANE=t=>{ if(/π4|п4(?![0-9])|разв[ео]ртк/.test(t)) return 4; const a=/план|π1|п1(?![0-9])|сверху|горизонтальн\S* проекц/.test(t), b=/фасад|фронтал(к|ьн\S* проекц)|π2|п2(?![0-9])|спереди/.test(t); return a===b?0:a?1:2; };
 const SHAPE=[['C',/окружн|(?<![а-я])круг(?!ом)/],['E',/эллипс(?!оид)/],['L',/прям(ая|ые|ой|ую|ыми|ое)?(?![а-я])|отрезо?к/],['K',/крив/],['P',/парабол/],['H',/гипербол/],['S',/спирал/]];
-const has=(set,x)=>set.indexOf(x)>=0||x==='K'&&/[EHPS]/.test(set.join(''));
+const has=(set,x)=>set.indexOf(x)>=0||x==='K'&&/[CEHPS]/.test(set.join(''));
 const codes=s=>{ const o={}; String(s).split(';').forEach(p=>{ const [n,v]=p.split('='); o[n]=v.split(','); }); return o; };
 const cap=s=>/^[а-я]/.test(s)?s.charAt(0).toUpperCase()+s.slice(1):s;
 
@@ -66,14 +66,16 @@ function say(e,t){ const [kind,,a,b]=e; if(kind!=='f'&&kind!=='v') return cap(a)
   const asked=!/что за|какая|какой|какие|почему|зачем|откуда|(^|[^а-я])как(?![а-я])|(^|[^а-я])где(?![а-я])|сколько|или (что|как)/.test(t);
   if(asked&&vals.length){ if(kind==='f'){ let sh=SHAPE.filter(s=>s[1].test(t)).map(s=>s[0]);
       if(sh.length===2&&/(эллипс|окружн|крив|дуг)\S* (на \S+ )?(это |тоже )?(прям|отрез)/.test(t)) sh=['L'];   /* «эллипсы на фасаде прямые?» — спрошено «прямые» */
-      if(sh.length===1&&!/ или /.test(t)&&vals.every(v=>v.length===1||!has(v,sh[0]))){ const r=vals.map(v=>has(v,sh[0])); if(r.every(x=>x===r[0])) yes=r[0]; } }
+      if(sh.length===1&&!/ или /.test(t)&&vals.every(v=>v.length===1||!has(v,sh[0]))){ const r=vals.map(v=>has(v,sh[0])); if(r.every(x=>x===r[0])) yes=r[0];
+        /* плоскость не названа, а сам ответ говорит об этой форме («по окружности — на фасаде это отрезок») — «нет» было бы неправдой */
+        if(yes===false&&!pl&&SHAPE.find(s=>s[0]===sh[0])[1].test(norm(b).replace(/(^|[^а-я])не [а-я]+/g,'$1'))) yes=null; } }
     else if(!/ или |штрих|пунктир/.test(t)&&vals.every(v=>v[0]!=='2'&&v[0]===vals[0][0])) yes=/невидим/.test(t)?vals[0][0]==='0':vals[0][0]==='1'; }
   return yes===null?cap(b):(yes?'Да — ':'Нет: ')+b; }
 
 /* запись вида kind для шага k: свой шаг (с названным предметом, потом общая) → вся задача → (far) другие шаги пункта по названному предмету */
 function find(T,k,kind,t,far){ const P=part(T,k), pick=(list,named)=>{ for(const e of list){ if(e[0]!==kind||!e[1]) continue;
     if(named?e[1].split('|').some(a=>{ const m=rx(a).exec(t); return m&&!BROAD.test(m[0]); }):rx(e[1]).test(t)) return e; } return null; };
-  if(kind==='q'){ for(let d=0;d<T.s.length;d++) for(const j of d?[k-d,k+d]:[k]){ if(j<P.from||j>P.to) continue; const e=pick(T.s[j]); if(e) return e; } return null; }
+  if(kind==='q'){ for(let d=0;d<T.s.length;d++) for(const j of d?[k-d,k+d]:[k]){ if(j<P.from||j>P.to) continue; const e=pick(d?T.s[j].filter(x=>!x[3]):T.s[j]); if(e) return e; } return null; }
   const own=pick(T.s[k])||T.s[k].find(e=>e[0]===kind&&!e[1]); if(own) return own;
   const g=pick(T.g)||T.g.find(e=>e[0]===kind&&!e[1]); if(g) return g;
   if(!far) return null;
@@ -87,10 +89,10 @@ function match(text,C,k){ const T=task(C); if(!T||!T.s[k]) return null;
   const t=norm(text); if(t.length<4||SILENT.some(r=>r.test(t))||TELL.test(t)&&!QW.test(t)) return null;
   const words=t.split(' ').length, kinds=KINDS.filter(x=>x[1].test(t)).map(x=>x[0]);
   /* голое «почему так» — о прошлом ответе или о шаге: этим занят прежний путь */
-  if(!GEOM.test(t)&&!/\d/.test(t)) return null;
+  if(!GEOM.test(t)&&!/\d/.test(t)&&!(words>1&&T.s[k].some(e=>e[0]==='q'&&e[3]&&!/^(а |и |ну )?(почему|зачем)( так| это)?$/.test(t)&&rx(e[1]).test(t)))) return null;
   const why=/почему|зачем|отчего|(^|а )чего(?![а-я])/.test(t);
   const done=(e,kind)=>({kind, text:say(e,t), strong:true, num:kind==='n'});
-  const q=find(T,k,'q',t); if(q&&!(why&&/^(Да|Нет)/.test(q[2]))) return done(q,'q');
+  const q=find(T,k,'q',t); if(q&&!(why&&/^(Да|Нет)/.test(q[2]))) return Object.assign(done(q,'q'),{own:!!q[3]});
   /* «а где пункт б» — из разбивки по пунктам */
   const pm=t.match(/пункт\S* ([абвг])(?![а-я])/); if(pm&&T.p){ const x=T.p.find(p=>p[1]===pm[1]); if(x) return {kind:'part', strong:true, text:'Пункт '+x[1]+') — '+x[2]+': он начинается с шага '+x[0]+'. Сейчас ты на шаге '+(k+1)+(part(T,k).l?', это пункт '+part(T,k).l+').':'.')}; }
   if(!kinds.length) return null;
@@ -101,9 +103,11 @@ function match(text,C,k){ const T=task(C); if(!T||!T.s[k]) return null;
   if(/что (это |тут )?за/.test(t)){ const i=order.indexOf('t'); if(i>0) order.unshift(order.splice(i,1)[0]); }
   /* сначала свой шаг по всем видам вопроса, только потом соседние шаги пункта */
   for(const far of [false,true]) for(const kind of order){
-    if(kind==='f'&&(why||/откуда|длинн|коротк|больше|меньше|равн|перпендикуляр|параллельн|совпад/.test(t))) continue;
+    if(kind==='f'&&(why||/(^| )если |(^| )как (их |ее |эт\S+ )?(найти|постро|получ|взять|провести) |откуда|длинн|коротк|больше|меньше|равн|перпендикуляр|параллельн|совпад/.test(t))) continue;
     if(kind==='y'&&why) continue; if(kinds.includes('c')&&kind!=='c'&&kind!=='y'&&kind!=='q') continue; const e=find(T,k,kind,t,far); if(e) return done(e,kind); }
   if(kinds.includes('r')&&/радиус/.test(t)) return {kind:'none', weak:true, strong:false, text:'На этом шаге радиус в разборе не записан: здесь строят без него.'};
+  /* спросили, видна ли точка или линия, а про неё не сказано — правило видимости, а не вердикт о другом */
+  if(kinds.includes('v')&&/точк|лини|(^| )[a-z][0-9]?( |$|\?)/.test(t)&&!/(^| )(где|как|почему|зачем|сколько|что) |угол|угла|настоящ|натурал|искаж|размер|расстояни|радиус/.test(t)) return {kind:'v', weak:true, strong:false, text:'Отдельно про эту видимость в разборе не сказано. Правило такое: сверху видно то, что на верхней стороне поверхности, спереди — то, что на ближней к тебе; остальное закрыто и идёт штрихом.'};
   const miss=kinds.find(x=>NONE[x]); return miss?{kind:'none', weak:true, strong:false, text:NONE[miss]}:null; }
 
 /* «…, да?», «…, верно?» — это утверждение на проверку: вердикт даёт слой фактов, паспорт молчит */
@@ -113,7 +117,7 @@ const claim=text=>/(,| )(да|верно|правильно|так|ок|ведь
 
 /* прежний ответ можно заменить, только если он не по вопросу: пересказ шага, общая фраза темы тетради, «не записано», отговорка */
 const GOOD=/^Проверка:|^Точка на поверхности вращения находится/;
-const WEAK=/Скажи, если расписать|Найди на чертеже|не записан|не уверен|не знаю|Это было на шаге|ты строишь на этом шаге|ничего мерить не нужно|материалах по курсу нет|этого не проверить|Готовый ответ|^Давай проще|^Разложу по порядку|^Давай по шагам|^Коротко|^Пошагово|^Идём по пунктам|^Если совсем просто|^Без лишних слов|чертежа я не вижу|^Посредник — /;
+const WEAK=/^(Парабола|Гипербола|Эллипс) — |Скажи, если расписать|Найди на чертеже|не записан|не уверен|не знаю|Это было на шаге|ты строишь на этом шаге|ничего мерить не нужно|материалах по курсу нет|этого не проверить|Готовый ответ|^Давай проще|^Разложу по порядку|^Давай по шагам|^Коротко|^Пошагово|^Идём по пунктам|^Если совсем просто|^Без лишних слов|чертежа я не вижу|^Посредник — /;
 const flat=s=>String(s||'').replace(/<[^>]+>/g,'').toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]+/g,' ').trim();
 const SEEN=new Map();
 function generic(was,C){ if(GOOD.test(was)) return false; if(WEAK.test(was)) return true;

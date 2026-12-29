@@ -414,14 +414,14 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
      заменяет только общую фразу */
   function passport(inp,r,mem){ try{ const C=inp.C, k=inp.k|0; if(!C.site) return r; const text=PII.scrub(String(inp.text).slice(0,300)); if(LV.K.hf(text)) return r;
       const W=require('./live/wb'), got=W.match(text,C,k); if(!got||W.claim(text)) return r;
-      if(!W.generic(String(r.text||''),C)) return r; if(W.covers(r.text,got.text)) return r;
+      if(!got.own&&!W.generic(String(r.text||''),C)&&!(got.kind==='v'&&r.ui&&r.ui.ask&&r.ui.ask.yn!=null&&!/видн|видим|штрих/i.test(r.text))) return r; if(W.covers(r.text,got.text)) return r;
       if(mem&&mem.L.some(x=>x.a===got.text)) return r;   /* это уже сказано — не повторяем */
       const a=r.ui&&r.ui.ask||{}, was=String(r.text||''), no=a.do==='refuse'||a.intent==='answer';
       /* «да / нет» по фактам сильнее, кроме ответа не о том: спросили про видимость, а вердикт про другое */
       const stray=got.kind==='v'&&!/видн|видим|штрих|невидим/i.test(was);
       if(a.quiz||a.premise||a.fact||a.retell!=null||r.trace&&(r.trace.retell||r.trace.quiz||r.trace.mind)||!stray&&(a.yn!=null||r.trace&&r.trace.yn!=null)) return r;
-      if(no&&!(got.num&&/решени|корн|(сколько|число)[^.]*точ|точ[^.]*сколько/.test(TALK.norm(text)))) return r;
-      if(got.weak&&!/Скажи, если расписать|Найди на чертеже|у меня не записано|не уверен|не знаю|Это было на шаге/.test(was)) return r;
+      if(no&&!got.own&&!(got.num&&/решени|корн|(сколько|число)[^.]*точ|точ[^.]*сколько/.test(TALK.norm(text)))) return r;
+      if(got.weak&&!stray&&!/Скажи, если расписать|Найди на чертеже|у меня не записано|не уверен|не знаю|Это было на шаге/.test(was)) return r;
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       /* прежний ответ просил назвать правило для каждой точки — эту просьбу оставляем вслед за самой проверкой */
       const said=got.kind==='c'&&/из какого правила получилась/.test(was)&&got.text.length<280?got.text+' И про каждую точку скажи, из какого правила она получилась.':got.text;
