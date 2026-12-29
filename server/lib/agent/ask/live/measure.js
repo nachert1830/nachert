@@ -19,7 +19,7 @@ function book(C){ const q=C.q, key=q.type+'|'+q.seed+'|'+(q.kind||'')+'|'+(C.sit
     rx=new RegExp('(?<![A-Za-z₀-₉′″])\\|?([A-Z][₀-₉]?[′″]?[A-Z][₀-₉]?[′″]?)\\|?\\s*(?:=|≈)\\s*(?:\\|[^|]{1,14}\\|\\s*=\\s*|[hH]\\s*=\\s*)?('+NUMRX+')\\s*(?:мм|,\\s+[A-Z]{2}|;)','g'); while((m=rx.exec(t))) put('seg:'+m[1], num(m[2]), j);
     rx=new RegExp('[Дд]?(Δ[xyz])(?:\\([^)]*\\))?\\s*=\\s*(?:\\d+\\s*[−-]\\s*\\d+\\s*=\\s*)?('+NUMRX+')','g'); while((m=rx.exec(t))) put(m[1], num(m[2]), j);
     rx=new RegExp('(Rmin|Rmax)(?:\\s*=\\s*[^=≈]{0,12})?\\s*[=≈]\\s*('+NUMRX+')','g'); while((m=rx.exec(t))) put(m[1], num(m[2]), j);
-    rx=new RegExp('(?<![A-Za-z])(R[₀-₉]?|ρ)\\s*(?:=|≈)\\s*(?:√\\([^)]*\\)\\s*=\\s*|[OO][″′]?\\w*\\s*=\\s*)?('+NUMRX+')\\s*мм','g'); while((m=rx.exec(t))) put(m[1], num(m[2]), j);
+    rx=new RegExp('(?<![A-Za-z])(R[₀-₉]?|ρ[₀-₉]?)\\s*(?:=|≈)\\s*(?:√\\([^)]*\\)\\s*=\\s*|[OO][″′]?\\w*\\s*=\\s*)?('+NUMRX+')\\s*мм','g'); while((m=rx.exec(t))) put(m[1], num(m[2]), j);
     rx=new RegExp('[Мм]еньш\\S+ сфера[^≈=]{0,30}[≈=]\\s*('+NUMRX+')','g'); while((m=rx.exec(t))) put('rsmall', num(m[1]), j);
     rx=new RegExp('(?:[Вв]ысота(?:\\s+[A-Z]{2}|\\s+пирамиды|\\s+треугольника)?(?:\\s+[hH])?|(?<![A-Za-z′″])[hH])\\s*(?:=|—|≈)\\s*(?:[^=>;м]{0,30}=\\s*)?('+NUMRX+')\\s*мм','g'); while((m=rx.exec(t))) put('height', num(m[1]), j);
     rx=new RegExp('[Сс]торона(?:\\s+a|\\s+треугольника)?\\s*(?:=|—)\\s*(?:[^=.;>м]{0,20}=\\s*){0,3}('+NUMRX+')\\s*мм','g'); while((m=rx.exec(t))) put('side', num(m[1]), j);
@@ -60,6 +60,10 @@ function mentions(t,B){ const out=[]; const add=(i,len,kind,x)=>{ if(!out.some(m
     const known=n=>B.T.has(n)||B.T.has(n+'₁')||B.T.has(n.replace(/[₀-₉]/g,'')); if(!known(a)||!known(b)) return;
     add(m.index,m[0].length,'seg',{a,b,pl:PRIME(m[3]||m[6])}); });
   const W=(re,kind)=>each(new RegExp(BEG+'(?:'+re+')'+END,'g'), m=>add(m.index,m[0].length,kind));
+  each(new RegExp(BEG+'(?:наименьш|минимальн|наибольш|максимальн)\\S*\\s+(?:сфер\\S*|радиус\\S*(?:\\s+сфер\\S*)?)'+END,'g'), m=>add(m.index,m[0].length,/^(наим|мини)/.test(m[0])?'Rmin':'Rmax'));
+  each(new RegExp(BEG+'(?:радиус\\S*\\s+)?(перв|втор|треть)\\S*\\s+сфер\\S*'+END,'g'), m=>add(m.index,m[0].length,'Rn',{n:/^п/.test(m[1])?'₁':/^в/.test(m[1])?'₂':'₃'}));
+  each(/ρ|(?<![а-яa-z])ро(?![а-я])\s?[₁₂₃123]?(?=\s*(?:[=:—-]|вышл|выход|получ|равн))/g, m=>add(m.index,m[0].length,'radius'));
+  each(/(?:между|от)\s+([a-hk-vа-ф])([₀-₉]|[1-9])?\s+(?:и|до)\s+([a-hk-vа-ф])([₀-₉]|[1-9])?(?![а-яa-z\d])/g, m=>{ const L=c=>LAT[c]||c.toUpperCase(), a=L(m[1])+sub(m[2]), b=L(m[3])+sub(m[4]); if(a!==b&&B.T.has(a)&&B.T.has(b)) add(m.index,m[0].length,'seg',{a,b,pl:''}); });
   W('высот[а-я]*|h','height'); W('радиус[а-я]*','radius'); W('гипотенуз[а-я]*','hyp'); W('катет[а-я]*','leg'); W('сторон[аыуе]й?','side'); W('основани[еяи]','base');
   W('расстояни[еяю]','dist'); W('ребр[оау]','edge'); W('перпендикуляр[а-я]*','perp'); W('угол|угла|уголок','angle'); W('длин[аыу]','length'); W('половин[аыу]','halfw');
   return out.sort((a,b)=>a.i-b.i); }
@@ -67,12 +71,12 @@ function mentions(t,B){ const out=[]; const add=(i,len,kind,x)=>{ if(!out.some(m
 /* реплика не о своей величине */
 const SKIP=new RegExp('(^|[^а-я])(почему|зачем|откуда|как (найти|постро|сделать|отлож|определ|получить|провести|измерить)|что (такое|значит)|если|где|куда|какая|какой|какое|какую|каким|сколько|во сколько|по условию|из условия|в условии|дано|дан[аы]?|задан|шрифт|толщин|формат|рамк|балл|дедлайн|семестр|успею)|(взять|возьму|берем|беру|взял бы|отложить|отложу|провести|провожу|проведи|построить|построю|нарисовать|отступить|отступ|отложил[аи]?|засек[а-я]*|засеч[а-я]*|провел[аи]?|построил[аи]?|начертил[аи]?|соединил[аи]?|взял[аи]?|сделал[аи]?|откладываю|засекаю|можно|нельзя|надо|нужно|должн[а-я]+|(длиннее|короче|больше|меньше)( чем)? \\d+)(?![а-я])|к оси');
 const SKIPPED=/((?<![а-я])под|точк[а-я]*|шаг[а-я]*|вариант[а-я]*|дз|задач[а-я]*|пункт[а-я]*|№|ø|⌀|диаметр[а-я]*|лист[а-я]*)\s*№?\s*$/i;
-const AFTER=/^\s*(точ|прям|лини|вид|минут|мин(?![а-я])|час|шаг|вариант|задач|балл|раз(?![а-я])|см(?![а-я])|%|дн[еяй]|лет|семестр|\/)/;
+const AFTER=/^\s*(точ|прям|лини|вид|минут|мин(?![а-я])|час|шаг|вариант|задач|балл|раз(?![а-я])|%|дн[еяй]|лет|семестр|\/)/;
 const VERB=/(получил|получается|получилось|выш[ел]|выход|вылез|намерил|измерил|насчитал|посчитал|равен|равна|равно|примерно|около|=|мм(?![а-я])|°|градус)/;
 function numbers(t){ const out=[]; const rx=new RegExp('(?<![a-zа-яα-ψ₀-₉\\d.,^])('+NUMRX+')(?![\\d₀-₉])','g'); let m;
   while((m=rx.exec(t))){ const before=t.slice(0,m.index), after=t.slice(m.index+m[0].length);
     if(SKIPPED.test(before)||/(^|[^a-zа-яδ])[xyz]\s*=\s*[−-]?$/.test(before)&&!/(дельт\S*|разност\S*)\s*[xyz]\s*=\s*$/.test(before)||AFTER.test(after)||/[a-zа-я]$/.test(before)) continue;
-    const u=/^\s*(°|градус)/.test(after)?'deg':/^\s*мм/.test(after)?'mm':''; out.push({i:m.index, end:m.index+m[0].length, v:num(m[1]), u}); }
+    const cm=/^\s*(см|сантиметр\S*)(?![а-я])/.test(after), u=/^\s*(°|градус)/.test(after)?'deg':cm||/^\s*мм/.test(after)?'mm':''; out.push({i:m.index, end:m.index+m[0].length, v:num(m[1])*(cm?10:1), u}); }
   return out; }
 const low=s=>String(s).toLowerCase().replace(/ё/g,'е').replace(/(^|\s)п[ ]?([12])(?![\d])/g,(x,a,d)=>a+'π'+(d==='1'?'₁':'₂'));
 
@@ -114,7 +118,7 @@ function deltaInfo(B,C,k,ax,seg){ const i='xyz'.indexOf(ax), name='Δ'+ax;
   const around=(p,q)=>{ [0,1,2].forEach(j=>{ if(j!==i) alts.push(['d'+'xyz'[j],Math.abs(p[j]-q[j])]); }); const d=Math.abs(p[i]-q[i]); alts.push(['half',d/2],['dbl',d*2]); };
   if(seg){ const P=pairs(B,seg.a,seg.b); if(!P) return {ask:'Разность '+name+' для '+seg.a+seg.b+' сверить не могу: нет координат. Пришли координаты точки.'}; vals=distinct(P.map(([p,q])=>Math.abs(p[i]-q[i]))); P.forEach(([p,q])=>around(p,q)); return {vals, alts}; }
   const r=byName(B,name,k); if(!r) return {ask:'Какую разность '+name+' ты имеешь в виду? Назови отрезок, например «Δz у AK», — сверю.'};
-  if(!r.vals) return {ask:'Разностей '+name+' в задаче несколько. Напиши, у какого она отрезка.'};
+  if(!r.vals){ const here=uniq(B.list.filter(x=>/^Δ/.test(x.name)&&x.j===k).map(x=>x.name)); return {ask:here.length===1&&here[0]!==name?'На этом шаге нужна '+here[0]+', а не '+name+': проверь, какую разность ты снял. Если это '+name+' другого отрезка — назови его, сверю.':'Разностей '+name+' в задаче несколько. Напиши, у какого она отрезка.'}; }
   vals=r.vals; const all=[...B.T].filter(([n,A])=>n&&A.length===1), at=B.steps[r.j]||'', named=n=>new RegExp('(?<![A-Z])'+n+'(?![₀-₉])').test(at);
   const fit=[]; for(let a=0;a<all.length;a++) for(let b=a+1;b<all.length;b++) if(Math.abs(Math.abs(all[a][1][0][i]-all[b][1][0][i])-vals[0])<0.15) fit.push([all[a],all[b]]);
   const own=fit.filter(([a,b])=>named(a[0])&&named(b[0])); (own.length?own:fit).forEach(([a,b])=>around(a[1][0],b[1][0]));
@@ -127,28 +131,32 @@ function angleInfo(B,C,k,m,t){ const also=[m.kind].concat(m.also||[]), letter=al
   if(letter){ let r=plane?byName(B,letter,k,x=>x.src==='plane'):height?byName(B,letter,k,x=>x.src!=='plane'):null; r=r||byName(B,letter,k);
     if(!r) return {ask:'Угла '+letter+' в расчёте этой задачи у меня нет. Напиши, между чем и чем ты его мерил.'};
     if(r.later) return {later:true};
-    return r.vals?{vals:r.vals, other:r.other, alts:alts(r.vals[0])}:{ask:'Углов '+letter+' в задаче несколько. Напиши, чей это угол: высоты, плоскости или ребра — и с какой плоскостью.'}; }
+    const hereA=uniq(B.list.filter(x=>/^[αβφψ]$/.test(x.name)&&x.j===k).map(x=>x.name));
+    return r.vals?{vals:r.vals, other:r.other, alts:alts(r.vals[0])}:{ask:hereA.length===1&&hereA[0]!==letter?'На этом шаге ищут угол '+hereA[0]+', а не '+letter+'. Угол '+letter+' будет в другом месте: напиши, чей он, если уже построил.':'Углов '+letter+' в задаче несколько. Напиши, чей это угол: высоты, плоскости или ребра — и с какой плоскостью.'}; }
   const here=B.list.filter(x=>/^[αβφψ]$/.test(x.name)&&x.j===k), v=distinct(here.map(x=>x.v));
   if(v.length===1) return {vals:v, alts:alts(v[0])};
   return {ask:'Какой это угол? Напиши букву (α, β, φ, ψ) или между чем и чем он, — тогда сверю.'}; }
 function radiusInfo(B,k,kind,m){ if(kind==='Rmin'||kind==='Rmax'){ const r=byName(B,kind,k); if(!r||!r.vals) return {ask:'Радиуса '+kind+' в этой задаче у меня нет. Напиши, что именно ты мерил.'};
     const alts=[['half',r.vals[0]/2],['dbl',r.vals[0]*2]]; if(kind==='Rmin'){ const s=byName(B,'rsmall',k); if(s&&s.vals) alts.push(['rsmall',s.vals[0]]); } return {vals:r.vals, alts}; }
-  if(kind==='Rn'){ const n='R'+sub(m.n).replace(/^$/,m.n), r=byName(B,n,k); return r&&r.vals?{vals:r.vals, alts:[['half',r.vals[0]/2],['dbl',r.vals[0]*2]]}:{free:true, ask:'Радиус '+n+' сверять не с чем: в расчёте его числа нет. Проверь, что он лежит между Rmin и Rmax.'}; }
-  const here=B.list.filter(x=>/^(R[₀-₉]?|Rmin|Rmax|ρ)$/.test(x.name)&&x.j===k), v=distinct(here.map(x=>x.v));
+  if(kind==='Rn'){ const n='R'+sub(m.n).replace(/^$/,m.n), r=byName(B,n,k); return r&&r.vals?{vals:r.vals, alts:[['half',r.vals[0]/2],['dbl',r.vals[0]*2]]}:{free:true, ask:'Радиус '+n+' сверять не с чем: в расчёте его числа нет. '+(B.list.some(x=>x.name==='Rmax')?'Проверь, что он лежит между Rmin и Rmax.':'Проверь: сфера проходит через оба конца отрезка-окружности.')}; }
+  const here=B.list.filter(x=>/^(R[₀-₉]?|Rmin|Rmax|ρ[₀-₉]?)$/.test(x.name)&&x.j===k), v=distinct(here.map(x=>x.v));
   return v.length===1?{vals:v, alts:[['half',v[0]/2],['dbl',v[0]*2]]}:{ask:'Какой это радиус? Напиши, что за окружность или сфера и с каким центром (Rmin, Rmax, радиус вращения), — тогда сверю.'}; }
 
 const NAMES={height:'высота', radius:'радиус', hyp:'гипотенуза', leg:'катет', side:'сторона', base:'основание', dist:'расстояние', edge:'ребро', perp:'перпендикуляр', angle:'угол', length:'длина', Rmin:'Rmin', Rmax:'Rmax', halfw:'половина'};
 /* m — имя, t — вся реплика */
 function info(B,C,k,m,t){ const also=[m.kind].concat(m.also||[]), has=x=>also.indexOf(x)>=0;
-  if(has('halfw')&&m.kind!=='halfw'){ const r=info(B,C,k,Object.assign({},m,{also:(m.also||[]).filter(x=>x!=='halfw')}),t.replace(/половин\S*/g,'')); if(r.vals) return {vals:r.vals.map(v=>v/2), alts:[['dbl',r.vals[0]]], label:'половина: '+r.label}; return r; }
+  if(has('halfw')&&m.kind!=='halfw'){ const r=info(B,C,k,Object.assign({},m,{also:(m.also||[]).filter(x=>x!=='halfw')}),t.replace(/половин\S*/g,'')); if(r.vals) return {vals:r.vals.map(v=>v/2), alts:[], whole:r.vals, name:r.label, label:'половина: '+r.label}; return r; }
   const label=m.kind==='seg'?m.a+m.pl+m.b+m.pl:m.kind==='Δ'?'Δ'+m.ax:m.kind==='Rn'?'R'+m.n:/^[αβφψ]$/.test(m.kind)?'угол '+m.kind:NAMES[m.kind];
   const done=r=>Object.assign({label},r), ang=has('angle')||/^[αβφψ]$/.test(m.kind);
   if(ang) return done(Object.assign(angleInfo(B,C,k,m,t),{angle:true}));
-  if(m.kind==='seg'){ let pl=m.pl; if(!pl&&/проекц|π₁|π₂|на план|на фасад/.test(t)) pl=/π₂|фронт|фасад/.test(t)?'″':/π₁|горизонт|план/.test(t)?'′':''; return done(segInfo(B,C,k,m.a,m.b,pl)); }
+  if(m.kind==='seg'){ let pl=m.pl; if(!pl&&/проекц|π₁|π₂|на план|на фасад/.test(t)) pl=/π₂|фронт|фасад/.test(t)?'″':/π₁|горизонт|план/.test(t)?'′':''; const r=segInfo(B,C,k,m.a,m.b,pl), tri=B.steps.slice(0,k+1).some(s=>/Δ[yz]/.test(s));
+    /* у отрезка по буквам нет «диаметра», а половина и удвоение — только при точном совпадении; Δy вместо Δz — только там, где треугольник уже строили */
+    if(r.alts) r.alts=r.alts.filter(([key])=>key!=='dy'||tri).map(([key,x])=>[/^(half|dbl)$/.test(key)?key+'s':key,x]); return done(r); }
   if(m.kind==='Δ'){ const s=B.lastSeg; return done(deltaInfo(B,C,k,m.ax,s)); }
   if(m.kind==='Rmin'||m.kind==='Rmax'||m.kind==='Rn'||m.kind==='radius') return done(radiusInfo(B,k,m.kind,m));
   const names={height:['height'], hyp:['hyp'], leg:['leg'], side:['side'], base:['base'], dist:['dist']}[m.kind];
   if(m.kind==='perp'){ const A=B.list.filter(x=>x.name==='seg:AD'); if(C.q.type==='perp'&&A.length){ return done(segInfo(B,C,k,'A','D','')); } }
+  if(m.kind==='edge'&&/ребр\S* куба|куб/.test(t)&&/куб/.test(B.steps.join(' '))) return done(Object.assign({},segInfo(B,C,k,'A','B',''),{label:'ребро куба'}));
   if(m.kind==='height'&&!C.site&&(C.q.type==='fig'||C.q.type==='apex')) return done(segInfo(B,C,k,'A',C.q.type==='fig'?'M':'K',''));
   if(m.kind==='leg'){ const L=B.list.filter(x=>x.name==='leg'||/^Δ/.test(x.name)), here=L.filter(x=>x.j===k); let v=distinct((here.length?here:[]).map(x=>x.v));
     if(C.q.type==='perp'&&k===3){ const P=pairs(B,'A','D'); if(P) v=distinct(v.concat(dist(P[0][0],P[0][1],1))); }
@@ -170,23 +178,25 @@ const WHY={ proj:'похоже, взята длина проекции вмес�
   dy:'похоже, в прямоугольном треугольнике взята разность Δy вместо Δz', dx:'похоже, взята разность Δx — проверь, какая нужна',
   dz:'похоже, взята разность Δz вместо нужной', rsmall:'похоже, взята меньшая вписанная сфера вместо большей', comp:'похоже, взят угол, дополняющий искомый до прямого',
   supp:'похоже, взят смежный угол, дополняющий искомый до развёрнутого', half:'похоже, взята половина: проверь, не радиус ли это вместо диаметра и не половина ли стороны',
+  halfs:'похоже, взята половина отрезка', dbls:'похоже, длина удвоена: проверь масштаб чертежа',
   dbl:'похоже, величина удвоена: проверь, не диаметр ли это вместо радиуса и не вся ли сторона вместо половины' };
 const tolOf=(v,angle)=>Math.min(angle?2:CO.TOL, Math.max(angle?0.6:0.6, 0.2*v));
-function why(C,x,v){ const T=tolOf(v,x.angle), hit=CAUSE.pick(v,x.vals,x.alts||[],T);
+function why(C,x,v){ const T=tolOf(v,x.angle), hit=CAUSE.pick(v,x.vals,(x.alts||[]).filter(([key,a])=>!/s$/.test(key)||Math.abs(a-v)<=0.6),T);
   if(hit) return WHY[hit];
   /* РК3: ответ задачи — узнаём типовую ошибку ядром */
   if(!x.angle&&!C.site&&C.q.ans!=null&&x.vals.some(a=>Math.abs(a-C.q.ans)<0.2)) try{ const M=require('../../misc'); const d=M.diagnose(C.q.seed,C.q.type,v,{hard:!!C.q.hard, kind:C.q.kind}); if(d.length===1){ const s=M.DESC[d[0].err_id.split(':')[2]]; if(s) return 'похоже на типовую ошибку: '+s.replace(/^./,c=>c.toLowerCase()).replace(/\s*\([^)]*\d[^)]*\)/g,''); } }catch(e){}
   return null; }
-function next(C,k){ const st=F.of(C).steps[k]; const s=(st&&st.chk||[]).concat(st&&st.goal||[]).find(s=>!/\d/.test(s.replace(/[₀-₉]/g,''))); return s?' Дальше проверь: '+s.replace(/^./,c=>/[А-ЯЁ]/.test(c)?c.toLowerCase():c):' Дальше проверь, что вспомогательные линии проведены точно.'; }
+function next(C,k,no){ const st=F.of(C).steps[k]; const s=(st&&st.chk||[]).find(s=>!/\d/.test(s.replace(/[₀-₉]/g,''))); const d=s&&s.replace(/^./,(c,i)=>/[А-ЯЁ]/.test(c)&&!/^[А-ЯЁ][′″₀-₉]/.test(s)?c.toLowerCase():c); return no?(d?' Проверь: '+d:' Перемерь и проверь построение, которым это получено.'):d?' Дальше проверь: '+d:' Дальше проверь, что вспомогательные линии проведены точно.'; }
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function judge(C,k,x,n){ const L=cap(x.label);
   if(x.later) return {v:null, text:L+': это строим дальше, до этого шага ещё не дошли. Вернись с этим числом на том шаге.'};
   if(x.ask) return {v:null, text:x.ask};
   if((n.u==='deg')!==!!x.angle&&n.u) return {v:null, text:L+': '+(x.angle?'это угол, а число в миллиметрах':'это длина, а число в градусах')+'. Уточни, что ты мерил.'};
-  const v=n.v, exact=(x.alts||[]).some(([,a])=>Math.abs(a-v)<=0.3)&&x.vals.every(a=>Math.abs(a-v)>1); if(!exact&&x.vals.some(a=>Math.abs(a-v)<=tolOf(a,x.angle))) return {v:true, text:L+': да, сошлось.'};
+  if(x.whole&&x.whole.some(a=>Math.abs(a-n.v)<=tolOf(a))) return {v:true, vals:x.whole, text:x.name+' целиком: да, сошлось. Если мерил только половину — нет.'};
+  const v=n.v, exact=(x.alts||[]).some(([,a])=>Math.abs(a-v)<=0.3)&&x.vals.every(a=>Math.abs(a-v)>1); if(!exact&&x.vals.some(a=>Math.abs(a-v)<=tolOf(a,x.angle))) return {v:true, vals:x.vals, text:L+': да, сошлось.'};
   if((x.other||[]).some(a=>Math.abs(a-v)<=tolOf(a,x.angle)&&Math.abs(a-v)<=1)) return {v:null, text:L+': таких величин в задаче несколько. Напиши, чья она (высоты, плоскости, ребра) или назови отрезок по точкам, — тогда сверю.'};
   const w=why(C,x,v);
-  return {v:false, text:L+': нет, не сходится.'+(w?' '+cap(w)+'.':' Перемерь и проверь построение, которым это получено.')}; }
+  return {v:false, vals:x.vals, why:!!w, text:L+': нет, не сходится.'+(w?' '+cap(w)+'.':'')}; }
 
 /* ── несколько точек или точка словами «x=… это точка k» ── */
 const PT=new RegExp('(?<![A-Za-zА-Яа-яЁё₀-₉0-9])([A-Za-zА-Яа-я])\\s?([₀-₉]|\\d(?!\\d))?[′″]?\\s*(?:[=:(—–-]\\s*|\\s+)\\(?\\s*([−-]?'+NUMRX+')\\s*(?:;|,(?=\\s)|\\s)\\s*([−-]?'+NUMRX+')\\s*(?:;|,(?=\\s)|\\s)\\s*([−-]?'+NUMRX+')\\)?','g');
@@ -206,7 +216,7 @@ function answer(src,C,k){ if(!C||!C.q||C.exam||C.kind!=='topic'||C.site&&!/^ng[1
   if(/\d\s*(мм|°|градус\S*)?\s*(или|либо)\s*\d/.test(t)||/\d\s*[,;]?\s+\d{2}(?!\d)\s*[,;]?\s+\d{2}/.test(t)) return null;
   const B=Object.assign({},book(C)), c=claims(t,B); if(!c) return null;
   const items=[...c.got].sort((a,b)=>a[0].i-b[0].i);
-  if(items.some(([,n])=>n.length>1)) return null;
+  if(items.some(([m,n])=>n.length>1||n[0].v===0||n[0].v===90&&m.kind!=='seg')||/(^|[^а-я])(минус|плюс|сумм\S*)([^а-я]|$)|\d\s*°?\s*[−+-]\s*[αβφψ\d]/.test(t)) return null;   /* 0 и 90 — особый случай или «под прямым», а не измерение: отвечают прежние слои */
   if(!items.length){ /* число без имени: «получилось 47» — не хвалим и не гадаем; «…верно?» — прежняя сверка по числам шага */
     if(c.N.length!==1||!VERB.test(t)||/верн|правильн|так\s*\?|сход|норм|ок\s*\?/.test(t)) return null; const n=c.N[0]; if(n.u==='deg'&&B.made.has(n.v)) return null;
     if(!/получил|получается|выш[ел]|выход|намерил|измерил|насчитал|посчитал|равен|равна|равно|^\s*(примерно |около )?\d+([.,]\d+)?\s*(мм|°|градус\S*)?\s*[.!?]*$/.test(t)) return null;
@@ -220,11 +230,11 @@ function answer(src,C,k){ if(!C||!C.q||C.exam||C.kind!=='topic'||C.site&&!/^ng[1
     if((x.ask||x.later)&&!VERB.test(t)&&t.split(/\s+/).filter(w=>/[a-zа-я]{2}/.test(w)).length>3) return null;   /* уточняем только то, что прислано как измерение */
     /* тупой угол с плоскостью проекций — это жалоба «так не бывает»: на неё отвечает live/symptom.js */
     if(x.angle&&n.v>=90&&x.vals&&x.vals.every(a=>a<=90)&&[m.kind].concat(m.also||[]).some(a=>/^[αβ]$/.test(a))) return null;
-    out.push(Object.assign({m},judge(C,k,x,n))); }
+    out.push(Object.assign({m, key:x.label, n:n.v},judge(C,k,x,n))); }
   if(!out.length) return null;
-  const v=out.every(o=>o.v===true)?true:out.some(o=>o.v===false)?false:null;
-  if(out.length===1){ const o=out[0], body=o.text.replace(/^([^:]{1,30}): ((?:да|нет), [^.]+)\./,'$2 — $1.');
+  const v=out.every(o=>o.v===true)?true:out.some(o=>o.v===false)?false:null, judged=out.filter(o=>o.v!==null).map(o=>({key:o.key, n:o.n, ans:C.q.ans!=null&&(o.vals||[]).some(a=>Math.abs(a-C.q.ans)<0.2)}));
+  if(out.length===1){ const o=out[0], body=o.text.replace(/^([^:]{1,30}): ((?:да|нет), [^.]+)\./,(_,a,b)=>b+': '+(/^[А-ЯЁ][а-яё]/.test(a)?a[0].toLowerCase()+a.slice(1):a)+'.');
     if(o.v===null) return {v, text:o.text};
-    return {v, text:cap(body)+(o.v?next(C,k):'')}; }
-  return {v, text:(v===true?'Да, сошлось всё. ':v===false?'Нет, сошлось не всё. ':'Проверил, что смог. ')+out.map(o=>o.text).join(' ')}; }
+    return {v, text:cap(body)+(o.v?next(C,k):o.why?'':next(C,k,true)), items:judged}; }
+  return {v, text:(v===true?'Да, сошлось всё. ':v===false?'Нет, сошлось не всё. ':'Проверил, что смог. ')+out.map(o=>o.text).join(" "), items:judged}; }
 module.exports={answer, book};

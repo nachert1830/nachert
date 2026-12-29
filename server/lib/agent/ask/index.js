@@ -485,9 +485,15 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const key=LV.F.of(C).key+'|'+k; LV.keep(sid,key,got.text); talked.put(sid,key,text,got.text,null); if(memo) await memo.put(inp.sid,C,k,{j:null, do:'t3'});
     if(o.features){ try{ await o.features.record(inp.sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'check', do:'check', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
     return {reply:{text:got.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'check', decision:'mistake', conf:1, do:DO, why:'mistake:'+got.kind+' '+got.id, topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, mistake:got.id, leaks:[]}}}; }
+  /* сверка величин не должна становиться подбором: на каждую величину варианта — GUESS разных чисел у студента и VGUESS у всех вместе; длина, которая и есть ответ
+     задачи, идёт в общий счёт с «получилось N, верно?» (runtime). Повтор того же числа бесплатен */
+  const meter=o.store?LG.create({store:o.store, now:o.now, salt:o.salt, GUESS:4}):null;
+  async function tries(sid,C,k,items){ for(const x of items){ const X=x.ans?C:{q:{type:C.q.type, seed:C.q.seed+'~'+x.key}}, G=x.ans?ledger:meter, S=await G.load(sid,X,k), g=G.guessOk(S,x.n); if(!g.ok) return false; await G.commit(sid,X,k,S.step,null,g.g); } return true; }
+
   /* своя величина с чертежа (live/measure.js): длина, радиус, угол, Δ, несколько точек — раньше остальных слоёв, чтобы число не получило похвалу или пересказ без сверки */
   async function measureTurn(inp){ if(!inp.text||inp.pick||inp.topic) return null; const C=inp.C, k=inp.k|0, sid=String(inp.sid||'anon'), text=PII.scrub(String(inp.text).slice(0,300));
-    if(R.rules(text).manipulation) return null; const got=require('./live/measure').answer(text,C,k); if(!got) return null;
+    if(R.rules(text).manipulation) return null; let got=require('./live/measure').answer(text,C,k); if(!got) return null;
+    if(got.items&&got.items.length&&inp.sid&&o.store&&!(await tries(inp.sid,C,k,got.items))) got={v:null, text:'Дальше числами не сверяю: это уже подбор. Пришли координаты точек со своего чертежа (x, y, z) — по ним видно, где ошибка.'};
     const F=X.facts(C,k), cx=await ctxOf(inp.sid,C,k,F), rung=Math.max(0,cx.prev), decision_id=did(), DO='check';
     const u={intent:'check', fu:null, rep:false, strat:'plain', slots:{}, q:text, plan:null, cands:[]}, f=IN.finish(sid,u,{direct:true, text:got.text, do:DO, regen:()=>({text:got.text, variants:[]})},ictx(C,k));
     const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:got.text, hl:UI.marks(got.text,ictx(C,k).labels)});

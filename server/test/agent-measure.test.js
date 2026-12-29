@@ -65,6 +65,10 @@ else {
   test('рабочая: сошлось / не сошлось / причина / уточнить',()=>{ const bad=run('work').filter(r=>!r.ok).map(r=>r.t+' ш'+(r.k+1)+' '+r.q+' ['+r.exp+'] → '+r.a); assert.deepEqual(bad,[]); });
   test('ловушки: слой молчит',()=>{ assert.deepEqual(run('trap').filter(r=>!r.ok).map(r=>r.q+' → '+r.a),[]); });
   test('чисел в ответах нет',()=>{ const bad=run('work').concat(run('hold')).filter(r=>/\d/.test(r.a)).map(r=>r.q+' → '+r.a); assert.deepEqual(bad,[]); });
-  test('через агента: примеры из замера получают сверку, а не похвалу',()=>{ const RT=require('../lib/rk3/tutor-route'), C=T.taskOf({id:'perp',seed:4211,k:3,mode:'try'});
-    assert.match(RT.localAnswer(C,{k:3},'ad = '+fmt(value(taskOf('perp'),'len A D').ok),null,[]).text,/^Да, сошлось/); });
+  test('через агента: число получает сверку, а не похвалу; подбор числами останавливается',async()=>{ const {club}=require('./helpers'), PF=require('../../tools/agent/preflight'), RT=require('../lib/agent/route');
+    const off=async()=>{ throw new Error('модель выключена'); }, agent=RT.fromEnv(Object.assign({},PF.releaseEnv(),{AGENT_FOLDER:'x', YDB_SECRET:'t', AGENT_MIND:'0'}));
+    const c=club({cfg:{openSignup:true, agent}, agentModels:{reader:off, planner:off, mk:()=>off}}); await c.yandex({id:'8100001', first_name:'С'},{who:'m'});
+    const say=async text=>{ c.clock.t+=3e4; return (await c.call('POST','/api/marmelad',{about:'agent', task:{id:'perp',seed:4211}, k:3, mode:'try', text},{as:'m'})).data.text; };
+    const len=value(taskOf('perp'),'len A D').ok; assert.match(await say('ad = '+fmt(len)),/^Да, сошлось: AD/); assert.match(await say('ad = '+fmt(len*1.5)),/^Нет, не сходится: AD/);
+    const R=[]; for(let i=1;i<=8;i++) R.push(await say('ad = '+fmt(len*1.6+i))); assert.ok(R.slice(5).every(t=>/подбор/.test(t)),R.join(' | ')); });
 }
