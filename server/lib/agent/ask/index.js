@@ -573,6 +573,14 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   function unstuck(inp,r){ try{ if(inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.mistake||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
       const key=String(inp.sid||'anon')+'|'+LV.F.of(C).key+'|'+k, got=require('./live/stuck').match(text,C,k,{n:simpler.get(key)}); if(!got) return r;
+      /* прежний ответ точнее общего: жалоба из таблицы, «особый случай», «да / нет» по фактам, продолжение разговора — остаются; «вопрос, а не ошибка» — исключение */
+      const t=r.trace||{}, exact=a.symptom!=null||a.odd!=null||a.yn!=null||t.yn!=null||t.other!=null;
+      if(t.f2!=null||t.talk2!=null||a.dialog!=null) return r;   /* реплика вдогонку: продолжение разговора знает предмет лучше */
+      if(got.out&&!got.force&&(exact||t.hw!=null||got.has&&got.has.test(r.text))) return r;
+      if(got.id==='defense'&&t.live&&t.live.act==='concept') return r;   /* вопрос о понятии, живой слой ответил по существу */
+      if(got.id==='letter'&&(t.other!=null||t.short!=null||a.whatif!=null)) return r;
+      if((got.id==='simple'||got.id==='grade'||got.id==='defense')&&t.coach!=null) return r;   /* свой ответ «объяснятеля» (live/coach.js) из самого шага точнее общего */
+      if(got.id==='simple'&&(t.short!=null||t.yn!=null)) return r;
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       if(got.id==='simple'){ if(simpler.size>2000) simpler.clear(); simpler.set(key,(simpler.get(key)|0)+1); }
       r.text=got.text; r.trace=Object.assign({},r.trace,{stuck:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
