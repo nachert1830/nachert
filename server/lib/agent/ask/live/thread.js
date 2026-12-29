@@ -82,13 +82,15 @@ function match(o){ const raw=String(o.text||''), q=norm(raw), talking=o.said.len
   const n=named(cards,q), g=pro(q), kd=done?'done':kind(q);
   if(done){ const c=n&&n.card.done?n.card:ids.map(byId).reverse().find(x=>x&&x.done)||cards.find(x=>x.done); if(!c) return null;
     const t=pick(c.done,o.said); return t?{text:t, card:c.id, kind:'done'}:null; }
-  if(!talking&&!LOST.test(o.was)) return null;
   /* узкое правило предмета: вопрос ровно такой («а глубину», «альфа или бета»); сначала — у названного и прошлого предмета */
   const order=[n&&n.card].concat(ids.slice().reverse().map(byId), cards).filter((c,i,a)=>c&&a.indexOf(c)===i);
   /* твёрдое правило: вопрос, на который прежние слои отвечали заведомо неверно, — сильнее их */
-  for(const c of [n&&n.card, byId(ids[ids.length-1])].concat(cards.filter(x=>x.main))) if(c&&c.hard) for(const [re,ans] of c.hard) if(re.test(q)){ const t=pick(ans,o.said); if(t) return {text:t, card:c.id, kind:'hard'}; }
+  const first=!talking&&!LOST.test(o.was);   /* первая реплика: только твёрдое правило о названном предмете («что такое Q») */
+  for(const c of first?[n&&/^(а )?(что|где) /.test(q)&&n.card]:[n&&n.card, byId(ids[ids.length-1])].concat(cards.filter(x=>x.main))) if(c&&c.hard) for(const [re,ans,fine] of c.hard) if(re.test(q)){ if(fine&&fine.test(o.was)) return null; const t=pick(ans,o.said); if(t) return {text:t, card:c.id, kind:'hard'}; }
+  if(first) return null;
   for(const c of order) if(c.x) for(const [re,ans] of c.x) if(re.test(q)){ const t=pick(ans,o.said); if(t) return {text:t, card:c.id, kind:'x'}; return null; }
   if(/(^| )через (что|какие|какую)( |$)/.test(q)) return null;   /* «через какие точки» — о другом, чем сам предмет */
+  if(/(^| )(от|до|к|из|по) как(ой|ого|их|ому)( |$)/.test(q)||/^(а )?сферу$/.test(q)||/выгляд/.test(q)&&!n) return null;   /* «от какой оси», «а сферу» — не о самом предмете */
   let card=null, hit=null;
   if(/(^| )(почему|зачем) не( |$)/.test(q)&&!n) return null;   /* «а почему не на фасаде» — выбор между вариантами, это прежним слоям */
   if(n){ card=n.card; hit=n.hit;
@@ -99,6 +101,8 @@ function match(o){ const raw=String(o.text||''), q=norm(raw), talking=o.said.len
       if(two.length===2&&/^(Уточни|Не понял|Не уверен|Наверняка не скажу)/.test(o.was)&&!/Ты про .+\?/.test(o.was)&&!extra(q,null,null).length) return {which:true, card:null, text:'Про что спрашиваешь: про '+acc(two[0].label)+' или про '+acc(two[1].label)+'?'}; } }
   if(!card) return null;
   if(extra(q,hit,card).length) return null;
+  const onView=/(^| )на (фасаде|главном|пи 2|п2)( |$)/.test(q)?'front':/(^| )на (плане|виде сверху|пи 1|п1)( |$)/.test(q)?'top':null;
+  if(!kd&&!n&&onView&&ids.length&&card[onView]&&!/^(Нет|Да)[,.:]/.test(o.said[o.said.length-1]||'')){ const t=pick(card[onView],o.said); return t?{text:t, card:card.id, about:card, kind:onView}:null; }   /* «а на фасаде» — о предмете разговора */
   const k2=kd||(n?'what':null); if(!k2) return null;
   /* «а что это», «а на плане что» без названия — это к разговорным слоям; голое название («а глубину»), о котором прежний ответ уже говорит, — тоже */
   if(k2==='what'&&!n) return null;

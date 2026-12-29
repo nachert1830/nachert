@@ -43,6 +43,11 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
       C.q.steps.forEach((_,k)=>{ for(const c of CARDS.of(C,k)){ const A=[]; for(const key of 'what how why where from to count which order next check find done front top'.split(' ')) if(c[key]) A.push(...c[key]); for(const [,a] of (c.x||[]).concat(c.hard||[])) A.push(...[].concat(a));
         for(const a of A){ n++; if(/undefined|NaN|null|\[object|  |«»/.test(a)||/\d\s*мм|≈|\d,\d/.test(a)||(a.match(/[ΣΓβμψ]|[A-Z][₀-₉]?/g)||[]).some(m=>all.indexOf(m)<0)) bad.add(id+' ш'+(k+1)+' '+c.id+': '+a); } } }); }
     assert.ok(n>30000,String(n)); assert.deepEqual([...bad].slice(0,5),[]); });
+  test('короткие вопросы: ответ о предмете разговора, а не о соседнем',async()=>{
+    const app=mk(), say=async(t,k,...q)=>(await talk(app,{t,k,turns:q.map(x=>({q:x}))})).pop().text;
+    assert.match(await say('perp',3,'откуда взялась точка d','а на фасаде'),/D″ лежит на a″/); assert.match(await say('proj',3,'зачем параллель','а радиус откуда'),/от центра сферы/);
+    assert.match(await say('csph',7,'что делать с отрезками','сколько там точек'),/две точки линии, передняя и задняя/); assert.match(await say('tocyl',2,'что такое q'),/^Q — центр нижнего основания/);
+    assert.match(await say('dng3v20',12,'где ось'),/горизонталь h/); assert.match(await say('dng5v4',7,'зачем образующая','а касательная'),/на следующем шаге/); assert.doesNotMatch(await say('pl',9,'почему тут штрих а не сплошная'),/касаются/); });
   test('разговоры через сервер: часть рабочей держит предмет, на ловушках ответ прежний',async()=>{
     const s=stat(await run(part(false,false).filter((x,i)=>i%4===0))), tr=stat(await run(part(false,true).filter((x,i)=>i%2===0)));
     assert.ok(s['реплик верно']>=s.реплик*0.9,'рабочая '+s['реплик верно']+'/'+s.реплик); assert.equal(tr['реплик верно'],tr.реплик,'ловушки '+tr['реплик верно']+'/'+tr.реплик); });
