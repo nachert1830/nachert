@@ -37,4 +37,7 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
     assert.equal(stat(tr).верно,tr.length,'ловушки '+stat(tr).верно+'/'+tr.length); });
   test('слово из текущего шага не получает отказ «такого понятия нет»',async()=>{
     for(const [t,k,q] of [['esph',1,'что за окружность выбрать'],['pl',2,'что за плоскость взять']]){ const R=await talk({t,k,q:[q]}); assert.doesNotMatch(R[0].text,/Такого понятия/,t+' '+q); } });
+  test('предлог, «вторая» и «самая большая» — про них и ответ',async()=>{ const last=async(t,k,...q)=>{ const R=await talk({t,k,q}); return R[R.length-1].text; };
+    assert.match(await last('perp',0,'к какой прямой перпендикуляр'),/^К прямой a/); assert.match(await last('tcone',1,'зачем образующая','а вторая прямая какая'),/^Вторая — касательная t/);
+    assert.doesNotMatch(await last('csph',2,'какой самый большой радиус сферы'),/^Rmin/); assert.match(await last('fig',4,'какой отрезок откладывать'),/^Половину основания/); });
 }

@@ -29,7 +29,7 @@ function flags(q0,prev){ /* кириллическая буква точки п�
     neg:t(/не (проводить|строить|надо|нужно|обязательно|чертить|показывать)|никак|не обой\S+|не задать|не найти|не получить|не взять/),
   };
   f.why=t(/(^| )(зачем|для чего)( |$)/)&&t(/фронтал|горизонтал/);
-  f.gate=f.why||f.one||f.without||f.both||f.must||f.always||f.more||f.enough||f.all||f.hid||f.other||f.rev||f.can||f.iff||f.neg||
+  f.gate=t(/сначала|сперва/)||f.why||f.one||f.without||f.both||f.must||f.always||f.more||f.enough||f.all||f.hid||f.other||f.rev||f.can||f.iff||f.neg||
     t(/посередин|заново|как попало|где угодно|то есть|(^| )не( |$)|строить|отдельно|нельзя|бывают|ровно/);
   return f; }
 

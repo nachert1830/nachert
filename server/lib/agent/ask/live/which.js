@@ -29,10 +29,10 @@ const ABOUT=/^(горизонтальн|фронтальн|профильн|се
 const plain=W=>W.every(w=>PLAIN.test(w)||PREP.test(w)||QW.test(w)||headOf(w)||DOING.test(w)||ABOUT.test(w)||/[0-9a-zπ₀-₉ρ]/.test(w)||w.length<=2);
 /* parse(текст) → {q, form, h, w, prep} | null */
 function parse(text){ const raw=String(text||''); if(raw.length>140) return null;
-  const q=HW.norm(raw).replace(/ё/g,'е'); if(!q||SKIP.test(q)) return null; const W=q.split(' '); if(W.length>13||!plain(W)) return null;
+  const q=HW.norm(raw).replace(/ё/g,'е').replace(/^((?:а|и|ну) )?k (?=как|котор|чему)/,'$1к '); if(!q||SKIP.test(q)) return null; const W=q.split(' '); if(W.length>13||!plain(W)) return null;
   const out=(form,x,prep)=>({q, form, h:x?x.h:null, w:x?x.w:null, prep:prep||null});
   if(/от чего( и)? до чего|откуда и до куда|от куда до куда|между чем и чем/.test(q)) return out('range',head(W));
-  if(/что с чем|(^| )с чем что|точк\S* соедин\S* с какой/.test(q)) return out('connect',head(W));
+  if(/что с чем|(^| )с чем что|точк\S* соедин\S* с какой|какие (точки )?с какими/.test(q)) return out('connect',head(W));
   if(/откуда( и)? куда|куда( и)? откуда|что откуда|откуда что/.test(q)) return out('move',head(W));
   if(/(как(ая|ой|ую|ое|ие)|котор\S+) из (них|двух|этих)/.test(q)) return out('pair',head(W));
   const za=W.findIndex((x,i)=>x==='за'&&(W[i-1]==='что'||W[i-1]==='это'&&W[i-2]==='что'));
@@ -60,6 +60,9 @@ function match(text,C,k,prevQ){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return n
     if(o.need&&!o.need.test(p.q)||o.no&&o.no.test(p.q)) continue;
     if(!o.alt&&/(^| )(друг\S+|следующ\S+|прошл\S+|предыдущ\S+)( |$)|(^| )(потом|дальше)( |$)/.test(p.q)) continue;
     if(!known(C,k,a)) continue;
+    /* «вторая», «самая большая» — ответ обязан быть про неё же */
+    if(/(^| )втор(ая|ую|ой|ое)( |$)/.test(p.q)&&p.h!=='katet'&&p.h!=='axis'&&!/втор/i.test(a)) continue;
+    if(/больш|максим/.test(p.q)&&/Rmin/.test(a)||/меньш|миним|маленьк/.test(p.q)&&/Rmax/.test(a)&&!/Rmin/.test(a)) continue;
     return {id:T.id+'.'+(p.h||p.form), text:a, ok:o.ok||null}; }
   return null; }
 /* Слово есть в заголовке или тексте ТЕКУЩЕГО шага либо в условии — отвечать «такого понятия в курсе нет» нельзя. Глаголы и общие слова не в счёт */
