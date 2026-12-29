@@ -504,12 +504,16 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* первый вопрос бытовыми словами (live/words.plain → live/first.js): вторая попытка по переведённой фразе, когда прежний ответ не отвечает на вид вопроса.
      Отказ, опрос, сверка, жалоба, рассказ и ложная посылка сильнее; продолжения разговора — прежним слоям */
   const FIRST=require('./live/first'), WORDS=require('./live/words');
+  /* своей записи нет — переведённую фразу пробуют прежние точные слои (графика, паспорта ДЗ); берём, только если ответил один из них */
+  function again2(inp,r,q){ if(!/(^| )(как\S*|где|куда|откуда|докуда|чем|что|почему|зачем|сколько|надо|нужно|нужны|можно|обязательно|видн\S*)( |\?|$)/.test(q)||/(^| )для (указк|красот)/.test(q)) return r;
+    const c=Object.assign({},r,{trace:Object.assign({},r.trace), ui:r.ui&&Object.assign({},r.ui,{ask:Object.assign({},r.ui.ask)})}), was=c.text, i2=Object.assign({},inp,{text:q});
+    const x=homework(i2,igq(i2,c),undefined), T=x&&x.trace||{}; return x&&x.text&&x.text!==was&&(T.hw!=null||T.igq!=null)&&!/^(Да|Нет), (не)?верно/.test(x.text)?x:r; }
   function worded(inp,r,mem){ try{if(mem||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.mistake||a.retell!=null||a.yn!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind||r.trace.yn!=null)||RX_ANS.test(text)||RX_ANS2.test(text)||/\d/.test(text)) return r;
       /* перебиваем только «не понял» и общий пересказ шага: паспорта, прицельные слои и вердикты «да / нет» — прежние */
-      const T=r.trace||{}, general=(a.do==='unknown'||a.do==='clarify'&&!a.symptom||!['hw','part','igq','wb','f2','talk2','clar','carry','talk','picked'].some(x=>T[x]!=null)&&!['odd','subject','whatif','fact','symptom','pts','talk','carry','fill'].some(x=>a[x]!=null)&&(!a.live||['step','re','value','huh','off'].includes(a.live.act)))&&!/^(Да|Нет)(?![а-яё])/.test(r.text)||/^(Не бери весь шаг|Давай проще)/.test(r.text);
+      const T=r.trace||{}, general=(a.do==='unknown'||a.do==='clarify'&&!a.symptom||!['hw','part','igq','wb','f2','talk2','clar','carry','talk','picked'].some(x=>T[x]!=null)&&!['odd','subject','whatif','fact','symptom','pts','talk','carry','fill'].some(x=>a[x]!=null)&&(!a.live||['step','re','value','huh','off'].includes(a.live.act)))&&!/^(Да|Нет)(?![а-яё])/.test(r.text)||/^(Стирай мягким|Не бери весь шаг|Давай проще)/.test(r.text);
       if(!general||/(норм|да|верно|правильно|так ведь|так)\s*\?+\s*$/i.test(text)) return r;
-      const q=WORDS.plain(text,C,k); if(!q) return r; const got=FIRST.answer(q,C,k,r.text); if(!got) return r;
+      const q=WORDS.plain(text,C,k); if(!q) return r; const got=FIRST.answer(q,C,k,r.text); if(!got) return again2(inp,r,q);
       const lead=FIRST.cut(r.text)[0]||''; if(got.ok&&got.ok.test(lead)) return r;
       if(!passed(C,k,Math.max(0,r.rung|0))(got.text)) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{first:got.id}); const key=LV.F.of(C).key+'|'+k; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);
