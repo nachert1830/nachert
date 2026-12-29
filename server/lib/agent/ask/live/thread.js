@@ -71,6 +71,8 @@ const covers=(was,card,kd)=>{ const t=norm(was), re=KINDW[kd]; return !!re&&!str
 /* o: {text, C, k, was, said, mem, concept} — was: прежний ответ; said: прежние ответы разговора; mem: {ids:[…]} предметы прошлых реплик (последний — в конце) */
 /* прежний ответ мимо разговора: тогда предмет ищем и на первой реплике */
 const LOST=/^(Давай проще|Давай по порядку|Давай по шагам|Уточни|Не понял|Не уверен|Наверняка не скажу|Такого понятия|Это (было на шаге|будет на шаге|шаг \d))/;
+/* «про высоту», «про новую ось»: винительный падеж названия предмета */
+const acc=l=>{ const w=l.split(' '); let i=0; while(i<w.length-1&&/(ая|яя)$/.test(w[i])){ w[i]=w[i].replace(/ая$/,'ую').replace(/яя$/,'юю'); i++; } w[i]=w[i].replace(/а$/,'у').replace(/я$/,'ю'); return w.join(' '); };
 function match(o){ const raw=String(o.text||''), q=norm(raw), talking=o.said.length>0;
   if(!q||q.length>70||q.split(' ').length>8) return null;
   const done=DONE.test(q)&&!ASKW.test(q)&&!/\?|(^| )не( |$)|\d{2}/.test(raw);
@@ -94,7 +96,7 @@ function match(o){ const raw=String(o.text||''), q=norm(raw), talking=o.said.len
   else { const back=ids.map(byId).reverse().filter(c=>c&&agrees(c,g)).slice(0,2), has=c=>kd&&[kd].concat(BACKUP[kd]||[]).some(k3=>c[k3]);
     card=back.find(has)||back[0]||cards.find(c=>c.main&&agrees(c,g))||null;
     if(!card&&g){ const two=cards.filter(c=>c.label&&agrees(c,g)).slice(0,2);
-      if(two.length===2&&/^(Уточни|Не понял|Не уверен|Наверняка не скажу)/.test(o.was)&&!extra(q,null,null).length) return {which:true, card:null, text:'Про что спрашиваешь: про '+two[0].label+' или про '+two[1].label+'?'}; } }
+      if(two.length===2&&/^(Уточни|Не понял|Не уверен|Наверняка не скажу)/.test(o.was)&&!/Ты про .+\?/.test(o.was)&&!extra(q,null,null).length) return {which:true, card:null, text:'Про что спрашиваешь: про '+acc(two[0].label)+' или про '+acc(two[1].label)+'?'}; } }
   if(!card) return null;
   if(extra(q,hit,card).length) return null;
   const k2=kd||(n?'what':null); if(!k2) return null;
@@ -122,10 +124,20 @@ function about(C,k,question,answer,had){ const cards=CARDS.of(C,k); if(!cards.le
 /* прежний ответ прицельный: дал слой по этому самому вопросу, и он не повтор и не отговорка */
 const AIM=['hw','f2','talk2','which','cond','short','other','igq','wb','part','igel','yn'], AIMA=['whatif','odd','symptom','fact','pts','point','subject','coach','premise','cond','mistake','measure'];
 function aimed(r,mem,text,got){ const T=r.trace||{}, a=r.ui&&r.ui.ask||{}, t=String(r.text||'');
+  if((T.talk!=null||T.talk2!=null)&&kind(norm(text))==='which'&&got.kind==='what') return true;   /* «а она какая» — определением предмета не отвечают */
   if(got&&got.about&&T.talk==null&&stray(t,got.about)) return false;
   if(T.hw!=null) return true;
   if(mem&&(mem.L[mem.L.length-1]||{}).a===t) return false;   /* дважды подряд одно и то же не даём */
-  const q=norm(text); const w=q.replace(/^(а|и|ну) /,'').split(' ').length;
+  const q=norm(text), last=mem&&(mem.L[mem.L.length-1]||{}).a;
+  if(kind(q)==='why'&&/^(Нет|Да|Верно|Неверно)[,.:]/.test(last||'')) return true;   /* «почему» после вердикта — про вердикт */
+  if(/^((а|и|ну) )?как (это|его|ее|их) (с)?делать$/.test(q)) return true;   /* «как это сделать» — про действие из прошлого ответа */
+  if(kind(q)==='why'&&T.live!=null&&(T.live.part==='why'||T.live.part==='goal')) return true;   /* на «почему», «зачем» разговор уже дал причину по своей нити */
+  if(T.talk!=null&&/(спереди|сзади|сверху|сбоку|на плане|на фасаде)/.test(q)&&got.kind!=='front'&&got.kind!=='top') return true;   /* спросили про вид, а у предмета про вид сказать нечего */
+  if(/(^| )что (такое|значит)( |$)/.test(q)||T.live!=null&&T.live.act==='concept'&&/^[а-я-]+$/.test(q)) return true;   /* просят определение слова */
+  const noun=q.split(' ').find(x=>x.length>=5&&!/(ть|ти|чь|ться)$/.test(x));
+  if(noun&&T.live!=null&&T.live.part==='how'&&kind(q)==='how'&&pro(q)&&norm(t).includes(noun.slice(0,-1))) return true;   /* «а как его ширину» — ответ про ширину уже есть */
+  if(T.live!=null&&T.live.act==='step'&&T.live.part==='any'&&got.kind==='x'&&kind(q)==null&&q.split(' ').length>3) return true;   /* развёрнутую реплику без вопроса по одному слову не перехватываем */
+  const w=q.replace(/^(а|и|ну) /,'').split(' ').length;
   if((T.talk!=null&&/^(what|which|why|where)$/.test(kind(q))||T.dialog!=null&&kind(q)==='how')&&!pro(q)&&w>1&&!/(^| )[a-z]( |$)/.test(q)) return true;   /* слой разговора по своей нити, а реплика без местоимения */
   return AIM.some(x=>T[x]!=null)||AIMA.some(x=>a[x]!=null); }
 

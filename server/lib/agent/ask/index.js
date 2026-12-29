@@ -598,10 +598,11 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       /* прицельный ответ прежнего слоя (паспорт, разговор вдогонку, «какой именно», «а если», жалоба) не перебиваем: не уверен — оставь прежний. Перебиваем,
          когда он уже звучал, потерял нить («это было на шаге», пересказ) или хвалит невиданный чертёж */
       if(got&&got.kind!=='done'&&got.kind!=='hard'&&THREAD.aimed(r,mem,text,got)){ keep(); return r; }
+      /* на подробный отчёт («соединил точки плавной кривой по лекалу») прежние слои уже вынесли вердикт — он остаётся */
+      if(got&&got.kind==='done'&&text.trim().split(/\s+/).length>3&&/^(Да, |Нет, |Это ошибка|Неверно|Верно|По словам этого)/.test(r.text)){ keep(); return r; }
       /* «построил … что дальше» и жалобу с вердиктом прежних слоёв не перебиваем */
       if(!got||got.kind==='done'&&(a.symptom!=null&&a.symptom!=='clar'||r.trace&&r.trace.igel)||got.kind!=='done'&&a.symptom!=null&&a.over){ keep(); return r; }
       if(!passed(C,k,Math.max(0,r.rung|0))(got.text)){ keep(); return r; }
-      if(process.env.TLOG) require('fs').appendFileSync(process.env.TLOG,JSON.stringify({q:text,t:Object.keys(r.trace||{}).filter(x=>!['leaks','ask','sw'].includes(x)).map(x=>x+'='+String(typeof r.trace[x]==='object'?JSON.stringify(r.trace[x]).slice(0,40):r.trace[x])),why:r.trace&&r.trace.ask&&r.trace.ask.why,was:r.text,now:got.text,kind:got.card+'/'+got.kind,kd:THREAD.kind(THREAD.norm(text)),pro:/(^| )(он|она|они|оно|его|ее|их)( |$)/.test(THREAD.norm(text)),rep:!!mem&&mem.L.some(x=>x.a===r.text),lost:/^(Давай|Уточни|Не понял|Это)/.test(r.text)})+'\n');
       keep(got.card); r.text=got.text; r.trace=Object.assign({},r.trace,{thread:got.which?'which':got.card+'/'+got.kind}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:got.which?'clarify':'build', thread:got.which?'which':got.kind}); delete r.ui.ask.yn; } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
