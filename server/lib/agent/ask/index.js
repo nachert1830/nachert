@@ -521,7 +521,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       /* реплика без предмета («а с фасада ее брать?») — подставляем предмет прошлой реплики (live/recall.js); свой ответ у talk.js — он точнее */
       try{ if(!TALK.answer({text:PII.scrub(String(inp.text).slice(0,300)), C, k, mem})){ const w=require('./live/recall').resolve(inp.text,mem); if(w) inp=Object.assign({},inp,{text:w}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     let r=phased(inp,await turn2(inp)); if(r&&r.text) r=passport(inp,parted(inp,r),mem);
-    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=othered(asked,shorted(asked,which(asked,conded(asked,worded(asked,clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again),mem),mem),mem),mem),mem); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
+    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=othered(asked,shorted(asked,which(asked,conded(asked,worded(asked,clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again),mem),mem),mem),mem),mem); r=subjected(asked,r,mem,key); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
     return r; }
   /* первый вопрос бытовыми словами (live/words.plain → live/first.js): вторая попытка по переведённой фразе, когда прежний ответ не отвечает на вид вопроса.
      Отказ, опрос, сверка, жалоба, рассказ и ложная посылка сильнее; продолжения разговора — прежним слоям */
@@ -585,6 +585,25 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{cond:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent, cond:got.id}); delete r.ui.ask.yn; } return r; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  /* предмет разговора на несколько реплик (live/thread.js): «как ее задать», «а сколько их», «а где он», «нарисовал» — о том, о чём был прошлый ответ
+     или что названо сейчас; род и число согласованы. Самым последним словом. Отказ, опрос, сверка, рассказ, поиск ошибки и жалоба сильнее; нет предмета
+     или ответа на такой вид вопроса — прежний ответ. AGENT_THREAD=0 — выключен (сравнение на ловушках) */
+  const THREAD=require('./live/thread'), threadMem=THREAD.store(o.now);
+  function subjected(inp,r,mem,key){ try{ if(process.env.AGENT_THREAD==='0'||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
+      const id=String(inp.sid||'anon')+'|'+key, was=mem&&inp.sid?threadMem.get(id):null, ids=was?was.ids:[];
+      const keep=card=>{ if(!inp.sid) return; const c=card||THREAD.about(C,k,text,r.text,ids.length>0); threadMem.put(id,{ids:c?ids.filter(x=>x!==c).concat(c).slice(-4):ids}); };
+      if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.retell!=null||a.mistake||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) { keep(); return r; }
+      const got=THREAD.match({text, C, k, was:r.text, said:mem?mem.L.map(x=>x.a):[], mem:{ids}, concept:!!(a.live&&a.live.act==='concept')||a.do==='concept'});
+      /* прицельный ответ прежнего слоя (паспорт, разговор вдогонку, «какой именно», «а если», жалоба) не перебиваем: не уверен — оставь прежний. Перебиваем,
+         когда он уже звучал, потерял нить («это было на шаге», пересказ) или хвалит невиданный чертёж */
+      if(got&&got.kind!=='done'&&got.kind!=='hard'&&THREAD.aimed(r,mem,text,got)){ keep(); return r; }
+      /* «построил … что дальше» и жалобу с вердиктом прежних слоёв не перебиваем */
+      if(!got||got.kind==='done'&&(a.symptom!=null&&a.symptom!=='clar'||r.trace&&r.trace.igel)||got.kind!=='done'&&a.symptom!=null&&a.over){ keep(); return r; }
+      if(!passed(C,k,Math.max(0,r.rung|0))(got.text)){ keep(); return r; }
+      if(process.env.TLOG) require('fs').appendFileSync(process.env.TLOG,JSON.stringify({q:text,t:Object.keys(r.trace||{}).filter(x=>!['leaks','ask','sw'].includes(x)).map(x=>x+'='+String(typeof r.trace[x]==='object'?JSON.stringify(r.trace[x]).slice(0,40):r.trace[x])),why:r.trace&&r.trace.ask&&r.trace.ask.why,was:r.text,now:got.text,kind:got.card+'/'+got.kind,kd:THREAD.kind(THREAD.norm(text)),pro:/(^| )(он|она|они|оно|его|ее|их)( |$)/.test(THREAD.norm(text)),rep:!!mem&&mem.L.some(x=>x.a===r.text),lost:/^(Давай|Уточни|Не понял|Это)/.test(r.text)})+'\n');
+      keep(got.card); r.text=got.text; r.trace=Object.assign({},r.trace,{thread:got.which?'which':got.card+'/'+got.kind}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text);
+      if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:got.which?'clarify':'build', thread:got.which?'which':got.kind}); delete r.ui.ask.yn; } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   function worded(inp,r,mem){ try{if(mem||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.mistake||a.retell!=null||a.yn!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind||r.trace.yn!=null)||RX_ANS.test(text)||RX_ANS2.test(text)||/\d/.test(text)) return r;
