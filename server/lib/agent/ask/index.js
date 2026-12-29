@@ -546,6 +546,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
      поиск ошибки, жалоба и вердикт «да / нет» сильнее */
   function shorted(inp,r,mem){ try{ if(inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.quiz||a.mistake||a.retell!=null||a.symptom!=null||a.odd!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||/^(Да|Нет), (не)?верно/.test(r.text)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
+      if(mem&&r.trace&&['hw','f2','talk2','part','igq','wb','cond','which'].some(x=>r.trace[x]!=null)) return r;   /* разговор: прицельный ответ прежнего слоя по прошлой реплике */
       const got=require('./live/short').match(text,C,k,r.text); if(!got||r.text===got.text||mem&&mem.L.some(x=>x.a===got.text)) return r;
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{short:got.id}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);

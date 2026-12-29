@@ -26,3 +26,25 @@ if(require.main===module&&process.argv.includes('--report')) (async()=>{ const v
   if(v) for(const r of o.concat(t)) if(!r.ok) console.log(r.x.id,r.x.t,'ш'+(r.x.k+1),r.x.q,'→',r.R.text.slice(0,150),r.miss.length?'[нет '+r.miss.join(' & ')+']':'[лишнее '+r.bad.join()+']',r.R.ask.short||'');
   if(process.argv.includes('--hold')){ console.log('отложенная',JSON.stringify(stat(await run(part(true,false))))); console.log('ловушки (отложенные)',JSON.stringify(stat(await run(part(true,true))))); }
   process.exit(0); })();
+else if(require.main===module||process.env.NODE_TEST_CONTEXT){
+  const SH=require('../lib/agent/ask/live/short'), S=require('../lib/agent/sites'), G=require('../lib/rk3/gen');
+  test('все варианты ДЗ и зёрна РК3: в ответах нет дыр, чисел с чертежа и букв, которых в задаче нет',()=>{
+    const Q=[...new Set(part(false,false).concat(part(false,true)).map(x=>x.q))], tasks=[];
+    for(const t of 'perp fig apex figx tsph tcone ttor lsurf lsx proj pl csph esph tocyl monge'.split(' ')) for(let s=1;s<=6;s++) tasks.push([t+':'+s,{q:G.make(t,s)}]);
+    for(const d of ['ng1','ng2','ng3','ng4','ng5','ig3','ig4','ig5','ig6']) for(let v=1;v<=30;v++){ const C=S.taskOf({id:'d'+d+'v'+v}); if(C) tasks.push(['d'+d+'v'+v,C]); }
+    let n=0; const bad=new Set();
+    for(const [id,C] of tasks) C.q.steps.forEach((_,k)=>{ const c=SH.ctx(C,k); for(const q of Q){ const g=SH.match(q,C,k,''); if(!g) continue; n++;
+      if(/undefined|NaN|null|\[object|  |«»/.test(g.text)||/\d\s*мм|≈/.test(g.text)) bad.add(id+' ш'+(k+1)+' '+g.text);
+      if(!/не названа/.test(g.text)) (g.text.match(/[ΣΓγβμψ]|[A-Z][₀-₉]?/g)||[]).forEach(m=>{ if((c.all+' '+c.cond).indexOf(m)<0) bad.add(id+' ш'+(k+1)+' нет '+m+': '+g.text); }); } });
+    assert.ok(n>10000,String(n)); assert.deepEqual([...bad].slice(0,5),[]); });
+  /* утверждения о фигуре и проекциях — по условию и шагам своего варианта */
+  test('фигура, посредник и ось тора в ответе — те же, что в задаче варианта',()=>{ const bad=[];
+    for(let s=1;s<=6;s++){ for(const t of ['apex','fig','figx']){ const C={q:G.make(t,s)}, a=SH.match('почему к середина',C,2,''); const cond=C.q.cond.replace(/<[^>]+>/g,'');
+        if(a&&/равносторонний:/.test(a.text)!==/равносторонн/.test(cond)) bad.push(t+':'+s+' '+a.text); if(a&&/квадрат/.test(a.text)!==/квадрат/.test(cond)) bad.push(t+':'+s+' '+a.text); }
+      for(const t of ['lsurf','lsx']){ const C={q:G.make(t,s)}, a=SH.match('почему фронтальная плоскость',C,0,''); if(a&&!/Ось тора ⟂ π₂/.test(C.q.steps[0].t.replace(/<[^>]+>/g,''))) bad.push(t+':'+s+' '+a.text); } }
+    assert.deepEqual(bad,[]); });
+  /* Полный замер — --report (первый прогон отложенной 78/80, рабочая 120/120). Здесь часть набора через сервер: тест должен идти быстро */
+  test('короткие вопросы через сервер: примеры из рабочей называют предмет, на ловушках слой молчит',async()=>{
+    const work=part(false,false).filter((x,i)=>i%6===0), traps=part(false,true).filter((x,i)=>i%3===0);
+    const s=stat(await run(work)), tr=stat(await run(traps)); assert.equal(s.верно,s.вопросов,'рабочая '+s.верно+'/'+s.вопросов); assert.equal(tr.верно,tr.вопросов,'ловушки '+tr.верно+'/'+tr.вопросов); });
+}
