@@ -375,9 +375,12 @@ function match(text,C,k){ const type=C&&C.q&&typeOf(C); if(!type) return null; c
   const mine=extra&&{id:extra.id, v:extra.v, j:k, variant:!!extra.variant, over:true, text:extra.text||HEAD[extra.v]+' '+extra.cause+' Проверь: '+extra.check}, old=table(s,C,k,type);
   /* дополнение уступает записи таблицы; сильнее её — переспрос без предмета и вердикт, посчитанный по варианту. Сошлись в вердикте — запись идёт раньше справочных слоёв */
   if(!old||old.v==='clar') return mine||old;
+  /* «нормаль мимо центра, это ок?» — вопрос «можно ли»: прежнее «да / нет» оставляем */
+  const ask=/\?\s*$/.test(s)&&!/получ|вышл|вышел|выход|у меня|оказал/.test(s)&&!/так бывает|это как|так и (должно|надо)|почему так/.test(s);
+  if(ask) old.over=false;
   if(!mine) return old;
   if(mine.v==='clar'||mine.variant&&!old.variant) return mine;
-  return Object.assign(old,{over:old.over||old.v===mine.v}); }
+  return Object.assign(old,{over:!ask&&(old.over||old.v===mine.v)}); }
 function table(s,C,k,type){ if(NOT_COMPLAINT.test(s)) return null;
   if(/(?<![а-я])всегда(?![а-я]).*\?/.test(s)&&!RESULT.test(s)) return null;   /* «всегда длиннее?» — вопрос по теории */
   /* «угол может быть тупым?» — вопрос по теории, а не про свой лист */
