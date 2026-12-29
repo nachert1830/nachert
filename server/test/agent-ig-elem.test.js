@@ -41,6 +41,13 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
   test('«построил … что дальше» — следующее действие без подтверждения',()=>{ let n=0; const G=require('../lib/rk3/gen'), all=tasks.concat('perp fig tsph tcone proj pl csph monge'.split(' ').map(t=>[t,{q:G.make(t,1)}]));
     for(const [id,C] of all) C.q.steps.forEach((_,k)=>{ const g=I.next('я это построил что теперь',C,k); if(!g) return; n++; assert.doesNotMatch(g.text,/^Да(?![а-я])|[Вв]ерно|[Мм]олодец|[Оо]тлично/,id+' ш'+(k+1)); });
     assert.ok(n>800,String(n)); });
+  test('форма сечения А–А — по самому телу модели, а не по отверстию в нём',()=>{ let n=0; const bad=[], NM={3:'треугольник',4:'четырёхугольник',5:'пятиугольник',6:'шестиугольник'};
+    for(const [id,C] of tasks) C.q.steps.forEach((st,k)=>{ if(!/^Разрез А/.test(st.title)) return; const g=I.match('какой формы сечение а-а',C,k); if(!g||g.id!=='aa.form') return; n++;
+      const F=I.ctx(C,k).P.feats.filter(f=>f.kind!=='sub'), W=[...new Set([].concat(...F.map(f=>f.prims)).map(p=>NM[p.n]||(/^(cyl|cone|sph)$/.test(p.t)?'круг':'?')))], want=W[0]; if(W.length!==1||g.text.indexOf('«'+want+'»')<0) bad.push(id+' '+want+' → '+g.text); });
+    assert.ok(n>60,String(n)); assert.deepEqual(bad.slice(0,5),[]); });
+  test('вид, про который спросили, и «насквозь» у тела',()=>{ const say=(d,v,k,q)=>(I.match(q,S.taskOf({id:'d'+d+'v'+v}),k-1)||{}).text||'';
+    assert.match(say('ig4',8,5,'где точка 7 на виде слева'),/На виде слева: горизонтальная линия связи/); assert.match(say('ig4',8,5,'где точка 7'),/на виде сверху/);
+    assert.match(say('ig4',8,5,'что за фигура выреза'),/^Вырез K на главном виде — треугольник/); assert.match(say('ig3',2,4,'насквозь или нет'),/само тело/); assert.match(say('ig3',2,4,'каким будет слева'),/прямоугольник/); });
   test('через сервер: вопросы из рабочей получают ответ по элементу, на ловушках слой молчит',async()=>{
     const L=await run(part(false,false).filter((_,i)=>i%3===0)); assert.deepEqual(L.filter(r=>!r.ok).map(r=>r.x.id),[]);
     const T=await run(part(false,true)); assert.deepEqual(T.filter(r=>!r.ok).map(r=>r.x.id),[]); });

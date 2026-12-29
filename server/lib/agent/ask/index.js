@@ -560,7 +560,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       let nx=a.do!=='refuse'&&!/^(Нет|Верно)(?![а-яё])/.test(r.text)&&!a.quiz&&!(r.trace&&r.trace.quiz)&&require('./live/igel').next(text,C,k); if(nx&&nx.id==='next.step'&&/^Дальше /.test(r.text)) return r;
       if(!nx&&(LV.K.hf(text)||a.quiz||a.mistake||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text))) return r;
       /* деталь ДЗ 3–6 и «построил … что дальше» (live/igel.js): ответ по элементу своего варианта сильнее общей фразы */
-      const el=nx||(a.do==='refuse'||a.intent==='answer'?null:require('./live/igel').match(text,C,k)), got=el||require('./live/other').match(text,C,k,r.text); if(!got||r.text===got.text||mem&&mem.L.some(x=>x.a===got.text)) return r;
+      const el=nx||(a.do==='refuse'||a.intent==='answer'?null:require('./live/igel').match(text,C,k,r.text)), got=el||require('./live/other').match(text,C,k,r.text); if(!got||r.text===got.text||mem&&mem.L.some(x=>x.a===got.text)) return r;
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text.replace(/\s+/g,' ').trim()) return r;
       const tag=el?'igel':'other'; r.text=got.text; r.trace=Object.assign({},r.trace,{[tag]:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', [tag]:got.id}); delete r.ui.ask.yn; } return r; }

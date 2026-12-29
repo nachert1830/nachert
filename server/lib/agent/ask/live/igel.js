@@ -20,7 +20,7 @@ const DONE=/(^| )(построил|построила|построили|про�
 const NEXT=/(что|чего) (мне )?(теперь|дальше|потом)( |$)|(^| )дальше (то )?что|а дальше( что)?$|что дальше|(^| )дальше$|(^| )и что( теперь| дальше)?$|что теперь/;
 const VERB=[[/соедин/,/[Сс]оедини/],[/перенес/,/[Пп]еренеси/],[/отлож/,/[Оо]тлож/],[/отмет/,/[Оо]тметь/],[/заштрих/,/[Зз]аштрихуй/]];
 const clean=s=>strip(s).replace(/\s*\([^()]*\d[^()]*\)/g,'').replace(/\s*=\s*\d+(?:,\d+)?\s*(мм|°)?/g,'').replace(/^• /,'');
-const howOf=st=>[].concat(st&&st.x&&st.x.how||[]).map(clean).filter(s=>s&&!/^Проверь себя|Что за точки|\d\s*мм|\d{2,}/.test(s));
+const howOf=st=>[].concat(st&&st.x&&st.x.how||[]).map(clean).filter(s=>s&&!/^Проверь себя|Что за точки|\d\s*мм|\d{2,}/.test(s)&&(s.match(/[а-яё]{3,}/gi)||[]).length>1);
 const WORDS=['нормал','отрезок','ось','сфер','шар','паз','вырез','отверсти','выемк','призм','пирамид','конус','цилиндр','параллелепипед','полост','горизонтал','фронтал','перпендикуляр','плоскост','окружност','проекц','точк'];
 /* буквы и номера, названные студентом (h, f, ad, 1, 2) */
 const marks=t=>(t.match(/(^| )([a-z]{1,2}|[0-9]{1,2}|σ|δ)(?= |$)/g)||[]).map(x=>x.trim()).filter(x=>x!=='i');
@@ -58,7 +58,7 @@ function next(raw,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]||String(raw).leng
   const old=(M.length||W.length)&&M.every(m=>hasMark(earlier,m))&&W.every(w=>new RegExp(w).test(norm(earlier)));
   /* действия следующего шага ещё закрыты лестницей — не пересказываем их */
   const after=i=>i+1<how.length?{id:'next.how', text:'Дальше по этому шагу: '+how[i+1]}
-    :{id:'next.step', text:'Действия этого шага на этом закончились: сверь чертёж кнопкой «Сверить» и открывай следующий шаг.'};
+    :{id:'next.step', text:'Действия этого шага закончились: сверь чертёж кнопкой «Сверить» и открывай следующий шаг.'};
   for(const [said,in_] of VERB) if(said.test(t)){ const i=how.map((h,i)=>in_.test(h)&&M.every(m=>hasMark(h,m))?i:-1).filter(i=>i>=0).pop(); if(i!=null) return after(i); }
   if(old) return {id:'next.begin', text:'Дальше по этому шагу: '+how.slice(0,2).join(' ')};
   if(!M.length&&!W.length&&!/(^| )(это|этот|все|шаг)( |$)/.test(t)) return null;
@@ -99,7 +99,7 @@ function heightOf(z,B){ const H=B.z[1]-B.z[0], a=Math.max(0,(z[0]-B.z[0])/H), b=
   const m=(a+b)/2; return (Math.abs(m-0.5)<0.1?'посередине по высоте':m<0.5?'в нижней половине':'в верхней половине')+', не доходя ни до низа, ни до верха'; }
 /* глубина: на виде слева передняя сторона — справа от оси */
 function depthOf(y,B){ const full=y[0]<=B.y[0]+0.5&&y[1]>=B.y[1]-0.5, f=B.flat?'передней грани':'переднего края', r=B.flat?'задней грани':'заднего края'; if(full) return 'во всю глубину детали — от '+r+' до '+f;
-  if(Math.abs(y[0]+y[1])<1.5) return 'симметрично относительно оси, не доходя до '+f+' и '+r;
+  if(Math.abs(y[0]+y[1])<1.5) return 'симметрично относительно оси, '+(B.flat?'не доходя до передней и задней граней':'не доходя до переднего и заднего краёв');
   if(y[1]<=0.5) return 'справа от оси (это спереди)'+(y[0]<=B.y[0]+0.5?', до самой '+(B.flat?f:'передней стороны'):'');
   if(y[0]>=-0.5) return 'слева от оси (это сзади)'+(y[1]>=B.y[1]-0.5?', до самой '+(B.flat?r:'задней стороны'):'');
   return y[0]+y[1]<0?'ближе к передней стороне: большая часть справа от оси':'ближе к задней стороне: большая часть слева от оси'; }
@@ -133,7 +133,7 @@ const G=(e,f)=>f[gender(e)], PRON=['он','она','оно','они'];
 function thruText(e,X){ if(e.F.kind!=='sub') return null; const o=openings(e); if(!o) return null; if(o.through) return spans(e,X,o.through)?THRU[o.through]:'насквозь: проходит весь материал на своём пути'; if(o.blind&&eaten(e,X)) return null;
   const no='не '+G(e,['сквозной','сквозная','сквозное','сквозные'])+': ', opn=G(e,['открыт','открыта','открыто','открыты']);
   if(o.blind) return no+(o.open.length?opn+' '+list(o.open)+', а дно — внутри детали':'дно внутри детали, наружу прямо не '+G(e,['выходит','выходит','выходит','выходят']));
-  return o.open.length?no+list(o.open)+' '+G(e,['выходит','выходит','выходит','выходят'])+' наружу, а другим концом — в соседнюю полость':null; }
+  return o.open.length?G(e,['проходит','проходит','проходит','проходят'])+' стенку насквозь: '+list(o.open)+' '+G(e,['выходит','выходит','выходит','выходят'])+' наружу, а другим концом — в соседнюю пустоту':null; }
 
 /* какой формы выходит на виде слева (по типу примитива) */
 function shapeL(e,X){ const P=prims(e), T=uniq(P.map(x=>x.p.t)); if(e.F.prims.some(p=>p.t==='hp')||T.length!==1) return null; const t=T[0], p=P[0].p, name=e.name;
@@ -151,10 +151,10 @@ function shapeL(e,X){ const P=prims(e), T=uniq(P.map(x=>x.p.t)); if(e.F.prims.so
 function whereL(e,X){ const B=box(X), h=where(e,B,'z',heightOf), d=where(e,B,'y',depthOf); if(!h) return null;
   const v=vis(e,'L'), o=e.F.kind==='sub'?openings(e):null, hor=o&&o.through==='y'&&spans(e,X,'y')?'насквозь, от передней поверхности до задней':d?d.join(' и '):''; return Name(e)+' на виде слева — '+two(h)+(hor?'; по горизонтали '+hor:'')+'.'+(v?' Линии там '+VIS[v]+'.':''); }
 function whereF(e,X){ const B=box(X), h=where(e,B,'z',heightOf), s=where(e,B,'x',(x)=>sideOf(x)); if(!h||!s) return null; return Name(e)+' на главном виде — '+list(s)+', '+two(h)+'.'; }
-function whereT(e,X){ const B=box(X), s=where(e,B,'x',x=>sideOf(x)), d=where(e,B,'y',y=>Math.abs(y[0]+y[1])<1.5?'на горизонтальной оси':y[0]+y[1]<0?'ниже оси (спереди)':'выше оси (сзади)'); if(!s||!d) return null; return Name(e)+' на виде сверху — '+list(s)+' по ширине, '+list(d)+'.'; }
+function whereT(e,X){ const B=box(X), s=where(e,B,'x',x=>sideOf(x)), d=where(e,B,'y',y=>Math.abs(y[0]+y[1])<1.5?'на горизонтальной оси':y[0]+y[1]<0?'ниже оси (спереди)':'выше оси (сзади)'); if(!s||!d) return null; return Name(e)+' на виде сверху — '+list(s)+', '+list(d)+'.'; }
 function describe(e,X){ const B=box(X), h=where(e,B,'z',heightOf), s=where(e,B,'x',x=>sideOf(x)); if(!h) return null;
   const th=thruText(e,X), sh=shapeL(e,X), sub=e.F.kind==='sub';
-  const head=up(said(e))+' — это '+(sub?'пустота':'тело')+(s?', '+list(s):'')+', '+two(h)+(PLURAL(e)&&sub?' (их несколько)':'')+'.';
+  const head=up(said(e))+' — это '+(sub?'пустота':'тело')+(PLURAL(e)&&sub?' (таких несколько)':'')+'. '+(s?up(list(s))+'; по высоте — ':'По высоте — ')+two(h).replace(/^по всей высоте — /,'')+'.';
   return head+(th?' '+up(PRON[gender(e)])+' '+th+'.':'')+(sh?' На виде слева выйдет '+sh+'.':''); }
 function widthL(e,X){ const t=uniq(prims(e).map(x=>x.p.t)); const n=said(e);
   if(t.length===1&&t[0]==='cyl') return 'На виде слева ширина — это диаметр: тот же, что у окружности '+(PLURAL(e)?'этих отверстий':'этого элемента')+' на виде сверху. Отложи по половине в обе стороны от его оси.';
@@ -168,9 +168,9 @@ const planeOf=(t,X)=>/(^| )аа( |$)/.test(t)||/^Разрез А/.test(X.head)?'
 const PL={F:'фронтального разреза', L:'профильного разреза', H:'разреза А–А'};
 /* пустоты, которые эта плоскость вскрывает; null — по паспорту не понять */
 function cutSubs(X,c){ const L=X.E.length?X.E:X.P.feats.map((f,i)=>({i, name:f.name, F:f})); const s=L.filter(e=>e.F.kind==='sub'&&e.F.cut[c]===true); return s.length?uniq(s.map(said)):null; }
-const solidify=a=>a.length>3?a.slice(0,3).concat('других пустот'):a;
+const solidify=a=>a.length>3?a.slice(0,3).concat('другие пустоты'):a;
 function section(t,X){ const kind=/(^| )(что|чего)( \S+){0,3} (штрихов(ать|ать|уют|уем)|штрихуют|штрихуется|штрихуй|заштрихов)|(что|где) (тут |здесь )?штриховать( тут| здесь)?$/.test(t)&&!/(^| )вид(?!\S)/.test(t)?'hatch'
-    :/(какие|что за) (штриховые )?лини\S*( \S+){0,3} (появ|станут|будут видн)|какие лини\S* появ|что (видно|будет видно|открывается) (в|на) разрезе|лини\S* станут (видим|сплошн)/.test(t)?'appear'
+    :/(какие|что за) (штриховые )?лини\S*( \S+){0,3} (появ|станут|будут видн)|какие лини\S* появ|что (видно|будет видно|открывается|покажет|показывает|попадет|попадает) (в |на )?(\S+ )?(разрез\S*|сечени\S*|аа)( |$)|лини\S* станут (видим|сплошн)/.test(t)?'appear'
     :/(какие|что за) (штриховые )?лини\S*( \S+){0,3} (пропад|убрать|убирать|убираются|убираем|стереть|исчезн)|какие штриховые убрать|какие лини\S*( \S+){0,3} убрать/.test(t)?'gone'
     :/где (тут |здесь )?фигур\S* сечени|где фигура/.test(t)?'figure':null;
   if(!kind) return null; const c=planeOf(t,X), sec=c&&X.P.sp[c]; if(!c&&!X.C) return null;
@@ -178,12 +178,20 @@ function section(t,X){ const kind=/(^| )(что|чего)( \S+){0,3} (штрих
   const subs=c?cutSubs(X,c):null, rib=X.P.feats.some(f=>f.rib&&c&&f.cut[c]!==false)?' Тонкое ребро вдоль секущей плоскости не штрихуют.':'';
   const both=c?[sec]:[X.P.sp.F,X.P.sp.L].filter(v=>v!=='view'), half=both.every(halfOf), full=!both.some(halfOf);
   if(kind==='hatch') return {id:'sec.hatch', text:'Только материал, по которому прошла секущая плоскость'+(c?' '+PL[c]:'')+'. Пустоты'+(subs?' ('+list(solidify(subs))+')':'')+' не штрихуют.'+rib};
+  if(kind==='appear'&&!c){ const p=['F','L'].filter(v=>X.P.sp[v]!=='view').map(v=>[PL[v],cutSubs(X,v)]).filter(x=>x[1]); if(p.length) return {id:'sec.appear2', text:'Плоскость '+p.map(x=>x[0]+' вскрывает: '+list(solidify(x[1]))).join('; плоскость ')+'. Контуры вскрытых пустот в разрезе — сплошные, а материал в самой плоскости штрихуют.'}; }
   if(kind==='appear') return {id:'sec.appear', text:'Контуры пустот, которые вскрывает '+(c?'плоскость '+PL[c]:'секущая плоскость')+(subs?' ('+list(solidify(subs))+')':'')+', из штриховых становятся сплошными. Материал в самой плоскости заштрихуй.'};
   if(kind==='gone'){ if(!half&&!full) return {id:'sec.gone', text:'Где изображение половинное — на половине вида убери все штриховые. Где разрез полный — убери наружные линии снятой части, а контуры вскрытых пустот обведи сплошными.'}; if(half) return {id:'sec.gone', text:'На половине вида убери все штриховые — внутреннее уже показано разрезом. В половине разреза убери наружные линии, что были на снятой части детали; контуры вскрытых пустот становятся сплошными.'};
     return {id:'sec.gone', text:'Разрез полный: наружные линии снятой части детали убираются, а контуры вскрытых пустот из штриховых становятся сплошными. Штриховых в разрезе обычно не остаётся.'}; }
   if(kind==='figure'){ const side=c==='L'?(half?'справа от оси, в половине разреза':'на всём виде слева'):c==='H'?(sec==='halfD'?'ниже горизонтальной оси, в половине разреза':half?'справа от вертикальной оси, в половине разреза':'на всём виде сверху'):c==='F'?(half?'справа от оси, в половине разреза':'на всём главном виде'):null; if(!side) return null;
     return {id:'sec.figure', text:'Фигура сечения — там, где секущая плоскость прошла по материалу: '+side+'. Её и заштрихуй'+(subs?', а '+list(solidify(subs))+' оставь без штриховки':'')+'.'}; }
   return null; }
+/* сечение тела горизонтальной плоскостью А–А: только когда тело одно и простое */
+const POLY=[[/тр[её]хгранн|треугольн/i,'треугольник'],[/четыр[её]хгранн/i,'четырёхугольник'],[/пятигранн/i,'пятиугольник'],[/шестигранн/i,'шестиугольник'],[/^(шар|цилиндр|конус|усеч[её]нный конус)/i,'круг']];
+function bodyIg4(X){ const a=X.C.q.steps.find(s=>/^Анализ/.test(strip(s.title))), how=a?strip([].concat(a.x&&a.x.how||[]).join(' ')):'', m=/Тело:? ([^—]+?)— габарит/.exec(how), n=/Вырез K — (\S+)/.exec(how); return m&&n?{body:m[1].trim(), cut:n[1].replace(/[.,;]$/,'')}:null; }
+function formAA(X){ if(X.P.sp&&X.P.sp.H==='view') return null; let body=null, subs=null; if(X.d==='ig4'){ const b=bodyIg4(X); body=b&&b.body; subs=['вырез K'].concat(b&&/отверсти/.test(b.body)?['отверстие']:[]); }
+  else { const add=X.P.feats.filter(f=>f.kind!=='sub'); if(add.length!==1||add[0].prims.length!==1||add[0].prims[0].t==='hp'||/срез/.test(add[0].name)) return null; body=add[0].name; subs=cutSubs(X,'H'); }
+  const own=String(body||'').replace(/ с .*/,''), f=body&&!/,| и /.test(own)&&POLY.find(x=>x[0].test(own));   /* форма — по самому телу, а не по отверстию в нём */ if(!f) return null;
+  return {id:'aa.form', text:'Плоскость А–А горизонтальная, и тело ('+low(own)+') она режет по фигуре «'+f[1]+'».'+(subs?' Где на этом уровне проходит пустота ('+list(solidify(subs))+'), там фигура прервана и не штрихуется.':'')}; }
 const whyAA='Секущая плоскость А–А горизонтальная, смотрят на неё сверху, поэтому разрез стоит на месте вида сверху — в проекционной связи с главным видом.';
 
 /* ── деталь целиком ── */
@@ -225,10 +233,14 @@ function point(t,X){ if(X.d!=='ig4') return null; const n=(/точ\S* (\d{1,2})(
   if(/почему|зачем/.test(t)){ if(!/ребр|тут|здесь/.test(t)) return null; return {id:'pt.why', text:'Точка '+n+' — '+P.what+'. Без неё линию выреза в этом месте не провести верно.'}; }
   if(!/глубин|ребр|гран|где|откуда/.test(t)) return null; const w=topWay(P.top,n);
   if(/глубин|откуда/.test(t)) return w?{id:'pt.depth', text:'Точка '+n+' — '+P.what+'. Глубина: '+w+'.'}:null;
-  return {id:'pt.where', text:'Точка '+n+' — '+P.what+'.'+(w?' Найти её на виде сверху: '+w+'.':'')}; }
+  if(/слева|сбоку/.test(t)) return {id:'pt.left', text:'Точка '+n+' — '+P.what+'. На виде слева: '+(/гранях ⟂ π₃/.test(P.top||'')?'горизонтальная линия связи от '+n+'″ до линии этой грани.':/на рёбрах тела/.test(P.top||'')?'горизонтальная линия связи от '+n+'″ до проекции того же ребра.':'горизонтальная линия связи от '+n+'″, а глубина от оси — та же, что на виде сверху.')};
+  return {id:'pt.where', text:'Точка '+n+' — '+P.what+'.'+(w?' Как найти: '+w+'.':'')}; }
 
 /* ── разбор вопроса ── */
-function match(text,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return null; const raw=String(text||''); if(raw.length>90) return null;
+/* прежний ответ уже прямой и об этом же (или об элементе из разговора: «а снизу он виден») — не перебиваем */
+const DIRECT=/^(Да|Нет), (не )?насквозь|^Не видно:|^Видно|^«[^»]+»( на виде слева| —|:)|^Штрихуют только|^Нет: штрихуют|^Это (сквозн|пуст)/;
+function match(text,C,k,was){ const g=answer(text,C,k); return g&&was&&!/^(next|whole|pt)/.test(g.id)&&DIRECT.test(was)&&!(/^Это (сквозн|пуст)/.test(was)&&g.id==='el.shape')&&!(g.id==='el.what'||g.id==='el.where')?null:g; }
+function answer(text,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return null; const raw=String(text||''); if(raw.length>90) return null;
   const t=norm(raw); if(!t||t.split(' ').length>10||SKIP.test(t)) return null;
   const nx=next(raw,C,k); if(nx) return nx; if(DONE.test(t)&&NEXT.test(t)) return null;
   const X=ctx(C,k); if(!X) return null;
@@ -237,19 +249,26 @@ function match(text,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return null; c
   if(/(^| )аа( |$)/.test(t)&&/почему|зачем/.test(t)&&/сверху|под главн|внизу/.test(t)) return {id:'aa', text:whyAA};
   if(/как (она |это )?выглядит( эта| вся)? детал|не (могу )?представ\S*( \S+)? детал|не представляю( себе)? детал|как (мне )?представить детал|не пойму.* детал|выглядит деталь не пойму/.test(t)) return whole(X);
   if(/(какая|какие|что за) дуг|почему дв[ае] дуг|дуг\S* у вырез/.test(t)) return arcs(t,X);
+  if(/^(а )?(это )?(какое|что за|какое это) тело$|из чего (она|он|деталь|это)?( \S+)?( )?состоит|из чего состоит|что (тут |здесь |в ней |в детали )?вырезан/.test(t)) return whole(X);
+  if(X.d==='ig4'&&/(что за|какая|какой|какую)( \S+)? (фигур|форм)\S*( у)? (этого )?вырез|вырез\S*( \S+)? какой формы|какой формы вырез/.test(t)){ const b=bodyIg4(X); return b&&{id:'cut.form', text:'Вырез K на главном виде — '+b.cut+'. Он идёт насквозь спереди назад, поэтому на других видах его стороны — грани во всю глубину тела.'}; }
+  if(/(^| )аа( |$)|сечени/.test(t)&&planeOf(t,X)==='H'){
+    if(/форм|какая фигура|какой фигур/.test(t)) return formAA(X);
+    if(/откуда/.test(t)) return {id:'aa.size', text:'На главном виде плоскость А–А — горизонталь: где она пересекает контуры тела и пустот, оттуда ширины вертикальными линиями связи. Глубины — от оси вида сверху.'}; }
+  if(/^(а )?почему (тут |здесь )?половин\S*$/.test(t)){ const c=planeOf(t,X); return c&&/^half/.test(X.P.sp[c]||'')?{id:'sec.half', text:'Потому что это изображение симметрично: по ГОСТ половину вида совмещают с половиной разреза, и сразу видно деталь снаружи и внутри.'}:null; }
   const sc=section(t,X); if(sc) return sc;
   const view=/(^| )(слева|сбоку)( |$)|вид\S* (слева|сбоку)/.test(t)?'L':/сверху|на плане/.test(t)?'T':/главн|спереди|фронтальн/.test(t)?'F':null;
   const asksWhere=/(^| )(где|куда|до куда|докуда)( |$)/.test(t), q=t.replace(/(^| )(а|ну|и) /g,'$1');
   const e=pick(t,X); if(!e) return null;
   const named=NOUN.some(w=>w[1].test(t))||ADJ.some(a=>a[0].test(t));
-  const th=/насквозь|сквозн/.test(q), hid=/штрихов|не видн|невидим/.test(q), sees=/видно|видны|виден|видн[аоы] /.test(q)||/видн\S* (слева|на виде)/.test(q);
+  const th=/насквозь|сквозн/.test(q), hid=/(^| )штрихов(ая|ой|ые|ым|ыми|ую|ое)( |$)|не видн|невидим/.test(q), sees=/видно|видны|виден|видн[аоы] /.test(q)||/видн\S* (слева|на виде)/.test(q);
   if(/внутри детали/.test(q)&&e.F.kind!=='sub') return {id:'el.outer', text:'Нет, это наружная часть детали: '+said(e)+' — само тело, а не пустота в нём.'};
   /* сквозное ли */
-  if(th&&!/(^| )(где|почему|какой|какая|какое|какие|как|или)( |$)/.test(q)){ const x=thruText(e,X); if(!x) return null; const yes=/^насквозь/.test(x), sent=Name(e)+' — '+x+'.';
+  if(th&&!/(^| )(где|почему|какой|какая|какое|какие|как)( |$)/.test(q)&&!/или (?!нет)/.test(q)){ if(e.F.kind!=='sub') return {id:'el.body', text:'Это не отверстие, а само тело: «'+said(e)+'» — материал детали. Насквозь идут только пустоты.'}; const x=thruText(e,X); if(!x) return null; const yes=/насквозь/.test(x), sent=Name(e)+' — '+x+'.';
     return {id:'el.thru', text:(yes?'Да: ':'Нет: ')+low(sent)}; }
+  if(e.F.kind==='sub'&&/в каком направлении|(^| )куда (он |она |оно )?(идет|проходит|направлен)|как (он|она|оно) (идет|проходит)/.test(q)){ const x=thruText(e,X); return x?{id:'el.dir', text:Name(e)+' — '+x+'.'}:null; }
   const dim=/(^| )(какой|какая|какие|какую)( \S+)? (ширин|высот|глубин)|откуда (\S+ )?(взять|брать|снять|снимать|берется|берут)|глубин\S* откуда|откуда глубин/.test(q);
   if(dim){ if(/ширин/.test(q)){ if(view==='T'||view==='F'||!view&&/^Вид сверху/.test(X.head)) return {id:'el.wt', text:'Ширины на виде сверху берут с главного вида вертикальными линиями связи.'}; if(!view&&!X.cur) return null; return {id:'el.width', text:widthL(e,X)}; }
-    if(/высот/.test(q)) { const h=where(e,box(X),'z',heightOf); return {id:'el.height', text:'Высоту '+(PLURAL(e)?'этих элементов':'элемента «'+said(e)+'»')+' бери с главного вида горизонтальными линиями связи'+(h?': он — '+two(h):'')+'.'}; }
+    if(/высот/.test(q)&&!/резать|режут|режем|разрез/.test(q)) { const h=where(e,box(X),'z',heightOf); return {id:'el.height', text:'Высоту '+(PLURAL(e)?'этих элементов':'элемента «'+said(e)+'»')+' бери с главного вида горизонтальными линиями связи'+(h?': он — '+two(h):'')+'.'}; }
     if(/глубин/.test(q)){ if(/какой|какая/.test(q)){ const d=where(e,box(X),'y',depthOf); const h=d?' На виде слева он — '+two(d)+'.':''; const o=thruText(e,X); return {id:'el.depthq', text:'Глубину снимают на виде сверху от горизонтальной оси.'+(o&&/^насквозь спереди/.test(o)?' '+Name(e)+' идёт '+o+' — на всю глубину.':h)}; }
       return {id:'el.depth', text:'Глубину снимают на виде сверху: расстояние от горизонтальной оси до кромок элемента «'+said(e)+'», и откладывают от оси вида слева — передние точки вправо, задние влево.'}; } }
   /* по высоте / по глубине — где */
@@ -260,13 +279,13 @@ function match(text,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return null; c
   const whereQ=asksWhere&&(view||/(он|она|оно|они|эти|эт\S+)( |$)/.test(q))||/(^| )(где|куда) (он|она|оно|они|эт\S+)/.test(q);
   if(whereQ&&!/почему|зачем/.test(q)){ const a=view==='F'?whereF(e,X):view==='T'?whereT(e,X):whereL(e,X); return a?{id:'el.where', text:a}:null; }
   /* видимость и «почему штриховой» */
-  if((hid||sees)&&(view==='L'||!view)&&!/лини|тоже|да$/.test(q)&&(named||/(^| )(он|она|оно|они|этот|это)( |$)/.test(q))){ const v=vis(e,'L'); if(!v) return null; const why=/почему|зачем/.test(q); if(why&&v!=='hid'&&hid) return null;   /* спрашивают «почему штриховой», а по модели он не штриховой — не спорим наугад */
-    const tail=v==='hid'&&e.F.kind==='sub'?' Это пустота внутри детали.':''; return {id:'el.vis', text:(why?'Потому что на':'На')+' виде слева линии ('+said(e)+') '+VIS[v]+'.'+tail}; }
+  if((hid||sees)&&(view==='L'||!view)&&!/лини|тоже|да$/.test(q)&&(named||/(^| )(он|она|оно|они|этот|это|его|ее|их)( |$)/.test(q))){ const v=vis(e,'L'); if(!v) return null; const why=/почему|зачем/.test(q); if(why&&v!=='hid'&&hid) return null;   /* спрашивают «почему штриховой», а по модели он не штриховой — не спорим наугад */
+    const tail=v==='hid'&&e.F.kind==='sub'?' Это пустота внутри детали.':''; return {id:'el.vis', text:(why?'Потому что на':hid&&v!=='mix'&&!/(^| )или( |$)/.test(q)?(v==='hid'?'Да: на':'Нет: на'):'На')+' виде слева линии ('+said(e)+') '+VIS[v]+'.'+tail}; }
   /* форма */
-  if(/(каким|какой|какая) (он|она|оно|они)( (будет|выйдет|выглядит))?( на виде)?( слева| сбоку)?$|какой формы|какой она формы|каким оно будет|как (он|она|оно) выглядит/.test(q)){ const s=shapeL(e,X); if(!s) return null; const v=vis(e,'L');
+  if(view==='L'&&/^(каким|какой|какая) (он |она |оно |они )?(будет|выйдет|станет)( \S+)? (слева|сбоку)$/.test(q)||/(каким|какой|какая) (он|она|оно|они)( (будет|выйдет|выглядит))?( на виде)?( слева| сбоку)?$|какой формы|какой она формы|каким оно будет|как (он|она|оно) выглядит/.test(q)){ const s=shapeL(e,X); if(!s) return null; const v=vis(e,'L');
     return {id:'el.shape', text:'На виде слева '+low(Name(e))+' — '+s+(v?'; линии '+(v==='vis'?'сплошные':v==='hid'?'штриховые':'частью штриховые'):'')+'.'}; }
   /* что это за элемент */
-  if(/^(объясни|расскажи)( \S+){0,3}( элемент| элимент| вырез| паз| отверсти\S*| выемк\S*| призм\S*| полост\S*| конус\S*| цилиндр\S*)|что (это )?за (\S+ )?(элемент|вырез|паз|отверсти\S*|выемк\S*|призм\S*)|^(а )?что это( такое)?$|^это что( такое| внутри)?$|^объясни элемент$|что за элемент/.test(q)){ const a=describe(e,X); return a?{id:'el.what', text:a}:null; }
+  if(/^(объясни|расскажи)( \S+){0,3}( элемент| элимент| вырез| паз| отверсти\S*| выемк\S*| призм\S*| полост\S*| конус\S*| цилиндр\S*)|что (это )?за (\S+ )?(элемент|вырез|паз|отверсти\S*|выемк\S*|призм\S*)|^(а )?что это( такое)?$|^это что( такое| внутри)?$|^объясни элемент$|^как(ое|ой|ая) (это |тут )?(отверсти\S*|вырез|паз|выемка)$|что за элемент/.test(q)){ const a=describe(e,X); return a?{id:'el.what', text:a}:null; }
   return null; }
 
 module.exports={match, next, ctx, openings, norm};
