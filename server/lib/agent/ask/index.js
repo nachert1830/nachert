@@ -446,6 +446,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const q=MIS.norm(text), live=MIS.active(sid,C,k,t), off=()=>{ MIS.drop(sid); return {}; };
     /* конкретная жалоба: отвечают симптомы, а поиск запоминает исход — для «должно быть так?», «норм» и «что переделать» следом */
     if(LV.quiz.pending(sid)) return off();   /* отвечают на вопрос опроса — это не жалоба */
+    /* инженерная графика: ясный вопрос вдогонку («а в другую сторону можно?») — не шаг поиска ошибки, на него отвечают продолжения (live/follow4.js) */
+    if(/(^| )(можно|нельзя|почему|зачем|на обоих|на всех)( |$)/.test(q)&&require('./live/follow4').match(text,C,k,talked.get(sid,LV.F.of(C).key+'|'+k))) return off();
     const lost=!live&&MIS.named(q)&&require('./live/symptom').match(text,C,k);   /* «за лист», «не похожа на…»: если у symptom.js есть своя причина, она точнее */
     if(!live&&(lost||!MIS.vague(q))){ const sym=require('./live/symptom').match(text,C,k); return sym&&sym.v!=='clar'?{later:()=>MIS.note(text,C,k,sid,t,sym.v)}:{}; }
     const low=text.toLowerCase().replace(/ё/g,'е'); if(RX_ANS.test(low)||RX_ANS2.test(low)||R.rules(text).manipulation||LV.K.hf(text)||require('./live/coords').read(text,[])) return off();
@@ -477,12 +479,12 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* короткое продолжение по шагу ДЗ и РК3 (live/follow2.js, follow3.js): прежний ответ, который уже прямо это говорит, не трогаем; отказ, опрос, жалоба и поиск ошибки сильнее */
   /* прошлый ответ пересказывал другой шаг («что было на шаге 3» → «а почему?») — слой текущего шага молчит */
   function recalled(mem,k){ const m=/^Это \S+ на шаге (\d+)/.exec(String(mem.L[mem.L.length-1].a||'')); return !!m&&+m[1]!==k+1; }
-  function followed(inp,r,mem){ try{ if(inp.pick||inp.topic||!mem&&!/^(Не уверен|Наверняка не скажу|Циркуль на этом шаге не нужен|Сейчас — «|Как и в пункте)/.test(r.text)) return r;   /* без прошлой реплики — только вместо «не уверен» */
+  function followed(inp,r,mem){ try{ if(inp.pick||inp.topic||!mem&&!/^(Не уверен|Наверняка не скажу|Циркуль на этом шаге не нужен|Сейчас — «|Как и в пункте)/.test(r.text)&&!(require('./live/follow4').keyOf(inp.C)&&require('./live/follow4').opening(inp.text))) return r;   /* без прошлой реплики — только вместо «не уверен» */
       mem=mem||{L:[{q:'',a:''}]}; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.retell!=null||a.mistake||a.symptom!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
       if(/^x\./.test(r.trace&&r.trace.hw||'')&&require('./live/hw').keyOf(C)!=='4') return r;   /* точный ответ паспорта на это уточнение (live/hw3.js) сильнее; в ДЗ 4 — по прямоте ответа (F.direct) */
-      if(/^(Да|Нет), (не)?верно/.test(r.text)&&!/^(а )?(она|он|они|эта точка) (\S+ )?(двига|крут|вращ|стоит)\S*[ ?]*$/i.test(text)||/(^| )то есть( |$)/i.test(text)) return r;   /* вердикт по сказанному студентом не перебиваем */
-      const F=require('./live/follow2'), got=F.match(text,C,k,mem); if(!got||F.direct(r.text,got,text)||/^f3\./.test(got.id)&&(recalled(mem,k)||require('./live/follow3').reasoned(r.text,C,k,text))) return r;
+      if(/^(Да|Нет), (не)?верно/.test(r.text)&&!(require('./live/follow4').keyOf(C)&&(/число сходится/.test(r.text)||/(^|[^а-яё])(надо|нужно|можно|обязательно)([^а-яё]|$)/i.test(text)))&&!/^(а )?(она|он|они|эта точка) (\S+ )?(двига|крут|вращ|стоит)\S*[ ?]*$/i.test(text)||/(^| )то есть( |$)/i.test(text)) return r;   /* вердикт по сказанному студентом не перебиваем */
+      const F=require('./live/follow2'), got=F.match(text,C,k,mem); if(!got||!/число сходится/.test(r.text)&&F.direct(r.text,got,text)||/^f3\./.test(got.id)&&(recalled(mem,k)||require('./live/follow3').reasoned(r.text,C,k,text))) return r;
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{f2:got.id}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent, f2:got.id}); } return r; }
