@@ -293,7 +293,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const b=body(req)||{}, text0=typeof b.text==='string'?b.text.trim():'';
     /* без текста можно только нажатием кнопки приёма (act) или строки-предложения (offer): текстом хода станет подпись кнопки */
     /* AGENT_ASK: кнопка уточнения — тема базы ядра (topic) без текста */
-    const topic=a.ask&&typeof b.topic==='string'&&SM_().has(b.topic)?b.topic:null;
+    const topic=a.ask&&typeof b.topic==='string'&&(/^clr:[1-3]$/.test(b.topic)||SM_().has(b.topic))?b.topic:null;   /* clr:N — вариант переспроса (ask/live/clarify.js) */
     if(a.ask&&b.topic!=null&&!topic) fail(400,'Нет такой темы.');
     /* AGENT_ASK_SW: sel — подпись объекта, выделенного на чертеже («эта линия»); pick — кнопка уточнения сэндвича {step, parts} без текста */
     const sw=a.ask&&a.askSw, sel=sw&&typeof b.sel==='string'&&b.sel.length<=12?b.sel:null;
