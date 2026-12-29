@@ -183,6 +183,7 @@ function read(raw,cx){ const d=rules(raw,cx), lo=low(d.src), free=!d.labels.leng
   if(!free) return d; const b=BANK.classify(d.q);
   /* «что крутим», «вокруг чего» — вращение, а не похвала «круто» */
   if(b.c==='ack'&&SPIN.test(lo)) b.c='step';
+  if(b.c==='ack'&&/(^|[^а-я])(какой|какая|какое|какую|который|которую)( \S+)? лучше([^а-я]|$)/.test(lo)) b.c='step';   /* «какой лучше» — вопрос, а не «ты лучший» */
   const own=(d.ownW||[]).length, weak=d.act==='step'&&d.part==='any'||d.act==='concept'&&!(d.cpts||[]).length||(d.act==='off'||d.act==='huh')&&!OFFTOP.test(lo);
   const put=()=>{ const y={act:'step', part:null, bareq:!own, own:d.ownW||[], bank:+b.s.toFixed(2)}; delete d.fake; delete d.cpts; if(PARTS.indexOf(b.c)>=0) y.part=b.c; else if(b.c==='re'){ y.act='re'; y.kind=kindOf(d.q); } else if(b.c==='value'){ y.act='value'; y.part='value'; } else y.act=b.c; return Object.assign(d,y); };
   const SAFE=!own||PARTS.indexOf(b.c)>=0||d.ownW.every(w=>/^(решени|ответ|построени|чертеж)/.test(w));
