@@ -70,4 +70,13 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
   test('разговоры: рабочая ≥ 95 %, отложенная ≥ 85 %, неверных нет; на ловушках слой молчит',async()=>{ const s=stat(await run(part(false,false))), h=stat(await run(part(true,false))), tr=(await run(part(false,true))).concat(await run(part(true,true)));
     assert.ok(s.верно>=Math.floor(s.разговоров*0.95),'рабочая '+s.верно+'/'+s.разговоров); assert.ok(h.верно>=Math.floor(h.разговоров*0.85),'отложенная '+h.верно+'/'+h.разговоров); assert.equal(s.неверных,0); assert.equal(h.неверных,0);
     assert.deepEqual(tr.filter(r=>r.R.slice(1).some(x=>x.ask.f2)).map(r=>r.x.id),[]); });
+  test('узкие продолжения: ответ сходится с текстом и условием своего варианта',()=>{ const F=require('../lib/agent/ask/live/follow3'), G=require('../lib/rk3/gen'), S=require('../lib/agent/sites'), bad=[]; let n=0;
+    const say=(C,k,q,pq,pa)=>{ const g=F.match(q,C,k,{L:[{q:pq,a:pa}]}); return g?g.text:''; };
+    for(const t of ['perp','fig','apex','figx','pl','csph','esph','ttor']) for(let seed=1;seed<=60;seed++){ const q=G.make(t,seed), C={id:t,q}; q.steps.forEach((st,k)=>{ const id=F.table(C,k).id, w=t+seed+' ш'+(k+1), ok=(x,m)=>{ n++; if(!x) bad.push(w+' '+m); };
+        if(id==='hf'){ const L=/перпендикулярна ([ab]) —/.exec(q.steps.map(x=>x.t).join(' '))[1]; ok(st.t.includes("h′ ⟂ "+L+"′")&&say(C,k,'а на плане какая под 90','как провести','h и f')==='Горизонталь: h′ ⟂ '+L+'′. У f прямой угол на π₁ искажён.','прямой угол'); }
+        if(id==='len') ok(!/наклон/.test(q.cond),'угол наклона спрошен в условии');
+        if(id==='lay'){ const a=say(C,k,'почему пополам','как отложить','от O'); if(/диагонал/.test(a)) ok(/ромб|квадрат|прямоугольник|параллелограмм/i.test(q.cond),a); if(/медиан/.test(a)) ok(/равносторонн|равнобедренн/i.test(q.cond),a); }
+        if(id==='pickc') ok(/^Нет/.test(say(C,k,'на плане тоже отрезок?','почему отрезок','окружность видна отрезком')),'эллипс'); }); }
+    for(let v=1;v<=30;v++){ const C=S.taskOf({id:'dng4v'+v,seed:1}); C.q.steps.forEach((st,k)=>{ const a=say(C,k,'а плоскостями не получится?','сфера откуда','сфера'); if(/^Можно, но сложнее/.test(a)){ n++; let j=k; while(j>=0&&!/свой посредник \(/.test(C.q.steps[j].t)) j--; if(j<0||!/свой посредник \([^)]*сфера/.test(C.q.steps[j].t)) bad.push('dng4v'+v+' ш'+(k+1)+' посредник не сфера'); } }); }
+    assert.ok(n>300,String(n)); assert.deepEqual(bad.slice(0,8),[]); });
 }
