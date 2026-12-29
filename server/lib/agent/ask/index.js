@@ -439,7 +439,34 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       const old=/^(Да|Нет)(?![а-яё])/.exec(r.text), now=/^(Да|Нет)(?![а-яё])/.exec(got.text); if(old&&(a.yn!=null||r.trace&&r.trace.yn!=null)&&(!now||now[1]===old[1])&&!/эллипс|радиус/i.test(text)) return drop();   /* прежнее «да / нет» по фактам меняем только на обратное */
       return say(got); }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  /* поиск ошибки вместе со студентом (live/mistake.js): размытая жалоба → одна проверка за реплику. Конкретная жалоба — симптомам и особым случаям (ниже),
+     поиск только запоминает, о чём она. Просьба ответа, сверка h/f, вопрос о ходе работы и посылка сильнее; нет sid — поиска нет */
+  const MIS=require('./live/mistake');
+  async function mistakeTurn(inp){ if(!IN||!inp.sid) return {}; const C=inp.C, k=inp.k|0, sid=String(inp.sid), text=PII.scrub(String(inp.text).slice(0,300)), t=now();
+    const q=MIS.norm(text), live=MIS.active(sid,C,k,t), off=()=>{ MIS.drop(sid); return {}; };
+    /* конкретная жалоба: отвечают симптомы, а поиск запоминает исход — для «должно быть так?», «норм» и «что переделать» следом */
+    if(LV.quiz.pending(sid)) return off();   /* отвечают на вопрос опроса — это не жалоба */
+    const lost=!live&&MIS.named(q)&&require('./live/symptom').match(text,C,k);   /* «за лист», «не похожа на…»: если у symptom.js есть своя причина, она точнее */
+    if(!live&&(lost||!MIS.vague(q))){ const sym=require('./live/symptom').match(text,C,k); return sym&&sym.v!=='clar'?{later:()=>MIS.note(text,C,k,sid,t,sym.v)}:{}; }
+    const low=text.toLowerCase().replace(/ё/g,'е'); if(RX_ANS.test(low)||RX_ANS2.test(low)||R.rules(text).manipulation||LV.K.hf(text)||require('./live/coords').read(text,[])) return off();
+    /* «бывает, это не ошибка» — прямой ответ симптомов важнее очередной проверки */
+    if(!/^(а |ну |да )?(нет|неа)( |$)/.test(q)&&!(live&&MIS.mine(text,C,k,sid,t)&&(require('./live/symptom').match(text,C,k)||{}).v!=='ok')){ const sym=require('./live/symptom').match(text,C,k), other=sym&&sym.v!=='clar'?sym:require('./live/odd').match(text,C,k);
+      if(other) return {later:()=>MIS.note(text,C,k,sid,t,sym&&sym.v!=='clar'?sym.v:null)}; }
+    const way=require('./live/coach').match(text,C,k,{}); if(way&&way.kind!=='thanks'&&!(live&&(way.kind==='simple'||way.kind==='start'))) return off();
+    const got=MIS.turn(text,C,k,sid,t); if(!got) return {};
+    const F=X.facts(C,k), cx=await ctxOf(inp.sid,C,k,F), rung=Math.max(0,cx.prev), g=L.guard(got.text,Object.assign({},L.permit(C,k,rung,{mode:'try'}),{hidden:[]}),{});
+    if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text.replace(/\s+/g,' ').trim()) return off();
+    const decision_id=did(), DO='check', u={intent:'check', fu:null, rep:false, strat:'plain', slots:{}, q:String(inp.text), plan:null, cands:[]}, f=IN.finish(sid,u,{direct:true, text:got.text, do:DO, regen:()=>({text:got.text, variants:[]})},ictx(C,k));
+    const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:got.text, hl:UI.marks(got.text,ictx(C,k).labels)});
+    ui.buttons=[LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))],'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+    ui.ask={intent:'check', do:DO, conf:1, topic:null, mistake:got.id};
+    const key=LV.F.of(C).key+'|'+k; LV.keep(sid,key,got.text); talked.put(sid,key,text,got.text,null); if(memo) await memo.put(inp.sid,C,k,{j:null, do:'t3'});
+    if(o.features){ try{ await o.features.record(inp.sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'check', do:'check', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
+    return {reply:{text:got.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'check', decision:'mistake', conf:1, do:DO, why:'mistake:'+got.kind+' '+got.id, topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, mistake:got.id, leaks:[]}}}; }
   async function turn(inp){ if(!LV||inp.pick||inp.topic||!inp.text) return phased(inp,await turn2(inp));
+    let mis={}; try{ mis=await mistakeTurn(inp); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; mis={}; }
+    if(mis.reply) return mis.reply;
+    if(mis.later) mis.later();
     const C=inp.C, k=inp.k|0, sid=String(inp.sid||'anon'), key=LV.F.of(C).key+'|'+k, mem=inp.sid?talked.get(sid,key):null, asked=inp;
     if(mem){ const t=TALK.lead(inp.text); if(t!==inp.text) inp=Object.assign({},inp,{text:t});
       /* реплика без предмета («а с фасада ее брать?») — подставляем предмет прошлой реплики (live/recall.js); свой ответ у talk.js — он точнее */
