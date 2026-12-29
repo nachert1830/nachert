@@ -475,12 +475,14 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=followed(asked,homework(asked,igq(asked,r),mem),mem); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
     return r; }
   /* короткое продолжение по шагу ДЗ и РК3 (live/follow2.js, follow3.js): прежний ответ, который уже прямо это говорит, не трогаем; отказ, опрос, жалоба и поиск ошибки сильнее */
+  /* прошлый ответ пересказывал другой шаг («что было на шаге 3» → «а почему?») — слой текущего шага молчит */
+  function recalled(mem,k){ const m=/^Это \S+ на шаге (\d+)/.exec(String(mem.L[mem.L.length-1].a||'')); return !!m&&+m[1]!==k+1; }
   function followed(inp,r,mem){ try{ if(inp.pick||inp.topic||!mem&&!/^(Не уверен|Наверняка не скажу|Циркуль на этом шаге не нужен|Сейчас — «|Как и в пункте)/.test(r.text)) return r;   /* без прошлой реплики — только вместо «не уверен» */
       mem=mem||{L:[{q:'',a:''}]}; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.retell!=null||a.mistake||a.symptom!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
       if(/^x\./.test(r.trace&&r.trace.hw||'')&&require('./live/hw').keyOf(C)!=='4') return r;   /* точный ответ паспорта на это уточнение (live/hw3.js) сильнее; в ДЗ 4 — по прямоте ответа (F.direct) */
       if(/^(Да|Нет), (не)?верно/.test(r.text)&&!/^(а )?(она|он|они|эта точка) (\S+ )?(двига|крут|вращ|стоит)\S*[ ?]*$/i.test(text)||/(^| )то есть( |$)/i.test(text)) return r;   /* вердикт по сказанному студентом не перебиваем */
-      const F=require('./live/follow2'), got=F.match(text,C,k,mem); if(!got||F.direct(r.text,got,text)||/^f3\./.test(got.id)&&require('./live/follow3').reasoned(r.text,C,k,text)) return r;
+      const F=require('./live/follow2'), got=F.match(text,C,k,mem); if(!got||F.direct(r.text,got,text)||/^f3\./.test(got.id)&&(recalled(mem,k)||require('./live/follow3').reasoned(r.text,C,k,text))) return r;
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{f2:got.id}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent, f2:got.id}); } return r; }

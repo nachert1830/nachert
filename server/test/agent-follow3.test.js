@@ -30,7 +30,7 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
   const DZ=[]; for(let n=1;n<=30;n++) DZ.push({id:'dng4v'+n, n, C:S.taskOf({id:'dng4v'+n,seed:1})});
   const W=[{id:'wng75', C:S.taskOf({id:'wng75',seed:1})}];
   const T=s=>String(s.t||'').replace(/<[^>]+>/g,'');
-  const say=(C,k,q,pq,pa)=>{ const g=F.match(q,C,k,{L:[{q:pq||'как построить',a:pa||''}]}); return g?g.text:''; };
+  const say=(C,k,q,pq,pa)=>{ const g=F.match(q,C,k,{L:[{q:pq||'как построить',a:pa||'—'}]}); return g?g.text:''; };
   const at=(C,re)=>C.q.steps.findIndex(s=>re.test(T(s)));
   test('утверждения слоя по 60 номерам каждой темы РК3, 30 вариантам ДЗ 4 и №75: буквы из своего условия, чисел в ответах нет, дыр нет',()=>{ let n=0; const bad=[];
     for(const {id,C} of RK.concat(DZ,W)){ const own=String(C.q.cond)+' '+JSON.stringify(C.q.steps.map(s=>[s.title,s.t,s.x]));
