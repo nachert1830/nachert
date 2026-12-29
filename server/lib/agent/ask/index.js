@@ -381,7 +381,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   function igq(inp,r){ try{ const C=inp.C, k=inp.k|0, IG=require('./live/igq'); if(!IG.keyOf(C)) return r; const text=PII.scrub(String(inp.text).slice(0,300)), a=r.ui&&r.ui.ask||{};
       const key=String(inp.sid||'anon')+'|'+LV.F.of(C).key+'|'+k; if(LV.K.hf(text)||a.quiz||a.premise||a.retell!=null||r.trace&&(r.trace.retell||r.trace.quiz||r.trace.mind)){ igTalk.delete(key); return r; }
       const got=IG.match(text,C,k,inp.sid?igTalk.get(key):null); if(!got){ igTalk.delete(key); return r; } if(inp.sid){ if(igTalk.size>2000) igTalk.clear(); igTalk.set(key,got.st); }
-      if(!got.text||(a.do==='refuse'||a.intent==='answer')&&got.kind!=='count'||/^(Не обязательно|Обязательно|Можно|Нельзя)(?![а-яё])/.test(r.text)) return r;
+      if(!got.text||(a.do==='refuse'||a.intent==='answer')&&got.kind!=='count'||got.kind!=='why'&&/^(Не обязательно|Обязательно|Можно|Нельзя)(?![а-яё])/.test(r.text)) return r;
+      const was=/^(Да|Нет), (не)?верно/.exec(r.text), now=/^(Да|Нет)(?![а-яё])/.exec(got.text); if(was&&(!now||now[1]===was[1])||got.kind==='plane'&&/^(Профильная с|С)екущая плоскость/.test(r.text)||got.kind==='shape'&&/^(Это|Вырез K — |На главном виде вырез K — )/.test(r.text)) return r;   /* прежнее «верно / неверно» меняем только на обратное */
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{igq:got.kind}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent==='answer'?'build':a.intent, igq:got.kind}); } return r; }

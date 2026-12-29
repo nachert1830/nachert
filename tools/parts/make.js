@@ -86,6 +86,10 @@ function passport([ID,N]){
     const apex=s.z0+(s.z1-s.z0)*s.r0/(s.r0-s.r1); if(Math.abs(f.n[0]*s.x+f.n[1]*s.y+f.n[2]*apex-f.c)<1.2) return 'line';
     const half=Math.atan2(Math.abs(s.r0-s.r1),s.z1-s.z0), tilt=Math.asin(along);   /* угол плоскости с осью конуса */
     return tilt<half-0.01?'hyp':tilt<half+0.01?'par':'ell'; };
+  /* две поверхности вращения: общая ось (или центр шара на оси) — окружности; параллельные оси — прямые; иначе кривая по точкам */
+  const pos=n=>n.t==='hcyl'?[n.cx||0,n.cx||0,n.cz||0]:[n.x||0,n.y||0,n.z||0], off=(n,m,ax)=>{ const p=pos(n), q=pos(m); return Math.hypot(...[0,1,2].filter(i=>i!=={x:0,y:1,z:2}[ax]).map(i=>p[i]-q[i])); };
+  const meet=(c,s)=>{ if(c.t==='sph'&&s.t==='sph') return 'circ'; if(c.t==='sph'||s.t==='sph') return off(c,s,axisOf(c.t==='sph'?s:c))<0.1?'circ':'space';
+    if(axisOf(c)!==axisOf(s)) return 'space'; const d=off(c,s,axisOf(c)); if(d<0.1) return 'circ'; return c.t!=='cone'&&s.t!=='cone'?(d>Math.abs(c.r-s.r)&&d<c.r+s.r?'line':'circ'):'space'; };
   const nrm=f=>Math.abs(f.n[2])>0.999?'z':Math.abs(f.n[0])>0.999?'x':Math.abs(f.n[1])>0.999?'y':Math.abs(f.n[2])<0.001?'v':Math.abs(f.n[1])<0.001?'ix':'i';
   const curvedT=/^(sph|cyl|cone|hcyl)$/, owner=[]; feats.forEach((f,i)=>FT[i].nds.forEach(n=>nodes(n).forEach(p=>owner.push([p,i,n]))));
   const cuts=[], onSolid=new Map();
@@ -96,11 +100,11 @@ function passport([ID,N]){
           if(f.curved){ if(Math.abs(J(f.curved,...p))<0.4) got++; } else if(Math.abs(d(f))<0.4&&side.every(g=>d(g)<-1)) got++; if(got>11) break; }
         if(got<=11) return; let line, nr='c';
         if(f.curved){ const c=f.curved; if(c.t===s.t&&c.t!=='hcyl'&&Math.hypot((c.x||0)-(s.x||0),(c.y||0)-(s.y||0))<0.1&&c.r===s.r) return;
-          const co=Math.hypot((c.x||0)-(s.x||0),(c.y||0)-(s.y||0))<0.1&&c.t!=='hcyl'&&s.t!=='hcyl'; line=co?'circ':'space'; }
+          line=meet(c,s); }
         else { line=lineOn(f,s); nr=nrm(f); }
         const q={a, b, s:s.t, ax:axisOf(s), f:nr, line}; if(!cuts.some(x=>JSON.stringify(x)===JSON.stringify(q))) cuts.push(q); }); }); });
   const LT=IGUI.letters(m);
-  const more={sp:{F:sp.F, L:sp.L, H:sp.H, xb:sp.xb||0, yb:sp.yb||0, tb:sp.tb||0}, lt:{f:LT.f||'', p:LT.p||'', h:LT.h||'', s:LT.s||''}, hz:base.hz, box:base.box, flange:IGUI.holeAxes(m).length?1:0,
+  const more={sp:{F:sp.F, L:sp.L, H:sp.H, xb:sp.xb||0, yb:sp.yb||0, tb:sp.tb||0, sx:m._sx==null?null:m._sx?1:0, sy:m._sy==null?null:m._sy?1:0}, lt:{f:LT.f||'', p:LT.p||'', h:LT.h||'', s:LT.s||''}, hz:base.hz, box:base.box, flange:IGUI.holeAxes(m).length?1:0,
     feats:FT.map((f,i)=>({name:f.name, kind:f.kind==='add'?'add':'sub', rib:feats[i].rib, prims:feats[i].prims, ends:f.kind==='add'?undefined:f.nds.map(n=>ends(n)), v:feats[i].v, cut:feats[i].cut})), cuts};
   return {base, more}; }
 
