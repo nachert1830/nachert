@@ -6,12 +6,12 @@
 'use strict';
 const http=require('http'), fs=require('fs'), path=require('path');
 let chromium; try{ ({chromium}=require('playwright')); }catch(e){ ({chromium}=require('/opt/node-tools/node_modules/playwright')); }
-const ROOT=path.join(__dirname,'..','..'), OUT=path.join(ROOT,'server','lib','agent','ask','live','part-data.json');
+const ROOT=path.join(__dirname,'..','..'), OUT=path.join(ROOT,'server','lib','agent','ask','live','part-data.json'), MORE=path.join(path.dirname(OUT),'ig-data.json');
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
 
-/* выполняется в странице сайта */
+/* выполняется в странице сайта; ID='wig' — задача тетради ИГ (та же модель и тот же чертёжный код) */
 function passport([ID,N]){
-  const m=DZR.get(ID).part(N); if(!m) return null;
+  const m=ID==='wig'?IG_WB.find(t=>t.n===N):DZR.get(ID).part(N); if(!m) return null;
   const sp=IGUI.igSpec(m), FT=IG3.features(m), r1=v=>Math.round(v*10)/10, box=m.box;
   const JF=FT.map(f=>{ const J=f.nds.map(n=>IG3.jc(n)); return p=>Math.min(...J.map(j=>Math.abs(j(...p)))); });
   const leaves=(nd,acc)=>{ if(!nd) return acc; if(nd.k){ if(nd.a) leaves(nd.a,acc); nd.k.forEach(k=>leaves(k,acc)); return acc; }
@@ -56,7 +56,53 @@ function passport([ID,N]){
     return null; };
   const crosses=(f,ax,c)=>{ const S=f.prims.filter(p=>p.t!=='hp').map(p=>span(p,ax)); if(!S.length) return null; if(S.some(s=>!s)) return null; return S.some(s=>s[0]+0.3<c&&s[1]-0.3>c); };
   feats.forEach(f=>{ if(sp.F==='half'||sp.F==='full') f.cut.F=crosses(f,'y',0); if(sp.L!=='view') f.cut.L=crosses(f,'x',0); if(m.hz) f.cut.H=crosses(f,'z',m.hz.z); });
-  return {sec:{F:sp.F, L:sp.L, H:sp.H}, hz:m.hz?r1(m.hz.z):null, step:m.step?1:0, box:box.map(a=>a.map(r1)), edgeAxis, feats}; }
+  const base={sec:{F:sp.F, L:sp.L, H:sp.H}, hz:m.hz?r1(m.hz.z):null, step:m.step?1:0, box:box.map(a=>a.map(r1)), edgeAxis, feats};
+
+  /* ── подробности для ответов о конкретной детали (ig-data.json) ── куда выходят концы каждой пустоты и какими линиями
+     грани выреза режут поверхности — по самой модели (функция расстояния), не по названиям */
+  const J=IG3.J, T=m.tree, A=T.t==='s'?T.a:T, inBox=p=>p.every((v,i)=>v>box[0][i]-0.05&&v<box[1][i]+0.05);
+  const axes={z:[0,0,1], y:[0,1,0], x:[1,0,0]};
+  const extent=n=>n.t==='hcyl'?{[n.ax]:[n.u0,n.u1]}:n.t==='box'&&!n.a?{x:[n.x-n.sx/2,n.x+n.sx/2], y:[n.y-n.sy/2,n.y+n.sy/2], z:[n.z0,n.z1]}:/^(cyl|cone|ngon|npyr)$/.test(n.t)?{z:[n.z0,n.z1]}:{};
+  const centre=n=>n.t==='hcyl'?(n.ax==='x'?[(n.u0+n.u1)/2,0,n.cz]:[n.cx,(n.u0+n.u1)/2,n.cz]):[n.x||0,n.y||0,((n.z0||0)+(n.z1||0))/2];
+  const end=(p)=>J(T,...p)<-0.05?'mat':J(A,...p)>0.05||!inBox(p)?'out':'cav';
+  const ends=n=>{ const E=extent(n), c=centre(n), o={}; for(const a in E){ const i={x:0,y:1,z:2}[a]; o[a]=E[a].map((v,j)=>{ const p=c.slice(); p[i]=v+(j?0.7:-0.7); return end(p); }); } return o; };
+  const nodes=nd=>{ const o=[]; (function w(n){ if(n.k){ if(n.a) w(n.a); n.k.forEach(w); } else o.push(n); })(nd); return o; };
+  /* плоские грани пустоты: {n, c}; кривая — сама поверхность */
+  const faces=nd=>{ const out=[]; if(nd.t==='i'){ nd.k.forEach(k=>out.push(...faces(k).map(f=>Object.assign(f,{of:nd})))); return out; }
+    if(nd.t==='hp') return [{n:nd.n, c:nd.c, of:nd}];
+    if(nd.t==='box'){ const a=(nd.a||0)*Math.PI/180, u=[Math.cos(a),Math.sin(a),0], v=[-Math.sin(a),Math.cos(a),0], o=[nd.x,nd.y,0];
+      const add=(n,h)=>out.push({n, c:n[0]*o[0]+n[1]*o[1]+n[2]*o[2]+h, of:nd});
+      add(u,nd.sx/2); add(u.map(x=>-x),nd.sx/2); add(v,nd.sy/2); add(v.map(x=>-x),nd.sy/2); out.push({n:[0,0,1],c:nd.z1,of:nd},{n:[0,0,-1],c:-nd.z0,of:nd}); return out; }
+    if(nd.t==='ngon'){ for(let i=0;i<nd.n;i++){ const t=(nd.a||0)*Math.PI/180+(i+.5)*2*Math.PI/nd.n, n=[Math.cos(t),Math.sin(t),0]; out.push({n, c:n[0]*nd.x+n[1]*nd.y+nd.s/2, of:nd}); } out.push({n:[0,0,1],c:nd.z1,of:nd},{n:[0,0,-1],c:-nd.z0,of:nd}); return out; }
+    return [{curved:nd, of:nd}]; };
+  /* точки поверхности тела вращения или шара */
+  const surf=n=>{ const P=[], N=240; if(n.t==='sph'){ for(let i=1;i<80;i++) for(let j=0;j<N;j++){ const f=Math.PI*i/80, a=2*Math.PI*j/N; P.push([(n.x||0)+n.r*Math.sin(f)*Math.cos(a),(n.y||0)+n.r*Math.sin(f)*Math.sin(a),(n.z||0)+n.r*Math.cos(f)]); } }
+    else if(n.t==='cyl'||n.t==='cone'){ for(let i=0;i<=120;i++) for(let j=0;j<N;j++){ const z=n.z0+(n.z1-n.z0)*i/120, r=n.t==='cyl'?n.r:n.r0+(n.r1-n.r0)*i/120, a=2*Math.PI*j/N; P.push([n.x+r*Math.cos(a),n.y+r*Math.sin(a),z]); } }
+    else if(n.t==='hcyl'){ for(let i=0;i<=160;i++) for(let j=0;j<N;j++){ const u=n.u0+(n.u1-n.u0)*i/160, a=2*Math.PI*j/N, v=n.r*Math.cos(a), z=n.cz+n.r*Math.sin(a); P.push(n.ax==='x'?[u,v,z]:[n.cx+v,u,z]); } }
+    return P; };
+  const axisOf=n=>n.t==='hcyl'?n.ax:'z';
+  const lineOn=(f,s)=>{ if(s.t==='sph') return 'circ'; const i={x:0,y:1,z:2}[axisOf(s)], along=Math.abs(f.n[i]);
+    if(along>0.999) return 'circ'; if(s.t!=='cone') return along<0.001?'line':'ell';
+    const apex=s.z0+(s.z1-s.z0)*s.r0/(s.r0-s.r1); if(Math.abs(f.n[0]*s.x+f.n[1]*s.y+f.n[2]*apex-f.c)<1.2) return 'line';
+    const half=Math.atan2(Math.abs(s.r0-s.r1),s.z1-s.z0), tilt=Math.asin(along);   /* угол плоскости с осью конуса */
+    return tilt<half-0.01?'hyp':tilt<half+0.01?'par':'ell'; };
+  const nrm=f=>Math.abs(f.n[2])>0.999?'z':Math.abs(f.n[0])>0.999?'x':Math.abs(f.n[1])>0.999?'y':Math.abs(f.n[2])<0.001?'v':Math.abs(f.n[1])<0.001?'ix':'i';
+  const curvedT=/^(sph|cyl|cone|hcyl)$/, owner=[]; feats.forEach((f,i)=>FT[i].nds.forEach(n=>nodes(n).forEach(p=>owner.push([p,i,n]))));
+  const cuts=[], onSolid=new Map();
+  FT.forEach((fa,a)=>{ if(fa.kind==='add') return; const F=fa.nds.reduce((o,n)=>o.concat(faces(n)),[]);
+    owner.forEach(([s,b,nd])=>{ if(a===b||!curvedT.test(s.t)) return; const P=onSolid.get(s)||onSolid.set(s,surf(s).filter(p=>Math.abs(J(T,...p))<0.4&&Math.abs(J(nd,...p))<0.4)).get(s);   /* на самом теле: отрезанное срезом не считаем */
+      F.forEach(f=>{ let got=0; const side=f.curved?[]:F.filter(g=>g!==f&&!g.curved&&g.of===f.of);   /* точка — внутри грани, а не у её ребра */
+        for(const p of P){ const d=g=>g.n[0]*p[0]+g.n[1]*p[1]+g.n[2]*p[2]-g.c;
+          if(f.curved){ if(Math.abs(J(f.curved,...p))<0.4) got++; } else if(Math.abs(d(f))<0.4&&side.every(g=>d(g)<-1)) got++; if(got>11) break; }
+        if(got<=11) return; let line, nr='c';
+        if(f.curved){ const c=f.curved; if(c.t===s.t&&c.t!=='hcyl'&&Math.hypot((c.x||0)-(s.x||0),(c.y||0)-(s.y||0))<0.1&&c.r===s.r) return;
+          const co=Math.hypot((c.x||0)-(s.x||0),(c.y||0)-(s.y||0))<0.1&&c.t!=='hcyl'&&s.t!=='hcyl'; line=co?'circ':'space'; }
+        else { line=lineOn(f,s); nr=nrm(f); }
+        const q={a, b, s:s.t, ax:axisOf(s), f:nr, line}; if(!cuts.some(x=>JSON.stringify(x)===JSON.stringify(q))) cuts.push(q); }); }); });
+  const LT=IGUI.letters(m);
+  const more={sp:{F:sp.F, L:sp.L, H:sp.H, xb:sp.xb||0, yb:sp.yb||0, tb:sp.tb||0}, lt:{f:LT.f||'', p:LT.p||'', h:LT.h||'', s:LT.s||''}, hz:base.hz, box:base.box, flange:IGUI.holeAxes(m).length?1:0,
+    feats:FT.map((f,i)=>({name:f.name, kind:f.kind==='add'?'add':'sub', rib:feats[i].rib, prims:feats[i].prims, ends:f.kind==='add'?undefined:f.nds.map(n=>ends(n)), v:feats[i].v, cut:feats[i].cut})), cuts};
+  return {base, more}; }
 
 (async()=>{
   const srv=await new Promise(res=>{ const s=http.createServer((q,r)=>{ let f=decodeURIComponent(q.url.split('?')[0]); if(f.endsWith('/')) f+='index.html';
@@ -65,9 +111,11 @@ function passport([ID,N]){
   const browser=await chromium.launch(), page=await browser.newPage();
   await page.route(u=>!u.hostname.startsWith('127.'),r=>r.abort());
   await page.goto('http://127.0.0.1:'+srv.address().port+'/#/dz'); await page.waitForTimeout(1500);
-  const out={};
-  for(const ID of ['ig3','ig4','ig5','ig6']) for(let N=1;N<=30;N++){ const d=await page.evaluate(passport,[ID,N]); if(!d) throw new Error('нет модели '+ID+' '+N); out[ID+'.'+N]=d; }
+  const out={}, more={};
+  for(const ID of ['ig3','ig4','ig5','ig6','wig']) for(let N=ID==='wig'?7:1;N<=(ID==='wig'?11:30);N++){ const d=await page.evaluate(passport,[ID,N]); if(!d) throw new Error('нет модели '+ID+' '+N);
+    if(ID!=='wig') out[ID+'.'+N]=d.base;
+    more[ID+'.'+N]=d.more; }
   await browser.close(); srv.close();
-  const text='{\n'+Object.keys(out).map(k=>JSON.stringify(k)+':'+JSON.stringify(out[k])).join(',\n')+'\n}\n';
-  if(process.argv.includes('--check')){ const same=fs.existsSync(OUT)&&fs.readFileSync(OUT,'utf8')===text; console.log(same?'паспорт деталей свежий':'паспорт деталей устарел: node tools/parts/make.js'); process.exit(same?0:1); }
-  fs.writeFileSync(OUT,text); console.log('паспорт деталей:',Object.keys(out).length,'вариантов,',text.length,'байт'); })();
+  const str=o=>'{\n'+Object.keys(o).map(k=>JSON.stringify(k)+':'+JSON.stringify(o[k])).join(',\n')+'\n}\n', W=[[OUT,str(out)],[MORE,str(more)]];
+  if(process.argv.includes('--check')){ const same=W.every(([p,t])=>fs.existsSync(p)&&fs.readFileSync(p,'utf8')===t); console.log(same?'паспорт деталей свежий':'паспорт деталей устарел: node tools/parts/make.js'); process.exit(same?0:1); }
+  W.forEach(([p,t])=>fs.writeFileSync(p,t)); console.log('паспорт деталей:',Object.keys(out).length,'вариантов ДЗ и',Object.keys(more).length-Object.keys(out).length,'задач тетради'); })();

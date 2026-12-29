@@ -375,13 +375,24 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     r.text=t; if(r.ui){ r.ui.text=t; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(t,ictx(C,k).labels); } r.trace=Object.assign({},r.trace,{phase:1}); if(LV) LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,t); return r; }
   /* разговор на несколько реплик (live/talk.js): реплика вслед — по предмету прошлой реплики и ответа. Без прошлого слой только запоминает */
   const TALK=require('./live/talk'), talked=TALK.store();
+  /* инженерная графика, ДЗ 3–6 и wig7–11 (live/igq.js): вопрос о своей детали и шаге — прямой ответ по паспорту модели. Отказ в готовом, опрос, сверка,
+     рассказ и ложная посылка сильнее; нет ответа в паспорте — прежний ответ без изменений. Предмет реплики помним: «а почему», «а его подписывать» */
+  const igTalk=new Map();
+  function igq(inp,r){ try{ const C=inp.C, k=inp.k|0, IG=require('./live/igq'); if(!IG.keyOf(C)) return r; const text=PII.scrub(String(inp.text).slice(0,300)), a=r.ui&&r.ui.ask||{};
+      const key=String(inp.sid||'anon')+'|'+LV.F.of(C).key+'|'+k; if(LV.K.hf(text)||a.quiz||a.premise||a.retell!=null||r.trace&&(r.trace.retell||r.trace.quiz||r.trace.mind)){ igTalk.delete(key); return r; }
+      const got=IG.match(text,C,k,inp.sid?igTalk.get(key):null); if(!got){ igTalk.delete(key); return r; } if(inp.sid){ if(igTalk.size>2000) igTalk.clear(); igTalk.set(key,got.st); }
+      if(!got.text||(a.do==='refuse'||a.intent==='answer')&&got.kind!=='count'||/^(Не обязательно|Обязательно|Можно|Нельзя)(?![а-яё])/.test(r.text)) return r;
+      const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
+      r.text=got.text; r.trace=Object.assign({},r.trace,{igq:got.kind}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
+      if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent==='answer'?'build':a.intent, igq:got.kind}); } return r; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   async function turn(inp){ if(!LV||inp.pick||inp.topic||!inp.text) return phased(inp,await turn2(inp));
-    const C=inp.C, k=inp.k|0, sid=String(inp.sid||'anon'), key=LV.F.of(C).key+'|'+k, mem=inp.sid?talked.get(sid,key):null;
+    const C=inp.C, k=inp.k|0, sid=String(inp.sid||'anon'), key=LV.F.of(C).key+'|'+k, mem=inp.sid?talked.get(sid,key):null, asked=inp;
     if(mem){ const t=TALK.lead(inp.text); if(t!==inp.text) inp=Object.assign({},inp,{text:t});
       /* реплика без предмета («а с фасада ее брать?») — подставляем предмет прошлой реплики (live/recall.js); свой ответ у talk.js — он точнее */
       try{ if(!TALK.answer({text:PII.scrub(String(inp.text).slice(0,300)), C, k, mem})){ const w=require('./live/recall').resolve(inp.text,mem); if(w) inp=Object.assign({},inp,{text:w}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     let r=phased(inp,await turn2(inp)); if(r&&r.text) r=passport(inp,parted(inp,r),mem);
-    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(inp.sid) talked.put(sid,key,text,r.text,topic); }
+    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=igq(asked,r); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
     return r; }
   /* отказ в готовом, опрос, сверка, рассказ и ложная посылка сильнее разговора */
   function spoken(inp,r,mem,text,key){ const a=r.ui&&r.ui.ask||{}, e=TALK.edge(inp.C,TALK.norm(text));
