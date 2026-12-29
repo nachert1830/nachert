@@ -189,7 +189,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
           ui.buttons=['hint_idea','attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
           ui.ask={intent:'concept', do:'concept', conf:1, topic:null};
           return {text:g.text, rung, action:'none', decision_id, ui, trace:{ask:{intent:'concept', decision:'cpt_strict', conf:1, do:'concept', why:'cpt_known', topic:null}, leaks:[]}}; } }
-      if(X0&&!RT.termStrict(X0)){ const text=require('./sw/say').T.cptUnk, decision_id=did();
+      if(X0&&!RT.termStrict(X0)&&!require('./live/which').mentioned(C,k,X0).length){ const text=require('./sw/say').T.cptUnk, decision_id=did();
         const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text, hl:[]});
         ui.buttons=['hint_idea','attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
         ui.ask={intent:'concept', do:'concept', conf:1, topic:null};
@@ -513,7 +513,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   function which(inp,r,mem){ try{ if(inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.mistake||a.retell!=null||a.yn!=null||a.cond||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind||r.trace.yn!=null)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
       const got=require('./live/which').match(text,C,k,mem&&(mem.L[mem.L.length-1]||{}).q); if(!got||r.text===got.text||mem&&mem.L.some(x=>x.a===got.text)) return r;
-      const FIRST=require('./live/first'), lead=FIRST.cut(r.text)[0]||''; if(got.ok&&got.ok.test(lead)) return r;
+      /* назвали только точку чертежа, а прежний слой понял вопрос как «что делать на шаге» — его ответ и остаётся */
+      if(got.id==='1.a0.letter'&&r.trace&&r.trace.ask&&r.trace.ask.why==='live:step/what') return r;
+      const FIRST=require('./live/first'), S=FIRST.cut(r.text), lead=S.slice(0,/\s/.test(S[0]||'')?2:1).join(' ');   /* одно слово («Плоскость.») предмет не называет */ if(got.ok&&got.ok.test(lead)) return r;
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{which:got.id}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', which:got.id}); } return r; }
@@ -706,9 +708,12 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const cx=await ctxOf(sid,C,k,F);
     /* S4: второе «не понял» подряд — не пересказ, а кнопка подсказки по лестнице: ступень открывает политика (кнопка → рантайм), не текст */
     if(mm.offer) return offerTurn(C,k,sid,F,form,mem,cx,u);
-    const r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:Object.assign({prev:cx.prev, p:cx.p, attempted:!!inp.attempted},mm.again?{again:true, hold:true}:{}), canaries:inp.canaries,
+    let r=await o.sw.answer({C, k, mode, form, sel:inp.sel, cx:Object.assign({prev:cx.prev, p:cx.p, attempted:!!inp.attempted},mm.again?{again:true, hold:true}:{}), canaries:inp.canaries,
       memo:mm.use?(mm.again?'again':'prev'):null, sid});   /* S5: режим памяти — в ключ кэша рассказчика (again не кэшируется); H: sid — только согласие */
     if(r.res.do==='pass') return null;
+    /* ложный отказ «такого понятия нет», а слово — из текущего шага или условия: вместо него фраза шага */
+    { const T0=require('./sw/say').T.cptUnk; if(String(r.text).indexOf(T0)>=0){ const own=require('./live/which').instead(C,k,inp.text), g=own&&L.guard(own,Object.assign({},L.permit(C,k,Math.max(0,cx.prev),{mode:'try'}),{hidden:[]}),{});
+      if(g&&g.text) r=Object.assign({},r,{text:r.text.replace(T0,()=>g.text)}); } }
     const f=r.facts, d=SWDO[f.do]||'unknown', decision_id=did(), st=f.steps&&f.steps[0];
     let rung=Math.max(0,cx.prev);
     if(memo) await memo.put(sid,C,k,{j:f.do==='build'&&st?st.j:null, parts:f.parts, sh:st?['what','goal','how','why','chk','err'].filter(p=>st[p]!=null&&f.parts.indexOf(p)>=0).concat(st.how&&st.rung<=1?['goal']:[]):[],

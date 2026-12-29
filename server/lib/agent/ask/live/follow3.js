@@ -663,7 +663,7 @@ function wRk3(C,k,R,t){ const S=C.q.steps, all=S.map(tx).join(' '), cond=String(
     case 'hf': { const A=P(t,/Через ([A-Z]) — горизонталь/); if(!A) break;
       e('horiz','Горизонталь h через точку '+A+': h″ ∥ x, h′ ⟂ '+perp+'′.',{ok:/горизонтал.*через (точку )?[A-Z]/});
       e('front','Фронталь f через точку '+A+': f′ ∥ x, f″ ⟂ '+perp+'″.');
-      e('line','Горизонталь h и фронталь f через точку '+A+', обе перпендикулярно '+perp+'. Вдвоём они задают плоскость Γ(h, f) ⟂ '+perp+'.');
+      e('line','Горизонталь h и фронталь f через точку '+A+', обе перпендикулярно '+perp+'. Вдвоём они задают плоскость Γ(h, f) ⟂ '+perp+'.',{ok:/горизонтал\S* h[\s\S]*фронтал\S* f/i});
       e('plane','Плоскость Γ через точку '+A+', перпендикулярную '+perp+': её задают горизонталь h и фронталь f.');
       e('point','Через точку '+A+': из неё выходят и горизонталь h, и фронталь f.',{pre:thru});
       break; }
@@ -702,7 +702,7 @@ function wRk3(C,k,R,t){ const S=C.q.steps, all=S.map(tx).join(' '), cond=String(
       if(/горизонтальная плоскость уровня/.test(t)&&cen){
         e('plane mediator','Горизонтальную плоскость уровня через A″: на π₂ это прямая, на π₁ — окружность-параллель из '+cen+'′.');
         e('parallel circle','Параллель через точку A″: на π₁ это окружность из '+cen+'′ радиуса ρ.');
-        e('line','Горизонтальную прямую через A″ — это плоскость уровня на π₂.',{pre:/.^/});
+        e('line','Горизонтальную прямую через A″ — это плоскость уровня на π₂.');
         e('radius rho','Радиус ρ — от оси до очерка по прямой через A″ на π₂.');
       } else if(/через A′ — окружность из/.test(t)&&cen){
         e('parallel circle','Окружность-параллель через A′ с центром '+cen+'′ и радиусом ρ.');
@@ -732,7 +732,7 @@ function wRk3(C,k,R,t){ const S=C.q.steps, all=S.map(tx).join(' '), cond=String(
       e('line','Горизонталь h и фронталь f через точку A.');
       e('horiz',par?'Горизонталь h через A параллельно касательной t: h′ ∥ t′, h″ ∥ x.':'Горизонталь h через A перпендикулярно нормали: h″ ∥ x, h′ ⟂ n′.');
       e('front',par?'Фронталь f через A: f′ ∥ x через A′ до t′ — там точка K′.':'Фронталь f через A перпендикулярно нормали: f′ ∥ x, f″ ⟂ n″.');
-      e('plane','Касательную плоскость через точку A: её задают горизонталь h и фронталь f.');
+      e('plane','Касательную плоскость через точку A: её задают горизонталь h и фронталь f.',{ok:/касательн\S+ плоскост/i});
       e('point','Через точку A: из неё проводят и h, и f.',{pre:/через/}); break; }
     case 'med': { const x=m(/([а-яё]+-проецирующая) плоскость Σ через a: (Σ[′″] = a[′″])/i); if(!x[1]) break; const acc=x[1].toLowerCase().replace(/ая$/,'ую');
       e('plane mediator sigma',acc[0].toUpperCase()+acc.slice(1)+' плоскость Σ через прямую a: '+x[2]+'.');
@@ -780,7 +780,7 @@ function wRk3(C,k,R,t){ const S=C.q.steps, all=S.map(tx).join(' '), cond=String(
       e('sphere','Наибольшую — Rmax, через самую дальнюю от O″ опорную точку '+x+'.');
       e('point','Точку '+x+' — самую дальнюю от O″ опорную точку.');
       e('radius','Rmax — расстояние от O″ до самой дальней опорной точки '+x+'.',{f:['noun','range']}); break; }
-    case 'r1': { e('sphere','Сферу-посредник R₁ с центром O, радиус — между Rmin и Rmax.'); e('radius','Радиус R₁ — любой между Rmin и Rmax.'); break; }
+    case 'r1': { e('sphere','Сферу-посредник R₁ с центром O, радиус — между Rmin и Rmax.'); e('radius','Радиус R₁ — любой между Rmin и Rmax.',{ok:/между Rmin и Rmax/}); break; }
     case 'circ': { const x=m(/пересекает (.+?): (?:соединяем|на π₂)/)[1], i=/⟂ i₁″/.test(t)?'i₁':'i₂', cyl=x&&x.replace(/^данную /,'');
       if(!x) break;
       e('segment circle line','Отрезки ⟂ '+i+'″: так на π₂ видны окружности, по которым сфера R₁ пересекает поверхность.');
@@ -810,10 +810,10 @@ function wD4(C,k,id,t){ const S=C.q.steps, T=S.map(tx), L=[], e=(c,a,o)=>L.push(
   const ACC={horiz:'горизонтальную плоскость уровня', front:'фронтальную плоскость уровня'};
   if(id==='x.an'){ const med=[...t.matchAll(/([а-яё ]+∩[а-яё ]+) — ([^;.]+)/g)].map(x=>({pair:x[1].trim(), kind:MED(x[2])}));
     if(med.length){ const say='По парам: '+med.map(x=>x.pair+' — '+NAME[x.kind]).join('; ')+'.';
-      e('mediator',say); if(med.some(x=>ACC[x.kind])) e('plane',say); if(med.some(x=>!ACC[x.kind])) e('sphere',say); } return L; }
+      const o={ok:/плоскост\S* уровня|эксцентрическ\S* сфер|сфер\S* с центром/}; e('mediator',say,o); if(med.some(x=>ACC[x.kind])) e('plane',say,o); if(med.some(x=>!ACC[x.kind])) e('sphere',say,o); } return L; }
   if(id!=='x.ref'&&id!=='x.mid'&&id!=='x.con') return L;
   let kind=null; for(let j=k;j>=0&&!kind;j--){ const x=/свой посредник \((.+?)\) через точку/.exec(T[j]); if(x) kind=MED(x[1]); } if(!kind) return L;
-  if(ACC[kind]){ const say=ACC[kind][0].toUpperCase()+ACC[kind].slice(1)+' — своя через каждую точку: она режет оба тела по простым линиям.'; e('mediator',say); e('plane',say); }
-  else { const say=kind==='con'?'Сферы с центром в точке пересечения осей, своя через каждую точку.':'Эксцентрические сферы, своя через каждую точку.'; e('mediator',say); e('sphere',say); }
+  if(ACC[kind]){ const say=ACC[kind][0].toUpperCase()+ACC[kind].slice(1)+' — своя через каждую точку: она режет оба тела по простым линиям.'; const o={ok:/плоскост\S* уровня/}; e('mediator',say,o); e('plane',say,o); }
+  else { const say=kind==='con'?'Сферы с центром в точке пересечения осей, своя через каждую точку.':'Эксцентрические сферы, своя через каждую точку.'; const o={ok:/эксцентрическ|центр\S* в точке пересечения/}; e('mediator',say,o); e('sphere',say,o); }
   return L; }
 module.exports={which, bounds, match, reasoned, keyOf, table, tables:(C,k)=>table(C,k).list};
