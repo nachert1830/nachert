@@ -511,7 +511,7 @@ W['2']=(C,k,role,e)=>{ const S=C.q.steps, T=S.map(s=>String(s.t||'')), t=T[k], t
   } };
 W['3']=(C,k,role,e)=>{ const S=C.q.steps, T=S.map(s=>String(s.t||'')), t=T[k], title=String(S[k].title||'');
   const hs=P(title,/h = ([A-Z]{2})/)||P(S[0].title,/h = ([A-Z]{2})/)||'AD', base=P(S[0].title,/h = ([A-Z]{2})/)||'AD', h_=base[0]+'′'+base[1]+'′', ax=(dist,pl,axis)=>{
-    e('dist size segment','Расстояния от '+dist+' до оси '+axis+': их откладывают на линиях связи от новой оси.',{f:['noun','from']});
+    e('dist size segment','Расстояния от '+dist+' до оси '+axis+' (с '+pl+'): их откладывают на линиях связи от новой оси.',{f:['noun','from']});
     e('dist size','От оси '+axis+' до '+(/,/.test(dist)?'точек ':'точки ')+dist+': эти расстояния и переносят.',{f:['range']});
     e('dist size','С '+pl+' на новый вид: расстояния от '+dist+' до оси '+axis+'.',{f:['move']}); };
   switch(role){
