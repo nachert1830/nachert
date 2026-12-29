@@ -389,15 +389,32 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* домашние по начерту ДЗ 1, 2, 3, 5 (live/hw.js): вопрос о своём шаге и вдогонку — прямой ответ по паспорту шага. Отказ в готовом, опрос, сверка,
      рассказ и ложная посылка сильнее; нет в паспорте — прежний ответ. Предмет реплики помним 15 минут: «а почему там», «а второй», «а на плане» */
+  /* ДЗ 4: паспорт заменяет только общий ответ — переспрос, «не по курсу», пересказ шага. Ответ прицельного слоя (жалоба, «а если», особый случай, вопрос по предмету, наставник) не трогаем */
+  const aimed=a=>['odd','subject','coach','whatif','point','fact'].some(x=>a[x]!=null)||a.symptom!=null&&a.symptom!=='clar'&&a.do!=='clarify';
+  /* общий ответ паспорта «на вид вопроса» уместен только вместо переспроса и «не по курсу» */
+  const lost4=r=>{ const a=r.ui&&r.ui.ask||{}; return /^(Уточни|Не по курсу|Это не по курсу|Не понял|Проверка на этом шаге|На этом шаге ничего мерить|Наверняка не скажу)/.test(String(r.text||''))||a.do==='unknown'||a.do==='clarify'; };
+  function vague4(inp,r){ const a=r.ui&&r.ui.ask||{}, t=String(r.text||'');
+    if(lost4(r)) return true;
+    if(/^Чертежа я не вижу/.test(t)&&/ветв|замкн|разомкн/i.test(String(inp.text))) return true;   /* «две ветви, норм?» — сколько ветвей, известно из текста варианта */
+    if(/(^| )(а )?если |вместо/i.test(String(inp.text))) return false;   /* «а если…» решают свои слои */
+    if(a.whatif==='d4-count'&&/высш|низш|основани|ребр|на одной/i.test(String(inp.text))) return true;   /* спросили о конкретных точках, а не «сколько брать вообще» */
+    if(aimed(a)||a.do==='refuse'||a.pts!=null) return false;
+    if(a.live&&['step','re','value'].includes(a.live.act)) return true;   /* разговорный слой пересказывает шаг — паспорт точнее */
+    const said=[]; for(const s of inp.C.q.steps) for(const v of [s.title,s.t].concat(Object.values(s.x||{}))) said.push([].concat(v).filter(x=>typeof x==='string').join(' '));
+    return require('./live/follow').repeats(t,said,0.5); }
   const hwTalk=new Map();
   function homework(inp,r,mem){ try{ const C=inp.C, k=inp.k|0, HW=require('./live/hw'); if(!HW.keyOf(C)) return r; const text=PII.scrub(String(inp.text).slice(0,300)), a=r.ui&&r.ui.ask||{};
       const key=String(inp.sid||'anon')+'|'+LV.F.of(C).key+'|'+k, drop=()=>{ let m=null; try{ m=/^\s*(а|и|ну) /i.test(text)||a.do==='refuse'||a.quiz?null:HW.match(text,C,k,null); }catch(_){ m=null; } if(m&&inp.sid) hwTalk.set(key,Object.assign({at:Date.now(), shade:1},m)); else hwTalk.delete(key); return r; };   /* ответил другой слой, но предмет вопроса из паспорта шага известен: «а на фасаде?» следом — про него */
-      const fine=!LV.K.hf(text)&&!/,?\s*(норм|ок|верно|правильно)\s*\?*$/i.test(text)&&!a.quiz&&!a.premise&&a.retell==null&&!(r.trace&&(r.trace.retell||r.trace.quiz||r.trace.mind))&&!/^(Да|Нет), (не)?верно/.test(r.text)?HW.match(text,C,k,null):null, exact=!!(fine&&/^x\./.test(fine.id));   /* уточнение, на которое есть точный ответ (live/hw3.js) */
+      const d4=HW.keyOf(C)==='4', last=hwTalk.get(key), tail=d4&&last&&!last.shade&&Date.now()-last.at<9e5&&(HW.BARE.test(HW.norm(text))||/^\s*(а|и) /i.test(text))?last:null;   /* ДЗ 4: вдогонку — по предмету прошлого ответа паспорта */
+      const nobody=d4&&a.premise&&/^Сферы в твоей задаче нет/.test(r.text);   /* «сфера зачем» на шаге с плоскостями: паспорт говорит, какой посредник вместо неё */
+      const fine=!LV.K.hf(text)&&!(d4&&(a.do==='refuse'&&!nobody||/(-?\d+([.,]\d+)?[;\s]+){2}-?\d+|[xyz]\s*=\s*-?\d/i.test(text)))&&(!/,?\s*(норм|ок|верно|правильно)\s*\?*$/i.test(text)||d4&&/ветв|замкн|разомкн|куска/i.test(text))&&!a.quiz&&(!a.premise||nobody)&&a.retell==null&&!(r.trace&&(r.trace.retell||r.trace.quiz||r.trace.mind))&&!/^(Да|Нет), (не)?верно/.test(r.text)?HW.match(text,C,k,tail):null, exact=!!(fine&&/^x\./.test(fine.id)&&(!d4||nobody||(/\.(?!bug$)[a-z]+$/.test(fine.id)?lost4(r):tail&&!aimed(a)||vague4(inp,r))));   /* уточнение, на которое есть точный ответ (live/hw3.js) */
       const say=got=>{ const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return drop();
         if(inp.sid){ if(hwTalk.size>2000) hwTalk.clear(); hwTalk.set(key,Object.assign({at:Date.now()},got)); }
         r.text=got.text; r.trace=Object.assign({},r.trace,{hw:got.id}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
         if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent, hw:got.id}); } return r; };
+      if(d4&&mem&&require('./live/follow').repeats(((exact?fine:HW.match(text,C,k,tail))||{}).text||'',mem.L.map(x=>x.a),0.6)) return drop();   /* то же самое второй раз не говорим */
       if(exact) return say(fine);
+      if(d4) return drop();
       if(LV.K.hf(text)||require('./live/wb').claim(text)&&!/^\s*(а )?как(?![а-я])/i.test(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.retell!=null||r.trace&&(r.trace.retell||r.trace.quiz||r.trace.mind||r.trace.talk2==='edge')) return drop();
       let was=hwTalk.get(key); const q=HW.norm(text); if(was&&was.shade){ const n=mem&&Date.now()-was.at<9e5&&HW.BARE.test(q)?HW.match(text,C,k,was):null; if(n&&n.id===was.id&&!a.quiz&&(a.symptom==null)) return say(n); was=null; } if(/^(Да|Нет), (не)?верно/.test(r.text)||/,\s*(норм|ок)\s*\?*$/i.test(text)) return drop();   /* вердикт по сказанному студентом не перебиваем */
       /* ответы прицельных слоёв (жалоба, особый случай, «а если», факт, понятие, план работы, точка) точнее паспорта */

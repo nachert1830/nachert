@@ -1,11 +1,11 @@
-/* Паспорт шага домашних по начертательной (ДЗ 1, 2, 3, 5): прямой ответ про свой шаг и вопрос вдогонку. match(text, C, k, prev) → {id, asp, text} | {id:null} | null.
+/* Паспорт шага домашних по начертательной (ДЗ 1–5; ДЗ 4 — в hw4.js): прямой ответ про свой шаг и вопрос вдогонку. match(text, C, k, prev) → {id, asp, text} | {id:null} | null.
    Роль шага — по его названию; буквы, плоскости и числа условия берутся из названий и текстов шагов своего варианта. Причины — только те, что следуют из них.
    Запись роли: r — вопросы о предметах шага [слова, ответ, вслед{}], остальные поля — ответ на вид вопроса (ASP). Чего в паспорте нет — не выдумываем: прежний ответ. */
 'use strict';
 const low=s=>String(s||'').toLowerCase().replace(/ё/g,'е');
 const norm=s=>low(s).replace(/щаг/g,'шаг').replace(/альфа/g,'α').replace(/бета/g,'β').replace(/гамма/g,'γ').replace(/дельт\S*/g,'δ').replace(/[′″‴'’"`]/g,'').replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/[?!.,;:]+/g,' ').replace(/\s+/g,' ').trim()
   .replace(/(^| )пи? ?([1245])(?= |$)/g,'$1π$2').replace(/а0/g,'a0').replace(/(^| )к(?= |$)(?=.*(точк|где|как))/g,'$1k');
-const keyOf=C=>{ const s=C&&C.site; return s&&s.kind==='dz'&&/^ng[1235]$/.test(s.d)?s.d.slice(2):null; };
+const keyOf=C=>{ const s=C&&C.site; return s&&s.kind==='dz'&&/^ng[1-5]$/.test(s.d)?s.d.slice(2):null; };
 
 /* вид вопроса — по словам; порядок важен: более узкий раньше */
 const ASP=[
@@ -180,7 +180,7 @@ function d1(C,k){ const S=C.q.steps, t=S.map(s=>String(s.t||'')), ti=S.map(s=>St
 
 module.exports={keyOf, norm, aspects, BARE, match:(text,C,k,prev)=>match(text,C,k,prev), roleOf:(C,k)=>roleOf(C,k)};
 const D=require('./hw2');
-function roleOf(C,k){ const d=keyOf(C); if(!d||!C.q.steps[k]) return null; return d==='1'?d1(C,k):D.role(d,C,k); }
+function roleOf(C,k){ const d=keyOf(C); if(!d||!C.q.steps[k]) return null; return d==='1'?d1(C,k):d==='4'?require('./hw4').role(C,k):D.role(d,C,k); }
 function yesNo(q,got){ if(!got) return got; const m=/^(Да|Нет)([,:]) /.exec(got.text); if(!m||/^x\./.test(got.id)) return got; let t=got.text.slice(m[0].length);
   if(/(^| )(как|где|куда|что|какой|какая|какие|сколько|почему|зачем|откуда|чем)( |$)/.test(q)&&!/можно|нельзя|(^| )ли( |$)|тоже/.test(q)) t=t.charAt(0).toUpperCase()+t.slice(1);
   else if(m[1]==='Нет'&&/(^| )не (будет|эллипс|видно|нужно|надо|прям|окружн|настоящ|высот)|разве не|ведь не/.test(q)) t='Верно'+m[2]+' '+t;
@@ -189,13 +189,14 @@ function yesNo(q,got){ if(!got) return got; const m=/^(Да|Нет)([,:]) /.exec
   return Object.assign({},got,{text:t}); }
 function match(text,C,k,prev){ const q=norm(text), got=yesNo(q,find(text,C,k,prev)); return got&&got.asp==='check'&&!/^(Проверь|Да|Нет|Верно)/.test(got.text)?Object.assign({},got,{text:'Проверь себя: '+got.text}):got; }
 function find(text,C,k,prev){ const R=roleOf(C,k); if(!R) return null; const q=norm(text); if(!q||q.length>140) return null;
-  if(SKIP.test(q)||DEF.test(q)&&!(prev&&/след/.test(q))||/^(ок|окей|понял\S*|понятно|ясно|ага|угу|да|нет|спасибо\S*|спс|хорошо|ладно|готово|дальше|привет|пока)( |$)/.test(q)&&!/почему|зачем|как|что|где|куда|а /.test(q)) return null;
+  if(SKIP.test(q)||DEF.test(q)&&!/конец лини|конц\S* лини/.test(q)&&!(prev&&/след/.test(q))||/^(ок|окей|понял\S*|понятно|ясно|ага|угу|да|нет|спасибо\S*|спс|хорошо|ладно|готово|дальше|привет|пока)( |$)/.test(q)&&!/почему|зачем|как|что|где|куда|а /.test(q)) return null;
   if(TOLD.test(q)&&!/почему|зачем|откуда|как(?![а-я])|какой|какая|сколько|что|где|куда|можно/.test(q)) return null;
   const asp=aspects(q), bare=BARE.test(q), got=(id,a,t,f)=>({id, asp:a, text:t, f:f||{}, role:R.id});
   const follow=()=>{ if(!prev||prev.role!==R.id) return null; for(const a of asp) if(prev.f[a]) return got(prev.id,a,prev.f[a],prev.f); return null; };
   /* спросили «почему / зачем», а запись отвечает «где / как» — берём её же причину */
   const why=e=>/(^| )(почему|зачем|для чего|отчего)( |$)/.test(q)&&e[2]&&e[2].why&&!/потому|поэтому|чтобы|нуж(ен|на|но|ны)|ведь|затем|тогда|раз /i.test(e[1])?e[2].why:e[1];
-  const own=()=>{ for(const [i,e] of (R.r||[]).entries()) if(e[0].test(q)) return got(R.id+'.'+i,asp[0]||'own',why(e),e[2]); return null; };
+  const val=v=>typeof v==='function'?v(q):v;   /* ДЗ 4: ответ зависит от названного тела или проекции */
+  const own=()=>{ for(const [i,e] of (R.r||[]).entries()) if(e[0].test(q)){ const f=e[2]&&Object.fromEntries(Object.entries(e[2]).map(([a,v])=>[a,val(v)])); return got(R.id+'.'+i,asp[0]||'own',why([e[0],val(e[1]),f]),f); } return null; };
   /* голое «почему так», «как это сделать», «а как проверить» без предмета и без прошлого нашего ответа — прежний ответ фактами самого шага */
   const more=()=>{ for(const [i,e] of require('./hw3')(keyOf(C),C,k,R.id).entries()) if(e[1]&&e[0].test(q)) return got('x.'+R.id+'.'+i,asp[0]||'own',e[1],e[2]); return null; };
   const vague=!q.split(' ').some(w=>!/^(а|и|ну|так|это|эту|этот|тут|здесь|то|же|вообще|почему|зачем|как|откуда|взялось|взялся|сделать|делать|проверить|себя|нужно|надо|его|ее)$/.test(w));
