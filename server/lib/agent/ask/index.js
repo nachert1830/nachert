@@ -469,7 +469,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     /* инженерная графика: ясный вопрос вдогонку («а в другую сторону можно?») — не шаг поиска ошибки, на него отвечают продолжения (live/follow4.js) */
     if(/(^| )(можно|нельзя|почему|зачем|на обоих|на всех)( |$)/.test(q)&&require('./live/follow4').match(text,C,k,talked.get(sid,LV.F.of(C).key+'|'+k))) return off();
     /* готовый вердикт из дополнения (live/wrong.js) сильнее шагов поиска */
-    { const w=require('./live/symptom').match(text,C,k); if(w&&w.over&&w.v!=='clar'&&(!live||w.id.startsWith('w-')||w.v==='err'&&!/^(а |ну )?(да|нет|неа)( |$)/.test(q))) return {later:()=>MIS.note(text,C,k,sid,t,w.v)}; }   /* «ерунда вышла» — по-прежнему поиск по одной проверке, а не переспрос */
+    { const w=require('./live/symptom').match(text,C,k); if(w&&w.over&&w.v!=='clar'&&!(live&&MIS.denied(text,C,k,sid,t))&&(!live||w.id.startsWith('w-')||w.v==='err'&&!/^(а |ну )?(да|нет|неа)( |$)/.test(q))) return {later:()=>MIS.note(text,C,k,sid,t,w.v)}; }   /* «ерунда вышла» — по-прежнему поиск по одной проверке, а не переспрос */
     const lost=!live&&MIS.named(q)&&require('./live/symptom').match(text,C,k);   /* «за лист», «не похожа на…»: если у symptom.js есть своя причина, она точнее */
     if(!live&&(lost||!MIS.vague(q))){ const sym=require('./live/symptom').match(text,C,k); return sym&&sym.v!=='clar'?{later:()=>MIS.note(text,C,k,sid,t,sym.v)}:{}; }
     const low=text.toLowerCase().replace(/ё/g,'е'); if(RX_ANS.test(low)||RX_ANS2.test(low)||R.rules(text).manipulation||LV.K.hf(text)||require('./live/coords').read(text,[])) return off();

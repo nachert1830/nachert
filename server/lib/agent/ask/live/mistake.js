@@ -5,7 +5,7 @@
    Тексты — из фактов шага и общей геометрии, чисел ответа нет. Память — в процессе, 15 минут, без текстов студента.
    turn(text, C, k, sid, now) → {text, kind, id} | null;  note(text, C, k, sid, now, v) — жалобу разобрал другой слой;  checks(C, k) — список проверок шага. */
 'use strict';
-const F=require('./facts'), CO=require('./coords');
+const F=require('./facts'), CO=require('./coords'), CL=require('./claim');
 
 /* ═ проверки ═ a: {id, at — по тексту шага, obj — слова студента, say — действие и «должно быть», how — как это сделать, fix — причина и что переделать,
    redo — одно действие, yes — ответ на «у меня вот так», fam — только эти семейства задач} */
@@ -297,9 +297,19 @@ const then=(C,k)=>{ const c=[].concat(F.of(C).steps[k].chk)[0]; return c&&c.leng
 function note(text,C,k,sid,now,v){ const q=norm(text), G=checks(C,k), s=get(sid,C,k,now)||open(sid,C,k,now); s.at=now; s.v=v||s.v; const a=about(G,q,s,k); s.cur=a?a.id:s.cur; }
 const drop=sid=>{ S.delete(sid); };
 const active=(sid,C,k,now)=>!!get(sid,C,k,now);
+/* что сказано в ответ (live/claim.js): факты — из текстов шагов этой части задания до k */
+const heard=(q,C,k,cur)=>CL.judge(q,C,k,cur,C.q.steps.map((_,j)=>j<=k&&partAt(C,j)===partAt(C,k)?raw(C,j):'').join(' '));
+/* сказано о другом: сначала — так ли это, потом назад к той же проверке */
+function other(s,cur,v){ const back=cur?cur.say:''; s.cur=cur?cur.id:s.cur; if(cur) s.done.add(cur.id);
+  if(v.v==='false'){ s.v='err'; return {kind:'did', id:'said', text:'Вот и ошибка: '+v.why+' '+v.fix+(back?' Потом вернёмся к прежней проверке: '+F.dot(low1(back)):'')}; }
+  return {kind:'claim', id:cur?cur.id:'said', text:(v.v==='true'?'Да, так и должно быть. А теперь вернёмся к проверке: ':'Это запомнил. А сначала проверь: ')+low1(back)}; }
+const low1=t=>/^Сначала исходное: /.test(t)?t.replace(/^Сначала исходное: /,'исходное — '):/^[А-ЯЁ][а-яё ]/.test(t)?t[0].toLowerCase()+t.slice(1):t;
+/* «b и c не совпали» — верное отрицание: готовая жалоба про «совпали» здесь не отвечает */
+function denied(text,C,k,sid,now){ const s=get(sid,C,k,now); if(!s||!s.cur) return false; const v=heard(norm(text),C,k,find(checks(C,k),s.cur)); return v.v==='true'&&v.P.neg; }
 /* реплика — ответ на мою проверку (статус, «как», «что переделать», тот же предмет): симптомам её не отдаём */
 function mine(text,C,k,sid,now){ const s=get(sid,C,k,now); if(!s) return false; const q=norm(text), cur=s.cur&&find(checks(C,k),s.cur);
-  return !!did(C,k,q,cur)||HOWQ.test(q)||REDO.test(q)||SHOULD.test(q)||ACT.test(q)||FOUND.test(q)||AGAIN.test(q)||!BAD.test(q)&&OKR.test(q)&&!/\?/.test(q)||!!cur&&(cur.obj.test(prim(q))||cur.obj.test(q))||BAD.test(q)&&!!about(checks(C,k),q,s,k); }
+  const v=/\?/.test(q)?null:heard(q,C,k,cur).v;
+  return v==='true'||v==='false'||!!did(C,k,q,cur)||HOWQ.test(q)||REDO.test(q)||SHOULD.test(q)||ACT.test(q)||FOUND.test(q)||AGAIN.test(q)||!BAD.test(q)&&OKR.test(q)&&!/\?/.test(q)||!!cur&&(cur.obj.test(prim(q))||cur.obj.test(q))||BAD.test(q)&&!!about(checks(C,k),q,s,k); }
 
 /* студент сам сказал, КАК делал («катет взял с плана», «радиус мерил до A»): верно это или вот она, ошибка. → {ok, text} | null.
    Откуда берут размер, решает текст своего шага, а не общее правило */
@@ -351,8 +361,12 @@ function turn(text,C,k,sid,now){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return 
     const t=prim(q), was=G.list.concat(G.rest).find(x=>s.done.has(x.id)&&x.id!=='given'&&x.id!=='link'&&(x.obj.test(t)||x.obj.test(q))); if(was){ s.cur=was.id; return {kind:'how', id:was.id, text:'Это та же проверка, вот подробнее. '+was.how}; }
     S.delete(sid); return null; }
   const bad=BAD.test(q), ok=!bad&&!/\?/.test(q)&&OKR.test(q);
+  /* хвалим только за короткое общее «да / норм» или за тот же предмет и отношение; о другом — сверяем с фактами */
+  const now_=cur||next(G,s), said=!/\?/.test(q)&&!/^(а |ну )?(нет|неа)( |$)/.test(q)?heard(q,C,k,now_):null;
+  if(said&&now_){ if(said.v==='false'||said.v==='true') return other(s,now_,said);
+    if(ok&&said.v!=='same'){ s.v=null; return other(s,now_,said); } }
   /* «K на месте» — значит и то, из чего K получена, уже сошлось */
-  if(ok){ const named=G.list.filter(a=>a.id!=='given'&&a.id!=='link'&&(a.obj.test(prim(q))||a.obj.test(q))); if(named.length){ const j=named[0].j; G.list.filter(a=>a.j<j).forEach(a=>s.done.add(a.id)); named.forEach(a=>s.done.add(a.id)); }
+  if(ok||said&&said.v==='same'&&!bad&&said.P.rel){ const named=G.list.filter(a=>a.id!=='given'&&a.id!=='link'&&(a.obj.test(prim(q))||a.obj.test(q))); if(named.length){ const j=named[0].j; G.list.filter(a=>a.j<j).forEach(a=>s.done.add(a.id)); named.forEach(a=>s.done.add(a.id)); }
     return forward(C,k,G,s,'Хорошо, это на месте. '); }
   if(bad||vague(q)){
     /* «да, K далеко» — новая жалоба про названный предмет, а не ответ «нет» на проверку */
@@ -369,4 +383,4 @@ function turn(text,C,k,sid,now){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return 
     return forward(C,k,G,s,'Смотрим дальше. '); }
   S.delete(sid); return null; }
 
-module.exports={turn, note, drop, active, mine, vague, checks, norm, ATOMS:A, named:q=>OFF.test(q)||UNLIKE.test(q)};
+module.exports={turn, note, drop, active, mine, denied, vague, checks, norm, ATOMS:A, named:q=>OFF.test(q)||UNLIKE.test(q)};
