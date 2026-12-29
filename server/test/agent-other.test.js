@@ -46,6 +46,13 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
     for(const [id,C] of tasks.filter(x=>/^dng4/.test(x[0]))) C.q.steps.forEach((s,k)=>{ const l=/Линия «([^»]+)»/.exec(strip(s.title)); if(!l) return; const g=O.match('можно тут плоскости вместо сфер',C,k); if(!g){ bad.push(id+' ш'+(k+1)+' молчит'); return; }
       n++; const own=strip(C.q.steps[0].t).split(l[1]+' — ')[1].split(/[;.]/)[0]; const word=/пересечения осей/.test(own)?'концентрическ':own.slice(0,7); if(g.text.indexOf(word)<0) bad.push(id+' ш'+(k+1)+' '+g.text); });
     assert.deepEqual(bad.slice(0,5),[]); assert.equal(n,180); });
+  test('сторона, число и другой выбор — по своему варианту и шагу',()=>{
+    const C=id=>S.isSite(id)?S.taskOf({id}):{q:G.make(id,1)}, say=(id,k,q)=>(O.match(q,C(id),k-1,'')||{}).text||'';
+    for(const [id,k,q,re] of [['dng1v5',5,'с какой стороны откладывать',/^В обе/],['dng1v13',5,'с какой стороны откладывать',/^По шагу B берут со стороны M/],['dng1v13',5,'сколько решений',/положений два/],['dng1v5',5,'сколько решений',/^Одно/],
+      ['dng2v27',8,'в какую сторону откладывать',/^В любую.*куб/],['perp',2,'почему фронтально проецирующая а не горизонтально',/^Годятся обе/],['proj',4,'можно взять одну',/^Нет, нужны обе/],['tocyl',3,'почему h а не f',/^Нужны обе/],
+      ['ttor',3,'почему через s',/радиусу/],['ttor',3,'сколько нормалей',/^Одна/],['dng5v8',6,'а если прямая касается',/точка одна/],['esph',3,'сколько таких центров',/^Один на каждую/],['dig3v7',2,'можно пропустить этот шаг',/^Нельзя: от оси/]]) assert.match(say(id,k,q),re,id+' ш'+k+' '+q);
+    /* наружный элемент не называем внутренним */
+    for(let v=1;v<=30;v++) for(const d of ['dig3v','dig5v']){ const X=C(d+v); X.q.steps.forEach((s,k)=>{ if(/^(Параллелепипед|Цилиндр)/.test(strip(s.title))) assert.doesNotMatch(say(d+v,k+1,'почему на виде слева не видно'),/внутри детали/,d+v); }); } });
   test('прежний прямой ответ не перебивается',()=>{ const C={q:G.make('csph',1)};
     assert.equal(O.match('а меньше rmin можно',C,4,'Нет: сфера меньше Rmin не даст точек.'),null);
     assert.equal(O.match('сколько сфер брать',C,5,'Не обязательно много. Строгого числа нет.'),null); });
