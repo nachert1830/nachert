@@ -513,7 +513,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(/^clr:[1-3]$/.test(String(inp.topic||''))&&!inp.text) inp=Object.assign({},inp,{topic:null, text:'а что тут делать'});
     if(!LV||inp.pick||inp.topic||!inp.text) return phased(inp,await turn2(inp));
     try{ const m=await measureTurn(inp); if(m) return m; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; }
-    let mis={}; try{ mis=await mistakeTurn(inp); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; mis={}; }
+    /* «как проверить / убедиться» — это вопрос о способе, а не начало поиска ошибки */
+    let way=null; try{ way=require('./live/selfcheck').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; }
+    let mis={}; try{ if(!way||way.kind!=='check') mis=await mistakeTurn(inp); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; mis={}; }
     if(mis.reply) return mis.reply;
     if(mis.later) mis.later();
     const C=inp.C, k=inp.k|0, sid=String(inp.sid||'anon'), key=LV.F.of(C).key+'|'+k, mem=inp.sid?talked.get(sid,key):null, asked=inp;
@@ -521,7 +523,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       /* реплика без предмета («а с фасада ее брать?») — подставляем предмет прошлой реплики (live/recall.js); свой ответ у talk.js — он точнее */
       try{ if(!TALK.answer({text:PII.scrub(String(inp.text).slice(0,300)), C, k, mem})){ const w=require('./live/recall').resolve(inp.text,mem); if(w) inp=Object.assign({},inp,{text:w}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     let r=phased(inp,await turn2(inp)); if(r&&r.text) r=passport(inp,parted(inp,r),mem);
-    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=othered(asked,shorted(asked,which(asked,conded(asked,worded(asked,clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again),mem),mem),mem),mem),mem); r=subjected(asked,r,mem,key); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
+    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=othered(asked,shorted(asked,which(asked,conded(asked,worded(asked,clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again),mem),mem),mem),mem),mem); r=subjected(asked,r,mem,key); r=selfchecked(asked,r,mem,key); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
     return r; }
   /* первый вопрос бытовыми словами (live/words.plain → live/first.js): вторая попытка по переведённой фразе, когда прежний ответ не отвечает на вид вопроса.
      Отказ, опрос, сверка, жалоба, рассказ и ложная посылка сильнее; продолжения разговора — прежним слоям */
@@ -585,6 +587,21 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{cond:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent, cond:got.id}); delete r.ui.ask.yn; } return r; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  /* «как проверить себя», «можно ли иначе», «что невидимо», «чем обводить» (live/selfcheck.js): ответ по предмету вопроса — после всех слоёв.
+     Отказ в готовом (кроме «что писать в ответе»), опрос, сверка сказанного, рассказ и поиск ошибки сильнее; нет правила — прежний ответ */
+  function selfchecked(inp,r,mem,key){ try{ if(inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
+      const format=/в ответ/i.test(text);
+      if(LV.K.hf(text)||a.do==='refuse'&&!format||a.intent==='answer'&&!format||a.quiz||a.mistake||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
+      const got=require('./live/selfcheck').match(text,C,k,r.text,mem&&(mem.L[mem.L.length-1]||{}).a); if(!got||r.text===got.text||mem&&mem.L.some(x=>x.a===got.text)) return r;
+      /* паспорт ДЗ, разговор вдогонку, деталь, «какой именно», «а если» уже ответили об этом по своему варианту — их ответ точнее */
+      const T=r.trace||{}, own=['hw','f2','part','igq','which','other'].some(x=>T[x]!=null);
+      if(own&&(got.kind==='alt'&&/^(Потому что|Тогда|Да|Нет|Можно|Нельзя|Не обязательно)(?![а-яё])/.test(r.text)||got.kind==='draw'&&T.which!=null||got.kind==='vis'&&/видим|штрих|закрыва/i.test(r.text)&&!/часть линии невидима/.test(r.text))) return r;
+      /* «чем соединять, чем обводить»: прежний ответ уже назвал инструмент или линию */
+      if(got.kind==='draw'&&(own||T.first!=null)&&/лекал|по линейке|тонк|Обводишь/.test(r.text)) return r;
+      if(!passed(C,k,Math.max(0,r.rung|0))(got.text)) return r;
+      r.text=got.text; r.trace=Object.assign({},r.trace,{self:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);
+      if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:format?'build':a.intent, self:got.kind}); delete r.ui.ask.yn; } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* предмет разговора на несколько реплик (live/thread.js): «как ее задать», «а сколько их», «а где он», «нарисовал» — о том, о чём был прошлый ответ
      или что названо сейчас; род и число согласованы. Самым последним словом. Отказ, опрос, сверка, рассказ, поиск ошибки и жалоба сильнее; нет предмета
