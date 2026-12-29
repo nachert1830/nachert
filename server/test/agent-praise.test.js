@@ -5,7 +5,8 @@
 'use strict';
 process.env.AGENT_MIND='0';
 const test=require('node:test'), assert=require('node:assert/strict');
-const {talk}=require('./agent-mistake.test.js');
+const ctx=process.env.NODE_TEST_CONTEXT; delete process.env.NODE_TEST_CONTEXT;   /* нужен только разговор, а не повтор чужих тестов */
+const {talk}=require('./agent-mistake.test.js'); if(ctx) process.env.NODE_TEST_CONTEXT=ctx;
 const SET=require('./data/agent-praise.json');
 const PRAISE=/^(Хорошо, это на месте|Отлично|Всё, что можно проверить словами)/, YES=/^(Да[,.]|Верно|Так бывает|Бывает)/, ERR=/^(Вот и ошибка|Значит, ошибка|Это ошибка|Ошибка|Нет[,.:])/;
 const WANT={ praise:a=>PRAISE.test(a), true:a=>YES.test(a), err:a=>ERR.test(a), unk:a=>!PRAISE.test(a)&&!YES.test(a)&&!ERR.test(a), junk:a=>!PRAISE.test(a)&&!YES.test(a)&&!ERR.test(a),
@@ -24,6 +25,13 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
     const o=stat(await run(SET.filter(x=>!x.hold))), h=stat(await run(SET.filter(x=>x.hold)));
     assert.ok(o.верно>=Math.ceil(o.всего*0.97),'рабочая '+o.верно+'/'+o.всего); assert.ok(h.верно>=Math.floor(h.всего*0.85),'отложенная '+h.верно+'/'+h.всего);
     assert.equal(o['похвала невпопад'],0); assert.ok(h['похвала невпопад']<=1); assert.ok(o['чужой вердикт']<=1&&h['чужой вердикт']<=1); });
+  test('верное о другом, неверное о другом и «сам проверил»: ответ по делу',()=>{ const M=require('../lib/agent/ask/live/mistake'), RK=require('../lib/rk3/tutor'), Si=require('../lib/agent/sites'); let t=5e6, i=0;
+    const say=(C,k,q)=>{ const sid='s'+(++i); M.turn('что-то не так',C,k,sid,t+=1000); return String((M.turn(q,C,k,sid,t+=1000)||{}).text); };
+    for(const [id,k,q,re] of [['fig',2,'1 лежит на h а 2 на f',/^Да, так/],['fig',2,'1 на f, 2 на h',/^Вот и ошибка/],['perp',2,'h" параллельна оси',/^Да, так/],['perp',2,"f' перпендикулярна оси",/^Вот и ошибка/],['csph',5,'отрезки перпендикулярны осям',/^Да, так/],['csph',5,'отрезки параллельны осям',/^Вот и ошибка/],
+      ['dng5v3',4,'к1 и к2 лежат на ab',/^Да, так/],['dng2v4',2,'n" перпендикулярна h"',/^Вот и ошибка/],['dig3v4',4,'высоты вроде те же',/^(Да, так|Хорошо, это на месте)/],['dng1v11',4,'длину сверил, совпала',/^Раз проверил/],['perp',3,'да, сошлось',/^Хорошо, это на месте/]])
+      assert.match(say(Si.isSite(id)?Si.taskOf({id}):RK.taskOf({id,seed:4211}),k,q),re,id+' '+q);
+    /* прямой угол AK и MN на «чужой» проекции искажён: где он виден, считается по координатам варианта */
+    for(let v=1;v<=30;v++){ const C=Si.taskOf({id:'dng1v'+v}), L=['на плане','на фасаде'].map(w=>/^Вот и ошибка/.test(say(C,1,'ак перпендикулярна mn '+w))); assert.notEqual(L[0],L[1],'вариант '+v); } });
   test('вердикты по всем вариантам ДЗ и зёрнам РК3 — против своего расчёта по координатам',()=>{ const r=sweep(); assert.ok(r.n>1200,'проверок '+r.n); assert.deepEqual(r.bad.slice(0,12),[]); });
 }
 

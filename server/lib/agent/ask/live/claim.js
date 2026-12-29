@@ -23,14 +23,14 @@ const PH=[
   [/гипотенуз\S*/,'hyp',''], [/катет\S*/,'leg',''], [/отрез(ок|ки|ка|ков|ком|ками)(?![а-я])/,'seg',''], [/крив(ая|ой|ую|ые)(?![а-я])/,'curve',''], [/лини(я|и|ю|ей|ями)(?![а-я])(?! связ)/,'curve','line'],
   [/радиус\S*/,'rad',''], [/окружност\S*/,'circ',''], [/центр(?![а-я])|центр(а|ы|ом|у|е|ов|ами)(?![а-я])/,'center',''], [/вершин\S*/,'vert',''], [/очерк\S*/,'outline',''],
   [/сфер\S*|конус\S*|цилиндр\S*|(?<![а-я])тор(а|ы|ом|у)?(?![а-я])|призм\S*|пирамид\S*|шар(а|ы|ом|у)?(?![а-я])/,'solid',''], [/треугольник\S*|ромб\S*|квадрат\S*|фигур\S*/,'fig',''],
-  [/перпендикуляр(а|у|ом|ы|ов)?(?![а-я])/,'line','n'], [/высот(а|ы|у|ой)(?![а-я])/,'hgt',''], [/точ(ка|ки|ку|ек|кой|кам|ками)(?![а-я])/,'pts',''], [/ос(ь|и|ью|ей|ями)(?![а-я])/,'ax',''],
+  [/перпендикуляр(а|у|ом|ы|ов)?(?![а-я])/,'line','n'], [/высот(а|ы|у|ой)(?![а-я])/,'hgt',''], [/точ(ка|ки|ку|ек|кой|кам|ками)(?![а-я])/,'pts',''], [/ос(ь|и|ью|ей|ями|ям|ях)(?![а-я])/,'ax',''],
   [/угол|угл(а|ом|ы|у)(?![а-я])/,'angle',''], [/проекц\S*|(?<![а-я])вид(а|ы|у|ом|е)?(?![а-я])|плоскост\S*|прям(ая|ую)(?![а-я])(?= (a|b|1|через|не |парал|перпен|совпа|прош|прох|идет|лежит))/,'other','']];
 const ONE={h:'line', f:'line', n:'line', t:'line', g:'line'};
 /* латинские имена и русские двойники («вс», «к1»): одна буква кириллицей — точка только после «и / на / с / точка», иначе это союз или предлог.
    Идём по словам: §i — уже узнанный оборот, имя — в предметы, прочее — в остаток */
 function walk(s,named){ const w=s.trim().split(' ').filter(Boolean), O=[], rest=[]; for(let i=0;i<w.length;i++){ let x=w[i]; const ph=/^§(\d+)$/.exec(x); if(ph){ O.push(named[+ph[1]]); continue; }
     if(/^[а-я]{1,3}[0-9]?[′″]?$/.test(x)){ const body=x.replace(/[0-9′″]/g,''); if([...body].every(c=>LAT[c])&&(body.length>1&&!GEN.test(x)||/[0-9′″]/.test(x)||/^(и|на|с|точк\S*|от|до|через)$/.test(w[i-1]||''))) x=[...x].map(c=>LAT[c]||c).join(''); }
-    if(/^[12][′″]$/.test(x)){ O.push({t:'pt', n:x[0], p:x[1]}); }
+    if(/^[12][′″]?$/.test(x)&&(x[1]||i===0||/^§/.test(w[i-1])&&named[+w[i-1].slice(1)].t==='pts')){ O.push({t:'pt', n:x[0], p:x[1]||''}); }
     else if(/^([a-fkm-su][0-9]?[′″]?){1,4}$/.test(x)||/^[hfngtx][0-9]?[′″]?$/.test(x)){
       const parts=x.match(/[a-z][0-9]?[′″]?/g), p=/″/.test(x)?'″':/′/.test(x)?'′':'', nn=parts.map(z=>z.replace(/[′″]/g,''));
       if(parts.length===1){ const n=nn[0]; O.push(ONE[n]?{t:ONE[n], n, p}:{t:'pt', n, p}); }
@@ -43,17 +43,17 @@ function walk(s,named){ const w=s.trim().split(' ').filter(Boolean), O=[], rest=
 const REL=[
   ['link',/на одной (лини\S* связи?|вертикал\S*)|(строго )?(?<![а-я])(под|над)(?![а-я])( ней| ним)?|на лини\S* связи?/],
   ['coll',/на одной (прямой|линии)/], ['perp',/перпендикулярн\S*|под прям(ым|ой) угл\S*|прям(ой|ым) угл\S*|угол (\S+ )?прям(ой|ые)|(?<![а-я])прям(ой|ым)(?=$| да| ага| есть)|под 90( град\S*)?|90 градус\S*|⟂/],
-  ['par',/параллельн\S*|вдоль|∥/], ['coin',/совпа\S*|слил\S*|наложил\S*|в одн(у|ой) точк\S*|одна точка/],
+  ['par',/параллельн\S*|вдоль|∥/], ['coin',/совпа\S*|(?<![а-я])(те|та|тот) же(?![а-я])|слил\S*|наложил\S*|в одн(у|ой) точк\S*|одна точка/],
   ['straight',/(получил\S*|вышл\S*|стал\S*) прям(ой|ая|ые|ыми)|прям(ой|ая|ые|ыми) (получил\S*|вышл\S*)|(?<![а-я])прям(ая|ой|ые)(?=$)/],
   ['through',/(проход\S*|прош(ел|ла|ли|ло)|ид[еу]т) (\S+ )?через|через/], ['longer',/длиннее|больше(?! не)/], ['shorter',/короче|меньше/],
-  ['on',/(леж\S*|стои\S*|легл\S*|попал\S*) на( сам\S+)?|(?<![а-я])на(?= (сам\S+ )?([abhfn12][′″]?|прямой|ней|оси|окружности)(?![a-zа-я0-9]))/],
+  ['on',/(леж\S*|стои\S*|легл\S*|попал\S*) на( сам\S+)?|(?<![а-я])на(?= (сам\S+ )?([abhfn12][′″]?|прямой|ней|оси|окружности|горизонтали|фронтали)(?![a-zа-я0-9]))/],
   ['smooth',/плавн\S*|гладк\S*|излом\S*( нет)?/], ['eq',/равн(ы|а|о|ые|ая)(?![а-я])|одинаков\S*/], ['meet',/пересек\S*/], ['touch',/касает\S*|касают\S*/],
   ['level',/горизонтальн\S*|вертикальн\S*|(?<![а-я])ровн(ая|ые|ый|ой)/]];
 /* общие слова ответа: они не называют предмета */
 const GEN=/^(да|ага|угу|ну|а|и|вот|же|то|это|этот|эта|эти|все|тоже|так|там|тут|здесь|у|меня|мне|я|он|она|оно|они|их|ее|его|оба|обе|вроде|кажется|похоже|точно|совсем|вполне|норм\S*|ок|окей|хорошо|отлично|верно|правильно|порядок|порядке|в|на|с|из|по|к|месте|есть|такое|стоит|стоят|сошл\S*|сошел\S*|сход\S*|совпада\S*|провер\S*|перепровер\S*|посмотр\S*|смотрел\S*|сделал\S*|получил\S*|получа\S*|выш(ел|ла|ло|ли)|выход\S*|ровно|чисто|надо|должно|быть|как|уже|еще|теперь|проверке|строго|идет|идут|стал\S*|легл\S*|лежит|лежат|оказал\S*|саму|самой|самую|самом|двух|два|две|обеих|обоих|поверхност\S*|градус\S*|прямым|другой|другую|нее|ней|ним)$/;
 
 /* разбор реплики: {objs, rel, neg, left — непонятые слова} */
-function parse(q){ let s=' '+flat(q).replace(/\?/g,' ')+' '; let rel='', neg=false; const p=/на плане|на горизонтальн\S* проекц\S*|на п ?1|на π1/.test(s)?'′':/на фасаде|на фронтальн\S* проекц\S*|на п ?2|на π2/.test(s)?'″':'';
+function parse(q){ let s=(' '+flat(q).replace(/\?/g,' ')+' ').replace(/^ (точка )?([кдм]) (?=леж|стоит|попал|легл|совпа|на )/,(m,a,l)=>' '+(a||'')+LAT[l]+' '); let rel='', neg=false; const p=/на плане|на горизонтальн\S* проекц\S*|на п ?1|на π1/.test(s)?'′':/на фасаде|на фронтальн\S* проекц\S*|на п ?2|на π2/.test(s)?'″':'';
   s=s.replace(/на плане|на горизонтальн\S* проекц\S*|на п ?[12]|на π[12]|на фасаде|на фронтальн\S* проекц\S*/g,' ').replace(/\s+/g,' ');
   for(const [n,re] of REL){ const m=re.exec(s); if(!m) continue; rel=n; neg=/(^| )не( (на|строго|совсем))? $/.test(s.slice(0,m.index));
     s=(s.slice(0,m.index).replace(/(^| )не( (на|строго|совсем))? $/,' ')+' '+s.slice(m.index+m[0].length)).replace(/\s+/g,' '); break; }
@@ -68,7 +68,7 @@ function textFacts(T){ const out=[]; const re=new RegExp('('+TOK+') ?(⟂|∥) ?
 const base=s=>s.replace(/[′″α-ω]/g,''), prOf=s=>/″/.test(s)?'″':/′/.test(s)?'′':'';
 /* h и f одноимённы своим отрезкам AD, AE не считаются: берём только названное в тексте */
 function fromText(T,X,Y,p){ const F=textFacts(T); for(let i=F.length-1;i>=0;i--){ const f=F[i], a=base(f.a), b=base(f.b), pf=prOf(f.a)||prOf(f.b);
-    if(!(a===X&&b===Y||a===Y&&b===X)) continue; if(p&&pf&&pf!==p) continue;
+    if(!(a===X&&b===Y||a===Y&&b===X)) continue; if(p&&pf&&pf!==p) continue; if(p&&!pf&&f.rel==='perp') continue;   /* «n ⟂ h» — в пространстве; на проекции прямой угол может исказиться */
     /* «нормаль параллельна x» без проекции: факт «n″ ∥ x» — только про фасад. Про h и f так и говорят («горизонталь параллельна x») */
     if(!p&&pf&&(X==='x'||Y==='x')&&!/^[hf]$/.test(X==='x'?Y:X)) continue; return f.rel; }
   return ''; }
@@ -103,11 +103,17 @@ function truth(P,C,T){ const R=P.rel; let O=P.objs.filter(o=>o.t!=='angle'&&o.t!
   if(R==='par'||R==='perp'||R==='on'){ O=O.map((o,i)=>o.t==='pt'&&(o.n==='a'||o.n==='b')&&(R!=='on'||i>0)&&O.some(z=>z!==o&&z.t!=='pts')?{t:'line', n:o.n, p:o.p}:o); }
   /* «h″ и f′ параллельны x» — каждая отдельно */
   if((R==='par'||R==='perp')&&O.length>2&&O.some(o=>o.t==='x')){ const x=O.find(o=>o.t==='x'), each=O.filter(o=>o!==x).map(o=>truth(Object.assign({},P,{objs:[o,x]}),C,T)); return each.some(v=>!v)?each.find(v=>v&&!v.ok)||null:each.find(v=>!v.ok)||each[0]; }
+  /* «h″ параллельна оси» — ось x, если речь не о новой плоскости */
+  if((R==='par'||R==='perp')&&O.length===2){ const h=O.find(o=>o.t==='line'&&(o.n==='h'&&o.p!=='′'||o.n==='f'&&o.p!=='″')), i=O.findIndex(o=>o.t==='ax'&&!o.n); if(h&&i>=0&&(h.p||!/x₁₄/.test(T))) O[i]={t:'x', n:'x', p:''}; }
+  /* «к1 и к2 лежат на ab» — каждая отдельно */
+  if(R==='on'&&O.length>2&&O[O.length-1].t==='line'&&O.slice(0,-1).every(o=>o.t==='pt')){ const L=O[O.length-1], each=O.slice(0,-1).map(o=>truth(Object.assign({},P,{objs:[o,L]}),C,T)); return each.some(v=>!v)?null:each.find(v=>!v.ok)||each[0]; }
   const rkp=!C.site&&['perp','fig','apex','figx'].includes(C.q.type), D=drawing(C);
   const verdict=(is,why,fix)=>({ok:is!==P.neg, why, fix});
   const [X,Y]=O;
   /* виды графики не совпадают никогда */
   if(R==='coin'&&O.length===2&&X.t==='view'&&Y.t==='view'&&X.n!==Y.n) return verdict(false,'два вида — разные изображения, каждый стоит на своём месте, и совпасть они не могут.','Начерти этот вид отдельно и свяжи с соседним линиями связи.');
+  if(R==='coin'&&O.length===1&&X.t==='hgt'&&C.site&&/^ig/.test(C.site.d)) return verdict(true,'высоты на главном виде и слева одни и те же.','Перенеси их по угольнику горизонтальными линиями связи.');
+  if((R==='perp'||R==='par')&&O.length===2&&O.some(o=>o.t==='seg')&&O.some(o=>o.t==='ax'&&!o.n)&&!C.site&&(C.q.type==='csph'||C.q.type==='esph')) return verdict(R==='perp','сфера режет поверхность по окружности, и её отрезок стоит под прямым углом к оси этой поверхности.','Проведи отрезок заново по угольнику к своей оси.');
   /* отрезки сечений двух поверхностей на концентрических и эксцентрических сферах идут под разными углами */
   if(R==='coin'&&O.length>=1&&O.every(o=>o.t==='seg')&&!C.site&&(C.q.type==='csph'||C.q.type==='esph')) return verdict(false,'отрезки здесь не сливаются: каждый стоит под прямым углом к своей оси, а оси разные, поэтому отрезки пересекаются в точке.','Проведи каждый отрезок заново — под прямым углом к оси своей поверхности.');
   if(O.length===1&&X.t==='seg'&&R==='straight') return verdict(true,'отрезок всегда прямой.','Приложи линейку и проведи его заново.');
@@ -126,7 +132,7 @@ function truth(P,C,T){ const R=P.rel; let O=P.objs.filter(o=>o.t!=='angle'&&o.t!
   if(isL(X)&&isL(Y)&&(R==='par'||R==='perp'||R==='coin'||R==='level')){
     const p=X.p||Y.p, nm=o=>{ if(o.t!=='ax') return o.n; if(o.n) return o.n; const m=textFacts(T).filter(f=>/^x(14|45)$/.test(f.a)).pop(); return m?m.a:''; };
     let a=nm(X), b=nm(Y); if(!a||!b||a===b) return null; if(X.t==='ax') X.n=a; if(Y.t==='ax') Y.n=b;
-    const need=want=>verdict(R===want,want==='perp'?'между '+pair(X,Y)+' должен быть прямой угол.':'здесь должна быть параллельность: '+pair(X,Y)+'.','Перепроведи это место по угольнику.');
+    const need=want=>verdict(R===want,'должно быть '+show(X)+(want==='perp'?' ⟂ ':' ∥ ')+show(Y).replace(/^ось/,'оси')+'.','Перепроведи это место по угольнику.');
     const ends=o=>o.ends?o.ends.join(''):'';
     /* x на чертеже: h″ и f′ идут вдоль неё, в речи «горизонталь параллельна x» — про h″ */
     const flatX=(u,v,w)=>(u==='x'&&((v==='h'&&(!w||w==='″'))||(v==='f'&&(!w||w==='′'))));
@@ -135,7 +141,9 @@ function truth(P,C,T){ const R=P.rel; let O=P.objs.filter(o=>o.t!=='angle'&&o.t!
     if(rkp&&L&&hf){ const q=hf==='h'?'′':'″'; if(!p||p===q) return need('perp'); }
     const said=fromText(T,a,b,p)||(ends(X)?fromText(T,ends(X),b,p):'')||(ends(Y)?fromText(T,a,ends(Y),p):'');
     if(said) return need(said);
-    if((a==='n'||b==='n')&&['h','f'].includes(a==='n'?b:a)&&/n′ ⟂ h′|n″ ⟂ f″|нормал\S* .{0,40}⟂|⟂ (н|n)ормал/.test(T)){ const w=(a==='n'?b:a)==='h'?'′':'″'; if(!p||p===w) return need('perp'); }
+    if(p&&X.ends&&Y.ends){ const E=[...X.ends,...Y.ends].map(n=>xyz(C,n)); if(E.every(Boolean)){ const Q=E.map(e=>p==='′'?[e[0],e[1]]:[e[0],e[2]]), g=lines([Q[0],Q[1]],[Q[2],Q[3]]); if(g==='perp'||g==='par') return need(g); if(g==='no') return R==='perp'?verdict(false,'на этой проекции прямой угол между '+pair(X,Y)+' искажён, он виден на другой.','Перенеси прямой угол туда, где одна из сторон в натуральную величину.'):R==='par'?verdict(false,pair(X,Y)+' здесь не параллельны.','Построй эту линию заново через свои точки.'):null; return null; } }
+    if((a==='n'||b==='n')&&['h','f'].includes(a==='n'?b:a)&&/n′ ⟂ h′|n″ ⟂ f″|нормал\S* .{0,40}⟂|⟂ (н|n)ормал/.test(T)){ const w=(a==='n'?b:a)==='h'?'′':'″'; if(!p||p===w) return need('perp');
+      if(R==='perp') return verdict(false,w==='′'?'на фасаде нормаль ведут под прямым углом к f″, а не к h″.':'на плане нормаль ведут под прямым углом к h′, а не к f′.','Приложи угольник к нужной линии уровня и проведи нормаль заново.'); }
     if(rkp&&(a==='12'&&b===C.q.ref||b==='12'&&a===C.q.ref)) return null;
     if(rkp&&L&&(a==='12'||b==='12')){ if(R==='par') return verdict(false,'прямая 12 должна пересечь прямую '+L+': в этой точке и берётся основание перпендикуляра.','Проверь точки 1 и 2 — каждая на своей линии уровня — и проведи прямую 12 заново.'); if(R==='coin'&&p) return verdict(p==='″',p==='″'?'на фасаде прямая 12 идёт по '+L+'″.':'на плане прямая 12 пересекает '+L+'′, а не идёт по ней.','Проверь точки 1 и 2 и проведи прямую заново.'); return null; }
     if(!D||R==='level') return null;
@@ -143,7 +151,7 @@ function truth(P,C,T){ const R=P.rel; let O=P.objs.filter(o=>o.t!=='angle'&&o.t!
     if(!got.length||got.includes('')||!p&&got.length<2) return null;
     const hit=g=>R==='par'?g==='par':R==='perp'?g==='perp':g==='same', miss=got.every(g=>!hit(g));
     if(got.every(hit)) return verdict(true,'на чертеже это так.','Перепроведи по угольнику.');
-    return miss?verdict(false,R==='par'?'параллельными '+pair(X,Y)+' здесь не получаются.':R==='perp'?'прямого угла между '+pair(X,Y)+' здесь нет.':'сливаться '+pair(X,Y)+' не должны.','Построй эту линию заново через свои точки.'):null; }
+    return miss?verdict(false,R==='par'?pair(X,Y)+' здесь не параллельны.':R==='perp'?pair(X,Y)+' здесь не под прямым углом.':pair(X,Y)+' сливаться не должны.','Построй эту линию заново через свои точки.'):null; }
   /* точка и линия */
   if((R==='on'||R==='link')&&X.t==='pt'){
     if(R==='link'&&Y.t==='pt'&&X.n===Y.n&&X.p&&Y.p&&X.p!==Y.p) return verdict(true,'две проекции одной точки стоят на одной линии связи.','Проведи линию связи заново.');
@@ -165,7 +173,9 @@ function sameAs(P,say){ const s=parse(String(say).replace(/[^A-Za-zА-Яа-яЁ�
     if(o.t==='line') return s.objs.some(x=>x.t==='line'&&x.n===o.n&&(!o.p||!x.p||x.p===o.p||has.indexOf(o.n+o.p)>=0))||o.n==='n'&&/(перпендикуляр|нормал)/.test(has);
     return s.objs.some(x=>(FAMILY[o.t]||[o.t]).includes(x.t)); }); }
 
-function judge(q,C,k,cur,T){ const P=parse(q), things=P.objs.filter(o=>o.t!=='angle'), none={v:'none', rel:!!P.rel, P};
+function judge(q,C,k,cur,T){ const two=/^(.*(?:^| )на (?:сам\S+ )?[hfab]\S*) (?:а |и )?(\S.* на (?:сам\S+ )?[hfab]\S*)$/.exec(q);
+  if(two){ const A=judge(two[1],C,k,cur,T), B=judge(two[2],C,k,cur,T); return [A,B].find(v=>v.v==='false')||(A.v==='none'?A:B); }   /* «1 на h, а 2 на f» — две мысли */
+  const P=parse(q), things=P.objs.filter(o=>o.t!=='angle'), none={v:'none', rel:!!P.rel, P};
   if(P.left.length&&!(cur&&cur.obj&&!P.rel&&P.left.every(w=>cur.obj.test(w)))){ /* непонятые слова: хвалить можно, только если они из самой проверки */
     const has=cur?flat(cur.say):''; if(!P.left.every(w=>w.length>3&&has.indexOf(w.slice(0,Math.max(4,w.length-2)))>=0)) return none; }
   const t=things.length?truth(P,C,T):null;

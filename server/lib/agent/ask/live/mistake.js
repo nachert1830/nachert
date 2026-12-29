@@ -301,9 +301,10 @@ const active=(sid,C,k,now)=>!!get(sid,C,k,now);
 const heard=(q,C,k,cur)=>CL.judge(q,C,k,cur,C.q.steps.map((_,j)=>j<=k&&partAt(C,j)===partAt(C,k)?raw(C,j):'').join(' '));
 /* сказано о другом: сначала — так ли это, потом назад к той же проверке */
 function other(s,cur,v){ const back=cur?cur.say:''; s.cur=cur?cur.id:s.cur; if(cur) s.done.add(cur.id);
-  if(v.v==='false'){ s.v='err'; return {kind:'did', id:'said', text:'Вот и ошибка: '+v.why+' '+v.fix+(back?' Потом вернёмся к прежней проверке: '+F.dot(low1(back)):'')}; }
-  return {kind:'claim', id:cur?cur.id:'said', text:(v.v==='true'?'Да, так и должно быть. А теперь вернёмся к проверке: ':'Это запомнил. А сначала проверь: ')+low1(back)}; }
-const low1=t=>/^Сначала исходное: /.test(t)?t.replace(/^Сначала исходное: /,'исходное — '):/^[А-ЯЁ][а-яё ]/.test(t)?t[0].toLowerCase()+t.slice(1):t;
+  if(v.v==='false'){ s.v='err'; return {kind:'did', id:'said', text:'Вот и ошибка: '+v.why+' '+v.fix+(back?' Потом вернись к прежней проверке. '+F.dot(plainBack(back)):'')}; }
+  return {kind:'claim', id:cur?cur.id:'said', text:(v.v==='true'?'Да, так и должно быть. Вернёмся к проверке. ':'Это запомнил, но сначала другое. ')+plainBack(back)}; }
+const SELF=/(^| )(сверил|проверил|перепроверил|измерил|померил|норм|нормально|правильн\S*|верно|сошл\S*|сходит\S*|ок|окей)( |$)/;
+const plainBack=t=>t.replace(/^Сначала исходное: (.)/,(_,c)=>c.toUpperCase());
 /* «b и c не совпали» — верное отрицание: готовая жалоба про «совпали» здесь не отвечает */
 function denied(text,C,k,sid,now){ const s=get(sid,C,k,now); if(!s||!s.cur) return false; const v=heard(norm(text),C,k,find(checks(C,k),s.cur)); return v.v==='true'&&v.P.neg; }
 /* реплика — ответ на мою проверку (статус, «как», «что переделать», тот же предмет): симптомам её не отдаём */
@@ -362,13 +363,14 @@ function turn(text,C,k,sid,now){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return 
     S.delete(sid); return null; }
   const bad=BAD.test(q), ok=!bad&&!/\?/.test(q)&&OKR.test(q);
   /* хвалим только за короткое общее «да / норм» или за тот же предмет и отношение; о другом — сверяем с фактами */
+  let self=false;   /* «длину сверил, совпала», «центр на оси, норм» — сам проверил своё: идём дальше, но не хвалим за то, чего не знаем */
   const now_=cur||next(G,s), said=!/\?/.test(q)&&!/^(а |ну )?(нет|неа)( |$)/.test(q)?heard(q,C,k,now_):null;
   if(said&&now_){ if(said.v==='false'||said.v==='true') return other(s,now_,said);
     /* «n′ не параллельна h′», а такого факта у шага нет — не хвалим и не ругаем */
-    if((ok||said.P.neg&&said.P.rel&&said.P.objs.length>1)&&said.v!=='same'){ s.v=null; return other(s,now_,said); } }
+    if((ok||said.P.neg&&said.P.rel&&said.P.objs.length>1)&&said.v!=='same'){ s.v=null; self=ok&&!said.P.neg&&SELF.test(q); if(!self) return other(s,now_,said); } }
   /* «K на месте» — значит и то, из чего K получена, уже сошлось */
   if(ok||said&&said.v==='same'&&!bad&&said.P.rel){ const named=G.list.filter(a=>a.id!=='given'&&a.id!=='link'&&(a.obj.test(prim(q))||a.obj.test(q))); if(named.length){ const j=named[0].j; G.list.filter(a=>a.j<j).forEach(a=>s.done.add(a.id)); named.forEach(a=>s.done.add(a.id)); }
-    return forward(C,k,G,s,'Хорошо, это на месте. '); }
+    return forward(C,k,G,s,self?'Раз проверил — идём дальше. ':'Хорошо, это на месте. '); }
   if(bad||vague(q)){
     /* «да, K далеко» — новая жалоба про названный предмет, а не ответ «нет» на проверку */
     const a=about(G,q,s,k);
