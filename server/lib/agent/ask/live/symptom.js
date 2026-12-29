@@ -13,7 +13,14 @@ function norm(text){ let s=String(text||'').replace(/[′’‘`´]/g,"'").repla
   s=s.replace(/(?<![А-Яа-яЁё])МН(?![А-Яа-яЁё])/g,'MN').replace(/(?<=[а-яё,]\s)([КМ])(?![А-Яа-яЁё])/g,m=>CYR[m].toUpperCase()).replace(/(?<![А-Яа-яЁё])([авсекмнорхтАВСЕКМНОРХТ])(?=['"0-9])/g,(m,c)=>CYR[c]);
   s=s.toLowerCase().replace(/ё/g,'е').replace(/([a-z0-9])[\s-]*(?:два|двойной|дважды|2)\s+штрих\S*/g,'$1"').replace(/([a-z0-9])[\s-]*штрих\s+штрих\S*/g,'$1"').replace(/([a-z0-9])[\s-]*штрих(?![а-я])\S*/g,"$1'")
     .replace(/([a-z])\s*нулев\S*/g,'$10').replace(/(?<![а-я])(икс)\s?(14|45)/g,'x$2').replace(/(?<![а-я])х(?=14|45)/g,'x').replace(/(?<![а-я])пси(?![а-я])/g,'ψ').replace(/(?<![а-я])фи(?![а-я])/g,'φ').replace(/(?<![а-я])бет[ау](?![а-я])/g,'β');
-  return ' '+s.replace(/\s+/g,' ').trim()+' '; }
+  return ' '+letters(s.replace(/\s+/g,' ').trim())+' '; }
+/* буквы точек, набранные кириллицей, там, где это заведомо не слово: «к вылезла за мн», «а и в не совпали», «ад вышла меньше» */
+const LAT={а:'a',б:'b',в:'b',с:'c',д:'d',к:'k',м:'m'}, DID='(?=вылез|вылаз|выскоч|выш[ел]|ушл|уеха|улет|оказал|получ|за (?:mn|прям|отрез|край|предел))';
+function letters(s){ return s.replace(/(?<![а-я])мн(?![а-я])/g,'mn')
+  .replace(new RegExp('(^|меня |точка )([бсдкм]) '+DID,'g'),(m,a,l)=>a+LAT[l]+' ')
+  .replace(/(?<![а-я])([абвсдкм]) и ([абвсдкм])(?= (?:не )?(?:совпа|слил|слип|разъех|получ|вышл|на разн|на одн))/g,(m,a,b)=>LAT[a]+' и '+LAT[b])
+  .replace(/(?<![а-я])а не на прямой а(?![а-я])/g,'a не на прямой a').replace(/(?<=от )м(?![а-я])/g,'m')
+  .replace(/(?<![а-я])(ад|ам|ак)(?= (?:вышл|получ|меньш|короч|длинн|на (?:плане|фасаде)))/g,m=>'a'+LAT[m[1]]); }
 const B='(?<![a-zа-я0-9])', E='(?![a-zа-я0-9])';
 const lab=l=>new RegExp(B+l+'[\'"]*'+E);
 const has=(s,l)=>lab(l).test(s);
@@ -114,6 +121,7 @@ function dihedral(a,b,s,c){ const e=sub(b,a), perp=p=>{ const w=sub(p,a), t=dot(
 const err=(cause,check,x)=>Object.assign({v:'err', cause, check},x), ok=(cause,check,x)=>Object.assign({v:'ok', cause, check},x), dep=(cause,check,x)=>Object.assign({v:'dep', cause, check},x);
 /* решено по координатам варианта */
 const byVar=(isOk,cause,check)=>({v:isOk?'ok':'err', cause, check, variant:true});
+const HEAD={err:'Это ошибка.', ok:'Так бывает.', dep:'Бывает и так и так.'};
 const LEAD={err:'Ошибка.', ok:'Бывает.', dep:'Бывает и так и так.'}, VLEAD={err:'Ошибка: в твоём варианте так быть не должно.', ok:'Бывает: у тебя в варианте так и должно быть.'};
 
 /* ── таблица ── */
@@ -357,11 +365,21 @@ add('i-step-line',IG,/разрез/i,'cross solid kink',/ступенчат|пе
 add('i-no-hatch',IG,/разрез/i,'hatch',/нет штриховк|без штриховк|не заштрих/,cx=>NOHATCH.test(cx.s)&&!/отверсти|вырез|паз|выемк|пустот|полост|ребр|стенк/.test(cx.s)?/(?<![а-я])вид/.test(cx.s)&&!/разрез/.test(cx.s)?ok('Штрихуют только разрез и сечение; на обычном виде штриховки нет.','штриховка там, где секущая плоскость прошла по материалу.'):err('Фигуру сечения штрихуют.','обведи контур там, где секущая плоскость прошла по материалу, и заштрихуй под 45°.'):null,{src:'step', p:4});
 
 /* ── подбор ── */
+/* эти ответы сильнее справочных: «A0 совпала» — не про формат листа */
+const OVER=new Set(['z1-a0-near','z1-k-out','z1-v-out','z3-pt','r-bc-out','r-d-off','z1-ak-perp','t-n-center','t-n-axis','t-cone-vertex','c-chord']);
 const stepText=(st)=>[st.title].concat(st.goal,st.short).join(' ');
 function typeOf(C){ return C.site?(C.site.kind==='dz'?C.site.d:null):C.q.type; }
 const VAGUE=/(что[- ]?то|чет|чё-то|какая[- ]то|где[- ]то)( \S+){0,3} (не так|не то|криво|странн|фигн|ерунд)|(криво|косяк|фигня|ерунда|не то)( \S+){0,2} (получ|выход|вышл)|(получ|выход|вышл)\S*( \S+){0,2} (криво|фигня|ерунда|не то|не так)|все (не так|неправильно|поехало|криво)/;
 function match(text,C,k){ const type=C&&C.q&&typeOf(C); if(!type) return null; const s=norm(text); if(s.length<6||s.length>260) return null;
-  if(NOT_COMPLAINT.test(s)) return null;
+  const extra=require('./wrong').find(s,{type, C, k, FX:F.of(C), p:proj(s), G:()=>geo(C)});
+  const mine=extra&&{id:extra.id, v:extra.v, j:k, variant:!!extra.variant, over:true, text:extra.text||HEAD[extra.v]+' '+extra.cause+' Проверь: '+extra.check}, old=table(s,C,k,type);
+  /* дополнение уступает записи таблицы; сильнее её — переспрос без предмета и вердикт, посчитанный по варианту. Сошлись в вердикте — запись идёт раньше справочных слоёв */
+  if(!old||old.v==='clar') return mine||old;
+  if(!mine) return old;
+  if(mine.v==='clar'||mine.variant&&!old.variant) return mine;
+  return Object.assign(old,{over:old.over||old.v===mine.v}); }
+function table(s,C,k,type){ if(NOT_COMPLAINT.test(s)) return null;
+  if(/(?<![а-я])всегда(?![а-я]).*\?/.test(s)&&!RESULT.test(s)) return null;   /* «всегда длиннее?» — вопрос по теории */
   /* «угол может быть тупым?» — вопрос по теории, а не про свой лист */
   if(/может( ли)? (\S+ ){0,3}быть|(может|могут)( ли)? |бывает ли/.test(s)&&!/получ|вышл|вышел|выход|у меня|оказал|ушл|уехал|вылез/.test(s)) return null;
   const res=RESULT.test(s); if(!res&&/^ (а )?(почему|отчего|чего)/.test(s)) return null; if(!res&&!NEG.test(s)) return null;
@@ -375,7 +393,7 @@ function match(text,C,k){ const type=C&&C.q&&typeOf(C); if(!type) return null; c
     const r=e.f({s, sym, p, who:w, C, k, j, FX, G}); if(!r||r.v==='ok'&&STRONG.some(x=>sym.has(x)&&!e.sym.includes(x))) continue;
     const score=e.p*10+(j===k?15:-(k-j)); if(!best||score>best.score) best={score, e, r, j, ahead}; }
   if(best){ const {e,r,j}=best, lead=r.variant?VLEAD[r.v]:LEAD[r.v], back=(e.at||e.home)&&j<k?' Это ещё шаг '+(j+1)+' — вернись к нему.':'';
-    return {id:e.id, v:r.v, j, variant:!!r.variant, text:lead+' '+r.cause+' Проверь: '+r.check+back}; }
+    return {id:e.id, v:r.v, j, variant:!!r.variant, over:OVER.has(e.id), text:lead+' '+r.cause+' Проверь: '+r.check+back}; }
   if(VAGUE.test(s)&&![...sym].some(x=>x!=='notEqual')) return {id:'clar', v:'clar', j:k, text:C.site&&C.site.d.startsWith('ig')?'Не понял, что именно не так. Точка встала не на своё место или линия не того типа — сплошная вместо штриховой? Напиши, какая и на каком виде.':'Не понял, что именно не так. Какая-то линия идёт не под тем углом или точка встала не на своё место? Напиши, какая и на какой проекции.'};
   return null; }
 

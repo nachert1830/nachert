@@ -307,7 +307,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
      прямой ответ по таблицам (sure) и вердикт по фактам (yn). Ступень лестницы не двигаем; прочее — null */
   /* → null | {v, answer()}: сравнивается с готовым ответом в turn — прежнее «да/нет» остаётся, пока не спорит с таблицей (жалоба «бывает», а там «нет»; «ошибка» или «зависит», а там «да») */
   function symptomOf(inp){ const C=inp.C, text=PII.scrub(String(inp.text).slice(0,300)), got=require('./live/symptom').match(text,C,inp.k|0); if(!got) return null;
-    if(LV.K.hf(text)||C.site&&LV.sure(Object.assign({},inp,{text}))) return null; return {v:got.v, answer:()=>symptomTurn(inp,got)}; }
+    if(LV.K.hf(text)||!got.over&&C.site&&LV.sure(Object.assign({},inp,{text}))) return null; return {v:got.v, over:!!got.over, answer:()=>symptomTurn(inp,got)}; }
   /* зовётся после обычного ответа: тот уже записал вопрос в события, второй раз не пишем */
   async function symptomTurn(inp,got){ const C=inp.C, k=inp.k|0, sid=inp.sid;
     const F=X.facts(C,k), cx=await ctxOf(sid,C,k,F), rung=Math.max(0,cx.prev), g=L.guard(got.text,Object.assign({},L.permit(C,k,rung,{mode:'try'}),{hidden:[]}),{});   /* таблица — не текст шага: режем только ответ задачи */
@@ -315,7 +315,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const decision_id=did(), DO=got.v==='clar'?'clarify':'check', u={intent:'check', fu:null, rep:false, strat:'plain', slots:{}, q:String(inp.text), plan:null, cands:[]}, f=IN.finish(sid||'anon',u,{direct:true, text:got.text, do:DO, regen:()=>({text:got.text, variants:[]})},ictx(C,k));
     const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:got.text, hl:UI.marks(got.text,ictx(C,k).labels)});
     ui.buttons=[LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))],'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
-    ui.ask={intent:'check', do:DO, conf:1, topic:null, symptom:got.id};
+    ui.ask={intent:'check', do:DO, conf:1, topic:null, symptom:got.id}; if(got.over) ui.ask.over=1;
     LV.keep(String(sid||'anon'),LV.F.of(C).key+'|'+k,got.text); if(memo&&sid) await memo.put(sid,C,k,{j:null, do:'t3'});
     return {text:got.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'check', decision:'symptom', conf:1, do:DO, why:'symptom:'+got.id, topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, symptom:got.id, leaks:[]}}; }
   /* особый случай на листе (live/odd.js): совпало, не пересеклось, одна точка, не влезло, особое положение, тупой угол… Жалоба из таблицы симптомов сильнее; сверка h/f и прямой ответ сайта — тоже */
@@ -410,7 +410,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* домашние по начерту ДЗ 1, 2, 3, 5 (live/hw.js): вопрос о своём шаге и вдогонку — прямой ответ по паспорту шага. Отказ в готовом, опрос, сверка,
      рассказ и ложная посылка сильнее; нет в паспорте — прежний ответ. Предмет реплики помним 15 минут: «а почему там», «а второй», «а на плане» */
   /* ДЗ 4: паспорт заменяет только общий ответ — переспрос, «не по курсу», пересказ шага. Ответ прицельного слоя (жалоба, «а если», особый случай, вопрос по предмету, наставник) не трогаем */
-  const aimed=a=>['odd','subject','coach','whatif','point','fact'].some(x=>a[x]!=null)||a.symptom!=null&&a.symptom!=='clar'&&a.do!=='clarify';
+  const aimed=a=>['odd','subject','coach','whatif','point','fact'].some(x=>a[x]!=null)||a.symptom!=null&&a.symptom!=='clar'&&a.do!=='clarify'||a.over;
   /* общий ответ паспорта «на вид вопроса» уместен только вместо переспроса и «не по курсу» */
   const lost4=r=>{ const a=r.ui&&r.ui.ask||{}; return /^(Уточни|Не по курсу|Это не по курсу|Не понял|Проверка на этом шаге|На этом шаге ничего мерить|Наверняка не скажу)/.test(String(r.text||''))||a.do==='unknown'||a.do==='clarify'; };
   function vague4(inp,r){ const a=r.ui&&r.ui.ask||{}, t=String(r.text||'');
@@ -423,7 +423,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const said=[]; for(const s of inp.C.q.steps) for(const v of [s.title,s.t].concat(Object.values(s.x||{}))) said.push([].concat(v).filter(x=>typeof x==='string').join(' '));
     return require('./live/follow').repeats(t,said,0.5); }
   const hwTalk=new Map();
-  function homework(inp,r,mem){ try{ const C=inp.C, k=inp.k|0, HW=require('./live/hw'); if(!HW.keyOf(C)) return r; const text=PII.scrub(String(inp.text).slice(0,300)), a=r.ui&&r.ui.ask||{};
+  function homework(inp,r,mem){ try{ const C=inp.C, k=inp.k|0, HW=require('./live/hw'); if(!HW.keyOf(C)) return r; const text=PII.scrub(String(inp.text).slice(0,300)), a=r.ui&&r.ui.ask||{}; if(a.over) return r;   /* вердикт по жалобе паспортом задачи не заменяем */
       const key=String(inp.sid||'anon')+'|'+LV.F.of(C).key+'|'+k, drop=()=>{ let m=null; try{ m=/^\s*(а|и|ну) /i.test(text)||a.do==='refuse'||a.quiz?null:HW.match(text,C,k,null); }catch(_){ m=null; } if(m&&inp.sid) hwTalk.set(key,Object.assign({at:Date.now(), shade:1},m)); else hwTalk.delete(key); return r; };   /* ответил другой слой, но предмет вопроса из паспорта шага известен: «а на фасаде?» следом — про него */
       const d4=HW.keyOf(C)==='4', last=hwTalk.get(key), tail=d4&&last&&!last.shade&&Date.now()-last.at<9e5&&(HW.BARE.test(HW.norm(text))||/^\s*(а|и) /i.test(text))?last:null, late=d4&&mem&&last&&last.shade&&Date.now()-last.at<9e5&&/^\s*(а|и) /i.test(text)?last:null;   /* ДЗ 4: вдогонку — по предмету прошлого ответа паспорта */
       const nobody=d4&&a.premise&&/^Сферы в твоей задаче нет/.test(r.text);   /* «сфера зачем» на шаге с плоскостями: паспорт говорит, какой посредник вместо неё */
@@ -468,6 +468,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(LV.quiz.pending(sid)) return off();   /* отвечают на вопрос опроса — это не жалоба */
     /* инженерная графика: ясный вопрос вдогонку («а в другую сторону можно?») — не шаг поиска ошибки, на него отвечают продолжения (live/follow4.js) */
     if(/(^| )(можно|нельзя|почему|зачем|на обоих|на всех)( |$)/.test(q)&&require('./live/follow4').match(text,C,k,talked.get(sid,LV.F.of(C).key+'|'+k))) return off();
+    /* готовый вердикт из дополнения (live/wrong.js) сильнее шагов поиска */
+    if(!live){ const w=require('./live/symptom').match(text,C,k); if(w&&w.over) return w.v==='clar'?{}:{later:()=>MIS.note(text,C,k,sid,t,w.v)}; }
     const lost=!live&&MIS.named(q)&&require('./live/symptom').match(text,C,k);   /* «за лист», «не похожа на…»: если у symptom.js есть своя причина, она точнее */
     if(!live&&(lost||!MIS.vague(q))){ const sym=require('./live/symptom').match(text,C,k); return sym&&sym.v!=='clar'?{later:()=>MIS.note(text,C,k,sid,t,sym.v)}:{}; }
     const low=text.toLowerCase().replace(/ё/g,'е'); if(RX_ANS.test(low)||RX_ANS2.test(low)||R.rules(text).manipulation||LV.K.hf(text)||require('./live/coords').read(text,[])) return off();
@@ -493,6 +495,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   /* своя величина с чертежа (live/measure.js): длина, радиус, угол, Δ, несколько точек — раньше остальных слоёв, чтобы число не получило похвалу или пересказ без сверки */
   async function measureTurn(inp){ if(!inp.text||inp.pick||inp.topic) return null; const C=inp.C, k=inp.k|0, sid=String(inp.sid||'anon'), text=PII.scrub(String(inp.text).slice(0,300));
     if(R.rules(text).manipulation) return null; let got=require('./live/measure').answer(text,C,k); if(!got) return null;
+    /* «угол вышел тупой, это как» без буквы — жалоба: вердикт по варианту вместо «какой это угол?» */
+    if(/^Какой это угол/.test(got.text)&&/это как|так бывает|норм|туп|почему/i.test(text)){ const w=require('./live/symptom').match(text,C,k); if(w&&w.over&&w.v!=='clar') return null; }
     if(got.items&&got.items.length&&inp.sid&&o.store&&!(await tries(inp.sid,C,k,got.items))) got={v:null, text:'Дальше числами не сверяю: это уже подбор. Пришли координаты точек со своего чертежа (x, y, z) — по ним видно, где ошибка.'};
     const F=X.facts(C,k), cx=await ctxOf(inp.sid,C,k,F), rung=Math.max(0,cx.prev), decision_id=did(), DO='check';
     const u={intent:'check', fu:null, rep:false, strat:'plain', slots:{}, q:text, plan:null, cands:[]}, f=IN.finish(sid,u,{direct:true, text:got.text, do:DO, regen:()=>({text:got.text, variants:[]})},ictx(C,k));
@@ -632,7 +636,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   function fresh(inp,r,mem,text,key){ const a=r.ui&&r.ui.ask||{}, said=mem.L.map(x=>x.a); if(a.yn!=null||r.trace&&r.trace.live&&r.trace.live.act==='re'||/^(Да|Нет)(?![а-яё])/.test(r.text)||!TALK.isFollowQ(TALK.norm(text))||/почему|провер|повтор|еще раз|напомни|проще|не понял|непонят/.test(TALK.norm(text))) return;   /* просит то же самое — повторить можно */
     const FW=require('./live/follow'); if(!FW.repeats(r.text,said,0.8)||require('./live/recall').own(text)) return;   /* назвал предмет сам («а длину как отложить?») — ответ по делу лучше отговорки */ const t=FW.stuck(said); r.text=t; r.trace=Object.assign({},r.trace,{talk2:'stuck'}); LV.keep(String(inp.sid||'anon'),key,t);
     if(r.ui){ r.ui.text=t; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=[]; } }
-  async function turn2(inp){ let sym=null, wi=null, od=null; if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ const q=await quizTurn(inp)||await premiseTurn(inp)||await factTurn(inp)||await coachTurn(inp)||await subjectTurn(inp); if(q) return q; sym=symptomOf(inp); od=oddOf(inp); wi=require('./live/whatif').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); if(od){ if(!od.strong&&(sym||wi)) od=null; else sym=wi=null; } }catch(e){ sym=null; wi=null; od=null; if(process.env.AGENT_LIVE_DEBUG) throw e; } }
+  async function turn2(inp){ let sym=null, wi=null, od=null; if(LV&&!inp.pick&&!inp.topic&&inp.text){ try{ sym=symptomOf(inp); if(sym&&sym.over&&!LV.quiz.pending(String(inp.sid||'anon'))){ await turn1(inp); const a=await sym.answer(); if(a) return a; } const q=await quizTurn(inp)||await premiseTurn(inp)||await factTurn(inp)||await coachTurn(inp)||await subjectTurn(inp); if(q) return q; od=oddOf(inp); wi=require('./live/whatif').match(PII.scrub(String(inp.text).slice(0,300)),inp.C,inp.k|0); if(od){ if(!od.strong&&(sym||wi)) od=null; else sym=wi=null; } }catch(e){ sym=null; wi=null; od=null; if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     const typed=o.mind&&LV&&!inp.pick&&!inp.topic&&String(inp.text||''), key=typed?LV.F.of(inp.C).key+'|'+(inp.k|0):'', sid=String(inp.sid||'anon'), was=typed?LV.lastText(sid,key).slice(-1)[0]:null, r=await turn1(inp);
     if(LV&&!inp.pick&&!inp.topic&&inp.text&&r&&r.text){ converse(inp,r); const done=judged(inp,r); if(retold(inp,r)) return r; if(!done&&!carried(inp,r)){ pointed(inp,r); filled(inp,r); } threaded(inp,r); invite(inp,r);
       if(sym){ const said=!/^Прямо «да» или «нет»/.test(r.text)&&(done&&r.trace.yn!=null||/^(Да|Нет)(?![а-яё])/.test(r.text)), clash=sym.v==='ok'&&/^Нет(?![а-яё])/.test(r.text)||(sym.v==='err'||sym.v==='dep')&&/^Да(?![а-яё])/.test(r.text); /* спорим с «да/нет» только на жалобу о своём листе: «плоскость режет по эллипсу?» — вопрос по факту, его не трогаем */

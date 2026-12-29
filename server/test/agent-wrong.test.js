@@ -22,5 +22,9 @@ if(require.main===module&&process.argv.includes('--report')) (async()=>{
     if(!hold&&process.argv.includes('-v')){ for(const r of o) if(!r.ok) console.log(r.x.t,'s'+r.x.seed,'k'+r.x.k,r.x.q,'['+r.x.v+' '+r.x.need+']',r.lie?'[ЛОЖЬ]':'','\n   →',r.a.slice(0,200)); for(const x of T) console.log('ЛОВУШКА',x.t,x.q,JSON.stringify(SY.match(x.q,taskOf(x),x.k))); } }
   process.exit(0); })();
 else { const part=hold=>run(SET.rows.filter(x=>x.hold===hold));
-  test('набор: не меньше 110 рабочих, 80 отложенных и по 25 ловушек',()=>{ for(const [hold,n] of [[false,110],[true,80]]){ assert.ok(SET.rows.filter(x=>x.hold===hold).length>=n); assert.equal(SET.traps.filter(x=>x.hold===hold).length,25); } }); }
+  test('набор: не меньше 110 рабочих, 80 отложенных и по 25 ловушек',()=>{ for(const [hold,n] of [[false,110],[true,80]]){ assert.ok(SET.rows.filter(x=>x.hold===hold).length>=n); assert.equal(SET.traps.filter(x=>x.hold===hold).length,25); } });
+  test('рабочая часть: не меньше 104 из 110, неверных «ошибка» и «так бывает» нет',async()=>{ const o=await part(false); assert.deepEqual(o.filter(r=>r.lie).map(r=>r.x.t+' '+r.x.q+' → '+r.a.slice(0,100)),[]); assert.ok(stat(o).ok>=104,stat(o).ok+'/'+o.length); });
+  test('отложенная часть: не меньше, чем первым прогоном (54)',async()=>{ const s=stat(await part(true)); assert.ok(s.ok>=54,s.ok+'/'+s.n); });
+  test('ловушки: вопросы, жалобы на жизнь и сайт, числа — не симптом',()=>{ assert.deepEqual(trapped(false).concat(trapped(true)).map(x=>x.t+' '+x.q),[]); });
+  test('вердикты по варианту: расхождений с независимым расчётом нет',()=>{ const P=require('./agent-wrong-var').sweep(); assert.ok(P.length>=290,String(P.length)); assert.deepEqual(P.filter(x=>x.got!==x.want).slice(0,5).map(x=>x.at+' '+x.what+' → '+x.got+', а надо '+x.want),[]); }); }
 module.exports={ask, verdictOf, taskOf};
