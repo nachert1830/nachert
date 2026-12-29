@@ -81,7 +81,7 @@ function ask(host,caps,target,seed,go,extra){ const kEv=extra&&extra.k!=null?ext
 const SD={};   /* номер открытия решения: на адрес — свой, пока страница не сменилась */
 /* шаги решения пишутся в ОБЕИХ ветвях i2 (BETS-SPEC §9): «дошёл до конца» считается по ним */
 function rec(gs){ try{ if(rk3()||!window.LABC||!LABC.step||!window.LAB||!LAB.byId||!LAB.byId(G)||(LABC.pick&&LABC.pick(G)==null)) return; const w=where(), key=H(); const sd=SD[key]||(SD[key]=Math.floor(Math.random()*0x7fffffff).toString(36));
-  LABC.step({t:w.sec+':'+w.id,sd,k:gs.k,n:gs.n+1,m:'sol'}); }catch(e){} }
+  LABC.step({t:w.sec+':'+w.id,sd,k:gs.k,n:gs.n+1,m:'sol',p:gs.np>1?(gs.pi|0)+1:0}); }catch(e){} }
 function player(){ if(rk3()) return; const pl=document.querySelector('.pl'); if(!pl) return; const root=pl.parentNode, gs=root&&root.__gs; if(!gs) return; rec(gs); if(!shown()) return;
   const main=pl.querySelector('.pl-main.pl-next'), ctrl=pl.querySelector('.pl-ctrl'); if(!main||!ctrl||pl.querySelector('[data-gs]')) return;
   if(!/^\s*Дальше/.test(main.textContent||'')||gs.k<1||gs.k>=gs.n) return;   /* не «Начать» (там U1) и не «К ответу» */

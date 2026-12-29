@@ -136,7 +136,7 @@ test('названия шагов: только общее для всех ва�
   let named=0;
   for(const d of ['ng1','ng2','ng3','ng4','ng5']){ const V=Object.values(P.pack(d).variants); assert.equal(V.length,30);
     for(let k=1;k<=Math.max(...V.map(v=>v.steps.length));k++){ const s=N.step('dz:'+d,k);
-      if(s.name){ named++; assert.ok(V.every(v=>!v.steps[k-1]||v.steps[k-1].title===s.name),d+' шаг '+k); }
+      if(s.name){ named++; assert.ok(V.every(v=>!v.steps[k-1]||v.steps[k-1].title===s.name||d==='ng4'&&/^(Первая|Вторая) линия пересечения: /.test(s.name)&&v.steps[k-1].title.endsWith(s.name.split(': ')[1])),d+' шаг '+k); }
       if(s.check) assert.ok(V.every(v=>!v.steps[k-1]||v.steps[k-1].more.includes(s.check)),d+' проверка '+k); } }
   assert.ok(named>0);
   assert.match(N.step('dz:ng3',4).note,/несколько частей/); assert.equal(N.step('dz:ng3',4).name,'');
@@ -145,3 +145,23 @@ test('названия шагов: только общее для всех ва�
   const plans=fs.readFileSync(path.join(__dirname,'..','..','prep','plans.js'),'utf8'), site=require('../lib/teacher/site-steps.json');
   for(const [k,v] of Object.entries(site)) assert.ok(plans.includes("S('"+k.split(':')[1]+"','"+v.t+"')"),k);
 });
+
+test('ДЗ из нескольких частей: сайт шлёт часть — кабинет называет часть и шаг; без части — честно не называет',()=>{
+  const at=(ids,p,k,n)=>[].concat(...ids.map(i=>[0,k].map(x=>ev(i,{e:'stp',m:'sol',t:'dz:ng3/'+i,sd:'v'+i,k:x,n,...(p?{p}:{})}))));
+  let A=agg(at(range(1,5),4,3,7),5), s=A.seminar[0];
+  assert.equal(s.step,3); assert.equal(s.part,'г) угол SA с основанием'); assert.match(s.stepName,/^Ось вращения — горизонталь h₁/); assert.equal(A.topics[0].dropStep.part,s.part);
+  /* тот же номер шага в разных частях — разные шаги: по 4 человека на каждом не складываются */
+  A=agg(at(range(1,4),1,3,6).concat(at(range(5,8),2,3,6)),8); assert.deepEqual(A.seminar,[]); assert.deepEqual(A.topics[0].dropSteps,[]);
+  /* дошёл до конца части «а» и бросил «б» — остановка в «б» */
+  A=agg(at(range(1,5),1,5,6).concat(range(1,5).map(i=>ev(i,{e:'fin',m:'sol',t:'dz:ng3/'+i,sd:'v'+i,n:6,p:1})),at(range(1,5),2,2,6)),5);
+  assert.equal(A.seminar[0].step,2); assert.match(A.seminar[0].part,/^б\)/);
+  A=agg(at(range(1,5),0,3,6),5); assert.equal(A.seminar[0].stepName,''); assert.match(A.seminar[0].note,/несколько частей/);
+  for(const d of ['ng3','ng5']) for(const v of Object.values(P.pack(d).variants)){ const parts=[...new Set(v.steps.map(x=>x.part))]; parts.forEach((p,i)=>{ assert.equal(N.part('dz:'+d,i+1),p); v.steps.filter(x=>x.part===p).forEach((x,k)=>{ const y=N.step('dz:'+d,k+1,i+1); assert.ok(y.name===x.title||y.note.includes(x.title)||y.note==='название зависит от варианта',d+' '+v.n+' '+p+' '+k); }); }); }
+});
+
+test('пример (?demo=1) показывает те же слова, что и настоящий кабинет',()=>{ const src=fs.readFileSync(path.join(__dirname,'..','..','lk','teacher','demo.js'),'utf8');
+  for(const [t,k,p] of [['dz:ng3',4,1],['dz:ng2',3,0],['dz:ng1',2,0]]){ const x=N.step(t,k,p); for(const w of [N.part(t,p),x.name,x.goal,x.check,x.note]) assert.ok(src.includes(JSON.stringify(w)),t+': '+w); } });
+
+test('приём событий: часть задания хранится только у пошагового решения и только 1–9',()=>{ const {clean}=require('../lib/lab'), x=Object.assign({e:'stp',t:'dz:ng3/9',sd:'abc',k:2,n:6,m:'sol',h:0});
+  assert.equal(clean({...x,p:2}).p,2); for(const p of [0,10,'2',1.5,null,undefined]) assert.ok(!('p' in clean({...x,p})),String(p));
+  assert.ok(!('p' in clean({...x,m:'try',t:'perp',p:2}))); assert.equal(clean({e:'fin',t:'dz:ng3/9',sd:'abc',n:6,m:'sol',p:3}).p,3); });

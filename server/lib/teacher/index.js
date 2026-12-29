@@ -100,19 +100,19 @@ function aggregate(rows,members,opt){ opt=opt||{}; const k=opt.k||K, now=opt.now
   R.forEach(r=>{ const t=topicOf(r); if(!t) return;
     if(r.e==='res'||r.e==='osr'||r.e==='dzt'){ const x=tp(t); x.stu.add(r.u); x.chk.add(r.u); x.n++; if(r.ok===1) x.ok++;
       if(r.e==='res'&&r.h!=null){ x.hS.add(r.u); x.h+=+r.h||0; x.hn++; } }
-    else if((r.e==='stp'||r.e==='fin')&&r.m&&r.sd!=null){ const x=tp(t); x.stu.add(r.u); const key=r.u+'\u0000'+r.sd;
-      const run=x.runs.get(key)||{u:r.u,k:-1,n:0,fin:false}; if(r.e==='fin') run.fin=true; else { run.k=Math.max(run.k,+r.k||0); run.n=Math.max(run.n,+r.n||0); } x.runs.set(key,run); } });
+    else if((r.e==='stp'||r.e==='fin')&&r.m&&r.sd!=null){ const x=tp(t); x.stu.add(r.u); const p=r.m==='sol'?+r.p||0:0, key=r.u+'\u0000'+r.sd+'\u0000'+p;   /* часть задания — отдельный разбор */
+      const run=x.runs.get(key)||{u:r.u,k:-1,n:0,p,fin:false}; if(r.e==='fin') run.fin=true; else { run.k=Math.max(run.k,+r.k||0); run.n=Math.max(run.n,+r.n||0); } x.runs.set(key,run); } });
   const topics=Object.keys(T).sort().map(t=>{ const x=T[t], runs=[...x.runs.values()], started=new Set(runs.map(r=>r.u)), drops=runs.filter(r=>!r.fin&&r.k>=0);
-    const dropU=new Set(drops.map(r=>r.u)), byStep={}; drops.forEach(r=>{ (byStep[r.k]=byStep[r.k]||new Set()).add(r.u); });
+    const dropU=new Set(drops.map(r=>r.u)), byStep={}; drops.forEach(r=>{ const id=r.p*100+r.k; (byStep[id]=byStep[id]||new Set()).add(r.u); });
     /* номер шага — как на сайте: в пошаговом решении (раздел:задача) он уже такой, в остальных счёт с нуля; скрытые шаги не перечисляются */
-    const no=s=>NM_.isSol(t)?s:s+1;
-    const steps=Object.keys(byStep).map(Number).sort((a,b)=>a-b).filter(s=>enough(byStep[s])).map(s=>Object.assign({step:no(s)},cell(byStep[s],byStep[s].size)));
+    const no=s=>NM_.isSol(t)?s%100:s+1, pt=s=>NM_.isSol(t)&&s>=100?{p:Math.floor(s/100), part:NM_.part(t,Math.floor(s/100))}:{p:0,part:''};
+    const steps=Object.keys(byStep).map(Number).sort((a,b)=>a-b).filter(s=>enough(byStep[s])).map(s=>Object.assign({step:no(s)},pt(s),cell(byStep[s],byStep[s].size)));
     const vis=steps.slice().sort((a,b)=>b.n-a.n)[0];
     return {topic:t, title:NM_.topic(t).title, students:cell(x.stu,x.stu.size),
       correct:cell(x.chk,share(x.ok,x.n)), checks:cell(x.chk,x.n),
       hints:cell(x.hS,x.hn?r2(x.h/x.hn):0),
       dropShare:cell(started,share(runs.filter(r=>!r.fin).length,runs.length)),
-      dropStep:vis?{n:vis.n,v:vis.step}:{hidden:true,why:'мало данных'},
+      dropStep:vis?{n:vis.n,v:vis.step,p:vis.p,part:vis.part}:{hidden:true,why:'мало данных'},
       dropSteps:enough(dropU)?steps:[]}; });
   /* вопросы к ИИ: класс (намерение) по agint; «дай ответ» — give/answer, отклонено — стратегия refuse */
   const Q=R.filter(r=>r.e==='agint'&&r.i), qAll=new Set(Q.map(r=>r.u)), byI={};
@@ -148,7 +148,7 @@ function toCsv(A){ const out=[['раздел','ключ','метрика','зн�
   add('группа','','активных студентов',A.active);
   A.topics.forEach(t=>{ const name=t.title||t.topic; add('тема',name,'студентов',t.students); add('тема',name,'сверок',t.checks); add('тема',name,'доля верных сверок',t.correct);
     add('тема',name,'подсказок в среднем',t.hints); add('тема',name,'доля брошенных решений',t.dropShare); add('тема',name,'чаще бросают на шаге',t.dropStep);
-    t.dropSteps.forEach(s=>add('шаг',name+' / шаг '+s.step,'бросили на шаге',s)); });
+    t.dropSteps.forEach(s=>add('шаг',name+(s.part?' / '+s.part:'')+' / шаг '+s.step,'бросили на шаге',s)); });
   A.ai.classes.forEach(c=>add('вопросы ИИ',c.cls,'доля вопросов',c));
   add('вопросы ИИ','всего','вопросов',A.ai.asks); add('вопросы ИИ','дай ответ','доля просьб готового ответа',A.ai.giveShare);
   add('вопросы ИИ','дай ответ','просьб готового ответа',A.ai.giveAsks); add('вопросы ИИ','дай ответ','ИИ отклонил',A.ai.refused); add('вопросы ИИ','дай ответ','доля отклонённых',A.ai.refusedShare);

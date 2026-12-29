@@ -422,7 +422,8 @@ function wait(p){ var g=grp(), t=[];
   else if(g&&g.named&&+p.members>g.named&&+p.members-g.named<5) t.push('Поимённый вид разрешили: '+g.named+'. В общих числах нужно хотя бы 5 студентов без него, иначе поимённых можно вычесть и узнать остальных. Пригласите ещё студентов; разрешившие видны во вкладке «Студенты».');
   else if(!p.changed&&p.cohort==='<5'&&!(g&&g.createdAt>=p.to)) t.push('В эту неделю в группе было меньше 5 человек, поэтому числа скрыты.');
   return t.length?'<div class="card"><h3>Что дальше</h3>'+t.map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+'</div>':''; }
-function stepText(s){ return s.step?'на шаге '+s.step+(s.stepName?' — «'+s.stepName+'»':''):'на условии («Дано»)'; }
+function stepNo(c,v){ return (v||'«Дано»')+(c&&c.part?' ('+c.part+')':''); }
+function stepText(s){ return s.step?(s.part?'в части «'+s.part+'», ':'')+'на шаге '+s.step+(s.stepName?' — «'+s.stepName+'»':''):'на условии («Дано»)'; }
 function seminarHTML(list){ var h='<h2>Что разобрать на семинаре</h2>';
   if(!list.length) return h+'<p class="mut">Пока нечего предложить: мало данных. Тема появится, когда хотя бы 5 студентов остановятся на одном и том же шаге.</p>';
   return h+list.map(function(s){ return '<section class="card sem"><h3>'+esc(s.title)+'</h3>'
@@ -435,7 +436,7 @@ function topicHTML(t){ var h='<div class="topic"><h3>'+esc(t.title||t.topic)+'</
   if([t.students,t.correct,t.checks,t.hints,t.dropShare,t.dropStep].every(function(c){ return !c||c.hidden; })) return h+'<span class="hid">мало данных</span></div>';
   return h+'<div class="tm"><div><span>Студентов:</span> '+C(t.students)+'</div><div><span>Верных сверок:</span> '+C(t.correct,pct)+'</div>'
     +'<div><span>Сверок:</span> '+C(t.checks)+'</div><div><span>Подсказок в среднем:</span> '+C(t.hints)+'</div>'
-    +'<div><span>Бросили решение:</span> '+C(t.dropShare,pct)+'</div><div><span>Чаще бросают на шаге:</span> '+C(t.dropStep,function(v){ return v||'«Дано»'; })+'</div></div></div>'; }
+    +'<div><span>Бросили решение:</span> '+C(t.dropShare,pct)+'</div><div><span>Чаще бросают на шаге:</span> '+C(t.dropStep,function(v){ return stepNo(t.dropStep,v); })+'</div></div></div>'; }
 function weeksHTML(list){ var cell=function(c,f){ return !c||c.hidden?'<span class="hid" aria-label="мало данных">—</span>':C(c,f); };
   return '<div class="wk-t"><table><thead><tr><th>Неделя с</th><th>Актив&shy;ны</th><th>Сверок</th><th>Верных</th><th>Вопро&shy;сов ИИ</th></tr></thead><tbody>'
     +list.map(function(w){ return '<tr><td>'+esc(dm(w.week))+'</td>'+(w.changed?'<td colspan="4" class="hid">состав группы изменился</td>':'<td>'+cell(w.active)+'</td><td>'+cell(w.checks)+'</td><td>'+cell(w.correct,pct)+'</td><td>'+cell(w.aiAsks)+'</td>')+'</tr>'; }).join('')
@@ -462,7 +463,7 @@ function reportHTML(p,r,failed){
   var title=function(k){ var t=p.topics.filter(function(x){ return x.topic===k; })[0]; return t&&t.title||k; };
   h+='<h2>Где группа застряла</h2>';
   if(r.hard.length) h+='<table><thead><tr><th>Тема</th><th>Не завершено</th><th>Шаг</th></tr></thead><tbody>'
-    +r.hard.map(function(t){ return '<tr><td>'+esc(title(t.topic))+'</td><td>'+C(t.dropShare,pct)+'</td><td>'+C(t.dropStep,function(v){ return v||'«Дано»'; })+'</td></tr>'; }).join('')
+    +r.hard.map(function(t){ return '<tr><td>'+esc(title(t.topic))+'</td><td>'+C(t.dropShare,pct)+'</td><td>'+C(t.dropStep,function(v){ return stepNo(t.dropStep,v); })+'</td></tr>'; }).join('')
     +'</tbody></table>';
   else h+='<p>Нет видимых незавершённых разборов или мало данных.</p>';
   h+='<small>Для каждой темы делим число незавершённых разборов на все разборы за неделю. Показываем до трёх тем с наибольшей долей. Из доступных шагов выбираем тот, на котором остановилось больше всего студентов.</small>';
@@ -530,7 +531,7 @@ function rosterTable(){ var p=RO, el=document.getElementById('rtab'), list=p.stu
   h+=list.map(function(s){ return '<tr><td><button class="lnk" data-uid="'+esc(s.uid)+'">'+esc(s.name)+'</button>'
       +(s.stuckDays>FL.days?'<small class="flag">застрял '+s.stuckDays+' дн.</small>':'')+'</td>'
     +cols.map(function(w){ var c=s.works[w]; if(!c) return '<td><span class="chip">не начато</span></td>';
-      return '<td><span class="chip '+c.st+'">'+STL[c.st]+'</span>'+(c.step?'<small>шаг '+c.step.k+(c.step.n?' из '+c.step.n:'')+'</small>':'')
+      return '<td><span class="chip '+c.st+'">'+STL[c.st]+'</span>'+(c.step?'<small>'+(c.step.p?'часть '+c.step.p+', ':'')+'шаг '+c.step.k+(c.step.n?' из '+c.step.n:'')+'</small>':'')
         +(c.hints||c.give?'<small>подск. '+c.hints+(c.give?' · отв. '+c.give:'')+'</small>':'')+'<small>'+esc(ago(c.last,p.now))+'</small></td>'; }).join('')
     +'<td'+(s.manyHints?' class="flag"':'')+'>'+s.hints+'</td><td>'+s.give+'</td><td'+(s.idleDays==null||s.idleDays>=7?' class="flag"':'')+'>'+esc(ago(s.last,p.now))+'</td></tr>'; }).join('');
   el.innerHTML=h+'</tbody></table></div>'; labelTables(el);
@@ -541,8 +542,8 @@ var MODE={watch:'смотрит разбор',try:'решает сам',dz:'по
 function okL(x,a,b){ return x.ok?a:b; }
 function evText(x){ switch(x.e){
   case 'start': return 'начал «Решу сам»';
-  case 'stp': return (x.k?'шаг '+x.k+(x.n?' из '+x.n:''):'условие («Дано»)')+(x.m&&MODE[x.m]?' · '+MODE[x.m]:'')+(x.h?' · подсказок открыто: '+x.h:'');
-  case 'fin': return 'дошёл до конца разбора'+(x.n?' ('+x.n+' шагов)':'');
+  case 'stp': return (x.p?'часть '+x.p+', ':'')+(x.k?'шаг '+x.k+(x.n?' из '+x.n:''):'условие («Дано»)')+(x.m&&MODE[x.m]?' · '+MODE[x.m]:'')+(x.h?' · подсказок открыто: '+x.h:'');
+  case 'fin': return (x.p?'дошёл до конца части '+x.p:'дошёл до конца разбора')+(x.n?' ('+x.n+' шагов)':'');
   case 'res': return 'сверка: '+okL(x,'сошлось','не сошлось')+(x.h?' · подсказок '+x.h:'');
   case 'osr': return 'повтор через неделю: '+okL(x,'сошлось без подсказок','не сошлось');
   case 'retry': return 'повторная сверка: '+okL(x,'сошлось','не сошлось');
@@ -573,7 +574,7 @@ function openCard(uid){ var el=loading();
     var s=d.student, ws=Object.keys(d.works||{}).sort(), h='<div class="row" style="margin-top:10px"><button class="btn" id="cback">‹ Все студенты</button><button class="btn pri" id="cmsg">Написать</button></div>'
       +'<h2>'+esc(s.name)+'</h2><p class="mut">В группе с '+esc(when(s.since))+' · поимённый вид разрешён '+esc(when(s.namedAt))+'. Тексты вопросов Мармеладу не показываются — только классы и исходы.</p>';
     h+='<div class="works">'+(ws.length?ws.map(function(w){ var c=d.works[w]; return '<div class="wk"><b>'+esc(WL(w))+'</b><span class="chip '+c.st+'">'+STL[c.st]+'</span>'
-      +(c.step?'<small>шаг '+c.step.k+(c.step.n?' из '+c.step.n:'')+(c.step.t&&d.titles[c.step.t]?' · '+esc(d.titles[c.step.t]):'')+'</small>':'')
+      +(c.step?'<small>'+(c.step.p?'часть '+c.step.p+', ':'')+'шаг '+c.step.k+(c.step.n?' из '+c.step.n:'')+(c.step.t&&d.titles[c.step.t]?' · '+esc(d.titles[c.step.t]):'')+'</small>':'')
       +'<small>сверок '+c.checks+(c.checks?', верных '+c.okn:'')+'</small><small>подсказок '+c.hints+(c.give?' · «дай ответ» '+c.give:'')+'</small><small>'+esc(ago(c.last,d.now))+'</small></div>'; }).join(''):'<p class="mut">Пока нет работы по ДЗ и РК.</p>')+'</div>';
     h+='<h3>Кривая прогресса</h3><div class="curve">'+curveSVG(d.curve)+'</div>';
     h+='<h3>Лента работы</h3>'; var last='';

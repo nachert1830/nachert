@@ -12,15 +12,13 @@ const cell=(n,v)=>n<5?hidden:{n,v};
 const share=(n,d)=>Math.round(100*n/d)/100;
 const count=n=>n<5?'<5':n;
 
-/* Шаги примера: название, что на нём делают, проверка, страница сайта. */
+/* Шаги примера — те же тексты, что даёт настоящий кабинет (server/lib/teacher/names.js; сверяет server/test/teacher-path.test.js) */
 const STEPS={
-  'ДЗ 3 · Пирамида и замена плоскостей':['Вершина S на новом виде','Та же процедура для вершины S. Любая точка переносится одинаково: линия связи ⟂ оси, высота z от оси.',
-    'Расстояние S₄ от новой оси — высота S над π₁ (её z), взятая с фронтальной проекции.','#/ng3'],
-  'ДЗ 2 · Многогранник по условиям':['Перпендикуляр к плоскости','Провести из точки перпендикуляр к заданной плоскости.',
-    'Горизонтальная проекция перпендикуляра — под прямым углом к горизонтали плоскости, фронтальная — к фронтали.','#/ng2'],
-  'ДЗ 1 · Построение плоских фигур':['Натуральная величина отрезка','Найти настоящую длину отрезка общего положения прямоугольным треугольником.',
-    'Гипотенуза длиннее любого катета.','#/ng1']
+  'ДЗ 3 · Пирамида и замена плоскостей':{"part":"а) высота","stepName":"Вершина S на новом виде","goal":"Та же процедура для вершины S.","check":"Расстояние S₄ от новой оси — высота S над π₁ (её z), взятая с фронтальной проекции.","note":"","link":"#/ng3"},
+  'ДЗ 2 · Многогранник по условиям':{"part":"","stepName":"","goal":"","check":"","note":"название зависит от варианта: «Перпендикуляр n к плоскости α в точке A» (варианты 1–10); «Плоскость μ ⟂ BC через K» (варианты 11–20); «Вершина B = EF ∩ μ» (варианты 21–30)","link":"#/ng2"},
+  'ДЗ 1 · Построение плоских фигур':{"part":"","stepName":"Высота AK ⟂ MN","goal":"","check":"На главной проекции угол между AK и MN — прямой (приложи угольник); K — на обеих проекциях MN, на одной линии связи.","note":"","link":"#/ng1"}
 };
+const where=topic=>{ const part=(STEPS[topic]||{}).part||''; return {p:part?1:0,part}; };
 // Одна попытка на тему за неделю. На последней неделе трое перестали заниматься.
 function lesson(i){
   const n=i===5?24:27;
@@ -32,7 +30,7 @@ function lesson(i){
   ].map(([topic,step,drops,ok,total])=>({
     topic,title:topic,students:cell(total,total),correct:cell(total,share(ok,total)),checks:cell(total,total),
     hints:cell(total,share(total-ok,total)),dropShare:cell(total,share(drops,total)),
-    dropStep:cell(drops,step),dropSteps:drops<5?[]:[{step,...cell(drops,drops)}]
+    dropStep:drops<5?hidden:{n:drops,v:step,...where(topic)},dropSteps:drops<5?[]:[{step,...where(topic),...cell(drops,drops)}]
   }));
   const asks=n+10, give=10-i;
   const partial=i>0&&i<5;
@@ -42,8 +40,7 @@ function lesson(i){
     refused:cell(give,give),refusedShare:cell(give,1)};
   const checks=3*n+4;
   const seminar=topics.filter(t=>!t.dropShare.hidden&&!t.dropStep.hidden).sort((a,b)=>b.dropShare.v-a.dropShare.v).slice(0,3).map(t=>{
-    const [stepName,goal,check,link]=STEPS[t.topic];
-    return {topic:t.topic,title:t.title,step:t.dropStep.v,stepName,goal,check,note:'',link,share:t.dropShare};
+    return {topic:t.topic,title:t.title,step:t.dropStep.v,...STEPS[t.topic],share:t.dropShare};
   });
   return {topics,seminar,ai,row:{week:avail[5-i],active:cell(n,n),checks:cell(n,checks),
     correct:cell(n,share(10+9+2*i+18+2,checks)),aiAsks:ai.asks}};
@@ -66,7 +63,7 @@ function toCsv(A){ const out=[['раздел','ключ','метрика','зн�
   add('группа','','активных студентов',A.active);
   A.topics.forEach(t=>{ const name=t.title||t.topic; add('тема',name,'студентов',t.students); add('тема',name,'сверок',t.checks); add('тема',name,'доля верных сверок',t.correct);
     add('тема',name,'подсказок в среднем',t.hints); add('тема',name,'доля брошенных решений',t.dropShare); add('тема',name,'чаще бросают на шаге',t.dropStep);
-    t.dropSteps.forEach(s=>add('шаг',name+' / шаг '+s.step,'бросили на шаге',s)); });
+    t.dropSteps.forEach(s=>add('шаг',name+(s.part?' / '+s.part:'')+' / шаг '+s.step,'бросили на шаге',s)); });
   A.ai.classes.forEach(c=>add('вопросы ИИ',c.cls,'доля вопросов',c));
   add('вопросы ИИ','всего','вопросов',A.ai.asks); add('вопросы ИИ','дай ответ','доля просьб готового ответа',A.ai.giveShare);
   add('вопросы ИИ','дай ответ','просьб готового ответа',A.ai.giveAsks); add('вопросы ИИ','дай ответ','ИИ отклонил',A.ai.refused); add('вопросы ИИ','дай ответ','доля отклонённых',A.ai.refusedShare);

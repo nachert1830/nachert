@@ -102,12 +102,12 @@ addEventListener('pagehide',()=>bhEnd('leave')); addEventListener('hashchange',(
 
 
 function step(o){ try{ if(!o||o.k==null||o.k<0||!(o.n>0)||o.k>=o.n||!/^(watch|try|dz|sol)$/.test(o.m)) return false;
-  const now=Date.now(), x={t:String(o.t),sd:String(o.sd),k:o.k|0,n:o.n|0,m:o.m,h:Math.max(0,o.h|0)}, p=STP.last;
+  const now=Date.now(), x={t:String(o.t),sd:String(o.sd),k:o.k|0,n:o.n|0,m:o.m,h:Math.max(0,o.h|0)}, p=STP.last; if(o.p>0) x.p=Math.min(9,o.p|0);   /* p — часть задания («а», «б»…), k и n — внутри неё */
   const same=p&&p.t===x.t&&p.sd===x.sd&&p.m===x.m;
-  if(same&&p.k===x.k){ bhHint(x.h); BH.rp++; p.h=x.h; return false; }
+  if(same&&p.k===x.k&&(p.p|0)===(x.p|0)){ bhHint(x.h); BH.rp++; p.h=x.h; return false; }
   if(same) x.s=Math.min(CAP,Math.max(0,Math.round((now-p.at)/1000)));
   bhEnd('adv'); ev('stp',x); bhBegin(x); const prev=p; STP.last=Object.assign({at:now,ctx:o.ctx||null},x);
-  const fk=x.t+'|'+x.sd+'|'+x.m; if(x.k===x.n-1&&!STP.fin[fk]){ STP.fin[fk]=1; ev('fin',{t:x.t,sd:x.sd,n:x.n,m:x.m}); }
+  const fk=x.t+'|'+x.sd+'|'+x.m+(x.p?'|'+x.p:''); if(x.k===x.n-1&&!STP.fin[fk]){ STP.fin[fk]=1; ev('fin',Object.assign({t:x.t,sd:x.sd,n:x.n,m:x.m},x.p?{p:x.p}:{})); }
   STL.forEach(f=>{ try{ f(STP.last,prev); }catch(e){} }); return true; }catch(e){ return false; } }
 const onStep=f=>{ if(typeof f==='function') STL.push(f); };
 

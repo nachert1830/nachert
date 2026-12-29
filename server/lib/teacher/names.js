@@ -19,16 +19,26 @@ const checkOf=more=>{ const m=/Проверь себя:\s*([^\n]+)/.exec(String(
 const goalOf=idea=>{ const p=String(idea||'').split(/\n+/).map(plain).filter(Boolean); return p.length>1&&/\?$/.test(p[0])?p[0]+' '+p[1]:p[0]||''; };
 const first=s=>{ const t=plain(s), m=/^[\s\S]+?[.!?](?=\s+[А-ЯЁA-Z«(]|$)/.exec(t); return m?m[0]:t; };
 /* названия шага по вариантам: одно — оно; два-три — все; больше — не называем */
-function nameOf(titles){ const u=uniq(titles.filter(Boolean)).sort(); if(u.length===1) return {name:u[0], note:''};
+/* номера вариантов подряд: [1,2,3,7] → «1–3, 7» */
+const ranges=a=>{ const out=[]; a.slice().sort((x,y)=>x-y).forEach(n=>{ const l=out[out.length-1]; if(l&&l[1]===n-1) l[1]=n; else out.push([n,n]); }); return out.map(([x,y])=>x===y?String(x):x+'–'+y); };
+function nameOf(titles,no){ const u=uniq(titles.filter(Boolean)).sort(); if(u.length===1) return {name:u[0], note:''};
+  if((u.length===2||u.length===3)&&no){ const by=u.map(x=>{ const nn=no.filter((n,i)=>titles[i]===x); return {x, r:ranges(nn), at:Math.min(...nn)}; }).sort((a,b)=>a.at-b.at);
+    if(by.every(b=>b.r.length<=2)) return {name:'', note:'название зависит от варианта: '+by.map(b=>'«'+b.x+'» (варианты '+b.r.join(', ')+')').join('; ')}; }
   if(u.length===2||u.length===3) return {name:'', note:'название зависит от варианта: '+u.map(x=>'«'+x+'»').join(' или ')};
   return {name:'', note:'название зависит от варианта'}; }
 const PARTS='в задании несколько частей, и по этим данным не видно, в какой из них этот шаг';
-const multiPart=v=>uniq(v.steps.map(s=>s.part||String(s.id||'').replace(/s\d+$/,''))).length>1;
+const partId=s=>String(s.part||'')+'|'+String(s.id||'').replace(/s\d+$/,'');
+const partsOf=v=>uniq(v.steps.map(partId)), multiPart=v=>partsOf(v).length>1;
+/* ДЗ №4: в названии шага стоят тела своего варианта («Линия «тор ∩ конус»: опорные точки») — общее для всех: какая по счёту линия и что строим */
+const lineOf=(v,s)=>{ const m=/^Линия «([^»]+ ∩ [^»]+)»: (.+)$/.exec(plain(s.title)); if(!m) return plain(s.title);
+  const all=uniq(v.steps.map(x=>(/^Линия «([^»]+ ∩ [^»]+)»/.exec(plain(x.title))||[])[1]).filter(Boolean)); return all.length===2?(all[0]===m[1]?'Первая':'Вторая')+' линия пересечения: '+m[2]:plain(s.title); };
 
-function fromSteps(variants,no){
-  if(variants.some(multiPart)) return {name:'', goal:'', check:'', note:PARTS};
-  const st=variants.map(v=>v.steps[no-1]).filter(Boolean); if(!st.length) return {name:'', goal:'', check:'', note:''};
-  const n=nameOf(st.map(s=>plain(s.title)));
+/* pt — часть задания с 1 (0 — неизвестна: строки до 29.12 её не несут), no — номер шага внутри части */
+function fromSteps(variants,no,pt,nums){
+  if(variants.some(multiPart)&&!pt) return {name:'', goal:'', check:'', note:PARTS};
+  const at=v=>pt?v.steps.filter(s=>partId(s)===partsOf(v)[pt-1])[no-1]:v.steps[no-1];
+  const st=variants.map(at).filter(Boolean); if(!st.length) return {name:'', goal:'', check:'', note:''};
+  const n=nameOf(variants.filter(at).map(v=>lineOf(v,at(v))),nums&&nums.filter((n,i)=>at(variants[i])));
   return {name:n.name, note:n.note, goal:same(st.map(s=>goalOf(s.idea))), check:same(st.map(s=>checkOf(s.more)))}; }
 
 /* РК3: шаги строятся по числам задачи — общий текст берём из первых SEEDS задач темы */
@@ -55,13 +65,15 @@ function topic(t){
   return {title:t, link:''}; }
 
 /* шаг темы с номером no — тем, что показывает сайт → {name, goal, check, note}; пустая строка — общего текста нет */
-function step(t,no){ const none={name:'', goal:'', check:'', note:''};
+function part(t,pt){ if(!pt) return ''; let V=[], m=/^dz:((?:ng|ig)\d)$/.exec(t); if(m&&dzPack(m[1])) V=Object.values(dzPack(m[1]).variants); m=/^tasks:(\d+)$/.exec(t); if(m) V=[P.variant('wb-ng',m[1])].filter(v=>v&&v.steps);
+  return same(V.map(v=>{ const id=partsOf(v)[pt-1]; return id?plain(id.split('|')[0]):''; }))||'часть '+pt; }
+function step(t,no,pt){ const none={name:'', goal:'', check:'', note:''};
   if(no===0&&isSol(t)) return Object.assign(none,{name:'Дано — чтение условия'});
   let m=/^dz:((?:ng|ig)\d)$/.exec(t);
-  if(m&&/^ng/.test(m[1])&&dzPack(m[1])) return Object.assign(none,fromSteps(Object.values(dzPack(m[1]).variants),no));
+  if(m&&/^ng/.test(m[1])&&dzPack(m[1])) return Object.assign(none,fromSteps(Object.values(dzPack(m[1]).variants),no,pt,Object.keys(dzPack(m[1]).variants).map(Number)));
   if(SITE[t]) return Object.assign(none,{name:SITE[t].s[no-1]||''});
   m=/^tasks:(\d+)$/.exec(t);
-  if(m){ const v=P.variant('wb-ng',m[1]); return v&&v.steps?Object.assign(none,fromSteps([v],no)):none; }
+  if(m){ const v=P.variant('wb-ng',m[1]); return v&&v.steps?Object.assign(none,fromSteps([v],no,pt)):none; }
   if(GEN.TOP(t)) return Object.assign(none,rk3Step(t,no));
   return none; }
 
@@ -70,7 +82,7 @@ function step(t,no){ const none={name:'', goal:'', check:'', note:''};
 function seminar(topics){ const vis=c=>c&&!c.hidden;
   return topics.filter(t=>vis(t.dropShare)&&t.dropShare.v>0&&vis(t.dropStep))
     .sort((a,b)=>b.dropShare.v-a.dropShare.v||b.dropStep.n-a.dropStep.n||(a.topic<b.topic?-1:1)).slice(0,3)
-    .map(t=>{ const s=step(t.topic,t.dropStep.v);
-      return {topic:t.topic, title:t.title, step:t.dropStep.v, stepName:s.name.replace(/\.$/,''), goal:s.goal, check:s.check, note:s.note, link:topic(t.topic).link, share:t.dropShare}; }); }
+    .map(t=>{ const s=step(t.topic,t.dropStep.v,t.dropStep.p);
+      return {topic:t.topic, title:t.title, step:t.dropStep.v, part:t.dropStep.part||'', stepName:s.name.replace(/\.$/,''), goal:s.goal, check:s.check, note:s.note, link:topic(t.topic).link, share:t.dropShare}; }); }
 
-module.exports={isSol, keyOf, topic, step, seminar};
+module.exports={isSol, keyOf, topic, step, part, seminar};

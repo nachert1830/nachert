@@ -7126,7 +7126,7 @@ function mount(root,t,opt){
         </div></div>
       </div>`;
     /* копия (01.12, ночь): решено — окно поверх последнего шага, не на весь экран; чертёж с ответом виден за ним */
-    /* 08.12: подписи шагов для «Угадай шаг» (new/guess.js) */ try{ root.__gs={k,n,pi:S.pi,caps:(p.steps||[]).map(x=>x&&x.t),whys:(p.steps||[]).map(x=>x&&x.why)}; }catch(e){}
+    /* 08.12: подписи шагов для «Угадай шаг» (new/guess.js) */ try{ root.__gs={k,n,pi:S.pi,np:parts.length,caps:(p.steps||[]).map(x=>x&&x.t),whys:(p.steps||[]).map(x=>x&&x.why)}; }catch(e){}
     bind(); zoomBind(); posSet(); try{ glowNew(); FX.touch(); }catch(e){} document.body.classList.toggle('plfull',S.full);
     finClose(); if(S.done) finOpen();
     if(opt.luka){ const pp=root.querySelector('.pl-paper'); if(pp){ pp.__lk=lukaApi; if(window.LUKA) try{ LUKA.attach(pp,lukaApi); }catch(e){ console.error(e); } } }
@@ -39578,13 +39578,13 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="askteach.js?v=2" defer></script><script src="probe.js?v=1" defer></script><!-- проба «реши сам» в окне Мармелада (метрики «учит ли», AGENT_TRANSFER) --><!-- «Спросить преподавателя» в окне Мармелада (группа преподавателя, TEACHER_PANEL) -->
 <!-- Лаборатория обучения: учебные события «Решу сам» и эксперименты с предрегистрацией (lab.js, ../lk/lib/lab.js, docs/LAB.md) -->
 <script src="../lk/lib/lab.js?v=7" defer></script>
-<script src="lab.js?v=7" defer></script>
+<script src="lab.js?v=8" defer></script>
 <script src="b0.js?v=1" defer></script><!-- B0: замер на всём сайте (open / next / reveal / self) -->
 <script src="lab-ui.js?v=4" defer></script>
 <script src="../lk/lib/priyom.js?v=1" defer></script>
 <script src="dzbets.js?v=3" defer></script>
 <script src="think.js?v=1" defer></script>
-<script src="guess.js?v=2" defer></script>
+<script src="guess.js?v=3" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
 <script src="door.js?v=3" defer></script><!-- «Дверь»: лента «Твой следующий шаг» и «Что я о тебе знаю» (door.js) -->
