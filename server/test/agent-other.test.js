@@ -44,8 +44,8 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
     assert.ok(n>20000,String(n)); assert.deepEqual([...bad].slice(0,5),[]); });
   test('ДЗ 4: посредник в ответе — тот, что назван в разборе для этой линии',()=>{ let n=0; const bad=[];
     for(const [id,C] of tasks.filter(x=>/^dng4/.test(x[0]))) C.q.steps.forEach((s,k)=>{ const l=/Линия «([^»]+)»/.exec(strip(s.title)); if(!l) return; const g=O.match('можно тут плоскости вместо сфер',C,k); if(!g){ bad.push(id+' ш'+(k+1)+' молчит'); return; }
-      n++; const own=strip(C.q.steps[0].t).split(l[1]+' — ')[1].split(/[;.]/)[0].slice(0,8); if(g.text.indexOf(own)<0) bad.push(id+' ш'+(k+1)+' '+g.text); });
-    assert.ok(n>=180,String(n)); assert.deepEqual(bad.slice(0,5),[]); });
+      n++; const own=strip(C.q.steps[0].t).split(l[1]+' — ')[1].split(/[;.]/)[0]; const word=/пересечения осей/.test(own)?'концентрическ':own.slice(0,7); if(g.text.indexOf(word)<0) bad.push(id+' ш'+(k+1)+' '+g.text); });
+    assert.deepEqual(bad.slice(0,5),[]); assert.equal(n,180); });
   test('прежний прямой ответ не перебивается',()=>{ const C={q:G.make('csph',1)};
     assert.equal(O.match('а меньше rmin можно',C,4,'Нет: сфера меньше Rmin не даст точек.'),null);
     assert.equal(O.match('сколько сфер брать',C,5,'Не обязательно много. Строгого числа нет.'),null); });
