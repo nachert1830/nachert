@@ -182,6 +182,7 @@ function whichStep(C,st,q,k0){ const N=C.q.steps.length; const cur=k0>=0?stepSco
    Проверка уместности: если в вопросе есть конкретика (слова-термины), ответ из данных должен покрывать хотя бы половину её — иначе модель */
 /* «D 65 20 39 верно?», «проверь мою точку» — сверка точки со своего чертежа, без модели и без правильных чисел (agent/ask/live/coords.js) */
 function pointAnswer(C,st,q){ if(C.kind!=='topic'||C.exam||!C.q) return null; const CO=require('../agent/ask/live/coords'), X={q:C.q, id:C.id}, c=CO.read(q), t=norm(q); let r=null;
+  const got=!/(почему|зачем|откуда|как |построить)/.test(t)&&require('../agent/ask/live/measure').answer(q,Object.assign({kind:'topic'},X),st&&st.k>=0?st.k:0); if(got) return {kind:'local', text:got.text, src:'point'};
   if(c&&!/(почему|зачем|откуда|как |построить)/.test(t)) r=CO.check(c,X); else if(!c&&/(провер|свер)\S* (мо\S+ )?(точк|координат)/.test(t)){ const s=CO.howTo(X,st&&st.k>=0?st.k:0); if(s) r={text:s}; }
   return r?{text:r.text,kind:'local',actions:[]}:null; }
 function localAnswer(C,st,q,cls,hist){ const pt=pointAnswer(C,st,q); if(pt) return pt; cls=cls||classify(q,hist); const a=localAnswer0(C,st,q,cls,hist);

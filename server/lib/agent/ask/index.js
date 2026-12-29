@@ -485,12 +485,24 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const key=LV.F.of(C).key+'|'+k; LV.keep(sid,key,got.text); talked.put(sid,key,text,got.text,null); if(memo) await memo.put(inp.sid,C,k,{j:null, do:'t3'});
     if(o.features){ try{ await o.features.record(inp.sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'check', do:'check', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
     return {reply:{text:got.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'check', decision:'mistake', conf:1, do:DO, why:'mistake:'+got.kind+' '+got.id, topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, mistake:got.id, leaks:[]}}}; }
+  /* своя величина с чертежа (live/measure.js): длина, радиус, угол, Δ, несколько точек — раньше остальных слоёв, чтобы число не получило похвалу или пересказ без сверки */
+  async function measureTurn(inp){ if(!inp.text||inp.pick||inp.topic) return null; const C=inp.C, k=inp.k|0, sid=String(inp.sid||'anon'), text=PII.scrub(String(inp.text).slice(0,300));
+    if(R.rules(text).manipulation) return null; const got=require('./live/measure').answer(text,C,k); if(!got) return null;
+    const F=X.facts(C,k), cx=await ctxOf(inp.sid,C,k,F), rung=Math.max(0,cx.prev), decision_id=did(), DO='check';
+    const u={intent:'check', fu:null, rep:false, strat:'plain', slots:{}, q:text, plan:null, cands:[]}, f=IN.finish(sid,u,{direct:true, text:got.text, do:DO, regen:()=>({text:got.text, variants:[]})},ictx(C,k));
+    const ui=UI.reply({decision:{decision_id, action:'none', candidates:[]}, text:got.text, hl:UI.marks(got.text,ictx(C,k).labels)});
+    ui.buttons=[LADDER[Math.max(0,Math.min(LADDER.length-1,cx.prev))],'attempt'].map(btn).filter(Boolean).slice(0,UI.MAX_BUTTONS); ui.choices=null; ui.show=null; ui.site=null;
+    ui.ask={intent:'check', do:DO, conf:1, topic:null, measure:got.v};
+    const key=LV.F.of(C).key+'|'+k; LV.keep(sid,key,got.text); if(inp.sid) talked.put(sid,key,text,got.text,null); if(memo&&inp.sid) await memo.put(inp.sid,C,k,{j:null, do:'t3'});
+    if(o.features&&inp.sid){ try{ await o.features.record(inp.sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'check', do:'check', tp:null, c:100, by:'srv'},{ref:F.ref}); }catch(e){} }
+    return {text:got.text, rung, action:'none', decision_id, ui, intent:u.intent, reply_id:f.reply_id, suggest:f.suggest, trace:{ask:{intent:'check', decision:'measure', conf:1, do:DO, why:'measure', topic:null, scrubbed:false, prev:cx.prev, p:cx.p}, measure:got.v, leaks:[]}}; }
   async function turn(inp){ let again=false;
     if(LV&&inp.sid&&!inp.pick&&(inp.text||inp.topic)){ const p=pending.take(String(inp.sid),LV.F.of(inp.C).key+'|'+(inp.k|0)); if(p){ again=true;
         const i=CL.resolve(p,inp); if(i!=null){ const r=await pickedTurn(inp,p,i); if(r) return r; } } }
     /* кнопка переспроса, а переспрос уже забыт (новый процесс, прошло время) */
     if(/^clr:[1-3]$/.test(String(inp.topic||''))&&!inp.text) inp=Object.assign({},inp,{topic:null, text:'а что тут делать'});
     if(!LV||inp.pick||inp.topic||!inp.text) return phased(inp,await turn2(inp));
+    try{ const m=await measureTurn(inp); if(m) return m; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; }
     let mis={}; try{ mis=await mistakeTurn(inp); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; mis={}; }
     if(mis.reply) return mis.reply;
     if(mis.later) mis.later();

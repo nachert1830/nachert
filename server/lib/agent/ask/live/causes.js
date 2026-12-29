@@ -18,4 +18,6 @@ function find(v,p,o){ o=o||{}; const T=o.tol||2, W=o.ig?WHEREIG:WHERE, have=[0,1
   if(!o.ig&&have.length===3) for(const R of o.refs||[]){ const d=[0,1,2].map(i=>p[i]-R[i]), L=Math.hypot(...d); if(L<10) continue;
     for(const l of [Math.hypot(d[0],d[1]),Math.hypot(d[0],d[2])]) if(l>0.3*L&&L/l>1.03) for(const k of [l/L,L/l]){ const q=d.map((x,i)=>R[i]+x*k); if([0,1,2].every(i=>Math.abs(v[i]-q[i])<=T/2)) put('len','похоже, длина на проекции принята за натуральную: натуральную величину откладывают только там, где отрезок не искажён'); } }
   return H.size===1?[...H.values()][0]:null; }
-module.exports={find, WHERE, WHEREIG, AXN};
+/* причина по длине или углу: alts — [[ключ, значение при этой ошибке]]. Называем, только если число подошло ровно к одной и не к верному (vals) */
+function pick(v,vals,alts,tol){ const hit=new Set(); for(const [k,x] of alts) if(Number.isFinite(x)&&x>0&&Math.abs(v-x)<=Math.min(tol,Math.max(0.6,0.08*x))&&!vals.some(a=>Math.abs(a-x)<=Math.min(1,tol))) hit.add(k); return hit.size===1?[...hit][0]:null; }
+module.exports={find, pick, WHERE, WHEREIG, AXN};
