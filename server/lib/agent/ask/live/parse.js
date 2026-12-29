@@ -175,11 +175,15 @@ const ORG=/(дедлайн|срок(и|а|ов)?(?![а-я])|балл|зачет|
 const MATH=/(синус|косинус|тангенс(?!\s+угл)|(^|\s)(sin|cos|tg|log)\s*\d|корень\s+из|\d+\s*[*×+\/:x]\s*\d+|[xх]\s*(\^|²|в\s+квадрате)|уравнени|матриц|предел\s|интеграл|производн|факториал|таблиц\S*\s+умножен)/;
 const PARTS=['why','goal','how','what','chk','err'];
 const kindOf=q=>/(короч|кратк|коротк|букв)/.test(q)?'short':/(пример|аналоги|жизн|представ)/.test(q)?'example':/(подробн|разверн|детальн)/.test(q)?'more':/(по шагам|по порядку|по пунктам)/.test(q)?'steps':/(бред|чушь|несешь|не ответил|не о том|не то|другое спр|не это|не ответ)/.test(q)?'wrong':/(проще|попроще|прост|ребен|дебил|тупы|чайник|пальц|человеч|русск|сложн|умно|первокл)/.test(q)?'simpler':/(иначе|по другому|другим|другими|своими|переформулир)/.test(q)?'other':'dont_get';
+const SPIN=/(^|[^а-я])(крут(им|ить|ит|ят|ишь|ите|ится|ятся|нуть|ил\S*)|вокруг)([^а-я]|$)/;
 function read(raw,cx){ const d=rules(raw,cx), lo=low(d.src), free=!d.labels.length&&!d.named&&!d.badStep;
   if(d.act==='check'||d.act==='concept'&&d.cpts&&d.cpts.length||d.norm) return d;
   /* быт, оргвопросы, чистая математика — раньше банка: слова однозначны, если рядом нет слов о построении */
   if(free&&(MATH.test(lo)||ORG.test(lo)&&!/^(give|need)$/.test(d.act)&&!/(почему|зачем|что ответить|спросит|постро|провест|провод|начерти|объясн|как (это|этот|его|ее) (дел|сдел)|за что|на что|придер|придир|проверя|этот шаг|этом шаге)/.test(lo)&&d.part!=='err')&&!GEO2.test(d.q.replace(/задач\S*|начерт(?![а-я])|дз/g,''))) return Object.assign(d,{act:'off', org:ORG.test(lo)&&!MATH.test(lo)});
-  if(!free) return d; const b=BANK.classify(d.q), own=(d.ownW||[]).length, weak=d.act==='step'&&d.part==='any'||d.act==='concept'&&!(d.cpts||[]).length||(d.act==='off'||d.act==='huh')&&!OFFTOP.test(lo);
+  if(!free) return d; const b=BANK.classify(d.q);
+  /* «что крутим», «вокруг чего» — вращение, а не похвала «круто» */
+  if(b.c==='ack'&&SPIN.test(lo)) b.c='step';
+  const own=(d.ownW||[]).length, weak=d.act==='step'&&d.part==='any'||d.act==='concept'&&!(d.cpts||[]).length||(d.act==='off'||d.act==='huh')&&!OFFTOP.test(lo);
   const put=()=>{ const y={act:'step', part:null, bareq:!own, own:d.ownW||[], bank:+b.s.toFixed(2)}; delete d.fake; delete d.cpts; if(PARTS.indexOf(b.c)>=0) y.part=b.c; else if(b.c==='re'){ y.act='re'; y.kind=kindOf(d.q); } else if(b.c==='value'){ y.act='value'; y.part='value'; } else y.act=b.c; return Object.assign(d,y); };
   const SAFE=!own||PARTS.indexOf(b.c)>=0||d.ownW.every(w=>/^(решени|ответ|построени|чертеж)/.test(w));
   if(b.s>=0.8&&!(d.act==='step'&&d.part===b.c)&&SAFE&&!(d.act==='re'&&b.c==='re')&&!(d.act==='check')) return put();
