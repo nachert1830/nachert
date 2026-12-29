@@ -523,7 +523,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       /* реплика без предмета («а с фасада ее брать?») — подставляем предмет прошлой реплики (live/recall.js); свой ответ у talk.js — он точнее */
       try{ if(!TALK.answer({text:PII.scrub(String(inp.text).slice(0,300)), C, k, mem})){ const w=require('./live/recall').resolve(inp.text,mem); if(w) inp=Object.assign({},inp,{text:w}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     let r=phased(inp,await turn2(inp)); if(r&&r.text) r=passport(inp,parted(inp,r),mem);
-    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=othered(asked,shorted(asked,which(asked,conded(asked,worded(asked,clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again),mem),mem),mem),mem),mem); r=subjected(asked,r,mem,key); r=selfchecked(asked,r,mem,key); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
+    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=othered(asked,shorted(asked,which(asked,conded(asked,worded(asked,clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again),mem),mem),mem),mem),mem); r=subjected(asked,r,mem,key); r=selfchecked(asked,r,mem,key); r=unstuck(asked,r,mem,key); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
     return r; }
   /* первый вопрос бытовыми словами (live/words.plain → live/first.js): вторая попытка по переведённой фразе, когда прежний ответ не отвечает на вид вопроса.
      Отказ, опрос, сверка, жалоба, рассказ и ложная посылка сильнее; продолжения разговора — прежним слоям */
@@ -566,6 +566,17 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text.replace(/\s+/g,' ').trim()) return r;
       const tag=el?'igel':'other'; r.text=got.text; r.trace=Object.assign({},r.trace,{[tag]:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', [tag]:got.id}); delete r.ui.ask.yn; } return r; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  /* «застрял» (live/stuck.js): вышло не так, ошибся на шаге N, буквы и оси, дано / найти, сколько осталось, проще, защита и баллы — последним словом.
+     Отказ, опрос, сверка h/f, рассказ и поиск ошибки сильнее; не узнали вопрос — прежний ответ без изменений */
+  const simpler=new Map();
+  function unstuck(inp,r){ try{ if(inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
+      if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.mistake||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
+      const key=String(inp.sid||'anon')+'|'+LV.F.of(C).key+'|'+k, got=require('./live/stuck').match(text,C,k,{n:simpler.get(key)}); if(!got) return r;
+      const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
+      if(got.id==='simple'){ if(simpler.size>2000) simpler.clear(); simpler.set(key,(simpler.get(key)|0)+1); }
+      r.text=got.text; r.trace=Object.assign({},r.trace,{stuck:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
+      if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', stuck:got.id}); delete r.ui.ask.yn; } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* вопрос вдогонку про условие или границу шага (live/cond.js): «а если одна?», «двух хватит?», «без неё можно?» — первым делом да / нет / хватит / тогда и причина.
      Отказ, опрос, рассказ и поиск ошибки сильнее; ответ, который уже начинается прямым словом, не трогаем — кроме вердикта «Да, верно / Нет, неверно» на такой вопрос */
