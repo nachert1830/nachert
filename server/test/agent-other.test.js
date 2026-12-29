@@ -25,3 +25,32 @@ if(require.main===module&&process.argv.includes('--report')) (async()=>{ const v
   if(v) for(const r of o.concat(t)) if(!r.ok) console.log(r.x.id,r.x.t,'ш'+(r.x.k+1),r.x.q,'→',r.R.text.slice(0,150),r.miss.length?'[нет '+r.miss.join(' & ')+']':'[лишнее '+r.bad.join()+']',r.R.ask.other||'');
   if(process.argv.includes('--hold')){ console.log('отложенная',JSON.stringify(stat(await run(part(true,false))))); console.log('ловушки (отложенные)',JSON.stringify(stat(await run(part(true,true))))); }
   process.exit(0); })();
+else if(require.main===module||process.env.NODE_TEST_CONTEXT){
+  const O=require('../lib/agent/ask/live/other');
+  const tasks=[]; for(const t of 'perp fig apex figx tsph tcone ttor lsurf lsx proj pl csph esph tocyl monge'.split(' ')) for(let s=1;s<=6;s++) tasks.push([t+':'+s,{q:G.make(t,s)}]);
+  for(const d of ['ng1','ng2','ng3','ng4','ng5','ig3','ig4','ig5','ig6']) for(let v=1;v<=30;v++){ const C=S.taskOf({id:'d'+d+'v'+v}); if(C) tasks.push(['d'+d+'v'+v,C]); }
+  const Q=[...new Set(part(false,false).concat(part(false,true)).map(x=>x.q))];
+  const strip=s=>String(s||'').replace(/<[^>]+>/g,'');
+  /* что ответ утверждает о задаче → что обязано быть в её тексте */
+  const CLAIMS=[[/две фронталь|это — фронталь|это фронталь/,/фронталь/],[/горизонтальные плоскости уровня/,/горизонтальная плоскость уровня/],[/фронтальные плоскости уровня/,/фронтальная плоскость уровня/],
+    [/эксцентрические сферы/,/эксцентрическая сфера|эксцентрических/],[/оси этого цилиндра|ось этого цилиндра ⟂ π₁/,/вертикального цилиндра/],[/призмы/,/призм/i],[/параллелограмм/,/параллелограмм/],
+    [/сечение сферы — тоже окружность/,/сферы/],[/ось тора ⟂ π₂/,/Ось тора ⟂ π₂/],[/поверхности «([^»]+)»/,/поверхност/]];
+  test('все варианты ДЗ и зёрна РК3: без дыр и чисел с чертежа; названное в ответе есть в своей задаче',()=>{ let n=0; const bad=new Set();
+    for(const [id,C] of tasks){ const all=strip(C.q.cond+' '+C.q.steps.map(s=>s.title+' '+s.t).join(' '));
+      C.q.steps.forEach((_,k)=>{ for(const q of Q){ const g=O.match(q,C,k); if(!g) continue; n++;
+        if(/undefined|NaN|null|\[object|  |«»/.test(g.text)||/\d\s*мм|≈/.test(g.text)) bad.add(id+' ш'+(k+1)+' '+g.text);
+        if(g.id==='4.medium') continue;
+        for(const [say,must] of CLAIMS) if(say.test(g.text)&&!must.test(all)) bad.add(id+' ш'+(k+1)+' '+g.id+': '+g.text); } }); }
+    assert.ok(n>20000,String(n)); assert.deepEqual([...bad].slice(0,5),[]); });
+  test('ДЗ 4: посредник в ответе — тот, что назван в разборе для этой линии',()=>{ let n=0; const bad=[];
+    for(const [id,C] of tasks.filter(x=>/^dng4/.test(x[0]))) C.q.steps.forEach((s,k)=>{ const l=/Линия «([^»]+)»/.exec(strip(s.title)); if(!l) return; const g=O.match('можно тут плоскости вместо сфер',C,k); if(!g){ bad.push(id+' ш'+(k+1)+' молчит'); return; }
+      n++; const own=strip(C.q.steps[0].t).split(l[1]+' — ')[1].split(/[;.]/)[0].slice(0,8); if(g.text.indexOf(own)<0) bad.push(id+' ш'+(k+1)+' '+g.text); });
+    assert.ok(n>=180,String(n)); assert.deepEqual(bad.slice(0,5),[]); });
+  test('прежний прямой ответ не перебивается',()=>{ const C={q:G.make('csph',1)};
+    assert.equal(O.match('а меньше rmin можно',C,4,'Нет: сфера меньше Rmin не даст точек.'),null);
+    assert.equal(O.match('сколько сфер брать',C,5,'Не обязательно много. Строгого числа нет.'),null); });
+  /* Полный замер — --report. Здесь часть набора через сервер: тест должен идти быстро */
+  test('через сервер: вопросы из рабочей получают прямой ответ, на ловушках слой молчит',async()=>{
+    const work=part(false,false).filter((x,i)=>i%5===0), traps=part(false,true).filter((x,i)=>i%3===0);
+    const s=stat(await run(work)), tr=stat(await run(traps)); assert.ok(s.верно>=s.вопросов-1,'рабочая '+s.верно+'/'+s.вопросов); assert.equal(tr.верно,tr.вопросов,'ловушки '+tr.верно+'/'+tr.вопросов); });
+}
