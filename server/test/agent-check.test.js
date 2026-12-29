@@ -33,6 +33,12 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
     const s=stat(await run(part(false,false))), h=stat(await run(part(true,false))), tr=(await run(part(false,true))).concat(await run(part(true,true)));
     assert.ok(s.верно>=Math.floor(s.вопросов*0.98),'рабочая '+s.верно+'/'+s.вопросов); assert.ok(h.верно>=69,'отложенная '+h.верно+'/'+h.вопросов);
     assert.equal(stat(tr).верно,tr.length,'ловушки '+stat(tr).верно+'/'+tr.length); });
+  test('предмет вопроса: одна вершина — не середина, видимость — с точками своего варианта, ребро жёсткости — не о штриховой',()=>{
+    const M=require('../lib/agent/ask/live/selfcheck'), G=require('../lib/rk3/gen'), say=(t,s,k,q,was)=>(M.match(q,{q:G.make(t,s)},k-1,was||'')||{}).text||'';
+    assert.match(say('fig',1,5,'как проверить сторону'),/остаётся серединой/); for(const [t,s] of [['fig',2],['fig',4],['fig',5],['figx',3],['figx',4],['figx',5]]) assert.doesNotMatch(say(t,s,5,'как проверить сторону'),/серединой/,t+s);
+    assert.equal(say('lsurf',5,2,'можно ли без параллелей'),''); assert.match(say('lsurf',1,2,'можно ли без параллелей'),/^Нет/); assert.equal(say('fig',1,5,'почему не сразу'),'');
+    const S=require('../lib/agent/sites'), dz=(id,k,q,was)=>(M.match(q,S.taskOf({id}),k-1,was||'')||{}).text||'';
+    assert.match(dz('dng4v18',5,'какая часть линии невидима','Видимость меняется в точках на очерках: на π₁ — точки 5, 6.'),/точки 5, 6\.$/); assert.equal(dz('dig5v12',5,'почему ребро не штрихуют'),''); });
   test('чисел ответа нет, «верно» про невиданный чертёж не говорим',async()=>{ const R=await run(part(false,false));
     for(const r of R) if(r.R.ask.self) assert.doesNotMatch(r.R.text,/(^|[^а-яё])(верно|правильно|молодец)[.!]/i,r.x.t+' '+r.x.q); });
   test('«можно ли иначе» — да или нет первым словом',async()=>{ for(const r of await run(part(false,false).filter(x=>x.kind==='alt'))) assert.match(r.R.text,/^(Да|Нет|Можно|Нельзя|Не обязательно|Нормаль выйдет)/,r.x.t+' '+r.x.q); });

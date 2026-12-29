@@ -599,7 +599,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(got.bare&&(LV.F.of(C).steps[k].chk||[]).some(x=>x&&r.text.includes(x))) return r;
       /* паспорт ДЗ, разговор вдогонку, деталь, «какой именно», «а если» уже ответили об этом по своему варианту — их ответ точнее */
       const T=r.trace||{}, own=['hw','f2','part','igq','which','other'].some(x=>T[x]!=null);
-      if(own&&(got.kind==='alt'&&/^(Потому что|Тогда|Да|Нет|Можно|Нельзя|Не обязательно)(?![а-яё])/.test(r.text)||got.kind==='draw'&&T.which!=null||got.kind==='vis'&&/видим|штрих|закрыва/i.test(r.text)&&!/часть линии невидима/.test(r.text))) return r;
+      if(own&&(got.kind==='alt'&&/^(Потому что|Тогда|Да|Нет|Можно|Нельзя|Не обязательно)(?![а-яё])/.test(r.text)||got.kind==='draw'&&T.which!=null||got.kind==='vis'&&got.id!=='vis:out'&&/видим|штрих|закрыва/i.test(r.text)&&!/часть линии невидима/.test(r.text))) return r;
       /* «чем соединять, чем обводить»: прежний ответ уже назвал инструмент или линию */
       if(got.kind==='draw'&&(own||T.first!=null)&&/лекал|по линейке|тонк|Обводишь/.test(r.text)) return r;
       if(!passed(C,k,Math.max(0,r.rung|0))(got.text)) return r;
