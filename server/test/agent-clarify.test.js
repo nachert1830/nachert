@@ -44,7 +44,7 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
   test('кнопка и слова-ответы на переспрос: прямой ответ про выбранное; новый вопрос — обычный ответ; второй раз подряд не переспрашиваем',async()=>{
     const ask=async(...q)=>(await talk({t:'tcone',seed:1,k:1,q:['с чего тут начать'].concat(q)})).slice(1);
     for(const second of [{topic:'clr:2'},'второе','про второй','касательную']){ const R=await ask('а тут как',second), c=R[0].choices;
-      assert.ok(c.length>=2&&c.length<=3&&c.every(x=>/^clr:[1-3]$/.test(x.topic)&&x.label),JSON.stringify(c)); assert.ok(R[1].text.startsWith('Про '+c[1].label+': '),JSON.stringify(second)+' → '+R[1].text); }
+      assert.ok(c.length>=2&&c.length<=3&&c.every(x=>/^clr:[1-3]$/.test(x.topic)&&x.label),JSON.stringify(c)); assert.ok(R[1].text.startsWith(c[1].label+': '),JSON.stringify(second)+' → '+R[1].text); }
     const N=await ask('а тут как','а где точка B'); assert.ok(!N[1].ask.clar&&/B/.test(N[1].text),N[1].text);
     const T=await ask('а тут как','а это'); assert.ok(!T[1].ask.clar,T[1].text);
     const L=await ask({topic:'clr:1'}); assert.ok(L[0].text);   /* кнопка без переспроса — не ошибка */
@@ -60,4 +60,8 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
       if(got.text.length>CL.MAX) bad.push('длина '+got.text);
       for(const o of got.opts){ n++; if(/undefined|NaN|\[object|\d+([.,]\d+)?\s*(мм|°)|[=≈]\s*\d/.test(o.text)) bad.push(o.text); } });
     assert.ok(n>200,String(n)); assert.deepEqual(bad.slice(0,8),[]); });
+  test('названная точка в ответе есть — не переспрашиваем; варианты без повторов; «на глаз» — сразу нет',()=>{ const C=S.taskOf({id:'dng3v10',seed:1}), k=6, r={text:'c₅ ты строишь на этом шаге. Линии связи ⟂ x₁₄.',ui:{ask:{live:{act:'step',part:'how'}}},trace:{}};
+    assert.equal(CL.miss('c5 тоже там?',r,'откуда высоты с π₂'),null);
+    assert.match(CL.build(C,k,{kind:'yesno',q:'можно на глаз',subj:[]},'',()=>true).text,/^Нет/);
+    for(const T of G.TOPICS){ const q=G.make(T.id,1); q.steps.forEach((_,j)=>{ const ids=CL.build({q},j,{kind:'vague',q:'а это',subj:[]},'',()=>true).opts.map(o=>o.id); assert.ok(!(ids.includes('plane')&&ids.includes('tplane')),T.id+' '+ids); }); } });
 }

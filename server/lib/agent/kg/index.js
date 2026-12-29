@@ -78,7 +78,9 @@ const kcOf=id=>{ const n=node(id); return n&&n.kc_id&&node(n.kc_id).kc?n.kc_id:n
 const kcSet=ids=>[...new Set(ids.map(kcOf).filter(Boolean))].sort();
 function stepKCs(st){ const es=out(st).filter(e=>(e.type==='requires'&&node(e.to).type!=='steptype')||e.type==='uses_method'||e.type==='uses_op');
   if(es.some(e=>e.rule==='topic-mention')) return []; return kcSet(es.map(e=>e.to)); }
-const textKCs=t=>kcSet(graph().hits(t));
+/* граф неизменен — один и тот же текст разбираем один раз */
+const tcache=new Map();
+const textKCs=t=>{ const k=String(t); let v=tcache.get(k); if(!v){ if(tcache.size>=4000) tcache.clear(); tcache.set(k,v=kcSet(graph().hits(t))); } return v.slice(); };
 const union=arrs=>[...new Set([].concat(...arrs))].sort();
 const inter=arrs=>arrs.length?arrs.reduce((a,b)=>a.filter(x=>b.includes(x))):[];
 const stepsOf=topic=>inn(topic,'part_of').map(e=>e.from).filter(id=>node(id).type==='steptype');
@@ -117,8 +119,9 @@ const qcache=new Map();
 function qmatrix(ref){ if(qcache.has(ref)) return qcache.get(ref).slice(); const r=resolve(ref);
   const q=!r?[]:union([r.kcs||[]].concat((r.steps||[]).map(stepKCs))); qcache.set(ref,q); return q.slice(); }
 /* ошибки шага: typical_error шагов ref (у навыка подготовки и шага варианта своих шагов в графе нет — []) */
-function errorsOf(ref){ const r=resolve(ref); if(!r||!r.steps) return [];
-  return [...new Set([].concat(...r.steps.map(st=>out(st,'typical_error').map(e=>e.to))))].sort(); }
+const ecache=new Map();
+function errorsOf(ref){ const key=String(ref); if(ecache.has(key)) return ecache.get(key).slice(); const r=resolve(ref);
+  const v=!r||!r.steps?[]:[...new Set([].concat(...r.steps.map(st=>out(st,'typical_error').map(e=>e.to))))].sort(); if(ecache.size>=4000) ecache.clear(); ecache.set(key,v); return v.slice(); }
 /* предпосылки KC: requires между KC (правило kc-order — из устойчивого порядка шагов генератора), транзитивно */
 function kcPrerequisites(kc){ return prerequisites(kc).filter(id=>{ const n=node(id); return n&&n.kc; }); }
 

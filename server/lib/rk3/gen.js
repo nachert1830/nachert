@@ -67,7 +67,7 @@ const SF={
   /* полусфера: верхняя половина сферы, основание — плоскость z = O.z (на π₁, если O на оси x) */
   hem:(O,R)=>({k:'hem',O,R,f:p=>dist(p,O)-R,in:p=>p[2]>=O[2]-1e-6,ax:Z}),
   cone:(O,R,Hc)=>({k:'cone',O,R,Hc,T:add(O,[0,0,Hc]),f:p=>Math.hypot(p[0]-O[0],p[1]-O[1])-R*(O[2]+Hc-p[2])/Hc,in:p=>p[2]>=O[2]-1e-6&&p[2]<=O[2]+Hc+1e-6,ax:Z}),
-  cyl:(Q,d,r,t0,t1)=>{ d=unit(d); return {k:'cyl',Q,d,r,t0,t1,f:p=>{ const w=sub(p,Q), t=dot(w,d); return len(sub(w,mul(d,t)))-r; },in:p=>{ const t=dot(sub(p,Q),d); return t>=t0-1e-6&&t<=t1+1e-6; },ax:d}; },
+  cyl:(Q,d,r,t0,t1)=>{ d=unit(d); return {k:'cyl',Q,d,r,t0,t1,f:p=>{ const x=p[0]-Q[0], y=p[1]-Q[1], z=p[2]-Q[2], t=x*d[0]+y*d[1]+z*d[2]; return Math.hypot(x-d[0]*t,y-d[1]*t,z-d[2]*t)-r; },in:p=>{ const t=dot(sub(p,Q),d); return t>=t0-1e-6&&t<=t1+1e-6; },ax:d}; },
   tor:(C,d,R,r)=>{ d=unit(d); return {k:'tor',C,d,R,r,f:p=>{ const w=sub(p,C), h=dot(w,d), rho=len(sub(w,mul(d,h))); return Math.hypot(rho-R,h)-r; },in:()=>true,ax:d}; },
   /* «лимон» — часть тора (тор с пересекающейся осью): дуга радиуса r, центр которой на d по другую сторону оси (d < r),
      вращается вокруг вертикали через C; основание — z = C.z, вершина острая. В билете — «тор» */
@@ -92,11 +92,13 @@ function rhoAt(s,z){ if(s.k==='spd') return 0; if(s.k==='sph'||s.k==='hem') retu
 /* градиент — разностями: наружная нормаль */
 function grad(s,p){ const e=1e-4; return unit([s.f(add(p,[e,0,0]))-s.f(add(p,[-e,0,0])),s.f(add(p,[0,e,0]))-s.f(add(p,[0,-e,0])),s.f(add(p,[0,0,e]))-s.f(add(p,[0,0,-e]))]); }
 /* параметризация поверхности, по которой идём при поиске линии пересечения: u — по кругу (0..1), v — вдоль образующей */
-function param(s){
+function param(s){ const g=param0(s); if(g&&!g.at) g.at=u=>v=>g.P(u,v); return g; }
+/* at(u) — та же P(u, ·) при постоянном u: косинус и синус считаются один раз, числа те же до последнего знака */
+function param0(s){
   if(s.k==='cyl'){ const d=s.d, e1=unit(Math.abs(d[2])>.9?cross(d,[1,0,0]):cross(d,Z)), e2=cross(d,e1);
-    return {P:(u,v)=>add(add(s.Q,mul(d,v)),add(mul(e1,s.r*Math.cos(2*PI*u)),mul(e2,s.r*Math.sin(2*PI*u)))),v0:s.t0,v1:s.t1}; }
-  if(s.k==='cone') return {P:(u,v)=>{ const k=1-v/s.Hc; return [s.O[0]+s.R*k*Math.cos(2*PI*u),s.O[1]+s.R*k*Math.sin(2*PI*u),s.O[2]+v]; },v0:0,v1:s.Hc};
-  if(s.k==='sph'||s.k==='hem') return {P:(u,v)=>{ const rr=Math.sqrt(Math.max(0,s.R*s.R-v*v)); return [s.O[0]+rr*Math.cos(2*PI*u),s.O[1]+rr*Math.sin(2*PI*u),s.O[2]+v]; },v0:s.k==='hem'?0:-s.R,v1:s.R};
+    return {P:(u,v)=>add(add(s.Q,mul(d,v)),add(mul(e1,s.r*Math.cos(2*PI*u)),mul(e2,s.r*Math.sin(2*PI*u)))),at:u=>{ const Q=s.Q, k=add(mul(e1,s.r*Math.cos(2*PI*u)),mul(e2,s.r*Math.sin(2*PI*u))); return v=>[Q[0]+d[0]*v+k[0],Q[1]+d[1]*v+k[1],Q[2]+d[2]*v+k[2]]; },v0:s.t0,v1:s.t1}; }
+  if(s.k==='cone') return {P:(u,v)=>{ const k=1-v/s.Hc; return [s.O[0]+s.R*k*Math.cos(2*PI*u),s.O[1]+s.R*k*Math.sin(2*PI*u),s.O[2]+v]; },at:u=>{ const c=Math.cos(2*PI*u), n=Math.sin(2*PI*u); return v=>{ const k=1-v/s.Hc; return [s.O[0]+s.R*k*c,s.O[1]+s.R*k*n,s.O[2]+v]; }; },v0:0,v1:s.Hc};
+  if(s.k==='sph'||s.k==='hem') return {P:(u,v)=>{ const rr=Math.sqrt(Math.max(0,s.R*s.R-v*v)); return [s.O[0]+rr*Math.cos(2*PI*u),s.O[1]+rr*Math.sin(2*PI*u),s.O[2]+v]; },at:u=>{ const c=Math.cos(2*PI*u), n=Math.sin(2*PI*u); return v=>{ const rr=Math.sqrt(Math.max(0,s.R*s.R-v*v)); return [s.O[0]+rr*c,s.O[1]+rr*n,s.O[2]+v]; }; },v0:s.k==='hem'?0:-s.R,v1:s.R};
   if(s.k==='lem') return {P:(u,v)=>{ const rr=rhoAt(s,v); return [s.C[0]+rr*Math.cos(2*PI*u),s.C[1]+rr*Math.sin(2*PI*u),v]; },v0:s.C[2],v1:s.top};
   /* тор с осью ⟂ π₂ (y): окружность центров в плоскости y = C.y; v — внешняя половина образующей */
   if(s.k==='tor'&&Math.abs(s.d[1])>.999) return {P:(u,v)=>{ const rr=s.R+s.r*Math.cos(v); return [s.C[0]+rr*Math.cos(2*PI*u),s.C[1]+s.r*Math.sin(v),s.C[2]+rr*Math.sin(2*PI*u)]; },v0:-PI/2,v1:PI/2};
@@ -118,7 +120,7 @@ function roots(fn,a,b,n){ const out=[]; let x0=a, f0=fn(a);
 /* линия пересечения: идём по u поверхности A, на каждом шаге — корни по v уравнения B; точки сшиваются в ветви по близости,
    концы ветвей, сошедшиеся в точке поворота, склеиваются. Результат — ломаные (3D) */
 function trace(A,B,o){ o=o||{}; const pa=param(A), nu=o.nu||480, nv=o.nv||160, rows=[];
-  for(let i=0;i<=nu;i++){ const u=i/nu; rows.push(roots(v=>B.f(pa.P(u,v)),pa.v0,pa.v1,nv).map(v=>pa.P(u,v)).filter(p=>B.in(p)&&A.in(p))); }
+  for(let i=0;i<=nu;i++){ const at=pa.at(i/nu); rows.push(roots(v=>B.f(at(v)),pa.v0,pa.v1,nv).map(at).filter(p=>B.in(p)&&A.in(p))); }
   return heal(A,B,link(rows,o.gap||3.5,o.join||4)); }
 /* 09.12 (жалоба: красная линия В идёт кусками). Обход по u теряет точки у поворотов кривой (там она идёт поперёк u): соседние
    корни расходятся дальше порога склейки, и ветвь рвётся на куски с зазорами. heal продолжает каждый открытый конец шагом

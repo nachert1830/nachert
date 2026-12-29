@@ -5,7 +5,13 @@
 const fs=require('fs'), path=require('path');
 /* составной ключ (h, r): журнал входов и таблицы агента — журнал событий, журнал памяти, индексы (lib/agent/store.js) */
 const COMPOSITE=new Set(['loginlog','ag_ev','ag_mem_log','ag_ix','ag_snap']);
-const clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
+/* копия по правилам JSON (undefined и функции выпадают, в массиве — null; даты и прочее с toJSON — через JSON), без строки посередине */
+const bad=t=>t==='undefined'||t==='function'||t==='symbol';
+function copy(v){ if(v===null) return null; const t=typeof v; if(t==='string'||t==='boolean') return v; if(t==='number') return Number.isFinite(v)?(v===0?0:v):null;
+  if(t!=='object') return JSON.parse(JSON.stringify(v)); if(Array.isArray(v)){ const a=new Array(v.length); for(let i=0;i<v.length;i++) a[i]=bad(typeof v[i])?null:copy(v[i]); return a; }
+  const p=Object.getPrototypeOf(v); if(p!==Object.prototype&&p!==null||typeof v.toJSON==='function') return JSON.parse(JSON.stringify(v));
+  const o={}; for(const k of Object.keys(v)){ const x=v[k]; if(bad(typeof x)) continue; if(k==='__proto__') return JSON.parse(JSON.stringify(v)); o[k]=copy(x); } return o; }
+const clone=v=>v==null?v:copy(v);
 function memoryStore(file){
   let db={};
   if(file&&fs.existsSync(file)){ try{ db=JSON.parse(fs.readFileSync(file,'utf8')); }catch(e){ db={}; } }

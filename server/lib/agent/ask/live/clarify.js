@@ -68,6 +68,10 @@ const SIGN={perp:/⟂|под прямым|90°?/, angle:/∠|°|под прям�
   plane:/[σγφ]|π/, tplane:/[σγφτ]|\(h, ?f\)/, line:/⟂|∥/, ax:/(?<![a-z])i[₁₂]/, circ:/дуг/, leg:/δ[yz]|гипотенуз/, nat:/натуральн|без искажения/, hyp:/δ[yz]|катет/, depth:/δy|расстояни\S* от оси/, height:/δz|линией связи/};
 /* буква или номер точки, названные в вопросе: B, M″, 3′ */
 const LABEL=/(?<![A-Za-zА-Яа-яё0-9])([A-ZΓΣΦ][₀-₉]*[′″‴]*|\d[′″‴]+)(?![A-Za-zА-Яа-яё0-9])/g;
+/* «c5», «к1» строчными и без индекса — та же буква, что c₅, K₁ в ответе */
+const SUBS='₀₁₂₃₄₅₆₇₈₉', LAT={а:'a',в:'b',с:'c',е:'e',к:'k',м:'m',о:'o',р:'p',х:'x',т:'t',н:'h'};
+const flat=s=>low(s).replace(/[₀-₉]/g,x=>SUBS.indexOf(x)).replace(/[авсекморхтн]/g,x=>LAT[x]).replace(/[′″‴]/g,'');
+const sameLabel=(q,t)=>{ const L=q.split(' ').filter(x=>/^[а-яa-z]\d$/.test(x)); if(!L.length) return false; const T=' '+flat(t).replace(/[^a-zа-я0-9]+/g,' ')+' '; return L.some(x=>T.indexOf(' '+flat(x)+' ')>=0); };
 const labelsIn=s=>(String(s).match(LABEL)||[]).map(x=>x.replace(/[′″‴]/g,''));
 
 /* ── вид вопроса ── */
@@ -108,6 +112,7 @@ function miss(text,r,prev){ const q=HW.norm(text); if(!q||q.split(' ').length>9|
   if(!prev) return null;   /* только вопрос вдогонку: на первом вопросе разговора прежний ответ по шагу уместнее (бенчмарк речи) */
   const unclear=vague(q); if(aimed(r,unclear)||r.ui.ask.dialog==='claim-unsure'||unclear&&(r.trace.talk2||r.ui.ask.dialog==='subject'||r.ui.ask.dialog==='retell')||!generic(r)&&!(unclear&&r.ui.ask.live&&r.ui.ask.live.act==='huh')) return null;
   if(unclear) return {kind:'vague', q, subj:[]};
+  if(sameLabel(q,r.text)) return null;   /* точка из вопроса в ответе названа */
   const t=String(r.text||'').replace(/^(Давай проще\.|Давай по-другому\.|Скажу по-другому\.)\s*/,''), T=low(t);
   const subj=subjectsIn(q);
   const hard=strong(r)||process.env.CLAR_ALL==='1';
@@ -135,20 +140,22 @@ function sayAbout(list,re,kind){ let best=null, score=-1; list.forEach((s,i)=>{ 
 function options(C,k,m,prev,pass){ let list=sentences(C,k);
   const back=/на шаге (\d+)/.exec(prev||''); if(back&&+back[1]-1!==k&&C.q.steps[+back[1]-1]) list=list.concat(sentences(C,+back[1]-1));   /* прошлый ответ пересказывал другой шаг — предмет может быть там */
   if(!list.length) return [];
-  const step=low(list.map(x=>x.t).join(' ')), before=low(prev), wanted=[].concat(...m.subj.map(s=>KIN[s]||[s]));
-  const rank=s=>{ const at=step.search(s.re); return (wanted.indexOf(s.id)>=0?0:before&&s.re.test(before)?1000:2000)+at; };
+  const step=low(list.map(x=>x.t).join(' ')), before=low(prev), asked=low(m.lq), wanted=[].concat(...m.subj.map(s=>KIN[s]||[s]));
+  const rank=s=>{ const at=step.search(s.re); return (wanted.indexOf(s.id)>=0?0:asked&&s.re.test(asked)?500:before&&s.re.test(before)?1000:2000)+at; };
   const cand=SUBJ.filter(s=>s.re.test(step)).sort((a,b)=>rank(a)-rank(b));
   const out=[];
   for(const s of cand){ if(out.length>=3) break;
-    if(out.some(o=>o.label===s.label||(o.id[0]==='r'&&s.id==='rad'))) continue;
+    if(out.some(o=>o.label===s.label||(o.id[0]==='r'&&s.id==='rad')||[o.id,s.id].sort().join()==='plane,tplane')) continue;
     const t=sayAbout(list,s.re,m.kind); if(!t||out.some(o=>o.said===t)) continue;
     const text='Про '+s.label+': '+t; if(!pass(text)) continue;
     out.push({id:s.id, label:s.label, said:t, text}); }
-  return out.length>=2?out:[]; }
+  /* студент назвал предмет, а его среди вариантов нет — переспрос был бы мимо */
+  return out.length>=2&&(!m.subj.length||out.some(o=>wanted.indexOf(o.id)>=0))?out:[]; }
 function question(opts){ if(!opts.length) return 'Не понял вопрос. Напиши, про какую точку или линию этого шага ты спрашиваешь.';
   const make=o=>'Не понял, о чём именно. Ты '+o.map(x=>'про '+x.label).reduce((a,x,i)=>i?a+(i===o.length-1?' или ':', ')+x:x,'')+'?';
   let o=opts; while(o.length>2&&make(o).length>MAX) o=o.slice(0,-1); return make(o); }
-function build(C,k,m,prev,pass){ let opts=options(C,k,m,prev,pass); let text=question(opts); while(opts.length>2&&text.indexOf(opts[opts.length-1].label)<0) opts=opts.slice(0,-1); return {text, opts}; }
+function build(C,k,m,prev,pass){ if(/(^| )(на глаз|от руки|примерно)( |$)/.test(m.q)&&/(^| )(можно|нельзя|хватит)( |$)/.test(m.q)) return {text:'Нет: на глаз нельзя, только построением — иначе точка не ляжет на место.', opts:[], direct:true};
+  let opts=options(C,k,m,prev,pass); let text=question(opts); while(opts.length>2&&text.indexOf(opts[opts.length-1].label)<0) opts=opts.slice(0,-1); return {text, opts}; }
 
 /* ── ответ на переспрос ── */
 const ORD=[/^(1|перв\S*)$/,/^(2|втор\S*)$/,/^(3|трет\S*)$/];

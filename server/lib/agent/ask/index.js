@@ -379,12 +379,12 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   const CL=require('./live/clarify'), pending=CL.store(now);
   const passed=(C,k,rung)=>t=>{ const g=L.guard(t,Object.assign({},L.permit(C,k,rung,{mode:'try'}),{hidden:[]}),{}); return !!g.text&&g.text.replace(/\s+/g,' ').trim()===t; };
   function clarified(inp,r,mem,again){ try{ if(!inp.sid||again||!r.text) return r; const C=inp.C, k=inp.k|0, text=PII.scrub(String(inp.text).slice(0,300)); if(LV.K.hf(text)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
-      const prev=mem?mem.L.map(x=>x.q+' '+x.a).slice(-1)[0]:'', m=CL.miss(text,r,prev); if(!m) return r;
+      const prev=mem?mem.L.map(x=>x.q+' '+x.a).slice(-1)[0]:'', m=CL.miss(text,r,prev); if(!m) return r; m.lq=mem&&mem.L.length?mem.L[mem.L.length-1].q:'';
       const got=CL.build(C,k,m,prev,passed(C,k,Math.max(0,r.rung|0))), key=LV.F.of(C).key+'|'+k;
-      if(!got.opts.length&&m.kind!=='vague') return r;   /* предмет назван, а предложить нечего — прежний ответ лучше пустого переспроса */
-      pending.put(String(inp.sid),key,{opts:got.opts});
+      if(!got.opts.length&&!got.direct&&m.kind!=='vague') return r;   /* предмет назван, а предложить нечего — прежний ответ лучше пустого переспроса */
+      if(!got.direct) pending.put(String(inp.sid),key,{opts:got.opts});
       r.text=got.text; r.trace=Object.assign({},r.trace,{clar:m.kind}); LV.keep(String(inp.sid),key,got.text);
-      if(r.ui){ r.ui.text=got.text; r.ui.choices=got.opts.length?got.opts.map((o,i)=>({topic:'clr:'+(i+1), label:o.label})):null; r.ui.show=null; r.ui.site=null; r.ui.hl=[]; r.ui.ask=Object.assign({},r.ui.ask,{do:'clarify', clar:{kind:m.kind, n:got.opts.length}}); } return r; }
+      if(r.ui){ r.ui.text=got.text; r.ui.choices=got.opts.length?got.opts.map((o,i)=>({topic:'clr:'+(i+1), label:'Про '+o.label})):null; r.ui.show=null; r.ui.site=null; r.ui.hl=[]; r.ui.ask=Object.assign({},r.ui.ask,got.direct?{do:'build', direct:1}:{do:'clarify', clar:{kind:m.kind, n:got.opts.length}}); } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   async function pickedTurn(inp,p,i){ const C=inp.C, k=inp.k|0, sid=String(inp.sid), o0=p.opts[i], F=X.facts(C,k), cx=await ctxOf(inp.sid,C,k,F), rung=Math.max(0,cx.prev), key=LV.F.of(C).key+'|'+k;
     if(!passed(C,k,rung)(o0.text)) return null;
