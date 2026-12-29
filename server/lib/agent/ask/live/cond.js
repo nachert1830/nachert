@@ -18,7 +18,7 @@ function flags(q0,prev){ /* кириллическая буква точки п�
     both:t(/(^| )(обе|оба|обоих|обеих|обеими)( |$)/),
     must:t(/обязательн|необходим|(^| )(надо|нужно|нужна|нужен|нужны)( |$)/),
     always:t(/всегда|(^| )только( |$)|всякий раз|каждый раз|бывает/),
-    more:t(/чем (\S+ )?(больше|чаще|гуще|точнее|плотнее)/),
+    more:t(/чем (\S+ )?(больше|чаще|гуще|точнее|плотнее)|(больше|чаще|гуще) (лучше|точнее)/),
     enough:t(/хватит|достаточно|(^| )мало( |$)|хватает/),
     all:t(/(^| )(вся|все|всю|целиком|везде|всех|всегда)( |$)/),
     hid:t(/невидим/),
@@ -33,10 +33,31 @@ function flags(q0,prev){ /* кириллическая буква точки п�
     t(/посередин|заново|как попало|где угодно|то есть|(^| )не( |$)|строить|отдельно|нельзя|бывают|ровно/);
   return f; }
 
+/* ответ должен быть про то, о чём спросили: «обе нужны?» — про обе, «прямой угол?» — про угол, «без неё?» — про предмет прошлого вопроса. Иначе молчим: прежний ответ честнее */
+const STEMS=/^(зачем|почему|какая|какой|какие|какую|нужн|строит|найти|наход|провод|провес|здесь|такое|чего|делат|сколь|брать|взять|куда|откуд|где|потом|после|еще|тут|там|это|как|что|для|над|или|она|они|его|можно|лежит|будет|этот|этой|точки|точка|точку)/;
+function fits(f,a,C){ const q=f.q, has=re=>re.test(q), say=re=>re.test(a);
+  if(has(/(^| )(как|где|чем|как(ой|ая|ое|ие|им|ую)|куда|откуда|сколько)( |$)/)&&!f.iff&&!f.why&&!has(/(как|где|куда|как(ой|ая|ую|ие)) (попало|угодно)|чем (\S+ )?(больше|чаще|гуще|плотнее)/)) return false;
+  if(has(/прям\S* уго?л|под прям/)&&!say(/прям\S* уг|⟂|перпендикуляр|90/i)) return false;
+  if((f.both&&!has(/проекц|вид(ах|ов)/)||f.always&&has(/(^| )(две|два)( |$)/))&&!say(/(^|[^а-яё])(обе|оба|обоих|две|два|двух|четыр\S*|одн[аоу]\S*)(?![а-яё])/i)) return false;
+  if(has(/точ(к|ек)/)&&(f.all||f.one||f.both)&&!say(/точ(к|ек)/i)) return false;
+  if(has(/снаружи|видн/)&&!say(/видн|видим|штрих|закры|засл/i)) return false;
+  if(f.hid&&!say(/невидим|штрих|сплошн/i)) return false;
+  if(f.other&&has(/проекц|фасад|план|π/)&&!f.can&&!f.rev&&!say(/проекц|π[₁₂]|фасад|план|эллипс|[′″]/i)) return false;
+  if(say(/по линии связи|линии связи не обойтись/)&&(f.both||f.all||!f.about(/связ|перен|проекц|фасад|план|π[12]|(^| )k( |$)|вторую/)&&f.without)) return false;
+  if(say(/^Нет, не обязательно посередине/)&&!f.about(/середин/)) return false;
+  if(say(/годится и горизонтально-проецирующая/)&&(f.both||has(/(^| )(две|два)( |$)/))) return false;
+  if(f.without&&has(/без (нее|него|них|этого|этой|ней)/)){ const w=(f.prev||'').split(' ').filter(x=>x.length>2&&!STEMS.test(x)).map(x=>x.slice(0,4)), A=a.toLowerCase().replace(/ё/g,'е');
+    if(w.length&&!w.some(x=>A.indexOf(x)>=0)&&!q.split(' ').some(x=>x.length>4&&!STEMS.test(x)&&!/^(обойт|обойд|никак|обяза|нельз)/.test(x)&&A.indexOf(x.slice(0,4))>=0)&&!(/фрон|гори/.test(w.join(' '))&&/h и f/.test(a))) return false; }
+  return true; }
+
 function match(text,C,k,was,answered){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return null; const raw=String(text||''); if(raw.length>160||CLAIM.test(raw)) return null;
   const q=HW.norm(raw); if(!q||q.split(' ').length>13||SKIP.test(q)) return null;
-  const f=flags(q,was?HW.norm(was):''); f.said=String(answered||''); if(!f.gate) return null;
+  const prev=was?HW.norm(was):'', f=flags(q,prev); f.prev=prev; f.said=String(answered||''); if(!f.gate) return null;
   const T=F3.keyOf(C)?F3:F4.keyOf(C)?F4:F2, got=T.bounds(C,k,f); if(!got) return null;
-  const x=typeof got.text==='object'?Object.assign({},got,got.text):got; return {id:x.id||'c', text:x.text, over:!!x.over}; }
+  const x=typeof got.text==='object'?Object.assign({},got,got.text):got; if(!x.text||!fits(f,x.text,C)) return null; let t=x.text;
+  if(f.both) t=t.replace(/^Нет, (откладывают в обе)/,'Да, $1');
+  if(/^Да, любую/.test(t)&&(f.must||f.always)) t=t.replace(/^Да, любую/,'Нет, годится любая');
+  if(/Rmin/.test(t)&&!/R\s*min|Rₘᵢₙ/.test(C.q.steps.map(s=>String(s.t||'').replace(/<[^>]+>/g,'')).join(' '))) t=t.replace(/, но только между Rmin и Rmax, и много не обязательно/,', но много не обязательно');
+  return /Rmin/.test(t)&&!/R\s*min|Rₘᵢₙ/.test(C.q.steps.map(s=>String(s.t||'').replace(/<[^>]+>/g,'')).join(' '))?null:{id:x.id||'c', text:t, over:!!x.over}; }
 
 module.exports={match, flags};

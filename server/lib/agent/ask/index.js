@@ -428,8 +428,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       const d4=HW.keyOf(C)==='4', last=hwTalk.get(key), tail=d4&&last&&!last.shade&&Date.now()-last.at<9e5&&(HW.BARE.test(HW.norm(text))||/^\s*(а|и) /i.test(text))?last:null, late=d4&&mem&&last&&last.shade&&Date.now()-last.at<9e5&&/^\s*(а|и) /i.test(text)?last:null;   /* ДЗ 4: вдогонку — по предмету прошлого ответа паспорта */
       const nobody=d4&&a.premise&&/^Сферы в твоей задаче нет/.test(r.text);   /* «сфера зачем» на шаге с плоскостями: паспорт говорит, какой посредник вместо неё */
       const fine=!LV.K.hf(text)&&!(d4&&(a.do==='refuse'&&!nobody||/(-?\d+([.,]\d+)?[;\s]+){2}-?\d+|[xyz]\s*=\s*-?\d/i.test(text)))&&(!/(^|[^а-яё])(норм|ок|верно|правильно)\s*\?*$/i.test(text)||d4&&/ветв|замкн|разомкн|куска/i.test(text))&&!a.quiz&&(!a.premise||nobody)&&a.retell==null&&!(r.trace&&(r.trace.retell||r.trace.quiz||r.trace.mind))&&(!/^(Да|Нет), (не)?верно/.test(r.text)||tail&&/^\s*(а|и) (\S+ )?\S+\s*\??$/i.test(text))?HW.match(text,C,k,tail||late):null, exact=!!(fine&&/^x\./.test(fine.id)&&(!d4||nobody||fine.hard&&(a.whatif==null||a.whatif==='d4-count'||/^(Не обязательно|Можно, но)/.test(r.text)&&/почему|зачем/i.test(text)&&!/нельзя|обязательно|только/i.test(text))||late&&fine.id===late.id&&a.symptom==null||(/\.(?!bug$)[a-z]+$/.test(fine.id)?lost4(r):tail&&!aimed(a)||vague4(inp,r))));   /* уточнение, на которое есть точный ответ (live/hw3.js) */
-      const say=got=>{ 
-      const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return drop();
+      const say=got=>{ const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return drop();
         if(inp.sid){ if(hwTalk.size>2000) hwTalk.clear(); hwTalk.set(key,Object.assign({at:Date.now()},got)); }
         r.text=got.text; r.trace=Object.assign({},r.trace,{hw:got.id}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
         if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent, hw:got.id}); } return r; };
@@ -559,8 +558,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(e){ r.text=e; r.trace=Object.assign({},r.trace,{talk2:'edge'}); LV.keep(String(inp.sid||'anon'),key,e); if(r.ui){ r.ui.text=e; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:'check', talk:'edge', yn:true}); } return null; }
     if(!mem||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.fact||a.retell!=null||LV.K.hf(text)) return null;
     const C=inp.C, k=inp.k|0, got=TALK.answer({text, C, k, mem}); if(!got){ fresh(inp,r,mem,text,key); return null; }
-    
-      const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text.replace(/\s+/g,' ').trim()) return null;
+    const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text.replace(/\s+/g,' ').trim()) return null;
     if(mem.L.some(x=>x.a===got.text)){ fresh(inp,r,mem,text,key); return got.topic; }   /* то же слово в слово не повторяем */
     r.text=got.text; r.trace=Object.assign({},r.trace,{talk2:got.topic||1}); LV.keep(String(inp.sid||'anon'),key,got.text);
     if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', talk:got.topic||'t'}); }

@@ -34,4 +34,9 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
     const s=stat(await run(part(false,false))), h=stat(await run(part(true,false))), tr=(await run(part(false,true))).concat(await run(part(true,true)));
     assert.ok(s.верно>=Math.floor(s.разговоров*0.92),'рабочая '+s.верно+'/'+s.разговоров); assert.ok(h.верно>=Math.floor(h.разговоров*0.75),'отложенная '+h.верно+'/'+h.разговоров);
     assert.equal(s.неверных,0); assert.equal(h.неверных,0); assert.ok(stat(tr).верно>=Math.floor(tr.length*0.96),'ловушки '+stat(tr).верно+'/'+tr.length); });
+  test('ответ про условие — про то, о чём спросили',async()=>{ const last=async(t,k,...q)=>{ const R=await talk({t,k,q}); return R[R.length-1].text; };
+    assert.match(await last('dng5v9',5,'что невидимо','а снаружи конуса вся видна?'),/^Нет, не обязательно вся/);
+    assert.match(await last('dng1v1',1,'где высота','а без линии связи?'),/^Нет/); assert.doesNotMatch(await last('dng1v9',1,'зачем эта высота','а без нее никак'),/^Да, только по линии связи/);
+    assert.match(await last('fig',4,'сколько откладывать','обе вершины сразу?'),/^Да, откладывают в обе/); assert.doesNotMatch(await last('perp',1,'где точки','всегда прямой угол?'),/горизонтально-проецирующая/);
+    assert.match(await last('dng5v5',2,'что дают точки на основании','одной хватит?'),/^Нет, нужны обе точки/); });
 }
