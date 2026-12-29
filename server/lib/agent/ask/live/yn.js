@@ -192,7 +192,10 @@ const dzText=src=>String(src||'').replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆
   .replace(/(?<![A-Za-z_])([A-Z])([0-9])(?![A-Za-z0-9])/g,(m,a,n)=>' pt_'+a.toLowerCase()+n+' ');
 
 /* реплика → тройка {ent, rel, val, amb, view, neg, flags} | null */
-function parse(src,x){ let s=prep(x?dzText(src):src); const ent=[], vals=[], amb=[], flags={}; let view=null, views=new Set(), neg=0;
+/* одну реплику разбирают несколько слоёв подряд и на каждом шаге — держим последние разборы (их только читают) */
+const seen=new Map();
+function parse(src,x){ const key=(x||'')+'|'+src; if(seen.has(key)) return seen.get(key); const u=parse0(src,x); if(seen.size>=400) seen.clear(); seen.set(key,u); return u; }
+function parse0(src,x){ let s=prep(x?dzText(src):src); const ent=[], vals=[], amb=[], flags={}; let view=null, views=new Set(), neg=0;
   for(const [id,re] of x==='ig'?IGCOMPILED:x?XCOMPILED:COMPILED) s=s.replace(re,m=>{ const kind=id[0], v=id.slice(1), w=m.trim(); if(/_v1$/.test(w)&&w!=='_v1') views.add(1); if(/_v2$/.test(w)&&w!=='_v2') views.add(2);
     if(kind==='~'){ if(v==='neg') neg++; else flags[v]=true; }
     else if(kind==='¶') views.add(+v);

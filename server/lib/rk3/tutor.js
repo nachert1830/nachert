@@ -53,13 +53,16 @@ function rk2Of(x){ const id=String(x&&x.id||''), T=RK2.topics.find(t=>t.id===id)
   /* пробный РК2: условие студента со своими числами — только как текст его задачи (без разметки, ≤240 знаков); решения сервер не знает */
   const cond=x.x===true&&typeof x.cond==='string'?x.cond.replace(/<[^>]*>/g,' ').replace(/[\u0000-\u001f\[\]{}<>`]/g,' ').replace(/\s+/g,' ').trim().slice(0,240):'';
   return {kind:'rk2',id,T2:T,t:x.x===true?null:t,j:x.x===true?-1:j,q:x.x===true?{cond:T.asks[0]||T.t,steps:[],given:[]}:q,exam:x.x===true,cond}; }
+/* одна и та же задача за разговор спрашивается десятки раз, а построение стоит до 45 мс: держим последние (задача дальше только читается) */
+const KEEP=48, made=new Map();
+function kept(key,build){ let v=made.get(key); if(v){ made.delete(key); made.set(key,v); return v; } v=build(); if(v){ made.set(key,v); if(made.size>KEEP) made.delete(made.keys().next().value); } return v; }
 function taskOf(b){ if(b.rk2&&typeof b.rk2==='object') return rk2Of(b.rk2);
   const tk=b.ticket&&typeof b.ticket==='object'?b.ticket:null;
   if(tk){ const seed=parseInt(tk.seed,10); if(!(seed>=1&&seed<=99999)) return null; const L=String(tk.L||''); if(!/^[АБВ]$/.test(L)) return null;
-    const qs=GEN.ticket(seed), q=qs.find(x=>x.L===L); if(!q) return null;
+    const qs=kept('ticket|'+seed,()=>GEN.ticket(seed)), q=qs.find(x=>x.L===L); if(!q) return null;
     return {kind:'ticket',q,T:GEN.TOP(q.type),L,open:tk.open===true,qs,free:false}; }
   const id=String(b.id||''), T=GEN.TOP(id); if(!T) return null; const seed=parseInt(b.seed,10); if(!(seed>=1&&seed<=99999)) return null;
-  const q=GEN.make(id,seed,b.hard===true||b.hard===1||b.hard==='1'); if(!q) return null;
+  const hard=b.hard===true||b.hard===1||b.hard==='1', q=kept(id+'|'+seed+'|'+hard,()=>GEN.make(id,seed,hard)); if(!q) return null;
   return {kind:'topic',q,T,id}; }
 function qsText(id,q){ const Q=GEN.QS[id]||{}, V=x=>typeof x==='function'?x(q):x, L=[];
   const nm={pre:'вопрос перед разбором',why:'вопрос «почему так?»',fin:'«найди ошибку» в конце'};
