@@ -68,7 +68,9 @@ function textFacts(T){ const out=[]; const re=new RegExp('('+TOK+') ?(⟂|∥) ?
 const base=s=>s.replace(/[′″α-ω]/g,''), prOf=s=>/″/.test(s)?'″':/′/.test(s)?'′':'';
 /* h и f одноимённы своим отрезкам AD, AE не считаются: берём только названное в тексте */
 function fromText(T,X,Y,p){ const F=textFacts(T); for(let i=F.length-1;i>=0;i--){ const f=F[i], a=base(f.a), b=base(f.b), pf=prOf(f.a)||prOf(f.b);
-    if(!(a===X&&b===Y||a===Y&&b===X)) continue; if(p&&pf&&pf!==p) continue; return f.rel; }
+    if(!(a===X&&b===Y||a===Y&&b===X)) continue; if(p&&pf&&pf!==p) continue;
+    /* «нормаль параллельна x» без проекции: факт «n″ ∥ x» — только про фасад. Про h и f так и говорят («горизонталь параллельна x») */
+    if(!p&&pf&&(X==='x'||Y==='x')&&!/^[hf]$/.test(X==='x'?Y:X)) continue; return f.rel; }
   return ''; }
 
 /* ═ чертёж РК3: нарисованные точки и отрезки ═ */
@@ -138,7 +140,7 @@ function truth(P,C,T){ const R=P.rel; let O=P.objs.filter(o=>o.t!=='angle'&&o.t!
     if(rkp&&L&&(a==='12'||b==='12')){ if(R==='par') return verdict(false,'прямая 12 должна пересечь прямую '+L+': в этой точке и берётся основание перпендикуляра.','Проверь точки 1 и 2 — каждая на своей линии уровня — и проведи прямую 12 заново.'); if(R==='coin'&&p) return verdict(p==='″',p==='″'?'на фасаде прямая 12 идёт по '+L+'″.':'на плане прямая 12 пересекает '+L+'′, а не идёт по ней.','Проверь точки 1 и 2 и проведи прямую заново.'); return null; }
     if(!D||R==='level') return null;
     const got=(p?[p]:['′','″']).map(w=>{ const s=segOn(D,X,w), t=segOn(D,Y,w); return s&&t?lines(s,t):null; }).filter(g=>g!=null);
-    if(!got.length||got.includes('')||!p&&got.length<2&&!(a==='x'||b==='x')) return null;
+    if(!got.length||got.includes('')||!p&&got.length<2) return null;
     const hit=g=>R==='par'?g==='par':R==='perp'?g==='perp':g==='same', miss=got.every(g=>!hit(g));
     if(got.every(hit)) return verdict(true,'на чертеже это так.','Перепроведи по угольнику.');
     return miss?verdict(false,R==='par'?'параллельными '+pair(X,Y)+' здесь не получаются.':R==='perp'?'прямого угла между '+pair(X,Y)+' здесь нет.':'сливаться '+pair(X,Y)+' не должны.','Построй эту линию заново через свои точки.'):null; }
@@ -164,9 +166,11 @@ function sameAs(P,say){ const s=parse(String(say).replace(/[^A-Za-zА-Яа-яЁ�
     return s.objs.some(x=>(FAMILY[o.t]||[o.t]).includes(x.t)); }); }
 
 function judge(q,C,k,cur,T){ const P=parse(q), things=P.objs.filter(o=>o.t!=='angle'), none={v:'none', rel:!!P.rel, P};
-  if(P.left.length){ /* непонятые слова: хвалить можно, только если они из самой проверки */
+  if(P.left.length&&!(cur&&cur.obj&&!P.rel&&P.left.every(w=>cur.obj.test(w)))){ /* непонятые слова: хвалить можно, только если они из самой проверки */
     const has=cur?flat(cur.say):''; if(!P.left.every(w=>w.length>3&&has.indexOf(w.slice(0,Math.max(4,w.length-2)))>=0)) return none; }
   const t=things.length?truth(P,C,T):null;
+  /* «высоты норм» без всякого отношения, и это слова самой проверки — тот же предмет */
+  if(!t&&!P.rel&&!P.neg&&cur&&cur.obj&&things.length){ const words=flat(q).split(' ').filter(w=>w&&!GEN.test(w)); if(words.length&&words.every(w=>cur.obj.test(w)||cur.obj.test(' '+w))) return {v:'same', P}; }
   if(t&&!t.ok) return {v:'false', why:t.why, fix:t.fix, P};
   if(cur&&sameAs(P,cur.say)) return {v:'same', P};
   return t?{v:'true', P}:Object.assign(none,{named:things.length>0}); }
