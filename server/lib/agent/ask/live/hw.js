@@ -189,19 +189,22 @@ function yesNo(q,got){ if(!got) return got; const m=/^(Да|Нет)([,:]) /.exec
   return Object.assign({},got,{text:t}); }
 function match(text,C,k,prev){ const q=norm(text), got=yesNo(q,find(text,C,k,prev)); return got&&got.asp==='check'&&!/^(Проверь|Да|Нет|Верно)/.test(got.text)?Object.assign({},got,{text:'Проверь себя: '+got.text}):got; }
 function find(text,C,k,prev){ const R=roleOf(C,k); if(!R) return null; const q=norm(text); if(!q||q.length>140) return null;
+  if(/^x\./.test(R.id)&&(/соосн/.test(q)&&/пересека/.test(q)||/(зашл|вышл|вылез)\S* (\S+ )?(внутрь|за )/.test(q))) return null;   /* вопрос по предмету и жалоба — не про посредник */
   if(SKIP.test(q)||DEF.test(q)&&!/конец лини|конц\S* лини/.test(q)&&!(prev&&/след/.test(q))||/^(ок|окей|понял\S*|понятно|ясно|ага|угу|да|нет|спасибо\S*|спс|хорошо|ладно|готово|дальше|привет|пока)( |$)/.test(q)&&!/почему|зачем|как|что|где|куда|а /.test(q)) return null;
   if(TOLD.test(q)&&!/почему|зачем|откуда|как(?![а-я])|какой|какая|сколько|что|где|куда|можно/.test(q)) return null;
   const asp=aspects(q), bare=BARE.test(q), got=(id,a,t,f)=>({id, asp:a, text:t, f:f||{}, role:R.id});
   const follow=()=>{ if(!prev||prev.role!==R.id) return null; for(const a of asp) if(prev.f[a]) return got(prev.id,a,prev.f[a],prev.f); return null; };
   /* спросили «почему / зачем», а запись отвечает «где / как» — берём её же причину */
-  const why=e=>/(^| )(почему|зачем|для чего|отчего)( |$)/.test(q)&&e[2]&&e[2].why&&!/потому|поэтому|чтобы|нуж(ен|на|но|ны)|ведь|затем|тогда|раз /i.test(e[1])?e[2].why:e[1];
+  const why=e=>/^x\./.test(R.id)&&/(^| )(где|как|какие|сколько) .*(и|а) (почему|зачем)( |$)/.test(q)&&e[2]&&e[2].why&&e[2].why!==e[1]?e[1]+' '+e[2].why:/(^| )(почему|зачем|для чего|отчего)( |$)/.test(q)&&e[2]&&e[2].why&&!/потому|поэтому|чтобы|нуж(ен|на|но|ны)|ведь|затем|тогда|раз /i.test(e[1])?e[2].why:e[1];
   const val=v=>typeof v==='function'?v(q):v;   /* ДЗ 4: ответ зависит от названного тела или проекции */
-  const own=()=>{ for(const [i,e] of (R.r||[]).entries()) if(e[0].test(q)){ const f=e[2]&&Object.fromEntries(Object.entries(e[2]).map(([a,v])=>[a,val(v)])); return got(R.id+'.'+i,asp[0]||'own',why([e[0],val(e[1]),f]),f); } return null; };
+  const own=()=>{ for(const [i,e] of (R.r||[]).entries()) if(e[0].test(q)){ const f=e[2]&&Object.fromEntries(Object.entries(e[2]).map(([a,v])=>[a,val(v)])); return Object.assign(got(R.id+'.'+i,asp[0]||'own',why([e[0],val(e[1]),f]),f),{hard:!!e[3]}); } return null; };
   /* голое «почему так», «как это сделать», «а как проверить» без предмета и без прошлого нашего ответа — прежний ответ фактами самого шага */
   const more=()=>{ for(const [i,e] of require('./hw3')(keyOf(C),C,k,R.id).entries()) if(e[1]&&e[0].test(q)) return got('x.'+R.id+'.'+i,asp[0]||'own',e[1],e[2]); return null; };
   const vague=!q.split(' ').some(w=>!/^(а|и|ну|так|это|эту|этот|тут|здесь|то|же|вообще|почему|зачем|как|откуда|взялось|взялся|сделать|делать|проверить|себя|нужно|надо|его|ее)$/.test(w));
   const gen=()=>{ if(!vague) for(const a of asp) if(R[a]) return got(R.id+'.'+a,a,R[a],genF(R)); return null; };
   const m3=more(); if(m3) return m3;
+  if(prev&&R.body&&prev.role===R.id&&/^(а|и) ((на|для|у|с|по) )?(наклонн\S+ |усеч\S+ )?[а-я]+$/.test(q)){ const t=R.body(q,prev.f.rad); if(t) return Object.assign(got(R.id+'.body','own',t,prev.f),{hard:true}); }
+  if(prev&&R.body!==undefined&&/^(а|и) (почему|зачем|как|откуда)( (это|так|там|тут|здесь|понять|определить|узнать|именно|столько))+$/.test(q)){ const t=follow(); if(t) return t; }
   if(bare) return follow()||own()||gen();
   /* «вышло криво», эллипс, проверка — вид вопроса важнее предмета */
   const first=asp.find(a=>(a==='bug'||a==='ellipse'||a==='alt')&&R[a]); if(first) return got(R.id+'.'+first,first,R[first],genF(R));
