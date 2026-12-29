@@ -47,7 +47,7 @@ function igAct(C,j){ const st=C.q.steps[j]; if(!st) return null; const t=strip(s
   return 'перенеси точки элемента «'+t+'»: высоту с главного вида, глубину от оси с вида сверху, затем соедини — видимое сплошной, невидимое штриховой.'; }
 const nextTitle=(C,j)=>C.q.steps[j]?strip(C.q.steps[j].title):'';
 
-function next(raw,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]||String(raw).length>90) return null; const t=norm(raw); if(SKIP.test(t)) return null; if(!NEXT.test(t)||!DONE.test(t)) return null; const steps=C.q.steps, ig=!!(C.site&&/^ig[3-6]$/.test(C.site.d));
+function next(raw,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]||String(raw).length>90) return null; const t=norm(raw); if(SKIP.test(t)||t.split(' ').length>10) return null; if(!NEXT.test(t)||!DONE.test(t)) return null; const steps=C.q.steps, ig=!!(C.site&&/^ig[3-6]$/.test(C.site.d));
   const own=s=>strip(s.title)+' '+(howOf(s).join(' '))+' '+strip(s.t), M=marks(t), W=words(t);
   if(ig){ const cur=steps[k], title=norm(cur.title), mine=W.filter(w=>new RegExp(w).test(title)), prev=W.length&&!mine.length&&steps.slice(0,k).some(s=>W.some(w=>new RegExp(w).test(norm(s.title))));
     const general=/(^| )(это|этот|эти|все|шаг|элемент|точки|его|ее)( |$)/.test(t)||!W.length;
@@ -56,8 +56,9 @@ function next(raw,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]||String(raw).leng
   const how=howOf(steps[k]); if(!how.length) return null;
   const earlier=steps.slice(0,k).map(own).join(' '), here=own(steps[k]);
   const old=(M.length||W.length)&&M.every(m=>hasMark(earlier,m))&&W.every(w=>new RegExp(w).test(norm(earlier)));
-  const after=i=>{ if(i+1<how.length) return {id:'next.how', text:'Дальше по этому шагу: '+how[i+1]}; const n=howOf(steps[k+1]).slice(0,2);
-    return n.length?{id:'next.step', text:'Этот шаг на этом заканчивается. Следующее действие: '+n.join(' ')}:null; };
+  /* действия следующего шага ещё закрыты лестницей — не пересказываем их */
+  const after=i=>i+1<how.length?{id:'next.how', text:'Дальше по этому шагу: '+how[i+1]}
+    :{id:'next.step', text:'Действия этого шага на этом закончились: сверь чертёж кнопкой «Сверить» и открывай следующий шаг.'};
   for(const [said,in_] of VERB) if(said.test(t)){ const i=how.map((h,i)=>in_.test(h)&&M.every(m=>hasMark(h,m))?i:-1).filter(i=>i>=0).pop(); if(i!=null) return after(i); }
   if(old) return {id:'next.begin', text:'Дальше по этому шагу: '+how.slice(0,2).join(' ')};
   if(!M.length&&!W.length&&!/(^| )(это|этот|все|шаг)( |$)/.test(t)) return null;
@@ -93,8 +94,8 @@ const prims=e=>e.F.prims.map((p,i)=>({p, s:p.t==='hp'?null:span(p), end:(e.F.end
 /* высота: по долям габарита. flat — у тела есть плоские грани снизу и сверху */
 function heightOf(z,B){ const H=B.z[1]-B.z[0], a=Math.max(0,(z[0]-B.z[0])/H), b=Math.min(1,(z[1]-B.z[0])/H), bot=B.flat?'нижней грани':'самого низа', top=B.flat?'верхней грани':'самого верха';
   if(a<0.02&&b>0.98) return 'по всей высоте — от '+bot+' до '+(B.flat?'верхней':'самого верха');
-  if(a<0.02) return 'внизу: от '+bot+' '+(b<0.4?'на небольшую высоту, ниже середины':b<=0.6?'до середины высоты':'вверх выше середины, но не до верха');
-  if(b>0.98) return 'вверху: от '+top+' вниз '+(a>0.6?'неглубоко, не доходя до середины':a>=0.4?'до середины высоты':'ниже середины, но не до низа');
+  if(a<0.02) return 'снизу: от '+bot+' '+(b<0.4?'на небольшую высоту, ниже середины':b<=0.6?'до середины высоты':'вверх выше середины, но не до верха');
+  if(b>0.98) return 'сверху: от '+top+' вниз '+(a>0.6?'неглубоко, не доходя до середины':a>=0.4?'до середины высоты':'ниже середины, но не до низа');
   const m=(a+b)/2; return (Math.abs(m-0.5)<0.1?'посередине по высоте':m<0.5?'в нижней половине':'в верхней половине')+', не доходя ни до низа, ни до верха'; }
 /* глубина: на виде слева передняя сторона — справа от оси */
 function depthOf(y,B){ const full=y[0]<=B.y[0]+0.5&&y[1]>=B.y[1]-0.5, f=B.flat?'передней грани':'переднего края', r=B.flat?'задней грани':'заднего края'; if(full) return 'во всю глубину детали — от '+r+' до '+f;
@@ -125,9 +126,11 @@ const eaten=(e,X)=>!!X&&X.P.feats.some(F=>F!==e.F&&F.kind==='sub'&&(F.ends||[]).
 function openings(e){ const O=prims(e).map(x=>opening(x.end)); if(!O.length||O.some(o=>!o)||uniq(O.map(o=>o.kind+o.axis)).length>1) return null;
   return {through:O[0].axis, blind:O[0].kind==='blind', open:uniq([].concat(...O.map(o=>o.open)))}; }
 const THRU={x:'насквозь слева направо', y:'насквозь спереди назад', z:'насквозь сверху донизу'};
+/* концы доходят до граней всей детали; иначе один из них — в вырезе или на уступе */
+const spans=(e,X,a)=>{ const B=box(X); return prims(e).every(p=>p.s&&p.s[a]&&p.s[a][0]<=B[a][0]+0.7&&p.s[a][1]>=B[a][1]-0.7); };
 const gender=e=>PLURAL(e)?3:/отверсти/i.test(e.name)?2:/^(Выемка|Сферическая полость)/.test(e.name)?1:0;
 const G=(e,f)=>f[gender(e)], PRON=['он','она','оно','они'];
-function thruText(e,X){ if(e.F.kind!=='sub') return null; const o=openings(e); if(!o) return null; if(o.through) return THRU[o.through]; if(o.blind&&eaten(e,X)) return null;
+function thruText(e,X){ if(e.F.kind!=='sub') return null; const o=openings(e); if(!o) return null; if(o.through) return spans(e,X,o.through)?THRU[o.through]:'насквозь: проходит весь материал на своём пути'; if(o.blind&&eaten(e,X)) return null;
   const no='не '+G(e,['сквозной','сквозная','сквозное','сквозные'])+': ', opn=G(e,['открыт','открыта','открыто','открыты']);
   if(o.blind) return no+(o.open.length?opn+' '+list(o.open)+', а дно — внутри детали':'дно внутри детали, наружу прямо не '+G(e,['выходит','выходит','выходит','выходят']));
   return o.open.length?no+list(o.open)+' '+G(e,['выходит','выходит','выходит','выходят'])+' наружу, а другим концом — в соседнюю полость':null; }
@@ -146,7 +149,7 @@ function shapeL(e,X){ const P=prims(e), T=uniq(P.map(x=>x.p.t)); if(e.F.prims.so
 
 /* ── ответы об элементе ── */
 function whereL(e,X){ const B=box(X), h=where(e,B,'z',heightOf), d=where(e,B,'y',depthOf); if(!h) return null;
-  const v=vis(e,'L'), o=e.F.kind==='sub'?openings(e):null, hor=o&&o.through==='y'?'насквозь, от передней поверхности до задней':d?d.join(' и '):''; return Name(e)+' на виде слева — '+two(h)+(hor?'; по горизонтали '+hor:'')+'.'+(v?' Линии там '+VIS[v]+'.':''); }
+  const v=vis(e,'L'), o=e.F.kind==='sub'?openings(e):null, hor=o&&o.through==='y'&&spans(e,X,'y')?'насквозь, от передней поверхности до задней':d?d.join(' и '):''; return Name(e)+' на виде слева — '+two(h)+(hor?'; по горизонтали '+hor:'')+'.'+(v?' Линии там '+VIS[v]+'.':''); }
 function whereF(e,X){ const B=box(X), h=where(e,B,'z',heightOf), s=where(e,B,'x',(x)=>sideOf(x)); if(!h||!s) return null; return Name(e)+' на главном виде — '+list(s)+', '+two(h)+'.'; }
 function whereT(e,X){ const B=box(X), s=where(e,B,'x',x=>sideOf(x)), d=where(e,B,'y',y=>Math.abs(y[0]+y[1])<1.5?'на горизонтальной оси':y[0]+y[1]<0?'ниже оси (спереди)':'выше оси (сзади)'); if(!s||!d) return null; return Name(e)+' на виде сверху — '+list(s)+' по ширине, '+list(d)+'.'; }
 function describe(e,X){ const B=box(X), h=where(e,B,'z',heightOf), s=where(e,B,'x',x=>sideOf(x)); if(!h) return null;
@@ -187,7 +190,7 @@ const whyAA='Секущая плоскость А–А горизонтальн�
 function whole(X){ const B=box(X);
   if(X.d==='ig4'){ const a=X.C.q.steps.find(s=>/^Анализ/.test(strip(s.title))), m=a&&/Тело:? ([^—]+?)— габарит/.exec(strip([].concat(a.x&&a.x.how||[]).join(' '))), n=a&&/Вырез K — (\S+)/.exec(strip([].concat(a.x&&a.x.how||[]).join(' ')));
     if(!m||!n) return null; return {id:'whole', text:'Представь так: тело — '+low(m[1].trim())+', а из него спереди назад насквозь выбран вырез K — '+n[1]+' на главном виде.'}; }
-  const E=X.E; if(!E.length) return null; const place=e=>{ const h=where(e,B,'z',heightOf); if(!h||h.length>1) return ''; return /^внизу/.test(h[0])?' снизу':/^вверху/.test(h[0])?' сверху':/^по всей/.test(h[0])?' во всю высоту':' посередине по высоте'; };
+  const E=X.E; if(!E.length) return null; const place=e=>{ const h=where(e,B,'z',heightOf); if(!h||h.length>1) return ''; return /^снизу/.test(h[0])?' снизу':/^сверху/.test(h[0])?' сверху':/^по всей/.test(h[0])?' во всю высоту':' посередине по высоте'; };
   const add=uniq(E.filter(e=>e.F.kind!=='sub'&&!e.F.rib).map(e=>said(e)+place(e))), sub=uniq(E.filter(e=>e.F.kind==='sub').map(e=>{ const o=openings(e); return said(e)+place(e)+(o&&o.through?' (насквозь)':''); }));
   if(!add.length) return null;
   return {id:'whole', text:'Представь по частям. Тело: '+list(add.slice(0,5))+'.'+(sub.length?' Из него вырезано: '+list(sub.slice(0,6))+'.':'')}; }
@@ -242,7 +245,7 @@ function match(text,C,k){ if(!C||!C.q||!C.q.steps||!C.q.steps[k]) return null; c
   const th=/насквозь|сквозн/.test(q), hid=/штрихов|не видн|невидим/.test(q), sees=/видно|видны|виден|видн[аоы] /.test(q)||/видн\S* (слева|на виде)/.test(q);
   if(/внутри детали/.test(q)&&e.F.kind!=='sub') return {id:'el.outer', text:'Нет, это наружная часть детали: '+said(e)+' — само тело, а не пустота в нём.'};
   /* сквозное ли */
-  if(th&&!/(^| )(где|почему|какой|как) /.test(q)){ const x=thruText(e,X); if(!x) return null; const yes=/^насквозь/.test(x), sent=Name(e)+' — '+x+'.';
+  if(th&&!/(^| )(где|почему|какой|какая|какое|какие|как|или)( |$)/.test(q)){ const x=thruText(e,X); if(!x) return null; const yes=/^насквозь/.test(x), sent=Name(e)+' — '+x+'.';
     return {id:'el.thru', text:(yes?'Да: ':'Нет: ')+low(sent)}; }
   const dim=/(^| )(какой|какая|какие|какую)( \S+)? (ширин|высот|глубин)|откуда (\S+ )?(взять|брать|снять|снимать|берется|берут)|глубин\S* откуда|откуда глубин/.test(q);
   if(dim){ if(/ширин/.test(q)){ if(view==='T'||view==='F'||!view&&/^Вид сверху/.test(X.head)) return {id:'el.wt', text:'Ширины на виде сверху берут с главного вида вертикальными линиями связи.'}; if(!view&&!X.cur) return null; return {id:'el.width', text:widthL(e,X)}; }

@@ -556,7 +556,8 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
      сверка, рассказ, поиск ошибки и жалоба сильнее */
   function othered(inp,r,mem){ try{ if(inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       /* «построил … что дальше»: «Да, всё верно» про невиданный чертёж заменяем следующим действием; «Нет, …» из рассказа — оставляем */
-      const nx=a.do!=='refuse'&&!/^Нет(?![а-яё])/.test(r.text)&&!a.quiz&&!(r.trace&&r.trace.quiz)&&require('./live/igel').next(text,C,k);
+      /* разбор рассказа («Нет, …», «Верно: … а вот про …») и готовое «Дальше шаг N» оставляем */
+      let nx=a.do!=='refuse'&&!/^(Нет|Верно)(?![а-яё])/.test(r.text)&&!a.quiz&&!(r.trace&&r.trace.quiz)&&require('./live/igel').next(text,C,k); if(nx&&nx.id==='next.step'&&/^Дальше /.test(r.text)) return r;
       if(!nx&&(LV.K.hf(text)||a.quiz||a.mistake||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text))) return r;
       /* деталь ДЗ 3–6 и «построил … что дальше» (live/igel.js): ответ по элементу своего варианта сильнее общей фразы */
       const el=nx||(a.do==='refuse'||a.intent==='answer'?null:require('./live/igel').match(text,C,k)), got=el||require('./live/other').match(text,C,k,r.text); if(!got||r.text===got.text||mem&&mem.L.some(x=>x.a===got.text)) return r;
