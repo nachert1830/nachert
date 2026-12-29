@@ -479,7 +479,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       mem=mem||{L:[{q:'',a:''}]}; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.retell!=null||a.mistake||a.symptom!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
       if(/^x\./.test(r.trace&&r.trace.hw||'')) return r;   /* точный ответ паспорта на это уточнение (live/hw3.js) сильнее */
-      if(/^(Да|Нет), (не)?верно/.test(r.text)||/(^| )то есть( |$)/i.test(text)) return r;   /* вердикт по сказанному студентом не перебиваем */
+      if(/^(Да|Нет), (не)?верно/.test(r.text)&&!/^(а )?(она|он|они|эта точка) (\S+ )?(двига|крут|вращ|стоит)\S*[ ?]*$/i.test(text)||/(^| )то есть( |$)/i.test(text)) return r;   /* вердикт по сказанному студентом не перебиваем */
       const F=require('./live/follow2'), got=F.match(text,C,k,mem); if(!got||F.direct(r.text,got,text)) return r;
       const g=L.guard(got.text,Object.assign({},L.permit(C,k,Math.max(0,r.rung|0),{mode:'try'}),{hidden:[]}),{}); if(!g.text||g.text.replace(/\s+/g,' ').trim()!==got.text) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{f2:got.id}); LV.keep(String(inp.sid||'anon'),LV.F.of(C).key+'|'+k,got.text);
