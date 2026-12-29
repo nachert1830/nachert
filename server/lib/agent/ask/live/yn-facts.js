@@ -4,6 +4,7 @@
      значения — 'circle !seg': верные и заведомо неверные (с «!»); проекции — '1', '2', '4', '-' (пространственное: проекция не названа), '*' (на любой);
      пометки — all (верно «всегда»), only (верно «только»), both (верно про «обе»). Чисел в тексте нет. Моделей нет. */
 'use strict';
+const F0=require('./facts');
 function add(out,keys,vals,views,t,o){ const focus=keys[0]==='*', K=(focus?keys.slice(1):keys).split('|').map(s=>s.split(' ').filter(Boolean)).filter(k=>k.length), V=vals.split(' ').filter(Boolean);
   const Y=V.filter(v=>v[0]!=='!'); if(Y.includes('ph')||Y.includes('pf')) Y.push('flat');
   out.push(Object.assign({keys:K, focus, yes:Y, no:V.filter(v=>v[0]==='!').map(v=>v.slice(1)), views:views.split(' ').join(''), t},o||{})); }
@@ -25,10 +26,10 @@ const RK3=[
   [/Две прямые одной плоскости пересекаются: их общая точка — ([A-Z]) = ([ab]) ∩ Γ/,(a,m)=>{ const R=m[1].toLowerCase(), L=m[2];
     a('pt_'+R+' '+L,'on','-',`Точка ${m[1]} лежит на прямой ${L} и в плоскости Γ.`); a('a'+R+' '+L,'perp','-',`A${m[1]} перпендикулярна ${L}: точка ${m[1]} лежит в плоскости Γ, а Γ перпендикулярна ${L}.`); }],
   /* explain.plane[3]: «натуральную длину даёт прямоугольный треугольник на π₁: катет — проекция, второй — Δz» */
-  [/отрезок общего положения/,(a,m,now)=>{ const S=now?'*':'', T='Натуральную длину находят прямоугольным треугольником на плане: один катет — проекция отрезка, второй — разность высот концов (Δz).';
+  [/отрезок общего положения/,(a,m,now,x,cond,q)=>{ const S=now?'*':'', T='Натуральную длину находят прямоугольным треугольником на плане: один катет — проекция отрезка, второй — разность высот концов (Δz).';
     /* отрезок — тот, что назван на этом шаге («Натуральная длина AM»): в равнобедренном треугольнике AB — сторона и бывает почти горизонталью */
     const one=(/Натуральная длина (A[A-Z])(?![A-Z])/.exec(m.input)||[])[1], seg=one?one.toLowerCase():'ad|ak|am|ab|ao', legs=one?'leg|leg '+seg:'leg|leg ad|leg ak|leg am|leg ab|leg ao';
-    a(S+seg,'rtri','- 1',T); a(S+seg,'!rtri','2',T); a(seg,'distort !true','1 2','Это отрезок общего положения: обе его проекции короче самого отрезка.'); a(S+legs,'dz !dy','- 1',T); }],
+    a(S+seg,'rtri','- 1',T); a(S+seg,'!rtri','2',T); const nr=F0.nearLevel(q); if(nr) a(seg,'distort !true',String(3-nr),F0.NEAR[nr]); else a(seg,'distort !true','1 2','Это отрезок общего положения: обе его проекции короче самого отрезка.'); a(S+legs,'dz !dy','- 1',T); }],
   /* explain.figEnd: sqD/rhomb/sq — «диагонали делятся точкой пересечения пополам»; ромб — диагонали перпендикулярны (layOff.rule) */
   [/диагонали (ромба|квадрата) делятся|Ромб: диагонали/,(a,m,now,x)=>{ a('diag|diag rhomb','half','-','Диагонали пересекаются и делятся пополам.');
     a('diag|diag rhomb','perp !par','-','Диагонали перпендикулярны и делятся пополам.'); }],
@@ -530,7 +531,7 @@ function of(C,k){ const s=C&&C.site; const key=(s?s.d+'.'+s.n:C.q.type+'.'+C.q.s
   else if(s&&!SITE[s.d]){}
   else if(s){ if(s.d==='wb-ng') wb(out,+s.n,k); else { const vs=require('../../../tutor/pack').variant(s.d,s.n); if(vs&&vs.steps[k]) dz4(out,vs,k); } }
   else for(let j=0;j<=k&&j<C.q.steps.length;j++){ const st=C.q.steps[j], x=st.x||{}, input=[x.goal,st.t,x.why].filter(Boolean).join(' \n ');
-    for(const [re,fn] of RK3){ const m=re.exec(input); if(!m) continue; fn((keys,vals,views,t,o)=>{ const now=j===k; add(out,!now&&keys[0]==='*'?keys.slice(1):keys,vals,views,t,o); out[out.length-1].now=now; },m,j===k,x,String(C.q.cond||'').toLowerCase()); } }
+    for(const [re,fn] of RK3){ const m=re.exec(input); if(!m) continue; fn((keys,vals,views,t,o)=>{ const now=j===k; add(out,!now&&keys[0]==='*'?keys.slice(1):keys,vals,views,t,o); out[out.length-1].now=now; },m,j===k,x,String(C.q.cond||'').toLowerCase(),C.q); } }
   try{ acts(out,C,k); }catch(e){}
   if(memo.size>600) memo.clear(); memo.set(key,out); return out; }
 module.exports={of, add, NEWDZ};

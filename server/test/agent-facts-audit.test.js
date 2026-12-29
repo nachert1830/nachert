@@ -12,6 +12,7 @@ const dz=(d,n)=>all.filter(C=>C.site&&C.site.d===d&&(!n||n.includes(+C.site.n)))
 const rk=t=>all.filter(C=>C.q&&C.q.type===t);
 const say=(table,re,text)=>(t,id,x)=>t===table&&re.test(id)?Object.assign({},x,{text}):x;
 const FAKES=[
+  ['«общее положение» там, где отрезок почти параллелен π₂', all.filter(C=>C.id==='apex'&&C.q.seed===34), say('whatif',/^r-len-ruler$/,'Отрезок общего положения: обе его проекции короче самого отрезка.')],
   ['две параллели там, где тор один', rk('pl'), say('symptom',/^p-two-circ$/,'У тора на одном уровне две параллели — внешняя и внутренняя.')],
   ['выше-ниже у фронтального посредника', dz('ng4'), say('whatif',/^d4-anywhere$/,'Брать можно где угодно: выше и ниже них общих точек нет.')],
   ['B и C симметричны у квадрата', rk('apex'), say('whatif',/^r-swap$/,'B и C симметричны относительно середины основания: поменяешь их местами — фигура та же.')],

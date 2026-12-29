@@ -142,11 +142,13 @@ function edgesSeen(V,ax){ const faces=[0,1,2,3].map(o=>{ const f=[0,1,2,3].filte
   for(let i=0;i<4;i++) for(let j=i+1;j<4;j++) if(!faces.some(f=>f.seen&&f.f.includes(i)&&f.f.includes(j))) return false; return true; }
 
 /* ── задачи ── */
-const RK3_PER=3, RK3_SEEDS=40;
+/* --wide — по 25 билетов каждого вида (полторы минуты); RARE — редкие билеты, найденные так: отрезок почти параллелен плоскости проекций */
+const WIDE=process.argv.includes('--wide'), RK3_PER=WIDE?25:3, RK3_SEEDS=WIDE?500:40, RARE=[['apex',34],['apex',351],['figx',201]];
 let tasksMemo=null;
 function tasks(){ if(tasksMemo) return tasksMemo; const out=[];
   for(const d of ['ng1','ng2','ng3','ng4','ng5','ig3','ig4','ig5','ig6']) for(let n=1;n<=30;n++){ const C=SITES.taskOf({id:'d'+d+'v'+n, seed:1}); if(C) out.push(C); }
   for(const t of GEN.TOPICS){ const have={}; for(let s=1;s<=RK3_SEEDS;s++){ const q=GEN.make(t.id,s); if(!q) continue; const k=q.type+':'+(q.kind||'')+':'+(q.view||''); if((have[k]=(have[k]||0)+1)<=RK3_PER) out.push({id:t.id, q}); } }
+  for(const [t,s] of RARE){ const q=GEN.make(t,s); if(q) out.push({id:t, q}); }
   return tasksMemo=out; }
 
 /* ── реплики, на которых записи показывают все свои тексты ── */

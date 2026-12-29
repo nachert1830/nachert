@@ -59,4 +59,10 @@ function site(C){ const P=require('../../../tutor/pack'), d=C.site.d, n=C.site.n
     return {j, title, goal, why:why.length?why:goal, chk, err, short:sh.length?sh:goal, how:rest.filter(x=>!/^(Проверка|Независимая проверка|Расч[её]т)/.test(x)), objs, rec:rec?rec[1]:'', ask:idea.filter(isAsk)}; });
   return {site:true, steps, mis, hot:K.hot}; }
 
-module.exports={of, sents, strip, low, dot, cap, tidy, words, NUM, num, RX_LAB};
+/* РК3: отрезок AD / AM / AK изредка почти параллелен плоскости проекций (рядом 0,2 мм) — «общее положение» по тексту шага, а на чертеже уже натуральная величина.
+   → 2 (почти ∥ π₂), 1 (почти ∥ π₁) или 0 */
+function nearLevel(q){ const m=q&&q.meta||{}, A=m.A||(q&&q.coords||{}).A, D=m.D||m.K||m.M; if(!A||!D||[...A,...D].some(x=>!Number.isFinite(x))) return 0;
+  const d=D.map((x,i)=>x-A[i]), L=Math.hypot(...d); return !L?0:Math.abs(d[1])<0.03*L?2:Math.abs(d[2])<0.03*L?1:0; }
+const NEAR={2:'В этом билете отрезок почти параллелен π₂: на фасаде он уже почти в натуральную величину, а на плане заметно короче.', 1:'В этом билете отрезок почти параллелен π₁: на плане он уже почти в натуральную величину, а на фасаде заметно короче.'};
+
+module.exports={nearLevel, NEAR, of, sents, strip, low, dot, cap, tidy, words, NUM, num, RX_LAB};
