@@ -241,6 +241,7 @@ function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, w
   if(was===text) return null;
   const q=low(o.text);
   /* спросили о действии («соединять», «циркулем»), а в ответе сетки его нет */
+  if(o.C.site&&/друг(ой|ом) (проекци|вид)/.test(q)) return null;   /* «а на другой проекции» — это ведут прежние слои */
   if(o.C.site&&[/соедин/,/циркул/,/штрих/,/получается/].some(v=>v.test(q)&&!v.test(low(text)))) return null;
   if(/^(Про [а-я]|Это шаг \d+, до него|Бывает\.)/.test(was)) return null;   /* выбранное из переспроса; вопрос о будущем шаге */
   if(/^(Да|Нет|Можно|Нельзя)(?![а-яё])/.test(was)&&!/^p[12]$|^to$|^how$|^where$/.test(g.kind)) return null;
@@ -252,11 +253,15 @@ function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, w
   if(sents(was).length===1&&was.length<90&&parse(o.text).words.map(fix).some(x=>x.length>5&&!FILL.test(x)&&!VERB.test(x)&&flat(was).split(' ').slice(0,3).join(' ').indexOf(x.slice(0,x.length-3))>=0)) return null;
   if(g.kind==='vis'&&/видн|видим/i.test(was)) return null;
   if(g.kind==='count'&&(sents(was).slice(0,2).some(t=>/(^|[^а-яё])(одн[аоу]|один|два|две|три|четыре|пять|\d+)(?![а-яё\d″′])/i.test(t))||/отклад|отлож|мер[ия]/.test(q))) return null;   /* число уже названо; «сколько откладывать» — о длине */
-  if(/мер[ия]/.test(q)&&!/ от |^от |сними|радиус/i.test(text)) return null;
+  if(/(^|[^а-яё])мер[ия]/.test(q)&&!/ от |^от |сними|радиус/i.test(text)) return null;
   /* «куда ее вести» о предмете из разговора, а прежний ответ его даже не называет — нить потеряна */
-  const lost=o.lost||(o.said||[]).length>0&&LOST.test(was)||/^(Не понял|Не уверен|Наверняка не скажу|Такого понятия)|не по курсу/.test(was)||(o.said||[]).indexOf(was)>=0||strayed(o,g,was);
+  const lost=o.lost||(o.said||[]).length>0&&LOST.test(was)||/^(Не понял|Не уверен|Наверняка не скажу|Такого понятия)|не по курсу/.test(was)||(o.said||[]).indexOf(was)>=0||strayed(o,g,was)
+    /* ДЗ 3: прежний ответ про другую ось (на шаге строят x₄₅, а речь о x₁₄) */
+    ||!!o.C.site&&/x₄₅/.test(text)&&/x₁₄/.test(was)&&!/x₄₅/.test(was)&&/ос[ьи]/.test(q);
   /* в ДЗ повтор объяснения на «почему» — всё равно объяснение */
   if(o.C.site&&/^why/.test(g.kind)&&/потому|поэтому/i.test(sents(was)[0]||'')) return null;
+  /* ДЗ: «а как это сделать» без названного предмета — о шаге целиком, это прежним слоям и после переспроса */
+  if(o.C.site&&g.kind==='how'){ const P=parse(o.text,true); if(!P.letters.length&&!P.tags.length&&!P.view) return null; }
   /* первая реплика: текст шага о том же — уместное начало разговора; меняем его только на точный вопрос («сколько», «что режет», «через что», «где центр») */
   if(!lost&&!(o.said||[]).length&&!/^(count|cut|through|center|radius|perp|second|differ|whyn|around|between|howmuch)$/.test(g.kind)) return null;
   /* «а как», «почему» без названного предмета: прежний ответ о шаге остаётся */
@@ -265,7 +270,7 @@ function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, w
      Прямой ответ прицельного слоя оставляем, кроме точного вопроса («через что», «от чего», «что получим», «где точка t»); голое «а фронталь» не трогаем */
   if(!lost&&o.C.site){ const P=parse(o.text,true), asked=P.letters.filter(l=>/^L:[a-z]{1,2}$/.test(l));
     const exact=/^(through|of|from|gives|around|between|dir)$/.test(g.kind)||/^(what|where)$/.test(g.kind)&&(P.tags.indexOf('axis')>=0||asked.length>0);
-    if(o.aimed&&sents(was).length<3&&!exact) return null;
+    if(o.aimed&&sents(was).length<3) return null; if(!retell(o.C,was)) return null;
     if(P.words.filter(w=>!FILL.test(w)).length<2&&!P.words.some(w=>/^(где|куда|откуда|зачем|почему|сколько|чем|что|как|через)$/.test(w))) return null;
     if(g.kind==='where'&&asked.some(l=>l.length===3&&new RegExp('(^|[^A-Za-z])'+l[2]+'(?![A-Za-z])','i').test(was))) return null;
     if(said(o,g.kind,was)||new RegExp(ok,'i').test(sents(was)[0]||'')) return null; }
