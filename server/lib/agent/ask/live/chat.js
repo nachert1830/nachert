@@ -67,14 +67,14 @@ function perp(c){ const out=[], t=c.t, A=P(t[0],/Через ([A-Z]) —/)||'A', 
     'where':['Σ проходит через прямую '+l2+': на π₂ она совпадает с '+l2+'″, на π₁ отдельного изображения у неё нет.', /″/],
     'cut|do':['Σ режет плоскость Γ по прямой 12: точка 1 — на h, точка 2 — на f.', /Γ|гамм|h″|f″/]},{main:k===2}));
   if(k===3){ out.push(C_('foot',new RegExp('(^| )('+F.toLowerCase()+')( |$)'),'точка '+F,{
-      'fail':['Проверь три вещи: 1″ и 2″ — на '+l2+'″, а 1′ и 2′ — по своим линиям связи на h′ и f′; прямая 1′2′ продлена до '+l+'′; '+F+'″ лежит на '+l+'″ на одной линии связи с '+F+'′.', /лини\S* связи[^]*(1′|h′)/],
-      'check':['Проверь: '+F+'′ и '+F+'″ — на одной линии связи, '+F+' лежит на прямой '+l+', а 1′ и 2′ — на h′ и f′.', /лини\S* связи|провер[^]*1′/],
+      'fail':['Проверь три вещи: 1″ и 2″ — на '+l2+'″, а 1′ и 2′ — по своим линиям связи на h′ и f′; прямая 1′2′ продлена до '+l2+'′; '+F+'″ лежит на '+l2+'″ на одной линии связи с '+F+'′.', /лини\S* связи[^]*(1′|h′)/],
+      'check':['Проверь: '+F+'′ и '+F+'″ — на одной линии связи, '+F+' лежит на прямой '+l2+', а 1′ и 2′ — на h′ и f′.', /лини\S* связи|провер[^]*1′/],
       'do':['Соедини '+F+' с точкой '+(seg[0]===F?seg[1]:seg[0])+' на обеих проекциях — получится отрезок '+seg+'.', new RegExp(seg+'|[Сс]оедини')],
-      'where':[F+'′ — где 1′2′ пересекает '+l+'′; '+F+'″ — на '+l+'″ по линии связи.', /1′2′/]},{main:true})); }
+      'where':[F+'′ — где 1′2′ пересекает '+l2+'′; '+F+'″ — на '+l2+'″ по линии связи.', /1′2′/]},{main:true})); }
   if(k===3||k===4) out.push(C_('legs',/(^| )(катет\S*|длин\S*|треугольник\S*|гипотенуз\S*)( |$)/,'катеты',{
     'takeq|which|what':['Катеты прямоугольного треугольника: первый — проекция '+legs+' на π₁, второй — разность высот концов Δz (с π₂).'+(k===3?' Это уже шаг 4.':''), LEGS],
     'second':['Второй катет — Δz: разность высот концов отрезка, её снимают на π₂ по вертикали.', LEGS],
-    'from':['Δz снимают на π₂: расстояние по вертикали между концами отрезка '+seg+'″.', /π₂/],
+    'from':['Δz снимают на π₂: расстояние по вертикали между '+seg[0]+'″ и '+seg[1]+'″.', /π₂/],
     'dir':['Δz откладываем от '+F+'′ перпендикулярно '+legs+', в любую из двух сторон: длина гипотенузы от этого не меняется.', /в любую|в обе стороны/],
     'to|how':['Из '+F+'′ восстанови перпендикуляр к '+legs+' и отложи на нём Δz.', LEGS]},{main:k===4, second:k===4}));
   if(k===3){ const h=P(t[2],/— (высота)/); if(h) out.push(C_('alt',/(^| )(высот\S*)( |$)/,'высота',{ 'isit|what':['Да: '+seg+' — высота фигуры, перпендикуляр из '+seg[0]+' на прямую '+l+'.', new RegExp(seg+'\\b|высот')]})); }
@@ -274,12 +274,13 @@ function absent(C,k,q,kinds){ const S=C.q.steps, here=stepText(S[k])+' '+strip(S
 function match(o){ const raw=String(o.text||''), q=norm(raw);
   if(!q||q.length>60||q.split(' ').length>7) return null;
   if(/(^| )(верно|правильно|норм|ок|спасибо|спс|понятно|понял\S*|ответ\S*|реши\S*|скажи|назови|дай|покажи|скинь|пришли|устал\S*|экзамен\S*|балл\S*)( |$)/.test(q)||/\d\s*(мм|°)|\d[.,]\d|\d\d/.test(raw)||/(^| )у меня( |$)/.test(q)&&!/не (сош|сход|получ|выход|совпа)/.test(q)) return null;
+  if(/\S а$/.test(q)) return null;   /* «как найти а» — это точка A, а не союз */
   const L=cards(o.C,o.k), {kinds,rest}=parse(q);
   if(!kinds.length) return null;
-  if(!L.length) return absent(o.C,o.k,q,kinds)||generic(o,q,kinds,rest);
+  if(!L.length) return (LOST.test(o.was)||!/нормал/.test(q))&&absent(o.C,o.k,q,kinds)||generic(o,q,kinds,rest);
   const n=named(L,q), left=n.reduce((r,c)=>r.replace(c.re,' '),ABSENT.reduce((r,a)=>a.has.test(stepText(o.C.q.steps[o.k]))?r:r.replace(a.re,' '),rest)).split(' ').filter(w=>w&&!FILL.test(w)&&!n.some(c=>c.re.test(w)));
   if(left.length) return generic(o,q,kinds,rest);
-  const ab=absent(o.C,o.k,q,kinds); if(ab&&(LOST.test(o.was)||!/[Нн]ормал|[Пп]лоскость-посредник [γΣ]/.test(o.was))) return ab;
+  const ab=absent(o.C,o.k,q,kinds); if(ab&&(LOST.test(o.was)||!/нормал/.test(q)&&!/[Пп]лоскость-посредник [γΣ]/.test(o.was))) return ab;
   const ids=o.ids||[], recent=ids.slice().reverse().map(id=>L.find(c=>c.id===id)).filter(Boolean);
   const order=(n.length?n:recent.concat(L.filter(c=>c.main), L.filter(c=>c.second))).filter((c,i,a)=>a.indexOf(c)===i);
   let names=kinds.map(x=>x.name).map(x=>x==='act'?'do':x);
@@ -288,6 +289,8 @@ function match(o){ const raw=String(o.text||''), q=norm(raw);
   /* «а второй», «а 2» — вторая из пары */
   if(names.indexOf('num')>=0&&/2$/.test(q)) names.push('second');
   if(names.indexOf('second')>=0) order.sort((a,b)=>(b.second?1:0)-(a.second?1:0));
+  /* назван предмет, о котором карточек нет («где прямой угол»), — отвечать о другом нельзя */
+  if(!n.length&&nouns(rest).length) return generic(o,q,kinds,rest);
   for(const c of order) for(const k1 of names){ const f=c.a[k1]; if(!f) continue;
     if(c.named&&c.named[k1]&&!n.includes(c)&&!recent.includes(c)) continue;
     /* «а тут как», «что это» без названия, местоимения и прежнего предмета — непонятно, о чём: не гадаем */
