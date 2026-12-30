@@ -122,6 +122,7 @@ function parse(raw,dz,ext){ let s=low(raw); const leftObj=ext==='ig'&&/(^| )ви
   if(ext){ const i=K.indexOf('cut'); if(i>=0&&tags.indexOf('razrez')>=0&&!/режет|режем|режут|резать|сечет/.test(t)) K.splice(i,1);
     if(/ сквозн| насквозь | глух/.test(t)) K.unshift('thru'); if(/ кружк| кружоч| кругом | окружностью /.test(t)) K.unshift('round');
     /* «как ее найти слева» — о построении, а не о видимости на этом виде; «где виден» — о видимости, а не о месте */
+    if(/ вырезаем | вырезать | убираем /.test(t)) add('cut');
     if(/ (найти|построить|искать|провести|чертить|нарисовать|переносить|перенести) /.test(t)&&/^p[123]$/.test(K[0]||'')) K.push(K.shift());
     if(K.indexOf('vis')>=0){ const j=K.indexOf('where'); if(j>=0) K.splice(j,1); }
     if(ext==='ig'&&/ штрих(ом|и|овой|овая|овые)? | невидим/.test(t)&&K.indexOf('vis')<0) K.push('vis'); }
@@ -157,6 +158,9 @@ function pick(cards,P,recent,strict,keys=['center','radius']){ const names=P.let
 
 /* ДЗ 4 и ИГ: спросили о названном предмете («секущая», «шар»), а в прежнем ответе нет ни его, ни ответа сетки — ответ не о том */
 const VAGUE=['point','line','plane','circle','curve','step','aux','nat','ref','body','el','view','task'];
+/* ДЗ 4 и ИГ: длинная общая справка, в первых двух фразах которой спрошенного нет, — и спрошен названный предмет или точный вид вопроса */
+function wide(o,g,was,ok){ const S=sents(was); if(S.length<3) return false; if(S.slice(0,2).some(t=>new RegExp(ok,'i').test(t))) return false;
+  const P=parse(o.text,true,extOf(o.C)); return !/^(how|do|why|build|what)$/.test(g.kind)||P.letters.length>0||P.tags.some(t=>VAGUE.indexOf(t)<0); }
 const NODEF=/^Отдельного определения у меня нет/;
 function offTopic(o,was,ok){ const x=extOf(o.C); if(!x||new RegExp(ok,'i').test(was)) return false; const P=parse(o.text,true,x), w=flat(was);
   if(!P.tags.some(t=>VAGUE.indexOf(t)<0)) return false;
@@ -199,7 +203,7 @@ function ours(raw,dz){ const s=low(raw).replace(/[^a-zа-я0-9₀-₉′″]+/g,
   return true; }
 
 function analyse(o){ const dz=!!o.C.site, ext=extOf(o.C); if(!ours(o.text,dz)) return null;
-  if(ext&&/(^| )(у меня|не сходится|не получается)( |$)/i.test(o.text)) return null;   /* рассказ о своём чертеже — слою ошибок */ const cards=cardsOf(o.C,o.k); if(!cards.length) return null; const P=parse(o.text,dz,ext); if(P.rest.length) return null;
+  if(ext&&/(^| )(у меня|не сходится|не получается|что такое|с какой точки начин[а-я]*)( |$)/i.test(o.text)) return null;   /* рассказ о своём чертеже, определение, порядок работы — не наши */ const cards=cardsOf(o.C,o.k); if(!cards.length) return null; const P=parse(o.text,dz,ext); if(P.rest.length) return null;
   const mem=o.mem||{}, recent=(mem.ids||[]).slice().reverse();
   let kinds=P.kinds.slice(); const bare=!kinds.length||kinds.every(k=>/^p[123]$/.test(k));
   if(bare&&String(o.text).trim().split(/\s+/).length>5) return null;
@@ -298,7 +302,7 @@ function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, w
   /* ДЗ: «а как это сделать» без названного предмета — о шаге целиком, это прежним слоям и после переспроса */
   if(o.C.site&&g.kind==='how'){ const P=parse(o.text,true,extOf(o.C)); if(!P.letters.length&&!P.tags.length&&!P.view) return null; }
   /* первая реплика: текст шага о том же — уместное начало разговора; меняем его только на точный вопрос («сколько», «что режет», «через что», «где центр») */
-  if(!lost&&!(o.said||[]).length&&!/^(count|cut|through|center|radius|perp|second|differ|whyn|around|between|howmuch)$/.test(g.kind)&&!(sents(was).length>1&&offTopic(o,was,ok))&&!(extOf(o.C)&&(/^(round|thru)$/.test(g.kind)||NODEF.test(was)))) return null;
+  if(!lost&&!(o.said||[]).length&&!/^(count|cut|through|center|radius|perp|second|differ|whyn|around|between|howmuch)$/.test(g.kind)&&!(sents(was).length>1&&offTopic(o,was,ok))&&!(extOf(o.C)&&(/^(round|thru)$/.test(g.kind)||NODEF.test(was)||wide(o,g,was,ok)))) return null;
   /* «а как», «почему» без названного предмета: прежний ответ о шаге остаётся */
   if(!lost&&/^(how|do|why|build)$/.test(g.kind)){ const P=parse(o.text,!!o.C.site,extOf(o.C)); if(!P.letters.length&&!P.tags.length&&!P.view&&!P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней|ним)$|^(отлож|провест|соедин|найти)/.test(w))) return null; }
   /* в ДЗ прицельные слои отвечают не из текста шага, поэтому «пересказ» по нему не узнать: заменяем всё, где спрошенного не сказано.
@@ -308,7 +312,7 @@ function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, w
     /* точный вопрос («вокруг чего», «через что», «между чем»), а в прицельном ответе этого нет вовсе */
     const miss=(o.said||[]).length>0&&/^(around|through|between|gives|of|perp)$/.test(g.kind)&&!new RegExp(ok,'i').test(was)&&!/^(Через|Вокруг|Между|От|Из|На π[₁₂] )/.test(was)
       ||!!extOf(o.C)&&(o.said||[]).length>0&&/^(round|thru|axis)$/.test(g.kind)&&!new RegExp(ok,'i').test(was)||offTopic(o,was,ok)||!!extOf(o.C)&&g.kind==='count'&&(o.said||[]).length>0&&!COUNTED.test(was);
-    if(o.aimed&&!miss&&(own||sents(was).length<3)) return null; if(own&&sents(was).slice(0,2).some(t=>new RegExp(ok,'i').test(t))) return null;
+    if(o.aimed&&!miss&&(own&&!(extOf(o.C)&&wide(o,g,was,ok))||sents(was).length<3)) return null; if(own&&sents(was).slice(0,2).some(t=>new RegExp(ok,'i').test(t))) return null;
     if(!(extOf(o.C)&&/^а /.test(q)&&(o.said||[]).length&&(P.tags.length||P.view))&&P.words.filter(w=>!FILL.test(w)).length<2&&!P.words.some(w=>/^(где|куда|откуда|зачем|почему|сколько|чем|что|как|через)$/.test(w))) return null;
     if(g.kind==='where'&&asked.some(l=>l.length===3&&new RegExp('(^|[^A-Za-z])'+l[2]+'(?![A-Za-z])','i').test(was))) return null;
     if(said(o,g.kind,was)||new RegExp(ok,'i').test(sents(was)[0]||'')) return null; }
