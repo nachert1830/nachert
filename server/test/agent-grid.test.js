@@ -2,6 +2,7 @@
    data/agent-grid.json: work и hold — разговоры {t (тип), v (зерно), turns:[[шаг с 1, реплика, что обязано быть («A&&B» — и то и другое), чего быть не должно]]},
    trap — [тип, зерно, шаг, реплика]: сетка молчит. hold написаны до кода, равномерно по типам: по их текстам код не правят и без -v они не печатаются.
    Замер: node server/test/agent-grid.test.js --report [-v] [--hold]; «было» — с AGENT_GRID=0. */
+process.env.AGENT_GRID=process.env.AGENT_GRID||'1';
 'use strict';
 process.env.AGENT_MIND='0';
 const test=require('node:test'), assert=require('node:assert/strict');
@@ -94,6 +95,6 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
       if(m[2].split(/,| и /).filter(Boolean).length!==+m[1]) bad.add(x.t+':'+x.v+' счёт: '+a[0]); }
     assert.ok(n>50,String(n)); assert.deepEqual([...bad].slice(0,10),[]); });
   test('разговоры через сервер: рабочая держится, на ловушках сетка молчит',async()=>{
-    const s=stat(await run(SET.work.filter((c,i)=>i%2===0))); assert.ok(s.верно>=s.реплик*0.85,'рабочая '+s.верно+'/'+s.реплик);
+    const s=stat(await run(SET.work)); assert.ok(s.верно>=s.реплик*0.85,'рабочая '+s.верно+'/'+s.реплик);
     const t=await traps(SET.trap); assert.deepEqual(t.filter(x=>x.grid).map(x=>x.q),[]); });
 }

@@ -22,7 +22,7 @@ const OBJ=[
   ['sect',/^сечени\S*$/],['depth',/^глубин\S*$/],['part',/^(участ\S*|част(ь|и|ей))$/],['ref',/^(опорн\S*|крайн\S*|высшая|высшей|низшая|низшей|высшую|низшую)$/],['cyl',/^цилиндр\S*$/],['prism',/^призм\S*$/],['ray',/^луч\S{0,3}$/],
   ['step',/^шаг\S{0,2}$/],['vis',/^видимост\S*$/],['dz',/^dz$/],['nat',/^(натуральн\S*)$/],['aux',/^вспомогательн\S*$/],['merid',/^меридиан\S*$/],['rmin',/^(rmin|рмин|rмин)$/],['rmax',/^(rmax|рмакс|рмах|rмакс)$/],['r1',/^(r1|р1)$/],['r2',/^(r2|р2)$/] ];
 /* слова без предмета: проекции, тела, свойства */
-const PLAIN=/^(проекци\S*|перпендикулярн\S*|вид|виде|виду|поверхност\S*|тел|тело|тела|телу|телом|конус\S*|тор|тора|тору|тором|торе|горизонтальн\S*|вертикальн\S*|фронтальн\S*|верхн\S*|нижн\S*|ближн\S*|дальн\S*|промежуточн\S*|остальн\S*|данн\S*|больш\S*|маленьк\S*|мал\S{0,2}|чертеж\S*|рисун\S*|лист\S*|шири\S*|высокий|прямой|угол|угла|углом|плавн\S*|настоящ\S*|самое|нужн\S*|какой-то|каждо\S*|каждую|нее|кольц\S*|сбоку|вверх|вниз|влево|вправо|между|впереди|сзади|спереди-то|внутри|снаружи|вокруг|вместе|условии|условие|задач\S*|построени\S*|способ\S*|метод\S*|равн\S*|общ\S*|лекал\S*|циркул\S*|угольник\S*|линейк\S*|штрих|штрихом|сплошн\S*|тонк\S*|основной)$/;
+const PLAIN=/^(ниже|выше|проецирующ\S*|расстояни\S*|разност\S*|половин\S*|пересечени\S*|величин\S*|вдоль|главн\S*|параллельн\S*|паралельн\S*|конец|конца|концы|середин\S*|боков\S*|наклонн\S*|касани\S*|касается|всегда|только|сразу|обязательно|после|перед|чтобы|чтоб|вообще|прямо|должн\S*|мне|нам|обе|обеих|всю|вся|этого|этим|него|тот|иско\S*|так(ой|ая|ие|их)|ид[её]т|идут|проекци\S*|перпендикулярн\S*|вид|виде|виду|поверхност\S*|тел|тело|тела|телу|телом|конус\S*|тор|тора|тору|тором|торе|горизонтальн\S*|вертикальн\S*|фронтальн\S*|верхн\S*|нижн\S*|ближн\S*|дальн\S*|промежуточн\S*|остальн\S*|данн\S*|больш\S*|маленьк\S*|мал\S{0,2}|чертеж\S*|рисун\S*|лист\S*|шири\S*|высокий|прямой|угол|угла|углом|плавн\S*|настоящ\S*|самое|нужн\S*|какой-то|каждо\S*|каждую|нее|кольц\S*|сбоку|вверх|вниз|влево|вправо|между|впереди|сзади|спереди-то|внутри|снаружи|вокруг|вместе|условии|условие|задач\S*|построени\S*|способ\S*|метод\S*|равн\S*|общ\S*|лекал\S*|циркул\S*|угольник\S*|линейк\S*|штрих|штрихом|сплошн\S*|тонк\S*|основной)$/;
 const QW=[['what',/^(что|чего|чему|чем|чё)$/],['where',/^где$/],['to',/^куда$/],['from',/^откуда$/],['how',/^как(им|ими)?$/],['why',/^(почему|зачем|нафиг\S*|нафига|смысл\S*)$/],['count',/^(сколько|скока|скольки)$/],
   ['which',/^как(ой|ая|ое|ую|ие|их|ого|ому|ом)$/],['through',/^через$/],['of',/^от$/],['cut',/^(режет|режем|режешь|режут|резать|режется|сечет|сечем|сечь|разрез\S*|рассека\S*|пересека\S*)$/],
   ['vis',/^(видн\S*|видим\S*|невидим\S*|виден)$/],['check',/^(провер\S*|убедит\S*|проверка)$/],['fail',/^(сошл\S*|сходит\S*|сойдет\S*|совпал\S*|совпада\S*|попал\S*|попада\S*|выходит|получается|получилось|вышло|мимо)$/],
@@ -83,6 +83,7 @@ function parse(raw){ let s=low(raw).replace(/δ\s*z/g,' dz ').replace(/дель�
   if(q.has('where')) add('where');
   if(has(/ (вторая|второй|вторую|второе|другая|другой|другую) /)&&!has(/ (проекци|плоскост|поверхност|прям)\S* /)) add('second');
   if(q.has('how')) add('how');
+  if(has(/ как(ие|ой|ую) .*(соединя|соединить|проводить|провести|отложить|откладывать) /)) { K.unshift('how'); }
   if(q.has('which')){ add('which'); }
   if(q.has('what')&&!has(/ (что )?перпендикуляр/)) add('what');
   if(q.has('through')) add('through');
@@ -135,15 +136,28 @@ const direct=(C,was,ok)=>{ const S=sents(was); if(!S.length) return false; if(S.
 /* реплика не о построении: ответ, сверка числа, просьба готового, усталость, благодарность */
 const NOT=/(^| )(верно|правильно|норм|ок|окей|спасибо|спс|понятно|понял\S*|ясно|ответ\S*|реши\S*|скажи|назови|дай|покажи|скинь|пришли|напиши|устал\S*|надоел\S*|экзамен\S*|балл\S*|оценк\S*|зачет\S*|подписк\S*|стоит рубл\S*|дз|домашк\S*|кр|рк)( |$)/;
 function ours(raw){ const s=low(raw).replace(/[^a-zа-я0-9₀-₉′″]+/g,' ').trim(); if(!s||s.length>70||s.split(' ').length>10||NOT.test(s)) return false;
+  /* порядок действий, «почему X, а не Y», «а вторую какую» и полный вопрос («плоскость Γ», «образующую SA») — не наше */
+  if(/^чем /.test(s)&&/задать|задаем|задают|задается/.test(s)) return false;
+  /* «на каком я шаге», «почему так», «вся прямая видимая получилась» — не о предмете шага */
+  if(/на как(ом|ой) (я )?шаг|^где я( |$)|^почему( так| это)?$|(^| )(получил\S*|вышел|вышла)( |$)/.test(s)&&!/не (получ|вышл|вышел)/.test(s)) return false;
+  if(/дальше|сначала|сперва|как(ой|ая|ое|ие) то |^ ?а (вторая|другая) где|почему (.* а не |.*не две|.*не од|(это |тут )?не )|чему равн\S* (длина|расстояние)|^ ?а (вторую|другую) какую/.test(s)) return false;
+  if(/(плоскост\S*|образующ\S*|прям(ую|ой|ая)) (Γ|Σ|S[A-ZА-Я]′?)(?![A-Za-zА-Яа-я])/i.test(String(raw))) return false;
   if(/\d\s*(мм|°)|\d[.,]\d|\d{3}|(^| )(1[5-9]|[2-9]\d)( |$)/.test(low(raw))) return false; if(/какая длина|какой длин|сколько (стоит|мм|миллиметр|градус)/.test(s)) return /отрезок|отрезка/.test(s);
+  /* рассказ о своём чертеже («у меня получилось…») — это слой симптомов и ошибок */
+  if(s.split(' ').length>5&&/(^| )(у меня|получил\S*|получается|вышл\S*)( |$)/.test(s)) return false;
+  if(s.split(' ').length>5&&/(^| )(провел|построил|соединил|поставил|отложил|взял|нарисовал|отметил|начертил|сделал)(а|и)?( |$)/.test(s)) return false;
   return true; }
 
 function analyse(o){ if(!ours(o.text)) return null; const cards=DATA.cards(o.C,o.k); if(!cards.length) return null; const P=parse(o.text); if(P.rest.length) return null;
   const mem=o.mem||{}, recent=(mem.ids||[]).slice().reverse();
   let kinds=P.kinds.slice(); const bare=!kinds.length||kinds.every(k=>/^p[12]$/.test(k));
+  if(bare&&String(o.text).trim().split(/\s+/).length>5) return null;
   /* «а f», «а 2», «а на п1» — тот же вопрос, что прошлый, но о другом */
   if(!kinds.length){ if(!(P.letters.length||P.tags.length)||P.words.length>4||!/^(а|и|ну)$/.test(P.words[0]||'')) return null; kinds=(mem.kind?[mem.kind]:[]).concat('where','what'); }
   else if(bare&&mem.kind&&!(P.letters.length||P.tags.length)) kinds=kinds.concat(mem.kind);
+  if(kinds.indexOf('differ')>=0) kinds=['differ'];
+  /* голое обозначение («S″») — это не вопрос */
+  if(bare&&!mem.kind&&!/^(а|и|ну)$/.test(P.words[0]||'')&&P.words.length<2) return null;
   return {cards, P, kinds, recent, bare}; }
 
 function answer(o){ const a=analyse(o); if(!a) return null; const {cards,P,recent}=a; let kinds=a.kinds;
@@ -159,12 +173,14 @@ function answer(o){ const a=analyse(o); if(!a) return null; const {cards,P,recen
   if(any&&!sel.named&&!cards.some(c=>c.a[any]||any==='fail'&&c.a.check)){ const b=cards.find(x=>x.id==='build'); if(b) return {card:b, kind:any, a:ANY[any==='fail'?'check':any]}; }
   /* «где центр», «откуда радиус» — сначала ответ именно о центре и радиусе */
   for(const t of ['center','radius']) if(P.tags.indexOf(t)>=0&&kinds.some(k=>/^(where|what|from|take|which)$/.test(k))&&list.some(c=>c.a[t])) kinds=[t].concat(kinds);
+  /* «что обводить» — о линиях и фигуре, а не о точке */
+  if(kinds.indexOf('tool')>=0&&!sel.named){ const c=cards.find(x=>x.id==='join'&&x.a.tool); if(c) return {card:c, kind:'tool', a:c.a.tool}; }
   /* «а вторая» — второй из пары: своё поле second или следующий предмет после прежнего */
   if(kinds.indexOf('second')>=0&&!sel.named){ const prev=list[0];
     if(prev.a.second) return {card:prev, kind:'second', a:prev.a.second};
     const i=cards.indexOf(prev), n=i>=0?cards[i+1]:null; if(n&&n.id!=='build') list=[n].concat(list); }
   const tried=sel.named?list.slice(0,3):list.concat(/^(where|why|from|through|count|check|fail|cut)$/.test(kinds[0])?cards.filter(c=>c.id!=='build'&&list.indexOf(c)<0):[]);
-  for(const k1 of kinds) for(const c of tried){ for(const k2 of [k1].concat(BACK[k1]||[])){ if(c.a[k2]) return {card:c, kind:k2, a:c.a[k2]}; } }
+  for(const k1 of kinds) for(const c of tried){ for(const k2 of [k1].concat(BACK[k1]||[])){ if(c.a[k2]&&(k2===k1||!/^p[12]$/.test(k1)||c.a[k2][0].indexOf(k1==='p1'?'π₁':'π₂')>=0)) return {card:c, kind:k2, a:c.a[k2]}; } }
   /* предмет не назван, а у него такого вида нет — ответ шага: «что», «зачем» */
   if(!sel.named){ const b=cards.find(x=>x.id==='build'); if(b&&kinds.some(k=>k==='build'||k==='do')) return {card:b, kind:'build', a:b.a.build}; }
   return null; }
@@ -172,11 +188,33 @@ function answer(o){ const a=analyse(o); if(!a) return null; const {cards,P,recen
 const mark=name=>{ const m=String(name).match(/[ΓΣΔ]z?|[A-Z][A-Z₀-₉′″]*/); return m?m[0].replace(/[′″]/g,''):null; };
 function strayed(o,g,was){ if(!/^(where|to|how|through|perp|why)$/.test(g.kind)||(o.mem&&o.mem.ids||[]).slice(-1)[0]!==g.card.id) return false;
   const P=parse(o.text), m=mark(g.card.name); return !!m&&!P.letters.length&&!P.tags.length&&P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней)$/.test(w))&&was.indexOf(m)<0; }
+function checked(C,k,was){ const x=C.q.steps[k].x||{}, c=flat([].concat(x.chk||[]).join(' ')); return !!c&&sents(was).some(t=>c.indexOf(flat(t))>=0); }
+/* прежний ответ по-своему отвечает на этот вид вопроса: причина на «почему» (или названное слово вопроса), указания шага на «как» */
+function said(o,kind,was){ const S=sents(was), P=parse(o.text);
+  if(kind==='check') return checked(o.C,o.k,was);
+  /* на «почему» прежний ответ — объяснение из этого же шага: это и есть ответ */
+  if(kind==='why'||kind==='whyn'){ const y=flat([].concat((o.C.q.steps[o.k].x||{}).why||[]).join(' | ')); /* но если спрошено слово («крайние»), которого в нём нет, — ответ не о том */
+    const own=P.words.map(fix).filter(x=>x.length>4&&!FILL.test(x)&&!QW.some(q=>q[1].test(x)));
+    if(y&&S.some(t=>y.indexOf(flat(t))>=0)&&(!own.length||own.some(x=>flat(was).indexOf(x.slice(0,x.length-3))>=0))) return true; }
+  /* «какая плоскость касательная»: прежний ответ даёт определение того самого — «Касательная плоскость — …» */
+  if(kind==='what'&&!/(^| )(тут|здесь)( |\?|$)/i.test(o.text)){ const long=P.words.map(fix).filter(x=>x.length>5&&!FILL.test(x)&&!QW.some(q=>q[1].test(x)));
+    if(long.length&&S.some(t=>{ const i=t.indexOf(' — '); return i>0&&long.every(x=>flat(t.slice(0,i)).indexOf(x.slice(0,x.length-3))>=0); })) return true; }
+  /* «какие прямые проводить»: прежний ответ называет их по обозначениям */
+  if(/^\s*(а |и )?каки[ех]\s/i.test(o.text)&&(was.match(/[A-Za-z0-9₀-₉][′″]/g)||[]).length>1) return true;
+  /* «как соединить», «какие прямые проводить»: прежний ответ говорит именно об этом действии */
+  if([[/соедин/,/соедин/],[/пров(од|ед|ест)/,/пров(од|ед|ест)/]].some(v=>v[0].test(flat(o.text))&&v[1].test(flat(was)))) return true;
+  if(kind==='why'||kind==='whyn'){ if(/^(Почему так|Нужн)|потому|поэтому|чтобы|так как/i.test(S[0]||'')) return true;
+    const w=flat(was); return P.words.map(fix).some(x=>x.length>3&&!FILL.test(x)&&!QW.some(q=>q[1].test(x))&&w.indexOf(x.slice(0,Math.max(4,x.length-3)))>=0); }
+  if(kind==='how'||kind==='to'){ const h=flat([].concat((o.C.q.steps[o.k].x||{}).how||[]).join(' | ')); return S.length<=3&&S.length>0&&S.every(t=>h.indexOf(flat(t))>=0); }
+  return false; }
 function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, was=String(o.was||'');
   if(was===text) return null;
   /* «куда ее вести» о предмете из разговора, а прежний ответ его даже не называет — нить потеряна */
   const lost=o.lost||LOST.test(was)||(o.said||[]).indexOf(was)>=0||strayed(o,g,was);
-  if(!lost){ const uncounted=g.kind==='count'&&!COUNTED.test(sents(was)[0]||''); if(!uncounted){ if(!retell(o.C,was)&&!general(was)) return null; if(direct(o.C,was,ok)) return null; } }
+  if(!lost){ if(o.aimed&&sents(was).length<3) return null;
+    /* проверка самого шага на «как проверить» и причина на «почему» — уже ответ */
+    if(said(o,g.kind,was)) return null;
+    const uncounted=g.kind==='count'&&!COUNTED.test(sents(was)[0]||''); if(!uncounted){ if(!retell(o.C,was)&&!general(was)) return null; if(direct(o.C,was,ok)&&!(general(was)&&/(^| )(тут|здесь)( |\?|$)/i.test(o.text))) return null; } }
   if((o.said||[]).indexOf(text)>=0) return null;
   return {text, id:g.card.id+'/'+g.kind, card:g.card.id, kind:g.kind}; }
 
