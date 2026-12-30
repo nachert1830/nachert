@@ -84,6 +84,12 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
   test('«а потом», «самый», сверка и просьба ответа — не наши; предмет по букве',()=>{ const C=S.taskOf({id:'dng3v1'}), q=text=>GR.match({text,C,k:8,was:'Не понял, о чём именно.',said:['x'],mem:{ids:['axis'],kind:null}});
     for(const t of ['а потом что','какой самый большой угол','сколько миллиметров высота','скажи ответ','спасибо','верно?']) assert.equal(q(t),null,t);
     assert.match(q('что за ось').text,/x₄₅/); });
+  test('прямой ответ прежнего слоя не перебиваем; то же другими словами второй раз не говорим',()=>{ const C=S.taskOf({id:'dng2v5'}), q=(text,was,o)=>GR.match(Object.assign({text,C,k:1,was,said:['x'],mem:{ids:['h'],kind:null}},o));
+    assert.equal(q('через какую точку вести горизонталь','Через точку C: из неё проводят и hα, и fα.',{aimed:true}),null);
+    assert.equal(q('а длина h какая','h ты строишь на этом шаге.'),null);
+    const g=q('а f где','f ты строишь на этом шаге. Плоскость задана тремя точками.'); assert.equal(g.card,'f');
+    assert.equal(q('а f где','f ты строишь на этом шаге. Плоскость задана тремя точками.',{said:['Смотри: '+g.text]}),null);
+    assert.equal(GR.match({text:'а она где лежит до поворота',C:S.taskOf({id:'dng1v6'}),k:4,was:'Не уверен.',said:['x'],mem:{ids:['verts'],kind:null}}),null); });
   test('разговоры через сервер: рабочая держится, на ловушках сетка молчит',async()=>{
     const s=stat(await run(SET.work)); assert.ok(s.верно>=Math.floor(s.реплик*0.85),'рабочая '+s.верно+'/'+s.реплик);
     const t=await traps(SET.trap); assert.deepEqual(t.filter(x=>x.grid).map(x=>x.q),[]); });
