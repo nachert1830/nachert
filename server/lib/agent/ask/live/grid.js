@@ -25,7 +25,7 @@ const OBJ=[
 /* только в ДЗ: свои предметы и слова (в РК3 эти слова остаются незнакомыми или общими) */
 const OBJZ=[['pi4',/^pi4$/],['pi5',/^pi5$/],['edge',/^ребр\S*$/],['face',/^гран(ь|и|ью|ей|ям|ях)$/],['angle',/^(угол|угла|углом|угле|углы|альфа|бета|пси|фи)$/],
   ['dy',/^dy$/],['plan',/^план\S{0,2}$/],['base',/^(основани\S*)$/],['pyr',/^пирамид\S*$/],['check',/^проверк\S*$/]];
-const PLAINZ=/^(куб\S{0,2}|замен\S*|вращ\S*|поворот\S*|повор\S*|поверн\S*|поворач\S*|совмещ\S*|оси|нов\S{1,3}|старой|натурал\S*|истинн\S*|разные|видно|видны|конкурир\S*|другому|по-другому|иначе|через|чем|между|дает|даст|дают|узна\S*|увид\S*|образуют|начина\S*|нее|нему|какое|отсюда|откуда|насколько|прямом|искать)$/;
+const PLAINZ=/^(свер\S*|куб\S{0,2}|замен\S*|вращ\S*|поворот\S*|повор\S*|поверн\S*|поворач\S*|совмещ\S*|оси|нов\S{1,3}|старой|натурал\S*|истинн\S*|разные|видно|видны|конкурир\S*|другому|по-другому|иначе|через|чем|между|дает|даст|дают|узна\S*|увид\S*|образуют|начина\S*|нее|нему|какое|отсюда|откуда|насколько|прямом|искать)$/;
 /* слова без предмета: проекции, тела, свойства */
 const PLAIN=/^(ниже|выше|проецирующ\S*|расстояни\S*|разност\S*|половин\S*|пересечени\S*|величин\S*|вдоль|главн\S*|параллельн\S*|паралельн\S*|конец|конца|концы|середин\S*|боков\S*|наклонн\S*|касани\S*|касается|всегда|только|сразу|обязательно|после|перед|чтобы|чтоб|вообще|прямо|должн\S*|мне|нам|обе|обеих|всю|вся|этого|этим|него|тот|иско\S*|так(ой|ая|ие|их)|ид[её]т|идут|проекци\S*|перпендикулярн\S*|вид|виде|виду|поверхност\S*|тел|тело|тела|телу|телом|конус\S*|тор|тора|тору|тором|торе|горизонтальн\S*|вертикальн\S*|фронтальн\S*|верхн\S*|нижн\S*|ближн\S*|дальн\S*|промежуточн\S*|остальн\S*|данн\S*|больш\S*|маленьк\S*|мал\S{0,2}|чертеж\S*|рисун\S*|лист\S*|шири\S*|высокий|прямой|угол|угла|углом|плавн\S*|настоящ\S*|самое|нужн\S*|какой-то|каждо\S*|каждую|нее|кольц\S*|сбоку|вверх|вниз|влево|вправо|между|впереди|сзади|спереди-то|внутри|снаружи|вокруг|вместе|условии|условие|задач\S*|построени\S*|способ\S*|метод\S*|равн\S*|общ\S*|лекал\S*|циркул\S*|угольник\S*|линейк\S*|штрих|штрихом|сплошн\S*|тонк\S*|основной)$/;
 const QW=[['what',/^(что|чего|чему|чем|чё)$/],['where',/^где$/],['to',/^куда$/],['from',/^откуда$/],['how',/^как(им|ими)?$/],['why',/^(почему|зачем|нафиг\S*|нафига|смысл\S*)$/],['count',/^(сколько|скока|скольки)$/],
@@ -65,6 +65,8 @@ function parse(raw,dz){ let s=low(raw);
     for(const [t,re] of QW) if(re.test(f)){ q.add(t); hit=true; }
     if(!hit&&!FILL.test(f)&&!VERB.test(f)&&!PLAIN.test(f)&&!(dz&&PLAINZ.test(f))) rest.push(w); }
   const t=' '+W.map(fix).join(' ')+' ', has=re=>re.test(t);
+  /* в ДЗ «плоскость бета» — не угол */
+  if(dz&&tags.indexOf('plane')>=0&&tags.indexOf('angle')>=0) tags.splice(tags.indexOf('angle'),1);
   /* виды вопроса — от узкого к широкому */
   const K=[]; const add=k=>{ if(K.indexOf(k)<0) K.push(k); };
   if(has(/ не (\S+ )?(сошл|сходит|сойдет|совпал|совпада|попал|попада|получ|выход|вышл)/)) add('fail');
@@ -102,6 +104,8 @@ function parse(raw,dz){ let s=low(raw);
   if(q.has('what')&&!has(/ (что )?перпендикуляр/)) add('what');
   if(q.has('through')) add('through');
   if(view){ const v='p'+view; if(!K.length||K.every(k=>/^(how|where|what|which|second)$/.test(k))) K.unshift(v); else add(v); }
+  if(dz&&/ сторон/.test(t)){ const i=K.indexOf('second'); if(i>=0) K.splice(i,1); if(K.indexOf('dir')<0) K.push('dir'); }
+  if(dz&&/ прямой угол| угол прямой/.test(t)) K.unshift('perp');
   return {words:W, tags:[...new Set(tags)], letters, rest, kinds:K, view}; }
 
 /* чего нет в виде — берём из родственного */
@@ -187,7 +191,7 @@ function answer(o){ const a=analyse(o); if(!a) return null; const {cards,P,recen
   const sel=pick(cards,P,recent,!!o.C.site); let list=sel.list;
   if(!sel.named){
     /* «что это», «а как» без названия, местоимения и прежнего предмета — непонятно, о чём: не гадаем */
-    if(!recent.length&&kinds.every(k=>/^(how|what|which|second|do)$/.test(k))&&!P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней|ним|этой|эту|эти|это)$/.test(w))) return null; }
+    if(!recent.length&&!(o.C.site&&/соедин|измер|штрих/i.test(o.text))&&kinds.every(k=>/^(how|what|which|second|do)$/.test(k))&&!P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней|ним|этой|эту|эти|это)$/.test(w))) return null; }
   if(!list.length) return null;
   /* спросили точное («что режет», «сколько», «откуда») — общим «что это» не отвечаем */
   if(kinds.some(k=>/^(cut|count|whyn|why|from|through|perp|of|dir|equal|label|check|fail|vis|around|between|howmuch|gives|other)$/.test(k))) kinds=kinds.filter(k=>k!=='what'&&k!=='which');
@@ -257,12 +261,14 @@ function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, w
   if(!lost&&!(o.said||[]).length&&!/^(count|cut|through|center|radius|perp|second|differ|whyn|around|between|howmuch)$/.test(g.kind)) return null;
   /* «а как», «почему» без названного предмета: прежний ответ о шаге остаётся */
   if(!lost&&/^(how|do|why|build)$/.test(g.kind)){ const P=parse(o.text,!!o.C.site); if(!P.letters.length&&!P.tags.length&&!P.view&&!P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней|ним)$|^(отлож|провест|соедин|найти)/.test(w))) return null; }
-  /* в ДЗ прицельные слои отвечают не из текста шага, поэтому «пересказ» по нему не узнать: заменяем всё, где спрошенного не сказано */
-  /* в ДЗ без потерянной нити не трогаем: голое «а фронталь» и «а проверить», вопрос о букве, которую прежний ответ и так называет, и вопрос о действии, о котором сетка не говорит */
-  if(!lost&&o.C.site){ const P=parse(o.text,true); if(P.words.filter(w=>!FILL.test(w)).length<2&&!P.words.some(w=>/^(где|куда|откуда|зачем|почему|сколько|чем|что|как|через)$/.test(w))) return null;
-    if(g.kind==='where'&&P.letters.some(l=>/^L:[a-z]$/.test(l)&&new RegExp('(^|[^A-Za-z])'+l[2]+'(?![A-Za-z])','i').test(was))) return null;
- }
-  if(!lost&&o.C.site){ if(o.aimed&&sents(was).length<3) return null; if(said(o,g.kind,was)||new RegExp(ok,'i').test(sents(was)[0]||'')) return null; }
+  /* в ДЗ прицельные слои отвечают не из текста шага, поэтому «пересказ» по нему не узнать: заменяем всё, где спрошенного не сказано.
+     Прямой ответ прицельного слоя оставляем, кроме точного вопроса («через что», «от чего», «что получим», «где точка t»); голое «а фронталь» не трогаем */
+  if(!lost&&o.C.site){ const P=parse(o.text,true), asked=P.letters.filter(l=>/^L:[a-z]{1,2}$/.test(l));
+    const exact=/^(through|of|from|gives|around|between|dir)$/.test(g.kind)||/^(what|where)$/.test(g.kind)&&(P.tags.indexOf('axis')>=0||asked.length>0);
+    if(o.aimed&&sents(was).length<3&&!exact) return null;
+    if(P.words.filter(w=>!FILL.test(w)).length<2&&!P.words.some(w=>/^(где|куда|откуда|зачем|почему|сколько|чем|что|как|через)$/.test(w))) return null;
+    if(g.kind==='where'&&asked.some(l=>l.length===3&&new RegExp('(^|[^A-Za-z])'+l[2]+'(?![A-Za-z])','i').test(was))) return null;
+    if(said(o,g.kind,was)||new RegExp(ok,'i').test(sents(was)[0]||'')) return null; }
   else if(!lost){ if(o.aimed&&sents(was).length<3) return null;
     /* проверка самого шага на «как проверить» и причина на «почему» — уже ответ */
     if(said(o,g.kind,was)) return null;

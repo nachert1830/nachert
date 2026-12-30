@@ -29,3 +29,62 @@ if(require.main===module&&process.argv.includes('--report')) (async()=>{ const v
   if(v){ show(o); tr.filter(x=>x.grid).forEach(x=>console.log('ловушка',x.t,x.q,'→',x.text,x.grid)); }
   if(process.argv.includes('--hold')) console.log('отложенная',JSON.stringify(stat(await run(SET.hold))));
   process.exit(0); })();
+else if(require.main===module||process.env.NODE_TEST_CONTEXT){
+  /* ── сплошная проверка сетки: ДЗ × вариант × шаг × предмет × вид ── */
+  const DZ=require('../lib/agent/ask/live/grid-dz'), GR=require('../lib/agent/ask/live/grid'), S=require('../lib/agent/sites'), FX=require('../lib/agent/ask/live/facts');
+  const all=[]; for(const d of ['ng1','ng2','ng3','ng5']) for(let v=1;v<=30;v++){ const C=S.taskOf({id:'d'+d+'v'+v});
+    const steps=C.q.steps.map((s,k)=>({k,s,cards:DZ.cards(C,k), text:C.q.cond+' '+s.t+' '+(s.x.how||[]).join(' ')}));
+    const P={}; for(const m of (C.q.cond+' '+C.q.steps.map(s=>(s.x.how||[]).join(' ')).join(' ')).matchAll(/(?<![A-Za-z])([A-Z])(₁|₂)?\((−?[\d,]+); (−?[\d,]+); (−?[\d,]+)\)/g)) P[m[1]+(m[2]||'')]=P[m[1]+(m[2]||'')]||[m[3],m[4],m[5]].map(x=>+x.replace('−','-').replace(',','.'));
+    all.push({d,v,id:'d'+d+'v'+v,C,steps,P}); }
+  const each=fn=>{ for(const x of all) for(const s of x.steps) for(const c of s.cards) for(const [kind,a] of Object.entries(c.a)) fn(x,s,c,kind,a[0],x.id+' ш'+(s.k+1)+' '+c.id+'/'+kind+' '+a[0]); };
+
+  test('сетка: у каждого шага каждого варианта есть карточки и ответ «что строим» в одну-две фразы',()=>{
+    let n=0; const bad=[];
+    for(const x of all) for(const s of x.steps){ n++; const b=s.cards.find(c=>c.id==='build');
+      if(!b){ bad.push(x.id+' ш'+(s.k+1)); continue; }
+      if(FX.sents(b.a.build[0]).length>2) bad.push(x.id+' ш'+(s.k+1)+' длинно');
+      if(!GR.match({text:'что мы тут делаем',C:x.C,k:s.k,was:'Не понял.',mem:{ids:[]}})) bad.push(x.id+' ш'+(s.k+1)+' молчит'); }
+    assert.ok(n>=1500,String(n)); assert.deepEqual(bad.slice(0,10),[]); });
+
+  test('сетка: нет дыр, чисел ответа и координат, чужих букв, фигур и тел; не длиннее трёх фраз',()=>{
+    let n=0; const bad=new Set();
+    each((x,s,c,kind,t,id)=>{ n++;
+      if(/undefined|NaN|null|\[object|  |«»|≈/.test(t)) bad.add('дыра '+id);
+      if(t.length>260||FX.sents(t).length>3) bad.add('длинно '+id);
+      if(/\d[.,]\d|\d\s*мм|\(\s*−?\d+;|\d{3}/.test(t)) bad.add('число '+id);
+      if((t.match(/\d+°/g)||[]).some(d=>d!=='60°'&&d!=='90°')||/\d+°/.test(t)&&!/60|90/.test(s.text+' '+x.C.q.cond)&&!/90°/.test(t)) bad.add('градусы '+id);
+      for(const m of t.match(/(?<![A-Za-z])[A-Za-z](?![a-z])/g)||[]) if(s.text.indexOf(m)<0&&!/[xyzaℓ]/.test(m)) bad.add('чужая буква '+m+' '+id);
+      for(const w of ['ромб','квадрат','параллелограмм','трапеци','конус','цилиндр','призм','пирамид','куб']){ const has=new RegExp('(^|[^а-яё])'+w,'i'); if(has.test(t)&&!has.test(x.C.q.cond+' '+x.C.site.title)&&!(w==='квадрат'&&/куб/i.test(x.C.q.cond))) bad.add('чужое '+w+' '+id); } });
+    assert.ok(n>20000,String(n)); if(process.env.GRIDZ_ALL){ const g=new Map(); for(const b of bad){ const k=b.replace(/dng(\d)v\d+ /,'ng$1 ').slice(0,200); if(!g.has(k)) g.set(k,b); } console.log([...g.values()].join('\n')); } assert.deepEqual([...bad].slice(0,10),[]); });
+
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), len=a=>Math.sqrt(dot(a,a));
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const online=(P,A,B)=>len(cross(sub(P,A),sub(B,A)))/len(sub(B,A))<0.3;
+
+  test('по координатам: вид прямой MN, чему перпендикулярна, где лежит, через что проходит, сколько, какая ось',()=>{
+    let n=0; const bad=new Set(); const ok=(c,id)=>{ n++; if(!c) bad.add(id); };
+    each((x,s,c,kind,t,id)=>{ const P=x.P;
+      if(x.d==='ng1'){ const flat=Math.abs(P.M[2]-P.N[2])<0.01?'горизонталь':'фронталь';
+        if(c.id==='mn'&&/MN — (горизонталь|фронталь)/.test(t)) ok(t.includes('MN — '+flat),id);
+        if(c.id==='perp'&&kind==='perp'&&P.K) ok(Math.abs(dot(sub(P.K,P.A),sub(P.N,P.M)))/len(sub(P.K,P.A))/len(sub(P.N,P.M))<0.01,id);
+        if(c.id==='k'&&kind==='where'&&P.K) ok(online(P.K,P.M,P.N),id);
+        if(c.id==='verts'&&kind==='count'&&/на MN/.test(t)&&P.B&&P.C) ok(online(P.B,P.M,P.N)&&online(P.C,P.M,P.N),id); }
+      if(x.d==='ng2'){
+        if(c.id==='res'&&kind==='where'){ const X=c.w.find(w=>/^L:[a-z]$/.test(w))[2].toUpperCase(); if(P[X]&&/EF/.test(t)) ok(online(P[X],P.E,P.F),id); }
+        if(c.id==='k'&&/середин/.test(t)&&P.K) ok(len(sub(P.K,P.B.map((v,i)=>(v+P.C[i])/2)))<0.3,id);
+        if(c.id==='mu'&&kind==='through'){ const X=/через точку ([A-Z])/.exec(t)[1]; ok(s.s.t.includes(X),id); }
+        if(c.id==='two'&&kind==='count') ok(/^Две/.test(t),id); }
+      if(x.d==='ng3'){
+        if(c.id==='h'&&kind==='through'){ const m=/через ([A-Z]) и ([A-Z])/.exec(t); if(m&&P[m[1]]&&P[m[2]]) ok(Math.abs(P[m[1]][2]-P[m[2]][2])<0.15,id); }
+        if(c.id==='axis'){ const ax=(t.match(/x₁₄|x₄₅/g)||[]); if(ax.length) ok(s.s.t.includes(ax[0])||/x₄₅/.test(s.s.t)&&ax[0]==='x₄₅',id); } }
+      if(x.d==='ng5'){ if(c.id==='k'&&kind==='count'&&P.A&&P.B) ok(/две/i.test(t),id);
+        if(c.id==='k'&&kind==='where'){ const K1=P['K₁']||P.K; if(K1) ok(online(K1,P.A,P.B),id); } } });
+    assert.ok(n>800,String(n)); assert.deepEqual([...bad].slice(0,10),[]); });
+
+  test('«а потом», «самый», сверка и просьба ответа — не наши; предмет по букве',()=>{ const C=S.taskOf({id:'dng3v1'}), q=text=>GR.match({text,C,k:8,was:'Не понял, о чём именно.',said:['x'],mem:{ids:['axis'],kind:null}});
+    for(const t of ['а потом что','какой самый большой угол','сколько миллиметров высота','скажи ответ','спасибо','верно?']) assert.equal(q(t),null,t);
+    assert.match(q('что за ось').text,/x₄₅/); });
+  test('разговоры через сервер: рабочая держится, на ловушках сетка молчит',async()=>{
+    const s=stat(await run(SET.work)); assert.ok(s.верно>=Math.floor(s.реплик*0.85),'рабочая '+s.верно+'/'+s.реплик);
+    const t=await traps(SET.trap); assert.deepEqual(t.filter(x=>x.grid).map(x=>x.q),[]); });
+}
