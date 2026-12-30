@@ -524,7 +524,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       /* реплика без предмета («а с фасада ее брать?») — подставляем предмет прошлой реплики (live/recall.js); свой ответ у talk.js — он точнее */
       try{ if(!TALK.answer({text:PII.scrub(String(inp.text).slice(0,300)), C, k, mem})){ const w=require('./live/recall').resolve(inp.text,mem); if(w) inp=Object.assign({},inp,{text:w}); } }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } }
     let r=phased(inp,await turn2(inp)); if(r&&r.text) r=passport(inp,parted(inp,r),mem);
-    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=othered(asked,shorted(asked,which(asked,conded(asked,worded(asked,clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again),mem),mem),mem),mem),mem); r=subjected(asked,r,mem,key); r=selfchecked(asked,r,mem,key); r=unstuck(asked,r,mem,key); r=widened(asked,r,key); r=chatted(asked,r,mem,key); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
+    if(r&&r.text){ const text=PII.scrub(String(inp.text).slice(0,300)); let topic=null; try{ topic=spoken(inp,r,mem,text,key); }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; } if(r.text) r=othered(asked,shorted(asked,which(asked,conded(asked,worded(asked,clarified(asked,followed(asked,homework(asked,igq(asked,r),mem),mem),mem,again),mem),mem),mem),mem),mem); r=subjected(asked,r,mem,key); r=selfchecked(asked,r,mem,key); r=unstuck(asked,r,mem,key); r=widened(asked,r,key); r=chatted(asked,r,mem,key); r=gridded(asked,r,mem,key); if(inp.sid) talked.put(sid,key,text,r.text,topic); }
     return r; }
   /* первый вопрос бытовыми словами (live/words.plain → live/first.js): вторая попытка по переведённой фразе, когда прежний ответ не отвечает на вид вопроса.
      Отказ, опрос, сверка, жалоба, рассказ и ложная посылка сильнее; продолжения разговора — прежним слоям */
@@ -675,6 +675,20 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(process.env.CHLOG) require('fs').appendFileSync(process.env.CHLOG,JSON.stringify([C.q.type,C.q.seed,k+1,text,got.id,r.text.slice(0,200),got.text.slice(0,120)])+'\n');
       keep(got.about); r.text=got.text; r.trace=Object.assign({},r.trace,{chat:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:got.which?'clarify':'build', intent:a.intent==='off'?'build':a.intent, chat:got.id}); delete r.ui.ask.yn; } return r; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  /* сплошная сетка «шаг × предмет × вид вопроса» РК3 (live/grid.js): самым последним словом, и только вместо потерянного ответа или пересказа шага.
+     Отказ, опрос, сверка, рассказ, поиск ошибки сильнее (отказ на «сколько точек получится» — не отказ в ответе). AGENT_GRID=0 — выключен */
+  const GRID=require('./live/grid'), gridMem=CHAT.store(o.now);
+  function gridded(inp,r,mem,key){ try{ if(process.env.AGENT_GRID==='0'||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
+      if(C.site) return r;
+      const id=String(inp.sid||'anon')+'|'+key, was=(inp.sid?gridMem.get(id):null)||{ids:[],kind:null};
+      const q={text, C, k, was:r.text, said:mem?mem.L.map(x=>x.a):[], mem:was, lost:!!(a.clar||r.ui&&r.ui.choices&&r.ui.choices.length)};
+      const keep=(card,kind)=>{ if(!inp.sid) return; const n=card?{ids:[card],kind}:GRID.note(q); if(n) gridMem.put(id,{ids:was.ids.filter(x=>n.ids.indexOf(x)<0).concat(n.ids).slice(-4), kind:n.kind||was.kind}); };
+      if(LV.K.hf(text)||a.quiz||a.retell!=null||a.mistake||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)||/^(Да|Нет), (не)?верно/.test(r.text)) { keep(); return r; }
+      const got=GRID.match(q);
+      if(!got||(a.do==='refuse'||a.intent==='answer')&&got.kind!=='count'||!passed(C,k,Math.max(0,r.rung|0))(got.text)){ keep(); return r; }
+      keep(got.card,got.kind); r.text=got.text; r.trace=Object.assign({},r.trace,{grid:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);
+      if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent==='off'||a.intent==='answer'?'build':a.intent, grid:got.id}); delete r.ui.ask.yn; delete r.ui.ask.clar; } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   function worded(inp,r,mem){ try{if(mem||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.premise||a.mistake||a.retell!=null||a.yn!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind||r.trace.yn!=null)||RX_ANS.test(text)||RX_ANS2.test(text)||/\d/.test(text)) return r;
