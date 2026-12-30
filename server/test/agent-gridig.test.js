@@ -95,4 +95,8 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
   test('разговоры через сервер: рабочая держится, на ловушках сетка молчит',async()=>{
     const s=stat(await run(SET.work)); assert.ok(s.верно>=Math.floor(s.реплик*0.93),'рабочая '+s.верно+'/'+s.реплик);
     const t=await traps(SET.trap); assert.deepEqual(t.filter(x=>x.grid).map(x=>x.q),[]); });
+  test('короткий оборот — прямо; похожие слова о другом — молчим',()=>{ const q=(id,k,text,o)=>GR.match(Object.assign({text,C:S.taskOf({id}),k,was:'Не понял, спроси иначе.',said:['x'],mem:{ids:[],kind:null}},o));
+    assert.match(q('dng4v6',1,'самая нижняя где').text,/^Точки 4 и 5/); assert.match(q('dig3v7',4,'это пустота?').text,/часть самой детали/); assert.match(q('dig6v18',5,'центр где').text,/ни центра, ни радиуса нет/);
+    assert.match(q('dig4v9',8,'с какой стороны разрез').text,/разрез справа/); assert.match(q('dig6v5',11,'куда ставить').text,/на место вида сверху/);
+    for(const [id,k,t] of [['dng4v23',0,'а конус с цилиндром?'],['dng4v3',1,'с какой точки линию начинать искать'],['dng4v8',3,'где менять линию'],['dig6v5',7,'на какой высоте резать'],['dig3v11',3,'как чертить отверстие'],['dig4v2',4,'почему точек столько']]) assert.equal(q(id,k,t),null,t); });
 }
