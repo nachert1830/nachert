@@ -652,6 +652,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(LV.K.hf(text)||a.quiz||a.mistake||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
       const got=require('./live/wf').match(text,C,k,r.text); if(!got||r.text===got.text) return r;
       if((a.odd!=null||a.symptom!=null)&&!/^(cmp\.|if\.flatbase)/.test(got.id)) return r;   /* «это ошибка / так бывает» (live/odd.js) — готовый вердикт; сравнение и «а если» он понял как жалобу */
+      if(a.stuck!=null&&got.id==='about.result') return r;   /* слой «застрял» уже сказал про итог по этой задаче */
       if(!passed(C,k,Math.max(0,r.rung|0))(got.text)) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{wf:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent==='answer'?'build':a.intent, wf:got.id}); delete r.ui.ask.yn; } return r; }
