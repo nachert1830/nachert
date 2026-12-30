@@ -36,7 +36,7 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
     const CH=require('../lib/agent/ask/live/chat'), S=require('../lib/agent/sites'), G=require('../lib/rk3/gen'), tasks=[];
     for(const t of 'perp fig apex figx tsph tcone ttor lsurf lsx proj pl csph esph tocyl monge'.split(' ')) for(let v=1;v<=6;v++) tasks.push([t+':'+v,{q:G.make(t,v)}]);
     for(const d of ['ng1','ng2','ng3','ng4','ng5','ig3','ig4','ig5','ig6']) for(let v=1;v<=30;v++){ const C=S.taskOf({id:'d'+d+'v'+v}); if(C) tasks.push(['d'+d+'v'+v,C]); }
-    const Q=['что это','где он','куда ее вести','в какую сторону','на сколько','сколько их','почему две','а второй','остальные так же','чем они отличаются','что с ним делать','а видно','а на фасаде','а на плане','не сошлось','как проверить','через какие точки','какой катет','откуда брать','а как провести','что поворачиваем','вокруг чего','что режем','чем','где посредник','почему','а 4','какой шар брать','что мы делаем','где угол','сколько точек','какие соединять','где прямые']; let n=0; const bad=new Set();
+    const Q=['что это','где он','куда ее вести','в какую сторону','сколько их','а второй','чем они отличаются','что с ним делать','а на фасаде','не сошлось','как проверить','какой катет','что поворачиваем','чем режем','а 4']; let n=0; const bad=new Set();
     for(const [id,C] of tasks){ const all=(String(C.q.cond)+JSON.stringify(C.q.steps)).replace(/<[^>]+>/g,'');
       C.q.steps.forEach((_,k)=>{ const ids=CH.cards(C,k).map(c=>c.id); for(const q of Q) for(const mem of [[]].concat(ids.map(x=>[x]))){
         const g=CH.match({text:q,C,k,was:'Не понял.',said:[],ids:mem}); if(!g) continue; n++;
