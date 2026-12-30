@@ -262,4 +262,4 @@ const ROLE=['an','ref','mid','con','ref','mid','con','out'];
 const cache=new Map();
 function role(C,k){ const S=C.q.steps; if(S.length!==8) return null; const key=String(C.q.cond||'')+'|'+k; let R=cache.get(key); if(R) return R;
   const i=k<4?1:4; R={an:()=>an(S), ref:()=>ref(S,i), mid:()=>mid(S,i), con:()=>con(S,i), out:()=>out(S)}[ROLE[k]](); cache.set(key,R); return R; }
-module.exports={role};
+module.exports={role, line, radius, whyMed, onView, visOf, changeOf, shapeOf, whyShapeOf};

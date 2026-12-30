@@ -709,3 +709,4 @@ function cards(C,k){ const s=C.site, f=s&&s.kind==='dz'&&BY[s.d], step=f&&C.q.st
   return f(String(step.t).replace(/\s+/g,' ').trim(), C.q.cond).filter(Boolean); }
 
 module.exports={cards, covered:t=>/^d(ng[1235])v\d+$/.test(t)};
+module.exports.card=card; module.exports.L=L;

@@ -347,4 +347,4 @@ function match(text,C,k){ const X=context(C,k); if(!X) return null; const t=norm
   return {kind, text:Cap(out.replace(/\s+/g,' ').trim()), strong:true}; }
 function visState(e,V){ const c=e.F.v[V]||{}; return (c.vis?1:0)+2*(c.hid?1:0); }
 
-module.exports={match, context, shape};
+module.exports={match, context, shape, axisText, visAnswer, halfText, whereText, label};
