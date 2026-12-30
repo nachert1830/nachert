@@ -15,7 +15,7 @@ async function talk(x){ app=app||club({cfg:{openSignup:true, agent:FL}, agentMod
 const SET=require('./data/agent-whatif.json');
 const yo=s=>String(s).replace(/ё/g,'е'), rx=s=>new RegExp(yo(s),'i');
 const last=async x=>{ const R=await talk(x); return R[R.length-1]; };
-const off=async x=>{ process.env.AGENT_WF='0'; try{ return await last(x); }finally{ delete process.env.AGENT_WF; } };
+const off=async x=>{ const was=process.env.AGENT_WF; process.env.AGENT_WF='0'; try{ return await last(x); }finally{ if(was===undefined) delete process.env.AGENT_WF; else process.env.AGENT_WF=was; } };
 async function run(set){ const out=[]; for(const x of set){ const a=await last(x), t=yo(a.text); let miss=[], bad=[];
     if(x.trap){ const b=await off(x); if(a.text!==b.text) bad.push('ответ изменён'); if(a.ask.wf) bad.push('сработал слой '+a.ask.wf); }
     else { miss=x.must.filter(m=>!rx(m).test(t)); bad=(x.not||[]).filter(m=>rx(m).test(t)); }
