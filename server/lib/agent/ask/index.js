@@ -650,8 +650,14 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
      Отказ, опрос, сверка, рассказ, поиск ошибки и жалоба сильнее; нет правила или прежний ответ это уже говорит — остаётся прежний. AGENT_WF=0 — выключен */
   function widened(inp,r,key){ try{ if(process.env.AGENT_WF==='0'||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(LV.K.hf(text)||a.quiz||a.mistake||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
-      const got=require('./live/wf').match(text,C,k,r.text); if(!got||r.text===got.text) return r;
+      let got=require('./live/wf').match(text,C,k,r.text);
+      /* справка другого задания («трапеция ДЗ 1» на пирамиде ДЗ 2), а о другом задании не спрашивали: честнее переспросить */
+      { const m=/^dz:((?:ng|ig)\d)(?::(\w+))?/.exec(a.topic&&a.topic.id||''), d=C.site&&C.site.d, cond=String(C.q.cond), kind=m&&m[1]==='ng1'&&{tri:/треугольник/,par:/параллелограмм/,trap:/трапеци/}[m[2]];
+        if(!got&&m&&d&&(m[1]!==d||kind&&!kind.test(cond))&&!/дз|домашк|задани|(^|[^а-я])(ng|ig)\s?\d|№/i.test(text)) got={id:'foreign', text:'Не уверен, что понял вопрос. Сейчас шаг '+(k+1)+' — «'+String(C.q.steps[k].title||'').replace(/<[^>]+>/g,'').replace(/«/g,'„').replace(/»/g,'“')+'». Могу объяснить, зачем он, как его построить или как проверить.'}; }
+      if(!got||r.text===got.text) return r;
+      if((a.do==='refuse'||a.intent==='answer')&&!/^(about\.time|cmp\.|why\.|ig\.)/.test(got.id)) return r;   /* отказ выдать ответ остаётся отказом */
       if((a.odd!=null||a.symptom!=null)&&!/^(cmp\.|if\.flatbase)/.test(got.id)) return r;   /* «это ошибка / так бывает» (live/odd.js) — готовый вердикт; сравнение и «а если» он понял как жалобу */
+      if(a.whatif!=null&&/^(why|about|if\.two)\.?/.test(got.id)) return r;   /* «почему так» и «зачем это» о предмете шага (live/whatif.js) точнее */
       if(a.stuck!=null&&got.id==='about.result') return r;   /* слой «застрял» уже сказал про итог по этой задаче */
       if(!passed(C,k,Math.max(0,r.rung|0))(got.text)) return r;
       r.text=got.text; r.trace=Object.assign({},r.trace,{wf:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);

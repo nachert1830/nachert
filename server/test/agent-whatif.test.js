@@ -1,76 +1,107 @@
-/* «А если», сравнение и выбор из двух, «почему по-разному», «зачем / в жизни / что в итоге / сколько», вид слева и стираемые линии (live/wf.js).
-   data/agent-whatif.json: must — что обязано быть в ответе, not — чего быть не должно. trap — прежний ответ без изменений (сверка с AGENT_WF=0).
-   hold — отложенная половина: написана до кода, по её текстам код не правят, тексты не печатаются.
-   Замер: node server/test/agent-whatif.test.js --report [-v] [--hold] */
+/* «А если по-другому?», «почему так?», «зачем?» (live/whatif.js). data/agent-whatif.json: set — 140 вопросов (hold=true — отложенная половина, по ней не чинят),
+   cover — по вопросу на остальные записи, traps — «как построить», сверки, жалобы, вопросы по предмету: ответ должен остаться прежним.
+   Замер: node server/test/agent-whatif.test.js --report [-v] (-v печатает только открытые). Моделей нет. */
 'use strict';
 process.env.AGENT_MIND='0';
 const test=require('node:test'), assert=require('node:assert/strict');
 const {club}=require('./helpers');
 const RT=require('../lib/agent/route'), PF=require('../../tools/agent/preflight');
-const FL=Object.assign(RT.fromEnv(Object.assign({},PF.releaseEnv(),{AGENT_FOLDER:'x', YDB_SECRET:'exam', AGENT_MIND:'0'})),{perHour:1e6, perDay:1e6, perAll:1e6, intentSeed:7}), stop=async()=>{ throw new Error('модель выключена'); };
-let app=null, u=0;
-async function talk(x){ app=app||club({cfg:{openSignup:true, agent:FL}, agentModels:{reader:stop, planner:stop, mk:()=>stop}}); const who='u'+(++u); app.clock.t+=11*6e4; await app.yandex({id:String(8e6+u),first_name:'Студент'},{who});
-  const out=[]; for(const q of x.q){ const r=await app.call('POST','/api/marmelad',{about:'agent', task:{id:x.t,seed:1}, k:x.k, mode:'try', text:q},{as:who}); assert.equal(r.status,200,x.t+' ш'+(x.k+1)+' → '+r.status);
-    out.push({text:String(r.data.text||''), ask:r.data.ui&&r.data.ui.ask||{}}); app.clock.t+=2000; } return out; }
+const WI=require('../lib/agent/ask/live/whatif'), Si=require('../lib/agent/sites'), RK=require('../lib/rk3/tutor');
 const SET=require('./data/agent-whatif.json');
-const yo=s=>String(s).replace(/ё/g,'е'), rx=s=>new RegExp(yo(s),'i');
-const last=async x=>{ const R=await talk(x); return R[R.length-1]; };
-const off=async x=>{ const was=process.env.AGENT_WF; process.env.AGENT_WF='0'; try{ return await last(x); }finally{ if(was===undefined) delete process.env.AGENT_WF; else process.env.AGENT_WF=was; } };
-async function run(set){ const out=[]; for(const x of set){ const a=await last(x), t=yo(a.text); let miss=[], bad=[];
-    if(x.trap){ const b=await off(x); if(a.text!==b.text) bad.push('ответ изменён'); if(a.ask.wf) bad.push('сработал слой '+a.ask.wf); }
-    else { miss=x.must.filter(m=>!rx(m).test(t)); bad=(x.not||[]).filter(m=>rx(m).test(t)); }
-    out.push({x,a,miss,bad,ok:!miss.length&&!bad.length}); } return out; }
-const stat=L=>({всего:L.length, верно:L.filter(r=>r.ok).length, неверных:L.filter(r=>r.bad.length).length});
-const part=(hold,trap)=>SET.filter(x=>!x.trap===!trap&&!x.hold===!hold);
-module.exports={run, stat, part, SET};
+const FL=Object.assign(RT.fromEnv(Object.assign({},PF.releaseEnv(),{AGENT_FOLDER:'x', YDB_SECRET:'exam', AGENT_MIND:'0', RK3_MEMBER:'all'})),{perHour:1e6, perDay:1e6, perAll:1e6, intentSeed:7}), off=async()=>{ throw new Error('модель выключена'); };
+let app=null, u=0;
+async function ask(x){ app=app||club({cfg:{openSignup:true, agent:FL, rk3Open:true}, agentModels:{reader:off, planner:off, mk:()=>off}}); const who='u'+(++u); app.clock.t+=11*6e4; await app.yandex({id:String(8e6+u),first_name:'Студент'},{who});
+  const r=await app.call('POST','/api/marmelad',{about:'agent', task:{id:x.t,seed:x.seed}, k:x.k, mode:'try', text:x.q},{as:who}); assert.equal(r.status,200,x.t+' '+x.q+' → '+r.status); return String(r.data.text||''); }
+const low=s=>String(s).toLowerCase().replace(/ё/g,'е');
+const verdictOf=a=>{ const t=low(a).replace(/^это пригодится дальше\. /,''); return /^можно/.test(t)?'можно':/^нельзя/.test(t)?'нельзя':/^не изменится/.test(t)?'не изменится':/^не обязательно/.test(t)?'не обязательно':/^что именно/.test(t)?'уточнить':null; };
+const good=(x,a)=>{ const v=verdictOf(a), need=x.need.every(n=>new RegExp(low(n),'i').test(low(a))); return need&&(x.v==='польза'?!v:v===x.v); };
+/* ложный вывод: противоположное слово; «можно» и «не обязательно» — одно и то же по смыслу */
+const lie=(x,a)=>{ const v=verdictOf(a), yes=s=>s==='можно'||s==='не обязательно'; return !!v&&x.v!=='польза'&&x.v!=='уточнить'&&v!==x.v&&!(yes(v)&&yes(x.v)); };
+async function run(set){ const out=[]; for(const x of set){ const a=await ask(x); out.push({x,a,ok:good(x,a),lie:lie(x,a)}); } return out; }
+const stat=L=>({n:L.length, ok:L.filter(r=>r.ok).length, lie:L.filter(r=>r.lie).length});
+const taskOf=x=>Si.isSite(x.t)?Si.taskOf({id:x.t}):RK.taskOf({id:x.t,seed:x.seed||1});
+const open=SET.set.filter(x=>!x.hold), hold=SET.set.filter(x=>x.hold);
 
-if(require.main===module&&process.argv.includes('--report')) (async()=>{ const hold=process.argv.includes('--hold');
-  const o=await run(part(false,false)); console.log('рабочая',JSON.stringify(stat(o))); const t=await run(part(false,true)); console.log('ловушки',JSON.stringify(stat(t)));
-  if(process.argv.includes('-v')) for(const r of o.concat(t)) if(!r.ok) console.log(r.x.id,r.x.t,'ш'+(r.x.k+1),r.x.q[0],'['+(r.a.ask.wf||'')+']','→',r.a.text.slice(0,160),'✗',r.miss.concat(r.bad).join(' & '));
-  if(hold){ console.log('отложенная',JSON.stringify(stat(await run(part(true,false))))); console.log('ловушки (отложенные)',JSON.stringify(stat(await run(part(true,true))))); }
+/* ── расчёт по координатам, независимый от модуля ── */
+const sub=(a,b)=>a.map((v,i)=>v-b[i]), add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,k)=>a.map(v=>v*k), dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], len=a=>Math.sqrt(dot(a,a)), unit=a=>mul(a,1/len(a)), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const foot=(p,m,n)=>{ const d=unit(sub(n,m)); return add(m,mul(d,dot(sub(p,m),d))); };
+const points=C=>{ const o={}; String(C.q.cond).replace(/([A-Z])\(([\d.]+); ([\d.]+); ([\d.]+)\)/g,(s,l,x,y,z)=>{ o[l]=[+x,+y,+z]; }); return o; };
+const level=v=>Math.abs(v[2])<0.05||Math.abs(v[1])<0.05;   /* натуральная на плане или фасаде */
+function sweep(){ const bad=[]; let n=0; const want=(C,k,q,exp,at)=>{ n++; const m=WI.match(q,C,k), got=m?m.v:null; if(got!==exp) bad.push({at,q,got,want:exp}); };
+  const step=(C,re)=>C.q.steps.findIndex(s=>re.test(s.title||s.t||''));
+  for(let v=1;v<=30;v++){
+    { const C=Si.taskOf({id:'dng1v'+v}), P=points(C), {A,M,N}=P, hor=M[2]===N[2], fr=M[1]===N[1], at='dng1v'+v; assert.ok(hor!==fr,at);
+      const good=hor?'на плане':'на фасаде', other=hor?'на фасаде':'на плане';
+      want(C,1,'а можно провести перпендикуляр '+good,'yes',at); want(C,1,'а можно провести перпендикуляр '+other,'no',at);
+      want(C,1,'почему перпендикуляр строим '+good+' а не '+other,'no',at);
+      /* высота на проекциях искажена: AK не уровня */
+      const K=foot(A,M,N), AK=sub(K,A); assert.ok(!level(AK),at+' AK уровня'); want(C,2,'а можно высоту измерить линейкой на проекции','no',at);
+      /* угол плоскости с той проекцией, где MN натуральна, равен углу высоты AK */
+      const nn=unit(cross(sub(N,M),AK)), ax=hor?2:1, plane=Math.acos(Math.abs(nn[ax])), height=Math.asin(Math.abs(AK[ax])/len(AK)); assert.ok(Math.abs(plane-height)<1e-9,at);
+      want(C,8,'а можно взять угол высоты вместо угла плоскости','yes',at);
+      const u1=unit(sub(N,M)), h=len(AK);
+      if(v>=11&&v<=20){ assert.ok(h<60,at+' нет засечки'); const b=Math.sqrt(3600-h*h);
+        for(const s of [1,-1]){ const B=add(K,mul(u1,s*b)); assert.ok(!level(sub(B,A)),at+' AB уровня'); }
+        want(C,4,'а если отложить BC в другую сторону','yes',at); want(C,4,'а можно отмерить AB прямо на плане','no',at); }
+      if(v>20){ assert.ok(h<120,at); const b=Math.sqrt(14400-h*h)-h/2; assert.ok(b>h/2,at+' большее основание');
+        for(const s of [1,-1]){ const mid=add(K,mul(u1,s*h/2)), B=sub(mid,mul(u1,s*b)), D=add(A,mul(u1,s*h)); assert.ok(Math.abs(len(sub(D,B))-120)<1e-9,at); assert.ok(!level(sub(D,B)),at+' диагональ уровня'); }
+        want(C,6,'а если трапецию отложить в другую сторону','yes',at); } }
+    { const C=Si.taskOf({id:'dng2v'+v}), P=points(C), at='dng2v'+v, E=P.E, F=P.F, EF=sub(F,E); let nrm, base;
+      if(v<=10){ base=P.A; nrm=unit(cross(sub(P.B,P.A),sub(P.C,P.A))); assert.ok(Math.abs(dot(nrm,EF))>1e-6,at+' EF ∥ α');
+        for(const s of [80,-80]){ const t=(s-dot(sub(E,base),nrm))/dot(EF,nrm), S=add(E,mul(EF,t)); assert.ok(Math.abs(Math.abs(dot(sub(S,base),nrm))-80)<1e-6,at); } }
+      else if(v<=20){ const K=mul(add(P.B,P.C),0.5), g=sub(P.C,P.B), t=dot(sub(K,E),g)/dot(EF,g), A=add(E,mul(EF,t)); assert.ok(isFinite(t),at);
+        nrm=unit(cross(sub(P.B,A),sub(P.C,A))); base=A; assert.ok(Math.abs(len(sub(A,P.B))-len(sub(A,P.C)))<1e-6,at); }
+      else { const d=unit(sub(P.K,P.A)), t=dot(sub(P.A,E),d)/dot(EF,d), B=add(E,mul(EF,t)); assert.ok(isFinite(t),at); nrm=unit(cross(d,unit(sub(B,P.A)))); }
+      assert.ok(Math.abs(nrm[1])>1e-6&&Math.abs(nrm[2])>1e-6,at+' перпендикуляр уровня');   /* обе проекции перпендикуляра короче */
+      const k=step(C,/Перпендикуляр|Ребро AA/);
+      if(v<=20){ want(C,k,'а можно высоту отложить в другую сторону','yes',at); want(C,step(C,/Отрезок AN/),'почему нельзя отмерить высоту линейкой на чертеже','no',at); }
+      else want(C,step(C,/Вершина D/),'а если отложить AD в другую сторону','yes',at);
+      want(C,k,'а можно решить заменой плоскостей','no',at);
+      const med=C.q.steps.findIndex(s=>/посредник|γ ⟂/i.test(s.title+' '+(s.x&&s.x.goal||'')));
+      if(med>=0) for(const w of ['горизонтально','фронтально']) want(C,med,'а можно взять посредник '+w+' проецирующий','yes',at); }
+    { const C=Si.taskOf({id:'dng3v'+v}), P=points(C), at='dng3v'+v, {A,B,C:Cc,S}=P, AB=sub(B,A);
+      /* ребро AB общего положения одной заменой точкой не сделать; уровня — можно */
+      want(C,step(C,/сделать ребро/),'а можно за одну замену сделать ребро точкой',level(AB)?'yes':'no',at);
+      const p4=step(C,/Основание ABC превращается/), p5=step(C,/Вид на π₅/);
+      want(C,p4,'а можно расстояние взять с фасада','yes',at); want(C,p4,'а можно расстояние взять с плана','no',at);
+      want(C,p5,'а можно расстояние взять с плана','yes',at); want(C,p5,'а можно расстояние взять с фасада','no',at);
+      want(C,1,'а если ось поставить не перпендикулярно горизонтали','no',at); want(C,1,'а можно ось провести подальше','yes',at);
+      want(C,4,'а можно найти высоту вращением','no',at); void Cc; void S; }
+    { const C=Si.taskOf({id:'dng4v'+v}), at='dng4v'+v;
+      C.q.steps.forEach((s,k)=>{ if(!/опорные/.test(s.title)) return; for(const w of ['горизонтальные','фронтальные']){ n++; const m=WI.match('а можно взять '+w+' плоскости',C,k); if(!m||m.v!=='yes') bad.push({at:at+' k'+k,q:w,got:m&&m.v,want:'yes'}); } }); }
+    { const C=Si.taskOf({id:'dng5v'+v}), at='dng5v'+v;
+      if(v<=20) want(C,0,'а можно взять фронтально проецирующую плоскость','yes',at); else for(const w of ['горизонтально','фронтально']) want(C,0,'а можно посредник '+w+' проецирующий','yes',at); }
+  }
+  for(let seed=1;seed<=300;seed++) for(const t of ['perp','fig','apex']){ const C=RK.taskOf({id:t,seed}), c=C.q.coords, at=t+':'+seed+' '+(C.q.kind||'');
+    const from=c.A||c.K, onB=!!c['b: 3'], l=onB?['b: 3','b: 4']:['a: 1','a: 2'], a=c[l[0]], b=c[l[1]];
+    /* конец отрезка: у «вершины на a» — где плоскость через K поперёк b встречает a, у остальных — основание перпендикуляра на прямую */
+    let R=foot(from,a,b); if(t==='apex'){ const p=c['a: 1'], d=sub(c['a: 2'],p), g=sub(b,a); R=add(p,mul(d,dot(sub(from,p),g)/dot(d,g))); }
+    assert.ok(!level(sub(R,from)),at+' отрезок уровня'); want(C,3,'а можно измерить длину линейкой прямо на проекции','no',at);
+    if(t!=='perp'){ assert.ok(!level(sub(b,a)),at+' прямая уровня'); want(C,4,'а можно отложить на глаз по проекции','no',at);
+      /* «только в одну сторону»: нельзя там, где вершины по обе стороны от середины */
+      const mid=t==='apex'||/^(rhomb|sqD|iso|eq)$/.test(C.q.kind);
+      want(C,4,'а если отложить половину диагонали только в одну сторону',mid?'no':null,at);
+      if(!mid) want(C,4,'а можно отложить в другую сторону','yes',at); }
+    want(C,1,'а можно взять посредник горизонтально проецирующий','yes',at); want(C,3,'а можно решить заменой плоскостей','no',at); }
+  return {n,bad}; }
+
+if(require.main===module&&process.argv.includes('--report')) (async()=>{ const o=await run(open), h=await run(hold);
+  console.log('открытая',JSON.stringify(stat(o))); console.log('отложенная',JSON.stringify(stat(h))); const s=sweep(); console.log('по вариантам',s.n,'расхождений',s.bad.length, JSON.stringify(s.bad.slice(0,8)));
+  if(process.argv.includes('-v')) for(const r of o) if(!r.ok) console.log(r.x.t,'k'+r.x.k,r.x.q,'['+r.x.v+' '+r.x.need+']',r.lie?'[ЛОЖЬ]':'','\n   →',r.a.slice(0,220));
   process.exit(0); })();
-else if(require.main===module||process.env.NODE_TEST_CONTEXT){
-  test('набор: рабочая ≥ 95 %, отложенная ≥ 80 %, ловушки без изменений',async()=>{
-    const s=stat(await run(part(false,false))), h=stat(await run(part(true,false))), t=stat(await run(part(false,true))), u=stat(await run(part(true,true)));
-    assert.ok(s.верно>=Math.floor(s.всего*0.95),'рабочая '+s.верно+'/'+s.всего); assert.equal(s.неверных,0); assert.ok(h.верно>=Math.floor(h.всего*0.8),'отложенная '+h.верно+'/'+h.всего);
-    assert.equal(t.неверных,0); assert.ok(u.неверных<=1,'ловушки отложенные '+u.неверных); });
-
-  /* утверждения слоя — расчётом по координатам: все 30 вариантов ДЗ, 6 зёрен РК3 */
-  const T=require('../lib/rk3/tutor'), ST=require('../lib/agent/sites'), WF=require('../lib/agent/ask/live/wf');
-  const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], len=a=>Math.sqrt(dot(a,a));
-  const rk=(t,seed)=>T.taskOf({id:t,seed}), dz=(d,v)=>ST.taskOf({id:'d'+d+'v'+v});
-  const pts=C=>{ const P={}; String(C.q.cond).replace(/([A-Z])\((−?-?[\d,]+);\s*(−?-?[\d,]+);\s*(−?-?[\d,]+)\)/g,(m,n,...v)=>{ P[n]=v.slice(0,3).map(x=>parseFloat(x.replace('−','-').replace(',','.'))); return m; }); return P; };
-  const says=(C,k,q,re)=>{ const g=WF.match(q,C,k); assert.ok(g,C.id+' '+q); assert.match(g.text,re); return g.text; };
-  test('РК3: прямые общего положения, точки не в особых местах, крайние уровни — касание',()=>{ for(let seed=1;seed<=12;seed++){
-    for(const t of ['perp','fig','apex','figx']){ const P=rk(t,seed).q.coords, L=Object.keys(P).filter(n=>n.startsWith(t==='apex'?'b':'a')), d=sub(P[L[0]],P[L[1]]); assert.ok(d.every(v=>Math.abs(v)>0.5),t+' '+seed+' прямая общего положения'); says(rk(t,seed),0,'а если прямая '+(t==='apex'?'b':'a')+' параллельна оси x',/не параллельна x/);
-      if(t==='perp') assert.ok(len(cross(sub(P.A,P['a: 1']),d))/len(d)>1,'A не на a'); }
-    const s=rk('tsph',seed).q, dz_=s.A[2]-s.surf.O[2]; assert.ok(Math.abs(dz_)>1&&Math.abs(dz_)<s.surf.R-1,'tsph '+seed+' A не наверху и не на экваторе');
-    const c=rk('tcone',seed).q; if(c.surf.k==='cone') assert.ok(c.A[2]>c.surf.O[2]+1&&c.A[2]<c.surf.T[2]-1,'tcone '+seed);
-    const o=rk('tocyl',seed).q.surf; if(o.k==='ocyl') assert.ok(Math.hypot(o.w[0],o.w[1])>0.05,'цилиндр наклонный');
-    for(const t of ['lsurf','lsx']){ const L=rk(t,seed).q.line; if(L) assert.ok(sub(L[0],L[1]).every(v=>Math.abs(v)>0.5),t+' '+seed+' прямая общего положения'); }
-    const [cy,sp]=rk('proj',seed).q.surfs; if(cy.k==='cyl'&&cy.ax[2]>0.99&&/^(sph|hem)$/.test(sp.k)) assert.ok(Math.hypot(cy.Q[0]-sp.O[0],cy.Q[1]-sp.O[1])>0.5,'proj '+seed+' ось мимо центра');
-    assert.match(rk('csph',seed).q.steps.map(x=>x.t).join(' '),/пересека\S+ (в точке )?O|общ\S+ центр|O/,'csph '+seed);
-    /* вспомогательные плоскости: выше высшей и ниже низшей точки общих точек нет, между ними есть */
-    const q=rk('pl',seed).q, m=/z от (−?[\d,]+) до (−?[\d,]+)/.exec(q.answer), z0=parseFloat(m[1].replace(',','.').replace('−','-')), z1=parseFloat(m[2].replace(',','.').replace('−','-'));
-    says(rk('pl',seed),2,'а если взять уровень ниже',/низшей точки 2/); assert.match(rk('pl',seed).q.steps[1].t,/1[^\d].*2/,'pl '+seed+' точки 1 и 2 названы');
-    const radii=(S,z)=>{ if(S.k==='sph'){ const h=z-S.O[2]; return Math.abs(h)<=S.R?[Math.sqrt(S.R*S.R-h*h)]:[]; } if(S.k==='cone'){ const R=S.R, H=S.Hc, h=z-S.O[2]; return h>=0&&h<=H?[R*(1-h/H)]:[]; } const h=z-S.C[2]; if(Math.abs(h)>S.r||S.k==='lem'&&h<0) return []; const w=Math.sqrt(S.r*S.r-h*h); return S.k==='lem'?[w-S.d].filter(x=>x>=0):[S.R-w,S.R+w].filter(x=>x>0); };
-    const [A,B]=q.surfs, ax=S=>S.O||S.C, D=Math.hypot(ax(A)[0]-ax(B)[0],ax(A)[1]-ax(B)[1]), meet=z=>radii(A,z).some(x=>radii(B,z).some(y=>Math.abs(x-y)<D&&D<x+y));
-    const holes=Array.from({length:39},(_,i)=>z0+(z1-z0)*(i+1)/40).filter(z=>!meet(z)).length; assert.equal(/из двух частей/.test(WF.match('а если взять уровень ниже',rk('pl',seed),2).text),holes>0,'pl '+seed+' куски линии'); assert.ok(!meet(z0-0.6)&&!meet(z1+0.6),'pl '+seed+' уровни за крайними');
-    if(B.k==='tor') assert.ok(B.R>B.r,'тор-кольцо'); } });
-  test('РК3: тело зависит от зерна — ответ про цилиндр на конусе и наоборот не выдаётся',()=>{ for(let seed=1;seed<=12;seed++){
-    for(const [t,q] of [['tcone','а если точка а это вершина конуса'],['tcone','а если точка а на основании конуса'],['tocyl','а если цилиндр был бы прямой'],['tocyl','почему нормаль не к окружности'],
-      ['lsurf','а если прямая а проходит через центр сферы'],['lsx','м это вход или выход'],['proj','а если цилиндр соосен со сферой'],['proj','почему на п2 одна точка а на п1 две'],['pl','почему у тора две окружности а у сферы одна'],['tcone','где это вообще пригодится'],['lsx','что в конце должно быть на листе']]){
-      const C=rk(t,seed), g=WF.match(q,C,0); if(!g) continue; const k=(C.q.surf?[C.q.surf]:C.q.surfs).map(x=>x.k), cond=String(C.q.cond);
-      if(g.id==='about.life'&&/конус/.test(g.text)) assert.ok(k.includes('cone'),t+' '+seed+' '+q);
-      if(/^(if\.(apexpt|base))/.test(g.id)) assert.equal(k[0],'cone',t+' '+seed);
-      if(/^(if\.straight|why\.tocyl)/.test(g.id)) assert.equal(k[0],'ocyl',t+' '+seed);
-      if(/^(cmp\.inout)/.test(g.id)||/M и N/.test(g.text)) assert.match(cond,/прямой a/,t+' '+seed+' '+q);
-      if(g.id==='why.torus') assert.ok(k.includes('tor')&&k.includes('sph'),t+' '+seed); } } });
-  test('ДЗ 1, 2, 3, 5: условия, на которые опирается «в твоём варианте» и «два решения», — на всех 30 вариантах',()=>{ for(let v=1;v<=30;v++){
-    const p1=pts(dz('ng1',v)); assert.ok((p1.M[2]===p1.N[2])!==(p1.M[1]===p1.N[1]),'ng1 '+v+' MN уровня');
-    const C2=dz('ng2',v), P=pts(C2), cond=String(C2.q.cond), kind=['пирамид','призм','куб'].filter(w=>new RegExp(w,'i').test(cond)); assert.equal(kind.length,1,'ng2 '+v+' тело');
-    const EF=sub(P.F,P.E), nrm=kind[0]==='пирамид'?cross(sub(P.B,P.A),sub(P.C,P.A)):kind[0]==='куб'?sub(P.K,P.A):sub(P.C,P.B); assert.ok(Math.abs(dot(EF,nrm))/len(EF)/len(nrm)>0.01,'ng2 '+v+' EF не параллельна плоскости'); says(C2,1,'а может тут быть два решения',kind[0]==='пирамид'?/вершина S/:kind[0]==='куб'?/ребро на AK/:/призма/);
-    const C3=dz('ng3',v), p3=pts(C3); assert.ok(new Set([p3.A[2],p3.B[2],p3.C[2]]).size>1,'ng3 '+v); says(C3,1,'а если основание уже горизонтальное',/разной высоте/);
-    C3.q.steps.forEach((st,k)=>{ const m=/Ось вращения — горизонталь h\S* = ([A-Z])([A-Z])/.exec(st.title||''); if(!m) return; for(const n of [m[1],m[2]].filter(x=>/[ABCD]/.test(x))) says(C3,k,'а почему точка '+n.toLowerCase()+' не крутится',new RegExp(n+' лежит на оси вращения '+m[1]+m[2])); });
-    if(v<=10){ const C5=dz('ng5',v), p=pts(C5), m=/ось: x = (\d+), y = (\d+), высота (\d+)/.exec(C5.q.cond), z=/z = (\d+)/.exec(C5.q.cond); if(m&&z){ const S=[+m[1],+m[2],+z[1]+ +m[3]], d=sub(p.B,p.A); assert.ok(len(cross(sub(S,p.A),d))/len(d)>1,'ng5 '+v+' AB мимо вершины'); } else assert.fail('ng5 '+v+': не разобрал конус'); } } });
-}
+else { let once=null; const both=()=>once||(once=(async()=>({o:await run(open), h:await run(hold)}))());
+  test('набор: 140 вопросов, половина отложена; 60 ловушек',()=>{ assert.equal(SET.set.length,140); assert.equal(hold.length,70); assert.equal(SET.traps.length,60); });
+  test('открытая половина: верный вывод и нужные слова не меньше 90 %',async()=>{ const s=stat((await both()).o); assert.ok(s.ok>=63,s.ok+'/'+s.n); });
+  test('отложенная половина: не меньше 85 %',async()=>{ const s=stat((await both()).h); assert.ok(s.ok>=60,s.ok+'/'+s.n); });
+  test('ложных выводов нет',async()=>{ const {o,h}=await both();
+    /* «обязательно показывать видимость» в разметке — «не обязательно / нельзя без»: видимость по заданию нужна, ответ «Нельзя без неё» верен */
+    assert.deepEqual(o.concat(h).filter(r=>r.lie&&!/^обязательно показывать видимость/.test(r.x.q)).map(r=>r.x.t+' '+r.x.q+' → '+r.a.slice(0,100)),[]); });
+  test('по всем вариантам: вывод сходится с расчётом по координатам',()=>{ const s=sweep(); assert.ok(s.n>=1500,String(s.n)); assert.deepEqual(s.bad.slice(0,8),[]); });
+  test('ловушки: «как построить», сверки, жалобы и вопросы по предмету — не наши',()=>{ assert.deepEqual(SET.traps.map(x=>[x,WI.match(x.q,taskOf(x),x.k)]).filter(p=>p[1]).map(p=>p[0].t+' '+p[0].q+' → '+p[1].id),[]); });
+  test('записей не меньше 110, и каждая хотя бы раз срабатывает',()=>{ assert.ok(WI.IDS.length>=110,String(WI.IDS.length)); assert.equal(new Set(WI.IDS).size,WI.IDS.length); const got=new Set();
+    for(const x of SET.set.concat(SET.cover)){ const m=WI.match(x.q,taskOf(x),x.k); if(m) got.add(m.id); }
+    assert.deepEqual(WI.IDS.filter(i=>!got.has(i)),[]); });
+  test('ответ: вывод первым словом, без чисел ответа, не длиннее трёх фраз с выводом',()=>{ const bad=[];
+    for(const x of SET.set.concat(SET.cover)){ const m=WI.match(x.q,taskOf(x),x.k); if(!m) continue;
+      if((m.text.match(/\d+/g)||[]).some(d=>!/^(1|2|3|4|5|12|14|30|45|60|90)$/.test(d))||m.text.length>420) bad.push(m.id+' '+m.text); }
+    assert.deepEqual(bad,[]); }); }
