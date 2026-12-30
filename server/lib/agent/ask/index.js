@@ -677,10 +677,9 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:got.which?'clarify':'build', intent:a.intent==='off'?'build':a.intent, chat:got.id}); delete r.ui.ask.yn; } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
   /* сплошная сетка «шаг × предмет × вид вопроса» РК3 (live/grid.js): самым последним словом, и только вместо потерянного ответа или пересказа шага.
-     Отказ, опрос, сверка, рассказ, поиск ошибки сильнее (отказ на «сколько точек получится» — не отказ в ответе). Выключена, пока не задано AGENT_GRID=1: старые тесты ждут на таких вопросах
-     фразы шага, а сетка их заменяет */
+     Отказ, опрос, сверка, рассказ, поиск ошибки сильнее (отказ на «сколько точек получится» — не отказ в ответе). AGENT_GRID=0 — выключена */
   const GRID=require('./live/grid'), gridMem=CHAT.store(o.now);
-  function gridded(inp,r,mem,key){ try{ if(process.env.AGENT_GRID!=='1'||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
+  function gridded(inp,r,mem,key){ try{ if(process.env.AGENT_GRID==='0'||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       if(C.site) return r;
       const id=String(inp.sid||'anon')+'|'+key, was=(inp.sid?gridMem.get(id):null)||{ids:[],kind:null};
       /* прицельный слой уже ответил на сам вопрос — его ответ не пересказ; меняем только потерянный */
