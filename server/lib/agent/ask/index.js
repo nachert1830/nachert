@@ -466,6 +466,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     const q=MIS.norm(text), live=MIS.active(sid,C,k,t), off=()=>{ MIS.drop(sid); return {}; };
     /* конкретная жалоба: отвечают симптомы, а поиск запоминает исход — для «должно быть так?», «норм» и «что переделать» следом */
     if(LV.quiz.pending(sid)) return off();   /* отвечают на вопрос опроса — это не жалоба */
+    if(/шаг/i.test(text)&&/^back\./.test((require('./live/stuck').match(text,C,k)||{}).id||'')) return off();   /* шаг с ошибкой уже назван — искать нечего (live/stuck.js) */
     /* инженерная графика: ясный вопрос вдогонку («а в другую сторону можно?») — не шаг поиска ошибки, на него отвечают продолжения (live/follow4.js) */
     if(/(^| )(можно|нельзя|почему|зачем|на обоих|на всех)( |$)/.test(q)&&require('./live/follow4').match(text,C,k,talked.get(sid,LV.F.of(C).key+'|'+k))) return off();
     /* готовый вердикт из дополнения (live/wrong.js) сильнее шагов поиска */
@@ -571,7 +572,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
      Отказ, опрос, сверка h/f, рассказ и поиск ошибки сильнее; не узнали вопрос — прежний ответ без изменений */
   const simpler=new Map();
   function unstuck(inp,r){ try{ if(inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
-      if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.mistake||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
+      if(LV.K.hf(text)&&!/(на|с) (\d+|[а-яё]+о[мй]) шаг|шаг\S* \d/i.test(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.mistake&&!/(^|[^а-я])((на|с|со) )?(\d+|[а-яё]+о[мй])(-?[а-я]{1,2})? шаг|шаг\S* \d/i.test(text)||a.retell!=null||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) return r;
       const key=String(inp.sid||'anon')+'|'+LV.F.of(C).key+'|'+k, got=require('./live/stuck').match(text,C,k,{n:simpler.get(key)}); if(!got) return r;
       /* прежний ответ точнее общего: жалоба из таблицы, «особый случай», «да / нет» по фактам, продолжение разговора — остаются; «вопрос, а не ошибка» — исключение */
       const t=r.trace||{}, exact=a.symptom!=null||a.odd!=null||a.yn!=null||t.yn!=null||t.other!=null;
