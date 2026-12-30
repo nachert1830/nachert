@@ -31,6 +31,18 @@ if(require.main===module&&process.argv.includes('--report')) (async()=>{ const v
   if(process.argv.includes('--hold')){ console.log('отложенная',JSON.stringify(stat(await run(SET.hold)))); console.log('ловушки (отложенные)',JSON.stringify(stat(await run(SET.holdtrap),true))); }
   process.exit(0); })();
 else if(require.main===module||process.env.NODE_TEST_CONTEXT){
+  /* утверждения — из текста своего варианта: на всех вариантах ДЗ и зёрнах РК3 нет дыр, чисел ответа и букв, которых в задаче нет */
+  test('все варианты: в ответах нет дыр, чисел с чертежа и чужих букв',()=>{
+    const CH=require('../lib/agent/ask/live/chat'), S=require('../lib/agent/sites'), G=require('../lib/rk3/gen'), tasks=[];
+    for(const t of 'perp fig apex figx tsph tcone ttor lsurf lsx proj pl csph esph tocyl monge'.split(' ')) for(let v=1;v<=6;v++) tasks.push([t+':'+v,{q:G.make(t,v)}]);
+    for(const d of ['ng1','ng2','ng3','ng4','ng5','ig3','ig4','ig5','ig6']) for(let v=1;v<=30;v++){ const C=S.taskOf({id:'d'+d+'v'+v}); if(C) tasks.push(['d'+d+'v'+v,C]); }
+    const Q=['что это','где он','куда ее вести','в какую сторону','на сколько','сколько их','почему две','а второй','остальные так же','чем они отличаются','что с ним делать','а видно','а на фасаде','а на плане','не сошлось','как проверить','через какие точки','какой катет','откуда брать','а как провести','что поворачиваем','вокруг чего','что режем','чем','где посредник','почему','а 4','какой шар брать','что мы делаем','где угол','сколько точек','какие соединять','где прямые']; let n=0; const bad=new Set();
+    for(const [id,C] of tasks){ const all=(String(C.q.cond)+JSON.stringify(C.q.steps)).replace(/<[^>]+>/g,'');
+      C.q.steps.forEach((_,k)=>{ const ids=CH.cards(C,k).map(c=>c.id); for(const q of Q) for(const mem of [[]].concat(ids.map(x=>[x]))){
+        const g=CH.match({text:q,C,k,was:'Не понял.',said:[],ids:mem}); if(!g) continue; n++;
+        if(/undefined|NaN|null|\[object|  |«»/.test(g.text)||/\d\s*мм|≈/.test(g.text)) bad.add(id+' ш'+(k+1)+' '+g.text);
+        if(g.id!=='absent') (g.text.match(/[ΣΓγβ]|[A-Z][₀-₉]?/g)||[]).forEach(m=>{ if(all.indexOf(m)<0&&!/R/.test(m)) bad.add(id+' ш'+(k+1)+' нет '+m+': '+g.text); }); } }); }
+    assert.ok(n>2000,String(n)); assert.deepEqual([...bad].slice(0,8),[]); });
   test('разговоры о предмете через сервер: часть рабочей верна, на ловушках слой молчит',async()=>{
     const work=await run(SET.work.filter((c,i)=>i%3===0)), traps=await run(SET.trap.concat(SET.holdtrap).filter((c,i)=>i%3===0));
     const s=stat(work), t=stat(traps,true); assert.ok(s.верно>=s.реплик-2,'рабочая '+s.верно+'/'+s.реплик); assert.equal(t.верно,t.реплик,'ловушки '+t.верно+'/'+t.реплик); });

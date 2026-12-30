@@ -54,6 +54,9 @@ function parse(q){ let s=' '+q.replace(/^((а|и|ну|так|ок) )+(?=\S)/,'')
    ok — по чему видно, что прежний ответ уже это сказал (тогда остаётся он). Ключ «where|to» — один ответ на оба вида. */
 function C_(id,re,name,a,o){ const f={}; for(const key of Object.keys(a)) for(const k1 of key.split('|')) f[k1]=a[key]; return Object.assign({id, re, name, a:f},o); }
 
+/* прежний ответ уже про этот треугольник («катет угольника» — не он) */
+const LEGS=/Δ[xyz]|гипотенуз|треугольник|катет(?!\S* угольника)/;
+
 /* РК3: перпендикуляр и фигуры на прямой */
 function perp(c){ const out=[], t=c.t, A=P(t[0],/Через ([A-Z]) —/)||'A', l=P(t[0],/h′ ⟂ ([a-z])′/)||'a', l2=P(t[1]||'',/Через ([a-z]) —/)||l, F=P(t[2]||'',/([A-Z])′ = 1′2′/)||'D', k=c.k+1;
   const legs=P(t[3]||'',/катеты ([A-Z]′[A-Z]′)/)||F+'′'+A+'′', seg=(P(t[3]||'',/\|([A-Z]{2})\|/)||A+F);
@@ -69,11 +72,11 @@ function perp(c){ const out=[], t=c.t, A=P(t[0],/Через ([A-Z]) —/)||'A', 
       'do':['Соедини '+F+' с точкой '+(seg[0]===F?seg[1]:seg[0])+' на обеих проекциях — получится отрезок '+seg+'.', new RegExp(seg+'|[Сс]оедини')],
       'where':[F+'′ — где 1′2′ пересекает '+l+'′; '+F+'″ — на '+l+'″ по линии связи.', /1′2′/]},{main:true})); }
   if(k===3||k===4) out.push(C_('legs',/(^| )(катет\S*|длин\S*|треугольник\S*|гипотенуз\S*)( |$)/,'катеты',{
-    'takeq|which|what':['Катеты прямоугольного треугольника: первый — проекция '+legs+' на π₁, второй — разность высот концов Δz (с π₂).'+(k===3?' Это уже шаг 4.':''), /Δz|разност/],
-    'second':['Второй катет — Δz: разность высот концов отрезка, её снимают на π₂ по вертикали.', /Δz[^]*π₂|разност\S* высот/],
+    'takeq|which|what':['Катеты прямоугольного треугольника: первый — проекция '+legs+' на π₁, второй — разность высот концов Δz (с π₂).'+(k===3?' Это уже шаг 4.':''), LEGS],
+    'second':['Второй катет — Δz: разность высот концов отрезка, её снимают на π₂ по вертикали.', LEGS],
     'from':['Δz снимают на π₂: расстояние по вертикали между концами отрезка '+seg+'″.', /π₂/],
     'dir':['Δz откладываем от '+F+'′ перпендикулярно '+legs+', в любую из двух сторон: длина гипотенузы от этого не меняется.', /в любую|в обе стороны/],
-    'to|how':['Из '+F+'′ восстанови перпендикуляр к '+legs+' и отложи на нём Δz.', /перпендикуляр/]},{main:k===4, second:k===4}));
+    'to|how':['Из '+F+'′ восстанови перпендикуляр к '+legs+' и отложи на нём Δz.', LEGS]},{main:k===4, second:k===4}));
   if(k===3){ const h=P(t[2],/— (высота)/); if(h) out.push(C_('alt',/(^| )(высот\S*)( |$)/,'высота',{ 'isit|what':['Да: '+seg+' — высота фигуры, перпендикуляр из '+seg[0]+' на прямую '+l+'.', new RegExp(seg+'\\b|высот')]})); }
   if(k===5&&/натуральный вид/i.test(c.now)&&/A₀K₀ = AK/.test(c.now)){
     out.push(C_('nat',/(^| )(треугольник\S*|вид)( |$)/,'натуральный вид',{
@@ -90,9 +93,9 @@ function tang(c){ const out=[], k=c.k+1, type=c.type, t=c.now;
     'howmany':['Две прямые: горизонталь h и фронталь f, обе через A — ими касательная плоскость и задана.', /две|h[^]*f/i],
     'through':['Обе прямые проходят через точку A.', /A/],
     'second':['Вторая — фронталь f: f′ ∥ x, f″ ⟂ n″, тоже через A.', /f″|фронтал/]},{main:true, second:true}));
-  if(type==='ttor'){ const S=P(c.t[1]||'',/центр образующей окружности ([A-Z])″|с центром ([A-Z])/)||'S';
+  if(type==='ttor'){ const S=P(c.t[1]||'',/(?:центр образующей окружности|с центром) ([A-Z])/)||'S', far=/по другую сторону оси/.test(c.t[1]||'');
     out.push(C_('center',/(^| )(центр\S*( у)?( тора)?|у тора( центр)?|тор\S*)( |$)/,'центр тора',{
-      'where':['Центр тора — C, он на оси тора. А у дуги меридиана свой центр '+S+' — по другую сторону от оси.', /C|ос[ьи]/]},{main:false})); }
+      'where':['Центр тора — C, он на оси тора. А у образующей окружности меридиана свой центр '+S+(far?' — по другую сторону от оси.':', в стороне от оси.'), /C|ос[ьи]/]},{main:false})); }
   if(/n′[^.]*по радиусу|^Нормаль n ⟂/.test(c.t[c.k])){ const r=P(t,/по радиусу ([A-Z]′[A-Z]′)/), x=/n″ ∥ x/.test(t);
     if(r) out.push(C_('n',/(^| )(нормал\S*)( |$)/,'нормаль',{
       'to|how':['Нормаль веди на π₁ по радиусу '+r+' и дальше за A′; n″ — '+(x?'через A″ параллельно оси x.':'через A″ перпендикулярно f″.'), new RegExp(r+'|по радиусу')],
@@ -100,17 +103,17 @@ function tang(c){ const out=[], k=c.k+1, type=c.type, t=c.now;
   const gen=P(c.t[c.k],/Образующая ([A-Z]{2}) до основания/), tb=/t′ ⟂ ([A-Z]′[A-Z]′), t″ — на основании/.exec(c.t[c.k]);
   if(gen&&tb) out.push(C_('t',/(^| )(касательн\S*|t)( |$)/,'касательная t',{
     'what':['t — касательная к окружности основания в конце образующей '+gen+': вместе с ней они задают касательную плоскость.', /касательн/],
-    'to|how':['Веди t′ перпендикулярно радиусу '+tb[1]+', а t″ — по основанию.', new RegExp(tb[1])],
+    'to|how':['Веди t′ перпендикулярно радиусу '+tb[1]+', а t″ — по основанию.', new RegExp(tb[1]+'|⟂|проведи прямую')],
     'front':['t″ лежит на проекции основания — это горизонтальная прямая.', /t″|основани/]},{main:true}));
   return out; }
 
 /* РК3: пересечения поверхностей */
-function lsurf(c){ const k=c.k+1, l=P(c.t[0],/через ([a-z]):/)||'a'; if(k!==1) return [];
+function lsurf(c){ const k=c.k+1, l=P(c.t[0],/через ([a-z]):/)||'a'; if(k!==1||!/фронтально-проецирующая плоскость Σ/.test(c.t[0])||!/Сечение сферы/.test(c.t[0])) return [];
   return [C_('sigma',/(^| )(сигм\S*|посредник\S*|плоскост\S*)( |$)/,'плоскость Σ',{
     'cut':['Режем сферу плоскостью Σ, проведённой через прямую '+l+'.', /сфер/],
     'cutby':['Режем плоскостью Σ — фронтально-проецирующим посредником через '+l+' (Σ″ = '+l+'″).', /Σ|плоскост/],
     'where':['Σ идёт через прямую '+l+': на π₂ она совпадает с '+l+'″.', /″/],
-    'why2':['Сначала находим сечение сферы плоскостью Σ: точки прямой '+l+' на поверхности могут быть только на этом сечении.', /сечени/]},{main:true})]; }
+    'why2':['Сначала находим сечение сферы плоскостью Σ: точки прямой '+l+' на поверхности могут быть только на этом сечении.', /сечени|образующ|вершин/]},{main:true})]; }
 function lsx(c){ const k=c.k+1; if(k!==3) return [];
   if(/Соединяем точки сечения/.test(c.now)) return [C_('curve',/(^| )(точк\S*|крив\S*|сечени\S*)( |$)/,'кривая сечения',{
     'what':['Это точки сечения, найденные по параллелям на прошлом шаге: по ним проводят кривую.', /точк\S* сечени/],
@@ -126,7 +129,7 @@ function proj(c){ const k=c.k+1, out=[];
     'what|do|takeq':['Обводим на π₁ общую часть окружности цилиндра и очерка второй поверхности — это и есть проекция линии.', /окружност|очерк/],
     'where':['На π₁: по окружности цилиндра, внутри очерка второй поверхности.', /π₁|окружност/],
     'why2':['Цилиндр ⟂ π₁: все его точки на π₁ лежат на этой окружности, значит и точки линии тоже — строить нечего.', /⟂ π₁|проециру/]},{main:true}));
-  if(k>=3&&/два высоты|две высоты|таких высот две|1″ и 2″/.test(c.t.slice(0,4).join(' '))) out.push(C_('p12',/(^| )(точк\S*|1|2)( |$)/,'точки 1 и 2',{
+  if(k>=3&&/выше и ниже экватора/.test(c.t.slice(0,4).join(' '))) out.push(C_('p12',/(^| )(точк\S*|1|2)( |$)/,'точки 1 и 2',{
     'differ':['Высотой: на π₁ точки 1 и 2 совпадают, а на π₂ одна выше экватора сферы, другая ниже.', /выше[^]*ниже|экватор/]},{main:k>=3}));
   return out; }
 function sphere(c){ const k=c.k+1, out=[];
@@ -152,12 +155,12 @@ function ng1(c){ const t=c.now, out=[];
   if(m){ const leg=m[1], d=m[2], pl=/′/.test(leg)?'π₁':'π₂';
     const at=ang&&ang[1];
     if(ang) out.push(C_('angle',/(^| )(угол|угла|альфа|бета)( |$)/,'угол '+ang[2],{
-      'takeq|what|which':['Угол '+ang[2]+' — угол высоты с '+pl+': при вершине '+at+', между катетом '+leg+' и гипотенузой.', new RegExp(at)],
-      'where':['При вершине '+at+': между катетом '+leg+' и гипотенузой.', new RegExp(at+'[^]*гипотенуз')]},{main:true}));
+      'takeq|what|which':['Угол '+ang[2]+' — угол высоты с '+pl+': при вершине '+at+', между катетом '+leg+' и гипотенузой.', new RegExp(at+'|при вершине')],
+      'where':['При вершине '+at+': между катетом '+leg+' и гипотенузой.', /при вершине|гипотенуз/]},{main:true}));
     out.push(C_('legs',/(^| )(катет\S*)( |$)/,'катеты',{
-      'takeq|which|what':['Один катет — '+leg+', второй — '+d+', его откладываем перпендикулярно первому.', new RegExp(leg+'[^]*'+d)],
-      'second':['Второй катет — '+d+': разность расстояний концов до оси x, снятая на другой проекции.', new RegExp(d+'[^]*разност|разност')],
-      'where':['Катет '+leg+' уже есть на '+pl+'; '+d+' откладывают от его конца под прямым углом.', new RegExp(leg)]},{second:true}));
+      'takeq|which|what':['Один катет — '+leg+', второй — '+d+', его откладываем перпендикулярно первому.', LEGS],
+      'second':['Второй катет — '+d+': разность расстояний концов до оси x, снятая на другой проекции.', LEGS],
+      'where':['Катет '+leg+' уже есть на '+pl+'; '+d+' откладывают от его конца под прямым углом.', LEGS]},{second:true}));
   }
   const a0=P(t,/Через ([A-Z]₀) проводим прямую ∥ ([A-Z]″?′?[A-Z]″?′?)/), par=P(t,/Через [A-Z]₀ проводим прямую ∥ ([A-Z][″′][A-Z][″′])/);
   if(a0&&par) out.push(C_('line0',/(^| )(прям\S*( через)?( а0| a0)?|а0|a0)( |$)/,'прямая через '+a0,{
@@ -178,7 +181,7 @@ function ng3(c){ const out=[], k=c.k+1, t=c.now, turn=c.titles.findIndex(s=>/^О
     out.push(C_('turn',/(^| )(поворот\S*|вращени\S*)( |$)/,'замена плоскости',{
       'turnwhat|turnaround|where|what':[no, /поворот\S* нет|не поворот/i],
       'turnamt|on':['Ни на сколько: на этом шаге не поворачивают, а заменяют плоскость проекций. Углы и радиусы поворота будут с шага '+turn+'.', /поворот\S* нет|не поворачива/i],
-      'whatdo':['Заменяем плоскость проекций'+(ax?': проводим новую ось ('+ax.replace(/^ось /,'')+')':'')+' и строим на ней новый вид.', /замен|нов\S* ось|x₁₄|x₄₅/]},{main:true, strong:true})); }
+      'whatdo':['Заменяем плоскость проекций'+(ax?': проводим новую ось ('+ax.replace(/^ось /,'')+')':'')+' и строим на ней новый вид.', /замен|нов\S* ось|x₁₄|x₄₅/]},{main:true, named:{where:1, what:1}})); }
   const h=P(t,/⟂ h′ \(([A-Z]′[A-Z]′)\)/);
   if(/Новая ось x₁₄ ⟂/.test(t)) out.push(C_('axis',/(^| )(нов\S+ )?(ось|оси)( |$)/,'новая ось x₁₄',{
     'on':['На любом удобном: ось ставят в стороне от чертежа, чтобы виды не накладывались; важно только направление — ⟂ '+(h||'h′')+'.', /любо|удобн|не накладыв/]},{main:true}));
@@ -192,14 +195,15 @@ function ng4(c){ const out=[], k=c.k+1, m=/Посредники: ([^.]+)\./.exec
     'cutby|takeq|what':['Посредник для линии «'+pair+'» — '+med+'.', new RegExp(/сфер/.test(med)?'сфер':'уров|горизонтал')]},{main:true}));
   const pts=P(c.now,/опорные точки ([\d, ]+\d)/);
   if(pts){ const n=pts.split(',').length; out.push(C_('pts',/(^| )(точк\S*)( |$)/,'опорные точки',{
-    'howmany':['Опорных точек здесь '+n+': '+pts+'.', new RegExp(pts)]},{main:true})); }
+    'howmany':['Опорных точек здесь '+n+': '+pts+'.', /Строгого числа/]},{main:true})); }
   return out; }
 
 /* ДЗ 5: образующие P и Q */
 function ng5(c){ const out=[];
-  if(/Точки пересечения K₁ и K₂/.test(c.titles[c.k])) out.push(C_('kk',/(^| )(к1|k1|к2|k2|точк\S*)( |$)/,'точки K₁ и K₂',{
-    'second':['K₂ находят так же, только по второй образующей: K′ = A′B′ ∩ S′Q′, K″ — по линии связи на A″B″.', /S′Q′/],
-    'check':['K″ должна оказаться и на A″B″, и на своей образующей S″P″ (или S″Q″).', /S″[PQ]″/]},{main:true, second:true}));
+  const m=/K′ = ([A-Z]′[A-Z]′) ∩ ([A-Z]′)P′ \(и [A-Z]′(Q′)\)/.exec(c.now);
+  if(m&&/Точки пересечения K₁ и K₂/.test(c.titles[c.k])){ const s0=m[2][0]; out.push(C_('kk',/(^| )(к1|k1|к2|k2|точк\S*)( |$)/,'точки K₁ и K₂',{
+    'second':['K₂ находят так же, только по второй образующей: K′ = '+m[1]+' ∩ '+s0+'′Q′, K″ — по линии связи.', new RegExp(s0+'′Q′')],
+    'check':['K″ должна оказаться и на своей проекции прямой, и на своей образующей '+s0+'″P″ (или '+s0+'″Q″).', /″[PQ]″/]},{main:true, second:true})); }
   if(!/Образующие: P и Q|точках P′ и Q′/.test(c.titles[c.k]+' '+c.now)) return out;
   out.push(C_('pq',/(^| )(p|q|п|точк\S*)( |$)/,'точки P и Q',{
     'where':['P и Q — там, где след плоскости Σ пересекает окружность основания.', /P[′″]?[^]*окружност|окружност[^]*P/],
@@ -228,14 +232,36 @@ function cards(C,k){ let M=CACHE.get(C.q); if(!M) CACHE.set(C.q,M=new Map()); if
 const LOST=/не по курсу|^Не понял|Не уверен, что понял|гадать не буду|уже сказано|^Уточни|Такого понятия|^Давай проще/;
 const named=(L,s)=>L.filter(c=>c.re.test(s));
 
+/* ── общий запасной путь для любого шага: предметы-слова («сфера», «радиус», «точки»). Только когда прежний ответ потерял нить:
+   тогда отвечаем тем предложением текста СВОЕГО шага, где о предмете сказано то, что спросили ── */
+const NOUNS=[['plane',/плоскост/,'плоскость'],['sphere',/сфер|(^|[^а-я])шар/,'сфера'],['circle',/окружност|параллел[ьи](?!н)/,'окружность'],['point',/точ(к|ек)/,'точки'],
+  ['seg',/отрез/,'отрезок'],['radius',/радиус/,'радиус'],['axis',/(^|[^а-я])(ось|оси|осей|осью)([^а-я]|$)/,'ось'],['angle',/(^|[^а-я])уг(ол|ла|лы)/,'угол'],
+  ['leg',/катет/,'катет'],['tri',/треугольник/,'треугольник'],['gen',/образующ/,'образующая'],['edge',/очерк/,'очерк'],['trace',/(^|[^а-я])след/,'след'],
+  ['hor',/горизонтал[ьи]([^а-я]|$)/,'горизонталь'],['fro',/фронтал[ьи]([^а-я]|$)/,'фронталь'],['arc',/(^|[^а-я])дуг/,'дуга'],['height',/высот/,'высота'],
+  ['normal',/нормал/,'нормаль'],['med',/посредник/,'посредник'],['line',/(^|[^а-я])прям(ая|ой|ую|ые|ых)([^а-я]|$)/,'прямая']];
+const low=s=>String(s).toLowerCase().replace(/ё/g,'е');
+const nouns=s=>NOUNS.map(n=>({n, i:low(s).search(n[1])})).filter(x=>x.i>=0).sort((a,b)=>a.i-b.i).map(x=>x.n);
+const DOING=/(проведи|отложи|опусти|соедини|отметь|построй|восстанови|засеки|сними|проводим|откладываем|опускаем|строим|соединяем|отмечаем|поднима|перенос|начерти)/i;
+const CUE={where:/на π|на [a-z]″|в точке|между|от [^.]+ до /i, how:DOING, to:DOING, dir:DOING, why2:/потому|поэтому|чтобы|так как|значит|иначе/i, whycount:/потому|поэтому|так как|две|два/i,
+  howmany:/(^|[^а-я])(две|два|обе|три|четыре|одн)/i, from:/с π|от [^.]+ до |сними/i, what:/ — /, cutby:/режет|режем|посредник|плоскост/i, cut:/режет|режем|сечени/i,
+  takeq:/берем|берём|радиус|между/i, on:DOING, through:/через/i, second:/втор|так же/i, rest:/так же|остальн/i, do:DOING, whatdo:DOING, check:/провер/i};
+function generic(o,q,kinds,rest){ const names=kinds.map(x=>x.name).map(x=>x==='act'?'do':x); if(!LOST.test(o.was)||!names.length) return null;
+  const here=nouns(q), left=rest.split(' ').filter(w=>w&&!FILL.test(w)&&!here.some(n=>n[1].test(w))); if(left.length) return null;
+  const mem=(o.ids||[]).slice().reverse().filter(x=>/^n:/.test(x)).map(x=>NOUNS.find(n=>n[0]===x.slice(2))).filter(Boolean);
+  const all=stepText(o.C.q.steps[o.k]).split(/(?<=[.!?])\s+(?=[А-ЯA-ZΓΣ0-9])/).filter(s=>s.length<=240&&!/\d\s*мм|≈|=\s*[\d√(]|\d\d|^Проверь/.test(s));
+  for(const n of here.concat(mem).slice(0,3)){ const about=all.filter(s=>n[1].test(low(s))); if(!about.length) continue;
+    for(const k1 of names){ const cue=CUE[k1]; if(!cue) continue; const hit=about.find(s=>cue.test(s)&&o.said.indexOf(s)<0&&s!==o.was); if(hit) return {id:'step:'+n[0]+'/'+k1, text:hit, about:'n:'+n[0]}; } }
+  return null; }
+
 /* предметы реплики для памяти: что назвал студент; не назвал — главный предмет ответа (первое предложение) */
-function about(C,k,q,answer){ const L=cards(C,k); if(!L.length) return [];
-  const n=named(L,norm(q)); if(n.length) return n.map(c=>c.id);
-  const head=norm(String(answer||'').split(/(?<=[.!?:])\s/)[0]); return named(L,head).slice(0,1).map(c=>c.id); }
+function about(C,k,q,answer){ const L=cards(C,k), nq=norm(q), lost=LOST.test(answer), first=String(answer||'').split(/(?<=[.!?:])\s/)[0];
+  const n=named(L,nq), head=n.length||lost?n:named(L,norm(first)).slice(0,1);
+  const w=nouns(nq), words=w.length||lost?w:nouns(first).slice(0,1);
+  return words.map(x=>'n:'+x[0]).concat(head.map(c=>c.id)); }
 
 /* «посредник», «нормаль», которых на шаге нет: сказать прямо и назвать, что здесь делают */
-const ABSENT=[{re:/(^| )посредник\S*( |$)/, has:/посредник/i, w:'посредника', kinds:['what','to','where','how','takeq','from']},
-  {re:/(^| )нормал\S*( |$)/, has:/нормал/i, w:'нормали', kinds:['to','where','how','front','top']}];
+const ABSENT=[{re:/(^| )посредник\S*( |$)/, has:/посредник|заключаем|секущ|плоскост\S* [γΣ] ⟂/i, w:'посредника', kinds:['what','to','where','how','takeq','from']},
+  {re:/(^| )нормал\S*( |$)/, has:/нормал|n′/i, w:'нормали', kinds:['to','where','how','front','top']}];
 function absent(C,k,q,kinds){ const S=C.q.steps, here=stepText(S[k])+' '+strip(S[k].title);
   for(const a of ABSENT){ if(!a.re.test(q)||a.has.test(here)) continue;
     if(!kinds.some(x=>a.kinds.indexOf(x.name)>=0)) continue;
@@ -249,22 +275,27 @@ function match(o){ const raw=String(o.text||''), q=norm(raw);
   if(!q||q.length>60||q.split(' ').length>7) return null;
   if(/(^| )(верно|правильно|норм|ок|спасибо|спс|понятно|понял\S*|ответ\S*|реши\S*|скажи|назови|дай|покажи|скинь|пришли|устал\S*|экзамен\S*|балл\S*)( |$)/.test(q)||/\d\s*(мм|°)|\d[.,]\d|\d\d/.test(raw)) return null;
   const L=cards(o.C,o.k), {kinds,rest}=parse(q);
-  const ab=absent(o.C,o.k,q,kinds); if(ab) return ab;
-  if(!kinds.length||!L.length) return lost(o,q,kinds,rest,L);
-  const n=named(L,q), left=rest.split(' ').filter(w=>w&&!FILL.test(w)&&!n.some(c=>c.re.test(w)));
-  if(left.length&&!n.some(c=>c.re.test(rest))) return lost(o,q,kinds,left.join(' '),L);
+  const ab=absent(o.C,o.k,q,kinds); if(ab) return LOST.test(o.was)||!/[Нн]ормал|[Пп]лоскость-посредник [γΣ]/.test(o.was)?ab:null;
+  if(!kinds.length) return null;
+  if(!L.length) return generic(o,q,kinds,rest);
+  const n=named(L,q), left=n.reduce((r,c)=>r.replace(c.re,' '),rest).split(' ').filter(w=>w&&!FILL.test(w)&&!n.some(c=>c.re.test(w)));
+  if(left.length) return generic(o,q,kinds,rest);
   const ids=o.ids||[], recent=ids.slice().reverse().map(id=>L.find(c=>c.id===id)).filter(Boolean);
   const order=(n.length?n:recent.concat(L.filter(c=>c.main), L.filter(c=>c.second))).filter((c,i,a)=>a.indexOf(c)===i);
-  const names=kinds.map(x=>x.name).map(x=>x==='act'?'do':x);
+  let names=kinds.map(x=>x.name).map(x=>x==='act'?'do':x);
+  const only=names.filter(x=>/^(front|top|visible|fail|check)$/.test(x)); if(only.length) names=only;
+  const noun=P(kinds.filter(x=>x.name==='takeq').map(x=>x.m).join(' '),/(шар|катет|радиус|угол|отрезок)/);
   /* «а второй», «а 2» — вторая из пары */
   if(names.indexOf('num')>=0&&/2$/.test(q)) names.push('second');
   if(names.indexOf('second')>=0) order.sort((a,b)=>(b.second?1:0)-(a.second?1:0));
   for(const c of order) for(const k1 of names){ const f=c.a[k1]; if(!f) continue;
+    if(c.named&&c.named[k1]&&!n.includes(c)) continue;
+    if(k1==='takeq'&&noun&&!c.re.test(noun)) continue;
     const [text,ok]=f; if(o.said.indexOf(text)>=0) return null;
     const bad=LOST.test(o.was)||o.said.indexOf(o.was)>=0;
-    if(!bad&&ok&&ok.test(o.was)) return null;   /* прежний ответ это уже говорит — он точнее */
+    if(!bad&&ok&&new RegExp(ok.source,'i').test(o.was)) return null;   /* прежний ответ это уже говорит — он точнее */
     return {id:c.id+'/'+k1, text, about:c.id}; }
-  return lost(o,q,kinds,left.join(' '),L); }
+  return generic(o,q,kinds,rest)||lost(o,q,kinds,left.join(' '),L); }
 
 /* нить потеряна («не понял», «не по курсу»), а реплика — короткий вопрос о чём-то из разговора: переспросить про два предмета */
 function lost(o,q,kinds,left,L){ if(!LOST.test(o.was)||!kinds.length||left||q.split(' ').length>4) return null;

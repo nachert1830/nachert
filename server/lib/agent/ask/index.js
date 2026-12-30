@@ -668,10 +668,11 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   const CHAT=require('./live/chat'), chatMem=CHAT.store(o.now);
   function chatted(inp,r,mem,key){ try{ if(process.env.AGENT_CHAT==='0'||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
       const id=String(inp.sid||'anon')+'|'+key, was=mem&&inp.sid?chatMem.get(id):null, ids=was?was.ids:[];
-      const keep=extra=>{ if(!inp.sid) return; const add=(extra?[extra]:[]).concat(CHAT.about(C,k,text,r.text)); chatMem.put(id,{ids:ids.filter(x=>add.indexOf(x)<0).concat(add).slice(-4)}); };
+      const keep=extra=>{ if(!inp.sid) return; const add=(extra?[extra]:[]).concat(CHAT.about(C,k,text,r.text)); chatMem.put(id,{ids:ids.filter(x=>add.indexOf(x)<0).concat(add).slice(-6)}); };
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.retell!=null||a.mistake||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) { keep(); return r; }
       const got=CHAT.match({text, C, k, was:r.text, said:mem?mem.L.map(x=>x.a):[], ids});
       if(!got||got.text===r.text||!passed(C,k,Math.max(0,r.rung|0))(got.text)){ keep(); return r; }
+      if(process.env.CHLOG) require('fs').appendFileSync(process.env.CHLOG,JSON.stringify([C.q.type,C.q.seed,k+1,text,got.id,r.text.slice(0,200),got.text.slice(0,120)])+'\n');
       keep(got.about); r.text=got.text; r.trace=Object.assign({},r.trace,{chat:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:got.which?'clarify':'build', intent:a.intent==='off'?'build':a.intent, chat:got.id}); delete r.ui.ask.yn; } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
