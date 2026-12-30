@@ -670,7 +670,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       const id=String(inp.sid||'anon')+'|'+key, was=mem&&inp.sid?chatMem.get(id):null, ids=was?was.ids:[];
       const keep=extra=>{ if(!inp.sid) return; const add=(extra?[extra]:[]).concat(CHAT.about(C,k,text,r.text)); chatMem.put(id,{ids:ids.filter(x=>add.indexOf(x)<0).concat(add).slice(-6)}); };
       if(LV.K.hf(text)||a.do==='refuse'||a.intent==='answer'||a.quiz||a.retell!=null||a.mistake||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)) { keep(); return r; }
-      const got=CHAT.match({text, C, k, was:r.text, said:mem?mem.L.map(x=>x.a):[], ids});
+      const got=CHAT.match({text, C, k, was:r.text, said:mem?mem.L.map(x=>x.a):[], ids, clar:!!(a.clar||r.ui&&r.ui.choices&&r.ui.choices.length)});
       if(!got||got.text===r.text||!passed(C,k,Math.max(0,r.rung|0))(got.text)){ keep(); return r; }
       if(process.env.CHLOG) require('fs').appendFileSync(process.env.CHLOG,JSON.stringify([C.q.type,C.q.seed,k+1,text,got.id,r.text.slice(0,200),got.text.slice(0,120)])+'\n');
       keep(got.about); r.text=got.text; r.trace=Object.assign({},r.trace,{chat:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);

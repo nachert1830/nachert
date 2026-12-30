@@ -62,7 +62,7 @@ function perp(c){ const out=[], t=c.t, A=P(t[0],/Через ([A-Z]) —/)||'A', 
   const legs=P(t[3]||'',/катеты ([A-Z]′[A-Z]′)/)||F+'′'+A+'′', seg=(P(t[3]||'',/\|([A-Z]{2})\|/)||A+F);
   const past=k>1?' Это построение шага 1.':'';
   out.push(C_('gamma',/(^| )(гамм\S*|плоскость гамм\S*)( |$)/,'плоскость Γ',{
-    'how|to':['Γ задаём двумя прямыми через '+A+': h (h″ ∥ x, h′ ⟂ '+l+'′) и f (f′ ∥ x, f″ ⟂ '+l+'″).'+past, /h″ ∥ x[^]*f′ ∥ x|горизонтал[^]*фронтал/]},{main:k<=2}));
+    'how|to':['Γ задаём двумя прямыми через '+A+': h (h″ ∥ x, h′ ⟂ '+l+'′) и f (f′ ∥ x, f″ ⟂ '+l+'″).'+past, /h″ ∥ x[^]*f′ ∥ x|горизонтал[^]*фронтал/]},{main:k===1}));
   if(k<=3) out.push(C_('sigma',/(^| )(сигм\S*|посредник\S*)( |$)/,'посредник Σ',{
     'where':['Σ проходит через прямую '+l2+': на π₂ она совпадает с '+l2+'″, на π₁ отдельного изображения у неё нет.', /″/],
     'cut|do':['Σ режет плоскость Γ по прямой 12: точка 1 — на h, точка 2 — на f.', /Γ|гамм|h″|f″/]},{main:k===2}));
@@ -104,7 +104,7 @@ function tang(c){ const out=[], k=c.k+1, type=c.type, t=c.now;
   if(gen&&tb) out.push(C_('t',/(^| )(касательн\S*|t)( |$)/,'касательная t',{
     'what':['t — касательная к окружности основания в конце образующей '+gen+': вместе с ней они задают касательную плоскость.', /касательн/],
     'to|how':['Веди t′ перпендикулярно радиусу '+tb[1]+', а t″ — по основанию.', new RegExp(tb[1]+'|⟂|проведи прямую')],
-    'front':['t″ лежит на проекции основания — это горизонтальная прямая.', /t″|основани/]},{main:true}));
+    'front':['t″ лежит на проекции основания — это горизонтальная прямая.', /t″|основани/]},{main:true, named:{how:1, to:1}}));
   return out; }
 
 /* РК3: пересечения поверхностей */
@@ -192,7 +192,7 @@ function ng4(c){ const out=[], k=c.k+1, m=/Посредники: ([^.]+)\./.exec
   const how=m[1].split(';').map(s=>s.split('—').map(x=>x.trim())).filter(x=>x[0]===pair).map(x=>x[1])[0]||''; if(!how) return [];
   const med=how.replace(/\.$/,'');
   out.push(C_('med',/(^| )(посредник\S*|сфер\S*|плоскост\S*)( |$)/,'посредник',{
-    'cutby|takeq|what':['Посредник для линии «'+pair+'» — '+med+'.', new RegExp(/сфер/.test(med)?'сфер':'уров|горизонтал')]},{main:true}));
+    'cutby|takeq|what':['Посредник для линии «'+pair+'» — '+med+'.', new RegExp((/сфер/.test(med)?'сфер':'уров|горизонтал')+'|по окружност')]},{main:true}));
   const pts=P(c.now,/опорные точки ([\d, ]+\d)/);
   if(pts){ const n=pts.split(',').length; out.push(C_('pts',/(^| )(точк\S*)( |$)/,'опорные точки',{
     'howmany':['Опорных точек здесь '+n+': '+pts+'.', /Строгого числа/]},{main:true})); }
@@ -206,7 +206,7 @@ function ng5(c){ const out=[];
     'check':['K″ должна оказаться и на своей проекции прямой, и на своей образующей '+s0+'″P″ (или '+s0+'″Q″).', /″[PQ]″/]},{main:true, second:true})); }
   if(!/Образующие: P и Q|точках P′ и Q′/.test(c.titles[c.k]+' '+c.now)) return out;
   out.push(C_('pq',/(^| )(p|q|п|точк\S*)( |$)/,'точки P и Q',{
-    'where':['P и Q — там, где след плоскости Σ пересекает окружность основания.', /P[′″]?[^]*окружност|окружност[^]*P/],
+    'where':['P и Q — там, где след плоскости Σ пересекает окружность основания.', /P[′″]?[^]*(окружност|след)|окружност[^]*P/],
     'whycount':['Две, потому что прямая-след пересекает окружность основания дважды.', /дважды|две|окружност/],
     'which':['Обе нужны: через P и Q идут две образующие, по которым Σ режет поверхность; «дальняя» на π₁ — та, что дальше от нас, то есть выше по π₁.', /P[^]*Q/]},{main:true, second:true}));
   return out; }
@@ -235,7 +235,7 @@ const named=(L,s)=>L.filter(c=>c.re.test(s));
 /* ── общий запасной путь для любого шага: предметы-слова («сфера», «радиус», «точки»). Только когда прежний ответ потерял нить:
    тогда отвечаем тем предложением текста СВОЕГО шага, где о предмете сказано то, что спросили ── */
 const NOUNS=[['plane',/плоскост/,'плоскость'],['sphere',/сфер|(^|[^а-я])шар/,'сфера'],['circle',/окружност|параллел[ьи](?!н)/,'окружность'],['point',/точ(к|ек)/,'точки'],
-  ['seg',/отрез/,'отрезок'],['radius',/радиус/,'радиус'],['axis',/(^|[^а-я])(ось|оси|осей|осью)([^а-я]|$)/,'ось'],['angle',/(^|[^а-я])уг(ол|ла|лы)/,'угол'],
+  ['seg',/отрез/,'отрезок'],['radius',/радиус/,'радиус'],['axis',/(^|[^а-я])(ось|оси|осей|осью)([^а-я]|$)/,'ось'],['angle',/(^|[^а-я])уг(ол(?!ьник)|ла|лы)/,'угол'],
   ['leg',/катет/,'катет'],['tri',/треугольник/,'треугольник'],['gen',/образующ/,'образующая'],['edge',/очерк/,'очерк'],['trace',/(^|[^а-я])след/,'след'],
   ['hor',/горизонтал[ьи]([^а-я]|$)/,'горизонталь'],['fro',/фронтал[ьи]([^а-я]|$)/,'фронталь'],['arc',/(^|[^а-я])дуг/,'дуга'],['height',/высот/,'высота'],
   ['normal',/нормал/,'нормаль'],['med',/посредник/,'посредник'],['line',/(^|[^а-я])прям(ая|ой|ую|ые|ых)([^а-я]|$)/,'прямая']];
@@ -245,7 +245,7 @@ const DOING=/(проведи|отложи|опусти|соедини|отмет
 const CUE={where:/на π|на [a-z]″|в точке|между|от [^.]+ до /i, how:DOING, to:DOING, dir:DOING, why2:/потому|поэтому|чтобы|так как|значит|иначе/i, whycount:/потому|поэтому|так как|две|два/i,
   howmany:/(^|[^а-я])(две|два|обе|три|четыре|одн)/i, from:/с π|от [^.]+ до |сними/i, what:/ — /, cutby:/режет|режем|посредник|плоскост/i, cut:/режет|режем|сечени/i,
   takeq:/берем|берём|радиус|между/i, on:DOING, through:/через/i, second:/втор|так же/i, rest:/так же|остальн/i, do:DOING, whatdo:DOING, check:/провер/i};
-function generic(o,q,kinds,rest){ const names=kinds.map(x=>x.name).map(x=>x==='act'?'do':x); if(!LOST.test(o.was)||!names.length) return null;
+function generic(o,q,kinds,rest){ const names=kinds.map(x=>x.name).map(x=>x==='act'?'do':x); if(o.clar||!LOST.test(o.was)||!names.length) return null;
   const here=nouns(q), left=rest.split(' ').filter(w=>w&&!FILL.test(w)&&!here.some(n=>n[1].test(w))); if(left.length) return null;
   const mem=(o.ids||[]).slice().reverse().filter(x=>/^n:/.test(x)).map(x=>NOUNS.find(n=>n[0]===x.slice(2))).filter(Boolean);
   const all=stepText(o.C.q.steps[o.k]).split(/(?<=[.!?])\s+(?=[А-ЯA-ZΓΣ0-9])/).filter(s=>s.length<=240&&!/\d\s*мм|≈|=\s*[\d√(]|\d\d|^Проверь/.test(s));
@@ -260,7 +260,7 @@ function about(C,k,q,answer){ const L=cards(C,k), nq=norm(q), lost=LOST.test(ans
   return words.map(x=>'n:'+x[0]).concat(head.map(c=>c.id)); }
 
 /* «посредник», «нормаль», которых на шаге нет: сказать прямо и назвать, что здесь делают */
-const ABSENT=[{re:/(^| )посредник\S*( |$)/, has:/посредник|заключаем|секущ|плоскост\S* [γΣ] ⟂/i, w:'посредника', kinds:['what','to','where','how','takeq','from']},
+const ABSENT=[{re:/(^| )посредник\S*( |$)/, has:/посредник|заключаем|секущ|[ΣΓ]|плоскост\S* γ/i, w:'посредника', kinds:['what','to','where','takeq','from']},
   {re:/(^| )нормал\S*( |$)/, has:/нормал|n′/i, w:'нормали', kinds:['to','where','how','front','top']}];
 function absent(C,k,q,kinds){ const S=C.q.steps, here=stepText(S[k])+' '+strip(S[k].title);
   for(const a of ABSENT){ if(!a.re.test(q)||a.has.test(here)) continue;
@@ -273,13 +273,13 @@ function absent(C,k,q,kinds){ const S=C.q.steps, here=stepText(S[k])+' '+strip(S
 /* o: {text, C, k, was, said, ids} → {text, id} | null */
 function match(o){ const raw=String(o.text||''), q=norm(raw);
   if(!q||q.length>60||q.split(' ').length>7) return null;
-  if(/(^| )(верно|правильно|норм|ок|спасибо|спс|понятно|понял\S*|ответ\S*|реши\S*|скажи|назови|дай|покажи|скинь|пришли|устал\S*|экзамен\S*|балл\S*)( |$)/.test(q)||/\d\s*(мм|°)|\d[.,]\d|\d\d/.test(raw)) return null;
+  if(/(^| )(верно|правильно|норм|ок|спасибо|спс|понятно|понял\S*|ответ\S*|реши\S*|скажи|назови|дай|покажи|скинь|пришли|устал\S*|экзамен\S*|балл\S*)( |$)/.test(q)||/\d\s*(мм|°)|\d[.,]\d|\d\d/.test(raw)||/(^| )у меня( |$)/.test(q)&&!/не (сош|сход|получ|выход|совпа)/.test(q)) return null;
   const L=cards(o.C,o.k), {kinds,rest}=parse(q);
-  const ab=absent(o.C,o.k,q,kinds); if(ab) return LOST.test(o.was)||!/[Нн]ормал|[Пп]лоскость-посредник [γΣ]/.test(o.was)?ab:null;
   if(!kinds.length) return null;
-  if(!L.length) return generic(o,q,kinds,rest);
-  const n=named(L,q), left=n.reduce((r,c)=>r.replace(c.re,' '),rest).split(' ').filter(w=>w&&!FILL.test(w)&&!n.some(c=>c.re.test(w)));
+  if(!L.length) return absent(o.C,o.k,q,kinds)||generic(o,q,kinds,rest);
+  const n=named(L,q), left=n.reduce((r,c)=>r.replace(c.re,' '),ABSENT.reduce((r,a)=>a.has.test(stepText(o.C.q.steps[o.k]))?r:r.replace(a.re,' '),rest)).split(' ').filter(w=>w&&!FILL.test(w)&&!n.some(c=>c.re.test(w)));
   if(left.length) return generic(o,q,kinds,rest);
+  const ab=absent(o.C,o.k,q,kinds); if(ab&&(LOST.test(o.was)||!/[Нн]ормал|[Пп]лоскость-посредник [γΣ]/.test(o.was))) return ab;
   const ids=o.ids||[], recent=ids.slice().reverse().map(id=>L.find(c=>c.id===id)).filter(Boolean);
   const order=(n.length?n:recent.concat(L.filter(c=>c.main), L.filter(c=>c.second))).filter((c,i,a)=>a.indexOf(c)===i);
   let names=kinds.map(x=>x.name).map(x=>x==='act'?'do':x);
@@ -289,16 +289,20 @@ function match(o){ const raw=String(o.text||''), q=norm(raw);
   if(names.indexOf('num')>=0&&/2$/.test(q)) names.push('second');
   if(names.indexOf('second')>=0) order.sort((a,b)=>(b.second?1:0)-(a.second?1:0));
   for(const c of order) for(const k1 of names){ const f=c.a[k1]; if(!f) continue;
-    if(c.named&&c.named[k1]&&!n.includes(c)) continue;
+    if(c.named&&c.named[k1]&&!n.includes(c)&&!recent.includes(c)) continue;
+    /* «а тут как», «что это» без названия, местоимения и прежнего предмета — непонятно, о чём: не гадаем */
+    if(/^(how|what)$/.test(k1)&&!n.length&&!recent.includes(c)&&!/(^| )(он|она|оно|они|его|ее|их)( |$)/.test(q)) continue;
+    if(k1==='isit'&&!n.includes(c)) continue;
+    if(names.indexOf('num')>=0&&!c.re.test(q)) continue;   /* спросили про точку с номером — только о ней */
     if(k1==='takeq'&&noun&&!c.re.test(noun)) continue;
     const [text,ok]=f; if(o.said.indexOf(text)>=0) return null;
-    const bad=LOST.test(o.was)||o.said.indexOf(o.was)>=0;
+    const bad=LOST.test(o.was)||o.said.length>0&&o.said[o.said.length-1]===o.was;
     if(!bad&&ok&&new RegExp(ok.source,'i').test(o.was)) return null;   /* прежний ответ это уже говорит — он точнее */
     return {id:c.id+'/'+k1, text, about:c.id}; }
   return generic(o,q,kinds,rest)||lost(o,q,kinds,left.join(' '),L); }
 
 /* нить потеряна («не понял», «не по курсу»), а реплика — короткий вопрос о чём-то из разговора: переспросить про два предмета */
-function lost(o,q,kinds,left,L){ if(!LOST.test(o.was)||!kinds.length||left||q.split(' ').length>4) return null;
+function lost(o,q,kinds,left,L){ if(o.clar||kinds.every(x=>x.name==='isit')||!LOST.test(o.was)||!kinds.length||left||q.split(' ').length>4) return null;
   const two=(o.ids||[]).slice().reverse().concat(L.map(c=>c.id)).filter((x,i,a)=>a.indexOf(x)===i).map(id=>L.find(c=>c.id===id)).filter(Boolean).slice(0,2);
   if(two.length<2||/^Про что спрашиваешь/.test(o.was)) return null;
   return {id:'which', which:true, text:'Про что спрашиваешь: '+two[0].name+' или '+two[1].name+'?'}; }

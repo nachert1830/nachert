@@ -7,9 +7,9 @@
 <!-- build -->
 | сборка | значение |
 |---|---|
-| коммит, из которого собрана карточка | `0b3abb96e968aa8e79f76e8d0e10264f5ed3e578` |
+| коммит, из которого собрана карточка | `ec8767634193b7a3947d34982eab2818ba183ccf` |
 | дата сборки | 2026-12-30 |
-| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `0ea8f6e24a9041d2` |
+| версия кода агента (sha256 файлов `server/lib/agent`, как у штампа чек-листа) | `ef77b9e43bff2ee7` |
 | версия в `server/package.json` | не задана |
 <!-- /build -->
 
@@ -116,8 +116,9 @@
 | `AGENT_ASK_SHADOW` | 0.2 | 0 (`.github/workflows/club.yml:161`) | доля теневых вызовов понимальщика при hybrid (ответ студенту не меняет) | `server/lib/agent/route.js:89` |
 | `AGENT_ASK_SW` | выкл | hybrid (`.github/workflows/club.yml:160`) | «сэндвич»: 1 — правила, model — понимальщик-модель, hybrid — модель при неуверенных правилах | `server/lib/agent/route.js:84` |
 | `AGENT_ASK_TIMEOUT` | 8000 | не задан | мс на ответ модели в /ask | `server/lib/agent/route.js:82` |
+| `AGENT_CHAT` | вкл | не задан | разговор о предмете: предмет помнится после ответа любого слоя, на «где он», «а второй», «не сошлось» отвечаем по нему (ask/live/chat.js); 0 — выкл. | `server/lib/agent/ask/index.js:669` |
 | `AGENT_CPT_STRICT` | выкл | var (пусто) (`.github/workflows/club.yml:92`) | понятие: известное — определение из графа знаний, неизвестное — «не знаю» вместо ближайшего ответа | `server/lib/agent/route.js:92` |
-| `AGENT_INTENT` | выкл | 1 (`.github/workflows/club.yml:167`) | намерения и диалог: 1 — правила, model — плюс модель Яндекса | `server/lib/agent/ask/index.js:792` |
+| `AGENT_INTENT` | выкл | 1 (`.github/workflows/club.yml:167`) | намерения и диалог: 1 — правила, model — плюс модель Яндекса | `server/lib/agent/ask/index.js:811` |
 | `AGENT_KFACTS` | вкл | не задан | сверка с ядром без модели: координаты условия, способ решения, «на шаге N я сделал так — верно?» | `server/lib/agent/route.js:93` |
 | `AGENT_MIND` | выкл | haiku (`.github/workflows/club.yml:171`) | живая модель на вопросы по предмету, где правила ответили не о том (ask/live/mind.js); haiku — Claude Haiku через ProxyAPI при согласии студента в профиле; 1 — planner, имя модели — она; 0 — выкл. | `server/lib/agent/route.js:99` |
 | `AGENT_THREAD` | вкл | не задан | память о предмете разговора: «а где», «а сколько их», «почему он» отвечаются о том, про что был прошлый верный ответ (ask/live/thread.js); 0 — выкл. | `server/lib/agent/ask/index.js:633` |
