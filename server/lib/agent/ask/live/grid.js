@@ -203,7 +203,7 @@ function ours(raw,dz){ const s=low(raw).replace(/[^a-zа-я0-9₀-₉′″]+/g,
   return true; }
 
 function analyse(o){ const dz=!!o.C.site, ext=extOf(o.C); if(!ours(o.text,dz)) return null;
-  if(ext&&/(^| )(у меня|не сходится|не получается|что такое|с какой точки начин[а-я]*)( |$)/i.test(o.text)) return null;   /* рассказ о своём чертеже, определение, порядок работы — не наши */
+  if(ext&&/(^| )(у меня|не сходится|не получается|что такое|с какой точки начин[а-я]*)( |$)|касани|касател/i.test(o.text)) return null;   /* рассказ о своём чертеже, определение, порядок работы — не наши */
   if(ext&&/,/.test(o.text)&&o.text.trim().split(/\s+/).length>7) return null;   /* длинная реплика с запятой — своя ситуация, а не короткий вопрос */ const cards=cardsOf(o.C,o.k); if(!cards.length) return null; const P=parse(o.text,dz,ext); if(P.rest.length) return null;
   const mem=o.mem||{}, recent=(mem.ids||[]).slice().reverse();
   let kinds=P.kinds.slice(); const bare=!kinds.length||kinds.every(k=>/^p[123]$/.test(k));
@@ -240,7 +240,7 @@ function answer(o){ const a=analyse(o); if(!a) return null; const {cards,P,recen
     if(prev.a.second) return {card:prev, kind:'second', a:prev.a.second};
     const i=cards.indexOf(prev), n=i>=0?cards[i+1]:null; if(n&&n.id!=='build') list=[n].concat(list); }
   const tried=sel.named?list.slice(0,3):list.concat(/^(where|why|from|through|count|check|fail|cut|around|between|gives|howmuch)$/.test(kinds[0])?cards.filter(c=>c.id!=='build'&&list.indexOf(c)<0):[]);
-  for(const k1 of kinds) for(const c of tried){ for(const k2 of [k1].concat(o.C.site&&k1==='through'?[]:BACK[k1]||[])){ if(c.a[k2]&&(k2===k1||!/^p[123]$/.test(k1)||(ext?VIEWRX[k1].test(c.a[k2][0]):c.a[k2][0].indexOf(k1==='p1'?'π₁':'π₂')>=0))) return {card:c, kind:k2, a:c.a[k2]}; } }
+  for(const k1 of kinds) for(const c of tried){ if(ext&&c.id==='el'&&/сколько (\S+ )?точ|обвод/i.test(o.text)) continue; for(const k2 of [k1].concat(o.C.site&&k1==='through'?[]:BACK[k1]||[])){ if(c.a[k2]&&(k2===k1||!/^p[123]$/.test(k1)||(ext?VIEWRX[k1].test(c.a[k2][0]):c.a[k2][0].indexOf(k1==='p1'?'π₁':'π₂')>=0))) return {card:c, kind:k2, a:c.a[k2]}; } }
   /* предмет не назван, а у него такого вида нет — ответ шага: «что», «зачем» */
   if(!sel.named){ const b=cards.find(x=>x.id==='build'); if(b&&kinds.some(k=>k==='build'||k==='do')) return {card:b, kind:'build', a:b.a.build}; }
   return null; }
