@@ -680,7 +680,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
      Отказ, опрос, сверка, рассказ, поиск ошибки сильнее (отказ на «сколько точек получится» — не отказ в ответе). AGENT_GRID=0 — выключена */
   const GRID=require('./live/grid'), gridMem=CHAT.store(o.now);
   function gridded(inp,r,mem,key){ try{ if(process.env.AGENT_GRID==='0'||inp.pick||inp.topic||!r.text) return r; const C=inp.C, k=inp.k|0, a=r.ui&&r.ui.ask||{}, text=PII.scrub(String(inp.text).slice(0,300));
-      if(C.site) return r;
+      if(C.site&&!/^d(ng[1235])v/.test(C.site.t)) return r;
       const id=String(inp.sid||'anon')+'|'+key, was=(inp.sid?gridMem.get(id):null)||{ids:[],kind:null};
       /* прицельный слой уже ответил на сам вопрос — его ответ не пересказ; меняем только потерянный */
       const T=r.trace||{}, aimed=['f2','which','short','other','self','point','whatif','wf','cond','thread','hw','yn','odd','stuck','subject','fact','pts','carry'].some(x=>T[x]!=null&&T[x]!==false)||!!T.chat&&!/^step:/.test(T.chat)||a.igel!=null;
@@ -688,6 +688,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       const keep=(card,kind)=>{ if(!inp.sid) return; const n=card?{ids:[card],kind}:GRID.note(q); if(n) gridMem.put(id,{ids:was.ids.filter(x=>n.ids.indexOf(x)<0).concat(n.ids).slice(-4), kind:n.kind||was.kind}); };
       if(LV.K.hf(text)||a.quiz||a.retell!=null||a.mistake||r.trace&&(r.trace.quiz||r.trace.retell||r.trace.mind)||RX_ANS.test(text)||RX_ANS2.test(text)||/^(Да|Нет), (не)?верно/.test(r.text)) { keep(); return r; }
       const got=GRID.match(q);
+      if(process.env.GRLOG&&C.site) require('fs').appendFileSync(process.env.GRLOG,JSON.stringify({t:C.site.t,k:k+1,q:text,was:r.text.slice(0,160),tr:Object.keys(T).filter(x=>x!=='live'),a:a.do+'/'+a.intent,aimed,lost:q.lost,ret:GRID.retell(C,r.text),got:got&&got.text.slice(0,100),id:got&&got.id,cand:(GRID.answer(q)||{a:[]}).a[0]})+'\n');
       if(!got||a.live&&a.live.act==='value'&&got.kind!=='count'||/* «а если…» про счёт и длинное условие — ответ того слоя точнее */(a.whatif||r.trace&&(r.trace.whatif||r.trace.wf))&&(got.kind==='count'||text.trim().split(/\s+/).length>6)||(a.do==='refuse'||a.intent==='answer')&&got.kind!=='count'||!passed(C,k,Math.max(0,r.rung|0))(got.text)){ keep(); return r; }
       keep(got.card,got.kind); r.text=got.text; r.trace=Object.assign({},r.trace,{grid:got.id}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),key,got.text); if(inp.sid) pending.take(String(inp.sid),key);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent==='off'||a.intent==='answer'?'build':a.intent, grid:got.id}); delete r.ui.ask.yn; delete r.ui.ask.clar; } return r; }

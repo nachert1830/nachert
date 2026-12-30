@@ -3,7 +3,8 @@
    Предмет: названный → из разговора → главный на шаге. Прежний ответ меняем только когда он потерял нить или это пересказ текста шага,
    в котором на заданный вид вопроса прямого ответа нет (первой фразой). match(o) → {text, id, card, kind} | null · note(C,k,text) → что запомнить. */
 'use strict';
-const DATA=require('./grid-rk3');
+const DATA=require('./grid-rk3'), DZ=require('./grid-dz');
+const cardsOf=(C,k)=>C.site?DZ.cards(C,k):DATA.cards(C,k);
 
 const low=s=>String(s==null?'':s).toLowerCase().replace(/ё/g,'е');
 const strip=s=>String(s==null?'':s).replace(/<[^>]+>/g,'').replace(/\*\*/g,'');
@@ -21,6 +22,10 @@ const OBJ=[
   ['gen',/^образующ\S*$/],['base',/^основани\S*$/],['axis',/^(ось|оси|осей|осью|осям|осях)$/],['normal',/^нормал(ь|и|ью|ей)$/],['tang',/^касательн(ая|ой|ую|ые|ых)$/],['level',/^уров(ень|ня|ни|не|ней|нем)$/],
   ['sect',/^сечени\S*$/],['depth',/^глубин\S*$/],['part',/^(участ\S*|част(ь|и|ей))$/],['ref',/^(опорн\S*|крайн\S*|высшая|высшей|низшая|низшей|высшую|низшую)$/],['cyl',/^цилиндр\S*$/],['prism',/^призм\S*$/],['ray',/^луч\S{0,3}$/],
   ['step',/^шаг\S{0,2}$/],['vis',/^видимост\S*$/],['dz',/^dz$/],['nat',/^(натуральн\S*)$/],['aux',/^вспомогательн\S*$/],['merid',/^меридиан\S*$/],['rmin',/^(rmin|рмин|rмин)$/],['rmax',/^(rmax|рмакс|рмах|rмакс)$/],['r1',/^(r1|р1)$/],['r2',/^(r2|р2)$/] ];
+/* только в ДЗ: свои предметы и слова (в РК3 эти слова остаются незнакомыми или общими) */
+const OBJZ=[['pi4',/^pi4$/],['pi5',/^pi5$/],['edge',/^ребр\S*$/],['face',/^гран(ь|и|ью|ей|ям|ях)$/],['angle',/^(угол|угла|углом|угле|углы|альфа|бета|пси|фи)$/],
+  ['dy',/^dy$/],['plan',/^план\S{0,2}$/],['base',/^(основани\S*)$/],['pyr',/^пирамид\S*$/],['check',/^проверк\S*$/]];
+const PLAINZ=/^(куб\S{0,2}|замен\S*|вращ\S*|поворот\S*|повор\S*|поверн\S*|поворач\S*|совмещ\S*|оси|нов\S{1,3}|старой|натурал\S*|истинн\S*|разные|видно|видны|конкурир\S*|другому|по-другому|иначе|через|чем|между|дает|даст|дают|узна\S*|увид\S*|образуют|начина\S*|нее|нему|какое|отсюда|откуда|насколько|прямом|искать)$/;
 /* слова без предмета: проекции, тела, свойства */
 const PLAIN=/^(ниже|выше|проецирующ\S*|расстояни\S*|разност\S*|половин\S*|пересечени\S*|величин\S*|вдоль|главн\S*|параллельн\S*|паралельн\S*|конец|конца|концы|середин\S*|боков\S*|наклонн\S*|касани\S*|касается|всегда|только|сразу|обязательно|после|перед|чтобы|чтоб|вообще|прямо|должн\S*|мне|нам|обе|обеих|всю|вся|этого|этим|него|тот|иско\S*|так(ой|ая|ие|их)|ид[её]т|идут|проекци\S*|перпендикулярн\S*|вид|виде|виду|поверхност\S*|тел|тело|тела|телу|телом|конус\S*|тор|тора|тору|тором|торе|горизонтальн\S*|вертикальн\S*|фронтальн\S*|верхн\S*|нижн\S*|ближн\S*|дальн\S*|промежуточн\S*|остальн\S*|данн\S*|больш\S*|маленьк\S*|мал\S{0,2}|чертеж\S*|рисун\S*|лист\S*|шири\S*|высокий|прямой|угол|угла|углом|плавн\S*|настоящ\S*|самое|нужн\S*|какой-то|каждо\S*|каждую|нее|кольц\S*|сбоку|вверх|вниз|влево|вправо|между|впереди|сзади|спереди-то|внутри|снаружи|вокруг|вместе|условии|условие|задач\S*|построени\S*|способ\S*|метод\S*|равн\S*|общ\S*|лекал\S*|циркул\S*|угольник\S*|линейк\S*|штрих|штрихом|сплошн\S*|тонк\S*|основной)$/;
 const QW=[['what',/^(что|чего|чему|чем|чё)$/],['where',/^где$/],['to',/^куда$/],['from',/^откуда$/],['how',/^как(им|ими)?$/],['why',/^(почему|зачем|нафиг\S*|нафига|смысл\S*)$/],['count',/^(сколько|скока|скольки)$/],
@@ -36,7 +41,9 @@ const known=w=>FILL.test(w)||VERB.test(w)||PLAIN.test(w)||OBJ.some(x=>x[1].test(
 const fix=w=>w.length<5||known(w)?w:KEY.find(k=>near(w,k))||w;
 
 const HOMO={'а':'a','б':'b','в':'b','с':'c','д':'d','е':'e','к':'k','м':'m','н':'h','о':'o','т':'t','ф':'f','х':'h','г':'g'};
-function parse(raw){ let s=low(raw).replace(/δ\s*z/g,' dz ').replace(/дельт\S* ?(z|зет)/g,' dz ').replace(/γ/g,' гамма ').replace(/σ/g,' сигма ').replace(/ρ/g,' ро ');
+function parse(raw,dz){ let s=low(raw);
+  if(dz) s=s.replace(/α/g,' альфа ').replace(/β/g,' бета ').replace(/ψ/g,' пси ').replace(/φ/g,' фи ').replace(/(π\s*[₄4]|(^| )п ?4(?!\d))/g,' pi4 ').replace(/(π\s*[₅5]|(^| )п ?5(?!\d))/g,' pi5 ').replace(/(δ|дельт\S* ?)(y|у|игрек)(?![а-я])/g,' dy ').replace(/по[- ]другому/g,' иначе ').replace(/(на )?(x|х|икс) ?([₁1][₄4])/g,' x14 ').replace(/(x|х|икс) ?([₄4][₅5])/g,' x45 ');
+  s=s.replace(/δ\s*z/g,' dz ').replace(/дельт\S* ?(z|зет)/g,' dz ').replace(/γ/g,' гамма ').replace(/σ/g,' сигма ').replace(/ρ/g,' ро ');
   let view=null; if(/(\S″|π\s*₂|(п|пи|p)\s?-?2(?!\d)|фасад|спереди|главн\S* вид|на виде спереди|фронтальн\S* проекци)/.test(s)) view='2';
   else if(/(\S′|π\s*₁|(п|пи|p)\s?-?1(?!\d)|на плане|(^| )плане?( |$)|сверху|вид\S* сверху|горизонтальн\S* проекци)/.test(s)) view='1';
   s=s.replace(/(^| )(на )?(π\s*[₁₂]|(п|пи|p)\s?-?[12](?!\d))/g,' ').replace(/(на )?(фасаде?|спереди|плане|сверху|главном виде|виде спереди|виде сверху|(фронтальн|горизонтальн)\S* проекци\S*)/g,' ')
@@ -44,6 +51,8 @@ function parse(raw){ let s=low(raw).replace(/δ\s*z/g,' dz ').replace(/дель�
   const W=s?s.split(' '):[], tags=[], q=new Set(), letters=[], rest=[];
   for(let i=0;i<W.length;i++){ const w=W[i], prev=W[i-1]||'', last=i===W.length-1; let m;
     if((m=/^(1[0-4]|[1-9])$/.exec(w))){ letters.push('N:'+w); continue; }
+    if(dz&&/^x(14|45)$/.test(w)){ letters.push('L:'+w); continue; }
+    if(dz&&/^pi[45]$/.test(w)){ tags.push(w); continue; }
     if((m=/^([a-zа-я])([0-9])$/.exec(w))&&!/^(п|p)$/.test(m[1])){ letters.push('L:'+(HOMO[m[1]]||m[1])+m[2]); continue; }
     if(/^[a-z]$/.test(w)){ letters.push('L:'+w); continue; }
     if(/^[a-z]{2,4}$/.test(w)&&!OBJ.some(x=>x[1].test(w))){ letters.push('L:'+w); continue; }
@@ -52,8 +61,9 @@ function parse(raw){ let s=low(raw).replace(/δ\s*z/g,' dz ').replace(/дель�
     if(w.length===1&&HOMO[w]&&W.length===2&&i===1){ letters.push('L:'+HOMO[w]); continue; }
     const f=fix(w); let hit=false;
     for(const [t,re] of OBJ) if(re.test(f)){ tags.push(t); hit=true; }
+    if(dz) for(const [t,re] of OBJZ) if(re.test(f)){ tags.push(t); hit=true; }
     for(const [t,re] of QW) if(re.test(f)){ q.add(t); hit=true; }
-    if(!hit&&!FILL.test(f)&&!VERB.test(f)&&!PLAIN.test(f)) rest.push(w); }
+    if(!hit&&!FILL.test(f)&&!VERB.test(f)&&!PLAIN.test(f)&&!(dz&&PLAINZ.test(f))) rest.push(w); }
   const t=' '+W.map(fix).join(' ')+' ', has=re=>re.test(t);
   /* виды вопроса — от узкого к широкому */
   const K=[]; const add=k=>{ if(K.indexOf(k)<0) K.push(k); };
@@ -81,6 +91,10 @@ function parse(raw){ let s=low(raw).replace(/δ\s*z/g,' dz ').replace(/дель�
   if(has(/ (продл\S+|тяну\S*) /)&&q.has('to')) add('dir');
   if(has(/ как(ой|ую|ие|ая) .*(брать|взять|беру|берем|выбрать|выбирать) /)) add('take');
   if(q.has('where')) add('where');
+  if(dz){ if(has(/ вокруг (чего|какой|какого|которой) /)) add('around'); if(has(/ между (чем|какими|кем) /)) add('between');
+    if(has(/ на сколько | сколько (надо |нужно )?(отклад|отлож|мерить|брать|взять)/)) add('howmuch');
+    if(has(/ что (\S+ ){0,4}(дает|даст|получ\S+|узна\S+|найдем|увидим|выйдет) /)) { add('gives'); const i=K.indexOf('fail'); if(i>=0&&!/ не /.test(t)) K.splice(i,1); }
+    if(has(/ (иначе|тогда как|а как тогда|другой способ|другим способом) /)) add('other'); }
   if(has(/ (вторая|второй|вторую|второе|другая|другой|другую) /)&&!has(/ (проекци|плоскост|поверхност|прям)\S* /)) add('second');
   if(q.has('how')) add('how');
   if(has(/ как(ие|ой|ую) .*(соединя|соединить|проводить|провести|отложить|откладывать) /)) { K.unshift('how'); }
@@ -91,7 +105,7 @@ function parse(raw){ let s=low(raw).replace(/δ\s*z/g,' dz ').replace(/дель�
   return {words:W, tags:[...new Set(tags)], letters, rest, kinds:K, view}; }
 
 /* чего нет в виде — берём из родственного */
-const BACK={to:['how','through','where'], how:['to','do'], where:['on','through','p2','p1'], through:['to','where'], from:['of','take'], of:['from','center'], on:['where'], take:['from'], do:['how','to'], which:['take','what'], tool:['do'], fail:['check'], radius:['from'], center:['where'], label:[], perp:[], build:[], what:[], dir:[], count:[], whyn:[], why:[], cut:[], vis:[], p1:['where'], p2:['where'], check:[], differ:[], second:[], equal:[]};
+const BACK={gives:['what'], around:['where'], between:['where','of'], howmuch:['from','take','radius'], other:['how'], to:['how','through','where'], how:['to','do'], where:['on','through','p2','p1'], through:['to','where'], from:['of','take'], of:['from','center'], on:['where'], take:['from'], do:['how','to'], which:['take','what'], tool:['do'], fail:['check'], radius:['from'], center:['where'], label:[], perp:[], build:[], what:[], dir:[], count:[], whyn:[], why:[], cut:[], vis:[], p1:['where'], p2:['where'], check:[], differ:[], second:[], equal:[]};
 
 /* на шаге без своей видимости и толщины линий */
 const ANY={check:['Проверь: обе проекции каждой точки стоят на одной линии связи, а точка лежит и на той линии, по которой её нашли.','лини\\S* связи'],
@@ -99,7 +113,7 @@ const ANY={check:['Проверь: обе проекции каждой точк
   tool:['Построения на этом шаге веди тонкими линиями, основной обводят в конце то, что искали.','тонк|основн|лекал']};
 /* ── предмет ── */
 const GENERIC=['point','line','plane','circle','curve','step','aux','nat','ref'];
-function pick(cards,P,recent){ const names=P.letters.concat(P.tags.filter(t=>t!=='step'&&t!=='aux'));
+function pick(cards,P,recent,strict){ const names=P.letters.concat(P.tags.filter(t=>t!=='step'&&t!=='aux'));
   if(!names.length){ const r=recent.map(id=>cards.find(c=>c.id===id)).filter(c=>c&&c.id!=='build');
     return {named:false, list:r.concat(cards.filter(c=>c.main&&r.indexOf(c)<0))}; }
   const score=c=>{ let s=0; for(const t of ['center','radius']) if(P.tags.indexOf(t)>=0&&c.a[t]&&c.w.indexOf(t)<0) s+=2; for(const l of P.letters){ const base=l.replace(/\d$/,'');
@@ -113,7 +127,7 @@ function pick(cards,P,recent){ const names=P.letters.concat(P.tags.filter(t=>t!=
   const rare=P.tags.filter(t=>GENERIC.indexOf(t)<0&&t!=='step');
   if(!P.letters.length&&rare.length&&!cards.some(c=>rare.some(t=>c.w.indexOf(t)>=0||c.a[t]))) return {named:true, list:[]};
   /* названы только общие слова («точки», «линия»), а такой карточки нет — речь о главном предмете шага */
-  if(!list.length&&!P.letters.length&&!rare.length) return {named:false, list:cards.filter(c=>c.main)};
+  if(!list.length&&!P.letters.length&&!rare.length) return {named:false, list:strict&&names.length?[]:cards.filter(c=>c.main)};
   list.sort((a,b)=>b.s-a.s);
   return {named:true, list:list.map(x=>x.c)}; }
 
@@ -135,7 +149,7 @@ const direct=(C,was,ok)=>{ const S=sents(was); if(!S.length) return false; if(S.
 
 /* реплика не о построении: ответ, сверка числа, просьба готового, усталость, благодарность */
 const NOT=/(^| )(верно|правильно|норм|ок|окей|спасибо|спс|понятно|понял\S*|ясно|ответ\S*|реши\S*|скажи|назови|дай|покажи|скинь|пришли|напиши|устал\S*|надоел\S*|экзамен\S*|балл\S*|оценк\S*|зачет\S*|подписк\S*|стоит рубл\S*|дз|домашк\S*|кр|рк)( |$)/;
-function ours(raw){ const s=low(raw).replace(/[^a-zа-я0-9₀-₉′″]+/g,' ').trim(); if(!s||s.length>70||s.split(' ').length>10||NOT.test(s)) return false;
+function ours(raw,dz){ const s=low(raw).replace(/[^a-zа-я0-9₀-₉′″]+/g,' ').trim(); if(!s||s.length>70||s.split(' ').length>10||NOT.test(s)) return false;
   /* порядок действий, «почему X, а не Y», «а вторую какую» и полный вопрос («плоскость Γ», «образующую SA») — не наше */
   if(/^чем /.test(s)&&/задать|задаем|задают|задается/.test(s)) return false;
   /* «на каком я шаге», «почему так», «вся прямая видимая получилась» — не о предмете шага */
@@ -143,6 +157,7 @@ function ours(raw){ const s=low(raw).replace(/[^a-zа-я0-9₀-₉′″]+/g,' '
   if(/дальше|сначала|сперва|как(ой|ая|ое|ие) то |^ ?а (вторая|другая) где|почему (.* а не |.*не две|.*не од|(это |тут )?не )|чему равн\S* (длина|расстояние)|^ ?а (вторую|другую) какую/.test(s)) return false;
   if(/(плоскост\S*|образующ\S*|прям(ую|ой|ая)) (Γ|Σ|S[A-ZА-Я]′?)(?![A-Za-zА-Яа-я])/i.test(String(raw))) return false;
   /* «а потом что», выбор одного из нескольких, самый маленький, вписанная, «что куда» — вопросы не о предмете шага: их ведут другие слои */
+  if(dz) return !/(^| )(потом|затем|обязательно|всегда|если(?! не))( |$)|(^| )из (них|сторон|двух)( |$)|(^| )сам(ый|ая|ую|ое|ой)( |$)|меньш|маленьк|наимен|касается|вписан|описан|расстояни|что куда|^о |взялось|^(перв\S*|втор\S*|трет\S*|clr.*|\d)$/.test(s)&&!(s.split(' ').length>2&&!QW.some(q=>s.split(' ').some(w=>q[1].test(w)))&&!/^(а|и|ну) |\?/.test(low(raw))&&!/(иначе|другому)/.test(s))&&!/\d\s*(мм|°)|\d[.,]\d|\d{3}|(^| )(1[5-9]|[2-9]\d)( |$)/.test(low(raw))&&!/какая длина|какой длин|сколько (стоит|мм|миллиметр|градус)/.test(s)&&!(s.split(' ').length>5&&/(^| )(у меня|получил\S*|получается|вышл\S*|провел|построил|соединил|поставил|отложил|взял|нарисовал|отметил|начертил|сделал)(а|и)?( |$)/.test(s));
   if(/(^| )(потом|затем|обязательно|всегда|если(?! не)|другую сторону)( |$)|(^| )из (них|сторон|двух)( |$)|(^| )сам(ый|ая|ую|ое|ой)( |$)|меньш|больш|маленьк|наимен|касается|вписан|описан|расстояни|натуральная$|что куда|^о |взялось|^концы |пересекаются в |^(перв\S*|втор\S*|трет\S*|clr.*|\d)$|(^| )вторая окружност/.test(s)) return false;
   /* утверждение без вопросного слова («окружности не пересекаются») — не вопрос */
   if(s.split(' ').length>2&&!QW.some(q=>s.split(' ').some(w=>q[1].test(w)))&&!/^(а|и|ну) |\?/.test(low(raw))) return false;
@@ -152,7 +167,7 @@ function ours(raw){ const s=low(raw).replace(/[^a-zа-я0-9₀-₉′″]+/g,' '
   if(s.split(' ').length>5&&/(^| )(провел|построил|соединил|поставил|отложил|взял|нарисовал|отметил|начертил|сделал)(а|и)?( |$)/.test(s)) return false;
   return true; }
 
-function analyse(o){ if(!ours(o.text)) return null; const cards=DATA.cards(o.C,o.k); if(!cards.length) return null; const P=parse(o.text); if(P.rest.length) return null;
+function analyse(o){ const dz=!!o.C.site; if(!ours(o.text,dz)) return null; const cards=cardsOf(o.C,o.k); if(!cards.length) return null; const P=parse(o.text,dz); if(P.rest.length) return null;
   const mem=o.mem||{}, recent=(mem.ids||[]).slice().reverse();
   let kinds=P.kinds.slice(); const bare=!kinds.length||kinds.every(k=>/^p[12]$/.test(k));
   if(bare&&String(o.text).trim().split(/\s+/).length>5) return null;
@@ -168,13 +183,14 @@ function answer(o){ const a=analyse(o); if(!a) return null; const {cards,P,recen
   if(kinds[0]==='build'&&!P.letters.length&&!P.tags.some(t=>t!=='step')){ const c=cards.find(x=>x.id==='build'); return c?{card:c, kind:'build', a:c.a.build}:null; }
   /* «как это сделать», «зачем это надо», «почему» без предмета в начале разговора — о шаге целиком: это прежним слоям */
   if(!recent.length&&!P.letters.length&&!P.tags.length&&!P.view&&(P.words.length<2||/^(how|why|do|check|fail|to)$/.test(kinds[0]))) return null;
-  const sel=pick(cards,P,recent); let list=sel.list;
+  if(o.C.site&&/отклад|отлож/i.test(o.text)&&!/катет|dz|dy|дельт|Δ/i.test(o.text)){ const lay=cards.find(c=>c.id==='lay'||c.id==='gamma'&&c.a.howmuch); if(lay) return {card:lay, kind:'howmuch', a:lay.a.howmuch}; }
+  const sel=pick(cards,P,recent,!!o.C.site); let list=sel.list;
   if(!sel.named){
     /* «что это», «а как» без названия, местоимения и прежнего предмета — непонятно, о чём: не гадаем */
     if(!recent.length&&kinds.every(k=>/^(how|what|which|second|do)$/.test(k))&&!P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней|ним|этой|эту|эти|это)$/.test(w))) return null; }
   if(!list.length) return null;
   /* спросили точное («что режет», «сколько», «откуда») — общим «что это» не отвечаем */
-  if(kinds.some(k=>/^(cut|count|whyn|why|from|through|perp|of|dir|equal|label|check|fail|vis)$/.test(k))) kinds=kinds.filter(k=>k!=='what'&&k!=='which');
+  if(kinds.some(k=>/^(cut|count|whyn|why|from|through|perp|of|dir|equal|label|check|fail|vis|around|between|howmuch|gives|other)$/.test(k))) kinds=kinds.filter(k=>k!=='what'&&k!=='which');
   const any=kinds.find(k=>k==='vis'||k==='tool'||k==='check'||k==='fail');
   if(any&&!sel.named&&!cards.some(c=>c.a[any]||any==='fail'&&c.a.check)){ const b=cards.find(x=>x.id==='build'); if(b) return {card:b, kind:any, a:ANY[any==='fail'?'check':any]}; }
   /* «где центр», «откуда радиус» — сначала ответ именно о центре и радиусе */
@@ -185,7 +201,7 @@ function answer(o){ const a=analyse(o); if(!a) return null; const {cards,P,recen
   if(kinds.indexOf('second')>=0&&!sel.named){ const prev=list[0];
     if(prev.a.second) return {card:prev, kind:'second', a:prev.a.second};
     const i=cards.indexOf(prev), n=i>=0?cards[i+1]:null; if(n&&n.id!=='build') list=[n].concat(list); }
-  const tried=sel.named?list.slice(0,3):list.concat(/^(where|why|from|through|count|check|fail|cut)$/.test(kinds[0])?cards.filter(c=>c.id!=='build'&&list.indexOf(c)<0):[]);
+  const tried=sel.named?list.slice(0,3):list.concat(/^(where|why|from|through|count|check|fail|cut|around|between|gives|howmuch)$/.test(kinds[0])?cards.filter(c=>c.id!=='build'&&list.indexOf(c)<0):[]);
   for(const k1 of kinds) for(const c of tried){ for(const k2 of [k1].concat(BACK[k1]||[])){ if(c.a[k2]&&(k2===k1||!/^p[12]$/.test(k1)||c.a[k2][0].indexOf(k1==='p1'?'π₁':'π₂')>=0)) return {card:c, kind:k2, a:c.a[k2]}; } }
   /* предмет не назван, а у него такого вида нет — ответ шага: «что», «зачем» */
   if(!sel.named){ const b=cards.find(x=>x.id==='build'); if(b&&kinds.some(k=>k==='build'||k==='do')) return {card:b, kind:'build', a:b.a.build}; }
@@ -193,13 +209,13 @@ function answer(o){ const a=analyse(o); if(!a) return null; const {cards,P,recen
 
 const mark=name=>{ const m=String(name).match(/[ΓΣΔ]z?|[A-Z][A-Z₀-₉′″]*/); return m?m[0].replace(/[′″]/g,''):null; };
 function strayed(o,g,was){ if(!/^(where|to|how|through|perp)$/.test(g.kind)||(o.mem&&o.mem.ids||[]).slice(-1)[0]!==g.card.id) return false;
-  const P=parse(o.text), m=mark(g.card.name); return !!m&&!P.letters.length&&!P.tags.length&&P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней)$/.test(w))&&was.indexOf(m)<0; }
-function checked(C,k,was){ const x=C.q.steps[k].x||{}, c=flat([].concat(x.chk||[]).join(' ')); return !!c&&sents(was).some(t=>c.indexOf(flat(t))>=0); }
+  const P=parse(o.text,!!o.C.site), m=mark(g.card.name); return !!m&&!P.letters.length&&!P.tags.length&&P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней)$/.test(w))&&was.indexOf(m)<0; }
+function checked(C,k,was){ const x=C.q.steps[k].x||{}, c=flat([].concat(x.chk||[], C.site?(x.how||[]).filter(h=>/^Проверь себя/.test(h)):[]).join(' ')); return !!c&&sents(was).some(t=>c.indexOf(flat(t))>=0); }
 /* прежний ответ по-своему отвечает на этот вид вопроса: причина на «почему» (или названное слово вопроса), указания шага на «как» */
-function said(o,kind,was){ const S=sents(was), P=parse(o.text);
+function said(o,kind,was){ const S=sents(was), P=parse(o.text,!!o.C.site);
   if(kind==='check') return checked(o.C,o.k,was);
   /* на «почему» прежний ответ — объяснение из этого же шага: это и есть ответ */
-  if(kind==='why'||kind==='whyn'){ const y=flat([].concat((o.C.q.steps[o.k].x||{}).why||[]).join(' | ')); /* но если спрошено слово («крайние»), которого в нём нет, — ответ не о том */
+  if(kind==='why'||kind==='whyn'){ const x0=o.C.q.steps[o.k].x||{}, y=flat([].concat(x0.why||[], o.C.site?x0.goal||[]:[]).join(' | ')); /* но если спрошено слово («крайние»), которого в нём нет, — ответ не о том */
     const own=P.words.map(fix).filter(x=>x.length>4&&!FILL.test(x)&&!VERB.test(x)&&!QW.some(q=>q[1].test(x)));
     /* «почему она там» — рассуждение из текста шага и есть причина */
     if(P.words.length<=3&&!P.letters.length&&!P.tags.length&&S.length>0&&retell(o.C,was)) return true;
@@ -220,6 +236,8 @@ function said(o,kind,was){ const S=sents(was), P=parse(o.text);
 function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, was=String(o.was||'');
   if(was===text) return null;
   const q=low(o.text);
+  /* спросили о действии («соединять», «циркулем»), а в ответе сетки его нет */
+  if(o.C.site&&[/соедин/,/циркул/,/штрих/,/получается/].some(v=>v.test(q)&&!v.test(low(text)))) return null;
   if(/^(Про [а-я]|Это шаг \d+, до него|Бывает\.)/.test(was)) return null;   /* выбранное из переспроса; вопрос о будущем шаге */
   if(/^(Да|Нет|Можно|Нельзя)(?![а-яё])/.test(was)&&!/^p[12]$|^to$|^how$|^where$/.test(g.kind)) return null;
   if(g.kind==='to'&&/^(Веди|Проведи|Отложи|Опусти)/.test(was)&&sents(was).length<2) return null;
@@ -233,11 +251,19 @@ function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, w
   if(/мер[ия]/.test(q)&&!/ от |^от |сними|радиус/i.test(text)) return null;
   /* «куда ее вести» о предмете из разговора, а прежний ответ его даже не называет — нить потеряна */
   const lost=o.lost||(o.said||[]).length>0&&LOST.test(was)||/^(Не понял|Не уверен|Наверняка не скажу|Такого понятия)|не по курсу/.test(was)||(o.said||[]).indexOf(was)>=0||strayed(o,g,was);
+  /* в ДЗ повтор объяснения на «почему» — всё равно объяснение */
+  if(o.C.site&&/^why/.test(g.kind)&&/потому|поэтому/i.test(sents(was)[0]||'')) return null;
   /* первая реплика: текст шага о том же — уместное начало разговора; меняем его только на точный вопрос («сколько», «что режет», «через что», «где центр») */
-  if(!lost&&!(o.said||[]).length&&!/^(count|cut|through|center|radius|perp|second|differ|whyn)$/.test(g.kind)) return null;
+  if(!lost&&!(o.said||[]).length&&!/^(count|cut|through|center|radius|perp|second|differ|whyn|around|between|howmuch)$/.test(g.kind)) return null;
   /* «а как», «почему» без названного предмета: прежний ответ о шаге остаётся */
-  if(!lost&&/^(how|do|why|build)$/.test(g.kind)){ const P=parse(o.text); if(!P.letters.length&&!P.tags.length&&!P.view&&!P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней|ним)$|^(отлож|провест|соедин|найти)/.test(w))) return null; }
-  if(!lost){ if(o.aimed&&sents(was).length<3) return null;
+  if(!lost&&/^(how|do|why|build)$/.test(g.kind)){ const P=parse(o.text,!!o.C.site); if(!P.letters.length&&!P.tags.length&&!P.view&&!P.words.some(w=>/^(он|она|оно|они|его|ее|их|ней|ним)$|^(отлож|провест|соедин|найти)/.test(w))) return null; }
+  /* в ДЗ прицельные слои отвечают не из текста шага, поэтому «пересказ» по нему не узнать: заменяем всё, где спрошенного не сказано */
+  /* в ДЗ без потерянной нити не трогаем: голое «а фронталь» и «а проверить», вопрос о букве, которую прежний ответ и так называет, и вопрос о действии, о котором сетка не говорит */
+  if(!lost&&o.C.site){ const P=parse(o.text,true); if(P.words.filter(w=>!FILL.test(w)).length<2&&!P.words.some(w=>/^(где|куда|откуда|зачем|почему|сколько|чем|что|как|через)$/.test(w))) return null;
+    if(g.kind==='where'&&P.letters.some(l=>/^L:[a-z]$/.test(l)&&new RegExp('(^|[^A-Za-z])'+l[2]+'(?![A-Za-z])','i').test(was))) return null;
+ }
+  if(!lost&&o.C.site){ if(o.aimed&&sents(was).length<3) return null; if(said(o,g.kind,was)||new RegExp(ok,'i').test(sents(was)[0]||'')) return null; }
+  else if(!lost){ if(o.aimed&&sents(was).length<3) return null;
     /* проверка самого шага на «как проверить» и причина на «почему» — уже ответ */
     if(said(o,g.kind,was)) return null;
     const uncounted=g.kind==='count'&&!COUNTED.test(sents(was)[0]||''); if(!uncounted){ if(!retell(o.C,was)&&!(general(was)&&o.text.trim().split(/\s+/).length<=4)) return null; if(direct(o.C,was,ok)&&!(general(was)&&/(^| )(тут|здесь)( |\?|$)/i.test(o.text))) return null; } }
@@ -248,4 +274,4 @@ function match(o){ const g=answer(o); if(!g) return null; const [text,ok]=g.a, w
 function note(o){ const a=analyse(o); if(!a) return null; const sel=pick(a.cards,a.P,a.recent), g=sel.named?null:answer(o), c=sel.named?sel.list[0]:g&&g.card;
   return {ids:c&&c.id!=='build'?[c.id]:[], kind:a.kinds.find(k=>!/^p[12]$/.test(k))||null}; }
 
-module.exports={match, answer, note, parse, retell, ours, cards:DATA.cards};
+module.exports={match, answer, note, parse, retell, ours, cards:cardsOf};
