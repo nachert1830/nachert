@@ -203,7 +203,8 @@ function ours(raw,dz){ const s=low(raw).replace(/[^a-zа-я0-9₀-₉′″]+/g,
   return true; }
 
 function analyse(o){ const dz=!!o.C.site, ext=extOf(o.C); if(!ours(o.text,dz)) return null;
-  if(ext&&/(^| )(у меня|не сходится|не получается|что такое|с какой точки начин[а-я]*)( |$)/i.test(o.text)) return null;   /* рассказ о своём чертеже, определение, порядок работы — не наши */ const cards=cardsOf(o.C,o.k); if(!cards.length) return null; const P=parse(o.text,dz,ext); if(P.rest.length) return null;
+  if(ext&&/(^| )(у меня|не сходится|не получается|что такое|с какой точки начин[а-я]*)( |$)/i.test(o.text)) return null;   /* рассказ о своём чертеже, определение, порядок работы — не наши */
+  if(ext&&/,/.test(o.text)&&o.text.trim().split(/\s+/).length>7) return null;   /* длинная реплика с запятой — своя ситуация, а не короткий вопрос */ const cards=cardsOf(o.C,o.k); if(!cards.length) return null; const P=parse(o.text,dz,ext); if(P.rest.length) return null;
   const mem=o.mem||{}, recent=(mem.ids||[]).slice().reverse();
   let kinds=P.kinds.slice(); const bare=!kinds.length||kinds.every(k=>/^p[123]$/.test(k));
   if(bare&&String(o.text).trim().split(/\s+/).length>5) return null;
