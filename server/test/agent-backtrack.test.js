@@ -57,6 +57,10 @@ else if(require.main===module||process.env.NODE_TEST_CONTEXT){
           for(const w of ['конус','цилиндр','призм','пирамид','полутор','полусфер','шестигран','тор ','сфер']) if(new RegExp('(^|[^а-яё])'+w,'i').test(t)&&src.toLowerCase().indexOf(w.trim())<0) bad.add('чужое тело '+w+' '+id); } } }
     assert.ok(n>10000,String(n)); assert.deepEqual([...bad].slice(0,10),[]); });
 
+  test('точная проверка шага и названная ошибка не уступают общему правилу',()=>{
+    const B=require('../lib/agent/ask/live/backtrack');
+    assert.equal(B.enough('keep','поставил ось неправильно, всё заново','Исправь шаг 6 «Идея» и перестрой то, что на нём стоит.'),true);
+    assert.equal(B.enough('keep','всё стирать?','Стирай мягким ластиком.'),false); });
   test('разговоры: рабочий набор и ловушки',async()=>{
     const o=await run(SET.work), s=stat(o); assert.ok(s.верно>=Math.floor(s.реплик*0.9),JSON.stringify(s));
     const tr=await traps(SET.trap); assert.deepEqual(tr.filter(x=>x.bt).map(x=>x.q),[]); });

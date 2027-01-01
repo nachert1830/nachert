@@ -775,7 +775,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(/^(search|vague)$/.test(what)){ const w=require('./live/symptom').match(text,C,k); if(w&&w.over&&(w.v==='err'||w.v==='ok')) return drop(); if(what==='vague'&&(a.mistake||LV.K.hf(text))) return drop(); }
       const got=BT.turn(text,C,k,st,mem?mem.L.map(x=>x.a):[]); if(!got||!passed(C,k,Math.max(0,r.rung|0))(got.text)) return drop();
       if(inp.sid) btMem.put(id,got.state);
-      if(/^(how|search|vague)$/.test(what)&&BT.enough(what,text,r.text,C,k)) return drop();
+      if(/^(how|search|vague|keep)$/.test(what)&&BT.enough(what,text,r.text,C,k)) return drop();
       /* прицельный слой уже ответил на сам вопрос: готовый способ проверки, разбор названного признака, названный шаг с ошибкой */
       const T=r.trace||{}; if(what==='how'&&T.self||what==='search'&&T.stuck||what==='vague'&&(T.symptom||T.other||T.stuck||T.odd||/^(unknown|check|clarify)$/.test(a.do||''))) return drop();
       r.text=got.text; r.trace=Object.assign({},r.trace,{backtrack:got.kind}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),F0.key+'|'+k,got.text); if(inp.sid) pending.take(String(inp.sid),F0.key+'|'+k);
