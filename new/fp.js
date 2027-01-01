@@ -85,7 +85,7 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
     const go=id=>{ if(id==='none') S.hazy=true; tell(c,{a:'tell',...q(),i:r.i,pick:id,hazy:S.hazy}); }, L=el('div',r.kind==='pics'?'fpx-pics':'fpx-l');
     r.options.forEach((x,i)=>{ const b=el('button','fpx-o',x.svg?null:x.label); b.type='button'; if(x.svg){ b.innerHTML=x.svg; b.setAttribute('aria-label','Вид '+(i+1)); } b.addEventListener('click',()=>go(x.id)); L.appendChild(b); }); c.appendChild(L);
     if(r.kind!=='pics') L.appendChild(btn('Не помню',()=>go('none'))); else c.appendChild(btn('Ни один не похож',()=>go('none'),'c')); back(c); }
-  function done(r){ const c=card(r.sure?'Ход решения верный':'Так ошибку не найти'); c.appendChild(el('p','',r.text)); if(S.task.num) c.appendChild(btn('Вписать ответ',()=>nums(c),'pri')); back(c); }
+  function done(r){ const c=card({all:'Ход решения верный',part:'Ошибок не видно'}[r.seen]||'Так ошибку не найти'); c.appendChild(el('p','',r.text)); if(S.task.num) c.appendChild(btn('Вписать ответ',()=>nums(c),'pri')); back(c); }
 
   /* ── путь с числом: fp-ui.js; отвергнутые версии помним, чтобы не повторять ── */
   function nums(c){ ask(c,{a:'start',...q()},st=>{ clear(); const no=[]; let last=null; const h=el('div','fpx-card'); stage.appendChild(h); const H=el('div'); h.appendChild(H);

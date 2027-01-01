@@ -4,7 +4,9 @@
      question(dz, task, n, salt, i) → {i, of, kind:'pics'|'words', text, options:[{id, label?|svg?}]} | null — вопросы кончились
      answer(dz, task, n, salt, i, id) → {kind:'guess', code, step, topic, text, fix} | {kind:'next', i} | {kind:'done', text}; id 'none' — «не помню / ни один не похож»
    Вид на листе может быть повёрнут или отражён: формы сравниваем по расстояниям между точками, рисуем в одном положении.
-   id варианта зависит от соли студента — по нему верный не угадать. */
+   id варианта зависит от соли студента — по нему верный не угадать.
+   Вопрос задачи: {q, right, errs:{код: вариант}}. Вариант — строка или {t, same:[коды], did, fix}: same — ошибки того же рода, про которые студент ответит то же самое
+   (тема одна, разбираем первую по ходу построения); did и fix — слова сразу для всех. В {скобках} — слова варианта (words(v) у ДЗ): «на π₁» вместо «там, где MN наклонена». */
 'use strict';
 const crypto=require('crypto'), J=require('./index'), {dist,sub,add,mul,un,rot,dot}=require('./geo');
 const MIN=.16, MAXP=3;   /* насколько заметно виды должны отличаться (доля размера); сколько ошибочных картинок */
@@ -14,7 +16,10 @@ const SUBS={A:'A',B:'B',C:'C',S:'S',T:'T'};
 function shape(w,T){ const K=Object.keys(w.p).sort(), L=[]; K.forEach((a,i)=>K.slice(i+1).forEach(b=>L.push(dist(w.p[a],w.p[b])))); if(T.axis) K.forEach(k=>L.push(Math.abs(w.p[k][1]))); const m=Math.max(...L)||1; return L.map(x=>x/m); }
 const differ=(a,b)=>Math.max(...a.map((x,i)=>Math.abs(x-b[i])));
 
-const asked=T=>new Set((T.ask||[]).flatMap(q=>Object.keys(q.errs)));
+const opt=x=>typeof x==='string'?{t:x}:x, same=x=>opt(x).same||[];
+const asked=T=>new Set((T.ask||[]).flatMap(q=>Object.entries(q.errs).flatMap(([c,x])=>[c,...same(x)])));
+/* ошибки, которые рассказ не покажет: про них нет вопроса, и вид их не выдаёт */
+function unseen(T,v){ const s=asked(T); if(T.pix){ const L=pool(T,v); if(L.length>1) L.slice(1).forEach(o=>[o.c,...o.same].forEach(c=>s.add(c))); } return Object.keys(T.errs).filter(c=>!s.has(c)); }
 /* варианты для картинок: верный первым, дальше — жадно по частоте, каждый заметно отличается от уже взятых. Ошибки с тем же видом — в same */
 function pool(T,v){ const ok=T.run(v).view, out=[{c:null,w:ok,s:shape(ok,T),same:[]}];
   for(const [c,e] of Object.entries(T.errs).filter(([c])=>!asked(T).has(c)).sort((a,b)=>b[1].w-a[1].w||(a[0]<b[0]?-1:1))){ const w=T.run(v,new Set([c])).view; if(!Object.values(w.p).every(q=>q.every(isFinite))||span(w)>380) continue; const s=shape(w,T), near=out.find(o=>differ(o.s,s)<MIN);
@@ -38,14 +43,20 @@ function draw(T,w){ const N=w.p, K=Object.keys(N); let P={}; const sfx=T.sfx||''
   for(const g of G){ const d=un(add(sub(g.p,cx),[0,-.01])), t=add(g.p,mul(d,13)); o+='<circle cx="'+f(g.p[0])+'" cy="'+f(g.p[1])+'" r="2.6" fill="#15161a"/><text x="'+f(Math.max(12,Math.min(188,t[0])))+'" y="'+f(Math.max(12,Math.min(146,t[1]+4)))+'" font-size="13" text-anchor="middle" fill="#15161a" stroke="#fff" stroke-width="3" paint-order="stroke">'+esc(g.n.map(z=>SUBS[z]+sfx).join(' ≡ '))+'</text>'; }
   return o+'</svg>'; }
 
-const guess=(T,c)=>{ const e=T.errs[c]; return {kind:'guess', code:c, step:e.step, topic:e.topic, text:'Похоже, '+e.did+'.', fix:e.fix}; };
-const DONE='По твоему рассказу всё сделано верно. Если сомневаешься в ответе — впиши его, проверю числом.', HAZY='Где именно ошибка, так не понять. Впиши свой ответ — проверю числом.';
+/* описание ошибки: если вариант ответа общий для нескольких — общими словами */
+const said=(T,c)=>{ const x=(T.ask||[]).map(q=>Object.prototype.hasOwnProperty.call(q.errs,c)?opt(q.errs[c]):null).find(Boolean)||{}; return Object.assign({},T.errs[c],x.did?{did:x.did}:{},x.fix?{fix:x.fix}:{}); };
+const guess=(T,c)=>{ const e=said(T,c); return {kind:'guess', code:c, step:e.step, topic:e.topic, text:'Похоже, '+e.did+'.', fix:e.fix}; };
+const fill=(s,w)=>s.replace(/\{(\w+)\}/g,(_,k)=>w[k]);
+/* «всё верно» — только когда вопросы видят каждую ошибку; иначе честно: ошибок не видно. У задач без чисел (ДЗ 4) вписывать нечего */
+const TXT={ done:'По твоему рассказу всё сделано верно. Если сомневаешься в ответе — впиши его, проверю числом.', part:'По твоему рассказу ошибок не видно. Но спросил я не про всё. Впиши свой ответ — проверю числом.', hazy:'Где именно ошибка, так не понять. Впиши свой ответ — проверю числом.',
+  partNo:'По твоему рассказу ошибок не видно. Но сам чертёж я не вижу. Сверь его с разбором по шагам.', hazyNo:'Где именно ошибка, так не понять. Пройди разбор по шагам и найди первый, где твой чертёж отличается.'};
+const last=(T,v,hazy)=>{ const n=!(T.vals||[]).length, all=!hazy&&!n&&!unseen(T,v).length; return {kind:'done', text:TXT[(hazy?'hazy':all?'done':'part')+(n?'No':'')], sure:all, seen:hazy?'hazy':all?'all':'part'}; };
 /* вопросы задачи для варианта: [{kind, text, L:[{id, c, label|w}]}] */
-function plan(dz,task,n,salt){ const T=J.task(dz,task), v=T&&J.SETS[dz].given(n); if(!v) return null; const Q=[], put=(i,L)=>L.map(o=>Object.assign(o,{id:h(salt,dz,task,n,i,o.c||'ok').slice(0,8)})).sort((a,b)=>a.id<b.id?-1:1);
+function plan(dz,task,n,salt){ const T=J.task(dz,task), v=T&&J.SETS[dz].given(n); if(!v) return null; const W=J.SETS[dz].words?J.SETS[dz].words(v):{}, Q=[], put=(i,L)=>L.map(o=>Object.assign(o,{id:h(salt,dz,task,n,i,o.c||'ok').slice(0,8)})).sort((a,b)=>a.id<b.id?-1:1);
   if(T.pix){ const L=pool(T,v); if(L.length>1) Q.push({kind:'pics', text:'Какой вид похож на твой? Он может быть повёрнут или отражён.', note:T.pic, L:put(0,L)}); }
-  for(const q of T.ask||[]) Q.push({kind:'words', text:q.q, L:put(Q.length,[{c:null,label:q.right}].concat(Object.entries(q.errs).map(([c,label])=>({c,label}))))});
-  return {T,Q}; }
+  for(const q of T.ask||[]) Q.push({kind:'words', text:fill(q.q,W), L:put(Q.length,[{c:null,label:fill(q.right,W)}].concat(Object.entries(q.errs).map(([c,x])=>({c,label:fill(opt(x).t,W)}))))});
+  return {T,v,Q}; }
 function question(dz,task,n,salt,i){ const P=plan(dz,task,n,salt), q=P&&P.Q[i]; return q?Object.assign({i, of:P.Q.length, kind:q.kind, text:q.text, options:q.L.map(o=>q.kind==='pics'?{id:o.id, svg:draw(P.T,o.w)}:{id:o.id, label:o.label})},q.note?{note:q.note}:{}):null; }
 function answer(dz,task,n,salt,i,id,hazy){ const P=plan(dz,task,n,salt), q=P&&P.Q[i]; if(!q) return null; const o=q.L.find(x=>x.id===id); if(!o&&id!=='none') return null; if(o&&o.c) return guess(P.T,o.c);
-  return i+1<P.Q.length?{kind:'next', i:i+1}:{kind:'done', text:hazy||!o?HAZY:DONE, sure:!(hazy||!o)}; }
-module.exports={question,answer,plan,pool,draw,MIN};
+  return i+1<P.Q.length?{kind:'next', i:i+1}:last(P.T,P.v,!!hazy||!o); }
+module.exports={question,answer,plan,pool,draw,asked,unseen,said,MIN};

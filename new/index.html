@@ -33152,7 +33152,7 @@ function openLesson(id){ nav(H('ng','path',id)); }
    Адрес строит HDZ(id, …); прежние #/ng/dz/…, #/ig/dz/…, #/dz/<id>/…, #/ig/hw2/…, #/ng/hw/…, #/ng/var/… переадресуются сюда. */
 const DZ_SECS=[['cond','Условие'],['how','Как решать'],['ex','Пример'],['faq','Ошибки и защита'],['my','Сверить ответы'],['3d','Все тела в 3D'],['lst','Проверь свой лист']];
 /* «Проверь свой лист» (new/fp.js) — пока только по ссылке ?fp=1 (запоминается; ?fp=0 — выключить): всем — после решения владельца */
-const FP_DZ={ng1:1,ng2:1,ng3:1,ng5:1};
+const FP_DZ={ng1:1,ng2:1,ng3:1,ng4:1,ng5:1};
 const fpOn=()=>{ try{ const m=/[?&]fp=([01])/.exec(location.search+location.hash); if(m) localStorage.setItem('nch_fp',m[1]); return localStorage.getItem('nch_fp')==='1'; }catch(e){ return false; } };
 /* ДЗ, у которых тела варианта показываются в 3D целиком (галерея #/ng4/3d) */
 const DZ_3D={ng4:1};
