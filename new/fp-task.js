@@ -45,6 +45,7 @@ const CSS=`
 .fpt-o{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:var(--surf,#fff);color:var(--ink,#15161a);border:1.5px solid var(--line,#c9d3e0)}
 .fpt-o span{min-width:0;overflow-wrap:break-word}
 .fpt-o i{flex:none;font-style:normal;font-size:14px}
+.fpt-l.short .fpt-o{padding:10px 12px}.fpt-l.short .fpt-o *{white-space:nowrap}.fpt-l.short .fpt-o i{font-size:13px}
 .fpt-o[aria-disabled=true]{cursor:default}
 .fpt-o.bad{color:var(--mut,#5f6168);border-style:dashed}
 .fpt-o.good{border-color:var(--grn,#1f7a4f);box-shadow:inset 0 0 0 1px var(--grn,#1f7a4f)}
@@ -56,7 +57,7 @@ const CSS=`
 .fpt-m p{margin:0;padding:10px 14px;border-left:3px solid var(--line,#c9d3e0);overflow-wrap:break-word}
 .fpt-m p+p{margin-top:6px}
 .fpt-m.ok p{border-left-color:var(--grn,#1f7a4f)}.fpt-m.miss p,.fpt-m.over p{border-left-color:var(--acc,#2a5aa6)}
-.fpt-b{margin-top:12px;background:var(--acc,#2a5aa6);color:#fff;border:0}
+.fpt-b{margin-top:12px;background:var(--acc,#2a5aa6);color:var(--on-acc,#fff);border:0}
 .fpt-w{padding:28px 0;color:var(--mut,#5f6168);font-size:16px}
 @media(prefers-reduced-motion:reduce){.fpt *{transition:none!important}}`;
 
