@@ -10,7 +10,9 @@ const SETS={ng1:require('./ng1'),ng2:require('./ng2'),ng3:require('./ng3'),ng4:r
 /* неточность построения и линейки: доли аккуратных, обычных и небрежных листов; мм и градусы */
 const NOISE=[[.25,.5,.8],[.45,1,1.5],[.3,2,3]], PRIOR={ok:.4,one:.4,two:.01,other:.5}, SAME=.3, SPAN={'мм':120,'°':90};
 const CUT={ok:.6,sure:.99,guess:.9,last:.7,two:.6};
-const has=dz=>Object.prototype.hasOwnProperty.call(SETS,dz), task=(dz,t)=>has(dz)&&Object.prototype.hasOwnProperty.call(SETS[dz].TASKS,t)?SETS[dz].TASKS[t]:null;
+/* инженерная графика: чисел нет, вопросы зависят от варианта (forN) */
+Object.assign(SETS,require('./ig'));
+const has=dz=>Object.prototype.hasOwnProperty.call(SETS,dz), task=(dz,t,n)=>!has(dz)||!Object.prototype.hasOwnProperty.call(SETS[dz].TASKS,t)?null:n&&SETS[dz].forN?SETS[dz].forN(n,t):SETS[dz].TASKS[t];
 /* какие задачи есть в варианте: у ДЗ с разными типами вариантов — tasksOf(n), иначе все */
 const tasksOf=(dz,n)=>!has(dz)?[]:SETS[dz].tasksOf?SETS[dz].tasksOf(n):Object.keys(SETS[dz].TASKS);
 const pub=f=>({id:f.id,label:f.label,unit:f.unit,tip:f.tip});

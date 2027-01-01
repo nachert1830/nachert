@@ -55,7 +55,7 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
     catch(e){ if(dead||my!==run) return; B.forEach(x=>x.disabled=false); c.removeAttribute('aria-busy'); m.textContent=e.status===401?'Вход закончился. Войди снова — прогресс сохранён.':e.status===429?'Слишком часто. Подожди минуту.':e.status===400?e.message:'Нет связи. Нажми ещё раз.'; } }
 
   function home(){ S={task:null, sure:null, hazy:false, moved:S.moved}; const c=card('Проверь свой лист');
-    c.appendChild(el('p','fpx-mut','Реши задачу на бумаге. Потом я найду, где ошибка, и покажу, чего ты не понял. Готовый ответ не покажу.'));
+    c.appendChild(el('p','fpx-mut',/^ig/.test(o.dz)?'Начерти лист. Потом сравни его с моими вопросами: я найду, где ошибка, и покажу, чего ты не понял.':'Реши задачу на бумаге. Потом я найду, где ошибка, и покажу, чего ты не понял. Готовый ответ не покажу.'));
     if(!o.token){ login(c); return; }
     const l=el('label','','Твой вариант'), s=el('select'); s.id='fpxN'; l.htmlFor='fpxN'; s.appendChild(new Option('Выбери','')); for(let i=1;i<=o.count;i++) s.appendChild(new Option('Вариант '+i,i,false,i===o.n)); c.append(l,s);
     const L=el('div','fpx-l'), note=el('p','fpx-mut'); note.setAttribute('role','status'); c.append(L,note); const show=()=>{ L.textContent=''; note.textContent=''; list.items.forEach(t=>L.appendChild(btn(t.title,()=>{ S.task=t; sure(); }))); };
@@ -65,7 +65,7 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
 
   /* ── проверка за 5 минут: по задаче на тему, одна попытка, разбор — в конце ── */
   function quizStart(){ S={task:null,sure:null,hazy:false,moved:S.moved}; const c=card('Проверка за 5 минут'); c.appendChild(el('p','fpx-mut','По одной короткой задаче на каждую тему. В конце покажу, что ты понял, а где пробел. Не знаешь — так и скажи: угадывать невыгодно.'));
-    if(!o.token){ login(c); return; } c.appendChild(btn('Начать',()=>ask(c,{a:'quiz'},r=>r.topics.length?quiz(r.topics,0,[]):quizEnd([])),'pri')); back(c,home,'← Проверить свой лист'); map(); }
+    if(!o.token){ login(c); return; } c.appendChild(btn('Начать',()=>ask(c,{a:'quiz',course:/^ig/.test(o.dz)?'ig':'ng'},r=>r.topics.length?quiz(r.topics,0,[]):quizEnd([])),'pri')); back(c,home,'← Проверить свой лист'); map(); }
   function quiz(T,i,R){ if(i>=T.length) return quizEnd(R); clear(); gaps.textContent=''; const h=el('div','fpx-card'), top=el('p','fpx-mut',(i+1)+' из '+T.length), H=el('div'), topic=T[i], check=pick=>call({a:'pick',topic,pick,once:true}); top.style.marginBottom='8px'; h.append(top,H); stage.appendChild(h); if(stage.getBoundingClientRect().top<0) stage.scrollIntoView({block:'start'});
     const next=r=>{ R.push({topic,ok:!!r.right,text:r.text}); quiz(T,i+1,R); };
     sub=root.FPTASK.mount(H,{once:true, load:()=>call({a:'task',topic}), check, onDone:x=>next(x.r)}); const f=el('div'); f.appendChild(btn('Не знаю',b=>{ b.disabled=true; ask(f,{a:'pick',topic,pick:'',once:true},next); },'c')); f.style.marginTop='8px'; h.appendChild(f); back(h,quizStart,'← Прервать'); }

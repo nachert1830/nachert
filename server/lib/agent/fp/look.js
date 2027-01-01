@@ -5,7 +5,7 @@
      answer(dz, task, n, salt, i, id) → {kind:'guess', code, step, topic, text, fix} | {kind:'next', i} | {kind:'done', text}; id 'none' — «не помню / ни один не похож»
    Вид на листе может быть повёрнут или отражён: формы сравниваем по расстояниям между точками, рисуем в одном положении.
    id варианта зависит от соли студента — по нему верный не угадать.
-   Вопрос задачи: {q, right, errs:{код: вариант}}. Вариант — строка или {t, same:[коды], did, fix}: same — ошибки того же рода, про которые студент ответит то же самое
+   Вопрос задачи: {q, right, errs:{код: вариант}}. Вариант — строка, {t, svg} (у всех вариантов вопроса есть рисунок — показываем картинки) или {t, same:[коды], did, fix}: same — ошибки того же рода, про которые студент ответит то же самое
    (тема одна, разбираем первую по ходу построения); did и fix — слова сразу для всех. В {скобках} — слова варианта (words(v) у ДЗ): «на π₁» вместо «там, где MN наклонена». */
 'use strict';
 const crypto=require('crypto'), J=require('./index'), {dist,sub,add,mul,un,rot,dot}=require('./geo');
@@ -52,11 +52,11 @@ const TXT={ done:'По твоему рассказу всё сделано ве�
   partNo:'По твоему рассказу ошибок не видно. Но сам чертёж я не вижу. Сверь его с разбором по шагам.', hazyNo:'Где именно ошибка, так не понять. Пройди разбор по шагам и найди первый, где твой чертёж отличается.'};
 const last=(T,v,hazy)=>{ const n=!(T.vals||[]).length, all=!hazy&&!n&&!unseen(T,v).length; return {kind:'done', text:TXT[(hazy?'hazy':all?'done':'part')+(n?'No':'')], sure:all, seen:hazy?'hazy':all?'all':'part'}; };
 /* вопросы задачи для варианта: [{kind, text, L:[{id, c, label|w}]}] */
-function plan(dz,task,n,salt){ const T=J.task(dz,task), v=T&&J.SETS[dz].given(n); if(!v) return null; const W=J.SETS[dz].words?J.SETS[dz].words(v):{}, Q=[], put=(i,L)=>L.map(o=>Object.assign(o,{id:h(salt,dz,task,n,i,o.c||'ok').slice(0,8)})).sort((a,b)=>a.id<b.id?-1:1);
+function plan(dz,task,n,salt){ const T=J.task(dz,task,n), v=T&&J.SETS[dz].given(n); if(!v) return null; const W=J.SETS[dz].words?J.SETS[dz].words(v):{}, Q=[], put=(i,L)=>L.map(o=>Object.assign(o,{id:h(salt,dz,task,n,i,o.c||'ok').slice(0,8)})).sort((a,b)=>a.id<b.id?-1:1);
   if(T.pix){ const L=pool(T,v); if(L.length>1) Q.push({kind:'pics', text:'Какой вид похож на твой? Он может быть повёрнут или отражён.', note:T.pic, L:put(0,L)}); }
-  for(const q of T.ask||[]) Q.push({kind:'words', text:fill(q.q,W), L:put(Q.length,[{c:null,label:fill(q.right,W)}].concat(Object.entries(q.errs).map(([c,x])=>({c,label:fill(opt(x).t,W)}))))});
+  for(const q of T.ask||[]) { const L=[[null,q.right],...Object.entries(q.errs)].map(([c,x])=>({c, label:fill(opt(x).t,W), svg:opt(x).svg})); Q.push({kind:L.every(o=>o.svg)?'pics':'words', text:fill(q.q,W), note:q.note, L:put(Q.length,L)}); }
   return {T,v,Q}; }
-function question(dz,task,n,salt,i){ const P=plan(dz,task,n,salt), q=P&&P.Q[i]; return q?Object.assign({i, of:P.Q.length, kind:q.kind, text:q.text, options:q.L.map(o=>q.kind==='pics'?{id:o.id, svg:draw(P.T,o.w)}:{id:o.id, label:o.label})},q.note?{note:q.note}:{}):null; }
+function question(dz,task,n,salt,i){ const P=plan(dz,task,n,salt), q=P&&P.Q[i]; return q?Object.assign({i, of:P.Q.length, kind:q.kind, text:q.text, options:q.L.map(o=>q.kind==='pics'?{id:o.id, svg:o.svg||draw(P.T,o.w)}:{id:o.id, label:o.label})},q.note?{note:q.note}:{}):null; }
 function answer(dz,task,n,salt,i,id,hazy){ const P=plan(dz,task,n,salt), q=P&&P.Q[i]; if(!q) return null; const o=q.L.find(x=>x.id===id); if(!o&&id!=='none') return null; if(o&&o.c) return guess(P.T,o.c);
   return i+1<P.Q.length?{kind:'next', i:i+1}:last(P.T,P.v,!!hazy||!o); }
 module.exports={question,answer,plan,pool,draw,asked,unseen,said,MIN};

@@ -37,8 +37,9 @@ function result(row,topic,ok,t){ const x=at(row,topic); if(x.seed==null) return 
 /* проверка за 5 минут: по одной задаче на тему, одна попытка. once — мимо (или «не знаю») сразу закрывает задачу и открывает пробел */
 function once(row,topic,ok,t){ const r=result(row,topic,ok,t), x=at(row,topic); if(r&&!ok){ delete x.seed; x.miss=1; x.sure=0; x.due=t; } return r; }
 /* темы для проверки: закрытые и ещё не подошедшие к повтору не спрашиваем */
-const quiz=(row,t)=>Object.keys(TOPICS).filter(id=>{ const x=(row.topics||{})[id]; return !x||state(x)!=='ok'||x.due<=t; });
+const IG=require('./book-ig'), quiz=(row,t,course)=>Object.keys(TOPICS).filter(id=>(id in IG)===(course==='ig')).filter(id=>{ const x=(row.topics||{})[id]; return !x||state(x)!=='ok'||x.due<=t; });
 const state=x=>x.ok>=2?'ok':x.ok?'work':'gap';
+Object.assign(TOPICS,require('./book-ig'));   /* темы инженерной графики */
 const days=(x,t)=>Math.max(0,Math.ceil((x.due-t)/DAY));
 function items(row,t){ const R={gap:0,work:1,ok:2}; return Object.entries(row&&row.topics||{}).filter(([k,x])=>known(k)&&(x.gaps||x.ok||x.miss)).map(([id,x])=>({id, title:TOPICS[id].title, state:state(x), sure:!!x.sure&&state(x)==='gap', due:days(x,t)}))
   .sort((a,b)=>R[a.state]-R[b.state]||(b.sure?1:0)-(a.sure?1:0)||a.due-b.due); }

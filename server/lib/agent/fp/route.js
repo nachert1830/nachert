@@ -33,16 +33,16 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
     if(a==='judge'||a==='yes'&&b.via!=='tell'){ const q=query(b); if(!J.counts(q.dz,q.task)) fail(400,NONUM); }
     if(a==='judge'){ const q=query(b), r=J.judge(q); if(!r) fail(400,'Нет такого варианта.'); if(r.kind==='ok'||r.kind==='unknown') await edit(sid,row=>B.count(row,r.kind==='ok'?'ok':'dunno')); return json(200,Object.assign({ok:true},show(r))); }
     if(a==='no'){ await edit(sid,row=>B.count(row,'no')); return json(200,{ok:true}); }   /* «Нет, по-другому» — чтобы знать, как часто мы ошибаемся */
-    if(a==='quiz'){ const topics=B.quiz(await load(sid),t); if(topics.length) await edit(sid,row=>B.count(row,'quiz')); return json(200,{ok:true, topics}); }
+    if(a==='quiz'){ const topics=B.quiz(await load(sid),t,b.course==='ig'?'ig':'ng'); if(topics.length) await edit(sid,row=>B.count(row,'quiz')); return json(200,{ok:true, topics}); }
     /* задачи этого варианта: say — можно рассказать без чисел, num — можно проверить числом */
     if(a==='tasks'){ const dz=String(b.dz||''), n=+b.n; if(!J.has(dz)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N) fail(400,'Нет такого варианта.');
-      return json(200,{ok:true, items:J.tasksOf(dz,n).map(id=>{ const T=J.task(dz,id); return {id, title:T.title, say:!!L.question(dz,id,n,sid,0), num:!!(T.vals&&T.vals.length)}; })}); }
+      return json(200,{ok:true, items:J.tasksOf(dz,n).map(id=>{ const T=J.task(dz,id,n); return {id, title:T.title, say:!!L.question(dz,id,n,sid,0), num:!!(T.vals&&T.vals.length)}; })}); }
     /* «расскажи, как делал»: вопросы в одно касание */
     if(a==='ask'||a==='tell'){ const q=query(b), i=+b.i||0; if(!Number.isInteger(i)||i<0||i>9) fail(400,'Нет такого вопроса.');
       const r=a==='ask'?null:L.answer(q.dz,q.task,q.variant,sid,i,String(b.pick||''),b.hazy===true); if(a==='tell'&&!r) fail(400,'Нет такого ответа.');
       if(r&&r.kind!=='next') return json(200,Object.assign({ok:true},r)); const o=L.question(q.dz,q.task,q.variant,sid,r?r.i:i); if(!o) fail(400,'Нет такого вопроса.'); return json(200,Object.assign({ok:true, title:J.task(q.dz,q.task).title},o)); }
     if(a==='yes'&&b.via==='tell'){ /* ошибку студент назвал сам: в пробелы — да, в модель ученика — только как рассказ о себе (claim) */
-      const q=query(b), e=Object.prototype.hasOwnProperty.call(J.task(q.dz,q.task).errs,String(b.code||''))?L.said(J.task(q.dz,q.task),b.code):null; if(!e) fail(400,'Нет такой ошибки.');
+      const q=query(b), e=Object.prototype.hasOwnProperty.call(J.task(q.dz,q.task,q.variant).errs,String(b.code||''))?L.said(J.task(q.dz,q.task,q.variant),b.code):null; if(!e) fail(400,'Нет такой ошибки.');
       await edit(sid,row=>B.count(B.gap(row,e.topic,{sure:b.sure===true, t}),'yes')); await get().learner.record({sid, ref:'dz:'+q.dz+':'+e.step, kind:'attempt', t, prov:'self', claim:0}).catch(()=>{});
       return json(200,{ok:true, topic:e.topic, title:B.TOPICS[e.topic].title, step:e.step, fix:e.fix}); }
     if(a==='yes'){ const q=query(b), r=J.judge(q), code=String(b.code||''), got=r&&(r.kind==='guess'&&r.code===code?r:r.kind==='pick'?r.options.find(o=>o.code===code):null); if(!got) fail(400,'Такой версии не было.');
@@ -57,7 +57,7 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
     if(a==='pick'){ const pick=String(b.pick==null?'':b.pick).slice(0,40); let res=null, r=null;
       await edit(sid,row=>{ const x=row.topics&&row.topics[topic]; res=null; if(!x||x.seed==null) return; res=T.check(topic,x.seed,pick); if(!res) return; r=(b.once===true?B.once:B.result)(row,topic,!!res.ok,t); r.due=B.items(row,t).find(i=>i.id===topic).due; });
       if(!res||!r) fail(409,'Эта задача уже закрыта. Открой новую.');
-      if(r.first) await get().learner.record({sid, ref:'dz:'+(b.dz&&J.has(String(b.dz))?String(b.dz):'ng3')+':ans', kc:B.TOPICS[topic].kc, kind:'attempt', ok:res.ok?1:0, t, check_id:'fpt:'+crypto.randomBytes(8).toString('hex'), prov:'kernel'}).catch(()=>{});
+      if(r.first) await get().learner.record({sid, ref:B.TOPICS[topic].ref||'dz:'+(/^ng[1-5]$/.test(String(b.dz))?b.dz:'ng3')+':ans', kc:B.TOPICS[topic].kc, kind:'attempt', ok:res.ok?1:0, t, check_id:'fpt:'+crypto.randomBytes(8).toString('hex'), prov:'kernel'}).catch(()=>{});
       const again=!res.ok&&r.first&&b.once!==true; return json(200,Object.assign({ok:true, right:!!res.ok, again, state:r.state, due:r.due},again?{text:res.miss}:{text:res.why})); }
     fail(400,'Нет такого действия.'); }; }
 module.exports={register};
