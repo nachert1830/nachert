@@ -1,0 +1,90 @@
+/* «Проверь свой лист» — экран ДЗ: студент решил на бумаге, сайт находит, где ошибка и чего он не понял, и даёт короткую задачу.
+   window.FP.mount(host, {dz:'ng3', n, count, tasks:[{id,title}], api, token, login, setN}) → {destroy()}
+   Ход: вариант и задача → «Уверен, что решил верно?» → «Расскажу, как делал» (касания, без чисел) или «Впишу ответ» →
+   версия ошибки → «Так и было» → что верно и почему → короткая задача (fp-task.js) → когда вернуться → «Мои пробелы» (fp-map.js).
+   Вся геометрия — на сервере (server/lib/agent/fp): верных чисел сюда не приходит. Замеры вводятся через fp-ui.js. */
+(function(root){
+'use strict';
+const CSS=`
+.fpx{font-family:var(--sans,system-ui,sans-serif);color:var(--ink,#15161a);max-width:680px;margin:0 auto}
+.fpx *{box-sizing:border-box}
+.fpx h2{font-size:22px;line-height:1.25;margin:0 0 6px}.fpx h2:focus,.fpx-q:focus{outline:none}
+.fpx p{margin:0 0 12px;font-size:16px;line-height:1.5}
+.fpx-mut{color:var(--mut,#5f6168)}
+.fpx-card{background:var(--surf,#fff);border:1px solid var(--line,#d6dce6);border-radius:16px;padding:18px;margin:0 0 14px}
+.fpx-q{font-size:18px;line-height:1.4;font-weight:650;margin:0 0 12px}
+.fpx-row{display:flex;gap:10px;flex-wrap:wrap}.fpx-row>*{flex:1 1 200px}
+.fpx-b,.fpx-o{font:600 16px/1.35 var(--sans,system-ui,sans-serif);min-height:48px;padding:11px 16px;border-radius:12px;border:1.5px solid var(--line,#c9d3e0);background:var(--surf,#fff);color:var(--ink,#15161a);cursor:pointer;text-align:left;width:100%;touch-action:manipulation}
+.fpx-b small{display:block;font-weight:400;font-size:14px;color:var(--mut,#5f6168);margin-top:2px}
+.fpx-b.pri{background:var(--acc,#2a5aa6);border-color:var(--acc,#2a5aa6);color:#fff;text-align:center}
+.fpx-b.pri small{color:inherit;opacity:.85}
+.fpx-b.c{text-align:center}.fpx-l{display:grid;gap:8px}
+.fpx-b:focus-visible,.fpx-o:focus-visible,.fpx select:focus-visible{outline:3px solid var(--acc,#2a5aa6);outline-offset:2px}
+.fpx-b[disabled],.fpx-o[disabled]{opacity:.55;cursor:default}
+@media(hover:hover){.fpx-b:not(.pri):not([disabled]):hover,.fpx-o:not([disabled]):hover{border-color:var(--acc,#2a5aa6)}}
+.fpx-pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.fpx-pics .fpx-o{padding:0;overflow:hidden;background:#fff}.fpx-pics svg{display:block;width:100%;height:auto}
+.fpx-dots{display:flex;gap:6px;margin:0 0 12px}.fpx-dots i{width:22px;height:4px;border-radius:2px;background:var(--line,#d6dce6)}.fpx-dots i.on{background:var(--acc,#2a5aa6)}
+.fpx label{display:block;font-size:14px;color:var(--mut,#5f6168);margin:0 0 4px}
+.fpx select{font:600 16px/1.3 var(--sans,system-ui,sans-serif);min-height:48px;width:100%;max-width:220px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line,#c9d3e0);background:var(--surf,#fff);color:inherit;margin-bottom:14px}
+.fpx-fix{border-left:3px solid var(--grn,#1f7a4f);padding:2px 0 2px 14px;margin:0 0 14px}
+.fpx-err{border-left:3px solid var(--acc,#2a5aa6);padding:2px 0 2px 14px;margin:0 0 14px;font-size:17px;line-height:1.45}
+.fpx-back{background:none;border:0;padding:8px 0;min-height:44px;font:600 15px/1.3 var(--sans,system-ui,sans-serif);color:var(--acc,#2a5aa6);cursor:pointer}`;
+const plural=(n,a,b,c)=>{ const m=n%10, h=n%100; return n+' '+(m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c); };
+
+function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, run=0, S={task:null, sure:null, hazy:false};
+  if(!doc.getElementById('fpx-css')){ const s=doc.createElement('style'); s.id='fpx-css'; s.textContent=CSS; doc.head.appendChild(s); }
+  const el=(t,c,x)=>{ const e=doc.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; };
+  const box=el('section','fpx'), stage=el('div'), gaps=el('div'); box.append(stage,gaps); host.appendChild(box);
+  const btn=(text,f,c,small)=>{ const b=el('button','fpx-b'+(c?' '+c:''),text); b.type='button'; if(small) b.appendChild(el('small','',small)); b.addEventListener('click',()=>f(b)); return b; };
+  const clear=()=>{ run++; if(sub){ try{ sub.destroy(); }catch(e){} sub=null; } stage.textContent=''; };
+  const q=()=>({dz:o.dz, task:S.task&&S.task.id, n:o.n});
+  async function call(b){ const r=await fetch(o.api+'/api/agent/fp',{method:b?'POST':'GET',headers:Object.assign({authorization:'Bearer '+o.token},b?{'content-type':'application/json'}:{}),credentials:'omit',cache:'no-store',body:b?JSON.stringify(b):undefined});
+    const j=await r.json().catch(()=>({})); if(!r.ok){ const e=new Error(j.error||'Не получилось. Нажми ещё раз.'); e.status=r.status; throw e; } return j; }
+  /* карточка экрана: заголовок получает фокус, чтобы диктор прочитал новое */
+  function card(title,cls){ clear(); const c=el('div','fpx-card'), h=el(cls||'h2',cls?'fpx-q':'',title); h.tabIndex=-1; c.appendChild(h); stage.appendChild(c); if(S.moved) h.focus({preventScroll:true}); S.moved=true; if(stage.getBoundingClientRect().top<0) stage.scrollIntoView({block:'start'}); return c; }
+  const back=(c,f,t)=>{ const b=el('button','fpx-back',t||'← К задачам'); b.type='button'; b.addEventListener('click',f||home); c.appendChild(b); };
+  /* запрос с состоянием «жду» и понятной ошибкой: кнопки снова живые, выбор не теряется */
+  async function ask(c,b,then){ const my=run, B=[...c.querySelectorAll('button')]; B.forEach(x=>x.disabled=true); c.setAttribute('aria-busy','true'); let m=c.querySelector('.fpx-m'); if(!m){ m=el('p','fpx-m fpx-mut'); m.setAttribute('role','status'); c.appendChild(m); } m.textContent='';
+    try{ const r=await call(b); if(dead||my!==run) return; then(r); }
+    catch(e){ if(dead||my!==run) return; B.forEach(x=>x.disabled=false); c.removeAttribute('aria-busy'); m.textContent=e.status===401?'Вход закончился. Войди снова — прогресс сохранён.':e.status===429?'Слишком часто. Подожди минуту.':e.status===400?e.message:'Нет связи. Нажми ещё раз.'; } }
+
+  function home(){ S={task:null, sure:null, hazy:false, moved:S.moved}; const c=card('Проверь свой лист');
+    c.appendChild(el('p','fpx-mut','Реши задачу на бумаге. Потом я найду, где ошибка, и покажу, чего ты не понял. Готовый ответ не покажу.'));
+    if(!o.token){ const a=el('a','fpx-b pri','Войти, чтобы проверить'); a.href=o.login; a.style.display='block'; a.style.textDecoration='none'; c.appendChild(a); return; }
+    const l=el('label','','Твой вариант'), s=el('select'); s.id='fpxN'; l.htmlFor='fpxN'; s.appendChild(new Option('Выбери','')); for(let i=1;i<=o.count;i++) s.appendChild(new Option('Вариант '+i,i,false,i===o.n)); c.append(l,s);
+    const L=el('div','fpx-l'); o.tasks.forEach(t=>L.appendChild(btn(t.title,()=>{ S.task=t; sure(); }))); const upd=()=>L.querySelectorAll('button').forEach(b=>b.disabled=!o.n); s.addEventListener('change',()=>{ o.n=+s.value||0; if(o.n&&o.setN) o.setN(o.n); upd(); }); upd(); c.appendChild(L); map(); }
+
+  /* уверенность спрашиваем до проверки: «уверен и ошибся» — скрытый пробел, он важнее обычной ошибки */
+  function sure(){ const c=card('Ты уверен, что решил верно?','p'), r=el('div','fpx-row'); [['Уверен',true],['Сомневаюсь',false]].forEach(([t,v])=>r.appendChild(btn(t,()=>{ S.sure=v; way(); },'c'))); c.appendChild(r); back(c); }
+  function way(){ const c=card('Как проверим?','p'), L=el('div','fpx-l'); L.append(btn('Расскажу, как делал',()=>tell(c,{a:'ask',...q(),i:0}),'','Несколько касаний, без чисел'),btn('Впишу ответ',()=>nums(c),'','Точнее: одно число, иногда ещё один замер')); c.appendChild(L); back(c); }
+
+  /* ── путь без чисел ── */
+  function tell(c,b){ ask(c,b,r=>{ if(r.kind==='guess') return guess(r,{via:'tell'}); if(r.kind==='done') return done(r); question(r); }); }
+  function question(r){ const c=card(r.text,'p'); const d=el('div','fpx-dots'); d.setAttribute('aria-hidden','true'); for(let i=0;i<r.of;i++) d.appendChild(el('i',i<=r.i?'on':'')); c.insertBefore(d,c.firstChild); if(r.note) c.appendChild(el('p','fpx-mut',r.note));
+    const go=id=>{ if(id==='none') S.hazy=true; tell(c,{a:'tell',...q(),i:r.i,pick:id,hazy:S.hazy}); }, L=el('div',r.kind==='pics'?'fpx-pics':'fpx-l');
+    r.options.forEach((x,i)=>{ const b=el('button','fpx-o',x.svg?null:x.label); b.type='button'; if(x.svg){ b.innerHTML=x.svg; b.setAttribute('aria-label','Вид '+(i+1)); } b.addEventListener('click',()=>go(x.id)); L.appendChild(b); }); c.appendChild(L);
+    if(r.kind!=='pics') L.appendChild(btn('Не помню',()=>go('none'))); else c.appendChild(btn('Ни один не похож',()=>go('none'),'c')); back(c); }
+  function done(r){ const c=card(r.sure?'Ход решения верный':'Так ошибку не найти'); c.appendChild(el('p','',r.text)); c.appendChild(btn('Вписать ответ',()=>nums(c),'pri')); back(c); }
+
+  /* ── путь с числом: fp-ui.js; отвергнутые версии помним, чтобы не повторять ── */
+  function nums(c){ ask(c,{a:'start',...q()},st=>{ clear(); const no=[]; let last=null; const h=el('div','fpx-card'); stage.appendChild(h); const H=el('div'); h.appendChild(H);
+      sub=root.FPUI.mount(H,{title:st.title, fields:st.fields, sure:S.sure, onDone:home, judge:async p=>{ const V=Object.assign({},p.values), base={...q(),values:V};
+        if(p.reply==='yes'||p.pick){ const r=await call({a:'yes',...base,no,last:last.last,code:p.pick||last.code,sure:S.sure}); fixed(r,last); return {kind:'end'}; }
+        if(p.reply==='no'){ if(last.code) no.push(last.code); (last.options||[]).forEach(x=>no.push(x.code)); } else no.length=0;
+        const fin=!!p.last, r=await call({a:'judge',...base,no,last:fin}); last=Object.assign(r,{last:fin}); return r.kind==='guess'?{kind:'guess',text:r.text+' Так и было?'}:r.kind==='pick'?{kind:'pick',text:r.text,options:r.options.map(x=>({id:x.code,label:x.text}))}:r.kind==='ok'?{kind:'ok',text:'Сошлось. Можешь идти дальше.'}:r; }}); back(h); }); }
+
+  function guess(r,w){ const c=card('Похоже, нашёл'); c.appendChild(el('p','fpx-err',r.text)); const R=el('div','fpx-row'); R.append(btn('Так и было',()=>ask(c,{a:'yes',...w,...q(),code:r.code,sure:S.sure},x=>fixed(x,r)),'pri'),btn('Нет, по-другому',()=>nums(c),'c')); c.appendChild(R); back(c); }
+  /* ошибка признана: правило, потом сразу задача на эту тему */
+  function fixed(r){ const c=card('Как верно'); c.appendChild(el('p','fpx-fix',r.fix)); c.appendChild(el('p','fpx-mut',(S.sure?'Ты был уверен, поэтому эту тему поставил первой. ':'')+'Проверим её на другом чертеже — это минута.'));
+    c.appendChild(btn('Решить короткую задачу',()=>task(r.topic),'pri')); if(o.partHref&&S.task){ const a=el('a','fpx-back','Посмотреть в разборе: шаг '+r.step); a.href=o.partHref(o.tasks.indexOf(S.task)); a.style.display='inline-block'; c.appendChild(a); } back(c); map(); }
+  function task(topic){ clear(); const h=el('div','fpx-card'), H=el('div'), foot=el('div'); h.append(H,foot); stage.appendChild(h); let end=null;
+    sub=root.FPTASK.mount(H,{ load:()=>call({a:'task',topic}), check:async pick=>{ const r=await call({a:'pick',topic,pick}); end=r; return {ok:r.right, why:r.text, miss:r.text}; },
+      onDone:()=>{ const r=end||{}, p=el('p','fpx-mut',r.state==='ok'?'Тема закрыта: ты решил её сам и не забыл. Повторим через '+plural(r.due,'день','дня','дней')+'.':r.state==='work'?'Хорошо. Вернись через '+plural(Math.max(1,r.due),'день','дня','дней')+': если решишь снова без подсказок — тема закрыта.':'Со второй попытки — значит, ещё не твёрдо. Реши похожую.');
+        foot.append(p); if(r.state==='gap') foot.append(btn('Ещё задача',()=>task(topic),'pri')); foot.append(btn('Исправил лист — проверить снова',()=>S.task?sure():home(),r.state==='gap'?'c':'pri')); map(); } }); back(h); }
+
+  async function map(){ if(!o.token) return; const my=++map.n; try{ const r=await call(); if(dead||my!==map.n) return; gaps.textContent=''; if(!r.items.length) return; const c=el('div','fpx-card'); c.appendChild(el('h2','','Мои пробелы')); const H=el('div'); c.appendChild(H); gaps.appendChild(c); root.FPMAP.mount(H,{items:r.items,onPick:id=>task(id)}); }catch(e){} }
+  map.n=0;
+  home(); return {destroy(){ dead=true; clear(); box.remove(); }}; }
+root.FP={mount};
+})(typeof window!=='undefined'?window:globalThis);

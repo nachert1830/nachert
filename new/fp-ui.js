@@ -17,7 +17,8 @@
     return null;
   }
 
-  function mount(host, {title, fields, judge, onDone}) {
+  /* sure: true | false — уверенность уже спросили, вопрос не повторяем */
+  function mount(host, {title, fields, judge, onDone, sure:known}) {
     const root = document.createElement('section');
     root.className = 'fp-ui';
     host.replaceChildren(root);
@@ -70,15 +71,24 @@
       status.textContent = text;
       actions.replaceChildren();
     }
-    function question(prefix = '') {
+    function question(prefix = '', more = false) {
+      if (known === true || known === false) {
+        message(prefix);
+        button('Проверить', () => check(known));
+        if (more) button('Не могу измерить', () => check(known, true));
+        return;
+      }
       message(prefix + ' Уверен в ответе?');
       button('Уверен', () => check(true));
       button('Сомневаюсь', () => check(false));
     }
-    function check(sure) {
+    /* last — студент больше ничего не измерит: последнее поле можно оставить пустым */
+    function check(sure, last = false) {
       let first;
       const values = Object.create(null);
-      for (const {id, input, error} of rows) {
+      for (const row of rows) {
+        const {id, input, error} = row;
+        if (last && row === rows.at(-1) && !input.value.trim()) continue;
         const value = parseMeasure(input.value);
         if (typeof value === 'string') {
           error.textContent = value;
@@ -87,7 +97,7 @@
         } else values[id] = value;
       }
       if (first) return first.focus();
-      send({values, sure});
+      send(last ? {values, sure, last} : {values, sure});
     }
     async function send(payload) {
       if (busy || destroyed) return;
@@ -96,7 +106,7 @@
       message('Проверяю…');
       let focus = status;
       try {
-        const {kind, text, field: extra, href} = await judge(payload);
+        const {kind, text, field: extra, href, options} = await judge(payload);
         if (destroyed) return;
         message(text);
         switch (kind) {
@@ -108,9 +118,13 @@
             button('Так и было', () => send({...payload, reply:'yes'}));
             button('Нет, по-другому', () => send({...payload, reply:'no'}));
             break;
+          case 'pick':
+            for (const {id, label} of options) button(label, () => send({...payload, pick:id}));
+            button('Ничего из этого', () => send({...payload, reply:'no'}));
+            break;
           case 'ask':
-            field(extra);
-            question(text);
+            if (!rows.some(row => row.id === extra.id)) field(extra);
+            question(text, true);
             focus = rows.at(-1).input;
             break;
           case 'unknown':
