@@ -6,7 +6,7 @@
        no — коды, про которые студент сказал «нет, по-другому»; last — больше замеров не будет, решай по тому, что есть.
    Правильных чисел и величины расхождения наружу не отдаём: только «сошлось», версия ошибки, просьба о замере или честное «не понял». */
 'use strict';
-const SETS={ng1:require('./ng1'),ng2:require('./ng2'),ng3:require('./ng3'),ng5:require('./ng5')};
+const SETS={ng1:require('./ng1'),ng2:require('./ng2'),ng3:require('./ng3'),ng4:require('./ng4'),ng5:require('./ng5')};
 /* неточность построения и линейки: доли аккуратных, обычных и небрежных листов; мм и градусы */
 const NOISE=[[.25,.5,.8],[.45,1,1.5],[.3,2,3]], PRIOR={ok:.4,one:.4,two:.01,other:.5}, SAME=.3, SPAN={'мм':120,'°':90};
 const CUT={ok:.6,sure:.99,guess:.9,last:.7,two:.6};
@@ -15,7 +15,9 @@ const has=dz=>Object.prototype.hasOwnProperty.call(SETS,dz), task=(dz,t)=>has(dz
 const tasksOf=(dz,n)=>!has(dz)?[]:SETS[dz].tasksOf?SETS[dz].tasksOf(n):Object.keys(SETS[dz].TASKS);
 const pub=f=>({id:f.id,label:f.label,unit:f.unit,tip:f.tip});
 const FIRST={c:3}, lead=(T,t)=>T.first||FIRST[t]||1;   /* истинный вид в ДЗ 3 — это сразу три стороны; у других ДЗ число ответов — в самой задаче (first) */
-const fields=(dz,t)=>{ const T=task(dz,t); return T?T.vals.slice(0,lead(T,t)).map(pub):null; };
+const fields=(dz,t)=>{ const T=task(dz,t); return T?(T.vals||[]).slice(0,lead(T,t)).map(pub):null; };
+/* есть ли что мерить: у ДЗ 4 чисел нет, там ошибку находит только рассказ (look.js); judge у таких задач — null */
+const counts=(dz,t)=>{ const T=task(dz,t); return !!(T&&T.vals&&T.vals.length); };
 
 const gauss=(x,m,s)=>Math.exp(-.5*((x-m)/s)**2)/(s*2.5066);
 const like=(T,x,m)=>NOISE.reduce((s,[w,l,g])=>s+w*T.vals.reduce((p,f)=>x[f.id]==null?p:p*gauss(x[f.id],m[f.id],f.unit==='°'?g:l),1),0);
@@ -45,7 +47,7 @@ const clean=(T,values)=>{ const x={}; for(const f of T.vals){ const r=values&&va
 const up=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const TEXT={ok:'Сошлось.', unknown:'Числа не сходятся, но ни одна знакомая ошибка так не выглядит. Гадать не буду. Пройди шаги с начала и найди первый, где проверка не сойдётся.'};
 
-function judge(q){ const T=task(q.dz,q.task); if(!T||!q.given&&!tasksOf(q.dz,+q.variant).includes(q.task)) return null; const v=q.given||SETS[q.dz].given(+q.variant); if(!v) return null;
+function judge(q){ const T=task(q.dz,q.task); if(!T||!counts(q.dz,q.task)||!q.given&&!tasksOf(q.dz,+q.variant).includes(q.task)) return null; const v=q.given||SETS[q.dz].given(+q.variant); if(!v) return null;
   const x=clean(T,q.values), first=T.vals.slice(0,lead(T,q.task)), miss=first.find(f=>x[f.id]==null); if(miss) return {kind:'ask', field:pub(miss), text:'Сначала впиши: '+miss.label.toLowerCase()+'.', p:0};
   const no=(q.no||[]).filter(c=>T.errs[c]), W=weigh(T,v,x,no), fin=!!q.last; if(!W) return {kind:'unknown', text:TEXT.unknown, p:0};
   if(W.ok>=CUT.ok) return {kind:'ok', text:TEXT.ok, p:W.ok};
@@ -58,4 +60,4 @@ function judge(q){ const T=task(q.dz,q.task); if(!T||!q.given&&!tasksOf(q.dz,+q.
   if(p+p2>=CUT.two&&p2>0){ const o=W.by.slice(0,2).map(([k])=>({code:k, step:T.errs[k].step, topic:T.errs[k].topic, kg:T.errs[k].kg||null, text:up(T.errs[k].did), fix:T.errs[k].fix})).sort((a,b)=>a.step-b.step||(a.code<b.code?-1:1)); return {kind:'pick', text:'Числа не сходятся. Что из этого было у тебя?', options:o, p}; }
   return {kind:'unknown', text:TEXT.unknown, p}; }
 
-module.exports={has,task,tasksOf,fields,judge,hyps,weigh,SETS,CUT,PRIOR,NOISE};
+module.exports={has,task,tasksOf,fields,counts,judge,hyps,weigh,SETS,CUT,PRIOR,NOISE};

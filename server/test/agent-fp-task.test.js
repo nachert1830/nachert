@@ -4,7 +4,7 @@
 'use strict';
 const test=require('node:test'), assert=require('node:assert/strict');
 const T=require('../lib/agent/fp/task.js'); const N=300;
-const KEYS=['os-zameny','rasst-zameny','vtoraya-zamena','nat-vel','gorizontal','perp-plosk','radius-vrash','sled-vrash','ugol-plosk','dvugr-ugol','rasst-plosk','prinadl'];
+const KEYS=['os-zameny','rasst-zameny','vtoraya-zamena','nat-vel','gorizontal','perp-plosk','radius-vrash','sled-vrash','ugol-plosk','dvugr-ugol','rasst-plosk','prinadl','posrednik','opornye','vid-linii'];
 
 /* ── чтение чертежа ── */
 const at=(s,n)=>{ const m=new RegExp('\\s'+n+'="([^"]*)"').exec(s); return m?m[1]:null; };
@@ -64,13 +64,22 @@ function oracle(t,q,r){ const P=r.P, x=q.text, A3=n=>P3(r,n);
     const e=P.M, ax=r.L['x_{14}']; if(!e) return lab(/до вершины/); return lab(eq(D(s,e),m)&&off(e,l)<.3?/Всё верно/:off(e,ax)<.3&&prp(S(e,s),dir(ax))?/⟂ x₁₄, а нужно/:/нет такого/); }
   if(t==='prinadl'){ if(/плоскости ABC/.test(x)){ const V=['A','B','C'].map(A3), g=onPlane(...V), y=r.L['x_{12}'][0][1], k=P['K″']; return pts(p=>eq(p[0][0],k[0],.1)&&Math.abs(g([k[0],p[0][1]-y,y-k[1]]))<.3); } const a=P['A′'], b=P['B′'], k=P['K″']; if(q.tap==='point') return pts(p=>eq(p[0][0],k[0],.1)&&off(p[0],[a,b])<.3);
     const h=off(P['K′'],[a,b])<.3, f=off(k,[P['A″'],P['B″']])<.3, v=eq(P['K′'][0],k[0],.1); assert.ok(h+f+v>=2); return lab(h&&f&&v?/Да/:!h?/: K′ не на/:!f?/: K″ не на/:/линии связи/); }
+  /* пересечение поверхностей: окружность читаем с чертежа как ломаную — центр и радиус по её габаритам */
+  const ring=n=>{ const p=r.L[n]; if(!p||p.length<40) return null; const X=p.map(v=>v[0]), Y=p.map(v=>v[1]), c=[(Math.min(...X)+Math.max(...X))/2,(Math.min(...Y)+Math.max(...Y))/2], R=(Math.max(...X)-Math.min(...X))/2; assert.ok(p.every(v=>eq(D(v,c),R,.3)),'окружность '+n); return {c,R}; };
+  if(t==='posrednik'){ if(/сферами/.test(x)) return pts(p=>off(p[0],r.L['i″'])<.3&&off(p[0],r.L['j″'])<.3); if(q.tap==='point'){ const k=ring('k′'), c=ring('c′'); return pts(p=>eq(D(p[0],k.c),k.R,.4)&&eq(D(p[0],c.c),c.R,.4)); }
+    if(P['i″']&&P['j″']) return lab(/^Фронтальными/); const i=dir(r.L['i″']), j=dir(r.L['j″']); assert.ok(prp(i,[1,0])); return lab(par(i,j)?/^Горизонтальными/:/^Сферами/); }
+  if(t==='opornye'){ if(q.tap==='text') return lab(ring('c′')?/^На π₁/:ring('c″')?/^На π₂/:/^Ни на одной/);
+    /* обходим цилиндр по кругу и ищем самую высокую точку на сфере в пространстве */
+    const s=r.L['s″'], y0=s[0][1], x0=(s[0][0]+s[s.length-1][0])/2, R=Math.abs(s[0][0]-s[s.length-1][0])/2, a=r.L['m″'][0][0], b=r.L['n″'][0][0], c=(a+b)/2-x0, k=Math.abs(a-b)/2; let top=null; for(let i=0;i<720;i++){ const g=i*Math.PI/360, u=c+k*Math.cos(g), v=k*Math.sin(g), z=Math.sqrt(R*R-u*u-v*v); if(!top||z>top[1]) top=[u,z]; } return pts(p=>near(p[0],[x0+top[0],y0-top[1]])); }
+  if(t==='vid-linii'){ const c=ring('c′'); if(q.tap==='point'){ const s=ring('s′'); assert.ok(c.c[1]-c.R>s.c[1]&&D(c.c,s.c)+c.R<s.R,'цилиндр целиком в передней половине'); return pts(p=>eq(D(p[0],c.c),c.R,.4)&&Math.abs(p[0][1]-c.c[1])<.4); }   /* нормаль цилиндра ⟂ взгляду */
+    const o=['1','2','3','4'].sort((a,b)=>{ const g=n=>{ const v=S(P[n+'′'],c.c); return Math.atan2(v[1],v[0]); }; return g(a)-g(b); }), nb=new Set(o.map((a,i)=>[a,o[(i+1)%4]].sort().join(''))); return z=>{ const L=z.label.split('–'); return L.length===5&&L.slice(1).every((a,i)=>nb.has([a,L[i]].sort().join(''))); }; }
   throw new Error('нет проверки: '+t); }
 
 /* варианты: расстояние от точки до ломаной, направление */
 const sd=(p,a,b)=>{ const d=S(b,a), t=Math.max(0,Math.min(1,dot(S(p,a),d)/(dot(d,d)||1))); return D(p,a.map((v,i)=>v+d[i]*t)); }, pd=(p,L_)=>L_.length===1?D(p,L_[0]):Math.min(...L_.slice(1).map((q,i)=>sd(p,L_[i],q)));
 const apart=(a,b)=>a.length===2&&b.length===2&&ang(S(a[1],a[0]),S(b[1],b[0]))>=4?1e3:Math.max(...a.map(p=>pd(p,b)),...b.map(p=>pd(p,a)));
 
-test('темы: все 12 ключей, у каждой не меньше двух видов — касание чертежа и текст', ()=>{
+test('темы: все 15 ключей, у каждой не меньше двух видов — касание чертежа и текст', ()=>{
   assert.deepEqual(T.TOPICS.map(t=>t.id),KEYS); for(const t of T.TOPICS){ const taps=new Set(); for(let s=0;s<t.kinds;s++) taps.add(T.make(t.id,s).tap); assert.ok(t.kinds>=2&&taps.has('text')&&(taps.has('line')||taps.has('point')),t.id); } });
 
 for(const t of KEYS) test(`${t}: ${N} зёрен — один верный вариант по независимому расчёту, чертёж читается, ответ не утекает`, ()=>{
@@ -92,7 +101,7 @@ for(const t of KEYS) test(`${t}: ${N} зёрен — один верный ва�
     const Z=Object.values(r.P); Z.forEach((a,i)=>Z.slice(i+1).forEach(b=>assert.ok(D(a,b)>=12,w+': точки слиплись')));
     /* утечка: в ответе make нет ни слов проверки, ни пояснений */
     const js=JSON.stringify(q); got.forEach(([,a])=>{ assert.ok(!js.includes(a.why)); if(a.miss) assert.ok(!js.includes(a.miss)); }); assert.ok(!/"(ok|why|miss|right|correct|answer)"|data-(ok|right|correct)/.test(js),w); assert.ok(!/NaN|undefined|Infinity/.test(js),w);
-    Object.keys(r.P).concat(Object.keys(r.L)).forEach(n=>assert.match(n,/^(arc|x_\{\d\d\}|[A-ZМ1hfn][′″]?|[A-Z](_0|\^\{IV\}|\^V)|A\^V≡B\^V)$/,w));
+    Object.keys(r.P).concat(Object.keys(r.L)).forEach(n=>assert.match(n,/^(arc|x_\{\d\d\}|[A-ZМ1-4hfncijkmns][′″]?|[A-Z](_0|\^\{IV\}|\^V)|A\^V≡B\^V)$/,w));
     place[mine[0]]=(place[mine[0]]||0)+1; if(q.tap==='text'){ skew[0]++; const Ln=q.options.map(o=>o.label.length); const m=Ln[mine[0]-1]; if(Ln.every((l,i)=>i===mine[0]-1||l<m)) skew[1]++; } }
   for(const i of ['1','2','3']) assert.ok(place[i]>=N*.15&&place[i]<=N*.5,`${t}: верный на месте ${i} — ${place[i]} раз`); assert.ok(skew[1]/skew[0]<.5,`${t}: верный — самый длинный в ${skew[1]} из ${skew[0]}`); });
 

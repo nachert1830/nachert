@@ -1,6 +1,6 @@
 /* Маршруты «отпечатка ошибки» (AGENT_FP, по умолчанию вкл.; на сайте экран виден только по отдельной ссылке).
    POST /api/agent/fp {a:'judge', dz, task, n, values, no?, last?}  → ответ судьи (index.js) без чисел
-                      {a:'start', dz, task, n}                      → {fields, title}
+                      {a:'start', dz, task, n}                      → {fields, title}; fields:[] — мерить нечего (ДЗ 4): только рассказ, judge ответит 400
                       {a:'yes', dz, task, n, values, no?, code, sure} → ошибка подтверждена: тема в «Мои пробелы», событие в модель ученика → {topic, title, fix}
                       {a:'task', topic}                             → короткая задача (без верного ответа)
                       {a:'pick', topic, pick}                       → {ok, why|miss, again, state, due}
@@ -9,7 +9,7 @@
    Студент подтвердить может только ту ошибку, которую по этим же числам назвал бы судья: журнал не засоряется выдумкой. */
 'use strict';
 const crypto=require('crypto'), J=require('./index'), B=require('./book'), T=require('./task'), L=require('./look');
-const IX='ag_ix', CODE=/^[a-z0-9-]{1,20}$/i;
+const NONUM='Здесь числом не проверить: ответ — кривая, а не длина. Выбери «Расскажу, как делал».', IX='ag_ix', CODE=/^[a-z0-9-]{1,20}$/i;
 
 function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, key=sid=>({h:'fp|'+sid, r:'0'});
   const sidOf=S=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); return sid; };
@@ -20,13 +20,14 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
       if(await store.update(IX,key(sid),{topics:row.topics,v:(cur.v|0)+1},{ifEq:{v:cur.v}})) return out; }
     fail(409,'Не получилось сохранить. Нажми ещё раз.'); }
   const query=b=>{ const dz=String(b.dz||''), t=String(b.task||''), n=+b.n; if(!J.task(dz,t)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N||!J.tasksOf(dz,n).includes(t)) fail(400,'Нет такой задачи.');
-    const values={}; for(const f of J.task(dz,t).vals){ const x=b.values&&b.values[f.id]; if(typeof x==='number'&&isFinite(x)&&x>=0&&x<=400) values[f.id]=x; }
+    const values={}; for(const f of J.task(dz,t).vals||[]){ const x=b.values&&b.values[f.id]; if(typeof x==='number'&&isFinite(x)&&x>=0&&x<=400) values[f.id]=x; }
     const no=Array.isArray(b.no)?b.no.filter(c=>typeof c==='string'&&CODE.test(c)).slice(0,12):[]; return {dz, task:t, variant:n, values, no, last:b.last===true}; };
   const show=r=>{ const {p,kg,...o}=r; if(o.options) o.options=o.options.map(({kg,...x})=>x); return o; };
 
   A['GET /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); return json(200,{ok:true, items:B.items(await load(sid),now())}); };
   A['POST /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); const b=body(req)||{}, a=String(b.a||'judge'), t=now();
     if(a==='start'){ const q=query(b), D=J.task(q.dz,q.task); return json(200,{ok:true, title:D.title, fields:J.fields(q.dz,q.task)}); }
+    if(a==='judge'||a==='yes'&&b.via!=='tell'){ const q=query(b); if(!J.counts(q.dz,q.task)) fail(400,NONUM); }
     if(a==='judge'){ const q=query(b), r=J.judge(q); if(!r) fail(400,'Нет такого варианта.'); return json(200,Object.assign({ok:true},show(r))); }
     /* «расскажи, как делал»: вопросы в одно касание */
     if(a==='ask'||a==='tell'){ const q=query(b), i=+b.i||0; if(!Number.isInteger(i)||i<0||i>9) fail(400,'Нет такого вопроса.');

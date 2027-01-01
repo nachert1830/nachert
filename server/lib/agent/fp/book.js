@@ -19,7 +19,10 @@ const TOPICS={
  'ugol-plosk':{title:'Угол прямой с плоскостью',kc:['method:geo/perpendicular','concept:naturalnaya-velichina']},
  'dvugr-ugol':{title:'Угол между плоскостями',kc:['method:geo/twoPlanes']},
  'rasst-plosk':{title:'Расстояние от точки до плоскости',kc:['method:geo/perpendicular','concept:vyrozhdennaya-proekciya']},
- 'prinadl':{title:'Точка на прямой и в плоскости',kc:['method:geo/pointInPlane']}};
+ 'prinadl':{title:'Точка на прямой и в плоскости',kc:['method:geo/pointInPlane']},
+ 'posrednik':{title:'Какой посредник выбрать',kc:['method:sposob-posrednikov','concept:posrednik']},
+ 'opornye':{title:'Опорные точки и вид линии пересечения',kc:['concept:opornye-tochki','concept:vyrozhdennaya-proekciya']},
+ 'vid-linii':{title:'Видимость и порядок точек линии',kc:['concept:vidimost-linii-peresecheniya','concept:liniya-peresecheniya-poverhnostey']}};
 const known=t=>Object.prototype.hasOwnProperty.call(TOPICS,t);
 const at=(row,t)=>{ const o=row.topics||(row.topics={}); return o[t]||(o[t]={gaps:0,sure:0,ok:0,due:0,at:0,n:0}); };
 
