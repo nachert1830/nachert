@@ -8,7 +8,7 @@ const http=require('http'), fs=require('fs'), path=require('path');
 let chromium; try{ ({chromium}=require('playwright')); }catch(e){ ({chromium}=require('/opt/node-tools/node_modules/playwright')); }
 const ROOT=path.join(__dirname,'..'), QUICK=process.argv.includes('--quick');
 /* блоки проверки: --only=a,b — только они (выборочная проверка PR; полная — на каждое изменение) */
-const GROUPS=['core','dzvar','variants','prov','cert','adequacy','random','gym','rk2','rkp','live','rkg','ig4','igs','normo','normom','normow','points','ng3','track','lk','me','print','colors','ask','tutor','newcopy','rk3p','rk3ig','mm','theory','crawl'];
+const GROUPS=['core','dzvar','variants','prov','cert','adequacy','random','gym','rk2','rkp','live','rkg','ig4','igs','normo','normom','normow','points','ng3','track','lk','me','print','colors','ask','tutor','newcopy','rk3p','rk3ig','mm','theory','own','crawl'];
 const ONLY=(a=>a?new Set(a.slice(7).split(',').map(x=>x.trim()).filter(Boolean)):null)(process.argv.find(a=>a.startsWith('--only=')));
 if(ONLY){ const bad=[...ONLY].filter(g=>!GROUPS.includes(g)); if(bad.length){ console.error('Нет таких блоков: '+bad.join(', ')+'. Есть: '+GROUPS.join(', ')); process.exit(2); } }
 /* время каждого блока — для раскладки потоков CI по времени (строка «Время блоков» в конце) */
@@ -299,6 +299,9 @@ function serve(){ return new Promise(res=>{ const srv=http.createServer((q,r)=>{
   if(on('newcopy')) { const bad=await require('./csp-preload.js').run(); info.push('Загрузка и сборка витрины: '+bad.length+' замечаний'); report('Загрузка: предзагрузка, CSP, сборка витрины',bad); }
 
   /* 3о. Мармелад (tests/mm.js): построения сходятся с расчётом, движок на эталоне и слепом наборе, сцена 3D + эпюр, база сервера */
+  /* «Сначала сам» по шагам (?own=1): обходы закрыты, без режима сайт прежний — tests/own.js */
+  if(on('own')) { const r=require('child_process').spawnSync(process.execPath,[path.join(__dirname,'own.js')],{encoding:'utf8',timeout:600000}), t=(r.stdout||'').trim();
+    info.push('Сначала сам: '+(t.split('\n')[0]||'нет вывода')); if(r.status!==0) fail.push('Сначала сам · '+(t||String(r.stderr||r.error||'упал')).slice(0,1500)); }
   if(on('mm')) { const r=require('child_process').spawnSync(process.execPath,[require('path').join(__dirname,'mm.js')],{encoding:'utf8',timeout:600000});
     const lines=String(r.stdout||'').split('\n').filter(Boolean); info.push(lines.filter(l=>/^Мармелад ·/.test(l)).join('; ')||'Мармелад: нет вывода');
     report('Мармелад (new/mm, tests/mm.js)',r.status===0?[]:lines.filter(l=>/^✗/.test(l)).concat(r.stderr?[String(r.stderr).slice(0,300)]:[]).map(l=>({name:'Мармелад',rule:'tests/mm.js',msg:l})));

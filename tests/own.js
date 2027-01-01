@@ -1,4 +1,4 @@
-/* «Сначала сам» по шагам (?own=1; new/index.html — OWNG, new/guess.js — GUESS.own, dz/ig/4/steps.js): node tests/own.js [--only=ng3,ig4,ig6]
+/* «Сначала сам» по шагам (?own=1; new/index.html — OWNG, new/guess.js — GUESS.own, dz/ig/4/steps.js): node tests/own.js [--only=ng3,ng4,ig4,ig6]
    ДЗ 3 начерта, ДЗ 4 и 6 инженерной графики × 360 и 1280 px: без режима — прежний сайт; с режимом — закрытый шаг не открыть кнопкой, клавишей, свайпом,
    прямым адресом, окном 3D, листом и через Мармелада; открывают выбор, «Сделал на листе» и помощь; открытое помнится; кнопки ≥ 44 px, ничего не выезжает. */
 'use strict';
@@ -67,11 +67,16 @@ async function one(br,url,id,w){ const T=id+' '+w, ok=(c,m)=>{ n++; if(!c) bad.p
   else { const r=await p.evaluate(()=>{ document.querySelector('.igx-3db')?0:0; document.querySelector('.igx-tabs [data-t="3d"]').click(); return 1; }); await p.waitForSelector('#igStage canvas',{timeout:20000}); ok(r,'3D после решения'); }
   await p.open(h,'?own=0'); ok(await p.evaluate(()=>!window.OWNG&&!localStorage.getItem('nch_self')),'?own=0 не выключил');
   ok(!p.er.length,'консоль: '+p.er.slice(0,2).join(' | ')); await p.context().close(); }
+/* «Все в 3D» у ДЗ 4 начерта: плитка и прямой адрес открывают только «Дано» (после одного открытого шага — его); без режима — все шаги */
+async function all3d(br,url){ const ok=(c,m)=>{ n++; if(!c) bad.push('ng4/3d: '+m); }, go=async(p,h,q)=>{ await p.goto('about:blank'); await p.goto(url+'new/'+q+h); await p.waitForSelector('.t3d canvas',{timeout:25000}); await p.waitForTimeout(400); return p.evaluate(()=>TASK3D.info()); };
+  for(const own of [0,1]){ const p=await page(br,url,'360',!!own); let t=await go(p,'#/ng4/3d/7',own?'?own=1':''); ok(own?t.n===0&&t.k===0:t.n>1,(own?'прямой адрес открыл шаги ':'без режима шагов ')+JSON.stringify(t).slice(0,90));
+    if(own){ await p.evaluate(()=>{ TASK3D.close(); localStorage.setItem('nch_ownd',JSON.stringify({'ng4/7':{'0:1':1}})); }); t=await go(p,'#/ng4/3d/7',''); ok(t.n===1,'открытый шаг не виден в 3D: '+t.n); }
+    ok(!p.er.length,'консоль: '+p.er[0]); await p.context().close(); } }
 /* переключатель преподавателя — как раньше: подсказка и «Показать построение», лист закрыт */
 async function teacher(br,url){ const ok=(c,m)=>{ n++; if(!c) bad.push('преподаватель: '+m); }, p=await page(br,url,'360',false,{nch_own:'1',lk_tok:'x'}); await p.open(P.ng3); await p.click('.pl-main'); await p.waitForTimeout(300);
   ok(await p.$('.pl-tryb .pl-reveal')&&!(await p.$('.own-g')),'нет «Показать построение»'); await p.click('.pl-tryb .pl-reveal'); await p.waitForTimeout(300); ok(!(await p.$('.pl-tryb')),'шаг не открылся');
   await p.open(P.ng3+'/list'); ok(/В твоей группе готовый лист/.test(await p.textContent('.dzx')),'лист открыт'); await p.open(P.ig4); await p.click('#igbNext'); ok(!(await p.$('.own-g')),'инжа закрыта'); await p.context().close(); }
 (async()=>{ const {chromium}=require('playwright'), srv=await serve(), url='http://127.0.0.1:'+srv.address().port+'/', br=await chromium.launch();
-  const J=[]; Object.keys(P).filter(x=>!only.length||only.includes(x)).forEach(id=>Object.keys(W).forEach(w=>J.push(()=>one(br,url,id,w).catch(e=>bad.push(id+' '+w+': '+e.message.split('\n')[0]))))); J.push(()=>teacher(br,url).catch(e=>bad.push('преподаватель: '+e.message.split('\n')[0])));
+  const J=[]; Object.keys(P).filter(x=>!only.length||only.includes(x)).forEach(id=>Object.keys(W).forEach(w=>J.push(()=>one(br,url,id,w).catch(e=>bad.push(id+' '+w+': '+e.message.split('\n')[0]))))); if(!only.length||only.includes('ng4')) J.push(()=>all3d(br,url).catch(e=>bad.push('ng4/3d: '+e.message.split('\n')[0]))); J.push(()=>teacher(br,url).catch(e=>bad.push('преподаватель: '+e.message.split('\n')[0])));
   await Promise.all([0,1,2,3].map(async()=>{ while(J.length) await J.shift()(); }));
   await br.close(); srv.close(); console.log(bad.length?'✗ '+bad.length+' из '+n+'\n  '+bad.join('\n  '):'✓ «Сначала сам»: '+n+' проверок'); process.exit(bad.length?1:0); })();
