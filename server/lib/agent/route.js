@@ -107,7 +107,7 @@ function fromEnv(env){ env=env||{};
   c.giga=c.domestic?require('./runtime/gigachat').cfgOf(env):null;
   if(!c.on) return c;   /* без флага модули агента не грузятся (safety, policy) — холодный старт тот же */
   const SL=SF_().live(env), ex=Date.parse(env.AGENT_EXAM_AT||'');
-  return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), help:ON.test(String(env.AGENT_HELP||'')), examAt:isFinite(ex)?ex:null,
+  return Object.assign(c,{salt:saltOf(env), engage:engageOf(env.AGENT_ENGAGE), nav:ON.test(String(env.AGENT_NAV||'')), help:ON.test(String(env.AGENT_HELP||'')), fp:!OFF.test(String(env.AGENT_FP||'')), examAt:isFinite(ex)?ex:null,
     safety:Object.assign({},SL.flags,{blackbox:1, breaker:OFF.test(String(env.AGENT_BREAKER||''))?0:1}), blocked:SL.blocked,
     hold:env.AGENT_HOLD==null||String(env.AGENT_HOLD).trim()===''?10:Math.max(0,Math.min(50,+env.AGENT_HOLD||0)),
     /* метрики эффекта (effect/): AGENT_TRANSFER — проба «реши сам» раз в неделю; AGENT_TASK_RCT — часть типов задач без Мармелада (по умолчанию оба выкл.) */
@@ -442,6 +442,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     const G=get(), r=await PV_().forget(deps.store,sid,{now:now(), learners:[G.learner], features:[G.features], salt:a.salt});
     try{ (log.info||log.log).call(log,'agent.forget '+JSON.stringify({deleted:r.deleted, stripped:r.stripped})); }catch(e){}
     return json(200,{ok:true, deleted:r.deleted}); };
+  if(a.fp) require('./fp/route').register(A,{get,fail,body,json,limit,now,SID,store:deps.store});   /* «отпечаток ошибки»: замеры с листа → ошибка → короткая задача (fp/) */
   require('./me').register(A,{get,armOf,fail,json,now,SID,KG:KG_()});   /* «Что я о тебе знаю» (me.js) */
   if(a.bridge){ let br=null; const B=()=>br||(br=BR_().create({store:deps.store, now, stepOf:(t,seed,k)=>stepOf(t,seed,k), onRevoke:async sid=>{ const G=get(); G.features.drop(sid); if(G.mem) await G.mem.revoke(sid); }}));
     const call=async f=>{ try{ return await f(); }catch(e){ if(!e||!e.code) throw e;
