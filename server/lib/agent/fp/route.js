@@ -33,7 +33,7 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
       const r=a==='ask'?null:L.answer(q.dz,q.task,q.variant,sid,i,String(b.pick||''),b.hazy===true); if(a==='tell'&&!r) fail(400,'Нет такого ответа.');
       if(r&&r.kind!=='next') return json(200,Object.assign({ok:true},r)); const o=L.question(q.dz,q.task,q.variant,sid,r?r.i:i); if(!o) fail(400,'Нет такого вопроса.'); return json(200,Object.assign({ok:true, title:J.task(q.dz,q.task).title},o)); }
     if(a==='yes'&&b.via==='tell'){ /* ошибку студент назвал сам: в пробелы — да, в модель ученика — только как рассказ о себе (claim) */
-      const q=query(b), e=Object.prototype.hasOwnProperty.call(J.task(q.dz,q.task).errs,String(b.code||''))?J.task(q.dz,q.task).errs[b.code]:null; if(!e) fail(400,'Нет такой ошибки.');
+      const q=query(b), e=Object.prototype.hasOwnProperty.call(J.task(q.dz,q.task).errs,String(b.code||''))?L.said(J.task(q.dz,q.task),b.code):null; if(!e) fail(400,'Нет такой ошибки.');
       await edit(sid,row=>B.gap(row,e.topic,{sure:b.sure===true, t})); await get().learner.record({sid, ref:'dz:'+q.dz+':'+e.step, kind:'attempt', t, prov:'self', claim:0}).catch(()=>{});
       return json(200,{ok:true, topic:e.topic, title:B.TOPICS[e.topic].title, step:e.step, fix:e.fix}); }
     if(a==='yes'){ const q=query(b), r=J.judge(q), code=String(b.code||''), got=r&&(r.kind==='guess'&&r.code===code?r:r.kind==='pick'?r.options.find(o=>o.code===code):null); if(!got) fail(400,'Такой версии не было.');

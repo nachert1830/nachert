@@ -23,7 +23,8 @@ const like=(T,x,m)=>NOISE.reduce((s,[w,l,g])=>s+w*T.vals.reduce((p,f)=>x[f.id]==
 const alien=(T,x,m)=>{ const k=T.vals.filter(f=>x[f.id]!=null); let s=0; for(let b=0;b<(1<<k.length)-1;b++){ let p=1; k.forEach((f,i)=>{ p*=b>>i&1?SAME*gauss(x[f.id],m[f.id],f.unit==='°'?1.5:1):(1-SAME)/SPAN[f.unit]; }); s+=p; } return s; };
 
 /* все догадки для варианта: верно, одна ошибка, две ошибки на разных шагах */
-function hyps(T,v,skip){ const C=Object.keys(T.errs).filter(c=>!(skip||[]).includes(c)), W=C.reduce((s,c)=>s+T.errs[c].w,0)||1, out=[{c:[],w:PRIOR.ok,m:T.run(v).m}];
+/* num:false — ошибка чисел не меняет (видимость, обводка): судья её не рассматривает, о ней узнаём только из рассказа */
+function hyps(T,v,skip){ const C=Object.keys(T.errs).filter(c=>T.errs[c].num!==false&&!(skip||[]).includes(c)), W=C.reduce((s,c)=>s+T.errs[c].w,0)||1, out=[{c:[],w:PRIOR.ok,m:T.run(v).m}];
   /* also — та же ошибка при другом верном выборе (горизонталь через другую вершину): вес пополам */
   for(const c of C){ const al=T.errs[c].also, w=PRIOR.one*T.errs[c].w/W; out.push({c:[c],w:al?w*.6:w,m:T.run(v,new Set([c])).m}); if(al) out.push({c:[c],w:w*.4,m:T.run(v,new Set([c,al])).m}); }
   const P=[]; C.forEach((a,i)=>C.slice(i+1).forEach(b=>{ if(T.errs[a].step!==T.errs[b].step) P.push([a,b,T.errs[a].w*T.errs[b].w]); })); const Q=P.reduce((s,p)=>s+p[2],0)||1;
