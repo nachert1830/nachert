@@ -1,0 +1,38 @@
+/* «Отпечаток ошибки» (lib/agent/fp) для ДЗ 1, 2 и 5: ядро против ответов сайта, описания ошибок, судья.
+   Отчёт о качестве: node server/test/agent-fp-ng125.test.js --report [ng1|ng2|ng5] [подробно] */
+'use strict';
+const assert=require('node:assert/strict');
+const J=require('../lib/agent/fp'), B=require('../lib/agent/fp/book'), PK=require('../lib/tutor/pack');
+const DZ=['ng1','ng2','ng5'].filter(d=>J.has(d)), num=s=>+s.replace(/−/g,'-').replace(',','.'), tol=f=>f.unit==='°'?2.25:1.5;
+
+/* имитация: шум линейки, судья просит замеры по одному */
+function sim(dz,rep){ let sd=7; const rnd=()=>{ sd=(sd*1103515245+12345)&0x7fffffff; return sd/0x7fffffff; }, gs=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(6.283185*rnd()), S=J.SETS[dz];
+  const go=(t,v,m)=>{ const T=S.TASKS[t], all={}, x={}; T.vals.forEach(f=>all[f.id]=Math.min(400,Math.max(0,m[f.id]+gs()*(f.unit==='°'?1.5:1)))); J.fields(dz,t).forEach(f=>x[f.id]=all[f.id]);
+    for(let i=0;i<5;i++){ const r=J.judge({dz,task:t,given:v,values:x}); if(r.kind!=='ask') return Object.assign(r,{n:Object.keys(x).length}); x[r.field.id]=all[r.field.id]; } return {kind:'loop'}; };
+  const zero=()=>({right:0,rightN:0,hit:0,wrong:0,miss:0,idk:0,n:0,asked:0,flat:0}), R=zero(), by={}, add=(k,f)=>{ f(R); f(by[k]||(by[k]=zero())); };
+  for(let n=1;n<=S.N;n++) for(const t of J.tasksOf(dz,n)){ const T=S.TASKS[t], v=S.given(n), ok=T.run(v).m; for(let r=0;r<rep*4;r++){ const a=go(t,v,ok).kind==='ok'; add(t,o=>{ o.rightN++; if(a) o.right++; }); }
+    for(const c in T.errs){ const m=T.run(v,new Set([c])).m; if(T.vals.every(f=>Math.abs(m[f.id]-ok[f.id])<tol(f))){ add(t,o=>o.flat++); add(t+' '+c,o=>o.flat++); continue; }   /* ошибка в этом варианте не меняет чисел */
+      for(let r=0;r<rep;r++){ const a=go(t,v,m), k=a.kind==='guess'?(a.code===c?'hit':'wrong'):a.kind==='pick'&&a.options.some(o=>o.code===c)?'hit':a.kind==='ok'?'miss':'idk'; if(a.kind==='loop') R.loop=1; for(const q of [t,t+' '+c]) (by[q]||(by[q]=zero())).n++, by[q][k]++, by[q].asked+=a.n; R.n++; R[k]++; R.asked+=a.n; } } }
+  return Object.assign(R,{by}); }
+
+if(process.argv.includes('--report')){ const p=(a,b)=>b?(100*a/b).toFixed(1)+' %':'—', line=(k,R)=>console.log(k.padEnd(18),'верный принят',p(R.right,R.rightN),'| найдена',p(R.hit,R.n),'| чужая',p(R.wrong,R.n),'| не узнал',p(R.idk,R.n),'| пропущена',p(R.miss,R.n),'| замеров',(R.asked/(R.n||1)).toFixed(1),'| вариантов без разницы',R.flat), one=DZ.filter(d=>process.argv.includes(d));
+  for(const d of one.length?one:DZ){ const R=sim(d,6); line(d,R); for(const k in R.by) if(process.argv.includes('подробно')||!k.includes(' ')) line('  '+k,R.by[k]); } return; }
+
+const test=require('node:test'), near=(x,y,w)=>assert.ok(Math.abs(x-y)<=.06,w+': '+x+' и '+y), run=(dz,t,n,e)=>J.SETS[dz].TASKS[t].run(J.SETS[dz].given(n),e&&new Set(e)).m;
+
+test('ДЗ 1: верные числа ядра — те же, что в ответах, во всех 30 вариантах',()=>{ for(let n=1;n<=30;n++){ const V=PK.variant('ng1',n), a=V.answer, w='вариант '+n, t=V.type, m=run('ng1',t,n), g=run('ng1','vys',n), p=run('ng1','pl',n), A=J.SETS.ng1.given(n);
+  near(m.h,num(/h = ([\d,]+)/.exec(a)[1]),w+' высота'); if(t==='tri') near(m.a,num(/a = ([\d,]+)/.exec(a)[1]),w+' сторона');
+  const q=/Высота AK: α = ([\d,]+).*?β = ([\d,]+)/.exec(a), r=/Плоскость .*?α = ([\d,]+).*?β = ([\d,]+)/.exec(a); near(g.al,num(q[1]),w+' α высоты'); near(g.be,num(q[2]),w+' β высоты'); near(p.al,num(r[1]),w+' α плоскости'); near(p.be,num(r[2]),w+' β плоскости');
+  /* вершины в ответе округлены до 0,1 мм — отрезки между ними сходятся до 0,15 */
+  const P=k=>k==='A'?A.A:new RegExp(k+'\\((−?[\\d,]+); (−?[\\d,]+); (−?[\\d,]+)\\)').exec(a).slice(1).map(num), fr=A.M[1]===A.N[1], O=x=>[x[0],x[fr?1:2]], d=(x,y)=>Math.hypot(...x.map((c,i)=>c-y[i]));
+  assert.ok(Math.abs(m.BC2-d(O(P('B')),O(P('C'))))<.15,w+' BC2'); const K=/K\((−?[\d,]+); (−?[\d,]+); (−?[\d,]+)\)/.exec(V.steps[1].more).slice(1).map(num); if(m.KB!=null) assert.ok(Math.abs(m.KB-d(P('B'),K))<.15,w+' KB'); if(m.KC!=null) assert.ok(Math.abs(m.KC-d(P('C'),K))<.15,w+' KC'); } });
+
+test('ошибки описаны: шаг есть в пакете, тема известна, без чисел ответа; числа конечны; задача есть не в каждом варианте',()=>{ const KG=require('../lib/agent/kg');
+  for(const dz of DZ){ const S=J.SETS[dz], seen=new Set(); for(let n=1;n<=S.N;n++){ const ts=J.tasksOf(dz,n), steps=PK.variant(dz,n).steps.length; assert.ok(ts.length,dz+' '+n); for(const t of ts){ seen.add(t); const T=S.TASKS[t], v=S.given(n); assert.ok(Object.keys(T.errs).length>=6,t);
+      for(const c in T.errs){ const e=T.errs[c], w=dz+' '+t+' '+c; assert.ok(e.step>=1&&e.step<=steps,w+' шаг'); for(const al of [[c],e.also?[c,e.also]:[c]]) for(const k of T.vals){ const x=T.run(v,new Set(al)).m[k.id]; assert.ok(isFinite(x)&&x>=0&&x<=400,w+' '+n+' '+k.id+' '+x); } } } }
+    for(const t in S.TASKS){ assert.ok(seen.has(t),dz+' '+t+' нигде не встречается'); for(const c in S.TASKS[t].errs){ const e=S.TASKS[t].errs[c], w=dz+' '+t+' '+c; assert.ok(B.known(e.topic),w+' тема'); assert.ok(e.did&&e.fix&&/^[a-zа-яё«n]/i.test(e.did)&&!/\d{2,}[,.]?\d*\s*(мм|°)/.test((e.did+e.fix).replace(/(90|60)°/g,'')),w); if(e.kg) assert.ok(KG.node(e.kg),e.kg); } } } });
+
+test('задачи по типу варианта: чужой задачи у варианта нет; ДЗ 3 — без изменений',()=>{ assert.equal(J.judge({dz:'ng1',task:'par',variant:1,values:{h:80}}),null); assert.ok(J.judge({dz:'ng1',task:'tri',variant:1,values:{h:80}})); assert.deepEqual(J.tasksOf('ng3',5),['a','b','c','d']); assert.equal(J.fields('ng3','c').length,3); assert.equal(J.fields('ng3','a').length,1); assert.deepEqual(J.tasksOf('__proto__',1),[]); });
+
+for(const dz of DZ) test(dz+': верный лист — «сошлось», ошибка узнаётся, чужая называется редко, чисел в ответе нет',()=>{ const R=sim(dz,1); assert.ok(!R.loop); assert.ok(R.right/R.rightN>.96,'верный '+R.right/R.rightN); assert.ok(R.hit/R.n>.84,'найдена '+R.hit/R.n); assert.ok(R.wrong/R.n<.035,'чужая '+R.wrong/R.n);
+  const S=J.SETS[dz]; for(const n of [1,6,11,16,21,26]) for(const t of J.tasksOf(dz,n)){ const T=S.TASKS[t], ok=run(dz,t,n); for(const c in T.errs){ const s=JSON.stringify(Object.assign({},J.judge({dz,task:t,variant:n,values:run(dz,t,n,[c]),last:true}),{p:0})); for(const k in ok) assert.ok(!s.includes(ok[k].toFixed(1))&&!s.includes(ok[k].toFixed(1).replace('.',',')),t+' '+c+': число в ответе'); } } });
