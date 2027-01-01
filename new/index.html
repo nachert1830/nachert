@@ -6988,7 +6988,7 @@ function mount(root,t,opt){
   const PK='plpos', posKey=opt.posKey||location.hash.replace(/\/(?:p\d+)?s\d+$/,'');
   const posGet=()=>{ try{ return (JSON.parse(localStorage.getItem(PK)||'{}')||{})[posKey]; }catch(e){ return null; } };
   const posSet=()=>{ try{ const o=JSON.parse(localStorage.getItem(PK)||'{}')||{}; const ks=Object.keys(o); if(ks.length>60) delete o[ks[0]]; o[posKey]={pi:S.pi,k:S.k,t:Date.now()}; localStorage.setItem(PK,JSON.stringify(o)); }catch(e){} };
-  if(!opt.noResume){ const r=posGet(); if(r&&parts[r.pi]&&r.k>0&&r.k<(parts[r.pi].steps||[]).length){ S.pi=r.pi; S.k=r.k; } }
+  if(!opt.noResume){ const r=posGet(); const n=r&&parts[r.pi]?(parts[r.pi].steps||[]).length:0; if(r&&parts[r.pi]&&r.k>0&&(r.k<n||GT&&r.k===n&&!((OWN.all()[GT]||{})[r.pi+':'+n]))){ S.pi=r.pi; S.k=r.k; } }   /* GT: закрытый последний шаг ещё не решён — возвращаем на него */
   /* ссылка на конкретный шаг: …/s3 или …/p2s3 (пункт 2, шаг 3) */
   if(opt.start==='end'){ S.pi=parts.length-1; S.k=(parts[S.pi].steps||[]).length; }
   { const m=/^(?:p(\d+))?s(\d+)$/.exec(opt.start||''); if(m){ const pi=m[1]?+m[1]-1:0; if(parts[pi]){ S.pi=pi; S.k=Math.min(+m[2],(parts[pi].steps||[]).length); } } }
