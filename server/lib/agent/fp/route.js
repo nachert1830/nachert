@@ -28,6 +28,9 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
   A['POST /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); const b=body(req)||{}, a=String(b.a||'judge'), t=now();
     if(a==='start'){ const q=query(b), D=J.task(q.dz,q.task); return json(200,{ok:true, title:D.title, fields:J.fields(q.dz,q.task)}); }
     if(a==='judge'){ const q=query(b), r=J.judge(q); if(!r) fail(400,'Нет такого варианта.'); return json(200,Object.assign({ok:true},show(r))); }
+    /* задачи этого варианта: say — можно рассказать без чисел, num — можно проверить числом */
+    if(a==='tasks'){ const dz=String(b.dz||''), n=+b.n; if(!J.has(dz)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N) fail(400,'Нет такого варианта.');
+      return json(200,{ok:true, items:J.tasksOf(dz,n).map(id=>{ const T=J.task(dz,id); return {id, title:T.title, say:!!L.question(dz,id,n,sid,0), num:!!(T.vals&&T.vals.length)}; })}); }
     /* «расскажи, как делал»: вопросы в одно касание */
     if(a==='ask'||a==='tell'){ const q=query(b), i=+b.i||0; if(!Number.isInteger(i)||i<0||i>9) fail(400,'Нет такого вопроса.');
       const r=a==='ask'?null:L.answer(q.dz,q.task,q.variant,sid,i,String(b.pick||''),b.hazy===true); if(a==='tell'&&!r) fail(400,'Нет такого ответа.');
@@ -48,7 +51,7 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
     if(a==='pick'){ const pick=String(b.pick==null?'':b.pick).slice(0,40); let res=null, r=null;
       await edit(sid,row=>{ const x=row.topics&&row.topics[topic]; res=null; if(!x||x.seed==null) return; res=T.check(topic,x.seed,pick); if(!res) return; r=B.result(row,topic,!!res.ok,t); r.due=B.items(row,t).find(i=>i.id===topic).due; });
       if(!res||!r) fail(409,'Эта задача уже закрыта. Открой новую.');
-      if(r.first) await get().learner.record({sid, ref:'dz:ng3:ans', kc:B.TOPICS[topic].kc, kind:'attempt', ok:res.ok?1:0, t, check_id:'fpt:'+crypto.randomBytes(8).toString('hex'), prov:'kernel'}).catch(()=>{});
+      if(r.first) await get().learner.record({sid, ref:'dz:'+(b.dz&&J.has(String(b.dz))?String(b.dz):'ng3')+':ans', kc:B.TOPICS[topic].kc, kind:'attempt', ok:res.ok?1:0, t, check_id:'fpt:'+crypto.randomBytes(8).toString('hex'), prov:'kernel'}).catch(()=>{});
       const again=!res.ok&&r.first; return json(200,Object.assign({ok:true, right:!!res.ok, again, state:r.state, due:r.due},again?{text:res.miss}:{text:res.why})); }
     fail(400,'Нет такого действия.'); }; }
 module.exports={register};

@@ -33152,7 +33152,7 @@ function openLesson(id){ nav(H('ng','path',id)); }
    Адрес строит HDZ(id, …); прежние #/ng/dz/…, #/ig/dz/…, #/dz/<id>/…, #/ig/hw2/…, #/ng/hw/…, #/ng/var/… переадресуются сюда. */
 const DZ_SECS=[['cond','Условие'],['how','Как решать'],['ex','Пример'],['faq','Ошибки и защита'],['my','Сверить ответы'],['3d','Все тела в 3D'],['lst','Проверь свой лист']];
 /* «Проверь свой лист» (new/fp.js) — пока только по ссылке ?fp=1 (запоминается; ?fp=0 — выключить): всем — после решения владельца */
-const FP_DZ={ng3:[{id:'a',title:'а) Высота пирамиды'},{id:'b',title:'б) Угол между гранями'},{id:'c',title:'в) Истинный вид основания'},{id:'d',title:'г) Угол ребра SA с основанием'}]};
+const FP_DZ={ng1:1,ng2:1,ng3:1,ng5:1};
 const fpOn=()=>{ try{ const m=/[?&]fp=([01])/.exec(location.search+location.hash); if(m) localStorage.setItem('nch_fp',m[1]); return localStorage.getItem('nch_fp')==='1'; }catch(e){ return false; } };
 /* ДЗ, у которых тела варианта показываются в 3D целиком (галерея #/ng4/3d) */
 const DZ_3D={ng4:1};
@@ -33413,12 +33413,14 @@ document.addEventListener('click',e=>{ const box=e.target.closest&&e.target.clos
       .then(r=>r.json().catch(()=>({})).then(j=>{ if(!r.ok) throw new Error(j.error||('Ошибка '+r.status)); }))
       .then(()=>{ try{ localStorage.setItem('crep_'+id+'_'+n,String(Date.now())); }catch(x){} box.outerHTML=`<div class="crep"><span class="crep-ok" role="status">✓ Отправлено. Спасибо — автор поправит вариант ${n}</span></div>`; })
       .catch(x=>{ b.disabled=false; b.textContent='Отправить ещё раз'; er.innerHTML=vesc(x&&x.message&&!/fetch/i.test(x.message)?x.message:'Нет связи с сервером.')+' Или <a href="#/ask">задай вопрос</a>.'; }); } });
+/* из «Проверь свой лист» — сразу на нужный шаг разбора (номер сквозной по всем пунктам) */
+function fpStart(d,n,t){ const g=window.__fpStep; window.__fpStep=null; if(!g||g.id!==d.id||g.n!==n) return ''; let k=g.k; const P=PLAYER.partsOf(t); for(let i=0;i<P.length;i++){ const L=(P[i].steps||[]).length; if(k<=L) return 'p'+(i+1)+'s'+k; k-=L; } return ''; }
 /* «Проверь свой лист»: модули грузятся только здесь */
 function dzLst(v,d){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+' · проверь свой лист')+'<div id="fpHost"><p class="lead">Загружаю…</p></div>'});
   const host=v.querySelector('#fpHost'), one=f=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=f; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
   let tok=''; try{ const t=localStorage.getItem('lk_tok'); try{ tok=JSON.parse(t)||t||''; }catch(x){ tok=t||''; } }catch(x){}
   (window.FP?Promise.resolve():Promise.all(['fp-ui.js?v=1','fp-task.js?v=1','fp-map.js?v=1','fp.js?v=1'].map(one))).then(()=>{ if(!host.isConnected) return; host.textContent='';
-      FP.mount(host,{dz:d.id,n:dzMyN(d),count:dzCount(d),tasks:FP_DZ[d.id],api:String(self.CLUB_API||'').replace(/\/$/,''),token:tok,login:'../lk/#/login',setN:n=>{ try{ dzSetVar(n); }catch(e){} },partHref:i=>HDZ(d.id,dzMyN(d)||1,DZ_PL[i])}); })
+      FP.mount(host,{dz:d.id,n:dzMyN(d),count:dzCount(d),api:String(self.CLUB_API||'').replace(/\/$/,''),token:tok,login:'../lk/#/login',setN:n=>{ try{ dzSetVar(n); }catch(e){} },openStep:k=>{ window.__fpStep={id:d.id,n:dzMyN(d),k}; location.hash=HDZ(d.id,dzMyN(d)); }}); })
     .catch(()=>{ if(host.isConnected) host.innerHTML='<p class="lead">Не загрузилось. Проверь интернет и открой страницу ещё раз.</p>'; });
   return d.label+' · проверь свой лист'; }
 function dzSec(v,d,sec,sub){
@@ -33565,7 +33567,7 @@ function dzVariant(v,d,n,extra){
       dzLinkSet(v.querySelector('.dzx-top .dzx-share'),h,d.label+', вариант '+n+lbl+' — разбор по шагам'); };
     /* свой вариант по начерту — по умолчанию «Решаю сам» (методичка: сначала попытка, потом помощь); выбор «Смотрю» запоминается */
     const tryKey='nch_dzmode', tryM=(()=>{ if(!mine||d.course!=='ng') return undefined; try{ return (JSON.parse(localStorage.getItem(tryKey)||'{}')||{})[d.id]||'try'; }catch(e){ return 'try'; } })();
-    PLR=PLAYER.mount($('dzPl'),res.task,{backHref:HDZ(d.id),backLabel:'К заданию',afterText:'Чистовик листа',posKey:base,start:pi?'p'+(pi+1)+'s0':undefined,onPart,mode:'watch',noModes:true,own:own?{get:()=>OWN.get(okey),set:sh=>OWN.set(okey,sh),gate:gate?okey:''}:null,noForm:true,drag:true,luka:/^ng[1-5]$/.test(d.id)?{dz:d.id,n}:null,lean:true,foot:`<div class="pl-foot">${condRepHTML(d,n)}</div>`,
+    PLR=PLAYER.mount($('dzPl'),res.task,{backHref:HDZ(d.id),backLabel:'К заданию',afterText:'Чистовик листа',posKey:base,start:fpStart(d,n,res.task)||(pi?'p'+(pi+1)+'s0':undefined),onPart,mode:'watch',noModes:true,own:own?{get:()=>OWN.get(okey),set:sh=>OWN.set(okey,sh),gate:gate?okey:''}:null,noForm:true,drag:true,luka:/^ng[1-5]$/.test(d.id)?{dz:d.id,n}:null,lean:true,foot:`<div class="pl-foot">${condRepHTML(d,n)}</div>`,
       onMode:m=>{ if(!mine||d.course!=='ng') return; try{ const o=JSON.parse(localStorage.getItem(tryKey)||'{}')||{}; o[d.id]=m; localStorage.setItem(tryKey,JSON.stringify(o)); }catch(e){} },onDone:()=>{ try{ location.hash=base+'/list'; }catch(e){} }}); }
   else { const sh=SHEET.ng(res,meta,mode,{bare:mode!=='draft'}), fname=d.id+'-v'+n+(mode==='draft'?'-chernovik':'-chistovik');
     v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap varwrap dzx dzx-varp',body:`${head}
