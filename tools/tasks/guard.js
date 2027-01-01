@@ -2,7 +2,8 @@
    Имя ветки не важно (Codex называет ветки сам) — задача узнаётся по коду в начале названия PR.
      TITLE='[S1] …' node tools/tasks/guard.js <база>      check(title, files) → [замечания]; files — [{s:'A|M|D|R', f:путь}] */
 'use strict';
-const S=[/^lk\/teacher\//,/^server\/lib\/mm\/aliases\.json$/,/^lk\/tests\/teacher-[\w.-]+\.js$/,/^server\/test\/mm-aliases\.test\.js$/];
+const S=[/^lk\/teacher\//,/^server\/lib\/mm\/aliases\.json$/,/^lk\/tests\/teacher-[\w.-]+\.js$/,/^server\/test\/mm-aliases\.test\.js$/,
+  /^new\/fp-(ui|find|map)\.js$/,/^new\/fp-demo\.html$/,/^tests\/fp-[\w.-]+\.test\.js$/];   /* S6–S8: экраны «отпечатка ошибки» */
 const P=[/^tests\/second\/(?!dump\.js$|site-answers\.json$)/,/^server\/test\/second-[\w.-]+\.test\.js$/,/^docs\/tasks\/reports\//];
 const KEEP=/(^|\/)(lab|ask)[^/]*\.json$|\.env$|\.pem$|\.key$/i;   /* выгрузки студентов и ключи — никогда */
 function check(title,files){ const m=/^\s*\[([SP])(\d)(?:[ .-][^\]]*)?\]/i.exec(String(title||'')), out=[];
