@@ -145,3 +145,12 @@ test('страж видит подписи без штриха с индексо
   assert.deepEqual(RT.vetHidden('Гипотенуза K′E₀ — натуральный вид прямой b.',H,T.numsIn).filter(x=>x==='E₀'),['E₀']);
   assert.deepEqual(RT.vetHidden('Шаг 4 — откладываем натуральную величину.',H,T.numsIn),[]);
 });
+
+test('«Объясни подробнее»: шаг разобран целиком (номер, построение, почему), а не одно «почему»',()=>{
+  let n=0;
+  for(const Tp of GEN.TOPICS){ const C=T.taskOf({id:Tp.id,seed:1001});
+    C.q.steps.forEach((s,k)=>{ if(!(s.x&&s.x.goal&&(s.x.how||[]).length)) return; const q=CHIPS(k+1)[0], a=R.localAnswer(C,{k,mode:'watch'},q,R.classify(q,[]),[]);
+      assert.match(a.text,new RegExp('Шаг '+(k+1)+'(?!\\d)'),Tp.id+': '+a.text.slice(0,80)); assert.match(a.text,/Как начертить/,Tp.id+' шаг '+(k+1)); n++;
+      const w=CHIPS(k+1)[1]; assert.equal(R.classify(w,[]).c,'why'); } ); }
+  assert.ok(n>30,String(n));
+});

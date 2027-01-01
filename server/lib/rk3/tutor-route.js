@@ -63,6 +63,9 @@ function classify(q,hist){ const s=String(q||'').trim(), n=norm(s), last=(hist||
   /* T1 (бенчмарк indep-v1, next 23/60 и 10 уверенных ошибок): «шаг N готов / закончил N-й шаг / после шага N — что дальше?» — это про шаг N + 1,
      а не про весь план задачи; «почему / в чём смысл шага N» — про шаг N (без поиска «похожего» шага по словам). done/stepq — без проверки покрытия слов */
   { const d=RX.stepn.exec(s); if(d&&RX.done.test(s)&&RX.after.test(s)&&s.length<=160&&!labelsInQ(s).length){ const n0=+(d[1]||d[2]); if(n0>=1) return Object.assign({c:'next',step:n0-1,n,done:true},flags); } }
+  /* 01.01: кнопка «Объясни подробнее» шлёт «Объясни подробно шаг N: что строим, на какой проекции и почему так» — это просьба разобрать шаг целиком,
+     а не только «почему»: раньше хвост «почему так» перетягивал, и ответ приходил без построения */
+  if(step&&flags.deep&&/что\s+(?:именно\s+)?строим/iu.test(s)&&s.length<=140&&!labelsInQ(s).length) return Object.assign(pick('deep'),{stepq:true});
   if(step&&RX.stepwhy.test(s)&&s.length<=140&&!labelsInQ(s).length&&contentWords(s.replace(RX.stepwhyX,' ')).length<=1) return Object.assign(pick(RX.goal.test(s)?'goal':'why'),{stepq:true});
   if(own) return pick('open');
   if(RX.quiz.test(s)) return pick('quiz');

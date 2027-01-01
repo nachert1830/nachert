@@ -38,7 +38,7 @@ async function run() {
       { const c1 = await br.newContext(dev.o); await c1.route(u => !u.href.startsWith(base), r => r.abort());
         await c1.addInitScript(() => { try { localStorage.setItem('nch2_ck', 'n'); } catch (e) {} });
         const p1 = await c1.newPage(); let early = null;
-        await p1.route(/\/new\/(b\/|honesty\.js)/, async r => { if (early == null) early = await p1.evaluate(() => { const v = document.getElementById('view'); return v.dataset.snap === 'home' && !!v.querySelector('.bh-news .bn-go'); }).catch(() => false); r.continue(); });
+        await p1.route(/\/new\/(b\/|honesty\.js)/, async r => { if (early == null) early = await p1.evaluate(() => { const v = document.getElementById('view'); return v.dataset.snap === 'home' && !!v.querySelector('.bh-news .hn-c[data-k="ng"] .bn-t'); }).catch(() => false); r.continue(); });
         await p1.goto(base + '/new/', { waitUntil: 'load' }); await p1.waitForTimeout(1500);
         const r = await p1.evaluate(() => { const t = document.getElementById('homesnap0'), q = k => { const e = t && t.content.querySelector('[data-p="' + k + '"]'); return e ? e.innerHTML : ''; },
             n = h => String(h || '').replace(/\n\s*/g, '\n').replace(/(<b class="vc-n">)[^<]*/, '$1').replace(/(<span class="vc-l">)[^<]*/, '$1')   /* число просмотров и слово при нём обновляет бот (views.json) */, d = window.HOMESNAP && HOMESNAP.data();
