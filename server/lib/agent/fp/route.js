@@ -1,6 +1,6 @@
 /* Маршруты «отпечатка ошибки» (AGENT_FP, по умолчанию вкл.; на сайте экран виден только по отдельной ссылке).
    POST /api/agent/fp {a:'judge', dz, task, n, values, no?, last?}  → ответ судьи (index.js) без чисел
-                      {a:'start', dz, task, n}                      → {fields, title}
+                      {a:'start', dz, task, n}                      → {fields, title}; fields:[] — мерить нечего (ДЗ 4): только рассказ, judge ответит 400
                       {a:'yes', dz, task, n, values, no?, code, sure} → ошибка подтверждена: тема в «Мои пробелы», событие в модель ученика → {topic, title, fix}
                       {a:'task', topic}                             → короткая задача (без верного ответа)
                       {a:'pick', topic, pick}                       → {ok, why|miss, again, state, due}
@@ -9,7 +9,7 @@
    Студент подтвердить может только ту ошибку, которую по этим же числам назвал бы судья: журнал не засоряется выдумкой. */
 'use strict';
 const crypto=require('crypto'), J=require('./index'), B=require('./book'), T=require('./task'), L=require('./look');
-const IX='ag_ix', CODE=/^[a-z0-9-]{1,20}$/i;
+const NONUM='Здесь числом не проверить: ответ — кривая, а не длина. Выбери «Расскажу, как делал».', IX='ag_ix', CODE=/^[a-z0-9-]{1,20}$/i;
 
 function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, key=sid=>({h:'fp|'+sid, r:'0'});
   const sidOf=S=>{ const sid=String(S.user.id); if(!SID.test(sid)) fail(400,'Нет id.'); return sid; };
@@ -19,21 +19,22 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
       if(!cur){ if(await store.put(IX,Object.assign(key(sid),{topics:row.topics,v:1}),{ifNotExists:true})) return out; continue; }
       if(await store.update(IX,key(sid),{topics:row.topics,v:(cur.v|0)+1},{ifEq:{v:cur.v}})) return out; }
     fail(409,'Не получилось сохранить. Нажми ещё раз.'); }
-  const query=b=>{ const dz=String(b.dz||''), t=String(b.task||''), n=+b.n; if(!J.task(dz,t)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N) fail(400,'Нет такой задачи.');
-    const values={}; for(const f of J.task(dz,t).vals){ const x=b.values&&b.values[f.id]; if(typeof x==='number'&&isFinite(x)&&x>=0&&x<=400) values[f.id]=x; }
+  const query=b=>{ const dz=String(b.dz||''), t=String(b.task||''), n=+b.n; if(!J.task(dz,t)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N||!J.tasksOf(dz,n).includes(t)) fail(400,'Нет такой задачи.');
+    const values={}; for(const f of J.task(dz,t).vals||[]){ const x=b.values&&b.values[f.id]; if(typeof x==='number'&&isFinite(x)&&x>=0&&x<=400) values[f.id]=x; }
     const no=Array.isArray(b.no)?b.no.filter(c=>typeof c==='string'&&CODE.test(c)).slice(0,12):[]; return {dz, task:t, variant:n, values, no, last:b.last===true}; };
   const show=r=>{ const {p,kg,...o}=r; if(o.options) o.options=o.options.map(({kg,...x})=>x); return o; };
 
   A['GET /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); return json(200,{ok:true, items:B.items(await load(sid),now())}); };
   A['POST /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); const b=body(req)||{}, a=String(b.a||'judge'), t=now();
     if(a==='start'){ const q=query(b), D=J.task(q.dz,q.task); return json(200,{ok:true, title:D.title, fields:J.fields(q.dz,q.task)}); }
+    if(a==='judge'||a==='yes'&&b.via!=='tell'){ const q=query(b); if(!J.counts(q.dz,q.task)) fail(400,NONUM); }
     if(a==='judge'){ const q=query(b), r=J.judge(q); if(!r) fail(400,'Нет такого варианта.'); return json(200,Object.assign({ok:true},show(r))); }
     /* «расскажи, как делал»: вопросы в одно касание */
     if(a==='ask'||a==='tell'){ const q=query(b), i=+b.i||0; if(!Number.isInteger(i)||i<0||i>9) fail(400,'Нет такого вопроса.');
       const r=a==='ask'?null:L.answer(q.dz,q.task,q.variant,sid,i,String(b.pick||''),b.hazy===true); if(a==='tell'&&!r) fail(400,'Нет такого ответа.');
       if(r&&r.kind!=='next') return json(200,Object.assign({ok:true},r)); const o=L.question(q.dz,q.task,q.variant,sid,r?r.i:i); if(!o) fail(400,'Нет такого вопроса.'); return json(200,Object.assign({ok:true, title:J.task(q.dz,q.task).title},o)); }
     if(a==='yes'&&b.via==='tell'){ /* ошибку студент назвал сам: в пробелы — да, в модель ученика — только как рассказ о себе (claim) */
-      const q=query(b), e=Object.prototype.hasOwnProperty.call(J.task(q.dz,q.task).errs,String(b.code||''))?J.task(q.dz,q.task).errs[b.code]:null; if(!e) fail(400,'Нет такой ошибки.');
+      const q=query(b), e=Object.prototype.hasOwnProperty.call(J.task(q.dz,q.task,q.variant).errs,String(b.code||''))?L.said(J.task(q.dz,q.task,q.variant),b.code):null; if(!e) fail(400,'Нет такой ошибки.');
       await edit(sid,row=>B.gap(row,e.topic,{sure:b.sure===true, t})); await get().learner.record({sid, ref:'dz:'+q.dz+':'+e.step, kind:'attempt', t, prov:'self', claim:0}).catch(()=>{});
       return json(200,{ok:true, topic:e.topic, title:B.TOPICS[e.topic].title, step:e.step, fix:e.fix}); }
     if(a==='yes'){ const q=query(b), r=J.judge(q), code=String(b.code||''), got=r&&(r.kind==='guess'&&r.code===code?r:r.kind==='pick'?r.options.find(o=>o.code===code):null); if(!got) fail(400,'Такой версии не было.');
@@ -48,7 +49,7 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
     if(a==='pick'){ const pick=String(b.pick==null?'':b.pick).slice(0,40); let res=null, r=null;
       await edit(sid,row=>{ const x=row.topics&&row.topics[topic]; res=null; if(!x||x.seed==null) return; res=T.check(topic,x.seed,pick); if(!res) return; r=B.result(row,topic,!!res.ok,t); r.due=B.items(row,t).find(i=>i.id===topic).due; });
       if(!res||!r) fail(409,'Эта задача уже закрыта. Открой новую.');
-      if(r.first) await get().learner.record({sid, ref:'dz:ng3:ans', kc:B.TOPICS[topic].kc, kind:'attempt', ok:res.ok?1:0, t, check_id:'fpt:'+crypto.randomBytes(8).toString('hex'), prov:'kernel'}).catch(()=>{});
+      if(r.first) await get().learner.record({sid, ref:B.TOPICS[topic].ref||'dz:ng3:ans', kc:B.TOPICS[topic].kc, kind:'attempt', ok:res.ok?1:0, t, check_id:'fpt:'+crypto.randomBytes(8).toString('hex'), prov:'kernel'}).catch(()=>{});
       const again=!res.ok&&r.first; return json(200,Object.assign({ok:true, right:!!res.ok, again, state:r.state, due:r.due},again?{text:res.miss}:{text:res.why})); }
     fail(400,'Нет такого действия.'); }; }
 module.exports={register};

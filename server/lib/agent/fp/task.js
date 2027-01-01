@@ -417,8 +417,10 @@ function build(topic,seed){ if(!Object.prototype.hasOwnProperty.call(T,topic)) r
   if(!out) throw new Error('fp/task: чертёж не собрался — '+key);
   if(MEM.size>200) MEM.clear(); MEM.set(key,out); return out; }
 const NAME={line:'Линия ',point:'Точка ',arc:'Дуга '};
-function make(topic,seed){ const b=build(topic,seed); if(!b) return null; return {topic,seed,text:b.text,svg:b.svg,options:b.ops.map(o=>({id:o.id,label:o.g==='text'?o.label:NAME[o.g]+o.id})),tap:b.tap}; }
-function check(topic,seed,pick){ const b=build(topic,seed); if(!b) return null; const o=b.ops.find(o=>o.id===String(pick)); if(!o) return {ok:false,why:b.why,miss:'Выбери один из вариантов.'}; return {ok:!o.miss,why:b.why,miss:o.miss}; }
+/* темы инженерной графики — в task-ig.js */
+const IG=typeof module!=='undefined'&&module.exports?require('./task-ig'):root.FPTASK_IG, ig=t=>IG&&IG.has(t);
+function make(topic,seed){ if(ig(topic)) return IG.make(topic,seed); const b=build(topic,seed); if(!b) return null; return {topic,seed,text:b.text,svg:b.svg,options:b.ops.map(o=>({id:o.id,label:o.g==='text'?o.label:NAME[o.g]+o.id})),tap:b.tap}; }
+function check(topic,seed,pick){ if(ig(topic)) return IG.check(topic,seed,pick); const b=build(topic,seed); if(!b) return null; const o=b.ops.find(o=>o.id===String(pick)); if(!o) return {ok:false,why:b.why,miss:'Выбери один из вариантов.'}; return {ok:!o.miss,why:b.why,miss:o.miss}; }
 
 const API={make,check,TOPICS,_tries:(t,s)=>build(t,s).n};
 if(typeof module!=='undefined'&&module.exports) module.exports=API; else root.FPTASK_GEN=API;
