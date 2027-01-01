@@ -2,6 +2,7 @@
    window.FPTASK.mount(host, {load, check, onDone}) → {destroy()}
      load()      → Promise {text, svg, options:[{id,label}], tap:'line'|'point'|'text'}   (server/lib/agent/fp/task.js, make)
      check(pick) → Promise {ok, why, miss}
+     once: true  — одна попытка без разбора (проверка за 5 минут): после ответа сразу onDone({r}), где r — ответ check
      onDone({tries}) — один раз, когда выбран верный вариант; tries — сколько всего было ответов, считая прошлые задачи этого экрана
    Ход: мимо — miss и вторая попытка; снова мимо — why и кнопка «Ещё задача»; верно — why и onDone.
    Выбрать можно касанием на чертеже (в пределах 24 px от линии, точки или номера) и кнопкой под ним — это одно и то же.
@@ -81,7 +82,7 @@ function mount(host,o){ o=o||{}; const doc=host.ownerDocument; let s=null, task=
     say(s.kind==='ok'?['Верно. '+s.msg]:s.kind==='miss'?[s.msg,'Есть ещё одна попытка.']:s.kind==='over'?[s.miss,s.msg]:[s.msg],s.kind);
     if(s.st==='over'){ const b=el('button','fpt-b','Ещё задача на эту тему'); b.type='button'; b.addEventListener('click',()=>next(true)); act.appendChild(b); } }
   function pick(id){ const was=s; s=step(s,{t:'pick',id}); if(s===was) return; const my=run; paint();
-    Promise.resolve().then(()=>o.check(id)).then(r=>{ if(dead||my!==run) return; if(!r||typeof r!=='object') throw new Error('пустой ответ'); s=step(s,{t:'answer',r}); paint(); if(s.st==='done'&&!said){ said=true; if(o.onDone) o.onDone({tries:s.tries}); } })
+    Promise.resolve().then(()=>o.check(id)).then(r=>{ if(dead||my!==run) return; if(!r||typeof r!=='object') throw new Error('пустой ответ'); if(o.once){ if(!said){ said=true; if(o.onDone) o.onDone({r}); } return; } s=step(s,{t:'answer',r}); paint(); if(s.st==='done'&&!said){ said=true; if(o.onDone) o.onDone({tries:s.tries}); } })
       .catch(e=>{ if(dead||my!==run||s.st!=='wait'){ if(s.st!=='wait'&&root.console) root.console.error(e); return; } s=step(s,{t:'fail'}); paint(); }); }
   function next(focus){ const my=++run; s=step(s,{t:'load'}); btn={}; draw=null; task=null; body.textContent=''; body.appendChild(el('p','fpt-w','Готовлю чертёж…')); say([]); act.textContent=''; box.setAttribute('aria-busy','true');
     Promise.resolve().then(()=>o.load()).then(t=>{ if(dead||my!==run) return; if(!t||!Array.isArray(t.options)||!t.options.length) throw new Error('пустая задача'); task=t; build(); s=step(s,{t:'task'}); paint(); if(focus) q.focus({preventScroll:false}); })

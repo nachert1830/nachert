@@ -1,5 +1,5 @@
 /* «Проверь свой лист» — экран ДЗ: студент решил на бумаге, сайт находит, где ошибка и чего он не понял, и даёт короткую задачу.
-   window.FP.mount(host, {dz:'ng3', n, count, api, token, login, setN, openStep(шаг)}) → {destroy()}
+   window.FP.mount(host, {dz:'ng3', n, count, api, token, login, setN, openStep(шаг), start:'quiz'?}) → {destroy()}
    Ход: вариант и задача → «Уверен, что решил верно?» → «Расскажу, как делал» (касания, без чисел) или «Впишу ответ» →
    версия ошибки → «Так и было» → что верно и почему → короткая задача (fp-task.js) → когда вернуться → «Мои пробелы» (fp-map.js).
    Вся геометрия — на сервере (server/lib/agent/fp): верных чисел сюда не приходит. Замеры вводятся через fp-ui.js. */
@@ -56,12 +56,23 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
 
   function home(){ S={task:null, sure:null, hazy:false, moved:S.moved}; const c=card('Проверь свой лист');
     c.appendChild(el('p','fpx-mut','Реши задачу на бумаге. Потом я найду, где ошибка, и покажу, чего ты не понял. Готовый ответ не покажу.'));
-    if(!o.token){ const a=el('a','fpx-b pri','Войти, чтобы проверить'); a.href=o.login; a.style.display='block'; a.style.textDecoration='none'; c.appendChild(a); return; }
+    if(!o.token){ login(c); return; }
     const l=el('label','','Твой вариант'), s=el('select'); s.id='fpxN'; l.htmlFor='fpxN'; s.appendChild(new Option('Выбери','')); for(let i=1;i<=o.count;i++) s.appendChild(new Option('Вариант '+i,i,false,i===o.n)); c.append(l,s);
     const L=el('div','fpx-l'), note=el('p','fpx-mut'); note.setAttribute('role','status'); c.append(L,note); const show=()=>{ L.textContent=''; note.textContent=''; list.items.forEach(t=>L.appendChild(btn(t.title,()=>{ S.task=t; sure(); }))); };
     const load=async()=>{ L.textContent=''; if(!o.n) return; if(list&&list.n===o.n) return show(); const n=o.n, my=run; note.textContent='Загружаю задачи…'; try{ const r=await call({a:'tasks',dz:o.dz,n}); if(dead||my!==run||n!==o.n) return; list={n,items:r.items}; show(); }
       catch(e){ if(dead||my!==run||n!==o.n) return; note.textContent=e.status===401?'Вход закончился. Войди снова.':'Нет связи.'; if(e.status!==401) L.appendChild(btn('Загрузить ещё раз',load)); } };
-    s.addEventListener('change',()=>{ o.n=+s.value||0; if(o.n&&o.setN) o.setN(o.n); load(); }); load(); map(); }
+    s.addEventListener('change',()=>{ o.n=+s.value||0; if(o.n&&o.setN) o.setN(o.n); load(); }); load(); c.appendChild(btn('Нет листа под рукой — проверка за 5 минут',quizStart)).style.marginTop='16px'; map(); }
+
+  /* ── проверка за 5 минут: по задаче на тему, одна попытка, разбор — в конце ── */
+  function quizStart(){ S={task:null,sure:null,hazy:false,moved:S.moved}; const c=card('Проверка за 5 минут'); c.appendChild(el('p','fpx-mut','По одной короткой задаче на каждую тему. В конце покажу, что ты понял, а где пробел. Не знаешь — так и скажи: угадывать невыгодно.'));
+    if(!o.token){ login(c); return; } c.appendChild(btn('Начать',()=>ask(c,{a:'quiz'},r=>r.topics.length?quiz(r.topics,0,[]):quizEnd([])),'pri')); back(c,home,'← Проверить свой лист'); map(); }
+  function quiz(T,i,R){ if(i>=T.length) return quizEnd(R); clear(); gaps.textContent=''; const h=el('div','fpx-card'), top=el('p','fpx-mut',(i+1)+' из '+T.length), H=el('div'), topic=T[i], check=pick=>call({a:'pick',topic,pick,once:true}); top.style.marginBottom='8px'; h.append(top,H); stage.appendChild(h); if(stage.getBoundingClientRect().top<0) stage.scrollIntoView({block:'start'});
+    const next=r=>{ R.push({topic,ok:!!r.right,text:r.text}); quiz(T,i+1,R); };
+    sub=root.FPTASK.mount(H,{once:true, load:()=>call({a:'task',topic}), check, onDone:x=>next(x.r)}); const f=el('div'); f.appendChild(btn('Не знаю',b=>{ b.disabled=true; ask(f,{a:'pick',topic,pick:'',once:true},next); },'c')); f.style.marginTop='8px'; h.appendChild(f); back(h,quizStart,'← Прервать'); }
+  async function quizEnd(R){ const c=card('Что получилось'), ok=R.filter(x=>x.ok).length; if(!R.length){ c.appendChild(el('p','','Все темы закрыты, повторять сегодня нечего.')); back(c); return map(); }
+    c.appendChild(el('p','',ok===R.length?'Все '+R.length+' с первого раза. Завтра спрошу ещё раз другими задачами: решить один раз — ещё не значит помнить.':'Верно '+ok+' из '+R.length+'. Остальное — пробелы, они ниже. Начни с первого: там короткая задача с разбором.'));
+    c.appendChild(el('p','fpx-mut','Одна задача на тему — это прикидка, а не оценка.')); back(c); await map(); }
+  const login=c=>{ const a=el('a','fpx-b pri','Войти, чтобы проверить'); a.href=o.login; a.style.cssText='display:block;text-decoration:none'; c.appendChild(a); };
 
   /* уверенность спрашиваем до проверки: «уверен и ошибся» — скрытый пробел, он важнее обычной ошибки */
   function sure(){ const c=card('Ты уверен, что решил верно?','p'), r=el('div','fpx-row'); [['Уверен',true],['Сомневаюсь',false]].forEach(([t,v])=>r.appendChild(btn(t,()=>{ S.sure=v; way(); },'c'))); c.appendChild(r); back(c); }
@@ -80,10 +91,10 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
   function nums(c){ ask(c,{a:'start',...q()},st=>{ clear(); const no=[]; let last=null; const h=el('div','fpx-card'); stage.appendChild(h); const H=el('div'); h.appendChild(H);
       sub=root.FPUI.mount(H,{title:st.title, fields:st.fields, sure:S.sure, onDone:home, judge:async p=>{ const V=Object.assign({},p.values), base={...q(),values:V};
         if(p.reply==='yes'||p.pick){ const r=await call({a:'yes',...base,no,last:last.last,code:p.pick||last.code,sure:S.sure}); fixed(r,last); return {kind:'end'}; }
-        if(p.reply==='no'){ if(last.code) no.push(last.code); (last.options||[]).forEach(x=>no.push(x.code)); } else no.length=0;
+        if(p.reply==='no'){ call({a:'no'}).catch(()=>{}); if(last.code) no.push(last.code); (last.options||[]).forEach(x=>no.push(x.code)); } else no.length=0;
         const fin=!!p.last, r=await call({a:'judge',...base,no,last:fin}); last=Object.assign(r,{last:fin}); return r.kind==='guess'?{kind:'guess',text:r.text+' Так и было?'}:r.kind==='pick'?{kind:'pick',text:r.text,options:r.options.map(x=>({id:x.code,label:x.text}))}:r.kind==='ok'?{kind:'ok',text:'Сошлось. Можешь идти дальше.'}:r; }}); back(h); }); }
 
-  function guess(r,w){ const c=card('Похоже, нашёл'); c.appendChild(el('p','fpx-err',r.text)); const R=el('div','fpx-row'); R.append(btn('Так и было',()=>ask(c,{a:'yes',...w,...q(),code:r.code,sure:S.sure},x=>fixed(x,r)),'pri'),btn('Нет, по-другому',()=>S.task.num?nums(c):way(),'c')); c.appendChild(R); back(c); }
+  function guess(r,w){ const c=card('Похоже, нашёл'); c.appendChild(el('p','fpx-err',r.text)); const R=el('div','fpx-row'); R.append(btn('Так и было',()=>ask(c,{a:'yes',...w,...q(),code:r.code,sure:S.sure},x=>fixed(x,r)),'pri'),btn('Нет, по-другому',()=>{ call({a:'no'}).catch(()=>{}); S.task.num?nums(c):way(); },'c')); c.appendChild(R); back(c); }
   /* ошибка признана: правило, потом сразу задача на эту тему */
   function fixed(r){ const c=card('Как верно'); c.appendChild(el('p','fpx-fix',r.fix)); c.appendChild(el('p','fpx-mut',(S.sure?'Ты был уверен, поэтому эту тему поставил первой. ':'')+'Проверим её на другом чертеже — это минута.'));
     const R=el('div','fpx-l'); R.appendChild(btn('Решить короткую задачу',()=>task(r.topic),'pri')); c.appendChild(R); if(o.openStep&&S.task) R.appendChild(btn('Посмотреть этот шаг в разборе',()=>o.openStep(r.step),'c')); back(c); map(); }
@@ -92,8 +103,8 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
       onDone:()=>{ const r=end||{}, p=el('p','fpx-mut',r.state==='ok'?'Тема закрыта: ты решил её сам и не забыл. Повторим через '+plural(r.due,'день','дня','дней')+'.':r.state==='work'?'Хорошо. Вернись через '+plural(Math.max(1,r.due),'день','дня','дней')+': если решишь снова без подсказок — тема закрыта.':'Со второй попытки — значит, ещё не твёрдо. Реши похожую.');
         foot.append(p); if(r.state==='gap') foot.append(btn('Ещё задача',()=>task(topic),'pri')); foot.append(btn('Исправил лист — проверить снова',()=>S.task?sure():home(),r.state==='gap'?'c':'pri')); map(); } }); back(h); }
 
-  async function map(){ if(!o.token) return; const my=++map.n; try{ const r=await call(); if(dead||my!==map.n) return; gaps.textContent=''; if(!r.items.length) return; const c=el('div','fpx-card'); c.appendChild(el('h2','','Мои пробелы')); const H=el('div'); c.appendChild(H); gaps.appendChild(c); root.FPMAP.mount(H,{items:r.items,onPick:id=>task(id)}); }catch(e){} }
+  async function map(){ if(!o.token) return; const my=++map.n; try{ const r=await call(); if(dead||my!==map.n) return; gaps.textContent=''; try{ root.localStorage.setItem('nch_fpq',JSON.stringify({t:Date.now(),L:r.items.filter(x=>x.state!=='gap').map(x=>[x.title,x.due])})); }catch(e){} if(!r.items.length) return; const c=el('div','fpx-card'); c.appendChild(el('h2','','Мои пробелы')); const H=el('div'); c.appendChild(H); gaps.appendChild(c); root.FPMAP.mount(H,{items:r.items,onPick:id=>task(id)}); }catch(e){} }
   map.n=0;
-  home(); return {destroy(){ dead=true; clear(); box.remove(); }}; }
+  (o.start==='quiz'?quizStart:home)(); return {destroy(){ dead=true; clear(); box.remove(); }}; }
 root.FP={mount};
 })(typeof window!=='undefined'?window:globalThis);

@@ -75,6 +75,8 @@ function trail(d,pa,sol){ const N=pa.sk.length+1, H=N*ROW, X=i=>i===N-1?50:[16,3
       <li class="fin${pa.cur<0?' cur':''}" style="top:${Y(N-1)}px;--x:50%">${sol}</li></ol></div>`; }
 
 /* ── экран задания ── */
+/* подошёл день повтора темы (new/fp.js кладёт список в браузер) — говорим об этом на карточке */
+function lstDue(){ try{ const q=JSON.parse(localStorage.getItem('nch_fpq')||'null'), past=q?(Date.now()-q.t)/864e5:0, L=q?q.L.filter(x=>x[1]-past<=0):[]; return L.length?'Пора повторить: '+esc(L[0][0])+(L.length>1?' и ещё '+(L.length-1):''):''; }catch(e){ return ''; } }
 function view(v,d,focus){
   const c=ctx(d), due=dzDue(d), pa=pathOf(d), n=c.n, ig=!c.ng;
   const solHref=c.has?HDZ(d.id,n):null;
@@ -96,7 +98,7 @@ function view(v,d,focus){
       <button type="button" class="dzp-prep" data-prepk="${d.id}"><span class="ddl-t"><i style="width:${Math.max(8,Math.round(pa.done/pa.n*100))}%"></i><em>${pa.done} из ${pa.n}</em></span><b>${pa.done?(pa.done===pa.n?'Подготовка пройдена':'Продолжить подготовку'):'Пройти подготовку'}</b></button>
       ${sol}</section>`
     :`<section class="dzp-sec dzp-only">${sol}</section>`}   <!-- копия: игровой путь (trail) убран, подготовка — картхолдер (new/prepcards.js) -->
-    ${dzHasSec(d,'lst')?`<a class="dzp-prep dzp-lst" href="${HDZ(d.id,'lst')}"><b>Проверь свой лист</b><small>Реши на бумаге — найду ошибку и покажу, чего ты не понял</small></a>`:''}
+    ${dzHasSec(d,'lst')?`<a class="dzp-prep dzp-lst" href="${HDZ(d.id,'lst')}"><b>Проверь свой лист</b><small>${lstDue()||'Реши на бумаге — найду ошибку и покажу, чего ты не понял'}</small></a>`:''}
     ${chips.length?`<nav class="dzp-chips" aria-label="Решение">${chips.map(([t,h])=>`<a href="${h}">${t}</a>`).join('')}</nav>`:''}`});
   bind(v,c);
   /* рисунок задания — из колоды (dzdeck.js); на прямом заходе колода грузится позже */

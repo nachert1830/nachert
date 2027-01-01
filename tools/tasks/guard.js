@@ -3,10 +3,10 @@
      TITLE='[S1] …' node tools/tasks/guard.js <база>      check(title, files) → [замечания]; files — [{s:'A|M|D|R', f:путь}] */
 'use strict';
 const S=[/^lk\/teacher\//,/^server\/lib\/mm\/aliases\.json$/,/^lk\/tests\/teacher-[\w.-]+\.js$/,/^server\/test\/mm-aliases\.test\.js$/,
-  /^new\/fp-(ui|find|map)\.js$/,/^new\/fp-demo\.html$/,/^tests\/fp-[\w.-]+\.test\.js$/];   /* S6–S8: экраны «отпечатка ошибки» */
+  /^new\/fp-(ui|find|map)\.js$/,/^new\/fp-(demo|poster)\.html$/,/^server\/lib\/agent\/fp\/find\.js$/,/^server\/test\/agent-fp-find\.test\.js$/,/^tests\/fp-[\w.-]+\.test\.js$/];   /* S6–S10: экраны «отпечатка ошибки» */
 const P=[/^tests\/second\/(?!dump\.js$|site-answers\.json$)/,/^server\/test\/second-[\w.-]+\.test\.js$/,/^docs\/tasks\/reports\//];
 const KEEP=/(^|\/)(lab|ask)[^/]*\.json$|\.env$|\.pem$|\.key$/i;   /* выгрузки студентов и ключи — никогда */
-function check(title,files){ const m=/^\s*\[([SP])(\d)(?:[ .-][^\]]*)?\]/i.exec(String(title||'')), out=[];
+function check(title,files){ const m=/^\s*\[([SP])(\d{1,2})(?:[ .-][^\]]*)?\]/i.exec(String(title||'')), out=[];
   if(!m) return ['В начале названия PR нужен код задачи: [S1] … или [P1] … (docs/tasks/README.md).'];
   const own=m[1].toUpperCase()==='S'?S:P;
   if(!files.length) out.push('В PR нет изменений.');

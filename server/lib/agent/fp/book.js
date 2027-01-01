@@ -31,8 +31,19 @@ function result(row,topic,ok,t){ const x=at(row,topic); if(x.seed==null) return 
   delete x.seed; x.miss=0;
   if(first){ if(!x.ok||t-(x.okAt||0)>=GAP_MS){ x.ok++; x.okAt=t; } x.due=t+STEP[Math.min(x.ok,STEP.length)-1]*DAY; x.at=t; if(x.ok>1) x.sure=0; }
   return {first, state:state(x)}; }
+/* проверка за 5 минут: по одной задаче на тему, одна попытка. once — мимо (или «не знаю») сразу закрывает задачу и открывает пробел */
+function once(row,topic,ok,t){ const r=result(row,topic,ok,t), x=at(row,topic); if(r&&!ok){ delete x.seed; x.miss=1; x.sure=0; x.due=t; } return r; }
+/* темы для проверки: закрытые и ещё не подошедшие к повтору не спрашиваем */
+const quiz=(row,t)=>Object.keys(TOPICS).filter(id=>{ const x=(row.topics||{})[id]; return !x||state(x)!=='ok'||x.due<=t; });
 const state=x=>x.ok>=2?'ok':x.ok?'work':'gap';
 const days=(x,t)=>Math.max(0,Math.ceil((x.due-t)/DAY));
 function items(row,t){ const R={gap:0,work:1,ok:2}; return Object.entries(row&&row.topics||{}).filter(([k,x])=>known(k)&&(x.gaps||x.ok||x.miss)).map(([id,x])=>({id, title:TOPICS[id].title, state:state(x), sure:!!x.sure&&state(x)==='gap', due:days(x,t)}))
   .sort((a,b)=>R[a.state]-R[b.state]||(b.sure?1:0)-(a.sure?1:0)||a.due-b.due); }
-module.exports={TOPICS,known,gap,issue,result,items,state,DAY,GAP_MS,STEP};
+/* счётчики по студенту (без содержания): ok — лист сошёлся, yes/no — версия подтверждена/отвергнута, dunno — не узнали; из них считается, насколько мы правы на живых листах */
+const CNT=['ok','yes','no','dunno','quiz'];
+const count=(row,k)=>{ if(CNT.includes(k)){ const c=row.c||(row.c={}); c[k]=(c[k]|0)+1; } return row; };
+/* сводка по всем строкам — только числа: сколько студентов, версии, пробелы по темам. hit — доля подтверждённых среди названных версий */
+function summary(rows,t){ const s={students:rows.length, c:{}, gaps:0, closed:0, sure:0, topics:{}}; CNT.forEach(k=>s.c[k]=0);
+  for(const r of rows){ CNT.forEach(k=>s.c[k]+=(r.c&&r.c[k])|0); for(const i of items(r,t)){ const o=s.topics[i.id]||(s.topics[i.id]={title:i.title,gap:0,work:0,ok:0}); o[i.state]++; if(i.state==='ok') s.closed++; else s.gaps++; if(i.sure) s.sure++; } }
+  const n=s.c.yes+s.c.no; s.hit=n?Math.round(1000*s.c.yes/n)/1000:null; return s; }
+module.exports={count,summary,CNT,TOPICS,known,gap,issue,result,once,quiz,items,state,DAY,GAP_MS,STEP};

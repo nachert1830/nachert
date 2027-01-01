@@ -33416,15 +33416,15 @@ document.addEventListener('click',e=>{ const box=e.target.closest&&e.target.clos
 /* из «Проверь свой лист» — сразу на нужный шаг разбора (номер сквозной по всем пунктам) */
 function fpStart(d,n,t){ const g=window.__fpStep; window.__fpStep=null; if(!g||g.id!==d.id||g.n!==n) return ''; let k=g.k; const P=PLAYER.partsOf(t); for(let i=0;i<P.length;i++){ const L=(P[i].steps||[]).length; if(k<=L) return 'p'+(i+1)+'s'+k; k-=L; } return ''; }
 /* «Проверь свой лист»: модули грузятся только здесь */
-function dzLst(v,d){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+' · проверь свой лист')+'<div id="fpHost"><p class="lead">Загружаю…</p></div>'});
+function dzLst(v,d,sub){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+(sub==='quiz'?' · проверка за 5 минут':' · проверь свой лист'))+'<div id="fpHost"><p class="lead">Загружаю…</p></div>'});
   const host=v.querySelector('#fpHost'), one=f=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=f; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
   let tok=''; try{ const t=localStorage.getItem('lk_tok'); try{ tok=JSON.parse(t)||t||''; }catch(x){ tok=t||''; } }catch(x){}
   (window.FP?Promise.resolve():Promise.all(['fp-ui.js?v=1','fp-task.js?v=1','fp-map.js?v=1','fp.js?v=1'].map(one))).then(()=>{ if(!host.isConnected) return; host.textContent='';
-      FP.mount(host,{dz:d.id,n:dzMyN(d),count:dzCount(d),api:String(self.CLUB_API||'').replace(/\/$/,''),token:tok,login:'../lk/#/login',setN:n=>{ try{ dzSetVar(n); }catch(e){} },openStep:k=>{ window.__fpStep={id:d.id,n:dzMyN(d),k}; location.hash=HDZ(d.id,dzMyN(d)); }}); })
+      FP.mount(host,{dz:d.id,start:sub,n:dzMyN(d),count:dzCount(d),api:String(self.CLUB_API||'').replace(/\/$/,''),token:tok,login:'../lk/#/login',setN:n=>{ try{ dzSetVar(n); }catch(e){} },openStep:k=>{ window.__fpStep={id:d.id,n:dzMyN(d),k}; location.hash=HDZ(d.id,dzMyN(d)); }}); })
     .catch(()=>{ if(host.isConnected) host.innerHTML='<p class="lead">Не загрузилось. Проверь интернет и открой страницу ещё раз.</p>'; });
   return d.label+' · проверь свой лист'; }
 function dzSec(v,d,sec,sub){
-  if(sec==='lst') return dzLst(v,d);
+  if(sec==='lst') return dzLst(v,d,sub);
   if(sec==='3d') return dz3D(v,d,sub);
   if(sec==='ex'){ const types=dzTypesOf(d).filter(t=>d.examples&&d.examples[t.code]); const code=sub||(types.length===1?types[0].code:null);
     if(code&&d.examples&&d.examples[code]) return dzExView(v,d,code);

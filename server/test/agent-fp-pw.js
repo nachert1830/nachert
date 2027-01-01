@@ -29,6 +29,9 @@ async function run(D){ const H=await stand({device:D}), bad=[], ok=[]; let no=0;
     /* остальные ДЗ: задачи варианта приходят с сервера, верный лист принят, заметная ошибка найдена или предложена на выбор */
     const J=require('../lib/agent/fp'); for(const [dz,n] of [['ng1',7],['ng2',12],['ng5',3]]){ await H.open('#/'+dz+'/lst'); await P().selectOption('#fpxN',String(n)); const id=J.tasksOf(dz,n)[0], T=J.task(dz,id); await tap(T.title); await tap('Сомневаюсь'); await P().waitForTimeout(250); if(await P().locator('.fpx button',{hasText:'Впишу'}).count()) await tap('Впишу'); await P().waitForSelector('.fpx input');
       const m=T.run(J.SETS[dz].given(n),new Set()).m, F=J.fields(dz,id); for(let i=0;i<F.length;i++) await P().locator('.fpx input').nth(i).fill(String(Math.round(m[F[i].id]*10)/10).replace('.',',')); await tap('Проверить'); await see(/Сошлось/,dz+' '+id+': верный лист'); }
+    /* проверка за 5 минут: 12 тем, одна попытка, «не знаю» тоже ответ; в конце карта */
+    await P().evaluate(()=>{ location.hash='#/ng3/lst/quiz'; }); await see(/Проверка за 5 минут/,'проверка: вход'); await tap('Начать'); for(let i=0;i<12;i++){ await P().waitForFunction(i=>new RegExp('^'+(i+1)+' из ').test((document.querySelector('.fpx-card p')||{}).textContent||'')&&document.querySelector('.fpt-o'),i,{timeout:8000}); if(i===3) await see(/Не знаю/,'проверка: задача'); if(i%3===2) await tap('Не знаю'); else await P().locator('.fpt-o').first().click(); await P().waitForTimeout(60); }
+    await see(/Что получилось.*Мои пробелы/,'проверка: итог');
     const er=(P().errs||[]).filter(x=>!/aborted|Failed to fetch/.test(x)); t(!er.length,'в консоли чисто '+er.slice(0,2).join());
   }catch(x){ bad.push('упало: '+String(x&&x.stack||x).slice(0,400)+' | на экране: '+(await txt().catch(()=>'')).slice(0,300)); }
   await H.close(); return {D,ok,bad}; }

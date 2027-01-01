@@ -583,6 +583,8 @@ function createApp(o){
   /* живой пульт: кто сейчас в кабинете и где, лента действий, итоги дня, часы активности, где спотыкаются */
   const mskDay=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
   /* сводка канарейки Мармелада-2 (tools/agent/canary-report.js пишет в ag_ix 'canary|latest'): числа — только админу, лог Actions открытого репозитория — без чисел */
+  /* «Проверь свой лист»: сводка без имён — сколько версий подтвердилось, где пробелы (lib/agent/fp/book.js) */
+  D['GET /api/admin/fp']=async()=>H.json(200,require('./agent/fp/book').summary(await store.scan('ag_ix',x=>String(x.h).startsWith('fp|')),now()));
   D['GET /api/admin/agent/canary']=async()=>{ let x=null; try{ x=await store.get('ag_ix',{h:'canary',r:'latest'}); }catch(e){}
     /* + подгруппы и тень (agent/learn/fair.js, ночной проход): бандит стиля по уровню / устройству / теме с ДИ, разрыв слабые − сильные, тревоги, OPE тени — только админу */
     const fair=await require('./agent/learn/fair').last(store);

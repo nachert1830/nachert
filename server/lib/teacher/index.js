@@ -364,6 +364,6 @@ async function exportOf(store,uid){ try{ const cur=await store.get(IX,{h:'tmu|'+
     return {group:g.name, joinedAt:joinT(m), consent:m.cv, namedConsent:named(m)?{at:m.nm.at,version:m.nm.v}:null, devices:(m.lids||[]).length, messages:msgs}; }catch(e){ return null; } }
 
 /* ИИ-маршруты, закрытые режимом РК для студента группы в окне контрольной (сверено с реестром маршрутов lib/app.js; тест — teacher.test.js) */
-const AI_ROUTES=['POST /api/marmelad','POST /api/rk3/ask','POST /api/mm/ask','POST /api/mm/sheet','POST /api/tutor/chat','POST /api/agent/turn','POST /api/agent/ask','POST /api/eyes'];
+const AI_ROUTES=['POST /api/marmelad','POST /api/rk3/ask','POST /api/mm/ask','POST /api/mm/sheet','POST /api/tutor/chat','POST /api/agent/turn','POST /api/agent/ask','POST /api/agent/fp','POST /api/eyes'];
 
 module.exports={fromEnv, register, aggregate, toCsv, forget, exportOf, weekOf, weekStart, doneWeeks, named, joinT, cohortOf, AI_ROUTES, SEES, NOT_SEES, NAMED_SEES, NAMED_VER, CONSENT_VER, K};

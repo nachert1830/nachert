@@ -66,3 +66,11 @@ test('маршруты: цепочка ошибка → тема → задач�
     /* второй путь: без чисел */ const q2={dz:'ng3',task:'c',n:4}; let w=(await P({a:'ask',...q2,i:0},o)).data; const PL=require('../lib/agent/fp/look').plan('ng3','c',4,String(o.uid)); w=(await P({a:'tell',...q2,i:0,pick:PL.Q[0].L.find(x=>!x.c).id},o)).data; assert.equal(w.i,1); w=(await P({a:'tell',...q2,i:1,pick:PL.Q[1].L.find(x=>x.c==='r-proj').id},o)).data; assert.equal(w.code,'r-proj');
     w=(await P({a:'yes',via:'tell',...q2,code:'r-proj',sure:true},o)).data; assert.equal(w.topic,'radius-vrash'); assert.deepEqual((await me(o)).map(x=>x.id),['radius-vrash']); assert.equal((await P({a:'yes',via:'tell',...q2,code:'constructor'},o)).status,400);
     await require('../lib/agent/privacy').forget(store,String(s.uid),{now:H.c.clock.t}); assert.deepEqual(await me(),[]); }finally{ await H.close(); } });
+
+test('проверка за 5 минут: одна попытка на тему, мимо и «не знаю» — пробел, закрытые темы не спрашиваем',()=>{ const B=require('../lib/agent/fp/book'), t=1e12, row={topics:{}}, all=Object.keys(B.TOPICS); assert.deepEqual(B.quiz(row,t),all);
+  B.issue(row,all[0],{seed:1}); assert.equal(B.once(row,all[0],false,t).state,'gap'); assert.equal(row.topics[all[0]].seed,undefined,'второй попытки нет'); B.issue(row,all[1],{seed:2}); assert.equal(B.once(row,all[1],true,t).state,'work');
+  B.issue(row,all[0],{seed:3}); assert.equal(B.result(row,all[0],true,t+1).first,true,'следующая задача — снова с чистого листа');
+  const I=B.items(row,t); assert.deepEqual(I.map(x=>x.id).sort(),[all[0],all[1]].sort()); B.issue(row,all[1],{seed:4}); B.once(row,all[1],true,t+B.DAY); assert.equal(B.quiz(row,t+B.DAY).includes(all[1]),false,'закрытую не спрашиваем'); assert.equal(B.quiz(row,t+30*B.DAY).length,all.length,'подошёл повтор — спрашиваем'); });
+
+test('сводка без имён: версии, доля подтверждённых, пробелы по темам',()=>{ const B=require('../lib/agent/fp/book'), t=1e12, a={topics:{}}, b={topics:{}}; B.count(B.gap(a,'nat-vel',{sure:true,t}),'yes'); B.count(a,'no'); B.count(a,'constructor'); B.count(b,'ok');
+  const s=B.summary([a,b],t); assert.equal(s.students,2); assert.equal(s.hit,.5); assert.equal(s.gaps,1); assert.equal(s.sure,1); assert.equal(s.topics['nat-vel'].gap,1); assert.equal(s.c.ok,1); assert.ok(!/fp\||u_/.test(JSON.stringify(s))); assert.equal(B.summary([],t).hit,null); });
