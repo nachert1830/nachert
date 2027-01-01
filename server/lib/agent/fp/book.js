@@ -20,7 +20,6 @@ const TOPICS={
  'dvugr-ugol':{title:'Угол между плоскостями',kc:['method:geo/twoPlanes']},
  'rasst-plosk':{title:'Расстояние от точки до плоскости',kc:['method:geo/perpendicular','concept:vyrozhdennaya-proekciya']},
  'prinadl':{title:'Точка на прямой и в плоскости',kc:['method:geo/pointInPlane']}};
-Object.assign(TOPICS,require('./book-ig'));   /* инженерная графика */
 const known=t=>Object.prototype.hasOwnProperty.call(TOPICS,t);
 const at=(row,t)=>{ const o=row.topics||(row.topics={}); return o[t]||(o[t]={gaps:0,sure:0,ok:0,due:0,at:0,n:0}); };
 
@@ -33,6 +32,7 @@ function result(row,topic,ok,t){ const x=at(row,topic); if(x.seed==null) return 
   if(first){ if(!x.ok||t-(x.okAt||0)>=GAP_MS){ x.ok++; x.okAt=t; } x.due=t+STEP[Math.min(x.ok,STEP.length)-1]*DAY; x.at=t; if(x.ok>1) x.sure=0; }
   return {first, state:state(x)}; }
 const state=x=>x.ok>=2?'ok':x.ok?'work':'gap';
+Object.assign(TOPICS,require('./book-ig'));   /* темы инженерной графики */
 const days=(x,t)=>Math.max(0,Math.ceil((x.due-t)/DAY));
 function items(row,t){ const R={gap:0,work:1,ok:2}; return Object.entries(row&&row.topics||{}).filter(([k,x])=>known(k)&&(x.gaps||x.ok||x.miss)).map(([id,x])=>({id, title:TOPICS[id].title, state:state(x), sure:!!x.sure&&state(x)==='gap', due:days(x,t)}))
   .sort((a,b)=>R[a.state]-R[b.state]||(b.sure?1:0)-(a.sure?1:0)||a.due-b.due); }
