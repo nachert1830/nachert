@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пример</title>
+<style>
+  body {max-width:38rem;margin:auto;padding:16px;font:1rem/1.5 var(--sans,system-ui);color:var(--ink,#182532)}
+  main {border-top:1px solid var(--line,#ccd5df);margin-top:24px;padding-top:16px}
+  select {min-height:44px;max-width:100%;font:inherit}
+  select:focus-visible {outline:3px solid var(--acc,#174b96)}
+</style>
+<h1>Пример</h1>
+<!-- Каждая ветка добавляет свой модуль. -->
+<script src="fp-ui.js"></script>
+<script src="fp-find.js"></script>
+<script src="fp-map.js"></script>
+<script>
+function demo(name, choices, show) {
+  const panel = document.createElement('main');
+  const label = document.createElement('label');
+  label.textContent = name + ' ';
+  const select = document.createElement('select');
+  choices.forEach(t => select.add(new Option(t)));
+  label.append(select);
+  const host = document.createElement('div');
+  const note = document.createElement('p');
+  note.setAttribute('role','status');
+  panel.append(label, host, note);
+  document.body.append(panel);
+  let screen;
+  select.onchange = () => {
+    screen?.destroy();
+    note.textContent = '';
+    screen = show(host, select.selectedIndex, text => note.textContent = text);
+  };
+  select.onchange();
+}
+
+if (window.FPUI) demo('Замеры', ['Сошлось','Версия','Ещё замер','Неизвестно','Задача','Сбой'], (host, i, note) => {
+  const ok = {kind:'ok',text:'Замеры сошлись'};
+  const task = {kind:'task',text:'Потренируйся строить проекции',href:'https://example.org/#task'};
+  const variants = [ok, {kind:'guess',text:'Ты измерил проекцию вместо отрезка?'},
+    {kind:'ask',text:'Проверь ещё угол',field:{id:'angle',label:'Угол',unit:'°',tip:'Приложи транспортир к оси'}},
+    {kind:'unknown',text:'Не понял, где ошибка'}, task];
+  return FPUI.mount(host, {title:'Проверь отрезок',
+    fields:[{id:'length',label:'Длина',unit:'мм',tip:'Измерь отрезок линейкой'}],
+    async judge({values, reply}) {
+      await new Promise(resolve => setTimeout(resolve, 350));
+      if (i === 5) { i = 0; throw Error(); }
+      if (reply) return reply === 'yes' ? task : variants[3];
+      return 'angle' in values ? ok : variants[i];
+    }, onDone:() => note('Замеры завершены')});
+});
+
+if (window.FPFIND) demo('Шаги', ['Поиск ошибки','Один шаг'], (host, i, note) => {
+  const steps = ['Провожу ось','Ставлю точку','Провожу линию связи','Отмечаю проекцию'].map((t,j) => ({
+    t, d:['По горизонтали','Над осью','Через точку','Под осью'][j],
+    svg:'<svg viewBox="0 0 200 100" aria-hidden="true" fill="currentColor"><path stroke="currentColor" d="M10 50H190"/>' +
+      (j ? '<circle cx="80" cy="15" r="3"/>' : '') +
+      (j >= 2 ? '<path stroke="currentColor" d="M80 15L120 85"/>' : '') +
+      (j === 3 ? '<circle cx="120" cy="85" r="3"/>' : '') + '</svg>'
+  }));
+  return FPFIND.mount(host,{title:'Найди ошибку агента',steps:i ? [steps[2]] : steps,wrong:i ? 0 : 2,
+    why:'Линия связи наклонена к оси, хотя должна быть перпендикулярна ей.',
+    onDone:({tries}) => note('Попыток — ' + tries)});
+});
+
+if (window.FPMAP) demo('Темы', ['Все состояния','Пусто','В работе','Закрыто'], (host,i,note) => {
+  const items = Array.from({length:30}, (_,j) => ({id:j,
+    title:['Линии связи','Сечения','Следы прямой','Проекции'][j] || 'Тема ' + (j+1),
+    state:['gap','work','ok','gap'][j%4], sure:j===3, due:j}));
+  return FPMAP.mount(host,{items:[items,[],[items[1]],[items[2]]][i],
+    onPick:id => note('Выбрано — ' + items[id].title)});
+});
+</script>
+</html>
