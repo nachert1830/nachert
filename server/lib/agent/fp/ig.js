@@ -150,14 +150,14 @@ const INCL=[
 
 /* ── что есть в варианте ── */
 const has=(L,n)=>L.includes(n);
-/* ДЗ 2 в паспорте нет: стороны границ и список деталей сняты с листов сайта. cut и sheet — номера шагов «Разрезы» и «Готовый лист» */
-const IG2={cut:[8,8,9,8,7,7,8,8,9,8,9,9,9,9,9,10,9,10,9,7,8,9,8,9,8,9,8,8,10,9],full:[1,4,5,7,19,22,24,27,28,30],outF:[1,16],inF:[2,4,5,7,8,15,17,18,19,24,28,29],inL:[2,6,8,9,10,12,15,17,18,20,25,29],outL:[11,13,21],poly:[1,6,7,11,13,16,19,21,24,25,28],sheet:[17,17,20,16,16,16,16,16,20,17,16,16,19,18,18,19,18,19,19,16,18,16,17,18,18,17,18,17,19,16]};
+/* ДЗ 2 в паспорте нет: стороны границ и список деталей сняты с листов сайта. base — основание прямоугольное, не круглый фланец; cut и sheet — номера шагов «Разрезы» и «Готовый лист» */
+const IG2={base:[14,17],cut:[8,8,9,8,7,7,8,8,9,8,9,9,9,9,9,10,9,10,9,7,8,9,8,9,8,9,8,8,10,9],full:[1,4,5,7,19,22,24,27,28,30],outF:[1,16],inF:[2,4,5,7,8,15,17,18,19,24,28,29],inL:[2,6,8,9,10,12,15,17,18,20,25,29],outL:[11,13,21],poly:[1,6,7,11,13,16,19,21,24,25,28],sheet:[17,17,20,16,16,16,16,16,20,17,16,16,19,18,18,19,18,19,19,16,18,16,17,18,18,17,18,17,19,16]};
 /* ДЗ 3: ребро жёсткости лежит вдоль секущей плоскости. ДЗ 4, 5: чем стороны выреза K режут тело. ДЗ 6: вырез виден сквозь вырез */
 const RIB=[1,3,4,6,7,8,9,10,11,12,13,14,15,16,18,19,20,21,23,24,25,26,28,29,30], APEX=[10,11,17,18,23,27,28,30], ARC=APEX, CURVE={ig4:[10,11,19,28,30],ig5:[3,6,16,17,21,29]}, INCIRCLE=[5,24,26], NESTED=[3,13,15,20,23,24,26,29,30];
 const ANGLED=/(шести|пяти|трёх|четырёх)гранн|пирамид|квадратн|прямоугольн/i;
 const MEM={};
 function facts(dz,n){ const key=dz+'.'+n; if(MEM[key]) return MEM[key]; if(!Number.isInteger(n)||n<1||n>30) return null; let f;
-  if(dz==='ig2'){ const L=has(IG2.full,n)?'full':'half', wF=has(IG2.inF,n)||has(IG2.outF,n), wL=L==='half'&&(has(IG2.inL,n)||has(IG2.outL,n)); f={F:'half',L,asymY:L==='full',wave:wF?'F':wL?'L':'',inn:wF?has(IG2.inF,n):has(IG2.inL,n),pure:true,plain:!wF||L==='half'&&!wL,hz:n===3?'Б':'',f:n===22,flange:true,hole:true,many:true,poly:has(IG2.poly,n)}; }
+  if(dz==='ig2'){ const L=has(IG2.full,n)?'full':'half', wF=has(IG2.inF,n)||has(IG2.outF,n), wL=L==='half'&&(has(IG2.inL,n)||has(IG2.outL,n)); f={F:'half',L,asymY:L==='full',wave:wF?'F':wL?'L':'',inn:wF?has(IG2.inF,n):has(IG2.inL,n),pure:true,plain:!wF||L==='half'&&!wL,hz:n===3?'Б':'',f:n===22,flange:!has(IG2.base,n),hole:true,many:true,poly:has(IG2.poly,n)}; }
   else { const D=DATA[key]; if(!D) return null; const s=D.sp, N=D.feats, nm=N.map(x=>x.name), sub=N.filter(x=>x.kind==='sub').map(x=>x.name), F={step:'full',stepH:'half'}[s.F]||s.F, ea=PART[key].edgeAxis;
     /* сдвиг границы: внутреннее ребро — волна левее оси, наружное — правее. Если на оси есть и то и другое, про сторону не спрашиваем */
     const side=(v,x,inn)=>x?{v,inn,pure:inn?!ea[v]:!sub.some(x=>ANGLED.test(x))}:null, W=[F==='half'&&side('F',s.xb,s.xb<0),s.L==='half'&&side('L',s.yb,s.yb>0)].filter(Boolean), w=W.find(x=>x.pure)||W[0], round=N.some(x=>x.prims.some(p=>/^(cone|cyl|sph)/.test(p.t)));
