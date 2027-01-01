@@ -777,7 +777,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       if(inp.sid) btMem.put(id,got.state);
       if(/^(how|search|vague)$/.test(what)&&BT.enough(what,text,r.text,C,k)) return drop();
       /* прицельный слой уже ответил на сам вопрос: готовый способ проверки, разбор названного признака, названный шаг с ошибкой */
-      const T=r.trace||{}; if(what==='how'&&T.self||what==='search'&&T.stuck||what==='vague'&&(T.symptom||T.other||T.stuck||/^(unknown|check|clarify)$/.test(a.do||''))) return drop();
+      const T=r.trace||{}; if(what==='how'&&T.self||what==='search'&&T.stuck||what==='vague'&&(T.symptom||T.other||T.stuck||T.odd||/^(unknown|check|clarify)$/.test(a.do||''))) return drop();
       r.text=got.text; r.trace=Object.assign({},r.trace,{backtrack:got.kind}); delete r.trace.yn; LV.keep(String(inp.sid||'anon'),F0.key+'|'+k,got.text); if(inp.sid) pending.take(String(inp.sid),F0.key+'|'+k);
       if(r.ui){ r.ui.text=got.text; r.ui.choices=null; r.ui.show=null; r.ui.site=null; r.ui.hl=UI.marks(got.text,ictx(C,k).labels); r.ui.ask=Object.assign({},r.ui.ask,{do:'build', intent:a.intent==='off'||a.intent==='answer'?'build':a.intent, backtrack:got.kind}); delete r.ui.ask.yn; delete r.ui.ask.clar; delete r.ui.ask.mistake; } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
