@@ -206,7 +206,7 @@ function plan(model){ if(model._ig4s) return model._ig4s;
   const out={ST,R,D,sp,O,LS,kTe,kLe,bodyEl,secEl,aEl:typeof aEl0!=='undefined'?aEl0:null}; Object.defineProperty(model,'_ig4s',{value:out}); return out; }
 
 /* ── рисунок шага ── */
-function svg(model,PL,i,opt){ opt=opt||{}; const ST=PL.ST, st=ST[i], D=PL.D, sp=PL.sp, b=model.box, z0=b[0][2], z1=b[1][2];
+function svg(model,PL,i,opt){ opt=opt||{}; const ST=PL.ST, st=opt.st||ST[i], D=PL.D, sp=PL.sp, b=model.box, z0=b[0][2], z1=b[1][2];
   const P=(d,q,ox,oy)=>{ const t=d.px(q); return [ox+t[0]*k0,oy+t[1]*k0]; }, FR=q=>P(D.F,q,X0,Y0), TP=q=>P(D.T,q,X0,TOPY), LF=q=>P(D.L,q,X0+S,Y0);
   const Km=(FR([10,0,0])[0]-FR([0,0,0])[0])/10;   /* px на мм */
   const L=(a,c,cl,w,dash,op)=>`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(c[0])}" y2="${f(c[1])}" stroke="${cl}" stroke-width="${w||1}"${dash?` stroke-dasharray="${dash}"`:''}${op!=null?` stroke-opacity="${op}"`:''}/>`;
@@ -245,7 +245,7 @@ function svg(model,PL,i,opt){ opt=opt||{}; const ST=PL.ST, st=ST[i], D=PL.D, sp=
     aux+=L(FR([b[1][0],0,z1]),[Math.max(a[0],c[0])+8,a[1]],C_BODY,.8)+L(FR([b[1][0],0,z0]),[Math.max(a0[0],c0[0])+8,a0[1]],C_BODY,.8);
     const ty=TP([0,0,z1]); const dep=(A,B)=>L(A,B,C_BODY,1.8)+tick2(A,B,C_BODY); aux+=dep(TP([b[1][0]+8,0,z1]),TP([b[1][0]+8,g.y0,z1]))+dep(TP([b[1][0]+16,0,z1]),TP([b[1][0]+16,g.y1,z1]))+dep(LF([0,0,(z0+z1)/2]),LF([0,g.y0,(z0+z1)/2]))+dep(LF([0,0,(z0+z1)/2-10]),LF([0,g.y1,(z0+z1)/2-10]));
     [a,c,a0,c0].forEach(q=>{ aux+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="3" fill="${C_BODY}"/>`; }); }
-  if(Lk==='body'){ const idx=ST.indexOf(st), built=ST.slice(0,idx).some(s=>s.id==='body'&&s.L.cur&&s.L.cur.length);
+  if(Lk==='body'){ const idx=opt.st?i:ST.indexOf(st), built=ST.slice(0,idx).some(s=>s.id==='body'&&s.L.cur&&s.L.cur.length);
     const cur=st.L.cur&&st.L.cur.length; if(built||cur) o+=grp(X0+S,Y0,PL.bodyEl.map(e=>pathEl(e,cur&&!built?C_BODY:INK)).join(''));
     if(st.L.add) o+=grp(X0+S,Y0,st.L.add.map(e=>pathEl(e,st.L.col||INK)).join(''));
     if(st.L.er) o+=grp(X0+S,Y0,st.L.er.map(e=>pathEl(e,PAST)).join(''))+st.L.er.map(e=>cross(e,X0+S,Y0)).join(''); }
@@ -255,7 +255,7 @@ function svg(model,PL,i,opt){ opt=opt||{}; const ST=PL.ST, st=ST[i], D=PL.D, sp=
     if(st.L.hz!=null){ const zz=st.L.hz; aux+=L(FR([b[1][0],0,zz]),LF([0,b[1][1]+6,zz]),C_AA,.8,'5 3'); } }
   /* построения: прошлые шаги — бледно (можно скрыть), текущий — цветом */
   const LB=[], DOTS=[];
-  const idx=ST.indexOf(st), first={}; ST.forEach((s,j)=>(s.pts||[]).forEach(q=>{ if(first[q.o.n]==null) first[q.o.n]=j; }));
+  const idx=opt.st?i:ST.indexOf(st), first={}; ST.forEach((s,j)=>(s.pts||[]).forEach(q=>{ if(first[q.o.n]==null) first[q.o.n]=j; }));
   const draw=(q,cur)=>{ const p=q.o.p, n=q.o.n, cl=cur?q.col:PAST, w=cur?1:.7, op=cur?1:.8; let g='';
     const A2=FR(p), A1=TP(p), A3=LF(p), how=q.how, hasD=Math.abs(p[1])>0.3;
     if(/T/.test(how)&&/F/.test(how)||how==='TL') g+=L(A2,A1,cl,w,null,op);
@@ -304,32 +304,39 @@ function labelsSVG(labs,M,PL,st,LB){ const V={F:M.FR,T:M.TP,L:M.LF}, mark={F:'�
   return s; }
 
 /* ── плеер шагов ── */
-function block(host,model,o){ o=o||{}; let PL=null, k=1, hidePast=false, allNums=false, focus=[], last=null;
+function block(host,model,o){ o=o||{}; const G=o.gate||null;   /* «Сначала сам» по шагам (new/index.html, OWNG.ig): закрытый шаг открывает попытка или помощь */
+  let PL=null, k=1, hidePast=false, allNums=false, focus=[], last=null;
   hidePast=true;   /* точки и линии связи сделали своё — на следующем шаге их нет, остаётся результат; вернуть можно кнопкой */
   host.innerHTML=`<div class="igb-ctl"><button class="igb-b" id="igbPrev" aria-label="Назад">‹</button><div class="igb-t"><small id="igbN"></small><b id="igbTt"></b></div><button class="igb-b pri" id="igbNext" aria-label="Дальше">›</button></div>
-   <div class="igb-nums" role="tablist" id="ig4Nums"></div>
+   <div class="igb-nums" role="tablist" id="ig4Nums"></div>${G?'<div class="own-box" hidden></div>':''}
    <div class="igb-pic ig4-pic" id="igbPic"></div>
    <div class="ig4-tools"><button class="ig4-tg" id="ig4Past" aria-pressed="false">Показать прошлые построения</button><button class="ig4-tg" id="ig4All" aria-pressed="false">Все номера</button></div>
    <p class="igb-d" id="igbD"></p><details class="ig4-more" id="ig4More"><summary>Подробнее: как и почему</summary><div id="ig4MoreB"></div></details>`;
   const $=s=>host.querySelector(s), pic=$('#igbPic');
   const syncBtns=()=>{ const p=$('#ig4Past'), a=$('#ig4All'); p.textContent=hidePast?'Показать прошлые построения':'Скрыть прошлые построения'; p.setAttribute('aria-pressed',String(hidePast)); a.setAttribute('aria-pressed',String(allNums)); a.classList.toggle('on',allNums); };
-  const paint=()=>{ const st=PL.ST[k-1]; let s='';
-    try{ s=st.sheet?(o.sheet?o.sheet('clean'):''):svg(model,PL,k-1,{hidePast,allNums,focus}); }catch(e){ console.error(e); }
+  /* половина шага — первая половина его точек на чертеже прошлого шага */
+  const halfOf=()=>{ const a=PL.ST[k-1], b=PL.ST[k-2]; return a.pts&&a.pts.length>1&&b&&!b.sheet?Object.assign({},b,{id:a.id,t:b.t,pts:a.pts.slice(0,Math.ceil(a.pts.length/2))}):null; };
+  const paint=()=>{ const closed=!!G&&!G.open(k), i=closed?k-2:k-1, st=PL.ST[i], hf=closed&&G.half(k)?halfOf():null; let s='';
+    try{ s=st.sheet?(o.sheet?o.sheet('clean'):''):svg(model,PL,hf?k-1:i,hf?{hidePast,allNums,focus,st:hf}:{hidePast,allNums,focus}); }catch(e){ console.error(e); }
     if(!(s&&s===last&&pic.querySelector('svg'))){ last=s; pic.innerHTML=s||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>'; }   /* тот же чертёж — не перерисовывать (не мигает) */
     $('.ig4-tools').hidden=!!st.sheet; };
-  const show=()=>{ const N=PL.ST.length, st=PL.ST[k-1];
+  const show=()=>{ if(G) k=G.cap(k); const N=PL.ST.length, st=PL.ST[k-1];
     $('#igbN').textContent='Шаг '+k+' из '+N; $('#igbTt').textContent=st.t; $('#igbD').innerHTML=st.d; $('#ig4MoreB').innerHTML=st.more||''; $('#ig4More').hidden=!st.more;
     host.querySelectorAll('.igb-nums button').forEach(b=>{ const n=+b.dataset.k; b.classList.toggle('on',n===k); b.classList.toggle('done',n<k); });
-    $('#igbPrev').disabled=k<=1; $('#igbNext').disabled=k>=N; paint(); };
+    $('#igbPrev').disabled=k<=1; $('#igbNext').disabled=k>=N;
+    if(G){ const cl=!G.open(k); host.classList.toggle('own-on',cl); if(cl){ $('#igbN').textContent+=' · попробуй сам'; $('#igbTt').textContent=G.title(k); $('#igbD').innerHTML=''; $('#ig4MoreB').innerHTML=''; $('#ig4More').hidden=true; }
+      G.panel(host.querySelector('.own-box'),k,!!halfOf(),()=>show()); const ak=host.querySelector('.igb-askw'); if(ak) ak.hidden=cl; if(!window.GUESS&&cl) addEventListener('own-ready',()=>{ if(host.isConnected) show(); },{once:true}); }
+    paint(); };
   const start=()=>{ try{ PL=plan(model); }catch(e){ console.error(e); pic.innerHTML='<div class="igx-given-l">Не удалось построить шаги.</div>'; return; }
-    $('#ig4Nums').innerHTML=PL.ST.map((s,i)=>`<button data-k="${i+1}" aria-label="Шаг ${i+1}: ${esc(s.t)}"></button>`).join('');
+    $('#ig4Nums').innerHTML=PL.ST.map((s,i)=>`<button data-k="${i+1}" aria-label="Шаг ${i+1}${G?'':': '+esc(s.t)}"></button>`).join('');
     host.querySelectorAll('.igb-nums button').forEach(b=>b.addEventListener('click',()=>{ k=+b.dataset.k; show(); }));
+    if(G) G.init(PL.ST.map(s=>({id:s.id,t:s.t,d:s.d})));
     syncBtns(); show();
     /* управление для наставника (чат-бот): открыть шаг, подсветить точки */
     player={model,go:n=>{ k=Math.max(1,Math.min(PL.ST.length,n|0)); focus=[]; show(); host.scrollIntoView({behavior:'smooth',block:'start'}); return k; },
       current:()=>k, highlight:nums=>{ focus=(nums||[]).map(Number); paint(); }, steps:()=>tutor(model)}; };
   $('#igbPrev').addEventListener('click',()=>{ if(!PL) return; k=Math.max(1,k-1); focus=[]; show(); });
-  $('#igbNext').addEventListener('click',()=>{ if(!PL) return; k=Math.min(PL.ST.length,k+1); focus=[]; show(); });
+  $('#igbNext').addEventListener('click',()=>{ if(!PL) return; if(G&&!G.open(k)) return G.nudge(); k=Math.min(PL.ST.length,k+1); focus=[]; show(); });
   $('#ig4Past').addEventListener('click',()=>{ hidePast=!hidePast; syncBtns(); if(PL) paint(); });
   $('#ig4All').addEventListener('click',()=>{ allNums=!allNums; syncBtns(); if(PL) paint(); });
   pic.innerHTML='<div class="igx-ld soft" role="status"><div class="igx-ld-c"><span class="igx-ld-sp" aria-hidden="true"></span><b>Строю шаги…</b></div></div>';
