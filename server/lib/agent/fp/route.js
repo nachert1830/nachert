@@ -19,7 +19,7 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
       if(!cur){ if(await store.put(IX,Object.assign(key(sid),{topics:row.topics,v:1}),{ifNotExists:true})) return out; continue; }
       if(await store.update(IX,key(sid),{topics:row.topics,v:(cur.v|0)+1},{ifEq:{v:cur.v}})) return out; }
     fail(409,'Не получилось сохранить. Нажми ещё раз.'); }
-  const query=b=>{ const dz=String(b.dz||''), t=String(b.task||''), n=+b.n; if(!J.task(dz,t)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N) fail(400,'Нет такой задачи.');
+  const query=b=>{ const dz=String(b.dz||''), t=String(b.task||''), n=+b.n; if(!J.task(dz,t)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N||!J.tasksOf(dz,n).includes(t)) fail(400,'Нет такой задачи.');
     const values={}; for(const f of J.task(dz,t).vals){ const x=b.values&&b.values[f.id]; if(typeof x==='number'&&isFinite(x)&&x>=0&&x<=400) values[f.id]=x; }
     const no=Array.isArray(b.no)?b.no.filter(c=>typeof c==='string'&&CODE.test(c)).slice(0,12):[]; return {dz, task:t, variant:n, values, no, last:b.last===true}; };
   const show=r=>{ const {p,kg,...o}=r; if(o.options) o.options=o.options.map(({kg,...x})=>x); return o; };
