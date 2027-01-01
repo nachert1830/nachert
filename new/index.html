@@ -30025,11 +30025,13 @@ const tok=()=>{ try{ const v=localStorage.getItem('lk_tok'); try{ return JSON.pa
 /* 03.12: не ждать полной загрузки страницы (картинки, шрифты, 3D — на телефоне это секунды): адрес появляется вместе с config.js */
 const apiReady=()=>API()||document.readyState==='complete'?Promise.resolve():new Promise(res=>{ const t0=Date.now(), w=()=>API()||document.readyState==='complete'||Date.now()-t0>20000?res():setTimeout(w,60); w(); });   /* критика 05.12: на медленной сети 5 с мало — была ложная «Сервер недоступен» */
 function api(path,o){ return apiReady().then(()=>api0(path,o)); }
+/* 01.01: облако остановилось, а студенту писали «Ошибка 403» и «Проверь интернет» — говорим как есть */
+const SRV_OFF='Сервер сейчас не отвечает. Это у нас, а не у тебя. Попробуй позже — разборы ДЗ открываются и так.';
 function api0(path,o){ o=o||{}; const h={}; const t=tok(); if(t&&/^[A-Za-z0-9_-]{20,64}$/.test(t)) h.authorization='Bearer '+t; if(o.body) h['content-type']='application/json';
   if(!API()) return Promise.reject(Object.assign(new Error('Сервер подготовки сейчас недоступен. Обнови страницу позже.'),{status:0}));
   return fetch(API()+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined,credentials:'omit',cache:'no-store'})
-    .then(r=>r.json().catch(()=>({})).then(j=>{ if(!r.ok){ const e=new Error(j.error||('Ошибка '+r.status)); e.status=r.status; e.data=j; throw e; } return j; }),
-      ()=>{ throw Object.assign(new Error('Нет связи с сервером. Проверь интернет и попробуй ещё раз.'),{status:0}); }); }
+    .then(r=>r.json().catch(()=>({})).then(j=>{ if(!r.ok){ const e=new Error(j.error||SRV_OFF); e.status=r.status; e.data=j; throw e; } return j; }),
+      ()=>{ throw Object.assign(new Error(navigator.onLine===false?'Нет связи с сервером. Проверь интернет и попробуй ещё раз.':SRV_OFF),{status:0}); }); }
 const MEMO=new Map();
 function once(path){ if(!MEMO.has(path)) MEMO.set(path,api(path).catch(e=>{ MEMO.delete(path); throw e; })); return MEMO.get(path); }
 /* пара Б–В билета: на сервере ссылка, здесь — снова объект */
