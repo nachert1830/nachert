@@ -6982,16 +6982,19 @@ function mount(root,t,opt){
   const track=ev=>{ try{ window.TRACK&&TRACK(ev,{mode:S.mode,task:String(t.n),src:location.hash.replace(/^#\/?/,'').split('/').slice(0,2).join('/')}); }catch(e){} };
   if(opt.luka===undefined) opt.luka={task:t.n};   /* 05.12: Помощник (звёздочка в углу чертежа) — на каждом разборе по шагам */
   const S={pi:0,k:0,mode:opt.own?'try':opt.noModes?'watch':(opt.mode||'watch'),shown:opt.own?opt.own.get():{},hint:{},rated:null,h:0,cond:false,full:false,ftext:false,z:{s:1,x:0,y:0},done:false,peek:window.innerWidth<900&&!opt.drag,sh:(()=>{ try{ return +localStorage.getItem('nch_plsh')||0; }catch(e){ return 0; } })()};
+  /* GT — «Сначала сам» по шагам (?own=1, OWNG): закрытый шаг открывает только попытка или помощь */
+  const GT=opt.own&&opt.own.gate&&window.OWNG?opt.own.gate:''; S.lv={};
+  const gq=k=>OWNG.ngQ(GT,parts,S.pi,k,S.shown);
   const PK='plpos', posKey=opt.posKey||location.hash.replace(/\/(?:p\d+)?s\d+$/,'');
   const posGet=()=>{ try{ return (JSON.parse(localStorage.getItem(PK)||'{}')||{})[posKey]; }catch(e){ return null; } };
   const posSet=()=>{ try{ const o=JSON.parse(localStorage.getItem(PK)||'{}')||{}; const ks=Object.keys(o); if(ks.length>60) delete o[ks[0]]; o[posKey]={pi:S.pi,k:S.k,t:Date.now()}; localStorage.setItem(PK,JSON.stringify(o)); }catch(e){} };
-  if(!opt.noResume){ const r=posGet(); if(r&&parts[r.pi]&&r.k>0&&r.k<(parts[r.pi].steps||[]).length){ S.pi=r.pi; S.k=r.k; } }
+  if(!opt.noResume){ const r=posGet(); const n=r&&parts[r.pi]?(parts[r.pi].steps||[]).length:0; if(r&&parts[r.pi]&&r.k>0&&(r.k<n||GT&&r.k===n&&!((OWN.all()[GT]||{})[r.pi+':'+n]))){ S.pi=r.pi; S.k=r.k; } }   /* GT: закрытый последний шаг ещё не решён — возвращаем на него */
   /* ссылка на конкретный шаг: …/s3 или …/p2s3 (пункт 2, шаг 3) */
   if(opt.start==='end'){ S.pi=parts.length-1; S.k=(parts[S.pi].steps||[]).length; }
   { const m=/^(?:p(\d+))?s(\d+)$/.exec(opt.start||''); if(m){ const pi=m[1]?+m[1]-1:0; if(parts[pi]){ S.pi=pi; S.k=Math.min(+m[2],(parts[pi].steps||[]).length); } } }
   S.k=ownCap(S.k);
   function stepUrl(){ return location.href.split('#')[0]+posKey+(S.k>0?'/'+(S.pi?'p'+(S.pi+1):'')+'s'+S.k:''); }
-  function shareNow(btn){ const p=part(), n=N(), lbl=(/^\d/.test(String(t.n))?'Задача №':'')+t.n, st=S.k>0?(p.steps[S.k-1]||{}).t||'':'';
+  function shareNow(btn){ const p=part(), n=N(), lbl=(/^\d/.test(String(t.n))?'Задача №':'')+t.n, st=GT&&hidden(S.k)?'':S.k>0?(p.steps[S.k-1]||{}).t||'':'';
     const cap=lbl+(S.done?' · ответ':S.k>0?' · шаг '+S.k+' из '+n:' · условие'), svg=root.querySelector('.pl-paper svg.dwg');
     let pv=''; try{ if(svg){ const c=svg.cloneNode(true); c.removeAttribute('style'); c.removeAttribute('width'); c.removeAttribute('height'); if(svg._vb0s) c.setAttribute('viewBox',svg._vb0s); c.setAttribute('preserveAspectRatio','xMidYMid meet'); pv=c.outerHTML; } }catch(e){}
     FX.shareMenu({heading:S.done?'Поделиться задачей':S.k>0?'Поделиться этим шагом':'Поделиться задачей',note:S.k>0&&!S.done?'Ссылка откроет разбор сразу на шаге '+S.k:'',preview:pv,title:cap+(st?' — '+st:''),url:S.done?location.href.split('#')[0]+posKey:stepUrl(),back:btn,file:'zadacha-'+t.n+(S.k?'-shag-'+S.k:'')+'.png',
@@ -7002,6 +7005,9 @@ function mount(root,t,opt){
   function N(){ return (part().steps||[]).length; }
   function reveal(){ S.shown[S.pi+':'+S.k]=1; if(opt.own) opt.own.set(S.shown); render(); }
   const hidden=(k)=> S.mode==='try' && k>0 && !S.shown[S.pi+':'+k];
+  const fwdHid=()=>{ if(GT) OWNG.nudge(root); else reveal(); };   /* «вперёд» без попытки: в режиме GT шаг не открывается */
+  /* половина шага: первая часть нового на чертеже; null — делить нечего */
+  function halfHTML(p,k){ try{ if(p._fig) return null; const sc=scene(p,k), nw=sc.items.filter(i=>i._g==='new'); if(nw.length<2) return null; const drop=new Set(nw.slice(Math.ceil(nw.length/2))); sc.items=sc.items.filter(i=>!drop.has(i)); return DRAW.svg(sc); }catch(e){ console.error(e); return null; } }
 
   /* «что делаем» шага: у решателей ДЗ — блок «Шаг» лесенки (dz/ng/lib.js, hw-ladder), у тетради — d */
   function stepWhat(st){ if(!st) return ''; if(/hw-ladder/.test(st.tbl||'')){ const d=document.createElement('div'); d.innerHTML=st.tbl; const e=d.querySelector('details.l3>div'); return e?e.innerHTML.trim():''; } return st.d||''; }
@@ -7030,6 +7036,7 @@ function mount(root,t,opt){
       card=`<div class="pl-kicker">Дано</div>
         <div class="pl-title">${S.mode==='try'?'Попробуй решить сам':'Разбираем условие'}</div>
         <div class="pl-text">${p.intro||t.intro?brief(p.intro||t.intro):(S.mode==='try'?'Перерисуй чертёж в тетрадь и строй решение сам. На каждом шаге сначала подумай, что делать; не выходит — возьми подсказку, потом сверься с построением.':'Посмотри на исходный чертёж: что задано и что нужно найти. Дальше — '+n+' '+plural(n,'шаг','шага','шагов')+' построения.')}</div>${S.mode==='try'?'<div class="pl-sp"><b>Сначала — пространство</b>Набросай от руки, как это выглядит в пространстве (30 секунд), и скажи одной фразой план: что ищем и через что. Только потом — чертёж.</div>':''}${noteShort(t.note)&&pi===0?`<div class="pl-note"><b>Заметка</b>${noteShort(t.note)}</div>`:''}`;
+    } else if(tryHid&&GT){ card=OWNG.html(gq(k),S.lv[pi+':'+k]|0,{kick:'Шаг '+k+' из '+n+' · попробуй сам',half:S.half});
     } else if(tryHid){
       const hon=!!S.hint[pi+':'+k];   /* лесенка: сначала думаешь сам → подсказка (что делать) → построение */
       card=`<div class="pl-kicker">Шаг ${k} из ${n} · твой ход</div>
@@ -7055,7 +7062,8 @@ function mount(root,t,opt){
 
   /* Лука (new/luka.js): что на экране — шаг, точки шага, ошибки методики; показать новое на чертеже; перейти на шаг ИИ-ответа */
   const lukaApi={
-    ctx(){ const p=part(), k=S.k, n=N(), st=k>0?p.steps[k-1]:null, add=st&&st.add||[]; let g=0; for(let i=0;i<S.pi;i++) g+=(parts[i].steps||[]).length;
+    ctx(){ const c=lukaApi.ctx0(); return GT?OWNG.mask(c,hidden(c.k)?gq(c.k):null,c.k<c.steps&&!S.shown[S.pi+':'+(c.k+1)]?gq(c.k+1):null,c.steps&&!S.shown[S.pi+':1']?gq(1):null):c; },
+    ctx0(){ const p=part(), k=S.k, n=N(), st=k>0?p.steps[k-1]:null, add=st&&st.add||[]; let g=0; for(let i=0;i<S.pi;i++) g+=(parts[i].steps||[]).length;
       let mistakes=[]; try{ const L=opt.luka||{}; if(L.dz&&window.DZR){ const d=DZR.get(L.dz), m=d&&d.method||{}, ty=DZR.typeOf(L.dz,L.n)||{}, T=(m.types||{})[ty.code]||{};
         mistakes=[].concat(T.mistakes||[],m.mistakes||[]).map(x=>typeof x==='string'?x:(x.t||x.d||'')).filter(Boolean); } }catch(e){}
       let idea='', plan=[]; try{ const L=opt.luka||{}; if(L.dz&&window.DZR){ const d=DZR.get(L.dz), m=d&&d.method||{}, ty=DZR.typeOf(L.dz,L.n)||{}, T=(m.types||{})[ty.code]||{};
@@ -7067,12 +7075,12 @@ function mount(root,t,opt){
     task(){ return {title:String(t.title||t.l||'').replace(/<[^>]+>/g,''),part:S.pi,parts:parts.length}; },
     /* 05.12: откуда точка (new/origin.js) — по запросу «7», «7′», «A1»: шаг появления, линии, через которые построена, фразы пояснения */
     origin(q){ if(!window.ORIGIN) return null; const p=part(), ns=ORIGIN.find(p,q); if(!ns.length) return {none:true,q};
-      const src={q:p.q||t.q,intro:p.intro||t.intro,data:t.data}, L=ns.slice(0,3).map(n=>ORIGIN.explain(p,n,src)).filter(Boolean);
+      const src={q:p.q||t.q,intro:p.intro||t.intro,data:t.data}, L=ns.slice(0,3).map(n=>ORIGIN.explain(p,n,src)).filter(x=>x&&!(GT&&x.step>0&&hidden(x.step))); if(GT&&!L.length) return {none:true,q};
       const later=L.filter(x=>x.step>S.k), now=L.filter(x=>x.step<=S.k);
       if(now.length){ const svg=root.querySelector('.pl-paper svg'); setTimeout(()=>{ try{ ORIGIN.hl(svg,[].concat(...now.map(x=>x.see))); }catch(e){} },120); }
       let off=0; for(let i=0;i<S.pi;i++) off+=(parts[i].steps||[]).length;
       return {list:L,later:later.length?Math.min(...later.map(x=>x.step)):null,off,k:S.k}; },
-    newPoints(){ try{ return window.ORIGIN?ORIGIN.newPoints(part(),S.k):[]; }catch(e){ return []; } },
+    newPoints(){ try{ return GT&&hidden(S.k)?[]:window.ORIGIN?ORIGIN.newPoints(part(),S.k):[]; }catch(e){ return []; } },
     /* o: {view, points, focus, tour} — Мармелад открывает 3D сразу в нужном ракурсе с подсветкой точек шага */
     open3d(o){ if(window.TASK3D&&TASK3D.has(part())){ S.saw3d=1; TASK3D.open(t,S.pi,S.k);
         if(o) setTimeout(()=>{ try{ if(o.view) TASK3D.view(o.view); if(o.points&&o.points.length) TASK3D.highlight(o.points); if(o.focus) setTimeout(()=>TASK3D.focus(o.focus),560); if(o.tour) TASK3D.tour(); }catch(e){ console.error(e); } },140); return; }
@@ -7092,12 +7100,13 @@ function mount(root,t,opt){
     const p=part(), n=N(), k=S.k;
     const tryHid=hidden(k);
     const drawK = tryHid? k-1 : k;
+    const half = GT&&tryHid&&(S.lv[S.pi+':'+k]|0)>1? halfHTML(p,k) : null, dwg=()=>half||drawingHTML(p,drawK); S.half=!!half;
     const dots = Array.from({length:n+1},(_,i)=>`<button class="pl-dot${i===k?' on':''}${i<k?' done':''}" data-k="${i}" aria-label="${i?'Шаг '+i:'Дано'}"${i===k?' aria-current="step"':''}></button>`).join('');
     const tabs = parts.length>1? `<div class="pl-parts" role="group" aria-label="Пункты задачи">${parts.map((q,i)=>`<button class="pl-part${i===S.pi?' on':''}" data-p="${i}">${q.l}</button>`).join('')}</div>`:'';
     const last = k===n && !tryHid;
     const mainCls = last? (S.pi<parts.length-1? 'pl-nextpart':'pl-done') : 'pl-next';
     const coachOn=()=>{ try{ return (window.ST?ST.get('coach',0):0)<3; }catch(e){ return false; } };
-    const mainTxt = k===0? 'Начать →' : last? (S.pi<parts.length-1? 'Дальше: пункт '+parts[S.pi+1].l+' →' : 'Готово ✓') : (k===n-1? 'К ответу →' : 'Дальше →');
+    const mainTxt = GT&&tryHid? OWNG.done(gq(k)) : k===0? 'Начать →' : last? (S.pi<parts.length-1? 'Дальше: пункт '+parts[S.pi+1].l+' →' : 'Готово ✓') : (k===n-1? 'К ответу →' : 'Дальше →');
     const segs = Array.from({length:n+1},(_,i)=>`<i class="${i<k?'d':i===k?'c':''}${i===n?' ans':''}"></i>`).join('');
     const stepTxt = k===0? 'Дано' : 'Шаг '+k+' из '+n;
     const top = `<div class="pl-top"><a class="pl-back" href="${opt.backHref||'#/ng/tasks'}" aria-label="${opt.backLabel||'К списку задач'}"><span aria-hidden="true">←</span><b>${opt.backLabel||'К задачам'}</b></a><div class="pl-meter" role="group" aria-label="${stepTxt}"><span class="pl-mt${last?' fin':''}">${stepTxt}</span><div class="pl-segs">${segs}</div></div><button class="pl-sh" type="button" aria-label="Поделиться этим шагом" title="Поделиться шагом или чертежом">↗</button></div>`;
@@ -7116,7 +7125,7 @@ function mount(root,t,opt){
           </div>`}
         </div>
         <div class="pl-stage">
-          <div class="pl-paper">${drawingHTML(p,drawK)?drawingHTML(p,drawK)+`<div class="pl-cap">${k===0?'Дано':'Шаг '+k+' из '+n+' · '+((p.steps[k-1]||{}).t||'')}</div><div class="pl-zoom" role="group" aria-label="Масштаб чертежа">${window.TASK3D&&TASK3D.has(p)?'<button class="pl-zb wide t3btn" data-z="3d" aria-label="Открыть этот шаг в 3D" title="Этот шаг в 3D"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/></svg><b>3D</b></button>':''}${window.METHANIM&&METHANIM.has(t)?'<button class="pl-zb wide t3btn" data-z="meth" aria-label="Показать способ в пространстве (анимация)" title="Способ в пространстве"><b>▶ Способ</b></button>':''}${!opt.noForm&&window.SURFLAB&&SURFLAB.has(p)?'<button class="pl-zb wide t3btn" data-z="form" aria-label="Как образуется эта поверхность (анимация)" title="Как образуется поверхность"><b>▶<span class="lbx"> Поверхность</span></b></button>':''}${k>1&&!p._fig?`<button class="pl-zb past${PASTHIDE()?'':' on'}" data-z="past" aria-pressed="${!PASTHIDE()}" title="${PASTHIDE()?'Показать построения прошлых шагов':'Оставить от прошлых шагов только результат'}"><i aria-hidden="true"></i>Прошлые<b>&nbsp;шаги</b></button>`:''}<button class="pl-zb" data-z="full" aria-label="${S.full?'Выйти из полноэкранного режима':'Чертёж на весь экран'}" title="${S.full?'Свернуть (Esc)':'На весь экран'}">${S.full?'✕':'⛶'}</button>${S.full?`<button class="pl-zb wide${S.ftext?' on':''}" data-z="text" aria-pressed="${S.ftext}">${S.ftext?'Скрыть текст':'Пояснение'}</button>`:''}<button class="pl-zb zin" data-z="in" aria-label="Приблизить">＋</button><button class="pl-zb zin" data-z="out" aria-label="Отдалить">－</button><button class="pl-zb zreset" data-z="reset" aria-label="Вернуть масштаб: весь чертёж" title="Весь чертёж"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button></div>`:'<div class="pl-nodraw">В этой задаче работаем с таблицей и рассуждением.</div>'}</div>
+          <div class="pl-paper">${dwg()?dwg()+`<div class="pl-cap">${k===0?'Дано':'Шаг '+k+' из '+n+' · '+(GT&&tryHid?'попробуй сам':(p.steps[k-1]||{}).t||'')}</div><div class="pl-zoom" role="group" aria-label="Масштаб чертежа">${window.TASK3D&&TASK3D.has(p)?'<button class="pl-zb wide t3btn" data-z="3d" aria-label="Открыть этот шаг в 3D" title="Этот шаг в 3D"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/></svg><b>3D</b></button>':''}${window.METHANIM&&METHANIM.has(t)?'<button class="pl-zb wide t3btn" data-z="meth" aria-label="Показать способ в пространстве (анимация)" title="Способ в пространстве"><b>▶ Способ</b></button>':''}${!opt.noForm&&window.SURFLAB&&SURFLAB.has(p)?'<button class="pl-zb wide t3btn" data-z="form" aria-label="Как образуется эта поверхность (анимация)" title="Как образуется поверхность"><b>▶<span class="lbx"> Поверхность</span></b></button>':''}${k>1&&!p._fig?`<button class="pl-zb past${PASTHIDE()?'':' on'}" data-z="past" aria-pressed="${!PASTHIDE()}" title="${PASTHIDE()?'Показать построения прошлых шагов':'Оставить от прошлых шагов только результат'}"><i aria-hidden="true"></i>Прошлые<b>&nbsp;шаги</b></button>`:''}<button class="pl-zb" data-z="full" aria-label="${S.full?'Выйти из полноэкранного режима':'Чертёж на весь экран'}" title="${S.full?'Свернуть (Esc)':'На весь экран'}">${S.full?'✕':'⛶'}</button>${S.full?`<button class="pl-zb wide${S.ftext?' on':''}" data-z="text" aria-pressed="${S.ftext}">${S.ftext?'Скрыть текст':'Пояснение'}</button>`:''}<button class="pl-zb zin" data-z="in" aria-label="Приблизить">＋</button><button class="pl-zb zin" data-z="out" aria-label="Отдалить">－</button><button class="pl-zb zreset" data-z="reset" aria-label="Вернуть масштаб: весь чертёж" title="Весь чертёж"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button></div>`:'<div class="pl-nodraw">В этой задаче работаем с таблицей и рассуждением.</div>'}</div>
           <div class="pl-side">${opt.drag?'<div class="pl-grip" role="slider" tabindex="0" aria-label="Высота пояснения: тяни вверх или вниз" aria-valuemin="0" aria-valuemax="100"><i></i></div>':''}<button class="pl-peek" aria-label="${S.peek?'Показать пояснение':'Скрыть пояснение'}" aria-expanded="${S.peek?'false':'true'}">${S.peek?'▴ пояснение':'▾ скрыть'}</button><div class="pl-scroll" tabindex="-1">${cardInner(p,k,tryHid,S.pi)}</div></div>
         </div>
         <div class="pl-ctrl"><div class="pl-ctrl-in">
@@ -7203,6 +7212,7 @@ function mount(root,t,opt){
       `<div class="hl-b">${k>0?'<button type="button" class="btn ghost hl-back">← Шаг назад'+(prev?': '+prev:'')+'</button>':''}<button type="button" class="btn ghost hl-find">Найти объяснение</button></div></div>`;
   }
   /* opt.own — «сначала сам» (группа преподавателя): вперёд — только до первого непоказанного шага, показанное помнится (OWN) */
+  /* конец пункта (листание назад) — тоже не дальше первого непоказанного шага */
   function ownCap(k){ if(!opt.own) return k; for(let i=1;i<=k;i++) if(!S.shown[S.pi+':'+i]) return i; return k; }
   function go(k){ S.help=false; S.k=ownCap(Math.max(0,Math.min(N(),k))); S.done=false; posSet(); render(); if(opt.onStep) opt.onStep(S); }
   function bind(){
@@ -7219,14 +7229,16 @@ function mount(root,t,opt){
       grip.addEventListener('pointerup',up); grip.addEventListener('pointercancel',up);
       grip.addEventListener('keydown',e=>{ if(e.key==='ArrowUp'||e.key==='ArrowDown'){ e.preventDefault(); setH(side.clientHeight+(e.key==='ArrowUp'?40:-40)); save(); } }); }
     const q=s=>root.querySelector(s);
-    q('.pl-prev')&&q('.pl-prev').addEventListener('click',()=>{ if(q('.pl-prevt')){ if(opt.onPrev) opt.onPrev(); return; } if(S.k===0&&S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); return; } go(S.k-1); });
+    q('.pl-prev')&&q('.pl-prev').addEventListener('click',()=>{ if(q('.pl-prevt')){ if(opt.onPrev) opt.onPrev(); return; } if(S.k===0&&S.pi>0){ S.pi--; S.k=ownCap((part().steps||[]).length); render(); return; } go(S.k-1); });
     q('.pl-next')&&S.k===0&&q('.pl-next').addEventListener('click',()=>{ try{ if(window.ST) ST.set('coach',ST.get('coach',0)+1); }catch(e){} });
     q('.pl-next')&&q('.pl-next').addEventListener('click',()=>{ if(hidden(S.k)){ reveal(); } else go(S.k+1); });
     q('.pl-ask')&&q('.pl-ask').addEventListener('click',e=>{ e.stopPropagation(); const pp=root.querySelector('.pl-paper'); try{ if(window.LUKA&&pp) LUKA.explain(pp,lukaApi); }catch(err){ console.error(err); } });
     q('.pl-stuckbtn')&&q('.pl-stuckbtn').addEventListener('click',()=>{ S.help=!S.help; if(S.help){ try{ const m=ST.get('stuck',{}); m[posKey]=(m[posKey]||0)+1; ST.set('stuck',m); }catch(e){} } render(); });
     q('.hl-back')&&q('.hl-back').addEventListener('click',()=>go(S.k-1));
     q('.hl-find')&&q('.hl-find').addEventListener('click',()=>{ const st=part().steps[S.k-1]||{}; if(window.SEARCH) SEARCH.open(st.t||''); });
-    q('.pl-reveal')&&q('.pl-reveal').addEventListener('click',()=>{reveal();});
+    if(GT&&hidden(S.k)){ const pi=S.pi, k=S.k, key=pi+':'+k, open=()=>{ S.shown[key]=1; opt.own.set(S.shown); if(root.isConnected) render(); };
+      OWNG.wire(root,gq(k),{open,help:()=>{ const lv=S.lv[key]|0, q=gq(k); if(lv>1||lv===1&&!q.paper) return open(); S.lv[key]=lv+1; render(); }}); if(!window.GUESS) addEventListener('own-ready',()=>{ if(root.isConnected) render(); },{once:true}); }
+    else q('.pl-reveal')&&q('.pl-reveal').addEventListener('click',()=>{reveal();});
     q('.pl-hint')&&q('.pl-hint').addEventListener('click',()=>{S.hint[S.pi+':'+S.k]=1;render();});
     root.querySelectorAll('.pl-rate[data-v]').forEach(b=>b.addEventListener('click',()=>{ S.rated=+b.dataset.v; try{ opt.rep.rate(S.rated,{hints:Object.keys(S.hint).length}); FX.buzz(S.rated===2?'success':8); }catch(e){} const w=root.querySelector('.pl-rep'); if(w) w.outerHTML=repHTML(); }));
     q('.pl-nextpart')&&q('.pl-nextpart').addEventListener('click',()=>{S.pi++;S.k=0;S.z={s:1,x:0,y:0};render();});
@@ -7259,13 +7271,13 @@ function mount(root,t,opt){
     const bump=()=>{ paper.classList.add('bump'); setTimeout(()=>paper.classList.remove('bump'),260); };
     const z=PZ.attach(paper,{state:S.z,max:8,relabel:lblScale,
       /* свайп по чертежу (без увеличения): влево — дальше, вправо — назад; на краях — пункт задачи, иначе «упор» */
-      onSwipe:dir=>{ if(dir>0){ if(hidden(S.k)){ reveal(); } else if(S.k<N()) go(S.k+1); else if(S.pi<parts.length-1){ S.pi++; S.k=0; S.z={s:1,x:0,y:0}; render(); } else bump(); }
-        else { if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); else bump(); } }});
+      onSwipe:dir=>{ if(dir>0){ if(hidden(S.k)){ fwdHid(); if(GT) bump(); } else if(S.k<N()) go(S.k+1); else if(S.pi<parts.length-1){ S.pi++; S.k=0; S.z={s:1,x:0,y:0}; render(); } else bump(); }
+        else { if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=ownCap((part().steps||[]).length); render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); else bump(); } }});
     lblScale(svg,svg._pzS||1);
     /* высота чертежа меняется после отрисовки (шторка пояснения) — точки пересчитать, чтобы не «дышали» */
     if(window.ResizeObserver){ if(S._dro) S._dro.disconnect(); S._dro=new ResizeObserver(()=>lblScale(svg,svg._pzS||1)); S._dro.observe(svg); }
     paper.querySelectorAll('.pl-zb').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const zz=b.dataset.z, r=paper.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
-      if(zz==='in') z.zoomAt(S.z.s*1.5,cx,cy,200); else if(zz==='out') z.zoomAt(S.z.s/1.5,cx,cy,200); else if(zz==='reset') z.reset(); else if(zz==='full'){ S.full=!S.full; S.ftext=false; S.z.s=1; S.z.x=0; S.z.y=0; S.z.user=false; render(); } else if(zz==='text'){ S.ftext=!S.ftext; render(); } else if(zz==='past'){ try{ localStorage.setItem('nch_past',PASTHIDE()?'show':'hide'); }catch(_){} render(); } else if((zz==='3d'||zz==='meth')&&S.mode==='try'&&!S.saw3d) ask3d(paper,zz); else if(zz==='3d'&&window.TASK3D) TASK3D.open(t,S.pi,S.k); else if(zz==='meth'&&window.METHANIM) METHANIM.open(t); else if(zz==='form'&&window.SURFLAB) SURFLAB.open((partsOf(t)[S.pi]||{}).form); }));
+      if(zz==='in') z.zoomAt(S.z.s*1.5,cx,cy,200); else if(zz==='out') z.zoomAt(S.z.s/1.5,cx,cy,200); else if(zz==='reset') z.reset(); else if(zz==='full'){ S.full=!S.full; S.ftext=false; S.z.s=1; S.z.x=0; S.z.y=0; S.z.user=false; render(); } else if(zz==='text'){ S.ftext=!S.ftext; render(); } else if(zz==='past'){ try{ localStorage.setItem('nch_past',PASTHIDE()?'show':'hide'); }catch(_){} render(); } else if((zz==='3d'||zz==='meth')&&S.mode==='try'&&!S.saw3d&&!GT) ask3d(paper,zz); else if(zz==='3d'&&window.TASK3D) TASK3D.open(t,S.pi,S.k); else if(zz==='meth'&&window.METHANIM) METHANIM.open(t); else if(zz==='form'&&window.SURFLAB) SURFLAB.open((partsOf(t)[S.pi]||{}).form); }));
   }
   /* «Решаю сам»: модель — после попытки. Если открыть 3D сразу, студент смотрит, но не тренирует воображение */
   function ask3d(paper,z){ const old=paper.querySelector('.pl-ask3d'); if(old) old.remove();
@@ -7285,9 +7297,9 @@ function mount(root,t,opt){
     if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if(root.offsetParent===null) return;
     if(e.key==='ArrowRight'){ e.preventDefault();
-      if(hidden(S.k)){ reveal(); }
+      if(hidden(S.k)){ fwdHid(); }
       else if(S.k<N()) go(S.k+1); }
-    if(e.key==='ArrowLeft'){ e.preventDefault(); if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=(part().steps||[]).length; render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); }   /* 07.12 (S2): с «Дано» — прошлая задача */
+    if(e.key==='ArrowLeft'){ e.preventDefault(); if(S.k>0) go(S.k-1); else if(S.pi>0){ S.pi--; S.k=ownCap((part().steps||[]).length); render(); } else if(opt.prev&&opt.onPrev) opt.onPrev(); }   /* 07.12 (S2): с «Дано» — прошлая задача */
   }
   let ro=null, lastW=0;
   function destroy(){ finClose(); document.removeEventListener('keydown',key); if(ro) ro.disconnect(); document.body.classList.remove('present'); document.body.classList.remove('plfull'); }
@@ -26346,7 +26358,7 @@ let GLS=null;
 const sharedGL=()=>{ if(GLS&&!GLS.g.lost) return GLS; GLS=null; const cv=document.createElement('canvas'); cv.className='t3d-gl'; cv.setAttribute('aria-hidden','true'); const g=T3GL(cv); if(g) GLS={cv,g}; return GLS; };
 function close(){ if(!S) return; clearTimeout(S.nar); clearTimeout(S.dirT); cancelAnimationFrame(S.raf); cancelAnimationFrame(S.anim); S.ro&&S.ro.disconnect(); S.io&&S.io.disconnect(); try{ S.gl&&(S.gl.clear(),S.gl.release()); }catch(e){} S.el.remove(); try{ S.unlock&&S.unlock(); }catch(e){} document.removeEventListener('keydown',S.key,true); document.body.classList.remove('t3d-open'); S=null; }
 function open(t,pi,k){
-  close(); const parts=PLAYER.partsOf(t), part=parts[pi]||parts[0], n=(part.steps||[]).length;
+  close(); const parts=PLAYER.partsOf(t), part0=parts[pi]||parts[0], part=window.OWNG?OWNG.cut(t,parts[pi]?pi:0,part0):part0, n=(part.steps||[]).length;
   const fullItems=PLAYER.scene(part,n).items, full=withSurf(model(fullItems),part,n), cache={};
   const M=kk=>cache[kk]||(cache[kk]=withSurf(model(PLAYER.scene(part,kk).items,fullItems),part,kk));
   /* рамка по всей задаче — при смене шага и вращении масштаб не прыгает */
@@ -26427,7 +26439,7 @@ function open(t,pi,k){
         if(md>26&&S.dprCap>1.25&&(window.devicePixelRatio||1)>1.25){ S.dprCap=Math.max(1.25,Math.min(S.dprCap,window.devicePixelRatio||1)-0.5); size(); } } }
       S.fts=now; }
     if(S.gr<1) S.gr=Math.min(1,((now||performance.now())-S.grT)/400);
-    const T0=performance.now(), m=M(S.k), cap=S.k===0?'Дано':'Шаг '+S.k+' из '+n+' · '+strip((part.steps[S.k-1]||{}).t||'');
+    const T0=performance.now(), m=M(S.k), cap=(S.k===0?'Дано':'Шаг '+S.k+' из '+n+' · '+strip((part.steps[S.k-1]||{}).t||''))+(part.ownCut&&S.k===n?' · дальше — построй сам':'');
     if(capEl.textContent!==cap) capEl.textContent=cap; if(+rngEl.value!==S.k) rngEl.value=S.k; const out=render(m);
     if(typeof out==='string'){ svg.innerHTML=out; if(S.gl){ S.back.innerHTML=''; S.gl.clear(); } }
     else { S.back.innerHTML=out.back; svg.innerHTML=out.front; try{ S.gl.frame(S.cam,out.gl); }catch(e){ console.error(e); } }
@@ -26737,7 +26749,7 @@ function snap(t,w,h,o){ o=o||{}; const part=PLAYER.partsOf(t)[0]; const ms=model
   g.draw(ms,{C,Rv,U,D,sc,cx:w/2-sc*(u0+u1)/2,cy:h/2+sc*(v0+v1)/2,VW:w,VH:h,zr,lw:o.lw||1.25*w/400});
   let url=null; try{ url=cv.toDataURL(o.type||'image/png',o.q||0.9); }catch(e){} g.dispose(); return url; }
 const A3=f=>(...a)=>S&&S.api?S.api[f](...a):undefined;   /* direct(k), narrate(on), auto(on) — режиссёр Мармелада */
-return {model,has,open,close,snap,objectsOf:(t,pi)=>{ try{ return objectsOf(PLAYER.partsOf(t)[pi||0],t).map(pubObj); }catch(e){ return []; } },objects:()=>S&&S.api?S.api.objects():[],show:A3('show'),info:()=>S?{k:S.k,n:S.n,title:strip((S.t&&(S.t.title||S.t.l))||'')}:null,direct:A3('direct'),narrate:A3('narrate'),auto:A3('auto'),view:A3('view'),highlight:A3('highlight'),focus:A3('focus'),tour:A3('tour'),step:A3('step'),state:()=>S&&S.api?S.api.state():{open:false},isOpen:()=>!!S};
+return {model,has,open,close,snap,objectsOf:(t,pi)=>{ try{ const p0=PLAYER.partsOf(t)[pi||0]; return objectsOf(window.OWNG?OWNG.cut(t,pi||0,p0):p0,t).map(pubObj); }catch(e){ return []; } },objects:()=>S&&S.api?S.api.objects():[],show:A3('show'),info:()=>S?{k:S.k,n:S.n,title:strip((S.t&&(S.t.title||S.t.l))||'')}:null,direct:A3('direct'),narrate:A3('narrate'),auto:A3('auto'),view:A3('view'),highlight:A3('highlight'),focus:A3('focus'),tour:A3('tour'),step:A3('step'),state:()=>S&&S.api?S.api.state():{open:false},isOpen:()=>!!S};
 })();
 
 /* ── анимация способа к задачам тетради: № 51–67 (замена плоскостей, вращение). Тот же сценарий, что в «Теме дня»,
@@ -33450,6 +33462,69 @@ const OWN={ on:d=>{ try{ return d.course==='ng'&&localStorage.getItem('nch_own')
   set(key,sh){ try{ const o=OWN.all(); delete o[key]; o[key]=sh; const k=Object.keys(o); if(k.length>40) delete o[k[0]]; localStorage.setItem('nch_ownd',JSON.stringify(o)); }catch(e){} },
   left(key,parts){ const sh=OWN.get(key); let n=0; parts.forEach((p,i)=>(p.steps||[]).forEach((_,k)=>{ if(!sh[i+':'+(k+1)]) n++; })); return n; } };
 window.addEventListener('nch-own',()=>{ if(/^#\/ng[1-5]\/\d+/.test(location.hash)) try{ render(CUR); }catch(e){} });
+/* ── «Сначала сам» по шагам (01.01) — ВЫКЛЮЧЕНО, включается в этом браузере ссылкой ?own=1 (?own=0 — выключить; nch_self в localStorage).
+   Каждый шаг ДЗ (начерт и инжа) закрыт, пока студент не попробовал: выбрал из трёх вариантов, нажал «Сделал на листе» или прошёл помощь
+   (подсказка → половина шага → шаг). Открытые шаги — тот же nch_ownd. Тексты — GUESS.own (new/guess.js). Без режима window.OWNG нет — код плееров идёт прежним путём */
+try{ const m=/[?&]own=([01])\b/.exec(location.search); if(m) m[1]==='1'?localStorage.setItem('nch_self','1'):localStorage.removeItem('nch_self'); }catch(e){}
+OWN.self=(()=>{ try{ return localStorage.getItem('nch_self')==='1'; }catch(e){ return false; } })();
+if(OWN.self) window.OWNG=(function(){
+  /* решение помнит, чьё оно: окно 3D (TASK3D) показывает только открытые шаги, откуда бы его ни позвали */
+  if(window.DZR){ const s0=DZR.solve; DZR.solve=function(id,n){ const r=s0.apply(DZR,arguments); try{ if(r&&r.task) r.task.ownKey=id+'/'+(+n); }catch(e){} return r; }; }
+  const upto=(sh,pi,n,from)=>{ let k=from||0; while(k<n&&(k<(from||0)||sh[pi+':'+(k+1)])) k++; return k; };   /* последний открытый подряд */
+  const cut=(t,pi,part)=>{ if(!t||!t.ownKey) return part; const all=part.steps||[], k=upto(OWN.get(t.ownKey),pi||0,all.length); return k>=all.length?part:Object.assign({},part,{steps:all.slice(0,k),ownCut:1}); };
+  const css=document.createElement('style'); css.textContent=`
+  .own-g{display:grid;gap:8px;min-width:0;font:500 14px/1.35 var(--sans)}.own-g p{margin:0}.own-g [hidden]{display:none!important}
+  .own-k{font:700 12px/1.3 var(--mono);color:var(--mut)}.own-t{font:700 17px/1.25 var(--disp);overflow-wrap:anywhere}.own-l{color:var(--ink2)}
+  .own-o{display:grid;gap:6px}.own-o button,.own-r button{min-width:0;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line2,var(--line));background:var(--surf);color:var(--ink);font:500 14px/1.25 var(--sans);text-align:left;cursor:pointer;overflow-wrap:anywhere}
+  .own-o button[disabled]{cursor:default;opacity:1}.own-o button.ok{border-color:var(--grn,#1e8a4c);box-shadow:inset 0 0 0 1px var(--grn,#1e8a4c);background:rgba(30,138,76,.1)}.own-o button.no{opacity:.6}
+  .own-r{display:flex;gap:8px}.own-r button{flex:1 1 0;text-align:center;font-weight:600}.own-r button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+  .own-h{padding:8px 12px;border-left:3px solid var(--acc);background:var(--surf2);border-radius:0 10px 10px 0;color:var(--ink)}
+  .own-g.nudge{animation:ownN .45s}@keyframes ownN{25%{transform:translateX(-5px)}60%{transform:translateX(5px)}}@media(prefers-reduced-motion:reduce){.own-g.nudge{animation:none;outline:2px solid var(--acc);outline-offset:3px}}
+  .own-box{margin:0 2px 10px}.own-on #igbTt{white-space:normal;overflow:visible;display:block;-webkit-line-clamp:none}
+  /* телефон: чертёж важнее — без пояснительной строки, у начерта «помоги» справа от цели, «Сделал на листе» — внизу экрана */
+  @media(max-width:899px){.own-l:not(.say),.pl-side .own-k{display:none}.own-g{gap:6px}.pl-side .own-g{grid-template-columns:minmax(0,1fr) auto;align-items:center}.pl-side .own-g>*{grid-column:1/-1}.pl-side .own-t{grid-column:1;grid-row:1;font-size:15.5px}.pl-side .own-r{grid-column:2;grid-row:1}.pl-side .own-r button{max-width:136px;font-size:13px;padding:4px 10px}.own-o button{font-size:13.5px}}`;
+  document.head.appendChild(css);
+  const HELP=['Не знаю — помоги','Покажи половину','Покажи шаг'];
+  const Q0=t=>({goal:'Сделай следующий шаг',hint:'Посмотри, что уже построено, и продолжи от готовых точек.',what:t||'',paper:true});
+  /* q — тексты шага, lv — сколько раз попросил помощь (0…2), o.kick — «Шаг 2 из 9», o.paper — кнопка «Сделал на листе» внутри (у плеера начерта она внизу экрана) */
+  const html=(q,lv,o)=>`<div class="own-g" role="group" aria-label="Сначала сам"><i class="pl-reveal" hidden></i>${o.kick?`<p class="own-k">${o.kick}</p><p class="own-t">${q.goal}</p>`:''}
+    ${lv?`<div class="own-h" role="status">${lv>1?'<b>'+q.what+(/[.!?…]$/.test(q.what)?'':'.')+'</b> '+(o.half?'На чертеже — половина шага, дострой сам.':'Дострой сам.'):q.hint}</div>`
+      :q.o?`<p class="own-l">Что сделаешь? Выбери — или ${q.paper?'начерти на листе':'продумай сам'}.</p><div class="own-o">${q.o.map((t,i)=>`<button type="button" data-ow="${i}">${vesc(t)}</button>`).join('')}</div>`
+      :`<p class="own-l">${q.paper?'Сделай на листе, потом сверь.':'Продумай сам, потом сверь.'}</p>`}
+    <div class="own-r">${o.paper?`<button type="button" class="go" data-own="paper">${done(q)}</button>`:''}<button type="button" data-own="help">${HELP[lv===1&&!q.paper?2:lv]}</button></div></div>`;
+  const done=q=>q.paper?'Сделал на листе':'Продумал — сверить';
+  /* одно касание: выбор подсвечивает верный ход и открывает шаг; cb.open() — открыть, cb.help() — следующая ступень помощи */
+  const wire=(box,q,cb)=>{ const g=box&&box.querySelector('.own-g'); if(!g) return; let busy=false;
+    g.addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button'); if(!b||busy) return;
+      if(b.dataset.own==='paper') return cb.open(); if(b.dataset.own==='help') return cb.help(); if(b.dataset.ow==null) return;
+      busy=true; const i=+b.dataset.ow; g.querySelectorAll('[data-ow]').forEach((x,j)=>{ x.disabled=true; if(j===q.c) x.classList.add('ok'); else if(j===i) x.classList.add('no'); });
+      if(i!==q.c){ const l=g.querySelector('.own-l'); if(l){ l.textContent='Здесь иначе — верный ход зелёным.'; l.classList.add('say'); } }
+      setTimeout(cb.open,i===q.c?450:1300); }); };
+  const nudge=root=>{ const g=root&&root.querySelector('.own-g'); if(!g) return; g.classList.remove('nudge'); void g.offsetWidth; g.classList.add('nudge'); };
+  const mask=(c,q,nx,first)=>{ /* что знает Мармелад на странице: закрытый шаг — только цель и подсказка */
+    const H=q&&'<div class="hw-ladder"><details class="l1"><div>'+q.hint+'</div></details><details class="l3"><div>'+q.hint+'</div></details></div>';
+    return Object.assign({},c,{plan:[],about:''},q?{mode:'try',st:{t:q.goal,d:'',why:'',tbl:H},labels:[],nums:[],newCount:0}:{},nx?{nextT:nx.goal}:{},first?{first:first.goal}:{}); };
+  const ngQ=(key,parts,pi,k,sh)=>{ try{ if(window.GUESS&&GUESS.own) return GUESS.own.ng(parts,pi,k,sh,key+'|'+pi+'|'+k); }catch(e){ console.error(e); } return Q0((((parts[pi]||{}).steps||[])[k-1]||{}).t); };
+  /* инжа: один объект на страницу варианта; шаг 1 («Дано») открыт сразу. L — шаги [{id,t,d,i,hid,vis,mix}] сообщает плеер */
+  const ig=(key,model)=>{ const G={L:[],lv:{},key}; const sh=()=>OWN.get(key), N=()=>G.L.length;
+    G.init=L=>{ const aa=L.filter(s=>s.id==='aa').length, aa2=L.some(s=>s.id==='aa2'); G.L=L.map(s=>Object.assign({one:aa===1&&!aa2},s)); };
+    G.open=k=>k<=1||!!sh()['0:'+k]; G.top=()=>upto(sh(),0,N(),1); G.all=()=>N()>0&&G.top()>=N(); G.cap=k=>Math.min(k,G.top()+1);
+    G.q=k=>{ try{ if(window.GUESS&&GUESS.own) return GUESS.own.ig(G.L,k,IGUI.igSpec(model),key+'|'+k); }catch(e){ console.error(e); } return Q0((G.L[k-1]||{}).t); };
+    G.title=k=>G.open(k)?null:G.q(k).goal; G.half=k=>!G.open(k)&&(G.lv[k]|0)>1;
+    G.mark=k=>{ const o=sh(); o['0:'+k]=1; OWN.set(key,o); };
+    /* панель закрытого шага; show — перерисовать плеер */
+    G.panel=(box,k,half,show)=>{ G.box=box; if(G.open(k)){ box.hidden=true; box.innerHTML=''; return; } const q=G.q(k), lv=G.lv[k]|0; box.hidden=false; box.innerHTML=html(q,lv,{paper:true,half});
+      wire(box,q,{open:()=>{ G.mark(k); show(k); },help:()=>{ if(lv>1||lv===1&&!q.paper) G.mark(k); else G.lv[k]=lv+1; show(k); }}); };
+    G.nudge=t=>{ nudge(G.box); const l=t&&G.box&&G.box.querySelector('.own-l,.own-h'); if(l){ l.textContent=t; l.classList.add('say'); } };
+    G.mask=(c)=>mask(c,G.open(c.k)?null:G.q(c.k),c.k<N()&&!G.open(c.k+1)?G.q(c.k+1):null);
+    /* 3D — только построенное: −1 — ещё ничего, число — тела и отверстия с 0-го по это, null — вся деталь */
+    G.f3=()=>{ const t=G.top(), F=G.L.map((s,i)=>[s,i+1]).filter(x=>/^(feat|body|kP|kLines)$/.test(x[0].id)); if(!F.length||F.every(x=>x[1]<=t)) return F.length?null:-1;
+      const d=F.filter(x=>x[1]<=t).map(x=>x[0]); if(d.some(s=>s.id==='feat')) return d[d.length-1].i;
+      const B=F.filter(x=>x[0].id==='body'); return B.length&&B.every(x=>x[1]<=t)?IG3.features(model).filter(f=>f.kind==='add').length-1:-1; };
+    G.model=()=>{ const i=G.f3(); return i==null?model:i<0?null:IG3.partial(model,i); };
+    G.has=re=>G.L.some((s,i)=>re.test(s.id)&&i+1<=G.top());
+    return G; };
+  return {cut,html,wire,nudge,mask,ngQ,ig,done}; })();
 function dzVariant(v,d,n,extra){
   /* перед решением — предложение пройти подготовку к этому ДЗ (prep/plans.js); решение открывается одной кнопкой */
   /* копия: экрана «подготовка или решение» нет — путь и решение уже на странице задания */
@@ -33469,7 +33544,10 @@ function dzVariant(v,d,n,extra){
   const pills=mine?dzPills(d,on):`<nav class="dzx-pills" aria-label="Вариант ${n}"><a href="${base}"${on===''?' class="on"':''}>Разбор по шагам</a>${d.id==='ng3'?`<a href="${base}/sheet"${on==='sheet'?' class="on"':''}>Как на листе</a>`:''}<a href="${base}/list"${on==='list'?' class="on"':''}>Чистовик</a><a href="${base}/draft"${on==='draft'?' class="on"':''}>Черновик</a></nav>`;
   const headTop=dzTop(d,dzVarTitle(d,n),dzShareHTML(mode==='steps'&&pi?HDZ(d.id,n,DZ_PL[pi]):HDZ(d.id,n,...(mode==='steps'?[]:[extra])),d.label+', вариант '+n+' — разбор по шагам'));
   const head=dzTop(d,dzVarTitle(d,n),dzShareHTML(mode==='steps'&&pi?HDZ(d.id,n,DZ_PL[pi]):HDZ(d.id,n,...(mode==='steps'?[]:[extra])),d.label+', вариант '+n+' — разбор по шагам'))+pills+(window.METHOD?METHOD.strip(d,n):'')+condRepHTML(d,n);
-  const own=OWN.on(d), okey=d.id+'/'+n, need=own?OWN.left(okey,parts):0;
+  const gate=!!window.OWNG, own=gate||OWN.on(d), okey=d.id+'/'+n, need=own?OWN.left(okey,parts):0;
+  if(gate&&mode!=='steps'&&need){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap varwrap dzx dzx-varp',body:`${head}
+      <div class="box"><h4>Сначала построй сам</h4><p>Готовый лист откроется после решения. Осталось шагов: ${need}. На каждом хватит одного касания, а если не знаешь — помогу.</p>
+      <p><a class="btn pri" href="${base}">Строить по шагам</a></p></div>`}); dzPillsScroll(v); return meta.title+' · вариант '+n+' · сначала сам'; }
   if(own&&mode!=='steps'&&need){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap varwrap dzx dzx-varp',body:`${head}
       <div class="box"><h4>Сначала построй сам</h4><p>В твоей группе готовый лист открывается после решения: так ты увидишь, что умеешь, а что нет. Осталось шагов: ${need}. На каждом есть подсказка, и Мармелад рядом.</p>
       <p><a class="btn pri" href="${base}">Строить по шагам</a></p></div>`}); dzPillsScroll(v); return meta.title+' · вариант '+n+' · сначала сам'; }
@@ -33487,7 +33565,7 @@ function dzVariant(v,d,n,extra){
       dzLinkSet(v.querySelector('.dzx-top .dzx-share'),h,d.label+', вариант '+n+lbl+' — разбор по шагам'); };
     /* свой вариант по начерту — по умолчанию «Решаю сам» (методичка: сначала попытка, потом помощь); выбор «Смотрю» запоминается */
     const tryKey='nch_dzmode', tryM=(()=>{ if(!mine||d.course!=='ng') return undefined; try{ return (JSON.parse(localStorage.getItem(tryKey)||'{}')||{})[d.id]||'try'; }catch(e){ return 'try'; } })();
-    PLR=PLAYER.mount($('dzPl'),res.task,{backHref:HDZ(d.id),backLabel:'К заданию',afterText:'Чистовик листа',posKey:base,start:pi?'p'+(pi+1)+'s0':undefined,onPart,mode:'watch',noModes:true,own:own?{get:()=>OWN.get(okey),set:sh=>OWN.set(okey,sh)}:null,noForm:true,drag:true,luka:/^ng[1-5]$/.test(d.id)?{dz:d.id,n}:null,lean:true,foot:`<div class="pl-foot">${condRepHTML(d,n)}</div>`,
+    PLR=PLAYER.mount($('dzPl'),res.task,{backHref:HDZ(d.id),backLabel:'К заданию',afterText:'Чистовик листа',posKey:base,start:pi?'p'+(pi+1)+'s0':undefined,onPart,mode:'watch',noModes:true,own:own?{get:()=>OWN.get(okey),set:sh=>OWN.set(okey,sh),gate:gate?okey:''}:null,noForm:true,drag:true,luka:/^ng[1-5]$/.test(d.id)?{dz:d.id,n}:null,lean:true,foot:`<div class="pl-foot">${condRepHTML(d,n)}</div>`,
       onMode:m=>{ if(!mine||d.course!=='ng') return; try{ const o=JSON.parse(localStorage.getItem(tryKey)||'{}')||{}; o[d.id]=m; localStorage.setItem(tryKey,JSON.stringify(o)); }catch(e){} },onDone:()=>{ try{ location.hash=base+'/list'; }catch(e){} }}); }
   else { const sh=SHEET.ng(res,meta,mode,{bare:mode!=='draft'}), fname=d.id+'-v'+n+(mode==='draft'?'-chernovik':'-chistovik');
     v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap varwrap dzx dzx-varp',body:`${head}
@@ -33520,7 +33598,7 @@ function dzPart(v,d,n,extra){ let m=null; try{ m=d.part(n); }catch(e){ console.e
   /* копия: сверху только «Назад · вариант · Поделиться» — без вкладок и плашки методички; «Не сходится» — в самом низу */
   IGUI.partPage(v,{model:m,direct:true,head:'<div class="dzx-clean">'+dzTop(d,dzVarTitle(d,n),dzShareHTML(HDZ(d.id,n),d.label+', вариант '+n+' — разбор по шагам, 3D и лист'))+'</div>',
     crumbs:null,title:'Вариант '+n,back:[HDZ(d.id),'К заданию'],docTitle:d.label+' · вариант '+n,beta:'',
-    img:d.img?d.img(n):'',learn:!!d.learn,tb:{name:'Вариант '+n,sub:m.title||d.title,task:d.label},fig:d.label+(m.title?' · '+m.title:', вариант '+n),q:'Достроить виды и выполнить необходимые разрезы.',luka:/^ig[3-6]$/.test(d.id)?{dz:d.id,n}:null,
+    img:d.img?d.img(n):'',learn:!!d.learn,tb:{name:'Вариант '+n,sub:m.title||d.title,task:d.label},fig:d.label+(m.title?' · '+m.title:', вариант '+n),q:'Достроить виды и выполнить необходимые разрезы.',luka:/^ig[3-6]$/.test(d.id)?{dz:d.id,n}:null,gate:window.OWNG?OWNG.ig(d.id+'/'+n,m):null,
     sheet:d.id==='ig2'?null:mode=>IGS.sheet({md:m,nv:n,key:d.id+'-'+n,dims:m.dims||[]},mode),
     bottom:condRepHTML(d,n)});   /* копия: «как получается ответ» и «принято при чтении» — у Мармелада, не на странице */
   setLast({s:d.course,kind:'dz',id:d.id+'/'+n,href:HDZ(d.id,n),label:d.label+' · вариант '+n,sub:dzCourse(d.course)+' · ДЗ'});
@@ -35268,7 +35346,7 @@ function featPts(segs){ const P=[]; segs.forEach(q=>{ P.push(q.a3,q.b3); }); if(
   L.forEach(z=>{ const c=P.filter(p=>Math.abs(p[2]-z)<0.06); if(!c.length) return; c.sort((a,b)=>a[1]-b[1]); const fr=c[0], bk=c[c.length-1];
     if(fr[1]<-0.05) put(fr); if(bk[1]>0.05&&(fr[1]>-0.05||Math.abs(bk[1]+fr[1])>0.5)) put(bk); });
   return out.slice(0,4); }
-function stepsSVG(model,st,steps){
+function stepsSVG(model,st,steps,half){   /* half — «половина шага»: точки и линии связи без самих линий элемента */
   const W=900, S=420, k0=S/W, X0=20, Y0=16, TOPY=Y0+S-20, PW=2*S+2*X0, PH=TOPY+S+6, kind=st[0], sp=igSpec(model);
   const d={front0:IG3.drawing(model,'front0',W),top:IG3.drawing(model,'top',W),left0:IG3.drawing(model,'left0',W),front:IG3.drawing(model,sp.fk,W,0,sp.xb),left:IG3.drawing(model,sp.lk,W,0,sp.yb)}; if(!d.front0) return '';
   const P=(v,q,ox,oy)=>{ const t=d[v].px(q); return [ox+t[0]*k0,oy+t[1]*k0]; }, f=v=>Math.round(v*10)/10;
@@ -35302,7 +35380,7 @@ function stepsSVG(model,st,steps){
   /* вид слева по элементам: построенные раньше — чёрным, текущий — цветом */
   let view='';
   if(kind==='feat'){ const u=stepLines(model,st[3]), sw=d.left0.sw, g=(pp,cl)=>(pp.h?`<path d="${pp.h}" fill="none" stroke="${cl}" stroke-width="${f(sw*(cl==='#111'?0.45:0.65))}" stroke-dasharray="${f(2.5*d.left0.mm)} ${f(1.1*d.left0.mm)}"/>`:'')+(pp.v?`<path d="${pp.v}" fill="none" stroke="${cl}" stroke-width="${f(sw)}" stroke-linecap="round" stroke-linejoin="round"/>`:'');
-    view=`<g transform="translate(${X0+S} ${Y0}) scale(${k0})">${g(u.old,'#111')}${g(u.cur,HL)}</g>`; }
+    view=`<g transform="translate(${X0+S} ${Y0}) scale(${k0})">${g(u.old,'#111')}${half?'':g(u.cur,HL)}</g>`; }
   /* оси симметрии */
   const fa=FR([0,0,z0-6]), fb=FR([0,0,z1+6]); o+=L(fa,fb,'#111',AX,.7);
   const tc=TP([0,0,z1]), r=Math.max(b[1][0],b[1][1])+6, e=TP([r,0,z1])[0]-tc[0], noT=kind==='given'&&model.noTop; if(!noT) o+=L([tc[0]-e,tc[1]],[tc[0]+e,tc[1]],'#111',AX,.7)+L([tc[0],tc[1]-e],[tc[0],tc[1]+e],'#111',AX,.7);
@@ -35323,7 +35401,7 @@ function stepsSVG(model,st,steps){
     let old=''; steps.slice(0,steps.indexOf(st)).forEach(q=>{ if(q[0]==='topk') old+=g(topLines(model,q[3]).cur,'#111'); });
     const u=topLines(model,st[3]), pts=topPts(u.segs), n0=nBefore(); let gl='', t='';
     pts.forEach((p,i)=>{ const n=n0+i+1, A2=FR(p), A1=TP(p); gl+=L(A2,A1,AC,null,.8); t+=dot(A2,'#111')+dot(A1,HL)+lab(A2,n+'″','#111',5,-6)+lab(A1,n+'′',HL,6,14); });
-    o+=gl+`<g transform="translate(${X0} ${TOPY}) scale(${k0})">${old}${g(u.cur,HL)}</g>`+t; }
+    o+=gl+`<g transform="translate(${X0} ${TOPY}) scale(${k0})">${old}${half?'':g(u.cur,HL)}</g>`+t; }
   if(kind==='feat'){ const pts=featPts(stepLines(model,st[3]).segs); const n0=nBefore();
     const tick=(a,c)=>{ const dx=c[0]-a[0], dy=c[1]-a[1], l=Math.hypot(dx,dy)||1, nx=-dy/l*4, ny=dx/l*4; return [a,c].map(q=>L([q[0]-nx,q[1]-ny],[q[0]+nx,q[1]+ny],AC,null,1.2)).join(''); };
     let g='', t='';
@@ -35343,16 +35421,18 @@ function stepsSVG(model,st,steps){
    и возвращается после каждой перерисовки; шаг, точки и их номера — из IG4S.player (то же, что знает Мармелад: IG4S.tutor). */
 function ig4Luka(host,o){ const pic=host.querySelector('#igbPic'); if(!pic||!window.LUKA) return; let T=null;
   const P=()=>window.IG4S&&IG4S.player, st=()=>{ try{ if(!T&&P()) T=P().steps(); }catch(e){} return T&&T.steps||[]; };
-  const api={ ctx(){ const k=P()?P().current():1, S=st(), x=S[k-1]||{}, pts=x.points||[];
+  const G=o.gate||null, api={ ctx(){ const c=api.ctx0(); return G?G.mask(c):c; },
+    ctx0(){ const k=P()?P().current():1, S=st(), x=S[k-1]||{}, pts=x.points||[];
       return {k,steps:S.length,st:{t:x.title||'',d:x.short||'',why:x.more||''},labels:pts.map(p=>p.front),nums:pts.map(p=>p.n),newCount:pts.length,nextT:(S[k]||{}).title||'',first:(S[0]||{}).title||'',intro:'',
         mistakes:(()=>{ try{ const m=DZR.get('ig4').method||{}; return [].concat(m.mistakes||[]).map(x=>typeof x==='string'?x:(x.t||x.d||'')).filter(Boolean); }catch(e){ return []; } })(),
         dz:o.luka.dz,v:o.luka.n,gstep:k,has3d:!!document.querySelector('.igx-tabs [data-t="3d"]'),src:o.luka.dz+':'+o.luka.n+':'+k}; },
-    show(){ const k=P()?P().current():1, x=st()[k-1]||{}; try{ P()&&P().highlight((x.points||[]).map(p=>p.n)); }catch(e){} },
+    show(){ const k=P()?P().current():1; if(G&&!G.open(k)) return; const x=st()[k-1]||{}; try{ P()&&P().highlight((x.points||[]).map(p=>p.n)); }catch(e){} },
     open3d(oo){ const b=document.querySelector('.igx-tabs [data-t="3d"]'); if(b) b.click(); if(oo){ let i=0; const w=()=>{ if(window.IG3D&&IG3D.ready()){ if(oo.view) IG3D.view(oo.view); if(oo.tour) IG3D.tour(); } else if(i++<60) setTimeout(w,100); }; setTimeout(w,120); } },
     goGlobal(id,step){ try{ P()&&P().go(+step||1); }catch(e){} },
     origin(q){ if(!window.ORIGIN||!ORIGIN.ig) return null; const k=P()?P().current():1, md=P()&&P().model||{}, r=ORIGIN.ig(st(),q,{k,z0:((md.box||[])[0]||[])[2]});
+      if(G&&r&&r.list){ r.list=r.list.filter(x=>G.open(x.step)); if(!r.list.length) return {none:true,q}; }
       if(r&&r.list){ r.goAny=true; const x=r.list[0]; if(x&&x.step===k) setTimeout(()=>{ try{ P().highlight([parseInt(x.name,10)]); ORIGIN.igHl(pic.querySelector('svg'),x.see); }catch(e){} },120); } return r; },
-    newPoints(){ try{ return window.ORIGIN&&ORIGIN.igNew?ORIGIN.igNew(st(),P()?P().current():1):[]; }catch(e){ return []; } } };
+    newPoints(){ try{ return G&&P()&&!G.open(P().current())?[]:window.ORIGIN&&ORIGIN.igNew?ORIGIN.igNew(st(),P()?P().current():1):[]; }catch(e){ return []; } } };
   pic.addEventListener('click',e=>{ if(!window.ORIGIN||!ORIGIN.igHit||e.target.closest('.lk-b,.lk-w')) return; const sv=pic.querySelector('svg.igs-steps'); if(!sv||!sv.contains(e.target)) return;
     const ns=ORIGIN.igHit(sv,e); if(ns&&ns.length) try{ LUKA.origin(pic,api,ns[0]); }catch(err){ console.error(err); } });
   const put=()=>{ if(!pic.isConnected) return mo.disconnect(); if(!pic.querySelector('.lk-b')&&!pic.__lkOn&&pic.querySelector('svg')){ pic.__lk=api; LUKA.attach(pic,api); } };
@@ -35368,25 +35448,29 @@ function buildBlock(host,model,o){
   /* вариант ДЗ: сечение А–А — по точкам (IGS.secSteps), готовый лист — чистовик как на образце */
   const nv=+(Object.keys(window.IG_VARS||{}).find(q=>IG_VARS[q]===model)||0), hw=nv&&window.IGS;
   const ST=hw?buildSteps(model).flatMap(s=>s[0]==='sec'?IGS.secSteps(nv).map(q=>['secp',q.t,q.d,q.st]):[s]):buildSteps(model), N=ST.length; let k=1;
+  /* «Сначала сам» по шагам (?own=1, OWNG.ig): закрытый шаг — панель попытки, на чертеже — прошлый шаг или половина этого */
+  const G=o.gate||null; if(G) G.init(ST.map(s=>{ let g=[]; try{ g=s[0]==='feat'?stepLines(model,s[3]).segs:[]; }catch(e){} const hid=!!g.length&&g.every(q=>q.h), vis=!!g.length&&g.every(q=>!q.h); return {id:s[0],t:s[1],d:s[2],i:s[3],hid,vis,mix:!!g.length&&!hid&&!vis}; }));
   /* компактно, всё на одном экране телефона: сверху навигация и название шага, ниже чертёж, под ним — пояснение */
   host.innerHTML=`
    <div class="igb-ctl"><button class="igb-b" id="igbPrev" aria-label="Назад">‹</button><div class="igb-t"><small id="igbN"></small><b id="igbTt"></b></div><button class="igb-b pri" id="igbNext" aria-label="Дальше">›</button></div>
-   <div class="igb-nums" role="tablist">${Array.from({length:N},(_,i)=>`<button data-k="${i+1}" aria-label="Шаг ${i+1}"></button>`).join('')}</div>
+   <div class="igb-nums" role="tablist">${Array.from({length:N},(_,i)=>`<button data-k="${i+1}" aria-label="Шаг ${i+1}"></button>`).join('')}</div>${G?'<div class="own-box" hidden></div>':''}
    <div class="igb-pic" id="igbPic"></div>
    <p class="igb-d" id="igbD"${o.luka&&o.luka.dz?' hidden':''}></p>${o.luka&&o.luka.dz?'<div class="igb-askw"><button class="pl-ask" type="button" aria-label="Мармелад: объясни этот шаг"><i aria-hidden="true">?</i>Объясни</button></div>':''}`;
   const pic=host.querySelector('#igbPic');
   /* линии шага считаются при первом показе: заголовок меняется сразу, картинка — следующим кадром.
      Пока считается, на картинке крутилка (появляется с задержкой — на быстрых шагах её не видно) */
   let busy=false, lastSvg=null;
-  const show=()=>{ const kk=k, st=ST[kk-1];
+  const show=()=>{ if(G) k=G.cap(k); const kk=k, st=ST[kk-1];
     host.querySelector('#igbN').textContent='Шаг '+kk+' из '+N; host.querySelector('#igbTt').textContent=st[1]; host.querySelector('#igbD').textContent=o.luka?briefTxt(st[2]):st[2];
+    if(G){ const cl=!G.open(kk); host.classList.toggle('own-on',cl); if(cl){ host.querySelector('#igbN').textContent+=' · попробуй сам'; host.querySelector('#igbTt').textContent=G.title(kk); host.querySelector('#igbD').textContent=''; }
+      G.panel(host.querySelector('.own-box'),kk,/^(feat|topk)$/.test(st[0]),()=>show()); const ak=host.querySelector('.igb-askw'); if(ak) ak.hidden=cl; if(!window.GUESS&&cl) addEventListener('own-ready',()=>{ if(host.isConnected) show(); },{once:true}); }
     host.querySelectorAll('.igb-nums button').forEach(b=>{ const n=+b.dataset.k; b.classList.toggle('on',n===kk); b.classList.toggle('done',n<kk); });
     if(busy) return; busy=true;
     /* крутилка — только если шаг считается дольше 400 мс; на быстрых шагах чертёж просто сменяется, без вспышки */
     const ld=setTimeout(()=>{ if(!busy||!pic.isConnected) return; pic.classList.add('igx-ldh'); pic.insertAdjacentHTML('beforeend','<div class="igx-ld soft" role="status"><div class="igx-ld-c"><span class="igx-ld-sp" aria-hidden="true"></span><b>Строю шаг…</b></div></div>'); },400);
     frame().then(()=>{ busy=false; clearTimeout(ld); pic.classList.remove('igx-ldh'); pic.querySelectorAll(':scope>.igx-ld').forEach(x=>x.remove()); if(!pic.isConnected) return; paint(k); }); };
-  const paint=kk=>{ const st=ST[kk-1];
-    let svg=''; try{ svg=st[0]==='secp'?IGS.secFrame(nv,st[3]):st[0]==='sheet'&&hw?IGS.sheet(nv,'clean'):st[0]==='sheet'?sheetSVG(model,(o.tb||{}).name||o.title,(o.tb||{}).sub||'Построение изображений',(o.tb||{}).task||'Задание №2'):stepsSVG(model,st,ST); }catch(e){ console.error(e); }
+  const paint=kk=>{ const half=!!G&&G.half(kk)&&/^(feat|topk)$/.test(ST[kk-1][0]), st=ST[G&&!G.open(kk)&&!half?kk-2:kk-1];
+    let svg=''; try{ svg=st[0]==='secp'?IGS.secFrame(nv,st[3]):st[0]==='sheet'&&hw?IGS.sheet(nv,'clean'):st[0]==='sheet'?sheetSVG(model,(o.tb||{}).name||o.title,(o.tb||{}).sub||'Построение изображений',(o.tb||{}).task||'Задание №2'):stepsSVG(model,st,ST,half); }catch(e){ console.error(e); }
     /* 07.12: тот же чертёж, что на прошлом шаге, — не перерисовывать (раньше картинка пересобиралась и мигала) */
     if(svg&&svg===lastSvg&&pic.querySelector('svg')){ if(!hlNums.size) pic.querySelectorAll('.tu-hl').forEach(t=>t.classList.remove('tu-hl')); }
     else { lastSvg=svg; pic.innerHTML=svg||'<div class="igx-given-l">Не удалось построить на этом устройстве.</div>'; }
@@ -35395,14 +35479,15 @@ function buildBlock(host,model,o){
   /* Лука (new/luka.js): шаг ИГ — заголовок и пояснение, точки шага — номера 1″, 1′, 1‴ (как у Мармелада: tutorSteps) */
   let TS=null; const tsAt=kk=>{ try{ if(!TS) TS=tutorSteps(model,nv); }catch(e){ TS=[]; } return (TS[kk-1]||{}).points||[]; };
   const lukaApi=o.luka?{
-    ctx(){ const st=ST[k-1]||[], pts=tsAt(k); let mistakes=[];
+    ctx(){ const c=lukaApi.ctx0(); return G?G.mask(c):c; },
+    ctx0(){ const st=ST[k-1]||[], pts=tsAt(k); let mistakes=[];
       try{ const L=o.luka; if(L.dz&&window.DZR){ const d=DZR.get(L.dz), m=d&&d.method||{}; mistakes=[].concat(m.mistakes||[]).map(x=>typeof x==='string'?x:(x.t||x.d||'')).filter(Boolean); } }catch(e){}
       return {k,steps:N,st:{t:st[1]||'',d:st[2]||''},about:[model.why,model.note].filter(Boolean).join(' '),labels:pts.map(p=>p.n+'″'),nums:pts.map(p=>p.n),newCount:pts.length,nextT:k<N?((ST[k]||[])[1]||''):'',first:(ST[0]||[])[1]||'',intro:'',mistakes,
         dz:o.luka.dz,v:o.luka.n,gstep:k,has3d:!!document.querySelector('.igx-tabs [data-t="3d"]'),src:o.luka.dz?(o.luka.dz+':'+o.luka.n+':'+k):('task:'+o.luka.task+':'+k)}; },
     /* 05.12: откуда точка (new/origin.js, ORIGIN.ig) — n″, n′, n‴: по какой линии связи, какая глубина от оси */
-    origin(q){ if(!window.ORIGIN||!ORIGIN.ig) return null; tsAt(1); const r=ORIGIN.ig(TS||[],q,{k,z0:((model.box||[])[0]||[])[2],noTop:!!model.noTop}); if(r&&r.list){ r.goAny=true; const x=r.list[0]; if(x&&x.step===k) setTimeout(()=>{ try{ ORIGIN.igHl(pic.querySelector('svg'),x.see); }catch(e){} },120); } return r; },
-    newPoints(){ try{ tsAt(1); return window.ORIGIN&&ORIGIN.igNew?ORIGIN.igNew(TS||[],k):[]; }catch(e){ return []; } },
-    show(){ const nums=tsAt(k).map(p=>p.n); try{ PLAYER_IG&&PLAYER_IG.highlight(nums); }catch(e){} const s=pic.querySelector('svg'); if(s){ s.classList.remove('lk-pulse'); void s.getBoundingClientRect(); s.classList.add('lk-pulse'); setTimeout(()=>s.classList.remove('lk-pulse'),2600); } },
+    origin(q){ if(!window.ORIGIN||!ORIGIN.ig) return null; tsAt(1); const r=ORIGIN.ig(TS||[],q,{k,z0:((model.box||[])[0]||[])[2],noTop:!!model.noTop}); if(G&&r&&r.list){ r.list=r.list.filter(x=>G.open(x.step)); if(!r.list.length) return {none:true,q}; } if(r&&r.list){ r.goAny=true; const x=r.list[0]; if(x&&x.step===k) setTimeout(()=>{ try{ ORIGIN.igHl(pic.querySelector('svg'),x.see); }catch(e){} },120); } return r; },
+    newPoints(){ try{ if(G&&!G.open(k)) return []; tsAt(1); return window.ORIGIN&&ORIGIN.igNew?ORIGIN.igNew(TS||[],k):[]; }catch(e){ return []; } },
+    show(){ if(G&&!G.open(k)) return; const nums=tsAt(k).map(p=>p.n); try{ PLAYER_IG&&PLAYER_IG.highlight(nums); }catch(e){} const s=pic.querySelector('svg'); if(s){ s.classList.remove('lk-pulse'); void s.getBoundingClientRect(); s.classList.add('lk-pulse'); setTimeout(()=>s.classList.remove('lk-pulse'),2600); } },
     open3d(o){ const b=document.querySelector('.igx-tabs [data-t="3d"]'); if(b) b.click();
       if(o){ let i=0; const w=()=>{ if(window.IG3D&&IG3D.ready()){ if(o.view) IG3D.view(o.view); if(o.tour) IG3D.tour(); } else if(i++<60) setTimeout(w,100); }; setTimeout(w,120); } },
     goGlobal(id,step){ k=Math.max(1,Math.min(N,+step||1)); show(); } }:null;
@@ -35413,7 +35498,7 @@ function buildBlock(host,model,o){
   /* копия, разбор ДЗ: под чертежом только подпись шага; объяснение — Мармелад по кнопке */
   { const ab=host.querySelector('.igb-askw .pl-ask'); if(ab) ab.addEventListener('click',e=>{ e.stopPropagation(); try{ if(window.LUKA&&lukaApi) LUKA.explain(pic,lukaApi); }catch(err){ console.error(err); } }); }
   host.querySelector('#igbPrev').addEventListener('click',()=>{ k=Math.max(1,k-1); show(); });
-  host.querySelector('#igbNext').addEventListener('click',()=>{ k=Math.min(N,k+1); show(); });
+  host.querySelector('#igbNext').addEventListener('click',()=>{ if(G&&!G.open(k)) return G.nudge(); k=Math.min(N,k+1); show(); });
   /* для Мармелада: открыть шаг, текущий шаг, подсветить подписи точек n″, n′, n‴ */
   const hlNums=new Set(), hlPaint=()=>{ const s=pic.querySelector('svg'); if(!s) return; s.querySelectorAll('text').forEach(t=>{ const m=/^(\d{1,3})[″′‴]$/.exec(String(t.textContent||'').trim()); t.classList.toggle('tu-hl',!!m&&hlNums.has(+m[1])); }); };
   new MutationObserver(()=>{ if(hlNums.size) hlPaint(); }).observe(pic,{childList:true});
@@ -35568,7 +35653,10 @@ function partPage(v,o){
   const CAP={cut:'Четверть детали вырезана — видно, что внутри. Штриховка — там, где прошла секущая плоскость.',part:'Деталь целиком.',
     sec:'Наклонная секущая плоскость срезала деталь. Заштрихованная фигура — то самое сечение, которое строится на листе.'};
   let started=false, M=null, sheetDone=false, unfDone=false, stepsDone=false;
-  function tab(t){ v.querySelectorAll('.igx-tabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
+  const G=o.gate||null;
+  /* «Сначала сам»: лист и развёртка — после всех шагов, 3D — только построенное (до первого тела показывать нечего) */
+  function gateTab(t){ if(!G||t==='steps'||(t==='3d'?G.f3()!==-1:G.all())) return false; $(v,'#igSol').classList.remove('igx-3d-on'); G.nudge(t==='3d'?'Сначала представь деталь сам: 3D откроется, когда построишь тело.':'Откроется, когда пройдёшь все шаги.'); return true; }
+  function tab(t){ if(gateTab(t)) return; v.querySelectorAll('.igx-tabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
     v.querySelectorAll('#igSol [data-p]').forEach(x=>x.hidden=x.dataset.p!==t);
     if(t==='3d') start3d(); if(t==='sheet') startSheet(); if(t==='unf'&&!unfDone){ unfDone=true; later($(v,'#igUnf'),'Готовлю развёртку',['dw'],()=>mountUnfold($(v,'#igUnf'),n)); } if(t==='steps'&&!stepsDone){ stepsDone=true; later($(v,'#igBuild'),'Готовлю построение по шагам',['dw','st'],()=>buildBlock($(v,'#igBuild'),n,o)); }
     try{ sessionStorage.setItem(KEY+':t',t); }catch(e){} }
@@ -35621,16 +35709,20 @@ function partPage(v,o){
     paint();
     return {set(v){ on=v; paint(); },get on(){ return on; }};
   }
-  let m3=false;
-  function start3d(){ if(m3||!hasGL) return; m3=true; const st=$(v,'#igStage'), L=loading(st,'Собираю 3D-модель'); L.p(0,3);
+  let m3=false, m3k='';
+  /* построил ещё шаг — модель в 3D собирается заново, уже с ним */
+  function free3d(){ const st=$(v,'#igStage'); try{ const gl=M&&M.v&&M.v.gl, x=gl&&gl.getExtension('WEBGL_lose_context'); if(M&&M.v.ro) M.v.ro.disconnect(); if(x) x.loseContext(); }catch(e){} M=null; st.querySelectorAll('canvas,.igx-sp').forEach(x=>x.remove());
+    v.querySelectorAll('.igx-modes [data-m],#igSpBtn').forEach(b=>b.replaceWith(b.cloneNode(true))); }
+  const cutOk=m=>!G||(m==='part'||G.has(m==='sec'?/^(sec|secp)$/:/^(cut|cutF|cutL|secL|secV)$/));
+  function start3d(){ if(G&&m3&&M&&m3k!==String(G.f3())+cutOk('cut')){ free3d(); m3=false; } if(m3||!hasGL) return; m3=true; if(G) m3k=String(G.f3())+cutOk('cut'); const n=G&&G.model()||o.model; const st=$(v,'#igStage'), L=loading(st,'Собираю 3D-модель'); L.p(0,3);
     const go=f=>()=>{ if(!st.isConnected) return Promise.reject(0); try{ f(); }catch(e){ console.error(e); } return frame(); };   /* ушли со страницы — дальше не строим */
     frame().then(go(()=>{ IG3.prep(n); L.p(1,3); })).then(go(()=>{ IG3.prep(n,'lines'); L.p(2,3); }))
-      .then(go(()=>mount3d(st)))   /* первый кадр с разрезом — тоже под панелью */
+      .then(go(()=>mount3d(st,n)))   /* первый кадр с разрезом — тоже под панелью */
       .then(()=>{ L.p(3,3); return frame(); }).then(()=>L.done(),()=>{}); }
-  function mount3d(st){
-    M=mountViewer(st,n,{state:{cut:1},onTouch:()=>{ const h=$(v,'.igx-hint'); if(h) h.style.opacity=0; }});
+  function mount3d(st,n){
+    M=mountViewer(st,n,{state:{cut:cutOk('cut')?1:0},onTouch:()=>{ const h=$(v,'.igx-hint'); if(h) h.style.opacity=0; }});
     if(!M){ st.insertAdjacentHTML('afterbegin','<div class="igx-nogl">Не удалось запустить 3D на этом устройстве.</div>'); return; }
-    $(v,'#igMcap').textContent=CAP.cut;
+    $(v,'#igMcap').textContent=CAP.cut; if(G){ const m0=cutOk('cut')?'cut':'part'; $(v,'#igMcap').textContent=G.f3()==null?CAP[m0]:'Здесь то, что ты уже построил.'; v.querySelectorAll('.igx-modes [data-m]').forEach(x=>{ x.classList.toggle('on',x.dataset.m===m0); x.setAttribute('aria-selected',x.dataset.m===m0); }); }
     /* камера снаружи — Мармелад и Мармелад (new/luka.js): «вид сверху», «слева», «спереди», «покрути» */
     { const VW={home:{yaw:-0.62,pit:0.42,zoom:1},front:{yaw:0,pit:1e-4,zoom:1},left:{yaw:Math.PI/2,pit:1e-4,zoom:1},top:{yaw:0,pit:Math.PI/2-1e-3,zoom:1}}, MM=M;
       window.IG3D={ready:()=>!!(MM&&MM.cv&&MM.cv.isConnected),
@@ -35642,8 +35734,8 @@ function partPage(v,o){
           if(n.sec) L.push({id:'pl:cut',type:'plane',name:'секущая плоскость',step:0,kind:'fp',text:'Секущая плоскость разреза: она ⟂ π₂ — спереди видна линией, по ней деталь мысленно разрезают.'}); return L; },
         show(id){ const o=IG3D.objects().find(x=>x.id===id||x.name===id); if(!o) return null; if(o.type==='plane'){ const b=v.querySelector('.igx-modes [data-m="sec"]'); if(b) b.click(); } else IG3D.view('home'); return o; }}; }
     try{ const sp=spaceOverlay(st,M,n), tb=$(v,'#igSpBtn'); if(tb) tb.addEventListener('click',()=>{ const on=!sp.on; sp.set(on); tb.setAttribute('aria-pressed',on); tb.classList.toggle('on',on); }); }catch(e){ console.error(e); }
-    const SP=n.sec?(()=>{ const [[x1,z1],[x2,z2]]=n.sec.p, t=Math.atan2(z2-z1,x2-x1), nx=-Math.sin(t), nz=Math.cos(t); return {pl:[nx,0,nz,nx*x1+nz*z1],t}; })():null;
-    v.querySelectorAll('.igx-modes button').forEach(b=>b.addEventListener('click',()=>{ const m=b.dataset.m;
+    const SP=o.model.sec?(()=>{ const [[x1,z1],[x2,z2]]=o.model.sec.p, t=Math.atan2(z2-z1,x2-x1), nx=-Math.sin(t), nz=Math.cos(t); return {pl:[nx,0,nz,nx*x1+nz*z1],t}; })():null;
+    v.querySelectorAll('.igx-modes button').forEach(b=>b.addEventListener('click',()=>{ const m=b.dataset.m; if(!m) return; if(!cutOk(m)){ $(v,'#igMcap').textContent=(m==='sec'?'Сечение':'Разрез')+' откроется, когда построишь его на чертеже.'; return; }
       v.querySelectorAll('.igx-modes button').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-selected',x===b); });
       M.S.res=1; M.S.cut={cut:1,part:0,sec:4}[m]; M.S.pl=m==='sec'?SP.pl:[0,0,1,0]; $(v,'#igMcap').textContent=CAP[m];
       if(m==='sec') M.to({yaw:Math.PI/2-0.55,pit:Math.PI/2-SP.t-0.12,zoom:1});
@@ -39596,7 +39688,7 @@ function applyTheme(t,save){document.documentElement.dataset.theme=t;if(save)ST.
 <script src="../lk/lib/priyom.js?v=1" defer></script>
 <script src="dzbets.js?v=3" defer></script>
 <script src="think.js?v=1" defer></script>
-<script src="guess.js?v=3" defer></script>
+<script src="guess.js?v=4" defer></script>
 <script src="back.js?v=1" defer></script><!-- S4: W4 e8-back -->
 <script src="bank.js?v=1" defer></script><!-- S4: W5 e9-bank -->
 <script src="door.js?v=3" defer></script><!-- «Дверь»: лента «Твой следующий шаг» и «Что я о тебе знаю» (door.js) -->
