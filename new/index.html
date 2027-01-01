@@ -5822,7 +5822,7 @@ window.morphOuter=function(el,html){ var t=document.createElement('div'); t.inne
 <link rel="stylesheet" href="night.css?v=6"><link rel="stylesheet" href="door.css?v=2">
 <link rel="stylesheet" href="rk3tutor.css?v=21">
 <link rel="stylesheet" href="shell.css?v=4">
-<link rel="stylesheet" href="design.css?v=13">
+<link rel="stylesheet" href="design.css?v=14">
 <link rel="stylesheet" href="gem.css?v=4">
 <link rel="stylesheet" href="red.css?v=2">
 <link rel="stylesheet" href="blue.css?v=59">
@@ -31538,7 +31538,7 @@ return {open,corner};
 </script>
 
 <script src="honesty.js?v=4"></script><script src="mm/talk.js?v=3"></script><script src="mm/ways.js?v=1"></script><script src="brain.js?v=8"></script><script src="jelly.js?v=4"></script><script src="mark.js?v=1"></script><script src="mm/geo.js?v=5"></script><script src="mm/stage.js?v=8"></script><script src="mm/scene.js?v=2"></script><script src="mm/smart.js?v=3"></script><script src="mm/engine.js?v=33"></script><script src="mm/dialog.js?v=3"></script><script src="mm/mastery.js?v=2"></script><script src="mm/trainer.js?v=3"></script><script src="agent.js?v=10"></script><script src="agent-wire.js?v=8"></script><script src="shtorka-text.js?v=1"></script><script src="feedback.js?v=3"></script><script src="shtorka.js?v=5"></script><script src="ring.js?v=7"></script>
-<script src="method.js?v=11"></script><script src="student.js?v=4"></script><script src="pages.js?v=8"></script><script src="prepdz.js?v=6"></script>
+<script src="method.js?v=12"></script><script src="student.js?v=4"></script><script src="pages.js?v=8"></script><script src="prepdz.js?v=6"></script>
 <script>
 /* ═════════ РК1 · оболочка приложения ═════════
    Адреса: #/ (главная) · #/ng|ig/<вкладка>/<элемент> · #/kg · #/part · #/epure · #/about · #e3=… (ссылка на сцену эпюра)
@@ -33354,7 +33354,6 @@ function dzPills(d,on){ const m=dzMyN(d), ok=m&&DZR.has(d.id,m), ng=d.course==='
   if(ng&&ok){ L.push(['list','Чистовик',HDZ(d.id,m,'list')]); L.push(['draft','Черновик',HDZ(d.id,m,'draft')]); }
   /* 02.12: «Методичка» убрана — подготовка открывается кнопкой «Пройти подготовку» */
   if(dzChecks(d).length) L.push(['my','Сверить ответы',HDZ(d.id,'my')]);
-  if(FP_DZ[d.id]&&fpOn()) L.push(['lst','Проверь свой лист',HDZ(d.id,'lst')]);
   if(DZ_3D[d.id]) L.push(['3d','Все в 3D',HDZ(d.id,'3d')]);
   return `<nav class="dzx-pills" aria-label="${vesc(d.label)}">${L.map(([k,t,h])=>`<a href="${h}"${k===on?' class="on" aria-current="page"':''}>${t}</a>`).join('')}</nav>`; }
 const dzHasSec=(d,k)=>k==='lst'?!!FP_DZ[d.id]&&fpOn():k==='3d'?!!DZ_3D[d.id]:k==='ex'?!!d.examples:k==='my'?dzChecks(d).length>0:k==='cond'?!!(d.types||d.text||d.sheet):(k==='how'||k==='faq')&&!!d.method;
@@ -33403,7 +33402,7 @@ document.addEventListener('click',e=>{ const box=e.target.closest&&e.target.clos
       .then(()=>{ try{ localStorage.setItem('crep_'+id+'_'+n,String(Date.now())); }catch(x){} box.outerHTML=`<div class="crep"><span class="crep-ok" role="status">✓ Отправлено. Спасибо — автор поправит вариант ${n}</span></div>`; })
       .catch(x=>{ b.disabled=false; b.textContent='Отправить ещё раз'; er.innerHTML=vesc(x&&x.message&&!/fetch/i.test(x.message)?x.message:'Нет связи с сервером.')+' Или <a href="#/ask">задай вопрос</a>.'; }); } });
 /* «Проверь свой лист»: модули грузятся только здесь */
-function dzLst(v,d){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+' · проверь свой лист')+dzPills(d,'lst')+'<div id="fpHost"><p class="lead">Загружаю…</p></div>'}); dzPillsScroll(v);
+function dzLst(v,d){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+' · проверь свой лист')+'<div id="fpHost"><p class="lead">Загружаю…</p></div>'});
   const host=v.querySelector('#fpHost'), one=f=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=f; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
   let tok=''; try{ const t=localStorage.getItem('lk_tok'); try{ tok=JSON.parse(t)||t||''; }catch(x){ tok=t||''; } }catch(x){}
   (window.FP?Promise.resolve():Promise.all(['fp-ui.js?v=1','fp-task.js?v=1','fp-map.js?v=1','fp.js?v=1'].map(one))).then(()=>{ if(!host.isConnected) return; host.textContent='';

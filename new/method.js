@@ -96,6 +96,7 @@ function view(v,d,focus){
       <button type="button" class="dzp-prep" data-prepk="${d.id}"><span class="ddl-t"><i style="width:${Math.max(8,Math.round(pa.done/pa.n*100))}%"></i><em>${pa.done} из ${pa.n}</em></span><b>${pa.done?(pa.done===pa.n?'Подготовка пройдена':'Продолжить подготовку'):'Пройти подготовку'}</b></button>
       ${sol}</section>`
     :`<section class="dzp-sec dzp-only">${sol}</section>`}   <!-- копия: игровой путь (trail) убран, подготовка — картхолдер (new/prepcards.js) -->
+    ${dzHasSec(d,'lst')?`<a class="dzp-prep dzp-lst" href="${HDZ(d.id,'lst')}"><b>Проверь свой лист</b><small>Реши на бумаге — найду ошибку и покажу, чего ты не понял</small></a>`:''}
     ${chips.length?`<nav class="dzp-chips" aria-label="Решение">${chips.map(([t,h])=>`<a href="${h}">${t}</a>`).join('')}</nav>`:''}`});
   bind(v,c);
   /* рисунок задания — из колоды (dzdeck.js); на прямом заходе колода грузится позже */

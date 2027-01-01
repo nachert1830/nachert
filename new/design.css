@@ -230,6 +230,7 @@ body .nav-bot a.nv::before,body .nav-bot a.nv::after{display:none!important}
 #nd .ddl small{display:none}
 .dzp-prep{display:flex;flex-direction:column;gap:10px;width:100%;padding:14px;border:0;border-radius:22px;background:var(--surf);box-shadow:0 1px 0 var(--line);cursor:pointer;text-align:left;margin-bottom:12px}
 .dzp-prep b{font:800 18px var(--disp);color:var(--ink)}
+.dzp-lst{margin-top:12px;gap:4px;text-decoration:none}.dzp-lst small{font:400 15px/1.4 var(--sans);color:var(--mut)}
 /* без облачка над желе на главной */
 .h2 .ag-say:has(.mm-hi){display:none!important}
 

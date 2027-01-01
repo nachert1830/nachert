@@ -29,6 +29,10 @@ const CSS=`
 .fpx select{font:600 16px/1.3 var(--sans,system-ui,sans-serif);min-height:48px;width:100%;max-width:220px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line,#c9d3e0);background:var(--surf,#fff);color:inherit;margin-bottom:14px}
 .fpx-fix{border-left:3px solid var(--grn,#1f7a4f);padding:2px 0 2px 14px;margin:0 0 14px}
 .fpx-err{border-left:3px solid var(--acc,#2a5aa6);padding:2px 0 2px 14px;margin:0 0 14px;font-size:17px;line-height:1.45}
+/* экран замеров (fp-ui.js) — в том же виде */
+.fpx .fp-ui :is(button,a){display:block;width:100%;max-width:none;min-height:48px;margin:8px 0 0;padding:11px 16px;border-radius:12px;border:1.5px solid var(--line,#c9d3e0);background:var(--surf,#fff);color:var(--ink,#15161a);font:600 16px/1.35 var(--sans,system-ui,sans-serif);text-align:left}
+.fpx .fp-ui input{min-height:48px;border-radius:12px;font-size:17px}.fpx .fp-ui small{font-size:14px}
+:root[data-theme=dark] .fpx{--grn:#5fd39a}
 .fpx-back{background:none;border:0;padding:8px 0;min-height:44px;font:600 15px/1.3 var(--sans,system-ui,sans-serif);color:var(--acc,#2a5aa6);cursor:pointer}`;
 const plural=(n,a,b,c)=>{ const m=n%10, h=n%100; return n+' '+(m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c); };
 
@@ -77,7 +81,7 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
   function guess(r,w){ const c=card('Похоже, нашёл'); c.appendChild(el('p','fpx-err',r.text)); const R=el('div','fpx-row'); R.append(btn('Так и было',()=>ask(c,{a:'yes',...w,...q(),code:r.code,sure:S.sure},x=>fixed(x,r)),'pri'),btn('Нет, по-другому',()=>nums(c),'c')); c.appendChild(R); back(c); }
   /* ошибка признана: правило, потом сразу задача на эту тему */
   function fixed(r){ const c=card('Как верно'); c.appendChild(el('p','fpx-fix',r.fix)); c.appendChild(el('p','fpx-mut',(S.sure?'Ты был уверен, поэтому эту тему поставил первой. ':'')+'Проверим её на другом чертеже — это минута.'));
-    c.appendChild(btn('Решить короткую задачу',()=>task(r.topic),'pri')); if(o.partHref&&S.task){ const a=el('a','fpx-back','Посмотреть в разборе: шаг '+r.step); a.href=o.partHref(o.tasks.indexOf(S.task)); a.style.display='inline-block'; c.appendChild(a); } back(c); map(); }
+    c.appendChild(btn('Решить короткую задачу',()=>task(r.topic),'pri')); if(o.partHref&&S.task){ const a=el('a','fpx-back','Посмотреть в разборе: шаг '+r.step); a.href=o.partHref(o.tasks.indexOf(S.task)); a.style.cssText='display:block;padding-top:14px;text-decoration:none'; c.appendChild(a); } back(c); map(); }
   function task(topic){ clear(); const h=el('div','fpx-card'), H=el('div'), foot=el('div'); h.append(H,foot); stage.appendChild(h); let end=null;
     sub=root.FPTASK.mount(H,{ load:()=>call({a:'task',topic}), check:async pick=>{ const r=await call({a:'pick',topic,pick}); end=r; return {ok:r.right, why:r.text, miss:r.text}; },
       onDone:()=>{ const r=end||{}, p=el('p','fpx-mut',r.state==='ok'?'Тема закрыта: ты решил её сам и не забыл. Повторим через '+plural(r.due,'день','дня','дней')+'.':r.state==='work'?'Хорошо. Вернись через '+plural(Math.max(1,r.due),'день','дня','дней')+': если решишь снова без подсказок — тема закрыта.':'Со второй попытки — значит, ещё не твёрдо. Реши похожую.');
