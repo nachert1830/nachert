@@ -917,7 +917,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
   async function led(inp){ const r=await turn(inp); if(!o.lead||inp.lead!==true||inp.pick||inp.topic||!inp.text||!r||!r.text) return r;
     try{ const labels=ictx(inp.C,inp.k|0).labels, m=await o.lead.turn(inp,r,{labels}); r.trace=Object.assign({},r.trace,{lead:{ok:!!m.ok, move:m.move||null, why:m.why||null, first:m.first||null, fix:m.fix|0, rub:m.rub||0, ms:m.ms|0}}); if(!m.ok) return r;
       r.text=m.text; if(LV) LV.keep(String(inp.sid||'anon'),LV.F.of(inp.C).key+'|'+(inp.k|0),m.text);
-      if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.show=null; r.ui.hl=m.show.concat(UI.marks(m.text,labels)).filter((l,i,a)=>a.indexOf(l)===i).slice(0,6);
+      if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.show=null; r.ui.hl=m.show.concat(UI.marks(m.text,m.labels||labels)).filter((l,i,a)=>a.indexOf(l)===i).slice(0,6);
         r.ui.lead={move:m.move, say:m.say, fixed:!!m.fix, card:m.card>0, human:m.human};
         r.ui.ask=Object.assign({},r.ui.ask,{do:{refuse:'refuse', off:'unknown', handoff:'unknown', check:'check'}[m.move]||'build', lead:m.move}); } return r; }
     catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }

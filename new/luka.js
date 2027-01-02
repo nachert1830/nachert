@@ -310,6 +310,8 @@ function talk(text,c,best){try{const a=window.MM&&MM.stepTalk&&MM.stepTalk(text,
 function ask(text,label){if(!OPEN)return;try{OPEN.dlg&&OPEN.dlg.abort();}catch(e){}OPEN.lastText=text;OPEN.lastQ=label||text;const c=OPEN.c;
   /* «K₁ 105 71 86» — точка со своего чертежа: сверяет агент (ask/live/coords.js), а не карточка точки; без входа — прежний путь */
   /* «B взял посередине двух засечек, пойдёт?» — студент проверяет своё действие: отвечает агент, а не карточка точки */
+  /* наставник-модель включён: заготовки молчат, вопрос ведёт он; команды («шаг 5», «открой 3D») остаются мгновенными */
+  if(leads()&&agentReady(c)&&!command(text,c))return askAi(text,'pt');
   if((ptQ(text)||didQ(text)||giveQ(text))&&agentReady(c))return askAi(text,'pt');
   askLocal(text,c);}
 const PT3=/(^|[^A-Za-zА-Яа-яЁё0-9])[A-Za-zА-Яа-я]\s?[₀-₉\d]?['′″]?\s*[=:(—–-]?\s*([а-яё]{2,12}\s+){0,2}\(?\s*[−-]?\d{1,3}([.,]\d+)?\s*[;,\s]\s*[−-]?\d{1,3}([.,]\d+)?\s*[;,\s]\s*[−-]?\d{1,3}/;
@@ -384,6 +386,7 @@ function agentWhere(api){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.wher
 function agShown(a){return !!(a&&a.via==='agent'&&a.raw&&window.AG_SHOWN===a.raw);}
 /* вопрос вошедшего студента — сначала агенту на этом шаге (/turn), нет ответа или ошибка — прежний путь (Мармелад ДЗ → старшая модель) */
 const AGQ={theory:1,term:1,lib:1,learned:1,method:1,followup:1,suggest:1,clarify:1,none:1};   /* виды ответа местного движка, которые можно отдать агенту (как mm/engine.js) */
+function leads(){try{const M=window.Marmelad;return !!(M&&M.leads&&M.leads());}catch(e){return false;}}
 function agentReady(c){try{const M=window.Marmelad,W=window.AGW;if(!M||!M.canAsk||!M.here||!W||!W.site||!M.canAsk())return false;const h=M.here();return !!h&&h.t===W.site({dz:c.dz,n:c.v,task:(/^task:([^:]+):/.exec(c.src||'')||[])[1]});}catch(e){return false;}}
 async function agentFirst(c,text){if(!agentReady(c))return null;try{const h=window.Marmelad.here(),r=await window.Marmelad.ask(h,{text:(window.AG_SHOWN=null,String(text).slice(0,1500))}),t=String(r&&r.text||'').trim();
   if(t&&OPEN){if(OPEN.agA&&window.MMTALK&&MMTALK.same(t,OPEN.agA))return null;OPEN.agA=t;}   /* агент повторил прежний ответ — отвечаем иначе */

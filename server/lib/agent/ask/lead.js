@@ -77,6 +77,9 @@ function rx(raw,B,x){ const j=MD.parse(raw); if(!j) return {ok:false, why:'ну�
   const say=(Array.isArray(j.say)?j.say:[]).map(s=>String(s).replace(/[<>*_`]/g,'').trim()).filter(s=>s.length>1&&s.length<=44&&!/\d/.test(s)&&/[а-яё]/i.test(s)).slice(0,2);
   return {ok:true, move, v, text:c.text, show, say, gap:typeof j.gap==='string'&&BK.known(j.gap)?j.gap:null}; }
 
+/* подписи, которые уже есть на чертеже: из ядра, а у задач ДЗ — из записей условия и шагов ≤ k (будущий шаг не показываем) */
+const PT=/(?<![A-Za-zА-Яа-яЁё₀-₉])[A-Z][₀-₉]*[′″‴]?(?![A-Za-zа-яё₀-₉′″‴])/g;
+function labelsOf(B,own){ const S=new Set(own||[]); B.facts.filter(f=>!f.future&&!f.term).forEach(f=>f.t.replace(/([A-Z][₀-₉]*[′″‴]?)(?=[A-Z])/g,'$1 ').replace(PT,m=>{ S.add(m); return m; })); return [...S].slice(0,40); }
 /* вердикт правил: он уже проверен по координатам или записи шага */
 function verdictOf(r){ const T=r.trace||{}, a=r.ui&&r.ui.ask||{}; for(const v of [T.yn,a.yn,a.live&&a.live.v,T.measure]) if(v===true||v===false) return v; return /^Да, верно/.test(r.text)?true:/^Нет, неверно/.test(r.text)?false:null; }
 /* по координатам чертежа — тут спорить не с чем */
@@ -98,7 +101,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, timeout=o.timeout||6000,
   async function turn(inp,r,x){ const t0=now(), sid=String(inp.sid||'anon'); let rub=0, fix=0; const end=y=>Object.assign({rub, fix, ms:now()-t0},y);
     try{ if(!o.call||keep(r)) return end({ok:false, why:'отвечают правила'}); if(o.allow&&(await o.allow(inp))!==true) return end({ok:false, why:'нет согласия'}); if(o.cap&&await o.cap.mode()==='off') return end({ok:false, why:'потолок ₽'});
       const text=PII.scrub(String(inp.text).slice(0,600)), C=inp.C, k=inp.k|0, hist=histOf(sid,inp.hist), verdict=verdictOf(r), B=MD.brief(C,k,{rung:Math.max(0,r.rung|0), text});
-      const X={C, k, mode:inp.mode==='watch'?'watch':'try', text, hist, verdict, labels:x&&x.labels||[], draft:F.of(C).hot(r.text)?null:String(r.text).slice(0,500), card:await card(sid)}; X.order=order({text, hist, verdict, refuse:!!(r.ui&&r.ui.ask&&r.ui.ask.do==='refuse'), off:r.intent==='off'&&!P.STUDY.test(norm(text))&&!GOT.test(norm(text))&&!LOST.test(norm(text))});
+      const X={C, k, mode:inp.mode==='watch'?'watch':'try', text, hist, verdict, labels:labelsOf(B,x&&x.labels), draft:F.of(C).hot(r.text)?null:String(r.text).slice(0,500), card:await card(sid)}; X.order=order({text, hist, verdict, refuse:!!(r.ui&&r.ui.ask&&r.ui.ask.do==='refuse'), off:r.intent==='off'&&!P.STUDY.test(norm(text))&&!GOT.test(norm(text))&&!LOST.test(norm(text))});
       const M=prompt(B,X), go=async m=>{ let to; try{ const a=await Promise.race([GATE.within(true,()=>o.call(m,undefined,{max:900, timeout, cache:true})),new Promise((_,no)=>{ to=setTimeout(()=>no(new Error('таймаут')),timeout+200); })]); const c=+a.rub||0; rub+=c; if(c&&o.cap) await o.cap.charge(c); return a.content; }
         catch(e){ if(/таймаут|timeout/i.test(String(e&&e.message))&&o.cap&&o.lost){ rub+=o.lost; await o.cap.charge(o.lost); } throw e; } finally{ clearTimeout(to); } };
       /* рецепт → аптекарь (код) → второй врач (другой взгляд модели). Непроверенное не показываем: не успели или проверяющий не ответил — говорят правила */
@@ -110,7 +113,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, timeout=o.timeout||6000,
       if(!y.ok&&/^расчёт установил/.test(y.why)&&!sure(r)){ const t=council(C,k,X); if(t){ put(sid,hist.concat([{r:'u',t:text.slice(0,400)},{r:'a',t,m:'handoff'}])); return end({ok:true, text:t, move:'handoff', v:null, show:[], say:[], card:X.card.length, human:true, first, why:'консилиум'}); } }
       if(!y.ok) return end({ok:false, why:y.why, first}); put(sid,hist.concat([{r:'u',t:text.slice(0,400)},{r:'a',t:y.text,m:y.move}]));
       const passed=X.order.move==='check'&&hist.length&&hist[hist.length-1].m==='flip'&&y.v===true; await note(sid,y.gap,passed);
-      return end({ok:true, text:y.text, move:y.move, v:y.v, show:y.show, say:y.say, card:X.card.length, human:y.move==='handoff', first}); }
+      return end({ok:true, text:y.text, move:y.move, v:y.v, show:y.show, say:y.say, labels:X.labels, card:X.card.length, human:y.move==='handoff', first}); }
     catch(e){ return end({ok:false, why:'ошибка: '+String(e&&e.message||e).slice(0,80)}); } }
   return {turn, card, histOf}; }
-module.exports={create, order, rx, prompt, refer, verdict2:MD_, verdictOf, keep, SYS, MOVES};
+module.exports={create, order, labelsOf, rx, prompt, refer, verdict2:MD_, verdictOf, keep, SYS, MOVES};

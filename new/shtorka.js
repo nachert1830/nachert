@@ -20,6 +20,9 @@ function view(ui){
     choices:lst(ui.choices,3).filter(function(c){ return c&&typeof c.topic==='string'&&str(c.label); }).map(function(c){ return {topic:c.topic, label:str(c.label,80)}; }),
     recall:null, rate:ui.ask&&ui.ask.rate===true&&typeof ui.did==='string'?ui.did:null};
   if(ui.state==='recall'&&ui.recall&&str(ui.recall.q)) v.recall={q:str(ui.recall.q), options:lst(ui.recall.options,3).filter(function(o){ return o&&/^[abc]$/.test(o.id)&&str(o.text); }).map(function(o){ return {id:o.id, text:str(o.text,300)}; })};
+  /* наставник-модель (server/lib/agent/ask/lead.js): быстрые ответы, что подсветить на чертеже, сверка, передача человеку — только когда их прислал сервер */
+  var L=ui.lead; if(L&&typeof L==='object') v.lead={move:str(L.move,12), fixed:L.fixed===true, card:L.card===true, human:L.human===true, say:lst(L.say,2).map(function(x){ return str(x,44); }).filter(Boolean),
+    hl:lst(ui.hl,6).filter(function(x){ return typeof x==='string'&&/^[A-Za-z][₀-₉]*[′″‴]?$/.test(x); })};
   return v.text||v.buttons.length||v.choices.length||v.recall?v:null; }
 
 /* тело хода /turn по месту студента */
@@ -32,7 +35,7 @@ function create(D){ var M=D.M, now=D.now||Date.now, change=D.change||function(){
   function here(){ try{ return M.here&&M.here(); }catch(e){ return null; } }
   function take(ui){ if(!s.on) return; var v=view(ui); if(!v) return;
     if(v.offer){ if(s.pos==='closed'){ s.offer=v.offer; ch(); } return; }
-    s.log.push({who:'ag', text:v.text, buttons:v.buttons, choices:v.choices, recall:v.recall, rate:v.rate, shownAt:now()}); if(s.log.length>60) s.log.splice(0,s.log.length-60);
+    s.log.push({who:'ag', text:v.text, buttons:v.buttons, choices:v.choices, recall:v.recall, rate:v.rate, lead:v.lead||null, shownAt:now()}); if(s.log.length>60) s.log.splice(0,s.log.length-60);
     s.offer=null; if(v.open&&s.pos==='closed'){ s.pos='half'; s.openedAt=now(); }   /* агент открывает сам не больше чем наполовину */
     ch(); }
   function run(pr){ s.busy=true; s.err=false; ch();
@@ -83,7 +86,18 @@ function start(){ if(!root.Marmelad) return; var one=!!root.ONE_AGENT;
   C.init().then(function(on){ if(!on) return; R=C; if(!one) build(); if(one) drawOne(C.state()); else draw(C.state()); }); }
 function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 var ONE={off:null, busy:false, err:false, obs:null, wait:0};
-function oneHTML(m,s){ var h='<p>'+esc(m.text)+'</p>', b=[];
+/* подписи из ответа — живые: касание мигает этой точкой на чертеже */
+function pts(text,hl){ var h=esc(text); if(!hl.length) return h; var L=hl.slice().sort(function(a,b){ return b.length-a.length; }), re;
+  try{ re=new RegExp('(^|[^A-Za-zА-Яа-яЁё0-9₀-₉′″‴])('+L.join('|')+')(?![A-Za-zА-Яа-яЁё0-9₀-₉′″‴;])','g'); }catch(e){ return h; }
+  return h.replace(re,function(_,a,l){ return a+'<button type="button" class="ld-pt" data-ld-pt="'+l+'" aria-label="Показать '+l+' на чертеже">'+l+'</button>'; }); }
+function svgNow(){ var a=d.querySelectorAll('.pl-paper svg.dwg,.pl-paper svg,.igb-pic svg'); for(var i=0;i<a.length;i++){ var b=a[i].getBoundingClientRect(); if(b.width>40&&b.bottom>0&&b.top<root.innerHeight) return a[i]; } return a[0]||null; }
+function flash(L){ try{ var v=svgNow(); if(v&&root.ORIGIN&&ORIGIN.hl) ORIGIN.hl(v,L); }catch(e){} }
+function leadHTML(m){ var L=m.lead, h='<p class="ld-t">'+pts(m.text,L.hl)+'</p>';
+  if(L.human||/^(explain|near|check)$/.test(L.move)) h+='<p class="ld-ok">'+esc(t(L.human?'leadHuman':L.fixed?'leadFixed':'leadOk'))+(L.card?' · '+esc(t('leadCard')):'')+'</p>';
+  var b=L.say.map(function(x){ return '<button type="button" class="rk3t-ch" data-ld-say="'+esc(x)+'">'+esc(x)+'</button>'; });
+  if(L.human) b.push('<a class="rk3t-a pri" href="#/ask">'+esc(t('leadAsk'))+'</a>');
+  return h+(b.length?'<div class="rk3t-acts">'+b.join('')+'</div>':''); }
+function oneHTML(m,s){ if(m.lead) return leadHTML(m); var h='<p>'+esc(m.text)+'</p>', b=[];
   if(m.recall){ h+='<p><b>'+esc(t('recallTitle'))+'.</b> '+esc(m.recall.q)+'</p>'; m.recall.options.forEach(function(o){ b.push('<button type="button" class="rk3t-a" data-sht-pick="'+esc(o.id)+'">'+esc(o.text)+'</button>'); }); }
   if(m.choices.length){ h+='<p>'+esc(t('clarify'))+'</p>'; m.choices.forEach(function(c){ b.push('<button type="button" class="rk3t-a" data-sht-topic="'+esc(c.topic)+'">'+esc(c.label)+'</button>'); }); }
   m.buttons.forEach(function(x){ b.push('<button type="button" class="rk3t-a" data-sht-act="'+esc(x.act)+'">'+esc(x.label)+'</button>'); });
@@ -94,6 +108,8 @@ function oneHTML(m,s){ var h='<p>'+esc(m.text)+'</p>', b=[];
 function oneBind(el){ function on(sel,f){ el.querySelectorAll(sel).forEach(function(b){ b.addEventListener('click',function(){ f(b); }); }); }
   on('[data-sht-act]',function(b){ R.act(b.getAttribute('data-sht-act')); }); on('[data-sht-topic]',function(b){ R.topic(b.getAttribute('data-sht-topic')); });
   on('[data-sht-pick]',function(b){ R.pick(b.getAttribute('data-sht-pick')); }); on('[data-sht-rate]',function(b){ R.rate(b.getAttribute('data-sht-rate')==='1'); });
+  on('[data-ld-pt]',function(b){ flash([b.getAttribute('data-ld-pt')]); });
+  on('[data-ld-say]',function(b){ var q=b.getAttribute('data-ld-say'); if(R.state().busy) return; try{ root.RK3T.lk({q:q, pend:1}); }catch(e){} R.send(q); });
   var cb=el.querySelector('[data-sht-cons]'); if(cb) cb.addEventListener('change',function(){ R.agree(cb.checked); }); }
 /* окно Мармелада закрыли — шторка тоже закрыта (позиция и время открытия — в события агента, как у своей панели) */
 function oneWatch(s){ if(s.pos==='closed'||ONE.obs) return; var w=d.querySelector('section.rk3t'); if(!w||!root.MutationObserver) return;
@@ -104,7 +120,7 @@ function drawOne(s){ if(!oneOk()){ oneWait(); return; } var K=root.RK3T;
     if(s.offer&&s.pos==='closed'&&ONE.off!==s.offer){ ONE.off=s.offer; var o=s.offer;
       if(root.TUTORGLOW&&TUTORGLOW.glow) TUTORGLOW.glow({id:'sht:'+String(o.mo||''), text:o.text, go:t('offerGo'), no:t('offerNo'), onGo:function(){ R.open('offer'); }, onNo:function(){ R.dismiss(); }}); }
     if(s.busy&&!ONE.busy) K.lk({pend:1}); ONE.busy=s.busy;
-    s.log.forEach(function(m){ if(m.who!=='ag'||m.one) return; m.one=1; K.lk({h:oneHTML(m,s), hs:'<p>'+esc(m.text)+'</p>', bind:oneBind}); ONE.last=m.text; root.AG_SHOWN=m.text; });   /* ответ уже в окне: тот, кто спрашивал (luka.js), второй раз его не печатает */
+    s.log.forEach(function(m){ if(m.who!=='ag'||m.one) return; m.one=1; K.lk({h:oneHTML(m,s), hs:'<p>'+esc(m.text)+'</p>', bind:oneBind}); ONE.last=m.text; root.AG_SHOWN=m.text; if(m.lead&&m.lead.hl.length) setTimeout(function(){ flash(m.lead.hl); },350); });   /* ответ уже в окне: тот, кто спрашивал (luka.js), второй раз его не печатает */
     if(s.err&&!s.busy&&!ONE.err) K.lk({h:'<p>'+esc(t('failed'))+'</p>'}); ONE.err=s.err&&!s.busy;
     oneWatch(s);
   }catch(e){} }

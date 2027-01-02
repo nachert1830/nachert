@@ -435,7 +435,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
     let xfer=null; if(EFF.transfer&&!await inRk(sid)){ try{   /* режим РК преподавателя — пробу не предлагаем */ const t=now(), p=await EF_().offer(deps.store,sid,{now:t, events:()=>get().learner.events(sid,null,null,{since:t-40*DAY})});
         if(p){ await touch(sid,{t:p.t, seed:p.seed}); xfer={t:p.t, seed:p.seed, text:EF_().TEXT}; } }catch(e){} }
     const hush=HP&&on?await HP.hush(sid):0;
-    return json(200,Object.assign({out:a.out?1:0, agent:on?1:0, bridge:a.bridge?1:0},a.ask&&on?{ask:1}:{},HP&&on?{help:1}:{},hush?{hush}:{},xfer?{xfer}:{})); };
+    return json(200,Object.assign({out:a.out?1:0, agent:on?1:0, bridge:a.bridge?1:0},a.ask&&on?{ask:1}:{},/* новый наставник (ask/lead.js) — тем же условием, что и ход */ a.ask&&on&&a.askMind==='haiku'&&fc&&S.user.role==='admin'?{lead:1}:{},HP&&on?{help:1}:{},hush?{hush}:{},xfer?{xfer}:{})); };
 
   /* мост лаборатория → ученик (bridge/): только при AGENT_BRIDGE и только с согласия ученика; ошибки моста → 400 / 409 */
   /* право на забвение (152-ФЗ): ученик стирает всё, что агент хранит о нём (privacy/forget); статистика многих учеников — без sid */

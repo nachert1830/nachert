@@ -66,8 +66,9 @@ function create(D){ D=D||{};
   /* конфиг: один раз; без входа — даже не спрашиваем. Сервер не ответил (холодный старт, метро) — спросим ещё, но не чаще раза в минуту */
   /* cfg.own — «сначала сам»: группа преподавателя (server/lib/teacher). Помнится на устройстве, страница ДЗ узнаёт о смене событием */
   function ownSet(on){ try{ var was=localStorage.getItem('nch_own')==='1'; if(was===!!on) return; if(on) localStorage.setItem('nch_own','1'); else localStorage.removeItem('nch_own'); window.dispatchEvent(new Event('nch-own')); }catch(e){} }
+  var TALK={t:null, L:[]};
   function conf(){ if(cfg&&cfg.ok===0&&Date.now()-cfgAt>6e4) cfg=cfgP=null; if(cfg) return Promise.resolve(cfg); if(cfgP) return cfgP; if(!base()) return Promise.resolve({out:0, agent:0, bridge:0, ask:0});
-    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfgAt=Date.now(); ownSet(d&&d.own===1); cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0, xfer:xferOf(d.xfer), help:d.help===1&&d.agent===1&&d.out===1?1:0, hush:num(d.hush)?d.hush:0}:{out:0, agent:0, ok:0, bridge:0, ask:0, xfer:null, help:0, hush:0}; return cfg; });
+    cfgP=req('GET','/api/agent/cfg').then(function(d){ cfgAt=Date.now(); ownSet(d&&d.own===1); cfg=d&&typeof d==='object'?{out:d.out===1?1:0, agent:d.agent===1?1:0, ok:1, bridge:d.bridge===1?1:0, ask:d.ask===1&&d.agent===1?1:0, lead:d.lead===1&&d.ask===1&&d.agent===1?1:0, xfer:xferOf(d.xfer), help:d.help===1&&d.agent===1&&d.out===1?1:0, hush:num(d.hush)?d.hush:0}:{out:0, agent:0, ok:0, bridge:0, ask:0, xfer:null, help:0, hush:0}; return cfg; });
     return cfgP; }
   /* помощь у шага (agent-help.js): где студент, исход, предложение сервера; включена — предложение показывает она одна */
   function toHelp(type,x){ if(D.help) conf().then(function(c){ if(c.help===1) D.help(type,x,c); }); }
@@ -112,6 +113,9 @@ function create(D){ D=D||{};
           ev('ag_ask',p,{src:top&&!text?'btn':q.src==='voice'?'voice':'text', n:text?text.length:undefined, tp:top||undefined});
           var b={task:{id:p.t, seed:p.seed}, k:p.k, mode:p.mode==='watch'?'watch':'try'}; if(p.hard===true) b.task.hard=true;
           if(text) b.text=text; if(top) b.topic=top; if(typeof q.where==='string') b.where=q.where.slice(0,48); if(q.attempted===true) b.attempted=true;
+          /* разговор с наставником-моделью: последние реплики этой задачи шлёт страница — память сервера между ходами не гарантирована */
+          if(c.lead===1&&text){ if(TALK.t!==p.t){ TALK.t=p.t; TALK.L=[]; } if(TALK.L.length) b.hist=TALK.L.slice(-8);
+            return M.turn(b).then(function(r){ var x=r&&r.ui, t=x&&typeof x.text==='string'?x.text.trim():''; if(t&&TALK.t===p.t){ TALK.L.push({r:'u',t:text.slice(0,400)},{r:'a',t:t.slice(0,400),m:x.lead&&x.lead.move||null}); if(TALK.L.length>8) TALK.L.splice(0,TALK.L.length-8); } return r; }); }
           return M.turn(b); }); }
       return ev('ag_ask',p,{src:src==='voice'||src==='btn'?src:'text', n:Number.isInteger(n)&&n>=1?Math.min(n,1500):undefined, tp:typeof tp==='string'?tp:undefined}); },
     /* где студент сейчас: следующий /ev несёт at, сервер отвечает ui (предложение в один из 4 моментов или тишина) */
@@ -120,6 +124,8 @@ function create(D){ D=D||{};
       here={t:p.t, seed:p.seed, k:p.k, hard:p.hard===true, mode:p.mode==='watch'?'watch':'try'}; issue(here); plan(); toHelp('where',M.here()); return 1; },
     /* AGENT_ASK (T6): принимает ли шторка свободные вопросы — синхронно по уже полученному конфигу (до ответа /cfg — false, конфиг спрашивается) */
     probe:function(){ return conf().then(function(c){ return c.xfer?{t:c.xfer.t, seed:c.xfer.seed, text:c.xfer.text}:null; }); },   /* проба «реши сам» недели или null; исход уходит обычным res с этим seed */
+    /* наставник-модель ведёт разговор сам: любой вопрос у шага идёт ему, а не заготовкам (new/luka.js) */
+    leads:function(){ return !!cfg&&cfg.lead===1; },
     canAsk:function(){ if(!cfg){ conf(); return false; } return cfg.ask===1; },
     /* где студент сейчас (последний where) — для старого чата: вопрос по задаче уходит в шторку */
     here:function(){ return here?{t:here.t, seed:here.seed, k:here.k, hard:here.hard, mode:here.mode}:null; },
