@@ -187,7 +187,7 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
   const GT=()=>require('../llm-gate'), mindOk=async x=>GT().foreignAllowed({env:a.mindGate, path:'tutor', consent:{path:x.aiOk===true, bridge:GT().bridgeNeeded(a.mindGate)?await GT().bridge(store,x.sid):false}});
   const mkMind=ms=>{ if(!a.askMind||!ms) return null; const hk=a.askMind==='haiku', call=hk?fc:a.askMind==='planner'?ms.planner:ms.mk?ms.mk(a.askMind):null; return call?require('./ask/live/mind').create({call, timeout:hk?a.foreign.timeout||6000:a.askTimeout, allow:hk?mindOk:null, lost:hk?0.1:0, cap:require('./runtime/rubcap').create({store, now, cap:a.mindRub||30, key:'agrubmind'})}):null; };
   /* наставник-модель (ask/lead.js): только Haiku и то же согласие, свой счёт внутри потолка AGENT_MIND_RUB */
-  const mkLead=()=>a.askMind==='haiku'&&fc?require('./ask/lead').create({call:fc, allow:mindOk, store, now, timeout:a.foreign.timeout||6000, lost:0.1, keepOk:sid=>BR_().consented(store,sid), cap:require('./runtime/rubcap').create({store, now, cap:a.mindRub||30, key:'agrubmind'})}):null;
+  const mkLead=()=>a.askMind==='haiku'&&fc?require('./ask/lead').create({call:fc, allow:mindOk, store, now, timeout:Math.max(8000,a.foreign.timeout||0), budget:12000, lost:0.1, keepOk:sid=>BR_().consented(store,sid), cap:require('./runtime/rubcap').create({store, now, cap:a.mindRub||30, key:'agrubmind'})}):null;
   const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), cptStrict:!!a.cptStrict, kfacts:a.kfacts!==false, intent:INX||(INX=mkIn(ms)), mind:mkMind(ms), lead:mkLead()}):null;
   let INX=null;
   const ask=mkAsk(rt,model,sw,models);
