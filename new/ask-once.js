@@ -71,7 +71,7 @@ function card(question,br){ return new Promise(done=>{
   const back=el('div','ao-back'), box=el('div','ao'), was=document.activeElement;
   box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-labelledby','aoT'); box.tabIndex=-1;
   const h=el('h2',null,'Отвечает модель Claude'); h.id='aoT'; box.appendChild(h);
-  box.appendChild(el('p',null,'Это зарубежная модель (Anthropic). Ей уходят твой вопрос, последние реплики и условие с шагом задачи — без имени, почты и группы. Фото листа — только если отправишь его сам. Изменить можно в профиле.'));
+  box.appendChild(el('p',null,'Это зарубежная модель (Anthropic). Ей уходят твой вопрос, последние реплики разговора, условие и шаг задачи и то, что тебе раньше не давалось (шаги и темы), — без имени, почты и группы. Фото листа — только если отправишь его сам. Изменить можно в профиле.'));
   if(question) box.appendChild(el('p','ao-q','Твой вопрос «'+String(question).slice(0,140)+(String(question).length>140?'…':'')+'» отправлю сразу после ответа.'));
   let cb=null;
   if(br){ const l=el('label','ao-br'); cb=el('input'); cb.type='checkbox'; cb.setAttribute('data-ao-bridge',''); l.appendChild(cb);
