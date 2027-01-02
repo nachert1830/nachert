@@ -1,5 +1,6 @@
 /* «Мои пробелы»: темы, которые студент не понял, и повторение по дням. Чистая логика без хранилища.
-   Строка студента: {topics:{тема:{gaps, sure, ok, due, at, seed, n, miss}}, v}.
+   Строка студента: {topics:{тема:{gaps, sure, ok, due, at, seed, n, miss, log}}, v}.
+     log — последние события темы [[время, код]]: 1 пробел появился, 0 тема закрыта, 2 верный ответ; по нему outbreak.js видит «за 14 дней».
      gap(row, topic, {sure, t})       — ошибка в ДЗ подтверждена студентом: тема открыта (sure — был уверен и ошибся: скрытый пробел, он важнее);
      issue(row, topic, {seed, t})     — выдана короткая задача; result(row, topic, ok, t) — ответ: засчитывается только первая попытка;
      items(row, t)                    — список для экрана: сначала пробелы, где был уверен.
@@ -26,13 +27,14 @@ const TOPICS={
 const known=t=>Object.prototype.hasOwnProperty.call(TOPICS,t);
 const at=(row,t)=>{ const o=row.topics||(row.topics={}); return o[t]||(o[t]={gaps:0,sure:0,ok:0,due:0,at:0,n:0}); };
 
-function gap(row,topic,o){ const x=at(row,topic); x.gaps++; x.sure=o.sure?1:0; x.ok=0; x.due=o.t; x.at=o.t; delete x.seed; return row; }
+const note=(x,t,code)=>{ x.log=(x.log||[]).concat([[t,code]]).slice(-12); };
+function gap(row,topic,o){ const x=at(row,topic); note(x,o.t,1); x.gaps++; x.sure=o.sure?1:0; x.ok=0; x.due=o.t; x.at=o.t; delete x.seed; return row; }
 function issue(row,topic,o){ const x=at(row,topic); if(x.seed==null){ x.seed=o.seed; x.n++; x.miss=0; } return x.seed; }
 /* → {first — была ли это первая попытка, state} */
 function result(row,topic,ok,t){ const x=at(row,topic); if(x.seed==null) return null; const first=!x.miss;
-  if(!ok){ x.miss=(x.miss|0)+1; if(first){ x.ok=0; x.due=t; } if(x.miss>1) delete x.seed; return {first, state:state(x)}; }
+  if(!ok){ x.miss=(x.miss|0)+1; if(first){ x.ok=0; x.due=t; note(x,t,1); } if(x.miss>1) delete x.seed; return {first, state:state(x)}; }
   delete x.seed; x.miss=0;
-  if(first){ if(!x.ok||t-(x.okAt||0)>=GAP_MS){ x.ok++; x.okAt=t; } x.due=t+STEP[Math.min(x.ok,STEP.length)-1]*DAY; x.at=t; if(x.ok>1) x.sure=0; }
+  if(first){ if(!x.ok||t-(x.okAt||0)>=GAP_MS){ x.ok++; x.okAt=t; } x.due=t+STEP[Math.min(x.ok,STEP.length)-1]*DAY; x.at=t; if(x.ok>1) x.sure=0; note(x,t,state(x)==='ok'?0:2); }
   return {first, state:state(x)}; }
 /* проверка за 5 минут: по одной задаче на тему, одна попытка. once — мимо (или «не знаю») сразу закрывает задачу и открывает пробел */
 function once(row,topic,ok,t){ const r=result(row,topic,ok,t), x=at(row,topic); if(r&&!ok){ delete x.seed; x.miss=1; x.sure=0; x.due=t; } return r; }

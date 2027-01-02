@@ -26,6 +26,10 @@ a{color:var(--blue)} h1{font-size:26px;line-height:1.2;margin:10px 0 6px} h2{fon
 input[type=text],input[type=number],input[type=datetime-local],select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:15px var(--sans);max-width:100%}
 label.cons{display:flex;gap:10px;align-items:flex-start;margin:12px 0} label.cons input{width:22px;height:22px;flex:none;margin-top:2px}
 ul{padding-left:20px;margin:6px 0} li{margin:4px 0}
+.fpo-t{margin:0;font-size:18px;line-height:1.4;font-weight:700} .fpo .btn{margin-top:10px} .fpo p.mut{margin:6px 0 0;font-size:14px}
+.fpo-q{margin:12px 0 8px} .fpo-d{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden} .fpo-d svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+@font-face{font-family:'NchGost';font-display:swap;src:url(../../fonts/osifont-italic.woff2) format('woff2')}
+@font-face{font-family:'NchSerif';font-style:italic;font-display:swap;src:url(../../fonts/liberation-serif-italic.woff2) format('woff2')}
 .code{font:700 22px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em}
 .hid{color:var(--mut);font-style:italic;font-size:14px}
 .sem h3{margin-top:0} .sem p{margin:6px 0} .sem a{display:inline-flex;align-items:center;min-height:44px}
@@ -336,11 +340,11 @@ function teacher(){ if(!tok()) return needLogin();
     view('<h1>Панель преподавателя</h1><p class="lead">Сводка — только числа по группе (ячейка, где меньше '+m.k+' студентов, скрыта). Поимённо — только студенты, которые сами это разрешили. Каждый просмотр и сообщение записываются в журнал доступа.</p>'
       +'<div class="card"><div class="row">'+(gs.length?'<select id="gsel" aria-label="Группа">'+gs.map(function(g){ return '<option value="'+esc(g.gid)+'"'+(g.gid===CUR?' selected':'')+'>'+esc(g.name)+(g.unread?' ('+g.unread+')':'')+'</option>'; }).join('')+'</select>':'<span class="mut">Групп пока нет.</span>')
       +'<input type="text" id="gname" aria-label="Название новой группы" placeholder="Новая группа, напр. ИУ7-11Б" maxlength="60"><button class="btn" id="gnew">Создать код</button></div><div id="gmsg" role="status"></div></div>'
-      +'<div id="ginfo"></div><div class="tabs" role="tablist" aria-label="Раздел группы" id="tabs"></div><div role="tabpanel" id="panel" tabindex="0"></div>');
+      +'<div id="fpo"></div><div id="ginfo"></div><div class="tabs" role="tablist" aria-label="Раздел группы" id="tabs"></div><div role="tabpanel" id="panel" tabindex="0"></div>');
     document.getElementById('gnew').onclick=function(){ var n=document.getElementById('gname').value.trim();
       if(!n){ document.getElementById('gmsg').textContent='Укажите название группы.'; return; }
       req('POST','/api/teacher/groups',{name:n}).then(function(r){ CUR=r.group.gid; teacher(); }).catch(function(e){ oops('gmsg',e); }); };
-    var sel=document.getElementById('gsel'); if(sel) sel.onchange=function(){ CUR=sel.value; RO=null; groupInfo(); tabs(); show(); };
+    var sel=document.getElementById('gsel'); if(sel) sel.onchange=function(){ CUR=sel.value; RO=null; document.getElementById('fpo').innerHTML=''; groupInfo(); tabs(); show(); };
     if(CUR){ groupInfo(); tabs(); show(); }
   }).catch(fail); }
 function grp(){ return ((ME&&ME.groups)||[]).filter(function(g){ return g.gid===CUR; })[0]; }
@@ -392,7 +396,20 @@ function loading(){
   return el;
 }
 function loadPanel(restoreWeek){ var el=loading();
-  req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK)).then(function(p){ if(!el.isConnected) return; el.innerHTML=render(p); bindPanel(p); if(restoreWeek) document.getElementById('days').focus(); }).catch(function(e){ retry(el,e,loadPanel); }); }
+  req('GET','/api/teacher/panel?gid='+encodeURIComponent(CUR)+'&week='+encodeURIComponent(WEEK)).then(function(p){ if(!el.isConnected) return; fpo(p.fp); el.innerHTML=render(p); bindPanel(p); if(restoreWeek) document.getElementById('days').focus(); }).catch(function(e){ retry(el,e,loadPanel); }); }
+/* «вспышка» (server/lib/agent/fp/outbreak): одна фраза сверху и задача для доски. Блока в ответе нет — ничего не пишем */
+function fpo(f){ var box=document.getElementById('fpo'); if(!box) return; if(!f){ box.innerHTML=''; return; }
+  var o=f.outbreak;
+  if(!o){ var why={none:'Вспышки нет: ни одна тема не даётся сразу многим.',few:'Пока мало данных, чтобы заметить общую трудность.'}[f.state]||'Общую трудность сейчас не показываем: по числам можно было бы узнать отдельного студента.';
+    box.innerHTML='<div class="card fpo"><p class="mut" style="margin:0">'+esc(why)+'</p></div>'; return; }
+  var old=document.getElementById('fpo-more'), open=old&&!old.hidden&&box.getAttribute('data-k')===o.topic+o.n+o.of; if(open) return;
+  box.setAttribute('data-k',o.topic+o.n+o.of);
+  var x=o.example, h='<div class="card fpo"><p class="fpo-t">На паре стоит '+(+o.minutes)+' минут уделить теме «'+esc(o.title)+'»: она не даётся '+(+o.n)+' из '+(+o.of)+'.</p>'
+    +(o.trend?'<p class="mut">По сравнению с прошлыми двумя неделями: '+esc(o.trend)+'.</p>':'');
+  if(x) h+='<button type="button" class="btn pri" id="fpo-b" aria-expanded="false" aria-controls="fpo-more">Показать задачу для доски</button><div id="fpo-more" hidden><p class="fpo-q">'+esc(x.text)+'</p><div class="fpo-d">'+x.svg+'</div>'
+    +'<ul>'+x.options.map(function(v){ return '<li>'+esc(v.label)+'</li>'; }).join('')+'</ul><details><summary>Ответ для преподавателя</summary><p><b>'+esc(x.answer.label)+'.</b> '+esc(x.why)+'</p></details></div>';
+  box.innerHTML=h+'</div>';
+  var b=document.getElementById('fpo-b'); if(b) b.onclick=function(){ var m=document.getElementById('fpo-more'); m.hidden=!m.hidden; b.setAttribute('aria-expanded',String(!m.hidden)); b.textContent=m.hidden?'Показать задачу для доски':'Скрыть задачу'; }; }
 function render(p){ var h='<div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="mut">Неделя <select id="days">'
     +weeksSince(p).map(function(w){ return '<option value="'+esc(w)+'"'+(w===p.week?' selected':'')+'>с '+esc(w.slice(8,10)+'.'+w.slice(5,7)+'.'+w.slice(0,4))+'</option>'; }).join('')+'</select></label></div>'
     +'<button class="btn" id="printWeek">Распечатать неделю</button><button class="btn" id="csv">Скачать CSV</button></div><div id="csvmsg" role="status"></div>';

@@ -108,6 +108,9 @@ test('Ответы всех маршрутов страницы совпадаю
       await c.store.put('lab',{id:who+'-'+j,lid,ts:ev+j,t:'ng3:1',...row});
   }
   c.clock.t=Date.parse('2026-10-27T10:00:00Z');
+  /* «вспышка» в ответе панели есть, только когда у группы есть пробелы */
+  for(const m of await c.store.scan('ag_ix',x=>String(x.h).startsWith('tgm|')))
+    await c.store.put('ag_ix',{h:'fp|'+m.uid,r:'0',v:1,topics:{'rasst-zameny':{gaps:1,sure:0,ok:0,at:ev,due:ev,n:0}}});
   await c.call('POST','/api/group/msg',{text:'Вопрос',ctx:{kind:'dz',dz:'ng3',step:4,of:7}},{as:'s1'});
   const gid=g.gid;
   await compare('GET','/api/teacher/me');
