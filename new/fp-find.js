@@ -4,12 +4,12 @@
   function attempt(index, wrong, count, previous) {
     const tries = previous + 1;
     if (index === wrong) return {tries, found:true};
-    const half = wrong < Math.ceil(count / 2) ? 'первой' : 'второй';
+    const half = (typeof wrong === 'number' ? wrong < Math.ceil(count / 2) : wrong.half === 1) ? 'первой' : 'второй';
     const hint = tries >= 2 && count > 1 ? ' Ищи в ' + half + ' половине.' : '';
     return {tries, found:false, hint, text:'Не здесь, ищи дальше.' + hint};
   }
 
-  /* steps из show(); ответ — либо check(i) → {ok,wrong,why,rule} (можно промис), либо сразу wrong/why/rule */
+  /* steps из show(); ответ — либо check(i) → {ok,why,rule} или {ok:false, half:1|2 — в какой половине искать} (можно промис), либо сразу wrong/why/rule */
   function mount(host, {title, steps, wrong, why, rule, check, onDone}) {
     const root = document.createElement('section');
     root.className = 'fp-find';
@@ -74,7 +74,7 @@
         if (gone) return;
         if (!answer) { status.textContent = 'Не получилось проверить. Нажми ещё раз.'; return; }
       }
-      const result = attempt(at, answer.ok ? at : answer.wrong, steps.length, tries);
+      const result = attempt(at, answer.ok ? at : answer.half ? {half:answer.half} : answer.wrong, steps.length, tries);
       tries = result.tries;
       if (!result.found) {
         hint = result.hint;

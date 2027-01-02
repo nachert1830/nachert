@@ -8,12 +8,15 @@
                       {a:'ask', dz, task, n, i} · {a:'tell', …, i, pick, hazy?} → вопросы «расскажи, как делал» (look.js); потом {a:'yes', via:'tell', code}
                       {a:'where', dz, task, n, ans:[[id,1|0|-1]]}   → следующее место для проверки на листе или найденный шаг (where.js); потом {a:'yes', via:'where', ans}
                       {a:'self', dz, n} → {d, items} — «А если подвинуть точку?»: три вопроса по своему варианту (self.js), каждый день другие; {a:'selfck', dz, n, d, ans:[id]} → {right, why, topic}
+                      {a:'find', dz, topic?} → {topic, s, title, steps} — «Найди ошибку» в чужом решении (find.js); {a:'findck', topic, s, i} → {right, why?, rule?, half?}: до верного ответа номера шага нет
                       {a:'no'}                                      → версия отвергнута (только счётчик)
    Сводка без имён — GET /api/admin/fp (app.js, только админу): book.summary
    GET  /api/agent/fp                                               → {items, open} — «Мои пробелы»; open — показывать ли студенту экран (wave.js)
    Студент подтвердить может только ту ошибку, которую по этим же числам назвал бы судья: журнал не засоряется выдумкой. */
 'use strict';
-const crypto=require('crypto'), J=require('./index'), B=require('./book'), T=require('./task'), L=require('./look'), W=require('./where'), F=require('./self'), V=require('./wave');
+const crypto=require('crypto'), J=require('./index'), B=require('./book'), T=require('./task'), L=require('./look'), W=require('./where'), F=require('./self'), V=require('./wave'), FD=require('./find');
+/* темы ДЗ, по которым есть чужое решение с ошибкой */
+const FT=new Map(), findOf=dz=>{ if(!FT.has(dz)){ const S=new Set(), K=J.has(dz)?J.SETS[dz].TASKS:{}; for(const t in K) for(const c in K[t].errs) S.add(K[t].errs[c].topic); FT.set(dz,FD.topics().filter(x=>S.has(x))); } return FT.get(dz); };
 const NONUM='Здесь числом не проверить: ответ — кривая, а не длина. Выбери «Расскажу, как делал».', IX='ag_ix', CODE=/^[a-z0-9-]{1,20}$/i;
 
 function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, key=sid=>({h:'fp|'+sid, r:'0'});
@@ -38,7 +41,12 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
     if(a==='quiz'){ const topics=B.quiz(await load(sid),t,b.course==='ig'?'ig':'ng'); if(topics.length) await edit(sid,row=>B.count(row,'quiz')); return json(200,{ok:true, topics}); }
     /* задачи этого варианта: say — можно рассказать без чисел, num — можно проверить числом */
     if(a==='tasks'){ const dz=String(b.dz||''), n=+b.n; if(!J.has(dz)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N) fail(400,'Нет такого варианта.');
-      return json(200,{ok:true, items:J.tasksOf(dz,n).map(id=>{ const T=J.task(dz,id,n); return {id, title:T.title, say:!!L.question(dz,id,n,sid,0), num:!!(T.vals&&T.vals.length), find:W.has(dz,id)}; }), self:!!F.make(dz,n,sid+'|0')}); }
+      return json(200,{ok:true, items:J.tasksOf(dz,n).map(id=>{ const T=J.task(dz,id,n); return {id, title:T.title, say:!!L.question(dz,id,n,sid,0), num:!!(T.vals&&T.vals.length), find:W.has(dz,id)}; }), self:!!F.make(dz,n,sid+'|0'), find:findOf(dz).length>0}); }
+    /* «прививка»: чужая ошибка до своей. Это упражнение, а не проверка: пробелов от него не бывает */
+    if(a==='find'){ const L=findOf(String(b.dz||'')), want=String(b.topic||''), topic=FD.topics().includes(want)?want:L.length?L[crypto.randomInt(L.length)]:''; if(!topic) fail(400,'Для этого задания чужих решений пока нет.');
+      const s=crypto.randomInt(1,1e6); return json(200,Object.assign({ok:true,topic,s},FD.show(topic,s))); }
+    if(a==='findck'){ const topic=String(b.topic||''), s=+b.s, i=+b.i; if(!FD.topics().includes(topic)||!Number.isInteger(s)||s<1||s>1e6) fail(400,'Нет такого решения.'); const r=FD.check(topic,s,i); if(!r) fail(400,'Нет такого шага.');
+      if(!r.ok) return json(200,{ok:true,right:false,half:r.wrong<Math.ceil(FD.show(topic,s).steps.length/2)?1:2}); await edit(sid,row=>B.count(row,'find')); return json(200,{ok:true,right:true,why:r.why,rule:r.rule}); }
     if(a==='self'||a==='selfck'){ const dz=String(b.dz||''), n=+b.n, day=Math.floor(t/B.DAY), d=a==='self'?day:+b.d, seed=sid+'|'+d; if(d!==day&&d!==day-1) fail(409,'Вопросы уже другие. Открой их заново.');
       if(a==='self') return json(200,Object.assign({ok:true, d, items:[]},F.make(dz,n,seed)));
       const r=F.check(dz,n,seed,Array.isArray(b.ans)?b.ans.slice(0,9).map(String):[]); if(!r) fail(400,'Здесь таких вопросов нет.');

@@ -46,7 +46,7 @@ const days=(x,t)=>Math.max(0,Math.ceil((x.due-t)/DAY));
 function items(row,t){ const R={gap:0,work:1,ok:2}; return Object.entries(row&&row.topics||{}).filter(([k,x])=>known(k)&&(x.gaps||x.ok||x.miss)).map(([id,x])=>({id, title:TOPICS[id].title, state:state(x), sure:!!x.sure&&state(x)==='gap', due:days(x,t)}))
   .sort((a,b)=>R[a.state]-R[b.state]||(b.sure?1:0)-(a.sure?1:0)||a.due-b.due); }
 /* счётчики по студенту (без содержания): ok — лист сошёлся, yes/no — версия подтверждена/отвергнута, dunno — не узнали; из них считается, насколько мы правы на живых листах */
-const CNT=['ok','yes','no','dunno','quiz','place','clear','self'];   /* place и clear — «поиск прокола»: место нашлось / все места сошлись; в hit не входят; self — «А если подвинуть точку?» */
+const CNT=['ok','yes','no','dunno','quiz','place','clear','self','find'];   /* place и clear — «поиск прокола»: место нашлось / все места сошлись; в hit не входят; self — «А если подвинуть точку?», find — нашёл чужую ошибку */
 const count=(row,k)=>{ if(CNT.includes(k)){ const c=row.c||(row.c={}); c[k]=(c[k]|0)+1; } return row; };
 /* сводка по всем строкам — только числа: сколько студентов, версии, пробелы по темам. hit — доля подтверждённых среди названных версий */
 function summary(rows,t){ const s={students:rows.length, c:{}, gaps:0, closed:0, sure:0, topics:{}}; CNT.forEach(k=>s.c[k]=0);

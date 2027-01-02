@@ -36,3 +36,11 @@ test('маршруты: прокол → пробел; «подвинуть то
     const r=(await P({a:'selfck',dz:'ng3',n:5,d:k.d,ans:bad},o)).data; assert.deepEqual(r.right,[false,false,false]); const row=async()=>(await store.get('ag_ix',{h:'fp|'+o.uid,r:'0'})).topics, t1=JSON.stringify(await row()); assert.deepEqual(Object.keys(await row()).sort(),[...new Set(pl.map(x=>x.topic))].sort());
     await P({a:'selfck',dz:'ng3',n:5,d:k.d,ans:bad},o); assert.equal(JSON.stringify(await row()),t1,'повтор ничего не добавил'); assert.equal((await P({a:'selfck',dz:'ng3',n:5,d:k.d-3,ans:bad},o)).status,409); assert.equal((await P({a:'selfck',dz:'ng3',n:5,d:'x',ans:bad},o)).status,409);
     assert.deepEqual((await P({a:'self',dz:'ng4',n:5},o)).data.items,[]); assert.equal((await P({a:'tasks',dz:'ng4',n:5},o)).data.self,false); }finally{ await H.close(); } });
+
+test('маршрут «Найди ошибку»: до верного ответа виден только ход решения',async()=>{
+  const R=require('../lib/agent/route'), {serve}=require('./agent-e2e-harness'), {memoryStore}=require('../lib/store/memory'), FD=require('../lib/agent/fp/find');
+  const store=memoryStore(), H=await serve({store, cfg:{agent:Object.assign(R.fromEnv({AGENT_V2:'1',AGENT_SHARE:'100',AGENT_HOLD:'0'}),{perHour:1e6,perDay:1e6})}});
+  try{ const [s]=await H.enroll(1), P=b=>H.http(s,'POST','/api/agent/fp',b), r=(await P({a:'find',dz:'ng3'})).data; assert.ok(r.steps.length>=3); assert.deepEqual(Object.keys(r).sort(),['ok','s','steps','title','topic']); assert.ok(r.steps.every(x=>Object.keys(x).sort().join()==='d,svg,t'));
+    const w=FD.make(r.topic,r.s).wrong, bad=(await P({a:'findck',topic:r.topic,s:r.s,i:w?0:1})).data; assert.equal(bad.right,false); assert.deepEqual(Object.keys(bad).sort(),['half','ok','right']); const ok=(await P({a:'findck',topic:r.topic,s:r.s,i:w})).data; assert.ok(ok.right&&ok.why&&ok.rule);
+    assert.deepEqual((await H.http(s,'GET','/api/agent/fp')).data.items,[],'упражнение не даёт пробелов'); for(const b of [{a:'find',dz:'ig3'},{a:'findck',topic:'constructor',s:1,i:0},{a:'findck',topic:r.topic,s:'x',i:0},{a:'findck',topic:r.topic,s:1,i:99}]) assert.equal((await P(b)).status,400,JSON.stringify(b));
+    assert.equal((await P({a:'find',dz:'ng3',topic:'nat-vel'})).data.topic,'nat-vel'); }finally{ await H.close(); } });
