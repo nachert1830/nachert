@@ -10,7 +10,7 @@ const live=!!arg('live'), max=Math.min(40,+arg('max-rub')||5), second=!arg("no-s
 if(live&&!key){ console.error('нет PROXYAPI_KEY'); process.exit(1); }
 const ENV={AGENT_V2:'1',AGENT_ASK:'1',AGENT_ASK_SW:'hybrid',AGENT_ASK_MEMO:'1',AGENT_INTENT:'1',AGENT_MIND:'0',AGENT_HOLD:'0',AGENT_FOREIGN:'1',FOREIGN_AI:'on',PROXYAPI_KEY:key||'x'};
 let spent=0; const px=FR.create(FR.cfgOf(ENV),{http:GATE.http((...a)=>fetch(...a))});
-const fake=async m=>({content:JSON.stringify({move:/назначение: (\w+)/.exec(m[1].content)?.[1]||'explain', text:'Посмотри на свой чертёж: что ты уже провёл на этом шаге?', v:null, facts:null, claim:null, show:[], say:[]}),rub:0});
+const fake=async m=>/второй преподаватель/.test(m[0].content)?{content:'{"ok":true}',rub:0}:({content:JSON.stringify({move:/назначение: (\w+)/.exec(m[1].content)?.[1]||'explain', text:'Посмотри на свой чертёж: что ты уже провёл на этом шаге?', v:null, facts:null, claim:null, show:[], say:[]}),rub:0});
 const call=async(m,t,q)=>{ if(!live) return fake(m); if(spent>=max) throw new Error('потолок прогона'); const r=await px(m,t,q); spent+=r.rub||0; return r; };
 async function one(t,i){ const no=async()=>{ throw new Error('нет модели'); }, C=S.taskOf({id:t.task}), G=RT.agent({store:memoryStore(),cfg:Object.assign(RT.fromEnv(ENV),{intentSeed:7}),models:{reader:no,planner:no,mk:()=>no},iamToken:()=>''});
   const L=LD.create({call, timeout:live?15000:6000, second}), out=[]; for(const u of t.turns){ const r=await G.ask.turn({C,k:t.k,mode:'try',text:u.q,sid:'bot'+i,attempted:false,aiOk:false}), rules=r.text, m=await L.turn({C,k:t.k,mode:'try',text:u.q,sid:'bot'+i},r,{labels:[...new Set(C.q.steps.slice(0,t.k+1).concat({it:C.q.given||[]}).flatMap(s=>(s.it||[]).map(x=>x&&x.l).filter(Boolean)))]});
