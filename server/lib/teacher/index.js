@@ -1,7 +1,7 @@
 /* Панель преподавателя (пилот на кафедре): группа по коду с согласием студента, агрегаты только для чтения, журнал просмотров,
    режим РК (подсказки ИИ выключены на время контрольной). Всё — за флагами; без TEACHER_PANEL маршрутов нет (404, как раньше).
    Флаги (переменные функции):
-     TEACHER_PANEL=1 — роль teacher, коды групп, /api/teacher/*, /api/group/*, /api/admin/teacher/*;
+     TEACHER_PANEL=1 — роль teacher, коды групп, /api/teacher/* (с контрольными замерами листа, agent/fp/control), /api/group/*, /api/admin/teacher/*;
      TEACHER_CTRL=1  — (только вместе с TEACHER_PANEL) режим РК: /api/teacher/ctrl и отказ на всех ИИ-маршрутах AI_ROUTES (обёртка в lib/app.js).
    Приватность:
      • студент вступает по коду только с явным согласием (версия текста CONSENT_VER); без записи о согласии в агрегаты не входит;
@@ -39,7 +39,7 @@
    agint (класс вопроса к ИИ и стратегия ответа: st=refuse — ИИ не дал готовый ответ). lid студента приходит при вступлении. */
 'use strict';
 const crypto=require('crypto');
-const NAMED=require('./named'), NM_=require('./names');
+const NAMED=require('./named'), NM_=require('./names'), CTL=require('../agent/fp/control');
 const IX='ag_ix', DAY=864e5, WEEK=7*DAY, WEEKS=8, BACK=17, K=5, CONSENT_VER='2026-12-20', MAX_LIDS=8, CTRL_MAX_MIN=360;
 const NAMED_VER='2026-12-21', MSG_MAX=1000, ANN_MAX=2000, MSG_STREAK=5;   /* подряд без ответа преподавателя — не больше MSG_STREAK сообщений */
 const on=v=>/^(1|on|true|yes)$/i.test(String(v==null?'':v).trim());
@@ -270,6 +270,13 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
     const ctrl={from, to:from+min*60e3, by:S.user.id, at:t};
     await audit(S,g.gid,'ctrl_on',{from:ctrl.from,to:ctrl.to}); await put(Object.assign({},g,{ctrl}));
     return json(200,{ok:true,ctrl:{from:ctrl.from,to:ctrl.to,active:ctrl.from<=t}}); };
+
+  /* контрольные замеры листа (agent/fp/control): это верные числа ответов — только преподавателю, каждый просмотр в журнале */
+  A['GET /api/teacher/control']=async(req,S)=>{ const q=req.query||{}; if(!(await isTeacher(S.user))) fail(403,'Только для преподавателя.');
+    await limit('tmea',S.user.id,120,3600); const dz=String(q.dz||''); if(CTL.DZ.indexOf(dz)<0) fail(400,'Для этого ДЗ контрольных замеров нет.');
+    const int=(v,d)=>{ const n=parseInt(v,10); return Number.isFinite(n)?Math.max(1,Math.min(CTL.N,n)):d; }, from=int(q.from,1), to=Math.max(from,int(q.to,CTL.N));
+    await audit(S,'','control',{dz,from,to});
+    return json(200,{dz,from,to,rows:CTL.sheet(dz,Array.from({length:to-from+1},(_,i)=>from+i))}); };
 
   /* ── поимённый вид (только студенты с отдельным согласием NAMED_VER) ── */
   A['POST /api/group/named']=async(req,S)=>{ const b=body(req); await limit('grpn',S.user.id,30,3600);

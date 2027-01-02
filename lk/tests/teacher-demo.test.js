@@ -114,6 +114,7 @@ test('Ответы всех маршрутов страницы совпадаю
   await c.call('POST','/api/group/msg',{text:'Вопрос',ctx:{kind:'dz',dz:'ng3',step:4,of:7}},{as:'s1'});
   const gid=g.gid;
   await compare('GET','/api/teacher/me');
+  await compare('GET','/api/teacher/control?dz=ng3&from=1&to=2');
   await compare('GET','/api/teacher/panel?gid='+gid);
   await compare('GET','/api/teacher/export?gid='+gid);
   await compare('GET','/api/teacher/roster?gid='+gid);
