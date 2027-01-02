@@ -792,11 +792,14 @@ function createApp(o){
       const evs=CAL.events(J('nch2_club_cal')||{},st.week1), today=d.date;
       const due=SRS.queue(J('nch2_rep')||{},CAL.toDay(today)).filter(x=>x.due).length;
       const text=REM.compose({events:evs,today,done:J('nch2_club_done')||{},dueCount:due,ii:J('nch2_club_ii')||{}});
-      if(!text){ out.skipped['писать нечего']=(out.skipped['писать нечего']||0)+1; continue; }
+      /* тема подошла к повтору, а сдачи на носу нет — вместо списка один вопрос (agent/fp/hook.js) */
+      let hook=null, gaps=null; try{ const FH=require('./agent/fp/hook'), done=J('nch2_club_done')||{}, D0=CAL.toDay(today), near=evs.filter(e=>e.kind!=='m'&&!done[e.id]&&e.day>=D0).map(e=>e.day-D0); gaps=await store.get('ag_ix',{h:'fp|'+u.id,r:'0'}); hook=FH.pick(gaps,t,{soon:near.length?Math.min(...near):null}); }catch(e){}
+      if(!text&&!hook){ out.skipped['писать нечего']=(out.skipped['писать нечего']||0)+1; continue; }
       /* одно напоминание в день даже при параллельных запусках: сначала занять день, потом писать */
       if(!(await store.put('remsent',{id:u.id+':'+d.date,exp:t+3*DAY},{ifNotExists:true}))) continue;
       await store.update('users',u.id,{reminders:Object.assign({},u.reminders,{lastSent:d.date})});
-      const r=await o.bot.send(u.tgId,text,{reply_markup:{inline_keyboard:[[{text:'Открыть кабинет',url:SITE()+'#/cab'}],[{text:'Пауза',callback_data:'pause'}]]}});
+      if(hook) await store.update('ag_ix',{h:'fp|'+u.id,r:'0'},{hk:require('./agent/fp/hook').mark(gaps,t)}).catch(()=>{});
+      const r=await o.bot.send(u.tgId,hook?hook.text:text,{reply_markup:{inline_keyboard:[[hook?{text:'Ответить',url:SITE()+'?fp=1#/ng3/lst'}:{text:'Открыть кабинет',url:SITE()+'#/cab'}],[{text:'Пауза',callback_data:'pause'}]]}});
       if(r&&r.ok) out.sent++; else if(r&&r.error_code===403) await store.update('users',u.id,{reminders:Object.assign({},u.reminders,{lastSent:d.date,canWrite:false})}); }
     /* сводка обращений раз в сутки — задача GitHub с меткой «обращения»: её разбирает и чинит ИИ-разработчик */
     try{ out.digest=await askDigest(t); }catch(e){ log.error('сводка обращений',e&&e.message); out.digest={error:String(e&&e.message||e).slice(0,200)}; }

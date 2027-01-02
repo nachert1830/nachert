@@ -80,7 +80,7 @@
         hint = result.hint;
         status.textContent = result.text;
       } else {
-        done = pick.disabled = true;
+        done = pick.disabled = pick.hidden = true;
         status.style.color = 'var(--grn,#146342)';
         status.textContent = [answer.why, answer.rule].filter(Boolean).join(' ');
         onDone({tries});
