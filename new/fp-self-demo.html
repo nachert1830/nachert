@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Пример — а если подвинуть точку?</title>
+<style>
+:root{--ink:#15161a;--mut:#5f6168;--acc:#2a5aa6;--surf:#fff;--line:#c9d3e0;--grn:#1f7a4f;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:#f4f6f9;color:var(--ink);font-family:var(--sans)}
+main{max-width:672px;margin:0 auto;padding:16px}
+.ex{margin:0 0 16px;font-size:15px;line-height:1.45;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<p class="ex">Пример экрана: ДЗ 3, вариант 1. Вместо сервера — заглушка, ничего не сохраняется. Обрыв связи: «?fail=load» или «?fail=check» в адресе.</p>
+<div id="one"></div>
+</main>
+<script src="fp-self.js"></script>
+<script>
+/* один в один ответ make/check из server/lib/agent/fp/self.js (ng3, вариант 1, соль demo) */
+(function(){
+  var D=
+{
+ "items": [
+  {
+   "id": "864ec215",
+   "text": "Точку S придвинули к π₂ на 20 мм, остальное как было. Угол между гранью SAB и основанием…",
+   "options": [
+    {
+     "id": "6d2426f7",
+     "label": "Не изменится"
+    },
+    {
+     "id": "7b57044a",
+     "label": "Станет больше"
+    },
+    {
+     "id": "ddeb97f0",
+     "label": "Станет меньше"
+    }
+   ]
+  },
+  {
+   "id": "8349d74a",
+   "text": "Точку S придвинули к π₂ на 30 мм, остальное как было. Высота пирамиды…",
+   "options": [
+    {
+     "id": "050b005c",
+     "label": "Не изменится"
+    },
+    {
+     "id": "26eb4f8c",
+     "label": "Станет больше"
+    },
+    {
+     "id": "4fe9abb1",
+     "label": "Станет меньше"
+    }
+   ]
+  },
+  {
+   "id": "7dae57b9",
+   "text": "Точку S отодвинули от π₂ на 15 мм, остальное как было. Угол между новой осью x₁₄ и осью x…",
+   "options": [
+    {
+     "id": "2402e057",
+     "label": "Станет меньше"
+    },
+    {
+     "id": "2619a28b",
+     "label": "Станет больше"
+    },
+    {
+     "id": "ccf3f74d",
+     "label": "Не изменится"
+    }
+   ]
+  }
+ ],
+ "right": [
+  "7b57044a",
+  "4fe9abb1",
+  "ccf3f74d"
+ ],
+ "why": [
+  "Ребро AB и основание на месте, а грань SAB повернулась вокруг AB вслед за S и сильнее отошла от основания.",
+  "Высота — это расстояние от S до плоскости ABC: основание на месте, а S этим сдвигом к ней приближается.",
+  "Ось x₁₄ ставят ⟂ горизонтали основания, а основание не трогали."
+ ],
+ "topic": [
+  "dvugr-ugol",
+  "rasst-plosk",
+  "os-zameny"
+ ]
+}
+  ;
+  /* при «?fail=…» первый запрос этого вида срывается, повтор проходит */
+  var fail=new URLSearchParams(location.search).get('fail');
+  function send(kind,value){ if(fail===kind){ fail=null; return Promise.reject(new Error('нет связи')); } return new Promise(function(ok){ setTimeout(function(){ ok(value()); },200); }); }
+  window.demo=FPSELF.mount(document.getElementById('one'),{
+    load:function(){ return send('load',function(){ return {items:D.items}; }); },
+    check:function(a){ return send('check',function(){ return {right:D.right.map(function(id,i){ return a[i]===id; }), why:D.why, topic:D.topic}; }); },
+    onDone:function(r){ document.body.dataset.done=r.right.filter(Boolean).length; } });
+})();
+</script>
+</body>
+</html>
