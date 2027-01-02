@@ -186,7 +186,9 @@ function agent(deps){ const {store,now,cfg}=deps, a=cfg||{}, KG=KG_(), LR=LR_(),
      согласие моста говорит только о поведении на сайте, про текст вопроса и зарубежную модель — согласие в профиле. Нет согласия или ключа — отвечают правила, модель Яндекса вместо Haiku не зовётся */
   const GT=()=>require('../llm-gate'), mindOk=async x=>GT().foreignAllowed({env:a.mindGate, path:'tutor', consent:{path:x.aiOk===true, bridge:GT().bridgeNeeded(a.mindGate)?await GT().bridge(store,x.sid):false}});
   const mkMind=ms=>{ if(!a.askMind||!ms) return null; const hk=a.askMind==='haiku', call=hk?fc:a.askMind==='planner'?ms.planner:ms.mk?ms.mk(a.askMind):null; return call?require('./ask/live/mind').create({call, timeout:hk?a.foreign.timeout||6000:a.askTimeout, allow:hk?mindOk:null, lost:hk?0.1:0, cap:require('./runtime/rubcap').create({store, now, cap:a.mindRub||30, key:'agrubmind'})}):null; };
-  const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), cptStrict:!!a.cptStrict, kfacts:a.kfacts!==false, intent:INX||(INX=mkIn(ms)), mind:mkMind(ms)}):null;
+  /* наставник-модель (ask/lead.js): только Haiku и то же согласие, свой счёт внутри потолка AGENT_MIND_RUB */
+  const mkLead=()=>a.askMind==='haiku'&&fc?require('./ask/lead').create({call:fc, allow:mindOk, store, now, timeout:a.foreign.timeout||6000, lost:0.1, keepOk:sid=>BR_().consented(store,sid), cap:require('./runtime/rubcap').create({store, now, cap:a.mindRub||30, key:'agrubmind'})}):null;
+  const mkAsk=(r,md,s,ms)=>a.ask?ASK_().create({rt:r, learner, features, store, now, salt:a.salt, model:md, mem, sw:s, memo:!!(s&&a.askMemo), cptStrict:!!a.cptStrict, kfacts:a.kfacts!==false, intent:INX||(INX=mkIn(ms)), mind:mkMind(ms), lead:mkLead()}):null;
   let INX=null;
   const ask=mkAsk(rt,model,sw,models);
   /* потолок ₽ (rubcap): уровни 'cheap' и 'off' — свои рантайм/сэндвич/вопрос; ученик, признаки, ведение — общие. Строятся при первом обращении */
@@ -315,7 +317,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       const where=typeof b.where==='string'&&/^#\/[a-z0-9\/_-]{0,40}$/i.test(b.where)?b.where:'';
       const B=await tierOf(sid);
       if(B.G.styler) await B.G.styler.refresh().catch(()=>{});
-      try{ o=await B.G.ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true,aiOk:!!(S.user.consent&&S.user.consent.ai===true)},sw?{sel,pick}:{})); }
+      try{ o=await B.G.ask.turn(Object.assign({C,k,mode,text:text0,topic,sid,where,attempted:b.attempted===true,aiOk:!!(S.user.consent&&S.user.consent.ai===true), lead:S.user.role==='admin', hist:Array.isArray(b.hist)?b.hist:null},sw?{sel,pick}:{})); }
       catch(e){ log.error('agent.ask',String(e&&e.message||e).slice(0,160)); await failCost(); fail(503,'Мармелад сейчас недоступен, попробуй ещё раз.'); }
       const q=o.trace.ask; if(text0) await EF_().mark(deps.store,sid,now(),{ask:true, give:!!(q&&q.intent==='give'), ua:req.headers&&req.headers['user-agent']}).catch(()=>{});
       const sc=o.trace.sw&&o.trace.sw.cache, who=a.foreign&&o.trace.sw&&o.trace.sw.who, rubA=CAP.rubOf(o.trace); await cap.charge(rubA); { const ch=get().chain; if(ch&&ch.acct) await ch.acct.charge(sid,rubA); }
@@ -323,7 +325,7 @@ function register(R,A,deps){ const a=deps.cfg||{}; if(!a.on) return null; const 
       await tday(Object.assign({ask:1, rub:+rubA.toFixed(4), leaks:(o.trace.leaks||[]).length},B.m!=='normal'?{cap:B.m}:{},sc?{nh:sc.n==='hit'?1:0, nm:sc.n==='miss'?1:0, uh:sc.u==='hit'?1:0, um:sc.u==='miss'?1:0}:{},
         who?{hu:who.u==='haiku'?1:0, hn:who.n==='haiku'?1:0, hf:who.f.filter(x=>/^h:/.test(x)).length}:{},o.trace.mind?{mo:o.trace.mind.ok?1:0, mf:o.trace.mind.ok?0:1}:{}));   /* mo / mf — живая модель (AGENT_MIND) ответила / остался ответ правил */
       try{ (log.info||log.log).call(log,'agent.ask '+JSON.stringify(Object.assign({decision_id:o.decision_id, intent:q.intent, do:q.do, decision:q.decision, conf:q.conf, action:o.action, rung:o.rung, leaks:(o.trace.leaks||[]).length},
-        o.trace.sw&&o.trace.sw.who?{by:o.trace.sw.who}:{},o.trace.mind?{mind:o.trace.mind}:{}))); }catch(e){}
+        o.trace.sw&&o.trace.sw.who?{by:o.trace.sw.who}:{},o.trace.mind?{mind:o.trace.mind}:{},o.trace.lead?{lead:o.trace.lead}:{}))); }catch(e){}
       let ui=o.ui; if(get().coach){ try{ ui=await extras(sid,C,k,ui); }catch(e){ log.error('agent.engage',String(e&&e.message||e).slice(0,160)); } }
       if(B.G.styler&&o.style!=null&&o.reply_id) B.G.styler.attach(o.reply_id,o.decision_id);   /* связь стиля с решением агента: награда r — «решил следующий шаг без подсказки» */
       return json(200,Object.assign({text:o.text, rung:o.rung, action:o.action, decision_id:o.decision_id, ui},o.reply_id?Object.assign({intent:o.intent, reply_id:o.reply_id, suggest:o.suggest},o.style!=null?{style:o.style}:{}):{})); }

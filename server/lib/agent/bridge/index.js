@@ -100,6 +100,7 @@ function create(o){ o=o||{}; const store=o.store; if(!store) throw new Error('br
     for(const k of await store.query(IX,'bkey|'+sid)) await store.del(IX,{h:k.h, r:k.r});
     for(const p of await store.query(IX,'bpos|'+sid)) await store.del(IX,{h:p.h, r:p.r});
     for(const l of await store.query(IX,'bsid|'+sid)){ const L=await store.get(IX,LK(l.lid)); if(L&&L.sid===sid) await store.del(IX,LK(l.lid)); await store.del(IX,{h:l.h, r:l.r}); }
+    if(await store.get(IX,{h:'card|'+sid, r:'0'})) await store.del(IX,{h:'card|'+sid, r:'0'});   /* медкарта наставника (ask/lead.js) */
     const c=await store.get(IX,CK(sid)); if(c&&!c.revoked_at){ await store.update(IX,CK(sid),{revoked_at:now()}); await journal(sid,'revoke',c.ver); }
     return {deleted:n}; }
 

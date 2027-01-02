@@ -791,7 +791,7 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
       /* прежнее «да / нет» того же смысла оставляем как есть */
       if(wi&&(!(done&&r.trace.yn!=null)&&!(/^Да(?![а-яё])/.test(r.text)&&wi.v==='no')||/^Нет(?![а-яё])/.test(r.text)&&wi.permit)&&!(!wi.instead&&(wi.v==='no'&&/^Нет(?![а-яё])/.test(r.text)||wi.v==='yes'&&/^Да(?![а-яё])/.test(r.text)))) try{ const a=await whatifTurn(inp,wi); if(a) return a; }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; }
       if(done) return r; }
-    if(!typed) return r; try{ const text=PII.scrub(typed.slice(0,600)); if(!o.mind.wants(text,r)) return r;
+    if(!typed||o.lead&&inp.lead===true) return r; try{ const text=PII.scrub(typed.slice(0,600)); if(!o.mind.wants(text,r)) return r;
       const m=await o.mind.say({text, C:inp.C, k:inp.k|0, mode:inp.mode, rung:Math.max(0,r.rung|0), prev:was, draft:r.text, sid:inp.sid, aiOk:inp.aiOk===true}); r.trace=Object.assign({},r.trace,{mind:{ok:!!m.ok, kind:m.kind||null, why:m.why||null, rub:m.rub||0, ms:m.ms|0}});
       if(!m.ok) return r; const DO={refuse:'refuse', off:'unknown', yes:'check', no:'check', cant:'check'}[m.kind]||'build'; r.text=m.text; if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.ask=Object.assign({},r.ui.ask,{do:DO, mind:m.kind}); } LV.keep(sid,key,m.text); return r;
     }catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
@@ -913,6 +913,14 @@ function create(o){ o=o||{}; const now=o.now||Date.now, ledger=LG.create({store:
     if(o.features&&sid){ try{ await o.features.record(sid,{e:'ag_ask', t:C.q.type, seed:C.q.seed, k, i:'explain', do:'offer', tp:null, c:Math.round(form.conf*100), by:'srv'},{ref:F.ref}); }catch(e){} }
     return {text, rung, action:'none', decision_id, ui, trace:{ask:{intent:'build', decision:'sw', conf:form.conf, do:'offer', why:'второе «не понял»', topic:null, scrubbed:false, prev:cx.prev, p:cx.p},
       sw:{form, src:u.src, why:u.why||null, res:{do:'offer', why:'второе «не понял»'}, facts:null, say:'tpl', narr:null, memo:'offer'}, leaks:[]}}; }
-  return {turn, ctxOf, intent:IN}; }
+  /* наставник-модель (lead.js): сначала полный ход правил, потом модель говорит, а расчёт проверяет; не прошла — ответ правил без изменений */
+  async function led(inp){ const r=await turn(inp); if(!o.lead||inp.lead!==true||inp.pick||inp.topic||!inp.text||!r||!r.text) return r;
+    try{ const labels=ictx(inp.C,inp.k|0).labels, m=await o.lead.turn(inp,r,{labels}); r.trace=Object.assign({},r.trace,{lead:{ok:!!m.ok, move:m.move||null, why:m.why||null, first:m.first||null, fix:m.fix|0, rub:m.rub||0, ms:m.ms|0}}); if(!m.ok) return r;
+      r.text=m.text; if(LV) LV.keep(String(inp.sid||'anon'),LV.F.of(inp.C).key+'|'+(inp.k|0),m.text);
+      if(r.ui){ r.ui.text=m.text; r.ui.choices=null; r.ui.show=null; r.ui.hl=m.show.concat(UI.marks(m.text,labels)).filter((l,i,a)=>a.indexOf(l)===i).slice(0,6);
+        r.ui.lead={move:m.move, say:m.say, fixed:!!m.fix, card:m.card>0, human:m.human};
+        r.ui.ask=Object.assign({},r.ui.ask,{do:{refuse:'refuse', off:'unknown', handoff:'unknown', check:'check'}[m.move]||'build', lead:m.move}); } return r; }
+    catch(e){ if(process.env.AGENT_LIVE_DEBUG) throw e; return r; } }
+  return {turn:led, ctxOf, intent:IN}; }
 
 module.exports={create, read, plan, validate, safe, cleanEv, INTENTS, DOS, SRC, T, RX_ANS, RX_LOST};
