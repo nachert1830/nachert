@@ -33425,7 +33425,7 @@ function fpStart(d,n,t){ const g=window.__fpStep; window.__fpStep=null; if(!g||g
 function dzLst(v,d,sub){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+(sub==='quiz'?' · проверка за 5 минут':' · проверь свой лист'))+'<div id="fpHost"><p class="lead">Загружаю…</p></div>'});
   const host=v.querySelector('#fpHost'), one=f=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=f; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
   let tok=''; try{ const t=localStorage.getItem('lk_tok'); try{ tok=JSON.parse(t)||t||''; }catch(x){ tok=t||''; } }catch(x){}
-  (window.FP?Promise.resolve():Promise.all(['fp-ui.js?v=2','fp-task.js?v=1','fp-map.js?v=1','fp-self.js?v=1','fp-find.js?v=1','fp.js?v=4'].map(one))).then(()=>{ if(!host.isConnected) return; host.textContent='';
+  (window.FP?Promise.resolve():Promise.all(['fp-ui.js?v=2','fp-task.js?v=1','fp-map.js?v=1','fp-self.js?v=1','fp-find.js?v=1','fp-way.js?v=1','fp.js?v=4'].map(one))).then(()=>{ if(!host.isConnected) return; host.textContent='';
       FP.mount(host,{dz:d.id,start:sub,n:dzMyN(d),count:dzCount(d),api:String(self.CLUB_API||'').replace(/\/$/,''),token:tok,login:'../lk/#/login',setN:n=>{ try{ dzSetVar(n); }catch(e){} },openStep:k=>{ window.__fpStep={id:d.id,n:dzMyN(d),k}; location.hash=HDZ(d.id,dzMyN(d)); }}); })
     .catch(()=>{ if(host.isConnected) host.innerHTML='<p class="lead">Не загрузилось. Проверь интернет и открой страницу ещё раз.</p>'; });
   return d.label+' · проверь свой лист'; }
