@@ -7,12 +7,13 @@
                       {a:'pick', topic, pick}                       → {ok, why|miss, again, state, due}
                       {a:'ask', dz, task, n, i} · {a:'tell', …, i, pick, hazy?} → вопросы «расскажи, как делал» (look.js); потом {a:'yes', via:'tell', code}
                       {a:'where', dz, task, n, ans:[[id,1|0|-1]]}   → следующее место для проверки на листе или найденный шаг (where.js); потом {a:'yes', via:'where', ans}
+                      {a:'self', dz, n} → {d, items} — «А если подвинуть точку?»: три вопроса по своему варианту (self.js), каждый день другие; {a:'selfck', dz, n, d, ans:[id]} → {right, why, topic}
                       {a:'no'}                                      → версия отвергнута (только счётчик)
    Сводка без имён — GET /api/admin/fp (app.js, только админу): book.summary
-   GET  /api/agent/fp                                               → {items} — «Мои пробелы»
+   GET  /api/agent/fp                                               → {items, open} — «Мои пробелы»; open — показывать ли студенту экран (wave.js)
    Студент подтвердить может только ту ошибку, которую по этим же числам назвал бы судья: журнал не засоряется выдумкой. */
 'use strict';
-const crypto=require('crypto'), J=require('./index'), B=require('./book'), T=require('./task'), L=require('./look'), W=require('./where');
+const crypto=require('crypto'), J=require('./index'), B=require('./book'), T=require('./task'), L=require('./look'), W=require('./where'), F=require('./self'), V=require('./wave');
 const NONUM='Здесь числом не проверить: ответ — кривая, а не длина. Выбери «Расскажу, как делал».', IX='ag_ix', CODE=/^[a-z0-9-]{1,20}$/i;
 
 function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, key=sid=>({h:'fp|'+sid, r:'0'});
@@ -28,7 +29,7 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
     const no=Array.isArray(b.no)?b.no.filter(c=>typeof c==='string'&&CODE.test(c)).slice(0,12):[]; return {dz, task:t, variant:n, values, no, last:b.last===true}; };
   const show=r=>{ const {p,kg,...o}=r; if(o.options) o.options=o.options.map(({kg,...x})=>x); return o; };
 
-  A['GET /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); return json(200,{ok:true, items:B.items(await load(sid),now())}); };
+  A['GET /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); return json(200,{ok:true, open:V.open(sid,now()), items:B.items(await load(sid),now())}); };
   A['POST /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); const b=body(req)||{}, a=String(b.a||'judge'), t=now();
     if(a==='start'){ const q=query(b), D=J.task(q.dz,q.task); return json(200,{ok:true, title:D.title, fields:J.fields(q.dz,q.task)}); }
     if(a==='judge'||a==='yes'&&!b.via){ const q=query(b); if(!J.counts(q.dz,q.task)) fail(400,NONUM); }
@@ -37,7 +38,14 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
     if(a==='quiz'){ const topics=B.quiz(await load(sid),t,b.course==='ig'?'ig':'ng'); if(topics.length) await edit(sid,row=>B.count(row,'quiz')); return json(200,{ok:true, topics}); }
     /* задачи этого варианта: say — можно рассказать без чисел, num — можно проверить числом */
     if(a==='tasks'){ const dz=String(b.dz||''), n=+b.n; if(!J.has(dz)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N) fail(400,'Нет такого варианта.');
-      return json(200,{ok:true, items:J.tasksOf(dz,n).map(id=>{ const T=J.task(dz,id,n); return {id, title:T.title, say:!!L.question(dz,id,n,sid,0), num:!!(T.vals&&T.vals.length), find:W.has(dz,id)}; })}); }
+      return json(200,{ok:true, items:J.tasksOf(dz,n).map(id=>{ const T=J.task(dz,id,n); return {id, title:T.title, say:!!L.question(dz,id,n,sid,0), num:!!(T.vals&&T.vals.length), find:W.has(dz,id)}; }), self:!!F.make(dz,n,sid+'|0')}); }
+    if(a==='self'||a==='selfck'){ const dz=String(b.dz||''), n=+b.n, day=Math.floor(t/B.DAY), d=a==='self'?day:+b.d, seed=sid+'|'+d; if(d!==day&&d!==day-1) fail(409,'Вопросы уже другие. Открой их заново.');
+      if(a==='self') return json(200,Object.assign({ok:true, d, items:[]},F.make(dz,n,seed)));
+      const r=F.check(dz,n,seed,Array.isArray(b.ans)?b.ans.slice(0,9).map(String):[]); if(!r) fail(400,'Здесь таких вопросов нет.');
+      /* в пробелы — один раз на набор вопросов: повторная отправка ничего не добавляет */
+      const bad=[...new Set(r.topic.filter((x,i)=>!r.right[i]&&B.known(x)))], id=crypto.createHash('sha256').update([sid,dz,n,d].join('|')).digest('hex').slice(0,20);
+      if(await store.put('ratelimit',{id:'agcid|'+sid+'|fps:'+id, exp:t+14*B.DAY},{ifNotExists:true})) await edit(sid,row=>{ bad.forEach(x=>B.gap(row,x,{sure:false,t})); return B.count(row,'self'); });
+      return json(200,Object.assign({ok:true},r)); }
     /* «расскажи, как делал»: вопросы в одно касание */
     if(a==='ask'||a==='tell'){ const q=query(b), i=+b.i||0; if(!Number.isInteger(i)||i<0||i>9) fail(400,'Нет такого вопроса.');
       const r=a==='ask'?null:L.answer(q.dz,q.task,q.variant,sid,i,String(b.pick||''),b.hazy===true); if(a==='tell'&&!r) fail(400,'Нет такого ответа.');

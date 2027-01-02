@@ -33152,9 +33152,14 @@ function openLesson(id){ nav(H('ng','path',id)); }
    «← Назад» — шаг назад по истории (откуда пришёл); если пришёл по ссылке — на «ДЗ».
    Адрес строит HDZ(id, …); прежние #/ng/dz/…, #/ig/dz/…, #/dz/<id>/…, #/ig/hw2/…, #/ng/hw/…, #/ng/var/… переадресуются сюда. */
 const DZ_SECS=[['cond','Условие'],['how','Как решать'],['ex','Пример'],['faq','Ошибки и защита'],['my','Сверить ответы'],['3d','Все тела в 3D'],['lst','Проверь свой лист']];
-/* «Проверь свой лист» (new/fp.js) — пока только по ссылке ?fp=1 (запоминается; ?fp=0 — выключить): всем — после решения владельца */
+/* «Проверь свой лист» (new/fp.js): по ссылке ?fp=1 (запоминается; ?fp=0 — убрать) или если сервер открыл экран этому студенту (server/lib/agent/fp/wave.js).
+   Ответ сервера помним сутки; спрашиваем один раз, когда страница уже показана, и только у вошедших */
 const FP_DZ={ng1:1,ng2:1,ng3:1,ng4:1,ng5:1,ig2:1,ig3:1,ig4:1,ig5:1,ig6:1};
-const fpOn=()=>{ try{ const m=/[?&]fp=([01])/.exec(location.search+location.hash); if(m) localStorage.setItem('nch_fp',m[1]); return localStorage.getItem('nch_fp')==='1'; }catch(e){ return false; } };
+const fpOn=()=>{ try{ const m=/[?&]fp=([01])/.exec(location.search+location.hash); if(m) localStorage.setItem('nch_fp',m[1]); const own=localStorage.getItem('nch_fp'); if(own==='1'||own==='0') return own==='1'; const t=lkTok(), w=JSON.parse(localStorage.getItem('nch_fpw')||'null'); return !!(t&&w&&w.on&&w.k===t.slice(-8)); }catch(e){ return false; } };
+const lkTok=()=>{ try{ const t=localStorage.getItem('lk_tok'); try{ return String(JSON.parse(t)||''); }catch(x){ return t||''; } }catch(x){ return ''; } };
+function fpWave(){ try{ const t=lkTok(), api=String(self.CLUB_API||'').replace(/\/$/,''), own=localStorage.getItem('nch_fp'); if(!t||!api||own==='1'||own==='0') return; const k=t.slice(-8), w=JSON.parse(localStorage.getItem('nch_fpw')||'null'); if(w&&w.k===k&&Date.now()-w.t<864e5) return;
+    fetch(api+'/api/agent/fp',{headers:{authorization:'Bearer '+t},credentials:'omit',cache:'no-store'}).then(r=>r.ok?r.json():r.status===404?{}:null).then(r=>{ if(r) localStorage.setItem('nch_fpw',JSON.stringify({k,t:Date.now(),on:r.open===true?1:0})); }).catch(()=>{}); }catch(e){} }
+window.addEventListener('load',()=>setTimeout(fpWave,2500));
 /* ДЗ, у которых тела варианта показываются в 3D целиком (галерея #/ng4/3d) */
 const DZ_3D={ng4:1};
 const vesc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -33420,7 +33425,7 @@ function fpStart(d,n,t){ const g=window.__fpStep; window.__fpStep=null; if(!g||g
 function dzLst(v,d,sub){ v.innerHTML=pageHTML({crumbs:null,next:null,noBottom:true,cls:'hwwrap dzwrap dzx',body:dzTop(d,vesc(d.label)+(sub==='quiz'?' · проверка за 5 минут':' · проверь свой лист'))+'<div id="fpHost"><p class="lead">Загружаю…</p></div>'});
   const host=v.querySelector('#fpHost'), one=f=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=f; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
   let tok=''; try{ const t=localStorage.getItem('lk_tok'); try{ tok=JSON.parse(t)||t||''; }catch(x){ tok=t||''; } }catch(x){}
-  (window.FP?Promise.resolve():Promise.all(['fp-ui.js?v=2','fp-task.js?v=1','fp-map.js?v=1','fp.js?v=2'].map(one))).then(()=>{ if(!host.isConnected) return; host.textContent='';
+  (window.FP?Promise.resolve():Promise.all(['fp-ui.js?v=2','fp-task.js?v=1','fp-map.js?v=1','fp-self.js?v=1','fp.js?v=2'].map(one))).then(()=>{ if(!host.isConnected) return; host.textContent='';
       FP.mount(host,{dz:d.id,start:sub,n:dzMyN(d),count:dzCount(d),api:String(self.CLUB_API||'').replace(/\/$/,''),token:tok,login:'../lk/#/login',setN:n=>{ try{ dzSetVar(n); }catch(e){} },openStep:k=>{ window.__fpStep={id:d.id,n:dzMyN(d),k}; location.hash=HDZ(d.id,dzMyN(d)); }}); })
     .catch(()=>{ if(host.isConnected) host.innerHTML='<p class="lead">Не загрузилось. Проверь интернет и открой страницу ещё раз.</p>'; });
   return d.label+' · проверь свой лист'; }

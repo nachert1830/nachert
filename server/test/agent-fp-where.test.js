@@ -24,3 +24,15 @@ test('ДЗ 3а: «три точки на одной прямой» — обща�
   for(let n=1;n<=30;n++){ const v=S.given(n); assert.ok(off(T.run(v).view.p)<1e-6); for(const c of ['ax-front','ax-par','dist-y']) assert.ok(off(T.run(v,new Set([c])).view.p)>1.5,n+' '+c); } });
 
 test('подделанный путь не проходит',()=>{ for(const a of [[['h',0]],[['line',2]],[['line',1],['d',1]],[['line',0],['d',0],['ax',1]],['x'],'line',[[]],Array(20).fill(['line',1])]) assert.equal(W.walk('ng3','a',5,a),null,JSON.stringify(a)); });
+
+test('маршруты: прокол → пробел; «подвинуть точку» — мимо в пробелы один раз, чужой день не принят',async()=>{
+  const R=require('../lib/agent/route'), {serve}=require('./agent-e2e-harness'), {memoryStore}=require('../lib/store/memory'), F=require('../lib/agent/fp/self');
+  const store=memoryStore(), H=await serve({store, cfg:{agent:Object.assign(R.fromEnv({AGENT_V2:'1',AGENT_SHARE:'100',AGENT_HOLD:'0'}),{perHour:1e6,perDay:1e6})}});
+  try{ const [s,o]=await H.enroll(2), P=(b,w)=>H.http(w||s,'POST','/api/agent/fp',b), me=async w=>(await H.http(w||s,'GET','/api/agent/fp')).data.items, q={dz:'ng3',task:'a',n:5};
+    const a=(await P({a:'where',...q})).data; assert.equal(a.kind,'check'); assert.equal(a.id,'line'); assert.equal((await P({a:'yes',via:'where',...q,ans:[]})).status,400,'место не найдено'); assert.equal((await P({a:'where',...q,ans:[['h',0]]})).status,400);
+    const ans=[['line',1],['s',0]], b=(await P({a:'where',...q,ans})).data; assert.deepEqual([b.kind,b.step,b.topic],['place',4,'rasst-zameny']); assert.deepEqual(await me(),[],'пока только спросили');
+    const y=(await P({a:'yes',via:'where',...q,ans,sure:true})).data; assert.equal(y.step,4); assert.ok(y.fix&&y.title); assert.deepEqual((await me()).map(x=>[x.id,x.sure]),[['rasst-zameny',true]]);
+    const k=(await P({a:'self',dz:'ng3',n:5},o)).data; assert.equal(k.items.length,3); assert.ok(!/answer|why|topic/.test(JSON.stringify(k.items))); const pl=F.plan('ng3',5,o.uid+'|'+k.d), bad=pl.map(x=>x.options.find(z=>z.id!==x.answer).id);
+    const r=(await P({a:'selfck',dz:'ng3',n:5,d:k.d,ans:bad},o)).data; assert.deepEqual(r.right,[false,false,false]); const row=async()=>(await store.get('ag_ix',{h:'fp|'+o.uid,r:'0'})).topics, t1=JSON.stringify(await row()); assert.deepEqual(Object.keys(await row()).sort(),[...new Set(pl.map(x=>x.topic))].sort());
+    await P({a:'selfck',dz:'ng3',n:5,d:k.d,ans:bad},o); assert.equal(JSON.stringify(await row()),t1,'повтор ничего не добавил'); assert.equal((await P({a:'selfck',dz:'ng3',n:5,d:k.d-3,ans:bad},o)).status,409); assert.equal((await P({a:'selfck',dz:'ng3',n:5,d:'x',ans:bad},o)).status,409);
+    assert.deepEqual((await P({a:'self',dz:'ng4',n:5},o)).data.items,[]); assert.equal((await P({a:'tasks',dz:'ng4',n:5},o)).data.self,false); }finally{ await H.close(); } });

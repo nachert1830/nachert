@@ -52,6 +52,8 @@ async function night(o){ o=o||{}; const store=o.store, now=o.now||Date.now(), cf
   const body={at:now, plan, n:A.n, groups:A.groups, curves:A.curves, cuts:A.cuts, decision, flagged:!plan.ok,
     cfg:{hold:cfg.hold==null?10:cfg.hold, share:cfg.share==null?100:cfg.share, transfer:!!(cfg.effect||{}).transfer, taskRct:(cfg.effect||{}).taskRct||0}};
   let teach=null; if(o.groups!==false){ try{ teach=await groupBlocks(ctx,sids); }catch(e){ teach={error:String(e&&e.message||e).slice(0,100)}; } }
+  /* «Проверь свой лист»: у кого экран уже открыт против тех, кто ждёт (fp/wave.js) */
+  try{ body.fp=require('../fp/wave').compare(studs,now); }catch(e){ body.fp=null; }
   try{ await store.put('ag_cfg',{id:'eff|last', body}); await store.put(AS.IX,{h:'eff|'+AS.day(now), r:'0', t:now, n:A.n, decision, plan:{ok:plan.ok, sha:plan.sha}}); }catch(e){}
   return Object.assign(body,{teach}); }
 

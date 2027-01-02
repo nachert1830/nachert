@@ -58,8 +58,9 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
     c.appendChild(el('p','fpx-mut',/^ig/.test(o.dz)?'Начерти лист. Потом сравни его с моими вопросами: я найду, где ошибка, и покажу, чего ты не понял.':'Реши задачу на бумаге. Потом я найду, где ошибка, и покажу, чего ты не понял. Готовый ответ не покажу.'));
     if(!o.token){ login(c); return; }
     const l=el('label','','Твой вариант'), s=el('select'); s.id='fpxN'; l.htmlFor='fpxN'; s.appendChild(new Option('Выбери','')); for(let i=1;i<=o.count;i++) s.appendChild(new Option('Вариант '+i,i,false,i===o.n)); c.append(l,s);
-    const L=el('div','fpx-l'), note=el('p','fpx-mut'); note.setAttribute('role','status'); c.append(L,note); const show=()=>{ L.textContent=''; note.textContent=''; list.items.forEach(t=>L.appendChild(btn(t.title,()=>{ S.task=t; sure(); }))); };
-    const load=async()=>{ L.textContent=''; if(!o.n) return; if(list&&list.n===o.n) return show(); const n=o.n, my=run; note.textContent='Загружаю задачи…'; try{ const r=await call({a:'tasks',dz:o.dz,n}); if(dead||my!==run||n!==o.n) return; list={n,items:r.items}; show(); }
+    const L=el('div','fpx-l'), note=el('p','fpx-mut'); note.setAttribute('role','status'); c.append(L,note); const show=()=>{ L.textContent=''; note.textContent=''; list.items.forEach(t=>L.appendChild(btn(t.title,()=>{ S.task=t; sure(); })));
+      if(list.self){ const p=el('p','fpx-mut','Чертёж уже готов и скоро защита?'); p.style.margin='12px 0 0'; L.append(p,btn('А если подвинуть точку?',moved,'','Три вопроса по твоему варианту. Кто чертил сам — ответит')); } };
+    const load=async()=>{ L.textContent=''; if(!o.n) return; if(list&&list.n===o.n) return show(); const n=o.n, my=run; note.textContent='Загружаю задачи…'; try{ const r=await call({a:'tasks',dz:o.dz,n}); if(dead||my!==run||n!==o.n) return; list={n,items:r.items,self:r.self}; show(); }
       catch(e){ if(dead||my!==run||n!==o.n) return; note.textContent=e.status===401?'Вход закончился. Войди снова.':'Нет связи.'; if(e.status!==401) L.appendChild(btn('Загрузить ещё раз',load)); } };
     s.addEventListener('change',()=>{ o.n=+s.value||0; if(o.n&&o.setN) o.setN(o.n); load(); }); load(); c.appendChild(btn('Нет листа под рукой — проверка за 5 минут',quizStart)).style.marginTop='16px'; map(); }
 
@@ -69,6 +70,9 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
   function quiz(T,i,R){ if(i>=T.length) return quizEnd(R); clear(); gaps.textContent=''; const h=el('div','fpx-card'), top=el('p','fpx-mut',(i+1)+' из '+T.length), H=el('div'), topic=T[i], check=pick=>call({a:'pick',topic,pick,once:true}); top.style.marginBottom='8px'; h.append(top,H); stage.appendChild(h); if(stage.getBoundingClientRect().top<0) stage.scrollIntoView({block:'start'});
     const next=r=>{ R.push({topic,ok:!!r.right,text:r.text}); quiz(T,i+1,R); };
     sub=root.FPTASK.mount(H,{once:true, load:()=>call({a:'task',topic}), check, onDone:x=>next(x.r)}); const f=el('div'); f.appendChild(btn('Не знаю',b=>{ b.disabled=true; ask(f,{a:'pick',topic,pick:'',once:true},next); },'c')); f.style.marginTop='8px'; h.appendChild(f); back(h,quizStart,'← Прервать'); }
+  /* «А если подвинуть точку?»: на эти вопросы отвечает тот, кто понимает свой чертёж (fp-self.js) */
+  function moved(){ clear(); gaps.textContent=''; const h=el('div','fpx-card'), H=el('div'); h.appendChild(H); stage.appendChild(h); if(stage.getBoundingClientRect().top<0) stage.scrollIntoView({block:'start'}); let d=0; const at={dz:o.dz,n:o.n};
+    sub=root.FPSELF.mount(H,{load:async()=>{ const r=await call({a:'self',...at}); d=r.d; return r.items.length?r:null; }, check:ans=>call({a:'selfck',...at,d,ans}), onDone:map}); back(h); }
   async function quizEnd(R){ const c=card('Что получилось'), ok=R.filter(x=>x.ok).length; if(!R.length){ c.appendChild(el('p','','Все темы закрыты, повторять сегодня нечего.')); back(c); return map(); }
     c.appendChild(el('p','',ok===R.length?'Все '+R.length+' с первого раза. Завтра спрошу ещё раз другими задачами: решить один раз — ещё не значит помнить.':'Верно '+ok+' из '+R.length+'. Остальное — пробелы, они ниже. Начни с первого: там короткая задача с разбором.'));
     c.appendChild(el('p','fpx-mut','Одна задача на тему — это прикидка, а не оценка.')); back(c); await map(); }

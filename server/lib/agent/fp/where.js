@@ -98,7 +98,7 @@ const WHOLE='Все места сошлись. Скорее всего, дело
 
 function walk(dz,task,n,ans){ const L0=list(dz,task), S=J.SETS[dz]; if(!L0||!J.tasksOf(dz,n).includes(task)||!Array.isArray(ans)||ans.length>L0.length) return null;
   const v=S.given(n), W=S.words&&v?S.words(v):{}; if(!v) return null; const L=L0.filter(x=>!x.no||!x.no(v)), A=new Map(), ok=new Set();
-  const place=(x,hazy)=>({kind:'place', id:x.id, step:x.k, topic:x.topic, hazy:!!hazy, text:hazy?'Вот на чём ты споткнулся: '+fill(x.text,W).replace(/^./,z=>z.toUpperCase())+' Если это непонятно проверить, начни отсюда.':'До этого места всё верно, а тут сломалось. Должно быть так: '+fill(x.text,W).replace(/^./,z=>z.toUpperCase()), fix:fill(x.fix,W)});
+  const place=(x,hazy)=>({kind:'place', id:x.id, step:x.k, topic:x.topic, hazy:!!hazy, text:hazy?'Вот на чём ты споткнулся: '+fill(x.text,W)+' Если это непонятно проверить, начни отсюда.':'До этого места всё верно, а тут сломалось. Должно быть так: '+fill(x.text,W), fix:fill(x.fix,W)});
   for(let i=0;;i++){ /* следующая проверка: общая — раньше своих мест; сломалась общая — только её места */
     const bad=L.find(x=>x.over&&A.has(x.id)&&A.get(x.id)!==1), pool=bad?L.filter(x=>bad.over.includes(x.id)):L, x=pool.find(x=>!A.has(x.id)&&!ok.has(x.id));
     if(!x) return i<ans.length?null:bad?place(L.filter(y=>bad.over.includes(y.id)).pop()):{kind:'clear', text:WHOLE};
