@@ -1,6 +1,7 @@
 name: Наставник — живой замер (Haiku)
 # ПЛАТНЫЙ: только пушем файла-триггера .github/lead-live в рабочую ветку claude/** и только с разрешения владельца.
 # Строка триггера: «exam a 8» / «exam b 8» (слепой экзамен проверяющего, половина a или b) или «talks 8» (выдуманные разговоры); число — потолок ₽.
+# «probe 3» — разведка: четыре разговора по одному, каждый вызов в лог.
 # Больше 20 ₽ за прогон нельзя. Данных студентов нет.
 on:
   push:
@@ -30,12 +31,13 @@ jobs:
           while read -r W A B; do
             case "$W" in
               exam) P=$(printf '%s' "$A" | tr -dc 'ab'); M=$(printf '%s' "$B" | tr -dc '0-9');;
-              talks) P=''; M=$(printf '%s' "$A" | tr -dc '0-9');;
+              talks|probe) P=''; M=$(printf '%s' "$A" | tr -dc '0-9');;
               *) continue;;
             esac
             [ -n "$M" ] || M=3; SUM=$((SUM+M)); if [ "$SUM" -gt 20 ]; then echo "::warning::потолок прогона 20 ₽"; break; fi
             if [ "$W" = exam ]; then node tools/bench/lead/exam-live.js "$RUNNER_TEMP/exam.json" --part="$P" --max-rub="$M" </dev/null
-            else node tools/bench/lead/live.js --live --max-rub="$M" --json=out/talks.json </dev/null; fi
+            elif [ "$W" = probe ]; then node tools/bench/lead/live.js --live --show --talks=4 --par=1 --max-rub="$M" </dev/null
+            else node tools/bench/lead/live.js --live --show --max-rub="$M" --json=out/talks.json </dev/null; fi
           done < .github/lead-live
       - uses: actions/upload-artifact@v4
         if: always()
