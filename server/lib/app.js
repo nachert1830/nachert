@@ -793,7 +793,7 @@ function createApp(o){
       const due=SRS.queue(J('nch2_rep')||{},CAL.toDay(today)).filter(x=>x.due).length;
       const text=REM.compose({events:evs,today,done:J('nch2_club_done')||{},dueCount:due,ii:J('nch2_club_ii')||{}});
       /* тема подошла к повтору, а сдачи на носу нет — вместо списка один вопрос (agent/fp/hook.js) */
-      let hook=null, gaps=null; try{ const FH=require('./agent/fp/hook'), done=J('nch2_club_done')||{}, D0=CAL.toDay(today), near=evs.filter(e=>e.kind!=='m'&&!done[e.id]&&e.day>=D0).map(e=>e.day-D0); gaps=await store.get('ag_ix',{h:'fp|'+u.id,r:'0'}); hook=FH.pick(gaps,t,{soon:near.length?Math.min(...near):null}); }catch(e){}
+      let hook=null, gaps=null; if(!(cfg.agent&&cfg.agent.fp===false)) try{ const FH=require('./agent/fp/hook'), done=J('nch2_club_done')||{}, D0=CAL.toDay(today), near=evs.filter(e=>e.kind!=='m'&&!done[e.id]&&e.day>=D0).map(e=>e.day-D0); gaps=await store.get('ag_ix',{h:'fp|'+u.id,r:'0'}); hook=FH.pick(gaps,t,{soon:near.length?Math.min(...near):null}); }catch(e){}
       if(!text&&!hook){ out.skipped['писать нечего']=(out.skipped['писать нечего']||0)+1; continue; }
       /* одно напоминание в день даже при параллельных запусках: сначала занять день, потом писать */
       if(!(await store.put('remsent',{id:u.id+':'+d.date,exp:t+3*DAY},{ifNotExists:true}))) continue;
