@@ -12,6 +12,8 @@
        если после первого показа недели из её когорты кто-то вышел, неделя скрыта навсегда («состав группы изменился»);
        число вступивших меньше K показывается как «<5»;
        имён, lid, почты, текстов вопросов и сырых событий в ответах и CSV нет;
+     • «вспышка» (fp.outbreak в панели, agent/fp/outbreak.js): только тема и два числа по «Моим пробелам»; когорта — вступившие до начала
+       текущей недели; кто-то из неё вышел после первого показа — до конца недели скрыто; малый остаток «все минус показанные» не выдаётся;
      • каждый просмотр панели, выгрузка CSV и включение/выключение режима РК пишутся в журнал (видит админ) — 152-ФЗ, EU AI Act ст. 12.
    Хранение — существующая таблица ag_ix (h, r), новых таблиц и шагов развёртывания нет:
      'tg|ГРУППА'   r '0'      — группа {gid, name, owner, code, createdAt, createdBy, ctrl:{from,to,by,at}|null, own — «сначала сам» (нет поля — да)}
@@ -22,6 +24,7 @@
      'tmu|ID'      r '0'      — группа студента (одна)
      'tlog|ДЕНЬ'   r время|сл — журнал доступа {ts, who, role, gid, what, a}
      'tgs|ГРУППА'  r НЕДЕЛЯ   — размер когорты недели при первом показе {n, at} (без id: только число)
+     'tgs|ГРУППА'  r fpНЕДЕЛЯ — то же для «вспышки»
      'tgm|…' .nm  — отдельное согласие на поимённый вид {at, v: NAMED_VER}; снял галочку — nm: null, студент сразу пропадает из поимённого вида
      'tmsg|ГРУППА|ID' r время|сл — сообщение студент ↔ преподаватель {ts, from s|t, by, text, ctx (прикреплённая задача и шаг)}
      'tmth|ГРУППА' r ID — нить сообщений {n, ut — непрочитано преподавателем, us — студентом, streak — подряд без ответа, rs/ra/rt — когда прочитано}
@@ -243,8 +246,15 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
     /* «Учит ли Мармелад» (agent/effect, ночной проход): блок недели ≤ выбранной, только агрегаты; ячейки < K и вычитание поимённых скрыты при расчёте */
     try{ const eff=await require('../agent/effect/night').groupBlock(store,g.gid,ms,avail.slice(avail.indexOf(w))); if(eff) A.effect=eff; }catch(e){}
     return A; }
+  /* «вспышка»: тема, ставшая пробелом у многих. Строка пробелов не прочиталась — исключение: блока нет, а не «вспышки нет» */
+  async function fpBlock(g,t){ const w=weekOf(t), ms=(await members(g.gid)).filter(m=>joinT(m)<weekStart(w)), rec=await get('tgs|'+g.gid,'fp'+w);
+    if(rec&&ms.length<rec.n) return {state:'changed', outbreak:null};
+    if(!rec) await put({h:'tgs|'+g.gid, r:'fp'+w, n:ms.length, at:t});
+    const ss=await Promise.all(ms.map(async m=>({row:await store.get(IX,{h:'fp|'+m.uid,r:'0'}), jt:joinT(m), named:named(m)})));
+    return require('../agent/fp/outbreak').assess(ss,t,{k, seed:parseInt(crypto.createHash('sha256').update(g.gid+w).digest('hex').slice(0,6),16)}); }
   A['GET /api/teacher/panel']=async(req,S)=>{ const q=req.query||{}, g=await myGroup(S,String(q.gid||'')), week=weekQ(q); await limit('tpan',S.user.id,120,3600);
     await audit(S,g.gid,'panel',{week}); const A0=await data(g,week);
+    try{ A0.fp=await fpBlock(g,now()); }catch(e){}
     return json(200,Object.assign({group:{gid:g.gid,name:g.name}},A0)); };
   A['GET /api/teacher/export']=async(req,S)=>{ const q=req.query||{}, g=await myGroup(S,String(q.gid||'')), week=weekQ(q); await limit('tcsv',S.user.id,30,3600);
     await audit(S,g.gid,'csv',{week}); const csv=toCsv(await data(g,week));

@@ -46,6 +46,9 @@ function lesson(i){
     correct:cell(n,share(10+9+2*i+18+2,checks)),aiAsks:ai.asks}};
 }
 const lessons=Array.from({length:6},(_,i)=>lesson(i));
+/* «вспышка» примера: задача — снимок генератора (server/lib/agent/fp/outbreak, example('rasst-zameny',5)) */
+const FP={state:'outbreak',outbreak:{topic:'rasst-zameny',title:'Какое расстояние переносить на новый вид',n:9,of:25,minutes:5,
+  example:{"text":"Точку A построили на π₄. Что скажешь?","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 328 320.72\" role=\"img\" aria-label=\"Чертёж к задаче\" font-family=\"'NchGost','NchSerif',serif\" font-weight=\"700\"><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M181.78,13.36L181.78,133.15\" stroke=\"#9dbbe0\" stroke-width=\"0.9\"/><path d=\"M181.78,133.15L89.15,307.36\" stroke=\"#9dbbe0\" stroke-width=\"0.9\"/><path d=\"M97.22,87.35L266.33,87.35\" data-n=\"x_{12}\" stroke=\"#15161a\" stroke-width=\"1.3\"/><path d=\"M186.1,275.11L61.67,208.95\" data-n=\"x_{14}\" stroke=\"#15161a\" stroke-width=\"1.3\"/></g><circle cx=\"181.78\" cy=\"13.36\" r=\"3\" data-n=\"A″\" fill=\"#15161a\"/><circle cx=\"181.78\" cy=\"133.15\" r=\"3\" data-n=\"A′\" fill=\"#15161a\"/><circle cx=\"89.15\" cy=\"307.36\" r=\"3\" data-n=\"A^{IV}\" fill=\"#b02a26\"/><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></g><g text-anchor=\"middle\" stroke=\"#fff\" stroke-width=\"3\" paint-order=\"stroke\" stroke-linejoin=\"round\"><text x=\"195.3\" y=\"18.96\" font-size=\"16\" fill=\"#15161a\">A″</text><text x=\"195.3\" y=\"138.75\" font-size=\"16\" fill=\"#15161a\">A′</text><text x=\"106.67\" y=\"312.96\" font-size=\"16\" fill=\"#b02a26\">A<tspan font-size=\"10.2\" dy=\"-6.1\">IV</tspan></text><text x=\"260.33\" y=\"105.31\" font-size=\"16\" fill=\"#15161a\">x<tspan font-size=\"10.9\" dy=\"4.2\">12</tspan></text><text x=\"103.22\" y=\"104.52\" font-size=\"13.76\" fill=\"#5f6168\">π<tspan font-size=\"9.4\" dy=\"3.6\">1</tspan></text><text x=\"103.22\" y=\"79.8\" font-size=\"13.76\" fill=\"#5f6168\">π<tspan font-size=\"9.4\" dy=\"3.6\">2</tspan></text><text x=\"75.07\" y=\"202.12\" font-size=\"16\" fill=\"#15161a\">x<tspan font-size=\"10.9\" dy=\"4.2\">14</tspan></text><text x=\"188.08\" y=\"263.42\" font-size=\"13.76\" fill=\"#5f6168\">π<tspan font-size=\"9.4\" dy=\"3.6\">1</tspan></text><text x=\"173.52\" y=\"290.8\" font-size=\"13.76\" fill=\"#5f6168\">π<tspan font-size=\"9.4\" dy=\"3.6\">4</tspan></text></g></svg>","options":[{"id":"1","label":"Всё верно"},{"id":"2","label":"От x₁₄ отложили y вместо z"},{"id":"3","label":"От x₁₄ отложили расстояние от A′ до x₁₄"},{"id":"4","label":"Линия связи не ⟂ x₁₄"}],"answer":{"id":"1","label":"Всё верно"},"why":"Линия связи идёт из A′ ⟂ x₁₄, и на ней от x₁₄ откладывают z — расстояние от x₁₂ до A″. Здесь так и сделано."}}};
 const groupOf=g=>({gid:g.gid,name:g.name});
 function panel(g,w){
   const week=avail.includes(w)?w:avail[0], from=Date.parse(week)-MSK;
@@ -53,7 +56,8 @@ function panel(g,w){
   return {group:groupOf(g),k:5,week,from,to:from+WEEK,avail,members:count(g.students.length),
     cohort:g.initial?27:'<5',changed:false,active:l?l.row.active:hidden,topics:l?l.topics:[],seminar:l?l.seminar:[],
     ai:l?l.ai:{classes:[],asks:hidden,giveShare:hidden,giveAsks:hidden,refused:hidden,refusedShare:hidden},
-    weeks:g.initial?lessons.map(x=>x.row):[]};
+    weeks:g.initial?lessons.map(x=>x.row):[],
+    fp:g.initial?FP:{state:'few',outbreak:null}};
 }
 
 // Формат CSV и тексты согласия сверяются с server/lib/teacher в тесте.
