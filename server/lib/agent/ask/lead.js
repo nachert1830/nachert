@@ -17,16 +17,20 @@ const norm=t=>F.low(t).replace(/[^а-яёa-z0-9]+/g,' ').trim();
 /* ── врач: что сейчас уместно ── */
 const LOST=/(^| )(не (понял|поняла|понимаю|понятно|получается|выходит|догоняю|врубаюсь)|застрял\S*|запутал\S*|помоги\S*|что делать|с чего начать|ничего не|не знаю как|туплю)( |$)/, GOT=/(^| )(понял|поняла|понятно|ясно|дошло|теперь ясно|разобрал\S*)( |$)/, NO=/(^| )не (до конца )?(понял|поняла|понятно|ясно|совсем ясно)( |$)/;
 const vague=t=>{ const q=norm(t); return LOST.test(q)&&!P.STUDY.test(q)&&!/[₀-₉′″]|(^| )(почему|зачем|откуда|чем|какой|какая|какую|где|куда)( |$)/.test(q)&&q.split(' ').length<=7; };
+const AGAIN=/(^| )(еще раз|по другому|иначе|попроще|проще|все равно|все еще)( |$)/, WHATIS=/(^| )(что (это )?(такое|такая|такой|такие|значит|за)|это что|че за|чё за)( |$)/;
+/* ссылки на номера записей — внутренняя кухня, студент их не видит */
+const noRef=t=>t.replace(/\s*\((?:см\.?\s*)?(?:факт|запис)[^()]{0,40}\)/gi,'').replace(/факт(е|а|у|ом)?\s*№?\s*\d+/gi,(m,e)=>e==='ом'?'записью шага':e?'записи шага':'запись шага');
 /* order({text, hist, verdict, refuse}) → {move, why} — назначение хода; why читает модель */
 function order(o){ const t=norm(o.text), H=o.hist||[], mine=H.filter(h=>h.r==='u').map(h=>norm(h.t)), lost=[...mine.slice(-4),t].filter(q=>LOST.test(q)||NO.test(q)).length, asked=H.slice(-1)[0], wasFlip=asked&&asked.r==='a'&&asked.m==='flip';
   if(o.refuse) return {move:'refuse', why:'просит готовый ответ: не давай, предложи один посильный шаг к нему'};
   if(o.off) return {move:'off', why:'не про учёбу'};
   if(wasFlip) return {move:'check', why:'студент объясняет сам по твоей просьбе: найди в объяснении одну дырку или честно скажи, что дырок нет'};
   if(o.verdict!=null) return {move:'check', why:'расчёт уже вынес решение: передай его своими словами и скажи почему'};
-  if(lost>=3) return {move:'handoff', why:'третий раз непонятно: скажи самое простое одной фразой и честно предложи спросить человека'};
+  const now=LOST.test(t)||NO.test(t)||AGAIN.test(t);   /* спросил по делу — отвечаем на вопрос, а не на старое «не понял» */
+  if(lost>=3&&now) return {move:'handoff', why:'третий раз непонятно: скажи самое простое одной фразой и честно предложи спросить человека'};
   if(GOT.test(t)&&!NO.test(t)) return {move:'flip', why:'говорит «понял»: попроси объяснить своими словами самое важное место шага'};
   if(vague(o.text)&&!H.length) return {move:'ask', why:'жалоба без подробностей: спроси одно — что уже сделано или где именно встал'};
-  if(lost>=2) return {move:'near', why:'прошлое объяснение не помогло: объясни иначе — на предмете из жизни или на самом простом случае, не повторяй прежнее'};
+  if(lost>=2&&now) return {move:'near', why:'прошлое объяснение не помогло: объясни иначе — на предмете из жизни или на самом простом случае, не повторяй прежнее'};
   return {move:'explain', why:'ответь на вопрос'}; }
 
 /* ── рецепт ── */
@@ -71,7 +75,7 @@ const words=q=>new Set(norm(q).replace(/[^а-яa-z0-9 ]/g,' ').split(/\s+/).filt
 const again=(t,L)=>{ const old=L.filter(h=>h.r==='a').flatMap(h=>asks(h.t)); return asks(t).some(q=>old.some(o=>{ let n=0; q.forEach(w=>{ if(o.has(w)) n++; }); return n/Math.min(q.size,o.size)>=0.75; })); };
 const pick=(j,x)=>(Array.isArray(j.show)?j.show:[]).map(String).filter((l,i,a)=>x.labels.indexOf(l)>=0&&a.indexOf(l)===i).slice(0,4);
 const chips=j=>(Array.isArray(j.say)?j.say:[]).map(s=>String(s).replace(/[<>*_`]/g,'').trim()).filter(s=>s.length>1&&s.length<=44&&!/\d/.test(s)&&/[а-яё]/i.test(s)).slice(0,2);
-function rx(raw,B,x){ const j=MD.parse(raw)||plain(raw,x); if(!j) return {ok:false, why:'нужен один JSON с полем text'}; const move=MOVES.indexOf(j.move)>=0?j.move:'explain', t0=String(j.text).trim(), bad=why=>({ok:false, move, why}), held=why=>Object.assign(bad(why),{y:{ok:true, need:true, move, v, text:c?c.text:t0, show:pick(j,x), say:chips(j), gap:typeof j.gap==='string'&&BK.known(j.gap)?j.gap:null}}); let c=null;
+function rx(raw,B,x){ const j=MD.parse(raw)||plain(raw,x); if(!j) return {ok:false, why:'нужен один JSON с полем text'}; const move=MOVES.indexOf(j.move)>=0?j.move:'explain', t0=noRef(String(j.text)).trim(), bad=why=>({ok:false, move, why}), held=why=>Object.assign(bad(why),{y:{ok:true, need:true, move, v, text:c?c.text:t0, show:pick(j,x), say:chips(j), gap:typeof j.gap==='string'&&BK.known(j.gap)?j.gap:null}}); let c=null;
   let v=j.v==='right'?true:j.v==='wrong'?false:YES.test(t0)?true:NOT.test(t0)?false:null;
   if(x.verdict!=null&&v!==x.verdict) return held('расчёт установил: утверждение студента '+(x.verdict?'верно':'неверно')+', скажи именно это');
   const kind=move==='refuse'?'refuse':move==='off'?'off':v===true?'yes':v===false?'no':'answer'; c=MD.check(JSON.stringify({kind,text:t0}),B,x.C,x.k,x.mode); if(!c.ok) return bad(c.why);
@@ -81,7 +85,8 @@ function rx(raw,B,x){ const j=MD.parse(raw)||plain(raw,x); if(!j) return {ok:fal
   const last=(x.hist||[]).filter(h=>h.r==='a').slice(-3).map(h=>norm(h.t)); if(last.indexOf(norm(t0))>=0) return bad('это дословный повтор, скажи иначе');
   /* «да / нет» без опоры: вердикт выносит код, а не модель */
   if(x.verdict==null&&kind!=='refuse'&&kind!=='off'){ const facts=move==='explain'||move==='near'||v!=null?j.facts:null, d=V.decide({text:t0, claim:v!=null?j.claim||{}:move==='explain'||move==='near'?j.claim||null:null, facts},c,B,x.C,x.k,x.text,x.mode);
-    if(!d.ok&&!(move==='near'&&/нет названного факта/.test(d.why))) return bad(d.why); if(d.ok&&d.why&&v!=null&&d.v!==v) return d.v==null?held('«да» или «нет» тут нечем подтвердить: не суди, скажи, как проверить на чертеже'):bad('расчёт говорит обратное');
+    if(!d.ok&&!(move==='near'&&/нет названного факта/.test(d.why))) return move==='explain'&&v==null&&/нет названного факта/.test(d.why)&&WHATIS.test(norm(x.text))?held(d.why):bad(d.why);   /* «что такое …»: в записях шага определения может не быть — решает второй врач */
+    if(d.ok&&d.why&&v!=null&&d.v!==v) return d.v==null?held('«да» или «нет» тут нечем подтвердить: не суди, скажи, как проверить на чертеже'):bad('расчёт говорит обратное');
     if(d.ok&&/^без вердикта/.test(d.why||'')) return held('ты вынес оценку, а подтвердить её нечем: не суди, скажи, как проверить на чертеже'); }
   const show=pick(j,x), say=chips(j);
   return {ok:true, move, v, text:c.text, show, say, gap:typeof j.gap==='string'&&BK.known(j.gap)?j.gap:null}; }
