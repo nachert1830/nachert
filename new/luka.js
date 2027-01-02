@@ -105,7 +105,7 @@ const ASK_HTML='<a href="#/ask" data-askauthor>Спросить владельц
 /* место для Мармелада: ДЗ и вариант, а в тетрадях — пакет тетради и номер задачи (wb-ng 68–89, wb-ig с 7-го) */
 function where(c){if(c.dz)return {dz:c.dz,n:c.v,step:c.gstep||null};const m=/^task:(ig)?(\d+)/.exec(c.src||'');if(!m)return null;
   return {dz:m[1]?'wb-ig':'wb-ng',n:+m[2],step:c.gstep||c.k||null};}
-async function ai(c,text,signal){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})(), W=where(c);
+async function ai(c,text,signal,retried){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})(), W=where(c);
   if(!W&&window.MM)return {mm:true};
   if(!W||!API())return {text:'Не знаю точно — в шагах и словаре на это ответа нет. Записал вопрос. '+ASK_HTML+'?',miss:true};
   if(!t)return {mm:true};   /* без входа — движок сценариев и старшая модель через /api/mm/ask (new/mm/engine.js) */
@@ -116,7 +116,9 @@ async function ai(c,text,signal){const t=(()=>{try{return localStorage.getItem('
       body:JSON.stringify({about:'dz',dz:W.dz,n:W.n,text,step:W.step,mode:MODE()}),signal:ctl?ctl.signal:(signal||undefined)});
     const j=await r.json().catch(()=>({}));
     if(r.status===401)return {text:'Сессия закончилась — <a href="../lk/#/login">войди снова</a>.',login:true};
-    if(j.needAiConsent)return {consent:true};
+    /* сервер без согласия не пускает: спрашиваем один раз (new/ask-once.js), согласился — тот же вопрос уходит сам; отказался — без напоминаний */
+    if(j.needAiConsent){const AO=window.AskOnce; if(AO&&!retried){if(AO.yes())AO.reset(); if(await AO.ensure(text)==='yes')return ai(c,text,signal,true);}
+      return {text:'Не знаю точно — в шагах и словаре на это ответа нет. '+ASK_HTML+'?',miss:true};}
     /* 14.12: Мармелад ДЗ не подключён или отдыхает (503) — вопрос уходит старшей модели чата (Яндекс через рантайм Мармелада, MM_YA) */
     if(r.status===503&&window.MM)return {mm:true};
     if(!r.ok)return {text:esc(j.error||'Не получилось ответить.')+' '+ASK_HTML+'?',miss:true};
@@ -125,9 +127,6 @@ async function ai(c,text,signal){const t=(()=>{try{return localStorage.getItem('
     return {text:esc(j.reply||'').replace(/\n/g,'<br>'),actions:j.actions||[],id:j.id,ai:true,verified:!!j.verified,sources:(j.sources||[]).map(x=>typeof x==='string'?{label:x}:x)};}
   catch(e){if(late)return {text:'Сервер не ответил, спроси ещё раз.',miss:true};if(signal&&signal.aborted)return {aborted:true};return {text:'Нет связи. Проверь интернет и спроси ещё раз.',miss:true};}
   finally{clearTimeout(tm);}}
-async function consent(){const t=(()=>{try{return localStorage.getItem('lk_tok');}catch(e){return '';}})();
-  const ctl=typeof AbortController==='function'?new AbortController():null, tm=setTimeout(()=>{if(ctl)ctl.abort();},15000);
-  try{const r=await fetch(API()+'/api/me/profile',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({ai:true}),signal:ctl?ctl.signal:undefined});return !!r.ok;}catch(e){return false;}finally{clearTimeout(tm);}}
 
 /* ═══ облачко ═══ */
 let OPEN=null;   /* {el, paper, api, c, R} — одно облачко на странице */
@@ -186,8 +185,7 @@ function say(html,o){if(!OPEN)return;o=o||{};OPEN.go=o.go||null;if(OPEN.head)ret
    ${o.open3d?`<button type="button" class="lk-go" data-o3="1">Представил — проверить в 3D</button>`:''}
    ${o.go?`<button type="button" class="lk-go" data-go="1">Покажи на чертеже</button>`:''}
    ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
-   ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить Мармелада (без имени)</label>`:''}
-   ${o.typing||o.consent||o.attempt?'':`<div class="lk-q lk-pool"><button type="button" class="lk-all" data-all>Все вопросы</button>${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}</div>`}
+   ${o.typing||o.attempt?'':`<div class="lk-q lk-pool"><button type="button" class="lk-all" data-all>Все вопросы</button>${show.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}</div>`}
    <form class="lk-in"><input placeholder="Спроси своими словами" aria-label="Вопрос" maxlength="300"><button aria-label="Спросить">→</button></form>`;
   bindBubble();{const pl=el.querySelector('.lk-pool');if(pl&&OPEN.poolX)pl.scrollLeft=OPEN.poolX;}
   /* голос (new/voice.js): 🔊 читает ответ вслух, 🎤 — вопрос голосом */
@@ -197,8 +195,7 @@ function extras(o){return `${o.attempt?`<div class="lk-q"><button type="button" 
    ${o.check?`<div class="lk-q"><button type="button" data-chk="1">Сходится</button><button type="button" data-chk="0">Не сходится</button></div>`:''}
    ${o.open3d?`<button type="button" class="lk-go" data-o3="1">Представил — проверить в 3D</button>`:''}
    ${o.go?`<button type="button" class="lk-go" data-go="1">Покажи на чертеже</button>`:''}
-   ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}
-   ${o.consent?`<label class="lk-cons"><input type="checkbox" data-cons> Можно спросить Мармелада (без имени)</label>`:''}`;}
+   ${o.sugg&&o.sugg.length?`<div class="lk-sug"><span>Ты про это?</span>${o.sugg.map(r=>`<button type="button" data-q="${esc(r.id)}">${esc(r.q)}</button>`).join('')}<button type="button" data-ai="1">Нет, другое</button></div>`:''}`;}
 /* id ответа, намерение и «что дальше» от сервера (если вернул) — для оценки 👍/👎 и чипсов продолжения */
 function metaOf(x){if(!x)return null;const sg=Array.isArray(x.suggest)?x.suggest.map(v=>String(v&&v.q||v||'').slice(0,60)).filter(Boolean).slice(0,3):null;return {rid:x.reply_id||x.decision_id||null,intent:String(x.intent||'').slice(0,24),strat:String(x.style||'').slice(0,10),sug:sg&&sg.length?sg:null};}
 function sayHead(html,o){if(o.greet)return;const q=OPEN.lastQ||'';OPEN.lastQ='';
@@ -251,7 +248,6 @@ function bindBubble(){const {el}=OPEN;
   el.querySelectorAll('[data-orgo]').forEach(b=>b.onclick=()=>{const api=OPEN.api, paper=OPEN.paper, k=+b.dataset.orgo, q=b.dataset.q;try{api.goGlobal(null,k);}catch(e){}setTimeout(()=>{try{origin(paper,api,q);}catch(e){}},420);});
   el.querySelectorAll('[data-gostep]').forEach(b=>b.onclick=()=>{const api=OPEN.api, k=+b.dataset.gostep;close();try{api.goGlobal(null,k);}catch(e){}});
   const a=el.querySelector('[data-ai]');if(a)a.onclick=()=>askAi(OPEN.lastText||'');
-  const cs=el.querySelector('[data-cons]');if(cs)cs.onchange=async()=>{if(!cs.checked)return;cs.disabled=true;await consent();askAi(OPEN.lastText||'');};
   /* «спросить владельца» — с контекстом места */
   el.querySelectorAll('[data-askauthor]').forEach(x=>x.onclick=()=>{try{sessionStorage.setItem('ask_ctx',JSON.stringify({where:placeLabel(OPEN.c),src:OPEN.c.src,q:OPEN.lastText||'',back:location.hash}));}catch(e){}});
   el.querySelectorAll('.lk-rate [data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g==='1', rid=b.parentNode.dataset.rid;
@@ -260,7 +256,8 @@ function bindBubble(){const {el}=OPEN;
   /* «войти» — в настоящий кабинет; после входа кабинет вернёт на этот же чертёж (lk_ret, lk/app.js goRet) */
   el.querySelectorAll('a[href*="lk/#/login"]').forEach(x=>x.onclick=()=>{try{localStorage.setItem('lk_ret','/new/'+location.hash);}catch(e){}});
   const f=el.querySelector('.lk-in');if(!f)return;if(OPEN.selfx){const i=f.querySelector('input');i.placeholder='Твоя фраза: что и почему';setTimeout(()=>{try{i.focus({preventScroll:true});}catch(e){}},50);}
-  f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;if(OPEN.selfx){const m=OPEN.selfx;OPEN.selfx=false;if(m==='attempt')attemptCheck(v);else selfCheck(v);}else ask(v);};}
+  f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;if(OPEN.selfx){const m=OPEN.selfx;OPEN.selfx=false;if(m==='attempt')attemptCheck(v);else selfCheck(v);}
+    else if(window.AskOnce&&AskOnce.state()==null)AskOnce.ensure(v).then(()=>ask(v));else ask(v);};}
 /* попытка до разбора: своя фраза сверяется с намёком и первым шагом; засчитывается любая попытка, обратная связь — по ключевым словам */
 function attemptCheck(text){const c=OPEN.c, b=blocks(c.st), key=[...new Set(BR().kw((c.first||'')+' '+strip(b.hint)+' '+strip(b.what)).filter(w=>w.length>=5))], m=new Set(BR().kw(text)), hit=key.filter(w=>m.has(w));
   SX('try',{dz:c.dz,src:c.src,how:'say',hit:hit.length});remember(text,'попытка: '+hit.length+'/'+key.length);
@@ -348,7 +345,6 @@ async function askAi(text,told){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
   if(OPEN.dlg){OPEN.dlg.ask(text,{remote:async signal=>{const ag=await agentFirst(c,text);if(ag){track('agent',{src:c.src});return ag;}if(mmL)return mmL;const r=await ai(c,text,signal);if(r.aborted)return null;if(r.mm)return {next:true};return {luka:r,t:'',via:r.ai?'tutor':'none'};}});return;}
   say('',{typing:true});mood(pen,'think');const ag=await agentFirst(c,text);if(!OPEN)return;if(ag){track('agent',{src:c.src});return agShown(ag)?undefined:mmShow(ag,text);}if(mmL)return mmShow(mmL,text);const r=await ai(c,text);if(!OPEN)return;
   if(r.mm)return mmShow(null,text);
-  if(r.consent)return say('Этот вопрос передам Мармеладу.',{consent:true});
   track('ai',{ok:r.ai?1:0,src:c.src});
   const go=r.ai&&(r.actions||[]).find(a=>a.t==='show'&&(a.step!=null||a.id));
   /* Мармелад вызвал show_3d(k, view, points) — 3D открывается сам в этом ракурсе */
@@ -365,12 +361,10 @@ function turn(t){if(!OPEN||!OPEN.dlg||OPEN.dlg.cur!==t)return;
   if(t.state==='thinking'){Q();say('',{typing:true});mood(btnOf(),'think');return;}
   if(t.state==='streaming'){Q();say('<b>Ответ</b><p>'+esc(t.text)+'</p>',{live:true});return;}
   if(t.state!=='done')return;Q();OPEN.lastText=t.q;
-  if(t.a&&t.a.consent){say('Этот вопрос передам Мармеладу.',{consent:true});return;}
   if(agShown(t.a)){mood(btnOf(),'happy',1200);return;}
   if(t.a&&t.a.luka)return tutorShow(t.a.luka,t.q);
   mmShow(t.a,t.q);}
 function tutorShow(r,text){if(!OPEN)return;const c=OPEN.c, pen=btnOf();
-  if(r.consent)return say('Этот вопрос передам Мармеладу.',{consent:true});
   track('ai',{ok:r.ai?1:0,src:c.src});
   const go=r.ai&&(r.actions||[]).find(a=>a.t==='show'&&(a.step!=null||a.id));
   const a3=r.ai&&(r.actions||[]).find(a=>a.t==='3d');if(a3){const api=OPEN.api;try{api.open3d({view:a3.view==='tour'?null:a3.view,tour:a3.view==='tour',points:a3.points||[]});}catch(e){}}

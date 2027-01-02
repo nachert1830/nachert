@@ -518,7 +518,8 @@ function ask0(q,o){ o=o||{}; q=String(q||'').trim(); if(q.length<2) return null;
   track('miss',{q:q.slice(0,80)}); return null; }
 
 /* ═══ старшая модель: /api/mm/ask (Yandex AI Studio; ProxyAPI — запасной) → фильтр честности ядра → запоминаем ═══ */
-var consentOk=function(){return LS.get('mm_cloud_ok',1)===1;};   /* по умолчанию — да (03.12), как в mm/dialog.js */
+/* согласие на модель — одно на сайт (ask-once.js): без нажатия «Согласен» вопрос отсюда никуда не уходит; отказался — не предлагаем */
+function refused(){ return !!(window.AskOnce&&AskOnce.state()==='no'); }
 /* контекст для модели: 4 ближайших знания карты (текст до 700 знаков) — сервер добавляет своё из server/lib/mm/kb.json */
 function context(q){ var sm=smart(q,{}), seen={}, L=(sm&&sm.alts||[]).map(function(u){return {u:u};}).concat(search(q)).filter(function(x){ if(seen[x.u.id]) return false; seen[x.u.id]=1; return true; });
   return L.slice(0,4).map(function(x){return {id:x.u.id,title:x.u.title,text:(x.u.short+' '+strip(x.u.html||'')).slice(0,700)};}); }
@@ -542,7 +543,7 @@ function noteCloud(q,j,a){ var c=live(), fu=j.fu&&c; if(!TK()) return a; a.cloud
 /* 08.12, решение владельца: вопросы за границу не уходят. 13.12: старшая модель — Yandex AI Studio (РФ), как у Мармелада: снова включена.
    Только вместе с умным поиском (флаг mm_smart, по умолчанию выкл.); выключен — ответ «не нашёл» сразу */
 var DEEP=true, PREVX=null;   /* 14.12, решение владельца: старшая модель (Яндекс через рантайм Мармелада, сервер MM_YA=on) — вкл. и без умного поиска */
-function deepOn(){ return DEEP||smartOn(); }
+function deepOn(){ return (DEEP||smartOn())&&!refused(); }
 function noDeep(q){ return {t:'Не нашёл в материалах',d:'<p>В разборах и теории сайта ответа на этот вопрос нет. Спроси иначе — например, назови задачу или шаг, — или передай вопрос автору: он ответит.</p>',via:'none',sources:[],actions:[{label:'Спросить автора',href:'#/ask',pri:true}]}; }
 /* сервер не ответил или честно сказал «не знаю»: реплику об ответе закрываем своими словами (лесенка), вопрос — ближайшими темами и подсказкой шага;
    один и тот же отказ два раза подряд не показываем */
@@ -553,7 +554,10 @@ function softMiss(q,a,nr){ var T=TK(); if(!a||a.aborted||a.via!=='none'&&!a.miss
   if(a.miss) a.d=para(MISSD[n%2])+(near.length?para('Рядом по теме:'):''); else if(a.d===c.missd) a.d=para('Всё ещё не получается. Пока спроси о термине или шаге — на это отвечу и без сервера.');
   var PG=window.MMS&&g(function(){ return MMS.page(); }), st=PG&&PG.step>=1&&window.LUKA&&g(function(){ return LUKA.here(); })?(function(h){ var l=(h?'Подсказка к шагу ':'Объясни шаг ')+PG.step; return [{label:l,do:{t:'pick',id:h?'hint':'explain',label:l}}]; })(g(function(){ return LUKA.chips().some(function(x){ return x.id==='hint'; }); })):[];
   a.actions=st.concat(near).concat(a.actions||[]).slice(0,5); c.miss=n+1; c.missd=a.d; c.t=c.t||Date.now(); SS.set('mm_ctx',c); return a; }
-function deep(q,o){ var nr=null; return deep0(q,o,function(j){ nr=j&&j.near; }).then(function(a){ return softMiss(q,a,nr); }); }
+function deep(q,o){ var nr=null, go=function(){ return deep0(q,o,function(j){ nr=j&&j.near; }).then(function(a){ return softMiss(q,a,nr); }); };
+  var a=API(); if(!deepOn()||!a||!/^https?:/.test(a)) return go();
+  if(!window.AskOnce) return Promise.resolve(softMiss(q,noDeep(q),null));
+  return AskOnce.ensure(q).then(function(v){ return v==='yes'?go():softMiss(q,noDeep(q),null); }); }
 function deep0(q,o,onJ){ o=o||{}; if(!deepOn()) return Promise.resolve(noDeep(q)); var a=API(); if(!a||!/^https?:/.test(a)) return Promise.resolve({t:'Не знаю точно',d:'<p>Старшая модель недоступна (нет связи с сервером). Спроси иначе или передай вопрос владельцу.</p>',via:'none',actions:[{label:'Спросить владельца',href:'#/ask'}],sources:[]});
   var PG=window.MMS?g(function(){return MMS.page();}):null, brief=PG&&window.MMS?g(function(){return MMS.brief(PG);}):null;
   var body={about:'free',q:String(q).slice(0,400),where:o.where||String(location.hash||'#/').slice(0,48),ctx:context(q),last:(CTX()||{}).unit||null,consent:true,stream:true,page:brief||undefined};
@@ -614,7 +618,7 @@ function run(d,cb){ if(!d) return; if(d.t==='scene'&&window.MMS){ MMS.show(d.id,
   else if(d.t==='measure'&&window.MASTERY) MASTERY.test();
 
   else if(d.t==='train'&&window.TRAINER) TRAINER.open();
-  else if(d.t==='deep'&&cb){ LS.set('mm_cloud_ok',1); if(cb.dlg) cb.dlg.ask(d.q,{deep:true,replace:true}); else deep(d.q).then(function(a){ if(!a.aborted) cb(a,d.q); }); } }
+  else if(d.t==='deep'&&cb){ if(cb.dlg) cb.dlg.ask(d.q,{deep:true,replace:true}); else deep(d.q).then(function(a){ if(!a.aborted) cb(a,d.q); }); } }
 /* разметка ответа для облачка: текст, кнопки (data-mm — индекс действия), источники, «как сверено» */
 /* ссылка из ответа — только своя (#…, /…, ../…) или https:; иначе '#' */
 function safeHref(h){ h=String(h==null?'':h).trim(); return /^(#|\/(?!\/)|\.\.?\/|https:\/\/)/.test(h)?h:'#'; }
@@ -626,9 +630,9 @@ function bind(el,a,cb){ if(!el||!a) return; var L=(a.actions||[]).concat(a.alts|
     var hv=b.getAttribute('data-hover'); if(hv&&window.MMS){ var on=function(){ MMS.hover(hv,true); }, off=function(){ MMS.hover(hv,false); }; b.addEventListener('mouseenter',on); b.addEventListener('focus',on); b.addEventListener('mouseleave',off); b.addEventListener('blur',off); } });
   el.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ rate(a.id,b.dataset.r==='1'); var r=b.parentNode; r.textContent=b.dataset.r==='1'?'Спасибо — запомню.':'Понял — этот ответ не закрепится.';
     if(b.dataset.r==='0'){ LS.set('mm_learned',LS.get('mm_learned',[]).filter(function(x){return x.a!==strip(a.d);})); U=null; } }; }); }
-/* «не знаю» сам — предложение спросить старшую модель (согласие один раз) */
-function unknown(q){ if(!deepOn()) return noDeep(q); return {t:'Сам не знаю',d:consentOk()?'<p>Спрошу старшую модель (Claude Haiku, Anthropic, через ProxyAPI — без имени) и сверю ответ с ядром сайта.</p>':'<p>Могу спросить старшую модель — Claude Haiku (Anthropic, через ProxyAPI; серверы за рубежом, запасная модель — Яндекс, РФ): уйдёт только текст вопроса, без имени и данных о тебе. Ответ сверю с ядром сайта, а выученное запомню — в следующий раз отвечу сам.</p>',
-  via:'none',sources:[],actions:[{label:consentOk()?'Спросить':'Да, спросить',do:{t:'deep',q:q},pri:true},{label:'Спросить владельца',href:'#/ask'}]}; }
+/* «не знаю» сам — предложение спросить старшую модель (спросить согласие — дело ask-once.js) */
+function unknown(q){ if(!deepOn()) return noDeep(q); return {t:'Сам не знаю',d:'<p>Могу спросить старшую модель и сверить ответ с ядром сайта.</p>',
+  via:'none',sources:[],actions:[{label:'Спросить',do:{t:'deep',q:q},pri:true},{label:'Спросить владельца',href:'#/ask'}]}; }
 
 /* ── сколько сценариев знает: объект × применимые намерения (честный счёт по загруженному) ── */
 function coverage(){ var L=units(), by={}, sc=0, per={theory:6,term:4,lib:3,method:4,site:2,learned:2,construct:6};

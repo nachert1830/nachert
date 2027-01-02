@@ -126,7 +126,7 @@ function createApp(o){
       await store.put('users',user); isNew=true; }
     const ses=await newSession(req,user); await store.update('users',user.id,{lastLogin:now()}); await logLogin(req,user.id,method,true,isNew?'регистрация':''); await logAct(user.id,isNew?'signup':'login',{m:method});
     return {resp:H.json(200,{ok:true,isNew,user:publicUser(user),csrf:ses.csrf,session:ses.tok}),cookie:ses.cookie}; }
-  const publicUser=u=>({id:u.id,name:u.name,group:u.group||'',variant:u.variant||0,role:u.role,method:u.method,telegram:!!u.tgId,yandex:!!u.ya,email:!!u.em,createdAt:u.createdAt,photos:!!(u.consent&&u.consent.photos),ai:!!(u.consent&&u.consent.ai)});
+  const publicUser=u=>({id:u.id,name:u.name,group:u.group||'',variant:u.variant||0,role:u.role,method:u.method,telegram:!!u.tgId,yandex:!!u.ya,email:!!u.em,createdAt:u.createdAt,photos:!!(u.consent&&u.consent.photos),ai:!!(u.consent&&u.consent.ai),aiAsked:!!(u.consent&&(u.consent.ai===true||u.consent.aiAt))});
 
   /* ── проверки запроса ── */
   /* запрос — со страницы клуба: с адреса функции (тот же сайт) или с nachert1830.ru (список FRONT_ORIGINS, ответы с CORS) */

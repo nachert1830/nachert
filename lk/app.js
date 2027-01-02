@@ -274,7 +274,26 @@ function renderMe(){
   const th=LKS.get('nch2_theme',null); $$('#theme [data-th]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-th')===(th==='light'||th==='dark'?th:'auto')));
 }
 const TGI='<svg class="tgl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.4 11.8 17.3 7.2c.6-.2 1 .1.9.9l-2 9.5c-.1.7-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-.9Z" fill="#2aabee"/></svg>';
+/* согласие на зарубежную модель (то же, что спрашивает карточка new/ask-once.js): вошедший — на сервере, гость — в этом браузере (mm_ai).
+   Сайт сам больше не предлагает: передумать можно только здесь */
+const aiLocal=()=>{ try{ return JSON.parse(localStorage.getItem('mm_ai')||'null'); }catch(e){ return null; } };
+const aiKeep=(on,id)=>{ try{ localStorage.setItem('mm_ai',JSON.stringify({v:on?1:0,u:id||''})); return true; }catch(e){ return false; } };
+const togSet=(box,on)=>box.querySelectorAll('button').forEach((b,i)=>{ const v=on!=null&&(i===0)===on; b.classList.toggle('on',v); b.setAttribute('aria-pressed',String(v)); });
+let BR={id:null,v:null};
+function agentApi(path,body){ const h={authorization:'Bearer '+(LKS.raw('lk_tok')||'')}; if(body) h['content-type']='application/json';
+  return fetch(String(self.CLUB_API||'').replace(/\/$/,'')+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null); }
+function renderAI(){ const u=LKS.sync.state.user, g=aiLocal();
+  togSet(document.getElementById('aiTog'),u?(u.aiAsked||u.ai?!!u.ai:null):(g?g.v===1:null));
+  if(!u){ BR={id:null,v:null}; document.getElementById('brRow').hidden=true; return; }
+  if(BR.id===u.id) return; BR={id:u.id,v:null};
+  agentApi('/api/agent/cfg').then(c=>c&&c.bridge===1?agentApi('/api/agent/consent'):null).then(c=>{ if(!c||BR.id!==u.id) return; BR.v=c; document.getElementById('brRow').hidden=false; togSet(document.getElementById('brTog'),c.on===true&&c.stale!==true); }); }
+document.getElementById('aiTog').addEventListener('click',e=>{ const b=e.target.closest('[data-ai-set]'); if(!b) return; const on=b.dataset.aiSet==='1', u=LKS.sync.state.user;
+  if(!u){ if(!aiKeep(on,'')) toast('Браузер не даёт сохранить ответ'); renderAI(); return; }
+  LKS.sync.profile({ai:on}).then(j=>{ if(!j||!j.user||!!j.user.ai!==on) toast('Сервер не сохранил — попробуй ещё раз'); else { aiKeep(on,j.user.id); toast(on?'Включено':'Выключено'); } renderAI(); }); });
+document.getElementById('brTog').addEventListener('click',e=>{ const b=e.target.closest('[data-br-set]'); if(!b||!BR.v) return; const on=b.dataset.brSet==='1';
+  agentApi(on?'/api/agent/consent':'/api/agent/consent/revoke',on?{ver:BR.v.cur,scope:'behavior'}:{}).then(r=>{ if(!r){ toast('Сервер не сохранил — попробуй ещё раз'); return; } BR.v.on=on; BR.v.stale=false; togSet(document.getElementById('brTog'),on); toast(on?'Включено':'Выключено, сохранённое удалено'); }); });
 function renderSync(){
+  renderAI();
   const S=LKS.sync.state, box=$('#accBox'), nd=$('#nudge');
   $('#topLogin').hidden=!(S.on&&!S.user);
   const tg=!!LKS.sync.tgMode(); $$('[data-tg]').forEach(b=>b.hidden=!tg);

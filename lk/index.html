@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <script>/* тема — как на сайте (nch2_theme), до отрисовки, чтобы не мигало */
 try{var t=JSON.parse(localStorage.getItem('nch2_theme')||'null');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
-<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="app.css?v=10">
 <link rel="stylesheet" href="drawings/ui.css?v=3">
 <script>/* 03.12: вход из нового сайта (/new/) — «транзит»: только окно входа в оформлении нового сайта, старый кабинет под ним не рисуется
    (раньше он мелькал на входе и на возврате от Яндекса и Telegram). Признак — lk_ret ведёт на /new/, а адрес — вход или возврат с входа */
@@ -186,6 +186,10 @@ html.lk-pass .sheet-in .btn:not(.flat):not(.ya):not(.tg){background:linear-gradi
       </section>
 
       <section class="card set" aria-label="Настройки">
+        <div class="it" id="aiRow"><span class="ic"><svg class="i"><use href="#i-user"/></svg></span><div class="m"><b>Ответы модели Claude</b><small>Зарубежная. Уходит вопрос, задача и присланное тобой фото — без имени.</small></div>
+          <div class="tog" id="aiTog" role="group" aria-label="Ответы модели Claude"><button type="button" data-ai-set="1" aria-pressed="false">Вкл</button><button type="button" data-ai-set="0" aria-pressed="false">Выкл</button></div></div>
+        <div class="it" id="brRow" hidden><span class="ic"><svg class="i"><use href="#i-save"/></svg></span><div class="m"><b>Запоминать, как я решаю</b><small>Время на шаге и нажатия — для подсказок. Выключишь — сохранённое удалится.</small></div>
+          <div class="tog" id="brTog" role="group" aria-label="Запоминать, как я решаю"><button type="button" data-br-set="1" aria-pressed="false">Вкл</button><button type="button" data-br-set="0" aria-pressed="false">Выкл</button></div></div>
         <div class="it"><span class="ic"><svg class="i"><use href="#i-moon"/></svg></span><div class="m"><b>Тема</b><small>Общая с сайтом</small></div>
           <div class="tog" id="theme"><button data-th="auto">Авто</button><button data-th="light">Светлая</button><button data-th="dark">Тёмная</button></div></div>
         <div class="it"><span class="ic"><svg class="i"><use href="#i-play"/></svg></span><div class="m"><b>Знакомство заново</b><small>Имя, группа и вариант по шагам</small></div><button class="btn flat sm" id="reOb">Открыть</button></div>
@@ -263,7 +267,7 @@ html.lk-pass .sheet-in .btn:not(.flat):not(.ya):not(.tg){background:linear-gradi
 
 <script src="config.js?v=5"></script>
 <script src="store.js?v=10"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <script src="groupmsg.js?v=1"></script>
 <script src="scan/config.js"></script>
 <script src="scan/pipeline.js?v=lk6"></script>

@@ -6,7 +6,7 @@
      ДЗ — начерт №1–5, ИГ №3–6 (вариант на #/ngN/<n>, #/igN/<n>; сервер /api/tutor/*: агент с инструментами, лесенка подсказок,
        сверка каждого числа, память по варианту, «спросить автора»). Руки на чертеже ДЗ — ../lk/tutor.js (TUTOR_HEADLESS).
    Ответ РК идёт потоком, числа сверяются с задачей; без модели — ответ из разбора на странице.
-   Разговор помнится на вкладке (sessionStorage rk3t), у ДЗ — ещё и на сервере. Согласие РК — localStorage mm_cloud_ok, ДЗ — в профиле.
+   Разговор помнится на вкладке (sessionStorage rk3t), у ДЗ — ещё и на сервере. Согласие на зарубежную модель — одно на сайт (ask-once.js).
    Имя файла и классы rk3t-* остались от «Репетитора РК3»: на них завязаны проверки. Стили — rk3tutor.css. */
 (function(){
 'use strict';
@@ -14,8 +14,6 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const strip=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 const API=()=>String(self.CLUB_API||'').replace(/\/$/,'');
 const tok=()=>{ try{ const v=localStorage.getItem('lk_tok'); try{ return JSON.parse(v)||v||''; }catch(_){ return v||''; } }catch(e){ return ''; } };
-const consent=()=>{ try{ const v=localStorage.getItem('mm_cloud_ok'); return v==null?true:JSON.parse(v)===1; }catch(e){ return true; } };
-const setConsent=()=>{ try{ localStorage.setItem('mm_cloud_ok','1'); }catch(e){} };
 const track=(ev,o)=>{ try{ window.TRACK&&TRACK('rk3t',Object.assign({ev},o||{})); }catch(e){} };
 /* 15.12: события лаборатории (agq — вопрос без текста, agfb — оценка ответа); ref — src чертежа/шага из luka.js */
 const lab=(e,o)=>{ try{ window.LABC&&LABC.ev&&LABC.ev(e,o); }catch(_){} };
@@ -195,7 +193,7 @@ function readSSE(r,onDelta,onWait){ const rd=r.body.getReader(), dec=new TextDec
     if(x.done){ if(buf.trim()) ev(buf); return done||(txt?{answer:txt,actions:[],partial:true}:{error:'Ответ оборвался.'}); } return pump(); });
   return pump(); }
 function ask0(C,q,hist,outer,onDelta,onWait){ const a=API(); if(!a) return Promise.reject(Object.assign(new Error('Нет связи с сервером.'),{status:0}));
-  const body={q,consent:true,stream:true,hist,about:/^rk2/.test(C.kind)?'rk2':'rk3'};   /* один вход Мармелада: POST /api/marmelad (server/lib/marmelad.js) */
+  const body={q,consent:!!(window.AskOnce&&AskOnce.yes()),stream:true,hist,about:/^rk2/.test(C.kind)?'rk2':'rk3'};   /* один вход Мармелада: POST /api/marmelad (server/lib/marmelad.js) */
   if(C.kind==='ticket') body.ticket={seed:C.seed,L:L||'А',open:!!C.open};
   else if(C.kind==='rk2') Object.assign(body,{rk2:{id:C.id,j:C.j},k:C.k});
   else if(C.kind==='rk2x'){ const x=tq(C)||{}; body.rk2={id:x.id,x:true,cond:x.cond}; }
@@ -284,7 +282,7 @@ function pv(err){ if(!W) return; const b=W.querySelector('[data-pv]'); b.hidden=
   b.innerHTML=err?'<span class="rk3t-err">'+esc(err)+'</span>':''; }
 function open(o){ o=o||{}; const C=ctx(); if(!C) return; if(o.L) L=o.L; else if(isTk(C)&&!L) L='А';
   panel(); const was=W.classList.contains('on'); if(!was) window.MarmaladeFX?.open(); W.classList.add('on'); W.classList.remove('min'); if(o.full!=null||!was) W.classList.toggle('full',!!o.full); document.documentElement.classList.toggle('rk3t-full',W.classList.contains('full'));
-  if(W.classList.contains('full')&&!AIH()&&!FULLH){ try{ history.pushState({rk3tFull:1},'',location.href); FULLH=1; }catch(e){} } document.documentElement.classList.add('rk3t-open'); render(); vvFit();
+  if(W.classList.contains('full')&&!AIH()&&!FULLH){ try{ history.pushState({rk3tFull:1},'',location.href); FULLH=1; }catch(e){} } document.documentElement.classList.add('rk3t-open'); render(); vvFit(); if(window.AskOnce) AskOnce.load();   /* что уже отвечено — узнаём заранее, без карточки */
   if(isDz(C)&&tok()&&!(DZS[dzKey(C)]&&DZS[dzKey(C)].ld)) dzLoad(C).then(()=>{ if(W&&W.classList.contains('on')&&!BUSY) render(); });
   if(!o.q&&wide()) setTimeout(()=>{ try{ W.querySelector('textarea').focus({preventScroll:true}); }catch(e){} },60);
   track('open',{kind:C.kind,id:C.id||'x',k:C.k}); }
@@ -384,13 +382,12 @@ function plusHTML(){ return '';   /* 08.12: модель выключена (р�
   try{ const pd=!!(window.RK3P&&RK3P.paid&&RK3P.paid());
   if(pd) return '<div class="rk3t-plus" role="note"><b>🎁 Улучшенный Мармелад (бета) — подарок к РК3</b><ul><li>свои вопросы любыми словами — отвечает модель и сверяет числа с твоей задачей</li><li>Мармелад в пробном РК3 и на шагах 7–11</li><li>помнит, где тебе было трудно, и объясняет иначе</li><li>до 150 вопросов в день</li></ul><p>Если ответ показался неточным — нажми 👎, проверенные подсказки работают всегда.</p></div>';
   return '<p class="rk3t-plus-f">Здесь — проверенные подсказки из разбора шага. Свои вопросы любыми словами разбирает улучшенный Мармелад — он в <a href="#/ng/rk3/buy">полной подготовке</a>.</p>'; }catch(e){ return ''; } }
-/* ДЗ: вход, согласие на модель, Мармелад выключен — вместо разговора карточка с одним действием */
+/* ДЗ: вход, Мармелад выключен — вместо разговора карточка с одним действием */
 function dzGate(C){ const st=DZS[dzKey(C)];
   if(!tok()||st&&st.login) return '<div class="rk3t-gate"><b>Войди, и начнём</b><p>Мармелад помнит, где ты застревал по этому варианту, и ведёт по шагам. Вход — тот же, что в личном кабинете.</p><button type="button" class="rk3t-a pri" data-act="login">Войти</button></div>';
   if(!st) return '<div class="rk3t-gate"><div class="rk3t-dots"><i></i><i></i><i></i></div></div>';
   if(st.err&&!st.ld) return '<div class="rk3t-gate"><b>Мармелад не ответил</b><p>'+esc(st.err)+'</p><button type="button" class="rk3t-a pri" data-act="reload">Попробовать ещё раз</button></div>';
   if(!st.on) return '<div class="rk3t-gate"><b>Мармелад по ДЗ сейчас выключен</b><p>Разбор твоего варианта — по шагам на странице. Застрял — задай вопрос автору.</p><a class="rk3t-a pri" href="#/ask">Задать вопрос</a></div>';
-  if(!st.consent&&!st.ru) return '<div class="rk3t-gate"><b>Мармелад работает на модели Claude</b><p>Это зарубежная модель (Anthropic, через ProxyAPI). Ей уходит только текст твоего вопроса, и номер варианта. Имя, почта, группа и другие данные о тебе — не уходят. Согласие можно отозвать в профиле.</p><button type="button" class="rk3t-a pri" data-act="consent">Согласен — начать</button></div>';
   return ''; }
 /* 08.12: ответ печатается плавно, как у чат-ботов: целый кусок с сервера раскрывается по словам, курсор мигает до конца */
 /* 08.12 (v2): печать без скачков — весь текст ответа сразу раскладывается на свои места (невидимым), слова проявляются по очереди.
@@ -421,7 +418,6 @@ function act(b){ const C=ctx(), a=b.dataset.act, T=thread(C);
   if(a==='tab'){ L=b.dataset.l; render(); return; }
   if(a==='login'){ try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(_){} location.href='../lk/#/login'; return; }
   if(a==='reload'&&isDz(C)){ delete DZS[dzKey(C)]; dzLoad(C).then(render); render(); return; }
-  if(a==='consent'&&isDz(C)){ b.disabled=true; TU().req('POST','/api/me/profile',{ai:true}).then(()=>{ const st=DZS[dzKey(C)]; if(st) st.consent=true; render(); },e=>{ const st=DZS[dzKey(C)]; if(st){ st.err=e.message; st.ld=0; } render(); }); return; }
   if(a==='mode'&&isDz(C)){ const st=DZS[dzKey(C)]; if(!st||st.mode===b.dataset.v) return; st.mode=b.dataset.v; render(); TU().req('POST','/api/tutor/mode',{dz:C.dz,n:C.n,mode:st.mode}).catch(()=>{}); track('mode',{v:st.mode}); return; }
   if(a==='unphoto'){ PHOTO=null; pv(); return; }
   if(a==='dzstep'){ dzAct({t:'show',step:+b.dataset.step}); return; }
@@ -479,6 +475,8 @@ function aint(me){ try{ const rid=me&&me.rid; if(!rid) return; LASTI={i:String(m
 function liveMeta(m,j){ if(!j||!j.reply_id) return; m.meta={rid:String(j.reply_id).slice(0,64),intent:j.intent||''}; if(j.ref) m.kref=String(j.ref).slice(0,60); aint({rid:m.meta.rid,intent:m.meta.intent,strat:j.style||'',t:m.kref||''}); }
 function agq(C,q,o){ lab('agq',{t:refOf(C),i:'',n:String(q||'').length,ch:o.chip?1:0}); if(o.chip&&LASTI) lab('agsug',{i:LASTI.i,rid:LASTI.rid}); }
 function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.contains('on')) open({q:1}); C=ctx();
+  /* первый СВОЙ вопрос: одна карточка согласия на весь сайт (ask-once.js); ответил — этот же вопрос уходит сам */
+  if(window.AskOnce&&!o.chip&&!o.btn&&!o.gated&&!EXPECT&&!C.probe&&AskOnce.state()==null){ AskOnce.ensure(q).then(()=>ask(q,Object.assign({},o,{gated:1}))); return; }
   { const n=Date.now(); if(DUP&&DUP.q===q&&n-DUP.t<900&&!o.retry) return; DUP={q,t:n}; }   /* двойной тап — один вопрос */
   /* проба «реши сам» (probe.js): пока решает — без подсказок; сервер тоже не узнает о вопросе */
   if(C&&C.probe){ const T=thread(C); if(T){ T.m.push({role:'me',t:o.label||q},{role:'ai',probe:1,t:'Это проба «реши сам» — сейчас без подсказок, так видно, чему ты уже научился. Сверь ответ, и я разберу с тобой всё, что захочешь.'}); save(); render(); } return; }
@@ -492,7 +490,6 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
   if(isDz(C)) return askDz(C,q,o);
   /* РК: переходы и команды сайта («защита точек дз 5», «открой вариант 7») — сразу; остальное — Мармеладу */
   try{ const a=window.MM&&MM.ask(q,{where:location.hash}); if(a&&a.auto&&/^(route|site|cam)$/.test(a.via||'')){ mmPost(a,o.label||q); return; } }catch(e){}
-  setConsent();   /* пользователь сам задал вопрос после предупреждения в окне */
   const T=thread(C); T.t=Date.now();
   const hist=[]; for(let j=0;j+1<T.m.length;j++){ const a=T.m[j], b=T.m[j+1]; if(a.role==='me'&&b.role==='ai'&&b.t&&!b.loc&&!b.err) hist.push({q:a.q||a.t,a:b.t.slice(0,1500)}); }
   T.m.push({role:'me',t:o.label||q,q,w:whereLine(C)}); const m={role:'ai',t:'',pend:1,rq:q,ref:refOf(C)}; T.m.push(m); const i=T.m.length-1; render();
@@ -504,7 +501,10 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
     if(C.d3&&ASK3D.test(q)){ m.acts=[{do:'3d'}]; setTimeout(()=>{ if(d3({})) park(); },250); }
     fin(); };
   track('ask',{kind:C.kind,id:C.id||'x',k:C.k,chip:o.label?1:0});
-  ask0(C,q,hist.slice(-6),ctl?ctl.signal:undefined,txt=>{ delete m.wt; TY.set(txt); },w=>{ m.wt=w; upd(i,m); }).then(j=>{ delete m.wt;
+  /* сервер без согласия не зовёт модель (needConsent): вопрос кнопкой — спрашиваем один раз и повторяем; отказ — ответ из разбора, без напоминаний */
+  const AO=window.AskOnce; let agreed=false;
+  const send=()=>{ agreed=!!(AO&&AO.yes()); return ask0(C,q,hist.slice(-6),ctl?ctl.signal:undefined,txt=>{ delete m.wt; TY.set(txt); },w=>{ m.wt=w; upd(i,m); }); };
+  send().catch(e=>{ if(!(AO&&!agreed&&e&&e.data&&e.data.needConsent&&AO.state()!=='no')) throw e; wdStop(); return AO.ensure(q).then(v=>{ if(v!=='yes') throw e; wdStart(m); return send(); }); }).then(j=>{ delete m.wt;
     if(j.error&&!j.answer){ fallback(j.error); return; }
     m.t=j.answer||m.t; m.acts=j.actions||[]; m.lid=j.lid||null; liveMeta(m,j); if(j.note) m.note=j.note; if(j.src&&j.src!=='model'&&j.src!=='cache') m.loc=1;   /* ответ из данных шага (сервер, без модели) — как ответ из разбора, но с 👍/👎 */   /* лимит дня и т. п. — ответ всё равно есть, из разбора шага; пометка мелко */
     if(!m.t){ m.t='Не нашёл точного ответа. Спроси иначе — например, про конкретную точку или линию на чертеже.'; }
@@ -522,7 +522,7 @@ function ask(q,o){ o=o||{}; let C=ctx(); if(!C) return; if(!W||!W.classList.cont
     const st=e&&e.status, d=e&&e.data||{};
     if(st===401){ const t=d.kicked?'':local(q,C); if(t){ m.t=t; m.loc=1; } m.err=d.kicked?e.message:t?'':'Этот шаг — в полной подготовке к РК3.'; m.links=d.kicked?[{l:'Войти',href:'../lk/#/login'}]:t?[]:[{l:'Открыть доступ',href:'#/ng/rk3/buy'}]; try{ localStorage.setItem('lk_ret',JSON.stringify('/new/'+(location.hash||''))); }catch(_){} fin(); return; }
     if(st===402||(st===429&&d.pay)){ const t=local(q,C); m.t=t||''; m.loc=t?1:0; m.err=st===402?'Мармелад по этому шагу — в полной подготовке к РК3.':e.message; m.links=[{l:'Открыть доступ',href:'#/ng/rk3/buy'}]; fin(); return; }
-    fallback(d.quiet||!st||st>=500?'':e.message); }); }
+    fallback(d.needConsent||d.quiet||!st||st>=500?'':e.message); }); }
 
 /* вне задачи: движок сайта (MM.ask) сразу, иначе — старшая модель потоком (MM.deep), ответ сверен ядром сайта */
 function askSite(C,q,o){ const label=o.label||q;
@@ -551,7 +551,10 @@ function askDz(C,q,o){ const st=DZS[dzKey(C)];
         if(run.some(a=>a.a.t==='3d')) park(); else if(run.length&&!wide()) minimize(true); },200); },
     e=>{ if(tk.dead) return; const d=e&&e.data||{};
       if(e.status===401){ st.login=true; st.ld=0; T.m.splice(i-1,2); fin(); render(); return; }
-      if(d.needAiConsent){ st.consent=false; st.ru=false; T.m.splice(i-1,2); fin(); render(); return; }
+      /* без согласия и без российской модели: вопрос кнопкой — спросим один раз и повторим; после отказа — спокойный ответ без напоминаний */
+      if(d.needAiConsent){ const AO=window.AskOnce, no=()=>{ m.t='Не знаю точно — открой нужный шаг в разборе на странице.'; m.links=[{l:'Задать вопрос',href:'#/ask'}]; fin(); };
+        if(!AO||o.gated2) return no(); if(AO.yes()) AO.reset();
+        AO.ensure(q).then(v=>{ if(v!=='yes') return no(); T.m.splice(i-1,2); fin(); askDz(C,q,Object.assign({},o,{gated2:1})); }); return; }
       if(photo&&!PHOTO){ PHOTO=photo; pv(); }
       m.err=e&&e.message||'Не получилось спросить.'; if(d.budget) m.links=[{l:'Задать вопрос',href:'#/ask'}]; fin(); }); }
 
@@ -561,7 +564,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   if(k==='open'){ open(); return; }
   if(k==='how'){ const d=document.querySelector('#rk3Sol .rk3-x'); if(d){ const on=!d.open; d.open=on; try{ localStorage.setItem('rk3x',on?'1':'0'); }catch(_){} if(on) d.scrollIntoView({block:'start',behavior:'smooth'}); } return; }
   if(k==='L'){ open({L:b.dataset.l}); return; }
-  const c=chips(C)[ROWQ[k]]; if(c&&c[1]) ask(c[1],{label:c[0]}); else open(); },true);
+  const c=chips(C)[ROWQ[k]]; if(c&&c[1]) ask(c[1],{label:c[0],btn:1}); else open(); },true);
 function sync(){ const C=ctx(); if(AIH()&&C&&!(W&&W.classList.contains('on'))){ open({full:1}); return; }
   if(fabHere(C)){ fab(); FAB.hidden=false; FAB.classList.toggle('row',C.kind==='topic'); fabPlace(); } else if(FAB){ FAB.hidden=true; root.classList.remove('rk3t-star'); }
   if(!C){ if(W&&W.classList.contains('on')) close(); return; }

@@ -1,6 +1,6 @@
 /* Шторка Мармелада-2 (new/shtorka.js) — логика без DOM на фейковом Marmelad.
    (а) агент выкл. — шторки нет; (б) ask:0 — вопросы не уходят, предложения и кнопки агента есть; (в) ask:1 — вопрос в Marmelad.ask,
-   кнопка — act + turn; (г) агент сам открывает только до half; (д) согласие — только при bridge:1 и снято, если stale; (е) ui → вид. node --test tests/shtorka.test.js */
+   кнопка — act + turn; (г) агент сам открывает только до half; (д) согласие шторка не спрашивает; (е) ui → вид. node --test tests/shtorka.test.js */
 'use strict';
 const test=require('node:test'), assert=require('node:assert/strict');
 const S=require('../new/shtorka.js');
@@ -56,14 +56,9 @@ test('(г) агент открывает сам только до half; full —
   M.emit({silent:true, state:null}); assert.equal(A.state().log.length,1,'тишина — ничего не рисуем');
 });
 
-test('(д) согласие: только при bridge:1; снято, пока студент не поставил; stale — снято', async()=>{
-  let M=fakeM({agent:1, ask:1, bridge:0}, {consent:{on:true, cur:'v1', text:'т'}}), A=S.create({M}); await A.init(); A.open('self'); await tick();
-  assert.equal(A.state().consent,null);
-  M=fakeM({agent:1, ask:1, bridge:1}, {consent:{on:false, cur:'v2', text:'Текст согласия'}}); A=S.create({M}); await A.init(); A.open('self'); await tick();
-  assert.deepEqual(A.state().consent,{on:false, cur:'v2', text:'Текст согласия'});
-  A.agree(true); assert.deepEqual(M.log.at(-1),['agree','v2']); A.agree(false); assert.deepEqual(M.log.at(-1),['revoke']);
-  M=fakeM({agent:1, bridge:1}, {consent:{on:true, stale:true, cur:'v3'}}); A=S.create({M}); await A.init(); A.open('self'); await tick();
-  assert.equal(A.state().consent.on,false,'текст обновился — галочка снова снята');
+test('(д) согласие шторка не спрашивает и не записывает: одна карточка на сайт — new/ask-once.js (tests/ask-once.js)', async()=>{
+  const M=fakeM({agent:1, ask:1, bridge:1}, {consent:{on:false, cur:'v2', text:'Текст согласия'}}), A=S.create({M}); await A.init(); A.open('self'); await tick();
+  assert.ok(!('consent' in A.state())); assert.equal(A.agree,undefined); assert.ok(!M.log.some(x=>x[0]==='agree'||x[0]==='revoke'));
 });
 
 test('(е) view: recall, уточнение, оценка; серверный текст — строки, лишнее отброшено', ()=>{
