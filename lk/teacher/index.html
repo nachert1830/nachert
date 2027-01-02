@@ -639,6 +639,7 @@ function drawControl(el,d){
     +'<h2>Что и где мерить</h2><ul>'+legend.map(function(x){ return '<li><span class="key">'+keys[x.title+'|'+x.what]+'</span> <b>'+esc(x.title)+'.</b> '+esc(x.what)+'</li>'; }).join('')+'</ul>'
     +'<p><b>Сошлось — основные ошибки исключены, но не все: замеры ловят '+range('caught')+' из '+range('total')+' известных. Оценку ставите вы.</b></p>'
     +'<p class="mut">«N из M» у варианта — сколько известных ошибок ловит его набор. Лист с числами — только для преподавателя, студентам не передавайте.</p>';
+  var q=d.quality; if(q&&q.by&&q.by[d.dz]){ var k=q.by[d.dz], p=document.createElement('p'); p.className='mut'; p.textContent='Ночная самопроверка сайта, '+new Date(q.at).toLocaleDateString('ru-RU')+': выдуманные студенты сдали '+q.sheets+' листов с известными ошибками. По этому заданию сайт принял '+k.ok+' % верных листов, назвал '+k.hit+' % ошибок и ошибся сам в '+k.wrong+' %. Это имитация, не живые студенты.'; n.appendChild(p); }
   el.textContent=''; el.appendChild(n);
   document.getElementById('cdz').onchange=function(){ CDZ=this.value; loadControl(true); };
   document.getElementById('cprint').onclick=function(){ window.print(); }; }

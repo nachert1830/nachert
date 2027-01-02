@@ -276,7 +276,8 @@ function register(R,A,D,deps){ const cfg=deps.cfg||{}; if(!cfg.panel) return nul
     await limit('tmea',S.user.id,120,3600); const dz=String(q.dz||''); if(CTL.DZ.indexOf(dz)<0) fail(400,'Для этого ДЗ контрольных замеров нет.');
     const int=(v,d)=>{ const n=parseInt(v,10); return Number.isFinite(n)?Math.max(1,Math.min(CTL.N,n)):d; }, from=int(q.from,1), to=Math.max(from,int(q.to,CTL.N));
     await audit(S,'','control',{dz,from,to});
-    return json(200,{dz,from,to,rows:CTL.sheet(dz,Array.from({length:to-from+1},(_,i)=>from+i))}); };
+    let quality=null; try{ quality=require('../agent/fp/shopper').brief(await store.get('ag_cfg','fpq|last')); }catch(e){}   /* ночная самопроверка сайта */
+    return json(200,{dz,from,to,quality,rows:CTL.sheet(dz,Array.from({length:to-from+1},(_,i)=>from+i))}); };
 
   /* ── поимённый вид (только студенты с отдельным согласием NAMED_VER) ── */
   A['POST /api/group/named']=async(req,S)=>{ const b=body(req); await limit('grpn',S.user.id,30,3600);

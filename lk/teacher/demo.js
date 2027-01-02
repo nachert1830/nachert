@@ -149,7 +149,7 @@ function control(dz,from,to){
   const rows=[];
   for(let n=from;n<=to;n++) rows.push({variant:n,caught:6,total:10,share:.6,items:SAMPLE.map(([title,unit,tol,base],i)=>(
     {task:'demo',id:'m'+i,title,what:'Выдуманное место замера: здесь будет написано, где приложить линейку или транспортир.',value:base+n%10,unit,tol,finds:['demo']}))});
-  return {dz,from,to,rows};
+  return {dz,from,to,rows,quality:{at:Date.now(),sheets:1500,broken:0,ok:99,hit:90,wrong:2,by:Object.fromEntries(['ng1','ng2','ng3','ng5'].map(k=>[k,{ok:99,hit:90,wrong:2}]))}};
 }
 
 const groups=[];

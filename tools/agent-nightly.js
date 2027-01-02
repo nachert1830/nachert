@@ -102,6 +102,9 @@ async function live(o){ o=o||{}; const env=o.env||process.env, say=o.log||(env.G
      агент против контроля по подгруппам; в базу — только агрегаты (админ, блоки групп преподавателя); в журнал — состояние, числа скрыты */
   try{ const EF=require('../server/lib/agent/effect/night'); say(EF.text(await EF.night({store, now, cfg:require('../server/lib/agent/route').fromEnv(env)}))); }
   catch(e){ say('Эффект: ошибка — '+String(e&&e.message||e).slice(0,100)); }
+  /* «тайный покупатель»: выдуманные студенты с известными ошибками проверяют сам «Проверь свой лист» (server/lib/agent/fp/shopper.js); моделей нет */
+  try{ const SH=require('../server/lib/agent/fp/shopper'); sayRaw(SH.text(await SH.night({store, now}))); }
+  catch(e){ say('Тайный покупатель: ошибка — '+String(e&&e.message||e).slice(0,100)); }
   /* петля обучения (server/lib/agent/learn): подбор параметров модели ученика на lab (80/20, ворота, версии), бандит стиля, майнинг в карантин; в журнал — только сводные числа */
   let lrn=null, labRows=null; try{ const LN=require('../server/lib/agent/learn'); labRows=await LN.loadRows(store,now); lrn=await LN.nightly({store, now, env, rows:labRows, memory:X.createMemory({store, now:()=>now}), qmatrix:KG.qmatrix}); say(LN.text(lrn)); }
   catch(e){ say('Петля обучения: ошибка — '+String(e&&e.message||e).slice(0,100)); }
