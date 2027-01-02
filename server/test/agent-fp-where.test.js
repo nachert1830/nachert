@@ -44,3 +44,9 @@ test('маршрут «Найди ошибку»: до верного ответ
     const w=FD.make(r.topic,r.s).wrong, bad=(await P({a:'findck',topic:r.topic,s:r.s,i:w?0:1})).data; assert.equal(bad.right,false); assert.deepEqual(Object.keys(bad).sort(),['half','ok','right']); const ok=(await P({a:'findck',topic:r.topic,s:r.s,i:w})).data; assert.ok(ok.right&&ok.why&&ok.rule);
     assert.deepEqual((await H.http(s,'GET','/api/agent/fp')).data.items,[],'упражнение не даёт пробелов'); for(const b of [{a:'find',dz:'ig3'},{a:'findck',topic:'constructor',s:1,i:0},{a:'findck',topic:r.topic,s:'x',i:0},{a:'findck',topic:r.topic,s:1,i:99}]) assert.equal((await P(b)).status,400,JSON.stringify(b));
     assert.equal((await P({a:'find',dz:'ng3',topic:'nat-vel'})).data.topic,'nat-vel'); }finally{ await H.close(); } });
+
+test('контрольный замер: ответ сошёлся, а построение неверно — просим одно место, верный лист проходит',()=>{ const J=require('../lib/agent/fp'), S=J.SETS.ng3; let asked=0, n=0;
+  const go=(t,v,m)=>{ const x={}; J.fields('ng3',t).forEach(f=>{ x[f.id]=m[f.id]; }); const seen=[]; for(let i=0;i<5;i++){ const r=J.judge({dz:'ng3',task:t,given:v,values:x}); if(r.kind!=='ask') return Object.assign(r,{seen}); seen.push(r.text); x[r.field.id]=m[r.field.id]; } return {kind:'loop',seen}; };
+  for(let k=1;k<=30;k++) for(const t in S.TASKS){ const v=S.given(k), r=go(t,v,S.TASKS[t].run(v).m); n++; assert.equal(r.kind,'ok','вариант '+k+' '+t); assert.ok(r.seen.length<=1); if(r.seen.length){ asked++; assert.match(r.seen[0],/^Ответ сошёлся\./); } }
+  assert.ok(asked>0&&asked<n*.4,asked+' из '+n);
+  const v=S.given(6), b=go('d',v,S.TASKS.d.run(v,new Set(['n-edge'])).m); assert.match(b.seen[0],/^Ответ сошёлся\./); assert.notEqual(b.kind,'ok','перпендикуляр к ребру виден по второму замеру'); const last=J.judge({dz:'ng3',task:'d',given:v,values:{phi:S.TASKS.d.run(v).m.phi},last:true}); assert.equal(last.kind,'ok','больше мерить нечем — не настаиваем'); });

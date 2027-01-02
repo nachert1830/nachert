@@ -9,7 +9,7 @@
 const SETS={ng1:require('./ng1'),ng2:require('./ng2'),ng3:require('./ng3'),ng4:require('./ng4'),ng5:require('./ng5')};
 /* неточность построения и линейки: доли аккуратных, обычных и небрежных листов; мм и градусы */
 const NOISE=[[.25,.5,.8],[.45,1,1.5],[.3,2,3]], PRIOR={ok:.4,one:.4,two:.01,other:.5}, SAME=.3, SPAN={'мм':120,'°':90};
-const CUT={ok:.6,sure:.99,guess:.9,last:.7,two:.6};
+const CUT={ok:.6,sure:.99,guess:.9,last:.7,two:.6,proof:.03};
 /* инженерная графика: чисел нет, вопросы зависят от варианта (forN) */
 Object.assign(SETS,require('./ig'));
 const has=dz=>Object.prototype.hasOwnProperty.call(SETS,dz), task=(dz,t,n)=>!has(dz)||!Object.prototype.hasOwnProperty.call(SETS[dz].TASKS,t)?null:n&&SETS[dz].forN?SETS[dz].forN(n,t):SETS[dz].TASKS[t];
@@ -45,6 +45,11 @@ function next(T,W,x){ const left=T.vals.filter(f=>x[f.id]==null); if(!left.lengt
   for(const f of left){ const s=f.unit==='°'?1.5:1; let g=0; top.forEach((a,i)=>top.slice(i+1).forEach(b=>{ if(a.c[0]!==b.c[0]) g+=a.p*b.p*(1-Math.exp(-(((a.m[f.id]-b.m[f.id])/s)**2)/8)); })); if(!best||g>best.g) best={f,g}; }
   return best?best.f:null; }
 
+/* контрольный замер: ответ сошёлся, но есть ошибки, при которых он почти не меняется. Просим одно место, где они видны сразу (на 4 погрешности и больше) */
+function proof(T,W,x){ let best=null;
+  for(const f of T.vals){ if(x[f.id]!=null) continue; const s=f.unit==='°'?1.5:1, g=W.L.reduce((n,h)=>h.c.length===1&&Math.abs(h.m[f.id]-W.L[0].m[f.id])>=4*s?n+h.p:n,0); if(!best||g>best.g) best={f,g}; }
+  return best&&best.g>=CUT.proof?best.f:null; }
+
 const clean=(T,values)=>{ const x={}; for(const f of T.vals){ const r=values&&values[f.id], n=typeof r==='string'?parseFloat(r.replace(',','.')):r; if(typeof n==='number'&&isFinite(n)&&n>=0&&n<=400) x[f.id]=n; } return x; };
 const up=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const TEXT={ok:'Сошлось.', unknown:'Числа не сходятся, но ни одна знакомая ошибка так не выглядит. Гадать не буду. Пройди шаги с начала и найди первый, где проверка не сойдётся.'};
@@ -52,7 +57,7 @@ const TEXT={ok:'Сошлось.', unknown:'Числа не сходятся, н�
 function judge(q){ const T=task(q.dz,q.task); if(!T||!counts(q.dz,q.task)||!q.given&&!tasksOf(q.dz,+q.variant).includes(q.task)) return null; const v=q.given||SETS[q.dz].given(+q.variant); if(!v) return null;
   const x=clean(T,q.values), first=T.vals.slice(0,lead(T,q.task)), miss=first.find(f=>x[f.id]==null); if(miss) return {kind:'ask', field:pub(miss), text:'Сначала впиши: '+miss.label.toLowerCase()+'.', p:0};
   const no=(q.no||[]).filter(c=>T.errs[c]), W=weigh(T,v,x,no), fin=!!q.last; if(!W) return {kind:'unknown', text:TEXT.unknown, p:0};
-  if(W.ok>=CUT.ok) return {kind:'ok', text:TEXT.ok, p:W.ok};
+  if(W.ok>=CUT.ok){ const k=fin||first.length<T.vals.filter(f=>x[f.id]!=null).length?null:proof(T,W,x); return k?{kind:'ask', field:pub(k), text:'Ответ сошёлся. Померь ещё одно место: иногда ответ верный, а построение — нет.', p:0}:{kind:'ok', text:TEXT.ok, p:W.ok}; }
   const [c,p]=W.by[0]||[null,0], p2=(W.by[1]||[0,0])[1], f=fin?null:next(T,W,x), say=()=>{ const e=T.errs[c]; return {kind:'guess', code:c, step:e.step, topic:e.topic, kg:e.kg||null, text:'Похоже, '+e.did+'.', fix:e.fix, p}; };
   /* по одному числу ошибку не называем, разве что версия почти единственная: один лишний замер дешевле неверного обвинения */
   const extra=T.vals.filter(f=>x[f.id]!=null).length-first.length; if(!fin&&p>=(extra>1?CUT.last:extra?CUT.guess:CUT.sure)) return say();
