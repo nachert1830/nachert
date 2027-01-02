@@ -6,12 +6,13 @@
                       {a:'quiz'}                                    → {topics:[id]} — проверка за 5 минут: темы по одной задаче; дальше task и pick с once:true (одна попытка, '' — «не знаю»)
                       {a:'pick', topic, pick}                       → {ok, why|miss, again, state, due}
                       {a:'ask', dz, task, n, i} · {a:'tell', …, i, pick, hazy?} → вопросы «расскажи, как делал» (look.js); потом {a:'yes', via:'tell', code}
+                      {a:'where', dz, task, n, ans:[[id,1|0|-1]]}   → следующее место для проверки на листе или найденный шаг (where.js); потом {a:'yes', via:'where', ans}
                       {a:'no'}                                      → версия отвергнута (только счётчик)
    Сводка без имён — GET /api/admin/fp (app.js, только админу): book.summary
    GET  /api/agent/fp                                               → {items} — «Мои пробелы»
    Студент подтвердить может только ту ошибку, которую по этим же числам назвал бы судья: журнал не засоряется выдумкой. */
 'use strict';
-const crypto=require('crypto'), J=require('./index'), B=require('./book'), T=require('./task'), L=require('./look');
+const crypto=require('crypto'), J=require('./index'), B=require('./book'), T=require('./task'), L=require('./look'), W=require('./where');
 const NONUM='Здесь числом не проверить: ответ — кривая, а не длина. Выбери «Расскажу, как делал».', IX='ag_ix', CODE=/^[a-z0-9-]{1,20}$/i;
 
 function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, key=sid=>({h:'fp|'+sid, r:'0'});
@@ -30,17 +31,23 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
   A['GET /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); return json(200,{ok:true, items:B.items(await load(sid),now())}); };
   A['POST /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); const b=body(req)||{}, a=String(b.a||'judge'), t=now();
     if(a==='start'){ const q=query(b), D=J.task(q.dz,q.task); return json(200,{ok:true, title:D.title, fields:J.fields(q.dz,q.task)}); }
-    if(a==='judge'||a==='yes'&&b.via!=='tell'){ const q=query(b); if(!J.counts(q.dz,q.task)) fail(400,NONUM); }
+    if(a==='judge'||a==='yes'&&!b.via){ const q=query(b); if(!J.counts(q.dz,q.task)) fail(400,NONUM); }
     if(a==='judge'){ const q=query(b), r=J.judge(q); if(!r) fail(400,'Нет такого варианта.'); if(r.kind==='ok'||r.kind==='unknown') await edit(sid,row=>B.count(row,r.kind==='ok'?'ok':'dunno')); return json(200,Object.assign({ok:true},show(r))); }
     if(a==='no'){ await edit(sid,row=>B.count(row,'no')); return json(200,{ok:true}); }   /* «Нет, по-другому» — чтобы знать, как часто мы ошибаемся */
     if(a==='quiz'){ const topics=B.quiz(await load(sid),t,b.course==='ig'?'ig':'ng'); if(topics.length) await edit(sid,row=>B.count(row,'quiz')); return json(200,{ok:true, topics}); }
     /* задачи этого варианта: say — можно рассказать без чисел, num — можно проверить числом */
     if(a==='tasks'){ const dz=String(b.dz||''), n=+b.n; if(!J.has(dz)||!Number.isInteger(n)||n<1||n>J.SETS[dz].N) fail(400,'Нет такого варианта.');
-      return json(200,{ok:true, items:J.tasksOf(dz,n).map(id=>{ const T=J.task(dz,id,n); return {id, title:T.title, say:!!L.question(dz,id,n,sid,0), num:!!(T.vals&&T.vals.length)}; })}); }
+      return json(200,{ok:true, items:J.tasksOf(dz,n).map(id=>{ const T=J.task(dz,id,n); return {id, title:T.title, say:!!L.question(dz,id,n,sid,0), num:!!(T.vals&&T.vals.length), find:W.has(dz,id)}; })}); }
     /* «расскажи, как делал»: вопросы в одно касание */
     if(a==='ask'||a==='tell'){ const q=query(b), i=+b.i||0; if(!Number.isInteger(i)||i<0||i>9) fail(400,'Нет такого вопроса.');
       const r=a==='ask'?null:L.answer(q.dz,q.task,q.variant,sid,i,String(b.pick||''),b.hazy===true); if(a==='tell'&&!r) fail(400,'Нет такого ответа.');
       if(r&&r.kind!=='next') return json(200,Object.assign({ok:true},r)); const o=L.question(q.dz,q.task,q.variant,sid,r?r.i:i); if(!o) fail(400,'Нет такого вопроса.'); return json(200,Object.assign({ok:true, title:J.task(q.dz,q.task).title},o)); }
+    /* «поиск прокола»: студент проверяет свой лист по местам */
+    if(a==='where'||a==='yes'&&b.via==='where'){ const q=query(b), r=W.walk(q.dz,q.task,q.variant,Array.isArray(b.ans)?b.ans.slice(0,12):[]); if(!r) fail(400,'Здесь такой проверки нет.');
+      if(a==='where'){ if(r.kind!=='check') await edit(sid,row=>B.count(row,r.kind==='place'?'place':'clear')); return json(200,Object.assign({ok:true},r)); }
+      if(r.kind!=='place') fail(400,'Место ещё не найдено.');
+      await edit(sid,row=>B.gap(row,r.topic,{sure:b.sure===true, t})); await get().learner.record({sid, ref:'dz:'+q.dz+':'+r.step, kind:'attempt', t, prov:'self', claim:0}).catch(()=>{});
+      return json(200,{ok:true, topic:r.topic, title:B.TOPICS[r.topic].title, step:r.step, fix:r.fix}); }
     if(a==='yes'&&b.via==='tell'){ /* ошибку студент назвал сам: в пробелы — да, в модель ученика — только как рассказ о себе (claim) */
       const q=query(b), e=Object.prototype.hasOwnProperty.call(J.task(q.dz,q.task,q.variant).errs,String(b.code||''))?L.said(J.task(q.dz,q.task,q.variant),b.code):null; if(!e) fail(400,'Нет такой ошибки.');
       await edit(sid,row=>B.count(B.gap(row,e.topic,{sure:b.sure===true, t}),'yes')); await get().learner.record({sid, ref:'dz:'+q.dz+':'+e.step, kind:'attempt', t, prov:'self', claim:0}).catch(()=>{});

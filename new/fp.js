@@ -77,7 +77,7 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
   /* уверенность спрашиваем до проверки: «уверен и ошибся» — скрытый пробел, он важнее обычной ошибки */
   function sure(){ const c=card('Ты уверен, что решил верно?','p'), r=el('div','fpx-row'); [['Уверен',true],['Сомневаюсь',false]].forEach(([t,v])=>r.appendChild(btn(t,()=>{ S.sure=v; way(); },'c'))); c.appendChild(r); back(c); }
   function way(){ if(!S.task.say) return nums(card('Загружаю…','p')); if(!S.task.num) return tell(card('Загружаю…','p'),{a:'ask',...q(),i:0});
-    const c=card('Как проверим?','p'), L=el('div','fpx-l'); L.append(btn('Расскажу, как делал',()=>tell(c,{a:'ask',...q(),i:0}),'','Несколько касаний, без чисел'),btn('Впишу ответ',()=>nums(c),'','Точнее: одно число, иногда ещё один замер')); c.appendChild(L); back(c); }
+    const c=card('Как проверим?','p'), L=el('div','fpx-l'); L.append(btn('Расскажу, как делал',()=>tell(c,{a:'ask',...q(),i:0}),'','Несколько касаний, без чисел'),btn('Впишу ответ',()=>nums(c),'','Точнее: одно число, иногда ещё один замер')); if(S.task.find) L.appendChild(btn('Найти место ошибки',()=>find(c,[]),'','Знаю, что неверно, но не вижу где. Проверю лист по местам')); c.appendChild(L); back(c); }
 
   /* ── путь без чисел ── */
   function tell(c,b){ ask(c,b,r=>{ if(r.kind==='guess') return guess(r,{via:'tell'}); if(r.kind==='done') return done(r); question(r); }); }
@@ -85,16 +85,23 @@ function mount(host,o){ const doc=host.ownerDocument; let dead=false, sub=null, 
     const go=id=>{ if(id==='none') S.hazy=true; tell(c,{a:'tell',...q(),i:r.i,pick:id,hazy:S.hazy}); }, L=el('div',r.kind==='pics'?'fpx-pics':'fpx-l');
     r.options.forEach((x,i)=>{ const b=el('button','fpx-o',x.svg?null:x.label); b.type='button'; if(x.svg){ b.innerHTML=x.svg; b.setAttribute('aria-label','Вид '+(i+1)); } b.addEventListener('click',()=>go(x.id)); L.appendChild(b); }); c.appendChild(L);
     if(r.kind!=='pics') L.appendChild(btn('Не помню',()=>go('none'))); else c.appendChild(btn('Ни один не похож',()=>go('none'),'c')); back(c); }
-  function done(r){ const c=card({all:'Ход решения верный',part:'Ошибок не видно'}[r.seen]||'Так ошибку не найти'); c.appendChild(el('p','',r.text)); if(S.task.num) c.appendChild(btn('Вписать ответ',()=>nums(c),'pri')); back(c); }
+  function done(r){ const c=card({all:'Ход решения верный',part:'Ошибок не видно'}[r.seen]||'Так ошибку не найти'); c.appendChild(el('p','',r.text)); const F=S.task.find&&r.seen!=='all'; if(F) c.appendChild(btn('Найти место ошибки',()=>find(c,[]),'pri','Проверишь лист по местам — станет видно, где сломалось')); if(S.task.num) c.appendChild(btn('Вписать ответ',()=>nums(c),F?'':'pri')).style.marginTop=F?'8px':''; back(c); }
+
+  /* ── «поиск прокола»: ошибка незнакома — студент сам проверяет лист место за местом (сервер: where.js) ── */
+  function find(c,ans){ ask(c,{a:'where',...q(),ans},r=>r.kind==='check'?spot(r,ans):r.kind==='place'?place(r,ans):clearAll(r)); }
+  function spot(r,ans){ const c=card(r.text,'p'); c.insertBefore(el('p','fpx-mut',ans.length?'Осталось проверить не больше '+plural(r.left,'места','мест','мест'):'Смотри на свой лист. У тебя так?'),c.firstChild); c.appendChild(el('p','fpx-mut',r.how));
+    const L=el('div','fpx-l'), go=v=>()=>find(c,ans.concat([[r.id,v]])); L.append(btn('Да, у меня так',go(1)),btn('Нет, не так',go(0)),btn('Не знаю, как проверить',go(-1))); c.appendChild(L); back(c); }
+  function place(r,ans){ const c=card(r.hazy?'Начни отсюда':'Нашли место'); c.appendChild(el('p','',r.text)); c.appendChild(btn('Почему так и как исправить',()=>ask(c,{a:'yes',via:'where',...q(),ans,sure:S.sure},fixed),'pri')); back(c); }
+  function clearAll(r){ const c=card('Все места сошлись'); c.appendChild(el('p','',r.text)); if(S.task.num) c.appendChild(btn('Вписать ответ заново',()=>nums(c),'pri')); back(c); }
 
   /* ── путь с числом: fp-ui.js; отвергнутые версии помним, чтобы не повторять ── */
   function nums(c){ ask(c,{a:'start',...q()},st=>{ clear(); const no=[]; let last=null; const h=el('div','fpx-card'); stage.appendChild(h); const H=el('div'); h.appendChild(H);
-      sub=root.FPUI.mount(H,{title:st.title, fields:st.fields, sure:S.sure, onDone:home, judge:async p=>{ const V=Object.assign({},p.values), base={...q(),values:V};
+      sub=root.FPUI.mount(H,{title:st.title, fields:st.fields, sure:S.sure, onDone:home, onFind:S.task.find?()=>find(h,[]):null, judge:async p=>{ const V=Object.assign({},p.values), base={...q(),values:V};
         if(p.reply==='yes'||p.pick){ const r=await call({a:'yes',...base,no,last:last.last,code:p.pick||last.code,sure:S.sure}); fixed(r,last); return {kind:'end'}; }
         if(p.reply==='no'){ call({a:'no'}).catch(()=>{}); if(last.code) no.push(last.code); (last.options||[]).forEach(x=>no.push(x.code)); } else no.length=0;
         const fin=!!p.last, r=await call({a:'judge',...base,no,last:fin}); last=Object.assign(r,{last:fin}); return r.kind==='guess'?{kind:'guess',text:r.text+' Так и было?'}:r.kind==='pick'?{kind:'pick',text:r.text,options:r.options.map(x=>({id:x.code,label:x.text}))}:r.kind==='ok'?{kind:'ok',text:'Сошлось. Можешь идти дальше.'}:r; }}); back(h); }); }
 
-  function guess(r,w){ const c=card('Похоже, нашёл'); c.appendChild(el('p','fpx-err',r.text)); const R=el('div','fpx-row'); R.append(btn('Так и было',()=>ask(c,{a:'yes',...w,...q(),code:r.code,sure:S.sure},x=>fixed(x,r)),'pri'),btn('Нет, по-другому',()=>{ call({a:'no'}).catch(()=>{}); S.task.num?nums(c):way(); },'c')); c.appendChild(R); back(c); }
+  function guess(r,w){ const c=card('Похоже, нашёл'); c.appendChild(el('p','fpx-err',r.text)); const R=el('div','fpx-row'); R.append(btn('Так и было',()=>ask(c,{a:'yes',...w,...q(),code:r.code,sure:S.sure},x=>fixed(x,r)),'pri'),btn('Нет, по-другому',()=>{ call({a:'no'}).catch(()=>{}); S.task.find?find(c,[]):S.task.num?nums(c):way(); },'c')); c.appendChild(R); back(c); }
   /* ошибка признана: правило, потом сразу задача на эту тему */
   function fixed(r){ const c=card('Как верно'); c.appendChild(el('p','fpx-fix',r.fix)); c.appendChild(el('p','fpx-mut',(S.sure?'Ты был уверен, поэтому эту тему поставил первой. ':'')+'Проверим её на другом чертеже — это минута.'));
     const R=el('div','fpx-l'); R.appendChild(btn('Решить короткую задачу',()=>task(r.topic),'pri')); c.appendChild(R); if(o.openStep&&S.task) R.appendChild(btn('Посмотреть этот шаг в разборе',()=>o.openStep(r.step),'c')); back(c); map(); }

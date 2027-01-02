@@ -18,7 +18,7 @@
   }
 
   /* sure: true | false — уверенность уже спросили, вопрос не повторяем */
-  function mount(host, {title, fields, judge, onDone, sure:known}) {
+  function mount(host, {title, fields, judge, onDone, sure:known, onFind}) {
     const root = document.createElement('section');
     root.className = 'fp-ui';
     host.replaceChildren(root);
@@ -128,6 +128,7 @@
             focus = rows.at(-1).input;
             break;
           case 'unknown':
+            if (onFind) button('Найти место ошибки', () => onFind());
             button('Ввести заново', () => {
               inputs.replaceChildren();
               rows.length = 0;
