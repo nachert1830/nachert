@@ -89,7 +89,7 @@ textarea{width:100%;min-height:90px;padding:10px;border-radius:12px;border:1px s
 @media screen and (max-width:640px){
   .tabs{display:grid;grid-template-columns:1fr 1fr}
   .tab{padding:8px 4px}
-  .tab:last-child{grid-column:1/-1}
+  .tab:last-child:nth-child(odd){grid-column:1/-1}
   #gname,#gsel,.flt input[type=search]{width:100%;flex-basis:100%}
   .tbl{padding:0;overflow:visible}
   .tbl :is(table,tbody,tr,td){display:block;white-space:normal}
@@ -108,12 +108,17 @@ textarea{width:100%;min-height:90px;padding:10px;border-radius:12px;border:1px s
   .bar{grid-template-columns:minmax(0,1fr) minmax(20px,1fr) auto}
 }
 #report{display:none}
+/* контрольные замеры: три узких столбца влезают и на 360 px, на бумаге — крупные чёрные числа */
+.ctl table{table-layout:fixed;width:100%;font-size:14px} .ctl th,.ctl td{white-space:normal;padding:6px 3px;vertical-align:top;text-align:left;border-bottom:1px solid var(--line)}
+.ctl th:first-child,.ctl td:first-child{width:54px} .ctl td b{display:block;font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums} .ctl td small{display:block;color:var(--mut);font-size:12px;line-height:1.3}
+.ctl .key{display:inline-block;min-width:18px;padding:0 3px;border:1.5px solid;border-radius:5px;text-align:center;font-weight:700;font-size:12px}
+.ctl ul{list-style:none;padding:0;font-size:14px} .ctl h2{margin:14px 0 6px}
 @page{size:A4 portrait;margin:16mm}
 @media print{
   :root{color-scheme:light}
   body{background:white;color:black}
   /* Печатаем только сводку, в том числе при печати с клавиатуры. */
-  body>:not(.wrap),.wrap>:not(#app),#app>:not(#panel),#panel>:not(#report){display:none!important}
+  body>:not(.wrap),.wrap>:not(#app),#app>:not(#panel),#panel>:not(#report):not(.ctl){display:none!important}
   .wrap{padding:0;max-width:none}
   #report{display:block;overflow-wrap:anywhere;font:12pt/1.4 var(--sans)}
   #report h1{font-size:18pt;margin:2mm 0}
@@ -125,6 +130,12 @@ textarea{width:100%;min-height:90px;padding:10px;border-radius:12px;border:1px s
   #report :is(th,td):not(:first-child){text-align:right}
   #report .hid,#report small{color:black;font-size:10.5pt}
   #report small{display:block;margin-top:2mm}
+  #panel>.ctl{background:white;color:black;font:11pt/1.3 var(--sans)}
+  .ctl .noprint{display:none!important}
+  .ctl h2{font-size:14pt;margin:0 0 2mm} .ctl p{margin:2mm 0}
+  .ctl th,.ctl td{border-bottom:.5pt solid black;padding:.6mm 1.5mm;vertical-align:baseline}
+  .ctl th:first-child,.ctl td:first-child{width:25mm} .ctl td:first-child small{white-space:nowrap} .ctl td b{display:inline;font-size:16pt;margin:0 1mm} .ctl td small{display:inline;color:black;font-size:8pt} .ctl .key{color:black;font-size:9pt}
+  .ctl tr,.ctl li{break-inside:avoid} .ctl ul{font-size:10pt;columns:2;column-gap:6mm;margin:2mm 0} .ctl li{margin:0 0 1.5mm}
 }
 </style>
 </head>
@@ -345,7 +356,7 @@ function teacher(){ if(!tok()) return needLogin();
   }).catch(fail); }
 function grp(){ return ((ME&&ME.groups)||[]).filter(function(g){ return g.gid===CUR; })[0]; }
 function tabs(){ var g=grp(), el=document.getElementById('tabs'); if(!el||!g) return;
-  var T=[['sum','Сводка'],['names','Студенты'+(g.named?' · '+g.named:'')],['msgs','Сообщения'+(g.unread?' <span class="badge" aria-label="новых: '+g.unread+'">'+g.unread+'</span>':'')]];
+  var T=[['sum','Сводка'],['names','Студенты'+(g.named?' · '+g.named:'')],['msgs','Сообщения'+(g.unread?' <span class="badge" aria-label="новых: '+g.unread+'">'+g.unread+'</span>':'')],['ctl','Замеры']];
   var focused=el.contains(document.activeElement);
   P().setAttribute('aria-labelledby','tab-'+TAB);
   el.innerHTML=T.map(function(t){ return '<button class="tab" role="tab" aria-controls="panel" id="tab-'+t[0]+'" tabindex="'+(TAB===t[0]?0:-1)+'" data-tab="'+t[0]+'" aria-selected="'+(TAB===t[0])+'">'+t[1]+'</button>'; }).join('');
@@ -358,7 +369,7 @@ function tabs(){ var g=grp(), el=document.getElementById('tabs'); if(!el||!g) re
     e.preventDefault(); el.children[next].click();
   };
   el.onclick=function(e){ var b=e.target.closest('[data-tab]'); if(!b) return; TAB=b.getAttribute('data-tab'); tabs(); show(); }; }
-function show(){ if(TAB==='names') return loadRoster(); if(TAB==='msgs') return loadInbox(); loadPanel(); }
+function show(){ if(TAB==='ctl') return loadControl(); if(TAB==='names') return loadRoster(); if(TAB==='msgs') return loadInbox(); loadPanel(); }
 function refreshMe(){ var el=P(); req('GET','/api/teacher/me').then(function(m){ if(!el.isConnected) return; ME=m; tabs(); }).catch(function(){}); }
 function groupInfo(){ var g=grp(); if(!g) return; var link=location.href.split('#')[0]+'#join/'+g.code, c=g.ctrl;
   var story=demo&&window.teacherDemo.summary(CUR);
@@ -589,6 +600,31 @@ function openCard(uid){ var el=loading();
     };
     document.getElementById('cmsg').onclick=function(){ TAB='msgs'; tabs(); openThread(uid); };
   }).catch(function(e){ retry(el,e,function(){ openCard(uid); }); }); }
+
+/* ── контрольные замеры листа (server/lib/agent/fp/control): вариант × 1–3 места для линейки ── */
+var CDZ='ng1', CTLS={ng1:'ДЗ 1 · плоская фигура',ng2:'ДЗ 2 · многогранник',ng3:'ДЗ 3 · пирамида',ng5:'ДЗ 5 · прямая и поверхность'}, KEYS='АБВГДЕЖИКЛМНПРСТУФХЦЧШЭЮЯ';
+function loadControl(focus){ var el=loading();
+  req('GET','/api/teacher/control?dz='+CDZ+'&from=1&to=30').then(function(d){ if(!el.isConnected) return; drawControl(el,d); if(focus) document.getElementById('cdz').focus(); })
+    .catch(function(e){ retry(el,e,loadControl); }); }
+function drawControl(el,d){
+  var num=function(v){ return String(v).replace('.',','); }, keys={}, legend=[];
+  var key=function(x){ var id=x.title+'|'+x.what; if(!keys[id]){ keys[id]=KEYS[legend.length]||String(legend.length+1); legend.push(x); } return keys[id]; };
+  var rows=d.rows.map(function(r){ var h='<tr><td><b>'+r.variant+'</b><small>'+r.caught+' из '+r.total+'</small></td>';
+    for(var i=0;i<3;i++){ var x=r.items[i];
+      h+=x?'<td><span class="key" title="'+esc(x.title)+'">'+key(x)+'</span><b>'+num(x.value)+(x.unit==='°'?'°':'')+'</b><small>'+(x.unit==='°'?'':esc(x.unit)+' ')+'±'+num(x.tol)+(x.unit==='°'?'°':'')+'</small></td>':'<td></td>'; }
+    return h+'</tr>'; }).join('');
+  var range=function(k){ var v=d.rows.map(function(r){ return r[k]; }), a=Math.min.apply(null,v), b=Math.max.apply(null,v); return a===b?String(a):a+'–'+b; };
+  var n=document.createElement('article'); n.className='ctl';
+  n.innerHTML='<p>Приложите линейку или транспортир к отмеченным местам листа: все числа сошлись в пределах допуска — лист можно смотреть бегло, хоть одно разошлось — смотрите подробно.</p>'
+    +'<div class="row noprint"><label>Задание <select id="cdz">'+Object.keys(CTLS).map(function(k){ return '<option value="'+k+'"'+(k===d.dz?' selected':'')+'>'+CTLS[k]+'</option>'; }).join('')+'</select></label><button class="btn" id="cprint">Распечатать</button></div>'
+    +'<h2>'+(demo?'Пример (числа выдуманы). ':'')+'Контрольные замеры · '+esc(CTLS[d.dz])+'</h2>'
+    +'<table><thead><tr><th>Вар.</th><th>Замер 1</th><th>Замер 2</th><th>Замер 3</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +'<h2>Что и где мерить</h2><ul>'+legend.map(function(x){ return '<li><span class="key">'+keys[x.title+'|'+x.what]+'</span> <b>'+esc(x.title)+'.</b> '+esc(x.what)+'</li>'; }).join('')+'</ul>'
+    +'<p><b>Сошлось — основные ошибки исключены, но не все: замеры ловят '+range('caught')+' из '+range('total')+' известных. Оценку ставите вы.</b></p>'
+    +'<p class="mut">«N из M» у варианта — сколько известных ошибок ловит его набор. Лист с числами — только для преподавателя, студентам не передавайте.</p>';
+  el.textContent=''; el.appendChild(n);
+  document.getElementById('cdz').onchange=function(){ CDZ=this.value; loadControl(true); };
+  document.getElementById('cprint').onclick=function(){ window.print(); }; }
 
 /* ── сообщения и объявления ── */
 function loadInbox(returnTo){ var el=loading();

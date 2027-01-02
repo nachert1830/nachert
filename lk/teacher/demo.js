@@ -139,6 +139,15 @@ function progress(s){
   return {row,timeline,curve};
 }
 
+// Контрольные замеры: числа и названия выдуманы, настоящие считает только сервер.
+const SAMPLE=[['Пример: отрезок на первом виде','мм',1.5,40],['Пример: отрезок на втором виде','мм',1.5,70],['Пример: угол с осью x','°',2,20]];
+function control(dz,from,to){
+  const rows=[];
+  for(let n=from;n<=to;n++) rows.push({variant:n,caught:6,total:10,share:.6,items:SAMPLE.map(([title,unit,tol,base],i)=>(
+    {task:'demo',id:'m'+i,title,what:'Выдуманное место замера: здесь будет написано, где приложить линейку или транспортир.',value:base+n%10,unit,tol,finds:['demo']}))});
+  return {dz,from,to,rows};
+}
+
 const groups=[];
 function addGroup(name,initial=false){
   const id=String(groups.length+2);
@@ -192,6 +201,7 @@ async function req(method,path,b={},raw){
       g.ctrl=b.off?null:{from,to:from+Math.floor(b.minutes)*60000};
       return {ok:true,ctrl:info(g).ctrl};
     }
+    case 'GET /api/teacher/control': return control(q.get('dz'),+q.get('from')||1,+q.get('to')||30);
     case 'GET /api/teacher/panel': return panel(g,q.get('week'));
     case 'GET /api/teacher/export': return new Blob([toCsv(panel(g,q.get('week')))],{type:'text/csv; charset=utf-8'});
     case 'GET /api/teacher/roster': {
