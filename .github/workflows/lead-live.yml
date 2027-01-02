@@ -36,8 +36,8 @@ jobs:
             esac
             [ -n "$M" ] || M=3; SUM=$((SUM+M)); if [ "$SUM" -gt 20 ]; then echo "::warning::потолок прогона 20 ₽"; break; fi
             if [ "$W" = exam ]; then node tools/bench/lead/exam-live.js "$RUNNER_TEMP/exam.json" --part="$P" --max-rub="$M" </dev/null
-            elif [ "$W" = probe ]; then node tools/bench/lead/live.js --live --show --talks=4 --par=1 --max-rub="$M" </dev/null
-            else node tools/bench/lead/live.js --live --show --max-rub="$M" --json=out/talks.json </dev/null; fi
+            elif [ "$W" = probe ]; then node tools/bench/lead/live.js --live --show --from=4 --talks=4 --par=1 --max-rub="$M" </dev/null
+            else node tools/bench/lead/live.js --live --show --par=2 --max-rub="$M" --json=out/talks.json </dev/null; fi
           done < .github/lead-live
       - uses: actions/upload-artifact@v4
         if: always()
