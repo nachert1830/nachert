@@ -33155,10 +33155,12 @@ const DZ_SECS=[['cond','Условие'],['how','Как решать'],['ex','П
 /* «Проверь свой лист» (new/fp.js): по ссылке ?fp=1 (запоминается; ?fp=0 — убрать) или если сервер открыл экран этому студенту (server/lib/agent/fp/wave.js).
    Ответ сервера помним сутки; спрашиваем один раз, когда страница уже показана, и только у вошедших */
 const FP_DZ={ng1:1,ng2:1,ng3:1,ng4:1,ng5:1,ig2:1,ig3:1,ig4:1,ig5:1,ig6:1};
-const fpOn=()=>{ try{ const m=/[?&]fp=([01])/.exec(location.search+location.hash); if(m) localStorage.setItem('nch_fp',m[1]); const own=localStorage.getItem('nch_fp'); if(own==='1'||own==='0') return own==='1'; const t=lkTok(), w=JSON.parse(localStorage.getItem('nch_fpw')||'null'); return !!(t&&w&&w.on&&w.k===t.slice(-8)); }catch(e){ return false; } };
+/* «Проверь свой лист» виден только тем, кому его открыл сервер (ответ помним сутки, для этого входа). Ссылкой не открыть; ?fp=1 — только на своём компьютере, для тестов */
+const FP_DEV=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const fpOn=()=>{ try{ if(FP_DEV){ const m=/[?&]fp=([01])/.exec(location.search+location.hash); if(m) localStorage.setItem('nch_fp',m[1]); const own=localStorage.getItem('nch_fp'); if(own==='1'||own==='0') return own==='1'; } const t=lkTok(), w=JSON.parse(localStorage.getItem('nch_fpw2')||'null'); return !!(t&&w&&w.on&&w.k===t.slice(-8)); }catch(e){ return false; } };
 const lkTok=()=>{ try{ const t=localStorage.getItem('lk_tok'); try{ return String(JSON.parse(t)||''); }catch(x){ return t||''; } }catch(x){ return ''; } };
-function fpWave(){ try{ const t=lkTok(), api=String(self.CLUB_API||'').replace(/\/$/,''), own=localStorage.getItem('nch_fp'); if(!t||!api||own==='1'||own==='0') return; const k=t.slice(-8), w=JSON.parse(localStorage.getItem('nch_fpw')||'null'); if(w&&w.k===k&&Date.now()-w.t<864e5) return;
-    fetch(api+'/api/agent/fp',{headers:{authorization:'Bearer '+t},credentials:'omit',cache:'no-store'}).then(r=>r.ok?r.json():r.status===404?{}:null).then(r=>{ if(r) localStorage.setItem('nch_fpw',JSON.stringify({k,t:Date.now(),on:r.open===true?1:0})); }).catch(()=>{}); }catch(e){} }
+function fpWave(){ try{ const t=lkTok(), api=String(self.CLUB_API||'').replace(/\/$/,''), own=FP_DEV?localStorage.getItem('nch_fp'):null; if(!t||!api||own==='1'||own==='0') return; const k=t.slice(-8), w=JSON.parse(localStorage.getItem('nch_fpw2')||'null'); if(w&&w.k===k&&Date.now()-w.t<864e5) return;
+    fetch(api+'/api/agent/fp',{headers:{authorization:'Bearer '+t},credentials:'omit',cache:'no-store'}).then(r=>r.ok?r.json():r.status===404?{}:null).then(r=>{ if(r) localStorage.setItem('nch_fpw2',JSON.stringify({k,t:Date.now(),on:r.open===true?1:0})); }).catch(()=>{}); }catch(e){} }
 window.addEventListener('load',()=>setTimeout(fpWave,2500));
 /* ДЗ, у которых тела варианта показываются в 3D целиком (галерея #/ng4/3d) */
 const DZ_3D={ng4:1};

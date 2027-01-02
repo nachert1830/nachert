@@ -11,6 +11,7 @@ if (!dir || !fs.existsSync(dir)) { console.error('укажи папку сбор
 const DROP_DIRS = ['relay', 'lab/photos'];
 const keepLicense = rel => /(^|\/)(LICENSE[^/]*|[^/]*-LICENSE\.txt|README\.txt)$/i.test(rel);
 const dropFile = rel => !keepLicense(rel) && (
+  /^new\/fp-[a-z-]*demo\.html$/.test(rel) ||   /* примеры «Проверь свой лист»: раздел закрыт */
   /\.(md|py|toml|ya?ml)$/i.test(rel) || /(^|\/)\.gitignore$/.test(rel) ||
   /* REPORT/PLAN/… — только не код: prep/plans.js, lab/dz/report2.js — части сайта (07.12: plans.js был ошибочно убран) */
   (!/\.(js|mjs|css|html|json|png|jpg|svg|woff2?)$/i.test(rel) && /(^|\/)(REPORT|PLAN|HANDOFF|SYSTEM|NOTES)[^/]*$/i.test(rel)));

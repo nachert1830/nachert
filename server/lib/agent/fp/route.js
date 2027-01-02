@@ -32,8 +32,8 @@ function register(A,ctx){ const {get,fail,body,json,limit,now,SID,store}=ctx, ke
     const no=Array.isArray(b.no)?b.no.filter(c=>typeof c==='string'&&CODE.test(c)).slice(0,12):[]; return {dz, task:t, variant:n, values, no, last:b.last===true}; };
   const show=r=>{ const {p,kg,...o}=r; if(o.options) o.options=o.options.map(({kg,...x})=>x); return o; };
 
-  A['GET /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); return json(200,{ok:true, open:V.open(sid,now()), items:B.items(await load(sid),now())}); };
-  A['POST /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); const b=body(req)||{}, a=String(b.a||'judge'), t=now();
+  A['GET /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); await limit('agfp',sid,600,3600); return json(200,{ok:true, open:S.user.role==='admin'||V.open(sid,now()), items:B.items(await load(sid),now())}); };
+  A['POST /api/agent/fp']=async(req,S)=>{ const sid=sidOf(S); if(!V.allowed(S.user,now())) fail(404,'Раздел закрыт.'); await limit('agfp',sid,600,3600); const b=body(req)||{}, a=String(b.a||'judge'), t=now();
     if(a==='start'){ const q=query(b), D=J.task(q.dz,q.task); return json(200,{ok:true, title:D.title, fields:J.fields(q.dz,q.task)}); }
     if(a==='judge'||a==='yes'&&!b.via){ const q=query(b); if(!J.counts(q.dz,q.task)) fail(400,NONUM); }
     if(a==='judge'){ const q=query(b), r=J.judge(q); if(!r) fail(400,'Нет такого варианта.'); if(r.kind==='ok'||r.kind==='unknown') await edit(sid,row=>B.count(row,r.kind==='ok'?'ok':'dunno')); return json(200,Object.assign({ok:true},show(r))); }
