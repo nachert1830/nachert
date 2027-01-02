@@ -69,6 +69,7 @@ for (const f of files) {
   else if (/^new\/(index\.html|learn\.js)$/.test(f)) add(f + ' (копия /new/, в том числе РК3 за 9 шагов)', 'newcopy', 'rk3p', 'rk3ig', 'own');
   else if (f === 'new/guess.js') add(f + ' (варианты шага, «Сначала сам»)', 'newcopy', 'own');
   else if (/^new\//.test(f)) add(f + ' (копия /new/)', 'newcopy');
+  else if (f === 'new/ask-once.js') add(f + ' (согласие на модель — один раз)', 'tutor', 'mm', 'newcopy', 'lk');
   else if (f === 'lk/tutor.js') add(f + ' (наставник на ИГ №4)', 'tutor', 'crawl');
   else if (/^tools\/tutor-/.test(f)) add(f + ' (наставник: пакет знаний и замер)', 'tutor');
   else if (/^server\/lib\/tutor\/|^server\/test\/tutor/.test(f)) { out.server = true; add(f + ' (наставник — тесты сервера)', 'tutor'); }

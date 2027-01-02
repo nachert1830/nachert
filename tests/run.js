@@ -288,6 +288,8 @@ function serve(){ return new Promise(res=>{ const srv=http.createServer((q,r)=>{
   /* 3м. Наставник — ИИ-агент на чертеже (начерт №1–5, ИГ №4) (tests/tutor.js): пакет знаний = решение сайта; окно → сервер → (поддельная модель) →
      шаг плеера открыт, точки подсвечены, фото уходит с эталоном; телефон */
   if(on('tutor')) { const bad=await require('./tutor.js').runTutor(browser); info.push('Наставник: '+bad.length+' замечаний'); report('Наставник (начерт №1–5, ИГ №4)',bad); }
+  /* согласие на модель — один раз (new/ask-once.js), tests/ask-once.js */
+  if(on('tutor')) { const bad=await require('./ask-once.js').run(browser); info.push('Согласие один раз: '+bad.length+' замечаний'); report('Согласие один раз (tests/ask-once.js)',bad.map(m=>({name:'Согласие',rule:'tests/ask-once.js',msg:m}))); }
   /* 3н. копия сайта /new/ (tests/new-copy.js): главная нового дизайна, колода «ДЗ», варианты; кнопка наставника — только на ИГ №4 и не поверх окна согласия */
   /* «РК3 за 9 шагов» (копия /new/, #/ng/rk3): фигуры на прямой, касательные, пересечения и билет из двух листов — независимо (tests/rk3.js) */
   if(on('rk3p')) { const k3=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});

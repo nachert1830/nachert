@@ -316,7 +316,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
       RK3T.close(); res(null); },1500); }),'репетитор на шаге');
   /* «Покажи в 3D» без модели: открывается 3D задачи на этом шаге, окно репетитора уходит в сторону и возвращается после закрытия 3D */
   await chk('#/ng/rk3/p/perp',()=>new Promise(res=>{ const C=RK3P.tutorCtx(); if(!C||!C.d3) return res('у задачи нет 3D для репетитора'); if(C.go) C.go(1);
-    setTimeout(()=>{ RK3T.ask('Покажи это в 3D'); setTimeout(()=>{ const t=document.querySelector('.t3d'), w=document.querySelector('.rk3t');
+    setTimeout(()=>{ RK3T.ask('Покажи это в 3D',{btn:1});   /* как готовой кнопкой: без карточки согласия (tests/ask-once.js) */ setTimeout(()=>{ const t=document.querySelector('.t3d'), w=document.querySelector('.rk3t');
       if(!t) return res('3D не открылось по просьбе'); if(!w.classList.contains('park')) return res('окно репетитора закрывает 3D');
       /* 08.12: кнопки под ответом появляются, когда ответ допечатан (плавная печать) — ждём до 10 с */
       let n=0; const wb=()=>{ if(!document.querySelector('.rk3t-a.d3')){ if(++n<40) return setTimeout(wb,250); return res('нет кнопки «Показать в 3D» под ответом'); }
@@ -331,7 +331,7 @@ async function rk3Check(page,URL,o){ o=o||{}; const N=o.n||30;
   await chk('#/ng/rk3/p/proj',()=>new Promise(res=>setTimeout(()=>{ const m=document.querySelector('.rk3-more'); res(m&&/ДЗ №4/.test(m.innerText)?null:'нет «Потренироваться ещё» со ссылкой на ДЗ №4'); },1500)),'шаг 8: ещё задачи');
   /* 03.12: Наставник — одно окно на РК2 и ДЗ. РК2: ответ из разбора без модели (у сервера проверки её нет), шаг в шапке, «Открыть шаг» */
   await chk('#/ng/rk2/p/ang',()=>new Promise(res=>{ const C=RKP.tutorCtx&&RKP.tutorCtx(); if(!C||C.kind!=='rk2') return res('нет контекста РК2'); C.go(1);
-    setTimeout(()=>{ RK3T.ask('Почему так?'); setTimeout(()=>{ const w=document.querySelector('.rk3t.on'), m=w&&w.querySelector('.rk3t-m.ai'), t=m?m.innerText:'';
+    setTimeout(()=>{ RK3T.ask('Почему так?',{btn:1}); setTimeout(()=>{ const w=document.querySelector('.rk3t.on'), m=w&&w.querySelector('.rk3t-m.ai'), t=m?m.innerText:'';
       if(!w) return res('окно Мармелада не открылось на РК2'); if(!/РК2 · .*шаг 2 из/.test(w.querySelector('[data-where]').textContent)) return res('шапка РК2: '+w.querySelector('[data-where]').textContent);
       if(!/Шаг 2/.test(t)) return res('РК2 без модели: нет ответа из разбора: '+t.slice(0,120));
       RK3T.close(); res(null); },1500); },400); }),'Мармелад на РК2');

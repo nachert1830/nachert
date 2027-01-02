@@ -15,8 +15,8 @@
 'use strict';
 var SEQ=0, ACTIVE=null;
 var now=function(){ return (window.performance&&performance.now)?performance.now():Date.now(); };
-/* старшая модель включена по умолчанию (03.12): вопрос уходит без имени, ответ сверяет ядро. Выключил сам (mm_cloud_ok = 0) — выключена */
-var consent=function(){ try{ var v=localStorage.getItem('mm_cloud_ok'); return v==null?true:JSON.parse(v)===1; }catch(e){ return true; } };
+/* идти ли к старшей модели самому: да, пока человек не отказался. Согласие спрашивает один раз MM.deep (ask-once.js) — без нажатия ничего не уходит */
+var consent=function(){ return !(window.AskOnce&&AskOnce.state()==='no'); };
 /* локальный ответ слабый: совпало только слово из словаря, а спросили «почему / зачем / объясни» или длинным вопросом — лучше спросить модель */
 var weak=function(a,q){ if(!a||a.via!=='term') return false; var c=+a.conf||0, n=String(q).trim().split(/\s+/).length;
   return c<0.8||(n>=5&&/(почему|зачем|объясни|как так|в чем смысл|в чём смысл|для чего)/i.test(q)); };

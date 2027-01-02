@@ -12,7 +12,7 @@ const bad=[], ok=[], B=(rule,msg)=>bad.push(rule+': '+String(msg).slice(0,300)),
 const Q1='жбщ фывап первый вопрос', Q2='жбщ фывап второй вопрос';
 /* подмена сети: /api/mm/ask отвечает потоком (text/event-stream) через заданную задержку; «молчи» — не отвечает никогда */
 function stubNet(){
-  self.CLUB_API='https://api.test'; localStorage.setItem('mm_cloud_ok','1'); window.__calls=[];
+  self.CLUB_API='https://api.test'; localStorage.setItem('mm_ai','{"v":1}'); window.__calls=[];   /* согласие на модель уже дано нажатием (new/ask-once.js) */
   const real=window.fetch.bind(window);
   window.fetch=(url,o)=>{ if(!/\/api\/(mm\/ask|marmelad)$/.test(String(url))) return real(url,o);   /* единый вход — /api/marmelad */
     const b=JSON.parse(o.body), call={q:b.q,page:b.page,aborted:false,t:performance.now()}; window.__calls.push(call);

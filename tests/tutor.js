@@ -69,8 +69,7 @@ async function runTutor(browser){
   const ctxs=[], page=async(o,who)=>{ const c=await browser.newContext(Object.assign({bypassCSP:true},o));   /* waitForFunction в новых Playwright исполняет код через eval — CSP страницы его запрещает */ ctxs.push(c); await c.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
     /* окно согласия на статистику закрыто (пока оно открыто, кнопка наставника спрятана — проверяет tests/new-copy.js) */
     await c.addInitScript(()=>{ try{ localStorage.setItem('nch2_ck','n'); localStorage.setItem('nch-preview-ok','1'); }catch(e){}
-      /* с 14.12 на ДЗ окно ведёт Мармелад (LUKA, lkHere()) — заслонки dzGate с «Согласен — начать» там нет, согласие спрашивается галочкой в самом окне.
-         Этот тест проверяет собственное окно наставника (rk3tutor.js: dzGate, setConsent, действия на чертеже), поэтому агент у чертежа выключен (localStorage mm_off=1 → MM_OFF) */
+      /* этот тест проверяет собственное окно наставника (rk3tutor.js: askDz, действия на чертеже), поэтому агент у чертежа выключен (mm_off=1 → MM_OFF) */
       localStorage.setItem('mm_off','1'); }); const p=await c.newPage(); p.on('pageerror',e=>errs.push(who+': '+e.message)); return p; };
   try{
     const st=await session(3003,'Аня');
@@ -83,12 +82,14 @@ async function runTutor(browser){
     /* студент: согласие → вопрос → шаг 5 открыт сам */
     const pg=await page({viewport:{width:1280,height:860}},'студент'); await pg.goto(SITE+'/new/#/ig4/7'); await pg.evaluate(t=>localStorage.setItem('lk_tok',t),st); await pg.reload();
     await pg.waitForSelector('.rk3t-fab',{state:'visible',timeout:15000}); await pg.click('.rk3t-fab');
-    await pg.waitForSelector('[data-act="consent"]',{timeout:8000}).catch(()=>B('согласие на зарубежную модель','нет экрана согласия'));
-    if(!/Имя, почта, группа/.test(await pg.textContent('.rk3t-log').catch(()=>''))) B('согласие: что не уходит модели','нет объяснения');
-    await pg.click('[data-act="consent"]'); await pg.waitForSelector('.rk3t textarea:visible',{timeout:5000});
-    if(!(await store.scan('users',u=>u.consent&&u.consent.ai)).length) B('согласие сохранено','нет consent.ai');
-    await pg.fill('.rk3t textarea','Не понимаю шаг 5'); await pg.press('.rk3t textarea','Enter');
+    await pg.waitForSelector('.rk3t textarea:visible',{timeout:8000}); await pg.fill('.rk3t textarea','Не понимаю шаг 5'); await pg.press('.rk3t textarea','Enter');
+    /* первый свой вопрос — одна карточка согласия (ask-once.js); после нажатия вопрос уходит сам */
+    await pg.waitForSelector('.ao [data-ao="yes"]',{timeout:8000}).catch(()=>B('согласие на зарубежную модель','нет карточки'));
+    if(!/без имени, почты и группы/.test(await pg.textContent('.ao').catch(()=>''))) B('согласие: что не уходит модели','нет объяснения');
+    if(mlog.length) B('без согласия — не за рубеж','модель вызвана до нажатия');
+    await pg.click('.ao [data-ao="yes"]');
     await pg.waitForSelector('.rk3t-m.ai:not(.pend)',{timeout:15000}).catch(()=>B('ответ Мармелада','нет'));
+    if(!(await store.scan('users',u=>u.consent&&u.consent.ai)).length) B('согласие сохранено','нет consent.ai');
     const cur=await pg.waitForFunction(()=>window.IG4S&&IG4S.player&&IG4S.player.current()===5&&document.querySelector('#igbPic svg'),null,{timeout:60000}).then(()=>5).catch(()=>pg.evaluate(()=>window.IG4S&&IG4S.player&&IG4S.player.current()));
     if(cur!==5) B('Мармелад открыл шаг 5 плеера','шаг '+cur);
     if(!/Шаг 5 на чертеже/.test(await pg.textContent('.rk3t-m.ai').catch(()=>''))) B('кнопка «Шаг 5 на чертеже»','нет');

@@ -27,7 +27,7 @@ function body(p,x){ var b={task:{id:p.t, seed:p.seed}, k:p.k, mode:p.mode==='wat
 
 /* логика шторки без DOM. D: {M — window.Marmelad, now(), change(s) — перерисовать} */
 function create(D){ var M=D.M, now=D.now||Date.now, change=D.change||function(){};
-  var s={on:false, ask:false, bridge:false, pos:'closed', log:[], offer:null, busy:false, err:false, consent:null, openedAt:0};
+  var s={on:false, ask:false, bridge:false, pos:'closed', log:[], offer:null, busy:false, err:false, openedAt:0};
   function ch(){ try{ change(s); }catch(e){} }
   function here(){ try{ return M.here&&M.here(); }catch(e){ return null; } }
   function take(ui){ if(!s.on) return; var v=view(ui); if(!v) return;
@@ -46,7 +46,6 @@ function create(D){ var M=D.M, now=D.now||Date.now, change=D.change||function(){
       s.pos='half'; s.openedAt=now(); s.offer=null;
       if(p){ M.open(p,src==='offer'?'offer':'self'); M.pos(p,'closed','half'); }
       if(src==='offer'&&off&&p){ M.offer(p,'go',off.mo); run(M.turn(body(p,{offer:off.mo}))); }
-      if(s.bridge&&!s.consent&&M.consent) Promise.resolve(M.consent()).then(function(c){ if(c&&typeof c==='object'){ s.consent={on:c.on===true&&c.stale!==true, cur:c.cur, text:str(c.text,6000)}; ch(); } },function(){});
       ch(); },
     dismiss:function(){ var p=here(), off=s.offer; if(!off) return; s.offer=null; if(p) M.offer(p,'no',off.mo); ch(); },
     close:function(from){ if(s.pos==='closed') return; var p=here(); if(p){ M.pos(p,s.pos,'closed'); M.close(p,now()-s.openedAt,from); } s.pos='closed'; ch(); },
@@ -57,8 +56,7 @@ function create(D){ var M=D.M, now=D.now||Date.now, change=D.change||function(){
     act:function(a){ var p=here(); if(!s.on||!p||s.busy||typeof a!=='string') return null; M.act(p,a,'go'); return run(M.turn(body(p,{act:a}))); },
     topic:function(t){ var p=here(); if(!s.on||!s.ask||!p||s.busy||typeof t!=='string') return null; return run(M.ask(p,{topic:t})); },
     pick:function(id){ var p=here(), last=s.log[s.log.length-1]; if(!p||!last||!last.recall) return; M.recall(p,id,now()-(last.shownAt||now())); last.recall=null; ch(); },
-    rate:function(good){ var last=s.log[s.log.length-1]; if(!last||!last.rate) return; M.rate(last.rate,good===true); last.rate=null; last.rated=true; ch(); },
-    agree:function(on){ if(!s.consent) return; s.consent.on=!!on; ch(); return on?M.agree(s.consent.cur):M.revoke(); }
+    rate:function(good){ var last=s.log[s.log.length-1]; if(!last||!last.rate) return; M.rate(last.rate,good===true); last.rate=null; last.rated=true; ch(); }
   };
   return A; }
 
@@ -89,12 +87,10 @@ function oneHTML(m,s){ var h='<p>'+esc(m.text)+'</p>', b=[];
   m.buttons.forEach(function(x){ b.push('<button type="button" class="rk3t-a" data-sht-act="'+esc(x.act)+'">'+esc(x.label)+'</button>'); });
   if(m.rate){ b.push('<button type="button" class="rk3t-a" data-sht-rate="1">'+esc(t('rateUp'))+'</button>'); b.push('<button type="button" class="rk3t-a" data-sht-rate="0">'+esc(t('rateDown'))+'</button>'); }
   if(b.length) h+='<div class="rk3t-acts">'+b.join('')+'</div>';
-  if(s.bridge&&s.consent&&!s.consent.on) h+='<label class="rk3t-cons"><input type="checkbox" data-sht-cons> '+esc(t('consentLabel'))+'</label>';
   return h; }
 function oneBind(el){ function on(sel,f){ el.querySelectorAll(sel).forEach(function(b){ b.addEventListener('click',function(){ f(b); }); }); }
   on('[data-sht-act]',function(b){ R.act(b.getAttribute('data-sht-act')); }); on('[data-sht-topic]',function(b){ R.topic(b.getAttribute('data-sht-topic')); });
-  on('[data-sht-pick]',function(b){ R.pick(b.getAttribute('data-sht-pick')); }); on('[data-sht-rate]',function(b){ R.rate(b.getAttribute('data-sht-rate')==='1'); });
-  var cb=el.querySelector('[data-sht-cons]'); if(cb) cb.addEventListener('change',function(){ R.agree(cb.checked); }); }
+  on('[data-sht-pick]',function(b){ R.pick(b.getAttribute('data-sht-pick')); }); on('[data-sht-rate]',function(b){ R.rate(b.getAttribute('data-sht-rate')==='1'); }); }
 /* окно Мармелада закрыли — шторка тоже закрыта (позиция и время открытия — в события агента, как у своей панели) */
 function oneWatch(s){ if(s.pos==='closed'||ONE.obs) return; var w=d.querySelector('section.rk3t'); if(!w||!root.MutationObserver) return;
   ONE.obs=new MutationObserver(function(){ if(!w.classList.contains('on')&&R&&R.state().pos!=='closed'){ R.close('x'); } if(!R||R.state().pos==='closed'){ ONE.obs.disconnect(); ONE.obs=null; } });
@@ -124,16 +120,17 @@ function build(){
   var x=btn('sht-close',t('close'),function(){ R.close('x'); }); x.setAttribute('aria-label',t('closeAria')); head.appendChild(x);
   W.log=el('div','sht-log'); W.log.setAttribute('aria-live','polite'); W.log.setAttribute('role','log');
   W.acts=el('div','sht-acts');
-  W.consent=el('div','sht-consent'); W.consent.hidden=true;
   W.form=el('form','sht-form'); W.form.hidden=true;
   var lab=el('label','sht-label',t('inputLabel')); lab.htmlFor='shtIn';
   W.input=el('textarea','sht-input'); W.input.id='shtIn'; W.input.rows=2; W.input.maxLength=1500; W.input.placeholder=t('inputPlaceholder');
   W.input.setAttribute('autocomplete','off'); W.input.setAttribute('spellcheck','true');
   W.send=el('button','sht-send',t('send')); W.send.type='submit';
   W.form.appendChild(lab); W.form.appendChild(W.input); W.form.appendChild(W.send);
-  W.form.addEventListener('submit',function(e){ e.preventDefault(); var v=W.input.value; if(R.send(v)) W.input.value=''; });
+  /* свой вопрос — сначала один раз про согласие (ask-once.js), потом тот же текст уходит сам */
+  var post=function(v){ if(R.send(v)&&W.input.value===v) W.input.value=''; };
+  W.form.addEventListener('submit',function(e){ e.preventDefault(); var v=W.input.value, A=root.AskOnce; if(A&&v.trim()&&A.state()==null) A.ensure(v).then(function(){ post(v); }); else post(v); });
   W.input.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); if(W.form.requestSubmit) W.form.requestSubmit(); else W.send.click(); } });
-  W.panel.appendChild(head); W.panel.appendChild(W.log); W.panel.appendChild(W.acts); W.panel.appendChild(W.consent); W.panel.appendChild(W.form);
+  W.panel.appendChild(head); W.panel.appendChild(W.log); W.panel.appendChild(W.acts); W.panel.appendChild(W.form);
   box.appendChild(W.offer); box.appendChild(W.launch); box.appendChild(W.panel); d.body.appendChild(box);
   d.addEventListener('keydown',function(e){ if(e.key==='Escape'&&R&&R.state().pos!=='closed'){ e.stopPropagation(); R.close('esc'); } },true);
   W.wasPos='closed'; }
@@ -161,17 +158,6 @@ function draw(s){ if(!W.panel) return;
     if(last.rate){ W.acts.appendChild(btn('sht-btn sht-rate sht-rate-up',t('rateUp'),function(){ R.rate(true); })); W.acts.appendChild(btn('sht-btn sht-rate sht-rate-down',t('rateDown'),function(){ R.rate(false); })); }
     else if(last.rated) W.acts.appendChild(el('p','sht-status',t('rateThanks'))); }
   W.acts.hidden=!W.acts.childNodes.length;
-  /* согласие: только при bridge:1, галочка снята, пока студент сам не поставил */
-  W.consent.hidden=!s.consent;
-  if(s.consent&&!W.consent.firstChild){
-    var cb=el('input','sht-consent-box'); cb.type='checkbox'; cb.id='shtConsent'; cb.checked=false;
-    cb.addEventListener('change',function(){ R.agree(cb.checked); });
-    var cl=el('label','sht-consent-label',t('consentLabel')); cl.htmlFor='shtConsent';
-    var more=el('p','sht-consent-text'); more.hidden=true; more.id='shtConsentText';
-    var mb=btn('sht-consent-more',t('consentMore'),function(){ more.hidden=!more.hidden; mb.textContent=more.hidden?t('consentMore'):t('consentLess'); mb.setAttribute('aria-expanded',more.hidden?'false':'true'); });
-    mb.setAttribute('aria-controls','shtConsentText'); mb.setAttribute('aria-expanded','false');
-    W.consent.appendChild(cb); W.consent.appendChild(cl); W.consent.appendChild(mb); W.consent.appendChild(more); W.cbox=cb; W.ctext=more; }
-  if(s.consent&&W.cbox){ W.cbox.checked=s.consent.on===true; W.ctext.textContent=s.consent.text||''; }
   /* поле вопроса: только при ask:1 и известном шаге */
   W.form.hidden=!(s.ask&&p); W.input.disabled=s.busy; W.send.disabled=s.busy;
   /* фокус: открыли — в шторку, закрыли — обратно */

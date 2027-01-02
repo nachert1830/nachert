@@ -134,7 +134,7 @@ body:has(.ckn) .rk3t-fab{display:none!important}
 .rk3t-note{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--mut,#6b7280)}
 /* 06.12: один агент — ответы Мармелада (у чертежа, на страницах, движок сайта) в окне Мармелада */
 .rk3t .lk-host{display:block}
-.rk3t .lk-host>.lk-q,.rk3t .lk-host>.lk-sug,.rk3t .lk-host>.lk-src,.rk3t .lk-host>.lk-go,.rk3t .lk-host>.lk-cons,.rk3t .lk-host .mm-act{margin-top:10px}
+.rk3t .lk-host>.lk-q,.rk3t .lk-host>.lk-sug,.rk3t .lk-host>.lk-src,.rk3t .lk-host>.lk-go,.rk3t .lk-host .mm-act{margin-top:10px}
 .rk3t .lk-host>.lk-go{display:inline-flex}
 .rk3t .lk-host p{margin:.2em 0}.rk3t .lk-host ol,.rk3t .lk-host ul{margin:.2em 0;padding-left:1.3em}
 .rk3t .lk-host table{border-collapse:collapse;font-size:13px;max-width:100%;display:block;overflow-x:auto}.rk3t .lk-host td,.rk3t .lk-host th{border:1px solid var(--line,#dfe6f2);padding:3px 6px}
