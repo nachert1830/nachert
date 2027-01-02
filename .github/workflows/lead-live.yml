@@ -1,0 +1,45 @@
+name: Наставник — живой замер (Haiku)
+# ПЛАТНЫЙ: только пушем файла-триггера .github/lead-live в рабочую ветку claude/** и только с разрешения владельца.
+# Строка триггера: «exam a 8» / «exam b 8» (слепой экзамен проверяющего, половина a или b) или «talks 8» (выдуманные разговоры); число — потолок ₽.
+# Больше 20 ₽ за прогон нельзя. Данных студентов нет.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/lead-live']
+permissions:
+  contents: read
+concurrency:
+  group: lead-live
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Слепой экзамен (только на время прогона)
+        run: git fetch --depth=1 origin claude/lead-exam && git show FETCH_HEAD:tools/bench/lead/exam.json > "$RUNNER_TEMP/exam.json"
+      - name: Замер
+        env:
+          PROXYAPI_KEY: ${{ secrets.PROXYAPI_KEY }}
+        run: |
+          mkdir -p out; SUM=0
+          while read -r W A B; do
+            case "$W" in
+              exam) P=$(printf '%s' "$A" | tr -dc 'ab'); M=$(printf '%s' "$B" | tr -dc '0-9');;
+              talks) P=''; M=$(printf '%s' "$A" | tr -dc '0-9');;
+              *) continue;;
+            esac
+            [ -n "$M" ] || M=3; SUM=$((SUM+M)); if [ "$SUM" -gt 20 ]; then echo "::warning::потолок прогона 20 ₽"; break; fi
+            if [ "$W" = exam ]; then node tools/bench/lead/exam-live.js "$RUNNER_TEMP/exam.json" --part="$P" --max-rub="$M" </dev/null
+            else node tools/bench/lead/live.js --live --max-rub="$M" --json=out/talks.json </dev/null; fi
+          done < .github/lead-live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lead-live
+          path: out
+          if-no-files-found: ignore
