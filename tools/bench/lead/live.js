@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /* Прогон наставника (ask/lead.js) на разговорах talks.js через настоящий ход агента.
    node tools/bench/lead/live.js                       — бесплатно: модель подменена, проверяется только обвязка
-   PROXYAPI_KEY=… node tools/bench/lead/live.js --live --max-rub=10 [--second] [--json=ФАЙЛ] — ПЛАТНО, только с разрешения владельца
+   PROXYAPI_KEY=… node tools/bench/lead/live.js --live --max-rub=10 [--no-second] [--json=ФАЙЛ] — ПЛАТНО, только с разрешения владельца
    Данных студентов нет. В лог — числа, разговоры — в JSON: их читает человек. */
 'use strict';
 const path=require('path'), R=path.join(__dirname,'../../../server/lib/'), fs=require('fs'), arg=k=>{ const a=process.argv.find(x=>x===('--'+k)||x.startsWith('--'+k+'=')); return a?a.split('=')[1]||true:null; };
 const S=require(R+'agent/sites'), RT=require(R+'agent/route'), FR=require(R+'agent/runtime/foreign'), LD=require(R+'agent/ask/lead'), GATE=require(R+'llm-gate'), {memoryStore}=require(R+'store/memory'), talks=require('./talks');
-const live=!!arg('live'), max=Math.min(40,+arg('max-rub')||5), second=!!arg('second'), key=process.env.PROXYAPI_KEY||'';
+const live=!!arg('live'), max=Math.min(40,+arg('max-rub')||5), second=!arg("no-second"), key=process.env.PROXYAPI_KEY||'';
 if(live&&!key){ console.error('нет PROXYAPI_KEY'); process.exit(1); }
 const ENV={AGENT_V2:'1',AGENT_ASK:'1',AGENT_ASK_SW:'hybrid',AGENT_ASK_MEMO:'1',AGENT_INTENT:'1',AGENT_MIND:'0',AGENT_HOLD:'0',AGENT_FOREIGN:'1',FOREIGN_AI:'on',PROXYAPI_KEY:key||'x'};
 let spent=0; const px=FR.create(FR.cfgOf(ENV),{http:GATE.http((...a)=>fetch(...a))});

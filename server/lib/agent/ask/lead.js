@@ -2,7 +2,7 @@
      правила и расчёт (turn в index.js) → «заключение расчёта» → модель пишет реплику → АПТЕКАРЬ (rx) проверяет → не прошла — один раз исправляет → снова нет — ответ правил.
    Приёмы взяты из других профессий, каждый — в коде, а не только в просьбе к модели:
      врач    order()  — сначала «что ты уже сделал?», потом объяснение; жалоба без подробностей лекарства не получает;
-     аптека  rx()     — рецепт проверяет другой человек: числа, подписи, ∥ и ⟂, «да / нет», утечка ответа;
+     аптека  rx(), refer() — рецепт проверяет другой: код (числа, подписи, ∥ и ⟂, «да / нет», утечка ответа), потом второй взгляд модели; непроверенное не показываем;
      медкарта card()  — что студент не понял раньше: строки для модели без имени; пишется только при согласии на хранение (o.keepOk);
      штурман show     — говорит и показывает: подписи линий, которые подсветить на чертеже;
      экзамен наоборот (flip) — «понял» не принимаем на слово: студент объясняет, наставник ищет дырку;
@@ -46,7 +46,19 @@ function prompt(B,x){ const L=['факты: '+JSON.stringify(B.facts.map(f=>({n:
   if(x.hist&&x.hist.length) L.push('разговор: '+x.hist.map(h=>(h.r==='u'?'студент':'ты')+': '+h.t).join(' | ')); L.push('назначение: '+x.order.move+' — '+x.order.why);
   return [{role:'system',content:SYS},{role:'user',content:L.join('\n')+'\n\nСтудент пишет: «'+String(x.text).slice(0,600)+'»'}]; }
 
-const REF='Ты проверяешь ответ наставника по начертательной геометрии перед показом студенту. Тебе дают проверенные записи, вопрос и ответ. Ищи только ошибки по существу: неверная плоскость проекций, перпендикулярность и параллельность, горизонталь и фронталь, ось, радиус, видимость, противоречие записям. Стиль и неполноту не трогай. Верни только JSON {"ok":true} или {"ok":false,"why":"что неверно и как правильно, одной фразой"}.';
+const REF=['Ты — второй преподаватель начертательной геометрии. Перед показом студенту проверь ответ наставника. Тебе дают проверенные записи задачи, вопрос и ответ. Ищи только ложь по существу; стиль, неполноту и непривычные слова не трогай.',
+  'Разбери ответ на отдельные утверждения и каждое сверь с записями и законами:',
+  'горизонталь ∥ π₁, её высота z постоянна, фронтальная проекция ∥ оси x, на плане она в натуральную величину; фронталь ∥ π₂, её глубина y постоянна, горизонтальная проекция ∥ оси x, натуральная величина — на фасаде;',
+  'прямой угол виден прямым на той плоскости, которой параллельна хотя бы одна его сторона: с горизонталью — на π₁ (план), с фронталью — на π₂ (фасад); перпендикуляр к плоскости: n′ ⟂ h′, n″ ⟂ f″; линия наибольшего ската ⟂ горизонталям;',
+  'линии связи ⟂ оси; меняют π₂ на π₄ — новая плоскость ⟂ π₁, высоты z сохраняются и откладываются от новой оси; меняют π₁ — сохраняются глубины y; плоскость станет линией, если новая ось ⟂ натуральной проекции её линии уровня; чтобы плоскость стала натуральной, ось ∥ её проекции-линии;',
+  'прямоугольный треугольник: один катет — проекция отрезка, другой — разность расстояний концов до этой же плоскости проекций, гипотенуза — натуральная длина, угол у катета-проекции — наклон к этой плоскости;',
+  'вращение: точка идёт по окружности в плоскости, перпендикулярной оси, радиус — истинное расстояние до оси, точки оси неподвижны; на плоскости, параллельной оси, путь точки — отрезок ⟂ проекции оси;',
+  'сечение сферы — всегда окружность (проекция может быть эллипсом); тела вращения плоскостью ⟂ оси — окружность; конус через вершину — образующие, цилиндр вдоль оси — образующие;',
+  'видимость: на плане видно то, что выше (больше z), на фасаде — то, что ближе к зрителю (больше y); невидимое — штриховой; линия пересечения видна, только если видна на обеих поверхностях;',
+  'посредник должен резать обе поверхности по простым линиям; сначала опорные точки, потом промежуточные.',
+  'Отдельно проверь: не перепутаны ли план и фасад, горизонталь и фронталь; верна ли ПРИЧИНА, а не только вывод; не сказано ли «всегда», «любая», «никогда» там, где это бывает не всегда; верен ли порядок действий.',
+  'Верни только JSON {"claims":["утверждение — верно|неверно"],"ok":true|false,"why":"что неверно и как правильно, одной фразой, или пусто"}. Если хоть одно утверждение неверно — ok false.'].join('\n');
+const refer=(B,x,text)=>[{role:'system',content:REF},{role:'user',content:'задача: '+B.cond+'\nзаписи: '+JSON.stringify(B.facts.filter(f=>!f.cond).map(f=>f.at+': '+f.t))+'\nстудент: «'+x.text+'»\nответ наставника: «'+text+'»'}];
 const MD_=raw=>{ const s=String(raw||''), i=s.indexOf('{'), j=s.lastIndexOf('}'); try{ return JSON.parse(s.slice(i,j+1)); }catch(e){ return null; } };
 /* ── аптекарь ── rx(raw, B, x) → {ok, text, move, show, say, gap, why}; why читает модель при исправлении */
 const YES=/^(да|верно|правильно|точно|всё так|все так|именно)(?![а-яё])/i, NOT=/^(нет|неверно|неправильно|не так|не совсем)(?![а-яё])/i;
@@ -73,7 +85,7 @@ function council(C,k,x){ const FX=F.of(C), st=FX.steps[k], c=st.chk.concat(st.go
 /* эти ответы готовит расчёт целиком: переход по сайту, опрос, разбор присланного замера */
 const keep=r=>!r||!r.text||!!(r.ui&&(r.ui.site||r.ui.ask&&(r.ui.ask.quiz||r.ui.ask.intent==='site')))||!!(r.trace&&(r.trace.quiz||r.trace.measure!=null));
 
-function create(o){ o=o||{}; const now=o.now||Date.now, timeout=o.timeout||6000, talk=new Map();
+function create(o){ o=o||{}; const now=o.now||Date.now, timeout=o.timeout||6000, budget=o.budget||timeout*1.5, talk=new Map();
   const histOf=(sid,given)=>{ if(Array.isArray(given)&&given.length) return given.slice(-8).filter(h=>h&&typeof h.t==='string'&&h.t.trim()).map(h=>({r:h.r==='a'?'a':'u', t:PII.scrub(h.t.slice(0,400)), m:MOVES.indexOf(h.m)>=0?h.m:null})); const x=talk.get(sid); return x&&now()-x.t<TTL?x.L:[]; };
   const put=(sid,L)=>{ if(talk.size>2000) talk.delete(talk.keys().next().value); talk.delete(sid); talk.set(sid,{t:now(), L:L.slice(-8)}); };
   const row=async h=>{ try{ return o.store&&await o.store.get(IX,{h, r:'0'})||null; }catch(e){ return null; } }, mayKeep=async sid=>{ try{ return !!(o.keepOk&&await o.keepOk(sid)); }catch(e){ return false; } };
@@ -89,11 +101,11 @@ function create(o){ o=o||{}; const now=o.now||Date.now, timeout=o.timeout||6000,
       const X={C, k, mode:inp.mode==='watch'?'watch':'try', text, hist, verdict, labels:x&&x.labels||[], draft:F.of(C).hot(r.text)?null:String(r.text).slice(0,500), card:await card(sid)}; X.order=order({text, hist, verdict, refuse:!!(r.ui&&r.ui.ask&&r.ui.ask.do==='refuse'), off:r.intent==='off'&&!P.STUDY.test(norm(text))&&!GOT.test(norm(text))&&!LOST.test(norm(text))});
       const M=prompt(B,X), go=async m=>{ let to; try{ const a=await Promise.race([GATE.within(true,()=>o.call(m,undefined,{max:700, timeout, cache:true})),new Promise((_,no)=>{ to=setTimeout(()=>no(new Error('таймаут')),timeout+200); })]); const c=+a.rub||0; rub+=c; if(c&&o.cap) await o.cap.charge(c); return a.content; }
         catch(e){ if(/таймаут|timeout/i.test(String(e&&e.message))&&o.cap&&o.lost){ rub+=o.lost; await o.cap.charge(o.lost); } throw e; } finally{ clearTimeout(to); } };
-      let raw=await go(M), y=rx(raw,B,X); const first=y.ok?null:y.why;
-      if(!y.ok&&now()-t0<timeout){ fix=1; raw=await go(M.concat([{role:'assistant',content:String(raw||'').slice(0,1500)},{role:'user',content:'Проверка не пропустила ответ: '+y.why+'. Исправь только это и верни JSON целиком.'}])); y=rx(raw,B,X); }
-      /* второй врач (o.second): отдельный взгляд на готовый ответ — ищет ошибку, а не пишет; нашёл — исправление, не исправилось — ответ правил */
-      if(y.ok&&o.second&&X.verdict==null&&/^(explain|near|check)$/.test(y.move)&&now()-t0<timeout){ const z=MD_(await go([{role:'system',content:REF},{role:'user',content:'записи: '+JSON.stringify(B.facts.map(f=>f.t))+'\nстудент: «'+text+'»\nответ наставника: «'+y.text+'»'}]));
-        if(z&&z.ok===false){ const why='второй проверяющий: '+String(z.why||'есть геометрическая ошибка').slice(0,200); if(fix) y={ok:false, why}; else { fix=1; raw=await go(M.concat([{role:'assistant',content:String(raw).slice(0,1500)},{role:'user',content:'Проверка не пропустила ответ: '+why+'. Исправь и верни JSON целиком.'}])); y=rx(raw,B,X); } } }
+      /* рецепт → аптекарь (код) → второй врач (другой взгляд модели). Непроверенное не показываем: не успели или проверяющий не ответил — говорят правила */
+      const judge=async raw=>{ const y=rx(raw,B,X); if(!y.ok||o.second===false||X.verdict!=null||!/^(explain|near|check)$/.test(y.move)) return y; if(now()-t0>budget) return {ok:false, stop:true, why:'не успели проверить'};
+        const z=MD_(await go(refer(B,X,y.text))); return z&&z.ok===true?y:z&&z.ok===false?{ok:false, move:y.move, why:'второй проверяющий: '+String(z.why||'есть геометрическая ошибка').slice(0,240)}:{ok:false, stop:true, why:'проверяющий не ответил'}; };
+      let raw=await go(M), y=await judge(raw); const first=y.ok?null:y.why;
+      if(!y.ok&&!y.stop&&now()-t0<budget){ fix=1; raw=await go(M.concat([{role:'assistant',content:String(raw||'').slice(0,1500)},{role:'user',content:'Проверка не пропустила ответ: '+y.why+'. Исправь только это и верни JSON целиком.'}])); y=await judge(raw); }
       /* консилиум: правила судили по записям шага (не по координатам), а модель дважды сказала обратное — не угадываем */
       if(!y.ok&&/^расчёт установил/.test(y.why)&&!sure(r)){ const t=council(C,k,X); if(t){ put(sid,hist.concat([{r:'u',t:text.slice(0,400)},{r:'a',t,m:'handoff'}])); return end({ok:true, text:t, move:'handoff', v:null, show:[], say:[], card:X.card.length, human:true, first, why:'консилиум'}); } }
       if(!y.ok) return end({ok:false, why:y.why, first}); put(sid,hist.concat([{r:'u',t:text.slice(0,400)},{r:'a',t:y.text,m:y.move}]));
@@ -101,4 +113,4 @@ function create(o){ o=o||{}; const now=o.now||Date.now, timeout=o.timeout||6000,
       return end({ok:true, text:y.text, move:y.move, v:y.v, show:y.show, say:y.say, card:X.card.length, human:y.move==='handoff', first}); }
     catch(e){ return end({ok:false, why:'ошибка: '+String(e&&e.message||e).slice(0,80)}); } }
   return {turn, card, histOf}; }
-module.exports={create, order, rx, prompt, verdictOf, keep, SYS, MOVES};
+module.exports={create, order, rx, prompt, refer, verdict2:MD_, verdictOf, keep, SYS, MOVES};
